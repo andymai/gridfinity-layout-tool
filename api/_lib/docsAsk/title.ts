@@ -128,7 +128,8 @@ async function unclaim(signature: string): Promise<void> {
 
 export async function handleTitle(
   req: VercelRequest,
-  res: VercelResponse
+  res: VercelResponse,
+  paced: boolean
 ): Promise<VercelResponse> {
   const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
   const bucket = door === 'app' ? 'app.title' : 'docs.title';
@@ -140,7 +141,7 @@ export async function handleTitle(
   const { sessionId, turn } = body.data;
   const key = turnKey(door);
   if (key === null) return serviceUnavailable(res, 'Ask AI is not available.');
-  if (await resting(door)) return rests(res);
+  if (await resting(door, paced)) return rests(res);
   const chain = checkChain(key, sessionId, undefined, [turn]);
   // The signature of an older turn covers no chat id and no turn before it, so any
   // turn of any old chat would pass as a first one.
@@ -150,7 +151,11 @@ export async function handleTitle(
   if (!(await claim(turn.signature))) {
     return res.status(409).json({ error: 'The chat has its title.', code: 'TITLED' });
   }
-  const written = await writeTitle(new Anthropic(), turn, roundBudget(door, titleCeilingUsd));
+  const written = await writeTitle(
+    new Anthropic(),
+    turn,
+    roundBudget(door, paced, titleCeilingUsd)
+  );
   if (!written.ok) {
     if (written.reason === 'resting') {
       // No call ran, so the turn keeps its one try.

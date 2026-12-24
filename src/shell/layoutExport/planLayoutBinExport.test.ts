@@ -1,15 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
-import type { Bin, Drawer, StoredBaseplateParams } from '@/core/types';
+import type { Bin, StoredBaseplateParams } from '@/core/types';
 import { createTestBin } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import type { SavedDesign, BinParams } from '@/features/bin-designer';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { countBinExports } from '@/shared/utils/placedBinExport';
+import type { PlacementLayout } from '@/shared/utils/placedBinExport';
 import { planLayoutBinExport } from './planLayoutBinExport';
 import type { LoadedDesign } from './planLayoutBinExport';
 
-const DRAWER: Pick<Drawer, 'width' | 'depth'> = { width: gridUnits(5), depth: gridUnits(4) };
+const LAYOUT: PlacementLayout = {
+  drawer: { width: gridUnits(5), depth: gridUnits(4) },
+  gridUnitMm: mm(42),
+  heightUnitMm: mm(7),
+};
 
 function baseplate(overrides: Partial<StoredBaseplateParams> = {}): StoredBaseplateParams {
   return {
@@ -93,14 +98,34 @@ describe('planLayoutBinExport', () => {
       format: 'stl',
       fileNameConfig: CONFIG,
       printSettings: DEFAULT_PRINT_SETTINGS,
-      drawer: DRAWER,
-      baseplate: undefined,
+      layout: LAYOUT,
       printBed: PRINT_BED,
     });
 
     expect(plan.exportable).toHaveLength(2);
     expect(plan.manifestBins.find((b) => b.designName === 'Box')?.quantity).toBe(2);
     expect(plan.manifestBins.find((b) => b.designName === 'Tray')?.quantity).toBe(1);
+  });
+
+  it("plans each design at the layout's units, not at those it was saved with", () => {
+    const plan = planLayoutBinExport({
+      bins: [linkedBin('d1')],
+      loaded: [
+        { id: designId('d1'), design: design('d1', 'Wide', { width: 6, depth: 4, height: 4 }) },
+      ],
+      format: 'stl',
+      fileNameConfig: CONFIG,
+      printSettings: DEFAULT_PRINT_SETTINGS,
+      layout: { ...LAYOUT, gridUnitMm: mm(60), gridUnitMmY: mm(50), heightUnitMm: mm(10) },
+      printBed: PRINT_BED,
+    });
+    expect(plan.exportable[0].params).toMatchObject({
+      gridUnitMm: 60,
+      gridUnitMmY: 50,
+      heightUnitMm: 10,
+    });
+    // 6 × 60 mm is too wide for the bed, and 6 × 42 mm is not.
+    expect(plan.exportable[0].split?.totalPieceCount).toBe(2);
   });
 
   it('buckets unlinked, non-bin, and missing designs as skipped', () => {
@@ -120,8 +145,7 @@ describe('planLayoutBinExport', () => {
       format: 'stl',
       fileNameConfig: CONFIG,
       printSettings: DEFAULT_PRINT_SETTINGS,
-      drawer: DRAWER,
-      baseplate: undefined,
+      layout: LAYOUT,
       printBed: PRINT_BED,
     });
 
@@ -145,8 +169,7 @@ describe('planLayoutBinExport', () => {
       format: 'stl',
       fileNameConfig: CONFIG,
       printSettings: DEFAULT_PRINT_SETTINGS,
-      drawer: DRAWER,
-      baseplate: undefined,
+      layout: LAYOUT,
       printBed: PRINT_BED,
     });
     const paths = plan.exportable.map((e) => e.path);
@@ -164,8 +187,7 @@ describe('planLayoutBinExport', () => {
       format: 'stl',
       fileNameConfig: CONFIG,
       printSettings: DEFAULT_PRINT_SETTINGS,
-      drawer: DRAWER,
-      baseplate: undefined,
+      layout: LAYOUT,
       printBed: PRINT_BED,
     });
     expect(plan.exportable[0].companions).toContain('dividers');
@@ -181,8 +203,7 @@ describe('planLayoutBinExport', () => {
       format: 'stl',
       fileNameConfig: CONFIG,
       printSettings: DEFAULT_PRINT_SETTINGS,
-      drawer: DRAWER,
-      baseplate: undefined,
+      layout: LAYOUT,
       printBed: PRINT_BED,
     });
     expect(plan.exportable[0].companions).toEqual([]);
@@ -199,12 +220,57 @@ describe('planLayoutBinExport', () => {
       format: 'stl',
       fileNameConfig: CONFIG,
       printSettings: DEFAULT_PRINT_SETTINGS,
-      drawer: DRAWER,
-      baseplate: undefined,
+      layout: LAYOUT,
       printBed: PRINT_BED,
     });
     const per = plan.manifestBins[0];
     expect(plan.totals.filamentGrams).toBeCloseTo(per.filamentGrams * 2, 5);
+  });
+
+  describe('on a non-square grid', () => {
+    const planOn = (gridX: number, gridY: number, params: Partial<BinParams>, bins: Bin[]) =>
+      planLayoutBinExport({
+        bins,
+        loaded: [{ id: designId('d1'), design: design('d1', 'Long', { width: 2, ...params }) }],
+        format: 'stl',
+        fileNameConfig: CONFIG,
+        printSettings: DEFAULT_PRINT_SETTINGS,
+        layout: { ...LAYOUT, gridUnitMm: mm(gridX), gridUnitMmY: mm(gridY) },
+        printBed: PRINT_BED,
+      });
+    const asDesigned = linkedBin('d1', { width: gridUnits(2), depth: gridUnits(1) });
+    const turned = linkedBin('d1', {
+      x: gridUnits(3),
+      width: gridUnits(1),
+      depth: gridUnits(2),
+    });
+
+    it('says which positions the file of a turned bin is for', () => {
+      const plan = planOn(60, 50, { depth: 1 }, [asDesigned, turned]);
+      const [plain, other] = plan.manifestBins;
+      expect(plain.atPositions).toBeUndefined();
+      expect(other.path).toContain('_pos3-0');
+      expect(other).toMatchObject({ atPositions: [{ x: 3, y: 0 }], placeFits: ['turned'] });
+      expect(planOn(50, 50, { depth: 1 }, [asDesigned, turned]).manifestBins).toHaveLength(1);
+    });
+
+    it('skips a bin whose compartments the grid makes too small, and says where it stands', () => {
+      const four = {
+        depth: 1,
+        compartments: {
+          ...DEFAULT_BIN_PARAMS.compartments,
+          cols: 4,
+          rows: 1,
+          cells: [0, 1, 2, 3],
+        },
+      };
+      const plan = planOn(42, 8, four, [asDesigned, turned]);
+      expect(plan.exportable.map((e) => e.params.gridUnitMm)).toEqual([42]);
+      expect(plan.skipped.unbuildable).toEqual([
+        { designName: 'Long', problem: 'compartments', positions: [{ x: 3, y: 0 }] },
+      ]);
+      expect([...plan.unbuildableBins]).toEqual([turned]);
+    });
   });
 
   describe('extend into drawer margin', () => {
@@ -232,8 +298,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: baseplate({ paddingLeft: mm(3) }),
+        layout: { ...LAYOUT, baseplateParams: baseplate({ paddingLeft: mm(3) }) },
         printBed: PRINT_BED,
       });
 
@@ -262,8 +327,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: baseplate({ paddingLeft: mm(3) }),
+        layout: { ...LAYOUT, baseplateParams: baseplate({ paddingLeft: mm(3) }) },
         printBed: PRINT_BED,
       });
 
@@ -285,8 +349,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: baseplate({ paddingLeft: mm(3) }),
+        layout: { ...LAYOUT, baseplateParams: baseplate({ paddingLeft: mm(3) }) },
         printBed: PRINT_BED,
       });
       expect(plan.manifestBins[0].atPositions).toBeUndefined();
@@ -300,8 +363,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: baseplate({ paddingLeft: mm(3) }),
+        layout: { ...LAYOUT, baseplateParams: baseplate({ paddingLeft: mm(3) }) },
         printBed: PRINT_BED,
       });
       expect(plan.exportable).toHaveLength(1);
@@ -319,9 +381,8 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
         // padding only on an edge this bin doesn't touch
-        baseplate: baseplate({ paddingBack: mm(3) }),
+        layout: { ...LAYOUT, baseplateParams: baseplate({ paddingBack: mm(3) }) },
         printBed: PRINT_BED,
       });
       expect(plan.exportable).toHaveLength(1);
@@ -336,8 +397,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
       expect(plan.exportable[0].path).not.toContain('_extended');
@@ -396,8 +456,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
 
@@ -419,9 +478,8 @@ describe('planLayoutBinExport', () => {
         loaded: [{ id: designId('m1'), design: meshDesign('m1', 'widget', 10_000) }],
         format: 'stl',
         fileNameConfig: CONFIG,
-        printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        printSettings: { ...DEFAULT_PRINT_SETTINGS, infillPercent: 100 },
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
       // 10 cm³ of PLA ≈ 12.4 g — clearly distinct from the standard-bin model.
@@ -444,8 +502,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
       const allPaths = [...plan.exportable.map((e) => e.path), plan.meshExportable[0].path];
@@ -460,8 +517,7 @@ describe('planLayoutBinExport', () => {
         format: 'step',
         fileNameConfig: { ...CONFIG, format: 'step' },
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
       expect(plan.meshExportable).toHaveLength(0);
@@ -480,8 +536,7 @@ describe('planLayoutBinExport', () => {
         format: 'step',
         fileNameConfig: { ...CONFIG, format: 'step' },
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
       // The imprint pocket is cut after tessellation, so `binExporter` throws
@@ -499,8 +554,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
       expect(plan.skipped.imprintDesignsStepSkipped).toBe(0);
@@ -516,8 +570,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
       expect(plan.skipped.nonBinDesigns).toBe(1);
@@ -581,8 +634,7 @@ describe('planLayoutBinExport', () => {
         format,
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
     }
@@ -617,8 +669,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
 
@@ -659,8 +710,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
 
@@ -691,8 +741,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
 
@@ -706,8 +755,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
 
@@ -726,8 +774,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
 
@@ -752,8 +799,11 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: { width: gridUnits(6), depth: gridUnits(4) },
-        baseplate: baseplate({ paddingLeft: mm(9) }),
+        layout: {
+          ...LAYOUT,
+          drawer: { width: gridUnits(6), depth: gridUnits(4) },
+          baseplateParams: baseplate({ paddingLeft: mm(9) }),
+        },
         printBed: PRINT_BED,
       });
 
@@ -768,8 +818,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
 
@@ -785,8 +834,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
 
@@ -800,8 +848,7 @@ describe('planLayoutBinExport', () => {
         format: 'step',
         fileNameConfig: { ...CONFIG, format: 'step' },
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
 
@@ -816,8 +863,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: { widthMm: 256, depthMm: 128 },
       });
 
@@ -835,8 +881,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
 
@@ -861,8 +906,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
 
@@ -896,8 +940,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
 
@@ -931,6 +974,12 @@ describe('planLayoutBinExport', () => {
       const rest = result.exportable.find((g) => g.params.slant?.endSupport !== true);
       expect(rest?.params.slant).toEqual(designSlant);
       expect(rest?.companions).not.toContain('slant-support');
+      expect(last?.path).toContain('_pos1-0');
+      expect(rest?.path).not.toContain('_pos');
+      expect(result.manifestBins.find((b) => b.path === last?.path)).toMatchObject({
+        atPositions: [{ x: 1, y: 0 }],
+        placeFits: ['slanted'],
+      });
     });
 
     it('keeps the design slant for a bin with none of its own', () => {
@@ -968,8 +1017,7 @@ describe('planLayoutBinExport', () => {
         format: 'stl',
         fileNameConfig: CONFIG,
         printSettings: DEFAULT_PRINT_SETTINGS,
-        drawer: DRAWER,
-        baseplate: undefined,
+        layout: LAYOUT,
         printBed: PRINT_BED,
       });
 
@@ -992,7 +1040,7 @@ describe('planLayoutBinExport', () => {
         { ...linkedBin('d1', { label: 'Screws' }), id: createTestBin({ x: gridUnits(2) }).id },
       ];
       const params = design('d1', 'Box', LABELED).params ?? null;
-      const counted = countBinExports(bins, () => params, { drawer: DRAWER, baseplate: undefined });
+      const counted = countBinExports(bins, () => params, LAYOUT);
       expect(counted).toBe(2);
       expect(plan(bins).exportable).toHaveLength(counted);
     });

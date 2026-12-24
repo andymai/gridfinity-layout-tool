@@ -23,11 +23,12 @@ import { DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '../constants';
 import { loadDefaultParams } from '../storage/defaultParamsStorage';
 import { evictIfNeeded } from './meshCacheManager';
 import { isFractional } from '@/core/constants';
-import { heldCutoutFillMm, reanchorCutoutFill } from '@/features/bin-designer/utils/cutoutFill';
+import { heldCutoutFillMm, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
 import { hasHalfBinDetail, isPartialMask } from '@/shared/utils/cellMask';
 import { trackToolActivated } from '@/shared/analytics/posthog/conversionEvents';
 import { findAssemblyPart } from '@/features/bin-designer/utils/assemblyTree';
-import { withoutSlantLip, withSyncedLidHeight } from '@/features/bin-designer/utils/paramWrite';
+import { normalizeSlant } from '@/shared/utils/slantPlan';
+import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 
@@ -76,7 +77,7 @@ export function syncLidHeightUnits(state: Draft<DesignerState>): void {
  * height sync, so an edit that clears a slant's blocker drops the lip too.
  */
 export function syncSlantLip(state: Draft<DesignerState>): void {
-  const synced = withoutSlantLip(state.params);
+  const synced = normalizeSlant(state.params);
   if (synced !== state.params) state.params.base = castDraft(synced.base);
 }
 

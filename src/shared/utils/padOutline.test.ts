@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawerOutline } from '@/core/types';
 import { padOutline } from './padOutline';
-import { flattenOutline, outlineSignedArea, polylineSignedArea } from './drawerOutlineGeometry';
+import { flattenOutline, outlineSignedArea } from './drawerOutlineGeometry';
 import { isSelfIntersecting } from './drawerOutline';
+import { signedArea } from '@/shared/utils/polygon';
 
 const rect = (w: number, d: number): DrawerOutline => ({
   vertices: [
@@ -79,7 +80,7 @@ describe('padOutline', () => {
   it('keeps the loop CCW and simple under symmetric padding', () => {
     const padded = padOutline(lShape, { left: 3, right: 3, front: 3, back: 3 });
     expect(padded).not.toBeNull();
-    expect(polylineSignedArea(padded!.vertices)).toBeGreaterThan(0);
+    expect(signedArea(padded!.vertices)).toBeGreaterThan(0);
     expect(isSelfIntersecting(padded!.vertices)).toBe(false);
   });
 

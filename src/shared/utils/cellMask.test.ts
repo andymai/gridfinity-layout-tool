@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildFullMask,
-  classifyShape,
   countFilled,
   hashMask,
   hasHalfBinDetail,
@@ -541,23 +540,6 @@ describe('maskToPolygon', () => {
       expect(hole).toHaveLength(4);
       expect(new Set(hole.map((p) => `${p.x},${p.y}`)).size).toBe(4);
     }
-  });
-});
-
-describe('classifyShape', () => {
-  it('returns rectangle for a full mask', () => {
-    expect(classifyShape(buildFullMask(2, 2))).toBe('rectangle');
-  });
-
-  it('returns custom for a non-full mask', () => {
-    expect(
-      classifyShape(
-        mask([
-          [1, 1, 1],
-          [1, 1, 0],
-        ])
-      )
-    ).toBe('custom');
   });
 });
 

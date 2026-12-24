@@ -85,7 +85,7 @@ export function decomposeCells(gridUnits: number, options: DecomposeOptions = {}
 export function computeCellBoundariesMm(
   axisUnits: number,
   gridUnitMm: number,
-  fractionalEdge: 'start' | 'end' = 'end'
+  fractionalEdge: 'start' | 'end' | 'none' = 'end'
 ): number[] {
   const cells = decomposeCells(axisUnits);
   if (fractionalEdge === 'start') cells.reverse();

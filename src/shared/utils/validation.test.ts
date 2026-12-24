@@ -278,6 +278,11 @@ describe('validateImport', () => {
     expect(result.errors).toContain('Missing version');
   });
 
+  it.each(['', '  ', 1])('rejects %j as the version', (version) => {
+    const result = validateImport({ ...createTestLayout(), version });
+    expect(result.errors).toEqual(['Invalid version: must be a non-empty string']);
+  });
+
   it('rejects drawer out of range', () => {
     const layout = createTestLayout();
     layout.drawer.width = gridUnits(100);
@@ -492,6 +497,20 @@ describe('validateImport', () => {
     expect(result.layout).not.toHaveProperty('maxPrintSize');
   });
 
+  it.each([
+    ['gridUnitMm', 1e9],
+    ['gridUnitMm', 0],
+    ['gridUnitMmY', 1e9],
+    ['gridUnitMmY', '42'],
+    ['heightUnitMm', 1e9],
+    ['heightUnitMm', -7],
+  ])('refuses %s: %s, which the app cannot set', (key, value) => {
+    const result = validateImport({ ...createTestLayout(), [key]: value });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.join(' ')).toContain(key);
+  });
+
   it('keeps the print bed and unit sizes a file provides', () => {
     const layout = { ...createTestLayout(), gridUnitMm: mm(40), heightUnitMm: mm(6) };
 
@@ -517,6 +536,65 @@ describe('validateImport', () => {
     if (!result.valid) throw new Error(result.errors.join(', '));
     expect(result.layout.bins[0]).toMatchObject({ id: 'bare', label: '', notes: '' });
     expect(result.layout.bins[1]).toMatchObject({ label: 'Screws', notes: 'M3 x 8' });
+  });
+});
+
+describe('a shaped bin on import', () => {
+  // 2u × 2u with the back right grid unit left out.
+  const L_MASK = {
+    cols: 4,
+    rows: 4,
+    cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+  };
+  const withBinInNotch = (cellMask: unknown) => {
+    const layout = createTestLayout();
+    layout.bins = [
+      createTestBin({
+        id: binId('shaped'),
+        width: gridUnits(2),
+        depth: gridUnits(2),
+        cellMask: cellMask as typeof L_MASK,
+      }),
+      createTestBin({ id: binId('in-notch'), x: gridUnits(1), y: gridUnits(1) }),
+    ];
+    return layout;
+  };
+
+  it('imports a bin that stands in the cells the shape leaves empty', () => {
+    expect(validateImport(withBinInNotch(L_MASK))).toMatchObject({ valid: true, errors: [] });
+  });
+
+  it('reads a broken mask as the whole rectangle', () => {
+    expect(validateImport(withBinInNotch({ cols: 4, rows: 4, cells: [1, 0] })).valid).toBe(false);
+  });
+
+  it('keeps the shape through a salvage, and drops a broken one alone', () => {
+    const kept = salvageImport(withBinInNotch(L_MASK));
+    if (!kept.valid) throw new Error('expected the salvage to succeed');
+    expect(kept.layout.bins.find((b) => b.id === 'shaped')?.cellMask).toEqual(L_MASK);
+    expect(kept.layout.bins.every((b) => b.layerId !== STAGING_ID)).toBe(true);
+
+    const broken = salvageImport(withBinInNotch({ cols: 4, rows: 4, cells: [1, 0] }));
+    if (!broken.valid) throw new Error('expected the salvage to succeed');
+    const shaped = broken.layout.bins.find((b) => b.id === 'shaped');
+    expect(shaped && 'cellMask' in shaped).toBe(false);
+  });
+
+  it.each([null, {}, { cols: 4, rows: 4, cells: [1, 0] }, 'L'])(
+    'returns a malformed mask %j as no mask, so a later edit reads a rectangle',
+    (cellMask) => {
+      const layout = createTestLayout();
+      layout.bins = [createTestBin({ id: binId('shaped'), cellMask: cellMask as typeof L_MASK })];
+      const result = validateImport(layout);
+      if (!result.valid) throw new Error('expected the import to pass');
+      expect('cellMask' in result.layout.bins[0]).toBe(false);
+    }
+  );
+
+  it('returns a good mask as it came', () => {
+    const result = validateImport(withBinInNotch(L_MASK));
+    if (!result.valid) throw new Error('expected the import to pass');
+    expect(result.layout.bins.find((b) => b.id === 'shaped')?.cellMask).toEqual(L_MASK);
   });
 });
 

@@ -90,6 +90,70 @@ describe('LabelTextList', () => {
     expect(screen.queryByRole('button', { name: 'Widen tabs' })).not.toBeInTheDocument();
   });
 
+  it('says a tab too short for any caption is too short, and offers the deeper tab', () => {
+    const onDeepen = vi.fn();
+    const onWiden = vi.fn();
+    renderList({
+      rows: [
+        {
+          index: 0,
+          displayNumber: 1,
+          value: 'M4',
+          overflows: true,
+          tooShort: true,
+          fitsDeeper: true,
+        },
+      ],
+      deeperTabsMm: 12,
+      onDeepen,
+      onWiden,
+    });
+    expect(screen.getByText('Too short for the smallest text size.')).toBeInTheDocument();
+    // A wider tab adds no height, so it is not offered here.
+    expect(screen.queryByRole('button', { name: 'Widen tabs' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Make tabs 12mm deep' }));
+    expect(onDeepen).toHaveBeenCalled();
+  });
+
+  it('keeps the deeper tab in place but off while a build runs', () => {
+    const onDeepen = vi.fn();
+    renderList({
+      rows: [
+        {
+          index: 0,
+          displayNumber: 1,
+          value: 'M4',
+          overflows: true,
+          tooShort: true,
+          fitsDeeper: true,
+        },
+      ],
+      deeperTabsMm: 12,
+      onDeepen,
+      deepenDisabled: true,
+    });
+    expect(screen.getByRole('button', { name: 'Make tabs 12mm deep' })).toBeDisabled();
+  });
+
+  it('offers no deeper tab for a caption that no tab depth holds', () => {
+    renderList({
+      rows: [{ index: 0, displayNumber: 1, value: 'M4', overflows: true, tooShort: true }],
+      deeperTabsMm: 12,
+      onDeepen: vi.fn(),
+    });
+    expect(screen.queryByRole('button', { name: /Make tabs/ })).not.toBeInTheDocument();
+  });
+
+  it('counts the captions that will not print, whatever the reason', () => {
+    renderList({
+      rows: [
+        { index: 0, displayNumber: 1, value: 'M4', overflows: true, tooShort: true },
+        { index: 1, displayNumber: 2, value: 'A VERY LONG CAPTION', overflows: true },
+      ],
+    });
+    expect(screen.getByText('2 labels will not print')).toBeInTheDocument();
+  });
+
   it('Enter commits and moves to the next row', () => {
     const props = renderList();
     const first = screen.getByLabelText('Engraved text for compartment 1');

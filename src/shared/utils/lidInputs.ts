@@ -6,21 +6,20 @@
  * and the conversions (clearance, corner radius, anchor Z) happen once.
  */
 
+import { bodyMask } from '@/shared/utils/bodyShape';
 import type {
   BinParams,
   Cutout,
   LidAttachment,
-  LidCompatibilitySide,
   LidGripMode,
   LidGripSides,
   TextQuarterTurn,
   TextStyleDefaults,
 } from '@/shared/types/bin';
+import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 import type { MagnetAnchor } from '@/core/types';
 import type { LidRailSide } from '@/shared/types/bin';
 import {
-  checkLidCompatibility,
-  computeDisabledRails,
   resolveLidMateRelief,
   resolveLidPlateThickness,
   resolveLidCavityExtraMm,
@@ -31,8 +30,9 @@ import {
   lidFillBottomZ,
   resolveLidTextStyle,
 } from '@/shared/types/bin';
+import { checkLidCompatibility, computeDisabledRails } from '@/shared/utils/lidCompatibility';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import { isPartialMask, type CellMask } from '@/shared/utils/cellMask';
+import { type CellMask } from '@/shared/utils/cellMask';
 import { railFoulingLabelFootprints } from '@/shared/utils/labelTabPlan';
 import type { LabelTabFootprint } from '@/shared/utils/labelTabPlan';
 import { dividerRailBlocks } from '@/shared/utils/dividerRailPlan';
@@ -47,10 +47,11 @@ import {
 } from '@/shared/types/bin';
 import type { MagnetHoleStyle } from '@/shared/generation/magnetHoleStyle';
 import { magnetHoleStyleFrom } from '@/shared/generation/magnetHoleStyle';
-import { resolveOverhang, overhangExpansion, hasOverhang } from './overhang';
+import { lidOuterFootprint } from '@/shared/utils/lidOuterFootprint';
 import { lidCutoutHostFace, lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
 import type { LidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
-import { isSlideLid, slideLidPlanForParams } from '@/shared/types/bin';
+import { isSlideLid } from '@/shared/types/bin';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
 import { LID_HINGE_DETENT_COVERAGE } from '@/shared/types/bin';
 import type { SlideLidGeometry } from '@/shared/utils/slideLidPlan';
@@ -360,8 +361,8 @@ export interface LidInputs {
    * translate by this amount so they wrap the bin's overhang-shifted outer
    * body, while the stack grid and its magnet holes stay on the nominal socket
    * grid (origin) to keep mating with the bin's base sockets. Zero for
-   * symmetric/absent overhang and for polygon bins (which suppress overhang,
-   * mirroring the box builder).
+   * symmetric/absent overhang and for polygon bins, whose outline already
+   * holds the shift.
    *
    * The split is about what each feature mates with: retention magnets hug this
    * lid's own lip, so they follow it; stack sockets mate with a
@@ -463,7 +464,7 @@ export function resolveLidInputs(params: BinParams): LidInputs {
 
   // Polygon path activates when the mask is partially filled. A fully-filled
   // mask is treated as rectangular (matches the bin generator's convention).
-  const cellMask = isPartialMask(params.cellMask) ? params.cellMask : undefined;
+  const cellMask = bodyMask(params);
 
   // Retention mode. Magnetic retention needs the rectangular corner
   // geometry, so polygon bins fall back to friction (the mating shell still
@@ -523,24 +524,12 @@ export function resolveLidInputs(params: BinParams): LidInputs {
   const cavityExtra = resolveLidCavityExtraMm(params);
   const gripActive = hasLidGrip(params);
 
-  // Overhang grows the bin's outer body + stacking lip outward (and shifts it
-  // when the two opposite sides differ). The lid wraps that expanded body, so
-  // its outer footprint must grow in lockstep — otherwise the lid is sized to
-  // the nominal footprint and won't seat over the overhang. Polygon bins
-  // suppress overhang (matching boxBuilder), so the lid does too.
-  const overhang = resolveOverhang(params.overhang);
-  const expansion = !cellMask && hasOverhang(overhang) ? overhangExpansion(overhang) : null;
-  const addW = expansion?.addW ?? 0;
-  const addD = expansion?.addD ?? 0;
-  const outerOffsetX = expansion?.offsetX ?? 0;
-  const outerOffsetY = expansion?.offsetY ?? 0;
-
-  // Lid outer footprint: `bin*42 - 2*Clearance` per side, plus the overhang
-  // expansion. The lid uses its OWN corner radius (`LID_CORNER_RADIUS = 4mm`),
-  // NOT the bin's `BOX_CORNER_RADIUS` (3.75mm) — using the bin value shifts
-  // rails, shrinks walls, and breaks lip fit.
-  const lidOuterW = params.width * gridUnitMm - 2 * fitClearance + addW;
-  const lidOuterD = params.depth * gridUnitMmY - 2 * fitClearance + addD;
+  const footprint = lidOuterFootprint(params);
+  // The outline of a custom shape already stands where its overhang puts it.
+  const outer = cellMask ? { ...footprint, addW: 0, addD: 0, offsetX: 0, offsetY: 0 } : footprint;
+  // The lid uses its OWN corner radius (`LID_CORNER_RADIUS = 4mm`), NOT the
+  // bin's `BOX_CORNER_RADIUS` (3.75mm) — using the bin value shifts rails,
+  // shrinks walls, and breaks lip fit.
   // lidCornerR and cavityInset are the same expression: both are the lid's
   // effective corner radius after clearance. `cavityInset` names the semantic
   // role (inner-face distance from outer perimeter); `lidCornerR` is used by
@@ -557,8 +546,8 @@ export function resolveLidInputs(params: BinParams): LidInputs {
   const gripDepthMm = gripActive ? resolveLidGripDepth(params).depthMm : 0;
 
   return {
-    lidOuterW,
-    lidOuterD,
+    lidOuterW: outer.widthMm,
+    lidOuterD: outer.depthMm,
     lidCornerR,
     fitClearance,
     binWallThickness: params.wallThickness,
@@ -665,9 +654,9 @@ export function resolveLidInputs(params: BinParams): LidInputs {
     cutouts: resolveLidCutoutInputs(params),
     fill,
     slide,
-    outerOffsetX,
-    overhangAddW: addW,
-    overhangAddD: addD,
-    outerOffsetY,
+    outerOffsetX: outer.offsetX,
+    overhangAddW: outer.addW,
+    overhangAddD: outer.addD,
+    outerOffsetY: outer.offsetY,
   };
 }

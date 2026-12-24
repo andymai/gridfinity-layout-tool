@@ -1,46 +1,43 @@
-/**
- * Keyboard shortcuts for the standalone baseplate page.
- *
- * Supported shortcuts:
- * - X / x: toggle X-ray
- * - P / p: toggle projection (perspective ↔ orthographic)
- */
+/** The baseplate page's view shortcuts: the same keys as in the bin designer. */
 
 import { useEffect } from 'react';
-import { SHORTCUTS } from '@/core/constants';
-
-interface UseBaseplateKeyboardOptions {
-  onToggleXray: () => void;
-  onToggleProjection: () => void;
-}
+import type { PreviewKeyActions } from '@/shared/components/preview/previewKeys';
+import { runPreviewKey } from '@/shared/components/preview/previewKeys';
+import { isFormControlTarget, isTextEntryTarget } from '@/shared/utils/formControlTarget';
 
 export function useBaseplateKeyboard({
+  onCameraPreset,
+  onResetView,
+  onFitView,
+  onToggleWireframe,
   onToggleXray,
+  onToggleCut,
   onToggleProjection,
-}: UseBaseplateKeyboardOptions): void {
+}: PreviewKeyActions): void {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
-        return;
-      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-
-      if (e.key === SHORTCUTS.TOGGLE_XRAY || e.key === SHORTCUTS.TOGGLE_XRAY.toUpperCase()) {
-        e.preventDefault();
-        onToggleXray();
-        return;
-      }
-      if (
-        e.key === SHORTCUTS.TOGGLE_PROJECTION ||
-        e.key === SHORTCUTS.TOGGLE_PROJECTION.toUpperCase()
-      ) {
-        e.preventDefault();
-        onToggleProjection();
-      }
+      if (isTextEntryTarget(e.target) || isFormControlTarget(e.target)) return;
+      runPreviewKey(e, {
+        onCameraPreset,
+        onResetView,
+        onFitView,
+        onToggleWireframe,
+        onToggleXray,
+        onToggleCut,
+        onToggleProjection,
+      });
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onToggleXray, onToggleProjection]);
+  }, [
+    onCameraPreset,
+    onResetView,
+    onFitView,
+    onToggleWireframe,
+    onToggleXray,
+    onToggleCut,
+    onToggleProjection,
+  ]);
 }

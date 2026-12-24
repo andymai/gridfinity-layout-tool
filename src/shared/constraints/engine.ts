@@ -22,6 +22,7 @@ import { CONSTRAINT_RULES, IMPLICATION_RULES } from './rules';
  */
 const ABSENT_WHEN_OFF: ReadonlySet<keyof BinParams> = new Set<keyof BinParams>([
   'interiorFilletMm',
+  'raisedShapes',
 ]);
 
 function mergeParams(base: BinParams, partial: Partial<BinParams>): BinParams {
@@ -39,11 +40,6 @@ function mergeParams(base: BinParams, partial: Partial<BinParams>): BinParams {
     const k = key as keyof BinParams;
     if (k === 'base' && typeof value === 'object') {
       result.base = { ...base.base, ...(value as Partial<BinParams['base']>) };
-    } else if (k === 'compartments' && typeof value === 'object') {
-      result.compartments = {
-        ...base.compartments,
-        ...(value as Partial<BinParams['compartments']>),
-      };
     } else if (k === 'scoop' && typeof value === 'object') {
       result.scoop = { ...base.scoop, ...(value as Partial<BinParams['scoop']>) };
     } else if (k === 'label' && typeof value === 'object') {
@@ -74,7 +70,7 @@ function mergeParams(base: BinParams, partial: Partial<BinParams>): BinParams {
         ...(value as Partial<BinParams['cutoutConfig']>),
       };
     } else {
-      // Primitives and arrays (inserts, cutouts) are replaced wholesale
+      // Also `compartments`: a patch leaves a field out to drop it.
       (result as Record<string, unknown>)[k] = value;
     }
   }

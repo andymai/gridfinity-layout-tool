@@ -22,9 +22,9 @@ describe('useAskAiDecisions', () => {
   });
 
   it('keeps nothing after a full data clear, so the reload shows no row of a cleared chat', async () => {
-    const { markAppDataCleared } = await import('@/core/storage/dataCleared');
+    const { beginDataClear } = await import('@/core/storage/dataCleared');
     const { useAskAiDecisions } = await import('./askAiDecisions');
-    markAppDataCleared();
+    beginDataClear(true);
     sessionStorage.clear();
 
     useAskAiDecisions.getState().record('toolu_a', { outcome: 'declined', summary: 'Add a bin' });

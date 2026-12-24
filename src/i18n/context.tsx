@@ -52,6 +52,8 @@ const fallback: Translations = {
   'layouts.importedName': '{name} (imported)',
   'errorBoundary.heading': 'Something went wrong',
   'errorBoundary.description': 'The app encountered an unexpected error. Your layout data is safe.',
+  'errorBoundary.panelDescription':
+    'This panel ran into an error. The rest of the app still works.',
   'errorBoundary.hint':
     'Try again or refresh the page. You can download a backup of your layouts to keep them safe.',
   'errorBoundary.tryAgain': 'Try again',
@@ -59,6 +61,7 @@ const fallback: Translations = {
   'errorBoundary.downloadBackup': 'Download backup',
   'errorBoundary.backupDone': 'Backup downloaded.',
   'errorBoundary.backupError': "Couldn't create a backup. Try refreshing the page.",
+  'pwaUpdate.reload': 'Reload',
   'common.loading': 'Loading...',
   'seo.title': 'Gridfinity Planner & Layout Tool — Free Online Drawer Organizer',
   'seo.description':
@@ -151,6 +154,18 @@ export function getEnglishTranslation(key: string): string | undefined {
   return _loadedEn ? lookupKey(_loadedEn, key) : undefined;
 }
 
+/** {@link getStaticTranslation} in English whatever the locale, for text that the model reads. */
+export const getEnglishText: TFunction = (key, vars) => {
+  const count = pluralCount(vars?.count);
+  const template =
+    (_loadedEn &&
+      ((count !== undefined ? lookupPlural(_loadedEn, 'en', key, count) : undefined) ??
+        lookupKey(_loadedEn, key) ??
+        lookupKey(_loadedEn, `${key}_other`))) ??
+    key;
+  return interpolate(template, vars);
+};
+
 /**
  * Cache for the full English translations (loaded lazily).
  * Used by getStaticTranslation and as fallback in t().
@@ -179,6 +194,10 @@ export function _resetActiveTranslations(): void {
  */
 function lookupKey(map: Translations, key: string): string | undefined {
   return key in map ? map[key] : undefined;
+}
+
+function isTranslations(value: unknown): value is Translations {
+  return typeof value === 'object' && value !== null;
 }
 
 /**
@@ -245,8 +264,11 @@ export function LocaleProvider({ children, initialLocale, onLocaleChange }: Loca
         loader(),
         _loadedEn ? Promise.resolve(null) : localeLoaders.en(),
       ]);
-      if (enModule) {
+      if (enModule && isTranslations(enModule.default)) {
         _loadedEn = enModule.default;
+      }
+      if (!isTranslations(module.default)) {
+        throw new Error(`Locale ${target} has no strings`);
       }
       if (latestLocaleRef.current === target) {
         _active = module.default;
@@ -302,19 +324,22 @@ export function LocaleProvider({ children, initialLocale, onLocaleChange }: Loca
 
   const t: TFunction = useCallback(
     (key: string, vars?: TranslationVars): string => {
+      const strings: Translations = isTranslations(loaded.strings)
+        ? loaded.strings
+        : (_loadedEn ?? fallback);
       const count = pluralCount(vars?.count);
       const plural =
         count !== undefined
-          ? (lookupPlural(loaded.strings, loaded.locale, key, count) ??
+          ? (lookupPlural(strings, loaded.locale, key, count) ??
             (_loadedEn && lookupPlural(_loadedEn, 'en', key, count)))
           : undefined;
       // Try current locale, fall back to English, then a plural family's
       // _other form (called without a usable count), then show the key.
       const template =
         plural ||
-        loaded.strings[key] ||
+        strings[key] ||
         _loadedEn?.[key] ||
-        loaded.strings[`${key}_other`] ||
+        strings[`${key}_other`] ||
         _loadedEn?.[`${key}_other`] ||
         key;
       return interpolate(template, vars);

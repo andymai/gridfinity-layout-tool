@@ -1,5 +1,6 @@
 import { useMemo, useCallback } from 'react';
-import { isSocketlessBase } from '@/features/bin-designer/types/base';
+import { useTranslation } from '@/i18n';
+import { splitAlignmentLock } from '@/features/bin-designer/utils/controlLocks';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store';
@@ -20,7 +21,6 @@ export function useSplitOptionsSection() {
   const {
     width,
     depth,
-    base,
     splitConnectors,
     splitToFitBed,
     splitViewMode,
@@ -31,7 +31,6 @@ export function useSplitOptionsSection() {
     useShallow((s) => ({
       width: s.params.width,
       depth: s.params.depth,
-      base: s.params.base,
       splitConnectors: s.params.splitConnectors,
       splitToFitBed: s.params.splitToFitBed !== false,
       splitViewMode: s.ui.splitViewMode,
@@ -42,6 +41,7 @@ export function useSplitOptionsSection() {
   );
 
   const params = useDesignerStore((s) => s.params);
+  const t = useTranslation();
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const appSplitMode = useSettingsStore((s) => s.settings.splitMode);
   const { printBedSize, printBedDepth } = useLayoutPrintBed();
@@ -87,12 +87,8 @@ export function useSplitOptionsSection() {
 
   const config = splitConnectors ?? DEFAULT_SPLIT_CONNECTOR_CONFIG;
 
-  // The alignment connector is a 45° floor scarf that needs a solid floor; a
-  // lightweight base is shelled + hollow (cut planes land over the cup recesses),
-  // so the worker force-disables it for lite bins. Surface that in the UI and
-  // block the toggle so it doesn't look enabled-but-ignored. Wall connectors
-  // live in the solid walls and stay available.
-  const alignmentUnavailable = (base.lightweight || base.spacer) && !isSocketlessBase(base.style);
+  const alignmentLock = splitAlignmentLock(params, t);
+  const alignmentUnavailable = alignmentLock !== undefined;
 
   const toggleEnabled = useCallback(() => {
     if (alignmentUnavailable) return;
@@ -163,5 +159,6 @@ export function useSplitOptionsSection() {
     nozzleSizeMm,
     showNozzleNotice,
     alignmentUnavailable,
+    alignmentLock,
   };
 }

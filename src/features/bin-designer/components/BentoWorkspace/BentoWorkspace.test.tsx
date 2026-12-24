@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { BentoWorkspace } from './BentoWorkspace';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -51,6 +52,16 @@ describe('BentoWorkspace', () => {
     expect(screen.getByTestId('bento-stash-shelf')).toBeInTheDocument();
     expect(screen.getByText('binDesigner.bento.dockTitle')).toBeInTheDocument();
     expect(screen.getByText(/binDesigner\.bento\.backgroundNote/)).toBeInTheDocument();
+  });
+
+  it('offers only the grids whose cells reach the minimum size', () => {
+    const { setCompartmentGrid, setParams } = useDesignerStore.getState();
+    setCompartmentGrid(1, 1);
+    setParams({ width: 2, depth: 2, gridUnitMm: 10, gridUnitMmY: 10 });
+    render(<BentoWorkspace />);
+
+    expect(screen.getByText('2×2')).toBeInTheDocument();
+    expect(screen.queryByText('4×4')).not.toBeInTheDocument();
   });
 
   it('shows the grid picker instead of a drag hint on a pristine 1×1 grid', () => {
@@ -117,6 +128,17 @@ describe('BentoWorkspace', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(useDesignerStore.getState().ui.bentoWorkspaceOpen).toBe(false);
+  });
+
+  it('claims Escape from the 3D view only while it has something to clear', () => {
+    const escape = new KeyboardEvent('keydown', { key: 'Escape' });
+    const id = drawViaStore();
+    useDesignerStore.getState().setSelectedBentoCompartmentId(id);
+    const { unmount } = render(<BentoWorkspace />);
+    expect(isKeyClaimed(escape)).toBe(true);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(isKeyClaimed(escape)).toBe(false);
+    unmount();
   });
 
   it('an Escape that closes an info dot keeps the selection and the workspace', () => {

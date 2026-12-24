@@ -142,6 +142,7 @@ export function PaddingAnchor({
       })}
       {showClampWarning && (
         <span
+          role="img"
           aria-label={t('baseplate.paddingAnchor.clampedWarning')}
           title={t('baseplate.paddingAnchor.clampedWarning')}
           className="absolute right-0.5 top-0.5 inline-flex h-3.5 w-3.5 items-center justify-center text-warning"

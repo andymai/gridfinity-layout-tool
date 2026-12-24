@@ -18,7 +18,11 @@ import { closeDesignerDb } from './designerDb';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import type { BinParams, Cutout } from '../types';
 import { expectOk, expectErr } from '@/test/testUtils';
+import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
 import { designId } from '@/core/types';
+import { onSyncEvent } from '@/shared/events/syncEventBus';
+import type { DesignSavedEvent } from '@/shared/events/syncEventBus';
+import { loadRegistry } from '../store/customBinRegistry';
 
 const PARENT = designId('design_variant_parent');
 
@@ -63,6 +67,14 @@ describe('design variants', () => {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(new Error(req.error?.message ?? 'delete failed'));
     });
+  });
+
+  it('renames a variant named after its size when the parent resizes', async () => {
+    await seedParent();
+    const variant = expectOk(await createVariant(PARENT, '2×2×6 Bin', {}));
+    expectOk(await updateDesignParams(PARENT, parentParams({ width: 3 })));
+    expect(expectOk(await loadDesign(variant.id)).name).toBe('3×2×6 Bin');
+    expect(expectOk(await loadDesign(PARENT)).name).toBe('Router Bit Holder');
   });
 
   describe('createVariant', () => {
@@ -136,6 +148,23 @@ describe('design variants', () => {
       const reloaded = expectOk(await loadDesign(variant.id));
       expect(reloaded.thumbnail).toBe('data:image/png;base64,variant');
       expect(reloaded.thumbnailVersion).toBeUndefined();
+    });
+
+    it('tells the layout planner the new size of each variant that it rewrites', async () => {
+      await seedParent();
+      const variant = expectOk(await createVariant(PARENT, 'Tall', {}));
+      const seen: DesignSavedEvent[] = [];
+      const stop = onSyncEvent<DesignSavedEvent>('design-saved', (event) => seen.push(event));
+
+      expectOk(await updateDesignParams(PARENT, parentParams({ height: 12 })));
+      stop();
+
+      expect(loadRegistry().find((ref) => ref.id === variant.id)).toMatchObject({ height: 12 });
+      expect(seen.find((event) => event.designId === variant.id)?.dimensions).toEqual({
+        width: 2,
+        depth: 2,
+        height: 12,
+      });
     });
 
     it('rewrites every variant, not just the first', async () => {
@@ -235,6 +264,19 @@ describe('design variants', () => {
       const detached = expectOk(await detachVariant(variant.id));
 
       expect(detached.updatedAt).toBe(new Date(ahead + 1).toISOString());
+    });
+
+    it.each([
+      ['writes nothing back during a data clear', true, PARENT],
+      ['is stored after a clear that failed', false, undefined],
+    ])('%s', async (_title, works, variantOf) => {
+      await seedParent();
+      const variant = expectOk(await createVariant(PARENT, 'late', {}));
+      beginDataClear(false);
+      setTimeout(() => endDataClear(works), 20);
+      expectOk(await detachVariant(variant.id));
+      _resetAppDataCleared();
+      expect(expectOk(await loadDesign(variant.id)).variantOf).toBe(variantOf);
     });
 
     it('keeps the params it had and stops tracking the parent', async () => {

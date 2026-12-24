@@ -1,6 +1,14 @@
 import type { SaveStatus } from '@/shared/types/saveStatus';
+import type { ExportFileFormat } from '@/shared/types/bin';
+import type { SizeRanges } from './sizeRanges';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
-import type { MeasurePoint } from '@/features/bin-designer/utils/measure3d';
+import type { MeasurePoint } from '@/shared/components/preview/measure/measure3d';
+import type { MeasureMode } from '@/shared/components/preview/measure/measureControl';
+import type {
+  CompartmentSizeProblem,
+  CompartmentSizes,
+  CompartmentSizeSources,
+} from '@/features/bin-designer/utils/compartmentSizePlan';
 import type { MeshOutlineFailure, MeshToPath } from '@/features/bin-designer/types/meshOutline';
 import type { Result, Unit } from '@/core/result';
 import type { CellMask } from '@/shared/utils/cellMask';
@@ -77,13 +85,20 @@ import type {
   ScanSource,
   ColorTool,
   PickerOverlayState,
-  MeasureMode,
   DividerTiltPreview,
   ExportFileNameConfig,
   DesignerSelection,
+  SettingsSyncAsked,
+  SettingsSyncOpened,
+  HideablePart,
 } from './uiState';
 import type { SavedDesign } from './savedDesign';
 import type { CommunityDesignLineage } from '@/shared/types/community';
+
+export interface SetParamsOptions {
+  /** The params are a saved design, so an overhang it never printed stays that way. */
+  readonly loaded?: boolean;
+}
 
 /** Complete designer store state */
 export interface DesignerState {
@@ -123,7 +138,7 @@ export interface DesignerState {
 
   // Param actions
   setParam: <K extends keyof BinParams>(key: K, value: BinParams[K]) => void;
-  setParams: (partial: Partial<BinParams>) => void;
+  setParams: (partial: Partial<BinParams>, options?: SetParamsOptions) => void;
   resetToDefaults: () => void;
 
   // Scoped updaters (merge partial into nested config, push history)
@@ -225,6 +240,12 @@ export interface DesignerState {
   /** Regenerate a uniform grid. Carries labels by position where they fit and
    *  returns the count of labels that couldn't be preserved. */
   setCompartmentGrid: (cols: number, rows: number) => number;
+  /** Set exact inside sizes. Returns the count of labels that belonged to a
+   *  removed column or row, or why the sizes cannot be built. */
+  setCompartmentSizes: (
+    sizes: CompartmentSizes,
+    sources: CompartmentSizeSources
+  ) => Result<number, CompartmentSizeProblem>;
   mergeCells: (cellIndices: readonly number[]) => void;
   splitCompartment: (compartmentId: number) => void;
   resetCompartments: () => void;
@@ -480,9 +501,22 @@ export interface DesignerState {
   select: (selection: NonNullable<DesignerSelection>) => void;
   /** Drop the selection and restore the category the auto-switch left. */
   clearSelection: () => void;
-  setExportDialogOpen: (open: boolean) => void;
+  /** `split` sets the dialog's split choice for this open only. */
+  setExportDialogOpen: (open: boolean, split?: boolean) => void;
+  /** The maker's own tick of the split box, which ends a split that opened the dialog. */
+  chooseExportSplit: (split: boolean) => void;
+  openSizeExport: (ranges: SizeRanges) => void;
+  openBatchExport: (designIds: readonly string[], format: ExportFileFormat) => void;
+  closeBatchExport: () => void;
   setDesignListOpen: (open: boolean) => void;
   setVersionsOpen: (open: boolean) => void;
+  /** Opens the copy-settings dialog with these designs selected, or closes it with null. */
+  setSettingsSyncTargets: (ids: readonly string[] | null, opened?: SettingsSyncOpened) => void;
+  openSettingsSync: (
+    targets: readonly string[],
+    asked: SettingsSyncAsked,
+    way?: SettingsSyncOpened['way']
+  ) => void;
   setWireframeMode: (enabled: boolean) => void;
   /**
    * Open or close the full-workspace cutout editor, and say which part it draws
@@ -516,6 +550,9 @@ export interface DesignerState {
   setDividerTiltPreview: (preview: DividerTiltPreview | null) => void;
   setHoveredCompartmentId: (id: number | null) => void;
   setPinnedCompartmentId: (id: number | null) => void;
+  setHoveredPartKey: (key: string | null) => void;
+  setSelectedPartKey: (key: string | null) => void;
+  setHiddenParts: (parts: readonly HideablePart[]) => void;
   setShowAllCompartmentSizes: (on: boolean) => void;
   /** Switch the compartment grid between editing dividers and picking a label. */
   setCompartmentLabelMode: (on: boolean) => void;
@@ -576,4 +613,4 @@ export interface DesignerState {
 }
 
 /** What a library insert did. Anything but `added` means nothing changed. */
-export type LibraryInsertOutcome = 'added' | 'noRoom' | 'meshOnLid' | 'overBudget';
+export type LibraryInsertOutcome = 'added' | 'noRoom' | 'meshOnLid' | 'notRaisable' | 'overBudget';

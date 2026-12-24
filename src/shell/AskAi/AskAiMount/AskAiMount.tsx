@@ -5,7 +5,6 @@ import { Dialog } from '@/design-system';
 import { getEnglishTranslation, useTranslation } from '@/i18n';
 import { changeLinkFromURL } from '@/shared/changes/changeLinkFragment';
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
-import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
@@ -14,7 +13,11 @@ import { TabletPanelOverlay, inOtherDialog } from '@/shell/Tablet/TabletPanelOve
 import { AskAiOfflineBoundary } from '../AskAiOfflineBoundary';
 import { adapterOf, useAskAiAdapter } from '../adapters';
 import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
-import { findLabelTarget, labelTargetsFor } from '../labelTargets';
+import { labelTargetsFor } from '../labelTargets';
+import { controlFinder, noteOpenTool } from '../shownControl';
+import { showDesignerSettings } from '@/features/bin-designer/utils/showDesignerSettings';
+import { showBaseplateSettings } from '@/features/baseplate/utils/showBaseplateSettings';
+import type { HelpRoute } from '@/shared/help/helpEntry';
 
 const AskAiChangesLink = lazyWithRetry(() =>
   import('@/features/ask-ai/components/AskAiChangesLink').then(namedExport('AskAiChangesLink'))
@@ -29,6 +32,8 @@ const AskAiProposalReview = lazyWithRetry(() =>
 const DesignProposalReview = lazyWithRetry(() =>
   import('../DesignProposalReview').then(namedExport('DesignProposalReview'))
 );
+
+const TOOLS: readonly AskAiMode[] = ['layout', 'designer', 'baseplate'];
 
 const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
@@ -133,15 +138,6 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
     return () => document.removeEventListener('keydown', wrap, true);
   }, [overlay, reviewing]);
 
-  const findControl = useMemo(() => {
-    if (variant === 'phone') return undefined;
-    const targets = labelTargetsFor(mode);
-    return (label: string): (() => void) | null => {
-      const target = findLabelTarget(label, targets, (key) => [t(key), getEnglishTranslation(key)]);
-      return target ? () => void jumpToHelpTarget(target) : null;
-    };
-  }, [variant, mode, t]);
-
   const { navigateToPlanner: leaveDesigner, navigateToDesigner } = useDesignerRouting();
   const { navigateToPlanner: leaveBaseplate, navigateToBaseplate } = useBaseplateRouting();
   const openTool = useCallback(
@@ -155,6 +151,33 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
     },
     [navigateToDesigner, navigateToBaseplate, leaveDesigner]
   );
+  const findControl = useMemo(() => {
+    if (variant === 'phone') return undefined;
+    // Off a desktop, a tool's settings can sit in an overlay that a jump does not open.
+    const others =
+      variant !== 'desktop'
+        ? undefined
+        : {
+            tools: TOOLS.filter((tool) => tool !== mode).map((tool) => ({
+              tool,
+              targets: labelTargetsFor(tool),
+            })),
+            open: (tool: HelpRoute) => {
+              if (tool === 'designer') showDesignerSettings();
+              if (tool === 'baseplate') showBaseplateSettings();
+              return openTool(tool);
+            },
+          };
+    return controlFinder(
+      labelTargetsFor(mode),
+      (key) => [t(key), getEnglishTranslation(key)],
+      others
+    );
+  }, [variant, mode, t, openTool]);
+  useEffect(() => {
+    noteOpenTool(mode);
+    return () => noteOpenTool(null);
+  }, [mode]);
   const onLeave = useCallback(
     (to: 'control' | 'plan') => {
       // A plan opens as a preview in the layout editor, so the reader goes there to see it.

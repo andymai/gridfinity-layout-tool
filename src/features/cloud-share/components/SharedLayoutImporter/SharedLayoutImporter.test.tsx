@@ -1,13 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { SharedLayoutImporter } from './SharedLayoutImporter';
-import { resetAllStores } from '@/test/testUtils';
+import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useLibraryStore } from '@/core/store/library';
 import { useSharedWithMeStore } from '@/core/store/sharedWithMe';
 import { getCloudShareIdFromURL, getSharedLayoutFromURL } from '@/core/storage';
+import type * as Storage from '@/core/storage';
 
 // Mock storage functions
-vi.mock('@/core/storage', () => ({
+vi.mock('@/core/storage', async (importOriginal) => ({
+  computePreview: (await importOriginal<typeof Storage>()).computePreview,
   getSharedLayoutFromURL: vi.fn(() => null),
   getLayoutLinkFromURL: vi.fn(() => null),
   getPlanLinkFromURL: vi.fn(() => null),
@@ -34,22 +36,6 @@ vi.mock('@/core/result', async (importOriginal) => {
     ...(actual as Record<string, unknown>),
     isOk: vi.fn(() => true),
     getUserMessage: vi.fn(() => 'Error message'),
-  };
-});
-
-// Mock computePreview
-vi.mock('@/core/store/library', async () => {
-  const actual = await vi.importActual('@/core/store/library');
-  return {
-    ...actual,
-    computePreview: vi.fn(() => ({
-      drawerWidth: 10,
-      drawerDepth: 8,
-      drawerHeight: 12,
-      binCount: 0,
-      layerCount: 1,
-      binMap: [],
-    })),
   };
 });
 
@@ -127,7 +113,7 @@ describe('SharedLayoutImporter opening a cloud share', () => {
     };
     vi.mocked(fetchShare).mockResolvedValue(
       ok({
-        layout: { name: 'Shared', bins: [], layers: [], categories: [] } as never,
+        layout: createTestLayout({ name: 'Shared' }),
         metadata: { createdAt: '2026-01-01T00:00:00.000Z', permission: 'view' },
         meshFiles: files,
       })
@@ -140,6 +126,37 @@ describe('SharedLayoutImporter opening a cloud share', () => {
     await waitFor(() => expect(fetchSharedMeshFiles).toHaveBeenCalledWith(files));
   });
 
+  it('lists the opened layout under "Shared with me"', async () => {
+    vi.resetModules();
+    const storage = await import('@/core/storage');
+    vi.mocked(storage.getCloudShareIdFromURL).mockReturnValue('abc123xyz789');
+    (await import('@/core/store/library')).useLibraryStore.setState({ isLoaded: true });
+    const { useSharedWithMeStore: sharedWithMe } = await import('@/core/store/sharedWithMe');
+    sharedWithMe.setState({ isLoaded: true, entries: [] });
+    const { ok } = await import('@/core/result');
+    const { fetchShare } = await import('@/core/api/share');
+    vi.mocked(fetchShare).mockResolvedValue(
+      ok({
+        layout: createTestLayout({ name: 'Shared' }),
+        metadata: { createdAt: '2026-01-01T00:00:00.000Z', permission: 'view' },
+      })
+    );
+    const { SharedLayoutImporter: Importer } = await import('./SharedLayoutImporter');
+
+    render(<Importer />);
+
+    await waitFor(() =>
+      expect(sharedWithMe.getState().entries).toEqual([
+        expect.objectContaining({
+          sourceShareId: 'abc123xyz789',
+          name: 'Shared',
+          permission: 'view',
+          preview: expect.objectContaining({ binCount: 0 }),
+        }),
+      ])
+    );
+  });
+
   it('keeps the link revision of the fetched copy, for the collab room', async () => {
     vi.resetModules();
     const storage = await import('@/core/storage');
@@ -150,7 +167,7 @@ describe('SharedLayoutImporter opening a cloud share', () => {
     const { fetchShare } = await import('@/core/api/share');
     vi.mocked(fetchShare).mockResolvedValue(
       ok({
-        layout: { name: 'Shared', bins: [], layers: [], categories: [] } as never,
+        layout: createTestLayout({ name: 'Shared' }),
         metadata: {
           createdAt: '2026-01-01T00:00:00.000Z',
           lastUpdatedAt: '2026-11-01T10:00:00.000Z',
@@ -184,7 +201,7 @@ describe('SharedLayoutImporter opening a cloud share', () => {
     const linkedDesigns = [{ id: 'owner-design', name: 'Tray', params: {} as never }];
     vi.mocked(fetchShare).mockResolvedValue(
       ok({
-        layout: { name: 'Shared', bins: [], layers: [], categories: [] } as never,
+        layout: createTestLayout({ name: 'Shared' }),
         linkedDesigns,
         metadata: { createdAt: '2026-01-01T00:00:00.000Z', permission: 'edit' },
       })

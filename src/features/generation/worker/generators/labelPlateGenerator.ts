@@ -29,7 +29,10 @@ import { buildLabelPlate, resolveUniformPlateTextSize } from './labelPlateBuilde
 import type { LabelPlateSpec } from './labelPlateBuilder';
 import { planLabelPlateSeats } from './labelTabBuilder';
 import type { LabelPlateSeat } from './labelTabBuilder';
-import { LABEL_SOCKET_CLICK_POCKET_DEPTH_MM } from '@/shared/constants/labelPlates';
+import {
+  LABEL_PLATE_V1_CHANNELS,
+  LABEL_SOCKET_CLICK_POCKET_DEPTH_MM,
+} from '@/shared/constants/labelPlates';
 import { cutoutSocketTopZ, planCutoutSocketsForParams } from '@/shared/utils/cutoutLabelSocketPlan';
 import type { WallLabelSlotSide } from '@/shared/utils/wallLabelSlotPlan';
 import { planForContext as planWallLabelSlots } from './wallLabelSlotBuilder';
@@ -69,7 +72,7 @@ export const MAX_PREVIEW_LABEL_PLATES = 12;
  * so putting it first would preview tabs the build never cuts while hiding
  * the board's real plates.
  */
-function planPlateSeats(
+export function planPlateSeats(
   params: BinParams,
   dim: ReturnType<typeof deriveDimensions>
 ): PreviewPlateSeat[] {
@@ -78,11 +81,18 @@ function planPlateSeats(
   // places every cavity against. Measuring from the lip-relieved interior
   // would seat every plate the lip taper's depth below its own pocket.
   const cutoutSeats = planCutoutPlateSeats(params, dim.innerW, dim.innerD, dim.wallHeight);
+  // Both kinds are planned about the middle of the interior, which an uneven
+  // overhang moves off the middle of the bin.
+  const inBin = (seat: PreviewPlateSeat): PreviewPlateSeat => ({
+    ...seat,
+    x: seat.x + dim.innerOffsetX,
+    y: seat.y + dim.innerOffsetY,
+  });
   // Wall slots are independent of both socket mechanisms, so their seats are
   // appended after whichever one the design uses, in the order the plate
   // planner lists them.
   const wallSeats = planWallSlotSeats(params, dim);
-  if (cutoutSeats.length > 0) return [...cutoutSeats, ...wallSeats];
+  if (cutoutSeats.length > 0) return [...cutoutSeats.map(inBin), ...wallSeats];
   if (params.label.enabled && (params.label.mode ?? 'text') === 'socket') {
     return [
       ...planLabelPlateSeats(
@@ -91,11 +101,7 @@ function planPlateSeats(
         dim.innerD,
         dim.interiorHeight,
         params.wallThickness
-      ).map((seat) => ({
-        ...seat,
-        x: seat.x + dim.innerOffsetX,
-        y: seat.y + dim.innerOffsetY,
-      })),
+      ).map(inBin),
       ...wallSeats,
     ];
   }
@@ -203,7 +209,7 @@ export function generateLabelPlates(
     textMode: labelPlateTextMode(params.textDefaults.mode),
     textDepthMm: params.textDefaults.depth,
     textDefaults: params.textDefaults,
-    v1Channels: true,
+    v1Channels: LABEL_PLATE_V1_CHANNELS,
   };
   // Sized against EVERY planned plate, not just the ones shown: the exported
   // sheet sizes its text across the whole set, so capping the input here would

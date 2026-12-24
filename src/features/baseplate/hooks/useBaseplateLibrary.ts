@@ -11,11 +11,10 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useMutations } from '@/shared/contexts';
 import type { BaseplateDesignId, StoredBaseplateParams } from '@/core/types';
 import type { Result, StorageError } from '@/core/result';
-import { isErr, isOk } from '@/core/result';
+import { isOk } from '@/core/result';
 import type { SavedBaseplateDesign } from '@/features/baseplate/types/library';
 import {
   saveDesign,
-  loadDesign,
   duplicateDesign as duplicateStorageDesign,
   deleteDesign as deleteStorageDesign,
   updateDesignName,
@@ -28,9 +27,7 @@ import {
   removeRegistryEntry,
   type BaseplateRef,
 } from '@/features/baseplate/store/baseplateRegistry';
-import { ownedCopyName } from '@/features/baseplate/utils/designOwnership';
-import { findDesignUsers, ownedCopyTarget } from '@/features/baseplate/utils/designUsers';
-import { claimSelection } from '@/features/baseplate/utils/selectionClaim';
+import { selectBaseplate } from '@/features/baseplate/utils/selectBaseplate';
 
 // useSyncExternalStore requires referentially stable snapshots between
 // notifications. `cachedRegistry` is only reassigned inside `notifyAll` (or on
@@ -155,43 +152,7 @@ export function useBaseplateLibrary(): UseBaseplateLibrary {
   );
 
   const switchActive = useCallback(
-    async (id: BaseplateDesignId): Promise<Result<SavedBaseplateDesign, StorageError>> => {
-      // Materialize the design's params into the layout via the CQRS command,
-      // which sets both `activeBaseplateId` and `baseplateParams` and captures
-      // the previous state for undo. Synced fields resolve live downstream in
-      // `buildFullParams`, so the design still adapts to this layout's drawer.
-      const { activeLayoutId } = useLayoutStore.getState();
-      const superseded = claimSelection();
-      const result = await loadDesign(id);
-      if (superseded()) return result;
-      if (isErr(result)) {
-        return result;
-      }
-      // A design another layout uses is copied rather than shared, so this
-      // layout's later edits never reach the other's plate. A layout without
-      // an id links it; the split on load copies it once the layout has one.
-      const usedElsewhere =
-        activeLayoutId !== null && (await findDesignUsers(id)).some((u) => u.id !== activeLayoutId);
-      if (superseded()) return result;
-      if (!usedElsewhere) {
-        mutations.setActiveBaseplate(id, result.value.params);
-        setActiveDesignId(id);
-        return result;
-      }
-      const copyId = await ownedCopyTarget(activeLayoutId, id);
-      if (superseded()) return result;
-      const copy = await saveDesign({
-        ...(copyId !== undefined ? { id: copyId } : {}),
-        name: ownedCopyName(result.value.name, useLayoutStore.getState().layout.name),
-        params: result.value.params,
-        thumbnail: result.value.thumbnail,
-      });
-      if (superseded() || isErr(copy)) return copy;
-      upsertRegistryEntry(refFromDesign(copy.value));
-      mutations.setActiveBaseplate(copy.value.id, copy.value.params);
-      setActiveDesignId(copy.value.id);
-      return copy;
-    },
+    (id: BaseplateDesignId) => selectBaseplate(id, mutations),
     [mutations]
   );
 

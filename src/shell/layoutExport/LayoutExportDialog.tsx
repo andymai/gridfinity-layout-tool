@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
+import { useViewStore } from '@/core/store/view';
 import { useTranslation } from '@/i18n';
 import {
   ExportDialog,
@@ -15,9 +16,13 @@ import {
 } from '@/shared/components/ExportDialog';
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
 import { getLinkedBins } from '@/features/design-linking';
+import { trackExportOpened } from '@/shared/analytics/posthog';
 import { useLayoutExport } from './useLayoutExport';
 import { layoutZipBaseName } from './layoutExportFiles';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
+import { SplitLipColorOption } from '@/shared/components/SplitLipColorOption';
+import { useLabelPlateCounts } from '@/shared/hooks/useLabelPlateCounts';
+import { LabelSheetsOption } from './LabelSheetsOption';
 
 interface LayoutExportDialogProps {
   readonly open: boolean;
@@ -31,14 +36,27 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
   );
   const { isExporting, exportProgress, exportLayout } = useLayoutExport();
 
-  const [config, setConfig] = useState<ExportFileNameConfig>({
+  // The window mounts as it opens, so the format of Ask AI's card holds from the first render.
+  const presetFormat = useViewStore((s) => s.layoutExportFormat);
+  const [config, setConfig] = useState<ExportFileNameConfig>(() => ({
     style: 'descriptive',
     customName: '',
-    format: 'stl',
-  });
+    format: presetFormat ?? 'stl',
+  }));
   const format: ExportFileFormat = config.format ?? 'stl';
 
   const linkedCount = useMemo(() => getLinkedBins(bins).length, [bins]);
+  // The sheet option changes nothing until two designs make label plates.
+  const labelInfos = useLabelPlateCounts(bins);
+  const platedDesigns = useMemo(
+    () =>
+      new Set(
+        bins.flatMap((b) =>
+          b.linkedDesignId && labelInfos.get(b.id)?.plateSet ? [b.linkedDesignId] : []
+        )
+      ).size,
+    [bins, labelInfos]
+  );
   const totalCount = bins.length;
   const skipped = totalCount - linkedCount;
 
@@ -80,6 +98,10 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
     wasOpen.current = open;
   }, [open]);
 
+  useEffect(() => {
+    if (open) trackExportOpened('layout');
+  }, [open]);
+
   return (
     <ExportDialog
       open={open}
@@ -96,7 +118,13 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
       exportProgress={exportProgress}
       sectionTitle={t('layoutExport.title')}
       sectionDescription={t('layoutExport.description')}
-      extras={<AppSplitModeControl />}
+      extras={
+        <div className="mb-4 space-y-3">
+          <AppSplitModeControl />
+          {format === '3mf' && <SplitLipColorOption />}
+          {platedDesigns > 1 && <LabelSheetsOption />}
+        </div>
+      }
       warningBanner={
         skipped > 0
           ? { message: t('layoutExport.skippedNotice', { total: totalCount, skipped }) }

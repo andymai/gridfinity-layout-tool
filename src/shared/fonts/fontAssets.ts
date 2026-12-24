@@ -7,7 +7,8 @@
  * ghost overlay. Measuring against a different face than the one the geometry
  * is cut from is exactly the drift a single source of truth prevents.
  *
- * Every face is OFL; its licence text sits beside it in `assets/`.
+ * Every face is OFL, except osifont, which is GPL-3 with the font exception. Each
+ * licence text sits beside its face in `assets/`.
  */
 
 import type { TextFontFamily } from '@/shared/types/bin';
@@ -17,6 +18,7 @@ import jetbrainsMonoUrl from './assets/JetBrainsMono-Regular.ttf?url';
 import jetbrainsMonoBoldUrl from './assets/JetBrainsMono-Bold.ttf?url';
 import barlowCondensedUrl from './assets/BarlowCondensed-SemiBold.ttf?url';
 import poppinsUrl from './assets/Poppins-SemiBold.ttf?url';
+import osifontUrl from './assets/osifont.ttf?url';
 import allertaStencilUrl from './assets/AllertaStencil-Regular.ttf?url';
 
 export const TEXT_FONT_URLS: Record<TextFontFamily, string> = {
@@ -26,5 +28,6 @@ export const TEXT_FONT_URLS: Record<TextFontFamily, string> = {
   'jetbrains-mono-bold': jetbrainsMonoBoldUrl,
   'barlow-condensed': barlowCondensedUrl,
   poppins: poppinsUrl,
+  osifont: osifontUrl,
   'allerta-stencil': allertaStencilUrl,
 };

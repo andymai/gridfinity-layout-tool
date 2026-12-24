@@ -12,9 +12,10 @@ interface CutoutEmptyStateProps {
   /** Sidebar uses compact sizing; workspace uses larger sizing */
   readonly variant: 'sidebar' | 'workspace';
   readonly onScanTool?: () => void;
+  readonly hint?: string;
 }
 
-export function CutoutEmptyState({ variant, onScanTool }: CutoutEmptyStateProps) {
+export function CutoutEmptyState({ variant, onScanTool, hint }: CutoutEmptyStateProps) {
   const isWorkspace = variant === 'workspace';
   const containerW = isWorkspace ? 120 : 104;
   const containerH = isWorkspace ? 88 : 80;
@@ -24,7 +25,7 @@ export function CutoutEmptyState({ variant, onScanTool }: CutoutEmptyStateProps)
   return (
     <div className="@container absolute inset-0 flex items-center justify-center pointer-events-none z-[5] p-3">
       <div className="flex flex-col @lg:flex-row items-center @lg:items-stretch gap-4 @lg:gap-6 p-6 rounded-xl max-w-xs @lg:max-w-xl text-center bg-surface opacity-95 backdrop-blur-sm">
-        <DrawChoice isWorkspace={isWorkspace} width={containerW} height={containerH} />
+        <DrawChoice isWorkspace={isWorkspace} width={containerW} height={containerH} hint={hint} />
         {onScanTool && (
           <>
             <div className="h-px w-full @lg:h-auto @lg:w-px bg-stroke-subtle" aria-hidden="true" />
@@ -40,10 +41,12 @@ function DrawChoice({
   isWorkspace,
   width,
   height,
+  hint,
 }: {
   readonly isWorkspace: boolean;
   readonly width: number;
   readonly height: number;
+  readonly hint?: string;
 }) {
   const t = useTranslation();
   return (
@@ -75,7 +78,7 @@ function DrawChoice({
       </div>
 
       <p className="font-medium mb-1 text-sm text-content-secondary">
-        {t('binDesigner.cutouts.emptyHint')}
+        {hint ?? t('binDesigner.cutouts.emptyHint')}
       </p>
 
       <div className="text-left text-xs space-y-1.5 text-content-tertiary w-full mt-2">

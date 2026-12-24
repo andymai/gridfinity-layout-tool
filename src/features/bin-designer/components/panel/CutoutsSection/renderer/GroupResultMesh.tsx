@@ -13,7 +13,8 @@ import { memo, useMemo } from 'react';
 import * as THREE from 'three';
 import type { Cutout } from '@/features/bin-designer/types';
 import { applyGroupOp } from '../booleanGeometry';
-import { RENDER_ORDER, ACCENT_COLOR_HEX } from './constants';
+import { RENDER_ORDER } from './constants';
+import { useShapeColors } from './shapeInteraction';
 
 interface GroupResultMeshProps {
   readonly members: readonly Cutout[];
@@ -42,20 +43,11 @@ export const GroupResultMesh = memo(function GroupResultMesh({
     }
   }, [members, op]);
 
-  const fillColor = useMemo(() => {
-    // Match the SDF darken-by-0.7 the regular cutout meshes use so the
-    // boolean result reads as the same kind of cavity, not a new shape.
-    const base = new THREE.Color(binColor);
-    return base.clone().multiplyScalar(0.7);
-  }, [binColor]);
-
-  const strokeColor = useMemo(
-    () =>
-      isSelected
-        ? new THREE.Color(ACCENT_COLOR_HEX)
-        : new THREE.Color(binColor).multiplyScalar(0.5),
-    [isSelected, binColor]
-  );
+  // The fill the single shapes use, so a group result reads as the same kind
+  // of shape: a pocket on the bin and lid boards, a raised shape on its own.
+  const colors = useShapeColors(binColor);
+  const fillColor = colors.cutFillColor;
+  const strokeColor = isSelected ? colors.strokeSelected : colors.strokeDefault;
 
   const { shapes, strokes } = useMemo(() => {
     if (!result) return { shapes: [] as THREE.Shape[], strokes: [] as THREE.BufferGeometry[] };

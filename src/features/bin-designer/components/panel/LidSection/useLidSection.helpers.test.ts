@@ -1,124 +1,69 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildBlockerReason,
-  computeRailSummary,
   fixableIdsFor,
   lidValueSummary,
+  railSummary,
 } from './useLidSection.helpers';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { DEFAULT_LID_SLIDE_CONFIG } from '@/features/bin-designer/types/lid';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
-import { slideLidFillOffsetMm } from '@/features/bin-designer/utils/slideLidPlanForParams';
-import type { LabelTabFootprint } from '@/shared/utils/labelTabPlan';
-import { DEFAULT_LID_CONFIG, type LidClickRails } from '@/features/bin-designer/types';
-import type { CellMask } from '@/shared/utils/cellMask';
-import type {
-  LidCompatibilityIssue,
-  LidCompatibilitySide,
-} from '@/features/bin-designer/utils/lidCompatibility';
+import { slideLidFillOffsetMm } from '@/shared/utils/slideLidPlanForParams';
+import { resolveLidInputs } from '@/shared/utils/lidInputs';
+import { DEFAULT_LID_CONFIG } from '@/features/bin-designer/types';
+import type { LidCompatibilityIssue } from '@/shared/utils/lidCompatibility';
 import type { useTranslation } from '@/i18n';
 
 // Identity translator: returns the key so assertions can pin the chosen branch.
 const t: ReturnType<typeof useTranslation> = (key: string) => key;
 
-const GRID = 42;
-const ALL_RAILS: LidClickRails = { front: true, back: true, left: true, right: true };
-const NO_DISABLED: ReadonlySet<LidCompatibilitySide> = new Set();
+describe('railSummary', () => {
+  const summaryOf = (
+    params: Partial<BinParams>,
+    lid: Partial<BinParams['lid']> = {}
+  ): ReturnType<typeof railSummary> =>
+    railSummary(
+      resolveLidInputs({
+        ...DEFAULT_BIN_PARAMS,
+        height: 6,
+        ...params,
+        lid: {
+          ...DEFAULT_LID_CONFIG,
+          enabled: true,
+          attachment: 'clickRails',
+          clickRails: { front: true, back: true, left: true, right: true },
+          clickRailCoverage: 100,
+          ...lid,
+        },
+      })
+    );
 
-describe('computeRailSummary', () => {
-  // Since the worker cuts a wall's run around the label tabs, so the
-  // summary has to do the same or it advertises rails that are not built.
-  const backTab = (xMin: number, xMax: number): LabelTabFootprint => ({
-    anchor: 'back',
-    xMin,
-    xMax,
-    // Bin depth 3 -> innerD/2 is ~61.5; a 12mm tab hangs off the back wall.
-    yMin: 49.5,
-    yMax: 61.5,
-    zMin: 20,
-    zMax: 36,
+  it('lists the length of each rail, longest first', () => {
+    expect(summaryOf({ width: 2, depth: 3 })).toEqual({ count: 4, lengths: [118, 118, 76, 76] });
   });
 
-  it('drops the back rail when a full-width tab takes that wall', () => {
-    const plain = computeRailSummary(2, 3, GRID, 100, NO_DISABLED, undefined, ALL_RAILS);
-    const tabbed = computeRailSummary(2, 3, GRID, 100, NO_DISABLED, undefined, ALL_RAILS, GRID, [
-      backTab(-40, 40),
-    ]);
-    expect(tabbed.count).toBe(plain.count - 1);
+  it('counts only the walls whose rail is on', () => {
+    const clickRails = { front: true, back: false, left: false, right: false };
+    expect(summaryOf({ width: 2, depth: 3 }, { clickRails })).toEqual({ count: 1, lengths: [76] });
   });
 
-  it('counts a rail either side of a narrow tab', () => {
-    const tabbed = computeRailSummary(2, 3, GRID, 100, NO_DISABLED, undefined, ALL_RAILS, GRID, [
-      backTab(-10, 10),
-    ]);
-    const plain = computeRailSummary(2, 3, GRID, 100, NO_DISABLED, undefined, ALL_RAILS);
-    // The back wall's one rail becomes two shorter ones.
-    expect(tabbed.count).toBe(plain.count + 1);
+  it('is empty when every rail is too short to build', () => {
+    expect(summaryOf({ width: 1, depth: 1 }, { clickRailCoverage: 5 })).toEqual({
+      count: 0,
+      lengths: [],
+    });
   });
 
-  it('shortens the side rails a back tab reaches into', () => {
-    const plain = computeRailSummary(2, 3, GRID, 100, NO_DISABLED, undefined, ALL_RAILS);
-    const tabbed = computeRailSummary(2, 3, GRID, 100, NO_DISABLED, undefined, ALL_RAILS, GRID, [
-      backTab(-40, 40),
-    ]);
-    // Longest surviving rail is a side one, now clipped short of the tab.
-    expect(tabbed.lengths[0]).toBeLessThan(plain.lengths[0]);
-  });
-
-  it('reports both axis lengths for a full-coverage rectangle with every rail on', () => {
-    // lidCornerR = LID_CORNER_RADIUS(4) - LID_FIT_CLEARANCE(0.25) = 3.75.
-    // railLenX = (2*42 - 0.5 - 7.5) = 76; railLenY = (3*42 - 0.5 - 7.5) = 118.
-    const summary = computeRailSummary(2, 3, GRID, 100, NO_DISABLED, undefined, ALL_RAILS);
-    expect(summary.count).toBe(4);
-    expect(summary.lengths).toEqual([118, 118, 76, 76]);
-    expect(summary.polygonRange).toBeUndefined();
-  });
-
-  it('counts only the walls whose rail toggle is on', () => {
-    const frontOnly: LidClickRails = { front: true, back: false, left: false, right: false };
-    const summary = computeRailSummary(2, 3, GRID, 100, NO_DISABLED, undefined, frontOnly);
-    expect(summary.count).toBe(1);
-    expect(summary.lengths).toEqual([76]);
-  });
-
-  it('drops sides flagged in disabledRails', () => {
-    const disabled: ReadonlySet<LidCompatibilitySide> = new Set(['front']);
-    const summary = computeRailSummary(2, 3, GRID, 100, disabled, undefined, ALL_RAILS);
-    expect(summary.count).toBe(3);
-    expect(summary.lengths).toEqual([118, 118, 76]);
-  });
-
-  it('scales rail length by the coverage percent', () => {
-    const summary = computeRailSummary(2, 2, GRID, 50, NO_DISABLED, undefined, ALL_RAILS);
-    // (2*42 - 0.5 - 7.5) * 0.5 = 38 on both axes.
-    expect(summary.count).toBe(4);
-    expect(summary.lengths).toEqual([38, 38, 38, 38]);
-  });
-
-  it('excludes walls whose scaled length is below the minimum rail length', () => {
-    // railLenX = (1*42 - 0.5 - 7.5) * 0.05 = 1.7 < LID_MIN_RAIL_LENGTH(4).
-    const summary = computeRailSummary(1, 1, GRID, 5, NO_DISABLED, undefined, ALL_RAILS);
-    expect(summary.count).toBe(0);
-    expect(summary.lengths).toEqual([]);
-  });
-
-  it('returns a coherent polygon range for a partial (L-shaped) mask', () => {
-    // 2u x 2u grid (4x4 half-bin cells) with the top-right 1u quadrant removed.
+  it('gives the range of a custom shape', () => {
     const cells = new Array<0 | 1>(16).fill(1);
     for (const index of [10, 11, 14, 15]) cells[index] = 0;
-    const mask: CellMask = { cols: 4, rows: 4, cells };
-    const summary = computeRailSummary(2, 2, GRID, 100, NO_DISABLED, mask, ALL_RAILS);
-    expect(summary.count).toBeGreaterThan(0);
-    expect(summary.polygonRange).toBeDefined();
-    const range = summary.polygonRange;
-    if (!range) throw new Error('expected polygonRange');
-    expect(range.min).toBeLessThanOrEqual(range.max);
-    expect(summary.lengths.length).toBe(summary.count);
-    expect(summary.lengths[0]).toBe(range.max);
-    expect(summary.lengths[summary.lengths.length - 1]).toBe(range.min);
-    // Sorted descending.
-    const descending = [...summary.lengths].sort((a, b) => b - a);
-    expect(summary.lengths).toEqual(descending);
+    const { count, lengths, polygonRange } = summaryOf({
+      width: 2,
+      depth: 2,
+      cellMask: { cols: 4, rows: 4, cells },
+    });
+    expect(count).toBeGreaterThan(4);
+    expect(polygonRange).toEqual({ min: lengths[count - 1], max: lengths[0] });
   });
 });
 
@@ -170,7 +115,6 @@ describe('lidValueSummary', () => {
     const lid = {
       ...DEFAULT_LID_CONFIG,
       attachment: 'clickRails' as const,
-      clickRails: ALL_RAILS,
     };
     expect(lidValueSummary(lid, t)).toBe('binDesigner.lid.summary');
   });

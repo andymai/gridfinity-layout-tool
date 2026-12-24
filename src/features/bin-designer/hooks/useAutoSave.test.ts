@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useAutoSave } from './useAutoSave';
-import { _resetDesignSaveGate, settleDesignSaves } from './designSaveGate';
+import { _resetDesignSaveGate, holdUnsavedEdit, settleDesignSaves } from './designSaveGate';
 import { useDesignerStore } from '../store/designer';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import { ok, err, storageNotFound, storageUnavailable } from '@/core/result';
@@ -54,7 +54,9 @@ describe('useAutoSave', () => {
       createdAt: '2026-01-22T00:00:00.000Z',
       updatedAt: '2026-01-22T00:01:00.000Z',
     };
-    vi.mocked(DesignerStorage.updateDesignParams).mockResolvedValue(ok(savedDesign));
+    vi.mocked(DesignerStorage.updateDesignParams).mockImplementation(async (_id, params) =>
+      ok({ ...savedDesign, params })
+    );
     return savedDesign;
   }
 
@@ -98,6 +100,106 @@ describe('useAutoSave', () => {
     // 3. Flush remaining microtasks
     await act(async () => {});
   }
+
+  describe('a name that storage changed with the size', () => {
+    const save = async (
+      shown: string,
+      stored: string,
+      renamed?: string,
+      leave = false
+    ): Promise<string> => {
+      const start = { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3 };
+      const saved = mockUpdateDesignParams();
+      let land = (): void => {};
+      vi.mocked(DesignerStorage.updateDesignParams).mockImplementation(
+        (_id, params) =>
+          new Promise((resolve) => {
+            const renamedFrom = stored === '2×2×3 Bin' ? undefined : '2×2×3 Bin';
+            land = () => resolve(ok({ ...saved, name: stored, params, renamedFrom }));
+          })
+      );
+      useDesignerStore.setState({
+        currentDesignId: 'existing-id',
+        params: start,
+        designName: shown,
+      });
+      const { unmount } = renderHook(() => useAutoSave());
+      act(() => useDesignerStore.getState().setParam('width', 4));
+      if (leave) unmount();
+      else await advanceThroughSave();
+      if (renamed !== undefined) act(() => useDesignerStore.getState().setDesignName(renamed));
+      await act(async () => land());
+      unmount();
+      return useDesignerStore.getState().designName;
+    };
+
+    it('shows in the editor', async () => {
+      expect(await save('2×2×3 Bin', '4×2×3 Bin')).toBe('4×2×3 Bin');
+    });
+
+    it('shows after the designer closed during the save, which reopening does not load', async () => {
+      expect(await save('2×2×3 Bin', '4×2×3 Bin', undefined, true)).toBe('4×2×3 Bin');
+    });
+
+    it('shows the newest size when a second save starts before the first lands', async () => {
+      const saved = mockUpdateDesignParams();
+      const lands: (() => void)[] = [];
+      vi.mocked(DesignerStorage.updateDesignParams).mockImplementation(
+        (_id, params) =>
+          new Promise((resolve) => {
+            const renamedFrom = `${lands.length === 0 ? 2 : 4}×2×3 Bin`;
+            const name = `${params.width}×2×3 Bin`;
+            lands.push(() => resolve(ok({ ...saved, name, params, renamedFrom })));
+          })
+      );
+      useDesignerStore.setState({
+        currentDesignId: 'existing-id',
+        params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3 },
+        designName: '2×2×3 Bin',
+      });
+      const { unmount } = renderHook(() => useAutoSave());
+      act(() => useDesignerStore.getState().setParam('width', 4));
+      await advanceThroughSave();
+      act(() => useDesignerStore.getState().setParam('width', 5));
+      unmount();
+      expect(lands).toHaveLength(2);
+      for (const land of lands) await act(async () => land());
+      expect(useDesignerStore.getState().designName).toBe('5×2×3 Bin');
+    });
+
+    it('shows when a failed closing save succeeds on a later try', async () => {
+      const saved = mockUpdateDesignParams();
+      vi.mocked(DesignerStorage.updateDesignParams)
+        .mockResolvedValueOnce(err(storageUnavailable('indexedDB')))
+        .mockImplementationOnce(async (_id, params) =>
+          ok({ ...saved, name: '4×2×3 Bin', params, renamedFrom: '2×2×3 Bin' })
+        );
+      useDesignerStore.setState({
+        currentDesignId: 'existing-id',
+        params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3 },
+        designName: '2×2×3 Bin',
+      });
+      const closing = renderHook(() => useAutoSave());
+      act(() => useDesignerStore.getState().setParam('width', 4));
+      closing.unmount();
+      await act(async () => {});
+      const reopened = renderHook(() => useAutoSave());
+      await advanceThroughSave();
+      reopened.unmount();
+      await act(async () => {});
+      expect(DesignerStorage.updateDesignParams).toHaveBeenCalledTimes(2);
+      expect(useDesignerStore.getState().designName).toBe('4×2×3 Bin');
+    });
+
+    it('stays out when storage kept the name', async () => {
+      expect(await save('2×2×3 Bin', '2×2×3 Bin')).toBe('2×2×3 Bin');
+    });
+
+    it('never replaces a name that the user typed, also while the save ran', async () => {
+      expect(await save('Screws', '4×2×3 Bin')).toBe('Screws');
+      expect(await save('2×2×3 Bin', '4×2×3 Bin', 'Screws')).toBe('Screws');
+    });
+  });
 
   it('should update existing design when currentDesignId is set', async () => {
     mockUpdateDesignParams();
@@ -870,6 +972,27 @@ describe('useAutoSave', () => {
           expect.anything()
         );
         expect(settled).toBe(true);
+      });
+
+      it('saves an edit held for a design that just got its id', async () => {
+        mockUpdateDesignParams();
+        renderHook(() => useAutoSave());
+        act(() => {
+          useDesignerStore.getState().setParam('width', 4);
+        });
+        act(() => {
+          const { params, exportFileNameConfig } = useDesignerStore.getState();
+          holdUnsavedEdit({ designId: 'existing-id', params, config: exportFileNameConfig });
+          useDesignerStore.getState().setCurrentDesignId('existing-id');
+        });
+        await advanceThroughSave();
+
+        expect(DesignerStorage.updateDesignParams).toHaveBeenCalledExactlyOnceWith(
+          'existing-id',
+          expect.objectContaining({ width: 4 }),
+          null,
+          expect.anything()
+        );
       });
 
       it('saves a recovered edit on reopening, without waiting for a switch', async () => {

@@ -79,9 +79,9 @@ describe('SlantSupportMesh', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('drops the edge overlay in wireframe mode', () => {
+  it('keeps the edge overlay for pictures in wireframe mode', () => {
     seedSupport();
     const { container } = render(<SlantSupportMesh color="#ccc" wireframe />);
-    expect(container.querySelector('lineSegments')).toBeNull();
+    expect(container.querySelector('lineSegments')?.hasAttribute('userdata')).toBe(true);
   });
 });

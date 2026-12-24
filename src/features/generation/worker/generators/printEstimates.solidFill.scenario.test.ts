@@ -61,6 +61,13 @@ describe('print estimate — solid bin fill', () => {
     { name: '2x2x3u', params: solidBin() },
     { name: '2x2x6u', params: solidBin({ height: 6 }) },
     { name: '3x2x4u', params: solidBin({ width: 3, height: 4 }) },
+    {
+      name: 'an L with an overhang',
+      params: solidBin({
+        cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+        overhang: { left: 20, right: 15, front: 10, back: 0, customShape: true },
+      }),
+    },
     { name: '2x2x3u with a pocket', params: solidBin({}, [cutout({ cutDepth: 8 })]) },
     {
       name: '2x2x3u with a deep channel',

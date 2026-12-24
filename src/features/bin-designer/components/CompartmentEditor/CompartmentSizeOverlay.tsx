@@ -11,12 +11,12 @@ import { useMemo } from 'react';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { formatReadout } from '@/shared/utils/lengthUnit';
 import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
 
 export interface CompartmentSizeOverlayProps {
   readonly compartments: CompartmentConfig;
-  readonly interiorW: number;
-  readonly interiorD: number;
+  readonly interior: DividedInterior;
   /** Drawn size of the grid in CSS pixels, used to hide labels that won't fit. */
   readonly boxWidthPx: number;
   readonly boxHeightPx: number;
@@ -28,8 +28,7 @@ const MIN_LABEL_HEIGHT_PX = 26;
 
 export function CompartmentSizeOverlay({
   compartments,
-  interiorW,
-  interiorD,
+  interior,
   boxWidthPx,
   boxHeightPx,
 }: CompartmentSizeOverlayProps) {
@@ -44,7 +43,7 @@ export function CompartmentSizeOverlay({
       if (seen.has(id)) continue;
       seen.add(id);
 
-      const cavity = compartmentCavityExact(compartments, id, interiorW, interiorD);
+      const cavity = compartmentCavityExact(compartments, id, interior);
       if (!cavity) continue;
 
       const spanCols = cavity.maxCol - cavity.minCol + 1;
@@ -64,7 +63,7 @@ export function CompartmentSizeOverlay({
     }
 
     return out;
-  }, [compartments, interiorW, interiorD, boxWidthPx, boxHeightPx, cols, rows, unit]);
+  }, [compartments, interior, boxWidthPx, boxHeightPx, cols, rows, unit]);
 
   if (labels.length === 0) return null;
 

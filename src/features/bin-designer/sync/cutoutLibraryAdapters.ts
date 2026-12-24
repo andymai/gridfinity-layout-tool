@@ -22,6 +22,7 @@ import { isOk } from '@/core/result';
 import { holderMeshHashes, inlineHolderMeshes } from '@/shared/generation/meshRefs';
 import { fetchMeshFiles, forgetHeldMeshes, meshCloudSession } from '@/shared/generation/meshCloud';
 import {
+  clearLibrary,
   deleteRemoteFolder,
   deleteRemoteItem,
   getFolder,
@@ -142,6 +143,8 @@ export const cutoutItemAdapter: CutoutItemAdapter = {
     void fetchMeshFiles(holderMeshHashes(content), session);
   },
 
+  wipe: clearLibrary,
+
   applyRemoteDelete(id) {
     return deleteRemoteItem(id);
   },
@@ -193,6 +196,8 @@ export const cutoutFolderAdapter: CutoutFolderAdapter = {
       updatedAt: new Date(remote.modifiedAt).toISOString(),
     });
   },
+
+  wipe: clearLibrary,
 
   applyRemoteDelete(id) {
     return deleteRemoteFolder(id);

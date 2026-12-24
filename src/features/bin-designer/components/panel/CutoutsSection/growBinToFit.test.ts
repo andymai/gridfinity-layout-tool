@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import type { BinParams, Cutout, PathPoint } from '@/features/bin-designer/types';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { computeGrowToFit } from './growBinToFit';
 

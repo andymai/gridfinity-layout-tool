@@ -20,6 +20,7 @@ import {
 } from '@/features/print-export/utils/printListOperations';
 import {
   calcFilamentCost,
+  calcSpoolCount,
   calcSpoolPercentage,
   calcPrintTimeHours,
   estimatePrintJobs,
@@ -78,7 +79,6 @@ export interface UsePrintListReturn {
   resetFilters: () => void;
 
   config: PrintListConfig;
-  nozzleSizeMm: number;
   setFilamentCostPerKg: (cost: number) => void;
 
   selectBinsByRow: (row: EnhancedPrintRow) => void;
@@ -146,8 +146,9 @@ export function usePrintList(): UsePrintListReturn {
         const linkedId = bin.linkedDesignId;
         const linkedKind = linkedId === undefined ? undefined : designKinds.get(linkedId);
         const drawer = { width: drawerWidth, depth: drawerDepth };
+        const placement = { drawer, baseplateParams, heightUnitMm, lowProfileBase };
         return (
-          resolveBinOverhang(bin, drawer, baseplateParams, linkedKind) ??
+          resolveBinOverhang(bin, placement, linkedKind) ??
           (linkedId === undefined ? undefined : designOverhangs.get(linkedId))
         );
       },
@@ -196,22 +197,26 @@ export function usePrintList(): UsePrintListReturn {
     [layout.bins, splitFit, printSettings, config, layout.gridUnitMm, layout.heightUnitMm]
   );
 
-  // Label facts per linked design (async design loads; rows gain them as the
+  // Label facts per linked bin (async design loads; rows gain them as the
   // designs resolve): swappable plate counts, and whether the tabs will print
   // with nothing on them.
   const labelInfos = useLabelPlateCounts(layout.bins);
   const platedRows = useMemo(() => {
     if (labelInfos.size === 0) return baseRows;
     return baseRows.map((row) => {
-      const info = row.linkedDesignId ? labelInfos.get(row.linkedDesignId) : undefined;
-      if (!info) return row;
-      // A row's bins share one label: the print-list group key includes it.
-      const labelFillsTabs =
-        info.blankCaptionTakesBinLabel && placementCaption(row.labels[0] ?? '') !== null;
+      // A row's bins share one design and label, but can stand where they need other plates.
+      const infos = row.binIds.flatMap((id) => labelInfos.get(id) ?? []);
+      const plateSets = infos.flatMap(({ plateSet }) => plateSet ?? []);
+      const isLabelled = placementCaption(row.labels[0] ?? '') !== null;
+      const hasBlankTabs = infos.some(
+        (info) => info.tabsWithoutText && !(info.blankCaptionTakesBinLabel && isLabelled)
+      );
       return {
         ...row,
-        ...(info.plateSet ? { labelPlateCount: info.plateSet.perBin * row.binCount } : {}),
-        ...(info.tabsWithoutText && !labelFillsTabs ? { labelTabsWithoutText: true } : {}),
+        ...(plateSets.length > 0
+          ? { labelPlateCount: plateSets.reduce((sum, { perBin }) => sum + perBin, 0) }
+          : {}),
+        ...(hasBlankTabs ? { labelTabsWithoutText: true } : {}),
       };
     });
   }, [baseRows, labelInfos]);
@@ -249,11 +254,9 @@ export function usePrintList(): UsePrintListReturn {
 
     const totalLabelPlates = rows.reduce((sum, r) => sum + (r.labelPlateCount ?? 0), 0);
     const plateWidthCounts = new Map<LabelPlateWidthU, number>();
-    for (const r of rows) {
-      const set = r.linkedDesignId ? labelInfos.get(r.linkedDesignId)?.plateSet : undefined;
-      if (!set) continue;
-      for (const u of set.widthsU) {
-        plateWidthCounts.set(u, (plateWidthCounts.get(u) ?? 0) + r.binCount);
+    for (const id of rows.flatMap((r) => r.binIds)) {
+      for (const u of labelInfos.get(id)?.plateSet?.widthsU ?? []) {
+        plateWidthCounts.set(u, (plateWidthCounts.get(u) ?? 0) + 1);
       }
     }
     const labelPlateWidthSummary = [...plateWidthCounts.entries()]
@@ -267,7 +270,7 @@ export function usePrintList(): UsePrintListReturn {
       totalFilament,
       totalCost: calcFilamentCost(totalFilament, config.filamentCostPerKg, config.metersPerKg),
       totalPrintTimeHours: calcPrintTimeHours(totalFilament, numPrintJobs, printSettings),
-      spoolEstimate: Math.ceil((totalFilament / config.metersPerKg) * 10) / 10,
+      spoolEstimate: calcSpoolCount(totalFilament, config.metersPerKg),
       spoolPercentage: calcSpoolPercentage(totalFilament, config.metersPerKg),
       hasAnySplits,
       totalLabelPlates,
@@ -339,7 +342,6 @@ export function usePrintList(): UsePrintListReturn {
     toggleGroupByCategory,
     resetFilters,
     config,
-    nozzleSizeMm: printSettings.nozzleSizeMm,
     setFilamentCostPerKg,
     selectBinsByRow,
     categories: layout.categories,

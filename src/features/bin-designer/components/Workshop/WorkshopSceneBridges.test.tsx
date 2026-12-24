@@ -1,8 +1,9 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { act, fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';
-import { OrthographicCamera } from 'three';
-import type { OrbitControls } from 'three-stdlib';
+import type { Box3 } from 'three';
+import { Group, OrthographicCamera, Vector3 } from 'three';
+import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { InvalidateBridge, ScenePickBridge, FrameSelectionBridge } from './WorkshopSceneBridges';
 import type { MarqueeRect } from './WorkshopSceneBridges';
 import type { PlacedPart } from './workshopPlacement';
@@ -23,8 +24,11 @@ vi.mock('@react-three/fiber', () => ({
 }));
 vi.mock('./workshopPlacement', () => ({ storeToScene: (v: number) => v }));
 
+vi.mock('@/shared/types/assemblyPlacement', () => ({ partFootprint: () => ({ w: 4, d: 4 }) }));
+
+const PIN = {};
 const placed = (selectId: string, x: number, y: number): PlacedPart =>
-  ({ selectId, x, y, z: 0, topZ: 0 }) as unknown as PlacedPart;
+  ({ selectId, x, y, z: 0, topZ: 0, node: PIN }) as unknown as PlacedPart;
 
 describe('InvalidateBridge', () => {
   it('lends the canvas invalidate to the ref while mounted', () => {
@@ -54,19 +58,54 @@ describe('ScenePickBridge', () => {
 });
 
 describe('FrameSelectionBridge', () => {
-  it('installs a frame action that is a no-op without controls', () => {
+  const part = (selectId: string, x: number, topZ = 30): PlacedPart => ({
+    ...placed(selectId, x, 0),
+    topZ,
+  });
+  const zoomToFit = vi.fn<(shown?: Box3) => void>();
+
+  function renderFrame(placements: PlacedPart[], tilt = 0) {
+    const flat = new Group();
+    flat.position.z = tilt;
+    flat.updateMatrixWorld();
     const frameRef = createRef<(() => void) | null>();
+    zoomToFit.mockClear();
     render(
       <FrameSelectionBridge
         frameRef={frameRef}
-        controlsRef={createRef<OrbitControls | null>()}
-        placements={[]}
-        flatFrameRef={createRef()}
-        baseW={10}
-        baseD={10}
+        zoomToFit={zoomToFit}
+        placements={placements}
+        flatFrameRef={{ current: flat }}
+        baseW={60}
+        baseD={80}
       />
     );
-    expect(typeof frameRef.current).toBe('function');
-    expect(() => frameRef.current?.()).not.toThrow();
+    return () => {
+      const [box] = zoomToFit.mock.lastCall ?? [];
+      return { center: box?.getCenter(new Vector3()).toArray(), size: box?.getSize(new Vector3()) };
+    };
+  }
+
+  beforeEach(() => useDesignerStore.setState(useDesignerStore.getInitialState()));
+
+  it('shows the selected parts where they stand, or all without a selection', () => {
+    const shown = renderFrame([part('left', -40), part('right', 40)], 5);
+    fireEvent.keyDown(window, { key: 'f' });
+    expect(shown().center).toEqual([0, 0, 20]);
+    act(() => useDesignerStore.getState().setSelectedAssemblyPartIds(['right'], 'right'));
+    fireEvent.keyDown(window, { key: 'f' });
+    expect(shown().center).toEqual([40, 0, 20]);
+  });
+
+  it('shows the base of an empty build', () => {
+    const shown = renderFrame([]);
+    fireEvent.keyDown(window, { key: 'f' });
+    expect(shown().size?.toArray()).toEqual([60, 80, 0]);
+  });
+
+  it('does not come closer than a small part needs', () => {
+    const shown = renderFrame([part('pin', 0, 1)]);
+    fireEvent.keyDown(window, { key: 'f' });
+    expect(shown().size?.length()).toBeCloseTo(20);
   });
 });

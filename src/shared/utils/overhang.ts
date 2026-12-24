@@ -105,6 +105,12 @@ export function resolveOverhang(overhang: OverhangConfig | undefined): ResolvedO
   };
 }
 
+/** The overhang toggle's state: the stored flag, or any side set when there is no flag. */
+export function overhangEnabled(overhang: OverhangConfig | undefined): boolean {
+  if (!overhang) return false;
+  return overhang.enabled ?? overhang.left + overhang.right + overhang.front + overhang.back > 0;
+}
+
 /** True when any side has a non-trivial outward expansion. */
 export function hasOverhang(o: ResolvedOverhang): boolean {
   return o.left > 1e-6 || o.right > 1e-6 || o.front > 1e-6 || o.back > 1e-6;
@@ -131,6 +137,67 @@ export function taperInsetAt(
   if (side <= 0 || z >= band) return 0;
   const u = 1 - z / band; // 1 at base → 0 at band top
   return taper.profile === 'chamfer' ? side * u : side * (1 - Math.sqrt(Math.max(0, 1 - u * u))); // concave quarter-ellipse
+}
+
+const FILLET_SECTION_MM = 2.5;
+const FILLET_SECTIONS_MIN = 6;
+const FILLET_SECTIONS_MAX = 16;
+
+/**
+ * The heights, measured up from the body bottom, at which the tapered body's
+ * lofts take a section. Between two of them the wall is the straight chord, so
+ * anything that has to sit on or inside the wall follows these same nodes.
+ */
+export function taperBandLevels(
+  taper: ResolvedTaper,
+  wallHeight: number,
+  wallThickness: number
+): readonly number[] {
+  const band = Math.min(taper.bandHeight, wallHeight);
+
+  // Chamfer is linear, so it needs only the band break; fillet samples the
+  // curve, finely enough that a tall band doesn't read as facets. Every loft of
+  // one taper takes these same levels: for the nonlinear fillet, two lofts
+  // sampled at different heights have non-parallel piecewise-linear faces, and
+  // the wall between them comes out uneven.
+  const filletSections = Math.min(
+    FILLET_SECTIONS_MAX,
+    Math.max(FILLET_SECTIONS_MIN, Math.ceil(band / FILLET_SECTION_MM))
+  );
+  const curveLevels =
+    taper.profile === 'chamfer'
+      ? [0, band]
+      : Array.from({ length: filletSections + 1 }, (_, i) => (band * i) / filletSections);
+
+  // The floor plane must be one of the shared nodes: it is where the cavity loft
+  // starts, and a concave fillet bulges outside its own chord — so with no outer
+  // section there, the cavity comes out wider than the wall it sits in and cuts a
+  // slot clean through (~1.9mm past a 1.2mm wall on a 30mm band). Chamfer is
+  // linear, so its chord is already exact.
+  return taper.profile !== 'chamfer' && wallThickness > 1e-6 && wallThickness < band
+    ? [...curveLevels, wallThickness].sort((a, b) => a - b)
+    : curveLevels;
+}
+
+/**
+ * {@link taperInsetAt} on the wall as it is built: straight between
+ * {@link taperBandLevels}, where a fillet's curve would stand further out.
+ */
+export function builtTaperInsetAt(
+  taper: ResolvedTaper,
+  side: number,
+  z: number,
+  wallHeight: number,
+  wallThickness: number
+): number {
+  const levels = taperBandLevels(taper, wallHeight, wallThickness);
+  const next = levels.findIndex((level) => level > z);
+  if (next <= 0) return taperInsetAt(taper, side, z, wallHeight);
+  const below = levels[next - 1];
+  const above = levels[next];
+  const from = taperInsetAt(taper, side, below, wallHeight);
+  const to = taperInsetAt(taper, side, above, wallHeight);
+  return from + ((to - from) * (z - below)) / (above - below);
 }
 
 /**

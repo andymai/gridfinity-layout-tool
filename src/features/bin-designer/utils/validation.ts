@@ -5,8 +5,9 @@
  */
 
 import type { Result } from '@/core/result';
-import { ok, err } from '@/core/result';
-import type { BinParams } from '../types';
+import { ok, err, isErr } from '@/core/result';
+import type { BinParams, Cutout } from '../types';
+import { isEffectiveTile, isSocketlessBase } from '../types/base';
 import {
   DESIGNER_CONSTRAINTS,
   GRIDFINITY,
@@ -16,8 +17,17 @@ import {
   hasPatternSizeLimit,
   minHeightUnits,
 } from '../constants';
-import { binDimensions } from './binDimensions';
+import { collarHeightMm, cutoutInterior, cutoutTaperBand } from '@/shared/utils/binDimensions';
+import { cavityHeightMm } from '@/shared/utils/interiorDimensions';
+import { tooNarrowForFeet } from '@/shared/generation/socketCellPlan';
+import { isPartialMask } from '@/shared/utils/cellMask';
+import { compartmentsCanBeBuilt } from '@/shared/utils/compartmentCavities';
+import { cutoutDepthFrame, isThroughCut, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
+import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
+import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
+import { isLiteFloorOpen } from '@/shared/utils/slotMath';
 import { HEIGHT_UNIT_STEP } from '@/core/types';
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 
 /** Tolerance for floating-point step comparisons */
 const EPSILON = 1e-10;
@@ -29,8 +39,11 @@ function isValidStep(value: number, step: number): boolean {
 }
 
 /** Check if a value matches one of the allowed wall thickness options */
-function isValidThickness(value: number): boolean {
-  return WALL_THICKNESS_OPTIONS.some((opt) => Math.abs(opt - value) < EPSILON);
+export function isValidThickness(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    WALL_THICKNESS_OPTIONS.some((opt) => Math.abs(opt - value) < EPSILON)
+  );
 }
 
 /** Designer-specific validation error */
@@ -256,36 +269,8 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
   }
 
   // Compartment size validation (ensures grid cells aren't impossibly thin)
-  if (params.compartments.cols > 1 || params.compartments.rows > 1) {
-    const { innerW: innerWidth, innerD: innerDepth } = binDimensions(params);
-
-    if (params.compartments.cols > 1) {
-      const maxDividers = params.compartments.cols - 1;
-      const totalDividerWidth = maxDividers * params.compartments.thickness;
-      const cellWidth = (innerWidth - totalDividerWidth) / params.compartments.cols;
-      if (cellWidth < DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE) {
-        const maxCols = maxCompartmentsForInner(innerWidth, params.compartments.thickness);
-        return err({
-          code: 'COMPARTMENT_TOO_SMALL',
-          message: cellSizeLimitMessage('columns', maxCols),
-          field: 'compartments.cols',
-        });
-      }
-    }
-    if (params.compartments.rows > 1) {
-      const maxDividers = params.compartments.rows - 1;
-      const totalDividerDepth = maxDividers * params.compartments.thickness;
-      const cellDepth = (innerDepth - totalDividerDepth) / params.compartments.rows;
-      if (cellDepth < DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE) {
-        const maxRows = maxCompartmentsForInner(innerDepth, params.compartments.thickness);
-        return err({
-          code: 'COMPARTMENT_TOO_SMALL',
-          message: cellSizeLimitMessage('rows', maxRows),
-          field: 'compartments.rows',
-        });
-      }
-    }
-  }
+  const compartmentSizes = validateParamsCompartments(params);
+  if (isErr(compartmentSizes)) return compartmentSizes;
 
   return ok(params);
 }
@@ -312,46 +297,7 @@ function cellSizeLimitMessage(axis: 'columns' | 'rows', maxCount: number): strin
   return `You've hit the cell-size limit (${DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE}mm minimum). At this ${dimension} you can fit up to ${maxCount} ${axis}.`;
 }
 
-/** Result of computing minimum cell dimensions (in mm). */
-export interface MinCellSize {
-  readonly minCellW: number;
-  readonly minCellD: number;
-  /** Inner-cavity width (mm) excluding outer walls/tolerance. */
-  readonly innerW: number;
-  /** Inner-cavity depth (mm) excluding outer walls/tolerance. */
-  readonly innerD: number;
-}
-
-/**
- * Computes the minimum individual cell dimensions (mm) for a compartment grid,
- * accounting for inner bin dimensions and divider thickness. Returns the inner
- * span too so callers needing the inverse — "how many compartments fit?" —
- * don't duplicate the inner-cavity formula.
- *
- * Used to determine if a grid configuration would produce degenerate geometry.
- */
-export function computeMinCellSize(
-  width: number,
-  depth: number,
-  wallThickness: number,
-  cols: number,
-  rows: number,
-  dividerThickness: number,
-  gridUnitMm: number = GRIDFINITY.GRID_SIZE,
-  // Y-axis pitch for non-square grids; defaults to the X pitch (square).
-  gridUnitMmY: number = gridUnitMm
-): MinCellSize {
-  const innerW = width * gridUnitMm - GRIDFINITY.TOLERANCE - 2 * wallThickness;
-  const innerD = depth * gridUnitMmY - GRIDFINITY.TOLERANCE - 2 * wallThickness;
-
-  const dividersW = cols > 1 ? (cols - 1) * dividerThickness : 0;
-  const dividersD = rows > 1 ? (rows - 1) * dividerThickness : 0;
-
-  const minCellW = (innerW - dividersW) / cols;
-  const minCellD = (innerD - dividersD) / rows;
-
-  return { minCellW, minCellD, innerW, innerD };
-}
+type CompartmentGrid = Pick<BinParams['compartments'], 'cols' | 'rows' | 'thickness'>;
 
 /**
  * Validates that compartment cell dimensions are large enough for viable geometry.
@@ -360,15 +306,8 @@ export function computeMinCellSize(
  * Used as a guard before split/grid/thickness operations and before mesh generation.
  */
 export function validateCompartmentSizes(
-  width: number,
-  depth: number,
-  wallThickness: number,
-  cols: number,
-  rows: number,
-  dividerThickness: number,
-  gridUnitMm: number = GRIDFINITY.GRID_SIZE,
-  // Y-axis pitch for non-square grids; defaults to the X pitch (square).
-  gridUnitMmY: number = gridUnitMm
+  interior: { readonly innerW: number; readonly innerD: number },
+  { cols, rows, thickness }: CompartmentGrid
 ): Result<undefined, DesignerValidationError> {
   // Ahead of the range check because NaN fails every comparison: `NaN < 1` is
   // false, so a NaN would otherwise reach the grid builders, where a
@@ -390,32 +329,117 @@ export function validateCompartmentSizes(
   }
   if (cols <= 1 && rows <= 1) return ok(undefined);
 
-  const { minCellW, minCellD, innerW, innerD } = computeMinCellSize(
-    width,
-    depth,
-    wallThickness,
-    cols,
-    rows,
-    dividerThickness,
-    gridUnitMm,
-    gridUnitMmY
-  );
-
-  if (cols > 1 && minCellW < DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE) {
+  const { innerW, innerD } = interior;
+  if (
+    cols > 1 &&
+    (innerW - (cols - 1) * thickness) / cols < DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE
+  ) {
     return err({
       code: 'COMPARTMENT_TOO_SMALL',
-      message: cellSizeLimitMessage('columns', maxCompartmentsForInner(innerW, dividerThickness)),
+      message: cellSizeLimitMessage('columns', maxCompartmentsForInner(innerW, thickness)),
       field: 'compartments.cols',
     });
   }
 
-  if (rows > 1 && minCellD < DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE) {
+  if (
+    rows > 1 &&
+    (innerD - (rows - 1) * thickness) / rows < DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE
+  ) {
     return err({
       code: 'COMPARTMENT_TOO_SMALL',
-      message: cellSizeLimitMessage('rows', maxCompartmentsForInner(innerD, dividerThickness)),
+      message: cellSizeLimitMessage('rows', maxCompartmentsForInner(innerD, thickness)),
       field: 'compartments.rows',
     });
   }
 
   return ok(undefined);
+}
+
+/**
+ * The interior that limits how many compartments a grid may have. The width that
+ * a tapered wall takes back at the floor makes no room for another one. A pocket
+ * that the grid puts on the slope is shallower than the rest, and is allowed, as
+ * is one that a wall thickened for a pull tab narrows: saved designs hold both.
+ */
+function compartmentInterior(params: BinParams): { innerW: number; innerD: number } {
+  const { innerW, innerD } = cutoutInterior({ ...params, pullTab: undefined });
+  const band = cutoutTaperBand(params);
+  if (!band) return { innerW, innerD };
+  return {
+    innerW: innerW - band.left - band.right,
+    innerD: innerD - band.front - band.back,
+  };
+}
+
+/** The size check of {@link validateCompartmentSizes} for a whole design. */
+export function validateParamsCompartments(
+  params: BinParams,
+  grid: CompartmentGrid = params.compartments
+): Result<undefined, DesignerValidationError> {
+  return validateCompartmentSizes(compartmentInterior(params), grid);
+}
+
+export type PlacedBuildProblem = 'compartments' | 'feet' | 'height';
+
+/** A slotted or custom-shaped bin gets no fixed dividers, whatever grid it keeps. */
+function asksForDividers(params: BinParams): boolean {
+  return (
+    !isSlottedBody(params) &&
+    !isPartialMask(params.cellMask) &&
+    new Set(params.compartments.cells).size > 1
+  );
+}
+
+function losesPockets(params: BinParams): boolean {
+  const deepest = maxPocketDepthMm(params);
+  const { fillDepthMm, solidTopMm } = cutoutDepthFrame(params);
+  const roomMm = (cutout: Cutout): number => {
+    // An imprint may go on down into the feet.
+    if (cutout.shape === 'mesh') return solidTopMm;
+    return isThroughCut(cutout, params) ? fillDepthMm : deepest;
+  };
+  return params.cutouts.some(
+    (cutout) => cutout.hidden !== true && cutout.shape !== 'text' && roomMm(cutout) <= 0
+  );
+}
+
+/** Whether the floor slab takes up the wall, or stands above it and makes the part taller. */
+function isFilledByFloor(params: BinParams): boolean {
+  const { base } = params;
+  // The designer offers a spacer down to MIN_BODY_WALL_MM.
+  if (base.spacer && !isSocketlessBase(base.style)) return false;
+  const roomMm = cavityHeightMm(params);
+  // An open floor needs no room above it.
+  return isLiteFloorOpen(params) ? roomMm < -EPSILON : roomMm <= EPSILON;
+}
+
+/**
+ * Why a design cannot be built as a layout places it, or null. The worker throws
+ * on a bin with no feet, and refuses neither of the others: it builds a bin with
+ * no dividers, or a solid one, for small compartments, and for a low height one
+ * taller than its place in the layout or without its pockets.
+ */
+export function placedBuildProblem(params: BinParams): PlacedBuildProblem | null {
+  if (!isSocketlessBase(params.base.style) && tooNarrowForFeet(params)) return 'feet';
+  if (isEffectiveTile(params.base)) return null;
+  const wallMm = baseWallHeight(params.base, params.height * params.heightUnitMm);
+  if (!params.base.solid) {
+    const { innerW, innerD } = cutoutInterior(params);
+    if (innerW <= 0 || innerD <= 0) return 'compartments';
+    const interior = {
+      innerW,
+      innerD,
+      interiorHeight: computeInteriorHeight(
+        wallMm,
+        params.base.stackingLip,
+        GRIDFINITY.LIP_SMALL_TAPER
+      ),
+      collarHeight: collarHeightMm(params),
+    };
+    if (asksForDividers(params) && !compartmentsCanBeBuilt(params, interior)) return 'compartments';
+  }
+  const tooShort =
+    wallMm < DESIGNER_CONSTRAINTS.MIN_BODY_WALL_MM ||
+    (params.base.solid ? losesPockets(params) : isFilledByFloor(params));
+  return tooShort ? 'height' : null;
 }

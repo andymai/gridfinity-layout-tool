@@ -19,6 +19,7 @@ sources:
   - src/features/bin-designer/types/base.ts
   - src/features/bin-designer/components/DesignerPage/FractionalEdgeMismatchBanner.tsx
   - src/shared/utils/lengthUnit.ts
+  - src/features/bin-designer/types/lid.ts
   - src/shared/components/EditableDimensions/
 ---
 
@@ -46,17 +47,20 @@ To turn your own drawer into grid units, type its size here:
 
 <DrawerCalculator />
 
+In the layout editor, the inspector gives a bin's <Ui k="common.width" /> and <Ui k="common.depth" /> in grid units, and its height in mm, under <Ui k="common.heightMm" />. Below <Ui k="common.width" /> and <Ui k="common.depth" />, a line with a ruler icon gives the size in mm, as width × depth × height. That width and depth are the size of the cells that the bin covers.
+
 The outer walls of a bin are 0.5 mm smaller than its cells, so a 1 × 1 bin measures 41.5 mm. That small gap lets the bin drop into a baseplate without force. The bin designer shows the room inside the walls on its <Ui k="binDesigner.interiorDimensions" /> line, as the width, the depth and the height in the unit that you measure in. The line counts no dividers, scoops or label tabs.
 
 ## Where you set the units
 
-In the layout editor, open the <Ui k="common.physicalUnits" /> group in the left panel. It holds three fields:
+In the layout editor, open the <Ui k="common.physicalUnits" /> group in the left panel. It holds four fields:
 
-| Field                         | What it sets                       | Values                                       |
-| ----------------------------- | ---------------------------------- | -------------------------------------------- |
-| <Ui k="sidebar.gridUnit" />   | The size of one grid cell          | 20 mm to 60 mm                               |
-| <Ui k="sidebar.heightUnit" /> | The size of one height unit        | 3 mm to 20 mm                                |
-| <Ui k="sidebar.printBed" />   | The print bed size for this layout | See [Fitting the print bed](./print-bed-fit) |
+| Field                                 | What it sets                                 | Values                                       |
+| ------------------------------------- | -------------------------------------------- | -------------------------------------------- |
+| <Ui k="sidebar.gridUnit" />           | The size of one grid cell                    | 20 mm to 60 mm                               |
+| <Ui k="sidebar.heightUnit" />         | The size of one height unit                  | 3 mm to 20 mm                                |
+| <Ui k="printBedInput.printerLabel" /> | Fills in the print bed size for your printer | A list of common printers                    |
+| <Ui k="sidebar.printBed" />           | The print bed size for this layout           | See [Fitting the print bed](./print-bed-fit) |
 
 Want the standard back? <Ui k="settings.resetGridfinityStandard" /> sets 42 mm and 7 mm again.
 
@@ -64,7 +68,7 @@ The units belong to the layout, and all three tools share them. The bin designer
 
 To pick the grid unit for each new layout, open <Ui k="sidebar.settings" />, then <Ui k="settings.tabs.defaults" />. Change <Ui k="settings.defaultGridUnit" /> there.
 
-<Screenshot id="concepts-units-physical-units" alt="The Physical units group in the layout editor with the grid unit, height unit and print bed fields." spec="Layout editor, desktop, left panel scrolled so the Physical units group is open. Standard values: grid unit 42, height unit 7, print bed 256. Crop to the group and its reset button." />
+<Screenshot id="concepts-units-physical-units" alt="The Physical units group in the layout editor with the grid unit, height unit, printer and print bed fields." spec="Layout editor, desktop, left panel scrolled so the Physical units group is open. Standard values: grid unit 42, height unit 7, print bed 256. Crop to the group." />
 
 ## Type sizes in centimeters or inches
 
@@ -127,17 +131,20 @@ The height in a drawer starts at the floor of the drawer and ends at the top of 
 | Baseplate with magnet holes | About 0.6 mm more than the magnet depth      |
 | First bin of H units        | H × 7 + 4.4 mm                               |
 | Each bin stacked on top     | H × 7 mm less 0.35 mm                        |
+| Lid base tray on top        | H × 7 + 2.1 mm, and 4.4 mm more with its lip |
 
 A baseplate with magnet holes has a floor under the magnets, so the bin sits higher. A solid floor under the plate adds its thickness in the same way.
 
 Stacked bins nest a little, like stacked cups. A stacked bin sinks 4.75 mm into the stacking lip below it, which is the full height of its feet. That's why each bin on top adds a little less than its body height. Two 3-unit bins in a stack stand 46.05 mm tall without a baseplate.
 
+A tray with the <Ui k="binDesigner.lidBottom" /> body type has no feet, and it sits on the stacking lip below it, as a lid does. Above the top of that lip, the tray adds H × 7 + 2.1 mm, and 4.4 mm more with its own lip. With a <Ui k="binDesigner.lid.attachment.magnetic" /> or <Ui k="binDesigner.lid.attachment.clickRails" /> attachment, it adds 0.2 mm less. <Ui k="binDesigner.lidBottom.extraHeight" /> raises the tray by its own value. The <Ui k="assembledHeight.title" /> of a tray includes the skirt that goes down over the bin below. So do not add it to the height of that bin.
+
 You don't have to do this math yourself. Two tools do it for you:
 
-- In the layout editor, <Ui k="stackSolver.title" /> under <Ui k="common.physicalUnits" /> lists the tallest bin heights that fit under your measured drawer height.
+- In the layout editor, <Ui k="stackSolver.title" /> in the <Ui k="sidebar.gridSize" /> group lists the tallest bin heights that fit under your measured drawer height.
 - In the bin designer, <Ui k="assembledHeight.title" /> under the dimensions shows the height of the bin on a baseplate, with its lid.
 
-<Screenshot id="concepts-units-stack-solver" alt="Fit bins to your drawer, open under Physical units, for a drawer that is 80 mm high. It lists the tallest bins that fit: one bin of 10 units, two stacked bins of 5 units, or three stacked bins of 3 units." spec="Layout editor, WORKBENCH sample with a measured drawer height of 80 mm. Physical units open, Fit bins to your drawer expanded. Crop from the group header to the last row." />
+<Screenshot id="concepts-units-stack-solver" alt="Fit bins to your drawer, open in the Grid size group, for a drawer that is 80 mm high. It lists the tallest bins that fit: one bin of 10 units, two stacked bins of 5 units, or three stacked bins of 3 units." spec="Layout editor, WORKBENCH sample with a measured drawer height of 80 mm. Fit bins to your drawer expanded in the Grid size group. Crop from its button to the last row." />
 
 ::: tip
 A layout with <Ui k="baseplate.lowProfileBase" /> turned on in the baseplate generator uses feet that are 1.1 mm shorter. Each bin then gets 1.1 mm more room inside at the same height.

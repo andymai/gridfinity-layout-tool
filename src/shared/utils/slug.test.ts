@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { slugify, buildLayoutPath } from '@/shared/utils/slug';
+import { slugify } from '@/shared/utils/slug';
 
 describe('slug utilities', () => {
   describe('slugify', () => {
@@ -145,29 +145,6 @@ describe('slug utilities', () => {
         expect(slugify('抽屉布局')).toBe('layout'); // Non-latin chars removed
         expect(slugify('Layout 日本語')).toBe('layout');
       });
-    });
-  });
-
-  describe('buildLayoutPath', () => {
-    it('builds correct path with ID and name', () => {
-      expect(buildLayoutPath('abc123', 'My Layout')).toBe('/l/abc123/my-layout');
-    });
-
-    it('slugifies the layout name', () => {
-      expect(buildLayoutPath('id123', 'Hello World Layout')).toBe('/l/id123/hello-world-layout');
-    });
-
-    it('handles special characters in name', () => {
-      expect(buildLayoutPath('xyz789', 'Layout #1 (test)')).toBe('/l/xyz789/layout-1-test');
-    });
-
-    it('uses default slug for empty name', () => {
-      expect(buildLayoutPath('id456', '')).toBe('/l/id456/layout');
-    });
-
-    it('handles typical share URLs', () => {
-      const result = buildLayoutPath('abc123xyz789', 'My Workshop Drawer');
-      expect(result).toBe('/l/abc123xyz789/my-workshop-drawer');
     });
   });
 });

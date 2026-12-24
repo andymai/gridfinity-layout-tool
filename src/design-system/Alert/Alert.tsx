@@ -2,8 +2,7 @@ import { forwardRef } from 'react';
 import { cva } from 'class-variance-authority';
 import type { ReactNode } from 'react';
 import { cn } from '../cn';
-import { XIcon } from '../Icon';
-import { focusRing, intentBackgrounds, intentText, interactiveTransition } from '../variants';
+import { intentBackgrounds, intentText } from '../variants';
 
 const alertVariants = cva(['flex items-start gap-2', 'rounded-md border'], {
   variants: {
@@ -49,19 +48,6 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
   children?: ReactNode;
 
   /**
-   * Renders a trailing dismiss button. The Alert is controlled — the caller
-   * unmounts it (and owns any auto-dismiss timers).
-   */
-  onDismiss?: () => void;
-
-  /**
-   * Accessible name for the dismiss button.
-   *
-   * @default 'Dismiss'
-   */
-  dismissAriaLabel?: string;
-
-  /**
    * Density scale: `sm` for inline field-adjacent messages, `md` for dialog
    * banners.
    *
@@ -87,27 +73,9 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
  * <Alert intent="warning" icon={<AlertTriangleIcon size="sm" />}>
  *   This layout exceeds the print bed.
  * </Alert>
- *
- * @example
- * <Alert intent="info" size="md" onDismiss={exitKeyboardMode} dismissAriaLabel={t('a11y.dismiss')}>
- *   Keyboard mode active
- * </Alert>
  */
 export const Alert = forwardRef<HTMLDivElement, AlertProps>(
-  (
-    {
-      intent,
-      title,
-      icon,
-      children,
-      onDismiss,
-      dismissAriaLabel = 'Dismiss',
-      size = 'sm',
-      className,
-      ...props
-    },
-    ref
-  ) => {
+  ({ intent, title, icon, children, size = 'sm', className, ...props }, ref) => {
     return (
       <div
         ref={ref}
@@ -125,25 +93,6 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(
           {title && <p className={cn('font-semibold', intentText[intent])}>{title}</p>}
           {children}
         </div>
-
-        {onDismiss && (
-          <button
-            type="button"
-            onClick={onDismiss}
-            aria-label={dismissAriaLabel}
-            className={cn(
-              'flex-shrink-0 -m-1 p-1',
-              'flex items-center justify-center',
-              'rounded',
-              'text-current opacity-60',
-              'hover:opacity-100',
-              interactiveTransition,
-              ...focusRing
-            )}
-          >
-            <XIcon size="xs" />
-          </button>
-        )}
       </div>
     );
   }

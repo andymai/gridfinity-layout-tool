@@ -11,6 +11,7 @@ import { planTypeStem } from './typeStemGuard';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
+import { STEM_FIX_GROWTH, sizeLimitFor } from '@/shared/utils/typePlan';
 
 beforeAll(async () => {
   await initBrepjs();
@@ -63,6 +64,104 @@ describe('planTypeStem', () => {
     const open = tabCaption(false)?.fontSizeMm ?? 0;
     const lipped = tabCaption(true)?.fontSizeMm ?? Infinity;
     expect(lipped).toBeLessThan(open);
+  });
+
+  const tabbed = (depth: number, over: Partial<BinParams> = {}): BinParams => ({
+    ...DEFAULT_BIN_PARAMS,
+    width: 2,
+    depth: 2,
+    height: 6,
+    textDefaults: DEFAULT_TEXT_STYLE_DEFAULTS,
+    label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth },
+    compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: ['M3'] },
+    ...over,
+  });
+
+  it('reports the room of the tightest caption host, which the stroke fix must not pass', () => {
+    const stem = planTypeStem(tabbed(8, { surfaceText: { walls: { front: 'CABLES' } } }));
+    expect(stem?.minRoomMm).toBeGreaterThan(2);
+    expect(stem?.minRoomMm).toBeLessThan(5);
+  });
+
+  it('says when the finest caption fills its tab, and the depth that grows it by one fix step', () => {
+    const stem = planTypeStem(tabbed(8));
+    expect(stem?.atRoom).toBe(true);
+    const deeper = stem?.deeperTabMm ?? 0;
+    expect(deeper).toBeGreaterThan(8);
+    const grown = planTypeStem(tabbed(deeper));
+    expect(grown?.roomMm ?? 0).toBeGreaterThanOrEqual(STEM_FIX_GROWTH * (stem?.roomMm ?? Infinity));
+  });
+
+  it('offers the depth at which the next build renders the caption grown, past a fixed size', () => {
+    const style = { ...DEFAULT_TEXT_STYLE_DEFAULTS, sizeMode: 'fixed' as const, fixedSize: 5 };
+    const stem = planTypeStem(tabbed(8, { textDefaults: style }));
+    expect(stem?.atRoom).toBe(true);
+    const target = STEM_FIX_GROWTH * (stem?.fontSizeMm ?? Infinity);
+    expect(target).toBeGreaterThan(style.fixedSize);
+    const deeper = stem?.deeperTabMm ?? 0;
+    expect(deeper).toBeGreaterThan(8);
+    expect(planTypeStem(tabbed(deeper, { textDefaults: style }))?.fontSizeMm).toBe(5);
+    const limit = sizeLimitFor(style, undefined, target);
+    expect(limit.label).toEqual({});
+    const fixed = planTypeStem(
+      tabbed(deeper, { textDefaults: { ...style, ...limit.textDefaults } })
+    );
+    expect(fixed?.fontSizeMm ?? 0).toBeGreaterThanOrEqual(target - 0.05);
+  });
+
+  it("offers a depth past the label's own size ceiling, which the fix raises with it", () => {
+    const room = planTypeStem(tabbed(8))?.fontSizeMm ?? 0;
+    const ceiling = room * 1.2;
+    const params = (depth: number, fontSizeOverride: number) =>
+      tabbed(depth, {
+        label: {
+          ...DEFAULT_BIN_PARAMS.label,
+          enabled: true,
+          depth,
+          textStyle: { fontSizeOverride },
+        },
+      });
+    const stem = planTypeStem(params(8, ceiling));
+    expect(stem?.atRoom).toBe(true);
+    const target = STEM_FIX_GROWTH * (stem?.fontSizeMm ?? Infinity);
+    expect(target).toBeGreaterThan(ceiling);
+    const deeper = stem?.deeperTabMm ?? 0;
+    expect(deeper).toBeGreaterThan(8);
+    const limit = sizeLimitFor(DEFAULT_TEXT_STYLE_DEFAULTS, { fontSizeOverride: ceiling }, target);
+    expect(limit).toEqual({ textDefaults: {}, label: { fontSizeOverride: target } });
+    const fixed = planTypeStem(params(deeper, target));
+    expect(fixed?.fontSizeMm ?? 0).toBeGreaterThanOrEqual(target - 0.05);
+  });
+
+  it('measures the room of a caption that wraps, which no smaller one-line size shows', () => {
+    // At the 3 mm floor the caption fits only as two lines. Measured with a
+    // lower floor, the fit keeps one smaller line and the room reads too small.
+    const stem = planTypeStem({
+      ...DEFAULT_BIN_PARAMS,
+      width: 1,
+      depth: 1,
+      height: 3,
+      textDefaults: DEFAULT_TEXT_STYLE_DEFAULTS,
+      surfaceText: { walls: { front: 'PHILLIPS PAN HEAD SCREWS M3 X 12' } },
+    });
+    expect(stem?.roomMm ?? 0).toBeGreaterThanOrEqual((stem?.fontSizeMm ?? Infinity) - 0.01);
+    expect(stem?.atRoom).toBe(true);
+    expect(stem?.deeperTabMm).toBeUndefined();
+  });
+
+  it('offers no deeper tab for a wall caption that sits below its room', () => {
+    const stem = planTypeStem(
+      withWallText({
+        textDefaults: {
+          ...DEFAULT_TEXT_STYLE_DEFAULTS,
+          sizeMode: 'fixed',
+          fixedSize: 3,
+          minFontSize: 3,
+        },
+      })
+    );
+    expect(stem?.atRoom).toBeUndefined();
+    expect(stem?.deeperTabMm).toBeUndefined();
   });
 
   it('measures a wider stem in the heavier cut, which is the offered fix', () => {

@@ -14,6 +14,7 @@ export interface WorkspaceLaunchButtonProps {
   readonly title: string;
   readonly subtitle: string;
   readonly onClick: () => void;
+  readonly badge?: ReactNode;
   /** A control pinned to the card's corner, outside the button: controls cannot nest. */
   readonly tip?: ReactNode;
 }
@@ -23,6 +24,7 @@ export function WorkspaceLaunchButton({
   title,
   subtitle,
   onClick,
+  badge,
   tip,
 }: WorkspaceLaunchButtonProps) {
   const button = (
@@ -37,13 +39,14 @@ export function WorkspaceLaunchButton({
           {illustration}
         </div>
         <div className="flex-1 min-w-0">
-          <span className="text-xs font-semibold text-accent group-hover:text-accent/90">
-            {title}
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold text-content">
+            <span>{title}</span>
+            {badge}
           </span>
           <p className="text-micro text-content-tertiary mt-0.5 leading-relaxed">{subtitle}</p>
         </div>
         <svg
-          className="w-4 h-4 text-accent/50 flex-shrink-0 group-hover:translate-x-0.5 transition-transform"
+          className="w-4 h-4 text-content-tertiary flex-shrink-0 group-hover:translate-x-0.5 transition-transform"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"

@@ -105,12 +105,11 @@ describe('decodeBrowseParams', () => {
     expect(decoded.author).toBeNull();
   });
 
-  it('leaves mineOnly and the gap context untouched', () => {
+  it('leaves mineOnly untouched', () => {
     // Absent from the patch entirely, so applying it cannot clear the
     // viewer's own account state.
     const decoded = decode('cat=tools&liked=1');
     expect(decoded).not.toHaveProperty('mineOnly');
-    expect(decoded).not.toHaveProperty('fitsGapContext');
   });
 
   it.each([

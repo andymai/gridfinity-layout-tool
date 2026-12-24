@@ -16,6 +16,8 @@ import type { ReactNode } from 'react';
 import { Button } from '@/design-system/Button';
 import { SegmentedControl, Stepper } from '@/design-system';
 import { ExportDialog } from '@/shared/components/ExportDialog';
+import { estimateFilament } from '@/shared/printSettings';
+import { plateCoreShare, sideShellMm, wallCoreShare } from '@/shared/printSettings/filament';
 import { useToastStore } from '@/core/store/toast';
 import { useSettingsStore } from '@/core/store/settings';
 import { useTranslation } from '@/i18n';
@@ -27,12 +29,14 @@ import {
 } from '../../hooks/useFitTestExport';
 import { FIT_TEST_THICKNESS_STEP, useFitTestOptions } from '../../hooks/useFitTestOptions';
 import { useLayoutPrintBed } from '../../hooks/useLayoutPrintBed';
-import { estimateFromVolume, estimatePrint, formatPrintTime } from '../../utils/printEstimates';
+import { formatPrintTime } from '@/shared/printSettings/formatPrintTime';
+import { estimatePrint } from '../../utils/printEstimates';
 import {
   FIT_TEST_STAMP_MIN_THICKNESS_MM,
   canBuildFitTest,
   estimateFitTestVolumeMm3,
   planFitTestSplit,
+  fitTestCoreMm3,
 } from '@/shared/utils/fitTestPlan';
 import {
   FIT_TEST_OUTLINE_HEIGHT_MM,
@@ -144,12 +148,14 @@ export function FitTestButton() {
     // Through the same conversion the bin uses, not scaled from the bin's
     // finished figure: the print time carries a flat overhead that does not
     // shrink with the part, so a ratio would under-report the card.
-    const card = estimateFromVolume(
-      isOutline
-        ? estimateFitTestOutlineVolumeMm3(params, outline)
-        : estimateFitTestVolumeMm3(params, thicknessMm),
-      printSettings
-    );
+    const volumeMm3 = isOutline
+      ? estimateFitTestOutlineVolumeMm3(params, outline)
+      : estimateFitTestVolumeMm3(params, thicknessMm);
+    const side = sideShellMm(printSettings.nozzleSizeMm);
+    const coreMm3 = isOutline
+      ? volumeMm3 * wallCoreShare(outline.wallMm, side) * plateCoreShare(outline.heightMm)
+      : fitTestCoreMm3(params, thicknessMm, side);
+    const card = estimateFilament({ volumeMm3, coreMm3 }, printSettings);
     return [
       {
         label: t('binDesigner.cutouts.fitTest.estimateCard'),
@@ -282,7 +288,7 @@ export function FitTestButton() {
         warningBanner={warning}
         estimates={estimates}
         estimatesTitle={t('binDesigner.cutouts.fitTest.estimatesTitle')}
-        sectionTitle={t('binDesigner.cutouts.fitTest.dialogTitle')}
+        title={t('binDesigner.cutouts.fitTest.dialogTitle')}
         sectionDescription={
           isOutline
             ? t('binDesigner.cutouts.fitTest.dialogDescriptionOutline')

@@ -12,7 +12,7 @@ import { useLinkedDesignsKeptWhole } from '@/shared/hooks/useLinkedDesignsKeptWh
 import type { TFunction } from '@/i18n';
 import { changeGroups } from '../../utils/changeGroups';
 import type { ChangeGroup } from '../../utils/changeGroups';
-import { gridReach, placeChanges, previewChanges } from '../../utils/changePreview';
+import { gridReach, halfUnitTitles, placeChanges, previewChanges } from '../../utils/changePreview';
 import type { ChangePreview, GridReach } from '../../utils/changePreview';
 import { unitList } from '../../utils/listFormat';
 import { cardLayout, runChangeCheck } from '../../utils/browserCalls';
@@ -27,6 +27,18 @@ const KIND_GLYPHS: Record<ChangeGroup['kind'], { paths: string[]; tone: string }
   layer: { paths: ['M8 3v10M3 8h10'], tone: 'bg-success-muted text-success' },
   grid: {
     paths: ['M3 3h10v10H3zM3 8h10M8 3v10'],
+    tone: 'bg-surface-elevated text-content-secondary',
+  },
+  shape: {
+    paths: ['M3 13V3h5v4h5v6z'],
+    tone: 'bg-surface-elevated text-content-secondary',
+  },
+  lowProfile: {
+    paths: ['M3 11h10M5 8h6'],
+    tone: 'bg-surface-elevated text-content-secondary',
+  },
+  printBed: {
+    paths: ['M3 5h10v6H3zM5 11v2M11 11v2'],
     tone: 'bg-surface-elevated text-content-secondary',
   },
   move: {
@@ -69,7 +81,7 @@ function GroupRow({
           <strong className="font-semibold text-content">
             {t('askAi.plan.bins', { count: group.count })}
           </strong>{' '}
-          <span className="font-mono text-xs text-content-secondary">{group.size}</span>
+          <span className="text-content-secondary tabular-nums">{group.size}</span>
           {group.details.length > 0 && (
             <span className="text-content-secondary"> · {list.format(group.details)}</span>
           )}
@@ -123,7 +135,7 @@ function GroupRow({
       );
       break;
     case 'grid': {
-      const { from, to, shift } = group;
+      const { from, to, shift, halfUnits } = group;
       heading = (
         <>
           {from !== undefined && to !== undefined && (
@@ -159,10 +171,52 @@ function GroupRow({
               </div>
             </>
           )}
+          {halfUnits !== undefined &&
+            halfUnitTitles(halfUnits, t).map((title) => (
+              <div key={title}>
+                <strong className="font-semibold text-content">{title}</strong>
+              </div>
+            ))}
         </>
       );
       break;
     }
+    case 'shape':
+      heading = (
+        <>
+          <strong className="font-semibold text-content">{t('drawerShape.toggle')}</strong>{' '}
+          <span className="font-mono text-xs text-content-secondary">{group.value}</span>
+        </>
+      );
+      detail =
+        group.measured === undefined
+          ? null
+          : t('askAi.change.group.measured', {
+              width: String(group.measured.width),
+              depth: String(group.measured.depth),
+            });
+      break;
+    case 'printBed':
+      heading = (
+        <>
+          <strong className="font-semibold text-content">{t('sidebar.printBed')}</strong>{' '}
+          <span className="font-mono text-xs text-content-secondary">
+            {group.width} × {group.depth} mm
+          </span>
+        </>
+      );
+      break;
+    case 'lowProfile':
+      heading = (
+        <>
+          <strong className="font-semibold text-content">{t('baseplate.lowProfileBase')}</strong>{' '}
+          <span className="text-content-secondary">
+            {t(group.enabled ? 'askAi.setting.on' : 'askAi.setting.off')}
+          </span>
+        </>
+      );
+      detail = group.enabled ? t('baseplate.lowProfileBaseDetail') : null;
+      break;
     case 'update':
       heading = (
         <strong className="font-semibold text-content">
@@ -266,7 +320,7 @@ export function AskAiLayoutChanges({
   const groups = useMemo(() => {
     const parsed = proposeChangesInput.safeParse(input);
     if (!parsed.success || preview.kind !== 'preview') return [];
-    return changeGroups(parsed.data, layout, preview.after, t, locale, designs);
+    return changeGroups(parsed.data, layout, preview.after, t, locale, designs, preview.refs);
   }, [input, layout, preview, t, locale, designs]);
   const list = useMemo(() => unitList(locale), [locale]);
   const activeLayerId = useSelectionStore((s) => s.activeLayerId);
@@ -283,22 +337,30 @@ export function AskAiLayoutChanges({
           <AskAiDrawerMap
             grid={preview.grid}
             bins={preview.bins}
+            outline={preview.outline}
             label={t('askAi.change.mapLabel')}
             tone="change"
             className="max-w-[300px]"
           />
-          <div className="flex gap-4 text-micro text-content-tertiary" aria-hidden="true">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[2px] border-[1.5px] border-dashed border-accent bg-accent-muted" />
-              {allNew ? t('askAi.change.legendNew') : t('askAi.change.legendChanged')}
-            </span>
-            {preview.bins.some((bin) => !bin.changed) && (
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-[2px] bg-stroke-subtle" />
-                {t('askAi.change.legendKept')}
-              </span>
-            )}
-          </div>
+          {preview.bins.length > 0 && (
+            <div className="flex gap-4 text-micro text-content-tertiary" aria-hidden="true">
+              {preview.bins.some((bin) => bin.changed) && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    data-drawing=""
+                    className="h-2.5 w-2.5 rounded-[2px] border-[1.5px] border-dashed border-accent bg-accent-muted"
+                  />
+                  {allNew ? t('askAi.change.legendNew') : t('askAi.change.legendChanged')}
+                </span>
+              )}
+              {preview.bins.some((bin) => !bin.changed) && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-[2px] bg-stroke-subtle" />
+                  {t('askAi.change.legendKept')}
+                </span>
+              )}
+            </div>
+          )}
         </div>
       )}
       <div className="space-y-2.5 px-3.5 py-3">

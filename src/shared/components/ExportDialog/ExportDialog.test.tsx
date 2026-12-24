@@ -22,6 +22,22 @@ describe('ExportDialog', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  it('names the dialog Export when no title is given', () => {
+    render(<ExportDialog {...defaultProps} />);
+    expect(screen.getByRole('dialog', { name: 'Export' })).toBeInTheDocument();
+  });
+
+  it('names the dialog after the given title', () => {
+    render(<ExportDialog {...defaultProps} title="Connector fit sample" />);
+    expect(screen.getByRole('dialog', { name: 'Connector fit sample' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Export' })).not.toBeInTheDocument();
+  });
+
+  it('renders the section description without a section title', () => {
+    render(<ExportDialog {...defaultProps} sectionDescription="Prints a small sample" />);
+    expect(screen.getByText('Prints a small sample')).toBeInTheDocument();
+  });
+
   it('does not render when closed', () => {
     render(<ExportDialog {...defaultProps} open={false} />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -255,5 +271,34 @@ describe('ExportDialog — source download', () => {
     fireEvent.click(link);
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(screen.getByText('The editable design')).toBeInTheDocument();
+  });
+
+  describe('with a scope', () => {
+    const control = <button type="button">Several sizes</button>;
+
+    it('shows the choice above the form', () => {
+      render(<ExportDialog {...defaultProps} scope={{ control }} />);
+      expect(screen.getByRole('button', { name: 'Several sizes' })).toBeInTheDocument();
+      expect(screen.getByRole('radiogroup', { name: 'Format' })).toBeInTheDocument();
+    });
+
+    it('puts its content in place of the form', () => {
+      render(<ExportDialog {...defaultProps} scope={{ control, content: <p>Sizes</p> }} />);
+      expect(screen.getByText('Sizes')).toBeInTheDocument();
+      expect(screen.queryByRole('radiogroup', { name: 'Format' })).not.toBeInTheDocument();
+    });
+
+    it('stays open at Escape while its export runs', () => {
+      const onClose = vi.fn();
+      render(
+        <ExportDialog
+          {...defaultProps}
+          onClose={onClose}
+          scope={{ control, content: <p>Sizes</p>, busy: true }}
+        />
+      );
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(onClose).not.toHaveBeenCalled();
+    });
   });
 });

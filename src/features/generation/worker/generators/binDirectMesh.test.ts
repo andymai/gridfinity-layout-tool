@@ -5,7 +5,7 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { generateBinDirect, canBinUseDirectMesh } from './binDirectMesh';
 import { CORNER_SEGMENTS } from './directMeshBuilder';
 import { LIP_HEIGHT, CLEARANCE } from './generatorConstants';
-import { timeBudget } from '@/test/timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 const bin = (overrides: Partial<BinParams> = {}): BinParams => ({
   ...DEFAULT_BIN_PARAMS,
@@ -66,11 +66,8 @@ const CAP_TRIS = 4 * (CORNER_SEGMENTS + 1);
 /**
  * Signed volume from triangle winding (divergence theorem). Its magnitude is the
  * enclosed volume only when every face is consistently oriented; a flipped or
- * inconsistent face makes contributions cancel, collapsing the magnitude. The
- * codebase's `roundedRectPoints` winding makes the "outward" convention yield a
- * NEGATIVE signed volume (verified against the proven baseplate direct mesh), so
- * a correct bin mesh is large-and-negative. Catches winding bugs that
- * bounding-box/parity checks can't.
+ * inconsistent face makes contributions cancel, collapsing the magnitude.
+ * Catches winding bugs that bounding-box/parity checks can't.
  */
 function signedVolume(mesh: { vertices: Float32Array; indices: Uint32Array }): number {
   const { vertices, indices } = mesh;
@@ -121,10 +118,10 @@ describe('binDirectMesh — geometry sanity', () => {
     }
   });
 
-  it('winds every face consistently outward (large negative signed volume)', () => {
+  it('winds every face consistently outward (large signed volume)', () => {
     // Lip on, no lip, and half sockets all exercise different emitters. A flipped
     // or inconsistent face would push the volume toward zero (cancellation) or
-    // positive (global flip); a correct mesh is large-and-negative (≈ −solid mm³).
+    // negative (global flip).
     for (const params of [
       bin(),
       bin({ base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false } }),
@@ -133,7 +130,7 @@ describe('binDirectMesh — geometry sanity', () => {
       // must stay consistently oriented (no inverted/zero-area underside ring).
       bin({ wallThickness: 2.6 }),
     ]) {
-      expect(signedVolume(generateBinDirect(params, noop))).toBeLessThan(-1000);
+      expect(signedVolume(generateBinDirect(params, noop))).toBeGreaterThan(1000);
     }
   });
 
@@ -201,9 +198,9 @@ describe('binDirectMesh — geometry sanity', () => {
   });
 
   it('generates an 8×8 bin in under 200ms', () => {
-    const start = performance.now();
+    const start = cpuTimeMs();
     const mesh = generateBinDirect(bin({ width: 8, depth: 8, height: 6 }), noop);
-    const elapsed = performance.now() - start;
+    const elapsed = cpuTimeMs() - start;
     expect(mesh.triangleCount).toBeGreaterThan(0);
     expect(elapsed).toBeLessThan(timeBudget(200));
   });
@@ -298,5 +295,11 @@ describe('binDirectMesh — canBinUseDirectMesh gate', () => {
     const params = bin();
     const withCutout = { ...params, cutouts: [{} as never] };
     expect(canBinUseDirectMesh(withCutout)).toBe(false);
+  });
+
+  it('falls back when a raised shape is present', () => {
+    const params = bin();
+    const withRaised = { ...params, raisedShapes: [{} as never] };
+    expect(canBinUseDirectMesh(withRaised)).toBe(false);
   });
 });

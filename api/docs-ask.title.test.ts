@@ -4,16 +4,16 @@ import { createHmac } from 'crypto';
 import type * as Sdk from '@anthropic-ai/sdk';
 import { turnSignature } from './_lib/docsAsk/history.js';
 import type { StoredTurn } from './_lib/docsAsk/history.js';
-import type * as Spend from './_lib/docsAsk/spend.js';
+import type * as Pace from './_lib/docsAsk/pace.js';
 import { titleCeilingUsd } from './_lib/docsAsk/title.js';
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   checkRateLimit: vi.fn(),
-  reserveSpend: vi.fn(),
-  addSpend: vi.fn(),
-  releaseSpend: vi.fn(),
-  readSpend: vi.fn(),
+  reserveAskSpend: vi.fn(),
+  addAskSpend: vi.fn(),
+  releaseAskSpend: vi.fn(),
+  askRests: vi.fn(),
   claims: new Set<string>(),
   redis: true,
 }));
@@ -46,12 +46,12 @@ vi.mock('./_lib/rateLimit.js', () => ({
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('./_lib/docsAsk/spend.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof Spend>()),
-  readSpend: mocks.readSpend,
-  reserveSpend: mocks.reserveSpend,
-  releaseSpend: mocks.releaseSpend,
-  addSpend: mocks.addSpend,
+vi.mock('./_lib/docsAsk/pace.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof Pace>()),
+  askRests: mocks.askRests,
+  reserveAskSpend: mocks.reserveAskSpend,
+  releaseAskSpend: mocks.releaseAskSpend,
+  addAskSpend: mocks.addAskSpend,
 }));
 
 vi.mock('./_lib/docsAsk/traces.js', () => ({
@@ -141,10 +141,10 @@ describe('the title of a chat', () => {
     vi.stubEnv('VERCEL_ENV', 'preview');
     vi.stubEnv('TOKEN_SALT', 'salt');
     mocks.checkRateLimit.mockResolvedValue({ allowed: true });
-    mocks.readSpend.mockResolvedValue(0);
-    mocks.reserveSpend.mockResolvedValue(true);
-    mocks.addSpend.mockResolvedValue(undefined);
-    mocks.releaseSpend.mockResolvedValue(undefined);
+    mocks.askRests.mockResolvedValue(false);
+    mocks.reserveAskSpend.mockResolvedValue({ day: '2026-12-22', month: '2026-12', usd: 0.5 });
+    mocks.addAskSpend.mockResolvedValue(undefined);
+    mocks.releaseAskSpend.mockResolvedValue(undefined);
     mocks.create.mockResolvedValue({
       model: 'claude-haiku-5-5',
       stop_reason: 'end_turn',
@@ -169,18 +169,19 @@ describe('the title of a chat', () => {
   it("counts the call in the door's spend, and holds only the cost of one small call", async () => {
     await title({ door: 'app', turn: signed('Where do my chisels go?', APP_KEY) });
     expect(mocks.checkRateLimit).toHaveBeenCalledWith('203.0.113.1', 'app.title');
-    const [, held, , , door] = mocks.reserveSpend.mock.calls[0] as [unknown, number, ...unknown[]];
+    const [, held, door] = mocks.reserveAskSpend.mock.calls[0] as [unknown, number, ...unknown[]];
     expect(door).toBe('app');
     expect(held).toBeGreaterThan(0);
     expect(held).toBeLessThan(titleCeilingUsd(2000));
-    const [, charged, , chargedDoor] = mocks.addSpend.mock.calls[0] as [
+    const [, charged, chargedDoor, period] = mocks.addAskSpend.mock.calls[0] as [
       unknown,
       number,
       ...unknown[],
     ];
     expect(charged).toBeCloseTo((400 * 0.1 + 30 * 0.5) / 1_000_000);
     expect(chargedDoor).toBe('app');
-    expect(mocks.releaseSpend).toHaveBeenCalledTimes(1);
+    expect(period).toMatchObject({ day: '2026-12-22', month: '2026-12' });
+    expect(mocks.releaseAskSpend).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -226,7 +227,7 @@ describe('the title of a chat', () => {
   });
 
   it('rests with the door, and keeps the turn free for a later call', async () => {
-    mocks.readSpend.mockResolvedValue(1000);
+    mocks.askRests.mockResolvedValue(true);
     const res = await title({ turn: signed('Q?') });
     expect(res.statusCode).toBe(429);
     expect(res.body).toMatchObject({ code: 'RESTING' });
@@ -235,7 +236,7 @@ describe('the title of a chat', () => {
   });
 
   it('rests when the cap refuses the hold, and keeps the turn free for a later call', async () => {
-    mocks.reserveSpend.mockResolvedValueOnce(false);
+    mocks.reserveAskSpend.mockResolvedValueOnce(null);
     const turn = signed('Q?');
     const res = await title({ turn });
     expect(res.statusCode).toBe(429);
@@ -264,8 +265,8 @@ describe('the title of a chat', () => {
     });
     const res = await title({ turn: signed('Q?') });
     expect(res.statusCode).toBe(502);
-    expect(mocks.addSpend).toHaveBeenCalledTimes(1);
-    expect(mocks.releaseSpend).toHaveBeenCalledTimes(1);
+    expect(mocks.addAskSpend).toHaveBeenCalledTimes(1);
+    expect(mocks.releaseAskSpend).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a request with no turn', async () => {

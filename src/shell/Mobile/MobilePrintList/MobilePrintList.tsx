@@ -45,8 +45,8 @@ export function MobilePrintList() {
       <div className="flex items-center justify-between mb-3">
         <span className="text-sm text-content-tertiary">
           {t('mobile.printList.summary', {
-            bins: printList.totalBins,
-            pieces: printList.totalPieces,
+            bins: t('print.summary.bins', { count: printList.totalBins }),
+            pieces: t('mobile.printList.pieces', { count: printList.totalPieces }),
           })}
         </span>
         <div className="flex items-center gap-2">
@@ -284,8 +284,8 @@ export function MobilePrintList() {
           totalCost={printList.totalCost}
           totalPrintTimeHours={printList.totalPrintTimeHours}
           spoolPercentage={printList.spoolPercentage}
+          spoolEstimate={printList.spoolEstimate}
           hasAnySplits={printList.hasAnySplits}
-          nozzleSizeMm={printList.nozzleSizeMm}
           totalLabelPlates={printList.totalLabelPlates}
           labelPlateWidthSummary={printList.labelPlateWidthSummary}
           compact

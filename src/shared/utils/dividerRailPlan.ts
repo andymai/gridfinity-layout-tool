@@ -14,17 +14,17 @@
  * latter two run on the main thread, which cannot import brepjs.
  */
 
-import type { BinParams, DividerOverride, LidCompatibilitySide } from '@/shared/types/bin';
-// Imported from their own modules rather than the `@/shared/types/bin` barrel,
-// which re-exports `lidCompatibility` — the one consumer that has to import
-// this file. Type-only imports above are erased and carry no such edge.
+import type { BinParams, DividerOverride } from '@/shared/types/bin';
 import {
   buildOverrideLookup,
   dividerFootDrift,
   findPairAwareRuns,
   overrideKey,
-} from '@/features/bin-designer/utils/compartments';
+} from '@/shared/types/bin';
+import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { compartmentsCanBeBuilt, dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
+import { crossingHalfSpan } from '@/shared/utils/compartmentGrid';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { clickRailZBandAboveFloor, labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
 import type { WallSpanBlock } from '@/shared/utils/labelTabPlan';
@@ -52,19 +52,6 @@ export const DIVIDER_RAIL_MARGIN = 1;
 export type DividerRailBlock = WallSpanBlock;
 
 /**
- * Half the footprint a divider of `thickness` leaves on the wall it crosses.
- *
- * A strip crossing a line at angle θ to it leaves an intercept of
- * `thickness / sin θ`, and for a run of `segLen` that drifts `drift` sideways
- * (a `dividerOverride` tilt) `sin θ` is `segLen / hypot(segLen, drift)`. A 45°
- * tilt is 1.41x thickness — inside the margin — but a steeper one is not.
- */
-function crossingHalfSpan(thickness: number, segLen: number, drift: number): number {
-  if (segLen <= 0) return thickness / 2;
-  return (thickness * Math.hypot(segLen, drift)) / segLen / 2;
-}
-
-/**
  * Every stretch of wall a compartment divider denies to a click rail.
  *
  * Geometry only — it says nothing about whether this lid HAS rails. The
@@ -72,7 +59,7 @@ function crossingHalfSpan(thickness: number, segLen: number, drift: number): num
  *
  * Returns nothing when the bin builds no divider walls at all: a polygon mask
  * (compartments are gated off), a solid or slotted style, a single compartment,
- * or cells too small for `buildCompartmentWallsInScope`'s viability guard. A
+ * or a grid that {@link compartmentsCanBeBuilt} refuses. A
  * block that no divider backs would cost a rail for nothing.
  */
 export function dividerRailBlocks(params: BinParams): readonly DividerRailBlock[] {
@@ -90,17 +77,15 @@ export function dividerRailBlocks(params: BinParams): readonly DividerRailBlock[
   if (!dims) return [];
   const { innerW, innerD, interiorHeight, collarHeight } = dims;
 
-  // Same heuristic `buildCompartmentWallsInScope` and `compartmentCavitiesAreViable`
-  // bail on, so a grid too fine to produce walls produces no blocks either.
-  if ((innerW - (cols - 1) * thickness) / cols < thickness * 2) return [];
-  if ((innerD - (rows - 1) * thickness) / rows < thickness * 2) return [];
+  if (!compartmentsCanBeBuilt(params, dims)) return [];
 
   // A divider stands on the floor, so only its top can reach the band. An
   // explicit `dividerHeight` that ends below the rail fouls nothing, and a tall
   // `extraWallHeightMm` collar lifts the band clear without moving the divider.
   const dividerTopZ = resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
-    interiorHeight
+    interiorHeight,
+    dividersRiseIntoLip(params, dims)
   );
   const railBandLo = clickRailZBandAboveFloor(interiorHeight, collarHeight).lo;
   if (dividerTopZ <= railBandLo) return [];

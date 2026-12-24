@@ -3,22 +3,10 @@
  * These utilities are pure functions that don't depend on specific business logic.
  */
 
-export {
-  getContrastColor,
-  getBinTextColors,
-  getBinPatternColor,
-  getAccentHex,
-  FALLBACK_ACCENT,
-} from './color';
+export { getContrastColor, getBinTextColors, getBinPatternColor } from './color';
 export type { BinTextColors } from './color';
 
-export {
-  compressString,
-  decompressString,
-  compressLayout,
-  decompressLayout,
-  getCompressionRatio,
-} from './compression';
+export { compressString, decompressString, compressLayout, decompressLayout } from './compression';
 
 export { generateUUID, generateLayoutId, isValidLayoutId, isLegacyUUID } from './uuid';
 
@@ -54,7 +42,7 @@ export {
   formatDimension,
 } from './validation';
 
-export { getDisplayLayers, footprintsOverlap, isInBlockedZone } from './collision';
+export { getDisplayLayers, footprintsOverlap } from './collision';
 
 export { resolveRestingStack, getRestingStack, getBlockedZones } from './restingStack';
 export type { RestingBin, RestingStack } from './restingStack';

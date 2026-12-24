@@ -1,10 +1,11 @@
-import { CONSTRAINTS } from '@/core/constants';
+import { CONSTRAINTS, wholeLayerHeight } from '@/core/constants';
 import { DEFAULT_BASEPLATE_PARAMS, migrateBaseplateParams } from '@/core/baseplateDefaults';
 import { err, ok, validationImportFailed } from '@/core/result';
 import type { Result, ValidationError } from '@/core/result';
 import type { Layout, LayoutLibrary } from '@/core/types';
 import { effectiveGridUnitMmY, gridUnits, heightUnits, mm } from '@/core/types';
 import { measuredHeightUnits, tightestFit } from './drawerFit';
+import { sameJson } from './stableJson';
 
 /**
  * A drawer described by its interior millimetres, carried in a URL such as
@@ -251,7 +252,6 @@ export function buildDrawerLinkLayout(
     spec.heightMm !== undefined
       ? measuredHeightUnits(spec.heightMm, base.heightUnitMm)
       : base.drawer.height;
-  const layerCap = Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, Math.floor(drawerHeight));
 
   const padX = halfOf(width.slackMm);
   const padY = halfOf(depth.slackMm);
@@ -270,7 +270,9 @@ export function buildDrawerLinkLayout(
       },
     },
     layers: base.layers.map((layer, index) =>
-      index === 0 ? { ...layer, height: heightUnits(Math.min(layer.height, layerCap)) } : layer
+      index === 0
+        ? { ...layer, height: heightUnits(wholeLayerHeight(layer.height, drawerHeight)) }
+        : layer
     ),
     baseplateParams: {
       ...(base.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS),
@@ -282,19 +284,6 @@ export function buildDrawerLinkLayout(
     },
   };
   return withLinkExtras(layout, spec);
-}
-
-function sameJson(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-  const left = a as Record<string, unknown>;
-  const right = b as Record<string, unknown>;
-  const keys = Object.keys(left);
-  return (
-    keys.length === Object.keys(right).length &&
-    keys.every((key) => Object.hasOwn(right, key) && sameJson(left[key], right[key]))
-  );
 }
 
 function withLinkExtras(layout: Layout, spec: DrawerLinkSpec): Result<Layout, ValidationError> {

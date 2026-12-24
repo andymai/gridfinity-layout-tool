@@ -22,6 +22,16 @@ export interface SegmentFit<L> {
   readonly layout: L;
 }
 
+interface SettledLayout<L> {
+  readonly layout: L;
+  readonly groupWidth: number;
+  readonly cellWidths: readonly number[];
+}
+
+function sameWidths(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((width, index) => width === b[index]);
+}
+
 /**
  * Measures a segment group against an invisible probe of its options at
  * natural width, and re-runs `fit` whenever either one resizes.
@@ -39,39 +49,75 @@ export function useSegmentFit<L>(
   const fitRef = useRef(fit);
   const sameRef = useRef(same);
   const [layout, setLayout] = useState<L>(initial);
+  const layoutRef = useRef<L>(initial);
+  const previousRef = useRef<{ readonly layout: L } | null>(null);
+  const settledRef = useRef<SettledLayout<L> | null>(null);
 
   useLayoutEffect(() => {
     fitRef.current = fit;
     sameRef.current = same;
   });
 
-  const sync = useCallback(() => {
+  const measure = useCallback((afterCommit: boolean) => {
     const root = groupRef.current;
     const probe = probeRef.current;
     if (!root || !probe) return;
     const styles = window.getComputedStyle(root);
     const paddingX =
       (Number.parseFloat(styles.paddingLeft) || 0) + (Number.parseFloat(styles.paddingRight) || 0);
+    const groupWidth = root.offsetWidth;
+    const overflows = probe.offsetWidth > groupWidth + FIT_EPSILON;
+    const cellWidths = Array.from(probe.children, (cell) => (cell as HTMLElement).offsetWidth);
     const next = fitRef.current({
-      cellWidths: Array.from(probe.children, (cell) => (cell as HTMLElement).offsetWidth),
+      cellWidths,
       available: root.clientWidth - paddingX,
       gap: Number.parseFloat(styles.columnGap) || 0,
-      overflows: probe.offsetWidth > root.offsetWidth + FIT_EPSILON,
+      overflows,
     });
-    setLayout((previous) => (sameRef.current(previous, next) ? previous : next));
+
+    const current = layoutRef.current;
+    const previous = previousRef.current;
+    if (afterCommit) previousRef.current = null;
+    if (sameRef.current(current, next)) return;
+
+    // In a shrink-to-fit parent the group's width depends on its own layout: a
+    // full-width grid takes room from its siblings, so the single line it just
+    // replaced seems to fit again. Going back would overflow and loop, so the
+    // grid stays until the group or the options change width.
+    if (afterCommit && !overflows && previous !== null && sameRef.current(previous.layout, next)) {
+      settledRef.current = { layout: current, groupWidth, cellWidths };
+      return;
+    }
+    const settled = settledRef.current;
+    if (
+      settled !== null &&
+      settled.groupWidth === groupWidth &&
+      sameWidths(settled.cellWidths, cellWidths) &&
+      sameRef.current(settled.layout, current)
+    ) {
+      return;
+    }
+
+    previousRef.current = { layout: current };
+    layoutRef.current = next;
+    setLayout(next);
   }, []);
 
-  useLayoutEffect(sync);
+  useLayoutEffect(() => {
+    measure(true);
+  });
 
   useLayoutEffect(() => {
     const root = groupRef.current;
     const probe = probeRef.current;
     if (!root || !probe) return;
-    const observer = new ResizeObserver(sync);
+    const observer = new ResizeObserver(() => {
+      measure(false);
+    });
     observer.observe(root);
     observer.observe(probe);
     return () => observer.disconnect();
-  }, [sync]);
+  }, [measure]);
 
   return { groupRef, probeRef, layout };
 }

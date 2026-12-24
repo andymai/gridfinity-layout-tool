@@ -35,6 +35,7 @@ import {
 } from '@/features/bin-designer/utils/compartmentDimensions';
 import { useTranslation } from '@/i18n';
 import { useResponsive } from '@/shared/hooks/useResponsive';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { DividerHeightControl } from './DividerHeightControl';
 import { DividerTiltSubsection } from './DividerTiltSubsection';
 import { CompartmentGridView } from './CompartmentGridView';
@@ -47,6 +48,7 @@ const GRID_ENVELOPE_H_PX = 300;
 
 export function CompartmentEditor() {
   const t = useTranslation();
+  const { readout, mmTitle } = useMeasureUnit();
   const { isMobile } = useResponsive();
   const stepperSize = isMobile ? 'lg' : 'md';
 
@@ -217,17 +219,17 @@ export function CompartmentEditor() {
           </div>
         </div>
 
-        {/* Always-visible readout of the resulting compartment size, so the
-            actual mm dimensions are legible at a glance — no hover required —
-            whether the grid was set by the steppers or by size. Shows the
-            smallest (worst-case interior) compartment; edges may be wider. */}
-        <p className="text-xs tabular-nums text-content-secondary" aria-live="polite">
+        {/* The smallest compartment: the edge ones may be wider. */}
+        <p
+          className="text-xs tabular-nums text-content-secondary"
+          aria-live="polite"
+          title={mmTitle(achievedMinW, achievedMinD)}
+        >
           {atMaxGrid
             ? `${t('binDesigner.compartmentEditor.maxGridReached', { max: DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID })} · `
             : ''}
           {t('binDesigner.compartmentEditor.sizeReadout', {
-            width: achievedMinW,
-            depth: achievedMinD,
+            size: readout(achievedMinW, achievedMinD),
           })}
         </p>
 

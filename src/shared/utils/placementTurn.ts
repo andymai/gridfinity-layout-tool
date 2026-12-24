@@ -1,5 +1,7 @@
 import { isFractional } from '@/core/constants';
-import type { Bin, OverhangConfig, SlantSide } from '@/core/types';
+import { SLANT_SIDES } from '@/core/types';
+import type { Bin, OverhangConfig, SlantSide, WallTaperSides } from '@/core/types';
+import { isPartialMask } from './cellMask';
 
 const EPS = 1e-6;
 
@@ -21,16 +23,28 @@ export function isTurnedPlacement(
 
 const same = (a: number, b: number): boolean => Math.abs(a - b) < EPS;
 
+/** True when the bin stands on the design's footprint, as designed or a quarter turn of it. */
+export function hasDesignFootprint(
+  bin: { readonly width: number; readonly depth: number },
+  design: { readonly width?: number; readonly depth?: number }
+): boolean {
+  const { width, depth } = design;
+  if (width === undefined || depth === undefined) return false;
+  return (
+    (same(bin.width, width) && same(bin.depth, depth)) || isTurnedPlacement(bin, { width, depth })
+  );
+}
+
 /** The bin has the design's size, as placed or as a quarter turn of it. */
 export function hasDesignSize(
   bin: { readonly width: number; readonly depth: number; readonly height: number },
   design: { readonly width?: number; readonly depth?: number; readonly height?: number }
 ): boolean {
-  const { width, depth, height } = design;
-  if (width === undefined || depth === undefined || height === undefined) return false;
-  const footprint =
-    (same(bin.width, width) && same(bin.depth, depth)) || isTurnedPlacement(bin, { width, depth });
-  return footprint && same(bin.height, height);
+  return (
+    hasDesignFootprint(bin, design) &&
+    design.height !== undefined &&
+    same(bin.height, design.height)
+  );
 }
 
 const COUNTERCLOCKWISE: Record<SlantSide, SlantSide> = {
@@ -69,15 +83,15 @@ export function oppositeSide(side: SlantSide): SlantSide {
 }
 
 /**
- * Whether a bin can stand half a turn from its footprint. Only a linked bin has
- * a design that looks different turned round. A pair stands where its partner
+ * Whether a bin can stand half a turn from its footprint. Only a linked bin or
+ * a custom shape looks different turned round. A pair stands where its partner
  * needs it, and a half-unit footprint's whole feet would land off the grid.
  */
 export function canHalfTurn(
-  bin: Pick<Bin, 'linkedDesignId' | 'pairId' | 'width' | 'depth'>
+  bin: Pick<Bin, 'linkedDesignId' | 'pairId' | 'width' | 'depth' | 'cellMask'>
 ): boolean {
   return (
-    bin.linkedDesignId !== undefined &&
+    (bin.linkedDesignId !== undefined || isPartialMask(bin.cellMask)) &&
     bin.pairId === undefined &&
     !isFractional(bin.width) &&
     !isFractional(bin.depth)
@@ -94,41 +108,28 @@ export function placedSideInDesign(
   return placed.halfTurned ? oppositeSide(turned) : turned;
 }
 
-/**
- * A placement's overhang is stated in the drawer; the design is built facing its
- * own way. Covers the half turn only: a quarter-turned bin's sides are not
- * remapped here.
- */
+/** A placement's overhang is stated in the drawer; the design is built facing its own way. */
 export function overhangInDesign(
   overhang: OverhangConfig,
-  placed: Pick<Bin, 'halfTurned'>
+  placed: Pick<Bin, 'width' | 'depth' | 'halfTurned'>,
+  design: { readonly width: number; readonly depth: number }
 ): OverhangConfig {
-  if (!placed.halfTurned) return overhang;
+  if (!placed.halfTurned && !isTurnedPlacement(placed, design)) return overhang;
+  const inDesign = (drawer: WallTaperSides): WallTaperSides => {
+    const sides = { left: 0, right: 0, front: 0, back: 0 };
+    for (const side of SLANT_SIDES) sides[placedSideInDesign(side, placed, design)] = drawer[side];
+    return sides;
+  };
   const { taper } = overhang;
   return {
     ...overhang,
-    left: overhang.right,
-    right: overhang.left,
-    front: overhang.back,
-    back: overhang.front,
+    ...inDesign(overhang),
     ...(taper
       ? {
           taper: {
             ...taper,
-            left: taper.right,
-            right: taper.left,
-            front: taper.back,
-            back: taper.front,
-            ...(taper.angleDeg
-              ? {
-                  angleDeg: {
-                    left: taper.angleDeg.right,
-                    right: taper.angleDeg.left,
-                    front: taper.angleDeg.back,
-                    back: taper.angleDeg.front,
-                  },
-                }
-              : {}),
+            ...inDesign(taper),
+            ...(taper.angleDeg ? { angleDeg: inDesign(taper.angleDeg) } : {}),
           },
         }
       : {}),

@@ -62,6 +62,26 @@ describe('DesignerMainContent', () => {
     expect(split).not.toContainElement(screen.getByTestId('dock'));
   });
 
+  it('floats the canvas overlay in the 3D preview, not over the parameter panel', () => {
+    render(<DesignerMainContent {...base} canvasOverlay={<div data-testid="overlay" />} />);
+    const previewArea = screen.getByTestId('preview-canvas').parentElement;
+    expect(screen.getByTestId('overlay').parentElement).toBe(previewArea);
+    expect(previewArea).not.toContainElement(screen.getByTestId('parameter-panel'));
+  });
+
+  it('keeps the canvas overlay in the 3D preview when a workspace splits the screen', () => {
+    render(
+      <DesignerMainContent
+        {...base}
+        cutoutEditorOpen
+        canvasOverlay={<div data-testid="overlay" />}
+      />
+    );
+    const previewArea = screen.getByTestId('preview-canvas').parentElement;
+    expect(screen.getByTestId('overlay').parentElement).toBe(previewArea);
+    expect(previewArea).not.toContainElement(screen.getByTestId('cutout-workspace'));
+  });
+
   it('prefers the cutout workspace if both flags somehow stand', () => {
     // The store keeps them mutually exclusive; this pins the tie-break so a
     // regression there cannot render two workspaces into one pane.

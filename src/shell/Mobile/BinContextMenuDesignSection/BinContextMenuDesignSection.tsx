@@ -1,5 +1,6 @@
 import { ContextMenuItem, ContextMenuDivider } from '@/shared/components/ContextMenu';
-import { useLinkedDesign, useBinLinking, useLinkingStore } from '@/features/design-linking';
+import { useBinLinking, useLinkedDesign } from '@/features/design-linking/hooks';
+import { useLinkingStore } from '@/features/design-linking/store';
 import { useTranslation } from '@/i18n';
 import type { Bin } from '@/core/types';
 
@@ -17,7 +18,7 @@ export function BinContextMenuDesignSection({ bin, onClose }: BinContextMenuDesi
 
   // Design linking hooks
   const { linkedDesign, hasLink } = useLinkedDesign(bin.linkedDesignId);
-  const { editLinkedDesign, showCreateDesignDialog, unlinkBin } = useBinLinking();
+  const { editLinkedDesign, createDesignFromBin, unlinkBin } = useBinLinking();
   const showLinkDesignDialog = useLinkingStore((state) => state.showLinkDesignDialog);
 
   const handleEditDesign = () => {
@@ -28,7 +29,7 @@ export function BinContextMenuDesignSection({ bin, onClose }: BinContextMenuDesi
   };
 
   const handleCreateDesign = () => {
-    showCreateDesignDialog(bin.id);
+    createDesignFromBin(bin.id);
     onClose();
   };
 

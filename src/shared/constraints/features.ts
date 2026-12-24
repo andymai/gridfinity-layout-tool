@@ -13,7 +13,9 @@ import {
   isNestingBase,
 } from '@/shared/types/bin';
 import type { FeatureKey, FeatureManifest } from './types';
+import { regridCompartments } from '@/shared/utils/compartmentRemap';
 import { defaultInteriorFilletMm, interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
+import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
 
 /**
  * Complete registry of feature manifests.
@@ -154,7 +156,7 @@ export const FEATURE_MANIFESTS: Record<FeatureKey, FeatureManifest> = {
     apply: (p, enabled) =>
       enabled
         ? {} // Enabling requires explicit grid size — no-op
-        : { compartments: { ...p.compartments, cols: 1, rows: 1, cells: [0] } },
+        : { compartments: regridCompartments(p.compartments, 1, 1).compartments },
   },
 
   scoop: {
@@ -216,6 +218,13 @@ export const FEATURE_MANIFESTS: Record<FeatureKey, FeatureManifest> = {
     label: 'Top Cutouts',
     isEnabled: (p) => p.cutouts.length > 0,
     apply: (_p, enabled) => (enabled ? {} : { cutouts: [] }),
+  },
+
+  raisedShapes: {
+    key: 'raisedShapes',
+    label: 'Raised Shapes',
+    isEnabled: raisedShapesBuild,
+    apply: (_p, enabled) => (enabled ? {} : { raisedShapes: undefined }),
   },
 
   slotConfig: {

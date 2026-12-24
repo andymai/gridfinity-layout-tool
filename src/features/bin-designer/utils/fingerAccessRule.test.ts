@@ -5,7 +5,7 @@ import { planFingerAccess } from '../components/panel/CutoutsSection/fingerAcces
 import { binBoard } from '../components/panel/CutoutsSection/packIntoBin';
 import { DEFAULT_BIN_PARAMS } from '../constants';
 import type { BinParams, Cutout } from '../types';
-import { binDimensions } from './binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { fingerAccessCutouts } from './fingerAccessRule';
 
 const pocket = (extra: Partial<Cutout> = {}): Cutout => ({

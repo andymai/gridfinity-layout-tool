@@ -8,6 +8,8 @@
  */
 
 import { useEffect } from 'react';
+import { useBinDefaultEntry } from '@/shared/utils/binDefaultEntry';
+import { useDesignerStore } from '../store/designer';
 import { useBinDefaults } from './useBinDefaults';
 
 const SET_EVENT = 'bin-designer:set-default';
@@ -16,8 +18,18 @@ const RESET_EVENT = 'bin-designer:reset-default';
 export function useBinDefaultCommandBridge(): void {
   const { setCurrentAsDefault, resetToFactory } = useBinDefaults();
 
+  // Other kinds leave the last bin's settings in `params`.
+  const isBin = useDesignerStore((s) => s.itemKind === 'bin');
+
   useEffect(() => {
-    const onSet = (): void => setCurrentAsDefault();
+    useBinDefaultEntry.setState({ canSet: isBin });
+    return () => useBinDefaultEntry.setState({ canSet: false });
+  }, [isBin]);
+
+  useEffect(() => {
+    const onSet = (): void => {
+      if (isBin) setCurrentAsDefault();
+    };
     const onReset = (): void => resetToFactory();
     window.addEventListener(SET_EVENT, onSet);
     window.addEventListener(RESET_EVENT, onReset);
@@ -25,5 +37,5 @@ export function useBinDefaultCommandBridge(): void {
       window.removeEventListener(SET_EVENT, onSet);
       window.removeEventListener(RESET_EVENT, onReset);
     };
-  }, [setCurrentAsDefault, resetToFactory]);
+  }, [isBin, setCurrentAsDefault, resetToFactory]);
 }

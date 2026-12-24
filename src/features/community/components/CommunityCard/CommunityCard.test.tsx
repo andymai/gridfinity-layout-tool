@@ -74,7 +74,7 @@ describe('CommunityCard', () => {
     expect(screen.getByText('2×3×6')).toBeInTheDocument();
     expect(screen.getByText('12')).toBeInTheDocument();
     expect(screen.getByText('4')).toBeInTheDocument();
-    expect(screen.getByText('community.card.likesLabel')).toBeInTheDocument();
+    expect(screen.getByText('community.card.likesLabel_other')).toBeInTheDocument();
     expect(screen.getByText('community.card.remixesLabel')).toBeInTheDocument();
   });
 

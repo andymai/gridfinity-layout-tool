@@ -1,20 +1,19 @@
 /**
  * Renders ghost wall cutout outlines in the 3D preview during mesh regeneration.
  *
- * Shows translucent amber rectangle outlines at each wall cutout position.
+ * Shows translucent blue rectangle outlines at each wall cutout position.
  * Provides immediate visual feedback when wall cutout parameters change.
  *
  * Pattern matches GhostSlotLines.tsx (LineSegments2 with LineMaterial).
  */
 
 import { useMemo } from 'react';
-import { baseWallHeight } from '@/features/bin-designer/utils/binDimensions';
 import { useShallow } from 'zustand/react/shallow';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useGhostLineSegments } from '../useGhostLineSegments';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import { GRIDFINITY_SPEC, baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { CUT_RIM_CLEARANCE } from '@/shared/generation/generatorConstants';
 import {
   computeCutoutCenter,
@@ -27,12 +26,13 @@ import {
   shoulderBlend,
   type SafeCornerRadii,
 } from '@/shared/utils/wallCutoutPosition';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
-const GHOST_COLOR = '#fbbf24';
 const GHOST_OPACITY = 0.75;
 const LINE_WIDTH = 2;
 
 export function GhostWallCutouts() {
+  const ghostColor = useSceneHighlight();
   const {
     width,
     depth,
@@ -389,7 +389,7 @@ export function GhostWallCutouts() {
   ]);
 
   const lineSegments = useGhostLineSegments(geometry, {
-    color: GHOST_COLOR,
+    color: ghostColor,
     opacity: GHOST_OPACITY,
     lineWidth: LINE_WIDTH,
   });

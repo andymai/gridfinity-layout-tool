@@ -1,11 +1,12 @@
 import type { Bin, Layout } from '@/core/types';
+import { footprintArea } from '@/shared/utils/binShape';
 import { isFractional } from '@/core/constants';
 import { effectiveGridUnitMmY } from '@/core/types';
 import {
   OVERHEAD_MINUTES,
   estimateStandardBinFilament,
   type PrintSettings,
-  type StandardBinEstimate,
+  type PrintEstimate,
 } from '@/shared/printSettings';
 import type { BinParams } from '@/shared/types/bin';
 import { getGridBins } from '@/shared/utils/bins';
@@ -104,7 +105,7 @@ function bottomLayerFill(layout: Layout, bins: readonly Bin[]): number | null {
   if (!bottom || capacity <= 0) return null;
   const covered = bins
     .filter((bin) => bin.layerId === bottom.id)
-    .reduce((sum, bin) => sum + bin.width * bin.depth, 0);
+    .reduce((sum, bin) => sum + footprintArea(bin), 0);
   return Math.min(1, covered / capacity);
 }
 
@@ -147,7 +148,7 @@ function printMinutes(estimates: readonly number[], jobs: number): number {
   return Math.round(extrusion + OVERHEAD_MINUTES * jobs);
 }
 
-function estimateLayoutBin(layout: Layout, bin: Bin, settings: PrintSettings): StandardBinEstimate {
+function estimateLayoutBin(layout: Layout, bin: Bin, settings: PrintSettings): PrintEstimate {
   return estimateStandardBinFilament(
     bin.width,
     bin.depth,

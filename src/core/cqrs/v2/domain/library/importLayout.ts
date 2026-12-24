@@ -4,24 +4,19 @@
  * (analytics, persistence) handle imports identically.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { CONSTRAINTS } from '@/core/constants';
 import { generateLayoutId } from '@/shared/utils';
 import { computePreview } from '@/core/storage';
 import type { Layout, LayoutEntry } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({
-  layout: z.unknown(),
-  name: z.string().min(1).max(CONSTRAINTS.NAME_MAX_LENGTH),
-});
+import { libraryImportLayoutSchema } from '@/core/cqrs/validation/librarySchemas';
 
 export const importLayout = defineCommand({
   type: 'library.importLayout',
   aggregate: 'library',
   aggregateId: () => 'library',
-  payload: payloadSchema,
+  payload: libraryImportLayoutSchema,
   emitted: 'library.entryCreated',
   schemaVersion: 1,
   middleware: { undoCapture: false, validate: true, analytics: true },

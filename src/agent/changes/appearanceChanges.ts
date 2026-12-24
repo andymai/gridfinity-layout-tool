@@ -1,5 +1,6 @@
 import {
   APPEARANCE_SETTINGS,
+  HALF_GRID_SETTING,
   catalogEntry,
   catalogTakes,
   proposeAppearanceChangesInput,
@@ -17,7 +18,6 @@ import type { SettingDiff } from './settingsPatch';
 
 export type CatalogScalar = string | number | boolean | null;
 
-/** Undefined where this device lacks the setting, such as a site that its STL search list lacks. */
 export type AppearanceSettings = Readonly<Record<AppearanceSetting, CatalogScalar | undefined>>;
 
 const KEPT_OUT_SETTINGS: Readonly<Record<string, string>> = {
@@ -102,6 +102,7 @@ export function catalogValue(
         : undefined;
     case 'boolean':
     case 'labsFeature':
+    case 'halfGridMode':
       return typeof value === 'boolean' ? value : undefined;
     case 'string': {
       if (value === null) return entry.nullable ? null : undefined;
@@ -126,11 +127,21 @@ const priceOf = (settings: AppearanceSettings): Price => ({
   currency: settings[CURRENCY] as string | null,
 });
 
-/** `languages` pick the currency that a price is in where the settings leave it to the browser's region. */
+/** What the device holds besides the settings, which some changes depend on. */
+export interface DeviceFacts {
+  /** They pick the currency that a price is in where the settings leave it to the browser's region. */
+  readonly languages?: readonly string[];
+  /** The bins on the grid of the open layout with a half-unit size or place. */
+  readonly halfUnitBins?: number;
+}
+
+const halfUnitHold = (count: number): string =>
+  `Half-grid mode stays on while ${count === 1 ? '1 bin on the grid has' : `${count} bins on the grid have`} a half-unit size or place, as the switch in the layout sidebar keeps it. Make those bins whole with propose_changes first, or leave half-grid mode on.`;
+
 export function prepareAppearanceChanges(
   current: AppearanceSettings,
   input: unknown,
-  languages: readonly string[] = browserLanguages()
+  facts: DeviceFacts = {}
 ): PreparedAppearance {
   const kept = keptOut(input);
   if (kept !== undefined) return refused(kept, KEPT_OUT_SETTINGS[kept]);
@@ -167,6 +178,7 @@ export function prepareAppearanceChanges(
       ...(seen.has(CURRENCY) ? { currency: proposed.currency } : {}),
     };
     const was = priceOf(current);
+    const languages = facts.languages ?? browserLanguages();
     const ruled = withPriceRules(was, change, costCurrency(was.currency, languages));
     next[PRICE] = ruled.filamentCostPerKg;
     next[CURRENCY] = ruled.currency;
@@ -176,6 +188,14 @@ export function prepareAppearanceChanges(
     .filter((diff) => diff.from !== diff.to);
   if (changes.length === 0) {
     return refused(null, 'The settings already hold these values, so nothing would change.');
+  }
+  const halfUnitBins = facts.halfUnitBins ?? 0;
+  if (
+    next[HALF_GRID_SETTING] === false &&
+    current[HALF_GRID_SETTING] === true &&
+    halfUnitBins > 0
+  ) {
+    return refused(HALF_GRID_SETTING, halfUnitHold(halfUnitBins));
   }
   return { kind: 'preview', next, changes };
 }

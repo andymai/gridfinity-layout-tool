@@ -212,18 +212,6 @@ describe('catalogRows', () => {
     ]);
   });
 
-  it("shows an STL search site under STL search, by the site's own name", () => {
-    expect(
-      catalogRows([{ path: 'stlSearchSites.thangs.enabled', from: true, to: false }], t)
-    ).toEqual([
-      {
-        group: 'integrations',
-        label: 'STL search',
-        rows: [{ path: 'stlSearchSites.thangs.enabled', label: 'Thangs', from: 'On', to: 'Off' }],
-      },
-    ]);
-  });
-
   it('labels every catalog setting with a key that the locale holds', () => {
     for (const entry of SETTINGS_CATALOG as readonly SettingsCatalogEntry[]) {
       if (entry.kind === 'labsFeature') continue;
@@ -258,6 +246,22 @@ describe('catalogRows', () => {
         ],
       },
     ]);
+  });
+
+  it('shows half-grid mode under the layout editor, after the Settings tabs, with its switch label', () => {
+    const groups = catalogRows(
+      [
+        { path: 'halfGridMode', from: false, to: true },
+        { path: 'theme', from: 'dark', to: 'light' },
+      ],
+      t
+    );
+    expect(groups.map((group) => group.group)).toEqual(['appearance', 'layout']);
+    expect(groups[1]).toEqual({
+      group: 'layout',
+      label: 'Layout',
+      rows: [{ path: 'halfGridMode', label: 'Half-grid mode', from: 'Off', to: 'On' }],
+    });
   });
 
   it("shows each Labs switch under Labs, with its feature card's name", () => {
@@ -331,6 +335,22 @@ describe('designRows', () => {
     expect(group({ solid: false, stackingLip: true }, { solid: true, stackingLip: false })).toEqual(
       ['base']
     );
+  });
+
+  it('shows compartment sizes in mm, and the interior by its card name', () => {
+    const [group] = designRows(
+      [
+        { path: 'compartments.columnSizes', from: '40.6 | 40.6', to: '54 | 27.1' },
+        { path: 'compartments.rowSizes', from: '39.8', to: '20 | 18.6' },
+        { path: 'compartments.interiorCard', from: 'standard', to: 'bento' },
+      ],
+      t
+    );
+    expect(group.rows.map(({ label, from, to }) => [label, from, to])).toEqual([
+      ['Columns › Width (mm)', '40.6 | 40.6', '54 | 27.1'],
+      ['Rows › Depth (mm)', '39.8', '20 | 18.6'],
+      ['Interior', 'Grid dividers', 'Bento'],
+    ]);
   });
 
   it("groups a design's settings by the panel group that holds them, in the panel order", () => {

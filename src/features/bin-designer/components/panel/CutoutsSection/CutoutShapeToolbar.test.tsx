@@ -11,6 +11,23 @@ describe('CutoutShapeToolbar', () => {
   const placingCircle: InteractionMode = { type: 'placing', shape: 'circle' };
   const gridSizeProps = { gridSize: 0.5, onGridSizeChange: vi.fn() };
 
+  it('offers only the listed drawing tools', () => {
+    render(
+      <CutoutShapeToolbar
+        mode={idleMode}
+        onSelectShape={vi.fn()}
+        snapEnabled={true}
+        onSnapToggle={vi.fn()}
+        {...gridSizeProps}
+        shapes={['rectangle', 'path']}
+      />
+    );
+    expect(screen.getByTitle('binDesigner.cutouts.addRectangle')).toBeInTheDocument();
+    expect(screen.queryByTitle('binDesigner.cutouts.addCircle')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('binDesigner.cutouts.addKnifeSlot')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('binDesigner.cutouts.addText')).not.toBeInTheDocument();
+  });
+
   it('renders pointer, rectangle, circle, and snap buttons', () => {
     render(
       <CutoutShapeToolbar

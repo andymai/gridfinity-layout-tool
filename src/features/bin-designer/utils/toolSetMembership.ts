@@ -7,7 +7,8 @@ function isSetIn(sets: ToolSets, id: string): boolean {
   return sets !== undefined && Object.hasOwn(sets, id);
 }
 
-function innermost(c: Cutout, isSet: (id: string) => boolean): string | null {
+/** The innermost group in a cutout's chain that `isSet` accepts, or null. */
+export function innermost(c: Cutout, isSet: (id: string) => boolean): string | null {
   const chain = c.parentGroups ?? [];
   for (let i = chain.length - 1; i >= 0; i--) if (isSet(chain[i])) return chain[i];
   return null;

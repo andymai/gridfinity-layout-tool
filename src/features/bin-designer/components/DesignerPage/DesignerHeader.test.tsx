@@ -2,6 +2,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import { resetAllStores } from '@/test/testUtils';
+import { useLayoutStore } from '@/core/store';
+import { clearDesignOrigin, setDesignOrigin } from '@/core/store/designOrigin';
+import { binId, layoutId } from '@/core/types';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import {
@@ -95,6 +98,25 @@ describe('DesignerHeader', () => {
         previewSelection: null,
       },
     });
+  });
+
+  it('opens the copy of settings for a bin only', () => {
+    const name = 'Copy settings';
+    const { unmount } = render(
+      <DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />
+    );
+    fireEvent.click(screen.getByRole('button', { name }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'To other designs' }));
+    expect(useDesignerStore.getState().ui.settingsSyncTargets).toEqual([]);
+    expect(useDesignerStore.getState().ui.settingsSyncOpened).toEqual({
+      way: 'header',
+      direction: 'to',
+    });
+    unmount();
+    useDesignerStore.setState({ itemKind: 'toolRack' });
+    render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
+    expect(screen.queryByRole('button', { name })).toBeNull();
+    useDesignerStore.setState({ itemKind: 'bin' });
   });
 
   it('renders desktop layout with support links', () => {
@@ -341,6 +363,33 @@ describe('DesignerHeader', () => {
 
       render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
       expect(screen.getByText('Test Design').closest('button')).not.toBeDisabled();
+    });
+  });
+
+  describe('the way back to the bin', () => {
+    beforeEach(() => {
+      useLayoutStore.setState({ activeLayoutId: layoutId('kitchen') });
+      useLayoutStore.setState((s) => ({ layout: { ...s.layout, name: 'Kitchen drawer' } }));
+      useDesignerStore.setState({ currentDesignId: 'deep' });
+      setDesignOrigin({ layoutId: layoutId('kitchen'), binId: binId('bin-1'), designId: 'deep' });
+    });
+    afterEach(() => clearDesignOrigin());
+
+    const back = () => screen.queryByRole('button', { name: 'Back to Kitchen drawer' });
+
+    it('shows on a computer and a tablet, and not on a phone', () => {
+      const { rerender } = render(
+        <DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />
+      );
+      expect(back()).toHaveTextContent('Kitchen drawer');
+
+      rerender(
+        <DesignerHeader isDesktop={false} isMobile={false} nameEditor={createMockNameEditor()} />
+      );
+      expect(back()).toBeInTheDocument();
+
+      rerender(<DesignerHeader isDesktop={false} isMobile nameEditor={createMockNameEditor()} />);
+      expect(back()).toBeNull();
     });
   });
 });

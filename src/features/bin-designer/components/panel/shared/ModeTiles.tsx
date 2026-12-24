@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
-import { Button, useSegmentFit } from '@/design-system';
+import { Button, showLabelProps, useSegmentFit } from '@/design-system';
 import type { SegmentMeasurement } from '@/design-system';
 import { cn } from '@/design-system/cn';
 import { FeatureGate } from '../FeatureGate';
@@ -26,7 +26,7 @@ interface ModeTilesProps<T extends string> {
   readonly columns?: 2 | 3;
   /** The chosen mode's own controls. */
   readonly children?: ReactNode;
-  /** Shown under the caption and never gated, for an action that leaves the chosen mode. */
+  /** Shown after the chosen mode's controls and never gated, for an action that leaves the mode. */
   readonly ungated?: ReactNode;
 }
 
@@ -129,6 +129,7 @@ export function ModeTiles<T extends string>({
               disabled={option.disabledReason !== undefined}
               title={option.disabledReason}
               onClick={() => choose(option.value)}
+              {...showLabelProps(option.label, 'row')}
               // A disabled Button drops pointer events, which would also drop
               // the hover that shows an unchosen mode's reason in its title.
               className={cn(
@@ -154,7 +155,6 @@ export function ModeTiles<T extends string>({
           {blockedReason === undefined && chosen.tip}
         </div>
       )}
-      {ungated}
       {blockedReason === undefined ? (
         children
       ) : (
@@ -162,6 +162,7 @@ export function ModeTiles<T extends string>({
           {children}
         </FeatureGate>
       )}
+      {ungated}
     </div>
   );
 }

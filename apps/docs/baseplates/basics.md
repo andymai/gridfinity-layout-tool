@@ -6,6 +6,8 @@ questions:
   - 'A 30 mm gap is left at the back. Should I use grid tiles or padding?'
   - 'I typed a plate size, and Half-grid mode came on. Why?'
 sources:
+  - src/features/baseplate/components/BaseplatePanel/FitCheckButton.tsx
+  - src/features/baseplate/utils/fitCheck.ts
   - src/features/baseplate/components/BaseplatePanel/DimensionsSection.tsx
   - src/features/baseplate/components/BaseplatePanel/PhysicalUnitsSection.tsx
   - src/features/baseplate/components/BaseplatePanel/BaseplatePanel.tsx
@@ -27,7 +29,7 @@ A **baseplate** is the grid that your bins sit in. It holds each bin in its plac
 
 Open the layout for your drawer, then click <Ui k="toolSwitcher.baseplateGenerator" /> in the tool switcher. You can also go straight to [the baseplate generator](https://gridfinitylayouttool.com/baseplate).
 
-The preview opens in a top view. Its buttons reset the view, turn on X-ray (<kbd>X</kbd>), change the projection (<kbd>P</kbd>), and change the preview color and the background. See [Change the background](../concepts/preview-and-export#change-the-background).
+The preview opens in a top view. Its buttons turn the camera, cut the plate open to show the magnet holes and the grid profile (<kbd>S</kbd>), and change the color and the background. See [Look at the 3D preview](../concepts/preview-and-export#look-at-the-3d-preview).
 
 The settings panel beside the preview has four sections, from top to bottom:
 
@@ -44,7 +46,7 @@ Is the plate bigger than your print bed? Then a map of the pieces appears below 
 
 ## Size the plate from your layout
 
-<Ui k="baseplate.syncWithLayout" /> is on by default, so the plate matches the grid width and depth of your drawer. The <Ui k="baseplate.gridWidth" /> and <Ui k="baseplate.gridDepth" /> steppers stay locked. When you resize the drawer, the plate follows.
+<Ui k="baseplate.syncWithLayout" /> is on by default, so the plate matches the grid width and depth of your drawer. The <Ui k="common.widthUnits" /> and <Ui k="common.depthUnits" /> steppers stay locked. When you resize the drawer, the plate follows.
 
 Need a plate of a different size? Turn off <Ui k="baseplate.syncWithLayout" />. The steppers unlock and start from the drawer size.
 
@@ -84,8 +86,10 @@ A bin at the edge of the grid can also grow its walls into the margin, so that i
 <Screenshot id="baseplates-basics-grid-pitch" alt="Physical units with the grid unit unlinked: 40 mm across and 42 mm front to back." spec="Baseplate generator, 4 by 3 plate. In Physical units, click the link button next to Grid unit and set X to 40. Crop to the top of the section." />
 
 ::: warning
-Change the grid unit only when you know that you need it. The grid unit belongs to the layout, so the change also applies to every bin that you design for this layout.
+Change the grid unit only when you know that you need it. The feet of a bin repeat at the grid unit that the bin was made for. On a plate with another grid unit, each foot sits a little further from its socket, so a bin that spans several cells may not seat. This applies to standard 42 mm bins, such as bins from other makers. The grid unit belongs to the layout, so the bins that you design for it get the new grid unit too. They may not seat on a 42 mm plate.
 :::
+
+To close a gap that is smaller than one cell, keep the grid unit. [Padding](#add-margins-around-the-grid) fills the margin, so the plate does not move in the drawer. Half units fill half a cell, and a bin at a padded edge can [grow into the margin](../layouts/drawer-setup#extend-edge-bins-into-the-margin).
 
 The same section holds four more settings:
 
@@ -113,6 +117,18 @@ On a phone, <Ui k="baseplate.library.baseplates" /> and <Ui k="baseplate.library
 Each card shows which layouts use the design. Pick a design that a different layout uses, and the Layout Tool makes a copy for this layout. The copy gets the design name and the layout name, for example "Baseplate 2 (Kitchen)". Every change saves automatically, so you won't find a save button.
 
 <Screenshot id="baseplates-basics-library" alt="The baseplate library with two plate designs and the layouts that use them." spec="Baseplate generator, Baseplates button clicked. Library with two designs, one marked Active and used by a layout named Kitchen, one not used by any layout. Crop to the dialog." />
+
+## Check the fit before you print the plate
+
+Print two thin strips first, to see that the plate fits your drawer. Click <Ui k="baseplate.fitCheck.button" /> at the end of the panel. One strip is as wide as the drawer, and one is as long. Both are one cell wide, and they keep the margins, the connectors and the split lines of your plate. The button doesn't show for a drawer with a custom shape.
+
+Each piece has a flat tag on the side that faces into the drawer:
+
+- **The letter** names the strip: W for the width, L for the length.
+- **The number** counts the pieces of a split strip, from the left wall for W and from the front for L. A strip in one piece has no number.
+- **The pointed end** of the tag points to the right wall on W pieces and to the back wall on L pieces.
+
+The file names end with the same mark, such as W1. Lay the W pieces along the front of the drawer and the L pieces along the left side, one strip at a time. A piece has no tag when the drawer has no room beside it, as in a drawer one cell deep, or when the tag would not fit your print bed. Then use the file names.
 
 ## Reset to defaults
 

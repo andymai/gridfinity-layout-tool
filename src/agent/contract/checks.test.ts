@@ -119,6 +119,20 @@ describe('the applied data of each change tool', () => {
     }
   );
 
+  it('words the measured drawer findings with their amount, or without one', () => {
+    expect(formatCheckFinding({ code: 'gridOverDrawer', severity: 'problem', mm: 6 })).toBe(
+      '- Problem: The grid is 6 mm larger than the measured drawer, so it does not fit in the drawer.'
+    );
+    expect(
+      formatCheckFinding({ code: 'gridOverDrawer', severity: 'problem', key: 'noGridFits' })
+    ).toContain('No grid fits the measured drawer');
+    const tower = { code: 'binOverCeiling', severity: 'problem', mm: 6.4 } as const;
+    expect(formatCheckFinding({ ...tower, count: 1, names: ['Tower'] })).toBe(
+      '- Problem: 1 bin reaches 6.4 mm above the measured drawer height, with the clearance that it keeps for contents, so the drawer may not close: "Tower".'
+    );
+    expect(formatCheckFinding({ ...tower, count: 2 })).toContain('2 bins reach up to 6.4 mm above');
+  });
+
   it('words the findings of a new design too', () => {
     const text = formatProposeDesignChanges(
       { outcome: 'applied', created: true, resized: 0, unlinked: 0, findings },

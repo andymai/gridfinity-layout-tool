@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import type { PlaceFit } from '@/shared/utils/placedBinExport';
 import { buildLayoutManifest } from './buildLayoutManifest';
 import type { LayoutManifestInput } from './buildLayoutManifest';
 
@@ -140,6 +141,35 @@ describe('buildLayoutManifest', () => {
     expect(withSkips).toContain('2 linked designs skipped (could not be loaded)');
   });
 
+  it('names the places of the bins that the layout makes too small to build', () => {
+    const skipped = { unlinkedBins: 0, nonBinDesigns: 0, missingDesigns: 0 };
+    const positions = [
+      { x: 3, y: 0 },
+      { x: 4, y: 2 },
+    ];
+    const manifest = buildLayoutManifest(
+      base({
+        skipped: {
+          ...skipped,
+          unbuildable: [
+            { designName: 'Box', problem: 'compartments', positions },
+            { designName: 'Riser', problem: 'height', positions: [{ x: 1, y: 1 }] },
+            { designName: 'Strip', problem: 'feet', positions: [{ x: 5, y: 0 }] },
+          ],
+        },
+      })
+    );
+    expect(manifest).toContain(
+      "2 bins of Box skipped (the compartments are too small on this layout's grid): grid (3, 0), (4, 2)."
+    );
+    expect(manifest).toContain(
+      "1 bin of Riser skipped (too short for a base at this layout's height unit): grid (1, 1)."
+    );
+    expect(manifest).toContain(
+      "1 bin of Strip skipped (too narrow for a foot on this layout's grid): grid (5, 0)."
+    );
+  });
+
   it('renders the imported-mesh STEP skip line', () => {
     const manifest = buildLayoutManifest(
       base({
@@ -167,20 +197,55 @@ describe('buildLayoutManifest', () => {
       base({
         labels: [
           {
-            designName: 'Hardware',
             sheetPaths: ['labels/hardware_plates_1.stl'],
-            plates: [
-              { widthU: 1, text: 'SCREWS', quantity: 2 },
-              { widthU: 2, text: '', quantity: 1 },
+            designs: [
+              {
+                designName: 'Hardware',
+                plates: [
+                  { widthU: 1, text: 'SCREWS', quantity: 2 },
+                  { widthU: 2, text: '', quantity: 1 },
+                ],
+              },
             ],
           },
         ],
       })
     );
     expect(text).toContain('Label plates');
-    expect(text).toContain('labels/hardware_plates_1.stl');
+    expect(text).toContain('  Design: Hardware\n    labels/hardware_plates_1.stl');
     expect(text).toContain('2\u00d7 1U "SCREWS"');
     expect(text).toContain('1\u00d7 2U (blank)');
+  });
+
+  it('lists each design under the sheets it shares', () => {
+    const text = buildLayoutManifest(
+      base({
+        labels: [
+          {
+            sheetPaths: ['labels/label-plates_1.stl'],
+            designs: [
+              { designName: 'Hardware', plates: [{ widthU: 1, text: 'SCREWS', quantity: 2 }] },
+              {
+                designName: 'Bits',
+                plates: [{ widthU: 1, text: 'HEX', quantity: 1 }],
+                oversizedCount: 1,
+              },
+            ],
+          },
+        ],
+      })
+    );
+    expect(text).toContain(
+      [
+        '  Sheets for 2 designs:',
+        '    labels/label-plates_1.stl',
+        '    Design: Hardware',
+        '      2\u00d7 1U "SCREWS"',
+        '    Design: Bits',
+        '      1\u00d7 1U "HEX"',
+        '      1 plate skipped (wider than the print bed).',
+      ].join('\n')
+    );
   });
 
   it('omits the label plates section when absent', () => {
@@ -199,11 +264,24 @@ describe('buildLayoutManifest', () => {
             path: 'bins/box_pos2p5-0.stl',
             quantity: 1,
             atPositions: [{ x: 2.5, y: 0 }],
+            placeFits: ['extended'],
           },
         ],
       })
     );
     expect(text).toContain('Position:  grid (2.5, 0) \u2014 extended to fit');
+  });
+
+  it('states why a variant has its own positions', () => {
+    const textOf = (placeFits: readonly PlaceFit[]): string =>
+      buildLayoutManifest(
+        base({ bins: [{ ...base().bins[0], atPositions: [{ x: 3, y: 0 }], placeFits }] })
+      );
+    expect(textOf(['turned'])).toContain('grid (3, 0) \u2014 turned a quarter');
+    expect(textOf(['slanted'])).toContain('grid (3, 0) \u2014 slanted for its row');
+    expect(textOf(['extended', 'turned'])).toContain(
+      'grid (3, 0) \u2014 extended to fit, turned a quarter'
+    );
   });
 
   // One file legitimately serves several positions when identical bins share a
@@ -220,6 +298,7 @@ describe('buildLayoutManifest', () => {
               { x: 2.5, y: 0 },
               { x: 5, y: 0 },
             ],
+            placeFits: ['extended'],
           },
         ],
       })

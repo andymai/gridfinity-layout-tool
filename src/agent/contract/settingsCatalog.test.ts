@@ -3,11 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FEATURE_FLAGS } from '@/core/labs';
 import type { FeatureId } from '@/core/labs';
-import {
-  DEFAULT_SETTINGS,
-  DEFAULT_STL_SEARCH_SITES,
-  START_IN_OPTIONS,
-} from '@/core/store/settings.types';
+import { DEFAULT_SETTINGS, START_IN_OPTIONS } from '@/core/store/settings.types';
 import type { UserSettings } from '@/core/store/settings.types';
 import { KERNEL_FEATURE_IDS } from '@/features/labs';
 import { SUPPORTED_LOCALES } from '@/i18n/types';
@@ -25,6 +21,8 @@ import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 import { SPLIT_MODES } from '@/shared/utils/splitPositions';
 import {
   APPEARANCE_SETTINGS,
+  CATALOG_PLACES,
+  HALF_GRID_SETTING,
   LABS_SETTINGS,
   SETTINGS_CATALOG,
   SETTINGS_TABS,
@@ -72,6 +70,7 @@ const EXCLUDED: Record<Exclude<keyof UserSettings, CatalogHead>, Exclusion> = {
   lastLeftPanelCollapsed: 'noControl',
   lastRightPanelCollapsed: 'noControl',
   lastStashCollapsed: 'noControl',
+  lastLayoutStripTab: 'noControl',
   stashMaxHeight: 'noControl',
   layoutManagerViewMode: 'noControl',
   designListViewMode: 'noControl',
@@ -93,6 +92,8 @@ const EXCLUDED: Record<Exclude<keyof UserSettings, CatalogHead>, Exclusion> = {
   exportUrlHeaderName: 'consent',
   exportUrlHeaderValue: 'consent',
   exportFolderName: 'action',
+  labelSheets: 'noControl',
+  extendLipColorAcrossSplits: 'noControl',
 };
 
 type CatalogFeature = Extract<
@@ -142,6 +143,7 @@ describe('the settings catalog', () => {
       'labs.show_generation_perf',
       'labs.sliding_tray',
       'labs.places',
+      'labs.model_editing',
     ]);
     expect(labs.every((entry) => entry.kind === 'labsFeature' && !entry.previewable)).toBe(true);
     const held = new Set<string>(LABS_SETTINGS.map(labsFeatureOf));
@@ -212,6 +214,7 @@ describe('the settings catalog', () => {
       'printSettings.layerHeightMm': 'settings.printLayerHeight',
       'printSettings.infillPercent': 'settings.infillPercent',
       'printSettings.nozzleSizeMm': 'settings.nozzleSize',
+      'printSettings.maxPrintHeightMm': 'baseplate.maxPrintHeight',
       splitMode: 'splitMode.label',
     });
   });
@@ -220,10 +223,19 @@ describe('the settings catalog', () => {
     expect(new Set(APPEARANCE_SETTINGS).size).toBe(SETTINGS_CATALOG.length);
   });
 
-  it('names a tab of the Settings dialog for each setting', () => {
+  it('names a tab of the Settings dialog for each setting but half-grid mode, which the layout sidebar holds', () => {
     expect(TAB_IDS_MATCH).toBe(true);
     const tabs = new Set<string>(TAB_DEFINITIONS.map((tab) => tab.id));
-    for (const entry of SETTINGS_CATALOG) expect(tabs.has(entry.tab)).toBe(true);
+    for (const entry of SETTINGS_CATALOG) {
+      expect(tabs.has(entry.tab)).toBe(entry.path !== HALF_GRID_SETTING);
+    }
+    expect(catalogEntry(HALF_GRID_SETTING)).toMatchObject({
+      kind: 'halfGridMode',
+      tab: 'layout',
+      label: 'sidebar.halfBinMode',
+      previewable: false,
+    });
+    expect(CATALOG_PLACES).toEqual([...SETTINGS_TABS, 'layout']);
   });
 
   it('lists the tabs in the order of the Settings dialog', () => {
@@ -249,7 +261,8 @@ describe('the settings catalog', () => {
         entry.tab !== 'appearance' &&
         entry.tab !== 'defaults' &&
         entry.tab !== 'print' &&
-        entry.tab !== 'labs'
+        entry.tab !== 'labs' &&
+        entry.tab !== 'layout'
     );
     expect(outside.map((entry) => [entry.tab, entry.path])).toEqual([
       ['general', 'startIn'],
@@ -268,9 +281,6 @@ describe('the settings catalog', () => {
       ['accessibility', 'reduceMotion'],
       ['accessibility', 'highContrast'],
       ['accessibility', 'distinguishCategoriesByPattern'],
-      ['integrations', 'stlSearchSites.printables.enabled'],
-      ['integrations', 'stlSearchSites.makerworld.enabled'],
-      ['integrations', 'stlSearchSites.thangs.enabled'],
     ]);
     expect(outside.filter((entry) => isPreviewable(entry.path))).toEqual([]);
     expect(catalogEntry('measureUnit')).toMatchObject({ kind: 'enum', values: LENGTH_UNITS });
@@ -285,18 +295,6 @@ describe('the settings catalog', () => {
       previewable: false,
       valueNames: Object.fromEntries(SUPPORTED_LOCALES.map((info) => [info.code, info.nativeName])),
     });
-  });
-
-  it('holds one switch for each STL search site, by its id, under the name that the tab shows', () => {
-    const sites = SETTINGS_CATALOG.filter((entry) => entry.tab === 'integrations');
-    expect(sites.map((entry) => [entry.path, entry.kind, entry.previewable, entry.name])).toEqual(
-      DEFAULT_STL_SEARCH_SITES.map((site) => [
-        `stlSearchSites.${site.id}.enabled`,
-        'boolean',
-        false,
-        site.name,
-      ])
-    );
   });
 
   it.each([
@@ -385,9 +383,10 @@ describe('the SpaceMouse settings in the catalog', () => {
       expect(entry).toMatchObject({ tab: 'general', previewable: false });
       expect(entry.within?.[0]).toBe('settings.spacemouse');
     }
-    expect(SPACE_MOUSE_SETTINGS.length + USER_SETTINGS_PATHS.length + LABS_SETTINGS.length).toBe(
-      SETTINGS_CATALOG.length
-    );
+    expect(
+      SPACE_MOUSE_SETTINGS.length + USER_SETTINGS_PATHS.length + LABS_SETTINGS.length + 1
+    ).toBe(SETTINGS_CATALOG.length);
+    expect(USER_SETTINGS_PATHS).not.toContain(HALF_GRID_SETTING);
   });
 
   it('takes the bounds of the sliders', () => {

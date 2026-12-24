@@ -114,6 +114,9 @@ export function LabelTabsSection() {
       onCommit={handlers.commitText}
       onClearAll={handlers.clearAllText}
       onWiden={state.canWidenTabs ? handlers.widenTabs : undefined}
+      deeperTabsMm={state.deeperTabsMm}
+      onDeepen={handlers.deepenTabs}
+      deepenDisabled={state.reportStale}
       focusIndex={state.spanning ? null : state.labelFocusCompartmentId}
       onFocusChange={state.spanning ? undefined : handlers.setLabelFocusCompartmentId}
       onPickOnGrid={state.spanning ? undefined : handlers.pickLabelOnGrid}
@@ -161,12 +164,12 @@ export function LabelTabsSection() {
               value={state.label.mode ?? 'text'}
               onChange={handlers.setTabMode}
               options={TAB_MODE_OPTIONS.map((option) => {
-                const socketDisabled = option === 'socket' && state.socketUnavailable;
+                const lock = option === 'socket' ? state.socketLock : undefined;
                 return {
                   value: option,
                   label: t(`binDesigner.tabMode.${option}`),
-                  disabled: socketDisabled,
-                  title: socketDisabled ? t('binDesigner.tabMode.socketTooNarrow') : undefined,
+                  disabled: lock !== undefined,
+                  title: lock,
                 };
               })}
             />

@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import * as changeOutcomes from '../../utils/changeOutcomes';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
+import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
-import { registerChangeOwner } from '../../adapter';
+import { registerChangeOwner, registerDesignOnScreen } from '../../adapter';
 import { undoStepOf, useAskAiDecisions } from '../../store/askAiDecisions';
 import { AskAiDecisionRow } from './AskAiDecisionRow';
 
@@ -22,10 +24,11 @@ const applied = {
   ],
 };
 
-const design = vi.hoisted(() => ({ onTop: true, undo: vi.fn() }));
+const design = vi.hoisted(() => ({ onTop: true, undo: vi.fn(), openId: 'open' as string | null }));
 
 beforeEach(() => {
   design.onTop = true;
+  design.openId = 'open';
   design.undo.mockClear();
   collab.isCollaborative = false;
   resetAllStores();
@@ -46,6 +49,28 @@ describe('AskAiDecisionRow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(useLayoutStore.getState().layout.name).toBe('Before');
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
+  it('offers the Undo of a delete in any tool and in a live room, and names what stayed', () => {
+    collab.isCollaborative = true;
+    const undo = vi.fn(() => true);
+    registerChangeOwner('delete', {
+      subscribe: () => () => undefined,
+      build: () => null,
+      buildError: () => null,
+      canUndo: () => true,
+      undo,
+    });
+    useAskAiDecisions.getState().record('toolu_d', {
+      outcome: 'applied',
+      summary: 'Deleted 1 of 2 items',
+      unsaved: ['Vice'],
+      tool: 'delete',
+    });
+    render(<AskAiDecisionRow callId="toolu_d" toolMode="designer" />);
+    expect(screen.getByText('Not deleted: Vice')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(undo).toHaveBeenCalledWith('toolu_d');
   });
 
   it('hides Undo in a shared live room, where a restore can drop the others edits', () => {
@@ -124,6 +149,59 @@ describe('AskAiDecisionRow', () => {
     expect(screen.getByRole('region', { name: 'Not applied' })).toHaveTextContent('Spice bins');
   });
 
+  it('names the old names that a rename card left, live and restored', () => {
+    useAskAiDecisions.getState().record('toolu_r', {
+      outcome: 'applied',
+      summary: 'Renamed 1 of 3 items',
+      tool: 'rename',
+      unsaved: ['Vice Grips', 'Garage'],
+    });
+    const { unmount } = render(<AskAiDecisionRow callId="toolu_r" />);
+    expect(screen.getByText('Renamed 1 of 3 items')).toBeInTheDocument();
+    // Each name that stayed must be readable, so the line wraps and never cuts.
+    const notRenamed = screen.getByText('Not renamed: Vice Grips and Garage');
+    expect(notRenamed).toHaveClass('[overflow-wrap:anywhere]');
+    expect(notRenamed).not.toHaveClass('truncate');
+    unmount();
+    const stored = { decided: 'applied' as const, summary: 'Garage drawer' };
+    const { rerender } = render(
+      <AskAiDecisionRow
+        callId="toolu_s"
+        stored={{ ...stored, rename: { items: 3, unsaved: ['Vice Grips', 'Garage'] } }}
+      />
+    );
+    expect(screen.getByText('Renamed 1 of 3 items')).toBeInTheDocument();
+    expect(screen.getByText('Not renamed: Vice Grips and Garage')).toBeInTheDocument();
+    rerender(<AskAiDecisionRow callId="toolu_s" stored={{ ...stored, rename: { items: 3 } }} />);
+    expect(screen.getByText('Rename 3 items')).toBeInTheDocument();
+    expect(screen.queryByText(/Not renamed/)).not.toBeInTheDocument();
+  });
+
+  it('names an export window that opened or did not, with no Undo', () => {
+    const { rerender } = render(
+      <AskAiDecisionRow callId="toolu_e" stored={{ decided: 'opened', summary: 'Screw bin' }} />
+    );
+    expect(screen.getByRole('region', { name: 'Opened' })).toHaveTextContent('Screw bin');
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+
+    rerender(
+      <AskAiDecisionRow callId="toolu_e" stored={{ decided: 'notOpened', summary: 'Screw bin' }} />
+    );
+    expect(screen.getByRole('region', { name: 'Not opened' })).toBeInTheDocument();
+
+    useAskAiDecisions
+      .getState()
+      .record('toolu_x', { outcome: 'applied', summary: 'Export Screw bin', tool: 'export' });
+    rerender(<AskAiDecisionRow callId="toolu_x" />);
+    expect(screen.getByRole('region', { name: 'Opened' })).toHaveTextContent('Export Screw bin');
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
+  it('labels a stored export that sent no name, as a declined card does', () => {
+    render(<AskAiDecisionRow callId="toolu_e" stored={{ decided: 'notOpened', summary: '' }} />);
+    expect(screen.getByRole('region', { name: 'Not opened' })).toHaveTextContent('Export');
+  });
+
   it("shows this tab's own decision in place of the stored one, with its map and Undo", () => {
     useLayoutStore.setState({ layout: { ...layout, name: 'After' } });
     useHistoryStore.getState().push(layout, 'layout.applyChangeSet');
@@ -150,6 +228,10 @@ describe('the Applied row of a design change', () => {
     buildError: () => null,
     canUndo: () => design.onTop,
     undo: (callId) => design.undo(callId),
+  });
+  registerDesignOnScreen({
+    subscribe: () => () => undefined,
+    shows: (ref) => ref.designId === design.openId,
   });
   const decision = {
     outcome: 'applied' as const,
@@ -217,5 +299,114 @@ describe('the Applied row of a design change', () => {
       expect(screen.getByText('Applied')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
     });
+  });
+
+  describe('a rename', () => {
+    const rename = { onTop: true, undo: vi.fn() };
+
+    beforeEach(() => {
+      rename.onTop = true;
+      rename.undo.mockClear();
+      registerChangeOwner('rename', {
+        subscribe: () => () => undefined,
+        build: () => null,
+        buildError: () => null,
+        canUndo: () => rename.onTop,
+        undo: rename.undo,
+      });
+      useAskAiDecisions
+        .getState()
+        .record('toolu_r', { outcome: 'applied', summary: 'Rename', tool: 'rename' });
+    });
+
+    it('offers its own Undo in any tool while the item has the new name', () => {
+      render(<AskAiDecisionRow callId="toolu_r" toolMode="designer" />);
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      expect(rename.undo).toHaveBeenCalledWith('toolu_r');
+      expect(useHistoryStore.getState().past).toHaveLength(0);
+    });
+
+    it.each([true, false])('counts the Undo only when the names came back: %s', async (undone) => {
+      const counted = vi.spyOn(changeOutcomes, 'changeUndone').mockReturnValue();
+      rename.undo.mockResolvedValue(undone);
+      render(<AskAiDecisionRow callId="toolu_r" toolMode="designer" />);
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      expect(counted).not.toHaveBeenCalled();
+      await act(() => Promise.resolve());
+      expect(counted).toHaveBeenCalledTimes(undone ? 1 : 0);
+      counted.mockRestore();
+    });
+
+    it('hides Undo once the item has another name', () => {
+      rename.onTop = false;
+      render(<AskAiDecisionRow callId="toolu_r" toolMode="layout" />);
+      expect(screen.getByText('Applied')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+    });
+  });
+});
+
+describe('AskAiDecisionRow with the settings of its card', () => {
+  const rows = {
+    tool: 'baseplate' as const,
+    layoutId: 'desk',
+    groups: [
+      {
+        group: 'magnets',
+        label: 'Magnets',
+        rows: [{ path: 'magnetHoles', label: 'Magnet holes', from: 'Off', to: 'On' }],
+      },
+    ],
+  };
+
+  const onShowMe = vi.fn();
+  const links = {
+    showMe: { showMe: (label: string) => label === 'Magnet holes', title: 'Show this control' },
+    onShowMe,
+  };
+  const linked = (): HTMLElement | null => screen.queryByRole('button', { name: /Magnet holes/ });
+
+  it('keeps the list, with a button to each control while its layout is on screen', () => {
+    useLayoutStore.setState({ activeLayoutId: layoutId('desk') });
+    useAskAiDecisions
+      .getState()
+      .record('toolu_p', { outcome: 'applied', summary: 'Magnets', rows });
+    const { rerender } = render(
+      <AskAiDecisionRow callId="toolu_p" toolMode="baseplate" links={links} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Magnet holes/ }));
+    expect(onShowMe).toHaveBeenCalledWith('Magnet holes');
+
+    rerender(<AskAiDecisionRow callId="toolu_p" toolMode="layout" links={links} />);
+    expect(screen.getByText('Magnet holes')).toBeInTheDocument();
+    expect(linked()).not.toBeInTheDocument();
+
+    act(() => useLayoutStore.setState({ activeLayoutId: layoutId('shed') }));
+    rerender(<AskAiDecisionRow callId="toolu_p" toolMode="baseplate" links={links} />);
+    expect(linked()).not.toBeInTheDocument();
+  });
+
+  it('links the settings of a design change only while the designer shows that design', () => {
+    useAskAiDecisions.getState().record('toolu_d', {
+      outcome: 'applied',
+      summary: 'Magnets',
+      tool: 'design',
+      rows: { ...rows, tool: 'designer', design: { designId: 'open', session: 1 } },
+    });
+    const { rerender } = render(
+      <AskAiDecisionRow callId="toolu_d" toolMode="designer" links={links} />
+    );
+    expect(linked()).toBeInTheDocument();
+    design.openId = 'another';
+    rerender(<AskAiDecisionRow callId="toolu_d" toolMode="designer" links={{ ...links }} />);
+    expect(linked()).not.toBeInTheDocument();
+  });
+
+  it('lists nothing for a set that did not apply', () => {
+    useAskAiDecisions
+      .getState()
+      .record('toolu_q', { outcome: 'declined', summary: 'Magnets', rows });
+    render(<AskAiDecisionRow callId="toolu_q" toolMode="baseplate" />);
+    expect(screen.queryByText('Magnet holes')).not.toBeInTheDocument();
   });
 });

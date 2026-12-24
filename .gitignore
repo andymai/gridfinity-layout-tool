@@ -69,6 +69,8 @@ services/trace/.pytest_cache/
 # Generated content pages (built from content/*.md and content/{locale}/*.md)
 public/what-is-gridfinity/
 public/guide/
+public/privacy/
+public/terms/
 public/gridfinity-bin-generator/
 public/gridfinity-baseplate-generator/
 public/gridfinity-sizes/
@@ -77,6 +79,7 @@ public/gridfinity-tool-drawer/
 public/gridfinity-kitchen-drawer/
 public/gridfinity-calculator/
 public/gridfinity-label-maker/
+public/3d-printed-drawer-organizer/
 public/gridfinity-drawers/
 public/gridfinity-ikea-alex/
 public/gridfinity-milwaukee-packout/

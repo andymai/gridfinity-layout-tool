@@ -35,7 +35,7 @@ graph TB
 
 | Store            | Purpose                                                         |
 | ---------------- | --------------------------------------------------------------- |
-| `layout/`        | Current layout data, bin/layer/category CRUD (returns `Result`) |
+| `layout/`        | Current layout data; edits come from the command bus (`cqrs/`)  |
 | `library.ts`     | Multi-layout library index, active layout, cloud share metadata |
 | `selection.ts`   | Selected bins, active layer/category, keyboard focus            |
 | `interaction.ts` | Current mode (draw/drag/resize/paint), drop targets, 3D preview |
@@ -74,7 +74,6 @@ import type { Result, StorageError, ValidationError, LayoutError, ApiError } fro
 - `constructors.ts` — factory functions per error type
 - `catalog.ts` — error metadata, user messages, recovery hints, severity
 - `utils.ts` — `map`, `flatMap`, `match`, `tryCatch`, `unwrapOr`
-- `resultAsync.ts` — `ResultAsync<T, E>` chainable wrapper for async pipelines (`fromPromise`, `map`, `andThen`, etc.); awaits to a plain `Result<T, E>`
 
 ## Gotchas
 
@@ -84,4 +83,4 @@ import type { Result, StorageError, ValidationError, LayoutError, ApiError } fro
 4. **Half-bin mode** — 0.5 increments via `HALF_BIN_SCALE = 2`; use `snapToHalf()`, `isFractional()`
 5. **Atomic storage** — prefer `saveLayoutWithMetadata()` over separate save + library update, and call it inside `writeLibrary()`, which passes the current library
 6. **Dual-write** — async ops write to IndexedDB + localStorage backup; library index stays in localStorage for cross-tab sync
-7. **Result everywhere** — layout store mutations return `Result<T, E>`; never throw for expected failures
+7. **Result everywhere** — layout commands return `Result<T, E>`; never throw for expected failures

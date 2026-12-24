@@ -1,15 +1,441 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
 import { mm, gridUnits } from '@gridfinity/branded-types';
-import type { StoredBaseplateParams } from '@/core/types';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { useLayoutStore } from '@/core/store/layout';
+import type { Drawer, StoredBaseplateParams } from '@/core/types';
+import type * as GenerationBridgeModule from '@/shared/generation/bridge';
+import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { useBaseplatePageStore } from '../store/baseplatePageStore';
+import { lacksPopOutHoles } from './generationMeshEntries';
 import {
   useBaseplateGeneration,
   hasMeshOnScreen,
   selectGenerationTriggers,
 } from './useBaseplateGeneration';
 
-describe('useBaseplateGeneration', () => {
-  it('is defined', () => {
-    expect(useBaseplateGeneration).toBeDefined();
+/** Kernels that land, and builds that finish, only when a test says so. */
+const engine = vi.hoisted(() => {
+  const state = {
+    landExact: (): void => {},
+    landDraft: (_available: boolean): void => {},
+    exactBuilds: [] as unknown[],
+    draftBuilds: [] as unknown[],
+    finishDrafts: false,
+    finishExact: false,
+    failExact: false,
+    /** Lands the drafts that were still building. */
+    lateDrafts: [] as (() => void)[],
+  };
+  return state;
+});
+
+vi.mock('@/shared/generation/bridge', async (importOriginal) => {
+  const actual = await importOriginal<typeof GenerationBridgeModule>();
+  const mesh = {
+    vertices: new Float32Array(9).fill(7),
+    normals: new Float32Array(9),
+    indices: new Uint32Array([0, 1, 2]),
+    edgeVertices: new Float32Array(0),
+    triangleCount: 1,
+  };
+  const pending = new Promise<never>(() => {});
+  const exact = {
+    isDestroyed: false,
+    generateBaseplate: (params: unknown) => {
+      engine.exactBuilds.push(params);
+      if (engine.failExact) return Promise.reject(new Error('Timed out'));
+      return engine.finishExact ? Promise.resolve({ mesh, timingMs: 1 }) : pending;
+    },
+  };
+  const draft = {
+    isDestroyed: false,
+    generateBaseplate: (params: unknown) => {
+      engine.draftBuilds.push(params);
+      if (engine.finishDrafts) return Promise.resolve({ mesh, timingMs: 1 });
+      return new Promise((resolve) => {
+        engine.lateDrafts.push(() => resolve({ mesh, timingMs: 1 }));
+      });
+    },
+  };
+  return {
+    ...actual,
+    bridgeManager: {
+      acquire: () =>
+        new Promise((resolve) => {
+          engine.landExact = () => resolve(exact);
+        }),
+      acquirePreview: () =>
+        new Promise((resolve) => {
+          engine.landDraft = (available) => resolve(available ? draft : null);
+        }),
+      release: () => {},
+      releasePreview: () => {},
+    },
+    workerPoolManager: { acquire: () => Promise.resolve(null), release: () => {} },
+  };
+});
+
+describe('useBaseplateGeneration first load', () => {
+  /** Splits on the bed, with pop-out magnets, eco reliefs and detached rails. */
+  const POP_OUT_PLATE: Partial<StoredBaseplateParams> = {
+    syncWithLayout: false,
+    baseplateWidth: gridUnits(13),
+    baseplateDepth: gridUnits(11.5),
+    magnetHoles: true,
+    magnetPopOutHoles: true,
+    ecoPlate: true,
+    paddingLeft: mm(15),
+    paddingBack: mm(14),
+    detachMargins: true,
+  };
+
+  const openPlate = (plate: Partial<StoredBaseplateParams>, drawer: Partial<Drawer> = {}): void => {
+    const layout = createTestLayout();
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        printBedSize: mm(285),
+        drawer: { ...layout.drawer, ...drawer },
+        baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, ...plate },
+      },
+    });
+  };
+
+  const land = async (kernel: () => void): Promise<void> => {
+    await act(async () => {
+      kernel();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  };
+
+  const page = useBaseplatePageStore.getState;
+
+  beforeEach(() => {
+    resetAllStores();
+    useBaseplatePageStore.setState(useBaseplatePageStore.getInitialState(), true);
+    engine.exactBuilds = [];
+    engine.draftBuilds = [];
+    engine.finishDrafts = false;
+    engine.finishExact = false;
+    engine.failExact = false;
+    engine.lateDrafts = [];
+  });
+
+  it('paints a split pop-out plate before any kernel is up', () => {
+    openPlate(POP_OUT_PLATE);
+    renderHook(() => useBaseplateGeneration());
+
+    expect(page().tiling?.isSplit).toBe(true);
+    expect(page().pieceMeshes).toHaveLength(page().tiling?.pieces.length ?? 0);
+    for (const piece of page().pieceMeshes) {
+      expect(piece.mesh.vertices?.length).toBeGreaterThan(0);
+    }
+    expect(page().generation.status).toBe('generating');
+  });
+
+  it('paints an unsplit pop-out plate before any kernel is up', () => {
+    openPlate({ ...POP_OUT_PLATE, baseplateWidth: gridUnits(4), baseplateDepth: gridUnits(4) });
+    renderHook(() => useBaseplateGeneration());
+
+    expect(page().tiling?.isSplit).toBe(false);
+    expect(page().generation.mesh?.vertices?.length).toBeGreaterThan(0);
+  });
+
+  it('refines the first paint on the draft kernel while the exact build runs', async () => {
+    engine.finishDrafts = true;
+    openPlate(POP_OUT_PLATE);
+    renderHook(() => useBaseplateGeneration());
+    await land(() => engine.landExact());
+    expect(engine.exactBuilds.length).toBeGreaterThan(0);
+
+    await land(() => engine.landDraft(true));
+
+    expect(engine.draftBuilds[0]).toMatchObject({ magnetPopOutHoles: true, ecoPlate: true });
+    expect(page().pieceMeshes[0].mesh.vertices?.[0]).toBe(7);
+    expect(page().generation.status).toBe('generating');
+  });
+
+  it('keeps the first paint when the draft kernel cannot load', async () => {
+    openPlate(POP_OUT_PLATE);
+    renderHook(() => useBaseplateGeneration());
+    await land(() => engine.landExact());
+    await land(() => engine.landDraft(false));
+
+    expect(engine.draftBuilds).toHaveLength(0);
+    expect(page().pieceMeshes.length).toBeGreaterThan(0);
+  });
+
+  it('drafts no plate that the first paint already draws in full', async () => {
+    openPlate({ ...POP_OUT_PLATE, magnetPopOutHoles: false, ecoPlate: false });
+    renderHook(() => useBaseplateGeneration());
+    await land(() => engine.landExact());
+    await land(() => engine.landDraft(true));
+
+    expect(page().pieceMeshes.length).toBeGreaterThan(0);
+    expect(engine.draftBuilds).toHaveLength(0);
+  });
+
+  it('drafts a plate that waits for the kernel once, not twice', async () => {
+    openPlate({
+      ...POP_OUT_PLATE,
+      detachMargins: false,
+      baseplateWidth: gridUnits(30),
+      baseplateDepth: gridUnits(30),
+    });
+    renderHook(() => useBaseplateGeneration());
+    await land(() => engine.landExact());
+    expect(engine.exactBuilds).toHaveLength(0);
+
+    await land(() => engine.landDraft(true));
+
+    expect(engine.draftBuilds).toHaveLength(1);
+    expect(engine.exactBuilds).toHaveLength(0);
+  });
+
+  describe('a plate too large for the exact build', () => {
+    const LARGE: Partial<StoredBaseplateParams> = {
+      syncWithLayout: false,
+      baseplateWidth: gridUnits(30),
+      baseplateDepth: gridUnits(30),
+      magnetHoles: true,
+      magnetPopOutHoles: false,
+      ecoPlate: false,
+      paddingLeft: mm(15),
+      paddingBack: mm(14),
+    };
+    const firstVertex = (): number | undefined => page().pieceMeshes[0]?.mesh.vertices?.[0];
+
+    it('settles on the draft that opens the underside', async () => {
+      engine.finishDrafts = true;
+      openPlate(LARGE);
+      renderHook(() => useBaseplateGeneration());
+      expect(page().pieceMeshes.length).toBeGreaterThan(0);
+
+      await land(() => engine.landExact());
+      await land(() => engine.landDraft(true));
+
+      expect(firstVertex()).toBe(7);
+      expect(page().generation.status).toBe('complete');
+      expect(engine.exactBuilds).toHaveLength(0);
+    });
+
+    it('keeps the instant mesh when the draft kernel cannot load', async () => {
+      openPlate(LARGE);
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+      await land(() => engine.landDraft(false));
+
+      expect(page().pieceMeshes.length).toBeGreaterThan(0);
+      expect(page().generation.status).toBe('complete');
+      expect(engine.exactBuilds).toHaveLength(0);
+    });
+
+    it('drafts the plate as it is now when it was edited while the kernel loaded', async () => {
+      engine.finishDrafts = true;
+      openPlate(LARGE);
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+      act(() => openPlate({ ...LARGE, magnetDepth: mm(3) }));
+      await land(() => engine.landDraft(true));
+
+      expect(engine.draftBuilds.at(-1)).toMatchObject({ magnetDepth: 3 });
+      expect(firstVertex()).toBe(7);
+      expect(page().generation.status).toBe('complete');
+    });
+
+    it('keeps an exact build that was slow, but done before the draft kernel', async () => {
+      engine.finishExact = true;
+      engine.finishDrafts = true;
+      openPlate({ ...LARGE, baseplateWidth: gridUnits(4), baseplateDepth: gridUnits(4) });
+      renderHook(() => useBaseplateGeneration());
+      let clock = 0;
+      const now = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 60_000));
+      await land(() => engine.landExact());
+      now.mockRestore();
+      expect(page().generation.status).toBe('complete');
+      const finished = page().generation.mesh;
+
+      await land(() => engine.landDraft(true));
+
+      expect(engine.exactBuilds).toHaveLength(1);
+      expect(engine.draftBuilds).toHaveLength(0);
+      expect(page().generation.mesh).toBe(finished);
+    });
+
+    it('needs no draft with a solid floor, which the instant mesh draws', async () => {
+      openPlate({ ...LARGE, solidFloor: true });
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+      await land(() => engine.landDraft(true));
+
+      expect(engine.draftBuilds).toHaveLength(0);
+      expect(page().generation.status).toBe('complete');
+    });
+  });
+
+  it('never paints a rectangle for a shaped plate', () => {
+    openPlate(
+      { magnetHoles: true, magnetPopOutHoles: true, syncWithLayout: true },
+      {
+        width: gridUnits(4),
+        depth: gridUnits(4),
+        outline: {
+          vertices: [
+            { x: 0, y: 0 },
+            { x: 168, y: 0 },
+            { x: 168, y: 84 },
+            { x: 84, y: 168 },
+            { x: 0, y: 168 },
+          ],
+        },
+      }
+    );
+    renderHook(() => useBaseplateGeneration());
+
+    expect(hasMeshOnScreen(page())).toBe(false);
+  });
+
+  it('repaints the stand-in when the plate changes before a kernel is up', () => {
+    openPlate(POP_OUT_PLATE);
+    renderHook(() => useBaseplateGeneration());
+    const first = page().pieceMeshes;
+
+    act(() => openPlate({ ...POP_OUT_PLATE, baseplateWidth: gridUnits(10) }));
+
+    expect(page().pieceMeshes).not.toBe(first);
+    expect(page().pieceMeshes).toHaveLength(page().tiling?.pieces.length ?? 0);
+  });
+
+  it('leaves a finished plate alone when the page opens again', async () => {
+    engine.finishDrafts = true;
+    engine.finishExact = true;
+    openPlate(POP_OUT_PLATE);
+    const firstVisit = renderHook(() => useBaseplateGeneration());
+    await land(() => engine.landExact());
+    firstVisit.unmount();
+    engine.finishExact = false;
+    const finished = page().pieceMeshes;
+    const rails = [{ id: 'rail' }] as unknown as ReturnType<typeof page>['marginMeshes'];
+    page().setMarginMeshes(rails);
+
+    renderHook(() => useBaseplateGeneration());
+    await land(() => engine.landExact());
+    await land(() => engine.landDraft(true));
+
+    expect(engine.draftBuilds).toHaveLength(0);
+    expect(page().pieceMeshes).toBe(finished);
+    expect(page().marginMeshes).toBe(rails);
+  });
+
+  it('still refines a stand-in left by a visit that ended early', async () => {
+    engine.finishDrafts = true;
+    openPlate(POP_OUT_PLATE);
+    renderHook(() => useBaseplateGeneration()).unmount();
+
+    renderHook(() => useBaseplateGeneration());
+    await land(() => engine.landExact());
+    await land(() => engine.landDraft(true));
+
+    expect(page().pieceMeshes[0].mesh.vertices?.[0]).toBe(7);
+  });
+
+  it('drops a draft that lands after the page has closed', async () => {
+    openPlate({ ...POP_OUT_PLATE, baseplateWidth: gridUnits(4), baseplateDepth: gridUnits(4) });
+    const visit = renderHook(() => useBaseplateGeneration());
+    await land(() => engine.landExact());
+    await land(() => engine.landDraft(true));
+    expect(engine.lateDrafts).toHaveLength(1);
+
+    visit.unmount();
+    const left = page().generation.mesh;
+    await land(() => engine.lateDrafts[0]());
+
+    expect(page().generation.mesh).toBe(left);
+  });
+
+  describe('when the exact build fails', () => {
+    beforeEach(() => {
+      engine.failExact = true;
+    });
+
+    it('keeps the stand-in to export from, and still knows it is one', async () => {
+      openPlate(POP_OUT_PLATE);
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+
+      expect(page().generation.status).toBe('complete');
+      expect(page().keptFailure).toBe('Timed out');
+      expect(hasMeshOnScreen(page())).toBe(true);
+      expect(page().showsStandIn).toBe(true);
+    });
+
+    it('takes a draft that arrives later, and still reports the failure', async () => {
+      engine.finishDrafts = true;
+      openPlate(POP_OUT_PLATE);
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+      await land(() => engine.landDraft(true));
+
+      expect(page().keptFailure).toBe('Timed out');
+      expect(page().showsStandIn).toBe(false);
+      expect(page().generation.status).toBe('complete');
+      expect(hasMeshOnScreen(page())).toBe(true);
+    });
+
+    it('knows that a finished plate lacks holes that were turned on after it', async () => {
+      engine.failExact = false;
+      engine.finishExact = true;
+      const plain = { ...POP_OUT_PLATE, magnetPopOutHoles: false, ecoPlate: false };
+      openPlate(plain);
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+      expect(page().generation.status).toBe('complete');
+
+      engine.failExact = true;
+      await land(() => openPlate({ ...plain, magnetPopOutHoles: true }));
+
+      expect(page().keptFailure).toBe('Timed out');
+      expect(lacksPopOutHoles(page(), { magnetHoles: true, magnetPopOutHoles: true })).toBe(true);
+    });
+
+    it('keeps a draft that shows the pop-out holes', async () => {
+      engine.failExact = false;
+      engine.finishDrafts = true;
+      openPlate(POP_OUT_PLATE);
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+      await land(() => engine.landDraft(true));
+
+      engine.failExact = true;
+      engine.finishDrafts = false;
+      await land(() => openPlate({ ...POP_OUT_PLATE, paddingLeft: mm(16) }));
+
+      expect(page().generation.status).toBe('complete');
+      expect(hasMeshOnScreen(page())).toBe(true);
+    });
+
+    it('keeps a plate whose first paint draws everything', async () => {
+      openPlate({ ...POP_OUT_PLATE, magnetPopOutHoles: false, ecoPlate: false });
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+
+      expect(page().generation.status).toBe('complete');
+      expect(hasMeshOnScreen(page())).toBe(true);
+    });
+  });
+
+  /** The canvas reads split and unsplit meshes from different slots. */
+  it('keeps a plate on screen when an edit makes it split', async () => {
+    openPlate({ ...POP_OUT_PLATE, baseplateWidth: gridUnits(4), baseplateDepth: gridUnits(4) });
+    renderHook(() => useBaseplateGeneration());
+    await land(() => engine.landExact());
+    await land(() => engine.landDraft(true));
+
+    act(() => openPlate(POP_OUT_PLATE));
+
+    expect(page().tiling?.isSplit).toBe(true);
+    expect(page().pieceMeshes.length).toBeGreaterThan(0);
   });
 });
 

@@ -5,7 +5,6 @@ import {
   createBinSyncUpdate,
   partitionSyncableByLock,
   formatDimensions,
-  formatDimensionChange,
 } from './syncOperations';
 import type { Bin } from '@/core/types';
 import { binId, layerId, categoryId, gridUnits, heightUnits } from '@/core/types';
@@ -161,27 +160,6 @@ describe('syncOperations', () => {
     });
   });
 
-  describe('formatDimensionChange', () => {
-    it('formats integer change', () => {
-      expect(formatDimensionChange(2, 3)).toBe('2 → 3');
-    });
-
-    it('formats fractional change', () => {
-      expect(formatDimensionChange(2.5, 3.5)).toBe('2.5 → 3.5');
-    });
-
-    it('formats mixed integer to fractional change', () => {
-      expect(formatDimensionChange(2, 2.5)).toBe('2 → 2.5');
-    });
-
-    it('formats decrease', () => {
-      expect(formatDimensionChange(5, 3)).toBe('5 → 3');
-    });
-
-    it('formats same value (no actual change)', () => {
-      expect(formatDimensionChange(2, 2)).toBe('2 → 2');
-    });
-  });
   describe('partitionSyncableByLock', () => {
     it('keeps size-locked bins out of the syncable set', () => {
       const free = makeBin({ id: binId('free') });

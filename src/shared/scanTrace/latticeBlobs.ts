@@ -18,6 +18,7 @@ import type { Mask, Point } from './types';
 import { labelComponents } from './components';
 import { traceContour } from './contour';
 import { contourToQuad } from './quad';
+import { polygonArea } from '@/shared/utils/polygon';
 
 /** Four image-space corners, ordered clockwise from top-left. */
 export type CellQuad = readonly [Point, Point, Point, Point];
@@ -56,16 +57,6 @@ const MAX_BOX_ASPECT = 1.9;
 const MIN_BOX_FILL = 0.45;
 
 const dist = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
-
-export function quadArea(q: CellQuad): number {
-  let sum = 0;
-  for (let i = 0; i < 4; i++) {
-    const a = q[i];
-    const b = q[(i + 1) % 4];
-    sum += a.x * b.y - b.x * a.y;
-  }
-  return Math.abs(sum) / 2;
-}
 
 export function quadCenter(q: CellQuad): Point {
   return {
@@ -170,7 +161,7 @@ export function findQuadBlobs(
     const quad = contourToQuad(contour);
     if (!quad || quad.fitness < options.minQuadFitness) continue;
     if (!isSquarish(quad.corners, options.maxEdgeRatio)) continue;
-    const area = quadArea(quad.corners);
+    const area = polygonArea(quad.corners);
     if (!(area > 0) || comp.area / area < options.minQuadFill) continue;
     blobs.push({ corners: quad.corners, center: quadCenter(quad.corners) });
   }

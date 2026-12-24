@@ -4,9 +4,12 @@ import {
   PHOTO_SCALES,
   PHOTO_TRACE_REF,
   formatReadPhotoOutlines,
+  photoScaleFacts,
+  photoScaleWrong,
   readPhotoOutlinesData,
   readPhotoOutlinesInput,
 } from './photoOutlines';
+import { CUTOUT_CHANGE_LIMITS } from './cutoutChanges';
 import type { PhotoScale, PhotoTool, ReadPhotoOutlinesData } from './photoOutlines';
 
 const pliers: PhotoTool = {
@@ -42,6 +45,19 @@ describe('readPhotoOutlinesInput', () => {
   it('takes no argument', () => {
     expect(readPhotoOutlinesInput.safeParse({}).success).toBe(true);
     expect(readPhotoOutlinesInput.safeParse({ photo: 'a' }).success).toBe(false);
+  });
+
+  it('takes one known length, of an outline id, within the size of a pocket', () => {
+    const passes = (known: unknown): boolean => readPhotoOutlinesInput.safeParse({ known }).success;
+
+    expect(passes({ tool: 't3', longMm: 250 })).toBe(true);
+    expect(passes({ tool: 't12', longMm: CUTOUT_CHANGE_LIMITS.SIZE_MM })).toBe(true);
+    expect(passes({ tool: 't3', longMm: CUTOUT_CHANGE_LIMITS.SIZE_MM + 1 })).toBe(false);
+    expect(passes({ tool: 't3', longMm: 0 })).toBe(false);
+    expect(passes({ tool: 't3', longMm: Number.NaN })).toBe(false);
+    expect(passes({ tool: 'the pliers', longMm: 250 })).toBe(false);
+    expect(passes({ tool: 't3' })).toBe(false);
+    expect(passes({ tool: 't3', longMm: 250, shortMm: 40 })).toBe(false);
   });
 });
 
@@ -110,6 +126,17 @@ describe('readPhotoOutlinesData', () => {
     expect(passes(withScale('card'))).toBe(false);
     expect(passes({ ...traced(), note: 'x' })).toBe(false);
   });
+
+  it('holds the tool and the length of a given scale, and only of a given scale', () => {
+    expect(passes(withScale({ kind: 'given', tool: 't1', longMm: 160 }))).toBe(true);
+    expect(passes(withScale({ kind: 'given' }))).toBe(false);
+    expect(passes(withScale({ kind: 'given', tool: 't1' }))).toBe(false);
+    expect(passes(withScale({ kind: 'card', tool: 't1', longMm: 160 }))).toBe(false);
+  });
+
+  it('takes an unknown outline id as a missing trace', () => {
+    expect(passes({ photo: null, missing: 'unknownTool' })).toBe(true);
+  });
 });
 
 describe('formatReadPhotoOutlines', () => {
@@ -138,7 +165,7 @@ describe('formatReadPhotoOutlines', () => {
     const card: PhotoScale = { kind: 'card', box: [62.4, 20, 81, 37.6] };
 
     expect(formatReadPhotoOutlines(traced(card)).split('\n')[1]).toBe(
-      'The mm sizes use a bank card that the app found in the photo, at left 62%, top 20%, right 81%, bottom 38%. Look at that place. If it shows no bank card, the mm sizes are wrong: ask the reader for the real length of one tool, and scale the px sizes by it.'
+      'The mm sizes use a bank card that the app found in the photo, at left 62%, top 20%, right 81%, bottom 38%. Look at that place. If it shows no bank card, the mm sizes are wrong: ask the reader for the real length of one tool, and read the outlines again with known: that outline id and that length.'
     );
   });
 
@@ -146,8 +173,8 @@ describe('formatReadPhotoOutlines', () => {
     const line = (box: PhotoTool['box']): string =>
       formatReadPhotoOutlines(traced({ kind: 'card', box })).split('\n')[1];
 
-    expect(line([0, 15.3, 99.9, 66.6])).toContain(
-      'at left 0%, top 15%, right 100%, bottom 67%. That place spans almost all of the photo, which a card next to tools does not, so it is probably a wrong find. Look at that place.'
+    expect(line([0, 15.3, 99.9, 60.4])).toContain(
+      'at left 0%, top 15%, right 100%, bottom 60%. That place spans almost all of the photo, which a card next to tools does not, so it is probably a wrong find. Look at that place.'
     );
     expect(line([40, 5, 60, 85])).toContain('probably a wrong find');
     expect(line([10, 20, 89.9, 60])).not.toContain('probably a wrong find');
@@ -171,7 +198,7 @@ describe('formatReadPhotoOutlines', () => {
 
     expect(text).toContain('the sizes are in pixels of the photo as traced (1280 x 960 px)');
     expect(text).toContain(
-      'To get mm, ask the reader for the real length of one tool, and scale the px sizes by it.'
+      'To get mm, ask the reader for the real length of one tool, and read the outlines again with known: that outline id and that length.'
     );
     expect(text).toContain('- t1: 668 x 217 px. In the photo:');
     expect(text).not.toContain(' mm (');
@@ -374,6 +401,228 @@ describe('the GPU server of the app, in a read', () => {
       expect(text).toContain('the app sends each tool photo to that server, which keeps no copy');
       expect(text).toContain('a new read of this photo uses the server');
     }
+  });
+});
+
+describe('a wrong scale, in a read', () => {
+  const CARD: PhotoScale = { kind: 'card', box: [30, 40, 45, 50] };
+  const capped: PhotoTool = {
+    ...pliers,
+    longMm: PHOTO_OUTLINE_LIMITS.SIZE_MM,
+    shortMm: 3250,
+  };
+  const keyedRead = (scale: PhotoScale, tools: PhotoTool[]): ReadPhotoOutlinesData => ({
+    photo: { widthPx: 1280, heightPx: 960, key: '3f9a2c', scale, tools, found: tools.length },
+  });
+
+  it('marks the scale wrong when one outline is over the largest pocket', () => {
+    expect(photoScaleWrong(keyedRead(CARD, [capped, washer]).photo)).toBe(true);
+    expect(
+      photoScaleWrong(
+        keyedRead(CARD, [{ ...pliers, longMm: CUTOUT_CHANGE_LIMITS.SIZE_MM + 0.1 }]).photo
+      )
+    ).toBe(true);
+    expect(
+      photoScaleWrong(keyedRead(CARD, [{ ...pliers, longMm: CUTOUT_CHANGE_LIMITS.SIZE_MM }]).photo)
+    ).toBe(false);
+    expect(photoScaleWrong(traced(null, [inPixels(pliers)]).photo)).toBe(false);
+    expect(photoScaleWrong(null)).toBe(false);
+  });
+
+  it('marks a card that covers over half of the photo wrong, with the reason', () => {
+    const wide: PhotoScale = { kind: 'card', box: [6, 10, 94, 91] };
+    const shrunk: PhotoTool = { ...pliers, longMm: 59.6, shortMm: 19.6 };
+    expect(photoScaleWrong(keyedRead(wide, [shrunk]).photo)).toBe(true);
+    expect(photoScaleWrong(keyedRead({ kind: 'card', box: [0, 0, 70, 70] }, [shrunk]).photo)).toBe(
+      false
+    );
+    expect(
+      photoScaleWrong(keyedRead({ kind: 'paper', box: [6, 10, 94, 91] }, [pliers]).photo)
+    ).toBe(false);
+    const turned = (area: number): PhotoScale => ({ kind: 'card', box: [6, 10, 94, 91], area });
+    expect(photoScaleWrong(keyedRead(turned(43.2), [shrunk]).photo)).toBe(false);
+    expect(photoScaleWrong(keyedRead(turned(50.1), [shrunk]).photo)).toBe(true);
+    const text = formatReadPhotoOutlines(keyedRead(wide, [shrunk]));
+    expect(text.split('\n')[1]).toBe(
+      'The app took the scale from a bank card that it found in the photo, at left 6%, top 10%, right 94%, bottom 91%. That scale is wrong: that place covers more than half of the photo, which a card next to tools does not, so the sizes here are in pixels of the photo as traced (1280 x 960 px). To get mm, ask the reader for the real length of one tool, and read the outlines again with known: that outline id and that length.'
+    );
+    expect(text).not.toContain('59.6');
+    expect(text).toContain('These outlines have no scale, so also give lengthMm');
+  });
+
+  it('marks a scale wrong when even the largest outline is under 10 mm', () => {
+    const tiny = (longMm: number): PhotoTool => ({ ...pliers, longMm, shortMm: longMm / 3 });
+    expect(
+      photoScaleWrong(keyedRead(CARD, [tiny(9.9), { ...washer, longMm: 3, shortMm: 3 }]).photo)
+    ).toBe(true);
+    expect(photoScaleWrong(keyedRead(CARD, [tiny(10)]).photo)).toBe(false);
+    const listed = keyedRead(CARD, [tiny(5)]);
+    const more = listed.photo === null ? null : { ...listed.photo, found: 13 };
+    expect(photoScaleWrong(more)).toBe(false);
+    expect(photoScaleFacts(keyedRead(CARD, [tiny(9.9)]))?.wrong).toBe(true);
+    expect(formatReadPhotoOutlines(keyedRead(CARD, [tiny(9.9)])).split('\n')[1]).toContain(
+      'That scale is wrong: with it, the largest outline measures under 10 mm, which a tool for a pocket in a bin does not, so the sizes here are in pixels'
+    );
+  });
+
+  it('names the scale and its place, says it is wrong, and gives px sizes only', () => {
+    const text = formatReadPhotoOutlines(keyedRead(CARD, [capped, washer]));
+    const lines = text.split('\n');
+
+    expect(lines[1]).toBe(
+      'The app took the scale from a bank card that it found in the photo, at left 30%, top 40%, right 45%, bottom 50%. That scale is wrong: with it, an outline measures more than 1000 mm, which no tool in a bin does, so the sizes here are in pixels of the photo as traced (1280 x 960 px). To get mm, ask the reader for the real length of one tool, and read the outlines again with known: that outline id and that length.'
+    );
+    expect(lines[3]).toBe(
+      '- t1: 668 x 217 px. In the photo: left 12%, top 40%, right 58%, bottom 62%.'
+    );
+    expect(lines[4]).toBe(
+      '- t2: 83 x 83 px. In the photo: left 70%, top 10%, right 76%, bottom 18%. 1 hole.'
+    );
+    expect(text).not.toContain(' mm (');
+    expect(text).not.toContain('10000');
+    expect(text).toContain('These outlines have no scale, so also give lengthMm');
+  });
+
+  it('keeps the mm sizes and the scale line of a good scale', () => {
+    const text = formatReadPhotoOutlines(keyedRead(CARD, [pliers, washer]));
+
+    expect(text).toContain('The mm sizes use a bank card that the app found in the photo');
+    expect(text).toContain('- t1: 160.2 x 52.1 mm (668 x 217 px).');
+    expect(text).not.toContain('That scale is wrong');
+    expect(text).toContain('only when the reader measured the tool or the scale is wrong');
+  });
+
+  it('names each kind of scale when it is wrong', () => {
+    const found = PHOTO_SCALES.filter((kind) => kind !== 'given');
+    const lines = found.map(
+      (kind) => formatReadPhotoOutlines(keyedRead({ kind }, [capped])).split('\n')[1]
+    );
+
+    expect(new Set(lines).size).toBe(found.length);
+    for (const line of lines) {
+      expect(line).toMatch(/^The app took the scale from /);
+      expect(line).toContain('That scale is wrong');
+    }
+  });
+});
+
+describe('a length that the reader gave, in a read', () => {
+  const GIVEN: PhotoScale = { kind: 'given', tool: 't1', longMm: 160 };
+  const keyed: ReadPhotoOutlinesData = {
+    photo: {
+      widthPx: 1280,
+      heightPx: 960,
+      key: '3f9a2c',
+      scale: GIVEN,
+      tools: [pliers, washer],
+      found: 2,
+    },
+  };
+
+  it('says that the sizes use the length that the reader gave for that outline', () => {
+    const lines = formatReadPhotoOutlines(keyed).split('\n');
+
+    expect(lines[1]).toBe(
+      'The mm sizes use the length that the reader gave for t1: 160 mm on its long side. Each other outline is scaled by the same mm per px. In the answer, name t1 as the outline that you scaled by, and give the new size of each tool.'
+    );
+    expect(lines[3]).toBe(
+      '- t1: 160.2 x 52.1 mm (668 x 217 px). In the photo: left 12%, top 40%, right 58%, bottom 62%.'
+    );
+  });
+
+  it('tells the model to give each pocket the lengthMm of its long side from this read', () => {
+    const text = formatReadPhotoOutlines(keyed);
+
+    expect(text).toContain(
+      'These sizes use the length that the reader gave, so give each pocket lengthMm: the long side of its tool from this read, in mm.'
+    );
+    expect(text).not.toContain('only when the reader measured the tool');
+  });
+
+  it('records the kind of a given scale in the trace', () => {
+    expect(photoScaleFacts(keyed)).toMatchObject({ kind: 'given', wrong: false });
+  });
+
+  describe('with an outline over the largest pocket, such as the surface', () => {
+    const surface: PhotoTool = {
+      id: 't1',
+      longPx: 1270,
+      shortPx: 950,
+      longMm: 1530,
+      shortMm: 1144.6,
+      box: [0, 0, 99, 99],
+      holes: 0,
+    };
+    const scraper: PhotoTool = { ...pliers, id: 't2', longPx: 83, longMm: 100, shortMm: 32.5 };
+    const read: ReadPhotoOutlinesData = {
+      photo: {
+        widthPx: 1280,
+        heightPx: 960,
+        key: '3f9a2c',
+        scale: { kind: 'given', tool: 't2', longMm: 100 },
+        tools: [surface, scraper],
+        found: 2,
+      },
+    };
+
+    it('keeps the scale that the reader gave', () => {
+      expect(photoScaleWrong(read.photo)).toBe(false);
+      expect(photoScaleFacts(read)).toMatchObject({ kind: 'given', wrong: false });
+    });
+
+    it('keeps the mm sizes of the other tools, and flags only that outline', () => {
+      const text = formatReadPhotoOutlines(read);
+      const lines = text.split('\n');
+
+      expect(text).not.toContain('That scale is wrong');
+      expect(lines[1]).toContain('The mm sizes use the length that the reader gave for t2');
+      expect(lines[3]).toBe(
+        '- t1: 1270 x 950 px. In the photo: left 0%, top 0%, right 99%, bottom 99%. It covers almost all of the photo, so it is probably the surface under the tools and not a tool. With the length that the reader gave, it measures more than 1000 mm, which no tool in a bin does, so it is no tool: size no pocket from it.'
+      );
+      expect(lines[4]).toBe(
+        '- t2: 100 x 32.5 mm (83 x 217 px). In the photo: left 12%, top 40%, right 58%, bottom 62%.'
+      );
+      expect(text).toContain('These sizes use the length that the reader gave');
+    });
+  });
+
+  it('gives the reason when the reader named an outline that the photo does not hold', () => {
+    expect(formatReadPhotoOutlines({ photo: null, missing: 'unknownTool' })).toContain(
+      'The photo has no outline with the id that known named, so the app scaled nothing. Read the outlines again without known, and give known an id from that read.'
+    );
+  });
+});
+
+describe('the scale facts of a read, for the trace', () => {
+  const CARD: PhotoScale = { kind: 'card', box: [30, 40, 45, 50] };
+  const capped: PhotoTool = { ...pliers, longMm: PHOTO_OUTLINE_LIMITS.SIZE_MM, shortMm: 3250 };
+
+  it('gives the kind, the box, the mm per px of the largest tool, the capped count and the verdict', () => {
+    expect(photoScaleFacts(traced(CARD, [washer, capped, { ...capped, id: 't3' }]))).toEqual({
+      kind: 'card',
+      box: [30, 40, 45, 50],
+      mmPerPx: PHOTO_OUTLINE_LIMITS.SIZE_MM / pliers.longPx,
+      capped: 2,
+      wrong: true,
+    });
+    expect(photoScaleFacts(traced())).toEqual({
+      kind: 'paper',
+      box: PAPER.box,
+      mmPerPx: 160.24 / 668,
+      capped: 0,
+      wrong: false,
+    });
+  });
+
+  it('gives no kind and no mm per px for a photo with no scale, and nothing for no trace', () => {
+    expect(photoScaleFacts(traced(null, [inPixels(pliers)]))).toEqual({
+      kind: null,
+      box: null,
+      mmPerPx: null,
+      capped: 0,
+      wrong: false,
+    });
+    expect(photoScaleFacts({ photo: null, missing: 'noPhoto' })).toBeNull();
   });
 });
 

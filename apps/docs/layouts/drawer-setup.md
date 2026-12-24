@@ -25,7 +25,7 @@ Every layout starts with the drawer. Get its size right in the Gridfinity Layout
 
 ## Find the drawer settings
 
-On a computer, open the <Ui k="sidebar.gridSize" /> group in the left panel.
+On a computer, the <Ui k="sidebar.gridSize" /> group is at the top of the left panel. If the group is closed, click its title to open it.
 
 On a phone, tap <Ui k="mobile.settings" /> in the header. The same controls are in the <Ui k="settings.drawerDimensions" /> section.
 
@@ -33,7 +33,7 @@ On a phone, tap <Ui k="mobile.settings" /> in the header. The same controls are 
 
 ## Set the size in grid units
 
-Use the <Ui k="common.widthUnits" /> and <Ui k="common.depthUnits" /> steppers. They count in grid units, and one **grid unit** (one Gridfinity cell) is 42 mm by default. Width runs from left to right. Depth runs from the front of the drawer to the back.
+Use the <Ui k="common.widthUnits" /> and <Ui k="common.depthUnits" /> steppers. They count in grid units, and one **grid unit** (one Gridfinity cell) is 42 mm by default. Width runs from left to right. Depth runs from the front of the drawer to the back. The layout editor shows the front of the drawer at the bottom of the grid.
 
 - Each step adds or removes one grid unit. With <Ui k="sidebar.halfBinMode" /> on, each step is half a unit.
 - You can also type a value. A value that ends in .5 turns on half-grid mode.
@@ -122,7 +122,7 @@ Does your drawer have a notch, a post or a cut corner? Remove the cells that it 
 
 <Screenshot id="layouts-drawer-setup-shape" alt="Custom drawer shape is turned on, and the Drawer shape editor opens. A drag across the back right corner takes six cells out. After Apply shape, the grid has a notch in that corner." spec="Clip. Layout editor on desktop with the Workbench sample, which leaves the back right corner empty. Close-up: turn on Custom drawer shape. Cut to the editor: drag across the six empty cells at the back right, then click Apply shape. Cut to the grid with its new shape." />
 
-Bins outside the new shape move to the stash. For more shape tools, open the <Ui k="drawerShape.actions" /> menu next to the toggle:
+Bins outside the new shape move to the stash. You can also give the sizes to [Ask AI](../getting-started/ask-ai), such as a drawer of 1200 × 320 mm with a notch at the back, and it draws the shape for you. For more shape tools, open the <Ui k="drawerShape.actions" /> menu next to the toggle:
 
 - <Ui k="drawerShape.corners.open" /> cuts, rounds or notches each corner.
 - <Ui k="drawerShape.penOpen" /> lets you drag corners, curve edges and import an SVG or DXF outline. See [Draw the outline](#draw-the-outline).
@@ -202,7 +202,7 @@ Your measurement never resizes the grid on its own. So the grid can stay too lar
 
 ### The height check says your stack stands above the drawer
 
-Make the tallest stack lower. Select a bin in that stack and make it one height unit shorter. To see which bin heights fit, open <Ui k="stackSolver.title" /> in the <Ui k="common.physicalUnits" /> group.
+Make the tallest stack lower. Select a bin in that stack and make it one height unit shorter. To see which bin heights fit, open <Ui k="stackSolver.title" /> in the <Ui k="sidebar.gridSize" /> group.
 
 <Screenshot id="layouts-drawer-setup-height-check" alt="The Grid size group of a drawer with a measured height of 50 mm. Under the measured size, a warning says how far the tallest stack stands above the drawer." spec="Layout editor on desktop, left panel open. Layout with a 4 by 3 drawer, a measured size of 180 x 140 x 50 mm, and a 6u bin stacked on a 3u bin. Crop to the Grid size group, from its title to the line above Half-grid mode." />
 

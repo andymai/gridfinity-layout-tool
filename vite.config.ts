@@ -10,6 +10,7 @@ import { contentRoutesPlugin } from './scripts/vite-plugin-content-routes';
 import { mediapipeAssetsPlugin } from './scripts/vite-plugin-mediapipe-assets';
 import { minifyJsonAssets } from './scripts/vite-plugin-minify-json-assets';
 import { posthogSourcemaps } from './scripts/vite-plugin-posthog-sourcemaps';
+import { workerOnlyPackages } from './scripts/vite-plugin-worker-only';
 import {
   DESIGNER_CHUNKS,
   designerChunks,
@@ -23,6 +24,7 @@ import {
   LLMS_NAVIGATION,
 } from './scripts/contentRoutes';
 import { manifestScreenshotEntries } from './scripts/manifestScreenshots';
+import { skewProtectionFetchOptions } from './scripts/skew-protection';
 
 // The prerendered content pages, mirroring the rewrites in vercel.json. They are
 // standalone static HTML, reachable from search rather than from inside the app,
@@ -61,6 +63,8 @@ const PRECACHED_LAZY_MODULES = [
   'src/shell/Modals/SettingsModal/SettingsModal.tsx',
   'src/features/layout-library/components/LayoutManagerModal/index.tsx',
   'src/features/drawer-shape/components/PenShapeDialog/PenShapeDialog.tsx',
+  'src/features/design-linking/components/LinkedDesignSection/LinkedDesignSection.tsx',
+  'src/features/design-linking/components/Dialogs/MakeBentoDialog/MakeBentoDialog.tsx',
   'src/shell/AskAi/AskAiMount/AskAiMount.tsx',
 ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url)));
 
@@ -176,6 +180,7 @@ export default defineConfig({
     mediapipeAssetsPlugin(),
     minifyJsonAssets(),
     collectPrecachedChunks(),
+    workerOnlyPackages(),
     posthogSourcemaps(),
     VitePWA({
       // 'prompt' so the smoke gate (src/shared/pwa/smokeGate.ts) controls activation.
@@ -351,6 +356,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'lazy-chunks',
+              ...skewProtectionFetchOptions(process.env),
               expiration: {
                 maxEntries: 120,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
@@ -475,6 +481,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'wasm-binaries',
+              ...skewProtectionFetchOptions(process.env),
               expiration: {
                 maxEntries: 6,
                 maxAgeSeconds: 60 * 60 * 24 * 60, // 60 days
@@ -499,6 +506,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'ml-models',
+              ...skewProtectionFetchOptions(process.env),
               expiration: {
                 maxEntries: 6,
                 maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year

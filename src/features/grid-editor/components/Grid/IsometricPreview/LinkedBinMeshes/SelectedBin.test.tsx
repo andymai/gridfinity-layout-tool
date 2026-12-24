@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import * as THREE from 'three';
 import type { BinId } from '@/core/types';
-import { binId, designId } from '@/core/types';
+import { binId, designId, gridUnits } from '@/core/types';
 import { createTestBin } from '@/test/testUtils';
 import type { BinRenderData } from '@/shared/hooks/useExplodedLayerView';
 import { SelectedBin } from './SelectedBin';
@@ -50,7 +50,12 @@ describe('SelectedBin', () => {
     const binData = makeBinData({ bin: createTestBin({ id: B1, linkedDesignId: D1 }) });
 
     const { queryByTestId } = render(
-      <SelectedBin binData={binData} designGeometries={geometries} gridUnitMm={42} />
+      <SelectedBin
+        binData={binData}
+        designGeometries={geometries}
+        gridUnitMm={42}
+        gridUnitMmY={42}
+      />
     );
 
     expect(queryByTestId('linked-bin-mesh')).not.toBeNull();
@@ -60,10 +65,37 @@ describe('SelectedBin', () => {
 
   it('falls back to the stylized box for unlinked or unresolved bins', () => {
     const { queryByTestId } = render(
-      <SelectedBin binData={makeBinData()} designGeometries={new Map()} gridUnitMm={42} />
+      <SelectedBin
+        binData={makeBinData()}
+        designGeometries={new Map()}
+        gridUnitMm={42}
+        gridUnitMmY={42}
+      />
     );
 
     expect(queryByTestId('box-bin-mesh')).not.toBeNull();
     expect(queryByTestId('linked-bin-mesh')).toBeNull();
+  });
+
+  it('draws a selected custom shape with no mesh as one box per rectangle', () => {
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const binData = makeBinData({
+      bin: createTestBin({ width: gridUnits(2), depth: gridUnits(2), cellMask }),
+    });
+
+    const { getAllByTestId } = render(
+      <SelectedBin
+        binData={binData}
+        designGeometries={new Map()}
+        gridUnitMm={42}
+        gridUnitMmY={42}
+      />
+    );
+
+    expect(getAllByTestId('box-bin-mesh')).toHaveLength(2);
   });
 });

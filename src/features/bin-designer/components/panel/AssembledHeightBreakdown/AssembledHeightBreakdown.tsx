@@ -27,7 +27,7 @@ export function AssembledHeightBreakdown() {
         variant="ghost"
         onClick={toggleExpanded}
         aria-expanded={expanded}
-        className="flex w-full items-center justify-between gap-2 px-1 py-1 text-xs"
+        className="-mx-1 flex w-[calc(100%+0.5rem)] items-center justify-between gap-2 px-1 py-1 text-xs"
       >
         <span className="flex items-center gap-1 text-content-tertiary">
           {t('assembledHeight.title')}

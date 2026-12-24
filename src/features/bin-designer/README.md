@@ -33,11 +33,11 @@ graph TB
   /designer landers (desktop/tablet only). Dismissed by "Got it", Escape, or the first edit;
   state in `hooks/useDesignerFirstRun.ts`. `hooks/usePlannerBridge.ts` shows the one-time
   post-export toast pointing at the layout editor.
-- **Cutout editor targets** (#3542) — one editor serves the bin's interior floor AND the lid's
-  plate. `ui.cutoutTarget` (`'bin' | 'lid'`) is set when the editor opens and reset when it
-  closes; every action in `cutoutSlice` resolves its array through `cutoutOwner`, which returns
-  the OWNER (`params` or `params.lid`) rather than the array, so the same path serves reads and
-  immer assignments and an action added later is retargetable by construction. What differs is
+- **Cutout editor targets** (#3542) — one editor serves the bin's floor, the lid's plate and
+  the raised shapes. `ui.cutoutTarget` (`'bin' | 'lid' | 'raised'`) lives while the editor is
+  open; every `cutoutSlice` action resolves its array through `cutoutOwner`, which returns the
+  OWNER (`params`, `params.lid`, or a `{ cutouts }` face over `params.raisedShapes`), so one path
+  serves reads and immer writes. The raised board needs `raisedShapesFloor`. What differs is
   the BOARD: on the lid it is the mating-cavity window from `@/shared/utils/lidCutoutPlan` (not
   the bin's overhang-expanded interior, and not the lid's outer plate), the bin's interior is
   drawn under it as a dashed `ReferenceOutline3D` for alignment, and cut depth plus both scoop
@@ -150,12 +150,12 @@ graph TB
 - `components/preview/LidMesh/lidAnchorZ.ts` — `lidHingePose` poses a hinged lid as three nested groups, not one: a group turns about its own origin while the hinge axis is out at the wall, so collapsing them looks identical at 0° and swings the lid through the bin at anything else. There is deliberately NO pin rendered: a pin sits recessed inside a closed barrel, drawing 0 pixels shut and 334 of 2.4M fully open. The interleaved knuckles carry the joint; the cut length is quoted in the panel and the export dialog instead.
 - `store/tagAppearance.ts` — device-local per-tag icon/color (localStorage `gridfinity-tag-appearance-v1`), keyed by lowercased tag; rendered by `TagGlyph` in every tag chip and edited via `TagManagerDialog` (Saved Designs ⋯ menu → "Manage tags…")
 - `storage/DesignerStorage.ts` — IndexedDB persistence for saved designs (incl. optional `tags`; `updateDesignTags` replaces a design's tag set)
-- `storage/defaultParamsStorage.ts` — user's custom "default for new bins" (localStorage). Stores a style-only `Partial<BinParams>` (per-design geometry stripped via `extractStyleDefaults`/`STYLE_DEFAULT_OMIT_KEYS`); `loadDefaultParams` re-completes it via `migrateParams`. Read at the single `defaultsForNewDesign()` chokepoint so `newDesign`/`resetToDefaults` both honor it
+- `storage/defaultParamsStorage.ts` — user's custom "default for new bins" (localStorage). Stores a style-only `Partial<BinParams>` (design-specific fields stripped by `extractStyleDefaults`); `loadDefaultParams` re-completes it via `migrateParams`, then resets a `wallThickness` failing `isValidThickness` to 1.2 mm. Read only at `defaultsForNewDesign()`, so `newDesign`/`resetToDefaults` both honor it
 - `store/binDefaults.ts` — tiny reactive mirror of "is a custom default stored?" so every surface stays in sync (localStorage isn't reactive)
 - `hooks/useBinDefaults.ts` — single source of behavior (`setCurrentAsDefault` / `resetToFactory` / `hasCustomDefault` + toasts) shared by all four discoverability surfaces: the Saved Designs ⋯ menu, the `SetDefaultFooter` (parameter-panel footer), the Settings → Defaults tab, and the command palette. The palette can't import this feature (cross-feature boundary), so `set-bin-default`/`reset-bin-default` commands dispatch window events that `useBinDefaultCommandBridge` (mounted by `DesignerPage`) translates into hook calls
 - `utils/tags.ts` — `normalizeTags` (trim/strip-control-chars/dedupe/cap: 12 tags × 32 chars)
 - `@/shared/printSettings/assembledHeight` — how tall the design stands seated on a baseplate with its lid on, as disjoint bottom-to-top bands summing to the total. **A socketed bin nests `SOCKET_HEIGHT` into the plate**, so a plain no-magnet, no-solid-floor plate contributes 0mm; only `baseplateFloorDepth` (magnet retaining floor + optional solid floor) lifts the bin. **A flat base has no socket, so it gets no plate band at all**: counting one would overstate clearance by the plate's full height. Feeds the sidebar rows (`panel/AssembledHeightBreakdown`) and the 3D height dimension (`preview/BinDimensions`) through `hooks/useAssembledHeight`, so drawing and readout cannot disagree. The lid's rise is derived from `lidAnchorZ`/`resolveLidPlateThickness` rather than measured, so it is correct before generation finishes; `generation/.../assembledHeight.scenario.test.ts` runs the real kernel to pin the derivation to the meshes. It lives in `shared/` because the layout's drawer-ceiling check, the bin inspector and the layers panel all need the answer and cannot import this feature, reaching it via `assembledRiseMm` on the custom-bin registry.
-- `utils/interiorDimensions.ts` — the Inside line under the Dimensions readout: wall-to-wall width and depth, floor top to wall top (stacking lip excluded). A Nesting body's floor sits on the bed under a mouth `LID_CORNER_RADIUS` in from the footprint, so it reads taller and narrower than the cavity above. Null for solid, base-only, open lightweight floor and masked footprints. `interiorDimensions.test.ts` pins it to the pipeline's dimensions and `interiorDimensions.scenario.test.ts` to the built mesh.
+- `@/shared/utils/interiorDimensions`: the Inside line of the Dimensions readout and Ask AI's design read: wall-to-wall width and depth, floor top to wall top (lip excluded). A Nesting body's floor sits on the bed under a mouth `LID_CORNER_RADIUS` in from the footprint, so it reads taller and narrower than the cavity above. Null for solid, base-only, open lightweight floor and masked footprints. `interiorDimensions.test.ts` pins it to the pipeline's dimensions and `interiorDimensions.scenario.test.ts` to the built mesh.
 
 ## Critical Concepts
 
@@ -507,7 +507,7 @@ estimates), and the source file name.
 ## Gotchas
 
 1. **Compartment cells must form ONE CONNECTED region, not a rectangle** — `isContiguousSelection()` is the invariant (`mergeCells` and `validateCompartmentGrid` enforce it); two islands under one id would print as two pockets sharing a label. A merged L/S/T/U is valid geometry, since divider walls fall out of the boundaries between differing ids. Anything that positions itself from `getCompartmentBounds` must gate on `isRectangularCompartment()` — scoop ramps, label tabs and divider tilt already do, because on an L the bounding box crosses the notch into a neighbour. Bento's `mergeBackground` mode applies the same idea to leftover grid: connected runs collapse to one pocket, marked in `backgroundIds` so a multi-cell region nobody drew still reads as background. A stashed shape keeps its footprint in `StashedCompartment.cells`, row-major with row 0 at the FRONT of the bin — omitted means the plain `w × h` rectangle, which is what keeps a rectangular entry serializing byte-identically to before the field existed (and its `communityParamsFingerprint` stable). Every path that copies a compartment — move, clone, stash, restore, migration — has to carry `cells` and its row order across, or a merged L comes back as a rectangle or mirrored front-to-back
-2. **`compartments.floorRaises` is one more id-keyed parallel array** — remapped through `remapFloorRaises` in every mutation like `compartmentTexts`, absent when empty, and clamped at generation so `MIN_RAISED_CAVITY_MM` of pocket survives; the panel's ceiling (`maxCompartmentFloorRaiseMm`) measures from the same lip-taper-adjusted interior height, so the slider never names a raise the slab then loses.
+2. **`compartments.floorRaises` is one more id-keyed parallel array** — remapped through `renumberCompartments` in every mutation like `compartmentTexts`, absent when empty, and clamped at generation so `MIN_RAISED_CAVITY_MM` of pocket survives; the panel's ceiling (`maxCompartmentFloorRaiseMm`) measures from the same lip-taper-adjusted interior height, so the slider never names a raise the slab then loses.
 3. **Min compartment size is 5mm** - smaller cells skip wall generation
 4. **Auto-save only for saved designs** - "Untitled" bins don't persist. An edit can sit unsaved for over a second (debounce, then a wait on generation), and storage reads do not wait for writes, so anything that opens another design must read it through `useDesignerUrlSync` or after `settleDesignSaves()` (`hooks/designSaveGate.ts`). A read that starts first can miss the edit, or a variant its parent's change.
 5. **Half-cells get no magnet holes** - only full 1×1 unit cells
@@ -576,7 +576,7 @@ estimates), and the source file name.
        so per-compartment choices are one row rather than two lists keyed the same
        way; the fit knobs (socket style, `plateFitOffset`, the calibration card) fold
        into a collapsed "Plate fit" group since they calibrate a printer, not a
-       label. `useLabelPlateCounts` returns a `DesignLabelInfo` per linked design:
+       label. `useLabelPlateCounts` returns a `DesignLabelInfo` per linked bin:
        the plate set plus `tabsWithoutText`, a DESIGN-level fact rather than a
        per-tab blank count, because counting individual blanks needs the worker's tab
        plan and a guess would over-report.
@@ -721,7 +721,7 @@ estimates), and the source file name.
     shared `DimensionsSection`), so the bin can be resized mid-edit. Cutouts are
     stored in **absolute interior-mm and are never auto-rescaled**, so shrinking
     the footprint can leave a cutout past the new edge; the mesh builder then
-    silently clips the overhang (`cutoutBuilder.clipToInterior`). `offBoardCutouts`
+    silently clips the overhang (`interiorClip.clipToInterior`). `offBoardCutouts`
     treats a cutout as its set of **expanded array instances** (`expandCutoutArray`,
     just the cutout itself when there's no array) and flags it if **any** instance
     falls outside, measuring each footprint with `getRotatedBounds` from `geometryCore`
@@ -847,6 +847,21 @@ A variant is a design kept in step with another except for values it claims
   tree.** Detaching drops the first and keeps the second, and is written straight
   to the store because `saveDesign` falls back to the stored value for both.
 
+### Copy settings
+
+`components/SettingsSyncDialog/` copies ticked settings from one design to others.
+
+- **The rows and the write call one function**, `settingsSync(source).apply`
+  (`utils/settingsSync.ts`), so a row shows what the copy writes.
+- **The write reads each design again** (`utils/settingsSyncWrite.ts`), keeps its
+  old settings as a `pre-restore` version, and writes only while storage holds
+  what it read. A variant moves with its parent.
+- **Undo skips a design that changed after the copy.**
+- **`useCopySettings` holds both directions.** `fromAnother` saves an unsaved bin
+  first, because a copy writes only to saved designs, and starts with no source.
+- **Every way in opens the one dialog**, so its mount records the way and retires
+  the one-time hint.
+
 ## Thumbnail Pipeline
 
 Two paths produce design thumbnails, written to IndexedDB and surfaced in the design-list modal:
@@ -890,6 +905,6 @@ Cards show a static thumbnail; the detail view loads a live, rotatable 3D previe
 
 ## Integration
 
-- `?placeBin=WxDxH&placeDesignId=...` URL params place a bin at the first free spot in the Layout Planner, linked to the design when the registry resolves the id (`navigateToPlaceInLayout` / `usePlaceBinFromURL`)
+- `?placeBin=WxDxH&placeDesignId=...` URL params stash a bin in the Layout Planner and start placement mode for it, linked to the design when the registry resolves the id (`navigateToPlaceInLayout` / `usePlaceBinFromURL`)
 - Uses `generation` feature for WASM tessellation
 - `utils/publishNudge.ts` — the one-shot "share this?" offer after an export. An export is the moment a design is finished enough to be worth sharing, which is why the offer rides it. It fires once per browser ever, skips a design that is already published, and stands down entirely when `recordExportAndShouldPromptSupport()` claims the success view: two asks on one action is one ask too many. A browser with no usable storage reads as already-offered, so a lost dismissal cannot turn into a prompt on every export.

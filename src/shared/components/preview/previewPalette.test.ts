@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { THREE_COLORS } from '@/shared/hooks/useThemeEffect';
+import { THREE_COLORS } from '@/shared/hooks/useThreeColors';
 import { hexContrast, relativeLuminance } from '@/shared/utils/color';
 import { PREVIEW_BACKGROUND_PRESETS } from '@/shared/utils/previewBackground';
 import { chromeToneFor, previewPalette } from './previewPalette';

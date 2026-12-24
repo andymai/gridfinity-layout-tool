@@ -1,39 +1,20 @@
 import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { useTranslation } from '@/i18n';
 import { SLANT_MAX_DEG, SLANT_WARN_DEG } from '@/core/types';
 import type { SlantConfig, SlantSide } from '@/core/types';
-import {
-  resolveSlant,
-  slantBlocker,
-  slantTopOffsetMm,
-  type SlantBlocker,
-} from '@/shared/utils/slantPlan';
+import { resolveSlant, slantTopOffsetMm } from '@/shared/utils/slantPlan';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { getCompartmentBounds } from '@/features/bin-designer/utils/compartmentGrid';
-import { deriveBodyType } from '../BaseSection/bodyType';
+import { getCompartmentBounds } from '@/shared/utils/compartmentGrid';
+import { slantUnavailable } from '@/features/bin-designer/utils/controlLocks';
 import { builtCompartmentFloorRaiseMm } from '@/features/bin-designer/utils/compartmentFloorRaise';
 import { isEffectiveTile } from '@/features/bin-designer/types';
 import type { BinParams } from '@/features/bin-designer/types';
 
 export const SLANT_DEFAULT_DEG = 45;
 export const SLANT_MIN_DEG = 1;
-
-/** Each blocker names itself by the label its own control already carries. */
-const BLOCKER_LABEL: Record<Exclude<SlantBlocker, 'openFloor'>, string> = {
-  overhang: 'binDesigner.overhang.title',
-  customShape: 'binDesigner.shape.customShape',
-  meshPocket: 'binDesigner.cutouts.shapeName.mesh',
-  trayBottom: 'binDesigner.lidBottom',
-  slide: 'binDesigner.slideTray.title',
-  knifeRest: 'binDesigner.knifeRest.title',
-  floorPattern: 'binDesigner.base.floorPattern',
-  detachableFeet: 'binDesigner.detachableFeet',
-  removableDividers: 'binDesigner.slottedInteriorSummary',
-  pullTab: 'binDesigner.pullTab.title',
-};
 
 /**
  * The diagonal only holds while the cavity is an empty parallelogram: a
@@ -70,7 +51,6 @@ export function useSlantSection() {
   );
   const t = useTranslation();
   const slant = params.slant;
-  const blocker = slantBlocker(params);
   const plan = resolveSlant(params);
 
   // Turning the slant on takes the stacking lip with it, in the stored params,
@@ -110,17 +90,7 @@ export function useSlantSection() {
     write(endSupport ? rest : { ...rest, endSupport: true });
   }, [slant, write]);
 
-  const blockerName = useMemo(() => {
-    if (!blocker) return null;
-    if (blocker === 'openFloor') {
-      return t(params.base.spacer ? 'binDesigner.spacer' : 'binDesigner.lightweight');
-    }
-    // A nesting base and a lid base share one style; name the tile the user picked.
-    if (blocker === 'trayBottom' && deriveBodyType(params.base) === 'nesting') {
-      return t('binDesigner.base.bodyType.nesting');
-    }
-    return t(BLOCKER_LABEL[blocker]);
-  }, [blocker, params.base, t]);
+  const unavailable = useMemo(() => slantUnavailable(params, t), [params, t]);
 
   const readouts = useMemo(() => {
     if (!plan) return null;
@@ -140,7 +110,8 @@ export function useSlantSection() {
       dims.floorZ -
       resolveBinFloorMm(params) -
       lowestRaise;
-    const inner = plan.axis === 'x' ? dims.innerW : dims.innerD;
+    const { innerW, innerD } = cutoutInterior(params);
+    const inner = plan.axis === 'x' ? innerW : innerD;
     // The cavity is a parallelogram along the lean; its longer diagonal runs
     // from the low floor corner to the top corner the lean carried out.
     const longestItemMm = Math.hypot(inner + plan.k * cavityH, cavityH);
@@ -157,7 +128,7 @@ export function useSlantSection() {
       steep: plan !== null && plan.angleDeg > SLANT_WARN_DEG,
       readouts,
     },
-    meta: { blockerName },
+    meta: { unavailable },
     handlers: { toggle, setAngle, setSide, toggleEndSupport },
     t,
   };

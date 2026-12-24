@@ -4,8 +4,7 @@
  * Three questions, three probes, because none can answer another's. The tests
  * beside `slideLidPlan.ts` assert the arithmetic; this asserts that the two
  * SOLIDS the arithmetic produced can be assembled — the only check that would
- * have caught any of the lid-seating defects this repo has already shipped
- * (CLAUDE.md gotchas #10, #15, #18, #19).
+ * have caught any of the lid-seating defects this repo has already shipped.
  *
  * Every result is stated as a DELTA or against a specific alternative rather
  * than a bare threshold, for the reason the lip-support work learned the hard
@@ -33,16 +32,18 @@ import {
 } from './__kernel-tests__/slideLidSeating';
 import {
   assertWatertight,
+  boundingBox,
   columnCrossings,
   isSolidThrough,
 } from './__kernel-tests__/meshAssertions';
 import { makeCutout } from './__kernel-tests__/scenarioTypes';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
-import { DEFAULT_LID_SLIDE_CONFIG } from '@/features/bin-designer/types/lid';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
-import { slideLidFillOffsetMm } from '@/features/bin-designer/utils/slideLidPlanForParams';
+import { DEFAULT_LID_SLIDE_CONFIG, LID_SLIDE_PULLS } from '@/features/bin-designer/types/lid';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
+import { slideLidFillOffsetMm } from '@/shared/utils/slideLidPlanForParams';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import { slideLidPlanForParams } from '@/shared/types/bin';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
+import { slideLidSize } from '@/shared/utils/slideLidPlan';
 import type { BinParams, LidSlideConfig } from '@/features/bin-designer/types';
 import type { MeshData } from '@/features/generation/bridge/types';
 
@@ -112,7 +113,7 @@ function bareBin(params: BinParams): MeshData {
 async function travelOverlap(params: BinParams): Promise<number> {
   const { getLastSolid } = await import('./shapeCache');
   const { buildLid } = await import('./lidBuilder');
-  const { slideLidPlanForParams } = await import('@/shared/types/bin');
+  const { slideLidPlanForParams } = await import('@/shared/utils/slideLidPlanForParams');
   const { geometry } = slideLidPlanForParams(params);
   if (!geometry) throw new Error('expected slide geometry');
 
@@ -425,8 +426,8 @@ describe('sliding lid seating', () => {
   it('keeps the lip intact on the walls the notch does not touch', async () => {
     // The travel-envelope cutter stops at the retainer's top plane.
     // Overshooting into the lip's angled support would back-fill the taper a
-    // foot seats in — a bin that looks perfect and will not sit in a baseplate
-    // (CLAUDE.md gotcha #10), invisible to every mesh check.
+    // foot seats in — a bin that looks perfect and will not sit in a baseplate,
+    // invisible to every mesh check.
     //
     // Asserted as identity against the lidless bin rather than as a threshold:
     // away from the entry wall, the correct amount of lip a RECESSED channel
@@ -561,11 +562,11 @@ describe('sliding lid seating', () => {
     // it, the probe below would pass vacuously.
     expect(wallTop - envTopZ).toBeGreaterThan(1);
 
-    const dims = binDimensions(params);
+    const { innerW, innerD } = cutoutInterior(params);
     // One column on each divider's centre plane, clear of the cross junction.
     const columns: ReadonlyArray<readonly [number, number]> = [
-      [0, dims.innerD / 4],
-      [dims.innerW / 4, 0],
+      [0, innerD / 4],
+      [innerW / 4, 0],
     ];
     for (const [x, y] of columns) {
       const inBand = columnCrossings(bin, x, y).filter(
@@ -737,9 +738,8 @@ describe('sliding lid seating', () => {
       });
       const { geometry } = slideLidPlanForParams(params);
       if (!geometry) throw new Error(`expected geometry for front=${front}`);
-      const base = binDimensions(params);
-      const innerD = base.innerD + front;
-      const outerD = base.outerD + front;
+      const { innerD } = cutoutInterior(params);
+      const outerD = binDimensions(params).outerD + front;
       const offsetY = -front / 2;
       getGenerateBin()(params, undefined, true);
       const bin = getLastSolid();
@@ -823,7 +823,7 @@ describe('sliding lid on a solid bin', () => {
     const params = thin(offset);
     const exported = getGenerateBin()(params, undefined, true);
     if (!exported) throw new Error('expected the export mesh to build');
-    const { innerW, innerD } = binDimensions(params);
+    const { innerW, innerD } = cutoutInterior(params);
     const fillTopZ = binWallTopZ(params) - offset;
     const floorZ = fillTopZ - pocket.cutDepth;
     // Inside the pocket, within the lining's run of the left wall's face.
@@ -843,7 +843,7 @@ describe('sliding lid on a solid bin', () => {
     // coincident face that breaks span pairing.
     const exported = getGenerateBin()(params, undefined, true);
     if (!exported) throw new Error('expected the export mesh to build');
-    const { innerW, innerD } = binDimensions(params);
+    const { innerW, innerD } = cutoutInterior(params);
     const fillTopZ = binWallTopZ(params) - params.cutoutConfig.topOffset;
     const toBin = (x: number, y: number): readonly [number, number] => [
       x - innerW / 2 + 0.13,
@@ -859,4 +859,39 @@ describe('sliding lid on a solid bin', () => {
     expect(isSolidThrough(exported, px, py, 0, fillTopZ - pocket.cutDepth - 0.05)).toBe(true);
     expect(isSolidThrough(exported, px, py, fillTopZ - 1, fillTopZ - 0.5)).toBe(false);
   }, 300000);
+});
+
+describe('the size of the plate', () => {
+  beforeAll(async () => {
+    await initBrepjs();
+  }, 120000);
+
+  it.each([
+    ...LID_SLIDE_PULLS.flatMap((pull) =>
+      (['right', 'back'] as const).map((side) => ({ pull, side, lipTip: 'sharp' as const }))
+    ),
+    ...(['flat', 'round', 'chamfer'] as const).map((lipTip) => ({
+      pull: 'catch' as const,
+      side: 'right' as const,
+      lipTip,
+    })),
+  ])(
+    'is the size of the solid with a $pull on the $side and a $lipTip lip',
+    async ({ pull, side, lipTip }) => {
+      const base = { ...DEFAULT_BIN_PARAMS.base, lipTip };
+      const params = slideParams({ base }, { pull, entrySide: side });
+      const { geometry } = slideLidPlanForParams(params);
+      if (!geometry) throw new Error('expected slide geometry');
+      const { generateLid } = await import('./lidOrchestrator');
+      const lid = generateLid(params);
+      if (!lid) throw new Error('expected a sliding lid to build');
+
+      const box = boundingBox(lid.vertices);
+      const size = slideLidSize(geometry);
+      expect(size.widthMm).toBeCloseTo(box.maxX - box.minX, 1);
+      expect(size.depthMm).toBeCloseTo(box.maxY - box.minY, 1);
+      expect(size.heightMm).toBeCloseTo(box.maxZ - box.minZ, 1);
+    },
+    60000
+  );
 });

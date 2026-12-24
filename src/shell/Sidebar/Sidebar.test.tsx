@@ -1,13 +1,14 @@
 import type * as DesignSystem from '@/design-system';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { Sidebar } from '@/shell/Sidebar';
 import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { useViewStore } from '@/core/store/view';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
-import { resetAllStores } from '@/test/testUtils';
-import { gridUnits } from '@/core/types';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { gridUnits, layoutId } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 // Mock child components to isolate Sidebar tests
 vi.mock('@/features/layers/components/ActiveLayerPanel', () => ({
@@ -157,6 +158,74 @@ describe('Sidebar', () => {
     });
   });
 
+  describe('drawer size group', () => {
+    const drawerHeader = () => screen.getByRole('button', { name: /^Grid size/ });
+
+    it('comes before the layers and the categories', () => {
+      render(<Sidebar />);
+
+      for (const id of ['active-layer-panel', 'layer-panel', 'categories-panel']) {
+        const position = drawerHeader().compareDocumentPosition(screen.getByTestId(id));
+        expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      }
+    });
+
+    it('opens on a layout with no bins', () => {
+      useLayoutStore.setState({ layout: createTestLayout() });
+      render(<Sidebar />);
+
+      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('opens on a layout with bins', () => {
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [createTestBin()] }) });
+      render(<Sidebar />);
+
+      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('stays open when the first bin is drawn', () => {
+      useLayoutStore.setState({ layout: createTestLayout() });
+      render(<Sidebar />);
+
+      act(() => {
+        useLayoutStore.setState({ layout: createTestLayout({ bins: [createTestBin()] }) });
+      });
+
+      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('stays open when a layout with bins becomes active', () => {
+      useLayoutStore.setState({ activeLayoutId: layoutId('empty'), layout: createTestLayout() });
+      render(<Sidebar />);
+
+      act(() => {
+        useLayoutStore.setState({
+          activeLayoutId: layoutId('with-bins'),
+          layout: createTestLayout({ bins: [createTestBin()] }),
+        });
+      });
+
+      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('stays closed when the reader closes it, also on another layout', () => {
+      useLayoutStore.setState({
+        activeLayoutId: layoutId('with-bins'),
+        layout: createTestLayout({ bins: [createTestBin()] }),
+      });
+      render(<Sidebar />);
+      fireEvent.click(drawerHeader());
+      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'false');
+
+      act(() => {
+        useLayoutStore.setState({ activeLayoutId: layoutId('empty'), layout: createTestLayout() });
+      });
+
+      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'false');
+    });
+  });
+
   describe('grid size controls', () => {
     it('renders Grid Size section', () => {
       render(<Sidebar />);
@@ -176,6 +245,20 @@ describe('Sidebar', () => {
 
       expect(screen.getByLabelText('Decrease Drawer depth in grid units')).toBeInTheDocument();
       expect(screen.getByLabelText('Increase Drawer depth in grid units')).toBeInTheDocument();
+    });
+
+    it('ties each size label to its field, and shows the height unit', () => {
+      render(<Sidebar />);
+
+      expect(screen.getByLabelText('Width (u)')).toBe(
+        screen.getByRole('spinbutton', { name: 'Drawer width in grid units' })
+      );
+      expect(screen.getByLabelText('Depth (u)')).toBe(
+        screen.getByRole('spinbutton', { name: 'Drawer depth in grid units' })
+      );
+      expect(screen.getByLabelText('Height (mm)')).toBe(
+        screen.getByRole('spinbutton', { name: 'Drawer height (mm)' })
+      );
     });
 
     it('renders height controls', () => {
@@ -240,7 +323,7 @@ describe('Sidebar', () => {
     });
 
     it('disables decrease width at minimum', () => {
-      useLayoutStore.getState().updateDrawer({ width: gridUnits(0.5) });
+      layoutCommands.updateDrawer({ width: gridUnits(0.5) });
 
       render(<Sidebar />);
 
@@ -248,7 +331,7 @@ describe('Sidebar', () => {
     });
 
     it('disables decrease depth at minimum', () => {
-      useLayoutStore.getState().updateDrawer({ depth: gridUnits(0.5) });
+      layoutCommands.updateDrawer({ depth: gridUnits(0.5) });
 
       render(<Sidebar />);
 
@@ -317,7 +400,7 @@ describe('Sidebar', () => {
     });
 
     it('shows edge controls when width is fractional', () => {
-      useLayoutStore.getState().updateDrawer({ width: gridUnits(10.5) });
+      layoutCommands.updateDrawer({ width: gridUnits(10.5) });
 
       render(<Sidebar />);
 
@@ -328,7 +411,7 @@ describe('Sidebar', () => {
     });
 
     it('shows edge controls when depth is fractional', () => {
-      useLayoutStore.getState().updateDrawer({ depth: gridUnits(8.5) });
+      layoutCommands.updateDrawer({ depth: gridUnits(8.5) });
 
       render(<Sidebar />);
 
@@ -339,7 +422,7 @@ describe('Sidebar', () => {
     });
 
     it('shows Left/Right buttons for fractional width', () => {
-      useLayoutStore.getState().updateDrawer({ width: gridUnits(10.5) });
+      layoutCommands.updateDrawer({ width: gridUnits(10.5) });
 
       render(<Sidebar />);
 
@@ -348,7 +431,7 @@ describe('Sidebar', () => {
     });
 
     it('shows Bottom/Top buttons for fractional depth', () => {
-      useLayoutStore.getState().updateDrawer({ depth: gridUnits(8.5) });
+      layoutCommands.updateDrawer({ depth: gridUnits(8.5) });
 
       render(<Sidebar />);
 
@@ -357,7 +440,7 @@ describe('Sidebar', () => {
     });
 
     it('changes fractional edge X position to start', () => {
-      useLayoutStore.getState().updateDrawer({ width: gridUnits(10.5) });
+      layoutCommands.updateDrawer({ width: gridUnits(10.5) });
 
       render(<Sidebar />);
 
@@ -367,7 +450,7 @@ describe('Sidebar', () => {
     });
 
     it('changes fractional edge Y position to start', () => {
-      useLayoutStore.getState().updateDrawer({ depth: gridUnits(8.5) });
+      layoutCommands.updateDrawer({ depth: gridUnits(8.5) });
 
       render(<Sidebar />);
 
@@ -378,6 +461,14 @@ describe('Sidebar', () => {
   });
 
   describe('physical units', () => {
+    it('puts Fit bins to your drawer in the Grid size group, not in Physical units', () => {
+      render(<Sidebar />);
+      const solver = screen.getByRole('button', { name: 'Fit bins to your drawer' });
+
+      expect(screen.getByRole('region', { name: 'Grid size' })).toContainElement(solver);
+      expect(screen.getByRole('region', { name: 'Physical units' })).not.toContainElement(solver);
+    });
+
     it('renders Physical Units section', () => {
       render(<Sidebar />);
 
@@ -388,6 +479,55 @@ describe('Sidebar', () => {
       render(<Sidebar />);
 
       expect(screen.getByLabelText('Grid unit X')).toBeInTheDocument();
+    });
+
+    it('offers Reset to Gridfinity standard only while a unit differs from it', () => {
+      render(<Sidebar />);
+      const units = screen.getByRole('region', { name: 'Physical units' });
+      const reset = (): HTMLElement | null =>
+        within(units).queryByRole('button', { name: 'Reset to Gridfinity standard' });
+      expect(reset()).not.toBeInTheDocument();
+
+      act(() => {
+        layoutCommands.setHeightUnitMm(7.5);
+      });
+      const button = reset();
+      expect(button).toBeInTheDocument();
+      expect(button).toBeEnabled();
+
+      if (button) fireEvent.click(button);
+      expect(useLayoutStore.getState().layout.heightUnitMm).toBe(7);
+      expect(reset()).not.toBeInTheDocument();
+    });
+
+    it('offers Reset to Gridfinity standard for a Y pitch that differs from X, and the reset squares the grid', () => {
+      render(<Sidebar />);
+      expect(
+        screen.queryByRole('button', { name: 'Reset to Gridfinity standard' })
+      ).not.toBeInTheDocument();
+
+      act(() => {
+        layoutCommands.setGridUnitMmY(40);
+      });
+      expect(useLayoutStore.getState().layout.gridUnitMm).toBe(42);
+      fireEvent.click(screen.getByRole('button', { name: 'Reset to Gridfinity standard' }));
+
+      expect(useLayoutStore.getState().layout.gridUnitMmY ?? 42).toBe(42);
+      expect(
+        screen.queryByRole('button', { name: 'Reset to Gridfinity standard' })
+      ).not.toBeInTheDocument();
+    });
+
+    it('keeps keyboard focus in Physical units after the reset takes the button away', () => {
+      render(<Sidebar />);
+      act(() => {
+        layoutCommands.setGridUnitMm(40);
+      });
+      const button = screen.getByRole('button', { name: 'Reset to Gridfinity standard' });
+      button.focus();
+      fireEvent.click(button);
+
+      expect(screen.getByLabelText('Grid unit X')).toHaveFocus();
     });
   });
 
@@ -427,6 +567,7 @@ describe('Sidebar', () => {
         '/gridfinity-baseplate-generator',
         '/gridfinity-calculator',
         '/gridfinity-sizes',
+        '/3d-printed-drawer-organizer',
         '/gridfinity-tool-drawer',
         '/gridfinity-kitchen-drawer',
         '/gridfinity-cutout-generator',

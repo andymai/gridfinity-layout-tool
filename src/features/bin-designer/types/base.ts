@@ -3,7 +3,7 @@ import {
   LID_MAGNET_DIAMETER_DEFAULT_MM,
   LID_MAGNET_EDGE_COUNT_DEFAULT,
 } from './lid';
-import type { LidAttachment, LidClickRails, LidMagnetConfig } from './lid';
+import type { LidClickRails, LidMagnetConfig, TrayAttachment } from './lid';
 import { GRIDFINITY } from '../constants/gridfinity';
 
 /**
@@ -136,7 +136,7 @@ export interface TrayBottomConfig {
   /** Nesting body: close the tapered underside at the print bed and open
    * the body floor into it. Absent preserves the original raised lid base. */
   readonly floorAtBed?: boolean;
-  readonly attachment: LidAttachment;
+  readonly attachment: TrayAttachment;
   /** Extra skirt depth (mm) to clear contents protruding from the bin below. */
   readonly extraHeightMm: number;
   readonly clickRails: LidClickRails;
@@ -241,6 +241,12 @@ export const DEFAULT_LIGHTWEIGHT_MODE: LightweightMode = 'interior';
  * 0.4mm walls.
  */
 export const UNDERSIDE_RELIEF_BORDER_MM = 3;
+
+/** Cross-web thickness that limits each underside bridge to half a cell. */
+export const UNDERSIDE_SUPPORT_RIB_MM = 1.2;
+
+/** Solid margin around each attachment hole in a hollowed foot. */
+export const HOLE_PAD_MARGIN_MM = 1.2;
 
 /**
  * How a bin's Gridfinity feet are joined to it.

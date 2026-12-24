@@ -33,7 +33,6 @@ import {
   COMMUNITY_PRINT_THUMB_MAX_EDGE_PX,
   COMMUNITY_PRINT_PRINTER_OTHER_MAX_LENGTH,
   COMMUNITY_PRINT_RANGES,
-  communityPrintId,
 } from './communityPrint';
 import { COMMUNITY_PRINTER_OTHER, COMMUNITY_PRINTERS, printerLabel } from './communityPrinters';
 
@@ -85,10 +84,37 @@ describe('printer list hygiene', () => {
     expect(printerLabel('bambu-x1c')).toBe('Bambu Lab X1 Carbon');
     expect(printerLabel('some-retired-id')).toBe('some-retired-id');
   });
-});
 
-describe('communityPrintId', () => {
-  it('pairs the design and author ids, matching the server response', () => {
-    expect(communityPrintId('abc123def456', 'f'.repeat(32))).toBe(`abc123def456:${'f'.repeat(32)}`);
+  it('keeps every printer id that a stored print can reference', () => {
+    const ids = COMMUNITY_PRINTERS.map((printer) => printer.id);
+    const storedIds = [
+      'bambu-a1',
+      'bambu-a1-mini',
+      'bambu-p1p',
+      'bambu-p1s',
+      'bambu-x1c',
+      'bambu-h2d',
+      'prusa-mk3s',
+      'prusa-mk4',
+      'prusa-mini',
+      'prusa-xl',
+      'prusa-core-one',
+      'creality-ender3',
+      'creality-ender3-v3',
+      'creality-k1',
+      'creality-k2',
+      'elegoo-neptune4',
+      'elegoo-centauri-carbon',
+      'anycubic-kobra',
+      'sovol-sv06',
+      'qidi-plus4',
+      'voron-trident',
+      'voron-24',
+      'ratrig-vcore',
+      'other',
+    ];
+    for (const id of storedIds) {
+      expect(ids).toContain(id);
+    }
   });
 });

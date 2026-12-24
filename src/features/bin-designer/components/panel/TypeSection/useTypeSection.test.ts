@@ -13,7 +13,11 @@ const setStyle = (partial: Partial<typeof DEFAULT_TEXT_STYLE_DEFAULTS>) =>
 
 describe('useTypeSection', () => {
   beforeEach(() => {
-    useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS }, ui: { ...DEFAULT_UI_STATE } });
+    useDesignerStore.setState((s) => ({
+      params: { ...DEFAULT_BIN_PARAMS },
+      ui: { ...DEFAULT_UI_STATE },
+      generation: { ...s.generation, mesh: null },
+    }));
   });
 
   it('derives the active preset from the fields rather than a stored id', () => {
@@ -53,7 +57,11 @@ describe('useTypeSection', () => {
 
 describe('useTypeSection stem fix', () => {
   beforeEach(() => {
-    useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS }, ui: { ...DEFAULT_UI_STATE } });
+    useDesignerStore.setState((s) => ({
+      params: { ...DEFAULT_BIN_PARAMS },
+      ui: { ...DEFAULT_UI_STATE },
+      generation: { ...s.generation, mesh: null },
+    }));
   });
 
   it('reaches for the heavier cut first, since it moves no caption', () => {
@@ -72,8 +80,20 @@ describe('useTypeSection stem fix', () => {
     expect(useDesignerStore.getState().params.textDefaults.autoTracking).toBe(true);
   });
 
+  const stem = (typeStem: Record<string, unknown>) =>
+    useDesignerStore.setState({
+      generation: {
+        ...useDesignerStore.getState().generation,
+        status: 'complete',
+        builtEpoch: useDesignerStore.getState().generation.epoch,
+        mesh: { typeStem: { minStemMm: 0.3, fontSizeMm: 4, ...typeStem } },
+      },
+    } as never);
+  const exhausted = { font: 'barlow-condensed', autoTracking: true } as const;
+
   it('grows the type only once the cheaper moves are exhausted', () => {
-    setStyle({ font: 'barlow-condensed', autoTracking: true, sizeMode: 'auto', fixedSize: 4 });
+    setStyle({ ...exhausted, sizeMode: 'auto', fixedSize: 4 });
+    stem({ roomMm: 12, minRoomMm: 12 });
     const { result } = renderHook(() => useTypeSection());
     act(() => result.current.handlers.fixStem());
     const after = useDesignerStore.getState().params.textDefaults;
@@ -81,6 +101,149 @@ describe('useTypeSection stem fix', () => {
     expect(after.fixedSize).toBeGreaterThan(4);
     // The floor moves with it, or auto-fit could still drop back below it.
     expect(after.minFontSize).toBe(after.fixedSize);
+  });
+
+  it('stops the smallest size at the tightest caption room, so no caption drops', () => {
+    setStyle({ ...exhausted, sizeMode: 'fixed', fixedSize: 6, minFontSize: 3 });
+    stem({ roomMm: 12, minRoomMm: 4.86 });
+    const { result } = renderHook(() => useTypeSection());
+    act(() => result.current.handlers.fixStem());
+    const after = useDesignerStore.getState().params.textDefaults;
+    expect(after.fixedSize).toBe(9);
+    expect(after.minFontSize).toBe(4.8);
+  });
+
+  it('offers no size step while another caption prints in a room under the smallest size', () => {
+    setStyle({ ...exhausted, sizeMode: 'fixed', fixedSize: 3, minFontSize: 5 });
+    stem({ roomMm: 12, minRoomMm: 4 });
+    const { result } = renderHook(() => useTypeSection());
+    expect(result.current.state.stemFixAction).toBeNull();
+    expect(result.current.state.stemOtherCaptionFull).toBe(true);
+    const before = useDesignerStore.getState().params;
+    act(() => result.current.handlers.fixStem());
+    expect(useDesignerStore.getState().params).toBe(before);
+  });
+
+  it('never lowers a smallest size the user set', () => {
+    setStyle({ ...exhausted, sizeMode: 'fixed', fixedSize: 6, minFontSize: 5 });
+    stem({ roomMm: 12, minRoomMm: 4 });
+    const { result } = renderHook(() => useTypeSection());
+    act(() => result.current.handlers.fixStem());
+    expect(useDesignerStore.getState().params.textDefaults.minFontSize).toBe(5);
+  });
+
+  it('deepens the tab when the caption already fills it, lifting a set shelf height', () => {
+    setStyle({ ...exhausted });
+    useDesignerStore.setState((s) => ({
+      params: { ...s.params, label: { ...s.params.label, depth: 8, height: 10 } },
+    }));
+    stem({ roomMm: 4, minRoomMm: 4, fontSizeMm: 4, atRoom: true, deeperTabMm: 12 });
+    const { result } = renderHook(() => useTypeSection());
+    expect(result.current.state.stemFixAction).toBe('deeperTabs');
+    const before = useDesignerStore.getState().params.textDefaults;
+    act(() => result.current.handlers.fixStem());
+    const after = useDesignerStore.getState().params;
+    expect(after.label.depth).toBe(12);
+    expect(after.label.height).toBe(13);
+    expect(after.textDefaults).toEqual(before);
+  });
+
+  it('raises a fixed size below the grown caption with the depth, in one undo step', () => {
+    setStyle({ ...exhausted, sizeMode: 'fixed', fixedSize: 5 });
+    useDesignerStore.setState((s) => ({
+      params: { ...s.params, label: { ...s.params.label, depth: 8 } },
+    }));
+    stem({ roomMm: 4, minRoomMm: 4, fontSizeMm: 4, atRoom: true, deeperTabMm: 12 });
+    const { result } = renderHook(() => useTypeSection());
+    const past = useDesignerStore.getState().history.past.length;
+    act(() => result.current.handlers.fixStem());
+    const after = useDesignerStore.getState();
+    expect(after.params.label.depth).toBe(12);
+    expect(after.params.textDefaults.fixedSize).toBe(6);
+    expect(after.history.past).toHaveLength(past + 1);
+    act(() => useDesignerStore.getState().undo());
+    const undone = useDesignerStore.getState().params;
+    expect(undone.label.depth).toBe(8);
+    expect(undone.textDefaults.fixedSize).toBe(5);
+  });
+
+  it("raises the label's own size ceiling with the depth, and leaves the design's sizes", () => {
+    setStyle({ ...exhausted });
+    useDesignerStore.setState((s) => ({
+      params: {
+        ...s.params,
+        label: { ...s.params.label, depth: 8, textStyle: { fontSizeOverride: 5 } },
+      },
+    }));
+    const defaults = useDesignerStore.getState().params.textDefaults;
+    stem({ roomMm: 4, minRoomMm: 4, fontSizeMm: 4, atRoom: true, deeperTabMm: 12 });
+    const { result } = renderHook(() => useTypeSection());
+    act(() => result.current.handlers.fixStem());
+    const after = useDesignerStore.getState().params;
+    expect(after.label.depth).toBe(12);
+    expect(after.label.textStyle).toEqual({ fontSizeOverride: 6 });
+    expect(after.textDefaults).toEqual(defaults);
+  });
+
+  it('holds the deeper tab while a build runs, whose measurement may differ', () => {
+    setStyle({ ...exhausted });
+    useDesignerStore.setState((s) => ({
+      params: { ...s.params, label: { ...s.params.label, depth: 8 } },
+    }));
+    stem({ roomMm: 4, minRoomMm: 4, fontSizeMm: 4, atRoom: true, deeperTabMm: 12 });
+    act(() => useDesignerStore.getState().setGenerationStatus('generating'));
+    const { result } = renderHook(() => useTypeSection());
+    expect(result.current.state.stemFixAction).toBe('deeperTabs');
+    expect(result.current.state.stemFixDisabled).toBe(true);
+    act(() => result.current.handlers.fixStem());
+    expect(useDesignerStore.getState().params.label.depth).toBe(8);
+  });
+
+  it('holds the measured fixes after an edit that has not built yet', () => {
+    setStyle({ ...exhausted });
+    useDesignerStore.setState((s) => ({
+      params: { ...s.params, label: { ...s.params.label, depth: 8 } },
+    }));
+    stem({ roomMm: 4, minRoomMm: 4, fontSizeMm: 4, atRoom: true, deeperTabMm: 12 });
+    const built = useDesignerStore.getState().generation.epoch;
+    act(() =>
+      useDesignerStore.setState((s) => ({ generation: { ...s.generation, epoch: built + 1 } }))
+    );
+    const { result } = renderHook(() => useTypeSection());
+    expect(result.current.state.stemFixDisabled).toBe(true);
+    act(() => result.current.handlers.fixStem());
+    expect(useDesignerStore.getState().params.label.depth).toBe(8);
+
+    setStyle({ ...exhausted, sizeMode: 'auto', fixedSize: 4 });
+    stem({ roomMm: 12, minRoomMm: 12 });
+    act(() =>
+      useDesignerStore.setState((s) => ({ generation: { ...s.generation, epoch: built + 2 } }))
+    );
+    expect(result.current.state.stemFixAction).toBe('size');
+    expect(result.current.state.stemFixDisabled).toBe(true);
+    act(() => result.current.handlers.fixStem());
+    expect(useDesignerStore.getState().params.textDefaults.sizeMode).toBe('auto');
+  });
+
+  it('never offers a depth the tabs already reach, from a measurement of an older build', () => {
+    setStyle({ ...exhausted });
+    useDesignerStore.setState((s) => ({
+      params: { ...s.params, label: { ...s.params.label, depth: 14 } },
+    }));
+    stem({ roomMm: 4, minRoomMm: 4, fontSizeMm: 4, atRoom: true, deeperTabMm: 12 });
+    const { result } = renderHook(() => useTypeSection());
+    expect(result.current.state.stemFixAction).toBeNull();
+  });
+
+  it('offers no move for a caption that fills a host which cannot grow', () => {
+    setStyle({ ...exhausted });
+    stem({ roomMm: 4, minRoomMm: 4, fontSizeMm: 4, atRoom: true });
+    const { result } = renderHook(() => useTypeSection());
+    expect(result.current.state.stemFixAction).toBeNull();
+    expect(result.current.state.stemOtherCaptionFull).toBe(false);
+    const before = useDesignerStore.getState().params;
+    act(() => result.current.handlers.fixStem());
+    expect(useDesignerStore.getState().params).toBe(before);
   });
 
   const measured = (minStemMm: number, nozzleSizeMm: number) => {
@@ -111,7 +274,11 @@ describe('useTypeSection stem fix', () => {
 
 describe('useTypeSection specimen', () => {
   beforeEach(() => {
-    useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS }, ui: { ...DEFAULT_UI_STATE } });
+    useDesignerStore.setState((s) => ({
+      params: { ...DEFAULT_BIN_PARAMS },
+      ui: { ...DEFAULT_UI_STATE },
+      generation: { ...s.generation, mesh: null },
+    }));
   });
 
   it("previews the design's own caption rather than a canned sample", () => {
@@ -144,7 +311,11 @@ describe('useTypeSection specimen', () => {
 
 describe('useTypeSection stem fix naming', () => {
   beforeEach(() => {
-    useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS }, ui: { ...DEFAULT_UI_STATE } });
+    useDesignerStore.setState((s) => ({
+      params: { ...DEFAULT_BIN_PARAMS },
+      ui: { ...DEFAULT_UI_STATE },
+      generation: { ...s.generation, mesh: null },
+    }));
   });
 
   it('names the move it will make, so the button is not a blind "fix it"', () => {

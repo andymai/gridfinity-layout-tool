@@ -1,7 +1,7 @@
 ---
 title: Gridfinity Drawer Sizes and Planner
 description: Find Gridfinity drawer layouts for common drawer units, or measure any drawer to size the planner and baseplate generator.
-lastmod: 2026-10-15
+lastmod: 2026-12-22
 keywords: gridfinity drawers, gridfinity drawer sizes, gridfinity drawer organizer, gridfinity ikea, gridfinity ikea drawer, gridfinity tool chest, gridfinity toolbox, gridfinity drawer planner
 schema: Article
 breadcrumbs:
@@ -45,6 +45,8 @@ These common drawers have dedicated pages with the details needed to plan a Grid
 Listed drawers link to their own page, where the measurements and caveats live. Measure the inside of your own drawer anyway, because units vary.
 
 ## Drawers and tool chests not listed
+
+For bin sizes and an example layout, see the [Gridfinity toolbox and tool drawer guide](/gridfinity-tool-drawer).
 
 Anything not listed should be measured and sized with the calculator here. Husky and Harbor Freight tool chests come in many models with different drawer sizes, so there is no single grid for either brand.
 
@@ -107,6 +109,7 @@ Measure the drawer's inside surfaces, not its front panel. Add the inside height
 
 ## More Gridfinity guides
 
+- [Make a 3D printed drawer organizer](/3d-printed-drawer-organizer)
 - [Plan Gridfinity for kitchen drawers](/gridfinity-kitchen-drawer)
 - [Plan Gridfinity for tool drawers](/gridfinity-tool-drawer)
 - [Use the full Gridfinity calculator and see the math](/gridfinity-calculator)

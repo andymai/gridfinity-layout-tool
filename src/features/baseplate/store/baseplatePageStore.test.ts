@@ -1,6 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { isPreviewShowing, setBaseplatePreview, useBaseplatePageStore } from './baseplatePageStore';
+import {
+  hoveredPart,
+  isPreviewShowing,
+  selectedPart,
+  setBaseplatePreview,
+  useBaseplatePageStore,
+} from './baseplatePageStore';
 import type { PieceMeshEntry } from './baseplatePageStore';
 import type { BaseplateTiling } from '../types/tiling';
 
@@ -14,6 +20,9 @@ describe('baseplatePageStore', () => {
       splitViewMode: 'assembled',
       hoveredPieceLabel: null,
       selectedPieceLabel: null,
+      hoveredZone: null,
+      selectedZone: null,
+      keptFailure: null,
     });
   });
 
@@ -50,6 +59,56 @@ describe('baseplatePageStore', () => {
     });
   });
 
+  describe('the hovered and the selected part', () => {
+    const store = () => useBaseplatePageStore.getState();
+
+    it('is one part, a piece or not', () => {
+      store().setSelectedPart('padding:left');
+      expect(selectedPart(store())).toBe('padding:left');
+      store().setSelectedPieceLabel('A1');
+      expect(selectedPart(store())).toBe('piece:A1');
+      store().setSelectedPart('grid');
+      expect([selectedPart(store()), store().selectedPieceLabel]).toEqual(['grid', null]);
+      store().setSelectedPart(null);
+      expect(selectedPart(store())).toBeNull();
+    });
+
+    it('hovers in the same way', () => {
+      store().setHoveredPart('padding:back');
+      store().setHoveredPieceLabel('B2');
+      expect(hoveredPart(store())).toBe('piece:B2');
+      store().setHoveredPieceLabel(null);
+      expect(hoveredPart(store())).toBeNull();
+    });
+
+    it('stays through a rebuild, unless the part is gone', () => {
+      const split = (...labels: string[]) =>
+        ({
+          isSplit: true,
+          pieces: labels.map((label) => ({ label })),
+        }) as unknown as BaseplateTiling;
+      const meshes = (...labels: string[]) => labels.map((label) => ({ label }) as PieceMeshEntry);
+      store().setSelectedPart('grid');
+      store().setTiling(split('A1', 'B1'));
+      expect(selectedPart(store())).toBeNull();
+
+      store().setSelectedPart('padding:left');
+      store().setTiling(split('A1', 'B1'));
+      expect(selectedPart(store())).toBe('padding:left');
+
+      store().setSelectedPart('piece:B1');
+      store().setHoveredPart('piece:A1');
+      store().setTiling(split('A1', 'B1'));
+      store().setPieceMeshes([]);
+      store().setPieceMeshes(meshes('A1', 'B1'));
+      expect([hoveredPart(store()), selectedPart(store())]).toEqual(['piece:A1', 'piece:B1']);
+      store().setTiling(split('A1'));
+      expect([hoveredPart(store()), selectedPart(store())]).toEqual(['piece:A1', null]);
+      store().setTiling(null);
+      expect(hoveredPart(store())).toBeNull();
+    });
+  });
+
   describe('setGenerationStatus', () => {
     it('transitions from idle to generating', () => {
       useBaseplatePageStore.getState().setGenerationStatus('generating');
@@ -70,6 +129,20 @@ describe('baseplatePageStore', () => {
       useBaseplatePageStore.getState().setGenerationStatus('generating');
       useBaseplatePageStore.getState().setGenerationStatus('idle');
       expect(useBaseplatePageStore.getState().generation.status).toBe('idle');
+    });
+  });
+
+  describe('keepPlateAfterFailure', () => {
+    it('reads complete with the failure kept, until the next build starts', () => {
+      const store = useBaseplatePageStore.getState();
+      store.setGenerationStatus('generating');
+      store.keepPlateAfterFailure('Fuse failed');
+      expect(useBaseplatePageStore.getState()).toMatchObject({
+        generation: { status: 'complete' },
+        keptFailure: 'Fuse failed',
+      });
+      useBaseplatePageStore.getState().setGenerationStatus('generating');
+      expect(useBaseplatePageStore.getState().keptFailure).toBeNull();
     });
   });
 
@@ -404,6 +477,39 @@ describe('baseplatePageStore', () => {
 
       setBaseplatePreview(null);
       expect(useBaseplatePageStore.getState().previewGridShift).toBeNull();
+      useBaseplatePageStore.getState().setGenerationStatus('generating');
+      expect(useBaseplatePageStore.getState().buildSource).toBe('live');
+    });
+  });
+
+  describe('low-profile preview', () => {
+    beforeEach(() => {
+      useBaseplatePageStore.getState().clearPreview();
+    });
+
+    it('sets a proposed low-profile base with the other values, and clears it with them', () => {
+      useBaseplatePageStore.getState().setPreview(null, { x: 3, y: 0 }, true);
+      expect(useBaseplatePageStore.getState().previewLowProfile).toBe(true);
+      expect(useBaseplatePageStore.getState().previewGridShift).toEqual({ x: 3, y: 0 });
+
+      useBaseplatePageStore.getState().clearPreview();
+      expect(useBaseplatePageStore.getState().previewLowProfile).toBeNull();
+      expect(isPreviewShowing(useBaseplatePageStore.getState())).toBe(false);
+    });
+
+    it('counts a low-profile value alone as a preview, off as well as on', () => {
+      setBaseplatePreview(null, null, false);
+      expect(useBaseplatePageStore.getState().previewLowProfile).toBe(false);
+      expect(isPreviewShowing(useBaseplatePageStore.getState())).toBe(true);
+      useBaseplatePageStore.getState().setGenerationStatus('generating');
+      expect(useBaseplatePageStore.getState().buildSource).toBe('preview');
+
+      setBaseplatePreview(null, null, true);
+      expect(useBaseplatePageStore.getState().previewLowProfile).toBe(true);
+
+      setBaseplatePreview(null);
+      expect(useBaseplatePageStore.getState().previewLowProfile).toBeNull();
+      expect(isPreviewShowing(useBaseplatePageStore.getState())).toBe(false);
       useBaseplatePageStore.getState().setGenerationStatus('generating');
       expect(useBaseplatePageStore.getState().buildSource).toBe('live');
     });

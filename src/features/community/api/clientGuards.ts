@@ -148,9 +148,12 @@ export interface CommunityCapabilities {
   publishEnabled: boolean;
   printsEnabled: boolean;
   requireDescription: boolean;
+  describeEnabled: boolean;
 }
 
-export function isCapabilities(value: unknown): value is CommunityCapabilities {
+export function isCapabilities(
+  value: unknown
+): value is Omit<CommunityCapabilities, 'describeEnabled'> & { describeEnabled?: unknown } {
   return (
     isRecord(value) &&
     typeof value.publishEnabled === 'boolean' &&

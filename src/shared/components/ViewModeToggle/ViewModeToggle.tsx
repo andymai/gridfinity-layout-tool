@@ -47,7 +47,7 @@ export function ViewModeToggle({
 
   const selectedClass = (isSelected: boolean): string =>
     isSelected
-      ? 'bg-accent text-on-dark'
+      ? 'bg-accent text-on-accent'
       : 'text-content-secondary hover:text-content hover:bg-surface-secondary';
 
   return (

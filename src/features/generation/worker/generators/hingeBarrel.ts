@@ -20,9 +20,8 @@
  *
  * Everything is built CANONICALLY: the axis runs along X, the hinge wall is
  * the +Y one, and every section is drawn in YZ and extruded along X — the
- * idiom CLAUDE.md gotcha #12 recommends precisely because it has no origin to
- * get backwards. {@link HingeFrame.rotationDeg} maps that onto the wall the
- * user chose, once, at the end.
+ * one idiom that has no origin to get backwards. {@link HingeFrame.rotationDeg}
+ * maps that onto the wall the user chose, once, at the end.
  *
  * The one number a caller supplies is its own outer-face position, because the
  * bin and the lid measure from different origins. Both then get the same axis,

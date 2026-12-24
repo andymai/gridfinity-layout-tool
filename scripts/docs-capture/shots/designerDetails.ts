@@ -6,7 +6,7 @@ import { label } from '../labels';
 import { DESKTOP, frameAround, pad, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
 import { designerReady, openDesigner, partBox, setDesign } from './apps';
-import { gridArea } from './layoutEditor';
+import { cellCenter, gridArea } from './layoutEditor';
 import type { Params } from './apps';
 
 /** The designer's settings panel, below the app header. */
@@ -1854,15 +1854,26 @@ const placeInLayout: Shot = {
       CLIP_WIDTH / area.width
     );
     await s.ui.hideCursor();
-    const placed = page.locator('[data-bin-id]', { hasText: 'Battery caddy' }).first();
-    await s.until(placed);
+    await s.until(page.locator('[data-placement-ghost]'));
     await page.waitForTimeout(800);
     await s.ui.warm(30);
     const view = windowOf(s);
     const grid = pad(await gridArea(s, DESK_DRAWER.width, DESK_DRAWER.depth), 16, view);
-    await s.take(frameAround(grid, 0, 4 / 3, view), async () => {
+    const bar = await s.box(page.locator('[data-placement-bar]'));
+    // Battery caddy is 2x2: its first free spot is columns 5 and 6, and Erasers blocks column 3.
+    const start = await cellCenter(s, 5, 1);
+    const blocked = await cellCenter(s, 3, 2);
+    const free = await cellCenter(s, 5, 3);
+    await s.ui.park(...start);
+    await s.take(frameAround(union(grid, bar), 0, 4 / 3, view), async () => {
+      await s.ui.hold(0.8);
+      await s.ui.moveTo(...blocked);
+      await s.ui.hold(1);
+      await s.ui.clickAt(...free);
       s.poster();
-      await s.ui.hold(2.2);
+      await s.ui.hold(1.2);
+      await s.ui.click(page.getByRole('button', { name: label('common.done'), exact: true }));
+      await s.ui.hold(1.6);
     });
   },
 };
@@ -1919,6 +1930,129 @@ const createVariant: Shot = {
       s.poster();
       await s.ui.hold(2.2);
     });
+  },
+};
+
+const exportSeveral: Shot = {
+  id: 'printing-file-formats-several-designs',
+  kind: 'still',
+  async take(s) {
+    await seedLibrary(s, [
+      { name: 'Clothes pegs', params: { width: 2, depth: 2, height: 4 } },
+      { name: 'Toothpicks', params: { width: 1, depth: 1, height: 4, compartments: cells(12, 1) } },
+      { name: 'Whisks', params: { width: 2, depth: 9, height: 5 } },
+      { name: 'Spice jars', params: { width: 3, depth: 2, height: 6, compartments: cells(3, 2) } },
+      {
+        name: 'Tea bags',
+        params: {
+          width: 4,
+          depth: 2,
+          height: 5,
+          compartments: cells(4, 1),
+          lid: { enabled: true },
+        },
+      },
+      {
+        name: 'Cutlery',
+        params: {
+          width: 4,
+          depth: 5,
+          height: 5,
+          compartments: cells(4, 1),
+          base: { style: 'magnet', magnetDiameter: 6, magnetDepth: 2 },
+        },
+      },
+    ]);
+    const steps = [
+      'binDesigner.openDesignList',
+      'binDesigner.select',
+      'binDesigner.bulk.selectAll',
+      'binDesigner.bulk.export',
+    ] as const;
+    for (const key of steps) {
+      const button = s.page.getByRole('button', { name: label(key), exact: true }).last();
+      await s.until(button);
+      await button.click({ force: true });
+      await s.ui.warm(20);
+    }
+    const dialog = s.page.getByRole('dialog').last();
+    await dialog.getByRole('radio', { name: '3MF', exact: true }).click();
+    await s.page.mouse.move(0, 0);
+    await s.ui.hideCursor();
+    await s.ui.warm(20);
+    await s.still(await s.box(dialog));
+  },
+};
+
+const magnets = { style: 'magnet', magnetDiameter: 6, magnetDepth: 2 };
+
+const KITCHEN: readonly LibraryDesign[] = [
+  {
+    name: 'Whisks',
+    params: {
+      width: 2,
+      depth: 4,
+      height: 6,
+      wallThickness: 1.6,
+      base: { ...magnets, stackingLip: false },
+      scoop: { enabled: true },
+    },
+  },
+  { name: 'Tea bags', params: { width: 2, depth: 2, height: 6, compartments: cells(2, 2) } },
+  { name: 'Corkscrews', params: { width: 1, depth: 3, height: 3 } },
+  { name: 'Coasters', params: { width: 3, depth: 3, height: 4, base: { style: 'flat' } } },
+  {
+    name: 'Measuring spoons',
+    params: { width: 1, depth: 4, height: 4, compartments: cells(1, 2), base: magnets },
+  },
+  { name: 'Clips', params: { width: 1, depth: 1, height: 4 } },
+];
+
+const copySettings: Shot = {
+  id: 'designer-save-and-reuse-copy-settings',
+  kind: 'still',
+  async take(s) {
+    await seedLibrary(s, KITCHEN);
+    await s.page
+      .getByRole('button', { name: label('binDesigner.settingsSync.action') })
+      .first()
+      .click({ force: true });
+    await s.page
+      .getByRole('menuitem', { name: label('binDesigner.settingsSync.toOthers') })
+      .click();
+    const dialog = s.page.getByRole('dialog').first();
+    await s.until(dialog.getByRole('checkbox', { name: /Clips/ }));
+    for (const name of ['Tea bags', 'Corkscrews', 'Coasters', 'Measuring spoons']) {
+      await dialog.getByRole('checkbox', { name: new RegExp(name) }).click();
+    }
+    await s.page.mouse.move(0, 0);
+    await s.ui.hideCursor();
+    await s.ui.warm(20);
+    await s.still(await s.box(dialog));
+  },
+};
+
+const exportSizes: Shot = {
+  id: 'printing-file-formats-several-sizes',
+  kind: 'still',
+  async take(s) {
+    await openDesigner(s, 'Spice jars', {
+      width: 2,
+      depth: 2,
+      height: 3,
+      base: { halfSockets: true },
+    });
+    const open = s.page.getByRole('button', { name: label('binDesigner.exportBinAsStl') }).first();
+    await s.until(open);
+    await open.click({ force: true });
+    const dialog = s.page.getByRole('dialog').last();
+    await s.until(dialog);
+    await dialog.getByRole('radio', { name: label('binDesigner.sizeSet.several') }).click();
+    await dialog.getByRole('radio', { name: '3MF', exact: true }).click();
+    await s.page.mouse.move(0, 0);
+    await s.ui.hideCursor();
+    await s.ui.warm(20);
+    await s.still(await s.box(dialog));
   },
 };
 
@@ -2000,7 +2134,10 @@ export const DESIGNER_DETAILS: readonly Shot[] = [
   library,
   versions,
   createVariant,
+  copySettings,
   variant,
+  exportSeveral,
+  exportSizes,
   examples,
   setDefault,
   placeInLayout,

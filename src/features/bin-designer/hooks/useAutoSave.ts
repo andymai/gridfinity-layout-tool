@@ -15,15 +15,7 @@ import {
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '../store';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
-import {
-  upsertRegistryEntry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
-  registryKnifeRestFields,
-} from '../store/customBinRegistry';
+import { registerDesign } from '../store/customBinRegistry';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import {
   holdUnsavedEdit,
@@ -184,6 +176,14 @@ export function useAutoSave(): void {
           return 'gone';
         }
 
+        // Not tied to the session: a design that reopens after the designer closed
+        // during this write is not loaded again, so it would keep the old name.
+        const editor = useDesignerStore.getState();
+        const { name, renamedFrom } = result.value;
+        if (editor.currentDesignId === designId && editor.designName === renamedFrom) {
+          editor.setDesignName(name);
+        }
+
         // A write that lands after another design opened, or after this one was
         // reopened from storage, must not vouch for what the editor holds now.
         if (writeSession === session.current.id) {
@@ -193,20 +193,7 @@ export function useAutoSave(): void {
           setActiveDesignId(result.value.id);
         }
         // Sync lightweight ref to registry for Layout Planner
-        upsertRegistryEntry({
-          id: result.value.id,
-          name: result.value.name,
-          width: paramsToSave.width,
-          depth: paramsToSave.depth,
-          height: paramsToSave.height,
-          ...registryEdgeFields(paramsToSave),
-          ...registryHeightFields(paramsToSave),
-          ...registryOverhangFields(paramsToSave),
-          ...registrySplitFields(paramsToSave),
-          ...registrySlantFields(paramsToSave),
-          ...registryKnifeRestFields(paramsToSave),
-          updatedAt: result.value.updatedAt,
-        });
+        registerDesign(result.value);
         // Notify design-linking to auto-sync linked bins
         emitSyncEvent({
           type: 'design-saved',
@@ -327,9 +314,13 @@ export function useAutoSave(): void {
     // The loaded design's params are already persisted in IndexedDB.
     if (currentDesignId !== lastDesignId.current) {
       lastDesignId.current = currentDesignId;
-      lastSavedParams.current = params;
       lastSavedConfig.current = exportFileNameConfig;
-      return;
+      // A first save can store the record and then fail to write a later edit.
+      if (!currentDesignId || !takesHeldEdit(currentDesignId, params, exportFileNameConfig)) {
+        lastSavedParams.current = params;
+        return;
+      }
+      lastSavedParams.current = null;
     }
 
     // Only auto-save existing designs — new designs require explicit save

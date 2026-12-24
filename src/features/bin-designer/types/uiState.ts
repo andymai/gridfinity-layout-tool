@@ -4,9 +4,10 @@ import type { InteriorCard } from './interior';
 import type { HistoryEntry, SplitPieceMeshEntry } from './generation';
 import type { AssemblyPartType } from '@/shared/types/assembly';
 import type { OverhangHighlightSide } from './walls';
-import type { MeasurePoint } from '@/features/bin-designer/utils/measure3d';
+import type { MeasureState } from '@/shared/components/preview/measure/measureControl';
 import type { BodyTypeMemory } from './bodyTypeMemory';
 import type { ScanLaunchSource } from '@/core/store/scanLaunch';
+import type { SizeRanges } from './sizeRanges';
 
 /** Where a "Scan a tool" dialog was opened from, reported with `scan_opened`. */
 export type ScanSource =
@@ -72,6 +73,9 @@ export type DesignerSelection =
 /** View mode for split bin preview: assembled (no gaps) or exploded (gaps between pieces). */
 export type SplitViewMode = 'assembled' | 'exploded';
 
+/** A part that comes off the bin, so the bin is still whole without it. */
+export type HideablePart = 'lid' | 'feet' | 'rest';
+
 /**
  * Which part the cutout editor is drawing on.
  *
@@ -79,21 +83,25 @@ export type SplitViewMode = 'assembled' | 'exploded';
  * are measured in different frames — which is why they are separate arrays rather
  * than one tagged list. See `@/shared/utils/lidCutoutPlan`.
  */
-export type CutoutTarget = 'bin' | 'lid';
+export type CutoutTarget = 'bin' | 'lid' | 'raised';
 
-/** UI state for the designer page */
-/** Which quantity the 3D measuring tool reports. */
-export type MeasureMode = 'points' | 'thickness';
+export interface SettingsSyncAsked {
+  readonly sourceId: string;
+  /** Null for the ticks that the dialog starts with by itself. */
+  readonly ticked: readonly string[] | null;
+}
 
-export interface MeasureState {
-  /** Whether the tool owns pointer picks in the preview. */
-  readonly active: boolean;
-  readonly mode: MeasureMode;
-  /**
-   * Placed points, world mm. Empty, one (awaiting the second pick), or two.
-   * A third pick starts a new measurement rather than growing the list.
-   */
-  readonly points: readonly MeasurePoint[];
+export interface SettingsSyncOpened {
+  readonly way:
+    | 'header'
+    | 'panel'
+    | 'hint'
+    | 'command_palette'
+    | 'library_menu'
+    | 'library_select'
+    | 'ask_ai';
+  /** `from`: the open design takes the settings of a design that the maker picks. */
+  readonly direction: 'to' | 'from';
 }
 
 export interface DesignerUIState {
@@ -107,9 +115,23 @@ export interface DesignerUIState {
    */
   readonly returnCategory: DesignerCategory | null;
   readonly exportDialogOpen: boolean;
+  /** The split that the export dialog shows until the reader changes it or closes the dialog. */
+  readonly exportSplit: boolean | null;
+  /** The split box as the maker last set it. It holds after the dialog closes. */
+  readonly exportSplitChoice: boolean | null;
+  readonly exportSizes: SizeRanges | null;
+  readonly batchExport: {
+    readonly designIds: readonly string[];
+    readonly format: ExportFileFormat;
+  } | null;
   readonly designListOpen: boolean;
   /** Whether the version-history dialog is open. */
   readonly versionsOpen: boolean;
+  /** The designs that start selected while the copy-settings dialog is open; null while it is closed. */
+  readonly settingsSyncTargets: readonly string[] | null;
+  readonly settingsSyncAsked: SettingsSyncAsked | null;
+  /** How the copy-settings dialog was opened; null while it is closed. */
+  readonly settingsSyncOpened: SettingsSyncOpened | null;
   readonly wireframeMode: boolean;
   /** Whether half-bin mode is enabled (0.5 grid unit increments for width/depth) */
   readonly halfGridMode: boolean;
@@ -256,6 +278,14 @@ export interface DesignerUIState {
   readonly pinnedCompartmentId: number | null;
   /** The grid the pin was made on: a new grid, or another design, has new cells and drops the pin. */
   readonly pinnedCompartmentCells: readonly number[] | null;
+  /** The part of the bin under the pointer in the 3D preview, by its `BinPart` key. */
+  readonly hoveredPartKey: string | null;
+  /** The part of the bin that a click in the 3D preview chose. */
+  readonly selectedPartKey: string | null;
+  /** Loose parts that the 3D preview leaves out. Pictures and print files still have them. */
+  readonly hiddenParts: readonly HideablePart[];
+  /** The user turned the cutouts of the dividers on or off, so nothing else does it for them. */
+  readonly interiorCutoutChosen: boolean;
   /** Draw every compartment's sizes in the 3D preview at once. */
   readonly showAllCompartmentSizes: boolean;
   /**
@@ -275,7 +305,7 @@ export interface DesignerUIState {
   readonly labelFocusCompartmentId: number | null;
   /**
    * Drawn compartment selected in the Bento workspace, by compartment id.
-   * IDs renumber on every mutation (gotcha #6): actions return the
+   * IDs renumber on every mutation: actions return the
    * post-normalization id and the workspace re-selects from that return
    * value; consumers must treat an id that is no longer drawn as null.
    */

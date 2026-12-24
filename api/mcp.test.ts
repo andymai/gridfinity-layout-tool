@@ -10,17 +10,30 @@ import { Client as LegacyClient } from '@modelcontextprotocol/sdk/client/index.j
 import { StreamableHTTPClientTransport as LegacyTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as AgentModule from './_lib/agent/index.js';
+import { holdPostHogBatches } from './_lib/mcp/testing/postHogBatches.js';
 
 const mocks = vi.hoisted(() => ({
   allowed: true,
   count: 0,
+  counts: {} as Record<string, number>,
   redisFails: false,
-  events: [] as { event: string; properties: Record<string, unknown> }[],
+  binSizeThrows: false,
 }));
 
+vi.mock('./_lib/agent/index.js', async (actual) => {
+  const agent = await actual<typeof AgentModule>();
+  return {
+    ...agent,
+    runBinSizeFor: (...args: Parameters<typeof agent.runBinSizeFor>) => {
+      if (mocks.binSizeThrows) throw new Error('bin sizes broke at redis.internal:6379');
+      return agent.runBinSizeFor(...args);
+    },
+  };
+});
+
 vi.mock('./_lib/serverEvents.js', () => ({
-  captureServerEvent: (event: string, _id: string, properties: Record<string, unknown>) =>
-    mocks.events.push({ event, properties }),
+  captureServerEvent: () => undefined,
   withRequestMetrics: (_route: string, handler: unknown) => handler,
 }));
 
@@ -29,19 +42,30 @@ vi.mock('./_lib/rateLimit.js', () => ({
   getClientIP: () => '203.0.113.9',
   getRedis: () => ({
     multi: () => {
+      let counter = '';
+      let added = 0;
       const chain = {
-        incrby: (_key: string, uses: number) => {
-          mocks.count += uses - 1;
+        incrby: (key: string, uses: number) => {
+          counter = key.slice(0, key.lastIndexOf(':'));
+          added = uses;
           return chain;
         },
         expire: () => chain,
-        exec: () =>
-          mocks.redisFails
-            ? Promise.reject(new Error('redis down'))
-            : Promise.resolve([
-                [null, ++mocks.count],
-                [null, 1],
-              ]),
+        exec: () => {
+          if (mocks.redisFails) return Promise.reject(new Error('redis down'));
+          let count: number;
+          if (counter === 'mcp:calls') {
+            mocks.count += added;
+            count = mocks.count;
+          } else {
+            count = (mocks.counts[counter] ?? 0) + added;
+            mocks.counts[counter] = count;
+          }
+          return Promise.resolve([
+            [null, count],
+            [null, 1],
+          ]);
+        },
       };
       return chain;
     },
@@ -81,26 +105,40 @@ afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 beforeEach(() => {
   mocks.allowed = true;
   mocks.count = 0;
+  mocks.counts = {};
   mocks.redisFails = false;
-  mocks.events = [];
+  mocks.binSizeThrows = false;
   vi.stubEnv('MCP_SERVER_ENABLED', 'true');
   vi.stubEnv('VERCEL_ENV', '');
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
-async function connect(): Promise<Client> {
+interface ToolClient {
+  listTools(): Promise<{ tools: unknown[] }>;
+  callTool(call: {
+    name: string;
+    arguments: Record<string, unknown>;
+    _meta?: Record<string, unknown>;
+  }): Promise<unknown>;
+  close(): Promise<void>;
+}
+
+async function connect(headers?: Record<string, string>): Promise<Client> {
   const client = new Client(
     { name: 'test-client', version: '1.0.0' },
     { versionNegotiation: { mode: 'auto' } }
   );
-  await client.connect(new StreamableHTTPClientTransport(url));
+  await client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers } }));
   return client;
 }
 
 // The v1 SDK client: it opens with `initialize` and speaks 2025-11-25.
-async function connectLegacy(): Promise<LegacyClient> {
+async function connectLegacy(headers?: Record<string, string>): Promise<LegacyClient> {
   const client = new LegacyClient({ name: 'legacy-client', version: '1.0.0' });
-  await client.connect(new LegacyTransport(url));
+  await client.connect(new LegacyTransport(url, { requestInit: { headers } }));
   return client;
 }
 
@@ -165,26 +203,6 @@ describe('the MCP server', () => {
     expect(result.isError).toBe(true);
     expect(JSON.stringify(result.content)).toMatch(/height/);
     await client.close();
-  });
-
-  it('records one event per tool call, with its outcome and no caller text', async () => {
-    const client = await connect();
-    await client.callTool({
-      name: 'drawer_fit',
-      arguments: { widthMm: 300, depthMm: 200 },
-    });
-    await client.callTool({ name: 'split_plan', arguments: { grid: { width: 'x' } } });
-    await client.callTool({ name: 'make "me" a sandwich', arguments: {} }).catch(() => undefined);
-    await client.close();
-    expect(mocks.events.map((e) => [e.event, e.properties.tool, e.properties.outcome])).toEqual([
-      ['mcp_tool_called', 'drawer_fit', 'ok'],
-      ['mcp_tool_called', 'split_plan', 'input_error'],
-      ['mcp_tool_called', 'unknown', 'protocol_error'],
-    ]);
-    expect(mocks.events[0].properties).toMatchObject({
-      client: 'test-client/1.0.0',
-      protocol: '2026-07-28',
-    });
   });
 
   it('serves the Agent Skill over HTTP, with files that pass the digest check', async () => {
@@ -311,21 +329,255 @@ describe('the MCP server', () => {
     });
     expect(JSON.stringify(fit.content)).toContain('?drawer=300x200');
     await client.close();
-    expect(mocks.events.map((e) => [e.properties.tool, e.properties.outcome])).toEqual([
-      ['drawer_fit', 'ok'],
-    ]);
-    expect(mocks.events[0].properties).toMatchObject({ client: 'node', protocol: '2025-11-25' });
   });
 
-  it('sends no events past the daily event ceiling', async () => {
-    mocks.count = 2_000;
-    const client = await connect();
-    await client.callTool({
-      name: 'drawer_fit',
-      arguments: { widthMm: 300, depthMm: 200 },
+  describe('the daily event ceilings', () => {
+    const TOOL_EVENTS = 'mcp:events:tools';
+    const OTHER_EVENTS = 'mcp:events:other';
+
+    const callFit = async () => {
+      const client = await connect();
+      await client.callTool({
+        name: 'drawer_fit',
+        arguments: { widthMm: 300, depthMm: 200 },
+      });
+      await client.close();
+    };
+
+    beforeEach(() => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
     });
+
+    it('records a tool call after other requests pass their ceiling', async () => {
+      const sent = holdPostHogBatches();
+      mocks.count = 2_500;
+      mocks.counts[OTHER_EVENTS] = 3_001;
+      await callFit();
+      await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
+      expect(sent.filter((e) => e.event === '$mcp_tool_call')).toHaveLength(1);
+    });
+
+    it('sends no tool-call event past the tool-call ceiling', async () => {
+      const sent = holdPostHogBatches();
+      mocks.counts[TOOL_EVENTS] = 2_000;
+      await callFit();
+      mocks.counts[TOOL_EVENTS] = 0;
+      await callFit();
+      await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
+      expect(sent.filter((e) => e.event === '$mcp_tool_call')).toHaveLength(1);
+    });
+
+    it('sends no list event past the other-event ceiling', async () => {
+      const sent = holdPostHogBatches();
+      mocks.counts[OTHER_EVENTS] = 3_001;
+      const client = await connect();
+      await client.listTools();
+      await client.callTool({
+        name: 'drawer_fit',
+        arguments: { widthMm: 300, depthMm: 200 },
+      });
+      await client.close();
+      await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
+      expect(sent.map((e) => e.event)).not.toContain('$mcp_tools_list');
+    });
+
+    it('counts no event for a notification', async () => {
+      mocks.counts[TOOL_EVENTS] = 7;
+      mocks.counts[OTHER_EVENTS] = 11;
+      await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
+      });
+      expect(mocks.count).toBe(1);
+      expect(mocks.counts).toEqual({ [TOOL_EVENTS]: 7, [OTHER_EVENTS]: 11 });
+    });
+  });
+
+  it.each([
+    // 2026-07-28 has no protocol session, so its list and its call are two.
+    { era: '2026-07-28', open: connect, clientName: 'test-client', sessions: 2 },
+    { era: '2025-11-25', open: connectLegacy, clientName: 'legacy-client', sessions: 1 },
+  ] satisfies {
+    era: string;
+    open: (headers: Record<string, string>) => Promise<ToolClient>;
+    clientName: string;
+    sessions: number;
+  }[])(
+    'sends PostHog each tool call on $era without payloads, and leaves tools and results as they are',
+    async ({ open, clientName, sessions }) => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('VERCEL_GIT_COMMIT_SHA', 'b0a1d2e3f4');
+      vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', '');
+      const sent = holdPostHogBatches();
+      const listAndCall = async () => {
+        // With this User-Agent, the SDK takes the call's chat ID as its session.
+        const client = await open({ 'User-Agent': 'claude-code/2.1.0' });
+        const { tools } = await client.listTools();
+        const fit = await client.callTool({
+          name: 'drawer_fit',
+          arguments: { widthMm: 300, depthMm: 200 },
+          _meta: {
+            'com.anthropic/session': 'chat-7f3a',
+            'x-codex-turn-metadata': { model: 'gpt-5.5-codex' },
+          },
+        });
+        await client.close();
+        return { tools, fit };
+      };
+      const untracked = await listAndCall();
+      vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+      const tracked = await listAndCall();
+
+      expect(tracked.fit).toEqual(untracked.fit);
+      expect(tracked.tools).toEqual([
+        ...untracked.tools,
+        expect.objectContaining({ name: 'send_feedback' }),
+      ]);
+      await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
+      const call = sent.find((e) => e.event === '$mcp_tool_call');
+      expect(call?.properties).toMatchObject({
+        $mcp_tool_name: 'drawer_fit',
+        $mcp_is_error: false,
+        $mcp_client_name: clientName,
+        $mcp_server_name: 'gridfinity-layout-tool',
+        $mcp_server_build: 'b0a1d2e3f4',
+        $mcp_llm_model: 'gpt-5.5-codex',
+        $mcp_llm_model_source: 'client_metadata',
+        mcp_access: 'public',
+      });
+      expect(call?.options).toEqual({ process_person_profile: false });
+      expect(call?.properties).not.toHaveProperty('$mcp_parameters');
+      expect(call?.properties).not.toHaveProperty('$mcp_response');
+      expect(new Set(sent.map((e) => e.session_id)).size).toBe(sessions);
+    }
+  );
+
+  it('sends PostHog no caller text, error text or User-Agent comment', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+    const sent = holdPostHogBatches();
+    const client = await connect({
+      'User-Agent': 'claude-code/2.1.0 (external, cli)',
+      'X-Anthropic-Client': 'claude-code/2.1.0 (cli)',
+    });
+    const fails = () => undefined;
+    await client.callTool({ name: 'alice@example.com plan', arguments: {} }).catch(fails);
+    await client
+      .callTool({
+        name: 'print_estimate',
+        arguments: { bins: [{ width: 1, depth: 1, height: 1 }] },
+      })
+      .catch(fails);
+    await client.readResource({ uri: 'ui://gridfinity-layout-tool/plan-map' });
+    await client.readResource({ uri: 'file:///home/alice/notes.txt' }).catch(fails);
     await client.close();
-    expect(mocks.events).toEqual([]);
+
+    const named = (event: string) => sent.filter((e) => e.event === event);
+    await vi.waitFor(() => expect(named('$mcp_resource_read')).toHaveLength(2));
+    expect(named('$mcp_unknown_tool')[0]?.properties).toMatchObject({
+      $mcp_tool_name: 'unknown',
+      $mcp_resource_name: 'unknown',
+    });
+    expect(named('$mcp_tool_call')[0]?.properties).toMatchObject({
+      $mcp_tool_name: 'print_estimate',
+      $mcp_is_error: true,
+      $mcp_error_message: 'Tool print_estimate returned an error',
+    });
+    expect(named('$mcp_resource_read').map((e) => e.properties.$mcp_resource_name)).toEqual(
+      expect.arrayContaining(['ui://gridfinity-layout-tool/plan-map', 'unknown'])
+    );
+    expect(named('$exception')).toEqual([]);
+    for (const { properties } of sent) {
+      expect(properties).toMatchObject({
+        $mcp_client_user_agent: 'claude-code/2.1.0',
+        $mcp_vendor_client: 'claude-code/2.1.0',
+      });
+    }
+    expect(JSON.stringify(sent)).not.toMatch(/alice|external/);
+  });
+
+  it.each([
+    { era: '2026-07-28', open: connect },
+    { era: '2025-11-25', open: connectLegacy },
+  ] satisfies { era: string; open: () => Promise<ToolClient> }[])(
+    'records a missing capability that an agent reports on $era, without the contact details in it',
+    async ({ open }) => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+      const sent = holdPostHogBatches();
+      const client = await open();
+      const result = await client.callTool({
+        name: 'send_feedback',
+        arguments: {
+          feedback_type: 'missing_capability',
+          summary: 'No tool makes a lid for alice@example.com to print.',
+          details: 'Call 415-555-0132 or see 203.0.113.9 for the lid size.',
+          invented: 'not in the schema',
+        },
+      });
+      await client.close();
+      expect(result).not.toMatchObject({ isError: true });
+      await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_feedback'));
+      expect(sent.map((e) => e.event)).not.toContain('$mcp_tool_call');
+      expect(sent.find((e) => e.event === '$mcp_feedback')?.properties).toMatchObject({
+        $mcp_feedback_type: 'missing_capability',
+        $mcp_feedback_summary: 'No tool makes a lid for [redacted] to print.',
+        $mcp_feedback_details: 'Call [redacted] or see [redacted] for the lid size.',
+        mcp_access: 'public',
+      });
+      expect(JSON.stringify(sent)).not.toMatch(/alice|555-0132|203\.0\.113|not in the schema/);
+    }
+  );
+
+  describe('the reason of a failed call', () => {
+    const callAndRecord = async (name: string, args: Record<string, unknown>) => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+      const sent = holdPostHogBatches();
+      const client = await connect();
+      const result = await client.callTool({ name, arguments: args });
+      await client.close();
+      await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
+      const text = (result.content as { type: string; text?: string }[])
+        .map((part) => part.text ?? '')
+        .join('');
+      return { sent, result, text, call: sent.find((e) => e.event === '$mcp_tool_call') };
+    };
+
+    it('records crash as the reason of a tool that throws', async () => {
+      mocks.binSizeThrows = true;
+      const { sent, result, text, call } = await callAndRecord('bin_size_for', {
+        labels: ['brass grommets'],
+      });
+      expect(result.isError).toBe(true);
+      expect(call?.properties).toMatchObject({
+        $mcp_tool_name: 'bin_size_for',
+        $mcp_is_error: true,
+        $mcp_error_type: 'crash',
+      });
+      expect(text).not.toBe('');
+      expect(JSON.stringify(sent)).not.toContain(text);
+      expect(JSON.stringify(sent)).not.toMatch(/redis\.internal|brass grommets/);
+    });
+
+    it('records no reason for a call that works', async () => {
+      const { sent, result, text, call } = await callAndRecord('drawer_fit', {
+        widthMm: 300,
+        depthMm: 200,
+      });
+      expect(result.isError).toBeFalsy();
+      expect(call?.properties).toMatchObject({
+        $mcp_tool_name: 'drawer_fit',
+        $mcp_is_error: false,
+      });
+      expect(call?.properties).not.toHaveProperty('$mcp_error_type');
+      expect(JSON.stringify(sent)).not.toContain(text);
+    });
   });
 
   it('refuses a batch, so one request is at most one tool call', async () => {
@@ -345,7 +597,6 @@ describe('the MCP server', () => {
     });
     expect(response.status).toBe(400);
     expect(mocks.count).toBe(0);
-    expect(mocks.events).toEqual([]);
   });
 
   it('refuses in production when the daily count fails', async () => {

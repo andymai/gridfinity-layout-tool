@@ -6,7 +6,7 @@ describe('LoadingFallback', () => {
   it('renders fullscreen variant by default', () => {
     const { container } = render(<LoadingFallback />);
     expect(container.querySelector('.h-screen')).not.toBeNull();
-    expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'Loading');
+    expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'Loading...');
   });
 
   it('renders overlay variant with backdrop', () => {

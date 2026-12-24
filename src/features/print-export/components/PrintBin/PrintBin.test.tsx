@@ -623,4 +623,47 @@ describe('PrintBin', () => {
       expect(binElement?.getAttribute('style')).toContain('background-color: rgb(229, 231, 235)');
     });
   });
+
+  describe('a custom shape', () => {
+    // 2u × 2u with the back right grid unit left out.
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+
+    it('prints the shape, with its text in the shape', () => {
+      const { container, getByTestId, getByText } = render(
+        <PrintBin
+          bin={createBin({ cellMask, label: 'Pliers' })}
+          category={defaultCategory}
+          drawer={createDrawer()}
+          cellSize={64}
+          gap={1}
+          settings={defaultSettings}
+        />
+      );
+      const box = container.querySelector<HTMLElement>('.print-bin');
+      expect(box?.style.backgroundColor).toBe('transparent');
+      expect(getByTestId('bin-shape-fill').style.backgroundColor).toBe('rgb(59, 130, 246)');
+      expect(getByText('Pliers').closest('[style*="top: 50%"]')).not.toBeNull();
+    });
+
+    it('prints a plain rectangle for a bin with no shape', () => {
+      const { container, queryByTestId } = render(
+        <PrintBin
+          bin={createBin()}
+          category={defaultCategory}
+          drawer={createDrawer()}
+          cellSize={64}
+          gap={1}
+          settings={defaultSettings}
+        />
+      );
+      expect(queryByTestId('bin-shape-fill')).toBeNull();
+      expect(container.querySelector<HTMLElement>('.print-bin')?.style.backgroundColor).toBe(
+        'rgb(59, 130, 246)'
+      );
+    });
+  });
 });

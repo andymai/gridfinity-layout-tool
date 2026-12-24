@@ -1,17 +1,14 @@
-import type { Bin, BinId, GridUnits, Layout } from '@/core/types';
+import type { Bin, BinId, GridUnits } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
-import { canPlaceBin } from '@/shared/utils/validation';
 
 /** Edge to align selected bins against. */
 export type AlignEdge = 'left' | 'right' | 'top' | 'bottom';
 
-/** Per-bin result of an alignment operation. */
-export interface AlignResult {
+/** Where a bin goes to line up, whether or not it fits there. */
+export interface AlignTarget {
   binId: BinId;
   newX: GridUnits;
   newY: GridUnits;
-  /** True if the bin could not move without colliding with a non-selected bin. */
-  skipped: boolean;
 }
 
 /**
@@ -22,16 +19,13 @@ export interface AlignResult {
  * - **top**: align all top edges to the topmost bin's (y + depth)  (Y increases upward)
  * - **bottom**: align all bottom edges to the bottommost bin's y
  *
- * Bins that would collide with non-selected bins after moving are skipped.
- * Bins already at the target position are included as successful (no-op).
  * Staging bins are excluded entirely.
  */
 export function computeAlignedPositions(
   bins: readonly Bin[],
   selectedIds: readonly BinId[],
-  edge: AlignEdge,
-  layout: Layout
-): AlignResult[] {
+  edge: AlignEdge
+): AlignTarget[] {
   const selectedSet = new Set(selectedIds);
   const selected = bins.filter((b) => selectedSet.has(b.id) && b.layerId !== STAGING_ID);
 
@@ -39,31 +33,7 @@ export function computeAlignedPositions(
 
   const ref = computeReferenceValue(selected, edge);
 
-  return selected.map((bin) => {
-    const { newX, newY } = computeTarget(bin, edge, ref);
-
-    // Already at target — count as success, skip the mutation
-    if (newX === bin.x && newY === bin.y) {
-      return { binId: bin.id, newX, newY, skipped: false };
-    }
-
-    const validation = canPlaceBin(
-      {
-        x: newX,
-        y: newY,
-        width: bin.width,
-        depth: bin.depth,
-        height: bin.height,
-        linkedDesignId: bin.linkedDesignId,
-      },
-      bin.layerId,
-      layout,
-      bin.id,
-      selectedSet
-    );
-
-    return { binId: bin.id, newX, newY, skipped: !validation.valid };
-  });
+  return selected.map((bin) => ({ binId: bin.id, ...computeTarget(bin, edge, ref) }));
 }
 
 function computeReferenceValue(bins: readonly Bin[], edge: AlignEdge): number {

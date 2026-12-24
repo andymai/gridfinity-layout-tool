@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useLayoutStore } from '@/core/store/layout';
-import { CONSTRAINTS } from '@/core/constants';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { Mm, GridUnits } from '@/core/types';
 import { layoutId } from '@/core/types';
@@ -68,80 +67,6 @@ describe('coreActions', () => {
       useLayoutStore.getState().setActiveLayoutId(layoutId('x'));
       useLayoutStore.getState().setActiveLayoutId(null);
       expect(useLayoutStore.getState().activeLayoutId).toBeNull();
-    });
-  });
-
-  describe('setName', () => {
-    it('sets the layout name', () => {
-      useLayoutStore.getState().setName('My Layout');
-      expect(useLayoutStore.getState().layout.name).toBe('My Layout');
-    });
-
-    it('truncates name at NAME_MAX_LENGTH', () => {
-      const longName = 'x'.repeat(CONSTRAINTS.NAME_MAX_LENGTH + 20);
-      useLayoutStore.getState().setName(longName);
-      expect(useLayoutStore.getState().layout.name).toHaveLength(CONSTRAINTS.NAME_MAX_LENGTH);
-    });
-
-    it('handles empty name', () => {
-      useLayoutStore.getState().setName('');
-      expect(useLayoutStore.getState().layout.name).toBe('');
-    });
-  });
-
-  describe('setPrintBedSize', () => {
-    it('sets print bed size', () => {
-      useLayoutStore.getState().setPrintBedSize(300);
-      expect(useLayoutStore.getState().layout.printBedSize).toBe(300);
-    });
-
-    it('clamps to the minimum', () => {
-      useLayoutStore.getState().setPrintBedSize(1);
-      expect(useLayoutStore.getState().layout.printBedSize).toBe(CONSTRAINTS.PRINT_BED_MM_MIN);
-    });
-
-    it('accepts large-format beds', () => {
-      useLayoutStore.getState().setPrintBedSize(1000);
-      expect(useLayoutStore.getState().layout.printBedSize).toBe(1000);
-    });
-
-    it('clamps to the maximum', () => {
-      useLayoutStore.getState().setPrintBedSize(99999);
-      expect(useLayoutStore.getState().layout.printBedSize).toBe(CONSTRAINTS.PRINT_BED_MM_MAX);
-    });
-  });
-
-  describe('setGridUnitMm', () => {
-    it('sets grid unit mm', () => {
-      useLayoutStore.getState().setGridUnitMm(50);
-      expect(useLayoutStore.getState().layout.gridUnitMm).toBe(50);
-    });
-
-    it('clamps to min 1', () => {
-      useLayoutStore.getState().setGridUnitMm(0);
-      expect(useLayoutStore.getState().layout.gridUnitMm).toBe(1);
-    });
-
-    it('clamps to max 200', () => {
-      useLayoutStore.getState().setGridUnitMm(999);
-      expect(useLayoutStore.getState().layout.gridUnitMm).toBe(200);
-    });
-  });
-
-  describe('setHeightUnitMm', () => {
-    it('sets height unit mm', () => {
-      useLayoutStore.getState().setHeightUnitMm(14);
-      expect(useLayoutStore.getState().layout.heightUnitMm).toBe(14);
-    });
-
-    it('clamps to min 1', () => {
-      useLayoutStore.getState().setHeightUnitMm(-5);
-      expect(useLayoutStore.getState().layout.heightUnitMm).toBe(1);
-    });
-
-    it('clamps to max 50', () => {
-      useLayoutStore.getState().setHeightUnitMm(100);
-      expect(useLayoutStore.getState().layout.heightUnitMm).toBe(50);
     });
   });
 

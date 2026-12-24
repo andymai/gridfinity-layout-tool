@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-generator: gratis bins og grunnplater på nett'
 description: Gratis Gridfinity-generator. Lag egne bins og grunnplater i nettleseren, forhåndsvis i 3D og eksporter som STL, STEP eller 3MF. Uten konto.
-lastmod: 2026-12-10
+lastmod: 2026-12-22
 keywords: gridfinity generator, gridfinity bin-generator, gridfinity grunnplate-generator, gridfinity STL, gridfinity online, gridfinity gratis
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ softwareApplication:
     - Halv-bin-modus med 0,5-enhetspresisjon
     - Automatisk deling av grunnplater for alle skriverbord
     - Konfigurerbar kantmargin per side av grunnplaten
-    - Magnethull (6 mm × 2 mm) ved hver rutenettskryss
+    - Magnethull (6 mm × 2 mm), fire per rutenettsenhet
     - Filamentforbruksestimat
     - Fungerer offline som Progressive Web App
     - Ingen konto, ingen installasjon, ingen reklame
@@ -80,7 +80,7 @@ faqs:
   - q: Passer bins fra generatoren til mine eksisterende Gridfinity-grunnplater?
     a: Ja. Generatoren følger Gridfinitys standardrutenett på 42 mm og standard-sokkelprofilen, så bins passer på enhver offisiell eller community-laget Gridfinity-grunnplate. Det samme gjelder motsatt — grunnplater fra generatoren tar imot enhver standard Gridfinity-bin.
   - q: Kan Gridfinity-generatoren lage grunnplater med magnethull?
-    a: Ja. Grunnplate-generatoren kan legge til 6 mm × 2 mm magnethull ved hver rutenettskryss. De er av som standard — slå dem på hvis du vil ha magneter, eller behold dem og bare la være å sette i magneter ved utskrift.
+    a: Ja. Grunnplate-generatoren kan legge til 6 mm × 2 mm magnethull, fire per rutenettsenhet. De er av som standard — slå dem på hvis du vil ha magneter, eller behold dem og bare la være å sette i magneter ved utskrift.
   - q: Finnes det størrelsesgrenser i Gridfinity-generatoren?
     a: Bins kan være opp til 50 rutenettsenheter (2100 mm) på hver side og høyst 1024 kvadratenheter totalt, for eksempel 32 × 32 eller 50 × 20, og 50 høydeenheter (350 mm) høye. Grunnplater kan være større og deles automatisk i biter som passer på skriverbordet når det trengs.
   - q: Støtter Gridfinity-generatoren halv-bin-størrelser?
@@ -98,7 +98,7 @@ faqs:
   - q: Anslår Gridfinity-generatoren filamentforbruk?
     a: Ja. Utskriftsvinduet viser et estimat for filamentlengde og -vekt per bin. Nyttig for å budsjettere filament når du planlegger en hel skuff full av bins.
   - q: Er dataene mine private når jeg bruker Gridfinity-generatoren?
-    a: All bin- og grunnplate-generering kjører lokalt i nettleseren. Designene ligger i nettleserens local storage og lastes aldri opp med mindre du eksplisitt lager en delbar lenke. Anonym bruksanalyse hjelper oss å forbedre verktøyet — uten personlige data.
+    a: All bin- og grunnplate-generering kjører lokalt i nettleseren. Designene ligger i nettleserens local storage og lastes aldri opp med mindre du eksplisitt lager en delbar lenke, publiserer et design eller logger inn for å synkronisere. Anonym bruksanalyse hjelper oss å forbedre verktøyet — uten personlige data.
   - q: Støtter Gridfinity-generatoren flerfarge- eller flermateriale-utskrift?
     a: Ja. 3MF-eksporten bærer fargemetadata per funksjon — slicere som Bambu Studio og OrcaSlicer kan male ulike deler av bin i ulike filamenter. Nyttig for fargekodede etiketter eller tofargede bins på flermateriale-skrivere.
   - q: Hvilke slicere fungerer med Gridfinity-generatorens output?
@@ -122,7 +122,7 @@ Gridfinity er et modulært oppbevaringssystem designet av Zack Freedman. Det def
 
 **Bins** er de åpne beholderne som rommer tingene dine. Bin-generatoren lar deg velge en størrelse, en bunnstil (standard, magnet, skrue, vektet eller flat) og legge til funksjoner — rom for å dele opp innsiden, skraper for enklere tilgang, etiketter på bakveggen, utsparinger for å skyve ting ut sidelengs, bunninnsatser formet etter spesifikke gjenstander (sirkler for batterier, sekskanter for bits) og dekorative veggmønstre.
 
-**Grunnplater** er rutenettet bins klikker inn i. Grunnplate-generatoren lar deg sette rutenettstørrelsen, konfigurere 6 mm × 2 mm magnethull ved hvert kryss, legge til kantmargin per side så grunnplaten passer skuffen din eksakt og dele store grunnplater i biter som passer på skriverbordet automatisk.
+**Grunnplater** er rutenettet bins klikker inn i. Grunnplate-generatoren lar deg sette rutenettstørrelsen, konfigurere 6 mm × 2 mm magnethull (fire per rutenettsenhet), legge til kantmargin per side så grunnplaten passer skuffen din eksakt og dele store grunnplater i biter som passer på skriverbordet automatisk.
 
 Du kan også bruke [layout-planleggeren](/) til å legge ut bins på en grunnplate, dra dem rundt og eksportere en utskriftsliste over hver bin du trenger. Det er det tredje verktøyet i pakken — de parametriske arbeidshestene er bin- og grunnplate-generatoren.
 
@@ -135,7 +135,7 @@ Du kan også bruke [layout-planleggeren](/) til å legge ut bins på en grunnpla
 5. **Eksporter.** Last ned som STL, STEP eller 3MF. Store grunnplater deles automatisk i flere filer.
 6. **Slic og skriv ut.** Åpne filen i din valgte slicer. Standard Gridfinity skrives ut bra med 0,2 mm lag og 15-20 % fyll.
 
-> Alt kjøres lokalt. Ingenting lastes opp med mindre du eksplisitt lager en delbar lenke.
+> Alt kjøres lokalt. Ingenting lastes opp med mindre du eksplisitt lager en delbar lenke, publiserer et design eller logger inn for å synkronisere.
 
 ## Bin-generator — hva du kan konfigurere
 
@@ -190,7 +190,7 @@ Bredde og dybde i rutenettsenheter. Generatoren skalerer sømløst fra 1 × 1 op
 
 ### Magnethull
 
-Standard Gridfinity bruker runde 6 mm × 2 mm magneter ved hvert rutenettskryss. Grunnplate-generatoren lar dem være av som standard; slå dem på hvis du vil ha magneter. Magneter hindrer bins fra å skli når skuffen åpnes eller lukkes, noe som har betydning hvis du bærer skuffen eller bruker en verktøyvogn.
+Standard Gridfinity bruker runde 6 mm × 2 mm magneter, fire per rutenettsenhet. Grunnplate-generatoren lar dem være av som standard; slå dem på hvis du vil ha magneter. Magneter hindrer bins fra å skli når skuffen åpnes eller lukkes, noe som har betydning hvis du bærer skuffen eller bruker en verktøyvogn.
 
 ### Kantmargin
 
@@ -241,7 +241,7 @@ Denne generatoren har ett formål. Den vet hva en Gridfinity-bin er og hvilke fu
 
 MakerWorld og Printables hoster tusenvis av Gridfinity-bins designet for spesifikke gjenstander — pipenøkkelholdere for spesifikke merker, multiverktøy-innsatser, skrutrekker-organiserere. Har noen allerede designet akkurat den holderen du trenger, er nedlasting raskere enn å re-designe den.
 
-Generatoren vinner for generiske bins (du trenger en 2×3 med skrape), eksakte størrelser (skuffen din er 296 mm så du trenger en 3,5×2,5 med kantmargin) og kombinasjoner ingen har lastet opp (du vil ha en 1×4 med magneter, to rom, en etikett og en sirkulær bunninnsats for et batteri). De to tilnærmingene utfyller hverandre — en typisk skuff blander genererte generiske bins med én eller to community-designede spesialholdere.
+Generatoren vinner for generiske bins (du trenger en 2×3 med skrape), eksakte størrelser (skuffen din er 315 mm bred, altså 7,5 rutenettsenheter, så du trenger en bin i halv størrelse for å fylle den) og kombinasjoner ingen har lastet opp (du vil ha en 1×4 med magneter, to rom, en etikett og en sirkulær bunninnsats for et batteri). De to tilnærmingene utfyller hverandre — en typisk skuff blander genererte generiske bins med én eller to community-designede spesialholdere.
 
 ## Vanlige bruksområder
 
@@ -279,7 +279,7 @@ De fleste Gridfinity-bins fra generatoren skrives ut bra med standard slicer-inn
 
 **Utskriftsorientering.** Bins skrives ut med bunnen ned — standardorienteringen når sliceren leser filen. Grunnplater også. Ikke roter før slicing — filen er allerede orientert for ideell lagvedheft.
 
-**Toleranser.** Generatoren bygger inn standard Gridfinity-toleranse (~0,25 mm klaring på sokkel-passinger). Hvis skriveren din er dimensjonalt nøyaktig, klikker bins i grunnplater med et tilfredsstillende klikk. Hvis de sitter løst, overekstruderer skriveren; hvis de ikke passer, underekstruderer den. Å kalibrere flow er løsningen — ikke å justere generatoren.
+**Toleranser.** Generatoren bygger inn standard Gridfinity-toleranse (~0,25 mm klaring på sokkel-passinger). Hvis skriveren din er dimensjonalt nøyaktig, klikker bins i grunnplater med et tilfredsstillende klikk. Hvis de sitter løst, underekstruderer skriveren; hvis de ikke passer, overekstruderer den. Å kalibrere flow er løsningen — ikke å justere generatoren.
 
 ## Åpne generatoren
 

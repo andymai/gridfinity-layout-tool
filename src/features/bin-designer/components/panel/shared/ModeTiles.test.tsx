@@ -112,6 +112,25 @@ describe('ModeTiles', () => {
     expect(screen.getByText('Leave this mode').closest('[inert]')).toBeNull();
   });
 
+  it('puts the ungated slot after the chosen mode controls, so they follow the caption', () => {
+    render(
+      <ModeTiles
+        ariaLabel="Body type"
+        value="standard"
+        onChange={vi.fn()}
+        options={OPTIONS}
+        ungated={<button type="button">Leave this mode</button>}
+      >
+        <div>Chosen controls</div>
+      </ModeTiles>
+    );
+    const controls = screen.getByText('Chosen controls');
+    const action = screen.getByText('Leave this mode');
+    expect(
+      controls.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('passes the tab stop on when the chosen mode is blocked', () => {
     const { onChange } = renderTiles('spacer');
     expect(screen.getByRole('radio', { name: 'Standard' })).toHaveAttribute('tabindex', '0');

@@ -39,6 +39,7 @@ export interface StackPreviewTower {
   readonly copies: number;
   readonly layers?: readonly {
     mesh: StackMeshArrays;
+    places: Float32Array;
     flip: PlateFlip;
     dxMm: number;
     dyMm: number;
@@ -46,6 +47,8 @@ export interface StackPreviewTower {
   }[];
   /** How the plate's flipped copies are turned over (see `planPlateFlip`). */
   readonly flip: PlateFlip;
+  /** Where a cut shows a pocket of the plate (see `cutPlaces`); each of `layers` has its own. */
+  readonly places: Float32Array;
   /**
    * Tiling grid position of the piece this tower prints. Set only when towers
    * map 1:1 to split pieces ("no stacks"); when every tower carries both, the
@@ -58,7 +61,16 @@ export interface StackPreviewTower {
 export interface StackPreviewTowerLayout {
   readonly centerX: number;
   readonly centerY: number;
+  readonly widthMm: number;
+  readonly depthMm: number;
   readonly heightMm: number;
+  readonly copies: number;
+  /** From one copy to the next. */
+  readonly strideMm: number;
+  /** The cut places of the copy nearest the middle, where the scene shows them. */
+  readonly places: Float32Array;
+  /** Half way up that copy, because a gap can be in the middle itself. */
+  readonly plateMiddleMm: number;
 }
 
 export interface StackPreviewResult {
@@ -144,8 +156,26 @@ export function buildStackPreviewMeshes(
 
     const n = Math.max(1, Math.floor(m.tower.copies));
     const towerHeight = (n - 1) * stride + m.plateHeight;
+    const marksOf = (places: Float32Array): StackMeshArrays => ({ ...EMPTY, vertices: places });
+    const marks = m.tower.layers
+      ? buildMixedTowerLayers(
+          m.tower.layers.map((layer) => ({ ...layer, mesh: marksOf(layer.places) })),
+          stride
+        )
+      : buildTowerLayers(marksOf(m.tower.places), m.tower.copies, stride, m.tower.flip);
+    const middle = Math.floor((n - 1) / 2);
     maxHeight = Math.max(maxHeight, towerHeight);
-    towerLayouts.push({ centerX, centerY, heightMm: towerHeight });
+    towerLayouts.push({
+      centerX,
+      centerY,
+      widthMm: m.width,
+      depthMm: m.depth,
+      heightMm: towerHeight,
+      copies: n,
+      strideMm: stride,
+      places: translateMesh(marks[middle], centerX - midX, centerY - midY, 0).vertices,
+      plateMiddleMm: middle * stride + m.plateHeight / 2,
+    });
   });
 
   return {

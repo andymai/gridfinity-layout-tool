@@ -15,7 +15,6 @@ import { AccountTab } from './tabs/AccountTab/AccountTab';
 import { DefaultsTab } from './tabs/DefaultsTab/DefaultsTab';
 import { PrintTab } from './tabs/PrintTab/PrintTab';
 import { CategoriesTab } from './tabs/CategoriesTab/CategoriesTab';
-import { IntegrationsTab } from './tabs/IntegrationsTab/IntegrationsTab';
 import { PrivacyTab } from './tabs/PrivacyTab/PrivacyTab';
 import { StorageTab } from './tabs/StorageTab/StorageTab';
 import { ExportsTab } from './tabs/ExportsTab/ExportsTab';
@@ -40,8 +39,6 @@ function renderTab(tabId: SettingsTabId) {
       return <PrintTab />;
     case 'categories':
       return <CategoriesTab />;
-    case 'integrations':
-      return <IntegrationsTab />;
     case 'privacy':
       return <PrivacyTab />;
     case 'storage':
@@ -187,6 +184,7 @@ export function SettingsModal({ isOpen, onClose, initialTab }: SettingsModalProp
           title={t('settings.resetTabDefaults')}
           message={t('settings.confirmResetAll')}
           confirmText={t('common.apply')}
+          cancelText={t('common.cancel')}
           onConfirm={handleResetAll}
           onCancel={() => setShowResetConfirm(false)}
         />

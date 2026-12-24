@@ -181,13 +181,16 @@ export interface TypePlanOptions {
    * line has nowhere to go.
    */
   readonly allowWrap?: boolean;
-  /** Defaults to `field`. See {@link TypeHostKind}. */
-  readonly hostKind?: TypeHostKind;
 }
 
 interface Candidate {
   readonly lines: readonly string[];
   readonly wrapped: boolean;
+}
+
+interface Sized {
+  readonly candidate: Candidate;
+  readonly size: number;
 }
 
 /** Greedy word wrap at `maxAdvance`, capped at the caption's line budget. */
@@ -317,38 +320,27 @@ function measureBlock(
   return { width, height, bottomReserve, lines: measured };
 }
 
-/**
- * What kind of surface the caption sits on, which changes what its anchor can
- * sensibly mean.
- *
- * A `field` is large enough that placement is a real design choice: a bin wall
- * or a lid top, where anchoring low reads as sitting on the object's own
- * baseline. A `plaque` IS the caption's frame, sized to it: a label tab or a
- * swappable plate. Flushing a plaque's caption left still reads as a set, but
- * pushing it to the bottom of its own plaque just looks like a mistake, so the
- * vertical zone collapses to centred there. One anchor field, two hosts, no
- * second knob for the user to keep in sync.
- */
-export type TypeHostKind = 'field' | 'plaque';
-
 /** Horizontal and vertical zone a nine-point anchor selects. */
-function anchorZones(
-  anchor: TextAnchor,
-  hostKind: TypeHostKind
-): { h: 'start' | 'center' | 'end'; v: 'start' | 'center' | 'end' } {
+function anchorZones(anchor: TextAnchor): {
+  h: 'start' | 'center' | 'end';
+  v: 'start' | 'center' | 'end';
+} {
   const h =
     anchor.endsWith('-left') || anchor === 'left'
       ? 'start'
       : anchor.endsWith('-right') || anchor === 'right'
         ? 'end'
         : 'center';
-  if (hostKind === 'plaque') return { h, v: 'center' };
   const v = anchor.startsWith('top') ? 'end' : anchor.startsWith('bottom') ? 'start' : 'center';
   return { h, v };
 }
 
 /** Most of a host's smaller dimension the margin may consume, per side. */
 const MAX_MARGIN_FRACTION = 0.25;
+
+/** The inset of a caption from its host's edges: the style's margin, capped by the host's size. */
+export const hostMarginMm = (margin: number, width: number, depth: number): number =>
+  Math.min(margin, Math.min(width, depth) * MAX_MARGIN_FRACTION);
 
 const SIZE_SEARCH_STEPS = 16;
 const SIZE_SEARCH_EPSILON = 0.01;
@@ -402,7 +394,7 @@ export function planTypeBlock(
   // against the host it is actually being applied to. The cap only ever fires
   // where honouring the margin would have shrunk the caption to nothing, so a
   // set of walls still shares its datum exactly.
-  const margin = Math.min(style.margin, Math.min(host.width, host.depth) * MAX_MARGIN_FRACTION);
+  const margin = hostMarginMm(style.margin, host.width, host.depth);
   const availW = host.width - 2 * margin;
   const availD = host.depth - 2 * margin;
   if (availW <= 0 || availD <= 0) return null;
@@ -426,6 +418,47 @@ export function planTypeBlock(
     const m = measureBlock(candidate, size, style, measurer, family);
     return m !== null && m.width <= availW && m.height <= availD;
   };
+  // A greedy break moves with the size, so a search over sizes meets holes
+  // where no break fits between two sizes that do. One break only grows with
+  // its size, so each line count shrinks its narrowest break, and no candidate
+  // depends on the wanted size: a larger request never prints smaller.
+  const narrowestBreaks = (): Candidate[] => {
+    if (!allowWrap) return [];
+    const words = authored[0].split(/\s+/u).filter((w) => w !== '');
+    const trackingEm =
+      style.tracking + (style.autoTracking ? autoTrackingEm(style.minFontSize) : 0);
+    const widths = new Map<string, number>();
+    const widthEm = (from: number, to: number): number => {
+      const key = `${from}:${to}`;
+      const known = widths.get(key);
+      if (known !== undefined) return known;
+      const run = measurer.run(words.slice(from, to).join(' '), family);
+      const width = run ? run.advance + trackingEm * Math.max(0, run.chars.length - 1) : Infinity;
+      widths.set(key, width);
+      return width;
+    };
+    const cutsOf = (count: number, start: number): number[][] =>
+      count === 0
+        ? [[]]
+        : Array.from({ length: words.length - count - start + 1 }, (_, i) => start + i).flatMap(
+            (cut) => cutsOf(count - 1, cut + 1).map((rest) => [cut, ...rest])
+          );
+    const found: Candidate[] = [];
+    for (let count = 2; count <= Math.min(TEXT_MAX_LINES, words.length); count++) {
+      const { edges } = cutsOf(count - 1, 1)
+        .map((cuts) => [0, ...cuts, words.length])
+        .map((at) => ({
+          edges: at,
+          widest: Math.max(...at.slice(1).map((end, i) => widthEm(at[i], end))),
+        }))
+        .reduce((a, b) => (b.widest < a.widest ? b : a));
+      found.push({
+        lines: edges.slice(1).map((end, i) => words.slice(edges[i], end).join(' ')),
+        wrapped: true,
+      });
+    }
+    return found;
+  };
 
   let candidate = plain;
   let fontSize: number;
@@ -441,21 +474,30 @@ export function planTypeBlock(
         candidate = wrappedCandidate;
         fontSize = wanted;
       } else {
-        const target = wrappedCandidate ?? plain;
-        const found = searchSize(
-          target,
-          style,
-          measurer,
-          family,
-          availW,
-          availD,
-          style.minFontSize,
-          wanted
+        // A short host can refuse two lines at the floor and still hold one, so
+        // every form shrinks and the larger size wins, a wrapped form on a tie.
+        const searched = (c: Candidate | null): Sized | null => {
+          if (!c) return null;
+          const size = searchSize(
+            c,
+            style,
+            measurer,
+            family,
+            availW,
+            availD,
+            style.minFontSize,
+            wanted
+          );
+          return size === null ? null : { candidate: c, size };
+        };
+        const best = [...narrowestBreaks().map(searched), searched(plain)].reduce<Sized | null>(
+          (a, b) => (b && (!a || b.size > a.size) ? b : a),
+          null
         );
-        if (found === null) return null;
-        candidate = target;
-        fontSize = found;
-        shrunk = true;
+        if (!best) return null;
+        candidate = best.candidate;
+        fontSize = best.size;
+        shrunk = best.size < wanted;
       }
     }
   } else {
@@ -500,7 +542,7 @@ export function planTypeBlock(
   const metrics = measureBlock(candidate, fontSize, style, measurer, family);
   if (!metrics) return null;
 
-  const { h, v } = anchorZones(style.anchor, options.hostKind ?? 'field');
+  const { h, v } = anchorZones(style.anchor);
   const halfW = host.width / 2;
   const halfD = host.depth / 2;
 
@@ -608,4 +650,44 @@ export function planMinStemMm(plan: TypeBlockPlan, measurer: TypeMeasurer): numb
  */
 export function minPrintableStemMm(nozzleSizeMm: number): number {
   return 2 * nozzleSizeMm;
+}
+
+/**
+ * How much the stroke fix grows the type, or a tab's room for it, when neither a
+ * heavier cut nor open tracking is available.
+ */
+export const STEM_FIX_GROWTH = 1.5;
+
+type SizeField = 'fixedSize' | 'maxFontSize' | 'fontSizeOverride';
+
+/** Size limits raised in the layer of the style that sets them. */
+export interface SizeLimit {
+  readonly textDefaults: Partial<Record<SizeField, number>>;
+  readonly label: Partial<Record<SizeField, number>>;
+}
+
+/**
+ * The size limits that a label caption needs to render at `targetMm`, each
+ * raised in the layer that sets it now: the label's own style wins over the
+ * design's, and only the label holds a size ceiling. Auto-fit keeps its mode,
+ * so captions that fill their hosts do not shrink to one fixed size.
+ */
+export function sizeLimitFor(
+  defaults: TextStyleDefaults,
+  label: (Partial<TextStyleDefaults> & { readonly fontSizeOverride?: number }) | undefined,
+  targetMm: number
+): SizeLimit {
+  const fields: readonly SizeField[] =
+    (label?.sizeMode ?? defaults.sizeMode) === 'fixed'
+      ? ['fixedSize']
+      : ['maxFontSize', 'fontSizeOverride'];
+  const textDefaults: Partial<Record<SizeField, number>> = {};
+  const labelLimit: Partial<Record<SizeField, number>> = {};
+  for (const field of fields) {
+    const own = label?.[field];
+    const value = own ?? (field === 'fontSizeOverride' ? undefined : defaults[field]);
+    if (value === undefined || value >= targetMm) continue;
+    (own === undefined ? textDefaults : labelLimit)[field] = targetMm;
+  }
+  return { textDefaults, label: labelLimit };
 }

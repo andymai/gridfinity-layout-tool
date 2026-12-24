@@ -2,7 +2,22 @@ import { create } from 'zustand';
 import type { HistoryEntry } from '@/core/cqrs/undo/historyStore';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import type { Layout } from '@/core/types';
+import type { DesignRef } from '../adapter';
 import type { PreviewBin } from '../utils/changePreview';
+import type { SettingRowGroup } from '../utils/settingRows';
+
+/** The settings that a card listed, with the design or the layout whose controls they name. */
+export type DecisionRows =
+  | {
+      readonly tool: 'designer';
+      readonly design: DesignRef;
+      readonly groups: readonly SettingRowGroup[];
+    }
+  | {
+      readonly tool: 'baseplate';
+      readonly layoutId: string;
+      readonly groups: readonly SettingRowGroup[];
+    };
 
 /** What the reader decided on a proposed change set, for the row that replaces its card. */
 export interface Decision {
@@ -11,10 +26,17 @@ export interface Decision {
   /** The layout after an applied set, with the bins it added or changed marked. */
   readonly grid?: { readonly width: number; readonly depth: number };
   readonly bins?: readonly PreviewBin[];
-  /** A change whose Undo its own owner keeps: the open bin design, or the appearance settings. */
-  readonly tool?: 'design' | 'appearance';
+  /**
+   * A change whose Undo its own owner keeps: the open bin design, or the
+   * appearance settings. An export opened a window, and a
+   * saved item was made or opened, which no Undo takes back.
+   */
+  readonly tool?: 'design' | 'appearance' | 'rename' | 'items' | 'delete' | 'export';
   /** The change made a new design, which no Undo takes back. */
   readonly created?: boolean;
+  readonly rows?: DecisionRows;
+  /** The items that a rename or a delete card did not get to, after a write failed or Stop. */
+  readonly unsaved?: readonly string[];
 }
 
 // Kept per tab like the chat, so the rows stay after a reload. Each call id is unique.

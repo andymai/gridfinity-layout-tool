@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { SidePanel } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useToolPanelFit } from '@/shared/hooks/useToolPanelFit';
+import { DESIGNER_PANEL_KEY } from '@/features/bin-designer/utils/showDesignerSettings';
 
 /** docked = the desktop frame (resizable, collapsible); plain = fill the parent. */
 export type DesignerPanelFrameKind = 'docked' | 'plain';
@@ -22,7 +23,7 @@ export function DesignerPanelFrame({ frame, children }: DesignerPanelFrameProps)
       maxWidth={480}
       widthCap={fit.widthCap}
       defaultWidth={320}
-      persistKey="gridfinity-designer-panel"
+      persistKey={DESIGNER_PANEL_KEY}
       labels={{
         collapse: t('binDesigner.panel.collapse'),
         expand: t('binDesigner.panel.expand'),

@@ -7,7 +7,11 @@ import type { CellMask } from '@/shared/utils/cellMask';
 import { deriveDimensions } from './pipeline/context';
 import { floorPatternApplies, planFloorPattern } from './floorPatterns';
 import { resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
-import { floorWindowInset, nestingFloorWindowSpan } from './floorPatternWindow';
+import {
+  FLOOR_PATTERN_BORDER,
+  floorWindowInset,
+  nestingFloorWindowSpan,
+} from './floorPatternWindow';
 import { CLEARANCE, FOOT_INSET_BOT, SIZE, SOCKET_HEIGHT } from './generatorConstants';
 
 function makeParams(overrides: Partial<BinParams> = {}): BinParams {
@@ -47,6 +51,24 @@ describe('floorPatternApplies', () => {
     // hand-edited design can carry the style without the base flag.
     const crafted = makeParams({ style: 'solid' });
     expect(crafted.base.solid).toBe(false);
+    expect(floorPatternApplies(crafted, deriveDimensions(crafted, false))).toBe(false);
+  });
+
+  it('rejects a crafted design that also stands raised shapes on the floor', () => {
+    const peg = {
+      id: 'p',
+      shape: 'circle',
+      x: 10,
+      y: 10,
+      width: 8,
+      depth: 8,
+      cutDepth: 10,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+    } as const;
+    const crafted = makeParams({ raisedShapes: [peg] });
     expect(floorPatternApplies(crafted, deriveDimensions(crafted, false))).toBe(false);
   });
 
@@ -287,6 +309,23 @@ describe('planFloorPattern keep-outs', () => {
     expect(windows.reduce((n, w) => n + w.keepOuts.length, 0)).toBe(5);
   });
 
+  it.each(['flat', 'lid'] as const)(
+    'reserves the cut-out cells of a custom shape on a %s base',
+    (style) => {
+      const cellMask: CellMask = {
+        cols: 4,
+        rows: 4,
+        cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1],
+      };
+      const params = makeParams({ base: { ...DEFAULT_BIN_PARAMS.base, style }, cellMask });
+      const keepOuts = plan(params)?.windows[0].keepOuts ?? [];
+      const reach = CLEARANCE / 2 + params.wallThickness + FLOOR_PATTERN_BORDER;
+      expect(keepOuts).toEqual([
+        { uMin: SIZE / 2 - reach, uMax: SIZE + reach, zMin: -reach, zMax: SIZE / 2 + reach },
+      ]);
+    }
+  );
+
   it('reserves the footprint of a divider that crosses a foot', () => {
     expect(plan(makeParams())?.windows[0]?.keepOuts).toHaveLength(0);
 
@@ -297,6 +336,63 @@ describe('planFloorPattern keep-outs', () => {
       })
     )?.windows[0];
     expect(divided?.keepOuts.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it('reserves the walls that close the gaps between moved dividers', () => {
+    const base = { ...DEFAULT_BIN_PARAMS.base, style: 'flat' as const };
+    const moved = { offsetStart: 20, offsetEnd: 20 };
+    const params = makeParams({
+      base,
+      compartments: {
+        cols: 2,
+        rows: 2,
+        thickness: 1.2,
+        cells: [0, 1, 2, 3],
+        dividerHeight: 10,
+        dividerOverrides: [
+          { compartmentA: 0, compartmentB: 2, ...moved },
+          { compartmentA: 2, compartmentB: 3, ...moved },
+        ],
+      },
+    });
+    // Without it, nothing stands on the centre line between the two rows' walls.
+    const covers = (u: number, v: number): boolean | undefined =>
+      plan(params)?.windows[0].keepOuts.some(
+        (k) => u >= k.uMin && u <= k.uMax && v >= k.zMin && v <= k.zMax
+      );
+    expect(covers(0, 10)).toBe(true);
+    expect(covers(-10, 10)).toBe(false);
+  });
+
+  it('reserves an angled divider as far as the moved one that it is cut up to', () => {
+    const moves = [
+      [0, 1, -5, 5],
+      [2, 3, 20, 20],
+      [0, 2, 15, 15],
+      [1, 3, 15, 15],
+    ];
+    const compartments = {
+      cols: 2,
+      rows: 2,
+      thickness: 1.2,
+      cells: [0, 1, 2, 3],
+      dividerOverrides: moves.map(([compartmentA, compartmentB, offsetStart, offsetEnd]) => ({
+        compartmentA,
+        compartmentB,
+        offsetStart,
+        offsetEnd,
+      })),
+    };
+    const params = makeParams({
+      base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat' },
+      compartments,
+    });
+    const keepOuts = plan(params)?.windows[0].keepOuts ?? [];
+    const holds = (u: number, v: number): boolean =>
+      keepOuts.some((k) => u >= k.uMin && u <= k.uMax && v >= k.zMin && v <= k.zMax);
+    // The divider's line passes 7.5 mm at 10 mm from the junction, where its own cell has ended.
+    expect(holds(7.5, 10)).toBe(true);
+    expect(holds(20, 10)).toBe(false);
   });
 
   it('needs no keep-out for a divider that lands on a cell boundary', () => {

@@ -10,7 +10,6 @@ import type { GridZoomState } from '@/features/grid-editor/hooks/useGridZoom';
 
 vi.mock('@/shared/analytics/posthog', () => ({
   trackEvent: vi.fn(),
-  track3DPreview: vi.fn(),
   markFeatureUsed: vi.fn(),
 }));
 
@@ -115,7 +114,6 @@ describe('GridToolbar', () => {
     it('displays zoom controls', () => {
       render(<GridToolbar {...defaultProps} />);
 
-      // By accessible name, not /fit/i: "Find bins that fit" also matches.
       expect(screen.getByRole('button', { name: 'Fit grid to screen' })).toBeInTheDocument();
       expect(screen.getByText('100%')).toBeInTheDocument();
     });
@@ -364,6 +362,16 @@ describe('GridToolbar', () => {
     });
   });
 
+  it('shows the active layer stored at a fraction to two places', () => {
+    render(
+      <GridToolbar
+        {...defaultProps}
+        activeLayer={{ ...mockActiveLayer, height: heightUnits(80 / 7) }}
+      />
+    );
+    expect(screen.getByText('11.43u')).toBeInTheDocument();
+  });
+
   describe('what the fit measure follows', () => {
     const lastKey = (): string => fit.keys.at(-1) ?? '';
 
@@ -399,7 +407,6 @@ describe('GridToolbar', () => {
     });
 
     it.each([
-      ['the gap picker arms', () => useInteractionStore.setState({ gapSelectArmed: true })],
       ['the 3D view opens', () => useViewStore.setState({ showIsometricPreview: true })],
       ['the layers below hide', () => useViewStore.setState({ showOtherLayers: false })],
     ])('keeps its measure when %s, which leaves the wide layout as wide', (_what, change) => {
@@ -553,43 +560,13 @@ describe('GridToolbar', () => {
     });
   });
 
-  describe('find bins that fit', () => {
-    it('moves into the overflow menu on a narrow toolbar with several layers', () => {
-      fit.narrow = true;
-      const { container } = render(<GridToolbar {...defaultProps} />);
-      expect(screen.queryByTestId('toolbar-find-bins-that-fit')).not.toBeInTheDocument();
+  it('offers no Find bins that fit control, inline or in the overflow menu', () => {
+    fit.narrow = true;
+    const { container } = render(<GridToolbar {...defaultProps} />);
+    expect(screen.queryByText('Find bins that fit')).not.toBeInTheDocument();
 
-      fireEvent.click(container.querySelector('[aria-haspopup="menu"]') as HTMLElement);
-      fireEvent.click(screen.getByTestId('toolbar-overflow-find-bins-that-fit'));
-
-      expect(useInteractionStore.getState().gapSelectArmed).toBe(true);
-      expect(screen.queryByTestId('toolbar-overflow-find-bins-that-fit')).not.toBeInTheDocument();
-      expect(screen.getByTestId('toolbar-find-bins-that-fit')).toHaveAttribute(
-        'aria-pressed',
-        'true'
-      );
-      expect(container.querySelector('[aria-haspopup="menu"]')).toHaveFocus();
-    });
-
-    it('stays inline on a narrow toolbar with one layer, which has no overflow menu', () => {
-      fit.narrow = true;
-      const { container } = render(<GridToolbar {...defaultProps} layers={[mockLayers[0]]} />);
-      expect(screen.getByTestId('toolbar-find-bins-that-fit')).toBeInTheDocument();
-      expect(container.querySelector('[aria-haspopup="menu"]')).not.toBeInTheDocument();
-    });
-
-    it('toggles the armed gap-select mode', () => {
-      render(<GridToolbar {...defaultProps} />);
-
-      const button = screen.getByTestId('toolbar-find-bins-that-fit');
-      expect(button).toHaveAttribute('aria-pressed', 'false');
-
-      fireEvent.click(button);
-      expect(useInteractionStore.getState().gapSelectArmed).toBe(true);
-      expect(button).toHaveAttribute('aria-pressed', 'true');
-
-      fireEvent.click(button);
-      expect(useInteractionStore.getState().gapSelectArmed).toBe(false);
-    });
+    fireEvent.click(container.querySelector('[aria-haspopup="menu"]') as HTMLElement);
+    expect(screen.getAllByRole('menuitemcheckbox')).toHaveLength(1);
+    expect(screen.queryByText('Find bins that fit')).not.toBeInTheDocument();
   });
 });

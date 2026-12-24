@@ -5,8 +5,7 @@
  * the two SOLIDS the arithmetic produced can be assembled and moved — the only
  * check that would have caught any of the lid defects this repo has already
  * shipped, every one of which left both meshes watertight, plausibly
- * triangulated and passing every bounding-box assertion (CLAUDE.md gotchas
- * #10, #15, #18, #19).
+ * triangulated and passing every bounding-box assertion.
  *
  * It has already earned its keep three times over. Written before the geometry,
  * it found: a tangent barrel that broke the column probes' parity; a trim plane
@@ -187,7 +186,7 @@ describe('hinged lid', () => {
       try {
         // All four walls, because the canonical-frame rotation is exactly the
         // kind of mapping that is right in one quadrant and backwards in
-        // another — the trap CLAUDE.md gotcha #12 documents.
+        // another.
         const samples = await sweepSwing(bin, lid, axis, dz, [0, 5, 10, 20, 40, 60, 80, 95, 100]);
         const worst = samples.reduce((a, b) => (b.mm3 > a.mm3 ? b : a));
         expect(worst.mm3).toBeLessThan(CONTACT_FLOOR_MM3);
@@ -461,7 +460,7 @@ describe('hinged lid', () => {
     // zero, and a boolean has no parity to get wrong.
     //
     // Still a DELTA against a control, because a capping lid's lip-in-cavity
-    // fit is legitimately not zero on every footprint (CLAUDE.md gotcha #18).
+    // fit is legitimately not zero on every footprint.
     // The control carries the SAME click rails this design does — see
     // `clickRailControl` — so the question stays only whether the hinge made
     // it worse, not whether working rails engage the lip at all.
@@ -550,11 +549,9 @@ describe('hinged lid', () => {
   }, 600_000);
 
   it('puts the detent opposite the hinge, on every wall', async () => {
-    // Opposite the AXIS, not on a fixed wall. Hardcoding `front` is the trap
-    // CLAUDE.md gotcha #19(b) describes — a side name standing in for a
-    // relationship — and it would put the catch on the hinge itself for a
-    // front-hinged lid, where it fights the knuckles instead of holding the
-    // free edge.
+    // Opposite the AXIS, not on a fixed wall. Hardcoding `front` would put
+    // the catch on the hinge itself for a front-hinged lid, where it fights the
+    // knuckles instead of holding the free edge.
     const { resolveLidInputs } = await import('@/shared/utils/lidInputs');
     for (const [side, opposite] of [
       ['back', 'front'],
@@ -672,40 +669,47 @@ describe('hinged lid', () => {
     }
   }, 600_000);
 
-  it('swings clear and stops at the designed stop with extra lid height', async () => {
-    const params = tallHingeParams();
-    const { geometry } = planHingeLid(params);
-    if (!geometry) throw new Error('expected hinge geometry');
-    const { bin, lid, dz } = await buildSolids(params);
-    const axis = swingAxis(params, 0, 0);
-    if (!axis) throw new Error('expected an axis');
-    try {
-      const worst = (
-        await sweepSwing(bin, lid, axis, dz, [0, 5, 10, 20, 40, 60, 80, 95, 100])
-      ).reduce((a, b) => (b.mm3 > a.mm3 ? b : a));
-      expect(worst.mm3).toBeLessThan(CONTACT_FLOOR_MM3);
+  it.each<[string, BinParams]>([
+    ['with extra lid height', tallHingeParams()],
+    ['under a 3 mm unit', hingeParams({ heightUnitMm: 3, height: 14 }, { catchMode: 'none' })],
+    ['under a 5 mm unit', hingeParams({ heightUnitMm: 5, height: 8 }, { catchMode: 'none' })],
+  ])(
+    'swings clear and stops at the designed stop %s',
+    async (_title, params) => {
+      const { geometry } = planHingeLid(params);
+      if (!geometry) throw new Error('expected hinge geometry');
+      const { bin, lid, dz } = await buildSolids(params);
+      const axis = swingAxis(params, 0, 0);
+      if (!axis) throw new Error('expected an axis');
+      try {
+        const worst = (
+          await sweepSwing(bin, lid, axis, dz, [0, 5, 10, 20, 40, 60, 80, 95, 100])
+        ).reduce((a, b) => (b.mm3 > a.mm3 ? b : a));
+        expect(worst.mm3).toBeLessThan(CONTACT_FLOOR_MM3);
 
-      const corner = (
-        await sweepSwing(bin, lid, axis, dz, [2, 5, 8, 10, 12, 15, 18, 20, 25, 30])
-      ).reduce((a, b) => (b.mm3 > a.mm3 ? b : a));
-      expect(corner.mm3).toBeLessThan(CORNER_CONTACT_FLOOR_MM3);
+        const corner = (
+          await sweepSwing(bin, lid, axis, dz, [2, 5, 8, 10, 12, 15, 18, 20, 25, 30])
+        ).reduce((a, b) => (b.mm3 > a.mm3 ? b : a));
+        expect(corner.mm3).toBeLessThan(CORNER_CONTACT_FLOOR_MM3);
 
-      const contact = await firstContactAngle(
-        bin,
-        lid,
-        axis,
-        dz,
-        [100, 102, 104, 106, 108, 110, 112, 115, 120, 130],
-        STOP_CONTACT_FLOOR_MM3
-      );
-      expect(contact).not.toBeNull();
-      if (contact === null) return;
-      expect(contact).toBeGreaterThanOrEqual(geometry.stopAngleDeg);
-      expect(contact).toBeLessThan(geometry.stopAngleDeg + 10);
-    } finally {
-      lid.delete();
-    }
-  }, 600_000);
+        const contact = await firstContactAngle(
+          bin,
+          lid,
+          axis,
+          dz,
+          [100, 102, 104, 106, 108, 110, 112, 115, 120, 130],
+          STOP_CONTACT_FLOOR_MM3
+        );
+        expect(contact).not.toBeNull();
+        if (contact === null) return;
+        expect(contact).toBeGreaterThanOrEqual(geometry.stopAngleDeg);
+        expect(contact).toBeLessThan(geometry.stopAngleDeg + 10);
+      } finally {
+        lid.delete();
+      }
+    },
+    600_000
+  );
 
   it('lifts a tall lid out of the latch-side lip instead of dragging across it', async () => {
     // With the axis well above the rim, the plug on the latch wall moves out

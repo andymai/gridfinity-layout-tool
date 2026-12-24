@@ -12,6 +12,7 @@ import type { CommandResult, Middleware } from '../types';
 import { getHandler } from '../handlers';
 import { eventBus } from './eventBus';
 import { getDefaultPipeline } from '../middleware';
+import { connectHistory } from '../undo/historyStore';
 import type { EventBus } from './eventBus';
 
 export interface CommandBus {
@@ -68,3 +69,4 @@ export function createCommandBus(
 
 /** Singleton command bus for the application. */
 export const commandBus = createCommandBus();
+connectHistory(commandBus);

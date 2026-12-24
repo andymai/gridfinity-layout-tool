@@ -1,29 +1,16 @@
 /**
- * Update layer fields. height is clamped to the drawer inside handle() so
- * the event payload's `changes.height` always equals the value that
- * lands. It is only the default for new bins, so no placed bin moves.
+ * Update layer fields. height is held to whole units under the drawer inside
+ * handle() so the event payload's `changes.height` always equals the value
+ * that lands. It is only the default for new bins, so no placed bin moves.
  */
 
-import { z } from 'zod';
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutInvalidOperation } from '@/core/result';
-import { CONSTRAINTS } from '@/core/constants';
-import { clamp } from '@/shared/utils/math';
+import { wholeLayerHeight } from '@/core/constants';
 import type { Layer, LayerId } from '@/core/types';
 import { layerId as toLayerId, heightUnits } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const updatesSchema = z
-  .object({
-    name: z.string().min(1).max(CONSTRAINTS.NAME_MAX_LENGTH),
-    height: z.number().min(CONSTRAINTS.MIN_LAYER_HEIGHT),
-  })
-  .partial();
-
-const payloadSchema = z.object({
-  id: z.string().min(1),
-  updates: updatesSchema,
-});
+import { layerUpdateSchema } from '@/core/cqrs/validation/schemas';
 
 function capturePrevious(layer: Layer, changes: Partial<Layer>): Partial<Layer> {
   const previous: Partial<Layer> = {};
@@ -37,7 +24,7 @@ export const updateLayer = defineCommand({
   type: 'layer.update',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: layerUpdateSchema,
   emitted: 'layer.updated',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },
@@ -61,13 +48,7 @@ export const updateLayer = defineCommand({
     const changes: Partial<Layer> = {};
     if (payload.updates.name !== undefined) changes.name = payload.updates.name;
     if (payload.updates.height !== undefined) {
-      changes.height = heightUnits(
-        clamp(
-          payload.updates.height,
-          CONSTRAINTS.MIN_LAYER_HEIGHT,
-          Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, layout.drawer.height)
-        )
-      );
+      changes.height = heightUnits(wholeLayerHeight(payload.updates.height, layout.drawer.height));
     }
 
     return ok({

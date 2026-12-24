@@ -17,6 +17,7 @@ interface DesignListItemProps {
   onEditTags: () => void;
   onDuplicate: () => void;
   onCreateVariant?: () => void;
+  onCopySettings?: () => void;
   onDelete: () => void;
   onFocus: () => void;
   itemRef: (el: HTMLLIElement | null) => void;
@@ -47,6 +48,7 @@ export function DesignListItem({
   onEditTags,
   onDuplicate,
   onCreateVariant,
+  onCopySettings,
   onDelete,
   onFocus,
   itemRef,
@@ -229,6 +231,7 @@ export function DesignListItem({
           onEditTags={onEditTags}
           onDuplicate={onDuplicate}
           onCreateVariant={onCreateVariant}
+          onCopySettings={onCopySettings}
           onDelete={onDelete}
         />
       </div>

@@ -3,9 +3,20 @@ import type { ProposeChangesInput } from '@/agent/contract';
 import { prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { STAGING_ID } from '@/core/constants';
-import type { Bin, BinId, Layout } from '@/core/types';
+import { isErr } from '@/core/result';
+import type { SimulatedChangeSet } from '@/core/cqrs/changeSet';
+import { designId, gridUnits } from '@/core/types';
+import type { Bin, BinCellMask, BinId, DrawerOutline, Layout, SlantConfig } from '@/core/types';
+import type { PlanMapSource } from '@/shared/plan/planMapView';
+import { placedCellMask } from '@/shared/utils/binShape';
+import { outlineOnGrid } from '@/shared/utils/outlineOnGrid';
+import { outlineBounds } from '@/shared/utils/drawerOutlineGeometry';
+import type { OutlinePoint } from '@/shared/utils/drawerOutlineGeometry';
+import { outlineFromPoints } from '@/shared/utils/outlinePoints';
+import { linkedDesignSlant, slantHeldUprightBy } from '@/shared/utils/placedSlant';
 import type { TFunction } from '@/i18n';
 import { unitList } from './listFormat';
+import { marginOpValues } from './marginValues';
 
 /** The name of each design that a set links a bin to, by its id. */
 export type DesignNames = Readonly<Record<string, string>>;
@@ -20,17 +31,22 @@ export interface PreviewBin {
   readonly color: string;
   /** Added or changed by the set. */
   readonly changed: boolean;
+  readonly cellMask?: BinCellMask;
+  readonly halfTurned?: boolean;
 }
 
 export type ChangePreview =
   | {
       readonly kind: 'preview';
       readonly lines: readonly string[];
-      readonly grid: { readonly width: number; readonly depth: number };
+      readonly grid: PlanMapSource['grid'];
       readonly bins: readonly PreviewBin[];
+      /** The drawer shape after the set, in grid units. */
+      readonly outline?: readonly OutlinePoint[];
       readonly stashed: number;
       /** The layout that the set makes. */
       readonly after: Layout;
+      readonly refs: Readonly<Record<string, string>>;
     }
   | { readonly kind: 'refused'; readonly lines: readonly string[]; readonly reason: string }
   | { readonly kind: 'unavailable'; readonly lines: readonly string[] };
@@ -45,6 +61,52 @@ const keyOf = (target: Target): string =>
 
 type ChangeOp = ProposeChangesInput['ops'][number];
 
+export const lockValue = (locked: boolean, t: TFunction): string =>
+  t('askAi.change.setting', {
+    setting: t('inspector.lockSize'),
+    value: t(locked ? 'askAi.setting.on' : 'askAi.setting.off'),
+  });
+
+export function outlineValue(outline: DrawerOutline | undefined, t: TFunction): string {
+  if (outline === undefined) return t('askAi.setting.off');
+  const { minX, minY, maxX, maxY } = outlineBounds(outline);
+  const mm = (value: number): string => n(Math.round(value * 10) / 10);
+  return `${mm(maxX - minX)} × ${mm(maxY - minY)} mm`;
+}
+
+function outlineLine(op: Extract<ChangeOp, { op: 'setDrawerOutline' }>, t: TFunction): string {
+  const drawn = op.points === null ? null : outlineFromPoints(op.points);
+  // A shape that cannot be drawn refuses the set, but its line still reads.
+  const value =
+    drawn !== null && isErr(drawn)
+      ? '?'
+      : outlineValue(drawn === null ? undefined : drawn.value, t);
+  return t('askAi.change.setting', { setting: t('drawerShape.toggle'), value });
+}
+
+export function slantOpValues(
+  slant: SlantConfig | null | undefined,
+  t: TFunction,
+  designSlant?: SlantConfig
+): string[] {
+  if (slant === undefined) return [];
+  const setting = (key: string, value: string): string =>
+    t('askAi.change.setting', { setting: t(key), value });
+  const onOff = (on: boolean): string => t(on ? 'askAi.setting.on' : 'askAi.setting.off');
+  // null removes only the bin's own slant: a linked design that leans still leans the bin.
+  const shown = slant ?? designSlant;
+  if (shown === undefined) return [setting('binDesigner.slant.title', onOff(false))];
+  return [
+    setting('binDesigner.slant.title', onOff(true)),
+    t('askAi.change.settingDegrees', {
+      setting: t('binDesigner.slant.angle'),
+      value: String(shown.angleDeg),
+    }),
+    setting('binDesigner.slant.side', t(`binDesigner.overhang.side.${shown.side}`)),
+    setting('binDesigner.slant.endSupport', onOff(shown.endSupport === true)),
+  ];
+}
+
 /**
  * What the ops of one set name, as the reader knows it: the labels, sizes,
  * categories and layers of the layout, and those that earlier ops add or
@@ -56,11 +118,16 @@ export function opNames(
   layout: Layout,
   t: TFunction,
   locale: string,
-  designs: DesignNames = {}
+  designs: DesignNames = {},
+  result?: Pick<SimulatedChangeSet, 'layout' | 'refs'>
 ) {
   const labels = new Map(layout.bins.map((bin) => [`id:${bin.id}`, bin.label]));
   const sizes = new Map<string, readonly [number, number]>(
     layout.bins.map((bin) => [`id:${bin.id}`, [bin.width, bin.depth]])
+  );
+  const turned = new Map(layout.bins.map((bin) => [`id:${bin.id}`, bin.halfTurned === true]));
+  const links = new Map<string, string | undefined>(
+    layout.bins.map((bin) => [`id:${bin.id}`, bin.linkedDesignId])
   );
   const categories = new Map(layout.categories.map((c) => [`id:${c.id}`, c.name]));
   const layers = new Map(layout.layers.map((layer, i) => [`id:${layer.id}`, i + 1]));
@@ -124,6 +191,27 @@ export function opNames(
         const name = Object.hasOwn(designs, set.design) ? designs[set.design] : set.design;
         changes.push(t('askAi.change.design', { name }));
       }
+      if (set.locked !== undefined) changes.push(lockValue(set.locked, t));
+      changes.push(...marginOpValues(set, t));
+      const link = set.design === undefined ? links.get(key) : (set.design ?? undefined);
+      const [width, depth] = sizes.get(key) ?? [Number.NaN, Number.NaN];
+      const id = 'id' in op.bin ? op.bin.id : result?.refs[op.bin.ref];
+      const applied = result?.layout.bins.find((bin) => bin.id === id);
+      // The overhang that holds a bin upright reads the drawer, so ask the layout that Apply leaves.
+      const upright =
+        result !== undefined &&
+        applied !== undefined &&
+        slantHeldUprightBy(applied, result.layout) === 'overhang';
+      const designSlant =
+        set.slant === null && link !== undefined && !upright
+          ? linkedDesignSlant({
+              linkedDesignId: designId(link),
+              width: gridUnits(set.width ?? width),
+              depth: gridUnits(set.depth ?? depth),
+              halfTurned: turned.get(key) === true,
+            })
+          : undefined;
+      changes.push(...slantOpValues(set.slant, t, designSlant));
       return changes;
     },
     /** Records what the op adds or renames, for the ops after it. */
@@ -136,6 +224,7 @@ export function opNames(
         const [width, depth] = sizes.get(key) ?? [Number.NaN, Number.NaN];
         sizes.set(key, [op.set.width ?? width, op.set.depth ?? depth]);
         if (op.set.label !== undefined) labels.set(key, op.set.label);
+        if (op.set.design !== undefined) links.set(key, op.set.design ?? undefined);
       } else if (op.op === 'addCategory') {
         categories.set(`ref:${op.ref}`, op.name);
       } else if (op.op === 'addLayer') {
@@ -157,14 +246,27 @@ export function describeOps(
   layout: Layout,
   t: TFunction,
   locale: string,
-  designs?: DesignNames
+  designs?: DesignNames,
+  result?: SimulatedChangeSet
 ): string[] {
-  const on = opNames(input, layout, t, locale, designs);
+  const on = opNames(input, layout, t, locale, designs, result);
   return input.ops.map((op) => {
     const line = describeOp(op, on, t);
     on.note(op);
     return line;
   });
+}
+
+export function halfUnitTitles(
+  sides: { readonly column?: 'left' | 'right'; readonly row?: 'front' | 'back' },
+  t: TFunction
+): string[] {
+  return [
+    ...(sides.column === 'left' ? [t('sidebar.halfBinLeft')] : []),
+    ...(sides.column === 'right' ? [t('sidebar.halfBinRight')] : []),
+    ...(sides.row === 'front' ? [t('sidebar.halfBinBottom')] : []),
+    ...(sides.row === 'back' ? [t('sidebar.halfBinTop')] : []),
+  ];
 }
 
 function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction): string {
@@ -208,16 +310,40 @@ function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction):
       return t('askAi.change.addLayer');
     case 'setGridSize':
       return t('askAi.change.setGridSize', { width: n(op.width), depth: n(op.depth) });
+    case 'setDrawerOutline':
+      return outlineLine(op, t);
     case 'setGridShift': {
       const { x, y } = on.shifted(op);
       return t('askAi.change.setGridShift', { x: n(x), y: n(y) });
     }
+    case 'setHalfUnitEdge':
+      return on.values.format(halfUnitTitles(op, t));
+    case 'setLowProfileBase':
+      return t('undo.lowProfileBaseChanged');
+    case 'setPrintBed':
+      return t('askAi.change.setPrintBed', { width: n(op.width), depth: n(op.depth ?? op.width) });
     default: {
       const _exhaustive: never = op;
       return String(_exhaustive);
     }
   }
 }
+
+const shapeOf = (bin: Bin): string | null => placedCellMask(bin)?.cells.join('') ?? null;
+
+const slantOf = ({ slant }: Bin): unknown[] | null =>
+  slant === undefined ? null : [slant.angleDeg, slant.side, slant.endSupport === true];
+
+const taperOf = ({ marginTaper: taper }: Bin): unknown[] | null =>
+  taper === undefined
+    ? null
+    : [
+        taper.enabled ?? null,
+        taper.profile,
+        taper.bandHeight,
+        taper.flare ?? null,
+        taper.angleDeg ?? null,
+      ];
 
 // What the card outlines: a set that clears or replaces the items, or that
 // links the bin to a design, changes the bin too.
@@ -233,10 +359,15 @@ const placeOf = (bin: Bin): string =>
     bin.category,
     (bin.items ?? []).map((item) => [item.name, item.qty ?? null, item.note ?? null]),
     bin.linkedDesignId ?? null,
+    shapeOf(bin),
+    bin.extendToMargin === true,
+    taperOf(bin),
+    slantOf(bin),
+    bin.locked === true,
   ]);
 
 const footprintOf = (bin: Bin): string =>
-  JSON.stringify([bin.layerId, bin.x, bin.y, bin.width, bin.depth]);
+  JSON.stringify([bin.layerId, bin.x, bin.y, bin.width, bin.depth, shapeOf(bin)]);
 
 export interface PlaceChanges {
   /** Each bin on a layer that a set adds or changes, as it ends up. */
@@ -293,9 +424,10 @@ export function previewChanges(
   designs?: DesignNames
 ): ChangePreview {
   const parsed = proposeChangesInput.safeParse(input);
-  const lines =
-    parsed.success && open ? describeOps(parsed.data, open.layout, t, locale, designs) : [];
   const prepared = prepareChanges(open, input);
+  const result = prepared.kind === 'preview' ? prepared.result : undefined;
+  const lines =
+    parsed.success && open ? describeOps(parsed.data, open.layout, t, locale, designs, result) : [];
   if (prepared.kind === 'unavailable') return { kind: 'unavailable', lines };
   if (prepared.kind === 'refused') {
     const reason = prepared.data.outcome === 'refused' ? prepared.data.reason : '';
@@ -305,12 +437,18 @@ export function previewChanges(
   const changed = new Set(
     (open ? placeChanges(open.layout, after).bins : after.bins).map((bin) => bin.id)
   );
+  const outline = outlineOnGrid(after);
   const layerOf = new Map(after.layers.map((layer, i) => [layer.id, i + 1]));
   const colorOf = new Map(after.categories.map((category) => [category.id, category.color]));
   return {
     kind: 'preview',
     lines,
-    grid: { width: after.drawer.width, depth: after.drawer.depth },
+    grid: {
+      width: after.drawer.width,
+      depth: after.drawer.depth,
+      ...(after.drawer.fractionalEdgeX === 'start' ? { fractionalEdgeX: 'start' } : {}),
+      ...(after.drawer.fractionalEdgeY === 'start' ? { fractionalEdgeY: 'start' } : {}),
+    },
     bins: after.bins
       .filter((bin) => bin.layerId !== STAGING_ID)
       .map((bin) => ({
@@ -322,8 +460,12 @@ export function previewChanges(
         layer: layerOf.get(bin.layerId) ?? 1,
         color: colorOf.get(bin.category) ?? '#94a3b8',
         changed: changed.has(bin.id),
+        ...(bin.cellMask ? { cellMask: bin.cellMask } : {}),
+        ...(bin.halfTurned === true ? { halfTurned: true } : {}),
       })),
+    ...(outline === undefined ? {} : { outline }),
     stashed: after.bins.filter((bin) => bin.layerId === STAGING_ID).length,
     after,
+    refs: prepared.result.refs,
   };
 }

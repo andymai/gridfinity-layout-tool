@@ -8,7 +8,7 @@
 import { useCallback, useRef, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore, remainingCutoutCapacity } from '@/features/bin-designer/store';
-import { MAX_LID_CUTOUTS } from '@/features/bin-designer/types';
+import { clippedNotice } from '@/features/bin-designer/utils/clippedNotice';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
 import { isOk } from '@/core/result';
@@ -90,15 +90,8 @@ export function useSvgImport(): UseSvgImportReturn {
         // paths state: a batch that cannot land a single shape must not spend
         // an undo slot or bump the generation epoch for unchanged geometry.
         const { ui, params } = useDesignerStore.getState();
-        if (remainingCutoutCapacity(ui.cutoutTarget, params.lid.cutouts) < 1) {
-          addToast(
-            t('toast.cutoutsClipped', {
-              added: 0,
-              requested: specs.length,
-              max: MAX_LID_CUTOUTS,
-            }),
-            'error'
-          );
+        if (remainingCutoutCapacity(ui.cutoutTarget, params) < 1) {
+          addToast(clippedNotice(t, ui.cutoutTarget, 0, specs.length), 'error');
           return;
         }
 
@@ -135,14 +128,7 @@ export function useSvgImport(): UseSvgImportReturn {
         // A lid at its cap refuses the tail of the batch, so reporting
         // `specs.length` would claim shapes the design never stored.
         if (added < specs.length) {
-          addToast(
-            t('toast.cutoutsClipped', {
-              added,
-              requested: specs.length,
-              max: MAX_LID_CUTOUTS,
-            }),
-            'error'
-          );
+          addToast(clippedNotice(t, ui.cutoutTarget, added, specs.length), 'error');
           return;
         }
         addToast(t('toast.svgImport.success', { count: added }), 'success');

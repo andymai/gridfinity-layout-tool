@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { timeBudget } from '@/test/timeBudget';
-import { enclosed, insideRings, overlapDepth, type Pt } from './ringDistance';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
+import { enclosed, insideRings, overlapDepth, pointToRings, type Pt } from './ringDistance';
 
 const square = (x: number, y: number, size: number): Pt[] => [
   { x, y },
@@ -15,6 +15,21 @@ describe('insideRings', () => {
     const framed = [square(0, 0, 20), square(5, 5, 10)];
     expect(insideRings(framed, { x: 2, y: 10 })).toBe(true);
     expect(insideRings(framed, { x: 10, y: 10 })).toBe(false);
+  });
+});
+
+describe('pointToRings', () => {
+  const square: Pt[] = [
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+    { x: 10, y: 10 },
+    { x: 0, y: 10 },
+  ];
+  const far: Pt[] = square.map(({ x, y }) => ({ x: x + 100, y }));
+
+  it('measures to the nearest edge of the nearest ring, the closing edge too', () => {
+    expect(pointToRings({ x: -3, y: 5 }, [far, square])).toBeCloseTo(3);
+    expect(pointToRings({ x: 13, y: 14 }, [square])).toBeCloseTo(5);
   });
 });
 
@@ -74,10 +89,10 @@ describe('overlapDepth', () => {
       { x: far, y: y + 2 },
       { x: -far, y: y + 2 },
     ];
-    const started = performance.now();
+    const started = cpuTimeMs();
     near(overlapDepth([bar(0)], [bar(1)]), 1);
     near(overlapDepth([square(-far, -far, 2 * far)], [square(-far, -far, 2 * far)]), 2 * far);
-    expect(performance.now() - started).toBeLessThan(timeBudget(200));
+    expect(cpuTimeMs() - started).toBeLessThan(timeBudget(200));
   });
 
   it('ends far from the origin, where a small step is lost to rounding', () => {
@@ -89,9 +104,9 @@ describe('overlapDepth', () => {
       { x: 1e17 + 32, y: 1 },
       { x: 1e17, y: 1 },
     ];
-    const started = performance.now();
+    const started = cpuTimeMs();
     expect(overlapDepth([strip], [strip])).toBeGreaterThanOrEqual(0);
     expect(overlapDepth([square(0, 0, Infinity)], [square(0, 0, Infinity)])).toBe(0);
-    expect(performance.now() - started).toBeLessThan(timeBudget(200));
+    expect(cpuTimeMs() - started).toBeLessThan(timeBudget(200));
   });
 });

@@ -23,13 +23,18 @@ import {
   STROKE_WIDTH_HOVER_PX,
   STROKE_WIDTH_GROUPED_PX,
 } from './constants';
-import { useShapePointerHandlers, useShapeColors, STROKE_SELECTED } from './shapeInteraction';
+import { useShapePointerHandlers, useShapeColors } from './shapeInteraction';
 import { shapePosZ, shapeRenderOrder } from './zLayer';
 import { PathShapeMesh } from './PathShapeMesh';
 import { PolygonShapeMesh } from './PolygonShapeMesh';
 import { MeshFootprintMesh } from './MeshFootprintMesh';
 import { TextElementMesh } from './TextElementMesh';
 import { slotCornerRadius } from '@/shared/utils/cutoutPolygon';
+
+/** Outside-of-hook helper to keep the react-hooks immutability rule satisfied. */
+function setUniformValue(uniform: THREE.IUniform, value: unknown): void {
+  uniform.value = value;
+}
 
 /** Render mode for grouped cutout visual merge via stencil buffer */
 export type ShapeRenderMode = 'normal' | 'fill' | 'stroke';
@@ -166,11 +171,12 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
   );
 
   // Cutout colors derived from the bin surface color
-  const { cutFillColor, strokeDefault, strokeHover } = useShapeColors(binColor);
+  const { cutFillColor, strokeDefault, strokeHover, strokeSelected, shade } =
+    useShapeColors(binColor);
 
   // Visual styling — screen-space stroke width converted to world mm
   const fillOpacity = isDragging ? 0.85 : 0.95; // Opaque — these are physical cuts
-  const strokeColor = isSelected ? STROKE_SELECTED : isHovered ? strokeHover : strokeDefault;
+  const strokeColor = isSelected ? strokeSelected : isHovered ? strokeHover : strokeDefault;
   const strokeWidthPx = isSelected
     ? STROKE_WIDTH_SELECTED_PX
     : isHovered
@@ -210,6 +216,7 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
         u_strokeColor: { value: new THREE.Vector4() },
         u_strokeWidth: { value: 0 },
         u_shapeType: { value: 0 },
+        u_shade: { value: new THREE.Vector2() },
       },
       transparent: true,
       depthTest: false,
@@ -242,7 +249,7 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
   useEffect(() => {
     const u = material.uniforms;
     (u.u_size.value as THREE.Vector2).set(effective.width, effective.depth);
-    u.u_cornerRadius.value = effectiveCornerRadius;
+    setUniformValue(u.u_cornerRadius, effectiveCornerRadius);
     (u.u_fillColor.value as THREE.Vector4).set(
       cutFillColor.r,
       cutFillColor.g,
@@ -250,13 +257,15 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
       fillOpacity
     );
     (u.u_strokeColor.value as THREE.Vector4).set(strokeColor.r, strokeColor.g, strokeColor.b, 1);
-    u.u_strokeWidth.value = strokeWidth;
-    u.u_shapeType.value = shapeType;
+    setUniformValue(u.u_strokeWidth, strokeWidth);
+    setUniformValue(u.u_shapeType, shapeType);
+    (u.u_shade.value as THREE.Vector2).copy(shade);
   }, [
     material,
     effective,
     fillOpacity,
     cutFillColor,
+    shade,
     strokeColor,
     strokeWidth,
     shapeType,

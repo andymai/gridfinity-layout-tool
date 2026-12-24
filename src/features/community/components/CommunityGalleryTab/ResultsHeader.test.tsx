@@ -17,14 +17,14 @@ beforeEach(() => {
 describe('ResultsHeader', () => {
   it('reports the filtered count, not the size of the index', () => {
     renderHeader({ count: 3 });
-    expect(screen.getByText('community.gallery.countLabel')).toBeInTheDocument();
+    expect(screen.getByText('community.gallery.countLabel_other')).toBeInTheDocument();
   });
 
   it('announces a count change without moving focus', () => {
     renderHeader();
     // The grid repaints below the fold, so for a screen reader this count is
     // the only report that a filter did anything.
-    const count = screen.getByText('community.gallery.countLabel');
+    const count = screen.getByText('community.gallery.countLabel_other');
     expect(count).toHaveAttribute('aria-live', 'polite');
   });
 
@@ -64,22 +64,6 @@ describe('ResultsHeader', () => {
     expect(optionIds()).toContain('best-fit');
     fireEvent.change(sortSelect, { target: { value: 'best-fit' } });
     expect(useBrowseStore.getState().filters.sort).toBe('best-fit');
-  });
-
-  it('offers best-fit while a fits-gap context is set without panel constraints', () => {
-    useBrowseStore.getState().setFitsGapContext({
-      widthMax: 2,
-      depthMax: 3,
-      maxHeight: null,
-      gridUnitMm: 42,
-      gridUnitMmY: 42,
-      heightUnitMm: 7,
-    });
-    renderHeader();
-    const sortSelect = screen.getByLabelText('community.gallery.sortLabel');
-    expect(Array.from(sortSelect.querySelectorAll('option')).map((o) => o.value)).toContain(
-      'best-fit'
-    );
   });
 
   it('sticks above the cards rather than under them', () => {

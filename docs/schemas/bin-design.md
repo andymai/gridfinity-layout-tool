@@ -102,6 +102,7 @@ or rides along in a shared design.
 | `inserts`               | [`Insert`](#insert)[]                           |          |           |                         | Cavities cut into the bin floor. May be empty.                                                                                                                                                                                                                                                  |
 | `cutouts`               | [`Cutout`](#cutout)[]                           |          |           |                         | Top-down cavity cuts, used mainly by the 'solid' style. May be empty.                                                                                                                                                                                                                           |
 | `cutoutConfig`          | [`CutoutConfig`](#cutoutconfig)                 |          |           |                         |                                                                                                                                                                                                                                                                                                 |
+| `raisedShapes`          | [`Cutout`](#cutout)[]                           |          |           | items <= 64             | Shapes that rise from the floor of a 'standard' bin: pegs, spines and posts. Same Cutout shape as cutouts, with cutDepth as the height above the floor top. Only rectangle, circle, path, polygon, slot and trapezoid build. Omit when the bin has none.                                        |
 | `meshAssets`            | object of [`MeshAsset`](#meshasset)             |          |           |                         | Imported STL imprint meshes keyed by the id that a shape 'mesh' Cutout's meshId references. Omit for designs without mesh imprints.                                                                                                                                                             |
 | `cutoutGroupNames`      | object of `string`                              |          |           |                         | Display names for cutout groups, keyed by group id. Omit unnamed groups; they fall back to a derived label.                                                                                                                                                                                     |
 | `cutoutToolSets`        | object of [`ToolSetSpec`](#toolsetspec)         |          |           |                         | What each tool set was generated from, keyed by the id of its arrange-only container (the id in its pockets' parentGroups). Lets Edit set rebuild the set. Omit when the bin has no set.                                                                                                        |
@@ -218,7 +219,7 @@ grid finishes in about 14s, while 16x16 reaches ~39s and risks a timeout.
 | `thickness`              | `number`                                      | yes      |         | >= 0.4, <= 2.4 | Divider wall thickness in mm.                                                                                                                                                                |
 | `cells`                  | `integer`[]                                   | yes      |         |                | Row-major compartment id per grid cell. Length MUST equal cols * rows. Cells sharing an id are one merged compartment.                                                                       |
 | `compartmentTexts`       | `string` \| `null`[]                          |          |         |                | Per-compartment engraved text, parallel to the compartment id space.                                                                                                                         |
-| `labelPlateWidths`       | `number` \| `null`[]                          |          |         |                | Per-compartment label plate width in grid units.                                                                                                                                             |
+| `labelPlateWidths`       | `1` \| `2` \| `3` \| `null`[]                 |          |         |                | Per-compartment label plate width in grid units.                                                                                                                                             |
 | `labelIcons`             | `string` \| `null`[]                          |          |         |                | Per-compartment label icon id.                                                                                                                                                               |
 | `compartmentColors`      | `string` \| `null`[]                          |          |         |                | Per-compartment hex colour for multi-colour export.                                                                                                                                          |
 | `compartmentColorScopes` | `"floor"` \| `"floorAndWalls"` \| `null`[]    |          |         |                | Whether a compartment's colour covers just its floor or its walls too.                                                                                                                       |
@@ -226,7 +227,7 @@ grid finishes in about 14s, while 16x16 reaches ~39s and risks a timeout.
 | `dividerOverrides`       | [`DividerOverride`](#divideroverride)[]       |          |         |                | Per-divider geometry overrides.                                                                                                                                                              |
 | `drawnUnitCells`         | `integer`[]                                   |          |         |                | Unit cells painted by the compartment drawing tool.                                                                                                                                          |
 | `stash`                  | [`StashedCompartment`](#stashedcompartment)[] |          |         | items <= 36    | Bento stash of saved compartment shapes.                                                                                                                                                     |
-| `dividerHeight`          | `number` \| `"auto"`                          |          |         | >= 0           | Divider wall height in mm. Shorter than the cavity leaves an open top between compartments. "auto" or omitted means full height.                                                             |
+| `dividerHeight`          | `number` \| `"auto"`                          |          |         | >= 0, <= 1100  | Divider wall height in mm. Shorter than the cavity leaves an open top between compartments. "auto" or omitted means full height.                                                             |
 | `mergeBackground`        | `boolean`                                     |          |         |                | Bento mode: leftover grid merges into one pocket per connected region instead of a field of 1x1 pockets, so the interior can take a C/L/S/T/U outline.                                       |
 | `backgroundIds`          | `integer`[]                                   |          |         |                | Ids of the merged leftover regions, so a multi-cell compartment nobody drew still reads as background.                                                                                       |
 
@@ -301,8 +302,8 @@ already had), and on a per-side `WallCutout` it means "defer to the
 | `shape`              | `"u-shape"` \| `"scoop"` \| `"funnel"` | yes      |         |              | Cutout shape applied to all sides. A scoop is a circular arc reaching down the smaller of half its span and its depth, and has no bottom corner. |
 | `width`              | `number`                               | yes      |         | >= 0, <= 100 | Default cutout width as a PERCENTAGE of the wall span, for sides without an override.                                                            |
 | `depth`              | `number`                               | yes      |         | >= 0, <= 100 | Default cutout depth as a PERCENTAGE of wall height, measured from the top.                                                                      |
-| `cornerRadiusTop`    | `number` \| `null`                     |          |         | >= 0         | Default shoulder round-over in mm. null means square, which is what every design saved before this control had.                                  |
-| `cornerRadiusBottom` | `number` \| `null`                     |          |         | >= 0         | Default bottom fillet in mm. null means the automatic 15%-of-span rule. A scoop ignores it.                                                      |
+| `cornerRadiusTop`    | `number` \| `null`                     |          |         | >= 0, <= 25  | Default shoulder round-over in mm. null means square, which is what every design saved before this control had.                                  |
+| `cornerRadiusBottom` | `number` \| `null`                     |          |         | >= 0, <= 25  | Default bottom fillet in mm. null means the automatic 15%-of-span rule. A scoop ignores it.                                                      |
 | `front`              | [`WallCutout`](#wallcutout)            | yes      |         |              |                                                                                                                                                  |
 | `back`               | [`WallCutout`](#wallcutout)            | yes      |         |              |                                                                                                                                                  |
 | `left`               | [`WallCutout`](#wallcutout)            | yes      |         |              |                                                                                                                                                  |
@@ -328,8 +329,8 @@ already had), and on a per-side `WallCutout` it means "defer to the
 | `offset`             | `number`                            | yes      |         |              | Horizontal offset from the alignment anchor in MILLIMETRES. Positive is toward right/back.                                                                                             |
 | `widthMm`            | `number` \| `null`                  | yes      |         | >= 0         | Absolute cutout width in mm. When null, the percentage width is used instead.                                                                                                          |
 | `depthMm`            | `number` \| `null`                  |          |         | >= 0         | Absolute cutout depth in mm, measured down from the wall top. When absent or null, the percentage depth is used instead. Set it to hold one cut line across bins of different heights. |
-| `cornerRadiusTop`    | `number` \| `null`                  |          |         | >= 0         | Shoulder round-over in mm. null defers to WallConfig.cornerRadiusTop.                                                                                                                  |
-| `cornerRadiusBottom` | `number` \| `null`                  |          |         | >= 0         | Bottom fillet in mm. null defers to WallConfig.cornerRadiusBottom. A scoop ignores it.                                                                                                 |
+| `cornerRadiusTop`    | `number` \| `null`                  |          |         | >= 0, <= 25  | Shoulder round-over in mm. null defers to WallConfig.cornerRadiusTop.                                                                                                                  |
+| `cornerRadiusBottom` | `number` \| `null`                  |          |         | >= 0, <= 25  | Bottom fillet in mm. null defers to WallConfig.cornerRadiusBottom. A scoop ignores it.                                                                                                 |
 
 <!-- generated:end -->
 
@@ -402,26 +403,26 @@ label plate instead of carrying engraved text.
 
 <!-- generated:start -->
 
-| Field                    | Type                                      | Required | Default  | Constraint    | Notes                                                                                                                                                                                                                                                          |
-| ------------------------ | ----------------------------------------- | -------- | -------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`                | `boolean`                                 | yes      |          |               | Enable label tabs.                                                                                                                                                                                                                                             |
-| `mode`                   | `"text"` \| `"socket"`                    |          | `"text"` |               | 'text' engraves directly on the tab. 'socket' builds a pocket for a separately printed swappable label plate.                                                                                                                                                  |
-| `plateFitOffset`         | `number`                                  |          |          |               | Fit offset in mm applied to a socket's pocket. Positive is looser. Only meaningful in 'socket' mode.                                                                                                                                                           |
-| `socketStyle`            | `"clickIn"` \| `"slideChannel"`           |          |          |               | Which socket profile a 'socket' mode tab uses. 'clickIn' snaps the plate down onto a shelf; 'slideChannel' slides it in from the side.                                                                                                                         |
-| `removalHole`            | `boolean`                                 |          |          |               | Cut a 2 mm tweezer recess on the pocket's free edge, 0.4 mm below the pocket floor, so a seated plate can be lifted out. Only 'clickIn' sockets take it.                                                                                                       |
-| `support`                | `"bracket"` \| `"solid"` \| `"fillet"`    | yes      |          |               | Support structure under the tab. 'bracket' is open gussets, 'solid' is a filled triangle, 'fillet' is a curve.                                                                                                                                                 |
-| `depth`                  | `number`                                  | yes      |          | >= 8, <= 50   | Tab depth in MILLIMETRES. The UI further clamps to min(50, innerDepth - 1) so the tab cannot span past the opposite wall.                                                                                                                                      |
-| `width`                  | `number`                                  | yes      |          | >= 10, <= 100 | Tab width as a PERCENTAGE of the compartment column width.                                                                                                                                                                                                     |
-| `height`                 | `number`                                  |          |          | >= 9, <= 450  | Z position in mm of the shelf TOP above the cavity floor. Absent means the wall top. Lowering it creates a tuck-under pocket between rim and shelf.                                                                                                            |
-| `followsExtraWallHeight` | `boolean`                                 |          |          |               | Raise the shelf's ceiling with extraWallHeightMm, on a bin with no dividers. Absent keeps the ceiling of the bin without it, where older designs put the shelf. The designer sets it when you turn tabs on, set their height, or change the extra wall height. |
-| `lip`                    | `boolean`                                 |          |          |               | Add a raised rim on the tab's free edge to retain loose label cards.                                                                                                                                                                                           |
-| `lipHeight`              | `number`                                  |          |          | >= 0.4, <= 5  | Lip height in mm. Reserves that much shelf headroom.                                                                                                                                                                                                           |
-| `alignment`              | `"left"` \| `"center"` \| `"right"`       | yes      |          |               | Horizontal alignment of the tab within its span.                                                                                                                                                                                                               |
-| `edges`                  | `"back"` \| `"front"` \| `"both"`         |          |          |               | Which wall the tabs anchor to. Omitted means "back".                                                                                                                                                                                                           |
-| `inset`                  | `number`                                  |          |          | >= 0, <= 100  | Inward offset in mm from the anchor wall. Omitted means 0. The UI clamps further per compartment depth so two tabs in 'both' mode cannot collide.                                                                                                              |
-| `textStyle`              | [`TextStyleOverride`](#textstyleoverride) |          |          |               |                                                                                                                                                                                                                                                                |
-| `span`                   | `boolean`                                 |          |          |               | Span one tab across a whole row of compartments instead of one per column. When true, captions come from rowTexts.                                                                                                                                             |
-| `rowTexts`               | `string` \| `null`[]                      |          |          |               | Per-row label text.                                                                                                                                                                                                                                            |
+| Field                    | Type                                      | Required | Default  | Constraint      | Notes                                                                                                                                                                                                                                                          |
+| ------------------------ | ----------------------------------------- | -------- | -------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`                | `boolean`                                 | yes      |          |                 | Enable label tabs.                                                                                                                                                                                                                                             |
+| `mode`                   | `"text"` \| `"socket"`                    |          | `"text"` |                 | 'text' engraves directly on the tab. 'socket' builds a pocket for a separately printed swappable label plate.                                                                                                                                                  |
+| `plateFitOffset`         | `number`                                  |          |          | >= -0.2, <= 0.5 | Fit offset in mm applied to a socket's pocket. Positive is looser. Only meaningful in 'socket' mode.                                                                                                                                                           |
+| `socketStyle`            | `"clickIn"` \| `"slideChannel"`           |          |          |                 | Which socket profile a 'socket' mode tab uses. 'clickIn' snaps the plate down onto a shelf; 'slideChannel' slides it in from the side.                                                                                                                         |
+| `removalHole`            | `boolean`                                 |          |          |                 | Cut a 2 mm tweezer recess on the pocket's free edge, 0.4 mm below the pocket floor, so a seated plate can be lifted out. Only 'clickIn' sockets take it.                                                                                                       |
+| `support`                | `"bracket"` \| `"solid"` \| `"fillet"`    | yes      |          |                 | Support structure under the tab. 'bracket' is open gussets, 'solid' is a filled triangle, 'fillet' is a curve.                                                                                                                                                 |
+| `depth`                  | `number`                                  | yes      |          | >= 8, <= 50     | Tab depth in MILLIMETRES. The UI further clamps to min(50, innerDepth - 1) so the tab cannot span past the opposite wall.                                                                                                                                      |
+| `width`                  | `number`                                  | yes      |          | >= 10, <= 100   | Tab width as a PERCENTAGE of the compartment column width.                                                                                                                                                                                                     |
+| `height`                 | `number`                                  |          |          | >= 9, <= 1100   | Z position in mm of the shelf TOP above the cavity floor. Absent means the wall top. Lowering it creates a tuck-under pocket between rim and shelf.                                                                                                            |
+| `followsExtraWallHeight` | `boolean`                                 |          |          |                 | Raise the shelf's ceiling with extraWallHeightMm, on a bin with no dividers. Absent keeps the ceiling of the bin without it, where older designs put the shelf. The designer sets it when you turn tabs on, set their height, or change the extra wall height. |
+| `lip`                    | `boolean`                                 |          |          |                 | Add a raised rim on the tab's free edge to retain loose label cards.                                                                                                                                                                                           |
+| `lipHeight`              | `number`                                  |          |          | >= 0.4, <= 5    | Lip height in mm. Reserves that much shelf headroom.                                                                                                                                                                                                           |
+| `alignment`              | `"left"` \| `"center"` \| `"right"`       | yes      |          |                 | Horizontal alignment of the tab within its span.                                                                                                                                                                                                               |
+| `edges`                  | `"back"` \| `"front"` \| `"both"`         |          |          |                 | Which wall the tabs anchor to. Omitted means "back".                                                                                                                                                                                                           |
+| `inset`                  | `number`                                  |          |          | >= 0, <= 100    | Inward offset in mm from the anchor wall. Omitted means 0. The UI clamps further per compartment depth so two tabs in 'both' mode cannot collide.                                                                                                              |
+| `textStyle`              | [`TextStyleOverride`](#textstyleoverride) |          |          |                 |                                                                                                                                                                                                                                                                |
+| `span`                   | `boolean`                                 |          |          |                 | Span one tab across a whole row of compartments instead of one per column. When true, captions come from rowTexts.                                                                                                                                             |
+| `rowTexts`               | `string` \| `null`[]                      |          |          |                 | Per-row label text.                                                                                                                                                                                                                                            |
 
 <!-- generated:end -->
 
@@ -480,6 +481,8 @@ printed separately and ride in them.
 
 Top-down cavity cuts, used mainly by the `solid` style. Positions are in
 **millimetres** from the bin interior's left and front edges, not grid units.
+The generator trims each cutout and raised shape to the interior: one in a corner
+takes the corner's curve, and its scoop follows that curve.
 
 Three shapes carry extra requirements: `path` needs a valid `path` array,
 `polygon` needs `sides`, and `mesh` needs a `meshId` present in
@@ -495,11 +498,11 @@ the 2D editor and comes out as a plain rectangle in 3D.
 
 <!-- generated:start -->
 
-| Field           | Type                              | Required | Default | Constraint | Notes                                                                                                                     |
-| --------------- | --------------------------------- | -------- | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `topOffset`     | `number`                          | yes      |         | >= 0       | Lowers the solid fill surface below the rim in mm. 0 is flush with the rim.                                               |
-| `fillReference` | `"rim"` \| `"floor"`              |          | `"rim"` |            | Which end topOffset is held against when the bin's wall height changes.                                                   |
-| `spacing`       | [`CutoutSpacing`](#cutoutspacing) |          |         |            | The keep-apart rule for this bin's cutouts. Absent, the defaults apply, so only a cutout with keepApart true keeps apart. |
+| Field           | Type                              | Required | Default | Constraint    | Notes                                                                                                                     |
+| --------------- | --------------------------------- | -------- | ------- | ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `topOffset`     | `number`                          | yes      |         | >= 0, <= 1100 | Lowers the solid fill surface below the rim in mm. 0 is flush with the rim.                                               |
+| `fillReference` | `"rim"` \| `"floor"`              |          | `"rim"` |               | Which end topOffset is held against when the bin's wall height changes.                                                   |
+| `spacing`       | [`CutoutSpacing`](#cutoutspacing) |          |         |               | The keep-apart rule for this bin's cutouts. Absent, the defaults apply, so only a cutout with keepApart true keeps apart. |
 
 <!-- generated:end -->
 
@@ -688,8 +691,11 @@ Blade dimensions driving a `knifeSlot` cutout.
 
 ## Inserts
 
-Cavities cut into the bin floor. Positions are in millimetres from the interior
-left and front edges, like cutouts.
+Cavities cut into the bin floor. `x` and `y` are in millimetres from the interior's
+left and front edges to the pocket's own. A `rotation` of 90 or 270 swaps `width`
+and `depth` and keeps that corner. The generator trims each pocket to the interior:
+a pocket in a corner takes the corner's curve, and a wall that leans in toward the
+floor trims the pocket under it.
 
 <!-- schema:Insert indexed -->
 
@@ -714,11 +720,11 @@ scoops and label tabs are skipped rather than approximated.
 
 <!-- generated:start -->
 
-| Field   | Type         | Required | Default | Constraint | Notes                                                       |
-| ------- | ------------ | -------- | ------- | ---------- | ----------------------------------------------------------- |
-| `cols`  | `integer`    | yes      |         | >= 1       | Mask columns. Equals 2 * BinParams.width.                   |
-| `rows`  | `integer`    | yes      |         | >= 1       | Mask rows. Equals 2 * BinParams.depth.                      |
-| `cells` | `0` \| `1`[] | yes      |         |            | Row-major occupancy, 0 or 1. Length MUST equal cols * rows. |
+| Field   | Type         | Required | Default | Constraint  | Notes                                                       |
+| ------- | ------------ | -------- | ------- | ----------- | ----------------------------------------------------------- |
+| `cols`  | `integer`    | yes      |         | >= 1, <= 32 | Mask columns. Equals 2 * BinParams.width.                   |
+| `rows`  | `integer`    | yes      |         | >= 1, <= 32 | Mask rows. Equals 2 * BinParams.depth.                      |
+| `cells` | `0` \| `1`[] | yes      |         |             | Row-major occupancy, 0 or 1. Length MUST equal cols * rows. |
 
 <!-- generated:end -->
 
@@ -729,8 +735,8 @@ cannot express: the centring slack a drawer leaves, or the remainder when a span
 is divided into pieces that are not whole grid units.
 
 Expansion is outward only. The base sockets stay at the nominal footprint, so
-the overhang region has a flat bottom unless `feet` is set. Ignored for
-`cellMask` bins.
+the overhang region has a flat bottom unless `feet` is set. On a
+`cellMask` bin it applies only with `customShape: true`, without feet or taper.
 
 <!-- schema:OverhangConfig -->
 
@@ -738,15 +744,16 @@ the overhang region has a flat bottom unless `feet` is set. Ignored for
 
 <!-- generated:start -->
 
-| Field     | Type                                  | Required | Default | Constraint  | Notes                                                                                                           |
-| --------- | ------------------------------------- | -------- | ------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
-| `enabled` | `boolean`                             |          |         |             | Absent means enabled is inferred from any non-zero side.                                                        |
-| `left`    | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on -X in mm.                                                                                  |
-| `right`   | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on +X in mm.                                                                                  |
-| `front`   | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on -Y in mm.                                                                                  |
-| `back`    | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on +Y in mm.                                                                                  |
-| `feet`    | `boolean`                             |          | `false` |             | Add grid-aligned feet under the overhang region. False leaves a flat bottom with feet at the nominal footprint. |
-| `taper`   | [`WallTaperConfig`](#walltaperconfig) |          |         |             |                                                                                                                 |
+| Field         | Type                                  | Required | Default | Constraint  | Notes                                                                                                                                                                     |
+| ------------- | ------------------------------------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`     | `boolean`                             |          |         |             | Absent means enabled is inferred from any non-zero side.                                                                                                                  |
+| `left`        | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on -X in mm.                                                                                                                                            |
+| `right`       | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on +X in mm.                                                                                                                                            |
+| `front`       | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on -Y in mm.                                                                                                                                            |
+| `back`        | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on +Y in mm.                                                                                                                                            |
+| `feet`        | `boolean`                             |          | `false` |             | Add grid-aligned feet under the overhang region. False leaves a flat bottom with feet at the nominal footprint.                                                           |
+| `taper`       | [`WallTaperConfig`](#walltaperconfig) |          |         |             |                                                                                                                                                                           |
+| `customShape` | `boolean`                             |          | `false` |             | Required for an overhang on a cellMask bin, which prints at its grid size without it. The walls on the outermost edge of each side move out; feet and taper do not apply. |
 
 <!-- generated:end -->
 
@@ -1043,7 +1050,7 @@ Repeat an id to merge cells. Here the left column is one tall compartment:
 Magnets are turned on by the base `style`, not a separate flag:
 
 ```json
-"base": { "style": "magnet", "magnetDiameter": 6, "magnetDepth": 2, "stackingLip": true }
+"base": { "style": "magnet", "magnetDiameter": 6.5, "magnetDepth": 2, "stackingLip": true }
 ```
 
 ### Pull tabs

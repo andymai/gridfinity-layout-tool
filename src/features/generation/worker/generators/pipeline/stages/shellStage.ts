@@ -38,13 +38,12 @@ import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { maskHasHoles } from '../../maskPolygon';
 import { buildSpanningDividerClipTools, planSpanningDividerClips } from '../../labelTabBuilder';
 import { hasOverhang, overhangKey } from '../../overhang';
+import { bodyOverhang } from '@/shared/utils/bodyShape';
+import { dividerFootings } from '../../dividerFootings';
 import {
   buildCompartmentCavityDrawings,
   buildCompartmentsCacheKey,
-  compartmentsAreRectangular,
-  hasMultipleCompartments,
 } from '../../compartmentBuilder';
-import { isPartialMask } from '@/shared/utils/cellMask';
 import {
   getFeetHoledBodyCache,
   getShellCache,
@@ -105,28 +104,11 @@ export const shellStage: PipelineStage = {
     let liteBase: LightweightBase | null = null;
     let floorOpenings: Shape3D | null = null;
     if (dim.lightweight && !dim.socketless) {
-      // Open-cavity floor for clipping cup recesses away from divider walls, so a
-      // divider crossing a cup keeps a solid foot core beneath it (no bridge over
-      // the recess). Only for hollow bins with rectangular compartments; tilted/
-      // polygon layouts fall back to no clip (best-effort).
-      //
-      // Gated on `liteFloorOpen`, not on `lightweight`: the underside relief
-      // leaves the floor solid, so a divider crossing a relieved foot already
-      // rests on continuous material and there is no recess to keep it out of.
-      // Clipping there would only put solid cores back under every divider for
-      // nothing. (A scoop is mutually exclusive with the floor-open mode, so
-      // there is no scoop band to preserve on this path either.)
-      const openFloorDrawings =
-        dim.liteFloorOpen &&
-        hasMultipleCompartments(params) &&
-        compartmentsAreRectangular(params) &&
-        !isPartialMask(params.cellMask)
-          ? buildCompartmentCavityDrawings(params, dim.innerW, dim.innerD).map((d) =>
-              dim.innerOffsetX !== 0 || dim.innerOffsetY !== 0
-                ? d.translate(dim.innerOffsetX, dim.innerOffsetY)
-                : d
-            )
-          : undefined;
+      // Only where the floor opens: a divider over any other cup stands on a
+      // floor, and solid cores under it would only add material. (A scoop is
+      // mutually exclusive with the floor-open mode, so there is no scoop band
+      // to preserve on this path either.)
+      const footings = dim.liteFloorOpen ? dividerFootings(ctx) : null;
       liteBase = buildLightweightBase(
         params.width,
         params.depth,
@@ -141,7 +123,7 @@ export const shellStage: PipelineStage = {
         dim.socketCellPlan,
         pitch,
         params.cellMask,
-        openFloorDrawings,
+        footings,
         { x: params.fractionalEdgeX, y: params.fractionalEdgeY },
         params.magnetAnchor,
         dim.floorThickness,
@@ -193,7 +175,6 @@ export const shellStage: PipelineStage = {
       const integratedLip =
         !activePullTab(params) &&
         dim.hasLip &&
-        !dim.omitLipSolid &&
         !dim.solid &&
         !dim.compartmentsBakedIntoShell &&
         getKernelCapabilities().tessellationModel === 'build-time' &&
@@ -246,7 +227,7 @@ export const shellStage: PipelineStage = {
             dim.overhang
           );
           collectOrigins(floor, FeatureTag.BASE, originToTag);
-          if (!dim.hasLip || dim.omitLipSolid) return floor;
+          if (!dim.hasLip) return floor;
 
           // `includeLip: false` drops the angled support a lip normally hangs
           // BELOW its own base plane (to -LIP_TAPER_WIDTH) to blend into the
@@ -323,7 +304,7 @@ export const shellStage: PipelineStage = {
         );
         collectOrigins(binBody, FeatureTag.BASE, originToTag);
 
-        if (dim.hasLip && !dim.omitLipSolid) {
+        if (dim.hasLip) {
           try {
             const lipBase = scope.register(
               buildTopShape(
@@ -461,7 +442,7 @@ export const shellStage: PipelineStage = {
           pitch,
           dim.socketCellPlan,
           { x: params.fractionalEdgeX, y: params.fractionalEdgeY },
-          dim.overhang
+          bodyOverhang(params)
         );
         if (relief) {
           try {

@@ -12,7 +12,7 @@ import type { CellMask } from '@/shared/utils/cellMask';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import type { MaskCellSize } from './maskFit';
 import { useShallow } from 'zustand/react/shallow';
-import { MAX_LID_CUTOUTS } from '@/features/bin-designer/types';
+import { clippedNotice } from '@/features/bin-designer/utils/clippedNotice';
 import { useToastStore } from '@/core/store/toast';
 import { useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
@@ -87,7 +87,7 @@ export function useCutoutClipboard({
   const reportClipped = useCallback(
     (landed: number, requested: number) => {
       addToast({
-        message: t('toast.cutoutsClipped', { added: landed, requested, max: MAX_LID_CUTOUTS }),
+        message: clippedNotice(t, useDesignerStore.getState().ui.cutoutTarget, landed, requested),
         type: 'error',
       });
     },

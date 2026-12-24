@@ -1,27 +1,72 @@
 import { askCommand } from '@/agent/contract/commands';
 import type { AskCommand } from '@/agent/contract/commands';
 import { feedbackDetail, type FeedbackDetail } from '@/agent/contract/feedback';
-import { answerText, appliedChanges, changeCalls, sharedData } from './history';
+import {
+  answerText,
+  appliedChanges,
+  changeCalls,
+  changedLayout,
+  sharedData,
+  wroteChange,
+} from './history';
 import type { Conversation, StoredTurn } from './history';
 import { restOf } from './rest';
 import type {
   BrowserCall,
   CallResult,
   AskPhoto,
+  Door,
   Exchange,
   NoticeCode,
   PreparedCall,
   ReaderRequest,
   RequestAnswer,
+  SessionHost,
   SessionState,
   Step,
 } from './sessionTypes';
+
+/** Every op names the door, so the door's own switch covers feedback too. */
+export function poster(
+  endpoint: string,
+  door: Door | undefined
+): (body: Record<string, unknown>, signal?: AbortSignal) => Promise<Response> {
+  const named = door === 'app' ? { door: 'app' } : {};
+  return (body, signal) =>
+    fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...body, ...named }),
+      signal,
+    });
+}
 
 export const statusOf = (exchange: Exchange): Exchange['status'] => exchange.status;
 
 export function isLive(exchange: Exchange): boolean {
   return exchange.status === 'waiting' || exchange.status === 'streaming';
 }
+
+/**
+ * Live, or the browser still prepares a card, such as a read that searches for
+ * minutes, or runs the reader's answer to one, such as an Apply that waits for
+ * its build. Stop ends each.
+ */
+export const isWorking = (exchange: Exchange): boolean =>
+  isLive(exchange) ||
+  exchange.request?.state === 'sending' ||
+  exchange.request?.state === 'loading';
+
+/** The question of a UTC day after whose answer Ask AI names its budget. */
+export const COST_LINE_FROM = 3;
+
+export const thanksLineDue = (exchange: Exchange): boolean =>
+  exchange.status === 'done' && exchange.notice === null && exchange.appliedHere === true;
+
+export const costLineDue = (exchange: Exchange): boolean =>
+  exchange.status === 'done' &&
+  exchange.notice === null &&
+  (exchange.askedToday ?? 0) >= COST_LINE_FROM;
 
 export const STREAM_NOTICES: ReadonlySet<string> = new Set([
   'refusal',
@@ -45,6 +90,21 @@ export function errorNotice(status: number, code: unknown): NoticeCode {
   if (status === 413) return 'tooLong';
   if (code === 'busy') return 'busy';
   return 'failed';
+}
+
+/**
+ * Stop ends a request that the browser still prepares, as it ends a stream. It
+ * gives the last one, whose envelope the next question carries for the server
+ * to close.
+ */
+export function dropLoading(exchanges: readonly Exchange[]): PassedRequest | null {
+  let held: PassedRequest | null = null;
+  for (const target of exchanges) {
+    if (target.request?.state !== 'loading') continue;
+    held = { target, request: target.request };
+    dropRequest(target);
+  }
+  return held;
 }
 
 export function dropRequest(target: Exchange): void {
@@ -232,12 +292,13 @@ export function restoredExchanges(
     ...exchange(nextId(), turn.question, turn.page, storedCommand(turn.command)),
     ...(turn.photo === undefined ? {} : { photoGone: true as const }),
     text: answerText(turn),
-    steps: changeCalls(turn).map(({ id, summary, decided }) => ({
+    steps: changeCalls(turn).map(({ id, summary, decided, rename }) => ({
       id,
       kind: 'change' as const,
       state: 'done' as const,
       label: summary,
       ...(decided === undefined ? {} : { decided }),
+      ...(rename === undefined ? {} : { rename }),
     })),
     plans: { ...turn.plans },
     personal: (shared ||= sharedData(turn)),
@@ -253,21 +314,40 @@ export function restoredExchanges(
 export async function resultOf(
   call: PreparedCall,
   answer: RequestAnswer,
-  apply: ((call: PreparedCall) => Promise<unknown>) | undefined
+  apply: SessionHost['apply'],
+  signal: AbortSignal
 ): Promise<CallResult> {
   if (call.settled !== undefined) return { callId: call.id, status: 'shared', data: call.settled };
   if (call.unavailable) return { callId: call.id, status: 'unavailable' };
   const change = call.kind === 'change';
-  if ((change ? answer.changes : answer.reads) !== true) {
+  const answered = change ? answer.changes : answer.reads;
+  if (answered !== true && !(change && answered === 'alternative')) {
     return { callId: call.id, status: 'declined' };
   }
   if (!change) return { callId: call.id, status: 'shared', data: call.data };
   if (apply === undefined) return { callId: call.id, status: 'unavailable' };
+  const run = answered === 'alternative' ? { ...call, alternative: true as const } : call;
   try {
-    return { callId: call.id, status: 'shared', data: await apply(call) };
+    return { callId: call.id, status: 'shared', data: await apply(run, signal) };
   } catch {
     return { callId: call.id, status: 'unavailable' };
   }
+}
+
+export function markAnswered(
+  target: Exchange,
+  calls: readonly PreparedCall[],
+  results: readonly CallResult[],
+  declinedLabel: (call: PreparedCall) => string
+): void {
+  const asked = new Map(calls.map((call) => [call.id, call]));
+  target.steps = answeredSteps(target.steps, asked, results, declinedLabel);
+  if (results.some((result) => result.status === 'shared')) target.personal = true;
+  const changes = results.flatMap((result) =>
+    asked.get(result.callId)?.kind === 'change' && result.status === 'shared' ? [result.data] : []
+  );
+  if (changes.some((data) => changedLayout(data))) target.applied = true;
+  if (changes.some((data) => wroteChange(data))) target.appliedHere = true;
 }
 
 /** The steps of a request once the browser answered it: each call done, a declined one with the host's label. */
@@ -288,4 +368,25 @@ export function answeredSteps(
     const { key: _key, vars: _vars, ...rest } = step;
     return { ...rest, state: 'done', label: declinedLabel(call) };
   });
+}
+
+const NETWORK_FAILURE_MESSAGES = [
+  'Load failed',
+  'Failed to fetch',
+  'NetworkError when attempting to fetch resource',
+];
+
+export function isNetworkFailure(caught: unknown): boolean {
+  return (
+    caught instanceof TypeError &&
+    NETWORK_FAILURE_MESSAGES.some((message) => caught.message.startsWith(message))
+  );
+}
+
+/** Ends a turn that failed for no cause that the reader gave, such as a broken stream. */
+export function markBroken(target: Exchange, caught: unknown, lost?: (error: Error) => void): void {
+  target.status = 'error';
+  target.notice = errorNotice(0, null);
+  if (isNetworkFailure(caught)) return;
+  lost?.(caught instanceof Error ? caught : new Error(String(caught)));
 }

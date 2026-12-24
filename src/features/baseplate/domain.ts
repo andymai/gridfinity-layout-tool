@@ -6,6 +6,7 @@ import { computeBaseplateTiling } from './utils/splitPlanner';
 import type { BaseplateTiling } from './types/tiling';
 
 export type { BaseplatePiece, BaseplateTiling } from './types/tiling';
+export { lowProfileConnectorsFit } from './utils/lowProfileFit';
 
 /**
  * The React-free entry of this feature for the agent tools, which run in a

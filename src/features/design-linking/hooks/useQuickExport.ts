@@ -6,28 +6,43 @@
  */
 
 import { useCallback, useState } from 'react';
-import type { DesignId } from '@/core/types';
+import type { Bin, DesignId } from '@/core/types';
 import { bridgeManager } from '@/shared/generation/bridge';
 import { FORMAT_MIME_TYPES } from '@/shared/generation/exportUtils';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
-import { withLowProfileBase } from '@/shared/generation/lowProfileBase';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
-import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
-import { withPlacedTabCaption } from '@/shared/utils/placedCaption';
+import { binBedFit, binNeedsSplit, wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
+import { pairPartner } from '@/shared/utils/binPairs';
+import { placedBinExport } from '@/shared/utils/placedBinExport';
+import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import { useLayoutStore } from '@/core/store/layout';
-import { generateFileName, loadDesign } from '@/features/bin-designer';
+import {
+  exportSplitParts,
+  generateFileName,
+  loadDesign,
+  placedFileName,
+  placedBuildProblem,
+} from '@/features/bin-designer';
+import type { PlacedBuildProblem } from '@/features/bin-designer';
 import { assemblyDescriptor } from '@/shared/items/assembly/descriptor';
 import { useSettingsStore, useToastStore } from '@/core/store';
 import { isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
+import type { Translations } from '@/i18n';
+
+const PROBLEM_MESSAGES: Readonly<Record<PlacedBuildProblem, keyof Translations>> = {
+  compartments: 'designLinking.toast.exportTooSmall',
+  feet: 'designLinking.toast.exportTooNarrow',
+  height: 'designLinking.toast.exportTooShort',
+};
 
 interface UseQuickExportReturn {
   /** Whether an export is currently in progress */
   readonly isExporting: boolean;
-  /** Export a design to STL as the bin labeled `binLabel` prints it, and trigger download */
-  readonly exportToSTL: (id: DesignId, designName: string, binLabel: string) => Promise<void>;
+  /** Export a design to STL as `bin` prints it, and trigger download */
+  readonly exportToSTL: (id: DesignId, designName: string, bin: Bin) => Promise<void>;
 }
 
 /**
@@ -40,14 +55,17 @@ export function useQuickExport(): UseQuickExportReturn {
   const [isExporting, setIsExporting] = useState(false);
 
   const exportToSTL = useCallback(
-    async (id: DesignId, designName: string, binLabel: string) => {
+    async (id: DesignId, designName: string, selected: Bin) => {
       primeExportFolder();
       if (isExporting) return;
 
       setIsExporting(true);
       // Read before any await: the export must match the settings it began under.
-      const { lowProfileBase, printBedSize, printBedDepth } = useLayoutStore.getState().layout;
-      const nozzleSizeMm = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
+      const { layout } = useLayoutStore.getState();
+      // A handle rest prints with its block, as the block stands.
+      const bin = (selected.pairRole === 'rest' && pairPartner(selected, layout.bins)) || selected;
+      const { printSettings, splitMode } = useSettingsStore.getState().settings;
+      const { nozzleSizeMm } = printSettings;
 
       try {
         const designResult = await loadDesign(id);
@@ -65,26 +83,47 @@ export function useQuickExport(): UseQuickExportReturn {
             ? { envelope: design.envelope, structure: design.structure }
             : null;
         if (!design.params && !assembly) return;
+        const placed = design.params && placedBinExport(bin, design.params, layout);
+        const problem = placed ? placedBuildProblem(placed.params) : null;
+        if (problem !== null) {
+          addToast({
+            message: t(PROBLEM_MESSAGES[problem]),
+            type: 'error',
+            duration: 6000,
+          });
+          return;
+        }
 
         const bridge = await bridgeManager.acquire();
         try {
           let pieces: readonly { data: ArrayBuffer; label: string }[];
           let fileName: string;
-          if (design.params) {
-            // Exported from the layout, so the layout's foot profile and the
-            // bin's own label apply. Combined, so the lid, dividers and
-            // detachable feet ship with the body as they do from the designer.
-            const params = withSocketNozzle(
-              withPlacedTabCaption(withLowProfileBase(design.params, lowProfileBase), binLabel),
-              nozzleSizeMm
-            );
-            const bedFit = wholeBinPartsBedFit(params, nozzleSizeMm, printBedSize, printBedDepth);
-            pieces = (await bridge.exportCombined(params, 'stl', { bedFit })).pieces;
-            fileName = generateFileName(
-              design.params,
-              'stl',
-              design.exportFileNameConfig ?? 'descriptive',
-              design.name
+          let zipSuffix = '';
+          if (placed) {
+            // Combined, so the lid, dividers and detachable feet ship with the
+            // body as they do from the designer.
+            const params = withSocketNozzle(placed.params, nozzleSizeMm);
+            const { printBedSize: widthMm, printBedDepth: depthMm = widthMm } = layout;
+            const fit = binBedFit(params, widthMm, depthMm);
+            if (binNeedsSplit(params, fit)) {
+              const cuts = binSplitCuts(params, fit.chunk, splitMode);
+              const split = { ...cuts, printBed: { widthMm, depthMm } };
+              const parts = await exportSplitParts(bridge, params, split, nozzleSizeMm, 'stl');
+              pieces = [...parts.binPieces, ...parts.companionPieces];
+              zipSuffix = '_split';
+            } else {
+              const bedFit = wholeBinPartsBedFit(params, nozzleSizeMm, widthMm, depthMm);
+              pieces = (await bridge.exportCombined(params, 'stl', { bedFit })).pieces;
+            }
+            fileName = placedFileName(
+              generateFileName(
+                placed.params,
+                'stl',
+                design.exportFileNameConfig ?? 'descriptive',
+                design.name
+              ),
+              placed,
+              { ...bin, layer: layout.layers.findIndex(({ id }) => id === bin.layerId) + 1 }
             );
           } else if (assembly) {
             pieces = [{ data: (await bridge.exportItem(assembly, 'stl')).data, label: 'item' }];
@@ -100,7 +139,10 @@ export function useQuickExport(): UseQuickExportReturn {
             );
           } else {
             const baseName = fileName.replace(/\.stl$/, '');
-            void deliverExport(packagePiecesAsZip(pieces, baseName, '.stl'), `${baseName}.zip`);
+            void deliverExport(
+              packagePiecesAsZip(pieces, baseName, '.stl'),
+              `${baseName}${zipSuffix}.zip`
+            );
           }
 
           addToast({

@@ -1,30 +1,39 @@
 /**
- * Reactive access to the 3D preview body color so 2D widgets (shape grid,
- * compartment editor, etc.) can match the 3D viewport tint.
- *
- * The color lives in localStorage and is updated from two places:
- * - Same-window: the ColorPicker dispatches a `'preview-color-change'`
- *   CustomEvent so listeners in the same document re-read immediately.
- * - Cross-tab: storage events fire on remote tabs.
+ * The body color of the 3D preview, for the preview itself, the ghosts in it
+ * and the 2D widgets that match it. It lives in localStorage. Other tabs hear
+ * of a change through the storage event, which the tab that wrote it never gets.
  */
 
 import { relativeLuminance } from '@/shared/utils/color';
+import { isHighlightLost } from '@/shared/utils/sceneHighlight';
 import { useEffect, useState } from 'react';
 
-export const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
+const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
+const PREVIEW_COLOR_EVENT = 'preview-color-change';
 export const DEFAULT_PREVIEW_COLOR = '#d4d8dc';
 
-function readPreviewColor(): string {
+/** A color that storage did not take. It lasts as long as the page. */
+let unsaved: string | null = null;
+
+/** localStorage throws in private browsing and in sandboxed frames. */
+export function readPreviewColor(): string {
   if (typeof window === 'undefined') return DEFAULT_PREVIEW_COLOR;
-  // Wrapped because localStorage access throws in private-browsing mode
-  // and sandboxed iframes; we'd rather fall through to the default than
-  // crash every 2D widget that reads the preview tint.
+  if (unsaved !== null) return unsaved;
   try {
     return localStorage.getItem(PREVIEW_COLOR_KEY) ?? DEFAULT_PREVIEW_COLOR;
-  } catch (error) {
-    void error;
+  } catch {
     return DEFAULT_PREVIEW_COLOR;
   }
+}
+
+export function savePreviewColor(color: string): void {
+  try {
+    localStorage.setItem(PREVIEW_COLOR_KEY, color);
+    unsaved = null;
+  } catch {
+    unsaved = color;
+  }
+  window.dispatchEvent(new CustomEvent(PREVIEW_COLOR_EVENT, { detail: color }));
 }
 
 export function usePreviewColor(): string {
@@ -33,19 +42,25 @@ export function usePreviewColor(): string {
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
       if (e.key === PREVIEW_COLOR_KEY) {
+        unsaved = null;
         setColor(e.newValue ?? DEFAULT_PREVIEW_COLOR);
       }
     };
     const handleColorChange = (e: CustomEvent<string>) => setColor(e.detail);
     window.addEventListener('storage', handleStorage);
-    window.addEventListener('preview-color-change', handleColorChange as EventListener);
+    window.addEventListener(PREVIEW_COLOR_EVENT, handleColorChange as EventListener);
     return () => {
       window.removeEventListener('storage', handleStorage);
-      window.removeEventListener('preview-color-change', handleColorChange as EventListener);
+      window.removeEventListener(PREVIEW_COLOR_EVENT, handleColorChange as EventListener);
     };
   }, []);
 
   return color;
+}
+
+/** `data-drawing` value for a 2D drawing filled with the preview color. */
+export function drawingTone(previewColor: string): '' | 'on-blue' {
+  return isHighlightLost(previewColor) ? 'on-blue' : '';
 }
 
 /** Convert hex color to HSL components. */

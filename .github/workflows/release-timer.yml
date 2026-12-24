@@ -1,0 +1,54 @@
+# GitHub starts few of this repo's cron runs, so release.yml sets its own next
+# run: each run starts this workflow with the time from
+# `scripts/release-window.sh next`. It sleeps until then and starts a gated
+# release run, which the window job admits or holds as it does a scheduled one.
+# A newer timer cancels the older one, so one timer waits at a time.
+name: Release timer
+run-name: Start the release at ${{ inputs.at }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      at:
+        description: When to start the gated release run, in UTC, such as 2026-12-23T05:23:00Z.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-timer
+  cancel-in-progress: true
+
+jobs:
+  wake:
+    name: Wake
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    permissions:
+      actions: write
+    steps:
+      - name: Wait for the time
+        env:
+          AT: ${{ inputs.at }}
+        run: |
+          # A failed date inside $(( )) would not stop the step, so parse first and compare the round trip.
+          if ! [[ "$AT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] \
+            || ! target=$(date -u -d "$AT" +%s 2>/dev/null) \
+            || [[ "$(date -u -d "@$target" +%Y-%m-%dT%H:%M:%SZ)" != "$AT" ]]; then
+            echo "::error::at must be a UTC time such as 2026-12-23T05:23:00Z."
+            exit 1
+          fi
+          wait=$(( target - $(date -u +%s) ))
+          if (( wait > 19200 )); then
+            echo "::error::$AT is more than 5 h 20 min away."
+            exit 1
+          fi
+          if (( wait > 0 )); then sleep "$wait"; fi
+
+      - name: Start the gated release run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run release.yml -f gate=true

@@ -37,12 +37,6 @@ export function resolvePitch(input: GridUnitInput | undefined, fallback: number 
   return typeof input === 'number' ? { x: input, y: input } : { x: input.x, y: input.y };
 }
 
-/** True when the pitch differs between axes (non-square grid). */
-export function isAnisotropicPitch(input: GridUnitInput | undefined): boolean {
-  const p = resolvePitch(input);
-  return p.x !== p.y;
-}
-
 /**
  * Resolve a bin's grid pitch from its params: `gridUnitMm` is the X pitch and
  * `gridUnitMmY ?? gridUnitMm` is the Y pitch. Mirrors the `?? SIZE` fallback

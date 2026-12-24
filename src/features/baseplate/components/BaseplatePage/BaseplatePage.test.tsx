@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, onTestFinished } from 'vitest';
+import { afterEach, describe, it, expect, vi, onTestFinished } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -8,7 +8,26 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { BaseplatePiece, BaseplateTiling } from '../../types/tiling';
 import type { ShapeEditorSlot } from '../../types/shapeEditor';
+import { gridUnits, mm } from '@/core/types';
 import type { DrawerOutline } from '@/core/types';
+
+const SPLIT_TILING: BaseplateTiling = {
+  isSplit: true,
+  pieces: Array.from({ length: 4 }, () => ({}) as BaseplatePiece),
+  margins: [],
+  cols: 2,
+  rows: 2,
+  colSizes: [5, 5],
+  rowSizes: [4, 4],
+  totalWidthUnits: 10,
+  totalDepthUnits: 8,
+  stackCount: 1,
+  stackSeparatorThickness: 0,
+  bedLoads: 3,
+  paddingReductionHint: null,
+  isCustomSplit: false,
+  bedOverages: [],
+};
 
 // Mock i18n
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -21,35 +40,54 @@ interface Screen {
   isTablet: boolean;
   viewportWidth?: number;
 }
-const mocks = vi.hoisted(
-  (): {
-    responsive: Screen;
-    drawerOutline: DrawerOutline | undefined;
-    previewOutline: { current: DrawerOutline | undefined };
-  } => ({
-    responsive: { isDesktop: true, isLandscape: false, isMobile: false, isTablet: false },
-    drawerOutline: undefined,
-    previewOutline: { current: undefined },
-  })
-);
+interface PreviewFrame {
+  readonly outline?: DrawerOutline;
+  readonly width: number;
+  readonly depth: number;
+  readonly paddingLeft: number;
+}
+const mocks = vi.hoisted(() => ({
+  responsive: {
+    isDesktop: true,
+    isLandscape: false,
+    isMobile: false,
+    isTablet: false,
+  } as Screen,
+  drawerOutline: undefined as DrawerOutline | undefined,
+  previewProps: { current: undefined as PreviewFrame | undefined },
+  bins: [] as unknown[],
+  syncWithLayout: undefined as boolean | undefined,
+  detachMargins: false,
+  supportDue: false,
+  downloadBaseplate: vi.fn(() => Promise.resolve(true)),
+  navigateToPlanner: vi.fn(),
+  trackEvent: vi.fn(),
+  trackExportOpened: vi.fn(),
+}));
 vi.mock('@/shared/hooks/useResponsive', () => ({
   useResponsive: () => mocks.responsive,
 }));
 
-vi.mock('@/core/store/layout', () => ({
-  useLayoutStore: (selector: (state: unknown) => unknown) => {
+vi.mock('@/core/store/layout', () => {
+  const useLayoutStore = (selector: (state: unknown) => unknown) => {
     const state = {
       layout: {
         drawer: { width: 4, depth: 6, outline: mocks.drawerOutline },
         gridUnitMm: 42,
         printBedSize: 256,
-        baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS },
+        bins: mocks.bins,
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          syncWithLayout: mocks.syncWithLayout,
+          detachMargins: mocks.detachMargins,
+        },
       },
     };
     if (typeof selector === 'function') return selector(state);
     return state;
-  },
-}));
+  };
+  return { useLayoutStore: Object.assign(useLayoutStore, { subscribe: () => () => {} }) };
+});
 
 // Mock generation and export hooks
 vi.mock('../../hooks/useBaseplateGeneration', () => ({
@@ -74,8 +112,19 @@ vi.mock('../../hooks/useBaseplateExport', () => ({
   useBaseplateExport: () => ({
     isExporting: false,
     canExport: true,
-    downloadBaseplate: vi.fn(),
+    downloadBaseplate: mocks.downloadBaseplate,
   }),
+}));
+
+vi.mock('@/shared/components/ExportDialog', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  recordExportAndShouldPromptSupport: () => mocks.supportDue,
+}));
+
+vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  trackEvent: mocks.trackEvent,
+  trackExportOpened: mocks.trackExportOpened,
 }));
 
 // Mock child components to avoid Three.js
@@ -86,8 +135,8 @@ vi.mock('../BaseplatePanel/BaseplatePanel', () => ({
 }));
 
 vi.mock('../BaseplatePreview/BaseplatePreview', () => ({
-  BaseplatePreview: ({ outline }: { outline?: DrawerOutline }) => {
-    mocks.previewOutline.current = outline;
+  BaseplatePreview: (props: PreviewFrame) => {
+    mocks.previewProps.current = props;
     return <div data-testid="preview">Preview</div>;
   },
 }));
@@ -98,6 +147,7 @@ vi.mock('@/shared/hooks/useBaseplateRouting', () => ({
     isBaseplateRoute: true,
     layoutIdFromUrl: null,
     navigateToBaseplate: vi.fn(),
+    navigateToPlanner: mocks.navigateToPlanner,
   }),
 }));
 
@@ -302,11 +352,11 @@ describe('BaseplatePage', () => {
     });
 
     render(<BaseplatePage />);
-    const live = mocks.previewOutline.current;
+    const live = mocks.previewProps.current?.outline;
     expect(live).toBeDefined();
 
     act(() => useBaseplatePageStore.getState().setPreview(null, { x: 3, y: 0 }));
-    const shown = mocks.previewOutline.current;
+    const shown = mocks.previewProps.current?.outline;
     expect(shown?.vertices).toHaveLength(live?.vertices.length ?? -1);
     const dx = (shown?.vertices ?? []).map((v, i) => v.x - (live?.vertices[i]?.x ?? NaN));
     const dy = (shown?.vertices ?? []).map((v, i) => v.y - (live?.vertices[i]?.y ?? NaN));
@@ -314,28 +364,52 @@ describe('BaseplatePage', () => {
     for (const d of dy) expect(d).toBeCloseTo(0, 9);
 
     act(() => useBaseplatePageStore.getState().clearPreview());
-    expect(mocks.previewOutline.current).toEqual(live);
+    expect(mocks.previewProps.current?.outline).toEqual(live);
+  });
+
+  it('frames a previewed size and padding, which the pieces on screen are built for', () => {
+    onTestFinished(() => useBaseplatePageStore.getState().clearPreview());
+    render(<BaseplatePage />);
+    expect(mocks.previewProps.current).toMatchObject({ width: 4, depth: 6, paddingLeft: 0 });
+
+    act(() =>
+      useBaseplatePageStore.getState().setPreviewParams({
+        ...DEFAULT_BASEPLATE_PARAMS,
+        syncWithLayout: false,
+        baseplateWidth: gridUnits(5),
+        baseplateDepth: gridUnits(3),
+        paddingLeft: mm(8),
+      })
+    );
+    expect(mocks.previewProps.current).toMatchObject({ width: 5, depth: 3, paddingLeft: 8 });
+  });
+
+  it('offers the margin strips alone only while the margins detach', async () => {
+    const strips = { name: 'baseplate.export.marginsOnly' };
+    useBaseplatePageStore.setState({
+      tiling: { ...SPLIT_TILING, margins: [{} as BaseplateTiling['margins'][number]] },
+      exportDialogOpen: true,
+    });
+    onTestFinished(() => {
+      mocks.detachMargins = false;
+      useBaseplatePageStore.setState({ tiling: null, exportDialogOpen: false });
+    });
+
+    const attached = render(<BaseplatePage />);
+    expect(screen.queryByRole('button', strips)).not.toBeInTheDocument();
+    attached.unmount();
+
+    mocks.detachMargins = true;
+    render(<BaseplatePage />);
+    fireEvent.click(screen.getByRole('button', strips));
+    await act(async () => {});
+
+    expect(mocks.downloadBaseplate).toHaveBeenLastCalledWith('stl', true, true);
+    expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
   });
 
   it('gives the build-plate loads their own sentence in the split banner', () => {
-    const tiling: BaseplateTiling = {
-      isSplit: true,
-      pieces: Array.from({ length: 4 }, () => ({}) as BaseplatePiece),
-      margins: [],
-      cols: 2,
-      rows: 2,
-      colSizes: [5, 5],
-      rowSizes: [4, 4],
-      totalWidthUnits: 10,
-      totalDepthUnits: 8,
-      stackCount: 1,
-      stackSeparatorThickness: 0,
-      bedLoads: 3,
-      paddingReductionHint: null,
-      isCustomSplit: false,
-      bedOverages: [],
-    };
-    useBaseplatePageStore.setState({ tiling, exportDialogOpen: true });
+    useBaseplatePageStore.setState({ tiling: SPLIT_TILING, exportDialogOpen: true });
 
     try {
       render(<BaseplatePage />);
@@ -345,5 +419,121 @@ describe('BaseplatePage', () => {
     } finally {
       useBaseplatePageStore.setState({ tiling: null, exportDialogOpen: false });
     }
+  });
+});
+
+describe('BaseplatePage after an export', () => {
+  const offer = { name: 'baseplate.exportBridge.action' };
+
+  beforeEach(() => {
+    mocks.bins = [];
+    mocks.syncWithLayout = undefined;
+    mocks.supportDue = false;
+    mocks.navigateToPlanner.mockClear();
+    mocks.trackEvent.mockClear();
+    useBaseplatePageStore.setState({ exportDialogOpen: true });
+  });
+
+  afterEach(() => {
+    useBaseplatePageStore.setState({ exportDialogOpen: false });
+  });
+
+  async function exportPlate(): Promise<void> {
+    render(<BaseplatePage />);
+    fireEvent.click(screen.getByRole('button', { name: 'export.downloadFormat' }));
+    await act(async () => {});
+  }
+
+  it('offers to place bins in the same drawer when the layout has no bins', async () => {
+    await exportPlate();
+
+    expect(screen.getByRole('button', offer)).toBeInTheDocument();
+    expect(screen.queryByText('header.supportOnKofi')).not.toBeInTheDocument();
+    expect(mocks.trackEvent).toHaveBeenCalledWith('baseplate_planner_bridge', {
+      action: 'shown',
+      surface: 'success_view',
+    });
+  });
+
+  it('opens the layout editor from the offer and closes the window', async () => {
+    await exportPlate();
+
+    fireEvent.click(screen.getByRole('button', offer));
+
+    expect(mocks.navigateToPlanner).toHaveBeenCalledOnce();
+    expect(mocks.trackEvent).toHaveBeenCalledWith('baseplate_planner_bridge', {
+      action: 'clicked',
+      surface: 'success_view',
+    });
+    expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
+  });
+
+  it('puts the offer above the support ask when both are due', async () => {
+    mocks.supportDue = true;
+    await exportPlate();
+
+    const kofi = screen.getByText('header.supportOnKofi');
+    expect(
+      screen.getByRole('button', offer).compareDocumentPosition(kofi) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('shows only the support ask on a layout with bins', async () => {
+    mocks.bins = [{}];
+    mocks.supportDue = true;
+    await exportPlate();
+
+    expect(screen.getByText('header.supportOnKofi')).toBeInTheDocument();
+    expect(screen.queryByRole('button', offer)).not.toBeInTheDocument();
+  });
+
+  it('closes the window as before on a layout with bins', async () => {
+    mocks.bins = [{}];
+    await exportPlate();
+
+    expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
+    expect(mocks.trackEvent).not.toHaveBeenCalledWith(
+      'baseplate_planner_bridge',
+      expect.anything()
+    );
+  });
+
+  it('makes no offer for a plate with its own size, which is not the drawer', async () => {
+    mocks.syncWithLayout = false;
+    await exportPlate();
+
+    expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
+    expect(screen.queryByRole('button', offer)).not.toBeInTheDocument();
+  });
+});
+
+describe('BaseplatePage export_opened', () => {
+  beforeEach(() => {
+    mocks.trackExportOpened.mockClear();
+    useBaseplatePageStore.setState({ exportDialogOpen: false });
+  });
+
+  afterEach(() => {
+    useBaseplatePageStore.setState({ exportDialogOpen: false });
+  });
+
+  it('records export_opened when the export dialog opens', () => {
+    render(<BaseplatePage />);
+    expect(mocks.trackExportOpened).not.toHaveBeenCalled();
+
+    act(() => {
+      useBaseplatePageStore.setState({ exportDialogOpen: true });
+    });
+
+    expect(mocks.trackExportOpened.mock.calls).toEqual([['baseplate']]);
+  });
+
+  it('records export_opened when it mounts with the export dialog already open', () => {
+    useBaseplatePageStore.setState({ exportDialogOpen: true });
+    const { rerender } = render(<BaseplatePage />);
+    rerender(<BaseplatePage />);
+
+    expect(mocks.trackExportOpened.mock.calls).toEqual([['baseplate']]);
   });
 });

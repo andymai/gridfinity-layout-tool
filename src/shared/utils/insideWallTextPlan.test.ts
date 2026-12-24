@@ -84,19 +84,23 @@ describe('insideWallBounds', () => {
     expect(insideWallBounds(p, DIMS, other)?.maxZ).toBeCloseTo(DIMS.wallHeight - 2.6, 6);
   });
 
-  it("drops below a lid fill plug seated deeper than the lip's support", () => {
-    const p = params({
-      heightUnitMm: 3,
-      lid: {
-        ...DEFAULT_BIN_PARAMS.lid,
-        enabled: true,
-        attachment: 'magnetic',
-        fill: true,
-        retentionMagnet: { ...DEFAULT_BIN_PARAMS.lid.retentionMagnet, depth: 6 },
-      },
-    });
-    expect(insideWallBounds(p, DIMS, 'back')?.maxZ).toBeLessThan(DIMS.wallHeight - 4.5);
-  });
+  it.each([0, 4])(
+    "drops below a lid fill plug seated deeper than the lip's support, with %s mm of extra height",
+    (extraHeightMm) => {
+      const p = params({
+        heightUnitMm: 3,
+        lid: {
+          ...DEFAULT_BIN_PARAMS.lid,
+          enabled: true,
+          attachment: 'magnetic',
+          fill: true,
+          extraHeightMm,
+          retentionMagnet: { ...DEFAULT_BIN_PARAMS.lid.retentionMagnet, depth: 6 },
+        },
+      });
+      expect(insideWallBounds(p, DIMS, 'back')?.maxZ).toBeLessThan(DIMS.wallHeight - 4.5);
+    }
+  );
 
   it('ignores a saved fillet radius on a body that builds no fillet', () => {
     const p = params({
@@ -160,7 +164,9 @@ describe('insideWallSegments', () => {
     };
     // The foot sweeps by the lean over the divider's height; on top of that the
     // 1.2mm section doubles at 60 degrees.
-    const sweep = resolveCompartmentDividerHeight(2, DIMS.interiorHeight) * Math.tan(Math.PI / 3);
+    const sweep =
+      resolveCompartmentDividerHeight(2, DIMS.interiorHeight, DEFAULT_BIN_PARAMS.base.stackingLip) *
+      Math.tan(Math.PI / 3);
     expect(gapAt(60) - gapAt(0)).toBeCloseTo(sweep + 1.2, 6);
   });
 

@@ -10,9 +10,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
-import { PerspectiveCamera } from 'three';
-import { GizmoHelper, GizmoViewcube } from '@react-three/drei';
+import { Canvas } from '@react-three/fiber';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
@@ -24,17 +22,13 @@ import {
 } from '@/shared/webgl';
 // Side-effect: must run before any <Text> mounts under this Canvas.
 import '@/shared/webgl/configureTroikaText';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
-import { useTranslation } from '@/i18n';
-import {
-  clearPreviewCanvas,
-  setPreviewCanvas,
-  setPreviewContext,
-  setPreviewViewCamera,
-} from '@/features/bin-designer/utils/thumbnail';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
+import { clearPreviewCanvas, setPreviewCanvas } from '@/features/bin-designer/utils/thumbnail';
 import { useDesignerKeyboard } from '@/features/bin-designer/hooks/useDesignerKeyboard';
+import type { CameraDirection } from '@/shared/utils/cameraPresets';
 import { usePresetTransition } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
 import type { Projection } from '@/shared/components/preview/CameraRig';
+import { ViewCube } from '@/shared/components/preview/ViewCube';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { assemblyHeightUnits } from '@/shared/types/assemblyPlacement';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
@@ -43,52 +37,9 @@ import { WorkshopViewBar } from './WorkshopViewBar';
 import { WorkshopSelectionToolbar } from './WorkshopSelectionToolbar';
 import { WorkshopHoverTip, type HoverTipTarget } from './WorkshopHoverTip';
 import { WorkshopContextMenu, type WorkshopMenuState } from './WorkshopContextMenu';
+import { PreviewContextSync } from '@/features/bin-designer/components/PreviewCanvas/PreviewContextSync';
 
 const noop = (): void => undefined;
-
-/** Registers this canvas with the thumbnail pipeline (see PreviewContextSync). */
-function WorkshopContextSync() {
-  const { gl, scene, camera } = useThree();
-  useEffect(() => {
-    setPreviewViewCamera(camera);
-    if (camera instanceof PerspectiveCamera) {
-      setPreviewContext(gl, scene, camera);
-    }
-  }, [gl, scene, camera]);
-  return null;
-}
-
-/**
- * Corner view cube. Lives in GizmoHelper's portal scene, so the thumbnail
- * and GLB pipelines (which traverse the main scene) never see it.
- */
-function WorkshopViewCube() {
-  const colors = useThreeColors();
-  const t = useTranslation();
-  // Box material order is +x,-x,+y,-y,+z,-z — in this Z-up scene that is
-  // right, left, BACK, FRONT, TOP, BOTTOM (drei's Y-up default face list
-  // would print Top on the back wall).
-  const faces = [
-    t('workshop.cube.right'),
-    t('workshop.cube.left'),
-    t('workshop.cube.back'),
-    t('workshop.cube.front'),
-    t('workshop.cube.top'),
-    t('workshop.cube.bottom'),
-  ];
-  return (
-    <GizmoHelper alignment="top-right" margin={[56, 56]}>
-      <GizmoViewcube
-        faces={faces}
-        color={colors.workshopCubeFace}
-        hoverColor={colors.workshopCubeHover}
-        textColor={colors.workshopCubeText}
-        strokeColor={colors.workshopCubeStroke}
-        opacity={0.92}
-      />
-    </GizmoHelper>
-  );
-}
 
 interface MarqueeState {
   readonly x0: number;
@@ -138,7 +89,11 @@ export function WorkshopCanvas() {
           { w: envelope.width * envelope.gridUnitMm, d: envelope.depth * envelope.gridUnitMm }
         )
       : 6;
-  const setCameraPreset = usePresetTransition(
+  const {
+    moveToView: setCameraPreset,
+    turnToView,
+    zoomToFit,
+  } = usePresetTransition(
     controlsRef,
     invalidateRef,
     envelope?.width ?? 2,
@@ -153,7 +108,10 @@ export function WorkshopCanvas() {
     if (useDesignerStore.getState().ui.selectedAssemblyPartIds.length > 0) return;
     setCameraPreset('isometric');
   }, [setCameraPreset]);
+  // Each camera gets orbit controls of its own, which start at this target.
+  const [orbitTarget, setOrbitTarget] = useState<CameraDirection>([0, 0, 15]);
   const toggleProjection = useCallback(() => {
+    if (controlsRef.current) setOrbitTarget(controlsRef.current.target.toArray());
     setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
   }, []);
   const frameSelection = useCallback(() => frameRef.current?.(), []);
@@ -272,13 +230,14 @@ export function WorkshopCanvas() {
             }
           }}
         >
-          <WorkshopContextSync />
+          <PreviewContextSync />
           <WebGLContextLossGuard />
           <SpaceMouseController />
           <WorkshopScene
             structure={structure}
             envelope={envelope}
             projection={projection}
+            orbitTarget={orbitTarget}
             missFlashAt={missFlashAt}
             controlsRef={controlsRef}
             invalidateRef={invalidateRef}
@@ -287,9 +246,10 @@ export function WorkshopCanvas() {
             onGestureStart={onGestureStart}
             pickRef={pickRef}
             frameRef={frameRef}
+            zoomToFit={zoomToFit}
             onHoverPart={onHoverPart}
           />
-          <WorkshopViewCube />
+          <ViewCube onView={turnToView} alignment="top-right" margin={[56, 56]} />
         </Canvas>
       </WebGLErrorBoundary>
       {marquee && (

@@ -34,12 +34,6 @@ function clearRect(
   }
 }
 
-export const RECTANGLE_PRESET: ShapePreset = {
-  id: 'rectangle',
-  isAvailable: () => true,
-  build: () => undefined,
-};
-
 /**
  * Prefer cuts that land on integer grid-unit boundaries so presets don't
  * leak half-bin detail (mixed-filled 1u regions) into the generator. For
@@ -134,7 +128,3 @@ export const U_PRESET: ShapePreset = {
  * the mask back to the fast path, so offering it here would be redundant.
  */
 export const SHAPE_PRESETS: readonly ShapePreset[] = [L_PRESET, T_PRESET, U_PRESET];
-
-export function getPreset(id: ShapePresetId): ShapePreset {
-  return SHAPE_PRESETS.find((p) => p.id === id) ?? RECTANGLE_PRESET;
-}

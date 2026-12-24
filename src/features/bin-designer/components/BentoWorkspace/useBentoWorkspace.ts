@@ -5,8 +5,10 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
+import { isOk } from '@/core/result';
 import { useResponsive } from '@/shared/hooks/useResponsive';
-import { getInteriorDims } from '@/features/bin-designer/utils/dividerAngle';
+import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import {
   findFreeRect,
   getCompartmentRect,
@@ -17,7 +19,8 @@ import { useBentoQuickstart } from '@/features/bin-designer/hooks/useBentoQuicks
 import { useCutoutWorkspaceCamera } from '@/features/bin-designer/components/CutoutWorkspace/useCutoutWorkspaceCamera';
 import { type ContextMenuAction } from '@/features/bin-designer/components/panel/CutoutsSection/CutoutContextMenu';
 import { useCutoutContextMenu } from '@/features/bin-designer/components/panel/CutoutsSection/useCutoutContextMenu';
-import { useBentoPan } from './useBentoPan';
+import { useCanvasPan } from '@/features/bin-designer/hooks/useCanvasPan';
+import { claimKeys } from '@/features/bin-designer/utils/keyClaims';
 import { useBentoInteraction } from './useBentoInteraction';
 
 /** A field takes its own keys, and so does an open popover (an info dot's panel). */
@@ -97,7 +100,8 @@ export function useBentoWorkspace() {
   const previewColor = usePreviewColor();
   const { quickstartSeen, markQuickstartSeen } = useBentoQuickstart();
 
-  const { innerW: interiorW, innerD: interiorD } = getInteriorDims(params);
+  const interior = useMemo(() => dividedInterior(params), [params]);
+  const { innerW: interiorW, innerD: interiorD } = interior;
   const { cols, rows } = compartments;
   // A 1×1 grid has nothing to draw on — the canvas shows the grid picker
   // instead of a drag hint that cannot be followed.
@@ -120,7 +124,7 @@ export function useBentoWorkspace() {
     fitToView,
     handleWheel,
   } = useCutoutWorkspaceCamera(interiorW, interiorD);
-  const pan = useBentoPan(setCameraCenter, zoom);
+  const pan = useCanvasPan(setCameraCenter, zoom);
   const stashShelfRef = useRef<HTMLDivElement>(null);
   const [hoveredId, setHoveredIdLocal] = useState<number | null>(null);
   // The compartment a gesture just landed, so the canvas can settle it into
@@ -233,6 +237,18 @@ export function useBentoWorkspace() {
     setHoveredIdLocal(drawnIds.has(id) ? id : null);
   };
 
+  const gridFits = useCallback(
+    (gridCols: number, gridRows: number) =>
+      isOk(
+        validateParamsCompartments(params, {
+          cols: gridCols,
+          rows: gridRows,
+          thickness: params.compartments.thickness,
+        })
+      ),
+    [params]
+  );
+
   const handleGridChange = useCallback(
     (nextCols: number, nextRows: number) => {
       // The Stepper commits whatever parses, decimals included (it deliberately
@@ -326,6 +342,12 @@ export function useBentoWorkspace() {
     setSelectedBentoCompartmentId,
     removeBentoCompartment,
   ]);
+
+  const unwinds = interaction.gesture !== null || selectedId !== null;
+  useEffect(
+    () => claimKeys((e) => unwinds && e.key === 'Escape' && !isEditableTarget(e.target)),
+    [unwinds]
+  );
 
   // Keyboard: Escape unwinds (gesture → selection → workspace); Delete
   // removes; arrows nudge the selection a cell at a time.
@@ -446,6 +468,7 @@ export function useBentoWorkspace() {
     previewColor,
     quickstartSeen,
     markQuickstartSeen,
+    interior,
     interiorW,
     interiorD,
     cols,
@@ -471,6 +494,7 @@ export function useBentoWorkspace() {
     stashWithToast,
     interaction,
     handleCanvasPointerMove,
+    gridFits,
     handleGridChange,
     duplicateToFreeSpot,
     contextMenu,

@@ -330,6 +330,28 @@ describe('computeGenerationTimeoutMs', () => {
     expect(on).toBeGreaterThan(off);
   });
 
+  it('charges a custom divider grid for each of its pieces', () => {
+    const timeout = (customGrid: { cols: number; rows: number; cells: number[] }): number =>
+      computeGenerationTimeoutMs(
+        params({
+          wallPattern: { ...HEX_ON, dividers: true },
+          style: 'slotted',
+          slotConfig: {
+            ...DEFAULT_BIN_PARAMS.slotConfig,
+            x: { enabled: false, pitch: 20 },
+            y: { enabled: false, pitch: 20 },
+            layout: 'custom',
+            customGrid,
+          },
+        })
+      );
+    const none = timeout({ cols: 2, rows: 1, cells: [0, 0] });
+    const one = timeout({ cols: 2, rows: 1, cells: [0, 1] });
+    const three = timeout({ cols: 4, rows: 1, cells: [0, 1, 2, 3] });
+    expect(one).toBeGreaterThan(none);
+    expect(three).toBeGreaterThan(one);
+  });
+
   it('grants a flat plus per-cell bonus for the floor pattern', () => {
     const off = computeGenerationTimeoutMs(params({ width: 2, depth: 3, height: 3 }));
     const on = computeGenerationTimeoutMs(

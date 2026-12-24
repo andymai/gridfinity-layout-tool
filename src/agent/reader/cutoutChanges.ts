@@ -6,12 +6,12 @@ import {
   newToolSet,
   proposeCutoutChangesInput,
 } from '@/agent/contract';
-import type { BinRoom, PocketOption, ProposeCutoutChangesData, RoomChange } from '@/agent/contract';
+import type { BinRoom, PocketOption, RoomChange } from '@/agent/contract';
 import { resolveCutoutLeanDeg, type Cutout } from '@/shared/types/bin';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
-import type { SettingDiff } from '../changes/settingsPatch';
 import {
   arrangeProblem,
+  fitAtSmallest,
   fitRoom,
   isArrangeHead,
   opChanges,
@@ -24,6 +24,8 @@ import {
 import { addFingerAccess, isFingerHead, type FingerAccess } from './cutoutFinger';
 import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
 import { sidesUpdate } from './cutoutSides';
+import { prepareRaisedChanges, type RaisedRules } from './raisedChanges';
+import { refused, type PocketRow, type PreparedCutouts } from './cutoutPrepared';
 import { isOk } from '@/core/result';
 import { addNewPocket, parseReason, type Grow, type NewPocketRules } from './cutoutNew';
 import {
@@ -35,7 +37,9 @@ import {
 } from './cutoutSmooth';
 import type { DesignRules } from '@/agent/changes/designChanges';
 import { catalogProblem, toolSetSpecOf } from '@/agent/changes/toolSetSpec';
-import { issueRefusal, sameSettings } from '@/agent/changes/settingsPatch';
+import { issueRefusal } from '@/agent/changes/settingsPatch';
+import { sameJson } from '@/shared/utils/stableJson';
+import { cutoutWorldAabb } from '@/shared/utils/cutoutLabel';
 
 type Settings = Record<string, unknown>;
 type Field = (typeof POCKET_FIELDS)[number];
@@ -60,6 +64,7 @@ export interface CutoutRules extends ArrangeRules, NewPocketRules {
   smooth: PocketSmooth;
   /** The editor's Add finger access: a finger cut beside one pocket, bound to it. */
   fingerAccess: FingerAccess;
+  readonly raised: RaisedRules;
   /** The design with a tool set where the editor's Add a tool set puts it, or what stops it. */
   toolSet(
     params: Settings,
@@ -70,44 +75,6 @@ export interface CutoutRules extends ArrangeRules, NewPocketRules {
 }
 
 /** The pocket changes as the card and Apply take them. */
-export interface PocketRow {
-  readonly kind: 'add' | 'change' | 'remove';
-  /** The stored id; for an added pocket, the id that Apply gives it. */
-  readonly id: string;
-  readonly before: Cutout | null;
-  readonly after: Cutout | null;
-}
-
-export type PreparedCutouts =
-  | {
-      readonly kind: 'preview';
-      readonly params: Settings;
-      /** What Apply writes: each top-level setting that the change moves. */
-      readonly patch: Settings;
-      readonly rows: readonly PocketRow[];
-      readonly changes: readonly SettingDiff[];
-      /** The smaller bin that a fit leaves the pockets in, as propose_design_changes takes it. */
-      readonly room?: BinRoom;
-      /** The least plastic, in mm, that an arrange gap under the plastic that prints well leaves. */
-      readonly thinMm?: number;
-    }
-  | { readonly kind: 'refused'; readonly data: ProposeCutoutChangesData };
-
-const refused = (
-  path: string | null,
-  reason: string,
-  room?: readonly RoomChange[]
-): PreparedCutouts => ({
-  kind: 'refused',
-  // The server takes a reason of 400 characters at most, and a zod message can list each unknown key.
-  data: {
-    outcome: 'refused',
-    path,
-    reason: reason.slice(0, 400),
-    ...(room ? { room: [...room] } : {}),
-  },
-});
-
 type Step =
   | { readonly params: Settings }
   | { readonly path: string; readonly reason: string; readonly room?: readonly RoomChange[] };
@@ -115,7 +82,14 @@ type Step =
 // The settings that the cutout editor writes when pockets come and go.
 const CUTOUT_KEYS = ['cutouts', 'cutoutGroupNames', 'cutoutToolSets', 'meshAssets'] as const;
 const SIZED: ReadonlySet<string> = new Set(SIZED_POCKET_SHAPES);
-const MOVE_FIELDS: ReadonlySet<Field> = new Set(['x', 'y', 'rotation', 'label', 'cutDepth']);
+const MOVE_FIELDS: ReadonlySet<Field> = new Set([
+  'x',
+  'y',
+  'rotation',
+  'label',
+  'cutDepth',
+  'hidden',
+]);
 const NEW_HEAD = /^new\.[1-9][0-9]?$/;
 const TOOL_SET_HEAD = /^toolSet\.[1-9][0-9]?$/;
 const FIELDS: ReadonlySet<string> = new Set(POCKET_FIELDS);
@@ -137,6 +111,7 @@ const { POSITION_MM, SIZE_MIN_MM, SIZE_MM, DEPTH_MIN_MM, DEPTH_MM, LABEL, TAPER,
 
 /** Why the value cannot go in `field`, or null when it can. */
 function fieldProblem(field: Field, value: unknown): string | null {
+  if (field === 'hidden') return typeof value === 'boolean' ? null : 'hidden takes true or false.';
   if (field === 'label') {
     return typeof value === 'string' && value.length <= LABEL
       ? null
@@ -144,9 +119,9 @@ function fieldProblem(field: Field, value: unknown): string | null {
   }
   if (typeof value !== 'number' || !Number.isFinite(value)) return `${field} takes a number.`;
   if (field === 'x' || field === 'y') {
-    return value >= 0 && value <= POSITION_MM
+    return Math.abs(value) <= POSITION_MM
       ? null
-      : `${field} is a place in mm, at most ${POSITION_MM} from the floor's lower-left corner.`;
+      : `${field} is a place in mm, at most ${POSITION_MM} from the floor's lower-left corner either way.`;
   }
   if (field === 'rotation') {
     return value >= 0 && value < 360
@@ -169,6 +144,9 @@ function fieldProblem(field: Field, value: unknown): string | null {
 
 type Floor = ReturnType<CutoutRules['floor']>;
 
+// A turn leaves float error on a pocket that sits flush with the wall.
+const FLUSH_MM = 0.01;
+
 /**
  * Each way that a pocket cannot stand, with the fields that decide it: a
  * pocket that starts off the floor, an upright one that cuts below the fill, or
@@ -181,7 +159,10 @@ const PLACE_RULES: readonly {
 }[] = [
   {
     fields: ['x', 'y'],
-    fails: (p, floor) => p.x < 0 || p.y < 0 || p.x >= floor.width || p.y >= floor.depth,
+    fails: (p, floor) => {
+      const { minX, minY } = p.rotation ? cutoutWorldAabb(p, 0, 0) : { minX: p.x, minY: p.y };
+      return Math.min(minX, minY) < -FLUSH_MM || minX >= floor.width || minY >= floor.depth;
+    },
     reason: (floor) =>
       `The pocket would start off the floor, which is ${floor.width} x ${floor.depth} mm.`,
   },
@@ -346,7 +327,7 @@ function applyChange(
   if (!SIZED.has(pocket.shape) && !MOVE_FIELDS.has(named)) {
     return {
       path,
-      reason: `A ${pocket.shape} pocket only moves, turns, takes a depth or a label, or goes, here.`,
+      reason: `A ${pocket.shape} pocket only moves, turns, takes a depth or a label, hides, or goes, here.`,
     };
   }
   if (named === 'taper' && pocket.shape !== 'trapezoid') {
@@ -396,6 +377,7 @@ function runChanges(
     heads: new Set(),
     moved: new Map(),
     fits: new Map(),
+    fitOps: new Map(),
     placed: new Set(),
     narrow: new Map(),
     fixes: new Map(),
@@ -413,10 +395,7 @@ function runChanges(
     return no(refused(null, 'The cutout editor could not make these changes.'));
   }
   const patch = Object.fromEntries(
-    CUTOUT_KEYS.filter((key) => !sameSettings(open[key], params[key])).map((key) => [
-      key,
-      params[key],
-    ])
+    CUTOUT_KEYS.filter((key) => !sameJson(open[key], params[key])).map((key) => [key, params[key]])
   );
   let after: Settings;
   let problem: ReturnType<DesignRules['check']>;
@@ -447,6 +426,7 @@ export function prepareCutoutChanges(
     return refused(path, reason);
   }
   if (open === null) return refused(null, 'No bin design is open in the bin designer.');
+  if (parsed.data.board === 'raised') return prepareRaisedChanges(open, parsed.data.set, rules);
   return prepareOn(open, parsed.data.set, rules, true);
 }
 
@@ -502,7 +482,7 @@ function prepareOn(
   const written = new Map(cutoutsOf(after).map((c) => [c.id, c]));
   const rows: PocketRow[] = [
     ...[...written.values()]
-      .filter((c) => !before.has(c.id) || !sameSettings(before.get(c.id), c))
+      .filter((c) => !before.has(c.id) || !sameJson(before.get(c.id), c))
       .map((c) => ({
         kind: before.has(c.id) ? ('change' as const) : ('add' as const),
         id: c.id,
@@ -514,10 +494,7 @@ function prepareOn(
       .map((c) => ({ kind: 'remove' as const, id: c.id, before: c, after: null })),
   ];
   const stored = Object.fromEntries(
-    CUTOUT_KEYS.filter((key) => !sameSettings(open[key], after[key])).map((key) => [
-      key,
-      after[key],
-    ])
+    CUTOUT_KEYS.filter((key) => !sameJson(open[key], after[key])).map((key) => [key, after[key]])
   );
   // A new set's recipe goes with its parts, so the card names the set once.
   const recipesBefore = recipesOf(open);
@@ -529,6 +506,12 @@ function prepareOn(
     room = fitRoom(after, run.fits, rules);
   } catch {
     room = undefined;
+  }
+  let smallest: boolean;
+  try {
+    smallest = room === undefined && fitAtSmallest(after, run.fitOps, rules);
+  } catch {
+    smallest = false;
   }
   const changes = [
     // The card names the smallest bin only where Apply names it too: on the last fit.
@@ -551,6 +534,7 @@ function prepareOn(
     rows,
     changes,
     ...(room ? { room } : {}),
+    ...(smallest ? { smallest: true as const } : {}),
     ...(thinMm === null ? {} : { thinMm }),
   };
 }

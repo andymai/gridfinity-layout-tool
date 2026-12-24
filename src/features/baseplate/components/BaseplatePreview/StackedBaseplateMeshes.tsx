@@ -3,19 +3,17 @@
  * rest flipped) the way it prints, separated by an interactive slider.
  */
 
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useMemo } from 'react';
 import { Text } from '@react-three/drei';
-import { useShallow } from 'zustand/react/shallow';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
-import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
-import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { StackPrintParams } from '@/core/types';
-import { STACK_PRINT_DEFAULT_COPIES, effectiveGridUnitMmY } from '@/core/types';
+import { STACK_PRINT_DEFAULT_COPIES } from '@/core/types';
 import { MESH_MATERIAL_PROPS, EDGE_MATERIAL_PROPS } from './materialProps';
 import { useMeshGeometry } from './useMeshGeometry';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
-import { buildFullParams } from '../../utils/buildFullParams';
+import { useShownPlateParams } from '../../hooks/useShownPlateParams';
 import { pieceToBaseplateParams, bodyParamsForDetach } from '../../utils/splitPlanner';
 import {
   planStackPrint,
@@ -26,10 +24,15 @@ import {
   isUnstackedSplit,
   type StackMeshArrays,
 } from '../../utils/stackPrint';
+import type { StackField } from '../../utils/plateCut';
+import { cutPlaces } from '../../utils/plateCut';
 import { buildStackPreviewMeshes, type StackPreviewTower } from '../../utils/stackPreview';
 
 const EMPTY_GEO = { vertices: null, normals: null, indices: null, edgeVertices: null } as const;
 const EMPTY_F32 = new Float32Array(0);
+
+/** Face opacity in X-ray mode (matches the other plate meshes). */
+const XRAY_OPACITY = 0.3;
 
 interface StackedBaseplateMeshesProps {
   readonly stack: StackPrintParams;
@@ -37,7 +40,9 @@ interface StackedBaseplateMeshesProps {
   /** Extra explode distance (mm) from the preview slider; 0 = true export gap. */
   readonly separationMm: number;
   /** Reports layout extents so the parent can frame the camera. */
-  readonly onBounds?: (bounds: { widthMm: number; depthMm: number; heightMm: number }) => void;
+  readonly onBounds?: (bounds: StackField) => void;
+  readonly xray?: boolean;
+  readonly wireframe?: boolean;
 }
 
 function toMeshArrays(mesh: {
@@ -65,38 +70,12 @@ export function StackedBaseplateMeshes({
   color,
   separationMm,
   onBounds,
+  xray = false,
+  wireframe = false,
 }: StackedBaseplateMeshesProps) {
   const colors = usePreviewColors();
-  const {
-    drawerWidth,
-    drawerDepth,
-    drawerOutline,
-    gridUnitMm,
-    gridUnitMmY,
-    fractionalEdgeX,
-    fractionalEdgeY,
-    gridShiftX,
-    gridShiftY,
-    baseplateParams,
-    lowProfileBase,
-  } = useLayoutStore(
-    useShallow((s) => ({
-      drawerWidth: s.layout.drawer.width,
-      drawerDepth: s.layout.drawer.depth,
-      // A custom perimeter now stacks; pass it so the preview's
-      // fingerprint grouping matches the shaped tiles generation produced.
-      drawerOutline: s.layout.drawer.outline,
-      gridUnitMm: s.layout.gridUnitMm,
-      gridUnitMmY: effectiveGridUnitMmY(s.layout),
-      fractionalEdgeX: s.layout.drawer.fractionalEdgeX ?? 'end',
-      fractionalEdgeY: s.layout.drawer.fractionalEdgeY ?? 'end',
-      gridShiftX: s.layout.drawer.gridShiftX ?? 0,
-      gridShiftY: s.layout.drawer.gridShiftY ?? 0,
-      baseplateParams: s.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
-      lowProfileBase: s.layout.lowProfileBase,
-    }))
-  );
-  const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
+  const fullParams = useShownPlateParams();
+  const { gridUnitMm, lowProfileBase } = fullParams;
   const maxPrintHeightMm = useSettingsStore((s) => s.settings.printSettings.maxPrintHeightMm);
 
   const tiling = useBaseplatePageStore((s) => s.tiling);
@@ -105,21 +84,6 @@ export function StackedBaseplateMeshes({
 
   // Kept apart from the separation slider: a shaped plate's flip scans its outline.
   const towerPlan = useMemo(() => {
-    const fullParams = buildFullParams(
-      baseplateParams,
-      drawerWidth,
-      drawerDepth,
-      gridUnitMm,
-      fractionalEdgeX,
-      fractionalEdgeY,
-      nozzleSizeMm,
-      drawerOutline,
-      undefined,
-      gridUnitMmY,
-      gridShiftX,
-      gridShiftY,
-      lowProfileBase
-    );
     const cap = stackHeightCap(maxPrintHeightMm, stackedPlateHeightMm(lowProfileBase), stack.gapMm);
     const plan = planStackPrint(
       tiling,
@@ -133,9 +97,8 @@ export function StackedBaseplateMeshes({
     // The unsplit mesh is generated from the detach-adjusted body params
     // (padding-free on detached sides), so the flip must be planned from the
     // same params or flipped copies re-seat off-axis by the removed padding.
-    const singleFlip = isSplit
-      ? DEFAULT_PLATE_FLIP
-      : planPlateFlip(bodyParamsForDetach(fullParams));
+    const bodyParams = bodyParamsForDetach(fullParams);
+    const singleFlip = isSplit ? DEFAULT_PLATE_FLIP : planPlateFlip(bodyParams);
 
     // Index pieces/meshes by label once: the loop and the spatial-positioning
     // pass below both look up by label, so a per-tower find() would be O(n²).
@@ -151,11 +114,11 @@ export function StackedBaseplateMeshes({
           const piece = pieceByLabel.get(layer.sourceLabel);
           const mesh = source ? toMeshArrays(source) : null;
           if (!mesh || !piece) return null;
+          const params = pieceToBaseplateParams(piece, fullParams);
           return {
             mesh,
-            flip: layer.flipAxis
-              ? { axis: layer.flipAxis, offsetMm: 0 }
-              : planPlateFlip(pieceToBaseplateParams(piece, fullParams)),
+            places: cutPlaces(params),
+            flip: layer.flipAxis ? { axis: layer.flipAxis, offsetMm: 0 } : planPlateFlip(params),
             dxMm: layer.dxMm,
             dyMm: layer.dyMm,
             rotationDeg: layer.rotationDeg,
@@ -165,6 +128,7 @@ export function StackedBaseplateMeshes({
           towers.push({
             mesh: layers[0].mesh,
             flip: layers[0].flip,
+            places: layers[0].places,
             copies: physical.copies,
             layers,
           });
@@ -174,6 +138,7 @@ export function StackedBaseplateMeshes({
       }
       let source: Parameters<typeof toMeshArrays>[0] | null = singleMesh;
       let flip = singleFlip;
+      let params = bodyParams;
       if (isSplit) {
         source = meshByLabel.get(physical.label) ?? null;
         const piece = pieceByLabel.get(physical.label);
@@ -182,12 +147,18 @@ export function StackedBaseplateMeshes({
           // pieceToBaseplateParams swaps front/back padding for
           // preferIdenticalPieces 180° pieces, so raw piece padding would give
           // the wrong sign (the export path already uses these rotated params).
-          flip = planPlateFlip(pieceToBaseplateParams(piece, fullParams));
+          params = pieceToBaseplateParams(piece, fullParams);
+          flip = planPlateFlip(params);
         }
       }
       const arrays = source ? toMeshArrays(source) : null;
       if (arrays) {
-        towers.push({ mesh: arrays, copies: physical.copies, flip });
+        towers.push({
+          mesh: arrays,
+          copies: physical.copies,
+          flip,
+          places: cutPlaces(params),
+        });
         filteredPlan.push(physical);
       }
     }
@@ -208,25 +179,7 @@ export function StackedBaseplateMeshes({
       : towers;
 
     return { towers: positionedTowers, plan: filteredPlan };
-  }, [
-    baseplateParams,
-    drawerWidth,
-    drawerDepth,
-    drawerOutline,
-    gridUnitMm,
-    gridUnitMmY,
-    fractionalEdgeX,
-    fractionalEdgeY,
-    gridShiftX,
-    gridShiftY,
-    lowProfileBase,
-    nozzleSizeMm,
-    maxPrintHeightMm,
-    tiling,
-    singleMesh,
-    pieceMeshes,
-    stack,
-  ]);
+  }, [fullParams, lowProfileBase, maxPrintHeightMm, tiling, singleMesh, pieceMeshes, stack]);
 
   const preview = useMemo(
     () =>
@@ -239,12 +192,11 @@ export function StackedBaseplateMeshes({
 
   const meshResult = preview?.meshes ?? null;
   const plan = preview?.plan ?? [];
-  const widthMm = meshResult?.widthMm ?? 0;
-  const depthMm = meshResult?.depthMm ?? 0;
-  const heightMm = meshResult?.heightMm ?? 0;
   useEffect(() => {
-    if (meshResult && onBounds) onBounds({ widthMm, depthMm, heightMm });
-  }, [meshResult, onBounds, widthMm, depthMm, heightMm]);
+    if (!meshResult || !onBounds) return;
+    const { widthMm, depthMm, heightMm, towerLayouts } = meshResult;
+    onBounds({ widthMm, depthMm, heightMm, towers: towerLayouts });
+  }, [meshResult, onBounds]);
 
   const plateGeo = useMeshGeometry(meshResult ? meshResult.plates : EMPTY_GEO);
 
@@ -258,10 +210,19 @@ export function StackedBaseplateMeshes({
           color={color}
           emissive={color}
           flatShading={!plateGeo.hasPrecomputedNormals}
+          wireframe={wireframe}
+          transparent={xray}
+          opacity={xray ? XRAY_OPACITY : 1}
+          depthWrite={!xray}
         />
       </mesh>
       {plateGeo.edgesGeometry && (
-        <lineSegments geometry={plateGeo.edgesGeometry} renderOrder={1}>
+        <lineSegments
+          visible={!wireframe}
+          userData={IN_PICTURES}
+          geometry={plateGeo.edgesGeometry}
+          renderOrder={1}
+        >
           <lineBasicMaterial {...EDGE_MATERIAL_PROPS} />
         </lineSegments>
       )}

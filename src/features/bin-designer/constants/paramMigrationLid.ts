@@ -5,6 +5,7 @@ import { DEFAULT_TRAY_BOTTOM } from '../types/base';
 import {
   DEFAULT_LID_CONFIG,
   LID_ATTACHMENTS,
+  trayAttachmentOf,
   LID_MAGNET_DIAMETER_MIN_MM,
   LID_MAGNET_DIAMETER_MAX_MM,
   LID_MAGNET_DEPTH_MIN_MM,
@@ -32,6 +33,8 @@ import {
   LID_SLIDE_PULLS,
   LID_SLIDE_CLEARANCE_MIN_MM,
   LID_SLIDE_CLEARANCE_MAX_MM,
+  LID_MATE_CLEARANCE_MIN_MM,
+  LID_MATE_CLEARANCE_MAX_MM,
 } from '../types/lid';
 import type {
   LidClickRails,
@@ -170,9 +173,9 @@ export function migrateGrip(raw: unknown): LidGripConfig {
  * Same contract as {@link migrateSlide}, for the same reasons: absent on every
  * design that has never used a hinge, so a value the defaults would supply
  * anyway is dropped rather than stored. `communityParamsFingerprint` hashes the
- * whole params object and keys the moderation tombstone (CLAUDE.md gotcha
- * #13a), so a field that were always present would re-hash every design already
- * published and stop old takedowns matching a re-publish.
+ * whole params object and keys the moderation tombstone, so a field that were
+ * always present would re-hash every design already published and stop old
+ * takedowns matching a re-publish.
  *
  * The knuckle layout is deliberately not migrated because it is not stored —
  * `@/shared/utils/hingeLidPlan` derives it from the wall every time. There is
@@ -196,6 +199,11 @@ export function migrateHinge(raw: unknown): LidHingeConfig | undefined {
     ),
   };
   return isDefaultLidHinge(migrated) ? undefined : migrated;
+}
+
+export function migrateMateClearance(raw: unknown): number | undefined {
+  const value = clampNumber(raw, LID_MATE_CLEARANCE_MIN_MM, LID_MATE_CLEARANCE_MAX_MM, 0);
+  return value > 0 ? value : undefined;
 }
 
 export function migrateSlide(raw: unknown): LidSlideConfig | undefined {
@@ -237,6 +245,7 @@ export function migrateTrayBottom(stored: Partial<TrayBottomConfig> | undefined)
   return {
     ...DEFAULT_TRAY_BOTTOM,
     ...rest,
+    ...(rest.attachment === undefined ? {} : { attachment: trayAttachmentOf(rest.attachment) }),
     ...(floorAtBed === true ? { floorAtBed: true } : {}),
     clickRails: { ...DEFAULT_TRAY_BOTTOM.clickRails, ...stored?.clickRails },
     retentionMagnet: { ...DEFAULT_TRAY_BOTTOM.retentionMagnet, ...stored?.retentionMagnet },

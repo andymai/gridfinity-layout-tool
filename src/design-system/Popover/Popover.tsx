@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '../cn';
+import { layerAboveDialog } from '../Dialog/layerAboveDialog';
 
 type Placement = 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
 
@@ -57,19 +58,15 @@ export function Popover({
   useEffect(() => {
     if (!isOpen || !anchorRef.current) return;
 
-    // Portaled to the body, the popover would sit under a modal dialog holding
-    // its anchor, so it stacks one above that dialog instead.
-    const host = anchorRef.current.closest<HTMLElement>('[aria-modal="true"]');
-    const hostLayer = host ? Number.parseInt(getComputedStyle(host).zIndex, 10) : Number.NaN;
-    setLayer(Number.isFinite(hostLayer) ? hostLayer + 1 : undefined);
+    setLayer(layerAboveDialog(anchorRef.current));
 
     const updatePosition = () => {
       const anchor = anchorRef.current?.getBoundingClientRect();
-      const popover = popoverRef.current?.getBoundingClientRect();
       if (!anchor) return;
 
-      const popWidth = popover?.width ?? 0;
-      const popHeight = popover?.height ?? 0;
+      // Not from its bounds, which are smaller while it scales in.
+      const popWidth = popoverRef.current?.offsetWidth ?? 0;
+      const popHeight = popoverRef.current?.offsetHeight ?? 0;
       const padding = 8;
 
       let top: number;

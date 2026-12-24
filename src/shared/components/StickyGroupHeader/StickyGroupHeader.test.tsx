@@ -1,6 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { StickyGroupHeader } from './StickyGroupHeader';
+import { findClassesWithoutCss } from '@/test/tailwindClasses';
 
 describe('StickyGroupHeader', () => {
   it('renders title and children', () => {
@@ -12,6 +13,18 @@ describe('StickyGroupHeader', () => {
 
     expect(screen.getByText('Test Section')).toBeInTheDocument();
     expect(screen.getByText('child content')).toBeInTheDocument();
+  });
+
+  it('draws the badge in the strong info tone, which stays readable on its tint', () => {
+    render(
+      <StickyGroupHeader title="Bin list" badge="12">
+        <div>content</div>
+      </StickyGroupHeader>
+    );
+
+    const badge = screen.getByText('12');
+    expect(badge).toHaveClass('bg-info-muted', 'text-info-strong');
+    expect(badge).not.toHaveClass('text-info');
   });
 
   it('collapses and expands on click', () => {
@@ -49,6 +62,27 @@ describe('StickyGroupHeader', () => {
     );
 
     expect(screen.getByText('2x2x3u')).toBeInTheDocument();
+  });
+
+  it('moves a long summary to its own line instead of cutting it', () => {
+    for (const variant of ['default', 'band'] as const) {
+      const { unmount } = render(
+        <StickyGroupHeader title="Physical units" variant={variant} summary="42mm · 250×210mm">
+          <div>content</div>
+        </StickyGroupHeader>
+      );
+
+      const toggle = screen.getByRole('button', { name: /Physical units/ });
+      expect(toggle).toHaveClass('flex-wrap');
+
+      const summary = screen.getByText('42mm · 250×210mm');
+      expect(summary).toHaveTextContent('42mm · 250×210mm');
+      expect(toggle).toContainElement(summary);
+      expect(summary).toHaveClass('ml-auto', 'shrink-0', 'max-w-full', 'truncate');
+      expect(summary).not.toHaveClass('min-w-0');
+      expect(screen.getByText('Physical units')).toHaveClass('whitespace-nowrap');
+      unmount();
+    }
   });
 
   describe('controlled mode', () => {
@@ -157,6 +191,46 @@ describe('StickyGroupHeader', () => {
     expect(
       tip.compareDocumentPosition(screen.getByRole('link', { name: 'Open the docs for Layers' }))
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('shows its tip and docs link on hover or focus where a pointer can hover, and keeps its actions in view', async () => {
+    render(
+      <StickyGroupHeader
+        title="Layers"
+        docsSection="layoutLayers"
+        tip={<button type="button">Watch a clip</button>}
+        actions={<button type="button">Add layer</button>}
+      >
+        <div>content</div>
+      </StickyGroupHeader>
+    );
+
+    const tip = screen.getByRole('button', { name: 'Watch a clip' });
+    const docs = screen.getByRole('link', { name: 'Open the docs for Layers' });
+    const help = tip.parentElement;
+    if (!help) throw new Error('help group not found');
+    expect(help).toContainElement(docs);
+    expect(help).toHaveClass(
+      '[@media(hover:hover)]:opacity-0',
+      'group-hover/header:opacity-100',
+      'group-focus-within/header:opacity-100',
+      'has-[[aria-expanded=true]]:opacity-100'
+    );
+    expect(help).not.toContainElement(screen.getByRole('button', { name: 'Add layer' }));
+    expect(help.closest('.group\\/header')).not.toBeNull();
+    expect(await findClassesWithoutCss(help.classList)).toEqual([]);
+  });
+
+  it('adds no help group to a header with only actions', () => {
+    const { container } = render(
+      <StickyGroupHeader title="Layers" actions={<button type="button">Add layer</button>}>
+        <div>content</div>
+      </StickyGroupHeader>
+    );
+
+    const add = screen.getByRole('button', { name: 'Add layer' });
+    expect(add.parentElement?.children).toHaveLength(1);
+    expect(container.querySelector('[class*="group-hover/header"]')).toBeNull();
   });
 
   it('shows no docs link without a section', () => {

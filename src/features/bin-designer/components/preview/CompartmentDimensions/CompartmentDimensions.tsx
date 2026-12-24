@@ -20,11 +20,13 @@ import { Line, Text } from '@react-three/drei';
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
-import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import {
   compartmentCavityExact,
   shownCompartmentIds,
 } from '@/features/bin-designer/utils/compartmentDimensions';
+import { dividedInterior, dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
 import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
@@ -49,19 +51,27 @@ type Vec3 = [number, number, number];
 
 interface DimensionFrame {
   readonly compartments: CompartmentConfig;
-  readonly innerW: number;
-  readonly innerD: number;
+  readonly interior: DividedInterior;
   readonly wallHeight: number;
   readonly floorZ: number;
   readonly stackingLip: boolean;
+  readonly riseIntoLip: boolean;
   /** A size in mm as the label reads it, in the user's unit. */
   readonly label: (mm: number) => string;
 }
 
 /** The lines and labels for one compartment's cavity, or null when it has none to show. */
 function dimensionGeometry(frame: DimensionFrame, id: number) {
-  const { compartments, innerW, innerD, wallHeight, floorZ, stackingLip, label: formatMm } = frame;
-  const cavity = compartmentCavityExact(compartments, id, innerW, innerD);
+  const {
+    compartments,
+    interior,
+    wallHeight,
+    floorZ,
+    stackingLip,
+    riseIntoLip,
+    label: formatMm,
+  } = frame;
+  const cavity = compartmentCavityExact(compartments, id, interior);
   if (!cavity) return null;
 
   // Exact cavity extents (centered coords) from the generator model — edge
@@ -75,7 +85,11 @@ function dimensionGeometry(frame: DimensionFrame, id: number) {
   // Height annotation tracks the resolved divider height (the wall that
   // actually separates this compartment), matching the readout's "H".
   const autoHeight = calculateDividerHeight({ height: 'auto' }, wallHeight, stackingLip);
-  const dividerH = resolveCompartmentDividerHeight(compartments.dividerHeight, autoHeight);
+  const dividerH = resolveCompartmentDividerHeight(
+    compartments.dividerHeight,
+    autoHeight,
+    riseIntoLip
+  );
   const topZ = floorZ + dividerH;
   // Seen from above, the height line is a point at the corner. The label
   // takes the row behind the width label, right of the depth label's
@@ -168,8 +182,10 @@ export function CompartmentDimensions() {
   const { wallHeight, floorZ } = binDimensions(params);
   // The grid lies over the interior as the generator builds it: an overhang
   // widens it, and a pull tab wall narrows it and moves its centre.
-  const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
+  const { offsetX, offsetY } = cutoutInterior(params);
+  const interior = useMemo(() => dividedInterior(params), [params]);
   const { compartments, base } = params;
+  const riseIntoLip = dividersRiseIntoLip(params, interior);
   const ids = shownCompartmentIds(
     { showAllCompartmentSizes, pinnedCompartmentId, pinnedCompartmentCells, hoveredCompartmentId },
     compartments
@@ -177,14 +193,14 @@ export function CompartmentDimensions() {
   const key = ids.join(',');
 
   const geometries = useMemo(() => {
-    if (innerW <= 0 || innerD <= 0) return [];
+    if (interior.innerW <= 0 || interior.innerD <= 0) return [];
     const frame = {
       compartments,
-      innerW,
-      innerD,
+      interior,
       wallHeight,
       floorZ,
       stackingLip: base.stackingLip,
+      riseIntoLip,
       label: (mm: number) => `${readoutValue(mm)} ${symbol}`,
     };
     return key === ''
@@ -196,11 +212,11 @@ export function CompartmentDimensions() {
   }, [
     key,
     compartments,
-    innerW,
-    innerD,
+    interior,
     wallHeight,
     floorZ,
     base.stackingLip,
+    riseIntoLip,
     readoutValue,
     symbol,
   ]);

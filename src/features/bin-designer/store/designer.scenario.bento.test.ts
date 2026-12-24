@@ -6,7 +6,7 @@ import {
   getDrawnCompartmentIds,
 } from '@/features/bin-designer/utils/bentoDraw';
 import { getCellsForCompartment } from '@/features/bin-designer/utils/compartments';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { labelTabFootprints } from '@/shared/utils/labelTabPlan';
 
 describe('DesignerStore - bento draw actions', () => {
@@ -227,8 +227,8 @@ describe('DesignerStore - bento draw actions', () => {
   describe('engraved captions reach the model', () => {
     const footprints = () => {
       const p = params();
-      const dims = binDimensions(p);
-      return labelTabFootprints(p, dims.innerW, dims.innerD, dims.wallHeight, p.wallThickness);
+      const { innerW, innerD } = cutoutInterior(p);
+      return labelTabFootprints(p, innerW, innerD, binDimensions(p).wallHeight, p.wallThickness);
     };
 
     const drawOne = (): number => {

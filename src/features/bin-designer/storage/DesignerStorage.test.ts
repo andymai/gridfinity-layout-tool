@@ -37,6 +37,9 @@ import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { THUMBNAIL_VERSION } from '../types';
 import type { BinParams, SavedDesign } from '../types';
 import { getDb } from '@/features/bin-designer/storage/designerDb';
+import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
+import { useToastStore } from '@/core/store/toast';
+import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
 import { expectOk, expectErr } from '@/test/testUtils';
 import { breakDatabase, installIndexedDbFaults } from '@/test/indexedDbFaults';
 import { designId } from '@/core/types';
@@ -64,6 +67,21 @@ describe('DesignerStorage', () => {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(new Error(req.error?.message ?? 'Failed to delete database'));
     });
+  });
+
+  it.each([
+    ['puts no design back during a data clear', true, []],
+    ['stores a design that was saved during a clear that failed', false, ['Late']],
+  ])('%s', async (_title, works, stored) => {
+    beginDataClear(false);
+    setTimeout(() => endDataClear(works), 20);
+    const late = { name: 'Late', params: DEFAULT_BIN_PARAMS, thumbnail: null };
+    const { id } = expectOk(await saveDesign({ ...late, exportFileNameConfig: null }));
+    setActiveDesignId(id);
+    _resetAppDataCleared();
+    expect(expectOk(await listDesigns()).map((design) => design.name)).toEqual(stored);
+    expect(getActiveDesignId()).toBe(works ? null : id);
+    setActiveDesignId(null);
   });
 
   describe('saveDesign', () => {
@@ -699,6 +717,39 @@ describe('DesignerStorage', () => {
       const result = await duplicateDesign(designId('nonexistent'));
       expectErr(result);
     });
+
+    it("puts the copy in the layout planner's registry", async () => {
+      await saveDesign({
+        id: designId('original-design'),
+        name: 'My Bin',
+        params: { ...DEFAULT_BIN_PARAMS, width: 3 },
+        thumbnail: null,
+        exportFileNameConfig: null,
+      });
+      const copy = expectOk(await duplicateDesign(designId('original-design')));
+      expect(loadRegistry().find((ref) => ref.id === copy.id)).toMatchObject({
+        name: 'Copy of My Bin',
+        width: 3,
+      });
+    });
+
+    it('keeps the copy and shows an error when the registry cannot save it', async () => {
+      await saveDesign({
+        id: designId('original-design'),
+        name: 'My Bin',
+        params: { ...DEFAULT_BIN_PARAMS, width: 3 },
+        thumbnail: null,
+        exportFileNameConfig: null,
+      });
+      const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('full', 'QuotaExceededError');
+      });
+      const copy = expectOk(await duplicateDesign(designId('original-design')));
+      setItem.mockRestore();
+      expect(copy.name).toBe('Copy of My Bin');
+      expect(loadRegistry().some((ref) => ref.id === copy.id)).toBe(false);
+      expect(useToastStore.getState().toasts).toEqual([expect.objectContaining({ type: 'error' })]);
+    });
   });
 
   describe('updateDesignParams', () => {
@@ -792,6 +843,27 @@ describe('DesignerStorage', () => {
       );
 
       expect(value.thumbnailVersion).toBe(THUMBNAIL_VERSION);
+    });
+  });
+
+  describe('the size in a name', () => {
+    const at = async (name: string, width: number): Promise<string> => {
+      const id = designId('size-name');
+      const params = { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3 };
+      await saveDesign({ id, name, params, thumbnail: null, exportFileNameConfig: null });
+      const { renamedFrom } = expectOk(await updateDesignParams(id, { ...params, width }));
+      const stored = expectOk(await loadDesign(id));
+      expect(renamedFrom).toBe(stored.name === name ? undefined : name);
+      expect(stored).not.toHaveProperty('renamedFrom');
+      return stored.name;
+    };
+
+    it('follows a resize when the name states the old size', async () => {
+      expect(await at('2×2×3 Bin', 4)).toBe('4×2×3 Bin');
+    });
+
+    it('leaves a name that the user typed', async () => {
+      expect(await at('Screws', 4)).toBe('Screws');
     });
   });
 

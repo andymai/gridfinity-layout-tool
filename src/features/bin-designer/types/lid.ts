@@ -79,6 +79,14 @@ export const LID_MAGNETIC_EXTRA_CLEARANCE = 0.15;
  */
 export const LID_SNAP_PLUG_CLEARANCE = 0.15;
 
+export const LID_MATE_CLEARANCE_MIN_MM = 0;
+export const LID_MATE_CLEARANCE_MAX_MM = 0.3;
+export const LID_MATE_CLEARANCE_STEP_MM = 0.05;
+
+export function lidTakesMateClearance(lid: Pick<LidConfig, 'attachment'>): boolean {
+  return lid.attachment === 'magnetic' || lid.attachment === 'hinge';
+}
+
 /**
  * Per-side plug relief: a magnetic or snap-fit lid backs the plug off the lip so
  * it does not fight the retention. Withheld without a lip to hook or a
@@ -87,7 +95,9 @@ export const LID_SNAP_PLUG_CLEARANCE = 0.15;
  */
 export function resolveLidMateRelief(params: LidGeometrySource): number {
   if (!params.base.stackingLip || isPartialMask(params.cellMask)) return 0;
-  if (params.lid.attachment === 'magnetic') return LID_MAGNETIC_EXTRA_CLEARANCE;
+  const extra = lidTakesMateClearance(params.lid) ? (params.lid.mateClearanceMm ?? 0) : 0;
+  if (params.lid.attachment === 'magnetic') return LID_MAGNETIC_EXTRA_CLEARANCE + extra;
+  if (params.lid.attachment === 'hinge') return extra;
   const rails = params.lid.clickRails;
   const hasRail = rails.front || rails.back || rails.left || rails.right;
   if (params.lid.attachment === 'clickRails' && hasRail) return LID_SNAP_PLUG_CLEARANCE;
@@ -253,6 +263,20 @@ export const LID_ATTACHMENTS: readonly LidAttachment[] = [
   'slide',
   'hinge',
 ] as const;
+
+/** The joints a tray's underside can be: each fits over the lip of the bin below.
+ * Mirrored by `VALID_LID_ATTACHMENTS` in `api/_lib/designerLidValidation.ts`. */
+export type TrayAttachment = Extract<LidAttachment, 'friction' | 'clickRails' | 'magnetic'>;
+export const TRAY_ATTACHMENTS: readonly TrayAttachment[] = [
+  'friction',
+  'clickRails',
+  'magnetic',
+] as const;
+
+/** A tray has no sliding or hinged form, so either loads as Friction. */
+export function trayAttachmentOf(attachment: string): TrayAttachment {
+  return TRAY_ATTACHMENTS.find((one) => one === attachment) ?? 'friction';
+}
 
 /**
  * Where a sliding lid's channel sits relative to the bin's rim.
@@ -805,7 +829,7 @@ export type HingeAxisSource = Pick<LidGeometrySource, 'heightUnitMm'> & {
 export function hingeAxisAboveLipTopMm(params: HingeAxisSource): number {
   return (
     -LID_TOP_THICKNESS_BASE -
-    lidAnchorZ(params.heightUnitMm, LID_FIT_CLEARANCE, params.lid.extraHeightMm)
+    lidAnchorZ(params.heightUnitMm, LID_FIT_CLEARANCE, builtExtraHeightMm(params))
   );
 }
 
@@ -883,8 +907,16 @@ export function resolveLidTrayBreakdown(params: LidGeometrySource): {
 }
 
 /**
+ * The extra height (mm) a lid is built with: the knob's, or more where a short
+ * height unit leaves the skirt no room to take the stacking lip under the plate.
+ */
+export function builtExtraHeightMm(params: HingeAxisSource): number {
+  return Math.max(params.lid.extraHeightMm, LID_MIN_DEPTH_MM - params.heightUnitMm);
+}
+
+/**
  * Total cavity depth (mm) added below the standard one-grid-unit lid — the
- * `extraHeightMm` knob PLUS however much the floor plate grew past its 0.8mm
+ * {@link builtExtraHeightMm} PLUS however much the floor plate grew past its 0.8mm
  * baseline. Feeds `lidAnchorZ`/`lidWallBottomZ` everywhere.
  *
  * Why the plate growth belongs here: the floor is built downward from the top
@@ -901,7 +933,7 @@ export function resolveLidCavityExtraMm(params: LidGeometrySource): number {
   // plane for a joint this lid does not have, and `tallLidShortBin` would warn
   // about a lever arm that is not there.
   if (isSlideLid(params.lid)) return 0;
-  return params.lid.extraHeightMm + (resolveLidPlateThickness(params) - LID_TOP_THICKNESS_BASE);
+  return builtExtraHeightMm(params) + (resolveLidPlateThickness(params) - LID_TOP_THICKNESS_BASE);
 }
 
 /** Wall sides that can carry a click rail. Same axis convention as the bin. */
@@ -1292,7 +1324,7 @@ export interface LidConfig {
    * collapses a default-valued object back to absent — the same treatment
    * `cutouts` gets, for the same reason. `communityParamsFingerprint` hashes the
    * whole params object and keys both the duplicate guard and the moderation
-   * tombstone (CLAUDE.md gotcha #13a), so a field that were always present would
+   * tombstone, so a field that were always present would
    * re-hash every design already published and stop old takedowns matching a
    * re-publish. Read it through {@link resolveLidSlide}.
    */
@@ -1304,12 +1336,13 @@ export interface LidConfig {
    *
    * ABSENT rather than defaulted when it carries no opinion, and
    * `migrateParams` collapses a default-valued object back to absent — the
-   * same treatment `slide` gets, for the same reason (CLAUDE.md gotcha #13a:
+   * same treatment `slide` gets, for the same reason:
    * `communityParamsFingerprint` hashes the whole params object and keys the
    * moderation tombstone, so an always-present field would re-hash every
    * design already published). Read it through {@link resolveLidHinge}.
    */
   readonly hinge?: LidHingeConfig;
+  readonly mateClearanceMm?: number;
   /**
    * Shapes cut clean through the lid's plate — a dispensing slot, a vent, a
    * pass-through for a cable. The same {@link Cutout} the interior uses, so the
@@ -1319,10 +1352,10 @@ export interface LidConfig {
    *
    * ABSENT rather than `[]` when there are none, and `migrateParams` collapses an
    * empty array back to absent. `communityParamsFingerprint` hashes the whole
-   * params object and keys both the duplicate guard and the moderation tombstone
-   * (CLAUDE.md gotcha #13a), so a field that is always present would re-hash every
-   * design already published and stop old takedowns matching a re-publish. Same
-   * reason `migrateSurfaceText` collapses empty text to `undefined`.
+   * params object and keys both the duplicate guard and the moderation tombstone,
+   * so a field that is always present would re-hash every design already published
+   * and stop old takedowns matching a re-publish. Same reason `migrateSurfaceText`
+   * collapses empty text to `undefined`.
    */
   readonly cutouts?: Cutout[];
 }
@@ -1382,6 +1415,18 @@ export const DEFAULT_LID_CONFIG: LidConfig = {
  * first-layer squish (mm).
  */
 export const LID_EXTRA_HEIGHT = 0.2;
+
+/**
+ * The least height unit plus extra height (mm) that holds a lid together: the
+ * lip's peak then stays below the plate, also once the loosest plug has settled.
+ * One value for every attachment and fit, so a placed design's height does not
+ * depend on settings that its registry entry does not record.
+ */
+export const LID_MIN_DEPTH_MM =
+  GRIDFINITY_SPEC.LIP_HEIGHT -
+  LID_EXTRA_HEIGHT +
+  LID_TOP_THICKNESS_BASE +
+  Math.SQRT2 * (2 * LID_FIT_CLEARANCE + LID_MAGNETIC_EXTRA_CLEARANCE + LID_MATE_CLEARANCE_MAX_MM);
 
 /**
  * Anchor Z in lid-local coords — where the lid's mating cavity opens up to
@@ -1510,6 +1555,33 @@ export const LID_CLICK_RAIL_MIN_CLEARANCE = 0.1;
  */
 export function plugInsetAtWallBottom(mateRelief: number): number {
   return GRIDFINITY_SPEC.LIP_BIG_TAPER + mateRelief * Math.SQRT2;
+}
+
+/** Two sections closer than this make a loft fail, so they count as one. */
+const PLUG_MIN_RISE_MM = 0.01;
+
+/**
+ * The outside of the plug from `bottomZ` up to its vertical face, as
+ * `[z, inset]`. A nesting tray's plug is closed by its floor, and magnets can
+ * put that floor below the mating wall, where the lip of the bin below stands
+ * further in. The plug follows the lip there too.
+ */
+export function plugProfile(
+  wallBottomZ: number,
+  mateRelief: number,
+  bottomZ: number
+): ReadonlyArray<readonly [z: number, inset: number]> {
+  const { LIP_BIG_TAPER, LIP_SMALL_TAPER } = GRIDFINITY_SPEC;
+  const plugInset = LIP_BIG_TAPER + mateRelief;
+  const bendZ = wallBottomZ + plugInsetAtWallBottom(mateRelief) - plugInset;
+  const narrowZ = bendZ - LIP_SMALL_TAPER;
+  const narrowInset = plugInset + LIP_SMALL_TAPER;
+  const face = [bendZ, plugInset] as const;
+  if (bottomZ < narrowZ - PLUG_MIN_RISE_MM) {
+    return [[bottomZ, narrowInset], [narrowZ, narrowInset], face];
+  }
+  if (bottomZ > bendZ - PLUG_MIN_RISE_MM) return [[bottomZ, plugInset]];
+  return [[bottomZ, Math.min(narrowInset, plugInset + bendZ - bottomZ)], face];
 }
 
 /** Below this a nub is a boolean sliver rather than a catch, and the rail is
@@ -1700,13 +1772,12 @@ export const LID_CLICK_RAIL_BAND_BELOW_WALL_TOP =
  *    corners.
  *
  * On the stock 7mm lid (2) binds by ~3.2mm, so the boss is a pillar reaching
- * down to its own skirt line rather than a stub under the floor plate. Landing
- * the boss exactly ON that line rather than past it is deliberate: the part's
- * lowest point stays the skirt, so `trayBottomSkirtDepth` still describes a
- * magnetic tray and no caller has to learn about bosses. The pad then clears the
- * skirt by one seat gap — the same clearance these two parts already hold across
- * the magnets themselves, and the skirt's bottom ring is the LAST layer printed
- * (the lid rotates 180° for print), so nothing squishes into it.
+ * down to its own skirt line rather than a stub under the floor plate. The pad
+ * then clears the skirt by one seat gap — the same clearance these two parts
+ * already hold across the magnets themselves, and the skirt's bottom ring is the
+ * LAST layer printed (the lid rotates 180° for print), so nothing squishes into
+ * it. With a deep magnet or a short height unit (1) binds instead, and the boss
+ * hangs below the skirt, so a magnetic tray stands on the deeper of the two.
  *
  * The bare {@link LID_FIT_CLEARANCE}, never plus {@link resolveLidMateRelief}:
  * the magnetic relief is XY-only, and feeding it here would lift the plane
@@ -1723,20 +1794,36 @@ export function lidRetentionInterfaceZ(
 }
 
 /**
+ * Where the magnet bosses of a lid or a tray base end, in LID-LOCAL Z: one
+ * settle above {@link lidRetentionInterfaceZ}, because a relieved plug drops
+ * `mateRelief * √2` past its anchor. A nesting tray is laid out from the bed
+ * instead, so its bosses stay on the nominal plane.
+ */
+export function lidBossFaceZ(joint: {
+  readonly heightUnitMm: number;
+  readonly cavityExtraMm: number;
+  readonly retentionMagnetDepth: number;
+  readonly mateRelief: number;
+  readonly floorAtBed?: boolean;
+}): number {
+  const nominalZ = lidRetentionInterfaceZ(
+    joint.heightUnitMm,
+    joint.cavityExtraMm,
+    joint.retentionMagnetDepth
+  );
+  return joint.floorAtBed ? nominalZ : nominalZ + joint.mateRelief * Math.SQRT2;
+}
+
+/**
  * Depth of a tray bin's skirt — how far the mating geometry hangs
  * below its floor, and so how far the whole bin is lifted for Z=0 to stay the
  * absolute bottom.
  *
  * `wallBottomZ` alone is not enough: click rails hang below the mating wall, and
  * omitting them sinks the model under the print bed. Retention bosses normally
- * need no term — {@link lidRetentionInterfaceZ} lands them ON the wall line for
- * exactly this reason.
- *
- * The exception is a magnet deep enough that the pocket-fit bound wins, i.e.
- * `LID_TOP_THICKNESS_BASE + depth > -wallBottomZ` (~5mm on a stock 7mm joint).
- * Such a tray's bosses hang below the bed by the difference, unchanged from
- * and tracked separately — it is a property of the depth knob, not
- * of the seating plane, and the lid (which is not lifted) never shows it.
+ * end on the wall line ({@link lidRetentionInterfaceZ}), but a deep magnet or a
+ * short height unit takes them past it, so both callers lift a magnetic tray by
+ * the deeper of the two.
  *
  * Shared by the worker's `deriveDimensions` and the preview's `binDimensions`
  * so the two cannot disagree about where a tray's floor is.
@@ -1918,7 +2005,7 @@ export function attachmentTakesFill(attachment: LidAttachment): boolean {
  * The fill plug's underside in lid-local Z, or null without a plug: flush with
  * the magnet bosses' face on a magnetic lid, the skirt's bottom otherwise. The
  * seated lid drops `mateRelief * √2` below its anchor, so the plane is taken one
- * settle high, as `retentionBossFaceZ` takes the bosses.
+ * settle high, as `lidBossFaceZ` takes the bosses.
  */
 export function lidFillBottomZ(params: LidGeometrySource): number | null {
   if (!lidHasFill(params)) return null;

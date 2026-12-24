@@ -19,15 +19,17 @@
 import type { BinParams } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { computeCutoutCenter } from '@/shared/utils/wallCutoutPosition';
 import { labelLipReservationMm, resolveLabelShelfTopMm } from '@/shared/constants/labelPlates';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { labelShelfCollarMm } from '@/shared/utils/labelTabPlan';
-import { findCompartmentBounds, interiorDividerSegments } from './compartmentBuilder';
+import { getCompartmentBounds } from '@/shared/utils/compartmentGrid';
+import { interiorDividerSegments } from './compartmentBuilder';
 import type { InteriorDividerSegment } from './compartmentBuilder';
 import { BOTTOM_SOLID_SKIRT, CUTOUT_BORDER_WIDTH, TOP_KEEP_OUT } from './wallPatterns';
 import { interiorFilletCornerMm, interiorFilletRiseMm } from '@/shared/utils/interiorFillet';
-import { resolveFloorRaises } from './floorRaisePlan';
+import { resolveFloorRaises } from '@/shared/utils/floorRaisePlan';
 import { planScoopRamps, scoopRampsApply } from './scoopRampPlan';
 import { cutoutFrame, planDividerPathCuts, wallCutoutPathsActive } from './wallCutoutPaths';
 import type { BinDimensions } from './pipeline/types';
@@ -232,7 +234,7 @@ function labelTabKeepOuts(params: BinParams, dim: BinDimensions): WorldKeepOut[]
   for (const compId of cells) {
     if (seen.has(compId)) continue;
     seen.add(compId);
-    const bounds = findCompartmentBounds(compId, cols, rows, cells);
+    const bounds = getCompartmentBounds(params.compartments, compId);
     if (!bounds) continue;
     const { minCol, maxCol, minRow, maxRow } = bounds;
     const xMin = -innerW / 2 + minCol * cellW;
@@ -319,7 +321,8 @@ export function planDividerPatterns(
   const thickness = params.compartments.thickness;
   const dividerHeight = resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
-    interiorHeight
+    interiorHeight,
+    dividersRiseIntoLip(params, dim)
   );
 
   // Same band rule as the outer walls: one wallThickness clears the floor slab

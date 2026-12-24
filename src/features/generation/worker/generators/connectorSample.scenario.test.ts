@@ -13,6 +13,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import {
   box,
+  cut,
   getBounds,
   intersect,
   measureVolume,
@@ -26,6 +27,7 @@ import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { isOk } from '@/core/result';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
 import { GRIDFINITY } from '@/shared/constants/bin';
+import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
 import { loadTestFonts } from '@/test/loadTestFonts';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import { buildConnectorSampleTray, exportConnectorSample, LABEL_DEPTH } from './connectorSample';
@@ -279,17 +281,46 @@ describe('connectorSample — fit-sample tray', () => {
   );
 
   it(
-    'magnet-hole baseplates produce taller, still-valid coupons',
+    'cuts the loose key of a stacked plate down from its full height, as the plate export does',
     () => {
-      const pieces = buildConnectorSampleTray(defaults({ magnetHoles: true, magnetDepth: 2.4 }));
-      try {
-        expect(pieces).toHaveLength(10);
-        for (const piece of pieces) {
-          expect(vol(piece)).toBeGreaterThan(0);
-        }
-      } finally {
-        for (const p of pieces) p.delete();
-      }
+      const looseKey = (overrides: Partial<ResolvedBaseplateParams>): Shape3D => {
+        const pieces = buildConnectorSampleTray(
+          defaults({ connectorStyle: 'dovetailKey', ...overrides })
+        );
+        pieces.slice(0, -1).forEach((p) => p.delete());
+        return pieces[pieces.length - 1];
+      };
+      const trimMm = 0.4;
+      const full = looseKey({});
+      const printed = looseKey({ stackSeamTrimMm: trimMm });
+      const b = getBounds(full);
+      const top = box(b.xMax - b.xMin + 2, b.yMax - b.yMin + 2, 1, {
+        at: [(b.xMin + b.xMax) / 2, (b.yMin + b.yMax) / 2, b.zMax - trimMm + 0.5],
+      });
+      const expected = unwrap(cut(full as ValidSolid, top));
+
+      expect(vol(printed)).toBeCloseTo(vol(expected), 3);
+      for (const s of [full, printed, top, expected]) s.delete();
+    },
+    TEST_TIMEOUT_MS
+  );
+
+  it.each([
+    ['magnets', { magnetHoles: true, magnetDepth: 2.4 }],
+    ['a solid floor', { solidFloor: true, solidFloorThickness: 3 }],
+    ['a screw pad', { screwPadThicknessMm: 2.2 }],
+    ['a low-profile base', { lowProfileBase: true }],
+    ['a low-profile base and a solid floor', { lowProfileBase: true, solidFloor: true }],
+  ] satisfies [string, Partial<ResolvedBaseplateParams>][])(
+    'makes coupons as tall as a plate with %s',
+    (_name, overrides) => {
+      const params = defaults({ connectorStyle: 'snapClip', ...overrides });
+      const pieces = buildConnectorSampleTray(params);
+      const bottoms = pieces.slice(0, COUPONS_PER_TRAY).map((p) => getBounds(p).zMin);
+      const volumes = pieces.map(vol);
+      for (const p of pieces) p.delete();
+      for (const zMin of bottoms) expect(zMin).toBeCloseTo(-baseplateTotalHeight(params), 2);
+      for (const v of volumes) expect(v).toBeGreaterThan(0);
     },
     TEST_TIMEOUT_MS
   );

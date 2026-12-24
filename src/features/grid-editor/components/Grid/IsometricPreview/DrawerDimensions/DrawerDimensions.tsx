@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { DimensionLine } from '@/shared/components/preview/DimensionLine';
 import { drawerHeightDisplayMm } from '@/shared/utils/drawerFit';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';

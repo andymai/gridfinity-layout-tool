@@ -3,20 +3,16 @@
  * `previousName` for undo.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { CONSTRAINTS } from '@/core/constants';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({
-  name: z.string(),
-});
+import { layoutSetNameSchema } from '@/core/cqrs/validation/schemas';
 
 export const setName = defineCommand({
   type: 'layout.setName',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: layoutSetNameSchema,
   emitted: 'layout.nameSet',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

@@ -60,8 +60,11 @@ describe('InteriorSection', () => {
 
   it('offers a tool set under the tiles on desktop, beside the scan link', () => {
     render(<InteriorSection />);
-    const link = screen.getByRole('button', { name: en['binDesigner.toolSets.addTitle'] });
+    const link = screen.getByRole('button', {
+      name: new RegExp(`^${en['binDesigner.toolSets.addTitle']}`),
+    });
     expect(link).toHaveAttribute('data-help-target', 'bd-tool-set');
+    expect(link).toHaveTextContent(en['settings.experimental']);
     fireEvent.click(link);
     expect(mockStartToolSet).toHaveBeenCalledTimes(1);
 

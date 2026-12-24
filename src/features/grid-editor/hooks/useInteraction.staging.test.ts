@@ -8,6 +8,7 @@ import { gridUnits, heightUnits } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
 import { getBinId } from '@/test/testUtils';
 import { createMockGridRef, setupStores } from './useInteraction.testUtils';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('stagingDrag interaction', () => {
   beforeEach(() => {
@@ -15,7 +16,8 @@ describe('stagingDrag interaction', () => {
   });
 
   it('stagingDrag updates position on pointer move', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const categoryId = layout.categories[0].id;
 
     // Add bin to staging
@@ -62,7 +64,8 @@ describe('stagingDrag interaction', () => {
   });
 
   it('stagingDrag places bin on grid on pointer up when valid', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const categoryId = layout.categories[0].id;
     const layerId = layout.layers[0].id;
 
@@ -118,7 +121,8 @@ describe('stagingDrag interaction', () => {
   });
 
   it('stagingDrag keeps bin in staging when dropped at invalid position', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const categoryId = layout.categories[0].id;
 
     // Add bin to staging
@@ -162,7 +166,8 @@ describe('stagingDrag interaction', () => {
   });
 
   it('stagingDrag allows shorter bin to be placed on layer and keeps original height', () => {
-    const { addBin, updateLayer, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin, updateLayer } = layoutCommands;
     const categoryId = layout.categories[0].id;
     const tallLayerId = layout.layers[0].id;
 
@@ -233,7 +238,8 @@ describe('staging drag', () => {
   });
 
   it('bins can be added to staging', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const categoryId = layout.categories[0].id;
 
     // Add bin to staging

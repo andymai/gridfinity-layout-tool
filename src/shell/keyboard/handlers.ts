@@ -11,15 +11,17 @@
 
 import { useLayoutStore } from '@/core/store/layout';
 import { SHORTCUTS, STAGING_ID, hasFractionalDimensions } from '@/core/constants';
-import { canPlaceBin } from '@/shared/utils/validation';
-import { isBinLocked, planBinRotation } from '@/shared/utils/binLocation';
+import { copySources } from '@/shared/utils/binCopy';
 import { getLayerBins } from '@/shared/utils/bins';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
+import { groupMoveLands, moveOrder } from '@/shared/hooks/interactions/moveOrder';
 import { findBinById, findBinsByIds } from '@/shared/utils/entity';
-import { expandPairIds, pairPartner } from '@/shared/utils/binPairs';
+import { expandPairIds } from '@/shared/utils/binPairs';
+import { turnBin } from '@/shared/utils/turnBin';
 import { findNearestBin } from '@/features/grid-editor/utils/navigation';
 import { isOk } from '@/core/result';
-import type { BinId, GridUnits } from '@/core/types';
+import { gridUnits } from '@/core/types';
+import type { Bin, BinId } from '@/core/types';
 import type { KeyboardContext } from './types';
 
 function isShortcut(key: string, shortcuts: readonly string[]): boolean {
@@ -67,7 +69,7 @@ export function handleEscape(e: KeyboardEvent, ctx: KeyboardContext): boolean {
   ctx.setInteraction(null);
   ctx.setSelectedBins([]);
   ctx.setPaintSize(null);
-  ctx.setGapSelectArmed(false);
+  ctx.cancelNewDesignDraw();
   return true;
 }
 
@@ -89,7 +91,7 @@ export function handleDuplicate(e: KeyboardEvent, ctx: KeyboardContext): boolean
   e.preventDefault();
   ctx.batch(() => {
     const newIds: BinId[] = [];
-    for (const binId of ctx.selectedBinIds) {
+    for (const binId of copySources(ctx.selectedBinIds, ctx.layout.bins)) {
       const result = ctx.duplicateBin(binId);
       if (isOk(result)) {
         newIds.push(result.value);
@@ -234,64 +236,7 @@ export function handleRotate(e: KeyboardEvent, ctx: KeyboardContext): boolean {
   const bin = findBinById(ctx.layout, ctx.selectedBinIds[0]);
   if (!bin) return true;
 
-  if (isBinLocked(bin)) {
-    ctx.addToast(ctx.t('toast.binSizeLocked'), 'info');
-    return true;
-  }
-
-  // A paired bin rotates as a unit: both rectangles turn a quarter about the
-  // pair's combined footprint so block, gap and rest keep their arrangement.
-  const partner = pairPartner(bin, ctx.layout.bins);
-  if (partner) {
-    if (isBinLocked(partner)) {
-      ctx.addToast(ctx.t('toast.binSizeLocked'), 'info');
-      return true;
-    }
-    const pieces = [bin, partner];
-    const cx =
-      (Math.min(...pieces.map((p) => p.x)) + Math.max(...pieces.map((p) => p.x + p.width))) / 2;
-    const cy =
-      (Math.min(...pieces.map((p) => p.y)) + Math.max(...pieces.map((p) => p.y + p.depth))) / 2;
-    // Clockwise quarter about (cx, cy); half-unit snap keeps an odd combined
-    // span on the grid.
-    const rotated = pieces.map((p) => ({
-      id: p.id,
-      x: (Math.round((cx + (p.y - cy)) * 2) / 2) as GridUnits,
-      y: (Math.round((cy - (p.x + p.width - cx)) * 2) / 2) as GridUnits,
-      width: p.depth,
-      depth: p.width,
-      height: p.height,
-      linkedDesignId: p.linkedDesignId,
-    }));
-    const excludeIds = new Set(pieces.map((p) => p.id));
-    const allValid = rotated.every(
-      (r) => r.x >= 0 && r.y >= 0 && canPlaceBin(r, bin.layerId, ctx.layout, r.id, excludeIds).valid
-    );
-    if (!allValid) {
-      ctx.addToast(ctx.t('toast.pairRotateBlocked'), 'error');
-      return true;
-    }
-    ctx.batch(() => {
-      for (const r of rotated) {
-        ctx.updateBin(r.id, { x: r.x, y: r.y, width: r.width, depth: r.depth });
-      }
-    });
-    return true;
-  }
-
-  const plan = planBinRotation(bin, ctx.layout);
-  if (!plan.valid) {
-    ctx.addToast(ctx.t(plan.messageKey), 'error');
-    return true;
-  }
-
-  if (!ctx.batch(() => isOk(ctx.updateBin(bin.id, plan.updates)))) return true;
-
-  if (plan.movedTo) {
-    ctx.addToast(ctx.t('toast.rotateRepositioned', { count: plan.movedTo.distance }), 'info');
-  } else if (plan.halfTurnedInPlace) {
-    ctx.addToast(ctx.t('toast.binHalfTurned'), 'info');
-  }
+  turnBin(bin, ctx);
   return true;
 }
 
@@ -370,56 +315,27 @@ export function handleNudge(e: KeyboardEvent, ctx: KeyboardContext): boolean {
   if (e.key === SHORTCUTS.NUDGE_LEFT) dx = -increment;
   if (e.key === SHORTCUTS.NUDGE_RIGHT) dx = increment;
 
-  // Validate all bins can move
-  const excludeIds = new Set(nudgeIds);
-  let allValid = true;
+  // A pulled layout can drop a bin that is still selected.
+  if (selectedBins.length < nudgeIds.length) return true;
+  if (selectedBins.some((bin) => bin.layerId === STAGING_ID)) return true;
+  const ordered = moveOrder(selectedBins, dx, dy, null, ctx.layout);
+  if (!groupMoveLands(ordered, dx, dy, null, ctx.layout)) return true;
 
-  for (const binId of nudgeIds) {
-    const bin = findBinById(ctx.layout, binId);
-    if (!bin || bin.layerId === STAGING_ID) {
-      allValid = false;
-      break;
-    }
+  const moved = (bin: Bin): Pick<Bin, 'x' | 'y'> => ({
+    x: gridUnits(bin.x + dx),
+    y: gridUnits(bin.y + dy),
+  });
+  const [firstBin] = selectedBins;
+  mlTracking.trackMove(
+    { ...firstBin, ...moved(firstBin) },
+    { x: firstBin.x, y: firstBin.y },
+    'nudge',
+    selectedBins.length
+  );
 
-    const result = canPlaceBin(
-      {
-        x: (bin.x + dx) as GridUnits,
-        y: (bin.y + dy) as GridUnits,
-        width: bin.width,
-        depth: bin.depth,
-        height: bin.height,
-        linkedDesignId: bin.linkedDesignId,
-      },
-      bin.layerId,
-      ctx.layout,
-      binId,
-      excludeIds
-    );
-
-    if (!result.valid) {
-      allValid = false;
-      break;
-    }
-  }
-
-  if (allValid) {
-    const firstBin = selectedBins[0];
-    const oldPosition = { x: firstBin.x, y: firstBin.y };
-    const newFirstBin = {
-      ...firstBin,
-      x: (firstBin.x + dx) as GridUnits,
-      y: (firstBin.y + dy) as GridUnits,
-    };
-    mlTracking.trackMove(newFirstBin, oldPosition, 'nudge', selectedBins.length);
-
-    ctx.batch(() => {
-      for (const binId of nudgeIds) {
-        const bin = findBinById(ctx.layout, binId);
-        if (!bin) continue;
-        ctx.updateBin(binId, { x: (bin.x + dx) as GridUnits, y: (bin.y + dy) as GridUnits });
-      }
-    });
-  }
+  ctx.batch(() => {
+    for (const bin of ordered) ctx.updateBin(bin.id, moved(bin));
+  });
   return true;
 }
 
@@ -451,5 +367,19 @@ export function handleHalfBinToggle(e: KeyboardEvent, ctx: KeyboardContext): boo
   if (e.key.toLowerCase() !== SHORTCUTS.HALF_BIN_TOGGLE || ctrlOrMeta) return false;
   e.preventDefault();
   ctx.requestHalfGridToggle();
+  return true;
+}
+
+export function handlePaintModeToggle(e: KeyboardEvent, ctx: KeyboardContext): boolean {
+  const ctrlOrMeta = e.ctrlKey || e.metaKey;
+  if (e.key.toLowerCase() !== SHORTCUTS.TOGGLE_PAINT_MODE || ctrlOrMeta || e.altKey) return false;
+  e.preventDefault();
+  if (e.repeat) return true;
+  if (ctx.paintSize) {
+    ctx.setPaintSize(null);
+  } else {
+    ctx.setPaintSize({ width: 1, depth: 1 });
+    ctx.addToast(ctx.t('toast.paintModeEnabled'), 'info');
+  }
   return true;
 }

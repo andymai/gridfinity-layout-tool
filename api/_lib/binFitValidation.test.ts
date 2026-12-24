@@ -90,6 +90,16 @@ describe('sanitizeBinFitFields', () => {
     expect(sanitizeBinFitFields({ halfTurned: 'yes' })).toEqual({});
   });
 
+  it('keeps the cells of a custom shape, and drops a malformed mask alone', () => {
+    const cellMask = { cols: 2, rows: 2, cells: [1, 1, 1, 0] };
+    expect(sanitizeBinFitFields({ cellMask })).toEqual({ cellMask });
+    expect(sanitizeBinFitFields({ cellMask: { cols: 2, rows: 2, cells: [1, 2, 1, 0] } })).toEqual(
+      {}
+    );
+    expect(sanitizeBinFitFields({ cellMask: { cols: 2, rows: 2, cells: [1] } })).toEqual({});
+    expect(sanitizeBinFitFields({ cellMask: 'L' })).toEqual({});
+  });
+
   it('drops a malformed overhang taper and keeps the overhang under it', () => {
     const { taper: _taper, ...plain } = overhang;
     for (const taper of [
@@ -149,5 +159,10 @@ describe('sanitizeBinFitFields', () => {
       ['bandHeight', 'enabled', 'flare', 'profile'].sort()
     );
     expect(result.overhang).not.toHaveProperty('extra');
+  });
+
+  it('keeps the marker that lets an overhang grow a custom shape', () => {
+    const marked = { ...overhang, customShape: true };
+    expect(sanitizeBinFitFields({ overhang: marked })).toEqual({ overhang: marked });
   });
 });

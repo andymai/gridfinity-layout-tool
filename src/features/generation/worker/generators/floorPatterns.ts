@@ -41,8 +41,7 @@ import type { WorldKeepOut } from './dividerPatterns';
 import { scoopKeepOuts } from './dividerPatterns';
 import { interiorFilletApplies, interiorFilletFloorFootprints } from './interiorFilletBuilder';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
-import { interiorDividerSegments } from './compartmentBuilder';
-import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
+import { dividerBounds } from '@/shared/utils/compartmentCavities';
 import { filledSocketCells } from './socketBuilder';
 import { padTakesChamfer } from './lightweightBaseBuilder';
 import { cellHostsAttachmentHoles, magnetPositionsForCell } from './baseplateMagnets';
@@ -53,6 +52,7 @@ import { FLOOR_PATTERN_BORDER, floorWindowInset } from './floorPatternWindow';
 import { CLEARANCE, COPLANAR_MARGIN } from './generatorConstants';
 import { DEFAULT_MAGNET_ANCHOR } from '@/core/types';
 import type { BinDimensions } from './pipeline/types';
+import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
 
 /** One patternable floor region: placement, extent, and its keep-outs. */
 export interface FloorPatternWindow extends PatternPanelSpec {
@@ -88,10 +88,12 @@ export interface FloorPatternPlan {
  * `base.solid`) because the two are kept in lockstep by an IMPLICATION_RULE at
  * runtime, not by `migrateParams` — so a crafted or hand-edited design can
  * carry one without the other, and this must refuse the same bins the
- * constraint engine and the timeout budget do.
+ * constraint engine and the timeout budget do. Raised shapes lock the pattern
+ * in the engine for the same reason, so they refuse it here too.
  */
 export function floorPatternApplies(params: BinParams, dim: BinDimensions): boolean {
   if (params.floorPattern?.enabled !== true) return false;
+  if (raisedShapesBuild(params)) return false;
   if (isNestingBase(params.base) && isPartialMask(params.cellMask)) return false;
   if (dim.solid || params.style === 'solid' || dim.liteFloorOpen) return false;
   return dim.innerW > 0 && dim.innerD > 0;
@@ -266,17 +268,15 @@ function cellInMask(params: BinParams, cell: CellInfo, pitchX: number, pitchY: n
  * than the wall strictly covers — the safe direction, and the same convention
  * `dividerPatterns` uses for label tabs.
  *
- * `span` is the band of body Z the caller needs clear. A leaning divider
- * answers with its true section over that band: `buildLeaningPrism` widens it
- * past the thickness and slides it from the foot, at the floor slab's underside
- * (Z=0), toward the top edge.
+ * `span` is the band of body Z the caller needs clear. A leaning divider moves
+ * across it, from its foot at the floor slab's underside (Z=0) to its top edge.
  */
 export function standingFeatureKeepOuts(
   params: BinParams,
   dim: BinDimensions,
   span: { readonly z0: number; readonly z1: number }
 ): WorldKeepOut[] {
-  const { innerW, innerD, innerOffsetX, innerOffsetY } = dim;
+  const { innerOffsetX, innerOffsetY } = dim;
   const out: WorldKeepOut[] = [];
 
   if (interiorFilletApplies(params, dim)) {
@@ -291,36 +291,8 @@ export function standingFeatureKeepOuts(
   // floor.
   if (isPartialMask(params.cellMask)) return out;
 
-  if (!dim.isSlotted && params.compartments.thickness > 0) {
-    const half = params.compartments.thickness / 2;
-    const dividerHeight = resolveCompartmentDividerHeight(
-      params.compartments.dividerHeight,
-      dim.interiorHeight
-    );
-    for (const seg of interiorDividerSegments(params, innerW, innerD, dividerHeight)) {
-      const rad = (seg.rotateZ * Math.PI) / 180;
-      const driftX = seg.x - seg.footX;
-      const driftY = seg.y - seg.footY;
-      const swept = dividerHeight > 0;
-      const across = swept
-        ? (half * Math.hypot(Math.hypot(driftX, driftY), dividerHeight)) / dividerHeight
-        : half;
-      const halfX = Math.abs(Math.cos(rad)) * (seg.wallLen / 2) + Math.abs(Math.sin(rad)) * across;
-      const halfY = Math.abs(Math.sin(rad)) * (seg.wallLen / 2) + Math.abs(Math.cos(rad)) * across;
-      const at = (z: number): number => (swept ? Math.min(1, Math.max(0, z / dividerHeight)) : 0);
-      const t0 = at(span.z0);
-      const t1 = at(span.z1);
-      // Keyed to the FOOT, not the top edge: this keep-out is the floor
-      // footprint, and a leaning divider stands nowhere near `seg.x/y` there.
-      out.push({
-        xMin: seg.footX - halfX + Math.min(driftX * t0, driftX * t1),
-        xMax: seg.footX + halfX + Math.max(driftX * t0, driftX * t1),
-        yMin: seg.footY - halfY + Math.min(driftY * t0, driftY * t1),
-        yMax: seg.footY + halfY + Math.max(driftY * t0, driftY * t1),
-        zMin: 0,
-        zMax: 0,
-      });
-    }
+  for (const { x0, x1, y0, y1 } of dividerBounds(params, dim, span)) {
+    out.push({ xMin: x0, xMax: x1, yMin: y0, yMax: y1, zMin: 0, zMax: 0 });
   }
 
   out.push(...scoopKeepOuts(params, dim));
@@ -335,6 +307,26 @@ export function standingFeatureKeepOuts(
     yMin: k.yMin + innerOffsetY,
     yMax: k.yMax + innerOffsetY,
   }));
+}
+
+/**
+ * The cells that a custom shape leaves out, grown to the inner face of the wall
+ * around them. Only a base without feet needs these: its one window spans the
+ * shape's bounding box, where the others have a window for each filled cell.
+ */
+function emptyCellKeepOuts(params: BinParams, dim: BinDimensions): WorldKeepOut[] {
+  const mask = params.cellMask;
+  if (!dim.socketless || !isPartialMask(mask)) return [];
+  const sizeX = (params.width * dim.gridUnitMmX) / mask.cols;
+  const sizeY = (params.depth * dim.gridUnitMmY) / mask.rows;
+  const wall = CLEARANCE / 2 + params.wallThickness;
+  return mask.cells.flatMap((filled, i) => {
+    if (filled) return [];
+    const x = ((i % mask.cols) - mask.cols / 2) * sizeX;
+    const y = (Math.floor(i / mask.cols) - mask.rows / 2) * sizeY;
+    const cell = { xMin: x, xMax: x + sizeX, yMin: y, yMax: y + sizeY, zMin: 0, zMax: 0 };
+    return [inflate(cell, wall)];
+  });
 }
 
 /** Clip world keep-outs into one window's local (u, v) frame. */
@@ -378,6 +370,7 @@ export function planFloorPattern(
   const worldKeepOuts = [
     ...attachmentKeepOuts(params, dim),
     ...pinKeepOuts(params, dim),
+    ...emptyCellKeepOuts(params, dim),
     // A hole runs up through the whole slab, where the divider's root sits.
     ...standingFeatureKeepOuts(params, dim, { z0: 0, z1: dim.floorThickness }),
     ...extraKeepOuts,

@@ -1,9 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { useGapFitStore } from '@/core/store/gapFit';
-import { gridUnits, heightUnits, layerId } from '@/core/types';
-import type { Mm } from '@/core/types';
 import { DesignGalleryModal } from './DesignGalleryModal';
 
 vi.mock('@/features/bin-designer/components/ExampleGallery', () => ({
@@ -18,22 +15,9 @@ vi.mock('@/features/community/components/CommunityGalleryTab', () => ({
   CommunityGalleryTab: () => <div data-testid="community-content" />,
 }));
 
-function setGapConstraint(): void {
-  useGapFitStore.getState().setConstraint({
-    maxWidth: gridUnits(2),
-    maxDepth: gridUnits(2),
-    maxHeight: heightUnits(6),
-    gridUnitMm: 42 as Mm,
-    gridUnitMmY: 42 as Mm,
-    heightUnitMm: 7 as Mm,
-    targetPosition: { x: gridUnits(0), y: gridUnits(0), layerId: layerId('layer_1') },
-  });
-}
-
 describe('DesignGalleryModal', () => {
   beforeEach(() => {
     localStorage.clear();
-    useGapFitStore.setState({ constraint: null });
   });
 
   it('titles itself Community Designs', async () => {
@@ -88,30 +72,6 @@ describe('DesignGalleryModal', () => {
       'true'
     );
     expect(await screen.findByTestId('community-content')).toBeInTheDocument();
-  });
-
-  it('a fits-gap open lands on the Community tab despite a stored examples tab', async () => {
-    localStorage.setItem('gridfinity-design-gallery-tab-v1', 'examples');
-    setGapConstraint();
-    render(<DesignGalleryModal onClose={vi.fn()} />);
-
-    expect(await screen.findByTestId('community-content')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /^Community/ })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
-  });
-
-  it('closing the gallery clears the fits-gap handoff', async () => {
-    setGapConstraint();
-    const onClose = vi.fn();
-    render(<DesignGalleryModal onClose={onClose} />);
-    await screen.findByTestId('community-content');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(useGapFitStore.getState().constraint).toBeNull();
   });
 
   it('the header close button and Escape both call onClose', async () => {

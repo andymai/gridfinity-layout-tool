@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { Exchange } from '@/agent/client/session';
+import { reduceMotion } from '../utils/reduceMotion';
 
 // Near the end, the panel follows a streaming answer; further up, it offers to jump there.
 const NEAR_END_PX = 160;
@@ -22,10 +23,6 @@ interface Seen {
   height: number;
   view: number;
 }
-
-const reduceMotion = (): boolean =>
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const nearEnd = (el: HTMLElement): boolean =>
   el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_END_PX;
@@ -70,6 +67,14 @@ export interface ChatScroll {
 export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): ChatScroll {
   const scroller = useRef<HTMLDivElement>(null);
   const [atEnd, setAtEnd] = useState(true);
+  // React schedules a render for an equal value set just after a store render. One for each
+  // streamed event adds up, and a burst in one task passes React's limit of 50 nested updates.
+  const givenAtEnd = useRef(true);
+  const showAtEnd = useCallback((next: boolean): void => {
+    if (next === givenAtEnd.current) return;
+    givenAtEnd.current = next;
+    setAtEnd(next);
+  }, []);
   const follow = useRef<Follow>('end');
   // The chat as the panel last left it. A different position now is the reader's own move.
   const seen = useRef<Seen | null>(null);
@@ -107,9 +112,9 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
         el.scrollTop = el.scrollHeight;
       }
       seen.current = seenOf(el);
-      setAtEnd(nearEnd(el) && !cardCut(el, card));
+      showAtEnd(nearEnd(el) && !cardCut(el, card));
     },
-    [track]
+    [track, showAtEnd]
   );
 
   // The end of an answer adds the action row or a notice, with no new text.
@@ -162,7 +167,7 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
       if (!el) return;
       track(el);
       seen.current = seenOf(el);
-      setAtEnd(nearEnd(el) && !cardCut(el, shownCard.current));
+      showAtEnd(nearEnd(el) && !cardCut(el, shownCard.current));
     },
     jumpToLatest: () => {
       scroller.current?.scrollTo({

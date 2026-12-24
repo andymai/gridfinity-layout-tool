@@ -36,8 +36,8 @@ export const TEXT_MODES: readonly TextMode[] = [
  * non-stencil glyphs have free-floating counter islands.
  *
  * Only the first three load at worker init. The rest are fetched on first use
- * (`ensureFontsLoaded`), because the four added faces total roughly 600kB and
- * a design references at most a couple of them.
+ * (`ensureFontsLoaded`), because together they are large and a design references
+ * at most a couple of them.
  */
 export type TextFontFamily =
   | 'atkinson'
@@ -46,6 +46,7 @@ export type TextFontFamily =
   | 'jetbrains-mono-bold'
   | 'barlow-condensed'
   | 'poppins'
+  | 'osifont'
   | 'allerta-stencil';
 
 export const TEXT_FONT_FAMILIES: readonly TextFontFamily[] = [
@@ -55,6 +56,7 @@ export const TEXT_FONT_FAMILIES: readonly TextFontFamily[] = [
   'jetbrains-mono-bold',
   'barlow-condensed',
   'poppins',
+  'osifont',
   'allerta-stencil',
 ] as const;
 
@@ -121,14 +123,6 @@ export type CutoutTextAnchor = TextAnchor;
 
 /** Legacy 4-side picker for cutout labels, retained for migration. */
 export type CutoutTextSide = 'top' | 'bottom' | 'left' | 'right';
-
-/** Maps the legacy 4-side picker onto the 9-point anchor grid for migration. */
-export const TEXT_SIDE_TO_ANCHOR: Record<CutoutTextSide, TextAnchor> = {
-  top: 'top',
-  bottom: 'bottom',
-  left: 'left',
-  right: 'right',
-} as const;
 
 /** Free fine-tune nudge (mm, WORLD coords) added to the anchored position. */
 export interface TextOffset {

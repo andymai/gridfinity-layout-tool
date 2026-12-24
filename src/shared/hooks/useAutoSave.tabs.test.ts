@@ -13,22 +13,30 @@ import {
 } from '@/core/store';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import {
+  clearStoredLayouts,
   createLayoutEntry,
+  createSnapshot,
   loadLayoutAsync,
   loadLibraryAsync,
   loadSnapshots,
   restoreSnapshot,
   saveLayoutWithMetadata,
 } from '@/core/storage';
-import { clearAllData } from '@/core/storage/backends/indexedDB';
+import { clearAllData, getAllLayoutIds } from '@/core/storage/backends/indexedDB';
+import {
+  _resetAppDataCleared,
+  followClearsInOtherTabs,
+  isAppDataCleared,
+} from '@/core/storage/dataCleared';
 import { createDefaultLayout } from '@/core/constants';
 import type { SaveStatus } from '@/shared/types/saveStatus';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 vi.mock('@/shared/analytics/useMLTracking', () => ({
-  mlTracking: { trackSnapshot: vi.fn() },
+  mlTracking: { recordAction: vi.fn(), trackSnapshot: vi.fn() },
 }));
 
 const EMPTY: LayoutLibrary = {
@@ -71,6 +79,7 @@ async function otherTabSaves(id: LayoutId, edit: (layout: Layout) => Layout): Pr
 describe('useAutoSave beside another tab on the same layout', () => {
   beforeEach(async () => {
     resetAllStores();
+    _resetAppDataCleared();
     await clearAllData();
     vi.useFakeTimers({
       toFake: ['setTimeout', 'clearTimeout', 'requestIdleCallback', 'cancelIdleCallback'],
@@ -79,6 +88,7 @@ describe('useAutoSave beside another tab on the same layout', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('shows the other save in a tab with no unsaved edits, and does not write it back', async () => {
@@ -110,7 +120,7 @@ describe('useAutoSave beside another tab on the same layout', () => {
     await settle(() => autosave.result.current);
 
     act(() => {
-      useLayoutStore.getState().setName('Mine');
+      layoutCommands.setName('Mine');
     });
     await otherTabSaves(id, (layout) => ({ ...layout, name: 'Theirs' }));
     await settle(() => autosave.result.current);
@@ -135,6 +145,32 @@ describe('useAutoSave beside another tab on the same layout', () => {
     await settle(() => autosave.result.current);
     expect(autosave.result.current).not.toBe('error');
   });
+  it('writes nothing back after another tab wiped the device', async () => {
+    const id = await openSeeded('Drawer');
+    const autosave = renderHook(() => useAutoSave());
+    await settle(() => autosave.result.current);
+    vi.stubGlobal('location', { replace: vi.fn() });
+    const stopFollowing = followClearsInOtherTabs();
+
+    await clearStoredLayouts();
+    localStorage.setItem('gridfinity-data-cleared', 'other-tab');
+    act(() => {
+      layoutCommands.setName('Edited after the wipe');
+    });
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    void createSnapshot(id, useLayoutStore.getState().layout);
+    await vi.waitFor(() => expect(isAppDataCleared()).toBe(true));
+    stopFollowing();
+    _resetAppDataCleared();
+
+    expect(await getAllLayoutIds()).toEqual([]);
+    expect(await loadSnapshots(id)).toEqual([]);
+    expect(await loadLibraryAsync()).toBeNull();
+    expect(useToastStore.getState().toasts).toEqual([]);
+  });
+
   it('keeps a closed copy aside when a catch-up moved the library past it before the save', async () => {
     const id = await openSeeded('Drawer');
     const autosave = renderHook(() => useAutoSave());
@@ -147,7 +183,7 @@ describe('useAutoSave beside another tab on the same layout', () => {
 
     // The save reads this copy, then waits behind the held queue turn.
     act(() => {
-      useLayoutStore.getState().setName('Mine');
+      layoutCommands.setName('Mine');
     });
     await act(async () => {
       vi.advanceTimersByTime(3000);
@@ -224,7 +260,7 @@ describe('useAutoSave beside another tab on the same layout', () => {
     // An edit of the second layout waits in the queue, the first layout opens
     // again, and another tab saves the first layout.
     act(() => {
-      useLayoutStore.getState().setName('Second, edited');
+      layoutCommands.setName('Second, edited');
     });
     await act(async () => {
       vi.advanceTimersByTime(3000);
@@ -242,7 +278,7 @@ describe('useAutoSave beside another tab on the same layout', () => {
 
     // This tab edits the first layout, which still holds the older copy.
     act(() => {
-      useLayoutStore.getState().setName('Mine');
+      layoutCommands.setName('Mine');
     });
     await settle(() => autosave.result.current);
 

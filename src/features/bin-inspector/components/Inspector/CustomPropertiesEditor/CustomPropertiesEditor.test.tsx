@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import { CustomPropertiesEditor } from '@/features/bin-inspector';
 import { CONSTRAINTS } from '@/core/constants';
+import { liveTextInDisabledTone } from '@/test/textTone';
 
 describe('CustomPropertiesEditor', () => {
   const mockOnChange = vi.fn();
@@ -11,6 +12,19 @@ describe('CustomPropertiesEditor', () => {
   });
 
   describe('rendering', () => {
+    it('keeps the empty note and the more-suggestions count off the disabled tone', () => {
+      const { container, getByText } = render(
+        <CustomPropertiesEditor
+          onChange={mockOnChange}
+          variant="desktop"
+          suggestedKeys={['a', 'b', 'c', 'd', 'e', 'f', 'g']}
+        />
+      );
+      expect(getByText('No custom properties')).toBeInTheDocument();
+      expect(getByText('+1 more')).toBeInTheDocument();
+      expect(liveTextInDisabledTone(container)).toEqual([]);
+    });
+
     it('renders empty state when no properties', () => {
       const { getByText } = render(
         <CustomPropertiesEditor onChange={mockOnChange} variant="desktop" />

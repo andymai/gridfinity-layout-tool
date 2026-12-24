@@ -20,6 +20,7 @@ import { isMeshAssetRef } from '@/shared/generation/meshAsset';
 import type { BinParams } from '@/shared/types/bin';
 import type { ItemEnvelope } from '@/shared/types/item';
 import type { AssemblyStructure } from '@/shared/types/assembly';
+import type { ExampleTechnique } from '@/shared/types/exampleTechniques';
 import type {
   CommunityCard,
   CommunityCategory,
@@ -186,10 +187,80 @@ export async function fetchCommunityCapabilities(
     });
     const data: unknown = await response.json();
     if (!response.ok) return err(errorFromResponse(response.status, data));
-    if (isCapabilities(data)) return ok(data);
+    if (isCapabilities(data))
+      return ok({ ...data, describeEnabled: data.describeEnabled === true });
     return err({ kind: 'server' });
   } catch {
     return err({ kind: 'network' });
+  }
+}
+
+const DESCRIBE_TIMEOUT_MS = 15_000;
+
+const DESCRIBE_TECHNIQUES: ReadonlySet<ExampleTechnique> = new Set<ExampleTechnique>([
+  'compartments',
+  'wallCutouts',
+  'scoop',
+  'labelTab',
+  'slotted',
+  'lid',
+  'handles',
+  'customShape',
+  'wallPattern',
+  'workshop',
+]);
+
+export type DescribeFailure = 'disabled' | 'rate_limited' | 'resting' | 'error' | 'timeout';
+
+export interface DescribeDesignInput {
+  locale: string;
+  holds: string;
+  facts: {
+    kind: 'bin' | 'assembly';
+    gridSize: string;
+    millimetres: string;
+    techniques: readonly ExampleTechnique[];
+  };
+}
+
+async function describeFailure(response: Response): Promise<DescribeFailure> {
+  if (response.status === 503) return 'disabled';
+  if (response.status !== 429) return 'error';
+  const data: unknown = await response.json().catch(() => null);
+  return isRecord(data) && data.code === 'RESTING' ? 'resting' : 'rate_limited';
+}
+
+export async function describeCommunityDesign(
+  input: DescribeDesignInput
+): Promise<Result<string, DescribeFailure>> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DESCRIBE_TIMEOUT_MS);
+  const holds = input.holds.trim();
+  try {
+    const response = await communityFetch(`${COMMUNITY_ENDPOINT}?describe=1`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        locale: input.locale,
+        ...(holds !== '' && { holds }),
+        facts: {
+          ...input.facts,
+          techniques: input.facts.techniques.filter((technique) =>
+            DESCRIBE_TECHNIQUES.has(technique)
+          ),
+        },
+      }),
+      signal: controller.signal,
+    });
+    if (!response.ok) return err(await describeFailure(response));
+    const data: unknown = await response.json();
+    return isRecord(data) && typeof data.description === 'string' && data.description.trim() !== ''
+      ? ok(data.description)
+      : err('error');
+  } catch {
+    return err(controller.signal.aborted ? 'timeout' : 'error');
+  } finally {
+    clearTimeout(timer);
   }
 }
 

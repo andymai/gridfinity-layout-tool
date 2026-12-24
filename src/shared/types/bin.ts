@@ -29,6 +29,7 @@ export type {
   LipTipStyle,
   BinStyle,
   CompartmentConfig,
+  CompartmentColorScope,
   StashedCompartment,
   ScoopConfig,
   ScoopStyle,
@@ -82,6 +83,7 @@ export type {
   SlideConfig,
   SlideRailMount,
   LidAttachment,
+  TrayAttachment,
   LidMagnetConfig,
   LidTrayConfig,
   LidClickRails,
@@ -150,6 +152,10 @@ export {
   isNestingBase,
   hasMountingMagnets,
   DEFAULT_LID_CONFIG,
+  LID_EXTRA_HEIGHT_MAX_MM,
+  LID_EXTRA_HEIGHT_MIN_MM,
+  LID_HEIGHT_UNITS_MAX,
+  LID_HEIGHT_UNITS_MIN,
   DEFAULT_LID_SLIDE_CONFIG,
   LID_SLIDE_PLACEMENTS,
   LID_SLIDE_PULLS,
@@ -158,6 +164,7 @@ export {
   LID_SLIDE_CLEARANCE_DEFAULT_MM,
   LID_SLIDE_CLEARANCE_STEP_MM,
   isSlideLid,
+  resolveLidSlide,
   LID_HINGE_CATCHES,
   LID_HINGE_PIN_MM,
   LID_HINGE_BORE_MM,
@@ -189,6 +196,7 @@ export {
   LID_MIN_CORNER_RADIUS,
   clickRailProfile,
   plugInsetAtWallBottom,
+  plugProfile,
   LID_CLICK_RAIL_CATCH_DEPTH,
   LID_CLICK_RAIL_MIN_CLEARANCE,
   LID_CLICK_RAIL_MIN_CATCH,
@@ -201,6 +209,7 @@ export {
   trayBottomSkirtDepth,
   LID_MAGNETIC_EXTRA_CLEARANCE,
   LID_SNAP_PLUG_CLEARANCE,
+  LID_MATE_CLEARANCE_MAX_MM,
   resolveLidMateRelief,
   resolveLidPlateThickness,
   resolveLidTrayBreakdown,
@@ -210,6 +219,7 @@ export {
   lidAnchorZ,
   lidWallBottomZ,
   lidRetentionInterfaceZ,
+  lidBossFaceZ,
   LID_CORNER_RADIUS,
   LID_TOP_THICKNESS_BASE,
   LID_MAGNET_CEILING,
@@ -226,6 +236,7 @@ export {
   retentionBossRadius,
   retentionMagnetInset,
   MAX_LID_CUTOUTS,
+  isRaisedShapeKind,
   LID_GRIP_MODES,
   LID_GRIP_SPAN_MIN_MM,
   LID_GRIP_SPAN_MAX_MM,
@@ -254,6 +265,7 @@ export {
   hasLidGrip,
   lidHasFill,
   lidFillBottomZ,
+  LID_MAGNET_DEPTH_MAX_MM,
   hasBinLipDip,
   binDipSplitsRails,
   lidGripModeAllowed,
@@ -327,7 +339,10 @@ export {
   // The underside relief: one predicate and one offset, so the worker, the
   // constraint engine and the print estimate cannot describe different feet.
   isUndersideRelief,
+  isSocketlessBase,
   UNDERSIDE_RELIEF_BORDER_MM,
+  UNDERSIDE_SUPPORT_RIB_MM,
+  HOLE_PAD_MARGIN_MM,
   // Detachable feet: the predicate the worker gates on, plus the pin dimensions
   // the foot builder and the floor's hole cutter both have to agree about.
   hasDetachableFeet,
@@ -354,31 +369,7 @@ export {
   maxEntryChamfer,
 } from '@/features/bin-designer/types';
 
-/**
- * Re-export lid policy helpers so worker-side code can ask "should we
- * generate a lid?" without importing across the feature boundary.
- */
-export {
-  shouldGenerateLid,
-  interiorReliefActive,
-  checkLidCompatibility,
-  hasLidBlocker,
-  computeDisabledRails,
-} from '@/features/bin-designer/utils/lidCompatibility';
-
-/**
- * Re-export the sliding-lid plan's entry point for the same reason.
- *
- * ONE adapter, shared by the panel and the worker rather than one each: the
- * channel fused onto the bin, the plate that runs in it, the travel envelope
- * cut out of the cavity and the rejection the panel prints all come from this
- * call, and a second derivation is how a plate and its track end up sized
- * against different bins.
- */
-export { slideLidPlanForParams } from '@/features/bin-designer/utils/slideLidPlanForParams';
-
 export type { LibraryParams } from '@/features/bin-designer/library/libraryTypes';
-export { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 
 /**
  * Re-export compartment-edge predicates so worker-side feature builders
@@ -410,12 +401,6 @@ export type {
   CompartmentTabSpan,
 } from '@/features/bin-designer/utils/compartments';
 export type { ClickRailProfile } from '@/features/bin-designer/types/lid';
-export type {
-  LidCompatibilityIssue,
-  LidCompatibilityId,
-  LidCompatibilitySeverity,
-  LidCompatibilitySide,
-} from '@/features/bin-designer/utils/lidCompatibility';
 
 /**
  * Whether an edge is exterior (outside baseplate), a join between split pieces,
@@ -482,31 +467,6 @@ export function hasAllEdgeSlots(params: ResolvedBaseplateParams): boolean {
     params.connectorSlotsAllEdges === true &&
     params.connectorNubs === true &&
     isSeatedConnectorStyle(params.connectorStyle)
-  );
-}
-
-/**
- * Whether all-edge slots actually add anything to THIS piece: it needs at least
- * one padding-free exterior edge. An interior piece (every edge a join seam), or
- * one whose exterior edges all carry drawer-fit padding, is byte-identical with
- * the option on or off — so the mesh cache must fold the flag out for it rather
- * than mint a second entry for the same geometry.
- *
- * Deliberately NOT used by `computePieceFingerprint`: the fingerprint has to pick
- * one keying scheme for the whole plate, or a fully-slotted interior piece and a
- * fully-slotted edge piece would be keyed differently and never dedupe — which is
- * the merge the option exists to enable.
- */
-export function cutsExtraEdgeSlots(params: ResolvedBaseplateParams): boolean {
-  const { edges } = params;
-  if (!edges || !hasAllEdgeSlots(params)) return false;
-  const added = (kind: BaseplateEdgeKind, paddingMm: number): boolean =>
-    kind !== 'join' && edgeCarriesSlot(kind, true, paddingMm);
-  return (
-    added(edges.left, params.paddingLeft) ||
-    added(edges.right, params.paddingRight) ||
-    added(edges.front, params.paddingFront) ||
-    added(edges.back, params.paddingBack)
   );
 }
 
@@ -622,6 +582,12 @@ export interface MarginPiece {
   readonly overTile: boolean;
   readonly overTileHalfGrid: boolean;
   readonly overTileHalfGridSolidLeftover: boolean;
+}
+
+/** The mark on a drawer fit check strip, and the side that faces into the drawer. */
+export interface FitCheckTag {
+  readonly text: string;
+  readonly side: 'back' | 'right';
 }
 
 /**
@@ -821,6 +787,8 @@ export interface ResolvedBaseplateParams {
   readonly screwPadThicknessMm?: number;
   /** Underside mount magnets. Omitted ⇒ none. */
   readonly mountMagnets?: MountMagnetParams;
+  /** Set only on drawer fit check strips. Omitted ⇒ no tag. */
+  readonly fitCheckTag?: FitCheckTag;
   /** Uniform outer corner radius in mm. */
   readonly cornerRadius?: number;
   /** Per-corner radius overrides (tl/tr/bl/br in mm). */
@@ -858,7 +826,7 @@ export interface ResolvedBaseplateParams {
    * its search. Already normalized by `buildFullParams` — present here only when
    * it still matches `width`/`depth`. It never reaches the generator: it selects
    * which pieces exist, and each piece's own params carry everything the mesh
-   * depends on, so it is deliberately absent from `meshCacheKey`.
+   * depends on.
    */
   readonly splitOverride?: SplitOverride;
 }

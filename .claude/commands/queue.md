@@ -10,7 +10,7 @@ Turn the request above into one or more factory task issues. The factory worker 
 
 ## 2. Size the work
 
-- One issue is one PR that a reviewer can read in one sitting: one area, under about 200 changed lines, tests included.
+- One issue is one PR that a reviewer can read in one sitting: one area, under about 400 changed lines, tests included.
 - Split a larger request into issues that each ship alone. Order them, and write `Depends on #N` in Context.
 
 ## 3. Write the spec
@@ -34,6 +34,7 @@ Use exactly these headings, in this order. They match `.github/ISSUE_TEMPLATE/ag
 - **Acceptance criteria:** `- [ ]` items that are true or false. Name the test that must exist.
 - **Scenario:** the user's steps and what they see after each step.
 - **Out of scope:** the related changes that the worker must not make.
+- **Skill files:** do not ask for a change to a file under `.claude/skills/`, because the worker's sandbox denies it. When the task makes the text of a skill wrong, name that skill under Out of scope, and correct it in a separate PR after the task merges.
 - **Context:** files, skills, and related issues. List each assumption that you made instead of a question.
 - Ask Andy a question only when the answer changes the result and the code cannot settle it.
 

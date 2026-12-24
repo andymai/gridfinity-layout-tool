@@ -12,6 +12,8 @@ import {
   PAYLOAD_KEY,
   syncPutBody,
 } from './payloadKey';
+import { UNGATED_PULL_ORDER } from './poller';
+import { GATED_KINDS } from './servedKinds';
 import type { SyncKind } from './adapters/types';
 
 import {
@@ -33,18 +35,8 @@ import { PAYLOAD_KEY as API_CUTOUT_ITEMS_PAYLOAD_KEY } from '../../../api/sync/c
 import { PAYLOAD_KEY as API_CUTOUT_FOLDERS_PAYLOAD_KEY } from '../../../api/sync/cutoutFolders/[id].js';
 import { PAYLOAD_KEY as API_SETTINGS_PAYLOAD_KEY } from '../../../api/sync/settings/[id].js';
 import { FOLDER_KINDS } from '@/core/types';
+import { SYNC_ITEM_KINDS } from '../../../api/_lib/redisKeys.js';
 import { MESH_MISSING_STATUS } from '../../../api/_lib/shared.js';
-
-const ALL_SYNC_KINDS: readonly SyncKind[] = [
-  'layouts',
-  'designs',
-  'baseplates',
-  'designVersions',
-  'folders',
-  'cutoutItems',
-  'cutoutFolders',
-  'settings',
-];
 
 const API_PAYLOAD_KEY: Record<SyncKind, string> = {
   layouts: API_LAYOUTS_PAYLOAD_KEY,
@@ -58,15 +50,15 @@ const API_PAYLOAD_KEY: Record<SyncKind, string> = {
 };
 
 describe('PAYLOAD_KEY', () => {
-  it('has exactly the known sync kinds as keys, no more, no less', () => {
-    const keys = Object.keys(PAYLOAD_KEY);
-    expect(keys).toHaveLength(ALL_SYNC_KINDS.length);
-    for (const kind of ALL_SYNC_KINDS) {
-      expect(keys).toContain(kind);
-    }
+  it('has the kinds that the server syncs', () => {
+    expect(Object.keys(PAYLOAD_KEY).sort()).toEqual([...SYNC_ITEM_KINDS].sort());
   });
 
-  it.each(ALL_SYNC_KINDS)("matches the %s endpoint's exported PAYLOAD_KEY", (kind) => {
+  it('has the kinds that a pull goes through', () => {
+    expect([...UNGATED_PULL_ORDER, ...GATED_KINDS].sort()).toEqual([...SYNC_ITEM_KINDS].sort());
+  });
+
+  it.each(SYNC_ITEM_KINDS)("matches the %s endpoint's exported PAYLOAD_KEY", (kind) => {
     expect(PAYLOAD_KEY[kind]).toBe(API_PAYLOAD_KEY[kind]);
   });
 

@@ -10,9 +10,10 @@
 
 import type { OutlineVertex } from '@/core/types';
 import { ceilHalfUnits } from '@/shared/utils/drawerOutline';
-import { flattenOutline, polylineSignedArea } from '@/shared/utils/drawerOutlineGeometry';
-import { isClockwise, reverseWinding } from '../penShape';
+import { flattenOutline } from '@/shared/utils/drawerOutlineGeometry';
+import { isClockwise, reverseWinding } from '@/shared/utils/outlineLoop';
 import type { ImportedLoop } from './types';
+import { polygonArea } from '@/shared/utils/polygon';
 
 export interface LoopBounds {
   readonly minX: number;
@@ -48,7 +49,7 @@ export function largestLoop(loops: readonly ImportedLoop[]): ImportedLoop | null
     // profile chained from a line and an arc). `ensureMinVertices` raises it to
     // the model's floor later; rejecting it here would lose the shape outright.
     if (loop.vertices.length < 2) continue;
-    const area = Math.abs(polylineSignedArea(flattenOutline({ vertices: [...loop.vertices] })));
+    const area = polygonArea(flattenOutline({ vertices: [...loop.vertices] }));
     if (area > bestArea) {
       bestArea = area;
       best = loop;

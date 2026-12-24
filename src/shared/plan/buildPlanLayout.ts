@@ -3,6 +3,7 @@ import {
   CONSTRAINTS,
   DEFAULT_CATEGORIES,
   STAGING_ID,
+  wholeLayerHeight,
 } from '@/core/constants';
 import { err, isOk, ok, validationImportFailed } from '@/core/result';
 import type { Result, ValidationError } from '@/core/result';
@@ -136,7 +137,12 @@ function baseLayout(input: PlanInput, categories: Category[], layers: Layer[], h
     layers: layers.slice(0, 1),
     bins: [],
   };
-  if (input.drawer === undefined) return ok({ ...base, layers });
+  const fitLayers = (drawerHeight: number): Layer[] =>
+    layers.map((layer) => ({
+      ...layer,
+      height: heightUnits(wholeLayerHeight(layer.height, drawerHeight)),
+    }));
+  if (input.drawer === undefined) return ok({ ...base, layers: fitLayers(base.drawer.height) });
   const { width, depth, height, unit } = input.drawer;
   const heightMm = height === undefined ? undefined : toMm(height, unit);
   if (
@@ -160,14 +166,7 @@ function baseLayout(input: PlanInput, categories: Category[], layers: Layer[], h
     { allowHalf: half }
   );
   if (!isOk(built)) return built;
-  const cap = built.value.drawer.height;
-  return ok({
-    ...built.value,
-    layers: layers.map((layer) => ({
-      ...layer,
-      height: heightUnits(Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, Math.min(layer.height, cap))),
-    })),
-  });
+  return ok({ ...built.value, layers: fitLayers(built.value.drawer.height) });
 }
 
 /**

@@ -8,5 +8,6 @@ export const TEXT_FONT_FILES: Record<TextFontFamily, string> = {
   'jetbrains-mono-bold': 'JetBrainsMono-Bold.ttf',
   'barlow-condensed': 'BarlowCondensed-SemiBold.ttf',
   poppins: 'Poppins-SemiBold.ttf',
+  osifont: 'osifont.ttf',
   'allerta-stencil': 'AllertaStencil-Regular.ttf',
 };

@@ -124,7 +124,7 @@ export function GhostPockets3D({ marks, board, boardColour }: GhostPockets3DProp
     depthWrite: false,
     renderOrder: RENDER_ORDER.GHOST_POCKET_LINES,
   };
-  const area = (geometry: THREE.ShapeGeometry, colour: string, alpha: number, key: string) => (
+  const area = (geometry: THREE.ShapeGeometry, colour: string, alpha: number, key: number) => (
     <mesh key={key} geometry={geometry} position-z={Z} renderOrder={RENDER_ORDER.GHOST_POCKET_FILL}>
       <meshBasicMaterial
         color={colour}
@@ -141,8 +141,8 @@ export function GhostPockets3D({ marks, board, boardColour }: GhostPockets3DProp
   // each nested group sorts its children from its own order, not the scene's.
   return (
     <group renderOrder={RENDER_ORDER.GHOST_POCKET_FILL}>
-      {drawn.scrims.map((g, i) => area(g, boardColour, SCRIM_OPACITY, `scrim-${i}`))}
-      {drawn.fills.map((g, i) => area(g, amber, FILL_OPACITY, `fill-${i}`))}
+      {drawn.scrims.map((g, i) => area(g, boardColour, SCRIM_OPACITY, i))}
+      {drawn.fills.map((g, i) => area(g, amber, FILL_OPACITY, i))}
       {drawn.outlines.map((points, i) => (
         <Line
           key={`outline-${i}`}

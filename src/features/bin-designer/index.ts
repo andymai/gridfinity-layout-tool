@@ -16,12 +16,7 @@ export type { CustomBinRef } from './store';
 export {
   useDesignerStore,
   removeRegistryEntry,
-  upsertRegistryEntry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
+  registerDesign,
   loadRegistry,
   subscribeToRegistry,
 } from './store';
@@ -56,7 +51,15 @@ export {
 // `saveDesign` is exposed for design-linking's layout→single-bin merge, which
 // must persist a full BinParams (compartment cells, texts) before navigating.
 // The `createFrom=bin` query-string handoff cannot carry that payload.
-export { loadDesign, deleteDesign, listDesigns, updateDesignParams, saveDesign } from './storage';
+export {
+  announceSavedDesign,
+  loadDesign,
+  deleteDesign,
+  listDesigns,
+  updateDesignParams,
+  writeDesignParams,
+  saveDesign,
+} from './storage';
 export { ensureSlantRowDesign } from './utils/slantRowDesign';
 
 // Concrete DesignStorePort. Exposed for `shared/storage/` to register with the
@@ -72,6 +75,7 @@ export { designStoreAdapter } from './storage/designStoreAdapter';
 export { useBackgroundThumbnailRegen } from './hooks/useBackgroundThumbnailRegen';
 export { useMeshFileMaintenance } from './hooks/useMeshFileMaintenance';
 export { useCustomBins } from './hooks/useCustomBins';
+export { startTrayPlacement } from './hooks/usePlaceBinInLayout';
 export {
   useDesignThumbnail,
   clearThumbnailCache,
@@ -85,7 +89,8 @@ export type { UseBinDefaults } from './hooks/useBinDefaults';
 // the full three.js namespace for offscreen rendering. Pulling the barrel here
 // would drag three core onto first paint (this module is eagerly imported by App
 // and the sync flows). fileNaming and compartments are three-free.
-export { generateFileName } from './utils/fileNaming';
+export { generateFileName, placedFileName } from './utils/fileNaming';
+export { exportSplitParts } from './utils/binParts';
 export { designFootprint, isBinDesign, isLayoutPlaceableDesign } from './utils/designKind';
 // Exposed for the layout 3D preview (shared/hooks/useLinkedDesignDividers) to
 // derive compartment divider walls for bins linked to saved designs.
@@ -94,10 +99,11 @@ export { deriveWallSegments } from './utils/compartments';
 // CompartmentConfig from a set of layout bins and must keep the parallel
 // `compartmentTexts` in lockstep with the renumbered cells.
 export { normalizeIdsWithRemap, remapCompartmentTexts } from './utils/compartments';
-export { validateBinParams } from './utils/validation';
-// Exposed for shared/hooks/useLabelPlateCounts (print-list plate counts) to
-// feed the same innerW into planLabelPlates that the worker uses.
-export { binDimensions, cutoutInterior } from './utils/binDimensions';
+export { placedBuildProblem, validateBinParams } from './utils/validation';
+export type { PlacedBuildProblem } from './utils/validation';
+// Exposed for shared/hooks/useLabelPlateCounts, which counts the plates that the
+// layout export makes.
+export { designLabelPlates } from './utils/placedLabelPlates';
 
 // Exposed for `shared/sync/` to wire into the sync engine without reaching
 // into the feature's internal path.

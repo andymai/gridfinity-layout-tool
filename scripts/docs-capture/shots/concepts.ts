@@ -567,15 +567,16 @@ const unitsPhysicalUnits: Shot = {
     const head = s.page.getByRole('button', { name: label('common.physicalUnits') }).first();
     await s.ui.preReveal(head);
     const top = await s.box(head);
-    const solver = await s.box(
-      s.page.getByRole('button', { name: label('stackSolver.title') }).first()
+    const panel = await s.box(s.page.locator('aside').first());
+    const group = await s.box(
+      s.page.getByRole('region', { name: label('common.physicalUnits') }).first()
     );
     await s.still(
       {
-        x: top.x,
+        x: panel.x,
         y: top.y,
-        width: top.width,
-        height: solver.y + solver.height + 14 - top.y,
+        width: panel.width,
+        height: group.y + group.height - 1 - top.y,
       },
       1.5
     );
@@ -622,9 +623,7 @@ const unitsUnlinkPitch: Shot = {
     // A 48 mm Y pitch makes each row 48 / 42 as tall; the grid keeps its top edge.
     const grown = { ...cells, height: cells.height * (48 / 42) };
     const scene = frameAround(grown, 20, 5 / 4, await editorArea(s));
-    const summary = s.page.getByText(label('drawerDims.gridSize', { width: 378, depth: 294 }), {
-      exact: true,
-    });
+    const units = s.page.getByRole('button', { name: label('common.physicalUnits') }).first();
     const heightUnit = await s.box(
       s.page
         .locator('aside')
@@ -632,8 +631,8 @@ const unitsUnlinkPitch: Shot = {
         .getByText(label('sidebar.heightUnit'), { exact: true })
         .first()
     );
-    const closeUp = frameAround(
-      union(await s.box(summary), { ...heightUnit, x: 16, width: 255 }),
+    const unitsCloseUp = frameAround(
+      union(await s.box(units), { ...heightUnit, x: 16, width: 255 }),
       14,
       5 / 4,
       WINDOW
@@ -642,18 +641,36 @@ const unitsUnlinkPitch: Shot = {
     await s.take(scene, async () => {
       await s.ui.hold(1);
     });
-    await s.ui.park(closeUp.x + closeUp.width * 0.85, closeUp.y + closeUp.height * 0.15);
-    await s.take(closeUp, async () => {
+    await s.ui.park(
+      unitsCloseUp.x + unitsCloseUp.width * 0.85,
+      unitsCloseUp.y + unitsCloseUp.height * 0.15
+    );
+    await s.take(unitsCloseUp, async () => {
       await s.ui.hold(0.4);
       await s.ui.click(chain);
       await s.ui.hold(0.4);
       await s.ui.click(s.page.getByLabel(label('gridUnitInput.yAriaLabel'), { exact: true }));
       await s.page.keyboard.press('ControlOrMeta+a');
       await s.type('48');
+      await s.ui.hold(0.4);
+    });
+    // The grid size group is far above Physical units, so its summary gets a
+    // close-up of its own. The Y field keeps focus and holds 48 until Enter.
+    const summary = s.page.getByText(
+      label('drawerDims.gridSize', { width: 378, depth: 294, unit: 'mm' }),
+      { exact: true }
+    );
+    await s.ui.preReveal(summary);
+    const line = await s.box(summary);
+    const summaryCloseUp = frameAround({ ...line, x: 16, width: 255 }, 14, 5 / 4, WINDOW);
+    // The scroll leaves the pointer over the Layers tip's play button, whose hover opens the tip.
+    await s.ui.park(line.x + line.width + 24, line.y + line.height / 2);
+    await s.ui.hideCursor();
+    await s.take(summaryCloseUp, async () => {
+      await s.ui.hold(0.6);
       await s.page.keyboard.press('Enter');
       await s.ui.hold(1.2);
     });
-    await s.ui.hideCursor();
     await s.take(scene, async () => {
       s.poster();
       await s.ui.hold(2);
@@ -734,15 +751,18 @@ const unitsStackSolver: Shot = {
     const solver = s.page.getByRole('button', { name: label('stackSolver.title') }).first();
     await s.ui.preClick(solver);
     await s.ui.warm(20);
-    const head = s.page.getByRole('button', { name: label('common.physicalUnits') }).first();
     await s.ui.preReveal(solver);
-    const top = await s.box(head);
+    const top = await s.box(solver);
     const rows = await s.page
       .locator('aside')
       .first()
       .getByText(/spare|Nothing fits/)
       .evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().bottom)));
-    await s.still({ x: top.x, y: top.y, width: top.width, height: rows + 16 - top.y }, 1.5);
+    const panel = await s.box(s.page.locator('aside').first());
+    await s.still(
+      { x: panel.x, y: top.y - 4, width: panel.width, height: rows + 16 - (top.y - 4) },
+      1.5
+    );
   },
 };
 

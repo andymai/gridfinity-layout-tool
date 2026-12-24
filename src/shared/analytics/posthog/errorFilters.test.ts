@@ -197,6 +197,7 @@ describe('filterExceptionForPosthog — WebGL context-creation dedupe', () => {
       event: '$exception',
       properties: { $exception_values: ['Error creating WebGL context'] },
     });
+    resetSessionCaptureCounts();
     const baseplate = filterExceptionForPosthog({
       event: '$exception',
       properties: { $exception_values: ['Error creating WebGL context (designer canvas)'] },
@@ -212,12 +213,14 @@ describe('filterExceptionForPosthog — WebGL context-creation dedupe', () => {
       'e.getShaderPrecisionFormat(...) is null',
     ];
     for (const value of wordings) {
+      resetSessionCaptureCounts();
       const result = filterExceptionForPosthog({
         event: '$exception',
         properties: { $exception_list: [{ type: 'TypeError', value }] },
       });
       expect(result?.properties?.$exception_fingerprint).toBe('webgl-context-creation-failed');
     }
+    resetSessionCaptureCounts();
     const v8 = filterExceptionForPosthog({
       event: '$exception',
       properties: {
@@ -272,6 +275,41 @@ describe('filterExceptionForPosthog — WebGL context-creation dedupe', () => {
       properties: { $exception_list: [{ value: 'Error creating WebGL context.' }] },
     };
     expect(filterExceptionForPosthog(e)).toBeNull();
+  });
+
+  const uncaughtShaderLoss = (): Parameters<typeof filterExceptionForPosthog>[0] => ({
+    event: '$exception',
+    properties: {
+      $exception_list: [
+        {
+          type: 'TypeError',
+          value:
+            "Argument 1 ('shader') to WebGL2RenderingContext.shaderSource must be an instance of WebGLShader",
+          stacktrace: { frames: [{ filename: '/assets/three-render-B7PdRkXm.js', in_app: false }] },
+        },
+      ],
+    },
+  });
+
+  it('reports an uncaught lost-context throw once while detection still reads available', () => {
+    expect(filterExceptionForPosthog(uncaughtShaderLoss())).not.toBeNull();
+    for (let frame = 0; frame < 20; frame++) {
+      expect(filterExceptionForPosthog(uncaughtShaderLoss())).toBeNull();
+    }
+  });
+
+  it("keeps the boundary's own capture after an uncaught throw", () => {
+    filterExceptionForPosthog(uncaughtShaderLoss());
+    const fallbackShown = {
+      event: '$exception',
+      properties: {
+        boundary: 'webgl',
+        $exception_list: [{ type: 'Error', value: 'WebGL context lost and not restored' }],
+      },
+    };
+    const result = filterExceptionForPosthog(fallbackShown);
+    expect(result).toBe(fallbackShown);
+    expect(result?.properties?.$exception_fingerprint).toBe('webgl-context-creation-failed');
   });
 
   it('does not fingerprint unrelated errors', () => {
@@ -424,6 +462,49 @@ describe('filterExceptionForPosthog — troika SDF instancing dedupe', () => {
   });
 });
 
+describe('filterExceptionForPosthog — troika font-data fetch dedupe', () => {
+  const fontFetchFailure = (filename: string): Parameters<typeof filterExceptionForPosthog>[0] => ({
+    event: '$exception',
+    properties: {
+      $exception_list: [
+        {
+          type: 'Error',
+          value: '',
+          stacktrace: {
+            frames: [
+              { function: 'async Promise.all', filename: 'index 0', in_app: true },
+              { filename, in_app: false },
+            ],
+          },
+        },
+      ],
+    },
+  });
+
+  it.each([
+    'https://gridfinitylayouttool.com/assets/three-render-2ML0HjQM.js',
+    'https://gridfinitylayouttool.com/assets/three-render-CvZc_NcT.js',
+    'http://localhost:5173/node_modules/.vite/deps/troika-three-text.js',
+  ])('pins one fingerprint for the throw from %s', (filename) => {
+    const result = filterExceptionForPosthog(fontFetchFailure(filename));
+    expect(result?.properties?.$exception_fingerprint).toBe('troika-font-data-fetch-failed');
+  });
+
+  it('reports the first occurrence and mutes the rest of the session', () => {
+    const chunk = 'https://gridfinitylayouttool.com/assets/three-render-2ML0HjQM.js';
+    expect(filterExceptionForPosthog(fontFetchFailure(chunk))).not.toBeNull();
+    expect(filterExceptionForPosthog(fontFetchFailure(chunk))).toBeNull();
+    expect(filterExceptionForPosthog(fontFetchFailure(chunk))).toBeNull();
+  });
+
+  it('leaves an empty-message error from app code with its own grouping', () => {
+    const e = fontFetchFailure('https://gridfinitylayouttool.com/assets/designer-Bx9a.js');
+    const result = filterExceptionForPosthog(e);
+    expect(result).toBe(e);
+    expect(result?.properties?.$exception_fingerprint).toBeUndefined();
+  });
+});
+
 describe('filterExceptionForPosthog — runtime below the support floor', () => {
   const make = (value: string): Parameters<typeof filterExceptionForPosthog>[0] => ({
     event: '$exception',
@@ -479,23 +560,15 @@ describe('filterExceptionForPosthog — per-session capture cap', () => {
     expect(filterExceptionForPosthog(appError('y is undefined'))).not.toBeNull();
   });
 
-  it('caps a pinned-fingerprint burst the once-per-session gates miss', () => {
-    // WebGL context failures are muted only after detection flips to
-    // unavailable; when the boundary never flips it, this cap is the bound.
+  it('caps a pinned-fingerprint burst that no once-per-session gate covers', () => {
+    const workerReset = (): Parameters<typeof filterExceptionForPosthog>[0] => ({
+      event: '$exception',
+      properties: { $exception_list: [{ value: 'Worker was reset' }] },
+    });
     for (let i = 0; i < 10; i++) {
-      expect(
-        filterExceptionForPosthog({
-          event: '$exception',
-          properties: { $exception_list: [{ value: 'Error creating WebGL context.' }] },
-        })
-      ).not.toBeNull();
+      expect(filterExceptionForPosthog(workerReset())).not.toBeNull();
     }
-    expect(
-      filterExceptionForPosthog({
-        event: '$exception',
-        properties: { $exception_list: [{ value: 'Error creating WebGL context.' }] },
-      })
-    ).toBeNull();
+    expect(filterExceptionForPosthog(workerReset())).toBeNull();
   });
 
   it('resets with the seam', () => {

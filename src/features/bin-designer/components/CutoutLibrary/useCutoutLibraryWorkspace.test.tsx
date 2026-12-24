@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useEffect, type ReactElement } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { Cutout } from '@/features/bin-designer/types';
+import type { Cutout, CutoutTarget } from '@/features/bin-designer/types';
+import { MAX_RAISED_SHAPES } from '@/features/bin-designer/types';
 import { expectOk } from '@/test/testUtils';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useToastStore } from '@/core/store/toast';
@@ -39,19 +40,24 @@ const selectIds = vi.fn();
 
 function Harness({
   selection,
-  isLid = false,
+  target = 'bin',
 }: {
   selection: ReadonlySet<string>;
-  isLid?: boolean;
+  target?: CutoutTarget;
 }) {
   const params = useDesignerStore((s) => s.params);
   const lib = useCutoutLibraryWorkspace({
-    cutouts: (isLid ? params.lid.cutouts : params.cutouts) ?? [],
+    cutouts:
+      (target === 'lid'
+        ? params.lid.cutouts
+        : target === 'raised'
+          ? params.raisedShapes
+          : params.cutouts) ?? [],
     selection,
     groupNames: params.cutoutGroupNames,
     meshAssets: params.meshAssets,
     maxCutDepth: 20,
-    isLid,
+    target,
     binWidth: 80,
     binDepth: 80,
     grid: null,
@@ -226,12 +232,48 @@ describe('useCutoutLibraryWorkspace', () => {
       })
     );
     useDesignerStore.getState().setCutoutEditorOpen(true, 'lid');
-    render(<Harness selection={new Set()} isLid />);
+    render(<Harness selection={new Set()} target="lid" />);
     fireEvent.click(await screen.findByRole('button', { name: /Pliers/ }));
     dropAt({ x: 40, y: 40 });
     expect(useToastStore.getState().toasts.map((t) => t.message)).toContain(
       'This item has an imprint, and imprints cannot go on a lid.'
     );
     expect(latest?.sceneOverlay).not.toBeNull();
+  });
+
+  describe('on the raised board', () => {
+    async function dropItem(cutouts: Cutout[]) {
+      expectOk(
+        await createItem({
+          name: 'Pegs',
+          folderId: null,
+          content: { params: { cutouts } },
+        })
+      );
+      useDesignerStore.getState().setCutoutEditorOpen(true, 'raised');
+      render(<Harness selection={new Set()} target="raised" />);
+      fireEvent.click(await screen.findByRole('button', { name: /Pegs/ }));
+      dropAt({ x: 40, y: 40 });
+      return useToastStore.getState().toasts.map((t) => t.message);
+    }
+
+    it('names the raised cap, not the lid, when the list is full', async () => {
+      useDesignerStore.setState((s) => ({
+        params: {
+          ...s.params,
+          raisedShapes: Array.from({ length: MAX_RAISED_SHAPES }, (_, i) => shape(`r${i}`)),
+        },
+      }));
+      expect(await dropItem([shape('p')])).toContain(
+        `A bin holds at most ${MAX_RAISED_SHAPES} raised shapes. Delete some to add more.`
+      );
+    });
+
+    it('refuses an item with a shape that cannot stand on the floor', async () => {
+      expect(await dropItem([shape('k', { shape: 'knifeSlot' })])).toContain(
+        'Raised shapes cannot use one or more shapes in this item.'
+      );
+      expect(useDesignerStore.getState().params.raisedShapes).toBeUndefined();
+    });
   });
 });

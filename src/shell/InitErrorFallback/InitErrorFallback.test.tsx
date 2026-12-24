@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
+import { WipeUnfinishedError } from '@/core/sync/wipeLocal';
 import { InitErrorFallback } from './InitErrorFallback';
 
 describe('InitErrorFallback', () => {
@@ -17,6 +18,13 @@ describe('InitErrorFallback', () => {
   it('reassures the user their data was not deleted', () => {
     render(<InitErrorFallback error={new Error('test')} />);
     expect(screen.getByText(/have not been deleted/i)).toBeInTheDocument();
+  });
+
+  it('says so when data that was to go can be partly gone', () => {
+    render(<InitErrorFallback error={new WipeUnfinishedError(new Error('no database'))} />);
+    expect(screen.queryByText(/have not been deleted/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/some of it may already be gone/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /reload/i })).toBeInTheDocument();
   });
 
   it('reloads the page on button click', async () => {

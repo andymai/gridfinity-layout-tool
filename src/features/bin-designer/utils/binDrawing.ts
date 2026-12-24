@@ -5,7 +5,11 @@ import { planCutoutCuts } from '@/shared/utils/cutoutCutPlan';
 import type { OutlineRing } from '@/shared/utils/cutoutOutline';
 import { applyGroupOp, cutoutToPolygon } from '../components/panel/CutoutsSection/booleanGeometry';
 import type { BinParams, Cutout, GroupOp } from '../types';
-import { binDimensions, cutoutInterior, expandInteriorForOverhang } from './binDimensions';
+import {
+  binDimensions,
+  cutoutInterior,
+  expandInteriorForOverhang,
+} from '@/shared/utils/binDimensions';
 import { buildOverrideLookup, findPairAwareRuns, overrideKey } from './compartments';
 
 export interface BinDrawing {

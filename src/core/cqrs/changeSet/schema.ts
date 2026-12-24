@@ -1,5 +1,7 @@
 import * as z from 'zod';
 import { CONSTRAINTS } from '@/core/constants';
+import { SLANT_MAX_DEG, SLANT_SIDES, WALL_TAPER_PROFILES } from '@/core/types';
+import { OUTLINE_POINTS_MAX } from '@/shared/utils/outlinePoints';
 
 export const CHANGE_SET_LIMITS = {
   OPS_MAX: 100,
@@ -9,6 +11,8 @@ export const CHANGE_SET_LIMITS = {
 } as const;
 
 const ref = z.string().trim().min(1).max(CHANGE_SET_LIMITS.REF_MAX_LENGTH);
+// The command clamps to these bounds, so a value past them would change on its way in.
+const bedMm = z.number().min(CONSTRAINTS.PRINT_BED_MM_MIN).max(CONSTRAINTS.PRINT_BED_MM_MAX);
 
 /** An entity that exists (`id`), or one that an earlier op in the set adds (`ref`). */
 const entityRef = z.union([
@@ -72,9 +76,62 @@ const addBinOp = z
   })
   .strict();
 
-const updateFields = { ...size, label, category: categoryRef, items };
 const named = (set: object): boolean => Object.keys(set).length > 0;
 const NAME_ONE = 'Name at least one field to change.';
+
+const margin = {
+  extendToMargin: z
+    .boolean()
+    .describe(
+      "Extend into drawer margin, as the bin inspector's switch: the bin's walls grow over the baseplate padding on each drawer edge that it touches. Needs a bin that links to a saved bin design, against an edge with padding."
+    ),
+  marginTaper: z
+    .object({
+      enabled: z.boolean(),
+      profile: z.enum(WALL_TAPER_PROFILES),
+      bandHeight: z.number().min(0).describe('mm up the wall that a chamfer or a fillet rises.'),
+      flare: z.number().min(0).describe('mm of extra width at the rim, beyond the padding.'),
+      angleDeg: z.number().min(0).describe("A draft's lean from vertical, in degrees."),
+    })
+    .partial()
+    .strict()
+    .refine(named, NAME_ONE)
+    .describe(
+      "The inspector's taper of the outer wall on the edges that the bin touches: only the fields to change. A draft takes angleDeg; a chamfer or a fillet takes bandHeight and flare. On an edge with padding it needs extendToMargin; on an edge with none it turns the margin on with it."
+    ),
+};
+
+const slant = z
+  .object({
+    angleDeg: z
+      .number()
+      .int()
+      .min(1)
+      .max(SLANT_MAX_DEG)
+      .describe('The lean from vertical, in whole degrees.'),
+    side: z
+      .enum(SLANT_SIDES)
+      .describe('The side of the drawer that the top leans toward. front is y 0, left is x 0.'),
+    endSupport: z
+      .boolean()
+      .optional()
+      .describe(
+        'A wedge past the lean side that holds the top of a row. Give it to the bin at the lean end of the row. It stands on the cells past that side, which must be free and in the drawer.'
+      ),
+  })
+  .strict()
+  .nullable()
+  .describe(
+    "The bin inspector's Slant: the walls lean toward one side, and the base stays flat on the grid. Name each field: the set replaces the bin's slant. null removes the bin's own slant, and a bin whose linked design leans then leans as its design. A slanted bin stands on the plate: no bin on another layer can stand over or under it."
+  );
+
+const locked = z
+  .boolean()
+  .describe(
+    "The bin inspector's Lock size: a locked bin can move, but it keeps its size. To resize a locked bin that the reader wants resized, give locked: false in the same set as the new size. To lock a bin at a new size, resize it first, then lock it with a later updateBin."
+  );
+
+const updateFields = { ...size, label, category: categoryRef, items, locked };
 const ONLY_CHANGED = 'Only the fields to change.';
 
 const gridSize = halfUnits.min(CONSTRAINTS.GRID_MIN).max(CONSTRAINTS.GRID_MAX);
@@ -106,7 +163,81 @@ const laterOps = [
     .describe(
       'Move the grid inside a shaped drawer, as its Grid shift steppers do. The bins that no longer fit go to the stash.'
     ),
+  z
+    .object({
+      op: z.literal('setHalfUnitEdge'),
+      column: z
+        .enum(['left', 'right'])
+        .optional()
+        .describe('The side of the half column, on a grid whose width ends in a half unit.'),
+      row: z
+        .enum(['front', 'back'])
+        .optional()
+        .describe('The side of the half row, on a grid whose depth ends in a half unit.'),
+    })
+    .strict()
+    .refine((op) => op.column !== undefined || op.row !== undefined, 'Give column, row or both.')
+    .describe(
+      'Move the half column or the half row of the grid to the other side, as the Half-unit edge position buttons do. Bins keep their x and y.'
+    ),
+  z
+    .object({
+      op: z.literal('setLowProfileBase'),
+      enabled: z.boolean().describe('true for a low-profile base, false for the standard base.'),
+    })
+    .strict()
+    .describe('Turn the Low-profile base setting of the layout on or off.'),
+  z
+    .object({
+      op: z.literal('setPrintBed'),
+      width: bedMm.describe('The bed width in mm.'),
+      depth: bedMm.optional().describe('The bed depth in mm. Leave it out for a square bed.'),
+    })
+    .strict()
+    .describe(
+      "Set the layout's print bed, as its Print bed field does. The baseplate splits to fit it, and the checks flag a bin that is larger than it."
+    ),
 ] as const;
+
+// The outline schema of the command stops there too.
+const outlineMm = z.number().min(0).max(2600);
+
+const setDrawerOutlineOp = z
+  .object({
+    op: z.literal('setDrawerOutline'),
+    points: z
+      .array(
+        z
+          .object({
+            x: outlineMm.describe('mm from the left side of the drawer.'),
+            y: outlineMm.describe('mm from the front of the drawer.'),
+            radius: z
+              .number()
+              .min(0.1)
+              .max(2600)
+              .optional()
+              .describe(
+                'Rounds this corner, in mm. The edges on both sides of it must be straight.'
+              ),
+            through: z
+              .object({ x: outlineMm, y: outlineMm })
+              .strict()
+              .optional()
+              .describe(
+                'Bows the edge from this corner to the next one into an arc through this point, at most half a circle.'
+              ),
+          })
+          .strict()
+      )
+      .min(3)
+      .max(OUTLINE_POINTS_MAX)
+      .nullable()
+      .describe('Each corner of the drawer, in order around it. null makes it a rectangle again.'),
+  })
+  .strict()
+  .describe(
+    'Set the inside shape of the drawer, as its Draw shape editor does, for a drawer with a notch, an indent, a post at a wall, a cut corner or a curved wall. Everything is in real mm, not grid units, and it replaces the shape that the drawer has: read_my_layout gives that shape. One closed line goes around the usable floor, so a post in the middle of the drawer cannot be drawn. Give the real sizes of the drawer: a shape past the grid records the size of the drawer, and the grid keeps its size. So put setGridSize first, with the largest grid that the drawer holds. A grid cannot get smaller than the shape that the drawer has, so then take that shape off before setGridSize, with points null. The bins that no longer fit go to the stash, so put this op before the ops that place bins. Ask the reader for each size that you do not have; do not guess one.'
+  );
 
 export const changeOpSchema = z.discriminatedUnion('op', [
   addBinOp,
@@ -115,13 +246,14 @@ export const changeOpSchema = z.discriminatedUnion('op', [
       op: z.literal('updateBin'),
       bin: binRef,
       set: z
-        .object({ ...updateFields, design })
+        .object({ ...updateFields, design, ...margin, slant })
         .partial()
         .strict()
         .refine(named, NAME_ONE)
         .describe(ONLY_CHANGED),
     })
     .strict(),
+  setDrawerOutlineOp,
   ...laterOps,
 ]);
 
@@ -168,3 +300,4 @@ export const plainChangeSetSchema = z
 export type EntityRef = z.infer<typeof entityRef>;
 export type ChangeOp = z.infer<typeof changeOpSchema>;
 export type ChangeSet = z.infer<typeof changeSetSchema>;
+export type PlainChangeSet = z.infer<typeof plainChangeSetSchema>;

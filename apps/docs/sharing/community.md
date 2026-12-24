@@ -20,11 +20,10 @@ Need a bin for a tool that you own? Look in the community gallery first. It hold
 
 ## Open the gallery
 
-There are three ways in:
+There are two ways in:
 
 - In the bin designer, click <Ui k="binExamples.sidebarEntry" /> in the panel. The gallery opens on its <Ui k="binExamples.gallery.tabs.community" /> tab. The <Ui k="binExamples.gallery.tabs.examples" /> tab next to it holds the built-in examples.
 - Open [the community page](https://gridfinitylayouttool.com/community) in your browser.
-- In the layout editor, pick an empty area of the drawer to see the designs that fit it. See [Find bins that fit](../layouts/find-bins-that-fit).
 
 <Screenshot id="sharing-community-open-gallery" alt="In the bin designer panel, the pointer clicks Community designs. The gallery opens on its Community tab, with a grid of design cards." spec="Clip. Bin designer, desktop, with the community API routed to made-up designs. A close-up of the Community designs entry in the panel, then a cut to the gallery dialog on its Community tab." />
 
@@ -60,13 +59,12 @@ The print count on a card shows how many people printed the design and posted th
 
 Click a card to open its design page, with 3D views, the dimensions and the posted prints. Every design has the CC BY 4.0 license.
 
-| Button                                    | What it does                                                                           |
-| ----------------------------------------- | -------------------------------------------------------------------------------------- |
-| <Ui k="community.detail.remix" />         | Opens an editable copy of the design in the bin designer. The original doesn't change. |
-| <Ui k="community.detail.placeInLayout" /> | Shows when you came from an empty area of a layout. It puts the design into that area. |
-| <Ui k="community.detail.share" />         | Copies a link to the design page.                                                      |
-| The heart                                 | Likes the design. You must sign in to like a design.                                   |
-| <Ui k="community.detail.report" />        | Tells the moderators about a problem. See [Report a design](#report-a-design).         |
+| Button                             | What it does                                                                           |
+| ---------------------------------- | -------------------------------------------------------------------------------------- |
+| <Ui k="community.detail.remix" />  | Opens an editable copy of the design in the bin designer. The original doesn't change. |
+| <Ui k="community.detail.share" />  | Copies a link to the design page.                                                      |
+| The heart                          | Likes the design. You must sign in to like a design.                                   |
+| <Ui k="community.detail.report" /> | Tells the moderators about a problem. See [Report a design](#report-a-design).         |
 
 <Screenshot id="sharing-community-design-page" alt="The design page of a community design: the 3D view on the left, and on the right the maker, the Remix button, the counts, the Like this design button, the description, the dimensions and the print estimates. Link to this design and Report are at the bottom." spec="Community design page, desktop, with the community API routed to a made-up design built on a built-in example. Show the whole dialog." />
 
@@ -174,7 +172,6 @@ The Layout Tool shrinks each photo before upload. A very large or very detailed 
 
 ## Next steps
 
-- [Find bins that fit](../layouts/find-bins-that-fit): see the community designs that fit an empty area of a drawer.
 - [Save and reuse designs](../designer/save-and-reuse): keep a remixed design in your library.
 - [Accounts and sync](./accounts-and-sync): sign in to publish, like and post prints.
 - [Share a layout](./share-links): send a whole layout instead of one design.

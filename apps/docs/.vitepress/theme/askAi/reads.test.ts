@@ -85,6 +85,34 @@ describe('a read in the docs', () => {
     expect(refused.settled).toMatchObject({ outcome: 'refused', change: 1 });
   });
 
+  it('sends back a change that a link to the app cannot carry, such as a drawer margin', async () => {
+    const linked = { ...layout, bins: [{ ...layout.bins[0], linkedDesignId: 'd1' }] };
+    localStorage.setItem(`gridfinity-layout-${id}`, JSON.stringify(linked));
+    const taper = {
+      summary: 'Taper the bin',
+      ops: [{ op: 'updateBin', bin: { id: 'b1' }, set: { marginTaper: { enabled: true } } }],
+    };
+    const call = await prepareRead({ id: 'c', name: 'propose_changes', input: taper });
+    expect(call.data).toBeNull();
+    expect(call.settled).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('bin inspector'),
+    });
+  });
+
+  it('gives the inspector advice for a margin before the app rules would name a design', async () => {
+    const extend = {
+      summary: 'Extend the bin',
+      ops: [{ op: 'updateBin', bin: { id: 'b1' }, set: { extendToMargin: true } }],
+    };
+    const call = await prepareRead({ id: 'c', name: 'propose_changes', input: extend });
+    expect(call.settled).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('bin inspector'),
+    });
+    expect((call.settled as { reason: string }).reason).not.toContain('set.design');
+  });
+
   it('sends back each set of a request with more than one, as one link opens one set', async () => {
     const add = (x: number) => ({
       summary: 'Add a bin',

@@ -2,13 +2,13 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
+import { knifeRestLockFrom, knifeRestProbe } from '@/features/bin-designer/utils/controlLocks';
 import type { KnifeRestConfig, KnifeRestStyle } from '@/features/bin-designer/types';
 import {
   knifeRestStyle,
   KNIFE_REST_DEFAULT_GAP_MM,
   KNIFE_REST_GROOVE_DEPTH_MM,
 } from '@/features/bin-designer/types';
-import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import type { SectionMeta } from '../types';
 
 /** Companion footprint along the knife axis when the design doesn't say — mirrors `planKnifeRest`. */
@@ -24,14 +24,7 @@ export function useKnifeRestSection() {
   const enabled = rest?.enabled === true;
   const style: KnifeRestStyle = rest ? knifeRestStyle(rest) : 'companion';
 
-  // Probed with the feature ON regardless of the toggle: the section needs to
-  // know whether this DESIGN could carry a rest before deciding whether the
-  // toggle is offerable at all. Same resolver the worker builds from, so the
-  // panel can never explain a refusal the generator did not make.
-  const plan = useMemo(
-    () => planKnifeRest({ ...params, knifeRest: { ...(rest ?? {}), enabled: true } }),
-    [params, rest]
-  );
+  const plan = useMemo(() => knifeRestProbe(params), [params]);
 
   const write = useCallback(
     (patch: Partial<KnifeRestConfig>) => {
@@ -59,7 +52,7 @@ export function useKnifeRestSection() {
             height: Math.round(plan.bodyTopZMm),
           })
         : undefined,
-    disabledReason: plan === null ? t('binDesigner.knifeRest.needsSlots') : undefined,
+    disabledReason: knifeRestLockFrom(plan, t),
   };
 
   return {

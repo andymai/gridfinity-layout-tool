@@ -20,7 +20,7 @@ CSS variables and design tokens used throughout the design system.
 | ------------------------ | ------------------ | --------- | -------------- |
 | `text-content`           | `--text-primary`   | `#fafafa` | Primary text   |
 | `text-content-secondary` | `--text-secondary` | `#a1a1aa` | Secondary text |
-| `text-content-tertiary`  | `--text-tertiary`  | `#8b8c92` | Muted text     |
+| `text-content-tertiary`  | `--text-tertiary`  | `#93949a` | Muted text     |
 | `text-content-disabled`  | `--text-disabled`  | `#6b6b75` | Disabled text  |
 
 ### Stroke Colors (Borders)

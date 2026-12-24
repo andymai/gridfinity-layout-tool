@@ -10,7 +10,7 @@ import {
 } from './inwardDeviation';
 import type { Region } from './mirror';
 import type { Pt } from './runs';
-import { timeBudget } from '@/test/timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 const corner = (x: number, y: number): PathPoint => ({
   x,
@@ -288,9 +288,9 @@ describe('inwardDeviation, with islands that the cleaned pocket drops', () => {
     'measures a pocket that drops the islands about as fast as one that keeps them',
     () => {
       const time = (cleaned: typeof kept) => {
-        const start = performance.now();
+        const start = cpuTimeMs();
         inwardDeviation(cleaned, original);
-        return performance.now() - start;
+        return cpuTimeMs() - start;
       };
       time(kept);
       const keeping = Math.min(time(kept), time(kept));
@@ -362,9 +362,9 @@ describe('inwardDeviation, with islands that the cleaned pocket shrinks', () => 
     'measures them about as fast as islands that it keeps',
     () => {
       const time = (cleaned: typeof kept) => {
-        const start = performance.now();
+        const start = cpuTimeMs();
         inwardDeviation(cleaned, original);
-        return performance.now() - start;
+        return cpuTimeMs() - start;
       };
       time(kept);
       const keeping = Math.min(time(kept), time(kept));

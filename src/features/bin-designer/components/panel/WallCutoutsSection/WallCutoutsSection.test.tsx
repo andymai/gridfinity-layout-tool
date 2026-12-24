@@ -1,9 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { WallCutoutsSection } from './WallCutoutsSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
+import { wallCutoutTarget } from '@/features/bin-designer/search/controlAvailability';
+import type { WallSide } from '@/features/bin-designer/types';
+import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import en from '@/i18n/locales/en';
 
 describe('WallCutoutsSection', () => {
@@ -36,6 +39,49 @@ describe('WallCutoutsSection', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Interior walls' }));
 
     expect(useDesignerStore.getState().params.walls.interior.enabled).toBe(true);
+  });
+
+  describe('jumped to from the 3D view', () => {
+    const linkedBefore = useSettingsStore.getState().settings.wallCutoutsLinked;
+    afterEach(() => {
+      useSettingsStore.getState().updateSetting('wallCutoutsLinked', linkedBefore);
+    });
+    const jump = async (side: WallSide | 'linked', linked: boolean): Promise<void> => {
+      Element.prototype.scrollIntoView = vi.fn();
+      useSettingsStore.getState().updateSetting('wallCutoutsLinked', linked);
+      const { walls } = DEFAULT_BIN_PARAMS;
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          walls: {
+            ...walls,
+            enabled: true,
+            left: { ...walls.left, width: 40 },
+            right: { ...walls.right, width: 60 },
+            interior: { ...walls.left, width: 80 },
+          },
+        },
+      });
+      render(<WallCutoutsSection />);
+      await jumpToHelpTarget({ surface: 'binDesigner', controlId: wallCutoutTarget(side) });
+    };
+
+    it('puts the keyboard on the size of that wall', async () => {
+      await jump('right', false);
+      expect(document.activeElement).toHaveValue(60);
+    });
+
+    it('puts it on the one size of linked walls', async () => {
+      await jump('linked', true);
+      expect(document.activeElement).toHaveValue(40);
+    });
+
+    it('says why the dividers have no size of their own', async () => {
+      await jump('interior', false);
+      expect(document.activeElement).toHaveTextContent(
+        en['binDesigner.wallCutouts.interiorPathHint']
+      );
+    });
   });
 
   describe('interior walls', () => {

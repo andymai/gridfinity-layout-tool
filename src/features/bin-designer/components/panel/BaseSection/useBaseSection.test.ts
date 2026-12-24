@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, onTestFinished } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useBaseSection } from './useBaseSection';
+import { useSettingsStore } from '@/core/store/settings';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
 import { isMagnetStyle, isScrewStyle } from '@/features/bin-designer/types';
@@ -794,12 +795,26 @@ describe('useBaseSection — base-only bin residue', () => {
       expect(useDesignerStore.getState().params.base.lightweight).toBe(true);
     });
 
-    it('reports a saving once the mode is on', () => {
+    it('reports the filament that a slicer would save, once the mode is on', () => {
+      const { settings, updateSetting } = useSettingsStore.getState();
+      onTestFinished(() => {
+        updateSetting('printSettings', settings.printSettings);
+      });
+      const savingAt = (infillPercent: number): number => {
+        updateSetting('printSettings', { ...settings.printSettings, infillPercent });
+        return renderHook(() => useBaseSection()).result.current.state.detachableSavingPercent;
+      };
+      useDesignerStore.setState({
+        params: { ...DEFAULT_BIN_PARAMS, width: 3, depth: 2, height: 6 },
+      });
       const { result } = renderHook(() => useBaseSection());
       expect(result.current.state.detachableSavingPercent).toBe(0);
       act(() => result.current.handlers.toggleDetachableFeet());
-      expect(result.current.state.detachableSavingPercent).toBeGreaterThan(20);
       expect(result.current.state.detachableFootCount).toBeGreaterThan(0);
+      // At 100% there is no infill, which is most of a foot at 15%.
+      expect(savingAt(15)).toBeGreaterThan(5);
+      expect(savingAt(15)).toBeLessThan(15);
+      expect(savingAt(100)).toBeGreaterThan(30);
     });
 
     it('says so when no whole cell can take a foot', () => {

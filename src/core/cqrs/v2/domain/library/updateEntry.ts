@@ -6,37 +6,19 @@
  * so the event records the value that lands.
  */
 
-import { z } from 'zod';
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutInvalidOperation } from '@/core/result';
 import { CONSTRAINTS } from '@/core/constants';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { LayoutId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-// Match the central library.updateEntry schema (validation/librarySchemas.ts):
-// only {name?, preview?, author?} are accepted via the bus. v1's store action
-// supports `modifiedAt` and `forkedFrom` too, but the central validation
-// strips them before they reach the handler — so they're effectively v1
-// store-internal fields, not CQRS-reachable. v2 mirrors that boundary.
-const updatesSchema = z
-  .object({
-    name: z.string().min(1).max(CONSTRAINTS.NAME_MAX_LENGTH),
-    preview: z.unknown(),
-    author: z.string(),
-  })
-  .partial();
-
-const payloadSchema = z.object({
-  layoutId: z.string().min(1),
-  updates: updatesSchema,
-});
+import { libraryUpdateEntrySchema } from '@/core/cqrs/validation/librarySchemas';
 
 export const updateEntry = defineCommand({
   type: 'library.updateEntry',
   aggregate: 'library',
   aggregateId: () => 'library',
-  payload: payloadSchema,
+  payload: libraryUpdateEntrySchema,
   emitted: 'library.entryUpdated',
   schemaVersion: 1,
   middleware: { undoCapture: false, validate: true, analytics: true },

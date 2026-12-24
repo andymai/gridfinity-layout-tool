@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { Bin } from '@/features/grid-editor/components/Grid/Bin';
 import { useLayoutStore, useSelectionStore, useViewStore, useInteractionStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
+import { useBinPulseStore } from '@/core/store/binPulse';
 import { useSettingsStore } from '@/core/store/settings';
 import { resetAllStores } from '@/test/testUtils';
 import { binId, categoryId, designId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
@@ -224,6 +225,35 @@ describe('Bin', () => {
       expect(screen.queryByTestId('resize-handles-primary')).not.toBeInTheDocument();
     });
 
+    it('draws a custom shape, takes clicks only on its cells and drops the resize handles', () => {
+      // A 2u × 2u L: the back right grid unit is left out.
+      const cellMask = {
+        cols: 4,
+        rows: 4,
+        cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+      };
+      const { container } = render(
+        <Bin {...defaultProps} bin={{ ...defaultBin, cellMask }} isSelected={true} />
+      );
+      const box = container.querySelector<HTMLElement>('[data-bin-id="test-bin-1"]');
+      expect(box?.style.pointerEvents).toBe('none');
+      expect(box?.style.backgroundColor).toBe('transparent');
+      const fill = screen.getByTestId('bin-shape-fill');
+      expect(fill.style.pointerEvents).toBe('auto');
+      expect(fill.style.clipPath).toMatch(/^url\("?#bin-shape-/);
+      expect(screen.queryByTestId('resize-handles-primary')).not.toBeInTheDocument();
+
+      fireEvent.pointerDown(fill, { button: 0, clientX: 4, clientY: 60, isPrimary: true });
+      expect(mockOnStartDrag).toHaveBeenCalledWith(
+        'test-bin-1',
+        4,
+        60,
+        expect.any(Number),
+        false,
+        false
+      );
+    });
+
     it('hides resize handles during multi-select', () => {
       useSelectionStore.setState({ selectedBinIds: [binId('test-bin-1'), binId('test-bin-2')] });
       render(<Bin {...defaultProps} isSelected={true} />);
@@ -280,6 +310,42 @@ describe('Bin', () => {
       render(<Bin {...defaultProps} bin={bigBin} isGhost={true} />);
       // Ghost bins should not show dimensions text
       expect(screen.queryByText('4×4')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('design pulse', () => {
+    const pulses = (container: HTMLElement) => container.querySelectorAll('[data-bin-pulse]');
+
+    it('pulses only the bins that took a change', () => {
+      useBinPulseStore.setState({ pulsing: new Set([binId('other')]) });
+      const { container } = render(<Bin {...defaultProps} />);
+      expect(pulses(container)).toHaveLength(0);
+
+      useBinPulseStore.setState({ pulsing: new Set([defaultBin.id]) });
+      render(<Bin {...defaultProps} />, { container });
+      expect(pulses(container)).toHaveLength(1);
+    });
+
+    it('does not pulse a ghost', () => {
+      useBinPulseStore.setState({ pulsing: new Set([defaultBin.id]) });
+      const { container } = render(<Bin {...defaultProps} isGhost={true} />);
+      expect(pulses(container)).toHaveLength(0);
+    });
+
+    it('pulses a shaped bin inside its shape', () => {
+      useBinPulseStore.setState({ pulsing: new Set([defaultBin.id]) });
+      const shaped = {
+        ...defaultBin,
+        cellMask: {
+          cols: 4,
+          rows: 4,
+          cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+        },
+      };
+      const { container } = render(<Bin {...defaultProps} bin={shaped} />);
+      const [pulse] = pulses(container);
+      expect(pulses(container)).toHaveLength(1);
+      expect((pulse as HTMLElement).style.clipPath).toContain('#bin-shape-');
     });
   });
 

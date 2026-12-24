@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { computePreview } from './preview';
 import { createTestLayout, createTestBin } from '@/test/testUtils';
 import { STAGING_ID } from '@/core/constants';
-import { categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { baseplateDesignId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
 
 describe('computePreview', () => {
   it('returns drawer dimensions', () => {
@@ -43,6 +43,35 @@ describe('computePreview', () => {
     // binMap only includes grid bins (getGridBins filters staging)
     expect(preview.binMap).toHaveLength(1);
     expect(binMap[0].x).toBe(0);
+  });
+
+  it('gives a custom shape one entry with its cells as placed', () => {
+    // 2u × 2u with the back right grid unit left out.
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const layout = createTestLayout({
+      bins: [
+        createTestBin({
+          x: gridUnits(1),
+          y: gridUnits(1),
+          width: gridUnits(2),
+          depth: gridUnits(2),
+          label: 'L',
+          cellMask,
+        }),
+      ],
+    });
+    const preview = computePreview(layout);
+
+    expect(preview.binCount).toBe(1);
+    expect(preview.binMap).toEqual([
+      expect.objectContaining({ x: 1, y: 1, w: 2, d: 2, l: 'L', m: '1111111111001100' }),
+    ]);
+    const plain = computePreview(createTestLayout({ bins: [createTestBin()] }));
+    expect(plain.binMap?.[0]).not.toHaveProperty('m');
   });
 
   it('maps category colors to bins', () => {
@@ -115,5 +144,13 @@ describe('computePreview', () => {
     const binMap = preview.binMap ?? [];
 
     expect(binMap[0]).toMatchObject({ x: 2, y: 3, w: 4, d: 5 });
+  });
+
+  it('names the saved baseplate, or null without one', () => {
+    expect(computePreview(createTestLayout()).baseplateId).toBeNull();
+    expect(
+      computePreview(createTestLayout({ activeBaseplateId: baseplateDesignId('plate-1') }))
+        .baseplateId
+    ).toBe('plate-1');
   });
 });

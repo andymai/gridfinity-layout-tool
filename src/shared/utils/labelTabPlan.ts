@@ -5,17 +5,12 @@
  * cannot import it) because three things now have to agree on where a tab
  * ends up: the builder that cuts it, the lid's click rails that must not run
  * into it, and the panel warnings that explain why a rail went missing.
- * Re-deriving the placement in each of those is exactly the drift CLAUDE.md
- * gotcha #9 warns about, so they all read this plan instead.
+ * Re-deriving the placement in each of those would let them drift
+ * apart, so they all read this plan instead.
  */
 
-import type {
-  BinParams,
-  LabelTabAlignment,
-  LabelTabFit,
-  LidCompatibilitySide,
-  TabAnchorSide,
-} from '@/shared/types/bin';
+import type { BinParams, LabelTabAlignment, LabelTabFit, TabAnchorSide } from '@/shared/types/bin';
+import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 import {
   compartmentTabEligible,
   compartmentTabXSpan,
@@ -30,13 +25,15 @@ import {
 } from '@/shared/constants/labelPlates';
 import type { LabelPlateWidthU, LabelSocketStyle } from '@/shared/constants/labelPlates';
 import { planLabelSockets } from '@/shared/utils/labelSocketPlan';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import { hiddenAnchorMm } from '@/shared/utils/labelTabCaption';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { GRIDFINITY_SPEC, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import { resolveOverhang, overhangExpansion, hasOverhang } from '@/shared/utils/overhang';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
-import { isSocketlessBase } from '@/features/bin-designer/types/base';
+import { collarHeightMm } from '@/shared/utils/binDimensions';
 import {
   LID_CLICK_RAIL_DROP_BELOW_WALL,
   LID_CLICK_RAIL_TOP_CHAMFER,
@@ -56,9 +53,7 @@ export interface SocketBuildInfo {
   readonly removalHole: boolean;
 }
 
-export interface TabBuildDimensions {
-  readonly innerW: number;
-  readonly innerD: number;
+export interface TabBuildDimensions extends DividedInterior {
   readonly cellW: number;
   readonly cellD: number;
   readonly tabHeight: number;
@@ -98,8 +93,10 @@ export interface PlannedTabRow {
   readonly anchor: TabAnchorSide;
   readonly dims: TabBuildDimensions;
   readonly slots: readonly TabSlot[];
-  /** Depth of each shelf's anchor edge hidden from above; captions centre on the rest. */
+  /** Depth of each shelf's anchor edge hidden from above; captions sit past it. */
   readonly textInset: number;
+  /** Depth that a caption can take past `textInset`: a retaining rim covers one shelf thickness at the free edge. */
+  readonly textDepth: number;
 }
 
 /** Everything the tab build needs, resolved without touching BREP. */
@@ -130,6 +127,7 @@ export function planLabelTabLayout(
   wallThickness: number
 ): TabLayout | null {
   const { cols, rows } = params.compartments;
+  const interior = dividedInterior(params, { innerW, innerD, interiorHeight: wallHeight });
   const tabDepth = params.label.depth;
 
   // Tab envelope height equals depth (design invariant — the gusset is a
@@ -184,7 +182,7 @@ export function planLabelTabLayout(
       params.nozzleSizeMm,
       params.label.plateFitOffset
     );
-    const plan = planLabelSockets(params.compartments, innerW, clearanceMm, params.label.width);
+    const plan = planLabelSockets(params.compartments, interior, clearanceMm, params.label.width);
     spansRows ||= plan.spanningWidthU !== null;
     const plateByCompartment = new Map<number, LabelPlateWidthU>();
     if (spansRows) {
@@ -193,7 +191,7 @@ export function planLabelTabLayout(
       const widthU =
         planLabelSockets(
           { cols: 1, rows: 1, thickness: params.compartments.thickness, cells: [0] },
-          innerW,
+          interior,
           clearanceMm,
           params.label.width
         ).compartments[0]?.plateWidthU ?? null;
@@ -226,8 +224,7 @@ export function planLabelTabLayout(
   if (shelfT >= tabHeight) return null;
 
   const dims: TabBuildDimensions = {
-    innerW,
-    innerD,
+    ...interior,
     cellW: innerW / cols,
     cellD: innerD / rows,
     tabHeight,
@@ -243,9 +240,14 @@ export function planLabelTabLayout(
   if (edges === 'back' || edges === 'both') anchors.push('back');
   if (edges === 'front' || edges === 'both') anchors.push('front');
 
+  const rim = labelLipReservationMm(params.label) > 0 ? shelfT : 0;
   const plannedRows: PlannedTabRow[] = [];
   for (let row = 0; row < rows; row++) {
     for (const anchor of anchors) {
+      const textInset = Math.min(
+        tabDepth,
+        hiddenAnchorMm(params, row, anchor, wallHeight, shelfTopZ)
+      );
       plannedRows.push({
         params,
         anchor,
@@ -253,7 +255,8 @@ export function planLabelTabLayout(
         slots: spansRows
           ? planSpanningTabAtRow(params, row, anchor, dims, edges === 'both')
           : planTabsAtRow(params, row, anchor, dims, edges === 'both'),
-        textInset: Math.min(tabDepth, hiddenAnchorMm(params, row, anchor, wallHeight, shelfTopZ)),
+        textInset,
+        textDepth: Math.max(0, tabDepth - textInset - rim),
       });
     }
   }
@@ -282,7 +285,7 @@ function planTabsAtRow(
   const widthPercent = params.label.width;
   const alignment = params.label.alignment;
   const inset = params.label.inset ?? 0;
-  const { innerW, innerD, cellD, tabDepth } = dims;
+  const { innerD, cellD, tabDepth } = dims;
 
   const depthSign: 1 | -1 = anchor === 'back' ? -1 : 1;
 
@@ -339,7 +342,7 @@ function planTabsAtRow(
     // Deducts half a divider at each boundary that has one (merged columns
     // share no divider) and follows any `dividerOverrides` shifting those
     // dividers off their grid lines.
-    const span = compartmentTabXSpan(params.compartments, cellId, innerW);
+    const span = compartmentTabXSpan(params.compartments, cellId, dims);
     if (!span) {
       col = groupEnd;
       continue;
@@ -572,21 +575,6 @@ export function footprintFoulsRailBand(
 ): boolean {
   const band = clickRailZBandAboveFloor(interiorHeight, collarHeight);
   return fp.zMax > band.lo && fp.zMin < band.hi;
-}
-
-/**
- * The exterior-wall collar (`extraWallHeightMm`), resolved as `deriveDimensions`
- * resolves it: a base-only bin has no walls to raise, and a stray NaN or
- * negative reads as none.
- */
-export function collarHeightMm(
-  params: Pick<BinParams, 'extraWallHeightMm'> & {
-    readonly base: Pick<BinParams['base'], 'style' | 'tile'>;
-  }
-): number {
-  if (params.base.tile === true && !isSocketlessBase(params.base.style)) return 0;
-  const raw = params.extraWallHeightMm ?? 0;
-  return Number.isFinite(raw) ? Math.max(0, raw) : 0;
 }
 
 type LabelShelfCollarHost = Pick<BinParams, 'extraWallHeightMm'> & {

@@ -56,6 +56,7 @@ export function prepareChanges(open: OpenLayout | null, input: unknown): Prepare
   };
   const simulated = simulateChangeSet(open.layout, changeSet, {
     defaultLayerHeight: useSettingsStore.getState().settings.defaultLayerHeight,
+    drawerShapes: true,
   });
   if (isErr(simulated)) {
     const { opIndex, op, reason } = simulated.error;

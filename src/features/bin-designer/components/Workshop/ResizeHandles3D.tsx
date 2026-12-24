@@ -16,9 +16,10 @@ import { Button } from '@/design-system';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { findAssemblyPart } from '@/features/bin-designer/utils/assemblyTree';
 import type { AssemblyPartNode } from '@/shared/types/assembly';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { resizeHandlesFor, type ResizeHandleDef } from './resizeHandleConfig';
 import { storeToScene, type PlacedPart } from './workshopPlacement';
+import { formatCompactMm } from '@/features/bin-designer/utils/compartmentDimensions';
 
 const HANDLE_SIZE_MM = 3.2;
 const HANDLE_HIT_RADIUS_MM = 3.6;
@@ -31,11 +32,6 @@ const AXIS_UNIT: Record<ResizeHandleDef['axis'], readonly [number, number, numbe
   y: [0, 1, 0],
   z: [0, 0, 1],
 };
-
-function fmt(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-}
 
 function clampStep(raw: number, def: ResizeHandleDef): number {
   const stepped = Math.round(raw / def.step) * def.step;
@@ -266,7 +262,7 @@ export function ResizeHandles3D({
                   <input
                     // oxlint-disable-next-line jsx-a11y/no-autofocus -- the user just clicked this label to type into it
                     autoFocus
-                    defaultValue={fmt(def.read(node))}
+                    defaultValue={formatCompactMm(def.read(node))}
                     inputMode="decimal"
                     className="w-14 rounded border border-accent bg-surface-elevated px-1 py-0.5 text-center font-mono text-label text-content shadow-sm outline-none"
                     onFocus={(e) => e.currentTarget.select()}
@@ -289,7 +285,7 @@ export function ResizeHandles3D({
                       setEditingKey(def.key);
                     }}
                   >
-                    {fmt(def.read(node))}mm
+                    {formatCompactMm(def.read(node))}mm
                   </Button>
                 )}
               </Html>

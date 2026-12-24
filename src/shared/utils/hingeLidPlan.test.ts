@@ -155,8 +155,7 @@ describe('planHingeLid — segmentation around absences', () => {
 
   it('splits the run either side of a wall cutout, and quotes two pins', () => {
     // A cutout takes the rim material a knuckle welds to. It costs the barrel
-    // its own span and NOT its wall — CLAUDE.md gotcha #19 is explicit that
-    // notching is never a whole-wall disable.
+    // its own span and NOT its wall: notching is never a whole-wall disable.
     const plan = planHingeLid(withCutout('back', 'back', 30));
     expect(plan.rejection).toBeNull();
     expect(plan.geometry?.runs).toHaveLength(2);

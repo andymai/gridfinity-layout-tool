@@ -1,5 +1,13 @@
 import { useResponsive } from '@/shared/hooks/useResponsive';
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { Input, IconButton, SearchIcon, XIcon } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { SubHeader } from '@/shared/components/PanelText';
@@ -13,6 +21,7 @@ import {
   type DesignerSearchResult,
 } from '@/features/bin-designer/search/useDesignerSettingsSearch';
 import type { HighlightRange } from '@/features/bin-designer/search/matcher';
+import { showAvailability } from '@/features/bin-designer/search/controlAvailability';
 
 interface DesignerSearchBarProps {
   readonly splitOptionsShown: boolean;
@@ -65,6 +74,7 @@ export function DesignerSearchBar({ splitOptionsShown }: DesignerSearchBarProps)
     }),
     [style, hasText, splitOptionsShown, slideTrayEnabled, lidEnabled, scanAvailable, isDesktop]
   );
+  useEffect(() => showAvailability(ctx), [ctx]);
 
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);

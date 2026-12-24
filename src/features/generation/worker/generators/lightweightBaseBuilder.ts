@@ -51,7 +51,7 @@ import {
   withScope,
   getKernel,
 } from 'brepjs';
-import type { Shape3D, ValidSolid, DisposalScope, Drawing } from 'brepjs';
+import type { Shape3D, ValidSolid, DisposalScope } from 'brepjs';
 import {
   SIZE,
   CLEARANCE,
@@ -81,7 +81,7 @@ import type { MagnetHoleStyle } from '@/shared/generation/magnetHoleStyle';
 import { PLAIN_MAGNET_HOLE, magnetChamferFits } from '@/shared/generation/magnetHoleStyle';
 import type { MagnetAnchor } from '@/core/types';
 import { DEFAULT_MAGNET_ANCHOR } from '@/core/types';
-import { sketch } from './meshUtils';
+import { footingClip, type DividerFootings } from './dividerFootings';
 import {
   buildSingleCellSocket,
   buildSimplifiedCellSocket,
@@ -93,10 +93,11 @@ import {
   type SocketCellPlan,
 } from './socketBuilder';
 import { isPartialMask, isRegionFilled, type CellMask } from '@/shared/utils/cellMask';
-import { UNDERSIDE_RELIEF_BORDER_MM } from '@/shared/types/bin';
-
-/** Solid margin of plastic around each magnet/screw hole in a retained pad. */
-const PAD_MARGIN = 1.2;
+import {
+  HOLE_PAD_MARGIN_MM,
+  UNDERSIDE_RELIEF_BORDER_MM,
+  UNDERSIDE_SUPPORT_RIB_MM,
+} from '@/shared/types/bin';
 
 /**
  * How far below a foot's top the pad clip stops following the foot. There the
@@ -113,15 +114,12 @@ const PAD_TOP_OVERLAP_MM = 0.5;
 const PAD_CORNER_GAP_MM = FOOT_HOLE_MIN_WALL_MM;
 
 /**
- * Whether a pad's bore opens with the chamfer. A pad keeps only PAD_MARGIN of
+ * Whether a pad's bore opens with the chamfer. A pad keeps only HOLE_PAD_MARGIN_MM of
  * wall around the bore, too thin for the chamfer to open into.
  */
 export function padTakesChamfer(style: MagnetHoleStyle): boolean {
-  return style.chamfer && magnetChamferFits(PAD_MARGIN);
+  return style.chamfer && magnetChamferFits(HOLE_PAD_MARGIN_MM);
 }
-
-/** Cross-web thickness that limits each underside bridge to half a cell. */
-export const UNDERSIDE_SUPPORT_RIB_MM = 1.2;
 
 /** Which side of the base the lite shell opens toward — or both, for a spacer. */
 export type LightweightOpenDirection = 'up' | 'down' | 'through' | 'underside';
@@ -170,7 +168,7 @@ function buildCellPads(
   openDir: LightweightOpenDirection,
   socketHeight: number
 ): Shape3D[] {
-  const padRadius = holeRadius + PAD_MARGIN;
+  const padRadius = holeRadius + HOLE_PAD_MARGIN_MM;
   const padHeight = openDir === 'up' ? holeFloorDepth : socketHeight;
   return positions.map(([x, y]) =>
     translate(scope.register(cylinder(padRadius, padHeight)), [x, y, -socketHeight])
@@ -197,7 +195,7 @@ function padIsClipped(
   const halfD = (cell.depthUnits * pitchY) / 2 - FOOT_UNDERSIDE_INSET_MM + 1e-6;
   const dx = Math.abs(x - cell.centerX);
   const dy = Math.abs(y - cell.centerY);
-  const reach = holeRadius + PAD_MARGIN;
+  const reach = holeRadius + HOLE_PAD_MARGIN_MM;
   const leaves = dx + reach > halfW || dy + reach > halfD;
   const wall = mouthRadius + FOOT_HOLE_MIN_WALL_MM;
   return leaves && dx + wall <= halfW && dy + wall <= halfD;
@@ -279,11 +277,8 @@ function padNearsCupCorner(
  * @param openDir    `'up'` for hollow bins (cavity side), `'down'` for solid
  *   bins, `'underside'` for the inverted relief, `'through'` for a spacer.
  * @param forExport  Full 5-section foot profile when true; simplified for preview.
- * @param openFloorDrawings Optional open-cavity floor polygons (centered on the
- *   bin origin). When given, cup hollowing + floor openings are clipped to this
- *   region so a foot crossed by a divider keeps a solid core under the divider —
- *   the divider then rests on solid material instead of bridging the cup recess.
- *   Pass the union of compartment cavities; omit for single-compartment bins.
+ * @param footings   What a foot keeps solid, so that a divider across it rests
+ *   on material instead of bridging the cup.
  */
 export function buildLightweightBase(
   gridW: number,
@@ -299,7 +294,7 @@ export function buildLightweightBase(
   plan: SocketCellPlan = DEFAULT_SOCKET_CELL_PLAN,
   gridUnitMm: GridUnitInput = SIZE,
   cellMask?: CellMask,
-  openFloorDrawings?: readonly Drawing[],
+  footings?: DividerFootings | null,
   fractionalEdge: FractionalEdge = DEFAULT_FRACTIONAL_EDGE,
   anchor: MagnetAnchor = DEFAULT_MAGNET_ANCHOR,
   /**
@@ -358,43 +353,22 @@ export function buildLightweightBase(
   const opensUpward = openDir === 'up' || openDir === 'through';
 
   return withScope((scope: DisposalScope): LightweightBase => {
-    // Build a vertical prism over the whole base Z-range from a set of footprint
-    // polygons. Returns null (and the caller skips that clip) on any degenerate
-    // input rather than sinking the build.
-    //
     // Reaches the FLOOR top, not the wall's: it clips the opening tools, so a
-    // prism that stopped short would truncate them inside the floor and re-seal
+    // clip that stopped short would truncate them inside the floor and re-seal
     // every cup it was only meant to narrow.
-    const buildClipPrism = (drawings: readonly Drawing[] | undefined): Shape3D | null => {
-      if (!drawings || drawings.length === 0) return null;
-      try {
-        return scope.register(
-          unwrap(
-            fuseAll(
-              drawings.map(
-                (d) =>
-                  scope.register(
-                    sketch(d, 'XY', -socketHeight - 1).extrude(
-                      socketHeight + (floorThickness ?? wallThickness) + 2
-                    )
-                  ) as ValidSolid
-              )
-            )
-          )
-        );
-      } catch {
-        return null;
-      }
-    };
-
-    // cavityClip = where feet MAY hollow (open compartment floor). The void and
-    // floor opening are intersected with it so a foot crossed by a divider keeps
-    // a solid core under the divider (no bridge over the recess).
-    const cavityClip = buildClipPrism(openFloorDrawings);
-    const clipRegion = (solidShape: Shape3D): Shape3D => {
-      const r = unwrap(intersect(solidShape, scope.register(unwrap(clone(cavityClip as Shape3D)))));
-      if (solidShape !== r) solidShape.delete();
-      return r;
+    const keepFootings =
+      footings &&
+      footingClip(
+        scope,
+        footings,
+        -socketHeight - 1,
+        socketHeight + (floorThickness ?? wallThickness) + 2
+      );
+    const withFootings = (tool: Shape3D): Shape3D => {
+      if (!keepFootings) return tool;
+      const kept = keepFootings(tool);
+      if (kept !== tool) tool.delete();
+      return kept;
     };
 
     const buildFoot = (w: number, d: number): Shape3D =>
@@ -506,7 +480,7 @@ export function buildLightweightBase(
           halfW: cellW_mm / 2,
           halfD: cellD_mm / 2,
         });
-        if (openDir === 'underside') {
+        if (openDir === 'underside' && !plan.halfSockets) {
           const ribHeight = socketHeight;
           const ribZ = -socketHeight / 2;
           const slabs = [
@@ -577,7 +551,7 @@ export function buildLightweightBase(
       if (topDepth >= 0 && topDepth <= socketHeight) {
         insets.push(profileInsetAt(profile, topDepth));
       }
-      const padRadius = holeRadius + PAD_MARGIN;
+      const padRadius = holeRadius + HOLE_PAD_MARGIN_MM;
       const bottomZ = -socketHeight - 1;
       for (const { cell, positions } of padSites) {
         for (const p of positions) {
@@ -596,7 +570,7 @@ export function buildLightweightBase(
           if (padTop > 0) {
             const clearance = scope.register(
               translate(
-                scope.register(cylinder(holeRadius + PAD_MARGIN / 2, padTop - bottomZ + 2)),
+                scope.register(cylinder(holeRadius + HOLE_PAD_MARGIN_MM / 2, padTop - bottomZ + 2)),
                 [x, y, bottomZ - 1]
               )
             );
@@ -613,7 +587,7 @@ export function buildLightweightBase(
     if (voids.length > 0) {
       let voidSolid: Shape3D = unwrap(fuseAll(voids as ValidSolid[]));
       for (const v of voids) if (v !== voidSolid) v.delete();
-      if (cavityClip) voidSolid = clipRegion(voidSolid);
+      voidSolid = withFootings(voidSolid);
       if (keptCorners.length > 0) {
         const narrowed = unwrap(cutAll(voidSolid, keptCorners as ValidSolid[]));
         if (narrowed !== voidSolid) voidSolid.delete();
@@ -714,10 +688,9 @@ export function buildLightweightBase(
     if (openingTools.length > 0) {
       floorOpenings = unwrap(fuseAll(openingTools as ValidSolid[]));
       for (const t of openingTools) if (t !== floorOpenings) t.delete();
-      // Clip to the open cavity (and out of scoop bands) so the floor stays
-      // solid under dividers + scoops, in lockstep with the cup void above (a
-      // capped recess would just relocate the bridge to the floor).
-      if (cavityClip) floorOpenings = clipRegion(floorOpenings);
+      // In lockstep with the cup void above: a capped recess would just
+      // relocate the bridge to the floor.
+      floorOpenings = withFootings(floorOpenings);
       if (keptFloorCorners.length > 0) {
         const narrowed = unwrap(cutAll(floorOpenings, keptFloorCorners as ValidSolid[]));
         if (narrowed !== floorOpenings) floorOpenings.delete();

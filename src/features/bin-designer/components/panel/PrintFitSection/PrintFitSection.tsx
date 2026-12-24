@@ -1,7 +1,6 @@
-import { useCallback } from 'react';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { useLayoutStore } from '@/core/store/layout';
+import { useMutations } from '@/shared/contexts';
 import { SettingsRow } from '@/shared/components/SettingsRow';
 import { PrintBedInput } from '@/shared/components/PrintBedInput';
 import { SplitOptionsSection } from '../SplitOptionsSection';
@@ -26,9 +25,7 @@ export function PrintFitSection() {
   } = useSplitOptionsSection();
   const fits = !needsSplit && !keptWhole && !slantTooLarge && !fitsDiagonally;
 
-  const handlePrintBedChange = useCallback((width: number, depth?: number) => {
-    useLayoutStore.getState().setPrintBedSize(width, depth);
-  }, []);
+  const { setPrintBedSize } = useMutations();
 
   return (
     <div className="space-y-3">
@@ -51,7 +48,7 @@ export function PrintFitSection() {
             <PrintBedInput
               width={printBedSize.width}
               depth={printBedSize.depth}
-              onChange={handlePrintBedChange}
+              onChange={setPrintBedSize}
               variant="compact"
             />
           </SettingsRow>
@@ -65,7 +62,7 @@ export function PrintFitSection() {
               variant="ghost"
               type="button"
               onClick={openPrintSettings}
-              className="h-auto whitespace-nowrap rounded-none bg-transparent px-0 py-0 text-xs font-normal text-info underline underline-offset-2 hover:bg-transparent hover:text-info/80"
+              className="h-auto whitespace-nowrap rounded-none bg-transparent px-0 py-0 text-xs font-normal text-accent hover:bg-transparent hover:text-accent-hover"
             >
               {t('binDesigner.printFit.changeNozzle')}
             </Button>

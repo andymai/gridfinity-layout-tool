@@ -20,13 +20,18 @@
  * standing in open air.
  */
 
-import { INTERIOR_FILLET_HEADROOM_MM } from '@/shared/utils/interiorFillet';
+import {
+  INTERIOR_FILLET_FACE_RESERVE_MM,
+  INTERIOR_FILLET_HEADROOM_MM,
+  MIN_BUILT_FILLET_MM,
+} from '@/shared/utils/interiorFillet';
 import type { BinParams, DividerOverride } from '@/shared/types/bin';
 import { buildOverrideLookup, dividerFootDrift, overrideKey } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { BOX_CORNER_RADIUS, CLEARANCE, capSectionRadius } from './generatorConstants';
-import { cavityCorners } from './compartmentCavities';
+import { cavityCorners } from '@/shared/utils/cavityCorners';
 import { maskOuterLoopAtInset } from './maskPolygon';
+import { signedArea } from '@/shared/utils/polygon';
 
 export interface FilletPt {
   readonly x: number;
@@ -79,18 +84,12 @@ export interface InteriorFilletInput {
   readonly pitch: { readonly x: number; readonly y: number };
 }
 
-/** Below this a compartment keeps its sharp junctions. */
-export const MIN_BUILT_FILLET_MM = 0.3;
-
 /**
  * How far the corner radius always stays above the floor radius. Equal radii
  * close each corner with a sphere, whose pole tessellates to a zero-area
  * triangle per corner; a torus this much wider looks the same and has none.
  */
 const CORNER_OVER_FLOOR_MM = 0.1;
-
-/** Flat left between two fillets that would otherwise meet on one face. */
-const FACE_RESERVE_MM = 0.2;
 
 const EPS = 1e-6;
 
@@ -157,7 +156,7 @@ function finishPlan(
       gaps.push(gapBetween(holes[i].floor, holes[j].floor), gapBetween(holes[i].top, holes[j].top));
     }
   }
-  const gapLimit = Math.min(...gaps) / 2 - FACE_RESERVE_MM / 2;
+  const gapLimit = Math.min(...gaps) / 2 - INTERIOR_FILLET_FACE_RESERVE_MM / 2;
   const radius = Math.min(
     input.radius,
     cornerRadius - CORNER_OVER_FLOOR_MM,
@@ -197,7 +196,7 @@ function cornerRadiusLimit(loop: readonly FilletVertex[]): number {
     const reflexReach =
       (a.convex ? 0 : a.bodyRadius * arcReach(loop, i)) +
       (b.convex ? 0 : b.bodyRadius * arcReach(loop, j));
-    const free = Math.hypot(b.x - a.x, b.y - a.y) - reflexReach - FACE_RESERVE_MM;
+    const free = Math.hypot(b.x - a.x, b.y - a.y) - reflexReach - INTERIOR_FILLET_FACE_RESERVE_MM;
     limit = Math.min(limit, free / convexReach);
   }
   return limit;
@@ -240,16 +239,6 @@ function pointSegmentDistance(p: FilletPt, a: FilletPt, b: FilletPt): number {
   return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 
-function signedArea(loop: readonly FilletPt[]): number {
-  let a = 0;
-  for (let i = 0; i < loop.length; i++) {
-    const p = loop[i];
-    const q = loop[(i + 1) % loop.length];
-    a += p.x * q.y - q.x * p.y;
-  }
-  return a / 2;
-}
-
 function segmentsCross(a: FilletPt, b: FilletPt, c: FilletPt, d: FilletPt): boolean {
   const o = (p: FilletPt, q: FilletPt, r: FilletPt): number =>
     (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
@@ -266,7 +255,7 @@ function isSimplePolygon(loop: readonly FilletPt[]): boolean {
   for (let i = 0; i < n; i++) {
     const a = loop[i];
     const b = loop[(i + 1) % n];
-    if (Math.hypot(b.x - a.x, b.y - a.y) < FACE_RESERVE_MM) return false;
+    if (Math.hypot(b.x - a.x, b.y - a.y) < INTERIOR_FILLET_FACE_RESERVE_MM) return false;
     for (let j = i + 2; j < n; j++) {
       if (i === 0 && j === n - 1) continue;
       if (segmentsCross(a, b, loop[j], loop[(j + 1) % n])) return false;
@@ -302,7 +291,7 @@ function bakedOutline(
   id: number,
   lookup: Map<string, DividerOverride>
 ): Outline | null {
-  const corners = cavityCorners(input.params, input.innerW, input.innerD, id, lookup);
+  const corners = cavityCorners(input.params.compartments, input.innerW, input.innerD, id, lookup);
   if (!corners) return null;
   const { bl, br, tr, tl, exterior } = corners;
   // The rounding `cavityDrawing` gives a perimeter corner.
@@ -546,7 +535,12 @@ function sideLine(
   return { atFloor: at(zFloor), atTop: at(zTop), dir: { x: ux, y: uy } };
 }
 
-function lineIntersection(p: FilletPt, d: FilletPt, q: FilletPt, e: FilletPt): FilletPt | null {
+export function lineIntersection(
+  p: FilletPt,
+  d: FilletPt,
+  q: FilletPt,
+  e: FilletPt
+): FilletPt | null {
   const den = d.x * e.y - d.y * e.x;
   if (Math.abs(den) < 1e-9) return null;
   const t = ((q.x - p.x) * e.y - (q.y - p.y) * e.x) / den;

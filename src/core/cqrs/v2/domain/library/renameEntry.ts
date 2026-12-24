@@ -3,22 +3,17 @@
  * inside handle() so the event records the value that actually lands.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { CONSTRAINTS } from '@/core/constants';
 import { layoutId as toLayoutId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({
-  layoutId: z.string().min(1),
-  name: z.string().min(1).max(CONSTRAINTS.NAME_MAX_LENGTH),
-});
+import { libraryRenameEntrySchema } from '@/core/cqrs/validation/librarySchemas';
 
 export const renameEntry = defineCommand({
   type: 'library.renameEntry',
   aggregate: 'library',
   aggregateId: () => 'library',
-  payload: payloadSchema,
+  payload: libraryRenameEntrySchema,
   emitted: 'library.entryRenamed',
   schemaVersion: 1,
   middleware: { undoCapture: false, validate: true, analytics: true },

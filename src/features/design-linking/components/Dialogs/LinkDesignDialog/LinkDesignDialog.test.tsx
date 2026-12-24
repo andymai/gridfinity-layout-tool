@@ -3,14 +3,17 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { LinkDesignDialog } from './LinkDesignDialog';
 import { resetAllStores } from '@/test/testUtils';
 import { useLinkingStore } from '../../../store';
+import { expectModalHoldsKeyboard } from '@/test/modalKeyboard';
 
 const mockListDesigns = vi.fn();
+const mockCreateDesignFromBin = vi.fn();
 
 // Mock stores and hooks
 vi.mock('../../../store');
 vi.mock('../../../hooks', () => ({
   useBinLinking: () => ({
     linkBin: vi.fn(),
+    createDesignFromBin: mockCreateDesignFromBin,
   }),
 }));
 
@@ -100,7 +103,7 @@ describe('LinkDesignDialog', () => {
     expect(screen.getByText('designLinking.linkDialog.loading')).toBeInTheDocument();
   });
 
-  it('displays footprint dimensions in header', () => {
+  it('displays the footprint dimensions', () => {
     vi.mocked(useLinkingStore).mockReturnValue({
       pendingLinkDesign: {
         binId: 'bin-1',
@@ -129,6 +132,31 @@ describe('LinkDesignDialog', () => {
     fireEvent.click(screen.getByText('common.cancel'));
 
     expect(mockHide).toHaveBeenCalled();
+  });
+
+  it('offers to design the bin when no saved design fits it', async () => {
+    const mockHide = vi.fn();
+    vi.mocked(useLinkingStore).mockReturnValue({
+      pendingLinkDesign: { binId: 'bin-7', footprint: { width: 4, depth: 1 }, binHeight: 5 },
+      hideLinkDesignDialog: mockHide,
+    });
+
+    render(<LinkDesignDialog />);
+    fireEvent.click(await screen.findByText('designLinking.inspector.designThisBin'));
+
+    expect(mockHide).toHaveBeenCalled();
+    expect(mockCreateDesignFromBin).toHaveBeenCalledWith('bin-7');
+  });
+
+  it('offers no new design while a saved design fits the bin', async () => {
+    vi.mocked(useLinkingStore).mockReturnValue({
+      pendingLinkDesign: { binId: 'bin-1', footprint: { width: 2, depth: 3 }, binHeight: 5 },
+      hideLinkDesignDialog: vi.fn(),
+    });
+
+    render(<LinkDesignDialog />);
+    await screen.findByText('Test Design 1');
+    expect(screen.queryByText('designLinking.inspector.designThisBin')).toBeNull();
   });
 
   it('renders search input when there are many designs', async () => {
@@ -278,5 +306,20 @@ describe('LinkDesignDialog', () => {
     expect(screen.getByText('binDesigner.itemKind.assembly')).toBeInTheDocument();
     expect(screen.queryByText('Wrong Footprint Mesh')).not.toBeInTheDocument();
     expect(screen.queryByText('Tool Rack')).not.toBeInTheDocument();
+  });
+
+  it('holds the keyboard', async () => {
+    const hide = vi.fn();
+    vi.mocked(useLinkingStore).mockReturnValue({
+      pendingLinkDesign: {
+        binId: 'bin-1',
+        footprint: { width: 2, depth: 3 },
+        binHeight: 5,
+      },
+      hideLinkDesignDialog: hide,
+    });
+
+    render(<LinkDesignDialog />);
+    await expectModalHoldsKeyboard(hide);
   });
 });

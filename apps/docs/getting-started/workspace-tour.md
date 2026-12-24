@@ -55,11 +55,11 @@ In a narrow window, some buttons show only an icon. Hover over an icon to see it
 
 The left sidebar has the title <Ui k="sidebar.tools" />. From top to bottom, it holds:
 
+- **<Ui k="sidebar.gridSize" />.** The drawer size in grid units, the measured size, and <Ui k="sidebar.halfBinMode" />. To close the group, click its title. A closed group shows only its title and the size.
 - **Layers and categories.** The active layer, the list of <Ui k="common.layers" />, and the list of <Ui k="common.categories" />.
-- **<Ui k="sidebar.inspirationGallery" />.** Ideas for your drawer.
-- **<Ui k="sidebar.gridSize" />.** The drawer size in grid units, the measured size, and <Ui k="sidebar.halfBinMode" />.
 - **<Ui k="common.physicalUnits" />.** The grid unit, the height unit and the print bed size.
 - **<Ui k="baseplate.title" />.** The baseplate for this layout.
+- **<Ui k="sidebar.inspirationGallery" />.** Ideas for your drawer.
 - **<Ui k="sidebar.learn" />.** Links to the guides on the website.
 - **Account.** At the bottom, <Ui k="dock.workingLocally" /> tells you that you work without an account. Click it to sign in.
 
@@ -69,7 +69,7 @@ Need more room for the grid? Click <Ui k="sidebar.collapseLeftPanel" /> (the dou
 
 The grid in the middle is your drawer. Drag across empty cells to draw a bin.
 
-The toolbar above the grid has the zoom buttons and <Ui k="toolbar.fit" />. It also has <Ui k="toolbar.findBins" /> and <Ui k="toolbar.3dView" />. With more than one layer, you also get <Ui k="toolbar.showLayersBelow" />.
+The toolbar above the grid has the zoom buttons and <Ui k="toolbar.fit" />. It also has <Ui k="toolbar.3dView" />. With more than one layer, you also get <Ui k="toolbar.showLayersBelow" />. The <Ui k="designLinking.tray.tab" /> button opens your saved designs below the grid.
 
 Below the grid is the <Ui k="staging.stash" />, a holding area beside the drawer. Drag a bin there to keep it off the grid without deleting it. When you make the drawer smaller, bins that no longer fit go to the stash, so you don't lose them.
 
@@ -88,7 +88,7 @@ To hide the right panel, click <Ui k="rightPanel.collapseRightPanel" />.
 
 ## The command palette
 
-Prefer the keyboard? The command palette finds and runs any command in the layout editor. Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>Cmd</kbd>+<kbd>K</kbd> on a Mac), then type a part of the command name. The palette works in the layout editor on desktop and tablet screens. [Keyboard and command palette](../settings/keyboard-and-command-palette) explains what it finds.
+Prefer the keyboard? The command palette finds and runs any command in the layout editor. Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>Cmd</kbd>+<kbd>K</kbd> on a Mac), then type a part of the command name. The palette works on desktop and tablet screens. In the bin designer, it lists only the commands that work there. [Keyboard and command palette](../settings/keyboard-and-command-palette) explains what it finds.
 
 <Screenshot id="getting-started-workspace-tour-command-palette" alt="Ctrl+K opens the command palette over the layout editor. Typing layer lists the matching commands." spec="Layout editor. Press Ctrl+K, then type layer. Crop to the palette." />
 
@@ -96,7 +96,7 @@ Prefer the keyboard? The command palette finds and runs any command in the layou
 
 Click <Ui k="header.help" /> in the header, or press <kbd>?</kbd> or <kbd>/</kbd>. The help window has two tabs: <Ui k="help.shortcuts" /> and <Ui k="help.tipsInfo" />. <Ui k="help.readDocs" />, at the right of the search field, opens these docs in a new tab.
 
-Many group headings in the side panels also have a question mark button. It opens the docs page for that group in a new tab.
+Many group headings in the side panels also have a question mark button. It opens the docs page for that group in a new tab. With a mouse, the button shows when the pointer is on the heading.
 
 Can't find a control? Type in the search field at the top of the window. The search finds shortcuts and features for the tool that you have open. A result for a control has a <Ui k="help.goTo" /> button, which takes you straight to it. In the layout editor, if no result matches, click <Ui k="help.openCommandPaletteWithQuery" />.
 
@@ -108,15 +108,16 @@ The other two tools follow the same plan: a header, a settings panel on the left
 
 The bin designer header starts with the tool switcher and the design name. Then come these controls:
 
-| Control                              | What it does                                   |
-| ------------------------------------ | ---------------------------------------------- |
-| <Ui k="binDesigner.designs" />       | Opens your library of saved designs.           |
-| <Ui k="common.export" />             | Downloads a print file of the bin.             |
-| <Ui k="community.publishButton" />   | Publishes the design to the community gallery. |
-| Undo and redo                        | Undo or redo your last change.                 |
-| <Ui k="binDesigner.versions.open" /> | Shows the saved versions of the design.        |
+| Control                                    | What it does                                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| <Ui k="binDesigner.designs" />             | Opens your library of saved designs.                                                                         |
+| <Ui k="common.export" />                   | Downloads a print file of the bin.                                                                           |
+| <Ui k="binDesigner.settingsSync.action" /> | Copies settings [between this design and others](../designer/save-and-reuse#copy-settings-to-other-designs). |
+| <Ui k="community.publishButton" />         | Publishes the design to the community gallery.                                                               |
+| Undo and redo                              | Undo or redo your last change.                                                                               |
+| <Ui k="binDesigner.versions.open" />       | Shows the saved versions of the design.                                                                      |
 
-The bin designer panel puts its settings in six groups. Click a group to open it or close it.
+The panel also starts with a <Ui k="binDesigner.settingsSync.action" /> button. The bin designer panel puts its settings in six groups. Click a group to open it or close it.
 
 | Group                                   | What you set there                                                                    |
 | --------------------------------------- | ------------------------------------------------------------------------------------- |

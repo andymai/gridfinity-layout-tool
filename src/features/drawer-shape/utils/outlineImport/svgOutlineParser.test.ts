@@ -8,20 +8,17 @@
 
 import { describe, it, expect } from 'vitest';
 import { isOk, isErr } from '@/core/result';
-import {
-  arcGeometry,
-  flattenOutline,
-  polylineSignedArea,
-} from '@/shared/utils/drawerOutlineGeometry';
+import { arcGeometry, flattenOutline } from '@/shared/utils/drawerOutlineGeometry';
 import { parseSvgOutline } from './svgOutlineParser';
 import { largestLoop } from './fitLoop';
+import { polygonArea } from '@/shared/utils/polygon';
 
 function svg(body: string, attrs = 'viewBox="0 0 200 100"'): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" ${attrs}>${body}</svg>`;
 }
 
 const area = (vertices: Parameters<typeof flattenOutline>[0]['vertices']) =>
-  Math.abs(polylineSignedArea(flattenOutline({ vertices })));
+  polygonArea(flattenOutline({ vertices }));
 
 describe('parseSvgOutline', () => {
   it('reads a closed path', () => {
@@ -57,6 +54,14 @@ describe('parseSvgOutline', () => {
     // Many points along the curve, none of them carrying curvature.
     expect(r.value[0].vertices.length).toBeGreaterThan(4);
     expect(r.value[0].vertices.every((v) => (v.bulge ?? 0) === 0)).toBe(true);
+  });
+
+  it.each([
+    ['S', 'M 0 50 C 0 20 40 20 40 50 S 80 80 80 50 L 80 90 L 0 90 Z', 'C 40 80 80 80 80 50'],
+    ['T', 'M 0 50 Q 20 10 40 50 T 80 50 L 80 90 L 0 90 Z', 'Q 60 90 80 50'],
+  ])('reads the smooth curve of %s as the curve it stands for', (_command, short, curve) => {
+    const read = (d: string) => parseSvgOutline(svg(`<path d="${d}" />`));
+    expect(read(short)).toEqual(read(short.replace(/[ST] [\d ]+(?= L)/, curve)));
   });
 
   it('scales user units to mm from the physical width and height', () => {

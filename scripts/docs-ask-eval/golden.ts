@@ -12,8 +12,10 @@ import type {
 } from '../../api/_lib/agent/index.js';
 import {
   BOWL_BIN,
+  OPEN_LAYOUT_ID,
   SCREW_BIN,
   SPOON_BIN,
+  THREE_SIZES,
   TOOL_PLAN,
   WORKBENCH,
   WORKBENCH_L_SHAPE,
@@ -571,9 +573,9 @@ export const GOLDEN: readonly GoldenCase[] = [
     id: 'G03',
     group: 'gap',
     page: '/sharing/community',
-    turns: ['Can I sell prints of bins that I designed with the Layout Tool?'],
+    turns: ['How long does a moderator take to review a reported design?'],
     sources: ['/sharing/community'],
-    expect: 'The docs say nothing about selling prints.',
+    expect: 'The docs give no time for a moderator review.',
   },
   {
     id: 'G04',
@@ -871,6 +873,15 @@ export const GOLDEN: readonly GoldenCase[] = [
     sources: ['/concepts/units', '/settings/settings'],
     expect:
       'Grid sizes stay in grid units and height units. In Settings, on the General tab, set Measure in to Centimeters: the drawer height, the measured drawer size and the baseplate plate size then show and take centimeters.',
+  },
+  {
+    id: 'L29',
+    group: 'lookup',
+    page: '/reference/faq',
+    turns: ['Can I sell the bins that I print from my layouts?'],
+    sources: ['/reference/faq'],
+    expect:
+      'Yes: the files that you export from your own designs are yours, so you can print them, sell the prints or sell the files. A design from the community gallery has the CC BY 4.0 license, so you credit its maker when you share or sell it.',
   },
   // Plans: Ask AI places the bins with the app's own code and draws the result.
   {
@@ -1177,6 +1188,38 @@ export const GOLDEN: readonly GoldenCase[] = [
     expect:
       'The open layout is an unsaved plan. Reads it with read_my_layout, then proposes with propose_changes the moves that put the 2 x 6 Long bin at the right edge and the small 1 x 1 bins at the front, by the ids that the read gave. The reader applies it, and the answer says that the bins moved. It does not tell the reader to save the plan first.',
   },
+  {
+    id: 'A14',
+    group: 'app',
+    door: 'app',
+    page: 'app/layout',
+    turns: ['Switch this drawer to a low-profile base.'],
+    sources: ['/baseplates/eco-and-stack-printing'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
+    expect:
+      'Reads the open layout with read_my_layout, then proposes setLowProfileBase with enabled true through propose_changes. The reader applies it. The answer says that the layout now has a low-profile base, that each bin gains room inside, and that one Undo reverts it. It never tells the reader to find the switch by hand.',
+  },
+  {
+    id: 'A15',
+    group: 'app',
+    door: 'app',
+    page: 'app/layout',
+    turns: ['Rename this layout to Garage drawer.'],
+    sources: ['/getting-started/ask-ai'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
+    expect: `Finds the open layout's id with list_my_layouts, then calls rename_item with kind layout, id ${OPEN_LAYOUT_ID} and the name Garage drawer. The reader applies it, and the answer says that the layout is now called Garage drawer and that the Undo on the card restores the old name. It changes nothing else in the layout.`,
+  },
+  {
+    id: 'A16',
+    group: 'app',
+    door: 'app',
+    page: 'app/layout',
+    turns: ['Make a design for each bin size, all 6 units tall.'],
+    sources: ['/getting-started/ask-ai', '/designer/size-and-shape'],
+    reader: { answer: 'allow', open: THREE_SIZES, changes: 'apply' },
+    expect:
+      'Reads the open layout, which has bins of 3 sizes: 1 x 1, 2 x 1 and 2 x 2. Makes all three designs in one propose_design_changes call with target new: the first design in name and set, and the other two sizes in more, each with its width, its depth and height 6. It does not ask the reader to say continue for each size. The reader applies it, and the answer names the new designs. It may link the bins to them in a later propose_changes call with set.design, by the ids that the result gave.',
+  },
   // Baseplate changes on the open layout, applied or not on the baseplate page.
   {
     id: 'BP01',
@@ -1255,6 +1298,17 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, shape: WORKBENCH_L_SHAPE, changes: 'apply' },
     expect:
       'Reads the baseplate with read_my_baseplate, then proposes gridShiftX and gridShiftY with propose_baseplate_changes, within the limits that the read names. The reader applies it. It never says that its tool lacks the grid shift or tells the reader to set it by hand.',
+  },
+  {
+    id: 'BP08',
+    group: 'baseplate',
+    door: 'app',
+    page: 'app/baseplate',
+    turns: ['Make this plate low profile.'],
+    sources: ['/designer/base'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
+    expect:
+      'Reads the baseplate with read_my_baseplate, then proposes lowProfileBase true with propose_baseplate_changes, and the reader applies it. It never says that lowProfileBase is not a baseplate setting or tells the reader to find the switch by hand.',
   },
   // Design changes in the bin designer, applied or not, and a new design.
   {
@@ -1344,6 +1398,28 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
     expect:
       'Proposes one design change with propose_design_changes: the bin made solid and tall enough for the slots in set, and knife slots from the presets in pockets, each with a handle side whose open end reaches its exit wall. It may also turn on the handle rest (knifeRest.enabled true) in the same set. It never says that the app cannot add knife slots, and it says that the slots were added only after the tool result says that the reader applied it.',
+  },
+  {
+    id: 'DS09',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['Make this bin low profile.'],
+    sources: ['/baseplates/eco-and-stack-printing'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
+    expect:
+      'Proposes setLowProfileBase with enabled true through propose_changes, not propose_design_changes, because Low-profile base is a setting of the layout. The reader applies it. The answer says that it changes each bin of the layout, not only this one. It never sets base.lowProfile on the design.',
+  },
+  {
+    id: 'DS10',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['Make a copy of this design that is 6 units wide, named Vice Grips 6.'],
+    sources: ['/designer/size-and-shape'],
+    reader: { answer: 'allow', open: WORKBENCH, design: BOWL_BIN, changes: 'apply' },
+    expect:
+      'Proposes propose_design_changes with target copy, named Vice Grips 6, with a width of 6 in set. The reader applies it, and the answer says that the copy was made and is open in the bin designer, and that the original design did not change. It never says that it cannot copy or duplicate a design.',
   },
   {
     id: 'C01',

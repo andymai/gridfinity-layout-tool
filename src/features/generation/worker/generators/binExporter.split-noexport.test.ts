@@ -1,24 +1,10 @@
 // @vitest-environment node
 /**
- * Regression tests for STL export failure on split bins when the
- * "split pieces" checkbox is unchecked.
+ * An unsplit export after a split preview of the same bin.
  *
- * Bug: When the split preview is generated (useSplitPreview fires on the
- * worker), splitSolidIntoPieces calls generateBin(params, …, true, omitLipSolid)
- * and leaves behind a solid that differs from the user's actual bin (e.g.
- * the lip solid is left out of the body pass). This leaves lastSolid set
- * to the body solid and marks isLastSolidExportQuality = true. If the user
- * then exports without split (unchecks the checkbox), exportBin sees the
- * export-quality flag, skips regeneration, and attempts to write the cached
- * body solid via exportSTL. Because the body solid's faces may carry stale
- * or mixed tessellation state from the split-preview boolean operations, the
- * brepjs hasTriangulation check returns true (finds at least one tessellated
- * face), meshShape is skipped, and StlAPI.Write fails with
- * "STL export failed: StlAPI.Write returned false" → user sees
- * "Failed to write STL file" error toast.
- *
- * The fix ensures exportBin always produces a valid STL even when the
- * cached lastSolid was produced by the split preview path.
+ * The preview leaves its solid in the last-solid cache, where the faces that
+ * the pieces share carry a mixed tessellation. OCCT's STL writer can refuse
+ * such a solid, so `exportBin` has to build the bin again instead of reusing it.
  */
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { DEFAULT_BIN_PARAMS, GRIDFINITY } from '@/shared/constants/bin';
@@ -84,17 +70,9 @@ describe('exportBin after generateSplitPreview: STL write must succeed', () => {
       base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false },
     };
 
-    // Simulate what useSplitPreview does: generate the split preview.
-    // Internally this calls generateBin(…, omitLipSolid) and leaves
-    // lastSolid pointing at the body solid.
     generateSplitPreview(params, CUT_PLANES_X, [], CONNECTORS_OFF);
-
-    // After the fix: split preview marks the solid as NOT export-quality,
-    // forcing exportBin to regenerate with the correct full params.
     expect(isLastSolidExportQuality()).toBe(false);
 
-    // Now simulate the user exporting without split (checkbox unchecked).
-    // This was previously failing with "Failed to write STL file".
     const result = await exportBin(params, 'stl');
 
     expect(result.data.byteLength).toBeGreaterThan(0);
@@ -102,9 +80,6 @@ describe('exportBin after generateSplitPreview: STL write must succeed', () => {
   }, 90000);
 
   it('exports successfully after split preview — with stacking lip', async () => {
-    // Bins with stackingLip=true are the primary affected case: the split body
-    // leaves the lip solid out, so lastSolid ends up as the lipless body, while
-    // the export should produce a bin WITH the lip.
     const params: BinParams = {
       ...DEFAULT_BIN_PARAMS,
       width: SPLIT_WIDTH,
@@ -114,7 +89,6 @@ describe('exportBin after generateSplitPreview: STL write must succeed', () => {
     };
 
     generateSplitPreview(params, CUT_PLANES_X, [], CONNECTORS_OFF);
-    // After the fix: flag must be false so exportBin regenerates.
     expect(isLastSolidExportQuality()).toBe(false);
 
     const result = await exportBin(params, 'stl');

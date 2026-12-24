@@ -50,7 +50,9 @@ export interface DesignFootprint {
 
 /** Display footprint (grid units) for any kind; height is 0 for non-bin items
  *  without a claimed height (imported meshes claim one via `heightUnits`). */
-export function designFootprint(design: SavedDesign): DesignFootprint {
+export function designFootprint(
+  design: Pick<SavedDesign, 'params' | 'envelope' | 'structure'>
+): DesignFootprint {
   if (design.params) {
     return { width: design.params.width, depth: design.params.depth, height: design.params.height };
   }

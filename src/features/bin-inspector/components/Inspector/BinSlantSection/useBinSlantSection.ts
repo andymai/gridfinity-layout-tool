@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
 import { batch } from '@/core/cqrs';
 import { isOk } from '@/core/result';
-import { SLANT_MAX_DEG, SLANT_WARN_DEG } from '@/core/types';
+import { SLANT_MAX_DEG } from '@/core/types';
 import type { Bin, Layout, SlantConfig, SlantSide } from '@/core/types';
 import { useMutations } from '@/shared/contexts/MutationsContext';
 import { useLinkedRiseKey } from '@/shared/hooks/useLinkedRiseKey';
-import { linkedDesignSlant, slantHeldUprightBy } from '@/shared/utils/placedSlant';
+import { isSteepSlant, linkedDesignSlant, slantHeldUprightBy } from '@/shared/utils/placedSlant';
 import { matchRowSlants, rowCanMatch, slantIssue } from '@/shared/utils/slantRow';
 
 export const SLANT_DEFAULT: SlantConfig = { angleDeg: 45, side: 'back' };
@@ -84,7 +84,7 @@ export function useBinSlantSection(bin: Bin, layout: Layout) {
       designSlant,
       placed: bin.slant,
       heldBy,
-      steep: config !== undefined && config.angleDeg > SLANT_WARN_DEG,
+      steep: isSteepSlant(bin, layout),
       issue,
       canMatchRow: issue === 'mismatch' && rowCanMatch(bin, layout),
       refused,

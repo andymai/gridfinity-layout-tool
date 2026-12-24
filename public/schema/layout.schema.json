@@ -569,7 +569,11 @@
         "halfTurned": {
           "type": "boolean",
           "default": false,
-          "description": "The linked design stands half a turn from how its footprint reads, so a one-sided design can face either way on the same cells. Ignored on a bin with no linked design."
+          "description": "The linked design stands half a turn from how its footprint reads, so a one-sided design can face either way on the same cells. Ignored on a bin with no linked design and no custom shape."
+        },
+        "cellMask": {
+          "$ref": "https://gridfinitylayouttool.com/schema/bin-design.schema.json#/$defs/CellMask",
+          "description": "The cells of a custom shape, copied from the linked design's params.cellMask in the design's own frame. Other bins can stand in the cells it leaves empty, and only its cells must fit inside the drawer outline. The shape turns with the bin: a quarter turn counterclockwise when width and depth are the mask's transposed, and a half turn when halfTurned is true. Ignored when the footprint is neither the mask's size nor its transpose."
         },
         "locked": {
           "type": "boolean",

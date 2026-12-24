@@ -1,6 +1,6 @@
 /** Translucent preview of the armed palette part at the hovered surface. */
 import { useEffect, useMemo } from 'react';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import type { AssemblyPartNode, AssemblyPartType } from '@/shared/types/assembly';
 import {
   createAssemblyPartNode,

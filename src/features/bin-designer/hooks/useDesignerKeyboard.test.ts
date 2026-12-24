@@ -5,8 +5,10 @@ import { useDesignerKeyboard } from './useDesignerKeyboard';
 describe('useDesignerKeyboard', () => {
   const onCameraPreset = vi.fn();
   const onResetView = vi.fn();
+  const onFitView = vi.fn();
   const onToggleWireframe = vi.fn();
   const onToggleXray = vi.fn();
+  const onToggleCut = vi.fn();
   const onToggleProjection = vi.fn();
   const onUndo = vi.fn();
   const onRedo = vi.fn();
@@ -20,8 +22,10 @@ describe('useDesignerKeyboard', () => {
       useDesignerKeyboard({
         onCameraPreset,
         onResetView,
+        onFitView,
         onToggleWireframe,
         onToggleXray,
+        onToggleCut,
         onToggleProjection,
         onUndo,
         onRedo,
@@ -70,6 +74,13 @@ describe('useDesignerKeyboard', () => {
     expect(onResetView).toHaveBeenCalledOnce();
   });
 
+  it('maps F, in either case, to fit view', () => {
+    renderKeyboardHook();
+    pressKey('f');
+    pressKey('F');
+    expect(onFitView).toHaveBeenCalledTimes(2);
+  });
+
   it('maps W key to wireframe toggle', () => {
     renderKeyboardHook();
     pressKey('w');
@@ -92,6 +103,29 @@ describe('useDesignerKeyboard', () => {
     renderKeyboardHook();
     pressKey('X');
     expect(onToggleXray).toHaveBeenCalledOnce();
+  });
+
+  it.each(['s', 'S'])('maps %s to the cut view', (key) => {
+    renderKeyboardHook();
+    pressKey(key);
+    expect(onToggleCut).toHaveBeenCalledOnce();
+  });
+
+  it('leaves S to the browser on a canvas with no cut view', () => {
+    renderHook(() =>
+      useDesignerKeyboard({
+        onCameraPreset,
+        onResetView,
+        onToggleWireframe,
+        onToggleXray,
+        onToggleProjection,
+        onUndo,
+        onRedo,
+      })
+    );
+    const event = new KeyboardEvent('keydown', { key: 's', cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
   });
 
   it('maps P key to projection toggle', () => {

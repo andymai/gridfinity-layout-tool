@@ -19,6 +19,11 @@ export function openBin(): { id: string | null; session: number; params: Setting
   };
 }
 
+/**
+ * Whether the design is a variant, which its parent sets, and how many placed
+ * bins link to its own variants, which a save of it rewrites. A variant whose
+ * parent is gone is an ordinary design, as the designer's variant lock has it.
+ */
 export async function variantsOf(
   id: string | null
 ): Promise<{ variant: boolean; variantBins: number }> {
@@ -50,8 +55,10 @@ export const sameParams = (open: ReturnType<typeof openBin>): boolean =>
   (openBin()?.params ?? null) === (open?.params ?? null);
 
 /** The open design is the one that the card was for: its id, and its session for an unsaved one. */
-export const sameDesign = (open: ReturnType<typeof openBin>, data: DesignCallData): boolean =>
-  open !== null && open.id === data.designId && open.session === data.session;
+export const sameDesign = (
+  open: ReturnType<typeof openBin>,
+  data: Pick<DesignCallData, 'designId' | 'session'>
+): boolean => open !== null && open.id === data.designId && open.session === data.session;
 
 export interface DesignUndo {
   /** Null for a design that had no id yet; the designer's history alone then says it is on top. */

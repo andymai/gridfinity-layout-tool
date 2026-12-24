@@ -10,15 +10,11 @@
  * result means "nothing structural stops it", and a divider cleared entirely
  * by keep-outs still stays solid silently — the same convention every other
  * pattern feature follows.
- *
- * The band constants below mirror `wallPatterns.ts`; the module boundary
- * forbids importing them, so keep them in lockstep (same rule as
- * `printEstimates.ts`).
  */
 
 import type { BinParams } from '@/features/bin-designer/types';
 import { DEFAULT_PATTERN_SCALE } from '@/features/bin-designer/types';
-import { binDimensions } from './binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import {
   calculateDividerPieceHeight,
   dividerGrooveDepth,
@@ -31,22 +27,22 @@ import {
   getReceptacleDepth,
   resolveCompartmentDividerHeight,
   resolveCrossDividerMode,
+  slottedHasDividers,
   tabEngagement,
 } from '@/shared/utils/slotMath';
+import {
+  BOTTOM_SOLID_SKIRT,
+  CUTOUT_BORDER_WIDTH,
+  TOP_KEEP_OUT,
+} from '@/shared/constants/wallBands';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import { computeAuthoredDividers } from '@/shared/utils/authoredDividerMath';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
+import { deriveWallSegments } from '@/shared/utils/compartmentGeometry';
 import { interiorFilletCornerMm, interiorFilletRiseMm } from '@/shared/utils/interiorFillet';
 import { wallPatternElementMetrics } from '@/shared/generation/wallPatternMetrics';
-
-/** Keep-out from the divider's top edge (mm) — mirrors `wallPatterns.ts`. */
-const TOP_KEEP_OUT = 1.5;
-
-/** Solid skirt above the interior floor (mm) — mirrors `wallPatterns.ts`. */
-const BOTTOM_SOLID_SKIRT = 1.5;
-
-/** Solid margin held at each divider junction (mm) — mirrors `wallPatterns.ts`. */
-const CUTOUT_BORDER_WIDTH = 1.5;
 
 export type DividerPatternFit =
   /** The option doesn't apply to this bin at all (no dividers, wrong style). */
@@ -95,7 +91,8 @@ export function assessDividerPatternFit(params: BinParams): DividerPatternFit {
   if (params.base.solid || params.style === 'solid') return 'unavailable';
   if (isPartialMask(params.cellMask)) return 'unavailable';
 
-  const { innerW, innerD, wallHeight } = binDimensions(params);
+  const { wallHeight } = binDimensions(params);
+  const { innerW, innerD } = cutoutInterior(params);
   if (innerW <= 0 || innerD <= 0) return 'unavailable';
 
   const { minPatternHeight, shapeRadius } = wallPatternElementMetrics(
@@ -149,7 +146,8 @@ function resolveIntegratedBand(
   );
   const dividerHeight = resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
-    interiorHeight
+    interiorHeight,
+    dividersRiseIntoLip(params, { innerW, innerD })
   );
   // Mirrors `planDividerPatterns`: the fillet lifts the band and widens each junction.
   return {
@@ -176,8 +174,7 @@ function resolveSlottedBand(
   border: number
 ): ResolvedBand | null {
   const { slotConfig, dividerPieces } = params;
-  if (dividerPieces.thickness <= 0) return null;
-  if (!slotConfig.x.enabled && !slotConfig.y.enabled) return null;
+  if (dividerPieces.thickness <= 0 || !slottedHasDividers(slotConfig)) return null;
 
   const { slotDepth } = getEffectiveSlotDimensions(
     params.wallThickness,
@@ -193,6 +190,20 @@ function resolveSlottedBand(
     dividerSeatZ(params.wallThickness, params.base.style, dividerGrooveDepth(params))
   );
   const usable = (length: number, endTab: number): number => length - 2 * (endTab + border);
+  const bandHeight = height - TOP_KEEP_OUT - BOTTOM_SOLID_SKIRT;
+
+  if (slotConfig.layout === 'custom' && slotConfig.customGrid) {
+    const pieces = computeAuthoredDividers(
+      deriveWallSegments(slotConfig.customGrid, innerW, innerD),
+      innerW,
+      innerD,
+      dividerPieces.thickness,
+      slotDepth,
+      clearance
+    );
+    // The worker holds the full tab depth at both ends, abutting ones too.
+    return { bandHeight, spans: pieces.map((piece) => usable(piece.length, tab)) };
+  }
 
   const spans: number[] = [];
   if (slotConfig.x.enabled) {
@@ -203,10 +214,7 @@ function resolveSlottedBand(
   }
   spans.push(...insertModeShortSpans(params, innerW, innerD, slotDepth, tab, usable));
 
-  return {
-    bandHeight: height - TOP_KEEP_OUT - BOTTOM_SOLID_SKIRT,
-    spans,
-  };
+  return { bandHeight, spans };
 }
 
 /**

@@ -48,9 +48,23 @@ Know the size you need instead? Open <Ui k="binDesigner.compartmentEditor.setByS
 With two or more compartments, two more controls appear:
 
 - <Ui k="binDesigner.dividerThickness" />: the same values as the wall thickness, from 0.4 to 2.6 mm.
-- <Ui k="binDesigner.dividerHeight" />: <Ui k="binDesigner.dividerAutoHeight" /> or a height in millimeters. With the stacking lip on, <Ui k="binDesigner.dividerAutoHeight" /> stops just below the feet of a bin stacked on top.
+- <Ui k="binDesigner.dividerHeight" />: <Ui k="binDesigner.dividerAutoHeight" /> or a height in millimeters, up to the wall top. With the stacking lip on, <Ui k="binDesigner.dividerAutoHeight" /> stops just below the feet of a bin stacked on top. Turn off <Ui k="binDesigner.dividerAutoHeight" /> to type a height.
 
 A compartment cannot be smaller than 5 mm. When you change the grid, the bin designer moves compartment labels by position, and tells you if it clears some.
+
+## Set exact compartment sizes
+
+Need compartments of different sizes? Type them in millimeters:
+
+1. Open <Ui k="binDesigner.exactSizes.title" /> under the grid. <Ui k="binDesigner.interior.bento.title" /> has it too.
+2. Click <Ui k="binDesigner.exactSizes.addColumn" /> or <Ui k="binDesigner.exactSizes.addRow" /> until you have the number you need.
+3. Type the inside width of each column, from left to right, and the inside depth of each row, from front to back.
+
+One column and one row take the space that is left. Click <Ui k="binDesigner.exactSizes.rest" /> next to a different one to choose which. For compartments of 20 mm, 20 mm and the rest, use three columns, and type 20 in the first two.
+
+If a size does not fit, a message under the list tells you why, and the bin stays as it was. When a divider has to leave the grid, the bin moves to <Ui k="binDesigner.interior.bento.title" />. Set the bin size and <Ui k="binDesigner.dividerThickness" /> first, because a change to them moves the dividers. Merged, tilted or leaning dividers have no single column and row sizes, so the list does not show for them.
+
+[Ask AI](../getting-started/ask-ai) can set the sizes too, for example "put the divider so one side is 54 mm wide". Its card lists the inside width of each column and the inside depth of each row.
 
 ## See the size of a compartment
 
@@ -121,6 +135,10 @@ Small things in a deep compartment are hard to pick out. <Ui k="binDesigner.bent
 
 The raised floor is solid, and the infill of your slicer keeps it light. The bin designer keeps at least 3 mm of depth above the raised floor. A finger scoop climbs from the raised floor. For a <Ui k="binDesigner.interior.standard.title" /> bin, pick <Ui k="binDesigner.interior.bento.title" />: the compartments stay the same, and you get the same control.
 
+## Stand pegs and walls on the floor
+
+A peg, a spine or a short wall can stand up from the floor of a <Ui k="binDesigner.interior.standard.title" /> or <Ui k="binDesigner.interior.bento.title" /> bin. On the card, click <Ui k="binDesigner.raisedShapes.title" />, and draw the shapes on the floor. Each shape has its own height. [Pegs and spines on the floor of a bin](../recipes/pegs-and-spines) shows the steps.
+
 ## Use removable dividers
 
 Not sure how you'll split the bin yet? <Ui k="binDesigner.interior.slotted.title" /> cuts slots into the walls. The divider pieces print separately and slide into the slots, so you can move them later. The export includes the pieces, and an STL export with pieces downloads as a ZIP file.
@@ -185,7 +203,7 @@ With interlocking pieces, <Ui k="binDesigner.slotPartialStyle" /> gives shorter 
 
 Turn off <Ui k="assembledHeight.stackingLip" /> in the <Ui k="binDesigner.group.base" /> group. Dividers at <Ui k="binDesigner.dividerAutoHeight" /> then reach the rim, but other bins can't stack on this one.
 
-With the lip on, <Ui k="binDesigner.dividerAutoHeight" /> is the tallest a divider can be. A bin stacked on top puts its feet just above the dividers. See [Stacking](./stacking#turn-the-stacking-lip-on-or-off).
+With the lip on, <Ui k="binDesigner.dividerAutoHeight" /> stops a little below the wall top, because a bin stacked on top puts its feet just above the dividers. To go higher, turn off <Ui k="binDesigner.dividerAutoHeight" /> and type a height. The field takes values up to the wall top. A taller divider can touch the feet of a stacked bin. See [Stacking](./stacking#turn-the-stacking-lip-on-or-off).
 
 ### The bin has no slots for the removable dividers
 

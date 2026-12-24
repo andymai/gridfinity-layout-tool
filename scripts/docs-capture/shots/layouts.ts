@@ -5,8 +5,6 @@ import { FPS } from '../../feature-tips/encode';
 import { label } from '../labels';
 import { DESKTOP, frameAround, pad, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
-import { designerReady, setDesign } from './apps';
-import type { Params } from './apps';
 import { cellCenter, grid, gridArea, openLayouts, previewToggle } from './layoutEditor';
 
 const WINDOW: Rect = { x: 0, y: 0, ...DESKTOP };
@@ -70,211 +68,6 @@ const placingStash: Shot = {
       await s.ui.hold(0.2);
     });
     await payoff(s, area, 1.6);
-  },
-};
-
-const GAP_DRAWER: FixtureLayout = {
-  name: 'Tool drawer',
-  width: 6,
-  depth: 4,
-  height: 12,
-  categories: WORKSHOP_CATEGORIES,
-  layers: [{ name: 'Layer 1', height: 6 }],
-  bins: [
-    { x: 0, y: 0, w: 2, d: 2, h: 6, label: 'Hex keys', cat: 'Hand tools' },
-    { x: 2, y: 0, w: 1, d: 1, h: 6, label: 'M3', cat: 'Fasteners' },
-    { x: 3, y: 0, w: 1, d: 1, h: 6, label: 'M4', cat: 'Fasteners' },
-    { x: 2, y: 1, w: 2, d: 1, h: 6, label: 'Washers', cat: 'Fasteners' },
-    { x: 4, y: 0, w: 2, d: 2, h: 6, label: 'Screwdrivers', cat: 'Hand tools' },
-    { x: 0, y: 2, w: 2, d: 2, h: 6, label: 'Drill bits', cat: 'Bits' },
-    { x: 2, y: 2, w: 2, d: 2, h: 6, label: 'Driver bits', cat: 'Bits' },
-  ],
-};
-
-interface CommunityFixture {
-  name: string;
-  author: string;
-  category: string;
-  techniques: string[];
-  likes: number;
-  params: Params & { width: number; depth: number; height: number };
-}
-
-/** Made-up community designs. The first six fit a 2 x 2 gap under a 12u drawer. */
-const COMMUNITY: CommunityFixture[] = [
-  {
-    name: 'Screw sorter, nine cups',
-    author: 'benchtinker',
-    category: 'hardware',
-    techniques: ['compartments'],
-    likes: 41,
-    params: {
-      width: 2,
-      depth: 2,
-      height: 3,
-      compartments: { cols: 3, rows: 3, cells: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
-    },
-  },
-  {
-    name: 'Bit tray with label',
-    author: 'shopnotes',
-    category: 'tools',
-    techniques: ['labelTab', 'compartments'],
-    likes: 26,
-    params: {
-      width: 2,
-      depth: 2,
-      height: 4,
-      label: { enabled: true },
-      compartments: { cols: 1, rows: 2, cells: [0, 1] },
-    },
-  },
-  {
-    name: 'Deep scoop bin',
-    author: 'garage.grid',
-    category: 'hardware',
-    techniques: ['scoop'],
-    likes: 18,
-    params: { width: 2, depth: 2, height: 6, scoop: { enabled: true } },
-  },
-  {
-    name: 'AA battery caddy',
-    author: 'solderblob',
-    category: 'electronics',
-    techniques: ['compartments'],
-    likes: 22,
-    params: {
-      width: 2,
-      depth: 1,
-      height: 4,
-      compartments: { cols: 4, rows: 1, cells: [0, 1, 2, 3] },
-    },
-  },
-  {
-    name: 'Small parts scoop',
-    author: 'shopnotes',
-    category: 'hardware',
-    techniques: ['scoop'],
-    likes: 15,
-    params: { width: 1, depth: 2, height: 3, scoop: { enabled: true } },
-  },
-  {
-    name: 'Pencil cup',
-    author: 'deskdrawer',
-    category: 'office',
-    techniques: [],
-    likes: 12,
-    params: { width: 1, depth: 1, height: 6 },
-  },
-  {
-    name: 'Wrench rack',
-    author: 'benchtinker',
-    category: 'tools',
-    techniques: ['slotted'],
-    likes: 33,
-    params: { width: 4, depth: 2, height: 3 },
-  },
-  {
-    name: 'Spice jar tray',
-    author: 'kitchenbins',
-    category: 'kitchen',
-    techniques: [],
-    likes: 19,
-    params: { width: 3, depth: 2, height: 5 },
-  },
-  {
-    name: 'Tall marker caddy',
-    author: 'deskdrawer',
-    category: 'office',
-    techniques: ['compartments'],
-    likes: 9,
-    params: { width: 2, depth: 2, height: 14 },
-  },
-];
-
-/** Designs the gap filter hides need no picture. */
-async function serveCommunity(
-  s: DocsSession,
-  designs: CommunityFixture[],
-  shown: number
-): Promise<void> {
-  await s.open('/designer', designerReady);
-  const thumbs: string[] = [];
-  for (const d of designs.slice(0, shown)) {
-    await setDesign(s, d.name, d.params);
-    thumbs.push(
-      await s.page.evaluate(
-        async (frame) => {
-          const { captureThumbnailAtPreset } = (await import(
-            '/src/features/bin-designer/utils/thumbnail.ts' satisfies string
-          )) as { captureThumbnailAtPreset: (frame: object) => string | null };
-          const url = captureThumbnailAtPreset({ ...frame, gridUnitMm: 42, heightUnitMm: 7 });
-          if (!url) throw new Error('no thumbnail from the designer preview');
-          return url;
-        },
-        { width: d.params.width, depth: d.params.depth, height: d.params.height }
-      )
-    );
-  }
-  const day = 86_400_000;
-  const published = Date.UTC(2026, 8, 1);
-  const items = designs.map((d, i) => ({
-    id: `docs-design-${i + 1}`,
-    name: d.name,
-    authorName: d.author,
-    authorPublicId: `docs-author-${d.author}`,
-    category: d.category,
-    techniques: d.techniques,
-    // The server's metrics are outer millimetres, less the 0.5 mm fit tolerance.
-    metrics: {
-      width: d.params.width * 42 - 0.5,
-      depth: d.params.depth * 42 - 0.5,
-      height: d.params.height * 7,
-      gridUnitMm: 42,
-    },
-    thumbnailUrl: thumbs[i] ?? '',
-    isRemix: false,
-    featured: false,
-    counts: { likes: d.likes, remixes: Math.round(d.likes / 9), exports: d.likes * 3, prints: 2 },
-    createdAt: published + i * day,
-    updatedAt: published + i * day,
-    status: 'live',
-  }));
-  await s.page.route(
-    (url) => url.pathname === '/api/community',
-    (route) => route.fulfill({ json: { items, nextCursor: null } })
-  );
-}
-
-const findBinsToolbar: Shot = {
-  id: 'layouts-find-bins-toolbar',
-  kind: 'clip',
-  async take(s) {
-    await serveCommunity(s, COMMUNITY, 6);
-    await openLayouts(s, GAP_DRAWER);
-    const button = s.page.getByRole('button', { name: label('toolbar.findBins') });
-    const cells = await gridArea(s, GAP_DRAWER.width, GAP_DRAWER.depth);
-    const area = frameAround(union(await s.box(button), cells), 16, 4 / 3, WORKSPACE);
-    const from = await cellCenter(s, 5, 3);
-    const to = await cellCenter(s, 6, 4);
-    const toolbar = await s.box(button);
-    // On the toolbar's empty middle: over the grid, the cursor would light up a row or column.
-    await s.ui.park(area.x + area.width * 0.5, toolbar.y + toolbar.height / 2);
-    await s.take(area, async () => {
-      await s.ui.hold(0.4);
-      await s.ui.click(button);
-      await s.ui.hold(0.5);
-      await s.ui.drag(from, to, 26);
-    });
-    await s.ui.hideCursor();
-    const dialog = s.page.getByRole('dialog').first();
-    await s.until(s.page.locator('[data-community-card] img').first());
-    await s.page.waitForTimeout(1000);
-    await s.ui.warm(30);
-    await s.take(frameAround(await s.box(dialog), 6, 4 / 3, WINDOW), async () => {
-      s.poster();
-      await s.ui.hold(2.2);
-    });
   },
 };
 
@@ -413,6 +206,17 @@ const DEEP_DRAWER: FixtureLayout = {
   ],
 };
 
+/** Off camera: below the open Grid size group, Categories and its rows end past the window. */
+async function closeGridSize(s: DocsSession): Promise<void> {
+  const head = s.page
+    .getByRole('button', { name: new RegExp(`^${label('sidebar.gridSize')}`) })
+    .first();
+  if ((await head.getAttribute('aria-expanded')) !== 'true') return;
+  // A pointer click would leave the header hovered and focused.
+  await head.evaluate((el) => (el as HTMLElement).click());
+  await s.ui.warm(6);
+}
+
 async function panelCrop(s: DocsSession, top: number, bottom: number): Promise<Rect> {
   const panel = await s.box(s.page.locator('aside').first());
   return { x: panel.x, y: top, width: panel.width, height: bottom - top };
@@ -431,7 +235,7 @@ const layersPanel: Shot = {
     );
     const stats = await s.box(
       s.page
-        .getByText(new RegExp(label('layers.statsTotal_other', { coverage: '\\d+', count: 9 })))
+        .getByText(new RegExp(label('layers.layerFilled', { name: 'Middle', coverage: '\\d+' })))
         .first()
     );
     await s.still(await panelCrop(s, head.y, stats.y + stats.height + 14), 1.5);
@@ -669,7 +473,7 @@ const drawerGridSize: Shot = {
     const shape = await s.box(
       s.page.getByRole('switch', { name: label('drawerShape.toggle') }).first()
     );
-    await s.still(await panelCrop(s, top.y, shape.y + shape.height + 12), 1.5);
+    await s.still(await panelCrop(s, top.y, shape.y + shape.height + 4), 1.5);
   },
 };
 
@@ -694,6 +498,7 @@ const categoriesPanel: Shot = {
   kind: 'still',
   async take(s) {
     await openLayouts(s, KITCHEN_DRAWER);
+    await closeGridSize(s);
     const head = await s.box(
       s.page.getByRole('button', { name: label('common.categories'), exact: true }).first()
     );
@@ -1234,12 +1039,16 @@ const BRUSH_DRAWER: FixtureLayout = {
   ],
 };
 
+// A loaded size joins the brush's name ("Size brush, 2×3"), so match the prefix.
+const sizeBrush = (s: DocsSession): Locator =>
+  s.page.getByRole('button', { name: new RegExp(`^${label('layers.sizeSelector')}(,|$)`) });
+
 const placingBrush: Shot = {
   id: 'layouts-placing-bins-size-brush',
   kind: 'clip',
   async take(s) {
     await openQuiet(s, BRUSH_DRAWER);
-    const brush = s.page.getByRole('button', { name: label('layers.sizeSelector'), exact: true });
+    const brush = sizeBrush(s);
     const size = s.page.getByRole('button', {
       name: label('layers.paintSizeAriaLabel', {
         action: label('layers.select'),
@@ -1330,7 +1139,7 @@ const placingFillGaps: Shot = {
       name: label('layers.fillGaps_other', { count: 12 }),
       exact: true,
     });
-    const brush = s.page.getByRole('button', { name: label('layers.sizeSelector'), exact: true });
+    const brush = sizeBrush(s);
     const panel = await s.box(s.page.locator('aside').first());
     const cells = await gridArea(s, FILL_DRAWER.width, FILL_DRAWER.depth);
     const top = (await s.box(brush.first())).y - 16;
@@ -1378,9 +1187,7 @@ const placingSlantedRow: Shot = {
   kind: 'clip',
   async take(s) {
     await openQuiet(s, SLANT_DRAWER);
-    const brush = s.page
-      .getByRole('button', { name: label('layers.sizeSelector'), exact: true })
-      .first();
+    const brush = sizeBrush(s).first();
     const slanted = s.page.getByRole('switch', { name: label('layers.slantedRow.title') });
     const size = s.page.getByRole('button', {
       name: label('layers.paintSizeAriaLabel', {
@@ -1828,7 +1635,11 @@ const multiSelectBinMenu: Shot = {
     await s.ui.warm(20);
     await s.dismissToasts();
     const grid = await gridArea(s, FASTENER_DRAWER.width, FASTENER_DRAWER.depth);
-    await s.still(pad(union(grid, await s.box(menu)), 16, DESKTOP));
+    // The menu reaches over the Stash bar, so the crop takes the whole bar, not half its text.
+    const strip = s.page
+      .getByRole('tablist', { name: label('designLinking.tray.stripLabel') })
+      .first();
+    await s.still(pad(union(grid, await s.box(menu), await s.box(strip)), 16, DESKTOP));
   },
 };
 
@@ -1857,9 +1668,8 @@ const layersStack: Shot = {
   async take(s) {
     await openQuiet(s, STACK_DRAWER);
     const grid = await gridArea(s, STACK_DRAWER.width, STACK_DRAWER.depth);
-    const toolbar = await s.box(
-      s.page.getByRole('button', { name: label('toolbar.findBins') }).first()
-    );
+    const bar = await s.box(s.page.locator('[data-grid-toolbar]').first());
+    const toolbar: Rect = { x: grid.x, y: bar.y, width: grid.width, height: bar.height };
     const canvas = await canvasBetweenPanels(s);
     const area = frameAround(union(grid, toolbar), 12, 4 / 3, canvas);
     const [x1, y1] = await cellCenter(s, 1, 1);
@@ -2032,6 +1842,7 @@ const categoriesAdd: Shot = {
   kind: 'clip',
   async take(s) {
     await openQuiet(s, KITCHEN_DRAWER);
+    await closeGridSize(s);
     const head = await s.box(
       s.page.getByRole('button', { name: label('common.categories'), exact: true }).first()
     );
@@ -2473,10 +2284,11 @@ const drawerShape: Shot = {
     const head = await s.box(
       s.page.getByRole('button', { name: new RegExp(`^${label('sidebar.gridSize')}`) }).first()
     );
+    const panel = await s.box(s.page.locator('aside').first());
     const closeUp = frameAround(union(head, await s.box(toggle)), 12, 4 / 3, {
       x: 0,
       y: 48,
-      width: head.width + 40,
+      width: panel.width + 40,
       height: DESKTOP.height - 48,
     });
     await s.ui.park(closeUp.x + closeUp.width * 0.4, closeUp.y + closeUp.height * 0.92);
@@ -2800,7 +2612,6 @@ export const LAYOUTS: readonly Shot[] = [
   drawerShape,
   drawerPen,
   drawerHeightCheck,
-  findBinsToolbar,
   multiSelectToolbar,
   layersPanel,
   layersExploded,

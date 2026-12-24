@@ -9,11 +9,15 @@
  */
 
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
+import type { ResolvedScrewHole } from '@/shared/generation/screwHolePlacement';
 import { buildCacheKey, quantize } from './cacheKeyUtils';
 import { pitchKeySegments } from './gridPitch';
 import { baseplateFloorDepth } from './generatorConstants';
 
 /**
+ * @param screwHoles - The planned holes. A floor screw makes its cell keep a
+ * floor, so the key takes their positions from the plan that the pocket loop
+ * reads, not the settings that moved them there.
  * @param pocketMaskHash - For shaped plates: hash of which cells are pocketed
  * (computed by the generator from the same classification the pocket loop
  * uses). Deliberately NOT the outline curve — the outline intersect runs
@@ -22,6 +26,7 @@ import { baseplateFloorDepth } from './generatorConstants';
 export function slabPocketsCacheKey(
   params: ResolvedBaseplateParams,
   forExport: boolean,
+  screwHoles: readonly ResolvedScrewHole[],
   pocketMaskHash?: string
 ): string {
   return buildCacheKey(
@@ -40,32 +45,12 @@ export function slabPocketsCacheKey(
     // through-cut (0 = through). Captures the solidFloor thickness and the
     // mount-down screw pad too.
     quantize(baseplateFloorDepth(params)),
-    // Screw holes decide PER CELL which pockets keep a floor, so they change the
-    // cached slab-with-pockets itself, not just a later cut. Head geometry is
-    // included because it moves that per-cell decision via the placement.
-    params.screwHoles?.enabled === true,
-    quantize(params.screwHoles?.diameter ?? 0),
-    params.screwHoles?.headStyle ?? '',
-    quantize(params.screwHoles?.headDiameter ?? 0),
-    quantize(params.screwHoles?.counterboreDepth ?? 0),
-    params.screwHoles?.screwsPerPiece ?? 0,
-    params.screwHoles?.edgeInsetCells ?? 0,
-    params.screwHoles?.cellCorner ?? '',
-    // Corner radii and the magnet lattice ALSO move the per-cell screw
-    // decision: radii flip a margin anchor to a floor site, and the anchor/
-    // diameter shift the snap lattice the floor sites land on. Keyed only
-    // while screws are on, so non-screw plates keep their cache hits.
-    ...(params.screwHoles?.enabled === true
-      ? [
-          quantize(params.cornerRadius ?? -1),
-          quantize(params.cornerRadii?.tl ?? -1),
-          quantize(params.cornerRadii?.tr ?? -1),
-          quantize(params.cornerRadii?.bl ?? -1),
-          quantize(params.cornerRadii?.br ?? -1),
-          params.magnetAnchor ?? '',
-          quantize(params.magnetDiameter),
-        ]
-      : []),
+    // The part of that depth which only the screw cells keep.
+    quantize(params.screwPadThicknessMm ?? 0),
+    screwHoles
+      .filter((hole) => hole.site === 'floor')
+      .map((hole) => `${quantize(hole.x)}:${quantize(hole.y)}`)
+      .join(';'),
     quantize(params.paddingLeft),
     quantize(params.paddingRight),
     quantize(params.paddingFront),

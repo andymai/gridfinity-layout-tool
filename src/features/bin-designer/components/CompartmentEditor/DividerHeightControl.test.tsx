@@ -3,8 +3,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { DividerHeightControl } from './DividerHeightControl';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
-import { calculateDividerHeight } from '@/shared/utils/slotMath';
+import { binDimensions } from '@/shared/utils/binDimensions';
+import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { resetAllStores } from '@/test/testUtils';
 
 // Derive the real "auto" (full interior) height from the defaults using the
@@ -59,12 +59,63 @@ describe('DividerHeightControl', () => {
   });
 
   it('never commits a height taller than the auto (full interior) value', async () => {
+    useDesignerStore.setState(() => ({
+      params: { ...DEFAULT_BIN_PARAMS, base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false } },
+    }));
     useDesignerStore.getState().setCompartmentDividerHeight(10);
     render(<DividerHeightControl />);
     const inc = screen.getByRole('button', { name: /increase|plus|\+/i });
     for (let i = 0; i < 100; i++) fireEvent.click(inc);
 
-    // Driving the stepper past full must snap back to 'auto', never exceed full.
     await waitFor(() => expect(dividerHeight()).toBeUndefined());
+  });
+
+  it('divider height accepts a manual value above 15.5 mm with a stacking lip', () => {
+    useDesignerStore.setState(() => ({
+      params: { ...DEFAULT_BIN_PARAMS, width: 1, depth: 1, height: 3 },
+    }));
+    render(<DividerHeightControl />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Auto' }));
+
+    const input = screen.getByRole('spinbutton');
+    fireEvent.change(input, { target: { value: '15.7' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(dividerHeight()).toBe(15.7);
+    expect(screen.getByRole('spinbutton')).toHaveValue(15.7);
+  });
+
+  it('clamps a typed height to the wall top on a lipped bin', () => {
+    const params = { ...DEFAULT_BIN_PARAMS, width: 1, depth: 1, height: 3 };
+    useDesignerStore.setState(() => ({ params }));
+    useDesignerStore.getState().setCompartmentDividerHeight(12);
+    render(<DividerHeightControl />);
+
+    const input = screen.getByRole('spinbutton');
+    fireEvent.change(input, { target: { value: '40' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    const wallTop = binDimensions(params).wallHeight;
+    const h = dividerHeight() as number;
+    expect(h).toBeLessThanOrEqual(wallTop);
+    expect(h).toBeGreaterThan(wallTop - 0.1);
+  });
+
+  it('divider height auto mode is unchanged', () => {
+    const params = { ...DEFAULT_BIN_PARAMS, width: 1, depth: 1, height: 3 };
+    const auto = calculateDividerHeight(
+      { height: 'auto' },
+      binDimensions(params).wallHeight,
+      params.base.stackingLip
+    );
+    useDesignerStore.setState(() => ({ params }));
+    useDesignerStore.getState().setCompartmentDividerHeight(15.7);
+    render(<DividerHeightControl />);
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Auto' }));
+
+    expect(dividerHeight()).toBeUndefined();
+    expect(screen.getByText(`Auto (${Math.round(auto * 10) / 10}mm)`)).toBeInTheDocument();
+    expect(resolveCompartmentDividerHeight(undefined, auto, true)).toBe(auto);
   });
 });

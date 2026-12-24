@@ -33,7 +33,9 @@
  * latter two run on the main thread, which cannot import brepjs.
  */
 
-import type { BinParams, HandleConfig, KnifeSpec, LidCompatibilitySide } from '@/shared/types/bin';
+import { bodyMask } from '@/shared/utils/bodyShape';
+import type { BinParams, HandleConfig, KnifeSpec } from '@/shared/types/bin';
+import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 import { LID_MIN_RAIL_LENGTH, DEFAULT_KNIFE_SPEC } from '@/shared/types/bin';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { openSidePolygonExits, openSideWallExits } from '@/shared/utils/cutoutOpenSides';
@@ -228,8 +230,8 @@ export interface KnifeSlotExit {
  * Every wall opening the design's knife slots cut, mirroring
  * `buildKnifeBreachChannels` gate for gate: solid hosts only, ungrouped,
  * unhidden, axis-aligned, an open end on the knife spec. Shared by the
- * lip-gap plan (which rails yield) and the wall-pattern border clip (gotcha
- * #5), so the two can never disagree about where an exit is.
+ * lip-gap plan (which rails yield) and the wall-pattern border clip, so the two can
+ * never disagree about where an exit is.
  */
 export function knifeSlotWallExits(
   params: BinParams,
@@ -497,8 +499,8 @@ export interface PolygonLipGap {
  * every gap on a stepped shape the wrong width and the wrong place.
  */
 export function polygonLipGaps(params: BinParams): readonly PolygonLipGap[] {
-  const mask = params.cellMask;
-  if (!isPartialMask(mask)) return [];
+  const mask = bodyMask(params);
+  if (!mask) return [];
   const dims = labelTabInteriorDims(params);
   if (!dims) return [];
 

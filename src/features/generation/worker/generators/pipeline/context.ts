@@ -8,6 +8,7 @@
 import {
   activePullTab,
   pullTabWallFields,
+  centerTabFoot,
   pullTabWallInset,
   pullTabInRimShell,
   resolvePullTabWalls,
@@ -16,14 +17,19 @@ import {
 import type { BinParams } from '@/shared/types/bin';
 import {
   hasDetachableFeet,
-  hasDividerLean,
   isUndersideRelief,
   resolveLipTip,
   resolveTileFloorThickness,
 } from '@/shared/types/bin';
 import { hashMask, isPartialMask } from '@/shared/utils/cellMask';
+import { bodyMask, withBodyMask } from '@/shared/utils/bodyShape';
+import { hasDividerLean } from '@/shared/utils/dividerOverrides';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
-import { dividerGrooveDepth, resolveBinFloorMm } from '@/shared/utils/slotMath';
+import {
+  dividerGrooveDepth,
+  resolveBinFloorMm,
+  resolveCompartmentDividerHeight,
+} from '@/shared/utils/slotMath';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { effectiveRimFilletRadius } from '@/shared/utils/rimFillet';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
@@ -44,15 +50,11 @@ import {
   lipSupportDepthMm,
 } from '../generatorConstants';
 import {
-  buildCompartmentsCacheKey,
-  compartmentCavitiesAreViable,
-  compartmentCavitiesAreViableWithOverrides,
-  compartmentCornersRoundCleanly,
-  compartmentEdgesAreSinglePair,
-  compartmentsAreRectangular,
-  hasDividerOverrides,
-  hasMultipleCompartments,
-} from '../compartmentBuilder';
+  compartmentsBakeIntoShell,
+  dividerConstruction,
+  dividersRiseIntoLip,
+} from '@/shared/utils/compartmentCavities';
+import { buildCompartmentsCacheKey } from '../compartmentBuilder';
 import { planSpanningDividerClips, spanningDividerClipsKey } from '../labelTabBuilder';
 import { labelTabKeepoutsKey, planLabelTabKeepouts } from '../labelSocketKeepouts';
 // HEIGHT_UNIT is kept as a fallback default for backwards compatibility with
@@ -72,21 +74,13 @@ import { resolveTrayBottomInputs, trayBottomSkirtDepth } from '../trayBottomInpu
  * skirt, or nothing at all under a flat base.
  */
 function resolveBaseOffsetZ(params: BinParams): number {
-  if (params.base.style === 'lid')
-    return trayBottomSkirtDepth(
-      resolveTrayBottomInputs(params),
-      params.base.trayBottom?.floorAtBed
-    );
+  if (params.base.style === 'lid') return trayBottomSkirtDepth(resolveTrayBottomInputs(params));
   if (params.base.style === 'flat') return 0;
   return socketHeightMm(params.base.lowProfile);
 }
 
 /** Derive all dimensions from bin parameters. */
-export function deriveDimensions(
-  params: BinParams,
-  _forExport: boolean,
-  omitLipSolid = false
-): BinDimensions {
+export function deriveDimensions(params: BinParams, _forExport: boolean): BinDimensions {
   // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- fallback for legacy BinParams without heightUnitMm
   const heightUnit = params.heightUnitMm ?? HEIGHT_UNIT;
   const totalHeight = params.height * heightUnit;
@@ -206,7 +200,8 @@ export function deriveDimensions(
   // scoops, label tabs, etc.) see the actual available space. The box shell
   // expands in lockstep with the overhang, so innerW/innerD must include the
   // per-side addW/addD expansion.
-  // Overhang is suppressed for polygon masks (the mask defines its own footprint).
+  // A custom shape carries its overhang in the body mask, so its interior frame
+  // stays on the grid.
   const { cellMask } = params;
   const overhang = resolveOverhang(isPartialMask(cellMask) ? undefined : params.overhang);
   const ovhExp = hasOverhang(overhang) ? overhangExpansion(overhang) : null;
@@ -242,11 +237,6 @@ export function deriveDimensions(
   const maxDimension = Math.max(params.width * gridUnitX, params.depth * gridUnitY);
 
   const hasLip = params.base.stackingLip;
-  // A bin with no lip has no lip solid to omit. Normalized here rather than
-  // trusted from the caller so the returned dimensions can never say
-  // `hasLip: false, omitLipSolid: true`, and so a lipless bin cannot be given
-  // two shell-cache keys for one shape.
-  const omitsLipSolid = omitLipSolid && hasLip;
   // Resolved once here so the cache key and the builders cannot disagree about
   // which finish this shell carries.
   const lipTip = resolveLipTip(params.base);
@@ -273,62 +263,20 @@ export function deriveDimensions(
   const wallTopZ = baseOffsetZ + wallHeight + tileFloorHeight + collarHeight;
   const lipTopZ = wallTopZ + (hasLip ? LIP_HEIGHT : 0);
 
-  // Bake compartment walls into the shell as a single multi-cavity cut when
-  // the shape is amenable to that path: rectangular footprint (no polygon
-  // mask), not solid mode, not slotted, the compartments are rectangles
-  // (their cells fill their bounding box), and every per-compartment cavity
-  // has viable post-inset dimensions. This avoids the fuse T-junction at
-  // the cavity floor that BambuStudio flagged as non-manifold.
-  //
-  // Polygon-mask bins (L/T/U footprints) do not take the additive-fuse path
-  // either — they get NO dividers at all. `featuresStage` runs only builders
-  // declaring `supportsCellMask` once the mask is partial, and
-  // `compartmentWallsFeature` does not declare it, so a masked bin carrying a
-  // populated `compartments` grid exports as an undivided shell. The mask
-  // check below is therefore about which of two divider paths a RECTANGULAR
-  // bin takes, not about masked bins having a fallback.
-  // Locked in by `compartmentBuilder.scenario.polygonGap.test.ts`.
-  const overridesAllowCutPath =
-    !hasDividerOverrides(params) ||
-    (compartmentEdgesAreSinglePair(params) &&
-      compartmentCavitiesAreViableWithOverrides(params, innerW, innerD));
-  // A partial divider height can't be expressed by the cut-based multi-cavity
-  // shell (cut pockets reach the rim, so the leftover divider is always full
-  // height). A numeric height below the full interior height therefore always
-  // routes to the additive divider-wall path (short wall boxes from the floor).
-  // A numeric value that clamps up to the full interior height is treated as
-  // full so it keeps the faster cut-path. (Contrast tilt overrides, which only
-  // fall back to the additive path for some layouts — see overridesAllowCutPath.)
-  const { dividerHeight } = params.compartments;
-  const dividerHeightIsFull =
-    dividerHeight === undefined ||
-    dividerHeight === 'auto' ||
-    (typeof dividerHeight === 'number' && dividerHeight >= interiorHeight);
+  // A polygon mask gets no dividers at all, by either path: `featuresStage` runs
+  // only builders that declare `supportsCellMask`, and the divider walls do not.
   const compartmentsBakedIntoShell =
     !isSlotted &&
     !solid &&
-    !isPartialMask(params.cellMask) &&
-    hasMultipleCompartments(params) &&
-    compartmentsAreRectangular(params) &&
-    compartmentCavitiesAreViable(params, innerW, innerD) &&
-    compartmentCornersRoundCleanly(params, innerW, innerD) &&
-    overridesAllowCutPath &&
-    dividerHeightIsFull &&
-    // A leaning divider is a plane, and a cut pocket is a Z-extrusion, so the
-    // cut path cannot express one at all. Same fallback a partial height takes.
-    !hasDividerLean(params.compartments) &&
-    // A collar builds the shell taller than the interior; the multi-cavity cut
-    // path would cut pockets to the raised rim, making dividers full-height to
-    // the new top. Route to the additive path (short divider boxes from the
-    // floor) so dividers stay at the nominal interior height.
-    collarHeight === 0;
+    compartmentsBakeIntoShell(params, { innerW, innerD, interiorHeight, collarHeight });
 
   // Shell cache key — versioned + quantized for deterministic matching.
   // Mask hash is included only when the mask triggers the polygon path so
   // rectangular bins continue to share the existing cache bucket. The
   // compartments segment is "none" unless the bin uses the multi-cavity
   // cut path, so single-compartment bins keep their existing cache bucket.
-  const maskKeySegment = isPartialMask(cellMask) ? hashMask(cellMask) : 'rect';
+  const outline = bodyMask(params);
+  const maskKeySegment = outline ? hashMask(outline) : 'rect';
   // A floor-open lite bin also depends on the compartment layout: the body
   // floor openings are clipped away from divider walls, so two of them
   // differing only in dividers must not share a cached body. The underside
@@ -336,6 +284,37 @@ export function deriveDimensions(
   // it on the compartment grid would only fragment its cache.
   const compartmentsKey =
     compartmentsBakedIntoShell || liteFloorOpen ? buildCompartmentsCacheKey(params) : 'none';
+  // The floor opens round the feet of the dividers, and a leaning one puts its
+  // foot further out the higher it is.
+  const construction = liteFloorOpen
+    ? dividerConstruction(params, { innerW, innerD, interiorHeight, collarHeight })
+    : 'none';
+  const tabFoot =
+    construction === 'none'
+      ? null
+      : centerTabFoot(params, {
+          innerW,
+          innerD,
+          innerOffsetX,
+          innerOffsetY,
+          rimZ: wallHeight + collarHeight,
+          floorZ: floorThickness,
+        });
+  const footings = [
+    ...(construction === 'none' ? [] : [`footings-${construction}`]),
+    ...(construction === 'walls' && hasDividerLean(params.compartments)
+      ? [
+          quantize(
+            resolveCompartmentDividerHeight(
+              params.compartments.dividerHeight,
+              interiorHeight,
+              dividersRiseIntoLip(params, { innerW, innerD })
+            )
+          ),
+        ]
+      : []),
+    ...(tabFoot ? [stableSerialize(tabFoot)] : []),
+  ];
 
   // Only the shell-baked path carries dividers in the shell; elsewhere the
   // clip lands on the additive walls and is keyed by that feature instead.
@@ -470,11 +449,6 @@ export function deriveDimensions(
       (params.magnetAnchor ?? DEFAULT_MAGNET_ANCHOR) !== DEFAULT_MAGNET_ANCHOR
         ? [`anchor:${params.magnetAnchor}`]
         : []),
-      // The one thing `omitLipSolid` changes is this shell, so it must not
-      // share a cache entry with the lipped shell it is otherwise identical to.
-      // Appended only when set, so every ordinary bin keeps a byte-identical
-      // key.
-      ...(omitsLipSolid ? ['nolipsolid'] : []),
       // The lip's peak finish is cut into the lip before it is fused, so it is
       // part of THIS shell and not of any later feature. Without the segment a
       // bin switched from sharp to round reuses the sharp body and the setting
@@ -494,6 +468,7 @@ export function deriveDimensions(
       // them, so that clip is part of the shell. Appended only when it
       // applies, keeping every other bin's v7 key byte-identical.
       ...(spanningClipKey ? [`spanclip${spanningClipKey}`] : []),
+      ...footings,
       // A fractional axis reverses the cell run for a 'start' edge, moving
       // every lite floor opening half a unit — and those openings are cut
       // into the cached body. The socket key has always carried this; the
@@ -544,7 +519,6 @@ export function deriveDimensions(
     interiorHeight,
     maxDimension,
     shellKey,
-    omitLipSolid: omitsLipSolid,
     withMagnet,
     withScrew,
     cornerHolesOnly,
@@ -561,16 +535,15 @@ export function createInitialContext(
   onProgress?: ProgressFn,
   forExport = false,
   signal?: AbortSignal,
-  perfCollector?: PerfCollector,
-  omitLipSolid = false
+  perfCollector?: PerfCollector
 ): PipelineContext {
   // The store keeps floored and through depths current, but a params object can
   // reach the worker without passing through it; resolving here makes the mode,
   // not the stored number, decide what gets cut.
-  const resolved = withResolvedCutoutDepths(params);
+  const resolved = withBodyMask(withResolvedCutoutDepths(params));
   return {
     params: resolved,
-    dimensions: deriveDimensions(resolved, forExport, omitLipSolid),
+    dimensions: deriveDimensions(resolved, forExport),
     forExport,
     signal,
     onProgress,

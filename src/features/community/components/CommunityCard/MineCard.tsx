@@ -19,6 +19,7 @@ import { useBrowseStore } from '../../store/browseStore';
 import { useMineStore } from '../../store/mineStore';
 import { HeartGlyph, PrintGlyph, RemixGlyph } from './CommunityCard';
 import { formatCardDims } from './cardDims';
+import { PlaceholderGlyph } from './PlaceholderGlyph';
 
 export interface MineCardProps {
   card: CommunityCardData;
@@ -30,25 +31,6 @@ export interface MineCardProps {
   /** True while another card's Edit action is in flight. */
   editBusy: boolean;
   index: number;
-}
-
-function PlaceholderGlyph() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-8 w-8 text-content-disabled"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4"
-      />
-    </svg>
-  );
 }
 
 export function MineCard({

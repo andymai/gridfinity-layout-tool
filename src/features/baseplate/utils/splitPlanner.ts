@@ -22,7 +22,6 @@ import type {
   ResolvedBaseplateParams,
 } from '@/shared/types/bin';
 import { isExteriorEdge, isSeatedConnectorStyle, splitSeamSites } from '@/shared/types/bin';
-import { interiorBoundaryOffsetsMm } from './connectorKeys';
 // The fit checker subtracts the tongue protrusion from the bed budget on male
 // join edges — otherwise pieces that compute to exactly the bed width on paper
 // exceed it as STLs.
@@ -31,6 +30,7 @@ import { GRIDFINITY } from '@/shared/constants/bin';
 import type { BaseplatePiece, BaseplateTiling, PieceEdges } from '../types/tiling';
 import { estimateBedLoads } from './bedPacking';
 import type { DrawerOutline } from '@/core/types';
+import { computeCellBoundariesMm } from '@/shared/generation/cellDecomposition';
 import { rotateOutline180, translateOutline } from '@/shared/utils/drawerOutline';
 import { classifyRect, type RegionClass } from '@/shared/utils/drawerOutlineGeometry';
 import { isFractional, reorderForDisplay } from './splitReorder';
@@ -430,8 +430,8 @@ function applyOutlineToTiling(
     const vertical = side === 'left' || side === 'right';
     const alongPitch = vertical ? uy : u;
     const offsets = vertical
-      ? interiorBoundaryOffsetsMm(piece.depthUnits, uy, piece.fractionalEdgeY)
-      : interiorBoundaryOffsetsMm(piece.widthUnits, u, piece.fractionalEdgeX);
+      ? computeCellBoundariesMm(piece.depthUnits, uy, piece.fractionalEdgeY)
+      : computeCellBoundariesMm(piece.widthUnits, u, piece.fractionalEdgeX);
     const seam = vertical ? (side === 'left' ? gx0 : gx1) : side === 'front' ? gy0 : gy1;
     const centerAlong = vertical ? (gy0 + gy1) / 2 : (gx0 + gx1) / 2;
 
@@ -664,31 +664,27 @@ export function pieceToBaseplateParams(
     };
   })();
 
+  const {
+    detachMargins: _margins,
+    detachMarginConnector: _marginConnector,
+    stackPrint: _stackPrint,
+    splitOverride: _splitOverride,
+    fitCheckTag: _fitCheckTag,
+    ...inherited
+  } = parentParams;
+
+  // A field that says where something is on the plate belongs below, turned
+  // with `rot`. Every other field is the plate's own: a magnet size, a fit
+  // offset or a screw pad that one piece worked out for itself would not match
+  // the piece next to it.
   return {
+    ...inherited,
     width: piece.widthUnits,
     depth: piece.depthUnits,
-    gridUnitMm: parentParams.gridUnitMm,
-    // A piece is only ever rotated 180° (preferIdenticalPieces), which preserves
-    // axis identity, so the parent's X/Y pitch carries straight through.
-    gridUnitMmY: parentParams.gridUnitMmY,
     outline: pieceOutline,
     outlineOverhang: pieceOverhang,
     outlineIsCornerRounding: pieceOutline ? parentParams.outlineIsCornerRounding : undefined,
     connectorFilter,
-    magnetHoles: parentParams.magnetHoles,
-    magnetDiameter: parentParams.magnetDiameter,
-    magnetDepth: parentParams.magnetDepth,
-    ...(parentParams.magnetCrushRibs === true ? { magnetCrushRibs: true } : {}),
-    ...(parentParams.magnetChamfer === true ? { magnetChamfer: true } : {}),
-    ...(parentParams.magnetPopOutHoles === true ? { magnetPopOutHoles: true } : {}),
-    // Rotation-invariant: the anchor insets every magnet the same distance
-    // from its own cell's edges.
-    magnetAnchor: parentParams.magnetAnchor,
-    // Rotation-invariant, and every piece must cut the same pocket depth.
-    ...(parentParams.lowProfileBase === true ? { lowProfileBase: true } : {}),
-    ...(parentParams.stackSeamTrimMm !== undefined
-      ? { stackSeamTrimMm: parentParams.stackSeamTrimMm }
-      : {}),
     paddingLeft: rot ? piece.paddingRight : piece.paddingLeft,
     paddingRight: rot ? piece.paddingLeft : piece.paddingRight,
     paddingFront: rot ? piece.paddingBack : piece.paddingFront,
@@ -696,44 +692,6 @@ export function pieceToBaseplateParams(
     fractionalEdgeX: flipX ? flip(fracX) : fracX,
     fractionalEdgeY: flipY ? flip(fracY) : fracY,
     edges: rot ? rotateEdges180(piece.edges) : piece.edges,
-    // Over-tile is additive (clipped pockets in each piece's exterior padding
-    // margin) and leaves the slab/grid/offset unchanged, so it propagates to
-    // pieces cleanly: interior join edges have zero padding → no pockets, and
-    // exterior padded edges get the gap-filling tiles. Half-grid must ride along
-    // too, or a split plate silently falls back to plain over-tile per piece.
-    overTile: parentParams.overTile,
-    overTileHalfGrid: parentParams.overTileHalfGrid,
-    overTileHalfGridSolidLeftover: parentParams.overTileHalfGridSolidLeftover,
-    // Rides along for the same reason half-grid does: without it a split shaped
-    // plate falls back to sliced sockets on every piece.
-    wholeCellsOnly: parentParams.wholeCellsOnly,
-    connectorNubs: parentParams.connectorNubs,
-    // Dovetail key seams are symmetric, so connectorStyle is rotation-invariant —
-    // copy it straight through (unlike padding/edges, which rotate with `rot`).
-    connectorStyle: parentParams.connectorStyle,
-    // All-edge slots are symmetric across all four sides, so — like the
-    // style — the flag is rotation-invariant. Which sides actually get a slot is
-    // derived per-piece from the (already rotated) edges and padding.
-    connectorSlotsAllEdges: parentParams.connectorSlotsAllEdges,
-    // The fit offset and nozzle both size the female groove clearance
-    // (effectiveClearance), so they must reach every split piece — otherwise the
-    // groove is cut at nominal regardless of the user's tolerance.
-    // Per-side clearance is symmetric, so both are rotation-invariant.
-    connectorFitOffset: parentParams.connectorFitOffset,
-    nozzleSizeMm: parentParams.nozzleSizeMm,
-    invertDovetails: parentParams.invertDovetails,
-    preferIdenticalPieces: parentParams.preferIdenticalPieces,
-    lightweight: parentParams.lightweight,
-    ecoPlate: parentParams.ecoPlate,
-    solidFloor: parentParams.solidFloor,
-    solidFloorThickness: parentParams.solidFloorThickness,
-    screwHoles: parentParams.screwHoles,
-    // Inherited, never re-derived. Pieces of one plate share a slab height, so a
-    // piece that computed its own pad would come out a different thickness from
-    // its neighbours and the assembly would be stepped.
-    screwPadThicknessMm: parentParams.screwPadThicknessMm,
-    mountMagnets: parentParams.mountMagnets,
-    cornerRadius: parentParams.cornerRadius,
     cornerRadii,
   };
 }

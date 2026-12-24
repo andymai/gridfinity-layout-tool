@@ -4,13 +4,12 @@
  * Shows which bins can be updated and which will be unlinked.
  */
 
-import { useEffect, useRef, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLinkingStore } from '../../../store';
 import { useBinLinking } from '../../../hooks';
 import { formatDimensions } from '../../../domain';
-import { Button } from '@/design-system';
+import { Button, Dialog } from '@/design-system';
 import { useTranslation } from '@/i18n';
 
 export function SyncDimensionsDialog() {
@@ -23,45 +22,26 @@ export function SyncDimensionsDialog() {
     }))
   );
   const { executeSyncFromDesign } = useBinLinking();
-
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
   // Declining is remembered for this design at these dimensions, so the
   // mount reconciliation stops re-opening the prompt on every return to the
   // layout editor.
   const handleCancel = useCallback(() => {
-    declineSyncDialog();
-  }, [declineSyncDialog]);
-
-  // Focus management
-  useEffect(() => {
-    if (!pendingSync) return;
-
-    previousFocusRef.current = document.activeElement as HTMLElement;
-    document.body.style.overflow = 'hidden';
-
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        handleCancel();
-      }
-    };
-
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.body.style.overflow = '';
-      document.removeEventListener('keydown', handleEscape);
-      if (previousFocusRef.current?.isConnected) {
-        previousFocusRef.current.focus();
-      }
-    };
-  }, [pendingSync, handleCancel]);
+    if (syncing || !pendingSync) return;
+    declineSyncDialog(pendingSync);
+  }, [syncing, pendingSync, declineSyncDialog]);
 
   const handleSync = useCallback(async () => {
-    if (!pendingSync) return;
-    await executeSyncFromDesign(pendingSync.binIds, pendingSync.designId);
-    hideSyncDialog();
-  }, [pendingSync, executeSyncFromDesign, hideSyncDialog]);
+    if (syncing || !pendingSync) return;
+    setSyncing(true);
+    try {
+      await executeSyncFromDesign(pendingSync.binIds, pendingSync.designId);
+    } finally {
+      setSyncing(false);
+    }
+    hideSyncDialog(pendingSync);
+  }, [syncing, pendingSync, executeSyncFromDesign, hideSyncDialog]);
 
   if (!pendingSync) return null;
 
@@ -69,28 +49,13 @@ export function SyncDimensionsDialog() {
   const canSyncCount = eligibility.filter((e) => e.canSync).length;
   const willUnlinkCount = eligibility.filter((e) => !e.canSync).length;
 
-  return createPortal(
-    <div
-      className="fixed inset-0 flex items-center justify-center z-50 animate-fade-in bg-overlay-dark"
-      onClick={handleCancel}
-      role="presentation"
-    >
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="sync-dialog-title"
-        className="max-w-md w-full mx-4 animate-scale-in bg-surface-secondary border border-stroke rounded-[var(--radius-xl)] p-5"
-        style={{ boxShadow: 'var(--shadow-xl)' }}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.stopPropagation()}
-        tabIndex={-1}
-      >
-        <h2 id="sync-dialog-title" className="mb-1.5 text-lg font-semibold text-content">
-          {t('designLinking.syncDialog.title')}
-        </h2>
-
+  return (
+    <Dialog.Root open onClose={handleCancel}>
+      <Dialog.Header
+        title={t('designLinking.syncDialog.title')}
+        closeAriaLabel={t('common.closeDialog')}
+      />
+      <Dialog.Body>
         <p className="mb-3 text-sm text-content-secondary">
           {t('designLinking.syncDialog.description', { name: designName })}
         </p>
@@ -119,7 +84,7 @@ export function SyncDimensionsDialog() {
         </div>
 
         {/* Sync results preview */}
-        <div className="mb-4 space-y-1.5">
+        <div className="space-y-1.5">
           {canSyncCount > 0 && (
             <div className="flex items-center gap-2 text-sm text-success">
               <svg
@@ -157,18 +122,15 @@ export function SyncDimensionsDialog() {
             </div>
           )}
         </div>
-
-        {/* Actions */}
-        <div className="flex gap-2 justify-end">
-          <Button variant="secondary" onClick={handleCancel}>
-            {t('common.cancel')}
-          </Button>
-          <Button variant="primary" onClick={() => void handleSync()}>
-            {t('designLinking.syncDialog.sync')}
-          </Button>
-        </div>
-      </div>
-    </div>,
-    document.body
+      </Dialog.Body>
+      <Dialog.Footer>
+        <Button variant="secondary" disabled={syncing} onClick={handleCancel}>
+          {t('common.cancel')}
+        </Button>
+        <Button variant="primary" loading={syncing} onClick={() => void handleSync()}>
+          {t('designLinking.syncDialog.sync')}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Root>
   );
 }

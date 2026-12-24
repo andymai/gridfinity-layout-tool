@@ -49,6 +49,107 @@ describe('pocketRows', () => {
     ]);
   });
 
+  it("names a change of label type with the editor's words, and the label that a socket turns on with it", () => {
+    const socket = { ...pocket, labelMode: 'socket', engraveLabel: true };
+    const rows = pocketRows(
+      [
+        { path: 'cutouts.s1', from: socket, to: { ...socket, labelMode: 'engrave' } },
+        { path: 'cutouts.e1', from: pocket, to: socket },
+        { path: 'cutouts.e2', from: pocket, to: { ...pocket, labelMode: 'engrave' } },
+        { path: 'cutouts.n1', from: null, to: socket },
+        { path: 'cutouts.n2', from: null, to: { ...pocket, labelMode: 'engrave' } },
+      ],
+      t
+    );
+    expect(rows.map((row) => row.details)).toEqual([
+      ['Label type: Socket → Engrave'],
+      ['Label type: Engrave → Socket'],
+      [],
+      ['Cut depth: 5 mm', 'Label type: Socket'],
+      ['Cut depth: 5 mm'],
+    ]);
+  });
+
+  it('words a raised shape with the labels of the raised board: height, top round and root flare', () => {
+    const peg = { ...pocket, shape: 'circle', cutDepth: 8, clearance: 0.4, chamferWidth: 1 };
+    const rows = pocketRows(
+      [
+        { path: 'raisedShapes.n1', from: null, to: { ...peg, scoopRadiusW: 2, scoopRadiusD: 2 } },
+        { path: 'raisedShapes.r2', from: peg, to: null },
+        {
+          path: 'raisedShapes.r1',
+          from: peg,
+          to: { ...peg, cutDepth: 12, scoopRadiusW: 1, scoopRadiusD: 1, chamferWidth: 0.5 },
+        },
+      ],
+      t
+    );
+    expect(rows.map((row) => row.text)).toEqual([
+      'Add a raised shape: Circle, 10 × 8 mm at x 2, y 20',
+      'Remove a raised shape: Circle, 10 × 8 mm at x 2, y 20',
+      'Change a raised shape: Circle, 10 × 8 mm at x 2, y 20',
+    ]);
+    expect(rows[0].details).toEqual([
+      'Height: 8 mm',
+      'Top round: 2 mm',
+      'Root flare: 1 mm',
+      'Entry edge: Chamfer',
+    ]);
+    expect(rows[2].details).toEqual([
+      'Height: 8 mm → 12 mm',
+      'Top round: 0 mm → 1 mm',
+      'Root flare: 1 mm → 0.5 mm',
+    ]);
+  });
+
+  it('shows both axes of a top round that differs on them, as the split control does', () => {
+    const post = { ...pocket, shape: 'rectangle', cutDepth: 8 };
+    const rows = pocketRows(
+      [
+        {
+          path: 'raisedShapes.r1',
+          from: { ...post, scoopRadiusW: 1, scoopRadiusD: 3 },
+          to: { ...post, scoopRadiusW: 1, scoopRadiusD: 1 },
+        },
+        {
+          path: 'raisedShapes.n1',
+          from: null,
+          to: { ...post, scoopRadiusW: 2, scoopRadiusD: 0.5 },
+        },
+      ],
+      t
+    );
+    expect(rows[0].details).toEqual(['Top round: 1 × 3 mm → 1 mm']);
+    expect(rows[1].details).toEqual(['Height: 8 mm', 'Top round: 2 × 0.5 mm']);
+  });
+
+  it('shows the flare profile and the copies of a raised shape that a change adds or moves', () => {
+    const grid = { mode: 'grid', cols: 3, rows: 2, pitchX: 12, pitchY: 12 };
+    const peg = { ...pocket, shape: 'circle', cutDepth: 8, chamferWidth: 1 };
+    const rows = pocketRows(
+      [
+        {
+          path: 'raisedShapes.n1',
+          from: null,
+          to: { ...peg, entryProfile: 'round', array: grid },
+        },
+        {
+          path: 'raisedShapes.r1',
+          from: { ...peg, array: grid },
+          to: { ...peg, entryProfile: 'round' },
+        },
+      ],
+      t
+    );
+    expect(rows[0].details).toEqual([
+      'Height: 8 mm',
+      'Root flare: 1 mm',
+      'Entry edge: Round',
+      'This goes for all 6 copies of its repeat',
+    ]);
+    expect(rows[1].details).toEqual(['Entry edge: Chamfer → Round', 'Repeat: 6 → 1']);
+  });
+
   it('names the preset and the handle side of an added knife slot with the editor labels', () => {
     const santoku = {
       ...pocket,
@@ -95,6 +196,18 @@ describe('pocketRows', () => {
       'Leaves its group, so it cuts on its own',
       'Other settings change as the cutout editor writes them',
     ]);
+  });
+
+  it("says that a pocket hides or shows with the shape list's own labels, and nothing else", () => {
+    const [hidden, shown] = pocketRows(
+      [
+        { path: 'cutouts.p1', from: pocket, to: { ...pocket, hidden: true } },
+        { path: 'cutouts.p2', from: { ...pocket, hidden: true }, to: { ...pocket, x: 4 } },
+      ],
+      t
+    );
+    expect(hidden.details).toEqual(['Hide (removes the cut)']);
+    expect(shown.details).toEqual(['Show (restores the cut)', 'X position: 2 mm → 4 mm']);
   });
 
   it('says that a removal or a change goes for every copy of a repeat', () => {
@@ -274,6 +387,7 @@ describe('pocketRows', () => {
         { path: 'align.1', from: null, to: { kind: 'align', ids: ['a', 'b'], mode: 'middleY' } },
         { path: 'distribute.1', from: null, to: { kind: 'distribute', ids: [], axis: 'vertical' } },
         { path: 'center.1', from: null, to: { kind: 'center', axis: 'both' } },
+        { path: 'flip.1', from: null, to: { kind: 'flip', ids: ['a'], axis: 'horizontal' } },
         {
           path: 'fit.1',
           from: null,
@@ -300,6 +414,7 @@ describe('pocketRows', () => {
       ['align.1', 'Center vertically', []],
       ['distribute.1', 'Distribute vertically', []],
       ['center.1', 'Center in bin', []],
+      ['flip.1', 'Flip horizontal', []],
       ['fit.1', 'Auto-arrange', ['Smallest bin: 2 × 1.5 units']],
       ['applyFix.1', 'Leave 1.2 mm', []],
       ['applyFix.2', 'Remove thin islands', []],

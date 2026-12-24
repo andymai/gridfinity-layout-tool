@@ -1,14 +1,24 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { useDesignerStore } from '@/features/bin-designer/store';
 import { act, renderHook } from '@testing-library/react';
-import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
+import { Box3, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import {
   canvasView,
   copyPreviewViewToLive,
+  isCanvasOnTop,
   visibleCanvasView,
   type CanvasRole,
 } from './canvasViews';
+import { DEFAULT_CUT } from '@/shared/components/preview/cutView/cutPlacement';
+import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
+import { viewDirection, type CameraDirection } from '@/shared/utils/cameraPresets';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
+import { useLabsStore } from '@/core/store/labs';
+import type { CanvasViewState } from './useCanvasViewState';
 import { useCanvasViewState } from './useCanvasViewState';
+
+vi.mock('@/shared/analytics/posthog/editorEvents', () => ({ trackViewToolUsed: vi.fn() }));
 
 function controlsFor(camera: PerspectiveCamera | OrthographicCamera, height = 600) {
   const domElement = document.createElement('canvas');
@@ -21,20 +31,39 @@ function controlsFor(camera: PerspectiveCamera | OrthographicCamera, height = 60
   } as unknown as OrbitControlsType;
 }
 
-function renderView(role: CanvasRole, framedDistance: number, controls: OrbitControlsType) {
-  const moveToPreset = vi.fn();
+const SHOWN = new Box3(new Vector3(-21, -21, 0), new Vector3(21, 21, 90));
+const MIDDLE: CameraDirection = [0, 0, 20];
+
+function renderView(
+  role: CanvasRole,
+  framedDistance: number,
+  controls: OrbitControlsType,
+  slowly = false
+) {
+  const moveToView = vi.fn();
+  const heading = (): CameraDirection | null => {
+    const move = moveToView.mock.lastCall;
+    return slowly && move ? viewDirection(move[0]) : null;
+  };
+  const zoomToFit = vi.fn();
   const stopFraming = vi.fn();
-  const view = renderHook(() =>
-    useCanvasViewState({
-      role,
-      controlsRef: { current: controls },
-      invalidateRef: { current: vi.fn() },
-      stopFramingRef: { current: stopFraming },
-      framedDistance,
-      moveToPreset,
-    })
+  const view = renderHook(
+    ({ framingTarget }) =>
+      useCanvasViewState({
+        role,
+        controlsRef: { current: controls },
+        invalidateRef: { current: vi.fn() },
+        stopFramingRef: { current: stopFraming },
+        framedDistance,
+        framingTarget,
+        shownBox: () => SHOWN,
+        moveToView,
+        zoomToFit,
+        heading,
+      }),
+    { initialProps: { framingTarget: MIDDLE } }
   );
-  return { ...view, moveToPreset, stopFraming };
+  return { ...view, moveToView, zoomToFit, stopFraming };
 }
 
 describe('canvas view handoff', () => {
@@ -52,6 +81,8 @@ describe('canvas view handoff', () => {
       live.result.current.toggleXray();
       live.result.current.toggleProjection();
       live.result.current.setLidOffsetMm(12);
+      live.result.current.toggleCut();
+      live.result.current.moveCut(12.5);
     });
 
     const preview = renderView('preview', 200, controlsFor(new PerspectiveCamera()));
@@ -61,6 +92,10 @@ describe('canvas view handoff', () => {
     expect(preview.result.current.xray).toBe(true);
     expect(preview.result.current.projection).toBe('orthographic');
     expect(preview.result.current.lidOffsetMm).toBe(12);
+    expect(preview.result.current.cutView).toMatchObject({
+      on: true,
+      placement: { offsetMm: 12.5 },
+    });
     expect(initialView?.framedDistance).toBe(200);
     expect(initialView?.pose?.position).toEqual([120, -80, 90]);
     expect(initialView?.pose?.target).toEqual([0, 0, 20]);
@@ -72,6 +107,21 @@ describe('canvas view handoff', () => {
     expect(preview.result.current.initialView).toBeNull();
     expect(preview.result.current.projection).toBe('perspective');
     expect(preview.result.current.activePreset).toBe('isometric');
+  });
+
+  it('hands back what a view of the other projection looks at', () => {
+    const live = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    unmounts.push(live.unmount);
+    const controls = controlsFor(new PerspectiveCamera());
+    controls.target.set(15, 5, 40);
+    const preview = renderView('preview', 200, controls);
+    unmounts.push(preview.unmount);
+    act(() => preview.result.current.toggleProjection());
+
+    act(() => copyPreviewViewToLive());
+
+    expect(live.result.current.projection).toBe('orthographic');
+    expect(live.result.current.orbitTarget).toEqual([15, 5, 40]);
   });
 
   it('hands the view back to the live canvas, framed for the live design', () => {
@@ -133,7 +183,10 @@ describe('canvas view handoff', () => {
     unmounts.push(live.unmount);
     expect(visibleCanvasView()).toBe(canvasView('live'));
 
+    expect(isCanvasOnTop('live')).toBe(true);
+
     const preview = renderView('preview', 100, controlsFor(new PerspectiveCamera()));
+    expect([isCanvasOnTop('live'), isCanvasOnTop('preview')]).toEqual([false, true]);
     act(() => visibleCanvasView()?.commands.toggleXray());
     expect(preview.result.current.xray).toBe(true);
     expect(live.result.current.xray).toBe(false);
@@ -146,9 +199,226 @@ describe('canvas view handoff', () => {
     const live = renderView('live', 100, controlsFor(new PerspectiveCamera()));
     unmounts.push(live.unmount);
     act(() => live.result.current.setCameraPreset('top'));
-    expect(live.moveToPreset).toHaveBeenCalledWith('top');
+    expect(live.moveToView).toHaveBeenCalledWith('top');
     expect(live.result.current.activePreset).toBe('top');
-    act(() => live.result.current.handleOrbitStart());
+    act(() => {
+      live.result.current.turnEvents.onStart();
+      live.result.current.turnEvents.onChange();
+    });
     expect(live.result.current.activePreset).toBeNull();
+  });
+
+  it('turns to a side that has no key, around the model as it is shown', () => {
+    const live = renderView('live', 100, controlsFor(new PerspectiveCamera()));
+    unmounts.push(live.unmount);
+    act(() => live.result.current.turnToSide([0, 1, 0]));
+    expect(live.moveToView).toHaveBeenCalledWith([0, 1, 0], SHOWN);
+    expect(live.result.current.activePreset).toBeNull();
+  });
+
+  it('shows one look at a time with editing on the model, and both without', () => {
+    const live = renderView('live', 100, controlsFor(new PerspectiveCamera()));
+    unmounts.push(live.unmount);
+    const looks = () => [live.result.current.xray, live.result.current.wireframe];
+    act(() => live.result.current.toggleXray());
+    act(() => live.result.current.toggleWireframe());
+    expect(looks()).toEqual([true, true]);
+
+    act(() => {
+      useLabsStore.getState().enableFeature('model_editing');
+    });
+    act(() => live.result.current.toggleXray());
+    expect(looks()).toEqual([false, false]);
+    act(() => live.result.current.toggleWireframe());
+    expect(looks()).toEqual([false, true]);
+    act(() => live.result.current.toggleXray());
+    expect(looks()).toEqual([true, false]);
+    act(() => live.result.current.setLook('lines'));
+    expect(looks()).toEqual([false, true]);
+    act(() => live.result.current.setLook('solid'));
+    expect(looks()).toEqual([false, false]);
+    act(() => {
+      useLabsStore.getState().disableFeature('model_editing');
+    });
+  });
+});
+
+describe('view tool events', () => {
+  it('names the tool that was used, and tells a reset from a view', () => {
+    const { result, unmount } = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    vi.mocked(trackViewToolUsed).mockClear();
+    act(() => {
+      result.current.resetView();
+      result.current.setCameraPreset('isometric');
+      result.current.toggleWireframe();
+      result.current.separateFeet(4);
+    });
+    expect(vi.mocked(trackViewToolUsed).mock.calls).toEqual([
+      ['designer', 'reset'],
+      ['designer', 'camera_preset'],
+      ['designer', 'wireframe'],
+      ['designer', 'parts_apart'],
+    ]);
+    unmount();
+  });
+
+  it('counts nothing when a canvas takes over the view of another', () => {
+    const live = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    const preview = renderView('preview', 200, controlsFor(new PerspectiveCamera()));
+    vi.mocked(trackViewToolUsed).mockClear();
+    act(() => copyPreviewViewToLive());
+    expect(trackViewToolUsed).not.toHaveBeenCalled();
+    preview.unmount();
+    live.unmount();
+  });
+
+  it('does not count the reset that turning on a lid or a rest makes', () => {
+    const { result, unmount } = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    vi.mocked(trackViewToolUsed).mockClear();
+    act(() => {
+      result.current.setLidOffsetMm(12);
+      result.current.setRestOffsetMm(3);
+    });
+    expect(result.current.lidOffsetMm).toBe(12);
+    expect(trackViewToolUsed).not.toHaveBeenCalled();
+    unmount();
+  });
+});
+
+describe('starting view', () => {
+  it('counts the Reset button, and not a double-tap', () => {
+    vi.mocked(trackViewToolUsed).mockClear();
+    const { result, moveToView } = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+
+    act(() => result.current.showStartingView());
+    expect(moveToView).toHaveBeenLastCalledWith('isometric');
+    expect(trackViewToolUsed).not.toHaveBeenCalled();
+
+    act(() => result.current.resetView());
+    expect(vi.mocked(trackViewToolUsed).mock.calls).toEqual([['designer', 'reset']]);
+  });
+});
+
+describe('is at the starting view', () => {
+  const starts = () => {
+    const { result } = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    expect(result.current.isStartingView).toBe(true);
+    return result;
+  };
+
+  it.each<[string, (view: CanvasViewState) => void]>([
+    ['a turn by hand', ({ turnEvents }) => (turnEvents.onStart(), turnEvents.onChange())],
+    ['a SpaceMouse', ({ leaveView }) => leaveView()],
+    ['Fit to view, which can zoom', ({ fitView }) => fitView()],
+    ['the same corner around a raised lid', ({ turnToCubeView }) => turnToCubeView('isometric')],
+    ['another side', ({ setCameraPreset }) => setCameraPreset('top')],
+    ['a cut', ({ toggleCut }) => toggleCut()],
+    ['a hidden lid', () => useDesignerStore.getState().setHiddenParts(['lid'])],
+  ])('until %s, and again after a reset', (_, move) => {
+    const view = starts();
+    act(() => move(view.current));
+    expect(view.current.isStartingView).toBe(false);
+    act(() => view.current.resetView());
+    expect(view.current.isStartingView).toBe(true);
+  });
+
+  it('or a preview that opens with the view of a turned one is not', () => {
+    const live = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    act(() => live.result.current.fitView());
+    const preview = renderView('preview', 200, controlsFor(new PerspectiveCamera()));
+    expect(preview.result.current.isStartingView).toBe(false);
+  });
+});
+
+describe('view cube and fit', () => {
+  it('turns to what is clicked, names only a preset, and keeps the cut', () => {
+    const { result, moveToView, unmount } = renderView(
+      'live',
+      200,
+      controlsFor(new PerspectiveCamera())
+    );
+    act(() => result.current.toggleCut());
+    act(() => result.current.turnToCubeView([1, 0, 0]));
+    expect(moveToView).toHaveBeenLastCalledWith([1, 0, 0], SHOWN);
+    expect(result.current.activePreset).toBeNull();
+    act(() => result.current.turnToCubeView('top'));
+    expect(result.current.activePreset).toBe('top');
+    expect(result.current.cutView.on).toBe(true);
+    unmount();
+  });
+
+  it('gives the camera of the other projection what this one looks at', () => {
+    const controls = controlsFor(new PerspectiveCamera());
+    const { result, rerender, unmount } = renderView('live', 200, controls);
+    expect(result.current.orbitTarget).toEqual(MIDDLE);
+    controls.target.set(0, 0, 55);
+    act(() => result.current.toggleProjection());
+    expect(result.current.orbitTarget).toEqual([0, 0, 55]);
+    rerender({ framingTarget: [...MIDDLE] });
+    expect(result.current.orbitTarget, 'an edit that moves nothing').toEqual([0, 0, 55]);
+    rerender({ framingTarget: [21, 0, 20] });
+    expect(result.current.orbitTarget).toEqual([21, 0, 20]);
+    unmount();
+  });
+
+  it('fits without a turn, so the view keeps its name', () => {
+    const view = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    vi.mocked(trackViewToolUsed).mockClear();
+    act(() => view.result.current.fitView());
+    expect(view.zoomToFit.mock.calls).toEqual([[SHOWN]]);
+    expect(view.moveToView).not.toHaveBeenCalled();
+    expect(view.result.current.activePreset).toBe('isometric');
+    expect(vi.mocked(trackViewToolUsed).mock.calls).toEqual([['designer', 'fit_view']]);
+    view.unmount();
+  });
+});
+
+describe('cut view', () => {
+  it('turns back to the face when the other half is undone on the way', () => {
+    const camera = new PerspectiveCamera();
+    camera.position.set(0, -120, 80);
+    const { result, moveToView, unmount } = renderView('live', 200, controlsFor(camera), true);
+    act(() => result.current.toggleCut());
+    act(() => result.current.placeCut({ ...DEFAULT_CUT, flipped: true }));
+    act(() => result.current.placeCut(DEFAULT_CUT));
+    expect(moveToView.mock.calls.map(([view]) => view)).toEqual([[0.6, 0.6, 0.5], 'isometric']);
+    expect(result.current.activePreset).toBe('isometric');
+    unmount();
+  });
+
+  it('leaves a view alone that is on its way and shows the face', () => {
+    const { result, moveToView, unmount } = renderView(
+      'live',
+      200,
+      controlsFor(new PerspectiveCamera()),
+      true
+    );
+    act(() => result.current.setCameraPreset('front'));
+    act(() => result.current.toggleCut());
+    expect(moveToView).toHaveBeenCalledOnce();
+    expect(result.current.activePreset).toBe('front');
+    unmount();
+  });
+
+  it('ends with Reset, and forgets where it was', () => {
+    const view = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    act(() => {
+      view.result.current.pressCut();
+      view.result.current.placeCut({ axis: 'z', offsetMm: 4, flipped: true });
+    });
+    expect(view.result.current.cutView).toMatchObject({ on: true, panelOpen: true });
+    act(() => view.result.current.resetView());
+    expect(view.result.current.cutView).toEqual(NO_CUT);
+    view.unmount();
+  });
+
+  it('stays while its settings close, and turns off on its own', () => {
+    const view = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    act(() => view.result.current.toggleCut());
+    act(() => view.result.current.closeCutPanel());
+    expect(view.result.current.cutView).toMatchObject({ on: true, panelOpen: false });
+    act(() => view.result.current.turnCutOff());
+    expect(view.result.current.cutView.on).toBe(false);
+    view.unmount();
   });
 });

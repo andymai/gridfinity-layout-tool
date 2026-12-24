@@ -145,6 +145,44 @@ describe('AskAiAnswer', () => {
     expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
   });
 
+  it('shows the Applied row and its Undo in place of the card while the result of Apply waits', () => {
+    const history = useHistoryStore.getState();
+    history.clear();
+    history.push(createTestLayout(), 'layout.applyChangeSet');
+    useAskAiDecisions.setState({ decisions: {} });
+    const call = {
+      id: 'c',
+      kind: 'change' as const,
+      title: 'Spice drawer',
+      preview: null,
+      data: {},
+      unavailable: false,
+    };
+    const sending = { pending: {}, messages: [], calls: [call], state: 'sending' as const };
+    const change = {
+      id: 'c',
+      kind: 'change' as const,
+      state: 'waiting' as const,
+      label: 'Spice drawer',
+    };
+    const waiting = exchange({ text: '', status: 'asking', request: sending, steps: [change] });
+    const { rerender } = render(<AskAiAnswer {...props} exchange={waiting} />);
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    expect(screen.queryByRole('region', { name: 'Applied' })).not.toBeInTheDocument();
+
+    useAskAiDecisions
+      .getState()
+      .record(
+        'c',
+        { outcome: 'applied', summary: 'Spice drawer' },
+        useHistoryStore.getState().past.at(-1)
+      );
+    rerender(<AskAiAnswer {...props} exchange={{ ...waiting }} />);
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Applied' })).toHaveTextContent('Spice drawer');
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+  });
+
   it('tags the question with its tool once the chat spans tools', () => {
     const { rerender } = render(
       <AskAiAnswer {...props} exchange={exchange({ page: 'app/designer' })} />
@@ -262,6 +300,8 @@ describe('AskAiAnswer', () => {
     rerender(rated(-1));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('heading', { name: 'What was wrong?' })).toBeNull();
+    // The card took the focus with it, so it goes back to the button that opened the card.
+    expect(screen.getByRole('button', { name: 'Bad answer' })).toHaveFocus();
   });
 
   it('asks nothing about an answer that has no thumbs down, such as one asked again', () => {

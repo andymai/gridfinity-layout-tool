@@ -107,13 +107,12 @@ export function addPocketWalls(
   });
 
   // Wall quads band by band.
-  // Inward-facing winding from inside the pocket: top_{i+1}, top_i, bot_i, bot_{i+1}.
   for (let b = 0; b + 1 < indices.length; b++) {
     const upper = indices[b];
     const lower = indices[b + 1];
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      mb.pushQuad(upper[j], upper[i], lower[i], lower[j]);
+      mb.pushQuad(upper[i], upper[j], lower[j], lower[i]);
     }
   }
 
@@ -141,6 +140,17 @@ export function addPocketWalls(
         const j = (i + 1) % nPts;
         mb.pushTriangle(center, verts[i], verts[j]);
       }
+    }
+  } else {
+    // The pocket narrows on its way down, so the underside reaches further in
+    // than the gussets of the plate face do.
+    const underside = [rings[0].pts, botPts].map((ring) =>
+      ring.map(([x, y]) => mb.pushVertex(x + cx, y + cy, 0, 0, 0, -1))
+    );
+    const [outer, inner] = underside;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      mb.pushQuad(outer[j], outer[i], inner[i], inner[j]);
     }
   }
 }
@@ -175,9 +185,8 @@ export function addOuterWalls(
     botRing[i] = mb.pushVertex(x, y, zBot, 0, 0, 0);
   }
 
-  // CCW from outside: top_i, top_j, bot_j, bot_i.
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
-    mb.pushQuad(topRing[i], topRing[j], botRing[j], botRing[i]);
+    mb.pushQuad(topRing[j], topRing[i], botRing[i], botRing[j]);
   }
 }

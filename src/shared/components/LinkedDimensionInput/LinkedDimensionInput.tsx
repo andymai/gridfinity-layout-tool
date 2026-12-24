@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Button } from '@/design-system';
+import { Button, Tooltip } from '@/design-system';
 import { DeferredNumberInput } from '@/shared/components/DeferredNumberInput';
 
 export interface LinkedDimensionInputProps {
@@ -85,31 +85,34 @@ export function LinkedDimensionInput({
   const iconSize = isCompact ? 'w-3 h-3' : 'w-4 h-4';
   const btnClass = `flex-shrink-0 rounded border border-stroke-subtle text-content-secondary hover:text-content hover:bg-surface-hover hover:border-stroke transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${isCompact ? 'p-0.5' : 'p-1'}`;
 
+  const linkLabel = showSingleInput ? unlinkAriaLabel : linkAriaLabel;
   const linkButton = (
-    <Button
-      type="button"
-      variant="ghost"
-      touchTarget={false}
-      onClick={handleToggleLink}
-      className={btnClass}
-      aria-label={showSingleInput ? unlinkAriaLabel : linkAriaLabel}
-    >
-      <svg
-        className={iconSize}
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
+    <Tooltip content={linkLabel}>
+      <Button
+        type="button"
+        variant="ghost"
+        touchTarget={false}
+        onClick={handleToggleLink}
+        className={btnClass}
+        aria-label={linkLabel}
       >
-        {showSingleInput ? (
-          <path d={LINK_ICON} />
-        ) : (
-          UNLINK_ICON_PATHS.map((d) => <path key={d} d={d} />)
-        )}
-      </svg>
-    </Button>
+        <svg
+          className={iconSize}
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          {showSingleInput ? (
+            <path d={LINK_ICON} />
+          ) : (
+            UNLINK_ICON_PATHS.map((d) => <path key={d} d={d} />)
+          )}
+        </svg>
+      </Button>
+    </Tooltip>
   );
 
   if (showSingleInput) {

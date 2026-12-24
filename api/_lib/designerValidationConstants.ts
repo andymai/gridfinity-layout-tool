@@ -25,13 +25,10 @@ export const CONSTRAINTS = {
   SOCKET_HEIGHT: 4.75,
   DEFAULT_HEIGHT_UNIT_MM: 7,
   MAX_HEIGHT: 50,
-  // Cutout fill level: how far the solid surface sits below the rim (mm). A
-  // static bound for API payloads, matching MAX_LABEL_TAB_HEIGHT's reasoning
-  // (ceiling 350 = MAX_HEIGHT * 7mm heightUnitMm), because heightUnitMm is
-  // allowlisted but not range-checked. The client clamps to the actual wall
-  // height; this only has to stop a NaN or an absurd number reaching the
-  // generator, where it becomes `wallHeight - topOffset`.
-  MAX_TOP_OFFSET_MM: 350,
+  // Bounds each value that the app limits to the bin's own wall height, which
+  // the server does not work out: the cutout fill, the dividers, the color bands.
+  MAX_WALL_HEIGHT_MM: 1100,
+  MAX_DIVIDER_OFFSET_MM: 3000,
   // Mirrors MAX_CUTOUT_LEAN_DEG in src/features/bin-designer/types/cutout.ts.
   // The client clamps at read time too; this stops a NaN or an absurd angle
   // reaching tan() in the generator's tool-extension math.
@@ -85,10 +82,9 @@ export const CONSTRAINTS = {
   MAX_LABEL_TAB_WIDTH: 100, // %
   // Label tab height is the Z of the shelf top above the cavity floor (mm).
   // Static bounds for API payloads — the client's UI uses a dynamic max
-  // tied to the current bin's interior height. Floor (9) = MIN_LABEL_TAB_DEPTH + 1;
-  // ceiling (450) = MAX_HEIGHT * 7mm (heightUnitMm) + MAX_EXTRA_WALL_HEIGHT.
+  // tied to the current bin's interior height. Floor (9) = MIN_LABEL_TAB_DEPTH + 1.
   MIN_LABEL_TAB_HEIGHT: 9,
-  MAX_LABEL_TAB_HEIGHT: 450,
+  MAX_LABEL_TAB_HEIGHT: 1100,
   // Inset moves the tab inward from its anchor wall.
   MIN_LABEL_TAB_INSET: 0,
   MAX_LABEL_TAB_INSET: 100,
@@ -99,8 +95,6 @@ export const CONSTRAINTS = {
   MIN_LABEL_SOCKET_TAB_DEPTH: 14,
   LABEL_PLATE_FIT_OFFSET_MIN: -0.2,
   LABEL_PLATE_FIT_OFFSET_MAX: 0.5,
-  MAGNET_MIN_DEPTH: 2.0,
-  MAGNET_MAX_DEPTH: 4.0,
   // Exterior-wall collar — mirrors client
   // MIN/MAX_EXTRA_WALL_HEIGHT so a crafted share can't smuggle a runaway
   // wall height into the BREP worker.
@@ -116,6 +110,10 @@ export const CONSTRAINTS = {
   // lid cutout is a boolean op against the plate, and nothing about a lid bounds
   // how many a payload can carry the way a cavity bounds the interior array.
   MAX_LID_CUTOUTS: 24,
+  // Mirrors `MAX_RAISED_SHAPES` in `src/features/bin-designer/types/raisedShape.ts`.
+  MAX_RAISED_SHAPES: 64,
+  LID_MATE_CLEARANCE_MIN_MM: 0,
+  LID_MATE_CLEARANCE_MAX_MM: 0.3,
   MAX_PAYLOAD_BYTES: 100_000, // 100KB max for designer shares
   // Mesh imprint assets (STL import). These mirror the client caps in
   // `src/shared/generation/meshAsset.ts` — keep in sync. Designs carrying

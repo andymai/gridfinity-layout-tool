@@ -5,6 +5,7 @@ import {
   UNAVAILABLE_CONTENT,
   clientRun,
   clientToolsFor,
+  photoScaleOf,
 } from './clientTools.js';
 import {
   CHANGES_DECLINED,
@@ -225,22 +226,31 @@ describe('the design and baseplate reads, for the app door only', () => {
   it('keeps the docs door as it was and lists the reads last on the app door', () => {
     expect(names('docs')).not.toContain('read_my_design');
     expect(names('docs')).not.toContain('read_my_baseplate');
-    expect(names('app').slice(-10)).toEqual([
+    expect(names('app').slice(-17)).toEqual([
       'propose_changes',
       'list_my_designs',
       'read_my_design',
       'read_my_baseplate',
       'read_my_cutouts',
+      'find_build_cause',
       'read_photo_outlines',
       'propose_baseplate_changes',
       'propose_design_changes',
       'propose_cutout_changes',
       'propose_appearance_changes',
+      'rename_item',
+      'manage_item',
+      'open_export',
+      'open_copy_settings',
+      'see_preview',
+      'see_layout',
     ]);
     expect(names('docs')).not.toContain('propose_appearance_changes');
     expect(clientToolsFor('app').get('propose_appearance_changes')?.kind).toBe('change');
     expect(names('docs')).not.toContain('read_my_cutouts');
     expect(names('docs')).not.toContain('read_photo_outlines');
+    expect(clientToolsFor('docs').has('find_build_cause')).toBe(false);
+    expect(clientToolsFor('app').get('find_build_cause')?.kind).toBe('yours');
     expect(clientToolsFor('docs').has('read_photo_outlines')).toBe(false);
     expect(names('docs')).not.toContain('propose_cutout_changes');
     expect(clientToolsFor('docs').has('propose_cutout_changes')).toBe(false);
@@ -252,6 +262,29 @@ describe('the design and baseplate reads, for the app door only', () => {
     );
     expect(clientToolsFor('docs').has('read_my_design')).toBe(false);
     expect(clientToolsFor('app').has('read_my_design')).toBe(true);
+  });
+
+  it('gives a refused arrangement the two-card way to make room, and a refused pocket one card', () => {
+    const refused = {
+      outcome: 'refused',
+      path: 'fit.1',
+      reason: 'The bin needs 3 x 3 grid units, and this tool does not resize the bin.',
+      room: [
+        { path: 'width', value: 3 },
+        { path: 'depth', value: 3 },
+      ],
+    };
+    const words = (set: { path: string; value: unknown }[]): string | undefined =>
+      clientRun(
+        appTool('propose_cutout_changes'),
+        { summary: 'Pack', set },
+        { callId: 'c', status: 'shared', data: refused }
+      )?.content;
+    expect(words([{ path: 'fit.1', value: {} }])).toContain('So the room takes two cards');
+    expect(words([{ path: 'fit.1', value: {} }])).not.toContain('one card');
+    expect(words([{ path: 'new.1', value: {} }])).toContain(
+      'so the reader applies both from one card'
+    );
   });
 
   it('writes a design as framed JSON, with what was cut and left out', () => {
@@ -290,6 +323,10 @@ describe('the design and baseplate reads, for the app door only', () => {
     expect(described('read_photo_outlines')).toContain(
       "or on its GPU server when the reader's setting allows that"
     );
+    expect(described('read_photo_outlines')).toContain(
+      'Give known when the reader gives the real size of one tool, or when a read says that its scale is wrong'
+    );
+    expect(described('read_photo_outlines')).toContain('"known"');
     expect(described('propose_cutout_changes')).toContain(
       'A new pocket of shape path with a trace id from read_photo_outlines'
     );
@@ -370,6 +407,60 @@ describe('the design and baseplate reads, for the app door only', () => {
       content:
         'The app could not trace the photo in this browser. Ask the reader for the sizes of the tool.',
     });
+  });
+
+  it('takes the scale facts of the last photo read of a turn from its validated result', () => {
+    const tool = {
+      id: 't1',
+      longPx: 400,
+      shortPx: 130,
+      longMm: 10_000,
+      shortMm: 3250,
+      box: [12, 40, 58, 62],
+      holes: 0,
+    };
+    const photo = {
+      widthPx: 1280,
+      heightPx: 960,
+      scale: { kind: 'card', box: [30, 40, 45, 50] },
+      tools: [tool],
+      found: 1,
+    };
+    const call = (id: string, name = 'read_photo_outlines') => [
+      { type: 'text', text: 'Reading the photo.' },
+      { type: 'tool_use', id, name, input: {} },
+    ];
+    const shared = (callId: string, data: unknown) => ({
+      callId,
+      status: 'shared' as const,
+      data,
+    });
+
+    expect(photoScaleOf([call('a')], [shared('a', { photo })])).toEqual({
+      kind: 'card',
+      box: [30, 40, 45, 50],
+      mmPerPx: 25,
+      capped: 1,
+      wrong: true,
+    });
+    expect(
+      photoScaleOf(
+        [call('a'), call('b')],
+        [
+          shared('a', { photo }),
+          shared('b', { photo: { ...photo, tools: [{ ...tool, longMm: 100, shortMm: 32.5 }] } }),
+        ]
+      )
+    ).toMatchObject({ mmPerPx: 0.25, capped: 0, wrong: false });
+    expect(photoScaleOf([call('a')], [shared('a', { photo: { ...photo, note: 'x' } })])).toBe(
+      undefined
+    );
+    expect(photoScaleOf([call('a')], [shared('a', { photo: null, missing: 'noPhoto' })])).toBe(
+      undefined
+    );
+    expect(photoScaleOf([call('a')], [{ callId: 'a', status: 'declined' }])).toBe(undefined);
+    expect(photoScaleOf([call('a', 'read_my_layout')], [shared('a', { photo })])).toBe(undefined);
+    expect(photoScaleOf([], [])).toBe(undefined);
   });
 
   it('refuses settings past their bounds', () => {
@@ -488,6 +579,20 @@ describe('propose_cutout_changes, the act on the pockets of the open design', ()
       content: CUTOUT_CHANGES_UNAVAILABLE,
     });
   });
+  it('tells the model of raised shapes for a call on the raised board, with no word of a solid bin', () => {
+    if (!pockets) throw new Error('no propose_cutout_changes');
+    const raised = { ...input, board: 'raised' };
+    const applied = clientRun(pockets, raised, {
+      callId: 'c',
+      status: 'shared',
+      data: { outcome: 'applied', added: 1, changed: 0, removed: 0 },
+    })?.content;
+    expect(applied).toContain('applied the raised shape changes ("Add a pocket"): 1 added');
+    expect(applied).toContain('to see the raised shapes as they are now');
+    expect(CUTOUT_CHANGES_UNAVAILABLE).not.toContain('solid');
+    expect(CUTOUT_CHANGES_DECLINED).not.toContain('pocket');
+  });
+
   it('names the smaller bin that a fit leaves, as a design change the reader can ask for', () => {
     if (!pockets) throw new Error('no propose_cutout_changes');
     const room = [
@@ -555,5 +660,216 @@ describe('propose_cutout_changes, the act on the pockets of the open design', ()
     ]) {
       expect(run(bad), JSON.stringify(bad)).toBeNull();
     }
+  });
+});
+
+describe('rename_item, the rename of a saved item on this device', () => {
+  const corpus = { version: 'test', map: '', pages: {} };
+  const input = { kind: 'design', id: 'd1', name: 'Vice Grips 5' };
+
+  it('is a change of the app door only, with the input of the MCP tool', () => {
+    const listed = toolDefinitions(corpus, true, 'app').find(
+      (tool) => 'name' in tool && tool.name === 'rename_item'
+    );
+    expect(listed && 'input_schema' in listed ? listed.input_schema.required : null).toEqual([
+      'kind',
+      'id',
+      'name',
+    ]);
+    expect(clientToolsFor('app').get('rename_item')?.kind).toBe('change');
+    expect(clientToolsFor('docs').has('rename_item')).toBe(false);
+    const names = toolDefinitions(corpus, true, 'docs').map((t) => ('name' in t ? t.name : ''));
+    expect(names).not.toContain('rename_item');
+  });
+
+  it('writes both names after Apply, and refuses a result past its schema', () => {
+    const tool = APP_CLIENT_TOOLS.get('rename_item');
+    if (!tool) throw new Error('no rename_item');
+    const data = { outcome: 'applied', kind: 'design', from: 'Vice Grips', to: 'Vice Grips 5' };
+    const run = clientRun(tool, input, { callId: 'c', status: 'shared', data });
+    expect(run?.content).toContain('"Vice Grips" to "Vice Grips 5"');
+    expect(
+      clientRun(tool, input, {
+        callId: 'c',
+        status: 'shared',
+        data: { ...data, to: 'x'.repeat(101) },
+      })
+    ).toBeNull();
+    expect(clientRun(tool, input, { callId: 'c', status: 'declined' })?.content).toContain(
+      'chose not to rename'
+    );
+  });
+});
+
+describe('manage_item, the saved items of this device', () => {
+  it('is a change of the app door only, and says what is open after it', () => {
+    expect(clientToolsFor('docs').has('manage_item')).toBe(false);
+    const tool = clientToolsFor('app').get('manage_item');
+    if (!tool) throw new Error('no manage_item');
+    expect(tool.kind).toBe('change');
+    const input = { action: 'open', kind: 'layout', id: 'garage' };
+    const data = { outcome: 'applied', ...input, name: 'Garage' };
+    expect(clientRun(tool, input, { callId: 'c', status: 'shared', data })?.content).toContain(
+      'opened the layout "Garage"'
+    );
+    const gone = { ...data, action: 'delete', more: [{ kind: 'design', name: 'Vice' }] };
+    expect(
+      clientRun(tool, input, { callId: 'c', status: 'shared', data: gone })?.content
+    ).toContain('deleted the layout "Garage"; the saved design "Vice"');
+    const long = { ...data, name: 'x'.repeat(201) };
+    expect(clientRun(tool, input, { callId: 'c', status: 'shared', data: long })).toBeNull();
+  });
+});
+
+describe('open_export, the export window of the open design', () => {
+  const corpus = { version: 'test', map: '', pages: {} };
+  const input = { kind: 'design', format: '3mf' };
+
+  it('is a change of the app door only', () => {
+    const listed = toolDefinitions(corpus, true, 'app').find(
+      (tool) => 'name' in tool && tool.name === 'open_export'
+    );
+    expect(listed && 'input_schema' in listed ? listed.input_schema.required : null).toEqual([
+      'kind',
+    ]);
+    expect(clientToolsFor('app').get('open_export')?.kind).toBe('change');
+    expect(clientToolsFor('docs').has('open_export')).toBe(false);
+    const names = toolDefinitions(corpus, true, 'docs').map((t) => ('name' in t ? t.name : ''));
+    expect(names).not.toContain('open_export');
+  });
+
+  it('says what opened and that nothing downloaded, and refuses a result past its schema', () => {
+    const tool = APP_CLIENT_TOOLS.get('open_export');
+    if (!tool) throw new Error('no open_export');
+    const data = {
+      outcome: 'opened',
+      kind: 'design',
+      name: 'Screw bin',
+      format: '3mf',
+      split: true,
+    };
+    const run = clientRun(tool, input, { callId: 'c', status: 'shared', data });
+    expect(run?.content).toContain('"Screw bin" with 3MF set, to print in pieces');
+    expect(run?.content).toContain('Do not say that the file downloaded.');
+    const plates = { ...data, kind: 'labelPlates', split: null, plates: 3 };
+    expect(
+      clientRun(tool, input, { callId: 'c', status: 'shared', data: plates })?.content
+    ).toContain('Its 3 label plates download with the Download label plates button');
+    expect(
+      clientRun(tool, input, {
+        callId: 'c',
+        status: 'shared',
+        data: { ...data, name: 'x'.repeat(101) },
+      })
+    ).toBeNull();
+    expect(clientRun(tool, input, { callId: 'c', status: 'declined' })?.content).toContain(
+      'chose not to open the export window'
+    );
+  });
+
+  it('says what the layout ZIP holds and how the baseplate prints', () => {
+    const tool = APP_CLIENT_TOOLS.get('open_export');
+    if (!tool) throw new Error('no open_export');
+    const text = (data: Record<string, unknown>): string =>
+      clientRun(tool, { kind: data.kind }, { callId: 'c', status: 'shared', data })?.content ?? '';
+    const layout = {
+      outcome: 'opened',
+      kind: 'layout',
+      name: 'Kitchen',
+      format: 'stl',
+      split: null,
+    };
+    expect(text({ ...layout, bins: 5, skipped: 0 })).toContain(
+      'the print files of the saved designs that its 5 linked bins use, and the baseplate.'
+    );
+    expect(text({ ...layout, bins: 5, skipped: 2 })).toContain(
+      '2 bins link to no saved design, so the ZIP leaves them out.'
+    );
+    const plate = { ...layout, kind: 'baseplate', format: '3mf' };
+    expect(text({ ...plate, split: true })).toContain(
+      'the baseplate of the layout "Kitchen" with 3MF set, to print in pieces'
+    );
+    expect(text({ ...plate, stacked: true })).toContain('to print the plates stacked');
+    expect(text({ ...plate, stacked: false })).toBe('');
+  });
+
+  it('says how many saved designs the window holds, and what a set of sizes leaves out', () => {
+    const tool = APP_CLIENT_TOOLS.get('open_export');
+    if (!tool) throw new Error('no open_export');
+    const text = (data: Record<string, unknown>): string =>
+      clientRun(tool, { kind: data.kind }, { callId: 'c', status: 'shared', data })?.content ?? '';
+    const designs = { outcome: 'opened', kind: 'designs', name: '', format: 'stl', split: null };
+    expect(text({ ...designs, designs: 4, skipped: 0 })).toContain(
+      'the export window of 4 saved designs with STL set.'
+    );
+    expect(text({ ...designs, designs: 4, skipped: 2 })).toContain(
+      'The window leaves out 2 designs, and names the reason of each.'
+    );
+    const range = { from: 1, to: 3, step: 1 };
+    const sizes = {
+      width: range,
+      depth: range,
+      height: { from: 3, to: 3, step: 1 },
+      bins: 6,
+      turned: 3,
+      unbuildable: 1,
+      cut: 0,
+    };
+    const opened = text({
+      outcome: 'opened',
+      kind: 'design',
+      name: 'Spice',
+      format: '3mf',
+      split: null,
+      sizes,
+    });
+    expect(opened).toContain(
+      'at 6 sizes: width 1 to 3 in steps of 1, depth 1 to 3 in steps of 1 and height 3.'
+    );
+    expect(opened).toContain('3 sizes are turned copies of other sizes in the set');
+    expect(opened).toContain('1 size cannot hold the design.');
+    expect(opened).not.toContain('split to fit');
+    expect(text({ ...designs, designs: 201 })).toBe('');
+  });
+});
+
+describe('open_copy_settings, the Copy settings window of the bin designer', () => {
+  const corpus = { version: 'test', map: '', pages: {} };
+  const input = { toIds: ['b', 'c'] };
+
+  it('is a change of the app door only', () => {
+    const listed = toolDefinitions(corpus, true, 'app').find(
+      (tool) => 'name' in tool && tool.name === 'open_copy_settings'
+    );
+    expect(listed && 'input_schema' in listed ? listed.input_schema.required : null).toEqual([
+      'toIds',
+    ]);
+    expect(clientToolsFor('app').get('open_copy_settings')?.kind).toBe('change');
+    expect(clientToolsFor('docs').has('open_copy_settings')).toBe(false);
+    const names = toolDefinitions(corpus, true, 'docs').map((t) => ('name' in t ? t.name : ''));
+    expect(names).not.toContain('open_copy_settings');
+  });
+
+  it('says what the window copies and that nothing changed, and refuses a result past its schema', () => {
+    const tool = APP_CLIENT_TOOLS.get('open_copy_settings');
+    if (!tool) throw new Error('no open_copy_settings');
+    const text = (data: Record<string, unknown>): string =>
+      clientRun(tool, input, { callId: 'c', status: 'shared', data })?.content ?? '';
+    const opened = { outcome: 'opened', name: 'Whisks', settings: ['wallThickness', 'magnets'] };
+    expect(text({ ...opened, designs: 2, skips: 0 })).toContain(
+      'to copy wallThickness, magnets from the design "Whisks". It changes 2 of the designs in toIds.'
+    );
+    expect(text({ ...opened, designs: 2, skips: 0 })).toContain(
+      'Do not say that the settings changed.'
+    );
+    // A design that takes no setting is skipped and does not change, so skips can pass designs.
+    const skipped = text({ ...opened, designs: 1, skips: 2 });
+    expect(skipped).toContain('It changes 1 of the designs in toIds.');
+    expect(skipped).toContain('2 of the designs in toIds cannot take every setting');
+    expect(skipped).not.toContain('of them');
+    expect(text({ ...opened, settings: ['walls'], designs: 2, skips: 0 })).toBe('');
+    expect(text({ outcome: 'refused', reason: 'No design changes.' })).toContain(
+      'The app refused to open the Copy settings window: "No design changes."'
+    );
   });
 });

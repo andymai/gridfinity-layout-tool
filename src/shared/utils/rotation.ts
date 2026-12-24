@@ -99,7 +99,7 @@ export function validateRotation(bin: Bin, layout: Layout, maxSearchDistance = 3
  * turning the same way each time, without knowing how the design was drawn.
  */
 export function quarterTurnUpdates(
-  bin: Pick<Bin, 'width' | 'depth' | 'linkedDesignId' | 'pairId' | 'halfTurned'>
+  bin: Pick<Bin, 'width' | 'depth' | 'linkedDesignId' | 'pairId' | 'halfTurned' | 'cellMask'>
 ): Pick<Bin, 'width' | 'depth' | 'halfTurned'> {
   return {
     width: bin.depth,
@@ -148,6 +148,17 @@ function planHalfTurn(bin: Bin, layout: Layout, requiresPlacement: boolean): Bin
     if (!check.valid) return { valid: false, messageKey: ROTATION_BLOCKED_DEFAULT_KEY };
   }
   return { valid: true, updates: { halfTurned }, halfTurnedInPlace: true };
+}
+
+/**
+ * The turn that Rotate gives a bin where no room is checked, such as a ghost
+ * that is not on the grid yet: a half turn for a square design, else a quarter.
+ */
+export function freeTurnUpdates(
+  bin: Pick<Bin, 'width' | 'depth' | 'linkedDesignId' | 'pairId' | 'halfTurned' | 'cellMask'>
+): Partial<Pick<Bin, 'width' | 'depth' | 'halfTurned'>> {
+  if (canHalfTurn(bin) && bin.width === bin.depth) return { halfTurned: !bin.halfTurned };
+  return quarterTurnUpdates(bin);
 }
 
 /**

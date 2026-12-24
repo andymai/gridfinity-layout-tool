@@ -84,6 +84,14 @@ const TROIKA_SDF_INSTANCING_ERROR = 'ANGLE_instanced_arrays not supported';
 const TROIKA_SDF_INSTANCING_FINGERPRINT = 'troika-sdf-instancing-unsupported';
 
 /**
+ * troika-three-text's font resolver throws `new Error(response.statusText)`
+ * when a label-font fetch fails. HTTP/2 responses carry no status text, so the
+ * message is empty and the only stable mark is the chunk that troika ships in.
+ */
+const TROIKA_FONT_FETCH_FINGERPRINT = 'troika-font-data-fetch-failed';
+const TROIKA_SOURCE = /three-render|troika-three-text/;
+
+/**
  * The build target down-levels syntax only, so app code calls ES2022 built-ins
  * (`Object.hasOwn`, `Array.prototype.at`) that browsers from before Chrome 93,
  * Safari 15.4 and Firefox 92 lack. Every exception from such a runtime is the
@@ -114,6 +122,8 @@ const sessionCaptureCounts = new Map<string, number>();
 let chunkLoadCaptured = false;
 let troikaWorkerInitCaptured = false;
 let troikaSdfInstancingCaptured = false;
+let troikaFontFetchCaptured = false;
+let uncaughtWebGLFailureCaptured = false;
 let unsupportedRuntimeCaptured = false;
 
 /** Test seam: clears the per-session capture counters. */
@@ -122,6 +132,8 @@ export function resetSessionCaptureCounts(): void {
   chunkLoadCaptured = false;
   troikaWorkerInitCaptured = false;
   troikaSdfInstancingCaptured = false;
+  troikaFontFetchCaptured = false;
+  uncaughtWebGLFailureCaptured = false;
   unsupportedRuntimeCaptured = false;
 }
 
@@ -384,6 +396,15 @@ export function filterExceptionForPosthog(
     // Detection already unavailable → the boundary handled this and we've
     // captured (or intentionally dropped) the first one; mute the rest.
     if (!detectWebGL().available) return null;
+    // A lost context throws from the render loop on every frame, outside any
+    // React boundary, so detection keeps reading available until the context
+    // guard's grace period ends, or for good when Safari never fires
+    // `webglcontextlost`. The boundary's own capture still goes through: it is
+    // the record that the fallback showed.
+    if (event.properties?.boundary !== 'webgl') {
+      if (uncaughtWebGLFailureCaptured) return null;
+      uncaughtWebGLFailureCaptured = true;
+    }
     event.properties = {
       ...event.properties,
       $exception_fingerprint: WEBGL_CONTEXT_FINGERPRINT,
@@ -414,6 +435,15 @@ export function filterExceptionForPosthog(
     event.properties = {
       ...event.properties,
       $exception_fingerprint: TROIKA_SDF_INSTANCING_FINGERPRINT,
+    };
+  }
+
+  if (primary === '' && TROIKA_SOURCE.test(primarySource)) {
+    if (troikaFontFetchCaptured) return null;
+    troikaFontFetchCaptured = true;
+    event.properties = {
+      ...event.properties,
+      $exception_fingerprint: TROIKA_FONT_FETCH_FINGERPRINT,
     };
   }
 

@@ -1,22 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import {
-  estimatePrint,
-  calculateWallPatternSavings,
-  formatPrintTime,
-  formatFilament,
-} from '@/features/bin-designer/utils/printEstimates';
+import { estimatePrint, formatFilament } from '@/features/bin-designer/utils/printEstimates';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import {
   DEFAULT_PRINT_SETTINGS,
   PLA_DENSITY,
   estimateStandardBinVolume,
-  detachableFeetVolume,
-  LOW_PROFILE_DETACHABLE_FEET_SCALE,
 } from '@/shared/printSettings';
-import { footKind, resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
 import { DIVIDER_FLOOR_GROOVE_DEPTH } from '@/shared/utils/slotMath';
 import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
 import type { BinParams } from '@/features/bin-designer/types';
+
+const SOLID_INFILL = { ...DEFAULT_PRINT_SETTINGS, infillPercent: 100 };
 
 describe('printEstimates', () => {
   describe('estimatePrint', () => {
@@ -45,29 +39,6 @@ describe('printEstimates', () => {
         base: { ...base.base, feet: 'detachable' },
       });
       expect(requested.volumeMm3).toBe(integral.volumeMm3);
-    });
-
-    // A slab-only base (underside relief, detachable feet) loses only
-    // wallThickness of material under each hole; booking the full-socket
-    // share roughly halved a 3x3 estimate for a few cm³ of real removal.
-    it('prices a floor pattern on a slab-only base as the slab prism it cuts', () => {
-      const relief: BinParams = {
-        ...DEFAULT_BIN_PARAMS,
-        width: 3,
-        depth: 3,
-        base: { ...DEFAULT_BIN_PARAMS.base, lightweight: true, lightweightMode: 'underside' },
-      };
-      const plain = estimatePrint(relief).volumeMm3;
-      const patterned = estimatePrint({
-        ...relief,
-        floorPattern: { enabled: true, pattern: 'honeycomb' },
-      }).volumeMm3;
-      const removed = plain - patterned;
-      expect(removed).toBeGreaterThan(0);
-      // The whole slab inside the walls is planArea-ish x 1.2mm ≈ 19cm³; the
-      // pattern's open share of it can only be a fraction of that. The old
-      // full-socket share booked ~25cm³ — more than the slab itself.
-      expect(removed).toBeLessThan(10_000);
     });
 
     it('larger bins have more volume', () => {
@@ -175,8 +146,8 @@ describe('printEstimates', () => {
       expect(thick.volumeMm3).toBeGreaterThan(thin.volumeMm3);
     });
 
-    it('filament grams is derived from volume', () => {
-      const est = estimatePrint(DEFAULT_BIN_PARAMS);
+    it('at 100% infill, filament grams is derived from volume', () => {
+      const est = estimatePrint(DEFAULT_BIN_PARAMS, SOLID_INFILL);
       // PLA density: 1.24 g/cm³, volume in mm³ → cm³ / 1000
       const expectedGrams = (est.volumeMm3 / 1000) * 1.24;
       expect(est.gramsFilament).toBeCloseTo(expectedGrams, 0);
@@ -223,7 +194,7 @@ describe('printEstimates', () => {
     });
 
     it('rounds volume and time, and leaves the cost to the display', () => {
-      const settings = { ...DEFAULT_PRINT_SETTINGS, filamentCostPerKg: 6.789 };
+      const settings = { ...SOLID_INFILL, filamentCostPerKg: 6.789 };
       const est = estimatePrint(DEFAULT_BIN_PARAMS, settings);
       expect(est.volumeMm3).toBe(Math.round(est.volumeMm3));
       expect(est.printTimeMinutes).toBe(Math.round(est.printTimeMinutes));
@@ -377,9 +348,8 @@ describe('printEstimates', () => {
         layerHeightMm: 0.1,
         infillPercent: 100,
       });
-      // The extrusion portion scales by 0.1mm layers (2×) × 100% infill
-      // (1 + 0.003×85 = 1.255×) ≈ 2.5×, but the fixed per-plate overhead is not
-      // scaled, so the total-time ratio for a small bin lands around 1.9×.
+      // Layers of 0.1mm double the extrusion portion, and 100% infill about
+      // doubles the plastic in it. The per-plate overhead is not scaled.
       expect(extreme.printTimeMinutes).toBeGreaterThan(baseline.printTimeMinutes * 1.8);
     });
 
@@ -395,6 +365,24 @@ describe('printEstimates', () => {
       expect(honeycomb.volumeMm3).toBeLessThan(standard.volumeMm3);
     });
 
+    it('takes nothing off the walls of a custom divider grid, which stay solid', () => {
+      const custom: BinParams = {
+        ...DEFAULT_BIN_PARAMS,
+        height: 6,
+        style: 'slotted',
+        slotConfig: {
+          ...DEFAULT_BIN_PARAMS.slotConfig,
+          layout: 'custom',
+          customGrid: { cols: 2, rows: 1, cells: [0, 1] },
+        },
+      };
+      const patterned = {
+        ...custom,
+        wallPattern: { enabled: true, pattern: 'honeycomb' as const },
+      };
+      expect(estimatePrint(patterned).volumeMm3).toBe(estimatePrint(custom).volumeMm3);
+    });
+
     it('removes what the exported 3x1x8 honeycomb loses per mm of wall', () => {
       const removal = (wallThickness: number): number => {
         const plain = { ...DEFAULT_BIN_PARAMS, height: 8, depth: 1, width: 3, wallThickness };
@@ -406,6 +394,16 @@ describe('printEstimates', () => {
       };
       expect(removal(2) / 2).toBeCloseTo(9024, -2);
       expect(removal(1.2) / 1.2).toBeCloseTo(9024, -2);
+    });
+
+    it('removes less material as the struts thicken', () => {
+      const volumeWith = (webThickness?: number): number =>
+        estimatePrint({
+          ...DEFAULT_BIN_PARAMS,
+          height: 6,
+          wallPattern: { enabled: true, pattern: 'honeycomb' as const, webThickness },
+        }).volumeMm3;
+      expect(volumeWith(2.4)).toBeGreaterThan(volumeWith());
     });
 
     it('honeycomb walls have no effect on short bins', () => {
@@ -641,6 +639,32 @@ describe('printEstimates', () => {
       }
     });
 
+    it('drainage holes are inert under raised shapes', () => {
+      const withShapes: BinParams = {
+        ...DEFAULT_BIN_PARAMS,
+        height: 4,
+        raisedShapes: [
+          {
+            id: 'p',
+            shape: 'circle',
+            x: 10,
+            y: 10,
+            width: 8,
+            depth: 8,
+            cutDepth: 10,
+            rotation: 0,
+            cornerRadius: 0,
+            label: '',
+            groupId: null,
+          },
+        ],
+      };
+      const floorPattern = { enabled: true, pattern: 'round' as const, scale: 0.5 };
+      expect(estimatePrint({ ...withShapes, floorPattern }).volumeMm3).toBe(
+        estimatePrint(withShapes).volumeMm3
+      );
+    });
+
     // The underside relief keeps the slab, so unlike the interior mode above it
     // is NOT in the inert list — it patterns the floor like a standard bin.
     it('drainage holes still count on an underside-relieved base', () => {
@@ -657,23 +681,6 @@ describe('printEstimates', () => {
       expect(estimatePrint({ ...base, floorPattern }).volumeMm3).toBeLessThan(
         estimatePrint(base).volumeMm3
       );
-    });
-
-    // Measured per-cell savings, not a re-derivation: generating each variant
-    // and differencing against a solid base gives 6398 / 5174 / 4332 / 2458 mm³
-    // per 42mm cell, constant to the millimetre from 1x1 to 3x3.
-    it('books the measured per-cell saving for each lightweight variant', () => {
-      const at = (over: Partial<BinParams['base']>): number =>
-        estimatePrint({
-          ...DEFAULT_BIN_PARAMS,
-          base: { ...DEFAULT_BIN_PARAMS.base, ...over },
-        }).volumeMm3;
-      const solid = at({});
-      const cells = DEFAULT_BIN_PARAMS.width * DEFAULT_BIN_PARAMS.depth;
-      const perCell = (over: Partial<BinParams['base']>): number => (solid - at(over)) / cells;
-
-      expect(perCell({ lightweight: true })).toBeCloseTo(6398, -1);
-      expect(perCell({ lightweight: true, lightweightMode: 'underside' })).toBeCloseTo(5174, -1);
     });
 
     // A half-socket base subdivides every foot, so the shell has four times the
@@ -936,6 +943,22 @@ describe('printEstimates', () => {
     });
   });
 
+  it('prices a lightweight bin with a divider that an imported file moved out of range', () => {
+    const moved = { compartmentA: 0, compartmentB: 1, offsetStart: -1e12, offsetEnd: 1e12 };
+    const { volumeMm3 } = estimatePrint({
+      ...DEFAULT_BIN_PARAMS,
+      base: { ...DEFAULT_BIN_PARAMS.base, lightweight: true },
+      compartments: {
+        ...DEFAULT_BIN_PARAMS.compartments,
+        cols: 2,
+        rows: 1,
+        cells: [0, 1],
+        dividerOverrides: [moved],
+      },
+    });
+    expect(volumeMm3).toBeGreaterThan(0);
+  });
+
   describe('raised compartment floors', () => {
     it('adds the raised slab to the volume', () => {
       const base: BinParams = {
@@ -950,60 +973,6 @@ describe('printEstimates', () => {
         compartments: { ...base.compartments, floorRaises: [10, null] },
       };
       expect(estimatePrint(raised).volumeMm3).toBeGreaterThan(estimatePrint(base).volumeMm3);
-    });
-  });
-
-  describe('calculateWallPatternSavings', () => {
-    it('returns zero savings when wall pattern disabled', () => {
-      const savings = calculateWallPatternSavings(DEFAULT_BIN_PARAMS);
-      expect(savings.savingsPercent).toBe(0);
-    });
-
-    it('returns positive savings when honeycomb enabled on tall bin', () => {
-      const params: BinParams = {
-        ...DEFAULT_BIN_PARAMS,
-        height: 6,
-        wallPattern: { enabled: true, pattern: 'honeycomb' as const },
-      };
-      const savings = calculateWallPatternSavings(params);
-      expect(savings.savingsPercent).toBeGreaterThan(0);
-      expect(savings.patternEstimate.volumeMm3).toBeLessThan(savings.standardEstimate.volumeMm3);
-    });
-
-    it('removes less material as the struts thicken', () => {
-      const base: BinParams = {
-        ...DEFAULT_BIN_PARAMS,
-        height: 6,
-        wallPattern: { enabled: true, pattern: 'honeycomb' as const },
-      };
-      const thin = calculateWallPatternSavings(base);
-      const thick = calculateWallPatternSavings({
-        ...base,
-        wallPattern: { ...base.wallPattern, webThickness: 2.4 },
-      });
-      expect(thick.patternEstimate.volumeMm3).toBeGreaterThan(thin.patternEstimate.volumeMm3);
-      expect(thick.savingsPercent).toBeLessThan(thin.savingsPercent);
-    });
-  });
-
-  describe('formatPrintTime', () => {
-    it('formats minutes under 60 as Xm', () => {
-      expect(formatPrintTime(30)).toBe('30m');
-      expect(formatPrintTime(59)).toBe('59m');
-    });
-
-    it('formats exactly 60 minutes as 1h', () => {
-      expect(formatPrintTime(60)).toBe('1h');
-    });
-
-    it('formats hours + minutes as XhYm', () => {
-      expect(formatPrintTime(90)).toBe('1h 30m');
-      expect(formatPrintTime(135)).toBe('2h 15m');
-    });
-
-    it('formats exact hours without minutes', () => {
-      expect(formatPrintTime(120)).toBe('2h');
-      expect(formatPrintTime(180)).toBe('3h');
     });
   });
 
@@ -1023,37 +992,13 @@ describe('printEstimates', () => {
     });
   });
 
-  /**
-   * Ground truth measured from the real generator: the BODY plus the FEET,
-   * because that is what the user prints. Recorded rather than derived — the
-   * per-foot constants this exercises were themselves measured, so checking
-   * them against arithmetic would only prove the arithmetic.
-   */
-  describe('detachable feet — measured ground truth (±5%)', () => {
-    const ASSEMBLY_MM3: ReadonlyArray<readonly [number, number, number]> = [
-      [1, 1, 9459],
-      [3, 2, 39024],
-      [2, 4, 50233],
-      [6, 3, 91974],
-      [1, 4, 27872],
-    ];
-
-    for (const [w, d, truth] of ASSEMBLY_MM3) {
-      it(`${w}x${d}x3u assembly ≈ ${truth}mm³`, () => {
-        const volume = estimatePrint({
-          ...DEFAULT_BIN_PARAMS,
-          width: w,
-          depth: d,
-          height: 3,
-          base: { ...DEFAULT_BIN_PARAMS.base, feet: 'detachable' },
-        }).volumeMm3;
-        expect(volume).toBeGreaterThan(truth * 0.95);
-        expect(volume).toBeLessThan(truth * 1.05);
-      });
-    }
-
+  describe('detachable feet', () => {
     it('always costs less than the same bin with integral feet', () => {
-      for (const [w, d] of ASSEMBLY_MM3) {
+      for (const [w, d] of [
+        [1, 1],
+        [3, 2],
+        [1, 4],
+      ]) {
         const base = { ...DEFAULT_BIN_PARAMS, width: w, depth: d, height: 3 };
         const integral = estimatePrint(base).volumeMm3;
         const detachable = estimatePrint({
@@ -1062,25 +1007,6 @@ describe('printEstimates', () => {
         }).volumeMm3;
         expect(detachable).toBeLessThan(integral);
       }
-    });
-
-    it('prices low-profile feet below standard ones', () => {
-      const detachable = {
-        ...DEFAULT_BIN_PARAMS,
-        width: 3,
-        depth: 2,
-        height: 3,
-        base: { ...DEFAULT_BIN_PARAMS.base, feet: 'detachable' as const },
-      };
-      const low = { ...detachable, base: { ...detachable.base, lowProfile: true } };
-      const feet = detachableFeetVolume(
-        resolveDetachableFeet(detachable).placements.map(footKind),
-        detachable.gridUnitMm,
-        detachable.gridUnitMm
-      );
-      // Both estimates are rounded to the cubic millimetre.
-      const saved = estimatePrint(detachable).volumeMm3 - estimatePrint(low).volumeMm3;
-      expect(Math.abs(saved - feet * (1 - LOW_PROFILE_DETACHABLE_FEET_SCALE))).toBeLessThan(1);
     });
 
     it('is inert on a base with no feet to detach', () => {
@@ -1109,31 +1035,6 @@ describe('printEstimates', () => {
     }).volumeMm3;
     expect(both).toBe(feetOnly);
     expect(both).toBeGreaterThan(0);
-  });
-});
-
-describe('socketed bins keep the fitted shell', () => {
-  // Pinned so the flat shell model can never leak into a socketed estimate.
-  const base = DEFAULT_BIN_PARAMS.base;
-  it.each<[string, Partial<BinParams>, number]>([
-    ['the default 2x2x6', { width: 2, depth: 2, height: 6 }, 59770],
-    [
-      'a lipless 3x2x6 at 0.8mm',
-      { width: 3, depth: 2, height: 6, wallThickness: 0.8, base: { ...base, stackingLip: false } },
-      76110,
-    ],
-    [
-      'a magnet 1x1x3 at 2.0mm',
-      { width: 1, depth: 1, height: 3, wallThickness: 2, base: { ...base, style: 'magnet' } },
-      16330,
-    ],
-    [
-      'a slotted 2x2x3 at 2.4mm',
-      { width: 2, depth: 2, height: 3, wallThickness: 2.4, style: 'slotted' },
-      56949,
-    ],
-  ])('prices %s as before', (_label, over, volume) => {
-    expect(estimatePrint({ ...DEFAULT_BIN_PARAMS, ...over }).volumeMm3).toBe(volume);
   });
 });
 

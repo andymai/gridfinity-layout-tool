@@ -21,6 +21,7 @@ export type FeatureKey =
   | 'floorPattern'
   | 'inserts'
   | 'cutouts'
+  | 'raisedShapes'
   | 'slotConfig'
   | 'wallCutouts'
   | 'handles';
@@ -92,24 +93,4 @@ export interface FeatureStatus {
   readonly reason: string | undefined;
   /** Features whose active state blocks this feature */
   readonly conflicts: readonly FeatureKey[];
-}
-
-export interface ConstraintGraph {
-  readonly nodes: readonly GraphNode[];
-  readonly edges: readonly GraphEdge[];
-}
-
-export interface GraphNode {
-  readonly id: FeatureKey;
-  readonly label: string;
-  readonly enabled: boolean;
-  readonly available: boolean;
-}
-
-export interface GraphEdge {
-  readonly from: FeatureKey;
-  readonly to: FeatureKey;
-  readonly type: 'disables' | 'implies';
-  readonly active: boolean;
-  readonly description: string;
 }

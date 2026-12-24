@@ -8,6 +8,7 @@
  * seat plane: that is how a preview and an export come to disagree.
  */
 
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
@@ -15,6 +16,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { getZoneColor } from '@/features/bin-designer/types/featureColors';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
+import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 
 /** Solid enough to read as its own printed part, matching the other companions. */
 const BASE_OPACITY = 0.92;
@@ -79,12 +81,17 @@ export function DetachableFeetMesh({
   if (!geometry) return null;
 
   return (
-    <group position={[0, 0, -offsetMm]}>
+    <group position={[0, 0, PREVIEW_Z_OFFSET - offsetMm]}>
       <mesh geometry={geometry}>
         <meshStandardMaterial {...matProps} />
       </mesh>
-      {!wireframe && edgesGeometry && (
-        <lineSegments geometry={edgesGeometry} renderOrder={1}>
+      {edgesGeometry && (
+        <lineSegments
+          visible={!wireframe}
+          userData={IN_PICTURES}
+          geometry={edgesGeometry}
+          renderOrder={1}
+        >
           <lineBasicMaterial color="#000000" depthTest={true} transparent opacity={0.5} />
         </lineSegments>
       )}

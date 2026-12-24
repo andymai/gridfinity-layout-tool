@@ -61,6 +61,21 @@ describe('runCheckLayout', () => {
     expect(JSON.parse(carried)).toEqual(file());
   });
 
+  it('draws the half column and the half row on the side that the file names', async () => {
+    const half = {
+      ...file(),
+      drawer: {
+        width: 3.5,
+        depth: 2.5,
+        height: 6,
+        fractionalEdgeX: 'start',
+        fractionalEdgeY: 'end',
+      },
+    };
+    const result = await run(half);
+    expect(result.map?.grid).toEqual({ width: 3.5, depth: 2.5, fractionalEdgeX: 'start' });
+  });
+
   it('says so when the placement checks find nothing, and draws no map without a bin', async () => {
     const result = await run({ ...file(), bins: [] });
     expect(result.content).toContain('The placement checks of the app found nothing.');
@@ -188,6 +203,40 @@ describe('runCheckLayout', () => {
       );
       expect(result.content).toContain(
         'The server makes no print file for the bins of design d3: linkedDesigns has no entry for it.'
+      );
+    });
+
+    it('counts the bins of a design that cannot be built as they stand, and gives the link for the others', async () => {
+      const long = {
+        ...CUP,
+        width: 2,
+        compartments: { cols: 5, rows: 1, thickness: 1.2, cells: [0, 1, 2, 3, 4] },
+      };
+      const layout = {
+        ...designed(),
+        drawer: { width: 4, depth: 2, height: 10 },
+        gridUnitMm: 42,
+        gridUnitMmY: 8,
+        bins: [
+          bin('a', 'base', 0, 0, { width: 2, depth: 1, linkedDesignId: 'd1' }),
+          bin('b', 'base', 2, 0, { width: 1, depth: 2, linkedDesignId: 'd1' }),
+        ],
+        linkedDesigns: [{ id: 'd1', name: 'Long', params: long }],
+      };
+      const result = await withFile(layout, 'stl');
+      expect(result.data?.fileLink).toBeDefined();
+      expect(result.content).toContain(
+        'The server makes no print file for 1 of the 2 bins of "Long": compartments: '
+      );
+      const none = await withFile({ ...layout, bins: layout.bins.slice(1) }, 'stl');
+      expect(none.data?.fileLink).toBeUndefined();
+      expect(none.content).toContain(
+        'The server makes no print file for the bins of "Long": compartments: '
+      );
+      // Both ways round, with the pitch of the layout and not of the turned design.
+      const neither = await withFile({ ...layout, gridUnitMm: 8, gridUnitMmY: 7 }, 'stl');
+      expect(neither.content).toContain(
+        'the bins of "Long": compartments: At the layout\'s grid unit of 8 × 7 mm, the compartments are too small.'
       );
     });
 

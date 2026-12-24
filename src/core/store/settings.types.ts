@@ -6,59 +6,6 @@ import type { LengthUnit } from '@/shared/utils/lengthUnit';
 import type { SplitMode } from '@/shared/utils/splitPositions';
 import type { PreviewBackground } from '@/shared/utils/previewBackground';
 
-// STL Search Sites Configuration
-
-/**
- * Configuration for a single STL search site.
- * URL templates support {width} and {depth} placeholders.
- */
-export interface STLSearchSite {
-  id: string;
-  name: string;
-  /** URL template with {width} and {depth} placeholders */
-  urlTemplate: string;
-  /** Whether this site is enabled in the dropdown */
-  enabled: boolean;
-  /** Whether this is a default site (cannot be deleted, only disabled) */
-  isDefault?: boolean;
-}
-
-/**
- * Constraints for STL search sites.
- */
-export const STL_SEARCH_CONSTRAINTS = {
-  MAX_SITES: 5,
-  NAME_MAX_LENGTH: 24,
-  URL_TEMPLATE_MAX_LENGTH: 256,
-} as const;
-
-/**
- * Default STL search sites shipped with the app.
- */
-export const DEFAULT_STL_SEARCH_SITES: STLSearchSite[] = [
-  {
-    id: 'printables',
-    name: 'Printables',
-    urlTemplate: 'https://www.printables.com/search/models?q=gridfinity+{width}x{depth}',
-    enabled: true,
-    isDefault: true,
-  },
-  {
-    id: 'makerworld',
-    name: 'MakerWorld',
-    urlTemplate: 'https://makerworld.com/en/search/models?keyword=gridfinity+{width}x{depth}',
-    enabled: true,
-    isDefault: true,
-  },
-  {
-    id: 'thangs',
-    name: 'Thangs',
-    urlTemplate: 'https://thangs.com/search/gridfinity%20{width}x{depth}',
-    enabled: false,
-    isDefault: true,
-  },
-];
-
 // Bin List Sort Configuration
 
 /**
@@ -94,6 +41,10 @@ export const DEFAULT_BIN_LIST_SORT_ORDER: BinListSortOrder = [
  * Page orientation for print.
  */
 export type PrintOrientation = 'portrait' | 'landscape';
+
+/** How a layout export packs label plates: `mixed` lets designs share sheets. */
+export type LabelSheetMode = 'mixed' | 'perDesign';
+export const LABEL_SHEET_MODES: readonly LabelSheetMode[] = ['mixed', 'perDesign'];
 
 /**
  * Print view settings for configuring what to display when printing.
@@ -152,6 +103,8 @@ export const DEFAULT_PRINT_VIEW_SETTINGS: PrintViewSettings = {
 /**
  * User preferences that persist across sessions.
  */
+export type LayoutStripTab = 'stash' | 'designs';
+
 export interface UserSettings {
   // Default values for new layouts
   defaultDrawerWidth: number;
@@ -169,6 +122,8 @@ export interface UserSettings {
   lastLeftPanelCollapsed: boolean;
   lastRightPanelCollapsed: boolean;
   lastStashCollapsed: boolean;
+  /** The tab that the strip under the grid opens on. */
+  lastLayoutStripTab: LayoutStripTab;
   /**
    * Custom max height for the stash panel in pixels.
    * null means use the default (33vh).
@@ -217,9 +172,6 @@ export interface UserSettings {
 
   // Print view preferences
   printViewSettings: PrintViewSettings;
-
-  // STL search sites configuration
-  stlSearchSites: STLSearchSite[];
 
   // Privacy settings
   /**
@@ -283,6 +235,11 @@ export interface UserSettings {
    * choose for itself (`BinParams.splitMode` absent) and every plain layout bin.
    */
   splitMode: SplitMode;
+
+  extendLipColorAcrossSplits: boolean;
+
+  /** How a layout export packs label plates. Stays on this device. */
+  labelSheets: LabelSheetMode;
 
   // Appearance preferences
   /** Color theme: 'dark', 'light', or 'system' (follows OS preference). */
@@ -394,6 +351,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   lastLeftPanelCollapsed: false,
   lastRightPanelCollapsed: false,
   lastStashCollapsed: false,
+  lastLayoutStripTab: 'stash',
   stashMaxHeight: null, // null = use default 33vh
   layoutManagerViewMode: 'grid',
   designListViewMode: 'grid',
@@ -404,8 +362,6 @@ export const DEFAULT_SETTINGS: UserSettings = {
 
   // Print view preferences
   printViewSettings: { ...DEFAULT_PRINT_VIEW_SETTINGS },
-
-  stlSearchSites: [...DEFAULT_STL_SEARCH_SITES],
 
   // Privacy - opt-out by default (enabled)
   analyticsEnabled: true,
@@ -429,6 +385,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   // Print estimation settings
   printSettings: { ...DEFAULT_PRINT_SETTINGS },
   splitMode: 'equal',
+  extendLipColorAcrossSplits: false,
+  labelSheets: 'mixed',
 
   // Appearance
   theme: 'dark',

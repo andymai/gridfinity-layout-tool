@@ -24,6 +24,7 @@ import { logger } from '../logger.js';
 import { LISTED_DESIGNS_MAX, LISTED_LAYOUTS_MAX } from './accountSource.js';
 import type { AccountSource, McpAccount } from './accountSource.js';
 import { registerForScope } from './scopeGate.js';
+import { toolFailure } from './toolFailure.js';
 
 export const ACCOUNT_READ_TOOL_NAMES = [
   'list_my_folders',
@@ -41,10 +42,8 @@ const READ = {
   openWorldHint: false,
 } as const;
 
-const down = (what: string) => ({
-  content: [{ type: 'text' as const, text: `The saved ${what} are not available at this time.` }],
-  isError: true as const,
-});
+const down = (what: string) => () =>
+  toolFailure('unavailable', `The saved ${what} are not available at this time.`);
 const layoutsUnavailable = down('layouts');
 const designsUnavailable = down('designs');
 const foldersUnavailable = down('folders');
@@ -77,7 +76,7 @@ function readTools(server: McpServer, account: McpAccount, source: AccountSource
     },
     async () => {
       const read = await source.folders(account.userId);
-      if (read === null) return foldersUnavailable;
+      if (read === null) return foldersUnavailable();
       const output = listStoredFolders(read.total, read.stored);
       return { content: [{ type: 'text', text: output.content }], structuredContent: output.data };
     }
@@ -94,7 +93,7 @@ function readTools(server: McpServer, account: McpAccount, source: AccountSource
     },
     async () => {
       const read = await source.layouts(account.userId, LISTED_LAYOUTS_MAX);
-      if (read === null) return layoutsUnavailable;
+      if (read === null) return layoutsUnavailable();
       const inFolders = read.stored.flatMap((one) => folderIdOf(one) ?? []);
       // A list that names no folders is of more use than no list.
       const folders =
@@ -128,7 +127,7 @@ function readTools(server: McpServer, account: McpAccount, source: AccountSource
     },
     async ({ layoutId }) => {
       const read = await source.layout(account.userId, layoutId);
-      if (read === 'unavailable') return layoutsUnavailable;
+      if (read === 'unavailable') return layoutsUnavailable();
       const output = readStoredLayout(read);
       return { content: [{ type: 'text', text: output.content }], structuredContent: output.data };
     }
@@ -146,7 +145,7 @@ function readTools(server: McpServer, account: McpAccount, source: AccountSource
     },
     async ({ layoutId }) => {
       const read = await source.layout(account.userId, layoutId);
-      if (read === 'unavailable') return layoutsUnavailable;
+      if (read === 'unavailable') return layoutsUnavailable();
       const output = readStoredBaseplate(read);
       return { content: [{ type: 'text', text: output.content }], structuredContent: output.data };
     }
@@ -163,7 +162,7 @@ function readTools(server: McpServer, account: McpAccount, source: AccountSource
     },
     async () => {
       const read = await source.designs(account.userId, LISTED_DESIGNS_MAX);
-      if (read === null) return designsUnavailable;
+      if (read === null) return designsUnavailable();
       const output = listStoredDesigns(read.total, read.stored);
       return { content: [{ type: 'text', text: output.content }], structuredContent: output.data };
     }
@@ -181,7 +180,7 @@ function readTools(server: McpServer, account: McpAccount, source: AccountSource
     },
     async ({ designId }) => {
       const read = await source.design(account.userId, designId);
-      if (read === 'unavailable') return designsUnavailable;
+      if (read === 'unavailable') return designsUnavailable();
       const output = readStoredDesign(read);
       return { content: [{ type: 'text', text: output.content }], structuredContent: output.data };
     }

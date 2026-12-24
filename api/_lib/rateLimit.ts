@@ -37,6 +37,7 @@ export type RateLimitAction =
   | 'community.action'
   | 'community.report'
   | 'community.print'
+  | 'community.describe'
   | 'docs.ask'
   | 'app.ask'
   | 'docs.compact'
@@ -154,6 +155,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   // both carry photo uploads. Deliberately matched to the publish budget:
   // posting a print is the same order of deliberate act as publishing a design.
   'community.print': { limit: 10, windowSeconds: 24 * 60 * 60 }, // 10/day per user
+  'community.describe': { limit: 20, windowSeconds: 60 * 60 },
   'docs.ask': { limit: 20, windowSeconds: 60 * 60 }, // 20/hour per IP; the daily spend cap backs it
   // Ask AI in the app: editing chats run long, and its own spend cap backs it.
   'app.ask': { limit: 60, windowSeconds: 60 * 60 }, // 60/hour per IP

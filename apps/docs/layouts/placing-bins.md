@@ -1,6 +1,6 @@
 ---
 title: Place and edit bins
-description: 'Draw, move, resize and rotate bins, fill the gaps, slant bins, use half units and the stash, and undo a change.'
+description: 'Draw, move, resize and rotate bins, get a size from a label, fill the gaps, slant bins, use half units and the stash, and undo a change.'
 questions:
   - 'My pens are 15 cm long and my drawer is 7 cm deep. Can bins lean?'
   - 'My 1.5 × 2 bin sits half a unit off the grid. Which feet does it need?'
@@ -29,6 +29,9 @@ sources:
   - src/shared/utils/validation.ts
   - src/core/cqrs/v2/domain/bin/duplicateBin.ts
   - src/shared/hooks/useExpandToFit.ts
+  - src/features/bin-recommender/
+  - src/features/bin-inspector/hooks/useBinInspector.ts
+  - src/features/bin-inspector/components/Inspector/BinLabelField/
 ---
 
 # Place and edit bins
@@ -87,6 +90,23 @@ To change the height, type it in millimeters in <Ui k="common.heightMm" />. Belo
 
 <Screenshot id="layouts-placing-bins-resize" alt="A click on the Screwdrivers bin shows its handles. The right edge handle makes it one unit wider. Then the top-right corner handle makes it wider and deeper." spec="Clip. Layout editor on desktop. Layout with a 6 by 3 drawer and a 2 by 1 Screwdrivers bin at the front left, with free cells to its right and behind it. Click the bin, drag the right edge handle out by one cell, then drag the top-right corner handle out by one cell each way. Crop to the grid." />
 
+## Get a size from a label
+
+Know what goes in the bin, but not how big the bin must be? The inspector can suggest a size from the bin's label.
+
+1. Select a bin. On a phone, tap <Ui k="mobile.nav.bin" /> in the bar at the bottom of the screen to open the inspector.
+2. Type what the bin holds in the <Ui k="common.label" /> field, for example "screws".
+3. A list of labels opens under the field and covers the suggestion. Press <kbd>Escape</kbd> to close the list. On a phone, tap outside the field.
+4. If a line with a size shows under the field, click <Ui k="inspector.sizeSuggestionApply" />. The bin changes to that size where it stands.
+
+<Screenshot id="layouts-find-bins-size-suggestion" alt="A 1 by 1 bin with no label is selected. In the inspector, screws is typed in the Label field. Escape closes the list of labels, and a line suggests a size. A click on Apply makes the bin that size on the grid." spec="Clip. Layout editor on desktop. Layout with a 6 by 4 drawer and one 1 by 1 bin with no label, with free cells around it. Click the bin. Close-up on the Label field: type screws, press Escape with a keycap, click Apply. Cut to the grid." />
+
+The suggestion gives the width, the depth and the height in units.
+
+The line shows only when the label matches a known size, and when that size is different from the current size. If the size does not fit where the bin is, the line shows <Ui k="inspector.sizeSuggestionNoFit" /> and has no apply button. A bin with a locked size cannot take the size. Click <Ui k="inspector.sizeSuggestionDismiss" /> (the X) to hide the line for that label.
+
+The Layout Tool finds the size on your device. Your label stays in your browser for this suggestion.
+
 ## Rotate a bin
 
 Select one bin and press <kbd>R</kbd>, or right-click it and choose <Ui k="mobile.binMenu.rotate" />. The width and the depth swap.
@@ -96,6 +116,12 @@ Select one bin and press <kbd>R</kbd>, or right-click it and choose <Ui k="mobil
 If the turned bin has no room where it is, the Layout Tool moves it to the nearest free spot. A message tells you how far it went.
 
 A bin that uses a saved design has a front and a back, so the Layout Tool also tracks which way it faces. Each press of <kbd>R</kbd> turns it a quarter, through all four directions. A square bin, or a bin with no room for a quarter turn, turns 180 degrees where it stands. Look at the 3D preview to see which way it faces.
+
+## Bins with a custom shape
+
+A bin from a design with a custom shape, such as an L, covers only its own cells. You can draw or move other bins into the cells that its shape leaves empty, and the gap fill uses them too. In the bin designer, <Ui k="binDesigner.placeInLayout.action" /> turns the shape when it must, to find a free spot for it.
+
+A shaped bin has no resize handles. Change its size or its shape in the bin designer, and the linked bins follow. Press <kbd>R</kbd> to turn it, as with other bins that use a saved design.
 
 ## Use half units
 
@@ -173,7 +199,7 @@ The stash, below the grid, holds bins that are not in the drawer. It's a safe pl
 
 To put a bin in the stash, drag it onto the stash, or click <Ui k="inspector.toStash" /> in the inspector. In the size brush, hold <kbd>Shift</kbd> and click a size to add a new bin of that size to the stash.
 
-To move every bin on the active layer to the stash, click the clear button under the size brush in the left panel. Its label shows how many bins it moves. Then click <Ui k="layers.clearLayer.confirm" />.
+To move every bin on the active layer to the stash, click the trash button beside the fill button in the left panel. Its tooltip shows how many bins it moves. Then click <Ui k="layers.clearLayer.confirm" />.
 
 The Layout Tool also moves bins to the stash for you in these cases:
 
@@ -187,9 +213,27 @@ To put a bin back, drag it from the stash to the grid. You can also right-click 
 
 ## Drop a saved design into the drawer
 
-In the bin designer, <Ui k="binDesigner.placeInLayout.action" /> puts a saved design in the first free spot of the active layer. [Save and reuse designs](../designer/save-and-reuse#place-a-design-in-a-layout) gives the steps.
+Below the grid, next to the stash, the <Ui k="designLinking.tray.tab" /> tab lists your saved designs. The designs that are in the open layout come first, with the number of their bins. To find a design by name, type in the search field.
 
-To give a bin that is already on the grid a design, right-click it and choose <Ui k="designLinking.menu.linkExisting" />. [Saved designs and linked bins](../concepts/saved-designs) explains what the link keeps in step.
+On a desktop or tablet screen, the <Ui k="designLinking.tray.tab" /> button in the toolbar above the grid opens this tab and puts the cursor in the search field. Click it again to go back to the stash.
+
+Click a design, and a ghost of it follows the pointer. Click where you want each bin, and press Esc to finish. [Save and reuse designs](../designer/save-and-reuse#place-a-design-in-a-layout) tells you how the ghost works.
+
+To put in one bin, drag the design onto the grid and let go where you want it. If the spot is blocked, the ghost stays, and you can click a free spot. To cancel, let go away from the grid, or press Esc. On a touch screen, drag the design up onto the grid. A swipe to the side scrolls the list.
+
+- A design that is larger than the drawer shows <Ui k="designLinking.tray.tooBig" />, and you can't place it.
+- To change a design, click its menu and choose <Ui k="designLinking.tray.openInDesigner" />.
+- The last card, <Ui k="designLinking.tray.browseCommunity" />, opens the community designs. When you have no saved designs, the same button shows next to <Ui k="binDesigner.newDesign" />.
+- The strip opens on the tab that you used last. When a bin goes into the stash, the strip shows the stash.
+- On a phone, the tab isn't there. Use <Ui k="binDesigner.placeInLayout.action" /> in the bin designer.
+
+In the bin designer, <Ui k="binDesigner.addToLayout.button" /> opens the same ghost for the open design.
+
+To make a new custom bin in one step, click the first card, <Ui k="binDesigner.newDesign" />. The bar above the grid says <Ui k="designLinking.tray.newDesignHint" /> Drag over empty cells, or click one cell. The app adds a bin of that size and opens the bin designer on a new design that is linked to the bin. Click Back in the designer to return to the layout. If the spot is blocked, no bin is added, and you can drag again. To cancel, press Esc or click <Ui k="common.cancel" />. When you have no saved designs, the <Ui k="binDesigner.newDesign" /> button does the same.
+
+To give a bin that is already on the grid a design, drag the design onto that bin and let go. The bin must have no design yet, and the width and depth of the design, or the two swapped. If the bin has another size, the bar above the grid says so, and nothing links. To undo the link, click <Ui k="common.undo" /> in the message that follows.
+
+You can also right-click the bin and choose <Ui k="designLinking.menu.linkExisting" />. [Saved designs and linked bins](../concepts/saved-designs) explains what the link keeps in step.
 
 ## Delete and undo
 
@@ -224,6 +268,10 @@ Look in the stash below the grid, and drag the copy to an open spot. A copy need
 Read the message that shows. If it says <Ui k="toast.binSizeLocked" />, click <Ui k="inspector.unlockSize" /> in the inspector, and press <kbd>R</kbd> again.
 
 If the message says that the bin can't rotate, the turned bin has no room. It doesn't fit where it stands, or anywhere within 3 cells of it. Drag the bin to an open area first, then turn it.
+
+### The size suggestion says it won't fit here
+
+<Ui k="inspector.sizeSuggestionNoFit" /> means the suggested size has no room where the bin stands. Move the bin to an open spot, or move its neighbors, and <Ui k="inspector.sizeSuggestionApply" /> comes back. A bin with a locked size shows the same note, so click <Ui k="inspector.unlockSize" /> first.
 
 ### Expand to fit leaves the gaps
 

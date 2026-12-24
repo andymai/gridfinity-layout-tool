@@ -5,6 +5,7 @@ import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { useSelectionStore } from '@/core/store/selection';
 import type { Mutations } from '@/shared/contexts';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
@@ -12,13 +13,29 @@ import type { DesignStorePort } from '@/core/storage/designStorePort';
 import { designId } from '@/core/types';
 import type { Exchange } from '@/agent/client/session';
 import type { ChangeFinding, ReadPhotoOutlinesData } from '@/agent/contract';
+import { registerPlateSplit } from '../adapter';
 import type { LayoutChangeCheck } from '../adapter';
 import { applyChange, newestPhoto, prepareCalls, toolToOpen } from './browserCalls';
 import type { ChangeCallData } from './browserCalls';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
+import { formatFindBuildCause } from '@/agent/contract/buildCause';
+import { formatSeePreview } from '@/agent/contract/previewPicture';
+import type { PreviewShot, PreviewView } from '@/agent/contract/previewPicture';
+import { formatSeeLayout } from '@/agent/contract/layoutPicture';
+import type { LayoutShot } from '@/agent/contract/layoutPicture';
+import type { FindBuildCauseData } from '@/agent/contract/buildCause';
+import type { OpenDesign } from '@/agent/reader/designs';
+import type { BrowserCall } from '@/agent/client/session';
 import { readPhotoOutlines } from './photoTrace';
+import { PREPARE_FAILED } from './changeRefusals';
+import type * as EventsErrors from '@/shared/analytics/posthog/eventsErrors';
 
 vi.mock('./photoTrace', () => ({ readPhotoOutlines: vi.fn() }));
+const captured = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/eventsErrors', async (importOriginal) => ({
+  ...(await importOriginal<typeof EventsErrors>()),
+  captureException: captured,
+}));
 
 const t = (key: string, vars?: Record<string, unknown>): string =>
   vars ? `${key} ${JSON.stringify(vars)}` : key;
@@ -95,6 +112,40 @@ describe('prepareCalls', () => {
       title: 'askAi.read.layout {"name":"Desk"}',
     });
     expect(read?.preview).toContain('"Pliers" (id "a")');
+  });
+
+  it("reads the layout editor's warnings with the open layout, from the tool that gives them", async () => {
+    const screen = {
+      findings: [{ code: 'binsInStash' as const, severity: 'warning' as const, count: 1 }],
+    };
+    const read = (layoutScreen?: () => typeof screen | null) =>
+      prepareCalls(
+        [{ id: 'r', name: 'read_my_layout', input: {} }],
+        t,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        layoutScreen
+      );
+    const [shown] = await read(() => screen);
+    expect(shown?.data).toMatchObject({ screen });
+    expect(shown?.preview).toContain('What the layout editor shows now:');
+    const [plain] = await read();
+    expect(plain?.data).not.toHaveProperty('screen');
+    expect(plain?.preview).not.toContain('What the layout editor shows now:');
+  });
+
+  it('names the bins that the editor selects in the read of the open layout', async () => {
+    useSelectionStore.getState().setSelectedBin(binId('a'));
+    const [read] = await prepareCalls([{ id: 'r', name: 'read_my_layout', input: {} }], t);
+    expect(read?.preview).toContain('Selected in the editor: "Pliers" (id "a").');
+    useSelectionStore.getState().setSelectedBin(null);
+    const [plain] = await prepareCalls([{ id: 'r', name: 'read_my_layout', input: {} }], t);
+    expect(plain?.preview).toContain('No bin is selected in the editor.');
   });
 
   it('marks a change for the reader to decide, and sends one that the app refused at once', async () => {
@@ -386,13 +437,39 @@ describe('a design change', () => {
   it('asks for the bin designer when the tool on screen cannot prepare it', async () => {
     const [call] = await prepareCalls([design], t);
     expect(call).toMatchObject({ unavailable: true, data: { tool: 'design' } });
-    const [failed] = await prepareCalls(
+    const [elsewhere] = await prepareCalls(
       [design],
       t,
       () => null,
-      () => Promise.reject(new Error('offline'))
+      () => Promise.resolve(null)
     );
-    expect(failed).toMatchObject({ unavailable: true });
+    expect(elsewhere).toMatchObject({ unavailable: true, data: { tool: 'design' } });
+  });
+
+  it('refuses a change that the bin designer fails to prepare, and reports the error', async () => {
+    const error = new Error('offline');
+    for (const name of ['propose_design_changes', 'propose_cutout_changes']) {
+      captured.mockClear();
+      const [failed] = await prepareCalls(
+        [{ ...design, name }],
+        t,
+        () => null,
+        () => Promise.reject(error)
+      );
+      expect(failed).toEqual({
+        id: 'd',
+        kind: 'change',
+        title: 'Taller',
+        preview: null,
+        data: null,
+        unavailable: false,
+        settled: { outcome: 'refused', path: null, reason: PREPARE_FAILED },
+      });
+      expect(captured).toHaveBeenCalledExactlyOnceWith(error, {
+        source: 'ask_ai_prepare_change',
+        tool: name,
+      });
+    }
   });
 
   it('goes back at once with a change for another tool, or a second design change', async () => {
@@ -439,7 +516,16 @@ describe('the design and baseplate reads', () => {
               params: { width: 3, depth: 2, height: 3 },
               updatedAt: '2026-11-02T00:00:00.000Z',
             })
-          : err(storageNotFound(`Design '${id}' not found`))
+          : id === 'kobo'
+            ? ok({
+                id: designId('kobo'),
+                name: 'Kobo tray',
+                kind: 'importedMesh',
+                envelope: { width: 2, depth: 3, gridUnitMm: 42, heightUnitMm: 7 },
+                structure: { kind: 'importedMesh', heightUnits: 6 },
+                updatedAt: '2026-11-02T00:00:00.000Z',
+              })
+            : err(storageNotFound(`Design '${id}' not found`))
       ),
   } as unknown as DesignStorePort;
 
@@ -470,6 +556,46 @@ describe('the design and baseplate reads', () => {
       title: 'askAi.read.baseplate {"name":"Desk"}',
       data: { baseplate: { layout: 'Desk' } },
     });
+  });
+
+  it('adds the split that the shell registers to the baseplate read', async () => {
+    const split = {
+      outcome: 'one-piece' as const,
+      custom: false,
+      pieces: 1,
+      columns: 1,
+      rows: 1,
+      bedLoads: 1,
+      sizes: [],
+      overBed: 0,
+      marginRails: 0,
+    };
+    registerPlateSplit(() => Promise.resolve(() => split));
+    try {
+      const [plate] = await prepareCalls([{ id: 'b', name: 'read_my_baseplate', input: {} }], t);
+      expect(plate).toMatchObject({ data: { baseplate: { layout: 'Desk', split } } });
+    } finally {
+      registerPlateSplit(null);
+    }
+    const [plain] = await prepareCalls([{ id: 'b', name: 'read_my_baseplate', input: {} }], t);
+    expect(plain.data).toMatchObject({ baseplate: { layout: 'Desk' } });
+    const screen = { build: 'building' as const, proposal: false, failure: null, findings: [] };
+    const [shown] = await prepareCalls(
+      [{ id: 'b', name: 'read_my_baseplate', input: {} }],
+      t,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      () => screen
+    );
+    expect(shown).toMatchObject({ data: { baseplate: { layout: 'Desk', screen } } });
+    expect(shown.preview).toContain('What the baseplate tool shows now:');
+    expect((plain.data as { baseplate: Record<string, unknown> }).baseplate).not.toHaveProperty(
+      'split'
+    );
   });
 
   it("reads the open design's pockets, with the floor that the designer gives", async () => {
@@ -510,6 +636,17 @@ describe('the design and baseplate reads', () => {
       data: { design: { id: 'tray', open: false, modified: '2026-11-02' }, missing: null },
     });
     expect(gone).toMatchObject({ data: { design: null, missing: 'notFound' } });
+  });
+
+  it('titles the read of a design that is not a bin with its name', async () => {
+    const [read] = await prepareCalls(
+      [{ id: 'k', name: 'read_my_design', input: { designId: 'kobo' } }],
+      t
+    );
+    expect(read).toMatchObject({
+      title: 'askAi.read.design {"name":"Kobo tray"}',
+      data: { design: null, missing: 'notBin', name: 'Kobo tray', item: { kind: 'importedMesh' } },
+    });
   });
 
   it('says that no design is open outside the bin designer', async () => {
@@ -561,7 +698,8 @@ describe('the read of the tools in a photo', () => {
   it('traces the photo of the chat, and sends the trace with no question to the reader', async () => {
     const call = await read({});
 
-    expect(readPhotoOutlines).toHaveBeenCalledWith(photo, gone);
+    // A signal joined from the photo's and Stop's: the next test aborts each.
+    expect(readPhotoOutlines).toHaveBeenCalledWith(photo, expect.any(AbortSignal));
     expect(call).toEqual({
       id: 'p',
       title: '',
@@ -570,6 +708,72 @@ describe('the read of the tools in a photo', () => {
       unavailable: false,
       settled: traced,
     });
+  });
+
+  it('passes the length that the reader gave to the read', async () => {
+    const known = { tool: 't3', longMm: 250 };
+
+    await read({ known });
+
+    expect(readPhotoOutlines).toHaveBeenCalledWith(photo, expect.any(AbortSignal), known);
+  });
+
+  it('stops the trace when its photo leaves the chat, and on Stop or a new question', async () => {
+    const during = async (
+      end: (leave: AbortController, stop: AbortController) => void
+    ): Promise<boolean | undefined> => {
+      const leave = new AbortController();
+      const stop = new AbortController();
+      let aborted: boolean | undefined;
+      vi.mocked(readPhotoOutlines).mockImplementation((_photo, signal) => {
+        end(leave, stop);
+        aborted = signal?.aborted;
+        return Promise.resolve(traced);
+      });
+      const read = { id: 'p', name: 'read_photo_outlines', input: {} };
+      const args = [undefined, undefined, () => photo, () => leave.signal] as const;
+      await prepareCalls(
+        [read],
+        t,
+        ...args,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        stop.signal
+      );
+      return aborted;
+    };
+
+    expect(await during(() => undefined)).toBe(false);
+    expect(await during((leave) => leave.abort())).toBe(true);
+    expect(await during((_leave, stop) => stop.abort())).toBe(true);
+  });
+
+  it('keeps a trace that outlives its read tied to the photo, so it stops when the photo leaves', async () => {
+    // The read gives up at its time limit while the trace goes on.
+    let held: AbortSignal | undefined;
+    vi.mocked(readPhotoOutlines).mockImplementation((_photo, signal) => {
+      held = signal;
+      return Promise.resolve(traced);
+    });
+    const leave = new AbortController();
+    const read = { id: 'p', name: 'read_photo_outlines', input: {} };
+    const args = [undefined, undefined, () => photo, () => leave.signal] as const;
+    await prepareCalls(
+      [read],
+      t,
+      ...args,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      new AbortController().signal
+    );
+
+    expect(held?.aborted).toBe(false);
+    leave.abort();
+    expect(held?.aborted).toBe(true);
   });
 
   it('says so when the page holds no photo, also with no source of one', async () => {
@@ -683,6 +887,19 @@ describe('toolToOpen', () => {
     expect(toolToOpen([call('propose_changes')])).toBe('layout');
     expect(toolToOpen([call('propose_baseplate_changes')])).toBe('baseplate');
     expect(toolToOpen([call('read_my_design'), newDesign])).toBe('designer');
+    expect(toolToOpen([call('propose_design_changes', { target: 'copy' })])).toBe('designer');
+  });
+
+  it("names the tool of a layout's or a baseplate's export, and no tool for a design's", () => {
+    expect(toolToOpen([call('open_export', { kind: 'layout' })])).toBe('layout');
+    expect(toolToOpen([call('open_export', { kind: 'baseplate' })])).toBe('baseplate');
+    expect(toolToOpen([call('open_export', { kind: 'design' })])).toBeNull();
+    expect(toolToOpen([call('open_export', { kind: 'designs', designIds: ['a'] })])).toBe(
+      'designer'
+    );
+    expect(toolToOpen([call('open_export', { kind: 'labelPlates' })])).toBeNull();
+    expect(toolToOpen([call('open_export', null)])).toBeNull();
+    expect(toolToOpen([call('open_copy_settings', { toIds: ['a'] })])).toBe('designer');
   });
 
   it('names no tool for a change to the open design, which the reader opens', () => {
@@ -699,5 +916,205 @@ describe('toolToOpen', () => {
     ).toBeNull();
     expect(toolToOpen([call('propose_changes'), newDesign])).toBeNull();
     expect(toolToOpen([newDesign, call('propose_cutout_changes')])).toBeNull();
+  });
+});
+
+describe('the cause read', () => {
+  const search = { id: 'f', name: 'find_build_cause', input: {} };
+  const culprit: FindBuildCauseData = {
+    outcome: 'culprit',
+    design: 'Tray',
+    failure: 'Fuse failed',
+    culprit: { kind: 'feature', id: 'handles' },
+    fix: { tool: 'propose_design_changes', set: [{ path: 'handles.enabled', value: false }] },
+  };
+  const open = (findCause: OpenDesign['findCause']) => (): OpenDesign => ({
+    id: null,
+    name: 'Tray',
+    params: { width: 3, depth: 2, height: 6 },
+    findCause,
+  });
+  const withSignal = (calls: BrowserCall[], design: () => OpenDesign | null, signal: AbortSignal) =>
+    prepareCalls(
+      calls,
+      t,
+      design,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      signal
+    );
+
+  it("runs the search on the open design with the chat's signal, and shows what the model reads", async () => {
+    const stop = new AbortController();
+    const findCause = vi.fn(() => Promise.resolve(culprit));
+    const [call] = await withSignal([search], open(findCause), stop.signal);
+    expect(findCause).toHaveBeenCalledWith(stop.signal);
+    expect(call).toMatchObject({
+      id: 'f',
+      title: 'askAi.read.buildCause {"name":"Tray"}',
+      preview: formatFindBuildCause(culprit),
+      data: culprit,
+      unavailable: false,
+    });
+  });
+
+  it('has no design outside the bin designer, and gives up on a search that fails or stops', async () => {
+    const [none] = await prepareCalls([search], t);
+    expect(none).toMatchObject({
+      title: 'askAi.read.noDesign',
+      data: { outcome: 'noDesign' },
+      unavailable: false,
+    });
+    const stopped = open(() => Promise.reject(new Error('The reader stopped the search.')));
+    expect((await prepareCalls([search], t, stopped))[0]).toMatchObject({ unavailable: true });
+    const findCause = vi.fn(() => Promise.resolve(culprit));
+    const odd = await prepareCalls([{ ...search, input: { design: 'x' } }], t, open(findCause));
+    expect(odd[0]).toMatchObject({ unavailable: true });
+    expect(findCause).not.toHaveBeenCalled();
+  });
+});
+
+describe('the preview picture', () => {
+  const look = { id: 'p', name: 'see_preview', input: {} };
+
+  const shown: PreviewShot = {
+    data: { outcome: 'shown', design: 'Tray', sha256: 'a'.repeat(64), width: 800, height: 500 },
+    picture: '/9j/AAAA',
+  };
+  const open = (seePreview: OpenDesign['seePreview']) => (): OpenDesign => ({
+    id: null,
+    name: 'Tray',
+    seePreview,
+  });
+
+  it('asks the designer for the named view that the call gives', async () => {
+    const take = vi.fn((_view?: PreviewView) => Promise.resolve(shown));
+    await prepareCalls([{ ...look, input: { view: 'underside' } }], t, open(take));
+    await prepareCalls([look], t, open(take));
+    expect(take.mock.calls).toEqual([['underside'], [undefined]]);
+  });
+
+  it('takes the picture, and shows the reader the picture and the text that go to the model', async () => {
+    const [call] = await prepareCalls(
+      [look],
+      t,
+      open(() => Promise.resolve(shown))
+    );
+    expect(call).toEqual({
+      id: 'p',
+      title: 'askAi.read.previewPicture {"name":"Tray"}',
+      preview: formatSeePreview(shown.data, true),
+      data: shown.data,
+      unavailable: false,
+      picture: '/9j/AAAA',
+    });
+  });
+
+  it('sends no picture where none shows, and none for a call that takes input', async () => {
+    const [none] = await prepareCalls([look], t);
+    expect(none).toMatchObject({ title: 'askAi.read.noPreview', data: { outcome: 'noDesign' } });
+    expect(none).not.toHaveProperty('picture');
+    const hidden: PreviewShot = { data: { outcome: 'notShown' }, picture: '/9j/AAAA' };
+    const [blank] = await prepareCalls(
+      [look],
+      t,
+      open(() => Promise.resolve(hidden))
+    );
+    expect(blank).toMatchObject({ data: { outcome: 'notShown' }, unavailable: false });
+    expect(blank).not.toHaveProperty('picture');
+    const take = vi.fn(() => Promise.resolve(shown));
+    const [odd] = await prepareCalls([{ ...look, input: { view: 'back' } }], t, open(take));
+    expect(odd).toMatchObject({ unavailable: true });
+    expect(take).not.toHaveBeenCalled();
+    const failed = open(() => Promise.reject(new Error('lost context')));
+    expect((await prepareCalls([look], t, failed))[0]).toMatchObject({ unavailable: true });
+  });
+});
+
+describe('the layout picture', () => {
+  const look = { id: 'g', name: 'see_layout', input: {} };
+  const shown: LayoutShot = {
+    data: {
+      outcome: 'shown',
+      layout: 'Kitchen drawer',
+      lowerBins: false,
+      proposed: true,
+      sha256: 'a'.repeat(64),
+      width: 900,
+      height: 600,
+    },
+    picture: '/9j/AAAA',
+  };
+  const grid = (seeLayout: (signal?: AbortSignal) => Promise<LayoutShot>, signal?: AbortSignal) =>
+    prepareCalls(
+      [look],
+      t,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      signal,
+      seeLayout
+    );
+
+  it('takes the picture from the layout editor, and shows the reader the picture and the text that go to the model', async () => {
+    const [call] = await grid(() => Promise.resolve(shown));
+    expect(call).toEqual({
+      id: 'g',
+      title: 'askAi.read.layoutPicture {"name":"Kitchen drawer"}',
+      preview: formatSeeLayout(shown.data, true),
+      data: shown.data,
+      unavailable: false,
+      picture: '/9j/AAAA',
+    });
+  });
+
+  it('sends no picture outside the layout editor, where none shows, or for a call that takes input', async () => {
+    const [none] = await prepareCalls([look], t);
+    expect(none).toMatchObject({
+      title: 'askAi.read.noLayoutPicture',
+      data: { outcome: 'noLayout' },
+    });
+    expect(none).not.toHaveProperty('picture');
+    const [hidden] = await grid(() =>
+      Promise.resolve({ data: { outcome: 'tooLarge' }, picture: '/9j/AAAA' })
+    );
+    expect(hidden).toMatchObject({ data: { outcome: 'tooLarge' }, unavailable: false });
+    expect(hidden).not.toHaveProperty('picture');
+    const take = vi.fn(() => Promise.resolve(shown));
+    const [odd] = await prepareCalls(
+      [{ ...look, input: { zoom: 2 } }],
+      t,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      take
+    );
+    expect(odd).toMatchObject({ unavailable: true });
+    expect(take).not.toHaveBeenCalled();
+    const [failed] = await grid(() => Promise.reject(new Error('tainted')));
+    expect(failed).toMatchObject({ unavailable: true });
+  });
+
+  it('gives the capture the signal that Stop aborts', async () => {
+    const stop = new AbortController();
+    const take = vi.fn((_signal?: AbortSignal) => Promise.resolve(shown));
+    await grid(take, stop.signal);
+    expect(take).toHaveBeenCalledWith(stop.signal);
   });
 });

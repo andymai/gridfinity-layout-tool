@@ -78,6 +78,7 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
         if (event.payload.height !== undefined) {
           bin.height = heightUnits(event.payload.height);
         }
+        if (event.payload.previousOverhang !== undefined) bin.overhang = undefined;
       }
       break;
     }
@@ -246,6 +247,20 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       return produce(next, (draft) => {
         applyChangeSetEvents(draft, event.payload.events);
       });
+
+    // These leave the layout as it is, or carry no layout to replay.
+    case 'layout.restored':
+    case 'designer.saved':
+    case 'library.activeLayoutSwitched':
+    case 'library.authorNameSet':
+    case 'library.cloudShareCleared':
+    case 'library.cloudShareUpdated':
+    case 'library.entryCreated':
+    case 'library.entryDeleted':
+    case 'library.entryDuplicated':
+    case 'library.entryRenamed':
+    case 'library.entryUpdated':
+      break;
   }
 
   return next;

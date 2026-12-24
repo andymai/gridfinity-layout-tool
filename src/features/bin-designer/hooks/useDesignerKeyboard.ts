@@ -1,30 +1,20 @@
 /**
  * Keyboard shortcuts for the bin designer preview.
- * Keys 1-4: Camera presets, R: Reset, W: Wireframe, X: X-ray, P: Projection.
+ * Keys 1-4: Camera presets, R: Reset, F: Fit, W: Wireframe, X: X-ray, S: Cut view, P: Projection.
  */
 
 import { useEffect } from 'react';
 import { SHORTCUTS } from '@/core/constants';
 import { isFormControlTarget, isTextEntryTarget } from '@/shared/utils/formControlTarget';
-import type { CameraPreset } from '../components/preview';
+import type { PreviewKeyActions } from '@/shared/components/preview/previewKeys';
+import { runPreviewKey } from '@/shared/components/preview/previewKeys';
+import { isKeyClaimed } from '../utils/keyClaims';
 
-interface UseDesignerKeyboardOptions {
-  onCameraPreset: (preset: CameraPreset) => void;
-  onResetView: () => void;
-  onToggleWireframe: () => void;
-  onToggleXray: () => void;
-  onToggleProjection: () => void;
+interface UseDesignerKeyboardOptions extends PreviewKeyActions {
   onUndo: () => void;
   onRedo: () => void;
   onToolSwitch?: () => void;
 }
-
-const PRESET_KEYS: Record<string, CameraPreset> = {
-  '1': 'front',
-  '2': 'side',
-  '3': 'top',
-  '4': 'isometric',
-};
 
 /**
  * Register global keyboard shortcuts for designer controls.
@@ -32,8 +22,10 @@ const PRESET_KEYS: Record<string, CameraPreset> = {
  * Supported shortcuts:
  * - Number keys 1–4: switch camera preset (front, side, top, isometric)
  * - R / r: reset the view
+ * - F / f: fit the model to the view
  * - W / w: toggle wireframe
  * - X / x: toggle X-ray
+ * - S / s: toggle the cut view
  * - P / p: toggle projection (perspective ↔ orthographic)
  * - Ctrl/Cmd+Z: undo
  * - Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z: redo
@@ -41,8 +33,10 @@ const PRESET_KEYS: Record<string, CameraPreset> = {
 export function useDesignerKeyboard({
   onCameraPreset,
   onResetView,
+  onFitView,
   onToggleWireframe,
   onToggleXray,
+  onToggleCut,
   onToggleProjection,
   onUndo,
   onRedo,
@@ -50,7 +44,7 @@ export function useDesignerKeyboard({
 }: UseDesignerKeyboardOptions): void {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isTextEntryTarget(e.target)) return;
+      if (isTextEntryTarget(e.target) || isKeyClaimed(e)) return;
       // Ctrl+Alt is AltGr on some keyboards, which types a character.
       if (e.altKey && isFormControlTarget(e.target)) return;
 
@@ -79,37 +73,15 @@ export function useDesignerKeyboard({
         return;
       }
 
-      if (e.key in PRESET_KEYS) {
-        e.preventDefault();
-        onCameraPreset(PRESET_KEYS[e.key]);
-        return;
-      }
-
-      if (e.key === 'r' || e.key === 'R') {
-        e.preventDefault();
-        onResetView();
-        return;
-      }
-
-      if (e.key === 'w' || e.key === 'W') {
-        e.preventDefault();
-        onToggleWireframe();
-        return;
-      }
-
-      if (e.key === SHORTCUTS.TOGGLE_XRAY || e.key === SHORTCUTS.TOGGLE_XRAY.toUpperCase()) {
-        e.preventDefault();
-        onToggleXray();
-        return;
-      }
-
-      if (
-        e.key === SHORTCUTS.TOGGLE_PROJECTION ||
-        e.key === SHORTCUTS.TOGGLE_PROJECTION.toUpperCase()
-      ) {
-        e.preventDefault();
-        onToggleProjection();
-      }
+      runPreviewKey(e, {
+        onCameraPreset,
+        onResetView,
+        onFitView,
+        onToggleWireframe,
+        onToggleXray,
+        onToggleCut,
+        onToggleProjection,
+      });
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -117,8 +89,10 @@ export function useDesignerKeyboard({
   }, [
     onCameraPreset,
     onResetView,
+    onFitView,
     onToggleWireframe,
     onToggleXray,
+    onToggleCut,
     onToggleProjection,
     onUndo,
     onRedo,

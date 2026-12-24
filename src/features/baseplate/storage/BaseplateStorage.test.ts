@@ -10,7 +10,6 @@ import {
   updateDesignParams,
   updateDesignParamsIfChanged,
   updateDesignThumbnail,
-  createNewDesign,
   getActiveDesignId,
   setActiveDesignId,
   closeBaseplateDb,
@@ -18,6 +17,7 @@ import {
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { baseplateDesignId } from '@/core/types';
 import type { Mm } from '@/core/types';
+import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
 import { expectOk, expectErr } from '@/test/testUtils';
 
 describe('BaseplateStorage', () => {
@@ -28,6 +28,21 @@ describe('BaseplateStorage', () => {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(new Error(req.error?.message ?? 'Failed to delete database'));
     });
+  });
+
+  it.each([
+    ['puts no design back during a data clear', true, []],
+    ['stores a design that was saved during a clear that failed', false, ['Late']],
+  ])('%s', async (_title, works, stored) => {
+    beginDataClear(false);
+    setTimeout(() => endDataClear(works), 20);
+    const late = { name: 'Late', params: DEFAULT_BASEPLATE_PARAMS, thumbnail: null };
+    const { id } = expectOk(await saveDesign(late));
+    setActiveDesignId(id);
+    _resetAppDataCleared();
+    expect(expectOk(await listDesigns()).map((design) => design.name)).toEqual(stored);
+    expect(getActiveDesignId()).toBe(works ? null : id);
+    setActiveDesignId(null);
   });
 
   describe('saveDesign', () => {
@@ -167,6 +182,16 @@ describe('BaseplateStorage', () => {
       expect(value.thumbnail).toBe('data:image/test');
     });
 
+    it('keeps no picture for a copy of the live settings, which the stored one does not show', async () => {
+      const id = baseplateDesignId('edited');
+      const params = DEFAULT_BASEPLATE_PARAMS;
+      await saveDesign({ id, name: 'Edited', params, thumbnail: 'data:image/test' });
+      const live = { ...params, magnetHoles: !params.magnetHoles };
+      const copy = expectOk(await duplicateDesign(id, { params: live }));
+      expect(copy).toMatchObject({ thumbnail: null, params: { magnetHoles: live.magnetHoles } });
+      expect(copy.thumbnailVersion).toBeUndefined();
+    });
+
     it('returns an error for a non-existent design', async () => {
       expectErr(await duplicateDesign(baseplateDesignId('nonexistent')));
     });
@@ -301,20 +326,6 @@ describe('BaseplateStorage', () => {
       expectOk(await updateDesignName(id, 'Still saves'));
 
       expect(expectOk(await loadDesign(id)).name).toBe('Still saves');
-    });
-  });
-
-  describe('createNewDesign', () => {
-    it('creates a new design with default params and name', async () => {
-      const value = expectOk(await createNewDesign());
-      expect(value.id).toMatch(/^baseplate_/);
-      expect(value.name).toBe('Baseplate 1');
-      expect(value.params).toEqual(DEFAULT_BASEPLATE_PARAMS);
-    });
-
-    it('creates a new design with a custom name', async () => {
-      const value = expectOk(await createNewDesign('Workbench Plate'));
-      expect(value.name).toBe('Workbench Plate');
     });
   });
 

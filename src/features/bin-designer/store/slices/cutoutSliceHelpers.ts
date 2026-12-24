@@ -4,8 +4,15 @@
  */
 
 import type { Draft } from 'immer';
-import type { DesignerState, Cutout, CutoutTarget, CutoutToggleProperties } from '../../types';
-import { MAX_LID_CUTOUTS } from '../../types';
+import type {
+  BinParams,
+  DesignerState,
+  Cutout,
+  CutoutTarget,
+  CutoutToggleProperties,
+} from '../../types';
+import { MAX_LID_CUTOUTS, MAX_RAISED_SHAPES, isRaisedShapeKind } from '../../types';
+import { asRaisedShape } from '../../types/raisedShape';
 import { dissolveSingletonGroups } from '../../utils/cutoutHierarchy';
 import { releaseClonedParts } from '../../utils/toolSetMembership';
 import { FINGER_SHAPES } from '@/shared/utils/fingerAccess';
@@ -25,6 +32,7 @@ import {
  * that bails early leaves no `[]` behind on a lid that has none.
  */
 export function cutoutList(state: Draft<DesignerState>): readonly Cutout[] {
+  if (state.ui.cutoutTarget === 'raised') return state.params.raisedShapes ?? [];
   if (state.ui.cutoutTarget !== 'lid') return state.params.cutouts;
   return state.params.lid.cutouts ?? [];
 }
@@ -46,6 +54,7 @@ export function cutoutList(state: Draft<DesignerState>): readonly Cutout[] {
  * `communityParamsFingerprint` for a no-op.
  */
 export function cutoutOwner(state: Draft<DesignerState>): { cutouts: Cutout[] } {
+  if (state.ui.cutoutTarget === 'raised') return raisedOwner(state.params);
   if (state.ui.cutoutTarget !== 'lid') return state.params;
   const lid = state.params.lid;
   // `lid.cutouts` is absent rather than empty on a design that has none, so the
@@ -158,14 +167,18 @@ export function gcMeshAssets(state: Draft<DesignerState>): void {
  * doesn't leave its metadata behind to be re-adopted by a later group that
  * happens to reuse the id.
  *
- * Reads BOTH cutout arrays, unlike {@link gcMeshAssets}: one name map serves
- * the bin and its lid, so counting references through `cutoutOwner` alone would
- * drop every name the other array still uses.
+ * Reads every cutout array, unlike {@link gcMeshAssets}: one name map serves
+ * them all, so counting references through `cutoutOwner` alone would drop
+ * every name another array still uses.
  */
 export function gcCutoutGroupMetadata(state: Draft<DesignerState>): void {
   const { cutoutGroupNames: names, cutoutToolSets: sets } = state.params;
   if (!names && !sets) return;
-  const referenced = referencedGroupIds(state.params.cutouts, state.params.lid.cutouts ?? []);
+  const referenced = referencedGroupIds(
+    state.params.cutouts,
+    state.params.lid.cutouts ?? [],
+    state.params.raisedShapes ?? []
+  );
   if (names) {
     const kept = Object.entries(names).filter(([id]) => referenced.has(id));
     if (kept.length !== Object.keys(names).length) {
@@ -188,8 +201,8 @@ export function gcCutoutGroupMetadata(state: Draft<DesignerState>): void {
  * by the cavity a shape has to fit in). The client refuses past it rather than
  * letting the write through, because the server rejects an oversized payload and
  * `migrateLidCutouts` truncates one on load — so without this an honest design
- * would be silently cut down somewhere the user never sees (CLAUDE.md gotcha
- * #13b: a server cap that rejects needs a client cap that refuses).
+ * would be silently cut down somewhere the user never sees.
+ * A server cap that rejects needs a client cap that refuses.
  *
  * Exported because a batch has to size its work BEFORE it starts. `addCutout`
  * refusing one at a time is enough to hold the cap, but not enough for a
@@ -199,14 +212,39 @@ export function gcCutoutGroupMetadata(state: Draft<DesignerState>): void {
  */
 export function remainingCutoutCapacity(
   target: CutoutTarget,
-  lidCutouts: readonly Cutout[] | undefined
+  params: Pick<BinParams, 'lid' | 'raisedShapes'>
 ): number {
+  if (target === 'raised') {
+    return Math.max(0, MAX_RAISED_SHAPES - (params.raisedShapes?.length ?? 0));
+  }
   if (target !== 'lid') return Infinity;
-  return Math.max(0, MAX_LID_CUTOUTS - (lidCutouts?.length ?? 0));
+  return Math.max(0, MAX_LID_CUTOUTS - (params.lid.cutouts?.length ?? 0));
 }
 
 export function remainingCapacity(state: Draft<DesignerState>): number {
-  return remainingCutoutCapacity(state.ui.cutoutTarget, state.params.lid.cutouts);
+  return remainingCutoutCapacity(state.ui.cutoutTarget, state.params);
+}
+
+export function targetTakesShapes(
+  target: CutoutTarget,
+  cutouts: readonly Pick<Cutout, 'shape'>[]
+): boolean {
+  return target !== 'raised' || cutouts.every((c) => isRaisedShapeKind(c.shape));
+}
+
+/**
+ * The raised list behind the same `{ cutouts }` face as the other targets.
+ * An empty list is stored as an absent key, as the loader writes it.
+ */
+function raisedOwner(params: Draft<BinParams>): { cutouts: Cutout[] } {
+  return {
+    get cutouts(): Cutout[] {
+      return params.raisedShapes ?? [];
+    },
+    set cutouts(next: Cutout[]) {
+      params.raisedShapes = next.length > 0 ? next.map(asRaisedShape) : undefined;
+    },
+  };
 }
 
 export type Set = (fn: (state: Draft<DesignerState>) => void) => void;

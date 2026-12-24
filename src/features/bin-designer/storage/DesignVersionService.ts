@@ -13,6 +13,7 @@
  *    item kinds version their `envelope`/`structure` correctly.
  */
 
+import { clearHereEnded, isAppDataCleared } from '@/core/storage/dataCleared';
 import { compressString, decompressString } from '@/shared/utils/compression';
 import type { DesignId } from '@/core/types';
 import type { Result, StorageError } from '@/core/result';
@@ -88,21 +89,15 @@ export async function createDesignVersion(
   name: string,
   content: DesignVersionContent,
   thumbnail: string | null,
-  origin: DesignVersionOrigin = 'manual'
+  origin: DesignVersionOrigin = 'manual',
+  { evict = true }: { readonly evict?: boolean } = {}
 ): Promise<Result<CreateVersionResult, StorageError>> {
   try {
     const body = await storeHolderMeshes(content);
-    const db = await getDb();
     const existing = await readAll(designId);
 
-    const evicted: DesignVersionSummary[] = [];
-    const overBy = existing.length - MAX_VERSIONS_PER_DESIGN + 1;
-    if (overBy > 0) {
-      for (const victim of evictionOrder(existing).slice(0, overBy)) {
-        await db.delete(DESIGN_VERSIONS_STORE, victim.id);
-        evicted.push(toSummary(victim));
-      }
-    }
+    const overBy = evict ? Math.max(0, existing.length - MAX_VERSIONS_PER_DESIGN + 1) : 0;
+    const evicted = evictionOrder(existing).slice(0, overBy).map(toSummary);
 
     const version: DesignVersion = {
       id: generateUUID(),
@@ -113,7 +108,18 @@ export async function createDesignVersion(
       createdAt: new Date().toISOString(),
       origin,
     };
-    await db.put(DESIGN_VERSIONS_STORE, version);
+    await clearHereEnded();
+    const stored = await runOnDb(async (db) => {
+      if (isAppDataCleared()) return false;
+      const tx = db.transaction(DESIGN_VERSIONS_STORE, 'readwrite');
+      await Promise.all([
+        ...evicted.map((victim) => tx.store.delete(victim.id)),
+        tx.store.put(version),
+        tx.done,
+      ]);
+      return true;
+    });
+    if (!stored) return ok({ version: toSummary(version), evicted });
     announce({ type: 'put', id: version.id, modifiedAt: Date.parse(version.createdAt) });
     for (const victim of evicted) {
       announce({ type: 'delete', id: victim.id, deletedAt: Date.now() });
@@ -172,6 +178,8 @@ async function patch(
     // `createdAt` is when the state was captured and never moves.
     const updatedAt = isoStampAfter(existing.updatedAt ?? existing.createdAt);
     const updated: DesignVersion = { ...existing, ...fields, updatedAt };
+    await clearHereEnded();
+    if (isAppDataCleared()) return ok(toSummary(updated));
     await db.put(DESIGN_VERSIONS_STORE, updated);
     announce({ type: 'put', id: updated.id, modifiedAt: Date.parse(updatedAt) });
     return ok(toSummary(updated));
@@ -200,6 +208,38 @@ export async function deleteDesignVersion(versionId: string): Promise<Result<voi
     await db.delete(DESIGN_VERSIONS_STORE, versionId);
     announce({ type: 'delete', id: versionId, deletedAt: Date.now() });
     return ok(undefined);
+  } catch (e) {
+    return err(storageUnavailable('indexedDB', e));
+  }
+}
+
+/**
+ * Makes room after a copy saved with `evict: false`. The older automatic copies
+ * with the copy's name go past `keep`, then other versions go down to the cap,
+ * as {@link createDesignVersion} would drop them. The copy itself always stays,
+ * also when a copy from a device with a faster clock sorts ahead of it.
+ *
+ * @returns The versions dropped for the cap, which the caller announces.
+ */
+export async function settleAutomaticCopy(
+  designId: DesignId,
+  copy: Pick<DesignVersionSummary, 'id' | 'name'>,
+  keep: number
+): Promise<Result<readonly DesignVersionSummary[], StorageError>> {
+  try {
+    const others = (await readAll(designId)).filter((version) => version.id !== copy.id);
+    const sameCopies = others.filter(
+      (version) => version.origin === 'pre-restore' && !version.pinned && version.name === copy.name
+    );
+    const pruned = new Set(sameCopies.slice(Math.max(0, keep - 1)));
+    const left = others.filter((version) => !pruned.has(version));
+    const overBy = Math.max(0, left.length + 1 - MAX_VERSIONS_PER_DESIGN);
+    const evicted = evictionOrder(left).slice(0, overBy);
+    for (const version of [...pruned, ...evicted]) {
+      const dropped = await deleteDesignVersion(version.id);
+      if (!dropped.ok) return dropped;
+    }
+    return ok(evicted.map(toSummary));
   } catch (e) {
     return err(storageUnavailable('indexedDB', e));
   }

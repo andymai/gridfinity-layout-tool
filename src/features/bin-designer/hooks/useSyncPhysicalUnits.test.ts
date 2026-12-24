@@ -9,6 +9,7 @@ import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE } from '../constants';
 import { lidTopAboveRimMm } from '@/shared/printSettings/assembledHeight';
 import type { DesignId } from '@/core/types';
 import type { BinParams, Cutout, SavedDesign } from '../types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 function savedDesign(params: Partial<BinParams>): SavedDesign {
   return {
@@ -54,7 +55,7 @@ describe('useSyncPhysicalUnits', () => {
     const epochBefore = useDesignerStore.getState().generation.epoch;
 
     act(() => {
-      useLayoutStore.getState().setGridUnitMm(50);
+      layoutCommands.setGridUnitMm(50);
     });
 
     expect(useDesignerStore.getState().params.gridUnitMm).toBe(50);
@@ -67,7 +68,7 @@ describe('useSyncPhysicalUnits', () => {
     const epochBefore = useDesignerStore.getState().generation.epoch;
 
     act(() => {
-      useLayoutStore.getState().setHeightUnitMm(10);
+      layoutCommands.setHeightUnitMm(10);
     });
 
     expect(useDesignerStore.getState().params.heightUnitMm).toBe(10);
@@ -81,7 +82,7 @@ describe('useSyncPhysicalUnits', () => {
     renderHook(() => useSyncPhysicalUnits());
 
     act(() => {
-      useLayoutStore.getState().setHeightUnitMm(10);
+      layoutCommands.setHeightUnitMm(10);
     });
 
     const { params } = useDesignerStore.getState();
@@ -92,7 +93,7 @@ describe('useSyncPhysicalUnits', () => {
     renderHook(() => useSyncPhysicalUnits());
 
     act(() => {
-      useLayoutStore.getState().setGridUnitMm(50);
+      layoutCommands.setGridUnitMm(50);
     });
 
     // Sync should NOT create undo history entries
@@ -109,7 +110,7 @@ describe('useSyncPhysicalUnits', () => {
     };
 
     it('keeps its height when a design opens under a taller height unit', () => {
-      useLayoutStore.getState().setHeightUnitMm(10);
+      layoutCommands.setHeightUnitMm(10);
       renderHook(() => useSyncPhysicalUnits());
 
       act(() => {
@@ -140,7 +141,7 @@ describe('useSyncPhysicalUnits', () => {
       });
       renderHook(() => useSyncPhysicalUnits());
 
-      act(() => useLayoutStore.getState().setHeightUnitMm(10));
+      act(() => layoutCommands.setHeightUnitMm(10));
 
       const { params } = useDesignerStore.getState();
       expect(params.cutoutConfig.topOffset).toBeCloseTo(15.25, 6);
@@ -171,7 +172,7 @@ describe('useSyncPhysicalUnits', () => {
     beforeEach(() => setLayoutLowProfile(false));
 
     it('keeps a unit-sized lid when the profile and height unit change together', () => {
-      useLayoutStore.getState().setHeightUnitMm(9);
+      layoutCommands.setHeightUnitMm(9);
       useDesignerStore.setState((state) => ({
         params: {
           ...state.params,
@@ -183,7 +184,7 @@ describe('useSyncPhysicalUnits', () => {
 
       act(() => {
         setLayoutLowProfile(true);
-        useLayoutStore.getState().setHeightUnitMm(7);
+        layoutCommands.setHeightUnitMm(7);
       });
 
       const { params } = useDesignerStore.getState();
@@ -219,9 +220,9 @@ describe('useSyncPhysicalUnits', () => {
 
   describe('a design opened after mount', () => {
     beforeEach(() => {
-      useLayoutStore.getState().setGridUnitMm(40);
-      useLayoutStore.getState().setHeightUnitMm(10);
-      useLayoutStore.getState().setMagnetAnchor('center');
+      layoutCommands.setGridUnitMm(40);
+      layoutCommands.setHeightUnitMm(10);
+      layoutCommands.setMagnetAnchor('center');
     });
 
     it("takes the layout's units, not the ones it was saved with", () => {
@@ -335,7 +336,7 @@ describe('useSyncPhysicalUnits', () => {
       timingMs: 100,
     });
     act(() => useDesignerStore.getState().setParam('width', 4));
-    act(() => useLayoutStore.getState().setGridUnitMm(40));
+    act(() => layoutCommands.setGridUnitMm(40));
     const epochBefore = useDesignerStore.getState().generation.epoch;
 
     act(() => useDesignerStore.getState().undo());
@@ -350,10 +351,10 @@ describe('useSyncPhysicalUnits', () => {
     it("follows the layout's Y pitch and drops it when the layout goes square", () => {
       renderHook(() => useSyncPhysicalUnits());
 
-      act(() => useLayoutStore.getState().setGridUnitMmY(22));
+      act(() => layoutCommands.setGridUnitMmY(22));
       expect(useDesignerStore.getState().params.gridUnitMmY).toBe(22);
 
-      act(() => useLayoutStore.getState().setGridUnitMmY(null));
+      act(() => layoutCommands.setGridUnitMmY(null));
       expect(useDesignerStore.getState().params.gridUnitMmY).toBeUndefined();
     });
 
@@ -368,7 +369,7 @@ describe('useSyncPhysicalUnits', () => {
     });
 
     it("gives a square design the layout's Y pitch", () => {
-      useLayoutStore.getState().setGridUnitMmY(22);
+      layoutCommands.setGridUnitMmY(22);
       renderHook(() => useSyncPhysicalUnits());
 
       act(() => {

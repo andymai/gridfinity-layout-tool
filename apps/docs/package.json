@@ -10,9 +10,6 @@
   },
   "devDependencies": {
     "vitepress": "2.0.0-alpha.21",
-    "vue": "3.5.46"
-  },
-  "dependencies": {
-    "marked": "18.4.0"
+    "vue": "3.5.47"
   }
 }

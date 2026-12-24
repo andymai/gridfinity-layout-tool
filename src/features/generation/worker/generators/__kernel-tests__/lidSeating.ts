@@ -4,7 +4,7 @@
  * The bin and its lid are separate solids, so nothing about either mesh says
  * they interpenetrate: both are watertight, both have plausible triangle
  * counts, and every bounding-box assertion passes while the lid physically
- * cannot seat (CLAUDE.md gotcha #10). Mating the two and probing inside the
+ * cannot seat. Mating the two and probing inside the
  * assembly is the only way to see it, and the seating math is subtle enough
  * (lid-local anchor, overhang-shifted rails, preview-only nudges) that a second
  * copy would be a second chance to get it wrong.

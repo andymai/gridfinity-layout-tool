@@ -105,14 +105,15 @@ async function binId(s: DocsSession, text: string | RegExp): Promise<string> {
 async function linkBin(s: DocsSession, id: string, design: string): Promise<void> {
   await s.page.evaluate(
     async ([bin, linked]) => {
-      const { useLayoutStore } = (await import(
-        '/src/core/store/layout/index.ts' satisfies string
+      const { commandBus, createCommand } = (await import(
+        '/src/core/cqrs/index.ts' satisfies string
       )) as {
-        useLayoutStore: {
-          getState(): { updateBin(id: string, u: object): { ok: boolean; error?: unknown } };
-        };
+        commandBus: { dispatch(command: unknown): { ok: boolean; error?: unknown } };
+        createCommand: (type: string, payload: object) => unknown;
       };
-      const res = useLayoutStore.getState().updateBin(bin, { linkedDesignId: linked });
+      const res = commandBus.dispatch(
+        createCommand('bin.update', { id: bin, updates: { linkedDesignId: linked } })
+      );
       if (!res.ok) throw new Error(`could not link ${bin}: ${JSON.stringify(res.error)}`);
     },
     [id, design] as const
@@ -845,8 +846,6 @@ const deepFitBins: Shot = {
   kind: 'still',
   async take(s) {
     await openLayouts(s, { ...DEEP_DRAWER, bins: [] });
-    const head = s.page.getByRole('button', { name: label('common.physicalUnits') }).first();
-    await s.ui.preReveal(head);
     const solver = s.page.getByRole('button', { name: label('stackSolver.title') }).first();
     await s.ui.preClick(solver);
     await s.ui.warm(20);
@@ -860,9 +859,9 @@ const deepFitBins: Shot = {
     await s.still(
       {
         x: panel.x,
-        y: top.y - 10,
+        y: top.y - 4,
         width: panel.width,
-        height: last.y + last.height + 14 - (top.y - 10),
+        height: last.y + last.height + 14 - (top.y - 4),
       },
       1.5
     );
@@ -1015,7 +1014,6 @@ const KITCHEN_CAT = [
   { name: 'Gadgets', color: '#38bdf8' },
 ];
 
-/** The recipe's 405 x 480 x 75 mm drawer: a 9.5 x 11 grid, all bins 6u, for a 220 mm bed. */
 const KITCHEN_DRAWER: LinkedLayout = {
   name: 'Kitchen drawer',
   width: 9.5,
@@ -1024,31 +1022,45 @@ const KITCHEN_DRAWER: LinkedLayout = {
   measuredMm: { width: 405, depth: 480, height: 75 },
   printBedSize: 220,
   categories: KITCHEN_CAT,
-  layers: [{ name: 'Layer 1', height: 6 }],
+  layers: [{ name: 'Layer 1', height: 8 }],
   bins: [
     ...['Spatulas', 'Ladles', 'Spoons', 'Whisks'].map((l, i) => ({
       x: i * 2,
       y: 0,
       w: 2,
       d: 8,
-      h: 6,
+      h: 8,
       label: l,
       cat: 'Utensils',
       design: 'long',
     })),
-    { x: 8, y: 0, w: 1.5, d: 4, h: 6, label: 'Peelers', cat: 'Prep', design: 'thin' },
-    { x: 8, y: 4, w: 1.5, d: 4, h: 6, label: 'Scissors', cat: 'Prep', design: 'thin' },
-    { x: 0, y: 8, w: 3, d: 3, h: 6, label: 'Measuring', cat: 'Gadgets', design: 'square' },
-    { x: 3, y: 8, w: 3, d: 3, h: 6, label: 'Gadgets', cat: 'Gadgets', design: 'square' },
-    { x: 6, y: 8, w: 3.5, d: 3, h: 6, label: 'Clips', cat: 'Gadgets', design: 'clips' },
+    { x: 8, y: 0, w: 1.5, d: 4, h: 8, label: 'Peelers', cat: 'Prep', design: 'thin' },
+    { x: 8, y: 4, w: 1.5, d: 4, h: 8, label: 'Scissors', cat: 'Prep', design: 'thin' },
+    { x: 0, y: 8, w: 3, d: 3, h: 8, label: 'Measuring', cat: 'Gadgets', design: 'square' },
+    { x: 3, y: 8, w: 3, d: 3, h: 8, label: 'Gadgets', cat: 'Gadgets', design: 'square' },
+    { x: 6, y: 8, w: 3.5, d: 3, h: 8, label: 'Clips', cat: 'Gadgets', design: 'clips' },
   ],
 };
 
+const KITCHEN_CUTOUT = {
+  enabled: true,
+  depthMm: 35,
+  widthMm: 80,
+  alignment: 'left',
+  offset: 40,
+};
+
+const KITCHEN_BIN = {
+  height: 8,
+  base: { stackingLip: false },
+  walls: { enabled: true, shape: 'u-shape', left: KITCHEN_CUTOUT, right: KITCHEN_CUTOUT },
+};
+
 const KITCHEN_DESIGNS = {
-  long: { name: 'Utensil bin', params: { width: 2, depth: 8, height: 6 } },
-  thin: { name: 'Peeler bin', params: { width: 1.5, depth: 4, height: 6 } },
-  square: { name: 'Gadget bin', params: { width: 3, depth: 3, height: 6 } },
-  clips: { name: 'Clip bin', params: { width: 3.5, depth: 3, height: 6 } },
+  long: { name: 'Utensil bin', params: { ...KITCHEN_BIN, width: 2, depth: 8 } },
+  thin: { name: 'Peeler bin', params: { ...KITCHEN_BIN, width: 1.5, depth: 4 } },
+  square: { name: 'Gadget bin', params: { ...KITCHEN_BIN, width: 3, depth: 3 } },
+  clips: { name: 'Clip bin', params: { ...KITCHEN_BIN, width: 3.5, depth: 3 } },
 };
 
 const kitchenHero: Shot = {
@@ -1159,7 +1171,7 @@ const kitchenPadding: Shot = {
   async take(s) {
     await openBaseplate(s, KITCHEN_DRAWER);
     const edit = s.page
-      .getByRole('button', { name: label('baseplate.editDimensions'), exact: true })
+      .getByRole('button', { name: new RegExp(`^${label('baseplate.editDimensions')} `) })
       .first();
     const sync = s.page.getByText(label('baseplate.syncWithLayout'), { exact: true }).first();
     await s.ui.preReveal(edit);
@@ -1200,10 +1212,16 @@ const kitchenPlateSplit: Shot = {
     await openBaseplate(s, KITCHEN_DRAWER);
     // Step 4 of the recipe: the drawer's millimetres typed under the steppers.
     await s.ui.preClick(
-      s.page.getByRole('button', { name: label('baseplate.editDimensions'), exact: true }).first()
+      s.page
+        .getByRole('button', { name: new RegExp(`^${label('baseplate.editDimensions')} `) })
+        .first()
     );
-    await s.page.getByLabel(label('baseplate.editDimensionsWidth'), { exact: true }).fill('405');
-    await s.page.getByLabel(label('baseplate.editDimensionsDepth'), { exact: true }).fill('480');
+    await s.page
+      .getByLabel(label('baseplate.editDimensionsWidth', { unit: 'mm' }), { exact: true })
+      .fill('405');
+    await s.page
+      .getByLabel(label('baseplate.editDimensionsDepth', { unit: 'mm' }), { exact: true })
+      .fill('480');
     await s.page.keyboard.press('Enter');
     await s.ui.warm(10);
     await waitBaseplate(s);
@@ -1760,6 +1778,8 @@ const CUT_EDITOR_STORAGE = {
 
 const TOOL_BIN: Params = { width: 4, depth: 3, height: 3 };
 
+const FIT_TEST_VIEWPORT = { width: DESKTOP.width, height: 1200 };
+
 const thicknessPrompt = (s: DocsSession): Locator =>
   s.page
     .getByRole('region', {
@@ -1777,7 +1797,7 @@ async function boardBox(s: DocsSession): Promise<Rect> {
       '/src/features/bin-designer/store/designer.ts' satisfies string
     )) as { useDesignerStore: { getState(): { params: object } } };
     const { cutoutInterior } = (await import(
-      '/src/features/bin-designer/utils/binDimensions.ts' satisfies string
+      '/src/shared/utils/binDimensions.ts' satisfies string
     )) as { cutoutInterior: (p: object) => { innerW: number; innerD: number } };
     const { innerW, innerD } = cutoutInterior(useDesignerStore.getState().params);
     const rulers = [...document.querySelectorAll('svg')].filter((svg) => {
@@ -1848,6 +1868,12 @@ async function scanTools(s: DocsSession): Promise<void> {
     dialog.getByRole('button', {
       name: new RegExp(`^${label('binDesigner.cutouts.scanImport.routePhone')}`),
     })
+  );
+  // A phone scan waits in a preview until the maker adds it.
+  await s.ui.preClick(
+    dialog
+      .getByRole('button', { name: label('binDesigner.cutouts.scanImport.add'), exact: true })
+      .first()
   );
   await s.until(thicknessPrompt(s), 60000);
   await s.ui.preClick(
@@ -1938,7 +1964,7 @@ async function pocketTools(s: DocsSession, fingers = true): Promise<void> {
         planFingerAccess: (pocket: Cut, board: unknown, maxCutDepth: number) => object | null;
       };
       const { binDimensions } = (await import(
-        '/src/features/bin-designer/utils/binDimensions.ts' satisfies string
+        '/src/shared/utils/binDimensions.ts' satisfies string
       )) as { binDimensions: (params: unknown) => { wallHeight: number } };
       const store = useDesignerStore;
       const tools = store.getState().params.cutouts;
@@ -2023,6 +2049,8 @@ const toolsFingerAccess: Shot = {
 const toolsFitTest: Shot = {
   id: 'recipes-hand-tool-pockets-fit-test',
   kind: 'still',
+  // The fit test window is taller than the desktop viewport, which would cut its footer.
+  viewport: FIT_TEST_VIEWPORT,
   storage: CUT_EDITOR_STORAGE,
   async take(s) {
     await scanTools(s);
@@ -2044,9 +2072,9 @@ const toolsFitTest: Shot = {
     );
     await s.page.waitForTimeout(1500);
     await s.ui.warm(30);
-    await s.page.mouse.move(DESKTOP.width - 20, DESKTOP.height - 20);
+    await s.page.mouse.move(FIT_TEST_VIEWPORT.width - 20, FIT_TEST_VIEWPORT.height - 20);
     await s.ui.warm(10);
-    await s.still(pad(await s.box(dialog), 12, DESKTOP));
+    await s.still(pad(await s.box(dialog), 12, FIT_TEST_VIEWPORT));
   },
 };
 
@@ -2078,6 +2106,107 @@ const toolsHero: Shot = {
   },
 };
 
+const CARD_CAT = [
+  { name: 'Decks', color: '#f87171' },
+  { name: 'Collection', color: '#38bdf8' },
+  { name: 'Extras', color: '#e2e8f0' },
+];
+
+const CARD_DRAWER: LinkedLayout = {
+  name: 'Card drawer',
+  width: 9,
+  depth: 6,
+  height: 15.71,
+  measuredMm: { width: 385, depth: 260, height: 110 },
+  categories: CARD_CAT,
+  layers: [{ name: 'Layer 1', height: 6 }],
+  bins: [
+    ...['Deck A', 'Deck B', 'Deck C', 'Deck D'].map((label, i) => ({
+      x: i * 2,
+      y: 0,
+      w: 2,
+      d: 3,
+      h: 6,
+      label,
+      cat: 'Decks',
+      design: 'card',
+    })),
+    ...['Rares', 'Trades', 'Bulk', 'New cards'].map((label, i) => ({
+      x: i * 2,
+      y: 3,
+      w: 2,
+      d: 3,
+      h: 6,
+      label,
+      cat: 'Collection',
+      design: 'card',
+    })),
+    ...['Dice', 'Tokens', 'Counters'].map((label, i) => ({
+      x: 8,
+      y: i * 2,
+      w: 1,
+      d: 2,
+      h: 6,
+      label,
+      cat: 'Extras',
+      design: 'dice',
+    })),
+  ],
+};
+
+const CARD_BIN: Params = {
+  width: 2,
+  depth: 3,
+  height: 6,
+  label: { enabled: true, edges: 'front' },
+};
+
+const CARD_DESIGNS = {
+  card: { name: 'Card bin', params: CARD_BIN },
+  dice: { name: 'Dice bin', params: { ...CARD_BIN, width: 1, depth: 2 } },
+};
+
+const cardDrawerHero: Shot = {
+  id: 'recipes-trading-card-drawer-hero',
+  kind: 'still',
+  viewport: HERO_VIEW,
+  async take(s) {
+    await openLinkedLayout(s, CARD_DRAWER, CARD_DESIGNS);
+    await expandPreview(s);
+    await waitLinkedMeshes(s, 11);
+    await s.dismissToasts();
+    // From the front and above, so the captions on the front tabs read.
+    await dragView(s, [720, 420], 90, 25);
+    await fitBins(s, HERO_BINS);
+    await s.still(HERO_CROP);
+  },
+};
+
+const cardFrontTab: Shot = {
+  id: 'recipes-trading-card-drawer-front-tab',
+  kind: 'still',
+  async take(s) {
+    const ids = await openLinkedLayout(s, CARD_DRAWER, CARD_DESIGNS);
+    await openDesign(s, ids.card);
+    const tabs = s.page.getByText(label('binDesigner.labelTabs'), { exact: true }).first();
+    await scrollPanel(s, tabs, 150);
+    const placement = s.page
+      .getByRole('button', { name: new RegExp(`^${label('binDesigner.labelPlacementGroup')}`) })
+      .first();
+    await placement.click();
+    await s.ui.warm(10);
+    const edges = s.page.getByRole('group', { name: label('binDesigner.tabEdges'), exact: true });
+    const top = (await s.box(tabs)).y - 14;
+    const bottom = (await s.box(edges)).y + (await s.box(edges)).height + 14;
+    const height = bottom - top;
+    // High over the front wall, so the view looks down onto the tab.
+    await dragView(s, await grip(s), 0, 110);
+    await placePart(s, { x: PANEL_EDGE + 70, y: top + 40, width: 400, height: height - 80 });
+    await s.ui.hideCursor();
+    await s.still({ x: 0, y: top, width: PANEL_EDGE + 540, height });
+  },
+};
+
 export const RECIPES: readonly Shot[] = [
   screwDrawerHero,
   screwDrawKinds,
@@ -2105,4 +2234,6 @@ export const RECIPES: readonly Shot[] = [
   toolsFingerAccess,
   toolsFitTest,
   toolsHero,
+  cardDrawerHero,
+  cardFrontTab,
 ];

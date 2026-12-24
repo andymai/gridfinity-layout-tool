@@ -1,5 +1,10 @@
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import { defineScenario, makeInsert, makeCutout } from '../__kernel-tests__/scenarioTypes';
+import {
+  defineScenario,
+  centredInserts,
+  makeInsert,
+  makeCutout,
+} from '../__kernel-tests__/scenarioTypes';
 import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
 
 export const edgeCases: ScenarioCase[] = [
@@ -51,7 +56,7 @@ export const edgeCases: ScenarioCase[] = [
   // Inserts
   defineScenario('edge cases', '2x2 with circle insert', {
     assert: 'structural',
-    params: {
+    params: centredInserts({
       width: 2,
       depth: 2,
       inserts: [
@@ -65,11 +70,11 @@ export const edgeCases: ScenarioCase[] = [
           cornerRadius: 0,
         }),
       ],
-    },
+    }),
   }),
   defineScenario('edge cases', '2x2 with rectangle insert', {
     assert: 'structural',
-    params: {
+    params: centredInserts({
       width: 2,
       depth: 2,
       inserts: [
@@ -83,7 +88,7 @@ export const edgeCases: ScenarioCase[] = [
           cornerRadius: 3,
         }),
       ],
-    },
+    }),
   }),
 
   // Extreme heights
@@ -123,7 +128,7 @@ export const edgeCases: ScenarioCase[] = [
   // Stress: multiple inserts
   defineScenario('edge cases', '4x4 with 4 inserts', {
     assert: 'structural',
-    params: {
+    params: centredInserts({
       width: 4,
       depth: 4,
       inserts: [
@@ -140,7 +145,7 @@ export const edgeCases: ScenarioCase[] = [
         makeInsert({ id: 'i3', shape: 'circle', width: 20, depth: 20, cutDepth: 5, x: -30, y: 30 }),
         makeInsert({ id: 'i4', shape: 'circle', width: 20, depth: 20, cutDepth: 5, x: 30, y: 30 }),
       ],
-    },
+    }),
   }),
 
   defineScenario('edge cases', '2x2x3 flat floor', {
@@ -184,13 +189,13 @@ export const edgeCases: ScenarioCase[] = [
   // Stress: all features combined
   defineScenario('edge cases', '4x4 with everything enabled', {
     assert: 'structural',
-    params: {
+    params: centredInserts({
       width: 4,
       depth: 4,
       height: 6,
       compartments: { cols: 2, rows: 2, cells: [0, 1, 2, 3], thickness: 0.8 },
       inserts: [makeInsert({ shape: 'circle', width: 15, depth: 15, cutDepth: 3, x: 0, y: 0 })],
-    },
+    }),
   }),
 
   // Cutout edge-finding robustness
@@ -370,7 +375,7 @@ export const edgeCases: ScenarioCase[] = [
   }),
   defineScenario('edge cases', 'insert with excessive cornerRadius (clamped gracefully)', {
     assert: 'structural',
-    params: {
+    params: centredInserts({
       width: 2,
       depth: 2,
       inserts: [
@@ -384,15 +389,15 @@ export const edgeCases: ScenarioCase[] = [
           cornerRadius: 100,
         }),
       ],
-    },
+    }),
   }),
   defineScenario('edge cases', 'insert with zero cutDepth (skipped gracefully)', {
     assert: 'structural',
-    params: {
+    params: centredInserts({
       width: 2,
       depth: 2,
       inserts: [makeInsert({ shape: 'circle', width: 20, depth: 20, cutDepth: 0, x: 0, y: 0 })],
-    },
+    }),
   }),
   defineScenario('edge cases', 'solid mode with zero-width cutout (skipped gracefully)', {
     assert: 'structural',

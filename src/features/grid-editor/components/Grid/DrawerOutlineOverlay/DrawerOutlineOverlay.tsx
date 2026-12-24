@@ -4,6 +4,8 @@ import { useLayoutStore } from '@/core/store';
 import { getCellSizeY } from '@/core/constants';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { useTranslation } from '@/i18n';
+import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
+import { useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { flattenOutline } from '@/shared/utils/drawerOutlineGeometry';
 import { drawerFrameOutline } from '@/shared/utils/outlineFrame';
 import { padOutline } from '@/shared/utils/padOutline';
@@ -30,11 +32,11 @@ interface DrawerOutlineOverlayProps {
 export function DrawerOutlineOverlay({ cellSize, gap }: DrawerOutlineOverlayProps) {
   const t = useTranslation();
   const patternId = useId();
+  const drawer = useShownDrawer();
+  const { width, depth } = drawer;
+  const reshaping = useProposedBins((s) => s.proposal?.outline !== undefined);
   const {
-    drawer,
     baseplateParams,
-    width,
-    depth,
     gridUnitMm,
     gridUnitMmY,
     paddingLeft,
@@ -44,13 +46,10 @@ export function DrawerOutlineOverlay({ cellSize, gap }: DrawerOutlineOverlayProp
   } = useLayoutStore(
     // Flat scalars only: a nested object literal here gets a fresh reference
     // every render, which useShallow reads as a change → infinite re-render.
-    // (`drawer`/`baseplateParams` are store references — replaced, never
-    // mutated — so they are valid change signals.)
+    // (`baseplateParams` is a store reference — replaced, never mutated — so it
+    // is a valid change signal.)
     useShallow((s) => ({
-      drawer: s.layout.drawer,
       baseplateParams: s.layout.baseplateParams,
-      width: s.layout.drawer.width,
-      depth: s.layout.drawer.depth,
       gridUnitMm: s.layout.gridUnitMm,
       gridUnitMmY: effectiveGridUnitMmY(s.layout),
       paddingLeft: s.layout.baseplateParams?.paddingLeft ?? 0,
@@ -183,7 +182,7 @@ export function DrawerOutlineOverlay({ cellSize, gap }: DrawerOutlineOverlayProp
     gridD,
   ]);
 
-  if (geometry === null) return null;
+  if (geometry === null || reshaping) return null;
 
   return (
     <svg

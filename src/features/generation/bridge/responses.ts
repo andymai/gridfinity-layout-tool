@@ -27,6 +27,7 @@ export interface FaceGroupData {
 }
 export type WorkerResponse =
   | InitReadyResponse
+  | InitProgressResponse
   | ProgressResponse
   | EstimateResultResponse
   | MeshResultResponse
@@ -108,6 +109,10 @@ export interface InitReadyResponse {
   readonly hardwareConcurrency: number;
   /** Which geometry kernel was loaded */
   readonly kernel: KernelName;
+}
+
+export interface InitProgressResponse {
+  readonly type: 'INIT_PROGRESS';
 }
 
 export interface EstimateResultResponse {

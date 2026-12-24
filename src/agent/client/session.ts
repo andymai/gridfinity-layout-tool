@@ -1,8 +1,8 @@
 import {
   AUTO_COMPACT_FILL,
   AUTO_COMPACT_TURNS,
-  KEEP_TURNS,
   MAX_FOCUS_CHARS,
+  canCondense,
   chatFill,
   reportedSize,
   condensedOf,
@@ -10,7 +10,6 @@ import {
   summaryField,
 } from './condense';
 import {
-  changedLayout,
   condensed,
   hasToolCall,
   isPlanView,
@@ -19,8 +18,7 @@ import {
   newConversation,
   restarted,
   saveConversation,
-  commandShares,
-  sharedData,
+  askShares,
   withTurn,
   withoutLastTurn,
   type Conversation,
@@ -29,15 +27,18 @@ import type { AskCommand } from '@/agent/contract/commands';
 import type { FeedbackDetail } from '@/agent/contract/feedback';
 import {
   STREAM_NOTICES,
+  dropLoading,
   dropRequest,
   errorNotice,
   exchange,
-  answeredSteps,
+  markAnswered,
+  markBroken,
   arrived,
   failed,
   feedbackToSend,
   noteRest,
   photoField,
+  poster,
   isCall,
   keptTurn,
   passRequests,
@@ -49,7 +50,10 @@ import {
   unavailableCall,
 } from './exchange';
 import type { PassedRequest } from './exchange';
+import { picturesField, takePictures } from './pictures';
+import type { HeldPictures } from './pictures';
 import { readEvents } from './stream';
+import { traceFields } from './askFacts';
 import type {
   AskPhoto,
   CompactEnd,
@@ -63,24 +67,9 @@ import type {
   Step,
 } from './sessionTypes';
 
-export type {
-  AskPhoto,
-  BrowserCall,
-  CallResult,
-  Door,
-  Exchange,
-  NoticeCode,
-  PreparedCall,
-  ReaderRequest,
-  RequestAnswer,
-  Session,
-  SessionHost,
-  SessionState,
-  Step,
-  StepKind,
-} from './sessionTypes';
+export type * from './sessionTypes';
 
-export { isLive } from './exchange';
+export { costLineDue, isLive, isWorking, thanksLineDue } from './exchange';
 
 /**
  * The Ask AI session that both panels run: it sends questions and the reader's
@@ -99,20 +88,20 @@ export function createSession(host: SessionHost): Session {
   // Stop and New chat end every preparation and queued resume that is still
   // out, so none can restart the model or answer into another chat.
   let generation = 0;
-  const door = host.door === 'app' ? { door: 'app' } : {};
-
-  // Every op names the door, so the door's own switch covers feedback too.
-  const post = (body: Record<string, unknown>, signal?: AbortSignal): Promise<Response> =>
-    fetch(host.endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...body, ...door }),
-      signal,
-    });
+  // A read can run for minutes, such as the cause search, so Stop ends its work too;
+  // an abort after a read ends does nothing.
+  let preparing: AbortController | null = null;
+  // A read that Stop ended keeps its envelope, so the next question closes its
+  // turn, with an Apply from earlier in it.
+  let stopped: PassedRequest | null = null;
+  const post = poster(host.endpoint, host.door);
+  const traced = (analytics: boolean, target: Exchange) =>
+    traceFields(analytics, host.newId, state.exchanges, target);
 
   const inChat = (target: Exchange): boolean => state.exchanges.includes(target);
 
   const unanswered = new Map<number, HeldResume>();
+  const pictures: HeldPictures = new Map();
 
   function chat(): Conversation {
     conversation ??= loadConversation(host.storage(), host.storageKey, host.newId);
@@ -126,12 +115,6 @@ export function createSession(host: SessionHost): Session {
     if (changed) host.kept?.(next);
   }
 
-  // A full chat of a few huge turns condenses too: the server keeps fewer of them.
-  const condensable = (): boolean => {
-    const turns = chat().turns.length;
-    return turns > KEEP_TURNS || (turns > 0 && (state.fill ?? 0) > AUTO_COMPACT_FILL);
-  };
-
   // The server could not verify the chat, so it starts a new chain. The
   // answers so far stay readable behind the divider.
   function restart(dropped: number): void {
@@ -141,13 +124,20 @@ export function createSession(host: SessionHost): Session {
   }
   // A function, so a check after an await reads the controller as it is then.
   const busy = (): boolean => controller !== null;
-  const canCompact = (): boolean => !busy() && condensable();
+  // A request that goes ends the read that prepares it too.
+  const pass = (): PassedRequest | null => {
+    preparing?.abort();
+    const held = stopped && inChat(stopped.target) ? stopped : null;
+    stopped = null;
+    return passRequests(state.exchanges) ?? held;
+  };
+  const canCompact = (): boolean => !busy() && canCondense(chat().turns.length, state.fill);
 
   // Condensing signs the chain again, which moves the head that a waiting
   // request or a saved envelope signed, so neither can go on after it.
   function abandonOpen(): void {
     queued = null;
-    passRequests(state.exchanges);
+    pass();
     for (const id of unanswered.keys()) {
       const target = state.exchanges.find((item) => item.id === id);
       if (target) target.notice = 'appliedNoAnswer';
@@ -211,6 +201,8 @@ export function createSession(host: SessionHost): Session {
 
   // The state's own copy, which a reactive panel tracks; not the object pushed.
   function push(question: string, page: string, command?: AskCommand, photo?: AskPhoto): Exchange {
+    // A new question passes each earlier request, so no earlier turn resumes.
+    pictures.clear();
     state.exchanges.push(exchange(nextId++, question, page, command, photo));
     return state.exchanges[state.exchanges.length - 1];
   }
@@ -218,9 +210,11 @@ export function createSession(host: SessionHost): Session {
   async function prepare(current: Exchange, calls: unknown[]): Promise<void> {
     const started = generation;
     const asked = calls.filter(isCall);
+    const abort = new AbortController();
+    preparing = abort;
     let prepared: PreparedCall[];
     try {
-      prepared = await host.prepareCalls(asked);
+      prepared = await host.prepareCalls(asked, abort.signal);
     } catch {
       prepared = asked.map(unavailableCall);
     }
@@ -317,6 +311,7 @@ export function createSession(host: SessionHost): Session {
     if (current.status === 'streaming') {
       current.status = 'error';
       current.notice = errorNotice(500, null);
+      host.lost?.(new Error('The answer stream ended with no done event'));
       changed();
     }
   }
@@ -334,26 +329,25 @@ export function createSession(host: SessionHost): Session {
     question: string,
     page: string,
     command?: AskCommand,
-    photo?: AskPhoto
+    photo?: AskPhoto,
+    retried = false
   ): Promise<boolean> {
     const text = question.trim();
     if (!text || controller) return false;
+    // With the page, before any wait, so a tool switch meanwhile cannot pair them wrongly.
+    const onScreen = host.onScreen?.();
     const full = (state.fill ?? 0) > AUTO_COMPACT_FILL || chat().turns.length >= AUTO_COMPACT_TURNS;
     const started = generation;
     if (full) await compact();
     // New chat during the compaction ends this question too.
     if (busy() || started !== generation) return false;
-    const passed = passRequests(state.exchanges);
+    const passed = pass();
     const current = push(text, page, command, photo);
+    if (retried) current.retried = true;
+    else if (host.countQuestion) current.askedToday = host.countQuestion();
     const { analytics, locale } = host.settings();
     const before = chat();
-    // The server sends earlier turns back to the model, the reader's data with them.
-    current.personal =
-      photo !== undefined ||
-      commandShares(command) ||
-      before.turns.some(sharedData) ||
-      before.summary?.shared === true ||
-      state.exchanges.some((earlier) => earlier.personal);
+    current.personal = askShares(before, state.exchanges, command, photo);
     const abort = new AbortController();
     controller = abort;
     changed();
@@ -370,9 +364,11 @@ export function createSession(host: SessionHost): Session {
           turns: sendable(now.turns),
           ...(command === undefined ? {} : { command }),
           ...photoField(photo),
+          // JSON drops it when undefined. A Retry asks again, so it reads the screen as it is then.
+          onScreen,
           // Condensing moves the head that the envelope signed.
           ...(passed && now === before ? { passed: passed.request.pending } : {}),
-          analytics,
+          ...traced(analytics, current),
         },
         abort.signal
       );
@@ -391,11 +387,10 @@ export function createSession(host: SessionHost): Session {
         return true;
       }
       await consume(current, response.body, [], passed);
-    } catch {
+    } catch (caught) {
       // A stopped question takes no answer for a request that it had asked.
       if (abort.signal.aborted) dropRequest(current);
-      else current.status = 'error';
-      if (current.status === 'error') current.notice = errorNotice(0, null);
+      else markBroken(current, caught, host.lost);
     } finally {
       settle(current);
     }
@@ -413,19 +408,16 @@ export function createSession(host: SessionHost): Session {
     const abort = new AbortController();
     controller = abort;
     changed();
-    const results = await Promise.all(
-      request.calls.map((call) => resultOf(call, answer, host.apply))
+    const results = takePictures(
+      pictures,
+      target.id,
+      request.calls,
+      await Promise.all(
+        request.calls.map((call) => resultOf(call, answer, host.apply, abort.signal))
+      )
     );
-    const asked = new Map(request.calls.map((call) => [call.id, call]));
-    target.steps = answeredSteps(target.steps, asked, results, host.declinedLabel);
-    if (results.some((result) => result.status === 'shared')) target.personal = true;
-    const appliedNow = results.some(
-      (result) =>
-        asked.get(result.callId)?.kind === 'change' &&
-        result.status === 'shared' &&
-        changedLayout(result.data)
-    );
-    if (appliedNow) target.applied = true;
+    markAnswered(target, request.calls, results, host.declinedLabel);
+    host.answered?.(request.calls, results);
     await resume(target, { pending: request.pending, results, messages: request.messages }, abort);
   }
 
@@ -443,10 +435,11 @@ export function createSession(host: SessionHost): Session {
           sessionId: before.sessionId,
           pending: sent.pending,
           ...photoField(target.photo),
+          ...picturesField(pictures.get(target.id)),
           results: sent.results,
           ...summaryField(before),
           turns: sendable(before.turns),
-          analytics,
+          ...traced(analytics, target),
         },
         abort.signal
       );
@@ -459,10 +452,10 @@ export function createSession(host: SessionHost): Session {
       }
       unanswered.delete(target.id);
       await consume(target, response.body, [...sent.messages]);
-    } catch {
+    } catch (caught) {
       target.request = null;
-      target.status = abort.signal.aborted ? 'stopped' : 'error';
-      if (target.status === 'error') target.notice = errorNotice(0, null);
+      if (abort.signal.aborted) target.status = 'stopped';
+      else markBroken(target, caught, host.lost);
     } finally {
       // consume() moves the status on, which narrowing in this function cannot see.
       const ended = statusOf(target);
@@ -480,6 +473,12 @@ export function createSession(host: SessionHost): Session {
     generation++;
     queued = null;
     controller?.abort();
+    preparing?.abort();
+    const held = dropLoading(state.exchanges);
+    if (held) {
+      stopped = held;
+      changed();
+    }
   }
 
   function show(shownChat: Conversation): void {
@@ -502,6 +501,7 @@ export function createSession(host: SessionHost): Session {
     if (!last || controller) return;
     const sent = unanswered.get(last.id);
     if (sent) {
+      last.retried = true;
       controller = new AbortController();
       await resume(last, sent, controller);
       return;
@@ -512,12 +512,13 @@ export function createSession(host: SessionHost): Session {
     if (command === null || state.exchanges.at(-1) !== last || busy()) return;
     if (last.stored) keep(withoutLastTurn(chat()));
     state.exchanges.pop();
-    await ask(last.question, page, command, last.photo);
+    await ask(last.question, page, command, last.photo, true);
   }
 
   function open(next: Conversation): void {
     stop();
     unanswered.clear();
+    pictures.clear();
     keep(next, false);
     show(next);
   }

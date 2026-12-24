@@ -16,11 +16,9 @@ import {
   leanToFootTravel,
   offsetsToAngleShift,
   type AngleShift,
-  type DividerEnvelopeParams,
   type DividerGeometry,
 } from '@/features/bin-designer/utils/dividerAngle';
-import { labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
-import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
+import { dividerEnvelope } from '@/features/bin-designer/utils/partSize';
 
 /** Canonical key for a divider between two compartments. Sorts inputs so
  *  callers can't desync the key by passing the pair in either order
@@ -120,18 +118,7 @@ export function useDividerTiltSubsection() {
   );
   const t = useTranslation();
 
-  // The lean pivots on the divider's top, so its envelope needs the wall's real
-  // height. Resolved through the same pair the worker uses rather than restated.
-  const dividerHeightMm = useMemo(() => {
-    const interior = labelTabInteriorDims(params);
-    if (!interior) return 0;
-    return resolveCompartmentDividerHeight(compartments.dividerHeight, interior.interiorHeight);
-  }, [params, compartments.dividerHeight]);
-
-  const dims = useMemo<DividerEnvelopeParams>(
-    () => ({ ...params, dividerHeightMm }),
-    [params, dividerHeightMm]
-  );
+  const dims = useMemo(() => dividerEnvelope(params), [params]);
 
   // Interior footprint in mm, for projecting divider offsets into the panel's
   // plan diagram the same way the canvas overlay does.
@@ -263,7 +250,7 @@ export function useDividerTiltSubsection() {
 
   // Commit: clamp, write the real override (one history entry), drop preview.
   const commitTilt = useCallback(
-    (row: TiltRow, next: AngleShift, source: 'panel_input' | 'canvas_drag' = 'panel_input') => {
+    (row: TiltRow, next: AngleShift) => {
       if (!row.geometry) return;
       const result = applyAngleShift(next, row.geometry);
       setDividerTiltPreview(null);
@@ -279,7 +266,7 @@ export function useDividerTiltSubsection() {
         offset_start_mm: result.offsetStart,
         offset_end_mm: result.offsetEnd,
         lean_deg: result.rakeDeg,
-        source,
+        source: 'panel_input',
       });
     },
     [setDividerOverride, setDividerTiltPreview, dividerTrack]

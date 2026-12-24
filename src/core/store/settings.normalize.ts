@@ -1,17 +1,15 @@
 import type {
   BinListSortOrder,
-  STLSearchSite,
   PrintViewSettings,
   UserSettings,
-} from './settings.types';
+} from '@/core/store/settings.types';
 import {
   DEFAULT_BIN_LIST_SORT_ORDER,
-  DEFAULT_STL_SEARCH_SITES,
-  STL_SEARCH_CONSTRAINTS,
   DEFAULT_PRINT_VIEW_SETTINGS,
   DEFAULT_SETTINGS,
+  LABEL_SHEET_MODES,
   START_IN_OPTIONS,
-} from './settings.types';
+} from '@/core/store/settings.types';
 import type { Category } from '@/core/types';
 import type { PrintSettings } from '@/shared/printSettings';
 import { DEFAULT_PRINT_SETTINGS, isCurrencyCode, savedCost } from '@/shared/printSettings';
@@ -67,37 +65,6 @@ export function normalizeCategories(stored: Category[] | null | undefined): Cate
 }
 
 /**
- * Normalize STL search sites to ensure all default sites are present.
- * Handles migration when default sites are added or removed.
- */
-export function normalizeSTLSearchSites(stored: STLSearchSite[] | undefined): STLSearchSite[] {
-  if (!stored || !Array.isArray(stored)) {
-    return [...DEFAULT_STL_SEARCH_SITES];
-  }
-
-  const defaultIds = new Set(DEFAULT_STL_SEARCH_SITES.map((s) => s.id));
-  const storedIds = new Set(stored.map((s) => s.id));
-
-  // Filter out removed default sites, keep custom sites (non-default)
-  const validStored = stored.filter((s) => !s.isDefault || defaultIds.has(s.id));
-
-  // Separate defaults and custom sites
-  const defaults = validStored.filter((s) => defaultIds.has(s.id));
-  const custom = validStored.filter((s) => !defaultIds.has(s.id));
-
-  // Add any missing default sites (disabled by default if user had customized)
-  for (const defaultSite of DEFAULT_STL_SEARCH_SITES) {
-    if (!storedIds.has(defaultSite.id)) {
-      defaults.push({ ...defaultSite, enabled: false });
-    }
-  }
-
-  // Enforce max sites limit while preserving defaults (trim custom sites first)
-  const maxCustom = Math.max(0, STL_SEARCH_CONSTRAINTS.MAX_SITES - defaults.length);
-  return [...defaults, ...custom.slice(0, maxCustom)];
-}
-
-/**
  * Normalize view mode values from localStorage.
  * Ensures corrupted or invalid values fall back to the provided default.
  */
@@ -134,17 +101,18 @@ export function normalizeExportDestination(
  * a valid UserSettings (falling back to defaults on any error).
  */
 export function loadSettings(): UserSettings {
-  const result = loadFromLocalStorage<Partial<UserSettings>>(SETTINGS_STORAGE_KEY);
+  const result = loadFromLocalStorage<Partial<UserSettings> & { stlSearchSites?: unknown }>(
+    SETTINGS_STORAGE_KEY
+  );
 
   if (isOk(result) && result.value) {
-    const parsed = result.value;
+    const { stlSearchSites: _stlSearchSites, ...parsed } = result.value;
     // Deep merge printViewSettings to handle new fields
     const printViewSettings: PrintViewSettings = {
       ...DEFAULT_PRINT_VIEW_SETTINGS,
       ...parsed.printViewSettings,
       binListSortOrder: normalizeSortOrder(parsed.printViewSettings?.binListSortOrder),
     };
-    const stlSearchSites = normalizeSTLSearchSites(parsed.stlSearchSites);
     const defaultCategories = normalizeCategories(parsed.defaultCategories);
     // Normalize view mode settings
     const layoutManagerViewMode = normalizeViewMode(
@@ -171,7 +139,6 @@ export function loadSettings(): UserSettings {
       ...DEFAULT_SETTINGS,
       ...parsed,
       printViewSettings,
-      stlSearchSites,
       defaultCategories,
       layoutManagerViewMode,
       designListViewMode,
@@ -182,6 +149,10 @@ export function loadSettings(): UserSettings {
       startIn:
         START_IN_OPTIONS.find((option) => option === parsed.startIn) ?? DEFAULT_SETTINGS.startIn,
       splitMode: isSplitMode(parsed.splitMode) ? parsed.splitMode : DEFAULT_SETTINGS.splitMode,
+      extendLipColorAcrossSplits: parsed.extendLipColorAcrossSplits === true,
+      labelSheets:
+        LABEL_SHEET_MODES.find((mode) => mode === parsed.labelSheets) ??
+        DEFAULT_SETTINGS.labelSheets,
       previewBackground: isPreviewBackground(parsed.previewBackground)
         ? parsed.previewBackground
         : DEFAULT_SETTINGS.previewBackground,

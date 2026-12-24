@@ -135,6 +135,19 @@ describe('captureBaseplateThumbnailAtPreset', () => {
     expect(calc.mock.calls[0][9]).toBe(60);
   });
 
+  it('draws the whole plate while the view is cut', () => {
+    const seen: boolean[] = [];
+    const renderer = {
+      localClippingEnabled: true,
+      render: vi.fn(() => seen.push(renderer.localClippingEnabled)),
+    } as unknown as WebGLRenderer;
+    setPreviewCanvas(mockCanvas);
+    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45, 1, 0.1, 20_000));
+    captureBaseplateThumbnailAtPreset(FRAMING);
+    expect(seen[0]).toBe(false);
+    expect(seen.at(-1)).toBe(true);
+  });
+
   it('renders one preset frame, captures, then restores the original camera pose', () => {
     const renderer = { render: vi.fn() } as unknown as WebGLRenderer;
     const scene = new Scene();

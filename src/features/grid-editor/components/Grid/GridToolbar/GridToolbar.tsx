@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, useRef, useCallback } from 'react';
+import { memo, useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { leftPanelHidden, useViewStore } from '@/core/store/view';
 import { useInteractionStore } from '@/core/store/interaction';
@@ -19,6 +19,7 @@ import { useMenuKeyboardNav } from '@/shared/hooks/useMenuKeyboardNav';
 import type { Layer } from '@/core/types';
 import type { GridZoomState } from '@/features/grid-editor/hooks/useGridZoom';
 import { useToolbarFit } from '@/features/grid-editor/hooks/useToolbarFit';
+import { formatHeightUnits } from '@/shared/utils/heightUnits';
 
 /**
  * Grid Toolbar Component
@@ -37,12 +38,14 @@ export interface GridToolbarProps {
   layers: Layer[];
   /** Currently active layer */
   activeLayer: Layer | undefined;
+  renderLeadingAction?: (narrow: boolean) => ReactNode;
 }
 
 export const GridToolbar = memo(function GridToolbar({
   zoomState,
   layers,
   activeLayer,
+  renderLeadingAction,
 }: GridToolbarProps) {
   const t = useTranslation();
   const { zoom, canZoomIn, canZoomOut, zoomIn, zoomOut, fitToScreen } = zoomState;
@@ -66,12 +69,6 @@ export const GridToolbar = memo(function GridToolbar({
         setKeyboardResizeMode: state.setKeyboardResizeMode,
       }))
     );
-  const { gapSelectArmed, setGapSelectArmed } = useInteractionStore(
-    useShallow((state) => ({
-      gapSelectArmed: state.gapSelectArmed,
-      setGapSelectArmed: state.setGapSelectArmed,
-    }))
-  );
   const { showIsometricPreview, toggleIsometricPreview } = useViewStore(
     useShallow((state) => ({
       showIsometricPreview: state.showIsometricPreview,
@@ -91,6 +88,7 @@ export const GridToolbar = memo(function GridToolbar({
       leftPanelCollapsed,
       keyboardDragMode,
       keyboardResizeMode,
+      renderLeadingAction !== undefined,
     ])
   );
   const isNarrowToolbar = fit === 'narrow';
@@ -129,19 +127,6 @@ export const GridToolbar = memo(function GridToolbar({
     };
   }, [overflowMenuOpen]);
 
-  // Two layers and the buttons don't all fit on a narrow toolbar, so the picker
-  // moves into the overflow menu, which only exists in that same case.
-  const findBinsInOverflow = isNarrowToolbar && layers.length > 1;
-  const toggleFindBins = () => {
-    if (!gapSelectArmed) trackEvent('community_gap_select_armed', { surface: 'toolbar' });
-    setGapSelectArmed(!gapSelectArmed);
-  };
-  const chooseFindBinsFromMenu = () => {
-    toggleFindBins();
-    closeOverflowMenu();
-    overflowMenuRef.current?.querySelector('button')?.focus();
-  };
-
   return (
     <div
       data-grid-toolbar
@@ -151,7 +136,7 @@ export const GridToolbar = memo(function GridToolbar({
     >
       {/* Left: Layer indicator + Paint mode */}
       <div className={cn('flex items-center gap-3', !isNarrowToolbar && WIDE_GROUP)}>
-        {layers.length > 1 && activeLayer && !(findBinsInOverflow && gapSelectArmed) && (
+        {layers.length > 1 && activeLayer && (
           <Button
             variant="secondary"
             onClick={() => leftPanelCollapsed && toggleLeftPanel()}
@@ -160,24 +145,14 @@ export const GridToolbar = memo(function GridToolbar({
           >
             <div className="w-2 h-2 rounded-full bg-accent" />
             <span className="text-sm font-medium">{activeLayer.name}</span>
-            <span className="text-xs text-content-tertiary">{activeLayer.height}u</span>
+            <span className="text-xs text-content-tertiary">
+              {formatHeightUnits(activeLayer.height)}u
+            </span>
             {leftPanelCollapsed && <ChevronDownIcon className="w-3 h-3 text-content-tertiary" />}
           </Button>
         )}
 
-        {/* Community "find bins that fit": arms a one-shot gap selection. */}
-        {(!findBinsInOverflow || gapSelectArmed) && (
-          <Button
-            variant={gapSelectArmed ? 'primary' : 'secondary'}
-            aria-pressed={gapSelectArmed}
-            onClick={toggleFindBins}
-            className="px-3 py-1.5 text-sm whitespace-nowrap"
-            title={t(gapSelectArmed ? 'toolbar.findBinsArmedHint' : 'toolbar.findBinsHint')}
-            data-testid="toolbar-find-bins-that-fit"
-          >
-            {t('toolbar.findBins')}
-          </Button>
-        )}
+        {renderLeadingAction?.(isNarrowToolbar)}
 
         {/* Keyboard drag mode indicator */}
         {keyboardDragMode && (
@@ -414,22 +389,6 @@ export const GridToolbar = memo(function GridToolbar({
                     <Checkbox checked={showOtherLayers} size="md" />
                   </div>
                 )}
-                <div
-                  className="px-3 py-2 cursor-pointer select-none text-sm text-content-secondary hover:bg-surface-hover rounded-md"
-                  onClick={chooseFindBinsFromMenu}
-                  role="menuitemcheckbox"
-                  aria-checked={gapSelectArmed}
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === ' ' || e.key === 'Enter') {
-                      e.preventDefault();
-                      chooseFindBinsFromMenu();
-                    }
-                  }}
-                  data-testid="toolbar-overflow-find-bins-that-fit"
-                >
-                  {t('toolbar.findBins')}
-                </div>
               </div>
             )}
           </div>

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { STAGING_ID } from '@/core/constants';
 import type { Bin, SlantConfig } from '@/core/types';
-import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import {
   placedSlant,
   registerLinkedSlantResolver,
@@ -130,10 +130,17 @@ describe('placedSlant', () => {
     const short = { height: heightUnits(6), linkedDesignId: designId('d1'), slant: BACK_45 };
     expect(placedSlant(bin(short), layout)?.support?.depth).toBe(2);
   });
-  it("sizes a linked support in the design's own units", () => {
-    withFacts({ d1: { heightUnitMm: 10 } });
-    const linked = { height: heightUnits(6), linkedDesignId: designId('d1'), slant: BACK_45 };
-    expect(placedSlant(bin(linked), layout)?.support?.depth).toBe(2);
+  it("sizes a linked support in the layout's units, which the design prints in", () => {
+    withFacts({ d1: { heightUnitMm: 10, gridUnitMm: 20 } });
+    const linked = bin({
+      height: heightUnits(6),
+      linkedDesignId: designId('d1'),
+      slant: BACK_45,
+    });
+    expect(placedSlant(linked, layout)).toEqual(
+      placedSlant({ ...linked, linkedDesignId: undefined }, layout)
+    );
+    expect(placedSlant(linked, { ...layout, heightUnitMm: mm(10) })?.support?.depth).toBe(2);
   });
 });
 

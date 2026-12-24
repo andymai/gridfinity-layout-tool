@@ -44,7 +44,7 @@ When you have no layouts of your own yet, you get an empty layout. On a desktop 
 
 ## Step 2: Set the drawer size
 
-1. In the left sidebar, find the <Ui k="sidebar.gridSize" /> group, and click <Ui k="drawerDims.addMeasured" /> under the steppers.
+1. At the top of the left sidebar, in the <Ui k="sidebar.gridSize" /> group, click <Ui k="drawerDims.addMeasured" /> under the steppers.
 2. Type the sizes that you measured, then press <kbd>Enter</kbd>:
    - <Ui k="drawerDims.widthLabel" />
    - <Ui k="drawerDims.depthLabel" />
@@ -62,7 +62,7 @@ The line under the steppers shows the grid size and the free space. If the fit n
 No card? Then the grid already fits your drawer. You can also set the size with the <Ui k="common.widthUnits" /> and <Ui k="common.depthUnits" /> steppers, or drag the edges of the grid.
 :::
 
-The measured height also sets <Ui k="sidebar.drawerHeight" />. Once you place bins, a line below the size tells you if the tallest stack fits under the closed drawer.
+The measured height also sets <Ui k="common.heightMm" /> in the <Ui k="sidebar.gridSize" /> group. Once you place bins, a line below the size tells you if the tallest stack fits under the closed drawer.
 
 ## Step 3: Draw your first bin
 
@@ -107,23 +107,22 @@ The <Ui k="rightPanel.binList" /> section in the right panel is your print list.
 
 <Screenshot id="getting-started-first-drawer-bin-list" alt="The bin list in the right panel, with rows for each bin size and the summary of filament, time and cost." spec="Layout editor, desktop 1440 px, about six bins in three sizes, no selection. Crop to the bin list and its summary in the right panel." />
 
-- To paste the list into a spreadsheet, click <Ui k="rightPanel.copyBinListAsTsv" /> (the copy icon in the list header).
+- To paste the list into a spreadsheet, click <Ui k="rightPanel.copyForSpreadsheet" /> (the copy icon in the list header).
 - To print a paper plan of the drawer, click <Ui k="header.print" /> in the header.
 
 ## Step 7: Get the print files
 
 A bin on the grid has no print file until you link it to a saved design. Here's how to make one:
 
-1. Select a bin on the grid. In the right panel, under <Ui k="designLinking.inspector.linkedDesign" />, click <Ui k="designLinking.inspector.createDesign" />.
-2. A window titled <Ui k="designLinking.createDialog.title" /> opens. Type a name, or click <Ui k="designLinking.createDialog.useLabel" />.
-3. Click <Ui k="designLinking.createDialog.create" />. The bin designer opens with a new design at the size of the bin. The Layout Tool saves the design and links it to the bin for you.
+1. Select a bin on the grid. In the right panel, under <Ui k="designLinking.inspector.linkedDesign" />, click <Ui k="designLinking.inspector.designThisBin" />.
+2. The bin designer opens with a new design at the size of the bin. The design takes the label of the bin as its name, or the size when the bin has no label. The Layout Tool saves the design and links it to the bin for you. To rename the design, click its name in the designer header.
 
-<Screenshot id="getting-started-first-drawer-create-design" alt="Selecting the Drill bits bin and clicking Create under Linked design. In the Create design from bin window, Use bin label fills in the name, and Create & open designer opens the bin designer with the new design." spec="Layout editor, desktop 1440 px, 9 x 7 grid with six bins. Click Drill bits, then Create in the right panel. In the window, click Use bin label, then Create & open designer. Cut to the bin designer with the 3 x 2 bin." />
+<Screenshot id="getting-started-first-drawer-create-design" alt="Selecting the Drill bits bin and clicking Design this bin under Linked design opens the bin designer with a new design named Drill bits." spec="Layout editor, desktop 1440 px, 9 x 7 grid with six bins. Click Drill bits, then Design this bin in the right panel. Cut to the bin designer with the 3 x 2 bin." />
 
-4. Click <Ui k="toolSwitcher.layout" /> in the tool switcher to go back to the layout editor.
-5. Click <Ui k="header.export" /> in the header, then click <Ui k="layoutExport.download" />.
+3. Click <Ui k="toolSwitcher.layout" /> in the tool switcher to go back to the layout editor.
+4. Click <Ui k="header.export" /> in the header, then click <Ui k="layoutExport.download" />.
 
-<Screenshot id="getting-started-first-drawer-export" alt="The Export window of the layout editor, with the format, the file name, a note that 5 of the 6 bins have no linked design and are skipped, and Download ZIP." spec="Layout editor, desktop 1440 px, 9 x 7 grid with six bins, Drill bits linked to a design made with Create. Click Export in the header. Crop to the window." />
+<Screenshot id="getting-started-first-drawer-export" alt="The Export window of the layout editor, with the format, the file name, a note that 5 of the 6 bins have no linked design and are skipped, the choice for cutting oversized bins, and Download ZIP." spec="Layout editor, desktop 1440 px, 9 x 7 grid with six bins, Drill bits linked to a design made with Design this bin. Click Export in the header. Crop to the window." />
 
 The ZIP file holds each linked bin and the baseplate for the drawer. The export skips bins without a linked design and tells you how many it skipped. [Design your first bin](./first-bin) shows what you can change in the design.
 

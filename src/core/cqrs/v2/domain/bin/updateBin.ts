@@ -1,20 +1,18 @@
 /**
  * Update bin fields. Validates merged placement against the layout when
- * spatial fields change (same gate as the v1 store action); the event
+ * spatial fields change; the event
  * carries both `changes` and `previous` so undo can revert in either
  * direction.
  */
 
-import { z } from 'zod';
-import { WALL_TAPER_PROFILES } from '@/core/types';
-import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
+import type { z } from 'zod';
 import type { Result, ValidationError, LayoutError } from '@/core/result';
 import { ok, err } from '@/core/result';
-import { STAGING_ID, CONSTRAINTS } from '@/core/constants';
+import { STAGING_ID } from '@/core/constants';
 import { canPlaceBin } from '@/shared/utils/validation';
 import { sanitizeBinItems } from '@/shared/utils/binItems';
 import { layoutInvalidOperation, toPlacementError } from '@/core/result';
-import type { Bin, BinId } from '@/core/types';
+import type { Bin, BinCellMask, BinId, Layout } from '@/core/types';
 import {
   binId as toBinId,
   layerId as toLayerId,
@@ -24,69 +22,17 @@ import {
   heightUnits,
 } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-import { binItemsSchema } from '../../../validation/binItems';
-import { slantSchema } from '../../../validation/slant';
-
-/** Explicit per-placement overhang (mm). `null` clears it (inspector Reset). */
-const overhangSchema = z
-  .object({
-    enabled: z.boolean().optional(),
-    left: z.number().min(0),
-    right: z.number().min(0),
-    front: z.number().min(0),
-    back: z.number().min(0),
-    feet: z.boolean().optional(),
-  })
-  .nullable();
-
-const updatesSchema = z
-  .object({
-    layerId: z.string().min(1),
-    x: z.number().min(0),
-    y: z.number().min(0),
-    width: z.number().gt(0).max(CONSTRAINTS.GRID_MAX),
-    depth: z.number().gt(0).max(CONSTRAINTS.GRID_MAX),
-    height: z.number().min(CONSTRAINTS.MIN_BIN_HEIGHT),
-    clearanceHeight: z.number().min(0),
-    category: z.string().min(1),
-    label: z.string().max(CONSTRAINTS.LABEL_MAX_LENGTH),
-    notes: z.string().max(CONSTRAINTS.NOTES_MAX_LENGTH),
-    customProperties: z.record(z.string(), z.string()),
-    items: binItemsSchema,
-    linkedDesignId: z.string().nullable(),
-    extendToMargin: z.boolean(),
-    marginTaper: z.object({
-      profile: z.enum(WALL_TAPER_PROFILES),
-      bandHeight: z.number().min(0),
-      enabled: z.boolean().optional(),
-      flare: z.number().min(0).optional(),
-      angleDeg: z
-        .number()
-        .min(DESIGNER_CONSTRAINTS.MIN_DRAFT_ANGLE)
-        .max(DESIGNER_CONSTRAINTS.MAX_DRAFT_ANGLE)
-        .optional(),
-    }),
-    overhang: overhangSchema,
-    locked: z.boolean(),
-    // `null` unpairs (the wire form of "clear", like overhang).
-    pairId: z.string().min(1).nullable(),
-    pairRole: z.enum(['block', 'rest']).nullable(),
-    slant: slantSchema.nullable(),
-    halfTurned: z.boolean(),
-  })
-  .partial();
-
-const payloadSchema = z.object({
-  id: z.string().min(1),
-  updates: updatesSchema,
-});
+import { binUpdateSchema } from '@/core/cqrs/validation/schemas';
+import { sameCellMask, wellFormedCellMask } from '@/shared/utils/binShape';
+import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
+import { linkedCellMask } from '@/shared/utils/linkedDesignFacts';
 
 /**
  * Cast the raw Zod-inferred update fields into branded types where the
  * `Bin` type requires them. Mirrors the brand-on-boundary pattern used in
  * addBin: payload arrives untyped, internal state is branded.
  */
-function brandUpdates(updates: z.infer<typeof updatesSchema>): Partial<Bin> {
+function brandUpdates(updates: z.infer<typeof binUpdateSchema>['updates']): Partial<Bin> {
   const result: Partial<Bin> = {};
   if (updates.layerId !== undefined) result.layerId = toLayerId(updates.layerId);
   if (updates.x !== undefined) result.x = gridUnits(updates.x);
@@ -113,6 +59,7 @@ function brandUpdates(updates: z.infer<typeof updatesSchema>): Partial<Bin> {
   if (updates.pairRole !== undefined) result.pairRole = updates.pairRole ?? undefined;
   if (updates.slant !== undefined) result.slant = updates.slant ?? undefined;
   if (updates.halfTurned !== undefined) result.halfTurned = updates.halfTurned;
+  if (updates.cellMask !== undefined) result.cellMask = wellFormedCellMask(updates.cellMask);
   return result;
 }
 
@@ -122,13 +69,75 @@ function brandUpdates(updates: z.infer<typeof updatesSchema>): Partial<Bin> {
  * bin's current width isn't rejected for a no-op. An update that unlocks in the
  * same call resizes freely — `changes.locked` wins over the stored flag.
  */
-function violatesLock(existing: Bin, changes: Partial<Bin>): boolean {
+export function violatesLock(
+  existing: Pick<Bin, 'width' | 'depth' | 'height' | 'locked'>,
+  changes: {
+    readonly width?: number;
+    readonly depth?: number;
+    readonly height?: number;
+    readonly locked?: boolean;
+  }
+): boolean {
   if (!(changes.locked ?? existing.locked)) return false;
   return (
     (changes.width !== undefined && changes.width !== existing.width) ||
     (changes.depth !== undefined && changes.depth !== existing.depth) ||
     (changes.height !== undefined && changes.height !== existing.height)
   );
+}
+
+function placement(bin: Bin): Parameters<typeof canPlaceBin>[0] {
+  return {
+    x: bin.x,
+    y: bin.y,
+    width: bin.width,
+    depth: bin.depth,
+    height: bin.height,
+    clearanceHeight: bin.clearanceHeight,
+    linkedDesignId: bin.linkedDesignId,
+    slant: bin.slant,
+    halfTurned: bin.halfTurned,
+    cellMask: bin.cellMask,
+    extendToMargin: bin.extendToMargin,
+    marginTaper: bin.marginTaper,
+    overhang: bin.overhang,
+  };
+}
+
+/**
+ * A link, or a resize of a linked bin, gives the bin its design's shape, unless
+ * the same update sets one. The shape stays as it was where the registry does
+ * not know the design, or where the design's shape does not fit, so a link is
+ * never refused for it.
+ */
+function linkedShape(
+  existing: Bin,
+  changes: Partial<Bin>,
+  setsShape: boolean,
+  layout: Layout
+): BinCellMask | null | undefined {
+  const shape = designShape(existing, changes, setsShape);
+  if (shape === undefined) return undefined;
+  const next: Bin = { ...existing, ...changes, cellMask: shape ?? undefined };
+  if (next.layerId === STAGING_ID) return shape;
+  return canPlaceBin(placement(next), next.layerId, layout, existing.id).valid ? shape : undefined;
+}
+
+/** The shape that a link or a resize asks for, before its placement is checked. */
+export function designShape(
+  existing: Bin,
+  changes: Partial<Bin>,
+  setsShape: boolean
+): BinCellMask | null | undefined {
+  if (setsShape) return undefined;
+  const changed: Bin = { ...existing, ...changes };
+  const resizes = 'width' in changes || 'depth' in changes;
+  if (!sizedByLinkedDesign(changed)) return undefined;
+  if (changes.linkedDesignId === undefined && !resizes) return undefined;
+  const known = linkedCellMask(changed.linkedDesignId);
+  if (known === undefined) return undefined;
+  const shape = wellFormedCellMask(known) ?? null;
+  return sameCellMask(shape, existing.cellMask) ? undefined : shape;
 }
 
 function capturePrevious(bin: Bin, changes: Partial<Bin>): Partial<Bin> {
@@ -143,7 +152,7 @@ export const updateBin = defineCommand({
   type: 'bin.update',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: binUpdateSchema,
   emitted: 'bin.updated',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },
@@ -186,6 +195,9 @@ export const updateBin = defineCommand({
       changes.overhang = undefined;
     }
 
+    const shape = linkedShape(existing, changes, 'cellMask' in payload.updates, ctx.aggregate);
+    if (shape !== undefined) changes.cellMask = shape ?? undefined;
+
     const merged: Bin = { ...existing, ...changes };
 
     // A new height or clearance moves every bin resting on this one, and a
@@ -199,27 +211,13 @@ export const updateBin = defineCommand({
       'overhang' in changes ||
       'extendToMargin' in changes ||
       'marginTaper' in changes ||
-      'halfTurned' in changes;
+      'halfTurned' in changes ||
+      'cellMask' in changes;
 
     if ((spatial || restacks || reslants) && merged.layerId !== STAGING_ID) {
-      const rect = { x: merged.x, y: merged.y, width: merged.width, depth: merged.depth };
-      const validationResult = canPlaceBin(
-        {
-          ...rect,
-          height: merged.height,
-          clearanceHeight: merged.clearanceHeight,
-          linkedDesignId: merged.linkedDesignId,
-          slant: merged.slant,
-          halfTurned: merged.halfTurned,
-          extendToMargin: merged.extendToMargin,
-          marginTaper: merged.marginTaper,
-          overhang: merged.overhang,
-        },
-        merged.layerId,
-        ctx.aggregate,
-        id
-      );
+      const validationResult = canPlaceBin(placement(merged), merged.layerId, ctx.aggregate, id);
       if (!validationResult.valid) {
+        const rect = { x: merged.x, y: merged.y, width: merged.width, depth: merged.depth };
         return err(toPlacementError(validationResult.reason, rect));
       }
     }

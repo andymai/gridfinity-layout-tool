@@ -52,7 +52,7 @@ import { roundReserveUsd } from '../../api/_lib/docsAsk/spend.js';
 import { transcriptOf, writeSummary } from '../../api/_lib/docsAsk/summary.js';
 import { createToolRunner, toolDefinitions } from '../../api/_lib/docsAsk/tools.js';
 import type { ToolRunner } from '../../api/_lib/docsAsk/tools.js';
-import { OPEN_LAYOUT_ID, appCode, openedLayout } from './appFixtures';
+import { OPEN_LAYOUT_ID, appCode, createdDesigns, openedLayout } from './appFixtures';
 import type { AppDesign, AppLayout, AppSettings } from './appFixtures';
 import { checkAnswer, checkPlans, chipLabels } from './checks';
 import type { AnswerChecks } from './checks';
@@ -176,6 +176,7 @@ async function readerResult(
   if (call.name === 'propose_design_changes') return designResult(fixture, call, app);
   if (call.name === 'propose_cutout_changes') return pocketResult(fixture, call, app);
   if (call.name === 'propose_appearance_changes') return appearanceResult(fixture, call, app);
+  if (call.name === 'rename_item') return renameResult(fixture, call, app);
   // The panel runs a read only when its input fits the tool, as the browser does.
   const schema = {
     list_my_layouts: listMyLayoutsInput,
@@ -199,11 +200,20 @@ async function readerResult(
     const code = await appCode();
     const design = app?.design ?? fixture.design;
     const layout = app?.layout ?? null;
+    const others = app?.others ?? [];
     if (call.name === 'list_my_designs') {
-      const data = design ? code.listDesigns(design, layout) : { total: 0, designs: [] };
+      const data = design ? code.listDesigns(design, layout, others) : { total: 0, designs: [] };
       return { callId: id, status: 'shared', data };
     }
     const asked = (call.input as { designId?: unknown } | null)?.designId;
+    const other = others.find((saved) => saved.id === asked);
+    if (other !== undefined) {
+      return {
+        callId: id,
+        status: 'shared',
+        data: { design: code.readDesign(other, layout, false), missing: null },
+      };
+    }
     if (design === undefined) {
       const missing = asked === undefined ? 'notOpen' : 'notFound';
       return { callId: id, status: 'shared', data: { design: null, missing } };
@@ -224,6 +234,19 @@ async function readerResult(
   }
   if (call.name === 'list_my_layouts' && fixture.layouts) {
     return { callId: id, status: 'shared', data: fixture.layouts };
+  }
+  if (call.name === 'list_my_layouts' && app !== null && fixture.unsavedPlan !== true) {
+    const read = (await appCode()).summarizeLayout(app.layout);
+    const layout = {
+      id: OPEN_LAYOUT_ID,
+      name: read.name,
+      active: true,
+      grid: read.grid,
+      bins: read.bins.length + read.moreBins,
+      layers: read.layers.length,
+      modified: read.modified,
+    };
+    return { callId: id, status: 'shared', data: { total: 1, layouts: [layout] } };
   }
   if (call.name === 'read_my_settings' && fixture.settings) {
     return { callId: id, status: 'shared', data: fixture.settings };
@@ -306,15 +329,25 @@ async function designResult(
     return refused(null, 'The open design already has these values, so nothing would change.');
   }
   if (fixture?.changes !== 'apply') return { callId: id, status: 'declined' };
-  const created = prepared.target === 'new';
+  const created = prepared.target !== 'open';
+  const copy = prepared.target === 'copy';
+  const made = createdDesigns(prepared.name, params, prepared.more);
   if (app !== null) {
-    app.design = created
-      ? { id: 'new-design', name: prepared.name ?? 'Untitled', settings: params }
-      : { ...(app.design ?? { id: 'design', name: 'Design' }), settings: params };
+    if (created) {
+      const [first, ...others] = made;
+      const ids = new Set(made.map((design) => design.id));
+      app.design = first;
+      app.others = [...(app.others ?? []).filter((design) => !ids.has(design.id)), ...others];
+    } else {
+      app.design = { ...(app.design ?? { id: 'design', name: 'Design' }), settings: params };
+    }
   }
   const data = {
     outcome: 'applied',
     created,
+    ...(copy || made.length > 1 ? { designId: 'new-design' } : {}),
+    ...(copy ? { copy: true } : {}),
+    ...(made.length > 1 ? { designIds: made.map((design) => design.id) } : {}),
     resized: 0,
     unlinked: 0,
     ...(pockets === null ? {} : { pockets }),
@@ -351,13 +384,17 @@ async function pocketResult(
   }
   const code = await appCode();
   const settings = code.designParams(design);
-  if ((settings as { base?: { solid?: unknown } }).base?.solid !== true) {
+  // Raised shapes stand in a hollow bin, so the raised rules give their own lock.
+  const raised = parsed.data.board === 'raised';
+  if (!raised && (settings as { base?: { solid?: unknown } }).base?.solid !== true) {
     return refused(
       null,
       'The open design is not a solid bin, so its floor cuts no pockets. Make the bin solid first.'
     );
   }
-  const changed = code.changePockets(settings, parsed.data.set);
+  const changed = raised
+    ? code.changeRaised(settings, parsed.data.set)
+    : code.changePockets(settings, parsed.data.set);
   if (!changed.ok) {
     const { path, reason, room } = changed.error;
     const data = { outcome: 'refused', path, reason, ...(room === undefined ? {} : { room }) };
@@ -365,7 +402,10 @@ async function pocketResult(
   }
   const { params, added, changed: edited, removed, room } = changed.value;
   if (added + edited + removed === 0 && room === undefined) {
-    return refused(null, 'The floor already has these pockets, so nothing would change.');
+    return refused(
+      null,
+      `The floor already has these ${raised ? 'raised shapes' : 'pockets'}, so nothing would change.`
+    );
   }
   if (fixture?.changes !== 'apply') return { callId: id, status: 'declined' };
   app.design = { ...design, settings: params };
@@ -393,6 +433,37 @@ async function appearanceResult(
   return { callId: call.id, status: 'shared', data: { outcome: 'applied' } };
 }
 
+async function renameResult(
+  fixture: ReaderFixture | undefined,
+  call: BrowserCall,
+  app: OpenApp | null
+): Promise<ClientResult> {
+  if (app === null) return { callId: call.id, status: 'unavailable' };
+  const code = await appCode();
+  const layouts =
+    fixture?.unsavedPlan === true
+      ? []
+      : [{ id: OPEN_LAYOUT_ID, name: code.summarizeLayout(app.layout).name }];
+  const saved = [...(app.design === undefined ? [] : [app.design]), ...(app.others ?? [])];
+  const designs = saved.map(({ id, name }) => ({ id, name }));
+  const prepared = code.prepareRename({ layouts, designs }, call.input);
+  if (prepared.kind === 'refused')
+    return { callId: call.id, status: 'shared', data: prepared.data };
+  if (fixture?.changes !== 'apply') return { callId: call.id, status: 'declined' };
+  const named = (design: AppDesign, id: string, name: string): AppDesign =>
+    design.id === id ? { ...design, name } : design;
+  for (const { kind, id, to } of prepared.renames) {
+    if (kind === 'layout') app.layout = code.withName(app.layout, to);
+    else {
+      if (app.design !== undefined) app.design = named(app.design, id, to);
+      app.others = app.others?.map((design) => named(design, id, to));
+    }
+  }
+  const [first, ...more] = prepared.renames.map(({ kind, from, to }) => ({ kind, from, to }));
+  const data = { outcome: 'applied' as const, ...first, ...(more.length > 0 ? { more } : {}) };
+  return { callId: call.id, status: 'shared', data };
+}
+
 /** Baseplate changes on the case's open layout, as the app panel runs and applies them. */
 async function baseplateResult(
   fixture: ReaderFixture | undefined,
@@ -405,7 +476,12 @@ async function baseplateResult(
   if (prepared.kind === 'refused')
     return { callId: call.id, status: 'shared', data: prepared.data };
   if (fixture?.changes !== 'apply') return { callId: call.id, status: 'declined' };
-  app.layout = code.withBaseplate(app.layout, prepared.params, prepared.shift);
+  app.layout = code.withBaseplate(
+    app.layout,
+    prepared.params,
+    prepared.shift,
+    prepared.lowProfileBase
+  );
   return { callId: call.id, status: 'shared', data: { outcome: 'applied' } };
 }
 
@@ -453,11 +529,13 @@ const CHECKED_TOOLS = new Set([
   'split_plan',
   'bin_size_for',
   'print_estimate',
+  'printer_bed',
 ]);
 
 interface OpenApp {
   layout: AppLayout;
   design?: AppDesign;
+  others?: AppDesign[];
   settings: AppSettings;
 }
 

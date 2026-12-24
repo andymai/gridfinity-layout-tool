@@ -4,11 +4,11 @@ import { isNumber, inRange, isBoolean, isObject } from './validationUtils.js';
 import { CONSTRAINTS } from './designerValidationConstants.js';
 import { validateCutouts } from './designerCutoutValidation.js';
 
-// Mirrors `LidAttachment` in `src/features/bin-designer/types/lid.ts`.
+// Mirrors `TRAY_ATTACHMENTS` in `src/features/bin-designer/types/lid.ts`.
 const VALID_LID_ATTACHMENTS = ['friction', 'clickRails', 'magnetic'] as const;
 
 /**
- * `lid.attachment` takes one more value than `base.trayBottom.attachment` does.
+ * `lid.attachment` takes two more values than `base.trayBottom.attachment` does.
  *
  * A tray bottom is lid mating geometry on a bin's UNDERSIDE — a shell that
  * wraps another bin's stacking lip. `'slide'` describes a plate captive in a
@@ -146,6 +146,17 @@ export function validateLid(lid: unknown): string | null {
     (!isNumber(lid.topThicknessMm) || !inRange(lid.topThicknessMm, 0.8, 10))
   ) {
     return 'lid.topThicknessMm must be 0.8-10';
+  }
+  if (
+    lid.mateClearanceMm !== undefined &&
+    (!isNumber(lid.mateClearanceMm) ||
+      !inRange(
+        lid.mateClearanceMm,
+        CONSTRAINTS.LID_MATE_CLEARANCE_MIN_MM,
+        CONSTRAINTS.LID_MATE_CLEARANCE_MAX_MM
+      ))
+  ) {
+    return `lid.mateClearanceMm must be ${CONSTRAINTS.LID_MATE_CLEARANCE_MIN_MM}-${CONSTRAINTS.LID_MATE_CLEARANCE_MAX_MM}`;
   }
   if (lid.relieveInterior !== undefined && typeof lid.relieveInterior !== 'boolean') {
     return 'lid.relieveInterior must be a boolean';

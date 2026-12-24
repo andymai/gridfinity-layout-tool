@@ -12,6 +12,7 @@ import {
   useCurrentLocale,
   useFormatting,
   getStaticTranslation,
+  getEnglishText,
   _setLoadedEn,
   _resetActiveTranslations,
 } from '@/i18n/context';
@@ -72,6 +73,35 @@ describe('getStaticTranslation under a loaded locale', () => {
 
     await waitFor(() => expect(result.current('common.save')).not.toBe('Save'));
     expect(getStaticTranslation('common.save')).toBe(result.current('common.save'));
+  });
+});
+
+describe('getEnglishText', () => {
+  afterEach(() => {
+    _resetActiveTranslations();
+    _setLoadedEn(en);
+  });
+
+  it('picks the plural form and fills the variables', () => {
+    expect(getEnglishText('toast.binsDeleted', { count: 1 })).toBe('Deleted 1 bin');
+    expect(getEnglishText('toast.binsDeleted', { count: 5 })).toBe('Deleted 5 bins');
+    expect(getEnglishText('date.daysAgo', { days: 3 })).toBe('3d ago');
+    expect(getEnglishText('toast.binsDeleted')).toBe('Deleted {count} bins');
+  });
+
+  it('stays in English under a loaded locale', async () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <LocaleProvider initialLocale="de">{children}</LocaleProvider>
+    );
+    const { result } = renderHook(() => useTranslation(), { wrapper });
+
+    await waitFor(() => expect(result.current('common.save')).not.toBe('Save'));
+    expect(getEnglishText('common.save')).toBe('Save');
+  });
+
+  it('gives the key before English loads', () => {
+    _setLoadedEn(null);
+    expect(getEnglishText('common.save')).toBe('common.save');
   });
 });
 
@@ -270,6 +300,17 @@ describe('fallback strings', () => {
     'toast.layoutCreateFailed',
     'layouts.copyName',
     'layouts.importedName',
+    // The error screens show these when the app fails before a locale loads.
+    'errorBoundary.heading',
+    'errorBoundary.description',
+    'errorBoundary.panelDescription',
+    'errorBoundary.hint',
+    'errorBoundary.tryAgain',
+    'errorBoundary.undoLastChange',
+    'errorBoundary.downloadBackup',
+    'errorBoundary.backupDone',
+    'errorBoundary.backupError',
+    'pwaUpdate.reload',
   ])('resolves %s exactly as en.ts does before any locale loads', (key) => {
     _setLoadedEn(null);
     _resetActiveTranslations();
@@ -674,6 +715,38 @@ describe('LocaleProvider with non-English initial locale', () => {
     expect(result.current.t('common.save')).toBe('Save');
 
     vi.doUnmock('@/i18n/locales/de.json');
+  });
+});
+
+describe('LocaleProvider with a locale module that has no strings', () => {
+  afterEach(() => {
+    vi.doUnmock('@/i18n/locales/ka.json');
+    _resetActiveTranslations();
+  });
+
+  it('t falls back to english when locale strings are undefined', async () => {
+    vi.doMock('@/i18n/locales/ka.json', () => ({ default: undefined }));
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <LocaleProvider initialLocale="ka">{children}</LocaleProvider>
+    );
+    const { result } = renderHook(() => useLocale(), { wrapper });
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    expect(result.current.t('loading.baseplate')).toBe(en['loading.baseplate']);
+    expect(result.current.t('layers.binCount', { count: 2 })).toBe('2 bins');
+    expect(result.current.t('missing.key')).toBe('missing.key');
+    expect(getStaticTranslation('loading.baseplate')).toBe(en['loading.baseplate']);
+  });
+
+  it('t keeps returning translated text when locale strings are loaded', async () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <LocaleProvider initialLocale="de">{children}</LocaleProvider>
+    );
+    const { result } = renderHook(() => useLocale(), { wrapper });
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    expect(result.current.t('loading.baseplate')).toBe('Grundplatten-Generator wird geladen');
+    expect(result.current.t('missing.key')).toBe('missing.key');
   });
 });
 

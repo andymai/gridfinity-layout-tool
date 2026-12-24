@@ -1,7 +1,11 @@
-import { STAGING_ID } from '@/core/constants';
-import type { Layout, StoredBaseplateParams } from '@/core/types';
+import { STAGING_ID, isFractional } from '@/core/constants';
+import type { Bin, Layout, StoredBaseplateParams } from '@/core/types';
+import { footprintRects, isShapedFootprint } from '@/shared/utils/binShape';
 import { effectiveGridUnitMmY } from '@/core/types';
+import { marginShows } from '@/shared/utils/marginEdit';
 import { createFootprintCellSet } from '@/shared/utils/fill';
+import { outlineBounds } from '@/shared/utils/drawerOutlineGeometry';
+import { pointsOfOutline } from '@/shared/utils/outlinePoints';
 import { drawerFrameOutline, drawerGridShift } from '@/shared/utils/outlineFrame';
 import type { GridShiftData } from '../contract/gridShift';
 import { READER_LIMITS } from '../contract/reader';
@@ -24,6 +28,23 @@ function freeCellsOnFirstLayer(layout: Layout): number {
   return Math.max(0, cells - taken) / 4;
 }
 
+function outlineOf(layout: Layout): Pick<MyLayoutData, 'outline'> {
+  const { outline } = layout.drawer;
+  const points = outline === undefined ? null : pointsOfOutline(outline);
+  return points === null ? {} : { outline: points };
+}
+
+function shapeOf(bin: Bin): Pick<MyLayoutData['bins'][number], 'shape' | 'moreShape'> {
+  if (!isShapedFootprint(bin)) return {};
+  const parts = footprintRects(bin);
+  const shape = parts.slice(0, READER_LIMITS.SHAPE_PARTS);
+  const more = parts.length - shape.length;
+  return {
+    shape: shape.map(({ x, y, width, depth }) => ({ x, y, width, depth })),
+    ...(more > 0 ? { moreShape: more } : {}),
+  };
+}
+
 const encoder = new TextEncoder();
 const layoutBytes = (data: MyLayoutData): number =>
   encoder.encode(JSON.stringify({ layout: data })).length;
@@ -31,10 +52,39 @@ const layoutBytes = (data: MyLayoutData): number =>
 // Character limits cannot bound bytes: a CJK character takes three. Over the
 // budget, items go first, from the last bin back, then whole bins, then the
 // stash, and the counts of what was left out stay true.
-function withinBudget(data: MyLayoutData): MyLayoutData {
+function marginMmOf(plate: StoredBaseplateParams | undefined): Pick<MyLayoutData, 'marginMm'> {
+  const sides = {
+    left: plate?.paddingLeft ?? 0,
+    right: plate?.paddingRight ?? 0,
+    front: plate?.paddingFront ?? 0,
+    back: plate?.paddingBack ?? 0,
+  };
+  const marginMm = Object.fromEntries(Object.entries(sides).filter(([, width]) => width > 0));
+  return Object.keys(marginMm).length > 0 ? { marginMm } : {};
+}
+
+function marginOf(bin: Bin, layout: Layout): Pick<MyLayoutData['bins'][number], 'margin'> {
+  if (!marginShows(bin, layout)) return {};
+  const taper = bin.marginTaper?.enabled === true ? bin.marginTaper : undefined;
+  return {
+    margin: {
+      extend: true,
+      ...(taper === undefined
+        ? {}
+        : {
+            taper:
+              taper.profile === 'draft'
+                ? { profile: taper.profile, angleDeg: taper.angleDeg ?? 0 }
+                : { profile: taper.profile, bandHeight: taper.bandHeight, flare: taper.flare ?? 0 },
+          }),
+    },
+  };
+}
+
+function withinBudget(data: MyLayoutData, reserved: number): MyLayoutData {
   const bins = [...data.bins];
   let fitted = data;
-  const over = (): boolean => layoutBytes(fitted) > READER_LIMITS.LAYOUT_BYTES;
+  const over = (): boolean => layoutBytes(fitted) > READER_LIMITS.LAYOUT_BYTES - reserved;
   for (let i = bins.length - 1; i >= 0 && over(); i--) {
     const bin = bins[i];
     if (bin.items.length === 0) continue;
@@ -54,27 +104,76 @@ function withinBudget(data: MyLayoutData): MyLayoutData {
   return fitted;
 }
 
+const tenth = (v: number): number => Math.round(v * 10) / 10 + 0;
+const within = (v: number, limit: number): number => Math.min(limit, Math.max(-limit, v));
+
 export function gridShiftOf(
   layout: Layout,
   baseplateParams: StoredBaseplateParams | undefined
 ): { gridShift?: GridShiftData } {
-  const shift = drawerGridShift(
-    layout.drawer,
-    baseplateParams,
-    layout.gridUnitMm,
-    effectiveGridUnitMmY(layout)
-  );
+  const unitY = effectiveGridUnitMmY(layout);
+  const shift = drawerGridShift(layout.drawer, baseplateParams, layout.gridUnitMm, unitY);
   if (shift === undefined) return {};
+  const data: GridShiftData = {
+    gridShiftX: shift.x,
+    gridShiftY: shift.y,
+    limitMm: { x: shift.limitX, y: shift.limitY },
+  };
+  const framed = drawerFrameOutline(layout.drawer, baseplateParams, layout.gridUnitMm, unitY);
+  if (framed === undefined) return { gridShift: data };
+  // The layout draws the cells from 0 to the grid size, and the framed shape around them.
+  const b = outlineBounds(framed);
+  const left = -b.minX;
+  const right = b.maxX - layout.drawer.width * layout.gridUnitMm;
+  const front = -b.minY;
+  const back = b.maxY - layout.drawer.depth * unitY;
   return {
     gridShift: {
-      gridShiftX: shift.x,
-      gridShiftY: shift.y,
-      limitMm: { x: shift.limitX, y: shift.limitY },
+      ...data,
+      marginsMm: { left: tenth(left), right: tenth(right), front: tenth(front), back: tenth(back) },
+      centeredMm: {
+        x: within(tenth(shift.x + (right - left) / 2), shift.limitX),
+        y: within(tenth(shift.y + (back - front) / 2), shift.limitY),
+      },
     },
   };
 }
 
-export function summarizeLayout(layout: Layout, modifiedAt?: number): MyLayoutData {
+function selectionOf(
+  layout: Layout,
+  ids: readonly string[]
+): NonNullable<MyLayoutData['selected']> {
+  const wanted = new Set(ids);
+  const bins = layout.bins.filter((bin) => wanted.has(bin.id));
+  return {
+    bins: bins
+      .slice(0, READER_LIMITS.SELECTED)
+      .map((bin) => ({ id: clip(bin.id, 64), label: clip(bin.label, 24) })),
+    total: Math.min(bins.length, READER_LIMITS.COUNT),
+  };
+}
+
+function halfUnitsOf(drawer: Layout['drawer']): Pick<MyLayoutData, 'halfUnits'> {
+  const column = isFractional(drawer.width)
+    ? { column: drawer.fractionalEdgeX === 'start' ? ('left' as const) : ('right' as const) }
+    : {};
+  const row = isFractional(drawer.depth)
+    ? { row: drawer.fractionalEdgeY === 'start' ? ('front' as const) : ('back' as const) }
+    : {};
+  return 'column' in column || 'row' in row ? { halfUnits: { ...column, ...row } } : {};
+}
+
+/**
+ * `selected` holds the ids that the editor selects, for a read of the layout
+ * that it shows; a read of a stored layout has no selection. `reserved` is the
+ * bytes of the read that are not the layout, such as the editor's screen.
+ */
+export function summarizeLayout(
+  layout: Layout,
+  modifiedAt?: number,
+  selected?: readonly string[],
+  reserved = 0
+): MyLayoutData {
   const layerOf = new Map(layout.layers.map((layer, i) => [layer.id, i + 1]));
   const categoryOf = new Map(layout.categories.map((category) => [category.id, category.name]));
   const placed = layout.bins
@@ -83,7 +182,7 @@ export function summarizeLayout(layout: Layout, modifiedAt?: number): MyLayoutDa
     .sort((a, b) => a.layer - b.layer || a.bin.y - b.bin.y || a.bin.x - b.bin.x);
   const stashed = layout.bins.filter((bin) => bin.layerId === STAGING_ID);
   const measured = layout.drawer.measuredMm;
-  return withinBudget({
+  const summary: MyLayoutData = {
     name: clip(layout.name, 64),
     modified: day(modifiedAt),
     grid: { width: layout.drawer.width, depth: layout.drawer.depth, height: layout.drawer.height },
@@ -108,7 +207,11 @@ export function summarizeLayout(layout: Layout, modifiedAt?: number): MyLayoutDa
         layout.gridUnitMm,
         effectiveGridUnitMmY(layout)
       ) !== undefined,
+    ...outlineOf(layout),
     ...gridShiftOf(layout, layout.baseplateParams),
+    ...halfUnitsOf(layout.drawer),
+    ...(layout.lowProfileBase === true ? { lowProfileBase: true as const } : {}),
+    ...marginMmOf(layout.baseplateParams),
     printBedMm: { width: layout.printBedSize, depth: layout.printBedDepth ?? layout.printBedSize },
     magnets: layout.baseplateParams?.magnetHoles ?? null,
     layers: layout.layers.map((layer) => ({
@@ -135,17 +238,23 @@ export function summarizeLayout(layout: Layout, modifiedAt?: number): MyLayoutDa
         category: clip(categoryOf.get(bin.category) ?? '', 24),
         items: items.slice(0, READER_LIMITS.ITEMS_PER_BIN).map((item) => clip(item.name, 48)),
         moreItems: Math.max(0, items.length - READER_LIMITS.ITEMS_PER_BIN),
+        ...(bin.locked === true ? { locked: true as const } : {}),
         ...(bin.linkedDesignId === undefined ? {} : { design: clip(bin.linkedDesignId, 64) }),
+        ...shapeOf(bin),
+        ...marginOf(bin, layout),
       };
     }),
     moreBins: Math.max(0, placed.length - READER_LIMITS.BINS),
+    ...(selected === undefined ? {} : { selected: selectionOf(layout, selected) }),
     stashed: stashed.slice(0, READER_LIMITS.STASHED).map((bin) => ({
       id: clip(bin.id, 64),
       label: clip(bin.label, 24),
       width: bin.width,
       depth: bin.depth,
       height: bin.height,
+      ...(bin.locked === true ? { locked: true as const } : {}),
     })),
     moreStashed: Math.max(0, stashed.length - READER_LIMITS.STASHED),
-  });
+  };
+  return withinBudget(summary, reserved);
 }

@@ -5,6 +5,7 @@
  * and optional design name.
  */
 
+import type { PlacedBinExport } from '@/shared/utils/placedBinExport';
 import type { BinParams, FileNameStyle, ExportFileNameConfig } from '../types';
 
 /** Default export filename config */
@@ -96,7 +97,7 @@ export function generateFileName(
 
 /**
  * Formats dimensions as WxDxH string.
- * Uses integers when possible, otherwise one decimal place.
+ * Keeps two decimals: a height lands on 0.01 units, and two sizes need two names.
  */
 function formatDimensions(params: BinParams): string {
   const w = formatNumber(params.width);
@@ -106,7 +107,7 @@ function formatDimensions(params: BinParams): string {
 }
 
 function formatNumber(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  return String(Math.round(n * 100) / 100);
 }
 
 /**
@@ -134,4 +135,33 @@ function collectFeatures(params: BinParams): string[] {
   }
 
   return features;
+}
+
+/**
+ * Names the file of a placed bin, which can differ from the file of its design.
+ *
+ * The caption sits in parentheses because a companion part is written as
+ * `<body>_<part>` and no such suffix can end in one: a bin labelled "lid" stays
+ * off the plain variant's lid file. `_pos` precedes the coordinates because the
+ * name can already carry a `WxDxH` token. `layer` counts from the bottom, and
+ * tells apart two bins that stand at one position.
+ */
+export function placedFileName(
+  name: string,
+  placed: Pick<PlacedBinExport, 'caption' | 'placeFits'>,
+  at: { readonly x: number; readonly y: number; readonly layer?: number }
+): string {
+  const caption =
+    placed.caption === null ? '' : ` (${sanitizeFileName(placed.caption).replace(/[()]/g, '')})`;
+  const layer = at.layer !== undefined && at.layer > 1 ? `_layer${at.layer}` : '';
+  const position =
+    placed.placeFits.length > 0 ? `_pos${posToken(at.x)}-${posToken(at.y)}${layer}` : '';
+  const dot = name.lastIndexOf('.');
+  const [base, ext] = dot === -1 ? [name, ''] : [name.slice(0, dot), name.slice(dot)];
+  return `${base}${caption}${position}${ext}`;
+}
+
+/** `2.5` becomes `2p5`: a literal dot would read as a file extension. */
+function posToken(value: number): string {
+  return String(value).replace('.', 'p');
 }

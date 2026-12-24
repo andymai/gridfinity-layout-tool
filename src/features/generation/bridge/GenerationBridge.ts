@@ -105,16 +105,10 @@ export type {
 } from './bridgeTypes';
 export { ExportTimeoutError } from './bridgeTypes';
 
-/**
- * Ceiling on a single worker init attempt. Generous on purpose: this is a
- * last-resort "the worker is hung" guard, not a performance budget, and a cold
- * occt-wasm start on a slow connection is legitimately slow. `init()` retries
- * once, so a genuine hang surfaces as an error after at most twice this.
- */
 const INIT_TIMEOUT_MS = 60_000;
 
 export class GenerationBridge {
-  private readonly kernel: KernelName;
+  readonly kernel: KernelName;
   worker: Worker | null = null;
   initPromise: Promise<void> | null = null;
   currentRequestId: string | null = null;
@@ -249,8 +243,24 @@ export class GenerationBridge {
         reject(new Error(`Worker failed to initialize: ${detail}`));
       };
 
+      const armTimeout = (): void => {
+        if (timer !== null) clearTimeout(timer);
+        timer = setTimeout(() => {
+          teardown();
+          reject(
+            new Error(
+              `Worker failed to initialize: kernel '${this.kernel}' did not report ready within ${
+                INIT_TIMEOUT_MS / 1000
+              }s`
+            )
+          );
+        }, INIT_TIMEOUT_MS);
+      };
+
       const onInitMessage = (event: MessageEvent<WorkerResponse>): void => {
-        if (event.data.type === 'INIT_READY') {
+        if (event.data.type === 'INIT_PROGRESS') {
+          if (timer !== null) armTimeout();
+        } else if (event.data.type === 'INIT_READY') {
           teardown();
           this.threadingInfo = extractThreadingInfo(event.data);
           this.setupMessageHandler();
@@ -271,16 +281,7 @@ export class GenerationBridge {
         // message nor an error event, so without this the promise never settles:
         // wasmStatus stays 'loading' and the preview sits on a bare spinner with
         // no error text and no retry affordance.
-        timer = setTimeout(() => {
-          teardown();
-          reject(
-            new Error(
-              `Worker failed to initialize: kernel '${this.kernel}' did not report ready within ${
-                INIT_TIMEOUT_MS / 1000
-              }s`
-            )
-          );
-        }, INIT_TIMEOUT_MS);
+        armTimeout();
 
         this.worker.addEventListener('message', onInitMessage);
         this.worker.addEventListener('error', onInitError);
@@ -548,6 +549,7 @@ export class GenerationBridge {
       separatePieces?: boolean;
       bedFit?: { printBed: { widthMm: number; depthMm: number }; nozzleSizeMm: number };
       onProgress?: (progress: number) => void;
+      untracked?: boolean;
     }
   ): Promise<CombinedExportResult> {
     return exportCombinedImpl(this, params, format, options);
@@ -562,6 +564,7 @@ export class GenerationBridge {
       angularTolerance?: number;
       splitConnectorConfig?: SplitConnectorConfig;
       format?: ExportFormat;
+      untracked?: boolean;
     }
   ): Promise<SplitExportResult> {
     return exportSplitBinImpl(this, params, cutPlanesX, cutPlanesY, options);

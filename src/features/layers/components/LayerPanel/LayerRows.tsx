@@ -1,10 +1,11 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { Layer, LayerId } from '@/core/types';
-import { CONSTRAINTS } from '@/core/constants';
+import { CONSTRAINTS, maxLayerHeight, wholeLayerHeight } from '@/core/constants';
 import { IconButton, Input } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { formatMm } from '@/shared/utils/format';
+import { formatHeightUnits } from '@/shared/utils/heightUnits';
 
 const ACCENT_STRIPE_WIDTH = 2.5;
 const TRANSITION = '0.2s ease-out';
@@ -32,6 +33,7 @@ interface LayerRowsProps {
   onEditingEnd: () => void;
   layerStats: Partial<Record<string, LayerStat>>;
   heightUnitMm: number;
+  drawerHeight: number;
 }
 
 function GripIcon({ className }: { className?: string }) {
@@ -59,6 +61,10 @@ function GripIcon({ className }: { className?: string }) {
  * default for bins drawn on it, not a slice of the drawer, so rows are not
  * sized by it.
  */
+// Tertiary falls under 4.5:1 on the active row's accent tint and the hovered row's fill.
+const rowMetaTone = (onFill: boolean): string =>
+  onFill ? 'text-content-secondary' : 'text-content-tertiary';
+
 export function LayerRows({
   layers,
   activeLayerId,
@@ -74,10 +80,15 @@ export function LayerRows({
   onEditingEnd,
   layerStats,
   heightUnitMm,
+  drawerHeight,
 }: LayerRowsProps) {
   const t = useTranslation();
   const heightLabel = (height: number): string =>
-    t('print.heightValue', { height, mm: formatMm(height * heightUnitMm) });
+    t('print.heightValue', {
+      height: formatHeightUnits(height),
+      mm: formatMm(height * heightUnitMm),
+    });
+  const maxHeight = maxLayerHeight(drawerHeight);
   const [dragSourceIndex, setDragSourceIndex] = useState<number | null>(null);
   const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -183,8 +194,12 @@ export function LayerRows({
           const isDropTarget = dropTargetIndex === displayIndex;
           const isEditing = editingLayerId === layer.id;
           const isLastRow = displayIndex === layers.length - 1;
+          const metaTone = rowMetaTone(isActive || isHovered);
           const pendingDelta = pendingDeltas[layer.id] ?? 0;
-          const previewHeight = Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, layer.height + pendingDelta);
+          const previewHeight =
+            pendingDelta === 0
+              ? layer.height
+              : wholeLayerHeight(layer.height + pendingDelta, drawerHeight);
           const stat = layerStats[layer.id];
           const tooltipText = stat
             ? t('layers.segmentTooltip', {
@@ -293,8 +308,8 @@ export function LayerRows({
                       className="flex items-center gap-1 ml-1 flex-shrink-0 [&>*]:pointer-events-auto"
                       onDoubleClick={(e) => e.stopPropagation()}
                     >
-                      {stat && (
-                        <span className="mr-1 text-micro tabular-nums text-content-disabled">
+                      {stat && stat.binCount > 0 && (
+                        <span className={`text-micro tabular-nums ${metaTone}`}>
                           {t('layers.binCount', { count: stat.binCount })}
                         </span>
                       )}
@@ -307,7 +322,7 @@ export function LayerRows({
                           handleDebouncedHeightChange(layer.id, -1);
                         }}
                         disabled={previewHeight <= CONSTRAINTS.MIN_LAYER_HEIGHT}
-                        className="w-5 h-5 !px-0 !py-0 rounded text-content-disabled hover:text-content hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        className="w-5 h-5 !px-0 !py-0 rounded text-content-tertiary hover:text-content hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         aria-label={t('layers.decreaseHeight', { name: layer.name })}
                       >
                         <svg
@@ -325,11 +340,8 @@ export function LayerRows({
                         </svg>
                       </IconButton>
                       <span
-                        className="text-micro tabular-nums min-w-[20px] text-center"
-                        style={{
-                          fontFamily: 'ui-monospace, monospace',
-                          color: 'var(--text-tertiary)',
-                        }}
+                        className={`text-micro tabular-nums min-w-[20px] text-center ${metaTone}`}
+                        style={{ fontFamily: 'ui-monospace, monospace' }}
                         title={t('layers.heightTooltip')}
                       >
                         {heightLabel(previewHeight)}
@@ -342,7 +354,8 @@ export function LayerRows({
                           e.stopPropagation();
                           handleDebouncedHeightChange(layer.id, 1);
                         }}
-                        className="w-5 h-5 !px-0 !py-0 rounded text-content-disabled hover:text-content hover:bg-surface-hover transition-colors"
+                        disabled={previewHeight >= maxHeight}
+                        className="w-5 h-5 !px-0 !py-0 rounded text-content-tertiary hover:text-content hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         aria-label={t('layers.increaseHeight', { name: layer.name })}
                       >
                         <svg
@@ -369,7 +382,7 @@ export function LayerRows({
                             e.stopPropagation();
                             onDeleteLayer(layer.id);
                           }}
-                          className="w-5 h-5 !px-0 !py-0 rounded text-content-disabled transition-colors ml-1"
+                          className="w-5 h-5 !px-0 !py-0 rounded text-content-tertiary transition-colors"
                           title={t('layers.deleteTooltip')}
                           aria-label={t('layers.deleteLayerAria', { name: layer.name })}
                         >
@@ -389,7 +402,7 @@ export function LayerRows({
                         </IconButton>
                       )}
 
-                      {showGrip && !isEditing && <GripIcon className="ml-0.5" />}
+                      {showGrip && !isEditing && <GripIcon />}
                     </div>
                   </>
                 ) : (
@@ -401,17 +414,14 @@ export function LayerRows({
                       {layer.name}
                     </span>
                     <div className="flex items-center gap-2 flex-shrink-0 [&>*]:pointer-events-auto">
-                      {stat && (
-                        <span className="text-micro tabular-nums text-content-disabled">
+                      {stat && stat.binCount > 0 && (
+                        <span className={`text-micro tabular-nums ${metaTone}`}>
                           {t('layers.binCount', { count: stat.binCount })}
                         </span>
                       )}
                       <span
-                        className="text-label"
-                        style={{
-                          fontFamily: 'ui-monospace, monospace',
-                          color: 'var(--text-disabled)',
-                        }}
+                        className={`text-label ${metaTone}`}
+                        style={{ fontFamily: 'ui-monospace, monospace' }}
                         title={t('layers.heightTooltip')}
                       >
                         {heightLabel(layer.height)}

@@ -24,6 +24,7 @@ vi.mock('@/core/storage', () => ({
 // Mock telemetry — ui.* analytics are direct trackEvent() calls
 // (not routed through the CQRS bus).
 import type * as PosthogModule from '@/shared/analytics/posthog';
+import { expectModalHoldsKeyboard } from '@/test/modalKeyboard';
 const mockTrackEvent = vi.fn();
 vi.mock('@/shared/analytics/posthog', async () => {
   const actual = await vi.importActual<typeof PosthogModule>('@/shared/analytics/posthog');
@@ -197,8 +198,7 @@ describe('ShareModal', () => {
     });
 
     it('displays layout summary', () => {
-      // i18n: '{grid} grid · {bins} bins · {layers} layers'
-      expect(screen.getByText('10×8 grid · 1 bins · 1 layers')).toBeInTheDocument();
+      expect(screen.getByText('10×8 grid · 1 bin · 1 layer')).toBeInTheDocument();
     });
 
     it('downloads file when Download button clicked', async () => {
@@ -328,9 +328,7 @@ describe('ShareModal', () => {
     it('calls onClose when backdrop clicked', () => {
       render(<ShareModal isOpen={true} onClose={mockOnClose} />);
 
-      // The backdrop div has role="presentation"; the inner content has role="dialog"
-      const backdrop = screen.getByRole('presentation');
-      fireEvent.click(backdrop);
+      fireEvent.click(screen.getByTestId('dialog-overlay'));
 
       expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
@@ -338,10 +336,7 @@ describe('ShareModal', () => {
     it('does not close when modal content clicked', () => {
       render(<ShareModal isOpen={true} onClose={mockOnClose} />);
 
-      const content = screen
-        .getByText('Share layout')
-        .closest('div[class*="bg-surface-elevated"]')!;
-      fireEvent.click(content);
+      fireEvent.click(screen.getByRole('dialog'));
 
       expect(mockOnClose).not.toHaveBeenCalled();
     });
@@ -353,26 +348,14 @@ describe('ShareModal', () => {
 
       expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
-
-    it('removes escape listener on unmount', () => {
-      const removeEventListenerSpy = vi.spyOn(document, 'removeEventListener');
-
-      const { unmount } = render(<ShareModal isOpen={true} onClose={mockOnClose} />);
-      unmount();
-
-      expect(removeEventListenerSpy).toHaveBeenCalledWith('keydown', expect.any(Function));
-      removeEventListenerSpy.mockRestore();
-    });
   });
 
   describe('accessibility', () => {
     it('has correct aria attributes', () => {
       render(<ShareModal isOpen={true} onClose={mockOnClose} />);
 
-      // The dialog role element has the aria attributes
-      const dialog = screen.getByRole('dialog');
+      const dialog = screen.getByRole('dialog', { name: 'Share layout' });
       expect(dialog).toHaveAttribute('aria-modal', 'true');
-      expect(dialog).toHaveAttribute('aria-labelledby', 'share-modal-title');
     });
 
     it('has proper tab role attributes', () => {
@@ -498,5 +481,10 @@ describe('ShareModal', () => {
       fireEvent.click(screen.getByRole('tab', { name: 'Link' }));
       expect(mockTrackEvent).toHaveBeenCalledWith('ui.featureUsed', expect.any(Object));
     });
+  });
+
+  it('holds the keyboard', async () => {
+    render(<ShareModal isOpen={true} onClose={mockOnClose} />);
+    await expectModalHoldsKeyboard(mockOnClose);
   });
 });

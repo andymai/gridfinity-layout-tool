@@ -5,11 +5,14 @@ import { useDesignerStore } from '../store/designer';
 import { useToastStore } from '@/core/store/toast';
 import { useLayoutStore } from '@/core/store/layout';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
+import { setDesignOrigin, useDesignOriginStore } from '@/core/store/designOrigin';
 import { STAGING_ID } from '@/core/constants';
-import { binId, gridUnits } from '@/core/types';
+import { binId, gridUnits, layoutId } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
+import * as DesignerStorage from '../storage/DesignerStorage';
+import { ok } from '@/core/result';
 import { DEFAULT_FOOT_LATTICE } from '../types/base';
 
 // Mock the translation hook
@@ -256,6 +259,32 @@ describe('useCreateFromBin', () => {
       });
     });
 
+    it('gives the design the shape as a half-turned bin stands, and links the bin with no turn', async () => {
+      const ones = (n: number): (0 | 1)[] => Array<0 | 1>(n).fill(1);
+      // A 2x3 L in the design frame: its back-right 1x1 unit is empty.
+      const designL = {
+        cols: 4,
+        rows: 6,
+        cells: [...ones(16), 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+      };
+      // The same L half-turned: the empty unit is at the front left.
+      const placedL = {
+        cols: 4,
+        rows: 6,
+        cells: [0, 0, 1, 1, 0, 0, 1, 1, ...ones(16)] as (0 | 1)[],
+      };
+      placeSource({ cellMask: designL, halfTurned: true });
+      createFromSource();
+
+      await waitFor(() => {
+        expect(useDesignerStore.getState().params.cellMask).toEqual(placedL);
+        const bin = useLayoutStore.getState().layout.bins[0];
+        expect(bin.linkedDesignId).toBeDefined();
+        expect(bin.cellMask).toEqual(placedL);
+        expect(bin.halfTurned).toBe(false);
+      });
+    });
+
     it('ignores the stash position of a staged bin', async () => {
       placeSource({ x: gridUnits(0.5), y: gridUnits(0.5), layerId: STAGING_ID });
       createFromSource();
@@ -423,11 +452,11 @@ describe('useCreateFromBin', () => {
     });
   });
 
-  it('should decode URL-encoded name', async () => {
+  it('keeps a name with percent signs and other URL characters as written', async () => {
     setUrlParams({
       createFrom: 'bin',
       linkBin: 'bin-123',
-      name: 'Test%20Bin%20%231',
+      name: '10% resistors & caps #1',
       width: '2',
       depth: '3',
       height: '4',
@@ -436,8 +465,28 @@ describe('useCreateFromBin', () => {
     renderHook(() => useCreateFromBin());
 
     await waitFor(() => {
-      const state = useDesignerStore.getState();
-      expect(state.designName).toBe('Test Bin #1');
+      expect(useDesignerStore.getState().designName).toBe('10% resistors & caps #1');
+    });
+  });
+
+  it('gives the trip back to the bin the id of the new design', async () => {
+    vi.spyOn(DesignerStorage, 'saveDesign').mockResolvedValue(
+      ok({ id: 'deep', name: 'Deep tray', updatedAt: new Date().toISOString() } as never)
+    );
+    setDesignOrigin({ layoutId: layoutId('kitchen'), binId: binId('bin-origin'), designId: null });
+    setUrlParams({
+      createFrom: 'bin',
+      linkBin: 'bin-origin',
+      name: 'Deep tray',
+      width: '2',
+      depth: '3',
+      height: '4',
+    });
+
+    renderHook(() => useCreateFromBin());
+
+    await waitFor(() => {
+      expect(useDesignOriginStore.getState().origin?.designId).toBe('deep');
     });
   });
 });

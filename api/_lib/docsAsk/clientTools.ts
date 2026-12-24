@@ -16,8 +16,39 @@ import {
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
   READER_LIMITS,
+  RENAME_ITEM,
+  RENAME_ITEM_DECLINED,
+  RENAME_ITEM_UNAVAILABLE,
+  formatRenameItem,
+  renameItemData,
+  MANAGE_ITEM,
+  MANAGE_ITEM_DECLINED,
+  MANAGE_ITEM_UNAVAILABLE,
+  formatManageItem,
+  manageItemData,
+  OPEN_EXPORT,
+  OPEN_EXPORT_DECLINED,
+  OPEN_EXPORT_UNAVAILABLE,
+  formatOpenExport,
+  openExportData,
+  OPEN_COPY_SETTINGS,
+  OPEN_COPY_SETTINGS_DECLINED,
+  OPEN_COPY_SETTINGS_UNAVAILABLE,
+  formatOpenCopySettings,
+  openCopySettingsData,
+  SEE_PREVIEW,
+  SEE_PREVIEW_DECLINED,
+  SEE_PREVIEW_UNAVAILABLE,
+  formatSeePreview,
+  seePreviewData,
+  SEE_LAYOUT,
+  SEE_LAYOUT_DECLINED,
+  SEE_LAYOUT_UNAVAILABLE,
+  formatSeeLayout,
+  seeLayoutData,
   formatMyDesigns,
   formatProposeCutoutChanges,
+  holdsOwnCallOps,
   formatProposeDesignChanges,
   formatProposeAppearanceChanges,
   formatProposeBaseplateChanges,
@@ -26,10 +57,12 @@ import {
   formatProposeChanges,
   formatReadMyBaseplate,
   formatReadMyCutouts,
+  formatFindBuildCause,
   formatReadMyDesign,
   formatReadMyLayout,
   formatReadPhotoOutlines,
-  myDesignsData,
+  appDesignsData,
+  photoScaleFacts,
   proposeAppearanceChangesData,
   proposeBaseplateChangesData,
   proposeCutoutChangesData,
@@ -39,25 +72,36 @@ import {
   proposeChangesData,
   readMyBaseplateData,
   readMyCutoutsData,
-  readMyDesignData,
-  readMyLayoutData,
+  findBuildCauseData,
+  appReadMyDesignData,
+  appReadMyLayoutData,
   readPhotoOutlinesData,
 } from '../agent/index.js';
 import type {
-  MyDesignsData,
+  AppDesignsData,
   ProposeAppearanceChangesData,
   ProposeBaseplateChangesData,
   ProposeCutoutChangesData,
   ProposeDesignChangesData,
   MyLayoutsData,
   MySettingsData,
+  PhotoScaleFacts,
   ProposeChangesData,
   ReadMyBaseplateData,
   ReadMyCutoutsData,
-  ReadMyDesignData,
-  ReadMyLayoutData,
+  FindBuildCauseData,
+  AppReadMyDesignData,
+  AppReadMyLayoutData,
   ReadPhotoOutlinesData,
+  RenameItemData,
+  ManageItemData,
+  OpenExportData,
+  OpenCopySettingsData,
+  SeePreviewData,
+  SeeLayoutData,
 } from '../agent/index.js';
+import { picturesMatch } from './picture.js';
+import type { PictureNote } from './picture.js';
 import type { Door, StepKind, StepText, ToolRun } from './tools.js';
 
 /**
@@ -73,7 +117,10 @@ export interface ClientTool {
   /** The same label as a key and values, for a panel that translates it. */
   readonly step: StepText;
   readonly output: z.ZodType;
-  format(data: unknown, input: unknown): string;
+  /** `sent` is false where the model reads the text in place of the picture that a result names. */
+  format(data: unknown, input: unknown, sent?: boolean): string;
+  /** The picture that a result names, which the resumes of its turn carry as bytes. */
+  picture?(data: unknown): PictureNote | null;
   /** What the model reads when the reader says no, for a tool whose no is not a refusal to share. */
   readonly declined?: string;
   readonly unavailable?: string;
@@ -88,7 +135,7 @@ export type ClientTools = ReadonlyMap<string, ClientTool>;
 const LAYOUT_COMPACT_CHARS = 6000;
 
 function compactLayoutRead(data: unknown): unknown {
-  const parsed = readMyLayoutData.safeParse(data);
+  const parsed = appReadMyLayoutData.safeParse(data);
   if (!parsed.success || parsed.data.layout === null) return data;
   if (formatReadMyLayout(parsed.data).length <= LAYOUT_COMPACT_CHARS) return data;
   const { layout } = parsed.data;
@@ -123,8 +170,8 @@ const READS: readonly (readonly [string, ClientTool])[] = [
       kind: 'yours',
       label: () => 'Reading your layout',
       step: { key: 'readLayout' },
-      output: readMyLayoutData,
-      format: (data) => formatReadMyLayout(data as ReadMyLayoutData),
+      output: appReadMyLayoutData,
+      format: (data) => formatReadMyLayout(data as AppReadMyLayoutData),
       compact: compactLayoutRead,
     },
   ],
@@ -173,8 +220,8 @@ const APP_READS: readonly (readonly [string, ClientTool])[] = [
       kind: 'yours',
       label: () => 'Listing your designs',
       step: { key: 'listDesigns' },
-      output: myDesignsData,
-      format: (data) => formatMyDesigns(data as MyDesignsData),
+      output: appDesignsData,
+      format: (data) => formatMyDesigns(data as AppDesignsData),
     },
   ],
   [
@@ -183,8 +230,8 @@ const APP_READS: readonly (readonly [string, ClientTool])[] = [
       kind: 'yours',
       label: () => 'Reading your design',
       step: { key: 'readDesign' },
-      output: readMyDesignData,
-      format: (data) => formatReadMyDesign(data as ReadMyDesignData),
+      output: appReadMyDesignData,
+      format: (data) => formatReadMyDesign(data as AppReadMyDesignData),
     },
   ],
   [
@@ -208,6 +255,18 @@ const APP_READS: readonly (readonly [string, ClientTool])[] = [
     },
   ],
   [
+    'find_build_cause',
+    {
+      kind: 'yours',
+      label: () => 'Finding what breaks the build',
+      step: { key: 'findBuildCause' },
+      output: findBuildCauseData,
+      format: (data) => formatFindBuildCause(data as FindBuildCauseData),
+      unavailable:
+        'The app could not run the search in this browser, so the cause is not known. Do not guess one.',
+    },
+  ],
+  [
     'read_photo_outlines',
     {
       kind: 'yours',
@@ -217,6 +276,38 @@ const APP_READS: readonly (readonly [string, ClientTool])[] = [
       format: (data) => formatReadPhotoOutlines(data as ReadPhotoOutlinesData),
       unavailable:
         'The app could not trace the photo in this browser. Ask the reader for the sizes of the tool.',
+    },
+  ],
+  [
+    SEE_PREVIEW,
+    {
+      kind: 'yours',
+      label: () => 'Looking at the preview',
+      step: { key: 'seePreview' },
+      output: seePreviewData,
+      format: (data, _input, sent = false) => formatSeePreview(data as SeePreviewData, sent),
+      picture: (data) => {
+        const seen = data as SeePreviewData;
+        return seen.outcome === 'shown' ? seen : null;
+      },
+      declined: SEE_PREVIEW_DECLINED,
+      unavailable: SEE_PREVIEW_UNAVAILABLE,
+    },
+  ],
+  [
+    SEE_LAYOUT,
+    {
+      kind: 'yours',
+      label: () => 'Looking at the layout',
+      step: { key: 'seeLayout' },
+      output: seeLayoutData,
+      format: (data, _input, sent = false) => formatSeeLayout(data as SeeLayoutData, sent),
+      picture: (data) => {
+        const seen = data as SeeLayoutData;
+        return seen.outcome === 'shown' ? seen : null;
+      },
+      declined: SEE_LAYOUT_DECLINED,
+      unavailable: SEE_LAYOUT_UNAVAILABLE,
     },
   ],
 ];
@@ -271,9 +362,62 @@ export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
       step: { key: 'proposeCutoutChanges' },
       output: proposeCutoutChangesData,
       format: (data, input) =>
-        formatProposeCutoutChanges(data as ProposeCutoutChangesData, summaryOf(input)),
+        formatProposeCutoutChanges(
+          data as ProposeCutoutChangesData,
+          summaryOf(input),
+          (input as { board?: unknown } | null)?.board === 'raised' ? 'raised' : 'floor',
+          holdsOwnCallOps(input)
+        ),
       declined: CUTOUT_CHANGES_DECLINED,
       unavailable: CUTOUT_CHANGES_UNAVAILABLE,
+    },
+  ],
+  [
+    RENAME_ITEM,
+    {
+      kind: 'change',
+      label: () => 'Preparing a new name',
+      step: { key: 'renameItem' },
+      output: renameItemData,
+      format: (data) => formatRenameItem(data as RenameItemData),
+      declined: RENAME_ITEM_DECLINED,
+      unavailable: RENAME_ITEM_UNAVAILABLE,
+    },
+  ],
+  [
+    MANAGE_ITEM,
+    {
+      kind: 'change',
+      label: () => 'Preparing your saved items',
+      step: { key: 'manageItem' },
+      output: manageItemData,
+      format: (data) => formatManageItem(data as ManageItemData),
+      declined: MANAGE_ITEM_DECLINED,
+      unavailable: MANAGE_ITEM_UNAVAILABLE,
+    },
+  ],
+  [
+    OPEN_EXPORT,
+    {
+      kind: 'change',
+      label: () => 'Preparing the export',
+      step: { key: 'openExport' },
+      output: openExportData,
+      format: (data) => formatOpenExport(data as OpenExportData),
+      declined: OPEN_EXPORT_DECLINED,
+      unavailable: OPEN_EXPORT_UNAVAILABLE,
+    },
+  ],
+  [
+    OPEN_COPY_SETTINGS,
+    {
+      kind: 'change',
+      label: () => 'Preparing the copy',
+      step: { key: 'openCopySettings' },
+      output: openCopySettingsData,
+      format: (data) => formatOpenCopySettings(data as OpenCopySettingsData),
+      declined: OPEN_COPY_SETTINGS_DECLINED,
+      unavailable: OPEN_COPY_SETTINGS_UNAVAILABLE,
     },
   ],
 ]);
@@ -324,8 +468,39 @@ export const SKIPPED_CONTENT =
 export const UNAVAILABLE_CONTENT =
   "The reader's browser could not read this data, for example in a private window. Answer without it.";
 
-export function clientRun(tool: ClientTool, input: unknown, result: StoredResult): ToolRun | null {
+const toolUseBlock = z.object({ type: z.literal('tool_use'), id: z.string(), name: z.string() });
+
+export function photoScaleOf(
+  messages: readonly unknown[],
+  results: readonly StoredResult[]
+): PhotoScaleFacts | undefined {
+  const reads = new Set(
+    messages.flatMap((content) =>
+      (Array.isArray(content) ? content : []).flatMap((block: unknown) => {
+        const parsed = toolUseBlock.safeParse(block);
+        return parsed.success && parsed.data.name === 'read_photo_outlines' ? [parsed.data.id] : [];
+      })
+    )
+  );
+  const last = results.findLast((result) => result.status === 'shared' && reads.has(result.callId));
+  if (last?.status !== 'shared') return undefined;
+  const parsed = readPhotoOutlinesData.safeParse(last.data);
+  return parsed.success ? (photoScaleFacts(parsed.data) ?? undefined) : undefined;
+}
+
+/**
+ * The model's tool result for one browser result, or null when it does not fit
+ * its tool. `picture` is the JPEG that the result names, sent with the resume
+ * of its own turn: it must match the hash and the size that the result signed.
+ */
+export function clientRun(
+  tool: ClientTool,
+  input: unknown,
+  result: StoredResult,
+  picture?: string
+): ToolRun | null {
   const label = tool.label(input);
+  if (picture !== undefined && result.status !== 'shared') return null;
   if (result.status === 'skipped') return { isError: false, label, content: SKIPPED_CONTENT };
   if (result.status === 'declined')
     return { isError: false, label, content: tool.declined ?? DECLINED_CONTENT };
@@ -334,5 +509,10 @@ export function clientRun(tool: ClientTool, input: unknown, result: StoredResult
   if (Buffer.byteLength(JSON.stringify(result.data ?? null)) > MAX_RESULT_BYTES) return null;
   const parsed = tool.output.safeParse(result.data);
   if (!parsed.success) return null;
-  return { isError: false, label, content: tool.format(parsed.data, input) };
+  if (picture === undefined) {
+    return { isError: false, label, content: tool.format(parsed.data, input, false) };
+  }
+  const note = tool.picture?.(parsed.data) ?? null;
+  if (note === null || !picturesMatch(picture, note)) return null;
+  return { isError: false, label, content: tool.format(parsed.data, input, true), image: picture };
 }

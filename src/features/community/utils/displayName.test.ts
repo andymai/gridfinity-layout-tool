@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import {
   DISPLAY_NAME_MAX_LENGTH,
   clearDisplayName,
@@ -22,6 +23,13 @@ describe('displayName', () => {
   it('round-trips a saved name', () => {
     saveDisplayName('Andy');
     expect(loadDisplayName()).toBe('Andy');
+  });
+
+  it('saves no name after a wipe', () => {
+    beginDataClear(false);
+    saveDisplayName('Andy');
+    expect(loadDisplayName()).toBe('');
+    _resetAppDataCleared();
   });
 
   it('trims whitespace on save', () => {

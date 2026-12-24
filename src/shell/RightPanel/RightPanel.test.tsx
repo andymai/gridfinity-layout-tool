@@ -2,10 +2,13 @@ import type * as Storage from '@/core/storage';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { RightPanel } from '@/shell/RightPanel';
+import { use3DPreviewKeyboard } from '@/shared/hooks/use3DPreviewKeyboard';
 import { useLayoutStore, useViewStore, useSettingsStore } from '@/core/store';
 import type { EnhancedPrintRow } from '@/core/types';
 import { binId, categoryId, designId, gridUnits, heightUnits } from '@/core/types';
 import { resetAllStores, createTestBin, createTestLayout } from '@/test/testUtils';
+import { STAGING_ID } from '@/core/constants';
+import { liveTextInDisabledTone } from '@/test/textTone';
 import type { UseBinInspectorReturn } from '@/features/bin-inspector';
 import type { UsePrintListReturn } from '@/features/print-export/hooks/usePrintList';
 
@@ -22,7 +25,11 @@ vi.mock('@/features/bin-inspector', () => ({
       <button onClick={onClose}>Close Multi</button>
     </div>
   ),
-  EmptyState: () => <div data-testid="empty-state">No selection</div>,
+  EmptyState: ({ compact }: { compact?: boolean }) => (
+    <div data-testid="empty-state" data-compact={String(Boolean(compact))}>
+      No selection
+    </div>
+  ),
 }));
 
 vi.mock('@/shell/Print/SplitPreview', () => ({
@@ -199,7 +206,6 @@ describe('RightPanel', () => {
       filamentCostPerKg: 25,
       metersPerKg: 330,
     },
-    nozzleSizeMm: 0.4,
     setFilamentCostPerKg: vi.fn(),
     selectBinsByRow: mockSelectBinsByRow,
     categories: mockLayout.categories,
@@ -317,6 +323,24 @@ describe('RightPanel', () => {
       expect(screen.getByRole('region', { name: 'Selection' })).toBeInTheDocument();
     });
 
+    it('keeps the full empty state until the grid holds a bin, and a stashed bin does not count', () => {
+      const layout = createTestLayout();
+      const withBins = (bins: ReturnType<typeof createTestBin>[]): UseBinInspectorReturn =>
+        createMockInspector({ bin: null, isMultiSelect: false, layout: { ...layout, bins } });
+
+      mockUseBinInspector.mockReturnValue(
+        withBins([createTestBin({ id: binId('stashed'), layerId: STAGING_ID })])
+      );
+      const { rerender } = render(<RightPanel />);
+      expect(screen.getByTestId('empty-state')).toHaveAttribute('data-compact', 'false');
+
+      mockUseBinInspector.mockReturnValue(
+        withBins([createTestBin({ id: binId('placed'), layerId: layout.layers[0].id })])
+      );
+      rerender(<RightPanel />);
+      expect(screen.getByTestId('empty-state')).toHaveAttribute('data-compact', 'true');
+    });
+
     it('shows SingleBinInspector when one bin selected', () => {
       const bin = mockLayout.bins[0];
       mockUseBinInspector.mockReturnValue(
@@ -402,7 +426,7 @@ describe('RightPanel', () => {
     it('hides copy button when empty', () => {
       render(<RightPanel />);
 
-      expect(screen.queryByLabelText('Copy bin list as TSV')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Copy the list for a spreadsheet')).not.toBeInTheDocument();
     });
   });
 
@@ -438,6 +462,25 @@ describe('RightPanel', () => {
 
       const badge = within(screen.getByRole('button', { name: /^Bin list/ })).getByText('2');
       expect(badge).toBeInTheDocument();
+    });
+
+    it('keeps the extra category count and the label plate count off the disabled tone', () => {
+      mockPrintListReturn = createMockPrintList({
+        rows: [
+          {
+            ...printRow,
+            categoryIds: ['a', 'b', 'c', 'd'].map((id) => categoryId(id)),
+            labelPlateCount: 2,
+          },
+        ],
+        totalBins: 2,
+        totalPieces: 2,
+        totalFilament: 1.5,
+      });
+      const { container } = render(<RightPanel />);
+
+      expect(screen.getByText('+1')).toBeInTheDocument();
+      expect(liveTextInDisabledTone(container)).toEqual([]);
     });
 
     it('displays print list table', () => {
@@ -530,6 +573,53 @@ describe('RightPanel', () => {
 
       expect(mockSelectBinsByRow).toHaveBeenCalledWith(printRow);
     });
+
+    it('selects bins from the keyboard, with Enter and with Space', () => {
+      render(<RightPanel />);
+      const row = screen.getByText('2×2').closest('tr');
+      if (!row) throw new Error('row not found');
+
+      expect(row).toHaveAttribute('tabindex', '0');
+      fireEvent.keyDown(row, { key: 'Enter' });
+      fireEvent.keyDown(row, { key: ' ' });
+
+      expect(mockSelectBinsByRow).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps Space on a row from also expanding the 3D preview', () => {
+      const togglePreviewExpanded = vi.fn();
+      function PreviewKeys() {
+        use3DPreviewKeyboard({
+          isPreviewVisible: true,
+          isPreviewExpanded: false,
+          togglePreviewVisibility: vi.fn(),
+          togglePreviewExpanded,
+          setPreviewExpanded: vi.fn(),
+          toggleExplodedView: vi.fn(),
+          isExplodedSupported: false,
+        });
+        return null;
+      }
+      render(
+        <>
+          <PreviewKeys />
+          <RightPanel />
+        </>
+      );
+      const row = screen.getByText('2×2').closest('tr');
+      if (!row) throw new Error('row not found');
+
+      fireEvent.keyDown(row, { key: ' ' });
+
+      expect(mockSelectBinsByRow).toHaveBeenCalledTimes(1);
+      expect(togglePreviewExpanded).not.toHaveBeenCalled();
+    });
+
+    it('names the unit of the filament column in its header', () => {
+      render(<RightPanel />);
+
+      expect(screen.getByRole('columnheader', { name: 'Fil. (m)' })).toBeInTheDocument();
+    });
   });
 
   describe('print list - copy functionality', () => {
@@ -560,13 +650,13 @@ describe('RightPanel', () => {
     it('shows copy button when rows exist', () => {
       render(<RightPanel />);
 
-      expect(screen.getByLabelText('Copy bin list as TSV')).toBeInTheDocument();
+      expect(screen.getByLabelText('Copy the list for a spreadsheet')).toBeInTheDocument();
     });
 
     it('copies TSV to clipboard when copy clicked', async () => {
       render(<RightPanel />);
 
-      fireEvent.click(screen.getByLabelText('Copy bin list as TSV'));
+      fireEvent.click(screen.getByLabelText('Copy the list for a spreadsheet'));
 
       expect(mockExportPrintListTSV).toHaveBeenCalled();
       expect(mockWriteText).toHaveBeenCalledWith('Size\tHeight\tQty\n2×2\t3\t1');
@@ -576,10 +666,10 @@ describe('RightPanel', () => {
       vi.useFakeTimers();
       render(<RightPanel />);
 
-      fireEvent.click(screen.getByLabelText('Copy bin list as TSV'));
+      fireEvent.click(screen.getByLabelText('Copy the list for a spreadsheet'));
 
       // The checkmark SVG has text-success class
-      const copyButton = screen.getByLabelText('Copy bin list as TSV');
+      const copyButton = screen.getByLabelText('Copy the list for a spreadsheet');
       const svg = copyButton.querySelector('svg');
       expect(svg).toHaveClass('text-success');
 
@@ -756,6 +846,17 @@ describe('RightPanel', () => {
 
       fireEvent.click(screen.getByText('8×8'));
       expect(screen.queryByTestId('split-preview')).not.toBeInTheDocument();
+    });
+
+    it('tells a screen reader whether the split preview is open', () => {
+      render(<RightPanel />);
+      const row = screen.getByText('8×8').closest('tr');
+      if (!row) throw new Error('row not found');
+
+      expect(row).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.keyDown(row, { key: 'Enter' });
+      expect(row).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByTestId('split-preview')).toBeInTheDocument();
     });
   });
 
@@ -968,7 +1069,9 @@ describe('RightPanel', () => {
 
       render(<RightPanel />);
 
-      expect(screen.getByRole('button', { name: 'Copy bin list as TSV' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Copy the list for a spreadsheet' })
+      ).toBeInTheDocument();
     });
   });
 });

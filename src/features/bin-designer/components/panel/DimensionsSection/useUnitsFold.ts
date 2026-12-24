@@ -1,12 +1,12 @@
-import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import { CONSTRAINTS } from '@/core/constants';
+import { useMutations } from '@/shared/contexts';
 import { useGridUnitChange } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
 
-// The designer accepts the storage-layer grid pitch range (coreActions clamps
-// to 1-200), deliberately wider than the sidebar's 20-60 authoring range.
+// The designer accepts the grid pitch range of the `setGridUnitMm` command
+// (1-200), deliberately wider than the sidebar's 20-60 authoring range.
 export const DESIGNER_GRID_UNIT_MM_MIN = 1;
 export const DESIGNER_GRID_UNIT_MM_MAX = 200;
 
@@ -23,9 +23,7 @@ export function useUnitsFold() {
   const effectiveGridUnitMmY = gridUnitMmY ?? gridUnitMm;
 
   const handleGridUnitChange = useGridUnitChange();
-  const handleHeightUnitChange = useCallback((value: number) => {
-    useLayoutStore.getState().setHeightUnitMm(value);
-  }, []);
+  const { setHeightUnitMm } = useMutations();
 
   const nonStandard =
     gridUnitMm !== CONSTRAINTS.GRID_UNIT_MM_DEFAULT ||
@@ -44,6 +42,6 @@ export function useUnitsFold() {
     nonStandard,
     summary,
     handleGridUnitChange,
-    handleHeightUnitChange,
+    handleHeightUnitChange: setHeightUnitMm,
   };
 }

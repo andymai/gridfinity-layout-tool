@@ -59,8 +59,9 @@ async function loadBrowser() {
   vi.resetModules();
   vi.doMock('react', () => react);
   const store = await import('@/core/store/layout');
+  const { layoutCommands: commands } = await import('@/test/layoutCommands');
   const sync = await import('@/shared/hooks/useCollabSync');
-  return { sync, store };
+  return { sync, store, commands };
 }
 
 type Browser = Awaited<ReturnType<typeof loadBrowser>>;
@@ -142,8 +143,7 @@ describe('two browsers in one room', () => {
 
     act(() => {
       addBin(second, 'y');
-      const { setName, layout } = first.store.useLayoutStore.getState();
-      setName(layout.name);
+      first.commands.setName(first.store.useLayoutStore.getState().layout.name);
     });
 
     const expected = ['a', 'y'];

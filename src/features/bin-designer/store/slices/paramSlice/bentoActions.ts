@@ -6,7 +6,7 @@
  * invalid, and commits with ONE history entry.
  *
  * Actions return the affected compartment's post-normalization ID (IDs
- * renumber on every mutation, gotcha #6) so the workspace can keep its
+ * renumber on every mutation) so the workspace can keep its
  * selection pointed at the right compartment.
  */
 
@@ -26,7 +26,8 @@ import {
   type CellRect,
   type RegridResult,
 } from '@/features/bin-designer/utils/bentoDraw';
-import { validateCompartmentSizes } from '@/features/bin-designer/utils/validation';
+import { hasCompartmentData } from '@/shared/utils/compartmentRemap';
+import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
 import { isErr } from '@/core/result';
 import { pushHistoryEntry } from '@/features/bin-designer/store/helpers';
 import type { Set, Get } from './types';
@@ -133,16 +134,11 @@ export function createBentoActions(set: Set, get: Get) {
       if (cols === params.compartments.cols && rows === params.compartments.rows) {
         return { stashedCount: 0, droppedCount: 0 };
       }
-      const sizeCheck = validateCompartmentSizes(
-        params.width,
-        params.depth,
-        params.wallThickness,
+      const sizeCheck = validateParamsCompartments(params, {
         cols,
         rows,
-        params.compartments.thickness,
-        params.gridUnitMm,
-        params.gridUnitMmY
-      );
+        thickness: params.compartments.thickness,
+      });
       if (isErr(sizeCheck)) return null;
       const result = resizeGridPreservingCompartments(params.compartments, cols, rows);
       set((state) => {
@@ -178,13 +174,7 @@ export function createBentoActions(set: Set, get: Get) {
       if (
         cleared.cells.length === compartments.cells.length &&
         cleared.cells.every((id, i) => id === compartments.cells[i]) &&
-        !compartments.compartmentTexts &&
-        !compartments.labelPlateWidths &&
-        !compartments.labelIcons &&
-        !compartments.dividerOverrides &&
-        !compartments.drawnUnitCells &&
-        !compartments.compartmentColors &&
-        !compartments.compartmentColorScopes
+        !hasCompartmentData({ ...compartments, backgroundIds: undefined })
       ) {
         return;
       }

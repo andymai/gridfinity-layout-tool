@@ -1,5 +1,7 @@
 import {
   DESIGN_READER_TOOL_NAMES,
+  OPEN_COPY_SETTINGS,
+  OPEN_EXPORT,
   PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
@@ -7,6 +9,8 @@ import {
   PROPOSE_DESIGN_CHANGES,
   READER_TOOL_NAMES,
   READ_PHOTO_OUTLINES,
+  RENAME_ITEM,
+  MANAGE_ITEM,
   formatMyDesigns,
   formatMyLayouts,
   formatMySettings,
@@ -15,7 +19,6 @@ import {
   formatReadMyDesign,
   formatReadMyLayout,
   proposeChangesInput,
-  readPhotoOutlinesInput,
 } from '@/agent/contract';
 import type {
   ChangeChecks,
@@ -23,25 +26,35 @@ import type {
   MyDesignsData,
   MyLayoutsData,
   MySettingsData,
-  ProposeAppearanceChangesData,
-  ProposeBaseplateChangesData,
   ProposeChangesData,
-  ProposeCutoutChangesData,
   ProposeDesignChangesData,
   ReadMyBaseplateData,
   ReadMyCutoutsData,
-  ReadMyDesignData,
-  ReadMyLayoutData,
+  AppReadMyDesignData,
+  AppReadMyLayoutData,
   ReaderToolName,
 } from '@/agent/contract';
 import type { AskPhoto, BrowserCall, Exchange, PreparedCall } from '@/agent/client/session';
-import { SEVERAL_SETS, appliedChanges, prepareChanges } from '@/agent/reader/changes';
+import { appliedChanges, prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { runDesignReaderTool } from '@/agent/reader/designs';
-import { SEVERAL_BASEPLATE_SETS, prepareBaseplateCall } from './baseplateCalls';
+import { prepareBaseplateCall } from './baseplateCalls';
 import type { BaseplateCheck } from './baseplateCalls';
 import { prepareAppearanceCall } from './appearanceCalls';
+import { prepareRenameCall } from './renameCalls';
+import { prepareManageCall } from './manageCalls';
+import { exportTitle, exportUnavailable } from './exportCalls';
+import { copySettingsTitle, copySettingsUnavailable } from './copySettingsCalls';
+import { CHANGE_REFUSALS, CHANGE_TOOLS, PREPARE_FAILED } from './changeRefusals';
+import { exportElsewhere } from '@/agent/reader/openExport';
+import { preparePhotoRead } from './photoRead';
+import { FIND_BUILD_CAUSE } from '@/agent/contract/buildCause';
+import { SEE_PREVIEW } from '@/agent/contract/previewPicture';
+import { SEE_LAYOUT } from '@/agent/contract/layoutPicture';
+import type { LayoutShot } from '@/agent/contract/layoutPicture';
 import type { DesignCallData } from './designCalls';
+import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
+import type { LayoutScreen } from '@/agent/contract/layoutScreen';
 import type { DesignReaderSource, OpenDesign } from '@/agent/reader/designs';
 import { runReaderTool } from '@/agent/reader/readers';
 import type { ReaderSource } from '@/agent/reader/readers';
@@ -53,10 +66,13 @@ import type { Result } from '@/core/result';
 import { readLayout, readPrinterSettings } from '@/core/storage';
 import { getDesignStorePort } from '@/core/storage/designStorePort';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { useSelectionStore } from '@/core/store/selection';
 import { isPlanPreview, useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { layoutRevision } from '@/core/cqrs/changeSet';
 import type { Mutations } from '@/shared/contexts';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import type { TFunction } from '@/i18n';
+import { loadItemManager, loadPlateSplit } from '../adapter';
 import type { LayoutChangeCheck } from '../adapter';
 import type { AskAiMode } from './askAiMode';
 import type { DesignNames } from './changePreview';
@@ -101,6 +117,7 @@ const source: ReaderSource = {
     return activeLayoutId === SHARED_PREVIEW_ID ? layout : null;
   },
   plan: () => isPlanPreview(useLayoutStore.getState().activeLayoutId),
+  selected: () => useSelectionStore.getState().selectedBinIds,
 };
 
 const isReaderTool = (name: string): name is ReaderToolName =>
@@ -108,7 +125,10 @@ const isReaderTool = (name: string): name is ReaderToolName =>
 const isDesignReaderTool = (name: string): name is DesignReaderToolName =>
   (DESIGN_READER_TOOL_NAMES as readonly string[]).includes(name);
 
-function designSource(openDesign: () => OpenDesign | null): DesignReaderSource {
+function designSource(
+  openDesign: () => OpenDesign | null,
+  baseplateScreen?: () => BaseplateScreen | null
+): DesignReaderSource {
   return {
     designs: async () => {
       const port = getDesignStorePort();
@@ -127,6 +147,13 @@ function designSource(openDesign: () => OpenDesign | null): DesignReaderSource {
       const { activeLayoutId, layout } = useLayoutStore.getState();
       return isRealLayoutId(activeLayoutId) ? layout : null;
     },
+    openPlan: () => isPlanPreview(useLayoutStore.getState().activeLayoutId),
+    plateSplit: async (layout) => {
+      const splitOf = await loadPlateSplit();
+      return splitOf === null ? null : splitOf(layout);
+    },
+    baseplateScreen,
+    savedBaseplates: async () => (await loadItemManager())?.baseplates() ?? null,
   };
 }
 
@@ -139,8 +166,9 @@ function readTitle(
     return t('askAi.read.designs', { count: (data as MyDesignsData).total });
   }
   if (name === 'read_my_design') {
-    const design = (data as ReadMyDesignData).design;
-    return design ? t('askAi.read.design', { name: design.name }) : t('askAi.read.noDesign');
+    const read = data as AppReadMyDesignData;
+    const shown = read.design?.name ?? read.name;
+    return shown === undefined ? t('askAi.read.noDesign') : t('askAi.read.design', { name: shown });
   }
   if (name === 'read_my_baseplate') {
     const plate = (data as ReadMyBaseplateData).baseplate;
@@ -154,7 +182,7 @@ function readTitle(
     return t('askAi.read.layouts', { count: (data as MyLayoutsData).total });
   }
   if (name === 'read_my_layout') {
-    const { layout, preview } = data as ReadMyLayoutData;
+    const { layout, preview } = data as AppReadMyLayoutData;
     if (layout === null) return t('askAi.read.noLayout');
     return t(preview ? 'askAi.read.preview' : 'askAi.read.layout', { name: layout.name });
   }
@@ -164,11 +192,11 @@ function readTitle(
 // The panel shows exactly the text that the model would read.
 function readPreview(name: ReaderToolName | DesignReaderToolName, data: unknown): string {
   if (name === 'list_my_designs') return formatMyDesigns(data as MyDesignsData);
-  if (name === 'read_my_design') return formatReadMyDesign(data as ReadMyDesignData);
+  if (name === 'read_my_design') return formatReadMyDesign(data as AppReadMyDesignData);
   if (name === 'read_my_baseplate') return formatReadMyBaseplate(data as ReadMyBaseplateData);
   if (name === 'read_my_cutouts') return formatReadMyCutouts(data as ReadMyCutoutsData);
   if (name === 'list_my_layouts') return formatMyLayouts(data as MyLayoutsData);
-  if (name === 'read_my_layout') return formatReadMyLayout(data as ReadMyLayoutData);
+  if (name === 'read_my_layout') return formatReadMyLayout(data as AppReadMyLayoutData);
   return formatMySettings(data as MySettingsData);
 }
 
@@ -249,21 +277,50 @@ function designElsewhere(call: BrowserCall): PreparedCall {
   };
 }
 
+/**
+ * A design change that the bin designer threw on. Only the designer's adapter
+ * prepares design calls, so "open Bins" would send the reader to the screen they
+ * are on; and the catch is the only place that sees the error.
+ */
+function designFailed(call: BrowserCall, error: unknown): PreparedCall {
+  captureException(error instanceof Error ? error : new Error(String(error)), {
+    source: 'ask_ai_prepare_change',
+    tool: call.name,
+  });
+  const settled: ProposeDesignChangesData = {
+    outcome: 'refused',
+    path: null,
+    reason: PREPARE_FAILED,
+  };
+  return {
+    id: call.id,
+    kind: 'change',
+    title: summaryOf(call.input),
+    preview: null,
+    data: null,
+    unavailable: false,
+    settled,
+  };
+}
+
 /** The tool of a change that needs nothing open there: a layout or a baseplate change, and a new design. */
 function toolOfChange(call: BrowserCall): AskAiMode | null {
   if (call.name === PROPOSE_CHANGES) return 'layout';
   if (call.name === PROPOSE_BASEPLATE_CHANGES) return 'baseplate';
+  if (call.name === OPEN_COPY_SETTINGS) return 'designer';
+  if (call.name === OPEN_EXPORT) {
+    // A design's export needs that design open, which the reader chooses.
+    const kind = (call.input as { kind?: unknown } | null)?.kind;
+    if (kind === 'designs') return 'designer';
+    return kind === 'layout' || kind === 'baseplate' ? kind : null;
+  }
   const target = (call.input as { target?: unknown } | null)?.target;
-  return call.name === PROPOSE_DESIGN_CHANGES && target === 'new' ? 'designer' : null;
+  return call.name === PROPOSE_DESIGN_CHANGES && (target === 'new' || target === 'copy')
+    ? 'designer'
+    : null;
 }
 
-const CHANGES: ReadonlySet<string> = new Set([
-  PROPOSE_CHANGES,
-  PROPOSE_APPEARANCE_CHANGES,
-  PROPOSE_BASEPLATE_CHANGES,
-  PROPOSE_DESIGN_CHANGES,
-  PROPOSE_CUTOUT_CHANGES,
-]);
+const CHANGES: ReadonlySet<string> = new Set(CHANGE_TOOLS);
 
 /**
  * The tool that the app opens to show the change of a request. Null for a
@@ -280,18 +337,6 @@ export function toolToOpen(calls: readonly BrowserCall[]): AskAiMode | null {
 export const newestPhoto = (exchanges: readonly Exchange[]): AskPhoto | null =>
   exchanges.findLast((exchange) => exchange.photo !== undefined)?.photo ?? null;
 
-async function preparePhotoRead(
-  call: BrowserCall,
-  photo: AskPhoto | null,
-  gone?: (photo: AskPhoto) => AbortSignal
-): Promise<PreparedCall | null> {
-  if (!readPhotoOutlinesInput.safeParse(call.input).success) return null;
-  const { readPhotoOutlines } = await import('./photoTrace');
-  const data = await readPhotoOutlines(photo, photo === null ? undefined : gone?.(photo));
-  // The reader sent the photo to Ask AI, so its trace goes with no second question and no card.
-  return { id: call.id, title: '', preview: null, data, unavailable: false, settled: data };
-}
-
 async function prepareCall(
   call: BrowserCall,
   t: TFunction,
@@ -300,7 +345,11 @@ async function prepareCall(
   photo: () => AskPhoto | null = () => null,
   gone?: (photo: AskPhoto) => AbortSignal,
   loadLayoutCheck?: () => Promise<LayoutChangeCheck>,
-  checkBaseplate?: BaseplateCheck
+  checkBaseplate?: BaseplateCheck,
+  baseplateScreen?: () => BaseplateScreen | null,
+  layoutScreen: () => LayoutScreen | null = () => null,
+  signal: AbortSignal = new AbortController().signal,
+  seeLayout?: (signal?: AbortSignal) => Promise<LayoutShot>
 ): Promise<PreparedCall> {
   const unavailable: PreparedCall = {
     id: call.id,
@@ -311,11 +360,31 @@ async function prepareCall(
   };
   if (call.name === PROPOSE_BASEPLATE_CHANGES) return prepareBaseplateCall(call, checkBaseplate);
   if (call.name === PROPOSE_APPEARANCE_CHANGES) return prepareAppearanceCall(call);
+  if (call.name === RENAME_ITEM) return prepareRenameCall(call, t).catch(() => unavailable);
+  if (call.name === MANAGE_ITEM) return prepareManageCall(call, t).catch(() => unavailable);
+  if (call.name === OPEN_EXPORT) {
+    // A tool with no export code answers at once.
+    if (prepareChange === undefined) {
+      return {
+        ...exportUnavailable(call),
+        data: null,
+        unavailable: false,
+        settled: exportElsewhere(call.input),
+      };
+    }
+    const prepared = (await prepareChange(call).catch(() => null)) ?? exportUnavailable(call);
+    return { ...prepared, title: exportTitle(prepared, t) };
+  }
+  if (call.name === OPEN_COPY_SETTINGS) {
+    const prepared =
+      (await prepareChange?.(call).catch(() => null)) ?? copySettingsUnavailable(call);
+    return { ...prepared, title: copySettingsTitle(prepared, t) };
+  }
   if (call.name === PROPOSE_DESIGN_CHANGES || call.name === PROPOSE_CUTOUT_CHANGES) {
     try {
       return (await prepareChange?.(call)) ?? designElsewhere(call);
-    } catch {
-      return designElsewhere(call);
+    } catch (error) {
+      return designFailed(call, error);
     }
   }
   if (call.name === PROPOSE_CHANGES) {
@@ -344,14 +413,33 @@ async function prepareCall(
     return { ...change, data: { ...data, ...checks }, unavailable: false };
   }
   if (call.name === READ_PHOTO_OUTLINES) {
-    return (await preparePhotoRead(call, photo(), gone).catch(() => null)) ?? unavailable;
+    return (await preparePhotoRead(call, photo(), gone, signal).catch(() => null)) ?? unavailable;
+  }
+  if (call.name === FIND_BUILD_CAUSE) {
+    // A chunk that does not load makes this one call unavailable, not its batch.
+    const read = import('./causeRead').then(({ prepareCauseRead }) =>
+      prepareCauseRead(call, t, openDesign, signal)
+    );
+    return (await read.catch(() => null)) ?? unavailable;
+  }
+  if (call.name === SEE_PREVIEW) {
+    const read = import('./previewRead').then(({ preparePreviewRead }) =>
+      preparePreviewRead(call, t, openDesign)
+    );
+    return (await read.catch(() => null)) ?? unavailable;
+  }
+  if (call.name === SEE_LAYOUT) {
+    const read = import('./previewRead').then(({ prepareLayoutPictureRead }) =>
+      prepareLayoutPictureRead(call, t, seeLayout, signal)
+    );
+    return (await read.catch(() => null)) ?? unavailable;
   }
   const name = call.name;
   if (!isReaderTool(name) && !isDesignReaderTool(name)) return unavailable;
   try {
     const run: Result<unknown, unknown> = isReaderTool(name)
-      ? await runReaderTool(source, name, call.input)
-      : await runDesignReaderTool(designSource(openDesign), name, call.input);
+      ? await runReaderTool({ ...source, screen: layoutScreen }, name, call.input)
+      : await runDesignReaderTool(designSource(openDesign, baseplateScreen), name, call.input);
     if (!isOk(run)) return unavailable;
     return {
       id: call.id,
@@ -373,29 +461,20 @@ export function prepareCalls(
   photo?: () => AskPhoto | null,
   gone?: (photo: AskPhoto) => AbortSignal,
   loadLayoutCheck?: () => Promise<LayoutChangeCheck>,
-  checkBaseplate?: BaseplateCheck
+  checkBaseplate?: BaseplateCheck,
+  baseplateScreen?: () => BaseplateScreen | null,
+  layoutScreen: () => LayoutScreen | null = () => null,
+  signal?: AbortSignal,
+  seeLayout?: (signal?: AbortSignal) => Promise<LayoutShot>
 ): Promise<PreparedCall[]> {
   // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
-  const kinds = [
-    PROPOSE_CHANGES,
-    PROPOSE_APPEARANCE_CHANGES,
-    PROPOSE_BASEPLATE_CHANGES,
-    PROPOSE_DESIGN_CHANGES,
-    PROPOSE_CUTOUT_CHANGES,
-  ].filter((name) => count(name) > 0);
+  const kinds = CHANGE_TOOLS.filter((name) => count(name) > 0);
   const mixed = kinds.length > 1;
-  const refusals: Readonly<Record<string, readonly [unknown, unknown]>> = {
-    [PROPOSE_CHANGES]: [MIXED_LAYOUT_SETS, SEVERAL_SETS],
-    [PROPOSE_APPEARANCE_CHANGES]: [MIXED_APPEARANCE_SETS, SEVERAL_APPEARANCE_SETS],
-    [PROPOSE_BASEPLATE_CHANGES]: [MIXED_BASEPLATE_SETS, SEVERAL_BASEPLATE_SETS],
-    [PROPOSE_DESIGN_CHANGES]: [MIXED_DESIGN_SETS, SEVERAL_DESIGN_SETS],
-    [PROPOSE_CUTOUT_CHANGES]: [MIXED_CUTOUT_SETS, SEVERAL_CUTOUT_SETS],
-  };
   const several: Readonly<Record<string, unknown>> = Object.fromEntries(
     kinds
       .filter((name) => mixed || count(name) > 1)
-      .map((name) => [name, mixed ? refusals[name][0] : refusals[name][1]])
+      .map((name) => [name, CHANGE_REFUSALS[name][mixed ? 0 : 1]])
   );
   return Promise.all(
     calls.map((call) =>
@@ -417,54 +496,17 @@ export function prepareCalls(
             photo,
             gone,
             loadLayoutCheck,
-            checkBaseplate
+            checkBaseplate,
+            baseplateScreen,
+            layoutScreen,
+            signal,
+            seeLayout
           )
     )
   );
 }
 
 const OTHER_LAYOUT = 'Nothing changed: the reader opened another layout before applying.';
-
-const MIXED =
-  'The layout, the baseplate and the bin design each take their changes in a card of their own, in their own tool. Propose one of them now, and the others in later answers.';
-const MIXED_LAYOUT_SETS: ProposeChangesData = { outcome: 'refused', change: null, reason: MIXED };
-const MIXED_BASEPLATE_SETS: ProposeBaseplateChangesData = {
-  outcome: 'refused',
-  path: null,
-  reason: MIXED,
-};
-const MIXED_DESIGN_SETS: ProposeDesignChangesData = {
-  outcome: 'refused',
-  path: null,
-  reason: MIXED,
-};
-const MIXED_APPEARANCE_SETS: ProposeAppearanceChangesData = {
-  outcome: 'refused',
-  path: null,
-  reason:
-    'Appearance changes take a card of their own, with no layout, baseplate or design change in the same request. Propose one of them now, and the other in a later answer.',
-};
-const SEVERAL_APPEARANCE_SETS: ProposeAppearanceChangesData = {
-  outcome: 'refused',
-  path: null,
-  reason: 'The app takes one set of appearance changes at a time. Put every change in one call.',
-};
-const SEVERAL_DESIGN_SETS: ProposeDesignChangesData = {
-  outcome: 'refused',
-  path: null,
-  reason: 'The app takes one set of design changes at a time. Put every change in one call.',
-};
-const SEVERAL_CUTOUT_SETS: ProposeCutoutChangesData = {
-  outcome: 'refused',
-  path: null,
-  reason: 'The app takes one set of pocket changes at a time. Put every change in one call.',
-};
-const MIXED_CUTOUT_SETS: ProposeCutoutChangesData = {
-  outcome: 'refused',
-  path: null,
-  reason:
-    'Pocket changes go alone, with no layout, baseplate or other design change in the same request: each tool takes its own card. Send the pocket changes in a later request.',
-};
 
 /**
  * Applies a change that the reader approved, on the layout as it is now: the

@@ -1,11 +1,14 @@
 import type * as DesignSystem from '@/design-system';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { CategoriesPanel } from '@/features/categories/components/CategoriesPanel';
-import { useLayoutStore } from '@/core/store';
+import { useLayoutStore, useSettingsStore } from '@/core/store';
+import { CONSTRAINTS, DEFAULT_CATEGORIES } from '@/core/constants';
 import { useSelectionStore } from '@/core/store/selection';
 import { resetAllStores } from '@/test/testUtils';
+import { findClassesWithoutCss } from '@/test/tailwindClasses';
 import { categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 // Mock ConfirmDialog to simplify testing
 vi.mock('@/shared/components/ConfirmDialog', () => ({
@@ -86,6 +89,19 @@ describe('CategoriesPanel', () => {
       expect(screen.getByText('Categories')).toBeInTheDocument();
     });
 
+    it('opens the colors of a category as a named group that the swatch controls', () => {
+      render(<CategoriesPanel />);
+      const swatch = screen.getAllByRole('button', { name: 'Change color' })[0];
+      expect(swatch).not.toHaveAttribute('aria-haspopup');
+      expect(swatch).toHaveAttribute('aria-expanded', 'false');
+
+      fireEvent.click(swatch);
+
+      expect(swatch).toHaveAttribute('aria-expanded', 'true');
+      const colors = screen.getByRole('group', { name: 'Change color' });
+      expect(swatch).toHaveAttribute('aria-controls', colors.id);
+    });
+
     it('displays all categories', () => {
       render(<CategoriesPanel />);
 
@@ -119,7 +135,7 @@ describe('CategoriesPanel', () => {
 
     it('updates selected bins when bins are selected', () => {
       // Add a bin and select it
-      const { addBin } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       addBin({
         layerId: layerId('layer1'),
         x: gridUnits(0),
@@ -139,6 +155,123 @@ describe('CategoriesPanel', () => {
 
       // Bin category should be updated
       expect(useLayoutStore.getState().layout.bins[0].category).toBe('sky');
+    });
+  });
+
+  describe('row buttons on touch screens', () => {
+    it('hides Edit and Delete until hover only where the device can hover', async () => {
+      render(<CategoriesPanel />);
+
+      for (const button of [
+        screen.getByRole('button', { name: 'Edit Coral' }),
+        screen.getByRole('button', { name: 'Delete Coral' }),
+      ]) {
+        expect(button).toHaveClass(
+          '[@media(hover:hover)]:opacity-0',
+          'group-hover:opacity-100',
+          'focus-visible:opacity-100'
+        );
+        expect(button).not.toHaveClass('opacity-0');
+        expect(await findClassesWithoutCss(button.classList)).toEqual([]);
+      }
+    });
+  });
+
+  describe('save as defaults', () => {
+    const pin = (): HTMLElement | null =>
+      screen.queryByRole('button', { name: 'Save as defaults' });
+    const useCategories = (categories: typeof DEFAULT_CATEGORIES): void => {
+      const layout = useLayoutStore.getState().layout;
+      useLayoutStore.setState({ layout: { ...layout, categories } });
+    };
+
+    it('hides the pin while the categories equal the ones that new layouts get', () => {
+      useCategories(DEFAULT_CATEGORIES.map((c) => ({ ...c })));
+      render(<CategoriesPanel />);
+
+      expect(pin()).not.toBeInTheDocument();
+    });
+
+    it('compares with the saved defaults, not the built-in ones', () => {
+      const saved = useLayoutStore.getState().layout.categories.map((c) => ({ ...c }));
+      useSettingsStore.getState().saveCategoriesAsDefaults(saved);
+      render(<CategoriesPanel />);
+
+      expect(pin()).not.toBeInTheDocument();
+    });
+
+    it('reads a color in another case as the same color', () => {
+      useCategories(DEFAULT_CATEGORIES.map((c) => ({ ...c, color: c.color.toUpperCase() })));
+      render(<CategoriesPanel />);
+
+      expect(pin()).not.toBeInTheDocument();
+    });
+
+    it('offers the pin once the categories differ, and hides it after the save', () => {
+      render(<CategoriesPanel />);
+      const button = pin();
+      expect(button).toBeInTheDocument();
+
+      if (button) fireEvent.click(button);
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+      expect(useSettingsStore.getState().settings.defaultCategories?.map((c) => c.name)).toEqual([
+        'Coral',
+        'Sky',
+      ]);
+      expect(pin()).not.toBeInTheDocument();
+    });
+
+    it('offers the pin once an edit in the panel makes the categories differ', () => {
+      useCategories(DEFAULT_CATEGORIES.map((c) => ({ ...c })));
+      render(<CategoriesPanel />);
+      expect(pin()).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add category' }));
+
+      expect(pin()).toBeInTheDocument();
+    });
+
+    it('moves focus to Add category after the save takes the pin away', async () => {
+      render(<CategoriesPanel />);
+      const button = pin();
+      if (!button) throw new Error('pin expected');
+      button.focus();
+      fireEvent.click(button);
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Add category' })).toHaveFocus()
+      );
+    });
+
+    it('moves focus to the group header after the save when the panel holds the most categories', async () => {
+      useCategories(
+        Array.from({ length: CONSTRAINTS.CATEGORIES_MAX }, (_, i) => ({
+          id: categoryId(`full-${i}`),
+          name: `Category ${i + 1}`,
+          color: '#3b82f6',
+        }))
+      );
+      const { container } = render(<CategoriesPanel />);
+      expect(screen.getByRole('button', { name: 'Add category' })).toBeDisabled();
+      const button = pin();
+      if (!button) throw new Error('pin expected');
+      button.focus();
+      fireEvent.click(button);
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+      await waitFor(() =>
+        expect(document.activeElement).toBe(container.querySelector('button:not(:disabled)'))
+      );
+      expect(document.activeElement).toHaveAttribute('aria-expanded');
+    });
+
+    it('offers the pin when only the order differs', () => {
+      useCategories(DEFAULT_CATEGORIES.map((c) => ({ ...c })).reverse());
+      render(<CategoriesPanel />);
+
+      expect(pin()).toBeInTheDocument();
     });
   });
 
@@ -243,7 +376,7 @@ describe('CategoriesPanel', () => {
   describe('delete category', () => {
     it('shows confirmation dialog when deleting category', () => {
       // Add third category so we can delete
-      useLayoutStore.getState().addCategory({ name: 'Third', color: '#00FF00' });
+      layoutCommands.addCategory({ name: 'Third', color: '#00FF00' });
 
       render(<CategoriesPanel />);
 
@@ -261,7 +394,7 @@ describe('CategoriesPanel', () => {
     // read as leaving the edit unless the panel stands down. Each case waits
     // out the 50ms the panel takes to re-arm after the confirmation opens.
     async function openConfirmation(): Promise<void> {
-      useLayoutStore.getState().addCategory({ name: 'Third', color: '#00FF00' });
+      layoutCommands.addCategory({ name: 'Third', color: '#00FF00' });
       render(<CategoriesPanel />);
       fireEvent.click(screen.getByRole('button', { name: /Edit Third/i }));
       await vi.advanceTimersByTimeAsync(100);
@@ -295,7 +428,7 @@ describe('CategoriesPanel', () => {
     });
 
     it('deletes category on confirm', () => {
-      useLayoutStore.getState().addCategory({ name: 'Third', color: '#00FF00' });
+      layoutCommands.addCategory({ name: 'Third', color: '#00FF00' });
 
       render(<CategoriesPanel />);
 
@@ -312,7 +445,7 @@ describe('CategoriesPanel', () => {
 
     it('prevents deleting category with bins', () => {
       // Add bin using coral category
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(0),
         y: gridUnits(0),
@@ -357,7 +490,7 @@ describe('CategoriesPanel', () => {
   describe('bin count badges', () => {
     it('shows bin count for categories with bins', () => {
       // Add bins
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(0),
         y: gridUnits(0),
@@ -368,7 +501,7 @@ describe('CategoriesPanel', () => {
         label: '',
         notes: '',
       });
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(2),
         y: gridUnits(0),
@@ -384,6 +517,31 @@ describe('CategoriesPanel', () => {
 
       // Should show count of 2 for coral
       expect(screen.getByTitle('2 bins use this category')).toBeInTheDocument();
+    });
+
+    it('draws the selected row count in the secondary tone, which stays readable on its fill', () => {
+      for (const [x, category] of [
+        [0, 'coral'],
+        [2, 'sky'],
+      ] as const) {
+        layoutCommands.addBin({
+          layerId: layerId('layer1'),
+          x: gridUnits(x),
+          y: gridUnits(0),
+          width: gridUnits(2),
+          depth: gridUnits(2),
+          height: heightUnits(3),
+          category: categoryId(category),
+          label: '',
+          notes: '',
+        });
+      }
+
+      render(<CategoriesPanel />);
+
+      const [selected, other] = screen.getAllByTitle('1 bin uses this category');
+      expect(selected).toHaveClass('text-content-secondary');
+      expect(other).toHaveClass('text-content-tertiary');
     });
 
     it('does not render badges for categories without bins', () => {

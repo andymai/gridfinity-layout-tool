@@ -17,6 +17,7 @@ import type { McpAccount } from './accountSource.js';
 import type { AccountStore } from './accountStore.js';
 import { photoScansOn, scanPhotos } from './photoScans.js';
 import { registerForScope } from './scopeGate.js';
+import { toolFailure } from './toolFailure.js';
 
 export const ACCOUNT_WRITE_TOOL_NAMES = ['save_layout', 'save_design'] as const;
 export const CUTOUT_SAVE_TOOL_NAMES = ['save_cutouts'] as const;
@@ -64,14 +65,11 @@ function saveTools(
     async (input) => {
       const { output, layout } = planForSave(input, { origin });
       if (layout === null || output.data === undefined) {
-        return { content: [text(output.content)], isError: true };
+        return toolFailure('input', output.content);
       }
       const saved = await store.addLayout(account.userId, layout);
       if (!isOk(saved)) {
-        return {
-          content: [text(`The layout was not saved. ${saved.error.message}`)],
-          isError: true,
-        };
+        return toolFailure(saved.error.reason, `The layout was not saved. ${saved.error.message}`);
       }
       return {
         content: [
@@ -100,14 +98,11 @@ function saveTools(
         ...(photoScansOn() ? { scanPhotos } : {}),
       });
       if (run.isError || run.data === undefined || run.design === undefined) {
-        return { content: [text(run.content)], isError: true };
+        return toolFailure('input', run.content);
       }
       const saved = await store.addDesign(account.userId, run.design);
       if (!isOk(saved)) {
-        return {
-          content: [text(`The design was not saved. ${saved.error.message}`)],
-          isError: true,
-        };
+        return toolFailure(saved.error.reason, `The design was not saved. ${saved.error.message}`);
       }
       return {
         content: [
@@ -133,14 +128,14 @@ function saveCutoutsTool(server: McpServer, account: McpAccount, store: AccountS
     },
     async (input) => {
       const picked = await cutoutsForLibrary(input);
-      if (!isOk(picked)) return { content: [text(picked.error)], isError: true };
+      if (!isOk(picked)) return toolFailure('input', picked.error);
       const { name, content, count } = picked.value;
       const saved = await store.addCutoutItem(account.userId, { name, content });
       if (!isOk(saved)) {
-        return {
-          content: [text(`The pockets were not saved. ${saved.error.message}`)],
-          isError: true,
-        };
+        return toolFailure(
+          saved.error.reason,
+          `The pockets were not saved. ${saved.error.message}`
+        );
       }
       return {
         content: [

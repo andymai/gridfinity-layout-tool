@@ -367,27 +367,31 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
           data-focus-ring
           className={cn(
             'flex items-end border border-stroke bg-surface focus-within:border-accent',
-            touch ? 'gap-2 rounded-[22px] p-1.5' : 'gap-1.5 rounded-xl p-1.5',
-            !touch && !onAttachPhoto && 'pl-3'
+            touch ? 'gap-2 rounded-[22px] p-1.5' : 'gap-1.5 rounded-xl p-1.5'
           )}
         >
-          {touch && (
-            // A phone has no keys to type the slash and pick, so a button opens the menu.
-            <Button
-              type="button"
-              iconOnly
-              variant="ghost"
-              aria-label={t('askAi.command.menu')}
-              className="h-10 w-10 flex-none rounded-full p-0 font-mono text-base text-content-secondary"
-              onClick={(event) => {
-                change('/');
-                setClosedFor(null);
-                event.currentTarget.parentElement?.querySelector('textarea')?.focus();
-              }}
-            >
-              /
-            </Button>
-          )}
+          <Button
+            type="button"
+            iconOnly
+            variant="ghost"
+            aria-label={t('askAi.command.menu')}
+            title={t('askAi.command.menu')}
+            touchTarget={touch}
+            // The slash replaces the field, so it must not take a question that the reader typed.
+            disabled={!empty && !value.trimStart().startsWith('/')}
+            className={cn(
+              'flex-none p-0 font-mono text-content-secondary',
+              COARSE_TARGET,
+              touch ? 'h-10 w-10 rounded-full text-base' : 'h-8 w-8 rounded-lg text-sm'
+            )}
+            onClick={() => {
+              change('/');
+              setClosedFor(null);
+              field.current?.focus();
+            }}
+          >
+            /
+          </Button>
           {photoButton}
           <Textarea
             ref={setField}

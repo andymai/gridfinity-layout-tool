@@ -18,6 +18,8 @@
  */
 
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
+import { MESH_CACHE_DB_NAME } from '@/core/storage/storageKeys';
 import type { BinParams } from '@/shared/types/bin';
 import type { GridfinityItem } from '@/shared/types/item';
 import type { KernelName } from '@/shared/generation/bridge';
@@ -25,10 +27,12 @@ import type { MeshData } from '@/shared/types/generation';
 import { meshDataByteSize } from './meshBytes';
 import { recordMeshCache } from './meshCacheMetric';
 import { createLogger } from '@/core/logger';
+import { djb2 } from '@/shared/utils/djb2';
+import { stableJson } from '@/shared/utils/stableJson';
 
 const logger = createLogger('MeshPersistence');
 
-const DB_NAME = 'gridfinity-mesh-cache';
+const DB_NAME = MESH_CACHE_DB_NAME;
 const DB_VERSION = 1;
 const BIN_MESHES_STORE = 'binMeshes';
 // Size/timestamp metadata lives in its own store so eviction can walk it
@@ -89,13 +93,28 @@ const META_STORE = 'binMeshMeta';
  * without regenerating, so without this bump a linked design in the layout
  * planner would render its pre-fix bin until the entry was evicted.
  */
-const MESH_CACHE_VERSION = 'v31';
+const MESH_CACHE_VERSION = 'v32';
 
 /**
  * Bumped when only BIN output moves for unchanged params, so the persisted
  * assembly-item previews (their own `item` segment) stay warm. The mirror of
  * {@link itemMeshCacheKey}'s segment.
  *
+ * `bin61`: a cutout or raised shape in a corner takes the cavity's curve, and its scoop
+ * follows that curve.
+ * `bin60`: an insert stays inside the rounded corners of the cavity and inside a wall that
+ * leans in.
+ * `bin59`: an insert sits by the left and front edges of its pocket in the
+ * interior, and a quarter turn swaps its width and depth.
+ * `bin57`: label tab and swappable plate text follows the vertical anchor, where
+ * it always sat centred.
+ * `bin52`: the floor pattern's holes keep clear of the walls around the cells that
+ * a custom shape leaves out.
+ * `bin50`: a click lid's rails keep clear of a divider between wide compartments
+ * whose grid cells are too narrow for a wall of their own.
+ * `bin49`: a fixed-size caption that does not fit at its size also shrinks as
+ * one line, and breaks its lines again at each size, so it prints larger or
+ * prints where it dropped.
  * `bin48`: a fixed or leaning pocket on a socketed bin stops 0.6mm above the
  * feet, where it cut to their tops and opened the seams between them.
  * `bin47`: a scoop on a lipped bin fills its wall out to the lip only when the
@@ -189,7 +208,7 @@ const MESH_CACHE_VERSION = 'v31';
  * `bin1`: a lipless bin's sliding-lid entry window no longer ramps through the
  * rim, so its entry corners keep their full wall height.
  */
-const BIN_MESH_REVISION = 'bin48';
+const BIN_MESH_REVISION = 'bin63';
 
 /**
  * Per-kernel revision, bumped when only THAT kernel's output moves for
@@ -260,35 +279,8 @@ const meshDb = createDbAccessor({
       meta.createIndex('byTs', 'ts', { unique: false });
     }
   },
+  closeOnVersionChange: true,
 });
-
-/**
- * Stable JSON serialization: keys sorted at every level so params from Immer /
- * undo (whose key order isn't guaranteed) hash identically. `undefined` values
- * are dropped by `JSON.stringify` already; typed arrays don't appear in params.
- */
-function stableStringify(value: unknown): string {
-  return JSON.stringify(value, (_key, val: unknown) => {
-    if (val && typeof val === 'object' && !Array.isArray(val)) {
-      const obj = val as Record<string, unknown>;
-      const sorted: Record<string, unknown> = {};
-      for (const k of Object.keys(obj).sort()) {
-        sorted[k] = obj[k];
-      }
-      return sorted;
-    }
-    return val;
-  });
-}
-
-/** djb2 string hash → unsigned 32-bit hex (matches useSnapshotAutoSave's pattern). */
-function djb2(str: string): string {
-  let hash = 5381;
-  for (let i = 0; i < str.length; i++) {
-    hash = ((hash << 5) + hash + str.charCodeAt(i)) | 0;
-  }
-  return (hash >>> 0).toString(16);
-}
 
 /**
  * Content-addressed cache key for a bin's preview mesh, namespaced by the
@@ -302,7 +294,7 @@ function djb2(str: string): string {
  */
 export function binMeshCacheKey(params: BinParams, kernel: KernelName): string {
   const revision = KERNEL_MESH_REVISION[kernel];
-  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:${BIN_MESH_REVISION}:${djb2(stableStringify(params))}`;
+  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:${BIN_MESH_REVISION}:${djb2(stableJson(params))}`;
 }
 
 /**
@@ -313,9 +305,9 @@ export function binMeshCacheKey(params: BinParams, kernel: KernelName): string {
  */
 export function itemMeshCacheKey(item: GridfinityItem, kernel: KernelName): string {
   const revision = KERNEL_MESH_REVISION[kernel];
-  // item2: assembly part-quality pass (fillets/chamfers) changed geometry for
-  // identical structures; bumping only this segment spares the bin cache.
-  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:item2:${djb2(stableStringify(item))}`;
+  // Raise the `item` number when an item builds other geometry from the same
+  // structure: unlike the revision above, it leaves the cached bins valid.
+  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:item4:${djb2(stableJson(item))}`;
 }
 
 /**
@@ -369,6 +361,7 @@ async function persistMesh(key: string, mesh: MeshData): Promise<void> {
   try {
     const meta: MeshMeta = { key, byteSize: meshDataByteSize(mesh), ts: nextStamp() };
     await meshDb.run(async (db) => {
+      if (isAppDataCleared()) return;
       const writeTx = db.transaction([BIN_MESHES_STORE, META_STORE], 'readwrite');
       await Promise.all([
         writeTx.objectStore(BIN_MESHES_STORE).put({ key, mesh } satisfies StoredMesh),

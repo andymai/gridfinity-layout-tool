@@ -5,7 +5,8 @@
   // override wins. So each override that sets no-restricted-imports or
   // local/restricted-syntax repeats the React.lazy guard of the first override.
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [],
+  // import/no-cycle reports nothing when only its override names the plugin.
+  "plugins": ["import"],
   "jsPlugins": ["./eslint-rules/local-plugin.js", "eslint-plugin-boundaries"],
   // Each rule is listed by name in the overrides, so no default category adds rules.
   "categories": {
@@ -199,7 +200,8 @@
           "error",
           {
             "tags": [],
-            "roles": ["tabpanel"],
+            // A focusable separator with a value is a window splitter, an ARIA widget.
+            "roles": ["tabpanel", "separator"],
             "allowExpressionValues": true
           }
         ],
@@ -392,6 +394,12 @@
         "typescript/no-this-alias": "error",
         "typescript/no-unnecessary-boolean-literal-compare": "warn",
         "typescript/no-unnecessary-condition": "error",
+        "typescript/switch-exhaustiveness-check": [
+          "error",
+          {
+            "considerDefaultExhaustiveForUnions": true
+          }
+        ],
         "typescript/no-unnecessary-template-expression": "error",
         "typescript/no-unnecessary-type-arguments": "warn",
         "typescript/no-unnecessary-type-assertion": "error",
@@ -1298,7 +1306,7 @@
         "**/test/**/*.{ts,tsx}",
         "**/scenarios/**/*.{ts,tsx}",
         "**/__kernel-tests__/**/*.{ts,tsx}",
-        "src/features/bin-designer/utils/binDimensions.ts",
+        "src/shared/utils/binDimensions.ts",
         "src/shared/printSettings/gridfinityGeometry.ts"
       ],
       "rules": {
@@ -1310,19 +1318,19 @@
           },
           {
             "selector": "BinaryExpression > MemberExpression[object.name='GRIDFINITY'][property.name='GRID_SIZE']",
-            "message": "Do not multiply/divide GRIDFINITY.GRID_SIZE directly — use binDimensions(params) (or thread params.gridUnitMm through) so the math tracks the user-configured grid unit. See src/features/bin-designer/utils/binDimensions.ts."
+            "message": "Do not multiply/divide GRIDFINITY.GRID_SIZE directly — use binDimensions(params) (or thread params.gridUnitMm through) so the math tracks the user-configured grid unit. See src/shared/utils/binDimensions.ts."
           },
           {
             "selector": "BinaryExpression > MemberExpression[object.name='GRIDFINITY'][property.name='HEIGHT_UNIT']",
-            "message": "Do not multiply/divide GRIDFINITY.HEIGHT_UNIT directly — use binDimensions(params) (or thread params.heightUnitMm through) so the math tracks the user-configured height unit. See src/features/bin-designer/utils/binDimensions.ts."
+            "message": "Do not multiply/divide GRIDFINITY.HEIGHT_UNIT directly — use binDimensions(params) (or thread params.heightUnitMm through) so the math tracks the user-configured height unit. See src/shared/utils/binDimensions.ts."
           },
           {
             "selector": "BinaryExpression > MemberExpression[object.name='GRIDFINITY_SPEC'][property.name='GRID_SIZE']",
-            "message": "Do not multiply/divide GRIDFINITY_SPEC.GRID_SIZE directly — thread the per-layout gridUnitMm through instead. See src/features/bin-designer/utils/binDimensions.ts."
+            "message": "Do not multiply/divide GRIDFINITY_SPEC.GRID_SIZE directly — thread the per-layout gridUnitMm through instead. See src/shared/utils/binDimensions.ts."
           },
           {
             "selector": "BinaryExpression > MemberExpression[object.name='GRIDFINITY_SPEC'][property.name='HEIGHT_UNIT']",
-            "message": "Do not multiply/divide GRIDFINITY_SPEC.HEIGHT_UNIT directly — thread the per-layout heightUnitMm through instead. See src/features/bin-designer/utils/binDimensions.ts."
+            "message": "Do not multiply/divide GRIDFINITY_SPEC.HEIGHT_UNIT directly — thread the per-layout heightUnitMm through instead. See src/shared/utils/binDimensions.ts."
           }
         ]
       }
@@ -1344,7 +1352,6 @@
         "src/shared/generation/directMesh.ts",
         "src/shared/generation/export.ts",
         "src/shared/generation/floorPatternMetrics.ts",
-        "src/shared/generation/lowProfileBase.ts",
         "src/shared/generation/splitUtils.ts",
         "src/shared/generation/wallPatternMetrics.ts",
         "src/shared/hooks/useDrawerCeiling.ts",
@@ -1355,23 +1362,19 @@
         "src/shared/hooks/useLinkedDesignOverhangs.ts",
         "src/shared/items/bin/descriptor.ts",
         "src/shared/printSettings/assembledHeight.ts",
-        "src/shared/sync/useSignOutFlow.tsx",
+        "src/shared/sync/syncAdapters.ts",
         "src/shared/types/bin.ts",
         "src/shared/types/generation.ts",
         "src/shared/utils/communityPrintCost.ts",
         "src/shared/utils/cutoutArray.ts",
         "src/shared/utils/cutoutRepeatDetect.ts",
         "src/shared/utils/detachableFeetPlan.ts",
-        "src/shared/utils/dividerRailPlan.ts",
-        "src/shared/utils/fitTestOutlinePlan.ts",
-        "src/shared/utils/fitTestPlan.ts",
         "src/shared/utils/floorTextHost.ts",
         "src/shared/utils/handleCutoutClip.ts",
         "src/shared/utils/hingeLidPlan.ts",
         "src/shared/utils/labelTabPlan.ts",
         "src/shared/utils/lidCutoutPlan.ts",
         "src/shared/utils/lidInteriorRelief.ts",
-        "src/shared/utils/placedCaption.ts",
         "src/shared/utils/scoopCalculations.ts",
         "src/shared/utils/slideLidCatch.ts",
         "src/shared/utils/slideLidPlan.ts"
@@ -1521,6 +1524,16 @@
             ]
           }
         ]
+      }
+    },
+    // Which module of an import cycle runs first depends on the entry point and on the
+    // bundler's chunks, so a cycle can read `undefined` in one build only. Types and
+    // dynamic imports are not part of that.
+    {
+      "files": ["src/**/*.{ts,tsx}", "api/**/*.ts"],
+      "plugins": ["import"],
+      "rules": {
+        "import/no-cycle": ["error", { "ignoreTypes": true }]
       }
     },
     // Design system: compound components are valid exports.

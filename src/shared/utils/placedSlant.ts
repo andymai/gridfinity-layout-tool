@@ -1,6 +1,6 @@
 import type { Bin, FractionalEdge, Layout, Rect, SlantConfig, SlantSide } from '@/core/types';
-import { effectiveGridUnitMmY, gridUnits } from '@/core/types';
-import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
+import { SLANT_WARN_DEG, effectiveGridUnitMmY, gridUnits } from '@/core/types';
+import { STAGING_ID } from '@/core/constants';
 import type { OverhangConfig } from '@/shared/types/bin';
 import { footprintsOverlap } from './collision';
 import { resolveBinOverhang } from './drawerMargin';
@@ -61,8 +61,10 @@ export function rectPastSide(rect: Rect, side: SlantSide, length: number): Rect 
 const otherEdge = (edge: FractionalEdge | undefined): FractionalEdge | undefined =>
   edge === undefined ? undefined : edge === 'end' ? 'start' : 'end';
 
+type Standing = Pick<Bin, 'linkedDesignId' | 'width' | 'depth' | 'halfTurned'>;
+
 /** The linked design's facts, facing the drawer the way the bin stands. */
-function placementFacts(bin: Bin): LinkedSlantFacts | undefined {
+function placementFacts(bin: Standing): LinkedSlantFacts | undefined {
   const stored =
     bin.linkedDesignId !== undefined ? linkedDesignFacts(bin.linkedDesignId) : undefined;
   if (!stored) return undefined;
@@ -84,7 +86,7 @@ function placementFacts(bin: Bin): LinkedSlantFacts | undefined {
   };
 }
 
-function quarterTurnedFacts(bin: Bin, facts: LinkedSlantFacts): LinkedSlantFacts {
+function quarterTurnedFacts(bin: Standing, facts: LinkedSlantFacts): LinkedSlantFacts {
   if (facts.width === undefined || facts.depth === undefined) return facts;
   if (!isTurnedPlacement(bin, { width: facts.width, depth: facts.depth })) return facts;
   return {
@@ -95,12 +97,6 @@ function quarterTurnedFacts(bin: Bin, facts: LinkedSlantFacts): LinkedSlantFacts
     // The quarter turn carries the design's +X side to the back and its +Y side to the left.
     fractionalEdgeX: otherEdge(facts.fractionalEdgeY),
     fractionalEdgeY: facts.fractionalEdgeX,
-    ...(facts.gridUnitMmY !== undefined
-      ? {
-          gridUnitMm: facts.gridUnitMmY,
-          gridUnitMmY: facts.gridUnitMm ?? CONSTRAINTS.GRID_UNIT_MM_DEFAULT,
-        }
-      : {}),
   };
 }
 
@@ -122,21 +118,10 @@ export function placedSlant(
   if (facts?.blocked) return null;
   const plan = slantPlanFor(bin.slant ?? facts?.config);
   if (!plan) return null;
-  if (resolveBinOverhang(bin, layout.drawer, layout.baseplateParams) !== null) return null;
+  if (resolveBinOverhang(bin, layout) !== null) return null;
 
-  // The export builds a linked design at its own height and in its own units,
-  // which a placement keeps until the next resync and the layout's can differ from.
-  const units = facts
-    ? {
-        gridUnitMm: facts.gridUnitMm ?? CONSTRAINTS.GRID_UNIT_MM_DEFAULT,
-        gridUnitMmY: facts.gridUnitMmY ?? facts.gridUnitMm ?? CONSTRAINTS.GRID_UNIT_MM_DEFAULT,
-        heightUnitMm: facts.heightUnitMm ?? CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT,
-      }
-    : {
-        gridUnitMm: layout.gridUnitMm,
-        gridUnitMmY: effectiveGridUnitMmY(layout),
-        heightUnitMm: layout.heightUnitMm,
-      };
+  // The export builds a linked design in the layout's units but at its own
+  // height, which the placement's can differ from until the next resync.
   const span = slantSpanZFor({
     flatBase: facts?.flatBase === true,
     lowProfile: layout.lowProfileBase === true,
@@ -144,7 +129,7 @@ export function placedSlant(
       resizedTo !== undefined
         ? Math.max(resizedTo, facts?.height ?? resizedTo)
         : (facts?.height ?? bin.height),
-    heightUnitMm: units.heightUnitMm,
+    heightUnitMm: layout.heightUnitMm,
     extraWallHeightMm: facts?.extraWallMm,
   });
   const topOffsetMm = plan.k * Math.max(0, span.topZ - span.pivotZ);
@@ -159,8 +144,8 @@ export function placedSlant(
     fractionalEdgeY:
       facts?.fractionalEdgeY ??
       edgeForPosition(bin.y, layout.drawer.depth, layout.drawer.fractionalEdgeY),
-    gridUnitMm: units.gridUnitMm,
-    gridUnitMmY: units.gridUnitMmY,
+    gridUnitMm: layout.gridUnitMm,
+    gridUnitMmY: effectiveGridUnitMmY(layout),
   });
   return {
     plan,
@@ -171,7 +156,7 @@ export function placedSlant(
 }
 
 /** The linked design's own slant, facing the drawer, which a placed slant replaces. */
-export function linkedDesignSlant(bin: Bin): SlantConfig | undefined {
+export function linkedDesignSlant(bin: Standing): SlantConfig | undefined {
   const facts = placementFacts(bin);
   return facts?.blocked ? undefined : facts?.config;
 }
@@ -179,9 +164,17 @@ export function linkedDesignSlant(bin: Bin): SlantConfig | undefined {
 /** What keeps a placed bin upright whatever slant it is given, if anything. */
 export function slantHeldUprightBy(bin: Bin, layout: SlantLayout): 'design' | 'overhang' | null {
   if (placementFacts(bin)?.blocked) return 'design';
-  return resolveBinOverhang(bin, layout.drawer, layout.baseplateParams) !== null
-    ? 'overhang'
-    : null;
+  return resolveBinOverhang(bin, layout) !== null ? 'overhang' : null;
+}
+
+/** A slant whose leaning wall prints as an unsupported overhang; a bin held upright has none. */
+export function isSteepSlant(bin: Bin, layout: SlantLayout): boolean {
+  const config = bin.slant ?? linkedDesignSlant(bin);
+  return (
+    config !== undefined &&
+    config.angleDeg > SLANT_WARN_DEG &&
+    slantHeldUprightBy(bin, layout) === null
+  );
 }
 
 /** The bin's footprint, plus its end support's cells when it has one. */

@@ -1,11 +1,18 @@
 import type { ProposeChangesInput } from '@/agent/contract';
-import { STAGING_ID } from '@/core/constants';
-import type { Layout } from '@/core/types';
+import { STAGING_ID, isFractional } from '@/core/constants';
+import { sameOutline } from '@/core/cqrs/changeSet';
+import type { Bin, Layout } from '@/core/types';
 import type { TFunction } from '@/i18n';
-import { opNames } from './changePreview';
+import { lockValue, opNames, outlineValue } from './changePreview';
+import { marginChangedValues, marginOpValues } from './marginValues';
 import type { DesignNames } from './changePreview';
 
 /** What a change set does, by kind, as the card sums it up: no places, only what changes. */
+export interface HalfUnits {
+  readonly column?: 'left' | 'right';
+  readonly row?: 'front' | 'back';
+}
+
 export type ChangeGroup =
   | {
       readonly kind: 'add';
@@ -31,7 +38,17 @@ export type ChangeGroup =
       readonly to?: { readonly width: number; readonly depth: number };
       /** The grid shift in mm after the set, when the set shifts the grid. */
       readonly shift?: { readonly x: number; readonly y: number };
+      readonly halfUnits?: HalfUnits;
     }
+  | {
+      readonly kind: 'shape';
+      /** The size of the shape in mm, or Off for a rectangle. */
+      readonly value: string;
+      /** The measured drawer in mm that the shape records. */
+      readonly measured?: { readonly width: number; readonly depth: number };
+    }
+  | { readonly kind: 'lowProfile'; readonly enabled: boolean }
+  | { readonly kind: 'printBed'; readonly width: number; readonly depth: number }
   | {
       readonly kind: 'update';
       readonly count: number;
@@ -60,6 +77,30 @@ function counted(names: readonly string[], t: TFunction): string[] {
   );
 }
 
+const sidesOf = (drawer: Layout['drawer']): Required<HalfUnits> => ({
+  column: drawer.fractionalEdgeX === 'start' ? 'left' : 'right',
+  row: drawer.fractionalEdgeY === 'start' ? 'front' : 'back',
+});
+
+function movedHalfUnits(
+  half: HalfUnits,
+  layout: Layout,
+  after: Layout | null,
+  size: { readonly width: number; readonly depth: number }
+): HalfUnits | null {
+  const before = sidesOf(layout.drawer);
+  const end = after === null ? { ...before, ...half } : sidesOf(after.drawer);
+  const moved: HalfUnits = {
+    ...(half.column !== undefined && isFractional(size.width) && end.column !== before.column
+      ? { column: end.column }
+      : {}),
+    ...(half.row !== undefined && isFractional(size.depth) && end.row !== before.row
+      ? { row: end.row }
+      : {}),
+  };
+  return moved.column === undefined && moved.row === undefined ? null : moved;
+}
+
 /**
  * The set's ops grouped by kind, in this order: the grid, added bins by size,
  * layers, categories, moves, updates, the stash, deletes. `after` is the layout that
@@ -71,9 +112,18 @@ export function changeGroups(
   after: Layout | null,
   t: TFunction,
   locale: string,
-  designs?: DesignNames
+  designs?: DesignNames,
+  /** The id that the set gives each ref, from the same simulation as `after`. */
+  refs: Readonly<Record<string, string>> = {}
 ): ChangeGroup[] {
-  const on = opNames(input, layout, t, locale, designs);
+  const on = opNames(
+    input,
+    layout,
+    t,
+    locale,
+    designs,
+    after === null ? undefined : { layout: after, refs }
+  );
   const added = new Map<
     string,
     {
@@ -94,6 +144,10 @@ export function changeGroups(
   let layers = 0;
   let grid: { width: number; depth: number } | null = null;
   let shift: { x: number; y: number } | null = null;
+  let half: HalfUnits | null = null;
+  let lowProfile: boolean | null = null;
+  let shaped = false;
+  let bed: { width: number; depth: number } | null = null;
   const known = new Set(layout.categories.map((category) => category.id));
   const colorOf = (name: string): string | null =>
     after?.categories.find((category) => !known.has(category.id) && category.name === name)
@@ -137,8 +191,24 @@ export function changeGroups(
       case 'setGridSize':
         grid = { width: op.width, depth: op.depth };
         break;
+      case 'setDrawerOutline':
+        shaped = true;
+        break;
       case 'setGridShift':
         shift = on.shifted(op);
+        break;
+      case 'setHalfUnitEdge':
+        half = {
+          ...(half ?? {}),
+          ...(op.column ? { column: op.column } : {}),
+          ...(op.row ? { row: op.row } : {}),
+        };
+        break;
+      case 'setLowProfileBase':
+        lowProfile = op.enabled;
+        break;
+      case 'setPrintBed':
+        bed = { width: op.width, depth: op.depth ?? op.width };
         break;
       case 'moveBin': {
         const label = on.label(op.bin);
@@ -159,8 +229,10 @@ export function changeGroups(
         break;
       case 'updateBin': {
         const update = updates.get(keyOf(op.bin)) ?? { name: on.name(op.bin), values: [] };
+        // With a simulation, the layout after the set names the margin, as Apply leaves it.
+        const margin = after === null ? [] : marginOpValues(op.set, t);
         for (const value of on.updateValues(op)) {
-          if (!update.values.includes(value)) update.values.push(value);
+          if (!update.values.includes(value) && !margin.includes(value)) update.values.push(value);
         }
         updates.set(keyOf(op.bin), update);
         break;
@@ -173,9 +245,42 @@ export function changeGroups(
     on.note(op);
   }
 
-  // A resize or a shift stashes the bins that no longer fit with no op of their own, so the layout
-  // after the set names them, by their last label. An earlier op on the same bin does not hide where it ends.
-  if ((grid !== null || shift !== null) && after !== null) {
+  // A margin update writes what the inspector would: a taper fills in its defaults.
+  if (after !== null) {
+    const was = new Map<string, Bin>(layout.bins.map((bin) => [bin.id, bin]));
+    const ends = new Map<string, Bin>(after.bins.map((bin) => [bin.id, bin]));
+    for (const [key, update] of updates) {
+      const ref = key.slice('ref:'.length);
+      const id = key.startsWith('id:')
+        ? key.slice('id:'.length)
+        : Object.hasOwn(refs, ref)
+          ? refs[ref]
+          : undefined;
+      const end = id === undefined ? undefined : ends.get(id);
+      if (id === undefined || end === undefined) continue;
+      // A resize of a locked bin unlocks it and can lock it again: only the net change shows.
+      const locks = [lockValue(false, t), lockValue(true, t)];
+      const others = update.values.filter((value) => !locks.includes(value));
+      if (others.length < update.values.length) {
+        const locked = end.locked === true;
+        const moved = locked !== (was.get(id)?.locked === true);
+        update.values = moved || others.length === 0 ? [...others, lockValue(locked, t)] : others;
+      }
+      const before = was.get(id) ?? { ...end, extendToMargin: undefined, marginTaper: undefined };
+      for (const value of marginChangedValues(before, end, t)) {
+        if (!update.values.includes(value)) update.values.push(value);
+      }
+    }
+  }
+
+  // A resize, a drawer shape, a shift or a half-unit move stashes the bins that no longer fit with no op of their
+  // own, so the layout after the set names them, by their last label. An earlier op on the same bin
+  // does not hide where it ends, and a later move back does not take a bin out of the stash.
+  const halfUnits =
+    half === null
+      ? null
+      : movedHalfUnits(half, layout, after, after?.drawer ?? grid ?? layout.drawer);
+  if ((grid !== null || shift !== null || half !== null || shaped) && after !== null) {
     const ends = new Map(after.bins.map((bin) => [bin.id, bin]));
     for (const bin of layout.bins) {
       const end = ends.get(bin.id);
@@ -185,14 +290,41 @@ export function changeGroups(
   }
 
   const groups: ChangeGroup[] = [];
-  if (grid !== null || shift !== null) {
+  if (grid !== null || shift !== null || halfUnits !== null) {
     groups.push({
       kind: 'grid',
       ...(grid !== null
         ? { from: { width: layout.drawer.width, depth: layout.drawer.depth }, to: grid }
         : {}),
       ...(shift !== null ? { shift } : {}),
+      ...(halfUnits !== null ? { halfUnits } : {}),
     });
+  }
+  if (shaped && after !== null) {
+    const was = layout.drawer.measuredMm;
+    const now = after.drawer.measuredMm;
+    const measured =
+      now !== undefined && (was?.width !== now.width || was.depth !== now.depth)
+        ? { width: now.width, depth: now.depth }
+        : null;
+    // A set can draw a shape and take it off again, and the size that the shape recorded stays.
+    if (measured !== null || !sameOutline(layout, after)) {
+      groups.push({
+        kind: 'shape',
+        value: outlineValue(after.drawer.outline, t),
+        ...(measured === null ? {} : { measured }),
+      });
+    }
+  }
+  if (lowProfile !== null && lowProfile !== (layout.lowProfileBase === true)) {
+    groups.push({ kind: 'lowProfile', enabled: lowProfile });
+  }
+  if (
+    bed !== null &&
+    (bed.width !== layout.printBedSize ||
+      bed.depth !== (layout.printBedDepth ?? layout.printBedSize))
+  ) {
+    groups.push({ kind: 'printBed', ...bed });
   }
   for (const group of added.values()) {
     const held = new Map<string, { names: string[]; holds: string }>();
@@ -237,7 +369,7 @@ export function changeGroups(
   }
   // A bin that the set deletes shows as deleted only.
   const items = [...updates]
-    .filter(([key]) => fates.get(key)?.kind !== 'delete')
+    .filter(([key, update]) => fates.get(key)?.kind !== 'delete' && update.values.length > 0)
     .map(([, update]) => ({ name: update.name, values: on.values.format(update.values) }));
   if (items.length > 0) groups.push({ kind: 'update', count: items.length, items });
   for (const kind of ['stash', 'delete'] as const) {

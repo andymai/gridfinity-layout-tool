@@ -46,8 +46,7 @@ export type CommunityCategory = (typeof COMMUNITY_CATEGORIES)[number];
 
 /**
  * Closed union of report reasons, matching the detail view's radio options
- * (Inappropriate, Spam, Doesn't generate correctly, Stolen work). Registered
- * in scripts/check-union-exhaustiveness.sh.
+ * (Inappropriate, Spam, Doesn't generate correctly, Stolen work).
  */
 export const COMMUNITY_REPORT_REASONS = ['inappropriate', 'spam', 'broken', 'stolen'] as const;
 export type CommunityReportReason = (typeof COMMUNITY_REPORT_REASONS)[number];
@@ -329,7 +328,7 @@ function maxEncodedLength(maxDecodedBytes: number): number {
   return Math.ceil(maxDecodedBytes / 3) * 4 + 4;
 }
 
-function decodedBase64Bytes(base64: string): number {
+export function decodedBase64Bytes(base64: string): number {
   const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
   return Math.floor((base64.length * 3) / 4) - padding;
 }

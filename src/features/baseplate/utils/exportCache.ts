@@ -24,6 +24,7 @@
 import type { IDBPDatabase } from 'idb';
 import type { ResolvedBaseplateParams, ExportFileFormat } from '@/shared/types/bin';
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { BASEPLATE_EXPORT_DB_NAME } from '@/core/storage/storageKeys';
 
 const DB_NAME = BASEPLATE_EXPORT_DB_NAME;
@@ -66,6 +67,7 @@ const exportDb = createDbAccessor({
   },
   // IndexedDB unavailable → null, callers treat as miss/no-op
   onUnavailable: () => null,
+  closeOnVersionChange: true,
 });
 
 /**
@@ -111,7 +113,12 @@ export async function getCachedExport(key: string): Promise<ArrayBuffer | undefi
     const entry = (await db.get(STORE, key)) as CacheEntry | undefined;
     if (!entry) return undefined;
     // Touch recency best-effort; don't block or fail the read on it.
-    void db.put(STORE, { ...entry, ts: nextTs() }, key).catch(() => {});
+    void exportDb
+      .run(async (open) => {
+        if (!open || isAppDataCleared()) return;
+        await open.put(STORE, { ...entry, ts: nextTs() }, key);
+      })
+      .catch(() => {});
     return entry.data;
   } catch {
     return undefined;
@@ -146,7 +153,7 @@ export async function putCachedExports(
   if (entries.length === 0) return;
   try {
     await exportDb.run(async (db) => {
-      if (!db) return;
+      if (!db || isAppDataCleared()) return;
       const tx = db.transaction(STORE, 'readwrite');
       // Distinct, increasing ts per entry so intra-batch eviction order is
       // deterministic (a shared stamp would tie-break by key, not recency).

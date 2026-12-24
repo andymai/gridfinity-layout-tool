@@ -10,6 +10,7 @@
 
 import type { BinParams, WallCutoutShape } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { lipInnerReachMm } from '@/shared/utils/lipNotchPlan';
 
 /** A cutout's stored span: an absolute mm override, or null to use the %. */
 export interface CutoutSpanSource {
@@ -63,6 +64,9 @@ export function resolveCutoutDrop(cfg: CutoutDropSource, wallRun: number): numbe
 
 /** A span or drop under this cuts nothing, so the builders skip the cutout. */
 export const MIN_CUTOUT_SIZE_MM = 0.1;
+
+/** A cut shallower than this leaves the divider standing as it was. */
+export const MIN_LOWERING_MM = 0.5;
 
 /** Whether a cutout spans and drops far enough to be cut at all. */
 export function cutoutOpens(
@@ -384,6 +388,13 @@ export function wallCutoutPathsActive(
     opens(walls.left, cavity.innerD) ||
     opens(walls.right, cavity.innerD)
   );
+}
+
+/** How far the cutter of a wall cutout extrudes, half to either side of the wall's inner face. */
+export function wallCutterDepthMm(params: BinParams, hasLip: boolean): number {
+  const maxThickness = Math.max(params.wallThickness, params.compartments.thickness);
+  const lipOverhang = hasLip ? lipInnerReachMm(params) : 0;
+  return (maxThickness + lipOverhang) * 2 + 1;
 }
 
 /** What {@link cutoutFloorRise} needs to trace the bottom edge of one cut. */

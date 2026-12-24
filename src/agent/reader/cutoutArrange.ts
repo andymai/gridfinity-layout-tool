@@ -7,8 +7,9 @@ import type {
   RoomChange,
   SmoothOp,
 } from '@/agent/contract';
-import type { Cutout } from '@/shared/types/bin';
+import type { Cutout, PathPoint } from '@/shared/types/bin';
 import type { DesignRules } from '@/agent/changes/designChanges';
+import { sameJson } from '@/shared/utils/stableJson';
 
 type Settings = Record<string, unknown>;
 
@@ -38,6 +39,8 @@ export interface ArrangeRules {
    * for a bin that cannot change size, such as one with a custom footprint.
    */
   smallestBin(params: Settings, op: Extract<ArrangeOp, { kind: 'fit' }>): Size | null;
+  /** The pockets that an op on these ids takes: each one, with the rest of its group. */
+  members(params: Settings, ids: readonly string[]): readonly Cutout[];
   /** How many units an op on these ids moves as one: a group counts once. */
   units(params: Settings, ids: readonly string[]): number;
   /**
@@ -82,13 +85,17 @@ export const isArrangeHead = (head: string): boolean => OP_HEAD.test(head);
 const cutoutsOf = (params: Settings): readonly Cutout[] =>
   Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
 
-const placeOf = (c: Cutout): string => `${c.x},${c.y},${c.rotation}`;
+// A flip can change the outline of a path pocket and leave its box in place.
+const placeOf = (c: Cutout): string =>
+  `${c.x},${c.y},${c.rotation}${c.path ? JSON.stringify(c.path) : ''}`;
 // The names of a repeat's copies move no copy.
 const repeatOf = ({ array }: Cutout): string =>
   array === undefined ? '' : JSON.stringify({ ...array, labels: undefined });
-const footprintOf = (c: Cutout): string => `${placeOf(c)},${c.width},${c.depth},${repeatOf(c)}`;
+// A shown pocket cuts again, so a Show is a new place to check, as a move is.
+const footprintOf = (c: Cutout): string =>
+  `${placeOf(c)},${c.width},${c.depth},${repeatOf(c)},${c.hidden === true}`;
 
-/** The moved pockets that end in another place, size or repeat than they had, by the op that moved them. */
+/** The moved pockets that end in another place, size, repeat or cut than they had, by the op that moved them. */
 function changedBy(
   open: Settings,
   after: Settings,
@@ -108,6 +115,7 @@ export interface ArrangeRun {
   readonly moved: Map<string, string>;
   /** The smallest bin of each fit op, by its path. */
   readonly fits: Map<string, Size>;
+  readonly fitOps: Map<string, Extract<ArrangeOp, { kind: 'fit' }>>;
   /** Moved pockets whose place a later single change set, which its own rules check too. */
   readonly placed: Set<string>;
   /**
@@ -128,6 +136,70 @@ export type PocketFixKind = 'floor' | 'island';
 
 const key = (issue: PlaceIssue): string =>
   `${issue.kind}:${[...issue.ids].sort().join(',')}:${issue.copies ?? ''}`;
+
+const NO_FLIP: Readonly<Partial<Record<Cutout['shape'], string>>> = {
+  knifeSlot:
+    'A knife slot takes no flip. Set its rotation, or remove it and add one with another handleSide.',
+  text: 'Text takes no flip, since it would read backwards. Set its rotation to turn it.',
+  mesh: 'A pocket from an imported mesh takes no flip, only a rotation. To mirror it, the reader mirrors the file and imports it again.',
+};
+
+/** Whether half a turn leaves the pocket as it is, with no part that belongs to one side. */
+function turnsOntoItself(c: Cutout): boolean {
+  const even =
+    c.shape === 'rectangle' ||
+    c.shape === 'circle' ||
+    c.shape === 'slot' ||
+    (c.shape === 'polygon' && (c.sides ?? 1) % 2 === 0);
+  const sided = [
+    c.split,
+    c.finger,
+    c.openSides,
+    c.scoopEdges,
+    c.scoopRadiusW,
+    c.scoopRadiusD,
+    c.leanDeg,
+  ];
+  return even && sided.every((part) => part === undefined || part === 0);
+}
+
+const micrometres = (mm: number): number => Math.round(mm * 1000) + 0;
+
+/** The edges of an outline, the same for any first point and either direction. */
+function edgesOf(ring: readonly PathPoint[]): readonly string[] {
+  const end = (p: PathPoint, handle: PathPoint['handleIn']): string =>
+    [p.x, p.y, handle?.dx ?? 0, handle?.dy ?? 0].map(micrometres).join(',');
+  return ring
+    .map((p, i) => {
+      const next = ring[(i + 1) % ring.length];
+      return [end(p, p.handleOut), end(next, next.handleIn)].sort().join(' ');
+    })
+    .sort();
+}
+
+/** The cut that each pocket makes, the same for two turns that give the same shape. */
+const cutsOf = (cutouts: readonly Cutout[]): unknown =>
+  cutouts.map((c) => ({
+    ...c,
+    x: micrometres(c.x),
+    y: micrometres(c.y),
+    path: c.path && edgesOf(c.path),
+    holes: c.holes?.map(edgesOf),
+    rotation: turnsOntoItself(c) ? c.rotation % 180 : c.rotation,
+  }));
+
+/** Why the editor's Flip cannot run on these pockets, or null when it can. */
+function flipProblem(targets: readonly Cutout[]): string | null {
+  const locked = targets.find((c) => c.locked);
+  if (locked !== undefined) {
+    return `Pocket ${JSON.stringify(locked.id)} is locked, so it takes no flip. The reader unlocks it in the cutout editor first.`;
+  }
+  const repeat = targets.find((c) => c.array !== undefined && c.array.mode !== 'grid');
+  if (repeat !== undefined) {
+    return `Pocket ${JSON.stringify(repeat.id)} is a ${repeat.array?.mode} repeat, and a flip does not mirror where its copies stand. The reader clicks Flatten to cutouts in the cutout editor first.`;
+  }
+  return targets.flatMap((c) => NO_FLIP[c.shape] ?? []).at(0) ?? null;
+}
 
 /**
  * One arrange op, run on the design. The run gains each pocket that the op
@@ -181,9 +253,20 @@ export function runArrangeOp(
       };
     }
     run.fits.set(head, smallest);
+    run.fitOps.set(head, op);
+  }
+  if (op.kind === 'flip') {
+    const problem = flipProblem(rules.members(params, op.ids));
+    if (problem !== null) return { path, reason: problem };
   }
   const narrow = op.kind === 'arrange' && (op.gap ?? Infinity) < CUTOUT_CHANGE_LIMITS.WALL_MIN_MM;
   const next = rules.arrange(params, op);
+  if (op.kind === 'flip' && sameJson(cutsOf(cutoutsOf(next)), cutsOf(list))) {
+    return {
+      path,
+      reason: 'These pockets are their own mirror image on this axis, so the flip changes nothing.',
+    };
+  }
   const was = new Map(list.map((c) => [c.id, placeOf(c)]));
   const movedNow = new Set<string>();
   for (const c of cutoutsOf(next)) {
@@ -210,6 +293,7 @@ const ADVICE: Readonly<Record<ArrangeOpKind, string>> = {
   align: 'Align other pockets, or move the pockets apart with x and y.',
   distribute: 'Distribute other pockets, or move the pockets apart with x and y.',
   center: 'Center other pockets, or move the pockets apart with x and y.',
+  flip: 'Move the pockets apart with x and y, before or after the flip.',
 };
 
 /** What a check finds, to follow "The arrangement" or another change. */
@@ -465,6 +549,27 @@ export function opChanges(
         },
       };
     });
+}
+
+/**
+ * The last fit, measured again on the pockets as the whole call leaves them,
+ * needs the bin's own size: a later change in the call can shrink a pocket.
+ * The packing gives the bin's own size also when no size holds the pockets,
+ * so a pocket past the floor says nothing.
+ */
+export function fitAtSmallest(
+  after: Settings,
+  fitOps: ReadonlyMap<string, Extract<ArrangeOp, { kind: 'fit' }>>,
+  rules: Pick<ArrangeRules, 'smallestBin' | 'offFloor'>
+): boolean {
+  const op = [...fitOps.values()].at(-1);
+  if (op === undefined || rules.offFloor(after).ids.length > 0) return false;
+  const smallest = rules.smallestBin(after, op);
+  return (
+    smallest !== null &&
+    smallest.width === Number(after.width) &&
+    smallest.depth === Number(after.depth)
+  );
 }
 
 /**

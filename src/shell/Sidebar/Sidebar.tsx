@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect, Suspense } from 'react';
+import { useId, useState, useRef, useCallback, useEffect, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { leftPanelHidden, useViewStore } from '@/core/store/view';
 import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
@@ -34,6 +34,7 @@ import { useOnboarding } from '@/features/onboarding';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { DOCS_URL } from '@/shared/constants/links';
 import { helpJumpEventName } from '@/shared/help/helpJumpDispatcher';
+import { useHelpJumpReady } from '@/shared/help/useHelpJumpReady';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
 
@@ -46,12 +47,14 @@ export function Sidebar() {
   const t = useTranslation();
   const { unit: measureUnit, withUnit } = useMeasureUnit();
   const drawerHeightLabel = withUnit(t('sidebar.drawerHeight'));
+  const sizeFieldId = useId();
   const { locale } = useLocale();
   const [isScrolled, setIsScrolled] = useState(false);
   const [showInspirationGallery, setShowInspirationGallery] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [gridSizeExpanded, setGridSizeExpanded] = useState(true);
   const [physicalUnitsExpanded, setPhysicalUnitsExpanded] = useState(true);
+  const gridUnitFieldRef = useRef<HTMLDivElement>(null);
 
   const handleScroll = useCallback(() => {
     if (scrollRef.current) {
@@ -108,6 +111,10 @@ export function Sidebar() {
     resetGridfinityStandard,
   } = useDrawerSettings();
   const drawerCeiling = useDrawerCeiling();
+  const atGridfinityStandard =
+    gridUnitMm === CONSTRAINTS.GRID_UNIT_MM_DEFAULT &&
+    gridUnitMmY === gridUnitMm &&
+    heightUnitMm === CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT;
 
   // Onboarding — sidebar gallery pulse for low-engagement users
   const { shouldPulseGallery, dismissGalleryPulse } = useOnboarding();
@@ -144,6 +151,8 @@ export function Sidebar() {
       }
     };
   }, []);
+  // After the effect above, which adds the jump listeners.
+  useHelpJumpReady('layout');
 
   return (
     <aside
@@ -213,73 +222,6 @@ export function Sidebar() {
             onScroll={handleScroll}
             className="flex-1 overflow-y-auto scrollbar-thin flex flex-col"
           >
-            <div data-active-layer-panel className="border-b border-stroke-subtle">
-              <ActiveLayerPanel />
-            </div>
-
-            <div data-layers-panel data-help-target="layers-panel">
-              <LayerPanel />
-            </div>
-            <div data-categories-panel data-help-target="categories-panel">
-              <CategoriesPanel />
-            </div>
-
-            {/* Inspiration Gallery - Prominent placement */}
-            <div className="border-y border-stroke-subtle p-(--space-panel)">
-              <Button
-                variant="ghost"
-                fullWidth
-                onClick={() => {
-                  setShowInspirationGallery(true);
-                  if (shouldPulseGallery) dismissGalleryPulse();
-                }}
-                className={`justify-start gap-3 text-left p-3 rounded-lg bg-gradient-to-r from-accent/10 to-info/10 hover:from-accent/20 hover:to-info/20 border border-accent/20 group ${shouldPulseGallery ? 'animate-gallery-pulse' : ''}`}
-              >
-                <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <svg
-                    className="w-5 h-5 text-accent"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    {ICON_PATHS.dashboard.map((d) => (
-                      <path
-                        key={d}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d={d}
-                      />
-                    ))}
-                  </svg>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-content">
-                    {t('sidebar.inspirationGallery')}
-                  </div>
-                  <div className="text-xs text-content-tertiary">
-                    {t('sidebar.inspirationHint')}
-                  </div>
-                </div>
-                <svg
-                  className="w-4 h-4 text-content-tertiary group-hover:translate-x-0.5 transition-transform"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  {ICON_PATHS.chevronRight.map((d) => (
-                    <path
-                      key={d}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d={d}
-                    />
-                  ))}
-                </svg>
-              </Button>
-            </div>
-
             <div data-grid-size-panel>
               <StickyGroupHeader
                 variant="band"
@@ -294,6 +236,7 @@ export function Sidebar() {
                   <div data-help-target="drawer-size" className="grid grid-cols-3 gap-1.5">
                     <div>
                       <label
+                        htmlFor={`${sizeFieldId}-width`}
                         className="block text-content-tertiary mb-1"
                         title={t('sidebar.widthStepTitle', { step: widthStep })}
                       >
@@ -309,10 +252,12 @@ export function Sidebar() {
                         size="sm"
                         fullWidth
                         aria-label={t('sidebar.drawerWidthAria')}
+                        id={`${sizeFieldId}-width`}
                       />
                     </div>
                     <div>
                       <label
+                        htmlFor={`${sizeFieldId}-depth`}
                         className="block text-content-tertiary mb-1"
                         title={t('sidebar.depthStepTitle', { step: depthStep })}
                       >
@@ -328,11 +273,16 @@ export function Sidebar() {
                         size="sm"
                         fullWidth
                         aria-label={t('sidebar.drawerDepthAria')}
+                        id={`${sizeFieldId}-depth`}
                       />
                     </div>
                     <div>
-                      <label className="block text-content-tertiary mb-1" title={drawerHeightLabel}>
-                        {t('sidebar.drawerHeight')}
+                      <label
+                        htmlFor={`${sizeFieldId}-height`}
+                        className="block text-content-tertiary mb-1"
+                        title={drawerHeightLabel}
+                      >
+                        {withUnit(t('common.height'))}
                       </label>
                       <Stepper
                         value={fromMm(drawerHeightDisplayMm, measureUnit)}
@@ -345,6 +295,7 @@ export function Sidebar() {
                         size="sm"
                         fullWidth
                         aria-label={drawerHeightLabel}
+                        id={`${sizeFieldId}-height`}
                       />
                     </div>
                   </div>
@@ -416,8 +367,27 @@ export function Sidebar() {
 
                   {/* Non-rectangular drawer shape (issue #2528) */}
                   <DrawerShapeSection />
+                  <MoreDisclosure className="mt-2" label={t('stackSolver.title')}>
+                    <HeightUnitSolver
+                      heightUnitMm={heightUnitMm}
+                      ceilingMm={measuredMm?.height}
+                      plateRiseMm={plateRiseMm}
+                      lowProfileBase={lowProfileBase}
+                    />
+                  </MoreDisclosure>
                 </PanelSection>
               </StickyGroupHeader>
+            </div>
+
+            <div data-active-layer-panel className="border-b border-stroke-subtle">
+              <ActiveLayerPanel />
+            </div>
+
+            <div data-layers-panel data-help-target="layers-panel">
+              <LayerPanel />
+            </div>
+            <div data-categories-panel data-help-target="categories-panel">
+              <CategoriesPanel />
             </div>
 
             <div data-units-panel>
@@ -429,7 +399,7 @@ export function Sidebar() {
                 onExpandedChange={setPhysicalUnitsExpanded}
               >
                 <PanelSection className="text-xs text-content-secondary space-y-2">
-                  <div data-help-target="grid-unit">
+                  <div data-help-target="grid-unit" ref={gridUnitFieldRef}>
                     <SettingsRow
                       label={t('sidebar.gridUnit')}
                       htmlFor="gridUnit"
@@ -492,34 +462,82 @@ export function Sidebar() {
                       />
                     </SettingsRow>
                   </div>
-                  <Button
-                    variant="secondary"
-                    fullWidth
-                    type="button"
-                    onClick={resetGridfinityStandard}
-                    disabled={
-                      gridUnitMm === CONSTRAINTS.GRID_UNIT_MM_DEFAULT &&
-                      gridUnitMmY === gridUnitMm &&
-                      heightUnitMm === CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT
-                    }
-                    className="text-xs py-1.5 px-2 mt-1 text-content-tertiary hover:text-content"
-                  >
-                    {t('settings.resetGridfinityStandard')}
-                  </Button>
-                  <MoreDisclosure className="mt-2" label={t('stackSolver.title')}>
-                    <HeightUnitSolver
-                      heightUnitMm={heightUnitMm}
-                      ceilingMm={measuredMm?.height}
-                      plateRiseMm={plateRiseMm}
-                      lowProfileBase={lowProfileBase}
-                    />
-                  </MoreDisclosure>
+                  {!atGridfinityStandard && (
+                    <Button
+                      variant="secondary"
+                      fullWidth
+                      type="button"
+                      onClick={() => {
+                        resetGridfinityStandard();
+                        // The button leaves with the reset, which would drop focus to the page.
+                        gridUnitFieldRef.current?.querySelector('input')?.focus();
+                      }}
+                      className="text-xs py-1.5 px-2 mt-1 text-content-tertiary hover:text-content"
+                    >
+                      {t('settings.resetGridfinityStandard')}
+                    </Button>
+                  )}
                 </PanelSection>
               </StickyGroupHeader>
             </div>
 
             <div data-active-baseplate-panel>
               <ActiveBaseplatePanel />
+            </div>
+
+            <div className="border-y border-stroke-subtle p-(--space-panel)">
+              <Button
+                variant="ghost"
+                fullWidth
+                onClick={() => {
+                  setShowInspirationGallery(true);
+                  if (shouldPulseGallery) dismissGalleryPulse();
+                }}
+                className={`justify-start gap-3 text-left p-3 rounded-lg bg-gradient-to-r from-accent/10 to-info/10 hover:from-accent/20 hover:to-info/20 border border-accent/20 group ${shouldPulseGallery ? 'animate-gallery-pulse' : ''}`}
+              >
+                <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <svg
+                    className="w-5 h-5 text-accent"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    {ICON_PATHS.dashboard.map((d) => (
+                      <path
+                        key={d}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d={d}
+                      />
+                    ))}
+                  </svg>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium text-content">
+                    {t('sidebar.inspirationGallery')}
+                  </div>
+                  <div className="text-xs text-content-tertiary">
+                    {t('sidebar.inspirationHint')}
+                  </div>
+                </div>
+                <svg
+                  className="w-4 h-4 text-content-tertiary group-hover:translate-x-0.5 transition-transform"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  {ICON_PATHS.chevronRight.map((d) => (
+                    <path
+                      key={d}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d={d}
+                    />
+                  ))}
+                </svg>
+              </Button>
             </div>
 
             {/* Learn links are real <a href> so Google passes link equity from the SPA to

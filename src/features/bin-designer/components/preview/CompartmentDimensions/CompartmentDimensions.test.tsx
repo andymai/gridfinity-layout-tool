@@ -5,13 +5,14 @@ import { resetAllStores } from '@/test/testUtils';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { createUniformGrid } from '@/features/bin-designer/utils/compartments';
-import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import {
   compartmentCavityExact,
   formatCompactMm,
 } from '@/features/bin-designer/utils/compartmentDimensions';
 import type { DividerOverride } from '@/features/bin-designer/types';
 import { CompartmentDimensions } from './CompartmentDimensions';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
 
 vi.mock('@react-three/fiber', () => ({
   Canvas: ({ children }: { children: ReactNode }) => <div data-testid="r3f-canvas">{children}</div>,
@@ -42,7 +43,7 @@ vi.mock('@react-three/drei', () => ({
   ),
 }));
 
-vi.mock('@/shared/hooks/useThemeEffect', () => ({
+vi.mock('@/shared/hooks/useThreeColors', () => ({
   useThreeColors: () => ({ lineColor: '#888888', gradientBottom: '#111111' }),
 }));
 
@@ -99,8 +100,7 @@ describe('CompartmentDimensions', () => {
     }));
     render(<CompartmentDimensions />);
     const { params } = useDesignerStore.getState();
-    const { innerW, innerD } = binDimensions(params);
-    const pinned = compartmentCavityExact(params.compartments, 3, innerW, innerD);
+    const pinned = compartmentCavityExact(params.compartments, 3, dividedInterior(params));
     const labels = screen.getAllByTestId('r3f-text');
     expect(labels).toHaveLength(3);
     expect(Number(labels[0].getAttribute('data-x'))).toBeCloseTo(
@@ -120,7 +120,7 @@ describe('CompartmentDimensions', () => {
     expect(container.querySelector('group')?.getAttribute('position')).toBe(
       `${interior.offsetX},${interior.offsetY},0`
     );
-    const exact = compartmentCavityExact(params.compartments, 0, interior.innerW, interior.innerD);
+    const exact = compartmentCavityExact(params.compartments, 0, dividedInterior(params));
     expect(screen.getAllByTestId('r3f-text')[0].textContent).toBe(
       `${formatCompactMm(exact?.width ?? 0)} mm`
     );
@@ -134,9 +134,8 @@ describe('CompartmentDimensions', () => {
     expect(screen.getAllByTestId('r3f-text')).toHaveLength(6 * 2);
     expect(screen.getAllByTestId('line')).toHaveLength(6 * 6);
     const { params } = useDesignerStore.getState();
-    const { innerW, innerD } = binDimensions(params);
     const expected = [0, 1, 2, 3, 4, 5].flatMap((id) => {
-      const c = compartmentCavityExact(params.compartments, id, innerW, innerD);
+      const c = compartmentCavityExact(params.compartments, id, dividedInterior(params));
       return [`${formatCompactMm(c?.width ?? 0)} mm`, `${formatCompactMm(c?.depth ?? 0)} mm`];
     });
     expect(screen.getAllByTestId('r3f-text').map((t) => t.textContent)).toEqual(expected);
@@ -152,8 +151,7 @@ describe('CompartmentDimensions', () => {
     rerender(<CompartmentDimensions />);
 
     const { params } = useDesignerStore.getState();
-    const { innerW, innerD } = binDimensions(params);
-    const exact = compartmentCavityExact(params.compartments, 0, innerW, innerD);
+    const exact = compartmentCavityExact(params.compartments, 0, dividedInterior(params));
     expect(width()).not.toBe(straight);
     expect(width()).toBe(`${formatCompactMm(exact?.width ?? 0)} mm`);
   });

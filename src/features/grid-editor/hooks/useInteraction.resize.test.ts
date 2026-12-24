@@ -8,6 +8,7 @@ import type { Rect } from '@/core/types';
 import { gridUnits, heightUnits } from '@/core/types';
 import { getBinId } from '@/test/testUtils';
 import { createMockGridRef, setupStores } from './useInteraction.testUtils';
+import { layoutCommands } from '@/test/layoutCommands';
 
 function gridRect(x: number, y: number, width: number, depth: number): Rect {
   return { x: gridUnits(x), y: gridUnits(y), width: gridUnits(width), depth: gridUnits(depth) };
@@ -19,7 +20,8 @@ describe('startResize', () => {
   });
 
   it('initializes resize interaction', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -61,7 +63,8 @@ describe('startResize', () => {
   });
 
   it('resizes all selected bins when clicked bin is in selection', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -112,7 +115,8 @@ describe('startResize', () => {
   });
 
   it('refuses to start on a size-locked bin', () => {
-    const { addBin, updateBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin, updateBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -142,7 +146,8 @@ describe('startResize', () => {
   });
 
   it('drops size-locked bins from a multi-select resize', () => {
-    const { addBin, updateBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin, updateBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -183,7 +188,8 @@ describe('startResize', () => {
   });
 
   it('stores different handles for corner resize', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -233,7 +239,8 @@ describe('resize rect calculation (integration)', () => {
   });
 
   it('resize east expands width', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -267,7 +274,8 @@ describe('resize rect calculation (integration)', () => {
   });
 
   it('resize preserves minimum size of 1', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -309,7 +317,8 @@ describe('resize pointer events', () => {
   });
 
   it('resize interaction updates on pointer move', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -351,7 +360,8 @@ describe('resize pointer events', () => {
   });
 
   it('resize interaction completes on pointer up', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -393,7 +403,8 @@ describe('resize completion with changes', () => {
   });
 
   it('applies resize changes when dimensions actually change', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -442,7 +453,8 @@ describe('resize completion with changes', () => {
   });
 
   it('applies resize to multiple bins', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -513,7 +525,8 @@ describe('resize completion with changes', () => {
   });
 
   it('does not apply changes when no dimensions changed', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -568,7 +581,8 @@ describe('resize via pointer movement', () => {
   });
 
   it('resize via pointer movement updates currentRects', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -612,7 +626,8 @@ describe('resize via pointer movement', () => {
   });
 
   it('handles west resize direction', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -658,7 +673,8 @@ describe('resize via pointer movement', () => {
   });
 
   it('handles south resize direction', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -702,7 +718,8 @@ describe('resize via pointer movement', () => {
   });
 
   it('handles corner resize (sw)', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 

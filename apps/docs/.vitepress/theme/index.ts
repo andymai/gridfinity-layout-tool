@@ -19,6 +19,7 @@ import './askAi/dock.css';
 
 // The panel and its Markdown parser load when the panel first shows, not with every page.
 const AskAiPanel = defineAsyncComponent(() => import('./components/AskAiPanel.vue'));
+const WhatsNewList = defineAsyncComponent(() => import('./components/WhatsNewList.vue'));
 
 // The markdown rule replaces every <Ui> tag before Vue sees a page. A tag that
 // slips past it would render as an empty node, so the build fails instead.
@@ -94,6 +95,7 @@ const theme: Theme = {
     app.component('RecipeCards', RecipeCards);
     app.component('Screenshot', Screenshot);
     app.component('Ui', UnrenderedUi);
+    app.component('WhatsNewList', WhatsNewList);
     if (typeof window !== 'undefined') {
       reloadOnStaleChunk();
       countDocsPageViews(router);

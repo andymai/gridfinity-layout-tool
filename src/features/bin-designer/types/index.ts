@@ -40,7 +40,6 @@ export {
   TEXT_MAX_LENGTH,
   TEXT_MAX_LINES,
   TEXT_MAX_TOTAL_LENGTH,
-  TEXT_SIDE_TO_ANCHOR,
   TEXT_ANCHORS,
   TEXT_CASES,
   TEXT_CUT_PROFILES,
@@ -83,6 +82,7 @@ export type {
   LidClickRails,
   LidRailSide,
   LidAttachment,
+  TrayAttachment,
   LidMagnetConfig,
   LidTrayConfig,
   LidGripConfig,
@@ -132,12 +132,14 @@ export {
   DEFAULT_LID_HINGE_CONFIG,
   isHingeLid,
   resolveLidHinge,
+  resolveLidSlide,
   isDefaultLidHinge,
   hingeOppositeSide,
   LID_FIT_CLEARANCE,
   LID_MIN_CORNER_RADIUS,
   clickRailProfile,
   plugInsetAtWallBottom,
+  plugProfile,
   LID_CLICK_RAIL_CATCH_DEPTH,
   LID_CLICK_RAIL_MIN_CLEARANCE,
   LID_CLICK_RAIL_MIN_CATCH,
@@ -150,6 +152,10 @@ export {
   trayBottomSkirtDepth,
   LID_MAGNETIC_EXTRA_CLEARANCE,
   LID_SNAP_PLUG_CLEARANCE,
+  LID_MATE_CLEARANCE_MIN_MM,
+  LID_MATE_CLEARANCE_MAX_MM,
+  LID_MATE_CLEARANCE_STEP_MM,
+  lidTakesMateClearance,
   resolveLidMateRelief,
   resolveLidPlateThickness,
   resolveLidTrayBreakdown,
@@ -159,6 +165,7 @@ export {
   lidAnchorZ,
   lidWallBottomZ,
   lidRetentionInterfaceZ,
+  lidBossFaceZ,
   LID_CORNER_RADIUS,
   LID_TOP_THICKNESS_BASE,
   LID_TOP_THICKNESS_MIN_MM,
@@ -170,7 +177,10 @@ export {
   LID_CLICK_RAIL_COVERAGE_OPTIONS,
   LID_RAIL_SIDES,
   LID_ATTACHMENTS,
+  TRAY_ATTACHMENTS,
   LID_EXTRA_HEIGHT_MIN_MM,
+  LID_HEIGHT_UNITS_MAX,
+  LID_HEIGHT_UNITS_MIN,
   LID_EXTRA_HEIGHT_MAX_MM,
   LID_EXTRA_HEIGHT_STEP_MM,
   LID_MAGNET_DIAMETER_MIN_MM,
@@ -335,6 +345,9 @@ export {
   knifeSlotAxis,
   snapKnifeRotation,
 } from './knifeBlock';
+
+export type { RaisedShapeKind } from './raisedShape';
+export { MAX_RAISED_SHAPES, RAISED_SHAPE_KINDS, isRaisedShapeKind } from './raisedShape';
 
 // Generation Types
 

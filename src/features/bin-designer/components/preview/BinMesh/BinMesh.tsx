@@ -11,6 +11,7 @@
  *   centroid quadrant relative to the lip's outer bbox center.
  */
 
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { LineBasicMaterial } from 'three';
 import { useThree, useFrame } from '@react-three/fiber';
@@ -20,6 +21,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useCoarseGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { useZoneColoredMesh } from '@/features/bin-designer/hooks/useZoneColoredMesh';
 import type { ZoneClickHandler } from '@/features/bin-designer/hooks/useZoneColoredMesh';
+import { BIN_BODY } from './binBody';
 import { nextEdgeFade } from './edgeFade';
 
 const EDGE_COLOR = '#000000';
@@ -136,9 +138,15 @@ export function BinMesh({ wireframe, color, xray = false, onZoneClick }: BinMesh
   // to a memoized MeshBasicMaterial after the child-material attach has run,
   // clobbering the new material — no emissive glow, color picker stuck.
   const fineMesh = materials ? (
-    <mesh key="multi-color" geometry={geometry} material={materials} {...meshProps} />
+    <mesh
+      key="multi-color"
+      userData={BIN_BODY}
+      geometry={geometry}
+      material={materials}
+      {...meshProps}
+    />
   ) : (
-    <mesh key="single-color" geometry={geometry} {...meshProps}>
+    <mesh key="single-color" userData={BIN_BODY} geometry={geometry} {...meshProps}>
       <meshStandardMaterial {...singleMatProps} />
     </mesh>
   );
@@ -155,8 +163,13 @@ export function BinMesh({ wireframe, color, xray = false, onZoneClick }: BinMesh
       ) : (
         fineMesh
       )}
-      {!wireframe && edgesGeometry && (
-        <lineSegments geometry={edgesGeometry} renderOrder={1}>
+      {edgesGeometry && (
+        <lineSegments
+          visible={!wireframe}
+          userData={IN_PICTURES}
+          geometry={edgesGeometry}
+          renderOrder={1}
+        >
           <lineBasicMaterial ref={edgeMatRef} color={EDGE_COLOR} depthTest={true} />
         </lineSegments>
       )}

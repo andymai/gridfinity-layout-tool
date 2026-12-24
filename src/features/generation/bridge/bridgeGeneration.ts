@@ -60,30 +60,6 @@ export interface BridgeGenerationContext {
   readonly requestMetrics: RequestMetrics;
 }
 
-/**
- * Dispatch a generation request once the worker is ready, then arm its timeout.
- *
- * `postMessage()` is a no-op when the worker is null, so a request sent while
- * the worker is being (re)created — e.g. immediately after a timeout hard-reset
- * terminated a wedged worker — would otherwise be silently dropped and hang.
- * Awaiting `init()` makes the request wait for a live worker; on the happy path
- * `init()` is an already-resolved cached promise, so this only defers the post
- * by a microtask.
- *
- * The timeout is armed only once `init()` resolves and the message is actually
- * posted, so it measures generation time alone. `init()`'s own settlement is
- * already bounded by `INIT_TIMEOUT_MS` with one retry (see `tryInit`), so a
- * worker that never reports ready is caught there, not here. Arming this timer
- * before `init()` settles double-charges a cold WASM boot against the
- * generation budget: a legitimately slow-but-successful init (occt-wasm on a
- * slow connection or cold cache, within `tryInit`'s own 60s allowance) can by
- * itself exceed a trivial design's 30s `BASE_TIMEOUT_MS`, hard-resetting a
- * worker that was about to come up healthy and rejecting a request that had
- * not started generating anything yet.
- *
- * A design whose mesh file is not on this device yet still generates, without
- * that mesh's pockets; the result says so and stays out of the dedup cache.
- */
 function sendWhenReady(
   ctx: BridgeGenerationContext,
   requestId: string,
@@ -110,7 +86,9 @@ function sendWhenReady(
         const resolve = ctx.pendingResolve;
         if (prepared.pending && resolve) {
           cache?.clearPending();
-          ctx.pendingResolve = (generated) => resolve({ ...generated, meshesPending: true });
+          const { pendingCutouts } = prepared;
+          ctx.pendingResolve = (generated) =>
+            resolve({ ...generated, meshesPending: true, pendingCutouts });
         }
         startGenerationTimeout(ctx, requestId, timeoutMs);
         ctx.postPrepared(prepared, message);

@@ -15,8 +15,7 @@ graph TB
     DS[useDrawerSettings] -->|dimensions, half-bin| LAY
     LS[useLayoutSwitcher] -->|CRUD, switch| LIB[(library store)] & LAY
     subgraph "Collaborative"
-        CM[useCollabMode] --> CL[useCollabLayout]
-        CM --> CS[useCollabSync]
+        CM[useCollabMode] --> CS[useCollabSync]
         CS -->|bidirectional| LB[Liveblocks]
         IP[useInterpolatedPresence] -->|cursor lerp| LB
     end
@@ -38,7 +37,6 @@ graph TB
 | Hook                         | Purpose                                                    |
 | ---------------------------- | ---------------------------------------------------------- |
 | `useCollabMode.ts`           | Detect if collab needed (feature flag + `edit` permission) |
-| `useCollabLayout.ts`         | Layout data source abstraction (Liveblocks or Zustand)     |
 | `useCollabSync.ts`           | Bidirectional sync FSM: pending → initializing → ready     |
 | `useCollabPresence.ts`       | Cursor & interaction broadcasting (no-ops outside collab)  |
 | `usePresence.ts`             | Aggregate participant list with join/leave toasts          |
@@ -49,7 +47,7 @@ graph TB
 | Hook                      | Purpose                                                          |
 | ------------------------- | ---------------------------------------------------------------- |
 | `useAnalytics.ts`         | Engaged-session tracking via visibilitychange                    |
-| `useFeatureFlag.ts`       | Reactive flag check + non-reactive `isFeatureEnabled()`          |
+| `useFeatureFlag.ts`       | Reactive flag check                                              |
 | `useStorageMigration.ts`  | One-time localStorage → IndexedDB migration (idle, non-blocking) |
 | `useTabletPanels.ts`      | Tablet overlay panel open/close with auto-collapse on mode entry |
 | `use3DPreviewKeyboard.ts` | `V` toggle, Space expand, Escape close                           |

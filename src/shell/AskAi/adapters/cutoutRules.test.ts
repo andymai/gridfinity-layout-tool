@@ -54,7 +54,9 @@ import { withScanFit } from '@/features/bin-designer/components/panel/CutoutsSec
 import { SCAN_CLEARANCE_MM } from '@/shared/scanReview';
 import { DESIGN_RULES } from './designerChanges';
 import { PROPOSE_CUTOUT_CHANGES as NAMED_IN_ADAPTER } from './designerAdapter';
-import { timeBudget } from '@/test/timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
+import { pointInPolygon } from '@/shared/utils/polygon';
+import { isCutoutSocketMode } from '@/shared/utils/cutoutLabelSocketPlan';
 
 type Settings = Record<string, unknown>;
 
@@ -118,6 +120,50 @@ describe('cutoutRules', () => {
     const added = rules.add(params(), { shape: 'circle', x: 40, y: 2, width: 8, depth: 8 }, 'n');
     useDesignerStore.getState().addCutout(createDefaultCutout('n', 'circle', 40, 2, 8, 8));
     expect(added.cutouts).toEqual(params().cutouts);
+  });
+
+  it.each([
+    ['socket', 'engrave', { labelMode: 'engrave' }],
+    ['engrave', 'socket', { labelMode: 'socket', engraveLabel: true }],
+  ] as const)(
+    'turns a %s label to %s as the Label type control does',
+    (from, to, control: Partial<Cutout>) => {
+      const rules = cutoutRules(DESIGN_RULES);
+      useDesignerStore.getState().updateCutout('d', { labelMode: from, label: '' });
+      const set = [{ path: 'd.labelMode', value: to }];
+      const prepared = prepareCutoutChanges(params(), { summary: 'Label', set }, rules);
+      if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+      useDesignerStore.getState().updateCutout('d', control);
+      expect(prepared.params.cutouts).toEqual(params().cutouts);
+      const placed = (params().cutouts as Cutout[]).find((c) => c.id === 'd');
+      expect(placed !== undefined && isCutoutSocketMode(placed)).toBe(to === 'socket');
+    }
+  );
+
+  it("hides and shows a pocket as the shape list's Hide and Show do", () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    const hidden = rules.update(params(), 'b', { hidden: true });
+    useDesignerStore.getState().hideCutouts(['b']);
+    expect(hidden.cutouts).toEqual(params().cutouts);
+
+    const shown = rules.update(hidden, 'b', { hidden: false });
+    useDesignerStore.getState().showCutouts(['b']);
+    expect(shown.cutouts).toEqual(params().cutouts);
+  });
+
+  it('refuses to show a hidden pocket whose cut would reach past the floor', () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    const { width } = rules.floor(params());
+    // The bin shrank while the pocket was hidden, so its cut now ends 5 mm past the wall.
+    useDesignerStore
+      .getState()
+      .setParams({ cutouts: [pocket('x', { x: width - 5, hidden: true })] });
+    expect(rules.offFloor(params()).ids).toEqual([]);
+    const show = { summary: 'Show it', set: [{ path: 'x.hidden', value: false }] };
+    expect(prepareCutoutChanges(params(), show, rules)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'x.hidden', reason: expect.stringContaining('"x" past the floor') },
+    });
   });
 
   it('adds a trapezoid with its taper, as the editor stores one', () => {
@@ -664,17 +710,6 @@ describe('an Outline cleanup', () => {
         const [x, y] = rotateAbout(p.x, p.y, c.x + c.width / 2, c.y + c.depth / 2, c.rotation);
         return { x, y };
       });
-    const inside = (poly: Pt[], p: Pt) => {
-      let odd = false;
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        const a = poly[i];
-        const b = poly[j];
-        if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-          odd = !odd;
-        }
-      }
-      return odd;
-    };
     const gap = (poly: Pt[], p: Pt) =>
       Math.min(
         ...poly.map((a, i) => {
@@ -692,7 +727,7 @@ describe('an Outline cleanup', () => {
       if (step.outcome !== 'smoothed') throw new Error(`${JSON.stringify(op)}: ${step.outcome}`);
       const cut = inBin((step.params.cutouts as Cutout[])[0]);
       const outside = ringAlong(inBin(original), 0.02).reduce(
-        (worst, p) => (inside(cut, p) ? worst : Math.max(worst, gap(cut, p))),
+        (worst, p) => (pointInPolygon(p, cut) ? worst : Math.max(worst, gap(cut, p))),
         0
       );
       expect(outside, JSON.stringify(op)).toBeLessThan(1e-3);
@@ -871,11 +906,11 @@ describe('an Outline cleanup', () => {
         pocket('g', { shape: 'path', x: 20, y: 20, width: 100, depth: 15, path: outline, holes }),
       ],
     } as never);
-    const start = performance.now();
+    const start = cpuTimeMs();
     expect(
       tool.smooth(params(), { id: 'g', simplify: 0.3 }, CUTOUT_CHANGE_LIMITS.SMOOTH_COST)
     ).toEqual({ outcome: 'slow' });
-    expect(performance.now() - start).toBeLessThan(timeBudget(3000));
+    expect(cpuTimeMs() - start).toBeLessThan(timeBudget(3000));
   });
 
   /** A comb of `count` teeth that stand `tall` on a 5 mm back, `gap` apart at `pitch`. */
@@ -906,14 +941,14 @@ describe('an Outline cleanup', () => {
   // No fit of such teeth holds them, so the hold pushes and measures to its last try.
   it('stops a cleanup that finds no hold at its work limit, and the smaller simplify that it names works', () => {
     solidBin([comb(15, 0.3, 0.15, 8)]);
-    const start = performance.now();
+    const start = cpuTimeMs();
     expect(smoothComb(0.3)).toEqual({ outcome: 'slow' });
-    const first = performance.now() - start;
+    const first = cpuTimeMs() - start;
     expect(first).toBeLessThan(timeBudget(3000));
     // The card, the preview and Apply each ask: only the first pays for the search.
-    const again = performance.now();
+    const again = cpuTimeMs();
     expect(smoothComb(0.3)).toEqual({ outcome: 'slow' });
-    expect(performance.now() - again).toBeLessThan(first / 4);
+    expect(cpuTimeMs() - again).toBeLessThan(first / 4);
     expect(smoothComb(0.1)).toMatchObject({ outcome: 'smoothed' });
   });
 

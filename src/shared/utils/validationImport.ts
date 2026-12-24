@@ -11,7 +11,13 @@
  */
 
 import type { Bin, Layout, ValidationReason } from '@/core/types';
-import { normalizeDrawerOutline } from './drawerOutline';
+import {
+  GRID_PITCH_MM_MAX,
+  GRID_PITCH_MM_MIN,
+  HEIGHT_UNIT_MM_MAX,
+  HEIGHT_UNIT_MM_MIN,
+  normalizeDrawerOutline,
+} from './drawerOutline';
 import { migrateLayoutFields } from './layoutMigration';
 import { dropOrphanedPairs } from './binPairs';
 import {
@@ -34,6 +40,7 @@ import {
   type DrawerShape,
 } from './validationGuards';
 import { canPlaceFootprint } from './validationPlacement';
+import { wellFormedCellMask } from './binShape';
 import { validateCustomProperties } from './validationProperties';
 
 /** Human-readable suffixes for placement failure reasons. */
@@ -51,6 +58,12 @@ export const PLACEMENT_REASON_MESSAGE: Record<ValidationReason, string> = {
 export type ValidationSuccess = { valid: true; errors: readonly []; layout: Layout };
 export type ValidationFailure = { valid: false; errors: string[] };
 export type ImportValidationResult = ValidationSuccess | ValidationFailure;
+
+const UNIT_RANGES = [
+  ['gridUnitMm', GRID_PITCH_MM_MIN, GRID_PITCH_MM_MAX],
+  ['gridUnitMmY', GRID_PITCH_MM_MIN, GRID_PITCH_MM_MAX],
+  ['heightUnitMm', HEIGHT_UNIT_MM_MIN, HEIGHT_UNIT_MM_MAX],
+] as const;
 
 export function validateImport(data: unknown): ImportValidationResult {
   const errors: string[] = [];
@@ -98,6 +111,16 @@ export function validateImport(data: unknown): ImportValidationResult {
   }
   if (drawer.depth < CONSTRAINTS.GRID_MIN || drawer.depth > CONSTRAINTS.GRID_MAX) {
     errors.push(`Drawer depth must be ${CONSTRAINTS.GRID_MIN}-${CONSTRAINTS.GRID_MAX}`);
+  }
+
+  // The units size everything that the layout's bins are built from, and the
+  // server builds files from layouts that anyone sends.
+  for (const [key, min, max] of UNIT_RANGES) {
+    const value = layout[key];
+    if (value === undefined) continue;
+    if (typeof value !== 'number' || !(value >= min && value <= max)) {
+      errors.push(`${key} must be ${min}-${max}`);
+    }
   }
 
   // Layer constraints
@@ -160,6 +183,8 @@ export function validateImport(data: unknown): ImportValidationResult {
           y: gridUnits(bin.y),
           width: gridUnits(bin.width),
           depth: gridUnits(bin.depth),
+          cellMask: wellFormedCellMask(bin.cellMask),
+          halfTurned: bin.halfTurned === true,
         },
         toLayerId(bin.layerId),
         partialLayout
@@ -192,6 +217,8 @@ export function validateImport(data: unknown): ImportValidationResult {
       linkedDesignId: bin.linkedDesignId ? toDesignId(bin.linkedDesignId) : undefined,
       pairId: bin.pairId,
       pairRole: bin.pairRole,
+      cellMask: wellFormedCellMask(bin.cellMask),
+      halfTurned: bin.halfTurned === true,
     });
 
     // Validate custom properties if present
@@ -236,9 +263,17 @@ export function validateImport(data: unknown): ImportValidationResult {
     errors: [],
     layout: normalizeDrawerOutline({
       ...typedLayout,
-      bins: [...dropOrphanedPairs<Bin>(typedLayout.bins.map(withTextFields))],
+      bins: [...dropOrphanedPairs<Bin>(typedLayout.bins.map(withTextFields).map(withCheckedShape))],
     }),
   };
+}
+
+/** A malformed shape reads as the bin's rectangle, as placement checked it. */
+function withCheckedShape(bin: Bin): Bin {
+  if (!('cellMask' in bin)) return bin;
+  const { cellMask: raw, ...rest } = bin;
+  const cellMask = wellFormedCellMask(raw);
+  return cellMask ? { ...rest, cellMask } : rest;
 }
 
 /**

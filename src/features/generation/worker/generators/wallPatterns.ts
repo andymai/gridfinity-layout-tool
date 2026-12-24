@@ -393,10 +393,7 @@ export function getPatternDescriptors(
     wallPattern.webThickness
   );
 
-  // Motif (tiled 2D) patterns don't use the stamp descriptor pipeline — they're
-  // built by motifBuilder.buildMotifCut (unit-tested standalone) and not yet
-  // wired here. No motif pattern ships in the registry, so this is unreachable
-  // in production today; documented seam for future complex patterns.
+  // Wrapped-lattice patterns are built by kumikoWrapBuilder.
   if (!isStampCalculator(calculator)) {
     return null;
   }

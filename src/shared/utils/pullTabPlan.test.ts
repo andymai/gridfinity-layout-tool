@@ -14,7 +14,7 @@ import {
   pullTabInRimShell,
 } from './pullTabPlan';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
-import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from './binDimensions';
 import type { BinParams, PullTabConfig, PullTabWall } from '@/shared/types/bin';
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
 import { PULL_TAB_CENTER_MARGIN_MM } from './pullTabCenterPlan';
@@ -293,23 +293,22 @@ describe('pull tabs on more than one wall', () => {
       const params = on(...walls);
       return {
         inset: pullTabWallInset(params),
-        dims: binDimensions(params),
         ui: cutoutInterior(params),
       };
     };
-    const plain = binDimensions({ ...p, pullTab: undefined });
+    const plain = cutoutInterior({ ...p, pullTab: undefined });
     const extra = DEFAULT_PULL_TAB.thickness - p.wallThickness;
     const opposite = thick('front', 'back');
     expect(opposite.inset).toEqual({ front: extra, back: extra, left: 0, right: 0 });
-    expect(opposite.dims.innerD).toBeCloseTo(plain.innerD - 2 * extra);
-    expect(opposite.dims.innerW).toBeCloseTo(plain.innerW);
+    expect(opposite.ui.innerD).toBeCloseTo(plain.innerD - 2 * extra);
+    expect(opposite.ui.innerW).toBeCloseTo(plain.innerW);
     expect(opposite.ui.offsetY).toBeCloseTo(0);
     const adjacent = thick('back', 'left');
     expect(adjacent.ui.offsetX).toBeCloseTo(extra / 2);
     expect(adjacent.ui.offsetY).toBeCloseTo(-extra / 2);
     const all = thick('front', 'back', 'left', 'right');
-    expect(all.dims.innerW).toBeCloseTo(plain.innerW - 2 * extra);
-    expect(all.dims.innerD).toBeCloseTo(plain.innerD - 2 * extra);
+    expect(all.ui.innerW).toBeCloseTo(plain.innerW - 2 * extra);
+    expect(all.ui.innerD).toBeCloseTo(plain.innerD - 2 * extra);
     expect([all.ui.offsetX, all.ui.offsetY]).toEqual([0, 0]);
     expect(activePullTab(on('back'))?.walls).toEqual(['back']);
   });

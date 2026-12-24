@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { onSettingsWrite, useSettingsStore } from '@/core/store';
+import { onSettingsWrite, useHalfGridModeStore, useSettingsStore } from '@/core/store';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import { CATALOG_KEYS, USER_SETTINGS_PATHS, catalogValues } from '@/shared/schema/settingsCatalog';
 import { readSpaceMouseCatalog } from '@/shared/spacemouse/catalogSettings';
@@ -10,24 +10,37 @@ import {
   endAppearancePreview,
   isAppearanceCall,
   showAppearancePreview,
+  watchHalfUnitBins,
 } from '../utils/appearanceCalls';
 import { isBaseplateCall } from '../utils/baseplateCalls';
 import { isDesignCall } from '../utils/designCalls';
+import { isExportCall } from '../utils/exportCalls';
+import { isCopySettingsCall } from '../utils/copySettingsCalls';
+import { isRenameCall } from '../utils/renameCalls';
+import { isManageCall } from '../utils/manageCalls';
+import { isDeleteCall } from '../utils/deleteCalls';
 import type { AskAiMode } from '../utils/askAiMode';
 
 const APPEARANCE_KEYS: ReadonlySet<string> = new Set(CATALOG_KEYS);
 
 // Appearance settings belong to no tool, so their change shows in every one.
-type ChangeTool = AskAiMode | 'appearance';
+// An export or a copy shows nothing before its button opens the window.
+type ChangeTool = AskAiMode | 'appearance' | 'rename' | 'items' | 'export';
 
 const toolOf = (call: PreparedCall): ChangeTool =>
   isAppearanceCall(call)
     ? 'appearance'
-    : isDesignCall(call)
-      ? 'designer'
-      : isBaseplateCall(call)
-        ? 'baseplate'
-        : 'layout';
+    : isRenameCall(call)
+      ? 'rename'
+      : isManageCall(call) || isDeleteCall(call)
+        ? 'items'
+        : isExportCall(call) || isCopySettingsCall(call)
+          ? 'export'
+          : isDesignCall(call)
+            ? 'designer'
+            : isBaseplateCall(call)
+              ? 'baseplate'
+              : 'layout';
 
 /** The change that waits for the reader in this tool, and that the tool can show. */
 function waitingChange(
@@ -70,7 +83,9 @@ export function useChangePreview(
   const declined = Object.fromEntries(
     Object.entries(decisions).filter(([, decision]) => decision.outcome === 'declined')
   );
-  const call = waitingChange(exchanges, mode, declined);
+  // In the designer an applied change ends too: the design preview holds it until its build
+  // lands, and a remount while the result waits must not show the proposal again.
+  const call = waitingChange(exchanges, mode, mode === 'designer' ? decisions : declined);
   useEffect(() => {
     if (call === null || adapter?.preview === undefined) return;
     adapter.preview(call);
@@ -94,9 +109,17 @@ export function useChangePreview(
     const stopPicks = onSettingsWrite((keys) => {
       if (keys.some((key) => APPEARANCE_KEYS.has(key))) endAppearancePreview(appearance);
     });
+    // A new half-unit bin can refuse the card, and the card follows it, so the preview does too.
+    const stopBins = watchHalfUnitBins(() => showAppearancePreview(appearance));
+    // Half-grid mode is a setting of the card, so a hand switch of it ends the preview as above.
+    const stopMode = useHalfGridModeStore.subscribe((state, before) => {
+      if (state.halfGridMode !== before.halfGridMode) endAppearancePreview(appearance);
+    });
     return () => {
       stopMoves();
       stopPicks();
+      stopBins();
+      stopMode();
       setAppearancePreview(null);
     };
   }, [appearance]);

@@ -181,7 +181,9 @@ export function connectSelectionPruning(bus: EventBus): UnsubscribeFn {
           ? [inner.payload.bin.id]
           : inner.type === 'bin.movedToStaging'
             ? [inner.payload.id]
-            : []
+            : inner.type === 'drawer.updated' || inner.type === 'drawer.outlineSet'
+              ? inner.payload.displacedBinIds
+              : []
       );
       removeBinsFromSelection(
         touched.filter((id) => {

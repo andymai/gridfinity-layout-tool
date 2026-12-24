@@ -11,7 +11,7 @@ import { dispatchSyntheticPopstate } from './useDesignerRouting';
 /**
  * Check if the current URL is the baseplate route.
  */
-function isBaseplatePath(): boolean {
+export function isBaseplatePath(): boolean {
   return window.location.pathname === '/baseplate' || window.location.pathname === '/baseplate/';
 }
 

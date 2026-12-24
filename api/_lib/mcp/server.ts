@@ -42,6 +42,7 @@ import { svgPng } from './planImage.js';
 import { printFileLink } from './printFiles.js';
 import { photoScansOn, registerPhotoScanTools, scanPhotos } from './photoScans.js';
 import { registerPrompts } from './prompts.js';
+import { toolFailure } from './toolFailure.js';
 import { guardTools } from './toolGuard.js';
 
 export const MCP_TOOL_NAMES: ReadonlySet<string> = new Set([
@@ -85,7 +86,7 @@ const SCAN_POCKETS =
 const text = (value: string) => ({ type: 'text' as const, text: value });
 
 function refusal(output: ToolOutput) {
-  return { content: [text(output.content)], isError: true as const };
+  return toolFailure('input', output.content);
 }
 
 function asResult<Data>(output: ToolOutput<Data>, extra = '') {

@@ -279,6 +279,61 @@ describe('labelPlateBuilder', () => {
     }
   });
 
+  it('sizes each text size group on its own', () => {
+    // An accented capital needs more band than flat capitals, so it shrinks
+    // every plate that shares its size.
+    const embossed = { ...OPTS, textMode: 'emboss' as const };
+    const alone = buildLabelPlates([{ widthU: 1, text: 'HEX' }], embossed);
+    const grouped = buildLabelPlates(
+      [
+        { widthU: 1, text: 'HEX', textSizeGroup: 'a' },
+        { widthU: 1, text: 'Ég', textSizeGroup: 'b' },
+      ],
+      embossed
+    );
+    const shared = buildLabelPlates(
+      [
+        { widthU: 1, text: 'HEX' },
+        { widthU: 1, text: 'Ég' },
+      ],
+      embossed
+    );
+    try {
+      const [aloneCaps] = raisedGlyphHeights(alone);
+      const [groupedCaps] = raisedGlyphHeights(grouped);
+      const [sharedCaps] = raisedGlyphHeights(shared);
+      expect(groupedCaps).toBeCloseTo(aloneCaps, 1);
+      expect(sharedCaps).toBeLessThan(aloneCaps - 0.5);
+    } finally {
+      for (const p of [...alone, ...grouped, ...shared]) p.delete();
+    }
+  });
+
+  it('sizes a group from its captions on other sheets too', () => {
+    const embossed = { ...OPTS, textMode: 'emboss' as const };
+    const together = buildLabelPlates(
+      [
+        { widthU: 1, text: 'HEX', textSizeGroup: 'a' },
+        { widthU: 1, text: 'Ég', textSizeGroup: 'a' },
+      ],
+      embossed
+    );
+    const split = buildLabelPlates([{ widthU: 1, text: 'HEX', textSizeGroup: 'a' }], {
+      ...embossed,
+      textSizeCaptions: { a: ['HEX', 'Ég'] },
+    });
+    const alone = buildLabelPlates([{ widthU: 1, text: 'HEX', textSizeGroup: 'a' }], embossed);
+    try {
+      const [togetherCaps] = raisedGlyphHeights(together);
+      const [splitCaps] = raisedGlyphHeights(split);
+      const [aloneCaps] = raisedGlyphHeights(alone);
+      expect(splitCaps).toBeCloseTo(togetherCaps, 1);
+      expect(splitCaps).toBeLessThan(aloneCaps - 0.5);
+    } finally {
+      for (const p of [...together, ...split, ...alone]) p.delete();
+    }
+  });
+
   it('lays out multiple plates without overlap', () => {
     const pieces = buildLabelPlates(
       [

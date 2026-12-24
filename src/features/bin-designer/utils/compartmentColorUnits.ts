@@ -21,7 +21,7 @@
  */
 
 import type { BinParams } from '@/shared/types/bin';
-import { binDimensions, cutoutInterior } from './binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { buildOverrideLookup, findPairAwareRuns, overrideKey } from './compartments';
 import { DEFAULT_COMPARTMENT_COLOR_SCOPE } from '../types/compartments';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
@@ -145,7 +145,7 @@ export function planCompartmentColors(params: BinParams): CompartmentColorPlan |
   const originY = -innerD / 2 + offsetY;
 
   // A `dividerOverride` moves the compartment wall, so the grid line is not
-  // the compartment edge (gotcha 9) — a rect left on the nominal line hands a
+  // the compartment edge — a rect left on the nominal line hands a
   // shifted strip of floor to the wrong compartment's colour, or to none.
   // Each interior boundary is walked in pair-aware runs (the same grouping
   // the wall builder and rail plan use), and a cell's edge takes the wall's
@@ -222,7 +222,7 @@ export function planCompartmentColors(params: BinParams): CompartmentColorPlan |
     zMin: floorZ - Z_BAND_EPSILON_MM,
     // `floorZ + wallHeight` IS the rim: `wallHeight` already has the socket
     // subtracted, so adding `floorZ` on top of `totalHeight` would double-count
-    // it (CLAUDE.md gotcha 14).
+    // it.
     zMax: floorZ + wallHeight + Z_BAND_EPSILON_MM,
     byId,
   };

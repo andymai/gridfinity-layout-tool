@@ -24,6 +24,7 @@ import {
 import { labelTabs } from './labelTabs';
 import { inserts, multipleInserts } from './inserts';
 import { solidCutouts } from './solidCutouts';
+import { cutoutCorners } from './cutoutCorners';
 import { halfSockets } from './halfSockets';
 import { slottedVariations } from './slotted';
 import { exportMode, largeBin, asymmetric } from './exportAndLarge';
@@ -51,6 +52,8 @@ import { lightweight } from './lightweight';
 import { spacer } from './spacer';
 import { wallLabelSlots } from './wallLabelSlots';
 import { floorRaise } from './floorRaise';
+import { raisedShapes } from './raisedShapes';
+import { raisedShapeFloors } from './raisedShapeFloors';
 import { interiorFillet } from './interiorFillet';
 import { interiorFilletScoops } from './interiorFilletScoops';
 import { slottedFillet } from './slottedFillet';
@@ -102,6 +105,7 @@ export const ALL_SCENARIOS: readonly ScenarioCase[] = [
   ...inserts,
   ...multipleInserts,
   ...solidCutouts,
+  ...cutoutCorners,
   ...halfSockets,
   ...slottedVariations,
   ...exportMode,
@@ -149,6 +153,8 @@ export const ALL_SCENARIOS: readonly ScenarioCase[] = [
   ...scoopMultiCompartment,
   ...wallLabelSlots,
   ...floorRaise,
+  ...raisedShapes,
+  ...raisedShapeFloors,
   ...interiorFillet,
   ...interiorFilletScoops,
   ...slottedFillet,

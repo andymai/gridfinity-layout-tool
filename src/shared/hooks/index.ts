@@ -1,11 +1,10 @@
 // UI & browser hooks
 export { useAutoSave } from './useAutoSave';
 export type { SaveStatus } from './useAutoSave';
-export { useResponsive, prefersTouch } from './useResponsive';
+export { useResponsive } from './useResponsive';
 export type { ResponsiveState, LayoutMode } from './useResponsive';
 export { useCrossTabSync } from './useCrossTabSync';
 export { usePWAUpdate } from './usePWAUpdate';
-export { useFocusTrap } from './useFocusTrap';
 export { useMenuKeyboardNav } from './useMenuKeyboardNav';
 export { usePrefersReducedMotion } from './usePrefersReducedMotion';
 
@@ -24,6 +23,7 @@ export { useLayoutSwitcher } from './useLayoutSwitcher';
 export { useSelectionActions } from './useSelectionActions';
 export { useAlignBins } from './useAlignBins';
 export { useExpandToFit } from './useExpandToFit';
+export { useRestoreFromStash } from './useRestoreFromStash';
 
 // Ref hooks
 export { useLatestRef } from './useLatestRef';
@@ -39,10 +39,9 @@ export type { SharedWithMeStatus } from './useSharedWithMe';
 // Lifecycle & persistence hooks
 export { useAnalytics } from './useAnalytics';
 export { useStorageMigration } from './useStorageMigration';
-export { useIndexedDBRecovery } from './useIndexedDBRecovery';
 export { useSnapshotAutoSave } from './useSnapshotAutoSave';
 export { useLocalStorageCleanup } from './useLocalStorageCleanup';
-export { useFeatureFlag, isFeatureEnabled } from './useFeatureFlag';
+export { useFeatureFlag } from './useFeatureFlag';
 export { useTabletPanels } from './useTabletPanels';
 export type { TabletPanelsState } from './useTabletPanels';
 
@@ -51,7 +50,5 @@ export { useCollabMode, getCollabMode } from './useCollabMode';
 export type { CollabModeState } from './useCollabMode';
 export { useCollabPresence } from './useCollabPresence';
 export type { CollabPresenceActions } from './useCollabPresence';
-// useCollabSync / useCollabLayout import the Liveblocks client (@/liveblocks.config)
-// at module load. This barrel is statically imported by eager code (layout-library
-// → App), so re-exporting them pulled the ~63 kB Liveblocks chunk onto first paint.
-// They're only used inside the lazy CollabProvider subtree — deep-import them there.
+// useCollabSync is not re-exported: it loads the Liveblocks client, and eager code
+// imports this barrel. Deep-import it inside the lazy CollabProvider subtree.

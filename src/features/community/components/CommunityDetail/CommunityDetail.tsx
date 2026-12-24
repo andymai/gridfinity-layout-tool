@@ -74,7 +74,6 @@ function CommunityDetailDialog(props: CommunityDetailDialogProps) {
     authorIsSupporter,
     setOwnPrint,
     printsAvailable,
-    gapContext,
     printsRefresh,
     setPrintsRefresh,
     reportPrintTarget,
@@ -103,8 +102,6 @@ function CommunityDetailDialog(props: CommunityDetailDialogProps) {
     handleRemix,
     handleDuplicate,
     handleEditOriginal,
-    placeAvailable,
-    handlePlaceInLayout,
     myPrint,
     printSummary,
     images,
@@ -131,24 +128,9 @@ function CommunityDetailDialog(props: CommunityDetailDialogProps) {
   const primaryActions =
     design === null ? undefined : (
       <>
-        {placeAvailable && (
-          <Button
-            // Fits-gap context: placing at the selected gap is the primary
-            // intent, for the owner as much as for anyone else.
-            variant="primary"
-            touchTarget={isMobile}
-            loading={busy === 'place'}
-            disabled={busy !== null && busy !== 'place'}
-            onClick={() => void handlePlaceInLayout()}
-            className="w-full justify-center"
-            data-testid="community-place-in-layout"
-          >
-            {t('community.detail.placeInLayout')}
-          </Button>
-        )}
         {isOwner ? (
           <Button
-            variant={placeAvailable ? 'secondary' : 'primary'}
+            variant="primary"
             touchTarget={isMobile}
             loading={busy === 'edit'}
             // Hidden designs reject updates server-side (PUT 403s while
@@ -163,14 +145,14 @@ function CommunityDetailDialog(props: CommunityDetailDialogProps) {
           </Button>
         ) : (
           <Button
-            variant={placeAvailable ? 'secondary' : 'primary'}
+            variant="primary"
             touchTarget={isMobile}
             loading={busy === 'remix'}
             disabled={busy !== null && busy !== 'remix'}
             onClick={handleRemix}
             className="w-full justify-center"
           >
-            {t(placeAvailable ? 'community.detail.openInDesigner' : 'community.detail.remix')}
+            {t('community.detail.remix')}
           </Button>
         )}
         {!isOwner && (
@@ -200,7 +182,9 @@ function CommunityDetailDialog(props: CommunityDetailDialogProps) {
               />
             )}
             <Spinner size="md" />
-            <p className="text-sm text-content-secondary">{t('community.detail.loading')}</p>
+            <p role="status" className="text-sm text-content-secondary">
+              {t('community.detail.loading')}
+            </p>
           </div>
         )}
 
@@ -254,7 +238,6 @@ function CommunityDetailDialog(props: CommunityDetailDialogProps) {
                 params={design.params}
                 metrics={design.metrics}
                 summary={printSummary}
-                gapContext={gapContext}
               />
             }
             printsSlot={

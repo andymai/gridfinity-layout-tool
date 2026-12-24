@@ -80,6 +80,15 @@ describe('LabelPlateMeshes', () => {
     expect(container.querySelectorAll('mesh')).toHaveLength(4);
   });
 
+  it('keeps the row beside the bin in the scene for pictures while it is hidden', () => {
+    setPlates([plate(), plate({ seatX: 60 })]);
+    const { container } = render(
+      <LabelPlateMeshes color="#ccc" lidOffsetMm={0} hideReferenceRow />
+    );
+
+    expect(container.querySelectorAll('mesh')).toHaveLength(4);
+  });
+
   // The pitch stands the plate up before the yaw turns it onto its wall, so the
   // Euler order has to apply X first.
   it('pitches a standing plate before yawing it, and lays its row copy flat', () => {

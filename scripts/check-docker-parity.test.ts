@@ -154,7 +154,7 @@ function sampleFinalUri(source: string): string {
   if (source === '/icons/:path*') return '/icons/favicon.svg';
   const locale = /^\/([A-Za-z-]+)\/:path\(\(\?!api\/\)\.\*\)$/.exec(source);
   if (locale) return `/${locale[1]}/guide/index.html`;
-  if (/^\/[a-z-]+$/.test(source)) return `${source}/index.html`;
+  if (/^\/[a-z0-9-]+$/.test(source)) return `${source}/index.html`;
   if (/^\/[\w.-]+$/.test(source)) return source;
   throw new Error(`no sample final uri for header source ${source}`);
 }

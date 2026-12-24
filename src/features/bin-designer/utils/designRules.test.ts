@@ -2,14 +2,19 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
+import { DESIGN_TEXT_PATHS } from '@/agent/contract';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
-import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/features/bin-designer/utils/cutoutFill';
+import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
+import { paramsWithStyle } from './paramWrite';
+import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
+import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import { WALL_TEXT_SIDES } from '@/features/bin-designer/types/text';
 import { WALL_PATTERN_TYPES } from '@/shared/constants/wallPatterns';
 import { SCHEMA_KEYS } from '@/shared/schema/keys';
 import { LIST_FIELDS, OBJECT_DEFS, OPEN_MAPS, OR_VALUE, designRules } from './designRules';
 
 type Schema = Record<string, unknown>;
+type Settings = Record<string, unknown>;
 
 const schema = JSON.parse(
   readFileSync(join(process.cwd(), 'public/schema/bin-design.schema.json'), 'utf8')
@@ -20,6 +25,7 @@ const schema = JSON.parse(
 const SKIPPED = [
   'cutouts',
   'lid.cutouts',
+  'raisedShapes',
   'inserts',
   'cellMask',
   'compartments.dividerOverrides',
@@ -186,21 +192,115 @@ describe('a cutout fill held from the floor', () => {
       params: { height: taller, cutoutConfig: { topOffset: 5 } },
     });
   });
+});
 
-  it('names a later call where one keeps the value, and that call goes through: a new grid, then its labels', () => {
-    const open = DEFAULT_BIN_PARAMS as unknown as Record<string, unknown>;
-    const cols = { path: 'compartments.cols', value: 2 };
-    const texts = { path: 'compartments.compartmentTexts', value: ['A', 'B'] };
-    expect(change([cols, texts], open)).toMatchObject({
-      kind: 'refused',
-      data: {
-        path: texts.path,
-        reason: expect.stringContaining('Make this change in a later call'),
-      },
-    });
-    const first = change([cols], open);
+describe('the text settings', () => {
+  const plain = DEFAULT_BIN_PARAMS as unknown as Record<string, unknown>;
+  const change = (set: { path: string; value: unknown }[], open: Settings | null = plain) =>
+    prepareDesignChanges(
+      open,
+      { summary: 'Text', target: open === null ? 'new' : 'open', name: 'Text', set },
+      rules
+    );
+  const cols = (value: number) => ({ path: 'compartments.cols', value });
+  const texts = (value: unknown) => ({ path: 'compartments.compartmentTexts', value });
+  const tabs = { path: 'label.enabled', value: true };
+  const twoWithTexts = (): Settings => {
+    const first = change([cols(2), tabs, texts(['A', 'B'])]);
     if (first.kind !== 'preview') throw new Error(JSON.stringify(first));
-    expect(change([texts], first.params)).toMatchObject({ kind: 'preview' });
+    return first.params;
+  };
+
+  it.each([
+    ['the open design', plain],
+    ['a new design', null],
+  ])('sets a new grid and its captions in one call, by compartment id, on %s', (_, open) => {
+    expect(change([cols(2), tabs, texts(['LEFT', 'RIGHT'])], open)).toMatchObject({
+      kind: 'preview',
+      params: { compartments: { cells: [0, 1], compartmentTexts: ['LEFT', 'RIGHT'] } },
+    });
+  });
+
+  it('carries the captions by position to a new grid when the change names none', () => {
+    expect(change([cols(3)], twoWithTexts())).toMatchObject({
+      kind: 'preview',
+      params: { compartments: { cells: [0, 1, 2], compartmentTexts: ['A', 'B', ''] } },
+    });
+  });
+
+  it('clears the captions with a new grid when the change sets them null', () => {
+    const cleared = change([cols(3), texts(null)], twoWithTexts());
+    if (cleared.kind !== 'preview') throw new Error(JSON.stringify(cleared));
+    expect(cleared.params.compartments).not.toHaveProperty('compartmentTexts');
+  });
+
+  it('names a later call for one caption by index with a new grid, and that call goes through', () => {
+    const one = { path: 'compartments.compartmentTexts.2', value: 'C' };
+    expect(change([cols(3), one], twoWithTexts())).toMatchObject({
+      kind: 'refused',
+      data: { path: one.path, reason: expect.stringContaining('Make this change in a later call') },
+    });
+    const grid = change([cols(3)], twoWithTexts());
+    if (grid.kind !== 'preview') throw new Error(JSON.stringify(grid));
+    expect(change([one], grid.params)).toMatchObject({
+      kind: 'preview',
+      params: { compartments: { compartmentTexts: ['A', 'B', 'C'] } },
+    });
+  });
+
+  it('refuses more captions than the new grid has compartments', () => {
+    expect(change([cols(2), tabs, texts(['A', 'B', 'C'])])).toMatchObject({ kind: 'refused' });
+  });
+
+  it.each(DESIGN_TEXT_PATHS.map((path) => [path]))(
+    'prepares %s, which the design tool names, on a design with tabs and a lid',
+    (path) => {
+      const value = path.endsWith('Texts') ? ['A', 'B'] : 'Screws';
+      const open = {
+        ...DEFAULT_BIN_PARAMS,
+        compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 2, cells: [0, 1, 2, 3] },
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
+        lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+      } as unknown as Settings;
+      const prepared = change([{ path, value }], open);
+      if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+      expect(prepared.changes).toEqual([expect.objectContaining({ path, to: value })]);
+    }
+  );
+});
+
+describe('a change of style', () => {
+  const solid = migrateParams(
+    paramsWithStyle({ ...DEFAULT_BIN_PARAMS }, 'solid')
+  ) as unknown as Record<string, unknown>;
+  const change = (value: string, open = solid) =>
+    prepareDesignChanges(
+      open,
+      { summary: 'Style', target: 'open', set: [{ path: 'style', value }] },
+      rules
+    );
+
+  it.each(['standard', 'slotted'])(
+    'turns a solid design %s, with base.solid off as the style picker writes it',
+    (style) => {
+      expect(solid).toMatchObject({ style: 'solid', base: { solid: true } });
+      const prepared = change(style);
+      if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+      expect(prepared.params).toMatchObject({ style, base: { solid: false } });
+      expect(prepared.changes).toEqual(
+        expect.arrayContaining([
+          { path: 'style', from: 'solid', to: style },
+          { path: 'base.solid', from: true, to: false },
+        ])
+      );
+    }
+  );
+
+  it('keeps the pockets of a solid design that turns standard', () => {
+    const open = { ...solid, cutouts: [createDefaultCutout('p', 'rectangle', 5, 5, 10, 10)] };
+    const prepared = change('standard', open);
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+    expect(prepared.params.cutouts).toEqual(open.cutouts);
   });
 });
 

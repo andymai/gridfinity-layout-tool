@@ -50,6 +50,7 @@ export function use3DPreviewKeyboard({
         case ' ':
           if (
             isPreviewVisible &&
+            !e.defaultPrevented &&
             !(target instanceof Element && target.closest(ACTIVATES_ON_SPACE))
           ) {
             e.preventDefault();

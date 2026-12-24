@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
-import { createTestBin, resetAllStores } from '@/test/testUtils';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { binId, designId, gridUnits, mm } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { createDefaultLayout } from '@/core/constants';
@@ -35,7 +35,6 @@ const BODY_BASE_MM = 4.75;
 vi.mock('@/features/bin-designer', () => ({
   loadDesign: vi.fn(),
   useCustomBins: vi.fn(() => []),
-  binDimensions: vi.fn(() => ({ floorZ: BODY_BASE_MM })),
 }));
 
 vi.mock('@/shared/generation/meshAsset', async (importOriginal) => ({
@@ -101,13 +100,7 @@ function makeBinDesign(params: Partial<BinParams> = {}): SavedDesign {
   return {
     id: D1,
     name: 'Test Design',
-    params: {
-      width: 2,
-      depth: 1,
-      label: { enabled: false },
-      base: {},
-      ...params,
-    } as unknown as BinParams,
+    params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 1, overhang: undefined, ...params },
     thumbnail: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
@@ -188,6 +181,7 @@ function makeAssemblyDesign(): SavedDesign {
 describe('useLinkedDesignMeshes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAllStores();
     clearLinkedDesignMeshCache();
     mockActiveKernel = 'occt-wasm';
     mockUseCustomBins.mockReturnValue([]);
@@ -218,7 +212,7 @@ describe('useLinkedDesignMeshes', () => {
     expect(entry?.mesh).toBe(mesh);
     expect(entry?.width).toBe(2);
     expect(entry?.depth).toBe(1);
-    expect(entry?.bodyBaseMm).toBe(BODY_BASE_MM);
+    expect(entry?.body?.baseMm).toBe(BODY_BASE_MM);
     expect(entry?.sig).toContain('2026-01-01T00:00:00.000Z');
     expect(mockAcquire).not.toHaveBeenCalled();
   });
@@ -239,7 +233,7 @@ describe('useLinkedDesignMeshes', () => {
       // being re-wrapped by the strip.
       expect(result.current.get(B1)?.mesh).toBe(mesh);
     });
-    expect(result.current.get(B1)?.bodyBaseMm).toBe(BODY_BASE_MM);
+    expect(result.current.get(B1)?.body?.baseMm).toBe(BODY_BASE_MM);
     expect(mockSavePersistedBinMesh).toHaveBeenCalledWith('persist-key-occt-wasm', mesh);
     expect(mockRelease).toHaveBeenCalledTimes(1);
   });
@@ -364,6 +358,83 @@ describe('useLinkedDesignMeshes', () => {
   // the bridge's params cache is shared across callers, so one can alias in.
   // Baking plate buffers into every cross-session cache entry would inflate it
   // for geometry the layout never renders.
+  it("builds in the layout's units, and again when they change", async () => {
+    const generateImmediate = vi.fn(async (_params: BinParams) => ({ mesh: makeMesh() }));
+    mockAcquire.mockResolvedValue({ generateImmediate } as never);
+    mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+    mockLoadDesign.mockResolvedValue(ok(makeBinDesign()));
+    useLayoutStore.setState({ layout: createTestLayout({ gridUnitMm: mm(50) }) });
+
+    const bins = [createTestBin({ id: B1, linkedDesignId: D1 })];
+    const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+    await waitFor(() => expect(result.current.get(B1)).toBeDefined());
+    expect(generateImmediate.mock.calls[0][0]).toMatchObject({ gridUnitMm: 50, heightUnitMm: 7 });
+
+    const taller = createTestLayout({ gridUnitMm: mm(50), heightUnitMm: mm(10) });
+    act(() => useLayoutStore.setState({ layout: taller }));
+    await waitFor(() => expect(generateImmediate).toHaveBeenCalledTimes(2));
+    expect(generateImmediate.mock.calls[1][0]).toMatchObject({ gridUnitMm: 50, heightUnitMm: 10 });
+  });
+
+  it('builds a turned bin apart, with the pitches of the cells that it stands on', async () => {
+    const generateImmediate = vi.fn(async (_params: BinParams) => ({ mesh: makeMesh() }));
+    mockAcquire.mockResolvedValue({ generateImmediate } as never);
+    mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+    const design = makeBinDesign();
+    mockLoadDesign.mockResolvedValue(ok(design));
+    const { width, depth } = makeRegistryRef();
+    expect(width).not.toBe(depth);
+    useLayoutStore.setState({
+      layout: createTestLayout({ gridUnitMm: mm(60), gridUnitMmY: mm(50) }),
+    });
+
+    const bins = [
+      createTestBin({
+        id: B1,
+        linkedDesignId: D1,
+        width: gridUnits(width),
+        depth: gridUnits(depth),
+      }),
+      createTestBin({
+        id: binId('turned'),
+        linkedDesignId: D1,
+        width: gridUnits(depth),
+        depth: gridUnits(width),
+      }),
+    ];
+    const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+    await waitFor(() => expect(result.current.size).toBe(2));
+    expect(
+      generateImmediate.mock.calls.map(([params]) => [params.gridUnitMm, params.gridUnitMmY])
+    ).toEqual([
+      [60, 50],
+      [50, 60],
+    ]);
+  });
+
+  it('builds a knife rest with its block, whichever way its own footprint lies', async () => {
+    const generateImmediate = vi.fn(async (_params: BinParams) => ({ mesh: makeMesh() }));
+    mockAcquire.mockResolvedValue({ generateImmediate } as never);
+    const ref = makeRegistryRef();
+    mockUseCustomBins.mockReturnValue([ref]);
+    mockLoadDesign.mockResolvedValue(ok(makeBinDesign()));
+    useLayoutStore.setState({
+      layout: createTestLayout({ gridUnitMm: mm(60), gridUnitMmY: mm(50) }),
+    });
+    const pair = { linkedDesignId: D1, pairId: 'p1' };
+    const size = { width: gridUnits(ref.width), depth: gridUnits(ref.depth) };
+    const swapped = { width: size.depth, depth: size.width };
+    const bins = [
+      createTestBin({ id: B1, ...pair, ...swapped }),
+      createTestBin({ id: binId('rest'), ...pair, ...size, pairRole: 'rest' }),
+    ];
+    const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+    await waitFor(() => expect(result.current.size).toBe(2));
+    expect(generateImmediate).toHaveBeenCalledTimes(1);
+    expect(generateImmediate.mock.calls[0][0]).toMatchObject({ gridUnitMm: 50, gridUnitMmY: 60 });
+    expect(result.current.get(B1)?.units).toMatchObject({ gridUnitMm: 50, gridUnitMmY: 60 });
+  });
+
   it('strips label plates before persisting a generated mesh', async () => {
     const mesh = { ...makeMesh(), labelPlates: { plates: [], omittedCount: 0 } };
     mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
@@ -576,7 +647,7 @@ describe('useLinkedDesignMeshes', () => {
         expect(result.current.get(PLAIN_BIN)?.mesh).toBe(ownOverhangMesh);
       });
       expect(result.current.get(MARGIN_BIN)?.sig).not.toBe(result.current.get(PLAIN_BIN)?.sig);
-      expect(result.current.get(MARGIN_BIN)?.bodyBaseMm).toBe(BODY_BASE_MM);
+      expect(result.current.get(MARGIN_BIN)?.body?.baseMm).toBe(BODY_BASE_MM);
     });
 
     it('keeps one shared mesh for an assembly, which never extends into the margin', async () => {

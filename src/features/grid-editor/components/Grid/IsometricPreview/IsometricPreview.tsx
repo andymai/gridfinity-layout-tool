@@ -7,7 +7,7 @@ import { SlantSupportWedges } from './SlantSupportWedges';
 import { BinOverhangExtensions } from './BinOverhangExtensions';
 import { MergedBinMeshes } from './MergedBinMeshes';
 import { ExplodedLayerGroup } from './ExplodedLayerGroup';
-import { LinkedBinMesh, SelectedBin } from './LinkedBinMeshes';
+import { LinkedBinMesh, SelectedBin, shapeBoxes } from './LinkedBinMeshes';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { IsometricPreviewControls } from './IsometricPreviewControls';
 import { BinOverlayGroup } from './BinOverlayGroup';
@@ -139,6 +139,7 @@ export function IsometricPreview(props: IsometricPreviewProps) {
                 selectedBins={group.selectedBins}
                 designGeometries={designGeometries}
                 gridUnitMm={gridUnitMm}
+                gridUnitMmY={gridUnitMmY}
                 explodedZOffset={group.explodedZOffset}
                 isActive={group.isActive}
                 drawerWidth={drawer.width}
@@ -161,6 +162,7 @@ export function IsometricPreview(props: IsometricPreviewProps) {
                   binData={binData}
                   entry={entry}
                   gridUnitMm={gridUnitMm}
+                  gridUnitMmY={gridUnitMmY}
                 />
               ))}
 
@@ -171,26 +173,31 @@ export function IsometricPreview(props: IsometricPreviewProps) {
                   binData={binData}
                   designGeometries={designGeometries}
                   gridUnitMm={gridUnitMm}
+                  gridUnitMmY={gridUnitMmY}
                 />
               ))}
 
               {/* Entering bins: spring drop animation */}
-              {enteringBins.map(({ binData, transition }) => (
-                <AnimatedBinMesh
-                  key={`enter-${binData.bin.id}`}
-                  binData={binData}
-                  transition={transition}
-                />
-              ))}
+              {enteringBins.flatMap(({ binData, transition }) =>
+                shapeBoxes(binData).map((part, i) => (
+                  <AnimatedBinMesh
+                    key={`enter-${binData.bin.id}-${i}`}
+                    binData={part}
+                    transition={transition}
+                  />
+                ))
+              )}
 
               {/* Exiting ghosts: shrink + fade animation */}
-              {exitingGhosts.map(({ binData, transition }) => (
-                <AnimatedBinMesh
-                  key={`exit-${binData.bin.id}`}
-                  binData={binData}
-                  transition={transition}
-                />
-              ))}
+              {exitingGhosts.flatMap(({ binData, transition }) =>
+                shapeBoxes(binData).map((part, i) => (
+                  <AnimatedBinMesh
+                    key={`exit-${binData.bin.id}-${i}`}
+                    binData={part}
+                    transition={transition}
+                  />
+                ))
+              )}
 
               {/* Drives transition animations each frame */}
               <BinTransitionTicker tick={tick} />

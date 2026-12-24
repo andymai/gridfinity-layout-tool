@@ -100,6 +100,43 @@ describe('loadSettings - measure unit', () => {
   });
 });
 
+describe('loadSettings - label sheets', () => {
+  it('keeps one design per sheet once chosen', () => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({
+      ok: true,
+      value: { labelSheets: 'perDesign' },
+    });
+    expect(loadSettings().labelSheets).toBe('perDesign');
+  });
+
+  it('falls back to shared sheets for a missing or unknown value', () => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({ ok: true, value: {} });
+    expect(loadSettings().labelSheets).toBe('mixed');
+    vi.mocked(loadFromLocalStorage).mockReturnValue({ ok: true, value: { labelSheets: 'single' } });
+    expect(loadSettings().labelSheets).toBe('mixed');
+  });
+});
+
+describe('loadSettings - lip color across split faces', () => {
+  it('restores the option once turned on', () => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({
+      ok: true,
+      value: { extendLipColorAcrossSplits: true },
+    });
+    expect(loadSettings().extendLipColorAcrossSplits).toBe(true);
+  });
+
+  it('is off for a missing or malformed value', () => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({ ok: true, value: {} });
+    expect(loadSettings().extendLipColorAcrossSplits).toBe(false);
+    vi.mocked(loadFromLocalStorage).mockReturnValue({
+      ok: true,
+      value: { extendLipColorAcrossSplits: 'yes' },
+    });
+    expect(loadSettings().extendLipColorAcrossSplits).toBe(false);
+  });
+});
+
 describe('loadSettings - start in', () => {
   it('keeps a stored tool', () => {
     vi.mocked(loadFromLocalStorage).mockReturnValue({ ok: true, value: { startIn: 'baseplate' } });

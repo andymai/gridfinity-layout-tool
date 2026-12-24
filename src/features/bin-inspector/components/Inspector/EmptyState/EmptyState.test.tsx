@@ -1,8 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { EmptyState } from '@/features/bin-inspector';
+import { liveTextInDisabledTone } from '@/test/textTone';
 
 describe('EmptyState', () => {
+  it.each(['desktop', 'mobile'] as const)('keeps the %s hint off the disabled tone', (variant) => {
+    const { container } = render(<EmptyState variant={variant} />);
+
+    expect(liveTextInDisabledTone(container)).toEqual([]);
+  });
+
   describe('desktop variant', () => {
     it('renders desktop empty state', () => {
       render(<EmptyState variant="desktop" />);
@@ -17,6 +24,15 @@ describe('EmptyState', () => {
       const icon = container.querySelector('svg');
       expect(icon).toBeInTheDocument();
       expect(icon).toHaveClass('w-6', 'h-6');
+    });
+
+    it('leaves out the icon but keeps the hint and the shortcuts when compact', () => {
+      const { container } = render(<EmptyState variant="desktop" compact />);
+
+      expect(container.querySelector('svg')).not.toBeInTheDocument();
+      expect(screen.getByText('No bin selected')).toBeInTheDocument();
+      expect(screen.getByText('Click a bin on the grid or draw to create one')).toBeInTheDocument();
+      expect(screen.getByText('Duplicate selected bin')).toBeInTheDocument();
     });
   });
 

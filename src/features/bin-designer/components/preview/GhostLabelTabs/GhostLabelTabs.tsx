@@ -1,19 +1,17 @@
 /**
  * Renders ghost label tab shelf planes in the 3D preview during mesh regeneration.
  *
- * Shows translucent amber quads at the top of each compartment's back edge where
+ * Shows translucent blue quads at the top of each compartment's back edge where
  * label tabs will appear. Provides immediate visual feedback when the user changes
  * label tab width, depth, alignment, or support style.
  *
  * Position math mirrors binGenerator.ts buildLabelTabs.
  */
 
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { useMemo } from 'react';
-import {
-  baseFloorZ,
-  baseWallHeight,
-  cutoutInterior,
-} from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ, cutoutInterior } from '@/shared/utils/binDimensions';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { useSettingsStore } from '@/core/store';
 import { labelTabsSpanRows } from '@/shared/utils/labelSocketPlan';
 import * as THREE from 'three';
@@ -33,11 +31,12 @@ import {
   compartmentTabXSpan,
   spanningTabEligible,
 } from '@/features/bin-designer/utils/compartments';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
-const GHOST_COLOR = '#fbbf24';
 const GHOST_OPACITY = 0.45;
 
 export function GhostLabelTabs() {
+  const ghostColor = useSceneHighlight();
   const {
     height,
     heightUnitMm,
@@ -67,20 +66,18 @@ export function GhostLabelTabs() {
     }))
   );
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
-  // The worker plans tabs in the overhang-expanded interior, and the fit that
-  // decides this flips at a plate-width threshold.
   const spansRows = useMemo(
     () =>
       labelTabsSpanRows(
         params,
-        cutoutInterior(params).innerW,
         effectiveLabelSocketClearance(nozzleSizeMm, params.label.plateFitOffset)
       ),
     [params, nozzleSizeMm]
   );
   const { cols, rows, cells } = compartments;
 
-  const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
+  const { offsetX, offsetY } = cutoutInterior(params);
+  const interior = useMemo(() => dividedInterior(params), [params]);
   const totalH = height * heightUnitMm;
   // Floor sits at SOCKET_HEIGHT for socketed bins, at z=0 for flat. The wall
   // top is at totalH in both cases (the socket extends below the floor).
@@ -110,6 +107,7 @@ export function GhostLabelTabs() {
   const geometry = useMemo(() => {
     if (!shouldShow) return null;
 
+    const { innerW, innerD } = interior;
     const cellD = innerD / rows;
     // (The rare bin-spanning fallback — no compartment fits a plate — still
     // ghosts as per-compartment shelves; the overlay is a transient
@@ -222,7 +220,7 @@ export function GhostLabelTabs() {
 
         // Same span the worker builds against, so a shifted divider moves the
         // ghost and the mesh together.
-        const span = compartmentTabXSpan(compartments, cellId, innerW);
+        const span = compartmentTabXSpan(compartments, cellId, interior);
         if (!span) {
           col = groupEnd;
           continue;
@@ -309,8 +307,7 @@ export function GhostLabelTabs() {
     return merged;
   }, [
     shouldShow,
-    innerW,
-    innerD,
+    interior,
     cols,
     rows,
     cells,
@@ -326,7 +323,7 @@ export function GhostLabelTabs() {
     label.lipHeight,
   ]);
 
-  const material = useGhostMeshMaterial(geometry, { color: GHOST_COLOR, opacity: GHOST_OPACITY });
+  const material = useGhostMeshMaterial(geometry, { color: ghostColor, opacity: GHOST_OPACITY });
 
   if (!geometry || !material) return null;
 

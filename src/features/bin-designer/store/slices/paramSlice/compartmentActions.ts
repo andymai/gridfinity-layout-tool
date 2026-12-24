@@ -15,47 +15,41 @@ import type {
   CompartmentColorScope,
   DividerOverride,
 } from '@/features/bin-designer/types/compartments';
-import { isErr } from '@/core/result';
+import { isErr, ok } from '@/core/result';
+import type { Result } from '@/core/result';
 import { getFeatureStatus } from '@/shared/constraints';
 import {
   isRectangularSelection,
   mergeCells,
   splitCompartment,
 } from '@/features/bin-designer/utils/compartments';
-import { validateCompartmentSizes } from '@/features/bin-designer/utils/validation';
+import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
 import { pushHistoryEntry } from '@/features/bin-designer/store/helpers';
-import { regridCompartments } from '@/features/bin-designer/utils/paramWrite';
+import { carrySlotFields, regridCompartments, withSlot } from '@/shared/utils/compartmentRemap';
+import { sameJson } from '@/shared/utils/stableJson';
+import { hasMovedWalls } from '@/features/bin-designer/types/interior';
+import {
+  compartmentSizeTable,
+  planCompartmentSizes,
+} from '@/features/bin-designer/utils/compartmentSizePlan';
+import type {
+  CompartmentSizeProblem,
+  CompartmentSizes,
+  CompartmentSizeSources,
+} from '@/features/bin-designer/utils/compartmentSizePlan';
 import { castDraft } from 'immer';
 import type { Set, Get } from './types';
-
-/** Undefined once every slot is null, so the field drops out of persisted JSON. */
-function withSlot<T>(
-  prev: readonly (T | null)[],
-  index: number,
-  value: T | null
-): (T | null)[] | undefined {
-  const next = prev.slice();
-  while (next.length <= index) next.push(null);
-  next[index] = value;
-  while (next.length > 0 && next[next.length - 1] === null) next.pop();
-  return next.length > 0 ? next : undefined;
-}
 
 export function createCompartmentActions(set: Set, get: Get) {
   return {
     // Compartment actions
     setCompartmentGrid: (cols: number, rows: number): number => {
       const { params } = get();
-      const result = validateCompartmentSizes(
-        params.width,
-        params.depth,
-        params.wallThickness,
+      const result = validateParamsCompartments(params, {
         cols,
         rows,
-        params.compartments.thickness,
-        params.gridUnitMm,
-        params.gridUnitMmY
-      );
+        thickness: params.compartments.thickness,
+      });
       if (isErr(result)) return 0;
 
       // Best-effort carry of labels by position; the rest are counted so the
@@ -67,6 +61,54 @@ export function createCompartmentActions(set: Set, get: Get) {
         state.params.compartments = castDraft(regrid.compartments);
       });
       return regrid.droppedCount;
+    },
+
+    setCompartmentSizes: (
+      sizes: CompartmentSizes,
+      sources: CompartmentSizeSources
+    ): Result<number, CompartmentSizeProblem> => {
+      const { params } = get();
+      const plan = planCompartmentSizes(params, sizes, []);
+      if (isErr(plan)) return plan;
+
+      const old = compartmentSizeTable(params);
+      const remap = new Map<number, number>();
+      sources.rows.forEach((fromRow, row) => {
+        sources.columns.forEach((fromCol, col) => {
+          if (!old || fromRow === null || fromCol === null) return;
+          remap.set(
+            old.ids[fromRow * old.columns.length + fromCol],
+            row * sources.columns.length + col
+          );
+        });
+      });
+      const next = carrySlotFields(params.compartments, plan.value, remap);
+      if (sameJson(next, params.compartments)) return ok(0);
+
+      // Full-width captions count by grid row, so they follow only while each
+      // compartment is one row deep on both grids.
+      const { rowTexts, span } = params.label;
+      const rowsMatch =
+        old?.rows.length === params.compartments.rows && next.rows === sources.rows.length;
+      const nextRowTexts =
+        rowTexts && rowsMatch
+          ? sources.rows.map((from) => (from === null ? '' : (rowTexts[from] ?? '')))
+          : rowTexts;
+      const filled = (texts: readonly string[] | undefined): number =>
+        (texts ?? []).filter((text) => text.trim() !== '').length;
+      const dropped =
+        span === true
+          ? filled(rowTexts) - filled(nextRowTexts)
+          : filled(params.compartments.compartmentTexts) - filled(next.compartmentTexts);
+
+      set((state) => {
+        pushHistoryEntry(state);
+        state.params.compartments = castDraft(next);
+        if (nextRowTexts !== rowTexts) state.params.label.rowTexts = nextRowTexts?.slice();
+        // Grid dividers keeps every wall on a grid line; only Bento can show a moved one.
+        if (hasMovedWalls(next)) state.ui.interiorCard = 'bento';
+      });
+      return ok(dropped);
     },
 
     mergeCells: (cellIndices: readonly number[]) => {
@@ -88,16 +130,7 @@ export function createCompartmentActions(set: Set, get: Get) {
     splitCompartment: (compartmentId: number) => {
       const { params } = get();
       // Splitting produces individual cells -- validate full grid is viable
-      const result = validateCompartmentSizes(
-        params.width,
-        params.depth,
-        params.wallThickness,
-        params.compartments.cols,
-        params.compartments.rows,
-        params.compartments.thickness,
-        params.gridUnitMm,
-        params.gridUnitMmY
-      );
+      const result = validateParamsCompartments(params);
       if (isErr(result)) return;
 
       set((state) => {
@@ -186,15 +219,9 @@ export function createCompartmentActions(set: Set, get: Get) {
 
       set((state) => {
         pushHistoryEntry(state);
-        const next = prev.slice();
-        while (next.length <= compartmentId) next.push(null);
-        next[compartmentId] = widthU;
-        while (next.length > 0 && next[next.length - 1] === null) next.pop();
         state.params.compartments = {
           ...state.params.compartments,
-          // Reset to undefined when every entry is auto — dropped from
-          // persisted JSON on stringify (same convention as compartmentTexts).
-          labelPlateWidths: next.length > 0 ? next : undefined,
+          labelPlateWidths: withSlot(prev, compartmentId, widthU),
         };
       });
     },
@@ -208,16 +235,9 @@ export function createCompartmentActions(set: Set, get: Get) {
 
       set((state) => {
         pushHistoryEntry(state, { affectsGeometry: false });
-        const next = prev.slice();
-        while (next.length <= compartmentId) next.push(null);
-        next[compartmentId] = icon;
-        while (next.length > 0 && next[next.length - 1] === null) next.pop();
         state.params.compartments = {
           ...state.params.compartments,
-          // Reset to undefined when no compartment carries an icon — dropped
-          // from persisted JSON on stringify (same convention as
-          // compartmentTexts).
-          labelIcons: next.length > 0 ? next : undefined,
+          labelIcons: withSlot(prev, compartmentId, icon),
         };
       });
     },
@@ -250,13 +270,9 @@ export function createCompartmentActions(set: Set, get: Get) {
 
       set((state) => {
         pushHistoryEntry(state);
-        const next = prev.slice();
-        while (next.length <= compartmentId) next.push(null);
-        next[compartmentId] = value;
-        while (next.length > 0 && next[next.length - 1] === null) next.pop();
         state.params.compartments = {
           ...state.params.compartments,
-          floorRaises: next.length > 0 ? next : undefined,
+          floorRaises: withSlot(prev, compartmentId, value),
         };
       });
     },

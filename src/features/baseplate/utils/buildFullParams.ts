@@ -6,14 +6,11 @@
 
 import type {
   CornerCutParams,
-  Drawer,
   DrawerOutline,
-  Layout,
   MagnetAnchor,
   StoredBaseplateParams,
 } from '@/core/types';
-import { DEFAULT_MAGNET_ANCHOR, STACK_SEAM_TRIM_MM, effectiveGridUnitMmY } from '@/core/types';
-import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { DEFAULT_MAGNET_ANCHOR, STACK_SEAM_TRIM_MM } from '@/core/types';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { isSeatedConnectorStyle } from '@/shared/types/bin';
 import { clampCornerCuts, cornerCutVertices } from '@/shared/utils/cornerCutOutline';
@@ -45,8 +42,15 @@ export interface PrintBedMm {
  * Radii beyond this are converted to an outline so the generator's cell
  * classification drops/clips the sockets the arc consumes.
  */
-export function plainRoundingLimit(gridUnitMm: number, minPaddingMm: number): number {
-  return gridUnitMm / 2 + minPaddingMm;
+export function plainRoundingLimit(
+  gridUnitMm: number,
+  gridUnitMmY: number,
+  padding: { left: number; right: number; front: number; back: number }
+): number {
+  return Math.min(
+    gridUnitMm / 2 + Math.min(padding.left, padding.right),
+    gridUnitMmY / 2 + Math.min(padding.front, padding.back)
+  );
 }
 
 /** Geometric ceiling for any corner radius on a totalW × totalD plate. */
@@ -125,7 +129,8 @@ export function hasEffectivePerimeter(
   // only the radius conversion needs resolving.
   if (inputs.outlineOn) return true;
   return (
-    resolveRadiusOutline(stored, inputs.widthMm, inputs.depthMm, gridUnitMm).outline !== undefined
+    resolveRadiusOutline(stored, inputs.widthMm, inputs.depthMm, gridUnitMm, gridUnitMmY)
+      .outline !== undefined
   );
 }
 
@@ -188,14 +193,15 @@ function resolveOutline(
       overhang,
     };
   }
-  return resolveRadiusOutline(stored, widthMm, depthMm, gridUnitMm);
+  return resolveRadiusOutline(stored, widthMm, depthMm, gridUnitMm, gridUnitMmY);
 }
 
 function resolveRadiusOutline(
   stored: StoredBaseplateParams,
   widthMm: number,
   depthMm: number,
-  gridUnitMm: number
+  gridUnitMm: number,
+  gridUnitMmY: number
 ): { outline: DrawerOutline | undefined; paddingOn: boolean; outlineIsCornerRounding?: boolean } {
   // No active drawer shape: corner radii beyond the plain rounding limit become
   // a radius-cut outline, so the generator's cell classification handles the
@@ -211,11 +217,13 @@ function resolveRadiusOutline(
     br: stored.cornerRadius ?? 0,
   };
   const maxRadius = Math.max(radii.tl, radii.tr, radii.bl, radii.br);
-  const minPadding = Math.min(
-    Math.min(stored.paddingLeft, stored.paddingRight),
-    Math.min(stored.paddingFront, stored.paddingBack)
-  );
-  if (maxRadius <= plainRoundingLimit(gridUnitMm, minPadding)) {
+  const limit = plainRoundingLimit(gridUnitMm, gridUnitMmY, {
+    left: stored.paddingLeft,
+    right: stored.paddingRight,
+    front: stored.paddingFront,
+    back: stored.paddingBack,
+  });
+  if (maxRadius <= limit) {
     return { outline: undefined, paddingOn: true };
   }
   const totalW = widthMm + stored.paddingLeft + stored.paddingRight;
@@ -493,61 +501,4 @@ export function buildFullParams(
     ),
   };
   return screwPad !== undefined && screwPad > 0 ? decideScrewPad(params, printBed) : params;
-}
-
-/** The layout fields a plate's screw pad depends on. */
-export type PlateLayout = Pick<
-  Layout,
-  | 'gridUnitMm'
-  | 'gridUnitMmY'
-  | 'magnetAnchor'
-  | 'lowProfileBase'
-  | 'printBedSize'
-  | 'printBedDepth'
-  | 'baseplateParams'
-> & {
-  readonly drawer: Pick<
-    Drawer,
-    | 'width'
-    | 'depth'
-    | 'outline'
-    | 'fractionalEdgeX'
-    | 'fractionalEdgeY'
-    | 'gridShiftX'
-    | 'gridShiftY'
-  >;
-};
-
-/**
- * The mount-down screw pad a layout's plate prints with, decided against the
- * pieces its print bed splits it into, for readouts that need the plate's
- * height without building its params. `lowProfileBase` overrides the layout's,
- * to ask what the plate would be with it toggled.
- */
-export function plateScrewPadMm(
-  layout: PlateLayout,
-  nozzleSizeMm: number,
-  lowProfileBase: boolean | undefined = layout.lowProfileBase
-): number {
-  const stored = layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
-  if (stored.screwHoles?.enabled !== true) return 0;
-  const { drawer } = layout;
-  return (
-    buildFullParams(
-      stored,
-      drawer.width,
-      drawer.depth,
-      layout.gridUnitMm,
-      drawer.fractionalEdgeX ?? 'end',
-      drawer.fractionalEdgeY ?? 'end',
-      nozzleSizeMm,
-      drawer.outline,
-      layout.magnetAnchor,
-      effectiveGridUnitMmY(layout),
-      drawer.gridShiftX ?? 0,
-      drawer.gridShiftY ?? 0,
-      lowProfileBase,
-      { widthMm: layout.printBedSize, depthMm: layout.printBedDepth ?? layout.printBedSize }
-    ).screwPadThicknessMm ?? 0
-  );
 }

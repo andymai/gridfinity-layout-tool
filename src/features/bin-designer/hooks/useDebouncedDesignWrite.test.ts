@@ -1,0 +1,67 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { _resetDesignSaveGate, settleDesignSaves } from './designSaveGate';
+import { useDebouncedDesignWrite } from './useDebouncedDesignWrite';
+
+const write = (saved = true) => vi.fn(async () => saved);
+
+describe('useDebouncedDesignWrite', () => {
+  beforeEach(() => {
+    _resetDesignSaveGate();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it('writes only the last edit, once the delay passes', async () => {
+    const { result } = renderHook(() => useDebouncedDesignWrite(1000));
+    const first = write();
+    const second = write();
+    result.current.schedule(first);
+    result.current.schedule(second);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(second).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledOnce();
+  });
+
+  it('lets the save gate start the waiting write of each kind, and reports a failure', async () => {
+    const bin = renderHook(() => useDebouncedDesignWrite(1000));
+    const mesh = renderHook(() => useDebouncedDesignWrite(1000));
+    const binWrite = write();
+    const meshWrite = write(false);
+    bin.result.current.schedule(binWrite);
+    mesh.result.current.schedule(meshWrite);
+
+    expect(await settleDesignSaves()).toBe(false);
+    expect(binWrite).toHaveBeenCalledOnce();
+    expect(meshWrite).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(binWrite).toHaveBeenCalledOnce();
+  });
+
+  it('counts a write that throws as one that failed', async () => {
+    const { result } = renderHook(() => useDebouncedDesignWrite(1000));
+    result.current.schedule(() => {
+      throw new Error('quota');
+    });
+    expect(await settleDesignSaves()).toBe(false);
+  });
+
+  it('drops a cancelled write, and writes a waiting one when it unmounts', async () => {
+    const { result, unmount } = renderHook(() => useDebouncedDesignWrite(1000));
+    const dropped = write();
+    result.current.schedule(dropped);
+    result.current.cancel();
+    expect(await settleDesignSaves()).toBe(true);
+    expect(dropped).not.toHaveBeenCalled();
+
+    const kept = write();
+    result.current.schedule(kept);
+    unmount();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(kept).toHaveBeenCalledOnce();
+  });
+});

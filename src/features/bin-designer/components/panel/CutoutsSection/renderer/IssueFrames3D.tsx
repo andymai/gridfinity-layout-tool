@@ -8,7 +8,7 @@ import { OffBoardBounds3D } from './OffBoardBounds3D';
 
 interface IssueFrames3DProps {
   readonly cutouts: readonly Cutout[];
-  /** Placed copies a pocket check names: a repeat copy as `${master}::a${i}`. */
+  /** Placed copies a pocket check names: a repeat copy by its `arrayCopyId`. */
   readonly instanceIds: ReadonlySet<string>;
   readonly preview: PreviewMap;
 }

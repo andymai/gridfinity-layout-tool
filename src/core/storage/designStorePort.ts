@@ -16,8 +16,7 @@
  */
 
 import type { Result, StorageError } from '@/core/result';
-import type { DesignId, DesignSlantFacts, DesignSplitGridFacts } from '@/core/types';
-import type { SplitMode } from '@/shared/utils/splitPositions';
+import type { DesignId } from '@/core/types';
 
 /** The slice of a stored design the share/archive flows read back on load. */
 export interface LoadedDesignData {
@@ -34,12 +33,9 @@ export interface LoadedDesignData {
   readonly updatedAt?: string;
 }
 
-/** Bin params a design from outside the app can be stored with, plus the size the registry records. */
+/** Bin params that a design from outside the app can be stored with. */
 export interface PreparedBinParams {
   readonly params: unknown;
-  readonly width: number;
-  readonly depth: number;
-  readonly height: number;
 }
 
 /** What core hands the port to persist a design. */
@@ -70,6 +66,10 @@ export interface DesignSummary {
   readonly updatedAt: string;
   /** Migrated bin params; absent for tool racks, imported meshes and assemblies. */
   readonly params?: unknown;
+  /** Item kind, envelope and structure for non-bin designs (opaque, like `params`). */
+  readonly kind?: string;
+  readonly envelope?: unknown;
+  readonly structure?: unknown;
   readonly thumbnail: string | null;
   /** True when the design came from a community remix by another author. */
   readonly remixed: boolean;
@@ -87,61 +87,6 @@ export interface SavedDesignData {
 }
 
 /**
- * Fractional-edge projection carried on a registry entry — mirrors the shape
- * the feature's `registryEdgeFields` returns so the two can't drift.
- */
-export interface DesignRegistryEdgeFields {
-  readonly fractionalEdgeX?: 'start' | 'end';
-  readonly fractionalEdgeY?: 'start' | 'end';
-  readonly fractionalEdgeManualX?: boolean;
-  readonly fractionalEdgeManualY?: boolean;
-  readonly halfSockets?: boolean;
-}
-
-/**
- * Lightweight registry entry core upserts after restoring a shared design —
- * mirrors the feature's `CustomBinRef` public shape (minus feature-only fields
- * core never sets).
- */
-export interface DesignRegistryEntry extends DesignRegistryEdgeFields {
-  readonly id: DesignId;
-  readonly name: string;
-  readonly width: number;
-  readonly depth: number;
-  readonly height: number;
-  /** Item kind of the design; absent = parametric bin. */
-  readonly kind?: 'importedMesh' | 'assembly';
-  /** Assembled-rise fields — mirror the feature's `CustomBinRef`. */
-  readonly assembledRiseMm?: number;
-  readonly lowProfileRiseDeltaMm?: number;
-  readonly socketless?: boolean;
-  readonly hasLip?: boolean;
-  readonly overhangMm?: {
-    readonly left: number;
-    readonly right: number;
-    readonly front: number;
-    readonly back: number;
-  };
-  readonly slant?: DesignSlantFacts;
-  readonly splitToFitBed?: false;
-  readonly splitGrid?: DesignSplitGridFacts;
-  readonly splitMode?: SplitMode;
-  readonly updatedAt: string;
-}
-
-export type DesignRegistryPlacementFields = Pick<
-  DesignRegistryEntry,
-  | 'assembledRiseMm'
-  | 'lowProfileRiseDeltaMm'
-  | 'socketless'
-  | 'hasLip'
-  | 'slant'
-  | 'splitToFitBed'
-  | 'splitGrid'
-  | 'splitMode'
->;
-
-/**
  * The operations `core/storage` needs from the bin-designer feature.
  * Every method is async so the adapter can lazily `import()` the feature
  * chunk on first use, preserving the code-splitting the old dynamic imports
@@ -156,16 +101,13 @@ export interface DesignStorePort {
     id: DesignId,
     options?: { readonly meshRefs?: boolean }
   ): Promise<Result<LoadedDesignData, StorageError>>;
-  saveDesign(input: SaveDesignInput): Promise<Result<SavedDesignData, StorageError>>;
-  upsertRegistryEntry(entry: DesignRegistryEntry): Promise<Result<void, StorageError>>;
-  registryEdgeFields(params: unknown): Promise<DesignRegistryEdgeFields>;
   /**
-   * How a linked bin stands and leans, from params that may predate current
-   * fields. A slanted design's end support reserves layout cells, sized by its
-   * base as well as its slant, so both are written with the entry, and so is
-   * whether the print list may cut it.
+   * Stores a design and registers it, since the layout reads a linked bin's
+   * palette entry, mesh cache key, height and slant from the registry. A failed
+   * registration is logged, not returned: the design is stored, and the startup
+   * pass registers it later.
    */
-  registryPlacementFields(params: unknown): Promise<DesignRegistryPlacementFields>;
+  saveDesign(input: SaveDesignInput): Promise<Result<SavedDesignData, StorageError>>;
   /**
    * Migrate the params of a design that arrives from outside the app (a layout
    * file, a share) before it is stored, or `null` when they cannot be: such a

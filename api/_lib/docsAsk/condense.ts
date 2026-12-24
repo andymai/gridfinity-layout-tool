@@ -68,6 +68,7 @@ function keptCopy(turn: StoredTurn, door: Door, run: ToolRunner): TurnFields {
     locale: turn.locale,
     ...(turn.command === undefined ? {} : { command: turn.command }),
     ...(turn.photo === undefined ? {} : { photo: turn.photo }),
+    ...(turn.onScreen === undefined ? {} : { onScreen: turn.onScreen }),
     v: TURN_VERSION,
     messages: withoutThinking(compact?.messages ?? turn.messages),
     ...(results !== undefined && results.length > 0 ? { results } : {}),
@@ -132,7 +133,11 @@ export async function condenseChat(input: CondenseInput): Promise<CondenseResult
   const earlier = turns.slice(0, cut);
   const transcript = transcriptOf(
     input.previous?.text ?? null,
-    earlier.map((turn) => ({ messages: rebuild([turn]), command: turn.command }))
+    earlier.map((turn) => ({
+      messages: rebuild([turn]),
+      command: turn.command,
+      onScreen: turn.onScreen,
+    }))
   );
   if (!(await input.budget.reserve(estimateTokens(transcript))))
     return { ok: false, reason: 'resting' };

@@ -5,10 +5,10 @@ import type { BinParams, Cutout, KnifeSpec } from '@/shared/types/bin';
 import {
   DEFAULT_KNIFE_SPEC,
   DEFAULT_POLYGON_SIDES,
-  binDimensions,
   isCradle,
   resolveCutoutLeanDeg,
 } from '@/shared/types/bin';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { visibleMeshImprintCutouts } from '@/shared/generation/meshAsset';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
@@ -29,15 +29,23 @@ import { fingerBottom } from '@/shared/utils/fingerAccess';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { knifeExitSide } from '@/shared/utils/lipGapPlan';
 import { resolveOverhang } from '@/shared/utils/overhang';
+import {
+  isCutoutSocketMode,
+  planCutoutSocketsForParams,
+} from '@/shared/utils/cutoutLabelSocketPlan';
 import { resolveTrapezoidTaper, trapezoidMaxCornerRadius } from '@/shared/utils/cutoutTrapezoid';
 import type { OpenDesign } from './designs';
+import { readRaisedShapes } from './raisedShapes';
 
 // The builder sizes the edge of a split pocket by its shallow side, and gives a cradle
 // plain edges and square ends.
 function optionsOf(
   c: Cutout,
   shallow: number
-): Pick<PocketSummary, 'cornerRadius' | 'chamferWidth' | 'entryProfile' | 'keepApart' | 'finger'> {
+): Pick<
+  PocketSummary,
+  'cornerRadius' | 'chamferWidth' | 'entryProfile' | 'keepApart' | 'finger' | 'labelMode'
+> {
   const radius = isCradle(c) ? 0 : bounded(cutRadius(c), 0, 10_000);
   const chamfer = bounded(entryChamferWidth({ ...c, cutDepth: shallow }), 0, 10_000);
   const finger = fingerBottom(c);
@@ -46,6 +54,7 @@ function optionsOf(
     ...(chamfer > 0 ? { chamferWidth: chamfer, entryProfile: cutoutEntryProfile(c) } : {}),
     ...(typeof c.keepApart === 'boolean' ? { keepApart: c.keepApart } : {}),
     ...(finger === null ? {} : { finger }),
+    ...(isCutoutSocketMode(c) ? { labelMode: 'socket' as const } : {}),
   };
 }
 
@@ -288,6 +297,25 @@ function pocketsOf(
 }
 
 /**
+ * Each pocket in socket mode with what the worker's socket plan cuts for it: the reason when it
+ * cuts no socket, and the text of a repeat's one shared plate.
+ */
+function withSockets(pockets: PocketSummary[], params: BinParams): PocketSummary[] {
+  if (!pockets.some((p) => p.labelMode === 'socket')) return pockets;
+  const { innerW, innerD } = cutoutInterior(params);
+  const plan = planCutoutSocketsForParams(params, innerW, innerD, binDimensions(params).wallHeight);
+  const skipped = new Map(plan.skipped.map((skip) => [skip.cutoutId, skip.reason]));
+  const plates = new Map(plan.sockets.map((socket) => [socket.cutoutId, socket.text]));
+  return pockets.map((p) => {
+    if (p.labelMode !== 'socket') return p;
+    const reason = skipped.get(p.id);
+    if (reason !== undefined) return { ...p, socketSkipped: reason };
+    const text = p.repeat === null ? undefined : plates.get(p.id);
+    return text === undefined ? p : { ...p, plateText: text.slice(0, CUTOUT_READER_LIMITS.LABEL) };
+  });
+}
+
+/**
  * Each pocket with the walls that the builder's own channel plan opens for it.
  * A channel names its pocket and not the copy, and a repeat can turn each copy,
  * so each channel goes to the copy whose middle it starts at.
@@ -346,12 +374,13 @@ const bytes = (value: unknown): number => new TextEncoder().encode(JSON.stringif
 // last pockets go until the read fits, and the total still counts them all.
 function withinBudget(data: ReadMyCutoutsData): ReadMyCutoutsData {
   let fitted = data;
-  while (fitted.cutouts !== null && fitted.cutouts.pockets.length > 0) {
-    if (bytes(fitted) <= DESIGN_READER_LIMITS.BYTES) break;
-    fitted = {
-      ...fitted,
-      cutouts: { ...fitted.cutouts, pockets: fitted.cutouts.pockets.slice(0, -1) },
-    };
+  while (bytes(fitted) > DESIGN_READER_LIMITS.BYTES) {
+    const { raised, cutouts } = fitted;
+    if (raised !== undefined && raised.shapes.length > 0) {
+      fitted = { ...fitted, raised: { ...raised, shapes: raised.shapes.slice(0, -1) } };
+    } else if (cutouts !== null && cutouts.pockets.length > 0) {
+      fitted = { ...fitted, cutouts: { ...cutouts, pockets: cutouts.pockets.slice(0, -1) } };
+    } else break;
   }
   return fitted;
 }
@@ -362,16 +391,21 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
   if (open.params === undefined || open.board === undefined) {
     return { cutouts: null, missing: 'notBin' };
   }
-  // The pockets of a bin that is not solid stay stored, but the print has none.
-  if (!open.board.solid) return { cutouts: null, missing: 'notSolid' };
   const params = open.params as BinParams;
+  const raised = readRaisedShapes(params, isCutout);
+  const withRaised = raised === undefined ? {} : { raised };
+  // The pockets of a bin that is not solid stay stored, but the print has none.
+  if (!open.board.solid) return withinBudget({ cutouts: null, missing: 'notSolid', ...withRaised });
   const cutouts = listOf(params.cutouts).filter(isCutout);
   let pockets: PocketSummary[];
   let fillMm: number | null;
   const tapered = taperedWalls(params);
   try {
     fillMm = cutoutDepthFrame(params).fillDepthMm;
-    pockets = withOpenSides(pocketsOf(params, cutouts, fillMm, tapered), params);
+    pockets = withSockets(
+      withOpenSides(pocketsOf(params, cutouts, fillMm, tapered), params),
+      params
+    );
   } catch {
     fillMm = null;
     pockets = cutouts.map((cutout) => pocketOf(cutout, stored(cutout, null, tapered)));
@@ -389,5 +423,7 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
       pockets: pockets.slice(0, CUTOUT_READER_LIMITS.POCKETS),
     },
     missing: null,
+    ...(open.pocketScreen === undefined ? {} : { screen: open.pocketScreen }),
+    ...withRaised,
   });
 }

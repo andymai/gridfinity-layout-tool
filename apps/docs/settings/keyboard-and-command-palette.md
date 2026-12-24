@@ -25,7 +25,7 @@ Do you know what you want to do, but not where the button is? Press <kbd>Ctrl</k
 2. Click the grid or an empty part of the page, so that no text field has the focus.
 3. Press <kbd>Ctrl</kbd>+<kbd>K</kbd>, or <kbd>Cmd</kbd>+<kbd>K</kbd> on a Mac.
 
-The palette works in the layout editor on a computer or a tablet. It doesn't open in the bin designer, in the baseplate generator, or on a phone.
+The palette works in the layout editor on a computer or a tablet. It also opens in the bin designer, with only the commands that work there, such as <Ui k="binDesigner.settingsSync.title" />. It doesn't open in the baseplate generator or on a phone.
 
 <Screenshot id="settings-keyboard-palette" alt="The command palette open over the layout editor, with the search box, the Recent group and the command groups below it." spec="Layout editor, desktop, a sample layout with two bins selected. Press Ctrl+K. Do not type a query. Show the whole palette with the Recent group, the first command groups and the footer with the key hints." />
 

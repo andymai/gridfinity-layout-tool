@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { DesignListDialog } from '@/features/bin-designer/components/DesignListDialog';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
@@ -45,6 +45,7 @@ describe('DesignListDialog', () => {
       params: { ...DEFAULT_BIN_PARAMS },
       currentDesignId: 'design-1',
       designName: 'Tool Holder',
+      itemKind: 'bin',
     });
 
     // Set up the mock for listDesigns
@@ -444,10 +445,71 @@ describe('DesignListDialog', () => {
   it('closes on backdrop click', async () => {
     render(<DesignListDialog open={true} onClose={onClose} />);
 
-    // Click the backdrop (role="presentation") directly, not the dialog
-    fireEvent.click(screen.getByRole('presentation'));
+    fireEvent.click(screen.getByTestId('dialog-overlay'));
 
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('hands the selected bins to the copy of settings', async () => {
+    render(<DesignListDialog open={true} onClose={onClose} />);
+    await screen.findByText('Screw Bin');
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy settings' }));
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(useDesignerStore.getState().ui.settingsSyncTargets?.toSorted()).toEqual(
+      mockDesigns.map((design) => String(design.id)).toSorted()
+    );
+    useDesignerStore.getState().setSettingsSyncTargets(null);
+  });
+
+  it('copies the settings of the design whose menu is open', async () => {
+    render(<DesignListDialog open={true} onClose={onClose} />);
+    await screen.findByText('Screw Bin');
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Screw Bin' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Copy settings' }));
+    expect(onClose).toHaveBeenCalledOnce();
+    const { ui, setSettingsSyncTargets } = useDesignerStore.getState();
+    expect(ui.settingsSyncTargets).toEqual([]);
+    expect(ui.settingsSyncAsked).toEqual({
+      sourceId: mockDesigns.find((design) => design.name === 'Screw Bin')?.id,
+      ticked: null,
+    });
+    setSettingsSyncTargets(null);
+  });
+
+  it('closes only the tag dialog on the first Escape', async () => {
+    render(<DesignListDialog open={true} onClose={onClose} />);
+    await screen.findByText('Screw Bin');
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tag' }));
+    expect(screen.getByRole('dialog', { name: /^Add tags to/ })).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: /^Add tags to/ })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('saved designs export offers mesh formats for a multi-selection', async () => {
+    render(<DesignListDialog open={true} onClose={onClose} />);
+    await screen.findByText('Screw Bin');
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Export 2 designs' });
+    expect(await within(dialog).findByText('Screw Bin')).toBeInTheDocument();
+    const formats = within(dialog).getByRole('radiogroup', { name: 'Format' });
+    const names = within(formats).getAllByRole('radio');
+    expect(names.map(({ textContent }) => textContent)).toEqual(['3MF', 'STL', 'STEP', 'JSON']);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog', { name: 'Export 2 designs' })).toBeNull();
+    expect(screen.getByText('2 selected')).toBeInTheDocument();
   });
 
   it('closes on close button click', async () => {
@@ -459,15 +521,11 @@ describe('DesignListDialog', () => {
   });
 
   it('renders isometric SVG thumbnails for designs', async () => {
-    const { container } = render(<DesignListDialog open={true} onClose={onClose} />);
+    render(<DesignListDialog open={true} onClose={onClose} />);
+    await screen.findByText('Screw Bin');
 
-    await waitFor(() => {
-      expect(screen.getByText('Screw Bin')).toBeInTheDocument();
-    });
-
-    // The new UI uses SVG isometric thumbnails instead of img tags
-    const svgThumbnails = container.querySelectorAll('svg[aria-hidden="true"]');
-    expect(svgThumbnails.length).toBeGreaterThan(0);
+    const thumbnails = screen.getByRole('listbox').querySelectorAll('svg[aria-hidden="true"]');
+    expect(thumbnails.length).toBeGreaterThan(0);
   });
 
   it('shows design dimensions in list', async () => {
@@ -514,6 +572,27 @@ describe('DesignListDialog', () => {
     const contentWrapper = dialog.querySelector('[aria-busy]');
     expect(contentWrapper).toHaveClass('flex', 'flex-col');
     expect(contentWrapper).not.toHaveClass('overflow-hidden');
+  });
+
+  it('offers set as default for new bins only while a bin is open', async () => {
+    useDesignerStore.setState({ itemKind: 'toolRack' });
+    const { unmount } = render(<DesignListDialog open={true} onClose={onClose} />);
+    await waitFor(() => {
+      expect(screen.getByText('Tool Holder')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^More options/ }));
+    expect(screen.getByRole('menuitem', { name: 'Set as default for new bins' })).toBeDisabled();
+    unmount();
+
+    useDesignerStore.setState({ itemKind: 'bin' });
+    render(<DesignListDialog open={true} onClose={onClose} />);
+    await waitFor(() => {
+      expect(screen.getByText('Tool Holder')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^More options/ }));
+    expect(
+      screen.getByRole('menuitem', { name: 'Set as default for new bins' })
+    ).not.toBeDisabled();
   });
 
   describe('Import flow', () => {

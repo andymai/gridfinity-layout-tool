@@ -50,10 +50,13 @@ export const SETTINGS_TABS = [
   'privacy',
   'storage',
   'exports',
-  'integrations',
   'labs',
 ] as const;
 export type SettingsCatalogTab = (typeof SETTINGS_TABS)[number];
+
+/** Where the card groups a setting: the Settings tabs in their order, then the layout editor's sidebar. */
+export const CATALOG_PLACES = [...SETTINGS_TABS, 'layout'] as const;
+export type CatalogPlace = (typeof CATALOG_PLACES)[number];
 
 interface CatalogEntryBase {
   readonly path: string;
@@ -64,8 +67,6 @@ interface CatalogEntryBase {
   readonly previewable: boolean;
   /** What the setting does, when its name does not say it, for the tool's description. */
   readonly about?: string;
-  /** A name that its control shows untranslated, such as a site's, which the card shows over `label`. */
-  readonly name?: string;
 }
 
 interface UserSettingEntry extends CatalogEntryBase {
@@ -109,19 +110,9 @@ export type SettingsCatalogEntry =
       readonly takes: string;
     })
   /** Kept in the Labs store, not `UserSettings`, and labelled with its feature card's name. */
-  | (CatalogEntryBase & { readonly kind: 'labsFeature'; readonly feature: FeatureId });
-
-// DEFAULT_STL_SEARCH_SITES, which the agent server bundle may not import from the store.
-const stlSearchSite = <Id extends string>(id: Id, name: string) =>
-  ({
-    path: `stlSearchSites.${id}.enabled`,
-    kind: 'boolean',
-    tab: 'integrations',
-    label: 'settings.stlSearch',
-    name,
-    previewable: false,
-    about: `true lists ${name} in the STL search`,
-  }) as const;
+  | (CatalogEntryBase & { readonly kind: 'labsFeature'; readonly feature: FeatureId })
+  /** Kept in the half-grid store, and switched in the layout editor's sidebar, not in Settings. */
+  | (Omit<UserSettingEntry, 'tab'> & { readonly kind: 'halfGridMode'; readonly tab: 'layout' });
 
 export const SETTINGS_CATALOG = [
   {
@@ -432,6 +423,19 @@ export const SETTINGS_CATALOG = [
     about: 'in mm',
   },
   {
+    path: 'printSettings.maxPrintHeightMm',
+    kind: 'number',
+    min: PRINT_SETTINGS_CONSTRAINTS.MAX_PRINT_HEIGHT_MIN,
+    max: PRINT_SETTINGS_CONSTRAINTS.MAX_PRINT_HEIGHT_MAX,
+    // The controls step by 10 mm but take any whole mm typed, such as 256.
+    step: 1,
+    tab: 'print',
+    label: 'baseplate.maxPrintHeight',
+    previewable: false,
+    about:
+      "the printer's build height in mm; it caps how many plates a stacked baseplate print puts in one tower",
+  },
+  {
     path: 'splitMode',
     kind: 'enum',
     values: ['equal', 'gridLines'],
@@ -441,9 +445,6 @@ export const SETTINGS_CATALOG = [
     previewable: false,
     about: 'how a bin larger than the print bed is cut',
   },
-  stlSearchSite('printables', 'Printables'),
-  stlSearchSite('makerworld', 'MakerWorld'),
-  stlSearchSite('thangs', 'Thangs'),
   {
     path: 'labs.show_generation_perf',
     kind: 'labsFeature',
@@ -468,12 +469,31 @@ export const SETTINGS_CATALOG = [
     previewable: false,
     about: 'what each bin holds, found in any layout from the command palette',
   },
+  {
+    path: 'labs.model_editing',
+    kind: 'labsFeature',
+    feature: 'model_editing',
+    tab: 'labs',
+    previewable: false,
+    about: 'parts of a bin named and selected in the 3D view of the bin designer',
+  },
+  {
+    path: 'halfGridMode',
+    kind: 'halfGridMode',
+    tab: 'layout',
+    label: 'sidebar.halfBinMode',
+    previewable: false,
+    about:
+      'half-unit steps for the size and place of each bin in the layout editor; it stays on while a bin on the grid has a half-unit size or place',
+  },
 ] as const satisfies readonly SettingsCatalogEntry[];
 
 type CatalogEntries = (typeof SETTINGS_CATALOG)[number];
 export type AppearanceSetting = CatalogEntries['path'];
 export type PreviewableSetting = Extract<CatalogEntries, { readonly previewable: true }>['path'];
 export type LabsSetting = Extract<CatalogEntries, { readonly kind: 'labsFeature' }>['path'];
+export type HalfGridSetting = Extract<CatalogEntries, { readonly kind: 'halfGridMode' }>['path'];
+export const HALF_GRID_SETTING: HalfGridSetting = 'halfGridMode';
 
 export const APPEARANCE_SETTINGS = SETTINGS_CATALOG.map((entry) => entry.path) as [
   AppearanceSetting,
@@ -501,7 +521,10 @@ export const labsFeatureOf = (path: LabsSetting): FeatureId => {
 export const SPACE_MOUSE_PREFIX = 'spaceMouse.';
 type SpaceMouseEntries = Extract<CatalogEntries, { readonly path: `spaceMouse.${string}` }>;
 export type SpaceMouseSetting = SpaceMouseEntries['path'];
-export type UserSettingsPath = Exclude<AppearanceSetting, SpaceMouseSetting | LabsSetting>;
+export type UserSettingsPath = Exclude<
+  AppearanceSetting,
+  SpaceMouseSetting | LabsSetting | HalfGridSetting
+>;
 export type SpaceMouseCatalogValues = {
   readonly [E in SpaceMouseEntries as E['path']]: E extends { readonly kind: 'number' }
     ? number
@@ -512,22 +535,19 @@ export const isSpaceMouseSetting = (path: string): path is SpaceMouseSetting =>
   path.startsWith(SPACE_MOUSE_PREFIX);
 
 export const USER_SETTINGS_PATHS = APPEARANCE_SETTINGS.filter(
-  (path): path is UserSettingsPath => !isSpaceMouseSetting(path) && !isLabsSetting(path)
+  (path): path is UserSettingsPath =>
+    !isSpaceMouseSetting(path) && !isLabsSetting(path) && path !== HALF_GRID_SETTING
 );
 export const SPACE_MOUSE_SETTINGS = APPEARANCE_SETTINGS.filter(isSpaceMouseSetting);
 
-/** The catalog's values by path. A site that the STL search list lacks reads undefined. */
 export type UserCatalogValues = {
   readonly [P in UserSettingsPath]: P extends keyof UserSettings
     ? UserSettings[P]
     : P extends `printSettings.${infer K extends keyof UserSettings['printSettings']}`
       ? UserSettings['printSettings'][K]
-      : boolean | undefined;
+      : never;
 };
 export type CatalogValues = UserCatalogValues & SpaceMouseCatalogValues;
-
-const SITE_PATH = /^stlSearchSites\.(.+)\.enabled$/;
-const siteIdOf = (path: string): string | null => SITE_PATH.exec(path)?.[1] ?? null;
 
 const settingKeyOf = (path: UserSettingsPath): keyof UserSettings =>
   path.split('.')[0] as keyof UserSettings;
@@ -538,15 +558,7 @@ export const CATALOG_KEYS: readonly (keyof UserSettings)[] = [
 
 function userCatalogValues(settings: UserSettings): UserCatalogValues {
   return Object.fromEntries(
-    USER_SETTINGS_PATHS.map((path) => {
-      const site = siteIdOf(path);
-      return [
-        path,
-        site === null
-          ? catalogSettingOf(settings, path)
-          : settings.stlSearchSites.find((candidate) => candidate.id === site)?.enabled,
-      ];
-    })
+    USER_SETTINGS_PATHS.map((path) => [path, catalogSettingOf(settings, path)])
   ) as UserCatalogValues;
 }
 
@@ -555,34 +567,20 @@ export const catalogValues = (
   spaceMouse: SpaceMouseCatalogValues
 ): CatalogValues => ({ ...userCatalogValues(settings), ...spaceMouse });
 
-/**
- * The settings write that gives each path of `values` its value. A site is found by its id.
- * A nested path writes its whole parent object, built on `settings`. SpaceMouse paths are
- * left out: they belong to their own store.
- */
 export function catalogPatch(
   settings: UserSettings,
   values: Partial<Record<AppearanceSetting, unknown>>
 ): Partial<UserSettings> {
   const current = userCatalogValues(settings);
   const patch: Record<string, unknown> = {};
-  let sites = settings.stlSearchSites;
   for (const path of USER_SETTINGS_PATHS) {
     const value = values[path];
     if (!Object.hasOwn(values, path) || value === current[path]) continue;
-    const site = siteIdOf(path);
-    if (site === null) {
-      const [head, leaf] = path.split('.') as [keyof UserSettings, string | undefined];
-      patch[head] =
-        leaf === undefined
-          ? value
-          : { ...((patch[head] ?? settings[head]) as object), [leaf]: value };
-    } else if (typeof value === 'boolean' && current[path] !== undefined) {
-      sites = sites.map((candidate) =>
-        candidate.id === site ? { ...candidate, enabled: value } : candidate
-      );
-      patch.stlSearchSites = sites;
-    }
+    const [head, leaf] = path.split('.') as [keyof UserSettings, string | undefined];
+    patch[head] =
+      leaf === undefined
+        ? value
+        : { ...((patch[head] ?? settings[head]) as object), [leaf]: value };
   }
   return patch;
 }
@@ -629,6 +627,7 @@ export function catalogTakes(entry: SettingsCatalogEntry): string {
     }
     case 'boolean':
     case 'labsFeature':
+    case 'halfGridMode':
       return 'true or false';
     case 'string':
       return entry.nullable ? `${entry.takes}, or null` : entry.takes;

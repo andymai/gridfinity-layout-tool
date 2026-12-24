@@ -1,6 +1,7 @@
 import { memo, useState, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useInteractionStore, useSettingsStore } from '@/core/store';
+import { useBinPulsing } from '@/core/store/binPulse';
 import { useResponsive } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
 import { getCellSizeY, DEFAULT_CATEGORY_COLOR } from '@/core/constants';
@@ -19,6 +20,9 @@ import { calculateBinText } from './calculateBinText';
 import { BinBadge } from './BinBadge';
 import { BinCornerBadges } from './BinCornerBadges';
 import { BinOverhangExtension } from './BinOverhangExtension';
+import { BinShapeFill } from '@/shared/components/BinShapeFill';
+import { binVisualStyles } from './binVisualStyles';
+import { binShapeOutline } from '@/shared/utils/binShapeOutline';
 import { ICON_PATHS, WARNING_ICON } from './binConstants';
 import type { BinProps } from './binPropsAreEqual';
 import { binPropsAreEqual } from './binPropsAreEqual';
@@ -122,6 +126,7 @@ function BinComponent({
   );
   const restingHeight = formatHeightUnits(restingZ);
   const slantSide = useLayoutStore((s) => (isGhost ? null : placedSlant(bin, s.layout)?.plan.side));
+  const pulsing = useBinPulsing(bin.id) && !isGhost;
   const slantNeedsAttention = useLayoutStore(
     (state) => !isGhost && getSlantIssues(state.layout, riseKey).has(bin.id)
   );
@@ -167,11 +172,17 @@ function BinComponent({
     gridRowSpan,
     binPixelWidth,
     binPixelHeight,
-    binPixelMin,
     needsCustomSizing,
     offsetX,
     offsetY,
   } = layoutCalcs;
+
+  // A custom shape draws its own outline, and its label and badges sit in its
+  // largest rectangle, which can be smaller than the bin's box.
+  const shape = useMemo(() => binShapeOutline(bin), [bin]);
+  const contentWidth = (shape?.content.width ?? 100) / 100;
+  const contentDepth = (shape?.content.height ?? 100) / 100;
+  const contentPixelMin = Math.min(binPixelWidth * contentWidth, binPixelHeight * contentDepth);
 
   const hasNotes = bin.notes.trim().length > 0;
   const hasCustomProps =
@@ -184,15 +195,25 @@ function BinComponent({
   const textCalcs = useMemo(
     () =>
       calculateBinText({
-        binPixelMin,
-        binPixelWidth,
-        binPixelHeight,
-        binDepth: bin.depth,
-        binWidth: bin.width,
+        binPixelMin: contentPixelMin,
+        binPixelWidth: binPixelWidth * contentWidth,
+        binPixelHeight: binPixelHeight * contentDepth,
+        binDepth: bin.depth * contentDepth,
+        binWidth: bin.width * contentWidth,
         label: bin.label,
         dimensionsText,
       }),
-    [binPixelMin, binPixelWidth, binPixelHeight, bin.depth, bin.width, bin.label, dimensionsText]
+    [
+      contentPixelMin,
+      binPixelWidth,
+      binPixelHeight,
+      contentWidth,
+      contentDepth,
+      bin.depth,
+      bin.width,
+      bin.label,
+      dimensionsText,
+    ]
   );
 
   const {
@@ -216,10 +237,10 @@ function BinComponent({
       .join('\n') || undefined;
 
   // Visibility thresholds (depends on isGhost which changes frequently)
-  const showAnyText = binPixelMin >= 24 && !isGhost;
+  const showAnyText = contentPixelMin >= 24 && !isGhost;
   // Badges need more space than text - hide on very small bins, use smaller icons on medium bins
-  const showBadges = binPixelMin >= 36 && !isGhost;
-  const useSmallBadges = binPixelMin < 56;
+  const showBadges = contentPixelMin >= 36 && !isGhost;
+  const useSmallBadges = contentPixelMin < 56;
 
   const bgColor = category?.color || DEFAULT_CATEGORY_COLOR;
   const textColors = getBinTextColors(bgColor);
@@ -238,145 +259,21 @@ function BinComponent({
     );
   }, [distinguishByPattern, isGhost, categoryId, bgColor]);
 
-  const visualStyles = useMemo(() => {
-    let boxShadow = 'var(--shadow-sm)';
-    if (isGhost) {
-      boxShadow = 'none';
-    } else if (isSelected && isFocused) {
-      boxShadow =
-        '0 0 0 2px var(--selection-ring), 0 0 0 4px #3b82f6, 0 0 20px var(--selection-glow), var(--shadow-lg)';
-    } else if (isSelected) {
-      boxShadow =
-        '0 0 0 2px var(--selection-ring), 0 0 20px var(--selection-glow), var(--shadow-lg)';
-    } else if (isFocused) {
-      boxShadow = '0 0 0 2px #3b82f6, var(--shadow-md)';
-    } else if (isCategoryHighlighted) {
-      boxShadow = '0 0 0 2px var(--color-accent), 0 0 12px rgba(34, 197, 94, 0.4)';
-    } else if (isRowColHighlighted) {
-      boxShadow = '0 0 0 2px var(--selection-ring), 0 0 12px var(--selection-glow)';
-    }
-
-    let opacity = 1;
-    if (isGhost) opacity = 0.3;
-    else if (isBeingDragged) opacity = 0.5;
-    else if (isAnyCategoryHighlighted && !isCategoryHighlighted) opacity = 0.4;
-    else if (isAnyRowColHighlighted && !isRowColHighlighted) opacity = 0.6;
-
-    let zIndex = 10;
-    if (isGhost) zIndex = 5;
-    else if (isSelected) zIndex = 40;
-    else if (isHovered) zIndex = 30;
-    else if (isCategoryHighlighted || isRowColHighlighted) zIndex = 15;
-
-    return {
-      boxShadow,
-      opacity,
-      zIndex,
-      transform: !isGhost && isSelected ? 'scale(1.01)' : ('none' as const),
-    };
-  }, [
+  const visualStyles = binVisualStyles({
     isGhost,
     isSelected,
     isFocused,
+    isHovered,
+    isBeingDragged,
     isCategoryHighlighted,
     isRowColHighlighted,
-    isBeingDragged,
     isAnyCategoryHighlighted,
     isAnyRowColHighlighted,
-    isHovered,
-  ]);
+  });
+  const shapeStroke = visualStyles.shapeStroke;
 
-  return (
-    <div
-      data-bin-id={bin.id}
-      className={`relative flex flex-col items-center justify-center ${
-        isSelected && !isGhost ? 'animate-settle-in' : ''
-      }`}
-      style={{
-        gridColumn: `${gridCol} / span ${gridColSpan}`,
-        gridRow: `${gridRowStart} / span ${gridRowSpan}`,
-        // Only transition visual properties, not positioning (causes bounce on grid line crossing)
-        transition: 'opacity 150ms, box-shadow 150ms, transform 150ms',
-        // Override size and position when drawer has fractional dimensions (different row/column sizes)
-        ...(needsCustomSizing
-          ? {
-              width: binPixelWidth,
-              height: binPixelHeight,
-              marginLeft: offsetX,
-              marginTop: offsetY,
-            }
-          : {}),
-        backgroundColor: bgColor,
-        ...(categoryPattern ?? {}),
-        borderRadius: 'var(--radius-sm)',
-        border: isSelected ? 'none' : '1px solid var(--border-on-color)',
-        cursor: isGhost ? 'default' : 'grab',
-        touchAction: 'none',
-        WebkitTouchCallout: 'none',
-        WebkitUserSelect: 'none',
-        userSelect: 'none',
-        pointerEvents: isGhost || isBeingDragged ? 'none' : 'auto',
-        opacity: visualStyles.opacity,
-        zIndex: visualStyles.zIndex,
-        boxShadow: visualStyles.boxShadow,
-        transform: visualStyles.transform,
-        // Allow resize handles to extend outside bin (text constrained by whitespace-nowrap and sizing)
-        overflow: 'visible',
-        minWidth: 0,
-        minHeight: 0,
-      }}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
-      onContextMenu={handleContextMenu}
-      onDoubleClick={(e) => {
-        if (isGhost) return;
-        e.preventDefault();
-        e.stopPropagation();
-        // Select the bin if not selected and show quick label popover
-        if (!isSelected) {
-          setSelectedBin(bin.id);
-        }
-        showQuickLabel(bin.id);
-      }}
-      onMouseEnter={() => !isTouchDevice && setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onFocus={() => !isGhost && setFocusedBin(bin.id)}
-      onBlur={() => isFocused && setFocusedBin(null)}
-      role="button"
-      aria-label={
-        t('grid.bin.ariaLabel', { width: bin.width, depth: bin.depth }) +
-        (bin.label !== '' ? t('grid.bin.ariaLabelLabeled', { label: bin.label }) : '') +
-        (category ? t('grid.bin.ariaLabelCategory', { category: category.name }) : '') +
-        (restingZ > 0 ? t('grid.bin.ariaLabelRestsAt', { height: restingHeight }) : '') +
-        (unevenlySupported ? t('grid.bin.ariaLabelUneven') : '') +
-        (isLocked ? t('grid.bin.ariaLabelLocked') : '') +
-        (slantSide
-          ? t('grid.bin.ariaLabelSlant', { side: t(`binDesigner.overhang.side.${slantSide}`) })
-          : '') +
-        (slantNeedsAttention ? t('grid.bin.ariaLabelSlantIssue') : '')
-      }
-      aria-pressed={isSelected}
-      tabIndex={isGhost ? -1 : 0}
-      title={isGhost ? undefined : binTitle}
-    >
-      {/* Overhang extension — drawn behind the bin's own fill so only the
-          extended slice shows; never affects the interactive box. */}
-      {!isGhost && (
-        <BinOverhangExtension
-          bin={bin}
-          drawer={drawer}
-          cellSize={cellSize}
-          cellSizeY={cellSizeY}
-          gap={gap}
-          color={bgColor}
-          patternStyle={categoryPattern}
-          showSocketEdge={isSelected || isHovered}
-          socketEdgeColor={textColors.secondary}
-        />
-      )}
-
+  const binContent = (
+    <>
       {restingZ > 0 && !isGhost && (
         <div
           data-testid="resting-badge"
@@ -492,6 +389,127 @@ function BinComponent({
           )}
         </div>
       )}
+    </>
+  );
+
+  return (
+    <div
+      data-bin-id={bin.id}
+      className={`relative flex flex-col items-center justify-center ${
+        isSelected && !isGhost ? 'animate-settle-in' : ''
+      }`}
+      style={{
+        gridColumn: `${gridCol} / span ${gridColSpan}`,
+        gridRow: `${gridRowStart} / span ${gridRowSpan}`,
+        // Only transition visual properties, not positioning (causes bounce on grid line crossing)
+        transition: 'opacity 150ms, box-shadow 150ms, transform 150ms',
+        // Override size and position when drawer has fractional dimensions (different row/column sizes)
+        ...(needsCustomSizing
+          ? {
+              width: binPixelWidth,
+              height: binPixelHeight,
+              marginLeft: offsetX,
+              marginTop: offsetY,
+            }
+          : {}),
+        backgroundColor: shape ? 'transparent' : bgColor,
+        ...(shape ? {} : (categoryPattern ?? {})),
+        borderRadius: 'var(--radius-sm)',
+        border: shape || isSelected ? 'none' : '1px solid var(--border-on-color)',
+        cursor: isGhost ? 'default' : 'grab',
+        touchAction: 'none',
+        WebkitTouchCallout: 'none',
+        WebkitUserSelect: 'none',
+        userSelect: 'none',
+        pointerEvents: shape || isGhost || isBeingDragged ? 'none' : 'auto',
+        opacity: visualStyles.opacity,
+        zIndex: visualStyles.zIndex,
+        boxShadow: shape ? 'none' : visualStyles.boxShadow,
+        transform: visualStyles.transform,
+        // Allow resize handles to extend outside bin (text constrained by whitespace-nowrap and sizing)
+        overflow: 'visible',
+        minWidth: 0,
+        minHeight: 0,
+      }}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+      onContextMenu={handleContextMenu}
+      onDoubleClick={(e) => {
+        if (isGhost) return;
+        e.preventDefault();
+        e.stopPropagation();
+        // Select the bin if not selected and show quick label popover
+        if (!isSelected) {
+          setSelectedBin(bin.id);
+        }
+        showQuickLabel(bin.id);
+      }}
+      onMouseEnter={() => !isTouchDevice && setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => !isGhost && setFocusedBin(bin.id)}
+      onBlur={() => isFocused && setFocusedBin(null)}
+      role="button"
+      aria-label={
+        t('grid.bin.ariaLabel', { width: bin.width, depth: bin.depth }) +
+        (bin.label !== '' ? t('grid.bin.ariaLabelLabeled', { label: bin.label }) : '') +
+        (category ? t('grid.bin.ariaLabelCategory', { category: category.name }) : '') +
+        (restingZ > 0 ? t('grid.bin.ariaLabelRestsAt', { height: restingHeight }) : '') +
+        (unevenlySupported ? t('grid.bin.ariaLabelUneven') : '') +
+        (isLocked ? t('grid.bin.ariaLabelLocked') : '') +
+        (slantSide
+          ? t('grid.bin.ariaLabelSlant', { side: t(`binDesigner.overhang.side.${slantSide}`) })
+          : '') +
+        (slantNeedsAttention ? t('grid.bin.ariaLabelSlantIssue') : '')
+      }
+      aria-pressed={isSelected}
+      tabIndex={isGhost ? -1 : 0}
+      title={isGhost ? undefined : binTitle}
+    >
+      {shape && (
+        <BinShapeFill
+          shape={shape}
+          color={bgColor}
+          patternStyle={categoryPattern}
+          stroke={shapeStroke.stroke}
+          strokeWidth={shapeStroke.width}
+          glow={shapeStroke.glow}
+          interactive={!isGhost && !isBeingDragged}
+          pulse={pulsing}
+        />
+      )}
+      {pulsing && !shape && (
+        <div
+          aria-hidden="true"
+          data-bin-pulse
+          className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] animate-bin-pulse"
+        />
+      )}
+
+      {/* Overhang extension — drawn behind the bin's own fill so only the
+          extended slice shows; never affects the interactive box. */}
+      {!isGhost && (
+        <BinOverhangExtension
+          bin={bin}
+          drawer={drawer}
+          cellSize={cellSize}
+          cellSizeY={cellSizeY}
+          gap={gap}
+          color={bgColor}
+          patternStyle={categoryPattern}
+          showSocketEdge={isSelected || isHovered}
+          socketEdgeColor={textColors.secondary}
+        />
+      )}
+
+      {shape ? (
+        <div className="flex flex-col items-center justify-center" style={shape.contentBox}>
+          {binContent}
+        </div>
+      ) : (
+        binContent
+      )}
 
       {/* Resize handles - only for single selected bin, not during multi-select */}
       {/* Touch targets are 44px (Apple HIG minimum) with smaller visual indicators */}
@@ -499,6 +517,7 @@ function BinComponent({
       {isSelected &&
         !isGhost &&
         !isLocked &&
+        !shape &&
         !isMultiSelect &&
         (!interaction ||
           (interaction.type === 'resize' && interaction.binIds.includes(bin.id))) && (
@@ -515,6 +534,7 @@ function BinComponent({
       {!isSelected &&
         !isGhost &&
         !isLocked &&
+        !shape &&
         isHovered &&
         !isTouchDevice &&
         !interaction &&

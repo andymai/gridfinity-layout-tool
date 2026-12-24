@@ -117,18 +117,6 @@ export interface PendingDeleteWarningState {
   readonly onCancel: () => void;
 }
 
-/** State for the create design dialog */
-export interface PendingCreateDesignState {
-  /** Bin to create design from */
-  readonly binId: BinId;
-  /** Default name (dimension-based) */
-  readonly defaultName: string;
-  /** Bin label if present (for optional use) */
-  readonly binLabel?: string;
-  /** Bin dimensions */
-  readonly dimensions: SyncableDimensions;
-}
-
 /** State for the designer-updated notification dialog */
 export interface PendingDesignerUpdatedState {
   /** Layout bin whose resize updated the design */

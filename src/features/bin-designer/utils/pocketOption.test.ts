@@ -40,6 +40,10 @@ describe('pocketOptionPatch', () => {
     expect(set('rectangle', 'chamferWidth', 1.2)).toEqual({ chamferWidth: 1.2 });
     expect(set('rectangle', 'entryProfile', 'round')).toEqual({ entryProfile: 'round' });
     expect(set('rectangle', 'entryProfile', 'chamfer')).toEqual({ entryProfile: undefined });
+    expect(set('slot', 'labelMode', 'socket')).toEqual({ labelMode: 'socket', engraveLabel: true });
+    expect(set('slot', 'labelMode', 'engrave', { labelMode: 'socket' })).toEqual({
+      labelMode: 'engrave',
+    });
     expect(set('rectangle', 'cornerRadius', 10)).toEqual({ cornerRadius: 10 });
     expect(set('trapezoid', 'cornerRadius', 2)).toEqual({ cornerRadius: 2 });
     expect(set('slot', 'keepApart', true)).toEqual({ keepApart: true });
@@ -77,6 +81,8 @@ describe('pocketOptionPatch', () => {
     ['text', 'chamferWidth', 0.4, /takes no entry chamfer/],
     ['text', 'entryProfile', 'round', /takes no entry profile/],
     ['circle', 'entryProfile', 'square', /entryProfile is chamfer or round/],
+    ['text', 'labelMode', 'socket', /no label plate/],
+    ['circle', 'labelMode', 'plate', /labelMode is engrave or socket/],
     ['rectangle', 'cornerRadius', 10.5, /cornerRadius is in mm, from 0 to 10 for this pocket/],
     ['circle', 'cornerRadius', 1, /Only a rectangle or a trapezoid/],
     ['text', 'keepApart', true, /has no spacing/],

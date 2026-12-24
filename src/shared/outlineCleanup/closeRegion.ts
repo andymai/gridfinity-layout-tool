@@ -13,6 +13,7 @@ import { fillPolygon, paintPolygon } from '@/shared/scanTrace/colorSegment';
 import { findToolBlobs } from '@/shared/scanTrace/toolBlobs';
 import type { Region } from './mirror';
 import type { Pt } from './runs';
+import { signedArea } from '@/shared/utils/polygon';
 
 /** Finest raster step, in mm. */
 const MIN_PIXEL_MM = 0.05;
@@ -74,13 +75,7 @@ function squaredDistance(mask: Uint8Array, width: number, height: number, target
 
 /** `ring` pushed out by `d` along each point's averaged normal. */
 function nudge(ring: readonly Pt[], d: number): Pt[] {
-  let area = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    area += a.x * b.y - b.x * a.y;
-  }
-  const sign = area > 0 ? 1 : -1;
+  const sign = signedArea(ring) > 0 ? 1 : -1;
   return ring.map((p, i) => {
     const a = ring[(i - 1 + ring.length) % ring.length];
     const b = ring[(i + 1) % ring.length];

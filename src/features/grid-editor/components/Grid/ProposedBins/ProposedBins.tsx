@@ -1,113 +1,17 @@
-import type { CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { getCellSizeY } from '@/core/constants';
 import { useLayoutStore, useSelectionStore } from '@/core/store';
 import { effectiveGridUnitMmY } from '@/core/types';
-import type { Drawer, GridUnits } from '@/core/types';
+import type { Drawer } from '@/core/types';
 import { useGridTemplate } from '@/shared/hooks';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
-import type { ProposedBin } from '@/features/grid-editor/store/proposedBins';
-import { calculateBinLayout } from '../Bin/calculateBinLayout';
-import type { BinLayoutResult } from '../Bin/calculateBinLayout';
-import { calculateBinText } from '../Bin/calculateBinText';
+import { BinShapeFill } from '@/shared/components/BinShapeFill';
+import { binShapeOutline } from '@/shared/utils/binShapeOutline';
+import { GhostBin, placed } from '../GhostBin';
+import type { Frame } from '../GhostBin';
 
-interface Footprint {
-  readonly x: GridUnits;
-  readonly y: GridUnits;
-  readonly width: GridUnits;
-  readonly depth: GridUnits;
-}
-
-interface Frame {
-  readonly drawer: Drawer;
-  readonly cellSize: number;
-  readonly cellSizeY: number;
-  readonly gap: number;
-}
-
-function placed(at: Footprint, frame: Frame): { layout: BinLayoutResult; style: CSSProperties } {
-  const layout = calculateBinLayout({
-    binX: at.x,
-    binY: at.y,
-    binWidth: at.width,
-    binDepth: at.depth,
-    drawerWidth: frame.drawer.width,
-    drawerDepth: frame.drawer.depth,
-    fractionalEdgeX: frame.drawer.fractionalEdgeX,
-    fractionalEdgeY: frame.drawer.fractionalEdgeY,
-    cellSize: frame.cellSize,
-    cellSizeY: frame.cellSizeY,
-    gap: frame.gap,
-  });
-  return {
-    layout,
-    style: {
-      gridColumn: `${layout.gridCol} / span ${layout.gridColSpan}`,
-      gridRow: `${layout.gridRowStart} / span ${layout.gridRowSpan}`,
-      ...(layout.needsCustomSizing
-        ? {
-            width: layout.binPixelWidth,
-            height: layout.binPixelHeight,
-            marginLeft: layout.offsetX,
-            marginTop: layout.offsetY,
-          }
-        : {}),
-      borderRadius: 'var(--radius-sm)',
-      pointerEvents: 'none',
-      minWidth: 0,
-      minHeight: 0,
-    },
-  };
-}
-
-function GhostBin({ bin, frame }: { readonly bin: ProposedBin; readonly frame: Frame }) {
-  const { layout, style } = placed(bin, frame);
-  const text = calculateBinText({
-    binPixelMin: layout.binPixelMin,
-    binPixelWidth: layout.binPixelWidth,
-    binPixelHeight: layout.binPixelHeight,
-    binDepth: bin.depth,
-    binWidth: bin.width,
-    label: bin.label,
-    dimensionsText: layout.dimensionsText,
-  });
-  return (
-    <div
-      data-proposed-bin={bin.id}
-      aria-hidden="true"
-      className="flex items-center justify-center overflow-hidden motion-safe:animate-fade-in"
-      style={{
-        ...style,
-        zIndex: 45,
-        border: '2px dashed var(--color-accent)',
-        // Opaque, so a bin that changes in its place does not show through its ghost.
-        backgroundColor: `color-mix(in srgb, ${bin.color} 38%, var(--grid-cell))`,
-      }}
-    >
-      {layout.binPixelMin >= 24 && (
-        <div
-          className="flex flex-col items-center px-1 text-center font-mono leading-tight whitespace-nowrap text-content select-none"
-          style={{ transform: text.shouldRotate ? 'rotate(-90deg)' : 'none' }}
-        >
-          <span
-            style={{
-              fontSize: text.primaryFontSize,
-              fontWeight: text.showLabel ? 500 : 600,
-              letterSpacing: text.letterSpacing,
-            }}
-          >
-            {text.primaryText}
-          </span>
-          {text.secondaryText !== null && (
-            <span className="text-content-secondary" style={{ fontSize: text.secondaryFontSize }}>
-              {text.secondaryText}
-            </span>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
+const SHAPE_STROKE = 2;
+const VEIL = 'color-mix(in srgb, var(--grid-bg) 78%, transparent)';
 
 interface ProposedBinsProps {
   readonly cellSize: number;
@@ -144,19 +48,33 @@ export function ProposedBins({ cellSize, gap }: ProposedBinsProps) {
     <>
       {bins
         .filter((bin) => bin.layerId === activeLayerId && leaves.has(bin.id))
-        .map((bin) => (
-          <div
-            key={`leaving:${bin.id}`}
-            data-proposed-leaving={bin.id}
-            aria-hidden="true"
-            className="motion-safe:animate-fade-in"
-            style={{
-              ...placed(bin, frame).style,
-              zIndex: 44,
-              backgroundColor: 'color-mix(in srgb, var(--grid-bg) 78%, transparent)',
-            }}
-          />
-        ))}
+        .map((bin) => {
+          // A veil over a shape's empty cells would hide the bin that stands there.
+          const shape = binShapeOutline(bin);
+          return (
+            <div
+              key={`leaving:${bin.id}`}
+              data-proposed-leaving={bin.id}
+              aria-hidden="true"
+              className="relative motion-safe:animate-fade-in"
+              style={{
+                ...placed(bin, frame).style,
+                zIndex: 44,
+                ...(shape ? {} : { backgroundColor: VEIL }),
+              }}
+            >
+              {shape && (
+                <BinShapeFill
+                  shape={shape}
+                  color={VEIL}
+                  stroke="transparent"
+                  strokeWidth={0}
+                  interactive={false}
+                />
+              )}
+            </div>
+          );
+        })}
       {proposal.grid === undefined &&
         proposal.bins
           .filter((bin) => bin.layerId === activeLayerId)
@@ -173,6 +91,38 @@ function gridPixels(
   gap: number
 ): { readonly width: number; readonly height: number } {
   return { width: width * (cellSize + gap) + gap, height: depth * (cellSizeY + gap) + gap };
+}
+
+/** The scroll container reaches a box past the grid, but not a drawing that overflows its box. */
+function ProposedShape({
+  points,
+}: {
+  readonly points: readonly { readonly x: number; readonly y: number }[];
+}) {
+  const xs = points.map(({ x }) => x);
+  const ys = points.map(({ y }) => y);
+  const left = Math.min(...xs) - SHAPE_STROKE;
+  const top = Math.min(...ys) - SHAPE_STROKE;
+  const width = Math.max(...xs) + SHAPE_STROKE - left;
+  const height = Math.max(...ys) + SHAPE_STROKE - top;
+  return (
+    <svg
+      data-proposed-shape=""
+      className="absolute max-w-none"
+      style={{ left, top }}
+      width={width}
+      height={height}
+      viewBox={`${left} ${top} ${width} ${height}`}
+    >
+      <polygon
+        points={points.map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')}
+        className="fill-accent/10 stroke-accent"
+        strokeWidth={SHAPE_STROKE}
+        strokeDasharray="6 4"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
 /**
@@ -204,6 +154,10 @@ export function ProposedGrid({ cellSize, gap }: ProposedBinsProps) {
 
   const size = gridPixels(grid.width, grid.depth, cellSize, cellSizeY, gap);
   const frame: Frame = { drawer: proposed, cellSize, cellSizeY, gap };
+  const shape = proposal.outline?.map(({ x, y }) => ({
+    x: gap + x * (cellSize + gap),
+    y: size.height - gap - y * (cellSizeY + gap),
+  }));
   return (
     <div
       data-proposed-grid={`${grid.width}x${grid.depth}`}
@@ -226,6 +180,7 @@ export function ProposedGrid({ cellSize, gap }: ProposedBinsProps) {
         zIndex: 46,
       }}
     >
+      {shape !== undefined && <ProposedShape points={shape} />}
       {proposal.bins
         .filter((bin) => bin.layerId === activeLayerId)
         .map((bin) => (

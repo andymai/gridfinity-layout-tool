@@ -20,17 +20,15 @@ import {
 
 // Re-export types and constants for existing consumers
 export type {
-  STLSearchSite,
   BinSortField,
   SortFieldConfig,
   BinListSortOrder,
   PrintOrientation,
   PrintViewSettings,
   UserSettings,
+  LabelSheetMode,
 } from './settings.types';
 export {
-  STL_SEARCH_CONSTRAINTS,
-  DEFAULT_STL_SEARCH_SITES,
   DEFAULT_BIN_LIST_SORT_ORDER,
   DEFAULT_PRINT_VIEW_SETTINGS,
   DEFAULT_SETTINGS,
@@ -72,16 +70,6 @@ interface SettingsState {
    * untouched. Returns Result indicating persistence success.
    */
   resetSettingKeys: (keys: (keyof UserSettings)[]) => Result<void, StorageError>;
-
-  /** Save current layout defaults. Returns Result indicating persistence success. */
-  saveCurrentAsDefaults: (
-    drawer: { width: number; depth: number; height: number },
-    printBedSize: number,
-    gridUnitMm: number,
-    heightUnitMm: number,
-    layerHeight: number,
-    printBedDepth?: number
-  ) => Result<void, StorageError>;
 
   /** Save categories as defaults for new layouts. Returns Result indicating persistence success. */
   saveCategoriesAsDefaults: (categories: Category[]) => Result<void, StorageError>;
@@ -165,27 +153,6 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
         }
         return newSettings;
       }, keys),
-
-    saveCurrentAsDefaults: (
-      drawer,
-      printBedSize,
-      gridUnitMm,
-      heightUnitMm,
-      layerHeight,
-      printBedDepth
-    ) => {
-      return commit((current) => ({
-        ...current,
-        defaultDrawerWidth: drawer.width,
-        defaultDrawerDepth: drawer.depth,
-        defaultDrawerHeight: drawer.height,
-        defaultLayerHeight: layerHeight,
-        defaultPrintBedSize: printBedSize,
-        defaultPrintBedDepth: printBedDepth,
-        defaultGridUnitMm: gridUnitMm,
-        defaultHeightUnitMm: heightUnitMm,
-      }));
-    },
 
     saveCategoriesAsDefaults: (categories) => {
       // Deep copy categories to avoid reference issues

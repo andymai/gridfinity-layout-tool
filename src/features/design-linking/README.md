@@ -29,13 +29,23 @@ graph TB
 
 ## Key Flows
 
-| Flow               | Steps                                                                        |
-| ------------------ | ---------------------------------------------------------------------------- |
-| Edit linked design | Select bin → "Edit Design" → Designer opens → auto-save → return             |
-| Create from bin    | Select unlinked bin → "Create Design" → name dialog → Designer → save + link |
-| Link existing      | Select unlinked bin → "Link Existing" → pick compatible design → linked      |
-| Sync dimensions    | Design changed → "Sync" → eligible bins update, ineligible bins unlink       |
-| Quick export       | Select linked bin → "Export" → one STL, or a ZIP when it has companion parts |
+| Flow               | Steps                                                                                     |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| Edit linked design | Select bin → "Edit Design" → Designer opens → auto-save → return                          |
+| Create from bin    | Select unlinked bin → "Design this bin" → Designer, named after the label → save + link   |
+| New design         | Tray "New design" arms a one-shot draw → drag adds one bin → Designer, as Create from bin |
+| Link existing      | Select unlinked bin → "Link Existing" → pick compatible design → linked                   |
+| Sync dimensions    | Design changed → "Sync" → eligible bins update, ineligible bins unlink                    |
+| Quick export       | Select linked bin → "Export" → one STL, or a ZIP when it has companion parts              |
+| Open the tray      | Toolbar "Designs" (`DesignsTrayButton`) → toggles `lastLayoutStripTab` → search focused   |
+
+The button's focus request is a one-shot flag (`traySearchFocus.ts`), taken
+once the lazy tray loads, so the strip's own tab never steals focus.
+
+New design keeps `newDesignDraw` armed in the interaction store until a draw adds
+a bin; a blocked draw stays armed. Esc or the bar's Cancel disarms it, and a paint
+size or placement clears it. The draw records `newDesignBinId`, and
+`useNewDesignFromDraw` (mounted by `DesignLinkingDialogs`) takes it once.
 
 ## Make Bento
 
@@ -75,7 +85,7 @@ rectangles tiling a uniform grid.
 ## Gotchas
 
 1. **Sync checks fit** — bins that no longer fit after dimension change are unlinked with notification
-2. **A rotated design still fits** (#3040) — the fit test is `dimensionsFitAllowingRotation`, not `dimensionsMatch`: a bin whose footprint is the design's transpose is a match, because `isRotatedPlacement` in the isometric preview already draws that mesh turned 90°. Compare strictly here and swapping a design's width/depth reports every linked bin as mismatched, then offers to unlink the ones the rotated footprint can't be resized into. `compareDimensions.matched` follows the same rule; its `differences` stay per-axis because they drive the dialog read-out.
+2. **A rotated design still fits** (#3040) — the fit test is `dimensionsFitAllowingRotation`, not `dimensionsMatch`: a bin whose footprint is the design's transpose is a match, because `isTurnedPlacement` in the isometric preview already draws that mesh turned 90°. Compare strictly here and swapping a design's width/depth reports every linked bin as mismatched, then offers to unlink the ones the rotated footprint can't be resized into. `compareDimensions.matched` follows the same rule; its `differences` stay per-axis because they drive the dialog read-out.
 3. **Declining a sync has to be remembered** (#3040) — `useDesignSavedListener` re-reconciles every linked design on **mount**, so a prompt the user cancelled re-opens on every return from the designer. Cancel records `designId → syncDeclineKey(dims)` in the linking store and the reconciliation skips that pair; the key includes the dimensions, so a further edit asks again. Session-scoped, deliberately not persisted.
 4. **A size-locked bin opts out of the cascade** (#3229) — both listeners route their sync candidates through `partitionSyncableByLock` before eligibility. A locked bin is excluded from the auto-sync _and_ from the confirmation dialog, and the toast reports how many kept their size; offering it in the dialog would only stage a write `bin.update` rejects. Its export still prints the design's size, so `useDesignSizeMatch` puts the difference in the inspector with a resize that keeps the lock. A handle rest (`pairRole: 'rest'`) has its own size and stays out of every size sync (`sizedByLinkedDesign`).
 5. **Registry is lightweight** — `CustomBinRegistry` in localStorage holds refs, full designs in IndexedDB

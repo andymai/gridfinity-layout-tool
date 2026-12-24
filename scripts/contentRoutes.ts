@@ -37,6 +37,7 @@ export const CONTENT_SLUGS = [
   'gridfinity-ikea-kallax',
   'gridfinity-ikea-malm',
   'gridfinity-ikea-helmer',
+  '3d-printed-drawer-organizer',
 ] as const;
 
 // Where the user docs (apps/docs) are served. The service worker's navigation

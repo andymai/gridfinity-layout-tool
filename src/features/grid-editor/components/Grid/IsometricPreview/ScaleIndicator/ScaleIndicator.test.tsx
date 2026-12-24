@@ -55,13 +55,13 @@ describe('ScaleIndicator', () => {
   it('displays correct label for standard grid unit', () => {
     const { getByTestId } = render(<ScaleIndicator gridUnitMm={42} drawerDepth={8} />);
     const textElement = getByTestId('r3f-text');
-    expect(textElement.textContent).toBe('1 unit = 42mm');
+    expect(textElement.textContent).toBe('1u = 42mm');
   });
 
   it('displays correct label for different grid unit', () => {
     const { getByTestId } = render(<ScaleIndicator gridUnitMm={50} drawerDepth={8} />);
     const textElement = getByTestId('r3f-text');
-    expect(textElement.textContent).toBe('1 unit = 50mm');
+    expect(textElement.textContent).toBe('1u = 50mm');
   });
 
   it('renders with different drawer depths', () => {

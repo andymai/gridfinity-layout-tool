@@ -16,7 +16,9 @@ import { outlineLatticeShift } from '@/shared/utils/drawerOutlineGeometry';
 import { rotateOutline180, translateOutline } from '@/shared/utils/drawerOutline';
 import { cornerCutVertices } from '@/shared/utils/cornerCutOutline';
 import type { DrawerOutline } from '@/core/types';
-import { timeBudget } from '@/test/timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
+import { plateCornerRadii } from '@/shared/generation/baseplateFrame';
+import { exteriorCorners } from '@/shared/generation/baseplateCorners';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
@@ -617,9 +619,9 @@ describe('computeBaseplateTiling', () => {
 
   it('handles 50x50 grid within 100ms', () => {
     const params = makeParams({ width: 50, depth: 50 });
-    const start = performance.now();
+    const start = cpuTimeMs();
     const tiling = computeBaseplateTiling(params, 256);
-    const elapsed = performance.now() - start;
+    const elapsed = cpuTimeMs() - start;
 
     expect(elapsed).toBeLessThan(timeBudget(100));
     expect(tiling.isSplit).toBe(true);
@@ -641,9 +643,9 @@ describe('computeBaseplateTiling', () => {
       paddingFront: 5,
       paddingBack: 5,
     });
-    const start = performance.now();
+    const start = cpuTimeMs();
     const tiling = computeBaseplateTiling(params, 256);
-    const elapsed = performance.now() - start;
+    const elapsed = cpuTimeMs() - start;
 
     expect(elapsed).toBeLessThan(timeBudget(100));
     expect(tiling.isSplit).toBe(true);
@@ -837,6 +839,30 @@ describe('computeBaseplateTiling', () => {
 // ─── pieceToBaseplateParams ────────────────────────────────────────────────
 
 describe('pieceToBaseplateParams', () => {
+  it('rounds each outer corner of a split plate as the whole plate rounds it', () => {
+    const parent = makeParams({
+      width: 6,
+      depth: 8,
+      paddingLeft: 13,
+      paddingRight: 13,
+      paddingFront: 25.5,
+      paddingBack: 25.5,
+      cornerRadius: 33,
+    });
+    const tiling = computeBaseplateTiling(parent, 256);
+    expect(tiling.pieces).toHaveLength(4);
+    expect(plateCornerRadii(parent).tl).toBe(33);
+    const outer = tiling.pieces.flatMap((piece) => {
+      const params = pieceToBaseplateParams(piece, parent);
+      const radii = plateCornerRadii(params);
+      const exterior = exteriorCorners(params.edges);
+      return (['tl', 'tr', 'bl', 'br'] as const)
+        .filter((corner) => exterior[corner])
+        .map((corner) => radii[corner]);
+    });
+    expect(outer).toEqual([33, 33, 33, 33]);
+  });
+
   it('maps piece dimensions and padding correctly', () => {
     const parent = makeParams({
       width: 10,
@@ -861,6 +887,33 @@ describe('pieceToBaseplateParams', () => {
     expect(result.paddingRight).toBe(0); // join edge
   });
 
+  it('gives a piece each setting of the plate except those for the whole plate', () => {
+    const settings = {
+      gridUnitMmY: 40,
+      magnetCrushRibs: true,
+      magnetAnchor: 'edge',
+      lowProfileBase: true,
+      lightweight: true,
+      solidFloor: true,
+      solidFloorThickness: 1.2,
+      connectorSlotsAllEdges: true,
+      cornerRadius: 3,
+    } as const;
+    const parent = makeParams({
+      width: 10,
+      depth: 8,
+      ...settings,
+      detachMargins: true,
+      detachMarginConnector: true,
+    });
+    for (const piece of computeBaseplateTiling(parent, 256).pieces) {
+      const result = pieceToBaseplateParams(piece, parent);
+      expect(result).toMatchObject(settings);
+      expect(result).not.toHaveProperty('detachMargins');
+      expect(result).not.toHaveProperty('detachMarginConnector');
+    }
+  });
+
   it('propagates the stack seam trim to every piece', () => {
     const parent = makeParams({ width: 10, depth: 8, stackSeamTrimMm: 0.4 });
     const tiling = computeBaseplateTiling(parent, 256);
@@ -874,9 +927,6 @@ describe('pieceToBaseplateParams', () => {
   });
 
   it('propagates screw holes and the resolved pad to every piece', () => {
-    // The params object is built field by field rather than spread, so a new
-    // field is dropped unless it is listed. Dropping these two would leave every
-    // split piece unfastened and thinner than the plate it belongs to.
     const parent = makeParams({
       width: 10,
       depth: 8,
@@ -1140,6 +1190,7 @@ describe('pieceToBaseplateParams', () => {
       'detachMarginConnector',
       'stackPrint',
       'splitOverride',
+      'fitCheckTag',
     ]);
     const parent: Required<ResolvedBaseplateParams> = {
       width: 10,
@@ -1197,6 +1248,7 @@ describe('pieceToBaseplateParams', () => {
       detachMarginConnector: true,
       stackPrint: { enabled: false, gapMm: mm(0.2) },
       splitOverride: { cols: [gridUnits(5), gridUnits(5)], rows: [gridUnits(4), gridUnits(4)] },
+      fitCheckTag: { text: 'W1', side: 'back' },
     };
     const tiling = computeBaseplateTiling(parent, 256);
     expect(tiling.isSplit).toBe(true);

@@ -1,9 +1,9 @@
 /**
  * The seam between a layout's low-profile setting and the designs placed in it.
  *
- * The layout decides whether its bins stand on a low-profile foot, so every
- * path that generates a design inside a layout routes its params through
- * {@link withLowProfileBase}; anything that hands a design to someone else (a
+ * The layout decides whether its bins stand on a low-profile foot, which a
+ * placed design takes through `withLayoutUnits`, with the layout's other units;
+ * anything that hands a design to someone else (a
  * community publish, a design share, a JSON export) routes it through
  * {@link withoutLowProfileBase}, so it always leaves with standard feet.
  *
@@ -14,7 +14,7 @@
  */
 
 import type { BinParams } from '@/shared/types/bin';
-import { withSyncedLidHeight } from '@/features/bin-designer/utils/lidHeightUnits';
+import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 
 export function withLowProfileBase(params: BinParams, lowProfile: boolean | undefined): BinParams {
   if (lowProfile !== true) return withoutLowProfileBase(params);

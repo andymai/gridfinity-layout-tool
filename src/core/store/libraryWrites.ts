@@ -1,6 +1,7 @@
 import { isOk } from '@/core/result';
 import type { Result } from '@/core/result';
 import type { LayoutLibrary } from '@/core/types';
+import { useLayoutStore } from './layout';
 import { useLibraryStore } from './library';
 
 let tail: Promise<void> | null = null;
@@ -37,15 +38,32 @@ export function queueLibraryWrite<T>(
 }
 
 /**
+ * `library` with the open layout's entry as the store has it. A write
+ * of another layout can return another tab's later entry for the open layout, and
+ * only a catch-up moves that entry on, because it brings the open copy along.
+ */
+export function withOpenEntry(library: LayoutLibrary): LayoutLibrary {
+  const { activeLayoutId } = useLayoutStore.getState();
+  const own = useLibraryStore
+    .getState()
+    .library.entries.find((entry) => entry.id === activeLayoutId);
+  if (!own) return library;
+  return {
+    ...library,
+    entries: library.entries.map((entry) => (entry.id === own.id ? own : entry)),
+  };
+}
+
+/**
  * {@link queueLibraryWrite} for the atomic storage operations, which return the
- * library they saved: a success puts that library in the store.
+ * library they saved: a success puts that library in the store, {@link withOpenEntry}.
  */
 export function writeLibrary<T extends { library: LayoutLibrary }, E>(
   write: (library: LayoutLibrary) => Promise<Result<T, E>>
 ): Promise<Result<T, E>> {
   return queueLibraryWrite(async (library) => {
     const result = await write(library);
-    if (isOk(result)) useLibraryStore.getState().setLibrary(result.value.library);
+    if (isOk(result)) useLibraryStore.getState().setLibrary(withOpenEntry(result.value.library));
     return result;
   });
 }

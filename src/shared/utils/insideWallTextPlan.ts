@@ -27,13 +27,14 @@ import {
   lidFillBottomZ,
   overrideKey,
   resolveLidCavityExtraMm,
-  slideLidPlanForParams,
 } from '@/shared/types/bin';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { lipSupportDepthMm } from '@/shared/generation/generatorConstants';
 import { CUTOUT_BORDER_WIDTH, TOP_KEEP_OUT } from '@/shared/constants/wallBands';
 import { LID_KEEPOUT_CLEARANCE } from '@/shared/constants/lidKeepout';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { resolveOverhang } from '@/shared/utils/overhang';
 import { interiorFilletCornerMm } from '@/shared/utils/interiorFillet';
 import { interiorReliefActive } from '@/shared/utils/lidInteriorRelief';
@@ -50,6 +51,7 @@ import {
 } from '@/shared/utils/insideWallObstacles';
 import type { WallRect } from '@/shared/utils/maximalClearRects';
 import { withBuiltFilletRequest } from '@/shared/utils/slottedFillet';
+import { crossingHalfSpan } from '@/shared/utils/compartmentGrid';
 
 /** Why a wall's inner face cannot carry a caption at all. */
 export type InsideWallTextBlock = 'solid' | 'scoop';
@@ -140,12 +142,6 @@ export function insideWallBounds(
   return bounds.maxU > bounds.minU && bounds.maxZ > bounds.minZ ? bounds : null;
 }
 
-/** Half the footprint a divider of `thickness` leaves where it meets a wall at an angle. */
-function crossingHalfSpan(thickness: number, segLen: number, drift: number): number {
-  if (segLen <= 0) return thickness / 2;
-  return (thickness * Math.hypot(segLen, drift)) / segLen / 2;
-}
-
 /**
  * Stretches of `side` a divider wall stands on, as u intervals. Mirrors the
  * gates and endpoint conventions of `dividerRailBlocks`, which is pinned to the
@@ -168,7 +164,8 @@ function dividerCrossings(
 
   const dividerTopZ = resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
-    dims.interiorHeight
+    dims.interiorHeight,
+    dividersRiseIntoLip(params, dims)
   );
   // A filleted junction flares the divider's foot out along the wall.
   const flare = interiorFilletBuilt(params) ? interiorFilletCornerMm(params) : 0;

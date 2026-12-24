@@ -73,6 +73,10 @@ class FakeRedis {
     return this.hashes.get(key)?.get(field) ?? null;
   }
 
+  async exists(key: string): Promise<number> {
+    return this.hashes.has(key) ? 1 : 0;
+  }
+
   async hgetall(key: string): Promise<Record<string, string>> {
     return Object.fromEntries(this.hashes.get(key) ?? new Map<string, string>());
   }
@@ -136,6 +140,21 @@ class FakeRedis {
       if (had) removed += 1;
     }
     return removed;
+  }
+
+  // Emulates the print count script; communityPrintStore.integration.test.ts runs the real one.
+  async communityPrintCountSync(
+    printsKey: string,
+    designKey: string,
+    indexKey: string,
+    designId: string
+  ): Promise<number> {
+    const count = await this.zcard(printsKey);
+    if ((await this.exists(designKey)) === 1) {
+      await this.hset(designKey, { prints: count });
+      await this.zadd(indexKey, 'XX', count, designId);
+    }
+    return count;
   }
 
   pipeline() {
@@ -837,6 +856,16 @@ describe('DELETE', () => {
 
     expect(design?.get('coverPhotoUrl')).toBe('');
     expect(design?.get('coverPhotoThumbUrl')).toBe('');
+  });
+
+  it('brings back no card for a design that is gone', async () => {
+    await handle({ method: 'PUT', body: validPrintBody() });
+    redis.hashes.delete(communityDesignKey(DESIGN_ID));
+
+    const res = await handle({ method: 'DELETE' });
+
+    expect(res._status).toBe(200);
+    expect(redis.hashes.has(communityDesignKey(DESIGN_ID))).toBe(false);
   });
 
   it('404s when there is nothing to delete', async () => {

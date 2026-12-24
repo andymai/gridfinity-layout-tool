@@ -8,11 +8,13 @@ import type {
   RequestAnswer,
 } from '@/agent/client/session';
 import type { CompactEnd } from '@/agent/client/sessionTypes';
+import { followChatClears } from '@/core/storage/dataCleared';
+import { countAskAiQuestion } from '@/shared/support/kofiAsk';
 import { readerSettings } from './consent';
 import { forgetReadsForChat } from './readsConsent';
 import { ASK_AI_PUBLIC, DOCKED_CLASS, DOCK_QUERY, OFF_KEY, PREVIEW_KEY } from './flags';
 
-export { isLive } from '@/agent/client/session';
+export { isLive, isWorking } from '@/agent/client/session';
 export type { Exchange, ReaderRequest, StepKind } from '@/agent/client/session';
 
 const ENDPOINT = '/api/docs-ask';
@@ -22,7 +24,7 @@ const NOTICES: Readonly<Record<NoticeCode, string>> = {
   refusal: 'Ask AI cannot answer this question. Ask it in another way, or search the docs.',
   truncated: 'The answer stopped before its end. Ask again for a shorter answer.',
   unfinished: 'Ask AI stopped before it wrote an answer. Ask for one change at a time.',
-  resting: 'Ask AI is off until tomorrow. You can still search the docs.',
+  resting: "Ask AI used today's share of its monthly budget. You can still search the docs.",
   // Only the app door limits one reader's questions.
   dailyLimit: 'You reached your limit of questions for today. You can still search the docs.',
   rateLimited: 'You asked many questions in the last hour. Try again later.',
@@ -89,6 +91,7 @@ const chat = createSession({
   storageKey: CHAT_KEY,
   storage: () => store('session'),
   settings: () => readerSettings(store('local')),
+  countQuestion: () => countAskAiQuestion(),
   prepareCalls,
   // The card's link opens the changes in the app; this chat hears only that.
   apply: () => Promise.resolve({ outcome: 'opened' }),
@@ -172,6 +175,7 @@ function onShortcut(event: KeyboardEvent): void {
 
 export function useAskAiHost(): void {
   let dock: MediaQueryList | null = null;
+  let stopFollowing = (): void => undefined;
   const onDockChange = (): void => {
     askAi.docked = dock?.matches ?? false;
   };
@@ -180,6 +184,7 @@ export function useAskAiHost(): void {
     onDockChange();
     dock.addEventListener('change', onDockChange);
     window.addEventListener('keydown', onShortcut);
+    stopFollowing = followChatClears(newChat);
     // Until the check is done, the class stays as the head script set it.
     watchEffect(() => {
       if (!askAi.checked) return;
@@ -190,6 +195,7 @@ export function useAskAiHost(): void {
   onBeforeUnmount(() => {
     dock?.removeEventListener('change', onDockChange);
     window.removeEventListener('keydown', onShortcut);
+    stopFollowing();
   });
 }
 

@@ -1,3 +1,4 @@
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import type { ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
@@ -7,7 +8,6 @@ import { calculateSlotPositions, dividerInterior } from '@/shared/utils/slotMath
 import { GhostDividerPieces } from './GhostDividerPieces';
 import { referencePieceGeometry } from './referencePieceOutline';
 import { resolveDividerFilletSeat } from '@/shared/utils/slottedFillet';
-import { baseWallHeight } from '@/features/bin-designer/utils/binDimensions';
 
 vi.mock('./referencePieceOutline', () => ({
   referencePieceGeometry: vi.fn(() => ({
@@ -145,6 +145,23 @@ describe('GhostDividerPieces', () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it('renders none of the evenly spaced pieces for a custom grid', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        style: 'slotted',
+        slotConfig: {
+          ...DEFAULT_BIN_PARAMS.slotConfig,
+          x: { enabled: true, pitch: 20 },
+          layout: 'custom',
+          customGrid: { cols: 2, rows: 1, cells: [0, 1] },
+        },
+      },
+    });
+    const { container } = render(<GhostDividerPieces />);
+    expect(container.firstChild).toBeNull();
+  });
+
   it('renders when style is slotted and X slots enabled', () => {
     useDesignerStore.setState({
       params: {
@@ -184,6 +201,12 @@ describe('GhostDividerPieces', () => {
     it('lap mode renders in-bin ghosts plus one reference piece per axis', () => {
       useDesignerStore.setState({ params: bothAxesParams({ crossStyle: 'lap' }) });
       const { container } = render(<GhostDividerPieces />);
+      expect(container.querySelectorAll('mesh')).toHaveLength(3);
+    });
+
+    it('keeps the pieces beside the bin in the scene for pictures while they are hidden', () => {
+      useDesignerStore.setState({ params: bothAxesParams({ crossStyle: 'lap' }) });
+      const { container } = render(<GhostDividerPieces hideReference />);
       expect(container.querySelectorAll('mesh')).toHaveLength(3);
     });
 

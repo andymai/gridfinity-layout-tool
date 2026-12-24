@@ -529,6 +529,34 @@ describe('diff: remote tombstone newer than local', () => {
     expect(result.applied).toBe(1);
     expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('lay-1');
   });
+
+  it('brings the new layout before it deletes the one that it replaces', async () => {
+    layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    fetchMock
+      .mockResolvedValueOnce(
+        manifestResponse({
+          layouts: {
+            a: { modifiedAt: 5000, sizeBytes: 0, deletedAt: 5000 },
+            b: { modifiedAt: 4000, sizeBytes: 100 },
+          },
+          designs: {},
+          indexUpdatedAt: 5000,
+        })
+      )
+      .mockResolvedValueOnce(
+        envelopeResponse(
+          { layout: { v: 1 }, modifiedAt: 4000, schemaVersion: 1 },
+          { modifiedAt: 4000, sizeBytes: 100 }
+        )
+      );
+
+    await pullNow(adapters);
+
+    expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a');
+    expect(vi.mocked(layouts.applyRemote).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(layouts.applyRemoteDelete).mock.invocationCallOrder[0]
+    );
+  });
 });
 
 describe('diff: remote tombstone older than local', () => {

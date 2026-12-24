@@ -1,7 +1,8 @@
-import { useState, useId, forwardRef, type ReactNode } from 'react';
+import { useState, useId, forwardRef, useImperativeHandle, useRef, type ReactNode } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../cn';
 import { ChevronDownIcon } from '../Icon';
+import { showFoldProps, showLabelProps, useRevealWithin } from '../showMe';
 import { focusRing, interactiveTransition } from '../variants';
 
 const headerVariants = cva(['font-semibold'], {
@@ -194,12 +195,24 @@ export const Collapsible = forwardRef<HTMLDivElement, CollapsibleProps>(
       }
     };
 
+    const rootRef = useRef<HTMLDivElement>(null);
+    useImperativeHandle(ref, () => rootRef.current as HTMLDivElement);
+    useRevealWithin(rootRef, () => {
+      if (expanded) return;
+      setHasToggled(true);
+      if (isControlled) onExpandedChange?.(true);
+      else setUncontrolledExpanded(true);
+    });
+
     const hasIcon = icon !== undefined;
 
     return (
-      <div ref={ref} className={className}>
+      <div ref={rootRef} className={className}>
         {/* Header row */}
-        <div className={cn('flex items-center justify-between', headerClassName)}>
+        <div
+          className={cn('flex items-center justify-between', headerClassName)}
+          {...showLabelProps(title, 'group')}
+        >
           <button
             id={triggerId}
             type="button"
@@ -256,6 +269,7 @@ export const Collapsible = forwardRef<HTMLDivElement, CollapsibleProps>(
           // the accessibility tree.
           aria-hidden={!expanded}
           inert={!expanded ? true : undefined}
+          {...showFoldProps}
           className={cn(
             // `-mx-2 px-2` widens the clip box without moving the content:
             // overflow clips to the padding box, so full-row controls that

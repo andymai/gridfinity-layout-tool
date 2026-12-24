@@ -34,7 +34,7 @@ The settings panel is on the left, and the 3D preview of the plate is on the rig
 
 You don't have to type the size again. The baseplate generator works on your active layout, and <Ui k="baseplate.syncWithLayout" /> in the <Ui k="baseplate.sectionDimensions" /> group is on by default. The plate then has the same size as the drawer grid in the layout editor.
 
-While sync is on, you can't change the <Ui k="baseplate.gridWidth" /> and <Ui k="baseplate.gridDepth" /> steppers. Change the drawer in the layout editor, and the plate changes with it.
+While sync is on, you can't change the <Ui k="common.widthUnits" /> and <Ui k="common.depthUnits" /> steppers. Change the drawer in the layout editor, and the plate changes with it.
 
 Look at the size line under the steppers. It shows the plate size. The plate must be smaller than the inside of your drawer.
 
@@ -50,7 +50,8 @@ Magnets are optional. Add them if your bins also have magnets, or if the drawer 
 
 1. Open the <Ui k="baseplate.sectionBase" /> group, and turn on <Ui k="baseplate.magnetHoles" />.
 2. Click <Ui k="common.customize" /> under the switch. The line also shows the hole size.
-3. Set <Ui k="baseplate.magnetDiameter" /> and <Ui k="baseplate.magnetDepth" /> to suit your magnets.
+3. Set <Ui k="baseplate.magnetDiameter" /> to the diameter of your magnets plus 0.5 mm.
+4. Set <Ui k="baseplate.magnetDepth" /> to the thickness of your magnets.
 
 The default holes are 6.5 mm wide and 2 mm deep, which suits the common 6 × 2 mm disc magnet. The preview shows the holes in the plate.
 
@@ -82,7 +83,7 @@ When the plate splits, a <Ui k="baseplate.connectors.label" /> option shows in t
 
 A split plate comes as one ZIP file. It holds one file for each piece, named with the piece label, and a print guide. Print each piece flat on the bed, with no supports.
 
-After your first export, a message says <Ui k="baseplate.plannerBridge.message" />. Click <Ui k="baseplate.plannerBridge.action" /> to go back to your drawer layout.
+After the export, if your layout has no bins yet, the Export window shows <Ui k="baseplate.exportBridge.action" />. Click it to open the layout editor, which has the same drawer size, and place your bins there.
 
 ## Next steps
 

@@ -19,6 +19,10 @@ import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { SaveStatusIndicator } from '@/shared/components/SaveStatusIndicator';
 import { LayoutDesignSwitch } from '../LayoutDesignSwitch';
+import { AddToLayoutButton } from '../AddToLayoutButton';
+import { BackToLayoutButton } from '../BackToLayoutButton';
+import { CopySettingsMenu } from '../CopySettingsMenu';
+import { useCopySettings } from '../../hooks/useCopySettings';
 import type { DesignNameEditor } from './useDesignNameEditor';
 
 /** Platform modifier key for keyboard shortcut hints */
@@ -62,6 +66,8 @@ export function DesignerHeader({
   const designName = useDesignerStore((s) => s.designName);
   const setDesignListOpen = useDesignerStore((s) => s.setDesignListOpen);
   const setVersionsOpen = useDesignerStore((s) => s.setVersionsOpen);
+  const copySettings = useCopySettings();
+  const isBin = useDesignerStore((s) => s.itemKind === 'bin');
   const setExportDialogOpen = useDesignerStore((s) => s.setExportDialogOpen);
   const canExport = useDesignerStore(
     (s) =>
@@ -104,6 +110,24 @@ export function DesignerHeader({
         {t('community.publishButton')}
       </Menu.Item>
       <Menu.Item onClick={() => setVersionsOpen(true)}>{t('binDesigner.versions.open')}</Menu.Item>
+      {isBin && (
+        <>
+          <Menu.Item
+            onClick={() => copySettings.toOthers('header')}
+            disabled={previewActive}
+            title={previewActive ? previewBlocked : undefined}
+          >
+            {t('binDesigner.settingsSync.title')}
+          </Menu.Item>
+          <Menu.Item
+            onClick={() => void copySettings.fromAnother('header')}
+            disabled={previewActive}
+            title={previewActive ? previewBlocked : undefined}
+          >
+            {t('binDesigner.settingsSync.titleFrom')}
+          </Menu.Item>
+        </>
+      )}
     </>
   );
 
@@ -133,6 +157,8 @@ export function DesignerHeader({
         <>
           <div className="flex items-center gap-3 min-w-0">
             <ToolSwitcher labelsFromXl />
+
+            <BackToLayoutButton />
 
             {/* Design name (click to rename inline) */}
             {isEditingName ? (
@@ -202,6 +228,10 @@ export function DesignerHeader({
               </svg>
               <span className="hidden 2xl:inline">{t('common.export')}</span>
             </Button>
+
+            {isBin && <CopySettingsMenu variant="header" />}
+
+            <AddToLayoutButton />
 
             {/* Publish button (community showcase) */}
             {!canPublish && (
@@ -293,6 +323,7 @@ export function DesignerHeader({
         /* ---- Mobile/Tablet action bar ---- */
         <>
           <ToolSwitcher compact iconOnly />
+          {!isMobile && <BackToLayoutButton compact />}
 
           {/* Design name - center, tap opens design list, long-press/context-menu renames */}
           {isEditingName ? (
@@ -386,6 +417,8 @@ export function DesignerHeader({
                   </svg>
                 </IconButton>
 
+                <AddToLayoutButton />
+
                 {/* Publish button (community showcase) */}
                 {!canPublish && (
                   <span id="community-publish-disabled-hint" className="sr-only">
@@ -458,6 +491,7 @@ export function DesignerHeader({
                 <VersionsIcon />
               </IconButton>
             )}
+            {!isMobile && isBin && <CopySettingsMenu variant="icon" />}
             {AskAiButton && <AskAiButton iconOnly={isMobile} />}
             <HeaderSupportLinks
               compact

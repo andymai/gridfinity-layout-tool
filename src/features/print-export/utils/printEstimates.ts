@@ -43,6 +43,15 @@ export function calcSpoolPercentage(
   return Math.round((filamentMeters / metersPerKg) * 1000) / 10; // 1 decimal, e.g., 15.2%
 }
 
+/** Spools of filament, rounded up to the next 0.1, so 1.03 spools never reads as one. */
+export function calcSpoolCount(
+  filamentMeters: number,
+  metersPerKg: number = METERS_PER_KG
+): number {
+  // The tolerance stops float error at an exact tenth (2514.4 m at 449 m/kg) from adding 0.1.
+  return Math.max(0, Math.ceil((filamentMeters / metersPerKg) * 10 - 1e-9) / 10);
+}
+
 /**
  * Fraction of the grid-aligned bed area realistically usable for bins once
  * brim/skirt margins and imperfect packing are accounted for. Gridfinity bins
@@ -75,11 +84,11 @@ export function estimatePrintJobs(totalFootprintUnits: number, bedCapacityUnits:
  * Print time estimate based on filament length and number of print jobs.
  *
  * Computes base extrusion time from filament length, scales it via
- * `scalePrintTime` for nozzle/layer/infill settings, then adds
+ * `scalePrintTime` for nozzle and layer settings, then adds
  * per-job overhead (bed heating, first layer, cooling).
  *
  * The extrusion rate (`MINUTES_PER_METER`) corresponds to an effective
- * volumetric throughput of ~11 mm³/s for a 0.4mm-nozzle PLA print (including
+ * volumetric throughput of ~8.8 mm³/s for a 0.4mm-nozzle PLA print (including
  * perimeters, travel, and acceleration losses) — see `MINUTES_PER_METER` in
  * `@/shared/printSettings`. `numPrintJobs` should be the estimated plate count
  * (see `estimatePrintJobs`), not the number of distinct bin types.

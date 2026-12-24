@@ -104,6 +104,54 @@ describe('overhang through the share allowlist', () => {
   });
 });
 
+describe('raised shapes through the share allowlist', () => {
+  const peg = {
+    id: 'peg',
+    shape: 'circle',
+    x: 20,
+    y: 20,
+    width: 10,
+    depth: 10,
+    cutDepth: 25,
+    rotation: 0,
+    cornerRadius: 0,
+    label: '',
+    groupId: null,
+  };
+  const check = (raisedShapes: unknown) => {
+    const p = validPayload();
+    const payload = { ...p, params: { ...p.params, raisedShapes } };
+    return validateDesignerShare(payload, Buffer.byteLength(JSON.stringify(payload), 'utf8'));
+  };
+
+  it('keeps a design’s raised shapes', () => {
+    const result = check([peg]);
+    expect(result.valid).toBe(true);
+    if (result.valid) expect(result.payload.params.raisedShapes).toEqual([peg]);
+  });
+
+  it('refuses more than the cap', () => {
+    const result = check(
+      Array.from({ length: CONSTRAINTS.MAX_RAISED_SHAPES + 1 }, (_, i) => ({ ...peg, id: `p${i}` }))
+    );
+    expect(result.valid).toBe(false);
+    if (!result.valid) expect(result.error.message).toContain('raisedShapes must have at most');
+  });
+
+  it('refuses a shape that cannot stand as a solid', () => {
+    const result = check([{ ...peg, shape: 'mesh' }]);
+    expect(result.valid).toBe(false);
+    if (!result.valid) expect(result.error.message).toContain('raisedShapes[0].shape');
+  });
+
+  it('names the raised list when a cutout check fails', () => {
+    const result = check([{ ...peg, color: 'red' }]);
+    expect(result.valid).toBe(false);
+    if (!result.valid)
+      expect(result.error.message).toBe('raisedShapes[0].color must be a hex color');
+  });
+});
+
 describe('split-to-fit-bed switch', () => {
   const check = (splitToFitBed: unknown) => {
     const p = validPayload();
@@ -2514,6 +2562,27 @@ describe('validateDesignerShare', () => {
       ).toBe(false);
     });
 
+    it.each([0, 0.15, 0.3])('accepts a lid fit clearance of %s mm', (mateClearanceMm) => {
+      expect(
+        validateDesignerShare(withLid({ attachment: 'magnetic', mateClearanceMm }), 1000).valid
+      ).toBe(true);
+    });
+
+    it.each([-0.05, 0.35, 5, '0.1', null, Number.NaN])(
+      'rejects a lid fit clearance of %s with INVALID_PARAMS',
+      (mateClearanceMm) => {
+        const result = validateDesignerShare(
+          withLid({ attachment: 'hinge', mateClearanceMm }),
+          1000
+        );
+        expect(result.valid).toBe(false);
+        if (!result.valid) {
+          expect(result.error.code).toBe('INVALID_PARAMS');
+          expect(result.error.message).toContain('lid.mateClearanceMm');
+        }
+      }
+    );
+
     it('rejects an unknown attachment mode', () => {
       const res = validateDesignerShare(withLid({ attachment: 'glue' }), 1000);
       expect(res.valid).toBe(false);
@@ -3127,7 +3196,7 @@ describe('cutoutConfig validation (#3697)', () => {
   it('rejects an offset outside the payload bound', () => {
     expect(validateDesignerShare(withConfig({ topOffset: -1 }), 1000).valid).toBe(false);
     expect(
-      validateDesignerShare(withConfig({ topOffset: CONSTRAINTS.MAX_TOP_OFFSET_MM + 1 }), 1000)
+      validateDesignerShare(withConfig({ topOffset: CONSTRAINTS.MAX_WALL_HEIGHT_MM + 1 }), 1000)
         .valid
     ).toBe(false);
   });

@@ -24,8 +24,9 @@
  */
 
 import type { DrawerOutline, OutlineVertex } from '@/core/types';
-import { flattenOutline, polylineSignedArea, type OutlinePoint } from './drawerOutlineGeometry';
+import { flattenOutline, type OutlinePoint } from './drawerOutlineGeometry';
 import { isSelfIntersecting } from './drawerOutline';
+import { signedArea } from '@/shared/utils/polygon';
 
 export interface SidePadding {
   readonly left: number;
@@ -122,6 +123,6 @@ export function padOutline(outline: DrawerOutline, padding: SidePadding): Drawer
     out[i] = { x: p.x + left, y: p.y + front };
   }
 
-  if (polylineSignedArea(out) <= 0 || isSelfIntersecting(out)) return null;
+  if (signedArea(out) <= 0 || isSelfIntersecting(out)) return null;
   return { vertices: out };
 }

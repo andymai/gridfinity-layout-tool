@@ -7,11 +7,12 @@
  */
 
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import { clearHereEnded, isAppDataCleared } from '@/core/storage/dataCleared';
 import type { BaseplateDesignId, StoredBaseplateParams } from '@/core/types';
 import { baseplateDesignId } from '@/core/types';
 import { isoStampAfter } from '@/shared/utils/editStamp';
-import { paramsEqual } from '../utils/paramsEqual';
-import { DEFAULT_BASEPLATE_PARAMS, migrateBaseplateParams } from '@/core/baseplateDefaults';
+import { sameJson } from '@/shared/utils/stableJson';
+import { migrateBaseplateParams } from '@/core/baseplateDefaults';
 import type { Result, StorageError } from '@/core/result';
 import {
   ok,
@@ -108,6 +109,8 @@ export async function saveDesign(
       ),
     };
 
+    await clearHereEnded();
+    if (isAppDataCleared()) return ok(savedDesign);
     await db.put(DESIGNS_STORE, savedDesign);
     emitBaseplateEvent({ type: 'put', id: savedDesign.id, updatedAt: savedDesign.updatedAt });
     return ok(savedDesign);
@@ -172,9 +175,11 @@ export async function listDesigns(): Promise<Result<SavedBaseplateDesign[], Stor
 
 /**
  * Duplicate a baseplate design with a new ID and "Copy of {name}" as the name.
+ * `params` are the live settings of a design whose last edit storage may lack.
  */
 export async function duplicateDesign(
-  id: BaseplateDesignId
+  id: BaseplateDesignId,
+  { name, params }: { readonly name?: string; readonly params?: StoredBaseplateParams } = {}
 ): Promise<Result<SavedBaseplateDesign, StorageError>> {
   const loadResult = await loadDesign(id);
   if (isErr(loadResult)) {
@@ -184,9 +189,10 @@ export async function duplicateDesign(
   const original = loadResult.value;
 
   return saveDesign({
-    name: `Copy of ${original.name}`,
-    params: { ...original.params },
-    thumbnail: original.thumbnail,
+    name: name ?? `Copy of ${original.name}`,
+    params: { ...(params ?? original.params) },
+    // The picture shows the stored settings. Without one, the library draws it from the copy's own.
+    thumbnail: params === undefined ? original.thumbnail : null,
   });
 }
 
@@ -208,6 +214,11 @@ export async function deleteDesign(id: BaseplateDesignId): Promise<Result<void, 
   } catch (e) {
     return err(storageUnavailable('indexedDB', e));
   }
+}
+
+/** Removes every baseplate, also the rows that {@link listDesigns} cannot read. */
+export function clearDesigns(): Promise<void> {
+  return baseplateDb.run((db) => db.clear(DESIGNS_STORE));
 }
 
 type SaveDesignInput = Parameters<typeof saveDesign>[0];
@@ -285,7 +296,7 @@ export function updateDesignParamsIfChanged(
   stillWanted: () => boolean = () => true
 ): Promise<Result<SavedBaseplateDesign, StorageError>> {
   return updateInOrder(id, (current) =>
-    !stillWanted() || paramsEqual(current.params, params) ? null : { ...current, params }
+    !stillWanted() || sameJson(current.params, params) ? null : { ...current, params }
   );
 }
 
@@ -300,19 +311,6 @@ export function updateDesignThumbnail(
     ...current,
     thumbnail,
   }));
-}
-
-/**
- * Create a new baseplate design with default parameters and save it.
- */
-export async function createNewDesign(
-  name: string = 'Baseplate 1'
-): Promise<Result<SavedBaseplateDesign, StorageError>> {
-  return saveDesign({
-    name,
-    params: { ...DEFAULT_BASEPLATE_PARAMS },
-    thumbnail: null,
-  });
 }
 
 /**
@@ -333,6 +331,7 @@ export function getActiveDesignId(): BaseplateDesignId | null {
  * Pass null to clear the active design.
  */
 export function setActiveDesignId(id: BaseplateDesignId | null): void {
+  if (id !== null && isAppDataCleared()) return;
   try {
     if (id === null) {
       localStorage.removeItem(ACTIVE_DESIGN_KEY);

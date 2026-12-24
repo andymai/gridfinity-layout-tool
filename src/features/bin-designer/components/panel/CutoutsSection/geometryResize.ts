@@ -300,29 +300,3 @@ export function constrainGroupDrag(
     dy: clampToBoardAxis(dy, -bounds.minY, binDepth - bounds.maxY),
   };
 }
-
-/**
- * Clamp corner radius to at most half the smaller dimension.
- */
-export function clampCornerRadius(radius: number, width: number, depth: number): number {
-  return Math.min(radius, Math.min(width, depth) / 2);
-}
-
-/** CSS cursor for each resize handle direction */
-const RESIZE_CURSORS: Record<ResizeHandle, string> = {
-  nw: 'nwse-resize',
-  se: 'nwse-resize',
-  ne: 'nesw-resize',
-  sw: 'nesw-resize',
-  n: 'ns-resize',
-  s: 'ns-resize',
-  e: 'ew-resize',
-  w: 'ew-resize',
-};
-
-/**
- * Get the CSS cursor string for a resize handle direction.
- */
-export function getResizeCursor(handle: ResizeHandle): string {
-  return RESIZE_CURSORS[handle];
-}

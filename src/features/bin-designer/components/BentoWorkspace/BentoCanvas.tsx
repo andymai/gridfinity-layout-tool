@@ -16,6 +16,7 @@
 import { Fragment, useMemo } from 'react';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { drawingTone } from '@/features/bin-designer/hooks/usePreviewColor';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
 import {
   getCompartmentReadingOrder,
@@ -23,6 +24,7 @@ import {
 } from '@/features/bin-designer/utils/compartments';
 import { getCompartmentRect, type CellRect } from '@/features/bin-designer/utils/bentoDraw';
 import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import {
   cellRegionLoops,
   regionPathD,
@@ -46,8 +48,7 @@ export interface BentoCanvasCamera {
 
 export interface BentoCanvasProps {
   readonly config: CompartmentConfig;
-  readonly interiorW: number;
-  readonly interiorD: number;
+  readonly interior: DividedInterior;
   readonly camera: BentoCanvasCamera;
   readonly drawnIds: ReadonlySet<number>;
   readonly selectedId: number | null;
@@ -95,8 +96,7 @@ const HANDLE_CURSORS: Record<ResizeHandleId, string> = {
 
 export function BentoCanvas({
   config,
-  interiorW,
-  interiorD,
+  interior,
   camera,
   drawnIds,
   selectedId,
@@ -112,6 +112,7 @@ export function BentoCanvas({
   const t = useTranslation();
   const { readoutValue, symbol } = useMeasureUnit();
   const { cols, rows } = config;
+  const { innerW: interiorW, innerD: interiorD } = interior;
   const { zoom, cameraCenter, canvasWidth, canvasHeight } = camera;
 
   // Interior top-left corner in screen px; every projection hangs off it.
@@ -301,6 +302,7 @@ export function BentoCanvas({
       width={canvasWidth}
       height={canvasHeight}
       className="absolute inset-0"
+      data-drawing={drawingTone(previewColor)}
       role="application"
       aria-label={t('binDesigner.bento.canvasLabel', { cols, rows })}
       data-testid="bento-canvas"
@@ -362,7 +364,7 @@ export function BentoCanvas({
         const isSelected = id === selectedId;
         const isHovered = id === hoveredId;
         const isMoving = id === movingId;
-        const cavity = compartmentCavityExact(config, id, interiorW, interiorD);
+        const cavity = compartmentCavityExact(config, id, interior);
         const justDropped = drop?.id === id;
         const bodyStyle: React.CSSProperties = {
           stroke: previewColor,

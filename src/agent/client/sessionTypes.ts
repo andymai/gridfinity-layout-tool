@@ -1,5 +1,5 @@
-import type { AskCommand, FeedbackDetail, PlanView } from '@/agent/contract';
-import type { Conversation, Decided } from './history';
+import type { AskCommand, FeedbackDetail, OnScreen, PlanView } from '@/agent/contract';
+import type { Conversation, Decided, RenameTally } from './history';
 
 export type StepKind = 'read' | 'search' | 'check' | 'plan' | 'yours' | 'change';
 
@@ -14,6 +14,7 @@ export interface Step {
   readonly vars?: Readonly<Record<string, string>>;
   /** For a change set of a stored turn: what the reader did with it, as the turn tells. */
   readonly decided?: Decided;
+  readonly rename?: RenameTally;
 }
 
 /**
@@ -60,6 +61,13 @@ export interface PreparedCall {
    * app refused. A request of only such calls goes back at once.
    */
   readonly settled?: unknown;
+  /**
+   * Set on the change that Apply runs when the reader took the second way that
+   * its card offered, such as a new design that goes into the open design.
+   */
+  readonly alternative?: true;
+  /** A JPEG, base64, that `data` names by its hash: it goes with the resumes of its own turn only. */
+  readonly picture?: string;
 }
 
 /** Browser calls that wait for the reader to allow or decline them. */
@@ -117,6 +125,12 @@ export interface Exchange {
   notice: NoticeCode | null;
   /** The reader applied changes in this exchange, so asking its question again could repeat them. */
   applied: boolean;
+  /** Apply wrote a change from it in this page. A restored exchange never has it. */
+  appliedHere?: true;
+  /** Retry sent it again, which its trace records. */
+  retried?: true;
+  /** The questions of this UTC day on this device, this one included, when the host counts them. */
+  askedToday?: number;
   traceId: string | null;
   feedback: 1 | -1 | null;
   stored: boolean;
@@ -170,11 +184,29 @@ export interface SessionHost {
   readonly kept?: (conversation: Conversation) => void;
   /** Called with the count of the summary and turns that the server could not verify, which the chat loses. */
   readonly dropped?: (count: number) => void;
+  /** Called when a turn ends in an error that the reader did not cause, with no answer that the chat keeps. */
+  readonly lost?: (error: Error) => void;
   readonly settings: () => { readonly analytics: boolean; readonly locale: string };
-  /** Runs each call in the browser. It must resolve, with a call marked unavailable when it cannot run. */
-  readonly prepareCalls: (calls: readonly BrowserCall[]) => Promise<PreparedCall[]>;
-  /** Applies a change that the reader approved, and gives the data that goes back. */
-  readonly apply?: (call: PreparedCall) => Promise<unknown>;
+  /** Counts a new question, not a Retry, and gives the count of the day. */
+  readonly countQuestion?: () => number;
+  /** What the tool on screen shows, with no content. Absent for the docs panel. */
+  readonly onScreen?: () => OnScreen | undefined;
+  /**
+   * Runs each call in the browser. It must resolve, with a call marked
+   * unavailable when it cannot run. The signal aborts on Stop and on another chat.
+   */
+  readonly prepareCalls: (
+    calls: readonly BrowserCall[],
+    signal: AbortSignal
+  ) => Promise<PreparedCall[]>;
+  /**
+   * Applies a change that the reader approved, and gives the data that goes
+   * back. The signal aborts when the reader stops the answer or opens another
+   * chat, which ends any wait for that data.
+   */
+  readonly apply?: (call: PreparedCall, signal: AbortSignal) => Promise<unknown>;
+  /** Called once for each answered request, with what each call sends back. */
+  readonly answered?: (calls: readonly PreparedCall[], results: readonly CallResult[]) => void;
   /** The step label of a call that the reader did not allow. */
   readonly declinedLabel: (call: PreparedCall) => string;
   readonly newId: () => string;
@@ -195,8 +227,11 @@ export type CompactEnd = 'done' | 'none' | 'ended' | 'failed';
 export interface RequestAnswer {
   /** Allow: send the reads that the panel showed. */
   readonly reads?: boolean;
-  /** Apply: apply the changes, and send what the host's `apply` returns. */
-  readonly changes?: boolean;
+  /**
+   * Apply: apply the changes, and send what the host's `apply` returns.
+   * `alternative` applies them the second way that the card offered.
+   */
+  readonly changes?: boolean | 'alternative';
 }
 
 export interface Session {

@@ -15,7 +15,7 @@
 
   --color-content: #fafafa;
   --color-content-secondary: #a1a1aa;
-  --color-content-tertiary: #8b8c92;
+  --color-content-tertiary: #93949a;
   --color-content-disabled: #6b6b75;
 
   --color-stroke-subtle: #2a2a35;
@@ -255,10 +255,18 @@ body {
 }
 
 /* Lead paragraph - first p after h1 */
-.content-h1 + p {
+.content-h1 + p:not(.content-updated),
+.content-h1 + .content-updated + p {
   font-size: 1.125rem;
   color: var(--color-content);
   margin-bottom: var(--space-xl);
+}
+
+.content-body .content-updated {
+  margin-top: calc(-1 * var(--space-sm));
+  margin-bottom: var(--space-lg);
+  font-size: 0.875rem;
+  color: var(--color-content-tertiary);
 }
 
 .content-h2 {

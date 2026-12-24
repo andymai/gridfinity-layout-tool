@@ -13,22 +13,19 @@
 
 import { useEffect, useRef } from 'react';
 import { useToastStore } from '@/core/store';
+import { nameAfterResize } from '@/shared/utils/sizeName';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useLatestRef, useLayoutRef } from '@/shared/hooks';
 import type { BinParams } from '@/features/bin-designer';
 import {
+  announceSavedDesign,
+  registerDesign,
   DESIGNER_CONSTRAINTS,
   useCustomBins,
   useDesignerStore,
   loadDesign,
-  updateDesignParams,
-  upsertRegistryEntry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
+  writeDesignParams,
 } from '@/features/bin-designer';
 import { isErr, isOk } from '@/core/result';
 import { gridUnits } from '@/core/types';
@@ -216,8 +213,10 @@ export function useBinResizedListener(): void {
           height: newDimensions.height,
         });
 
-        const designName =
-          registryRef.current.find((r) => r.id === linkedDesignId)?.name ?? linkedDesignId;
+        const listed = registryRef.current.find((r) => r.id === linkedDesignId);
+        const designName = listed
+          ? nameAfterResize(listed.name, listed, newDimensions)
+          : linkedDesignId;
         showDesignerUpdatedDialogRef.current(binId, linkedDesignId, designName);
         return;
       }
@@ -262,7 +261,7 @@ export function useBinResizedListener(): void {
         };
 
         if (refusedBySupport()) return;
-        const updateResult = await updateDesignParams(linkedDesignId, newParams);
+        const updateResult = await writeDesignParams(linkedDesignId, newParams);
         if (isErr(updateResult)) {
           addToastRef.current({
             message: tRef.current('designLinking.toast.designUpdateFailed'),
@@ -272,33 +271,18 @@ export function useBinResizedListener(): void {
           return;
         }
 
-        const register = (updatedAt: string): void => {
-          upsertRegistryEntry({
-            id: updateResult.value.id,
-            name: updateResult.value.name,
-            width: newDimensions.width,
-            depth: newDimensions.depth,
-            height: newDimensions.height,
-            ...registryEdgeFields(newParams),
-            ...registryHeightFields(newParams),
-            ...registryOverhangFields(newParams),
-            ...registrySplitFields(newParams),
-            ...registrySlantFields(newParams),
-            updatedAt,
-          });
-        };
-
         // Placement reads supports from the registry, which still holds the
         // old size, so the layout may have changed while the design saved.
         // Checked again in the same step as the registry write, nothing can
         // slip between them.
         if (refusedBySupport()) {
-          const restored = await updateDesignParams(linkedDesignId, design.params);
+          const restored = await writeDesignParams(linkedDesignId, design.params);
           if (isErr(restored)) {
             // The new size is what is stored, so the registry has to say so:
             // the layout then reserves the support the export will print, and
             // flags the bin it now covers.
-            register(updateResult.value.updatedAt);
+            registerDesign(updateResult.value.saved);
+            for (const variant of updateResult.value.variants) announceSavedDesign(variant);
             addToastRef.current({
               message: tRef.current('designLinking.toast.designUpdateFailed'),
               type: 'error',
@@ -307,7 +291,8 @@ export function useBinResizedListener(): void {
           }
           return;
         }
-        register(updateResult.value.updatedAt);
+        registerDesign(updateResult.value.saved);
+        for (const variant of updateResult.value.variants) announceSavedDesign(variant);
 
         // Cascade to sibling bins (other bins linked to the same design)
         const layout = layoutRef.current;
@@ -329,7 +314,9 @@ export function useBinResizedListener(): void {
                 ? tRef.current('designLinking.toast.syncSkippedLocked', {
                     count: lockedSiblings.length,
                   })
-                : tRef.current('designLinking.toast.designUpdated', { name: designName }),
+                : tRef.current('designLinking.toast.designUpdated', {
+                    name: updateResult.value.saved.name,
+                  }),
             type: lockedSiblings.length > 0 ? 'info' : 'success',
             duration: lockedSiblings.length > 0 ? 3000 : 2000,
           });
@@ -385,7 +372,7 @@ export function useBinResizedListener(): void {
           showSyncDialogRef.current(
             siblingIds,
             linkedDesignId,
-            designName,
+            updateResult.value.saved.name,
             comparison,
             eligibility,
             false

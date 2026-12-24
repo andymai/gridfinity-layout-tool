@@ -4,7 +4,7 @@ exports[`wall cutout paths > a bin shorter than its lip support 1`] = `4404`;
 
 exports[`wall cutout paths > a raised floor beside a lowered divider 1`] = `5124`;
 
-exports[`wall cutout paths > angled divider across the edge of the path 1`] = `5102`;
+exports[`wall cutout paths > angled divider across the edge of the path 1`] = `5090`;
 
 exports[`wall cutout paths > asymmetric overhang 1`] = `5024`;
 

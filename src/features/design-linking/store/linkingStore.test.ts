@@ -8,8 +8,9 @@ describe('linkingStore', () => {
     // Reset store state before each test
     useLinkingStore.setState({
       pendingSync: null,
+      queuedSyncs: [],
       pendingDeleteWarning: null,
-      pendingCreateDesign: null,
+      pendingLinkDesign: null,
       declinedSyncs: {},
     });
   });
@@ -19,7 +20,7 @@ describe('linkingStore', () => {
       const state = useLinkingStore.getState();
       expect(state.pendingSync).toBeNull();
       expect(state.pendingDeleteWarning).toBeNull();
-      expect(state.pendingCreateDesign).toBeNull();
+      expect(state.pendingLinkDesign).toBeNull();
     });
   });
 
@@ -172,42 +173,6 @@ describe('linkingStore', () => {
     });
   });
 
-  describe('create design dialog', () => {
-    it('showCreateDesignDialog sets pendingCreateDesign state', () => {
-      const dimensions: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-
-      useLinkingStore
-        .getState()
-        .showCreateDesignDialog(binId('bin-1'), '2×3×4 Bin', dimensions, 'My Label');
-
-      const state = useLinkingStore.getState();
-      expect(state.pendingCreateDesign).not.toBeNull();
-      expect(state.pendingCreateDesign?.binId).toBe('bin-1');
-      expect(state.pendingCreateDesign?.defaultName).toBe('2×3×4 Bin');
-      expect(state.pendingCreateDesign?.dimensions).toEqual(dimensions);
-      expect(state.pendingCreateDesign?.binLabel).toBe('My Label');
-    });
-
-    it('showCreateDesignDialog works without binLabel', () => {
-      const dimensions: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-
-      useLinkingStore.getState().showCreateDesignDialog(binId('bin-1'), '2×3×4 Bin', dimensions);
-
-      const state = useLinkingStore.getState();
-      expect(state.pendingCreateDesign?.binLabel).toBeUndefined();
-    });
-
-    it('hideCreateDesignDialog clears pendingCreateDesign state', () => {
-      const dimensions: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-
-      useLinkingStore.getState().showCreateDesignDialog(binId('bin-1'), '2×3×4 Bin', dimensions);
-      expect(useLinkingStore.getState().pendingCreateDesign).not.toBeNull();
-
-      useLinkingStore.getState().hideCreateDesignDialog();
-      expect(useLinkingStore.getState().pendingCreateDesign).toBeNull();
-    });
-  });
-
   describe('multiple dialogs', () => {
     it('can have multiple dialog states set independently', () => {
       const dimensions: SyncableDimensions = { width: 2, depth: 3, height: 4 };
@@ -218,7 +183,7 @@ describe('linkingStore', () => {
         differences: { width: true, depth: true, height: true },
       };
 
-      useLinkingStore.getState().showCreateDesignDialog(binId('bin-1'), '2×3×4 Bin', dimensions);
+      useLinkingStore.getState().showLinkDesignDialog(binId('bin-1'), 2, 3, 4);
 
       // Show delete warning dialog
       useLinkingStore
@@ -239,26 +204,21 @@ describe('linkingStore', () => {
 
       // All three should be set
       const state = useLinkingStore.getState();
-      expect(state.pendingCreateDesign).not.toBeNull();
+      expect(state.pendingLinkDesign).not.toBeNull();
       expect(state.pendingDeleteWarning).not.toBeNull();
       expect(state.pendingSync).not.toBeNull();
     });
 
     it('hiding one dialog does not affect others', () => {
-      const dimensions: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-
-      // Show two dialogs
-      useLinkingStore.getState().showCreateDesignDialog(binId('bin-1'), '2×3×4 Bin', dimensions);
+      useLinkingStore.getState().showLinkDesignDialog(binId('bin-1'), 2, 3, 4);
       useLinkingStore
         .getState()
         .showDeleteWarning(designId('design-1'), 'My Design', [binId('bin-2')], vi.fn(), vi.fn());
 
-      // Hide only the create design dialog
-      useLinkingStore.getState().hideCreateDesignDialog();
+      useLinkingStore.getState().hideLinkDesignDialog();
 
-      // Create design should be null, delete warning should still exist
       const state = useLinkingStore.getState();
-      expect(state.pendingCreateDesign).toBeNull();
+      expect(state.pendingLinkDesign).toBeNull();
       expect(state.pendingDeleteWarning).not.toBeNull();
     });
   });
@@ -333,6 +293,65 @@ describe('linkingStore', () => {
       useLinkingStore.getState().declineSyncDialog();
       expect(useLinkingStore.getState().declinedSyncs).toEqual({});
       expect(useLinkingStore.getState().pendingSync).toBeNull();
+    });
+  });
+
+  describe('prompts for several designs', () => {
+    const comparison = (width: number): DimensionComparison => ({
+      matched: false,
+      design: { width, depth: 3, height: 4 },
+      bin: { width: 2, depth: 2, height: 4 },
+      differences: { width: true, depth: true, height: false },
+    });
+    const ask = (design: string, width = 3): void =>
+      useLinkingStore
+        .getState()
+        .showSyncDialog(
+          [binId(`${design}-bin`)],
+          designId(design),
+          design,
+          comparison(width),
+          [],
+          false
+        );
+    const shown = (): string | undefined => useLinkingStore.getState().pendingSync?.designId;
+
+    it('shows each prompt in turn when one save asks for several designs', () => {
+      ask('parent');
+      ask('variant-a');
+      ask('variant-b');
+      expect(shown()).toBe('parent');
+      useLinkingStore.getState().hideSyncDialog();
+      expect(shown()).toBe('variant-a');
+      useLinkingStore.getState().declineSyncDialog();
+      expect(shown()).toBe('variant-b');
+      expect(useLinkingStore.getState().declinedSyncs).toEqual({ 'variant-a': '3x3x4' });
+      useLinkingStore.getState().hideSyncDialog();
+      expect(shown()).toBeUndefined();
+    });
+
+    it('closes only the prompt that it names', () => {
+      ask('parent');
+      ask('variant');
+      const first = useLinkingStore.getState().pendingSync ?? undefined;
+      useLinkingStore.getState().hideSyncDialog(first);
+      expect(shown()).toBe('variant');
+      useLinkingStore.getState().hideSyncDialog(first);
+      useLinkingStore.getState().declineSyncDialog(first);
+      expect(shown()).toBe('variant');
+      expect(useLinkingStore.getState().declinedSyncs).toEqual({});
+    });
+
+    it('keeps one prompt for a design, at its newest size', () => {
+      ask('parent');
+      ask('variant', 3);
+      ask('variant', 5);
+      ask('parent', 7);
+      expect(useLinkingStore.getState().pendingSync?.comparison.design.width).toBe(7);
+      useLinkingStore.getState().hideSyncDialog();
+      expect(useLinkingStore.getState().pendingSync?.comparison.design.width).toBe(5);
+      useLinkingStore.getState().hideSyncDialog();
+      expect(shown()).toBeUndefined();
     });
   });
 });

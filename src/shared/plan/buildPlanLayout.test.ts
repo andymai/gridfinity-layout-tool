@@ -6,7 +6,7 @@ import { footprintsOverlap } from '@/shared/utils/collision';
 import { buildPlanLayout } from './buildPlanLayout';
 import type { PlanArrangement, PlanResult } from './buildPlanLayout';
 import { mcpPlanInput, planInput, publicPlanInput } from './planInput';
-import { timeBudget } from '@/test/timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 function plan(value: unknown, arrangement?: PlanArrangement): PlanResult {
   const built = buildPlanLayout(planInput.parse(value), arrangement);
@@ -147,6 +147,23 @@ describe('buildPlanLayout', () => {
     expect(result.layout.baseplateParams).toMatchObject({ paddingLeft: 8, paddingFront: 10 });
   });
 
+  it('caps a layer at the whole units under a measured drawer', () => {
+    const result = plan({
+      drawer: { width: 40, depth: 30, height: 8, unit: 'cm' },
+      bins: [{ label: 'Tall', width: 1, depth: 1, height: 12 }],
+    });
+    expect(result.layout.drawer.height).toBe(11.42);
+    expect(result.layout.layers[0].height).toBe(11);
+  });
+
+  it('caps a layer at the grid height of a plan with no measured drawer', () => {
+    const result = plan({
+      grid: { width: 4, depth: 4, height: 6 },
+      bins: [{ label: 'Tall', width: 1, depth: 1, height: 12 }],
+    });
+    expect(result.layout.layers[0].height).toBe(6);
+  });
+
   it('fits a half grid for halfGrid where it fits tighter, and whole units where not', () => {
     const tighter = plan({
       drawer: { width: 330, depth: 400, unit: 'mm' },
@@ -244,7 +261,7 @@ describe('buildPlanLayout', () => {
   });
 
   it('stays quick when many upper bins cannot be carried', () => {
-    const started = performance.now();
+    const started = cpuTimeMs();
     const result = plan({
       grid: { width: 50, depth: 50, height: 12 },
       bins: [
@@ -254,11 +271,11 @@ describe('buildPlanLayout', () => {
     });
     expect(result.stashed).toHaveLength(59);
     expect(result.stashed[0].reason).toBe('no-support');
-    expect(performance.now() - started).toBeLessThan(timeBudget(5000));
+    expect(cpuTimeMs() - started).toBeLessThan(timeBudget(5000));
   });
 
   it('plans 60 bins on a large drawer quickly', () => {
-    const started = performance.now();
+    const started = cpuTimeMs();
     const result = plan({
       grid: { width: 20, depth: 20, height: 12 },
       bins: [
@@ -267,13 +284,13 @@ describe('buildPlanLayout', () => {
       ],
     });
     expect(result.placed).toHaveLength(60);
-    expect(performance.now() - started).toBeLessThan(timeBudget(5000));
+    expect(cpuTimeMs() - started).toBeLessThan(timeBudget(5000));
   });
 
   it.each(['zones', 'largest-first'] as const)(
     'stays quick, %s, when upper bins fit the drawer but not the stack',
     (arrangement) => {
-      const started = performance.now();
+      const started = cpuTimeMs();
       const result = plan(
         {
           grid: { width: 50, depth: 50, height: 50 },
@@ -291,7 +308,7 @@ describe('buildPlanLayout', () => {
         arrangement
       );
       expect(result.stashed.map((bin) => bin.reason)).toEqual(Array(59).fill('stack-too-tall'));
-      expect(performance.now() - started).toBeLessThan(timeBudget(5000));
+      expect(cpuTimeMs() - started).toBeLessThan(timeBudget(5000));
     }
   );
 });

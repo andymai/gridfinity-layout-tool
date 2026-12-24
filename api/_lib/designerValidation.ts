@@ -36,6 +36,7 @@ import {
 import {
   validateCutoutConfig,
   validateCutouts,
+  validateRaisedShapes,
   validateCutoutGroupNames,
   validateMeshAssets,
   isMeshRef,
@@ -172,6 +173,7 @@ export const ALLOWED_PARAM_KEYS: ReadonlySet<string> = new Set<string>([
   'dividerPieces',
   'cutouts',
   'cutoutConfig',
+  'raisedShapes',
   'wallPattern',
   'floorPattern',
   'splitConnectors',
@@ -575,6 +577,9 @@ export function validateDesignerShare(
     const cutoutsErr = validateCutouts(params.cutouts);
     if (cutoutsErr) return validationError('INVALID_PARAMS', cutoutsErr);
   }
+
+  const raisedErr = validateRaisedShapes(params.raisedShapes);
+  if (raisedErr) return validationError('INVALID_PARAMS', raisedErr);
 
   if (params.cutoutConfig !== undefined) {
     const cfgErr = validateCutoutConfig(params.cutoutConfig);

@@ -11,8 +11,8 @@ describe('PrintListSummary', () => {
     totalCost: 3.75,
     totalPrintTimeHours: 8.5,
     spoolPercentage: 45,
+    spoolEstimate: 0.5,
     hasAnySplits: true,
-    nozzleSizeMm: 0.4,
   };
 
   describe('desktop layout', () => {
@@ -52,6 +52,15 @@ describe('PrintListSummary', () => {
       expect(screen.getByText(/~8h 30m/)).toBeInTheDocument();
     });
 
+    it('says which settings the time is for', () => {
+      const { settings, updateSetting } = useSettingsStore.getState();
+      const print = settings.printSettings;
+      updateSetting('printSettings', { ...print, layerHeightMm: 0.28, infillPercent: 40 });
+      render(<PrintListSummary {...defaultProps} />);
+      expect(screen.getByTitle(/0\.4mm nozzle, 0\.28mm layer height, 40% infill/)).toBeVisible();
+      updateSetting('printSettings', print);
+    });
+
     it('displays spool percentage when under 100%', () => {
       render(<PrintListSummary {...defaultProps} />);
 
@@ -59,7 +68,7 @@ describe('PrintListSummary', () => {
     });
 
     it('displays spool count when over 100%', () => {
-      render(<PrintListSummary {...defaultProps} spoolPercentage={250} />);
+      render(<PrintListSummary {...defaultProps} spoolPercentage={250} spoolEstimate={2.5} />);
 
       expect(screen.getByText('2.5 spools')).toBeInTheDocument();
     });
@@ -124,7 +133,7 @@ describe('PrintListSummary', () => {
     });
 
     it('hides progress bar when spool over 100%', () => {
-      render(<PrintListSummary {...defaultProps} spoolPercentage={150} />);
+      render(<PrintListSummary {...defaultProps} spoolPercentage={150} spoolEstimate={1.5} />);
 
       expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     });
@@ -206,15 +215,33 @@ describe('PrintListSummary', () => {
     });
 
     it('handles exactly 100% spool usage', () => {
-      render(<PrintListSummary {...defaultProps} spoolPercentage={100} />);
+      render(<PrintListSummary {...defaultProps} spoolPercentage={100} spoolEstimate={1} />);
 
       expect(screen.getByText('1 spool')).toBeInTheDocument();
     });
 
     it('handles fractional spool percentages', () => {
-      render(<PrintListSummary {...defaultProps} spoolPercentage={175} />);
+      render(<PrintListSummary {...defaultProps} spoolPercentage={175} spoolEstimate={1.8} />);
 
       expect(screen.getByText('1.8 spools')).toBeInTheDocument();
+    });
+
+    it('shows the spool estimate, not a count from the rounded percentage', () => {
+      render(<PrintListSummary {...defaultProps} spoolPercentage={100} spoolEstimate={1.1} />);
+
+      expect(screen.getByText('1.1 spools')).toBeInTheDocument();
+    });
+
+    it('drops the Spool label once the value names spools itself', () => {
+      render(<PrintListSummary {...defaultProps} spoolPercentage={250} spoolEstimate={2.5} />);
+
+      expect(screen.queryByText(/^Spool:?$/)).not.toBeInTheDocument();
+    });
+
+    it('keeps the Spool label beside a percentage', () => {
+      render(<PrintListSummary {...defaultProps} spoolPercentage={45} />);
+
+      expect(screen.getAllByText(/^Spool:?$/).length).toBeGreaterThan(0);
     });
   });
 });

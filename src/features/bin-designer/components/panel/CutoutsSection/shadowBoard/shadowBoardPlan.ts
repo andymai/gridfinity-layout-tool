@@ -12,15 +12,17 @@
  * depths and leans have no outline of their own.
  */
 
+import { bodyMask } from '@/shared/utils/bodyShape';
 import polygonClipping, { type MultiPolygon, type Polygon, type Ring } from 'polygon-clipping';
 import { err, ok, type Result } from '@/core/result';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { DEFAULT_GROUP_OP, DEFAULT_KNIFE_SPEC } from '@/features/bin-designer/types';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { cutoutInterior, cutoutTaperBand } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior, cutoutTaperBand } from '@/shared/utils/binDimensions';
 import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
-import { isPartialMask, MASK_CELL_SIZE, maskToPolygon } from '@/shared/utils/cellMask';
+import { capSectionRadius } from '@/shared/generation/generatorConstants';
+import { MASK_CELL_SIZE, maskToPolygon } from '@/shared/utils/cellMask';
 import { openSideChannelOutline, openSideChannels } from '@/shared/utils/cutoutOpenSides';
 import {
   cutoutOutlineRing,
@@ -295,8 +297,8 @@ function insetRectilinear(loop: readonly Pt[], d: number): Pt[] {
 /** The bin's footprint in the model frame. */
 function footprint(params: BinParams): Pt[][] {
   const clearance = GRIDFINITY.TOLERANCE / 2;
-  if (isPartialMask(params.cellMask)) {
-    const mask = params.cellMask;
+  const mask = bodyMask(params);
+  if (mask) {
     // Loops come back in grid units, the mask spanning the whole footprint.
     const unitX = params.gridUnitMm;
     const unitY = params.gridUnitMmY ?? params.gridUnitMm;
@@ -331,13 +333,21 @@ export function planShadowBoard(
   const footprintPolygon: Polygon = outline.map((ring) =>
     ring.map((p): [number, number] => [p.x, p.y])
   );
+  // The generator cuts a pocket to the round corners of the cavity, which a tapered cavity keeps.
+  const corner = capSectionRadius(
+    innerW,
+    innerD,
+    Math.max(GRIDFINITY.BOX_CORNER_RADIUS - params.wallThickness, 0)
+  );
   const interior: Polygon = [
-    [
-      [0, 0],
-      [innerW, 0],
-      [innerW, innerD],
-      [0, innerD],
-    ],
+    corner > 0
+      ? roundedRect(0, 0, innerW, innerD, corner).map((p): [number, number] => [p.x, p.y])
+      : [
+          [0, 0],
+          [innerW, 0],
+          [innerW, innerD],
+          [0, innerD],
+        ],
   ];
   // Profile pockets stay inside the interior; imprints and wall exits are cut
   // from the whole bin, and nothing is cut where the bin has no material.

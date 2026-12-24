@@ -1,4 +1,4 @@
-export { traceImage, traceToPoints, pointsToSvgPath, polygonArea } from './traceImage';
+export { traceImage, traceToPoints, pointsToSvgPath } from './traceImage';
 export {
   traceScene,
   traceSceneSegmented,
@@ -19,7 +19,7 @@ export {
   withRefinedShape,
   type Refinement,
 } from './refineScene';
-export { interiorSeed, pointInPolygon } from './toolBlobs';
+export { interiorSeed } from './toolBlobs';
 export type {
   SceneShape,
   SceneRing,

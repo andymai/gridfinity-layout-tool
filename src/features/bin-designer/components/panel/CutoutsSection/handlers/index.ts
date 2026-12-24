@@ -12,7 +12,7 @@ export { handleRotateMove } from './rotateHandler';
 export { handleGroupRotateMove } from './groupRotateHandler';
 export { handleGroupScaleMove } from './groupScaleHandler';
 export { handleDrawMove } from './drawHandler';
-export { focusOwnsKeys, handleCutoutKeyDown } from './keyboardHandler';
+export { cutoutEditorOwnsKey, focusOwnsKeys, handleCutoutKeyDown } from './keyboardHandler';
 export type { KeyboardHandlerContext } from './keyboardHandler';
 export {
   handlePathDrawingPointerDown,

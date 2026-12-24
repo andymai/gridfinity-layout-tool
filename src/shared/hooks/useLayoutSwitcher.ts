@@ -2,6 +2,8 @@ import { useCallback, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import {
+  isStoredCopy,
+  leaveWithinWrite,
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,
   queueLibraryWrite,
@@ -13,24 +15,19 @@ import {
   writeLibrary,
 } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
-import type { Layout, LayoutId } from '@/core/types';
+import type { Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import { layoutId } from '@/core/types';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
-import { isErr, isOk } from '@/core/result';
+import { isErr } from '@/core/result';
 import {
   createLayoutEntry,
   deleteLayoutWithEntry,
   duplicateLayoutEntry as duplicateLayoutStorage,
+  saveLibraryOverStored,
   switchActiveLayout,
-  renameLayoutEntry,
 } from '@/core/storage';
 import { setLayoutURL } from '@/shared/utils/url';
-import {
-  createLayoutWithSettings,
-  DEFAULT_LAYOUT_NAME,
-  SHARED_PREVIEW_ID,
-  isRealLayoutId,
-} from '@/core/constants';
+import { createLayoutWithSettings, DEFAULT_LAYOUT_NAME, isRealLayoutId } from '@/core/constants';
 import { trackLayoutAction } from '@/shared/analytics/posthog';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import type {
@@ -41,12 +38,37 @@ import type {
   UnknownError,
   LayoutLibraryLimitError,
 } from '@/core/result';
-import { ok, err, OK, layoutLastEntity, layoutInvalidOperation, fromUnknown } from '@/core/result';
+import {
+  ok,
+  err,
+  OK,
+  layoutLastEntity,
+  layoutInvalidOperation,
+  fromUnknown,
+  storageNotSaved,
+} from '@/core/result';
 import { useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts/MutationsContext';
 import { queueCatchUp } from './openLayoutCatchUp';
+import { renameLibraryLayout } from './renameLayout';
 
 type CreateLayoutResult = Result<string, StorageError | UnknownError | LayoutLibraryLimitError>;
+
+// A layout that changes through each round of a switch stays open.
+const SWITCH_ROUNDS = 3;
+
+/** `library` with `base`, the entry that the editor's copy of a layout starts from. */
+const withEntry = (library: LayoutLibrary, base: LayoutEntry | undefined): LayoutLibrary => ({
+  ...library,
+  entries: library.entries.map((entry) => (entry.id === base?.id ? base : entry)),
+});
+
+/**
+ * Names the layout that stays open as the active one in storage again, after a
+ * switch or a creation wrote the other. A failure here only changes what a
+ * reload opens, and the caller reports the first one.
+ */
+const keepActive = (library: LayoutLibrary): Promise<unknown> => saveLibraryOverStored(library);
 
 // Module scope, not a ref: the keyboard, the header, the layout manager and the
 // mobile panel each own a hook instance, and a second request from any of them
@@ -122,23 +144,43 @@ export function useLayoutSwitcher() {
       }
 
       try {
-        clearSharedLayoutPreview();
-
         const result = await queueLibraryWrite(async (library) => {
-          const open = readOpenLayout();
-          if (isRealLayoutId(open.id)) noteOpenLayoutWrite(open);
-          const switched = await switchActiveLayout(
-            open.id || SHARED_PREVIEW_ID,
-            open.layout,
-            targetId,
-            library
-          );
-          if (isOk(switched)) {
-            if (isRealLayoutId(open.id)) noteOpenLayoutSaved(open);
-            setLibrary(switched.value.library);
-            activateLayout(switched.value.targetLayout, targetId);
+          let current = library;
+          for (let round = 0; round < SWITCH_ROUNDS; round++) {
+            const open = readOpenLayout();
+            const unsaved =
+              isRealLayoutId(open.id) && !isStoredCopy(open)
+                ? { id: open.id, layout: open.layout }
+                : null;
+            if (unsaved) noteOpenLayoutWrite(open);
+            const switched = await switchActiveLayout(unsaved, targetId, current);
+            if (isErr(switched)) {
+              if (round > 0) await keepActive(current);
+              return switched;
+            }
+            if (unsaved) noteOpenLayoutSaved(open);
+            const { library: next, targetLayout, savedEntry } = switched.value;
+            const now = useLayoutStore.getState();
+            const listed = next.entries.some((entry) => entry.id === open.id);
+            if (
+              open.id === null ||
+              !listed ||
+              now.activeLayoutId !== open.id ||
+              now.layout === open.layout
+            ) {
+              clearSharedLayoutPreview();
+              setLibrary(next);
+              activateLayout(targetLayout, targetId);
+              return switched;
+            }
+            // An edit landed while storage worked. Its save starts from the entry
+            // that the editor's copy has, so a save from another tab still stops it.
+            const base = savedEntry ?? current.entries.find((entry) => entry.id === open.id);
+            current = { ...withEntry(next, base), activeLayoutId: open.id };
+            setLibrary(current);
           }
-          return switched;
+          await keepActive(current);
+          return err(storageNotSaved());
         });
 
         if (isErr(result)) {
@@ -177,10 +219,8 @@ export function useLayoutSwitcher() {
 
   const createLayout = useCallback(
     async (name?: string): Promise<CreateLayoutResult> => {
-      // Another tab saved the open layout first, so this tab's copy is not in
-      // storage. Opening a new layout now would drop its edits.
       const saved = await saveCurrentLayout();
-      if (isErr(saved) && saved.error.code === 'STORAGE_NEWER_COPY') return saved;
+      if (isErr(saved)) return saved;
 
       // Create new layout with user's default settings
       const newLayout = createLayoutWithSettings(settings);
@@ -193,12 +233,29 @@ export function useLayoutSwitcher() {
             author: library.settings.authorName,
             activate: true,
           });
-          if (isOk(created)) {
+          if (isErr(created)) return created;
+          const { layout: opened, layoutId: openedId } = created.value;
+          const openId = useLayoutStore.getState().activeLayoutId;
+          // A late edit saves from the entry that the editor's copy has, so a save
+          // from another tab still stops it.
+          const base = library.entries.find((entry) => entry.id === openId);
+          const start = withEntry(created.value.library, base);
+          const left = await leaveWithinWrite(start, (written) => {
             clearSharedLayoutPreview();
-            setLibrary(created.value.library);
-            activateLayout(created.value.layout, layoutId(created.value.layoutId));
+            // `opened` is the copy that this tab wrote. A late save can merge a newer
+            // entry for it from another tab, which would hide that tab's edits.
+            const own = created.value.library.entries.find((entry) => entry.id === openedId);
+            setLibrary(written === start ? created.value.library : withEntry(written, own));
+            activateLayout(opened, layoutId(openedId));
+          });
+          if (!isErr(left)) return created;
+          // Storage holds the new layout, so the list shows it although it did not open.
+          const { library: shown } = useLibraryStore.getState();
+          if (!shown.entries.some((entry) => entry.id === openedId)) {
+            setLibrary({ ...start, activeLayoutId: library.activeLayoutId });
           }
-          return created;
+          await keepActive(useLibraryStore.getState().library);
+          return left;
         });
 
         if (isErr(result)) {
@@ -280,14 +337,17 @@ export function useLayoutSwitcher() {
   );
 
   const duplicateLayout = useCallback(
-    async (id: LayoutId): Promise<Result<string, LayoutError | StorageError | UnknownError>> => {
+    async (
+      id: LayoutId,
+      name?: string
+    ): Promise<Result<string, LayoutError | StorageError | UnknownError>> => {
       const sourceEntry = getEntry(id);
       if (!sourceEntry) {
         return err(layoutInvalidOperation('duplicateLayout', 'Layout not found'));
       }
 
       try {
-        const result = await writeLibrary((library) => duplicateLayoutStorage(id, library));
+        const result = await writeLibrary((library) => duplicateLayoutStorage(id, library, name));
 
         if (isErr(result)) {
           addToast(failureMessage(result.error, 'toast.layoutDuplicateFailed'), 'error');
@@ -310,23 +370,12 @@ export function useLayoutSwitcher() {
 
   const renameLayout = useCallback(
     (id: LayoutId, newName: string): void => {
-      void queueLibraryWrite((library) => {
-        const result = renameLayoutEntry(id, newName, library);
-
-        if (isOk(result)) {
-          setLibrary(result.value);
-
-          if (id === useLayoutStore.getState().activeLayoutId) {
-            mutations.setName(newName);
-          }
-
-          trackLayoutAction('renamed');
-        } else {
-          addToast(t('toast.layoutRenameFailed'), 'error');
-        }
-      });
+      const failed = (): void => addToast(t('toast.layoutRenameFailed'), 'error');
+      void renameLibraryLayout(id, newName, mutations).then((result) => {
+        if (isErr(result)) failed();
+      }, failed);
     },
-    [setLibrary, addToast, t, mutations]
+    [addToast, t, mutations]
   );
 
   /**

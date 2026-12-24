@@ -9,11 +9,12 @@ import { isErr } from '@/core/result';
 import { useSettingsStore } from '@/core/store/settings';
 import { useLayoutStore } from '@/core/store/layout';
 import { bridgeManager } from '@/shared/generation/bridge';
-import type { GenerationBridge } from '@/shared/generation/bridge';
+import type { GenerationBridge, KernelName } from '@/shared/generation/bridge';
+import type { GenerationMetricStage } from '@/shared/generation/generationMetrics';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
 import type { BinParams, GenerationResult, SplitPieceMeshEntry } from '../types';
-import { validateCompartmentSizes } from './validation';
+import { validateParamsCompartments } from './validation';
 import { directMeshToPayload, toMeshPayload } from './generationPayload';
 import { buildsDraftOnly, draftBridgeFor, exactTimeoutFloorMs } from './buildPolicy';
 import { acquireBridgeLease, liveBuilding } from './bridgeLease';
@@ -28,7 +29,16 @@ export interface DesignPreviewBuildJob {
     mesh: GenerationResult,
     built: { readonly isDraft: boolean; readonly splitPieceMeshes: readonly SplitPieceMeshEntry[] }
   ) => void;
-  readonly onError: (message: string) => void;
+  readonly onError: (message: string, failure?: BuildFailure) => void;
+  readonly splitPieces?: boolean;
+  readonly untracked?: boolean;
+}
+
+/** A build that the kernel refused, as opposed to a refusal before any build. */
+export interface BuildFailure {
+  readonly error: unknown;
+  readonly kernel: KernelName;
+  readonly stage: GenerationMetricStage;
 }
 
 /** A live build took the bridge; the preview waits and asks again. */
@@ -93,16 +103,7 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
   const nozzleSizeMm = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
   const genParams = withSocketNozzle(params, nozzleSizeMm);
 
-  const compartmentCheck = validateCompartmentSizes(
-    params.width,
-    params.depth,
-    params.wallThickness,
-    params.compartments.cols,
-    params.compartments.rows,
-    params.compartments.thickness,
-    params.gridUnitMm,
-    params.gridUnitMmY
-  );
+  const compartmentCheck = validateParamsCompartments(params);
   if (isErr(compartmentCheck)) {
     job.onError(compartmentCheck.error.message);
     return;
@@ -128,12 +129,47 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
   }
   const draftBridge = await bridgeManager.acquirePreview().catch(() => null);
 
+  // A send begins its metrics run in the same tick, so a live build that
+  // supersedes this one later keeps its own.
+  const quiet =
+    <T>(target: GenerationBridge, request: () => Promise<T>): (() => Promise<T>) =>
+    () => {
+      if (!job.untracked) return request();
+      const unmute = target.requestMetrics.mute();
+      try {
+        return request();
+      } finally {
+        unmute();
+      }
+    };
+
+  // A worker that a reset replaced starts again on the next send. Its failure
+  // to start says nothing about the design, so it carries no failure detail.
+  // An abort stops the wait at once, so the lease frees before the start ends.
+  const engineReady = async (target: GenerationBridge): Promise<boolean> => {
+    if (aborted()) return false;
+    let onAbort = (): void => undefined;
+    const stopped = new Promise<void>((resolve) => {
+      onAbort = resolve;
+      signal.addEventListener('abort', onAbort, { once: true });
+    });
+    try {
+      await Promise.race([target.init(), stopped]);
+      return !aborted();
+    } catch (e) {
+      if (!aborted()) job.onError(e instanceof Error ? e.message : String(e));
+      return false;
+    } finally {
+      signal.removeEventListener('abort', onAbort);
+    }
+  };
+
   /** The split pieces of `params`, cut on `target`, when the design is larger than the bed. */
   const splitPieces = async (
     target: GenerationBridge,
     release: () => void
   ): Promise<readonly SplitPieceMeshEntry[]> => {
-    const maxGrid = needsSplitPieces(params);
+    const maxGrid = job.splitPieces === false ? null : needsSplitPieces(params);
     if (!maxGrid) return [];
     const { cutPlanesX, cutPlanesY, splitConnectorConfig } = computeSplitInputs(
       params,
@@ -145,7 +181,9 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
     return toMeshEntries(
       await sendOwned(
         target,
-        () => target.generateSplitPreview(params, cutPlanesX, cutPlanesY, { splitConnectorConfig }),
+        quiet(target, () =>
+          target.generateSplitPreview(params, cutPlanesX, cutPlanesY, { splitConnectorConfig })
+        ),
         signal,
         release,
         'split'
@@ -160,13 +198,16 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
       // A discarded build frees the bridge at once, so the next proposal or a
       // background render does not wait for a result nobody will show.
       const send = <T>(target: GenerationBridge, request: () => Promise<T>): Promise<T> =>
-        sendOwned(target, request, signal, lease.release);
+        sendOwned(target, quiet(target, request), signal, lease.release);
+      let ranOn = bridge;
       try {
         const predictedMs = await bridge.estimateGenerate(genParams);
         if (aborted()) return;
         const draft = draftBridgeFor(genParams, draftBridge);
 
         if (draft && buildsDraftOnly(predictedMs, draft)) {
+          ranOn = draft;
+          if (!(await engineReady(draft))) return;
           assertLiveIdle();
           const result = await send(draft, () => draft.generateImmediate(genParams, () => {}));
           if (aborted()) return;
@@ -176,6 +217,7 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
           return;
         }
 
+        if (!(await engineReady(bridge))) return;
         assertLiveIdle();
         const result = await send(bridge, () =>
           bridge.generateImmediate(genParams, undefined, true, exactTimeoutFloorMs(predictedMs))
@@ -188,7 +230,11 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
       } catch (e) {
         if (aborted()) return;
         if (isCancel(e)) continue;
-        job.onError(e instanceof Error ? e.message : String(e));
+        job.onError(e instanceof Error ? e.message : String(e), {
+          error: e,
+          kernel: ranOn.kernel,
+          stage: ranOn !== bridge ? 'draft' : 'exact',
+        });
         return;
       } finally {
         lease.release();

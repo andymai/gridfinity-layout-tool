@@ -13,6 +13,7 @@ import { useTranslation } from '@/i18n';
 import { GridCell, GhostPreview } from './CompartmentEditorParts';
 import { DividerHitTargets } from './DividerHitTargets';
 import { CompartmentSizeOverlay } from './CompartmentSizeOverlay';
+import { drawingTone } from '@/features/bin-designer/hooks/usePreviewColor';
 import type { CompartmentGridApi } from './useCompartmentGrid';
 import type { CSSProperties } from 'react';
 
@@ -43,6 +44,7 @@ export function CompartmentGridView({
     cols,
     rows,
     cells,
+    interior,
     interiorW,
     interiorD,
     dividerHeightMm,
@@ -76,6 +78,7 @@ export function CompartmentGridView({
       ref={gridRef}
       className={`relative select-none overflow-hidden rounded-lg border-2 border-stroke-subtle bg-surface-elevated p-2 ${className}`}
       style={{ aspectRatio, ...style }}
+      data-drawing={drawingTone(previewColor)}
       role="application"
       aria-label={t('binDesigner.compartmentGridAria', { cols, rows })}
       aria-describedby={describedById}
@@ -165,8 +168,7 @@ export function CompartmentGridView({
       {measuredBox && !isDragging && (
         <CompartmentSizeOverlay
           compartments={compartments}
-          interiorW={interiorW}
-          interiorD={interiorD}
+          interior={interior}
           boxWidthPx={measuredBox.width}
           boxHeightPx={measuredBox.height}
         />

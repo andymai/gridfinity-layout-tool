@@ -17,14 +17,10 @@ import { isNestingBase } from '@/shared/types/bin';
 import type { FeatureBuilder } from './pipeline/featureBuilder';
 import { FeatureTag } from './featureTags';
 import { buildCacheKey, compactKey, quantize, stableSerialize } from './cacheKeyUtils';
-import { resolveFloorRaises } from './floorRaisePlan';
+import { hasAnyFloorRaise, resolveFloorRaises } from '@/shared/utils/floorRaisePlan';
 
 /** Growth (mm) into the surrounding walls, dividers and floor. */
 const FUSE_OVERLAP_MM = 0.2;
-
-export function hasAnyFloorRaise(params: BinParams): boolean {
-  return (params.compartments.floorRaises ?? []).some((r) => typeof r === 'number' && r > 0);
-}
 
 /**
  * Every raised slab fused into one solid, in cavity-centred coordinates with

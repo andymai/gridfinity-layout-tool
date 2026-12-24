@@ -38,8 +38,8 @@ import { computeDisplacedBins } from '@/core/cqrs/v2/domain/drawer/displacement'
 import { trackDrawerShapeApplied } from '@/shared/analytics/posthog';
 import { validateOutline } from '@/shared/utils/drawerOutline';
 import { filletOutline, unfilletOutline } from '@/shared/utils/filletOutline';
+import { bulgeThroughPoint } from '@/shared/utils/outlineLoop';
 import {
-  bulgeThroughPoint,
   clampToDrawer,
   alignmentGuides,
   hitSegmentMidpoint,
@@ -554,7 +554,7 @@ export function PenShapeDialog({ open, onClose }: PenShapeDialogProps) {
 
   return (
     <Dialog.Root open={open} onClose={onClose} size="lg">
-      <Dialog.Header title={t('drawerShape.penTitle')} />
+      <Dialog.Header title={t('drawerShape.penTitle')} closeAriaLabel={t('common.closeDialog')} />
       <Dialog.Body>
         <div className="space-y-3">
           <p className="text-xs text-content-tertiary">{t('drawerShape.penHint')}</p>

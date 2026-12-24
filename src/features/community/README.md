@@ -62,7 +62,7 @@ Identity is a line on the form (`Publishing as X · Change`), not a step. As a s
 
   **Size and technique fold; Show and Category do not.** The panel is a fixed 240px column with its own scrollbar, and those two sections are most of its height. Each folds to a header stating the value it holds (`Any`, `All`), so a folded section can never hide a filter it is applying, and a filter that arrives from elsewhere (a shared URL, another tab) unfolds its section on the rising edge. The open state persists through `filterSectionPrefs.ts`; the auto-unfold deliberately does not write to it, since the user's clicks are the preference and this is a nudge. The trigger is hand-rolled rather than the design system's `Collapsible` because it has to sit inside the section's own `h3`, which that component's markup owns.
 
-  **One home for narrowing, chips only when it is out of sight.** Liked/Mine/Recent/Featured live in the panel beside category, size and technique; author and the fits-gap handoff pin to a "Viewing" block above them, since they arrive from elsewhere rather than being ticked. `GalleryToolbar` renders a removable chip per active filter **only while the panel is hidden** — visible together they would show the same state twice, hidden they are the sole record of why the grid is short. `dimensionSummary.ts` folds the size bounds into one chip (`W 2–4 · H ≤6`) whose dismiss clears every axis.
+  **One home for narrowing, chips only when it is out of sight.** Liked/Mine/Recent/Featured live in the panel beside category, size and technique; author pins to a "Viewing" block above them, since it arrives from elsewhere rather than being ticked. `GalleryToolbar` renders a removable chip per active filter **only while the panel is hidden** — visible together they would show the same state twice, hidden they are the sole record of why the grid is short. `dimensionSummary.ts` folds the size bounds into one chip (`W 2–4 · H ≤6`) whose dismiss clears every axis.
 
   **Counts come from the grid's own predicate.** `facetCounts.ts` calls `createCardMatcher` (exported from `browseStore`, the same function `filterAndSortCards` filters with) once per facet with that facet's own selection neutralised, so picking "Tools" does not zero out every other category and a promised count can never disagree with what the grid delivers. A zero-count option is disabled unless it is the current selection, which stays live as the way back out. `categoryAll`/`techniqueAll` are separate fields for exactly this reason: the "All" option's count is the facet-neutral total, not `total`, which is already narrowed by the selection it would clear.
 
@@ -82,7 +82,7 @@ Identity is a line on the form (`Publishing as X · Change`), not a step. As a s
 
   **Defaults are omitted**, so an unfiltered gallery is a bare `/community` and a link carries only what the sender chose. **Ranges are `min-max`** with either side droppable (`w=2-` is "at least 2"); a crossed or unparseable range is dropped whole, because half of one renders a slider with its thumbs swapped. **A bad value costs its own parameter, never the view** — these strings are user-editable and outlive deploys, so a retired category or a hand-typed `w=banana` drops that key and leaves the rest. Re-encoding after decode means the URL visibly self-heals.
 
-  **Three things deliberately do not travel.** `fitsGapContext` describes a gap in the sender's drawer and means nothing in a recipient's browser. `mineOnly` is resolved per account, so a shared link would show the recipient their own designs instead of the sender's view. `best-fit` depends on the gap it cannot carry and falls back to `newest` the moment no dimension constraint remains. That is why decoding returns a **patch** rather than a whole `BrowseFilters`, applied through `applyUrlFilters`: a key absent from the patch is left alone, so a shared link cannot clear the viewer's own state. Everything the URL _does_ own resets to its default when absent, or navigating back to an unfiltered view would keep whatever the store was holding.
+  **`mineOnly` deliberately does not travel.** It is resolved per account, so a shared link would show the recipient their own designs instead of the sender's view. `best-fit` falls back to `newest` the moment no dimension constraint remains. That is why decoding returns a **patch** rather than a whole `BrowseFilters`, applied through `applyUrlFilters`: a key absent from the patch is left alone, so a shared link cannot clear the viewer's own state. Everything the URL _does_ own resets to its default when absent, or navigating back to an unfiltered view would keep whatever the store was holding.
 
   Writes go through `replaceState`: narrowing a gallery is not navigation, and pushing would mean a Back press per filter tweak just to leave the page. `replaceState` fires no popstate, which is also what keeps the two directions from feeding each other — the reader only re-runs on a real popstate or mount.
 
@@ -108,7 +108,7 @@ Swapping `og:image` also strips the shell's `og:image:width`/`height`: those des
 
   **The grid's scroll offset is banked on scroll, not when the overlay opens.** Opening it collapses the grid's scroll height, and the browser clamps the offset to 0 as a native consequence — there is no assignment to intercept, and by the time an effect runs the offset is already gone. `CommunityGalleryTab` therefore records it from the grid's own `onScroll`, and only while no detail is open, since the clamp fires a scroll event of its own that would otherwise bank the 0 over it. Desktop streams the GLB immediately; mobile is deliberately tap-to-load ("View in 3D") to spare cellular data, a planned deviation from always-instant 3D.
 
-  **The design-acting buttons live in the rail, not the dialog footer.** Remix, Place in layout and Edit original sit under the author line, beside the design they act on. The footer keeps what acts on the _record_ rather than on the decision: share, report, and the owner's Duplicate as new.
+  **The design-acting buttons live in the rail, not the dialog footer.** Remix and Edit original sit under the author line, beside the design they act on. The footer keeps what acts on the _record_ rather than on the decision: share, report, and the owner's Duplicate as new.
 
 - `utils/displayName.ts`: explicit localStorage persistence of the chosen public display name (this repo has no zustand persist middleware).
 - `@/shared/utils/communityPendingAction`: sessionStorage stash of a pending publish intent (plus form draft) across the OAuth redirect. Lives in shared, not here, because the designer reads it on mount to resume the flow (the callback always lands on `/`).
@@ -178,20 +178,6 @@ Backend lives in `api/community/prints.ts` (`GET`/`PUT`/`DELETE`/`POST report`),
 Photos enlarge with their attribution and `fitVerdict`. The verdict is what decides whether you print the thing, so a photo shown without it is decoration rather than evidence.
 
 Zoom is deliberately fit-to-screen only: `printPhoto.ts` caps uploads at 1200px, so on a typical window that is already near 1:1 and a zoom control would magnify WebP artefacts rather than reveal detail.
-
-### Gap fit
-
-`utils/gapFit.ts` answers whether a design fits the gap the viewer picked in the layout editor. It is the **single** implementation: the browse filter and the detail view both call it, because filtering a card out of the grid and telling someone "this will not fit" are the same question and must never disagree.
-
-**The gap picker is a one-shot mode.** `Find bins that fit` arms it: the next drag or tap on empty cells picks the gap and opens the gallery. It lives in the desktop toolbar, in that toolbar's overflow menu when narrow with several layers, and in Layers > Tools on phones, where the toolbar shows it only while armed so it can be cancelled.
-
-It encodes three things that are easy to get wrong:
-
-- **Rotation counts.** Placement probes both orientations, so a 2x3 design does fit a 3x2 gap. The verdict distinguishes `fits` from `fits-rotated` so the detail can say which.
-- **Scale is checked first.** Comparing footprints across different `gridUnitMm` compares numbers that do not mean the same thing, and placement hard-rejects the mismatch anyway.
-- **Height is checked before footprint**, so a design that fails both reports the ceiling as the reason.
-
-An explicit toolbar bound overrides the corresponding gap dimension while keeping the rest of the context (notably the grid scale), so precedence stays one comparison rather than two competing ones.
 
 ### Featured, with a reason
 

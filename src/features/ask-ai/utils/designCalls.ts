@@ -23,16 +23,33 @@ export interface DesignCallData extends ChangeChecks {
   readonly pockets?: boolean;
   /** The model's own input, which Apply runs again on the design as it is then. */
   readonly input: unknown;
-  readonly target: 'open' | 'new';
+  readonly target: 'open' | 'new' | 'copy';
   /** The open design that the change is for; null for a new design. */
   readonly designId: string | null;
   /** The designer's session of that design, which tells two unsaved designs apart. */
   readonly session?: number | null;
   readonly name: string | null;
+  readonly source?: string;
   readonly changes: readonly SettingDiff[];
+  /** The compartment sizes that the bin has after the change, for a change that sets them. */
+  readonly sizes?: { readonly columns: string; readonly rows: string } | null;
   /** A design change's own pocket changes, run on the design after its settings. */
   readonly pocketChanges?: readonly SettingDiff[];
   readonly plan: DesignPlan | null;
+  readonly more?: readonly { readonly name: string; readonly changes: readonly SettingDiff[] }[];
+  /**
+   * The open design, which "Change this design" gives a new design's settings
+   * and pockets in place of its own. Only for one new design while a bin that
+   * is no variant is open.
+   */
+  readonly into?: DesignInto;
+}
+
+export interface DesignInto {
+  readonly designId: string | null;
+  readonly session: number;
+  readonly name: string;
+  readonly plan: DesignPlan;
 }
 
 export const isDesignCall = (call: PreparedCall): boolean =>

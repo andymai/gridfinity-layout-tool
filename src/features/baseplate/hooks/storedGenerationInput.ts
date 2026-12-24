@@ -13,7 +13,7 @@ export type { StoredGenerationInput };
  * while one shows, or the layout's own. The triggers follow the preview too,
  * so its end with the same values builds nothing.
  */
-export function shownBaseplateParams(): StoredBaseplateParams {
+function shownBaseplateParams(): StoredBaseplateParams {
   return (
     useBaseplatePageStore.getState().previewParams ??
     useLayoutStore.getState().layout.baseplateParams ??
@@ -27,10 +27,12 @@ export function shownBaseplateParams(): StoredBaseplateParams {
  * caller that names settings asks about the layout's own plate.
  */
 export function storedGenerationInput(stored?: StoredBaseplateParams): StoredGenerationInput {
+  const page = useBaseplatePageStore.getState();
   return layoutGenerationInput(
     useLayoutStore.getState().layout,
     stored ?? shownBaseplateParams(),
     useSettingsStore.getState().settings.printSettings.nozzleSizeMm,
-    stored === undefined ? useBaseplatePageStore.getState().previewGridShift : null
+    stored === undefined ? page.previewGridShift : null,
+    stored === undefined ? page.previewLowProfile : null
   );
 }

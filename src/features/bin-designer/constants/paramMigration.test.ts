@@ -21,6 +21,7 @@ import { validateBinParams } from '../utils/validation';
 import { makeUniformLipCells } from '../types/featureColors';
 import { lidTopAboveRimMm } from '@/shared/printSettings/assembledHeight';
 import { DEFAULT_SLIDE_CONFIG } from '../types/slide';
+import { MAX_RAISED_SHAPES } from '../types/raisedShape';
 import { DEFAULT_DETACHABLE_PIN_DIAMETER_MM, DEFAULT_TRAY_BOTTOM } from '../types/base';
 import { expectOk } from '@/test/testUtils';
 import {
@@ -62,6 +63,57 @@ describe('Nesting body migration', () => {
       },
     });
     expect(raised.base.trayBottom).not.toHaveProperty('floorAtBed');
+  });
+});
+
+describe('Lid base attachment migration', () => {
+  const trayWith = (attachment: string, extraHeightMm = 0) =>
+    migrateParams({
+      ...DEFAULT_BIN_PARAMS,
+      base: {
+        ...DEFAULT_BIN_PARAMS.base,
+        style: 'lid',
+        trayBottom: { ...DEFAULT_TRAY_BOTTOM, extraHeightMm, attachment },
+      },
+    } as unknown as BinParams).base.trayBottom;
+
+  it('loads a sliding or hinged Lid base as Friction, which is the joint it printed', () => {
+    expect(trayWith('slide', 5)).toMatchObject({ attachment: 'friction', extraHeightMm: 5 });
+    expect(trayWith('hinge')?.attachment).toBe('friction');
+  });
+
+  it('keeps the three joints that fit over a lip', () => {
+    for (const attachment of ['friction', 'clickRails', 'magnetic']) {
+      expect(trayWith(attachment)?.attachment).toBe(attachment);
+    }
+  });
+});
+
+describe('lid fit clearance migration', () => {
+  const lidWith = (mateClearanceMm: unknown) =>
+    migrateParams({
+      ...DEFAULT_BIN_PARAMS,
+      lid: { ...DEFAULT_BIN_PARAMS.lid, attachment: 'magnetic', mateClearanceMm },
+    } as unknown as BinParams).lid;
+
+  it('keeps a stored clearance through a JSON round trip', () => {
+    const lid = lidWith(0.15);
+    expect(lid.mateClearanceMm).toBe(0.15);
+    const reloaded = migrateParams(
+      JSON.parse(JSON.stringify({ ...DEFAULT_BIN_PARAMS, lid })) as BinParams
+    );
+    expect(reloaded.lid.mateClearanceMm).toBe(0.15);
+  });
+
+  it('leaves the key absent for a missing, zero or non-numeric value', () => {
+    for (const raw of [undefined, 0, '0.2', Number.NaN]) {
+      expect(lidWith(raw).mateClearanceMm).toBeUndefined();
+    }
+  });
+
+  it('clamps an out-of-range value into 0-0.30 mm', () => {
+    expect(lidWith(5).mateClearanceMm).toBe(0.3);
+    expect(lidWith(-1).mateClearanceMm).toBeUndefined();
   });
 });
 const migrate = (raw: Parameters<typeof migrateWalls>[0]): ReturnType<typeof migrateWalls> =>
@@ -2046,7 +2098,7 @@ describe('migrateParams - compartment texts', () => {
   });
 
   it('keeps a list of texts as it is, with its empty entries', () => {
-    expect(withTexts(['M3', '', 'M5', ''])).toEqual(['M3', '', 'M5', '']);
+    expect(withTexts(['', 'M5', ''])).toEqual(['', 'M5', '']);
   });
 
   it('drops a value that is no list', () => {
@@ -2263,7 +2315,7 @@ describe('migrateParams - cutout top offset coercion (#3697)', () => {
   });
 
   it('clamps an offset no bin could have', () => {
-    expect(migrate(1e9)).toBe(350);
+    expect(migrate(1e9)).toBe(DESIGNER_CONSTRAINTS.MAX_WALL_HEIGHT_MM);
   });
 });
 
@@ -2417,6 +2469,15 @@ describe('cutoutGroupNames', () => {
       cutoutGroupNames: { ghost: 'Gone' },
     });
     expect(migrated.cutoutGroupNames).toBeUndefined();
+  });
+
+  it('keeps a name referenced only by a raised shape', () => {
+    const migrated = migrateParams({
+      cutouts: [cut({ id: 'a' })],
+      raisedShapes: [cut({ id: 'r', groupId: 'tube' })],
+      cutoutGroupNames: { tube: 'Spool peg' },
+    });
+    expect(migrated.cutoutGroupNames).toEqual({ tube: 'Spool peg' });
   });
 
   it('keeps a name referenced only by a LID cutout', () => {
@@ -2644,5 +2705,53 @@ describe('migrateParams - split to fit the bed', () => {
   it('carries into the defaults for new bins', () => {
     const style = extractStyleDefaults({ ...DEFAULT_BIN_PARAMS, splitToFitBed: false });
     expect(migrateParams(style).splitToFitBed).toBe(false);
+  });
+});
+
+describe('raised shapes migration', () => {
+  const shape = (over: Partial<Cutout> & { id: string }): Cutout => ({
+    shape: 'circle',
+    x: 10,
+    y: 10,
+    width: 8,
+    depth: 8,
+    cutDepth: 20,
+    rotation: 0,
+    cornerRadius: 0,
+    label: '',
+    groupId: null,
+    ...over,
+  });
+
+  it('keeps raised shapes through a load', () => {
+    const migrated = migrateParams({ raisedShapes: [shape({ id: 'peg' })] });
+    expect(migrated.raisedShapes?.map((c) => [c.id, c.shape, c.cutDepth])).toEqual([
+      ['peg', 'circle', 20],
+    ]);
+  });
+
+  it('stores nothing when there are none', () => {
+    expect(JSON.stringify(migrateParams({}))).not.toContain('raisedShapes');
+    expect(JSON.stringify(migrateParams({ raisedShapes: [] }))).not.toContain('raisedShapes');
+  });
+
+  it('drops shapes that cannot stand as a solid', () => {
+    const migrated = migrateParams({
+      raisedShapes: [
+        shape({ id: 'peg' }),
+        shape({ id: 'imprint', shape: 'mesh' }),
+        shape({ id: 'caption', shape: 'text' }),
+      ],
+    });
+    expect(migrated.raisedShapes?.map((c) => c.id)).toEqual(['peg']);
+  });
+
+  it('truncates past the cap', () => {
+    const many = Array.from({ length: MAX_RAISED_SHAPES + 3 }, (_, i) => shape({ id: `p${i}` }));
+    expect(migrateParams({ raisedShapes: many }).raisedShapes).toHaveLength(MAX_RAISED_SHAPES);
+  });
+
+  it('is per-design geometry, not a style default', () => {
+    expect(STYLE_DEFAULT_OMIT_KEYS).toContain('raisedShapes');
   });
 });

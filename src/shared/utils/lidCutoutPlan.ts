@@ -45,6 +45,7 @@ import {
 } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { lidOuterFootprint } from '@/shared/utils/lidOuterFootprint';
 import { overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
 import type { OverhangExpansion } from '@/shared/utils/overhang';
 import { retentionMagnetPositions } from '@/shared/utils/retentionMagnetPlacement';
@@ -53,7 +54,7 @@ import {
   LID_MIN_CORNER_RADIUS,
   lidFillBottomZ,
 } from '@/features/bin-designer/types/lid';
-import { slideLidPlanForParams } from '@/features/bin-designer/utils/slideLidPlanForParams';
+import { slideLidPlanForParams } from './slideLidPlanForParams';
 import { SLIDE_BEARING_MM, slideTravelsAlongX } from '@/shared/utils/slideLidPlan';
 
 /**
@@ -100,7 +101,7 @@ export interface LidCutoutKeepout {
  * corner, matching how a bin cutout's `x`/`y` are read against its interior. It
  * is deliberately a SEPARATE frame from the bin's: the cavity footprint is
  * neither the bin's interior nor the lid's plate, and a shared origin would be
- * one more frame relationship to keep true (CLAUDE.md gotchas #7 and #8). The
+ * one more frame relationship to keep true. The
  * editor draws the bin's interior as a ghost underlay instead, so alignment
  * stays an eye job rather than an arithmetic one.
  */
@@ -134,9 +135,9 @@ export interface LidCutoutHostFace {
  *
  * The top-face half mirrors the `inputs.text` gate in `resolveLidInputs`; the lip
  * requirement is this gate's own, since a lid with nothing to grip is never
- * built. Deliberately does NOT consult `shouldGenerateLid`: `checkLidCompatibility` reaches the lid gate
- * through several planners already, and taking that route from here is how the
- * interior-relief gate ended up recursing (CLAUDE.md gotcha #18).
+ * built. Deliberately does NOT consult `shouldGenerateLid`: `checkLidCompatibility`
+ * reaches the lid gate through several planners already, and taking that route from
+ * here is how the interior-relief gate ended up recursing.
  */
 export function lidCutoutsAllowed(params: BinParams): boolean {
   if (!params.lid.enabled) return false;
@@ -170,6 +171,18 @@ export function lidCutoutsAllowed(params: BinParams): boolean {
 }
 
 /**
+ * Vertical overshoot (mm) added above and below the plate so a through-cut
+ * bites cleanly instead of leaving coplanar faces at the plate's surfaces. A
+ * cutter ending exactly on a face is the classic non-manifold result.
+ */
+export const LID_THROUGH_OVERSHOOT_MM = 0.1;
+
+/** The depth of the tool that cuts a hole through a plate of `thickness`. */
+export function lidCutSpanMm(thickness: number): number {
+  return thickness + 2 * LID_THROUGH_OVERSHOOT_MM;
+}
+
+/**
  * The surface a cutout starts from and the plate under it.
  *
  * `resolveLidPlateThickness` already folds a tray recess into the plate
@@ -194,9 +207,8 @@ export function lidCutoutHostFace(params: BinParams): LidCutoutHostFace {
 /**
  * The drawable window, or null when {@link lidCutoutsAllowed} refuses.
  *
- * The lid's outer footprint is `width * pitch - 2 * LID_FIT_CLEARANCE` plus the
- * overhang expansion, and its mating cavity sits a constant `LID_CORNER_RADIUS -
- * LID_FIT_CLEARANCE` inside that (`buildMatingShell` holds the inner face at
+ * The lid's mating cavity sits a constant `LID_CORNER_RADIUS -
+ * LID_FIT_CLEARANCE` inside its outer footprint (`buildMatingShell` holds the inner face at
  * `cavityInset` for every Z). The window is that cavity, pulled in one more
  * {@link LID_CUTOUT_WALL_MARGIN_MM} so the shell keeps a printable top.
  */
@@ -238,13 +250,7 @@ export function lidCutoutWindow(params: BinParams): LidCutoutWindow | null {
     };
   }
 
-  // Overhang grows the bin's body and lip outward and shifts them when opposite
-  // sides differ; the lid wraps that, so the window travels with it. Resolved
-  // through the shared helpers `resolveLidInputs` itself uses — re-deriving the
-  // clamps here would be a second copy that can disagree about a negative side
-  // or a disabled config. The polygon suppression the worker applies alongside
-  // is unnecessary: `lidCutoutsAllowed` has already refused a masked lid.
-  const expansion = overhangExpansion(resolveOverhang(params.overhang));
+  const outer = lidOuterFootprint(params);
 
   // A tray recess narrows the usable face to the recess floor, which is the lid
   // outline inset by the rim wall. The host face already drops to that floor, so
@@ -257,19 +263,16 @@ export function lidCutoutWindow(params: BinParams): LidCutoutWindow | null {
   const trayInset = tray.enabled && !params.lid.stackableTop ? tray.wallMm : 0;
   const inset = Math.max(cavityInset, trayInset) + LID_CUTOUT_WALL_MARGIN_MM;
 
-  const outerW = params.width * params.gridUnitMm - 2 * LID_FIT_CLEARANCE + expansion.addW;
-  const outerD = params.depth * gridUnitMmY - 2 * LID_FIT_CLEARANCE + expansion.addD;
-
-  const spanW = outerW - 2 * inset;
-  const spanD = outerD - 2 * inset;
+  const spanW = outer.widthMm - 2 * inset;
+  const spanD = outer.depthMm - 2 * inset;
   // A 1x1 lid is ~32mm of window, so this only trips on a pathological pitch.
   if (spanW <= 0 || spanD <= 0) return null;
 
   return {
     spanW,
     spanD,
-    offsetX: expansion.offsetX,
-    offsetY: expansion.offsetY,
+    offsetX: outer.offsetX,
+    offsetY: outer.offsetY,
     // The window's corner follows the CAVITY's, derived exactly as
     // `buildOutlineDrawing` derives it: the cavity outline sits `cavityInset`
     // inside an outer profile whose corner radius is also `cavityInset`, so
@@ -279,14 +282,7 @@ export function lidCutoutWindow(params: BinParams): LidCutoutWindow | null {
     // does not have, making ~1.9mm² of legal area per corner unreachable and
     // rounding the ends of full-width slots for nothing.
     cornerRadius: Math.max(LID_MIN_CORNER_RADIUS - LID_CUTOUT_WALL_MARGIN_MM, 0),
-    keepouts: resolveKeepouts(
-      params,
-      spanW,
-      spanD,
-      expansion,
-      expansion.offsetX,
-      expansion.offsetY
-    ),
+    keepouts: resolveKeepouts(params, spanW, spanD, outer, outer.offsetX, outer.offsetY),
   };
 }
 

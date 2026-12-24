@@ -262,7 +262,7 @@
             "name": "Do I need magnets for Gridfinity baseplates?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Magnets are optional. They keep bins from sliding but aren't required. The baseplate generator lets you enable or disable 6mm x 2mm magnet holes at each grid intersection."
+              "text": "Magnets are optional. They keep bins from sliding but aren't required. The baseplate generator lets you turn on holes for 6mm x 2mm magnets, four in each grid unit."
             }
           },
           {
@@ -321,7 +321,12 @@
           "@type": "Person",
           "name": "Andy Aragon"
         },
-        "sameAs": ["https://github.com/andymai/gridfinity-layout-tool"]
+        "sameAs": [
+          "https://github.com/andymai/gridfinity-layout-tool",
+          "https://www.youtube.com/@gridfinitylayouttool",
+          "https://www.instagram.com/gridfinitylayouttool/",
+          "https://www.threads.com/@gridfinitylayouttool"
+        ]
       }
     </script>
 
@@ -450,46 +455,38 @@
       <div id="seo-fallback" style="display:none; max-width: 800px; margin: 40px auto; padding: 20px; font-family: system-ui, sans-serif; line-height: 1.6;">
     <noscript><style>#seo-fallback{display:block!important}</style></noscript>
         <h1>Gridfinity Planner & Layout Tool</h1>
-        <p>A free Gridfinity planner for making bins and laying out drawer organizers. Runs in your browser — nothing to install.</p>
+        <p>A web app to plan drawer layouts with Gridfinity, a modular storage system that you 3D print. Design bins, and export baseplates as STL, STEP, or 3MF.</p>
+        <p>It is free and open source, with no account and nothing to install.</p>
 
-        <h2>Plan a Gridfinity Drawer Organizer</h2>
-        <p>Built for makers organizing tool drawers, workshop benches, kitchen drawers, parts bins, and craft storage. Measure the drawer, drag to place bins, generate custom STL files, and export a print list. The drawer planner handles tool-drawer organization, drawer dividers, deep drawers with stacked layers, and any drawer shape that fits a 42mm grid.</p>
-        <p>Internal links to learn more: <a href="/what-is-gridfinity">What is Gridfinity?</a> · <a href="/guide">Planning Guide</a> · <a href="/gridfinity-sizes">Sizes reference</a></p>
+        <h2>Drawer Layout Planner</h2>
+        <p>Enter the size of your drawer, and the planner fits a 42 mm Gridfinity grid to it. Drag on the grid to place bins. The planner stops bins from overlapping. Half-bin mode places bins in half-unit steps. Layers stack bins in deep drawers. The 3D preview shows the whole drawer from any angle.</p>
 
-        <h2>Bin Generator</h2>
-        <p>The built-in bin generator lets you set dimensions, pick a base style, add compartments, and download the file as STL, STEP, or 3MF.</p>
-        <p>Other features: wall cutouts, scoop ramps, label tabs, honeycomb wall patterns, and a pen tool for drawing freeform cutouts.</p>
+        <h2>Bin Designer</h2>
+        <p>The bin designer makes a bin to your size. Set its width, depth and height, and divide it into compartments. Add scoops, label tabs, wall cutouts, patterned walls such as honeycomb, handles, and a lid. A bin can be a rectangle or an L, T or U shape.</p>
+        <p>The Cut Editor cuts pockets into a solid bin, so each tool sits in a pocket of its own shape. Draw rectangles, circles and outlines, or import an SVG.</p>
+
+        <h2>Tool Pockets from a Photo</h2>
+        <p>Photograph a tool on a sheet of paper, and the bin designer traces its outline and cuts a pocket that fits it. Use a photo that is already on your computer, or scan the QR code and take the photo with your phone. Several tools can be traced from one photo.</p>
 
         <h2>Baseplate Generator</h2>
-        <p>Generate custom baseplates sized to your drawer. Configure magnet holes, connector nubs, and per-side edge padding. Large baseplates split automatically to fit your print bed. Export as STL, STEP, or 3MF.</p>
+        <p>The baseplate generator makes a baseplate sized to your drawer, with optional magnet holes. A baseplate that is larger than your print bed is split into pieces that fit it.</p>
 
-        <h2>Layout Planner</h2>
-        <p>Measure your drawer, set the grid size, and drag to place bins. The tool prevents overlaps and shows how everything fits. Layers handle deep drawers, categories add color coding, and the 3D preview shows your layout from every angle.</p>
-        <p>When you're done, export a print list with every bin size and estimated filament usage.</p>
+        <h2>Export and Print List</h2>
+        <p>Export bins and baseplates as STL, STEP, or 3MF. The print list shows every bin in the layout and an estimate of the filament each one uses.</p>
 
-        <h2>Who Uses This</h2>
-        <ul>
-          <li>Makers organizing tool drawers, workshops, and benches</li>
-          <li>3D printing enthusiasts storing nozzles, filament samples, and parts</li>
-          <li>Anyone with a messy drawer and a 3D printer</li>
-        </ul>
-
-        <h2>How It Works</h2>
-        <ol>
-          <li>Measure your drawer in millimeters and divide by 42 to get grid units</li>
-          <li>Set the drawer size and drag to create bins</li>
-          <li>Generate custom bins or find STLs on Printables, Thangs, or MakerWorld</li>
-          <li>Export your print list and start printing</li>
-        </ol>
+        <h2>Saving and Sharing</h2>
+        <p>Layouts save in your browser as you work. Sign in if you want to sync your layouts and bin designs between devices. A share link lets someone else open your layout in their browser.</p>
 
         <h2>Common Questions</h2>
-        <p><strong>Is it free?</strong> Yes. It's free and doesn't require an account.</p>
-        <p><strong>Do I need to install anything?</strong> No. It runs in your browser. You can also install it as an offline app.</p>
-        <p><strong>What file formats does the generator support?</strong> STL for most slicers, STEP for CAD editing, and 3MF for color and material support.</p>
-        <p><strong>Where do I find STL files for specific bins?</strong> The bin generator creates standard bins. For specialized holders, search Printables, Thangs, or MakerWorld for "Gridfinity" plus the size you need.</p>
+        <p><strong>Is it free?</strong> Yes. It is free and open source, and you do not need an account.</p>
+        <p><strong>Do I need to install anything?</strong> No. It runs in your browser. You can also install it as an app that works offline.</p>
+        <p><strong>What file formats does it export?</strong> STL, STEP, and 3MF, for bins and for baseplates.</p>
+        <p><strong>Can it make a bin for a specific tool?</strong> Yes. Trace the tool from a photo, or draw its outline in the Cut Editor, and the bin designer cuts a pocket that fits it.</p>
+        <p><strong>Where is the source code?</strong> On GitHub at <a href="https://github.com/andymai/gridfinity-layout-tool">github.com/andymai/gridfinity-layout-tool</a>, under the AGPL-3.0 license.</p>
 
         <p>
           Learn more:
+          <a href="/docs">User Guide</a> ·
           <a href="/what-is-gridfinity">What is Gridfinity?</a> ·
           <a href="/guide">Planning Guide</a> ·
           <a href="/gridfinity-generator">Gridfinity Generator</a> ·
@@ -498,6 +495,7 @@
           <a href="/gridfinity-cutout-generator">Cutout Generator</a> ·
           <a href="/gridfinity-calculator">Drawer Calculator</a> ·
           <a href="/gridfinity-sizes">Sizes Reference</a> ·
+          <a href="/3d-printed-drawer-organizer">3D Printed Drawer Organizer</a> ·
           <a href="/gridfinity-tool-drawer">Tool Drawer Organizer</a> ·
           <a href="/gridfinity-kitchen-drawer">Kitchen Drawer Organizer</a> ·
           <a href="/gridfinity-software">Software Comparison</a>

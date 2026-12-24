@@ -15,6 +15,17 @@
 
 // Utilities
 export { cn } from './cn';
+export {
+  REVEAL_EVENT,
+  SHOW_FOLD_ATTR,
+  SHOW_KIND_ATTR,
+  SHOW_LABEL_ATTR,
+  revealControl,
+  showFoldProps,
+  showLabelProps,
+  useRevealWithin,
+  type ShowKind,
+} from './showMe';
 
 // Shared Variants
 export {
@@ -133,7 +144,7 @@ export { NumberField, evaluateNumberExpression } from './NumberField';
 export type { NumberFieldProps } from './NumberField';
 
 // SidePanel (resizable, collapsible docked column: Root, Header, Body)
-export { SidePanel, loadPanelCollapsed, loadPanelWidth } from './SidePanel';
+export { SidePanel, loadPanelCollapsed, loadPanelWidth, savePanelCollapsed } from './SidePanel';
 export type {
   SidePanelRootProps,
   SidePanelHeaderProps,
@@ -184,6 +195,7 @@ export {
   registerDialog,
   unregisterDialog,
   isTopmostDialog,
+  layerAboveDialog,
 } from './Dialog';
 export type {
   DialogProps,
@@ -201,9 +213,6 @@ export type {
 // Menu (compound: Menu.Root, Menu.Item, Menu.Divider)
 export { Menu } from './Menu';
 export type { MenuProps, MenuItemProps } from './Menu';
-
-export { ToastContainer } from './Toast';
-export type { ToastContainerProps, ToastData, ToastType } from './Toast';
 
 // Icons
 export {

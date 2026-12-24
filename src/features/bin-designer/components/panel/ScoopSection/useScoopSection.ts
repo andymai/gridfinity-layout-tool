@@ -3,8 +3,9 @@ import { clamp } from '@/shared/utils/math';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
+import { scoopLock } from '@/features/bin-designer/utils/controlLocks';
 import { GRIDFINITY, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import {
   getCompartmentBounds,
   straightWallShifts,
@@ -46,7 +47,8 @@ export function useScoopSection() {
   // Steppers bound to the bin's real geometry; the generator clamps precisely
   // per compartment, so these are generous UI ceilings, not hard limits.
   const bounds = useMemo(() => {
-    const { innerW, innerD, wallHeight } = binDimensions(params);
+    const { wallHeight } = binDimensions(params);
+    const { innerW, innerD } = cutoutInterior(params);
     const interiorHeight = computeInteriorHeight(
       wallHeight,
       params.base.stackingLip,
@@ -88,7 +90,8 @@ export function useScoopSection() {
     if (!isAutoRadius) return '';
 
     const { base, compartments } = params;
-    const { innerW, innerD, wallHeight: boxWallHeight } = binDimensions(params);
+    const { wallHeight: boxWallHeight } = binDimensions(params);
+    const { innerW, innerD } = cutoutInterior(params);
 
     const hasLip = base.stackingLip;
     const { wallHeight, interiorHeight } = scoopFrameHeights(
@@ -226,7 +229,7 @@ export function useScoopSection() {
     return isAutoRadius ? autoDisplayText : `${manualHeight}×${manualRun}mm`;
   }, [scoop.enabled, isAutoRadius, autoDisplayText, manualHeight, manualRun]);
 
-  const disabledReason = scoopStatus.reason ? t(scoopStatus.reason) : undefined;
+  const disabledReason = scoopLock(params, t);
 
   const meta = useMemo(
     () => ({

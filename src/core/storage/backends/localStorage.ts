@@ -9,6 +9,7 @@
 import type { Layout } from '@/core/types';
 import type { Result, StorageError } from '@/core/result';
 import { ok, err, storageQuotaExceeded, storageCorrupted } from '@/core/result';
+import { isAppDataCleared } from '../dataCleared';
 
 /**
  * Save data to localStorage as JSON.
@@ -100,6 +101,7 @@ export function getStorageUsagePercent(): number {
  * Save a layout to localStorage.
  */
 export function saveLayout(key: string, layout: Layout): Result<void, StorageError> {
+  if (isAppDataCleared()) return ok(undefined);
   return saveToLocalStorage(key, layout);
 }
 

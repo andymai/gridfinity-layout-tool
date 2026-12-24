@@ -26,7 +26,7 @@ import type {
   GenerationTags,
 } from '@/shared/generation/generationMetrics';
 import type { KernelName, WorkerMessage } from './types';
-import { WorkerRequestError } from './bridgeTypes';
+import { ExportTimeoutError, WorkerRequestError } from './bridgeTypes';
 import { MeshUnavailableError } from './meshDelivery';
 
 const CANCELLED_MESSAGES = new Set([
@@ -161,6 +161,13 @@ export function classifyFailure(error: unknown, posted: boolean): FailureClassif
   return failed('worker_crash');
 }
 
+/** Only the bridge's own errors: their codes come from a fixed set, where any other error's could hold anything. */
+function bridgeErrorCode(error: unknown): string | undefined {
+  return error instanceof WorkerRequestError || error instanceof ExportTimeoutError
+    ? error.code
+    : undefined;
+}
+
 export { recordWorkerReset } from '@/shared/generation/generationMetrics';
 
 /** Main-thread times from `performance.now()`. */
@@ -189,5 +196,26 @@ export function recordRun(run: FinishedRun): void {
     recordGenerationDuration(tags, outcome, run.settledAt - run.postedAt);
   }
   if (run.heapBytes !== null) recordHeapPeak(tags, run.heapBytes);
-  if (errorClass !== null) recordGenerationFailure(tags, errorClass);
+  if (errorClass !== null) {
+    recordGenerationFailure(tags, errorClass, { errorCode: bridgeErrorCode(run.error) });
+  }
+}
+
+export interface DiagnosedRun {
+  readonly params: BinParams;
+  readonly kernel: KernelName;
+  readonly stage: GenerationMetricStage;
+  /** The error of the diagnosis's own build of `params`. */
+  readonly error: unknown;
+  readonly cause: string;
+}
+
+export function recordDiagnosis(run: DiagnosedRun): void {
+  const tags = binTags(run.params, run.stage, kernelTag(run.kernel));
+  const { errorClass } = classifyFailure(run.error, true);
+  if (errorClass === null) return;
+  recordGenerationFailure(tags, errorClass, {
+    errorCode: bridgeErrorCode(run.error),
+    cause: run.cause,
+  });
 }

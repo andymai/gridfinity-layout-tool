@@ -14,12 +14,13 @@ import {
   registryOverhangFields,
   registrySlantFields,
   registrySplitFields,
-  refreshRegistrySlant,
-  refreshRegistrySlants,
+  refreshRegistryEntries,
+  registerDesign,
   registryParamsEntry,
   subscribeToRegistry,
   type CustomBinRef,
 } from './customBinRegistry';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { designId } from '@/core/types';
 import { isOk } from '@/core/result';
 import type { BinParams } from '../types';
@@ -27,6 +28,11 @@ import type { ItemEnvelope } from '@/shared/types/item';
 import type { AssemblyStructure } from '@/shared/types/assembly';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { assembledHeight } from '@/shared/printSettings/assembledHeight';
+import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
+import { linkedRiseMm } from '@/shared/utils/linkedRise';
+import { DEFAULT_TRAY_BOTTOM } from '../types/base';
+import { resolvePullTab } from '@/shared/utils/pullTabPlan';
 
 function makeRef(id: string, name: string = 'Test Bin'): CustomBinRef {
   return {
@@ -37,6 +43,10 @@ function makeRef(id: string, name: string = 'Test Bin'): CustomBinRef {
     height: 3,
     updatedAt: '2026-01-22T00:00:00.000Z',
   };
+}
+
+function refreshOne(id: string, params: BinParams): ReturnType<typeof refreshRegistryEntries> {
+  return refreshRegistryEntries([{ id, params }]);
 }
 
 describe('customBinRegistry', () => {
@@ -143,6 +153,15 @@ describe('customBinRegistry', () => {
       expect(loadRegistry()[0].id).toBe('bin-1');
     });
 
+    it('adds nothing while a data clear runs, which empties the list', () => {
+      upsertRegistryEntry(makeRef('bin-1'));
+      beginDataClear(false);
+      rebuildRegistry([]);
+      upsertRegistryEntry(makeRef('bin-1'));
+      _resetAppDataCleared();
+      expect(loadRegistry()).toEqual([]);
+    });
+
     it('adds new entry alongside existing', () => {
       upsertRegistryEntry(makeRef('bin-1'));
       upsertRegistryEntry(makeRef('bin-2'));
@@ -186,6 +205,30 @@ describe('customBinRegistry', () => {
 
     it('handles empty registry gracefully', () => {
       removeRegistryEntry('anything');
+      expect(loadRegistry()).toEqual([]);
+    });
+  });
+
+  describe('registerDesign', () => {
+    const saved = {
+      id: designId('d1'),
+      name: 'Tray',
+      updatedAt: '2026-11-12T00:00:00.000Z',
+    };
+
+    it('replaces the entry, so a fact the design lost is gone', () => {
+      const overhang = { left: 10, right: 0, front: 0, back: 0, enabled: true };
+      registerDesign({ ...saved, params: { ...DEFAULT_BIN_PARAMS, overhang } });
+      expect(loadRegistry()[0]?.overhangMm?.left).toBe(10);
+
+      registerDesign({ ...saved, name: 'Renamed', params: DEFAULT_BIN_PARAMS });
+      expect(loadRegistry()).toHaveLength(1);
+      expect(loadRegistry()[0]?.name).toBe('Renamed');
+      expect(loadRegistry()[0]?.overhangMm).toBeUndefined();
+    });
+
+    it('writes nothing for a design with neither params nor a structure', () => {
+      expect(isOk(registerDesign(saved))).toBe(true);
       expect(loadRegistry()).toEqual([]);
     });
   });
@@ -261,32 +304,40 @@ describe('customBinRegistry', () => {
     });
   });
 
+  describe("the design's shape", () => {
+    // A 2x2 L: its back-right 1x1 unit is empty.
+    const L = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const FULL = { cols: 4, rows: 4, cells: Array<0 | 1>(16).fill(1) };
+
+    it('records a copy of a custom shape, and nothing for a rectangle', () => {
+      const fields = registryEdgeFields({ cellMask: L });
+      expect(fields.cellMask).toEqual(L);
+      expect(fields.cellMask?.cells).not.toBe(L.cells);
+      expect(registryEdgeFields({ cellMask: FULL }).cellMask).toBeUndefined();
+    });
+
+    it('drops a stored shape that is not a well-formed custom shape', () => {
+      for (const cellMask of [FULL, { cols: 4, rows: 4, cells: [1, 0] }, 'L']) {
+        localStorage.setItem(
+          'gridfinity-custom-bins-v1',
+          JSON.stringify([{ ...makeRef('d1'), cellMask }])
+        );
+        expect(loadRegistry()[0]).not.toHaveProperty('cellMask');
+      }
+    });
+
+    it('takes the shape from the stored design at startup', () => {
+      upsertRegistryEntry(makeRef('d1'));
+      refreshOne('d1', { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, cellMask: L });
+      expect(loadRegistry()[0]?.cellMask).toEqual(L);
+    });
+  });
+
   describe('geometry metadata', () => {
-    // Thirteen call sites upsert this registry and most carry only a name or a
-    // thumbnail. An upsert replaces the whole entry, so before the carry-forward
-    // an autosave erased the assembled rise on the very next designer edit and
-    // every linked bin silently fell back to plain-bin height.
-    it('keeps the assembled rise when an update omits it', () => {
-      upsertRegistryEntry({ ...makeRef('d1'), assembledRiseMm: 64.3, socketless: false });
-      upsertRegistryEntry({ ...makeRef('d1', 'Renamed') });
-
-      const stored = loadRegistry()[0];
-      expect(stored?.name).toBe('Renamed');
-      expect(stored?.assembledRiseMm).toBe(64.3);
-      expect(stored?.socketless).toBe(false);
-    });
-
-    // The designer header renames any kind with a bin-shaped entry that has no
-    // `kind`; dropping it would make a Workshop design read as a parametric bin.
-    it('keeps the design kind when an update omits it', () => {
-      upsertRegistryEntry({ ...makeRef('d1'), kind: 'assembly' });
-      upsertRegistryEntry({ ...makeRef('d1', 'Renamed') });
-
-      const stored = loadRegistry()[0];
-      expect(stored?.name).toBe('Renamed');
-      expect(stored?.kind).toBe('assembly');
-    });
-
     it('takes a fresh kind when the writer supplies one', () => {
       upsertRegistryEntry({ ...makeRef('d1'), kind: 'toolRack' });
       upsertRegistryEntry({ ...makeRef('d1'), kind: 'assembly' });
@@ -344,6 +395,111 @@ describe('customBinRegistry', () => {
       // Saved from a low-profile drawer, it still records the standard rise.
       expect(fromLow.assembledRiseMm).toBeCloseTo(standard.assembledRiseMm ?? 0, 6);
       expect(fromLow.lowProfileRiseDeltaMm).toBeCloseTo(1.1, 6);
+    });
+
+    it("gives a design's rise in another height unit", () => {
+      const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
+      const tray = { ...DEFAULT_BIN_PARAMS.base, style: 'lid' as const };
+      const trays = (['friction', 'clickRails', 'magnetic'] as const).flatMap((attachment) =>
+        [false, true].flatMap((floorAtBed) =>
+          [2, 6].map((depth) => ({
+            ...DEFAULT_TRAY_BOTTOM,
+            attachment,
+            floorAtBed,
+            extraHeightMm: 3,
+            retentionMagnet: { ...DEFAULT_TRAY_BOTTOM.retentionMagnet, depth },
+          }))
+        )
+      );
+      const designs: Partial<BinParams>[] = [
+        {},
+        { extraWallHeightMm: 5 },
+        { lid },
+        { lid: { ...lid, heightUnits: 1 } },
+        { lid: { ...lid, heightUnits: 3 } },
+        { lid: { ...lid, heightUnits: 3, stackableTop: true } },
+        { lid: { ...lid, heightUnits: 40 } },
+        { lid: { ...lid, stackableTop: true } },
+        { lid: { ...lid, stackableTop: true, magnetHoles: true, separateStackPlate: false } },
+        { lid: { ...lid, extraHeightMm: 5, topThicknessMm: 3 } },
+        { lid: { ...lid, tray: { ...lid.tray, enabled: true } } },
+        { lid: { ...lid, attachment: 'magnetic' } },
+        { lid: { ...lid, attachment: 'slide' } },
+        { lid: { ...lid, attachment: 'hinge' } },
+        { lid: { ...lid, attachment: 'hinge', stackableTop: true } },
+        { lid: { ...lid, attachment: 'hinge', heightUnits: 1 } },
+        { lid, pullTab: { ...resolvePullTab(undefined), enabled: true, height: 30 } },
+        { base: tray },
+        ...trays.map((trayBottom) => ({ base: { ...tray, trayBottom } })),
+        ...trays.flatMap((trayBottom) =>
+          [1, 3.2, 8].map((depth) => ({
+            base: { ...tray, trayBottom },
+            lid: { ...lid, enabled: false, retentionMagnet: { ...lid.retentionMagnet, depth } },
+          }))
+        ),
+        ...trays.map((trayBottom) => ({ base: { ...tray, trayBottom }, lid })),
+        ...trays.map((trayBottom) => ({
+          width: 2,
+          depth: 2,
+          cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+          base: { ...tray, trayBottom },
+        })),
+        { base: { ...DEFAULT_BIN_PARAMS.base, tile: true } },
+      ];
+      const units = [1, 2.5, 3, 4, 5, 6, 7, 10, 22, 50];
+      for (const design of designs) {
+        for (const savedUnitMm of [3, 7, 22]) {
+          const saved = withSyncedLidHeight({
+            ...DEFAULT_BIN_PARAMS,
+            ...design,
+            heightUnitMm: savedUnitMm,
+          });
+          const ref = {
+            ...makeRef('d1'),
+            height: saved.height,
+            ...registryHeightFields(saved),
+            ...registrySlantFields(saved),
+          };
+          for (const heightUnitMm of units) {
+            for (const lowProfile of [false, true]) {
+              const placed = withSyncedLidHeight({
+                ...saved,
+                heightUnitMm,
+                base: { ...saved.base, lowProfile: lowProfile || undefined },
+              });
+              const layout = { heightUnitMm, lowProfileBase: lowProfile };
+              expect(linkedRiseMm(ref, layout)).toBeCloseTo(assembledHeight(placed).totalMm, 6);
+            }
+          }
+        }
+      }
+    });
+
+    it.each([
+      { trayExtraHeightMm: 0, nestingMagnetMm: 2 },
+      { trayExtraHeightMm: 4, raisedTrayMagnetMm: 6 },
+    ])('round-trips the skirt of a tray base through storage: %o', (tray) => {
+      localStorage.setItem(
+        'gridfinity-custom-bins-v1',
+        JSON.stringify([{ ...makeRef('d1'), assembledRiseMm: 30, ...tray }])
+      );
+      expect(loadRegistry()[0]).toMatchObject(tray);
+    });
+
+    it('reads a nesting base that was saved with only its magnet depth', () => {
+      const nesting = registryHeightFields({
+        ...DEFAULT_BIN_PARAMS,
+        base: {
+          ...DEFAULT_BIN_PARAMS.base,
+          style: 'lid',
+          trayBottom: { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic', floorAtBed: true },
+        },
+      });
+      const ref = { ...makeRef('d1'), height: DEFAULT_BIN_PARAMS.height, ...nesting };
+      const layout = { heightUnitMm: 4 };
+      expect(linkedRiseMm({ ...ref, trayExtraHeightMm: undefined }, layout)).toBe(
+        linkedRiseMm(ref, layout)
+      );
     });
 
     it('round-trips the low-profile delta through storage', () => {
@@ -528,26 +684,6 @@ describe('customBinRegistry', () => {
       expect(fields.overhangMm).toBeUndefined();
     });
 
-    it('keeps the overhang when an update omits it', () => {
-      upsertRegistryEntry({ ...makeRef('d1'), overhangMm: OVER });
-      upsertRegistryEntry({ ...makeRef('d1', 'Renamed') });
-
-      expect(loadRegistry()[0]?.overhangMm).toEqual(OVER);
-    });
-
-    // The projector writes an explicit `undefined` for a design that lost its
-    // overhang, which has to CLEAR the field — the carry-forward tests key
-    // presence, not value, for exactly this.
-    it('clears the overhang when a re-save removed it', () => {
-      upsertRegistryEntry({ ...makeRef('d1'), overhangMm: OVER });
-      upsertRegistryEntry({
-        ...makeRef('d1'),
-        ...registryOverhangFields(DEFAULT_BIN_PARAMS),
-      });
-
-      expect(loadRegistry()[0]?.overhangMm).toBeUndefined();
-    });
-
     it('takes a fresh overhang when the writer supplies one', () => {
       upsertRegistryEntry({ ...makeRef('d1'), overhangMm: OVER });
       upsertRegistryEntry({ ...makeRef('d1'), overhangMm: { ...OVER, left: 10 } });
@@ -577,21 +713,6 @@ describe('customBinRegistry', () => {
       expect(registrySplitFields(OFF).splitToFitBed).toBe(false);
     });
 
-    it('writes an explicit undefined for a design that splits', () => {
-      const fields = registrySplitFields(DEFAULT_BIN_PARAMS);
-      expect('splitToFitBed' in fields).toBe(true);
-      expect(fields.splitToFitBed).toBeUndefined();
-    });
-
-    it('keeps the switch when an update omits it, and clears it on a re-save', () => {
-      upsertRegistryEntry({ ...makeRef('d1'), ...registrySplitFields(OFF) });
-      upsertRegistryEntry({ ...makeRef('d1', 'Renamed') });
-      expect(loadRegistry()[0]?.splitToFitBed).toBe(false);
-
-      upsertRegistryEntry({ ...makeRef('d1'), ...registrySplitFields(DEFAULT_BIN_PARAMS) });
-      expect(loadRegistry()[0]?.splitToFitBed).toBeUndefined();
-    });
-
     it.each([true, 'no', 0, null])('drops a stored %j', (stored) => {
       localStorage.setItem(
         'gridfinity-custom-bins-v1',
@@ -617,9 +738,9 @@ describe('customBinRegistry', () => {
     // A sync pull refreshes a known entry from the pulled params alone.
     it('refreshes the switch from a pulled design', () => {
       upsertRegistryEntry(makeRef('d1'));
-      refreshRegistrySlant('d1', OFF);
+      refreshOne('d1', OFF);
       expect(loadRegistry()[0]?.splitToFitBed).toBe(false);
-      refreshRegistrySlant('d1', DEFAULT_BIN_PARAMS);
+      refreshOne('d1', DEFAULT_BIN_PARAMS);
       expect(loadRegistry()[0]?.splitToFitBed).toBeUndefined();
     });
   });
@@ -641,11 +762,8 @@ describe('customBinRegistry', () => {
       expect(fields.splitMode).toBeUndefined();
     });
 
-    it('round-trips through storage, keeps the mode when an update omits it, and clears it on a re-save', () => {
+    it('round-trips through storage, and clears the mode on a re-save', () => {
       upsertRegistryEntry({ ...makeRef('d1'), ...registrySplitFields(GRID) });
-      expect(loadRegistry()[0]?.splitGrid).toEqual(FACTS);
-      expect(loadRegistry()[0]?.splitMode).toBe('gridLines');
-      upsertRegistryEntry({ ...makeRef('d1', 'Renamed') });
       expect(loadRegistry()[0]?.splitGrid).toEqual(FACTS);
       expect(loadRegistry()[0]?.splitMode).toBe('gridLines');
 
@@ -678,10 +796,10 @@ describe('customBinRegistry', () => {
 
     it('refreshes the facts and mode from a pulled design', () => {
       upsertRegistryEntry(makeRef('d1'));
-      refreshRegistrySlant('d1', GRID);
+      refreshOne('d1', GRID);
       expect(loadRegistry()[0]?.splitGrid).toEqual(FACTS);
       expect(loadRegistry()[0]?.splitMode).toBe('gridLines');
-      refreshRegistrySlant('d1', {
+      refreshOne('d1', {
         ...DEFAULT_BIN_PARAMS,
         base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
       });
@@ -707,6 +825,14 @@ describe('customBinRegistry', () => {
       expect(fields).toEqual({ slant: { heightUnitMm: 10 } });
     });
 
+    it('records a design that is a base alone, and reads it back', () => {
+      const base = { ...DEFAULT_BIN_PARAMS.base, tile: true };
+      const fields = registrySlantFields({ ...DEFAULT_BIN_PARAMS, base });
+      expect(fields.slant?.baseOnly).toBe(true);
+      upsertRegistryEntry({ ...makeRef('d1'), ...fields });
+      expect(loadRegistry()[0]?.slant?.baseOnly).toBe(true);
+    });
+
     it('records a design that keeps any slant off', () => {
       const fields = registrySlantFields({
         ...DEFAULT_BIN_PARAMS,
@@ -715,28 +841,13 @@ describe('customBinRegistry', () => {
       expect(fields).toEqual({ slant: { blocked: true } });
     });
 
-    it('writes an explicit undefined for an upright design with nothing to record', () => {
-      const fields = registrySlantFields(DEFAULT_BIN_PARAMS);
-      expect('slant' in fields).toBe(true);
-      expect(fields.slant).toBeUndefined();
-    });
-
-    it('keeps the facts when an update omits them, and clears them on a re-save', () => {
-      upsertRegistryEntry({ ...makeRef('d1'), slant: { config: SLANT } });
-      upsertRegistryEntry({ ...makeRef('d1', 'Renamed') });
-      expect(loadRegistry()[0]?.slant).toEqual({ config: SLANT });
-
-      upsertRegistryEntry({ ...makeRef('d1'), ...registrySlantFields(DEFAULT_BIN_PARAMS) });
-      expect(loadRegistry()[0]?.slant).toBeUndefined();
-    });
-
     it('refreshes the slant facts of a known entry, and leaves unknown designs out', () => {
       upsertRegistryEntry({ ...makeRef('d1'), slant: { blocked: true } });
-      refreshRegistrySlant('d1', { ...DEFAULT_BIN_PARAMS, slant: SLANT });
+      refreshOne('d1', { ...DEFAULT_BIN_PARAMS, slant: SLANT });
       expect(loadRegistry()[0]?.slant).toEqual({ config: SLANT });
-      refreshRegistrySlant('d1', DEFAULT_BIN_PARAMS);
+      refreshOne('d1', DEFAULT_BIN_PARAMS);
       expect(loadRegistry()[0]?.slant).toBeUndefined();
-      refreshRegistrySlant('unknown', { ...DEFAULT_BIN_PARAMS, slant: SLANT });
+      refreshOne('unknown', { ...DEFAULT_BIN_PARAMS, slant: SLANT });
       expect(loadRegistry()).toHaveLength(1);
     });
 
@@ -775,7 +886,7 @@ describe('customBinRegistry', () => {
         { id: 'unknown', params: leaning },
       ];
 
-      refreshRegistrySlants(designs);
+      refreshRegistryEntries(designs);
       expect(notified).toHaveBeenCalledTimes(1);
       expect(loadRegistry().map((r) => [r.id, r.slant])).toEqual([
         ['d1', { config: SLANT }],
@@ -783,7 +894,7 @@ describe('customBinRegistry', () => {
         ['d3', undefined],
       ]);
 
-      refreshRegistrySlants(designs);
+      refreshRegistryEntries(designs);
       expect(notified).toHaveBeenCalledTimes(1);
       unsubscribe();
     });
@@ -801,7 +912,7 @@ describe('customBinRegistry', () => {
         base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat' as const },
         slant: SLANT,
       };
-      expect(isOk(refreshRegistrySlant('d1', legacy as BinParams))).toBe(true);
+      expect(isOk(refreshOne('d1', legacy as BinParams))).toBe(true);
       expect(loadRegistry()[0]).toMatchObject({
         name: 'Test Bin',
         width: 1.5,

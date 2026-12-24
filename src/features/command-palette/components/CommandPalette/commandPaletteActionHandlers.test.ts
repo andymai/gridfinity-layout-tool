@@ -7,9 +7,16 @@ import { useViewStore } from '@/core/store/view';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { connectSelectionPruning, eventBus } from '@/core/cqrs';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
-import { createTestBin, createTestLayout, getBinId, resetAllStores } from '@/test/testUtils';
+import {
+  createTestBin,
+  createTestKnifePair,
+  createTestLayout,
+  getBinId,
+  resetAllStores,
+} from '@/test/testUtils';
 import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 const L1 = layerId('layer1');
 const L2 = layerId('layer2');
@@ -328,7 +335,7 @@ describe('bulk bin actions', () => {
       expect(placement('s1')).toEqual({ layerId: STAGING_ID, x: 0, y: 0 });
     });
 
-    it('stops at the first stashed bin that does not fit', () => {
+    it('leaves a stashed bin that does not fit, and restores the ones after it', () => {
       seed([
         createTestBin({ id: binId('occupant'), layerId: L1, x: gridUnits(2), y: gridUnits(0) }),
         createTestBin({ id: binId('s1'), layerId: STAGING_ID, x: gridUnits(0), y: gridUnits(0) }),
@@ -340,7 +347,7 @@ describe('bulk bin actions', () => {
 
       expect(placement('s1')?.layerId).toBe(L1);
       expect(placement('blocked')?.layerId).toBe(STAGING_ID);
-      expect(placement('s3')?.layerId).toBe(STAGING_ID);
+      expect(placement('s3')?.layerId).toBe(L1);
       expect(useHistoryStore.getState().past).toHaveLength(1);
     });
 
@@ -355,15 +362,15 @@ describe('bulk bin actions', () => {
       run('restore-from-staging');
 
       const toast = useToastStore.getState().toasts.at(-1);
-      expect(toast?.message).toBe('Restored 1/3 from stash (2 still in stash)');
+      expect(toast?.message).toBe('Restored 2/3 from stash (1 still in stash)');
       expect(toast?.type).toBe('info');
     });
 
-    it('reports that nothing came back when the first stashed bin does not fit', () => {
+    it('reports that nothing came back when no stashed bin fits', () => {
       seed([
         createTestBin({ id: binId('occupant'), layerId: L1, x: gridUnits(0), y: gridUnits(0) }),
-        createTestBin({ id: binId('blocked'), layerId: STAGING_ID, x: gridUnits(0) }),
-        createTestBin({ id: binId('s2'), layerId: STAGING_ID, x: gridUnits(4) }),
+        createTestBin({ id: binId('s1'), layerId: STAGING_ID, x: gridUnits(0) }),
+        createTestBin({ id: binId('s2'), layerId: STAGING_ID, x: gridUnits(0) }),
       ]);
 
       run('restore-from-staging');
@@ -417,10 +424,38 @@ describe('useActionHandlers', () => {
     });
   });
 
+  describe.each(['fill-layer', 'fill-gaps'])('%s', (id) => {
+    it('fills the active layer as one undo step', () => {
+      const layout = createTestLayout();
+      useLayoutStore.setState({ layout });
+      useSelectionStore.setState({
+        activeLayerId: layout.layers[0].id,
+        activeCategoryId: layout.categories[0].id,
+      });
+      const { result } = renderHook(() => useActionHandlers());
+
+      act(() => {
+        result.current[id]?.();
+      });
+      expect(useLayoutStore.getState().layout.bins.length).toBeGreaterThan(0);
+      expect(useHistoryStore.getState().past).toHaveLength(1);
+
+      // The layer is full now, so a second fill must not add a step.
+      act(() => {
+        result.current[id]?.();
+      });
+      expect(useHistoryStore.getState().past).toHaveLength(1);
+
+      act(() => useHistoryStore.getState().undo());
+      expect(useLayoutStore.getState().layout.bins).toEqual([]);
+    });
+  });
+
   describe('toggle-half-bin', () => {
     it('opens the shared turn-off dialog, not a toast, when a bin sits on a half unit', () => {
       useHalfGridModeStore.getState().setHalfGridMode(true);
-      const { layout, addBin } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const id = getBinId(
         addBin({
           layerId: layout.layers[0].id,
@@ -474,5 +509,29 @@ describe('make-labels', () => {
     });
 
     expect(useViewStore.getState().labelsOpen).toBe(true);
+  });
+});
+
+describe('a knife block and its rest', () => {
+  beforeEach(() => {
+    resetAllStores();
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [...createTestKnifePair()] }) });
+  });
+
+  it('turn together', () => {
+    useSelectionStore.getState().setSelectedBins([binId('rest')]);
+    const { result } = renderHook(() => useActionHandlers());
+    act(() => result.current['rotate-bin']?.());
+    expect(placement('block')).toMatchObject({ x: 0, y: 4 });
+    expect(placement('rest')).toMatchObject({ x: 0, y: 2 });
+  });
+
+  it('duplicate as one block', () => {
+    useSelectionStore.getState().setSelectedBins([binId('block'), binId('rest')]);
+    const { result } = renderHook(() => useActionHandlers());
+    act(() => result.current['duplicate-selected']?.());
+    const copies = useLayoutStore.getState().layout.bins.slice(2);
+    expect(copies).toHaveLength(1);
+    expect(copies[0]).toMatchObject({ depth: 3, linkedDesignId: 'knives' });
   });
 });

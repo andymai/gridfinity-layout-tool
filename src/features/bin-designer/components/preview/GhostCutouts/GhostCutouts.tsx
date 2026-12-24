@@ -4,14 +4,15 @@
  * Shows translucent shape outlines at the top surface and at the cut depth
  * of cutouts, providing instant visual feedback for placement and depth.
  *
- * - Selected cutouts: always visible (amber, x-ray through walls)
+ * - Selected cutouts: always visible (blue, x-ray through walls)
  * - During generation: all cutouts visible as ghost outlines
  *
  * Uses Line2 for proper line width support across WebGL implementations.
  */
 
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { useMemo } from 'react';
-import { baseFloorZ, baseWallHeight } from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ } from '@/shared/utils/binDimensions';
 import { useShallow } from 'zustand/react/shallow';
 import {
   useDisplayedCutoutSelection,
@@ -19,16 +20,16 @@ import {
 } from '@/features/bin-designer/store/displayedDesign';
 import { useGhostLineSegments } from '../useGhostLineSegments';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { expandInteriorForOverhang } from '@/features/bin-designer/utils/binDimensions';
+import { expandInteriorForOverhang } from '@/shared/utils/binDimensions';
 import type { Cutout } from '@/features/bin-designer/types';
 import { cutterDepth } from '@/shared/utils/cutoutDepth';
 import { buildCutoutGeometry } from './ghostCutoutGeometry';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
-/** Ghost line color (amber — matches other ghost previews) */
-const GHOST_COLOR = '#fbbf24';
 const GHOST_OPACITY = 0.6;
 const LINE_WIDTH = 2;
 export function GhostCutouts() {
+  const ghostColor = useSceneHighlight();
   const {
     width,
     depth,
@@ -128,7 +129,7 @@ export function GhostCutouts() {
 
   // Drawn through the walls so the cutout depth reads from any angle.
   const lineSegments = useGhostLineSegments(geometry, {
-    color: GHOST_COLOR,
+    color: ghostColor,
     opacity: GHOST_OPACITY,
     lineWidth: LINE_WIDTH,
     throughSolid: true,

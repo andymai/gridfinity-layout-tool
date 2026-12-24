@@ -16,6 +16,7 @@ import { SEVERAL_SETS, prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { runReaderTool } from '@/agent/reader/readers';
 import type { ReaderSource } from '@/agent/reader/readers';
+import { proposeChangesInput, publicProposeChangesInput } from '@/agent/contract/changes';
 import { isOk } from '@/core/result';
 import { readLayout, readLibraryIndex, readPrinterSettings } from '@/core/storage';
 import { changeLinkUrl } from '@/shared/changes/changeLink';
@@ -62,6 +63,15 @@ export async function prepareChange(call: {
     unavailable: true,
   };
   try {
+    // The app reads a link with the plain ops only, so this goes before the app's own rules.
+    if (
+      proposeChangesInput.safeParse(call.input).success &&
+      !publicProposeChangesInput.safeParse(call.input).success
+    ) {
+      const reason =
+        'A link to the app cannot carry a drawer margin or a link to a design. Give the reader the steps in the bin inspector instead.';
+      return { ...base, unavailable: false, settled: { outcome: 'refused', change: null, reason } };
+    }
     const prepared = prepareChanges(await savedOpenLayout(), call.input);
     if (prepared.kind === 'unavailable') return base;
     if (prepared.kind === 'refused') return { ...base, unavailable: false, settled: prepared.data };

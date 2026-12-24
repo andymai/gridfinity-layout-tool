@@ -1,8 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type { ThreeEvent } from '@react-three/fiber';
+import { createElement, type ReactNode } from 'react';
 import {
   STROKE_SELECTED,
+  ShapeToneContext,
   pickStrokeColor,
   useShapeColors,
   useShapePointerHandlers,
@@ -28,6 +30,20 @@ describe('useShapeColors', () => {
     const first = result.current;
     rerender({ c: '#ffffff' });
     expect(result.current).toBe(first);
+  });
+});
+
+describe('useShapeColors on a raised board', () => {
+  it('lightens the fill toward white, so a shape reads as standing above the floor', () => {
+    const { result } = renderHook(() => useShapeColors('#000000'), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(ShapeToneContext.Provider, { value: 'raised' }, children),
+    });
+    expect(result.current.cutFillColor.r).toBeCloseTo(0.7);
+    expect(result.current.strokeDefault.r).toBeCloseTo(0);
+    expect(result.current.shade.toArray()).toEqual([0.82, 1]);
+    const cut = renderHook(() => useShapeColors('#000000')).result.current;
+    expect(cut.shade.toArray()).toEqual([0.55, 0.9]);
   });
 });
 

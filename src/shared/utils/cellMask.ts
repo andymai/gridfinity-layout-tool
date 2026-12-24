@@ -15,6 +15,16 @@
  * case of rectangular bins).
  */
 
+import { signedArea } from '@/shared/utils/polygon';
+
+/** How far each outer side of a shape's outline moves outward, in grid units. */
+export interface MaskShift {
+  readonly left: number;
+  readonly right: number;
+  readonly front: number;
+  readonly back: number;
+}
+
 /**
  * Always-half-bin-resolution cell mask. `cells` is row-major, origin bottom-left.
  *
@@ -30,6 +40,19 @@ export interface CellMask {
   readonly rows: number;
   /** Row-major occupancy. Length must equal `cols * rows`. Values are 0 or 1. */
   readonly cells: (0 | 1)[];
+}
+
+/**
+ * A mask whose outline stands out past its cells. Only `bodyMask` makes one and
+ * no design stores it. The shift moves the edges on the outermost filled column
+ * or row of each side, and the cells stay where they are.
+ */
+export interface ShiftedMask extends CellMask {
+  readonly shift: MaskShift;
+}
+
+export function maskShift(mask: CellMask): MaskShift | undefined {
+  return 'shift' in mask ? (mask as ShiftedMask).shift : undefined;
 }
 
 /** Half-bin cells per grid unit (matches `HALF_BIN_SCALE` in core). */
@@ -268,6 +291,19 @@ export type MaskLoop = readonly Point2[];
  */
 const maskToPolygonCache = new WeakMap<CellMask, readonly MaskLoop[]>();
 
+/** The outer loop with the edges on its bounding box moved outward. A hole never reaches the box. */
+function shiftOutline(loop: MaskLoop, shift: MaskShift | undefined): MaskLoop {
+  if (!shift) return loop;
+  const xs = loop.map((p) => p.x);
+  const ys = loop.map((p) => p.y);
+  const [minX, maxX] = [Math.min(...xs), Math.max(...xs)];
+  const [minY, maxY] = [Math.min(...ys), Math.max(...ys)];
+  return loop.map(({ x, y }) => ({
+    x: x === minX ? x - shift.left : x === maxX ? x + shift.right : x,
+    y: y === minY ? y - shift.front : y === maxY ? y + shift.back : y,
+  }));
+}
+
 /**
  * Convert a cell mask to its polygon loops: one outer (CCW) plus zero or
  * more inner holes (CW). Origin at (0, 0) in grid units (NOT mm — caller
@@ -376,18 +412,6 @@ export function maskToPolygon(mask: CellMask): readonly MaskLoop[] {
     return out;
   };
 
-  /** Signed area of a closed polygon — positive for CCW, negative for CW. */
-  const signedArea = (poly: readonly Point2[]): number => {
-    let a = 0;
-    const n = poly.length;
-    for (let i = 0; i < n; i++) {
-      const p = poly[i];
-      const q = poly[(i + 1) % n];
-      a += p.x * q.y - q.x * p.y;
-    }
-    return a / 2;
-  };
-
   // Chain edges into every closed loop. Consumption is tracked per edge (not
   // per start vertex) so both outgoing edges at a saddle can be walked.
   const loops: Point2[][] = [];
@@ -427,21 +451,9 @@ export function maskToPolygon(mask: CellMask): readonly MaskLoop[] {
     throw new Error('maskToPolygon found no outer (CCW) loop');
   }
   const holes = loops.filter((_, i) => i !== outerIdx);
-  const result: readonly MaskLoop[] = [loops[outerIdx], ...holes];
+  const result: readonly MaskLoop[] = [shiftOutline(loops[outerIdx], maskShift(mask)), ...holes];
   maskToPolygonCache.set(mask, result);
   return result;
-}
-
-/**
- * Classify a mask for filename / UI labelling.
- *
- * v1 returns only `'rectangle'` or `'custom'`. Classifying L/T/U/plus
- * reliably needs care (orientations, aspect ratios, mixed-resolution
- * half-cells) — deferred to a follow-up once real users produce shapes
- * we can eyeball.
- */
-export function classifyShape(mask: CellMask): 'rectangle' | 'custom' {
-  return isAllFilled(mask) ? 'rectangle' : 'custom';
 }
 
 /**
@@ -479,7 +491,7 @@ export function isRegionFilled(
  * True if any filled mask cell overlaps the open rectangle
  * `(leftUnit, rightUnit) × (bottomUnit, topUnit)`, in grid units with the
  * origin at the bin's bottom-left. A cell that only touches an edge does not
- * overlap.
+ * overlap. The outermost cells of a shifted mask reach as far as its outline.
  */
 export function regionHasFilledCell(
   mask: CellMask,
@@ -489,6 +501,24 @@ export function regionHasFilledCell(
   topUnit: number
 ): boolean {
   if (rightUnit <= leftUnit || topUnit <= bottomUnit) return false;
+  const shift = maskShift(mask);
+  if (shift) {
+    const outline = maskToPolygon(mask)[0];
+    const xs = outline.map((p) => p.x);
+    const ys = outline.map((p) => p.y);
+    // Slide the region back over the cells that the overhang grew from.
+    const onto = (from: number, to: number, points: number[], low: number, high: number) => {
+      const first = Math.min(...points) + low;
+      const last = Math.max(...points) - high;
+      const inner = 1 / MASK_CELLS_PER_UNIT / 2;
+      return [
+        from > last - inner && from < last + high ? last - inner : from,
+        to < first + inner && to > first - low ? first + inner : to,
+      ];
+    };
+    [leftUnit, rightUnit] = onto(leftUnit, rightUnit, xs, shift.left, shift.right);
+    [bottomUnit, topUnit] = onto(bottomUnit, topUnit, ys, shift.front, shift.back);
+  }
   const colStart = Math.max(0, Math.floor(leftUnit * MASK_CELLS_PER_UNIT));
   const rowStart = Math.max(0, Math.floor(bottomUnit * MASK_CELLS_PER_UNIT));
   const colEnd = Math.min(mask.cols, Math.ceil(rightUnit * MASK_CELLS_PER_UNIT));
@@ -514,5 +544,9 @@ export function hashMask(mask: CellMask): string {
     h = Math.imul(h ^ cells[i], 16777619);
   }
   // Convert to unsigned + base36 for compactness.
-  return (h >>> 0).toString(36);
+  const cellsHash = (h >>> 0).toString(36);
+  const shift = maskShift(mask);
+  if (!shift) return cellsHash;
+  const sides = [shift.left, shift.right, shift.front, shift.back];
+  return `${cellsHash}+${sides.map((side) => side.toFixed(5)).join(',')}`;
 }

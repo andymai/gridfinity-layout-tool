@@ -14,7 +14,7 @@ const FAR_MM = 1e5;
 /** polygon-clipping fails on near-coincident edges; see `booleanGeometry`. */
 const SNAP_PER_MM = 1e6;
 
-interface Sections {
+export interface CutterSections {
   readonly wall: Ring;
   readonly rim: Ring;
   readonly islands: readonly Ring[];
@@ -42,7 +42,7 @@ const scaleGrowthY = (wall: Ring, rim: Ring, yScale: number): Ring =>
  * unturned: the cleared wall, the rim it flares to at an entry edge, and a
  * path's islands. The same sections the worker lofts (see `cutRing`).
  */
-function sections(cutout: Cutout, depth: number, yScale = 1): Sections | null {
+export function cutterSections(cutout: Cutout, depth: number, yScale = 1): CutterSections | null {
   const { clearance, w, d } = clearedProfile(cutout);
   const flare = entryChamferWidth({ ...cutout, cutDepth: depth });
   const chamfer = flare > MIN_LOFTED_CHAMFER ? flare : 0;
@@ -120,7 +120,7 @@ const band = (y0: number, y1: number): Polygon => [
  * `depth` is the depth the worker cuts, measured along the lean.
  */
 export function surfaceOpening(cutout: Cutout, depth: number): MultiPolygon | null {
-  const s = sections(cutout, depth);
+  const s = cutterSections(cutout, depth);
   if (!s) return null;
 
   const lean = (resolveCutoutLeanDeg(cutout) * Math.PI) / 180;
@@ -153,7 +153,7 @@ export function surfaceOpening(cutout: Cutout, depth: number): MultiPolygon | nu
 }
 
 function surfaceEdgeOpening(cutout: Cutout, depth: number, lean: number): MultiPolygon | null {
-  const s = sections(cutout, depth, Math.cos(lean));
+  const s = cutterSections(cutout, depth, Math.cos(lean));
   if (!s) return null;
 
   const stretched = (ring: Ring): OutlinePoint[] =>

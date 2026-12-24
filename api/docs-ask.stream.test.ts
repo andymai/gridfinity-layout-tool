@@ -11,7 +11,7 @@ import type * as AgentModule from './_lib/docsAsk/agent.js';
 import type { AgentOptions, AgentResult } from './_lib/docsAsk/agent.js';
 import { checkChain, summarySignature, turnSignature, turnSigned } from './_lib/docsAsk/history.js';
 import type { StoredTurn } from './_lib/docsAsk/history.js';
-import type * as Spend from './_lib/docsAsk/spend.js';
+import type * as Pace from './_lib/docsAsk/pace.js';
 import type * as ClientToolsModule from './_lib/docsAsk/clientTools.js';
 import { SKIPPED_CONTENT } from './_lib/docsAsk/clientTools.js';
 import { pendingSignature } from './_lib/docsAsk/pending.js';
@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => {
   const held = new Set<string>();
   return {
     runAgent: vi.fn(),
-    reserveSpend: vi.fn(),
+    reserveAskSpend: vi.fn(),
     sendAskTrace: vi.fn(),
     held,
     sessions: new Map<string, string>(),
@@ -69,9 +69,11 @@ vi.mock('./_lib/docsAsk/clientTools.js', async (importOriginal) => {
     output: z.object({ name: z.string() }).strict(),
     format: (data) => `The layout is ${(data as { name: string }).name}.`,
   };
+  const look = actual.APP_CLIENT_TOOLS.get('see_preview');
   const tools = new Map([
     ['read_my_layout', layoutTool],
     ['propose_changes', { ...layoutTool, kind: 'change' as const }],
+    ...(look === undefined ? [] : [['see_preview', look] as const]),
   ]);
   return {
     ...actual,
@@ -90,12 +92,12 @@ vi.mock('./_lib/docsAsk/agent.js', async (importOriginal) => ({
   runAgent: mocks.runAgent,
 }));
 
-vi.mock('./_lib/docsAsk/spend.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof Spend>()),
-  readSpend: () => Promise.resolve(0),
-  reserveSpend: mocks.reserveSpend,
-  releaseSpend: () => Promise.resolve(),
-  addSpend: () => Promise.resolve(),
+vi.mock('./_lib/docsAsk/pace.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof Pace>()),
+  askRests: () => Promise.resolve(false),
+  reserveAskSpend: mocks.reserveAskSpend,
+  releaseAskSpend: () => Promise.resolve(),
+  addAskSpend: () => Promise.resolve(),
 }));
 
 vi.mock('./_lib/docsAsk/source.js', () => ({
@@ -615,7 +617,7 @@ describe('docs-ask streaming', () => {
   });
 
   it('answers a failed spend reservation with an error, not the resting notice', async () => {
-    mocks.reserveSpend.mockRejectedValue(new Error('redis down'));
+    mocks.reserveAskSpend.mockRejectedValue(new Error('redis down'));
     mocks.runAgent.mockImplementation(async (options: AgentOptions) => {
       await options.budget.reserve();
       return result('never');
@@ -638,6 +640,29 @@ describe('docs-ask streaming', () => {
     );
   });
 
+  it("gives the trace the panel's facts, and answers a question whose facts do not parse", async () => {
+    mocks.runAgent.mockResolvedValue(result('Layers stack bins.'));
+    const body = {
+      op: 'ask',
+      sessionId: 'abc12345-tab',
+      question: 'How do layers work?',
+      page: '/layouts/layers',
+      locale: 'en',
+      turns: [],
+      analytics: true,
+    };
+    const client = { load: 'load-0001', retry: true, shown: 2, stored: 2 };
+    expect((await post({ ...body, client })).status).toBe(200);
+    expect(mocks.sendAskTrace).toHaveBeenLastCalledWith(
+      expect.objectContaining({ chat: { sent: 0, dropped: 0, client } })
+    );
+    const { events } = await post({ ...body, client: { ...client, stored: -1 } });
+    expect(events.map((e) => e.event)).toContain('done');
+    expect(mocks.sendAskTrace).toHaveBeenLastCalledWith(
+      expect.objectContaining({ chat: { sent: 0, dropped: 0 } })
+    );
+  });
+
   // The model sees the system prompt with the page map, the tools and the
   // messages; runAgent builds its request from these alone. The hash pins the
   // docs request: only a change to the docs door's own prompt or tools may
@@ -657,7 +682,7 @@ describe('docs-ask streaming', () => {
       messages: options?.messages,
     });
     expect(createHash('sha256').update(request).digest('hex')).toBe(
-      '89da52e3c85f5976344fd4a3c8605fdbd8b4e0df37da6807a11b632782960a89'
+      '580a811ab950bf13df1facea4fdafe12fb1f47f43ef171e734d2ef39e8d93721'
     );
   });
 
@@ -1012,6 +1037,124 @@ describe('docs-ask streaming', () => {
       });
       expect((await resume({ photo })).status).toBe(200);
       expect(JSON.stringify((seen as AgentOptions | null)?.messages)).toContain(photo.data);
+    });
+  });
+
+  describe('a picture of the preview', () => {
+    const jpeg = jpegFile(800, 500);
+    const data = Buffer.from(jpeg).toString('base64');
+    const look = { type: 'tool_use', id: 'toolu_p', name: 'see_preview', input: {} };
+    const shown = {
+      outcome: 'shown',
+      design: 'Screw bin',
+      sha256: createHash('sha256').update(jpeg).digest('hex'),
+      width: 800,
+      height: 500,
+    };
+    beforeEach(() => vi.stubEnv('APP_ASSISTANT_ENABLED', 'true'));
+
+    it('goes on only with the bytes that its result names, and gives them to the model', async () => {
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({ type: 'message', content: [look] } as never);
+        return Promise.resolve({
+          ...result(''),
+          pending: { calls: [{ id: 'toolu_p', name: 'see_preview', input: {} }], rounds: 1 },
+        });
+      });
+      const { events } = await post({ ...questionFor('app'), op: 'ask', page: 'app/designer' });
+      const { pending } = events.find((e) => e.event === 'pending')?.data as {
+        pending: Record<string, unknown>;
+      };
+      const resume = (pictures: unknown[]) =>
+        post({
+          op: 'resume',
+          door: 'app',
+          sessionId: SESSION,
+          pending,
+          results: [{ callId: 'toolu_p', status: 'shared', data: shown }],
+          turns: [],
+          pictures,
+        });
+      const picture = { callId: 'toolu_p', mediaType: 'image/jpeg', data };
+      const other = Buffer.from(jpegFile(800, 501)).toString('base64');
+      const misfit = { error: 'A result does not fit its request' };
+      expect((await resume([{ ...picture, data: other }])).body).toMatchObject(misfit);
+      expect((await resume([{ ...picture, callId: 'toolu_x' }])).body).toMatchObject(misfit);
+      expect((await resume([picture, picture])).body).toMatchObject({
+        error: 'Invalid photo or picture',
+      });
+      expect(mocks.runAgent).toHaveBeenCalledTimes(1);
+      let seen: AgentOptions | null = null;
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        seen = options;
+        return Promise.resolve(result('It looks right.'));
+      });
+      expect((await resume([picture])).status).toBe(200);
+      expect(JSON.stringify((seen as AgentOptions | null)?.messages)).toContain(data);
+    });
+  });
+
+  describe('a screen hint', () => {
+    const asked = {
+      ...questionFor('app'),
+      op: 'ask',
+      page: 'app/designer',
+      onScreen: 'failedBuild',
+    };
+    const turnKey = key('app-ask turn signature');
+    beforeEach(() => vi.stubEnv('APP_ASSISTANT_ENABLED', 'true'));
+
+    it('words its rule after the question, and signs it into the turn', async () => {
+      const content = [{ type: 'text', text: 'The build failed.' }];
+      let seen: AgentOptions | null = null;
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        seen = options;
+        options.send({ type: 'message', content } as never);
+        return Promise.resolve(result('The build failed.'));
+      });
+      const { events } = await post(asked);
+      expect(JSON.stringify((seen as AgentOptions | null)?.messages.at(-1))).toContain(
+        'When the reader asked, the bin designer showed a failed build on the open design.'
+      );
+      const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
+      const signed = { ...turn, messages: [content] };
+      expect(signed.onScreen).toBe('failedBuild');
+      expect(turnSigned(turnKey, signed, SESSION)).toBe(true);
+      expect(turnSigned(turnKey, { ...signed, onScreen: 'warnings' }, SESSION)).toBe(false);
+    });
+
+    it('signs it into the envelope, so the resume words the same rule', async () => {
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({ type: 'message', content: [browserCall] } as never);
+        return Promise.resolve({
+          ...result(''),
+          pending: { calls: [{ id: 'toolu_b', name: 'read_my_layout', input: {} }], rounds: 1 },
+        });
+      });
+      const { events } = await post(asked);
+      const { pending } = events.find((e) => e.event === 'pending')?.data as {
+        pending: Record<string, unknown>;
+      };
+      expect(pending.onScreen).toBe('failedBuild');
+      const resume = (envelope: Record<string, unknown>) =>
+        post({
+          op: 'resume',
+          door: 'app',
+          sessionId: SESSION,
+          pending: envelope,
+          results: [{ callId: 'toolu_b', status: 'shared', data: { name: 'Desk' } }],
+          turns: [],
+        });
+      expect((await resume({ ...pending, onScreen: 'warnings' })).status).toBe(400);
+      let seen: AgentOptions | null = null;
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        seen = options;
+        return Promise.resolve(result('Fixed.'));
+      });
+      expect((await resume(pending)).status).toBe(200);
+      expect(JSON.stringify((seen as AgentOptions | null)?.messages)).toContain(
+        'When the reader asked, the bin designer showed a failed build on the open design.'
+      );
     });
   });
 

@@ -54,6 +54,15 @@ describe('matchingTrayParams', () => {
     expect(tray.base.trayBottom?.clickRailCoverage).toBe(75);
   });
 
+  it('gives a bin with a sliding or hinged lid a Friction tray', () => {
+    for (const attachment of ['slide', 'hinge'] as const) {
+      const tray = matchingTrayParams(
+        source({ lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, attachment } })
+      );
+      expect(tray.base.trayBottom?.attachment).toBe('friction');
+    }
+  });
+
   it('does not give the tray a lid of its own — it IS the lid', () => {
     const tray = matchingTrayParams(source({ lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } }));
     expect(tray.lid.enabled).toBe(false);

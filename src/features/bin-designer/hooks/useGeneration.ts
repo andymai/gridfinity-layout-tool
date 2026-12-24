@@ -22,7 +22,7 @@ import {
   loadPersistedBinMesh,
   savePersistedBinMesh,
 } from '@/shared/generation/meshPersistence';
-import { validateCompartmentSizes } from '../utils/validation';
+import { validateParamsCompartments } from '../utils/validation';
 import {
   directMeshToPayload,
   errorPayload,
@@ -30,6 +30,7 @@ import {
   toMeshPayload,
 } from '../utils/generationPayload';
 import { buildsDraftOnly, draftBridgeFor, exactTimeoutFloorMs } from '../utils/buildPolicy';
+import { hostBuilds } from '../utils/buildHost';
 import type { BinParams } from '../types';
 import type { GridfinityItem } from '@/shared/types/item';
 
@@ -93,6 +94,7 @@ export function useGeneration(): void {
   const setGenerationResult = useDesignerStore((state) => state.setGenerationResult);
   const setDraftResult = useDesignerStore((state) => state.setDraftResult);
   const setBuiltEpoch = useDesignerStore((state) => state.setBuiltEpoch);
+  useEffect(() => hostBuilds(), []);
   const setWasmStatus = useDesignerStore((state) => state.setWasmStatus);
   const pushPerfSnapshot = useDesignerStore((state) => state.pushPerfSnapshot);
 
@@ -143,16 +145,7 @@ export function useGeneration(): void {
       const epoch = useDesignerStore.getState().generation.epoch;
 
       // Pre-flight validation: reject degenerate compartment configurations
-      const compartmentCheck = validateCompartmentSizes(
-        currentParams.width,
-        currentParams.depth,
-        currentParams.wallThickness,
-        currentParams.compartments.cols,
-        currentParams.compartments.rows,
-        currentParams.compartments.thickness,
-        currentParams.gridUnitMm,
-        currentParams.gridUnitMmY
-      );
+      const compartmentCheck = validateParamsCompartments(currentParams);
       if (isErr(compartmentCheck)) {
         setGenerationResult(errorPayload(compartmentCheck.error.message));
         setGenerationStatus('error');

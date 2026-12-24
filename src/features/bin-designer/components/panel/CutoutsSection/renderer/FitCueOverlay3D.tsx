@@ -12,9 +12,8 @@ import type { Cutout } from '@/features/bin-designer/types';
 import type { FitCue } from '../cutoutSectionVisibility';
 import { cutoutToPolygon } from '../booleanGeometry';
 import { trapezoidRing } from '@/shared/utils/cutoutOutline';
-import { RENDER_ORDER, ACCENT_COLOR_HEX } from './constants';
-
-const ACCENT = new THREE.Color(ACCENT_COLOR_HEX);
+import { RENDER_ORDER } from './constants';
+import { useHighlight } from './highlight';
 
 interface FitCueOverlay3DProps {
   readonly cutout: Cutout;
@@ -22,6 +21,7 @@ interface FitCueOverlay3DProps {
 }
 
 export function FitCueOverlay3D({ cutout, cue }: FitCueOverlay3DProps) {
+  const { accent } = useHighlight();
   const lineObj = useMemo(() => {
     // Clearance adds `clearance` to each bbox dimension; the chamfer's top rim
     // flares by `2·chamfer`. Expand about the cutout center so the cue is
@@ -60,7 +60,7 @@ export function FitCueOverlay3D({ cutout, cue }: FitCueOverlay3DProps) {
 
     const geometry = new THREE.BufferGeometry().setFromPoints(pts);
     const material = new THREE.LineDashedMaterial({
-      color: ACCENT,
+      color: accent,
       dashSize: 1.5,
       gapSize: 1,
       transparent: true,
@@ -71,7 +71,7 @@ export function FitCueOverlay3D({ cutout, cue }: FitCueOverlay3DProps) {
     line.computeLineDistances();
     line.renderOrder = RENDER_ORDER.DRAWING_PREVIEW;
     return line;
-  }, [cutout, cue]);
+  }, [cutout, cue, accent]);
 
   // r3f does not dispose replaced <primitive> objects — release the geometry +
   // material when the line changes (every slider tick) or on unmount.

@@ -13,6 +13,7 @@
 
 import type { Bin, BinId, Drawer, StoredBaseplateParams } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
+import { footprintRects } from '@/shared/utils/binShape';
 import { isFootprintInsideOutline } from '@/shared/utils/drawerOutlineGeometry';
 import { drawerFrameOutline } from '@/shared/utils/outlineFrame';
 
@@ -49,11 +50,8 @@ export function computeDisplacedBins(
       }
       return (
         frameOutline !== undefined &&
-        !isFootprintInsideOutline(
-          { x: bin.x, y: bin.y, width: bin.width, depth: bin.depth },
-          frameOutline,
-          gridUnitMm,
-          gridUnitMmY
+        !footprintRects(bin).every((r) =>
+          isFootprintInsideOutline(r, frameOutline, gridUnitMm, gridUnitMmY)
         )
       );
     })

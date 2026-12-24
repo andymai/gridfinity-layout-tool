@@ -1,4 +1,5 @@
 import { formatPrintTime } from '@/features/print-export/utils/printEstimates';
+import { useSettingsStore } from '@/core/store/settings';
 import { useCostFormat } from '@/shared/hooks/useCostFormat';
 import { useTranslation } from '@/i18n';
 
@@ -9,9 +10,9 @@ interface PrintListSummaryProps {
   totalCost: number;
   totalPrintTimeHours: number;
   spoolPercentage: number;
+  /** Spools, rounded up from the raw total and not from the rounded percentage. */
+  spoolEstimate: number;
   hasAnySplits: boolean;
-  /** Nozzle size in mm for tooltip display */
-  nozzleSizeMm: number;
   /** Swappable label plates needed by socket-mode bins (0 hides the line) */
   totalLabelPlates?: number;
   /** Width breakdown for the tooltip, e.g. "8× 1U, 4× 2U" */
@@ -23,12 +24,12 @@ interface PrintListSummaryProps {
 /** Format spool usage: percentage if under 100%, spool count if over */
 function formatSpoolUsage(
   percentage: number,
+  spools: number,
   t: (key: string, params?: Record<string, string | number>) => string
 ): string {
   if (percentage < 100) {
     return `${percentage}%`;
   }
-  const spools = Math.round(percentage / 10) / 10;
   return t('print.summary.spoolCount', { count: spools });
 }
 
@@ -49,14 +50,20 @@ export function PrintListSummary({
   totalCost,
   totalPrintTimeHours,
   spoolPercentage,
+  spoolEstimate,
   hasAnySplits,
-  nozzleSizeMm,
   totalLabelPlates = 0,
   labelPlateWidthSummary = '',
   compact = false,
 }: PrintListSummaryProps) {
   const t = useTranslation();
   const cost = useCostFormat();
+  const printSettings = useSettingsStore((s) => s.settings.printSettings);
+  const printTimeTooltip = t('print.summary.printTimeTooltip', {
+    nozzle: printSettings.nozzleSizeMm,
+    layerHeight: printSettings.layerHeightMm,
+    infill: printSettings.infillPercent,
+  });
 
   const labelPlatesLine =
     totalLabelPlates > 0 ? (
@@ -77,7 +84,7 @@ export function PrintListSummary({
           <div className="flex items-baseline gap-3">
             <span
               className="text-sm font-semibold text-content tabular-nums"
-              title={t('print.summary.printTimeTooltip', { nozzle: nozzleSizeMm })}
+              title={printTimeTooltip}
             >
               ~{formatPrintTime(totalPrintTimeHours)}
             </span>
@@ -108,9 +115,11 @@ export function PrintListSummary({
             {t('print.summary.filament', { meters: totalFilament })}
           </span>
           <div className="flex items-center gap-2" title={t('print.summary.spoolTooltip')}>
-            <span className="text-content-tertiary">{t('print.summary.spoolLabel')}:</span>
+            {spoolPercentage < 100 && (
+              <span className="text-content-tertiary">{t('print.summary.spoolLabel')}:</span>
+            )}
             <span className="text-content tabular-nums">
-              {formatSpoolUsage(spoolPercentage, t)}
+              {formatSpoolUsage(spoolPercentage, spoolEstimate, t)}
             </span>
             {spoolPercentage < 100 && (
               <div
@@ -143,7 +152,7 @@ export function PrintListSummary({
       {/* Primary row: Time & Cost (emphasized) + Bins */}
       <div className="flex flex-wrap justify-between items-baseline gap-x-3 gap-y-1 mb-2">
         <div className="flex items-baseline gap-4">
-          <div title={t('print.summary.printTimeTooltip', { nozzle: nozzleSizeMm })}>
+          <div title={printTimeTooltip}>
             <span className="text-xs text-content-tertiary mr-1">
               {t('print.summary.timeLabel')}
             </span>
@@ -180,8 +189,12 @@ export function PrintListSummary({
           {t('print.summary.filament', { meters: totalFilament })}
         </span>
         <div className="flex items-center gap-2" title={t('print.summary.spoolTooltip')}>
-          <span className="text-content-tertiary">{t('print.summary.spoolLabel')}</span>
-          <span className="text-content tabular-nums">{formatSpoolUsage(spoolPercentage, t)}</span>
+          {spoolPercentage < 100 && (
+            <span className="text-content-tertiary">{t('print.summary.spoolLabel')}</span>
+          )}
+          <span className="text-content tabular-nums">
+            {formatSpoolUsage(spoolPercentage, spoolEstimate, t)}
+          </span>
           {spoolPercentage < 100 && (
             <div
               className="w-16 h-1.5 rounded-full overflow-hidden bg-surface"

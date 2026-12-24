@@ -10,6 +10,7 @@ interface PointerStub {
   clientX?: number;
   clientY?: number;
   preventDefault?: () => void;
+  target?: Element;
 }
 
 function pointerEvent(stub: PointerStub): PointerEvent {
@@ -20,6 +21,7 @@ function pointerEvent(stub: PointerStub): PointerEvent {
     clientX: stub.clientX ?? 100,
     clientY: stub.clientY ?? 100,
     preventDefault: stub.preventDefault ?? (() => undefined),
+    target: stub.target ?? document.createElement('canvas'),
   } as unknown as PointerEvent;
 }
 
@@ -36,7 +38,7 @@ describe('useDoubleTapReset', () => {
     vi.useRealTimers();
   });
 
-  function render(opts: { disabled?: boolean; windowMs?: number } = {}) {
+  function render(opts: Partial<Parameters<typeof useDoubleTapReset>[0]> = {}) {
     return renderHook(() => useDoubleTapReset({ onDoubleTap, ...opts }));
   }
 
@@ -52,6 +54,48 @@ describe('useDoubleTapReset', () => {
       result.current.onPointerUp(pointerEvent({ pointerId: 1 }));
     });
     expect(onDoubleTap).toHaveBeenCalledOnce();
+  });
+
+  it('leaves two quick taps on something else in the canvas alone', () => {
+    const { result } = render({ ignores: (e) => e.clientX > 500 });
+    const tapTwice = (clientX: number): void => {
+      for (let i = 0; i < 2; i++) {
+        act(() => {
+          result.current.onPointerDown(pointerEvent({ pointerId: 1, clientX }));
+          result.current.onPointerUp(pointerEvent({ pointerId: 1, clientX }));
+        });
+      }
+    };
+    tapTwice(600);
+    expect(onDoubleTap).not.toHaveBeenCalled();
+    tapTwice(100);
+    expect(onDoubleTap).toHaveBeenCalledOnce();
+  });
+
+  it('leaves two quick taps on a button over the preview alone', () => {
+    const { result } = render();
+    const target = document.createElement('button');
+    for (let i = 0; i < 2; i++) {
+      act(() => {
+        vi.advanceTimersByTime(100);
+        result.current.onPointerDown(pointerEvent({ pointerId: 1, target }));
+        result.current.onPointerUp(pointerEvent({ pointerId: 1, target }));
+      });
+    }
+    expect(onDoubleTap).not.toHaveBeenCalled();
+  });
+
+  it('takes two taps with a press on a button between them for two', () => {
+    const { result } = render();
+    for (const name of ['canvas', 'button', 'canvas']) {
+      const target = document.createElement(name);
+      act(() => {
+        vi.advanceTimersByTime(100);
+        result.current.onPointerDown(pointerEvent({ pointerId: 1, target }));
+        result.current.onPointerUp(pointerEvent({ pointerId: 1, target }));
+      });
+    }
+    expect(onDoubleTap).not.toHaveBeenCalled();
   });
 
   it('fires on two quick taps even when the second uses a different pointerId', () => {

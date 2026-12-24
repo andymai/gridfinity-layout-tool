@@ -63,6 +63,33 @@ describe('useAlignBins', () => {
     expect(toasts.length).toBeGreaterThan(0);
   });
 
+  it.each([
+    ['another aligned bin', ['a', 'b']],
+    ['a bin outside the selection', ['b', 'c']],
+  ])('counts a bin that %s blocks as skipped', (_blocker, selected) => {
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        bins: [
+          createTestBin({ id: binId('a'), x: gridUnits(0), y: gridUnits(0) }),
+          createTestBin({ id: binId('b'), x: gridUnits(4), y: gridUnits(0) }),
+          createTestBin({ id: binId('c'), x: gridUnits(0), y: gridUnits(5) }),
+        ],
+      }),
+    });
+    useSelectionStore.setState({ selectedBinIds: selected.map(binId) });
+    const { result } = renderHook(() => useAlignBins());
+
+    act(() => {
+      result.current.alignBins('left');
+    });
+
+    expect(useLayoutStore.getState().layout.bins.map((b) => b.x)).toEqual([0, 4, 0]);
+    expect(useToastStore.getState().toasts.at(-1)).toMatchObject({
+      type: 'info',
+      message: 'Aligned 1/2 bins (1 skipped due to overlap)',
+    });
+  });
+
   it('does nothing when all bins are already aligned', () => {
     const bins = [
       createTestBin({

@@ -14,6 +14,7 @@ import { isErr } from '@/core/result';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { planLabelTextOverflow } from './labelTextFit';
+import { planTypeStem } from './typeStemGuard';
 import type { BinParams } from '@/shared/types/bin';
 
 beforeAll(async () => {
@@ -45,6 +46,167 @@ const params = (over: Partial<BinParams> = {}): BinParams => ({
   compartments: { cols: 2, rows: 1, thickness: 1.2, cells: [0, 1] },
   label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
   ...over,
+});
+
+describe('planLabelTextOverflow on a tab too short for the smallest size', () => {
+  const tall = (depth: number): BinParams =>
+    params({
+      width: 2,
+      depth: 2,
+      height: 6,
+      compartments: {
+        cols: 2,
+        rows: 1,
+        thickness: 1.2,
+        cells: [0, 1],
+        compartmentTexts: ['M4', 'A'],
+      },
+      textDefaults: {
+        ...DEFAULT_TEXT_STYLE_DEFAULTS,
+        sizeMode: 'fixed',
+        fixedSize: 9,
+        minFontSize: 9,
+      },
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth },
+    });
+
+  it('says the tab is too short, and names the depth that holds each caption', () => {
+    const overflow = planLabelTextOverflow(tall(8));
+    expect(overflow.map((o) => o.index)).toEqual([0, 1]);
+    for (const o of overflow) {
+      expect(o.tooShort).toBe(true);
+      expect(o.fitsAtDepthMm).toBeGreaterThan(8);
+    }
+  });
+
+  it('names a depth at which the caption then fits', () => {
+    const depth = planLabelTextOverflow(tall(8))[0]?.fitsAtDepthMm ?? 0;
+    expect(planLabelTextOverflow(tall(depth)).map((o) => o.index)).not.toContain(0);
+    expect(planLabelTextOverflow(tall(depth - 1)).map((o) => o.index)).toContain(0);
+  });
+
+  it('prints every caption at the floor the stroke fix takes from the reported room', () => {
+    const captions = (textDefaults: BinParams['textDefaults']) =>
+      params({
+        width: 2,
+        depth: 2,
+        height: 6,
+        compartments: {
+          cols: 2,
+          rows: 1,
+          thickness: 1.2,
+          cells: [0, 1],
+          compartmentTexts: ['M4 SCREWS', 'WASHERS'],
+        },
+        textDefaults,
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth: 8 },
+      });
+    const before = captions(DEFAULT_TEXT_STYLE_DEFAULTS);
+    expect(planLabelTextOverflow(before)).toEqual([]);
+    const room = planTypeStem(before)?.minRoomMm ?? 0;
+    expect(room).toBeGreaterThan(DEFAULT_TEXT_STYLE_DEFAULTS.minFontSize);
+    const floor = Math.floor(room * 10) / 10;
+    const after = captions({
+      ...DEFAULT_TEXT_STYLE_DEFAULTS,
+      sizeMode: 'fixed',
+      fixedSize: 9,
+      minFontSize: floor,
+    });
+    expect(planLabelTextOverflow(after)).toEqual([]);
+  });
+
+  it('never offers a depth that drops the tab of a shallower compartment', () => {
+    // Compartment 0 is too shallow for the tab depth that compartment 1 needs.
+    const unequal = (depth: number) =>
+      planLabelTextOverflow(
+        params({
+          width: 2,
+          depth,
+          height: 6,
+          compartments: {
+            cols: 1,
+            rows: 3,
+            thickness: 1.2,
+            cells: [0, 1, 1],
+            compartmentTexts: ['', 'A'],
+          },
+          textDefaults: {
+            ...DEFAULT_TEXT_STYLE_DEFAULTS,
+            sizeMode: 'fixed',
+            fixedSize: 9,
+            minFontSize: 9,
+          },
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth: 8 },
+        })
+      );
+    expect(unequal(1.5)).toEqual([
+      { scope: 'compartment', index: 1, tooShort: true, fitsAtDepthMm: 14 },
+    ]);
+    expect(unequal(1)).toEqual([{ scope: 'compartment', index: 1, tooShort: true }]);
+  });
+
+  it('never offers a depth whose wider margin drops a caption that prints now', () => {
+    // The margin grows with the tab until it reaches the style's, so a deeper
+    // tab can leave a long word less width than it has now.
+    const wide = (depth: number) =>
+      planLabelTextOverflow(
+        params({
+          width: 2,
+          depth: 2,
+          height: 6,
+          compartments: {
+            cols: 2,
+            rows: 1,
+            thickness: 1.2,
+            cells: [0, 1],
+            compartmentTexts: ['AB\nCD', 'W'.repeat(14)],
+          },
+          textDefaults: { ...DEFAULT_TEXT_STYLE_DEFAULTS, margin: 3 },
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth },
+        })
+      );
+    expect(wide(14).map((o) => o.index)).toEqual([1]);
+    expect(wide(8)).toEqual([{ scope: 'compartment', index: 0, tooShort: true }]);
+  });
+
+  it('gives every short caption one depth at which all of them print', () => {
+    const shorts = planLabelTextOverflow(
+      params({
+        width: 2,
+        depth: 2,
+        height: 6,
+        compartments: {
+          cols: 2,
+          rows: 1,
+          thickness: 1.2,
+          cells: [0, 1],
+          compartmentTexts: ['AB\nCD', 'A\nB\nC'],
+        },
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth: 8 },
+      })
+    );
+    const depths = new Set(shorts.map((o) => o.fitsAtDepthMm));
+    expect(shorts).toHaveLength(2);
+    expect(depths.size).toBe(1);
+    const [depth] = [...depths];
+    expect(depth).toBeDefined();
+  });
+
+  it('does not call a caption too short when only its width is the problem', () => {
+    const [overflow] = planLabelTextOverflow(
+      params({
+        compartments: {
+          cols: 2,
+          rows: 1,
+          thickness: 1.2,
+          cells: [0, 1],
+          compartmentTexts: ['M3', 'PHILLIPSPANHEADSTAINLESS114'],
+        },
+      })
+    );
+    expect(overflow?.tooShort).toBeUndefined();
+    expect(overflow?.fitsAtDepthMm).toBeUndefined();
+  });
 });
 
 describe('planLabelTextOverflow', () => {
@@ -96,7 +258,9 @@ describe('planLabelTextOverflow', () => {
         })
       );
     expect(shallow(false)).toEqual([]);
-    expect(shallow(true)).toEqual([{ scope: 'compartment', index: 0 }]);
+    expect(shallow(true)).toEqual([
+      { scope: 'compartment', index: 0, tooShort: true, fitsAtDepthMm: 8 },
+    ]);
   });
 
   it('reports a caption that fits the shelf on the divider but not the one under the lip', () => {
@@ -115,9 +279,10 @@ describe('planLabelTextOverflow', () => {
           label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth: 7, edges },
         })
       );
+    const underLip = [{ scope: 'compartment', index: 0, tooShort: true, fitsAtDepthMm: 8 }];
     expect(twoRows('back')).toEqual([]);
-    expect(twoRows('front')).toEqual([{ scope: 'compartment', index: 0 }]);
-    expect(twoRows('both')).toEqual([{ scope: 'compartment', index: 0 }]);
+    expect(twoRows('front')).toEqual(underLip);
+    expect(twoRows('both')).toEqual(underLip);
   });
 
   it('does not report a caption that wraps to fit, which used to print blank', () => {

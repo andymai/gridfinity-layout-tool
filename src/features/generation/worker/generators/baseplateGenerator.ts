@@ -89,22 +89,22 @@ import {
   screwAwareHoleRadius,
   screwPlacementFor,
 } from '@/shared/generation/screwHolePlacement';
-import { baseplateCellClassifier, plateCornerRadii } from '@/shared/generation/baseplateFrame';
+import {
+  baseplateCellClassifier,
+  baseplatePocketDecider,
+  plateCornerRadii,
+} from '@/shared/generation/baseplateFrame';
 import { buildMountMagnetCutters } from './baseplateMountMagnets';
 import { planMountMagnets } from '@/shared/generation/mountMagnetPlan';
-import {
-  buildConnectors,
-  buildDovetailKey,
-  buildSnapClip,
-  buildSnapClipForPrint,
-} from './baseplateConnectors';
+import { buildConnectors, buildSnapClip } from './baseplateConnectors';
 import { snapClipLevels } from '@/shared/constants/connectors';
 import { creaseEdges } from './utils';
+import { fuseFitCheckTag } from './fitCheckTagBuilder';
 import { buildBaseplateSTL } from './baseplateSTL';
 import { buildOutlineDrawing } from './baseplateOutline';
-import type { DrawerOutline } from '@/core/types';
-import { insideAreaFraction, type RegionClass } from '@/shared/utils/drawerOutlineGeometry';
+import type { RegionClass } from '@/shared/utils/drawerOutlineGeometry';
 import { EXPORT_ANGULAR_TOLERANCE_RAD, PREVIEW_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
+import { buildLooseConnector } from './looseConnector';
 import {
   ecoJointCutouts,
   ecoKeepOuts,
@@ -114,13 +114,6 @@ import {
   marginSeamConnectorSites,
   splitSeamCenterSites,
 } from '@/shared/generation/ecoPlate';
-
-/**
- * Minimum surviving area for an outline-clipped over-tile pocket. Below this
- * the cell stays solid — the clipped socket would be an unusable, hard-to-
- * print wisp (area-fraction analog of MIN_PRINTABLE_TILE_MM).
- */
-const MIN_CLIPPED_POCKET_AREA_FRACTION = 0.25;
 
 /**
  * FNV-1a over per-cell pocket decisions — keys the slab+pockets cache on
@@ -137,11 +130,7 @@ function hashPocketDecisions(decisions: ReadonlyArray<'full' | 'clipped' | 'none
   return (h >>> 0).toString(36);
 }
 
-export {
-  clearBaseplateCaches,
-  getBaseplateCacheStats,
-  resetBaseplateCacheStats,
-} from './baseplateCaches';
+export { clearBaseplateCaches } from './baseplateCaches';
 
 /**
  * Diagnostic probe invoked at each baseplate construction milestone.
@@ -364,31 +353,7 @@ export function buildBaseplateSolid(
   // screw plan does.
   const outline = params.outline;
   const classifyCell: (cell: CellInfo) => RegionClass = baseplateCellClassifier(params);
-  // A boundary-clipped cell keeps its (outline-trimmed) pocket only when
-  // enough of it survives to be a usable socket — the same sliver philosophy
-  // as MIN_PRINTABLE_TILE_MM, expressed as an area fraction. Applies to
-  // nominal cells and over-tile margin tiles alike, so a large corner arc
-  // trims sockets progressively instead of deleting whole corner cells.
-  // `=== true`, not `?? false`: the key is allowlisted server-side without a
-  // type check, so a non-boolean from a shared or synced payload would be
-  // nullish-coalesced into truthiness and silently change geometry.
-  const wholeCellsOnly = params.wholeCellsOnly === true;
-  const pocketDecision = (cell: CellInfo): 'full' | 'clipped' | 'none' => {
-    const cls = classifyCell(cell);
-    if (cls === 'inside') return 'full';
-    if (cls === 'outside') return 'none';
-    // Whole-cell fitting: only cells entirely inside the perimeter get
-    // a socket. A crossed cell is dropped so the solid plate fills the margin,
-    // which is what gives the boundary a finished edge instead of a socket
-    // sliced open along the outline.
-    if (wholeCellsOnly) return 'none';
-    const w = cell.widthUnits * gridUnitMm;
-    const d = cell.depthUnits * gridUnitMmY;
-    const x0 = cell.centerX - w / 2 + totalW / 2 - slabOffsetX;
-    const y0 = cell.centerY - d / 2 + totalD / 2 - slabOffsetY;
-    const fraction = insideAreaFraction(outline as DrawerOutline, x0, y0, x0 + w, y0 + d);
-    return fraction >= MIN_CLIPPED_POCKET_AREA_FRACTION ? 'clipped' : 'none';
-  };
+  const pocketDecision = baseplatePocketDecider(params);
 
   // Shaped plates only: nominal + over-tile cells and their pocket decisions,
   // computed once — the decisions feed BOTH the slab cache key (which cells
@@ -424,10 +389,8 @@ export function buildBaseplateSolid(
   const pocketMaskHash = pocketDecisions ? hashPocketDecisions(pocketDecisions) : undefined;
 
   // Cached separately so that toggling magnets or connectors doesn't redo the
-  // pocket boolean cuts. Corner rounding is applied post-cache, but it is NOT
-  // independent of the cached slab when screws are on: radii move the per-cell
-  // screw-floor decision, which is why they join the key above.
-  const spKey = slabPocketsCacheKey(params, forExport, pocketMaskHash);
+  // pocket boolean cuts.
+  const spKey = slabPocketsCacheKey(params, forExport, screwHoles, pocketMaskHash);
   const cachedSlab = slabWithPocketsCache.get(spKey);
   let baseplate: Shape3D;
 
@@ -437,9 +400,7 @@ export function buildBaseplateSolid(
   } else {
     // Build solid slab with RECTANGULAR profile for caching; corner rounding
     // is applied as a post-cache step so a radius-only edit avoids the pocket
-    // re-cuts. With screws ON the pockets are NOT radius-independent — radii
-    // flip margin anchors to floor sites, changing which cells keep a floor —
-    // so the cache key carries the radii (and the magnet lattice) then.
+    // re-cuts, unless it moves a floor screw to another cell.
     //
     // The slab is also the material bound for the outline intersect below, so
     // it spans the nominal extent WIDENED by the outline's overhang:
@@ -776,6 +737,17 @@ export function buildBaseplateSolid(
 
   onProgress?.(0.4);
 
+  // Before the connector cuts, so a slot that the tag crosses stays open.
+  const fitCheckTag = params.fitCheckTag;
+  if (fitCheckTag !== undefined) {
+    const untagged = baseplate;
+    baseplate = tagOp('fitCheckTag', () =>
+      fuseFitCheckTag(untagged, params, fitCheckTag, totalHeight)
+    );
+    untagged.delete();
+    probe?.('fitCheckTag', baseplate);
+  }
+
   // Connector groove cutters (small count — no batching needed)
   const { nubs, holes: connHoles } = buildConnectors(
     params,
@@ -898,18 +870,7 @@ export async function exportConnectorKey(
   angularTolerance?: number
 ): Promise<{ data: ArrayBuffer; fileName: string }> {
   const params = sanitizeParams(rawParams);
-  const totalHeight = plateProfileHeightMm(params.lowProfileBase) + baseplateFloorDepth(params);
-  // Snap clip ships its own bed-flat part; dovetail key is the legacy default.
-  const fullKey =
-    params.connectorStyle === 'snapClip'
-      ? buildSnapClipForPrint(totalHeight, params.gridUnitMm, params.nozzleSizeMm)
-      : buildDovetailKey(totalHeight, params.gridUnitMm, socketHeightMm(params.lowProfileBase));
-  const seamTrim = params.stackSeamTrimMm ?? 0;
-  let key = fullKey;
-  if (seamTrim > 0) {
-    key = cutAboveZ(fullKey, totalHeight - seamTrim);
-    fullKey.delete();
-  }
+  const key = buildLooseConnector(params);
   try {
     const name = 'connector_key';
     if (format === 'step') {

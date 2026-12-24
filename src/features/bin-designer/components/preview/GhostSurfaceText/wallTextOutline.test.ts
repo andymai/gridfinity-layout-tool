@@ -1,24 +1,16 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { loadFont, getFont } from 'brepjs/text';
 import { buildWallTextOutline } from './wallTextOutline';
-import { createTypeMeasurer, type GlyphFont, type TypeMeasurer } from '@/shared/utils/typePlan';
+import type { TypeMeasurer } from '@/shared/utils/typePlan';
+import { loadTestTypeMeasurer } from '@/test/testTypeMeasurer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import type { BinParams, SurfaceTextConfig } from '@/features/bin-designer/types';
 
 let measurer: TypeMeasurer;
 
-beforeAll(async () => {
-  const file = resolve(
-    import.meta.dirname,
-    '../../../../../shared/fonts/assets/AtkinsonHyperlegible-Regular.ttf'
-  );
-  const buf = readFileSync(file);
-  await loadFont(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), 'atkinson');
-  measurer = createTypeMeasurer((f) => getFont(f) as GlyphFont | undefined);
+beforeAll(() => {
+  measurer = loadTestTypeMeasurer(['atkinson']);
 });
 
 const params = (surfaceText: SurfaceTextConfig): BinParams => ({

@@ -11,14 +11,21 @@ name: Release
 # Releases still go out in activity troughs, which scripts/release-window.sh
 # defines.
 #
-# The cron fires every hour, not at the trough hours, because GitHub starts
-# scheduled runs hours late and a fixed slot drifts into the peak. The window
-# job admits one run per trough. Minute 23 avoids the top-of-hour load that
-# GitHub names as a cause of late and dropped runs.
+# GitHub starts scheduled runs hours late, or not at all, so each run starts
+# release-timer.yml for the next window (`release-window.sh next`), and the
+# timer starts a gated run then. The hourly cron is only the backstop that
+# starts the chain again. The window job admits one run per trough. Minute 23
+# avoids the top-of-hour load that GitHub names as a cause of late and dropped
+# runs. A manual run without `gate` releases at once.
 on:
   schedule:
     - cron: '23 * * * *'
   workflow_dispatch:
+    inputs:
+      gate:
+        description: Release only inside a release window, as a scheduled run does.
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -48,8 +55,10 @@ concurrency:
 
 jobs:
   window:
-    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     outputs:
       go: ${{ steps.gate.outputs.go }}
     steps:
@@ -62,9 +71,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/release-window.sh >> "$GITHUB_OUTPUT"
 
+      # A failed timer start must not hold the release, and a failed gate must not end the chain.
+      - name: Start the timer for the next window
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          at=$(bash scripts/release-window.sh next)
+          gh workflow run release-timer.yml -f at="${at#next=}"
+
   release-please:
     needs: window
-    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.window.outputs.go == 'true') }}
+    if: ${{ !cancelled() && ((github.event_name == 'workflow_dispatch' && !inputs.gate) || needs.window.outputs.go == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - name: Generate App Token
@@ -75,7 +95,7 @@ jobs:
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
       # Third-party action — pinned to commit SHA (Dependabot will keep it current).
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
+      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5
         id: release
         with:
           config-file: release-please-config.json

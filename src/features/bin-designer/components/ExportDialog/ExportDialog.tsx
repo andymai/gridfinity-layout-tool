@@ -20,9 +20,13 @@ import { computeActiveZones } from '@/features/bin-designer/types/featureColors'
 import { zoneLabel } from '@/features/bin-designer/utils/zoneLabels';
 import { showsColors } from '@/features/bin-designer/utils/multiColorDesign';
 import { SlicerHandoffPreview } from './SlicerHandoffPreview';
+import { SplitLipColorOption } from '@/shared/components/SplitLipColorOption';
+import { FindCause } from '../FindCause';
+import { useSizeSetScope } from '../SizeSetExport';
 import { hingePinLengths } from '@/shared/utils/hingeLidPlan';
 import { LID_HINGE_PIN_MM } from '@/features/bin-designer/types/lid';
-import { formatPrintTime, formatFilament } from '@/features/bin-designer/utils/printEstimates';
+import { formatFilament } from '@/features/bin-designer/utils/printEstimates';
+import { formatPrintTime } from '@/shared/printSettings/formatPrintTime';
 import { generateFileName } from '@/features/bin-designer/utils/fileNaming';
 import {
   hasSeenPublishNudge,
@@ -41,6 +45,7 @@ import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
 import { hasMeshImprints } from '@/shared/generation/meshAsset';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
+import { trackExportOpened } from '@/shared/analytics/posthog';
 import { useCostFormat } from '@/shared/hooks/useCostFormat';
 import {
   ExportDialog as SharedExportDialog,
@@ -66,21 +71,35 @@ export function ExportDialog() {
   const printSettings = useSettingsStore((s) => s.settings.printSettings);
   const { printBedSize, printBedDepth } = useLayoutPrintBed();
 
-  const { exportDialogOpen, params, triangleCount, designName, exportFileNameConfig } =
-    useDesignerStore(
-      useShallow((state) => ({
-        exportDialogOpen: state.ui.exportDialogOpen,
-        params: state.params,
-        triangleCount: state.generation.mesh?.indices
-          ? state.generation.mesh.indices.length / 3
-          : 0,
-        designName: state.designName,
-        exportFileNameConfig: state.exportFileNameConfig,
-      }))
-    );
+  const {
+    exportDialogOpen,
+    exportSplit,
+    splitChoice,
+    params,
+    triangleCount,
+    designName,
+    designSession,
+    exportFileNameConfig,
+    isBin,
+    exportSizes,
+  } = useDesignerStore(
+    useShallow((state) => ({
+      exportDialogOpen: state.ui.exportDialogOpen,
+      exportSplit: state.ui.exportSplit,
+      splitChoice: state.ui.exportSplitChoice,
+      params: state.params,
+      triangleCount: state.generation.mesh?.indices ? state.generation.mesh.indices.length / 3 : 0,
+      designName: state.designName,
+      designSession: state.designSession,
+      exportFileNameConfig: state.exportFileNameConfig,
+      isBin: state.itemKind === 'bin',
+      exportSizes: state.ui.exportSizes,
+    }))
+  );
   const { canPublish, openPublish } = useCommunityPublishEntry();
   const previewActive = useDesignPreviewActive();
   const setExportDialogOpen = useDesignerStore((s) => s.setExportDialogOpen);
+  const chooseSplit = useDesignerStore((s) => s.chooseExportSplit);
   const setExportFileNameConfig = useDesignerStore((s) => s.setExportFileNameConfig);
 
   const {
@@ -97,15 +116,16 @@ export function ExportDialog() {
     keptWhole,
     splitPieceCount,
     downloadSplit,
+    findCause,
   } = useExport();
   // Plates print apart from the bin, so the bin's download never carries them;
   // offering them here is what keeps a design's plates from going unnoticed.
   const { plates, isExporting: isExportingPlates, downloadPlates } = useLabelPlateExport();
-  // Null until the box is ticked or cleared: a bin that only fits lying
-  // diagonally prints whole unless the user asks for pieces.
-  const [splitChoice, setSplitChoice] = useState<boolean | null>(null);
-  const splitEnabled = splitChoice ?? !fitsDiagonally;
+  // Without a tick, a bin that only fits lying diagonally prints whole. A
+  // choice that opened the dialog (Ask AI) holds until the box is touched.
+  const splitEnabled = exportSplit ?? splitChoice ?? !fitsDiagonally;
   const [justExported, setJustExported] = useState(false);
+  const [severalSizes, setSeveralSizes] = useState(false);
   // With plates, the dialog finishes only once both files are taken, so the
   // first download never takes away the button for the other.
   const taken = useRef({ bin: false, plates: false });
@@ -118,8 +138,22 @@ export function ExportDialog() {
     session.current++;
     taken.current = { bin: false, plates: false };
     setJustExported(false);
+    setSeveralSizes(false);
     setExportDialogOpen(false);
   }, [setExportDialogOpen]);
+
+  const sizeSetScope = useSizeSetScope({
+    params,
+    designName,
+    session: designSession,
+    asked: exportSizes,
+    naming: exportFileNameConfig,
+    locked: isExporting || isExportingPlates,
+    several: severalSizes,
+    onSeveralChange: setSeveralSizes,
+    previewActive,
+    onClose: closeDialog,
+  });
 
   // Deliberately leaves the dialog open: the source file is usually taken
   // alongside a 3D export, not instead of it.
@@ -137,6 +171,11 @@ export function ExportDialog() {
   // With the design's switch off nothing is cut, so a diagonal fit is a reminder.
   const offerSplit = params.splitToFitBed !== false && (needsSplit || fitsDiagonally);
   const useSplitExport = offerSplit && splitEnabled;
+  // The search builds the export that failed, which another choice here would not send.
+  const findCauseTrial =
+    findCause?.format === activeFormat && findCause.split === useSplitExport
+      ? findCause.trial
+      : null;
   // A slanted bin can't be split, so this one is a reminder with no choice to offer.
   const slantFitsDiagonally = useMemo(
     () => slantedBinFitsOnlyDiagonally(params, printBedSize, printBedDepth),
@@ -172,6 +211,10 @@ export function ExportDialog() {
       setExportFileNameConfig({ ...exportFileNameConfig, format: 'stl' });
     }
   }, [exportDialogOpen, isMultiColor, hasImprints, exportFileNameConfig, setExportFileNameConfig]);
+
+  useEffect(() => {
+    if (exportDialogOpen) trackExportOpened('designer');
+  }, [exportDialogOpen]);
 
   const formatStates = useMemo(() => {
     if (!isMultiColor && !hasImprints) return undefined;
@@ -385,7 +428,7 @@ export function ExportDialog() {
               ),
               checkboxLabel: t('binDesigner.splitExport.enableSplit'),
               checked: splitEnabled,
-              onCheckedChange: setSplitChoice,
+              onCheckedChange: chooseSplit,
             }
           : null
       }
@@ -410,8 +453,14 @@ export function ExportDialog() {
               : null
       }
       extras={
-        showHandoff || hingePins.length > 0 ? (
+        showHandoff || hingePins.length > 0 || findCauseTrial ? (
           <>
+            {findCauseTrial && (
+              <div className="mb-4 rounded-lg border border-error bg-error-muted p-3 text-center">
+                <p className="text-xs text-error">{t('binDesigner.findCause.exportFailed')}</p>
+                <FindCause tryBuild={findCauseTrial} source="export" />
+              </div>
+            )}
             {/* The pin is hardware the user supplies, so it is a PART of this
                 design and not a footnote — and the length changes every time
                 the bin is resized. Quoted from the same plan and the same
@@ -438,6 +487,7 @@ export function ExportDialog() {
                 zoneLabel={(zone) => zoneLabel(zone, t, params.featureColors.lip.bands)}
               />
             )}
+            {showHandoff && useSplitExport && <SplitLipColorOption />}
           </>
         ) : null
       }
@@ -456,6 +506,7 @@ export function ExportDialog() {
       }}
       sectionTitle={t('binDesigner.threeDModel')}
       sectionDescription={t('binDesigner.threeDModelDescription')}
+      scope={isBin ? sizeSetScope : null}
       exported={justExported}
       successContent={
         <ExportSupportPrompt

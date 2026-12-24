@@ -55,9 +55,6 @@ import {
   JBM_DIGIT_INK_PER_FONT,
 } from './couponHelpers';
 import {
-  plateProfileHeightMm,
-  socketHeightMm,
-  MAGNET_FLOOR,
   COPLANAR_MARGIN,
   TONGUE_PROTRUSION,
   TONGUE_BASE_HALF,
@@ -67,6 +64,7 @@ import {
   effectiveClearance,
 } from './generatorTypes';
 import { snapClipLevels } from '@/shared/constants/connectors';
+import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
 import type { SnapClipLevels } from '@/shared/constants/connectors';
 import {
   makeTongue,
@@ -74,8 +72,6 @@ import {
   makePuzzleTongue,
   makePuzzleGroove,
   makeSnapPocket,
-  buildDovetailKey,
-  buildSnapClipForPrint,
 } from './baseplateConnectors';
 import { buildTextSolid, planTextForHost } from './textBuilder';
 import type { TextHostOptions } from './textBuilder';
@@ -83,6 +79,7 @@ import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/shared/types/bin';
 import { buildBaseplateSTL } from './baseplateSTL';
 import { sanitizeParams } from './baseplateSlab';
 import { PREVIEW_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
+import { buildLooseConnector } from './looseConnector';
 
 /** Fit-offset ladder swept across the columns, centered on nominal (0). */
 const SAMPLE_OFFSETS: readonly number[] = [-0.1, -0.05, 0, 0.05, 0.1];
@@ -294,11 +291,6 @@ function buildCoupon(
   });
 }
 
-function couponHeight(params: ResolvedBaseplateParams): number {
-  const floorDepth = params.magnetHoles ? MAGNET_FLOOR + params.magnetDepth : 0;
-  return plateProfileHeightMm(params.lowProfileBase) + floorDepth;
-}
-
 /**
  * Build all fit-sample pieces as separate, bed-resting solids. Caller owns the
  * returned shapes (frees them after compounding).
@@ -308,8 +300,7 @@ export function buildConnectorSampleTray(rawParams: ResolvedBaseplateParams): Sh
   // every sibling exporter does — a bad magnetDepth would otherwise make
   // totalHeight NaN and corrupt every coupon, pocket, and clip.
   const params = sanitizeParams(rawParams);
-  const totalHeight = couponHeight(params);
-  const gridUnitMm = params.gridUnitMm;
+  const totalHeight = baseplateTotalHeight(params);
 
   // Size the offset label so its stems clear the nozzle bead, then size the
   // coupon (and hence the tray pitch) to hold it — both grow with the nozzle.
@@ -383,10 +374,7 @@ export function buildConnectorSampleTray(rawParams: ResolvedBaseplateParams): Sh
     // into the pre-lift frame so it rests on the bed after the global lift.
     if (style.loose) {
       const looseX = originX + nCols * colPitch;
-      const part =
-        style.loose === 'clip'
-          ? buildSnapClipForPrint(totalHeight, gridUnitMm, params.nozzleSizeMm)
-          : buildDovetailKey(totalHeight, gridUnitMm, socketHeightMm(params.lowProfileBase));
+      const part = buildLooseConnector(params);
       const placed = translate(part, [looseX, cellY, -totalHeight]);
       part.delete();
       pieces.push(placed);
@@ -404,7 +392,7 @@ export async function exportConnectorSample(
   angularTolerance?: number
 ): Promise<{ data: ArrayBuffer; fileName: string }> {
   const params = sanitizeParams(rawParams);
-  const totalHeight = couponHeight(params);
+  const totalHeight = baseplateTotalHeight(params);
 
   // Free the individual pieces / tray even if compound or the bed lift throws,
   // so a boolean failure can't strand 32 solids.

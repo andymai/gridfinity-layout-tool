@@ -2,7 +2,8 @@ import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { PROPOSE_CUTOUT_CHANGES } from '@/agent/contract';
 import type { ProposeCutoutChangesData } from '@/agent/contract';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
-import type { CutoutRules, PocketRow, PreparedCutouts } from '@/agent/reader/cutoutChanges';
+import type { CutoutRules } from '@/agent/reader/cutoutChanges';
+import type { PocketRow, PreparedCutouts } from '@/agent/reader/cutoutPrepared';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import { photoOutlinesRevision } from '@/features/ask-ai/utils/photoOutlineStore';
 import { clearGhostPockets, showGhostPockets, useDesignerStore } from '@/features/bin-designer';
@@ -13,7 +14,7 @@ import {
   startDesignPreview,
 } from '@/features/bin-designer/utils/designPreview';
 import type { BinParams } from '@/features/bin-designer/types';
-import { sameSettings } from '@/agent/changes/settingsPatch';
+import { sameJson } from '@/shared/utils/stableJson';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import { meshOutlinesRevision } from '@/shared/generation/meshOutlines';
@@ -27,6 +28,7 @@ import {
   undos,
   variantsOf,
 } from './designCallShared';
+import { markWritten } from './appliedBuild';
 import { changeChecksOf } from './designCheck';
 import { DESIGN_RULES } from './designerChanges';
 import { stablePocketIds } from './pocketIds';
@@ -41,6 +43,21 @@ const refusal = (path: string | null, reason: string): ProposeCutoutChangesData 
 });
 
 const SAME = refusal(null, 'The floor already has these pockets, so nothing would change.');
+const SAME_RAISED = refusal(
+  null,
+  'The floor already has these raised shapes, so nothing would change.'
+);
+
+const SAME_SMALLEST = refusal(
+  null,
+  'The floor already has these pockets where a fit packs them, and the bin is already the smallest that holds them, so nothing would change.'
+);
+
+const isRaised = (input: unknown): boolean =>
+  (input as { board?: unknown } | null)?.board === 'raised';
+
+const sameOf = (input: unknown, smallest?: true): ProposeCutoutChangesData =>
+  isRaised(input) ? SAME_RAISED : smallest ? SAME_SMALLEST : SAME;
 
 const pocketIds = stablePocketIds();
 
@@ -67,7 +84,8 @@ let held: {
  */
 function prepareNow(callId: string, input: unknown): PreparedCutouts {
   const open = openBin();
-  if (open !== null && !useDesignerStore.getState().params.base.solid) {
+  // Raised shapes stand in a hollow bin, so the raised rules give their own lock.
+  if (open !== null && !isRaised(input) && !useDesignerStore.getState().params.base.solid) {
     return { kind: 'refused', data: NOT_SOLID };
   }
   const reads = [
@@ -140,7 +158,9 @@ export async function prepareCutoutCall(
   const prepared = prepareNow(call.id, call.input);
   if (prepared.kind === 'refused') return settled(base, prepared.data);
   // A fit can find a smaller bin for pockets that already sit where it packs them.
-  if (prepared.rows.length === 0 && prepared.room === undefined) return settled(base, SAME);
+  if (prepared.rows.length === 0 && prepared.room === undefined) {
+    return settled(base, sameOf(call.input, prepared.smallest));
+  }
   const checks = await changeChecksOf(
     prepared.params as unknown as BinParams,
     (open?.params ?? null) as BinParams | null
@@ -167,8 +187,8 @@ export async function prepareCutoutCall(
   return { ...base, data, unavailable: false };
 }
 
-const ghostsOf = (rows: readonly PocketRow[]) => ({
-  target: 'bin' as const,
+const ghostsOf = (rows: readonly PocketRow[], input: unknown) => ({
+  target: isRaised(input) ? ('raised' as const) : ('bin' as const),
   added: rows.filter((r) => r.kind === 'add').flatMap((r) => (r.after ? [r.after] : [])),
   moved: rows.filter((r) => r.kind === 'change').flatMap((r) => (r.after ? [r.after] : [])),
   removed: rows.filter((r) => r.kind === 'remove').map((r) => r.id),
@@ -191,7 +211,7 @@ export function previewCutoutCall(call: PreparedCall): void {
   if (prepared.kind !== 'preview' || !sameDesign(openBin(), data)) return;
   endGhosts();
   startDesignPreview(prepared.params as unknown as BinParams);
-  showGhostPockets(ghostsOf(prepared.rows));
+  showGhostPockets(ghostsOf(prepared.rows, data.input));
   // The ghosts go with the preview: a hand edit, Undo or a switch away ends both.
   stopGhosts = useDesignPreviewStore.subscribe((preview) => {
     if (preview.session?.phase !== 'open') endGhosts();
@@ -206,9 +226,13 @@ export function clearCutoutCallPreview(): void {
 const sameRows = (
   data: DesignCallData,
   prepared: Extract<PreparedCutouts, { kind: 'preview' }>
-): boolean => sameSettings(data.changes, prepared.changes);
+): boolean => sameJson(data.changes, prepared.changes);
 
-export async function applyCutoutCall(call: PreparedCall): Promise<ProposeCutoutChangesData> {
+/** With `watchBuild`, `waitForAppliedBuild` must take the build after it. */
+export async function applyCutoutCall(
+  call: PreparedCall,
+  watchBuild = false
+): Promise<ProposeCutoutChangesData> {
   const data = call.data as DesignCallData;
   const open = openBin();
   if (open === null || !sameDesign(open, data)) {
@@ -216,11 +240,13 @@ export async function applyCutoutCall(call: PreparedCall): Promise<ProposeCutout
   }
   const prepared = prepareNow(call.id, data.input);
   if (prepared.kind === 'refused') return prepared.data;
-  if (prepared.rows.length === 0 && prepared.room === undefined) return SAME;
+  if (prepared.rows.length === 0 && prepared.room === undefined) {
+    return sameOf(data.input, prepared.smallest);
+  }
   if (!sameRows(data, prepared)) {
     return refusal(
       null,
-      'The pockets changed since the card showed these changes, so nothing changed. Read the pockets again and propose the changes again.'
+      'The floor changed since the card showed these changes, so nothing changed. Read it again with read_my_cutouts and propose the changes again.'
     );
   }
   if (prepared.rows.length === 0) {
@@ -249,6 +275,7 @@ export async function applyCutoutCall(call: PreparedCall): Promise<ProposeCutout
   if (useDesignerStore.getState().params === before) {
     return refusal(null, 'The designer did not take the changes. Nothing changed.');
   }
+  if (watchBuild) markWritten(call.id);
   pocketIds.forget(call.id);
   undos.set(call.id, { designId: open.id, paramsBefore: before, layoutStep: null });
   const count = (kind: PocketRow['kind']): number =>
@@ -260,6 +287,7 @@ export async function applyCutoutCall(call: PreparedCall): Promise<ProposeCutout
     changed: count('change'),
     removed: count('remove'),
     ...(prepared.room ? { room: prepared.room } : {}),
+    ...(prepared.smallest ? { smallest: true } : {}),
     ...checks,
   };
 }

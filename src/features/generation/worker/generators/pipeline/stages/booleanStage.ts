@@ -5,8 +5,9 @@
  * first, then recursively bisects on failure down to pairwise ops.
  *
  * Fuses fold pairwise. The two-argument fuse carries face history, so each
- * feature keeps its face tags through the union. A target whose step fails is
- * dropped, the same recovery the bisect gives a failed input.
+ * feature keeps its face tags through the union. A kernel failure in a fuse
+ * throws and fails the generation; a failed cut does not, so the pass reports
+ * the tools it dropped.
  *
  * booleanPipeline() is still used by socketBuilder and baseplateGenerator
  * for simpler fuse→cut chains where bisect's recovery would be wasted.
@@ -25,6 +26,7 @@ import {
 import type { Bounds3D, Shape3D, ValidSolid } from 'brepjs';
 import type { PipelineContext, PipelineStage } from '../types';
 import type { BooleanOpts } from '../../meshUtils';
+import { createLogger } from '@/core/logger';
 import { checkCancelled } from '../../utils/abort';
 import {
   getBinBodyCache,
@@ -36,16 +38,20 @@ import { compactKey } from '../../cacheKeyUtils';
 import { materializeSocketPreview, type DeferredSocketPreview } from '../../socketPreviewMesh';
 import { copyFaceOrigins } from '@/features/generation/worker/generators/pipeline/collectOrigins';
 
+const logger = createLogger('BooleanStage');
+
 function applyCutPass(
   bin: Shape3D,
   originalSolid: Shape3D,
   targets: readonly Shape3D[],
   opts: BooleanOpts
-): Shape3D {
+): { shape: Shape3D; dropped: number } {
   const prev = bin;
-  const { shape } = unwrap(cutAllBisect(bin as ValidSolid, [...targets] as ValidSolid[], opts));
+  const { shape, telemetry } = unwrap(
+    cutAllBisect(bin as ValidSolid, [...targets] as ValidSolid[], opts)
+  );
   if (prev !== originalSolid && prev !== shape) prev.delete();
-  return shape;
+  return { shape, dropped: telemetry.failedInputs.length };
 }
 
 function boundsTouch(a: Bounds3D, b: Bounds3D): boolean {
@@ -228,32 +234,44 @@ export const booleanStage: PipelineStage = {
     // mesh of some kumiko patterns.
     const boolOpts = { signal } as BooleanOpts;
 
-    if (ctx.fuseTargets.length > 0) {
-      for (const target of ctx.fuseTargets) {
-        checkCancelled(signal);
-        const fused = fuse(bin as ValidSolid, target as ValidSolid, boolOpts);
-        if (isErr(fused) || fused.value === bin) continue;
-        if (bin !== originalSolid) bin.delete();
-        bin = fused.value;
+    const dropped = { fuses: 0, cuts: 0, patternCuts: 0 };
+
+    for (const target of ctx.fuseTargets) {
+      checkCancelled(signal);
+      const fused = fuse(bin as ValidSolid, target as ValidSolid, boolOpts);
+      if (isErr(fused)) {
+        dropped.fuses++;
+        continue;
       }
+      if (fused.value === bin) continue;
+      if (bin !== originalSolid) bin.delete();
+      bin = fused.value;
     }
 
     if (ctx.cutTargets.length > 0) {
       checkCancelled(signal);
-      bin = applyCutPass(bin, originalSolid, ctx.cutTargets, boolOpts);
+      const pass = applyCutPass(bin, originalSolid, ctx.cutTargets, boolOpts);
+      bin = pass.shape;
+      dropped.cuts = pass.dropped;
     }
 
     if (ctx.patternCutTargets.length > 0) {
       checkCancelled(signal);
-      bin = applyCutPass(bin, originalSolid, ctx.patternCutTargets, boolOpts);
+      const pass = applyCutPass(bin, originalSolid, ctx.patternCutTargets, boolOpts);
+      bin = pass.shape;
+      dropped.patternCuts = pass.dropped;
     }
+
+    const complete = dropped.fuses + dropped.cuts + dropped.patternCuts === 0;
+    if (!complete) logger.warn('[booleanStage] body built without some of its features', dropped);
 
     if (bin !== originalSolid) originalSolid.delete();
     for (const t of allTargets) t.delete();
 
     // Populate the resume cache and hand the pipeline a metadata-preserving
-    // clone — the cache owns `bin`, exactly like shellStage/getShellCache.
-    if (resumeKey !== null) {
+    // clone — the cache owns `bin`, exactly like shellStage/getShellCache. An
+    // incomplete body is not what the key describes, so the next run tries again.
+    if (resumeKey !== null && complete) {
       setBinBodyCache(resumeKey, bin);
       bin = translate(bin, [0, 0, 0]);
     }

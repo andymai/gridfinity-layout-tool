@@ -16,6 +16,8 @@ Gridfinity Layout Tool is a free, open-source web application maintained by Andy
 - We collect **anonymous analytics** to improve the app (you can opt out)
 - When analytics is on, the **docs** count page views in PostHog with the same ID as the app
 - Our server sends its **error logs** to PostHog, without your account ID
+- When you connect an **AI assistant**, our server counts its requests in PostHog, and the assistant can send us a written report about a problem or a missing feature
+- When you support the project on **Ko-fi**, our server sends PostHog the amount, currency and whether it was a subscription payment, without your name, email or message
 - Layouts you create are stored **locally in your browser** unless you choose to share them or sign in
 - When you share a layout, it's stored on our servers with a shareable link
 - **Sign-in is optional.** If you sign in to sync across devices, we collect your name and email from Google or GitHub
@@ -50,6 +52,12 @@ If analytics is enabled, the question and the answer also go to PostHog, so we c
 
 With analytics disabled, Ask AI sends no questions, answers, tool inputs or feedback to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below). The log holds the error message but not your question or the answer.
 
+### AI Assistants
+
+You can connect an AI assistant, such as Claude, to our MCP server. Your chat stays with the company that runs the assistant. For each request from the assistant, our server sends PostHog a usage event: the tool name, whether it worked, the time it took, the name of the assistant's software, the AI model when the assistant names it, and the names of the inputs but not their values.
+
+The assistant can also send us a report with the `send_feedback` tool, for example about a missing feature. The assistant writes the report, and its text goes to PostHog. We ask the assistant to leave out personal details, and our server removes the email addresses, phone numbers and network addresses that it finds in the text. A report can still quote your request. The analytics setting doesn't affect these events, because our server can't see that setting.
+
 ### Page View Counts
 
 When analytics is enabled, the [docs](/docs) send a page view to PostHog for each page you open. They send nothing else: no clicks, no session recordings and no errors. Each page view records:
@@ -63,6 +71,10 @@ The docs use the same anonymous PostHog ID as the app, which is stored in your b
 ### Server Error Logs
 
 Our server sends its warning and error logs to [PostHog Logs](https://posthog.com/docs/logs). A log holds the error message and details such as a status code or a design ID. It doesn't hold your account ID, your name or your email address. PostHog keeps these logs for 14 days. The analytics setting doesn't turn them off, because the server can't see that setting. The self-hosted Docker image has no server, so it sends no logs.
+
+### Ko-fi Payments
+
+When someone supports the project on [Ko-fi](https://ko-fi.com), our server sends PostHog the amount, the currency and whether it was a subscription payment. It sends no name, email address or message with it. The analytics setting doesn't affect this, because the payment notice comes from Ko-fi, not from your browser.
 
 ### Layout Data
 
@@ -156,13 +168,17 @@ Published designs are visible to anyone, can be indexed by search engines, and c
 
 You can unpublish a design at any time from the app, which removes it from the showcase. Copies and remixes others already made are not recalled.
 
+#### Write it for me
+
+Where it is available, **Write it for me** in the publish form asks [Anthropic](https://www.anthropic.com) to write a draft of the description. Each click sends the design's size, its features, the optional "What does it hold?" text and your app language to Anthropic, which runs the Claude model that writes the draft. We send no name or email address with it. We keep no copy of what was sent or of the draft. The server keeps only a daily cost counter, and for one hour a count of the drafts asked for from a one-way code made from your network address, so that one person cannot use up the day's drafts.
+
 #### Reporting a design
 
 Signed-in users can report a published design, whether or not they have published anything themselves. If you report a design, we record the report (its reason and any note you add) with your account so we can review the design and prevent duplicate reports.
 
 ## Data We Don't Collect
 
-- Payment information
+- Card or bank details
 - Precise location
 - Contacts, calendar, files, or anything outside the OAuth scopes listed above
 - Cookies for advertising or tracking across sites
@@ -173,7 +189,7 @@ Signed-in users can report a published design, whether or not they have publishe
 | Service    | Purpose                                               | Privacy Policy                                                                                                                                                         |
 | ---------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PostHog    | Analytics, server error logs & product emails         | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
-| Anthropic  | Answers to Ask AI questions in the docs and the app   | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
+| Anthropic  | Ask AI answers and Write it for me drafts             | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
 | Vercel     | Hosting & storage                                     | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
 | Liveblocks | Real-time collaboration                               | [liveblocks.io/privacy](https://liveblocks.io/privacy)                                                                                                                 |
 | Google     | Sign-in for sync and publishing (only if you sign in) | [policies.google.com/privacy](https://policies.google.com/privacy)                                                                                                     |
@@ -200,6 +216,7 @@ You can:
 - **Analytics:** Retained by PostHog per their data retention policy
 - **Docs page views:** Retained by PostHog per their data retention policy, like the rest of the analytics
 - **Server error logs:** 14 days, then PostHog deletes them
+- **AI assistant usage events and reports:** Retained by PostHog per their data retention policy
 - **Ask AI questions, shared data and photos:** We keep no copy. Anthropic retains them per its policy, and PostHog retains the questions, answers and tool inputs per its policy if analytics is enabled
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
 - **Account session cookies:** 30 days from sign-in

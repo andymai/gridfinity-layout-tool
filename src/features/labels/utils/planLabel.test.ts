@@ -13,8 +13,8 @@ import type { LabelPlan, PlacedTypeBlock } from './planLabel';
 
 let measurer: TypeMeasurer;
 
-beforeAll(async () => {
-  measurer = await loadTestTypeMeasurer([LABEL_NAME_FONT, LABEL_DETAIL_FONT]);
+beforeAll(() => {
+  measurer = loadTestTypeMeasurer([LABEL_NAME_FONT, LABEL_DETAIL_FONT]);
 });
 
 const DESCRIPTION = 'Black-Oxide Alloy Steel Socket Head Screw, M3 x 0.5 mm Thread, 8 mm Long';

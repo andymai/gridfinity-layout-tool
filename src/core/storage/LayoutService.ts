@@ -25,6 +25,7 @@ import {
 } from '@/core/constants';
 import { generateLayoutId } from '@/shared/utils';
 import { computePreview } from './preview';
+import { createStartingLayout } from './startingLayout';
 import type { Layout, LayoutId, LayoutLibrary, LayoutEntry } from '@/core/types';
 import { mm, gridUnits, heightUnits } from '@/core/types';
 import type { Result, StorageError } from '@/core/result';
@@ -38,12 +39,7 @@ import {
   storageUnavailable,
 } from '@/core/result';
 import { notifyLibraryChanged } from './librarySync';
-import {
-  LAYOUT_KEY_PREFIX,
-  LEGACY_STORAGE_KEY,
-  LIBRARY_STORAGE_KEY,
-  ACTIVE_ID_STORAGE_KEY,
-} from './storageKeys';
+import { LAYOUT_KEY_PREFIX, LEGACY_STORAGE_KEY, LIBRARY_STORAGE_KEY } from './storageKeys';
 
 /**
  * Get the storage key for a specific layout by ID.
@@ -174,18 +170,6 @@ export async function loadLayoutResult(layoutId: string): Promise<Result<Layout,
 }
 
 /**
- * Delete a layout asynchronously with Result-based error handling.
- * Returns Ok on success (including when layout doesn't exist).
- */
-export async function deleteLayoutResult(layoutId: string): Promise<Result<void, StorageError>> {
-  const key = getLayoutStorageKey(layoutId);
-
-  return tryCatchAsync(
-    () => backend.deleteAsync(key),
-    (error): StorageError => storageUnavailable('indexedDB', error)
-  );
-}
-/**
  * Save a layout synchronously to localStorage.
  * Use only during initialization when async is not available.
  * Returns Result with StorageError if storage is full.
@@ -218,22 +202,12 @@ export function deleteLayoutSync(layoutId: string): void {
 }
 /**
  * Save the layout library index to IndexedDB.
- * Also writes activeLayoutId to localStorage for recovery.
  * Returns a Result indicating success or storage failure.
  *
  * Callers that don't need to check the result can fire-and-forget
  * (the Promise resolves silently on success).
  */
 export async function saveLibrary(library: LayoutLibrary): Promise<Result<void, StorageError>> {
-  // Best-effort write of activeLayoutId for recovery on next load.
-  // Uses raw setItem to store as plain string (not JSON) since this is
-  // a simple recovery breadcrumb, not structured data.
-  try {
-    window.localStorage.setItem(ACTIVE_ID_STORAGE_KEY, library.activeLayoutId);
-  } catch {
-    // localStorage may be full; IndexedDB holds the authoritative data
-  }
-
   const result = await tryCatchAsync(
     async () => {
       await indexedDB.saveLibraryIndex(library);
@@ -274,7 +248,7 @@ function validateLibraryStructure(parsed: LayoutLibrary): LayoutLibrary | null {
 
 /**
  * Reconcile library entries against actual layout data in storage.
- * Removes orphaned entries whose layout data is missing from IndexedDB.
+ * Removes orphaned entries whose layout data {@link loadLayoutAsync} cannot find.
  * Call this after mount to clean up without blocking startup.
  */
 export async function reconcileLibraryAsync(library: LayoutLibrary): Promise<LayoutLibrary | null> {
@@ -282,9 +256,9 @@ export async function reconcileLibraryAsync(library: LayoutLibrary): Promise<Lay
 
   const validEntries = library.entries.filter((entry: LayoutEntry) => {
     const key = getLayoutStorageKey(entry.id);
-    const exists = storedIds.has(key);
+    const exists = storedIds.has(key) || backend.loadSync(key) !== null;
     if (!exists) {
-      console.warn(`Layout ${entry.id} listed in library but not found in IndexedDB, removing`);
+      console.warn(`Layout ${entry.id} listed in library but not found in storage, removing`);
     }
     return exists;
   });
@@ -343,13 +317,6 @@ export function loadLibrary(): LayoutLibrary | null {
   }
 }
 
-/**
- * Check if legacy single-layout storage exists.
- */
-export function hasLegacyLayout(): boolean {
-  return backend.loadSync(LEGACY_STORAGE_KEY) !== null;
-}
-
 function loadLegacyLayout(): Layout | null {
   const data = backend.loadSync(LEGACY_STORAGE_KEY);
   return validateLoadedData('legacy', data, true);
@@ -403,67 +370,6 @@ export async function migrateFromLegacyStorage(): Promise<LayoutLibrary | null> 
   return library;
 }
 
-/**
- * Migrate from legacy single-layout storage with Result-based error handling.
- * Returns Ok with the migrated library, or Err if migration fails.
- * Returns `Ok(null)` if no legacy layout exists (nothing to migrate).
- *
- * @example
- * ```ts
- * const result = await migrateFromLegacyStorageResult();
- * match(result, {
- *   ok: (library) => (library ? initializeWithLibrary(library) : createFresh()),
- *   err: (error) => {
- *     if (error.code === 'STORAGE_CORRUPTED') {
- *       console.warn('Legacy layout corrupted, starting fresh');
- *     } else {
- *       console.error('Migration failed:', getUserMessage(error));
- *     }
- *   },
- * });
- * ```
- */
-export async function migrateFromLegacyStorageResult(): Promise<
-  Result<LayoutLibrary | null, StorageError>
-> {
-  // Try to load legacy layout
-  let legacyData: Layout;
-  try {
-    const data = backend.loadSync(LEGACY_STORAGE_KEY);
-    if (!data) return ok(null); // No legacy layout exists
-
-    const result = parseLayoutData(data);
-    if (!result.success) {
-      return err(storageCorrupted(LEGACY_STORAGE_KEY, result.errors));
-    }
-
-    legacyData = result.layout;
-  } catch (error) {
-    return err(storageUnavailable('localStorage', error));
-  }
-
-  // Create new library from legacy layout
-  const layoutId = generateLayoutId();
-  const library = createLibraryWithLayout(layoutId, legacyData);
-
-  // 1. Blob first so it can be rolled back if the library write fails.
-  const layoutSaveResult = saveLayoutSync(layoutId, legacyData);
-  if (isErr(layoutSaveResult)) {
-    return err(layoutSaveResult.error);
-  }
-
-  // 2. Library commit point. Roll back the blob on failure so a new
-  //    layoutId on retry doesn't leave the previous orphan behind.
-  const librarySaveResult = await saveLibrary(library);
-  if (isErr(librarySaveResult)) {
-    backend.deleteSync(getLayoutStorageKey(layoutId));
-    return err(librarySaveResult.error);
-  }
-  backend.deleteSync(LEGACY_STORAGE_KEY);
-
-  return ok(library);
-}
-
 function createLibraryEntry(layoutId: LayoutId, layout: Layout): LayoutEntry {
   const now = Date.now();
   return {
@@ -497,6 +403,36 @@ async function persistNewLayoutAsync(
   if (isErr(libraryResult)) {
     throw new Error(`Failed to persist library during initialization`);
   }
+}
+
+/**
+ * Stores the starting layout, unless another tab that starts at the same time
+ * stored one first. Two tabs with a library each would overwrite one another,
+ * and the tab that lost could not save its layout. Resolves to the library that
+ * storage holds.
+ */
+async function storeStartingLibrary(
+  layoutId: string,
+  layout: Layout,
+  library: LayoutLibrary
+): Promise<LayoutLibrary> {
+  const written = await tryCatchAsync(
+    () =>
+      indexedDB.saveLayoutAndIndex(getLayoutStorageKey(layoutId), layout, (stored) =>
+        stored && validateLibraryStructure(stored) ? null : library
+      ),
+    (error): StorageError => storageUnavailable('indexedDB', error)
+  );
+  if (isErr(written)) {
+    const stored = await loadLibraryAsync();
+    if (stored) return stored;
+    // A layout that the database refuses can still go to localStorage.
+    await persistNewLayoutAsync(layoutId, layout, library);
+    return library;
+  }
+  if (!written.value) return (await loadLibraryAsync()) ?? library;
+  notifyLibraryChanged();
+  return library;
 }
 
 let seededThisLoad = false;
@@ -547,28 +483,10 @@ export async function initializeLayoutLibrary(): Promise<{
 
   if (!library) {
     const layoutId = generateLayoutId();
-    const { width, depth, height } = getDefaultDrawerSize();
-    const defaultLayout: Layout = {
-      version: '1.0',
-      name: DEFAULT_LAYOUT_NAME,
-      drawer: { width: gridUnits(width), depth: gridUnits(depth), height: heightUnits(height) },
-      printBedSize: mm(CONSTRAINTS.PRINT_BED_MM_DEFAULT),
-      gridUnitMm: mm(42),
-      heightUnitMm: mm(7),
-      categories: [
-        { id: generateCategoryId(), name: 'Coral', color: '#f87171' },
-        { id: generateCategoryId(), name: 'Sky', color: '#38bdf8' },
-        { id: generateCategoryId(), name: 'Green', color: '#4ade80' },
-        { id: generateCategoryId(), name: 'Cloud', color: '#e2e8f0' },
-        { id: generateCategoryId(), name: 'Charcoal', color: '#334155' },
-      ],
-      layers: [{ id: generateLayerId(), name: 'Layer 1', height: heightUnits(3) }],
-      bins: [],
-    };
-
-    library = createLibraryWithLayout(layoutId, defaultLayout);
-    await persistNewLayoutAsync(layoutId, defaultLayout, library);
-    seededThisLoad = true;
+    const defaultLayout = createStartingLayout();
+    const starting = createLibraryWithLayout(layoutId, defaultLayout);
+    library = await storeStartingLibrary(layoutId, defaultLayout, starting);
+    seededThisLoad = library === starting;
   }
 
   // Load active layout from IndexedDB, then localStorage fallback

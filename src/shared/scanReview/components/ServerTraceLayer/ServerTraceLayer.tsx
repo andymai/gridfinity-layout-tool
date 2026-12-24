@@ -30,6 +30,7 @@ export function ServerTraceLayer({ width, height, state }: ServerTraceLayerProps
 
   return (
     <svg
+      data-drawing=""
       className="pointer-events-none absolute inset-0 h-full w-full"
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
@@ -149,6 +150,7 @@ export function ServerTraceLayer({ width, height, state }: ServerTraceLayerProps
 function WaitingSweep({ id, width, height }: { id: string; width: number; height: number }) {
   return (
     <svg
+      data-drawing=""
       className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden motion-reduce:hidden"
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"

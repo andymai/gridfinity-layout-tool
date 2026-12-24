@@ -19,7 +19,7 @@ import { collectTextFontFamilies } from '@/shared/utils/textFonts';
 import type { OcctWasmModule } from 'occt-wasm';
 import { EAGER_TEXT_FONT_FAMILIES } from '@/shared/types/bin';
 import { isErr } from '@/core/result';
-import { stableAssetName } from '@/shared/generation/wasmLoadError';
+import { refusedFetchError, stableAssetName } from '@/shared/generation/wasmLoadError';
 
 export interface WasmLoadResult {
   /** Whether multi-threaded WASM is being used */
@@ -46,15 +46,18 @@ export interface WasmLoadResult {
  * per-deploy hash would mint a brand-new issue on every release for one
  * recurring stale-bundle failure.
  */
-async function fetchWasmBinary(url: string, label: string): Promise<ArrayBuffer> {
+async function fetchWasmBinary(
+  url: string,
+  label: string,
+  onProgress?: () => void
+): Promise<ArrayBuffer> {
   const response = await fetch(url);
   const asset = stableAssetName(url);
-  if (!response.ok) {
-    throw new Error(
-      `${label} WASM fetch failed: ${response.status} ${response.statusText} (${asset})`
-    );
-  }
-  const buffer = await response.arrayBuffer();
+  if (!response.ok) throw refusedFetchError(label, url, response);
+  const buffer =
+    onProgress && response.body
+      ? await readWithProgress(response.body, onProgress)
+      : await response.arrayBuffer();
   const header = new Uint8Array(buffer, 0, Math.min(4, buffer.byteLength));
   const isWasm =
     header[0] === 0x00 && header[1] === 0x61 && header[2] === 0x73 && header[3] === 0x6d;
@@ -67,6 +70,36 @@ async function fetchWasmBinary(url: string, label: string): Promise<ArrayBuffer>
     );
   }
   return buffer;
+}
+
+const PROGRESS_INTERVAL_MS = 1_000;
+
+async function readWithProgress(
+  body: ReadableStream<Uint8Array>,
+  onProgress: () => void
+): Promise<ArrayBuffer> {
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let lastReport = -Infinity;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    total += value.byteLength;
+    const now = Date.now();
+    if (now - lastReport >= PROGRESS_INTERVAL_MS) {
+      lastReport = now;
+      onProgress();
+    }
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes.buffer;
 }
 
 /** Get hardware concurrency with robust validation. */
@@ -277,7 +310,7 @@ export function getKernelHeapBytes(): number | null {
   return heap ? heap.byteLength : null;
 }
 
-export async function loadOcctWasm(): Promise<WasmLoadResult> {
+export async function loadOcctWasm(onDownloadProgress?: () => void): Promise<WasmLoadResult> {
   const hardwareConcurrency = getHardwareConcurrency();
 
   // Dynamic imports keep occt-wasm out of the main worker chunk; Vite emits a
@@ -291,7 +324,7 @@ export async function loadOcctWasm(): Promise<WasmLoadResult> {
   // Fetch+validate the binary ourselves so a stale/missing asset (SPA serving
   // index.html for the hashed .wasm path) fails with an actionable error instead
   // of OcctKernel.init aborting with "module doesn't start with '\0asm'".
-  const wasmBinary = await fetchWasmBinary(occtWasmUrlMod.default, 'OCCT');
+  const wasmBinary = await fetchWasmBinary(occtWasmUrlMod.default, 'OCCT', onDownloadProgress);
   const kernel = await OcctKernel.init({ wasm: wasmBinary });
   occtModule = kernel.getRawModule();
   // fromKernel retains the wrapper for the worker's lifetime, so no manual GC

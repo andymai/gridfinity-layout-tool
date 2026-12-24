@@ -243,6 +243,7 @@ export function TraceCanvas({
         {overlay}
         <svg
           className="pointer-events-none absolute inset-0 h-full w-full"
+          data-drawing=""
           viewBox={`0 0 ${width} ${height}`}
           preserveAspectRatio="none"
           fill="none"
@@ -342,7 +343,7 @@ export function TraceCanvas({
 
       {busy && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface/30">
-          <Spinner size="md" />
+          <Spinner size="md" label={t('common.loading')} />
         </div>
       )}
 

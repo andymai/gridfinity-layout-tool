@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AskCommand } from '@/agent/contract';
-import { createSession } from './session';
-import type { BrowserCall, PreparedCall, Session, SessionHost, SessionState } from './session';
+import type { AskCommand, OnScreen } from '@/agent/contract';
+import { createSession, isWorking } from './session';
+import type {
+  BrowserCall,
+  Exchange,
+  PreparedCall,
+  Session,
+  SessionHost,
+  SessionState,
+} from './session';
 
 const KEY = 'test:ask-ai';
 
@@ -54,7 +61,7 @@ let storage: Storage;
 let state: SessionState;
 let changes: number;
 let session: Session;
-let prepareCalls: (calls: readonly BrowserCall[]) => Promise<PreparedCall[]>;
+let prepareCalls: (calls: readonly BrowserCall[], signal?: AbortSignal) => Promise<PreparedCall[]>;
 
 function start(extra: Partial<SessionHost> = {}): Session {
   return createSession({
@@ -64,7 +71,7 @@ function start(extra: Partial<SessionHost> = {}): Session {
     storageKey: KEY,
     storage: () => storage,
     settings: () => ({ analytics: false, locale: 'en' }),
-    prepareCalls: (calls) => prepareCalls(calls),
+    prepareCalls: (calls, signal) => prepareCalls(calls, signal),
     declinedLabel: (call) => (call.kind === 'change' ? 'Not applied' : 'Not shared'),
     newId: () => 'session-0001',
     ...extra,
@@ -233,6 +240,79 @@ describe('createSession', () => {
     expect(state.exchanges[0]?.steps[0]?.state).toBe('error');
   });
 
+  describe('a turn that ends with no answer', () => {
+    const broken = (): Response => {
+      const encoder = new TextEncoder();
+      let sent = false;
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          pull(controller) {
+            if (sent) {
+              controller.error(new TypeError('network error'));
+              return;
+            }
+            sent = true;
+            const text = { content: [{ type: 'text', text: 'Half of an answer' }] };
+            controller.enqueue(encoder.encode(`event: message\ndata: ${JSON.stringify(text)}\n\n`));
+          },
+        }),
+        { headers: { 'content-type': 'text/event-stream' } }
+      );
+    };
+
+    it('tells the host when the stream ends before its done event', async () => {
+      const lost = vi.fn();
+      session = start({ lost });
+      fetchMock.mockResolvedValueOnce(
+        sse([
+          ['start', { traceId: '00000000-0000-4000-8000-000000000003' }],
+          ['message', { content: [{ type: 'text', text: 'Half of an answer' }] }],
+        ])
+      );
+
+      await session.ask('Q?', '/');
+
+      expect(state.exchanges[0]).toMatchObject({ status: 'error', stored: false });
+      expect(lost).toHaveBeenCalledTimes(1);
+      expect(lost.mock.calls[0]?.[0]).toBeInstanceOf(Error);
+    });
+
+    it('tells the host when the stream breaks', async () => {
+      const lost = vi.fn();
+      session = start({ lost });
+      fetchMock.mockResolvedValueOnce(broken());
+
+      await session.ask('Q?', '/');
+
+      expect(state.exchanges[0]).toMatchObject({ status: 'error', stored: false });
+      expect(lost).toHaveBeenCalledTimes(1);
+      expect(lost.mock.calls[0]?.[0]).toMatchObject({ message: 'network error' });
+    });
+
+    it('tells the host nothing for an answer or for Stop', async () => {
+      const lost = vi.fn();
+      session = start({ lost });
+      fetchMock.mockResolvedValueOnce(answer());
+      await session.ask('Q?', '/');
+
+      fetchMock.mockImplementationOnce(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError'))
+            );
+          })
+      );
+      const asked = session.ask('Again?', '/');
+      await vi.waitFor(() => expect(session.busy()).toBe(true));
+      session.stop();
+      await asked;
+
+      expect(state.exchanges.map((item) => item.status)).toEqual(['done', 'stopped']);
+      expect(lost).not.toHaveBeenCalled();
+    });
+  });
+
   describe('a request that the reader passes with a new question', () => {
     const skipped = [{ callId: 'toolu_r', status: 'skipped' }];
     const closedThen = (text: string): Response =>
@@ -359,6 +439,21 @@ describe('createSession', () => {
     expect(state.exchanges).toHaveLength(2);
   });
 
+  it("records the host's count of the day on each new question, and leaves a Retry uncounted", async () => {
+    let count = 0;
+    const countQuestion = vi.fn(() => ++count);
+    session = start({ countQuestion });
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
+    await session.ask('Q?', '/');
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Second.'));
+    await session.ask('Then?', '/');
+    expect(state.exchanges.map((e) => e.askedToday)).toEqual([1, 2]);
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Again.'));
+    await session.retry('/');
+    expect(countQuestion).toHaveBeenCalledTimes(2);
+    expect(state.exchanges.at(-1)?.askedToday).toBeUndefined();
+  });
+
   it('retries the last question without its stored turn, and starts a new chat', async () => {
     fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
     await session.ask('Q?', '/');
@@ -372,6 +467,44 @@ describe('createSession', () => {
       sessionId: 'session-0001',
       turns: [],
     });
+  });
+
+  it('sends the facts for the trace only with analytics on, and marks a retry', async () => {
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
+    await session.ask('Q?', '/');
+    expect(bodyOf(0)).not.toHaveProperty('client');
+
+    let ids = 0;
+    session = start({
+      settings: () => ({ analytics: true, locale: 'en' }),
+      newId: () => `load-000${++ids}`,
+    });
+    session.restore();
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Second.'));
+    await session.ask('Then?', '/');
+    const { client } = bodyOf(1) as { client: { load: string } };
+    expect(client).toEqual({ load: client.load, shown: 1, stored: 1 });
+
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Third.'));
+    await session.retry('/');
+    expect(bodyOf(2).client).toEqual({ load: client.load, retry: true, shown: 1, stored: 1 });
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Fourth.'));
+    await session.ask('And?', '/');
+    expect(bodyOf(3).client).toEqual({ load: client.load, shown: 2, stored: 2 });
+  });
+
+  it('counts an answer on screen whose turn the panel did not keep', async () => {
+    session = start({ settings: () => ({ analytics: true, locale: 'en' }) });
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['message', { content: [{ type: 'text', text: 'First.' }] }],
+        ['done', {}],
+      ])
+    );
+    await session.ask('Q?', '/');
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Second.'));
+    await session.ask('Then?', '/');
+    expect(bodyOf(1)).toMatchObject({ turns: [], client: { shown: 1, stored: 0 } });
   });
 
   it('gives the host a chat each time it changes, so the host can keep a history', async () => {
@@ -592,6 +725,27 @@ describe('createSession', () => {
     expect(bodyOf(2)).not.toHaveProperty('command');
   });
 
+  it('reads the screen for each ask, so a Retry sends it as it is then', async () => {
+    const shown: (OnScreen | undefined)[] = ['failedBuild', 'warnings', undefined];
+    session = start({ onScreen: () => shown.shift() });
+    fetchMock.mockResolvedValueOnce(pending());
+    await session.ask('Why did it fail?', 'app/designer');
+    expect(bodyOf(0)).toMatchObject({ onScreen: 'failedBuild' });
+    // A resume goes on with the envelope, which signed the hint of its ask.
+    await asking();
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'A fuse failed.'));
+    const current = state.exchanges[0];
+    if (current) await session.answerRequest(current, { reads: true });
+    expect(bodyOf(1)).toMatchObject({ op: 'resume' });
+    expect(bodyOf(1)).not.toHaveProperty('onScreen');
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Again.'));
+    await session.retry('app/designer');
+    expect(bodyOf(2)).toMatchObject({ op: 'ask', onScreen: 'warnings' });
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('Q?', 'app/designer');
+    expect(bodyOf(3)).not.toHaveProperty('onScreen');
+  });
+
   it('sends a photo with its question and each resume of its turn, and never with a later question', async () => {
     const photo = { data: '/9j/AAAA', width: 640, height: 480 };
     const note = { sha256: 'b'.repeat(64), width: 640, height: 480 };
@@ -631,6 +785,39 @@ describe('createSession', () => {
     start().restore();
     expect(state.exchanges[0]).toMatchObject({ personal: true, photoGone: true });
     expect(state.exchanges[0]).not.toHaveProperty('photo');
+  });
+
+  it("sends a read's picture with each resume of its turn, and never with a later question", async () => {
+    prepareCalls = (calls) =>
+      Promise.resolve(
+        calls.map((c) => ({
+          id: c.id,
+          title: 'The preview',
+          preview: null,
+          data: { outcome: 'shown' },
+          unavailable: false,
+          picture: '/9j/BBBB',
+        }))
+      );
+    fetchMock.mockResolvedValueOnce(pending());
+    await session.ask('Does it look right?', 'app/designer');
+    await asking();
+    fetchMock.mockResolvedValueOnce(pending());
+    const first = state.exchanges[0];
+    if (first) await session.answerRequest(first, { reads: true });
+    expect(bodyOf(1)).toMatchObject({
+      op: 'resume',
+      pictures: [{ callId: 'toolu_r', mediaType: 'image/jpeg', data: '/9j/BBBB' }],
+    });
+    // The same turn's next resume carries it again.
+    await asking();
+    fetchMock.mockResolvedValueOnce(answer());
+    const again = state.exchanges[0];
+    if (again) await session.answerRequest(again, { reads: false });
+    expect(bodyOf(2)).toMatchObject({ pictures: [{ data: '/9j/BBBB' }] });
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('And now?', 'app/designer');
+    expect(JSON.stringify(bodyOf(3))).not.toContain('/9j/BBBB');
   });
 
   it('does not ask a restored photo question again without its photo', async () => {
@@ -1039,6 +1226,23 @@ describe('the chat size', () => {
     expect([bodyOf(6).op, bodyOf(7).op, bodyOf(8).op]).toEqual(['ask', 'compact', 'ask']);
     expect(bodyOf(6)).toHaveProperty('passed');
     expect(bodyOf(8)).not.toHaveProperty('passed');
+  });
+
+  it('sends the screen of the ask again after a 413, even when the screen changed during the compaction', async () => {
+    let shown: OnScreen | undefined;
+    session = start({ onScreen: () => shown });
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    shown = 'failedBuild';
+    fetchMock.mockResolvedValueOnce(new Response('{"code":"SIZE_LIMIT"}', { status: 413 }));
+    fetchMock.mockImplementationOnce(() => {
+      shown = 'warnings';
+      return Promise.resolve(condensedChat(['B?', 'C?', 'D?', 'E?']));
+    });
+    fetchMock.mockResolvedValueOnce(sized(30_000, 'F?'));
+    await session.ask('F?', 'app/designer');
+    expect([bodyOf(5).op, bodyOf(6).op, bodyOf(7).op]).toEqual(['ask', 'compact', 'ask']);
+    expect(bodyOf(5)).toMatchObject({ page: 'app/designer', onScreen: 'failedBuild' });
+    expect(bodyOf(7)).toMatchObject({ page: 'app/designer', onScreen: 'failedBuild' });
   });
 
   it('asks one time when the compaction for a too-long chat fails', async () => {
@@ -1471,6 +1675,51 @@ describe('the app door', () => {
     });
   });
 
+  it('marks the change that Apply runs the second way, and declines nothing', async () => {
+    const apply = vi.fn((call: PreparedCall) =>
+      Promise.resolve({ outcome: 'applied', alternative: call.alternative ?? false })
+    );
+    prepareCalls = () => Promise.resolve(preview());
+    session = start({ door: 'app', apply });
+    fetchMock.mockResolvedValueOnce(proposal());
+    await session.ask('Add a bin', 'app/layout');
+    await asking();
+    fetchMock.mockResolvedValueOnce(answer());
+    const current = state.exchanges[0];
+    if (current) await session.answerRequest(current, { changes: 'alternative' });
+    expect(apply).toHaveBeenCalledOnce();
+    expect(bodyOf(1).results).toEqual([
+      { callId: 'toolu_c', status: 'shared', data: { outcome: 'applied', alternative: true } },
+    ]);
+  });
+
+  it('gives Apply a signal that Stop aborts, so a wait for its data ends', async () => {
+    let signal: AbortSignal | undefined;
+    const apply = vi.fn(
+      (_call: PreparedCall, given: AbortSignal) =>
+        new Promise((resolve) => {
+          signal = given;
+          given.addEventListener('abort', () => resolve({ outcome: 'applied', added: {} }));
+        })
+    );
+    prepareCalls = () => Promise.resolve(preview());
+    session = start({ door: 'app', apply });
+    fetchMock.mockResolvedValueOnce(proposal());
+    await session.ask('Add a bin', 'app/layout');
+    await asking();
+    const current = state.exchanges[0];
+    const answered = current ? session.answerRequest(current, { changes: true }) : undefined;
+    await vi.waitFor(() => expect(signal).toBeDefined());
+    expect(signal?.aborted).toBe(false);
+    // The panel shows Stop while the answer runs in the browser.
+    expect(state.exchanges[0] && isWorking(state.exchanges[0])).toBe(true);
+    session.stop();
+    await answered;
+    expect(signal?.aborted).toBe(true);
+    // The change applied, so the stopped answer keeps its result for Retry.
+    expect(state.exchanges[0]?.notice).toBe('appliedRetry');
+  });
+
   describe('a change that applied before its answer failed', () => {
     const applied = { outcome: 'applied', added: {} };
 
@@ -1604,8 +1853,9 @@ describe('the app door', () => {
 
   it('sends a decline without applying, with the host label for a change', async () => {
     const apply = vi.fn(() => Promise.resolve({}));
+    const answered = vi.fn();
     prepareCalls = () => Promise.resolve(preview());
-    session = start({ door: 'app', apply });
+    session = start({ door: 'app', apply, answered });
     fetchMock.mockResolvedValueOnce(proposal());
     await session.ask('Add a bin', 'app/layout');
     await asking();
@@ -1615,6 +1865,10 @@ describe('the app door', () => {
     expect(apply).not.toHaveBeenCalled();
     expect(bodyOf(1).results).toEqual([{ callId: 'toolu_c', status: 'declined' }]);
     expect(state.exchanges[0]?.steps[0]).toMatchObject({ state: 'done', label: 'Not applied' });
+    expect(answered).toHaveBeenCalledExactlyOnceWith(
+      [expect.objectContaining({ id: 'toolu_c' })],
+      [{ callId: 'toolu_c', status: 'declined' }]
+    );
     // The step's translation key would still read as "Preparing changes".
     expect(state.exchanges[0]?.steps[0]).not.toHaveProperty('key');
     expect(state.exchanges[0]?.steps[0]).not.toHaveProperty('vars');
@@ -1712,6 +1966,66 @@ describe('the app door', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(state.exchanges[0]).toMatchObject({ status: 'stopped', request: null });
+  });
+
+  it('ends a read that runs for minutes on Stop, on a new question and on New chat', async () => {
+    const signals: AbortSignal[] = [];
+    // The cause search answers only when its builds end.
+    prepareCalls = (_calls, signal) => {
+      if (signal) signals.push(signal);
+      return new Promise(() => undefined);
+    };
+    session = start({ door: 'app' });
+    const search = { type: 'tool_use', id: 'toolu_f', name: 'find_build_cause', input: {} };
+    const pending = (n: number): Response =>
+      sse([
+        ['message', { content: [search] }],
+        ['step', { id: 'toolu_f', kind: 'yours', state: 'waiting', label: 'Finding' }],
+        [
+          'pending',
+          { calls: [{ id: 'toolu_f', name: 'find_build_cause', input: {} }], pending: { n } },
+        ],
+      ]);
+    const searching = async (count: number): Promise<Exchange> => {
+      await vi.waitFor(() => expect(signals).toHaveLength(count));
+      const last = state.exchanges.at(-1);
+      if (last === undefined) throw new Error('no exchange');
+      // Stop shows while the read prepares, as it does while an answer streams.
+      expect(isWorking(last)).toBe(true);
+      expect(signals.at(-1)?.aborted).toBe(false);
+      return last;
+    };
+
+    fetchMock.mockResolvedValueOnce(pending(1));
+    await session.ask('Why does it fail?', 'app/designer');
+    const first = await searching(1);
+    session.stop();
+    expect(signals[0]?.aborted).toBe(true);
+    expect(first).toMatchObject({ status: 'stopped', request: null });
+    expect(first.steps[0]?.state).toBe('error');
+    expect(isWorking(first)).toBe(false);
+
+    fetchMock.mockResolvedValueOnce(pending(2));
+    await session.ask('And now?', 'app/designer');
+    // The stopped turn closes too, so an Apply from earlier in it stays in the chat.
+    expect(bodyOf(1).passed).toEqual({ n: 1 });
+    const second = await searching(2);
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('Never mind.', 'app/designer');
+    expect(signals[1]?.aborted).toBe(true);
+    expect(second).toMatchObject({ status: 'stopped', request: null });
+    // The server closes the turn of the search, with its call skipped.
+    expect(bodyOf(2).passed).toEqual({ n: 2 });
+
+    fetchMock.mockResolvedValueOnce(pending(3));
+    await session.ask('Once more?', 'app/designer');
+    await searching(3);
+    session.newChat();
+    expect(signals[2]?.aborted).toBe(true);
+    // A turn of the chat that New chat left does not close in the new one.
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('Hello', 'app/designer');
+    expect(bodyOf(4).passed).toBeUndefined();
   });
 
   it('does not resume on its own after Stop', async () => {

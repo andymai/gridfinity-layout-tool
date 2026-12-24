@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { useLayoutStore } from '@/core/store';
+import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import type { DrawerOutline, StoredBaseplateParams } from '@/core/types';
 import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
@@ -34,9 +34,10 @@ const ARROW: DrawerOutline = {
   authoring: { kind: 'pen' },
 };
 
-const plate = (params: StoredBaseplateParams, x = 0): BaseplatePlate => ({
+const plate = (params: StoredBaseplateParams, x = 0, lowProfileBase = false): BaseplatePlate => ({
   params,
   gridShift: { x, y: 0 },
+  lowProfileBase,
 });
 
 beforeEach(() => {
@@ -193,6 +194,88 @@ describe('the baseplate adapter', () => {
     });
   });
 
+  it("adds the panel's warnings to the checks, and marks one that a change adds", () => {
+    const deep = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      mountMagnets: { enabled: true, diameter: mm(6.5), depth: mm(4) },
+    };
+    const tooDeep = { code: 'mountMagnetsTooDeep', severity: 'warning', mm: 2.8 };
+    expect(checkBaseplate(deep)).toContainEqual(tooDeep);
+    expect(checkBaseplate().map((finding) => finding.code)).not.toContain('mountMagnetsTooDeep');
+    expect(
+      baseplateAdapter.checkChange?.(plate(deep), plate(DEFAULT_BASEPLATE_PARAMS))
+    ).toMatchObject({ findings: expect.arrayContaining([{ ...tooDeep, added: true }]) });
+  });
+
+  it('checks each side of a change on its own Low-profile base', () => {
+    const magnets = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      mountMagnets: { enabled: true, diameter: mm(6.5), depth: mm(2.5) },
+    };
+    const codes = (result: ReturnType<NonNullable<typeof baseplateAdapter.checkChange>>) =>
+      'findings' in result
+        ? result.findings.map((finding) => `${finding.code}:${String(finding.added)}`)
+        : [];
+    expect(checkBaseplate(magnets).map((finding) => finding.code)).not.toContain(
+      'mountMagnetsTooDeep'
+    );
+    const turnedOn = baseplateAdapter.checkChange?.(
+      plate(magnets, 0, true),
+      plate(magnets, 0, false)
+    );
+    expect(turnedOn && codes(turnedOn)).toContain('mountMagnetsTooDeep:true');
+    const turnedOff = baseplateAdapter.checkChange?.(
+      plate(magnets, 0, false),
+      plate(magnets, 0, true)
+    );
+    expect(turnedOff && codes(turnedOff)).not.toContain('mountMagnetsTooDeep:false');
+  });
+
+  it('reads what the baseplate page shows, with the checks of the live settings, and gives its hint', () => {
+    useBaseplatePageStore.setState({
+      wasmStatus: 'ready',
+      generation: { status: 'complete', mesh: null, epoch: 2 },
+    });
+    const screen = baseplateAdapter.baseplateScreen?.();
+    expect(screen).toEqual({
+      build: 'built',
+      proposal: false,
+      failure: null,
+      findings: checkBaseplate(),
+    });
+    expect(screen?.findings.map((finding) => finding.code)).toEqual(['plateOverDrawer']);
+    expect(baseplateAdapter.onScreen?.()).toBe('warnings');
+    const failed = { error: 'Fuse failed', vertices: null, normals: null, indices: null };
+    useBaseplatePageStore.setState({
+      generation: {
+        status: 'error',
+        mesh: { ...failed, edgeVertices: null, timingMs: 0 },
+        epoch: 2,
+      },
+    });
+    expect(baseplateAdapter.baseplateScreen?.()).toMatchObject({
+      build: 'failed',
+      failure: { message: 'Fuse failed', engine: false },
+    });
+    expect(baseplateAdapter.onScreen?.()).toBe('failedBuild');
+    useLayoutStore.setState({ activeLayoutId: null });
+    expect(baseplateAdapter.baseplateScreen?.()).toBeNull();
+    expect(baseplateAdapter.onScreen?.()).toBeUndefined();
+  });
+
+  it('reads no screen and gives no hint when the checks throw', () => {
+    const { settings } = useSettingsStore.getState();
+    useSettingsStore.setState({
+      settings: {
+        ...settings,
+        printSettings: undefined as unknown as typeof settings.printSettings,
+      },
+    });
+    expect(() => checkBaseplate()).toThrow();
+    expect(baseplateAdapter.baseplateScreen?.()).toBeNull();
+    expect(baseplateAdapter.onScreen?.()).toBeUndefined();
+  });
+
   it('has nothing to check without a layout of the reader', async () => {
     useLayoutStore.setState({ activeLayoutId: null });
     await expect(baseplateAdapter.check?.()).rejects.toBeInstanceOf(CheckUnavailable);
@@ -309,5 +392,53 @@ describe('the baseplate adapter', () => {
       previewParams: null,
       previewGridShift: null,
     });
+  });
+
+  const lowProfileCall = (set: { path: string; value: unknown }[]) => ({
+    id: 'b',
+    kind: 'change' as const,
+    title: 'Low',
+    preview: null,
+    data: {
+      tool: 'baseplate',
+      input: { summary: 'Low', set },
+      layoutId: 'desk',
+      changes: [],
+      params: null,
+    },
+    unavailable: false,
+  });
+
+  it('previews a Low-profile base with the plate settings, and ends both', () => {
+    baseplateAdapter.preview?.(
+      lowProfileCall([
+        { path: 'magnetHoles', value: true },
+        { path: 'lowProfileBase', value: true },
+      ])
+    );
+    const page = useBaseplatePageStore.getState();
+    expect(page.previewParams).toMatchObject({ magnetHoles: true });
+    expect(page.previewLowProfile).toBe(true);
+    baseplateAdapter.clearPreview?.();
+    expect(useBaseplatePageStore.getState()).toMatchObject({
+      previewParams: null,
+      previewLowProfile: null,
+    });
+  });
+
+  it('shows no Low-profile base under snap clips that a low plate cannot hold', () => {
+    useLayoutStore.setState((state) => ({
+      layout: {
+        ...state.layout,
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          magnetHoles: false,
+          connectorNubs: true,
+          connectorStyle: 'snapClip',
+        },
+      },
+    }));
+    baseplateAdapter.preview?.(lowProfileCall([{ path: 'lowProfileBase', value: true }]));
+    expect(useBaseplatePageStore.getState().previewLowProfile).toBeNull();
   });
 });

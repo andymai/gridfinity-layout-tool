@@ -16,16 +16,14 @@ export {
   previewSplitCells,
   normalizeIds,
   deriveWallSegments,
-  fromDividerConfig,
   type WallSegment,
 } from './compartments';
 export { generateFileName } from './fileNaming';
 export type { FileNameStyle } from './fileNaming';
-export { estimatePrint, formatPrintTime, formatFilament } from './printEstimates';
-export type { PrintEstimate } from './printEstimates';
+export { estimatePrint, formatFilament } from './printEstimates';
+export type { PrintEstimate } from '@/shared/printSettings';
 export {
   captureThumbnail,
-  captureThumbnailPNG,
   captureThumbnailAtPreset,
   captureCommunityThumbnails,
   exportCommunityGlb,
@@ -35,6 +33,5 @@ export {
 export type { ThumbnailCaptureOptions, BinFramingDimensions } from './thumbnail';
 export { communityToDesign, lineageFromParent } from './communityToDesign';
 export { findLocalDesignByPublishedId } from './findLocalDesignByPublishedId';
-export { packageSplitPiecesAsZip } from './splitExport';
-export { validateBinParams, computeMinCellSize, validateCompartmentSizes } from './validation';
-export type { DesignerValidationError, MinCellSize } from './validation';
+export { validateBinParams } from './validation';
+export type { DesignerValidationError } from './validation';

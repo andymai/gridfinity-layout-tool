@@ -12,12 +12,11 @@ import {
   deleteLayoutWithEntry,
   duplicateLayoutEntry,
   switchActiveLayout,
-  updateCloudShare,
   renameLayoutEntry,
 } from '@/core/storage/LayoutManager';
 import { expectOk, expectErr } from '@/test/testUtils';
 import { ok, err, storageQuotaExceeded, storageUnavailable } from '@/core/result';
-import { createDefaultLayout, STAGING_ID, CONSTRAINTS, SHARED_PREVIEW_ID } from '@/core/constants';
+import { createDefaultLayout, STAGING_ID, CONSTRAINTS } from '@/core/constants';
 import type { Layout, LayoutLibrary, LayoutEntry } from '@/core/types';
 import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
 
@@ -33,6 +32,7 @@ vi.mock('@/core/storage/backend', () => ({
 // Mock the IndexedDB backend
 vi.mock('@/core/storage/backends/indexedDB', () => ({
   saveLibraryIndex: vi.fn().mockResolvedValue(undefined),
+  updateLibraryIndex: vi.fn(async (next: (stored: null) => unknown) => next(null)),
   loadLibraryIndex: vi.fn().mockResolvedValue(null),
 }));
 
@@ -394,8 +394,8 @@ describe('createLayoutEntry', () => {
     );
 
     expect(value.library.activeLayoutId).toBe('generated-id-123');
-    expect(indexedDBBackend.saveLibraryIndex).toHaveBeenLastCalledWith(
-      expect.objectContaining({ activeLayoutId: 'generated-id-123' })
+    expect(vi.mocked(indexedDBBackend.updateLibraryIndex).mock.lastCall?.[0](null)).toEqual(
+      value.library
     );
   });
 
@@ -685,7 +685,7 @@ describe('switchActiveLayout', () => {
       createTestEntry('to-id', 'To'),
     ]);
 
-    await switchActiveLayout('from-id', fromLayout, 'to-id', library);
+    await switchActiveLayout({ id: 'from-id', layout: fromLayout }, 'to-id', library);
 
     expect(backend.saveAsync).toHaveBeenCalledWith('gridfinity-layout-from-id', fromLayout);
   });
@@ -697,7 +697,11 @@ describe('switchActiveLayout', () => {
       createTestEntry('to-id', 'To'),
     ]);
 
-    const result = await switchActiveLayout('from-id', fromLayout, 'to-id', library);
+    const result = await switchActiveLayout(
+      { id: 'from-id', layout: fromLayout },
+      'to-id',
+      library
+    );
 
     const value = expectOk(result);
     expect(value.targetLayout.name).toBe('Target Layout');
@@ -711,7 +715,11 @@ describe('switchActiveLayout', () => {
     ]);
     library.activeLayoutId = layoutId('from-id');
 
-    const result = await switchActiveLayout('from-id', fromLayout, 'to-id', library);
+    const result = await switchActiveLayout(
+      { id: 'from-id', layout: fromLayout },
+      'to-id',
+      library
+    );
 
     const value = expectOk(result);
     expect(value.library.activeLayoutId).toBe('to-id');
@@ -724,33 +732,57 @@ describe('switchActiveLayout', () => {
       createTestEntry('to-id', 'Target Entry'),
     ]);
 
-    const result = await switchActiveLayout('from-id', fromLayout, 'to-id', library);
+    const result = await switchActiveLayout(
+      { id: 'from-id', layout: fromLayout },
+      'to-id',
+      library
+    );
 
     const value = expectOk(result);
     expect(value.targetEntry.name).toBe('Target Entry');
   });
 
-  it('skips saving when fromId is __shared_preview__', async () => {
-    const fromLayout = createTestLayout();
-    const library = createTestLibrary([createTestEntry('to-id', 'To')]);
+  it('writes no layout when the one that closes is stored already', async () => {
+    const library = createTestLibrary([
+      createTestEntry('from-id', 'From'),
+      createTestEntry('to-id', 'To'),
+    ]);
 
-    await switchActiveLayout(SHARED_PREVIEW_ID, fromLayout, 'to-id', library);
+    const { library: switched } = expectOk(await switchActiveLayout(null, 'to-id', library));
 
-    // saveAsync should only be called once (for loading target, not saving from)
-    // Actually, saveAsync is for saving, loadAsync is for loading
-    // So saveAsync should NOT have been called at all for the "from" layout
-    const saveAsyncCalls = vi.mocked(backend.saveAsync).mock.calls;
-    const savingFromId = saveAsyncCalls.some(
-      (call) => call[0] === `gridfinity-layout-${SHARED_PREVIEW_ID}`
+    expect(backend.saveAsync).not.toHaveBeenCalled();
+    expect(switched.entries).toEqual(library.entries);
+    expect(switched.activeLayoutId).toBe('to-id');
+  });
+
+  it('opens the copy that another tab saved while this one was opening', async () => {
+    const library = createTestLibrary([
+      createTestEntry('from-id', 'From'),
+      createTestEntry('to-id', 'To'),
+    ]);
+    const later = { ...library.entries[1], modifiedAt: library.entries[1].modifiedAt + 1 };
+    vi.mocked(backend.loadAsync)
+      .mockResolvedValueOnce(createTestLayout('Before'))
+      .mockResolvedValueOnce(createTestLayout('After'));
+    vi.mocked(indexedDBBackend.updateLibraryIndex).mockImplementationOnce(async (next) =>
+      next({ ...library, entries: [library.entries[0], later] })
     );
-    expect(savingFromId).toBe(false);
+
+    const switched = expectOk(await switchActiveLayout(null, 'to-id', library));
+
+    expect(switched.targetLayout.name).toBe('After');
+    expect(switched.targetEntry).toEqual(later);
   });
 
   it('returns error for non-existent target', async () => {
     const fromLayout = createTestLayout();
     const library = createTestLibrary([createTestEntry('from-id', 'From')]);
 
-    const result = await switchActiveLayout('from-id', fromLayout, 'non-existent', library);
+    const result = await switchActiveLayout(
+      { id: 'from-id', layout: fromLayout },
+      'non-existent',
+      library
+    );
 
     expect(expectErr(result).code).toBe('STORAGE_NOT_FOUND');
   });
@@ -763,7 +795,11 @@ describe('switchActiveLayout', () => {
       createTestEntry('to-id', 'To'),
     ]);
 
-    const result = await switchActiveLayout('from-id', fromLayout, 'to-id', library);
+    const result = await switchActiveLayout(
+      { id: 'from-id', layout: fromLayout },
+      'to-id',
+      library
+    );
 
     expect(expectErr(result).code).toBe('STORAGE_NOT_FOUND');
   });
@@ -776,105 +812,30 @@ describe('switchActiveLayout', () => {
       createTestEntry('to-id', 'To'),
     ]);
 
-    const result = await switchActiveLayout('from-id', fromLayout, 'to-id', library);
+    const result = await switchActiveLayout(
+      { id: 'from-id', layout: fromLayout },
+      'to-id',
+      library
+    );
 
     expect(expectErr(result).code).toBe('STORAGE_QUOTA_EXCEEDED');
   });
 
   it('returns error when library save fails after loading target', async () => {
-    // First saveLibraryIndex call (from saveLayoutWithMetadata) succeeds,
-    // second call (switchActiveLayout's own library save) fails
-    vi.mocked(indexedDBBackend.saveLibraryIndex)
-      .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(new Error('Storage full'));
+    vi.mocked(indexedDBBackend.updateLibraryIndex).mockRejectedValueOnce(new Error('Storage full'));
     const fromLayout = createTestLayout();
     const library = createTestLibrary([
       createTestEntry('from-id', 'From'),
       createTestEntry('to-id', 'To'),
     ]);
 
-    const result = await switchActiveLayout('from-id', fromLayout, 'to-id', library);
+    const result = await switchActiveLayout(
+      { id: 'from-id', layout: fromLayout },
+      'to-id',
+      library
+    );
 
     expectErr(result);
-  });
-});
-
-// === updateCloudShare Tests ===
-
-describe('updateCloudShare', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    resetSaveAsyncMock();
-  });
-
-  it('sets cloud share info on entry', () => {
-    const library = createTestLibrary([createTestEntry('layout-1', 'Layout 1')]);
-    const cloudShare = {
-      id: 'share-id',
-      deleteToken: 'delete-token',
-      sharedAt: Date.now(),
-      permission: 'view' as const,
-    };
-
-    const result = updateCloudShare('layout-1', cloudShare, library);
-
-    const value = expectOk(result);
-    expect(value.entries[0].cloudShare).toEqual(cloudShare);
-  });
-
-  it('clears cloud share info when undefined', () => {
-    const library = createTestLibrary([createTestEntry('layout-1', 'Layout 1')]);
-    library.entries[0].cloudShare = {
-      id: 'old-share',
-      deleteToken: 'old-token',
-      sharedAt: Date.now(),
-      permission: 'view',
-    };
-
-    const result = updateCloudShare('layout-1', undefined, library);
-
-    const value = expectOk(result);
-    expect(value.entries[0].cloudShare).toBeUndefined();
-  });
-
-  it('returns error for non-existent layout', () => {
-    const library = createTestLibrary([createTestEntry('other', 'Other')]);
-
-    const result = updateCloudShare('non-existent', undefined, library);
-
-    expect(expectErr(result).code).toBe('STORAGE_NOT_FOUND');
-  });
-
-  it('saves library after update', () => {
-    const library = createTestLibrary([createTestEntry('layout-1', 'Layout 1')]);
-
-    updateCloudShare(
-      'layout-1',
-      { id: 'share', deleteToken: 'token', sharedAt: Date.now(), permission: 'view' },
-      library
-    );
-
-    expect(indexedDBBackend.saveLibraryIndex).toHaveBeenCalledWith(
-      expect.objectContaining({
-        entries: expect.arrayContaining([
-          expect.objectContaining({ cloudShare: expect.any(Object) }),
-        ]),
-      })
-    );
-  });
-
-  it('succeeds even when background library save would fail (fire-and-forget)', () => {
-    vi.mocked(indexedDBBackend.saveLibraryIndex).mockRejectedValueOnce(new Error('Storage full'));
-    const library = createTestLibrary([createTestEntry('layout-1', 'Layout 1')]);
-
-    const result = updateCloudShare(
-      'layout-1',
-      { id: 'share', deleteToken: 'token', sharedAt: Date.now(), permission: 'view' },
-      library
-    );
-
-    // Fire-and-forget: sync caller always returns ok
-    expectOk(result);
   });
 });
 

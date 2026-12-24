@@ -191,6 +191,43 @@ describe('createInitialContext', () => {
     expect(key(6.45)).not.toBe(key(6.5));
   });
 
+  it('keys a floor that opens round a leaning divider by the height of the divider', () => {
+    const shellKey = (dividerHeight: number, rakeDeg: number): string =>
+      createInitialContext(
+        createTestParams({
+          base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false, lightweight: true },
+          compartments: {
+            ...DEFAULT_BIN_PARAMS.compartments,
+            cols: 2,
+            cells: [0, 1],
+            dividerHeight,
+            dividerOverrides: [
+              { compartmentA: 0, compartmentB: 1, offsetStart: 1, offsetEnd: 1, rakeDeg },
+            ],
+          },
+        })
+      ).dimensions.shellKey;
+    expect(shellKey(6, 15)).not.toBe(shellKey(8, 15));
+    expect(shellKey(6, 0)).toBe(shellKey(8, 0));
+  });
+
+  it('keys a floor that opens round dividers apart from one without them', () => {
+    const shellKey = (rest: Partial<BinParams>): string =>
+      createInitialContext(
+        createTestParams({
+          base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false, lightweight: true },
+          compartments: {
+            ...DEFAULT_BIN_PARAMS.compartments,
+            cols: 2,
+            cells: [0, 1],
+            dividerHeight: 6,
+          },
+          ...rest,
+        })
+      ).dimensions.shellKey;
+    expect(shellKey({ style: 'slotted' })).not.toBe(shellKey({}));
+  });
+
   // The notches are cut into the lip before it is fused, so they are part of
   // the shell: sharing a key with the plain lip would reuse it forever.
   it('keys a notched lip apart from a plain one, and a blocked request with it', () => {
@@ -454,55 +491,6 @@ describe('createInitialContext', () => {
       expect(noCollar.shellKey).not.toContain('collar');
       expect(collared.shellKey).toContain('collar');
     });
-  });
-});
-
-describe('omitLipSolid', () => {
-  const lipped: BinParams = {
-    ...DEFAULT_BIN_PARAMS,
-    width: 3,
-    depth: 4,
-    height: 5,
-    base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
-  };
-
-  // The whole point of the flag: it describes the SHELL and nothing else, so a
-  // split piece stays the shape of the bin it came from. Clearing
-  // `base.stackingLip` instead moved `interiorHeight`, `hasLip`, `lipTopZ` and
-  // `lipHasSupport` with it, and every rim-anchored feature followed.
-  it('changes only the shell key and its own flag', () => {
-    const whole = deriveDimensions(lipped, true);
-    const bodyOnly = deriveDimensions(lipped, true, true);
-
-    // Structural, not by reference: `overhang` and `socketCellPlan` are rebuilt
-    // on every call and would read as different from themselves.
-    const differing = (Object.keys(whole) as Array<keyof typeof whole>).filter(
-      (key) => JSON.stringify(whole[key]) !== JSON.stringify(bodyOnly[key])
-    );
-    expect(differing.sort()).toEqual(['omitLipSolid', 'shellKey']);
-  });
-
-  it('keeps the shell key off the lipped bin it would otherwise match', () => {
-    expect(deriveDimensions(lipped, true, true).shellKey).not.toBe(
-      deriveDimensions(lipped, true).shellKey
-    );
-  });
-
-  // A lipless bin has no lip solid to omit, so asking for it must be inert:
-  // otherwise one shape gets two shell-cache keys, and the dimensions claim a
-  // lip was left out of a bin that never had one.
-  it('is inert on a bin without a lip', () => {
-    const lipless: BinParams = { ...lipped, base: { ...lipped.base, stackingLip: false } };
-    const asked = deriveDimensions(lipless, true, true);
-
-    expect(asked.omitLipSolid).toBe(false);
-    expect(asked.shellKey).toBe(deriveDimensions(lipless, true, false).shellKey);
-  });
-
-  it('leaves a bin nobody asked about byte-identical', () => {
-    expect(deriveDimensions(lipped, true, false).shellKey).toBe(
-      deriveDimensions(lipped, true).shellKey
-    );
   });
 });
 

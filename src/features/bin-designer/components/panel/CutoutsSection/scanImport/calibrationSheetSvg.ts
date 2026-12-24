@@ -20,6 +20,7 @@ import {
   calibrationNodes,
   calibrationSpanMm,
 } from '@/shared/scanTrace';
+import { escapeXml } from './measuringStripsSvg';
 
 export interface CalibrationSheetLabels {
   readonly title: string;
@@ -35,14 +36,6 @@ const RULER_MM = 100;
 const RULER_Y = 254;
 
 export const CALIBRATION_SHEET_FILENAME = 'gridfinity-calibration-sheet.svg';
-
-function escapeXml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 function markerRects(): string {
   const half = CALIBRATION_MARKER_MM / 2;

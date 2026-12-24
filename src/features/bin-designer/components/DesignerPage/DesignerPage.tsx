@@ -10,8 +10,11 @@
  */
 
 import { ExportDialog } from '@/features/bin-designer/components/ExportDialog';
+import { BatchExportDialog } from '@/features/bin-designer/components/BatchExportDialog';
 import { VersionHistory } from '@/features/bin-designer/components/VersionHistory';
 import { DesignListDialog } from '@/features/bin-designer/components/DesignListDialog';
+import { useCopySettingsCommandBridge } from '@/features/bin-designer/hooks/useCopySettings';
+import { SettingsSyncDialog } from '@/features/bin-designer/components/SettingsSyncDialog';
 import { PhoneScanDialog } from '@/features/bin-designer/components/PhoneScanDialog';
 import { useGeneration } from '@/features/bin-designer/hooks/useGeneration';
 import { useSyncPhysicalUnits } from '@/features/bin-designer/hooks/useSyncPhysicalUnits';
@@ -30,12 +33,21 @@ import { useScanLaunchBridge } from '@/features/bin-designer/hooks/useScanLaunch
 import { useScanDialogFollowsWorkspace } from '@/features/bin-designer/hooks/useScanDialogFollowsWorkspace';
 import { useCommunityPublishLifecycle } from '@/features/bin-designer/hooks/useCommunityPublish';
 import { useDesignerFirstRun } from '@/features/bin-designer/hooks/useDesignerFirstRun';
+import { useFirstVisitChooser } from '@/features/bin-designer/hooks/useFirstVisitChooser';
 import { clearDesignPreview } from '@/features/bin-designer/utils/designPreview';
+import { sendChooserToSwitcher } from '@/features/bin-designer/components/DesignerPage/chooserFlight';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import { trackEvent } from '@/shared/analytics/posthog';
+import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
+import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
+import { useQuietChrome } from '@/shared/hooks/useQuietChrome';
 import { useResponsive } from '@/shared/hooks/useResponsive';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
+import { useDesignOriginTracking } from '../../hooks/useDesignOriginTracking';
 import { DesignerHeader } from './DesignerHeader';
 import { DesignerQuickstartCard } from './DesignerQuickstartCard';
+import { FirstVisitChooser } from '@/features/bin-designer/components/DesignerPage/FirstVisitChooser';
+import type { FirstVisitChoice } from '@/features/bin-designer/components/DesignerPage/FirstVisitChooser';
 import { DesignerMainContent } from './DesignerMainContent';
 import { MobileTitleBar } from './MobileTitleBar';
 import { ShareLoadingBanner } from './ShareLoadingBanner';
@@ -46,6 +58,7 @@ import { useDesignNameEditor } from './useDesignNameEditor';
 import { useShareLoading } from './useShareLoading';
 import { useFractionalEdgeMismatch } from './useFractionalEdgeMismatch';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
+import { cutoutEditorShows } from '@/features/bin-designer/utils/cutoutEditorShows';
 
 /**
  * Designer page for creating, previewing, sharing, and exporting bin designs.
@@ -55,6 +68,7 @@ import type { AskAiSlots } from '@/shared/types/askAiSlots';
  * and open the export flow.
  */
 export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
+  useQuietChrome();
   // Must be called before useAutoSave to set currentDesignId
   const restore = useDesignerInit();
 
@@ -87,6 +101,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
 
   // Bridge command-palette "bin default" commands (window events) to actions
   useBinDefaultCommandBridge();
+  useCopySettingsCommandBridge();
   useScanLaunchBridge();
 
   // Community publish: recapture assets while the dialog waits, resume after OAuth
@@ -94,39 +109,67 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
 
   // A proposed design belongs to this page; leaving the page drops it.
   useEffect(() => clearDesignPreview, []);
+  useEffect(
+    () => () => {
+      const { setSelectedPartKey, setHiddenParts } = useDesignerStore.getState();
+      setSelectedPartKey(null);
+      setHiddenParts([]);
+    },
+    []
+  );
 
   const { isDesktop, isMobile, isLandscape } = useResponsive();
-  // Resolved against the style for the same reason the interior card is: the
-  // bin's cutouts are only built on a solid body, so an undo that walks the
-  // style back while the workspace is open leaves the user drawing pockets
-  // into a hollow bin that the generator will not cut. The lid's cutouts are a
-  // separate array with no such dependency. The flag itself is left alone, so
-  // redoing the style brings the workspace back.
-  const cutoutEditorOpen = useDesignerStore(
-    (s) => s.ui.cutoutEditorOpen && (s.ui.cutoutTarget === 'lid' || s.params.style === 'solid')
-  );
+  const cutoutEditorOpen = useDesignerStore(cutoutEditorShows);
   const bentoWorkspaceOpen = useDesignerStore((s) => s.ui.bentoWorkspaceOpen);
   useScanDialogFollowsWorkspace(isDesktop && cutoutEditorOpen, !isDesktop);
   const designListOpen = useDesignerStore((s) => s.ui.designListOpen);
   const versionsOpen = useDesignerStore((s) => s.ui.versionsOpen);
   const setVersionsOpen = useDesignerStore((s) => s.setVersionsOpen);
   const setDesignListOpen = useDesignerStore((s) => s.setDesignListOpen);
+  const batchExport = useDesignerStore((s) => s.ui.batchExport);
+  const closeBatchExport = useDesignerStore((s) => s.closeBatchExport);
 
   const nameEditor = useDesignNameEditor();
   const shareLoading = useShareLoading();
   const fractionalEdge = useFractionalEdgeMismatch();
 
   const { shouldShowQuickstart, markQuickstartSeen } = useDesignerFirstRun();
+  const { arm: chooserArm, markChooserSeen } = useFirstVisitChooser();
+  const showChooser = chooserArm === 'chooser' && !isMobile;
   const hasEdited = useDesignerStore((s) => s.history.past.length > 0);
+  const { navigateToPlanner } = useDesignerRouting();
+  const { navigateToBaseplate } = useBaseplateRouting();
+  useDesignOriginTracking();
 
-  // First edit is proof the user doesn't need orientation anymore. Mobile
-  // never renders the card, so edits there must not consume the flag or
-  // emit a dismissal for UI that was never shown.
+  const handleChoose = useCallback(
+    (choice: FirstVisitChoice) => {
+      sendChooserToSwitcher(choice);
+      markChooserSeen();
+      trackEvent('first_visit_choice', { choice });
+      switch (choice) {
+        case 'layout':
+          navigateToPlanner();
+          break;
+        case 'baseplate':
+          navigateToBaseplate();
+          break;
+        case 'edited':
+          markQuickstartSeen('chooser');
+          break;
+        case 'bin':
+        case 'explore':
+        case 'dismissed':
+          break;
+      }
+    },
+    [markChooserSeen, markQuickstartSeen, navigateToPlanner, navigateToBaseplate]
+  );
+
   useEffect(() => {
-    if (shouldShowQuickstart && hasEdited && !isMobile) {
-      markQuickstartSeen('first_edit');
-    }
-  }, [shouldShowQuickstart, hasEdited, isMobile, markQuickstartSeen]);
+    if (!hasEdited || isMobile) return;
+    if (showChooser) handleChoose('edited');
+    else if (shouldShowQuickstart) markQuickstartSeen('first_edit');
+  }, [shouldShowQuickstart, hasEdited, isMobile, showChooser, handleChoose, markQuickstartSeen]);
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden bg-surface">
@@ -160,6 +203,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
       {/* Main content - responsive layout */}
       <DesignerMainContent
         dock={askAiDock}
+        canvasOverlay={showChooser ? <FirstVisitChooser onChoose={handleChoose} /> : undefined}
         isDesktop={isDesktop}
         isMobile={isMobile}
         isLandscape={isLandscape}
@@ -168,14 +212,23 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
       />
 
       {/* First-run orientation card (desktop/tablet — mobile has no room for it) */}
-      {shouldShowQuickstart && !isMobile && (
+      {shouldShowQuickstart && !isMobile && (chooserArm === 'none' || chooserArm === 'control') && (
         <DesignerQuickstartCard onDismiss={markQuickstartSeen} />
       )}
 
       {/* Modals */}
       <ExportDialog />
+      {batchExport !== null && (
+        <BatchExportDialog
+          designIds={batchExport.designIds}
+          format={batchExport.format}
+          onClose={closeBatchExport}
+          onExported={closeBatchExport}
+        />
+      )}
       <DesignListDialog open={designListOpen} onClose={() => setDesignListOpen(false)} />
       <VersionHistory open={versionsOpen} onClose={() => setVersionsOpen(false)} />
+      <SettingsSyncDialog />
       {!isDesktop && <PhoneScanDialog />}
     </div>
   );

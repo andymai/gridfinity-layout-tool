@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { act, render, fireEvent } from '@testing-library/react';
+import { act, render, fireEvent, screen } from '@testing-library/react';
 import { createRef } from 'react';
+import type { ReactNode } from 'react';
 import { GridCanvas } from '@/features/grid-editor/components/Grid/GridCanvas';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
@@ -63,7 +64,7 @@ describe('GridCanvas', () => {
     vi.restoreAllMocks();
   });
 
-  const renderGridCanvas = () => {
+  const renderGridCanvas = (renderSelectedBinAction?: (bin: Bin) => ReactNode) => {
     const gridRef = createRef<HTMLDivElement>();
     return render(
       <GridCanvas
@@ -73,6 +74,7 @@ describe('GridCanvas', () => {
         onStartDraw={mockStartDraw}
         onStartDrag={mockStartDrag}
         onStartResize={mockStartResize}
+        renderSelectedBinAction={renderSelectedBinAction}
       />
     );
   };
@@ -260,6 +262,30 @@ describe('GridCanvas', () => {
       expect(binElement?.getAttribute('aria-pressed')).toBe('true');
     });
 
+    it('puts the selected bin action in the grid only when the shell gives one', () => {
+      const bin: Bin = {
+        id: binId('selected-bin'),
+        x: gridUnits(0),
+        y: gridUnits(0),
+        width: gridUnits(3),
+        depth: gridUnits(3),
+        height: heightUnits(3),
+        layerId: defaultLayout.layers[0].id,
+        category: defaultLayout.categories[0].id,
+        label: '',
+        notes: '',
+      };
+      useLayoutStore.setState({ layout: { ...defaultLayout, bins: [bin] } });
+      useSelectionStore.setState({ selectedBinIds: [bin.id] });
+
+      const { container, unmount } = renderGridCanvas();
+      expect(container.querySelector('[data-selected-bin-action]')).toBeNull();
+      unmount();
+
+      renderGridCanvas((selected) => <span data-testid="bin-action">{selected.id}</span>);
+      expect(screen.getByTestId('bin-action').textContent).toBe('selected-bin');
+    });
+
     it('renders multiple bins correctly', () => {
       const bins: Bin[] = [
         {
@@ -312,6 +338,95 @@ describe('GridCanvas', () => {
       expect(container.querySelector('[data-bin-id="bin-1"]')).not.toBeNull();
       expect(container.querySelector('[data-bin-id="bin-2"]')).not.toBeNull();
       expect(container.querySelector('[data-bin-id="bin-3"]')).not.toBeNull();
+    });
+  });
+
+  describe('While a drawer edge is dragged', () => {
+    it('leaves out the bins past the new edge, and draws them again when the drag ends', () => {
+      const { width, depth } = defaultLayout.drawer;
+      const at = (id: string, x: number, y: number): Bin => ({
+        id: binId(id),
+        layerId: defaultLayout.layers[0].id,
+        x: gridUnits(x),
+        y: gridUnits(y),
+        width: gridUnits(1),
+        depth: gridUnits(1),
+        height: heightUnits(3),
+        category: defaultLayout.categories[0].id,
+        label: '',
+        notes: '',
+      });
+      useLayoutStore.setState({
+        layout: { ...defaultLayout, bins: [at('near', 0, 0), at('far', 0, depth - 1)] },
+      });
+      const { container } = renderGridCanvas();
+      const drawn = () =>
+        [...container.querySelectorAll('[data-bin-id]')].map((el) =>
+          el.getAttribute('data-bin-id')
+        );
+      expect(drawn()).toEqual(['near', 'far']);
+
+      act(() =>
+        useInteractionStore.getState().setDrawerSizePreview({ width, depth: gridUnits(depth - 1) })
+      );
+      expect(drawn()).toEqual(['near']);
+
+      act(() => useInteractionStore.getState().setDrawerSizePreview(null));
+      expect(drawn()).toEqual(['near', 'far']);
+    });
+
+    it('takes the selected bin action off until the drag ends', () => {
+      const selected: Bin = {
+        id: binId('selected'),
+        layerId: defaultLayout.layers[0].id,
+        x: gridUnits(0),
+        y: gridUnits(0),
+        width: gridUnits(3),
+        depth: gridUnits(3),
+        height: heightUnits(3),
+        category: defaultLayout.categories[0].id,
+        label: '',
+        notes: '',
+      };
+      useLayoutStore.setState({ layout: { ...defaultLayout, bins: [selected] } });
+      useSelectionStore.setState({ selectedBinIds: [selected.id] });
+      renderGridCanvas(() => <span data-testid="bin-action" />);
+      expect(screen.getByTestId('bin-action')).toBeInTheDocument();
+
+      act(() => useInteractionStore.getState().setDrawerSizePreview(defaultLayout.drawer));
+      expect(screen.queryByTestId('bin-action')).not.toBeInTheDocument();
+
+      act(() => useInteractionStore.getState().setDrawerSizePreview(null));
+      expect(screen.getByTestId('bin-action')).toBeInTheDocument();
+    });
+
+    it('takes the proposed bins off until the drag ends', async () => {
+      renderGridCanvas();
+      act(() =>
+        showProposedBins({
+          bins: [
+            {
+              id: 'new',
+              layerId: defaultLayout.layers[0].id,
+              x: gridUnits(2),
+              y: gridUnits(0),
+              width: gridUnits(2),
+              depth: gridUnits(1),
+              label: 'M3',
+              color: '#3b82f6',
+            },
+          ],
+          leaving: [],
+        })
+      );
+      expect(await screen.findByText('M3')).toBeInTheDocument();
+
+      act(() => useInteractionStore.getState().setDrawerSizePreview(defaultLayout.drawer));
+      expect(screen.queryByText('M3')).not.toBeInTheDocument();
+
+      act(() => useInteractionStore.getState().setDrawerSizePreview(null));
+      expect(screen.getByText('M3')).toBeInTheDocument();
+      act(() => clearProposedBins());
     });
   });
 
@@ -439,7 +554,7 @@ describe('GridCanvas', () => {
     });
   });
 
-  describe('Fits-gap selection', () => {
+  describe('Pointer buttons', () => {
     it('a right-button press leaves no trace, so the browser menu still opens', () => {
       mockGetGridCoords.mockReturnValue({ x: 3, y: 4 });
       const { container } = renderGridCanvas();
@@ -452,27 +567,7 @@ describe('GridCanvas', () => {
       expect(fireEvent.contextMenu(wrapper, { clientX: 100, clientY: 100 })).toBe(true);
     });
 
-    it('armed mode: a primary press starts an armed fits-gap draw (touch path)', () => {
-      useInteractionStore.setState({ gapSelectArmed: true });
-      mockGetGridCoords.mockReturnValue({ x: 2, y: 2 });
-      const { container } = renderGridCanvas();
-
-      const wrapper = container.firstChild as HTMLElement;
-      fireEvent.pointerDown(wrapper, { button: 0, clientX: 80, clientY: 80, isPrimary: true });
-
-      expect(mockStartDraw).toHaveBeenCalledWith({ x: 2, y: 2 }, expect.any(Number), true);
-    });
-
-    it('suppresses the context menu while armed (touch long-press)', () => {
-      useInteractionStore.setState({ gapSelectArmed: true });
-      const { container } = renderGridCanvas();
-      const wrapper = container.firstChild as HTMLElement;
-
-      const menu = fireEvent.contextMenu(wrapper, { clientX: 100, clientY: 100 });
-      expect(menu).toBe(false);
-    });
-
-    it('a left-button press outside armed mode starts a normal draw', () => {
+    it('a left-button press starts a normal draw', () => {
       mockGetGridCoords.mockReturnValue({ x: 1, y: 1 });
       const { container } = renderGridCanvas();
 
@@ -482,7 +577,7 @@ describe('GridCanvas', () => {
       expect(mockStartDraw).toHaveBeenCalledWith({ x: 1, y: 1 }, expect.any(Number));
     });
 
-    it('does not start a fits-gap draw on a bin', () => {
+    it('does not start a draw on a bin', () => {
       const testBin: Bin = {
         id: binId('gap-bin'),
         x: gridUnits(2),

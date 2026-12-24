@@ -57,10 +57,10 @@ describe('the synced-settings stamp', () => {
     expect(syncedSettingsModifiedAt()).toBe(0);
   });
 
-  it('moves when saving layout defaults changes the bed', () => {
+  it('moves when the default print bed changes', () => {
     useSettingsStore
       .getState()
-      .saveCurrentAsDefaults({ width: 10, depth: 8, height: 12 }, 300, 42, 7, 3);
+      .updateSettings({ defaultPrintBedSize: 300, defaultDrawerWidth: 12 });
     expect(syncedSettingsModifiedAt()).toBeGreaterThan(0);
   });
 

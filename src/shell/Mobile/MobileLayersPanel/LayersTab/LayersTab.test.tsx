@@ -44,6 +44,24 @@ describe('LayersTab', () => {
     expect(screen.getByText(label)).toBeInTheDocument();
   });
 
+  it('shows a layer stored at a fraction to two places, and stops the increase at the drawer', () => {
+    const { layout } = useLayoutStore.getState();
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        drawer: { ...layout.drawer, height: heightUnits(80 / 7) },
+        layers: [{ ...layout.layers[0], height: heightUnits(80 / 7) }],
+      },
+    });
+
+    render(<LayersTab />);
+
+    expect(screen.getByTitle('Height for new bins placed on this layer')).toHaveTextContent(
+      '11.43u'
+    );
+    expect(screen.getByLabelText(/^Increase .* height$/)).toBeDisabled();
+  });
+
   it('shows the tallest stack meter even with one layer', () => {
     render(<LayersTab />);
     expect(screen.getByTestId('tallest-stack-meter')).toBeInTheDocument();

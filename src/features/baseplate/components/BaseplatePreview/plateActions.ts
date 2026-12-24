@@ -1,0 +1,54 @@
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { useLayoutStore } from '@/core/store/layout';
+import type { Layout } from '@/core/types';
+import { mm } from '@/core/types';
+import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
+import { offerUndo } from '@/shared/utils/offerUndo';
+import type { PlatePart } from '../../utils/plateParts';
+import { PADDING } from '../../utils/plateParts';
+import { finishBaseplateParamsDrag, updateBaseplateParams } from '../BaseplatePanel/panelState';
+import { PLATE_CONTROL, paddingControl } from '../BaseplatePanel/plateControls';
+
+export const isSynced = ({ layout }: { readonly layout: Layout }): boolean =>
+  layout.baseplateParams?.syncWithLayout !== false;
+
+function controlOf(part: PlatePart): string {
+  if (part.kind === 'padding') return paddingControl(part.side);
+  if (part.kind === 'piece') return PLATE_CONTROL.pieces;
+  // The size cannot change while it follows the layout.
+  return isSynced(useLayoutStore.getState()) ? PLATE_CONTROL.sync : PLATE_CONTROL.size;
+}
+
+export function showPlateSettings(part: PlatePart, options: { readonly focus: boolean }): void {
+  void jumpToHelpTarget({ surface: 'baseplate', controlId: controlOf(part) }, options);
+}
+
+export function removePadding(
+  { side }: Extract<PlatePart, { kind: 'padding' }>,
+  message: string,
+  undoLabel: string
+): void {
+  updateBaseplateParams({ [PADDING[side]]: mm(0), paddingAnchor: 'custom' });
+  const { past } = useHistoryStore.getState();
+  const { baseplateParams } = useLayoutStore.getState().layout;
+  offerUndo({
+    ...{ message, undoLabel },
+    key: 'plate-part-removed',
+    undo: () => {
+      finishBaseplateParamsDrag();
+      useHistoryStore.getState().undo();
+    },
+    onNextEdit: (then) => {
+      const stops = [
+        useHistoryStore.subscribe((now) => {
+          if (now.past !== past) then();
+        }),
+        // A slider changes the plate long before it adds a step.
+        useLayoutStore.subscribe(({ layout }) => {
+          if (layout.baseplateParams !== baseplateParams) then();
+        }),
+      ];
+      return () => stops.forEach((stop) => stop());
+    },
+  });
+}

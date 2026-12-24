@@ -1,0 +1,197 @@
+/**
+ * Raised shapes: pegs, spines and posts fused onto a hollow bin's floor.
+ *
+ * Measured by column probes in the interior frame, so a post that landed in
+ * the wrong place, at the wrong height, or upside down (its round at the root
+ * instead of the top) fails even when the mesh is watertight.
+ */
+import { expect } from 'vitest';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import type { BinParams } from '@/shared/types/bin';
+import type { MeshData } from '@/features/generation/bridge/types';
+import { defineScenario } from '../__kernel-tests__/scenarioTypes';
+import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
+import { columnCrossings, meshVolume } from '../__kernel-tests__/meshAssertions';
+import { L_MASK, floorTop, peg, topAt } from '../__kernel-tests__/raisedShapeProbes';
+import { deriveDimensions } from '../pipeline/context';
+
+const BIN: Partial<BinParams> = { width: 2, depth: 2, height: 6 };
+
+function expectSameVolume(a: MeshData, b: MeshData): void {
+  expect(Math.abs(meshVolume(a) - meshVolume(b))).toBeLessThan(1);
+}
+
+export const raisedShapes: ScenarioCase[] = [
+  defineScenario('raised shapes', 'a peg stands at its height and leaves the floor clear', {
+    params: { ...BIN, raisedShapes: [peg({ x: 20, y: 20 })] },
+    assert: 'structural',
+    customAssert: (mesh, params) => {
+      expect(topAt(mesh, params, 25, 25)).toBeCloseTo(floorTop(params) + 20, 1);
+      expect(topAt(mesh, params, 60, 60)).toBeCloseTo(floorTop(params), 1);
+    },
+    compareWith: {
+      params: BIN,
+      assert: (raised, plain) => {
+        const cylinder = Math.PI * 5 * 5 * 20;
+        const added = meshVolume(raised) - meshVolume(plain);
+        expect(added).toBeGreaterThan(cylinder * 0.95);
+        expect(added).toBeLessThan(cylinder * 1.03);
+      },
+    },
+  }),
+  defineScenario('raised shapes', 'a peg taller than the bin stops at the divider ceiling', {
+    params: { ...BIN, height: 3, raisedShapes: [peg({ x: 20, y: 20, cutDepth: 500 })] },
+    assert: 'structural',
+    customAssert: (mesh, params) => {
+      const dim = deriveDimensions(params, false);
+      expect(topAt(mesh, params, 25, 25)).toBeCloseTo(dim.baseOffsetZ + dim.interiorHeight, 1);
+    },
+  }),
+  defineScenario('raised shapes', 'the top round softens the rim and keeps the full height', {
+    params: {
+      ...BIN,
+      raisedShapes: [
+        peg({ x: 20, y: 20, width: 12, depth: 12, cutDepth: 15, scoopRadiusW: 3, scoopRadiusD: 3 }),
+      ],
+    },
+    assert: 'structural',
+    customAssert: (mesh, params) => {
+      const top = floorTop(params) + 15;
+      expect(topAt(mesh, params, 26, 26)).toBeCloseTo(top, 1);
+      // 0.5 mm in from the edge, a 3 mm round has dropped about 1.3 mm.
+      const nearEdge = topAt(mesh, params, 31.5, 26);
+      expect(nearEdge).toBeLessThan(top - 0.8);
+      expect(nearEdge).toBeGreaterThan(top - 2);
+    },
+  }),
+  defineScenario('raised shapes', 'the root flare widens a post where it meets the floor', {
+    params: {
+      ...BIN,
+      raisedShapes: [
+        peg({
+          shape: 'rectangle',
+          x: 30,
+          y: 30,
+          cutDepth: 15,
+          chamferWidth: 2,
+          entryProfile: 'chamfer',
+        }),
+      ],
+    },
+    assert: 'structural',
+    customAssert: (mesh, params) => {
+      const floor = floorTop(params);
+      expect(topAt(mesh, params, 35, 35)).toBeCloseTo(floor + 15, 1);
+      // Halfway across a 2 mm 45° flare, it stands 1 mm off the floor.
+      const flare = topAt(mesh, params, 29, 35);
+      expect(flare).toBeGreaterThan(floor + 0.6);
+      expect(flare).toBeLessThan(floor + 1.4);
+      expect(topAt(mesh, params, 27.5, 35)).toBeCloseTo(floor, 1);
+    },
+  }),
+  defineScenario('raised shapes', 'a subtract group stands as a tube', {
+    params: {
+      ...BIN,
+      raisedShapes: [
+        peg({
+          id: 'outer',
+          x: 20,
+          y: 20,
+          width: 20,
+          depth: 20,
+          groupId: 'tube',
+          groupOp: 'subtract',
+          zIndex: 0,
+        }),
+        peg({ id: 'bore', x: 25, y: 25, groupId: 'tube', groupOp: 'subtract', zIndex: 1 }),
+      ],
+    },
+    assert: 'structural',
+    customAssert: (mesh, params) => {
+      expect(topAt(mesh, params, 30, 30)).toBeCloseTo(floorTop(params), 1);
+      expect(topAt(mesh, params, 37.5, 30)).toBeCloseTo(floorTop(params) + 20, 1);
+    },
+  }),
+  defineScenario('raised shapes', 'a repeat stands every copy', {
+    params: {
+      ...BIN,
+      raisedShapes: [
+        peg({
+          x: 10,
+          y: 10,
+          width: 6,
+          depth: 6,
+          cutDepth: 10,
+          array: {
+            mode: 'grid',
+            cols: 3,
+            rows: 1,
+            pitchX: 20,
+            pitchY: 20,
+            count: 1,
+            radius: 0,
+            startAngle: 0,
+            rotateToCenter: false,
+          },
+        }),
+      ],
+    },
+    assert: 'structural',
+    customAssert: (mesh, params) => {
+      const floor = floorTop(params);
+      for (const ix of [13, 33, 53]) expect(topAt(mesh, params, ix, 13)).toBeCloseTo(floor + 10, 1);
+      expect(topAt(mesh, params, 23, 13)).toBeCloseTo(floor, 1);
+    },
+  }),
+  defineScenario('raised shapes', 'honeycomb walls keep their posts', {
+    params: {
+      ...BIN,
+      wallPattern: { ...DEFAULT_BIN_PARAMS.wallPattern, enabled: true, pattern: 'honeycomb' },
+      raisedShapes: [
+        peg({ x: 20, y: 20 }),
+        peg({ id: 'spine', shape: 'rectangle', x: 40, y: 10, width: 2, depth: 50, cutDepth: 25 }),
+      ],
+    },
+    assert: 'structural',
+    customAssert: (mesh, params) => {
+      expect(topAt(mesh, params, 25, 25)).toBeCloseTo(floorTop(params) + 20, 1);
+      expect(topAt(mesh, params, 41, 35)).toBeCloseTo(floorTop(params) + 25, 1);
+    },
+  }),
+  defineScenario('raised shapes', 'a custom footprint trims a post to its floor', {
+    params: {
+      width: 3,
+      depth: 3,
+      height: 6,
+      cellMask: L_MASK,
+      raisedShapes: [peg({ shape: 'rectangle', x: 60, y: 10, width: 30, depth: 10, cutDepth: 12 })],
+    },
+    assert: 'structural',
+    customAssert: (mesh, params) => {
+      expect(topAt(mesh, params, 70, 15)).toBeCloseTo(floorTop(params) + 12, 1);
+      // Past the missing cell's wall: nothing stands there, not even the post.
+      const dim = deriveDimensions(params, false);
+      const x = dim.innerOffsetX - dim.innerW / 2 + 88;
+      const y = dim.innerOffsetY - dim.innerD / 2 + 15;
+      expect(columnCrossings(mesh, x, y)).toEqual([]);
+    },
+  }),
+  defineScenario('raised shapes', 'a hidden shape builds nothing', {
+    params: { ...BIN, raisedShapes: [peg({ x: 20, y: 20, hidden: true })] },
+    assert: 'structural',
+    compareWith: { params: BIN, assert: expectSameVolume },
+  }),
+  defineScenario('raised shapes', 'a solid bin leaves its raised shapes as inert data', {
+    params: {
+      ...BIN,
+      style: 'solid',
+      base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+      raisedShapes: [peg({ x: 20, y: 20 })],
+    },
+    assert: 'structural',
+    compareWith: {
+      params: { ...BIN, style: 'solid', base: { ...DEFAULT_BIN_PARAMS.base, solid: true } },
+      assert: expectSameVolume,
+    },
+  }),
+];

@@ -1,6 +1,6 @@
+import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useSettingsStore } from '@/core/store/settings';
-import { useLayoutStore } from '@/core/store/layout';
 import { designId } from '@/core/types';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { useDesignerStore } from '../store/designer';
@@ -22,6 +22,7 @@ import {
   startDesignPreview,
   _resetDesignPreview,
 } from './designPreview';
+import { layoutCommands } from '@/test/layoutCommands';
 
 const workerMesh = (marker: number) => ({
   mesh: {
@@ -36,6 +37,8 @@ const workerMesh = (marker: number) => ({
 
 const { bridge, draftBridge, manager } = vi.hoisted(() => {
   const bridge = {
+    kernel: 'occt-wasm',
+    init: vi.fn(() => Promise.resolve()),
     isDestroyed: false,
     currentRequestId: null as string | null,
     estimateGenerate: vi.fn(),
@@ -44,6 +47,8 @@ const { bridge, draftBridge, manager } = vi.hoisted(() => {
     cancel: vi.fn(),
   };
   const draftBridge = {
+    kernel: 'manifold',
+    init: vi.fn(() => Promise.resolve()),
     isDestroyed: false,
     currentRequestId: null as string | null,
     generateImmediate: vi.fn(),
@@ -149,7 +154,7 @@ describe('design preview', () => {
     bridge.generateSplitPreview.mockResolvedValue({ pieces: [] });
     draftBridge.generateImmediate.mockResolvedValue(workerMesh(2));
     manager.acquirePreview.mockResolvedValue(null);
-    useLayoutStore.getState().setPrintBedSize(256);
+    layoutCommands.setPrintBedSize(256);
     useDesignerStore.setState({
       params: LIVE,
       itemKind: 'bin',
@@ -356,7 +361,7 @@ describe('design preview', () => {
     });
 
     it('waits for the live split pieces when the preview shows pieces', async () => {
-      useLayoutStore.getState().setPrintBedSize(100);
+      layoutCommands.setPrintBedSize(100);
       const big: BinParams = { ...DEFAULT_BIN_PARAMS, width: 6, depth: 2 };
       const piece = {
         col: 0,
@@ -438,8 +443,10 @@ describe('design preview', () => {
     const commands = {
       setCameraPreset: vi.fn(),
       resetView: vi.fn(),
+      fitView: vi.fn(),
       toggleWireframe: vi.fn(),
       toggleXray: vi.fn(),
+      toggleCut: vi.fn(),
       toggleProjection: vi.fn(),
     };
     const view: CanvasView = {
@@ -449,9 +456,11 @@ describe('design preview', () => {
       wireframe: false,
       xray: true,
       activePreset: null,
+      atStart: false,
       lidOffsetMm: 0,
       feetOffsetMm: 0,
       restOffsetMm: 0,
+      cutView: NO_CUT,
     };
 
     it('hands the preview view to the live canvas before it fades, and on discard', async () => {
@@ -563,7 +572,7 @@ describe('design preview', () => {
       startDesignPreview(PROPOSED);
       await vi.waitFor(() => expect(preview()?.generation.status).toBe('complete'));
 
-      useLayoutStore.getState().setPrintBedSize(220);
+      layoutCommands.setPrintBedSize(220);
       await vi.waitFor(() => expect(bridge.generateImmediate).toHaveBeenCalledTimes(2));
     });
 
@@ -585,7 +594,7 @@ describe('design preview', () => {
   });
 
   it('cuts split pieces on the draft path too', async () => {
-    useLayoutStore.getState().setPrintBedSize(100);
+    layoutCommands.setPrintBedSize(100);
     manager.acquirePreview.mockResolvedValue(draftBridge);
     bridge.estimateGenerate.mockResolvedValue(200_000);
     draftBridge.generateSplitPreview.mockResolvedValue({
@@ -632,7 +641,7 @@ describe('design preview', () => {
     });
 
     it('frees the bridge when discarded during its split, and cancels nothing', async () => {
-      useLayoutStore.getState().setPrintBedSize(100);
+      layoutCommands.setPrintBedSize(100);
       const split = deferred<{ pieces: [] }>();
       bridge.generateSplitPreview.mockReturnValueOnce(split.promise);
       startDesignPreview({ ...DEFAULT_BIN_PARAMS, width: 6, depth: 2 });

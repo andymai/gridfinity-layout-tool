@@ -12,13 +12,13 @@
 
 import type { BinParams, Cutout, CutoutDepthMode, CutoutShape } from '@/shared/types/bin';
 import {
-  binDimensions,
   hasDetachableFeet,
   isCradle,
   MAX_CUTOUT_FLOOR_MM,
   MAX_LEANED_CUT_DEPTH_MM,
   resolveCutoutLeanDeg,
 } from '@/shared/types/bin';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask } from './cellMask';
 import { clearedProfile } from './cutoutFit';
@@ -161,6 +161,12 @@ function leanTerms(cutout: DepthCutout): { readonly cos: number; readonly sweep:
   return { cos: Math.cos(lean), sweep };
 }
 
+/** How far below the fill surface a cut of `depth` along the pocket's axis reaches. */
+export function cutoutDropMm(cutout: DepthCutout, depth: number): number {
+  const { cos, sweep } = leanTerms(cutout);
+  return depth * cos + sweep;
+}
+
 /**
  * How far along its axis the worker builds a cutter that is set to `depth`.
  * An upright one stops at the bottom of the fill. A leaning one keeps its full
@@ -273,6 +279,10 @@ export function throughBlockedReason(
   if (params.base.style === 'lid') return 'nesting';
   return null;
 }
+
+/** How far a through cut reaches past the underside, so it never ends on the
+ *  bottom face it is meant to open. */
+export const THROUGH_CUT_MARGIN_MM = 1;
 
 export function isThroughCut(
   cutout: Pick<Cutout, 'groupId' | 'leanDeg' | 'shape' | 'depthMode' | 'cradle'>,

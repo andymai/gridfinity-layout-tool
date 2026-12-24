@@ -24,7 +24,6 @@ import type { ExportFileFormat } from '@/shared/types/bin';
 import { isPreviewShowing, useBaseplatePageStore } from '../store/baseplatePageStore';
 import { buildBaseplateExportPieces } from '../utils/buildBaseplateExportPieces';
 import { baseplateDownload } from '../utils/layoutBaseplateExport';
-import { useBaseplatePlannerBridge } from './useBaseplatePlannerBridge';
 
 interface UseBaseplateExportReturn {
   readonly isExporting: boolean;
@@ -34,13 +33,13 @@ interface UseBaseplateExportReturn {
   readonly exportProgress: { current: number; total: number } | null;
   readonly downloadBaseplate: (
     format: ExportFileFormat,
-    splitEnabled?: boolean
+    splitEnabled?: boolean,
+    marginsOnly?: boolean
   ) => Promise<boolean>;
 }
 
 export function useBaseplateExport(): UseBaseplateExportReturn {
   const t = useTranslation();
-  const offerPlannerBridge = useBaseplatePlannerBridge();
 
   const {
     drawerWidth,
@@ -99,7 +98,7 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
     (hasSingleMesh || hasSplitMeshes) && engineReady && overBedPieceCount === 0 && !previewShowing;
 
   const downloadBaseplate = useCallback(
-    async (format: ExportFileFormat, splitEnabled = true) => {
+    async (format: ExportFileFormat, splitEnabled = true, marginsOnly = false) => {
       primeExportFolder();
       const bridge = getActiveBridge();
       if (!bridge) {
@@ -128,6 +127,7 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
           printBedDepthMm: printBedDepth ?? printBedSize,
           format,
           splitEnabled,
+          marginsOnly,
           fileNameConfig: exportFileNameConfig,
           printSettings: {
             nozzleSizeMm: printSettings.nozzleSizeMm,
@@ -147,7 +147,6 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
           split: pieces.length > 1,
           piece_count: pieces.length,
         });
-        offerPlannerBridge();
 
         if (splitStats) {
           // The unstacked ZIP holds one file per slot (full set), so report the
@@ -198,7 +197,6 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
       printBedDepth,
       exportFileNameConfig,
       setExportProgress,
-      offerPlannerBridge,
     ]
   );
 

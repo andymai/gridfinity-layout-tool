@@ -18,6 +18,7 @@ import {
   spanningTabEligible,
 } from '@/shared/types/bin';
 import {
+  effectiveLabelSocketClearance,
   isLabelPlateIconId,
   isLabelPlateWidthU,
   largestFittingPlateWidthU,
@@ -25,6 +26,9 @@ import {
   LABEL_PLATE_WIDTHS_U,
 } from '@/shared/constants/labelPlates';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import { planCutoutSocketsForParams } from '@/shared/utils/cutoutLabelSocketPlan';
 import { planWallLabelSlots, type WallLabelSlotSide } from './wallLabelSlotPlan';
 
@@ -136,6 +140,21 @@ export function planLabelPlates(input: LabelPlatePlanInput): LabelPlatePlanEntry
 }
 
 /**
+ * The plates that a design offers, in the worker's socket frame and with the
+ * clearance that the worker cuts at this nozzle, so each plate has a socket.
+ */
+export function designLabelPlates(params: BinParams, nozzleSizeMm: number): LabelPlatePlanEntry[] {
+  const { innerW, innerD } = cutoutInterior(params);
+  return planLabelPlates({
+    params,
+    innerWmm: innerW,
+    innerDmm: innerD,
+    wallHeightMm: binDimensions(params).wallHeight,
+    clearanceMm: effectiveLabelSocketClearance(nozzleSizeMm, params.label.plateFitOffset),
+  });
+}
+
+/**
  * The wall slots take the same 1u plate as a click-in socket, so their plates
  * ride in every consumer's set without a second enumeration. `wallHeightMm`
  * is the interior ceiling; the slots open through the collar above it too.
@@ -176,7 +195,8 @@ function planSocketPlates(input: LabelPlatePlanInput): LabelPlatePlanEntry[] {
   if (edges === 'back' || edges === 'both') anchors.push('back');
   if (edges === 'front' || edges === 'both') anchors.push('front');
 
-  const plan = planLabelSockets(compartments, innerWmm, clearanceMm, label.width);
+  const interior = dividedInterior(params, { innerW: innerWmm, innerD: innerDmm });
+  const plan = planLabelSockets(compartments, interior, clearanceMm, label.width);
   const fitAt = (cellD: number): LabelTabFit => ({
     tabDepth: label.depth,
     inset: label.inset ?? 0,
@@ -193,7 +213,7 @@ function planSocketPlates(input: LabelPlatePlanInput): LabelPlatePlanEntry[] {
     const widthU =
       planLabelSockets(
         { cols: 1, rows: 1, thickness: compartments.thickness, cells: [0] },
-        innerWmm,
+        interior,
         clearanceMm,
         label.width
       ).compartments[0]?.plateWidthU ?? null;
@@ -243,18 +263,14 @@ function planSocketPlates(input: LabelPlatePlanInput): LabelPlatePlanEntry[] {
 
 /**
  * Whether label tabs run one per row: the `label.span` feature, or socket mode
- * with no compartment wide enough for a standard plate. `innerWmm` and
- * `clearanceMm` must be the worker's, since the fit decides it.
+ * with no compartment wide enough for a standard plate. `clearanceMm` must be
+ * the worker's, since the fit decides it.
  */
-export function labelTabsSpanRows(
-  params: BinParams,
-  innerWmm: number,
-  clearanceMm: number
-): boolean {
+export function labelTabsSpanRows(params: BinParams, clearanceMm: number): boolean {
   if (params.label.span === true) return true;
   if ((params.label.mode ?? 'text') !== 'socket') return false;
   return (
-    planLabelSockets(params.compartments, innerWmm, clearanceMm, params.label.width)
+    planLabelSockets(params.compartments, dividedInterior(params), clearanceMm, params.label.width)
       .spanningWidthU !== null
   );
 }
@@ -267,7 +283,7 @@ export function labelTabsSpanRows(
  */
 export function planLabelSockets(
   compartments: CompartmentConfig,
-  innerWmm: number,
+  interior: DividedInterior,
   clearanceMm: number,
   widthPercent = 100
 ): LabelSocketPlan {
@@ -286,7 +302,7 @@ export function planLabelSockets(
       if (seen.has(id)) continue;
       seen.add(id);
 
-      const span = compartmentTabXSpan(compartments, id, innerWmm);
+      const span = compartmentTabXSpan(compartments, id, interior);
       if (!span) continue;
       const availableWidthMm = ((span.right - span.left) * widthPercent) / 100;
 
@@ -306,7 +322,7 @@ export function planLabelSockets(
   const anyCompartmentFits = plans.some((p) => p.plateWidthU !== null);
   const spanningWidthU = anyCompartmentFits
     ? null
-    : largestFittingPlateWidthU((innerWmm * widthPercent) / 100, clearanceMm, endsBacked);
+    : largestFittingPlateWidthU((interior.innerW * widthPercent) / 100, clearanceMm, endsBacked);
 
   return {
     compartments: plans,

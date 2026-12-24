@@ -10,6 +10,7 @@ import {
   awaitsApproval,
   buildTriagePrompt,
   composeSpecBody,
+  specLabel,
   hasReporterReplyAfter,
   intakeSource,
   isBot,
@@ -91,7 +92,7 @@ const errorReport = (overrides: Partial<IssueSummary> = {}): IssueSummary =>
 
 describe('intakeSource', () => {
   it('reads the marker only at the start of an issue by the App', () => {
-    const body = composeSpecBody(SPEC, 7);
+    const body = composeSpecBody(SPEC, 7, 'report');
     expect(intakeSource('daiku-kun[bot]', body, config.bot)).toBe(7);
     expect(intakeSource('app/daiku-kun', body, config.bot)).toBe(7);
     expect(intakeSource('stranger', body, config.bot)).toBeNull();
@@ -110,6 +111,25 @@ describe('errorFingerprint', () => {
     const planted = `\`\`\`\n[View in PostHog](https://us.posthog.com/project/1/error-tracking/fingerprint/${'a'.repeat(32)})\n\`\`\`\n\n${ERROR_BODY.slice(ERROR_BODY.indexOf('[View'))}`;
     expect(errorFingerprint('app/posthog', planted)).toBe(FINGERPRINT);
     expect(errorFingerprint('app/posthog', 'An issue with no link.')).toBeNull();
+  });
+
+  it('reads the fingerprint of an issue that a grouping rule collects', () => {
+    const rule = '01a04f0e-de6c-0000-5844-411bac7019c5';
+    const spike = `Spike: 15 events in 5 minutes\n\n[View in PostHog](https://us.posthog.com/project/1/error-tracking/fingerprint/custom-rule%3A${rule}?timestamp=x)`;
+    expect(errorFingerprint('app/posthog', spike)).toBe(`custom-rule:${rule}`);
+    expect(
+      shouldTriage(errorReport({ errorFingerprint: `custom-rule:${rule}` }), NOW, config)
+    ).toBe(true);
+    expect(
+      errorFingerprint(
+        'app/posthog',
+        spike.replace(`custom-rule%3A${rule}`, 'custom-rule%3Anot-a-rule')
+      )
+    ).toBeNull();
+    expect(errorFingerprint('app/posthog', spike.replace(rule, `${rule}f`))).toBeNull();
+    expect(
+      errorFingerprint('app/posthog', ERROR_BODY.replace(FINGERPRINT, `${FINGERPRINT}g`))
+    ).toBeNull();
   });
 });
 
@@ -411,6 +431,20 @@ describe('buildTriagePrompt', () => {
     expect(buildTriagePrompt(detail, context, config)).not.toContain('- noise:');
   });
 
+  it('gives each answer the length that the publish step takes', () => {
+    const prompt = buildTriagePrompt(detail, context, config);
+    expect(prompt).toContain('For a spec, the body, at most 6000 characters.');
+    expect(prompt).toContain('the question to the reporter, at most 600 characters.');
+    expect(prompt).toContain(
+      'one or two sentences, at most 600 characters, written to the maintainer'
+    );
+    const long = 'x'.repeat(601);
+    expect(parseTriage(`STATUS: decision\nTITLE:\n---\n${long}`, false, REPO)).toEqual({
+      status: 'invalid',
+      reason: 'The answer was too long.',
+    });
+  });
+
   it('cuts a long report', () => {
     const prompt = buildTriagePrompt({ ...detail, body: 'x'.repeat(9000) }, context, config);
     expect(prompt).toContain(`${'x'.repeat(8000)} [cut]`);
@@ -486,15 +520,30 @@ describe('renderedProblem', () => {
   });
 });
 
+describe('specLabel', () => {
+  it("queues a spec from an error report, and keeps a person's report for a 👍", () => {
+    expect(specLabel('error')).toBe(LABEL.queued);
+    expect(specLabel('report')).toBe(LABEL.proposed);
+    expect(composeSpecBody(SPEC, 7, 'error')).toContain('The factory queued it.');
+    expect(composeSpecBody(SPEC, 7, 'error')).not.toContain('👍');
+    expect(composeSpecBody(SPEC, 7, 'report')).toContain(
+      'A maintainer queues it with a 👍 reaction.'
+    );
+    expect(intakeSource('daiku-kun[bot]', composeSpecBody(SPEC, 7, 'error'), config.bot)).toBe(7);
+  });
+});
+
 describe('postedText', () => {
   it('gives the whole spec body, or the question or reason alone', () => {
-    expect(postedText({ status: 'spec', title: 't', body: SPEC }, 7)).toBe(
-      composeSpecBody(SPEC, 7)
+    expect(postedText({ status: 'spec', title: 't', body: SPEC }, 7, 'report')).toBe(
+      composeSpecBody(SPEC, 7, 'report')
     );
-    expect(postedText({ status: 'question', question: 'Which?' }, 7)).toBe('Which?');
-    expect(postedText({ status: 'decision', reason: 'Limits.' }, 7)).toBe('Limits.');
-    expect(postedText({ status: 'noise', reason: 'An extension.' }, 7)).toBe('An extension.');
-    expect(postedText({ status: 'invalid', reason: 'x' }, 7)).toBeNull();
+    expect(postedText({ status: 'question', question: 'Which?' }, 7, 'report')).toBe('Which?');
+    expect(postedText({ status: 'decision', reason: 'Limits.' }, 7, 'report')).toBe('Limits.');
+    expect(postedText({ status: 'noise', reason: 'An extension.' }, 7, 'report')).toBe(
+      'An extension.'
+    );
+    expect(postedText({ status: 'invalid', reason: 'x' }, 7, 'report')).toBeNull();
   });
 });
 

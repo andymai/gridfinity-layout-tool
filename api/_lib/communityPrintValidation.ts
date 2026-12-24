@@ -12,7 +12,7 @@
 import { checkText, filterDisplayName } from './contentFilter.js';
 import { isObject, isString, validationError } from './validationUtils.js';
 import { COMMUNITY_PRINTER_OTHER, isCommunityPrinterId } from './communityPrinters.js';
-import { COMMUNITY_AUTHOR_NAME_MAX_LENGTH } from './communityValidation.js';
+import { COMMUNITY_AUTHOR_NAME_MAX_LENGTH, decodedBase64Bytes } from './communityValidation.js';
 
 export const COMMUNITY_PRINT_MATERIALS = ['pla', 'petg', 'abs', 'asa', 'tpu', 'other'] as const;
 export type CommunityPrintMaterial = (typeof COMMUNITY_PRINT_MATERIALS)[number];
@@ -52,11 +52,6 @@ const WEBP_DATA_URL_PREFIX = 'data:image/webp;base64,';
 
 function maxEncodedLength(maxDecodedBytes: number): number {
   return Math.ceil(maxDecodedBytes / 3) * 4 + 4;
-}
-
-function decodedBase64Bytes(base64: string): number {
-  const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
-  return Math.floor((base64.length * 3) / 4) - padding;
 }
 
 /**
@@ -126,7 +121,7 @@ export type CommunityPrintPhotoEntry =
        * the field. It rides the entry rather than a parallel `photoThumbs`
        * array on the wire: the handler rebuilds the photo list on every edit,
        * splicing fresh uploads between kept slots, and a second array ordered
-       * by position is the drift that gotcha 6 in CLAUDE.md is about.
+       * by position can drift from it.
        */
       thumbBase64: string | null;
     }

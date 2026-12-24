@@ -172,9 +172,9 @@ describe('KnifeRestMesh', () => {
     expect(container.querySelector('meshStandardMaterial')?.getAttribute('color')).toBe('#ff0000');
   });
 
-  it('drops the edge overlay in wireframe mode', () => {
+  it('keeps the edge overlay for pictures in wireframe mode', () => {
     seedRest();
     const { container } = render(<KnifeRestMesh color="#ccc" offsetMm={0} wireframe />);
-    expect(container.querySelector('lineSegments')).toBeNull();
+    expect(container.querySelector('lineSegments')?.hasAttribute('userdata')).toBe(true);
   });
 });

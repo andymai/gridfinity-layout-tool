@@ -226,8 +226,6 @@ async function capturePlanner(
 // Designer renders (dev thumbnail route)
 // ---------------------------------------------------------------------------
 
-// Insert x/y are center-origin millimeters (binGenerator translates from the
-// bin center), so the hex grid is laid out symmetrically around (0, 0).
 const BIT_ORGANIZER_PARAMS = {
   width: 3,
   depth: 2,
@@ -239,8 +237,8 @@ const BIT_ORGANIZER_PARAMS = {
       id: `seo-hex-${i}`,
       templateId: null,
       shape: 'hexagon',
-      x: -40 + col * 16,
-      y: -19 + row * 19,
+      x: 17.05 + col * 16,
+      y: 17.05 + row * 19,
       width: 9,
       depth: 9,
       cutDepth: 10,
@@ -697,6 +695,13 @@ const OG_CARDS: OgCard[] = [
     subtitle: 'Plan the layout, print fitted bins for every tool',
     style: 'light',
     inset: 'tool-drawer-layout.png',
+  },
+  {
+    slug: '3d-printed-drawer-organizer',
+    title: '3D Printed Drawer Organizer',
+    subtitle: 'Plan the bins for your own drawer, then print them',
+    style: 'light',
+    inset: 'kitchen-drawer-layout.png',
   },
   {
     slug: 'gridfinity-kitchen-drawer',

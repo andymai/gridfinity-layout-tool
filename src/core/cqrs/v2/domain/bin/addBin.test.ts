@@ -8,16 +8,16 @@
  *    identical output (modulo the freshly-generated BinId).
  *
  * 2. apply() round-trip — applying the event produced by handle() to the
- *    same starting layout must produce the same Layout state as the v1
- *    native execution. This is the core invariant of v2: "the event payload
- *    + apply alone reproduce the mutation."
+ *    same starting layout must give the layout that holds the new bin: the
+ *    event payload and apply alone reproduce the mutation.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { produce } from 'immer';
 import { isOk } from '@/core/result';
 import type { Bin, Layout } from '@/core/types';
-import { binId, layerId, categoryId, heightUnits, gridUnits } from '@/core/types';
+import { binId, designId, layerId, categoryId, heightUnits, gridUnits } from '@/core/types';
+import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { addBin } from './addBin';
 
 function makeLayout(overrides: Partial<Layout> = {}): Layout {
@@ -49,6 +49,18 @@ const validPayload = {
 
 describe('v2 bin.add', () => {
   describe('handle()', () => {
+    it('checks the bin with the overhang that it arrives with', () => {
+      const slanted = {
+        ...validPayload,
+        slant: { angleDeg: 40, side: 'front' as const, endSupport: true },
+      };
+      const overhang = { left: 0, right: 0, front: 5, back: 0 };
+      const add = (payload: Parameters<typeof addBin.handle>[0]): boolean =>
+        isOk(addBin.handle(payload, { aggregate: makeLayout() }));
+      expect(add(slanted)).toBe(false);
+      expect(add({ ...slanted, overhang })).toBe(true);
+    });
+
     it('returns ok with new bin in event payload when placement is valid', () => {
       const layout = makeLayout();
       const result = addBin.handle(validPayload, { aggregate: layout });
@@ -188,6 +200,53 @@ describe('v2 bin.add', () => {
       expect(isOk(result)).toBe(true);
       if (!isOk(result)) return;
       expect(result.value.event.payload.bin).not.toHaveProperty('items');
+    });
+  });
+
+  describe("a linked design's shape", () => {
+    const L = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const inNotch: Bin = {
+      ...validPayload,
+      id: binId('notch'),
+      x: gridUnits(1),
+      y: gridUnits(1),
+      width: gridUnits(1),
+      depth: gridUnits(1),
+      height: heightUnits(3),
+    };
+    const linked = { ...validPayload, width: 2, depth: 2, linkedDesignId: 'd_l' };
+
+    afterEach(() => registerLinkedSlantResolver(null));
+
+    it("places a linked bin by its design's shape, around a bin in its empty cells", () => {
+      registerLinkedSlantResolver((id) => (id === designId('d_l') ? { cellMask: L } : undefined));
+      const result = addBin.handle(linked, { aggregate: makeLayout({ bins: [inNotch] }) });
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+      expect(result.value.event.payload.bin.cellMask).toEqual(L);
+    });
+
+    it('keeps the rest beside a shaped knife block a rectangle', () => {
+      registerLinkedSlantResolver((id) => (id === designId('d_l') ? { cellMask: L } : undefined));
+      const rest = { ...linked, pairId: 'p_1', pairRole: 'rest' as const };
+      const result = addBin.handle(rest, { aggregate: makeLayout() });
+      expect(isOk(result) && result.value.event.payload.bin.cellMask).toBeUndefined();
+      expect(isOk(addBin.handle(rest, { aggregate: makeLayout({ bins: [inNotch] }) }))).toBe(false);
+    });
+
+    it('takes the full rectangle for a design that the registry does not know', () => {
+      registerLinkedSlantResolver(() => undefined);
+      expect(addBin.handle(linked, { aggregate: makeLayout({ bins: [inNotch] }) }).ok).toBe(false);
+    });
+
+    it('keeps a half turn', () => {
+      registerLinkedSlantResolver((id) => (id === designId('d_l') ? { cellMask: L } : undefined));
+      const result = addBin.handle({ ...linked, halfTurned: true }, { aggregate: makeLayout() });
+      expect(isOk(result) && result.value.event.payload.bin.halfTurned).toBe(true);
     });
   });
 });

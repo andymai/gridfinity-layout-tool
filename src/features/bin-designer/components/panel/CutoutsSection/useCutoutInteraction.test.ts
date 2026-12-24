@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type { Cutout } from '@/features/bin-designer/types';
+import type { InteractionMode } from './cutoutInteractionTypes';
 import { useCutoutInteraction } from './useCutoutInteraction';
 import { useCutoutSelection } from '@/features/bin-designer/store';
 import { showsEmptyBoardHint } from './cutoutSectionVisibility';
@@ -66,6 +67,40 @@ describe('useCutoutInteraction', () => {
     act(() => result.current.setMode({ type: 'idle' }));
     rerender({ cutouts: defaultCutouts });
     expect(result.current.mode).toEqual({ type: 'idle' });
+  });
+
+  describe('a selection that the 3D view asks for', () => {
+    it('is taken as the editor opens, and only once', () => {
+      useCutoutSelection.getState().requestSelection(['b'], []);
+      const first = renderHook(() => useCutoutInteraction(defaultOpts));
+      expect([...first.result.current.selection]).toEqual(['b']);
+      first.unmount();
+      const second = renderHook(() => useCutoutInteraction(defaultOpts));
+      expect(second.result.current.selection.size).toBe(0);
+    });
+
+    it('ends a tool in use, so that it works on nothing else', () => {
+      const { result } = renderHook(() => useCutoutInteraction(defaultOpts));
+      const tools: InteractionMode[] = [
+        { type: 'vertex-editing', cutoutId: 'a', ring: 0, selectedPointIndex: 0, dragTarget: null },
+        { type: 'placing', shape: 'circle' },
+      ];
+      for (const tool of tools) {
+        act(() => result.current.setMode(tool));
+        act(() => useCutoutSelection.getState().requestSelection(['b'], []));
+        expect(result.current.mode).toEqual({ type: 'idle' });
+        expect([...result.current.selection]).toEqual(['b']);
+      }
+    });
+
+    it('replaces the selection of an open editor, inside the groups it is in', () => {
+      const { result } = renderHook(() => useCutoutInteraction(defaultOpts));
+      act(() => result.current.selectCutout('a', false));
+      act(() => useCutoutSelection.getState().requestSelection(['b', 'c'], ['set']));
+      expect([...result.current.selection]).toEqual(['b', 'c']);
+      expect(useCutoutSelection.getState().groupContext).toEqual(['set']);
+      act(() => useCutoutSelection.getState().setGroupContext([]));
+    });
   });
 
   describe('selectCutout', () => {
@@ -938,6 +973,54 @@ describe('useCutoutInteraction', () => {
       drawLine(result, { x: 20.2, y: 0.2 });
       expect(onSplitLine).not.toHaveBeenCalled();
       expect(result.current.mode).toEqual({ type: 'ruler-ready', splitId: 'a' });
+    });
+  });
+
+  describe('a board that refuses the new shape', () => {
+    const refusing = () => {
+      const onAddRefused = vi.fn();
+      const hook = renderHook(() =>
+        useCutoutInteraction({
+          ...defaultOpts,
+          cutouts: [],
+          onAdd: vi.fn(() => false),
+          onAddRefused,
+        })
+      );
+      return { result: hook.result, onAddRefused };
+    };
+
+    it('reports a refused click placement and selects nothing', () => {
+      const { result, onAddRefused } = refusing();
+      act(() =>
+        result.current.setMode({
+          type: 'pending-place',
+          shape: 'circle',
+          startMmX: 20,
+          startMmY: 20,
+        })
+      );
+      act(() => result.current.handlePointerUp());
+      expect(onAddRefused).toHaveBeenCalledTimes(1);
+      expect(result.current.selection.size).toBe(0);
+      expect(result.current.mode).toEqual({ type: 'idle' });
+    });
+
+    it('reports a refused drag draw and selects nothing', () => {
+      const { result, onAddRefused } = refusing();
+      act(() =>
+        result.current.setMode({
+          type: 'pending-place',
+          shape: 'rectangle',
+          startMmX: 10,
+          startMmY: 10,
+        })
+      );
+      act(() => result.current.handlePointerMove(15, 15));
+      act(() => result.current.handlePointerMove(30, 25));
+      act(() => result.current.handlePointerUp());
+      expect(onAddRefused).toHaveBeenCalledTimes(1);
+      expect(result.current.selection.size).toBe(0);
     });
   });
 });

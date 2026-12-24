@@ -26,16 +26,15 @@ import { trackToolConverted } from '@/shared/analytics/posthog';
 import { FORMAT_MIME_TYPES, FORMAT_EXTENSIONS } from '@/shared/generation/exportUtils';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
-import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { buildLabelPlateColorConfig } from '@/features/bin-designer/utils/labelPlateColors';
 import {
-  effectiveLabelSocketClearance,
+  LABEL_PLATE_V1_CHANNELS,
   labelPlateTextMode,
   snapTextDepthToLayers,
 } from '@/shared/constants/labelPlates';
 
 export { snapTextDepthToLayers } from '@/shared/constants/labelPlates';
-import { planLabelPlates } from '@/shared/utils/labelSocketPlan';
+import { designLabelPlates } from '@/shared/utils/labelSocketPlan';
 import type { LabelPlatePlanEntry } from '@/shared/utils/labelSocketPlan';
 import type { LabelPlateExportOptions, LabelPlateExportSpec } from '@/shared/generation/bridge';
 import type { ExportFileFormat } from '@/shared/types/bin';
@@ -52,10 +51,9 @@ interface UseLabelPlateExportReturn {
 
 export function useLabelPlateExport(): UseLabelPlateExportReturn {
   const t = useTranslation();
-  const { params, label, textDefaults } = useDesignerStore(
+  const { params, textDefaults } = useDesignerStore(
     useShallow((s) => ({
       params: s.params,
-      label: s.params.label,
       textDefaults: s.params.textDefaults,
     }))
   );
@@ -65,22 +63,7 @@ export function useLabelPlateExport(): UseLabelPlateExportReturn {
 
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
 
-  const plates = useMemo(() => {
-    // Expanded interior, matching the worker's socket frame (see
-    // `useCutoutSocketPlan`).
-    const { innerW, innerD } = cutoutInterior(params);
-    const { wallHeight } = binDimensions(params);
-    // Same nozzle-scaled clearance the worker cuts with, so the widths planned
-    // here match the sockets — never offer a plate the widened pocket rejects.
-    const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, label.plateFitOffset);
-    return planLabelPlates({
-      params,
-      innerWmm: innerW,
-      innerDmm: innerD,
-      wallHeightMm: wallHeight,
-      clearanceMm,
-    });
-  }, [params, label, nozzleSizeMm]);
+  const plates = useMemo(() => designLabelPlates(params, nozzleSizeMm), [params, nozzleSizeMm]);
 
   const buildRequest = useCallback((): {
     specs: LabelPlateExportSpec[];
@@ -93,7 +76,7 @@ export function useLabelPlateExport(): UseLabelPlateExportReturn {
         textMode: labelPlateTextMode(textDefaults.mode),
         textDepthMm: snapTextDepthToLayers(textDefaults.depth, layerHeightMm),
         textDefaults,
-        v1Channels: true,
+        v1Channels: LABEL_PLATE_V1_CHANNELS,
       },
     };
   }, [plates, textDefaults]);

@@ -1,15 +1,12 @@
 import { produce } from 'immer';
 import type { Draft } from 'immer';
 import * as z from 'zod';
-import { CATEGORY_COLOR_PALETTE, STAGING_ID } from '@/core/constants';
+import { CATEGORY_COLOR_PALETTE, CONSTRAINTS, STAGING_ID, isFractional } from '@/core/constants';
 import { err, isErr, isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
-import { designId, effectiveGridUnitMmY } from '@/core/types';
-import type { Bin, Layout } from '@/core/types';
+import { effectiveGridUnitMmY } from '@/core/types';
+import type { Layout } from '@/core/types';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
-import { linkedDesignFacts } from '@/shared/utils/placedSlant';
-import { hasDesignSize } from '@/shared/utils/placementTurn';
-import { canPlaceBin } from '@/shared/utils/validation';
 import { getCommandSchema } from '../validation/schemas';
 import type { CommandType } from '../commands';
 import type { CommandDefShape, HandleCtx } from '../v2/types';
@@ -17,11 +14,18 @@ import { addBin } from '../v2/domain/bin/addBin';
 import { deleteBin } from '../v2/domain/bin/deleteBin';
 import { moveBinFromStaging } from '../v2/domain/bin/moveBinFromStaging';
 import { moveBinToStaging } from '../v2/domain/bin/moveBinToStaging';
-import { updateBin } from '../v2/domain/bin/updateBin';
+import { updateBin, violatesLock } from '../v2/domain/bin/updateBin';
 import { addCategory } from '../v2/domain/category/addCategory';
 import { addLayer } from '../v2/domain/layer/addLayer';
+import { setDrawerOutline } from '../v2/domain/drawer/setDrawerOutline';
 import { updateDrawer } from '../v2/domain/drawer/updateDrawer';
+import { setLowProfileBase } from '@/core/cqrs/v2/domain/layout/setLowProfileBase';
+import { setPrintBedSize } from '@/core/cqrs/v2/domain/layout/setPrintBedSize';
 import { changeSetSchema } from './schema';
+import { linkProblem } from './linkStep';
+import { marginEditOf, marginShapeProblem, marginUpdates } from './marginStep';
+import { planOutline, sameOutline } from './outlineStep';
+import { heldUpright, slantRefusal, type SlantRun } from './slantStep';
 import type { ChangeOp, ChangeSet, EntityRef } from './schema';
 
 type EventOf<D extends { apply: (event: never, draft: never) => void }> = Parameters<D['apply']>[0];
@@ -35,7 +39,10 @@ export type ChangeSetEvent =
   | EventOf<typeof moveBinFromStaging>
   | EventOf<typeof addCategory>
   | EventOf<typeof addLayer>
-  | EventOf<typeof updateDrawer>;
+  | EventOf<typeof updateDrawer>
+  | EventOf<typeof setDrawerOutline>
+  | EventOf<typeof setLowProfileBase>
+  | EventOf<typeof setPrintBedSize>;
 
 export interface ChangeSetFailure {
   readonly opIndex: number;
@@ -45,7 +52,10 @@ export interface ChangeSetFailure {
 }
 
 /** What the bus gives a command beside the layout. */
-export type ChangeSetEnv = Pick<HandleCtx<'layout'>, 'defaultLayerHeight'>;
+export type ChangeSetEnv = Pick<HandleCtx<'layout'>, 'defaultLayerHeight'> & {
+  /** The caller can send setDrawerOutline, which MCP edits and change links cannot. */
+  readonly drawerShapes?: boolean;
+};
 
 export interface SimulatedChangeSet {
   readonly layout: Layout;
@@ -54,6 +64,11 @@ export interface SimulatedChangeSet {
 }
 
 type RefKind = 'bin' | 'layer' | 'category';
+
+const SIZE_LOCKED =
+  'The size of this bin is locked. If the reader wants it resized, give locked: false in the same set as the new size.';
+const LOCK_AFTER_RESIZE =
+  'A bin that locks in this op keeps its size. Resize it with locked: false, then lock it with a later updateBin.';
 
 const round = (mm: number): number => Math.round(mm * 100) / 100;
 
@@ -64,33 +79,6 @@ function describeError(error: unknown): string {
     if (typeof message === 'string') return message;
   }
   return String(error);
-}
-
-/**
- * Why the bin cannot be the design, or null when it can. The command links a
- * bin to any id, because the editor asks about a size that differs after it
- * links. A change set has no later question, so it links only what prints
- * right as it is.
- *
- * `before` is the layout without this update. `canPlaceBin` passes each
- * problem that the bin has already in the layout that it reads, so the layout
- * with the link in it would pass every problem of the link.
- */
-function linkProblem(design: string, bin: Bin, before: Layout): string | null {
-  const facts = linkedDesignFacts(designId(design));
-  if (facts === undefined) {
-    return `No saved design has the id "${design}". list_my_designs gives the ids.`;
-  }
-  const { width, depth, height } = facts;
-  if (width === undefined || depth === undefined || height === undefined) {
-    return `"${design}" is not a bin design with a size, so no bin links to it here.`;
-  }
-  if (!hasDesignSize(bin, facts)) {
-    return `The design is ${width} x ${depth} x ${height}, and the bin is ${bin.width} x ${bin.depth} x ${bin.height}. Set width, depth and height in this updateBin to the size of the design, or name a design of the size of the bin.`;
-  }
-  if (bin.layerId === STAGING_ID) return null;
-  const placed = canPlaceBin(bin, bin.layerId, before, bin.id);
-  return placed.valid ? null : `The bin has no room for this design where it is: ${placed.reason}.`;
 }
 
 /**
@@ -160,12 +148,26 @@ export function applyChangeSetEvents(
       case 'drawer.updated':
         updateDrawer.apply(event, draft);
         break;
+      case 'drawer.outlineSet':
+        setDrawerOutline.apply(event, draft);
+        break;
+      case 'layout.lowProfileBaseSet':
+        setLowProfileBase.apply(event, draft);
+        break;
+      case 'layout.printBedSizeSet':
+        setPrintBedSize.apply(event, draft);
+        break;
       default: {
         const _exhaustive: never = event;
         throw new Error(`change set: unknown event ${JSON.stringify(_exhaustive)}`);
       }
     }
   }
+}
+
+// An example in the range that setGridSize takes.
+function halfSizeExample(size: number): number {
+  return size + 0.5 <= CONSTRAINTS.GRID_MAX ? size + 0.5 : size - 0.5;
 }
 
 /**
@@ -233,7 +235,9 @@ export function simulateChangeSet(
 
     const pushedOut = (drawerStep: Step): string | null => {
       const pushed =
-        isOk(drawerStep) && drawerStep.value.event.type === 'drawer.updated'
+        isOk(drawerStep) &&
+        (drawerStep.value.event.type === 'drawer.updated' ||
+          drawerStep.value.event.type === 'drawer.outlineSet')
           ? drawerStep.value.event.payload.displacedBinIds.filter((id) => placed.has(id))
           : [];
       if (pushed.length === 0) return null;
@@ -283,32 +287,71 @@ export function simulateChangeSet(
       case 'updateBin': {
         const bin = resolve(op.bin, 'bin');
         if (isErr(bin)) return fail(bin.error);
-        const { category: categoryRef, items: names, design, ...fields } = op.set;
+        const {
+          category: categoryRef,
+          items: names,
+          design,
+          extendToMargin,
+          marginTaper,
+          ...fields
+        } = op.set;
         const category = categoryRef ? resolve(categoryRef, 'category') : ok(undefined);
         if (isErr(category)) return fail(category.error);
+        const updates = {
+          ...fields,
+          ...(category.value !== undefined ? { category: category.value } : {}),
+          ...(names !== undefined ? { items: toItems(names) } : {}),
+          ...(design !== undefined ? { linkedDesignId: design } : {}),
+        };
+        const edit = marginEditOf({ extendToMargin, marginTaper });
+        let margin = {};
+        if (edit !== null) {
+          const patch = marginUpdates(current, bin.value, updates, edit);
+          if (isErr(patch)) return fail(patch.error);
+          margin = patch.value;
+        }
         step = runStep(
           updateBin,
-          {
-            id: bin.value,
-            updates: {
-              ...fields,
-              ...(category.value !== undefined ? { category: category.value } : {}),
-              ...(names !== undefined ? { items: toItems(names) } : {}),
-              ...(design !== undefined ? { linkedDesignId: design } : {}),
-            },
-          },
+          { id: bin.value, updates: { ...updates, ...margin } },
           current,
           env
         );
+        const stored = current.bins.find((b) => b.id === bin.value);
+        if (isErr(step) && stored !== undefined && violatesLock(stored, updates)) {
+          return fail(fields.locked === true ? LOCK_AFTER_RESIZE : SIZE_LOCKED);
+        }
+        const link = design === null ? undefined : (design ?? linked.get(bin.value));
+        const after = (next: Layout, before: Layout): string | null => {
+          const updated = next.bins.find((b) => b.id === bin.value);
+          if (updated === undefined) return null;
+          return (
+            (fields.slant ? heldUpright(next, bin.value) : null) ??
+            (edit === null ? null : marginShapeProblem(updated, edit)) ??
+            (link === undefined ? null : linkProblem(link, updated, before))
+          );
+        };
+        if (isErr(step) && fields.slant) {
+          const rest = { ...updates, ...margin };
+          const run: SlantRun = (slant, on) => {
+            const next = runStep(
+              updateBin,
+              { id: bin.value, updates: { ...rest, slant } },
+              on,
+              env
+            );
+            return isOk(next) ? next.value.layout : null;
+          };
+          const checks = (next: Layout, on: Layout): boolean => after(next, on) === null;
+          const problem = slantRefusal(current, bin.value, fields.slant, run, checks);
+          if (problem !== null) return fail(problem);
+        }
+        if (isOk(step)) {
+          const problem = after(step.value.layout, current);
+          if (problem !== null) return fail(problem);
+        }
         if (fields.width !== undefined || fields.depth !== undefined) moved = bin.value;
         if (design === null) linked.delete(bin.value);
         else if (design !== undefined) linked.set(bin.value, design);
-        const link = linked.get(bin.value);
-        if (isOk(step) && link !== undefined) {
-          const updated = step.value.layout.bins.find((b) => b.id === bin.value);
-          const problem = updated ? linkProblem(link, updated, current) : null;
-          if (problem !== null) return fail(problem);
-        }
         break;
       }
       case 'moveBin': {
@@ -366,13 +409,39 @@ export function simulateChangeSet(
         const landed = isOk(step) ? step.value.layout.drawer : null;
         if (landed !== null && (landed.width !== op.width || landed.depth !== op.depth)) {
           return fail(
-            `The drawer has a custom shape that needs a grid of at least ${landed.width} x ${landed.depth}. Ask the reader to edit the shape first, or give a grid at least that size.`
+            `The drawer has a custom shape that needs a grid of at least ${landed.width} x ${landed.depth}. Ask the reader to edit the shape in the app first, or give a grid at least that size.${env.drawerShapes === true ? ' To replace the shape too, use setDrawerOutline with points null first, then setGridSize, then setDrawerOutline with the new shape, all in one set.' : ''}`
           );
         }
         const pushed = pushedOut(step);
         if (pushed !== null) {
           return fail(
             `The new grid leaves out ${pushed}, which an earlier op in this set placed or sized. Put setGridSize before the ops that place or size bins, so that each bin lands inside the new grid.`
+          );
+        }
+        break;
+      }
+      case 'setDrawerOutline': {
+        const plan = planOutline(current, op.points);
+        if (isErr(plan)) return fail(plan.error);
+        const { outline, measuredMm } = plan.value;
+        if (measuredMm !== undefined) {
+          const measured = runStep(updateDrawer, { measuredMm }, current, env);
+          if (isErr(measured)) return fail(measured.error);
+          current = measured.value.layout;
+          events.push(measured.value.event);
+        }
+        step = runStep(setDrawerOutline, { outline }, current, env);
+        if (isOk(step) && sameOutline(step.value.layout, current)) {
+          return fail(
+            current.drawer.outline === undefined
+              ? 'The drawer is this rectangle already. Leave this op out.'
+              : 'The drawer has this shape already. Leave this op out.'
+          );
+        }
+        const pushed = pushedOut(step);
+        if (pushed !== null) {
+          return fail(
+            `The drawer shape leaves out ${pushed}, which an earlier op in this set placed or sized. Put setDrawerOutline before the ops that place or size bins, so that each bin lands inside the shape.`
           );
         }
         break;
@@ -427,6 +496,58 @@ export function simulateChangeSet(
             `The grid shift leaves out ${pushed}, which an earlier op in this set placed or sized. Put setGridShift before the ops that place or size bins, so that each bin lands inside the shifted grid.`
           );
         }
+        break;
+      }
+      case 'setHalfUnitEdge': {
+        const { drawer } = current;
+        if (op.column !== undefined && !isFractional(drawer.width)) {
+          return fail(
+            `The grid is ${drawer.width} units wide, a whole number, so it has no half column. A width that ends in a half unit, such as ${halfSizeExample(drawer.width)}, has one: put setGridSize first.`
+          );
+        }
+        if (op.row !== undefined && !isFractional(drawer.depth)) {
+          return fail(
+            `The grid is ${drawer.depth} units deep, a whole number, so it has no half row. A depth that ends in a half unit, such as ${halfSizeExample(drawer.depth)}, has one: put setGridSize first.`
+          );
+        }
+        const edgeX = op.column === undefined ? undefined : op.column === 'left' ? 'start' : 'end';
+        const edgeY = op.row === undefined ? undefined : op.row === 'front' ? 'start' : 'end';
+        const moves =
+          (edgeX !== undefined && edgeX !== (drawer.fractionalEdgeX ?? 'end')) ||
+          (edgeY !== undefined && edgeY !== (drawer.fractionalEdgeY ?? 'end'));
+        if (!moves) continue;
+        step = runStep(
+          updateDrawer,
+          {
+            ...(edgeX !== undefined ? { fractionalEdgeX: edgeX } : {}),
+            ...(edgeY !== undefined ? { fractionalEdgeY: edgeY } : {}),
+          },
+          current,
+          env
+        );
+        const pushed = pushedOut(step);
+        if (pushed !== null) {
+          return fail(
+            `The move of the half unit leaves out ${pushed}, which an earlier op in this set placed or sized. Put setHalfUnitEdge before the ops that place or size bins, so that each bin lands inside the drawer shape.`
+          );
+        }
+        break;
+      }
+      case 'setLowProfileBase': {
+        if ((current.lowProfileBase === true) === op.enabled) continue;
+        step = runStep(setLowProfileBase, { enabled: op.enabled }, current, env);
+        break;
+      }
+      case 'setPrintBed': {
+        const depth = op.depth === undefined || op.depth === op.width ? undefined : op.depth;
+        const currentDepth = current.printBedDepth ?? current.printBedSize;
+        if (current.printBedSize === op.width && currentDepth === (depth ?? op.width)) continue;
+        step = runStep(
+          setPrintBedSize,
+          depth === undefined ? { size: op.width } : { size: op.width, depth },
+          current,
+          env
+        );
         break;
       }
       default: {

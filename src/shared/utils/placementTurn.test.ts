@@ -49,6 +49,11 @@ describe('canHalfTurn', () => {
     expect(canHalfTurn({ ...linked, linkedDesignId: undefined })).toBe(false);
   });
 
+  it('is true for a custom shape with no design, which looks different turned round', () => {
+    const cellMask = { cols: 4, rows: 2, cells: [1, 1, 1, 1, 1, 1, 1, 0] as (0 | 1)[] };
+    expect(canHalfTurn({ ...linked, linkedDesignId: undefined, cellMask })).toBe(true);
+  });
+
   it('is false for half of a pair, which stands where its partner needs it', () => {
     expect(canHalfTurn({ ...linked, pairId: 'p1' })).toBe(false);
   });
@@ -87,10 +92,21 @@ describe('placedSideInDesign', () => {
 
 describe('overhangInDesign', () => {
   const overhang = { left: 1, right: 2, front: 3, back: 4, enabled: true, feet: true };
+  const LONG = { width: 2, depth: 1 };
+  const ASIS = { width: gridUnits(2), depth: gridUnits(1) };
+  const TURNED = { width: gridUnits(1), depth: gridUnits(2) };
+
+  // Counterclockwise, the design's right faces the drawer's back.
+  it('takes each side to the design side that faces it on a quarter-turned bin', () => {
+    const turned = overhangInDesign(overhang, TURNED, LONG);
+    expect(turned).toMatchObject({ right: 4, back: 1, left: 3, front: 2, feet: true });
+    const both = overhangInDesign(overhang, { ...TURNED, halfTurned: true }, LONG);
+    expect(both).toMatchObject({ left: 4, front: 1, right: 3, back: 2 });
+  });
 
   it('leaves an overhang alone on a bin that has not half turned', () => {
-    expect(overhangInDesign(overhang, {})).toBe(overhang);
-    expect(overhangInDesign(overhang, { halfTurned: false })).toBe(overhang);
+    expect(overhangInDesign(overhang, ASIS, LONG)).toBe(overhang);
+    expect(overhangInDesign(overhang, { ...ASIS, halfTurned: false }, LONG)).toBe(overhang);
   });
 
   it('takes a taper round with the overhang it belongs to', () => {
@@ -102,7 +118,9 @@ describe('overhangInDesign', () => {
       front: 0,
       back: 1,
     };
-    expect(overhangInDesign({ ...overhang, taper }, { halfTurned: true }).taper).toEqual({
+    expect(
+      overhangInDesign({ ...overhang, taper }, { ...ASIS, halfTurned: true }, LONG).taper
+    ).toEqual({
       profile: 'chamfer',
       bandHeight: 8,
       left: 0,
@@ -122,7 +140,9 @@ describe('overhangInDesign', () => {
       back: 0,
       angleDeg: { left: 5, right: 0, front: 1, back: 0 },
     };
-    expect(overhangInDesign({ ...overhang, taper }, { halfTurned: true }).taper?.angleDeg).toEqual({
+    expect(
+      overhangInDesign({ ...overhang, taper }, { ...ASIS, halfTurned: true }, LONG).taper?.angleDeg
+    ).toEqual({
       left: 0,
       right: 5,
       front: 0,
@@ -131,7 +151,7 @@ describe('overhangInDesign', () => {
   });
 
   it('swaps opposite sides on a half-turned bin and keeps the rest', () => {
-    expect(overhangInDesign(overhang, { halfTurned: true })).toEqual({
+    expect(overhangInDesign(overhang, { ...ASIS, halfTurned: true }, LONG)).toEqual({
       left: 2,
       right: 1,
       front: 4,

@@ -1,7 +1,10 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { answerReplies, answerSegments, docsPath, plainAnswer, replyQuestion } from './render';
 import type { ShowMe } from './render';
-import { timeLimitMs } from '@/test/timeLimit';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 const isCapture = (id: string): boolean => id.startsWith('shot');
 const html = (text: string, streaming = false): string =>
@@ -52,6 +55,13 @@ describe('answerSegments', () => {
     expect(out).not.toContain('<img');
   });
 
+  it('links a docs page that the answer names by its page map path', () => {
+    expect(html('See [Print bed](/baseplates/splitting#set-your-print-bed-size).')).toContain(
+      '<a href="/docs/baseplates/splitting#set-your-print-bed-size" data-docs-link>Print bed</a>'
+    );
+    expect(html('Open [Bins](/designer).')).not.toContain('<a');
+  });
+
   it('cuts the answer at each known capture, and keeps at most two', () => {
     const text =
       'One.\n\n[[capture:shot-a]]\n\nTwo.\n[[capture:other]]\n[[capture:shot-b]]\n[[capture:shot-c]]';
@@ -72,6 +82,37 @@ describe('docsPath', () => {
     expect(docsPath('/docs/a#b')).toBe('/docs/a#b');
     expect(docsPath('https://gridfinitylayouttool.com/designer')).toBeNull();
     expect(docsPath('/docsx')).toBeNull();
+  });
+
+  it('links a docs page path that has no /docs, as the page map names it', () => {
+    expect(docsPath('/baseplates/splitting#set-your-print-bed-size')).toBe(
+      '/docs/baseplates/splitting#set-your-print-bed-size'
+    );
+    expect(docsPath('https://gridfinitylayouttool.com/cutouts/basics')).toBe(
+      '/docs/cutouts/basics'
+    );
+    expect(docsPath('/designer/lids')).toBe('/docs/designer/lids');
+  });
+
+  it('leaves the app routes and other site pages alone', () => {
+    expect(docsPath('/designer')).toBeNull();
+    expect(docsPath('/designer?id=abc')).toBeNull();
+    expect(docsPath('/baseplate')).toBeNull();
+    expect(docsPath('/gridfinity-sizes')).toBeNull();
+    expect(docsPath('/concepts')).toBeNull();
+    expect(docsPath('/l/abc/def')).toBeNull();
+  });
+
+  it('knows every docs folder that holds a page', () => {
+    const docs = fileURLToPath(new URL('../../../apps/docs', import.meta.url));
+    const folders = readdirSync(docs, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+      .map((entry) => entry.name)
+      .filter((name) => readdirSync(join(docs, name)).some((file) => file.endsWith('.md')));
+    expect(folders.length).toBeGreaterThan(5);
+    for (const folder of folders) {
+      expect(docsPath(`/${folder}/page`), folder).toBe(`/docs/${folder}/page`);
+    }
   });
 });
 
@@ -125,9 +166,9 @@ describe('quick replies', () => {
   });
 
   it('reads a long run of spaces in a line at once', () => {
-    const start = performance.now();
+    const start = cpuTimeMs();
     expect(answerReplies(`${' '.repeat(100_000)}x`)).toEqual([]);
-    expect(performance.now() - start).toBeLessThan(timeLimitMs(200));
+    expect(cpuTimeMs() - start).toBeLessThan(timeBudget(200));
   });
 
   it('hides a reply line while it streams, in a list or with a bracket', () => {

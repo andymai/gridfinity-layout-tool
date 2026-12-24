@@ -1,6 +1,7 @@
-import type { Bin, BinId, GridUnits, Layout, LayerId, CategoryId, Rect } from '@/core/types';
+import type { Bin, BinId, GridUnits, Layout, LayerId, CategoryId } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { generateBinId, CONSTRAINTS, STAGING_ID } from '@/core/constants';
+import { footprintRects, isShapedFootprint, type FootprintRect } from './binShape';
 import { footprintsOverlap } from './collision';
 import { slantZone } from './placedSlant';
 import type { RestingBin } from './restingStack';
@@ -47,11 +48,7 @@ export function createFootprintCellSet(
   // Add cells from existing bins on this layer
   for (const bin of bins) {
     if (bin.layerId !== layerId) continue;
-    for (let bx: number = bin.x; bx < bin.x + bin.width; bx += step) {
-      for (let by: number = bin.y; by < bin.y + bin.depth; by += step) {
-        occupied.add(`${bx},${by}`);
-      }
-    }
+    for (const key of binCells(bin, step, layout.drawer)) occupied.add(key);
   }
 
   // An end support holds its cells on its own layer; a slanted bin and its
@@ -69,7 +66,7 @@ export function createFootprintCellSet(
 // A support's length comes from stored heights and unit sizes, which nothing
 // bounds, so the walk stays inside the drawer.
 function addCoveredCells(
-  rect: Rect,
+  rect: FootprintRect,
   step: number,
   drawer: Pick<Layout['drawer'], 'width' | 'depth'>,
   into: Set<string>
@@ -81,6 +78,26 @@ function addCoveredCells(
   for (let bx = x0; bx < x1; bx += step) {
     for (let by = y0; by < y1; by += step) into.add(`${bx},${by}`);
   }
+}
+
+/**
+ * The cells a bin takes. A custom shape takes every cell that one of its own
+ * cells reaches into, and leaves the rest free.
+ */
+function binCells(
+  bin: Bin,
+  step: number,
+  drawer: Pick<Layout['drawer'], 'width' | 'depth'>
+): Iterable<string> {
+  const cells = new Set<string>();
+  if (isShapedFootprint(bin)) {
+    for (const rect of footprintRects(bin)) addCoveredCells(rect, step, drawer, cells);
+    return cells;
+  }
+  for (let bx: number = bin.x; bx < bin.x + bin.width; bx += step) {
+    for (let by: number = bin.y; by < bin.y + bin.depth; by += step) cells.add(`${bx},${by}`);
+  }
+  return cells;
 }
 
 /**
@@ -119,15 +136,12 @@ function lowerTops(
     const rest = stack.bins.get(bin.id);
     if (!rest) continue;
     const solid = rest.stackTop <= rest.materialTop + HEIGHT_EPSILON;
-    for (let bx: number = bin.x; bx < bin.x + bin.width; bx += step) {
-      for (let by: number = bin.y; by < bin.y + bin.depth; by += step) {
-        const key = `${bx},${by}`;
-        const prev = tops.get(key);
-        if (!prev || rest.stackTop > prev.height + HEIGHT_EPSILON) {
-          tops.set(key, { height: rest.stackTop, solid });
-        } else if (Math.abs(rest.stackTop - prev.height) <= HEIGHT_EPSILON && solid) {
-          prev.solid = true;
-        }
+    for (const key of binCells(bin, step, layout.drawer)) {
+      const prev = tops.get(key);
+      if (!prev || rest.stackTop > prev.height + HEIGHT_EPSILON) {
+        tops.set(key, { height: rest.stackTop, solid });
+      } else if (Math.abs(rest.stackTop - prev.height) <= HEIGHT_EPSILON && solid) {
+        prev.solid = true;
       }
     }
   }

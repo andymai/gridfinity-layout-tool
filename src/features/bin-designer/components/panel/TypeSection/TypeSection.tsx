@@ -193,9 +193,24 @@ export function TypeSection() {
                 size: state.stemWarning.fontSizeMm.toFixed(1),
               })}
             </p>
-            <Button size="sm" variant="secondary" onClick={handlers.fixStem}>
-              {t(`binDesigner.type.stemFix.${state.stemFixAction}`)}
-            </Button>
+            {state.stemFixAction === null ? (
+              <p className="text-label leading-relaxed">
+                {state.stemOtherCaptionFull
+                  ? t('binDesigner.type.stemNoRoomOther')
+                  : t('binDesigner.type.stemNoRoom')}
+              </p>
+            ) : (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={state.stemFixDisabled}
+                onClick={handlers.fixStem}
+              >
+                {state.stemFixAction === 'deeperTabs'
+                  ? t('binDesigner.labelTextDeeperTabs', { depth: state.deeperTabMm ?? 0 })
+                  : t(`binDesigner.type.stemFix.${state.stemFixAction}`)}
+              </Button>
+            )}
           </div>
         </Alert>
       )}

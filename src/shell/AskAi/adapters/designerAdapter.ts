@@ -1,18 +1,27 @@
 import { BREAKPOINTS } from '@/core/constants';
-import { CheckUnavailable } from '@/features/ask-ai/adapter';
+import { CheckUnavailable, registerDesignOnScreen } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutEditorShows } from '@/features/bin-designer/utils/cutoutEditorShows';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import {
   designerStartupOver,
   onDesignerStartupEnd,
 } from '@/features/bin-designer/utils/designerStartup';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { useSettingsStore } from '@/core/store/settings';
+import { cutoutOnScreen, cutoutScreenOf } from './cutoutScreen';
+import { designOnScreen, designScreenOf } from './designScreen';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
+import type * as AppliedBuild from './appliedBuild';
 import type * as CutoutChanges from './cutoutChanges';
 import type * as DesignCheck from './designCheck';
+import type * as CopySettings from './copySettingsCall';
+import type * as DesignExport from './designExport';
 import type * as DesignerChanges from './designerChanges';
+
+const nozzleSizeMm = (): number => useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
 
 // The design changes load with the first one, so Bins loads without them.
 let changes: typeof DesignerChanges | null = null;
@@ -22,11 +31,19 @@ let cutouts: typeof CutoutChanges | null = null;
 const loadCutouts = async (): Promise<typeof CutoutChanges> =>
   (cutouts ??= await import('./cutoutChanges'));
 const loadCheck = (): Promise<typeof DesignCheck> => import('./designCheck');
+const loadBuild = (): Promise<typeof AppliedBuild> => import('./appliedBuild');
+const loadExport = (): Promise<typeof DesignExport> => import('./designExport');
+const loadCopy = (): Promise<typeof CopySettings> => import('./copySettingsCall');
 
 const isPockets = (data: unknown): boolean => (data as DesignCallData | null)?.pockets === true;
+const toolOf = (data: unknown): unknown => (data as { tool?: unknown } | null)?.tool;
+const isExport = (data: unknown): boolean => toolOf(data) === 'export';
+const isCopy = (data: unknown): boolean => toolOf(data) === 'copySettings';
 
 // The contract's name, written out: importing it would load its schemas with Bins.
 export const PROPOSE_CUTOUT_CHANGES = 'propose_cutout_changes';
+export const OPEN_EXPORT = 'open_export';
+export const OPEN_COPY_SETTINGS = 'open_copy_settings';
 // A clear that comes before the code loads cancels the preview that waits for it.
 let previewToken = 0;
 
@@ -35,11 +52,12 @@ export function designerPlace(
   state: Pick<DesignerState, 'params' | 'ui'>,
   desktop = window.innerWidth >= BREAKPOINTS.LG
 ): string {
-  const { ui, params } = state;
-  // As DesignerPage decides: the editor shows on a desktop, for a lid or for a
-  // solid bin. Below that width the page shows the settings and a banner.
-  if (desktop && ui.cutoutEditorOpen && (ui.cutoutTarget === 'lid' || params.style === 'solid')) {
-    return ui.cutoutTarget === 'lid' ? 'app/designer/cutouts/lid' : 'app/designer/cutouts';
+  const { ui } = state;
+  // Below the desktop width the page shows the settings and a banner.
+  if (desktop && cutoutEditorShows(state)) {
+    return ui.cutoutTarget === 'bin'
+      ? 'app/designer/cutouts'
+      : `app/designer/cutouts/${ui.cutoutTarget}`;
   }
   return `app/designer/${ui.activeCategory}`;
 }
@@ -84,6 +102,18 @@ function designerSettled(): Promise<void> {
   });
 }
 
+registerDesignOnScreen({
+  subscribe: (listener) => useDesignerStore.subscribe(listener),
+  shows: (design) => {
+    const state = useDesignerStore.getState();
+    if (state.itemKind !== 'bin') return false;
+    // A saved design keeps its id when it opens again; an unsaved one is only its session.
+    return design.designId !== null
+      ? state.currentDesignId === design.designId
+      : state.currentDesignId === null && state.designSession === design.session;
+  },
+});
+
 export const designerAdapter: AskAiAdapter = {
   place: () => designerPlace(useDesignerStore.getState()),
   settled: designerSettled,
@@ -92,14 +122,26 @@ export const designerAdapter: AskAiAdapter = {
     get: designerSituation,
   },
   prepareChange: async (call) =>
-    call.name === PROPOSE_CUTOUT_CHANGES
-      ? (await loadCutouts()).prepareCutoutCall(call)
-      : (await loadChanges()).prepareDesignCall(call),
-  applyChange: async (call, mutations) =>
-    isPockets(call.data)
-      ? (await loadCutouts()).applyCutoutCall(call)
-      : (await loadChanges()).applyDesignCall(call, mutations),
+    call.name === OPEN_EXPORT
+      ? (await loadExport()).prepareExportCall(call)
+      : call.name === OPEN_COPY_SETTINGS
+        ? (await loadCopy()).prepareCopySettingsCall(call)
+        : call.name === PROPOSE_CUTOUT_CHANGES
+          ? (await loadCutouts()).prepareCutoutCall(call)
+          : (await loadChanges()).prepareDesignCall(call),
+  // The chat takes each build after the Apply (`appliedBuild`).
+  applyChange: async (call, mutations, signal) =>
+    isExport(call.data)
+      ? (await loadExport()).applyExportCall(call, signal)
+      : isCopy(call.data)
+        ? (await loadCopy()).applyCopySettingsCall(call, signal)
+        : isPockets(call.data)
+          ? (await loadCutouts()).applyCutoutCall(call, true)
+          : (await loadChanges()).applyDesignCall(call, mutations, true),
+  appliedBuild: async (call, signal) => (await loadBuild()).waitForAppliedBuild(call.id, signal),
   preview: (call) => {
+    // An export or copy card opens a window at its button and shows nothing before.
+    if (isExport(call.data) || isCopy(call.data)) return;
     const token = ++previewToken;
     if (isPockets(call.data)) {
       void loadCutouts().then((loaded) => {
@@ -128,7 +170,15 @@ export const designerAdapter: AskAiAdapter = {
   },
   openDesign: () => {
     const state = useDesignerStore.getState();
-    if (state.itemKind !== 'bin') return { id: state.currentDesignId, name: state.designName };
+    if (state.itemKind !== 'bin') {
+      return {
+        id: state.currentDesignId,
+        name: state.designName,
+        kind: state.itemKind,
+        envelope: state.envelope,
+        structure: state.structure,
+      };
+    }
     const { innerW, innerD } = cutoutInterior(state.params);
     return {
       id: state.currentDesignId,
@@ -141,6 +191,18 @@ export const designerAdapter: AskAiAdapter = {
         // The generator fills the body on `base.solid`, not on the style.
         solid: state.params.base.solid,
       },
+      screen: designScreenOf(state, nozzleSizeMm()),
+      pocketScreen: cutoutScreenOf(state.params, designerPlace(state)),
+      findCause: async (signal) => (await import('./buildCauseRead')).readBuildCause(signal),
+      seePreview: async (view) => (await import('./previewShot')).takePreviewShot(view),
     };
+  },
+  onScreen: () => {
+    const state = useDesignerStore.getState();
+    if (state.itemKind !== 'bin') return undefined;
+    return (
+      designOnScreen(state, nozzleSizeMm()) ??
+      cutoutOnScreen(cutoutScreenOf(state.params, designerPlace(state)))
+    );
   },
 };

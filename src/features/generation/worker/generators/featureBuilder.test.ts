@@ -2,6 +2,9 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { DEFAULT_BIN_PARAMS, DISABLED_WALL_CUTOUT } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
+import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import type { InteriorTaper } from './interiorTaper';
+import { builtTaperInsetAt } from '@/shared/utils/overhang';
 import type { Shape3D } from 'brepjs';
 import { loadTestFonts } from '@/test/loadTestFonts';
 import { loadFont } from 'brepjs';
@@ -17,7 +20,12 @@ type BuildCompartmentWallsFn = (
   innerD: number,
   wallHeight: number
 ) => Shape3D | null;
-type BuildInsertCutsFn = (params: BinParams) => Shape3D | null;
+type BuildInsertCutsFn = (
+  params: BinParams,
+  innerW: number,
+  innerD: number,
+  taper: InteriorTaper | undefined
+) => Shape3D | null;
 type BuildCutoutCutsFn = (
   params: BinParams,
   innerW: number,
@@ -57,7 +65,14 @@ let buildScoopRamps: BuildScoopRampsFn;
 let buildWallCutoutCuts: BuildWallCutoutCutsFn;
 
 let meshShape: (shape: unknown) => { vertices: ArrayLike<number>; triangles: ArrayLike<number> };
-let shapeBounds: (shape: unknown) => { zMin: number; zMax: number };
+let shapeBounds: (shape: unknown) => {
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+  zMin: number;
+  zMax: number;
+};
 let shapeVolume: (shape: unknown) => number;
 
 beforeAll(async () => {
@@ -268,7 +283,7 @@ describe('buildCompartmentWalls', () => {
 describe('buildInsertCuts', () => {
   it('returns null for empty inserts', () => {
     const params: BinParams = { ...DEFAULT_BIN_PARAMS, inserts: [] };
-    const result = buildInsertCuts(params);
+    const result = buildInsertCuts(params, 80, 80, undefined);
     expect(result).toBeNull();
   });
 
@@ -287,7 +302,7 @@ describe('buildInsertCuts', () => {
         }),
       ],
     };
-    const result = buildInsertCuts(params);
+    const result = buildInsertCuts(params, 80, 80, undefined);
     expect(result).not.toBeNull();
     const meshed = meshShape(result);
     expect(meshed.vertices.length).toBeGreaterThan(0);
@@ -308,10 +323,89 @@ describe('buildInsertCuts', () => {
         }),
       ],
     };
-    const result = buildInsertCuts(params);
+    const result = buildInsertCuts(params, 80, 80, undefined);
     expect(result).not.toBeNull();
     const meshed = meshShape(result);
     expect(meshed.vertices.length).toBeGreaterThan(0);
+  });
+});
+
+describe('buildInsertCuts placement', () => {
+  const pocket = (rotation: 0 | 90): { xMin: number; xMax: number; yMin: number; yMax: number } => {
+    const insert = makeInsert({ shape: 'rectangle', x: 5, y: 7, width: 20, depth: 10, rotation });
+    const result = buildInsertCuts({ ...DEFAULT_BIN_PARAMS, inserts: [insert] }, 80, 60, undefined);
+    if (result === null) throw new Error('no insert cut');
+    return shapeBounds(result);
+  };
+
+  it('places a pocket by its left and front edges in the interior', () => {
+    const { xMin, xMax, yMin, yMax } = pocket(0);
+    expect([xMin, xMax, yMin, yMax].map((v) => +v.toFixed(3))).toEqual([-35, -15, -23, -13]);
+  });
+
+  it('turns a pocket a quarter and keeps its left and front edges', () => {
+    const { xMin, xMax, yMin, yMax } = pocket(90);
+    expect([xMin, xMax, yMin, yMax].map((v) => +v.toFixed(3))).toEqual([-35, -25, -23, -3]);
+  });
+
+  const cut = (
+    at: { x: number; y?: number; width?: number },
+    over: Partial<BinParams>,
+    taper?: InteriorTaper
+  ): number => {
+    const { x, y = 20, width = 10 } = at;
+    const insert = makeInsert({ shape: 'rectangle', x, y, width, depth: 10, cutDepth: 3 });
+    const params = { ...DEFAULT_BIN_PARAMS, ...over, inserts: [insert] };
+    const result = buildInsertCuts(params, 80, 60, taper);
+    return result === null ? 0 : shapeVolume(result);
+  };
+
+  it('rounds a pocket in a corner as the shell rounds the cavity', () => {
+    const radius = GRIDFINITY_SPEC.BOX_CORNER_RADIUS - 0.8;
+    const corner = radius * radius * (1 - Math.PI / 4);
+    expect(cut({ x: 0, y: 0 }, { wallThickness: 0.8 })).toBeCloseTo((100 - corner) * 3, 1);
+    expect(cut({ x: 30 }, { wallThickness: 0.8 })).toBeCloseTo(300, 1);
+  });
+
+  it('trims a pocket to a wall that leans in toward the floor', () => {
+    const lean: InteriorTaper = {
+      outerW: 82.4,
+      outerD: 62.4,
+      wallHeight: 40,
+      wallThickness: 1.2,
+      taper: { profile: 'chamfer', bandHeight: 20, left: 10, right: 0, front: 0, back: 0 },
+    };
+    const over = { wallThickness: 1.2 };
+    // A chamfer moves the wall in linearly, so the pocket keeps its width at mid-depth on average.
+    const inset = 10 * (1 - 1.5 / 20);
+    expect(cut({ x: 8 }, over, lean)).toBeCloseTo(10 * 3 * (18 - inset), 0);
+    expect(cut({ x: 2, width: 4 }, over, lean)).toBe(0);
+    expect(cut({ x: 30 }, over, lean)).toBeCloseTo(300, 1);
+  });
+
+  it('follows the wall as built under a fillet that leans in', () => {
+    const fillet = { profile: 'fillet' as const, bandHeight: 200, right: 0, front: 0, back: 0 };
+    const taper = { ...fillet, left: 42 };
+    const lean: InteriorTaper = {
+      outerW: 81.6,
+      outerD: 61.6,
+      wallHeight: 16,
+      wallThickness: 0.8,
+      taper,
+    };
+    const insert = makeInsert({
+      shape: 'rectangle',
+      x: 15,
+      y: 20,
+      width: 10,
+      depth: 10,
+      cutDepth: 3,
+    });
+    const params = { ...DEFAULT_BIN_PARAMS, wallThickness: 0.8, inserts: [insert] };
+    const result = buildInsertCuts(params, 80, 60, lean);
+    if (result === null) throw new Error('no insert cut');
+    const wallAtTop = -40 + builtTaperInsetAt(taper, 42, 3, 16, 0.8);
+    expect(shapeBounds(result).xMin).toBeGreaterThan(wallAtTop - 0.02);
   });
 });
 

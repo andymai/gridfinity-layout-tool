@@ -169,6 +169,27 @@ describe('useWallsSection', () => {
     );
   });
 
+  it('sets patternPartialNote for a custom divider grid, whatever its two directions say', () => {
+    const note = (enabled: boolean, cells: number[]): string | undefined => {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          style: 'slotted',
+          slotConfig: {
+            ...DEFAULT_BIN_PARAMS.slotConfig,
+            x: { enabled, pitch: 20 },
+            y: { enabled: false, pitch: 20 },
+            layout: 'custom',
+            customGrid: { cols: 2, rows: 1, cells },
+          },
+        },
+      });
+      return renderHook(() => useWallsSection()).result.current.state.patternPartialNote;
+    };
+    expect(note(false, [0, 1])).toBe('Walls with divider slots will keep solid walls');
+    expect(note(true, [0, 0])).toBeUndefined();
+  });
+
   it('returns current pattern type', () => {
     useDesignerStore.setState({
       params: {

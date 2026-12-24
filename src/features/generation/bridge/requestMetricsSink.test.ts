@@ -7,7 +7,7 @@ vi.mock('@/shared/analytics/posthog/recordMetric', () => ({ recordMetric }));
 
 import { ExportTimeoutError, WorkerRequestError } from './bridgeTypes';
 import { MeshUnavailableError } from './meshDelivery';
-import { classifyFailure, describeRequest, recordRun } from './requestMetricsSink';
+import { classifyFailure, describeRequest, recordDiagnosis, recordRun } from './requestMetricsSink';
 import type { FinishedRun } from './requestMetricsSink';
 
 const GENERATE = {
@@ -52,10 +52,88 @@ describe('recordRun', () => {
     expect(recordMetric.mock.calls[0]?.[0].attributes).toMatchObject({ error_class: 'init' });
   });
 
+  it('names the error code of a failure', () => {
+    const error = new WorkerRequestError('failed', 'BREP_BOOLEAN_FAILED', []);
+    recordRun(run({ failed: true, error }));
+
+    expect(recordMetric.mock.calls.at(-1)?.[0].attributes).toMatchObject({
+      error_class: 'kernel',
+      error_code: 'BREP_BOOLEAN_FAILED',
+    });
+  });
+
+  it('names no code for an error that the bridge did not make', () => {
+    const error = Object.assign(new Error('Worker failed to start'), { code: 'my-bin-name' });
+    recordRun(run({ postedAt: null, failed: true, error }));
+
+    expect(recordMetric.mock.calls.at(-1)?.[0].attributes).not.toHaveProperty('error_code');
+  });
+
+  it('names the code of a timeout', () => {
+    recordRun(run({ failed: true, error: new ExportTimeoutError() }));
+
+    expect(recordMetric.mock.calls.at(-1)?.[0].attributes).toMatchObject({ error_code: 'TIMEOUT' });
+  });
+
   it('records the heap when the worker reported one', () => {
     recordRun(run({ heapBytes: 64 * 1024 * 1024 }));
 
     expect(names()).toContain('generation.heap.peak');
+  });
+});
+
+describe('recordDiagnosis', () => {
+  beforeEach(() => {
+    recordMetric.mockReset();
+  });
+
+  it('counts the failure of the search with its cause, tagged as the build that failed', () => {
+    const error = new WorkerRequestError('failed', 'BREP_BOOLEAN_FAILED', []);
+    recordDiagnosis({
+      params: DEFAULT_BIN_PARAMS,
+      kernel: 'manifold',
+      stage: 'draft',
+      error,
+      cause: 'handles',
+    });
+
+    expect(names()).toEqual(['generation.failures']);
+    expect(recordMetric.mock.calls[0]?.[0].attributes).toMatchObject({
+      kind: 'bin',
+      stage: 'draft',
+      kernel: 'manifold',
+      error_class: 'kernel',
+      error_code: 'BREP_BOOLEAN_FAILED',
+      cause: 'handles',
+    });
+  });
+
+  it('tags the diagnosis of a failed split export with the split stage', () => {
+    recordDiagnosis({
+      params: DEFAULT_BIN_PARAMS,
+      kernel: 'occt-wasm',
+      stage: 'split',
+      error: new WorkerRequestError('Split export failed', undefined, []),
+      cause: 'stacking_lip',
+    });
+
+    expect(recordMetric.mock.calls[0]?.[0].attributes).toMatchObject({
+      stage: 'split',
+      error_class: 'kernel',
+      cause: 'stacking_lip',
+    });
+  });
+
+  it('counts nothing for a cancelled build', () => {
+    recordDiagnosis({
+      params: DEFAULT_BIN_PARAMS,
+      kernel: 'occt-wasm',
+      stage: 'exact',
+      error: new Error('Generation cancelled'),
+      cause: 'none',
+    });
+
+    expect(names()).toEqual([]);
   });
 });
 

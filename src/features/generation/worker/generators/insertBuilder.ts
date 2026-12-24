@@ -19,6 +19,10 @@ import {
 import type { Shape3D, ValidSolid, Drawing, DisposalScope } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
 import { rectStraddlesTiltedDivider } from '@/shared/types/bin';
+import { insertFootprint } from '@/shared/utils/insertPlacement';
+import { clipToInterior, roundedInterior } from './interiorClip';
+import { interiorTaperOf } from './interiorTaper';
+import type { InteriorTaper } from './interiorTaper';
 import { sketch } from './meshUtils';
 /**
  * Build the 2D insert profile (Drawing) for a given insert shape.
@@ -46,18 +50,12 @@ function makeInsertProfile(
       return drawRectangle(width, depth);
   }
 }
-/**
- * Build insert cavity cuts.
- *
- * `innerW`/`innerD` are needed only when the bin has tilted dividers — the
- * worker checks if each insert straddles a tilted divider line and skips
- * any that would otherwise punch through a wedge into the neighboring
- * compartment. Default `undefined` keeps the legacy callers working.
- */
+/** Build insert cavity cuts, in the frame centered on the interior. */
 export function buildInsertCuts(
   params: BinParams,
-  innerW?: number,
-  innerD?: number
+  innerW: number,
+  innerD: number,
+  taper: InteriorTaper | undefined
 ): Shape3D | null {
   if (params.inserts.length === 0) return null;
   const hasTiltedDividers = (params.compartments.dividerOverrides?.length ?? 0) > 0;
@@ -69,31 +67,21 @@ export function buildInsertCuts(
       // Guard: skip inserts with degenerate dimensions that would crash WASM
       if (insert.cutDepth <= 0 || insert.width <= 0 || insert.depth <= 0) continue;
 
-      // Tilted-divider compat: skip inserts whose footprint crosses a
-      // tilted divider line. The check is conservative — a false positive
-      // only suppresses an insert (visible to the user as "missing");
-      // a false negative would punch through the wedge and produce
-      // visually broken geometry.
-      if (hasTiltedDividers && innerW !== undefined && innerD !== undefined) {
-        const rect = {
-          x: insert.x - insert.width / 2,
-          y: insert.y - insert.depth / 2,
-          width: insert.width,
-          depth: insert.depth,
-        };
-        if (rectStraddlesTiltedDivider(params.compartments, innerW, innerD, rect)) {
-          continue;
-        }
+      const box = insertFootprint(insert, innerW, innerD);
+      // A pocket across a tilted divider would punch through its wedge into the
+      // next compartment, so it is left out. The check over-rejects, which only
+      // leaves an insert out.
+      if (
+        hasTiltedDividers &&
+        rectStraddlesTiltedDivider(params.compartments, innerW, innerD, box)
+      ) {
+        continue;
       }
 
-      const profile = makeInsertProfile(
-        insert.shape,
-        insert.width,
-        insert.depth,
-        insert.cornerRadius
-      );
+      const profile = makeInsertProfile(insert.shape, box.width, box.depth, insert.cornerRadius);
       const solid = scope.register(sketch(profile, 'XY').extrude(insert.cutDepth));
-      insertShapes.push(scope.register(translate(solid, [insert.x, insert.y, 0])));
+      const center: [number, number, number] = [box.x + box.width / 2, box.y + box.depth / 2, 0];
+      insertShapes.push(scope.register(translate(solid, center)));
     }
 
     if (insertShapes.length === 0) return null;
@@ -101,7 +89,12 @@ export function buildInsertCuts(
       insertShapes.length === 1
         ? insertShapes[0]
         : scope.register(unwrap(fuseAll(insertShapes as ValidSolid[])));
-    return unwrap(clone(fused));
+    // The clip reaches past the pockets, so it shares no face with them. Under a leaning wall it ends
+    // at the shell's top: a loft section at any other height stands off the wall's chords.
+    const deepest = Math.max(...params.inserts.map((insert) => insert.cutDepth));
+    const top = Math.max(deepest + 1, taper?.wallHeight ?? 0);
+    const interior = roundedInterior(innerW, innerD, params.wallThickness, taper);
+    return clipToInterior([unwrap(clone(fused))], interior, top, undefined, -1).at(0) ?? null;
   });
 }
 
@@ -132,7 +125,9 @@ export const insertCutsFeature: FeatureBuilder = {
       )
     ),
   build: (ctx) => {
-    const result = buildInsertCuts(ctx.params, ctx.dimensions.innerW, ctx.dimensions.innerD);
+    const { innerW, innerD } = ctx.dimensions;
+    const taper = interiorTaperOf(ctx.params, ctx.dimensions);
+    const result = buildInsertCuts(ctx.params, innerW, innerD, taper);
     return result ? [result] : null;
   },
 };

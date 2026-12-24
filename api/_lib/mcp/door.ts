@@ -6,9 +6,9 @@ import { capFromEnv, countToday } from '../dailyCount.js';
 import { appOrigin } from '../docsAsk/origin.js';
 import { logger } from '../logger.js';
 import { accountInstructions } from './accountInstructions.js';
+import { sessionTokenFor, trackServer, withMcpAnalytics } from './analytics.js';
 import { checkRateLimit, getClientIP } from '../rateLimit.js';
-import { mcpCallsKey } from '../redisKeys.js';
-import { captureServerEvent } from '../serverEvents.js';
+import { mcpCallsKey, mcpOtherEventsKey, mcpToolEventsKey } from '../redisKeys.js';
 import { accountOf, syncSource } from './accountSource.js';
 import type { McpAccount } from './accountSource.js';
 import { syncStore } from './accountStore.js';
@@ -25,13 +25,13 @@ import { ACCOUNT_PROPOSAL_TOOL_NAMES, registerProposalTools } from './proposalTo
 import { PHOTO_SCAN_TOOL_NAMES } from './photoScans.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './server.js';
 import { attachSkills } from './skills.js';
-import { callWeight, clientOf, outcomeOf, protocolVersion, toolCallIn } from './telemetry.js';
+import { callWeight } from './telemetry.js';
+import { bodyBytes } from '../bodyBytes.js';
 
 const MAX_BODY_BYTES = 256 * 1024;
 const DEFAULT_DAILY_CAP = 20_000;
-// Events stop after this many requests in a day, so abuse cannot spend the
-// PostHog event budget.
-const EVENT_CEILING = 2_000;
+const TOOL_CALL_EVENT_CEILING = 2_000;
+const OTHER_EVENT_CEILING = 3_000;
 
 const TOOL_NAMES: ReadonlySet<string> = new Set([
   ...MCP_TOOL_NAMES,
@@ -74,18 +74,16 @@ export function refuse(
 // Vercel buffers and parses the body before this runs, under its own 4.5 MB
 // cap. The SDK's work scales with the parsed message, so that is what counts:
 // padding that parses away costs nothing past this point.
-function bodyBytes(req: VercelRequest): number {
-  const declared = Number(req.headers['content-length'] ?? 0);
-  return Math.max(declared, Buffer.byteLength(JSON.stringify(req.body ?? null)));
-}
 
 // One JSON body for each request: a function has no stream to hold open, and
 // the tools send no progress.
 const mcp = createMcpHandler(
-  (ctx) =>
-    attachSkills(serverFor(accountOf(ctx.authInfo)), (error) =>
+  (ctx) => {
+    const account = accountOf(ctx.authInfo);
+    return attachSkills(serverFor(account), (error) =>
       logger.error('MCP skills not served', { error: error.message })
-    ),
+    ).then((server) => trackServer(server, TOOL_NAMES, account ? 'account' : 'public'));
+  },
   {
     responseMode: 'json',
     onerror: (error) => logger.error('MCP request rejected', { error: error.message }),
@@ -94,12 +92,13 @@ const mcp = createMcpHandler(
 
 // Vercel parsed the body already, and the SDK takes it as `parsedBody`, so the
 // web request carries the headers only.
-function webRequest(req: VercelRequest, path: string): Request {
+function webRequest(req: VercelRequest, path: string, sessionToken: string | null): Request {
   const headers = new Headers();
   for (const [name, value] of Object.entries(req.headers)) {
     if (value === undefined || name === 'content-length') continue;
     headers.set(name, Array.isArray(value) ? value.join(', ') : value);
   }
+  if (sessionToken) headers.set('mcp-session-id', sessionToken);
   return new Request(`${appOrigin()}${path}`, { method: 'POST', headers });
 }
 
@@ -150,24 +149,22 @@ export function mcpDoor(door: McpDoor) {
       if (count > capFromEnv(process.env.MCP_DAILY_CALL_CAP, DEFAULT_DAILY_CAP)) {
         return refuse(res, 429, 'The server reached its calls for today. Try again tomorrow.');
       }
-      const call = count <= EVENT_CEILING ? toolCallIn(message, TOOL_NAMES) : null;
-      const start = performance.now();
-      const response = await mcp.fetch(webRequest(req, door.path), {
-        parsedBody: body,
-        ...(authInfo ? { authInfo } : {}),
-      });
-      const text = await response.text();
-      if (call) {
-        captureServerEvent('mcp_tool_called', crypto.randomUUID(), {
-          tool: call.tool,
-          outcome: outcomeOf(single(responseMessage(text))),
-          latency_ms: Math.round(performance.now() - start),
-          client: clientOf(message, req.headers['user-agent']),
-          protocol: protocolVersion(message, req.headers['mcp-protocol-version']),
+      const recorded = await underEventCeiling(message);
+      const sessionHeader = req.headers['mcp-session-id'];
+      const sessionToken = recorded ? sessionTokenFor(message, sessionHeader) : null;
+      const serve = async () => {
+        const response = await mcp.fetch(webRequest(req, door.path, sessionToken), {
+          parsedBody: body,
+          ...(authInfo ? { authInfo } : {}),
         });
-      }
+        return { response, text: await response.text() };
+      };
+      const { response, text } = recorded
+        ? await withMcpAnalytics(sessionToken ?? sessionHeader, serve)
+        : await serve();
       res.statusCode = response.status;
       response.headers.forEach((value, name) => res.setHeader(name, value));
+      if (sessionToken) res.setHeader('mcp-session-id', sessionToken);
       res.end(text);
       return undefined;
     } catch (error) {
@@ -186,16 +183,16 @@ function single(value: unknown): unknown {
   return Array.isArray(value) ? value[0] : value;
 }
 
-// The 2026-07-28 leg answers in JSON. The 2025 leg answers one message as a
-// server-sent event, whose last `data:` line holds it.
-function responseMessage(text: string): unknown {
-  const data = text
-    .split('\n')
-    .filter((line) => line.startsWith('data:'))
-    .at(-1);
-  try {
-    return JSON.parse(data === undefined ? text : data.slice(5)) as unknown;
-  } catch {
-    return null;
+function methodOf(message: unknown): string {
+  if (typeof message !== 'object' || message === null || !('method' in message)) return '';
+  return typeof message.method === 'string' ? message.method : '';
+}
+
+async function underEventCeiling(message: unknown): Promise<boolean> {
+  const method = methodOf(message);
+  if (method === 'ping' || method.startsWith('notifications/')) return false;
+  if (method === 'tools/call') {
+    return (await countToday(mcpToolEventsKey, 'MCP tool events')) <= TOOL_CALL_EVENT_CEILING;
   }
+  return (await countToday(mcpOtherEventsKey, 'MCP events')) <= OTHER_EVENT_CEILING;
 }

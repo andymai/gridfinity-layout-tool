@@ -46,6 +46,7 @@ import { PublishForm } from './PublishForm';
 import type { PublishFormFields, PublishSignInDraft } from './PublishForm';
 import { presentPublishError } from './publishErrors';
 import { usePublishDialog } from './usePublishDialog';
+import { publicDesignUrl } from '../../utils/publicDesignUrl';
 
 function goTo(url: string): void {
   if (typeof window !== 'undefined') {
@@ -68,11 +69,6 @@ const PHASE_ANNOUNCE_KEYS: Partial<Record<string, string>> = {
   publishing: 'community.publish.announce.publishing',
   success: 'community.publish.announce.success',
 };
-
-function publicDesignUrl(id: string): string {
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  return `${origin}/community/d/${id}`;
-}
 
 export function PublishDialog() {
   const {
@@ -189,6 +185,7 @@ export function PublishDialog() {
         trackEvent('community_publish', {
           is_remix: currentLineage !== null,
           is_update: isUpdate,
+          description_origin: fields.descriptionOrigin,
         });
         if (!isUpdate) {
           const publisherId = useSessionStore.getState().user?.userId ?? null;
@@ -395,7 +392,7 @@ export function PublishDialog() {
             </>
           ) : ownDesign.pending ? (
             <Dialog.Body>
-              <div className="flex min-h-24 items-center gap-3">
+              <div role="status" className="flex min-h-24 items-center gap-3">
                 <Spinner />
                 <span className="text-sm text-content-secondary">
                   {t('community.publish.loadingPublished')}
@@ -406,6 +403,7 @@ export function PublishDialog() {
             <PublishForm
               mode={mode}
               prefill={prefill}
+              draftState={lastFields}
               captures={captures}
               captureFailed={captureFailed}
               params={context.params}
@@ -420,6 +418,7 @@ export function PublishDialog() {
               signedIn={sessionStatus === 'authenticated'}
               requireDescription={capabilities?.requireDescription ?? false}
               printsEnabled={capabilities?.printsEnabled ?? false}
+              describeEnabled={capabilities?.describeEnabled ?? false}
               publishedId={context.publishedId}
               currentCoverUrl={ownDesign.coverUrl}
               error={error}

@@ -49,6 +49,7 @@ import { RepeatSuggestion } from './RepeatSuggestion';
 import type { SplitTool } from './CutoutSplitControls';
 import type { PointTool } from './CutoutPointControls';
 import { useRepeatSuggestion } from '@/features/bin-designer/hooks/useRepeatSuggestion';
+import { getEffective } from './effectiveField';
 
 /** Matches the per-cutout minimum the single-cutout inspector enforces. */
 const MIN_CUTOUT_SIZE_MM = 2;
@@ -75,6 +76,8 @@ interface InspectorContentProps {
    * number the geometry does not use.
    */
   readonly throughOnly?: boolean;
+  /** The shapes stand on the floor, so the pocket-only controls are hidden. */
+  readonly raised?: boolean;
   readonly onUpdate: (id: string, updates: Partial<Cutout>) => void;
   readonly onUpdateBatch?: (updates: ReadonlyMap<string, Partial<Cutout>>) => void;
   readonly disabled?: boolean;
@@ -100,17 +103,6 @@ interface InspectorContentProps {
   readonly growTarget?: GrowTarget | null;
   /** Resize the bin to {@link growTarget}. */
   readonly onGrowToFit?: () => void;
-}
-
-/** Effective field value, merging this cutout's live preview override. */
-function getEffective<K extends keyof Cutout>(
-  cutout: Cutout,
-  preview: ReadonlyMap<string, Partial<Cutout>>,
-  key: K
-): Cutout[K] {
-  const override = preview.get(cutout.id);
-  if (override && key in override) return override[key] as Cutout[K];
-  return cutout[key];
 }
 
 /** Shared value across multiple cutouts for a field; null when mixed. */
@@ -188,6 +180,7 @@ export function InspectorContent({
   binDepth,
   maxCutDepth,
   throughOnly = false,
+  raised = false,
   onUpdate,
   onUpdateBatch,
   disabled = false,
@@ -254,8 +247,8 @@ export function InspectorContent({
     <Fragment key="bin-controls">
       <BinSizeSection />
       <BinFeaturesSection />
-      <FitTestButton />
-      {!throughOnly && <ShadowBoardButton />}
+      {!raised && <FitTestButton />}
+      {!throughOnly && !raised && <ShadowBoardButton />}
     </Fragment>
   );
   // The warnings lead in every state, under one key: clicking a pocket warning
@@ -281,6 +274,7 @@ export function InspectorContent({
             binDepth={binDepth}
             cutoutCount={cutouts.length}
             throughOnly={throughOnly}
+            raised={raised}
           />
         ) : (
           <div className="flex flex-col gap-1 px-1 pt-3 text-center">
@@ -406,6 +400,7 @@ export function InspectorContent({
           binDepth={binDepth}
           maxCutDepth={maxCutDepth}
           throughOnly={throughOnly}
+          raised={raised}
           onUpdate={onUpdate}
           onFitCue={onFitCue}
           onFlattenArray={onFlattenArray}
@@ -519,7 +514,7 @@ export function InspectorContent({
               unit="°"
               disabled={disabled}
             />
-            {!throughOnly && (
+            {!throughOnly && !raised && (
               <>
                 <CutoutDepthControl
                   withTip
@@ -560,17 +555,19 @@ export function InspectorContent({
                 )}
               </>
             )}
-            <BatchEntryEdgeFields
-              cutouts={selectedCutouts.map((c) => ({ ...c, ...preview.get(c.id) }))}
-              onUpdateBatch={applySelectionUpdates}
-              disabled={disabled}
-            />
+            {!raised && (
+              <BatchEntryEdgeFields
+                cutouts={selectedCutouts.map((c) => ({ ...c, ...preview.get(c.id) }))}
+                onUpdateBatch={applySelectionUpdates}
+                disabled={disabled}
+              />
+            )}
           </div>
           {/* Gated exactly as the single-select inspector gates it: a lid hole
               is tagged with the flat CUTOUT tag and takes no colour, so the
               swatch would only flip the whole design into multi-colour mode
               for a zone nothing paints. */}
-          {!throughOnly && (
+          {!throughOnly && !raised && (
             <div className="space-y-1.5 pt-1">
               <SubHeader>{t('binDesigner.cutouts.section.color')}</SubHeader>
               <CutoutColorControls

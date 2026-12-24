@@ -3,12 +3,8 @@ import type { Cutout, PathPoint } from '@/features/bin-designer/types';
 import {
   getEffectiveBounds,
   computeBounds,
-  clampPosition,
-  getEffectiveDepth,
   calculateCutoutResize,
   constrainGroupDrag,
-  clampCornerRadius,
-  getResizeCursor,
   MIN_CUTOUT_SIZE,
   snapToGrid,
   SNAP_GRID_SIZE,
@@ -124,41 +120,6 @@ describe('geometry', () => {
       const c2 = createCutout({ x: 20, y: 20, width: 10, depth: 10 });
       const bounds = computeBounds([c1, c2]);
       expect(bounds).toEqual({ minX: 0, minY: 0, maxX: 30, maxY: 30 });
-    });
-  });
-
-  describe('clampPosition', () => {
-    it('clamps position to keep cutout within bounds', () => {
-      const cutout = createCutout({ x: 50, y: 50, width: 20, depth: 15 });
-      const result = clampPosition(cutout, 40, 40);
-      expect(result.x).toBe(20);
-      expect(result.y).toBe(25);
-    });
-
-    it('clamps negative positions to zero', () => {
-      const cutout = createCutout({ x: -5, y: -10, width: 20, depth: 15 });
-      const result = clampPosition(cutout, 100, 100);
-      expect(result.x).toBe(0);
-      expect(result.y).toBe(0);
-    });
-
-    it('does not clamp positions already in bounds', () => {
-      const cutout = createCutout({ x: 10, y: 10, width: 20, depth: 15 });
-      const result = clampPosition(cutout, 100, 100);
-      expect(result.x).toBe(10);
-      expect(result.y).toBe(10);
-    });
-  });
-
-  describe('getEffectiveDepth', () => {
-    it('returns depth for rectangle', () => {
-      const cutout = createCutout({ shape: 'rectangle', depth: 15 });
-      expect(getEffectiveDepth(cutout)).toBe(15);
-    });
-
-    it('returns depth for circle (independent from width)', () => {
-      const cutout = createCutout({ shape: 'circle', width: 20, depth: 12 });
-      expect(getEffectiveDepth(cutout)).toBe(12);
     });
   });
 
@@ -575,42 +536,6 @@ describe('geometry', () => {
       const result = constrainGroupDrag(cutouts, 20, 20, 100, 100);
       expect(result.dx).toBe(10);
       expect(result.dy).toBe(10);
-    });
-  });
-
-  describe('clampCornerRadius', () => {
-    it('returns radius when within bounds', () => {
-      expect(clampCornerRadius(5, 20, 30)).toBe(5);
-    });
-
-    it('clamps to half of smaller dimension', () => {
-      expect(clampCornerRadius(15, 20, 10)).toBe(5);
-    });
-
-    it('clamps to half of width when width is smaller', () => {
-      expect(clampCornerRadius(15, 10, 20)).toBe(5);
-    });
-  });
-
-  describe('getResizeCursor', () => {
-    it('returns nwse-resize for nw and se handles', () => {
-      expect(getResizeCursor('nw')).toBe('nwse-resize');
-      expect(getResizeCursor('se')).toBe('nwse-resize');
-    });
-
-    it('returns nesw-resize for ne and sw handles', () => {
-      expect(getResizeCursor('ne')).toBe('nesw-resize');
-      expect(getResizeCursor('sw')).toBe('nesw-resize');
-    });
-
-    it('returns ns-resize for n and s handles', () => {
-      expect(getResizeCursor('n')).toBe('ns-resize');
-      expect(getResizeCursor('s')).toBe('ns-resize');
-    });
-
-    it('returns ew-resize for e and w handles', () => {
-      expect(getResizeCursor('e')).toBe('ew-resize');
-      expect(getResizeCursor('w')).toBe('ew-resize');
     });
   });
 

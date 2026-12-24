@@ -137,4 +137,29 @@ describe('useCutoutPathTool', () => {
     path.handleVertexHandleDown(1, 'out', 0, 0, 0);
     expect(setMode).not.toHaveBeenCalled();
   });
+
+  it('reports a refused path and selects nothing', () => {
+    const setSelection = vi.fn();
+    const onAddRefused = vi.fn();
+    const { result } = renderHook(() =>
+      useCutoutPathTool({
+        mode: { type: 'placing', shape: 'path' },
+        setMode: vi.fn(),
+        cutouts: [],
+        onAdd: () => false,
+        onAddRefused,
+        onUpdate: vi.fn(),
+        setSelection,
+        setPathDrawingPreview: vi.fn(),
+        setPreview: vi.fn(),
+        setSegmentHover: vi.fn(),
+        snap: (v) => v,
+        binWidth: 100,
+        binDepth: 100,
+      })
+    );
+    result.current.commitPath(CUTOUT.path ?? []);
+    expect(onAddRefused).toHaveBeenCalledTimes(1);
+    expect(setSelection).not.toHaveBeenCalled();
+  });
 });

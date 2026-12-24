@@ -7,7 +7,12 @@ import {
   assertBoundingBoxMatchesParams,
   assertNoDegenerateTriangles,
 } from '../__kernel-tests__/meshAssertions';
-import { defineScenario, makeInsert, makeCutout } from '../__kernel-tests__/scenarioTypes';
+import {
+  defineScenario,
+  centredInserts,
+  makeInsert,
+  makeCutout,
+} from '../__kernel-tests__/scenarioTypes';
 import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
 
 const ENABLED_SIDE = { ...DEFAULT_HANDLE_SIDE, enabled: true } as const;
@@ -78,7 +83,7 @@ export const permutationMatrix: ScenarioCase[] = [
   // ─── Floor + wall cut collisions ──────────────────────────────────────────
   defineScenario(CAT, '3×3 inserts + wall cutouts (floor + walls)', {
     assert: 'structural',
-    params: {
+    params: centredInserts({
       width: 3,
       depth: 3,
       height: 5,
@@ -91,7 +96,7 @@ export const permutationMatrix: ScenarioCase[] = [
         front: { ...DISABLED_WALL_CUTOUT, enabled: true, width: 60, depth: 50 },
         back: { ...DISABLED_WALL_CUTOUT, enabled: true, width: 60, depth: 50 },
       },
-    },
+    }),
   }),
 
   defineScenario(CAT, '2×2 cutouts + handles + label tab (3 cuts)', {
@@ -110,7 +115,7 @@ export const permutationMatrix: ScenarioCase[] = [
 
   defineScenario(CAT, '3×2 inserts + scoop + compartments (floor + back wall + interior)', {
     assert: 'structural',
-    params: {
+    params: centredInserts({
       width: 3,
       depth: 2,
       inserts: [
@@ -119,7 +124,7 @@ export const permutationMatrix: ScenarioCase[] = [
       ],
       compartments: { cols: 3, rows: 1, cells: [0, 1, 2], thickness: 0.8 },
       scoop: { enabled: true, radius: 'auto' },
-    },
+    }),
   }),
 
   // ─── Half sockets × sub-features ──────────────────────────────────────────
@@ -335,11 +340,11 @@ export const permutationMatrix: ScenarioCase[] = [
 
   defineScenario(CAT, '2×2 slotted + inserts + lip', {
     assert: 'structural',
-    params: {
+    params: centredInserts({
       style: 'slotted',
       base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
       inserts: [makeInsert({ shape: 'circle', width: 20, depth: 20, cutDepth: 4 })],
-    },
+    }),
   }),
 
   defineScenario(CAT, '2×2 slotted + handles + label', {

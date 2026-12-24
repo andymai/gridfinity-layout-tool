@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { test, expect } from '../fixtures';
+import type { Locator, Page } from '@playwright/test';
+import { test, expect, getSidebar, waitForAppReady } from '../fixtures';
 
 // This lives in e2e because the faults are geometric: jsdom performs no
 // layout, so a unit test cannot see a control that spills out of its row.
@@ -41,7 +41,7 @@ const SWITCHES = [
 const TEXT_BY_NAME: readonly (readonly [string, string])[] = [
   ['Front wall text', 'M3 SOCKET SCREWS'],
   ['Back wall text', 'Spares'],
-  ['Floor text', 'Drill bits'],
+  ['Floor text to print', 'Drill bits'],
 ];
 
 const TEXT_BY_PLACEHOLDER: readonly (readonly [string, string])[] = [
@@ -114,8 +114,8 @@ async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(300);
 }
 
-async function measureFaults(page: Page, prefix: string, group: string): Promise<string[]> {
-  return panel(page).evaluate(
+async function measureFaults(root: Locator, prefix: string, group: string): Promise<string[]> {
+  return root.evaluate(
     (aside, { prefix, group, spill, maxWords }) => {
       const box = aside.getBoundingClientRect();
       const faults = new Set<string>();
@@ -198,14 +198,24 @@ async function measureFaults(page: Page, prefix: string, group: string): Promise
   );
 }
 
+async function seedStorage(
+  page: Page,
+  entries: readonly (readonly [string, string])[]
+): Promise<void> {
+  await page.addInitScript((pairs) => {
+    try {
+      for (const [key, value] of pairs) localStorage.setItem(key, value);
+    } catch {
+      return;
+    }
+  }, entries);
+}
+
 async function openDesigner(page: Page, view: string, width: number): Promise<void> {
-  await page.addInitScript(
-    ([modeKey, widthKey, mode, px]) => {
-      localStorage.setItem(modeKey, mode);
-      localStorage.setItem(widthKey, px);
-    },
-    [VIEW_MODE_KEY, PANEL_WIDTH_KEY, view, String(width)] as const
-  );
+  await seedStorage(page, [
+    [VIEW_MODE_KEY, view],
+    [PANEL_WIDTH_KEY, String(width)],
+  ]);
   await page.goto('/designer');
   // The production build serves a prerendered panel first, then swaps in the
   // app behind a full-page spinner. Only the live app mounts the 3D canvas.
@@ -271,15 +281,228 @@ test.describe('Bin designer panel layout', () => {
           await open();
           await expandDisclosures(page);
           await settle(page);
-          for (const fault of await measureFaults(page, prefix, name)) found.add(fault);
+          for (const fault of await measureFaults(panel(page), prefix, name)) found.add(fault);
         }
 
-        const known = KNOWN_LAYOUT_FAULTS.filter((fault) => fault.startsWith(`${prefix} `));
-        expect({
-          unexpected: [...found].filter((fault) => !known.includes(fault)).sort(),
-          fixedButStillListed: known.filter((fault) => !found.has(fault)),
-        }).toEqual({ unexpected: [], fixedButStillListed: [] });
+        expectKnownFaults(prefix, found);
       });
     }
+  }
+});
+
+function expectKnownFaults(prefix: string, found: ReadonlySet<string>): void {
+  const known = KNOWN_LAYOUT_FAULTS.filter((fault) => fault.startsWith(`${prefix} `));
+  expect({
+    unexpected: [...found].filter((fault) => !known.includes(fault)).sort(),
+    fixedButStillListed: known.filter((fault) => !found.has(fault)),
+  }).toEqual({ unexpected: [], fixedButStillListed: [] });
+}
+
+const BASEPLATE_PANEL_WIDTH_KEY = 'gridfinity-baseplate-panel-width';
+const BASEPLATE_WIDTHS = [288, 420] as const;
+
+function baseplatePanel(page: Page): Locator {
+  return page.locator('aside', { has: page.locator('[data-help-target="bp-reset"]') });
+}
+
+async function openBaseplate(page: Page, width: number): Promise<void> {
+  await seedStorage(page, [[BASEPLATE_PANEL_WIDTH_KEY, String(width)]]);
+  await page.goto('/baseplate');
+  await expect(page.locator('canvas').first()).toBeVisible({ timeout: 60_000 });
+  await expect(
+    baseplatePanel(page).getByRole('spinbutton', { name: 'Width (u)', exact: true })
+  ).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await settle(page);
+  await expect
+    .poll(async () => Math.round((await baseplatePanel(page).boundingBox())?.width ?? 0), {
+      timeout: 15_000,
+    })
+    .toBe(width);
+}
+
+async function expandGroups(root: Locator, page: Page): Promise<void> {
+  for (let pass = 0; pass < 4; pass++) {
+    const opened = await root.evaluate((aside) => {
+      const closed = [
+        ...aside.querySelectorAll('button[aria-expanded="false"][aria-controls]'),
+      ].filter((button) => {
+        const id = button.getAttribute('aria-controls');
+        return id !== null && document.getElementById(id)?.getAttribute('role') === 'region';
+      }) as HTMLButtonElement[];
+      for (const button of closed) button.click();
+      return closed.length;
+    });
+    if (opened === 0) return;
+    await page.waitForTimeout(300);
+  }
+}
+
+const ACTION_TIMEOUT_MS = 15_000;
+
+async function setGridSize(root: Locator, name: string, value: number): Promise<void> {
+  const field = root.getByRole('spinbutton', { name, exact: true });
+  await field.fill(String(value), { timeout: ACTION_TIMEOUT_MS });
+  await field.press('Enter', { timeout: ACTION_TIMEOUT_MS });
+}
+
+async function selectPrusa(root: Locator): Promise<void> {
+  await test.step('select Prusa MK4S', async () => {
+    const picker = root.locator('#bp-printerPreset');
+    await picker.fill('MK4S', { timeout: ACTION_TIMEOUT_MS });
+    // The listbox is portaled outside the panel.
+    await root
+      .page()
+      .getByRole('option', { name: /^Prusa MK4S/ })
+      .click({ timeout: ACTION_TIMEOUT_MS });
+    await expect(picker).toHaveValue('Prusa MK4S', { timeout: ACTION_TIMEOUT_MS });
+  });
+}
+
+async function measureState(
+  root: Locator,
+  page: Page,
+  prefix: string,
+  state: string,
+  found: Set<string>
+): Promise<void> {
+  await test.step(`measure ${state}`, async () => {
+    await expandGroups(root, page);
+    await settle(page);
+    for (const fault of await measureFaults(root, prefix, state)) found.add(fault);
+  });
+}
+
+test.describe('Baseplate panel layout', () => {
+  for (const width of BASEPLATE_WIDTHS) {
+    test(`baseplate panel at ${width} px`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const prefix = `baseplate@${width}`;
+      await test.step('open /baseplate', () => openBaseplate(page, width));
+      const root = baseplatePanel(page);
+      const found = new Set<string>();
+
+      await measureState(root, page, prefix, 'all groups', found);
+      await selectPrusa(root);
+      await measureState(root, page, prefix, 'Prusa MK4S', found);
+
+      expectKnownFaults(prefix, found);
+    });
+
+    test(`baseplate custom split at ${width} px`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const prefix = `baseplate-split@${width}`;
+      await test.step('open /baseplate', () => openBaseplate(page, width));
+      const root = baseplatePanel(page);
+      const found = new Set<string>();
+
+      await selectPrusa(root);
+      await test.step('make a plate wider than the bed', async () => {
+        const sync = root.getByRole('switch', { name: 'Sync with layout', exact: true });
+        await sync.click({ timeout: ACTION_TIMEOUT_MS });
+        await expect(sync).toHaveAttribute('aria-checked', 'false', {
+          timeout: ACTION_TIMEOUT_MS,
+        });
+        await expect(root.getByRole('spinbutton', { name: 'Width (u)', exact: true })).toBeEnabled({
+          timeout: ACTION_TIMEOUT_MS,
+        });
+        await setGridSize(root, 'Width (u)', 7);
+        await setGridSize(root, 'Depth (u)', 4);
+      });
+      await test.step('draw a custom split', async () => {
+        const seam = root
+          .getByRole('button', { name: /^Vertical split at column/, pressed: false })
+          .first();
+        await expect(seam).toBeVisible({ timeout: ACTION_TIMEOUT_MS });
+        await seam.click({ timeout: ACTION_TIMEOUT_MS });
+        await expect(
+          root.getByRole('button', { name: 'Reset to automatic', exact: true })
+        ).toBeVisible({ timeout: ACTION_TIMEOUT_MS });
+      });
+      await measureState(root, page, prefix, 'custom split', found);
+
+      expectKnownFaults(prefix, found);
+    });
+  }
+});
+
+// A classic (non-overlay) scrollbar, as on Windows, takes this much of a panel.
+const SCROLLBAR_PX = 15;
+
+async function expectSizeEditorFits(page: Page, editor: Locator, fields: number): Promise<void> {
+  // `settle` presses Escape, which closes this editor.
+  await page.waitForTimeout(300);
+  await expect(page.getByText('Something went wrong')).toHaveCount(0);
+  await expect(editor.getByRole('spinbutton')).toHaveCount(fields);
+  await expect(editor.getByRole('radio')).toHaveCount(3);
+
+  const layout = await editor.evaluate((group) => {
+    const row = group.parentElement?.getBoundingClientRect();
+    if (!row) throw new Error('the size editor has no row');
+    const tops = (selector: string): number =>
+      new Set(
+        [...group.querySelectorAll(selector)].map((el) =>
+          Math.round(el.getBoundingClientRect().top)
+        )
+      ).size;
+    const boxes = [...group.querySelectorAll('input, [role="radio"]')].map((el) =>
+      el.getBoundingClientRect()
+    );
+    const spill = Math.max(...boxes.flatMap((box) => [row.left - box.left, box.right - row.right]));
+    return {
+      fieldRows: tops('input'),
+      unitRows: tops('[role="radio"]'),
+      spill: Math.max(0, Math.round(spill)),
+    };
+  });
+  expect(layout).toEqual({ fieldRows: 1, unitRows: 1, spill: 0 });
+}
+
+test.describe('Size editor layout', () => {
+  for (const inset of [0, SCROLLBAR_PX]) {
+    test(`baseplate dimensions edit opens without a render loop, ${inset} px scrollbar`, async ({
+      page,
+    }) => {
+      await openBaseplate(page, BASEPLATE_WIDTHS[0]);
+      const root = baseplatePanel(page);
+      await root.evaluate((aside, px) => {
+        aside.style.paddingRight = `${px}px`;
+      }, inset);
+      await root.getByRole('button', { name: /^Edit baseplate dimensions / }).click();
+      await expectSizeEditorFits(
+        page,
+        root.getByRole('group', { name: 'Edit baseplate dimensions', exact: true }),
+        2
+      );
+    });
+
+    test(`measured drawer edit opens without a render loop, ${inset} px scrollbar`, async ({
+      page,
+    }) => {
+      await page.goto('/');
+      await waitForAppReady(page);
+      const sidebar = getSidebar(page);
+      await sidebar.evaluate((aside, px) => {
+        aside.style.paddingRight = `${px}px`;
+      }, inset);
+      await sidebar.getByRole('button', { name: /measured size/ }).click();
+      await expectSizeEditorFits(
+        page,
+        sidebar.getByRole('group', { name: 'Edit measured drawer dimensions', exact: true }),
+        3
+      );
+
+      // A saved size adds a clear button to the row.
+      const measuredWidth = sidebar.getByRole('spinbutton', { name: /^Measured width/ });
+      await measuredWidth.fill('430');
+      await measuredWidth.press('Enter');
+      await expect(sidebar.getByRole('button', { name: 'Clear measurement' })).toBeVisible();
+      await sidebar.getByRole('button', { name: /^Edit measured drawer dimensions / }).click();
+      await expectSizeEditorFits(
+        page,
+        sidebar.getByRole('group', { name: 'Edit measured drawer dimensions', exact: true }),
+        3
+      );
+    });
   }
 });

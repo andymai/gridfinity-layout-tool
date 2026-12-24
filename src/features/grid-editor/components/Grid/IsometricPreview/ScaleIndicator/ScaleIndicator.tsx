@@ -1,5 +1,5 @@
 import { Line, Text } from '@react-three/drei';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 
 interface ScaleIndicatorProps {
   gridUnitMm: number;
@@ -69,7 +69,7 @@ export function ScaleIndicator({ gridUnitMm, drawerDepth }: ScaleIndicatorProps)
         anchorX="center"
         anchorY="bottom"
       >
-        {`1 unit = ${gridUnitMm}mm`}
+        {`1u = ${gridUnitMm}mm`}
       </Text>
     </group>
   );

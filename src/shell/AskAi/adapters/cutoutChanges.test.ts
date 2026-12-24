@@ -16,6 +16,10 @@ import {
   previewCutoutCall,
 } from './cutoutChanges';
 import { designOwner } from './designerChanges';
+import { hostBuilds } from '@/features/bin-designer/utils/buildHost';
+import { waitForAppliedBuild } from './appliedBuild';
+import { offFloorIds } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 
 const checks = vi.hoisted(() => ({ fail: false }));
 vi.mock('@/features/bin-designer/utils/binDesignChecks', async (importOriginal) => {
@@ -119,13 +123,24 @@ describe('pocket changes on the open design', () => {
     expect(newId).toBeDefined();
     expect(useDesignPreviewStore.getState().session?.phase).toBe('open');
 
-    expect(await applyCutoutCall(card)).toEqual({
+    expect(await applyCutoutCall(card, true)).toEqual({
       outcome: 'applied',
       added: 1,
       changed: 1,
       removed: 0,
       findings: [],
     });
+    const unhost = hostBuilds();
+    try {
+      const { generation } = useDesignerStore.getState();
+      useDesignerStore.setState({
+        generation: { ...generation, status: 'complete', builtEpoch: generation.epoch },
+      });
+      const build = await waitForAppliedBuild(card.id, new AbortController().signal);
+      expect(build).toMatchObject({ state: 'built' });
+    } finally {
+      unhost();
+    }
     // The card can show again before the answer comes; it previews nothing new.
     previewCutoutCall(card);
     expect(useGhostPockets.getState().ghosts).toBeNull();
@@ -232,6 +247,22 @@ describe('a fit that moves nothing', () => {
     expect(useDesignerStore.getState().history.past).toHaveLength(steps);
   });
 
+  it('says that the bin is already the smallest when the fit finds its own size', async () => {
+    useDesignerStore.getState().setParams({ width: 4, depth: 4 });
+    const packed = await prepared(call([{ path: 'fit.1', value: {} }]));
+    const room = ((await applyCutoutCall(packed)) as { room?: { path: string; value: number }[] })
+      .room;
+    const size = (path: string): number | undefined =>
+      room?.find((change) => change.path === path)?.value;
+    expect(size('width')).toBeDefined();
+    useDesignerStore.getState().setParams({ width: size('width'), depth: size('depth') });
+    const again = await prepared(call([{ path: 'fit.1', value: {} }]));
+    expect(again.settled).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('the bin is already the smallest that holds them'),
+    });
+  });
+
   it('ends its preview at Apply, as a write would', async () => {
     useDesignerStore.getState().setParams({ width: 4, depth: 4 });
     const packed = await prepared(call([{ path: 'fit.1', value: {} }]));
@@ -249,6 +280,51 @@ describe('a fit that moves nothing', () => {
     expect(await applyCutoutCall(packed)).toMatchObject({
       outcome: 'refused',
       reason: expect.stringContaining('changed since the card'),
+    });
+  });
+});
+
+describe('a turned pocket', () => {
+  // A cradle runs its arc across its width, so a long one lies along x only when turned.
+  const turned = (width: number, depth: number) => {
+    useDesignerStore.getState().setParams({ width: 5, depth: 2, cutouts: [] });
+    const { innerW, innerD } = cutoutInterior(useDesignerStore.getState().params);
+    return {
+      shape: 'rectangle' as const,
+      x: innerW / 2 - width / 2,
+      y: innerD / 2 - depth / 2,
+      width,
+      depth,
+      rotation: 90,
+      cradle: true,
+    };
+  };
+
+  it('takes a corner below the floor when the turned pocket lies on the floor', async () => {
+    const pocket = turned(30, 150);
+    expect(pocket.y).toBeLessThan(0);
+    const card = await prepared(call([{ path: 'new.1', value: pocket }]));
+    expect(card.settled).toBeUndefined();
+    expect(await applyCutoutCall(card, true)).toMatchObject({ outcome: 'applied', added: 1 });
+    expect(cutouts()).toEqual([expect.objectContaining({ rotation: 90, y: pocket.y })]);
+    expect(offFloorIds(useDesignerStore.getState().params).size).toBe(0);
+  });
+
+  it('moves a turned pocket to such a corner by a field', async () => {
+    const pocket = turned(30, 150);
+    useDesignerStore.getState().setParams({
+      cutouts: [{ ...pocket, id: 'c1', cutDepth: 5, cornerRadius: 0, label: '', groupId: null }],
+    });
+    const card = await prepared(call([{ path: 'c1.y', value: pocket.y - 1 }]));
+    expect(card.settled).toBeUndefined();
+  });
+
+  it('refuses a corner below the floor when the pocket is not turned', async () => {
+    const pocket = { ...turned(30, 150), rotation: 0 };
+    const card = await prepared(call([{ path: 'new.1', value: pocket }]));
+    expect(card.settled).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('would start off the floor'),
     });
   });
 });

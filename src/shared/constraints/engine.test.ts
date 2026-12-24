@@ -17,7 +17,6 @@ import {
   isFeatureActive,
 } from './engine';
 import { CONSTRAINT_RULES } from './rules';
-import { validateConstraints } from './validation';
 import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
 
 // =============================================================================
@@ -448,6 +447,23 @@ describe('resolveConstraints — dynamic constraints', () => {
     expect(status.reason).toBe('binDesigner.walls.pattern.allSlotted');
   });
 
+  it.each([true, false])(
+    'wall pattern available on a custom slot grid, whose dividers can carry it, with both directions %s',
+    (enabled) => {
+      const params = makeParams({
+        style: 'slotted',
+        slotConfig: {
+          ...DEFAULT_BIN_PARAMS.slotConfig,
+          x: { enabled, pitch: 20 },
+          y: { enabled, pitch: 20 },
+          layout: 'custom',
+          customGrid: { cols: 2, rows: 1, cells: [0, 1] },
+        },
+      });
+      expect(getFeatureStatus(params, 'wallPattern').available).toBe(true);
+    }
+  );
+
   it('wall pattern available when only some walls slotted', () => {
     const params = makeParams({
       style: 'slotted',
@@ -627,29 +643,6 @@ describe('implication rules', () => {
 // =============================================================================
 // Validation
 // =============================================================================
-
-describe('validateConstraints', () => {
-  it('passes for default params', () => {
-    const result = validateConstraints(makeParams());
-    expect(result.ok).toBe(true);
-  });
-
-  it('passes for valid magnet configuration', () => {
-    const params = makeParams({
-      base: { ...DEFAULT_BIN_PARAMS.base, style: 'magnet' },
-    });
-    const result = validateConstraints(params);
-    expect(result.ok).toBe(true);
-  });
-
-  it('passes for half sockets + magnet (magnets on original cell layout)', () => {
-    const params = makeParams({
-      base: { ...DEFAULT_BIN_PARAMS.base, style: 'magnet', halfSockets: true },
-    });
-    const result = validateConstraints(params);
-    expect(result.ok).toBe(true);
-  });
-});
 
 // =============================================================================
 // =============================================================================
@@ -941,5 +934,68 @@ describe('resolveConstraints — interior fillet', () => {
     });
     const result = resolveConstraints(params, { feature: 'base.lightweight', enabled: true });
     expect(result.params.interiorFilletMm).toBe(3);
+  });
+});
+
+describe('raised shapes and the floor pattern', () => {
+  const peg = {
+    id: 'p',
+    shape: 'circle',
+    x: 10,
+    y: 10,
+    width: 8,
+    depth: 8,
+    cutDepth: 10,
+    rotation: 0,
+    cornerRadius: 0,
+    label: '',
+    groupId: null,
+  } as const;
+  const pattern = { enabled: true, pattern: 'round', scale: 0.5 } as const;
+
+  it('locks the floor pattern while raised shapes build', () => {
+    const status = getFeatureStatus(makeParams({ raisedShapes: [peg] }), 'floorPattern');
+    expect(status.available).toBe(false);
+    expect(status.reason).toBe('binDesigner.raisedShapesDisableFloorPattern');
+  });
+
+  it('leaves the pattern free when the list cannot build', () => {
+    const inert = makeParams({
+      raisedShapes: [peg],
+      base: { ...DEFAULT_BIN_PARAMS.base, tile: true },
+    });
+    expect(FEATURE_MANIFESTS.raisedShapes.isEnabled(inert)).toBe(false);
+    expect(
+      CONSTRAINT_RULES.filter((r) => r.source === 'raisedShapes').some((r) => r.when(inert))
+    ).toBe(false);
+  });
+
+  it('leaves the pattern free when every shape is hidden', () => {
+    const status = getFeatureStatus(
+      makeParams({ raisedShapes: [{ ...peg, hidden: true }] }),
+      'floorPattern'
+    );
+    expect(status.available).toBe(true);
+  });
+
+  it('refuses to turn the pattern on over raised shapes, and keeps the shapes', () => {
+    const params = makeParams({ raisedShapes: [peg] });
+    const result = resolveConstraints(params, { feature: 'floorPattern', enabled: true });
+    expect(result.params).toBe(params);
+  });
+
+  it('keeps raised shapes when a style switch locks the pattern instead', () => {
+    const params = makeParams({ raisedShapes: [peg], floorPattern: pattern });
+    const result = resolveConstraints(params, { feature: 'style.solid', enabled: true });
+    expect(result.params.raisedShapes).toEqual([peg]);
+    expect(result.autoDisabled).not.toContain('raisedShapes');
+  });
+
+  it('clears the list when asked to turn raised shapes off', () => {
+    const params = makeParams({ raisedShapes: [peg] });
+    const result = resolveConstraints(params, { feature: 'raisedShapes', enabled: false });
+    // Written through as undefined, so `setParams` clears the store's list.
+    expect('raisedShapes' in result.params).toBe(true);
+    expect(result.params.raisedShapes).toBeUndefined();
   });
 });

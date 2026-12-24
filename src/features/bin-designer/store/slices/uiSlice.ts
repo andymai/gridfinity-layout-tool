@@ -15,15 +15,20 @@ import type {
   DesignerCategory,
   DesignerSelection,
   PickerOverlayState,
-  MeasureMode,
   SplitViewMode,
   SplitPieceMeshEntry,
   DividerTiltPreview,
   OverhangHighlightSide,
   InteriorCard,
+  HideablePart,
 } from '../../types';
+import type { ExportFileFormat } from '@/shared/types/bin';
+import type { SizeRanges } from '../../types/sizeRanges';
+import type { SettingsSyncAsked, SettingsSyncOpened } from '../../types/uiState';
 import type { ColorZone, HoverableZone } from '../../types/featureColors';
-import type { MeasurePoint } from '@/features/bin-designer/utils/measure3d';
+import type { MeasurePoint } from '@/shared/components/preview/measure/measure3d';
+import type { MeasureMode } from '@/shared/components/preview/measure/measureControl';
+import { withPoint } from '@/shared/components/preview/measure/measureControl';
 import { parseLipCell } from '../../types/featureColors';
 import { isFractional } from '@/core/constants';
 import { pushHistoryEntry, setAssemblySelection } from '../helpers';
@@ -65,9 +70,38 @@ export function createUISlice(set: Set) {
       });
     },
 
-    setExportDialogOpen: (open: boolean) => {
+    setExportDialogOpen: (open: boolean, split?: boolean) => {
       set((state) => {
         state.ui.exportDialogOpen = open;
+        state.ui.exportSplit = open ? (split ?? null) : null;
+        state.ui.exportSizes = null;
+      });
+    },
+
+    openSizeExport: (ranges: SizeRanges) => {
+      set((state) => {
+        state.ui.exportDialogOpen = true;
+        state.ui.exportSplit = null;
+        state.ui.exportSizes = ranges;
+      });
+    },
+
+    openBatchExport: (designIds: readonly string[], format: ExportFileFormat) => {
+      set((state) => {
+        state.ui.batchExport = { designIds: [...designIds], format };
+      });
+    },
+
+    closeBatchExport: () => {
+      set((state) => {
+        state.ui.batchExport = null;
+      });
+    },
+
+    chooseExportSplit: (split: boolean) => {
+      set((state) => {
+        state.ui.exportSplitChoice = split;
+        state.ui.exportSplit = null;
       });
     },
 
@@ -80,6 +114,29 @@ export function createUISlice(set: Set) {
     setVersionsOpen: (open: boolean) => {
       set((state) => {
         state.ui.versionsOpen = open;
+      });
+    },
+
+    setSettingsSyncTargets: (ids: readonly string[] | null, opened?: SettingsSyncOpened) => {
+      set((state) => {
+        state.ui.settingsSyncTargets = ids === null ? null : [...ids];
+        state.ui.settingsSyncAsked = null;
+        state.ui.settingsSyncOpened = ids === null ? null : (opened ?? null);
+      });
+    },
+
+    openSettingsSync: (
+      targets: readonly string[],
+      asked: SettingsSyncAsked,
+      way: SettingsSyncOpened['way'] = 'ask_ai'
+    ) => {
+      set((state) => {
+        state.ui.settingsSyncTargets = [...targets];
+        state.ui.settingsSyncAsked = {
+          sourceId: asked.sourceId,
+          ticked: asked.ticked === null ? null : [...asked.ticked],
+        };
+        state.ui.settingsSyncOpened = { way, direction: 'to' };
       });
     },
 
@@ -344,6 +401,24 @@ export function createUISlice(set: Set) {
       });
     },
 
+    setHoveredPartKey: (key: string | null) => {
+      set((state) => {
+        state.ui.hoveredPartKey = key;
+      });
+    },
+
+    setSelectedPartKey: (key: string | null) => {
+      set((state) => {
+        state.ui.selectedPartKey = key;
+      });
+    },
+
+    setHiddenParts: (parts: readonly HideablePart[]) => {
+      set((state) => {
+        state.ui.hiddenParts = [...parts];
+      });
+    },
+
     setShowAllCompartmentSizes: (on: boolean) => {
       set((state) => {
         state.ui.showAllCompartmentSizes = on;
@@ -423,11 +498,8 @@ export function createUISlice(set: Set) {
 
     addMeasurePoint: (point: MeasurePoint) => {
       set((state) => {
-        const current = state.ui.measure.points;
-        // A third pick starts over rather than growing the list, so the tool
-        // never needs an explicit "new measurement" action.
-        const points = current.length >= 2 ? [point] : [...current, point];
-        state.ui.measure = { ...state.ui.measure, points };
+        const { points } = state.ui.measure;
+        state.ui.measure = { ...state.ui.measure, points: [...withPoint(points, point)] };
       });
     },
 

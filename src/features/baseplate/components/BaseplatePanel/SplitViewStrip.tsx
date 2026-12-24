@@ -27,6 +27,8 @@
 
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { HelpTargetMarker } from '@/shared/help/HelpTargetMarker';
+import { PLATE_CONTROL } from './plateControls';
 import type { FractionalEdge, SplitOverride } from '@/core/types';
 import { colToLetter } from '../../utils/splitPlanner';
 import {
@@ -114,7 +116,7 @@ export function SplitViewStrip({
   };
 
   return (
-    <div className="border-b border-stroke-subtle">
+    <HelpTargetMarker id={PLATE_CONTROL.pieces} className="border-b border-stroke-subtle">
       <div className="flex items-baseline justify-between gap-2 px-4 pt-3 pb-1">
         <span className="text-xs text-content-secondary">
           {/* A custom plan can merge the plate back down to a single piece, a
@@ -134,36 +136,15 @@ export function SplitViewStrip({
         </span>
       </div>
 
-      {tiling.paddingReductionHint && (
-        <div className="mx-4 mb-2 rounded bg-accent/10 px-2.5 py-1.5 text-label text-accent">
-          {t('baseplate.paddingHint', {
-            axis: t(PADDING_HINT_AXIS_KEYS[tiling.paddingReductionHint.axis]),
-            mm: tiling.paddingReductionHint.reductionMm,
-            count: tiling.paddingReductionHint.piecesSaved,
-          })}
-        </div>
-      )}
-
-      {tiling.bedOverages.length > 0 && (
-        <div
-          role="alert"
-          className="mx-4 mb-2 rounded bg-danger/10 px-2.5 py-1.5 text-label text-danger"
-        >
-          {t('baseplate.splitOverBed', {
-            pieces: tiling.bedOverages.map((o) => o.label).join(', '),
-            mm: Math.ceil(
-              Math.max(...tiling.bedOverages.map((o) => Math.max(o.overWidthMm, o.overDepthMm)))
-            ),
-          })}
-        </div>
-      )}
-
       {/* Seam controls live in rulers OUTSIDE the map, not as lanes over it.
           Two crossing sets of full-span hit targets fight for every click at
           their intersections — whichever renders last wins, so half of one
           axis's controls become unreachable. The lines still get drawn across
           the map, as a non-interactive overlay. */}
-      <div className="grid grid-cols-[0.75rem_1fr] grid-rows-[0.75rem_1fr] gap-0.5 px-4 pb-2">
+      <div
+        className="grid grid-cols-[0.75rem_1fr] grid-rows-[0.75rem_1fr] gap-0.5 px-4 pb-2"
+        data-drawing=""
+      >
         <div aria-hidden="true" />
 
         <div className="relative h-3" style={mapBoxStyle}>
@@ -284,6 +265,7 @@ export function SplitViewStrip({
                     onPointerLeave={() => onHoverPiece(null)}
                     onClick={() => onSelectPiece(selectedPieceLabel === label ? null : label)}
                     aria-pressed={isSelected}
+                    data-help-focus={isSelected ? '' : undefined}
                     aria-label={
                       overage
                         ? t('baseplate.pieceLabelOverBed', { label })
@@ -319,19 +301,45 @@ export function SplitViewStrip({
       </div>
 
       <div className="flex items-baseline justify-between gap-2 px-4 pb-3">
-        <span className="text-label text-content-tertiary">{t('baseplate.splitEditHint')}</span>
+        <span className="min-w-0 flex-1 text-label text-content-tertiary">
+          {t('baseplate.splitEditHint')}
+        </span>
         {tiling.isCustomSplit && (
           <Button
             variant="ghost"
             size="sm"
             type="button"
-            className="!px-1 text-label"
+            className="shrink-0 !px-1 text-label whitespace-nowrap"
             onClick={() => onChangeSplit(undefined)}
           >
             {t('baseplate.splitResetAuto')}
           </Button>
         )}
       </div>
-    </div>
+
+      {tiling.bedOverages.length > 0 && (
+        <div
+          role="alert"
+          className="mx-4 mb-2 rounded bg-danger/10 px-2.5 py-1.5 text-label text-danger"
+        >
+          {t('baseplate.splitOverBed', {
+            pieces: tiling.bedOverages.map((o) => o.label).join(', '),
+            mm: Math.ceil(
+              Math.max(...tiling.bedOverages.map((o) => Math.max(o.overWidthMm, o.overDepthMm)))
+            ),
+          })}
+        </div>
+      )}
+
+      {tiling.paddingReductionHint && (
+        <div className="mx-4 mb-2 rounded bg-accent/10 px-2.5 py-1.5 text-label text-accent">
+          {t('baseplate.paddingHint', {
+            axis: t(PADDING_HINT_AXIS_KEYS[tiling.paddingReductionHint.axis]),
+            mm: tiling.paddingReductionHint.reductionMm,
+            count: tiling.paddingReductionHint.piecesSaved,
+          })}
+        </div>
+      )}
+    </HelpTargetMarker>
   );
 }

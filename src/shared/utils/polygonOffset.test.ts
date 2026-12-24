@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { timeLimitMs } from '@/test/timeLimit';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import { COINCIDENT_POINT_EPSILON } from './polyline';
 import {
   HARD_MAX_OFFSET_POINTS,
@@ -450,30 +450,30 @@ describe('offsetClosedPolygonWithinReach', () => {
     // Every regeneration of a chamfered path runs refine, rim and base. A
     // drawn path reaches 2400 points and an imported SVG has no cap.
     const d = 1.05;
-    const started = performance.now();
+    const started = cpuTimeMs();
     for (const poly of [star(2400, 12), star(2400, 80), comb(40, 4)]) {
       const refined = refine(poly, d);
       const rim = offsetClosedPolygonWithinReach(refined, d);
       offsetClosedPolygonWithinReach(refined, 0.25, rim.reach);
     }
-    expect(performance.now() - started).toBeLessThan(timeLimitMs(750));
+    expect(cpuTimeMs() - started).toBeLessThan(timeBudget(750));
   });
 
   // Shared links and community designs run their paths in the viewer's worker,
   // so a path crafted to defeat thinning must still come out bounded.
   const chamferedPath = (poly: Pt[]): { refined: Pt[]; ms: number } => {
-    const started = performance.now();
+    const started = cpuTimeMs();
     const refined = refine(poly, 1.5);
     const rim = offsetClosedPolygonWithinReach(refined, 1.5);
     offsetClosedPolygonWithinReach(refined, 0.7, rim.reach);
-    return { refined, ms: performance.now() - started };
+    return { refined, ms: cpuTimeMs() - started };
   };
 
   it('bounds the work on a compact scribble too detailed to thin within print resolution', () => {
     for (const poly of [zigzagEdge(50000, 3), jitteredEdge(50000, 3), scribble(10000)]) {
       const { refined, ms } = chamferedPath(poly);
       expect(refined.length).toBeLessThanOrEqual(HARD_MAX_OFFSET_POINTS);
-      expect(ms).toBeLessThan(timeLimitMs(500));
+      expect(ms).toBeLessThan(timeBudget(500));
     }
   });
 
@@ -481,7 +481,7 @@ describe('offsetClosedPolygonWithinReach', () => {
     // The densest zigzag both ceilings let through untouched.
     const { refined, ms } = chamferedPath(zigzagEdge(4990, 320));
     expect(refined.length).toBeGreaterThan(4990);
-    expect(ms).toBeLessThan(timeLimitMs(1500));
+    expect(ms).toBeLessThan(timeBudget(1500));
   });
 
   it('leaves a large, finely toothed profile within the ceilings untouched', () => {
@@ -519,17 +519,17 @@ describe('offsetClosedPolygonWithinReach', () => {
     // every other, and an imported SVG can sample one as densely as it likes.
     const d = 1.5;
     const chamfer = (poly: Pt[]): number => {
-      const started = performance.now();
+      const started = cpuTimeMs();
       const refined = refine(poly, d);
       const rim = offsetClosedPolygonWithinReach(refined, d);
       offsetClosedPolygonWithinReach(refined, 0.7, rim.reach);
-      return performance.now() - started;
+      return cpuTimeMs() - started;
     };
     const fastest = (poly: Pt[]): number => Math.min(chamfer(poly), chamfer(poly), chamfer(poly));
     chamfer(bite(500));
     const sparse = fastest(bite(2500));
     const dense = fastest(bite(10000));
-    expect(dense).toBeLessThan(timeLimitMs(500));
+    expect(dense).toBeLessThan(timeBudget(500));
     expect(dense / Math.max(sparse, 1)).toBeLessThan(8);
   });
 });

@@ -33,6 +33,13 @@ export const FEATURE_FLAGS = [
       'Say what each bin holds, then find it in any layout from the command palette (Ctrl/Cmd+K) or the layouts sheet on a phone, and jump straight to it. Folders become places, areas and storage units.',
     risk: 'low',
   },
+  {
+    id: 'model_editing',
+    name: 'Edit on the Model',
+    description:
+      'Click a part of a bin in the 3D view to go to its settings, ask AI about it or remove it. The controls of the view move into two bars, for bins and baseplates.',
+    risk: 'low',
+  },
 ] as const satisfies readonly FeatureFlag[];
 
 export type FeatureId = (typeof FEATURE_FLAGS)[number]['id'];

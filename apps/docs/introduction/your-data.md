@@ -26,6 +26,7 @@ sources:
   - api/_lib/docsAsk/traces.ts
   - apps/docs/.vitepress/theme/askAi/
   - src/agent/client/
+  - src/shared/support/kofiAsk.ts
   - src/features/ask-ai/utils/chatHistory.ts
   - src/features/ask-ai/utils/chatTitle.ts
   - src/features/ask-ai/utils/photoTrace.ts
@@ -33,6 +34,7 @@ sources:
   - api/_lib/docsAsk/title.ts
   - api/mcp.ts
   - api/_lib/mcp/telemetry.ts
+  - api/_lib/mcp/analytics.ts
 ---
 
 # Your data and privacy
@@ -106,7 +108,7 @@ Search engines can find them, and anyone can download and remix the design under
 
 ## Usage analytics
 
-To find bugs and choose what to improve, the Layout Tool sends usage events to an analytics service (PostHog). The events tell which features people use, the device type, whether the Layout Tool runs as an installed app or in a browser tab, errors, speed, and patterns such as drawer sizes and bin counts. A random ID in your browser groups your events. The events don't hold your name or your email address, unless you turn on [product emails](#product-emails). The analytics service also gets the time that each 3D build takes and whether it failed, with the browser type and a range for the number of processor cores.
+To find bugs and choose what to improve, the Layout Tool sends usage events to an analytics service (PostHog). The events tell which features people use, the device type, whether the Layout Tool runs as an installed app or in a browser tab, errors, speed, and patterns such as drawer sizes and bin counts. A random ID in your browser groups your events. The events don't hold your name or your email address, unless you turn on [product emails](#product-emails). The analytics service also gets the time that each 3D build takes and whether it failed, with the browser type and a range for the number of processor cores. A build that fails sends its error code. When you click <Ui k="binDesigner.findCause.start" />, or Ask AI runs the same check, the result sends the name of the feature that it found, such as handles, or only the word pocket. The result does not send the settings of your bin.
 
 The analytics service also runs tests that compare two versions of a page. On your first visit, the random ID picks the version that you see, and the events record which one it was. With the switch below off, you always see the standard version.
 
@@ -134,7 +136,7 @@ Each email has a link to a page where you can stop one kind of email or all of t
 
 ### Page view counts
 
-When <Ui k="settings.helpImprove" /> is on, these docs send a page view to the analytics service (PostHog) for each page you open, and nothing else. Each page view records the page address, the page that linked to it, your approximate location, and your browser and device type.
+When <Ui k="settings.helpImprove" /> is on, these docs send a page view to the analytics service (PostHog) for each page you open. The only other events tell that the Ko-fi line showed under an Ask AI answer, and that you clicked its link. Each page view records the page address, the page that linked to it, your approximate location, and your browser and device type.
 
 The docs use the same anonymous ID as the Layout Tool, so your docs pages and your use of the Layout Tool count as one visitor. When the switch is off, the docs send no page views. A self-hosted copy of the docs doesn't send them.
 
@@ -166,15 +168,27 @@ To limit cost, our API keeps a code made from your network address for about an 
 
 These docs have Ask AI, a chat that answers questions about the Layout Tool from these pages. When you ask a question, the Layout Tool's server sends it to Anthropic, the company that runs the Claude model that writes the answer. The server sends your question, the docs page you are on, your language and the chat so far. It doesn't send your name or your email address.
 
-The app has Ask AI too, beside your work in each tool. [Ask AI in the app](../getting-started/ask-ai) tells how to use it. It sends nothing to Anthropic until you ask a question. In place of the docs page, a question in the app sends the tool on screen, such as the layout editor with a selected bin.
+The app has Ask AI too, beside your work in each tool. [Ask AI in the app](../getting-started/ask-ai) tells how to use it. It sends nothing to Anthropic until you ask a question. In place of the docs page, a question in the app sends the tool on screen, such as the layout editor with a selected bin. When the layout editor, the bin designer or the baseplate tool shows a failed build or warnings, the question says that too, without the message or the warnings.
 
 When the app opens, it asks the Layout Tool's server whether Ask AI is on. That request holds no question and none of your work. With <Ui k="settings.askAi.show" /> off in Settings, Ask AI hides, and the app sends that request only when you open Settings.
 
-Ask AI can read one of your saved layouts or your printer settings, but only when you allow it. It shows what it would send, and you choose **Allow for this chat** or **Not now**. After **Allow for this chat**, later reads in the same chat go without asking, until **New chat**. A read takes the layout's names, sizes, bins and items, not its notes.
+Ask AI can read one of your saved layouts or your printer settings, but only when you allow it. It shows what it would send, and you choose **Allow for this chat** or **Not now**. After **Allow for this chat**, later reads in the same chat go without asking, until **New chat**. A read takes the layout's names, sizes, drawer shape, bins and items, not its notes. A read of the layout open in the layout editor also sends the editor's warnings.
 
 What you share stays in the chat. The server sends it with each later question in the same chat, and **New chat** starts without it. After a read, the answers in that chat link only to this site.
 
-Ask AI in the app can also read your bin designs and the baseplate settings of the open layout, with the same choice. A design read sends the design's name, its settings and how many bins in the open layout link to it. It doesn't send the design's 3D models or its picture. A pocket read sends the open design's name, the size and depth of its floor, and whether the floor has a custom shape. For each pocket, it sends the id, shape, label, place, size, turn, tilt, depth, fit clearance, group, group operation, repeat copy, and whether it cuts. A baseplate read sends the layout's name, its grid, the measured drawer, the print bed and the baseplate settings. The app also has **Always allow**, which lasts in this browser until you choose **Ask first** in a new chat.
+Ask AI in the app can also read your bin designs and the baseplate settings of the open layout, with the same choice. A design read sends the design's name, its settings and how many bins in the open layout link to it. It also sends sizes that the app calculates from those settings, such as the inside size of the bin. For the design open in the bin designer, it also sends what the designer shows. That is whether the preview failed to build and its message, the preview's warnings, and each setting that the panel locks, with its reason. It also sends the id of each STL imprint pocket that the preview leaves out until its model file is on this device.
+
+For a variant, a design read sends the name of the parent design, which sets each value that the variant does not claim. For an imported bin, a design read sends the size in units that the bin takes in a layout, the size and volume of its mesh, and the name of its STL file. A design read doesn't send the design's 3D models or its picture.
+
+A pocket read sends the open design's name, the size and depth of its floor, and whether the floor has a custom shape. For each pocket, it sends the id, shape, label, place, size, turn, tilt, depth, fit clearance, group, group operation, repeat copy, and whether it cuts. While the cutout editor shows the bin's floor, the pocket read also sends the editor's warnings. A baseplate read sends the layout's name, its grid, the measured drawer, the print bed and the baseplate settings. While the baseplate tool is open, it also sends what the tool shows. That is whether the preview failed to build and its message, and the panel's warnings. The app also has **Always allow**, which lasts in this browser until you choose **Ask first** in a new chat.
+
+A cause read runs <Ui k="binDesigner.findCause.start" /> on the design open in the bin designer, in this browser. It sends the design's name, the message of the failed build, and the feature or pocket that breaks it, with the pocket's id, shape and label, and the change that fixes it.
+
+A preview read sends a picture of the 3D preview of the design open in the bin designer. The picture shows the preview in your colors, from your camera or from a fixed view of the whole bin, such as from below. This browser takes it as a JPEG, at most 1024 pixels on its long edge. The server sends the picture to Anthropic only with the question that the browser took it for, and at most two pictures for each question. The chat keeps the picture's size and its hash, not the picture, so a saved chat holds no picture. The Layout Tool saves no copy.
+
+A layout picture read sends a picture of the grid of the layout open in the layout editor. The picture shows the whole grid at your zoom, with the labels of its bins. The read also sends the layout's name and the name of the layer that the grid shows. The picture follows the same rules as a preview picture: a JPEG of at most 1024 pixels, sent only with its question. The two kinds share the limit of two pictures for each question.
+
+When you click <Ui k="askAi.export.open" /> on an export card, Ask AI gets the name of the design or the layout and the file format. It also gets whether the bin or the baseplate prints in pieces, whether the baseplate prints stacked, and the number of label plates. For a layout, it also gets the number of bins in the ZIP and the number that the ZIP leaves out. It doesn't get the file, and it doesn't learn whether you downloaded it.
 
 The `/check` command runs the app's own checks of the tool on screen and sends what they find with your question. A finding can name up to five of your bins, pockets or baseplate pieces.
 
@@ -186,7 +200,7 @@ From a scan in the bin designer, <Ui k="askAi.title" /> puts the photo of the sc
 
 The app then sends the result with the chat. The result holds the size of the photo, the number of outlines, and the size and place of each outline. It also says what gave the scale, where that lies in the photo, and whether our GPU server made the trace. A short key names the photo, so that a pocket can take one of its outlines. The points of each outline stay in this tab. When you apply a pocket, they become part of your bin design.
 
-When you apply a change or say no to it, the server gets the result. For a bin design, the result also tells how many placed bins resized or unlinked.
+When you apply a change or say no to it, the server gets the result. For a bin design, the result also tells how many placed bins resized or unlinked. It also tells whether the changed bin built in the bin designer, with the message of a failed build and the preview's warnings.
 
 When a chat gets long, Ask AI condenses its earlier messages into a short summary, and it keeps your last four questions and their answers as they are. To write the summary, the server sends the earlier messages to Anthropic one more time. The summary can hold what you shared, so it stays in the chat until **New chat**.
 
@@ -200,13 +214,23 @@ To see the saved chats, click the title of the chat at the top of Ask AI, or typ
 
 In these docs, the chat stays in this browser tab, and it ends when you close the tab.
 
+This browser counts the questions that you ask Ask AI each day (UTC). From the third question on, a finished answer can end with one line that tells who pays for Ask AI, with a link to Ko-fi. In the app, a line of thanks can also follow a change that you apply. In one browser, the Layout Tool and these docs show at most one Ko-fi ask a week, and the ask after an export counts too.
+
+Before the line shows, this browser asks the Layout Tool's server whether you are a signed-in supporter. In the app, it asks only after you sign in, and the ask after an export works the same way. A supporter never sees these asks. The count and the date of the last ask stay in this browser.
+
 To limit cost, the server counts the questions that each maker asks in the app in one day. For the count, it keeps a code made from your network address for up to two days. When you are signed in, it also keeps a code made from your account. The server keeps these one-way codes, not the address or the account ID, and it keeps no question with a code.
 
-If <Ui k="settings.helpImprove" /> is on, the server also sends each question and its answer to PostHog, to check the quality of the answers. With them go the docs page or the tool, your language and a random chat ID. It says whether a question had a photo and which tools Ask AI used. It also sends what Ask AI gave each tool, such as a page to read or the changes that it proposes. For a calculator, a plan or a search of these docs, it also sends the result, such as the grid that fits a drawer size or the bins of a plan. The server takes the ID of a layout or a design out of each tool input. It doesn't send the photo or a copy of what Ask AI read, but an answer or a tool input can quote it.
+If <Ui k="settings.helpImprove" /> is on, the server also sends each question and its answer to PostHog, to check the quality of the answers. With them go the docs page or the tool, your language and a random chat ID. A second random ID marks the page load, and a new one comes with each reload. It says whether a question had a photo, whether you asked it again with Retry, and which tools Ask AI used. It also counts the earlier answers on screen, and how many of them the chat kept.
+
+The server also sends what Ask AI gave each tool, such as a page to read or the changes that it proposes. For a calculator, a plan or a search of these docs, it also sends the result, such as the grid that fits a drawer size or the bins of a plan. The server takes the ID of a layout or a design out of each tool input. It doesn't send the photo or a copy of what Ask AI read, but an answer or a tool input can quote it.
 
 The thumbs under an answer go to PostHog too. After a thumbs down, the app asks what was wrong. The reason that you choose and the note that you write go to PostHog with that answer. With the switch off, Ask AI sends no questions, answers, tool inputs or thumbs to PostHog, and the app shows no thumbs. A Global Privacy Control or Do Not Track signal starts the switch off.
 
 When an answer fails, the server still writes an error log, as [Server error logs](#server-error-logs) explains. The log holds the error message, not your question or the answer.
+
+### Write it for me
+
+Where it is on, **Write it for me** in the publish form asks Anthropic to write a draft of the description. When you click it, the server sends the design's size, its features, the text in **What does it hold?** if you wrote one, and your app language. It doesn't send your name or your email address. The server keeps no copy of what it sent or of the draft. It keeps only a daily cost counter, and for one hour a count of the drafts asked for from a one-way code made from your network address. When drafting is off, the button writes the draft in this browser and sends nothing.
 
 ## AI assistants
 
@@ -220,7 +244,11 @@ An assistant that runs commands on your computer can send a photo file straight 
 
 You can also [connect an assistant to your account](../reference/ai-assistants#connect-your-account). Its tools then read and write the layouts and bin designs that sync to your account, with the access that you allowed. The server keeps a record of the assistant and its access, and deletes it when you end the access. It keeps each proposal from the assistant for 30 days. Before the assistant changes or deletes an item, the server keeps a copy of it for up to 30 days. It keeps 50 copies and 4 MB of copies at most for each account, and removes the oldest copies first.
 
-For each tool call, the server sends one event to PostHog: the tool name, the result, the time it took and the name of the assistant's software. The event holds no input. The server has no <Ui k="settings.helpImprove" /> switch to read, so these events don't depend on it.
+For each request from the assistant, such as a tool call or a list of the tools, the server sends usage events to PostHog. An event holds the tool name, whether the tool worked, the time it took, and the name and version of the assistant's software. It also tells whether the assistant used the account address, and it holds the AI model's name when the assistant gives it. It holds the names of the inputs, such as the drawer width, but not their values. The events hold no tool results, your account ID or your network address. The server has no <Ui k="settings.helpImprove" /> switch to read, so these events don't depend on it.
+
+The assistant can also send us a report with the `send_feedback` tool, for example when no tool does what you asked for. The assistant writes the text of the report, and that text goes to PostHog. The tool asks the assistant to leave out personal details and the names, labels and notes in your work, but a report can still quote your request or a value that a tool got. Before the report goes out, the server removes the email addresses, phone numbers and network addresses that it finds in the text. To stop these reports, tell the assistant not to use `send_feedback`, or turn the tool off if your assistant lets you choose its tools.
+
+A session ID groups the events of one connection. Some assistants send an ID for the chat with each tool call, and then the session ID can group the events of that chat. PostHog gets a code made from the chat's ID, not the ID itself.
 
 ## Next steps
 

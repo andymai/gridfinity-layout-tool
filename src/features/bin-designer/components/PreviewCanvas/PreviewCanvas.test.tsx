@@ -1,13 +1,18 @@
 import type * as ThreeModule from 'three';
 import type * as PreviewModule from '../preview';
 import type { ReactNode } from 'react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, afterEach, beforeEach, onTestFinished, vi } from 'vitest';
+import { act, cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { useDesignerStore } from '../../store';
+import { useLabsStore } from '@/core/store/labs';
 import { useToastStore } from '@/core/store/toast';
-import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE } from '../../constants';
+import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE, DEFAULT_UI_STATE } from '../../constants';
+import { resetAllStores } from '@/test/testUtils';
 import { DEFAULT_LID_SLIDE_CONFIG, type BinParams } from '../../types';
-import { shouldGenerateLid } from '../../utils/lidCompatibility';
+import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
+import { framingCenter } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
+import { previewFramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { LID_OFFSET_DEFAULT } from '../preview';
 
 // Mock Three.js rendering (jsdom has no WebGL)
@@ -64,14 +69,24 @@ vi.mock('@react-three/fiber', () => ({
 // Its listeners need a real canvas, which the useThree stub above does not give.
 vi.mock('@/shared/webgl/WebGLContextLossGuard', () => ({ WebGLContextLossGuard: () => null }));
 
+vi.mock('@/shared/components/preview/CameraRig', () => ({
+  CameraRig: ({ target }: { target?: readonly number[] }) => (
+    <div data-testid="camera-rig" data-target={JSON.stringify(target)} />
+  ),
+}));
+
 vi.mock('@react-three/drei', () => ({
-  OrbitControls: () => <div data-testid="orbit-controls" />,
+  OrbitControls: ({ target }: { target?: readonly number[] }) => (
+    <div data-testid="orbit-controls" data-target={JSON.stringify(target)} />
+  ),
   ContactShadows: () => <div data-testid="contact-shadows" />,
   Line: () => <div data-testid="line" />,
   Text: ({ children }: { children: ReactNode }) => <div data-testid="text">{children}</div>,
   PerspectiveCamera: () => <div data-testid="perspective-camera" />,
   OrthographicCamera: () => <div data-testid="orthographic-camera" />,
   Detailed: ({ children }: { children: ReactNode }) => <>{children}</>,
+  GizmoHelper: () => <div data-testid="view-cube" />,
+  GizmoViewcube: () => null,
 }));
 
 vi.mock('three', async (importOriginal) => {
@@ -276,16 +291,27 @@ vi.mock('@/shared/spacemouse/components/SpaceMouseController', () => ({
   SpaceMouseController: () => <div data-testid="spacemouse" />,
 }));
 const slideTrayOffsets = vi.hoisted((): number[] => []);
+const slideTrayInPictures = vi.hoisted((): number[] => []);
 vi.mock('../preview', async (importOriginal) => ({
   ...(await importOriginal<typeof PreviewModule>()),
-  SlideTrayMesh: ({ lidOffsetMm }: { lidOffsetMm: number }) => {
-    slideTrayOffsets.push(lidOffsetMm);
+  SlideTrayMesh: (props: { lidOffsetMm: number; pictureOffsetMm: number }) => {
+    slideTrayOffsets.push(props.lidOffsetMm);
+    slideTrayInPictures.push(props.pictureOffsetMm);
     return null;
   },
+  LidGuideLine: () => null,
+  AssembledBinDimensions: () => <div data-testid="bin-dimensions" />,
+  SplitBinMeshes: () => <div data-testid="split-pieces" />,
+}));
+
+vi.mock('@/shared/components/preview/cutView/CutView', () => ({
+  CutView: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
 vi.mock('../preview/MeasureTool', () => ({
-  MeasureTool: () => <div data-testid="measure-tool" />,
+  MeasureTool: ({ arrangement }: { arrangement: string }) => (
+    <div data-testid="measure-tool" data-arrangement={arrangement} />
+  ),
 }));
 
 import { PreviewCanvas } from './PreviewCanvas';
@@ -372,7 +398,24 @@ describe('PreviewCanvas', () => {
     render(<PreviewCanvas />);
 
     expect(screen.getByText('Generation failed')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Find the cause' })).toBeInTheDocument();
   });
+
+  it.each(['toolRack', 'importedMesh'] as const)(
+    'offers no cause search when a %s fails, since it does not build from the bin settings',
+    (itemKind) => {
+      onTestFinished(() => useDesignerStore.setState({ itemKind: 'bin' }));
+      useDesignerStore.setState({
+        itemKind,
+        wasmStatus: 'ready',
+        generation: { ...DEFAULT_GENERATION_STATE, status: 'error', mesh: null },
+      });
+      render(<PreviewCanvas />);
+
+      expect(screen.getByText('Generation failed')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Find the cause' })).not.toBeInTheDocument();
+    }
+  );
 
   it('renders canvas when mesh is available', () => {
     useDesignerStore.setState({
@@ -446,6 +489,42 @@ describe('PreviewCanvas', () => {
     render(<PreviewCanvas />);
 
     expect(screen.queryByText('Updating')).not.toBeInTheDocument();
+  });
+
+  it('has a view cube with a fit button, but not in a picture of the bin', () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe: () => void;
+        constructor(onResize: (entries: readonly object[]) => void) {
+          this.observe = () => onResize([{ contentRect: { height: 700 } }]);
+        }
+        disconnect(): void {}
+      }
+    );
+    useDesignerStore.setState({
+      wasmStatus: 'ready',
+      generation: {
+        ...DEFAULT_GENERATION_STATE,
+        status: 'complete',
+        mesh: {
+          vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+          normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+          indices: new Uint32Array([0, 1, 2]),
+          edgeVertices: new Float32Array(0),
+          error: null,
+          timingMs: 50,
+        },
+        progress: 0,
+        epoch: 0,
+      },
+    });
+    const { rerender } = render(<PreviewCanvas />);
+    expect(screen.getByTestId('view-cube')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /fit to view/i })).toBeInTheDocument();
+    rerender(<PreviewCanvas hideChrome />);
+    expect(screen.queryByTestId('view-cube')).toBeNull();
+    expect(screen.queryByRole('button', { name: /fit to view/i })).toBeNull();
   });
 
   it('renders preview control buttons when mesh is available', () => {
@@ -639,11 +718,123 @@ describe('PreviewCanvas', () => {
       render(<PreviewCanvas />);
     }
 
+    it('aims the camera rig and the orbit controls at the hinged lid framing centre', () => {
+      const params: BinParams = {
+        ...DEFAULT_BIN_PARAMS,
+        width: 2,
+        depth: 2,
+        height: 3,
+        lid: {
+          ...DEFAULT_BIN_PARAMS.lid,
+          enabled: true,
+          attachment: 'hinge',
+          hinge: { ...DEFAULT_LID_HINGE_CONFIG, side: 'back' },
+        },
+      };
+      renderWithMesh(params);
+      const c = framingCenter(previewFramingBox(params));
+      const expected = [c.x, c.y, c.z];
+      const rigTarget: unknown = JSON.parse(
+        screen.getByTestId('camera-rig').getAttribute('data-target') ?? 'null'
+      );
+      const controlsTarget: unknown = JSON.parse(
+        screen.getByTestId('orbit-controls').getAttribute('data-target') ?? 'null'
+      );
+      expect(c.z).toBeGreaterThan((params.height * params.heightUnitMm) / 2);
+      expect(rigTarget).toEqual(expected);
+      expect(controlsTarget).toEqual(expected);
+    });
+
     it('offers the slider for a flush sliding lid, which is built with no stacking lip', () => {
       const params = flushSlideLid(false);
       expect(shouldGenerateLid(params)).toBe(true);
       renderWithMesh(params);
       expect(screen.getByLabelText('Lid open/close')).toBeInTheDocument();
+    });
+
+    it('gives its place on a phone to the Cut view panel until that is done', () => {
+      const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+      renderWithMesh(flushSlideLid(false));
+      fireEvent.click(screen.getAllByRole('button', { name: 'Cut view' })[0]);
+      expect(screen.getByLabelText('Lid open/close').closest('.hidden')).not.toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+      expect(screen.getByLabelText('Lid open/close').closest('.hidden')).toBeNull();
+      width.mockRestore();
+    });
+
+    describe('with editing on the model', () => {
+      const viewBar = () => screen.queryByRole('toolbar', { name: 'View controls' });
+      const toolBar = () => screen.queryByRole('toolbar', { name: '3D tools' });
+      beforeEach(() => {
+        useLabsStore.getState().enableFeature('model_editing');
+      });
+      afterEach(() => {
+        useLabsStore.getState().disableFeature('model_editing');
+      });
+
+      it('has the two bars in place of all the older controls', () => {
+        renderWithMesh(flushSlideLid(false));
+        expect(viewBar()).toBeInTheDocument();
+        expect(toolBar()).toBeInTheDocument();
+        expect(screen.queryByLabelText('Lid open/close')).toBeNull();
+        expect(screen.queryByLabelText('Change preview color')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Take apart' }));
+        expect(screen.getByRole('slider', { name: 'Lid open/close' })).toBeInTheDocument();
+      });
+
+      it('gives the bottom of a phone to the Cut view panel until that is done', () => {
+        const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+        renderWithMesh(flushSlideLid(false));
+        fireEvent.click(screen.getByRole('button', { name: 'Cut view' }));
+        expect(toolBar()).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+        expect(toolBar()).toBeInTheDocument();
+        width.mockRestore();
+      });
+
+      it('ends the tool in use on a phone when the Cut view panel opens, and closes it for one', () => {
+        const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+        renderWithMesh(DEFAULT_BIN_PARAMS);
+        const panel = () => screen.queryByRole('region', { name: 'Cut view' });
+        const measuring = () => useDesignerStore.getState().ui.measure.active;
+        const cut = () => fireEvent.click(screen.getByRole('button', { name: 'Cut view' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Measure' }));
+        cut();
+        expect(panel()).toBeInTheDocument();
+        expect(measuring()).toBe(false);
+        act(() => useDesignerStore.getState().setMeasureActive(true));
+        expect(panel()).toBeNull();
+        expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+        expect(screen.queryByRole('status', { name: 'Touch gesture hints' })).toBeNull();
+        cut();
+        expect(panel()).toBeInTheDocument();
+        expect(measuring()).toBe(false);
+        width.mockRestore();
+      });
+
+      it.each([
+        ['a short screen', 'innerHeight'],
+        ['a phone', 'innerWidth'],
+      ] as const)('says that a bin is being built beside the Cut view panel on %s', (_, side) => {
+        const size = vi.spyOn(window, side, 'get').mockReturnValue(390);
+        renderWithMesh(DEFAULT_BIN_PARAMS);
+        const building = () => screen.queryByRole('status');
+        act(() => useDesignerStore.getState().setGenerationStatus('generating'));
+        expect(building()).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Cut view' }));
+        expect(toolBar()).toBeNull();
+        expect(building()).toBeInTheDocument();
+        size.mockRestore();
+      });
+
+      it('leaves both out of a picture of the bin', () => {
+        renderWithMesh(DEFAULT_BIN_PARAMS);
+        cleanup();
+        render(<PreviewCanvas hideChrome />);
+        expect(viewBar()).toBeNull();
+        expect(toolBar()).toBeNull();
+        expect(screen.queryAllByLabelText('Change preview color')).toHaveLength(0);
+      });
     });
 
     it('hides the slider when the lid is blocked and never built', () => {
@@ -672,6 +863,81 @@ describe('PreviewCanvas', () => {
       renderWithMesh(params);
       expect(slideTrayOffsets.at(-1)).toBe(LID_OFFSET_DEFAULT);
     });
+
+    it('is as if there were no lid once the lid is hidden', () => {
+      useLabsStore.getState().enableFeature('model_editing');
+      renderWithMesh({ ...withTray, lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } });
+      expect(slideTrayOffsets.at(-1)).toBe(LID_OFFSET_DEFAULT);
+      const arrangement = () => screen.getByTestId('measure-tool').dataset.arrangement;
+      const before = arrangement();
+      act(() => useDesignerStore.getState().setHiddenParts(['lid']));
+      expect(slideTrayOffsets.at(-1)).toBe(0);
+      expect(slideTrayInPictures.at(-1)).toBe(LID_OFFSET_DEFAULT);
+      expect(arrangement(), 'ends a measurement on the lid').not.toBe(before);
+      // Without the view bar, nothing could bring it back.
+      act(() => useLabsStore.getState().disableFeature('model_editing'));
+      expect(useDesignerStore.getState().ui.hiddenParts).toEqual([]);
+      expect(slideTrayOffsets.at(-1)).toBe(LID_OFFSET_DEFAULT);
+    });
+  });
+});
+
+describe('PreviewCanvas with a bin in pieces', () => {
+  const MESH = {
+    vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+    normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+    indices: new Uint32Array([0, 1, 2]),
+    edgeVertices: new Float32Array(0),
+    error: null,
+    timingMs: 50,
+  };
+  const PIECE = {
+    label: 'A',
+    col: 0,
+    row: 0,
+    widthUnits: 4,
+    depthUnits: 2,
+    offsetX: 0,
+    offsetY: 0,
+    mesh: {
+      vertices: MESH.vertices,
+      normals: MESH.normals,
+      indices: MESH.indices,
+      edgeVertices: MESH.edgeVertices,
+    },
+  };
+
+  beforeEach(() => {
+    resetAllStores();
+  });
+
+  afterEach(() => {
+    useDesignerStore.setState({ params: DEFAULT_BIN_PARAMS, ui: DEFAULT_UI_STATE });
+  });
+
+  function showPieces(splitViewMode: 'assembled' | 'exploded'): void {
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, width: 12, depth: 2 },
+      wasmStatus: 'ready',
+      generation: { ...DEFAULT_GENERATION_STATE, status: 'complete', mesh: MESH },
+      ui: { ...DEFAULT_UI_STATE, splitPieceMeshes: [PIECE], splitViewMode },
+    });
+  }
+
+  it('keeps the size lines while the pieces sit together', () => {
+    showPieces('assembled');
+    render(<PreviewCanvas />);
+
+    expect(screen.getByTestId('split-pieces')).toBeInTheDocument();
+    expect(screen.getByTestId('bin-dimensions')).toBeInTheDocument();
+  });
+
+  it('drops the whole-bin lines while the pieces sit apart', () => {
+    showPieces('exploded');
+    render(<PreviewCanvas />);
+
+    expect(screen.getByTestId('split-pieces')).toBeInTheDocument();
+    expect(screen.queryByTestId('bin-dimensions')).not.toBeInTheDocument();
   });
 });
 
@@ -735,6 +1001,14 @@ describe('PreviewCanvas preview role', () => {
       clearPreviewCanvas,
       'its unmount leaves the live registration alone'
     ).not.toHaveBeenCalled();
+  });
+
+  it('has the view bar and no tools with editing on the model', () => {
+    useLabsStore.getState().enableFeature('model_editing');
+    renderPreview();
+    expect(screen.getByRole('toolbar', { name: 'View controls' })).toBeInTheDocument();
+    expect(screen.queryByRole('toolbar', { name: '3D tools' })).toBeNull();
+    useLabsStore.getState().disableFeature('model_editing');
   });
 
   it('leaves the live canvas its own', () => {

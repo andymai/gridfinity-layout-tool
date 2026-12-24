@@ -12,6 +12,8 @@ import { revealBin } from '@/shared/events/revealBin';
 import { STAGING_ID } from '@/core/constants';
 import { binId, categoryId, gridUnits, heightUnits } from '@/core/types';
 import type { Bin } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
+import { liveTextInDisabledTone } from '@/test/textTone';
 
 vi.mock('@/shared/hooks/useResponsive', () => ({
   useResponsive: () => ({ isTouchDevice: false, isTablet: false, isMobile: false }),
@@ -122,12 +124,57 @@ describe('Staging', () => {
       expect(screen.getByText('Drag a bin here to stash it')).toBeInTheDocument();
     });
 
+    it('keeps the empty hint off the disabled tone, with or without tabs', () => {
+      const { container, rerender } = render(<Staging />);
+      expect(liveTextInDisabledTone(container)).toEqual([]);
+
+      rerender(<Staging tabs={<div role="tablist" aria-label="Strip" />} />);
+      expect(screen.getByText('Drag a bin here to stash it')).toBeInTheDocument();
+      expect(liveTextInDisabledTone(container)).toEqual([]);
+    });
+
+    it('puts tabs in the empty row and in the header, with the collapse toggle beside them', () => {
+      const tabs = <div role="tablist" aria-label="Strip" />;
+      const { rerender } = render(<Staging tabs={tabs} />);
+      expect(screen.getByRole('tablist', { name: 'Strip' })).toBeInTheDocument();
+      expect(screen.getByText('Drag a bin here to stash it')).toBeInTheDocument();
+      expect(screen.queryByRole('status')).toBeNull();
+
+      act(() => addStagedBins([{}]));
+      rerender(<Staging tabs={tabs} />);
+      expect(screen.getByRole('tablist', { name: 'Strip' })).toBeInTheDocument();
+      expect(screen.queryByText('Stash')).toBeNull();
+      const toggle = screen.getByRole('button', { name: 'Collapse stash' });
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      fireEvent.click(toggle);
+      expect(screen.getByRole('button', { name: 'Expand stash' })).toHaveAttribute(
+        'aria-expanded',
+        'false'
+      );
+    });
+
     it('renders when bins are staged', () => {
       addStagedBins([{}]);
 
       render(<Staging />);
 
       expect(screen.getByText('Stash')).toBeInTheDocument();
+    });
+
+    it("draws a stashed bin's custom shape", () => {
+      addStagedBins([
+        {
+          cellMask: {
+            cols: 4,
+            rows: 4,
+            cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0],
+          },
+        },
+      ]);
+
+      render(<Staging />);
+
+      expect(screen.getByTestId('bin-shape-fill')).toBeInTheDocument();
     });
 
     it('shows bin count badge', () => {
@@ -633,7 +680,7 @@ describe('Staging', () => {
   describe('grid layout', () => {
     it('uses drawer width for grid width', () => {
       addStagedBins([{}]);
-      useLayoutStore.getState().updateDrawer({ width: gridUnits(8) });
+      layoutCommands.updateDrawer({ width: gridUnits(8) });
 
       const { container } = render(<Staging />);
 
@@ -644,7 +691,7 @@ describe('Staging', () => {
 
     it('handles fractional drawer width', () => {
       addStagedBins([{}]);
-      useLayoutStore.getState().updateDrawer({ width: gridUnits(8.5) });
+      layoutCommands.updateDrawer({ width: gridUnits(8.5) });
 
       render(<Staging />);
 

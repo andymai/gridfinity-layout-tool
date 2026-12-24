@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useGeneration } from './useGeneration';
 import { useDesignerStore } from '../store';
 import { DEFAULT_GENERATION_STATE } from '../constants';
+import { buildsHosted } from '../utils/buildHost';
 import type { GenerationBridge, KernelName } from '@/shared/generation/bridge';
 import type { MeshData } from '@/shared/types/generation';
 
@@ -137,6 +138,13 @@ describe('useGeneration', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it('hosts the builds of the store while it is mounted', () => {
+    const { unmount } = renderHook(() => useGeneration());
+    expect(buildsHosted()).toBe(true);
+    unmount();
+    expect(buildsHosted()).toBe(false);
   });
 
   it('initializes the worker on mount', async () => {
@@ -658,6 +666,7 @@ describe('useGeneration', () => {
       },
       timingMs: 5,
       meshesPending: true as const,
+      pendingCutouts: ['m1'],
     };
     (mockBridge.generate as ReturnType<typeof vi.fn>).mockResolvedValue(pendingResult);
     (mockBridge.generateImmediate as ReturnType<typeof vi.fn>).mockResolvedValue(pendingResult);
@@ -669,6 +678,8 @@ describe('useGeneration', () => {
     });
 
     expect(useDesignerStore.getState().generation.status).toBe('complete');
+    // The design read names the pockets that this mesh leaves out.
+    expect(useDesignerStore.getState().generation.mesh?.pendingCutouts).toEqual(['m1']);
     expect(mockSavePersisted).not.toHaveBeenCalled();
   });
 

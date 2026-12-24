@@ -10,6 +10,13 @@
  */
 export type DocsPageChanged = (url: string) => void;
 
+let capture: ((event: string, properties: Record<string, string>) => void) | null = null;
+
+/** Sends one event after the page views started; before that, or with analytics off, it sends nothing. */
+export function captureDocsEvent(event: string, properties: Record<string, string>): void {
+  capture?.(event, properties);
+}
+
 /**
  * Resolves with null, without loading posthog-js, when there is no key or
  * analytics is off. `analyticsOn` is read again on each page change, so
@@ -44,6 +51,9 @@ export async function startDocsPageViews(
     disable_web_experiments: true,
   });
 
+  capture = (event, properties) => {
+    if (analyticsOn()) posthog.capture(event, properties);
+  };
   let lastPath: string | null = null;
   const pageChanged: DocsPageChanged = (url) => {
     const path = new URL(url).pathname;

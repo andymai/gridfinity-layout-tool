@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { claimKofiAsk, kofiAskFree } from '@/shared/support/kofiAsk';
 import { readExportCount, recordExportAndShouldPromptSupport } from './exportSupportGate';
 
 const KEY = 'gridfinity-export-support-v1';
@@ -45,12 +46,33 @@ describe('recordExportAndShouldPromptSupport', () => {
     recordExportAndShouldPromptSupport(); // 1st
     expect(recordExportAndShouldPromptSupport()).toBe(true); // 2nd — shown, stamps cooldown
 
-    // Backdate the stored lastShown beyond the 30-day cooldown.
+    // Backdate the stored lastShown beyond the 30-day cooldown, and the week's ask with it.
+    const longAgo = Date.now() - 31 * 24 * 60 * 60 * 1000;
     const state = JSON.parse(localStorage.getItem(KEY) as string);
-    state.lastShown = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
+    state.lastShown = new Date(longAgo).toISOString();
     localStorage.setItem(KEY, JSON.stringify(state));
+    localStorage.setItem('gridfinity-kofi-ask-v1', JSON.stringify({ lastAsk: longAgo }));
 
     expect(recordExportAndShouldPromptSupport()).toBe(true);
+  });
+
+  it('takes the Ko-fi ask of the week when it shows', () => {
+    recordExportAndShouldPromptSupport(); // 1st
+    expect(kofiAskFree()).toBe(true);
+    expect(recordExportAndShouldPromptSupport()).toBe(true); // 2nd — shown
+    expect(kofiAskFree()).toBe(false);
+  });
+
+  it('does not prompt when another Ko-fi ask took the week, and keeps its own cooldown free', () => {
+    recordExportAndShouldPromptSupport(); // 1st
+    claimKofiAsk();
+    expect(recordExportAndShouldPromptSupport()).toBe(false);
+    expect(JSON.parse(localStorage.getItem(KEY) as string).lastShown).toBeUndefined();
+  });
+
+  it('leaves the week free when its own rules refuse', () => {
+    expect(recordExportAndShouldPromptSupport()).toBe(false); // 1st
+    expect(kofiAskFree()).toBe(true);
   });
 });
 

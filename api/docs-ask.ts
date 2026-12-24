@@ -1,13 +1,14 @@
 import { randomUUID } from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import type { AskCommand } from './_lib/agent/index.js';
-import { changesOn, doorAccess, doorOf } from './_lib/docsAsk/access.js';
+import { bodyBytes } from './_lib/bodyBytes.js';
+import type { AskCommand, OnScreen } from './_lib/agent/index.js';
+import { changesOn, doorAccess, doorOf, staffAccount } from './_lib/docsAsk/access.js';
 import { askStatus, rests, takeQuestion } from './_lib/docsAsk/dayLimits.js';
 import { doorEffort, runAgent } from './_lib/docsAsk/agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './_lib/docsAsk/agent.js';
 import { resting, roundBudget } from './_lib/docsAsk/budget.js';
-import { clientToolsFor, type ClientResult } from './_lib/docsAsk/clientTools.js';
+import { clientToolsFor, photoScaleOf, type ClientResult } from './_lib/docsAsk/clientTools.js';
 import { condenseChat, keptTurns } from './_lib/docsAsk/condense.js';
 import { closedTurn } from './_lib/docsAsk/close.js';
 import { handleFeedback } from './_lib/docsAsk/feedback.js';
@@ -25,18 +26,20 @@ import {
   turnSignature,
   userTurn,
 } from './_lib/docsAsk/history.js';
-import type { ChatSummary, PendingTurn, StoredTurn } from './_lib/docsAsk/history.js';
+import type { PendingTurn, StoredTurn } from './_lib/docsAsk/history.js';
 import { pendingKey, turnKey } from './_lib/docsAsk/keys.js';
 import { claimNonce, nextTrace, pendingCheck, pendingSignature } from './_lib/docsAsk/pending.js';
 import { originAllowed } from './_lib/docsAsk/origin.js';
 import { noteOf, readPhoto, resumedPhoto } from './_lib/docsAsk/photo.js';
+import { picturesById } from './_lib/docsAsk/picture.js';
 import type { SentPhoto } from './_lib/docsAsk/photo.js';
-import { prepareChat, sizeAfter, toolRunner } from './_lib/docsAsk/prepare.js';
+import { panelSent, prepareFor, sizeAfter, toolRunner } from './_lib/docsAsk/prepare.js';
+import { repeated, tooLong, writeEvent } from './_lib/docsAsk/replies.js';
+import type { PanelSent } from './_lib/docsAsk/prepare.js';
 import type { PreparedChat } from './_lib/docsAsk/prepare.js';
 import { DISCUSSIONS_URL } from './_lib/docsAsk/prompt.js';
 import {
   SIZE_BUDGET_TOKENS,
-  bodyBytes,
   chatSize,
   messageTokens,
   overBodyCap,
@@ -61,30 +64,9 @@ import {
 // so that its charge still lands.
 const SUMMARY_DEADLINE_MS = 100_000;
 
-const tooLong = (res: VercelResponse): VercelResponse =>
-  sendError(
-    res,
-    413,
-    ErrorCode.SIZE_LIMIT,
-    'The conversation is too long. Condense it or start a new chat.'
-  );
-
-const repeated = (res: VercelResponse): VercelResponse =>
-  sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A turn repeats in the chat');
-
-// JSON.stringify leaves U+2028 and U+2029 raw. A reader that splits lines on
-// them loses the event, and its turn then fails its signature.
-const SEPARATORS = /[\u2028\u2029]/g;
-const escapeSeparator = (char: string): string => (char === '\u2028' ? '\\u2028' : '\\u2029');
-
-function writeEvent(res: VercelResponse, event: string, data: unknown): void {
-  res.write(
-    `event: ${event}\ndata: ${JSON.stringify(data).replace(SEPARATORS, escapeSeparator)}\n\n`
-  );
-}
-
 type Messages = Parameters<typeof runAgent>[0]['messages'];
 type Chat = Extract<PreparedChat, { ok: true }>;
+type Asker = Pick<TurnRequest, 'staff' | 'paced'>;
 
 interface TurnRequest {
   readonly door: Door;
@@ -92,6 +74,8 @@ interface TurnRequest {
   readonly analytics: boolean;
   /** The app door answered a staff account in staff mode. */
   readonly staff: boolean;
+  /** The day's share of the monthly budget applies; a staff account is not paced. */
+  readonly paced: boolean;
   readonly question: string;
   readonly page: string;
   /** The locale the docs answer in, already resolved. */
@@ -100,10 +84,10 @@ interface TurnRequest {
   readonly command?: AskCommand;
   /** The photo that the model sees with this turn's question; the turn keeps only its note. */
   readonly photo?: SentPhoto;
+  readonly onScreen?: OnScreen;
   /** The chat before this turn, as the server verified and rebuilt it. */
   readonly chat: Chat;
-  /** The summary and turns that the panel sent, before the server verified them. */
-  readonly sent: number;
+  readonly panel: PanelSent;
   readonly messages: Messages;
   /** The request's size as the handler counted it, a floor for each round's check. */
   readonly floor: number;
@@ -118,27 +102,6 @@ interface TurnRequest {
     readonly rounds: number;
     readonly trace?: PendingTurn['trace'];
   };
-}
-
-const sentCount = (summary: ChatSummary | undefined, turns: readonly StoredTurn[]): number =>
-  turns.length + (summary ? 1 : 0);
-
-function prepare(
-  door: Door,
-  sessionId: string,
-  summary: ChatSummary | undefined,
-  turns: readonly StoredTurn[],
-  locale: string
-): Promise<PreparedChat> {
-  return prepareChat({
-    turns,
-    summary,
-    locale,
-    door,
-    sessionId,
-    key: turnKey(door),
-    changes: changesOn(door),
-  });
 }
 
 /**
@@ -187,7 +150,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
         if (event.type === 'message') sent.push(event.content);
         writeEvent(res, event.type, event);
       },
-      budget: roundBudget(turn.door),
+      budget: roundBudget(turn.door, turn.paced),
       progress,
       signal: abort.signal,
       clientTools: clientToolsFor(turn.door),
@@ -203,6 +166,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       locale: turn.locale,
       ...(turn.command === undefined ? {} : { command: turn.command }),
       ...(turn.photo === undefined ? {} : { photo: noteOf(turn.photo) }),
+      ...(turn.onScreen === undefined ? {} : { onScreen: turn.onScreen }),
     };
     const results = turn.earlier.results;
     const tokens = roundTokens(result.generations.at(-1));
@@ -289,8 +253,10 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
     latencySeconds: (performance.now() - started) / 1000,
     error: abort.signal.aborted ? 'aborted by the reader' : error,
     generations: progress.generations,
-    chat: { sent: turn.sent, dropped },
+    chat: { ...turn.panel, dropped },
     photo: turn.photo !== undefined,
+    photoScale: photoScaleOf(sent, turn.earlier.results),
+    onScreen: turn.onScreen,
     staff: turn.staff,
     earlier: turn.earlier.trace,
     waitsFor: error === null ? result?.pending?.calls.map((call) => call.name) : undefined,
@@ -301,7 +267,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
 async function handleAsk(
   req: VercelRequest,
   res: VercelResponse,
-  staff: boolean
+  who: Asker
 ): Promise<VercelResponse | undefined> {
   const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
   const limit = await checkRateLimit(getClientIP(req), door === 'app' ? 'app.ask' : 'docs.ask');
@@ -309,10 +275,13 @@ async function handleAsk(
     return rateLimited(res, limit.retryAfterSeconds, 'Too many questions. Try again later.');
   const body = askRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
-  if (await resting(door)) return rests(res);
-  const { sessionId, question, page, summary, turns, analytics, command, passed } = body.data;
-  // Commands and photos come from the app panel; the docs door takes neither.
-  if ((command !== undefined || body.data.photo !== undefined) && door !== 'app') {
+  if (await resting(door, who.paced)) return rests(res);
+  const { sessionId, question, page, summary, turns, analytics, command, passed, onScreen } =
+    body.data;
+  // Commands, photos and the screen come from the app panel; the docs door takes none.
+  const fromPanel =
+    command !== undefined || body.data.photo !== undefined || onScreen !== undefined;
+  if (fromPanel && door !== 'app') {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
   }
   const photo = body.data.photo && readPhoto(body.data.photo);
@@ -321,7 +290,7 @@ async function handleAsk(
   if (turns.length >= MAX_CHAT_TURNS) return tooLong(res);
   const closed =
     passed && closedTurn({ door, sessionId, summary, turns, pending: passed, now: Date.now() });
-  const chat = await prepare(
+  const chat = await prepareFor(
     door,
     sessionId,
     summary,
@@ -330,25 +299,35 @@ async function handleAsk(
   );
   if (!chat.ok) return repeated(res);
   const locale = chat.source.locale(body.data.locale);
-  const asked = userTurn(chat.source.corpus, question, page, locale, door, command, photo);
+  const asked = userTurn(
+    chat.source.corpus,
+    question,
+    page,
+    locale,
+    door,
+    command,
+    photo,
+    onScreen
+  );
   // The model never sees a chat past the budget; the panel condenses it first.
   const floor = chat.tokens + messageTokens(asked);
   if (floor > SIZE_BUDGET_TOKENS) return tooLong(res);
   // The last gate, so a question that another gate refuses does not use the asker's day.
-  const giveBack = door !== 'app' || staff ? undefined : await takeQuestion(req);
+  const giveBack = door !== 'app' || who.staff ? undefined : await takeQuestion(req);
   if (giveBack === null) return rests(res, 'DAILY_LIMIT');
   return streamTurn(res, {
     door,
     sessionId,
     analytics,
-    staff,
+    ...who,
     question,
     page,
     locale,
     ...(command === undefined ? {} : { command }),
     ...(photo === undefined ? {} : { photo }),
+    ...(onScreen === undefined ? {} : { onScreen }),
     chat,
-    sent: sentCount(summary, turns),
+    panel: panelSent(body.data),
     messages: [...chat.history, ...asked],
     floor,
     giveBack,
@@ -366,7 +345,7 @@ async function handleAsk(
 async function handleResume(
   req: VercelRequest,
   res: VercelResponse,
-  staff: boolean
+  who: Asker
 ): Promise<VercelResponse | undefined> {
   const body = resumeRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid resume');
@@ -397,12 +376,23 @@ async function handleResume(
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Give one result for each request');
   }
   const photo = resumedPhoto(body.data.photo, pending.photo);
-  if (photo === null) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo');
-  if (await resting(door)) return rests(res);
-  const chat = await prepare(door, sessionId, summary, turns, pending.locale);
+  const pictures = picturesById(body.data.pictures);
+  if (photo === null || pictures === null)
+    return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo or picture');
+  if (await resting(door, who.paced)) return rests(res);
+  const chat = await prepareFor(door, sessionId, summary, turns, pending.locale);
   if (!chat.ok) return repeated(res);
   const { source, run } = chat;
-  const current = pendingMessages(source.corpus, pending, results, run, clientTools, door, photo);
+  const current = pendingMessages(
+    source.corpus,
+    pending,
+    results,
+    run,
+    clientTools,
+    door,
+    photo,
+    pictures
+  );
   if (current === null) {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A result does not fit its request');
   }
@@ -419,14 +409,15 @@ async function handleResume(
     door,
     sessionId,
     analytics,
-    staff,
+    ...who,
     question: pending.question,
     page: pending.page,
     locale: pending.locale,
     ...(pending.command === undefined ? {} : { command: pending.command }),
     ...(photo === undefined ? {} : { photo }),
+    ...(pending.onScreen === undefined ? {} : { onScreen: pending.onScreen }),
     chat,
-    sent: sentCount(summary, turns),
+    panel: panelSent(body.data),
     messages: [...chat.history, ...current],
     // The envelope signed what the turn's last round read and wrote; the new results follow it.
     floor: Math.max(
@@ -454,7 +445,7 @@ async function handleResume(
 async function handleCompact(
   req: VercelRequest,
   res: VercelResponse,
-  staff: boolean
+  who: Asker
 ): Promise<VercelResponse> {
   const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
   const bucket = door === 'app' ? 'app.compact' : 'docs.compact';
@@ -470,7 +461,7 @@ async function handleCompact(
   const originKey = turnKey(origin.door);
   if (key === null || originKey === null)
     return serviceUnavailable(res, 'Ask AI is not available.');
-  if (await resting(door)) return rests(res);
+  if (await resting(door, who.paced)) return rests(res);
   const chain = checkChain(originKey, origin.sessionId, summary, turns);
   if (chain.repeated) return repeated(res);
   if (chain.dropped > 0 && chain.turns.length === 0 && chain.summary === undefined) {
@@ -505,7 +496,7 @@ async function handleCompact(
     keep,
     previous: chain.summary,
     focus: body.data.focus || undefined,
-    budget: roundBudget(door),
+    budget: roundBudget(door, who.paced),
     signal: AbortSignal.timeout(SUMMARY_DEADLINE_MS),
   });
   if (!result.ok) {
@@ -519,7 +510,7 @@ async function handleCompact(
       sessionId,
       condensed: result.condensed,
       generation: result.generation,
-      staff,
+      staff: who.staff,
     });
   }
   res.setHeader('Cache-Control', 'no-store');
@@ -543,7 +534,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
     const access = await doorAccess(door, req);
     if (access === 'closed') return serviceUnavailable(res, 'Ask AI is not available.');
-    const staff = access === 'staff';
+    const who = { staff: access === 'staff', paced: !(await staffAccount(req)) };
     if (!originAllowed(req)) return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Wrong origin');
     const op = (req.body as { op?: unknown } | undefined)?.op;
     // A reply can push a chat past the ask cap; compaction must still take it.
@@ -552,10 +543,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendError(res, 415, ErrorCode.VALIDATION_ERROR, 'Send JSON');
     }
     if (op === 'feedback') return await handleFeedback(req, res);
-    if (op === 'resume') return await handleResume(req, res, staff);
-    if (op === 'compact') return await handleCompact(req, res, staff);
-    if (op === 'title') return await handleTitle(req, res);
-    return await handleAsk(req, res, staff);
+    if (op === 'resume') return await handleResume(req, res, who);
+    if (op === 'compact') return await handleCompact(req, res, who);
+    if (op === 'title') return await handleTitle(req, res, who.paced);
+    return await handleAsk(req, res, who);
   } catch (error) {
     logger.error('Docs ask handler error', {
       error: error instanceof Error ? error.message : String(error),

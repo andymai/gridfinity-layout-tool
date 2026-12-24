@@ -36,18 +36,26 @@ export const isBot = (login: string): boolean => normalizeLogin(login).endsWith(
 export const ERROR_TRACKER = 'posthog[bot]';
 // PostHog puts its link after the exception text, which a browser controls, so
 // only the last link counts. The path is spelled error-tracking and error_tracking.
+// An issue that a grouping rule collects has the fingerprint custom-rule:<rule id>,
+// URL-encoded in the link.
 const FINGERPRINT_LINK =
-  /^\[View in PostHog\]\(https:\/\/[a-z]+\.posthog\.com\/project\/\d+\/error[-_]tracking\/fingerprint\/([0-9a-f]{16,})/gm;
+  /^\[View in PostHog\]\(https:\/\/[a-z]+\.posthog\.com\/project\/\d+\/error[-_]tracking\/fingerprint\/(custom-rule%3[Aa][0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,})(?=[?#)])/gm;
 
 export function errorFingerprint(author: string, body: string): string | null {
   if (normalizeLogin(author) !== ERROR_TRACKER) return null;
-  return [...body.matchAll(FINGERPRINT_LINK)].at(-1)?.[1] ?? null;
+  const link = [...body.matchAll(FINGERPRINT_LINK)].at(-1)?.[1];
+  return link === undefined ? null : decodeURIComponent(link);
 }
 
 export type TriageKind = 'report' | 'error';
 
 export const triageKind = (issue: IssueSummary): TriageKind =>
   issue.errorFingerprint === null ? 'report' : 'error';
+
+// A person's report can ask for any change, so its spec waits for a
+// maintainer's 👍. An error report asks only that an error stop.
+export const specLabel = (kind: TriageKind): string =>
+  kind === 'error' ? LABEL.queued : LABEL.proposed;
 
 /** PostHog can file one error more than once. The oldest open issue keeps it. */
 export function duplicateOf(issue: IssueSummary, open: readonly IssueSummary[]): number | null {
@@ -272,22 +280,26 @@ export function buildTriagePrompt(
   const choices =
     kind === 'error'
       ? [
-          "  - spec: the report points at one fault in this app's code that an agent can find and fix in one pull request of under about 200 changed lines, tests included.",
+          "  - spec: the report points at one fault in this app's code that an agent can find and fix in one pull request of under about 400 changed lines, tests included.",
           '  - noise: no change to this app can stop the error. Examples: a script that the app does not load, such as a browser extension; a promise rejection whose value is not an Error, because app code rejects only with Error objects; a failure of the browser or the device, such as no memory, that the app cannot prevent. GitHub shows your reason when the issue closes.',
           "  - decision: the report does not show whether the app's code causes the error, the fix needs a product decision, or the fix is too large for one pull request.",
         ]
       : [
-          '  - spec: the report describes one change that an agent can make in one pull request of under about 200 changed lines, tests included.',
+          '  - spec: the report describes one change that an agent can make in one pull request of under about 400 changed lines, tests included.',
           context.askedBefore
             ? '  - question: not available. You asked the reporter a question before. Write a spec or a decision.'
             : '  - question: only the reporter knows a fact that the change needs, such as the steps that cause a bug. Ask one specific question. Do not ask when a sensible default exists: write the spec and list the default as an assumption.',
           '  - decision: the request needs a product decision from the maintainer, is too large for one pull request, is not a code change (a support question or a duplicate), or is not a real request.',
         ];
   const statuses = kind === 'error' ? 'spec, noise, or decision' : 'spec, question, or decision';
+  // The publish step refuses a longer body, and a retry with the same prompt fails the same way.
+  const short = `at most ${MAX_NOTE_CHARS} characters`;
+  const spec = `For a spec, the body, at most ${MAX_SPEC_CHARS} characters.`;
+  const decision = `For a decision, the reason in one or two sentences, ${short}, written to the maintainer as "you". Name the choice to make, and leave the plan for the spec.`;
   const bodies =
     kind === 'error'
-      ? 'For a spec, the body. For noise, the reason in one or two sentences. For a decision, the reason in one or two sentences, written to the maintainer as "you".'
-      : 'For a spec, the body. For a question, the question to the reporter. For a decision, the reason in one or two sentences, written to the maintainer as "you".';
+      ? `${spec} For noise, the reason in one or two sentences, ${short}. ${decision}`
+      : `${spec} For a question, the question to the reporter, ${short}. ${decision}`;
 
   return [
     `You triage one issue for the software factory of this repository, a web app that plans 3D-printed Gridfinity drawer organizers. ${intro} You have no tools: everything you know is in this message.`,
@@ -426,8 +438,10 @@ export function parseTriage(
   return { status: 'decision', reason: body };
 }
 
-export function composeSpecBody(spec: string, source: number): string {
-  return `<!-- factory-intake:source=${source} -->\n${spec.trim()}\n\n---\n\n<sub>The factory wrote this task from #${source}. A maintainer queues it with a 👍 reaction.</sub>\n`;
+export function composeSpecBody(spec: string, source: number, kind: TriageKind): string {
+  const start =
+    kind === 'error' ? 'The factory queued it.' : 'A maintainer queues it with a 👍 reaction.';
+  return `<!-- factory-intake:source=${source} -->\n${spec.trim()}\n\n---\n\n<sub>The factory wrote this task from #${source}. ${start}</sub>\n`;
 }
 
 /**
@@ -435,10 +449,10 @@ export function composeSpecBody(spec: string, source: number): string {
  * reason goes in its own paragraphs after the App's sentence, so GitHub
  * renders it the same as it does alone.
  */
-export function postedText(result: TriageResult, source: number): string | null {
+export function postedText(result: TriageResult, source: number, kind: TriageKind): string | null {
   switch (result.status) {
     case 'spec':
-      return composeSpecBody(result.body, source);
+      return composeSpecBody(result.body, source, kind);
     case 'question':
       return result.question;
     case 'decision':

@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ReactElement } from 'react';
-import { render, act } from '@testing-library/react';
+import { render, act, screen } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store/layout';
-import { createTestLayout, createTestBin } from '@/test/testUtils';
+import { useViewStore } from '@/core/store/view';
+import { createTestLayout, createTestBin, resetAllStores } from '@/test/testUtils';
 import { binId, designId } from '@/core/types';
 import { LayoutExportDialog } from './LayoutExportDialog';
 
@@ -17,6 +18,17 @@ vi.mock('@/shared/components/ExportDialog', () => ({
   },
   ExportSupportPrompt: () => null,
   recordExportAndShouldPromptSupport: () => shouldPromptSupport(),
+}));
+
+const labelInfos = vi.hoisted(() => ({ current: new Map<string, unknown>() }));
+vi.mock('@/shared/hooks/useLabelPlateCounts', () => ({
+  useLabelPlateCounts: () => labelInfos.current,
+}));
+
+const trackExportOpened = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  trackExportOpened,
 }));
 
 const exportLayout = vi.fn<() => Promise<boolean>>();
@@ -38,6 +50,38 @@ describe('LayoutExportDialog', () => {
     exportDialogProps.mockClear();
     shouldPromptSupport.mockReset();
     exportLayout.mockReset();
+    trackExportOpened.mockClear();
+    resetAllStores();
+  });
+
+  it('records one export_opened when it mounts open, not on a re-render', () => {
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
+
+    const { rerender } = render(<LayoutExportDialog open onClose={vi.fn()} />);
+    rerender(<LayoutExportDialog open onClose={vi.fn()} />);
+
+    expect(trackExportOpened.mock.calls).toEqual([['layout']]);
+  });
+
+  it('records export_opened again when it reopens', () => {
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
+
+    const { rerender } = render(<LayoutExportDialog open onClose={vi.fn()} />);
+    rerender(<LayoutExportDialog open={false} onClose={vi.fn()} />);
+    rerender(<LayoutExportDialog open onClose={vi.fn()} />);
+
+    expect(trackExportOpened.mock.calls).toEqual([['layout'], ['layout']]);
+  });
+
+  it("opens with the format of Ask AI's card, and with STL otherwise", () => {
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
+    useViewStore.getState().setLayoutExportOpen(true, '3mf');
+    const { unmount } = render(<LayoutExportDialog open onClose={vi.fn()} />);
+    expect(lastProps().activeFormat).toBe('3mf');
+    unmount();
+    useViewStore.getState().setLayoutExportOpen(false);
+    render(<LayoutExportDialog open onClose={vi.fn()} />);
+    expect(lastProps().activeFormat).toBe('stl');
   });
 
   it('explains the linking gap when bins exist but none are linked', () => {
@@ -159,6 +203,42 @@ describe('LayoutExportDialog', () => {
 
       expect(shouldPromptSupport).not.toHaveBeenCalled();
       expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('label sheets option', () => {
+    const plated = {
+      plateSet: { perBin: 2, widthsU: [1, 1] },
+      tabsWithoutText: false,
+      blankCaptionTakesBinLabel: false,
+    };
+    const option = { name: 'One design per label sheet' };
+
+    function renderExtras(platedIds: readonly string[]): void {
+      labelInfos.current = new Map(platedIds.map((id) => [id, plated]));
+      useLayoutStore.setState({
+        layout: createTestLayout({
+          bins: ['a', 'b'].map((id) =>
+            createTestBin({ id: binId(id), linkedDesignId: designId(id) })
+          ),
+        }),
+      });
+      render(<LayoutExportDialog open onClose={vi.fn()} />);
+      render(lastProps().extras as ReactElement);
+    }
+
+    afterEach(() => {
+      labelInfos.current = new Map();
+    });
+
+    it('shows when two designs make label plates', () => {
+      renderExtras(['a', 'b']);
+      expect(screen.getByRole('checkbox', option)).toBeInTheDocument();
+    });
+
+    it('stays hidden when one design makes label plates', () => {
+      renderExtras(['a']);
+      expect(screen.queryByRole('checkbox', option)).not.toBeInTheDocument();
     });
   });
 });

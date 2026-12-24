@@ -107,26 +107,3 @@ export function classifyStorageError(
 
   return storageUnavailable(storageType, originalError);
 }
-
-/**
- * Create an error classifier function for use with tryCatchAsync.
- *
- * This is a convenience function that returns a classifier bound to a specific
- * storage type, suitable for passing to tryCatchAsync.
- *
- * @param storageType - The storage backend type
- * @returns A function that classifies errors for that storage type
- *
- * @example
- * ```ts
- * const result = await tryCatchAsync(
- *   () => backend.saveAsync(key, data),
- *   createStorageErrorClassifier('indexedDB')
- * );
- * ```
- */
-export function createStorageErrorClassifier(
-  storageType: 'indexedDB' | 'localStorage' = 'indexedDB'
-): (error: unknown) => StorageError {
-  return (error: unknown) => classifyStorageError(error, storageType);
-}

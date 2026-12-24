@@ -31,8 +31,10 @@ import { StackPrintSection } from './StackPrintSection';
 import { DimensionsSection } from './DimensionsSection';
 import { BaseSection } from './BaseSection';
 import { PhysicalUnitsSection } from './PhysicalUnitsSection';
+import { FitCheckButton } from '@/features/baseplate/components/BaseplatePanel/FitCheckButton';
 import type { SplitOverride, StackPrintParams } from '@/core/types';
 import type { ShapeEditorSlot } from '../../types/shapeEditor';
+import { useHelpJumpReady } from '@/shared/help/useHelpJumpReady';
 import {
   replaceBaseplateParams,
   updateBaseplateParams,
@@ -45,6 +47,7 @@ interface BaseplatePanelProps {
 
 export function BaseplatePanel({ shapeEditor }: BaseplatePanelProps = {}) {
   const t = useTranslation();
+  useHelpJumpReady('baseplate');
 
   const stackPrint = useLayoutStore(
     (state) => (state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS).stackPrint
@@ -87,7 +90,7 @@ export function BaseplatePanel({ shapeEditor }: BaseplatePanelProps = {}) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex-1 overflow-y-auto scrollbar-thin">
+      <div className="relative flex-1 overflow-y-auto scrollbar-thin">
         <DimensionsSection shapeEditor={shapeEditor} />
         <StackPrintSection stackPrint={stackPrint} onChange={setStackPrint} />
         <BaseSection />
@@ -111,6 +114,8 @@ export function BaseplatePanel({ shapeEditor }: BaseplatePanelProps = {}) {
             onChangeSplit={setSplitOverride}
           />
         )}
+
+        <FitCheckButton />
 
         <HelpTargetMarker id="bp-reset" className="px-3 pt-2">
           <Button

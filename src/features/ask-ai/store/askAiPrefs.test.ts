@@ -50,9 +50,9 @@ describe('useAskAiPrefs', () => {
 
   it('keeps no choice after a full data clear, which the reload would bring back', async () => {
     vi.resetModules();
-    const { markAppDataCleared } = await import('@/core/storage/dataCleared');
+    const { beginDataClear } = await import('@/core/storage/dataCleared');
     const fresh = await import('./askAiPrefs');
-    markAppDataCleared();
+    beginDataClear(true);
     localStorage.clear();
     sessionStorage.clear();
 

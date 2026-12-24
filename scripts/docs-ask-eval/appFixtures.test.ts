@@ -6,10 +6,12 @@ import {
   PLAN_PREVIEW_ID,
   SCREW_BIN,
   SPOON_BIN,
+  THREE_SIZES,
   TOOL_PLAN,
   WORKBENCH,
   WORKBENCH_L_SHAPE,
   appCode,
+  createdDesigns,
   openedLayout,
 } from './appFixtures';
 import { GOLDEN } from './golden';
@@ -58,6 +60,55 @@ describe('the shaped workbench', () => {
       gridShiftX: 3,
       gridShiftY: -2,
     });
+  });
+});
+
+describe('the rename of the open layout', () => {
+  it('opens the workbench in A15, which takes rename_item with its id, as the panel does', async () => {
+    const a15 = GOLDEN.find((golden) => golden.id === 'A15');
+    expect(a15).toMatchObject({ group: 'app', door: 'app', page: 'app/layout' });
+    expect(a15?.turns).toEqual(['Rename this layout to Garage drawer.']);
+    expect(a15?.reader).toMatchObject({ open: WORKBENCH, changes: 'apply' });
+    expect(a15?.expect).toContain(`rename_item with kind layout, id ${OPEN_LAYOUT_ID}`);
+    const code = await appCode();
+    const built = code.buildPlanLayout(WORKBENCH);
+    if (!built.ok || !built.value) throw new Error('the workbench does not build');
+    const name = code.summarizeLayout(built.value.layout).name;
+    const prepared = code.prepareRename(
+      { layouts: [{ id: OPEN_LAYOUT_ID, name }], designs: [] },
+      { kind: 'layout', id: OPEN_LAYOUT_ID, name: 'Garage drawer' }
+    );
+    expect(prepared).toEqual({
+      kind: 'preview',
+      renames: [{ kind: 'layout', id: OPEN_LAYOUT_ID, from: name, to: 'Garage drawer' }],
+    });
+    const renamed = code.withName(built.value.layout, 'Garage drawer');
+    expect(code.summarizeLayout(renamed).name).toBe('Garage drawer');
+  });
+});
+
+describe('the workbench in BP08', () => {
+  it('takes a Low-profile base as the baseplate page does, and reads it after Apply', async () => {
+    const bp08 = GOLDEN.find((golden) => golden.id === 'BP08');
+    expect(bp08?.reader).toMatchObject({ open: WORKBENCH, changes: 'apply' });
+    const code = await appCode();
+    const built = code.buildPlanLayout(WORKBENCH);
+    if (!built.ok || !built.value) throw new Error('the workbench does not build');
+    const { layout } = built.value;
+    expect(code.readBaseplate(layout).baseplate?.lowProfileBase).toBeUndefined();
+    const prepared = code.prepareBaseplate(layout, {
+      summary: 'Low profile',
+      set: [{ path: 'lowProfileBase', value: true }],
+    });
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared.data));
+    expect(prepared.lowProfileBase).toBe(true);
+    const applied = code.withBaseplate(
+      layout,
+      prepared.params,
+      prepared.shift,
+      prepared.lowProfileBase
+    );
+    expect(code.readBaseplate(applied).baseplate?.lowProfileBase).toBe(true);
   });
 });
 
@@ -176,6 +227,53 @@ describe('the settings tool', () => {
   });
 });
 
+describe('the drawer of three bin sizes', () => {
+  it('opens in A16 with bins of 3 sizes, and takes a design for each size in one call', async () => {
+    const a16 = GOLDEN.find((golden) => golden.id === 'A16');
+    expect(a16).toMatchObject({ group: 'app', door: 'app', page: 'app/layout' });
+    expect(a16?.reader?.open).toBe(THREE_SIZES);
+    const sizes = new Set(THREE_SIZES.bins.map((bin) => `${bin.width}x${bin.depth}`));
+    expect(sizes.size).toBe(3);
+    const code = await appCode();
+    const size = (width: number, depth: number) => [
+      { path: 'width', value: width },
+      { path: 'depth', value: depth },
+      { path: 'height', value: 6 },
+    ];
+    const prepared = code.prepareDesign(null, {
+      summary: 'A design for each size',
+      target: 'new',
+      name: 'Bin 1x1',
+      set: size(1, 1),
+      more: [
+        { name: 'Bin 2x1', set: size(2, 1) },
+        { name: 'Bin 2x2', set: size(2, 2) },
+      ],
+    });
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared.data));
+    expect(prepared.more?.map((design) => [design.name, design.params.width])).toEqual([
+      ['Bin 2x1', 2],
+      ['Bin 2x2', 2],
+    ]);
+    const [first, ...others] = createdDesigns(prepared.name, prepared.params, prepared.more);
+    const listed = code.listDesigns(first, null, others);
+    expect(listed.designs.map((design) => [design.id, design.name, design.open])).toEqual(
+      expect.arrayContaining([
+        ['new-design', 'Bin 1x1', true],
+        ['new-design-2', 'Bin 2x1', false],
+        ['new-design-3', 'Bin 2x2', false],
+      ])
+    );
+    const third = others.find((design) => design.id === 'new-design-3');
+    if (third === undefined) throw new Error('no third design');
+    expect(code.readDesign(third, null, false)).toMatchObject({
+      id: 'new-design-3',
+      name: 'Bin 2x2',
+      open: false,
+    });
+  });
+});
+
 describe('the pocket fixtures', () => {
   it('reads the pockets of the open design as the panel does', async () => {
     const code = await appCode();
@@ -206,6 +304,40 @@ describe('the pocket fixtures', () => {
     if (!changed.ok) throw new Error(changed.error.reason);
     const after = code.readCutouts({ ...SPOON_BIN, settings: changed.value.params });
     expect(after.cutouts?.pockets[0]?.splitDepth).not.toBeNull();
+  });
+
+  it('adds a raised shape to a hollow bin, and names the lock of a solid one', async () => {
+    const code = await appCode();
+    const hollow = code.designParams({
+      ...BOWL_BIN,
+      settings: { style: 'standard', base: { solid: false } },
+    });
+    const added = code.changeRaised(hollow, [
+      { path: 'new.1', value: { shape: 'circle', x: 10, y: 10, width: 8, depth: 8 } },
+    ]);
+    if (!added.ok) throw new Error(added.error.reason);
+    expect(added.value).toMatchObject({ added: 1, changed: 0, removed: 0 });
+    const solid = code.changeRaised(code.designParams(BOWL_BIN), [
+      { path: 'new.1', value: { shape: 'circle', x: 10, y: 10, width: 8, depth: 8 } },
+    ]);
+    expect(solid.ok).toBe(false);
+    if (!solid.ok) expect(solid.error.reason).toContain('This bin stands no raised shapes');
+  });
+
+  it('gives a second raised shape an id of its own, as the app does', async () => {
+    const code = await appCode();
+    const hollow = code.designParams({
+      ...BOWL_BIN,
+      settings: { style: 'standard', base: { solid: false } },
+    });
+    const peg = { shape: 'circle', x: 10, y: 10, width: 8, depth: 8 };
+    const first = code.changeRaised(hollow, [{ path: 'new.1', value: peg }]);
+    if (!first.ok) throw new Error(first.error.reason);
+    const second = code.changeRaised(first.value.params, [
+      { path: 'new.1', value: { ...peg, x: 30 } },
+    ]);
+    if (!second.ok) throw new Error(second.error.reason);
+    expect(second.value).toMatchObject({ added: 1, changed: 0 });
   });
 
   it('refuses a change that the cutout editor refuses', async () => {

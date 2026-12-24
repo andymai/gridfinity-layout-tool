@@ -8,6 +8,7 @@ import { useDesignerStore } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { autoArrangeCutouts } from '@/features/bin-designer/components/panel/CutoutsSection/autoArrange';
+import { flipSelectionVertical } from '@/features/bin-designer/components/panel/CutoutsSection/geometryFlips';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { alignSelection } from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlign';
 import {
@@ -20,7 +21,7 @@ import {
 } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
 import type { Cutout } from '@/features/bin-designer/types';
 import { getRotatedBounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { resetAllStores } from '@/test/testUtils';
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES } from './designerChanges';
@@ -97,6 +98,11 @@ describe('arrangeRules', () => {
       'Center in bin',
       { kind: 'center', ids: ['a', 'g1'], axis: 'both' },
       () => new Map(Object.entries(centerInBin(targets(['a', 'g1']), innerW, innerD, 'both'))),
+    ],
+    [
+      'Flip vertical',
+      { kind: 'flip', ids: ['b', 'g1'], axis: 'vertical' },
+      () => new Map(flipSelectionVertical(targets(['b', 'g1']))),
     ],
   ])('%s moves the pockets as the editor does, groups whole', (_, op, editor) => {
     const viaRules = cutoutRules(DESIGN_RULES).arrange(params(), op);
@@ -763,5 +769,135 @@ describe('arrangeRules', () => {
     expect(prepareCutoutChanges(grown.params, input, cutoutRules(DESIGN_RULES))).toMatchObject({
       kind: 'preview',
     });
+  });
+});
+
+describe('a flip', () => {
+  const corner = (x: number, y: number) => ({
+    x,
+    y,
+    handleIn: null,
+    handleOut: null,
+    symmetric: false,
+  });
+  // An L with its foot at the right, 20 x 20 mm.
+  const hook = (id: string, x: number, y: number, extra: Partial<Cutout> = {}): Cutout => ({
+    ...pocket(id, x, y, { shape: 'path', width: 20, depth: 20 }),
+    path: [
+      corner(x, y),
+      corner(x + 20, y),
+      corner(x + 20, y + 5),
+      corner(x + 5, y + 5),
+      corner(x + 5, y + 20),
+      corner(x, y + 20),
+    ],
+    ...extra,
+  });
+  const flip = (list: Cutout[], ids: string[], axis = 'horizontal') => {
+    useDesignerStore.getState().setParams({ cutouts: list });
+    return prepareCutoutChanges(
+      params(),
+      { summary: 'Flip', set: [{ path: 'flip.1', value: { ids, axis } }] },
+      cutoutRules(DESIGN_RULES)
+    );
+  };
+
+  it('mirrors an outline in place, and lists it as a change', () => {
+    const done = flip([hook('h', 10, 10)], ['h']);
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+    const after = cutouts(done.params)[0];
+    expect(after.path?.map(({ x, y }) => [x, y])).toEqual([
+      [30, 10],
+      [10, 10],
+      [10, 15],
+      [25, 15],
+      [25, 30],
+      [30, 30],
+    ]);
+    expect([after.x, after.y]).toEqual([10, 10]);
+    expect(done.changes.map((change) => change.path)).toEqual(['flip.1', 'cutouts.h']);
+  });
+
+  it('refuses a flip in place that runs an outline into its neighbor', () => {
+    // The neighbor stands in the open corner of the L, where the flip puts the upright.
+    const neighbor = pocket('n', 21, 21, { width: 8, depth: 8 });
+    expect(flip([hook('h', 10, 10), neighbor], ['h'])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'flip.1', reason: expect.stringContaining('run into each other') },
+    });
+  });
+
+  it.each(['radial', 'staggered'] as const)('refuses a %s repeat', (mode) => {
+    const array = {
+      mode,
+      cols: 2,
+      rows: 2,
+      pitchX: 12,
+      pitchY: 12,
+      count: 3,
+      radius: 15,
+      startAngle: 0,
+      rotateToCenter: false,
+    };
+    const round = pocket('c', 30, 30, { shape: 'circle', width: 6, depth: 6, array });
+    expect(flip([round], ['c'])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'flip.1', reason: expect.stringContaining('Flatten to cutouts') },
+    });
+  });
+
+  it('refuses a drawn outline that is its own mirror image', () => {
+    const tee = {
+      ...hook('t', 10, 10),
+      path: [corner(10, 30), corner(20, 10), corner(30, 30)],
+    };
+    expect(flip([tee], ['t'])).toMatchObject({
+      kind: 'refused',
+      data: { reason: expect.stringContaining('own mirror image') },
+    });
+    expect(flip([tee], ['t'], 'vertical')).toMatchObject({ kind: 'preview' });
+  });
+
+  it('takes a half turn as a change where one side of the pocket differs', () => {
+    const split = { a: { x: 0, y: -5 }, b: { x: 0, y: 5 }, cutDepth: 4 };
+    expect(flip([pocket('s', 10, 10, { split })], ['s'])).toMatchObject({ kind: 'preview' });
+  });
+
+  it('takes a flip that only moves a scoop to the other side, and refuses one that keeps it', () => {
+    const scooped = (left: boolean, right: boolean) =>
+      pocket('s', 10, 10, {
+        scoopRadiusW: 3,
+        scoopEdges: { left, right, front: false, back: false },
+      });
+    const done = flip([scooped(true, false)], ['s']);
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+    expect(cutouts(done.params)[0].scoopEdges).toMatchObject({ left: false, right: true });
+    expect(flip([scooped(true, true)], ['s'])).toMatchObject({
+      kind: 'refused',
+      data: { reason: expect.stringContaining('own mirror image') },
+    });
+  });
+
+  it('refuses a pocket that no flip can mirror, and one that looks the same after it', () => {
+    const reason = (text: string) => ({
+      kind: 'refused',
+      data: { path: 'flip.1', reason: expect.stringContaining(text) },
+    });
+    expect(flip([hook('h', 10, 10, { locked: true })], ['h'])).toMatchObject(reason('locked'));
+    expect(flip([pocket('k', 10, 10, { shape: 'knifeSlot' })], ['k'])).toMatchObject(
+      reason('knife slot')
+    );
+    expect(flip([pocket('m', 10, 10, { shape: 'mesh' })], ['m'])).toMatchObject(reason('mesh'));
+    expect(flip([pocket('r', 10, 10)], ['r'])).toMatchObject(reason('own mirror image'));
+    expect(flip([pocket('r', 10, 10)], ['r'], 'vertical')).toMatchObject(
+      reason('own mirror image')
+    );
+    expect(flip([pocket('t', 10, 10, { shape: 'text' })], ['t'])).toMatchObject(reason('Text'));
+    // The lock of one member holds the whole group.
+    const group = [
+      hook('g1', 10, 10, { groupId: 'g' }),
+      hook('g2', 40, 10, { groupId: 'g', locked: true }),
+    ];
+    expect(flip(group, ['g1'])).toMatchObject(reason('"g2" is locked'));
   });
 });

@@ -6,8 +6,8 @@ import { createTestBin } from '@/test/testUtils';
 import type { BinRenderData } from '@/shared/hooks/useExplodedLayerView';
 import { quarterTurnUpdates } from '@/shared/utils/rotation';
 import {
+  designMeshTransform,
   placementTurnRadians,
-  isRotatedPlacement,
   designEntryFor,
   partitionByDesignMesh,
 } from './placement';
@@ -34,21 +34,41 @@ function makeEntry(): DesignGeometryEntry {
   return { sig: 'd1:t1', geometry: new THREE.BufferGeometry(), width: 2, depth: 1 };
 }
 
-describe('isRotatedPlacement', () => {
-  it('is false when bin matches the design footprint', () => {
-    expect(isRotatedPlacement(2, 1, 2, 1)).toBe(false);
-  });
+describe('designMeshTransform', () => {
+  const X = 42;
+  const Y = 22;
 
-  it('is true when bin dimensions are swapped relative to the design', () => {
-    expect(isRotatedPlacement(1, 2, 2, 1)).toBe(true);
-  });
+  /** World size of a design's mm box, inside the scene's stretched bin group. */
+  function worldSize(
+    bin: { width: number; depth: number; halfTurned?: boolean },
+    boxMm: readonly [number, number, number]
+  ): THREE.Vector3 {
+    const { turn, scale } = designMeshTransform(bin, { width: 2, depth: 1 }, X, Y);
+    const scene = new THREE.Group();
+    scene.scale.set(1, Y / X, 1);
+    const placed = new THREE.Group();
+    placed.rotation.z = turn;
+    placed.scale.set(...scale);
+    placed.add(new THREE.Mesh(new THREE.BoxGeometry(...boxMm)));
+    scene.add(placed);
+    scene.updateMatrixWorld(true);
+    return new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
+  }
 
-  it('is false for square designs (rotation is a no-op)', () => {
-    expect(isRotatedPlacement(2, 2, 2, 2)).toBe(false);
-  });
-
-  it('is false when dimensions mismatch entirely (stale link)', () => {
-    expect(isRotatedPlacement(3, 1, 2, 1)).toBe(false);
+  it.each([
+    { name: 'as designed', bin: { width: 2, depth: 1 }, box: [2 * X, Y, 21] as const },
+    {
+      name: 'half a turn round',
+      bin: { width: 2, depth: 1, halfTurned: true },
+      box: [2 * X, Y, 21] as const,
+    },
+    // Turned, the design is built with the pitches swapped.
+    { name: 'a quarter turn round', bin: { width: 1, depth: 2 }, box: [2 * Y, X, 21] as const },
+  ])('fills the cells of a non-square grid $name', ({ bin, box }) => {
+    const size = worldSize(bin, box);
+    expect(size.x).toBeCloseTo(bin.width, 6);
+    expect(size.y).toBeCloseTo((bin.depth * Y) / X, 6);
+    expect(size.z).toBeCloseTo(21 / X, 6);
   });
 });
 
@@ -95,6 +115,34 @@ describe('partitionByDesignMesh', () => {
 
     expect(designMeshBins).toHaveLength(0);
     expect(plainBins).toEqual([linked]);
+  });
+
+  it('draws a custom shape with no mesh as one box per rectangle of its cells', () => {
+    // A 2u × 2u L: the back right grid unit is left out.
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const shaped = makeBinData({
+      bin: createTestBin({
+        x: gridUnits(1),
+        y: gridUnits(1),
+        width: gridUnits(2),
+        depth: gridUnits(2),
+        cellMask,
+      }),
+      x: 1,
+      y: 1,
+    });
+
+    const { plainBins } = partitionByDesignMesh([shaped], new Map());
+
+    const boxes = plainBins.map((b) => [b.x, b.y, b.bin.width, b.bin.depth]);
+    expect(boxes).toEqual([
+      [1, 1, 2, 1],
+      [1, 2, 1, 1],
+    ]);
   });
 });
 

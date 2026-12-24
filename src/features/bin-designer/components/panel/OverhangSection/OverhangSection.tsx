@@ -11,7 +11,7 @@
  * base only ever stays at or above nominal. Composes with feet, which are framed
  * from the base overhang and so need one to exist.
  * A feature toggle gates the per-side controls; values are retained while off.
- * Suppressed for custom-shape bins.
+ * A custom shape takes the per-side overhang, without feet or a taper.
  *
  * The flare's per-side sliders repeat the same four side names as the overhang
  * block above them, so they sit under their own heading.
@@ -42,7 +42,7 @@ export function OverhangSection() {
   // Feet need base overhang to stand on, but stay togglable while already on —
   // otherwise dragging the base to 0 strands them checked and un-uncheckable.
   // Inert with detachable feet, and says so rather than looking live.
-  const feetEnabled = (state.hasBaseOverhang || state.feet) && !state.feetSuperseded;
+  const feetEnabled = (state.hasBaseOverhang || state.feet) && state.feetLock === undefined;
   const stacked = meta.stackedSliders;
 
   return (
@@ -53,7 +53,6 @@ export function OverhangSection() {
         label={t('binDesigner.overhang.title')}
         checked={state.enabled}
         onChange={handlers.toggle}
-        disabledReason={meta.disabledReason}
         badge={
           <FeatureTip
             tip="overhang"
@@ -109,9 +108,7 @@ export function OverhangSection() {
                 checked={state.feet}
                 onChange={handlers.toggleFeet}
                 disabled={!feetEnabled}
-                disabledReason={
-                  state.feetSuperseded ? t('binDesigner.detachableFeet.supersedes') : undefined
-                }
+                disabledReason={state.feetLock}
               />
             </div>
 
@@ -120,6 +117,8 @@ export function OverhangSection() {
                 label={t('binDesigner.overhang.taper.title')}
                 checked={taper.enabled}
                 onChange={handlers.toggleTaper}
+                disabled={taper.lock !== undefined}
+                disabledReason={taper.lock}
                 badge={
                   <FeatureTip
                     tip="taperWalls"

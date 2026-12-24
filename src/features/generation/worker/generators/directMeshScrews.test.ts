@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { mm } from '@/core/types';
 import type { ScrewHoleParams } from '@/core/types/baseplate';
 import type { MeshData } from '../../bridge/types';
-import { MeshBuilder, CANCEL_EPSILON, CIRCLE_SEGMENTS } from './directMeshBuilder';
+import { MeshBuilder, CIRCLE_SEGMENTS } from './directMeshBuilder';
 import { PLATE_PROFILE_HEIGHT } from './generatorTypes';
 import { screwHeadRecessDepth } from '@/shared/generation/screwHolePlan';
 import { addScrewHoleAt } from './directMeshScrews';
@@ -110,15 +110,15 @@ describe('addScrewHoleAt', () => {
   it('punches the entry surface with a -Z cancel face just below it', () => {
     const mesh = build(COUNTERSINK, 'floor');
     // CIRCLE_SEGMENTS rim vertices + 1 center.
-    expect(facesAtZ(mesh, PAD - CANCEL_EPSILON, -1)).toBe(CIRCLE_SEGMENTS + 1);
+    expect(facesAtZ(mesh, PAD, -1)).toBe(CIRCLE_SEGMENTS + 1);
   });
 
   it('opens on the bottom face with a +Z cancel face just above it', () => {
     // A screw that stops inside the plate fastens nothing, and the slab bottom
     // is a solid face the shaft has to punch.
     const mesh = build(COUNTERSINK, 'floor');
-    expect(facesAtZ(mesh, CANCEL_EPSILON, 1)).toBe(CIRCLE_SEGMENTS + 1);
-    expect(radiusAtZ(mesh, CANCEL_EPSILON)).toBeCloseTo(COUNTERSINK.diameter / 2, 6);
+    expect(facesAtZ(mesh, 0, 1)).toBe(CIRCLE_SEGMENTS + 1);
+    expect(radiusAtZ(mesh, 0)).toBeCloseTo(COUNTERSINK.diameter / 2, 6);
   });
 
   it('makes the countersink head-wide at the entry plane and shaft-wide below it', () => {
@@ -179,7 +179,7 @@ describe('addScrewHoleAt', () => {
   it('punches no entry face at a junction, where the post is a knife edge', () => {
     const seat = 1.25;
     const mesh = buildJunction(M3_FLAT, seat);
-    expect(facesAtZ(mesh, PLATE_PROFILE_HEIGHT - seat - CANCEL_EPSILON, -1)).toBe(0);
+    expect(facesAtZ(mesh, PLATE_PROFILE_HEIGHT - seat, -1)).toBe(0);
   });
 
   it('raises the bore wall only where the bore passes through the post', () => {
@@ -200,3 +200,21 @@ describe('addScrewHoleAt', () => {
     expect(mesh.vertices.length / 3).toBe(2 * (CIRCLE_SEGMENTS + 1) + 2 * CIRCLE_SEGMENTS);
   });
 });
+
+it.each(['counterbore', 'countersink'] as const)(
+  'cuts the shaft alone for a %s head that is narrower than it',
+  (headStyle) => {
+    const mesh = build(
+      { ...COUNTERSINK, headStyle, diameter: mm(8), headDiameter: mm(3) },
+      'floor'
+    );
+    const depths = new Set(
+      Array.from(
+        mesh.vertices.filter((_, i) => i % 3 === 2),
+        (z) => +z.toFixed(3)
+      )
+    );
+    expect(depths.size).toBe(2);
+    expect(radiusAtZ(mesh, zRange(mesh).max)).toBeCloseTo(4);
+  }
+);

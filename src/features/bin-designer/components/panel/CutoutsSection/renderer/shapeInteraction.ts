@@ -1,27 +1,39 @@
-import { useMemo, useState } from 'react';
+import { createContext, useContext, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
-import { ACCENT_COLOR_HEX } from './constants';
+import { HIGHLIGHT, highlightFor } from './highlight';
 
-export const STROKE_SELECTED = new THREE.Color(ACCENT_COLOR_HEX);
+export const STROKE_SELECTED = HIGHLIGHT.accent;
 
 export interface ShapeColors {
   readonly cutFillColor: THREE.Color;
+  /** Fill brightness at the outline and at the centre: a pocket darkens to its wall. */
+  readonly shade: THREE.Vector2;
   readonly strokeDefault: THREE.Color;
   readonly strokeGrouped: THREE.Color;
   readonly strokeHover: THREE.Color;
+  readonly strokeSelected: THREE.Color;
 }
 
+/** Whether shapes on the board are pockets, drawn darker than the bin, or raised, drawn lighter. */
+export const ShapeToneContext = createContext<'cut' | 'raised'>('cut');
+
+const WHITE = new THREE.Color(1, 1, 1);
+
 export function useShapeColors(binColor: string): ShapeColors {
+  const tone = useContext(ShapeToneContext);
   return useMemo(() => {
     const base = new THREE.Color(binColor);
     return {
-      cutFillColor: base.clone().multiplyScalar(0.7),
+      cutFillColor:
+        tone === 'raised' ? base.clone().lerp(WHITE, 0.7) : base.clone().multiplyScalar(0.7),
+      shade: tone === 'raised' ? new THREE.Vector2(0.82, 1) : new THREE.Vector2(0.55, 0.9),
       strokeDefault: base.clone().multiplyScalar(0.5),
       strokeGrouped: base.clone().multiplyScalar(0.35),
       strokeHover: base.clone().multiplyScalar(0.4),
+      strokeSelected: highlightFor(binColor).accent,
     };
-  }, [binColor]);
+  }, [binColor, tone]);
 }
 
 interface StrokeState {
@@ -34,7 +46,7 @@ export function pickStrokeColor(
   { isSelected, isHovered, isGrouped }: StrokeState,
   colors: ShapeColors
 ): THREE.Color {
-  if (isSelected) return STROKE_SELECTED;
+  if (isSelected) return colors.strokeSelected;
   if (isHovered) return colors.strokeHover;
   if (isGrouped) return colors.strokeGrouped;
   return colors.strokeDefault;

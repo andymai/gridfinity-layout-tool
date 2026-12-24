@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import { trackSizeEdit } from '@/shared/analytics/posthog/editorEvents';
 import { DimensionsSection } from './DimensionsSection';
 import { useLayoutStore } from '@/core/store/layout';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
@@ -10,6 +11,7 @@ import { createTestBin, resetAllStores } from '@/test/testUtils';
 import { drawerFrameOverhang } from '@/shared/utils/outlineFrame';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
+vi.mock('@/shared/analytics/posthog/editorEvents', () => ({ trackSizeEdit: vi.fn() }));
 
 describe('DimensionsSection', () => {
   beforeEach(() => {
@@ -23,9 +25,16 @@ describe('DimensionsSection', () => {
   it('renders the sync toggle, steppers, and padding controls', () => {
     render(<DimensionsSection />);
     expect(screen.getByLabelText('baseplate.syncWithLayout')).toBeInTheDocument();
-    expect(screen.getByText('baseplate.gridWidth')).toBeInTheDocument();
-    expect(screen.getByText('baseplate.gridDepth')).toBeInTheDocument();
+    expect(screen.getByText('common.widthUnits')).toBeInTheDocument();
+    expect(screen.getByText('common.depthUnits')).toBeInTheDocument();
     expect(screen.getByText('baseplate.padding')).toBeInTheDocument();
+  });
+
+  it('names the padding unit beside its heading', () => {
+    render(<DimensionsSection />);
+    expect(screen.getByText('baseplate.padding').parentElement).toHaveTextContent(
+      'baseplate.paddingunits.symbol.mm'
+    );
   });
 
   it('unchecking sync stores explicit dimensions copied from the drawer', () => {
@@ -56,7 +65,7 @@ describe('DimensionsSection', () => {
 
   describe('mm entry', () => {
     function commitMm(widthMm: string, depthMm: string): void {
-      fireEvent.click(screen.getByLabelText('baseplate.editDimensions'));
+      fireEvent.click(screen.getByRole('button', { name: /^baseplate\.editDimensions/ }));
       fireEvent.change(screen.getByLabelText('baseplate.editDimensionsWidth'), {
         target: { value: widthMm },
       });
@@ -64,6 +73,14 @@ describe('DimensionsSection', () => {
       fireEvent.change(depth, { target: { value: depthMm } });
       fireEvent.keyDown(depth, { key: 'Enter' });
     }
+
+    it('counts only the sides that were typed over', () => {
+      vi.mocked(trackSizeEdit).mockClear();
+      render(<DimensionsSection />);
+      const { drawer, gridUnitMm } = useLayoutStore.getState().layout;
+      commitMm(String(drawer.width * gridUnitMm), '502');
+      expect(vi.mocked(trackSizeEdit).mock.calls).toEqual([['baseplate', 'depth', 'in_field']]);
+    });
 
     it('takes the half unit that fits instead of burying it in padding', () => {
       render(<DimensionsSection />);
@@ -134,6 +151,15 @@ describe('DimensionsSection', () => {
         d: gridD + p.paddingFront + p.paddingBack,
       };
     }
+
+    it('explains the mode with a tip of its own, since H does nothing on this page', () => {
+      render(<DimensionsSection />);
+      const row = screen.getByText('sidebar.halfBinMode', { selector: 'label' }).parentElement;
+      if (!row) throw new Error('toggle row not found');
+      fireEvent.click(within(row).getByRole('button', { name: 'common.aboutLabel' }));
+      expect(screen.getByText('baseplate.halfGridModeTip')).toBeInTheDocument();
+      expect(screen.queryByText('sidebar.halfBinTooltip')).toBeNull();
+    });
 
     it('reflects the stored mode', () => {
       useHalfGridModeStore.getState().setHalfGridMode(true);
@@ -366,7 +392,7 @@ describe('DimensionsSection', () => {
       }));
     }
 
-    const readout = () => screen.getByLabelText('baseplate.editDimensions');
+    const readout = () => screen.getByRole('button', { name: /^baseplate\.editDimensions/ });
 
     it('reports the shape the plate is cut to, not the bare cells', () => {
       measuredDrawer();
@@ -446,9 +472,9 @@ describe('DimensionsSection', () => {
         expect(overhang.left).toBe(0);
         expect(overhang.right).toBeCloseTo(49, 9);
         // The plate is still cut to the shape, so its footprint is unchanged.
-        expect(screen.getByLabelText('baseplate.editDimensions')).toHaveTextContent(
-          /931\s*×\s*327\s*units\.symbol\.mm/
-        );
+        expect(
+          screen.getByRole('button', { name: /^baseplate\.editDimensions/ })
+        ).toHaveTextContent(/931\s*×\s*327\s*units\.symbol\.mm/);
       });
 
       it('leaves the half-pitch bound alone on a shape that fills its grid', () => {

@@ -132,12 +132,7 @@ vi.mock('@/core/storage', async (importOriginal) => {
     switchActiveLayout: vi
       .fn()
       .mockImplementation(
-        (
-          _fromId: string,
-          _fromLayout: unknown,
-          toId: string,
-          library: { entries: Array<{ id: string }> }
-        ) => {
+        (_unsaved: unknown, toId: string, library: { entries: Array<{ id: string }> }) => {
           const targetEntry = library.entries.find((e: { id: string }) => e.id === toId);
           if (!targetEntry) {
             return Promise.resolve({ ok: false, error: { code: 'STORAGE_NOT_FOUND' } });
@@ -170,7 +165,6 @@ vi.mock('@/core/storage', async (importOriginal) => {
           return { ok: true, value: { ...library, entries: updatedEntries } };
         }
       ),
-    updateCloudShare: vi.fn(() => ({ ok: true, value: {} })),
     computePreview: vi.fn(() => mockPreview),
     getSharedLayoutFromURL: vi.fn(() => null),
     getCloudShareIdFromURL: vi.fn(() => null),

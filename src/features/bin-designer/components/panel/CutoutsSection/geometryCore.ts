@@ -250,32 +250,3 @@ export function boardPositionRange(cutout: Cutout, binWidth: number, binDepth: n
 export function clampToBoardAxis(value: number, min: number, max: number): number {
   return max < min ? value : Math.min(Math.max(value, min), max);
 }
-
-/**
- * Clamp a cutout position to keep it within the bin interior.
- */
-export function clampPosition(
-  cutout: Cutout,
-  binWidth: number,
-  binDepth: number
-): { x: number; y: number } {
-  return {
-    x: clampToBoardAxis(cutout.x, 0, binWidth - cutout.width),
-    y: clampToBoardAxis(cutout.y, 0, binDepth - cutout.depth),
-  };
-}
-
-/**
- * Get the effective width of a cutout (diameter for circles).
- */
-export function getEffectiveWidth(cutout: Cutout): number {
-  return cutout.width;
-}
-
-/**
- * Get the effective depth of a cutout.
- * Circles/ellipses now use independent depth.
- */
-export function getEffectiveDepth(cutout: Cutout): number {
-  return cutout.depth;
-}

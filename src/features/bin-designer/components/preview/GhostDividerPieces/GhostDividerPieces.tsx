@@ -13,13 +13,16 @@
  * Pattern matches GhostLabelTabs.tsx (batched geometry with matrix transforms).
  */
 
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { useMemo, useEffect, useState, useRef } from 'react';
-import { baseFloorZ, baseWallHeight } from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ } from '@/shared/utils/binDimensions';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
+import { usePreviewColor } from '@/features/bin-designer/hooks/usePreviewColor';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import {
   calculateSlotPositions,
   calculateDividerLength,
@@ -55,11 +58,13 @@ const GHOST_OPACITY = 0.3;
 const REFERENCE_GAP = 20;
 /** How long in-bin ghost dividers stay visible after a param change (ms) */
 const GHOST_LINGER_MS = 1500;
-/** localStorage key matching PreviewCanvas — used to sync reference divider color */
-const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
-const DEFAULT_COLOR = '#d4d8dc';
 
-export function GhostDividerPieces() {
+export function GhostDividerPieces({
+  hideReference = false,
+}: {
+  /** Hides the pieces beside the bin, which can stand in front of a cut. */
+  readonly hideReference?: boolean;
+}) {
   const { invalidate } = useThree();
 
   const {
@@ -191,24 +196,11 @@ export function GhostDividerPieces() {
   const shouldShow =
     style === 'slotted' &&
     wallThickness >= MIN_WALL_FOR_SLOTS &&
+    // The pieces below are evenly spaced. `GhostAuthoredDividers` maps a custom grid's.
+    slotConfig.layout !== 'custom' &&
     (slotConfig.x.enabled || slotConfig.y.enabled);
 
-  // ── Sync preview color from PreviewCanvas via localStorage + custom event ─
-  const [previewColor, setPreviewColor] = useState(() => {
-    try {
-      return localStorage.getItem(PREVIEW_COLOR_KEY) ?? DEFAULT_COLOR;
-    } catch {
-      return DEFAULT_COLOR;
-    }
-  });
-
-  useEffect(() => {
-    const handler = (e: CustomEvent<string>) => {
-      if (e.detail) setPreviewColor(e.detail);
-    };
-    window.addEventListener('preview-color-change', handler as EventListener);
-    return () => window.removeEventListener('preview-color-change', handler as EventListener);
-  }, []);
+  const previewColor = usePreviewColor();
 
   // ── Ghost linger: show in-bin ghosts briefly after param changes ──────
   // The geometry useMemo returns a new object ref when any dependency changes,
@@ -552,17 +544,20 @@ export function GhostDividerPieces() {
       {ghostVisible && material && (
         <mesh geometry={geometry} material={material} position={[0, 0, 0]} renderOrder={1} />
       )}
-      {referenceMaterial &&
-        referencePieces.map((piece) => (
-          <mesh
-            key={piece.key}
-            geometry={piece.geometry}
-            material={referenceMaterial}
-            position={piece.position}
-            rotation={piece.rotation}
-            renderOrder={1}
-          />
-        ))}
+      {referenceMaterial && (
+        <group visible={!hideReference} userData={IN_PICTURES}>
+          {referencePieces.map((piece) => (
+            <mesh
+              key={piece.key}
+              geometry={piece.geometry}
+              material={referenceMaterial}
+              position={piece.position}
+              rotation={piece.rotation}
+              renderOrder={1}
+            />
+          ))}
+        </group>
+      )}
     </>
   );
 }

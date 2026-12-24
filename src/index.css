@@ -76,6 +76,7 @@
   --color-on-dark: var(--text-on-dark);
   --color-on-dark-muted: var(--text-on-dark-muted);
   --color-on-accent: var(--text-on-accent);
+  --color-accent-knob: var(--accent-knob);
 
   /* Stroke colors (borders) - use as border-stroke, border-stroke-subtle, etc. */
   --color-stroke: var(--border-default);
@@ -202,7 +203,7 @@
   /* Text Colors */
   --text-primary: #fafafa; /* Primary text */
   --text-secondary: #a1a1aa; /* Secondary text */
-  --text-tertiary: #8b8c92; /* Muted text - WCAG AA compliant (4.5:1) */
+  --text-tertiary: #93949a; /* Muted text */
   --text-disabled: #6b6b75; /* Disabled text - increased for WCAG AA (3:1 min) */
 
   /* Semantic Colors - DISTINCT purposes */
@@ -224,6 +225,7 @@
   --color-primary: #f59e0b; /* Amber - primary accent */
   --color-primary-hover: #fbbf24;
   --text-on-accent: #000000; /* Text on accent-colored surfaces */
+  --accent-knob: #ffffff; /* Switch knobs and check marks on an accent fill */
 
   /* Derived accent tokens — computed from the 3 values above */
   --color-primary-muted: color-mix(in srgb, var(--color-primary) 15%, transparent);
@@ -1002,6 +1004,25 @@ input[type='range']:hover::-moz-range-thumb {
   animation: settleIn var(--transition-spring) forwards;
 }
 
+/* A bin that took a change from its design glows once. BIN_PULSE_MS matches.
+   The wash shows on dark and saturated bins, the ring on light ones. */
+@keyframes binPulse {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+.animate-bin-pulse {
+  background-color: rgb(255 255 255 / 0.4);
+  box-shadow: inset 0 0 0 3px var(--color-accent);
+  opacity: 0;
+  animation: binPulse 1.2s var(--ease-out-quart);
+}
+
 /* Bento: a compartment that just landed settles into place, matching the drop
    feedback layout bins get. transform-box/transform-origin are required — an
    SVG transform is otherwise measured from the viewport origin, so the rect
@@ -1265,6 +1286,29 @@ input[type='range']:hover::-moz-range-thumb {
   border-radius: var(--radius-md);
 }
 
+/* Tool switcher: where the first-visit card lands. The glow holds before it
+   fades, because the eye arrives with the card and not before it. */
+@keyframes tool-switcher-glow {
+  0% {
+    box-shadow: 0 0 0 0 var(--color-accent);
+  }
+  15%,
+  45% {
+    box-shadow:
+      0 0 0 2px var(--color-accent),
+      0 0 14px 2px var(--color-accent-muted);
+  }
+  100% {
+    box-shadow:
+      0 0 0 2px transparent,
+      0 0 14px 2px transparent;
+  }
+}
+
+.tool-switcher-glow {
+  animation: tool-switcher-glow 1.5s ease-out;
+}
+
 /* Ko-fi cup — the wiggle from the official Widget_2 button (storage.ko-fi.com),
    reproduced here because CSP blocks the remote script. The blanket
    prefers-reduced-motion rule below disables it automatically. */
@@ -1328,6 +1372,10 @@ input[type='range']:hover::-moz-range-thumb {
 
   .animate-draw-hint-rect {
     animation: draw-hint-rect 4s ease-in-out infinite !important;
+  }
+
+  .tool-switcher-glow {
+    animation: tool-switcher-glow 1.5s ease-out 1 !important;
   }
 
   .animate-cutout-draw-hint-click {
@@ -1420,6 +1468,11 @@ html[data-high-contrast='true'] :focus-visible {
      overlay. */
   [data-bin-id] {
     border: 1px solid CanvasText !important;
+  }
+
+  .tool-switcher-glow {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
   }
 
   /* !important so the thicker bin ring wins over the generic focus rule above

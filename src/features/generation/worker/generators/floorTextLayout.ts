@@ -13,7 +13,8 @@
  */
 
 import type { BinParams, TextMode, TextQuarterTurn } from '@/shared/types/bin';
-import { resolveFloorTextStyle, shouldGenerateLid } from '@/shared/types/bin';
+import { resolveFloorTextStyle } from '@/shared/types/bin';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { floorTextHostBlock } from '@/shared/utils/floorTextHost';
 import { maximalClearRects, type WallRect } from '@/shared/utils/maximalClearRects';
 import { planTypeBlock, type TypeBlockPlan } from '@/shared/utils/typePlan';
@@ -23,7 +24,8 @@ import { planLabelTabLayout } from '@/shared/utils/labelTabPlan';
 import { resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import type { WorldKeepOut } from './dividerPatterns';
 import { pinKeepOuts, standingFeatureKeepOuts } from './floorPatterns';
-import { resolveFloorRaises } from './floorRaisePlan';
+import { resolveFloorRaises } from '@/shared/utils/floorRaisePlan';
+import { insertFootprint } from '@/shared/utils/insertPlacement';
 import { BOX_CORNER_RADIUS } from './generatorConstants';
 import { hasOverhang, overhangExpansion, taperInsetAt } from './overhang';
 import {
@@ -36,6 +38,7 @@ import {
 } from './retentionMagnetGeometry';
 import type { BinDimensions } from './pipeline/types';
 import { flatTextPrismDepth, getTypeMeasurer, textOpForMode } from './textBuilder';
+import type { TextHostOptions } from './textBuilder';
 import { planForContext as planWallLabelSlotsFor } from './wallLabelSlotBuilder';
 
 /** Solid floor kept under an engraved floor glyph (mm). */
@@ -194,18 +197,12 @@ function labelSlotBossRects(params: BinParams, dim: BinDimensions): WallRect[] {
   });
 }
 
-/** Square around each insert pocket, wide enough for either orientation. */
-function insertRects(params: BinParams): WallRect[] {
+function insertRects(params: BinParams, dim: BinDimensions): WallRect[] {
   return params.inserts
     .filter((insert) => insert.cutDepth > 0 && insert.width > 0 && insert.depth > 0)
     .map((insert) => {
-      const half = Math.max(insert.width, insert.depth) / 2;
-      return {
-        minU: insert.x - half,
-        maxU: insert.x + half,
-        minZ: insert.y - half,
-        maxZ: insert.y + half,
-      };
+      const { x, y, width, depth } = insertFootprint(insert, dim.innerW, dim.innerD);
+      return { minU: x, maxU: x + width, minZ: y, maxZ: y + depth };
     });
 }
 
@@ -266,14 +263,16 @@ function turnInk(
   }
 }
 
-/**
- * The floor caption's placement, or null when the bin cannot carry one or no
- * clear stretch of floor holds it at `minFontSize`.
- */
-export function computeFloorTextLayout(
-  params: BinParams,
-  dim: BinDimensions
-): FloorTextLayout | null {
+interface FloorTextStretches {
+  readonly text: string;
+  readonly style: ResolvedTextStyle;
+  readonly depth: number;
+  readonly rotation: TextQuarterTurn;
+  readonly sideways: boolean;
+  readonly rects: readonly WallRect[];
+}
+
+function floorTextStretches(params: BinParams, dim: BinDimensions): FloorTextStretches | null {
   if (!floorTextApplies(params, dim)) return null;
   const text = params.surfaceText?.floorText?.trim() ?? '';
   const style = resolveFloorTextStyle(params.textDefaults, params.surfaceText);
@@ -307,15 +306,40 @@ export function computeFloorTextLayout(
     ...lidPadRects(params, dim),
     ...labelTabRects(params, dim),
     ...labelSlotBossRects(params, dim),
-    ...insertRects(params),
+    ...insertRects(params, dim),
     ...raisedFloorRects(params, dim),
   ];
 
   const rotation = params.surfaceText?.floorTextRotation ?? 0;
   const sideways = rotation === 90 || rotation === 270;
+  return { text, style, depth, rotation, sideways, rects: maximalClearRects(bounds, obstacles) };
+}
+
+export function floorTextHosts(params: BinParams, dim: BinDimensions): TextHostOptions[] {
+  const found = floorTextStretches(params, dim);
+  if (!found) return [];
+  const { text, style, sideways } = found;
+  return found.rects.map((rect) => {
+    const w = rect.maxU - rect.minU;
+    const d = rect.maxZ - rect.minZ;
+    return { text, style, availW: sideways ? d : w, availD: sideways ? w : d };
+  });
+}
+
+/**
+ * The floor caption's placement, or null when the bin cannot carry one or no
+ * clear stretch of floor holds it at `minFontSize`.
+ */
+export function computeFloorTextLayout(
+  params: BinParams,
+  dim: BinDimensions
+): FloorTextLayout | null {
+  const found = floorTextStretches(params, dim);
+  if (!found) return null;
+  const { text, style, depth, rotation, sideways } = found;
   const measurer = getTypeMeasurer();
   let best: { rect: WallRect; plan: TypeBlockPlan; area: number } | null = null;
-  for (const rect of maximalClearRects(bounds, obstacles)) {
+  for (const rect of found.rects) {
     const w = rect.maxU - rect.minU;
     const d = rect.maxZ - rect.minZ;
     const fitted = planTypeBlock(

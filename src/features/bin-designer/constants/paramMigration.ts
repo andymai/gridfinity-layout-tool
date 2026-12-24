@@ -44,10 +44,10 @@ import {
   LID_TOP_THICKNESS_MAX_MM,
 } from '../types/lid';
 import type { LidConfig } from '../types/lid';
+import type { LabelTabConfig } from '../types/labelTabs';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '../types/text';
 import type { TextStyleDefaults } from '../types/text';
-import { MAX_CUTOUT_TOP_OFFSET_MM } from '../utils/cutoutFill';
-import { withSyncedLidHeight } from '../utils/lidHeightUnits';
+import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
 import {
   DEFAULT_BIN_PARAMS,
@@ -77,6 +77,7 @@ import {
   migrateTray,
   migrateGrip,
   migrateHinge,
+  migrateMateClearance,
   migrateSlide,
   migrateTrayBottom,
 } from './paramMigrationLid';
@@ -88,6 +89,7 @@ import {
   migrateCutoutGroupNames,
   shareGroupArrays,
   migrateLidCutouts,
+  migrateRaisedShapes,
   migrateKnifeRest,
 } from './paramMigrationCutouts';
 import {
@@ -100,6 +102,7 @@ import { migrateSurfaceText, migrateWallLabelSlots } from './paramMigrationText'
 import {
   migrateBentoCompartmentFields,
   migrateCompartmentTexts,
+  migrateStaleCompartmentData,
   migrateInteriorFilletMm,
 } from './paramMigrationCompartments';
 import { migrateSlant, normalizeSlant } from '@/shared/utils/slantPlan';
@@ -191,11 +194,13 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
   // Migrate old DividerConfig to CompartmentConfig
   let compartmentsConfig = DEFAULT_BIN_PARAMS.compartments;
   if (params.compartments !== undefined) {
-    compartmentsConfig = migrateCompartmentTexts(
-      migrateBentoCompartmentFields({
-        ...DEFAULT_BIN_PARAMS.compartments,
-        ...params.compartments,
-      })
+    compartmentsConfig = migrateStaleCompartmentData(
+      migrateCompartmentTexts(
+        migrateBentoCompartmentFields({
+          ...DEFAULT_BIN_PARAMS.compartments,
+          ...params.compartments,
+        })
+      )
     );
   } else if (params.dividers !== undefined) {
     // Legacy format: DividerConfig → CompartmentConfig
@@ -390,7 +395,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     topOffset: clampNumber(
       rawCutoutConfig.topOffset,
       0,
-      MAX_CUTOUT_TOP_OFFSET_MM,
+      DESIGNER_CONSTRAINTS.MAX_WALL_HEIGHT_MM,
       DEFAULT_CUTOUT_CONFIG.topOffset
     ),
   });
@@ -468,12 +473,17 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     (c) =>
       c.shape !== 'mesh' || (c.meshId !== undefined && params.meshAssets?.[c.meshId] !== undefined)
   );
-  // Hoisted out of the `lid` block below so the group-name sweep can see BOTH
-  // cutout arrays — one name map serves the bin and its lid.
+  // Hoisted out of the `lid` block below so the group-name sweep can see
+  // every cutout array: one name map serves them all.
   const migratedLidCutouts = migrateLidCutouts(
     (params.lid as { cutouts?: unknown } | undefined)?.cutouts
   );
-  const referencedGroups = referencedGroupIds(migratedCutouts, migratedLidCutouts ?? []);
+  const migratedRaisedShapes = migrateRaisedShapes(params.raisedShapes);
+  const referencedGroups = referencedGroupIds(
+    migratedCutouts,
+    migratedLidCutouts ?? [],
+    migratedRaisedShapes ?? []
+  );
   const migratedGroupNames = migrateCutoutGroupNames(params.cutoutGroupNames, referencedGroups);
   const migratedToolSets = migrateCutoutToolSets(params.cutoutToolSets, referencedGroups);
   const referencedMeshIds = new Set(
@@ -507,6 +517,8 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     cutoutGroupNames: migratedGroupNames,
     cutoutToolSets: migratedToolSets,
     cutoutConfig,
+    // Spread `undefined` deliberately: none is an absent key.
+    raisedShapes: migratedRaisedShapes,
     wallPattern: wallPatternConfig,
     floorPattern: floorPatternConfig,
     featureColors: migrateFeatureColors(params.featureColors, wallHeightMm),
@@ -533,6 +545,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
         fill: rawFill,
         slide: rawSlide,
         hinge: rawHinge,
+        mateClearanceMm: rawMateClearance,
         cutouts: _rawLidCutouts,
         ...stored
       } = raw;
@@ -576,6 +589,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
         fill: rawFill === true ? true : undefined,
         slide: migrateSlide(rawSlide),
         hinge: migrateHinge(rawHinge),
+        mateClearanceMm: migrateMateClearance(rawMateClearance),
         // Spread `undefined` deliberately: the key is present-but-undefined here,
         // which `stableStringify` and `JSON.stringify` both drop.
         cutouts: withoutLidParts(migratedLidCutouts),
@@ -631,6 +645,9 @@ export const STYLE_DEFAULT_OMIT_KEYS = [
   'cellMask',
   'compartments',
   'cutouts',
+  'cutoutGroupNames',
+  'cutoutToolSets',
+  'raisedShapes',
   // Surface text is a per-design label ("Cables"), not a reusable style —
   // carrying it into "default for new bins" would stamp one design's label
   // onto every subsequent design.
@@ -651,13 +668,24 @@ export const STYLE_DEFAULT_OMIT_KEYS = [
   'fractionalEdgeManualY',
 ] as const satisfies readonly (keyof BinParams)[];
 
+const labelStyle = ({ rowTexts: _texts, ...style }: LabelTabConfig): LabelTabConfig => style;
+const lidStyle = ({ cutouts: _cutouts, ...style }: LidConfig): LidConfig => style;
+
 /**
- * Extract the style/feature preferences from a full set of bin params,
- * dropping per-design geometry (see `STYLE_DEFAULT_OMIT_KEYS`). The result
- * is a partial suitable for persisting as the user's default for new bins;
+ * Extract the style/feature preferences from a set of bin params, dropping
+ * what belongs to one design: the `STYLE_DEFAULT_OMIT_KEYS`, the texts of
+ * full-width labels and the cutouts in the lid. The result is a partial
+ * suitable for persisting as the user's default for new bins;
  * `migrateParams()` re-completes it on load.
  */
-export function extractStyleDefaults(params: BinParams): Partial<BinParams> {
+export function extractStyleDefaults(params: Partial<BinParams>): Partial<BinParams> {
   const omit = new Set<string>(STYLE_DEFAULT_OMIT_KEYS);
-  return Object.fromEntries(Object.entries(params).filter(([key]) => !omit.has(key)));
+  const { label, lid, ...style }: Partial<BinParams> = Object.fromEntries(
+    Object.entries(params).filter(([key]) => !omit.has(key))
+  );
+  return {
+    ...style,
+    ...(label ? { label: labelStyle(label) } : {}),
+    ...(lid ? { lid: lidStyle(lid) } : {}),
+  };
 }

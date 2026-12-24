@@ -9,6 +9,7 @@ import { DrawerShapeSection } from './DrawerShapeSection';
 vi.mock('@/i18n', () => ({
   useTranslation: () => (key: string, params?: Record<string, unknown>) =>
     params ? `${key}:${JSON.stringify(params)}` : key,
+  getStaticTranslation: (key: string) => key,
 }));
 
 const mockSetDrawerOutline = vi.fn(() => ({ ok: true, value: undefined }));
@@ -109,7 +110,7 @@ describe('DrawerShapeSection', () => {
     render(<DrawerShapeSection />);
     fireEvent.click(screen.getByRole('button', { name: 'drawerShape.actions' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'drawerShape.penOpen' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('drawerShape.penTitle');
+    expect(await screen.findByRole('alert')).toHaveTextContent('errorBoundary.panelDescription');
     expect(screen.getByRole('switch', { name: 'drawerShape.toggle' })).toBeInTheDocument();
     vi.mocked(console.error).mockRestore();
   });

@@ -3,24 +3,25 @@
  * Renders the generated mesh with enhanced lighting, gradient background,
  * smooth camera transitions, auto-framing, dimension lines, and a footprint grid.
  *
- * Camera math, the auto-framing controller, the preset-transition hook, and
- * the SceneLighting component live in `previewCanvasCamera.tsx`. The
- * overlay components (TouchHint, GeneratingIndicator) live in
- * `previewCanvasOverlays.tsx`.
+ * Camera math, the auto-framing controller and the preset-transition hook
+ * live in `previewCanvasCamera.tsx`. The overlay components (TouchHint,
+ * GeneratingIndicator) live in `previewCanvasOverlays.tsx`.
  */
 
-import { useRef, useCallback, useState, useEffect, useMemo } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { useRef, useCallback, useEffect, useMemo } from 'react';
+import type { PointerEvent } from 'react';
+import type { Group } from 'three';
+import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 // Side-effect: must run before any <Text> mounts under this Canvas.
 import '@/shared/webgl/configureTroikaText';
 import { useShallow } from 'zustand/react/shallow';
-import { PerspectiveCamera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import {
   useDisplayedDesigner,
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
+import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
@@ -42,6 +43,7 @@ import {
   AssembledBinDimensions,
   CompartmentDimensions,
   CompartmentPicker,
+  PartPicker,
   MeasureTool,
   BinNameLabel,
   PreviewControls,
@@ -64,18 +66,18 @@ import {
   BinSplitLines,
   SplitBinMeshes,
 } from '../preview';
+import type { SplitViewMode } from '../preview/PreviewControls';
 import { GradientBackground } from '../preview/GradientBackground';
+import { FindCause } from '../FindCause';
 import { FootprintGrid } from '@/shared/components/preview/FootprintGrid';
+import { SceneLighting } from '@/shared/components/preview/SceneLighting';
 import { useDesignerKeyboard } from '../../hooks/useDesignerKeyboard';
 import { useDoubleTapReset } from '../../hooks/useDoubleTapReset';
 import { useSplitPreview } from '../../hooks/useSplitPreview';
 import { useLayoutPrintBed } from '../../hooks/useLayoutPrintBed';
-import {
-  setPreviewCanvas,
-  setPreviewContext,
-  setPreviewViewCamera,
-  clearPreviewCanvas,
-} from '../../utils/thumbnail';
+import { setPreviewCanvas, clearPreviewCanvas } from '../../utils/thumbnail';
+import { cutStart } from '../../utils/cutStart';
+import { cutoutEditorShows } from '../../utils/cutoutEditorShows';
 import { describeBin, getStatusAnnouncement } from '../../utils/a11y';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { stackJunctionMm, stackPitchMm } from '@/shared/utils/heightUnits';
@@ -84,20 +86,49 @@ import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { hasDetachableFeet } from '@/features/bin-designer/types/base';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
-import { shouldGenerateLid } from '../../utils/lidCompatibility';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
+import { SHORTCUTS } from '@/core/constants';
 import { useToastStore } from '@/core/store/toast';
 import {
   CameraController,
   usePresetTransition,
-  SceneLighting,
-  calculateIdealDistance,
+  framingDistance,
+  framingCenter,
   CAMERA_FOV,
 } from './previewCanvasCamera';
+import {
+  binFramingBox,
+  itemFramingBox,
+  previewFramingBox,
+  shownFramingBox,
+  shownSize,
+} from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
+import { useSceneHighlight } from '../../hooks/useSceneHighlight';
+import { PreviewContextSync } from './PreviewContextSync';
 import { useCanvasViewState } from './useCanvasViewState';
-import { visibleCanvasView, type CanvasRole, type CanvasViewCommands } from './canvasViews';
+import { isCanvasOnTop, visibleCanvasView } from './canvasViews';
+import type { CanvasRole, CanvasViewCommands } from './canvasViews';
+import { PreviewBottom } from '@/shared/components/preview/bars/PreviewBottom';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
+import { ORBIT_LIMITS } from '@/shared/utils/cameraPresets';
+import { PREVIEW_Z_OFFSET } from '../preview/LidMesh/lidAnchorZ';
+import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
+import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
+import { cutPanelPlace, fitsOnePanel } from '@/shared/components/preview/cutView/cutPanelPlace';
+import { CutView } from '@/shared/components/preview/cutView/CutView';
+import { useCut } from '@/shared/components/preview/cutView/useCut';
+import {
+  FitViewButton,
+  isOnViewCube,
+  useRoomForViewCube,
+  ViewCube,
+} from '@/shared/components/preview/ViewCube';
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
+import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
+import { binParts } from '@/features/bin-designer/utils/partRegions';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { TouchHint, GeneratingIndicator } from './previewCanvasOverlays';
+import { PrintEstimateLine } from './PrintEstimateLine';
 import {
   detectWebGL,
   WebGLFallback,
@@ -106,40 +137,23 @@ import {
 } from '@/shared/webgl';
 import { WorkshopCanvas } from '../Workshop/WorkshopCanvas';
 import { ColorToolOverlay } from './ColorToolOverlay';
+import { DesignerToolBar } from './DesignerToolBar';
+import { DesignerViewBar } from './DesignerViewBar';
 import { MeasureOverlay } from './MeasureOverlay';
+import { PartNameTag } from './PartNameTag';
+import { PartToolbar } from './PartToolbar';
+import { useHiddenParts } from './useHiddenParts';
+import { useLetGoOfPart } from './useLetGoOfPart';
+import type { NameTagHandle } from '@/shared/components/preview/parts/NameTag';
+import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
+import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
 import type { ColorZone } from '@/features/bin-designer/types/featureColors';
 import { PipetteIcon } from '@/design-system/Icon';
 import { IconButton } from '@/design-system';
 import { useSwapZoneWithToast } from '../../hooks/useSwapZoneWithToast';
+import { savePreviewColor, usePreviewColor } from '../../hooks/usePreviewColor';
+import { trackBinSplitView, trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import { PreviewBackgroundScope } from '@/shared/components/preview/usePreviewColors';
-
-const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
-const DEFAULT_COLOR = '#d4d8dc';
-
-/**
- * Canvas `onCreated` fires against R3F's transient default camera, which
- * CameraRig immediately replaces via `makeDefault`. Capturing the camera
- * there leaves the thumbnail pipeline holding a dangling reference, so we
- * resync via `useThree().camera` (which also re-fires on projection swap).
- *
- * Only republish when the active camera is perspective: the thumbnail
- * pipeline reads `camera.fov` for its preset-framing math, which is
- * `undefined` on `OrthographicCamera` and would silently yield NaN-positioned
- * captures (blank PNGs). Drei's `<PerspectiveCamera>` stays mounted across
- * projection toggles, so the last-published reference remains valid while
- * the user is in ortho mode. A capture of the current view draws with the
- * active camera, which `setPreviewViewCamera` keeps.
- */
-function PreviewContextSync() {
-  const { gl, scene, camera } = useThree();
-  useEffect(() => {
-    setPreviewViewCamera(camera);
-    if (camera instanceof PerspectiveCamera) {
-      setPreviewContext(gl, scene, camera);
-    }
-  }, [gl, scene, camera]);
-  return null;
-}
 
 interface PreviewCanvasProps {
   /**
@@ -188,14 +202,18 @@ function DesignerKeyboard({
     [visible]
   );
   const onResetView = useCallback(() => visible().resetView(), [visible]);
+  const onFitView = useCallback(() => visible().fitView(), [visible]);
   const onToggleWireframe = useCallback(() => visible().toggleWireframe(), [visible]);
   const onToggleXray = useCallback(() => visible().toggleXray(), [visible]);
+  const onToggleCut = useCallback(() => visible().toggleCut(), [visible]);
   const onToggleProjection = useCallback(() => visible().toggleProjection(), [visible]);
   useDesignerKeyboard({
     onCameraPreset,
     onResetView,
+    onFitView,
     onToggleWireframe,
     onToggleXray,
+    onToggleCut,
     onToggleProjection,
     onUndo,
     onRedo,
@@ -225,17 +243,7 @@ function BinPreviewCanvas({
   const stopFramingRef = useRef<(() => void) | null>(null);
   const webgl = detectWebGL();
 
-  // Preview color persisted in localStorage
-  const [previewColor, setPreviewColor] = useState(() => {
-    return localStorage.getItem(PREVIEW_COLOR_KEY) ?? DEFAULT_COLOR;
-  });
-
-  const handleColorChange = useCallback((color: string) => {
-    setPreviewColor(color);
-    localStorage.setItem(PREVIEW_COLOR_KEY, color);
-    // Dispatch custom event for same-window listeners (CompartmentEditor)
-    window.dispatchEvent(new CustomEvent('preview-color-change', { detail: color }));
-  }, []);
+  const previewColor = usePreviewColor();
 
   // Clean up canvas ref on unmount. A preview never registered one.
   useEffect(() => {
@@ -251,6 +259,7 @@ function BinPreviewCanvas({
     meshError,
     params,
     envelope,
+    structure,
     designName,
     canRevert,
     splitViewMode,
@@ -268,6 +277,7 @@ function BinPreviewCanvas({
       meshError: s.generation.mesh?.error ?? null,
       params: s.params,
       envelope: s.envelope,
+      structure: s.structure,
       designName: s.designName,
       canRevert: s.history.past.length > 0,
       splitViewMode: s.ui.splitViewMode,
@@ -283,19 +293,22 @@ function BinPreviewCanvas({
   const width = envelope?.width ?? params.width;
   const depth = envelope?.depth ?? params.depth;
   const height = params.height;
-  const totalH = height * params.heightUnitMm;
-  const framedDistance = calculateIdealDistance(
-    width,
-    depth,
-    height,
-    CAMERA_FOV,
-    params.gridUnitMm,
-    params.heightUnitMm,
-    params.gridUnitMmY ?? params.gridUnitMm
+  const framingBox = useMemo(
+    () => itemFramingBox(params, envelope, structure),
+    [params, envelope, structure]
   );
+  const framingTarget = useMemo<readonly [number, number, number]>(() => {
+    const c = framingCenter(framingBox);
+    return [c.x, c.y, c.z];
+  }, [framingBox]);
+  const presetFramingBox = useMemo(
+    () => (structure?.kind === 'importedMesh' ? framingBox : previewFramingBox(params)),
+    [framingBox, params, structure]
+  );
+  const framedDistance = framingDistance(framingBox, CAMERA_FOV);
 
   // Smooth camera preset transitions
-  const moveToPreset = usePresetTransition(
+  const moves = usePresetTransition(
     controlsRef,
     invalidateRef,
     params.width,
@@ -303,35 +316,61 @@ function BinPreviewCanvas({
     params.height,
     params.gridUnitMm,
     params.heightUnitMm,
-    params.gridUnitMmY
+    params.gridUnitMmY,
+    presetFramingBox
   );
+  const modelRef = useRef<Group>(null);
+  const { gridUnitMm, gridUnitMmY, heightUnitMm } = params;
+  const shownBox = useCallback(() => {
+    const body = envelope
+      ? null
+      : binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
+    return modelRef.current ? shownFramingBox(modelRef.current, body) : undefined;
+  }, [envelope, width, depth, height, gridUnitMm, gridUnitMmY, heightUnitMm]);
 
-  const {
-    initialView,
-    wireframe,
-    xray,
-    projection,
-    activePreset,
-    lidOffsetMm,
-    setLidOffsetMm,
-    feetOffsetMm,
-    setFeetOffsetMm,
-    restOffsetMm,
-    setRestOffsetMm,
-    setCameraPreset,
-    resetView,
-    toggleWireframe,
-    toggleXray,
-    toggleProjection,
-    handleOrbitStart,
-  } = useCanvasViewState({
+  const view = useCanvasViewState({
     role,
     controlsRef,
     invalidateRef,
     stopFramingRef,
     framedDistance,
-    moveToPreset,
+    ...moves,
+    framingTarget,
+    shownBox,
   });
+  const {
+    initialView,
+    wireframe,
+    xray,
+    projection,
+    orbitTarget,
+    activePreset,
+    lidOffsetMm,
+    setLidOffsetMm,
+    separateLid,
+    feetOffsetMm,
+    separateFeet,
+    restOffsetMm,
+    setRestOffsetMm,
+    separateRest,
+    cutView,
+    pressCut,
+    placeCut,
+    moveCut,
+    turnCutOff,
+    closeCutPanel,
+    setCameraPreset,
+    turnToCubeView,
+    fitView,
+    resetView,
+    showStartingView,
+    toggleWireframe,
+    toggleXray,
+    toggleCut,
+    toggleProjection,
+    turnEvents,
+    leaveView,
+  } = view;
   const cameraInitialView = useMemo(
     () =>
       initialView?.pose
@@ -340,9 +379,40 @@ function BinPreviewCanvas({
     [initialView]
   );
   const ownViewCommands = useMemo<CanvasViewCommands>(
-    () => ({ setCameraPreset, resetView, toggleWireframe, toggleXray, toggleProjection }),
-    [setCameraPreset, resetView, toggleWireframe, toggleXray, toggleProjection]
+    () => ({
+      setCameraPreset,
+      resetView,
+      fitView,
+      toggleWireframe,
+      toggleXray,
+      toggleCut,
+      toggleProjection,
+    }),
+    [setCameraPreset, resetView, fitView, toggleWireframe, toggleXray, toggleCut, toggleProjection]
   );
+
+  const cutBody = useMemo((): CutBox => {
+    const size = shownSize(params, envelope, structure);
+    const { min, max } = binFramingBox(
+      width,
+      depth,
+      size.height,
+      size.gridUnitMm,
+      size.heightUnitMm,
+      size.gridUnitMmY
+    );
+    return {
+      min: [min[0], min[1], min[2] + PREVIEW_Z_OFFSET],
+      max: [max[0], max[1], max[2] + PREVIEW_Z_OFFSET],
+    };
+  }, [params, envelope, structure, width, depth]);
+  const ownsKey = useCallback(
+    (e: KeyboardEvent) => isCanvasOnTop(role) && !isKeyClaimed(e),
+    [role]
+  );
+  const cutStartsAt = useMemo(() => (envelope ? {} : cutStart(params)), [envelope, params]);
+  const { cut, setModelBox } = useCut(cutView.on ? cutView.placement : null, cutBody, cutStartsAt);
+  const highlight = useSceneHighlight();
 
   const swapZoneWithToast = useSwapZoneWithToast();
 
@@ -411,6 +481,8 @@ function BinPreviewCanvas({
 
   // Show split piece meshes when pieces are generated and bin needs splitting
   const showSplitPieces = splitPieceMeshes.length > 0 && needsSplit;
+  // Apart, the pieces no longer meet the whole bin's size lines; each piece names its own size.
+  const piecesApart = showSplitPieces && splitViewMode === 'exploded';
 
   // Screen reader description
   const binDescription = describeBin(params);
@@ -418,9 +490,16 @@ function BinPreviewCanvas({
 
   const measureActive = useDisplayedDesigner((s) => s.ui.measure.active);
   const setMeasureActive = useDisplayedDesigner((s) => s.setMeasureActive);
-  const toggleMeasure = useCallback(
-    () => setMeasureActive(!measureActive),
-    [measureActive, setMeasureActive]
+  const toggleMeasure = useCallback(() => {
+    trackBinTool('measure');
+    setMeasureActive(!measureActive);
+  }, [measureActive, setMeasureActive]);
+  const changeSplitView = useCallback(
+    (mode: SplitViewMode) => {
+      trackBinSplitView(splitViewMode, mode);
+      setSplitViewMode(mode);
+    },
+    [splitViewMode, setSplitViewMode]
   );
 
   const undo = useDisplayedDesigner((s) => s.undo);
@@ -451,17 +530,69 @@ function BinPreviewCanvas({
   }, [isPreview, wasmStatus, getDisplayed]);
 
   const showColors = params.featureColors.enabled;
+  const modelEditing = useFeatureFlag('model_editing');
+  /** The view bar and the tool bar, in place of the older controls. */
+  const barsShown = modelEditing && !hideChrome;
+  const hiddenParts = useHiddenParts({
+    canHide: { lid: showLidSlider, feet: showFeetSlider, rest: showRestSlider },
+    barsShown,
+    isPreview,
+  });
+  const lidHidden = hiddenParts.includes('lid');
+  // Without a lid on screen there is no slider to lower it, and the plates and
+  // the tray would hang out of their places.
+  const slideOutMm = showLidSlider && !lidHidden ? lidOffsetMm : 0;
+  const pictureSlideOutMm = showLidSlider ? lidOffsetMm : 0;
 
   // Responsive state for touch optimizations
-  const { isDesktop, isTouchDevice } = useResponsive();
+  const { isDesktop, isMobile, isTouchDevice, viewportHeight } = useResponsive();
+  const [previewRef, roomForCube, isNarrow] = useRoomForViewCube(isMobile);
+  const showViewCube = !hideChrome && roomForCube;
+  // Cursor swap only applies when multi-color is on too — `colorTool` is
+  // cleared on disable, but guard defensively in case state ever drifts.
+  const toolActive = colorTool !== null && showColors;
+  const toolInUse = measureActive || toolActive;
+  const editorShows = useDisplayedDesigner((s) => cutoutEditorShows(s) || s.ui.bentoWorkspaceOpen);
+  const inWorkspace = isDesktop && editorShows;
+  const onePanel = fitsOnePanel(isMobile, viewportHeight);
+  /** The bar of a tool in use has the room of the cut panel. */
+  const toolInPlaceOfCut = barsShown && onePanel && toolInUse;
+  const cutPanelShown = !hideChrome && !!cut && cutView.panelOpen && !toolInPlaceOfCut;
+  const endTool = (): void => {
+    setMeasureActive(false);
+    setPickerOverlay(null);
+    setColorTool(null);
+  };
+  const pressCutButton = (): void => {
+    if (toolInPlaceOfCut) {
+      endTool();
+      if (cutView.on && cutView.panelOpen) return;
+    }
+    pressCut();
+  };
+  const panelPlace = cutPanelPlace(
+    isMobile,
+    barsShown ? [] : [showLidSlider, showFeetSlider, showRestSlider],
+    barsShown
+  );
 
   // Double-tap to reset view (touch only). The hook ignores multi-touch
   // gestures so pinch-to-zoom never misfires as a double-tap.
+  const isPressOnCube = useCallback(
+    (e: PointerEvent) =>
+      showViewCube &&
+      isOnViewCube({ x: e.clientX, y: e.clientY }, e.currentTarget.getBoundingClientRect()),
+    [showViewCube]
+  );
   const {
     onPointerDown: onDoubleTapPointerDown,
     onPointerUp: onDoubleTapPointerUp,
     onPointerCancel: onDoubleTapPointerCancel,
-  } = useDoubleTapReset({ onDoubleTap: resetView, disabled: isDesktop });
+  } = useDoubleTapReset({
+    onDoubleTap: showStartingView,
+    disabled: isDesktop,
+    ignores: isPressOnCube,
+  });
 
   // A Manifold pre-draft can land while the exact worker's WASM is still
   // loading (cold start) — show it rather than the skeleton; the overlay below
@@ -475,17 +606,28 @@ function BinPreviewCanvas({
   // geometry is still computing, not just during 'generating'.
   const showOverlay = (generationStatus === 'generating' || isDraft) && hasMesh;
 
-  // Cursor swap only applies when multi-color is on too — `colorTool` is
-  // cleared on disable, but guard defensively in case state ever drifts.
-  const toolActive = colorTool !== null && showColors;
+  const tagRef = useRef<NameTagHandle>(null);
+  const movePartTag = useCallback((x: number, y: number) => tagRef.current?.moveTo(x, y), []);
+  const partToolbarRef = useRef<PartBarHandle>(null);
+  const placePartToolbar = useCallback(
+    (place: ScreenRect) => partToolbarRef.current?.moveTo(place),
+    []
+  );
+  // Measure and the color tool take clicks on the bin, and a proposed design must
+  // not pin the live one.
+  const clicksFree = isBinKind && !isPreview && !measureActive && !toolActive && !showSplitPieces;
+  const pickingParts = modelEditing && clicksFree && !hideChrome;
+  const parts = useMemo(() => (modelEditing ? binParts(params) : []), [modelEditing, params]);
+  useLetGoOfPart({ pickingParts, isPreview, parts });
+  const partSelected = useDisplayedDesigner((s) => s.ui.selectedPartKey !== null);
+  const bottomTaken = (isMobile && cutPanelShown) || (isNarrow && partSelected);
 
   return (
     <div
+      ref={previewRef}
       className={`@container relative h-full w-full touch-manipulation ${
         toolActive ? '[&_canvas]:cursor-crosshair' : ''
       }`}
-      role="img"
-      aria-label={binDescription}
       onPointerDown={onDoubleTapPointerDown}
       onPointerUp={onDoubleTapPointerUp}
       onPointerCancel={onDoubleTapPointerCancel}
@@ -525,34 +667,35 @@ function BinPreviewCanvas({
             onRetry={handleRetry}
             onRevert={handleRevert}
             canRevert={canRevert}
+            findCause={isBinKind ? <FindCause /> : undefined}
           />
         )
       ) : (
         <PanelErrorBoundary panelName="3D Preview">
           <WebGLErrorBoundary>
             <Canvas
+              // On the canvas alone: an image hides the controls inside it from a screen reader.
+              role="img"
+              aria-label={binDescription}
               frameloop="demand"
               onCreated={({ gl }) => {
                 if (!isPreview) setPreviewCanvas(gl.domElement);
               }}
               // The live canvas keeps its buffer for captures; nothing captures
               // a preview, and the second buffer costs a frame's worth of memory.
-              gl={{ antialias: true, preserveDrawingBuffer: !isPreview }}
+              // The cut view fills its cut with the stencil buffer.
+              gl={{ antialias: true, stencil: true, preserveDrawingBuffer: !isPreview }}
             >
               <CameraRig
                 projection={projection}
                 initialPosition={[100, -100, 80]}
-                target={[0, 0, totalH / 2]}
-                // The default 2000mm far plane sits INSIDE the framing
-                // distance for the largest bins (a 16x16x50 frames at
-                // ~2040mm), clipping the rear half and the target itself.
-                // 1.6x the ideal distance clears the far side of the bounding
-                // sphere (ideal ≈ 2.4x the radius at this fov).
-                far={Math.max(2000, 1.6 * framedDistance)}
+                target={orbitTarget}
+                // Past the far side of the bin from as far away as the controls let it be.
+                far={Math.max(2000, 4 * framedDistance)}
               />
               {!isPreview && <PreviewContextSync />}
               <WebGLContextLossGuard />
-              {!isPreview && <SpaceMouseController />}
+              {!isPreview && <SpaceMouseController onMoved={leaveView} />}
 
               <GradientBackground />
 
@@ -572,90 +715,108 @@ function BinPreviewCanvas({
                 heightUnitMm={params.heightUnitMm}
                 initialView={cameraInitialView}
                 stopFramingRef={stopFramingRef}
+                framingBox={framingBox}
               />
 
-              {/* Bin mesh — swap for per-piece meshes when split */}
-              {showSplitPieces ? (
-                <SplitBinMeshes
-                  color={previewColor}
-                  wireframe={wireframe}
-                  xray={xray}
-                  {...(isPreview ? {} : { onZoneClick: handleZoneClick })}
-                />
-              ) : (
-                <BinMesh
-                  wireframe={wireframe}
-                  xray={xray}
-                  color={previewColor}
-                  {...(isPreview ? {} : { onZoneClick: handleZoneClick })}
-                />
-              )}
+              <CutView
+                modelRef={modelRef}
+                cut={cut}
+                highlight={highlight}
+                onModelBox={setModelBox}
+                // A finger on the model turns it; the panel's slider moves the cut there.
+                {...(isTouchDevice ? {} : { onMove: moveCut })}
+              >
+                {/* Bin mesh — swap for per-piece meshes when split */}
+                {showSplitPieces ? (
+                  <SplitBinMeshes
+                    color={previewColor}
+                    wireframe={wireframe}
+                    xray={xray}
+                    {...(isPreview ? {} : { onZoneClick: handleZoneClick })}
+                  />
+                ) : (
+                  <BinMesh
+                    wireframe={wireframe}
+                    xray={xray}
+                    color={previewColor}
+                    {...(isPreview ? {} : { onZoneClick: handleZoneClick })}
+                  />
+                )}
 
-              {/* Click-lock lid (renders only when params.lid.enabled produced
+                {/* Click-lock lid (renders only when params.lid.enabled produced
                 a mesh). `lidOffsetMm` controls position + opacity in lockstep. */}
-              <LidMesh
-                color={previewColor}
-                lidOffsetMm={lidOffsetMm}
-                wireframe={wireframe}
-                xray={xray}
-              />
-              {/* Separate stack-grid baseplate (renders only when
+                <group visible={!lidHidden} userData={IN_PICTURES}>
+                  <LidMesh
+                    color={previewColor}
+                    lidOffsetMm={lidOffsetMm}
+                    wireframe={wireframe}
+                    xray={xray}
+                    showSplitPieces={showSplitPieces}
+                  />
+                  {/* Separate stack-grid baseplate (renders only when
                 params.lid.separateStackPlate produced a mesh) — floats above
                 the lid to show the glue-on split. */}
-              <StackPlateMesh
-                color={previewColor}
-                lidOffsetMm={lidOffsetMm}
-                wireframe={wireframe}
-                xray={xray}
-              />
-              {/* Sliding tray, seated on its rail (renders only when
+                  <StackPlateMesh
+                    color={previewColor}
+                    lidOffsetMm={lidOffsetMm}
+                    wireframe={wireframe}
+                    xray={xray}
+                  />
+                </group>
+                {/* Sliding tray, seated on its rail (renders only when
                 params.slide produced a mesh). Shown in place because the
                 mechanism is the point, and how far it stands proud of the rim
                 is only obvious when you can see it sitting there. */}
-              <SlideTrayMesh
-                color={previewColor}
-                // Without a lid there is no slider to lower the parent's default.
-                lidOffsetMm={showLidSlider ? lidOffsetMm : 0}
-                wireframe={wireframe}
-                xray={xray}
-              />
-              <DetachableFeetMesh
-                color={previewColor}
-                offsetMm={feetOffsetMm}
-                wireframe={wireframe}
-                xray={xray}
-              />
-              {/* Knife-block handle rest, standing beside the block on the same
+                <SlideTrayMesh
+                  color={previewColor}
+                  lidOffsetMm={slideOutMm}
+                  pictureOffsetMm={pictureSlideOutMm}
+                  wireframe={wireframe}
+                  xray={xray}
+                />
+                <group visible={!hiddenParts.includes('feet')} userData={IN_PICTURES}>
+                  <DetachableFeetMesh
+                    color={previewColor}
+                    offsetMm={feetOffsetMm}
+                    wireframe={wireframe}
+                    xray={xray}
+                  />
+                </group>
+                {/* Knife-block handle rest, standing beside the block on the same
                 ground plane (renders only when the design's rest is a
                 companion and the worker produced it). */}
-              <KnifeRestMesh
-                color={previewColor}
-                offsetMm={restOffsetMm}
-                wireframe={wireframe}
-                xray={xray}
-              />
-              <SlantSupportMesh color={previewColor} wireframe={wireframe} xray={xray} />
-              {/* Swappable label plates (socket mode): seated in their sockets
+                <group visible={!hiddenParts.includes('rest')} userData={IN_PICTURES}>
+                  <KnifeRestMesh
+                    color={previewColor}
+                    offsetMm={restOffsetMm}
+                    wireframe={wireframe}
+                    xray={xray}
+                  />
+                </group>
+                <SlantSupportMesh color={previewColor} wireframe={wireframe} xray={xray} />
+                {/* Swappable label plates (socket mode): seated in their sockets
                 and again in a reference row beside the bin. Shares the explode
                 slider — it withdraws the seated ones, the row stays put. */}
-              <LabelPlateMeshes
-                color={previewColor}
-                // The slider only exists with a lid; without one the parent
-                // still holds its default, which would leave every plate
-                // hovering out of its slot.
-                lidOffsetMm={showLidSlider ? lidOffsetMm : 0}
-                wireframe={wireframe}
-              />
-              {/* Dashed guide line between bin's lip top and lid's mating opening,
+                <LabelPlateMeshes
+                  color={previewColor}
+                  lidOffsetMm={slideOutMm}
+                  pictureOffsetMm={pictureSlideOutMm}
+                  wireframe={wireframe}
+                  hideReferenceRow={cut !== null}
+                />
+              </CutView>
+              <group visible={!lidHidden} userData={IN_PICTURES}>
+                {/* Dashed guide line between bin's lip top and lid's mating opening,
                 visible only when the lid is meaningfully exploded. */}
-              {params.lid.enabled && params.base.stackingLip && (
-                <LidGuideLine lidOffsetMm={lidOffsetMm} />
-              )}
+                {params.lid.enabled && params.base.stackingLip && (
+                  <LidGuideLine lidOffsetMm={lidOffsetMm} />
+                )}
 
-              {/* Through-cuts in the lid's plate. Outside the bin-overlay block
+                {/* Through-cuts in the lid's plate. Outside the bin-overlay block
                 below because it rides the lid, not the bin, and needs the same
                 explode offset the lid mesh does. */}
-              <GhostLidCutouts lidOffsetMm={lidOffsetMm} />
+                <GhostLidCutouts lidOffsetMm={lidOffsetMm} />
+              </group>
 
               {/* Ghost outlines during generation (bin-only feature overlays) */}
               {isBinKind && (
@@ -667,7 +828,7 @@ function BinPreviewCanvas({
                   <GhostScoops />
                   <GhostSlotLines />
                   <GhostAuthoredDividers />
-                  <GhostDividerPieces />
+                  <GhostDividerPieces hideReference={cut !== null} />
                   <GhostCutouts />
                   <GhostWallCutouts />
                   <GhostHandles />
@@ -692,8 +853,7 @@ function BinPreviewCanvas({
                 />
               )}
 
-              {/* Dimension markers and labels — hidden for split pieces */}
-              {!hideChrome && !showSplitPieces && (
+              {!hideChrome && !piecesApart && (
                 <>
                   <BinAxisLabels
                     width={width}
@@ -723,11 +883,13 @@ function BinPreviewCanvas({
                             : undefined
                         }
                       />
-                      {/* Active-compartment cavity dimensions (hover/select driven) */}
-                      <CompartmentDimensions />
-                      {/* Measure and the colour tool take clicks on the bin, and a
-                          proposed design must not pin the live one. */}
-                      {!isPreview && !measureActive && !toolActive && <CompartmentPicker />}
+                      {!showSplitPieces && (
+                        <>
+                          {/* Active-compartment cavity dimensions (hover/select driven) */}
+                          <CompartmentDimensions />
+                          {clicksFree && !pickingParts && <CompartmentPicker />}
+                        </>
+                      )}
                     </>
                   )}
                   <BinNameLabel
@@ -743,80 +905,174 @@ function BinPreviewCanvas({
               {/* Measuring tool. Last in the scene so its overlay draws over the
                   model; it raycasts the mesh arrays itself rather than joining
                   the scene, so nothing here reaches the published GLB. */}
-              {!isPreview && <MeasureTool />}
+              {!isPreview && (
+                <MeasureTool
+                  highlight={highlight}
+                  modelRef={modelRef}
+                  cut={cut?.plane ?? null}
+                  inPieces={showSplitPieces}
+                  viewCube={showViewCube}
+                  arrangement={[
+                    ...[lidOffsetMm, feetOffsetMm, restOffsetMm],
+                    ...hiddenParts,
+                    piecesApart && splitPieceMeshes.length,
+                  ].join()}
+                />
+              )}
+
+              {pickingParts && (
+                <PartPicker
+                  modelRef={modelRef}
+                  highlight={highlight}
+                  cut={cut?.plane ?? null}
+                  plateSlideMm={slideOutMm}
+                  viewCube={showViewCube}
+                  onPoint={movePartTag}
+                  onPlace={placePartToolbar}
+                />
+              )}
+
+              {showViewCube && <ViewCube onView={turnToCubeView} />}
 
               {/* Orbit controls - Z-up with polar limits, pan disabled on mobile */}
               <OrbitControls
                 ref={controlsRef}
                 makeDefault
-                target={[0, 0, totalH / 2]}
+                target={orbitTarget}
                 enableDamping
                 dampingFactor={0.12}
                 rotateSpeed={isTouchDevice ? 1.0 : 0.8}
                 zoomSpeed={isTouchDevice ? 1.2 : 1.0}
                 minDistance={20}
-                maxDistance={800}
-                maxPolarAngle={Math.PI * 0.85}
-                minPolarAngle={Math.PI * 0.05}
+                maxDistance={Math.max(800, 3 * framedDistance)}
+                {...ORBIT_LIMITS}
                 enablePan={isDesktop}
-                onStart={handleOrbitStart}
+                {...turnEvents}
               />
             </Canvas>
+
+            {barsShown && (
+              <DesignerViewBar
+                view={view}
+                cutPanelShown={cutPanelShown}
+                onCutPress={pressCutButton}
+                isPreview={isPreview}
+                hasLid={showLidSlider}
+                hingeStopDeg={hingeStopDeg}
+                hasLooseFeet={showFeetSlider}
+                hasLooseRest={showRestSlider}
+                isSplit={needsSplit}
+                offersSizes={!isPreview && isBinKind && !showSplitPieces}
+                {...(!isPreview && isBinKind && !inWorkspace
+                  ? { features: { lightsParts: !showSplitPieces, onEndTool: endTool } }
+                  : {})}
+              />
+            )}
+            {barsShown && (
+              <PreviewBottom
+                taken={bottomTaken}
+                status={
+                  <>
+                    {showOverlay && <GeneratingIndicator docked />}
+                    {isBinKind && !bottomTaken && <PrintEstimateLine />}
+                  </>
+                }
+                notice={
+                  !isPreview &&
+                  !partSelected &&
+                  !toolInUse &&
+                  !cutPanelShown && <TouchHint docked turned={activePreset === null} />
+                }
+                tools={
+                  !isPreview &&
+                  !(onePanel && cutPanelShown) && (
+                    <DesignerToolBar hasParts={pickingParts && parts.length > 0} />
+                  )
+                }
+                corner={showViewCube && <FitViewButton onFit={fitView} showKey={!isTouchDevice} />}
+              />
+            )}
           </WebGLErrorBoundary>
 
           {/* Nostalgic loading indicator (bottom center) */}
-          {showOverlay && <GeneratingIndicator />}
+          {!barsShown && showOverlay && <GeneratingIndicator />}
 
-          {/* Lid explode slider — only when the worker builds a lid. A flush
+          {!barsShown && (
+            <div className={cutPanelShown ? panelPlace.sliders : 'contents'}>
+              {/* Lid explode slider — only when the worker builds a lid. A flush
               sliding lid needs no stacking lip, and a blocked lid is never built. */}
-          {/* A hinged lid swings, so its slider carries DEGREES and stops where
+              {/* A hinged lid swings, so its slider carries DEGREES and stops where
               the lid does. Same control, different units — see the slider's own
               note on why this is a prop and not a second component. */}
-          {showLidSlider && (
-            <LidExplodeSlider
-              value={lidOffsetMm}
-              onChange={setLidOffsetMm}
-              {...(hingeStopDeg !== null
-                ? {
-                    max: hingeStopDeg,
-                    unit: t('binDesigner.preview.degreeUnit'),
-                    labels: {
-                      open: t('binDesigner.preview.lidOpen'),
-                      closed: t('binDesigner.preview.lidClosed'),
-                      aria: t('binDesigner.preview.lidHingeSlider'),
-                    },
-                  }
-                : {})}
-            />
-          )}
+              {showLidSlider && (
+                <LidExplodeSlider
+                  value={lidOffsetMm}
+                  onChange={separateLid}
+                  {...(hingeStopDeg !== null
+                    ? {
+                        max: hingeStopDeg,
+                        unit: t('binDesigner.preview.degreeUnit'),
+                        labels: {
+                          open: t('binDesigner.preview.lidOpen'),
+                          closed: t('binDesigner.preview.lidClosed'),
+                          aria: t('binDesigner.preview.lidHingeSlider'),
+                        },
+                      }
+                    : {})}
+                />
+              )}
 
-          {showFeetSlider && (
-            <FeetDetachSlider
-              value={feetOffsetMm}
-              onChange={setFeetOffsetMm}
-              showsBesideLid={showLidSlider}
-            />
-          )}
+              {showFeetSlider && (
+                <FeetDetachSlider
+                  value={feetOffsetMm}
+                  onChange={separateFeet}
+                  showsBesideLid={showLidSlider}
+                />
+              )}
 
-          {/* Slides the handle rest further from the block along the exit axis.
+              {/* Slides the handle rest further from the block along the exit axis.
               Not inverted: the rest travels sideways, so neither end of the
               track is the way the part moves, and "up = further apart" is the
               reading the lid's slider already established. */}
-          {showRestSlider && (
-            <LidExplodeSlider
-              value={restOffsetMm}
-              onChange={setRestOffsetMm}
-              slot={restSliderSlot}
-              labels={{
-                open: t('binDesigner.preview.knifeRestApart'),
-                closed: t('binDesigner.preview.knifeRestMated'),
-                aria: t('binDesigner.preview.knifeRestSlider'),
-              }}
+              {showRestSlider && (
+                <LidExplodeSlider
+                  value={restOffsetMm}
+                  onChange={separateRest}
+                  slot={restSliderSlot}
+                  labels={{
+                    open: t('binDesigner.preview.knifeRestApart'),
+                    closed: t('binDesigner.preview.knifeRestMated'),
+                    aria: t('binDesigner.preview.knifeRestSlider'),
+                  }}
+                />
+              )}
+            </div>
+          )}
+
+          {cutPanelShown && (
+            <div className={panelPlace.panel}>
+              <CutPanel
+                cut={cut}
+                onChange={placeCut}
+                onTurnOff={turnCutOff}
+                onDone={closeCutPanel}
+                ownsKey={ownsKey}
+                compact={isMobile}
+                {...(isTouchDevice ? {} : { shortcut: SHORTCUTS.TOGGLE_CUT.toUpperCase() })}
+              />
+            </div>
+          )}
+
+          {showViewCube && !barsShown && (
+            <FitViewButton
+              onFit={fitView}
+              showKey={!isTouchDevice}
+              className="absolute bottom-2 right-2 z-10"
             />
           )}
 
           {/* Control buttons */}
-          {!hideChrome && (
+          {!hideChrome && !barsShown && (
             <PreviewControls
               wireframe={wireframe}
               xray={xray}
@@ -825,13 +1081,16 @@ function BinPreviewCanvas({
               activePreset={activePreset}
               onWireframeToggle={toggleWireframe}
               onXrayToggle={toggleXray}
+              cutOn={cutView.on}
+              cutPanelOpen={cutView.panelOpen}
+              onCutPress={pressCut}
               onProjectionToggle={toggleProjection}
-              onColorChange={handleColorChange}
+              onColorChange={savePreviewColor}
               onCameraPreset={setCameraPreset}
               onResetView={resetView}
               needsSplit={needsSplit}
               splitViewMode={splitViewMode}
-              onSplitViewModeChange={setSplitViewMode}
+              onSplitViewModeChange={changeSplitView}
               hideColorPicker={isPreview}
               backgroundOnly={showColors}
               {...(isPreview
@@ -847,9 +1106,10 @@ function BinPreviewCanvas({
           {/* Eyedropper toolbar button — only when multi-color is on. The
               button is paired with one in the Colors panel header; both
               enter eyedropper mode. */}
-          {!hideChrome && !isPreview && showColors && (
+          {!hideChrome && !barsShown && !isPreview && showColors && (
             <IconButton
               type="button"
+              data-at-bottom=""
               touchTarget={false}
               onClick={() => setColorTool(colorTool === 'eyedropper' ? null : 'eyedropper')}
               className={`absolute bottom-3 left-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-md backdrop-blur transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
@@ -868,14 +1128,28 @@ function BinPreviewCanvas({
           {/* Banner + click-anchored picker — rendered above canvas. The
               overlay reads `pickerOverlay` from the store, so any tool exit
               clears it without prop drilling. */}
-          {!isPreview && showColors && <ColorToolOverlay onClosePicker={handleClosePicker} />}
+          {!isPreview && showColors && (
+            <ColorToolOverlay onClosePicker={handleClosePicker} banner={!barsShown} />
+          )}
 
           {/* Measuring tool chrome. Renders its own null when inactive, and is
               not gated on `showColors` because the two tools are exclusive. */}
-          {!isPreview && <MeasureOverlay />}
+          {!isPreview && !barsShown && <MeasureOverlay />}
+
+          {pickingParts && (
+            <>
+              <PartNameTag handle={tagRef} />
+              {/* On a phone the two would leave little of the model to see. */}
+              <PartToolbar
+                handle={partToolbarRef}
+                away={onePanel && cutPanelShown}
+                viewCube={showViewCube}
+              />
+            </>
+          )}
 
           {/* Touch gesture hint (mobile/tablet first visit) */}
-          {!isPreview && <TouchHint />}
+          {!isPreview && !barsShown && !partSelected && <TouchHint />}
         </PanelErrorBoundary>
       )}
     </div>

@@ -78,6 +78,7 @@ import {
   handleCategoryCycling,
   handleQuickLabel,
   handleHalfBinToggle,
+  handlePaintModeToggle,
   handleNudge,
 } from './handlers';
 
@@ -104,6 +105,7 @@ const handlers: KeyboardHandler[] = [
   handleCategoryCycling,
   handleQuickLabel,
   handleHalfBinToggle,
+  handlePaintModeToggle,
   handleNudge,
 ];
 
@@ -139,11 +141,12 @@ export function useKeyboard({ disabled = false }: UseKeyboardOptions = {}) {
     }))
   );
 
-  const { setInteraction, setPaintSize, setGapSelectArmed } = useInteractionStore(
+  const { setInteraction, paintSize, setPaintSize, cancelNewDesignDraw } = useInteractionStore(
     useShallow((state) => ({
       setInteraction: state.setInteraction,
+      paintSize: state.paintSize,
       setPaintSize: state.setPaintSize,
-      setGapSelectArmed: state.setGapSelectArmed,
+      cancelNewDesignDraw: state.cancelNewDesignDraw,
     }))
   );
 
@@ -196,8 +199,9 @@ export function useKeyboard({ disabled = false }: UseKeyboardOptions = {}) {
         setActiveCategory,
         showQuickLabel,
         setInteraction,
+        paintSize,
         setPaintSize,
-        setGapSelectArmed,
+        cancelNewDesignDraw,
         zoomIn,
         zoomOut,
         setShowLayoutManager,
@@ -233,8 +237,9 @@ export function useKeyboard({ disabled = false }: UseKeyboardOptions = {}) {
       setSelectedBins,
       setFocusedBin,
       setInteraction,
+      paintSize,
       setPaintSize,
-      setGapSelectArmed,
+      cancelNewDesignDraw,
       handleNavigationKey,
       activeLayerId,
       setActiveLayer,

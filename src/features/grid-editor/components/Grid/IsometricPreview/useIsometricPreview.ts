@@ -8,7 +8,7 @@ import { useViewStore } from '@/core/store/view';
 import { useBinBedCapacity } from '@/shared/hooks/useBinBedCapacity';
 import { useResponsive } from '@/shared/hooks';
 import { use3DPreviewKeyboard } from '@/shared/hooks/use3DPreviewKeyboard';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { type SceneHandle } from './Scene';
 import { useExplodedLayerView } from '@/shared/hooks/useExplodedLayerView';
 import { useLinkedDesignDividers } from '@/shared/hooks/useLinkedDesignDividers';
@@ -21,6 +21,7 @@ import { getPreviewSummary } from './previewSummary';
 import { usePreviewSize } from './usePreviewSize';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { useBinTransitions } from './useBinTransitions';
+import { useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
 
 export interface IsometricPreviewProps {
@@ -80,13 +81,13 @@ export function useIsometricPreview({ inline = false }: IsometricPreviewProps) {
   );
 
   // Select only needed layout properties to prevent unnecessary re-renders
-  const { bins, layers, categories, drawer, gridUnitMm, gridUnitMmY, heightUnitMm, layoutName } =
+  const drawer = useShownDrawer();
+  const { bins, layers, categories, gridUnitMm, gridUnitMmY, heightUnitMm, layoutName } =
     useLayoutStore(
       useShallow((state) => ({
         bins: state.layout.bins,
         layers: state.layout.layers,
         categories: state.layout.categories,
-        drawer: state.layout.drawer,
         gridUnitMm: state.layout.gridUnitMm,
         gridUnitMmY: effectiveGridUnitMmY(state.layout),
         heightUnitMm: state.layout.heightUnitMm,

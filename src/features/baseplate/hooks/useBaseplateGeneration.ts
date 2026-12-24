@@ -44,7 +44,6 @@ import { useSettingsStore } from '@/core/store/settings';
 import { getStaticTranslation } from '@/i18n';
 import { generateBaseplateDirect } from '@/shared/generation/directMesh';
 import { useBaseplatePageStore } from '../store/baseplatePageStore';
-import { buildFullParams } from '../utils/buildFullParams';
 import { computeBaseplateTiling, bodyParamsForDetach } from '../utils/splitPlanner';
 import {
   canUseDirectMeshPreview,
@@ -52,8 +51,9 @@ import {
   planPreviewDrafts,
   shouldAwaitPreviewBridge,
   shouldDeferBrepPreview,
+  shouldSkipManifoldDraft,
 } from '../utils/previewComplexity';
-import { shownBaseplateParams, storedGenerationInput } from './storedGenerationInput';
+import { storedGenerationInput } from './storedGenerationInput';
 import { groupPiecesByFingerprint } from '../utils/pieceFingerprint';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import type { MarginMeshEntry, PieceMeshEntry } from '../store/baseplatePageStore';
@@ -65,6 +65,9 @@ import {
   toSingleMesh,
   toMarginMeshEntry,
   hasMeshOnScreen,
+  isBlankForTiling,
+  isReplaceableStandIn,
+  wantsPopOutHoles,
 } from './generationMeshEntries';
 import { selectGenerationTriggers } from './generationTriggers';
 export { selectGenerationTriggers } from './generationTriggers';
@@ -106,25 +109,10 @@ export function useBaseplateGeneration(): void {
   // whole object is equivalent to listing every field, with no duplicate list.
   const preview = useBaseplatePageStore((s) => s.previewParams);
   const previewGridShift = useBaseplatePageStore((s) => s.previewGridShift);
+  const previewLowProfile = useBaseplatePageStore((s) => s.previewLowProfile);
   const generationTriggers = useLayoutStore(
-    useShallow((s) => selectGenerationTriggers(s, preview, previewGridShift))
+    useShallow((s) => selectGenerationTriggers(s, preview, previewGridShift, previewLowProfile))
   );
-  const {
-    drawerWidth,
-    drawerDepth,
-    drawerOutline,
-    gridUnitMm,
-    gridUnitMmY,
-    magnetAnchor,
-    lowProfileBase,
-    printBedSize,
-    printBedDepth,
-    fractionalEdgeX,
-    fractionalEdgeY,
-    gridShiftX,
-    gridShiftY,
-  } = generationTriggers;
-
   // Nozzle lives in the settings store (not the layout triggers). Subscribe to it
   // reactively so changing it re-runs the regenerate effect below — otherwise
   // connector geometry stays at the old nozzle until another param changes.
@@ -208,15 +196,26 @@ export function useBaseplateGeneration(): void {
         // runs (shouldDeferBrepPreview never defers shaped plates, so BREP
         // always follows).
         if (fullParams.outline !== undefined) {
+          useBaseplatePageStore.setState({ showsStandIn: true, showsPopOutHoles: false });
           setGenerationResult(EMPTY_MESH);
           setPieceMeshes([]);
           return tiling;
         }
         // Pop-out holes need the kernel draft, but keep the last usable plate
         // mesh on screen while it rebuilds.
-        if (!canUseDirectMeshPreview(fullParams)) return tiling;
+        if (
+          !canUseDirectMeshPreview(fullParams) &&
+          !isBlankForTiling(useBaseplatePageStore.getState(), tiling) &&
+          !isReplaceableStandIn(useBaseplatePageStore.getState(), fullParams)
+        ) {
+          return tiling;
+        }
+        // The procedural mesh refuses pop-out holes, so the first paint of a
+        // plate with them shows ordinary blind magnet holes.
+        const drawable: ResolvedBaseplateParams = { ...fullParams, magnetPopOutHoles: false };
+        useBaseplatePageStore.setState({ showsStandIn: true, showsPopOutHoles: false });
         if (!tiling.isSplit) {
-          const mesh = generateBaseplateDirect(fullParams, NO_OP_PROGRESS);
+          const mesh = generateBaseplateDirect(drawable, NO_OP_PROGRESS);
           if (generationEpochRef.current !== epoch) return tiling;
 
           const timingMs = performance.now() - start;
@@ -224,7 +223,7 @@ export function useBaseplateGeneration(): void {
           setPieceMeshes([]);
         } else {
           // Split: generate one direct-mesh per unique piece group, clone for duplicates.
-          const groups = groupPiecesByFingerprint(tiling.pieces, fullParams);
+          const groups = groupPiecesByFingerprint(tiling.pieces, drawable);
           const meshEntries = new Array<PieceMeshEntry>(tiling.pieces.length);
 
           for (const group of groups.values()) {
@@ -298,6 +297,10 @@ export function useBaseplateGeneration(): void {
           setPieceMeshes(meshEntries);
           setGenerationResult(EMPTY_MESH);
         }
+        useBaseplatePageStore.setState({
+          showsStandIn: false,
+          showsPopOutHoles: wantsPopOutHoles(fullParams),
+        });
         // The draft body keeps its padding, so rails left from the last exact
         // build would double it; the exact build brings them back.
         setMarginMeshes([]);
@@ -404,6 +407,10 @@ export function useBaseplateGeneration(): void {
         // padding-free body while they run — mirrors the bin-designer hook's
         // finalize-first ordering.
         finalizedEpochRef.current = epoch;
+        useBaseplatePageStore.setState({
+          showsStandIn: false,
+          showsPopOutHoles: wantsPopOutHoles(fullParams),
+        });
 
         // Detached margin rails: generate each from the ORIGINAL params (so the
         // rail's over-tile pockets align with the body grid) and place by mm
@@ -444,7 +451,7 @@ export function useBaseplateGeneration(): void {
         if (previewVisible) {
           // Preview is already usable — keep it visible, surface a non-blocking
           // toast instead of replacing the canvas with a red error overlay.
-          setGenerationStatus('complete');
+          useBaseplatePageStore.getState().keepPlateAfterFailure(message);
           useToastStore
             .getState()
             .addToast(getStaticTranslation('baseplate.brepFinalizeFailed'), 'error');
@@ -477,8 +484,8 @@ export function useBaseplateGeneration(): void {
 
   /**
    * Settle a deferred plate on its final draft (see `deferredPreviewSource`).
-   * A Manifold draft still has to land; if it can't, the exact build runs
-   * rather than leaving a preview that is missing underside detail.
+   * A Manifold draft still has to land. Where the plate can't do without it, the
+   * exact build runs instead.
    */
   const finishDeferredPreview = useCallback(
     (fullParams: ResolvedBaseplateParams, tiling: BaseplateTiling, epoch: number): void => {
@@ -486,13 +493,11 @@ export function useBaseplateGeneration(): void {
         finalizedEpochRef.current = epoch;
         setGenerationStatus('complete');
       };
-      if (deferredPreviewSource(fullParams) === 'direct') {
-        finalize();
-        return;
-      }
+      const source = deferredPreviewSource(fullParams, tiling);
+      if (source === 'direct') return finalize();
       void runManifoldDraftPreview(fullParams, tiling, epoch).then((applied) => {
         if (generationEpochRef.current !== epoch) return;
-        if (applied) finalize();
+        if (applied || source === 'manifold-if-ready') finalize();
         else void runBrepGeneration(fullParams, tiling, epoch);
       });
     },
@@ -538,6 +543,9 @@ export function useBaseplateGeneration(): void {
         lastBrepMs: lastBrepMsRef.current,
         skipBelowMs,
         previousHadOutline,
+        isBlank:
+          isBlankForTiling(useBaseplatePageStore.getState(), tiling) ||
+          isReplaceableStandIn(useBaseplatePageStore.getState(), fullParams),
       });
 
       if (plan === 'none' || plan === 'manifold') {
@@ -642,11 +650,39 @@ export function useBaseplateGeneration(): void {
             finishDeferredPreview(params, tiling, epoch);
           else void runBrepGeneration(params, tiling, epoch);
         };
-        // An eco plate defers onto a Manifold draft, so wait for that kernel
-        // rather than start an exact build the draft is about to replace.
-        if (shouldAwaitPreviewBridge(tiling, params, lastBrepMsRef.current, previewBridgeReady()))
-          void previewSettled.then(settle);
-        else settle();
+        // The plate on screen was painted before the draft kernel was up. Where
+        // that paint leaves out detail, draft it now: on a split plate, the
+        // exact build publishes nothing until its last piece is done.
+        const refineFirstPaint = (): void => {
+          if (cancelled || !useBaseplatePageStore.getState().showsStandIn) return;
+          const input = storedGenerationInput();
+          const plate = computeBaseplateTiling(input.params, input.bedWidthMm, input.bedDepthMm);
+          const source = deferredPreviewSource(input.params, plate);
+          // An edit made while the kernel loaded has already settled on the
+          // instant mesh, so it takes a new epoch to replace that.
+          if (
+            source === 'manifold-if-ready' &&
+            shouldDeferBrepPreview(plate, input.params, lastBrepMsRef.current, previewBridgeReady())
+          ) {
+            finishDeferredPreview(input.params, plate, ++generationEpochRef.current);
+            return;
+          }
+          const current = generationEpochRef.current;
+          if (current <= finalizedEpochRef.current || source === 'direct') return;
+          if (shouldSkipManifoldDraft(input.params)) return;
+          void runManifoldDraftPreview(input.params, plate, current);
+        };
+        // A plate that settles on a Manifold draft waits for that kernel rather
+        // than start an exact build the draft is about to replace.
+        if (shouldAwaitPreviewBridge(tiling, params, lastBrepMsRef.current, previewBridgeReady())) {
+          void previewSettled.then(() => {
+            if (generationEpochRef.current === epoch) settle();
+            else refineFirstPaint();
+          });
+        } else {
+          settle();
+          void previewSettled.then(refineFirstPaint);
+        }
       })
       .catch((e: unknown) => {
         if (cancelled) return;
@@ -666,6 +702,9 @@ export function useBaseplateGeneration(): void {
 
     return () => {
       cancelled = true;
+      // The page store outlives the page, and may hold another layout's plate by
+      // the time a build still running here lands.
+      generationEpochRef.current += 1;
       bridgeRef.current = null;
       initializedRef.current = false;
       bridgeManager.release();
@@ -681,6 +720,7 @@ export function useBaseplateGeneration(): void {
     setWasmStatus,
     setGenerationStatus,
     runBrepGeneration,
+    runManifoldDraftPreview,
     finishDeferredPreview,
     previewBridgeReady,
     t,
@@ -689,44 +729,8 @@ export function useBaseplateGeneration(): void {
   // Re-generate on every params change. Direct-mesh runs synchronously here
   // (renders before bridge is ready); BREP runs in background once bridge exists.
   useEffect(() => {
-    const stored = shownBaseplateParams();
-    const bedDepth = printBedDepth ?? printBedSize;
-    const params = buildFullParams(
-      stored,
-      drawerWidth,
-      drawerDepth,
-      gridUnitMm,
-      fractionalEdgeX,
-      fractionalEdgeY,
-      nozzleSizeMm,
-      drawerOutline,
-      magnetAnchor,
-      gridUnitMmY,
-      gridShiftX,
-      gridShiftY,
-      lowProfileBase,
-      { widthMm: printBedSize, depthMm: bedDepth }
-    );
-    runGeneration(params, printBedSize, bedDepth);
-    // `generationTriggers` carries the trigger-only params (connectorStyle,
-    // magnets, padding, corners, …); its reference changes whenever any of them
-    // does. The named values are listed because they're read directly above.
-  }, [
-    generationTriggers,
-    drawerWidth,
-    drawerDepth,
-    drawerOutline,
-    gridUnitMm,
-    gridUnitMmY,
-    magnetAnchor,
-    lowProfileBase,
-    printBedSize,
-    printBedDepth,
-    fractionalEdgeX,
-    fractionalEdgeY,
-    gridShiftX,
-    gridShiftY,
-    nozzleSizeMm,
-    runGeneration,
-  ]);
+    const { params, bedWidthMm, bedDepthMm } = storedGenerationInput();
+    runGeneration(params, bedWidthMm, bedDepthMm);
+    // `storedGenerationInput` reads the stores itself, so these two name what it reads.
+  }, [generationTriggers, nozzleSizeMm, runGeneration]);
 }

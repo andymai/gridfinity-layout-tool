@@ -9,7 +9,7 @@
  *
  * Deliberately NOT a shared origin between the two frames: making lid cutouts
  * read in the bin's coordinates would be a second frame relationship to keep
- * true, which is the failure mode behind CLAUDE.md gotchas #7 and #8.
+ * true.
  *
  * Pure presentational — the referenced rectangle is drawn concentric with the
  * board. World coordinates: mm, Y-up. Origin at (0,0) = front-left corner —

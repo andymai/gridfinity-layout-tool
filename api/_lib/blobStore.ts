@@ -38,6 +38,21 @@ export async function putJson(
 }
 
 /**
+ * The body of a blob that `head` found, or null when the blob is gone since. A
+ * 404 that the CDN still holds for a blob that is there throws instead, because
+ * callers take null as proof that the blob is gone.
+ */
+export async function fetchBlobBody(
+  path: string,
+  info: Pick<HeadBlobResult, 'url'>
+): Promise<Response | null> {
+  const response = await fetch(info.url);
+  if (response.ok) return response;
+  if (response.status === 404 && (await headBlob(path)) === null) return null;
+  throw new Error(`Blob body fetch failed: ${response.status} ${response.statusText}`);
+}
+
+/**
  * Fetch and parse a JSON blob.
  * Returns `null` only when the blob is genuinely absent (404). Operational
  * failures — auth misconfiguration, transient outage, parse errors — propagate
@@ -47,19 +62,11 @@ export async function putJson(
  * embed user-identifying segments that should not appear in logs / 5xx bodies.
  */
 export async function getJson<T>(path: string): Promise<T | null> {
-  let info: HeadBlobResult;
-  try {
-    info = await head(path);
-  } catch (error) {
-    if (error instanceof BlobNotFoundError) return null;
-    throw error;
-  }
+  const info = await headBlob(path);
+  if (info === null) return null;
 
-  const response = await fetch(info.url);
-  if (response.status === 404) return null;
-  if (!response.ok) {
-    throw new Error(`blobStore.getJson failed: ${response.status} ${response.statusText}`);
-  }
+  const response = await fetchBlobBody(path, info);
+  if (response === null) return null;
   return (await response.json()) as T;
 }
 
@@ -78,18 +85,10 @@ export interface JsonVersion<T> {
  * up to a minute after an overwrite, and `head` is current.
  */
 export async function getJsonVersion<T>(path: string): Promise<JsonVersion<T> | 'stale' | null> {
-  let info: HeadBlobResult;
-  try {
-    info = await head(path);
-  } catch (error) {
-    if (error instanceof BlobNotFoundError) return null;
-    throw error;
-  }
-  const response = await fetch(info.url);
-  if (response.status === 404) return null;
-  if (!response.ok) {
-    throw new Error(`blobStore.getJsonVersion failed: ${response.status} ${response.statusText}`);
-  }
+  const info = await headBlob(path);
+  if (info === null) return null;
+  const response = await fetchBlobBody(path, info);
+  if (response === null) return null;
   // The CDN marks the tag of a body that it compressed as weak, with the blob's own tag inside.
   const tag = response.headers.get('etag');
   const bodyEtag = tag?.startsWith('W/') ? tag.slice(2) : tag;

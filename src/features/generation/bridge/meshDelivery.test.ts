@@ -115,7 +115,11 @@ describe('prepareMeshes', () => {
     const kept = (await storeMeshAsset(await makeAsset('kept'))) ?? MISSING;
     const params = {
       ...DEFAULT_BIN_PARAMS,
-      cutouts: [meshCutout('c1', 'gone'), meshCutout('c2', 'kept')],
+      cutouts: [
+        meshCutout('c1', 'gone'),
+        meshCutout('c2', 'kept'),
+        { ...meshCutout('c3', 'gone'), hidden: true },
+      ],
       meshAssets: { gone: MISSING, kept },
     };
     const message = generate(params);
@@ -124,6 +128,8 @@ describe('prepareMeshes', () => {
     const sent = paramsOf(prepared.apply(message));
 
     expect(prepared.pending).toBe(true);
+    // A hidden pocket is left out, but it stays hidden after the file arrives.
+    expect(prepared.pendingCutouts).toEqual(['c1']);
     expect(sent.cutouts.map((c) => c.id)).toEqual(['c2']);
     expect(Object.keys(sent.meshAssets ?? {})).toEqual(['kept']);
   });

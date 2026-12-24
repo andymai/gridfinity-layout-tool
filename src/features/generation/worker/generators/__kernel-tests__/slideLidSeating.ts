@@ -6,7 +6,7 @@
  * sit perfectly closed and bind halfway, it can travel freely and be held by
  * nothing, and it can be captive in a channel it cannot be got INTO. Every one
  * of those leaves two watertight solids with plausible triangle counts and
- * correct bounding boxes, exactly as CLAUDE.md gotchas #10 and #18 describe.
+ * correct bounding boxes.
  *
  * Three measurements, and none can answer for another:
  *
@@ -37,7 +37,7 @@
  */
 
 import { columnCrossings, triangleArea, triangleNormalZ } from './meshAssertions';
-import { slideLidPlanForParams } from '@/shared/types/bin';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import type { SlideLidGeometry } from '@/shared/utils/slideLidPlan';
 import type { BinParams } from '@/shared/types/bin';
 import type { Shape3D, ValidSolid } from 'brepjs';

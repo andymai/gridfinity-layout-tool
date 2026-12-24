@@ -1,7 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
-import { canStartScan, selectCanStartScan, startScan, startToolSet } from './startScan';
+import {
+  canStartScan,
+  selectCanStartScan,
+  startScan,
+  startToolSet,
+} from '@/features/bin-designer/utils/startScan';
 
 describe('startScan', () => {
   beforeEach(() => {

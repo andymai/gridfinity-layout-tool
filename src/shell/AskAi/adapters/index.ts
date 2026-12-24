@@ -1,12 +1,19 @@
 import { useEffect } from 'react';
+import type { LayoutScreen } from '@/agent/contract/layoutScreen';
 import { STAGING_ID, isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
-import { CheckUnavailable } from '@/features/ask-ai/adapter';
+import {
+  CheckUnavailable,
+  registerDesignRenamer,
+  registerItemManager,
+  registerPlateSplit,
+} from '@/features/ask-ai/adapter';
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { lazyAdapter } from './lazyAdapter';
 import { lazyCalls } from './lazyCalls';
+import type * as LayoutChecks from './layoutCheck';
 
 function layoutSituation(): AskAiSituation {
   const { activeLayoutId, layout } = useLayoutStore.getState();
@@ -17,18 +24,59 @@ function layoutSituation(): AskAiSituation {
 
 const layoutPreview = lazyCalls(() => import('./layoutPreview'));
 
+// The layout tool prepares only an export: its other changes go through the chat's own path.
+const isExport = (name: string): boolean => name === 'open_export';
+
+// The checks load as the panel opens or with /check, so their code stays out
+// of the startup chunk. The hint goes with each question at once, so it
+// reads them only once they are loaded.
+let layoutChecks: typeof LayoutChecks | null = null;
+let loadingChecks: Promise<typeof LayoutChecks> | null = null;
+function loadLayoutChecks(): Promise<typeof LayoutChecks> {
+  loadingChecks ??= import('./layoutCheck').then(
+    (module) => (layoutChecks = module),
+    (error: unknown) => {
+      loadingChecks = null;
+      throw error;
+    }
+  );
+  return loadingChecks;
+}
+
+function layoutScreen(): LayoutScreen | null {
+  const { activeLayoutId, layout } = useLayoutStore.getState();
+  return layoutChecks?.layoutScreenOf(activeLayoutId, layout) ?? null;
+}
+
+registerDesignRenamer(() => import('./designRename').then((module) => module.designRenamer));
+registerItemManager(() => import('./itemManager').then((module) => module.itemManager));
+// The split loads with the first baseplate read, so the baseplate planner stays out of the startup chunk.
+registerPlateSplit(() => import('./plateSplit').then((module) => module.plateSplit));
+
 const layoutAdapter: AskAiAdapter = {
   place: () =>
     useSelectionStore.getState().selectedBinIds.length > 0 ? 'app/layout/bin' : 'app/layout',
   openDesign: () => null,
-  // The checks load with /check, so their code stays out of the startup chunk.
+  // A load that failed runs again with the next use.
+  ready: () =>
+    loadLayoutChecks().then(
+      () => undefined,
+      () => undefined
+    ),
+  onScreen: () => layoutChecks?.layoutOnScreen(layoutScreen()),
+  layoutScreen,
+  seeLayout: async (signal) => (await import('./layoutShot')).takeLayoutShot(signal),
   check: async () => {
     const { activeLayoutId, layout } = useLayoutStore.getState();
     if (!isRealLayoutId(activeLayoutId)) throw new CheckUnavailable();
-    const { checkLayoutOnScreen } = await import('./layoutCheck');
+    const { checkLayoutOnScreen } = await loadLayoutChecks();
     return checkLayoutOnScreen(layout);
   },
-  loadLayoutCheck: async () => (await import('./layoutCheck')).checkLayoutChange,
+  loadLayoutCheck: async () => (await loadLayoutChecks()).checkLayoutChange,
+  prepareChange: async (call) =>
+    isExport(call.name) ? (await import('./layoutExportCall')).prepareLayoutExportCall(call) : null,
+  applyChange: async (call, _mutations, signal) =>
+    (await import('./layoutExportCall')).applyLayoutExportCall(call, signal),
   preview: (call) => layoutPreview.call((module) => module.showLayoutPreview(call)),
   // Inside the call when the ghosts show: Apply writes the layout in its next line.
   clearPreview: () => layoutPreview.callIfStarted((module) => module.endLayoutPreview()),

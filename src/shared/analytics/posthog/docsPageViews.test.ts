@@ -96,3 +96,24 @@ describe('startDocsPageViews', () => {
     expect(posthog.init).not.toHaveBeenCalled();
   });
 });
+
+describe('captureDocsEvent', () => {
+  it('sends an event only after the page views start, and only while analytics is on', async () => {
+    vi.resetModules();
+    const { captureDocsEvent, startDocsPageViews: start } =
+      await import('@/shared/analytics/posthog/docsPageViews');
+    captureDocsEvent('kofi_clicked', { source: 'docs_ask_cost_line' });
+    expect(posthog.capture).not.toHaveBeenCalled();
+
+    let on = true;
+    await start('phc_test', () => on, BASICS);
+    posthog.capture.mockClear();
+    captureDocsEvent('kofi_clicked', { source: 'docs_ask_cost_line' });
+    expect(posthog.capture).toHaveBeenCalledWith('kofi_clicked', { source: 'docs_ask_cost_line' });
+
+    on = false;
+    posthog.capture.mockClear();
+    captureDocsEvent('kofi_clicked', { source: 'docs_ask_cost_line' });
+    expect(posthog.capture).not.toHaveBeenCalled();
+  });
+});

@@ -34,7 +34,7 @@ export function FloorTextSection() {
             committedValue={state.text}
             compartmentId={0}
             placeholder={t('binDesigner.walls.text.placeholder')}
-            ariaLabel={heading}
+            ariaLabel={t('binDesigner.floor.text.fieldAria')}
             onCommit={handlers.commitText}
           />
           {state.hasText && (

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { ExportDialog } from '@/features/bin-designer/components/ExportDialog';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
@@ -15,6 +15,8 @@ import { ok } from '@/core/result';
 import type * as ToastStore from '@/core/store/toast';
 import type * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import type * as SharedExportDialog from '@/shared/components/ExportDialog';
+import type { TryBuild } from '@/features/bin-designer/utils/findBuildCause';
+import type { ExportCauseSearch } from '@/features/bin-designer/hooks/useExport';
 
 const mockDownloadBin = vi.fn().mockResolvedValue(undefined);
 const mockDownloadSplit = vi.fn().mockResolvedValue(undefined);
@@ -31,6 +33,7 @@ let mockSplitState = {
   splitPieceCount: 1,
 };
 const mockDownloadPlates = vi.fn(async () => true);
+let mockFindCause: ExportCauseSearch | null = null;
 let mockPlates: { widthU: number; text: string }[] = [];
 
 vi.mock('@/core/store/toast', async (importOriginal) => {
@@ -65,6 +68,12 @@ vi.mock('@/shared/components/ExportDialog', async (importOriginal) => {
     claimSupportPrompt: () => mockShouldPromptSupport,
   };
 });
+
+const mockTrackExportOpened = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  trackExportOpened: mockTrackExportOpened,
+}));
 
 vi.mock('@/features/bin-designer/utils/designJson', () => ({
   downloadDesignAsFile: vi.fn(async () => ({ ok: true, value: undefined })),
@@ -101,6 +110,7 @@ vi.mock('@/features/bin-designer/hooks/useExport', () => ({
     keptWhole: mockSplitState.keptWhole,
     splitPieceCount: mockSplitState.splitPieceCount,
     maxGridUnits: 6,
+    findCause: mockFindCause,
   }),
 }));
 
@@ -108,6 +118,7 @@ function setupStore(overrides: Record<string, unknown> = {}) {
   useDesignerStore.setState({
     params: { ...DEFAULT_BIN_PARAMS },
     designName: 'Untitled Bin',
+    itemKind: 'bin',
     exportFileNameConfig: { ...DEFAULT_EXPORT_FILE_NAME_CONFIG },
     generation: {
       ...DEFAULT_GENERATION_STATE,
@@ -144,6 +155,7 @@ describe('ExportDialog', () => {
       splitPieceCount: 1,
     };
     mockPlates = [];
+    mockFindCause = null;
     setupStore();
   });
 
@@ -267,6 +279,35 @@ describe('ExportDialog', () => {
     expect(screen.getByRole('button', { name: /download stl/i })).toBeDisabled();
     expect(screen.getByText('Apply or discard the preview first')).toBeInTheDocument();
     useDesignPreviewStore.setState({ session: null });
+  });
+
+  it('offers the cause search after the worker refuses the export, and only then', async () => {
+    const { unmount } = render(<ExportDialog />);
+    expect(screen.queryByText('The export of this bin failed.')).toBeNull();
+    unmount();
+
+    const trial = vi.fn<TryBuild>().mockResolvedValue({ built: true });
+    mockFindCause = { trial, format: 'stl', split: false };
+    render(<ExportDialog />);
+    expect(screen.getByText('The export of this bin failed.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Find the cause' }));
+
+    expect(
+      await screen.findByText('The export works now. Download the bin again.')
+    ).toBeInTheDocument();
+    expect(trial).toHaveBeenCalledWith(useDesignerStore.getState().params, expect.any(AbortSignal));
+  });
+
+  it('hides the cause search while the dialog would send another export', () => {
+    const trial = vi.fn<TryBuild>();
+    mockFindCause = { trial, format: 'step', split: false };
+    const { unmount } = render(<ExportDialog />);
+    expect(screen.queryByText('The export of this bin failed.')).toBeNull();
+    unmount();
+
+    mockFindCause = { trial, format: 'stl', split: true };
+    render(<ExportDialog />);
+    expect(screen.queryByText('The export of this bin failed.')).toBeNull();
   });
 
   it('offers no plate download for a bin without label plates', () => {
@@ -478,7 +519,7 @@ describe('ExportDialog', () => {
     const radiogroup = screen.getByRole('radiogroup', { name: 'Format' });
     expect(radiogroup).toBeInTheDocument();
 
-    const radios = screen.getAllByRole('radio');
+    const radios = within(radiogroup).getAllByRole('radio');
     expect(radios).toHaveLength(3);
 
     // Active radio (STL, second) has tabIndex 0, others have -1
@@ -489,7 +530,7 @@ describe('ExportDialog', () => {
 
   it('format selector supports arrow key navigation', () => {
     render(<ExportDialog />);
-    const radios = screen.getAllByRole('radio');
+    const radios = within(screen.getByRole('radiogroup', { name: 'Format' })).getAllByRole('radio');
 
     // Active format starts as STL (index 1). ArrowRight → STEP
     radios[1].focus();
@@ -775,6 +816,41 @@ describe('ExportDialog', () => {
       expect(mockDownloadSplit).toHaveBeenCalled();
       expect(mockDownloadBin).not.toHaveBeenCalled();
     });
+
+    it('opens with pieces when the window opened with them, and the box still decides', async () => {
+      useDesignerStore.getState().setExportDialogOpen(true, true);
+      render(<ExportDialog />);
+      expect(screen.getByLabelText(/split into pieces/i)).toBeChecked();
+
+      fireEvent.click(screen.getByLabelText(/split into pieces/i));
+      expect(screen.getByLabelText(/split into pieces/i)).not.toBeChecked();
+      expect(useDesignerStore.getState().ui.exportSplit).toBeNull();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /^download stl$/i }));
+      });
+      expect(mockDownloadBin).toHaveBeenCalled();
+      expect(mockDownloadSplit).not.toHaveBeenCalled();
+    });
+
+    it("keeps the maker's own tick after the window closes", () => {
+      const { unmount } = render(<ExportDialog />);
+      fireEvent.click(screen.getByLabelText(/split into pieces/i));
+      expect(useDesignerStore.getState().ui.exportSplitChoice).toBe(true);
+      useDesignerStore.getState().setExportDialogOpen(false);
+      unmount();
+      useDesignerStore.getState().setExportDialogOpen(true);
+      render(<ExportDialog />);
+      expect(screen.getByLabelText(/split into pieces/i)).toBeChecked();
+    });
+
+    it('forgets the opening choice when the window closes', () => {
+      useDesignerStore.getState().setExportDialogOpen(true, true);
+      useDesignerStore.getState().setExportDialogOpen(false);
+      expect(useDesignerStore.getState().ui.exportSplit).toBeNull();
+      useDesignerStore.getState().setExportDialogOpen(true);
+      render(<ExportDialog />);
+      expect(screen.getByLabelText(/split into pieces/i)).not.toBeChecked();
+    });
   });
 
   describe('a design that turns splitting off', () => {
@@ -938,6 +1014,39 @@ describe('ExportDialog', () => {
   });
 });
 
+describe('ExportDialog — export_opened', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setupStore({ ui: { ...DEFAULT_UI_STATE, exportDialogOpen: false } });
+  });
+
+  function setOpen(open: boolean): void {
+    act(() => {
+      useDesignerStore.setState((s) => ({ ui: { ...s.ui, exportDialogOpen: open } }));
+    });
+  }
+
+  it('records export_opened each time the dialog opens', () => {
+    render(<ExportDialog />);
+    expect(mockTrackExportOpened).not.toHaveBeenCalled();
+
+    setOpen(true);
+    expect(mockTrackExportOpened.mock.calls).toEqual([['designer']]);
+
+    setOpen(false);
+    setOpen(true);
+    expect(mockTrackExportOpened.mock.calls).toEqual([['designer'], ['designer']]);
+  });
+
+  it('records export_opened when it mounts already open', () => {
+    setOpen(true);
+    const { rerender } = render(<ExportDialog />);
+    rerender(<ExportDialog />);
+
+    expect(mockTrackExportOpened.mock.calls).toEqual([['designer']]);
+  });
+});
+
 describe('ExportDialog — design JSON', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -958,5 +1067,85 @@ describe('ExportDialog — design JSON', () => {
     expect(downloadDesignAsFile).toHaveBeenCalledTimes(1);
     // Still open: the source file is usually taken alongside a 3D export.
     expect(screen.getByText('Export')).toBeInTheDocument();
+  });
+
+  describe('keeps the chosen sizes', () => {
+    beforeEach(() => {
+      useDesignerStore.setState({ currentDesignId: null });
+    });
+    const widthTo = (): string =>
+      (screen.getAllByRole('spinbutton', { name: 'To' })[0] as HTMLInputElement).value;
+    const chooseWidthTo = (value: string): void => {
+      fireEvent.click(screen.getByRole('radio', { name: 'Several sizes' }));
+      const input = screen.getAllByRole('spinbutton', { name: 'To' })[0];
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+    };
+
+    it('through the first save of a new design', () => {
+      render(<ExportDialog />);
+      chooseWidthTo('5');
+      act(() => {
+        useDesignerStore.setState({ currentDesignId: 'first-save' });
+      });
+      expect(widthTo()).toBe('5');
+    });
+
+    it('for that design only, so the next new design starts from its own', () => {
+      render(<ExportDialog />);
+      chooseWidthTo('5');
+      act(() => {
+        useDesignerStore.getState().newDesign();
+        setupStore();
+      });
+      fireEvent.click(screen.getByRole('radio', { name: 'Several sizes' }));
+      expect(widthTo()).toBe('3');
+    });
+  });
+
+  it('offers several sizes only for a bin', () => {
+    setupStore({ itemKind: 'importedMesh' });
+    render(<ExportDialog />);
+    expect(screen.getByText('File name')).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Several sizes' })).not.toBeInTheDocument();
+  });
+
+  it('offers the design at several sizes, and opens again at this size', () => {
+    const { unmount } = render(<ExportDialog />);
+    expect(screen.getByText('File name')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Several sizes' }));
+    expect(screen.getByText('Width × depth')).toBeInTheDocument();
+    expect(screen.queryByText('File name')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+    unmount();
+    setupStore();
+    render(<ExportDialog />);
+    expect(screen.getByRole('radio', { name: 'This size' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+  });
+
+  it('opens at Several sizes with the ranges that a chat card asked for', () => {
+    useDesignerStore.getState().setExportDialogOpen(false);
+    render(<ExportDialog />);
+    const asked = {
+      width: { from: 1, to: 4, step: 1 },
+      depth: { from: 2, to: 2, step: 1 },
+      height: { from: 3, to: 3, step: 1 },
+    };
+    act(() => useDesignerStore.getState().openSizeExport(asked));
+    expect(screen.getByRole('radio', { name: 'Several sizes' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    const to = within(screen.getByRole('group', { name: 'Width' })).getByRole('spinbutton', {
+      name: 'To',
+    });
+    expect(to).toHaveValue('4');
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    expect(useDesignerStore.getState().ui.exportSizes).toBeNull();
   });
 });

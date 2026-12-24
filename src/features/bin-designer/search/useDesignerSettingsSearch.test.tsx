@@ -37,6 +37,15 @@ describe('useDesignerSettingsSearch', () => {
     expect(offers({ ...allAvailable, scanAvailable: false })).toBe(false);
   });
 
+  it('offers Exact sizes only where the interior has fixed dividers', () => {
+    const offers = (style: (typeof allAvailable)['style']): boolean =>
+      renderHook(() =>
+        useDesignerSettingsSearch('exact sizes', { ...allAvailable, style })
+      ).result.current.some((r) => r.id === 'opt-exact-sizes');
+    expect(offers('standard')).toBe(true);
+    expect(offers('solid')).toBe(false);
+  });
+
   it('keeps the print-fit notice searchable but drops split options it does not render', () => {
     const notesOnly = { ...allAvailable, splitOptionsShown: false };
     const results = renderHook(() => useDesignerSettingsSearch('split', notesOnly)).result.current;

@@ -47,12 +47,13 @@ import { buildScoopedCompartmentFillet, climbedRamps, rampCap } from './interior
 import type { CompartmentRamps } from './interiorFilletScoop';
 import { filletClimbsRamps, fuseScoopRamps } from './scoopRampBuilder';
 import { scoopRampsApply } from './scoopRampPlan';
-import { resolveFloorRaises } from './floorRaisePlan';
+import { resolveFloorRaises } from '@/shared/utils/floorRaisePlan';
 import { buildMaskHoleDrawings, maskHasHoles } from './maskPolygon';
 import { buildTaperedInnerEnvelope } from './taperedOuter';
 import type { ResolvedTaper } from './overhang';
 import { buildWallCutoutCuts, interiorDividerTopZ } from './wallCutoutBuilder';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import type { BinDimensions } from './pipeline/types';
 import { labelTabKeepoutsKey, planLabelTabKeepouts } from './labelSocketKeepouts';
 import type { LabelSocketKeepout } from './labelSocketKeepouts';
@@ -108,7 +109,11 @@ export function planBinInteriorFillets(build: InteriorFilletBuild): CompartmentF
     interiorHeight: dim.interiorHeight,
     dividerHeight: dim.compartmentsBakedIntoShell
       ? dim.wallHeight
-      : resolveCompartmentDividerHeight(params.compartments.dividerHeight, dim.interiorHeight),
+      : resolveCompartmentDividerHeight(
+          params.compartments.dividerHeight,
+          dim.interiorHeight,
+          dividersRiseIntoLip(params, dim)
+        ),
     bakedCavities: dim.compartmentsBakedIntoShell,
     floorRaise: (id) => raises.get(id) ?? 0,
     radius: input.radius,

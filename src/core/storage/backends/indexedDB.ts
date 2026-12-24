@@ -16,6 +16,7 @@ import { openDB, type IDBPDatabase } from 'idb';
 import { compressLayout, decompressLayout } from '@/shared/utils';
 import type { Layout, LayoutLibrary, CompressedSnapshot, SharedWithMeEntry } from '@/core/types';
 import { LAYOUTS_STORE, LAYOUT_DB_NAME, LIBRARY_INDEX_KEY, LIBRARY_STORE } from '../storageKeys';
+import { isAppDataCleared } from '../dataCleared';
 import { createDbAccessor } from './openSingleton';
 
 const DB_NAME = LAYOUT_DB_NAME;
@@ -89,6 +90,7 @@ export function openLayoutDatabase(): Promise<IDBPDatabase> {
  */
 export async function saveLayout(id: string, layout: Layout): Promise<void> {
   const db = await openLayoutDatabase();
+  if (isAppDataCleared()) return;
   const compressed = compressLayout(layout);
   await db.put(LAYOUTS_STORE, compressed, id);
 }
@@ -109,6 +111,7 @@ export async function saveLayoutAndIndex(
 ): Promise<LayoutLibrary | null> {
   const compressed = compressLayout(layout);
   return layoutDb.run(async (db) => {
+    if (isAppDataCleared()) return nextIndex(null);
     const tx = db.transaction([LAYOUTS_STORE, LIBRARY_STORE], 'readwrite');
     const libraryStore = tx.objectStore(LIBRARY_STORE);
     const stored = ((await libraryStore.get(LIBRARY_KEY)) ?? null) as LayoutLibrary | null;
@@ -120,6 +123,82 @@ export async function saveLayoutAndIndex(
     await Promise.all([
       tx.objectStore(LAYOUTS_STORE).put(compressed, key),
       libraryStore.put(next, LIBRARY_KEY),
+      tx.done,
+    ]);
+    return next;
+  });
+}
+
+/** A layout as storage holds it, compressed, with its history. */
+export interface StoredLayout {
+  readonly data: unknown;
+  readonly snapshots: readonly CompressedSnapshot[];
+}
+
+/**
+ * Takes a layout, its history and its index entry out in one transaction, as
+ * {@link saveLayoutAndIndex} writes them. `nextIndex` returns null to delete nothing.
+ * `fallback` is the copy that a failed write here left in localStorage.
+ *
+ * @returns What it deleted and the index it wrote, or null when it deleted nothing
+ */
+export async function takeLayoutAndIndex(
+  key: string,
+  layoutId: string,
+  fallback: Layout | null,
+  nextIndex: (stored: LayoutLibrary | null) => LayoutLibrary | null
+): Promise<{ readonly taken: StoredLayout; readonly index: LayoutLibrary } | null> {
+  return layoutDb.run(async (db) => {
+    const tx = db.transaction([LAYOUTS_STORE, SNAPSHOTS_STORE, LIBRARY_STORE], 'readwrite');
+    const layouts = tx.objectStore(LAYOUTS_STORE);
+    const history = tx.objectStore(SNAPSHOTS_STORE);
+    const library = tx.objectStore(LIBRARY_STORE);
+    const [stored, held, snapshots] = await Promise.all([
+      library.get(LIBRARY_KEY) as Promise<LayoutLibrary | undefined>,
+      layouts.get(key) as Promise<unknown>,
+      history.index('byLayoutId').getAll(layoutId) as Promise<CompressedSnapshot[]>,
+    ]);
+    const data = held ?? (fallback === null ? undefined : compressLayout(fallback));
+    const index = data === undefined ? null : nextIndex(stored ?? null);
+    if (index === null) {
+      await tx.done;
+      return null;
+    }
+    await Promise.all([
+      library.put(index, LIBRARY_KEY),
+      layouts.delete(key),
+      ...snapshots.map(({ id }) => history.delete(id)),
+      tx.done,
+    ]);
+    return { taken: { data, snapshots }, index };
+  });
+}
+
+/**
+ * Puts back what {@link takeLayoutAndIndex} took, in one transaction. `nextIndex`
+ * returns null to write nothing, or `held` to add only the history that is missing.
+ */
+export async function putBackLayoutAndIndex(
+  key: string,
+  { data, snapshots }: StoredLayout,
+  nextIndex: (stored: LayoutLibrary | null) => LayoutLibrary | 'held' | null
+): Promise<LayoutLibrary | 'held' | null> {
+  return layoutDb.run(async (db) => {
+    if (isAppDataCleared()) return nextIndex(null);
+    const tx = db.transaction([LAYOUTS_STORE, SNAPSHOTS_STORE, LIBRARY_STORE], 'readwrite');
+    const library = tx.objectStore(LIBRARY_STORE);
+    const next = nextIndex(((await library.get(LIBRARY_KEY)) ?? null) as LayoutLibrary | null);
+    if (next === null) {
+      await tx.done;
+      return null;
+    }
+    const history = tx.objectStore(SNAPSHOTS_STORE);
+    const kept = new Set(await history.getAllKeys());
+    await Promise.all([
+      ...(next === 'held'
+        ? []
+        : [tx.objectStore(LAYOUTS_STORE).put(data, key), library.put(next, LIBRARY_KEY)]),
+      ...snapshots.filter(({ id }) => !kept.has(id)).map((snapshot) => history.put(snapshot)),
       tx.done,
     ]);
     return next;
@@ -162,7 +241,26 @@ export async function getAllLayoutIds(): Promise<string[]> {
  */
 export async function saveLibraryIndex(library: LayoutLibrary): Promise<void> {
   const db = await openLayoutDatabase();
+  if (isAppDataCleared()) return;
   await db.put(LIBRARY_STORE, library, LIBRARY_KEY);
+}
+
+/**
+ * Writes the index that `nextIndex` makes of the stored one, in one
+ * transaction, so no other tab can write between the read and the write.
+ *
+ * @returns The index it wrote
+ */
+export async function updateLibraryIndex(
+  nextIndex: (stored: LayoutLibrary | null) => LayoutLibrary
+): Promise<LayoutLibrary> {
+  return layoutDb.run(async (db) => {
+    if (isAppDataCleared()) return nextIndex(null);
+    const tx = db.transaction(LIBRARY_STORE, 'readwrite');
+    const next = nextIndex(((await tx.store.get(LIBRARY_KEY)) ?? null) as LayoutLibrary | null);
+    await Promise.all([tx.store.put(next, LIBRARY_KEY), tx.done]);
+    return next;
+  });
 }
 
 /**
@@ -206,6 +304,7 @@ export async function clearAllData(): Promise<void> {
  */
 export async function saveSnapshot(snapshot: CompressedSnapshot): Promise<void> {
   const db = await openLayoutDatabase();
+  if (isAppDataCleared()) return;
   await db.put(SNAPSHOTS_STORE, snapshot);
 }
 
@@ -252,6 +351,7 @@ export async function deleteSnapshotsByLayoutId(layoutId: string): Promise<void>
  */
 export async function updateSnapshot(snapshot: CompressedSnapshot): Promise<void> {
   const db = await openLayoutDatabase();
+  if (isAppDataCleared()) return;
   await db.put(SNAPSHOTS_STORE, snapshot);
 }
 /**
@@ -259,6 +359,7 @@ export async function updateSnapshot(snapshot: CompressedSnapshot): Promise<void
  */
 export async function saveMlData(key: string, data: unknown): Promise<void> {
   const db = await openLayoutDatabase();
+  if (isAppDataCleared()) return;
   await db.put(ML_DATA_STORE, data, key);
 }
 
@@ -272,17 +373,11 @@ export async function loadMlData<T>(key: string): Promise<T | null> {
 }
 
 /**
- * Delete ML data from IndexedDB.
- */
-export async function deleteMlData(key: string): Promise<void> {
-  const db = await openLayoutDatabase();
-  await db.delete(ML_DATA_STORE, key);
-}
-/**
  * Save shared-with-me entries to IndexedDB.
  */
 export async function saveSharedWithMeEntries(entries: SharedWithMeEntry[]): Promise<void> {
   const db = await openLayoutDatabase();
+  if (isAppDataCleared()) return;
   await db.put(SHARED_WITH_ME_STORE, entries, SHARED_WITH_ME_KEY);
 }
 

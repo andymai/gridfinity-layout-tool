@@ -27,6 +27,9 @@ interface CutoutSelectionState {
    */
   groupContext: readonly string[];
   setGroupContext: (context: readonly string[]) => void;
+  /** What a click in the 3D view selects. The editor takes it, right away or once it opens. */
+  requested: { readonly ids: readonly string[]; readonly context: readonly string[] } | null;
+  requestSelection: (ids: readonly string[], context: readonly string[]) => void;
   /** Step into `groupId`, which must be a child of the current context. */
   enterGroup: (groupId: string) => void;
   /** Step back out one level. No-op at the top. */
@@ -40,6 +43,8 @@ export const useCutoutSelection = create<CutoutSelectionState>((set) => ({
   setPreviewOverrides: (overrides) => set({ previewOverrides: overrides }),
   groupContext: [],
   setGroupContext: (context) => set({ groupContext: context }),
+  requested: null,
+  requestSelection: (ids, context) => set({ requested: { ids, context } }),
   enterGroup: (groupId) =>
     set((state) =>
       state.groupContext.includes(groupId)

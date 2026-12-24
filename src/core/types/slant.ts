@@ -30,8 +30,10 @@ export interface DesignSlantFacts {
   readonly config?: SlantConfig;
   /** Something in the design keeps every slant off, a placed one included. */
   readonly blocked?: true;
+  /** The design is a base alone, with no wall to lean. */
+  readonly baseOnly?: true;
   readonly extraWallMm?: number;
-  /** The design's own units, which size its support; absent when they are the defaults. */
+  /** The units the design was saved in, which a layout replaces; absent when they are the defaults. */
   readonly gridUnitMm?: number;
   readonly gridUnitMmY?: number;
   readonly heightUnitMm?: number;

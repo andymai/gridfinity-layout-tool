@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getSelectionBounds, constrainGroupDelta, applyGroupDelta } from './selection';
+import { getSelectionBounds, constrainGroupDelta } from './selection';
 import { createTestBin } from '@/test/testUtils';
 import { binId, gridUnits } from '@/core/types';
 import type { Bin } from '@/core/types';
@@ -98,138 +98,33 @@ describe('constrainGroupDelta', () => {
     expect(result).toEqual({ deltaX: 1, deltaY: 0 });
   });
 
+  it('stops at the edge with the arrangement of the group intact', () => {
+    const bins = [testBin('a', 0, 0, 2, 2), testBin('b', 2, 0, 2, 1), testBin('c', 0, 2, 1, 2)];
+    expect(constrainGroupDelta(bins, 100, 100, drawer)).toEqual({ deltaX: 6, deltaY: 6 });
+  });
+
+  it.each([
+    [100, 0],
+    [-100, 0],
+    [0, 100],
+    [0, -100],
+    [100, 100],
+  ])('keeps every bin in the drawer for a move of %s, %s', (dx, dy) => {
+    const bins = [testBin('a', 1, 1, 2, 2), testBin('b', 5, 0, 3, 3)];
+    const { deltaX, deltaY } = constrainGroupDelta(bins, dx, dy, drawer);
+    for (const bin of bins) {
+      expect(bin.x + deltaX).toBeGreaterThanOrEqual(0);
+      expect(bin.y + deltaY).toBeGreaterThanOrEqual(0);
+      expect(bin.x + deltaX + bin.width).toBeLessThanOrEqual(drawer.width);
+      expect(bin.y + deltaY + bin.depth).toBeLessThanOrEqual(drawer.depth);
+    }
+  });
+
   it('constrains diagonally', () => {
     // Bin at (7, 7), size 2x2, in 10x10 drawer
     // Can move right by 1, up by 1
     const bins = [testBin('test-bin', 7, 7, 2, 2)];
     const result = constrainGroupDelta(bins, 5, 5, drawer);
     expect(result).toEqual({ deltaX: 1, deltaY: 1 });
-  });
-
-  it('preserves arrangement when group hits edge', () => {
-    // Two bins 3 units apart horizontally
-    // After constraint, they should still be 3 units apart
-    const bins = [testBin('a', 0, 0, 1, 1), testBin('b', 3, 0, 1, 1)];
-    // Try to move right by 10 (way past edge)
-    const result = constrainGroupDelta(bins, 10, 0, drawer);
-    // Max right movement: drawer.width(10) - maxX(4) = 6
-    expect(result).toEqual({ deltaX: 6, deltaY: 0 });
-
-    // Verify both bins would maintain relative position
-    const newPositions = applyGroupDelta(bins, result.deltaX, result.deltaY);
-    const posA = newPositions.get('a')!;
-    const posB = newPositions.get('b')!;
-    expect(posB.x - posA.x).toBe(3); // Still 3 apart
-  });
-});
-
-describe('applyGroupDelta', () => {
-  it('returns empty map for empty bins', () => {
-    const result = applyGroupDelta([], 5, 5);
-    expect(result.size).toBe(0);
-  });
-
-  it('applies delta to single bin', () => {
-    const bins = [testBin('a', 2, 3)];
-    const result = applyGroupDelta(bins, 5, -2);
-    expect(result.get('a')).toEqual({ x: 7, y: 1 });
-  });
-
-  it('applies uniform delta to all bins', () => {
-    const bins = [testBin('a', 0, 0), testBin('b', 5, 3), testBin('c', 2, 7)];
-    const result = applyGroupDelta(bins, 2, 1);
-
-    expect(result.get('a')).toEqual({ x: 2, y: 1 });
-    expect(result.get('b')).toEqual({ x: 7, y: 4 });
-    expect(result.get('c')).toEqual({ x: 4, y: 8 });
-  });
-
-  it('preserves relative positions', () => {
-    const bins = [testBin('a', 1, 2), testBin('b', 4, 5)];
-    const result = applyGroupDelta(bins, 3, 2);
-
-    const posA = result.get('a')!;
-    const posB = result.get('b')!;
-
-    // Original relative position: b is 3 right and 3 up from a
-    // After move, should still be 3 right and 3 up
-    expect(posB.x - posA.x).toBe(3);
-    expect(posB.y - posA.y).toBe(3);
-  });
-
-  it('handles negative deltas', () => {
-    const bins = [testBin('a', 5, 5)];
-    const result = applyGroupDelta(bins, -3, -2);
-    expect(result.get('a')).toEqual({ x: 2, y: 3 });
-  });
-
-  it('handles zero delta', () => {
-    const bins = [testBin('a', 5, 5)];
-    const result = applyGroupDelta(bins, 0, 0);
-    expect(result.get('a')).toEqual({ x: 5, y: 5 });
-  });
-});
-
-describe('integration: constrainGroupDelta + applyGroupDelta', () => {
-  const drawer = { width: 10, depth: 10 };
-
-  it('preserves arrangement when dragging group to edge', () => {
-    // L-shaped group of bins
-    const bins = [testBin('a', 0, 0, 2, 2), testBin('b', 2, 0, 2, 1), testBin('c', 0, 2, 1, 2)];
-
-    // Try to move far right and up
-    const { deltaX, deltaY } = constrainGroupDelta(bins, 100, 100, drawer);
-    const positions = applyGroupDelta(bins, deltaX, deltaY);
-
-    // Calculate expected final positions
-    // Group bounds: x=0..4, y=0..4, so can move right by 6 and up by 6
-    expect(deltaX).toBe(6);
-    expect(deltaY).toBe(6);
-
-    // Verify all bins moved by same amount
-    expect(positions.get('a')).toEqual({ x: 6, y: 6 });
-    expect(positions.get('b')).toEqual({ x: 8, y: 6 });
-    expect(positions.get('c')).toEqual({ x: 6, y: 8 });
-
-    // Verify relative positions preserved
-    const posA = positions.get('a')!;
-    const posB = positions.get('b')!;
-    const posC = positions.get('c')!;
-
-    // b should still be 2 right of a
-    expect(posB.x - posA.x).toBe(2);
-    expect(posB.y - posA.y).toBe(0);
-
-    // c should still be 2 above a
-    expect(posC.x - posA.x).toBe(0);
-    expect(posC.y - posA.y).toBe(2);
-  });
-
-  it('no bins can go out of bounds', () => {
-    // Bins at various positions
-    const bins = [testBin('a', 1, 1, 2, 2), testBin('b', 5, 0, 3, 3)];
-
-    // Try to move in each direction
-    const directions = [
-      { dx: 100, dy: 0 }, // right
-      { dx: -100, dy: 0 }, // left
-      { dx: 0, dy: 100 }, // up
-      { dx: 0, dy: -100 }, // down
-      { dx: 100, dy: 100 }, // diagonal
-    ];
-
-    for (const { dx, dy } of directions) {
-      const { deltaX, deltaY } = constrainGroupDelta(bins, dx, dy, drawer);
-      const positions = applyGroupDelta(bins, deltaX, deltaY);
-
-      // Check all bins are within bounds
-      for (const bin of bins) {
-        const pos = positions.get(bin.id)!;
-        expect(pos.x).toBeGreaterThanOrEqual(0);
-        expect(pos.y).toBeGreaterThanOrEqual(0);
-        expect(pos.x + bin.width).toBeLessThanOrEqual(drawer.width);
-        expect(pos.y + bin.depth).toBeLessThanOrEqual(drawer.depth);
-      }
-    }
   });
 });

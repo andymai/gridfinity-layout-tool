@@ -32,7 +32,7 @@ At the bottom of the side panel, the account button reads <Ui k="dock.workingLoc
 
 The same buttons are also in Settings, on the <Ui k="settings.tabs.account" /> tab.
 
-Your first sign-in on a device keeps the work that is already there. The Layout Tool merges the local layouts and designs with the copies in your account. If the data on the device belongs to a different account, the <Ui k="syncDialog.accountMismatch.title" /> dialog asks what to do. Add the data to the account that you use now, or click <Ui k="syncDialog.accountMismatch.discard" /> to remove it from the device.
+Your first sign-in on a device keeps the work that is already there. The Layout Tool merges the local layouts and designs with the copies in your account. If the data on the device belongs to a different account, the <Ui k="syncDialog.accountMismatch.title" /> dialog asks what to do. Add the data to the account that you use now, or click <Ui k="syncDialog.accountMismatch.discard" /> to remove it from the device. The Layout Tool then starts again and gets the layouts and designs of your account.
 
 A sign-in lasts 30 days. After that, the Layout Tool signs you out and keeps your local copies. Sign in again to start the sync again.
 
@@ -89,11 +89,13 @@ A deletion syncs too. Delete an item on one device, and your other devices remov
 2. Click <Ui k="auth.signOut" />.
 3. In the <Ui k="syncDialog.signOut.title" /> dialog, pick what happens to the data on this device:
    - <Ui k="syncDialog.signOut.keep" /> keeps your layouts, designs, baseplates and folders on this device. Changes that didn't upload yet go to your account at the next sign-in.
-   - <Ui k="syncDialog.signOut.wipe" /> removes them from this device. The copies in your account stay.
+   - <Ui k="syncDialog.signOut.wipe" /> removes them from this device, with the history of your layouts and your list for the [label maker](../printing/label-maker). The copies in your account stay. Every open tab of the Layout Tool then starts again with an empty layout.
 
 <Screenshot id="sharing-accounts-sign-out" alt="The pointer clicks the account button with your name at the bottom of the side panel. The menu shows the sync status, Settings and Sign out. The pointer clicks Sign out, and the Sign out dialog asks if you keep or wipe the data on this device." spec="Clip. Layout editor, desktop, signed in through routed made-up account data, with three layouts in the library. Click the account button, then Sign out, in a crop of the bottom of the side panel. Cut to the Sign out dialog." />
 
 On your own computer, pick keep. On a shared computer, pick wipe.
+
+You can sign out without a connection. The Layout Tool then ends the sign-in on the server the next time it opens in this browser with a connection.
 
 Settings > <Ui k="settings.tabs.account" /> has the same <Ui k="account.signOut.button" /> button.
 
@@ -103,7 +105,7 @@ Settings > <Ui k="settings.tabs.account" /> has the same <Ui k="account.signOut.
 2. Under <Ui k="account.dangerZone.heading" />, click <Ui k="account.deleteAccount.button" />.
 3. In the dialog, click <Ui k="syncDialog.deleteAccount.confirm" />.
 
-<Screenshot id="sharing-accounts-account-tab" alt="The Account tab in Settings. It shows the name and email of the account, the Cloud sync status with the time of the last sync, the Sign out button, and the Delete account button under Danger zone." spec="Settings, Account tab, desktop, signed in through routed made-up account data with all changes synced. Crop to the tab content from the Account heading to the Delete account button." />
+<Screenshot id="sharing-accounts-account-tab" alt="The Account tab in Settings. It shows the name and email of the account, the switch for tips and product news by email, the Cloud sync status with the time of the last sync, the Sign out button, and the Delete account button under Danger zone." spec="Settings, Account tab, desktop, signed in through routed made-up account data with all changes synced. Crop to the tab content from the Account heading to the Delete account button." />
 
 ::: warning
 Make sure that you don't need the copies in your account. You can't undo the deletion.

@@ -6,8 +6,15 @@
  * pointer to the baseplate print guide. Pure: all data is passed in.
  */
 
+import type { PlacedBuildProblem } from '@/features/bin-designer/utils/validation';
 import type { ExportFileFormat } from '@/shared/types/bin';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
+import type { PlaceFit } from '@/shared/utils/placedBinExport';
+
+interface GridPosition {
+  readonly x: number;
+  readonly y: number;
+}
 
 export interface ManifestBinEntry {
   /** Path inside the ZIP, e.g. `bins/box_1x1x6.stl`. */
@@ -39,17 +46,18 @@ export interface ManifestBinEntry {
    */
   readonly oversizedCompanions?: readonly string[];
   /**
-   * Every grid position this entry's mesh is placed at, present only for an
-   * extended variant. Several bins on one design can resolve to different
-   * overhangs, so the file name alone can't say which goes where — this is the
-   * readable mapping from part to place in the drawer.
+   * Every grid position this entry's mesh is placed at, present only when its
+   * place makes it another part than the design's own. The file name alone can't
+   * say which goes where — this is the readable mapping from part to place in
+   * the drawer.
    *
    * A list, not a single coordinate: entries are grouped by (design, resolved
    * overhang), so identical extended bins share one file and one file can
    * legitimately serve several positions. Sorted; the first element doubles as
    * the deterministic naming anchor.
    */
-  readonly atPositions?: readonly { readonly x: number; readonly y: number }[];
+  readonly atPositions?: readonly GridPosition[];
+  readonly placeFits?: readonly PlaceFit[];
 }
 
 export interface ManifestSkipped {
@@ -59,6 +67,12 @@ export interface ManifestSkipped {
   readonly nonBinDesigns: number;
   /** Linked design ids that failed to load (deleted/stale). */
   readonly missingDesigns: number;
+  /** Bins that cannot be built in this layout's units, by design. */
+  readonly unbuildable?: readonly {
+    readonly designName: string;
+    readonly problem: PlacedBuildProblem;
+    readonly positions: readonly GridPosition[];
+  }[];
   /** Imported-mesh designs skipped under STEP (a mesh has no BREP solid). */
   readonly meshDesignsStepSkipped?: number;
   /**
@@ -70,10 +84,9 @@ export interface ManifestSkipped {
   readonly imprintDesignsStepSkipped?: number;
 }
 
-/** One swappable-label sheet family in the labels/ folder. */
-export interface ManifestLabelGroup {
+/** One design's plates in a sheet family. */
+export interface ManifestLabelDesign {
   readonly designName: string;
-  readonly sheetPaths: readonly string[];
   /** Unique plates with physical quantities (identical plates collapsed). */
   readonly plates: readonly {
     readonly widthU: LabelPlateWidthU;
@@ -83,6 +96,12 @@ export interface ManifestLabelGroup {
   }[];
   /** Plates skipped because they exceed the usable print bed width. */
   readonly oversizedCount?: number;
+}
+
+/** One swappable-label sheet family in the labels/ folder. */
+export interface ManifestLabelGroup {
+  readonly sheetPaths: readonly string[];
+  readonly designs: readonly ManifestLabelDesign[];
 }
 
 export interface LayoutManifestInput {
@@ -123,18 +142,30 @@ function plural(count: number, word: string): string {
  *  remainder is stated rather than silently dropped. */
 const MAX_LISTED_POSITIONS = 6;
 
+const UNBUILDABLE_REASONS: Readonly<Record<PlacedBuildProblem, string>> = {
+  compartments: "the compartments are too small on this layout's grid",
+  feet: "too narrow for a foot on this layout's grid",
+  height: "too short for a base at this layout's height unit",
+};
+
+const PLACE_FIT_TEXT: Readonly<Record<PlaceFit, string>> = {
+  extended: 'extended to fit',
+  slanted: 'slanted for its row',
+  turned: 'turned a quarter',
+};
+
 /**
  * `Position:  grid (2.5, 0)` for a single placement, `Positions: grid (0, 0),
  * (2.5, 0), (5, 0)` for several. Singular vs plural matters here: one file can
  * serve many positions, and a singular label would read as "this part goes at
  * exactly one spot".
  */
-function positionLabel(positions: readonly { readonly x: number; readonly y: number }[]): string {
+function positionList(positions: readonly GridPosition[]): string {
   const shown = positions.slice(0, MAX_LISTED_POSITIONS);
   const coords = shown.map((p, i) => (i === 0 ? `grid (${p.x}, ${p.y})` : `(${p.x}, ${p.y})`));
   const hidden = positions.length - shown.length;
   if (hidden > 0) coords.push(`+${hidden} more`);
-  return positions.length === 1 ? `Position:  ${coords[0]}` : `Positions: ${coords.join(', ')}`;
+  return coords.join(', ');
 }
 
 /** `bins/box_2x2x3.stl` → `bins/box_2x2x3/`, the folder a split bin's pieces
@@ -206,10 +237,10 @@ export function buildLayoutManifest(input: LayoutManifestInput): string {
       lines.push(`    Design:    ${b.designName}`);
       lines.push(`    Size:      ${b.widthUnits} × ${b.depthUnits} × ${b.heightUnits} units`);
       lines.push(`    Quantity:  ${b.quantity}`);
-      // Extended variants of one design differ only by overhang, so the file
-      // name alone can't say which goes where. This is that mapping.
       if (b.atPositions && b.atPositions.length > 0) {
-        lines.push(`    ${positionLabel(b.atPositions)} — extended to fit`);
+        const why = (b.placeFits ?? []).map((fit) => PLACE_FIT_TEXT[fit]);
+        const label = b.atPositions.length === 1 ? 'Position:  ' : 'Positions: ';
+        lines.push(`    ${label}${positionList(b.atPositions)} — ${why.join(', ')}`);
       }
       if (b.companions && b.companions.length > 0) {
         lines.push(`    Includes:  ${b.companions.join(', ')}`);
@@ -273,20 +304,34 @@ export function buildLayoutManifest(input: LayoutManifestInput): string {
       '  two-color labels.',
       ''
     );
-    for (const group of labels) {
-      lines.push(`  Design: ${group.designName}`);
-      for (const path of group.sheetPaths) {
-        lines.push(`    ${path}`);
-      }
-      for (const p of group.plates) {
+    const designLines = (design: ManifestLabelDesign): void => {
+      for (const p of design.plates) {
         const label = p.text.length > 0 ? `"${p.text}"` : '(blank)';
         const icon = p.icon !== undefined ? ` [${p.icon}]` : '';
         lines.push(`      ${p.quantity}× ${p.widthU}U${icon} ${label}`);
       }
-      if (group.oversizedCount !== undefined && group.oversizedCount > 0) {
+      if (design.oversizedCount !== undefined && design.oversizedCount > 0) {
         lines.push(
-          `      ${group.oversizedCount} ${plural(group.oversizedCount, 'plate')} skipped (wider than the print bed).`
+          `      ${design.oversizedCount} ${plural(design.oversizedCount, 'plate')} skipped (wider than the print bed).`
         );
+      }
+    };
+    for (const group of labels) {
+      if (group.designs.length === 1) {
+        lines.push(`  Design: ${group.designs[0].designName}`);
+        for (const path of group.sheetPaths) {
+          lines.push(`    ${path}`);
+        }
+        designLines(group.designs[0]);
+      } else {
+        lines.push(`  Sheets for ${group.designs.length} designs:`);
+        for (const path of group.sheetPaths) {
+          lines.push(`    ${path}`);
+        }
+        for (const design of group.designs) {
+          lines.push(`    Design: ${design.designName}`);
+          designLines(design);
+        }
       }
       lines.push('');
     }
@@ -306,6 +351,11 @@ export function buildLayoutManifest(input: LayoutManifestInput): string {
   if (skipped.missingDesigns > 0) {
     skippedLines.push(
       `  ${skipped.missingDesigns} linked ${plural(skipped.missingDesigns, 'design')} skipped (could not be loaded).`
+    );
+  }
+  for (const { designName, problem, positions } of skipped.unbuildable ?? []) {
+    skippedLines.push(
+      `  ${positions.length} ${plural(positions.length, 'bin')} of ${designName} skipped (${UNBUILDABLE_REASONS[problem]}): ${positionList(positions)}.`
     );
   }
   if (skipped.meshDesignsStepSkipped !== undefined && skipped.meshDesignsStepSkipped > 0) {

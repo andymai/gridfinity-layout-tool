@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PHOTO_OUTLINE_LIMITS, readPhotoOutlinesData } from '@/agent/contract';
+import {
+  PHOTO_OUTLINE_LIMITS,
+  formatReadPhotoOutlines,
+  readPhotoOutlinesData,
+} from '@/agent/contract';
 import { err, ok } from '@/core/result';
 import { traceAll } from '@/shared/scanReview/scanFlow';
 import { useServerTrace } from '@/shared/scanReview/serverTraceConsent';
@@ -117,6 +121,7 @@ describe('outlinesOf', () => {
     expect(outlinesOf(scene([tool(40, 10)], card), FRAME).photo?.scale).toEqual({
       kind: 'card',
       box: [48, 20, 57, 32],
+      area: 1.1,
     });
     expect(outlinesOf(scene([tool(40, 10)], ruler), FRAME).photo?.scale).toEqual({ kind: 'ruler' });
   });
@@ -330,6 +335,37 @@ describe('readPhotoOutlines', () => {
     expect(photoOutline(`${data.photo?.key}.t2`)).toBeNull();
   });
 
+  it('keeps the outlines of a scale that the read calls wrong as needing the real length', async () => {
+    const corners = box(50, 25, 900, 450) as [Point, Point, Point, Point];
+    const wide: SceneReference = { kind: 'card', card: { corners, fitness: 0.9 } };
+    vi.mocked(traceAll).mockResolvedValueOnce(
+      ok({ scene: scene([tool(59.6, 19.6)], wide), canRefine: false })
+    );
+
+    const data = await readPhotoOutlines(photo());
+
+    expect(formatReadPhotoOutlines(data)).toContain('That scale is wrong');
+    expect(photoOutline(`${data.photo?.key}.t1`)).toMatchObject({ units: 'px', long: 400 });
+  });
+
+  it('measures a turned card by its own area, not by the box around it', async () => {
+    const corners = [
+      { x: 500, y: 10 },
+      { x: 950, y: 250 },
+      { x: 500, y: 490 },
+      { x: 50, y: 250 },
+    ] as [Point, Point, Point, Point];
+    const turned: SceneReference = { kind: 'card', card: { corners, fitness: 0.9 } };
+    vi.mocked(traceAll).mockResolvedValueOnce(
+      ok({ scene: scene([tool(160.24, 52.06)], turned), canRefine: false })
+    );
+
+    const data = await readPhotoOutlines(photo());
+
+    expect(data.photo?.scale).toMatchObject({ kind: 'card', area: 43.2 });
+    expect(formatReadPhotoOutlines(data)).not.toContain('That scale is wrong');
+  });
+
   it('keeps the outlines again at a later read, after newer photos pushed them out', async () => {
     const sent = photo();
     const key = (await readPhotoOutlines(sent)).photo?.key;
@@ -368,6 +404,85 @@ describe('readPhotoOutlines', () => {
     expect(data.photo?.found).toBe(1);
     expect(data.photo).not.toHaveProperty('key');
     expect(photoOutlinesRevision()).toBe(before);
+  });
+
+  describe('with a length that the reader gave', () => {
+    const two = scene([tool(160, 52), tool(40, 12, box(600, 100, 100, 30))]);
+
+    it('scales each tool by the mm per px of the named outline', async () => {
+      vi.mocked(traceAll).mockResolvedValue(ok({ scene: two, canRefine: false }));
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 't1', longMm: 200 });
+
+      expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't1', longMm: 200 });
+      expect(data.photo?.tools.map(({ id, longMm, shortMm }) => [id, longMm, shortMm])).toEqual([
+        ['t1', 200, 50],
+        ['t2', 50, 15],
+      ]);
+      expect(readPhotoOutlinesData.safeParse(data).success).toBe(true);
+    });
+
+    it('gives each pocket the shape of the scaled sizes, and leaves the outlines of the photo', async () => {
+      vi.mocked(traceAll).mockResolvedValue(ok({ scene: two, canRefine: false }));
+      const sent = photo();
+
+      const plain = await readPhotoOutlines(sent);
+      const data = await readPhotoOutlines(sent, undefined, { tool: 't1', longMm: 200 });
+
+      const key = data.photo?.key;
+      expect(key).toMatch(/^[0-9a-f]{6}$/);
+      expect(key).not.toBe(plain.photo?.key);
+      const given = photoOutline(`${key}.t1`);
+      expect(given).toMatchObject({ units: 'mm', long: 200 });
+      const ys = given?.points.map(([, y]) => y) ?? [];
+      expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(50);
+      expect(photoOutline(`${key}.t2`)).toMatchObject({ long: 50 });
+      expect(photoOutline(`${plain.photo?.key}.t1`)).toMatchObject({ long: 160 });
+    });
+
+    it('scales a photo with no scale of its own', async () => {
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([tool(400, 100)], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 't1', longMm: 120 });
+
+      expect(data.photo?.tools[0]).toMatchObject({ longPx: 400, longMm: 120, shortMm: 30 });
+    });
+
+    it('keeps the length that the reader gave when the surface measures over the largest pocket', async () => {
+      const surface = tool(1000, 500, box(0, 0, 1000, 500));
+      const small = tool(40, 12, box(600, 100, 60, 20));
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([surface, small], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 't2', longMm: 100 });
+      const text = formatReadPhotoOutlines(data);
+
+      expect(data.photo?.tools[1]).toMatchObject({ longMm: 100, shortMm: 33.3 });
+      expect(text).not.toContain('That scale is wrong');
+      expect(text).toContain('- t2: 100 x 33.3 mm (60 x 20 px).');
+      expect(text).toContain('These sizes use the length that the reader gave');
+    });
+
+    it('fails with its reason for an id that the photo does not hold', async () => {
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 't7', longMm: 200 });
+
+      expect(data).toEqual({ photo: null, missing: 'unknownTool' });
+    });
+
+    it('keeps no scale, so a later read without it gives the scale of the photo', async () => {
+      vi.mocked(traceAll).mockResolvedValue(ok({ scene: two, canRefine: false }));
+      const sent = photo();
+
+      await readPhotoOutlines(sent, undefined, { tool: 't2', longMm: 30 });
+      const later = await readPhotoOutlines(sent);
+
+      expect(later.photo?.scale?.kind).toBe('paper');
+      expect(later.photo?.tools[0]).toMatchObject({ longMm: 160, shortMm: 52 });
+      expect(traceAll).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('with the GPU server', () => {
@@ -419,6 +534,80 @@ describe('readPhotoOutlines', () => {
 
       expect(traceAll).toHaveBeenCalledTimes(1);
       expect(wakeServer).toHaveBeenCalledTimes(1);
+    });
+
+    it('traces again after Stop cut a trace short, and no later read joins the cut one', async () => {
+      const stop = new AbortController();
+      // The server stops on the abort, and the trace of the device stands.
+      vi.mocked(sharpened).mockImplementationOnce(
+        (_canvas, _image, device, _options, gone) =>
+          new Promise((resolve) => {
+            gone?.addEventListener('abort', () => resolve({ scene: device }));
+          })
+      );
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
+      const sent = photo();
+
+      const cut = readPhotoOutlines(sent, stop.signal);
+      await vi.waitFor(() => expect(sharpened).toHaveBeenCalledTimes(1));
+      stop.abort();
+      const next = readPhotoOutlines(sent);
+
+      expect((await cut).server).toBeUndefined();
+      expect((await next).server).toBe('used');
+      expect((await readPhotoOutlines(sent)).server).toBe('used');
+      expect(sharpened).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the device trace that Stop cut short, so the next read runs it once', async () => {
+      const stop = new AbortController();
+      let release: (value: Awaited<ReturnType<typeof traceAll>>) => void = () => undefined;
+      vi.mocked(traceAll).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release = resolve;
+          })
+      );
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
+      const sent = photo();
+
+      const cut = readPhotoOutlines(sent, stop.signal);
+      await vi.waitFor(() => expect(traceAll).toHaveBeenCalledTimes(1));
+      stop.abort();
+      const next = readPhotoOutlines(sent);
+      // The next read reaches the device step while the first trace still runs.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      release(traced);
+      await cut;
+
+      expect((await next).server).toBe('used');
+      expect(traceAll).toHaveBeenCalledTimes(1);
+    });
+
+    it('joins a device trace that runs on past the time limit of the read that Stop cut', async () => {
+      vi.useFakeTimers();
+      const stop = new AbortController();
+      let release: (value: Awaited<ReturnType<typeof traceAll>>) => void = () => undefined;
+      vi.mocked(traceAll).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release = resolve;
+          })
+      );
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
+      const sent = photo();
+
+      const cut = readPhotoOutlines(sent, stop.signal);
+      await vi.waitFor(() => expect(traceAll).toHaveBeenCalledTimes(1));
+      stop.abort();
+      await vi.advanceTimersByTimeAsync(60_000);
+      await cut;
+      const next = readPhotoOutlines(sent);
+      await vi.advanceTimersByTimeAsync(0);
+      release(traced);
+
+      expect((await next).server).toBe('used');
+      expect(traceAll).toHaveBeenCalledTimes(1);
     });
 
     it('lets the server trace a photo that the device could not', async () => {
@@ -541,6 +730,16 @@ describe('readPhotoOutlines', () => {
       expect(traceAll).not.toHaveBeenCalled();
       expect(sharpened).not.toHaveBeenCalled();
       expect(wakeServer).not.toHaveBeenCalled();
+    });
+
+    it('keeps the outlines of a scan whose largest tool reads under 10 mm as needing the real length', async () => {
+      const sent = photo();
+      keepScanTrace(sent, scene([tool(8, 2)]), FRAME);
+
+      const data = await readPhotoOutlines(sent);
+
+      expect(formatReadPhotoOutlines(data)).toContain('the largest outline measures under 10 mm');
+      expect(photoOutline(`${data.photo?.key}.t1`)).toMatchObject({ units: 'px', long: 400 });
     });
 
     it('names the outlines of the scan under a key of their own', async () => {

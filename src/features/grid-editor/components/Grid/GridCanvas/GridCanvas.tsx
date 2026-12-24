@@ -1,4 +1,4 @@
-import type { CSSProperties, RefObject, PointerEvent, MouseEvent, JSX } from 'react';
+import type { CSSProperties, RefObject, PointerEvent, JSX, ReactNode } from 'react';
 import { Suspense, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useSelectionStore, useViewStore, useInteractionStore } from '@/core/store';
@@ -10,13 +10,15 @@ import { toPixels } from '@/features/grid-editor/utils/fractionalPixels';
 import { Bin } from '../Bin';
 import { BrushHoverGhost } from '../BrushHoverGhost';
 import { getBlockedZones } from '@/shared/utils/restingStack';
+import { isInsideDrawer, useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { useRestingStack } from '@/shared/hooks/useRestingStack';
 import { getLayerBins } from '@/shared/utils/bins';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
-import type { Coord, ResizeHandle, BinId, LayerId } from '@/core/types';
+import type { Bin as BinData, Coord, ResizeHandle, BinId, LayerId } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { DrawerOutlineOverlay } from '../DrawerOutlineOverlay';
+import { SelectedBinAction } from '../SelectedBinAction';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
 
@@ -66,7 +68,7 @@ interface GridCanvasProps {
   gridRef: RefObject<HTMLDivElement | null>;
   cellSize: number;
   gap: number;
-  onStartDraw: (coord: Coord, pointerId?: number, fitsGap?: boolean) => void;
+  onStartDraw: (coord: Coord, pointerId?: number) => void;
   onStartDrag: (
     binId: BinId,
     clientX: number,
@@ -76,6 +78,7 @@ interface GridCanvasProps {
     swapMode?: boolean
   ) => void;
   onStartResize: (binId: BinId, handle: ResizeHandle, pointerId?: number) => void;
+  renderSelectedBinAction?: (bin: BinData) => ReactNode;
 }
 
 /**
@@ -89,12 +92,13 @@ export function GridCanvas({
   onStartDraw,
   onStartDrag,
   onStartResize,
+  renderSelectedBinAction,
 }: GridCanvasProps) {
   const t = useTranslation();
-  const { drawer, bins, layers, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
+  const drawer = useShownDrawer();
+  const { placedBins, layers, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
     useShallow((state) => ({
-      drawer: state.layout.drawer,
-      bins: state.layout.bins,
+      placedBins: state.layout.bins,
       layers: state.layout.layers,
       categories: state.layout.categories,
       gridUnitMm: state.layout.gridUnitMm,
@@ -120,7 +124,12 @@ export function GridCanvas({
   const hasProposedGrid = useProposedBins((state) => state.proposal?.grid !== undefined);
 
   const paintSize = useInteractionStore((state) => state.paintSize);
-  const gapSelectArmed = useInteractionStore((state) => state.gapSelectArmed);
+  const resizingDrawer = useInteractionStore((state) => state.drawerSizePreview !== null);
+
+  const bins = useMemo(
+    () => (resizingDrawer ? placedBins.filter((b) => isInsideDrawer(drawer, b)) : placedBins),
+    [placedBins, resizingDrawer, drawer]
+  );
 
   const { getGridCoords } = useGridCoords(gridRef);
 
@@ -180,17 +189,8 @@ export function GridCanvas({
 
     const coords = getGridCoords(e.clientX, e.clientY);
     if (coords) {
-      if (gapSelectArmed) {
-        onStartDraw(coords, e.pointerId, true);
-      } else {
-        onStartDraw(coords, e.pointerId);
-      }
+      onStartDraw(coords, e.pointerId);
     }
-  };
-
-  const handleContextMenu = (e: MouseEvent<HTMLDivElement>) => {
-    // Long-press context menus would interrupt an armed touch selection.
-    if (gapSelectArmed) e.preventDefault();
   };
 
   const handleBlockedZoneClick = (id: BinId, layer: LayerId) => {
@@ -307,7 +307,6 @@ export function GridCanvas({
       className="absolute inset-0"
       onPointerDownCapture={handlePointerDownCapture}
       onPointerDown={handlePointerDown}
-      onContextMenu={handleContextMenu}
       style={{
         cursor: paintSize ? BRUSH_CURSOR : 'crosshair',
         // Always disable native touch actions on the grid canvas.
@@ -472,17 +471,21 @@ export function GridCanvas({
           />
         ))}
 
+        {renderSelectedBinAction && !resizingDrawer && (
+          <SelectedBinAction cellSize={cellSize} gap={gap} render={renderSelectedBinAction} />
+        )}
+
         {/* Brush footprint preview that follows the cursor in paint mode */}
         <BrushHoverGhost gridRef={gridRef} cellSize={cellSize} gap={gap} />
 
-        {hasProposal && (
+        {hasProposal && !resizingDrawer && (
           <Suspense fallback={null}>
             <ProposedBins cellSize={cellSize} gap={gap} />
           </Suspense>
         )}
       </div>
 
-      {hasProposedGrid && (
+      {hasProposedGrid && !resizingDrawer && (
         <Suspense fallback={null}>
           <ProposedGrid cellSize={cellSize} gap={gap} />
         </Suspense>

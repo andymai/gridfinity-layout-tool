@@ -19,12 +19,23 @@ import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import {
+  IN_PICTURES,
+  inPicturesAt,
+  MODEL_PART,
+} from '@/shared/components/preview/cutView/viewAids';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { FeatureTag } from '@/shared/types/generation';
 import type { LabelPlateMeshData } from '@/shared/types/generation';
 import { getZoneColor, normalizeHex } from '@/features/bin-designer/types/featureColors';
 import { referenceRowPoses, seatedPose } from './platePoses';
 import type { Pose } from './platePoses';
+import { seatedPlate } from './seatedPlate';
+import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
+
+const ROW_PART = { ...MODEL_PART, ...IN_PICTURES };
+/** The bin is drawn this much up, so its plates are too. */
+const PLATES_AT: [number, number, number] = [0, 0, PREVIEW_Z_OFFSET];
 
 /** Stable empty reference so an absent set doesn't churn memo identities. */
 const EMPTY_PLATES: readonly LabelPlateMeshData[] = [];
@@ -33,7 +44,11 @@ interface LabelPlateMeshesProps {
   readonly color: string;
   /** Shared explode offset; 0 = fully assembled. */
   readonly lidOffsetMm: number;
+  /** The same in pictures and model files, which still have a lid that is hidden. */
+  readonly pictureOffsetMm?: number;
   readonly wireframe?: boolean;
+  /** Hides the row beside the bin, which can stand in front of a cut. */
+  readonly hideReferenceRow?: boolean;
 }
 
 /**
@@ -44,12 +59,18 @@ interface LabelPlateMeshesProps {
  */
 function PlateInstance({
   plate,
-  poses,
+  seated,
+  inPictures,
+  inRow,
+  hideInRow,
   material,
   textMaterial,
 }: {
   plate: LabelPlateMeshData;
-  poses: readonly Pose[];
+  seated: Pose;
+  inPictures: Pose;
+  inRow: Pose;
+  hideInRow: boolean;
   material: THREE.Material;
   textMaterial: THREE.Material | null;
 }) {
@@ -76,7 +97,7 @@ function PlateInstance({
   if (!geometry) return null;
   return (
     <>
-      {poses.map((pose, i) => (
+      {[seated, inRow].map((pose, i) => (
         <mesh
           // A distinct key per material shape, so R3F never diffs a single
           // material onto a mesh that was holding the two-tone array.
@@ -86,13 +107,25 @@ function PlateInstance({
           position={pose.position}
           rotation={[(pose.pitchDeg * Math.PI) / 180, 0, (pose.yawDeg * Math.PI) / 180, 'ZYX']}
           renderOrder={2}
+          visible={pose === seated || !hideInRow}
+          userData={
+            pose === seated
+              ? { ...seatedPlate(plate), ...inPicturesAt(inPictures.position) }
+              : ROW_PART
+          }
         />
       ))}
     </>
   );
 }
 
-export function LabelPlateMeshes({ color, lidOffsetMm, wireframe = false }: LabelPlateMeshesProps) {
+export function LabelPlateMeshes({
+  color,
+  lidOffsetMm,
+  pictureOffsetMm = lidOffsetMm,
+  wireframe = false,
+  hideReferenceRow = false,
+}: LabelPlateMeshesProps) {
   const { labelPlates, visible, depth, gridUnitMm, gridUnitMmY, featureColors } =
     useDisplayedDesigner(
       useShallow((s) => ({
@@ -151,12 +184,15 @@ export function LabelPlateMeshes({ color, lidOffsetMm, wireframe = false }: Labe
   if (!visible || plates.length === 0) return null;
 
   return (
-    <group>
+    <group position={PLATES_AT}>
       {plates.map((plate, i) => (
         <PlateInstance
           key={i}
           plate={plate}
-          poses={[seatedPose(plate, lidOffsetMm), rowPositions[i]]}
+          seated={seatedPose(plate, lidOffsetMm)}
+          inPictures={seatedPose(plate, pictureOffsetMm)}
+          inRow={rowPositions[i]}
+          hideInRow={hideReferenceRow}
           material={material}
           textMaterial={textMaterial}
         />

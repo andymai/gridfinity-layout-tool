@@ -9,7 +9,6 @@ import { create } from 'zustand';
 import type {
   PendingSyncState,
   PendingDeleteWarningState,
-  PendingCreateDesignState,
   PendingLinkDesignState,
   PendingBlockedResizeState,
   PendingDesignerUpdatedState,
@@ -17,7 +16,6 @@ import type {
   SyncEligibility,
   BinId,
   DesignId,
-  SyncableDimensions,
 } from '../types';
 import type { ComplexityReason } from '../domain/complexGeometry';
 import { syncDeclineKey } from '../domain/linkingRules';
@@ -25,8 +23,13 @@ import { syncDeclineKey } from '../domain/linkingRules';
 interface LinkingStoreState {
   // Dialog states
   pendingSync: PendingSyncState | null;
+  /**
+   * Prompts that wait behind the open one. One save can ask for several
+   * designs (a parent and its variants), and closing one prompt must not drop
+   * the others: their bins would keep the old size with nothing to say so.
+   */
+  queuedSyncs: PendingSyncState[];
   pendingDeleteWarning: PendingDeleteWarningState | null;
-  pendingCreateDesign: PendingCreateDesignState | null;
   pendingLinkDesign: PendingLinkDesignState | null;
   pendingBlockedResize: PendingBlockedResizeState | null;
   pendingDesignerUpdated: PendingDesignerUpdatedState | null;
@@ -50,9 +53,14 @@ interface LinkingStoreState {
     eligibility: SyncEligibility[],
     binsHaveVaryingDimensions: boolean
   ) => void;
-  hideSyncDialog: () => void;
-  /** Record the open prompt as declined, then close it. */
-  declineSyncDialog: () => void;
+  /**
+   * Close the open prompt and show the next one. With `prompt`, only when that
+   * prompt is still open: an action that ends after its prompt went must not
+   * close the next one unseen.
+   */
+  hideSyncDialog: (prompt?: PendingSyncState) => void;
+  /** Record the open prompt as declined, then close it, as {@link hideSyncDialog} does. */
+  declineSyncDialog: (prompt?: PendingSyncState) => void;
 
   // Delete warning actions
   showDeleteWarning: (
@@ -63,15 +71,6 @@ interface LinkingStoreState {
     onCancel: () => void
   ) => void;
   hideDeleteWarning: () => void;
-
-  // Create design dialog actions
-  showCreateDesignDialog: (
-    binId: BinId,
-    defaultName: string,
-    dimensions: SyncableDimensions,
-    binLabel?: string
-  ) => void;
-  hideCreateDesignDialog: () => void;
 
   // Link existing design dialog actions
   showLinkDesignDialog: (binId: BinId, width: number, depth: number, height: number) => void;
@@ -91,11 +90,21 @@ interface LinkingStoreState {
   hideDesignerUpdatedDialog: () => void;
 }
 
+function closes({ pendingSync }: LinkingStoreState, prompt: PendingSyncState | undefined): boolean {
+  return prompt === undefined || pendingSync === prompt;
+}
+
+function nextSync({
+  queuedSyncs,
+}: LinkingStoreState): Pick<LinkingStoreState, 'pendingSync' | 'queuedSyncs'> {
+  return { pendingSync: queuedSyncs.at(0) ?? null, queuedSyncs: queuedSyncs.slice(1) };
+}
+
 export const useLinkingStore = create<LinkingStoreState>()((set) => ({
   // Initial states
   pendingSync: null,
+  queuedSyncs: [],
   pendingDeleteWarning: null,
-  pendingCreateDesign: null,
   pendingLinkDesign: null,
   pendingBlockedResize: null,
   pendingDesignerUpdated: null,
@@ -109,29 +118,34 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
     eligibility,
     binsHaveVaryingDimensions
   ) =>
-    set({
-      pendingSync: {
+    set((state) => {
+      const prompt = {
         binIds,
         designId,
         designName,
         comparison,
         eligibility,
         binsHaveVaryingDimensions,
-      },
+      };
+      const others = state.queuedSyncs.filter((queued) => queued.designId !== designId);
+      return state.pendingSync === null || state.pendingSync.designId === designId
+        ? { pendingSync: prompt, queuedSyncs: others }
+        : { queuedSyncs: [...others, prompt] };
     }),
-  hideSyncDialog: () => set({ pendingSync: null }),
-  declineSyncDialog: () =>
-    set((state) =>
-      state.pendingSync
+  hideSyncDialog: (prompt) => set((state) => (closes(state, prompt) ? nextSync(state) : state)),
+  declineSyncDialog: (prompt) =>
+    set((state) => {
+      if (!closes(state, prompt)) return state;
+      return state.pendingSync
         ? {
-            pendingSync: null,
+            ...nextSync(state),
             declinedSyncs: {
               ...state.declinedSyncs,
               [state.pendingSync.designId]: syncDeclineKey(state.pendingSync.comparison.design),
             },
           }
-        : { pendingSync: null }
-    ),
+        : nextSync(state);
+    }),
 
   showDeleteWarning: (designId, designName, linkedBinIds, onConfirm, onCancel) =>
     set({
@@ -144,17 +158,6 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
       },
     }),
   hideDeleteWarning: () => set({ pendingDeleteWarning: null }),
-
-  showCreateDesignDialog: (binId, defaultName, dimensions, binLabel) =>
-    set({
-      pendingCreateDesign: {
-        binId,
-        defaultName,
-        dimensions,
-        binLabel,
-      },
-    }),
-  hideCreateDesignDialog: () => set({ pendingCreateDesign: null }),
 
   // Link existing design dialog
   showLinkDesignDialog: (binId, width, depth, height) =>

@@ -95,3 +95,19 @@ describe('planMapSvg', () => {
     expect(svg).toContain('fill="#fbbf24" stroke="#27272a" stroke-width="1"/>');
   });
 });
+
+describe('a custom shape in the drawer map SVG', () => {
+  it('draws the shape as a path, with a gap to the bins next to it', () => {
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const { svg } = planMapSvg({
+      grid: { width: 2, depth: 2 },
+      bins: [{ label: 'L', x: 0, y: 0, width: 2, depth: 2, layer: 1, color: '#3b82f6', cellMask }],
+    });
+    expect(svg).toMatch(/<path d="M[^"]+" fill="#3b82f6" stroke="[^"]+" stroke-width="2"/);
+    expect(svg).not.toContain('<rect x="1"');
+  });
+});

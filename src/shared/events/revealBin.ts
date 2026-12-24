@@ -25,9 +25,14 @@ let pending: {
 /**
  * Asks whichever surface shows the bin, the grid or the stash, to bring it into
  * view. Explicit rather than derived from the selection, so choosing the same
- * bin again reveals it again.
+ * bin again reveals it again. A `surface` sends it to that surface only, for one
+ * that mounted to show the bin.
  */
-export function revealBin(binId: BinId): void {
+export function revealBin(binId: BinId, surface?: RevealSurface): void {
+  if (surface !== undefined) {
+    for (const entry of listeners) if (entry.surface === surface) entry.listener(binId);
+    return;
+  }
   pending = listeners.size === 0 ? { binId, at: Date.now(), delivered: new Set() } : null;
   for (const { listener } of listeners) listener(binId);
 }

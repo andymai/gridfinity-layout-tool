@@ -4,7 +4,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store';
 import { useLayoutStore } from '@/core/store/layout';
 import { DESIGNER_CONSTRAINTS } from '../../../constants';
-import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { useTranslation } from '@/i18n';
 import { spanningCaptionRows } from '@/features/bin-designer/utils/labelTabText';
 import { getFeatureStatus } from '@/shared/constraints';
@@ -12,17 +12,23 @@ import {
   LABEL_TAB_LIP_HEIGHT_DEFAULT_MM,
   MIN_LABEL_SOCKET_TAB_DEPTH_MM,
   defaultLabelShelfTopMm,
-  effectiveLabelSocketClearance,
   isLabelPlateIconId,
   labelShelfCeilingMm,
   resolveLabelShelfTopMm,
 } from '@/shared/constants/labelPlates';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
-import { planLabelSockets } from '@/shared/utils/labelSocketPlan';
+import {
+  labelSocketLockFrom,
+  labelSocketPlan,
+  labelTabsLock,
+  labelTabsTooShort,
+} from '@/features/bin-designer/utils/controlLocks';
 import { labelShelfCollarMm, labelShelfCollarRoomMm } from '@/shared/utils/labelTabPlan';
+import { tabDepthPatch } from '@/shared/utils/labelTabDepth';
 import { blankCaptionSlot } from '@/shared/utils/placedCaption';
 import { getCompartmentBounds, getCompartmentReadingOrder } from '../../../utils/compartments';
 import type { LabelSocketStyle } from '@/shared/constants/labelPlates';
+import type { LabelTextOverflow } from '@/shared/types/generation';
 import type {
   LabelTabAlignment,
   LabelTabEdges,
@@ -53,6 +59,7 @@ export function useLabelTabsSection() {
     setLabelRowText,
     labelPlates,
     labelTextOverflow,
+    reportStale,
     clearLabelText,
     labelFocusCompartmentId,
     setLabelFocusCompartmentId,
@@ -71,6 +78,10 @@ export function useLabelTabsSection() {
       setLabelRowText: s.setLabelRowText,
       labelPlates: s.generation.mesh?.labelPlates ?? null,
       labelTextOverflow: s.generation.mesh?.labelTextOverflow ?? null,
+      // The report belongs to the last finished build, which an edit that has
+      // not built yet makes stale, so its depth waits for the next one.
+      reportStale:
+        s.generation.status !== 'complete' || s.generation.builtEpoch !== s.generation.epoch,
       clearLabelText: s.clearLabelText,
       labelFocusCompartmentId: s.ui.labelFocusCompartmentId,
       setLabelFocusCompartmentId: s.setLabelFocusCompartmentId,
@@ -100,6 +111,7 @@ export function useLabelTabsSection() {
   // clamp, and silent-drop check below must use these, not `wallHeightMm`,
   // or the UI permits heights the builder rejects.
   const stackingLip = params.base.stackingLip;
+  const interiorHeightMm = labelShelfCeilingMm(wallHeightMm, stackingLip);
   const shelfCollarMm = labelShelfCollarMm(params);
   const shelfCeilingMm = useMemo(
     () => labelShelfCeilingMm(wallHeightMm, stackingLip, shelfCollarMm),
@@ -123,14 +135,7 @@ export function useLabelTabsSection() {
     [wallHeightMm, stackingLip, params, label]
   );
 
-  // Dimensional constraint: cavity too shallow for a label tab. Gated on the
-  // physical wall height (mm), not the height unit count, so tall bins with a
-  // custom heightUnitMm (or flat bins) aren't wrongly disabled. Handled here
-  // (not in the constraint engine) because ConstraintRule.source requires a
-  // FeatureKey, and height is a dimension, not a toggleable feature. The collar
-  // room counts because turning tabs on marks the label to follow it.
-  const tooShort =
-    wallHeightMm + labelShelfCollarRoomMm(params) <= DESIGNER_CONSTRAINTS.MIN_LABEL_TAB_HEIGHT;
+  const tooShort = labelTabsTooShort(params);
   const isUnavailable = !labelStatus.available || tooShort;
 
   const toggleLabelTabs = useCallback(() => {
@@ -146,22 +151,9 @@ export function useLabelTabsSection() {
 
   const setTabDepth = useCallback(
     (depth: number) => {
-      // Height (when explicitly set) must stay above `depth` so the gusset
-      // has at least 1mm of clearance above the floor. If raising depth
-      // would invalidate the current height, lift height in lockstep — and
-      // cap at the stepper's own ceiling. Without the cap, pushing depth up on
-      // a short bin would store height = depth + 1 > ceiling; subsequently
-      // lowering depth wouldn't re-trigger the clamp (`currentHeight <= depth`
-      // is false), and the now-out-of-range height would silently make the
-      // builder drop the tab.
-      const currentHeight = label.height;
-      if (currentHeight !== undefined && currentHeight <= depth) {
-        updateLabel({ depth, height: Math.min(depth + 1, followedShelfTopMm) });
-      } else {
-        updateLabel({ depth });
-      }
+      updateLabel(tabDepthPatch(params, interiorHeightMm, depth));
     },
-    [label.height, updateLabel, followedShelfTopMm]
+    [params, interiorHeightMm, updateLabel]
   );
 
   const toggleSpan = useCallback(
@@ -270,7 +262,7 @@ export function useLabelTabsSection() {
   );
 
   const tabWidthMm = useMemo(() => {
-    const { innerW } = binDimensions(params);
+    const { innerW } = cutoutInterior(params);
     const cellW = innerW / compartments.cols;
     let availableWidth = cellW;
     if (compartments.cols === 2) {
@@ -346,7 +338,7 @@ export function useLabelTabsSection() {
   // `tabDepth >= innerD`, so the UI clamps at innerD-1 and never wider than
   // the static MAX. This prevents the user from configuring a depth that
   // silently produces no tabs on a small bin.
-  const { innerD } = useMemo(() => binDimensions(params), [params]);
+  const { innerD } = useMemo(() => cutoutInterior(params), [params]);
   const tabDepthMax = Math.min(DESIGNER_CONSTRAINTS.MAX_LABEL_TAB_DEPTH, Math.floor(innerD - 1));
 
   // Dynamic max for the inset stepper. Constrained by:
@@ -531,23 +523,10 @@ export function useLabelTabsSection() {
     updateLabel,
   ]);
 
-  // Swappable-label socket mode. The plan is the same math the
-  // worker runs, so pickers/warnings can never disagree with the geometry.
   const isSocketMode = (label.mode ?? 'text') === 'socket';
 
-  const socketPlan = useMemo(() => {
-    // Overhang-expanded, as the worker's label-tab frame is.
-    const { innerW } = cutoutInterior(params);
-    // Nozzle-scaled to match the worker's cut so pickers/warnings can never
-    // disagree with the geometry (a wider nozzle can drop a compartment from
-    // a 2U plate to 1U).
-    const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, label.plateFitOffset);
-    return planLabelSockets(compartments, innerW, clearanceMm, label.width);
-  }, [params, compartments, label.plateFitOffset, label.width, nozzleSizeMm]);
+  const socketPlan = useMemo(() => labelSocketPlan(params, nozzleSizeMm), [params, nozzleSizeMm]);
 
-  // Socket segment disabled when no standard plate fits anywhere, even
-  // bin-spanning \u2014 sockets are never emitted at nonstandard widths.
-  const socketUnavailable = !socketPlan.anyFits;
   // No compartment is wide enough for a plate, so every row takes one
   // full-width plate whatever the per-compartment/per-row choice says.
   const rowsForced = isSocketMode && socketPlan.spanningWidthU !== null;
@@ -591,11 +570,7 @@ export function useLabelTabsSection() {
     return parts.join(' \u00b7 ');
   }, [label.enabled, label.support, label.width, label.alignment, isSocketMode, t]);
 
-  const disabledReason = tooShort
-    ? t('binDesigner.labelTabsUnavailableMinHeight')
-    : labelStatus.reason
-      ? t(labelStatus.reason)
-      : undefined;
+  const disabledReason = labelTabsLock(params, t);
 
   const meta = useMemo(
     () => ({
@@ -640,14 +615,40 @@ export function useLabelTabsSection() {
   // Matched on SCOPE as well as index: the report is compartment-indexed by
   // default and row-indexed when the tabs span rows, so keying on index alone
   // would let a report from one scheme light up an entry in the other.
-  const overflowIndices = useMemo(() => {
+  const overflowByIndex = useMemo(() => {
     const wanted = spanning ? 'row' : 'compartment';
-    const set = new Set<number>();
+    const map = new Map<number, LabelTextOverflow>();
     for (const o of labelTextOverflow ?? []) {
-      if (o.scope === wanted) set.add(o.index);
+      if (o.scope === wanted) map.set(o.index, o);
     }
-    return set;
+    return map;
   }, [labelTextOverflow, spanning]);
+
+  // The build names one depth for every short caption that it serves.
+  const deeperTabsMm = useMemo(() => {
+    const depths = [...overflowByIndex.values()].flatMap((o) =>
+      o.fitsAtDepthMm === undefined ? [] : [o.fitsAtDepthMm]
+    );
+    if (depths.length === 0) return undefined;
+    const depth = Math.max(...depths);
+    // A report from a build of an earlier depth must not offer a shallower one.
+    return depth > label.depth && depth <= tabDepthMax ? depth : undefined;
+  }, [overflowByIndex, tabDepthMax, label.depth]);
+
+  const rowOverflow = useCallback(
+    (index: number) => {
+      const o = overflowByIndex.get(index);
+      if (!o) return { overflows: false };
+      return {
+        overflows: true,
+        ...(o.tooShort ? { tooShort: true } : {}),
+        ...(o.fitsAtDepthMm !== undefined && deeperTabsMm !== undefined
+          ? { fitsDeeper: true }
+          : {}),
+      };
+    },
+    [overflowByIndex, deeperTabsMm]
+  );
 
   // One row per compartment carrying EVERYTHING about that compartment's label.
   // Text and plate hardware were two lists over the same compartments, in
@@ -659,7 +660,7 @@ export function useLabelTabsSection() {
         index: r.row,
         displayNumber: r.row + 1,
         value: r.value,
-        overflows: overflowIndices.has(r.row),
+        ...rowOverflow(r.row),
       }));
     }
     const plateById = new Map(plateWidthRows.map((p) => [p.id, p]));
@@ -669,7 +670,7 @@ export function useLabelTabsSection() {
         index: r.id,
         displayNumber: r.displayNumber,
         value: r.value,
-        overflows: overflowIndices.has(r.id),
+        ...rowOverflow(r.id),
         ...(plate
           ? {
               plate: {
@@ -682,7 +683,7 @@ export function useLabelTabsSection() {
           : {}),
       };
     });
-  }, [spanning, rowTextRows, compartmentTextRows, overflowIndices, plateWidthRows]);
+  }, [spanning, rowTextRows, compartmentTextRows, rowOverflow, plateWidthRows]);
 
   const commitText = spanning ? setLabelRowText : setCompartmentText;
 
@@ -735,6 +736,11 @@ export function useLabelTabsSection() {
     [updateLabel]
   );
 
+  const deepenTabs = useCallback(() => {
+    if (deeperTabsMm === undefined || reportStale) return;
+    updateLabel(tabDepthPatch(params, interiorHeightMm, deeperTabsMm));
+  }, [deeperTabsMm, reportStale, params, interiorHeightMm, updateLabel]);
+
   // Warnings carry the group that owns their control so the section can render
   // them at top level while that group is collapsed. Progressive disclosure
   // hides options; it must never hide an active problem, and both of these
@@ -778,6 +784,8 @@ export function useLabelTabsSection() {
       spanning,
       textRows,
       canWidenTabs,
+      deeperTabsMm,
+      reportStale,
       warnings,
       binNameSuggestion,
       layoutLabelFillsBlank,
@@ -804,7 +812,7 @@ export function useLabelTabsSection() {
       compartmentTextRows,
       rowTextRows,
       isSocketMode,
-      socketUnavailable,
+      socketLock: labelSocketLockFrom(socketPlan, t),
       rowsForced,
       shownPlateCount: labelPlates?.plates.length ?? 0,
       omittedPlateCount: labelPlates?.omittedCount ?? 0,
@@ -835,6 +843,7 @@ export function useLabelTabsSection() {
       commitText,
       clearAllText,
       widenTabs,
+      deepenTabs,
       setLabelFocusCompartmentId,
       pickLabelOnGrid,
       applyBinNameSuggestion,

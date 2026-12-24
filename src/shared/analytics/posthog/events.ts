@@ -23,7 +23,6 @@ import { trackEvent, getDeviceType } from './trackEvent';
 export { getDeviceType, trackEvent };
 export {
   trackLayoutSnapshot,
-  track3DPreview,
   trackLayoutAction,
   trackFillOperation,
   trackPaintMode,
@@ -47,7 +46,6 @@ export {
   captureException,
   getLayoutContext,
   trackLayoutSaveFailure,
-  trackShareFailure,
   trackTemplateLoadError,
 } from './eventsErrors';
 export {
@@ -60,6 +58,7 @@ export {
   trackPwaInstallPromptShown,
   type PwaInstallPlacement,
 } from './pwaEvents';
+export { trackExportOpened } from '@/shared/analytics/posthog/conversionEvents';
 
 // UTM PARAMETER TRACKING
 
@@ -149,6 +148,23 @@ export function trackAskAiOpened(way: AskAiWay, tool: 'layout' | 'designer' | 'b
 /** The panel lost the summary and turns that the server could not verify, and the chat starts again. */
 export function trackAskAiHistoryDropped(dropped: number): void {
   trackEvent('ask_ai_history_dropped', { dropped });
+}
+
+export type AskAiChangeReason = 'mixed' | 'several' | 'app_error' | 'rejected' | 'stale';
+
+/**
+ * What became of a change that Ask AI proposed. `shown` counts each card, so a
+ * card that the reader left unanswered still counts. `reason` goes with `refused` only.
+ * It must never carry the trace or chat id: this client knows the person, and the
+ * traces hold the text of a chat that no person is tied to.
+ */
+export function trackAskAiChange(change: {
+  readonly tool: string;
+  readonly outcome: 'shown' | 'applied' | 'declined' | 'refused' | 'unavailable' | 'undone';
+  readonly reason: AskAiChangeReason | null;
+}): void {
+  const { tool, outcome, reason } = change;
+  trackEvent('ask_ai_change', { tool, outcome, reason });
 }
 
 // HELP MODAL TRACKING

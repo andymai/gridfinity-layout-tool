@@ -34,6 +34,7 @@ import {
   type PlateFlip,
 } from './stackPrint';
 import { buildFullParams } from './buildFullParams';
+import { exportedParams } from './plateWarnings';
 import { computeBaseplateTiling, bodyParamsForDetach } from './splitPlanner';
 import { groupPiecesByFingerprint } from './pieceFingerprint';
 import {
@@ -80,6 +81,8 @@ export interface BuildBaseplateExportInput {
   readonly format: ExportFileFormat;
   /** Split into print-bed-sized pieces when the plate exceeds the bed. Default true. */
   readonly splitEnabled?: boolean;
+  /** Export the detached margin strips and their seam keys, without the plate. */
+  readonly marginsOnly?: boolean;
   readonly fileNameConfig: ExportFileNameConfig;
   readonly printSettings: BaseplateExportPrintSettings;
   readonly onProgress?: (progress: { current: number; total: number } | null) => void;
@@ -102,6 +105,8 @@ export interface BaseplateExportPieces {
    */
   readonly assemblyImage?: ArrayBuffer;
   readonly baseNameNoExt: string;
+  /** ZIP name when it differs from the plate's, so a partial export can't pass for the full one. */
+  readonly archiveNameNoExt?: string;
   readonly extension: string;
   /** Present only for the split path, so callers can word a dedup/split toast. */
   readonly splitStats?: {
@@ -237,9 +242,8 @@ export async function buildBaseplateExportPieces(
   );
 
   // STEP never stacks; clearing stackPrint keeps the feature-stripping logic
-  // single-sourced in buildFullParams (mirrors useBaseplateExport).
-  const exportStored =
-    format === 'step' ? { ...baseplateParams, stackPrint: undefined } : baseplateParams;
+  // single-sourced in buildFullParams.
+  const exportStored = exportedParams(baseplateParams, format);
   // An unsplit export prints the plate as one piece, so only a split one owes
   // the screw pad to every piece of the bed's tiling.
   const fullParams = buildFullParams(
@@ -296,7 +300,10 @@ export async function buildBaseplateExportPieces(
   // Seated connector parts (dovetail key / snap clip). A keyed margin seam adds
   // junctions of its own, so an UNSPLIT plate can need keys too — the
   // single-body paths below have to ship them or the seam grooves are unusable.
-  const keyCount = countConnectorKeys(tiling, fullParams);
+  const keyCount = countConnectorKeys(
+    input.marginsOnly ? { ...tiling, pieces: [] } : tiling,
+    fullParams
+  );
   const exportConnectorKeyPiece = async (): Promise<ExportPiece[]> => {
     if (keyCount === 0) return [];
     const bridgeFormat: ExportFormat = format === '3mf' ? 'stl' : format;
@@ -317,6 +324,17 @@ export async function buildBaseplateExportPieces(
           params: fullParams,
         }
       : undefined;
+
+  if (input.marginsOnly) {
+    if (railMargins.length === 0) throw new Error('This baseplate has no detached margins');
+    return {
+      pieces: [...(await exportConnectorKeyPiece()), ...(await exportRailPieces())],
+      guideText: generateMarginGuide(marginGuideInfo, keyNote, stackEnabled ? copies : 1),
+      baseNameNoExt,
+      archiveNameNoExt: `${baseNameNoExt}_margins`,
+      extension,
+    };
+  }
 
   if (tiling.isSplit && splitEnabled) {
     const bridgeFormat: ExportFormat = format === '3mf' ? 'stl' : format;

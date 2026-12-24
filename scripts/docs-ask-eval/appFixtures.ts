@@ -20,6 +20,7 @@ import type {
   ProposeCutoutChangesData,
   ProposeDesignChangesData,
   ReadMyCutoutsData,
+  RenameItemData,
 } from '../../api/_lib/agent/index.js';
 
 /** A layout as the app stores it; the eval only passes it between these calls. */
@@ -41,8 +42,12 @@ interface AppCode {
   buildPlanLayout(input: PlanLayoutInput): { ok: boolean; value?: { layout: AppLayout } };
   summarizeLayout(layout: AppLayout): MyLayoutData;
   /** The design's read, open in the bin designer, as the panel sends it. */
-  readDesign(design: AppDesign, layout: AppLayout | null): MyDesignData;
-  listDesigns(design: AppDesign, layout: AppLayout | null): MyDesignsData;
+  readDesign(design: AppDesign, layout: AppLayout | null, open?: boolean): MyDesignData;
+  listDesigns(
+    design: AppDesign,
+    layout: AppLayout | null,
+    others?: readonly AppDesign[]
+  ): MyDesignsData;
   readBaseplate(layout: AppLayout | null): ReadMyBaseplateData;
   prepareChanges(
     open: { id: string; layout: AppLayout; plan?: true } | null,
@@ -51,7 +56,12 @@ interface AppCode {
   appliedChanges(refs: Record<string, string>): ProposeChangesData;
   /** Baseplate changes on the layout's settings, as the panel runs them, and the layout after Apply. */
   prepareBaseplate(layout: AppLayout, input: unknown): PreparedBaseplate;
-  withBaseplate(layout: AppLayout, params: unknown, shift?: GridShift): AppLayout;
+  withBaseplate(
+    layout: AppLayout,
+    params: unknown,
+    shift?: GridShift,
+    lowProfileBase?: boolean
+  ): AppLayout;
   /** The layout with its drawer cut to a custom shape, as the shape editor saves it. */
   withOutline(layout: AppLayout, vertices: readonly DrawerVertex[]): AppLayout;
   /** The layout's checks, as /check runs them. */
@@ -66,10 +76,30 @@ interface AppCode {
   readCutouts(design: AppDesign): ReadMyCutoutsData;
   /** Pocket changes on settings, with the cutout editor's rules, as the MCP design_bin tool runs them. */
   changePockets(settings: Settings, set: readonly unknown[]): PocketsResult;
+  /** Raised shape changes on settings, with the raised board's rules and the panel's lock. */
+  changeRaised(settings: Settings, set: readonly unknown[]): PocketsResult;
   /** A fresh device's values: a case does not set its own. */
   appSettings(): AppSettings;
   prepareAppearance(settings: AppSettings, input: unknown): PreparedAppearance;
   readSettings(settings: AppSettings): MySettingsData;
+  prepareRename(items: NamedItems, input: unknown): PreparedRename;
+  withName(layout: AppLayout, name: string): AppLayout;
+}
+
+interface NamedItems {
+  readonly layouts: readonly { readonly id: string; readonly name: string }[];
+  readonly designs: readonly { readonly id: string; readonly name: string }[];
+}
+
+export type PreparedRename =
+  | {
+      kind: 'preview';
+      renames: readonly { kind: 'layout' | 'design'; id: string; from: string; to: string }[];
+    }
+  | { kind: 'refused'; data: RenameItemData };
+
+interface RenameCode {
+  prepareRename(items: NamedItems, input: unknown): PreparedRename;
 }
 
 export type AppSettings = Readonly<Record<string, unknown>>;
@@ -113,6 +143,26 @@ interface PocketDomain {
   ): PocketsResult;
 }
 
+type Change = { readonly path: string; readonly value: unknown };
+
+interface RaisedCode {
+  prepareRaisedChanges(
+    open: Settings,
+    set: readonly Change[],
+    rules: { raised: unknown; design: DesignRules; newId(): string }
+  ):
+    | { kind: 'preview'; params: Settings; rows: readonly { kind: 'add' | 'change' | 'remove' }[] }
+    | { kind: 'refused'; data: { path: string | null; reason: string } };
+}
+
+interface RaisedRulesCode {
+  raisedRules(lock: (params: unknown) => string | null): unknown;
+}
+
+interface LockCode {
+  raisedShapesLock(params: unknown, t: (key: string) => string): string | null | undefined;
+}
+
 interface BoardCode {
   cutoutInterior(params: unknown): { innerW: number; innerD: number };
 }
@@ -120,10 +170,11 @@ interface BoardCode {
 export type PreparedDesign =
   | {
       kind: 'preview';
-      target: 'open' | 'new';
+      target: 'open' | 'new' | 'copy';
       name: string | null;
       params: Record<string, unknown>;
       changes: readonly unknown[];
+      more?: readonly { name: string; params: Record<string, unknown> }[];
     }
   | { kind: 'refused'; data: ProposeDesignChangesData };
 
@@ -166,7 +217,7 @@ interface LayoutCheckCode {
 }
 
 type PreparedBaseplate =
-  | { kind: 'preview'; params: unknown; shift?: GridShift }
+  | { kind: 'preview'; params: unknown; shift?: GridShift; lowProfileBase?: boolean }
   | { kind: 'refused'; data: ProposeBaseplateChangesData };
 
 interface BaseplateCode {
@@ -174,7 +225,11 @@ interface BaseplateCode {
     stored: unknown,
     input: unknown,
     drawer?: unknown,
-    shiftContext?: { drawer: unknown; gridUnitMm: number; gridUnitMmY: number }
+    shiftContext?: { drawer: unknown; gridUnitMm: number; gridUnitMmY: number },
+    lowProfileContext?: {
+      lowProfileBase: boolean | undefined;
+      snapClipFits: (params: unknown) => boolean;
+    }
   ): PreparedBaseplate;
 }
 
@@ -195,7 +250,7 @@ const DESIGNS = [
 const POCKETS = [
   'src/agent/reader/cutouts.ts',
   'src/features/bin-designer/domain.ts',
-  'src/features/bin-designer/utils/binDimensions.ts',
+  'src/shared/utils/binDimensions.ts',
   'src/shared/utils/cellMask.ts',
 ];
 const SETTINGS = [
@@ -204,7 +259,15 @@ const SETTINGS = [
   'src/agent/changes/appearanceChanges.ts',
   'src/core/storage/index.ts',
 ];
+const RAISED = [
+  'src/agent/reader/raisedChanges.ts',
+  'src/features/bin-designer/utils/raisedRules.ts',
+  'src/features/bin-designer/utils/controlLocks.ts',
+];
 const FINDING_DIFF = 'src/agent/changes/findingDiff.ts';
+const RENAME = 'src/agent/reader/renameItem.ts';
+const BASEPLATE_DOMAIN = 'src/features/baseplate/domain.ts';
+const EVAL_NOZZLE_MM = 0.4;
 
 interface DesignCode {
   summarizeDesign(
@@ -260,6 +323,11 @@ export function appCode(): Promise<AppCode> {
       appearance,
       stored,
       findingDiff,
+      rename,
+      plateDomain,
+      raisedChanges,
+      raisedRules,
+      locks,
     ] = (await Promise.all(
       [
         ...SOURCES,
@@ -270,6 +338,9 @@ export function appCode(): Promise<AppCode> {
         ...POCKETS,
         ...SETTINGS,
         FINDING_DIFF,
+        RENAME,
+        BASEPLATE_DOMAIN,
+        ...RAISED,
       ].map((file) => import(new URL(file, root).href))
     )) as [
       Pick<AppCode, 'buildPlanLayout'>,
@@ -292,6 +363,13 @@ export function appCode(): Promise<AppCode> {
       AppearanceCode,
       { printerSettingsFrom(stored: unknown): unknown },
       { addedFindings(before: readonly Membered[], after: readonly Membered[]): Membered[] },
+      RenameCode,
+      {
+        lowProfileConnectorsFit(layout: unknown, params: unknown, nozzleSizeMm: number): boolean;
+      },
+      RaisedCode,
+      RaisedRulesCode,
+      LockCode,
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (
@@ -310,6 +388,7 @@ export function appCode(): Promise<AppCode> {
       drawer: Readonly<Record<string, unknown>>;
       gridUnitMm: number;
       gridUnitMmY?: number;
+      lowProfileBase?: boolean;
     };
     const params = (design: AppDesign): unknown =>
       migration.migrateParams({ ...defaults.DEFAULT_BIN_PARAMS, ...design.settings });
@@ -321,11 +400,16 @@ export function appCode(): Promise<AppCode> {
     return {
       buildPlanLayout: plan.buildPlanLayout,
       summarizeLayout: readers.summarizeLayout,
-      readDesign: (design, layout) =>
-        designs.summarizeDesign(open(design), { open: true, modified: MODIFIED, layout }),
-      listDesigns: (design, layout) =>
+      readDesign: (design, layout, isOpen = true) =>
+        designs.summarizeDesign(open(design), { open: isOpen, modified: MODIFIED, layout }),
+      listDesigns: (design, layout, others = []) =>
         designs.summarizeDesigns(
-          [{ id: design.id, name: design.name, updatedAt: MODIFIED, params: params(design) }],
+          [design, ...others].map((saved) => ({
+            id: saved.id,
+            name: saved.name,
+            updatedAt: MODIFIED,
+            params: params(saved),
+          })),
           open(design),
           layout
         ),
@@ -344,16 +428,24 @@ export function appCode(): Promise<AppCode> {
             drawer: plain.drawer,
             gridUnitMm: plain.gridUnitMm,
             gridUnitMmY: plain.gridUnitMmY ?? plain.gridUnitMm,
+          },
+          {
+            lowProfileBase: plain.lowProfileBase,
+            snapClipFits: (proposed) =>
+              plateDomain.lowProfileConnectorsFit(plain, proposed, EVAL_NOZZLE_MM),
           }
         );
       },
-      withBaseplate: (layout, params, shift) => {
+      withBaseplate: (layout, params, shift, lowProfileBase) => {
         const plain = layout as unknown as Plain;
         const drawer =
           shift === undefined
             ? plain.drawer
             : { ...plain.drawer, gridShiftX: shift.x, gridShiftY: shift.y };
-        return { ...plain, baseplateParams: params, drawer } as unknown as AppLayout;
+        const next: Plain = { ...plain, baseplateParams: params, drawer };
+        if (lowProfileBase === true) next.lowProfileBase = true;
+        if (lowProfileBase === false) delete next.lowProfileBase;
+        return next as unknown as AppLayout;
       },
       withOutline: (layout, vertices) => {
         const plain = layout as unknown as Plain;
@@ -407,9 +499,41 @@ export function appCode(): Promise<AppCode> {
           settings,
           set as readonly { readonly path: string; readonly value: unknown }[]
         ),
+      changeRaised: (settings, set) => {
+        const taken = new Set(
+          ((settings.raisedShapes as readonly { id: string }[] | undefined) ?? []).map((c) => c.id)
+        );
+        let made = 0;
+        const prepared = raisedChanges.prepareRaisedChanges(settings, set as readonly Change[], {
+          raised: raisedRules.raisedRules((p) => locks.raisedShapesLock(p, english) ?? null),
+          design: rules,
+          newId: () => {
+            do made += 1;
+            while (taken.has(`raised-${made}`));
+            return `raised-${made}`;
+          },
+        });
+        if (prepared.kind === 'refused') {
+          return { ok: false, error: { path: prepared.data.path, reason: prepared.data.reason } };
+        }
+        const count = (kind: 'add' | 'change' | 'remove'): number =>
+          prepared.rows.filter((row) => row.kind === kind).length;
+        return {
+          ok: true,
+          value: {
+            params: prepared.params,
+            added: count('add'),
+            changed: count('change'),
+            removed: count('remove'),
+          },
+        };
+      },
       appSettings: () => catalog.catalogValues(settings.DEFAULT_SETTINGS),
       prepareAppearance: (current, input) => appearance.prepareAppearanceChanges(current, input),
       readSettings: (current) => readers.summarizeSettings(stored.printerSettingsFrom(current)),
+      prepareRename: (items, input) => rename.prepareRename(items, input),
+      withName: (layout, name) =>
+        ({ ...(layout as unknown as object), name }) as unknown as AppLayout,
     };
   })();
   return loaded;
@@ -470,6 +594,34 @@ export const TOOL_PLAN: PlanLayoutInput = {
     { label: 'Washers', width: 1, depth: 1, height: 3, category: 'Screws' },
     { label: 'Nuts', width: 1, depth: 1, height: 3, category: 'Screws' },
     { label: 'Hex keys', width: 3, depth: 2, height: 3, category: 'Tools' },
+  ],
+};
+
+export function createdDesigns(
+  name: string | null,
+  settings: Readonly<Record<string, unknown>>,
+  more: readonly { name: string; params: Record<string, unknown> }[] = []
+): [AppDesign, ...AppDesign[]] {
+  return [
+    { id: 'new-design', name: name ?? 'Untitled', settings },
+    ...more.map((design, index) => ({
+      id: `new-design-${index + 2}`,
+      name: design.name,
+      settings: design.params,
+    })),
+  ];
+}
+
+export const THREE_SIZES: PlanLayoutInput = {
+  title: 'Craft drawer',
+  grid: { width: 6, depth: 4, height: 9 },
+  categories: ['Craft'],
+  bins: [
+    { label: 'Beads', width: 1, depth: 1, height: 3, category: 'Craft' },
+    { label: 'Buttons', width: 1, depth: 1, height: 3, category: 'Craft' },
+    { label: 'Thread', width: 2, depth: 1, height: 3, category: 'Craft' },
+    { label: 'Ribbon', width: 2, depth: 1, height: 3, category: 'Craft' },
+    { label: 'Scissors', width: 2, depth: 2, height: 3, category: 'Craft' },
   ],
 };
 

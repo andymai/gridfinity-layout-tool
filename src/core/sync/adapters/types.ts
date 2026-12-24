@@ -26,14 +26,6 @@ import type { SyncedSettings } from '@/core/store/syncedSettings';
  * source-of-truth uses a different representation (e.g. ISO strings)
  * normalize at the adapter boundary so the engine doesn't have to care.
  */
-export interface RemoteDeleteOptions {
-  /**
-   * Leaves the open item on screen. For a wipe of each local item, where a
-   * change to the next item would open one that the wipe deletes next.
-   */
-  keepOpen?: boolean;
-}
-
 export interface SyncableItem<T = unknown> {
   id: string;
   payload: T;
@@ -87,6 +79,12 @@ export interface SyncAdapter<T = unknown> {
   /** Read one item by id. Returns `null` if absent. */
   get(id: string): Promise<SyncableItem<T> | null>;
 
+  /**
+   * Whether the app made `item` by itself and nobody has changed it since. A
+   * sign-in does not upload such an item into an account that has others.
+   */
+  isUntouched?(item: SyncableItem<T>): boolean;
+
   /** Settle what a push of `id` sends. Without it a push sends `get(id)`. */
   preparePush?(id: string): Promise<PushPlan<T>>;
 
@@ -109,7 +107,17 @@ export interface SyncAdapter<T = unknown> {
    * Remove an item locally without firing the change listener. Used by
    * the poller when it sees a remote tombstone newer than the local item.
    */
-  applyRemoteDelete(id: string, options?: RemoteDeleteOptions): Promise<void>;
+  applyRemoteDelete(id: string): Promise<void>;
+
+  /**
+   * Removes every item of this kind from this device, for a wipe. It also removes
+   * the ones that `list` leaves out, and rejects when one could stay. Without it,
+   * a wipe deletes what `list` returns.
+   */
+  wipe?(): Promise<void>;
+
+  /** After a wipe, removes the stored files that no item on this device names. */
+  removeUnusedFiles?(): Promise<void>;
 
   /**
    * Subscribe to local change events. Returns an unsubscribe function.

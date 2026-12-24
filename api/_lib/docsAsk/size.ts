@@ -1,8 +1,8 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import type { VercelRequest } from '@vercel/node';
-import { jpegSize } from '../agent/index.js';
+import { PICTURES_PER_QUESTION, jpegSize } from '../agent/index.js';
 import type { AskCorpus } from './corpus.js';
 import { MAX_PHOTO_TOKENS, photoTokens } from './photo.js';
+import { MAX_PICTURE_BASE64_CHARS } from './picture.js';
 import { SYSTEM_PROMPT } from './prompt.js';
 import type { Generation } from './traces.js';
 
@@ -28,10 +28,8 @@ export const MAX_COMPACT_BODY_BYTES = 4 * MAX_BODY_BYTES;
 /** An app ask or resume with a photo: the photo, and turns under MAX_BODY_BYTES. */
 export const MAX_PHOTO_BODY_BYTES = 3 * 1024 * 1024;
 
-export function bodyBytes(req: VercelRequest): number {
-  const declared = Number(req.headers['content-length'] ?? 0);
-  return Math.max(declared, Buffer.byteLength(JSON.stringify(req.body ?? null)));
-}
+/** An app resume may also carry its turn's pictures beside its photo. */
+const MAX_PICTURE_BYTES_SENT = PICTURES_PER_QUESTION * MAX_PICTURE_BASE64_CHARS;
 
 /**
  * Whether a body is past its cap. An app ask or resume may carry one photo,
@@ -39,11 +37,25 @@ export function bodyBytes(req: VercelRequest): number {
  */
 export function overBodyCap(bytes: number, body: unknown, op: unknown): boolean {
   if (op === 'compact') return bytes > MAX_COMPACT_BODY_BYTES;
-  const sent = body as { door?: unknown; photo?: { data?: unknown } } | null | undefined;
+  const sent = body as
+    | { door?: unknown; photo?: { data?: unknown }; pictures?: unknown }
+    | null
+    | undefined;
   if (sent?.door !== 'app') return bytes > MAX_BODY_BYTES;
   const photo = sent.photo?.data;
   const photoBytes = typeof photo === 'string' ? photo.length : 0;
-  return bytes > MAX_PHOTO_BODY_BYTES || bytes - photoBytes > MAX_BODY_BYTES;
+  // Pictures add room only up to what two pictures can take.
+  const pictures: readonly unknown[] = Array.isArray(sent.pictures) ? sent.pictures : [];
+  let pictureBytes = 0;
+  for (const picture of pictures) {
+    const data = (picture as { data?: unknown } | null)?.data;
+    if (typeof data === 'string') pictureBytes += data.length;
+  }
+  pictureBytes = Math.min(MAX_PICTURE_BYTES_SENT, pictureBytes);
+  return (
+    bytes - pictureBytes > MAX_PHOTO_BODY_BYTES ||
+    bytes - photoBytes - pictureBytes > MAX_BODY_BYTES
+  );
 }
 
 // English text runs about four bytes of JSON to a token; three keeps the
@@ -82,6 +94,16 @@ function counted(messages: readonly MessageParam[]): { messages: unknown[]; imag
           ...message,
           content: message.content.map((block) => {
             if (block.type === 'thinking') return { ...block, signature: '' };
+            if (block.type === 'tool_result' && Array.isArray(block.content)) {
+              return {
+                ...block,
+                content: block.content.map((inner) => {
+                  if (inner.type !== 'image') return inner;
+                  images += imageTokens(inner);
+                  return { type: 'image' };
+                }),
+              };
+            }
             if (block.type !== 'image') return block;
             images += imageTokens(block);
             return { type: 'image' };

@@ -25,7 +25,7 @@ import type { BinParams } from '@/shared/types/bin';
 import { hasAnyClickRail } from './lidClickRail';
 import { resolveLidInputs } from '@/shared/utils/lidInputs';
 import type { LidInputs } from '@/shared/utils/lidInputs';
-import { retentionInterfaceZ } from './retentionMagnetGeometry';
+import { lidBossFaceZ } from './lidConstants';
 
 /**
  * `BinParams` shaped so `resolveLidInputs` reads the tray's mating config.
@@ -66,12 +66,10 @@ function trayBottomParams(params: BinParams): BinParams {
  * must be lifted for Z=0 to remain the absolute bottom.
  *
  * `wallBottomZ` alone is not enough: click rails hang below the mating wall,
- * and leaving them out sinks the model 3.75mm under the print bed. Retention
- * bosses land ON that line rather than past it, so a magnetic joint's lowest
- * point is still the skirt — see `trayBottomSkirtDepth` in the shared
- * lid module for the deep-magnet exception it does not cover.
+ * and leaving them out sinks the model 3.75mm under the print bed. So do the
+ * bosses of a deep magnet, or of any magnet under a short height unit.
  */
-export function trayBottomSkirtDepth(inputs: LidInputs, floorAtBed = false): number {
+export function trayBottomSkirtDepth(inputs: LidInputs): number {
   // LID_FIT_CLEARANCE, not `inputs.fitClearance`: the magnetic relief is
   // XY-only, and `resolveLidInputs` derives `wallBottomZ` from the base value
   // for the same reason. Feeding the relieved value here would lift the seated
@@ -82,17 +80,21 @@ export function trayBottomSkirtDepth(inputs: LidInputs, floorAtBed = false): num
     inputs.cavityExtraMm,
     hasAnyClickRail(inputs.clickRails)
   );
-  return floorAtBed && inputs.retentionMagnets
-    ? Math.max(skirt, -retentionInterfaceZ(inputs))
-    : skirt;
+  return inputs.retentionMagnets ? Math.max(skirt, -lidBossFaceZ(inputs)) : skirt;
 }
 
 export function resolveTrayBottomInputs(params: BinParams): LidInputs {
+  const inputs = resolveLidInputs(trayBottomParams(params));
+  const floorAtBed = params.base.trayBottom?.floorAtBed ?? false;
   return {
-    ...resolveLidInputs(trayBottomParams(params)),
+    ...inputs,
     // A tray bottom prints floor-down on the bed, so its retention bosses stay on
     // the nominal interface plane rather than taking the lid-seat settle.
-    floorAtBed: params.base.trayBottom?.floorAtBed ?? false,
+    floorAtBed,
+    // The body's floor takes the place of a lid's plate and starts at Z=0, so
+    // bosses that end under a plate would not reach it. With the floor at the
+    // bed, they stand on that instead.
+    topThickness: floorAtBed ? inputs.topThickness : 0,
     // `computeDisabledRails` suppresses rails on sides where the COVERED bin's
     // features (label tabs, wall cutouts, handles) intrude into the lip zone.
     // A tray is a separate design from the bin it caps, so those features are

@@ -14,7 +14,8 @@ import { bridgeManager } from '@/shared/generation/bridge';
 import type { BinParams } from '@/features/bin-designer/types';
 import { LID_FIT_CLEARANCE, resolveLidCavityExtraMm } from '@/features/bin-designer/types';
 import { ISOMETRIC_DIRECTION, calculateIdealDistance } from './cameraFraming';
-import { THREE_COLORS } from '@/shared/hooks/useThemeEffect';
+import { FILL_LIGHT, KEY_LIGHT, SKY_LIGHT } from '@/shared/components/preview/previewLights';
+import { THREE_COLORS } from '@/shared/hooks/useThreeColors';
 import {
   binLipTopWorldZ,
   lidAnchorZ,
@@ -23,17 +24,15 @@ import { knifeRestGroupPosition } from '@/features/bin-designer/components/previ
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { planSlantSupport, resolveSlant, slantTopOffsetMm } from '@/shared/utils/slantPlan';
 import type { MeshData } from '@/shared/types/generation';
+import { DEFAULT_PREVIEW_COLOR } from '../hooks/usePreviewColor';
 
 /** Thumbnail size matching the main capture utility */
 const THUMBNAIL_SIZE = 384;
 
-/** Default preview color matching PreviewCanvas default */
-const DEFAULT_COLOR = '#d4d8dc';
-
 interface RegenerateOptions {
   /** AbortSignal to cancel the operation. */
   readonly signal?: AbortSignal;
-  /** Preview color override. Defaults to `DEFAULT_COLOR`. */
+  /** Preview color override. Defaults to `DEFAULT_PREVIEW_COLOR`. */
   readonly color?: string;
 }
 
@@ -68,7 +67,7 @@ async function renderThumbnail(
   params: BinParams,
   options: RegenerateOptions
 ): Promise<string | null> {
-  const { signal, color = DEFAULT_COLOR } = options;
+  const { signal, color = DEFAULT_PREVIEW_COLOR } = options;
   // three is loaded on demand: this offscreen renderer only runs during background
   // thumbnail regeneration (idle time), so three core stays out of the eager bundle.
   const THREE = await import('three');
@@ -276,17 +275,14 @@ async function renderThumbnail(
       document.documentElement.dataset.theme === 'light' ? THREE_COLORS.light : THREE_COLORS.dark;
     scene.background = new THREE.Color(palette.gradientTop);
 
-    // 3-point lighting matching PreviewCanvas
-    const hemiLight = new THREE.HemisphereLight('#ffffff', palette.groundBounce, 0.65);
-    scene.add(hemiLight);
-
-    const keyLight = new THREE.DirectionalLight('#fff8f0', 0.85);
-    keyLight.position.set(-50, 60, 80);
-    scene.add(keyLight);
-
-    const fillLight = new THREE.DirectionalLight('#e0e8ff', 0.15);
-    fillLight.position.set(40, -40, 30);
-    scene.add(fillLight);
+    scene.add(
+      new THREE.HemisphereLight(SKY_LIGHT.color, palette.groundBounce, SKY_LIGHT.intensity)
+    );
+    for (const { color: lightColor, intensity, position } of [KEY_LIGHT, FILL_LIGHT]) {
+      const light = new THREE.DirectionalLight(lightColor, intensity);
+      light.position.fromArray(position);
+      scene.add(light);
+    }
 
     // Bin mesh with PBR material matching BinMesh component
     const material = new THREE.MeshStandardMaterial({

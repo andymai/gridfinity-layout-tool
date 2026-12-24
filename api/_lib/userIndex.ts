@@ -2,7 +2,7 @@ import type { Redis } from 'ioredis';
 import {
   userIndexKey,
   userIndexUpdatedAtKey,
-  userTombstoneSweptAtKey,
+  userTombstoneSweepKey,
   type SyncItemKind,
 } from './redisKeys.js';
 
@@ -14,12 +14,24 @@ export type { SyncItemKind } from './redisKeys.js';
  *
  *   modifiedAt  — ms since epoch, the LWW comparison value
  *   sizeBytes   — payload size, used by quota math (excluded for tombstones)
- *   deletedAt   — present only for tombstones; tombstones live forever
+ *   deletedAt   — present only for tombstones; swept after TOMBSTONE_RETENTION_MS
  */
 export interface IndexEntry {
   modifiedAt: number;
   sizeBytes: number;
   deletedAt?: number;
+}
+
+/** {@link getIndex} for several kinds. */
+export async function getIndexes<K extends SyncItemKind>(
+  redis: Redis,
+  userId: string,
+  kinds: readonly K[]
+): Promise<Record<K, Record<string, IndexEntry>>> {
+  const entries = await Promise.all(
+    kinds.map(async (kind) => [kind, await getIndex(redis, userId, kind)] as const)
+  );
+  return Object.fromEntries(entries) as Record<K, Record<string, IndexEntry>>;
 }
 
 /**
@@ -52,12 +64,36 @@ export async function getEntry(
   return parseEntry(raw);
 }
 
+// The manifest answers 304 up to and including the time that a client has, so each
+// write has to leave a later one, whatever order writes land in.
+const RAISE_LUA = `
+local function raise(key, now)
+  local last = tonumber(redis.call("GET", key) or "0") or 0
+  redis.call("SET", key, string.format("%.0f", math.max(tonumber(now), last + 1)))
+end
+`;
+const RAISE_UPDATED_AT_LUA = `${RAISE_LUA}
+raise(KEYS[1], ARGV[1])
+return 1
+`;
+
+// An item can come back between the sweep's read and its delete.
+const DELETE_UNCHANGED_LUA = `
+for at = 1, #ARGV, 2 do
+  if redis.call('HGET', KEYS[1], ARGV[at]) == ARGV[at + 1] then
+    redis.call('HDEL', KEYS[1], ARGV[at])
+  end
+end
+return 1
+`;
+
 /**
  * Insert or replace an entry, atomically bumping `indexUpdatedAt` so
  * `/api/sync/manifest` can serve `If-Modified-Since` 304s without reading
- * the hash. Opportunistically sweeps tombstones past `TOMBSTONE_RETENTION_MS`,
- * but only every `SWEEP_INTERVAL_MS` — otherwise every write would HGETALL
- * the whole index just to discover there's nothing to clean up.
+ * the hash. Opportunistically sweeps the kind's tombstones past
+ * `TOMBSTONE_RETENTION_MS`, but at most once every `SWEEP_INTERVAL_SECONDS` —
+ * otherwise every write would HGETALL the index just to discover there's
+ * nothing to clean up.
  */
 export async function upsertEntry(
   redis: Redis,
@@ -67,18 +103,15 @@ export async function upsertEntry(
   entry: IndexEntry
 ): Promise<void> {
   const now = Date.now();
-  const dueForSweep = await shouldSweep(redis, userId, now);
-  const staleTombstoneIds = dueForSweep ? await findStaleTombstones(redis, userId, kind, now) : [];
+  const stale = (await reserveSweep(redis, userId, kind))
+    ? await findStaleTombstones(redis, userId, kind, now)
+    : [];
   const pipeline = redis.pipeline();
   pipeline.hset(userIndexKey(userId, kind), id, JSON.stringify(entry));
-  for (const staleId of staleTombstoneIds) {
-    if (staleId === id) continue;
-    pipeline.hdel(userIndexKey(userId, kind), staleId);
+  if (stale.length > 0) {
+    pipeline.eval(DELETE_UNCHANGED_LUA, 1, userIndexKey(userId, kind), ...stale.flat());
   }
-  pipeline.set(userIndexUpdatedAtKey(userId), String(now));
-  if (dueForSweep) {
-    pipeline.set(userTombstoneSweptAtKey(userId), String(now));
-  }
+  pipeline.eval(RAISE_UPDATED_AT_LUA, 1, userIndexUpdatedAtKey(userId), String(now));
   const run = pipeline.exec.bind(pipeline);
   const results = await run();
   if (results === null) throw new Error('userIndex pipeline failed: redis connection lost');
@@ -87,8 +120,7 @@ export async function upsertEntry(
   }
 }
 
-// The time must change with the entry, or each manifest poll answers 304 over the write.
-const UPSERT_IF_LUA = `
+const UPSERT_IF_LUA = `${RAISE_LUA}
 local raw = redis.call('HGET', KEYS[1], ARGV[1])
 if ARGV[2] == '' then
   if raw then return 0 end
@@ -100,7 +132,7 @@ else
   if stored.modifiedAt ~= tonumber(ARGV[2]) or deletedAt ~= tonumber(ARGV[3]) then return 0 end
 end
 redis.call('HSET', KEYS[1], ARGV[1], ARGV[4])
-redis.call('SET', KEYS[2], ARGV[5])
+raise(KEYS[2], ARGV[5])
 return 1
 `;
 
@@ -132,21 +164,40 @@ export async function upsertEntryIf(
   return wrote === 1;
 }
 
+/**
+ * Corrects the size in an entry, for `sync-admin`, which prints it as a shell
+ * command. KEYS: the index and its time. ARGV: the item's id, its size and the
+ * `modifiedAt` that the size was measured at. The time comes from Redis, as
+ * `date` gives no milliseconds on macOS.
+ */
+export const RESIZE_ENTRY_LUA = `${RAISE_LUA}
+local raw = redis.call("HGET", KEYS[1], ARGV[1])
+if not raw then return "absent" end
+local entry = cjson.decode(raw)
+if entry.modifiedAt ~= tonumber(ARGV[3]) then return "stale-modifiedAt" end
+entry.sizeBytes = tonumber(ARGV[2])
+redis.call("HSET", KEYS[1], ARGV[1], cjson.encode(entry))
+local time = redis.call("TIME")
+raise(KEYS[2], time[1] * 1000 + math.floor(time[2] / 1000))
+return "ok"
+`;
+
 // 90 days covers the longest legitimate offline propagation window for a
 // dormant device to still pick up deletes; beyond that the tombstone just
 // bloats every manifest poll.
 export const TOMBSTONE_RETENTION_MS = 90 * 24 * 60 * 60 * 1_000;
 
-// Sweep at most once per hour per user. Bounded growth between sweeps is
-// tiny (one tombstone per delete) and amortizes the HGETALL cost.
-const SWEEP_INTERVAL_MS = 60 * 60 * 1_000;
+// Bounded growth between sweeps is tiny (one tombstone per delete) and
+// amortizes the HGETALL cost.
+const SWEEP_INTERVAL_SECONDS = 60 * 60;
 
-async function shouldSweep(redis: Redis, userId: string, now: number): Promise<boolean> {
-  const raw = await redis.get(userTombstoneSweptAtKey(userId));
-  if (raw === null) return true;
-  const lastSweep = Number(raw);
-  if (!Number.isFinite(lastSweep)) return true;
-  return now - lastSweep >= SWEEP_INTERVAL_MS;
+/**
+ * Per kind: a write only sees the tombstones of its own, so one kind's sweep
+ * must not use up another's turn.
+ */
+async function reserveSweep(redis: Redis, userId: string, kind: SyncItemKind): Promise<boolean> {
+  const key = userTombstoneSweepKey(userId, kind);
+  return (await redis.set(key, '1', 'EX', SWEEP_INTERVAL_SECONDS, 'NX')) === 'OK';
 }
 
 async function findStaleTombstones(
@@ -154,15 +205,15 @@ async function findStaleTombstones(
   userId: string,
   kind: SyncItemKind,
   now: number
-): Promise<string[]> {
+): Promise<[id: string, encoded: string][]> {
   const raw = await redis.hgetall(userIndexKey(userId, kind));
-  const stale: string[] = [];
+  const stale: [id: string, encoded: string][] = [];
   for (const [id, encoded] of Object.entries(raw)) {
     // Substring check avoids JSON.parse on every live entry.
     if (!encoded.includes('"deletedAt"')) continue;
     const parsed = parseEntry(encoded);
     if (!parsed?.deletedAt) continue;
-    if (now - parsed.deletedAt > TOMBSTONE_RETENTION_MS) stale.push(id);
+    if (now - parsed.deletedAt > TOMBSTONE_RETENTION_MS) stale.push([id, encoded]);
   }
   return stale;
 }

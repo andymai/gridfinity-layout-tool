@@ -1,10 +1,16 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store/settings';
 import { useTranslation } from '@/i18n';
+import { wallCutoutsLock } from '@/features/bin-designer/utils/controlLocks';
+import {
+  DEFAULT_CUTOUT_HEIGHT,
+  DEFAULT_CUTOUT_SPAN,
+  turnOnWallCutouts,
+} from '@/features/bin-designer/utils/turnOn';
 import { getFeatureStatus } from '@/shared/constraints';
-import { isLidBlockedBySection } from '@/features/bin-designer/utils/lidCompatibility';
+import { isLidBlockedBySection } from '@/shared/utils/lidCompatibility';
 import type {
   BinParams,
   WallSide,
@@ -18,10 +24,7 @@ import { labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
 import type { SectionMeta } from '../types';
 
 const ALL_SIDES: readonly WallSide[] = ['front', 'back', 'left', 'right', 'interior'];
-const OUTER_SIDES: readonly WallSide[] = ['front', 'back', 'left', 'right'];
 const STEP = 5;
-const DEFAULT_SPAN = 70;
-const DEFAULT_HEIGHT = 50;
 /** Stepper granularity for the two corner radii, in mm. */
 const CORNER_STEP = 0.5;
 /**
@@ -63,10 +66,6 @@ export function useWallCutoutsSection() {
     }))
   );
 
-  // True once the user has made an explicit interior choice this session, so
-  // the auto-coupling below won't resurrect an interior they turned off.
-  const interiorUserSet = useRef(false);
-
   const featureStatus = getFeatureStatus(params, 'wallCutouts');
   const isUnavailable = !featureStatus.available;
 
@@ -83,42 +82,19 @@ export function useWallCutoutsSection() {
       updateWalls({ enabled: false });
       return;
     }
-    // Enabling on a multi-compartment bin: also cut the interior dividers so
-    // the opening carries through the bin instead of leaving full-height
-    // dividers behind notched outer walls. Skipped once the user
-    // has made an explicit interior choice, so turning it off stays off.
-    const hasDividers = params.compartments.cols > 1 || params.compartments.rows > 1;
-    if (hasDividers && !walls.interior.enabled && !interiorUserSet.current) {
-      const source = OUTER_SIDES.map((s) => walls[s]).find((c) => c.enabled);
-      updateWalls({
-        enabled: true,
-        interior: {
-          enabled: true,
-          width: source?.width ?? DEFAULT_SPAN,
-          depth: source?.depth ?? DEFAULT_HEIGHT,
-          alignment: source?.alignment ?? 'center',
-          offset: source?.offset ?? 0,
-          widthMm: source?.widthMm ?? null,
-          depthMm: source?.depthMm,
-        },
-      });
-      return;
-    }
-    updateWalls({ enabled: true });
-  }, [walls, updateWalls, params.compartments]);
+    turnOnWallCutouts(useDesignerStore.getState());
+  }, [walls.enabled, updateWalls]);
 
   const toggleSide = useCallback(
     (side: WallSide) => {
-      // An explicit interior toggle opts out of the auto-coupling above.
-      if (side === 'interior') interiorUserSet.current = true;
       const current = walls[side];
       if (current.enabled) {
         updateWallSide(side, DISABLED_WALL_CUTOUT);
       } else {
         // When linked, copy values from first active side; otherwise use defaults
         const fallback: Omit<WallCutout, 'enabled'> = {
-          width: DEFAULT_SPAN,
-          depth: DEFAULT_HEIGHT,
+          width: DEFAULT_CUTOUT_SPAN,
+          depth: DEFAULT_CUTOUT_HEIGHT,
           alignment: 'center',
           offset: 0,
           widthMm: null,
@@ -245,7 +221,7 @@ export function useWallCutoutsSection() {
     );
   }, [walls.enabled, activeSides.length, params.compartments.cols, params.compartments.rows]);
 
-  const disabledReason = featureStatus.reason ? t(featureStatus.reason) : undefined;
+  const disabledReason = wallCutoutsLock(params, t);
 
   // True when the user's wall-cutout config is blocking the click-lock
   // lid right now (lid is enabled but all four walls have cutouts → no

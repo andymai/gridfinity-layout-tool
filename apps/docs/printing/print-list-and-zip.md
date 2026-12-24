@@ -1,14 +1,13 @@
 ---
 title: The print list and ZIP export
-description: 'Count the bins of a layout, find ready-made models, and export all files in one ZIP.'
+description: 'Count the bins of a layout, print a paper plan, and export all files in one ZIP.'
 questions:
   - 'With 30 bins, is one 3MF project or STL files better for PrusaSlicer?'
   - 'Why does my ZIP hold 5 bin files when the layout has 18 bins?'
-  - 'My 8 × 2 bin is too long for my bed. Can I find a ready-made model?'
+  - 'Can I print a paper plan of my layout to take to the drawer?'
 sources:
   - src/shell/RightPanel/RightPanel.tsx
   - src/features/print-export/
-  - src/shared/components/STLSearchDropdown/
   - src/shell/layoutExport/
   - src/shell/Header/Header.tsx
 ---
@@ -31,25 +30,17 @@ The <Ui k="rightPanel.binList" /> in the right panel of the layout editor is you
 
 Bins share a row when they have the same size, height, label, category and linked design. A bin that extends into the drawer margin gets its own row.
 
-Click a row to select those bins on the grid. A row that needs a split shows an arrow. Click it to see how the bin divides into pieces. A bin whose design turns off <Ui k="binDesigner.splitToFitBed" /> counts as one piece, and its row shows <Ui k="grid.exceedsPrintSizeWhole" />. The row of a slanted bin that is too large for the bed shows the same text.
+Click a row to select those bins on the grid. To use the keyboard, press Tab to go to a row, then press Enter. A row that needs a split shows an arrow. Click it to see how the bin divides into pieces. A bin whose design turns off <Ui k="binDesigner.splitToFitBed" /> counts as one piece, and its row shows <Ui k="grid.exceedsPrintSizeWhole" />. The row of a slanted bin that is too large for the bed shows the same text.
 
 <Screenshot id="printing-print-list-split-row" alt="The bin list with the Pcs column. The 6 by 1 Screwdrivers row is open below its arrow and shows its two 3 by 1 pieces." spec="Layout editor with a 6 by 4 drawer on a 180 mm print bed and ten bins, one of them 6 by 1. Click the 6 by 1 row in the Bin list, then press Escape to clear the selection. Crop to the bin list." />
 
 A row can also show the number of label plates for the bins, or the warning <Ui k="print.row.blankLabelTabs" />. That warning means the label tabs will print with no text.
 
-Below the list you'll find the <Ui k="settings.nozzleSize" /> and a summary. The summary shows the print time, the cost, and the number of bins and pieces. It also shows the filament, and how much of a 1 kg spool you'll use. See [Filament and time estimates](./estimates).
+Below the list you'll find the <Ui k="settings.nozzleSize" /> and a summary. The summary shows the print time, the cost, and the number of bins and pieces. It also shows the filament, and how much of a 1 kg spool you'll use. When you need more than one spool, it shows the number of spools, rounded up to the next tenth. See [Filament and time estimates](./estimates).
 
-Want the list in a spreadsheet? Click the copy button in the list header. It copies the list as TSV.
+Want the list in a spreadsheet? Click <Ui k="rightPanel.copyForSpreadsheet" /> (the copy icon in the list header), then paste. Each value goes into its own cell.
 
 <Screenshot id="printing-print-list" alt="The bin list in the right panel with four rows and the summary below them." spec="Layout editor with a 6 by 4 drawer and about ten bins of three sizes, one bin larger than the print bed. Right panel with the Bin list expanded, the Pcs column visible, and the summary at the bottom. Crop to the right panel." />
-
-## Find ready-made models
-
-Would you rather print a model that someone else made? Select a bin on the grid, then click <Ui k="stlSearch.findSTL" /> in the bin inspector. It searches model sites for a Gridfinity bin of that size. For a bin that is too large for your bed, it searches for split bin generators.
-
-By default it searches Printables and MakerWorld. To change the sites, open Settings and go to <Ui k="settings.tabs.integrations" />.
-
-<Screenshot id="printing-print-list-find-models" alt="In the bin inspector of a 4 by 2 bin, Find STL is clicked. A menu opens with Printables and MakerWorld." spec="Layout editor, Workbench sample, the Screwdrivers bin selected. Close-up of the bin inspector around Find STL: click it." />
 
 ## Print a paper copy
 
@@ -103,10 +94,10 @@ my-drawer.zip
 - **manifest.txt** lists each bin file with its design, size, quantity and estimate. It also lists the bins that the export skipped.
 - **bins/** has one file for each design, not one for each bin. Print each file as many times as the manifest says. In STL, the lid, dividers and other parts are separate files. In STEP, they are in the same file as the bin.
 - A bin that is too large for the bed gets its own folder, with one file for each piece. A bin whose design turns off <Ui k="binDesigner.splitToFitBed" /> stays one file.
-- **labels/** has the swappable label plates, packed onto sheets of your bed size. To export the plates of one bin, see [Export the plates](../designer/label-plates#export-the-plates).
+- **labels/** has the swappable label plates, packed onto sheets of your bed size. Designs with the same text style share sheets, and each design keeps its own text size. In a 3MF export, the plate colors must match too. When two or more designs have plates, the Export window shows <Ui k="layoutExport.labelSheets.perDesign" />. Select it to print each design on its own sheets. To export the plates of one bin, see [Export the plates](../designer/label-plates#export-the-plates).
 - **baseplate/** has the plate files, the print guide and the assembly map. See [Split for your print bed](../baseplates/splitting).
 
-Two bins of one design can need different files. A bin that extends into the drawer margin gets a name that ends in its grid position, such as `_pos2-0`. The manifest lists where each of those files goes. A bin that prints its layout label gets that label in its file name. If two files get the same name, the second one ends in `-2`.
+Two bins of one design can need different files. A bin gets a name that ends in its grid position, such as `_pos2-0`, when it extends into the drawer margin, has its own slant, or stands turned on a grid that is not square. The manifest lists where each of those files goes. A bin that prints its layout label gets that label in its file name. If two files get the same name, the second one ends in `-2`.
 
 ### A 3MF export is one project file
 

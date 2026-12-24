@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { cutoutScreen, formatCutoutScreen } from './cutoutScreen';
+import { formatRaisedShapes, raisedShapesData } from './raisedShapes';
 
 /**
  * The app door's read of the pockets on the open design's floor: what the
@@ -98,6 +100,25 @@ const pocket = z
       .enum(['chamfer', 'round'])
       .optional()
       .describe('The form of the top edge, given with chamferWidth.'),
+    labelMode: z
+      .literal('socket')
+      .optional()
+      .describe(
+        'Given when the label type is socket: the label goes on a plate in a socket beside the pocket, or one socket beside a whole repeat, which the bin cuts also for an empty label.'
+      ),
+    plateText: z
+      .string()
+      .max(CUTOUT_READER_LIMITS.LABEL)
+      .optional()
+      .describe(
+        "Given on each copy of a repeat with a socket: the text of the one shared plate, which is the repeat's own label and not the label of a copy."
+      ),
+    socketSkipped: z
+      .enum(['centerAnchor', 'noRoom', 'tooShallow', 'capped'])
+      .optional()
+      .describe(
+        'Given with labelMode socket when the bin cuts no socket: centerAnchor (the label sits on the pocket), noRoom (no plate width fits beside it), tooShallow (too little plastic under the top) or capped (past the most sockets in a bin).'
+      ),
     cradle: z
       .literal(true)
       .optional()
@@ -148,7 +169,9 @@ const pocket = z
       .number()
       .min(-90)
       .max(90)
-      .describe('The tilt of a leaning pocket, in degrees; its depth runs along the tilt.'),
+      .describe(
+        'The tilt of a leaning pocket, in degrees; its cut depth runs along the tilt. It tilts along its depth side (y before its turn), never along its width, and a positive tilt moves its floor toward +y.'
+      ),
     taper: z
       .number()
       .min(-1)
@@ -215,6 +238,10 @@ export const readMyCutoutsData = z
      * bin, or a bin that is not solid, which cuts no pockets.
      */
     missing: z.enum(['notOpen', 'notBin', 'notSolid']).nullable(),
+    // Only while the cutout editor shows the floor. The MCP server has no screen.
+    screen: cutoutScreen.optional(),
+    // Absent for a bin that neither stands raised shapes nor stores any.
+    raised: raisedShapesData.optional(),
   })
   .strict();
 export type ReadMyCutoutsData = z.infer<typeof readMyCutoutsData>;
@@ -293,6 +320,24 @@ function trapezoidSize(p: PocketSummary, taper: number): string {
   return `${n(top)} mm wide at its top end (toward +y before any turn) and ${n(bottom)} mm at its bottom end, ${n(p.depth)} mm long (taper ${n(taper)})`;
 }
 
+const SKIPPED: Record<NonNullable<PocketSummary['socketSkipped']>, string> = {
+  centerAnchor: 'the label sits on the pocket',
+  noRoom: 'no plate width fits beside it',
+  tooShallow: 'too little plastic under the top',
+  capped: 'past the most sockets in a bin',
+};
+
+const socketOf = (p: PocketSummary): string => {
+  if (p.uncut !== null) return 'label type socket (labelMode socket)';
+  if (p.socketSkipped !== undefined) {
+    return `label type socket (labelMode socket), but the bin cuts no socket: ${SKIPPED[p.socketSkipped]}`;
+  }
+  // The plan cuts one socket beside the box of all the copies.
+  if (p.repeat === null) return 'with a socket for a label plate (labelMode socket)';
+  const plate = p.plateText === undefined || p.plateText === '' ? 'no text' : quote(p.plateText);
+  return `with one socket for a label plate beside the whole repeat, which all its copies share, and the plate shows ${plate} (labelMode socket)`;
+};
+
 export function formatPocketLine(p: PocketSummary): string {
   const round = p.shape === 'circle';
   const size =
@@ -307,12 +352,15 @@ export function formatPocketLine(p: PocketSummary): string {
     `${p.shape}${p.sides === undefined ? '' : ` of ${p.sides} sides`}${p.label === '' ? '' : ` ${quote(p.label)}`}`,
     `${size} at x ${n(p.x)}, y ${n(p.y)}`,
     p.rotation === 0 ? '' : `turned ${n(p.rotation)}°`,
-    p.leanDeg === 0 ? '' : `leaning ${n(p.leanDeg)}°, with its depth along the lean`,
+    p.leanDeg === 0
+      ? ''
+      : `leaning ${n(p.leanDeg)}° along its depth side, with its cut depth along the lean`,
     fitOf(p),
     p.cornerRadius ? `corners rounded ${n(p.cornerRadius)} mm` : '',
     p.chamferWidth
       ? `top edge ${p.entryProfile === 'round' ? 'rounded' : 'beveled'} ${n(p.chamferWidth)} mm`
       : '',
+    p.labelMode === 'socket' ? socketOf(p) : '',
     p.cradle ? 'a cradle, with an arc for a floor' : '',
     p.scoop ? `floor scooped ${n(p.scoop)} mm` : '',
     ...(p.openSides ?? []).map(
@@ -348,7 +396,10 @@ export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
   const cut = data.cutouts;
   if (cut === null) {
     if (data.missing === 'notSolid') {
-      return `${FRAME}\nThe open design is not a solid bin, so its floor cuts no pockets. Only a solid bin has pockets. To add them, call propose_design_changes with style solid in set and the pockets in pockets, so the reader applies both from one card.`;
+      return [
+        `${FRAME}\nThe open design is not a solid bin, so its floor cuts no pockets. Only a solid bin has pockets. To add them, call propose_design_changes with style solid in set and the pockets in pockets, so the reader applies both from one card.`,
+        ...formatRaisedShapes(data.raised),
+      ].join('\n');
     }
     return data.missing === 'notBin'
       ? `${FRAME}\nThe open design is not a parametric bin (for example a tool rack, an imported model or an assembly), so it has no pockets to read.`
@@ -363,5 +414,7 @@ export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
     const shown = cut.pockets.length < cut.total ? ` (the first ${cut.pockets.length})` : '';
     lines.push(`${plural(cut.total)}${shown}:`, ...cut.pockets.map(formatPocketLine));
   }
+  lines.push(...formatRaisedShapes(data.raised));
+  if (data.screen) lines.push(...formatCutoutScreen(data.screen));
   return lines.join('\n');
 }

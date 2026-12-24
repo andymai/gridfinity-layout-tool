@@ -583,9 +583,7 @@ describe('parseReportBody', () => {
 });
 
 describe('report reason union', () => {
-  it('matches the detail view radio options and the exhaustiveness registry', () => {
-    // Mirrors scripts/check-union-exhaustiveness.sh's CommunityReportReason
-    // entry; update both together.
+  it('matches the detail view radio options', () => {
     expect(COMMUNITY_REPORT_REASONS).toEqual(['inappropriate', 'spam', 'broken', 'stolen']);
     expect(COMMUNITY_REPORT_NOTE_MAX_LENGTH).toBe(500);
   });

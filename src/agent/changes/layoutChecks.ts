@@ -13,7 +13,7 @@ import type { CheckCode, CheckFinding, MemberedFinding } from '@/agent/contract'
 
 const NAME_MAX = 48;
 
-function finding(
+export function finding(
   code: CheckCode,
   severity: CheckFinding['severity'],
   bins: readonly Bin[],
@@ -131,8 +131,7 @@ function overBed(
         // A slanted bin has no overhang: an overhang keeps the bin upright.
         overhang: slant
           ? leanOverhang(slant)
-          : (resolveBinOverhang(bin, layout.drawer, layout.baseplateParams, facts?.kind) ??
-            facts?.overhang),
+          : (resolveBinOverhang(bin, layout, facts?.kind) ?? facts?.overhang),
         // The export never cuts a slanted bin into pieces.
         splitToFitBed: facts?.keptWhole !== true && slant === null,
       },

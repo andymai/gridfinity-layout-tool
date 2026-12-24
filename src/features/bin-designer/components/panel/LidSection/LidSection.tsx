@@ -35,7 +35,7 @@ import {
   LID_ISSUES_WITHOUT_DETAIL,
   type LidCompatibilityId,
   type LidCompatibilityIssue,
-} from '@/features/bin-designer/utils/lidCompatibility';
+} from '@/shared/utils/lidCompatibility';
 import { LID_RAIL_SIDES, LID_ATTACHMENTS } from '@/features/bin-designer/types';
 import type { useTranslation } from '@/i18n';
 import { formatMagnetDiameter } from '@/shared/utils/magnetDiameter';
@@ -312,7 +312,7 @@ export function LidSection() {
                 variant="secondary"
                 size="sm"
                 className="w-full flex-1"
-                disabled={!state.cutouts.allowed}
+                disabled={state.cutouts.lock !== undefined}
                 onClick={handlers.openLidCutoutEditor}
               >
                 {state.cutouts.count > 0
@@ -323,12 +323,10 @@ export function LidSection() {
                 <p>{t('binDesigner.lid.editCutoutsHint')}</p>
               </InfoDot>
             </div>
-            {!state.cutouts.allowed && (
-              <Hint info={t('binDesigner.lid.editCutoutsBlockedDetail')}>
-                {t('binDesigner.lid.editCutoutsBlocked')}
-              </Hint>
+            {state.cutouts.lock !== undefined && (
+              <Hint info={t('binDesigner.lid.editCutoutsBlockedDetail')}>{state.cutouts.lock}</Hint>
             )}
-            {state.cutouts.allowed && state.cutouts.atCapacity && (
+            {state.cutouts.lock === undefined && state.cutouts.atCapacity && (
               <Hint>{t('binDesigner.lid.editCutoutsFull', { max: state.cutouts.max })}</Hint>
             )}
           </div>

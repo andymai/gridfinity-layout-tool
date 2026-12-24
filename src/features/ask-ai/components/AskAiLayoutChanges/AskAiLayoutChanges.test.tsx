@@ -7,7 +7,12 @@ import {
   keptWholeDesigns,
   registerKeptWholeDesigns,
 } from '@/shared/hooks/useLinkedDesignsKeptWhole';
-import { createShapedTestLayout, createTestLayout, resetAllStores } from '@/test/testUtils';
+import {
+  createShapedTestLayout,
+  createTestBin,
+  createTestLayout,
+  resetAllStores,
+} from '@/test/testUtils';
 import type { LayoutChangeCheck } from '../../adapter';
 import type { ChangeCallData } from '../../utils/browserCalls';
 import { AskAiLayoutChanges } from './AskAiLayoutChanges';
@@ -181,6 +186,124 @@ describe('AskAiLayoutChanges', () => {
     expect(screen.getByText('Grid shift Y: 0 mm')).toBeInTheDocument();
     expect(screen.getByText('1 bin to the stash')).toBeInTheDocument();
     expect(screen.getByText('Glue')).toBeInTheDocument();
+  });
+
+  it('shows a drawer shape with its size, the drawer that it records and the bins that it stashes', () => {
+    const layout = createTestLayout({
+      bins: [createTestBin({ id: binId('glue'), x: gridUnits(4), y: gridUnits(2), label: 'Glue' })],
+    });
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        drawer: { ...layout.drawer, width: gridUnits(6), depth: gridUnits(4) },
+      },
+    });
+    const points = [
+      { x: 0, y: 0 },
+      { x: 260, y: 0 },
+      { x: 260, y: 84 },
+      { x: 160, y: 84 },
+      { x: 160, y: 170 },
+      { x: 0, y: 170 },
+    ];
+    const shape = {
+      ...addBin('desk'),
+      data: {
+        input: { summary: 'Shape the drawer', ops: [{ op: 'setDrawerOutline', points }] },
+        layoutId: 'desk',
+      },
+    };
+    const { container } = render(<AskAiLayoutChanges call={shape} previewing />);
+    expect(screen.getByText('Custom drawer shape')).toBeInTheDocument();
+    expect(screen.getByText('260 × 170 mm')).toBeInTheDocument();
+    expect(screen.getByText('Records the measured drawer as 260 × 170 mm')).toBeInTheDocument();
+    expect(screen.getByText('1 bin to the stash')).toBeInTheDocument();
+    expect(container.querySelector('[data-drawer-shape]')).not.toBeNull();
+  });
+
+  it('shows a move of the half column and the half row with the sidebar button titles', () => {
+    const layout = createTestLayout();
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        drawer: { ...layout.drawer, width: gridUnits(6.5), depth: gridUnits(4.5) },
+      },
+    });
+    const call = addBin('desk');
+    const half = {
+      ...call,
+      data: {
+        input: {
+          summary: 'Half units on the left and front',
+          ops: [{ op: 'setHalfUnitEdge', column: 'left', row: 'front' }],
+        },
+        layoutId: 'desk',
+      },
+    };
+    render(<AskAiLayoutChanges call={half} previewing />);
+    expect(screen.getByText('Place half-unit column on the left')).toBeInTheDocument();
+    expect(screen.getByText('Place half-unit row at the bottom')).toBeInTheDocument();
+  });
+
+  it('shows a set that only sets the print bed, with its size', () => {
+    const call = addBin('desk');
+    const bed = {
+      ...call,
+      data: {
+        input: { summary: 'Print bed', ops: [{ op: 'setPrintBed', width: 180, depth: 200 }] },
+        layoutId: 'desk',
+      },
+    };
+    render(<AskAiLayoutChanges call={bed} previewing />);
+    expect(screen.getByText('Print bed')).toBeInTheDocument();
+    expect(screen.getByText('180 × 200 mm')).toBeInTheDocument();
+  });
+
+  it('shows a set that only turns on Low-profile base, with the room that each bin gains', () => {
+    const call = addBin('desk');
+    const low = {
+      ...call,
+      data: {
+        input: { summary: 'Low profile', ops: [{ op: 'setLowProfileBase', enabled: true }] },
+        layoutId: 'desk',
+      },
+    };
+    render(<AskAiLayoutChanges call={low} previewing />);
+    expect(screen.getByText('Low-profile base')).toBeInTheDocument();
+    expect(screen.getByText('On')).toBeInTheDocument();
+    expect(screen.getByText(/Bins get 1.1mm more room inside/)).toBeInTheDocument();
+    expect(screen.queryByText(/The grid shows/)).toBeNull();
+  });
+
+  it('shows Low-profile base turning off, with no promise of more room', () => {
+    useLayoutStore.setState({ layout: createTestLayout({ lowProfileBase: true }) });
+    const call = addBin('desk');
+    const off = {
+      ...call,
+      data: {
+        input: { summary: 'Standard base', ops: [{ op: 'setLowProfileBase', enabled: false }] },
+        layoutId: 'desk',
+      },
+    };
+    render(<AskAiLayoutChanges call={off} previewing />);
+    expect(screen.getByText('Low-profile base')).toBeInTheDocument();
+    expect(screen.getByText('Off')).toBeInTheDocument();
+    expect(screen.queryByText(/more room inside/)).toBeNull();
+  });
+
+  it('keys no bin as changed when the change moves no bin', () => {
+    const call = addBin('desk');
+    const low = {
+      ...call,
+      data: {
+        input: { summary: 'Low-profile base', ops: [{ op: 'setLowProfileBase', enabled: true }] },
+        layoutId: 'desk',
+      },
+    };
+    render(<AskAiLayoutChanges call={low} previewing={false} />);
+    expect(screen.getByRole('img', { name: 'The layout after the changes' })).toBeInTheDocument();
+    expect(screen.queryByText('Changed')).toBeNull();
+    expect(screen.queryByText('New')).toBeNull();
   });
 
   it('lists the findings of the proposed layout, problems first, and marks the added ones', () => {

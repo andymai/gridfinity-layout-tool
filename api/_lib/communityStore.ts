@@ -49,7 +49,7 @@ export interface CommunityDesignMetrics {
 
 /**
  * MIRROR: outer-dimension math matches `binDimensions` in
- * `src/features/bin-designer/utils/binDimensions.ts` (api/ cannot import from
+ * `src/shared/utils/binDimensions.ts` (api/ cannot import from
  * src/); the pitch/height defaults and tolerance mirror `GRIDFINITY_SPEC` in
  * `src/shared/printSettings/gridfinityGeometry.ts`. Update both sides together.
  */
@@ -256,6 +256,8 @@ export interface CommunityCardMetadata {
    *  record so a retried DELETE can clean the parent's children set after
    *  the blob is already gone. */
   parentId: string;
+  /** Duplicated like `parentId`, for the credit on the root. Absent on cards written before it. */
+  rootId?: string;
   featured: boolean;
   createdAt: number;
   updatedAt: number;
@@ -311,6 +313,7 @@ export async function writeCommunityCard(redis: Redis, card: CommunityCardMetada
     thumbnailUrl: card.thumbnailUrl,
     isRemix: card.isRemix ? '1' : '0',
     parentId: card.parentId,
+    rootId: card.rootId ?? '',
     featured: card.featured ? '1' : '0',
     createdAt: String(card.createdAt),
     updatedAt: String(card.updatedAt),
@@ -503,32 +506,48 @@ export async function isModeratedContent(redis: Redis, contentHash: string): Pro
 }
 
 /**
- * Move a remix's credit on its parent and root by `delta` (+1 on publish, -1
- * when the remix is deleted/unpublished). The counter is HINCRBY'd on the card
- * hash and clamped at zero; the `remixes` sort index is rescored only for a
- * still-live design, because a plain ZADD would otherwise resurrect a
- * hidden/removed parent into the gallery. A parent whose hash no longer exists
- * (deleted) is skipped, matching the export-credit guard.
- *
- * parentId === rootId (a direct remix of the root) credits once, not twice.
+ * Moves the remix count on a card by `delta`, clamped at zero, and rescores the
+ * `remixes` index. Only a live design is rescored, because a plain ZADD would
+ * put a hidden or removed one back in the gallery. A card that is gone is left
+ * alone: HINCRBY would bring it back with nothing but `remixes` in it.
  */
-export async function adjustRemixCredit(
+export const CREDIT_REMIX_LUA = `
+local function creditRemix(card, index, id, delta)
+  if redis.call('EXISTS', card) == 0 then return end
+  local remixes = redis.call('HINCRBY', card, 'remixes', delta)
+  if remixes < 0 then
+    redis.call('HSET', card, 'remixes', 0)
+    remixes = 0
+  end
+  if redis.call('HGET', card, 'status') == 'live' then
+    redis.call('ZADD', index, remixes, id)
+  end
+end`;
+
+const ADD_REMIX_CREDIT_LUA = `${CREDIT_REMIX_LUA}
+creditRemix(KEYS[1], KEYS[2], ARGV[1], 1)`;
+
+/** The designs that a remix credits. A direct remix of the root credits it once, not twice. */
+export function creditedByRemix(parentId: string, rootId: string): string[] {
+  return rootId === parentId ? [parentId] : [parentId, rootId];
+}
+
+interface RemixCreditRedis extends Redis {
+  communityRemixCredit(designKey: string, indexKey: string, designId: string): Promise<null>;
+}
+
+/** Credit a published remix to its parent and root. Deleting the remix takes the credit back. */
+export async function addRemixCredit(
   redis: Redis,
   parentId: string,
-  rootId: string,
-  delta: number
+  rootId: string
 ): Promise<void> {
-  const ids = rootId === parentId ? [parentId] : [parentId, rootId];
-  for (const id of ids) {
-    if ((await redis.exists(communityDesignKey(id))) !== 1) continue;
-    let next = await redis.hincrby(communityDesignKey(id), 'remixes', delta);
-    if (next < 0) {
-      await redis.hset(communityDesignKey(id), { remixes: '0' });
-      next = 0;
-    }
-    if ((await redis.hget(communityDesignKey(id), 'status')) === 'live') {
-      await redis.zadd(communityIndexKey('remixes'), next, id);
-    }
+  const client = redis as RemixCreditRedis;
+  if (typeof client.communityRemixCredit !== 'function') {
+    client.defineCommand('communityRemixCredit', { numberOfKeys: 2, lua: ADD_REMIX_CREDIT_LUA });
+  }
+  for (const id of creditedByRemix(parentId, rootId)) {
+    await client.communityRemixCredit(communityDesignKey(id), communityIndexKey('remixes'), id);
   }
 }
 

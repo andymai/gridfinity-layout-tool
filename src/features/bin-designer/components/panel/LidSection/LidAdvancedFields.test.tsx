@@ -4,6 +4,7 @@ import { LidAdvancedFields } from './LidAdvancedFields';
 import { useLidSection } from './useLidSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
+import { resetAllStores } from '@/test/testUtils';
 
 function Harness() {
   const { state, handlers, t } = useLidSection();
@@ -148,6 +149,110 @@ describe('LidAdvancedFields', () => {
       expect(useDesignerStore.getState().params.lid.retentionMagnet.diameter).toBe(
         DEFAULT_BIN_PARAMS.lid.retentionMagnet.diameter
       );
+    });
+  });
+
+  describe('lid fit clearance', () => {
+    const ARIA = 'Lid fit clearance per side in millimeters';
+
+    beforeEach(() => {
+      resetAllStores();
+      useDesignerStore.setState(useDesignerStore.getInitialState());
+    });
+
+    afterEach(() => {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    });
+
+    function openFields(): void {
+      render(<Harness />);
+      fireEvent.click(screen.getByRole('button', { name: /fine tuning/i }));
+    }
+
+    it.each(['magnetic', 'hinge'] as const)(
+      'shows the control at 0 mm on a %s lid',
+      (attachment) => {
+        seed({ attachment });
+        openFields();
+        const field = screen.getByLabelText(ARIA);
+        expect(field).toHaveValue(0);
+        expect(field).toHaveAttribute('min', '0');
+        expect(field).toHaveAttribute('max', '0.3');
+        expect(field).toHaveAttribute('step', '0.05');
+      }
+    );
+
+    it.each(['friction', 'clickRails', 'slide'] as const)(
+      'hides the control on a %s lid',
+      (attachment) => {
+        seed({ attachment, mateClearanceMm: 0.2 });
+        openFields();
+        expect(screen.queryByLabelText(ARIA)).toBeNull();
+      }
+    );
+
+    it('stores the value, regenerates, leaves hinge fit alone, and undoes', () => {
+      seed({ attachment: 'hinge' });
+      openFields();
+      const epoch = useDesignerStore.getState().generation.epoch;
+      const field = screen.getByLabelText(ARIA);
+      fireEvent.change(field, { target: { value: '0.15' } });
+      fireEvent.blur(field);
+
+      const { params, generation } = useDesignerStore.getState();
+      expect(params.lid.mateClearanceMm).toBe(0.15);
+      expect(params.lid.hinge).toBeUndefined();
+      expect(generation.epoch).toBeGreaterThan(epoch);
+
+      act(() => {
+        useDesignerStore.getState().undo();
+      });
+      expect(useDesignerStore.getState().params.lid.mateClearanceMm).toBeUndefined();
+    });
+
+    it('clamps to 0.30 mm and drops the key at 0', () => {
+      seed({ attachment: 'magnetic' });
+      openFields();
+      const field = screen.getByLabelText(ARIA);
+      fireEvent.change(field, { target: { value: '0.5' } });
+      fireEvent.blur(field);
+      expect(useDesignerStore.getState().params.lid.mateClearanceMm).toBe(0.3);
+
+      fireEvent.change(field, { target: { value: '0' } });
+      fireEvent.blur(field);
+      expect(useDesignerStore.getState().params.lid.mateClearanceMm).toBeUndefined();
+    });
+
+    it('shows the snapped value when a typed entry snaps back to the stored one', () => {
+      seed({ attachment: 'magnetic', mateClearanceMm: 0.1 });
+      openFields();
+      const field = screen.getByLabelText(ARIA);
+      fireEvent.change(field, { target: { value: '0.12' } });
+      fireEvent.blur(field);
+      expect(useDesignerStore.getState().params.lid.mateClearanceMm).toBe(0.1);
+      expect(field).toHaveValue(0.1);
+    });
+
+    it('shows the clamped value when a typed entry above the max meets a stored max', () => {
+      seed({ attachment: 'hinge', mateClearanceMm: 0.3 });
+      openFields();
+      const field = screen.getByLabelText(ARIA);
+      fireEvent.change(field, { target: { value: '0.9' } });
+      fireEvent.blur(field);
+      expect(useDesignerStore.getState().params.lid.mateClearanceMm).toBe(0.3);
+      expect(field).toHaveValue(0.3);
+    });
+
+    it('steps by 0.05 mm without float noise', () => {
+      vi.useFakeTimers();
+      seed({ attachment: 'magnetic', mateClearanceMm: 0.1 });
+      openFields();
+      fireEvent.click(screen.getByRole('button', { name: `Increase ${ARIA}` }));
+      act(() => {
+        vi.runOnlyPendingTimers();
+      });
+      expect(useDesignerStore.getState().params.lid.mateClearanceMm).toBe(0.15);
     });
   });
 });

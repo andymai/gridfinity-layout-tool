@@ -7,6 +7,7 @@ import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { KEEP_IN_VIEW } from '../../hooks/useChatScroll';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
+import * as changeOutcomes from '../../utils/changeOutcomes';
 import { AskAiRequestCard } from './AskAiRequestCard';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
 import { useSettingsStore } from '@/core/store';
@@ -52,6 +53,46 @@ describe('AskAiRequestCard', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(onAnswer).toHaveBeenCalledWith({ reads: false });
+  });
+
+  it('counts a change card that is on screen, and not a read or an answered change', () => {
+    const shown = vi.spyOn(changeOutcomes, 'changeShown').mockReturnValue();
+    const call = { title: 'x', preview: null, data: null, unavailable: false };
+    render(
+      <AskAiRequestCard
+        request={request([
+          { ...call, id: 'read' },
+          { ...call, id: 'refused', kind: 'change', settled: { outcome: 'refused' } },
+          { ...call, id: 'change', kind: 'change' },
+          { ...call, id: 'blocked', kind: 'change', unavailable: true },
+        ])}
+        onAnswer={vi.fn()}
+      />
+    );
+    expect(shown.mock.calls).toEqual([['change'], ['blocked']]);
+    shown.mockRestore();
+  });
+
+  it('shows the picture that a read shares, beside its text', () => {
+    render(
+      <AskAiRequestCard
+        request={request([
+          {
+            id: 'p',
+            title: 'A picture of the 3D preview of “Tray”',
+            preview: 'The picture shows the 3D preview.',
+            data: {},
+            unavailable: false,
+            picture: '/9j/AAAA',
+          },
+        ])}
+        onAnswer={vi.fn()}
+      />
+    );
+    const picture = screen.getByRole('img', { name: 'A picture of the 3D preview of “Tray”' });
+    expect(picture).toHaveAttribute('src', 'data:image/jpeg;base64,/9j/AAAA');
+    expect(picture.closest('details')).not.toBeNull();
+    expect(screen.getByText('The picture shows the 3D preview.')).toBeInTheDocument();
   });
 
   it('reads without a card for the rest of the chat, or always, as the reader chose', () => {
@@ -201,6 +242,40 @@ describe('AskAiRequestCard', () => {
     ).toBeInTheDocument();
   });
 
+  it('links a baseplate setting to its control only on the page of its own layout', () => {
+    const plate = request([
+      {
+        id: 'b',
+        kind: 'change',
+        title: 'Add magnets',
+        preview: null,
+        data: {
+          tool: 'baseplate',
+          input: {},
+          layoutId: 'desk',
+          changes: [{ path: 'magnetHoles', from: false, to: true }],
+          params: {},
+        },
+        unavailable: false,
+      },
+    ]);
+    const links = {
+      showMe: { showMe: (label: string) => label === 'Magnet holes', title: 'Show this control' },
+      onShowMe: vi.fn(),
+    };
+    const card = (mode: 'baseplate' | 'layout') => (
+      <AskAiRequestCard request={plate} onAnswer={vi.fn()} toolMode={mode} links={links} />
+    );
+    const linked = (): HTMLElement | null => screen.queryByRole('button', { name: /Magnet holes/ });
+    const { rerender } = render(card('baseplate'));
+    expect(linked()).toBeInTheDocument();
+    rerender(card('layout'));
+    expect(linked()).not.toBeInTheDocument();
+    act(() => useLayoutStore.setState({ activeLayoutId: layoutId('shed') }));
+    rerender(card('baseplate'));
+    expect(linked()).not.toBeInTheDocument();
+  });
+
   it('lists design changes by designer page, and applies them only in the bin designer', () => {
     const design = request([
       {
@@ -236,6 +311,57 @@ describe('AskAiRequestCard', () => {
     ).toBeInTheDocument();
   });
 
+  it('offers a new design or a change to the open design, and one Apply for the open design', () => {
+    const plan = { resize: 2, locked: 0, unlink: 0, variantBins: 0, collab: false };
+    const tray = (into: object | undefined) =>
+      request([
+        {
+          id: 'd',
+          kind: 'change',
+          title: 'A silverware tray',
+          preview: null,
+          data: {
+            tool: 'design',
+            input: {},
+            target: 'new',
+            designId: null,
+            name: 'Silverware tray',
+            changes: [{ path: 'width', from: 1, to: 3 }],
+            plan: null,
+            ...(into ? { into } : {}),
+          },
+          unavailable: false,
+        },
+      ]);
+    const onAnswer = vi.fn();
+    const { unmount } = render(
+      <AskAiRequestCard
+        request={tray({ designId: 'd1', session: 1, name: 'Screw bin', plan })}
+        onAnswer={onAnswer}
+        toolMode="designer"
+      />
+    );
+    expect(
+      screen.getByText(
+        'Or change “Screw bin”: it takes these settings and pockets in place of its own.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('Placed bins linked to “Screw bin”')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+    expect(screen.getByText(/until you press one of the two buttons/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Change this design' }));
+    expect(onAnswer).toHaveBeenLastCalledWith({ changes: 'alternative' });
+    fireEvent.click(screen.getByRole('button', { name: 'Make a new design' }));
+    expect(onAnswer).toHaveBeenLastCalledWith({ changes: true });
+    fireEvent.click(screen.getByRole('button', { name: "Don't apply" }));
+    expect(onAnswer).toHaveBeenLastCalledWith({ changes: false });
+    unmount();
+
+    render(<AskAiRequestCard request={tray(undefined)} onAnswer={vi.fn()} toolMode="designer" />);
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Change this design' })).not.toBeInTheDocument();
+  });
+
   it('applies appearance changes from any tool, with the rows of Settings', () => {
     useSettingsStore.getState().updateSetting('theme', 'dark');
     const look = request([
@@ -257,6 +383,194 @@ describe('AskAiRequestCard', () => {
       unmount();
     }
     useSettingsStore.getState().resetSettingKeys(['theme']);
+  });
+
+  it('applies a rename from any tool, with the kind and both names', () => {
+    const rename = request([
+      {
+        id: 'toolu_r',
+        kind: 'change',
+        title: 'Rename to “Vice Grips 5”',
+        preview: null,
+        data: {
+          tool: 'rename',
+          input: {},
+          renames: [{ kind: 'design', id: 'vice', from: 'Vice Grips', to: 'Vice Grips 5' }],
+        },
+        unavailable: false,
+      },
+    ]);
+    for (const toolMode of ['layout', 'designer', 'baseplate'] as const) {
+      const onAnswer = vi.fn();
+      const { unmount } = render(
+        <AskAiRequestCard request={rename} onAnswer={onAnswer} toolMode={toolMode} />
+      );
+      expect(screen.getByText('Rename to “Vice Grips 5”')).toBeInTheDocument();
+      expect(screen.getByText('Bin design')).toBeInTheDocument();
+      expect(screen.getByText('Vice Grips')).toBeInTheDocument();
+      expect(screen.queryByText(/Switch to/)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+      expect(onAnswer).toHaveBeenCalledWith({ changes: true });
+      unmount();
+    }
+  });
+
+  it.each(['layout', 'designer', 'baseplate'] as const)(
+    'applies each action on a saved item from the %s tool, and names Undo only for a baseplate',
+    (toolMode) => {
+      const undoNotes = (action: string, kind: string, appliedOnce: boolean): number => {
+        useAskAiPrefs.setState({ appliedOnce });
+        const onAnswer = vi.fn();
+        const call = {
+          id: 'm',
+          kind: 'change' as const,
+          title: 'Item',
+          preview: null,
+          data: { tool: 'items', input: {}, plan: { action, kind }, shared: false, stashed: 0 },
+          unavailable: false,
+        };
+        const { unmount } = render(
+          <AskAiRequestCard request={request([call])} onAnswer={onAnswer} toolMode={toolMode} />
+        );
+        const notes = screen.queryAllByText(/undo/i).length;
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+        expect(onAnswer).toHaveBeenCalledWith({ changes: true });
+        unmount();
+        return notes;
+      };
+      for (const appliedOnce of [false, true]) {
+        expect(undoNotes('new', 'layout', appliedOnce)).toBe(0);
+        expect(undoNotes('duplicate', 'design', appliedOnce)).toBe(0);
+        expect(undoNotes('open', 'design', appliedOnce)).toBe(0);
+      }
+      expect(undoNotes('open', 'baseplate', false)).toBeGreaterThan(0);
+    }
+  );
+
+  it('opens the export window from the bin designer only, with no Apply or Undo words', () => {
+    const exported = request([
+      {
+        id: 'toolu_e',
+        kind: 'change',
+        title: 'Export Screw bin',
+        preview: null,
+        data: {
+          tool: 'export',
+          input: {},
+          designId: 'd1',
+          session: 1,
+          export: { kind: 'design', name: 'Screw bin', format: 'stl', split: null },
+        },
+        unavailable: false,
+      },
+    ]);
+    const onAnswer = vi.fn();
+    const { unmount } = render(
+      <AskAiRequestCard request={exported} onAnswer={onAnswer} toolMode="designer" />
+    );
+    expect(screen.getByText('Export Screw bin')).toBeInTheDocument();
+    expect(screen.getByText('Export')).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing changes until you press Apply/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(useAskAiDecisions.getState().decisions.toolu_e).toMatchObject({
+      outcome: 'declined',
+      tool: 'export',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Open the export window' }));
+    expect(onAnswer).toHaveBeenLastCalledWith({ changes: true });
+    unmount();
+
+    render(<AskAiRequestCard request={exported} onAnswer={vi.fn()} toolMode="layout" />);
+    expect(screen.getByText(/The export window is in the bin designer/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open the export window' })).toBeDisabled();
+  });
+
+  it('opens the Copy settings window from the bin designer only', () => {
+    const copied = request([
+      {
+        id: 'toolu_c',
+        kind: 'change',
+        title: 'Copy settings from Whisks',
+        preview: null,
+        data: {
+          tool: 'copySettings',
+          input: { toIds: ['tea'] },
+          copy: {
+            fromId: 'whisks',
+            name: 'Whisks',
+            toIds: ['tea'],
+            settings: ['scoop'],
+            designs: 1,
+            skips: 0,
+          },
+          labels: ['binDesigner.fingerScoop'],
+        },
+        unavailable: false,
+      },
+    ]);
+    const onAnswer = vi.fn();
+    const { unmount } = render(
+      <AskAiRequestCard request={copied} onAnswer={onAnswer} toolMode="designer" />
+    );
+    expect(screen.getByText('Copy settings from Whisks')).toBeInTheDocument();
+    expect(screen.getByText('Copy settings')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(useAskAiDecisions.getState().decisions.toolu_c).toMatchObject({
+      outcome: 'declined',
+      tool: 'export',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Open the copy window' }));
+    expect(onAnswer).toHaveBeenLastCalledWith({ changes: true });
+    unmount();
+
+    render(<AskAiRequestCard request={copied} onAnswer={vi.fn()} toolMode="layout" />);
+    expect(screen.getByText(/The copy window is in the bin designer/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open the copy window' })).toBeDisabled();
+  });
+
+  it("opens a layout's or a baseplate's export window from that tool only", () => {
+    const exportOf = (kind: 'layout' | 'baseplate') =>
+      request([
+        {
+          id: `toolu_${kind}`,
+          kind: 'change',
+          title: `Export the ${kind}`,
+          preview: null,
+          data: {
+            tool: 'export',
+            input: { kind },
+            designId: null,
+            session: null,
+            layoutId: 'desk',
+            export: { kind, name: 'Kitchen', format: 'stl', split: null },
+          },
+          unavailable: false,
+        },
+      ]);
+    const open = (): HTMLElement => screen.getByRole('button', { name: 'Open the export window' });
+    const { unmount } = render(
+      <AskAiRequestCard request={exportOf('layout')} onAnswer={vi.fn()} toolMode="layout" />
+    );
+    expect(open()).toBeEnabled();
+    expect(screen.queryByText(/export window of the layout/)).not.toBeInTheDocument();
+    unmount();
+    const { unmount: away } = render(
+      <AskAiRequestCard request={exportOf('layout')} onAnswer={vi.fn()} toolMode="designer" />
+    );
+    expect(
+      screen.getByText(/The export window of the layout is in the layout editor/)
+    ).toBeInTheDocument();
+    expect(open()).toBeDisabled();
+    away();
+    render(
+      <AskAiRequestCard request={exportOf('baseplate')} onAnswer={vi.fn()} toolMode="layout" />
+    );
+    expect(
+      screen.getByText(/The export window of the baseplate is on the baseplate page/)
+    ).toBeInTheDocument();
+    expect(open()).toBeDisabled();
   });
 
   it('says what Apply does on the first change card, until the first Apply', () => {

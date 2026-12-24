@@ -13,7 +13,7 @@ sources:
   - src/features/generation/worker/generators/slideLidPlate.ts
   - src/features/bin-designer/components/panel/HingeControls/
   - src/features/bin-designer/components/panel/LidGripControls/
-  - src/features/bin-designer/utils/lidCompatibility.ts
+  - src/shared/utils/lidCompatibility.ts
   - src/shared/utils/lidInteriorRelief.ts
   - src/shared/utils/hingeLidPlan.ts
   - src/shared/utils/lipGapPlan.ts
@@ -107,6 +107,8 @@ A stackable top has three more options:
 
 Tall contents? <Ui k="binDesigner.lid.extraHeight" /> raises the lid by up to 100 mm. Switch it to height units to line the lid top up with the rim of a taller bin. <Ui k="binDesigner.lid.topThickness" />, under <Ui k="binDesigner.lid.advanced" />, makes a large lid stiffer.
 
+A lid needs about 6.3 mm of depth to take the stacking lip of the bin. If the <Ui k="sidebar.heightUnit" /> is less than that, the app adds the missing depth, and the first few millimeters of <Ui k="binDesigner.lid.extraHeight" /> then change nothing. The same is true for a tray with the <Ui k="binDesigner.lidBottom" /> body type.
+
 <Screenshot id="designer-lids-height" alt="A bin with its lid raised above it. The switch beside Extra lid height changes to u, two clicks on the plus button set Lid height to 3, and the lid grows taller." spec="Bin designer, bin 2 x 2 x 3 with a lid. Show the bin and its lid. In close-up, switch the lid height to u and click plus twice, then show the taller lid." />
 
 ## Add a grip
@@ -135,11 +137,13 @@ A lid holds up to 24 shapes, clear of the mating wall and the magnets. Holes nee
 - <Ui k="binDesigner.lid.fill" /> fills the lid down to just above the dividers, so small parts stay in their compartments. It works on friction and magnetic lids.
 - <Ui k="binDesigner.lid.createMatchingTray" /> starts a new design with the same size as this bin. Its underside is a lid, so it sits on this bin as an organizer tray. To stack whole boxes without a lid, see [Nest boxes on each other](./stacking#nest-boxes-on-each-other).
 
-The matching tray is 2 units tall, with the <Ui k="binDesigner.lidBottom" /> body type and the attachment of this bin's lid. To change how the tray fits, use the options under the <Ui k="binDesigner.lidBottom" /> tile in <Ui k="binDesigner.base.bodyType" />:
+The matching tray is 2 units tall, with the <Ui k="binDesigner.lidBottom" /> body type and the attachment of this bin's lid. A sliding or hinged lid gives the tray <Ui k="binDesigner.lid.attachment.friction" />, because those joints do not fit over a stacking lip. To change how the tray fits, use the options under the <Ui k="binDesigner.lidBottom" /> tile in <Ui k="binDesigner.base.bodyType" />:
 
-- The five attachments of a lid.
+- The attachment: <Ui k="binDesigner.lid.attachment.friction" />, <Ui k="binDesigner.lid.attachment.clickRails" /> or <Ui k="binDesigner.lid.attachment.magnetic" />.
 - <Ui k="binDesigner.lidBottom.extraHeight" />, from 0 to 100 mm, raises the tray above the bin, so tall contents of the bin still fit.
 - With <Ui k="binDesigner.lid.attachment.clickRails" />, the walls that carry the rails.
+
+Print the tray with supports. Its floor starts above the print bed, inside the rim that goes into the bin below. With deep magnets or a short <Ui k="sidebar.heightUnit" />, that rim starts above the bed too, because the magnet posts reach further down.
 
 The lid exports with its rails up, ready to print. The default lid needs no supports, but a fused stack grid can need them.
 

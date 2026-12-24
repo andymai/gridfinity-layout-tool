@@ -3,16 +3,19 @@ import { createSession } from '@/agent/client/session';
 import type {
   AskPhoto,
   BrowserCall,
+  CallResult,
   Exchange,
   PreparedCall,
   Session,
   SessionState,
 } from '@/agent/client/session';
 import type { Rest } from '@/agent/client/sessionTypes';
-import type { FeedbackDetail } from '@/agent/contract';
+import type { FeedbackDetail, OnScreen } from '@/agent/contract';
 
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { trackAskAiHistoryDropped } from '@/shared/analytics/posthog/events';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
+import { countAskAiQuestion } from '@/shared/support/kofiAsk';
 import { generateUUID } from '@/shared/utils/uuid';
 
 import { ASK_AI_ENDPOINT } from '../constants';
@@ -24,8 +27,10 @@ const CHAT_KEY = 'gridfinity:ask-ai';
 /** What the chat needs from the app at the moment it asks: React context, stores, language. */
 export interface ChatBridge {
   settings(): { readonly analytics: boolean; readonly locale: string };
-  prepareCalls(calls: readonly BrowserCall[]): Promise<PreparedCall[]>;
-  apply(call: PreparedCall): Promise<unknown>;
+  onScreen?(): OnScreen | undefined;
+  prepareCalls(calls: readonly BrowserCall[], signal: AbortSignal): Promise<PreparedCall[]>;
+  apply(call: PreparedCall, signal: AbortSignal): Promise<unknown>;
+  answered?(calls: readonly PreparedCall[], results: readonly CallResult[]): void;
   declinedLabel(call: PreparedCall): string;
 }
 
@@ -158,11 +163,15 @@ export function chatSession(): Session {
     storage: sessionStore,
     kept: (conversation) => void keep(conversation),
     dropped: trackAskAiHistoryDropped,
+    lost: (error) => captureException(error, { source: 'ask_ai_turn_lost' }),
     settings: () => bridge?.settings() ?? { analytics: false, locale: 'en' },
-    prepareCalls: (calls) =>
-      bridge ? bridge.prepareCalls(calls) : Promise.resolve(calls.map(unavailable)),
-    apply: (call) =>
-      bridge ? bridge.apply(call) : Promise.reject(new Error('Ask AI is not open')),
+    countQuestion: () => countAskAiQuestion(),
+    onScreen: () => bridge?.onScreen?.(),
+    prepareCalls: (calls, signal) =>
+      bridge ? bridge.prepareCalls(calls, signal) : Promise.resolve(calls.map(unavailable)),
+    apply: (call, signal) =>
+      bridge ? bridge.apply(call, signal) : Promise.reject(new Error('Ask AI is not open')),
+    answered: (calls, results) => bridge?.answered?.(calls, results),
     declinedLabel: (call) => bridge?.declinedLabel(call) ?? '',
     newId: generateUUID,
   });

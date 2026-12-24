@@ -34,6 +34,8 @@ import { assistantTraceTokenAllowed, traceRest, traceServer } from '../traceServ
 import type { TraceServer } from '../traceServer.js';
 import { TRACE_TOKEN_TTL_SECONDS, mintTraceToken } from '../traceToken.js';
 import { svgPng } from './planImage.js';
+import { toolFailure } from './toolFailure.js';
+import type { McpFailure } from './toolFailure.js';
 
 export const PHOTO_SCAN_TOOL_NAMES = [
   'start_photo_scan',
@@ -130,47 +132,59 @@ interface Upload {
   readonly server: TraceServer;
 }
 
+interface UploadRefusal {
+  readonly reason: McpFailure;
+  readonly text: string;
+}
+
+const refused = (reason: McpFailure, text: string) => err<UploadRefusal>({ reason, text });
+
 /**
  * A token for one photo of an open scan, counted against the caller's address,
  * the scan and the day. Throws when Redis does.
  */
-async function uploadToken(scan: string, address: string): Promise<Result<Upload, string>> {
+async function uploadToken(scan: string, address: string): Promise<Result<Upload, UploadRefusal>> {
   const server = traceServer();
   const redis = getRedis();
-  if (server === null || redis === null) return err(UNAVAILABLE);
+  if (server === null || redis === null) return refused('unavailable', UNAVAILABLE);
   const stored = await readPhotoScan(scan);
-  if (stored === null) return err(NO_SCAN);
+  if (stored === null) return refused('gone', NO_SCAN);
   // The day's cap for assistants is their own share, which the count below checks.
   const rest = await traceRest();
   if (rest?.reason === 'paused') {
-    return err(
+    return refused(
+      'unavailable',
       `GPU tracing is paused until ${rest.until.slice(0, 10)}. Use the link of start_photo_scan instead.`
     );
   }
   if (rest?.reason === 'unavailable') {
-    return err(
+    return refused(
+      'unavailable',
       'The GPU trace service does not answer now. Try again in a few minutes, or use the link of start_photo_scan.'
     );
   }
   if (stored.photos.length >= ASSISTANT_SCAN_PHOTOS) {
-    return err(
+    return refused(
+      'quota',
       `This scan holds ${ASSISTANT_SCAN_PHOTOS} photos, the most that it takes. Call start_photo_scan for a new one.`
     );
   }
   const limit = await checkRateLimit(address, 'trace.token');
   if (!limit.allowed) {
-    return err('Too many photo uploads from this address. Try again in an hour.');
+    return refused('rate', 'Too many photo uploads from this address. Try again in an hour.');
   }
   const key = scanSessionUploadsKey(scan);
   // Made with the scan's time left first, so that the count ends with the scan.
   await redis.set(key, '0', 'EX', Math.max(1, stored.expiresInSeconds), 'NX');
   if ((await redis.incr(key)) > UPLOADS_PER_SCAN) {
-    return err(
+    return refused(
+      'quota',
       `This scan gave ${UPLOADS_PER_SCAN} upload commands, the most that it gives. Call start_photo_scan for a new one.`
     );
   }
   if (!(await assistantTraceTokenAllowed())) {
-    return err(
+    return refused(
+      'quota',
       'The trace service reached its photos for today. Try again tomorrow, or use the link of start_photo_scan.'
     );
   }
@@ -213,7 +227,7 @@ export function registerPhotoScanTools(server: McpServer, origin: string): void 
     },
     async () => {
       const opened = await openPhotoScan(origin);
-      if (opened === null) return { content: [text(UNAVAILABLE)], isError: true as const };
+      if (opened === null) return toolFailure('unavailable', UNAVAILABLE);
       const qr = await qrPng(opened.link);
       const data = { ...opened, expiresInMinutes: PHOTO_SCAN_LIMITS.MINUTES };
       return {
@@ -251,13 +265,11 @@ export function registerPhotoScanTools(server: McpServer, origin: string): void 
       },
     },
     async ({ scan }) => {
-      if (!getRedis()) return { content: [text(UNAVAILABLE)], isError: true as const };
+      if (!getRedis()) return toolFailure('unavailable', UNAVAILABLE);
       const stored = await readPhotoScan(scan);
-      if (stored === null) return { content: [text(NO_SCAN)], isError: true as const };
+      if (stored === null) return toolFailure('gone', NO_SCAN);
       const run = runReadPhotoScan(stored);
-      if (run.isError || run.data === undefined) {
-        return { content: [text(run.content)], isError: true as const };
-      }
+      if (run.isError || run.data === undefined) return toolFailure('input', run.content);
       const pictures: string[] = [];
       for (const picture of run.pictures) {
         const drawn = await svgPng(picture.svg, picture.width);
@@ -290,7 +302,7 @@ export function registerPhotoScanTools(server: McpServer, origin: string): void 
       // The door passes the request on, with its forwarded address.
       const address = ctx.http?.req ? getClientIP(ctx.http.req) : 'unknown';
       const minted = await uploadToken(scan, address);
-      if (!minted.ok) return { content: [text(minted.error)], isError: true as const };
+      if (!minted.ok) return toolFailure(minted.error.reason, minted.error.text);
       const upload = minted.value;
       await warm(upload.server, upload.token);
       const url = `${upload.server.url}/photo`;

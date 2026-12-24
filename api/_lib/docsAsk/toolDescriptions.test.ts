@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
+  DESIGN_BINS_MAX,
+  DESIGN_TEXT_PATHS,
   OWN_CALL_HEADS,
   POCKET_HEADS,
   POCKET_OPTIONS,
+  RENAMES_MAX,
   newPathPocket,
   newPocket,
 } from '../agent/index.js';
 import { BASEPLATE_KEYS } from '../../../src/agent/changes/baseplateChanges';
 import { REFUSED_DESIGN_PATHS } from '../../../src/agent/changes/designChanges';
 import { APPEARANCE_SETTINGS, LABS_SETTINGS } from '../../../src/agent/contract/appearanceChanges';
+import { DEFAULT_BIN_PARAMS } from '../../../src/features/bin-designer/constants/defaults';
 import { SUPPORTED_LOCALES } from '../../../src/i18n/types';
 import { BASEPLATE_PARAMS_KEYS } from '../../../src/shared/schema/layoutKeys';
 import { toolText, untypedProperties } from '../../../src/test/toolText';
@@ -35,7 +39,7 @@ const unnamed = (text: string, words: readonly string[]): string[] =>
 // Each of these leaves its value open on purpose; its refine and the preparer check it.
 const OPEN_PROPERTIES: Readonly<Record<string, readonly string[]>> = {
   propose_cutout_changes: ['set.value'],
-  propose_design_changes: ['set.value', 'pockets.value'],
+  propose_design_changes: ['set.value', 'pockets.value', 'more.set.value'],
 };
 
 describe('the setting tool text that the model reads', () => {
@@ -57,6 +61,15 @@ describe('the setting tool text that the model reads', () => {
     expect(baseplate).toContain('need a drawer with a custom shape');
   });
 
+  it('names lowProfileBase as a layout field that changes each bin, with the snap clip rule', () => {
+    const baseplate = toolText(appTool('propose_baseplate_changes'));
+    expect(unnamed(baseplate, ['lowProfileBase'])).toEqual([]);
+    expect(baseplate).toContain('lowProfileBase is on the layout');
+    expect(baseplate).toContain('changes each bin');
+    expect(baseplate).toContain('snap clips');
+    expect(baseplate).toContain('magnetHoles or solidFloor');
+  });
+
   it('points the design set at read_my_design', () => {
     const schema = appTool('propose_design_changes').input_schema as {
       properties: { set: { items: { properties: Record<string, { description: string }> } } };
@@ -73,6 +86,48 @@ describe('the setting tool text that the model reads', () => {
     expect(REFUSED_DESIGN_PATHS).toEqual(expect.arrayContaining(['cutouts', 'cellMask']));
     expect(REFUSED_DESIGN_PATHS.filter((path) => !design.includes(path))).toEqual([]);
     expect(design).toContain(REFUSED_DESIGN_PATHS.join(', '));
+  });
+
+  it('names each text setting, which a design with no text leaves out of its read', () => {
+    const design = toolText(appTool('propose_design_changes'));
+    expect(unnamed(design, DESIGN_TEXT_PATHS)).toEqual([]);
+    expect(design).toContain('one call can set the grid and its captions');
+  });
+
+  it('sends exact compartment sizes to compartmentSizes', () => {
+    const design = toolText(appTool('propose_design_changes'));
+    expect(names(design, 'compartmentSizes')).toBe(true);
+    expect(design).toContain('a divider that is not in the middle');
+  });
+
+  it('makes more designs in one call, and links bins in a later propose_changes call', () => {
+    const design = toolText(appTool('propose_design_changes'));
+    expect(names(design, 'more')).toBe(true);
+    expect(design).toContain(`up to ${DESIGN_BINS_MAX - 1} more designs`);
+    expect(design).toContain('after Apply, link placed bins');
+    expect(design).toContain('later propose_changes call');
+  });
+
+  it('renames several items in one call, each in more with its own kind, id and name', () => {
+    const rename = toolText(appTool('rename_item'));
+    expect(names(rename, 'more')).toBe(true);
+    expect(rename).toContain('rename them in one call');
+    expect(rename).toContain(`up to ${RENAMES_MAX - 1} more items`);
+    expect(rename).toContain('one Undo restores each old name');
+  });
+
+  it('opens one side of a bin with the largest U cutout, and sets each side so no other wall opens', () => {
+    const design = toolText(appTool('propose_design_changes'));
+    expect(design).toContain('No setting removes a wall.');
+    expect(design).toContain('walls.shape u-shape');
+    expect(design).toContain('width 100 and depth 100 (percent)');
+    expect(design).toContain('widthMm and depthMm null on that side');
+    for (const side of ['front', 'back', 'left', 'right']) {
+      expect(design).toContain(`walls.${side}`);
+    }
+    // The reason that the text names each side: a new design holds cutouts on these two.
+    expect(DEFAULT_BIN_PARAMS.walls.left.enabled).toBe(true);
+    expect(DEFAULT_BIN_PARAMS.walls.right.enabled).toBe(true);
   });
 
   it('names each appearance setting', () => {
@@ -134,6 +189,7 @@ describe('the pocket tool text that the model reads', () => {
       'distribute',
       'center',
       'fit',
+      'flip',
       'applyFix',
       'smooth',
     ]);
@@ -166,6 +222,37 @@ describe('the pocket tool text that the model reads', () => {
 });
 
 describe('the propose_changes text that the model reads', () => {
+  it('leaves the drawer margin to the app rules, as the docs door cannot hand it to the app', () => {
+    expect(appTool('propose_changes').description).not.toContain('extendToMargin');
+    expect(JSON.stringify(appTool('propose_changes').input_schema)).toContain('extendToMargin');
+    const docs = toolDefinitions(corpus, true, 'docs').find(
+      (tool) => 'name' in tool && tool.name === 'propose_changes'
+    );
+    const schema = docs !== undefined && 'input_schema' in docs ? docs.input_schema : null;
+    expect(schema).not.toBeNull();
+    expect(JSON.stringify(schema)).not.toContain('extendToMargin');
+  });
+
+  it('takes a slant in the app door only', () => {
+    expect(JSON.stringify(appTool('propose_changes').input_schema)).toContain('endSupport');
+    const docs = toolDefinitions(corpus, true, 'docs').find(
+      (tool) => 'name' in tool && tool.name === 'propose_changes'
+    );
+    const schema = docs !== undefined && 'input_schema' in docs ? docs.input_schema : null;
+    expect(schema).not.toBeNull();
+    expect(JSON.stringify(schema)).not.toContain('endSupport');
+  });
+
+  it('takes a drawer shape in the app door only', () => {
+    expect(JSON.stringify(appTool('propose_changes').input_schema)).toContain('setDrawerOutline');
+    const docs = toolDefinitions(corpus, true, 'docs').find(
+      (tool) => 'name' in tool && tool.name === 'propose_changes'
+    );
+    const schema = docs !== undefined && 'input_schema' in docs ? docs.input_schema : null;
+    expect(schema).not.toBeNull();
+    expect(JSON.stringify(schema)).not.toContain('setDrawerOutline');
+  });
+
   it('names setGridShift with its unit, its sign and the shaped drawer that it needs', () => {
     const tool = appTool('propose_changes');
     expect(tool.description).toBeDefined();
@@ -175,6 +262,20 @@ describe('the propose_changes text that the model reads', () => {
       'in mm',
       'a positive x moves the grid to the right and a positive y to the back',
     ]) {
+      expect(tool.description).toContain(part);
+    }
+  });
+
+  it('names setPrintBed as the call for the print bed, in mm', () => {
+    const tool = appTool('propose_changes');
+    for (const part of ['setPrintBed', 'Print bed field', 'in mm', 'the call for the print bed']) {
+      expect(tool.description).toContain(part);
+    }
+  });
+
+  it('names setLowProfileBase as a layout setting that changes each bin', () => {
+    const tool = appTool('propose_changes');
+    for (const part of ['setLowProfileBase', 'Low-profile base', 'each bin']) {
       expect(tool.description).toContain(part);
     }
   });

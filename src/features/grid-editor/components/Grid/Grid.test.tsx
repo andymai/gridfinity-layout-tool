@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import type * as SharedHooks from '@/shared/hooks';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Grid } from './Grid';
 import {
   useLayoutStore,
@@ -9,7 +10,8 @@ import {
   useHalfGridModeStore,
 } from '@/core/store';
 import { resetAllStores, createTestLayout } from '@/test/testUtils';
-import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { liveTextInDisabledTone } from '@/test/textTone';
+import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
 
 // Mock all lazy-loaded components
 vi.mock('./IsometricPreview', () => ({
@@ -26,12 +28,17 @@ vi.mock('./GridCanvas', () => ({
     onStartDraw,
     onStartDrag,
     onStartResize,
+    renderSelectedBinAction,
   }: {
     onStartDraw: () => void;
     onStartDrag: () => void;
     onStartResize: () => void;
+    renderSelectedBinAction?: unknown;
   }) => (
-    <div data-testid="grid-canvas">
+    <div
+      data-testid="grid-canvas"
+      data-has-bin-action={String(typeof renderSelectedBinAction === 'function')}
+    >
       <button onClick={onStartDraw}>Start Draw</button>
       <button onClick={onStartDrag}>Start Drag</button>
       <button onClick={onStartResize}>Start Resize</button>
@@ -140,9 +147,11 @@ vi.mock('@/shared/hooks/useSelectionActions', () => ({
   }),
 }));
 
-vi.mock('@/shared/hooks', () => ({
+const responsive = vi.hoisted(() => ({ isMobile: false }));
+vi.mock('@/shared/hooks', async (importOriginal) => ({
+  ...(await importOriginal<typeof SharedHooks>()),
   useResponsive: () => ({
-    isMobile: false,
+    isMobile: responsive.isMobile,
     isTablet: false,
     isDesktop: true,
     viewportWidth: 1200,
@@ -183,6 +192,7 @@ describe('Grid', () => {
   beforeEach(() => {
     resetAllStores();
     vi.clearAllMocks();
+    responsive.isMobile = false;
 
     useLayoutStore.setState({ layout: testLayout });
     useSelectionStore.setState({
@@ -224,6 +234,17 @@ describe('Grid', () => {
       render(<Grid />);
 
       expect(screen.getByTestId('overlay')).toBeInTheDocument();
+    });
+
+    it('passes the selected bin action to the canvas, except on a phone', () => {
+      const action = () => null;
+      const { unmount } = render(<Grid renderSelectedBinAction={action} />);
+      expect(screen.getByTestId('grid-canvas').dataset.hasBinAction).toBe('true');
+      unmount();
+
+      responsive.isMobile = true;
+      render(<Grid renderSelectedBinAction={action} />);
+      expect(screen.getByTestId('grid-canvas').dataset.hasBinAction).toBe('false');
     });
 
     it('renders quick label popover', () => {
@@ -322,6 +343,8 @@ describe('Grid', () => {
       // Empty overlay should exist on empty layers
       const emptyOverlay = container.querySelector('.absolute.inset-0.flex.flex-col');
       expect(emptyOverlay).toBeInTheDocument();
+      expect(screen.getByText('Striped areas are blocked by bins below')).toBeInTheDocument();
+      expect(liveTextInDisabledTone(container)).toEqual([]);
     });
   });
 
@@ -389,36 +412,39 @@ describe('Grid', () => {
       expect(screen.queryByText(/emptyHint/i)).not.toBeInTheDocument();
     });
 
-    it('tells an empty grid to pick a gap while Find bins that fit is armed', () => {
-      useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
+    it('hides the draw hint and mounts the placement layer while placing a bin in this layout', async () => {
+      useLayoutStore.setState({
+        layout: createTestLayout({ bins: [] }),
+        activeLayoutId: layoutId('here'),
+      });
+      const request = { source: 'tray' as const, name: 'Tray', height: heightUnits(3) };
+      const ghost = { x: gridUnits(0), y: gridUnits(0), width: gridUnits(1), depth: gridUnits(1) };
 
-      const { rerender } = render(<Grid />);
-      expect(screen.getByText('Click and drag to draw a bin')).toBeInTheDocument();
-
-      act(() => useInteractionStore.setState({ gapSelectArmed: true }));
+      const { container, rerender } = render(<Grid />);
+      act(() =>
+        useInteractionStore
+          .getState()
+          .startPlacement({ ...request, layoutId: layoutId('elsewhere') }, ghost)
+      );
       rerender(<Grid />);
+      expect(screen.getByText('Click and drag to draw a bin')).toBeInTheDocument();
+      expect(container.querySelector('[data-placement-layer]')).toBeNull();
 
-      expect(screen.getByText('Drag across empty cells to pick the gap')).toBeInTheDocument();
+      act(() =>
+        useInteractionStore
+          .getState()
+          .startPlacement({ ...request, layoutId: layoutId('here') }, ghost)
+      );
+      rerender(<Grid />);
       expect(screen.queryByText('Click and drag to draw a bin')).not.toBeInTheDocument();
-    });
-
-    it('swaps the draw tutorial for the gap hint while armed, and brings it back after', () => {
-      useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
-      const tutorial = (container: HTMLElement) =>
-        container.querySelector('.animate-draw-hint-cursor');
-
-      const { container, rerender } = render(<Grid shouldShowDrawTutorial={true} />);
-      expect(tutorial(container)).toBeInTheDocument();
-
-      act(() => useInteractionStore.setState({ gapSelectArmed: true }));
-      rerender(<Grid shouldShowDrawTutorial={true} />);
-      expect(tutorial(container)).not.toBeInTheDocument();
-      expect(screen.getByText('Drag across empty cells to pick the gap')).toBeInTheDocument();
-
-      act(() => useInteractionStore.setState({ gapSelectArmed: false }));
-      rerender(<Grid shouldShowDrawTutorial={true} />);
-      expect(tutorial(container)).toBeInTheDocument();
-      expect(screen.queryByText('Drag across empty cells to pick the gap')).not.toBeInTheDocument();
+      const loading = container.querySelector('[data-placement-loading]');
+      expect(loading).not.toBeNull();
+      if (loading !== null) fireEvent.pointerDown(loading);
+      expect(useInteractionStore.getState().interaction).toBeNull();
+      expect(await screen.findByRole('toolbar', { name: 'Placing "Tray"' })).toBeInTheDocument();
+      // The layer is a chunk of its own, which can arrive after the toolbar's.
+      await waitFor(() => expect(container.querySelector('[data-placement-layer]')).not.toBeNull());
+      expect(container.querySelector('[data-placement-loading]')).toBeNull();
     });
   });
 
@@ -438,6 +464,16 @@ describe('Grid', () => {
       render(<Grid collabOverlay={<div data-testid="collab-overlay" />} />);
 
       expect(screen.getByTestId('collab-overlay')).toBeInTheDocument();
+    });
+
+    it('takes the collab overlay off while a drawer edge is dragged', () => {
+      useCollabModeMock.mockReturnValue({ isCollaborative: true });
+      useInteractionStore.setState({
+        drawerSizePreview: { width: gridUnits(4), depth: gridUnits(4) },
+      });
+      render(<Grid collabOverlay={<div data-testid="collab-overlay" />} />);
+
+      expect(screen.queryByTestId('collab-overlay')).not.toBeInTheDocument();
     });
   });
 

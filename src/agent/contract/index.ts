@@ -6,6 +6,7 @@ export type { PlanLayoutInput, PlanView } from './planLayout';
 export {
   READER_LIMITS,
   READER_TOOL_NAMES,
+  appReadMyLayoutData,
   formatMyLayouts,
   formatMySettings,
   formatReadMyLayout,
@@ -17,6 +18,7 @@ export {
   readMySettingsInput,
 } from './reader';
 export type {
+  AppReadMyLayoutData,
   MyLayoutData,
   MyLayoutsData,
   MySettingsData,
@@ -26,21 +28,32 @@ export type {
 export {
   DESIGN_READER_LIMITS,
   DESIGN_READER_TOOL_NAMES,
+  appDesignsData,
+  appReadMyDesignData,
   formatMyDesigns,
   formatReadMyBaseplate,
   formatReadMyDesign,
   listMyDesignsInput,
   myDesignsData,
+  plateSplit,
+  plateSplitOf,
   readMyBaseplateData,
+  SAVED_BASEPLATES_BYTES,
+  SAVED_BASEPLATES_MAX,
   readMyBaseplateInput,
   readMyDesignData,
   readMyDesignInput,
 } from './designReader';
 export type {
+  AppDesignsData,
+  AppReadMyDesignData,
   DesignReaderToolName,
   MyBaseplateData,
   MyDesignData,
   MyDesignsData,
+  PlateSplit,
+  PlateStackPlan,
+  PlateTiling,
   ReadMyBaseplateData,
   ReadMyDesignData,
 } from './designReader';
@@ -49,6 +62,8 @@ export {
   APPEARANCE_CHANGES_DECLINED,
   APPEARANCE_CHANGES_UNAVAILABLE,
   APPEARANCE_SETTINGS,
+  CATALOG_PLACES,
+  HALF_GRID_SETTING,
   LABS_SETTINGS,
   PROPOSE_APPEARANCE_CHANGES,
   SETTINGS_CATALOG,
@@ -70,7 +85,9 @@ export {
 export type {
   AppearanceChange,
   AppearanceSetting,
+  CatalogPlace,
   CatalogValues,
+  HalfGridSetting,
   LabsSetting,
   PreviewableSetting,
   SettingsCatalogEntry,
@@ -118,11 +135,16 @@ export {
   DESIGN_CHANGES_DECLINED,
   DESIGN_CHANGES_UNAVAILABLE,
   PROPOSE_DESIGN_CHANGES,
+  DESIGN_TEXT_PATHS,
   formatProposeDesignChanges,
   proposeDesignChangesData,
   proposeDesignChangesInput,
 } from './designChanges';
-export type { ProposeDesignChangesData, ProposeDesignChangesInput } from './designChanges';
+export type {
+  CompartmentSizesInput,
+  ProposeDesignChangesData,
+  ProposeDesignChangesInput,
+} from './designChanges';
 export {
   CUTOUT_READER_LIMITS,
   POCKET_SHAPES,
@@ -139,10 +161,18 @@ export {
   PHOTO_SCALES,
   READ_PHOTO_OUTLINES,
   formatReadPhotoOutlines,
+  photoScaleFacts,
+  photoScaleWrong,
   readPhotoOutlinesData,
   readPhotoOutlinesInput,
 } from './photoOutlines';
-export type { PhotoScale, PhotoTool, ReadPhotoOutlinesData } from './photoOutlines';
+export type {
+  KnownLength,
+  PhotoScale,
+  PhotoScaleFacts,
+  PhotoTool,
+  ReadPhotoOutlinesData,
+} from './photoOutlines';
 export {
   PAGE_STEPS,
   PHOTO_SCAN_LIMITS,
@@ -186,6 +216,7 @@ export {
   arrangeOps,
   SIZED_POCKET_SHAPES,
   formatProposeCutoutChanges,
+  holdsOwnCallOps,
   KNIFE_HANDLE_SIDES,
   KNIFE_SLOT_TEXT,
   KNIFE_PRESET_IDS,
@@ -210,9 +241,91 @@ export type {
   RoomChange,
   SmoothOp,
 } from './cutoutChanges';
-export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
+export {
+  CUTOUT_BOARDS,
+  NEW_RAISED_HEIGHT_MM,
+  RAISED_FIELDS,
+  RAISED_OPTIONS,
+  isRaisedOption,
+  limitMm,
+  newRaisedShape,
+  withinLimit,
+} from './raisedChanges';
+export type { CutoutBoard, NewRaisedShape, RaisedField, RaisedOption } from './raisedChanges';
+export {
+  RENAME_ITEM,
+  RENAME_ITEM_DECLINED,
+  RENAME_ITEM_UNAVAILABLE,
+  RENAME_NAME_MAX,
+  formatRenameItem,
+  renameItemData,
+  renameItemInput,
+  renameItemsInput,
+  RENAMES_MAX,
+} from './renameItem';
+export type { RenameItemData, RenameKind, Renamed } from './renameItem';
+export {
+  DELETES_MAX,
+  MANAGED_NAME_MAX,
+  MANAGE_ITEM,
+  MANAGE_ITEM_DECLINED,
+  MANAGE_ITEM_UNAVAILABLE,
+  formatManageItem,
+  manageItemData,
+  manageItemInput,
+} from './manageItem';
+export type { DeletedItem, ManageAction, ManageItemData, ManagedKind } from './manageItem';
+export {
+  EXPORT_FORMATS,
+  OPEN_EXPORT,
+  OPEN_EXPORT_DECLINED,
+  OPEN_EXPORT_UNAVAILABLE,
+  formatOpenExport,
+  openExportData,
+  openExportInput,
+} from './openExport';
+export type { ExportKind, OpenExportData } from './openExport';
+export {
+  COPY_SETTING_IDS,
+  OPEN_COPY_SETTINGS,
+  OPEN_COPY_SETTINGS_DECLINED,
+  OPEN_COPY_SETTINGS_UNAVAILABLE,
+  formatOpenCopySettings,
+  openCopySettingsData,
+  openCopySettingsInput,
+} from './openCopySettings';
+export type { CopySettingId, OpenCopySettingsData } from './openCopySettings';
+export {
+  PICTURE_MAX_BYTES,
+  PICTURE_MAX_EDGE_PX,
+  PICTURES_PER_QUESTION,
+  SEE_PREVIEW,
+  SEE_PREVIEW_DECLINED,
+  SEE_PREVIEW_UNAVAILABLE,
+  formatSeePreview,
+  seePreviewData,
+  seePreviewInput,
+} from './previewPicture';
+export type { PreviewShot, SeePreviewData, ShownPreview } from './previewPicture';
+export {
+  SEE_LAYOUT,
+  SEE_LAYOUT_DECLINED,
+  SEE_LAYOUT_UNAVAILABLE,
+  formatSeeLayout,
+  seeLayoutData,
+  seeLayoutInput,
+} from './layoutPicture';
+export type { LayoutShot, SeeLayoutData } from './layoutPicture';
+export {
+  binSizeForInput,
+  printEstimateInput,
+  printerBedInput,
+  splitPlanInput,
+} from './calculators';
 export { askCommand } from './commands';
 export type { AskCommand, CheckCommand, PlanCommand } from './commands';
+export { onScreen } from './onScreen';
+export type { OnScreen } from './onScreen';
 export {
   CHANGES_DECLINED,
   CHANGES_UNAVAILABLE,
@@ -220,9 +333,15 @@ export {
   formatProposeChanges,
   proposeChangesData,
   proposeChangesInput,
+  publicProposeChangesInput,
 } from './changes';
 export type { ProposeChangesData, ProposeChangesInput } from './changes';
-export type { BinSizeForInput, PrintEstimateInput, SplitPlanInput } from './calculators';
+export type {
+  BinSizeForInput,
+  PrintEstimateInput,
+  PrinterBedInput,
+  SplitPlanInput,
+} from './calculators';
 export {
   binSizeForData,
   drawerFitData,

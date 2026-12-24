@@ -23,11 +23,10 @@ import {
   isRectangularSelection,
   previewSplitCells,
 } from '@/features/bin-designer/utils';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { deriveWallSegments } from '@/shared/utils/compartmentGeometry';
 import { computeAuthoredDividers } from '@/shared/utils/authoredDividerMath';
 import { getEffectiveSlotDimensions } from '@/shared/utils/slotMath';
-import { resolveOverhang, overhangExpansion } from '@/shared/utils/overhang';
 import { useTranslation } from '@/i18n';
 import type { CompartmentGrid } from '@/shared/utils/compartmentGeometry';
 
@@ -72,12 +71,7 @@ export function CustomGridEditor() {
 
   const [selection, setSelection] = useState<Set<number>>(new Set());
 
-  // The interior grows into the overhang in lockstep with the body, so map the
-  // grid over the expanded interior (matching the generated slots/pieces).
-  const nominal = binDimensions(params);
-  const ovh = overhangExpansion(resolveOverhang(params.overhang));
-  const innerW = nominal.innerW + ovh.addW;
-  const innerD = nominal.innerD + ovh.addD;
+  const { innerW, innerD } = cutoutInterior(params);
   const { slotDepth } = getEffectiveSlotDimensions(
     params.wallThickness,
     dividerPieces.thickness,
@@ -183,7 +177,7 @@ export function CustomGridEditor() {
 
       {/* Grid + seat-hint overlay */}
       <div className="flex justify-center py-1">
-        <div className="relative" style={{ width: boxW, height: boxH }}>
+        <div className="relative" style={{ width: boxW, height: boxH }} data-drawing="">
           <div
             className="grid h-full w-full gap-px rounded border border-stroke-subtle bg-stroke-subtle"
             style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
@@ -199,6 +193,7 @@ export function CustomGridEditor() {
               return (
                 <div
                   key={i}
+                  data-bin-cell=""
                   role="button"
                   tabIndex={0}
                   aria-pressed={selected}
@@ -210,7 +205,7 @@ export function CustomGridEditor() {
                     }
                   }}
                   aria-label={t('binDesigner.customGrid.cellAria', { col, row })}
-                  className={`cursor-pointer transition-opacity ${selected ? 'ring-2 ring-accent ring-inset' : ''}`}
+                  className={`cursor-pointer transition-opacity ${selected ? 'shadow-[inset_0_0_0_2px_var(--color-accent),inset_0_0_0_4px_white]' : ''}`}
                   style={{
                     backgroundColor: CELL_COLORS[compartmentId % CELL_COLORS.length],
                     opacity: selected ? 1 : 0.55,

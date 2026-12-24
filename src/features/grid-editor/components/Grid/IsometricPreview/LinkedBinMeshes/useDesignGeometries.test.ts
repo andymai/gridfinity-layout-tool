@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import * as THREE from 'three';
 import type { BinId } from '@/core/types';
-import { binId } from '@/core/types';
+import { binId, mm } from '@/core/types';
 import type { MeshData } from '@/shared/types/generation';
 import type { LinkedDesignMesh } from '@/shared/hooks/useLinkedDesignMeshes';
 import { GRIDFINITY_SPEC, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
@@ -173,11 +173,12 @@ describe('useDesignGeometries', () => {
       ...makeMesh(true),
       vertices: new Float32Array([0, 0, -s, 10, 0, -s, 10, 10, -s, 0, 10, 0]),
     };
-    const socketed: LinkedDesignMesh = { ...makeEntry('d1:t1'), bodyBaseMm: s };
+    const BODY = { baseMm: 0, heightMm: 37, wallThicknessMm: 1.2 };
+    const socketed: LinkedDesignMesh = { ...makeEntry('d1:t1'), body: { ...BODY, baseMm: s } };
     const detached: LinkedDesignMesh = {
       ...makeEntry('d2:t1'),
       mesh: { ...makeMesh(true), detachableFeetMesh: feet },
-      bodyBaseMm: 0,
+      body: BODY,
     };
     const B2 = binId('bin-2');
     const B3 = binId('bin-3');
@@ -191,9 +192,9 @@ describe('useDesignGeometries', () => {
       )
     );
 
-    expect(result.current.get(B1)?.bodyBaseMm).toBeCloseTo(s, 6);
-    expect(result.current.get(B2)?.bodyBaseMm).toBeCloseTo(s, 6);
-    expect(result.current.get(B3)?.bodyBaseMm).toBeUndefined();
+    expect(result.current.get(B1)?.body?.baseMm).toBeCloseTo(s, 6);
+    expect(result.current.get(B2)?.body?.baseMm).toBeCloseTo(s, 6);
+    expect(result.current.get(B3)?.body).toBeUndefined();
   });
 
   it('reuses the geometry across re-renders when the sig is unchanged', () => {
@@ -246,6 +247,21 @@ describe('useDesignGeometries', () => {
     clearDesignGeometryCache();
 
     expect(disposed).toBe(true);
+  });
+
+  it('measures a rest in the pitches that it was built in', () => {
+    const entry = makeEntry('d1:t1');
+    const knifeRestMesh = {
+      ...makeMesh(true),
+      vertices: new Float32Array([0, 0, 0, 99.5, 0, 0, 99.5, 59.5, 0, 0, 59.5, 0]),
+    };
+    const turned = {
+      ...entry,
+      mesh: { ...entry.mesh, knifeRestMesh },
+      units: { gridUnitMm: mm(50), gridUnitMmY: mm(60), heightUnitMm: mm(7) },
+    };
+    const { result } = renderHook(() => useDesignGeometries(new Map([[B1, turned]])));
+    expect(result.current.get(B1)?.rest).toMatchObject({ width: 2, depth: 1 });
   });
 
   describe('with more geometries in use than the cache bound', () => {

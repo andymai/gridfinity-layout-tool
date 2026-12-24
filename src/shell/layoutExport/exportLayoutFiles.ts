@@ -8,6 +8,7 @@
  */
 
 import { isOk } from '@/core/result';
+import type { LabelSheetMode } from '@/core/store';
 import type { Layout } from '@/core/types';
 import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import type { ExportFormat, GenerationBridge, WorkerPool } from '@/shared/generation/bridge';
@@ -33,16 +34,23 @@ import {
   buildSinglePiece3MFObject,
   buildSplit3MFObjects,
 } from '@/features/bin-designer/utils/binDownloadHelpers';
+import {
+  buildLayoutProjectFile,
+  createProjectPartCollector,
+} from '@/shared/generation/buildProjectFile';
+import { dedupeFileNames } from '@/shared/generation/dedupeFileNames';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
-import { labelPlateTextMode, snapTextDepthToLayers } from '@/shared/constants/labelPlates';
+import {
+  LABEL_PLATE_V1_CHANNELS,
+  labelPlateTextMode,
+  snapTextDepthToLayers,
+} from '@/shared/constants/labelPlates';
 import type { LabelPlateExportSpec } from '@/shared/generation/bridge';
 import { planLayoutBinExport } from './planLayoutBinExport';
 import type { LoadedDesign } from './planLayoutBinExport';
 import { planLabelPlateExport } from './planLabelPlateExport';
-import { dedupeFileNames } from './dedupeFileNames';
 import { buildLayoutManifest } from './buildLayoutManifest';
 import type { ManifestLabelGroup } from './buildLayoutManifest';
-import { buildLayoutProjectFile, createProjectPartCollector } from './buildProjectFile';
 import { baseNameOf, combinedFiles, splitFiles } from './layoutExportFiles';
 
 /** The exports that a layout export asks of a bridge. */
@@ -60,6 +68,9 @@ export interface LayoutExportRequest {
   readonly loaded: readonly LoadedDesign[];
   readonly printSettings: PrintSettings;
   readonly splitMode: SplitMode;
+  /** How label plates share sheets. Default `mixed`. */
+  readonly labelSheets?: LabelSheetMode;
+  readonly extendLipColorAcrossSplits?: boolean;
   readonly format: ExportFileFormat;
   readonly zipBaseName: string;
   readonly fileNameConfig: ExportFileNameConfig;
@@ -128,14 +139,11 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     fileNameConfig: innerConfig,
     printSettings,
     appSplitMode: request.splitMode,
-    drawer: layout.drawer,
-    baseplate: layout.baseplateParams,
+    layout,
     printBed: {
       widthMm: layout.printBedSize,
       depthMm: layout.printBedDepth ?? layout.printBedSize,
     },
-    magnetAnchor: layout.magnetAnchor,
-    lowProfileBase: layout.lowProfileBase,
   });
 
   // Phase 1 — bins. The bridge emits STL/STEP only; 3MF + companion parts
@@ -227,7 +235,11 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
       workerFormat
     );
     if (projectMode) {
-      projectParts.addObjects(buildSplit3MFObjects(parts, e.params));
+      projectParts.addObjects(
+        buildSplit3MFObjects(parts, e.params, {
+          extendLipColorAcrossCuts: request.extendLipColorAcrossSplits === true,
+        })
+      );
     } else {
       binFiles.push(...files);
     }
@@ -290,31 +302,20 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     );
 
   // Phase 1.7 — swappable label plates for socket-mode designs:
-  // per-design bed-sized sheets in labels/. A plate failure must not
+  // bed-sized sheets in labels/. A plate failure must not
   // lose a good bin export, so it degrades to an archive without labels.
   const platePlan = planLabelPlateExport(
-    bins,
-    [...loaded],
-    layout.printBedSize,
-    layout.printBedDepth ?? layout.printBedSize,
-    printSettings.nozzleSizeMm
+    { ...layout, bins: layout.bins.filter((bin) => !plan.unbuildableBins.has(bin)) },
+    loaded,
+    printSettings.nozzleSizeMm,
+    { sheets: request.labelSheets ?? 'mixed', withColors: projectMode }
   );
   const labelFiles: ZipBinaryFile[] = [];
   const manifestLabels: ManifestLabelGroup[] = [];
   if (platePlan.groups.length > 0) {
     try {
       const sheetNames = dedupeFileNames(
-        platePlan.groups.flatMap((g) =>
-          g.sheets.map(
-            (_, si) =>
-              `${
-                g.designName
-                  .toLowerCase()
-                  .replace(/[^a-z0-9]+/g, '-')
-                  .replace(/^-+|-+$/g, '') || 'design'
-              }_plates_${si + 1}.${partFormat}`
-          )
-        )
+        platePlan.groups.flatMap((g) => g.sheetNames.map((name) => `${name}.${partFormat}`))
       );
       let nameIndex = 0;
       let sheetsDone = 0;
@@ -325,7 +326,8 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
           textMode: labelPlateTextMode(group.textDefaults.mode),
           textDepthMm: snapTextDepthToLayers(group.textDefaults.depth, printSettings.layerHeightMm),
           textDefaults: group.textDefaults,
-          v1Channels: true,
+          v1Channels: LABEL_PLATE_V1_CHANNELS,
+          textSizeCaptions: group.textSizeCaptions,
         };
         const sheetPaths: string[] = [];
         for (const sheet of group.sheets) {
@@ -335,6 +337,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
             text: p.text,
             icon: p.icon,
             position: p.position,
+            textSizeGroup: p.textSizeGroup,
           }));
           const result = await bridge.exportLabelPlates(specs, options, workerFormat);
           if (projectMode) {
@@ -358,10 +361,12 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
           onProgress?.({ phase: 'labels', current: sheetsDone, total: sheetTotal });
         }
         manifestLabels.push({
-          designName: group.designName,
           sheetPaths,
-          plates: group.manifestPlates,
-          oversizedCount: group.oversizedCount,
+          designs: group.designs.map((d) => ({
+            designName: d.designName,
+            plates: d.manifestPlates,
+            oversizedCount: d.oversizedCount,
+          })),
         });
       }
     } catch {

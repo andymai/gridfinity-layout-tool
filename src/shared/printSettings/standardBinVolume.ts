@@ -23,20 +23,19 @@
  * - Volume is **independent of nozzle size**. The bin's CAD wall is a fixed
  *   spec thickness; the user's nozzle changes how the slicer fills that wall
  *   and the print speed, never the part volume. Nozzle belongs to the time
- *   model only (see `scalePrintTime`).
+ *   model (see `scalePrintTime`) and, with the infill, to the plastic
+ *   (`filament.ts`).
  */
 
-import { costPerKg } from './currency';
 import {
-  PLA_DENSITY,
-  FILAMENT_AREA_MM2,
-  OVERHEAD_MINUTES,
-  MINUTES_PER_METER,
-  scalePrintTime,
-  type PrintSettings,
-  DEFAULT_PRINT_SETTINGS,
-} from './printSettings';
-import { GRIDFINITY_SPEC } from './gridfinityGeometry';
+  estimateFilament,
+  sideShellMm,
+  standardFeetCoreMm3,
+  type BinFootprint,
+  type PrintEstimate,
+} from './filament';
+import { DEFAULT_PRINT_SETTINGS, type PrintSettings } from './printSettings';
+import { GRIDFINITY_SPEC, socketHeightMm } from './gridfinityGeometry';
 
 /**
  * Effective solid wall cross-section thickness (mm) per unit of perimeter,
@@ -56,41 +55,21 @@ const WALL_EFF = 1.165;
 const BASE_VOL_PER_CELL_AREA = 6.1441;
 
 /**
- * The FEET alone, per unit of cell footprint area (mm³/mm²) — the part of
- * {@link BASE_VOL_PER_CELL_AREA} that detaching the feet removes.
- *
- * Measured, not apportioned: 7285mm³ per 42mm cell, which is what a bin loses
- * when its socket goes and only its floor slab remains. The remainder — the
- * floor at 1.2487 mm³/mm² — is what says the split falls where it should.
- */
-const FOOT_VOL_PER_CELL_AREA = 4.1298;
-
-/**
  * Volume of one detachable foot, per unit of cell footprint area (mm³/mm²), by
- * the solid it is.
+ * the solid it is: measured on the solids that `buildAssembledFeetSolids`
+ * returns at spec pitch. `printEstimates.base.scenario` repeats the measurement.
  *
- * Measured at spec pitch: 1895 / 1019 / 1388 mm³ per 42mm cell. Per-area like
- * every other term here, so it follows a custom pitch — approximately, in the
- * way the base term already is, because a foot is a strip and scales closer to
- * a cell's SIDE than to its area.
+ * Per-area like every other term here, so it follows a custom pitch only
+ * approximately: a foot is a strip and scales closer to a cell's SIDE.
  */
 const DETACHABLE_FOOT_VOL_PER_CELL_AREA = {
-  L: 1.0741,
-  barEdge: 0.5777,
-  barCentred: 0.7867,
+  L: 0.9541,
+  barEdge: 0.511,
+  barCentred: 0.7171,
 } as const;
 
-/** Material the integral feet contribute, and so what detaching them removes. */
-export function integralFeetVolume(
-  widthUnits: number,
-  depthUnits: number,
-  gridUnitMm: number,
-  gridUnitMmY: number
-): number {
-  const cells = widthUnits * depthUnits;
-  if (cells <= 0) return 0;
-  return FOOT_VOL_PER_CELL_AREA * gridUnitMm * gridUnitMmY * cells;
-}
+/** Low-profile detachable feet against standard ones, by volume. */
+export const LOW_PROFILE_DETACHABLE_FEET_SCALE = 0.793;
 
 /** Material the detachable feet add back, by what each one actually is. */
 export function detachableFeetVolume(
@@ -106,153 +85,12 @@ export function detachableFeetVolume(
 const LIP_AREA = 0.223;
 
 /**
- * Material a lightweight base removes, per unit of cell footprint area
- * (mm³/mm²), keyed by relief direction and whether the feet are subdivided.
- *
- * Measured, not derived: generating each variant and differencing against the
- * same bin with a solid base gives a per-cell figure that is constant to the
- * millimetre across 1x1, 2x2 and 3x3 — 6398 / 5174 / 4332 / 2458 mm³ per 42mm
- * cell — which is what makes a per-cell-area term the right shape for it. A
- * base-only bin measures 5173, i.e. the same relief, confirming the saving is a
- * property of the foot alone and transfers to any body sitting on it.
- *
- * The underside relief saves less than the interior mode because it holds a
- * wider border back around each foot (UNDERSIDE_RELIEF_BORDER_MM against
- * `wallThickness`), and half sockets save least of all: subdividing a cell into
- * four feet quadruples the wall the shell has to leave standing.
- *
- * Approximate for the layouts the model has never described — a partial cell
- * mask, a fractional edge foot, or the `half` foot lattice — in exactly the way
- * the base term above already is.
- */
-const LIGHTWEIGHT_SAVING_PER_CELL_AREA = {
-  interior: { full: 3.627, half: 2.4558 },
-  underside: { full: 2.9331, half: 1.3934 },
-} as const;
-
-/**
- * Material (mm³) a lightweight base removes from {@link StandardBinComponents.base}.
- *
- * Takes plain booleans rather than the designer's `BaseConfig` so this module
- * stays a leaf of `@/shared/printSettings` — the caller has already resolved
- * whether the relief is active.
- */
-export function lightweightBaseSaving(
-  widthUnits: number,
-  depthUnits: number,
-  underside: boolean,
-  halfSockets: boolean,
-  gridUnitMm: number = GRIDFINITY_SPEC.GRID_SIZE,
-  gridUnitMmY: number = gridUnitMm
-): number {
-  const cells = widthUnits * depthUnits;
-  if (cells <= 0) return 0;
-  const perArea =
-    LIGHTWEIGHT_SAVING_PER_CELL_AREA[underside ? 'underside' : 'interior'][
-      halfSockets ? 'half' : 'full'
-    ];
-  return perArea * gridUnitMm * gridUnitMmY * cells;
-}
-
-/**
  * Material a low-profile base removes, per unit of cell footprint area
- * (mm³/mm²), keyed by relief and whether the feet are subdivided.
- *
- * A single cell saves a little less than this: it has no shared foot edge, so
- * none of the underside relief. A spacer's through-open feet lose exactly what
- * `interior` does, so it takes that row.
+ * (mm³/mm²). A single cell saves a little less than this: it has no shared foot
+ * edge, so none of the underside relief.
  */
-const LOW_PROFILE_SAVING_PER_CELL_AREA = {
-  solid: { full: 0.8162, half: 0.6168 },
-  interior: { full: 0.0624, half: 0.1473 },
-  underside: { full: 0.2564, half: 0.4203 },
-} as const;
+const LOW_PROFILE_SAVING_PER_CELL_AREA = 0.8162;
 
-export type LowProfileRelief = keyof typeof LOW_PROFILE_SAVING_PER_CELL_AREA;
-
-/**
- * Low-profile detachable feet against standard ones, by volume. Only the feet
- * scale: the body above them grows by its taller wall, which the wall term
- * already prices at the full height.
- */
-export const LOW_PROFILE_DETACHABLE_FEET_SCALE = 0.7722;
-
-/** Material (mm³) a low-profile base removes from a bin of this footprint. */
-export function lowProfileBaseSaving(
-  widthUnits: number,
-  depthUnits: number,
-  relief: LowProfileRelief,
-  halfSockets: boolean,
-  gridUnitMm: number = GRIDFINITY_SPEC.GRID_SIZE,
-  gridUnitMmY: number = gridUnitMm
-): number {
-  const cells = widthUnits * depthUnits;
-  if (cells <= 0) return 0;
-  const perArea = LOW_PROFILE_SAVING_PER_CELL_AREA[relief][halfSockets ? 'half' : 'full'];
-  return perArea * gridUnitMm * gridUnitMmY * cells;
-}
-
-/**
- * The three structural components of a standard bin's solid volume (mm³).
- * Exposed so the bin-designer estimator can reuse the OCCT-calibrated base
- * geometry and add the lip conditionally (and layer its own feature deltas on
- * top) instead of maintaining a divergent copy.
- */
-export interface StandardBinComponents {
-  /** Perimeter walls (full height). */
-  readonly walls: number;
-  /** Floor + base socket feet (per cell). */
-  readonly base: number;
-  /** Stacking lip (perimeter profile). */
-  readonly lip: number;
-}
-
-/**
- * Decompose a standard bin's solid volume into walls / base / lip (mm³).
- * Returns zeroed components for degenerate (non-positive) geometry.
- */
-export function standardBinSolidComponents(
-  widthUnits: number,
-  depthUnits: number,
-  heightUnits: number,
-  gridUnitMm: number = GRIDFINITY_SPEC.GRID_SIZE,
-  heightUnitMm: number = GRIDFINITY_SPEC.HEIGHT_UNIT,
-  // Y-axis pitch for non-square grids; defaults to the X pitch (square grid),
-  // so every existing square-grid caller is unaffected.
-  gridUnitMmY: number = gridUnitMm
-): StandardBinComponents {
-  const outerW = widthUnits * gridUnitMm - GRIDFINITY_SPEC.TOLERANCE;
-  const outerD = depthUnits * gridUnitMmY - GRIDFINITY_SPEC.TOLERANCE;
-  const heightMm = heightUnits * heightUnitMm;
-
-  if (outerW <= 0 || outerD <= 0 || heightMm <= 0) {
-    return { walls: 0, base: 0, lip: 0 };
-  }
-
-  const perimeter = 2 * (outerW + outerD);
-  const cells = widthUnits * depthUnits;
-  // Floor + feet scale with cell footprint area, so a smaller grid pitch
-  // holds proportionally less base material.
-  const cellArea = gridUnitMm * gridUnitMmY;
-
-  return {
-    walls: perimeter * WALL_EFF * heightMm,
-    base: BASE_VOL_PER_CELL_AREA * cellArea * cells,
-    lip: perimeter * LIP_AREA,
-  };
-}
-export interface StandardBinEstimate {
-  /** Estimated material volume in mm³ */
-  readonly volumeMm3: number;
-  /** Estimated filament mass in grams */
-  readonly gramsFilament: number;
-  /** Estimated filament length in meters */
-  readonly metersFilament: number;
-  /** Estimated print time in minutes */
-  readonly printTimeMinutes: number;
-  /** Estimated cost, in the currency of the print settings */
-  readonly cost: number;
-}
 /**
  * Estimate solid material volume (mm³) for a standard gridfinity bin.
  *
@@ -272,27 +110,19 @@ export function estimateStandardBinVolume(
   gridUnitMmY: number = gridUnitMm,
   lowProfile = false
 ): number {
-  const { walls, base, lip } = standardBinSolidComponents(
-    widthUnits,
-    depthUnits,
-    heightUnits,
-    gridUnitMm,
-    heightUnitMm,
-    gridUnitMmY
-  );
-  const saving = lowProfile
-    ? lowProfileBaseSaving(widthUnits, depthUnits, 'solid', false, gridUnitMm, gridUnitMmY)
-    : 0;
-  return Math.max(0, walls + base + lip - saving);
+  const outerW = widthUnits * gridUnitMm - GRIDFINITY_SPEC.TOLERANCE;
+  const outerD = depthUnits * gridUnitMmY - GRIDFINITY_SPEC.TOLERANCE;
+  const heightMm = heightUnits * heightUnitMm;
+  if (outerW <= 0 || outerD <= 0 || heightMm <= 0) return 0;
+
+  const perimeter = 2 * (outerW + outerD);
+  const cellsArea = widthUnits * depthUnits * gridUnitMm * gridUnitMmY;
+  const basePerArea = BASE_VOL_PER_CELL_AREA - (lowProfile ? LOW_PROFILE_SAVING_PER_CELL_AREA : 0);
+  return perimeter * (WALL_EFF * heightMm + LIP_AREA) + basePerArea * cellsArea;
 }
 
 /**
  * Estimate full print details for a standard gridfinity bin.
- *
- * Convenience wrapper that converts the solid volume to filament length, mass,
- * print time, and cost. Volume (and therefore filament/mass/cost) is
- * independent of nozzle size; nozzle, layer height, and infill scale the print
- * TIME only.
  *
  * @param widthUnits - Bin width in grid units
  * @param depthUnits - Bin depth in grid units
@@ -309,7 +139,7 @@ export function estimateStandardBinFilament(
   heightUnitMm: number = GRIDFINITY_SPEC.HEIGHT_UNIT,
   gridUnitMmY: number = gridUnitMm,
   lowProfile = false
-): StandardBinEstimate {
+): PrintEstimate {
   const volumeMm3 = estimateStandardBinVolume(
     widthUnits,
     depthUnits,
@@ -319,40 +149,40 @@ export function estimateStandardBinFilament(
     gridUnitMmY,
     lowProfile
   );
+  const footprint = { width: widthUnits, depth: depthUnits, gridUnitMm, gridUnitMmY };
+  const side = sideShellMm(settings.nozzleSizeMm);
+  const coreMm3 = standardFeetCoreMm3(footprint, side, socketHeightMm(lowProfile));
+  return estimateFilament({ volumeMm3, coreMm3 }, settings);
+}
 
-  return estimateFromVolume(volumeMm3, settings);
+interface MeshSize extends BinFootprint {
+  /** In height units. */
+  readonly height: number;
+  readonly heightUnitMm: number;
 }
 
 /**
- * Estimate filament from a MEASURED solid volume (mm³) — e.g. the Manifold
- * volume of an imported bin STL. More accurate than the standard-bin model
- * for arbitrary geometry: bin walls print solid, so measured solid volume ≈
- * extruded plastic (infill only matters for thick solid regions, which
- * Gridfinity bins barely have).
+ * Estimate filament from a MEASURED solid volume (mm³), such as the Manifold
+ * volume of an imported bin STL. Only its feet count as core, and only as far as
+ * the volume has room for them beside the walls of a standard bin: a model with
+ * hollow feet has none. A solid block reads high, as the volume does not say
+ * which of the rest is thick.
  */
 export function estimateMeshFilament(
   volumeMm3: number,
+  size: MeshSize,
   settings: PrintSettings = DEFAULT_PRINT_SETTINGS
-): StandardBinEstimate {
-  return estimateFromVolume(volumeMm3, settings);
-}
-
-function estimateFromVolume(volumeMm3: number, settings: PrintSettings): StandardBinEstimate {
-  const volumeCm3 = volumeMm3 / 1000;
-  const gramsFilament = volumeCm3 * PLA_DENSITY;
-  const metersFilament = volumeMm3 / FILAMENT_AREA_MM2 / 1000;
-
-  // Scale only the extrusion portion; overhead (bed heat, etc.) is constant.
-  const baseExtrusionMinutes = metersFilament * MINUTES_PER_METER;
-  const printTimeMinutes = OVERHEAD_MINUTES + scalePrintTime(baseExtrusionMinutes, settings);
-
-  const cost = (gramsFilament / 1000) * costPerKg(settings);
-
-  return {
-    volumeMm3: Math.round(volumeMm3),
-    gramsFilament: Math.round(gramsFilament * 10) / 10,
-    metersFilament: Math.round(metersFilament * 100) / 100,
-    printTimeMinutes: Math.round(printTimeMinutes),
-    cost,
-  };
+): PrintEstimate {
+  const { width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY } = size;
+  const standard = estimateStandardBinVolume(
+    width,
+    depth,
+    height,
+    gridUnitMm,
+    heightUnitMm,
+    gridUnitMmY
+  );
+  const feet = standardFeetCoreMm3(size, sideShellMm(settings.nozzleSizeMm));
+  const coreMm3 = Math.min(feet, volumeMm3 - (standard - feet));
+  return estimateFilament({ volumeMm3, coreMm3 }, settings);
 }

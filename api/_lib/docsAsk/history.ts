@@ -10,20 +10,22 @@ import {
   overClientLimit,
   storedResultSchema,
 } from './clientTools.js';
-import { FEEDBACK_NOTE_MAX, FEEDBACK_REASONS, askCommand } from '../agent/index.js';
-import type { AskCommand } from '../agent/index.js';
+import { PICTURES_PER_QUESTION, askCommand, askFactsSchema, onScreen } from '../agent/index.js';
+import type { AskCommand, OnScreen } from '../agent/index.js';
 import type { ClientResult, ClientTools, StoredResult } from './clientTools.js';
 import { compactServerResult } from './compact.js';
 import type { AskCorpus } from './corpus.js';
 import { TRACE_ITEM_MAX, TRACE_LIST_MAX } from './pending.js';
 import { photoNoteSchema, photoSchema, questionContent, signedPhoto } from './photo.js';
+import { picturesField } from './picture.js';
 import type { PhotoNote, SentPhoto } from './photo.js';
 import { LAST_ROUND_NOTE, contextMessage, feedsLastRound } from './prompt.js';
-import { TOOL_NAMES, toolResult } from './tools.js';
+import { answerOnly, storedMessages, toParam } from './storedBlocks.js';
+import type { StoredBlock } from './storedBlocks.js';
+import { toolResult } from './tools.js';
 import type { Door, ToolRunner } from './tools.js';
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
-type ContentBlockParam = Anthropic.Beta.BetaContentBlockParam;
 type ToolResultParam = Anthropic.Beta.BetaToolResultBlockParam;
 
 /**
@@ -35,43 +37,20 @@ const MAX_QUESTION_CHARS = 1000;
 const MAX_SUMMARY_CHARS = 40_000;
 const MAX_FOCUS_CHARS = 200;
 const MAX_MESSAGES_PER_TURN = 8;
-const MAX_BLOCK_CHARS = 200_000;
 
 // Control bytes have no meaning in a question; a newline or a tab can.
 // oxlint-disable-next-line no-control-regex -- stripping control bytes is the point
 const CONTROL = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
-const clean = <T extends z.ZodType>(schema: T) =>
+export const clean = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (typeof value === 'string' ? value.replace(CONTROL, '') : value), schema);
 
-const sessionIdField = z.string().regex(/^[A-Za-z0-9-]{8,64}$/);
+export const sessionIdField = z.string().regex(/^[A-Za-z0-9-]{8,64}$/);
 /** The panel that asks. Each door signs with its own key, so a turn cannot cross doors. */
 const doorField = z.enum(['docs', 'app']).default('docs');
 const pageField = clean(z.string().max(200));
 const localeField = clean(z.string().max(10));
 const commandField = askCommand.optional();
-
-const storedBlock = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('text'), text: z.string().max(MAX_BLOCK_CHARS) }),
-  z.object({
-    type: z.literal('thinking'),
-    thinking: z.string().max(MAX_BLOCK_CHARS),
-    signature: z.string().max(MAX_BLOCK_CHARS),
-  }),
-  z.object({ type: z.literal('redacted_thinking'), data: z.string().max(MAX_BLOCK_CHARS) }),
-  z.object({
-    type: z.literal('fallback'),
-    from: z.object({ model: z.string().max(200) }),
-    to: z.object({ model: z.string().max(200) }),
-    trigger: z.unknown().optional(),
-  }),
-  z.object({
-    type: z.literal('tool_use'),
-    id: z.string().max(200),
-    name: z.string().max(64),
-    input: z.record(z.string(), z.unknown()),
-  }),
-]);
-type StoredBlock = z.infer<typeof storedBlock>;
+const onScreenField = onScreen.optional();
 
 const turnSchema = z.object({
   question: clean(z.string().min(1).max(MAX_QUESTION_CHARS)),
@@ -95,6 +74,8 @@ const turnSchema = z.object({
   command: commandField,
   /** The photo that the reader sent with the question, as its hash and size. */
   photo: photoNoteSchema.optional(),
+  /** What the tool on screen showed when the reader asked, with no content. */
+  onScreen: onScreenField,
   signature: z.string().regex(/^[0-9a-f]{64}$/),
 });
 export type StoredTurn = z.infer<typeof turnSchema>;
@@ -132,12 +113,16 @@ const pendingSchema = z.object({
   tokens: z.number().int().min(0).max(10_000_000),
   command: commandField,
   photo: photoNoteSchema.optional(),
+  onScreen: onScreenField,
   trace: pendingTraceSchema.optional(),
   issuedAt: z.number().int().nonnegative(),
   nonce: z.uuid(),
   signature: z.string().regex(/^[0-9a-f]{64}$/),
 });
 export type PendingTurn = z.infer<typeof pendingSchema>;
+
+/** Facts for the trace alone, so a bad value drops them and never the question. */
+const clientField = askFactsSchema.optional().catch(undefined);
 
 export const askRequestSchema = z.object({
   op: z.literal('ask'),
@@ -151,10 +136,13 @@ export const askRequestSchema = z.object({
   command: commandField,
   /** A photo with the question, from the app panel. */
   photo: photoSchema.optional(),
+  /** What the tool on screen shows, from the app panel. */
+  onScreen: onScreenField,
   /** The envelope of a request that the reader passed with this question, for the server to close. */
   passed: pendingSchema.optional(),
   /** The reader's analytics switch, as the app keeps it. Absent means no trace. */
   analytics: z.boolean().default(false),
+  client: clientField,
 });
 
 export const resumeRequestSchema = z.object({
@@ -164,10 +152,13 @@ export const resumeRequestSchema = z.object({
   pending: pendingSchema,
   /** The turn's photo again, which must match the hash that the envelope signed. */
   photo: photoSchema.optional(),
+  /** Each picture that this turn's results name, again with each resume of the turn. */
+  pictures: picturesField,
   results: z.array(clientResultSchema).min(1).max(MAX_CLIENT_RESULTS),
   summary: summarySchema.optional(),
   turns: z.array(turnSchema),
   analytics: z.boolean().default(false),
+  client: clientField,
 });
 
 /**
@@ -194,19 +185,6 @@ export const titleRequestSchema = z.object({
   turn: turnSchema,
 });
 
-export const feedbackRequestSchema = z
-  .object({
-    op: z.literal('feedback'),
-    sessionId: sessionIdField,
-    traceId: z.uuid(),
-    value: z.union([z.literal(1), z.literal(-1)]),
-    analytics: z.boolean().default(false),
-    reason: z.enum(FEEDBACK_REASONS).optional(),
-    /** The reader's own words. They go to the trace, and never to a model. */
-    note: clean(z.string().trim().max(FEEDBACK_NOTE_MAX)).optional(),
-  })
-  .refine((body) => body.value === -1 || (body.reason === undefined && body.note === undefined));
-
 export const TURN_VERSION = 2;
 
 export interface TurnFields {
@@ -220,6 +198,7 @@ export interface TurnFields {
   readonly tokens?: number;
   readonly command?: AskCommand;
   readonly photo?: PhotoNote;
+  readonly onScreen?: OnScreen;
 }
 
 /**
@@ -245,6 +224,7 @@ export function turnSignature(key: string, turn: TurnFields, previous: string): 
   if (turn.photo !== undefined) fields.push(signedPhoto(turn.photo));
   if (turn.compact === true) fields.push({ compact: true });
   if (turn.tokens !== undefined) fields.push({ tokens: turn.tokens });
+  if (turn.onScreen !== undefined) fields.push({ onScreen: turn.onScreen });
   return createHmac('sha256', key).update(JSON.stringify(fields)).digest('hex');
 }
 
@@ -266,12 +246,13 @@ function sameHex(given: string, expected: string): boolean {
 
 export function turnSigned(key: string, turn: StoredTurn, previous: string): boolean {
   if (turn.v === TURN_VERSION) return sameHex(turn.signature, turnSignature(key, turn, previous));
-  // The old formula signed no version, count, compact copy or photo, so a turn with any is forged.
+  // The old formula signed no version, count, compact copy, photo or screen hint, so a turn with any is forged.
   return (
     turn.v === undefined &&
     turn.tokens === undefined &&
     turn.compact === undefined &&
     turn.photo === undefined &&
+    turn.onScreen === undefined &&
     sameHex(turn.signature, unchainedSignature(key, turn))
   );
 }
@@ -364,86 +345,6 @@ export function summaryMessages(summary: ChatSummary | null | undefined): Messag
   return summary ? [{ role: 'user', content: `${SUMMARY_LEAD}\n\n${summary.text}` }] : [];
 }
 
-function toParam(block: StoredBlock): ContentBlockParam {
-  switch (block.type) {
-    case 'text':
-      return { type: 'text', text: block.text };
-    case 'thinking':
-      return { type: 'thinking', thinking: block.thinking, signature: block.signature };
-    case 'redacted_thinking':
-      return { type: 'redacted_thinking', data: block.data };
-    case 'fallback':
-      return {
-        type: 'fallback',
-        from: { model: block.from.model },
-        to: { model: block.to.model },
-        ...(block.trigger === undefined ? {} : { trigger: block.trigger }),
-      };
-    case 'tool_use':
-      return { type: 'tool_use', id: block.id, name: block.name, input: block.input };
-  }
-}
-
-const knownTool = (name: string, clientTools: ClientTools): boolean =>
-  (TOOL_NAMES as readonly string[]).includes(name) || clientTools.has(name);
-
-// The live loop sends back no thinking or tool call from before a message's
-// last fallback block (echoContent in agent.ts), so a rebuild drops them too.
-function afterFallback(blocks: StoredBlock[]): StoredBlock[] {
-  const boundary = blocks.map((block) => block.type).lastIndexOf('fallback');
-  if (boundary < 0) return blocks;
-  return blocks.filter(
-    (block, i) =>
-      i >= boundary ||
-      !(
-        block.type === 'thinking' ||
-        block.type === 'redacted_thinking' ||
-        block.type === 'tool_use'
-      )
-  );
-}
-
-// A finished turn with a fallback goes back as its answer text alone, as it
-// always has. A pending turn is the same turn going on, so it keeps the
-// fallback block, as the live loop does within one request. So does a closed
-// turn, which is a pending turn that the reader passed.
-function storedMessages(
-  messages: readonly unknown[],
-  clientTools: ClientTools,
-  keepFallback: boolean
-): StoredBlock[][] | null {
-  const parsed: StoredBlock[][] = [];
-  for (const content of messages) {
-    if (!Array.isArray(content)) return null;
-    const blocks: StoredBlock[] = [];
-    for (const block of content) {
-      const result = storedBlock.safeParse(block);
-      if (!result.success) return null;
-      if (result.data.type === 'tool_use' && !knownTool(result.data.name, clientTools)) return null;
-      if (result.data.type === 'fallback' && !keepFallback) return null;
-      blocks.push(result.data);
-    }
-    parsed.push(afterFallback(blocks));
-  }
-  return parsed;
-}
-
-/** The text of the last message after its last tool call, as the panel shows it. */
-function answerOnly(turn: StoredTurn): StoredBlock[][] {
-  const last = turn.messages.at(-1);
-  const blocks: unknown[] = Array.isArray(last) ? last : [];
-  const calls = blocks.map((block) => storedBlock.safeParse(block).data?.type);
-  const text = blocks
-    .slice(calls.lastIndexOf('tool_use') + 1)
-    .flatMap((block) => {
-      const result = storedBlock.safeParse(block);
-      return result.success && result.data.type === 'text' ? [result.data.text] : [];
-    })
-    .join('')
-    .trim();
-  return text ? [[{ type: 'text', text }]] : [];
-}
-
 /**
  * Each assistant message with the results of its tool calls: a server tool
  * runs again, and a browser tool takes its stored result. Null when a browser
@@ -458,10 +359,13 @@ function answerMessages(
   clientTools: ClientTools,
   results: readonly StoredResult[],
   compact = false,
-  closed = false
+  closed = false,
+  pictures?: ReadonlyMap<string, string>
 ): MessageParam[] | null {
   const out: MessageParam[] = [];
   let answered = 0;
+  let shown = 0;
+  let named = 0;
   for (const [round, content] of messages.entries()) {
     out.push({ role: 'assistant', content: content.map(toParam) });
     const calls = content.filter((block) => block.type === 'tool_use');
@@ -484,14 +388,19 @@ function answerMessages(
         continue;
       }
       const result = results.find((r) => r.callId === call.id);
-      const ran = result === undefined ? null : clientRun(tool, call.input, result);
+      const picture = pictures?.get(call.id);
+      const ran = result === undefined ? null : clientRun(tool, call.input, result, picture);
       if (ran === null) return null;
+      if (picture !== undefined) shown += 1;
+      if (result?.status === 'shared' && (tool.picture?.(result.data) ?? null) !== null) named += 1;
       blocks.push(toolResult(call.id, ran));
     }
     out.push({ role: 'user', content: blocks });
     if (!closed && feedsLastRound(round)) out.push({ role: 'system', content: LAST_ROUND_NOTE });
   }
-  return out;
+  if (pictures === undefined) return out;
+  // A picture that no call of the turn took would be bytes that nothing checked.
+  return shown === pictures.size && named <= PICTURES_PER_QUESTION ? out : null;
 }
 
 /**
@@ -530,7 +439,10 @@ function turnMessages(
         )
       : null;
   if (full !== null) return full;
-  return answerOnly(turn).map((content) => ({ role: 'assistant', content: content.map(toParam) }));
+  return answerOnly(turn.messages).map((content) => ({
+    role: 'assistant',
+    content: content.map(toParam),
+  }));
 }
 
 export function userTurn(
@@ -540,13 +452,14 @@ export function userTurn(
   locale: string,
   door: Door = 'docs',
   command?: AskCommand,
-  photo?: PhotoNote | SentPhoto
+  photo?: PhotoNote | SentPhoto,
+  shown?: OnScreen
 ): MessageParam[] {
   return [
     { role: 'user', content: questionContent(question, photo) },
     {
       role: 'system',
-      content: contextMessage(corpus, page, locale, door, command, photo !== undefined),
+      content: contextMessage(corpus, page, locale, door, command, photo !== undefined, shown),
     },
   ];
 }
@@ -573,7 +486,16 @@ export function rebuildMessages(
     const answer = turnMessages(turn, run, locale, clientTools);
     if (answer.length === 0) continue;
     messages.push(
-      ...userTurn(corpus, turn.question, turn.page, locale, door, turn.command, turn.photo),
+      ...userTurn(
+        corpus,
+        turn.question,
+        turn.page,
+        locale,
+        door,
+        turn.command,
+        turn.photo,
+        turn.onScreen
+      ),
       ...answer
     );
   }
@@ -610,14 +532,21 @@ export function pendingMessages(
   run: ToolRunner,
   clientTools: ClientTools = CLIENT_TOOLS,
   door: Door = 'docs',
-  photo?: SentPhoto
+  photo?: SentPhoto,
+  pictures: ReadonlyMap<string, string> = new Map()
 ): MessageParam[] | null {
   const messages = storedMessages(pending.messages, clientTools, true);
   if (messages === null) return null;
-  const answer = answerMessages(messages, run, pending.locale, clientTools, [
-    ...pending.results,
-    ...results,
-  ]);
+  const answer = answerMessages(
+    messages,
+    run,
+    pending.locale,
+    clientTools,
+    [...pending.results, ...results],
+    false,
+    false,
+    pictures
+  );
   if (answer === null) return null;
   return [
     ...userTurn(
@@ -627,7 +556,8 @@ export function pendingMessages(
       pending.locale,
       door,
       pending.command,
-      photo ?? pending.photo
+      photo ?? pending.photo,
+      pending.onScreen
     ),
     ...answer,
   ];

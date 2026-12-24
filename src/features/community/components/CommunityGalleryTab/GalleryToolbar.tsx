@@ -1,15 +1,11 @@
-import { useCallback } from 'react';
 import type { ReactNode } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 import { Badge, Button, IconButton, Input, cn } from '@/design-system';
 import { SearchIcon, XIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
-import { useGapFitStore } from '@/core/store/gapFit';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { TECHNIQUE_CONFIG } from '@/shared/types/exampleTechniques';
 import { hasActiveBrowseFilters, useBrowseStore } from '../../store/browseStore';
 import { CATEGORY_LABEL_KEYS } from '../../utils/categoryLabels';
-import { formatUnits } from '../CommunityCard/cardDims';
 import { summariseDimensionFilters } from './dimensionSummary';
 
 export interface GalleryToolbarProps {
@@ -33,9 +29,7 @@ export function GalleryToolbar({
   const t = useTranslation();
   const { isMobile } = useResponsive();
 
-  const { filters, fitsGapContext } = useBrowseStore(
-    useShallow((s) => ({ filters: s.filters, fitsGapContext: s.fitsGapContext }))
-  );
+  const filters = useBrowseStore((s) => s.filters);
   const setSearchText = useBrowseStore((s) => s.setSearchText);
   const setCategory = useBrowseStore((s) => s.setCategory);
   const setTechnique = useBrowseStore((s) => s.setTechnique);
@@ -44,16 +38,7 @@ export function GalleryToolbar({
   const setRecentOnly = useBrowseStore((s) => s.setRecentOnly);
   const setFeaturedOnly = useBrowseStore((s) => s.setFeaturedOnly);
   const setMineOnly = useBrowseStore((s) => s.setMineOnly);
-  const setFitsGapContext = useBrowseStore((s) => s.setFitsGapContext);
   const clearDimensionFilters = useBrowseStore((s) => s.clearDimensionFilters);
-
-  // Clearing the banner ends the whole fits-gap context, core handoff
-  // included: browsing returns to normal and the detail view's "Place in
-  // layout" action disappears with it.
-  const handleClearFitsGap = useCallback(() => {
-    setFitsGapContext(null);
-    useGapFitStore.getState().clear();
-  }, [setFitsGapContext]);
 
   const authorLabel =
     filters.author !== null && filters.author.name !== ''
@@ -94,19 +79,6 @@ export function GalleryToolbar({
   // would hide the reason the grid is short, and a filtered gallery reads as
   // an empty one.
   const chips: ReactNode[] = [];
-  if (fitsGapContext !== null) {
-    chips.push(
-      chip(
-        'community-fits-gap-chip',
-        t('community.gallery.fitsGapBanner', {
-          width: formatUnits(fitsGapContext.widthMax),
-          depth: formatUnits(fitsGapContext.depthMax),
-        }),
-        t('community.gallery.clearFitsGap'),
-        handleClearFitsGap
-      )
-    );
-  }
   if (filters.author !== null) {
     chips.push(
       chip(
@@ -232,10 +204,7 @@ export function GalleryToolbar({
           {hasActiveBrowseFilters(filters) && (
             <Button
               variant="ghost"
-              onClick={() => {
-                useBrowseStore.getState().clearFilters();
-                handleClearFitsGap();
-              }}
+              onClick={() => useBrowseStore.getState().clearFilters()}
               className="shrink-0 text-sm"
             >
               {t('community.gallery.clearFilters')}

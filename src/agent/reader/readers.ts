@@ -11,11 +11,12 @@ import {
   readMySettingsInput,
 } from '@/agent/contract';
 import type {
+  AppReadMyLayoutData,
   MyLayoutsData,
   MySettingsData,
-  ReadMyLayoutData,
   ReaderToolName,
 } from '@/agent/contract';
+import type { LayoutScreen } from '@/agent/contract/layoutScreen';
 
 /**
  * Where a browser read gets the reader's data: the stores in the app, or the
@@ -34,6 +35,10 @@ export interface ReaderSource {
   /** The layout that the editor shows while it is not one of the reader's own. */
   preview?(): Layout | null;
   plan?(): boolean;
+  /** The ids of the bins that the editor selects, for a source in the app. */
+  selected?(): readonly string[];
+  /** What the layout editor shows of the open layout, for a source in the app; null in other tools. */
+  screen?(): LayoutScreen | null;
 }
 
 // The app opens the first entry when the stored active id matches none.
@@ -86,7 +91,9 @@ export function summarizeSettings(settings: PrinterSettings): MySettingsData {
   };
 }
 
-export type ReaderData = MyLayoutsData | ReadMyLayoutData | MySettingsData;
+export type ReaderData = MyLayoutsData | AppReadMyLayoutData | MySettingsData;
+
+const encoder = new TextEncoder();
 
 /** Runs one browser read on the reader's data, for the panel to show and then send once allowed. */
 export async function runReaderTool(
@@ -111,17 +118,26 @@ export async function runReaderTool(
     const id = parsed.data.layoutId ?? openId(source, library);
     const shown = parsed.data.layoutId === undefined && id === null ? source.preview?.() : null;
     if (shown) {
-      const layout = summarizeLayout(shown);
+      const layout = summarizeLayout(shown, undefined, source.selected?.());
       return ok(
         source.plan?.() === true ? { layout, preview: true, plan: true } : { layout, preview: true }
       );
     }
     const entry = library?.entries.find((candidate) => candidate.id === id);
     if (id === null || entry === undefined) return ok({ layout: null });
+    // A stored layout loads over an await, in which the reader can open and edit
+    // it, so the screen and the selection come from the tick that asks for the layout.
+    const onScreen = id === openId(source, library);
+    const screen = onScreen ? (source.screen?.() ?? null) : null;
+    const selected = onScreen ? source.selected?.() : undefined;
     const layout = await source.layout(id);
     if (!isOk(layout)) return layout;
+    if (layout.value === null) return ok({ layout: null });
+    // The layout gives up items, bins and the stash first, so the read keeps the whole screen.
+    const reserved = screen === null ? 0 : encoder.encode(JSON.stringify({ screen })).length;
     return ok({
-      layout: layout.value === null ? null : summarizeLayout(layout.value, entry.modifiedAt),
+      layout: summarizeLayout(layout.value, entry.modifiedAt, selected, reserved),
+      ...(screen === null ? {} : { screen }),
     });
   }
   if (!readMySettingsInput.safeParse(input).success)

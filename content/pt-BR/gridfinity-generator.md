@@ -1,7 +1,7 @@
 ---
 title: 'Gerador Gridfinity: bins e placas-base grátis online'
 description: Gerador Gridfinity gratuito. Crie bins e placas-base no navegador, visualize em 3D e exporte para STL, STEP ou 3MF. Sem instalar e sem conta.
-lastmod: 2026-12-10
+lastmod: 2026-12-22
 keywords: gerador gridfinity, gridfinity bin generator, gerador placa gridfinity, gridfinity STL, gridfinity online, gridfinity grátis
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ softwareApplication:
     - Modo meio-bin com precisão de 0,5 unidade
     - Divisão automática da placa-base para qualquer mesa de impressão
     - Folga por lado da placa-base configurável
-    - Furos de ímã (6 mm × 2 mm) em cada interseção da grade
+    - Furos de ímã (6 mm × 2 mm), quatro por unidade de grade
     - Estimativa de uso de filamento
     - Funciona offline como Progressive Web App
     - Sem conta, sem instalação, sem anúncios
@@ -80,7 +80,7 @@ faqs:
   - q: Os bins do gerador encaixam nas minhas placas-base Gridfinity existentes?
     a: Sim. O gerador segue a grade padrão de 42 mm e o perfil de socket padrão, então os bins encaixam em qualquer placa-base Gridfinity oficial ou da comunidade. O inverso vale também — placas-base do gerador recebem qualquer bin Gridfinity padrão.
   - q: O Gerador Gridfinity pode criar placas-base com furos de ímã?
-    a: Sim. O gerador de placas-base pode adicionar furos de 6 mm × 2 mm em cada interseção da grade. Eles ficam desativados por padrão — ative-os se quiser ímãs, ou deixe e simplesmente não use ímãs ao imprimir.
+    a: Sim. O gerador de placas-base pode adicionar furos de 6 mm × 2 mm, quatro por unidade de grade. Eles ficam desativados por padrão — ative-os se quiser ímãs, ou deixe e simplesmente não use ímãs ao imprimir.
   - q: Existem limites de tamanho no Gerador Gridfinity?
     a: Bins podem ter até 50 unidades de grade (2100 mm) por lado, com no máximo 1024 unidades quadradas no total, como 32 × 32 ou 50 × 20, e 50 unidades de altura (350 mm). Placas-base podem ser maiores e são divididas automaticamente em peças que cabem na sua mesa quando necessário.
   - q: O Gerador Gridfinity suporta tamanhos meio-bin?
@@ -98,7 +98,7 @@ faqs:
   - q: O Gerador Gridfinity estima o uso de filamento?
     a: Sim. O modal de impressão mostra uma estimativa de comprimento e peso de filamento por bin. Útil para orçar o filamento ao planejar uma gaveta inteira.
   - q: Meus dados são privados ao usar o Gerador Gridfinity?
-    a: Toda a geração de bins e placas-base ocorre localmente no navegador. Designs ficam no local storage do navegador e nunca são enviados, exceto se você criar um link compartilhável explicitamente. Há análise anônima de uso para ajudar a melhorar a ferramenta — sem dados pessoais.
+    a: Toda a geração de bins e placas-base ocorre localmente no navegador. Designs ficam no local storage do navegador e nunca são enviados, exceto se você criar um link compartilhável explicitamente, publicar um design ou entrar na conta para sincronizar. Há análise anônima de uso para ajudar a melhorar a ferramenta — sem dados pessoais.
   - q: O Gerador Gridfinity suporta impressão multicolor ou multi-material?
     a: Sim. A exportação 3MF carrega metadados de cor por recurso — slicers como Bambu Studio e OrcaSlicer pintam diferentes partes do bin com diferentes filamentos. Útil para etiquetas com código de cor ou bins bicolores em impressoras multi-material.
   - q: Quais slicers funcionam com a saída do Gerador Gridfinity?
@@ -122,7 +122,7 @@ Gridfinity é um sistema modular de organização projetado por Zack Freedman. D
 
 **Bins** são os recipientes abertos no topo que guardam suas coisas. O gerador de bins permite escolher um tamanho, um estilo de base (padrão, ímã, parafuso, lastreada ou plana) e adicionar recursos — compartimentos para subdividir o interior, rampas para acesso mais fácil, etiquetas na parede traseira, recortes para retirar coisas pela lateral, insertos no piso com formato para itens específicos (círculos para pilhas, hexágonos para bits) e padrões decorativos nas paredes.
 
-**Placas-base** são a grade onde os bins encaixam. O gerador de placas-base permite definir o tamanho da grade, configurar furos de 6 mm × 2 mm em cada interseção, adicionar folga por lado para a placa caber na sua gaveta exatamente e dividir placas grandes em peças que cabem na sua mesa de impressão automaticamente.
+**Placas-base** são a grade onde os bins encaixam. O gerador de placas-base permite definir o tamanho da grade, configurar furos de 6 mm × 2 mm, quatro por unidade de grade, adicionar folga por lado para a placa caber na sua gaveta exatamente e dividir placas grandes em peças que cabem na sua mesa de impressão automaticamente.
 
 Você também pode usar o [planejador de layout](/) para arrumar bins em uma placa-base, arrastá-los e exportar uma lista de impressão de cada bin que precisa. Esse é o terceiro item da suíte — os geradores de bins e placas-base são os burros de carga paramétricos.
 
@@ -135,7 +135,7 @@ Você também pode usar o [planejador de layout](/) para arrumar bins em uma pla
 5. **Exporte.** Baixe como STL, STEP ou 3MF. Placas-base grandes são divididas automaticamente em vários arquivos.
 6. **Fatiar e imprimir.** Abra o arquivo no slicer da sua escolha. Gridfinity padrão imprime bem com camadas de 0,2 mm e 15-20 % de preenchimento.
 
-> Tudo roda localmente. Nada é enviado a menos que você crie um link compartilhável de forma explícita.
+> Tudo roda localmente. Nada é enviado a menos que você crie um link compartilhável de forma explícita, publique um design ou entre na conta para sincronizar.
 
 ## Gerador de bins — o que você pode configurar
 
@@ -190,7 +190,7 @@ Largura e profundidade em unidades de grade. O gerador escala sem problemas de 1
 
 ### Furos de ímã
 
-Gridfinity padrão usa ímãs redondos de 6 mm × 2 mm em cada interseção da grade. O gerador de placas-base os deixa desativados por padrão; ative-os se quiser ímãs. Os ímãs evitam que os bins deslizem quando a gaveta abre ou fecha, o que importa se você carrega a gaveta ou usa um carrinho de ferramentas.
+Gridfinity padrão usa ímãs redondos de 6 mm × 2 mm, quatro por unidade de grade. O gerador de placas-base os deixa desativados por padrão; ative-os se quiser ímãs. Os ímãs evitam que os bins deslizem quando a gaveta abre ou fecha, o que importa se você carrega a gaveta ou usa um carrinho de ferramentas.
 
 ### Folga nas bordas
 
@@ -241,7 +241,7 @@ Este gerador tem propósito único. Sabe o que é um bin Gridfinity e os recurso
 
 MakerWorld e Printables hospedam milhares de bins Gridfinity projetados para itens específicos — porta-soquetes de marcas específicas, insertos para multiferramentas, organizadores de chaves. Se alguém já projetou exatamente o porta-objeto que você precisa, baixá-lo é mais rápido que reprojetá-lo.
 
-O gerador ganha em bins genéricos (você precisa de um 2×3 com rampa), tamanhos exatos (sua gaveta tem 296 mm, então 3,5×2,5 com folga) e combinações que ninguém publicou (você quer um 1×4 com ímãs, dois compartimentos, etiqueta e um inserto circular para uma pilha). As duas abordagens se complementam — uma gaveta típica mistura bins genéricos gerados com um ou dois porta-objetos especializados da comunidade.
+O gerador ganha em bins genéricos (você precisa de um 2×3 com rampa), tamanhos exatos (sua gaveta tem 315 mm de largura, ou seja, 7,5 unidades de grade, então você precisa de um bin de meio tamanho para preenchê-la) e combinações que ninguém publicou (você quer um 1×4 com ímãs, dois compartimentos, etiqueta e um inserto circular para uma pilha). As duas abordagens se complementam — uma gaveta típica mistura bins genéricos gerados com um ou dois porta-objetos especializados da comunidade.
 
 ## Casos de uso comuns
 
@@ -279,7 +279,7 @@ A maioria dos bins Gridfinity do gerador imprime bem com configurações padrão
 
 **Orientação de impressão.** Bins imprimem com a base para baixo — orientação padrão quando o slicer lê o arquivo. Placas-base também. Não gire antes de fatiar — o arquivo já está orientado para adesão entre camadas ideal.
 
-**Tolerâncias.** O gerador embute a tolerância Gridfinity padrão (~0,25 mm de folga nos sockets). Se sua impressora é dimensionalmente precisa, os bins encaixam com um clique satisfatório nas placas-base. Se ficam frouxos, sua impressora superextrudou; se não entram, subextrudou. Calibrar o flow é a solução — não ajustar o gerador.
+**Tolerâncias.** O gerador embute a tolerância Gridfinity padrão (~0,25 mm de folga nos sockets). Se sua impressora é dimensionalmente precisa, os bins encaixam com um clique satisfatório nas placas-base. Se ficam frouxos, sua impressora subextrudou; se não entram, superextrudou. Calibrar o flow é a solução — não ajustar o gerador.
 
 ## Abrir o gerador
 

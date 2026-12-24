@@ -51,7 +51,7 @@ export interface Mutations {
   moveBinToStaging: (id: BinId) => Result<void, LayoutError>;
   moveBinsToStaging: (ids: BinId[]) => Result<void, LayoutError>;
   /**
-   * Stops at the first bin that does not fit, keeping the ones before it.
+   * A bin that does not fit stays in the stash.
    * The value is how many bins it restored.
    */
   restoreBinsFromStaging: (
@@ -108,9 +108,9 @@ export interface Mutations {
   setBaseplateParams: (params: StoredBaseplateParams) => void;
   setActiveBaseplate: (designId: BaseplateDesignId | null, params: StoredBaseplateParams) => void;
 
-  // Library cloud-share operations
-  setCloudShare: (layoutId: LayoutId, share: CloudShareInfo) => void;
-  clearCloudShare: (layoutId: LayoutId) => void;
+  // Library cloud-share operations. They wait for the library writes before them.
+  setCloudShare: (layoutId: LayoutId, share: CloudShareInfo) => Promise<void>;
+  clearCloudShare: (layoutId: LayoutId) => Promise<void>;
 }
 
 const MutationsContext = createContext<Mutations | null>(null);

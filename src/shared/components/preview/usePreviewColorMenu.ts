@@ -1,22 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Open state of a 3D preview toolbar's Color popover. Escape closes it; on
- * desktop a click outside `desktopRef` closes it too, and on mobile the sheet's
- * backdrop does.
+ * Open state of a 3D preview toolbar's Color popover. Escape closes it. As a
+ * popover, a click outside `desktopRef` closes it too; as a sheet, its backdrop
+ * does. `onOpened` has to be the same function on every render.
  */
-export function usePreviewColorMenu(isDesktop: boolean) {
+export function usePreviewColorMenu(onOpened: () => void, isPopover: boolean) {
   const [open, setOpen] = useState(false);
   const desktopRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open || !isDesktop) return;
+    if (open) onOpened();
+  }, [open, onOpened]);
+
+  useEffect(() => {
+    if (!open || !isPopover) return;
     const handleClick = (e: MouseEvent) => {
       if (!desktopRef.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
-  }, [open, isDesktop]);
+  }, [open, isPopover]);
 
   useEffect(() => {
     if (!open) return;

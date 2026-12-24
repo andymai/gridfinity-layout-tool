@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '../cn';
+import { layerAboveDialog } from '../Dialog/layerAboveDialog';
 import { interactiveTransition } from '../variants';
 
 export interface ComboboxOption {
@@ -50,6 +51,7 @@ export interface ComboboxProps {
   maxLength?: number;
   disabled?: boolean;
   size?: ComboboxSize;
+  id?: string;
   'aria-label'?: string;
   className?: string;
   inputClassName?: string;
@@ -68,6 +70,49 @@ const fieldSize: Record<ComboboxSize, string> = {
   md: 'px-3 text-sm',
   lg: 'px-4 text-base',
 };
+
+const LIST_MAX_HEIGHT_PX = 288;
+// Room for the longest printer name with its bed size.
+const LIST_MAX_WIDTH_PX = 360;
+const LIST_GAP_PX = 4;
+const VIEWPORT_MARGIN_PX = 8;
+
+type ListPlacement = {
+  width: 'max-content';
+  minWidth: number;
+  maxWidth: number;
+  maxHeight: number;
+  left?: number;
+  right?: number;
+  top?: number;
+  bottom?: number;
+};
+
+interface Viewport {
+  readonly width: number;
+  readonly height: number;
+}
+
+function placeList(field: DOMRect, viewport: Viewport): ListPlacement {
+  const below = viewport.height - field.bottom - LIST_GAP_PX - VIEWPORT_MARGIN_PX;
+  const above = field.top - LIST_GAP_PX - VIEWPORT_MARGIN_PX;
+  const up = below < LIST_MAX_HEIGHT_PX && above > below;
+  const roomRight = viewport.width - VIEWPORT_MARGIN_PX - field.left;
+  const roomLeft = field.right - VIEWPORT_MARGIN_PX;
+  const leftward = roomRight < LIST_MAX_WIDTH_PX && roomLeft > roomRight;
+  const horizontal = leftward ? { right: viewport.width - field.right } : { left: field.left };
+  const vertical = up
+    ? { bottom: viewport.height - field.top + LIST_GAP_PX }
+    : { top: field.bottom + LIST_GAP_PX };
+  return {
+    width: 'max-content',
+    minWidth: field.width,
+    maxWidth: Math.max(field.width, Math.min(LIST_MAX_WIDTH_PX, leftward ? roomLeft : roomRight)),
+    maxHeight: Math.max(0, Math.min(LIST_MAX_HEIGHT_PX, up ? above : below)),
+    ...horizontal,
+    ...vertical,
+  };
+}
 
 /**
  * Text input with a portal dropdown of ranked suggestions and optional inline
@@ -94,6 +139,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     className,
     inputClassName,
     renderOption,
+    id,
     'aria-label': ariaLabel,
   },
   ref
@@ -108,8 +154,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   // Only the arrow keys set this (-1 = none). The top option is often a loose
   // match, so Enter keeps the typed text; pointer hover is CSS-only because a
   // list that opens under a resting pointer would otherwise pick Enter's row.
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const [rect, setRect] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [storedActiveIndex, setActiveIndex] = useState(-1);
+  const [rect, setRect] = useState<ListPlacement | null>(null);
   const [layer, setLayer] = useState<number | undefined>(undefined);
 
   const hasOptions = options.length > 0;
@@ -118,22 +164,15 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   const activeGhost =
     enableInlineGhost && ghost && focused && ghost.completion.length > 0 ? ghost : null;
 
-  // Keep the active row within bounds as the option set changes.
-  useEffect(() => {
-    setActiveIndex((i) => (i >= options.length ? -1 : i));
-  }, [options]);
+  // The option set can shrink under the active row; an index past its end reads as none.
+  const activeIndex = storedActiveIndex >= options.length ? -1 : storedActiveIndex;
 
-  // Position the portal list under the field.
   useLayoutEffect(() => {
     if (!open) return;
-    // Portaled to the body, the list would sit under a modal dialog holding the
-    // field, so it stacks one above that dialog instead.
-    const host = wrapperRef.current?.closest<HTMLElement>('[aria-modal="true"]');
-    const hostLayer = host ? Number.parseInt(getComputedStyle(host).zIndex, 10) : Number.NaN;
-    setLayer(Number.isFinite(hostLayer) ? hostLayer + 1 : undefined);
+    setLayer(layerAboveDialog(wrapperRef.current));
     const update = () => {
       const r = wrapperRef.current?.getBoundingClientRect();
-      if (r) setRect({ top: r.bottom + 4, left: r.left, width: r.width });
+      if (r) setRect(placeList(r, { width: window.innerWidth, height: window.innerHeight }));
     };
     update();
     window.addEventListener('scroll', update, true);
@@ -143,6 +182,13 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       window.removeEventListener('resize', update);
     };
   }, [open]);
+
+  const listShown = open && rect !== null;
+  useEffect(() => {
+    if (!listShown || activeIndex < 0) return;
+    const option = document.getElementById(`${listboxId}-opt-${activeIndex}`);
+    if (option && 'scrollIntoView' in option) option.scrollIntoView({ block: 'nearest' });
+  }, [listShown, activeIndex, listboxId]);
 
   const clampValue = useCallback(
     (next: string) => (maxLength ? next.slice(0, maxLength) : next),
@@ -202,10 +248,10 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIndex((i) => (i + 1) % options.length);
+      setActiveIndex((activeIndex + 1) % options.length);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveIndex((i) => (i <= 0 ? options.length - 1 : i - 1));
+      setActiveIndex(activeIndex <= 0 ? options.length - 1 : activeIndex - 1);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (activeIndex >= 0 && activeIndex < options.length) {
@@ -238,6 +284,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
       <input
         ref={ref}
+        id={id}
         type="text"
         value={value}
         disabled={disabled}
@@ -282,8 +329,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           <div
             id={listboxId}
             role="listbox"
-            className="fixed z-50 max-h-72 overflow-y-auto rounded-lg border border-stroke bg-surface-elevated py-1 shadow-xl scrollbar-thin"
-            style={{ top: rect.top, left: rect.left, width: rect.width, zIndex: layer }}
+            className="fixed z-50 overflow-y-auto rounded-lg border border-stroke bg-surface-elevated py-1 shadow-xl scrollbar-thin"
+            style={{ ...rect, zIndex: layer }}
           >
             {options.map((option, index) => {
               const active = index === activeIndex;

@@ -28,6 +28,7 @@ describe('LEARN_LINKS', () => {
       'gridfinity-cutout-generator',
       'gridfinity-calculator',
       'gridfinity-label-maker',
+      '3d-printed-drawer-organizer',
       'gridfinity-tool-drawer',
       'gridfinity-kitchen-drawer',
       'gridfinity-software',

@@ -5,8 +5,6 @@
  * This module provides helper functions for creating appropriately-sized quads.
  */
 
-import * as THREE from 'three';
-
 /** Vertex shader shared by all SDF shape materials */
 export const sdfVertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -33,6 +31,7 @@ export const sdfFragmentShader = /* glsl */ `
   uniform vec4 u_strokeColor;
   uniform float u_strokeWidth;
   uniform int u_shapeType; // 0 = rounded rect, 1 = ellipse
+  uniform vec2 u_shade;
 
   varying vec2 vUv;
 
@@ -66,7 +65,7 @@ export const sdfFragmentShader = /* glsl */ `
     float maxInner = min(u_size.x, u_size.y) * 0.5;
     float depthNorm = clamp(innerDist / maxInner, 0.0, 1.0);
     // Edge of cutout is darkest (wall shadow), center is lighter (bottom of cut)
-    float shadow = mix(0.55, 0.9, smoothstep(0.0, 0.35, depthNorm));
+    float shadow = mix(u_shade.x, u_shade.y, smoothstep(0.0, 0.35, depthNorm));
     vec4 shadedFill = vec4(u_fillColor.rgb * shadow, u_fillColor.a) * fill;
 
     // Stroke band shifted fully inside: centered at d = -strokeWidth/2
@@ -87,6 +86,7 @@ export const sdfFragmentShaderFillOnly = /* glsl */ `
   uniform vec4 u_strokeColor;
   uniform float u_strokeWidth;
   uniform int u_shapeType; // 0 = rounded rect, 1 = ellipse
+  uniform vec2 u_shade;
 
   varying vec2 vUv;
 
@@ -117,7 +117,7 @@ export const sdfFragmentShaderFillOnly = /* glsl */ `
     float innerDist = max(-d, 0.0);
     float maxInner = min(u_size.x, u_size.y) * 0.5;
     float depthNorm = clamp(innerDist / maxInner, 0.0, 1.0);
-    float shadow = mix(0.55, 0.9, smoothstep(0.0, 0.35, depthNorm));
+    float shadow = mix(u_shade.x, u_shade.y, smoothstep(0.0, 0.35, depthNorm));
     gl_FragColor = vec4(u_fillColor.rgb * shadow, u_fillColor.a) * fill;
 
     if (gl_FragColor.a < 0.01) discard;
@@ -132,6 +132,7 @@ export const sdfFragmentShaderStrokeOnly = /* glsl */ `
   uniform vec4 u_strokeColor;
   uniform float u_strokeWidth;
   uniform int u_shapeType; // 0 = rounded rect, 1 = ellipse
+  uniform vec2 u_shade;
 
   varying vec2 vUv;
 
@@ -164,36 +165,3 @@ export const sdfFragmentShaderStrokeOnly = /* glsl */ `
     if (gl_FragColor.a < 0.01) discard;
   }
 `;
-
-/** Create an SDF ShaderMaterial for cutout shapes */
-export function createSDFMaterial(options: {
-  width: number;
-  depth: number;
-  cornerRadius: number;
-  shapeType: 0 | 1;
-  fillColor: THREE.Vector4;
-  strokeColor: THREE.Vector4;
-  strokeWidth: number;
-}): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    vertexShader: sdfVertexShader,
-    fragmentShader: sdfFragmentShader,
-    uniforms: {
-      u_size: { value: new THREE.Vector2(options.width, options.depth) },
-      u_cornerRadius: { value: options.cornerRadius },
-      u_fillColor: { value: options.fillColor },
-      u_strokeColor: { value: options.strokeColor },
-      u_strokeWidth: { value: options.strokeWidth },
-      u_shapeType: { value: options.shapeType },
-    },
-    transparent: true,
-    depthTest: false,
-    side: THREE.DoubleSide,
-  });
-}
-
-/** Convert a CSS color string + opacity to a THREE.Vector4 */
-export function cssColorToVec4(cssColor: string, opacity: number): THREE.Vector4 {
-  const color = new THREE.Color(cssColor);
-  return new THREE.Vector4(color.r, color.g, color.b, opacity);
-}

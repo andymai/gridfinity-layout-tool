@@ -7,6 +7,7 @@ import { useMutations } from '@/shared/contexts/MutationsContext';
 import { connectLibraryPersistence, eventBus } from '@/core/cqrs';
 import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { LAYOUT_SCHEMA_VERSION } from '@/core/sync/payloadKey';
+import { layoutCopyName } from '@/core/layoutNames';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { useToastStore } from '@/core/store/toast';
@@ -14,7 +15,6 @@ import { useLayoutConflictStore } from '@/core/store/layoutConflict';
 import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import {
   createLayoutEntry,
-  layoutCopyName,
   loadLayoutAsync,
   loadLibraryAsync,
   saveLayoutWithMetadata,
@@ -25,12 +25,14 @@ import { expectOk, resetAllStores } from '@/test/testUtils';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { CloudShareInfo, Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import type { SaveStatus } from '@/shared/types/saveStatus';
+import { layoutCommands } from '@/test/layoutCommands';
 
 vi.mock('@/shared/analytics/useMLTracking', () => ({
   mlTracking: {
     trackSnapshot: vi.fn(),
     trackQuality: vi.fn(),
     trackSession: vi.fn(),
+    recordAction: vi.fn(),
   },
 }));
 
@@ -314,7 +316,7 @@ describe('useLayoutSwitcher library writes that overlap', () => {
 
     await act(async () => {
       const duplicate = switcher.result.current.duplicateLayout(a);
-      mutations.result.current.setCloudShare(b, share);
+      void mutations.result.current.setCloudShare(b, share);
       await duplicate;
     });
     const tokenOf = (library: LayoutLibrary | null): string | undefined =>
@@ -482,7 +484,7 @@ describe('useLayoutSwitcher library writes that overlap', () => {
     const [a] = await seed('A', 'B');
     const switcher = renderHook(() => useLayoutSwitcher());
     act(() => {
-      useLayoutStore.getState().setName('A mine');
+      layoutCommands.setName('A mine');
     });
     const stored = await loadLibraryAsync();
     if (!stored) throw new Error('no library in storage');

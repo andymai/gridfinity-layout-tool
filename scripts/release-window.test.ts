@@ -123,3 +123,50 @@ describe('release-window.sh GitHub lookup', () => {
     expect(args).toContain(`since=${since}`);
   });
 });
+
+describe('release-window.sh next', () => {
+  const next = (nowIso: string): string => {
+    const out = execFileSync('bash', [SCRIPT, 'next'], {
+      env: { PATH: process.env.PATH, NOW: String(at(nowIso)) },
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    return out.replace(/^next=/, '');
+  };
+
+  it.each([
+    ['the hour before the morning window', '2026-11-17T04:50:00Z', '2026-11-17T05:23:00Z'],
+    ['the hour before the evening window', '2026-11-17T22:59:00Z', '2026-11-17T23:23:00Z'],
+    ['the hour after midnight', '2026-11-18T00:30:00Z', '2026-11-18T05:23:00Z'],
+  ])('starts the next window at minute 23 from %s', (_label, now, expected) => {
+    expect(next(now)).toBe(expected);
+  });
+
+  it.each([
+    ['a morning window that began this hour', '2026-11-17T05:10:00Z', '2026-11-17T10:10:00Z'],
+    ['the activity peak', '2026-11-17T18:10:00Z', '2026-11-17T23:10:00Z'],
+    ['the evening window', '2026-11-17T23:10:00Z', '2026-11-18T04:10:00Z'],
+  ])('waits at most 5 hours from %s', (_label, now, expected) => {
+    expect(next(now)).toBe(expected);
+  });
+
+  it('reaches both windows of each day in a chain of timers, from any hour', () => {
+    for (let start = 0; start < 24; start++) {
+      let now = Date.UTC(2026, 10, 17, start, 41) / 1000;
+      const hours = new Set<string>();
+      for (let step = 0; step < 16; step++) {
+        const following = at(next(new Date(now * 1000).toISOString()));
+        expect(following - now).toBeGreaterThan(0);
+        expect(following - now).toBeLessThanOrEqual(5 * 3600);
+        now = following;
+        const hour = new Date(now * 1000).getUTCHours();
+        if (hour >= 5 && hour < 8) hours.add(`morning ${new Date(now * 1000).getUTCDate()}`);
+        if (hour === 23 || hour === 0)
+          hours.add(`evening ${new Date((now - 3600) * 1000).getUTCDate()}`);
+      }
+      expect(hours).toContain('morning 18');
+      expect(hours).toContain('evening 18');
+      expect(hours).toContain('morning 19');
+    }
+  });
+});

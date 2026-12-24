@@ -1,4 +1,4 @@
-import type { BinId, CategoryId } from '@/core/types';
+import type { BinCellMask, BinId, CategoryId } from '@/core/types';
 
 export interface PackedBin {
   id: BinId;
@@ -11,6 +11,8 @@ export interface PackedBin {
   label: string;
   /** Carried through so the stash can withhold rotate from a size-locked bin. */
   locked?: boolean;
+  cellMask?: BinCellMask;
+  halfTurned?: boolean;
 }
 
 /**

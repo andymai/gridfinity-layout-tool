@@ -18,10 +18,11 @@
 
 import type { CompartmentConfig, DividerOverride } from '../types';
 import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
-import { getCompartmentBounds } from './compartmentGrid';
+import { getCompartmentBounds } from '@/shared/utils/compartmentGrid';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import { compartmentCavityExact } from './compartmentDimensions';
 import type { DividerGeometry } from './dividerAngle';
-import { DIVIDER_OFFSET_MAX_MM, type EligibleDivider } from './compartments';
+import type { EligibleDivider } from './compartments';
 
 export type ResizeAxis = 'width' | 'depth';
 
@@ -44,6 +45,9 @@ const round3 = (n: number): number => Math.round(n * 1000) / 1000;
 
 /** The size control's precision: a side that moves less than this is no use. */
 const SIZE_STEP_MM = 0.1;
+
+/** What rounding the offsets to a micrometre can leave. */
+const SIZE_ERROR_MM = 0.002;
 
 interface MovableSide {
   readonly wall: MovableWall;
@@ -109,13 +113,20 @@ function junctionsOnGrid(
   });
 }
 
-function movableSide(
+interface Neighbor {
+  readonly id: number;
+  readonly bounds: NonNullable<ReturnType<typeof getCompartmentBounds>>;
+  /** Its first or last row or column, the one that touches the compartment. */
+  readonly index: number;
+}
+
+/** The compartment on that side, where one divider of the same length parts the two. */
+function neighborBeside(
   config: CompartmentConfig,
   compartmentId: number,
   axis: ResizeAxis,
-  far: boolean,
-  walls: readonly ResizeWall[]
-): MovableSide | null {
+  far: boolean
+): Neighbor | null {
   const bounds = getCompartmentBounds(config, compartmentId);
   if (!bounds) return null;
   const { cols, rows, cells } = config;
@@ -138,18 +149,53 @@ function movableSide(
   const sameSpan = isX
     ? nb.minRow === bounds.minRow && nb.maxRow === bounds.maxRow
     : nb.minCol === bounds.minCol && nb.maxCol === bounds.maxCol;
-  if (!sameSpan) return null;
+  return sameSpan ? { id: neighborId, bounds, index: neighborIndex } : null;
+}
+
+const wallBetween = (
+  walls: readonly ResizeWall[],
+  axis: ResizeAxis,
+  idA: number,
+  idB: number
+): ResizeWall | undefined =>
+  walls.find(
+    (w) =>
+      w.axis === (axis === 'width' ? 'vertical' : 'horizontal') &&
+      w.compartmentA === Math.min(idA, idB) &&
+      w.compartmentB === Math.max(idA, idB)
+  );
+
+/** Whether one of `walls` runs along a whole side of the compartment, and so could set its size. */
+export function hasOwnWall(
+  config: CompartmentConfig,
+  compartmentId: number,
+  axis: ResizeAxis,
+  walls: readonly ResizeWall[]
+): boolean {
+  return [true, false].some((far) => {
+    const neighbor = neighborBeside(config, compartmentId, axis, far);
+    return neighbor !== null && wallBetween(walls, axis, compartmentId, neighbor.id) !== undefined;
+  });
+}
+
+function movableSide(
+  config: CompartmentConfig,
+  compartmentId: number,
+  axis: ResizeAxis,
+  far: boolean,
+  walls: readonly ResizeWall[]
+): MovableSide | null {
+  const neighbor = neighborBeside(config, compartmentId, axis, far);
+  if (!neighbor) return null;
+  const { id: neighborId, bounds, index: neighborIndex } = neighbor;
+  const isX = axis === 'width';
+  const spanStart = isX ? bounds.minRow : bounds.minCol;
   if (touchesLeaningWall(config, [compartmentId, neighborId])) return null;
   const boundary = far ? neighborIndex : neighborIndex + 1;
   const spanEnd = isX ? bounds.maxRow : bounds.maxCol;
   if (!junctionsOnGrid(config, axis, boundary, spanStart, spanEnd)) return null;
 
-  const a = Math.min(compartmentId, neighborId);
-  const b = Math.max(compartmentId, neighborId);
-  const wall = walls.find(
-    (w) =>
-      w.axis === (isX ? 'vertical' : 'horizontal') && w.compartmentA === a && w.compartmentB === b
-  );
+  const wall = wallBetween(walls, axis, compartmentId, neighborId);
   if (!wall?.geometry) return null;
   return { wall: { ...wall, geometry: wall.geometry }, neighborId };
 }
@@ -168,11 +214,10 @@ export function planCompartmentResize(
   config: CompartmentConfig,
   compartmentId: number,
   axis: ResizeAxis,
-  innerW: number,
-  innerD: number,
+  interior: DividedInterior,
   walls: readonly ResizeWall[]
 ): CompartmentResizePlan | null {
-  const cavity = compartmentCavityExact(config, compartmentId, innerW, innerD);
+  const cavity = compartmentCavityExact(config, compartmentId, interior);
   if (!cavity) return null;
   const currentMm = axis === 'width' ? cavity.width : cavity.depth;
 
@@ -182,13 +227,13 @@ export function planCompartmentResize(
     const side = movableSide(config, compartmentId, axis, far, walls);
     if (!side) continue;
     const { wall } = side;
-    const neighbor = compartmentCavityExact(config, side.neighborId, innerW, innerD);
+    const neighbor = compartmentCavityExact(config, side.neighborId, interior);
     if (!neighbor) continue;
     const neighborMm = axis === 'width' ? neighbor.width : neighbor.depth;
     const lowest = Math.min(wall.offsetStart, wall.offsetEnd);
     const highest = Math.max(wall.offsetStart, wall.offsetEnd);
-    const low = Math.max(wall.geometry.offsetMin, -DIVIDER_OFFSET_MAX_MM) - lowest;
-    const high = Math.min(wall.geometry.offsetMax, DIVIDER_OFFSET_MAX_MM) - highest;
+    const low = wall.geometry.offsetMin - lowest;
+    const high = wall.geometry.offsetMax - highest;
     const envelopeMin = far ? currentMm + low : currentMm - high;
     const envelopeMax = far ? currentMm + high : currentMm - low;
     const minMm = Math.max(envelopeMin, Math.min(currentMm, minSize));
@@ -201,27 +246,42 @@ export function planCompartmentResize(
 
 /**
  * The full `dividerOverrides` array after resizing to `targetMm` (clamped to
- * the plan's range). An angle moves with the wall unchanged.
+ * the plan's range). An angle moves with the wall unchanged. `sizeOf` measures
+ * the resized compartment in another grid of the same bin.
  */
 export function resizedDividerOverrides(
   config: CompartmentConfig,
   plan: CompartmentResizePlan,
-  targetMm: number
+  targetMm: number,
+  sizeOf: (config: CompartmentConfig) => number
 ): DividerOverride[] {
   const target = Math.min(plan.maxMm, Math.max(plan.minMm, targetMm));
-  const shift = (target - plan.currentMm) * plan.direction;
+  const shift = target - plan.currentMm;
+  const moved = movedDividers(config, plan, shift);
+  // A move can turn dividers that are cut from the bin into walls of their own,
+  // or back, and an angled one then leaves a little more or less room.
+  const missed = target - sizeOf({ ...config, dividerOverrides: moved });
+  return Math.abs(missed) < SIZE_ERROR_MM ? moved : movedDividers(config, plan, shift + missed);
+}
+
+function movedDividers(
+  config: CompartmentConfig,
+  { walls, direction }: CompartmentResizePlan,
+  sizeChangeMm: number
+): DividerOverride[] {
   const next = [...(config.dividerOverrides ?? [])];
-  for (const wall of plan.walls) {
-    const offsetStart = round3(wall.offsetStart + shift);
-    const offsetEnd = round3(wall.offsetEnd + shift);
+  for (const { compartmentA, compartmentB, offsetStart, offsetEnd, geometry } of walls) {
+    const low = geometry.offsetMin - Math.min(offsetStart, offsetEnd);
+    const high = geometry.offsetMax - Math.max(offsetStart, offsetEnd);
+    const shift = Math.min(high, Math.max(low, sizeChangeMm * direction));
     const override: DividerOverride = {
-      compartmentA: wall.compartmentA,
-      compartmentB: wall.compartmentB,
-      offsetStart,
-      offsetEnd,
+      compartmentA,
+      compartmentB,
+      offsetStart: round3(offsetStart + shift),
+      offsetEnd: round3(offsetEnd + shift),
     };
     const index = next.findIndex(
-      (o) => o.compartmentA === wall.compartmentA && o.compartmentB === wall.compartmentB
+      (o) => o.compartmentA === compartmentA && o.compartmentB === compartmentB
     );
     if (index >= 0) next[index] = override;
     else next.push(override);

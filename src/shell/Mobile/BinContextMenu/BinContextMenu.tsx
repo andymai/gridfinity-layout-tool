@@ -10,14 +10,15 @@ import {
 import { useMutations } from '@/shared/contexts';
 import { useResponsive, useExpandToFit } from '@/shared/hooks';
 import { useContextMenu } from '@/shared/hooks/useContextMenu';
-import { planBinRotation, getBinLocationContext, isBinLocked } from '@/shared/utils/binLocation';
-import { useBinBedCapacity } from '@/shared/hooks/useBinBedCapacity';
+import { copySources } from '@/shared/utils/binCopy';
+import { getBinLocationContext, isBinLocked } from '@/shared/utils/binLocation';
+import { expandPairIds } from '@/shared/utils/binPairs';
+import { turnBin } from '@/shared/utils/turnBin';
 import {
   ContextMenuContainer,
   ContextMenuItem,
   ContextMenuDivider,
 } from '@/shared/components/ContextMenu';
-import { STLSearchDropdown } from '@/shared/components/STLSearchDropdown';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { findBinById } from '@/shared/utils/entity';
 import { isErr, isOk, getUserMessage } from '@/core/result';
@@ -25,6 +26,7 @@ import { useTranslation } from '@/i18n';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { Button } from '@/design-system';
 import type { Bin, LayerId } from '@/core/types';
+import { formatHeightUnits } from '@/shared/utils/heightUnits';
 
 const BinContextMenuDesignSection = lazyWithRetry(() =>
   import('../BinContextMenuDesignSection').then(namedExport('BinContextMenuDesignSection'))
@@ -58,8 +60,7 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   const { menuRef } = useContextMenu();
 
   const layout = useLayoutStore((state) => state.layout);
-  const bedCapacityFor = useBinBedCapacity();
-  const { deleteBin, moveBinToStaging, moveBinFromStaging, duplicateBin, updateBin } =
+  const { deleteBins, moveBinsToStaging, moveBinFromStaging, duplicateBin, updateBin } =
     useMutations();
   const setSelectedBins = useSelectionStore((state) => state.setSelectedBins);
   const toggleMobilePanel = useMobileStore((state) => state.toggleMobilePanel);
@@ -74,21 +75,26 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
 
   const handleDelete = () => {
     // Track deletion BEFORE executing (need bin data)
-    mlTracking.trackBinsDeletion([bin], 'context_menu');
+    const deleteIds = expandPairIds(new Set([bin.id]), layout.bins);
+    mlTracking.trackBinsDeletion(
+      layout.bins.filter((b) => deleteIds.has(b.id)),
+      'context_menu'
+    );
 
-    batch(() => deleteBin(bin.id));
+    batch(() => deleteBins([...deleteIds]));
     setSelectedBins([]);
     onClose();
   };
 
   const handleToStaging = () => {
-    batch(() => moveBinToStaging(bin.id));
+    batch(() => moveBinsToStaging([...expandPairIds(new Set([bin.id]), layout.bins)]));
     onClose();
   };
 
   const handleDuplicate = () => {
     batch(() => {
-      const result = duplicateBin(bin.id);
+      const [source] = copySources([bin.id], layout.bins);
+      const result = duplicateBin(source);
       if (isOk(result)) {
         // Track for ML telemetry
         const newBin = findBinById(useLayoutStore.getState().layout, result.value);
@@ -115,21 +121,7 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   };
 
   const handleRotate = () => {
-    const plan = planBinRotation(bin, layout);
-    if (!plan.valid) {
-      addToast(t(plan.messageKey), 'error');
-      onClose();
-      return;
-    }
-
-    const turned = batch(() => isOk(updateBin(bin.id, plan.updates)));
-
-    if (turned && plan.movedTo) {
-      addToast(t('toast.rotateRepositioned', { count: plan.movedTo.distance }), 'info');
-    } else if (turned && plan.halfTurnedInPlace) {
-      addToast(t('toast.binHalfTurned'), 'info');
-    }
-
+    turnBin(bin, { layout, updateBin, addToast, t });
     onClose();
   };
 
@@ -170,11 +162,6 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   // On desktop, hide rotate for stash bins since the hover rotate button is available.
   // On mobile, the context menu is the only way to rotate stash bins.
   const showRotate = locationContext.canRotate && !(isInStash && isDesktop);
-
-  // Larger than the bed for STL search, whether or not its design splits it.
-  const maxGrid = bedCapacityFor(bin);
-  const needsSplit =
-    maxGrid.keptWhole !== undefined || bin.width > maxGrid.width || bin.depth > maxGrid.depth;
 
   return (
     <ContextMenuContainer
@@ -354,7 +341,9 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
                   >
                     <div className="text-sm text-content">{layer.name}</div>
                     <div className="text-xs text-content-tertiary">
-                      {t('mobile.contextMenu.minHeight', { height: layer.height })}
+                      {t('mobile.contextMenu.minHeight', {
+                        height: formatHeightUnits(layer.height),
+                      })}
                     </div>
                   </Button>
                 ))}
@@ -362,14 +351,6 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
             )}
           </div>
         )}
-
-        <STLSearchDropdown
-          width={bin.width}
-          depth={bin.depth}
-          variant="menu-item"
-          onClose={onClose}
-          needsSplit={needsSplit}
-        />
 
         <ContextMenuDivider />
 

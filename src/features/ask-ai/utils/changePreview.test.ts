@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
-import type { Bin } from '@/core/types';
+import type { Bin, Layout } from '@/core/types';
 import en from '@/i18n/locales/en';
 import { createTestLayout } from '@/test/testUtils';
+import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { STAGING_ID } from '@/core/constants';
 import { gridReach, placeChanges, previewChanges } from './changePreview';
 import type { GridReach } from './changePreview';
@@ -109,6 +110,53 @@ describe('previewChanges', () => {
     ]);
   });
 
+  it('says the size of the new print bed, also of a square bed that gives only its width', () => {
+    const preview = previewChanges(
+      open,
+      {
+        summary: 'Bed',
+        ops: [
+          { op: 'setPrintBed', width: 180 },
+          { op: 'setPrintBed', width: 300, depth: 250 },
+        ],
+      },
+      english,
+      'en'
+    );
+    expect(preview.lines).toEqual([
+      'Set the print bed to 180 × 180 mm',
+      'Set the print bed to 300 × 250 mm',
+    ]);
+  });
+
+  it('names the side of the half column and the half row with the sidebar button titles', () => {
+    const half = {
+      id: 'layout-1',
+      layout: {
+        ...layout,
+        drawer: { ...layout.drawer, width: gridUnits(6.5), depth: gridUnits(4.5) },
+      },
+    };
+    const preview = previewChanges(
+      half,
+      {
+        summary: 'Half units',
+        ops: [
+          { op: 'setHalfUnitEdge', column: 'left', row: 'front' },
+          { op: 'setHalfUnitEdge', row: 'back' },
+        ],
+      },
+      english,
+      'en'
+    );
+    expect(preview.lines).toEqual([
+      'Place half-unit column on the left, Place half-unit row at the bottom',
+      'Place half-unit row at the top',
+    ]);
+    if (preview.kind !== 'preview') throw new Error(preview.kind);
+    expect(preview.grid).toEqual({ width: 6.5, depth: 4.5, fractionalEdgeX: 'start' });
+  });
+
   it('says the new grid size, and draws the map at that size with the bins that stay', () => {
     const preview = previewChanges(
       open,
@@ -153,6 +201,51 @@ describe('previewChanges', () => {
     ]);
   });
 
+  it('marks a bin that only locks or only unlocks as changed', () => {
+    const changed = (from: boolean): (readonly [string, boolean])[] => {
+      const layout: Layout = {
+        ...open.layout,
+        bins: open.layout.bins.map((bin) => (bin.id === 'a' ? { ...bin, locked: from } : bin)),
+      };
+      const preview = previewChanges(
+        { ...open, layout },
+        {
+          summary: 'Lock',
+          ops: [{ op: 'updateBin', bin: { id: 'a' }, set: { locked: !from } }],
+        },
+        english,
+        'en'
+      );
+      if (preview.kind !== 'preview') throw new Error(preview.kind);
+      return preview.bins.map((bin) => [bin.label, bin.changed]);
+    };
+    for (const from of [false, true]) {
+      expect(changed(from)).toEqual([
+        ['Pliers', true],
+        ['Glue', false],
+      ]);
+    }
+  });
+
+  it('names the size lock as the inspector does', () => {
+    const { lines } = previewChanges(
+      open,
+      {
+        summary: 'Lock',
+        ops: [
+          { op: 'updateBin', bin: { id: 'a' }, set: { locked: true } },
+          { op: 'updateBin', bin: { id: 'b' }, set: { height: 4, locked: false } },
+        ],
+      },
+      english,
+      'en'
+    );
+    expect(lines).toEqual([
+      'Change “Pliers”: Lock size: On',
+      'Change “Glue”: height 4u, Lock size: Off',
+    ]);
+  });
+
   it('names the design that an update links a bin to, by the name that the card carries', () => {
     const lines = (designs?: Record<string, string>): readonly string[] =>
       previewChanges(
@@ -175,6 +268,126 @@ describe('previewChanges', () => {
     // A design that the card has no name for shows its id, never a key of every object.
     expect(lines()[0]).toBe('Change “Pliers”: height 4u, linked design “design_1”');
     expect(lines({})[0]).toContain('linked design “design_1”');
+  });
+
+  it("shows the design's slant where null leaves a linked bin leaning by its design", () => {
+    registerLinkedSlantResolver((id) =>
+      id === 'leaning'
+        ? { width: 1, depth: 1, height: 3, config: { angleDeg: 20, side: 'left' } }
+        : undefined
+    );
+    try {
+      const linked = createTestLayout({
+        bins: [
+          { ...bin('a', 0, 'Pliers'), linkedDesignId: designId('leaning') },
+          bin('b', 1, 'Glue'),
+        ],
+      });
+      const lines = previewChanges(
+        { id: 'layout-1', layout: linked },
+        {
+          summary: 'Clear the slants',
+          ops: [
+            { op: 'updateBin', bin: { id: 'a' }, set: { slant: null } },
+            { op: 'updateBin', bin: { id: 'b' }, set: { design: 'leaning', slant: null } },
+            { op: 'updateBin', bin: { id: 'a' }, set: { design: null, slant: null } },
+            {
+              op: 'addBin',
+              ref: 'new',
+              layer: { id: 'layer1' },
+              x: 2,
+              y: 0,
+              width: 1,
+              depth: 1,
+              height: 3,
+              label: 'Tape',
+            },
+            { op: 'updateBin', bin: { ref: 'new' }, set: { design: 'leaning', slant: null } },
+          ],
+        },
+        english,
+        'en'
+      ).lines;
+      expect(lines).toEqual([
+        'Change “Pliers”: Slant: On, Angle: 20°, Leans toward: Left, End support: Off',
+        'Change “Glue”: linked design “leaning”, Slant: On, Angle: 20°, Leans toward: Left, End support: Off',
+        'Change “Pliers”: no linked design, Slant: Off',
+        'Add “Tape”: 1 × 1 at 2, 0, height 3u',
+        'Change “Tape”: linked design “leaning”, Slant: On, Angle: 20°, Leans toward: Left, End support: Off',
+      ]);
+    } finally {
+      registerLinkedSlantResolver(null);
+    }
+  });
+
+  it('shows Off where null leaves a linked bin upright in the drawer margin', () => {
+    registerLinkedSlantResolver((id) =>
+      id === 'leaning'
+        ? { width: 1, depth: 1, height: 3, config: { angleDeg: 20, side: 'left' } }
+        : undefined
+    );
+    try {
+      const linked = createTestLayout({
+        bins: [
+          { ...bin('a', 0, 'Pliers'), linkedDesignId: designId('leaning') },
+          bin('b', 1, 'Glue'),
+        ],
+      });
+      const padded: Layout = {
+        ...linked,
+        baseplateParams: {
+          magnetHoles: false,
+          magnetDiameter: 6,
+          magnetDepth: 2,
+          paddingLeft: 0,
+          paddingRight: 0,
+          paddingFront: 6,
+          paddingBack: 0,
+        } as Layout['baseplateParams'],
+      };
+      const preview = previewChanges(
+        { id: 'layout-1', layout: padded },
+        {
+          summary: 'Reach the margin',
+          ops: [{ op: 'updateBin', bin: { id: 'a' }, set: { extendToMargin: true, slant: null } }],
+        },
+        english,
+        'en'
+      );
+      expect(preview.kind).toBe('preview');
+      expect(preview.lines[0]).toContain('Slant: Off');
+      expect(preview.lines[0]).not.toContain('Angle');
+    } finally {
+      registerLinkedSlantResolver(null);
+    }
+  });
+
+  it("names the slant that an update writes in the inspector's words, and outlines the bin", () => {
+    const preview = previewChanges(
+      open,
+      {
+        summary: 'Lean the glue bin',
+        ops: [
+          {
+            op: 'updateBin',
+            bin: { id: 'b' },
+            set: { slant: { angleDeg: 30, side: 'right', endSupport: true } },
+          },
+          { op: 'updateBin', bin: { id: 'a' }, set: { slant: null } },
+        ],
+      },
+      english,
+      'en'
+    );
+    expect(preview.lines).toEqual([
+      'Change “Glue”: Slant: On, Angle: 30°, Leans toward: Right, End support: On',
+      'Change “Pliers”: Slant: Off',
+    ]);
+    if (preview.kind !== 'preview') throw new Error(preview.kind);
+    expect(preview.bins.map((b) => [b.label, b.changed])).toEqual([
+      ['Pliers', false],
+      ['Glue', true],
+    ]);
   });
 
   it('outlines a bin whose items alone change', () => {
@@ -247,6 +460,49 @@ describe('placeChanges', () => {
     expect(after([pliers, filled])).toEqual({ bins: [filled], leaving: [] });
     const linked = { ...glue, linkedDesignId: designId('design_1') };
     expect(after([pliers, linked])).toEqual({ bins: [linked], leaving: [] });
+  });
+
+  it('gives a bin whose drawer margin or taper changes, and keeps it in its place', () => {
+    const wide = { ...glue, extendToMargin: true };
+    expect(after([pliers, wide])).toEqual({ bins: [wide], leaving: [] });
+    const flare = { profile: 'chamfer' as const, bandHeight: 14, enabled: true, flare: 2 };
+    const tapered = { ...glue, marginTaper: flare };
+    const before = createTestLayout({ bins: [pliers, tapered] });
+    const flared = { ...glue, marginTaper: { ...flare, flare: 4 } };
+    expect(placeChanges(before, createTestLayout({ bins: [pliers, flared] }))).toEqual({
+      bins: [flared],
+      leaving: [],
+    });
+    const reordered = {
+      ...glue,
+      marginTaper: { flare: 2, enabled: true, bandHeight: 14, profile: 'chamfer' as const },
+    };
+    expect(placeChanges(before, createTestLayout({ bins: [pliers, reordered] }))).toEqual({
+      bins: [],
+      leaving: [],
+    });
+  });
+
+  it('gives a bin whose shape changes, and marks its place now', () => {
+    // A 2x2 L: its back-right 1x1 unit is empty.
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const square = { ...pliers, width: gridUnits(2), depth: gridUnits(2) };
+    const before = createTestLayout({ bins: [square] });
+    const shaped = { ...square, cellMask };
+    expect(placeChanges(before, createTestLayout({ bins: [shaped] }))).toEqual({
+      bins: [shaped],
+      leaving: [pliers.id],
+    });
+    const turned = { ...shaped, halfTurned: true };
+    const fromShaped = createTestLayout({ bins: [shaped] });
+    expect(placeChanges(fromShaped, createTestLayout({ bins: [turned] }))).toEqual({
+      bins: [turned],
+      leaving: [pliers.id],
+    });
   });
 
   it('marks a deleted bin and a stashed bin, and gives no bin for either', () => {

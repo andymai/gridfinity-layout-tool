@@ -11,6 +11,7 @@ import {
 import { createDefaultLayout } from '@/core/constants';
 import type { Layout } from '@/core/types';
 import { binId, layerId, gridUnits, heightUnits } from '@/core/types';
+import { expectModalHoldsKeyboard } from '@/test/modalKeyboard';
 
 class MockResizeObserver {
   observe = vi.fn();
@@ -95,7 +96,6 @@ describe('PrintModal', () => {
     useSettingsStore.setState({
       settings: {
         ...DEFAULT_SETTINGS,
-        stlSearchSites: [],
         printViewSettings: { ...DEFAULT_PRINT_VIEW_SETTINGS },
       },
     });
@@ -115,22 +115,21 @@ describe('PrintModal', () => {
       // Print portal still renders for Cmd+P support
       expect(screen.getByTestId('print-layout')).toBeInTheDocument();
       // But modal is not visible
-      expect(screen.queryByTestId('print-modal-dialog')).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('renders modal when open', () => {
       render(<PrintModal isOpen={true} onClose={vi.fn()} />);
 
-      expect(screen.getByTestId('print-modal-dialog')).toBeInTheDocument();
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
       expect(screen.getByText('Print layout')).toBeInTheDocument();
     });
 
     it('has accessible modal attributes', () => {
       render(<PrintModal isOpen={true} onClose={vi.fn()} />);
 
-      const dialog = screen.getByTestId('print-modal-dialog');
+      const dialog = screen.getByRole('dialog', { name: 'Print layout' });
       expect(dialog).toHaveAttribute('aria-modal', 'true');
-      expect(dialog).toHaveAttribute('aria-labelledby', 'print-modal-title');
     });
 
     it('hands over to the labels dialog', () => {
@@ -271,9 +270,7 @@ describe('PrintModal', () => {
       const onClose = vi.fn();
       render(<PrintModal isOpen={true} onClose={onClose} />);
 
-      // Click the overlay (outer div)
-      const overlay = screen.getByTestId('print-modal-dialog').closest('.animate-fade-in');
-      fireEvent.click(overlay!);
+      fireEvent.click(screen.getByTestId('dialog-overlay'));
 
       expect(onClose).toHaveBeenCalled();
     });
@@ -282,7 +279,7 @@ describe('PrintModal', () => {
       const onClose = vi.fn();
       render(<PrintModal isOpen={true} onClose={onClose} />);
 
-      const dialog = screen.getByTestId('print-modal-dialog');
+      const dialog = screen.getByRole('dialog');
       fireEvent.click(dialog);
 
       expect(onClose).not.toHaveBeenCalled();
@@ -296,6 +293,12 @@ describe('PrintModal', () => {
 
       expect(onClose).toHaveBeenCalled();
     });
+  });
+
+  it('holds the keyboard', async () => {
+    const onClose = vi.fn();
+    render(<PrintModal isOpen={true} onClose={onClose} />);
+    await expectModalHoldsKeyboard(onClose);
   });
 
   describe('body scroll lock', () => {
@@ -409,7 +412,6 @@ describe('PrintModal', () => {
       useSettingsStore.setState({
         settings: {
           ...DEFAULT_SETTINGS,
-          stlSearchSites: [],
           printViewSettings: { ...DEFAULT_PRINT_VIEW_SETTINGS, showHeader: false },
         },
       });

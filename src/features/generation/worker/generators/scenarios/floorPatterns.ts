@@ -9,7 +9,11 @@
 import { expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { buildParams, defineScenario } from '../__kernel-tests__/scenarioTypes';
-import { compareRaisedColumns, meshVolume } from '../__kernel-tests__/meshAssertions';
+import {
+  columnCrossings,
+  compareRaisedColumns,
+  meshVolume,
+} from '../__kernel-tests__/meshAssertions';
 import { deriveDimensions } from '../pipeline/context';
 import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
 import type { MeshData } from '@/features/generation/bridge/types';
@@ -96,6 +100,15 @@ const TWO_BY_TWO: CompartmentConfig = { cols: 2, rows: 2, cells: [0, 1, 2, 3], t
 
 const ROUND_FLOOR = { enabled: true, pattern: 'round', scale: 0.5 } as const;
 const HONEYCOMB_FLOOR = { enabled: true, pattern: 'honeycomb', scale: 0.5 } as const;
+
+const FLAT_L: Partial<BinParams> = {
+  width: 2,
+  depth: 2,
+  height: 4,
+  floorPattern: ROUND_FLOOR,
+  base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat' },
+  cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+};
 
 const BACK_AND_LEFT_SCOOPS: Partial<BinParams> = {
   width: 2,
@@ -231,6 +244,25 @@ export const floorPatterns: ScenarioCase[] = [
       height: 4,
       floorPattern: ROUND_FLOOR,
       cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+    },
+  }),
+
+  defineScenario('floor patterns', 'flat custom shape keeps the walls of its notch whole', {
+    params: FLAT_L,
+    compareWith: {
+      params: { ...FLAT_L, floorPattern: { ...ROUND_FLOOR, enabled: false } },
+      assert: (patterned, plain) => {
+        const wall = -(CLEARANCE + DEFAULT_BIN_PARAMS.wallThickness) / 2;
+        for (let along = 1; along < 40; along += 0.5) {
+          for (const [x, y] of [
+            [along, wall],
+            [wall, along],
+          ]) {
+            expect(columnCrossings(patterned, x, y)).toEqual(columnCrossings(plain, x, y));
+          }
+        }
+        expect(meshVolume(patterned)).toBeLessThan(meshVolume(plain));
+      },
     },
   }),
 

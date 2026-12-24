@@ -41,14 +41,17 @@ export const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'A kitchen utensil drawer', link: '/recipes/kitchen-utensil-drawer' },
       { text: 'Hand tools with custom pockets', link: '/recipes/hand-tool-pockets' },
       { text: 'A wrench set in one bin', link: '/recipes/wrench-set' },
+      { text: 'Pegs and spines on the floor of a bin', link: '/recipes/pegs-and-spines' },
       { text: 'An electronics and craft organizer', link: '/recipes/electronics-craft-organizer' },
       { text: 'Lidded boxes that stack', link: '/recipes/lidded-boxes' },
+      { text: 'A trading card drawer', link: '/recipes/trading-card-drawer' },
     ],
   },
   {
     text: 'Core concepts',
     items: [
       { text: 'Units and sizes', link: '/concepts/units' },
+      { text: 'Choose a bin for your things', link: '/concepts/choose-a-bin' },
       { text: 'Layouts, layers and the stash', link: '/concepts/layouts-layers-stash' },
       { text: 'Saved designs and linked bins', link: '/concepts/saved-designs' },
       { text: 'Anatomy of a bin', link: '/concepts/bin-anatomy' },
@@ -66,7 +69,6 @@ export const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Work in layers', link: '/layouts/layers' },
       { text: 'Categories and colors', link: '/layouts/categories' },
       { text: 'Organize your layouts', link: '/layouts/organizing-layouts' },
-      { text: 'Find bins that fit', link: '/layouts/find-bins-that-fit' },
     ],
   },
   {
@@ -144,6 +146,7 @@ export const sidebar: DefaultTheme.SidebarItem[] = [
   {
     text: 'Reference',
     items: [
+      { text: "What's new", link: '/reference/whats-new' },
       { text: 'Keyboard shortcuts', link: '/reference/shortcuts' },
       { text: 'Layout file format', link: '/reference/layout-file' },
       { text: 'Bin design file format', link: '/reference/design-file' },

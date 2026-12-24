@@ -37,6 +37,30 @@ describe('toolDefinitions', () => {
 });
 
 describe('plan_layout', () => {
+  it('gives see_preview its named views at the app door only', () => {
+    const look = (door: 'docs' | 'app') =>
+      toolDefinitions(corpus, true, door).find(
+        (tool) => 'name' in tool && tool.name === 'see_preview'
+      ) as { input_schema: { properties: { view: { enum: string[] } } } } | undefined;
+    expect(look('app')?.input_schema.properties.view.enum).toEqual([
+      'top',
+      'front',
+      'side',
+      'iso',
+      'underside',
+    ]);
+    expect(look('docs')).toBeUndefined();
+  });
+
+  it('lists see_layout, with no input, at the app door only', () => {
+    const grid = (door: 'docs' | 'app') =>
+      toolDefinitions(corpus, true, door).find(
+        (tool) => 'name' in tool && tool.name === 'see_layout'
+      ) as { input_schema: { properties?: object } } | undefined;
+    expect(grid('app')?.input_schema.properties ?? {}).toEqual({});
+    expect(grid('docs')).toBeUndefined();
+  });
+
   // Only the app door reads designs, so only its plan bins can name one.
   it('takes a design on a plan bin at the app door only', () => {
     const binFields = (door: 'docs' | 'app'): string[] => {
@@ -118,6 +142,18 @@ describe('drawer_fit', () => {
     );
     expect(result.content).not.toContain('https://');
     expect(result.link).toBeUndefined();
+  });
+
+  it('asks for the limits and the contents that the chat gave earlier, not only this message', () => {
+    expect(OPEN_DRAWER_HINT).toContain(
+      'A limit that the reader gave earlier in the chat comes first'
+    );
+    expect(OPEN_DRAWER_HINT).toContain('in this message or an earlier one');
+    expect(OPEN_DRAWER_HINT).not.toContain('unless they named things to store');
+    expect(OPEN_DRAWER_HINT).toContain(
+      'when the largest grid that the reader allows is smaller, give grid with that size'
+    );
+    expect(OPEN_DRAWER_HINT).toContain('whole height units of 7 mm, rounded down');
   });
 
   it('converts inches', () => {
@@ -220,6 +256,13 @@ describe('calculators', () => {
     );
     expect(result).toMatchObject({ isError: false, label: 'Splitting a 6 × 5 baseplate' });
     expect(result.content).toContain('It splits into 4 pieces');
+  });
+
+  it('looks up a print bed in the printer list of the app', () => {
+    const result = run('printer_bed', { printer: 'X2D' }, 'en');
+    expect(result).toMatchObject({ isError: false, step: { key: 'printerBeds' } });
+    expect(result.content).toContain('Bambu Lab X2D: 256 x 256 mm');
+    expect(run('printer_bed', { printer: '' }, 'en').isError).toBe(true);
   });
 
   it('names the field that is wrong', () => {

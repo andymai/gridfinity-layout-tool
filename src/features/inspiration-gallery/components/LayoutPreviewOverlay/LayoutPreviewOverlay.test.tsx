@@ -5,6 +5,7 @@ import { resetAllStores } from '@/test/testUtils';
 import { useLayoutStore } from '@/core/store/layout';
 import { gridUnits, heightUnits, mm, binId, layerId, categoryId } from '@/core/types';
 import type { InspirationLayout } from '../../types';
+import { expectModalHoldsKeyboard } from '@/test/modalKeyboard';
 
 // Mock useResponsive hook
 vi.mock('@/shared/hooks', () => ({
@@ -208,9 +209,8 @@ describe('LayoutPreviewOverlay', () => {
     it('has dialog role with aria attributes', () => {
       render(<LayoutPreviewOverlay {...defaultProps} />);
 
-      const dialog = screen.getByRole('dialog');
+      const dialog = screen.getByRole('dialog', { name: defaultProps.layout.name });
       expect(dialog).toHaveAttribute('aria-modal', 'true');
-      expect(dialog).toHaveAttribute('aria-labelledby', 'preview-title');
     });
   });
 
@@ -380,13 +380,9 @@ describe('LayoutPreviewOverlay', () => {
   describe('interactions', () => {
     it('calls onClose when backdrop is clicked', () => {
       const onClose = vi.fn();
-      const { container } = render(<LayoutPreviewOverlay {...defaultProps} onClose={onClose} />);
+      render(<LayoutPreviewOverlay {...defaultProps} onClose={onClose} />);
 
-      // Click the outer container (backdrop)
-      const backdrop = container.querySelector('.fixed.inset-0');
-      if (backdrop) {
-        fireEvent.click(backdrop);
-      }
+      fireEvent.click(screen.getByTestId('dialog-overlay'));
 
       expect(onClose).toHaveBeenCalledTimes(1);
     });
@@ -475,5 +471,11 @@ describe('LayoutPreviewOverlay', () => {
         )
       ).toBeInTheDocument();
     });
+  });
+
+  it('holds the keyboard', async () => {
+    const onClose = vi.fn();
+    render(<LayoutPreviewOverlay {...defaultProps} onClose={onClose} />);
+    await expectModalHoldsKeyboard(onClose);
   });
 });

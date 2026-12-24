@@ -29,6 +29,10 @@ import { Stepper } from '@/design-system/Stepper';
 import { Alert } from '@/design-system/Alert';
 import { AlertTriangleIcon, CheckIcon } from '@/design-system/Icon';
 import { useStackPrintStatus } from '../../hooks/useStackPrintStatus';
+import { useLayoutStore } from '@/core/store/layout';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import { snapClipStackStripped, stackPrintActive } from '../../utils/plateWarnings';
 interface StackPrintSectionProps {
   readonly stackPrint: StackPrintParams | undefined;
   readonly onChange: (next: StackPrintParams | undefined) => void;
@@ -110,6 +114,10 @@ export function StackPrintSection({ stackPrint, onChange }: StackPrintSectionPro
   // than relying on FeatureToggle hiding the controls.
   const warning = enabled ? stackWarning(t, status, gapMm, maxPrintHeightMm) : null;
   const outputSummary = enabled && !warning ? stackOutputSummary(t, plan, railCount) : null;
+  const stored = useLayoutStore((s) => s.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS);
+  const tiling = useBaseplatePageStore((s) => s.tiling);
+  const format = useBaseplatePageStore((s) => s.exportFileNameConfig.format);
+  const snapClipStripped = snapClipStackStripped(stored, tiling, stackPrintActive(stored, format));
 
   const patch = (next: Partial<StackPrintParams>): void => {
     onChange({
@@ -130,6 +138,11 @@ export function StackPrintSection({ stackPrint, onChange }: StackPrintSectionPro
         onChange={() => onChange(enabled ? undefined : DEFAULT_STACK_PRINT)}
         primaryControls={
           <>
+            {snapClipStripped && (
+              <Alert intent="warning" icon={<AlertTriangleIcon size="sm" />}>
+                {t('baseplate.stackPrint.warning.snapClipStripped')}
+              </Alert>
+            )}
             {warning && (
               <Alert intent="warning" icon={<AlertTriangleIcon size="sm" />}>
                 {warning}

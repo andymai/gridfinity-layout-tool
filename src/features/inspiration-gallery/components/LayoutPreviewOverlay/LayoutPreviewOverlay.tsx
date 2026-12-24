@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useResponsive } from '@/shared/hooks';
 import { useLayoutStore } from '@/core/store/layout';
 import { LayoutThumbnail } from '@/shared/components/LayoutThumbnail';
@@ -6,7 +6,7 @@ import { computePreview } from '@/core/storage';
 import { THEME_CONFIG } from '../../types';
 import { INSPIRATION_LAYOUTS } from '../../data';
 import type { InspirationLayout } from '../../types';
-import { Button, IconButton, ArrowLeftIcon } from '@/design-system';
+import { ArrowLeftIcon, Button, Dialog, IconButton } from '@/design-system';
 import { useTranslation } from '@/i18n';
 
 interface LayoutPreviewOverlayProps {
@@ -29,20 +29,6 @@ export function LayoutPreviewOverlay({
 }: LayoutPreviewOverlayProps) {
   const t = useTranslation();
   const { isMobile } = useResponsive();
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-
-  // Focus close button on mount and handle Escape key
-  useEffect(() => {
-    closeButtonRef.current?.focus();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
 
   const { name, description, theme, metrics, layout: layoutData } = layout;
   const mainPreview = useMemo(() => computePreview(layoutData), [layoutData]);
@@ -69,177 +55,150 @@ export function LayoutPreviewOverlay({
   const labeledBins = layout.layout.bins.filter((b) => b.label && b.label.trim() !== '');
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 animate-fade-in"
-      role="presentation"
-      onClick={onClose}
+    <Dialog.Root
+      open
+      onClose={onClose}
+      size="4xl"
+      overlayClassName="bg-black/70"
+      className={isMobile ? 'max-h-[95vh]' : undefined}
     >
-      {/* Darker backdrop */}
-      <div className="absolute inset-0 bg-black/70" aria-hidden="true" />
-
-      {/* Preview panel */}
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
-      <div
-        className={`
-          relative bg-surface-elevated rounded-xl shadow-2xl
-          flex flex-col overflow-hidden animate-scale-in
-          ${isMobile ? 'w-full max-h-[95vh]' : 'w-full max-w-4xl max-h-[90vh]'}
-        `}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="preview-title"
-        tabIndex={-1}
+      <Dialog.Header
+        title={name}
+        bordered
+        showCloseButton={false}
+        leading={
+          <IconButton onClick={onClose} aria-label={t('gallery.backToGallery')}>
+            <ArrowLeftIcon className="w-5 h-5" />
+          </IconButton>
+        }
       >
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 md:p-6 border-b border-stroke-subtle shrink-0">
-          <div className="flex items-center gap-3">
-            <IconButton
-              ref={closeButtonRef}
-              onClick={onClose}
-              aria-label={t('gallery.backToGallery')}
-            >
-              <ArrowLeftIcon className="w-5 h-5" />
-            </IconButton>
-            <h2 id="preview-title" className="text-page font-semibold text-content">
-              {name}
-            </h2>
-          </div>
-          <span className="text-xs uppercase tracking-wide px-2 py-1 rounded bg-surface-secondary text-content-tertiary">
-            {t(THEME_CONFIG[theme].labelKey)}
-          </span>
-        </div>
+        <span className="text-xs uppercase tracking-wide px-2 py-1 rounded bg-surface text-content-tertiary">
+          {t(THEME_CONFIG[theme].labelKey)}
+        </span>
+      </Dialog.Header>
 
-        {/* Content */}
+      {/* Content */}
+      <div
+        className={`flex-1 overflow-y-auto scrollbar-thin ${isMobile ? 'flex flex-col' : 'flex'}`}
+      >
+        {/* Large preview - fills available space */}
         <div
-          className={`flex-1 overflow-y-auto scrollbar-thin ${isMobile ? 'flex flex-col' : 'flex'}`}
+          className={`${isMobile ? 'p-4' : 'flex-1 p-6'} flex items-center justify-center bg-surface`}
         >
-          {/* Large preview - fills available space */}
-          <div
-            className={`${isMobile ? 'p-4' : 'flex-1 p-6'} flex items-center justify-center bg-surface`}
-          >
-            <div className="bg-surface-secondary rounded-xl p-6 md:p-8 w-full h-full max-h-[60vh] flex items-center justify-center">
-              <LayoutThumbnail
-                preview={mainPreview}
-                showLabels
-                responsive
-                className="max-w-full max-h-full"
-              />
-            </div>
-          </div>
-
-          {/* Details panel - wider on desktop */}
-          <div
-            className={`${isMobile ? 'p-4' : 'w-96 p-6 border-l border-stroke-subtle'} space-y-5`}
-          >
-            {/* Description */}
-            <div>
-              <h3 className="text-sm font-medium text-content mb-2">{t('gallery.description')}</h3>
-              <p className="text-sm text-content-secondary">{description}</p>
-            </div>
-
-            <DrawerSizeInfo
-              templateSize={metrics.drawerSize}
-              currentSize={currentDrawer}
-              matchesCurrent={matchesCurrentDrawer}
-              realWidth={realWidth}
-              realDepth={realDepth}
+          <div className="bg-surface-secondary rounded-xl p-6 md:p-8 w-full h-full max-h-[60vh] flex items-center justify-center">
+            <LayoutThumbnail
+              preview={mainPreview}
+              showLabels
+              responsive
+              className="max-w-full max-h-full"
             />
-
-            {/* Metrics - streamlined, no redundant drawer size */}
-            <div>
-              <h3 className="text-sm font-medium text-content mb-3">
-                {t('gallery.layoutDetails')}
-              </h3>
-              <div className="grid grid-cols-3 gap-2">
-                <MetricCard label="Bins" value={metrics.binCount.toString()} />
-                <MetricCard label="Layers" value={metrics.layerCount.toString()} />
-                <MetricCard label="Categories" value={metrics.categoryCount.toString()} />
-              </div>
-            </div>
-
-            {/* Example items */}
-            {labeledBins.length > 0 && (
-              <div>
-                <h3 className="text-sm font-medium text-content mb-2">
-                  {t('gallery.exampleItems')}
-                </h3>
-                <div className="flex flex-wrap gap-1">
-                  {labeledBins.slice(0, 8).map((bin) => (
-                    <span
-                      key={bin.id}
-                      className="text-xs px-2 py-1 rounded bg-surface text-content-secondary"
-                    >
-                      {bin.label}
-                    </span>
-                  ))}
-                  {labeledBins.length > 8 && (
-                    <span className="text-xs px-2 py-1 text-content-tertiary">
-                      {t('gallery.moreCount', { count: labeledBins.length - 8 })}
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {relatedLayouts.length > 0 && onSelectRelated && (
-              <div>
-                <h3 className="text-sm font-medium text-content mb-2">
-                  {t('gallery.moreInTheme', { theme: t(THEME_CONFIG[theme].labelKey) })}
-                </h3>
-                <div className="flex gap-2">
-                  {relatedLayouts.map((related) => (
-                    <Button
-                      key={related.id}
-                      variant="ghost"
-                      onClick={() => onSelectRelated(related)}
-                      className="flex-1 flex-col items-stretch p-2 rounded-lg bg-surface hover:bg-surface-hover border border-stroke-subtle hover:border-stroke text-left"
-                    >
-                      <div className="aspect-[3/4] bg-surface-secondary rounded mb-1.5 flex items-center justify-center overflow-hidden p-1">
-                        <LayoutThumbnail
-                          preview={computePreview(related.layout)}
-                          showLabels
-                          responsive
-                          className="max-w-full max-h-full"
-                        />
-                      </div>
-                      <div
-                        className="text-xs font-medium text-content truncate"
-                        title={related.name}
-                      >
-                        {related.name}
-                      </div>
-                      <div className="text-micro text-content-tertiary">
-                        {related.metrics.binCount}
-                        {t('gallery.bins')}
-                      </div>
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </div>
 
-        {/* Footer with CTA */}
-        <div className="p-4 md:p-6 border-t border-stroke-subtle bg-surface shrink-0">
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-sm text-content-secondary">
-              {t('gallery.useAsAStartingPointCustomizeToFitYo')}
-            </p>
-            <Button
-              variant="primary"
-              loading={isImporting}
-              onClick={onUseLayout}
-              className="px-6 shrink-0"
-            >
-              {isImporting ? t('gallery.adding') : t('gallery.useAsStartingPoint')}
-            </Button>
+        {/* Details panel - wider on desktop */}
+        <div className={`${isMobile ? 'p-4' : 'w-96 p-6 border-l border-stroke-subtle'} space-y-5`}>
+          {/* Description */}
+          <div>
+            <h3 className="text-sm font-medium text-content mb-2">{t('gallery.description')}</h3>
+            <p className="text-sm text-content-secondary">{description}</p>
           </div>
+
+          <DrawerSizeInfo
+            templateSize={metrics.drawerSize}
+            currentSize={currentDrawer}
+            matchesCurrent={matchesCurrentDrawer}
+            realWidth={realWidth}
+            realDepth={realDepth}
+          />
+
+          {/* Metrics - streamlined, no redundant drawer size */}
+          <div>
+            <h3 className="text-sm font-medium text-content mb-3">{t('gallery.layoutDetails')}</h3>
+            <div className="grid grid-cols-3 gap-2">
+              <MetricCard
+                label={t('commandPalette.category.bins')}
+                value={metrics.binCount.toString()}
+              />
+              <MetricCard label={t('common.layers')} value={metrics.layerCount.toString()} />
+              <MetricCard label={t('common.categories')} value={metrics.categoryCount.toString()} />
+            </div>
+          </div>
+
+          {/* Example items */}
+          {labeledBins.length > 0 && (
+            <div>
+              <h3 className="text-sm font-medium text-content mb-2">{t('gallery.exampleItems')}</h3>
+              <div className="flex flex-wrap gap-1">
+                {labeledBins.slice(0, 8).map((bin) => (
+                  <span
+                    key={bin.id}
+                    className="text-xs px-2 py-1 rounded bg-surface text-content-secondary"
+                  >
+                    {bin.label}
+                  </span>
+                ))}
+                {labeledBins.length > 8 && (
+                  <span className="text-xs px-2 py-1 text-content-tertiary">
+                    {t('gallery.moreCount', { count: labeledBins.length - 8 })}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {relatedLayouts.length > 0 && onSelectRelated && (
+            <div>
+              <h3 className="text-sm font-medium text-content mb-2">
+                {t('gallery.moreInTheme', { theme: t(THEME_CONFIG[theme].labelKey) })}
+              </h3>
+              <div className="flex gap-2">
+                {relatedLayouts.map((related) => (
+                  <Button
+                    key={related.id}
+                    variant="ghost"
+                    onClick={() => onSelectRelated(related)}
+                    className="flex-1 flex-col items-stretch p-2 rounded-lg bg-surface hover:bg-surface-hover border border-stroke-subtle hover:border-stroke text-left"
+                  >
+                    <div className="aspect-[3/4] bg-surface-secondary rounded mb-1.5 flex items-center justify-center overflow-hidden p-1">
+                      <LayoutThumbnail
+                        preview={computePreview(related.layout)}
+                        showLabels
+                        responsive
+                        className="max-w-full max-h-full"
+                      />
+                    </div>
+                    <div className="text-xs font-medium text-content truncate" title={related.name}>
+                      {related.name}
+                    </div>
+                    <div className="text-micro text-content-tertiary">
+                      {t('layers.binCount', { count: related.metrics.binCount })}
+                    </div>
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
-    </div>
+
+      <Dialog.Footer
+        bordered
+        leading={
+          <p className="text-sm text-content-secondary">
+            {t('gallery.useAsAStartingPointCustomizeToFitYo')}
+          </p>
+        }
+      >
+        <Button
+          variant="primary"
+          loading={isImporting}
+          onClick={onUseLayout}
+          className="px-6 shrink-0"
+        >
+          {isImporting ? t('gallery.adding') : t('gallery.useAsStartingPoint')}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Root>
   );
 }
 

@@ -1162,7 +1162,12 @@ describe('half-grid plates under stacking (#5750)', () => {
         edgeVertices: new Float32Array(0),
       };
 
-      const preview = buildStackPreviewMeshes([{ mesh: soup, copies: 3, flip }], STACK, 0, 42);
+      const preview = buildStackPreviewMeshes(
+        [{ mesh: soup, copies: 3, flip, places: new Float32Array(0) }],
+        STACK,
+        0,
+        42
+      );
       const exported = buildStackExportSoup(soupVertices, soupNormals, 3, STACK, flip);
       for (const [path, vertices] of [
         ['preview', preview.plates.vertices],

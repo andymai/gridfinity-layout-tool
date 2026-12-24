@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import {
   noteStoredCopy,
-  storedCopyOf,
   useLayoutConflictStore,
   useLayoutStore,
   useLabsStore,
@@ -42,10 +41,6 @@ function leaveConflict(id: string, layout: Layout): void {
 export function useCrossTabSync() {
   useEffect(() => {
     // A layout that was just opened is its stored copy until it is edited.
-    const { activeLayoutId, layout } = useLayoutStore.getState();
-    if (isRealLayoutId(activeLayoutId) && !storedCopyOf(activeLayoutId)) {
-      noteStoredCopy(activeLayoutId, layout);
-    }
     const stopNotingOpens = useLayoutStore.subscribe((state, previous) => {
       if (state.activeLayoutId === previous.activeLayoutId) return;
       if (previous.activeLayoutId !== null) leaveConflict(previous.activeLayoutId, previous.layout);

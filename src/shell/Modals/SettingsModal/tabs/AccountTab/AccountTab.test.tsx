@@ -12,7 +12,7 @@ import {
 } from '@/shared/analytics/posthog/emailConsent';
 
 vi.mock('@/core/sync/signOut', () => ({
-  runSignOut: vi.fn().mockResolvedValue(undefined),
+  runSignOut: vi.fn().mockResolvedValue({ status: 'kept' }),
 }));
 vi.mock('@/core/sync/deleteAccount', () => ({
   runDeleteAccount: vi.fn().mockResolvedValue({ status: 'deleted' }),

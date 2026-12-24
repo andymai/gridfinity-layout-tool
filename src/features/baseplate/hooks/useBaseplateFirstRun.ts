@@ -2,8 +2,7 @@
  * First-run state for the /baseplate page.
  *
  * Mirrors the bin designer's useDesignerFirstRun: a one-time quickstart
- * card and a one-time post-export bridge to the layout editor, both
- * localStorage-flagged.
+ * card, localStorage-flagged.
  */
 
 import { useCallback } from 'react';
@@ -15,7 +14,6 @@ export type QuickstartDismissMethod = 'got_it' | 'first_edit' | 'escape';
 
 const store = createLocalStorageFlagStore({
   quickstartSeen: 'gridfinity-baseplate-quickstart-seen',
-  plannerBridgeSeen: 'gridfinity-baseplate-planner-bridge-seen',
 });
 
 /**
@@ -43,10 +41,6 @@ export interface UseBaseplateFirstRunReturn {
   shouldShowQuickstart: boolean;
   /** Dismiss the quickstart card — records how it was dismissed */
   markQuickstartSeen: (method: QuickstartDismissMethod) => void;
-  /** Whether the post-export planner bridge has not been offered yet */
-  shouldOfferPlannerBridge: boolean;
-  /** Mark the planner bridge as offered */
-  markPlannerBridgeSeen: () => void;
 }
 
 export function useBaseplateFirstRun(): UseBaseplateFirstRunReturn {
@@ -55,7 +49,6 @@ export function useBaseplateFirstRun(): UseBaseplateFirstRunReturn {
   const isDev = isDevRuntime();
 
   const shouldShowQuickstart = !isDev && !flags.quickstartSeen;
-  const shouldOfferPlannerBridge = !isDev && !flags.plannerBridgeSeen;
 
   const markQuickstartSeen = useCallback(
     (method: QuickstartDismissMethod) => {
@@ -66,15 +59,8 @@ export function useBaseplateFirstRun(): UseBaseplateFirstRunReturn {
     [flags.quickstartSeen]
   );
 
-  const markPlannerBridgeSeen = useCallback(() => {
-    if (flags.plannerBridgeSeen) return;
-    store.setFlag('plannerBridgeSeen');
-  }, [flags.plannerBridgeSeen]);
-
   return {
     shouldShowQuickstart,
     markQuickstartSeen,
-    shouldOfferPlannerBridge,
-    markPlannerBridgeSeen,
   };
 }

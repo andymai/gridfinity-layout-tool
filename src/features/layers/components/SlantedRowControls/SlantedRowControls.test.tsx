@@ -11,9 +11,11 @@ beforeEach(() => {
 
 describe('SlantedRowControls', () => {
   it('shows slanted rows with no Experimental label', () => {
-    render(<SlantedRowControls />);
+    const { container } = render(<SlantedRowControls />);
     expect(screen.getByRole('switch', { name: /^Slanted row/ })).toBeInTheDocument();
     expect(screen.queryByText('Experimental')).toBeNull();
+    const faint = Array.from(container.querySelectorAll('.text-content-disabled'));
+    expect(faint.filter((element) => element.closest(':disabled') === null)).toEqual([]);
   });
 
   it('turns slanted rows on at 45 degrees toward the back, and off again', () => {

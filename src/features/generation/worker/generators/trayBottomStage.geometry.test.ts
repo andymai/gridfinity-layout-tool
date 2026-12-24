@@ -10,8 +10,9 @@
  * than an obvious fault.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
-import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
-import type { BinParams, LidAttachment } from '@/shared/types/bin';
+import { DEFAULT_TRAY_BOTTOM, retentionMagnetInset } from '@/shared/types/bin';
+import type { BinParams, TrayAttachment } from '@/shared/types/bin';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { initBrepjs, getGenerateBin, type GenerateBinFn } from './__kernel-tests__/wasmInit';
 import { buildParams } from './__kernel-tests__/scenarioTypes';
 import {
@@ -19,6 +20,7 @@ import {
   assertStructurallyValid,
   assertWatertight,
   boundingBox,
+  isSolidThrough,
 } from './__kernel-tests__/meshAssertions';
 
 let generateBin: GenerateBinFn;
@@ -28,7 +30,7 @@ beforeAll(async () => {
   generateBin = getGenerateBin();
 }, 30_000);
 
-function trayParams(attachment: LidAttachment, extraHeightMm = 0): BinParams {
+function trayParams(attachment: TrayAttachment, extraHeightMm = 0): BinParams {
   return buildParams({
     width: 2,
     depth: 2,
@@ -55,13 +57,25 @@ describe('tray bin mating skirt', () => {
     const mesh = generateBin(trayParams('magnetic'));
     assertStructurallyValid(mesh);
     const box = boundingBox(mesh.vertices);
-    // A magnetic joint's retention bosses run down to the skirt line so the
-    // pads they mate with pass under it. `lidRetentionInterfaceZ` stops
-    // them exactly there rather than past it, which is what lets
-    // `trayBottomSkirtDepth` keep describing the whole part in terms of the
-    // wall; a boss allowed any deeper is buried under the bed by that lift,
-    // and every structural assertion still passes while it is.
+    // A tray is lifted by the deeper of its skirt and its retention bosses. A
+    // lift that forgets the bosses buries them under the bed, and every
+    // structural assertion still passes while it does.
     expect(box.minZ).toBeCloseTo(0, 3);
+  });
+
+  it.each([7, 3])('welds each magnet boss to the floor above it at %s mm units', (heightUnitMm) => {
+    const params = { ...trayParams('magnetic'), heightUnitMm };
+    const mesh = generateBin(params);
+    const { floorZ } = binDimensions(params);
+    const at = 42 - retentionMagnetInset(params.lid.retentionMagnet.diameter);
+    for (const [x, y] of [
+      [at, at],
+      [-at, at],
+      [at, -at],
+      [-at, -at],
+    ]) {
+      expect(isSolidThrough(mesh, x, y, floorZ - 2, floorZ + 1)).toBe(true);
+    }
   });
 
   it('is taller than the bin body by the skirt depth', () => {
@@ -94,7 +108,7 @@ describe('tray bin mating skirt', () => {
     expect(box.maxY - box.minY).toBeCloseTo(2 * 42 - 0.5, 1);
   });
 
-  it.each<LidAttachment>(['clickRails', 'friction', 'magnetic'])(
+  it.each<TrayAttachment>(['clickRails', 'friction', 'magnetic'])(
     'fuses into one watertight solid with %s retention',
     (attachment) => {
       const mesh = generateBin(trayParams(attachment));

@@ -7,21 +7,19 @@
 
 import { useCallback } from 'react';
 import { useLayoutStore, useToastStore } from '@/core/store';
+import { pulseBins } from '@/core/store/binPulse';
+import { setDesignOrigin } from '@/core/store/designOrigin';
+import { trackDesignHandoff } from '@/shared/analytics/posthog/handoffEvents';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useShallow } from 'zustand/react/shallow';
 import {
+  registerDesign,
   useCustomBins,
   loadDesign,
   deleteDesign,
   removeRegistryEntry,
   updateDesignParams,
-  upsertRegistryEntry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
 } from '@/features/bin-designer';
 import { computeMatchedEdges, edgeForPosition } from '@/shared/utils/fractionalEdge';
 import { isFractional } from '@/core/constants';
@@ -32,10 +30,10 @@ import {
   extractDesignDimensions,
   checkBatchSyncEligibility,
   createBinSyncUpdate,
-  generateDefaultDesignName,
 } from '../domain';
 import type { BinId, DesignId, SyncResult } from '../types';
 import { isErr, isOk } from '@/core/result';
+import { sizeName } from '@/shared/utils/sizeName';
 import { useTranslation } from '@/i18n';
 import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
 
@@ -55,23 +53,13 @@ interface UseBinLinkingReturn {
   /** Navigate to designer to edit a linked design */
   editLinkedDesign: (designId: DesignId, fromBinId?: BinId) => void;
 
-  /** Show create design dialog for a bin */
-  showCreateDesignDialog: (binId: BinId) => void;
+  createDesignFromBin: (binId: BinId) => void;
 
   /** Check if dimensions differ and show sync prompt if needed */
   promptSyncIfNeeded: (binIds: BinId[], designId: DesignId) => Promise<void>;
 
   /** Execute sync from design to bins (undoable). Returns result summary. */
   executeSyncFromDesign: (binIds: BinId[], designId: DesignId) => Promise<SyncResult>;
-
-  /** Navigate to designer to create new design with given dimensions and auto-link bin */
-  navigateToCreateDesign: (
-    binId: BinId,
-    name: string,
-    width: number,
-    depth: number,
-    height: number
-  ) => void;
 
   /** Realign a linked design's fractional edge to where `binId` sits. */
   matchDesignEdgesToDrawer: (designId: DesignId, binId: BinId) => Promise<void>;
@@ -80,23 +68,19 @@ interface UseBinLinkingReturn {
 /**
  * Hook providing all bin-design linking operations.
  */
+function leaveFromBin(binId: BinId, designId: DesignId | null): void {
+  const { activeLayoutId } = useLayoutStore.getState();
+  if (activeLayoutId !== null) setDesignOrigin({ layoutId: activeLayoutId, binId, designId });
+  trackDesignHandoff('opened_designer');
+}
+
 export function useBinLinking(): UseBinLinkingReturn {
   const t = useTranslation();
   const layout = useLayoutStore(useShallow((state) => state.layout));
   const { updateBin } = useMutations();
   const addToast = useToastStore((s) => s.addToast);
   const registry = useCustomBins();
-  const {
-    showSyncDialog,
-    showCreateDesignDialog: showCreateDialog,
-    hideCreateDesignDialog,
-  } = useLinkingStore(
-    useShallow((s) => ({
-      showSyncDialog: s.showSyncDialog,
-      showCreateDesignDialog: s.showCreateDesignDialog,
-      hideCreateDesignDialog: s.hideCreateDesignDialog,
-    }))
-  );
+  const showSyncDialog = useLinkingStore((s) => s.showSyncDialog);
 
   // Link a bin to a design
   const linkBin = useCallback(
@@ -153,23 +137,10 @@ export function useBinLinking(): UseBinLinkingReturn {
 
   // Navigate to designer to edit a design
   const editLinkedDesign = useCallback((designId: DesignId, fromBinId?: BinId) => {
+    if (fromBinId !== undefined) leaveFromBin(fromBinId, designId);
     window.history.pushState({ designId }, '', buildDesignerUrl(designId, fromBinId));
     dispatchSyntheticPopstate();
   }, []);
-
-  // Show create design dialog for a bin
-  const showCreateDesignDialog = useCallback(
-    (binId: BinId) => {
-      const bin = layout.bins.find((b) => b.id === binId);
-      if (!bin) return;
-
-      const dimensions = extractBinDimensions(bin);
-      const defaultName = generateDefaultDesignName(dimensions);
-
-      showCreateDialog(binId, defaultName, dimensions, bin.label || undefined);
-    },
-    [layout.bins, showCreateDialog]
-  );
 
   // Check if sync is needed and show dialog if dimensions differ
   const promptSyncIfNeeded = useCallback(
@@ -267,6 +238,7 @@ export function useBinLinking(): UseBinLinkingReturn {
           }
         }
       });
+      pulseBins(synced);
 
       // Show result toast
       if (synced.length > 0 && unlinked.length === 0) {
@@ -297,16 +269,15 @@ export function useBinLinking(): UseBinLinkingReturn {
     [layout, updateBin, addToast, t]
   );
 
-  // Navigate to designer to create new design and auto-link
-  const navigateToCreateDesign = useCallback(
-    (binId: BinId, name: string, width: number, depth: number, height: number) => {
-      hideCreateDesignDialog();
-
-      // Build URL with params for designer to create and link
+  const createDesignFromBin = useCallback(
+    (binId: BinId) => {
+      const bin = layout.bins.find((b) => b.id === binId);
+      if (!bin) return;
+      const { width, depth, height } = extractBinDimensions(bin);
       const params = new URLSearchParams({
         createFrom: 'bin',
         linkBin: binId,
-        name,
+        name: bin.label.trim() || sizeName({ width, depth, height }),
         width: String(width),
         depth: String(depth),
         height: String(height),
@@ -316,26 +287,24 @@ export function useBinLinking(): UseBinLinkingReturn {
       // opens oriented the way the layout draws it. Derived from
       // the bin's position rather than the drawer's own fractional slot — those
       // differ whenever the drawer's size on that axis is a whole number.
-      const bin = layout.bins.find((b) => b.id === binId);
-      if (bin) {
-        if (isFractional(width)) {
-          params.set(
-            'fractionalEdgeX',
-            edgeForPosition(bin.x, layout.drawer.width, layout.drawer.fractionalEdgeX)
-          );
-        }
-        if (isFractional(depth)) {
-          params.set(
-            'fractionalEdgeY',
-            edgeForPosition(bin.y, layout.drawer.depth, layout.drawer.fractionalEdgeY)
-          );
-        }
+      if (isFractional(width)) {
+        params.set(
+          'fractionalEdgeX',
+          edgeForPosition(bin.x, layout.drawer.width, layout.drawer.fractionalEdgeX)
+        );
+      }
+      if (isFractional(depth)) {
+        params.set(
+          'fractionalEdgeY',
+          edgeForPosition(bin.y, layout.drawer.depth, layout.drawer.fractionalEdgeY)
+        );
       }
 
+      leaveFromBin(binId, null);
       window.history.pushState(null, '', `/designer?${params.toString()}`);
       dispatchSyntheticPopstate();
     },
-    [hideCreateDesignDialog, layout.drawer, layout.bins]
+    [layout.drawer, layout.bins]
   );
 
   // Realign a linked design's fractional edge to where its bin sits
@@ -382,19 +351,7 @@ export function useBinLinking(): UseBinLinkingReturn {
         return;
       }
 
-      upsertRegistryEntry({
-        id: updateResult.value.id,
-        name: updateResult.value.name,
-        width: newParams.width,
-        depth: newParams.depth,
-        height: newParams.height,
-        ...registryEdgeFields(newParams),
-        ...registryHeightFields(newParams),
-        ...registryOverhangFields(newParams),
-        ...registrySplitFields(newParams),
-        ...registrySlantFields(newParams),
-        updatedAt: updateResult.value.updatedAt,
-      });
+      registerDesign(updateResult.value);
 
       addToast({
         message: t('designLinking.toast.edgeMatched'),
@@ -441,10 +398,9 @@ export function useBinLinking(): UseBinLinkingReturn {
     unlinkBins,
     deleteLinkedDesign,
     editLinkedDesign,
-    showCreateDesignDialog,
+    createDesignFromBin,
     promptSyncIfNeeded,
     executeSyncFromDesign,
-    navigateToCreateDesign,
     matchDesignEdgesToDrawer,
   };
 }

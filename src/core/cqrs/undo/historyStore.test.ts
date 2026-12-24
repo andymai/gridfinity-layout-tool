@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { connectHistory, useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { createDefaultLayout, CONSTRAINTS } from '@/core/constants';
@@ -10,6 +10,13 @@ import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtil
 import { useToastStore } from '@/core/store/toast';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { batch, commandBus, createCqrsMutations } from '@/core/cqrs';
+import { layoutCommands } from '@/test/layoutCommands';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
+
+/** Changes the layout with no undo step, so the steps are the ones that a test pushes. */
+function rename(name: string): void {
+  useLayoutStore.setState((state) => ({ layout: { ...state.layout, name } }));
+}
 
 describe('history store', () => {
   beforeEach(() => {
@@ -39,7 +46,7 @@ describe('history store', () => {
 
       // Push twice, then undo
       push(JSON.parse(JSON.stringify(layout)), 'bin.add');
-      useLayoutStore.getState().setName('State 2');
+      rename('State 2');
       push(JSON.parse(JSON.stringify(useLayoutStore.getState().layout)), 'bin.add');
 
       undo();
@@ -74,7 +81,7 @@ describe('history store', () => {
       push(JSON.parse(JSON.stringify(originalLayout)), 'bin.add');
 
       // Modify layout
-      useLayoutStore.getState().setName('Modified Name');
+      rename('Modified Name');
       expect(useLayoutStore.getState().layout.name).toBe('Modified Name');
 
       undo();
@@ -86,7 +93,7 @@ describe('history store', () => {
       const layout = useLayoutStore.getState().layout;
 
       push(JSON.parse(JSON.stringify(layout)), 'bin.add');
-      useLayoutStore.getState().setName('Modified');
+      rename('Modified');
 
       undo();
 
@@ -99,7 +106,7 @@ describe('history store', () => {
     it('does nothing when past is empty', () => {
       const { undo } = useHistoryStore.getState();
 
-      useLayoutStore.getState().setName('Current State');
+      rename('Current State');
       undo();
 
       // Should still be the current state
@@ -128,7 +135,7 @@ describe('history store', () => {
       const { push, undo, redo } = useHistoryStore.getState();
 
       push(JSON.parse(JSON.stringify(createDefaultLayout())), 'bin.add');
-      useLayoutStore.getState().setName('Modified');
+      rename('Modified');
 
       undo();
       expect(useLayoutStore.getState().layout.name).toBe('Untitled layout');
@@ -141,7 +148,7 @@ describe('history store', () => {
       const { push, undo, redo } = useHistoryStore.getState();
 
       push(JSON.parse(JSON.stringify(createDefaultLayout())), 'bin.add');
-      useLayoutStore.getState().setName('Modified');
+      rename('Modified');
 
       undo();
 
@@ -154,7 +161,7 @@ describe('history store', () => {
     it('does nothing when future is empty', () => {
       const { redo } = useHistoryStore.getState();
 
-      useLayoutStore.getState().setName('Current State');
+      rename('Current State');
       redo();
 
       expect(useLayoutStore.getState().layout.name).toBe('Current State');
@@ -164,9 +171,9 @@ describe('history store', () => {
       const { push, undo, redo } = useHistoryStore.getState();
 
       push(JSON.parse(JSON.stringify(createDefaultLayout())), 'bin.add');
-      useLayoutStore.getState().setName('State 2');
+      rename('State 2');
       push(JSON.parse(JSON.stringify(useLayoutStore.getState().layout)), 'bin.add');
-      useLayoutStore.getState().setName('State 3');
+      rename('State 3');
 
       undo();
       undo();
@@ -209,7 +216,7 @@ describe('history store', () => {
       const layout = useLayoutStore.getState().layout;
 
       push(JSON.parse(JSON.stringify(layout)), 'bin.add');
-      useLayoutStore.getState().setName('Modified');
+      rename('Modified');
 
       const restoreSpy = vi.spyOn(useLayoutStore.getState(), 'restoreLayout');
       undo();
@@ -223,7 +230,7 @@ describe('history store', () => {
       const layout = useLayoutStore.getState().layout;
 
       push(JSON.parse(JSON.stringify(layout)), 'bin.add');
-      useLayoutStore.getState().setName('Modified');
+      rename('Modified');
 
       // Set up spy before any undo/redo
       const restoreSpy = vi.spyOn(useLayoutStore.getState(), 'restoreLayout');
@@ -238,14 +245,12 @@ describe('history store', () => {
     });
 
     it('undo calls restoreSelection for stale selection pruning', () => {
-      const { push, undo } = useHistoryStore.getState();
+      const { undo } = useHistoryStore.getState();
       const layout = useLayoutStore.getState().layout;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
-      push(JSON.parse(JSON.stringify(layout)), 'bin.add');
-
-      const addResult = useLayoutStore.getState().addBin({
+      const addResult = layoutCommands.addBin({
         layerId,
         x: gridUnits(0),
         y: gridUnits(0),
@@ -300,43 +305,37 @@ describe('history store', () => {
       useLayoutStore.setState({ layout });
 
       // Measure time for 10 push operations (simulating 10 undoable actions)
-      const startPush = performance.now();
+      const startPush = cpuTimeMs();
       for (let i = 0; i < 10; i++) {
         push(
           structuredClone ? structuredClone(layout) : JSON.parse(JSON.stringify(layout)),
           'bin.add'
         );
       }
-      const pushDuration = performance.now() - startPush;
+      const pushDuration = cpuTimeMs() - startPush;
 
-      // Should complete in reasonable time (<20000ms for 10 pushes).
-      // Threshold is very generous to avoid flakiness in CI environments
-      // which can be 5-10x slower than local dev machines. Still catches O(n²) regressions.
-      expect(pushDuration).toBeLessThan(20000);
+      expect(pushDuration).toBeLessThan(timeBudget(500));
 
       // Measure undo/redo performance
-      const startUndoRedo = performance.now();
+      const startUndoRedo = cpuTimeMs();
       for (let i = 0; i < 5; i++) {
         undo();
         redo();
       }
-      const undoRedoDuration = performance.now() - startUndoRedo;
+      const undoRedoDuration = cpuTimeMs() - startUndoRedo;
 
-      // Should complete in reasonable time. Very generous threshold for CI environments
-      // which can be 5-10x slower than local dev. Still catches algorithmic regressions.
-      expect(undoRedoDuration).toBeLessThan(20000);
+      expect(undoRedoDuration).toBeLessThan(timeBudget(500));
     });
   });
 
   describe('undo/redo workflow', () => {
     it('handles complex undo/redo sequence', () => {
-      const { push, undo, redo } = useHistoryStore.getState();
+      const { undo, redo } = useHistoryStore.getState();
 
       const initial = useLayoutStore.getState().layout;
-      push(JSON.parse(JSON.stringify(initial)), 'bin.add');
 
       // State 1: Add a bin
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: initial.layers[0].id,
         x: gridUnits(0),
         y: gridUnits(0),
@@ -347,10 +346,9 @@ describe('history store', () => {
         label: 'Bin 1',
         notes: '',
       });
-      push(JSON.parse(JSON.stringify(useLayoutStore.getState().layout)), 'bin.add');
 
       // State 2: Add another bin
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: initial.layers[0].id,
         x: gridUnits(2),
         y: gridUnits(0),
@@ -385,15 +383,12 @@ describe('history store', () => {
 
   describe('selection pruning on undo/redo', () => {
     it('clears selectedBinIds for bins removed by undo', () => {
-      const { push, undo } = useHistoryStore.getState();
+      const { undo } = useHistoryStore.getState();
       const layout = useLayoutStore.getState().layout;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
-      // Save state before adding bin
-      push(JSON.parse(JSON.stringify(layout)), 'bin.add');
-
-      const addResult = useLayoutStore.getState().addBin({
+      const addResult = layoutCommands.addBin({
         layerId,
         x: gridUnits(0),
         y: gridUnits(0),
@@ -422,14 +417,12 @@ describe('history store', () => {
     });
 
     it('clears focusedBinId when focused bin is removed by undo', () => {
-      const { push, undo } = useHistoryStore.getState();
+      const { undo } = useHistoryStore.getState();
       const layout = useLayoutStore.getState().layout;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
-      push(JSON.parse(JSON.stringify(layout)), 'bin.add');
-
-      const addResult = useLayoutStore.getState().addBin({
+      const addResult = layoutCommands.addBin({
         layerId,
         x: gridUnits(0),
         y: gridUnits(0),
@@ -452,14 +445,12 @@ describe('history store', () => {
     });
 
     it('clears quickLabelBinId when bin is removed by undo', () => {
-      const { push, undo } = useHistoryStore.getState();
+      const { undo } = useHistoryStore.getState();
       const layout = useLayoutStore.getState().layout;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
-      push(JSON.parse(JSON.stringify(layout)), 'bin.add');
-
-      const addResult = useLayoutStore.getState().addBin({
+      const addResult = layoutCommands.addBin({
         layerId,
         x: gridUnits(0),
         y: gridUnits(0),
@@ -481,14 +472,13 @@ describe('history store', () => {
       expect(useSelectionStore.getState().quickLabelBinId).toBeNull();
     });
 
-    it('preserves selectedBinIds for bins that still exist after undo', () => {
-      const { push, undo } = useHistoryStore.getState();
+    it('brings back the selection from before the undone edit', () => {
+      const { undo } = useHistoryStore.getState();
       const layout = useLayoutStore.getState().layout;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
-      // Add first bin
-      const result1 = useLayoutStore.getState().addBin({
+      const result1 = layoutCommands.addBin({
         layerId,
         x: gridUnits(0),
         y: gridUnits(0),
@@ -502,11 +492,9 @@ describe('history store', () => {
       if (!isOk(result1)) throw new Error('addBin failed');
       const bin1Id = result1.value;
 
-      // Save state with 1 bin
-      push(JSON.parse(JSON.stringify(useLayoutStore.getState().layout)), 'bin.add');
+      useSelectionStore.setState({ selectedBinIds: [bin1Id] });
 
-      // Add second bin
-      const result2 = useLayoutStore.getState().addBin({
+      const result2 = layoutCommands.addBin({
         layerId,
         x: gridUnits(4),
         y: gridUnits(0),
@@ -520,24 +508,18 @@ describe('history store', () => {
       if (!isOk(result2)) throw new Error('addBin failed');
       const bin2Id = result2.value;
 
-      // Select both bins
       useSelectionStore.setState({ selectedBinIds: [bin1Id, bin2Id] });
 
-      // Undo removes bin2 but keeps bin1
       undo();
 
-      // Only bin1 should remain in selection
       expect(useSelectionStore.getState().selectedBinIds).toEqual([bin1Id]);
     });
 
     it('resets activeLayerId when active layer does not exist in restored layout', () => {
-      const { push, undo } = useHistoryStore.getState();
-      const layout = useLayoutStore.getState().layout;
-      // Save state with only the default layer
-      push(JSON.parse(JSON.stringify(layout)), 'bin.add');
+      const { undo } = useHistoryStore.getState();
 
       // Add a new layer and switch to it
-      const addLayerResult = useLayoutStore.getState().addLayer();
+      const addLayerResult = layoutCommands.addLayer();
       if (!isOk(addLayerResult)) throw new Error('addLayer failed');
       const newLayerId = addLayerResult.value;
 
@@ -555,16 +537,10 @@ describe('history store', () => {
     });
 
     it('resets activeCategoryId when active category does not exist in restored layout', () => {
-      const { push, undo } = useHistoryStore.getState();
-      const layout = useLayoutStore.getState().layout;
-
-      // Save state
-      push(JSON.parse(JSON.stringify(layout)), 'bin.add');
+      const { undo } = useHistoryStore.getState();
 
       // Add a new category and switch to it
-      const addCatResult = useLayoutStore
-        .getState()
-        .addCategory({ name: 'Custom Cat', color: '#123456' });
+      const addCatResult = layoutCommands.addCategory({ name: 'Custom Cat', color: '#123456' });
       if (!isOk(addCatResult)) throw new Error('addCategory failed');
       const newCatId = addCatResult.value;
 
@@ -581,12 +557,12 @@ describe('history store', () => {
     });
 
     it('prunes stale selections on redo', () => {
-      const { push, undo, redo } = useHistoryStore.getState();
+      const { undo, redo } = useHistoryStore.getState();
       const layout = useLayoutStore.getState().layout;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
-      const addResult = useLayoutStore.getState().addBin({
+      const addResult = layoutCommands.addBin({
         layerId,
         x: gridUnits(0),
         y: gridUnits(0),
@@ -600,10 +576,7 @@ describe('history store', () => {
       if (!isOk(addResult)) throw new Error('addBin failed');
       const addedBinId = addResult.value;
 
-      // Save state with 1 bin
-      push(JSON.parse(JSON.stringify(useLayoutStore.getState().layout)), 'bin.add');
-
-      useLayoutStore.getState().deleteBin(addedBinId);
+      layoutCommands.deleteBin(addedBinId);
 
       // Select a fake bin ID that doesn't exist
       useSelectionStore.setState({ selectedBinIds: [binId('nonexistent-id')] });
@@ -627,7 +600,7 @@ describe('history store', () => {
     it('undo restores the captured activeLayerId, not layers[0]', () => {
       const { push, undo } = useHistoryStore.getState();
       const layout = useLayoutStore.getState().layout;
-      const addLayerResult = useLayoutStore.getState().addLayer();
+      const addLayerResult = layoutCommands.addLayer();
       if (!isOk(addLayerResult)) throw new Error('addLayer failed');
       const topLayerId = addLayerResult.value;
 
@@ -662,7 +635,7 @@ describe('history store', () => {
       // Legacy-style push (no selection snapshot) — should still work.
       push(JSON.parse(JSON.stringify(layout)), 'bin.add');
 
-      useLayoutStore.getState().setName('Modified');
+      rename('Modified');
       undo();
 
       expect(useLayoutStore.getState().layout.name).toBe(layout.name);
@@ -746,6 +719,42 @@ describe('history store', () => {
 
       useHistoryStore.getState().undo();
       expect(lastToast()).toBe('↩ Undid: Updated bin');
+    });
+  });
+
+  describe('the bus it restores through', () => {
+    it('sends one restore for an undo and one for a redo, each with its layout and direction', () => {
+      const dispatch = vi.fn(commandBus.dispatch);
+      connectHistory({ dispatch });
+      try {
+        const before = createTestLayout({ name: 'Before' });
+        useLayoutStore.setState({ layout: createTestLayout({ name: 'After' }) });
+        useHistoryStore.getState().push(before, 'bin.add');
+
+        useHistoryStore.getState().undo();
+        useHistoryStore.getState().redo();
+      } finally {
+        connectHistory(commandBus);
+      }
+
+      const sent = dispatch.mock.calls.map(([command]) => command);
+      expect(sent).toMatchObject([
+        { type: 'layout.restore', payload: { direction: 'undo', layout: { name: 'Before' } } },
+        { type: 'layout.restore', payload: { direction: 'redo', layout: { name: 'After' } } },
+      ]);
+      expect(sent).toHaveLength(2);
+    });
+
+    it('refuses to undo or redo with no bus, and keeps both stacks', async () => {
+      vi.resetModules();
+      const { useHistoryStore: unconnected } = await import('./historyStore');
+      const entry = { layout: createTestLayout(), commandType: 'bin.add' as const };
+      const stacks = { past: [entry], future: [entry], canUndo: true, canRedo: true };
+      unconnected.setState(stacks);
+
+      expect(() => unconnected.getState().undo()).toThrow('command bus');
+      expect(() => unconnected.getState().redo()).toThrow('command bus');
+      expect(unconnected.getState()).toMatchObject(stacks);
     });
   });
 });

@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  classifyStorageError,
-  createStorageErrorClassifier,
-  extractErrorMessage,
-  isStorageQuotaError,
-} from './errorUtils';
+import { classifyStorageError, extractErrorMessage, isStorageQuotaError } from './errorUtils';
 
 describe('errorUtils', () => {
   describe('extractErrorMessage', () => {
@@ -117,39 +112,6 @@ describe('errorUtils', () => {
         )
       ).toBe(false);
       expect(isStorageQuotaError('not an error')).toBe(false);
-    });
-  });
-
-  describe('createStorageErrorClassifier', () => {
-    it('creates a classifier function', () => {
-      const classifier = createStorageErrorClassifier('indexedDB');
-      expect(typeof classifier).toBe('function');
-    });
-
-    it('returned function classifies errors correctly', () => {
-      const classifier = createStorageErrorClassifier('indexedDB');
-      const quotaError = new Error('QuotaExceeded');
-
-      const result = classifier(quotaError);
-      expect(result.code).toBe('STORAGE_QUOTA_EXCEEDED');
-    });
-
-    it('uses provided storage type', () => {
-      const classifier = createStorageErrorClassifier('localStorage');
-      const error = new Error('Failed');
-
-      const result = classifier(error);
-      expect(result.code).toBe('STORAGE_UNAVAILABLE');
-      expect((result as { backend: string }).backend).toBe('localStorage');
-    });
-
-    it('defaults to indexedDB when no type provided', () => {
-      const classifier = createStorageErrorClassifier();
-      const error = new Error('Failed');
-
-      const result = classifier(error);
-      expect(result.code).toBe('STORAGE_UNAVAILABLE');
-      expect((result as { backend: string }).backend).toBe('indexedDB');
     });
   });
 });

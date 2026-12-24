@@ -60,7 +60,6 @@ const DURATION_BOUNDS_MS = [
   50, 100, 300, 600, 1_000, 2_500, 5_000, 10_000, 30_000, 60_000, 180_000, 600_000, 1_200_000,
 ] as const;
 
-// INIT_TIMEOUT_MS is 60 s and init retries once.
 const QUEUE_WAIT_BOUNDS_MS = [
   5, 25, 100, 300, 1_000, 2_500, 5_000, 10_000, 30_000, 60_000, 120_000,
 ] as const;
@@ -217,9 +216,17 @@ export function recordGenerationDuration(
   });
 }
 
+export interface FailureDetail {
+  /** The worker error's code, from a bounded set. */
+  readonly errorCode?: string;
+  /** A diagnosis's finding: a feature id, `pocket`, or how it ended. Never a design's own data. */
+  readonly cause?: string;
+}
+
 export function recordGenerationFailure(
   tags: GenerationTags,
-  errorClass: GenerationFailureClass
+  errorClass: GenerationFailureClass,
+  detail: FailureDetail = {}
 ): void {
   recordMetric({
     type: 'count',
@@ -231,6 +238,8 @@ export function recordGenerationFailure(
       kernel: tags.kernel,
       error_class: errorClass,
       browser: deviceTags().browser,
+      ...(detail.errorCode === undefined ? {} : { error_code: detail.errorCode }),
+      ...(detail.cause === undefined ? {} : { cause: detail.cause }),
     },
   });
 }

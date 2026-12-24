@@ -745,6 +745,29 @@ describe('runDesignBin with pockets', () => {
     expect(second.data?.changes).toEqual([]);
   });
 
+  it('hides a pocket of a base link, which stays in the design and cuts nothing', async () => {
+    const first = await runDesignBin(tray, context);
+    const second = await runDesignBin(
+      {
+        name: 'Insert',
+        set: [],
+        base: first.data?.link,
+        pockets: [{ path: 'pocket-2.hidden', value: true }],
+      },
+      context
+    );
+    expect(second.isError).toBe(false);
+    expect(second.data?.floor).toMatchObject({ added: 0, changed: 1, removed: 0 });
+    const cutouts = (await designIn(second.data?.link ?? '')).params.cutouts as {
+      id: string;
+      hidden?: boolean;
+    }[];
+    expect(cutouts.map(({ id, hidden }) => [id, hidden === true])).toEqual([
+      ['pocket-1', false],
+      ['pocket-2', true],
+    ]);
+  });
+
   it('runs an arrange tool on the pockets, and names the smaller bin after a fit', async () => {
     const packed = await runDesignBin(
       { ...tray, pockets: [...two, { path: 'arrange.1', value: { gap: 4 } }] },

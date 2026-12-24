@@ -17,14 +17,14 @@ import type { Bin, BinId, CategoryId, HeightUnits, LayerId, Layout } from '@/cor
 import { categoryId as toCategoryId, layerId as toLayerId } from '@/core/types';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { maxClearanceHeight } from '@/shared/utils/restingStack';
-import { isErr, type Result } from '@/core/result';
+import { isErr, isOk, type Result } from '@/core/result';
 import type { LayoutError } from '@/core/result';
-import { canPlaceBin } from '@/shared/utils/validation';
 import { maxPlaceableHeight } from '@/shared/utils/validationPlacement';
 import { clamp } from '@/shared/utils/math';
 import { isBinLocked } from '@/shared/utils/binLocation';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
+import { planLayerMove } from '@/shared/utils/layerMove';
 import type { TFunction } from '@/i18n/context';
 import { emitLinkedBinResize } from './binInspectorTypes';
 
@@ -196,69 +196,41 @@ export function useBinInspectorMultiActions(deps: MultiActionDeps): MultiActions
       const targetLayer = layout.layers.find((l) => l.id === targetLayerId);
       if (!targetLayer) return;
 
-      const binsToMove = selectedBins.filter(
-        (b) => b.layerId !== STAGING_ID && b.layerId !== targetLayerId
+      const { moving, blocked } = planLayerMove(
+        selectedBins.map((b) => b.id),
+        targetLayerId,
+        layout
       );
+      const total = moving.length + blocked.length;
+      if (total === 0) return;
 
-      if (binsToMove.length === 0) return;
-
-      // Check which bins can be moved using their actual heights (no auto-adjustment)
-      const movable: Bin[] = [];
-      const blocked: Bin[] = [];
-
-      for (const b of binsToMove) {
-        const result = canPlaceBin(
-          {
-            x: b.x,
-            y: b.y,
-            width: b.width,
-            depth: b.depth,
-            height: b.height,
-          },
-          targetLayerId,
-          layout,
-          b.id
-        );
-        if (result.valid) {
-          movable.push(b);
-        } else {
-          blocked.push(b);
-        }
-      }
-
-      if (movable.length === 0) {
+      const moved = batch(() =>
+        moving.filter((b) => isOk(updateBin(b.id, { layerId: targetLayerId })))
+      );
+      if (moved.length === 0) {
         addToast(t('toast.noMovableCollisions'), 'error');
         return;
       }
+      mlTracking.trackLayerMove(
+        moved[0],
+        moved[0].layerId,
+        targetLayerId,
+        'inspector',
+        moved.length
+      );
 
-      // Capture original layer IDs for tracking (use first bin as representative)
-      const firstBin = movable[0];
-      const fromLayerId = firstBin.layerId;
-
-      batch(() => {
-        for (const b of movable) {
-          updateBin(b.id, {
-            layerId: targetLayerId,
-            // Keep bin's original height - don't auto-adjust to layer minimum
-          });
-        }
-      });
-
-      // Track layer movement after execution
-      mlTracking.trackLayerMove(firstBin, fromLayerId, targetLayerId, 'inspector', movable.length);
-
-      if (blocked.length > 0) {
+      if (moved.length < total) {
         addToast(
           t('toast.movedPartialToLayer', {
-            moved: movable.length,
-            total: binsToMove.length,
-            blocked: blocked.length,
+            moved: moved.length,
+            total,
+            blocked: total - moved.length,
           }),
           'info'
         );
       } else {
         addToast(
-          t('toast.movedMultiToLayer', { count: movable.length, name: targetLayer.name }),
+          t('toast.movedMultiToLayer', { count: moved.length, name: targetLayer.name }),
           'success'
         );
       }

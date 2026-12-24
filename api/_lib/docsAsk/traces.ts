@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { FeedbackDetail } from '../agent/index.js';
+import type { AskFacts, FeedbackDetail, OnScreen, PhotoScaleFacts } from '../agent/index.js';
 import { captureServerEvent } from '../serverEvents.js';
 
 export interface ToolCall {
@@ -43,14 +43,16 @@ export interface AskTrace {
   readonly generations: readonly Generation[];
   /** The question came with a photo. The trace records only that. */
   readonly photo: boolean;
+  readonly photoScale?: PhotoScaleFacts | undefined;
+  readonly onScreen?: OnScreen | undefined;
   /** The app door answered a staff account in staff mode (`APP_ASSISTANT_ENABLED=staff`). */
   readonly staff: boolean;
   /** The question's earlier requests, from the envelope that this request resumes. */
   readonly earlier?: EarlierRequests;
   /** The names of the browser calls that this request ended to wait for. */
   readonly waitsFor?: readonly string[];
-  /** The summary and turns that this request carried, and how many of them did not verify. */
-  readonly chat: { readonly sent: number; readonly dropped: number };
+  /** The summary and turns that this request carried, how many of them did not verify, and the panel's facts. */
+  readonly chat: { readonly sent: number; readonly dropped: number; readonly client?: AskFacts };
 }
 
 export interface EarlierRequests {
@@ -156,9 +158,18 @@ export function sendAskTrace(trace: AskTrace): void {
   // No generation of this request follows a round that waits for the browser or that ends the turn early.
   const unread = toolMessages(trace.generations.at(-1));
   // A question's first request sees a dropped turn, and it ends with a span when it waits for the browser.
+  const { client } = trace.chat;
   const chat = {
     docs_ask_turns_sent: trace.chat.sent,
     docs_ask_turns_dropped: trace.chat.dropped,
+    ...(client === undefined
+      ? {}
+      : {
+          docs_ask_page_load: client.load,
+          docs_ask_retry: client.retry === true,
+          docs_ask_answers_shown: client.shown,
+          docs_ask_answers_stored: client.stored,
+        }),
   };
   if (trace.waitsFor !== undefined) {
     // A latency on the span would stop PostHog from summing the generations' latency.
@@ -192,6 +203,8 @@ export function sendAskTrace(trace: AskTrace): void {
     docs_ask_pages: [...(earlier?.links ?? []), ...trace.links],
     docs_ask_doc_gap: trace.docGap,
     docs_ask_photo: trace.photo,
+    ...(trace.photoScale === undefined ? {} : { docs_ask_photo_scale: trace.photoScale }),
+    ...(trace.onScreen === undefined ? {} : { docs_ask_on_screen: trace.onScreen }),
     docs_ask_cost_usd: (earlier?.costUsd ?? 0) + costUsd,
   });
 }

@@ -43,6 +43,7 @@ export { PLAN_LINK_VERSION } from '@/shared/plan/planLink';
 export {
   READER_LIMITS,
   READER_TOOL_NAMES,
+  appReadMyLayoutData,
   formatMyLayouts,
   formatMySettings,
   formatReadMyLayout,
@@ -67,6 +68,7 @@ export { readStoredBaseplate } from './changes/storedBaseplate';
 export { BASEPLATE_PARAMS_KEYS } from '@/shared/schema/baseplateKeys';
 export { REFUSED_DESIGN_PATHS } from './changes/designChanges';
 export type {
+  AppReadMyLayoutData,
   MyLayoutData,
   MyLayoutsData,
   MySettingsData,
@@ -76,6 +78,8 @@ export type {
 export {
   DESIGN_READER_LIMITS,
   DESIGN_READER_TOOL_NAMES,
+  appDesignsData,
+  appReadMyDesignData,
   formatMyDesigns,
   formatReadMyBaseplate,
   formatReadMyDesign,
@@ -89,6 +93,8 @@ export {
   readSavedDesignInput,
 } from './contract/designReader';
 export type {
+  AppDesignsData,
+  AppReadMyDesignData,
   DesignReaderToolName,
   MyBaseplateData,
   MyDesignData,
@@ -105,6 +111,64 @@ export {
   proposeAppearanceChangesInput,
 } from './contract/appearanceChanges';
 export type { ProposeAppearanceChangesData } from './contract/appearanceChanges';
+export {
+  RENAME_ITEM,
+  RENAME_ITEM_DECLINED,
+  RENAME_ITEM_UNAVAILABLE,
+  formatRenameItem,
+  renameItemData,
+  renameItemsInput,
+  RENAMES_MAX,
+} from './contract/renameItem';
+export type { RenameItemData } from './contract/renameItem';
+export {
+  MANAGE_ITEM,
+  MANAGE_ITEM_DECLINED,
+  MANAGE_ITEM_UNAVAILABLE,
+  formatManageItem,
+  manageItemData,
+  manageItemInput,
+} from './contract/manageItem';
+export type { ManageItemData } from './contract/manageItem';
+export {
+  OPEN_EXPORT,
+  OPEN_EXPORT_DECLINED,
+  OPEN_EXPORT_UNAVAILABLE,
+  formatOpenExport,
+  openExportData,
+  openExportInput,
+} from './contract/openExport';
+export type { OpenExportData } from './contract/openExport';
+export {
+  OPEN_COPY_SETTINGS,
+  OPEN_COPY_SETTINGS_DECLINED,
+  OPEN_COPY_SETTINGS_UNAVAILABLE,
+  formatOpenCopySettings,
+  openCopySettingsData,
+  openCopySettingsInput,
+} from './contract/openCopySettings';
+export type { OpenCopySettingsData } from './contract/openCopySettings';
+export {
+  PICTURE_MAX_BYTES,
+  PICTURE_MAX_EDGE_PX,
+  PICTURES_PER_QUESTION,
+  SEE_PREVIEW,
+  SEE_PREVIEW_DECLINED,
+  SEE_PREVIEW_UNAVAILABLE,
+  formatSeePreview,
+  seePreviewData,
+  seePreviewInput,
+} from './contract/previewPicture';
+export type { SeePreviewData } from './contract/previewPicture';
+export {
+  SEE_LAYOUT,
+  SEE_LAYOUT_DECLINED,
+  SEE_LAYOUT_UNAVAILABLE,
+  formatSeeLayout,
+  seeLayoutData,
+  seeLayoutInput,
+} from './contract/layoutPicture';
+export type { SeeLayoutData } from './contract/layoutPicture';
 export {
   BASEPLATE_CHANGES_DECLINED,
   BASEPLATE_CHANGES_UNAVAILABLE,
@@ -124,6 +188,7 @@ export {
   DESIGN_CHANGES_DECLINED,
   DESIGN_CHANGES_UNAVAILABLE,
   PROPOSE_DESIGN_CHANGES,
+  DESIGN_TEXT_PATHS,
   formatProposeDesignChanges,
   proposeDesignChangesData,
   proposeDesignChangesInput,
@@ -137,6 +202,7 @@ export {
   POCKET_OPTIONS,
   PROPOSE_CUTOUT_CHANGES,
   formatProposeCutoutChanges,
+  holdsOwnCallOps,
   newPathPocket,
   newPocket,
   proposeCutoutChangesData,
@@ -150,19 +216,37 @@ export {
 } from './contract/cutoutReader';
 export type { MyCutoutsData, PocketSummary, ReadMyCutoutsData } from './contract/cutoutReader';
 export {
+  FIND_BUILD_CAUSE,
+  findBuildCauseData,
+  findBuildCauseInput,
+  formatFindBuildCause,
+} from './contract/buildCause';
+export type { FindBuildCauseData } from './contract/buildCause';
+export {
   READ_PHOTO_OUTLINES,
   formatReadPhotoOutlines,
+  photoScaleFacts,
   readPhotoOutlinesData,
   readPhotoOutlinesInput,
 } from './contract/photoOutlines';
-export type { ReadPhotoOutlinesData } from './contract/photoOutlines';
-export { binSizeForInput, printEstimateInput, splitPlanInput } from './contract/calculators';
+export type { PhotoScaleFacts, ReadPhotoOutlinesData } from './contract/photoOutlines';
+export {
+  binSizeForInput,
+  printEstimateInput,
+  printerBedInput,
+  splitPlanInput,
+} from './contract/calculators';
 export { askCommand } from './contract/commands';
 export { PHOTO_MAX_BYTES, PHOTO_MAX_EDGE_PX } from '@/shared/photo/downscalePhoto';
 export { jpegSize } from '@/shared/photo/jpegMetadata';
 export type { AskCommand, CheckCommand, PlanCommand } from './contract/commands';
-export type { BinSizeForInput, PrintEstimateInput, SplitPlanInput } from './contract/calculators';
-export { runBinSizeFor, runPrintEstimate, runSplitPlan } from './tools/calculators';
+export type {
+  BinSizeForInput,
+  PrintEstimateInput,
+  PrinterBedInput,
+  SplitPlanInput,
+} from './contract/calculators';
+export { runBinSizeFor, runPrintEstimate, runPrinterBed, runSplitPlan } from './tools/calculators';
 export {
   CHANGES_DECLINED,
   CHANGES_UNAVAILABLE,
@@ -170,6 +254,7 @@ export {
   formatProposeChanges,
   proposeChangesData,
   proposeChangesInput,
+  publicProposeChangesInput,
 } from './contract/changes';
 export type { ProposeChangesData, ProposeChangesInput } from './contract/changes';
 export {
@@ -231,4 +316,8 @@ export { baseplateSetupData, baseplateSetupInput } from './contract/baseplateSet
 export type { BaseplateSetupData, BaseplateSetupInput } from './contract/baseplateSetup';
 export { runBaseplateSetup } from './tools/baseplateSetup';
 export { FEEDBACK_NOTE_MAX, FEEDBACK_REASONS } from './contract/feedback';
+export { askFactsSchema } from './contract/askFacts';
+export type { AskFacts } from './contract/askFacts';
+export { onScreen } from './contract/onScreen';
+export type { OnScreen } from './contract/onScreen';
 export type { FeedbackDetail, FeedbackReason } from './contract/feedback';

@@ -18,20 +18,16 @@ import { isFractional, STAGING_ID } from '@/core/constants';
 import { isOk } from '@/core/result';
 import { binId } from '@/core/types';
 import { saveDesign, setActiveDesignId } from '@/features/bin-designer/storage/DesignerStorage';
-import {
-  upsertRegistryEntry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
-  registryKnifeRestFields,
-} from '@/features/bin-designer/store/customBinRegistry';
+import { registerDesign } from '@/features/bin-designer/store/customBinRegistry';
 import { useLayoutStore } from '@/core/store/layout';
+import { useMutations } from '@/shared/contexts';
+import { claimDesignOrigin } from '@/core/store/designOrigin';
 import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
-import { withSyncedLidHeight } from '@/features/bin-designer/utils/lidHeightUnits';
+import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { hasDetachableFeet } from '@/features/bin-designer/types/base';
 import { computeMatchedFootLattice } from '@/shared/utils/fractionalEdge';
+import { placedCellMask } from '@/shared/utils/binShape';
+import { MASK_CELLS_PER_UNIT } from '@/shared/utils/cellMask';
 
 interface CreateFromBinParams {
   createFrom: 'bin';
@@ -90,7 +86,7 @@ function parseCreateFromBinParams(): CreateFromBinParams | null {
   return {
     createFrom: 'bin',
     linkBin,
-    name: decodeURIComponent(name),
+    name,
     width,
     depth,
     height,
@@ -115,7 +111,7 @@ export function useCreateFromBin(): void {
   const handled = useRef(false);
   const t = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
-  const updateBin = useLayoutStore((s) => s.updateBin);
+  const { updateBin } = useMutations();
 
   useEffect(() => {
     // Only process once
@@ -180,9 +176,19 @@ export function useCreateFromBin(): void {
             layoutState.layout.drawer,
             [{ x: source.x, y: source.y }]
           );
+    // The design takes the shape as the bin stands, so the linked bin covers the
+    // same cells with no turn.
+    const placed = source === undefined ? undefined : placedCellMask(source);
+    const shape =
+      placed !== undefined &&
+      placed.cols === Math.round(urlParams.width * MASK_CELLS_PER_UNIT) &&
+      placed.rows === Math.round(urlParams.depth * MASK_CELLS_PER_UNIT)
+        ? placed
+        : undefined;
     const binParams = withSyncedLidHeight({
       ...defaults,
       base: { ...defaults.base, ...lattice },
+      ...(shape ? { cellMask: shape } : {}),
       width: urlParams.width,
       depth: urlParams.depth,
       height: urlParams.height,
@@ -206,9 +212,8 @@ export function useCreateFromBin(): void {
       currentDesignId: null, // Will be set after save
       saveStatus: 'saving',
       history: { past: [], future: [] }, // Clear history for fresh start
-      // These params are a fresh rectangular bin with no `cellMask`, so a shape
-      // editor left open by the previous design would be editing a mask that no
-      // longer exists. `loadDesign` and history restore normalise the same way.
+      // The shape editor of the previous design must not stay open on these
+      // params. `loadDesign` and history restore normalise the same way.
       ui: { ...state.ui, shapeEditorOpen: false, depthPromptIds: [], bodyTypeMemory: null },
     }));
 
@@ -230,6 +235,7 @@ export function useCreateFromBin(): void {
       if (isOk(result)) {
         const design = result.value;
 
+        claimDesignOrigin(binId(urlParams.linkBin), design.id);
         // Set currentDesignId so auto-save works for subsequent changes
         useDesignerStore.getState().setCurrentDesignId(design.id);
         setActiveDesignId(design.id);
@@ -239,22 +245,12 @@ export function useCreateFromBin(): void {
         useDesignerStore.getState().setNeedsThumbnailUpdate(true);
 
         // Sync to custom bin registry for layout planner palette
-        upsertRegistryEntry({
-          id: design.id,
-          name: design.name,
-          width: binParams.width,
-          depth: binParams.depth,
-          height: binParams.height,
-          ...registryEdgeFields(binParams),
-          ...registryHeightFields(binParams),
-          ...registryOverhangFields(binParams),
-          ...registrySplitFields(binParams),
-          ...registrySlantFields(binParams),
-          ...registryKnifeRestFields(binParams),
-          updatedAt: design.updatedAt,
-        });
+        registerDesign(design);
 
-        const linkResult = updateBin(binId(urlParams.linkBin), { linkedDesignId: design.id });
+        const linkResult = updateBin(binId(urlParams.linkBin), {
+          linkedDesignId: design.id,
+          ...(shape ? { cellMask: shape, halfTurned: false } : {}),
+        });
         if (isOk(linkResult)) {
           addToast({
             message: t('binDesigner.designCreatedAndLinked'),

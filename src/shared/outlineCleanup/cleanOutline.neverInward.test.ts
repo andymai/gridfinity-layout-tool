@@ -14,6 +14,7 @@ import { mirrorAxis, type Region } from './mirror';
 import type { Pt } from './runs';
 import { handMadeOutlines, tracedOutlines } from './testing/cleanupFixtures';
 import { timeBudget } from '@/test/timeBudget';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 /** What still counts as no inward deviation at all, in mm: rounding, not a fit. */
 const NONE_MM = 1e-3;
@@ -90,18 +91,6 @@ function curvePoints(ring: readonly PathPoint[]): Pt[] {
   return out;
 }
 
-function inRing(p: Pt, ring: readonly Pt[]): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i];
-    const b = ring[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-
 function toRing(p: Pt, ring: readonly Pt[]): number {
   let best = Infinity;
   for (let i = 0; i < ring.length; i++) {
@@ -124,7 +113,7 @@ function toRing(p: Pt, ring: readonly Pt[]): number {
  */
 function bruteShortfall(held: CleanedOutline, original: Region): number {
   const inPocket = (p: Pt, rings: readonly (readonly Pt[])[]) =>
-    inRing(p, rings[0]) && !rings.slice(1).some((hole) => inRing(p, hole));
+    pointInPolygon(p, rings[0]) && !rings.slice(1).some((hole) => pointInPolygon(p, hole));
   const originalRings = [original.outline, ...original.holes];
   const near = (p: Pt, rings: readonly (readonly Pt[])[]) =>
     Math.min(...rings.map((ring) => toRing(p, ring)));

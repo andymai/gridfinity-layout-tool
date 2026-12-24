@@ -80,6 +80,7 @@ graph TB
 | `/api/community`                | POST           | 10/day     | Publish a design to the community showcase                       |
 | `/api/community`                | GET            | 240/min    | Browse/paginate the community showcase index                     |
 | `/api/community?capabilities=1` | GET            | none       | Report the publish/prints/description server switches            |
+| `/api/community?describe=1`     | POST           | 20/hour    | Draft a design's description with Claude Haiku                   |
 | `/api/community/[id]`           | GET            | 240/min    | Fetch a single community design's detail                         |
 | `/api/community/[id]`           | PUT            | 60/day     | Update a published design (owner only)                           |
 | `/api/community/[id]`           | DELETE         | 60/day     | Unpublish a design (owner, or admin via `COMMUNITY_ADMIN_TOKEN`) |
@@ -89,6 +90,8 @@ graph TB
 | `/api/community/prints`         | POST           | 10/hour    | `{ action: 'report' }` flag someone else's print report          |
 | `/api/bin-files/[id]`           | GET            | 30/hour    | A bin's print file, made once, as a 302 to its blob              |
 
+`?describe=1` (`_lib/communityDescribe.ts`) is off (503) unless `COMMUNITY_DESCRIBE_ENABLED=true` and `ANTHROPIC_API_KEY` is set; `capabilities` reports it as `describeEnabled`. It needs no session, refuses another origin, and adds each call's cost to `communityDescribe:spend:{day}`; at `COMMUNITY_DESCRIBE_DAILY_CAP_USD` (default 2) it answers 429 `RESTING` until the next UTC day. A draft that fails the description low-effort check answers 502, and the client keeps its template.
+
 See [`auth/README.md`](./auth/README.md) for the OAuth setup and [`sync/README.md`](./sync/README.md) for sync semantics, quotas, and the LWW + tombstone state machine.
 
 ## Mesh store
@@ -97,9 +100,9 @@ Each imported mesh is one Blob file at `meshes/{hash}`, the SHA-256 of its bytes
 
 ## Ask AI (`docs-ask.ts`, `_lib/docsAsk/`)
 
-The docs assistant on `/docs`, on `claude-sonnet-5-5`, with the corpus that `scripts/build-docs-llms.ts` writes to `dist/docs/ask/`: a page map in the system prompt, and the `read_page`, `search_docs`, `drawer_fit`, `plan_layout`, `split_plan`, `bin_size_for` and `print_estimate` tools. The client keeps the history, and each request rebuilds it to the same bytes, so the prompt cache and the thinking blocks stay valid. `drawer_fit` and `plan_layout` run the app's own code through `_lib/agent`, a bundle that `scripts/build-agent-server.ts` builds. A browser tool (`CLIENT_TOOLS`: `list_my_layouts`, `read_my_layout`, `read_my_settings`) reads the reader's own data once they allow it. It ends the request with a signed `pending` envelope, and `resume` goes on once the reader's browser answers. Each envelope runs once (`docsAsk:resume:{nonce}`), so production refuses `resume` without Redis.
+The docs assistant on `/docs`, on `claude-sonnet-5-5`, with the corpus that `scripts/build-docs-llms.ts` writes to `dist/docs/ask/`: a page map in the system prompt, and the `read_page`, `search_docs`, `drawer_fit`, `plan_layout`, `split_plan`, `bin_size_for`, `print_estimate` and `printer_bed` tools. The client keeps the history, and each request rebuilds it to the same bytes, so the prompt cache and the thinking blocks stay valid. `drawer_fit` and `plan_layout` run the app's own code through `_lib/agent`, a bundle that `scripts/build-agent-server.ts` builds. A browser tool (`CLIENT_TOOLS`: `list_my_layouts`, `read_my_layout`, `read_my_settings`) reads the reader's own data once they allow it. It ends the request with a signed `pending` envelope, and `resume` goes on once the reader's browser answers. Each envelope runs once (`docsAsk:resume:{nonce}`), so production refuses `resume` without Redis.
 
-Off unless `DOCS_ASSISTANT_ENABLED=true` and `ANTHROPIC_API_KEY` is set. Each answer adds its cost to `docsAsk:spend:{day}`. A model call that ends without its final usage adds at least its estimate: its input and every output token that it may write. At `DOCS_ASSISTANT_DAILY_CAP_USD` (default 5) the endpoint answers 429 `RESTING` until the next UTC day. In production, and only when the reader's analytics switch is on, it sends `$ai_*` traces with the question, answer, tool inputs and server tool results to PostHog. A question is one trace and a chat is one session: a request that waits for the browser sends a `browser-wait` span, and the last request sends the `$ai_trace` event with the question's totals. Follow-ups need `TOKEN_SALT` to sign turns. `DOCS_ASK_CORPUS_DIR` points a local run, such as `pnpm run docs:ask-eval`, at another docs build.
+Off unless `DOCS_ASSISTANT_ENABLED=true` and `ANTHROPIC_API_KEY` is set. Each answer adds its cost to `docsAsk:spend:{day}` and to `askAi:spend:{month}`, which both doors share. A model call that ends without its final usage adds at least its estimate: its input and every output token that it may write. At `DOCS_ASSISTANT_DAILY_CAP_USD` (default 5) the endpoint answers 429 `RESTING` until the next UTC day. Both doors also rest when their spend for the day reaches its share of `ASK_AI_MONTHLY_BUDGET_USD` (default 300 for each UTC month, `_lib/docsAsk/pace.ts`). The share is twice the money left at the start of the day, divided by the days left, and never more than the money left. The share does not stop an account in `APP_ASSISTANT_STAFF`, but its spend counts, and the door's cap stops it. In production, and only when the reader's analytics switch is on, it sends `$ai_*` traces with the question, answer, tool inputs and server tool results to PostHog. A question is one trace and a chat is one session: a request that waits for the browser sends a `browser-wait` span, and the last request sends the `$ai_trace` event with the question's totals. Follow-ups need `TOKEN_SALT` to sign turns. `DOCS_ASK_CORPUS_DIR` points a local run, such as `pnpm run docs:ask-eval`, at another docs build.
 
 A request with `door: 'app'` comes from the panel in the app. That door lists `propose_changes` (`CLIENT_TOOLS`); the docs door lists it only while the app door is on for everyone, as a `#changes=` link. The app door signs with its own keys, counts `app.ask` (60/hour) and `appAsk:spend:{day}` against `APP_ASSISTANT_DAILY_CAP_USD` (default 20), and is off unless `APP_ASSISTANT_ENABLED=true`, or `staff` for the user ids in `APP_ASSISTANT_STAFF` (comma-separated; traces set `docs_ask_staff`). `GET ?door=app` reports its state. Its `done` event carries a compact copy of the turn, which the panel keeps: large browser data trimmed by each tool's `compact` rule, images as notes, and page reads trimmed on rebuild (`api/_lib/docsAsk/compact.ts`).
 
@@ -113,7 +116,7 @@ Past 90%, or at 40 turns, the panel sends `op: 'compact'`: Sonnet 5.5 summarizes
 
 A public MCP server on stateless Streamable HTTP with the official SDK. It speaks protocol 2026-07-28 and answers 2025-era clients. It lists the compute tools from `_lib/agent`: `drawer_fit`, `plan_layout`, `plan_drawers`, `check_layout`, `split_plan`, `baseplate_setup`, `bin_size_for`, `print_estimate`, `design_bin` and `design_bins`. It also lists `docs_search` and `docs_read` (`_lib/mcp/docs.ts`), prompts (`_lib/mcp/prompts.ts`) and the Agent Skill as `skill://` resources (`_lib/mcp/skills.ts`). The compute tools keep nothing, and each tool with a link but `drawer_fit` also returns it as a `resource_link` part. For a plan or a layout file with a bin, `plan_layout` and `check_layout` return the drawer map as a PNG too, and `design_bin` returns a drawing of the bin from its settings: `api/_lib/mcp/planImage.ts` draws them with `@resvg/resvg-js` and the font that `includeFiles` ships. For a host with MCP Apps, `plan_layout` and `design_bin` each name a view (`api/_lib/mcp/planApp.ts`, `api/_lib/mcp/binApp.ts`) that draws the same picture from the `_meta` of the result, on the shared page of `api/_lib/mcp/appView.ts`. Each request gets its own server and transport, and carries one JSON-RPC message, so the limits below count tool calls. `vercel.json` gives `/api/mcp` open CORS headers, and a firewall rule lets it past Bot Protection.
 
-Off unless `MCP_SERVER_ENABLED=true`. Hosted clients share IP addresses, so the `mcp.call` limit per IP is loose. `mcp:calls:{day}` counts every request against `MCP_DAILY_CALL_CAP`, and production refuses when Redis is missing or fails. Until `EVENT_CEILING` requests in a day, each tool call sends one `mcp_tool_called` event to PostHog with the tool, the outcome, the time, the protocol version and the client's name (`clientOf`).
+Off unless `MCP_SERVER_ENABLED=true`. Hosted clients share IP addresses, so the `mcp.call` limit per IP is loose. `mcp:calls:{day}` counts every request against `MCP_DAILY_CALL_CAP`, and production refuses when Redis is missing or fails. Until `TOOL_CALL_EVENT_CEILING` tool calls and `OTHER_EVENT_CEILING` other requests in a day (a notification or `ping` counts against neither), `_lib/mcp/analytics.ts` sends the `@posthog/mcp` events, without tool arguments, results or error text, and with `mcp_access` (`account` or `public`). A failed call carries one fixed reason code from `toolFailure` in `$mcp_error_type`, and no error text. Its answer to a 2025-era `initialize` carries an `Mcp-Session-Id` (`sessionTokenFor`), so the client's later calls keep its name. While it records, the SDK also lists `send_feedback` and answers it: a report goes out as `$mcp_feedback` with the agent's own text.
 
 `server.json` at the repo root is the entry for the MCP Registry, named on the app's domain. release-please bumps its `version` with the app's. `mcp-publisher login dns` proves the domain with a TXT record on the apex (Bot Protection challenges the `/.well-known` file of the HTTP method), and `mcp-publisher publish` sends the entry.
 
@@ -149,12 +152,13 @@ recorded on delivery is gone. That drives three rules.
 - **Verify before touching Redis.** The token is compared (constant-time) before
   any I/O, so forged requests cost nothing. Rate limiting sits _behind_ that as a
   backstop for a leaked token — it is not the front door.
-- **Dedupe twice.** `message_id` guards Ko-fi's retries (`SET NX`), and the
-  donor id guards repeat donations from the same person — otherwise a monthly
-  subscriber earns a fresh bin every renewal.
+- **Dedupe twice.** `message_id` guards Ko-fi's retries, and the donor id guards
+  repeat donations from the same person. One script writes the supporter, the
+  total and the mark, so a failed delivery leaves nothing behind for its retry.
 
-**Privacy.** Stored: a salted donor-id hash and a display name. Never stored:
-the email, the amount, or the supporter's message. `deriveDonorId` salts with
+**Privacy.** Stored: a salted donor-id hash, a display name, a join date and,
+for a public name only, the message. Never stored: the email, or the amount of
+any one person. `deriveDonorId` salts with
 `TOKEN_SALT` and refuses to derive an id without it — an _unsalted_ SHA-256 of
 an email is brute-forcible against a wordlist, so it would effectively still be
 an email.

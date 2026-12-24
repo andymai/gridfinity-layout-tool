@@ -7,9 +7,16 @@
  */
 import type { BinParams, Cutout, GroupOp } from '@/shared/types/bin';
 import { DEFAULT_GROUP_OP } from '@/shared/types/bin';
-import { arrayInstances, expandCutoutArray, groupRepeatConfig, instanceLabel } from './cutoutArray';
+import {
+  arrayCopyId,
+  arrayInstances,
+  expandCutoutArray,
+  groupRepeatConfig,
+  instanceLabel,
+} from './cutoutArray';
 import { cutterDepth, isThroughCut } from './cutoutDepth';
 import { effectiveSplit } from './cutoutSplit';
+import { effectiveOpenSides } from './cutoutOpenSides';
 
 export type CutoutCutUnit =
   | { readonly kind: 'single'; readonly cutout: Cutout; readonly through: boolean }
@@ -31,6 +38,46 @@ export interface CutoutCutPlanOptions {
  */
 export function cutsCavityTool(cutout: Cutout): boolean {
   return cutout.hidden !== true && cutout.shape !== 'mesh' && cutout.shape !== 'text';
+}
+
+/**
+ * A through cut has no floor, so a fillet at its bottom edge would leave a
+ * rounded lip around the opening where it leaves the body.
+ */
+function withThroughScoopsOff(cutout: Cutout, params: BinParams): Cutout {
+  if (!isThroughCut(cutout, params)) return cutout;
+  const { scoopRadiusW: _w, scoopRadiusD: _d, scoopEdges: _e, finger: _f, ...rest } = cutout;
+  return rest;
+}
+
+/**
+ * A pocket that opens a wall loses its scoop: the channel carries the floor
+ * out flat from the shape's centre, so a fillet on any edge would leave a hump
+ * where the flat floor meets the curve. Every member of an open group loses
+ * it too, since the group's cavity is one fused solid.
+ */
+function withOpenSideScoopsOff(cutout: Cutout, params: BinParams): Cutout {
+  const open =
+    cutout.groupId === null
+      ? effectiveOpenSides(cutout, params).length > 0
+      : params.cutouts.some(
+          (c) => c.groupId === cutout.groupId && effectiveOpenSides(c, params).length > 0
+        );
+  if (!open) return cutout;
+  const { scoopRadiusW: _w, scoopRadiusD: _d, scoopEdges: _e, finger: _f, ...rest } = cutout;
+  return rest;
+}
+
+/**
+ * The cutouts the cavity builder cuts, as it cuts them. `hidden` means absent,
+ * as in the imprint path and the lid builder, so a hidden subtract member
+ * stops subtracting and a hidden tray is no floor for the pockets in it. A
+ * mesh imprint subtracts in the mesh domain, after tessellation.
+ */
+export function buildableCutouts(params: BinParams): Cutout[] {
+  return params.cutouts
+    .filter((c) => c.hidden !== true && c.shape !== 'mesh')
+    .map((c) => withThroughScoopsOff(withOpenSideScoopsOff(c, params), params));
 }
 
 /**
@@ -133,7 +180,7 @@ function placed(cutout: Cutout, index: number, { dx, dy, labelIndex }: GroupCopy
   });
   return {
     ...rest,
-    id: `${cutout.id}::a${index}`,
+    id: arrayCopyId(cutout.id, index),
     label: instanceLabel(cutout.label, cutout.array?.labels, labelIndex),
     x: cutout.x + dx,
     y: cutout.y + dy,

@@ -13,22 +13,13 @@ import { validateImport } from '@/shared/utils/validation';
 import { generateBinId, generateLayerId, generateCategoryId, STAGING_ID } from '@/core/constants';
 import type { Layout, LayerId, CategoryId, DesignId } from '@/core/types';
 import { designId as toDesignId } from '@/core/types';
-import type { Result, StorageMeshMissingError, ValidationError } from '@/core/result';
-import { ok, err, validationImportFailed, isOk } from '@/core/result';
+import type { Result, StorageMeshMissingError } from '@/core/result';
+import { ok, err, isOk } from '@/core/result';
 import { getDesignStorePort } from './designStorePort';
-import type { DesignStorePort, PreparedBinParams, SavedDesignData } from './designStorePort';
-import { createLogger } from '@/core/logger';
 import type { BinParams } from '@/shared/types/bin';
 import type { AssemblyStructure } from '@/shared/types/assembly';
-import {
-  assemblyHeightUnits,
-  assemblyOverhangMm,
-  assemblyRiseMm,
-} from '@/shared/types/assemblyPlacement';
-import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { hasOversizedMeshAsset } from '@/shared/generation/meshAsset';
-
-const logger = createLogger('ShareService');
+import { djb2 } from '@/shared/utils/djb2';
 
 /** A design travelling with a layout: bin params, or an assembly's
  *  envelope + structure. Exactly one of the two shapes is populated. */
@@ -217,71 +208,19 @@ export function importLayoutJSON(json: string): { layout: Layout | null; errors:
 }
 
 /**
- * Import layout from JSON string with Result-based error handling.
- * Returns Ok with layout on success, or Err with ValidationImportError.
- *
- * @example
- * ```ts
- * const result = importLayoutResult(json);
- * match(result, {
- *   ok: (layout) => applyLayout(layout),
- *   err: (error) => showErrors(error.errors)
- * });
- * ```
- */
-export function importLayoutResult(json: string): Result<Layout, ValidationError> {
-  const { layout, errors } = importLayoutJSON(json);
-
-  if (layout === null) {
-    return err(validationImportFailed(errors));
-  }
-
-  return ok(layout);
-}
-
-/**
- * Register a bin design a restore just saved. `saveDesign` never registers,
- * and the layout reads a linked bin's palette entry, mesh cache key, height,
- * slant and split switch from the registry, so a design that skips it is
- * invisible to the layout or measured as stock until the next page load.
- *
- * A failure here leaves a stored design the startup pass registers later, so
- * it is logged and never fails the restore.
- */
-async function registerRestoredBin(
-  port: DesignStorePort,
-  saved: SavedDesignData,
-  prepared: PreparedBinParams
-): Promise<void> {
-  try {
-    const edgeFields = await port.registryEdgeFields(prepared.params);
-    const placementFields = await port.registryPlacementFields(prepared.params);
-    await port.upsertRegistryEntry({
-      id: saved.id,
-      name: saved.name,
-      width: prepared.width,
-      depth: prepared.depth,
-      height: prepared.height,
-      ...edgeFields,
-      ...placementFields,
-      updatedAt: saved.updatedAt,
-    });
-  } catch (error) {
-    logger.warn('Registering a restored design failed', { id: saved.id, error });
-  }
-}
-
-/**
  * Restore embedded bin designs from layout JSON and update bin references.
  * Call this after importLayoutJSON when you need design restoration.
  *
  * @param json - The raw JSON string containing linkedDesigns array
  * @param layout - The layout with regenerated IDs from importLayoutJSON
+ * @param designIdMap - File ids of designs already stored, and their new ids. Pass
+ *   one map for several layouts from one file to store a shared design once.
  * @returns Updated layout with new linkedDesignId references and count of imported designs
  */
 export async function restoreEmbeddedDesigns(
   json: string,
-  layout: Layout
+  layout: Layout,
+  designIdMap: Map<string, DesignId> = new Map()
 ): Promise<{ layout: Layout; importedDesignCount: number }> {
   // Parse the raw JSON again to get linkedDesigns
   let data: Record<string, unknown>;
@@ -300,7 +239,6 @@ export async function restoreEmbeddedDesigns(
     return { layout, importedDesignCount: 0 };
   }
 
-  const designIdMap = new Map<string, DesignId>();
   let importedDesignCount = 0;
 
   for (const entry of data.linkedDesigns as unknown[]) {
@@ -313,6 +251,7 @@ export async function restoreEmbeddedDesigns(
     ) {
       continue;
     }
+    if (designIdMap.has(linkedDesign.id)) continue;
     const isAssembly =
       linkedDesign.kind === 'assembly' &&
       isAssemblyEnvelope(linkedDesign.envelope) &&
@@ -344,7 +283,6 @@ export async function restoreEmbeddedDesigns(
     if (isOk(result)) {
       designIdMap.set(linkedDesign.id, result.value.id);
       importedDesignCount++;
-      if (prepared) await registerRestoredBin(port, result.value, prepared);
     }
   }
 
@@ -362,14 +300,6 @@ export async function restoreEmbeddedDesigns(
   }
 
   return { layout, importedDesignCount };
-}
-/** djb2 string hash → unsigned 32-bit hex (matches meshPersistence's pattern). */
-function djb2(str: string): string {
-  let hash = 5381;
-  for (let i = 0; i < str.length; i++) {
-    hash = ((hash << 5) + hash + str.charCodeAt(i)) | 0;
-  }
-  return (hash >>> 0).toString(16);
 }
 
 /**
@@ -447,33 +377,6 @@ export async function restoreSharedDesigns(
       });
       if (!isOk(result)) continue;
       idMap.set(design.id, result.value.id);
-      // Same registry-or-invisible rule as bins; the assembly fields mirror
-      // the feature's `registryAssemblyFields` projection (built here from
-      // the server-validated structure — migration only clamps ranges, which
-      // these placement reads tolerate).
-      const socketAndFloorMm = GRIDFINITY_SPEC.SOCKET_HEIGHT + structure.base.floorThickness;
-      await port.upsertRegistryEntry({
-        id: result.value.id,
-        name: result.value.name,
-        width: envelope.width,
-        depth: envelope.depth,
-        height: assemblyHeightUnits(structure, envelope.heightUnitMm, socketAndFloorMm, {
-          w: envelope.width * envelope.gridUnitMm,
-          d: envelope.depth * envelope.gridUnitMm,
-        }),
-        kind: 'assembly',
-        assembledRiseMm: assemblyRiseMm(structure, socketAndFloorMm, {
-          w: envelope.width * envelope.gridUnitMm,
-          d: envelope.depth * envelope.gridUnitMm,
-        }),
-        socketless: false,
-        hasLip: false,
-        overhangMm: assemblyOverhangMm(structure, {
-          w: envelope.width * envelope.gridUnitMm,
-          d: envelope.depth * envelope.gridUnitMm,
-        }),
-        updatedAt: result.value.updatedAt,
-      });
       continue;
     }
     const prepared = await port.prepareBinParams(design.params);
@@ -489,7 +392,6 @@ export async function restoreSharedDesigns(
     if (!isOk(result)) continue;
 
     idMap.set(design.id, result.value.id);
-    await registerRestoredBin(port, result.value, prepared);
   }
 
   if (idMap.size === 0) return { layout, designIds: {} };

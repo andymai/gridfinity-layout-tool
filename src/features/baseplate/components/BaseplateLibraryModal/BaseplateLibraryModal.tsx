@@ -8,7 +8,7 @@
  * warning dialog that orphans the current layout to its inline copy.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
@@ -20,12 +20,12 @@ import { useAnchoredMenu } from '@/shared/hooks/useAnchoredMenu';
 import { useResponsive } from '@/shared/hooks';
 import {
   Button,
+  Dialog,
   EmptyState,
   IconButton,
   Input,
   LayoutGridIcon,
   PlusIcon,
-  XIcon,
   useInlineEdit,
 } from '@/design-system';
 import type { BaseplateDesignId } from '@/core/types';
@@ -78,9 +78,6 @@ function BaseplateLibraryModalContent({ onClose }: { onClose: () => void }) {
     if (await createBaseplate()) onClose();
   }, [createBaseplate, onClose]);
 
-  const modalRef = useRef<HTMLDivElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-
   const refresh = useCallback(async () => {
     const result = await listDesigns();
     if (isOk(result)) {
@@ -98,20 +95,6 @@ function BaseplateLibraryModalContent({ onClose }: { onClose: () => void }) {
     return () => {
       active = false;
     };
-  }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    // Capture phase: the dialog container calls stopPropagation on keydown,
-    // which would otherwise starve this bubble-phase listener.
-    document.addEventListener('keydown', handleKeyDown, true);
-    return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [onClose]);
-
-  useEffect(() => {
-    closeButtonRef.current?.focus();
   }, []);
 
   const handleSwitch = useCallback(
@@ -156,102 +139,75 @@ function BaseplateLibraryModalContent({ onClose }: { onClose: () => void }) {
 
   const affectedCount = pendingDelete && activeBaseplateId === pendingDelete.id ? 1 : 0;
 
-  return createPortal(
-    <div
-      className="fixed inset-0 bg-overlay-dark flex items-center justify-center z-50 animate-fade-in"
-      // The delete warning portals out of this DOM but not out of its React
-      // tree, so clicks on its own backdrop bubble here too.
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      role="presentation"
+  return (
+    <Dialog.Root
+      open
+      onClose={onClose}
+      size="4xl"
+      initialFocus="container"
+      className="max-h-[80vh]"
     >
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
-      <div
-        ref={modalRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="baseplate-library-title"
-        className="bg-surface-elevated rounded-lg max-w-4xl w-full mx-4 max-h-[80vh] grid grid-rows-[auto_1fr] animate-scale-in"
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.stopPropagation()}
-        tabIndex={-1}
+      <Dialog.Header
+        title={t('baseplate.library.title')}
+        bordered
+        closeAriaLabel={t('baseplate.library.closeDialog')}
       >
-        {/* Header */}
-        <div className="flex justify-between items-center border-b border-stroke-subtle px-6 py-4">
-          <h2 id="baseplate-library-title" className="text-page font-semibold text-content">
-            {t('baseplate.library.title')}
-          </h2>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              onClick={() => void handleNew()}
-              disabled={creating}
-              className="h-8 px-2.5 text-sm"
-            >
-              {t('baseplate.library.newBaseplate')}
-            </Button>
-            <IconButton
-              ref={closeButtonRef}
-              size="sm"
-              touchTarget={false}
-              onClick={onClose}
-              className="text-content-secondary hover:bg-surface hover:text-content"
-              aria-label={t('baseplate.library.closeDialog')}
-            >
-              <XIcon className="w-5 h-5" />
-            </IconButton>
-          </div>
-        </div>
+        <Button
+          variant="secondary"
+          onClick={() => void handleNew()}
+          disabled={creating}
+          className="h-8 px-2.5 text-sm"
+        >
+          {t('baseplate.library.newBaseplate')}
+        </Button>
+      </Dialog.Header>
 
-        {/* Content */}
-        <div className="min-h-0 overflow-hidden flex flex-col px-6 pb-6">
-          {designs.length === 0 ? (
-            <EmptyState
-              className="flex-1 py-12"
-              iconStyle="tile"
-              icon={<LayoutGridIcon />}
-              title={t('baseplate.library.empty')}
-              actions={
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => void handleNew()}
-                  disabled={creating}
-                  leftIcon={<PlusIcon />}
-                >
-                  {t('baseplate.library.newBaseplate')}
-                </Button>
-              }
-            />
-          ) : (
-            <div className="flex-1 min-h-0 overflow-auto pt-4">
-              <div
-                role="listbox"
-                aria-label={t('baseplate.library.title')}
-                className="grid grid-cols-[repeat(auto-fill,minmax(225px,1fr))] gap-3 content-start"
+      <Dialog.Body scroll={false}>
+        {designs.length === 0 ? (
+          <EmptyState
+            className="flex-1 py-12"
+            iconStyle="tile"
+            icon={<LayoutGridIcon />}
+            title={t('baseplate.library.empty')}
+            actions={
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => void handleNew()}
+                disabled={creating}
+                leftIcon={<PlusIcon />}
               >
-                {designs.map((design) => (
-                  <BaseplateCard
-                    key={design.id}
-                    design={design}
-                    isActive={design.id === activeBaseplateId}
-                    usedBy={usage.get(design.id) ?? []}
-                    onSelect={() => handleSwitch(design.id)}
-                    onRename={(name) => void handleRename(design.id, name)}
-                    onDuplicate={() => void handleDuplicate(design.id)}
-                    onDelete={() => setPendingDelete(design)}
-                  />
-                ))}
-              </div>
+                {t('baseplate.library.newBaseplate')}
+              </Button>
+            }
+          />
+        ) : (
+          <div className="flex-1 min-h-0 overflow-auto pt-4">
+            <div
+              role="listbox"
+              aria-label={t('baseplate.library.title')}
+              className="grid grid-cols-[repeat(auto-fill,minmax(225px,1fr))] gap-3 content-start"
+            >
+              {designs.map((design) => (
+                <BaseplateCard
+                  key={design.id}
+                  design={design}
+                  isActive={design.id === activeBaseplateId}
+                  usedBy={usage.get(design.id) ?? []}
+                  onSelect={() => handleSwitch(design.id)}
+                  onRename={(name) => void handleRename(design.id, name)}
+                  onDuplicate={() => void handleDuplicate(design.id)}
+                  onDelete={() => setPendingDelete(design)}
+                />
+              ))}
             </div>
-          )}
-
-          <div className="mt-4 pt-4 border-t border-stroke text-sm text-content-tertiary">
-            {t('baseplate.library.count', { count: designs.length })}
           </div>
+        )}
+
+        <div className="mt-4 pt-4 border-t border-stroke text-sm text-content-tertiary">
+          {t('baseplate.library.count', { count: designs.length })}
         </div>
-      </div>
+      </Dialog.Body>
 
       <DeleteBaseplateWarningDialog
         isOpen={pendingDelete !== null}
@@ -260,8 +216,7 @@ function BaseplateLibraryModalContent({ onClose }: { onClose: () => void }) {
         onConfirm={() => void handleConfirmDelete()}
         onCancel={() => setPendingDelete(null)}
       />
-    </div>,
-    document.body
+    </Dialog.Root>
   );
 }
 
@@ -335,7 +290,7 @@ function BaseplateCard({
         )}
         {isActive && (
           <span
-            className="absolute top-1.5 right-1.5 rounded bg-accent px-1.5 py-0.5 text-micro font-semibold uppercase tracking-wide text-on-dark"
+            className="absolute top-1.5 right-1.5 rounded bg-accent px-1.5 py-0.5 text-micro font-semibold uppercase tracking-wide text-on-accent"
             aria-label={t('baseplate.library.currentlyActive')}
           >
             {t('baseplate.library.active')}

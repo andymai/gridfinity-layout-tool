@@ -9,15 +9,20 @@ import {
   getAllLayoutIds,
   clearAllData,
   closeDatabase,
+  loadLibraryIndex,
+  saveLayoutAndIndex,
+  saveLibraryIndex,
   saveMlData,
+  saveSnapshot,
+  getSnapshotsByLayoutId,
   loadMlData,
-  deleteMlData,
   saveSharedWithMeEntries,
   loadSharedWithMeEntries,
   clearSharedWithMeEntries,
 } from '@/core/storage/backends/indexedDB';
-import type { Bin, Layout, SharedWithMeEntry } from '@/core/types';
-import { binId, categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
+import type { Bin, Layout, LayoutLibrary, SharedWithMeEntry } from '@/core/types';
+import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId, mm } from '@/core/types';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
 
 // Test fixtures
@@ -41,6 +46,47 @@ describe('indexedDB backend', () => {
     } catch {
       // Ignore cleanup errors
     }
+  });
+
+  it('puts no snapshot back while a data clear runs', async () => {
+    beginDataClear(false);
+    await saveSnapshot({
+      id: 'a-1',
+      layoutId: 'a',
+      timestamp: 1,
+      preview: {
+        binCount: 0,
+        layerCount: 1,
+        drawerWidth: gridUnits(1),
+        drawerDepth: gridUnits(1),
+        drawerHeight: heightUnits(1),
+      },
+      compressedLayout: '',
+    });
+    _resetAppDataCleared();
+    expect(await getSnapshotsByLayoutId('a')).toEqual([]);
+  });
+
+  it('puts no layout, library, label data or shared list back while a data clear runs', async () => {
+    const layout = createTestLayout({ name: 'Late' });
+    const library: LayoutLibrary = {
+      version: '1.0',
+      activeLayoutId: layoutId('late'),
+      settings: {},
+      entries: [],
+    };
+    beginDataClear(false);
+    await saveLayout('late', layout);
+    await saveLibraryIndex(library);
+    await saveMlData('label-sizes', { screws: ['1x1'] });
+    await saveSharedWithMeEntries([]);
+    // As if it had written, because the page is about to start again.
+    expect(await saveLayoutAndIndex('late', layout, () => library)).toBe(library);
+    _resetAppDataCleared();
+    expect(await getAllLayoutIds()).toEqual([]);
+    expect(await loadLibraryIndex()).toBeNull();
+    expect(await loadMlData('label-sizes')).toBeNull();
+    expect(await loadSharedWithMeEntries()).toBeNull();
   });
 
   describe('isIndexedDBAvailable', () => {
@@ -524,18 +570,6 @@ describe('indexedDB backend', () => {
 
       const loaded = await loadMlData<{ v: number }>('key');
       expect(loaded?.v).toBe(2);
-    });
-
-    it('deletes ML data', async () => {
-      await saveMlData('to-delete', { x: 1 });
-      await deleteMlData('to-delete');
-
-      const loaded = await loadMlData('to-delete');
-      expect(loaded).toBeNull();
-    });
-
-    it('does not throw when deleting non-existent ML data', async () => {
-      await expect(deleteMlData('non-existent')).resolves.not.toThrow();
     });
   });
 

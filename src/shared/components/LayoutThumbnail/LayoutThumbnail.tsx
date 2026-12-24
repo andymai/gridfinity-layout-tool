@@ -1,4 +1,8 @@
+import { gridUnits } from '@/core/types';
 import type { LayoutPreview, ThumbnailBin } from '@/core/types';
+import { binShapeOutline } from '@/shared/utils/binShapeOutline';
+import type { BinShapeOutline } from '@/shared/utils/binShapeOutline';
+import { MASK_CELLS_PER_UNIT } from '@/shared/utils/cellMask';
 import { getContrastColor } from '@/shared/utils/color';
 
 interface LayoutThumbnailProps {
@@ -113,33 +117,55 @@ export function LayoutThumbnail({
         const binY = padding + innerHeight - (bin.y + bin.d) * scaleY;
         const binWidth = Math.max(bin.w * scaleX - binGap, binMinPx);
         const binHeight = Math.max(bin.d * scaleY - binGap, binMinPx);
+        const shape = thumbnailShape(bin);
+        const area = shape?.content;
 
         // Label rendering (only when showLabels is enabled)
         let labelElement = null;
         if (showLabels && bin.l) {
-          labelElement = renderBinLabel(
-            bin,
-            binX,
-            binY,
-            binWidth,
-            binHeight,
-            minLabelWidth,
-            minLabelHeight
-          );
+          labelElement = area
+            ? renderBinLabel(
+                {
+                  ...bin,
+                  w: gridUnits((bin.w * area.width) / 100),
+                  d: gridUnits((bin.d * area.height) / 100),
+                },
+                binX + (bin.w * scaleX * area.left) / 100,
+                binY + (bin.d * scaleY * area.top) / 100,
+                Math.max((bin.w * scaleX * area.width) / 100 - binGap, binMinPx),
+                Math.max((bin.d * scaleY * area.height) / 100 - binGap, binMinPx),
+                minLabelWidth,
+                minLabelHeight
+              )
+            : renderBinLabel(bin, binX, binY, binWidth, binHeight, minLabelWidth, minLabelHeight);
         }
 
         return (
           // Stacked bins on different layers can share an origin.
           <g key={`${bin.x}-${bin.y}-${index}`}>
-            <rect
-              x={binX}
-              y={binY}
-              width={binWidth}
-              height={binHeight}
-              rx={large ? 1 : 0.5}
-              fill={bin.c}
-              opacity={0.85}
-            />
+            {shape ? (
+              // The stroke, in the drawer's colour, cuts the gap that a rectangle's inset leaves.
+              <path
+                d={shape.clipPath}
+                transform={`translate(${binX} ${binY}) scale(${bin.w * scaleX} ${bin.d * scaleY})`}
+                fill={bin.c}
+                opacity={0.85}
+                className="stroke-grid-bg"
+                strokeWidth={binGap}
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            ) : (
+              <rect
+                x={binX}
+                y={binY}
+                width={binWidth}
+                height={binHeight}
+                rx={large ? 1 : 0.5}
+                fill={bin.c}
+                opacity={0.85}
+              />
+            )}
             {labelElement}
           </g>
         );
@@ -176,6 +202,22 @@ export function LayoutThumbnail({
       )}
     </svg>
   );
+}
+
+function thumbnailShape(bin: ThumbnailBin): BinShapeOutline | null {
+  const { m } = bin;
+  if (m === undefined) return null;
+  const cols = Math.round(bin.w * MASK_CELLS_PER_UNIT);
+  const rows = Math.round(bin.d * MASK_CELLS_PER_UNIT);
+  if (m.length !== cols * rows || !/^[01]+$/.test(m)) return null;
+  const cells = Array.from({ length: m.length }, (_, i) => (m[i] === '1' ? 1 : 0));
+  return binShapeOutline({
+    x: 0,
+    y: 0,
+    width: bin.w,
+    depth: bin.d,
+    cellMask: { cols, rows, cells },
+  });
 }
 
 /**

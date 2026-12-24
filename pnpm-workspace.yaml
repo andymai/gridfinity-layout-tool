@@ -25,20 +25,11 @@ minimumReleaseAgeExclude:
   - '@vercel/*'
   - '@protobufjs/*'
   - protobufjs
-  # Security fixes younger than the window, each pinned to the exact reviewed
-  # version — never a bare package name, which would drop the cooldown for
-  # every future release of it. One package needing two versions exempted takes
-  # a single `||` union entry, never a second line (see SECURITY.md).
-  #
-  # cross-spawn 7.1.0 (2026-11-28) fixes GHSA-ghv9-86vm-4v8m, not backported to
-  # 7.0.x. Reached through eslint, cross-env, the MCP SDK and the PostHog
-  # rollup plugin. TODO: remove after 2026-12-05.
-  - cross-spawn@7.1.0
-  # tar 8.0.5 (2026-12-02) is the newest 8.x; the December 2026 tar advisories
-  # are fixed only on 8.x (8.0.0, and 8.0.2 for GHSA-7c32-79xj-j3jp). Reached
-  # through @vercel/node > @vercel/nft > @mapbox/node-pre-gyp. TODO: remove
-  # after 2026-12-09.
-  - tar@8.0.5
+  # Security fixes younger than the window go here, each pinned to the exact
+  # reviewed version with a removal date, never a bare package name, which would
+  # drop the cooldown for every future release of it. One package needing two
+  # versions exempted takes a single `||` union entry, never a second line (see
+  # SECURITY.md).
 
 # Blocks Shai-Hulud-class worms that spread via npm lifecycle scripts.
 # Packages that need to build are listed in allowBuilds.
@@ -69,6 +60,9 @@ overrides:
   'undici@>=6.0.0 <6.29.1': '^6.29.1'
   'undici@>=7.0.0 <7.30.1': '^7.30.1'
   'undici@>=8.0.0 <8.12.2': '^8.12.2'
+  # GHSA-rfgr-cjwv-66j6.
+  'semver@>=6.0.0 <6.3.2': '^6.3.2'
+  'semver@>=7.0.0 <7.8.6': '^7.8.6'
   # GHSA-mrhx-c7xc-m3w5 is fixed at 4.6.6. @vercel/cli-config (under
   # @vercel/blob) pins 4.1.11 exactly.
   'zod@>=4.0.0 <4.6.6': '^4.6.6'
@@ -173,10 +167,10 @@ overrides:
   # Lower-bounded because tar 6.x is very common transitively and an unbounded
   # `<8.0.2` would force any that appeared onto 8.x, which is an ESM/API break.
   'tar@>=7.0.0 <8.0.2': '^8.0.5'
-  # GHSA-8g5g-mxqh-grgj is fixed at 6.4.5. Parent-scoped because a
-  # `vite@>=6.0.0 <6.4.5` selector also matches every plugin's vite peer range
-  # and rewrites it to ^6.4.5, under an app that runs vite 8.
-  '@playwright/experimental-ct-core>vite': '^6.4.5'
+  # GHSA-8g5g-mxqh-grgj is fixed at 6.4.5, and GHSA-p4f5-76q4-ffq7 at 6.4.6.
+  # Parent-scoped because a `vite@>=6.0.0 <6.4.6` selector also matches every
+  # plugin's vite peer range and rewrites it to ^6.4.6, under an app that runs vite 8.
+  '@playwright/experimental-ct-core>vite': '^6.4.6'
   '@vercel/python-analysis>smol-toml': '^1.6.1'
   esbuild: '0.28.1'
   # GHSA-vfj7-8cjw-p6xm (braces <= 3.0.3: unbounded recursion on nested

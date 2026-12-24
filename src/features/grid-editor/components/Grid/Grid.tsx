@@ -19,17 +19,22 @@ import {
 import { useResponsive } from '@/shared/hooks';
 import { getBaseCellSize, getCellSizeY, HALF_BIN_SCALE } from '@/core/constants';
 import { getLayerBins } from '@/shared/utils';
-import type { GridUnits } from '@/core/types';
+import type { Bin, GridUnits } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
-import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
+import { LazyPlacementBar, LazyPlacementLayer } from './lazyPlacement';
+import { IsometricPreview } from './lazyIsometricPreview';
+import { PlacementLoading } from './PlacementLoading';
+import { NewDesignBar } from '@/features/grid-editor/components/Grid/NewDesignBar';
 import { GridCanvas } from './GridCanvas';
 import { DrawerMargin, useDrawerMarginInsets } from './DrawerMargin';
 import { useOutlineOverhangInsets } from './DrawerOutlineOverlay';
 import { useProposedBins } from '../../store/proposedBins';
+import { gridPictureRef } from '../../utils/gridPicture';
 import { Overlay } from './Overlay';
 import { QuickLabelPopover } from './QuickLabelPopover';
 import { SelectionToolbar } from './SelectionToolbar';
 import { useSelectionActions } from '@/shared/hooks/useSelectionActions';
+import { useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { useExpandToFit } from '@/shared/hooks/useExpandToFit';
 import { GridToolbar } from './GridToolbar';
 import { RowLabels, ColumnLabels } from './GridAxisLabels';
@@ -39,11 +44,6 @@ import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { useCollabPresence } from '@/shared/hooks/useCollabPresence';
 import { useTranslation } from '@/i18n';
-
-// Lazy load the 3D preview component (includes three.js, ~800KB) - with retry for chunk load failures
-const IsometricPreview = lazyWithRetry(() =>
-  import('./IsometricPreview').then(namedExport('IsometricPreview'))
-);
 
 /**
  * Main grid container with zoom controls, layer indicator, and row/column numbering.
@@ -56,12 +56,17 @@ interface GridProps {
   renderMobileToolbar?: (fitToScreen: () => void) => ReactNode;
   /** Shell-owned overlays drawn in grid space while a collaborative session is active */
   collabOverlay?: ReactNode;
+  /** Shell-owned button on the one selected bin; phones use the bin menu instead */
+  renderSelectedBinAction?: (bin: Bin) => ReactNode;
+  renderToolbarAction?: (narrow: boolean) => ReactNode;
 }
 
 export function Grid({
   shouldShowDrawTutorial = false,
   renderMobileToolbar,
   collabOverlay,
+  renderSelectedBinAction,
+  renderToolbarAction,
 }: GridProps) {
   const t = useTranslation();
   const { isMobile, viewportWidth } = useResponsive();
@@ -69,14 +74,19 @@ export function Grid({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Interaction store - paint mode
-  const { interaction, paintSize, setPaintSize, gapSelectArmed } = useInteractionStore(
+  const { interaction, paintSize, setPaintSize } = useInteractionStore(
     useShallow((state) => ({
       interaction: state.interaction,
       paintSize: state.paintSize,
       setPaintSize: state.setPaintSize,
-      gapSelectArmed: state.gapSelectArmed,
     }))
   );
+
+  const activeLayoutId = useLayoutStore((state) => state.activeLayoutId);
+  const placing = useInteractionStore(
+    (state) => state.placement !== null && state.placement.request.layoutId === activeLayoutId
+  );
+  const newDesignDraw = useInteractionStore((state) => state.newDesignDraw);
 
   // View store - 3D preview state
   const showIsometricPreview = useViewStore((state) => state.showIsometricPreview);
@@ -101,9 +111,10 @@ export function Grid({
   // Half-bin mode - single value, no useShallow needed
   const halfGridMode = useHalfGridModeStore((state) => state.halfGridMode);
 
-  const { drawer, layers, bins, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
+  const drawer = useShownDrawer();
+  const resizingDrawer = useInteractionStore((state) => state.drawerSizePreview !== null);
+  const { layers, bins, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
     useShallow((state) => ({
-      drawer: state.layout.drawer,
       layers: state.layout.layers,
       bins: state.layout.bins,
       categories: state.layout.categories,
@@ -308,12 +319,25 @@ export function Grid({
 
         {/* Grid area */}
         <div
-          className={`flex flex-col ${isMobile && showIsometricPreview ? 'flex-1 min-h-0' : 'h-full'} ${!isMobile && showIsometricPreview ? 'w-1/2 min-w-0 border-r border-stroke-subtle' : 'w-full'}`}
+          className={`relative flex flex-col ${isMobile && showIsometricPreview ? 'flex-1 min-h-0' : 'h-full'} ${!isMobile && showIsometricPreview ? 'w-1/2 min-w-0 border-r border-stroke-subtle' : 'w-full'}`}
         >
           {/* Desktop toolbar */}
           {!isMobile && (
-            <GridToolbar zoomState={zoomState} layers={layers} activeLayer={activeLayer} />
+            <GridToolbar
+              zoomState={zoomState}
+              layers={layers}
+              activeLayer={activeLayer}
+              renderLeadingAction={renderToolbarAction}
+            />
           )}
+
+          {/* Above the grid: the stash below collapses once its bin is placed, which would move the bar's buttons. */}
+          {placing && (
+            <Suspense fallback={null}>
+              <LazyPlacementBar />
+            </Suspense>
+          )}
+          {newDesignDraw && <NewDesignBar />}
 
           {/* Grid container with scroll - click background to deselect */}
           <div
@@ -339,6 +363,7 @@ export function Grid({
           >
             {/* Grid with row/column labels wrapper - uses CSS Grid for sticky row labels */}
             <div
+              ref={gridPictureRef}
               className={`inline-grid ${isMobile ? 'pb-6' : 'pr-6 pb-6'}`}
               style={{
                 gridTemplateColumns: labelsState.axisLabelsVisible ? `auto 1fr` : '1fr',
@@ -372,6 +397,7 @@ export function Grid({
                 {/* Grid itself */}
                 <div
                   ref={gridRef}
+                  data-placement-area
                   className={`relative ${labelsState.axisLabelsVisible ? '' : 'rounded-lg'}`}
                   style={{
                     // In half-bin mode, grid has 2x cells at half the size
@@ -400,15 +426,22 @@ export function Grid({
                     onStartDraw={startDraw}
                     onStartDrag={startDrag}
                     onStartResize={startResize}
+                    renderSelectedBinAction={isMobile ? undefined : renderSelectedBinAction}
                   />
                   <Overlay cellSize={cellSize} gap={gap} />
-                  {isCollaborative && collabOverlay && (
+                  {placing && (
+                    <Suspense fallback={<PlacementLoading />}>
+                      <LazyPlacementLayer gridRef={gridRef} cellSize={cellSize} gap={gap} />
+                    </Suspense>
+                  )}
+                  {isCollaborative && collabOverlay && !resizingDrawer && (
                     <Suspense fallback={null}>{collabOverlay}</Suspense>
                   )}
 
                   {/* Empty state overlay */}
                   {isEmpty &&
                     !interaction &&
+                    !placing &&
                     drawer.width * cellSize > 200 &&
                     drawer.depth * cellSize > 150 && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-[5]">
@@ -416,7 +449,7 @@ export function Grid({
                           className="flex flex-col items-center p-6 rounded-xl max-w-xs text-center bg-surface"
                           style={{ opacity: 0.95, backdropFilter: 'blur(4px)' }}
                         >
-                          {isFirstLayer && shouldShowDrawTutorial && !gapSelectArmed ? (
+                          {isFirstLayer && shouldShowDrawTutorial ? (
                             <>
                               {/* Animated draw gesture */}
                               <div
@@ -474,14 +507,12 @@ export function Grid({
                                 </svg>
                               </div>
                               <p className="font-medium mb-1 text-sm text-content-secondary">
-                                {gapSelectArmed
-                                  ? t('grid.emptyHint.pickGap')
-                                  : isMobile
-                                    ? t('grid.emptyHint.tapToDraw')
-                                    : t('grid.emptyHint.clickToDraw')}
+                                {isMobile
+                                  ? t('grid.emptyHint.tapToDraw')
+                                  : t('grid.emptyHint.clickToDraw')}
                               </p>
                               {!isFirstLayer && (
-                                <p className="text-xs text-content-disabled">
+                                <p className="text-xs text-content-tertiary">
                                   {t('grid.emptyHint.stripedBlocked')}
                                 </p>
                               )}

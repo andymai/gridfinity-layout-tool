@@ -100,7 +100,7 @@ To go back, click <Ui k="snapshots.restore" /> on a snapshot. A dialog gives two
 
 <Screenshot id="layouts-organizing-history" alt="The History tab lists three snapshots with their ages and pictures, one with a label. A click on Restore opens a dialog with two choices." spec="Clip. Layout editor on desktop. Layout with three snapshots from the last hour, the middle one labeled. Open the History tab. Click Restore on the second snapshot, then cut to the dialog. Crop to the right panel, then to the dialog." />
 
-If the browser loses the data of a layout, the Layout Tool looks for it in its backup storage when it starts. If it finds the layout, it shows <Ui k="toast.layoutRecovered" />.
+If the browser loses the data of the open layout, the Layout Tool opens another layout from your library when it starts. If it can read none of them, it starts with an empty layout named "Recovered layout".
 
 ## Undo a change
 

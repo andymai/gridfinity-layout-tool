@@ -20,6 +20,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import { IconButton, Popover } from '@/design-system';
 import { InfoIcon } from '@/design-system/Icon';
+import { HELP_ASIDE_ATTR } from '@/shared/help/helpJumpDispatcher';
 
 const TABBABLE = 'a[href], button:not([disabled]), input, select, textarea, [tabindex="0"]';
 
@@ -104,6 +105,7 @@ export function InfoDot({
     <>
       <IconButton
         ref={buttonRef}
+        {...{ [HELP_ASIDE_ATTR]: '' }}
         type="button"
         variant="ghost"
         size="sm"

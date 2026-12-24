@@ -8,8 +8,14 @@ import {
   resolveBinOverhang,
   binOverhangSides,
 } from './drawerMargin';
-import type { OverhangSource } from './drawerMargin';
+import type { OverhangLayout, OverhangSource } from './drawerMargin';
 import { registerLinkedSlantResolver } from './linkedDesignFacts';
+import { placedBinExport } from './placedBinExport';
+import type { PlacementLayout } from './placedBinExport';
+import { withSyncedWallDraft } from './wallDraft';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import type { BinParams } from '@/shared/types/bin';
+import { createTestBin } from '@/test/testUtils';
 import { designId, gridUnits, mm } from '@/core/types';
 import type { Drawer, StoredBaseplateParams } from '@/core/types';
 
@@ -29,6 +35,13 @@ function baseplate(overrides: Partial<StoredBaseplateParams> = {}): StoredBasepl
     paddingBack: mm(0),
     ...overrides,
   };
+}
+
+function inLayout(
+  baseplateParams: StoredBaseplateParams | undefined,
+  units: Partial<Pick<OverhangLayout, 'heightUnitMm' | 'lowProfileBase'>> = {}
+): OverhangLayout {
+  return { drawer: DRAWER, baseplateParams, heightUnitMm: 7, ...units };
 }
 
 function bin(
@@ -167,24 +180,24 @@ describe('resolveBinMarginOverhang', () => {
 
   it('returns null for an opted-in bin linked to an imported mesh or an assembly', () => {
     const b = bin(0, 0, 1, 1, true);
-    expect(resolveBinMarginOverhang(b, DRAWER, bp, 'importedMesh')).toBeNull();
-    expect(resolveBinMarginOverhang(b, DRAWER, bp, 'assembly')).toBeNull();
+    expect(resolveBinMarginOverhang(b, inLayout(bp), 'importedMesh')).toBeNull();
+    expect(resolveBinMarginOverhang(b, inLayout(bp), 'assembly')).toBeNull();
   });
 
   it('still extends a bin linked to a parametric design', () => {
-    expect(resolveBinMarginOverhang(bin(0, 0, 1, 1, true), DRAWER, bp, 'bin')?.left).toBe(3);
+    expect(resolveBinMarginOverhang(bin(0, 0, 1, 1, true), inLayout(bp), 'bin')?.left).toBe(3);
   });
 
   it('returns null when the bin has not opted in', () => {
-    expect(resolveBinMarginOverhang(bin(0, 0, 1, 1, false), DRAWER, bp)).toBeNull();
+    expect(resolveBinMarginOverhang(bin(0, 0, 1, 1, false), inLayout(bp))).toBeNull();
   });
 
   it('returns null when opted in but abutting no padded edge (dormant)', () => {
-    expect(resolveBinMarginOverhang(bin(1, 1, 1, 1, true), DRAWER, bp)).toBeNull();
+    expect(resolveBinMarginOverhang(bin(1, 1, 1, 1, true), inLayout(bp))).toBeNull();
   });
 
   it('derives the overhang from padding on abutting sides, feet from over-tile', () => {
-    expect(resolveBinMarginOverhang(bin(0, 0, 1, 1, true), DRAWER, bp)).toEqual({
+    expect(resolveBinMarginOverhang(bin(0, 0, 1, 1, true), inLayout(bp))).toEqual({
       enabled: true,
       left: 3,
       right: 0,
@@ -196,7 +209,7 @@ describe('resolveBinMarginOverhang', () => {
 
   it('uses flat feet for a solid (non-over-tiled) margin', () => {
     const solid = baseplate({ paddingLeft: mm(3), overTile: false });
-    expect(resolveBinMarginOverhang(bin(0, 1, 1, 1, true), DRAWER, solid)?.feet).toBe(false);
+    expect(resolveBinMarginOverhang(bin(0, 1, 1, 1, true), inLayout(solid))?.feet).toBe(false);
   });
 
   it('adds the flare on top of the padding on every abutting edge (#2933)', () => {
@@ -205,7 +218,7 @@ describe('resolveBinMarginOverhang', () => {
       ...bin(0, 0, 1, 1, true),
       marginTaper: { profile: 'chamfer' as const, bandHeight: 6, enabled: true, flare: 5 },
     };
-    expect(resolveBinMarginOverhang(b, DRAWER, solid)).toEqual({
+    expect(resolveBinMarginOverhang(b, inLayout(solid))).toEqual({
       enabled: true,
       // Rim = padding + flare on the two abutting edges; the base keeps the
       // padding, so the taper insets by the flare alone.
@@ -232,7 +245,7 @@ describe('resolveBinMarginOverhang', () => {
       ...bin(0, 0, 1, 1, true),
       marginTaper: { profile: 'chamfer' as const, bandHeight: 6, enabled: true },
     };
-    const resolved = resolveBinMarginOverhang(b, DRAWER, solid);
+    const resolved = resolveBinMarginOverhang(b, inLayout(solid));
     expect(resolved?.taper).toBeUndefined();
     expect(resolved?.left).toBe(3);
   });
@@ -243,7 +256,7 @@ describe('resolveBinMarginOverhang', () => {
       ...bin(0, 0, 1, 1, true),
       marginTaper: { profile: 'chamfer' as const, bandHeight: 6, enabled: true, flare: 5 },
     };
-    const resolved = resolveBinMarginOverhang(b, DRAWER, solid);
+    const resolved = resolveBinMarginOverhang(b, inLayout(solid));
     expect(resolved?.right).toBe(0);
     expect(resolved?.taper?.right).toBe(0);
   });
@@ -253,7 +266,7 @@ describe('resolveBinMarginOverhang', () => {
       ...bin(0, 0, 1, 1, true),
       marginTaper: { profile: 'fillet' as const, bandHeight: 6, enabled: true, flare: 6 },
     };
-    const resolved = resolveBinMarginOverhang(b, DRAWER, bp);
+    const resolved = resolveBinMarginOverhang(b, inLayout(bp));
     expect(resolved?.feet).toBe(true);
     expect(resolved?.taper).toMatchObject({ enabled: true, profile: 'fillet' });
   });
@@ -264,7 +277,32 @@ describe('resolveBinMarginOverhang', () => {
       ...bin(0, 0, 1, 1, true),
       marginTaper: { profile: 'chamfer' as const, bandHeight: 6, enabled: false },
     };
-    expect(resolveBinMarginOverhang(b, DRAWER, solid)?.taper).toBeUndefined();
+    expect(resolveBinMarginOverhang(b, inLayout(solid))?.taper).toBeUndefined();
+  });
+});
+
+describe('a custom shape', () => {
+  const bp = baseplate({ paddingLeft: mm(3), paddingFront: mm(2), overTile: true });
+  const cellMask = {
+    cols: 4,
+    rows: 4,
+    cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+  };
+  const shaped = { ...bin(0, 0, 2, 2, true), cellMask };
+
+  it('takes no overhang, as the generator builds none on one', () => {
+    expect(resolveBinOverhang(shaped, inLayout(bp))).toBeNull();
+    expect(
+      resolveBinOverhang(
+        { ...shaped, overhang: { left: 2, right: 0, front: 0, back: 0 } },
+        inLayout(bp)
+      )
+    ).toBeNull();
+    expect(binCanExtendToMargin(shaped, DRAWER, bp)).toBe(false);
+  });
+
+  it('takes one again once the footprint no longer fits the mask', () => {
+    expect(resolveBinOverhang({ ...shaped, width: gridUnits(3) }, inLayout(bp))?.left).toBe(3);
   });
 });
 
@@ -289,7 +327,7 @@ describe('a draft margin taper', () => {
   it('flares each abutting edge by the lean over the linked design wall', () => {
     registerLinkedSlantResolver(() => ({ height: 6 }));
     expect(
-      resolveBinMarginOverhang(draftBin(5), DRAWER, baseplate({ paddingLeft: mm(3) }))
+      resolveBinMarginOverhang(draftBin(5), inLayout(baseplate({ paddingLeft: mm(3) })))
     ).toEqual({
       enabled: true,
       left: 6.26,
@@ -312,18 +350,70 @@ describe('a draft margin taper', () => {
 
   it('counts a flat base and a collar in the wall', () => {
     registerLinkedSlantResolver(() => ({ height: 6, flatBase: true, extraWallMm: 7 }));
-    expect(resolveBinMarginOverhang(draftBin(5), DRAWER, baseplate())?.left).toBe(4.29);
+    expect(resolveBinMarginOverhang(draftBin(5), inLayout(baseplate()))?.left).toBe(4.29);
+  });
+
+  it('has no wall to lean on a base alone', () => {
+    registerLinkedSlantResolver(() => ({ height: 6, baseOnly: true }));
+    expect(resolveBinMarginOverhang(draftBin(45), inLayout(baseplate()))).toBeNull();
+  });
+
+  it('works out the flare of an explicit draft over the wall too, as the export does', () => {
+    const params: BinParams = { ...DEFAULT_BIN_PARAMS, width: 1, depth: 1, height: 6 };
+    registerLinkedSlantResolver(() => ({ height: 6 }));
+    const sides = { left: 42, right: 0, front: 0, back: 0 };
+    const angleDeg = { ...sides, left: 40 };
+    const taper = { enabled: true, profile: 'draft' as const, bandHeight: 10, ...sides, angleDeg };
+    const placed = createTestBin({
+      linkedDesignId: designId('d1'),
+      overhang: { enabled: true, ...sides, taper },
+    });
+    const layout: PlacementLayout = {
+      drawer: DRAWER,
+      baseplateParams: baseplate(),
+      gridUnitMm: mm(42),
+      heightUnitMm: mm(7),
+    };
+    const shown = resolveBinOverhang(placed, layout);
+    expect(shown?.left).toBeLessThan(42);
+    const built = withSyncedWallDraft(placedBinExport(placed, params, layout).params);
+    expect(shown).toEqual(built.overhang);
   });
 
   it('takes the placement height when the registry does not know the design', () => {
     const b = draftBin(5, { linkedDesignId: undefined, height: 6 });
-    expect(resolveBinMarginOverhang(b, DRAWER, baseplate())?.left).toBe(3.26);
+    expect(resolveBinMarginOverhang(b, inLayout(baseplate()))?.left).toBe(3.26);
+  });
+
+  it.each<[string, Partial<PlacementLayout>]>([
+    ['height unit', { heightUnitMm: mm(10) }],
+    ['low-profile base', { lowProfileBase: true }],
+  ])("takes the layout's %s, as the export builds the design", (_name, units) => {
+    const params: BinParams = { ...DEFAULT_BIN_PARAMS, width: 1, depth: 1, height: 6 };
+    registerLinkedSlantResolver(() => ({ height: 6 }));
+    const usual: PlacementLayout = {
+      drawer: DRAWER,
+      baseplateParams: baseplate({ paddingLeft: mm(3) }),
+      gridUnitMm: mm(42),
+      heightUnitMm: mm(7),
+    };
+    const layout = { ...usual, ...units };
+    const placed = createTestBin({
+      x: gridUnits(0),
+      y: gridUnits(1),
+      extendToMargin: true,
+      linkedDesignId: designId('d1'),
+      marginTaper: { profile: 'draft', bandHeight: 6, enabled: true, angleDeg: 5 },
+    });
+    const shown = resolveBinOverhang(placed, layout);
+    expect(shown).toEqual(placedBinExport(placed, params, layout).params.overhang);
+    expect(shown).not.toEqual(resolveBinOverhang(placed, usual));
   });
 
   it('flares a drawer edge with no padding, or with no baseplate at all', () => {
     registerLinkedSlantResolver(() => ({ height: 6 }));
-    expect(resolveBinMarginOverhang(draftBin(5), DRAWER, baseplate())?.left).toBe(3.26);
-    expect(resolveBinMarginOverhang(draftBin(5), DRAWER, undefined)?.taper?.left).toBe(3.26);
+    expect(resolveBinMarginOverhang(draftBin(5), inLayout(baseplate()))?.left).toBe(3.26);
+    expect(resolveBinMarginOverhang(draftBin(5), inLayout(undefined))?.taper?.left).toBe(3.26);
   });
 
   it('lets a chamfer flare an edge with no padding too', () => {
@@ -331,19 +421,21 @@ describe('a draft margin taper', () => {
       ...bin(0, 1, 1, 1, true),
       marginTaper: { profile: 'chamfer' as const, bandHeight: 6, enabled: true, flare: 4 },
     };
-    expect(resolveBinMarginOverhang(b, DRAWER, baseplate())).toMatchObject({ left: 4, right: 0 });
+    expect(resolveBinMarginOverhang(b, inLayout(baseplate()))).toMatchObject({ left: 4, right: 0 });
   });
 
   it('stays dormant with no padding and no lean, or away from every edge', () => {
     registerLinkedSlantResolver(() => ({ height: 6 }));
-    expect(resolveBinMarginOverhang(draftBin(0), DRAWER, baseplate())).toBeNull();
+    expect(resolveBinMarginOverhang(draftBin(0), inLayout(baseplate()))).toBeNull();
     const inside = draftBin(5, { x: gridUnits(1) });
-    expect(resolveBinMarginOverhang(inside, DRAWER, baseplate({ paddingLeft: mm(3) }))).toBeNull();
+    expect(
+      resolveBinMarginOverhang(inside, inLayout(baseplate({ paddingLeft: mm(3) })))
+    ).toBeNull();
   });
 
   it('holds the flare at the 42 mm cap', () => {
     registerLinkedSlantResolver(() => ({ height: 20 }));
-    expect(resolveBinMarginOverhang(draftBin(45), DRAWER, baseplate())?.taper?.left).toBe(42);
+    expect(resolveBinMarginOverhang(draftBin(45), inLayout(baseplate()))?.taper?.left).toBe(42);
   });
 });
 
@@ -352,26 +444,26 @@ describe('resolveBinOverhang', () => {
   const explicit = { enabled: true, left: 7, right: 14, front: 0, back: 0 };
 
   it('falls through to null so the caller keeps the design overhang', () => {
-    expect(resolveBinOverhang(bin(1, 1, 1, 1, false), DRAWER, bp)).toBeNull();
+    expect(resolveBinOverhang(bin(1, 1, 1, 1, false), inLayout(bp))).toBeNull();
   });
 
   it('still derives the drawer margin when the bin carries no explicit overhang', () => {
-    expect(resolveBinOverhang(bin(0, 0, 1, 1, true), DRAWER, bp)?.left).toBe(3);
+    expect(resolveBinOverhang(bin(0, 0, 1, 1, true), inLayout(bp))?.left).toBe(3);
   });
 
   it('drops the drawer margin for a design the export prints as stored', () => {
-    expect(resolveBinOverhang(bin(0, 0, 1, 1, true), DRAWER, bp, 'importedMesh')).toBeNull();
-    expect(resolveBinOverhang(bin(0, 0, 1, 1, true), DRAWER, bp, 'assembly')).toBeNull();
+    expect(resolveBinOverhang(bin(0, 0, 1, 1, true), inLayout(bp), 'importedMesh')).toBeNull();
+    expect(resolveBinOverhang(bin(0, 0, 1, 1, true), inLayout(bp), 'assembly')).toBeNull();
   });
 
   it('serves an interior bin on a drawer with no padding at all', () => {
     const b = { ...bin(2, 1, 1, 1, false), overhang: explicit };
-    expect(resolveBinOverhang(b, DRAWER, baseplate())).toEqual(explicit);
+    expect(resolveBinOverhang(b, inLayout(baseplate()))).toEqual(explicit);
   });
 
   it('replaces (does not add to) a margin overhang on the same bin', () => {
     const b = { ...bin(0, 0, 1, 1, true), overhang: explicit };
-    expect(resolveBinOverhang(b, DRAWER, bp)).toEqual(explicit);
+    expect(resolveBinOverhang(b, inLayout(bp))).toEqual(explicit);
   });
 
   it('ignores a disabled or all-zero explicit overhang', () => {
@@ -380,20 +472,20 @@ describe('resolveBinOverhang', () => {
       ...bin(1, 1, 1, 1, false),
       overhang: { enabled: true, left: 0, right: 0, front: 0, back: 0 },
     };
-    expect(resolveBinOverhang(disabled, DRAWER, bp)).toBeNull();
-    expect(resolveBinOverhang(zero, DRAWER, bp)).toBeNull();
+    expect(resolveBinOverhang(disabled, inLayout(bp))).toBeNull();
+    expect(resolveBinOverhang(zero, inLayout(bp))).toBeNull();
   });
 
   it('falls back to the margin when the explicit overhang is disabled', () => {
     const b = { ...bin(0, 0, 1, 1, true), overhang: { ...explicit, enabled: false } };
-    expect(resolveBinOverhang(b, DRAWER, bp)?.left).toBe(3);
+    expect(resolveBinOverhang(b, inLayout(bp))?.left).toBe(3);
   });
 });
 
 describe('binOverhangSides', () => {
   it('is all-zero for an extended edge bin linked to an imported mesh', () => {
     const bp = baseplate({ paddingLeft: mm(3) });
-    expect(binOverhangSides(bin(0, 0, 1, 1, true), DRAWER, bp, 'importedMesh')).toEqual({
+    expect(binOverhangSides(bin(0, 0, 1, 1, true), inLayout(bp), 'importedMesh')).toEqual({
       left: 0,
       right: 0,
       front: 0,
@@ -402,7 +494,7 @@ describe('binOverhangSides', () => {
   });
 
   it('is all-zero when nothing resolves', () => {
-    expect(binOverhangSides(bin(1, 1, 1, 1, false), DRAWER, baseplate())).toEqual({
+    expect(binOverhangSides(bin(1, 1, 1, 1, false), inLayout(baseplate()))).toEqual({
       left: 0,
       right: 0,
       front: 0,
@@ -415,7 +507,7 @@ describe('binOverhangSides', () => {
       ...bin(1, 1, 1, 1, false),
       overhang: { enabled: true, left: -5, right: 14, front: 0, back: 0 },
     };
-    expect(binOverhangSides(b, DRAWER, baseplate())).toEqual({
+    expect(binOverhangSides(b, inLayout(baseplate()))).toEqual({
       left: 0,
       right: 14,
       front: 0,

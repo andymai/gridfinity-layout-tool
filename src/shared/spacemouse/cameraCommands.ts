@@ -8,6 +8,7 @@ import {
   Spherical,
   Vector3,
 } from 'three';
+import { isViewAid } from '@/shared/components/preview/cutView/viewAids';
 import { MIN_POLAR, PAN_LEASH_RADII, PAN_LEASH_VIEWPORT_FRACTION } from './constants';
 import type { CameraViewPreset, FrameMotion } from './types';
 
@@ -46,13 +47,16 @@ export function isScaffoldName(name: string): boolean {
   return SCAFFOLD_NAMES.some((part) => lower.includes(part));
 }
 
-/** Content bounding box: meshes only, so a fit frames the model, not the scaffolding. */
+/** Content bounding box: meshes that show only, so a fit frames the model, not the scaffolding. */
 export function computeContentBox(scene: Object3D): Box3 {
   const box = new Box3();
-  scene.traverse((obj) => {
+  const visit = (obj: Object3D): void => {
+    if (!obj.visible || isViewAid(obj)) return;
     const isMesh = (obj as { isMesh?: boolean }).isMesh === true;
     if (isMesh && !isScaffoldName(obj.name)) box.expandByObject(obj);
-  });
+    obj.children.forEach(visit);
+  };
+  visit(scene);
   // No content meshes matched; frame whatever is in the scene.
   if (box.isEmpty()) box.setFromObject(scene);
   return box;

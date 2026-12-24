@@ -4,6 +4,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { GenerationBridge } from '@/shared/generation/bridge';
 import { gridUnits } from '@gridfinity/branded-types';
 import { buildBaseplateExportPieces, BaseplateBedOverageError } from './buildBaseplateExportPieces';
+import { baseplateDownload } from './layoutBaseplateExport';
 import type { BuildBaseplateExportInput } from './buildBaseplateExportPieces';
 
 function buf(byte: number, length = 8): ArrayBuffer {
@@ -225,6 +226,96 @@ describe('buildBaseplateExportPieces', () => {
     expect(result.guideText).toContain('Stack printing');
     expect(result.guideText).toContain('Detached margins');
     expect(result.guideText).toContain('Print each rail file 3 times');
+  });
+
+  it.each(['stl', '3mf', 'step'] as const)(
+    'exports only the margin strips as %s, without building the plate',
+    async (format) => {
+      const { bridge, exportBaseplate } = makeBridge();
+      const result = await buildBaseplateExportPieces(
+        bridge,
+        null,
+        input({
+          format,
+          marginsOnly: true,
+          printBedWidthMm: 100,
+          printBedDepthMm: 100,
+          baseplateParams: {
+            ...DEFAULT_BASEPLATE_PARAMS,
+            paddingLeft: mm(10),
+            paddingRight: mm(10),
+            detachMargins: true,
+          },
+        })
+      );
+
+      expect(exportBaseplate).not.toHaveBeenCalled();
+      expect(result.pieces.length).toBeGreaterThan(1);
+      expect(result.pieces.every((p) => p.label.startsWith('margin-'))).toBe(true);
+      expect(result.guideText).toContain('Detached margins');
+      expect(baseplateDownload(result, format).fileName).toBe(
+        `${result.baseNameNoExt}_margins.zip`
+      );
+    }
+  );
+
+  it('counts only the keys that join strips to the plate in a strips-only export', async () => {
+    const { exportBaseplate, exportMargin } = makeBridge();
+    const exportConnectorKey = vi.fn(() =>
+      Promise.resolve({ data: stlBuf(), fileName: 'key.stl', format: 'stl' })
+    );
+    const keyed = {
+      exportBaseplate,
+      exportMargin,
+      exportConnectorKey,
+    } as unknown as GenerationBridge;
+    const base = input({
+      printBedWidthMm: 100,
+      printBedDepthMm: 100,
+      baseplateParams: {
+        ...DEFAULT_BASEPLATE_PARAMS,
+        connectorNubs: true,
+        connectorStyle: 'dovetailKey',
+        paddingLeft: mm(10),
+        paddingRight: mm(10),
+        detachMargins: true,
+      },
+    });
+
+    const loose = await buildBaseplateExportPieces(keyed, null, { ...base, marginsOnly: true });
+    expect(loose.pieces.map((p) => p.label)).not.toContain('key');
+
+    const joined = await buildBaseplateExportPieces(keyed, null, {
+      ...base,
+      marginsOnly: true,
+      baseplateParams: { ...base.baseplateParams, detachMarginConnector: true },
+    });
+    expect(joined.pieces.map((p) => p.label)).toContain('key');
+  });
+
+  it('keeps the print count of the strips for a stack of plates', async () => {
+    const { bridge } = makeBridge();
+    const result = await buildBaseplateExportPieces(
+      bridge,
+      null,
+      input({
+        marginsOnly: true,
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          paddingLeft: mm(10),
+          detachMargins: true,
+          stackPrint: { enabled: true, gapMm: mm(0.2), copies: 3 },
+        },
+      })
+    );
+    expect(result.guideText).toContain('Print each rail file 3 times');
+  });
+
+  it('refuses a strips-only export of a plate that detaches nothing', async () => {
+    const { bridge } = makeBridge();
+    await expect(
+      buildBaseplateExportPieces(bridge, null, input({ marginsOnly: true }))
+    ).rejects.toThrow('no detached margins');
   });
 
   it('keeps the stacked single-file export labelless when nothing detaches', async () => {

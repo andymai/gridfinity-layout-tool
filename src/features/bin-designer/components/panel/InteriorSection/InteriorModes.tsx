@@ -14,11 +14,12 @@ import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useCutEditorOpens } from './useCutEditorOpens';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { getFeatureStatus } from '@/shared/constraints';
+import { cutoutsLock } from '@/features/bin-designer/utils/controlLocks';
 import { getDrawnCompartmentIds } from '@/features/bin-designer/utils/bentoDraw';
-import { CompartmentEditor } from '../../CompartmentEditor';
+import { CompartmentEditor, CompartmentExactSizes } from '../../CompartmentEditor';
 import { SlotConfigurator } from '../../SlotConfigurator/SlotConfigurator';
 import { WorkspaceLaunchButton } from './WorkspaceLaunchButton';
+import { RaisedShapesLauncher } from './RaisedShapesLauncher';
 import { FeatureTip } from '../../FeatureTip';
 import { BentoMiniPreview } from './BentoMiniPreview';
 import { BentoIcon } from './icons';
@@ -93,18 +94,14 @@ function SolidModeContent() {
   // separate rules can withhold cutouts, and the lightweight one fires in its
   // interior mode only, because the underside relief leaves the floor intact
   // for a cutout to cut into.
-  const cutoutStatus = getFeatureStatus(params, 'cutouts');
-  if (!cutoutStatus.available) {
+  const lock = cutoutsLock(params, t);
+  if (lock !== undefined) {
     return (
       <div className="w-full rounded-lg border border-stroke-subtle bg-surface/40 p-3 text-left opacity-70">
         <span className="text-xs font-semibold text-content-secondary">
           {t('binDesigner.editCutouts')}
         </span>
-        {cutoutStatus.reason ? (
-          <p className="mt-0.5 text-micro leading-relaxed text-content-tertiary">
-            {t(cutoutStatus.reason)}
-          </p>
-        ) : null}
+        <p className="mt-0.5 text-micro leading-relaxed text-content-tertiary">{lock}</p>
       </div>
     );
   }
@@ -170,10 +167,17 @@ function SolidModeContent() {
 
 export function InteriorModeContent({ card }: { card: InteriorCard }) {
   switch (card) {
+    // One tree for both: a typed size can switch the card to Bento, and the
+    // field that has the focus must stay mounted.
     case 'standard':
-      return <CompartmentEditor />;
     case 'bento':
-      return <BentoModeContent />;
+      return (
+        <div className="space-y-3">
+          {card === 'bento' ? <BentoModeContent /> : <CompartmentEditor />}
+          <CompartmentExactSizes />
+          <RaisedShapesLauncher />
+        </div>
+      );
     case 'slotted':
       return <SlotConfigurator />;
     case 'solid':

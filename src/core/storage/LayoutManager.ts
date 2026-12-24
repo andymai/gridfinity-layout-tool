@@ -24,22 +24,17 @@ import * as backend from './backend';
 import { deleteSnapshotsForLayout } from './SnapshotService';
 import * as indexedDB from './backends/indexedDB';
 import { generateLayoutId } from '@/shared/utils';
-import { CONSTRAINTS, SHARED_PREVIEW_ID } from '@/core/constants';
+import { CONSTRAINTS } from '@/core/constants';
 import { computePreview } from './preview';
 import { layoutId } from '@/core/types';
 import { stampAfter } from '@/shared/utils/editStamp';
-import type {
-  Layout,
-  LayoutEntry,
-  LayoutLibrary,
-  LayoutPreview,
-  CloudShareInfo,
-} from '@/core/types';
+import type { Layout, LayoutEntry, LayoutLibrary, LayoutPreview } from '@/core/types';
 import type { Result, StorageError, LayoutLibraryLimitError } from '@/core/result';
 import {
   ok,
   err,
   isErr,
+  isOk,
   tryCatchAsync,
   storageNotFound,
   storageCorrupted,
@@ -50,9 +45,8 @@ import {
 import { classifyStorageError } from './errorUtils';
 import { findLibraryEntry, updateLibraryEntryAtIndex } from './libraryUtils';
 import { notifyLibraryChanged } from './librarySync';
-import { ACTIVE_ID_STORAGE_KEY } from './storageKeys';
 import { getLayoutStorageKey, loadLayoutResult } from './LayoutService';
-import { layoutCopyName } from './layoutNames';
+import { layoutCopyName } from '@/core/layoutNames';
 /** Options for saving a layout */
 export interface SaveLayoutOptions {
   /** Custom name (defaults to layout.name) */
@@ -95,6 +89,8 @@ export interface SwitchResult {
   library: LayoutLibrary;
   targetLayout: Layout;
   targetEntry: LayoutEntry;
+  /** The entry of the layout that the switch saved first. `library` can hold a later one from another tab. */
+  savedEntry?: LayoutEntry;
 }
 
 /** Result of deleting a layout */
@@ -113,7 +109,7 @@ export interface DuplicateResult extends SaveResult {
 // circular dependency with SnapshotService)
 export { computePreview } from './preview';
 /**
- * Save library to IndexedDB (primary) with localStorage stub for activeLayoutId.
+ * Save library to IndexedDB.
  * Use this from async callers that can await the result.
  */
 async function saveLibraryAsync(library: LayoutLibrary): Promise<Result<void, StorageError>> {
@@ -123,19 +119,8 @@ async function saveLibraryAsync(library: LayoutLibrary): Promise<Result<void, St
   );
 
   if (isErr(result)) return result;
-  announceSavedLibrary(library);
-  return ok(undefined);
-}
-
-function announceSavedLibrary(library: LayoutLibrary): void {
-  // Best-effort: keep activeLayoutId in localStorage for cross-tab recovery.
-  // Uses raw setItem (not JSON) since this is a simple recovery breadcrumb.
-  try {
-    window.localStorage.setItem(ACTIVE_ID_STORAGE_KEY, library.activeLayoutId);
-  } catch {
-    // localStorage may be full; IndexedDB holds the authoritative data
-  }
   notifyLibraryChanged();
+  return ok(undefined);
 }
 
 /**
@@ -151,12 +136,6 @@ function saveLibraryFireAndForget(library: LayoutLibrary): void {
     .catch((error: unknown) => {
       console.warn('[LayoutManager] Background library save failed:', error);
     });
-  // Best-effort: keep activeLayoutId in localStorage for cross-tab recovery
-  try {
-    window.localStorage.setItem(ACTIVE_ID_STORAGE_KEY, library.activeLayoutId);
-  } catch {
-    // Best-effort
-  }
 }
 
 /**
@@ -176,23 +155,40 @@ async function saveLayoutInternal(
  * storage holds stays in the index. A save then never moves another layout
  * back to an older save, which would let a stale copy of that layout pass the
  * check in {@link saveLayoutAndLibrary}.
+ *
+ * @param savedId - The layout whose entry in `library` is the one to keep
  */
 function withStoredEntries(
   library: LayoutLibrary,
   stored: LayoutLibrary | null,
-  layoutId: string
+  savedId?: string
 ): LayoutLibrary {
   if (!stored) return library;
   const storedById = new Map(stored.entries.map((entry) => [entry.id, entry]));
   const entries = library.entries.map((entry) => {
     const storedEntry = storedById.get(entry.id);
-    return entry.id !== layoutId && storedEntry && storedEntry.modifiedAt > entry.modifiedAt
+    return entry.id !== savedId && storedEntry && storedEntry.modifiedAt > entry.modifiedAt
       ? storedEntry
       : entry;
   });
   const known = new Set(library.entries.map((entry) => entry.id));
   const onlyStored = stored.entries.filter((entry) => !known.has(entry.id));
   return { ...library, entries: [...entries, ...onlyStored] };
+}
+
+/**
+ * Writes `library` over the stored index, and keeps what another tab saved
+ * after this tab read it. Resolves to the library it wrote.
+ */
+export async function saveLibraryOverStored(
+  library: LayoutLibrary
+): Promise<Result<LayoutLibrary, StorageError>> {
+  const written = await tryCatchAsync(
+    () => indexedDB.updateLibraryIndex((stored) => withStoredEntries(library, stored)),
+    (error) => classifyStorageError(error, 'indexedDB')
+  );
+  if (isOk(written)) notifyLibraryChanged();
+  return written;
 }
 
 /**
@@ -227,7 +223,7 @@ async function saveLayoutAndLibrary(
   );
   if (isErr(written)) return written;
   if (!written.value) return err(storageNewerCopy(key));
-  announceSavedLibrary(written.value);
+  notifyLibraryChanged();
   return ok(written.value);
 }
 
@@ -368,7 +364,7 @@ export async function createLayoutEntry(
     ...(options.activate ? { activeLayoutId: layoutId } : {}),
   };
 
-  const librarySaveResult = await saveLibraryAsync(updatedLibrary);
+  const librarySaveResult = await saveLibraryOverStored(updatedLibrary);
   if (isErr(librarySaveResult)) {
     // Rollback: delete the layout we just saved
     await deleteLayoutInternal(layoutId).catch(() => {
@@ -380,7 +376,7 @@ export async function createLayoutEntry(
   return ok({
     layoutId,
     entry,
-    library: updatedLibrary,
+    library: librarySaveResult.value,
     layout,
   });
 }
@@ -489,7 +485,8 @@ export async function deleteLayoutWithEntry(
  */
 export async function duplicateLayoutEntry(
   sourceId: string,
-  library: LayoutLibrary
+  library: LayoutLibrary,
+  name?: string
 ): Promise<Result<DuplicateResult, StorageError | LayoutLibraryLimitError>> {
   if (library.entries.length >= CONSTRAINTS.LAYOUTS_MAX) {
     return err(layoutLibraryLimit(library.entries.length, CONSTRAINTS.LAYOUTS_MAX));
@@ -508,7 +505,7 @@ export async function duplicateLayoutEntry(
 
   const newLayout: Layout = {
     ...sourceLayout,
-    name: layoutCopyName(sourceLayout.name),
+    name: name ?? layoutCopyName(sourceLayout.name),
   };
 
   const createResult = await createLayoutEntry(newLayout, library, {
@@ -528,17 +525,16 @@ export async function duplicateLayoutEntry(
 /**
  * Switch active layout atomically.
  *
- * Saves the current layout with metadata, updates activeLayoutId,
- * and loads the target layout.
+ * Saves `unsaved` with metadata, updates activeLayoutId, and loads the target
+ * layout.
  *
- * @param fromId - Current layout ID
- * @param fromLayout - Current layout data to save
+ * @param unsaved - The layout that closes, or null when storage holds it already
  * @param toId - Target layout ID to switch to
  * @param library - Current library state
  *
  * @example
  * ```ts
- * const result = await switchActiveLayout(activeLayoutId, layout, targetId, library);
+ * const result = await switchActiveLayout({ id: activeLayoutId, layout }, targetId, library);
  * if (isOk(result)) {
  *   setLibrary(result.value.library);
  *   importLayout(result.value.targetLayout, toId, 'init');
@@ -548,8 +544,7 @@ export async function duplicateLayoutEntry(
  * ```
  */
 export async function switchActiveLayout(
-  fromId: string,
-  fromLayout: Layout,
+  unsaved: { readonly id: string; readonly layout: Layout } | null,
   toId: string,
   library: LayoutLibrary
 ): Promise<Result<SwitchResult, StorageError>> {
@@ -559,62 +554,40 @@ export async function switchActiveLayout(
   }
 
   let updatedLibrary = library;
-  const fromEntry = library.entries.find((e) => e.id === fromId);
-  if (fromId !== SHARED_PREVIEW_ID && fromEntry) {
-    const saveResult = await saveLayoutWithMetadata(fromId, fromLayout, library);
+  let savedEntry: LayoutEntry | undefined;
+  if (unsaved && library.entries.some((e) => e.id === unsaved.id)) {
+    const saveResult = await saveLayoutWithMetadata(unsaved.id, unsaved.layout, library);
     if (isErr(saveResult)) {
       // Current layout save failed - don't proceed with switch
       return saveResult;
     }
     updatedLibrary = saveResult.value.library;
+    savedEntry = saveResult.value.entry;
   }
 
-  const loadResult = await loadLayoutResult(toId);
-  if (isErr(loadResult)) {
-    return loadResult;
-  }
+  let target = await loadLayoutResult(toId);
+  if (isErr(target)) return target;
 
-  updatedLibrary = {
+  const written = await saveLibraryOverStored({
     ...updatedLibrary,
     activeLayoutId: layoutId(toId),
-  };
+  });
+  if (isErr(written)) return written;
 
-  const librarySaveResult = await saveLibraryAsync(updatedLibrary);
-  if (isErr(librarySaveResult)) {
-    return librarySaveResult;
+  // Another tab can save the target between the two steps. An old copy under
+  // the new entry would pass the check of the next save, and undo that work.
+  const writtenEntry = written.value.entries.find((e) => e.id === toId) ?? targetEntry;
+  if (writtenEntry.modifiedAt !== targetEntry.modifiedAt) {
+    target = await loadLayoutResult(toId);
+    if (isErr(target)) return target;
   }
 
   return ok({
-    library: updatedLibrary,
-    targetLayout: loadResult.value,
-    targetEntry,
+    library: written.value,
+    targetLayout: target.value,
+    targetEntry: writtenEntry,
+    ...(savedEntry ? { savedEntry } : {}),
   });
-}
-
-/**
- * Update cloud share info for a layout entry atomically.
- *
- * @param layoutId - Layout ID to update
- * @param cloudShare - Cloud share info to set (or undefined to clear)
- * @param library - Current library state
- */
-export function updateCloudShare(
-  layoutId: string,
-  cloudShare: CloudShareInfo | undefined,
-  library: LayoutLibrary
-): Result<LayoutLibrary, StorageError> {
-  const found = findLibraryEntry(library, layoutId);
-  if (!found) {
-    return err(storageNotFound(getLayoutStorageKey(layoutId)));
-  }
-
-  const updatedLibrary = updateLibraryEntryAtIndex(library, found.index, {
-    cloudShare,
-  });
-
-  saveLibraryFireAndForget(updatedLibrary);
-
-  return ok(updatedLibrary);
 }
 
 /**

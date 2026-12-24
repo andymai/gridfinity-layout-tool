@@ -7,7 +7,7 @@
 import { castDraft, current } from 'immer';
 import type { BinParams } from '@/features/bin-designer/types';
 import { isErr } from '@/core/result';
-import { validateCompartmentSizes } from '@/features/bin-designer/utils/validation';
+import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
 import {
   applyCutoutFillAnchor,
   captureCutoutFill,
@@ -15,13 +15,19 @@ import {
   paramsNeedHalfGridMode,
   pushHistoryEntry,
 } from '@/features/bin-designer/store/helpers';
-import { paramsAfterSet, reshapeOrClearMask } from '@/features/bin-designer/utils/paramWrite';
+import {
+  paramsAfterSet,
+  reshapeOrClearMask,
+  withStoreSyncs,
+} from '@/features/bin-designer/utils/paramWrite';
 import {
   MASK_CELLS_PER_UNIT,
   type CellMask,
   isAllFilled,
   validateMask,
 } from '@/shared/utils/cellMask';
+import { withShapeOverhang } from '@/shared/utils/bodyShape';
+import type { SetParamsOptions } from '@/features/bin-designer/types/designerState';
 import type { Set, Get } from './types';
 
 export function createCoreParamActions(set: Set, get: Get) {
@@ -31,17 +37,7 @@ export function createCoreParamActions(set: Set, get: Get) {
       // Guard compartment configuration changes against degenerate cell sizes
       if (key === 'compartments') {
         const { params } = get();
-        const newCompartments = value as BinParams['compartments'];
-        const result = validateCompartmentSizes(
-          params.width,
-          params.depth,
-          params.wallThickness,
-          newCompartments.cols,
-          newCompartments.rows,
-          newCompartments.thickness,
-          params.gridUnitMm,
-          params.gridUnitMmY
-        );
+        const result = validateParamsCompartments(params, value as BinParams['compartments']);
         if (isErr(result)) return;
       }
 
@@ -68,31 +64,18 @@ export function createCoreParamActions(set: Set, get: Get) {
       });
     },
 
-    setParams: (partial: Partial<BinParams>) => {
+    setParams: (partial: Partial<BinParams>, options?: SetParamsOptions) => {
       // Guard compartment configuration changes against degenerate cell sizes
       if (partial.compartments) {
         const { params } = get();
-        const width = partial.width ?? params.width;
-        const depth = partial.depth ?? params.depth;
-        const wallThickness = partial.wallThickness ?? params.wallThickness;
-        const gridUnitMm = partial.gridUnitMm ?? params.gridUnitMm;
-        const gridUnitMmY = partial.gridUnitMmY ?? params.gridUnitMmY;
-        const result = validateCompartmentSizes(
-          width,
-          depth,
-          wallThickness,
-          partial.compartments.cols,
-          partial.compartments.rows,
-          partial.compartments.thickness,
-          gridUnitMm,
-          gridUnitMmY
-        );
+        const written = withStoreSyncs(paramsAfterSet(params, partial, options));
+        const result = validateParamsCompartments(written);
         if (isErr(result)) return;
       }
 
       set((state) => {
         pushHistoryEntry(state);
-        state.params = castDraft(paramsAfterSet(current(state.params), partial));
+        state.params = castDraft(paramsAfterSet(current(state.params), partial, options));
       });
     },
 
@@ -138,7 +121,9 @@ export function createCoreParamActions(set: Set, get: Get) {
       }
       set((state) => {
         pushHistoryEntry(state);
+        const { overhang } = withShapeOverhang(get().params, { ...get().params, cellMask: next });
         state.params.cellMask = next;
+        if (overhang) state.params.overhang = castDraft(overhang);
       });
     },
   };

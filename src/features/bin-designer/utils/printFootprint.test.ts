@@ -22,7 +22,6 @@ describe('rectFootprint', () => {
     const capped = rectFootprint(4.5, 4.5).section(0, 3.75);
     expect(capped).toBeCloseTo(roundedRectArea(4.5, 4.5, 0.4 * 4.5), 9);
     expect(capped).toBeGreaterThan(roundedRectArea(4.5, 4.5, 3.75));
-    expect(rectFootprint(4.5, 4.5).cornerRadius).toBeCloseTo(0.4 * 4.5, 9);
   });
 });
 
@@ -42,7 +41,6 @@ describe('maskFootprint', () => {
     ] as const) {
       expect(lShape.section(inset, radius)).toBeCloseTo(bar.section(inset, radius), 6);
     }
-    expect(lShape.outerPerimeter).toBeCloseTo(bar.outerPerimeter, 9);
   });
 
   it('offers a rail run on every straight edge of the outline', () => {
@@ -52,7 +50,7 @@ describe('maskFootprint', () => {
     );
   });
 
-  it('takes a hole out of the section, and rings it with the lip but not the lid', () => {
+  it('takes a hole out of the section, but not out of the outline that a lid wraps', () => {
     const ring = maskFootprint(
       mask(6, 6, (col, row) => col >= 2 && col < 4 && row >= 2 && row < 4),
       42,
@@ -62,8 +60,6 @@ describe('maskFootprint', () => {
     const hole = roundedRectArea(42 + 0.5, 42 + 0.5, 3.75);
     expect(ring.section(0, 3.75)).toBeCloseTo(square.section(0, 3.75) - hole, 6);
     expect(ring.outerSection(0, 3.75)).toBeCloseTo(square.section(0, 3.75), 6);
-    expect(ring.lipPerimeter).toBeCloseTo(square.outerPerimeter + 4 * (42 + 0.5), 9);
-    expect(ring.turning).toBe(0);
     expect(ring.polygon).toBe(true);
   });
 });

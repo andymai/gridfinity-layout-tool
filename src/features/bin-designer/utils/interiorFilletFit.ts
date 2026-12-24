@@ -8,7 +8,7 @@ import {
 } from '@/shared/utils/slotMath';
 import { INTERIOR_FILLET_HEADROOM_MM, narrowestCavitySpansMm } from '@/shared/utils/interiorFillet';
 import { slottedFilletLimitMm } from '@/shared/utils/slottedFillet';
-import { binDimensions } from './binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { builtCompartmentFloorRaiseMm } from './compartmentFloorRaise';
 
 /**
@@ -26,7 +26,12 @@ export function interiorFilletFitMm(params: BinParams): number {
   );
   const { cells, dividerHeight } = params.compartments;
   const top =
-    new Set(cells).size > 1 ? resolveCompartmentDividerHeight(dividerHeight, interior) : interior;
+    new Set(cells).size > 1
+      ? Math.min(
+          interior,
+          resolveCompartmentDividerHeight(dividerHeight, interior, params.base.stackingLip)
+        )
+      : interior;
   const floor = resolveBinFloorMm(params);
   let fit = Infinity;
   for (const [id, span] of narrowestCavitySpansMm(params)) {

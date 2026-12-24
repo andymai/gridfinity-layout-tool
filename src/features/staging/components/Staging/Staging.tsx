@@ -1,4 +1,4 @@
-import { useMemo, useState, useRef, useEffect, useCallback } from 'react';
+import { useMemo, useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store';
 import { batch } from '@/core/cqrs';
@@ -13,14 +13,13 @@ import { useResponsive } from '@/shared/hooks';
 import { BASE_CELL_SIZE, DEFAULT_CATEGORY_COLOR } from '@/core/constants';
 import { getStagingBins } from '@/shared/utils';
 import { ConfirmDialog } from '@/shared/components';
-import { Button } from '@/design-system';
+import { Button, cn } from '@/design-system';
+import { ChevronDownIcon } from '@/design-system/Icon';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { useTranslation } from '@/i18n';
 import type { BinId } from '@/core/types';
 import { binId as toBinId } from '@/core/types';
-import { isOk } from '@/core/result';
-import { isBinLocked } from '@/shared/utils/binLocation';
-import { quarterTurnUpdates } from '@/shared/utils/rotation';
+import { turnBin } from '@/shared/utils/turnBin';
 import { packBins } from '@/features/staging/utils/packing';
 import {
   useStagingResize,
@@ -33,11 +32,16 @@ import { StagingBin } from './StagingBin';
 /** Default max height for the stash panel (33% of viewport) */
 const DEFAULT_STASH_MAX_HEIGHT_VH = 33;
 
+export interface StagingProps {
+  /** Tabs that take the place of the Stash title, when the strip holds more than the stash. */
+  readonly tabs?: ReactNode;
+}
+
 /**
  * Staging area with grid visualization for temporarily holding bins.
  * Bins are displayed at actual scale, matching the main grid.
  */
-export function Staging() {
+export function Staging({ tabs }: StagingProps = {}) {
   const t = useTranslation();
   const layout = useLayoutStore((state) => state.layout);
   const { deleteBins, updateBin } = useMutations();
@@ -142,6 +146,8 @@ export function Staging() {
       category: b.category,
       label: b.label,
       locked: b.locked,
+      cellMask: b.cellMask,
+      halfTurned: b.halfTurned,
     }));
     return packBins(bins, gridCols);
   }, [stagingBins, gridCols]);
@@ -220,20 +226,13 @@ export function Staging() {
       const bin = stagingBins.find((b) => b.id === brandedBinId);
       if (!bin) return;
 
-      if (isBinLocked(bin)) {
-        addToast(t('toast.binSizeLocked'), 'info');
-        return;
+      const turned = turnBin(bin, { layout, updateBin, addToast, t });
+      // A square bin makes at most a half turn, which has a message of its own.
+      if (turned && bin.width !== bin.depth) {
+        addToast(t('toast.binRotated'), 'success');
       }
-
-      // The result has to leave the batch callback: returning from inside it
-      // only ends the callback, so the toast used to claim success for a
-      // rotation the command had rejected.
-      const rotated = batch(() => isOk(updateBin(brandedBinId, quarterTurnUpdates(bin))));
-      if (!rotated) return;
-
-      addToast(t('toast.binRotated'), 'success');
     },
-    [stagingBins, updateBin, addToast, t]
+    [stagingBins, layout, updateBin, addToast, t]
   );
 
   const handleClearStaging = () => {
@@ -394,6 +393,17 @@ export function Staging() {
   // --- Render ---
 
   const hasBins = stagingBins.length > 0;
+  if (!hasBins && !showAsDropTarget && tabs !== undefined) {
+    return (
+      <div
+        data-stash
+        className="flex-shrink-0 border-t border-stroke px-4 flex items-center gap-3 text-xs text-content-tertiary"
+      >
+        {tabs}
+        <span>{t('staging.emptyHint')}</span>
+      </div>
+    );
+  }
   if (!hasBins && !showAsDropTarget) {
     // Show a persistent hint so new users can discover the stash feature.
     // Kept minimal to avoid clutter when the stash is unused.
@@ -402,7 +412,7 @@ export function Staging() {
         data-stash
         role="status"
         aria-label={t('staging.stash')}
-        className="flex-shrink-0 border-t border-stroke px-4 py-2 flex items-center gap-2 text-xs text-content-disabled"
+        className="flex-shrink-0 border-t border-stroke px-4 py-2 flex items-center gap-2 text-xs text-content-tertiary"
       >
         <svg
           className="w-3.5 h-3.5 flex-shrink-0"
@@ -418,7 +428,9 @@ export function Staging() {
           />
         </svg>
         <span className="font-medium text-content-tertiary">{t('staging.stash')}</span>
-        <span className="text-content-disabled">—</span>
+        <span className="text-content-disabled" aria-hidden="true">
+          —
+        </span>
         <span>{t('staging.emptyHint')}</span>
       </div>
     );
@@ -458,7 +470,6 @@ export function Staging() {
       }`}
     >
       {/* Resize handle at top */}
-      {/* oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- pointer-only: with no keyboard handler, a tab stop would do nothing */}
       <div
         ref={resizeHandleRef}
         data-testid="stash-resize-handle"
@@ -492,41 +503,71 @@ export function Staging() {
 
       {/* Header with collapse toggle */}
       <div className="flex items-center justify-between px-4 pt-2 pb-2">
-        <Button
-          type="button"
-          variant="ghost"
-          className="h-auto gap-2 rounded bg-transparent px-0 py-0 font-normal transition-opacity hover:bg-transparent hover:opacity-80"
-          onClick={handleToggleExpand}
-          aria-expanded={isExpanded}
-          aria-controls="staging-stash-panel"
-          title={isExpanded ? t('staging.collapseStash') : t('staging.expandStash')}
-        >
-          <svg
-            className={`w-3.5 h-3.5 transition-transform duration-200 text-content-tertiary ${isExpanded ? 'rotate-0' : '-rotate-90'}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
+        {tabs === undefined ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-auto gap-2 rounded bg-transparent px-0 py-0 font-normal transition-opacity hover:bg-transparent hover:opacity-80"
+            onClick={handleToggleExpand}
+            aria-expanded={isExpanded}
+            aria-controls="staging-stash-panel"
+            title={isExpanded ? t('staging.collapseStash') : t('staging.expandStash')}
           >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
-          <svg
-            className="w-4 h-4 text-content-tertiary"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-            />
-          </svg>
-          <span className="text-sm text-content-secondary font-medium">{t('staging.stash')}</span>
-          <span className="px-1.5 py-0.5 rounded text-xs bg-surface-hover text-content-tertiary">
-            {t('staging.binCount', { count: stagingBins.length })}
-          </span>
-        </Button>
+            <svg
+              className={`w-3.5 h-3.5 transition-transform duration-200 text-content-tertiary ${isExpanded ? 'rotate-0' : '-rotate-90'}`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M19 9l-7 7-7-7"
+              />
+            </svg>
+            <svg
+              className="w-4 h-4 text-content-tertiary"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+              />
+            </svg>
+            <span className="text-sm text-content-secondary font-medium">{t('staging.stash')}</span>
+            <span className="px-1.5 py-0.5 rounded text-xs bg-surface-hover text-content-tertiary">
+              {t('staging.binCount', { count: stagingBins.length })}
+            </span>
+          </Button>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              iconOnly
+              onClick={handleToggleExpand}
+              aria-expanded={isExpanded}
+              aria-controls="staging-stash-panel"
+              aria-label={isExpanded ? t('staging.collapseStash') : t('staging.expandStash')}
+              title={isExpanded ? t('staging.collapseStash') : t('staging.expandStash')}
+            >
+              <ChevronDownIcon
+                size="sm"
+                className={cn(
+                  'text-content-tertiary transition-transform duration-200',
+                  !isExpanded && '-rotate-90'
+                )}
+              />
+            </Button>
+            {tabs}
+          </div>
+        )}
 
         <Button
           variant="ghost"

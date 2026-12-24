@@ -21,8 +21,9 @@ import {
   updateDesignThumbnail,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '../store';
-import { registryEdgeFields, upsertRegistryEntry } from '../store/customBinRegistry';
+import { registerDesign } from '../store/customBinRegistry';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
+import { useDebouncedDesignWrite } from './useDebouncedDesignWrite';
 
 const AUTO_SAVE_DELAY_MS = 1000;
 
@@ -30,26 +31,19 @@ async function persistFootprint(
   id: string,
   envelope: ItemEnvelope,
   structure: ItemStructure
-): Promise<void> {
+): Promise<boolean> {
   const existing = await loadDesign(toDesignId(id));
-  if (!isOk(existing)) return;
+  if (!isOk(existing)) return false;
   const result = await saveDesign({
     ...existing.value,
     kind: 'importedMesh',
     envelope,
     structure,
   });
-  if (!isOk(result) || structure.kind !== 'importedMesh') return;
-  upsertRegistryEntry({
-    id: result.value.id,
-    name: result.value.name,
-    width: envelope.width,
-    depth: envelope.depth,
-    height: structure.heightUnits,
-    kind: 'importedMesh',
-    ...registryEdgeFields({}),
-    updatedAt: result.value.updatedAt,
-  });
+  if (!isOk(result)) return false;
+  if (structure.kind !== 'importedMesh') return true;
+  registerDesign(result.value);
+  return true;
 }
 
 export function useImportedDesignAutoSave(): void {
@@ -63,7 +57,7 @@ export function useImportedDesignAutoSave(): void {
     }))
   );
 
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const footprintWrite = useDebouncedDesignWrite(AUTO_SAVE_DELAY_MS);
   const lastSavedRef = useRef<{ envelope: ItemEnvelope | null; structure: ItemStructure | null }>({
     envelope: null,
     structure: null,
@@ -73,11 +67,15 @@ export function useImportedDesignAutoSave(): void {
 
   // Debounced footprint persistence.
   useEffect(() => {
-    if (itemKind !== 'importedMesh' || !currentDesignId || !envelope || !structure) return;
+    // A waiting edit keeps the id of the design it was made to, so it still lands there.
+    if (itemKind !== 'importedMesh' || !currentDesignId || !envelope || !structure) {
+      footprintWrite.flush();
+      return;
+    }
 
-    // Design switch: reset tracking without saving (the loaded record is
-    // already persisted).
+    // Design switch: reset tracking (the loaded record is already persisted).
     if (currentDesignId !== lastDesignIdRef.current) {
+      footprintWrite.flush();
       lastDesignIdRef.current = currentDesignId;
       lastSavedRef.current = { envelope, structure };
       return;
@@ -87,20 +85,16 @@ export function useImportedDesignAutoSave(): void {
       lastSavedRef.current.envelope === envelope &&
       lastSavedRef.current.structure === structure
     ) {
+      footprintWrite.cancel();
       return;
     }
 
-    if (timerRef.current) clearTimeout(timerRef.current);
     const id = currentDesignId;
-    timerRef.current = setTimeout(() => {
+    footprintWrite.schedule(() => {
       lastSavedRef.current = { envelope, structure };
-      void persistFootprint(id, envelope, structure);
-    }, AUTO_SAVE_DELAY_MS);
-
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [itemKind, envelope, structure, currentDesignId]);
+      return persistFootprint(id, envelope, structure);
+    });
+  }, [itemKind, envelope, structure, currentDesignId, footprintWrite]);
 
   // One-time thumbnail capture after the first completed generation.
   useEffect(() => {

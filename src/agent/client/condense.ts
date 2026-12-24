@@ -79,3 +79,7 @@ export function moveEarlier(state: SessionState, count: number): void {
   state.earlier = [...state.earlier, ...moved];
   state.exchanges = live;
 }
+
+// A full chat of a few huge turns condenses too: the server keeps fewer of them.
+export const canCondense = (turns: number, fill: number | null): boolean =>
+  turns > KEEP_TURNS || (turns > 0 && (fill ?? 0) > AUTO_COMPACT_FILL);

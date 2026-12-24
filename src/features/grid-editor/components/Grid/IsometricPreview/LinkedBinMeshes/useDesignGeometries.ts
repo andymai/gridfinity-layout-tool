@@ -1,9 +1,11 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { CONSTRAINTS } from '@/core/constants';
 import type { BinId } from '@/core/types';
 import type { MeshData } from '@/shared/types/generation';
 import type { LinkedDesignMesh } from '@/shared/hooks/useLinkedDesignMeshes';
+import type { DesignBody } from '@/shared/utils/designBody';
 import { CREASE_ANGLE_RAD } from '@/shared/constants/tessellation';
 
 /** A ready-to-render design geometry, shared by every bin that resolves to the same mesh. */
@@ -13,17 +15,17 @@ export interface DesignGeometryEntry {
   /** Design footprint in grid units — detects rotated (w↔d) placement. */
   readonly width: number;
   readonly depth: number;
-  /** Z (mm) of the body's underside in the rendered frame, feet lift included. */
-  readonly bodyBaseMm?: number;
+  /** In the rendered frame, feet lift included. */
+  readonly body?: DesignBody;
   /**
    * Companion handle-rest geometry for a knife-block design. A layout bin
-   * with `pairRole: 'rest'` renders THIS instead of the block body; footprint
-   * carried in mm because the grid-unit conversion belongs to the renderer.
+   * with `pairRole: 'rest'` renders THIS instead of the block body. Footprint in
+   * grid units, as above.
    */
   readonly rest?: {
     readonly geometry: THREE.BufferGeometry;
-    readonly widthMm: number;
-    readonly depthMm: number;
+    readonly width: number;
+    readonly depth: number;
   };
 }
 
@@ -200,6 +202,10 @@ function getCachedGeometry(
   return geometry;
 }
 
+// The mesh has the body clearance taken off, so its size is just under whole
+// half units, and the comparison that finds a turned bin takes exact ones.
+const toHalfUnits = (mm: number, pitchMm: number): number => Math.round((mm / pitchMm) * 2) / 2;
+
 function buildEntry(designMesh: LinkedDesignMesh, inUse: ReadonlySet<string>): DesignGeometryEntry {
   const restMesh = restMeshOf(designMesh);
   let rest: DesignGeometryEntry['rest'];
@@ -208,17 +214,23 @@ function buildEntry(designMesh: LinkedDesignMesh, inUse: ReadonlySet<string>): D
     geometry.computeBoundingBox();
     const bb = geometry.boundingBox;
     if (bb) {
-      rest = { geometry, widthMm: bb.max.x - bb.min.x, depthMm: bb.max.y - bb.min.y };
+      const gridUnitMm = designMesh.units?.gridUnitMm ?? CONSTRAINTS.GRID_UNIT_MM_DEFAULT;
+      const gridUnitMmY = designMesh.units?.gridUnitMmY ?? gridUnitMm;
+      rest = {
+        geometry,
+        width: toHalfUnits(bb.max.x - bb.min.x, gridUnitMm),
+        depth: toHalfUnits(bb.max.y - bb.min.y, gridUnitMmY),
+      };
     }
   }
-  const { bodyBaseMm } = designMesh;
+  const { body } = designMesh;
   return {
     sig: designMesh.sig,
     geometry: getCachedGeometry(designMesh.sig, designMesh.mesh, inUse),
     width: designMesh.width,
     depth: designMesh.depth,
-    ...(bodyBaseMm !== undefined
-      ? { bodyBaseMm: bodyBaseMm + detachableFeetLiftMm(designMesh.mesh) }
+    ...(body
+      ? { body: { ...body, baseMm: body.baseMm + detachableFeetLiftMm(designMesh.mesh) } }
       : {}),
     ...(rest !== undefined ? { rest } : {}),
   };

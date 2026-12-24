@@ -5,6 +5,7 @@ import {
   loadSharedWithMe,
   clearSharedWithMe,
 } from '@/core/storage/SharedWithMeService';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import type { SharedWithMeEntry } from '@/core/types';
 import { isOk, isErr } from '@/core/result';
 
@@ -32,6 +33,13 @@ describe('SharedWithMeService', () => {
   });
 
   describe('saveSharedWithMe', () => {
+    it('does not put back a list that a wipe removed', () => {
+      beginDataClear(false);
+      expect(isOk(saveSharedWithMe([createTestEntry('1')]))).toBe(true);
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+      _resetAppDataCleared();
+    });
+
     it('saves entries to localStorage', () => {
       const entries = [createTestEntry('1'), createTestEntry('2')];
 

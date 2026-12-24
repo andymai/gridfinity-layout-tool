@@ -1,19 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { detectCardQuad } from './cardDetect';
 import type { ImageDataLike, Point } from './types';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 type Rgb = readonly [number, number, number];
-
-function inPoly(p: Point, poly: Point[]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x)
-      inside = !inside;
-  }
-  return inside;
-}
 
 /**
  * Render a card (200×126 ≈ ISO aspect) of color `card` on a `bg` field, with
@@ -43,7 +33,8 @@ function scene(card: Rgb, bg: Rgb, rotDeg = 0, bite = 0): ImageDataLike {
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const o = (y * W + x) * 4;
-      const onCard = inPoly({ x, y }, cardPoly) && !(bitePoly && inPoly({ x, y }, bitePoly));
+      const onCard =
+        pointInPolygon({ x, y }, cardPoly) && !(bitePoly && pointInPolygon({ x, y }, bitePoly));
       const c = onCard ? card : bg;
       data[o] = c[0];
       data[o + 1] = c[1];

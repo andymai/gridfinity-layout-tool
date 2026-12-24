@@ -1,16 +1,15 @@
 /**
  * Predicts whether the high-fidelity BREP preview is worth running for a given
- * baseplate, or whether the live preview should stay on the instant procedural
- * direct-mesh and defer exact geometry to export.
+ * baseplate, or whether the live preview should stay on a draft and defer exact
+ * geometry to export.
  *
  * Why this exists: the BREP magnet-hole boolean pipeline scales with cell count
  * and, on slower hardware, large magnet plates exceed the per-piece generation
  * budget — the user waits out the whole timeout only to fall back to the
  * direct-mesh anyway (production telemetry: ~150 users/30d hit baseplate preview
- * timeouts, mostly warm desktop, brep times 10-40x the success median). The
- * direct-mesh is already faithful (renders pockets, magnet holes, rounded
- * corners), so for plates predicted too expensive we skip the gamble and keep
- * it on screen. Export always rebuilds at full BREP fidelity (separate path,
+ * timeouts, mostly warm desktop, brep times 10-40x the success median). So for
+ * plates predicted too expensive we skip the gamble and keep a draft on screen,
+ * the Manifold one where the direct-mesh leaves out detail. Export always rebuilds at full BREP fidelity (separate path,
  * larger budget, deliberate user action).
  *
  * Split pieces are bed-bounded (≤ ~6 units/axis on a 256 mm bed), so the
@@ -93,7 +92,7 @@ export function shouldDeferBrepPreview(
   // The Manifold draft builds neither detached margin rails nor the padding-free
   // body they leave, so a plate with rails can only settle on the exact build.
   if (
-    deferredPreviewSource(parentParams) === 'manifold' &&
+    deferredPreviewSource(parentParams, tiling) === 'manifold' &&
     (!hasPreviewBridge || tiling.margins.length > 0)
   ) {
     return false;
@@ -107,14 +106,28 @@ export function shouldDeferBrepPreview(
 }
 
 /**
- * The draft a deferred plate keeps as its final preview. The procedural mesh
- * draws no eco reliefs or open undersides, so those plates finish on the
- * Manifold draft, which runs the real generator.
+ * The draft a deferred plate keeps as its final preview.
+ *
+ * - `direct` — the procedural mesh, which draws all of this plate.
+ * - `manifold` — the Manifold draft, which runs the real generator. The
+ *   procedural mesh lacks the eco reliefs or the pop-out holes, so without the
+ *   draft only the exact build will do.
+ * - `manifold-if-ready` — the procedural mesh lacks only the open cells of the
+ *   underside. It stays when the draft can't run, as an exact build this large
+ *   may never finish.
  */
-export function deferredPreviewSource(params: ResolvedBaseplateParams): 'direct' | 'manifold' {
-  return params.ecoPlate === true || (params.magnetHoles && params.magnetPopOutHoles === true)
-    ? 'manifold'
-    : 'direct';
+export type DeferredPreviewSource = 'direct' | 'manifold' | 'manifold-if-ready';
+
+export function deferredPreviewSource(
+  params: ResolvedBaseplateParams,
+  tiling: BaseplateTiling
+): DeferredPreviewSource {
+  if (params.ecoPlate === true || (params.magnetHoles && params.magnetPopOutHoles === true)) {
+    return 'manifold';
+  }
+  const hasOpenCells =
+    params.magnetHoles && params.lightweight !== false && params.solidFloor !== true;
+  return hasOpenCells && tiling.margins.length === 0 ? 'manifold-if-ready' : 'direct';
 }
 
 /** Whether the procedural preview can show this plate without omitting geometry. */
@@ -124,7 +137,7 @@ export function canUseDirectMeshPreview(params: ResolvedBaseplateParams): boolea
 
 /**
  * True when the deferral decision should wait for the draft kernel: the plate
- * would defer onto a Manifold draft, and that kernel is still loading. Deciding
+ * would settle on a Manifold draft, and that kernel is still loading. Deciding
  * now would start an exact build the draft is about to make unnecessary.
  */
 export function shouldAwaitPreviewBridge(
@@ -135,7 +148,7 @@ export function shouldAwaitPreviewBridge(
 ): boolean {
   return (
     !hasPreviewBridge &&
-    deferredPreviewSource(parentParams) === 'manifold' &&
+    deferredPreviewSource(parentParams, tiling) !== 'direct' &&
     shouldDeferBrepPreview(tiling, parentParams, lastBrepMs, true)
   );
 }
@@ -186,8 +199,11 @@ export function planPreviewDrafts(options: {
   skipBelowMs: number;
   /** Whether the previous edit's plate had an outline, which the mesh on screen then shares. */
   previousHadOutline: boolean;
+  /** Nothing is on screen for this tiling, so there is no last good mesh to leave there. */
+  isBlank: boolean;
 }): PreviewDraftPlan {
-  const { params, hasPreviewBridge, lastBrepMs, skipBelowMs, previousHadOutline } = options;
+  const { params, hasPreviewBridge, lastBrepMs, skipBelowMs, previousHadOutline, isBlank } =
+    options;
 
   // Shaped plate: the procedural mesh draws rectangles only, so it would show
   // the wrong outline, and a Manifold draft would repeat the exact build's own
@@ -195,6 +211,10 @@ export function planPreviewDrafts(options: {
   // first edit with an outline, the last good mesh is the rectangle from before
   // it, and a wrong-shape plate is worse than none.
   if (shouldSkipManifoldDraft(params)) return previousHadOutline ? 'none' : 'clear';
+
+  // The rules below trade a missing or approximate draft against the mesh it
+  // would replace. With no mesh, an approximate plate beats an empty canvas.
+  if (isBlank) return hasPreviewBridge ? 'direct-then-manifold' : 'direct';
 
   if (!canUseDirectMeshPreview(params)) {
     if (!hasPreviewBridge || (lastBrepMs !== null && lastBrepMs < skipBelowMs)) return 'none';

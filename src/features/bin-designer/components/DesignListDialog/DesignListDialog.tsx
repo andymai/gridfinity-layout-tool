@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
-import { isErr, isOk } from '@/core/result';
+import { isOk } from '@/core/result';
 import {
   listDesigns,
   deleteDesign,
@@ -23,6 +23,7 @@ import { normalizeTags, tagsEqual } from '@/features/bin-designer/utils/tags';
 import { TagFilterBar } from './TagFilterBar';
 import { BulkActionBar } from './BulkActionBar';
 import { TagEditDialog } from './TagEditDialog';
+import { BatchExportDialog } from '../BatchExportDialog';
 import { TagManagerDialog } from '../TagManagerDialog';
 import { useDesignSelection } from './useDesignSelection';
 import { DesignListHeader } from './DesignListHeader';
@@ -39,7 +40,6 @@ import { useDesignerStore } from '../../store';
 import { settleDesignSaves } from '../../hooks/designSaveGate';
 import type { ItemKind } from '@/shared/types/item';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
-import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { useToastStore } from '@/core/store/toast';
 import { showErrorToast } from '@/shared/hooks/useResultToast';
 import { useSettingsStore } from '@/core/store/settings';
@@ -50,9 +50,11 @@ import { ImportBinDialog, useImportBinDesign } from '../ImportBinDialog';
 import type { SavedDesign, BinParams } from '../../types';
 import { useThumbnailRegeneration } from '../../hooks/useThumbnailRegeneration';
 import { useTranslation } from '@/i18n';
+import { Dialog } from '@/design-system';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog/ConfirmDialog';
 import type { ViewMode } from '@/shared/components/ViewModeToggle';
 import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
+import { isBinDesign } from '@/features/bin-designer/utils/designKind';
 import { navigateToPlaceInLayout } from '@/features/bin-designer/hooks/usePlaceBinInLayout';
 
 interface DesignListDialogProps {
@@ -78,6 +80,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
   );
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
   const [showTagManager, setShowTagManager] = useState(false);
+  const [exportIds, setExportIds] = useState<readonly string[] | null>(null);
   // Overflow ("...") menu for new-bin default management.
   const [optionsMenu, setOptionsMenu] = useState<{
     open: boolean;
@@ -102,15 +105,11 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
   // Force list view on mobile
   const effectiveViewMode = isMobile ? 'list' : viewMode;
 
-  const dialogRef = useFocusTrap({
-    active: open,
-    onEscape: onClose,
-  });
-
   const loadDesign = useDesignerStore((s) => s.loadDesign);
   const openRef = useLatestRef(open);
   const newDesign = useDesignerStore((s) => s.newDesign);
   const currentDesignId = useDesignerStore((s) => s.currentDesignId);
+  const binOpen = useDesignerStore((s) => s.itemKind === 'bin');
   const { navigateToDesign, syncUrlToDesign, designIdFromUrl } = useDesignerRouting();
   const addToast = useToastStore((s) => s.addToast);
 
@@ -162,6 +161,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     setTagEdit(null);
     setShowBulkDeleteConfirm(false);
     setShowTagManager(false);
+    setExportIds(null);
     setOptionsMenu((s) => ({ ...s, open: false }));
     selection.exit();
   } else if (!open && prevOpen) {
@@ -492,26 +492,20 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     selection.exit();
   }, [selection, designs, addToast, t]);
 
-  const handleBulkExport = useCallback(() => {
-    const ids = selection.selectedIds;
-    const targets = designs.filter((d) => ids.has(d.id));
-    const downloads = targets.flatMap((d) =>
-      d.params ? [downloadDesignAsFile(d.name, d.params)] : []
+  const selectedBins = designs.filter((d) => selection.isSelected(d.id) && isBinDesign(d));
+  const handleCopySettings = (): void => {
+    onClose();
+    useDesignerStore.getState().setSettingsSyncTargets(
+      selectedBins.map((d) => d.id),
+      { way: 'library_select', direction: 'to' }
     );
-    void Promise.all(downloads).then((results) => {
-      const failed = results.filter(isErr);
-      if (failed.some((result) => result.error.code === 'STORAGE_MESH_MISSING')) {
-        addToast(t('toast.meshFileMissing'), 'error');
-      } else if (failed.length === 0 && targets.length > 0) {
-        addToast({
-          message: t('binDesigner.bulk.toastExported', { count: targets.length }),
-          type: 'success',
-          duration: 2000,
-        });
-      }
-    });
-    selection.exit();
-  }, [selection, designs, addToast, t]);
+  };
+  const handleCopySettingsOf = (design: SavedDesign): void => {
+    onClose();
+    useDesignerStore
+      .getState()
+      .openSettingsSync([], { sourceId: design.id, ticked: null }, 'library_menu');
+  };
 
   const getGridColumns = useCallback(() => {
     if (effectiveViewMode === 'list' || !gridRef.current) return 1;
@@ -627,45 +621,28 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     onEditTags: (design: SavedDesign) => setTagEdit({ mode: 'single', design }),
     onDuplicate: (design: SavedDesign) => void handleDuplicate(design),
     onCreateVariant: (design: SavedDesign) => void handleCreateVariant(design),
+    onCopySettings: handleCopySettingsOf,
     onDelete: (design: SavedDesign) => void handleDelete(design),
     onFocus: setFocusedIndex,
     onToggleSelect: selection.toggle,
     registerItemRef,
   };
 
-  if (!open) return null;
-
   return (
-    <div
-      ref={dialogRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
-      role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose();
-      }}
-    >
-      <div
-        className="mx-4 max-h-[80vh] w-full max-w-4xl overflow-hidden rounded-xl border border-stroke-subtle bg-surface-secondary shadow-xl flex flex-col"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('binDesigner.savedDesigns')}
-      >
-        <DesignListHeader
-          showSelectButton={!showImport && designs.length > 0 && !selection.active}
-          optionsMenuOpen={optionsMenu.open}
-          customDefaultActive={customDefaultActive}
-          onEnterSelect={() => selection.enter()}
-          onShowImport={() => setShowImport(true)}
-          onNewDesign={handleNewDesign}
-          onOpenOptionsMenu={handleOpenOptionsMenu}
-          onClose={onClose}
-        />
+    <Dialog.Root open={open} onClose={onClose} size="4xl">
+      <DesignListHeader
+        showSelectButton={!showImport && designs.length > 0 && !selection.active}
+        optionsMenuOpen={optionsMenu.open}
+        customDefaultActive={customDefaultActive}
+        onEnterSelect={() => selection.enter()}
+        onShowImport={() => setShowImport(true)}
+        onNewDesign={handleNewDesign}
+        onOpenOptionsMenu={handleOpenOptionsMenu}
+      />
 
-        {/* Design list or import view */}
-        <div className="flex-1 min-h-0 flex flex-col px-5 py-3" aria-busy={loading}>
+      {/* Design list or import view */}
+      <Dialog.Body scroll={false}>
+        <div className="flex min-h-0 flex-1 flex-col pt-3" aria-busy={loading}>
           {showImport ? (
             <>
               <DesignImportView
@@ -716,7 +693,8 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
                     count={selection.count}
                     onSelectAll={() => selection.selectAll(sortedDesigns.map((d) => d.id))}
                     onTag={() => setTagEdit({ mode: 'bulk' })}
-                    onExport={handleBulkExport}
+                    onCopySettings={selectedBins.length > 0 ? handleCopySettings : undefined}
+                    onExport={() => setExportIds([...selection.selectedIds])}
                     onDelete={() => setShowBulkDeleteConfirm(true)}
                     onCancel={() => selection.exit()}
                   />
@@ -761,7 +739,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
             />
           )}
         </div>
-      </div>
+      </Dialog.Body>
       <ConfirmDialog
         isOpen={showNewDesignConfirm}
         title={t('binDesigner.newDesign')}
@@ -787,6 +765,16 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
           onClose={() => setTagEdit(null)}
         />
       )}
+      {exportIds !== null && (
+        <BatchExportDialog
+          designIds={exportIds}
+          onClose={() => setExportIds(null)}
+          onExported={() => {
+            setExportIds(null);
+            selection.exit();
+          }}
+        />
+      )}
       <TagManagerDialog
         open={showTagManager}
         tags={allTags}
@@ -797,6 +785,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
         title={t('binDesigner.bulk.deleteTitle')}
         message={t('binDesigner.bulk.deleteConfirm', { count: selection.count })}
         confirmText={t('binDesigner.bulk.delete')}
+        destructive
         onConfirm={() => void handleBulkDelete()}
         onCancel={() => setShowBulkDeleteConfirm(false)}
       />
@@ -804,6 +793,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
         open={optionsMenu.open}
         position={optionsMenu.position}
         customDefaultActive={customDefaultActive}
+        binOpen={binOpen}
         onClose={closeOptionsMenu}
         onSetDefault={setCurrentAsDefault}
         onOpenTagManager={() => {
@@ -812,6 +802,6 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
         }}
         onResetFactory={resetToFactory}
       />
-    </div>
+    </Dialog.Root>
   );
 }

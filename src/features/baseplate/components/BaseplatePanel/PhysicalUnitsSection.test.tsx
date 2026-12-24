@@ -6,6 +6,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { mm } from '@/core/types';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { resetAllStores } from '@/test/testUtils';
+import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 
 // Undo names the reverted command in a toast through getStaticTranslation.
@@ -17,6 +18,9 @@ vi.mock('@/i18n', async () => ({
 describe('PhysicalUnitsSection', () => {
   beforeEach(() => {
     resetAllStores();
+    useBaseplatePageStore
+      .getState()
+      .setExportFileNameConfig({ style: 'descriptive', customName: '', format: 'stl' });
   });
 
   it('renders grid unit, print bed, nozzle, and max height inputs', () => {
@@ -77,9 +81,10 @@ describe('PhysicalUnitsSection', () => {
 
   it('sets the bed from a printer pick, and undo takes it back', () => {
     render(<PhysicalUnitsSection />);
-    fireEvent.change(screen.getByLabelText('printBedInput.printerLabel'), {
-      target: { value: 'prusa-mk4s' },
-    });
+    const printer = screen.getByLabelText('printBedInput.printerLabel');
+    fireEvent.focus(printer);
+    fireEvent.change(printer, { target: { value: 'mk4s' } });
+    fireEvent.click(screen.getByRole('option', { name: 'Prusa MK4S250 × 210' }));
     expect(useLayoutStore.getState().layout.printBedSize).toBe(250);
     expect(useLayoutStore.getState().layout.printBedDepth).toBe(210);
 
@@ -114,5 +119,25 @@ describe('PhysicalUnitsSection', () => {
     render(<PhysicalUnitsSection />);
     expect(screen.getByRole('switch', { name: 'baseplate.lowProfileBase' })).toBeDisabled();
     expect(screen.getByText('baseplate.lowProfileBaseSnapClipBlocked')).toBeInTheDocument();
+  });
+
+  it('refuses the low-profile base for a STEP export of a stacked plate with snap clips', () => {
+    const layout = useLayoutStore.getState().layout;
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          connectorNubs: true,
+          connectorStyle: 'snapClip',
+          stackPrint: { enabled: true, copies: 2, gapMm: mm(0.2) },
+        },
+      },
+    });
+    useBaseplatePageStore
+      .getState()
+      .setExportFileNameConfig({ style: 'descriptive', customName: '', format: 'step' });
+    render(<PhysicalUnitsSection />);
+    expect(screen.getByRole('switch', { name: 'baseplate.lowProfileBase' })).toBeDisabled();
   });
 });

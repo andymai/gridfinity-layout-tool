@@ -90,6 +90,18 @@ describe('use3DPreviewKeyboard', () => {
 
       expect(mockTogglePreviewExpanded).not.toHaveBeenCalled();
     });
+
+    it('leaves a Space that a focused control already handled', () => {
+      renderHook(() => use3DPreviewKeyboard(defaultProps()));
+
+      act(() => {
+        const event = createKeyboardEvent(' ');
+        event.preventDefault();
+        document.dispatchEvent(event);
+      });
+
+      expect(mockTogglePreviewExpanded).not.toHaveBeenCalled();
+    });
   });
 
   describe('Escape key - close expanded view', () => {

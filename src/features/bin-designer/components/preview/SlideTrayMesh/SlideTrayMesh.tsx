@@ -13,13 +13,15 @@
  * the bin, which is only obvious when you can see it sitting there.
  */
 
+import { IN_PICTURES, inPicturesAt } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
-import { baseFloorZ } from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ } from '@/shared/utils/binDimensions';
+import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 
 /** Solid enough to read as its own printed part, like the stack plate. */
 const BASE_OPACITY = 0.92;
@@ -35,6 +37,8 @@ interface SlideTrayMeshProps {
    * while everything above it lifts away.
    */
   lidOffsetMm: number;
+  /** The same in pictures and model files, which still have a lid that is hidden. */
+  pictureOffsetMm?: number;
   wireframe?: boolean;
   xray?: boolean;
 }
@@ -42,6 +46,7 @@ interface SlideTrayMeshProps {
 export function SlideTrayMesh({
   color,
   lidOffsetMm,
+  pictureOffsetMm = lidOffsetMm,
   wireframe = false,
   xray = false,
 }: SlideTrayMeshProps) {
@@ -82,19 +87,24 @@ export function SlideTrayMesh({
 
   if (!geometry || !slideTrayMesh) return null;
 
+  const { restX, restY, restZ } = slideTrayMesh;
+  const liftedBy = (mm: number): [number, number, number] => [
+    restX,
+    restY,
+    PREVIEW_Z_OFFSET + floorZ + restZ + mm,
+  ];
   return (
-    <group
-      position={[
-        slideTrayMesh.restX,
-        slideTrayMesh.restY,
-        floorZ + slideTrayMesh.restZ + lidOffsetMm,
-      ]}
-    >
+    <group position={liftedBy(lidOffsetMm)} userData={inPicturesAt(liftedBy(pictureOffsetMm))}>
       <mesh geometry={geometry}>
         <meshStandardMaterial {...matProps} />
       </mesh>
-      {!wireframe && edgesGeometry && (
-        <lineSegments geometry={edgesGeometry} renderOrder={1}>
+      {edgesGeometry && (
+        <lineSegments
+          visible={!wireframe}
+          userData={IN_PICTURES}
+          geometry={edgesGeometry}
+          renderOrder={1}
+        >
           <lineBasicMaterial color="#000000" depthTest={true} transparent opacity={0.5} />
         </lineSegments>
       )}

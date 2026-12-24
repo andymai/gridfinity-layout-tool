@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Button, Dialog, Field, Input, Textarea } from '@/design-system';
-import { useTranslation } from '@/i18n';
+import { useCurrentLocale, useTranslation } from '@/i18n';
+import { isOk } from '@/core/result';
+import { describeCommunityDesign } from '@/features/community/api/client';
 import type { CommunityPublishCaptures } from '@/core/store/communityPublish';
 import type { PublishAssemblyContent } from './publishSummary';
 import type { AuthProvider } from '@/core/sync/session/sessionApi';
@@ -12,6 +14,12 @@ import type { CommunityClientError } from '../../api/client';
 import type { PublishDialogMode, PublishPrefill } from '../../store/publishStore';
 import { CategoryChips } from './CategoryChips';
 import { CoverImageSection } from './CoverImageSection';
+import {
+  PUBLISH_DESCRIPTION_MAX_LENGTH,
+  PUBLISH_HOLDS_MAX_LENGTH,
+  descriptionDraftFacts,
+  draftCommunityDescription,
+} from '@/features/community/components/PublishDialog/descriptionDraft';
 import { PublishArtefact } from './PublishArtefact';
 import { PublisherIdentity } from './PublisherIdentity';
 import { presentPublishError } from './publishErrors';
@@ -19,13 +27,17 @@ import type { PublishErrorField } from './publishErrors';
 
 /** Mirrors COMMUNITY_NAME_MAX_LENGTH / COMMUNITY_DESCRIPTION_MAX_LENGTH in api/_lib/communityValidation.ts. */
 const PUBLISH_NAME_MAX_LENGTH = 60;
-const PUBLISH_DESCRIPTION_MAX_LENGTH = 500;
+
+type DescriptionOrigin = 'typed' | 'draft' | 'draft_edited';
 
 export interface PublishFormFields {
   name: string;
   description: string;
   category: CommunityCategory;
   publicName: string;
+  descriptionOrigin: DescriptionOrigin;
+  holds: string;
+  lastDraft: string | null;
 }
 
 /**
@@ -43,6 +55,7 @@ export interface PublishSignInDraft {
 export interface PublishFormProps {
   mode: PublishDialogMode;
   prefill: PublishPrefill;
+  draftState?: Pick<PublishFormFields, 'holds' | 'lastDraft'> | null;
   captures: CommunityPublishCaptures | null;
   captureFailed: boolean;
   params?: BinParams;
@@ -55,6 +68,7 @@ export interface PublishFormProps {
   /** Server policy: designs without a real description are rejected. */
   requireDescription: boolean;
   printsEnabled: boolean;
+  describeEnabled?: boolean;
   publishedId: string | null;
   currentCoverUrl: string;
   error: CommunityClientError | null;
@@ -68,6 +82,7 @@ export interface PublishFormProps {
 export function PublishForm({
   mode,
   prefill,
+  draftState = null,
   captures,
   captureFailed,
   params,
@@ -78,6 +93,7 @@ export function PublishForm({
   signedIn,
   requireDescription,
   printsEnabled,
+  describeEnabled = false,
   publishedId,
   currentCoverUrl,
   error,
@@ -92,10 +108,15 @@ export function PublishForm({
   const [description, setDescription] = useState(() =>
     prefill.description.slice(0, PUBLISH_DESCRIPTION_MAX_LENGTH)
   );
+  const locale = useCurrentLocale();
+  const [holds, setHolds] = useState(() => draftState?.holds ?? '');
+  const [lastDraft, setLastDraft] = useState<string | null>(() => draftState?.lastDraft ?? null);
   const [category, setCategory] = useState<CommunityCategory | ''>(prefill.category ?? '');
   const [showErrors, setShowErrors] = useState(false);
   const [authPrompt, setAuthPrompt] = useState(false);
   const [edited, setEdited] = useState<Partial<Record<PublishErrorField, boolean>>>({});
+  const [drafting, setDrafting] = useState(false);
+  const draftRequest = useRef(0);
 
   const markEdited = (field: PublishErrorField) =>
     setEdited((previous) => (previous[field] === true ? previous : { ...previous, [field]: true }));
@@ -145,6 +166,46 @@ export function PublishForm({
         : t('community.publish.form.previewRequired')
       : null;
 
+  const draftFacts = descriptionDraftFacts(params, assembly);
+  const canDraft = draftFacts !== null && (description.trim() === '' || description === lastDraft);
+
+  const writeDraft = () => {
+    if (draftFacts === null) return;
+    const template = draftCommunityDescription({ ...draftFacts, holds, locale }, t);
+    const fill = (next: string, source: Record<string, string>) => {
+      setDescription(next);
+      setLastDraft(next);
+      markEdited('description');
+      trackEvent('community_description_drafted', {
+        ...source,
+        has_holds: holds.trim() !== '',
+      });
+    };
+    if (!describeEnabled) {
+      fill(template, { source: 'template' });
+      return;
+    }
+    draftRequest.current += 1;
+    const request = draftRequest.current;
+    setDrafting(true);
+    void describeCommunityDesign({ locale, holds, facts: draftFacts }).then((result) => {
+      if (request !== draftRequest.current) return;
+      setDrafting(false);
+      if (isOk(result)) {
+        fill(result.value.slice(0, PUBLISH_DESCRIPTION_MAX_LENGTH), { source: 'ai' });
+      } else {
+        fill(template, { source: 'template', fallback_reason: result.error });
+      }
+    });
+  };
+
+  const descriptionOrigin: DescriptionOrigin =
+    lastDraft === null
+      ? 'typed'
+      : description.trim() === lastDraft.trim()
+        ? 'draft'
+        : 'draft_edited';
+
   const signInDraft = (): PublishSignInDraft => ({
     name: name.trim(),
     description: description.trim(),
@@ -178,6 +239,9 @@ export function PublishForm({
       description: description.trim(),
       category,
       publicName: publicName.trim(),
+      descriptionOrigin,
+      holds,
+      lastDraft,
     });
   };
 
@@ -265,6 +329,26 @@ export function PublishForm({
               </div>
             </Field>
 
+            {draftFacts !== null && (
+              <Field
+                label={t('community.publish.form.holdsLabel')}
+                htmlFor="community-publish-holds"
+                hint={t('community.publish.form.holdsHint')}
+              >
+                <Input
+                  id="community-publish-holds"
+                  value={holds}
+                  maxLength={PUBLISH_HOLDS_MAX_LENGTH}
+                  placeholder={t('community.publish.form.holdsPlaceholder')}
+                  onChange={(e) => {
+                    draftRequest.current += 1;
+                    setDrafting(false);
+                    setHolds(e.target.value);
+                  }}
+                />
+              </Field>
+            )}
+
             <Field
               label={t('community.publish.form.descriptionLabel')}
               htmlFor="community-publish-description"
@@ -284,10 +368,21 @@ export function PublishForm({
                 placeholder={t('community.publish.form.descriptionPlaceholder')}
                 aria-invalid={descriptionError !== undefined}
                 onChange={(e) => {
+                  draftRequest.current += 1;
+                  setDrafting(false);
                   setDescription(e.target.value);
                   markEdited('description');
                 }}
               />
+              {canDraft && (
+                <div className="mt-2">
+                  <Button variant="secondary" loading={drafting} onClick={writeDraft}>
+                    {drafting
+                      ? t('community.publish.form.writingDraft')
+                      : t('community.publish.form.writeDraft')}
+                  </Button>
+                </div>
+              )}
             </Field>
 
             <Field

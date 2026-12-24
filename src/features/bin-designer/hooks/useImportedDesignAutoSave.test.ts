@@ -6,6 +6,7 @@ import { designId } from '@/core/types';
 import type { ImportedMeshStructure, ItemEnvelope } from '@/shared/types/item';
 import type { SavedDesign } from '../types';
 import { useDesignerStore } from '../store';
+import { loadRegistry } from '../store/customBinRegistry';
 
 const loadDesignMock = vi.fn();
 const saveDesignMock = vi.fn();
@@ -16,20 +17,12 @@ vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({
   updateDesignThumbnail: (...args: unknown[]) => updateDesignThumbnailMock(...args),
 }));
 
-const upsertRegistryEntryMock = vi.fn();
-vi.mock('../store/customBinRegistry', async (importOriginal) => {
-  const original = await importOriginal<object>();
-  return {
-    ...original,
-    upsertRegistryEntry: (ref: unknown) => upsertRegistryEntryMock(ref),
-  };
-});
-
 const captureThumbnailMock = vi.fn();
 vi.mock('../utils/thumbnail', () => ({
   captureThumbnailAtPreset: (...args: unknown[]) => captureThumbnailMock(...args),
 }));
 
+import { settleDesignSaves } from './designSaveGate';
 import { useImportedDesignAutoSave } from './useImportedDesignAutoSave';
 
 const envelope = { width: 2, depth: 1, gridUnitMm: 42, heightUnitMm: 7 } as ItemEnvelope;
@@ -71,6 +64,7 @@ function setStoreState(overrides: Record<string, unknown> = {}): void {
 describe('useImportedDesignAutoSave', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    localStorage.clear();
     loadDesignMock.mockResolvedValue(ok(savedRecord));
     saveDesignMock.mockResolvedValue(ok(savedRecord));
     updateDesignThumbnailMock.mockResolvedValue(ok(savedRecord));
@@ -95,7 +89,28 @@ describe('useImportedDesignAutoSave', () => {
     expect(saveDesignMock).not.toHaveBeenCalled();
   });
 
+  it('lets the save gate write a waiting edit at once, and writes one on unmount', async () => {
+    const { rerender, unmount } = renderHook(() => useImportedDesignAutoSave());
+    act(() => setStoreState({ structure: { ...structure, heightUnits: 4 } }));
+    rerender();
+    let saved = false;
+    await act(async () => {
+      saved = await settleDesignSaves();
+    });
+    expect(saved).toBe(true);
+    expect(saveDesignMock).toHaveBeenCalledTimes(1);
+    expect(saveDesignMock.mock.calls[0]?.[0]).toMatchObject({ structure: { heightUnits: 4 } });
+
+    act(() => setStoreState({ structure: { ...structure, heightUnits: 5 } }));
+    rerender();
+    unmount();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(saveDesignMock).toHaveBeenCalledTimes(2);
+    expect(saveDesignMock.mock.calls[1]?.[0]).toMatchObject({ structure: { heightUnits: 5 } });
+  });
+
   it('debounce-saves a footprint edit, merging over the loaded record', async () => {
+    saveDesignMock.mockImplementationOnce(async (design: SavedDesign) => ok(design));
     const { rerender } = renderHook(() => useImportedDesignAutoSave());
     act(() => setStoreState({ structure: { ...structure, heightUnits: 4 } }));
     rerender();
@@ -110,9 +125,7 @@ describe('useImportedDesignAutoSave', () => {
         structure: expect.objectContaining({ heightUnits: 4 }),
       })
     );
-    expect(upsertRegistryEntryMock).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'd1', kind: 'importedMesh' })
-    );
+    expect(loadRegistry()).toMatchObject([{ id: 'd1', kind: 'importedMesh', height: 4 }]);
   });
 
   it('captures the thumbnail once after the first completed generation', async () => {

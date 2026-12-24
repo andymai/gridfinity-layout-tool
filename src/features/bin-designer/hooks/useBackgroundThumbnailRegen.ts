@@ -6,7 +6,7 @@
  * bumped designs only get their thumbnail on the user's *next* modal open —
  * which is exactly when they notice it's missing. The same pass registers any
  * stored Workshop assembly or imported mesh that has no registry entry, and
- * brings every entry's slant facts up to its design.
+ * brings every entry up to its design.
  *
  * Coordination contract:
  *  - **Sync**: signed-in users wait for the sync store to leave `'syncing'`
@@ -33,25 +33,13 @@ import { useSessionStore } from '@/core/sync/session/useSession';
 import { useSyncStatusStore } from '@/core/sync/status';
 import { useDesignerStore } from '../store';
 import { listDesigns, updateDesignThumbnail } from '../storage/DesignerStorage';
-import {
-  loadRegistry,
-  upsertRegistryEntry,
-  registryItemEntry,
-  registryParamsEntry,
-  refreshRegistrySlants,
-} from '../store/customBinRegistry';
-import { regenerateThumbnail } from '../utils/thumbnailRegenerator';
+import { registerDesign, loadRegistry, refreshRegistryEntries } from '../store/customBinRegistry';
 import { updateThumbnailCache } from './useDesignThumbnail';
+import { readPreviewColor } from './usePreviewColor';
 import { THUMBNAIL_VERSION } from '../types';
 import type { SavedDesign } from '../types';
 
 const logger = createLogger('ThumbnailRegen');
-
-/** localStorage key for the persisted preview color (mirrors PreviewCanvas). */
-const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
-
-/** Fallback preview color when localStorage has no preference. */
-const DEFAULT_PREVIEW_COLOR = '#d4d8dc';
 
 /**
  * Schedule a callback on the next idle moment. Uses `requestIdleCallback`
@@ -109,16 +97,6 @@ function waitUntil(predicate: () => boolean, signal: AbortSignal): Promise<void>
   });
 }
 
-/** Read the user's persisted preview color, or fall back to default. */
-function readPreviewColor(): string {
-  if (typeof window === 'undefined') return DEFAULT_PREVIEW_COLOR;
-  try {
-    return window.localStorage.getItem(PREVIEW_COLOR_KEY) ?? DEFAULT_PREVIEW_COLOR;
-  } catch {
-    return DEFAULT_PREVIEW_COLOR;
-  }
-}
-
 /**
  * Register stored assemblies and imported meshes that have no registry entry.
  * `saveDesign` never registers, so one stored with the designer closed (a sync
@@ -130,8 +108,7 @@ function registerUnlistedItems(designs: readonly SavedDesign[]): void {
   const registered = new Set(loadRegistry().map((ref) => ref.id));
   for (const design of designs) {
     if (registered.has(design.id)) continue;
-    const entry = registryItemEntry(design);
-    if (entry) upsertRegistryEntry(entry);
+    if (!design.params) registerDesign(design);
   }
 }
 
@@ -188,6 +165,8 @@ async function runBatch(
   designs: readonly SavedDesign[],
   signal: AbortSignal
 ): Promise<BatchResult> {
+  // This hook runs at startup, and most visits have no thumbnail to draw.
+  const { regenerateThumbnail } = await import('../utils/thumbnailRegenerator');
   let regenerated = 0;
   let failed = 0;
 
@@ -231,8 +210,7 @@ async function runBatch(
       }
 
       regenerated += 1;
-      const entry = registryParamsEntry(writeResult.value);
-      if (entry) upsertRegistryEntry(entry);
+      registerDesign(writeResult.value);
       updateThumbnailCache(design.id, thumbnail);
 
       // Yield to the event loop between designs so user input doesn't pile up.
@@ -280,14 +258,14 @@ export function useBackgroundThumbnailRegen(
         if (!isOk(listResult)) return;
 
         registerUnlistedItems(listResult.value);
-        // An entry written before it carried slant facts reads as an upright
-        // design on default units, so the layout reserves no end support for
-        // a design that leans, and previews its overhung placements leaning.
-        const refreshed = refreshRegistrySlants(
+        // An entry from an older app version lacks the facts added since: with
+        // no slant facts, the layout reserves no end support for a design that
+        // leans.
+        const refreshed = refreshRegistryEntries(
           listResult.value.flatMap((d) => (d.params ? [{ id: d.id, params: d.params }] : []))
         );
         if (isErr(refreshed)) {
-          logger.warn('Registry slant refresh failed', { code: refreshed.error.code });
+          logger.warn('Registry refresh failed', { code: refreshed.error.code });
         }
 
         const stale = listResult.value.filter(needsRegen);
@@ -309,9 +287,9 @@ export function useBackgroundThumbnailRegen(
           designs_failed: summary.failed,
           total_ms: elapsedMs,
         });
-      } catch {
-        // Swallow — failures are surfaced via the per-design `failed` counter.
-        // A hard abort just means the user left or the hook unmounted.
+      } catch (error) {
+        // An abort only means that the user left or the hook unmounted.
+        if (!controller.signal.aborted) logger.warn('Thumbnail pass stopped', { error });
       } finally {
         if (!controller.signal.aborted) finished = true;
       }

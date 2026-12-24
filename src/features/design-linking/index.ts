@@ -26,40 +26,27 @@ export type {
   LinkingEntryPoint,
   PendingSyncState,
   PendingDeleteWarningState,
-  PendingCreateDesignState,
   PendingLinkDesignState,
   DesignLinkedBinsSummary,
 } from './types';
 
 // Domain (pure functions)
 export {
-  // Linking rules
-  dimensionsMatch,
   dimensionsFitAllowingRotation,
   compareDimensions,
   checkSyncEligibility,
   checkBatchSyncEligibility,
-  generateDefaultDesignName,
   // Sync operations
   extractBinDimensions,
   extractDesignDimensions,
   createBinSyncUpdate,
   formatDimension,
   formatDimensions,
-  formatDimensionChange,
-  // Linkage queries
-  getLinkedDesignId,
-  isLinked,
-  isLinkedTo,
   getBinsLinkedToDesign,
-  getBinIdsLinkedToDesign,
-  hasLinkedBins,
-  countLinkedBins,
   getLinkedDesignIds,
   getLinkedBins,
   binMatchesDesign,
-  getBinsWithDimensionMismatch,
-  buildLinkedBinsSummary,
+  differsFromDesign,
   resolveLinkedDesign,
   linkedDesignExists,
 } from './domain';
@@ -67,11 +54,10 @@ export {
 // Store
 export { useLinkingStore } from './store';
 
-export { useBinLinking, useLinkedDesign, useLinkedBins } from './hooks';
+export { useBinLinking, useLinkedDesign } from './hooks';
 export { useBento } from './hooks/useBento';
 
 export {
-  CreateDesignDialog,
   SyncDimensionsDialog,
   DeleteDesignWarningDialog,
   LinkedDesignSection,

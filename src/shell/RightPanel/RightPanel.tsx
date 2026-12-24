@@ -19,7 +19,8 @@ import { usePrintList } from '@/features/print-export/hooks/usePrintList';
 import { PrintListSummary, PrintListEmpty } from '@/features/print-export/components';
 import { SplitPreview } from '../Print/SplitPreview';
 import { formatPieceSize } from '@/features/print-export/utils/split';
-import { getLinkedBins } from '@/features/design-linking';
+import { getLinkedBins } from '@/features/design-linking/domain';
+import { getGridBins } from '@/shared/utils';
 import {
   useBinInspector,
   SingleBinInspector,
@@ -80,6 +81,7 @@ export function RightPanel() {
   // Only bins linked to a saved design have printable geometry, so the layout
   // 3D export is offered only when at least one exists.
   const linkedBinCount = useMemo(() => getLinkedBins(layout.bins).length, [layout.bins]);
+  const hasPlacedBins = getGridBins(layout.bins).length > 0;
 
   // Shared nozzle size — drives both the print-time estimate and connector scaling.
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
@@ -228,7 +230,7 @@ export function RightPanel() {
                     onClose={clearSelection}
                   />
                 ) : (
-                  <EmptyState variant="desktop" />
+                  <EmptyState variant="desktop" compact={hasPlacedBins} />
                 )}
               </PanelSection>
             </StickyGroupHeader>
@@ -258,8 +260,8 @@ export function RightPanel() {
                           trackEvent('ui.layoutExported', { format: 'tsv' });
                           setTimeout(() => setCopyFeedback(false), 2000);
                         }}
-                        title={t('rightPanel.copyTSV')}
-                        aria-label={t('rightPanel.copyBinListAsTsv')}
+                        title={t('rightPanel.copyForSpreadsheet')}
+                        aria-label={t('rightPanel.copyForSpreadsheet')}
                       >
                         {copyFeedback ? (
                           <svg
@@ -342,34 +344,37 @@ export function RightPanel() {
                       <table className="w-full text-sm">
                         <thead className="bg-surface-elevated">
                           <tr>
-                            <th className="pl-4 pr-2 py-2 text-left font-medium sticky top-0 text-content-secondary bg-surface-elevated">
+                            <th className="pl-4 pr-2 py-2 whitespace-nowrap text-left font-medium sticky top-0 text-content-secondary bg-surface-elevated">
                               {t('common.size')}
                             </th>
                             <th
-                              className="px-2 py-2 text-left font-medium sticky top-0 text-content-secondary bg-surface-elevated"
+                              className="px-2 py-2 whitespace-nowrap text-left font-medium sticky top-0 text-content-secondary bg-surface-elevated"
                               title={t('common.height')}
                             >
                               H
                             </th>
                             <th
-                              className="px-2 py-2 text-right font-medium sticky top-0 text-content-secondary bg-surface-elevated"
+                              className="px-2 py-2 whitespace-nowrap text-right font-medium sticky top-0 text-content-secondary bg-surface-elevated"
                               title={t('common.quantity')}
                             >
                               {t('rightPanel.qtyAbbrev')}
                             </th>
                             {printList.hasAnySplits && (
                               <th
-                                className="px-2 py-2 text-right font-medium sticky top-0 text-content-secondary bg-surface-elevated"
+                                className="px-2 py-2 whitespace-nowrap text-right font-medium sticky top-0 text-content-secondary bg-surface-elevated"
                                 title={t('rightPanel.piecesAfterSplit')}
                               >
                                 {t('rightPanel.pcsAbbrev')}
                               </th>
                             )}
                             <th
-                              className="pl-2 pr-4 py-2 text-right font-medium sticky top-0 text-content-secondary bg-surface-elevated"
+                              className="pl-2 pr-4 py-2 whitespace-nowrap text-right font-medium sticky top-0 text-content-secondary bg-surface-elevated"
                               title={t('rightPanel.filamentMeters')}
                             >
-                              {t('rightPanel.filamentAbbrev')}
+                              {t('common.labelWithUnit', {
+                                label: t('rightPanel.filamentAbbrev'),
+                                unit: 'm',
+                              })}
                             </th>
                           </tr>
                         </thead>
@@ -377,21 +382,33 @@ export function RightPanel() {
                           {printList.rows.map((row, index) => {
                             const isExpanded = expandedSplitRow === index;
                             const [w, d] = row.size.split('×').map(Number);
+                            const activateRow = () => {
+                              printList.selectBinsByRow(row);
+                              if (row.needsSplit) {
+                                setExpandedSplitRow(isExpanded ? null : index);
+                              }
+                            };
 
                             return (
                               <React.Fragment
                                 key={`${row.size}-${row.height}-${row.labels.join(',')}-${index}`}
                               >
                                 <tr
-                                  className={`transition-colors hover:bg-surface-hover cursor-pointer ${isExpanded ? '' : 'border-b border-stroke-subtle'}`}
-                                  onClick={() => {
-                                    printList.selectBinsByRow(row);
-                                    if (row.needsSplit) {
-                                      setExpandedSplitRow(isExpanded ? null : index);
+                                  tabIndex={0}
+                                  aria-expanded={row.needsSplit ? isExpanded : undefined}
+                                  className={`transition-colors hover:bg-surface-hover cursor-pointer focus-visible:outline-none focus-visible:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${isExpanded ? '' : 'border-b border-stroke-subtle'}`}
+                                  onClick={activateRow}
+                                  onKeyDown={(e) => {
+                                    if (e.target !== e.currentTarget) return;
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      activateRow();
                                     }
                                   }}
                                 >
-                                  <td className="pl-4 pr-2 py-2 align-top text-content">
+                                  {/* w-full + max-w-0 gives this column the width the
+                                      others leave, so a label truncates at the H column. */}
+                                  <td className="w-full max-w-0 pl-4 pr-2 py-2 align-top text-content">
                                     <div className="flex flex-col gap-0.5">
                                       <span className="inline-flex items-center gap-1.5">
                                         <span
@@ -424,7 +441,7 @@ export function RightPanel() {
                                             );
                                           })}
                                           {row.categoryIds.length > 3 && (
-                                            <span className="text-micro text-content-disabled">
+                                            <span className="text-micro text-content-tertiary">
                                               {t('rightPanel.moreCategories', {
                                                 count: row.categoryIds.length - 3,
                                               })}
@@ -456,7 +473,7 @@ export function RightPanel() {
                                         <span className="flex items-center gap-1">
                                           {row.labels[0] && (
                                             <span
-                                              className="text-xs truncate text-content-tertiary max-w-[80px]"
+                                              className="min-w-0 text-xs truncate text-content-tertiary"
                                               title={row.labels[0]}
                                             >
                                               {row.labels[0]}
@@ -465,7 +482,7 @@ export function RightPanel() {
                                           {row.notes && (
                                             <span title={row.notes}>
                                               <svg
-                                                className="w-3 h-3 flex-shrink-0 text-content-disabled"
+                                                className="w-3 h-3 flex-shrink-0 text-content-tertiary"
                                                 fill="none"
                                                 viewBox="0 0 24 24"
                                                 stroke="currentColor"
@@ -488,7 +505,7 @@ export function RightPanel() {
                                                 })}
                                               >
                                                 <svg
-                                                  className="w-3 h-3 flex-shrink-0 text-content-disabled"
+                                                  className="w-3 h-3 flex-shrink-0 text-content-tertiary"
                                                   fill="none"
                                                   viewBox="0 0 24 24"
                                                   stroke="currentColor"
@@ -509,7 +526,7 @@ export function RightPanel() {
                                       )}
                                       {(row.labelPlateCount ?? 0) > 0 && (
                                         <span
-                                          className="inline-flex items-center gap-1 text-micro text-content-disabled"
+                                          className="inline-flex items-center gap-1 text-micro text-content-tertiary"
                                           title={t('print.row.labelPlates', {
                                             count: row.labelPlateCount ?? 0,
                                           })}
@@ -639,8 +656,8 @@ export function RightPanel() {
                       totalCost={printList.totalCost}
                       totalPrintTimeHours={printList.totalPrintTimeHours}
                       spoolPercentage={printList.spoolPercentage}
+                      spoolEstimate={printList.spoolEstimate}
                       hasAnySplits={printList.hasAnySplits}
-                      nozzleSizeMm={printList.nozzleSizeMm}
                       totalLabelPlates={printList.totalLabelPlates}
                       labelPlateWidthSummary={printList.labelPlateWidthSummary}
                     />

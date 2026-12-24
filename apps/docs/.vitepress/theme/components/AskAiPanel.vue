@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
 import { useData, useRouter } from 'vitepress';
 import {
   askAi,
@@ -8,7 +8,7 @@ import {
   canCompact,
   closeAskAi,
   compact,
-  isLive,
+  isWorking,
   newChat,
   noticeText,
   retry,
@@ -17,6 +17,14 @@ import {
 } from '../askAi/useAskAi';
 import { DOCS_COMMANDS, menuCommands, nextOption, typedCommand } from '../askAi/commands';
 import type { DocsCommand } from '../askAi/commands';
+import { KOFI_URL } from '@/shared/constants/links';
+import {
+  COST_LINE,
+  costLineClicked,
+  costLines,
+  countCostLines,
+  noteCostLines,
+} from '../askAi/costLine';
 import AskAiAnswer from './AskAiAnswer.vue';
 
 const { page, frontmatter } = useData();
@@ -33,7 +41,10 @@ const starters = computed<string[]>(() => {
     ? questions.filter((q): q is string => typeof q === 'string')
     : [];
 });
-const working = computed(() => askAi.exchanges.some(isLive));
+const working = computed(() => askAi.exchanges.some(isWorking));
+watchEffect(() => noteCostLines(askAi.exchanges));
+const panelShown = computed(() => askAi.docked || askAi.open);
+watchEffect(() => countCostLines(askAi.exchanges, panelShown.value));
 const plans = computed(() =>
   Object.assign({}, ...[...askAi.earlier, ...askAi.exchanges].map((exchange) => exchange.plans))
 );
@@ -81,7 +92,7 @@ const announcement = computed(() => {
   if (askAi.compacting) return 'Ask AI is condensing the earlier messages.';
   const last = askAi.exchanges.at(-1);
   if (!last) return '';
-  if (isLive(last)) return 'Ask AI is answering.';
+  if (isWorking(last)) return 'Ask AI is answering.';
   return noticeText(last.notice) ?? ANNOUNCEMENTS[last.status] ?? '';
 });
 
@@ -314,7 +325,7 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <aside
-      v-show="askAi.docked || askAi.open"
+      v-show="panelShown"
       id="ask-ai-panel"
       ref="panel"
       class="ask-ai-panel"
@@ -390,15 +401,21 @@ onBeforeUnmount(() => {
             </li>
           </ul>
         </div>
-        <AskAiAnswer
-          v-for="(exchange, i) in askAi.exchanges"
-          :key="exchange.id"
-          :exchange="exchange"
-          :last="i === askAi.exchanges.length - 1"
-          :plans="plans"
-          @retry="retry(pageLink)"
-          @feedback="(value) => sendFeedback(exchange, value)"
-        />
+        <template v-for="(exchange, i) in askAi.exchanges" :key="exchange.id">
+          <AskAiAnswer
+            :exchange="exchange"
+            :last="i === askAi.exchanges.length - 1"
+            :plans="plans"
+            @retry="retry(pageLink)"
+            @feedback="(value) => sendFeedback(exchange, value)"
+          />
+          <p v-if="costLines.has(exchange.id)" class="cost-line">
+            {{ COST_LINE }}
+            <a :href="KOFI_URL" target="_blank" rel="noopener noreferrer" @click="costLineClicked"
+              >Support on Ko-fi</a
+            >
+          </p>
+        </template>
         <section v-if="helpOpen" ref="help" class="help" aria-labelledby="ask-ai-help-title">
           <div class="help-head">
             <h3 id="ask-ai-help-title">What Ask AI can do here</h3>
@@ -429,7 +446,7 @@ onBeforeUnmount(() => {
 
       <footer class="panel-footer">
         <div v-if="askAi.resting" class="resting">
-          Ask AI is off until tomorrow.
+          Ask AI used today's share of its monthly budget.
           <button type="button" @click="openSearch">Search the docs</button>
         </div>
         <form v-else class="composer" @submit.prevent="submit()">
@@ -889,6 +906,19 @@ onBeforeUnmount(() => {
 }
 .meter-popover button:disabled {
   color: var(--vp-c-text-3);
+}
+.cost-line {
+  margin: -8px 0 16px;
+  font-size: 12px;
+  color: var(--vp-c-text-3);
+}
+.cost-line a {
+  color: var(--vp-c-text-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.cost-line a:hover {
+  color: var(--vp-c-brand-1);
 }
 .condensed,
 .condensing {

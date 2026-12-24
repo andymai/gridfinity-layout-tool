@@ -11,6 +11,7 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useToastStore } from '@/core/store/toast';
 import { getBinId } from '@/test/testUtils';
 import { createMockGridRef, setupStores } from './useInteraction.testUtils';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('startDrag', () => {
   beforeEach(() => {
@@ -18,7 +19,8 @@ describe('startDrag', () => {
   });
 
   it('initializes drag interaction for single bin', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -56,7 +58,8 @@ describe('startDrag', () => {
   });
 
   it('drags all selected bins when clicked bin is in selection', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -109,7 +112,8 @@ describe('startDrag', () => {
   });
 
   it('selects only clicked bin when not in current selection', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -178,7 +182,8 @@ describe('drag pointer events', () => {
   });
 
   it('drag interaction validates placement on move', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -220,7 +225,8 @@ describe('drag pointer events', () => {
   });
 
   it('drag interaction completes on pointer up', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -256,7 +262,8 @@ describe('drag pointer events', () => {
   });
 
   it('drag to staging moves bin to staging', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -304,7 +311,7 @@ describe('drag pointer events', () => {
     const categoryId = layout.categories[0].id;
 
     // Add a bin at position (2, 2)
-    const addResult = useLayoutStore.getState().addBin({
+    const addResult = layoutCommands.addBin({
       layerId,
       x: gridUnits(2),
       y: gridUnits(2),
@@ -344,7 +351,7 @@ describe('drag pointer events', () => {
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
-    const addResult = useLayoutStore.getState().addBin({
+    const addResult = layoutCommands.addBin({
       layerId,
       x: gridUnits(0),
       y: gridUnits(0),
@@ -388,7 +395,8 @@ describe('duplicate drag (Alt+drag)', () => {
   });
 
   it('initializes duplicate drag interaction with duplicate flag', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -424,7 +432,8 @@ describe('duplicate drag (Alt+drag)', () => {
   });
 
   it('creates duplicate bins at new position on drag end', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -495,7 +504,8 @@ describe('duplicate drag (Alt+drag)', () => {
   });
 
   it('duplicates multiple selected bins preserving arrangement', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -588,7 +598,8 @@ describe('duplicate drag (Alt+drag)', () => {
   });
 
   it('does not duplicate bins when drop position is invalid', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -638,7 +649,8 @@ describe('duplicate drag (Alt+drag)', () => {
   });
 
   it('does not duplicate bins when delta is zero (no movement)', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -688,7 +700,8 @@ describe('duplicate drag (Alt+drag)', () => {
   });
 
   it('selects duplicated bins after successful duplicate drag', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -744,7 +757,8 @@ describe('drag completion with movement', () => {
   });
 
   it('moves bin to new position when drag completes with valid delta', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -793,7 +807,8 @@ describe('drag completion with movement', () => {
   });
 
   it('moves multiple bins preserving relative arrangement', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -867,7 +882,8 @@ describe('swap drag (Shift+drag)', () => {
   const POINTER_ID = 1;
 
   function addTestBin(x: number, width: number, depth: number, label: string) {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     return getBinId(
       addBin({
         layerId: layout.layers[0].id,

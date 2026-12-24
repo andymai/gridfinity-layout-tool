@@ -48,13 +48,40 @@ const FIELDS: readonly (readonly [string, string, string])[] = [
 // Fields with a line of their own, and the editor's ordering, which a reader does not set.
 const NAMED = new Set([
   ...FIELDS.map(([field]) => field),
+  'hidden',
   'depthMode',
+  'labelMode',
   'taper',
   'groupId',
   'groupOp',
   'zIndex',
   'array',
 ]);
+
+// A raised shape reads its depth as its height, its chamfer as its root flare and its scoop as its
+// top round, as the raised board's inspector labels them. It has no label and no clearance.
+const RAISED_FIELDS: readonly (readonly [string, string, string])[] = [
+  ...FIELDS.filter(([field]) => field !== 'cutDepth' && field !== 'label'),
+  ['cutDepth', 'binDesigner.raisedShapes.height', ' mm'],
+  ['scoopRadiusW', 'binDesigner.raisedShapes.topRound', ' mm'],
+  ['chamferWidth', 'binDesigner.raisedShapes.rootFlare', ' mm'],
+];
+const RAISED_NAMED = new Set([
+  ...NAMED,
+  ...RAISED_FIELDS.map(([field]) => field),
+  'scoopRadiusD',
+  'entryProfile',
+]);
+const RAISED_PATH = 'raisedShapes.';
+const ZERO_WHEN_ABSENT: ReadonlySet<string> = new Set(['chamferWidth']);
+const WORDS = {
+  pocket: {
+    add: 'askAi.pockets.add',
+    remove: 'askAi.pockets.remove',
+    change: 'askAi.pockets.change',
+  },
+  raised: { add: 'askAi.raised.add', remove: 'askAi.raised.remove', change: 'askAi.raised.change' },
+} as const;
 
 const isPocket = (value: unknown): value is Pocket => value !== null && typeof value === 'object';
 
@@ -85,6 +112,13 @@ const modeOf = (pocket: Pocket, t: TFunction): string =>
   t(
     `binDesigner.cutouts.depthMode.${typeof pocket.depthMode === 'string' ? pocket.depthMode : 'fixed'}`
   );
+
+// As the plan of the sockets reads it: a text pocket is its own caption, with no plate.
+const isSocket = (pocket: Pocket): boolean =>
+  pocket.labelMode === 'socket' && pocket.shape !== 'text';
+
+const labelModeOf = (pocket: Pocket, t: TFunction): string =>
+  t(`binDesigner.cutoutLabelMode.${isSocket(pocket) ? 'socket' : 'engrave'}`);
 
 const line = (t: TFunction, key: string, from: string, to: string): string =>
   t('askAi.pockets.field', { field: t(key), from, to });
@@ -135,12 +169,42 @@ function knifeDetails(pocket: Pocket, t: TFunction): string[] {
   ];
 }
 
+const radius = (value: unknown): number => (typeof value === 'number' ? value : 0);
+
+// The inspector splits the top round into its two axes when they differ.
+function topRoundOf(shape: Pocket): string {
+  const [w, d] = [radius(shape.scoopRadiusW), radius(shape.scoopRadiusD)];
+  return w === d ? `${number(w)} mm` : `${number(w)} × ${number(d)} mm`;
+}
+
+const hasTopRound = (shape: Pocket): boolean =>
+  radius(shape.scoopRadiusW) > 0 || radius(shape.scoopRadiusD) > 0;
+
+// The raised inspector shows the flare profile with the pockets' Entry edge toggle.
+const profileOf = (shape: Pocket, t: TFunction): string =>
+  t(`binDesigner.cutouts.entryProfile.${shape.entryProfile === 'round' ? 'round' : 'chamfer'}`);
+
+function raisedDetails(shape: Pocket, t: TFunction): string[] {
+  const flare = shape.chamferWidth;
+  return [
+    ...(hasTopRound(shape)
+      ? [`${t('binDesigner.raisedShapes.topRound')}: ${topRoundOf(shape)}`]
+      : []),
+    ...(typeof flare === 'number' && flare > 0
+      ? [
+          `${t('binDesigner.raisedShapes.rootFlare')}: ${valueOf(flare, ' mm')}`,
+          `${t('binDesigner.cutouts.entryProfile')}: ${profileOf(shape, t)}`,
+        ]
+      : []),
+  ];
+}
+
 /** What a new pocket cuts beyond its size and place: its depth, its fit, a turn, the sides of a polygon. */
-function addedDetails(pocket: Pocket, t: TFunction): string[] {
+function addedDetails(pocket: Pocket, t: TFunction, raised: boolean): string[] {
   return [
     ...knifeDetails(pocket, t),
-    `${t('binDesigner.cutouts.cutDepth')}: ${valueOf(pocket.cutDepth, ' mm')}`,
-    ...fitDetails(pocket, t),
+    `${t(raised ? 'binDesigner.raisedShapes.height' : 'binDesigner.cutouts.cutDepth')}: ${valueOf(pocket.cutDepth, ' mm')}`,
+    ...(raised ? raisedDetails(pocket, t) : fitDetails(pocket, t)),
     ...(typeof pocket.rotation === 'number' && pocket.rotation !== 0
       ? [`${t('binDesigner.cutouts.rotation')}: ${valueOf(pocket.rotation, '°')}`]
       : []),
@@ -151,14 +215,34 @@ function addedDetails(pocket: Pocket, t: TFunction): string[] {
       const ends = endsOf(pocket);
       return ends ? [`${t(key)}: ${valueOf(ends[end], ' mm')}`] : [];
     }),
+    ...repeatOf(pocket, t),
+    ...(!raised && isSocket(pocket)
+      ? [`${t('binDesigner.cutoutLabelMode')}: ${labelModeOf(pocket, t)}`]
+      : []),
   ];
 }
 
 /** Each field that moves, and a line for what the editor's own write changes beside them. */
-function changedDetails(before: Pocket, after: Pocket, t: TFunction): string[] {
-  const moved = FIELDS.filter(([field]) => before[field] !== after[field]).map(
-    ([field, key, unit]) => line(t, key, valueOf(before[field], unit), valueOf(after[field], unit))
-  );
+function changedDetails(before: Pocket, after: Pocket, t: TFunction, raised: boolean): string[] {
+  const named = raised ? RAISED_NAMED : NAMED;
+  // A raised shape with no round or flare stored has none: 0 mm.
+  const read = (shape: Pocket, field: string): unknown =>
+    raised && ZERO_WHEN_ABSENT.has(field) ? (shape[field] ?? 0) : shape[field];
+  const textOf = (shape: Pocket, field: string, unit: string): string =>
+    raised && field === 'scoopRadiusW' ? topRoundOf(shape) : valueOf(read(shape, field), unit);
+  const moves = (field: string): boolean =>
+    raised && field === 'scoopRadiusW'
+      ? topRoundOf(before) !== topRoundOf(after)
+      : read(before, field) !== read(after, field);
+  const moved = (raised ? RAISED_FIELDS : FIELDS)
+    .filter(([field]) => moves(field))
+    .map(([field, key, unit]) =>
+      line(t, key, textOf(before, field, unit), textOf(after, field, unit))
+    );
+  const profile =
+    raised && profileOf(before, t) !== profileOf(after, t)
+      ? [line(t, 'binDesigner.cutouts.entryProfile', profileOf(before, t), profileOf(after, t))]
+      : [];
   const [was, now] = [endsOf(before), endsOf(after)];
   const ends =
     was && now
@@ -170,6 +254,10 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction): string[] {
     modeOf(before, t) === modeOf(after, t)
       ? []
       : [line(t, 'binDesigner.cutouts.depthMode', modeOf(before, t), modeOf(after, t))];
+  const plate =
+    labelModeOf(before, t) === labelModeOf(after, t)
+      ? []
+      : [line(t, 'binDesigner.cutoutLabelMode', labelModeOf(before, t), labelModeOf(after, t))];
   const islands = (pocket: Pocket) => (Array.isArray(pocket.holes) ? pocket.holes.length : 0);
   const kept =
     islands(before) === islands(after)
@@ -179,30 +267,55 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction): string[] {
     before.groupId !== after.groupId && (after.groupId === null || after.groupId === undefined)
       ? [t('askAi.pockets.leavesGroup')]
       : [];
+  const hides = after.hidden === true;
+  const shown =
+    (before.hidden === true) === hides
+      ? []
+      : [t(hides ? 'binDesigner.shapeList.hide' : 'binDesigner.shapeList.show')];
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  // A socket also turns the label on, as the editor's own switch does.
   const other = [...keys].some(
-    (key) => !NAMED.has(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key])
+    (key) =>
+      !named.has(key) &&
+      !(plate.length > 0 && key === 'engraveLabel') &&
+      JSON.stringify(before[key]) !== JSON.stringify(after[key])
   );
   return [
+    ...shown,
     ...moved,
+    ...profile,
     ...ends,
     ...mode,
+    ...plate,
     ...kept,
     ...group,
     ...(other ? [t('askAi.pockets.other')] : []),
   ];
 }
 
+function copiesOf(pocket: Pocket): number {
+  const config = pocket.array;
+  return config === null || typeof config !== 'object'
+    ? 1
+    : arrayInstanceCount(config as CutoutArrayConfig);
+}
+
 // A removal or a change of a repeated pocket goes for each of its copies.
 function repeatOf(pocket: Pocket, t: TFunction): string[] {
-  const config = pocket.array;
-  if (config === null || typeof config !== 'object') return [];
-  const count = arrayInstanceCount(config as CutoutArrayConfig);
+  const count = copiesOf(pocket);
   return count > 1 ? [t('askAi.pockets.repeat', { count })] : [];
 }
 
+/** A change of the copy count, or else the copies that the change goes for. */
+function copiesChange(before: Pocket, after: Pocket, t: TFunction): string[] {
+  const [was, now] = [copiesOf(before), copiesOf(after)];
+  return was === now
+    ? repeatOf(after, t)
+    : [line(t, 'binDesigner.cutouts.section.repeat', String(was), String(now))];
+}
+
 const SET_PATH = 'cutoutToolSets.';
-const OP_PATH = /^(arrange|align|distribute|center|fit)\.[1-9][0-9]?$/;
+const OP_PATH = /^(arrange|align|distribute|center|fit|flip)\.[1-9][0-9]?$/;
 const FIX_PATH = /^applyFix\.[1-9][0-9]?$/;
 const SMOOTH_PATH = /^smooth\.[1-9][0-9]?$/;
 
@@ -249,6 +362,8 @@ const OP_LABELS: Readonly<Partial<Record<string, string>>> = {
   'align.bottom': 'binDesigner.cutouts.alignBottom',
   'distribute.horizontal': 'binDesigner.cutouts.distributeH',
   'distribute.vertical': 'binDesigner.cutouts.distributeV',
+  'flip.horizontal': 'binDesigner.cutouts.flipHorizontal',
+  'flip.vertical': 'binDesigner.cutouts.flipVertical',
   'center.both': 'binDesigner.cutouts.centerInBin',
   'center.x': 'binDesigner.cutouts.centerH',
   'center.y': 'binDesigner.cutouts.centerV',
@@ -392,19 +507,21 @@ export function pocketRows(changes: readonly SettingDiff[], t: TFunction): Pocke
         ),
       ];
     }
+    const raised = change.path.startsWith(RAISED_PATH);
+    const words = WORDS[raised ? 'raised' : 'pocket'];
     if (before === null && after !== null) {
-      const text = t('askAi.pockets.add', { pocket: nameOf(after, t), place: placeOf(after, t) });
-      return [{ key: change.path, text, details: addedDetails(after, t) }];
+      const text = t(words.add, { pocket: nameOf(after, t), place: placeOf(after, t) });
+      return [{ key: change.path, text, details: addedDetails(after, t, raised) }];
     }
     if (before !== null && after === null) {
-      const text = t('askAi.pockets.remove', {
+      const text = t(words.remove, {
         pocket: nameOf(before, t),
         place: placeOf(before, t),
       });
       return [{ key: change.path, text, details: repeatOf(before, t) }];
     }
     if (before === null || after === null) return [];
-    const text = t('askAi.pockets.change', {
+    const text = t(words.change, {
       pocket: nameOf(before, t),
       place: placeOf(before, t),
     });
@@ -412,7 +529,7 @@ export function pocketRows(changes: readonly SettingDiff[], t: TFunction): Pocke
       {
         key: change.path,
         text,
-        details: [...changedDetails(before, after, t), ...repeatOf(after, t)],
+        details: [...changedDetails(before, after, t, raised), ...copiesChange(before, after, t)],
       },
     ];
   });

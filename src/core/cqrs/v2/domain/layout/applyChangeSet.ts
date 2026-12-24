@@ -4,12 +4,12 @@
  * the earlier ones applied.
  */
 
-import { z } from 'zod';
 import { err, isErr, layoutInvalidOperation, ok } from '@/core/result';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useLayoutStore } from '@/core/store/layout';
 import { isPlanPreview } from '@/core/store/sharedPreview';
 import { defineCommand } from '../../defineCommand';
+import { layoutApplyChangeSetSchema } from '@/core/cqrs/validation/schemas';
 import {
   applyChangeSetEvents,
   changeSetSchema,
@@ -21,7 +21,7 @@ export const applyChangeSet = defineCommand({
   type: 'layout.applyChangeSet',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: z.object({ changeSet: changeSetSchema }),
+  payload: layoutApplyChangeSetSchema,
   emitted: 'layout.changeSetApplied',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

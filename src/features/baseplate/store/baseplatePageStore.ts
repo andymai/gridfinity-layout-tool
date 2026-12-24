@@ -11,6 +11,8 @@ import { immer } from 'zustand/middleware/immer';
 import type { BaseplateTiling, DedupStats } from '../types/tiling';
 import type { ExportFileNameConfig, MarginPiece } from '@/shared/types/bin';
 import type { StoredBaseplateParams } from '@/core/types';
+import type { PlatePartKey, PlateZoneKey } from '../utils/plateParts';
+import { pieceKey, pieceLabelOf, zoneOf } from '../utils/plateParts';
 
 type GenerationStatus = 'idle' | 'generating' | 'complete' | 'error';
 type WasmStatus = 'unloaded' | 'loading' | 'ready' | 'error' | 'unsupported';
@@ -98,6 +100,10 @@ interface BaseplatePageState {
   pieceMeshes: readonly PieceMeshEntry[];
   /** Generated meshes for detached margin rails (empty unless detachMargins) */
   marginMeshes: readonly MarginMeshEntry[];
+  /** The mesh on screen leaves out detail that the draft kernel would draw. */
+  showsStandIn: boolean;
+  /** The plate on screen was drawn with pop-out holes, whatever the settings say now. */
+  showsPopOutHoles: boolean;
   connectorKeyMesh: ConnectorKeyMesh | null;
   /** View mode for split preview */
   splitViewMode: SplitViewMode;
@@ -110,11 +116,16 @@ interface BaseplatePageState {
   hoveredPieceLabel: string | null;
   /** Currently selected (sticky) piece label */
   selectedPieceLabel: string | null;
+  /** The part under the pointer or selected, where that is not a piece. Use `hoveredPart` and `selectedPart`. */
+  hoveredZone: PlateZoneKey | null;
+  selectedZone: PlateZoneKey | null;
 
   /** Whether the export dialog is open */
   exportDialogOpen: boolean;
   /** Export filename configuration */
   exportFileNameConfig: ExportFileNameConfig;
+  /** Whether a plate larger than the bed exports as pieces. */
+  splitExport: boolean;
   /** Progress for multi-piece export: null when not exporting */
   exportProgress: { current: number; total: number } | null;
   /**
@@ -128,6 +139,7 @@ interface BaseplatePageState {
    * live shift lives on the layout's drawer, which keeps its own.
    */
   previewGridShift: PreviewGridShift | null;
+  previewLowProfile: boolean | null;
   /**
    * Which settings built the mesh on screen. A build that fails keeps the last
    * mesh, so after a preview the plate can still show it: a thumbnail capture
@@ -136,9 +148,17 @@ interface BaseplatePageState {
   meshSource: MeshSource | null;
   /** The settings that the build running now reads. */
   buildSource: MeshSource;
+  /**
+   * The message of the last build when it failed but the page kept the plate
+   * that was on screen. The status then reads complete, so only this says that
+   * the plate is not of the current settings.
+   */
+  keptFailure: string | null;
 
   setGenerationStatus: (status: GenerationStatus) => void;
   setGenerationResult: (result: MeshResult) => void;
+  /** A build failed, and the plate that was on screen stays: the status reads complete. */
+  keepPlateAfterFailure: (message: string) => void;
   setWasmStatus: (status: WasmStatus) => void;
   bumpEpoch: () => void;
   setTiling: (tiling: BaseplateTiling | null) => void;
@@ -149,13 +169,46 @@ interface BaseplatePageState {
   setSplitProgress: (progress: { current: number; total: number } | null) => void;
   setHoveredPieceLabel: (label: string | null) => void;
   setSelectedPieceLabel: (label: string | null) => void;
+  setHoveredPart: (key: PlatePartKey | null) => void;
+  setSelectedPart: (key: PlatePartKey | null) => void;
   setExportDialogOpen: (open: boolean) => void;
   setExportFileNameConfig: (config: ExportFileNameConfig) => void;
+  setSplitExport: (split: boolean) => void;
   setExportProgress: (progress: { current: number; total: number } | null) => void;
   setDedupStats: (stats: DedupStats | null) => void;
   setPreviewParams: (params: StoredBaseplateParams | null) => void;
-  setPreview: (params: StoredBaseplateParams | null, gridShift: PreviewGridShift | null) => void;
+  setPreview: (
+    params: StoredBaseplateParams | null,
+    gridShift: PreviewGridShift | null,
+    lowProfile?: boolean | null
+  ) => void;
   clearPreview: () => void;
+}
+
+type PickedPart = Pick<
+  BaseplatePageState,
+  'hoveredPieceLabel' | 'hoveredZone' | 'selectedPieceLabel' | 'selectedZone'
+>;
+
+export const hoveredPart = (state: PickedPart): PlatePartKey | null =>
+  state.hoveredPieceLabel === null ? state.hoveredZone : pieceKey(state.hoveredPieceLabel);
+export const selectedPart = (state: PickedPart): PlatePartKey | null =>
+  state.selectedPieceLabel === null ? state.selectedZone : pieceKey(state.selectedPieceLabel);
+
+const pieceOrZone = (
+  key: PlatePartKey | null
+): { readonly label: string | null; readonly zone: PlateZoneKey | null } => ({
+  label: key && pieceLabelOf(key),
+  zone: key && zoneOf(key),
+});
+
+const splitPieces = (tiling: BaseplateTiling | null) => (tiling?.isSplit ? tiling.pieces : []);
+
+/** A rebuild has the same pieces, mostly, so only a piece that is gone is let go. */
+function keepPicksOn(state: PickedPart, pieces: readonly { readonly label: string }[]): void {
+  const has = (label: string | null): boolean => pieces.some((piece) => piece.label === label);
+  if (!has(state.hoveredPieceLabel)) state.hoveredPieceLabel = null;
+  if (!has(state.selectedPieceLabel)) state.selectedPieceLabel = null;
 }
 
 export interface PreviewGridShift {
@@ -163,11 +216,14 @@ export interface PreviewGridShift {
   readonly y: number;
 }
 
-/** Whether a preview of proposed settings or of a proposed grid shift shows. */
 export const isPreviewShowing = (state: {
   readonly previewParams: StoredBaseplateParams | null;
   readonly previewGridShift: PreviewGridShift | null;
-}): boolean => state.previewParams !== null || state.previewGridShift !== null;
+  readonly previewLowProfile: boolean | null;
+}): boolean =>
+  state.previewParams !== null ||
+  state.previewGridShift !== null ||
+  state.previewLowProfile !== null;
 
 export const useBaseplatePageStore = create<BaseplatePageState>()(
   immer((set) => ({
@@ -180,25 +236,33 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     tiling: null,
     pieceMeshes: [],
     marginMeshes: [],
+    showsStandIn: false,
+    showsPopOutHoles: false,
     connectorKeyMesh: null,
     splitViewMode: 'exploded',
     splitProgress: null,
     dedupStats: null,
     hoveredPieceLabel: null,
     selectedPieceLabel: null,
+    hoveredZone: null,
+    selectedZone: null,
     exportDialogOpen: false,
     exportFileNameConfig: { style: 'descriptive', customName: '', format: 'stl' },
+    splitExport: true,
     exportProgress: null,
     previewParams: null,
     previewGridShift: null,
+    previewLowProfile: null,
     meshSource: null,
     buildSource: 'live',
+    keptFailure: null,
 
     setGenerationStatus: (status) => {
       set((state) => {
         state.generation.status = status;
         if (status === 'generating') {
           state.buildSource = isPreviewShowing(state) ? 'preview' : 'live';
+          state.keptFailure = null;
         }
       });
     },
@@ -208,6 +272,13 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
         state.generation.mesh = result;
         if (result.vertices !== null) state.meshSource = state.buildSource;
         else if (!hasMesh(state)) state.meshSource = null;
+      });
+    },
+
+    keepPlateAfterFailure: (message) => {
+      set((state) => {
+        state.generation.status = 'complete';
+        state.keptFailure = message;
       });
     },
 
@@ -227,8 +298,11 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
       set((state) => {
         // Cast needed: immer wraps readonly arrays in BaseplateTiling.pieces
         state.tiling = tiling as typeof state.tiling;
-        state.hoveredPieceLabel = null;
-        state.selectedPieceLabel = null;
+        keepPicksOn(state, splitPieces(tiling));
+        if (tiling?.isSplit) {
+          if (state.hoveredZone === 'grid') state.hoveredZone = null;
+          if (state.selectedZone === 'grid') state.selectedZone = null;
+        }
       });
     },
 
@@ -238,8 +312,8 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
         state.pieceMeshes = meshes as PieceMeshEntry[];
         if (meshes.length > 0) state.meshSource = state.buildSource;
         else if (!hasMesh(state)) state.meshSource = null;
-        state.hoveredPieceLabel = null;
-        state.selectedPieceLabel = null;
+        // Between two builds there can be no meshes for a moment.
+        keepPicksOn(state, meshes.length > 0 ? meshes : splitPieces(state.tiling));
       });
     },
 
@@ -271,12 +345,30 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     setHoveredPieceLabel: (label) => {
       set((state) => {
         state.hoveredPieceLabel = label;
+        state.hoveredZone = null;
       });
     },
 
     setSelectedPieceLabel: (label) => {
       set((state) => {
         state.selectedPieceLabel = label;
+        state.selectedZone = null;
+      });
+    },
+
+    setHoveredPart: (key) => {
+      const { label, zone } = pieceOrZone(key);
+      set((state) => {
+        state.hoveredPieceLabel = label;
+        state.hoveredZone = zone;
+      });
+    },
+
+    setSelectedPart: (key) => {
+      const { label, zone } = pieceOrZone(key);
+      set((state) => {
+        state.selectedPieceLabel = label;
+        state.selectedZone = zone;
       });
     },
 
@@ -289,6 +381,12 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     setExportFileNameConfig: (config) => {
       set((state) => {
         state.exportFileNameConfig = config;
+      });
+    },
+
+    setSplitExport: (split) => {
+      set((state) => {
+        state.splitExport = split;
       });
     },
 
@@ -308,23 +406,20 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
       set({ previewParams: params });
     },
 
-    setPreview: (params, gridShift) => {
-      set({ previewParams: params, previewGridShift: gridShift });
+    setPreview: (params, gridShift, lowProfile = null) => {
+      set({ previewParams: params, previewGridShift: gridShift, previewLowProfile: lowProfile });
     },
 
     clearPreview: () => {
-      set({ previewParams: null, previewGridShift: null });
+      set({ previewParams: null, previewGridShift: null, previewLowProfile: null });
     },
   }))
 );
 
-/**
- * Shows proposed settings, a proposed grid shift, or both on the baseplate
- * page. Nulls for both end the preview.
- */
 export function setBaseplatePreview(
   params: StoredBaseplateParams | null,
-  gridShift: PreviewGridShift | null = null
+  gridShift: PreviewGridShift | null = null,
+  lowProfile: boolean | null = null
 ): void {
-  useBaseplatePageStore.getState().setPreview(params, gridShift);
+  useBaseplatePageStore.getState().setPreview(params, gridShift, lowProfile);
 }

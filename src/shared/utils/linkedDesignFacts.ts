@@ -1,4 +1,5 @@
-import type { DesignId, DesignSlantFacts, FractionalEdge } from '@/core/types';
+import type { BinCellMask, DesignId, DesignSlantFacts, FractionalEdge } from '@/core/types';
+import type { ItemKind } from '@/shared/types/item';
 
 export interface LinkedSlantFacts extends DesignSlantFacts {
   /** The design's own size, which a turned or not yet resynced placement can differ from. */
@@ -9,6 +10,10 @@ export interface LinkedSlantFacts extends DesignSlantFacts {
   readonly flatBase?: boolean;
   readonly fractionalEdgeX?: FractionalEdge;
   readonly fractionalEdgeY?: FractionalEdge;
+  /** The design's custom shape, absent for a rectangle. */
+  readonly cellMask?: BinCellMask;
+  /** Absent for a parametric bin, as in the registry. */
+  readonly kind?: ItemKind;
 }
 
 /**
@@ -27,6 +32,17 @@ export function registerLinkedSlantResolver(resolver: LinkedSlantResolver | null
 /** A design's facts from the registry, or undefined where the registry does not know it. */
 export function linkedDesignFacts(designId: DesignId): LinkedSlantFacts | undefined {
   return linkedSlantResolver?.(designId);
+}
+
+/**
+ * The shape that a bin linked to the design takes: the design's mask, null for
+ * a rectangle, or undefined where the registry does not know the design, so a
+ * bin keeps the shape that it has.
+ */
+export function linkedCellMask(designId: DesignId): BinCellMask | null | undefined {
+  const facts = linkedSlantResolver?.(designId);
+  if (facts === undefined) return undefined;
+  return facts.cellMask ?? null;
 }
 
 /** Runs `fn` as though one design's facts were `next` of them, to check a change before making it. */

@@ -1,0 +1,202 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  COST_LINE_FROM,
+  costLineDue,
+  isNetworkFailure,
+  markAnswered,
+  markBroken,
+  restoredExchanges,
+  thanksLineDue,
+} from '@/agent/client/exchange';
+import type { StoredTurn } from '@/agent/client/history';
+import type { Exchange, PreparedCall } from '@/agent/client/sessionTypes';
+
+const NETWORK_MESSAGES = [
+  'Load failed',
+  'Failed to fetch',
+  'NetworkError when attempting to fetch resource.',
+];
+
+function exchange(): Exchange {
+  return {
+    id: 1,
+    question: 'How many bins fit?',
+    page: '/',
+    text: '',
+    thinking: '',
+    steps: [],
+    plans: {},
+    status: 'waiting',
+    request: null,
+    personal: false,
+    notice: null,
+    applied: false,
+    traceId: null,
+    feedback: null,
+    stored: false,
+  };
+}
+
+describe('isNetworkFailure', () => {
+  it.each(NETWORK_MESSAGES)('treats a TypeError "%s" as a network failure', (message) => {
+    expect(isNetworkFailure(new TypeError(message))).toBe(true);
+  });
+
+  it('rejects a TypeError with another message', () => {
+    expect(
+      isNetworkFailure(new TypeError("Cannot read properties of undefined (reading 'x')"))
+    ).toBe(false);
+  });
+
+  it('rejects other error types that carry a network message', () => {
+    expect(isNetworkFailure(new Error('Failed to fetch'))).toBe(false);
+    expect(isNetworkFailure(new SyntaxError('Load failed'))).toBe(false);
+  });
+
+  it('rejects values that are not errors', () => {
+    expect(isNetworkFailure('Load failed')).toBe(false);
+    expect(isNetworkFailure(null)).toBe(false);
+    expect(isNetworkFailure(undefined)).toBe(false);
+  });
+});
+
+describe('markBroken', () => {
+  it.each(NETWORK_MESSAGES)(
+    'markBroken skips captureException for network load failures (%s)',
+    (message) => {
+      const target = exchange();
+      const lost = vi.fn<(error: Error) => void>();
+
+      markBroken(target, new TypeError(message), lost);
+
+      expect(lost).not.toHaveBeenCalled();
+      expect(target.status).toBe('error');
+      expect(target.notice).toBe('failed');
+    }
+  );
+
+  it.each([
+    new TypeError('undefined is not a function'),
+    new SyntaxError('Unexpected token < in JSON at position 0'),
+    new Error('HTTP 500'),
+  ])('markBroken still reports non-network errors (%s)', (caught) => {
+    const target = exchange();
+    const lost = vi.fn<(error: Error) => void>();
+
+    markBroken(target, caught, lost);
+
+    expect(lost).toHaveBeenCalledWith(caught);
+    expect(target.status).toBe('error');
+    expect(target.notice).toBe('failed');
+  });
+
+  it('markBroken still reports a thrown value that is not an error', () => {
+    const target = exchange();
+    const lost = vi.fn<(error: Error) => void>();
+
+    markBroken(target, 'broken stream', lost);
+
+    expect(lost).toHaveBeenCalledWith(new Error('broken stream'));
+    expect(target.status).toBe('error');
+  });
+});
+
+describe('costLineDue', () => {
+  const done = (askedToday: number | undefined, extra: Partial<Exchange> = {}): Exchange => ({
+    ...exchange(),
+    status: 'done',
+    ...(askedToday === undefined ? {} : { askedToday }),
+    ...extra,
+  });
+
+  it('follows a whole answer from the third question of the day on', () => {
+    expect(COST_LINE_FROM).toBe(3);
+    expect(costLineDue(done(2))).toBe(false);
+    expect(costLineDue(done(3))).toBe(true);
+    expect(costLineDue(done(7))).toBe(true);
+  });
+
+  it('never follows an uncounted, unfinished or failed answer', () => {
+    expect(costLineDue(done(undefined))).toBe(false);
+    expect(costLineDue(done(3, { status: 'streaming' }))).toBe(false);
+    expect(costLineDue(done(3, { status: 'error' }))).toBe(false);
+    expect(costLineDue(done(3, { notice: 'truncated' }))).toBe(false);
+  });
+});
+
+describe('thanksLineDue', () => {
+  const answered = (extra: Partial<Exchange>): Exchange => ({
+    ...exchange(),
+    status: 'done',
+    applied: true,
+    appliedHere: true,
+    ...extra,
+  });
+
+  it('follows a whole answer whose turn applied a change, on any question of the day', () => {
+    expect(thanksLineDue(answered({}))).toBe(true);
+    expect(thanksLineDue(answered({ askedToday: 1 }))).toBe(true);
+  });
+
+  it('never follows an answer that applied nothing, or one that did not finish', () => {
+    expect(thanksLineDue({ ...exchange(), status: 'done', applied: true })).toBe(false);
+    expect(thanksLineDue(answered({ status: 'streaming' }))).toBe(false);
+    expect(thanksLineDue(answered({ status: 'error' }))).toBe(false);
+    expect(thanksLineDue(answered({ notice: 'appliedRetry' }))).toBe(false);
+  });
+
+  const change: PreparedCall = {
+    id: 'toolu_c',
+    kind: 'change',
+    title: 'Add a bin',
+    preview: null,
+    data: null,
+    unavailable: false,
+  };
+  const afterApply = (data: unknown): Exchange => {
+    const target: Exchange = { ...exchange(), status: 'done' };
+    markAnswered(target, [change], [{ callId: 'toolu_c', status: 'shared', data }], () => 'No');
+    return target;
+  };
+
+  it('follows an Apply that wrote the change', () => {
+    const target = afterApply({ outcome: 'applied' });
+    expect(target.applied).toBe(true);
+    expect(thanksLineDue(target)).toBe(true);
+  });
+
+  it('follows a cutout Apply that wrote pockets, and not a fit that only named a smaller bin', () => {
+    expect(
+      thanksLineDue(afterApply({ outcome: 'applied', added: 1, changed: 0, removed: 0 }))
+    ).toBe(true);
+    const fit = afterApply({
+      outcome: 'applied',
+      added: 0,
+      changed: 0,
+      removed: 0,
+      room: { width: 2, depth: 1 },
+    });
+    expect(thanksLineDue(fit)).toBe(false);
+  });
+
+  it('does not follow a card that only opened a window, such as Copy settings', () => {
+    const target = afterApply({ outcome: 'opened' });
+    expect(target.applied).toBe(true);
+    expect(thanksLineDue(target)).toBe(false);
+  });
+
+  it('does not follow a restored answer, so a reload thanks nothing again', () => {
+    const turn: StoredTurn = {
+      question: 'Add a bin',
+      page: 'app/layout',
+      locale: 'en',
+      signature: 'a'.repeat(64),
+      messages: [],
+      results: [{ callId: 'toolu_c', status: 'shared', data: { outcome: 'applied' } }],
+    };
+    let id = 0;
+    const [restored] = restoredExchanges({ sessionId: 's1', turns: [turn] }, () => ++id).exchanges;
+    expect(restored?.applied).toBe(true);
+    expect(restored !== undefined && thanksLineDue(restored)).toBe(false);
+  });
+});

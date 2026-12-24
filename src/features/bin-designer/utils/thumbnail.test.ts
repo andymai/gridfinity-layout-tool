@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
+  Group,
   Scene,
   PerspectiveCamera,
   OrthographicCamera,
@@ -17,8 +18,9 @@ import { LineMaterial, LineSegments2, LineSegmentsGeometry } from 'three-stdlib'
 import type { WebGLRenderer } from 'three';
 import {
   captureThumbnail,
-  captureThumbnailPNG,
   captureCommunityThumbnails,
+  drawCurrentView,
+  drawViewAtPreset,
   exportCommunityGlb,
   setPreviewCanvas,
   setPreviewContext,
@@ -28,6 +30,7 @@ import {
 } from './thumbnail';
 import type { BinFramingDimensions } from './thumbnail';
 import { useSettingsStore } from '@/core/store';
+import { IN_PICTURES, inPicturesAt, VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
 import { isPreviewCaptureThemeOnly } from '@/shared/components/preview/usePreviewColors';
 
 describe('thumbnail', () => {
@@ -134,128 +137,6 @@ describe('thumbnail', () => {
 
     setPreviewCanvas(mockCanvas);
     expect(captureThumbnail()).toBeNull();
-  });
-});
-
-describe('captureThumbnailPNG', () => {
-  let mockCanvas: HTMLCanvasElement;
-  let mockCtx: CanvasRenderingContext2D;
-
-  beforeEach(() => {
-    mockCanvas = document.createElement('canvas');
-    mockCanvas.width = 800;
-    mockCanvas.height = 600;
-
-    mockCtx = {
-      drawImage: vi.fn(),
-    } as unknown as CanvasRenderingContext2D;
-
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
-      this: HTMLCanvasElement,
-      contextId: string
-    ) {
-      if (contextId === '2d' && this !== mockCanvas) {
-        return mockCtx;
-      }
-      return null;
-    } as typeof HTMLCanvasElement.prototype.getContext);
-  });
-
-  afterEach(() => {
-    clearPreviewCanvas();
-    vi.restoreAllMocks();
-  });
-
-  it('returns null when no canvas is registered', async () => {
-    const result = await captureThumbnailPNG();
-    expect(result).toBeNull();
-  });
-
-  it('draws center-cropped to 256x256', async () => {
-    setPreviewCanvas(mockCanvas);
-
-    const mockBlob = {
-      arrayBuffer: () => Promise.resolve(new ArrayBuffer(4)),
-    } as unknown as Blob;
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
-      _cb: BlobCallback
-    ) {
-      _cb(mockBlob);
-    });
-
-    await captureThumbnailPNG();
-
-    // Source 800x600, crop to 600x600 centered (srcX=100, srcY=0)
-    expect(mockCtx.drawImage).toHaveBeenCalledWith(mockCanvas, 100, 0, 600, 600, 0, 0, 256, 256);
-  });
-
-  it('returns Uint8Array from blob', async () => {
-    setPreviewCanvas(mockCanvas);
-
-    const pngData = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
-    const mockBlob = {
-      arrayBuffer: () => Promise.resolve(pngData.buffer),
-    } as unknown as Blob;
-
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
-      _cb: BlobCallback
-    ) {
-      _cb(mockBlob);
-    });
-
-    const result = await captureThumbnailPNG();
-    expect(result).toBeInstanceOf(Uint8Array);
-    expect(result?.length).toBe(4);
-  });
-
-  it('returns null when toBlob returns null', async () => {
-    setPreviewCanvas(mockCanvas);
-
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
-      _cb: BlobCallback
-    ) {
-      _cb(null);
-    });
-
-    const result = await captureThumbnailPNG();
-    expect(result).toBeNull();
-  });
-
-  it('returns null when arrayBuffer rejects', async () => {
-    setPreviewCanvas(mockCanvas);
-
-    const mockBlob = {
-      arrayBuffer: () => Promise.reject(new Error('read failed')),
-    } as unknown as Blob;
-
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
-      _cb: BlobCallback
-    ) {
-      _cb(mockBlob);
-    });
-
-    const result = await captureThumbnailPNG();
-    expect(result).toBeNull();
-  });
-
-  it('returns null if getContext fails', async () => {
-    vi.restoreAllMocks();
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-
-    setPreviewCanvas(mockCanvas);
-    const result = await captureThumbnailPNG();
-    expect(result).toBeNull();
-  });
-
-  it('returns null if canvas throws (tainted)', async () => {
-    vi.restoreAllMocks();
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => {
-      throw new Error('Canvas is tainted');
-    });
-
-    setPreviewCanvas(mockCanvas);
-    const result = await captureThumbnailPNG();
-    expect(result).toBeNull();
   });
 });
 
@@ -392,12 +273,12 @@ describe('captures on a custom preview background', () => {
     vi.restoreAllMocks();
   });
 
-  function registerRenderer(): boolean[] {
+  function registerRenderer(invalidate?: () => void): boolean[] {
     const renderedInTheme: boolean[] = [];
     const renderer = {
       render: vi.fn(() => renderedInTheme.push(isPreviewCaptureThemeOnly())),
     } as unknown as WebGLRenderer;
-    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
+    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45), invalidate);
     return renderedInTheme;
   }
 
@@ -435,23 +316,92 @@ describe('captures on a custom preview background', () => {
     expect(cameras).toEqual([ortho, ortho]);
   });
 
-  it('draws the 3MF thumbnail from a theme-color frame', async () => {
-    useSettingsStore.getState().updateSetting('previewBackground', '#ffffff');
-    const renderedInTheme = registerRenderer();
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => cb(null));
+  it('draws the whole model for every picture while the view is cut', async () => {
+    const seen: string[] = [];
+    const scene = new Scene();
+    const aid = new Mesh();
+    aid.userData = { ...VIEW_AID };
+    scene.add(aid);
+    const renderer = {
+      localClippingEnabled: true,
+      render: vi.fn(() =>
+        seen.push(renderer.localClippingEnabled || aid.visible ? 'cut' : 'whole')
+      ),
+    } as unknown as WebGLRenderer;
+    setPreviewContext(renderer, scene, new PerspectiveCamera(45));
 
-    await captureThumbnailPNG();
-
-    expect(renderedInTheme).toEqual([true, false]);
-    expect(drawnInTheme).toEqual([true]);
+    captureThumbnail();
+    expect(seen.splice(0)).toEqual(['whole', 'cut']);
+    drawCurrentView(() => seen.push('picture'));
+    expect(seen.splice(0)).toEqual(['whole', 'picture', 'cut']);
+    drawViewAtPreset(DIMS, { x: 1, y: 0, z: 0 }, () => seen.push('picture'));
+    expect(seen.splice(0)).toEqual(['whole', 'picture', 'cut']);
+    await captureCommunityThumbnails(DIMS);
+    expect(seen).toEqual(['whole', 'cut', 'whole', 'cut', 'whole', 'cut']);
   });
 
-  it('captures the current view as it is for the theme default', () => {
+  it('keeps a picture when the view cannot be drawn again after it', () => {
+    const renderer = {
+      localClippingEnabled: true,
+      render: vi
+        .fn()
+        .mockImplementationOnce(() => {})
+        .mockImplementation(() => {
+          throw new Error('context lost');
+        }),
+    } as unknown as WebGLRenderer;
+    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
+    expect(drawCurrentView(() => 'picture')).toBe('picture');
+  });
+
+  it('shows in each picture what it would show without the cut', () => {
+    const scene = new Scene();
+    const [pieces, plateRow] = [new Mesh(), new Mesh()];
+    plateRow.renderOrder = 2;
+    for (const part of [pieces, plateRow]) {
+      part.userData = { ...IN_PICTURES };
+      part.visible = false;
+      scene.add(part);
+    }
+    const seen: boolean[][] = [];
+    const renderer = {
+      localClippingEnabled: true,
+      render: vi.fn(() => seen.push([pieces.visible, plateRow.visible])),
+    } as unknown as WebGLRenderer;
+    setPreviewContext(renderer, scene, new PerspectiveCamera(45));
+
+    drawCurrentView(() => null);
+    expect(seen.splice(0)).toEqual([
+      [true, true],
+      [false, false],
+    ]);
+    drawViewAtPreset(DIMS, { x: 1, y: 0, z: 0 }, () => null);
+    expect(seen).toEqual([
+      [true, false],
+      [false, false],
+    ]);
+  });
+
+  it('draws the current view anew, for the screen also has the view cube on it', () => {
     const renderedInTheme = registerRenderer();
+    const rendersAt: number[] = [];
+    drawCurrentView(() => rendersAt.push(renderedInTheme.length));
+    expect(rendersAt).toEqual([1]);
 
     expect(captureThumbnail()).toBe('data:image/webp;base64,mockThumb');
-    expect(renderedInTheme).toEqual([]);
+    expect(renderedInTheme).toHaveLength(4);
     expect(drawnInTheme).toEqual([false]);
+  });
+
+  it('has the view drawn in full again after every picture', () => {
+    const invalidate = vi.fn();
+    registerRenderer(invalidate);
+    captureThumbnail();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    drawCurrentView(() => null);
+    expect(invalidate).toHaveBeenCalledTimes(2);
+    drawViewAtPreset(DIMS, { x: 1, y: 0, z: 0 }, () => null);
+    expect(invalidate).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -518,7 +468,11 @@ describe('exportCommunityGlb', () => {
     }
 
     /** Vertex counts per exported primitive, read out of the GLB's JSON chunk. */
-    function positionCounts(base64: string): number[] {
+    interface Positions {
+      readonly count: number;
+      readonly min: readonly number[];
+    }
+    function positionsOf(base64: string): Positions[] {
       const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
       const view = new DataView(bytes.buffer);
       const jsonLength = view.getUint32(12, true);
@@ -527,12 +481,14 @@ describe('exportCommunityGlb', () => {
       );
       const { meshes, accessors } = json as {
         meshes: { primitives: { attributes: { POSITION: number } }[] }[];
-        accessors: { count: number }[];
+        accessors: Positions[];
       };
       return meshes.flatMap((mesh) =>
-        mesh.primitives.map((prim) => accessors[prim.attributes.POSITION].count)
+        mesh.primitives.map((prim) => accessors[prim.attributes.POSITION])
       );
     }
+    const positionCounts = (base64: string): number[] =>
+      positionsOf(base64).map(({ count }) => count);
 
     it.each([
       ['a fat dimension line', fatLine],
@@ -544,6 +500,29 @@ describe('exportCommunityGlb', () => {
       setPreviewContext(renderer, scene, new PerspectiveCamera(45));
 
       await expect(exportCommunityGlb()).resolves.toBeNull();
+    });
+
+    it('exports the parts beside the model that a cut hides', async () => {
+      const scene = new Scene();
+      const pieces = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial());
+      pieces.userData = { ...IN_PICTURES };
+      pieces.visible = false;
+      scene.add(pieces);
+      setPreviewContext({} as WebGLRenderer, scene, new PerspectiveCamera(45));
+
+      expect(await exportCommunityGlb()).not.toBeNull();
+    });
+
+    it('exports a part where pictures have it, and leaves it where the view does', async () => {
+      const scene = new Scene();
+      const tray = new Mesh(new BoxGeometry(2, 2, 2), new MeshStandardMaterial());
+      tray.userData = inPicturesAt([0, 0, 21]);
+      scene.add(tray);
+      setPreviewContext({} as WebGLRenderer, scene, new PerspectiveCamera(45));
+
+      const lowest = positionsOf((await exportCommunityGlb()) ?? '')[0].min[2];
+      expect(lowest).toBeCloseTo(20, 1);
+      expect(tray.position.z).toBe(0);
     });
 
     it('skips selection chrome marked with renderOrder >= 2', async () => {
@@ -578,6 +557,26 @@ describe('exportCommunityGlb', () => {
       const withChrome = positionCounts((await exportCommunityGlb()) ?? '');
 
       expect(withChrome).toEqual(withoutChrome);
+    });
+
+    it('exports the model without what a cut adds to the scene', async () => {
+      const renderer = { render: vi.fn() } as unknown as WebGLRenderer;
+      const solid = (): Mesh =>
+        new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial({ color: 0x808080 }));
+
+      const plain = new Scene();
+      plain.add(solid());
+      setPreviewContext(renderer, plain, new PerspectiveCamera(45));
+      const whole = positionCounts((await exportCommunityGlb()) ?? '');
+
+      const cut = new Scene();
+      const aid = new Group();
+      aid.userData = { ...VIEW_AID };
+      aid.add(solid(), solid());
+      cut.add(solid(), aid);
+      setPreviewContext(renderer, cut, new PerspectiveCamera(45));
+
+      expect(positionCounts((await exportCommunityGlb()) ?? '')).toEqual(whole);
     });
 
     it('leaves the model untouched when annotations sit alongside it', async () => {

@@ -23,6 +23,7 @@ import {
   KNIFE_REST_MAX_GROOVE_DEPTH_MM,
 } from '../types';
 import { MAX_LID_CUTOUTS } from '../types/lid';
+import { MAX_RAISED_SHAPES, asRaisedShape, isRaisedShapeKind } from '../types/raisedShape';
 import type { CutoutFingerBottom, CutoutSplit } from '../types/cutout';
 import {
   CUTOUT_ENTRY_PROFILES,
@@ -479,9 +480,8 @@ function migrateCutoutArray(array: CutoutArrayConfig | undefined): CutoutArrayCo
  *
  * - `shape: 'mesh'` is dropped. A mesh imprint is subtracted AFTER tessellation
  *   and in the bin's mesh frame, so no lid solid could ever describe one — which
- *   is also why STEP export refuses imprinted bins outright (CLAUDE.md gotcha
- *   #20). Dropping is the honest outcome; the alternative is a second imprint
- *   path that cannot be exported.
+ *   is also why STEP export refuses imprinted bins outright. Dropping is the honest
+ *   outcome; the alternative is a second imprint path that cannot be exported.
  * - The array is capped at {@link MAX_LID_CUTOUTS}, so a crafted share cannot
  *   hand the boolean engine an unbounded shape list. Truncation matches the
  *   client action's refusal rather than silently keeping the tail.
@@ -497,6 +497,23 @@ export function migrateLidCutouts(raw: unknown): Cutout[] | undefined {
   // Absent, not empty: see the field's own note. An array that migrated down to
   // nothing (all-mesh, say) must collapse too, or it would shift the fingerprint
   // of a design that ends up carrying no lid cutouts at all.
+  return out.length > 0 ? out : undefined;
+}
+
+/**
+ * `BinParams.raisedShapes`, absent rather than empty, as `lid.cutouts` is. A
+ * shape that cannot stand (a mesh, a knife slot, a text element) is dropped,
+ * and the rest lose their pocket fields.
+ */
+export function migrateRaisedShapes(raw: unknown): Cutout[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const entries = raw.filter((c): c is object => typeof c === 'object' && c !== null);
+  // Stripped before the migration, which squares a cradle's corners.
+  const out = normalizeGroupChains(
+    entries.map((c) => migrateCutout(asRaisedShape(c as Cutout) as Cutout & LegacyCutoutFields))
+  )
+    .filter((c) => isRaisedShapeKind(c.shape))
+    .slice(0, MAX_RAISED_SHAPES);
   return out.length > 0 ? out : undefined;
 }
 

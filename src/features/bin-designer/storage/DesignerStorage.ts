@@ -26,16 +26,22 @@ import type {
   DesignOverrides,
 } from '@/features/bin-designer/types';
 import { THUMBNAIL_VERSION } from '@/features/bin-designer/types';
+import { clearHereEnded, isAppDataCleared } from '@/core/storage/dataCleared';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '@/features/bin-designer/utils/fileNaming';
 import { emit as emitDesignerEvent } from '@/features/bin-designer/sync/designerEvents';
+import { isBinDesign } from '@/features/bin-designer/utils/designKind';
 import { normalizeTags } from '@/features/bin-designer/utils/tags';
 import { applyOverrides } from '@/shared/utils/applyOverrides';
+import { nameAfterResize } from '@/shared/utils/sizeName';
 import { isoStampAfter } from '@/shared/utils/editStamp';
+import { sameJson } from '@/shared/utils/stableJson';
 import { trackDesignCreated } from '@/shared/analytics/posthog';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
-import { getDb, DESIGNS_STORE } from './designerDb';
+import { announceSavedDesign, registeredCopy } from './announceDesign';
+import { getActiveDesignId, setActiveDesignId } from './activeDesign';
+import { getDb, runOnDb, DESIGNS_STORE, DESIGN_VERSIONS_STORE } from './designerDb';
 import {
   deleteVersionsForDesign,
   listDesignVersions,
@@ -49,9 +55,7 @@ export { closeDesignerDb } from './designerDb';
 // splitting the designer database, compression and the mesh store out of it.
 export { maintainMeshFiles } from './designMeshFiles';
 export { refreshMeshFileUse } from '@/shared/generation/meshStore';
-
-/** localStorage key for tracking the active design ID across sessions */
-const ACTIVE_DESIGN_KEY = 'gridfinity-designer-active-v1';
+export { getActiveDesignId, setActiveDesignId } from './activeDesign';
 
 /**
  * Generate a unique design ID.
@@ -96,6 +100,10 @@ function thumbnailVersionFor(
 }
 
 const pendingSaves = new Map<DesignId, Promise<unknown>>();
+
+export async function settleSavesOf(id: DesignId): Promise<void> {
+  await pendingSaves.get(id);
+}
 
 /**
  * Save a design to IndexedDB.
@@ -150,6 +158,13 @@ function updateInSaveOrder(
     const next = change(loadResult.value);
     return next === null ? loadResult : writeDesign(next);
   });
+}
+
+function withParams<T extends Pick<SavedDesign, 'name' | 'params'>>(current: T, params: BinParams) {
+  const name = current.params
+    ? nameAfterResize(current.name, current.params, params)
+    : current.name;
+  return { ...current, name, params };
 }
 
 async function writeDesign(design: SaveDesignInput): Promise<Result<SavedDesign, StorageError>> {
@@ -228,6 +243,8 @@ async function writeDesign(design: SaveDesignInput): Promise<Result<SavedDesign,
         : { kind, envelope: design.envelope, structure: meshes.structure }),
     };
 
+    await clearHereEnded();
+    if (isAppDataCleared()) return ok(savedDesign);
     await db.put(DESIGNS_STORE, savedDesign);
     // Count the design only when no record existed — `design.id` can be supplied
     // for a design that was never stored (import, restore), so presence of an id
@@ -321,34 +338,40 @@ export async function listDesigns(): Promise<Result<SavedDesign[], StorageError>
  * Creates a copy with "Copy of {name}" as the name.
  *
  * @param id - The ID of the design to duplicate
+ * @param name - The name of the copy, in place of the default
  * @returns The duplicated design with a new ID
  */
-export async function duplicateDesign(id: DesignId): Promise<Result<SavedDesign, StorageError>> {
+export async function duplicateDesign(
+  id: DesignId,
+  name?: string
+): Promise<Result<SavedDesign, StorageError>> {
   const loadResult = await loadDesign(id);
   if (isErr(loadResult)) {
     return loadResult;
   }
 
   const original = loadResult.value;
-  const newName = `Copy of ${original.name}`;
+  const newName = name ?? `Copy of ${original.name}`;
 
-  return saveDesign({
-    name: newName,
-    kind: original.kind,
-    params: original.params ? { ...original.params } : undefined,
-    envelope: original.envelope,
-    structure: original.structure,
-    thumbnail: original.thumbnail,
-    exportFileNameConfig: original.exportFileNameConfig
-      ? { ...original.exportFileNameConfig }
-      : null,
-    tags: original.tags,
-    // publishedId intentionally not carried: it identifies a specific
-    // published community record, and the copy is a new, unpublished design.
-    // Lineage describes where the content came from, which is still true of
-    // the copy, so it carries forward like tags.
-    lineage: original.lineage,
-  });
+  return registeredCopy(
+    saveDesign({
+      name: newName,
+      kind: original.kind,
+      params: original.params ? { ...original.params } : undefined,
+      envelope: original.envelope,
+      structure: original.structure,
+      thumbnail: original.thumbnail,
+      exportFileNameConfig: original.exportFileNameConfig
+        ? { ...original.exportFileNameConfig }
+        : null,
+      tags: original.tags,
+      // publishedId intentionally not carried: it identifies a specific
+      // published community record, and the copy is a new, unpublished design.
+      // Lineage describes where the content came from, which is still true of
+      // the copy, so it carries forward like tags.
+      lineage: original.lineage,
+    })
+  );
 }
 
 /**
@@ -388,26 +411,28 @@ export async function branchFromVersion(
   const content = versionResult.value;
 
   const kind = (content.kind as SavedDesign['kind']) ?? 'bin';
-  return saveDesign({
-    name,
-    // Content comes from the VERSION, not the parent's current state.
-    ...(kind === 'bin'
-      ? { params: (content.params ?? parent.params) as BinParams }
-      : {
-          kind,
-          envelope: content.envelope as SavedDesign['envelope'],
-          structure: content.structure as SavedDesign['structure'],
-        }),
-    // The parent's thumbnail renders the state the branch was taken away from,
-    // so the regenerator draws the branch's own geometry instead.
-    thumbnail: null,
-    exportFileNameConfig: parent.exportFileNameConfig ? { ...parent.exportFileNameConfig } : null,
-    tags: parent.tags,
-    lineage: parent.lineage,
-    parentDesignId: designId,
-    parentVersionId: versionId,
-    ...(versionName ? { parentVersionName: versionName } : {}),
-  });
+  return registeredCopy(
+    saveDesign({
+      name,
+      // Content comes from the VERSION, not the parent's current state.
+      ...(kind === 'bin'
+        ? { params: (content.params ?? parent.params) as BinParams }
+        : {
+            kind,
+            envelope: content.envelope as SavedDesign['envelope'],
+            structure: content.structure as SavedDesign['structure'],
+          }),
+      // The parent's thumbnail renders the state the branch was taken away from,
+      // so the regenerator draws the branch's own geometry instead.
+      thumbnail: null,
+      exportFileNameConfig: parent.exportFileNameConfig ? { ...parent.exportFileNameConfig } : null,
+      tags: parent.tags,
+      lineage: parent.lineage,
+      parentDesignId: designId,
+      parentVersionId: versionId,
+      ...(versionName ? { parentVersionName: versionName } : {}),
+    })
+  );
 }
 
 /**
@@ -458,18 +483,31 @@ export async function deleteDesign(id: DesignId): Promise<Result<void, StorageEr
   }
 }
 
+/** Removes every design and version, also the rows that {@link listDesigns} cannot read. */
+export function clearDesigns(): Promise<void> {
+  return runOnDb(async (db) => {
+    const stores = [DESIGNS_STORE, DESIGN_VERSIONS_STORE];
+    const tx = db.transaction(stores, 'readwrite');
+    await Promise.all([...stores.map((store) => tx.objectStore(store).clear()), tx.done]);
+  });
+}
+
 /**
  * Update only the name of an existing design.
  *
  * @param id - The design ID
  * @param name - The new design name
+ * @param from - When given, the name that the design must still have: another name leaves it as it is
  * @returns A `Result` with the updated `SavedDesign` on success, or a `StorageError` on failure
  */
 export function updateDesignName(
   id: DesignId,
-  name: string
+  name: string,
+  from?: string
 ): Promise<Result<SavedDesign, StorageError>> {
-  return updateInSaveOrder(id, (current) => ({ ...current, name }));
+  return updateInSaveOrder(id, (current) =>
+    from === undefined || current.name === from ? { ...current, name } : null
+  );
 }
 
 /**
@@ -503,22 +541,77 @@ export async function updateDesignParams(
   params: BinParams,
   thumbnail?: string | null,
   exportFileNameConfig?: ExportFileNameConfig
-): Promise<Result<SavedDesign, StorageError>> {
-  const saved = await updateInSaveOrder(id, (current) => ({
-    ...current,
-    params,
-    ...(thumbnail !== undefined
-      ? { thumbnail, thumbnailState: 'fresh' as const }
-      : { thumbnailState: 'outdated' as const }),
-    ...(exportFileNameConfig !== undefined ? { exportFileNameConfig } : {}),
-  }));
+): Promise<Result<SavedDesign & Renamed, StorageError>> {
+  const written = await writeDesignParams(id, params, thumbnail, exportFileNameConfig);
+  if (isErr(written)) return written;
+  // The caller announces the parent it saved; a variant's linked bins and palette entry wait on this.
+  for (const variant of written.value.variants) announceSavedDesign(variant);
+  const { saved, renamedFrom } = written.value;
+  return ok(renamedFrom === undefined ? saved : { ...saved, renamedFrom });
+}
+
+/**
+ * {@link updateDesignParams} without the variants' announcements, for a caller that can still
+ * take the write back: it announces the variants once it keeps the write.
+ */
+export async function writeDesignParams(
+  id: DesignId,
+  params: BinParams,
+  thumbnail?: string | null,
+  exportFileNameConfig?: ExportFileNameConfig
+): Promise<Result<ReplacedParams & Renamed, StorageError>> {
+  const before = { name: '' };
+  const saved = await updateInSaveOrder(id, (current) => {
+    before.name = current.name;
+    return {
+      ...withParams(current, params),
+      ...(thumbnail !== undefined
+        ? { thumbnail, thumbnailState: 'fresh' as const }
+        : { thumbnailState: 'outdated' as const }),
+      ...(exportFileNameConfig !== undefined ? { exportFileNameConfig } : {}),
+    };
+  });
   if (isErr(saved)) return saved;
 
   // Push the change into every variant of this design. Best-effort and never
   // fails the parent's own save: the parent's params are already correct, and a
   // variant that missed one propagation is rebuilt from scratch by the next.
-  await propagateToVariants(id, params);
-  return saved;
+  const variants = await propagateToVariants(id, params).catch((): SavedDesign[] => []);
+  const renamed = saved.value.name !== before.name;
+  return ok({ saved: saved.value, variants, ...(renamed ? { renamedFrom: before.name } : {}) });
+}
+
+interface Renamed {
+  /** The name before this write, when the write changed it with the size. */
+  readonly renamedFrom?: string;
+}
+
+export interface ReplacedParams {
+  readonly saved: SavedDesign;
+  readonly variants: readonly SavedDesign[];
+}
+
+/**
+ * Writes `params` only while the stored bin design still holds `expected`, checked in its
+ * save queue, so a newer save from any tab or a pull stays. Ok(null): nothing was written.
+ */
+export async function replaceDesignParams(
+  id: DesignId,
+  expected: BinParams,
+  params: BinParams
+): Promise<Result<ReplacedParams | null, StorageError>> {
+  const check = { moved: false };
+  const saved = await updateInSaveOrder(id, (current) => {
+    if (!isBinDesign(current) || !sameJson(current.params, expected)) {
+      check.moved = true;
+      return null;
+    }
+    return { ...withParams(current, params), thumbnailState: 'outdated' };
+  });
+  if (isErr(saved)) return saved;
+  if (check.moved) return ok(null);
+  const variants = await propagateToVariants(id, params).catch((): SavedDesign[] => []);
+  return ok({ saved: saved.value, variants });
 }
 
 /**
@@ -535,30 +628,25 @@ export async function updateDesignParams(
  * and it is why controls outside the override surface must not be editable in a
  * variant.
  */
-export async function propagateToVariants(
+async function propagateToVariants(
   parentId: DesignId,
   nextParams: BinParams
-): Promise<Result<number, StorageError>> {
-  try {
-    const db = await getDb();
-    const all = (await db.getAll(DESIGNS_STORE)) as SavedDesign[];
-    const variants = all.filter((d) => d.variantOf === parentId && d.id !== parentId);
-
-    let updated = 0;
-    for (const variant of variants) {
-      // Rebuilt from the variant as its queue leaves it: an override edit queued
-      // first would otherwise be overwritten by the overrides read above.
-      const result = await updateInSaveOrder(variant.id, (current) => {
-        if (current.variantOf !== parentId) return null;
-        const { params: resolved } = applyOverrides(nextParams, current.overrides);
-        return { ...current, params: resolved, thumbnailState: 'outdated' };
-      });
-      if (isOk(result) && result.value.variantOf === parentId) updated++;
-    }
-    return ok(updated);
-  } catch (e) {
-    return err(storageUnavailable('indexedDB', e));
+): Promise<SavedDesign[]> {
+  const db = await getDb();
+  const all = (await db.getAll(DESIGNS_STORE)) as SavedDesign[];
+  const variants = all.filter((d) => d.variantOf === parentId && d.id !== parentId);
+  const rewritten: SavedDesign[] = [];
+  for (const variant of variants) {
+    // Rebuilt from the variant as its queue leaves it: an override edit queued
+    // first would otherwise be overwritten by the overrides read above.
+    const result = await updateInSaveOrder(variant.id, (current) => {
+      if (current.variantOf !== parentId) return null;
+      const { params: resolved } = applyOverrides(nextParams, current.overrides);
+      return { ...withParams(current, resolved), thumbnailState: 'outdated' };
+    });
+    if (isOk(result) && result.value.variantOf === parentId) rewritten.push(result.value);
   }
+  return rewritten;
 }
 
 /**
@@ -625,7 +713,7 @@ export async function updateVariantOverrides(
     }
 
     const { params } = applyOverrides(parentParams, overrides);
-    return writeDesign({ ...variant, params, overrides });
+    return writeDesign({ ...withParams(variant, params), overrides });
   });
 }
 
@@ -651,6 +739,8 @@ export async function detachVariant(
       ...rest,
       updatedAt: storedTime(remoteModifiedAt, isoStampAfter(loaded.value.updatedAt)),
     };
+    await clearHereEnded();
+    if (isAppDataCleared()) return ok(detached);
     await db.put(DESIGNS_STORE, detached);
     emitDesignerEvent({ type: 'put', id: detached.id, updatedAt: detached.updatedAt });
     return ok(detached);
@@ -683,35 +773,6 @@ export function updateDesignThumbnail(
     thumbnailState: 'fresh',
   }));
 }
-/**
- * Get the active design ID from localStorage.
- * Returns null if no active design is set.
- */
-export function getActiveDesignId(): DesignId | null {
-  try {
-    const raw = localStorage.getItem(ACTIVE_DESIGN_KEY);
-    return raw !== null ? designId(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Save the active design ID to localStorage.
- * Pass null to clear the active design.
- */
-export function setActiveDesignId(id: DesignId | null): void {
-  try {
-    if (id === null) {
-      localStorage.removeItem(ACTIVE_DESIGN_KEY);
-    } else {
-      localStorage.setItem(ACTIVE_DESIGN_KEY, id);
-    }
-  } catch {
-    // Storage unavailable - silently fail
-  }
-}
-
 /**
  * Create a new design with default parameters and save it to IndexedDB.
  * Returns the saved design.

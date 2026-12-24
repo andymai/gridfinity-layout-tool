@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
-import { useSettingsStore } from '@/core/store';
+import { useHalfGridModeStore, useLayoutStore, useSettingsStore } from '@/core/store';
+import { binId, gridUnits } from '@/core/types';
+import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { setAppearancePreview, shownAppearance } from '@/shared/hooks/appearancePreview';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import { prepareAppearanceCall } from '../utils/appearanceCalls';
@@ -71,6 +73,51 @@ describe('useChangePreview', () => {
     const late = adapter();
     renderHook(() => useChangePreview([exchange('sending', layoutChange)], late, 'layout'));
     expect(late.preview).not.toHaveBeenCalled();
+  });
+
+  it('leaves an applied design change to the design preview, also after a remount', () => {
+    const designChange: PreparedCall = { ...layoutChange, id: 'toolu_d', data: { tool: 'design' } };
+    const tool = adapter();
+    const { rerender } = renderHook(
+      ({ exchanges }) => useChangePreview(exchanges, tool, 'designer'),
+      { initialProps: { exchanges: [exchange('asking', designChange)] } }
+    );
+    expect(tool.preview).toHaveBeenCalledOnce();
+    rerender({ exchanges: [exchange('sending', designChange)] });
+    expect(tool.clearPreview).not.toHaveBeenCalled();
+    useAskAiDecisions.getState().record('toolu_d', { outcome: 'applied', summary: 'Taller' });
+    rerender({ exchanges: [exchange('sending', designChange)] });
+    expect(tool.clearPreview).toHaveBeenCalledOnce();
+
+    const reopened = adapter();
+    renderHook(() => useChangePreview([exchange('sending', designChange)], reopened, 'designer'));
+    expect(reopened.preview).not.toHaveBeenCalled();
+  });
+
+  it('shows no preview of a rename in any tool', () => {
+    const rename: PreparedCall = {
+      ...layoutChange,
+      id: 'toolu_r',
+      data: { tool: 'rename', input: {}, rename: null },
+    };
+    for (const mode of ['layout', 'designer', 'baseplate'] as const) {
+      const tool = adapter();
+      renderHook(() => useChangePreview([exchange('asking', rename)], tool, mode));
+      expect(tool.preview).not.toHaveBeenCalled();
+    }
+  });
+
+  it('shows no preview of an export in any tool', () => {
+    const exported: PreparedCall = {
+      ...layoutChange,
+      id: 'toolu_e',
+      data: { tool: 'export', input: {}, designId: 'd1', session: 1, export: null },
+    };
+    for (const mode of ['layout', 'designer', 'baseplate'] as const) {
+      const tool = adapter();
+      renderHook(() => useChangePreview([exchange('asking', exported)], tool, mode));
+      expect(tool.preview).not.toHaveBeenCalled();
+    }
   });
 
   it("shows nothing in another tool, and ends at once on Don't apply", () => {
@@ -164,6 +211,69 @@ describe('useChangePreview', () => {
       rerender({ exchanges: [exchange('asking', lighter('toolu_h'))] });
       expect(shownAppearance('theme')).toBe('dark');
       expect(shownAppearance('accentColor')).toBe('rose');
+    });
+
+    it('ends when a bin takes a half-unit size, which refuses the turn-off that it holds', () => {
+      const kept = useLayoutStore.getState().layout;
+      const binsOf = (width: number) =>
+        useLayoutStore.setState({
+          layout: createTestLayout({
+            bins: [createTestBin({ id: binId('b1'), width: gridUnits(width) })],
+          }),
+        });
+      useHalfGridModeStore.getState().setHalfGridMode(true);
+      binsOf(1);
+      try {
+        const change = prepareAppearanceCall({
+          id: 'toolu_hg',
+          name: PROPOSE_APPEARANCE_CHANGES,
+          input: {
+            summary: 'Light, whole units',
+            set: [
+              { path: 'theme', value: 'light' },
+              { path: 'halfGridMode', value: false },
+            ],
+          },
+        });
+        renderHook(() => useChangePreview([exchange('asking', change)], adapter(), 'layout'));
+        expect(shownAppearance('theme')).toBe('light');
+        binsOf(1.5);
+        expect(shownAppearance('theme')).toBe('dark');
+        binsOf(1);
+        expect(shownAppearance('theme')).toBe('light');
+      } finally {
+        useHalfGridModeStore.getState().setHalfGridMode(false);
+        useLayoutStore.setState({ layout: kept });
+      }
+    });
+
+    it('ends for good when the reader switches half-grid mode by hand', () => {
+      useHalfGridModeStore.getState().setHalfGridMode(false);
+      try {
+        const change = () =>
+          prepareAppearanceCall({
+            id: 'toolu_hm',
+            name: PROPOSE_APPEARANCE_CHANGES,
+            input: {
+              summary: 'Light, half units',
+              set: [
+                { path: 'theme', value: 'light' },
+                { path: 'halfGridMode', value: true },
+              ],
+            },
+          });
+        const { rerender } = renderHook(
+          ({ exchanges }) => useChangePreview(exchanges, adapter(), 'layout'),
+          { initialProps: { exchanges: [exchange('asking', change())] } }
+        );
+        expect(shownAppearance('theme')).toBe('light');
+        useHalfGridModeStore.getState().setHalfGridMode(true);
+        expect(shownAppearance('theme')).toBe('dark');
+        rerender({ exchanges: [exchange('asking', change())] });
+        expect(shownAppearance('theme')).toBe('dark');
+      } finally {
+        useHalfGridModeStore.getState().setHalfGridMode(false);
+      }
     });
 
     it('ends at a hand edit of a catalog setting that it does not preview', () => {

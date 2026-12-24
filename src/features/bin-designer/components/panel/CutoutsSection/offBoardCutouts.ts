@@ -32,7 +32,7 @@ import { translateCutout } from './cutoutHelpers';
 import { translatePathPoints } from './pathGeometry';
 import { mapPathRings } from '@/features/bin-designer/utils/pathTransforms';
 import { cutoutFitsInMask, type MaskCellSize } from './maskFit';
-import { cutoutFitsInLidWindow, lidWindowOffset } from './lidWindowFit';
+import { cutoutFitsInLidWindow, fitAxis, lidWindowOffset } from './lidWindowFit';
 import { MIN_CUTOUT_SIZE } from './geometryResize';
 import { getRotatedBounds, type Bounds } from './geometryCore';
 
@@ -106,17 +106,6 @@ export function getOffBoardCutoutIds(cutouts: readonly Cutout[], board: CutoutBo
     if (isCutoutOffBoard(c, board)) ids.add(c.id);
   }
   return ids;
-}
-
-/** Shift to bring [min,max] inside [0,extent]; pin the min edge when oversized. */
-function fitAxis(min: number, max: number, extent: number): number {
-  // Still larger than the board after any shrink (a path, a mesh, an array
-  // whose pitch alone overspans) — both edges can't fit, so anchor the min
-  // edge to the origin and let the build clip the overhang on the far side.
-  if (max - min > extent) return -min;
-  if (min < 0) return -min;
-  if (max > extent) return extent - max;
-  return 0;
 }
 
 /**

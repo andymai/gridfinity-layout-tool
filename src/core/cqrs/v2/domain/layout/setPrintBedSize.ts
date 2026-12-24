@@ -4,23 +4,18 @@
  * `previousSize` and `previousDepth` for undo.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { clamp } from '@/shared/utils/math';
 import { CONSTRAINTS } from '@/core/constants';
 import { mm } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({
-  size: z.number(),
-  depth: z.number().optional(),
-});
+import { layoutSetPrintBedSizeSchema } from '@/core/cqrs/validation/schemas';
 
 export const setPrintBedSize = defineCommand({
   type: 'layout.setPrintBedSize',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: layoutSetPrintBedSizeSchema,
   emitted: 'layout.printBedSizeSet',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

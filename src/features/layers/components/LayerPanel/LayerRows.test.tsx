@@ -23,6 +23,7 @@ const defaultProps = {
   onEditingEnd: vi.fn(),
   layerStats: {} as Record<string, { coverage: number; binCount: number }>,
   heightUnitMm: 7,
+  drawerHeight: 20,
 };
 
 describe('LayerRows', () => {
@@ -53,6 +54,73 @@ describe('LayerRows', () => {
 
     expect(screen.getAllByText('Layer 1').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Layer 2').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('leaves out the bin count of an empty layer, on the active row and on the others', () => {
+    render(
+      <LayerRows
+        layers={makeLayers(3, 2, 1)}
+        activeLayerId={layerId('layer-1')}
+        onLayerClick={vi.fn()}
+        {...defaultProps}
+        layerStats={{
+          'layer-1': { coverage: 0, binCount: 0 },
+          'layer-2': { coverage: 10, binCount: 2 },
+          'layer-3': { coverage: 0, binCount: 0 },
+        }}
+      />
+    );
+
+    expect(screen.getByText('2 bins')).toBeInTheDocument();
+    expect(screen.queryByText('0 bins')).not.toBeInTheDocument();
+  });
+
+  it('spaces the active row controls only by their shared gap, so a short name keeps its room', () => {
+    render(
+      <LayerRows
+        layers={makeLayers(3, 2, 1)}
+        activeLayerId={layerId('layer-1')}
+        onLayerClick={vi.fn()}
+        {...defaultProps}
+        layerStats={{
+          'layer-1': { coverage: 50, binCount: 12 },
+          'layer-2': { coverage: 0, binCount: 0 },
+          'layer-3': { coverage: 0, binCount: 0 },
+        }}
+      />
+    );
+
+    const controls = screen.getByText('12 bins').parentElement;
+    if (!controls) throw new Error('control group not found');
+    expect(controls).toContainElement(screen.getByRole('button', { name: 'Delete Layer 1 layer' }));
+    const margins = [...controls.children].flatMap((child) =>
+      [...child.classList].filter((name) => /^-?m[lrx]-/.test(name))
+    );
+    expect(margins).toEqual([]);
+  });
+
+  it('steps the count and height up to the secondary tone on the active and hovered rows', () => {
+    render(
+      <LayerRows
+        layers={makeLayers(3, 2, 1)}
+        activeLayerId={layerId('layer-1')}
+        onLayerClick={vi.fn()}
+        {...defaultProps}
+        hoveredLayerId={layerId('layer-2')}
+        layerStats={{
+          'layer-1': { coverage: 50, binCount: 7 },
+          'layer-2': { coverage: 10, binCount: 2 },
+          'layer-3': { coverage: 5, binCount: 1 },
+        }}
+      />
+    );
+
+    for (const text of ['7 bins', '3u (21mm)', '2 bins', '2u (14mm)']) {
+      expect(screen.getByText(text), text).toHaveClass('text-content-secondary');
+    }
+    for (const text of ['1 bin', '1u (7mm)']) {
+      expect(screen.getByText(text), text).toHaveClass('text-content-tertiary');
+    }
   });
 
   it('calls onLayerClick when segment is clicked', () => {
@@ -162,6 +230,33 @@ describe('LayerRows', () => {
       'title',
       'Height for new bins placed on this layer'
     );
+  });
+
+  it('keeps the counts and the enabled row buttons off the disabled tone', () => {
+    const { container } = render(
+      <LayerRows
+        layers={makeLayers(3, 4)}
+        activeLayerId={layerId('layer-1')}
+        onLayerClick={vi.fn()}
+        {...defaultProps}
+        layerStats={{
+          'layer-1': { coverage: 50, binCount: 7 },
+          'layer-2': { coverage: 10, binCount: 2 },
+        }}
+      />
+    );
+    const live = [
+      screen.getByText('7 bins'),
+      screen.getByText('2 bins'),
+      screen.getByRole('button', { name: 'Increase Layer 1 height' }),
+      screen.getByRole('button', { name: 'Decrease Layer 1 height' }),
+      screen.getByRole('button', { name: 'Delete Layer 1 layer' }),
+    ];
+    for (const element of live) {
+      expect(element).toBeEnabled();
+    }
+    const faint = Array.from(container.querySelectorAll('.text-content-disabled'));
+    expect(faint.filter((element) => element.closest(':disabled') === null)).toEqual([]);
   });
 
   it('gives each layer height in millimetres at the layout height unit', () => {
@@ -413,6 +508,40 @@ describe('LayerRows', () => {
       fireEvent.click(screen.getByLabelText('Increase Layer 1 height'));
       // Preview updates immediately to 5u
       expect(screen.getByTitle('Height for new bins placed on this layer')).toHaveTextContent('5u');
+
+      vi.useRealTimers();
+    });
+
+    it('stops the increase at the whole units that fit the drawer', () => {
+      render(
+        <LayerRows
+          layers={makeLayers(11)}
+          activeLayerId={layerId('layer-1')}
+          onLayerClick={vi.fn()}
+          {...defaultProps}
+          drawerHeight={80 / 7}
+        />
+      );
+
+      expect(screen.getByLabelText('Increase Layer 1 height')).toBeDisabled();
+    });
+
+    it('steps a layer stored at a fraction to whole units', () => {
+      vi.useFakeTimers();
+      render(
+        <LayerRows
+          layers={makeLayers(80 / 7)}
+          activeLayerId={layerId('layer-1')}
+          onLayerClick={vi.fn()}
+          {...defaultProps}
+          drawerHeight={80 / 7}
+        />
+      );
+      const shown = () => screen.getByTitle('Height for new bins placed on this layer');
+      expect(shown()).toHaveTextContent('11.43u');
+
+      fireEvent.click(screen.getByLabelText('Decrease Layer 1 height'));
+      expect(shown()).toHaveTextContent(/^10u/);
 
       vi.useRealTimers();
     });

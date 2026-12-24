@@ -12,11 +12,11 @@
  * about which bins were moved and why.
  */
 
-import { WALL_TAPER_PROFILES } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
 import { normalizeDrawerOutline } from './drawerOutline';
 import { dropOrphanedPairs } from './binPairs';
 import { migrateLayoutFields } from './layoutMigration';
+import { isNonNegative, wellFormedMarginTaper, wellFormedOverhang } from './binFit';
 import { sanitizeBinItems } from './binItems';
 import {
   binId as toBinId,
@@ -30,6 +30,7 @@ import {
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { isValidDrawer, isValidLayer, isValidBin, isValidCategory } from './validationGuards';
 import { canPlaceFootprint } from './validationPlacement';
+import { wellFormedCellMask } from './binShape';
 import { validateImport, PLACEMENT_REASON_MESSAGE } from './validationImport';
 import { migrateSlant } from './slantPlan';
 
@@ -46,61 +47,10 @@ const CHECKED_FIELDS = [
   'items',
   'slant',
   'halfTurned',
+  'cellMask',
 ] as const satisfies readonly (keyof Bin)[];
 
 type CheckedFields = Pick<Bin, (typeof CHECKED_FIELDS)[number]>;
-
-const isNonNegative = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value) && value >= 0;
-
-const isOptionalBoolean = (value: unknown): boolean =>
-  value === undefined || typeof value === 'boolean';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isMarginTaper(value: unknown): value is NonNullable<Bin['marginTaper']> {
-  return (
-    isRecord(value) &&
-    WALL_TAPER_PROFILES.some((profile) => profile === value.profile) &&
-    isNonNegative(value.bandHeight) &&
-    isOptionalBoolean(value.enabled) &&
-    (value.flare === undefined || isNonNegative(value.flare)) &&
-    (value.angleDeg === undefined || isNonNegative(value.angleDeg))
-  );
-}
-
-function hasSides(value: Record<string, unknown>): boolean {
-  return [value.left, value.right, value.front, value.back].every(isNonNegative);
-}
-
-function isWallTaper(value: unknown): boolean {
-  return (
-    isRecord(value) &&
-    WALL_TAPER_PROFILES.some((profile) => profile === value.profile) &&
-    isNonNegative(value.bandHeight) &&
-    hasSides(value) &&
-    isOptionalBoolean(value.enabled) &&
-    (value.angleDeg === undefined || (isRecord(value.angleDeg) && hasSides(value.angleDeg)))
-  );
-}
-
-/** A malformed taper goes alone; the overhang under it still holds. */
-function wellFormedOverhang(value: unknown): Bin['overhang'] {
-  if (
-    !isRecord(value) ||
-    !hasSides(value) ||
-    !isOptionalBoolean(value.enabled) ||
-    !isOptionalBoolean(value.feet)
-  ) {
-    return undefined;
-  }
-  const { taper, ...overhang } = value;
-  return (isWallTaper(taper) ? { ...overhang, taper } : overhang) as unknown as NonNullable<
-    Bin['overhang']
-  >;
-}
 
 const CHECKED_FIELD_SET: ReadonlySet<string> = new Set(CHECKED_FIELDS);
 
@@ -111,20 +61,23 @@ function withoutCheckedFields(bin: object): Record<string, unknown> {
 /** The structural guard never looks at these, so a damaged bin's malformed one is dropped alone. */
 function wellFormedCheckedFields(bin: object): Partial<CheckedFields> {
   const raw: Record<string, unknown> = { ...bin };
+  const marginTaper = wellFormedMarginTaper(raw.marginTaper);
   const overhang = wellFormedOverhang(raw.overhang);
   const items = sanitizeBinItems(raw.items);
   const slant = migrateSlant(raw.slant);
+  const cellMask = wellFormedCellMask(raw.cellMask);
   return {
     ...(isNonNegative(raw.clearanceHeight)
       ? { clearanceHeight: heightUnits(raw.clearanceHeight) }
       : {}),
     ...(typeof raw.extendToMargin === 'boolean' ? { extendToMargin: raw.extendToMargin } : {}),
-    ...(isMarginTaper(raw.marginTaper) ? { marginTaper: raw.marginTaper } : {}),
+    ...(marginTaper ? { marginTaper } : {}),
     ...(overhang ? { overhang } : {}),
     ...(raw.locked === true ? { locked: true } : {}),
     ...(items ? { items } : {}),
     ...(slant ? { slant } : {}),
     ...(raw.halfTurned === true ? { halfTurned: true } : {}),
+    ...(cellMask ? { cellMask } : {}),
   };
 }
 
@@ -262,6 +215,8 @@ export function salvageImport(data: unknown): SalvageResult {
         y: gridUnits(bin.y),
         width: gridUnits(bin.width),
         depth: gridUnits(bin.depth),
+        cellMask: typedBin.cellMask,
+        halfTurned: typedBin.halfTurned,
       },
       toLayerId(bin.layerId),
       partialLayout

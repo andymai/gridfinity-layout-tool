@@ -10,9 +10,17 @@
 
 import * as z from 'zod';
 import { WALL_TAPER_PROFILES } from '@/core/types';
+import type {
+  Bin,
+  OverhangConfig,
+  StoredBaseplateParams,
+  WallTaperConfig,
+  WallTaperSides,
+} from '@/core/types';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { CONSTRAINTS } from '@/core/constants';
 import { binItemsSchema } from './binItems';
+import { binCellMaskSchema } from './binCellMask';
 import {
   CORNER_RADIUS_MAX_MM,
   SOLID_FLOOR_MIN_MM,
@@ -40,6 +48,7 @@ import {
   STACK_PRINT_MAX_COPIES,
 } from '@/core/types';
 import { BASEPLATE_CONNECTOR_STYLES } from '@/shared/types/bin';
+import { CONNECTOR_FIT_OFFSET_MAX, CONNECTOR_FIT_OFFSET_MIN } from '@/shared/constants/connectors';
 import { GRID_PITCH_MM_MAX } from '@/shared/utils/drawerOutline';
 import type { CommandType } from '../commands';
 import {
@@ -89,105 +98,125 @@ const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
 /** Positive number (for mm values) */
 const positiveMm = z.number().gt(0);
-/** bin.add: Omit<Bin, 'id'> */
-const binAddSchema = z.object({
+
+const fractionalEdge = z.enum(['start', 'end']);
+
+const draftAngle = z
+  .number()
+  .min(DESIGNER_CONSTRAINTS.MIN_DRAFT_ANGLE)
+  .max(DESIGNER_CONSTRAINTS.MAX_DRAFT_ANGLE);
+const sidesOf = <T extends z.ZodType>(side: T): Record<keyof WallTaperSides, T> => ({
+  left: side,
+  right: side,
+  front: side,
+  back: side,
+});
+
+const binFields = {
   layerId: layerIdSchema,
   x: gridCoord,
   y: gridCoord,
   width: gridDim,
   depth: gridDim,
   height: heightDim,
-  clearanceHeight: z.number().min(0).optional(),
+  clearanceHeight: z.number().min(0),
   category: categoryIdSchema,
   label: labelStr,
   notes: notesStr,
-  customProperties: z.record(z.string(), z.string()).optional(),
-  items: binItemsSchema.optional(),
-  linkedDesignId: z.string().optional(),
-  pairId: z.string().min(1).optional(),
-  pairRole: z.enum(['block', 'rest']).optional(),
-  slant: slantSchema.optional(),
-});
-
-/** Partial bin fields for updates */
-const binPartialSchema = z
-  .object({
-    layerId: layerIdSchema,
-    x: gridCoord,
-    y: gridCoord,
-    width: gridDim,
-    depth: gridDim,
-    height: heightDim,
-    clearanceHeight: z.number().min(0),
-    category: categoryIdSchema,
-    label: labelStr,
-    notes: notesStr,
-    customProperties: z.record(z.string(), z.string()),
-    items: binItemsSchema,
-    linkedDesignId: z.string().nullable(),
-    extendToMargin: z.boolean(),
-    marginTaper: z.object({
-      profile: z.enum(WALL_TAPER_PROFILES),
-      bandHeight: z.number().min(0),
-      enabled: z.boolean().optional(),
-      flare: z.number().min(0).optional(),
-      angleDeg: z
-        .number()
-        .min(DESIGNER_CONSTRAINTS.MIN_DRAFT_ANGLE)
-        .max(DESIGNER_CONSTRAINTS.MAX_DRAFT_ANGLE)
-        .optional(),
-    }),
-    // `null` clears the field (see `BinUpdates`); the shape mirrors OverhangConfig.
-    overhang: z
+  customProperties: z.record(z.string(), z.string()),
+  items: binItemsSchema,
+  linkedDesignId: z.string(),
+  extendToMargin: z.boolean(),
+  marginTaper: z.object({
+    profile: z.enum(WALL_TAPER_PROFILES),
+    bandHeight: z.number().min(0),
+    enabled: z.boolean().optional(),
+    flare: z.number().min(0).optional(),
+    angleDeg: draftAngle.optional(),
+  } satisfies Record<keyof NonNullable<Bin['marginTaper']>, z.ZodType>),
+  overhang: z.object({
+    enabled: z.boolean().optional(),
+    ...sidesOf(z.number().min(0)),
+    feet: z.boolean().optional(),
+    taper: z
       .object({
         enabled: z.boolean().optional(),
-        left: z.number().min(0),
-        right: z.number().min(0),
-        front: z.number().min(0),
-        back: z.number().min(0),
-        feet: z.boolean().optional(),
-      })
-      .nullable(),
-    locked: z.boolean(),
-    pairId: z.string().min(1).nullable(),
-    pairRole: z.enum(['block', 'rest']).nullable(),
-    slant: slantSchema.nullable(),
-    halfTurned: z.boolean(),
-    id: binIdSchema,
+        profile: z.enum(WALL_TAPER_PROFILES),
+        bandHeight: z.number().min(0),
+        ...sidesOf(z.number().min(0)),
+        angleDeg: z.object(sidesOf(draftAngle)).optional(),
+      } satisfies Record<keyof WallTaperConfig, z.ZodType>)
+      .optional(),
+    customShape: z.boolean().optional(),
+  } satisfies Record<keyof OverhangConfig, z.ZodType>),
+  locked: z.boolean(),
+  pairId: z.string().min(1),
+  pairRole: z.enum(['block', 'rest']),
+  slant: slantSchema,
+  halfTurned: z.boolean(),
+  cellMask: binCellMaskSchema,
+} satisfies Record<Exclude<keyof Bin, 'id'>, z.ZodType>;
+
+export const binAddSchema = z.object(binFields).partial({
+  clearanceHeight: true,
+  customProperties: true,
+  items: true,
+  linkedDesignId: true,
+  extendToMargin: true,
+  marginTaper: true,
+  overhang: true,
+  locked: true,
+  pairId: true,
+  pairRole: true,
+  slant: true,
+  halfTurned: true,
+  cellMask: true,
+});
+
+/** `null` clears a field (see `BinUpdates`). */
+const binPartialSchema = z
+  .object({
+    ...binFields,
+    linkedDesignId: binFields.linkedDesignId.nullable(),
+    overhang: binFields.overhang.nullable(),
+    pairId: binFields.pairId.nullable(),
+    pairRole: binFields.pairRole.nullable(),
+    slant: binFields.slant.nullable(),
+    cellMask: binFields.cellMask.nullable(),
   })
   .partial();
 
 /** bin.update */
-const binUpdateSchema = z.object({
+export const binUpdateSchema = z.object({
   id: binIdSchema,
   updates: binPartialSchema,
 });
 
 /** bin.delete */
-const binDeleteSchema = z.object({ id: binIdSchema });
+export const binDeleteSchema = z.object({ id: binIdSchema });
 
 /** bin.deleteBatch */
-const binDeleteBatchSchema = z.object({
-  ids: z.array(binIdSchema).min(1),
+export const binDeleteBatchSchema = z.object({
+  ids: z.array(binIdSchema).min(1).readonly(),
 });
 
 /** bin.duplicate */
-const binDuplicateSchema = z.object({ id: binIdSchema });
+export const binDuplicateSchema = z.object({ id: binIdSchema });
 
 /** bin.moveToStaging */
-const binMoveToStagingSchema = z.object({ id: binIdSchema });
+export const binMoveToStagingSchema = z.object({ id: binIdSchema });
 
-const binMoveToStagingBatchSchema = z.object({
-  ids: z.array(binIdSchema).min(1),
+export const binMoveToStagingBatchSchema = z.object({
+  ids: z.array(binIdSchema).min(1).readonly(),
 });
 
-const binRestoreFromStagingSchema = z.object({
-  ids: z.array(binIdSchema).min(1),
+export const binRestoreFromStagingSchema = z.object({
+  ids: z.array(binIdSchema).min(1).readonly(),
   layerId: layerIdSchema,
 });
 
 /** bin.moveFromStaging */
-const binMoveFromStagingSchema = z.object({
+export const binMoveFromStagingSchema = z.object({
   id: binIdSchema,
   layerId: layerIdSchema,
   x: z.number().min(0),
@@ -195,7 +224,7 @@ const binMoveFromStagingSchema = z.object({
 });
 
 /** bin.fillLayer */
-const binFillLayerSchema = z.object({
+export const binFillLayerSchema = z.object({
   layerId: layerIdSchema,
   width: gridDim,
   depth: gridDim,
@@ -204,21 +233,21 @@ const binFillLayerSchema = z.object({
 });
 
 /** bin.fillGaps */
-const binFillGapsSchema = z.object({
+export const binFillGapsSchema = z.object({
   layerId: layerIdSchema,
   categoryId: categoryIdSchema,
   halfGridMode: z.boolean().optional(),
 });
 
 /** bin.expandToFit */
-const binExpandToFitSchema = z.object({
+export const binExpandToFitSchema = z.object({
   ids: z.array(binIdSchema).min(1),
 });
 
 /** bin.clearLayer */
-const binClearLayerSchema = z.object({ layerId: layerIdSchema });
+export const binClearLayerSchema = z.object({ layerId: layerIdSchema });
 /** layer.add: empty payload */
-const layerAddSchema = z.object({});
+export const layerAddSchema = z.object({});
 
 /** Partial layer fields for updates */
 const layerPartialSchema = z
@@ -230,21 +259,21 @@ const layerPartialSchema = z
   .partial();
 
 /** layer.update */
-const layerUpdateSchema = z.object({
+export const layerUpdateSchema = z.object({
   id: layerIdSchema,
   updates: layerPartialSchema,
 });
 
 /** layer.delete */
-const layerDeleteSchema = z.object({ id: layerIdSchema });
+export const layerDeleteSchema = z.object({ id: layerIdSchema });
 
 /** layer.reorder */
-const layerReorderSchema = z.object({
+export const layerReorderSchema = z.object({
   fromIndex: z.number().int().min(0),
   toIndex: z.number().int().min(0),
 });
 /** category.add: Omit<Category, 'id'> */
-const categoryAddSchema = z.object({
+export const categoryAddSchema = z.object({
   name: labelStr.min(1),
   color: hexColor,
 });
@@ -259,26 +288,26 @@ const categoryPartialSchema = z
   .partial();
 
 /** category.update */
-const categoryUpdateSchema = z.object({
+export const categoryUpdateSchema = z.object({
   id: categoryIdSchema,
   updates: categoryPartialSchema,
 });
 
 /** category.delete */
-const categoryDeleteSchema = z.object({ id: categoryIdSchema });
+export const categoryDeleteSchema = z.object({ id: categoryIdSchema });
 const measuredMmValue = z
   .number()
   .min(CONSTRAINTS.MEASURED_MM_MIN)
   .max(CONSTRAINTS.MEASURED_MM_MAX);
 
 /** drawer.update: UpdateDrawerPayload */
-const drawerUpdateSchema = z
+export const drawerUpdateSchema = z
   .object({
     width: drawerDim,
     depth: drawerDim,
     height: z.number().min(CONSTRAINTS.MIN_LAYER_HEIGHT),
-    fractionalEdgeX: z.union([z.literal('start'), z.literal('end')]),
-    fractionalEdgeY: z.union([z.literal('start'), z.literal('end')]),
+    fractionalEdgeX: fractionalEdge,
+    fractionalEdgeY: fractionalEdge,
     // Half the largest settable pitch (setGridUnitMm clamps to
     // GRID_PITCH_MM_MAX, not GRID_UNIT_MM_MAX); the command re-clamps to the
     // layout's own `drawerFrameShiftLimits`, which is half a pitch until an
@@ -302,26 +331,33 @@ const drawerUpdateSchema = z
   })
   .partial();
 
+export const drawerSetOutlineSchema = z.object({ outline: drawerOutlineSchema.nullable() });
+
+export const layoutApplyChangeSetSchema = z.object({ changeSet: changeSetSchema });
+
 /** layout.setName */
-const layoutSetNameSchema = z.object({ name: nameStr });
+export const layoutSetNameSchema = z.object({ name: nameStr });
 
 /** layout.setPrintBedSize */
-const layoutSetPrintBedSizeSchema = z.object({ size: positiveMm, depth: positiveMm.optional() });
+export const layoutSetPrintBedSizeSchema = z.object({
+  size: positiveMm,
+  depth: positiveMm.optional(),
+});
 
 /** layout.setGridUnitMm */
-const layoutSetGridUnitMmSchema = z.object({ mm: positiveMm });
+export const layoutSetGridUnitMmSchema = z.object({ mm: positiveMm });
 
 /** layout.setGridUnitMmY — `mm: null` clears the non-square Y pitch. */
-const layoutSetGridUnitMmYSchema = z.object({ mm: positiveMm.nullable() });
+export const layoutSetGridUnitMmYSchema = z.object({ mm: positiveMm.nullable() });
 
 /** layout.setMagnetAnchor */
-const layoutSetMagnetAnchorSchema = z.object({ anchor: z.enum(['edge', 'center']) });
+export const layoutSetMagnetAnchorSchema = z.object({ anchor: z.enum(['edge', 'center']) });
 
 /** layout.setLowProfileBase */
-const layoutSetLowProfileBaseSchema = z.object({ enabled: z.boolean() });
+export const layoutSetLowProfileBaseSchema = z.object({ enabled: z.boolean() });
 
 /** layout.setHeightUnitMm */
-const layoutSetHeightUnitMmSchema = z.object({ mm: positiveMm });
+export const layoutSetHeightUnitMmSchema = z.object({ mm: positiveMm });
 
 /** Baseplate params schema */
 // Max = gridUnitMm/2 (capped at 200mm) + max padding (100mm). UI derives a tighter bound per-layout.
@@ -339,16 +375,28 @@ const baseplateParamsSchema = z.object({
   magnetHoles: z.boolean(),
   magnetDiameter: z.number().min(0.5).max(20),
   magnetDepth: z.number().min(0.5).max(10),
+  magnetCrushRibs: z.boolean().optional(),
+  magnetChamfer: z.boolean().optional(),
   magnetPopOutHoles: z.boolean().optional(),
   paddingLeft: z.number().min(0).max(100),
   paddingRight: z.number().min(0).max(100),
   paddingFront: z.number().min(0).max(100),
   paddingBack: z.number().min(0).max(100),
   paddingAnchor: z.enum(['tl', 'tc', 'tr', 'ml', 'c', 'mr', 'bl', 'bc', 'br', 'custom']).optional(),
+  overTile: z.boolean().optional(),
+  overTileHalfGrid: z.boolean().optional(),
+  overTileHalfGridSolidLeftover: z.boolean().optional(),
   wholeCellsOnly: z.boolean().optional(),
   connectorNubs: z.boolean().optional(),
   invertDovetails: z.boolean().optional(),
+  preferIdenticalPieces: z.boolean().optional(),
   connectorStyle: z.enum(BASEPLATE_CONNECTOR_STYLES).optional(),
+  connectorSlotsAllEdges: z.boolean().optional(),
+  connectorFitOffset: z
+    .number()
+    .min(CONNECTOR_FIT_OFFSET_MIN)
+    .max(CONNECTOR_FIT_OFFSET_MAX)
+    .optional(),
   lightweight: z.boolean().optional(),
   solidFloor: z.boolean().optional(),
   ecoPlate: z.boolean().optional(),
@@ -356,6 +404,10 @@ const baseplateParamsSchema = z.object({
   syncWithLayout: z.boolean().optional(),
   baseplateWidth: z.number().min(CONSTRAINTS.GRID_MIN).max(CONSTRAINTS.GRID_MAX).optional(),
   baseplateDepth: z.number().min(CONSTRAINTS.GRID_MIN).max(CONSTRAINTS.GRID_MAX).optional(),
+  fractionalEdgeX: fractionalEdge.optional(),
+  fractionalEdgeY: fractionalEdge.optional(),
+  detachMargins: z.boolean().optional(),
+  detachMarginConnector: z.boolean().optional(),
   cornerRadius: cornerRadiusMm.optional(),
   cornerRadii: z
     .object({
@@ -418,13 +470,13 @@ const baseplateParamsSchema = z.object({
       crushRibs: z.boolean().optional(),
     })
     .optional(),
-});
+} satisfies Record<keyof StoredBaseplateParams, z.ZodType>);
 
 /** layout.setBaseplateParams */
-const layoutSetBaseplateParamsSchema = z.object({ params: baseplateParamsSchema });
+export const layoutSetBaseplateParamsSchema = z.object({ params: baseplateParamsSchema });
 
 /** layout.setActiveBaseplate */
-const layoutSetActiveBaseplateSchema = z.object({
+export const layoutSetActiveBaseplateSchema = z.object({
   designId: z.string().min(1).nullable(),
   params: baseplateParamsSchema,
 });
@@ -461,7 +513,7 @@ export const COMMAND_SCHEMAS: Readonly<Partial<Record<CommandType, z.ZodType>>> 
 
   // Drawer/layout commands
   'drawer.update': drawerUpdateSchema,
-  'drawer.setOutline': z.object({ outline: drawerOutlineSchema.nullable() }),
+  'drawer.setOutline': drawerSetOutlineSchema,
   'layout.setName': layoutSetNameSchema,
   'layout.setPrintBedSize': layoutSetPrintBedSizeSchema,
   'layout.setGridUnitMm': layoutSetGridUnitMmSchema,
@@ -471,7 +523,7 @@ export const COMMAND_SCHEMAS: Readonly<Partial<Record<CommandType, z.ZodType>>> 
   'layout.setHeightUnitMm': layoutSetHeightUnitMmSchema,
   'layout.setBaseplateParams': layoutSetBaseplateParamsSchema,
   'layout.setActiveBaseplate': layoutSetActiveBaseplateSchema,
-  'layout.applyChangeSet': z.object({ changeSet: changeSetSchema }),
+  'layout.applyChangeSet': layoutApplyChangeSetSchema,
 
   // Library commands
   'library.createEntry': libraryCreateEntrySchema,

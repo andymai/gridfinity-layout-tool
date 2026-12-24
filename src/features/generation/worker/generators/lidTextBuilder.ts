@@ -21,6 +21,7 @@
 import { unwrap, fuse, cut } from 'brepjs';
 import type { Shape3D, DisposalScope, ValidSolid } from 'brepjs';
 import { buildTextSolid, clipFlatPrism } from './textBuilder';
+import type { TextHostOptions } from './textBuilder';
 import { pocketCornerRadius } from './generatorConstants';
 import { LID_MIN_CORNER_RADIUS } from './lidConstants';
 import { STACK_INSET_BOT } from './lidStackGrid';
@@ -82,7 +83,7 @@ function resolveTextHostFace(inputs: LidInputs): TextHostFace {
   return {
     availW: inputs.lidOuterW - 2 * inset - 2 * cornerR,
     availD: inputs.lidOuterD - 2 * inset - 2 * cornerR,
-    // Perimeter frame (lid gotcha 7): the text centers on the physical top
+    // Perimeter frame: the text centers on the physical top
     // face, which shifts with asymmetric overhang.
     centerX: inputs.outerOffsetX,
     centerY: inputs.outerOffsetY,
@@ -91,6 +92,24 @@ function resolveTextHostFace(inputs: LidInputs): TextHostFace {
     // ≥ LID_TRAY_FLOOR).
     topZ: tray ? -inputs.tray.depthMm : 0,
     hostThickness: tray ? inputs.topThickness - inputs.tray.depthMm : inputs.topThickness,
+  };
+}
+
+/**
+ * The lid caption's box and style, or null when the lid has no caption. The
+ * caption is fitted in the reading frame and the frame is turned about the face
+ * centre, so a quarter turn plans against the swapped sides.
+ */
+export function lidTextHost(inputs: LidInputs): TextHostOptions | null {
+  const text = inputs.text;
+  if (!text) return null;
+  const { availW, availD } = resolveTextHostFace(inputs);
+  const sideways = text.rotation === 90 || text.rotation === 270;
+  return {
+    text: text.value,
+    style: text.style,
+    availW: sideways ? availD : availW,
+    availD: sideways ? availW : availD,
   };
 }
 
@@ -107,12 +126,10 @@ export function applyLidText(
   originToTag?: Map<number, number>
 ): Shape3D {
   const text = inputs.text;
-  if (!text) return body;
+  const host = lidTextHost(inputs);
+  if (!text || !host) return body;
 
-  const { availW, availD, centerX, centerY, topZ, hostThickness } = resolveTextHostFace(inputs);
-  // The caption is fitted in the reading frame and the frame is turned about
-  // the face centre, so a quarter turn plans against the swapped sides.
-  const sideways = text.rotation === 90 || text.rotation === 270;
+  const { centerX, centerY, topZ, hostThickness } = resolveTextHostFace(inputs);
 
   let depth = text.style.depth;
   if (text.style.mode === 'engrave') {
@@ -121,10 +138,10 @@ export function applyLidText(
   }
 
   const result = buildTextSolid(scope, {
-    text: text.value,
-    style: text.style,
-    availW: sideways ? availD : availW,
-    availD: sideways ? availW : availD,
+    text: host.text,
+    style: host.style,
+    availW: host.availW,
+    availD: host.availD,
     centerX,
     centerY,
     topZ,

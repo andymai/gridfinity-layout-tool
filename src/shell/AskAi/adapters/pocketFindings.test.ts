@@ -201,6 +201,25 @@ describe('pocketFindings', () => {
     expect(overlap).toMatchObject({ count: 4, mm: 5 });
   });
 
+  it('gives the same findings with and without the members', () => {
+    const live = design([
+      pocket('a', 10, 10, { label: 'M4', labelMode: 'socket', textAnchor: 'center' }),
+      pocket('b', 28, 10),
+      pocket('c', 60, 10, { cutDepth: 500 }),
+      pocket('d', 10_000, 10),
+    ]);
+    const params = {
+      ...live,
+      cutoutConfig: {
+        ...live.cutoutConfig,
+        spacing: { keepApart: true, gapMm: 1, measureFrom: 'feature' as const },
+      },
+    };
+    const findings = pocketFindings(params);
+    expect(findings.length).toBeGreaterThan(2);
+    expect(findings).toEqual(pocketFindingMembers(params).map((one) => one.finding));
+  });
+
   it("words each kind of the editor's checks once, with a count, the worst mm and the names", () => {
     const params = design([
       pocket('a', 10, 10, { label: 'Pliers' }),
@@ -238,6 +257,21 @@ describe('pocketFindings', () => {
       expect.objectContaining({ code: 'pocketCutShort', names: ['deep'] })
     );
     expect(JSON.stringify(findings)).not.toContain('gone');
+  });
+
+  it('names the label sockets that the board skips, as its plan does', () => {
+    const params = design([
+      pocket('a', 10, 10, { label: 'M4', labelMode: 'socket', textAnchor: 'center' }),
+      pocket('b', 60, 10, { label: 'M5', labelMode: 'socket' }),
+    ]);
+    const skipped = pocketFindings(params).find((f) => f.code === 'pocketSocketSkipped');
+    expect(skipped).toEqual({
+      code: 'pocketSocketSkipped',
+      severity: 'warning',
+      count: 1,
+      names: ['M4'],
+    });
+    expect(checkFinding.safeParse(skipped).success).toBe(true);
   });
 
   it('finds no shortfall on a cut through a socketed base', () => {

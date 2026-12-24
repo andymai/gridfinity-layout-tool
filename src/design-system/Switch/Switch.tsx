@@ -24,7 +24,7 @@ const trackVariants = cva(
 );
 
 const thumbVariants = cva(
-  ['inline-block', 'rounded-full', 'bg-white', 'shadow', 'transition-transform duration-200'],
+  ['inline-block', 'rounded-full', 'shadow', 'transition-transform duration-200'],
   {
     variants: {
       size: {
@@ -33,8 +33,8 @@ const thumbVariants = cva(
         lg: 'h-5 w-5',
       },
       checked: {
-        true: '',
-        false: 'translate-x-0.5',
+        true: 'bg-accent-knob',
+        false: 'bg-white translate-x-0.5',
       },
     },
     compoundVariants: [

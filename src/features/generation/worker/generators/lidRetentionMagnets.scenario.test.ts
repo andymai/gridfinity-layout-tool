@@ -419,8 +419,9 @@ describe('magnet seat gap survives every knob that moves the lid in Z', () => {
     const { retentionSeatPlanes } = await import('./retentionMagnetGeometry');
     const { LID_MAGNET_SEAT_GAP } = await import('./lidConstants');
     const { deriveDimensions } = await import('./pipeline/context');
-    const { checkLidCompatibility, hasLidBlocker, resolveLidMateRelief } =
-      await import('@/shared/types/bin');
+    const { resolveLidMateRelief } = await import('@/shared/types/bin');
+    const { checkLidCompatibility, hasLidBlocker } =
+      await import('@/shared/utils/lidCompatibility');
 
     const params = makeParams({ attachment: 'magnetic', ...lid }, extra);
     const dim = deriveDimensions(params, true);

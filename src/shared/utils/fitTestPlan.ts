@@ -9,7 +9,7 @@
  * so they all read this instead.
  *
  * The band's absolute Z is deliberately NOT here: the worker derives it from
- * `deriveDimensions` rather than restating the height chain (gotcha #14). This
+ * `deriveDimensions` rather than restating the height chain. This
  * plan answers how THICK the card is and what is in it, never where the bin's
  * fill surface sits.
  */
@@ -24,12 +24,14 @@ import {
 import { regularPolygonPoints } from '@/shared/utils/cutoutPolygon';
 import { trapezoidBox, trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
-import { deeperDepth, sideBShare } from '@/shared/utils/cutoutSplit';
+import { deeperDepth, effectiveSplit, sideBShare, splitSides } from '@/shared/utils/cutoutSplit';
 import { pathCutoutCut } from '@/shared/utils/pathCutoutOutline';
+import { plateCoreShare } from '@/shared/printSettings/filament';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
 import { countFilled, isPartialMask } from '@/shared/utils/cellMask';
-import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
+import { polygonArea } from '@/shared/utils/polygon';
 
 /** One layer. A chamfered design's floor sits higher, see {@link fitTestThicknessRangeMm}. */
 export const FIT_TEST_MIN_THICKNESS_MM = 0.2;
@@ -99,7 +101,7 @@ export function defaultFitTestThicknessMm(params: BinParams): number {
  * actually offers below the fill surface. The editor lets `cutDepth` reach
  * the full `wallHeight`, and the builder clamps such a pocket to the solid
  * surface; a card sliced past that plane reaches into the Gridfinity socket,
- * whose feet are separate islands (CLAUDE.md gotcha #10) — an underside of
+ * whose feet are separate islands — an underside of
  * stubs that will not lie flat, with the stamp cut into mostly air.
  */
 export function fitTestThicknessRangeMm(params: BinParams): { min: number; max: number } {
@@ -486,7 +488,7 @@ export interface FitTestSplitPlan {
  * nominal figure calls an oversize card whole: the worker then measures the real
  * bounds, decides it does not fit, and re-runs this same plan — which hands back
  * one piece anyway. The dialog stays silent too, because it reads this plan.
- * Gotcha #8: anything bounding material by the extent has to widen by the
+ * Anything bounding material by the extent has to widen by the
  * overhang.
  */
 export function fitTestFootprintMm(params: BinParams): { width: number; depth: number } {
@@ -578,20 +580,8 @@ export function planFitTestSplit(
   };
 }
 
-/** Shoelace area of a closed polygon, sign-independent. */
-function polygonArea(points: readonly { readonly x: number; readonly y: number }[]): number {
-  if (points.length < 3) return 0;
-  let twice = 0;
-  for (let i = 0; i < points.length; i++) {
-    const a = points[i];
-    const b = points[(i + 1) % points.length];
-    twice += a.x * b.y - b.x * a.y;
-  }
-  return Math.abs(twice) / 2;
-}
-
 /** Area (mm²) a cutout's opening removes from the card's top face. */
-function openingAreaMm2(cutout: Cutout): number {
+export function openingAreaMm2(cutout: Cutout): number {
   // Clearance only: the chamfer's flare reaches its full width exactly at the
   // rim, so charging the flared area for the whole depth would overstate the
   // displaced volume by the flare times nearly the full cut.
@@ -686,14 +676,38 @@ export function openingPerimeterMm(cutout: Cutout): number {
  * disagree about how much a pocket takes out.
  */
 export function cutoutDisplacementMm3(params: BinParams, maxDepthMm = Infinity): number {
+  return sumOverCutouts(
+    params,
+    (cutout) => openingAreaMm2(cutout) * meanOverSides(cutout, maxDepthMm, (depthMm) => depthMm)
+  );
+}
+
+/** The walls of the same pockets, which a slicer prints as walls. */
+export function cutoutWallAreaMm2(params: BinParams, maxDepthMm: number): number {
   return sumOverCutouts(params, (cutout) => {
-    const shareB = sideBShare(cutout);
-    const depthB = cutout.split?.cutDepth ?? 0;
-    return (
-      openingAreaMm2(cutout) *
-      ((1 - shareB) * Math.min(cutout.cutDepth, maxDepthMm) + shareB * Math.min(depthB, maxDepthMm))
-    );
+    const rim = openingPerimeterMm(cutout);
+    const depth = Math.min(cutout.cutDepth, maxDepthMm);
+    const split = effectiveSplit(cutout);
+    const sides = split && splitSides(cutout, split);
+    if (!split || !sides || typeof sides === 'string') return rim * depth;
+    const depthB = Math.min(split.cutDepth, maxDepthMm);
+    const [from, to] = sides.ends;
+    const step = Math.hypot(to.x - from.x, to.y - from.y);
+    const rimA = polygonPerimeter(sides.a) - step;
+    const rimB = polygonPerimeter(sides.b) - step;
+    return (rim * (rimA * depth + rimB * depthB)) / (rimA + rimB) + step * Math.abs(depth - depthB);
   });
+}
+
+/** The mean over an opening's area of what `valueOf` makes of its depth. */
+function meanOverSides(
+  cutout: Cutout,
+  maxDepthMm: number,
+  valueOf: (depthMm: number) => number
+): number {
+  const at = (depthMm: number): number => valueOf(Math.min(depthMm, maxDepthMm));
+  const shareB = sideBShare(cutout);
+  return (1 - shareB) * at(cutout.cutDepth) + shareB * at(cutout.split?.cutDepth ?? 0);
 }
 
 /**
@@ -706,9 +720,16 @@ export function cutoutDisplacementMm3(params: BinParams, maxDepthMm = Infinity):
  * the honest bound for those; only `union` accumulates.
  */
 export function sumOverCutouts(params: BinParams, valueOf: (cutout: Cutout) => number): number {
+  return sumOverCutoutList(fitTestCutouts(params), valueOf);
+}
+
+export function sumOverCutoutList(
+  cutouts: readonly Cutout[],
+  valueOf: (cutout: Cutout) => number
+): number {
   let total = 0;
   const groups = new Map<string, number>();
-  for (const cutout of fitTestCutouts(params)) {
+  for (const cutout of cutouts) {
     const value = valueOf(cutout);
     if (cutout.groupId === null || (cutout.groupOp ?? 'union') === 'union') {
       total += value;
@@ -727,9 +748,14 @@ export function sumOverCutouts(params: BinParams, valueOf: (cutout: Cutout) => n
  * and has no way to describe a slice, so the card needs its own term: the band
  * as a slab, less each opening's displacement within it. Not trusted on the
  * strength of the arithmetic — `fitTestSlice.scenario.test.ts` checks it
- * against `meshVolume` of real generated cards (gotcha #21).
+ * against `meshVolume` of real generated cards.
  */
 export function estimateFitTestVolumeMm3(params: BinParams, thicknessMm: number): number {
+  const slab = slabAreaMm2(params) * thicknessMm;
+  return Math.max(0, slab - cutoutDisplacementMm3(params, thicknessMm));
+}
+
+function slabAreaMm2(params: BinParams): number {
   const { width, depth } = fitTestFootprintMm(params);
   const r = GRIDFINITY_SPEC.BOX_CORNER_RADIUS;
   let slabArea = width * depth - (4 - Math.PI) * r * r;
@@ -742,7 +768,27 @@ export function estimateFitTestVolumeMm3(params: BinParams, thicknessMm: number)
     if (cells > 0) slabArea *= countFilled(params.cellMask) / cells;
   }
 
-  return Math.max(0, slabArea * thicknessMm - cutoutDisplacementMm3(params, thicknessMm));
+  return slabArea;
+}
+
+/** What the shells of the card leave to the infill. A thin floor under a pocket is all shell. */
+export function fitTestCoreMm3(params: BinParams, thicknessMm: number, sideMm: number): number {
+  const heightIn = (plateMm: number): number => plateMm * plateCoreShare(plateMm);
+  const height = heightIn(thicknessMm);
+  const pockets = sumOverCutouts(
+    params,
+    (cutout) =>
+      openingAreaMm2(cutout) *
+      meanOverSides(cutout, thicknessMm, (depthMm) => height - heightIn(thicknessMm - depthMm))
+  );
+  const walls = fitTestWallAreaMm2(params, thicknessMm) * sideMm * plateCoreShare(thicknessMm);
+  return Math.max(0, slabAreaMm2(params) * height - pockets - walls);
+}
+
+/** The sides of the card and of its openings, which a slicer prints as walls. */
+export function fitTestWallAreaMm2(params: BinParams, thicknessMm: number): number {
+  const { width, depth } = fitTestFootprintMm(params);
+  return 2 * (width + depth) * thicknessMm + cutoutWallAreaMm2(params, thicknessMm);
 }
 
 /** What the underside stamp needs beyond the params: the design's name, which

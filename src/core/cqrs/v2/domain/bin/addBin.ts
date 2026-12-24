@@ -3,9 +3,8 @@
  * the full Bin in the event so apply() is a deterministic push.
  */
 
-import { z } from 'zod';
 import { ok, err } from '@/core/result';
-import { generateBinId, STAGING_ID, CONSTRAINTS } from '@/core/constants';
+import { generateBinId, STAGING_ID } from '@/core/constants';
 import { canPlaceBin } from '@/shared/utils/validation';
 import { sanitizeBinItems } from '@/shared/utils/binItems';
 import { toPlacementError, validationInvalidLayer } from '@/core/result';
@@ -18,33 +17,16 @@ import {
   heightUnits,
 } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-import { binItemsSchema } from '../../../validation/binItems';
-import { slantSchema } from '../../../validation/slant';
-
-const payloadSchema = z.object({
-  layerId: z.string().min(1),
-  x: z.number().min(0),
-  y: z.number().min(0),
-  width: z.number().gt(0).max(CONSTRAINTS.GRID_MAX),
-  depth: z.number().gt(0).max(CONSTRAINTS.GRID_MAX),
-  height: z.number().min(CONSTRAINTS.MIN_BIN_HEIGHT),
-  clearanceHeight: z.number().min(0).optional(),
-  category: z.string().min(1),
-  label: z.string().max(CONSTRAINTS.LABEL_MAX_LENGTH),
-  notes: z.string().max(CONSTRAINTS.NOTES_MAX_LENGTH),
-  customProperties: z.record(z.string(), z.string()).optional(),
-  items: binItemsSchema.optional(),
-  linkedDesignId: z.string().optional(),
-  pairId: z.string().min(1).optional(),
-  pairRole: z.enum(['block', 'rest']).optional(),
-  slant: slantSchema.optional(),
-});
+import { binAddSchema } from '@/core/cqrs/validation/schemas';
+import { wellFormedCellMask } from '@/shared/utils/binShape';
+import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
+import { linkedCellMask } from '@/shared/utils/linkedDesignFacts';
 
 export const addBin = defineCommand({
   type: 'bin.add',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: binAddSchema,
   emitted: 'bin.added',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },
@@ -65,32 +47,20 @@ export const addBin = defineCommand({
       payload.clearanceHeight !== undefined ? heightUnits(payload.clearanceHeight) : undefined;
     const linkedDesignId =
       payload.linkedDesignId !== undefined ? toDesignId(payload.linkedDesignId) : undefined;
+    // A link takes the design's shape, which only frees cells of the rectangle.
+    const link = { linkedDesignId, pairRole: payload.pairRole };
+    const cellMask = wellFormedCellMask(
+      payload.cellMask === undefined && sizedByLinkedDesign(link)
+        ? linkedCellMask(link.linkedDesignId)
+        : payload.cellMask
+    );
 
-    if (layerId !== STAGING_ID) {
-      const layer = ctx.aggregate.layers.find((l) => l.id === layerId);
-      if (!layer) {
-        return err(validationInvalidLayer(layerId));
-      }
-
-      const rect = { x, y, width, depth };
-      const validationResult = canPlaceBin(
-        { ...rect, height, clearanceHeight, linkedDesignId, slant: payload.slant },
-        layerId,
-        ctx.aggregate
-      );
-      if (!validationResult.valid) {
-        return err(toPlacementError(validationResult.reason, rect));
-      }
-    }
-
-    // Generate the BinId only after validation passes so rejected commands
-    // don't burn an id.
-    const { items: rawItems, ...fields } = payload;
+    const { items: rawItems, cellMask: _rawMask, ...fields } = payload;
     const items = sanitizeBinItems(rawItems);
-    const bin: Bin = {
+    const placed: Omit<Bin, 'id'> = {
       ...fields,
       ...(items ? { items } : {}),
-      id: generateBinId(),
+      ...(cellMask ? { cellMask } : {}),
       layerId,
       category,
       x,
@@ -101,6 +71,22 @@ export const addBin = defineCommand({
       clearanceHeight,
       linkedDesignId,
     };
+
+    if (layerId !== STAGING_ID) {
+      const layer = ctx.aggregate.layers.find((l) => l.id === layerId);
+      if (!layer) {
+        return err(validationInvalidLayer(layerId));
+      }
+
+      const validationResult = canPlaceBin(placed, layerId, ctx.aggregate);
+      if (!validationResult.valid) {
+        return err(toPlacementError(validationResult.reason, { x, y, width, depth }));
+      }
+    }
+
+    // Generate the BinId only after validation passes so rejected commands
+    // don't burn an id.
+    const bin: Bin = { ...placed, id: generateBinId() };
 
     return ok({
       value: bin.id,

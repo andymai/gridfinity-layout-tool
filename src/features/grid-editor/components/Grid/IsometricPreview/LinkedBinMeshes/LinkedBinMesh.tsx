@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import type { BinRenderData } from '@/shared/hooks/useExplodedLayerView';
 import type { DesignGeometryEntry } from './useDesignGeometries';
-import { placementTurnRadians } from './placement';
+import { designMeshTransform } from './placement';
 
 interface LinkedBinMeshProps {
   binData: BinRenderData;
   entry: DesignGeometryEntry;
-  /** Layout grid unit in mm — scales the mm-space design mesh to grid units. */
+  /** The layout's pitches in mm — scale the mm-space design mesh to grid units. */
   gridUnitMm: number;
+  gridUnitMmY: number;
   isSelected?: boolean;
 }
 
@@ -23,6 +24,7 @@ export const LinkedBinMesh = memo(function LinkedBinMesh({
   binData,
   entry,
   gridUnitMm,
+  gridUnitMmY,
   isSelected = false,
 }: LinkedBinMeshProps) {
   const materialRef = useRef<THREE.MeshStandardMaterial>(null);
@@ -36,20 +38,16 @@ export const LinkedBinMesh = memo(function LinkedBinMesh({
   });
 
   const { bin } = binData;
-  const scale = 1 / gridUnitMm;
   const isRest = bin.pairRole === 'rest' && entry.rest !== undefined;
-  // Rest mesh extents carry the 0.5mm body clearance; snap to the half-unit
-  // grid or the rotation comparison (epsilon 1e-6) can never match.
-  const toHalfUnits = (mm: number): number => Math.round((mm / gridUnitMm) * 2) / 2;
-  const designW = isRest ? toHalfUnits(entry.rest.widthMm) : entry.width;
-  const designD = isRest ? toHalfUnits(entry.rest.depthMm) : entry.depth;
+  const design = isRest ? entry.rest : entry;
+  const { turn, scale } = designMeshTransform(bin, design, gridUnitMm, gridUnitMmY);
   const geometry = isRest ? entry.rest.geometry : entry.geometry;
 
   return (
     <group
       position={[binData.x + bin.width / 2, binData.y + bin.depth / 2, binData.z]}
-      rotation={[0, 0, placementTurnRadians(bin, designW, designD)]}
-      scale={[scale, scale, scale]}
+      rotation={[0, 0, turn]}
+      scale={scale}
     >
       <mesh geometry={geometry}>
         <meshStandardMaterial

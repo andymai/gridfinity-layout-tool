@@ -16,6 +16,8 @@ export const PROPOSE_APPEARANCE_CHANGES = 'propose_appearance_changes';
 export {
   ACCENT_COLORS,
   APPEARANCE_SETTINGS,
+  CATALOG_PLACES,
+  HALF_GRID_SETTING,
   LABS_SETTINGS,
   SETTINGS_CATALOG,
   SETTINGS_TABS,
@@ -32,7 +34,9 @@ export {
 } from '@/shared/schema/settingsCatalog';
 export type {
   AppearanceSetting,
+  CatalogPlace,
   CatalogValues,
+  HalfGridSetting,
   LabsSetting,
   PreviewableSetting,
   SettingsCatalogEntry,
@@ -109,7 +113,7 @@ export type ProposeAppearanceChangesData = z.infer<typeof proposeAppearanceChang
 export const APPEARANCE_CHANGES_DECLINED =
   'The reader chose not to apply these appearance changes, so the settings did not change. Do not propose them again in this answer.';
 export const APPEARANCE_CHANGES_UNAVAILABLE =
-  'The app could not prepare these settings changes. Nothing changed. Tell the reader where to set them: Settings, on the General, Appearance, Accessibility, Print & material, STL search or Labs tab, or on the Defaults tab for what a new layout starts from.';
+  "The app could not prepare these settings changes. Nothing changed. Tell the reader where to set them: Settings, on the General, Appearance, Accessibility, Print & material or Labs tab, or on the Defaults tab for what a new layout starts from. Half-grid mode is a switch in the layout editor's sidebar.";
 
 export function formatProposeAppearanceChanges(
   data: ProposeAppearanceChangesData,

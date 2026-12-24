@@ -29,14 +29,21 @@
  */
 
 import { GRIDFINITY_SPEC } from '@/shared/printSettings';
-import type { SlideConfig } from '@/shared/types/bin';
+import { isNestingBase, isSocketlessBase } from '@/shared/types/bin';
+import type { BinParams, PullTabOuterWall, SlideConfig } from '@/shared/types/bin';
+import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
+import { builtTaperInsetAt, resolveOverhang, type ResolvedTaper } from '@/shared/utils/overhang';
+import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
+import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
+import { resolveTrayRoom, type TrayRoom } from '@/shared/utils/trayRoom';
 
 // Mirrors `generatorConstants`, which lives in the generation feature and so
 // cannot be imported here. This module is shared precisely so the panel can
 // answer "why did nothing appear?" from the SAME resolver the worker builds
 // from — the alternative is a second, drifting copy of the rules.
 const LIP_HEIGHT = GRIDFINITY_SPEC.LIP_HEIGHT;
-const LIP_TAPER_WIDTH = GRIDFINITY_SPEC.LIP_SMALL_TAPER + GRIDFINITY_SPEC.LIP_BIG_TAPER;
+const LIP_SMALL_TAPER = GRIDFINITY_SPEC.LIP_SMALL_TAPER;
+const LIP_TAPER_WIDTH = LIP_SMALL_TAPER + GRIDFINITY_SPEC.LIP_BIG_TAPER;
 const BOX_CORNER_RADIUS = GRIDFINITY_SPEC.BOX_CORNER_RADIUS;
 
 /**
@@ -128,6 +135,56 @@ export function shelfSection(
   };
 }
 
+/**
+ * How far a `rim` shelf's underside falls from its tip to the inner wall face,
+ * which it meets above `lowest`.
+ */
+function rimShelfDrop(reach: number, tipBottom: number, lowest: number): number {
+  return Math.min(reach + RAIL_FUSION_MARGIN_MM, tipBottom - lowest - RAIL_FUSION_MARGIN_MM);
+}
+
+/**
+ * A `rim` track: a shelf across the wall and out over the opening, with its
+ * guide standing on it over the wall. One section, because a guide that meets
+ * its shelf along an edge is a shell of its own, which `keepOuterShell` drops
+ * from an export while the preview still draws it.
+ *
+ * The underside rises from the chamfer's foot at the inner face to just under
+ * the rim at the outer one, because a tapered wall falls away below the rim.
+ * On a short bin the foot stops above the body's underside, where the socket
+ * begins. The chamfer then keeps its angle and ends in the floor slab, or,
+ * where no floor reaches up to it, flattens so that it still ends at the wall.
+ */
+function rimTrackSection(
+  ends: { readonly xMin: number; readonly xMax: number },
+  wallY: { readonly outer: number; readonly inner: number },
+  inward: -1 | 1,
+  slide: Pick<SlideConfig, 'railProtrusionMm' | 'railThicknessMm'>,
+  shelfTop: number,
+  { floorMm, floorCutMm }: Pick<SlideGeometryInput, 'floorMm' | 'floorCutMm'>
+): SlideRailSection {
+  const { railProtrusionMm: reach, railThicknessMm: thickness } = slide;
+  const tipY = wallY.inner + inward * reach;
+  const tipBottom = shelfTop - thickness;
+  const drop = rimShelfDrop(reach, tipBottom, floorCutMm);
+  const foot = tipBottom - drop;
+  const run = (reach * drop) / (reach + RAIL_FUSION_MARGIN_MM);
+  const endsInFloor = foot < floorMm && reach - run > MIN_SECTION_EDGE_MM;
+  return {
+    ...ends,
+    section: [
+      [wallY.outer, shelfTop + thickness],
+      [wallY.inner, shelfTop + thickness],
+      [wallY.inner, shelfTop],
+      [tipY, shelfTop],
+      [tipY, tipBottom],
+      ...(endsInFloor ? ([[tipY - inward * run, foot]] as const) : []),
+      [wallY.inner, foot],
+      [wallY.outer, tipBottom - RAIL_FUSION_MARGIN_MM],
+    ],
+  };
+}
+
 export interface SlideGeometry {
   /** Rail sections swept along X. Empty when the config produces no rail. */
   readonly rails: readonly SlideRailSection[];
@@ -151,8 +208,15 @@ export type SlideRejection =
   | 'disabled'
   | 'bin-too-shallow'
   | 'bin-too-narrow'
+  | 'tray-too-wide'
+  /** A divider reaches up into the tray's place. */
+  | 'tray-meets-divider'
   | 'tray-too-thin'
   | 'rail-below-floor'
+  /** A `rim` track has no drop to reduce: only a taller bin makes room for it. */
+  | 'rim-too-low'
+  /** A tapered wall stands in so far at the rails that they or the tray miss it. */
+  | 'wall-tapers'
   | 'no-bearing'
   /** Slotted bins carry divider slots on the very walls the rail runs along. */
   | 'slot-conflict'
@@ -169,9 +233,19 @@ export interface SlideGeometryInput {
   readonly isPolygon?: boolean;
   readonly innerW: number;
   readonly innerD: number;
-  readonly outerW: number;
-  readonly outerD: number;
   readonly wallThickness: number;
+  /** How much a pull tab thickens each wall, toward the cavity. */
+  readonly thickenedMm: Readonly<Record<PullTabOuterWall, number>>;
+  /** Top of the floor slab, or 0 where the cavity opens into the feet. */
+  readonly floorMm: number;
+  /** Up to here a nesting base is cut open below the cavity, after the rails are in. 0 elsewhere. */
+  readonly floorCutMm: number;
+  /**
+   * Beside an `interior` tray, at the height where it rests. Null without such a
+   * tray: on a large grid this takes too long to work out on every edit.
+   */
+  readonly trayRoom: TrayRoom | null;
+  readonly taper: ResolvedTaper | null;
   readonly wallHeight: number;
   readonly collarHeight: number;
   readonly hasLip: boolean;
@@ -196,6 +270,12 @@ const MIN_TRAY_INTERIOR_MM = 2;
  * finished lip peak, which `base.lipTip` can lower by more than this.
  */
 const RAIL_FUSION_MARGIN_MM = 0.5;
+
+/** OCCT rejects a section whose neighbouring points coincide. */
+const MIN_SECTION_EDGE_MM = 0.01;
+
+/** The flattest underside that prints without support, as reach over drop. */
+const MAX_REACH_PER_DROP = 1.5;
 
 /**
  * End stops on a `rim` track, so the tray cannot run off the end.
@@ -234,6 +314,10 @@ export function interiorRailCeiling(wallHeight: number, hasLip: boolean): number
   return hasLip ? wallHeight - LIP_TAPER_WIDTH : wallHeight;
 }
 
+function interiorRailTop(slide: SlideConfig, wallHeight: number, hasLip: boolean): number {
+  return Math.min(interiorRailCeiling(wallHeight, hasLip), wallHeight - slide.railDropMm);
+}
+
 /** Z the `rim` track stands on: the wall top, or the lip's top when there is one. */
 export function rimTrackBaseZ(wallHeight: number, collarHeight: number, hasLip: boolean): number {
   return wallHeight + collarHeight + (hasLip ? LIP_HEIGHT : 0);
@@ -247,35 +331,40 @@ export function rimTrackBaseZ(wallHeight: number, collarHeight: number, hasLip: 
  * twice is how a keep-out drifts off the thing it is protecting.
  */
 export function slideInputFromDims(
-  params: {
-    slide: SlideConfig;
-    wallThickness: number;
-    cellMask?: unknown;
-  },
+  params: BinParams,
   dim: {
     innerW: number;
     innerD: number;
-    outerW: number;
-    outerD: number;
     wallHeight: number;
     collarHeight: number;
     hasLip: boolean;
     gridUnitMmX: number;
-    isSlotted: boolean;
-    solid: boolean;
   },
   isPolygon: boolean
 ): SlideGeometryInput {
+  const floorMm = isLiteFloorOpen(params) ? 0 : resolveBinFloorMm(params);
+  const restZ = interiorRailTop(params.slide, dim.wallHeight, dim.hasLip);
   return {
     slide: params.slide,
-    isSlotted: dim.isSlotted,
-    isSolid: dim.solid,
+    isSlotted: isSlottedBody(params),
+    isSolid:
+      params.base.solid || (params.base.tile === true && !isSocketlessBase(params.base.style)),
     isPolygon,
     innerW: dim.innerW,
     innerD: dim.innerD,
-    outerW: dim.outerW,
-    outerD: dim.outerD,
     wallThickness: params.wallThickness,
+    thickenedMm: pullTabWallInset(params),
+    floorMm,
+    floorCutMm: isNestingBase(params.base) ? floorMm : 0,
+    trayRoom:
+      params.slide.enabled && params.slide.railMount === 'interior'
+        ? resolveTrayRoom(
+            params,
+            { ...dim, interiorHeight: dim.wallHeight - (dim.hasLip ? LIP_SMALL_TAPER : 0) },
+            { restZ, topZ: restZ + params.slide.trayDepthMm }
+          )
+        : null,
+    taper: resolveOverhang(params.overhang).taper,
     wallHeight: dim.wallHeight,
     collarHeight: dim.collarHeight,
     hasLip: dim.hasLip,
@@ -283,8 +372,58 @@ export function slideInputFromDims(
   };
 }
 
+type TaperSide = 'front' | 'back' | 'left' | 'right';
+
+/** How far the furthest of these walls stands in at height `z`. */
+function wallStandsIn(input: SlideGeometryInput, z: number, sides: readonly TaperSide[]): number {
+  const { taper, wallHeight, collarHeight, wallThickness } = input;
+  if (!taper) return 0;
+  const height = wallHeight + collarHeight;
+  return Math.max(
+    ...sides.map((side) => builtTaperInsetAt(taper, taper[side], z, height, wallThickness))
+  );
+}
+
+/** True when a shelf that ends at height `foot` still ends inside every wall it meets. */
+function shelfMeetsWalls(input: SlideGeometryInput, foot: number): boolean {
+  const sides = ['front', 'back', 'left', 'right'] as const;
+  return wallStandsIn(input, foot, sides) <= input.wallThickness / 2;
+}
+
+/** What an interior tray in the middle of the cavity meets beside it, if anything. */
+function besideTray(
+  input: SlideGeometryInput,
+  trayWidth: number,
+  restZ: number
+): 'tray-too-wide' | 'tray-meets-divider' | null {
+  if (!input.trayRoom) return null;
+  const { dividers, wallCornerMm, dividerCornerMm, cornerBehindDividerMm } = input.trayRoom;
+  const before = input.slide.clearanceMm - wallStandsIn(input, restZ, ['front', 'back']);
+  const clears = (beside: number, corner: number): boolean =>
+    beside >= 0 &&
+    (beside >= corner ||
+      before >= corner ||
+      Math.hypot(corner - beside, corner - before) <= corner);
+
+  const nearest = {
+    left: dividers.filter((d) => d.from < 0).map((d) => -d.to),
+    right: dividers.filter((d) => d.to > 0).map((d) => d.from),
+  };
+  for (const side of ['left', 'right'] as const) {
+    const wall = input.innerW / 2 - wallStandsIn(input, restZ, [side]);
+    const divider = Math.min(...nearest[side]);
+    if (divider < wall) {
+      if (!clears(divider - trayWidth / 2, dividerCornerMm)) return 'tray-meets-divider';
+      if (!clears(wall - trayWidth / 2, cornerBehindDividerMm)) return 'tray-too-wide';
+    } else if (!clears(wall - trayWidth / 2, wallCornerMm)) {
+      return 'tray-too-wide';
+    }
+  }
+  return null;
+}
+
 export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
-  const { slide, innerW, innerD, outerD, wallThickness, wallHeight } = input;
+  const { slide, innerW, innerD, wallThickness, wallHeight } = input;
   const none = (rejection: SlideRejection): SlideGeometry => ({
     rails: [],
     tray: null,
@@ -321,14 +460,17 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
   if (trayWidth - 2 * slide.trayWallMm <= MIN_TRAY_INTERIOR_MM) return none('tray-too-thin');
 
   if (slide.railMount === 'interior') {
-    const ceiling = interiorRailCeiling(wallHeight, input.hasLip);
-    const railTop = Math.min(ceiling, wallHeight - slide.railDropMm);
+    const railTop = interiorRailTop(slide, wallHeight, input.hasLip);
     // The gusset's 45deg underside runs `protrusion` back to the wall, so the
     // rail reaches this far down where it meets the wall.
     const railBottom = railTop - thickness - protrusion;
     // The rail must stand clear of the floor slab, or it is a solid block
     // filling the cavity rather than a ledge.
-    if (railBottom <= wallThickness) return none('rail-below-floor');
+    if (railBottom <= (input.floorMm || wallThickness)) return none('rail-below-floor');
+    const trayMeetsWall = wallStandsIn(input, railTop, ['front', 'back']) > clearance;
+    if (trayMeetsWall || !shelfMeetsWalls(input, railBottom)) return none('wall-tapers');
+    const met = besideTray(input, trayWidth, railTop);
+    if (met) return none(met);
 
     // Tray runs BETWEEN the front and back walls, riding on the ledges.
     const trayDepth = innerD - 2 * clearance;
@@ -365,49 +507,38 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
   // Keep the bars on the straight part of the wall: the footprint's corners are
   // arcs of BOX_CORNER_RADIUS, and a bar run into them would hang off the
   // silhouette. The gap is also what lets a neighbour's rail pick the track up.
-  const xEnd = input.outerW / 2 - BOX_CORNER_RADIUS;
-  if (xEnd <= 0) return none('bin-too-narrow');
+  const { front, back, left, right } = input.thickenedMm;
+  const endInset = BOX_CORNER_RADIUS - wallThickness;
+  const ends = { xMin: endInset - innerW / 2 - left, xMax: innerW / 2 + right - endInset };
+  const { xMin, xMax } = ends;
+  if (xMax <= xMin) return none('bin-too-narrow');
 
   const innerHalf = innerD / 2;
+  const outerHalf = innerHalf + wallThickness;
   const shelfInnerY = innerHalf - protrusion;
   if (shelfInnerY <= 0) return none('bin-too-shallow');
 
   const shelfTop = baseZ + thickness;
+  const drop = rimShelfDrop(protrusion, shelfTop - thickness, input.floorCutMm);
+  const foot = shelfTop - thickness - drop;
+  if (drop <= 0 || (foot >= input.floorMm && protrusion > MAX_REACH_PER_DROP * drop)) {
+    return none('rim-too-low');
+  }
+  if (!shelfMeetsWalls(input, foot)) return none('wall-tapers');
+
   const trayDepth = innerD - 2 * clearance;
   if (trayDepth - 2 * slide.trayWallMm <= MIN_TRAY_INTERIOR_MM) return none('bin-too-shallow');
 
+  const track = (outer: number, inner: number, inward: -1 | 1): SlideRailSection =>
+    rimTrackSection(ends, { outer, inner }, inward, slide, shelfTop, input);
   const rails: SlideRailSection[] = [
-    // Shelves reach inward over the opening, chamfered back to the wall, and
-    // sink into the lip so they weld (see RAIL_FUSION_MARGIN_MM).
-    shelfSection(
-      -xEnd,
-      xEnd,
-      -innerHalf,
-      1,
-      protrusion,
-      shelfTop,
-      thickness,
-      RAIL_FUSION_MARGIN_MM
-    ),
-    shelfSection(
-      -xEnd,
-      xEnd,
-      innerHalf,
-      -1,
-      protrusion,
-      shelfTop,
-      thickness,
-      RAIL_FUSION_MARGIN_MM
-    ),
-    // Guides stand on the wall band only, so they never overhang the opening
-    // and the tray's edge runs against their inner faces.
-    boxSection(-xEnd, xEnd, -outerD / 2, -innerHalf, shelfTop, shelfTop + thickness),
-    boxSection(-xEnd, xEnd, innerHalf, outerD / 2, shelfTop, shelfTop + thickness),
+    track(-outerHalf - front, -innerHalf, 1),
+    track(outerHalf + back, innerHalf, -1),
   ];
 
   // End stops sit ON the shelf at both extremities, inside the guides, so they
   // meet the tray's floor edge rather than its wall.
-  const stopLen = Math.min(END_STOP_LENGTH_MM, xEnd);
+  const stopLen = Math.min(END_STOP_LENGTH_MM, (xMax - xMin) / 2);
   for (const sign of [-1, 1] as const) {
     for (const side of [-1, 1] as const) {
       // Inset from the very end: three solids terminating on one plane makes a
@@ -415,8 +546,8 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
       // with the end has nothing for the tray to seat against anyway.
       rails.push(
         boxSection(
-          sign < 0 ? -xEnd + END_STOP_BITE_MM : xEnd - END_STOP_BITE_MM - stopLen,
-          sign < 0 ? -xEnd + END_STOP_BITE_MM + stopLen : xEnd - END_STOP_BITE_MM,
+          sign < 0 ? xMin + END_STOP_BITE_MM : xMax - END_STOP_BITE_MM - stopLen,
+          sign < 0 ? xMin + END_STOP_BITE_MM + stopLen : xMax - END_STOP_BITE_MM,
           // Kept strictly on the shelf's EXPOSED top (inboard of the guide) so
           // each stop interpenetrates exactly one solid. Reaching the guide as
           // well makes a three-way junction the fuse leaves non-manifold.
@@ -446,10 +577,10 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
  * The band a wall pattern must keep clear so the rail survives.
  *
  * The pipeline fuses before it pattern-cuts, so a hex pattern carves straight
- * through an already-fused rail and the feature silently ceases to exist. This
- * is the gotcha-5 rule (any feature living on a wall needs a matching keep-out)
- * applied to the rail; `buildHandleClipBoxes` adds CUTOUT_BORDER_WIDTH around
- * whatever it is given, so the rail also gets solid material to bond to.
+ * through an already-fused rail and the feature silently ceases to exist. Any
+ * feature living on a wall needs a matching keep-out, and this is the rail's;
+ * `buildHandleClipBoxes` adds CUTOUT_BORDER_WIDTH around whatever it is given, so
+ * the rail also gets solid material to bond to.
  *
  * Returns null when this wall carries no rail. Only the front and back walls
  * ever do — the rail runs along X.

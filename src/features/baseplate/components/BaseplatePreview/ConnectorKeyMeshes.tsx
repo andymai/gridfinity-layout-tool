@@ -15,15 +15,14 @@ import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
-import { getAccentHex } from '@/shared/utils/color';
-import { useLayoutStore } from '@/core/store/layout';
+import { MODEL_PART } from '@/shared/components/preview/cutView/viewAids';
+import { useShownBackdrop } from '@/shared/components/preview/usePreviewBackgroundSwatch';
+import { sceneHighlight } from '@/shared/utils/sceneHighlight';
 import { useSettingsStore } from '@/core/store/settings';
-import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { ConnectorKeyMesh } from '../../store/baseplatePageStore';
-import { buildFullParams } from '../../utils/buildFullParams';
 import { computeSeamJunctions } from '../../utils/connectorKeys';
-import { usePlateScrewPadMm } from '../../hooks/usePlateScrewPadMm';
+import { useShownPlateParams } from '../../hooks/useShownPlateParams';
 import {
   PUZZLE_NECK_HALF,
   PUZZLE_NECK_PROTRUSION,
@@ -217,7 +216,7 @@ function buildSnapClipGeometry(totalHeight: number): THREE.ExtrudeGeometry {
   return geometry;
 }
 
-export function ConnectorKeyMeshes() {
+export function ConnectorKeyMeshes({ wireframe = false }: { readonly wireframe?: boolean }) {
   const { invalidate } = useThree();
 
   const { tiling, splitViewMode, connectorKeyMesh } = useBaseplatePageStore(
@@ -228,50 +227,12 @@ export function ConnectorKeyMeshes() {
     }))
   );
 
-  const {
-    drawerWidth,
-    drawerDepth,
-    gridUnitMm,
-    fractionalEdgeX,
-    fractionalEdgeY,
-    baseplateParams,
-    lowProfileBase,
-  } = useLayoutStore(
-    useShallow((state) => ({
-      drawerWidth: state.layout.drawer.width,
-      drawerDepth: state.layout.drawer.depth,
-      gridUnitMm: state.layout.gridUnitMm,
-      fractionalEdgeX: state.layout.drawer.fractionalEdgeX ?? 'end',
-      fractionalEdgeY: state.layout.drawer.fractionalEdgeY ?? 'end',
-      baseplateParams: state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
-      lowProfileBase: state.layout.lowProfileBase,
-    }))
-  );
-
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
-  const screwPadMm = usePlateScrewPadMm();
-
-  const fullParams = useMemo(
-    () =>
-      buildFullParams(
-        baseplateParams,
-        drawerWidth,
-        drawerDepth,
-        gridUnitMm,
-        fractionalEdgeX,
-        fractionalEdgeY,
-        nozzleSizeMm
-      ),
-    [
-      baseplateParams,
-      drawerWidth,
-      drawerDepth,
-      gridUnitMm,
-      fractionalEdgeX,
-      fractionalEdgeY,
-      nozzleSizeMm,
-    ]
+  const backdrop = useShownBackdrop();
+  const keyColor = useSettingsStore((s) =>
+    sceneHighlight(s.settings.baseplateFilamentColor, backdrop)
   );
+  const fullParams = useShownPlateParams();
 
   const junctions = useMemo(
     () => (tiling ? computeSeamJunctions(tiling, fullParams) : []),
@@ -280,11 +241,7 @@ export function ConnectorKeyMeshes() {
 
   // The worker's own derivation, so a floor or screw pad that makes a
   // low-profile plate tall enough for a clip shows the clip here too.
-  const totalHeight = baseplateTotalHeight({
-    ...fullParams,
-    lowProfileBase,
-    screwPadThicknessMm: screwPadMm,
-  });
+  const totalHeight = baseplateTotalHeight(fullParams);
 
   const isSnapClip = fullParams.connectorStyle === 'snapClip';
   // On a slab too thin to flex, the worker skips snap pockets — so the preview
@@ -297,8 +254,6 @@ export function ConnectorKeyMeshes() {
       return connectorMeshToGeometry(connectorKeyMesh, totalHeight);
     return isSnapClip ? buildSnapClipGeometry(totalHeight) : buildKeyGeometry(totalHeight);
   }, [isSnapClip, connectorKeyMesh, totalHeight]);
-  // Read on every render so a runtime theme/accent switch is reflected.
-  const accentHex = getAccentHex();
 
   useEffect(() => {
     return () => geometry.dispose();
@@ -327,16 +282,18 @@ export function ConnectorKeyMeshes() {
             isSnapClip ? (j.axis === 'y' ? 0 : Math.PI / 2) : j.axis === 'y' ? Math.PI / 2 : 0,
           ]}
           renderOrder={2}
+          userData={MODEL_PART}
         >
           <meshStandardMaterial
-            color={accentHex}
-            emissive={accentHex}
+            color={keyColor}
+            emissive={keyColor}
             emissiveIntensity={0.15}
             roughness={0.6}
             metalness={0}
+            wireframe={wireframe}
             // The draft preview plate has no groove cut, so the flush key would
             // z-fight its coplanar top face. Pull the key toward the camera so it
-            // reads as a distinct accent marker at each seam.
+            // reads as a distinct marker at each seam.
             polygonOffset
             polygonOffsetFactor={-2}
             polygonOffsetUnits={-2}

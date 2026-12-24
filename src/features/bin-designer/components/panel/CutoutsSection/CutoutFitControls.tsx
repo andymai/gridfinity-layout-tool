@@ -15,9 +15,10 @@ import {
   maxEntryChamfer,
 } from '@/features/bin-designer/types';
 import { useTranslation } from '@/i18n';
-import { Stepper } from '@/design-system';
+import { Stepper, showLabelProps } from '@/design-system';
 import { clamp } from '@/shared/utils/math';
-import type { FitCue } from './cutoutSectionVisibility';
+import { Readout } from '../shared';
+import type { CutSizeLines, FitCue } from './cutoutSectionVisibility';
 import { EntryProfileToggle } from './EntryProfileToggle';
 import { cutoutEntryProfile } from '@/shared/utils/cutoutFit';
 
@@ -27,6 +28,10 @@ const FIT_STEP = 0.2;
 
 interface CutoutFitControlsProps {
   readonly cutout: Cutout;
+  /** The size it cuts, from `useCutSize`; a lid hole passes none. */
+  readonly cutSize?: CutSizeLines | null;
+  /** A raised shape: no clearance, and the entry edge is a flare at its root. */
+  readonly raised?: boolean;
   readonly onUpdate: (patch: Partial<Cutout>) => void;
   readonly onCueChange?: (cue: FitCue) => void;
   readonly disabled?: boolean;
@@ -34,6 +39,8 @@ interface CutoutFitControlsProps {
 
 export function CutoutFitControls({
   cutout,
+  cutSize,
+  raised = false,
   onUpdate,
   onCueChange,
   disabled = false,
@@ -56,7 +63,7 @@ export function CutoutFitControls({
 
   return (
     <div className="space-y-1.5">
-      {isClearanceShape && (
+      {isClearanceShape && !raised && (
         <FitStepRow
           {...cueProps('clearance')}
           label={t('binDesigner.cutouts.clearance')}
@@ -80,12 +87,18 @@ export function CutoutFitControls({
           <FitStepRow
             {...cueProps('chamfer')}
             label={t(
-              profile === 'round' ? 'binDesigner.cutouts.entryRound' : 'binDesigner.cutouts.chamfer'
+              raised
+                ? 'binDesigner.raisedShapes.rootFlare'
+                : profile === 'round'
+                  ? 'binDesigner.cutouts.entryRound'
+                  : 'binDesigner.cutouts.chamfer'
             )}
             info={t(
-              profile === 'round'
-                ? 'binDesigner.cutouts.entryRoundInfo'
-                : 'binDesigner.cutouts.chamferInfo'
+              raised
+                ? 'binDesigner.raisedShapes.rootFlareInfo'
+                : profile === 'round'
+                  ? 'binDesigner.cutouts.entryRoundInfo'
+                  : 'binDesigner.cutouts.chamferInfo'
             )}
             unit="mm"
             value={Math.min(cutout.chamferWidth ?? 0, maxChamfer)}
@@ -95,6 +108,14 @@ export function CutoutFitControls({
             disabled={disabled}
           />
         </>
+      )}
+
+      {cutSize && (
+        <Readout>
+          {cutSize.rim
+            ? t('binDesigner.cutouts.cutSizeRim', { wall: cutSize.wall, rim: cutSize.rim })
+            : t('binDesigner.cutouts.cutSize', { wall: cutSize.wall })}
+        </Readout>
       )}
     </div>
   );
@@ -133,7 +154,12 @@ function FitStepRow({
 }: FitStepRowProps) {
   const clampFit = (v: number): number => clamp(Number(v.toFixed(3)), min, max);
   return (
-    <div className="flex items-center justify-between gap-2" title={info} {...cueHandlers}>
+    <div
+      className="flex items-center justify-between gap-2"
+      title={info}
+      {...showLabelProps(label, 'row')}
+      {...cueHandlers}
+    >
       <span className="text-xs text-content-secondary">
         {label}
         <span className="ml-1 text-content-tertiary">{unit}</span>

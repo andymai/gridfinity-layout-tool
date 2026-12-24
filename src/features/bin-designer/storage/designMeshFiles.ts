@@ -10,7 +10,7 @@
 import type { DesignVersion, SavedDesign } from '@/features/bin-designer/types';
 import { holderMeshHashes, storeHolderMeshes } from '@/shared/generation/meshRefs';
 import type { MeshHolder } from '@/shared/generation/meshRefs';
-import { sweepMeshFiles } from '@/shared/generation/meshStore';
+import { getMeshFile, sweepMeshFiles } from '@/shared/generation/meshStore';
 import { compressString, decompressString } from '@/shared/utils/compression';
 import { DESIGNS_STORE, DESIGN_VERSIONS_STORE, getDb, runOnDb } from './designerDb';
 import { listItems } from '@/features/bin-designer/library/CutoutLibraryService';
@@ -93,6 +93,19 @@ export async function moveInlineMeshesToFiles(): Promise<number> {
     }
   }
   return rewritten;
+}
+
+/**
+ * Marks the mesh files of a deleted design as in use by this page, which the
+ * page then renews, so no tab's sweep takes them while Undo can bring it back.
+ */
+export async function holdMeshFiles(
+  design: SavedDesign,
+  versions: readonly DesignVersion[]
+): Promise<void> {
+  const holders = [design, ...versions.map(versionBody)];
+  const hashes = new Set(holders.flatMap((one) => (one ? [...holderMeshHashes(one)] : [])));
+  await Promise.all([...hashes].map((hash) => getMeshFile(hash)));
 }
 
 /** Every mesh file a saved design, version or cutout library item names. */

@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { produce } from 'immer';
 import { isOk } from '@/core/result';
 import { STAGING_ID } from '@/core/constants';
@@ -216,6 +216,57 @@ describe('v2 bin.update', () => {
     });
   });
 
+  describe('cell mask', () => {
+    const L_MASK = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const square = { width: gridUnits(2), depth: gridUnits(2) };
+
+    it('sets a shape and clears it with null, keeping the previous for undo', () => {
+      const layout = makeLayout({ bins: [makeBin('bin_1', square)] });
+      const set = updateBin.handle(
+        { id: 'bin_1', updates: { cellMask: L_MASK } },
+        { aggregate: layout }
+      );
+      expect(isOk(set) && set.value.event.payload.changes.cellMask).toEqual(L_MASK);
+      expect(isOk(set) && set.value.event.payload.previous.cellMask).toBeUndefined();
+
+      const shaped = makeLayout({ bins: [makeBin('bin_1', { ...square, cellMask: L_MASK })] });
+      const cleared = updateBin.handle(
+        { id: 'bin_1', updates: { cellMask: null } },
+        { aggregate: shaped }
+      );
+      expect(isOk(cleared) && 'cellMask' in cleared.value.event.payload.changes).toBe(true);
+      expect(isOk(cleared) && cleared.value.event.payload.changes.cellMask).toBeUndefined();
+    });
+
+    it('stores no shape for a mask that is not one', () => {
+      const layout = makeLayout({ bins: [makeBin('bin_1', square)] });
+      const full = { cols: 4, rows: 4, cells: new Array<0 | 1>(16).fill(1) };
+      const result = updateBin.handle(
+        { id: 'bin_1', updates: { cellMask: full } },
+        { aggregate: layout }
+      );
+      expect(isOk(result) && result.value.event.payload.changes.cellMask).toBeUndefined();
+    });
+
+    it('refuses to clear a shape where the whole rectangle would meet another bin', () => {
+      const layout = makeLayout({
+        bins: [
+          makeBin('bin_1', { ...square, cellMask: L_MASK }),
+          makeBin('in_notch', { x: gridUnits(1), y: gridUnits(1) }),
+        ],
+      });
+      const result = updateBin.handle(
+        { id: 'bin_1', updates: { cellMask: null } },
+        { aggregate: layout }
+      );
+      expect(isOk(result)).toBe(false);
+    });
+  });
+
   describe('slant', () => {
     const SLANT = { angleDeg: 40, side: 'back' as const, endSupport: true };
 
@@ -355,6 +406,107 @@ describe('v2 bin.update', () => {
         updateBin.apply({ type: 'bin.updated', payload: result.value.event.payload }, draft);
       });
       expect(next.bins[0].linkedDesignId).toBeUndefined();
+    });
+  });
+
+  describe("the linked design's shape", () => {
+    // A 2x2 L: its back-right 1x1 unit is empty.
+    const L = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const shaped = { width: gridUnits(2), depth: gridUnits(2) };
+    const notch = makeBin('notch', { x: gridUnits(1), y: gridUnits(1) });
+    const link = (layout: ReturnType<typeof makeLayout>, updates: Record<string, unknown>) =>
+      updateBin.handle({ id: 'bin_1', updates }, { aggregate: layout });
+
+    afterEach(() => registerLinkedSlantResolver(null));
+
+    beforeEach(() =>
+      registerLinkedSlantResolver((id) =>
+        id === designId('d_l') ? { cellMask: L } : id === designId('d_rect') ? {} : undefined
+      )
+    );
+
+    it("gives a linked bin its design's shape", () => {
+      const result = link(makeLayout({ bins: [makeBin('bin_1', shaped)] }), {
+        linkedDesignId: 'd_l',
+      });
+      expect(isOk(result) && result.value.event.payload.changes.cellMask).toEqual(L);
+    });
+
+    it('links a bin whose shape would not fit, and keeps the shape that it has', () => {
+      const layout = makeLayout({
+        bins: [
+          makeBin('bin_1', { ...shaped, cellMask: L, linkedDesignId: designId('d_l') }),
+          notch,
+        ],
+      });
+      const result = link(layout, { linkedDesignId: 'd_rect' });
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+      expect(result.value.event.payload.changes.linkedDesignId).toBe('d_rect');
+      expect('cellMask' in result.value.event.payload.changes).toBe(false);
+    });
+
+    it("takes a rectangle design's full footprint when the empty cells are free", () => {
+      const layout = makeLayout({ bins: [makeBin('bin_1', { ...shaped, cellMask: L })] });
+      const result = link(layout, { linkedDesignId: 'd_rect' });
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+      expect('cellMask' in result.value.event.payload.changes).toBe(true);
+      expect(result.value.event.payload.changes.cellMask).toBeUndefined();
+    });
+
+    it('keeps the shape for a design that the registry does not know, and on unlink', () => {
+      const layout = makeLayout({
+        bins: [makeBin('bin_1', { ...shaped, cellMask: L, linkedDesignId: designId('d_l') })],
+      });
+      for (const updates of [{ linkedDesignId: 'd_gone' }, { linkedDesignId: null }]) {
+        const result = link(layout, updates);
+        expect(isOk(result) && 'cellMask' in result.value.event.payload.changes).toBe(false);
+      }
+    });
+
+    it("gives a linked bin its design's shape when it resizes to the design", () => {
+      const layout = makeLayout({
+        bins: [
+          makeBin('bin_1', { linkedDesignId: designId('d_l') }),
+          makeBin('notch', { x: gridUnits(1), y: gridUnits(1) }),
+        ],
+      });
+      const result = link(layout, { width: 2, depth: 2 });
+      expect(isOk(result) && result.value.event.payload.changes.cellMask).toEqual(L);
+    });
+
+    it('keeps the rest beside a shaped knife block a rectangle when it resizes', () => {
+      const layout = makeLayout({
+        bins: [
+          makeBin('bin_1', { linkedDesignId: designId('d_l'), pairId: 'p_1', pairRole: 'rest' }),
+        ],
+      });
+      const result = link(layout, { width: 2, depth: 2 });
+      expect(isOk(result)).toBe(true);
+      expect(isOk(result) && 'cellMask' in result.value.event.payload.changes).toBe(false);
+    });
+
+    it('leaves the shape alone on an update that neither links nor resizes', () => {
+      const layout = makeLayout({
+        bins: [makeBin('bin_1', { ...shaped, linkedDesignId: designId('d_l') })],
+      });
+      const result = link(layout, { label: 'x' });
+      expect(isOk(result) && 'cellMask' in result.value.event.payload.changes).toBe(false);
+    });
+
+    it('lets a shape set in the same update win over the design', () => {
+      const result = link(makeLayout({ bins: [makeBin('bin_1', shaped)] }), {
+        linkedDesignId: 'd_l',
+        cellMask: null,
+      });
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+      expect(result.value.event.payload.changes.cellMask).toBeUndefined();
     });
   });
 

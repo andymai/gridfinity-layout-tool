@@ -27,6 +27,21 @@ describe('revealBin', () => {
     expect(second.mock.calls).toEqual([['a'], ['b']]);
   });
 
+  it('reaches only the named surface, and leaves nothing for later surfaces', () => {
+    const grid = vi.fn();
+    const stash = vi.fn();
+    onRevealBin('grid', grid);
+    onRevealBin('stash', stash);
+
+    revealBin(binId('b1'), 'stash');
+    const preview = vi.fn();
+    onRevealBin('preview', preview);
+
+    expect(grid).not.toHaveBeenCalled();
+    expect(stash).toHaveBeenCalledWith('b1');
+    expect(preview).not.toHaveBeenCalled();
+  });
+
   it('reaches every surface that is mounted', () => {
     const grid = vi.fn();
     const stash = vi.fn();

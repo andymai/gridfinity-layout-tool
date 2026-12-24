@@ -17,6 +17,7 @@ import { loadPendingPublishAction } from '@/shared/utils/communityPendingAction'
 import { INITIAL_PUBLISH_DIALOG_STATE, usePublishDialogStore } from '../../store/publishStore';
 import { saveDisplayName } from '../../utils/displayName';
 import {
+  describeCommunityDesign,
   fetchCommunityCapabilities,
   fetchOwnDesign,
   publishDesign,
@@ -31,6 +32,7 @@ vi.mock('../../api/client', () => ({
   unpublishDesign: vi.fn(),
   fetchOwnDesign: vi.fn(),
   fetchCommunityCapabilities: vi.fn(),
+  describeCommunityDesign: vi.fn(),
 }));
 
 vi.mock('../../api/printsClient', () => ({
@@ -143,7 +145,12 @@ describe('PublishDialog', () => {
     // Default: a 404 reconcile confirms a live session, so the prefill clears.
     vi.mocked(getMe).mockResolvedValue(LIVE_USER);
     vi.mocked(fetchCommunityCapabilities).mockResolvedValue(
-      ok({ publishEnabled: true, printsEnabled: false, requireDescription: false })
+      ok({
+        publishEnabled: true,
+        printsEnabled: false,
+        requireDescription: false,
+        describeEnabled: false,
+      })
     );
   });
 
@@ -152,7 +159,12 @@ describe('PublishDialog', () => {
     // surfaced as a 503 after a completed form was submitted.
     signIn();
     vi.mocked(fetchCommunityCapabilities).mockResolvedValue(
-      ok({ publishEnabled: false, printsEnabled: false, requireDescription: false })
+      ok({
+        publishEnabled: false,
+        printsEnabled: false,
+        requireDescription: false,
+        describeEnabled: false,
+      })
     );
     openDialog(makeContext());
     expect(await screen.findByText('Publishing is switched off')).toBeInTheDocument();
@@ -253,8 +265,74 @@ describe('PublishDialog', () => {
     expect(trackEvent).toHaveBeenCalledWith('community_publish', {
       is_remix: false,
       is_update: false,
+      description_origin: 'typed',
     });
     expect(screen.getByText('View in the gallery')).toBeInTheDocument();
+  });
+
+  it('reports a description published unchanged from the draft', async () => {
+    saveDisplayName('Andy');
+    signIn();
+    vi.mocked(publishDesign).mockResolvedValue(
+      ok({ id: 'NewId1234567', url: 'https://example.com/community/d/NewId1234567' })
+    );
+    openDialog(makeContext());
+    fireEvent.click(await screen.findByRole('button', { name: 'Write it for me' }));
+    await fillAndSubmit();
+    await waitFor(() => expect(publishDesign).toHaveBeenCalledTimes(1));
+    expect(trackEvent).toHaveBeenCalledWith('community_publish', {
+      is_remix: false,
+      is_update: false,
+      description_origin: 'draft',
+    });
+  });
+
+  it('asks the AI writer for the draft when the server says it is on', async () => {
+    saveDisplayName('Andy');
+    signIn();
+    vi.mocked(fetchCommunityCapabilities).mockResolvedValue(
+      ok({
+        publishEnabled: true,
+        printsEnabled: false,
+        requireDescription: false,
+        describeEnabled: true,
+      })
+    );
+    vi.mocked(describeCommunityDesign).mockResolvedValue(ok('A bin that keeps M3 screws.'));
+    openDialog(makeContext());
+    fireEvent.click(await screen.findByRole('button', { name: 'Write it for me' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Description')).toHaveValue('A bin that keeps M3 screws.')
+    );
+    expect(describeCommunityDesign).toHaveBeenCalledTimes(1);
+  });
+
+  it('still reports the draft origin when an unchanged draft is retried after a failure', async () => {
+    saveDisplayName('Andy');
+    signIn();
+    vi.mocked(publishDesign)
+      .mockResolvedValueOnce(err({ kind: 'network' }))
+      .mockResolvedValueOnce(
+        ok({ id: 'NewId1234567', url: 'https://example.com/community/d/NewId1234567' })
+      );
+    openDialog(makeContext());
+    fireEvent.change(await screen.findByLabelText('What does it hold? (optional)'), {
+      target: { value: 'Allen keys' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
+    await fillAndSubmit();
+    expect(
+      await screen.findByText('You appear to be offline. Check your connection and try again.')
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('What does it hold? (optional)')).toHaveValue('Allen keys');
+    expect(screen.getByRole('button', { name: 'Write it for me' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Publish'));
+    await waitFor(() => expect(publishDesign).toHaveBeenCalledTimes(2));
+    expect(trackEvent).toHaveBeenCalledWith('community_publish', {
+      is_remix: false,
+      is_update: false,
+      description_origin: 'draft',
+    });
   });
 
   it('publishes under the public name the form carries', async () => {
@@ -415,6 +493,7 @@ describe('PublishDialog', () => {
     expect(trackEvent).toHaveBeenCalledWith('community_publish', {
       is_remix: true,
       is_update: false,
+      description_origin: 'typed',
     });
   });
 
@@ -432,6 +511,7 @@ describe('PublishDialog', () => {
     expect(trackEvent).toHaveBeenCalledWith('community_publish', {
       is_remix: false,
       is_update: true,
+      description_origin: 'typed',
     });
   });
 

@@ -1,9 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { queueLibraryWrite, writeLibrary } from './libraryWrites';
+import { useLayoutStore } from './layout';
 import { useLibraryStore } from './library';
 import { err, ok, storageUnavailable } from '@/core/result';
-import { expectOk, resetAllStores } from '@/test/testUtils';
-import type { LayoutLibrary } from '@/core/types';
+import { computePreview } from '@/core/storage';
+import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
+import { layoutId } from '@/core/types';
+import type { LayoutEntry, LayoutLibrary } from '@/core/types';
 
 function withAuthor(library: LayoutLibrary, authorName: string): LayoutLibrary {
   return { ...library, settings: { ...library.settings, authorName } };
@@ -89,6 +92,30 @@ describe('writeLibrary', () => {
 
     expectOk(result);
     expect(useLibraryStore.getState().library.settings.authorName).toBe('Saved');
+  });
+
+  it('keeps the entry of the open layout, whose later save in another tab is not loaded', async () => {
+    const entry = (id: string, modifiedAt: number): LayoutEntry => ({
+      id: layoutId(id),
+      name: id,
+      createdAt: 1,
+      modifiedAt,
+      preview: computePreview(createTestLayout()),
+    });
+    const { library, setLibrary } = useLibraryStore.getState();
+    setLibrary({ ...library, entries: [entry('open', 1), entry('closed', 1)] });
+    useLayoutStore.setState({ activeLayoutId: layoutId('open') });
+
+    const later = [entry('open', 2), entry('closed', 2), entry('copy', 2)];
+    await writeLibrary((held) => Promise.resolve(ok({ library: { ...held, entries: later } })));
+
+    expect(
+      useLibraryStore.getState().library.entries.map(({ id, modifiedAt }) => [id, modifiedAt])
+    ).toEqual([
+      ['open', 1],
+      ['closed', 2],
+      ['copy', 2],
+    ]);
   });
 
   it('leaves the store as it is when the write fails', async () => {

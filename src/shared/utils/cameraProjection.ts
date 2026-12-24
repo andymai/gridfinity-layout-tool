@@ -14,6 +14,8 @@
  * are supplied from the canvas size.
  */
 
+import type { Camera, OrthographicCamera, Vector3 } from 'three';
+
 /**
  * Convert a perspective camera distance to the orthographic zoom that yields
  * the same on-screen scale at the target plane.
@@ -42,4 +44,32 @@ export function orthoZoomToDistance(
 ): number {
   const halfFovRad = (fovDegrees / 2) * (Math.PI / 180);
   return viewportHeightPx / (2 * zoom * Math.tan(halfFovRad));
+}
+
+const isParallel = (camera: Camera): camera is OrthographicCamera =>
+  'isOrthographicCamera' in camera && camera.isOrthographicCamera === true;
+
+/** How far away the camera stands, or would to show as much as a parallel view does. */
+export function viewDistance(
+  { object: camera, target }: { readonly object: Camera; readonly target: Vector3 },
+  fovDegrees: number
+): number {
+  return isParallel(camera)
+    ? orthoZoomToDistance(camera.zoom, fovDegrees, camera.top - camera.bottom)
+    : camera.position.distanceTo(target);
+}
+
+/**
+ * Animates a zoom to `end`, by progress from 0 to 1. `end` fits the canvas as it is
+ * now, so a resize on the way rescales it.
+ */
+export function orthoZoomTo(camera: OrthographicCamera, end: number): (progress: number) => void {
+  const start = camera.zoom;
+  const startHeight = camera.top - camera.bottom;
+  return (progress) => {
+    const height = camera.top - camera.bottom;
+    const resized = height > 0 && startHeight > 0 ? height / startHeight : 1;
+    camera.zoom = (start + (end - start) * progress) * resized;
+    camera.updateProjectionMatrix();
+  };
 }

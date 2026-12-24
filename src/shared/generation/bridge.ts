@@ -8,6 +8,7 @@
 export { GenerationBridge } from '@/features/generation/bridge';
 export { getActiveBridge, bridgeManager, getActiveKernel } from '@/features/generation/bridge';
 export { WorkerPool, workerPoolManager } from '@/features/generation/bridge';
+export { defaultPoolSize } from '@/features/generation/bridge/WorkerPool';
 export {
   FAST_EXACT_SKIP_MS,
   EDIT_BURST_WINDOW_MS,
@@ -16,6 +17,8 @@ export {
   FORCE_DRAFT_AFTER_EXACT_MS,
 } from '@/features/generation/bridge/types';
 export { createDraftSkipGate } from '@/features/generation/bridge/draftPolicy';
+export { recordBuildDiagnosis } from '@/features/generation/bridge/requestMetrics';
+export { isWorkerRefusal } from '@/features/generation/bridge/bridgeTypes';
 export {
   MAX_TIMEOUT_MS,
   PREVIEW_TIMEOUT_SAFETY,

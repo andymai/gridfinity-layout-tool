@@ -23,13 +23,9 @@ import {
   updateDesignName,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '../store';
-import {
-  registryAssemblyFields,
-  registryEdgeFields,
-  renameRegistryEntry,
-  upsertRegistryEntry,
-} from '../store/customBinRegistry';
+import { registerDesign, renameRegistryEntry } from '../store/customBinRegistry';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
+import { useDebouncedDesignWrite } from './useDebouncedDesignWrite';
 
 const AUTO_SAVE_DELAY_MS = 1000;
 
@@ -55,9 +51,9 @@ async function persistExisting(
   envelope: ItemEnvelope,
   structure: ItemStructure,
   thumbnail: string | null
-): Promise<void> {
+): Promise<boolean> {
   const existing = await loadDesign(toDesignId(id));
-  if (!isOk(existing)) return;
+  if (!isOk(existing)) return false;
   const result = await saveDesign({
     ...existing.value,
     ...(name ? { name } : {}),
@@ -66,22 +62,10 @@ async function persistExisting(
     structure,
     ...(thumbnail ? { thumbnail } : {}),
   });
-  if (!isOk(result) || structure.kind !== 'assembly') return;
-  upsertRegistryEntry({
-    id: result.value.id,
-    name: result.value.name,
-    width: envelope.width,
-    depth: envelope.depth,
-    height: assemblyHeightUnits(
-      structure,
-      envelope.heightUnitMm,
-      GRIDFINITY_SPEC.SOCKET_HEIGHT + structure.base.floorThickness,
-      { w: envelope.width * envelope.gridUnitMm, d: envelope.depth * envelope.gridUnitMm }
-    ),
-    ...registryEdgeFields({}),
-    ...registryAssemblyFields(envelope, structure),
-    updatedAt: result.value.updatedAt,
-  });
+  if (!isOk(result)) return false;
+  if (structure.kind !== 'assembly') return true;
+  registerDesign(result.value);
+  return true;
 }
 
 async function persistName(id: DesignId, name: string): Promise<void> {
@@ -102,7 +86,7 @@ export function useWorkshopAutoSave(): void {
       }))
     );
 
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const write = useDebouncedDesignWrite(AUTO_SAVE_DELAY_MS);
   const lastSavedRef = useRef<{ envelope: ItemEnvelope | null; structure: ItemStructure | null }>({
     envelope: null,
     structure: null,
@@ -111,17 +95,24 @@ export function useWorkshopAutoSave(): void {
   const creatingRef = useRef(false);
 
   useEffect(() => {
-    if (itemKind !== 'assembly' || !envelope || structure?.kind !== 'assembly') return;
+    // A waiting edit keeps the id of the design it was made to, so it still lands there.
+    if (itemKind !== 'assembly' || !envelope || structure?.kind !== 'assembly') {
+      write.flush();
+      return;
+    }
 
     // First save: a build exists but no record does. Create it once.
     if (!currentDesignId) {
-      if (structure.parts.length === 0 || creatingRef.current) return;
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => {
+      if (structure.parts.length === 0) {
+        write.cancel();
+        return;
+      }
+      if (creatingRef.current) return;
+      write.schedule(() => {
         creatingRef.current = true;
         const thumbnail =
           generationStatus === 'complete' ? assemblyThumbnail(envelope, structure) : null;
-        void saveDesign({
+        return saveDesign({
           name: designName,
           kind: 'assembly',
           envelope,
@@ -130,7 +121,7 @@ export function useWorkshopAutoSave(): void {
           exportFileNameConfig: null,
         }).then((result) => {
           creatingRef.current = false;
-          if (!isOk(result)) return;
+          if (!isOk(result)) return false;
           lastDesignIdRef.current = result.value.id;
           lastSavedRef.current = { envelope, structure };
           const store = useDesignerStore.getState();
@@ -143,15 +134,15 @@ export function useWorkshopAutoSave(): void {
               void persistName(result.value.id, store.designName);
             }
           }
+          return true;
         });
-      }, AUTO_SAVE_DELAY_MS);
-      return () => {
-        if (timerRef.current) clearTimeout(timerRef.current);
-      };
+      });
+      return;
     }
 
-    // Design switch: reset tracking without saving.
+    // Design switch: reset tracking.
     if (currentDesignId !== lastDesignIdRef.current) {
+      write.flush();
       lastDesignIdRef.current = currentDesignId;
       lastSavedRef.current = { envelope, structure };
       return;
@@ -161,23 +152,19 @@ export function useWorkshopAutoSave(): void {
       lastSavedRef.current.envelope === envelope &&
       lastSavedRef.current.structure === structure
     ) {
+      write.cancel();
       return;
     }
 
-    if (timerRef.current) clearTimeout(timerRef.current);
     const id = currentDesignId;
     const name = designName;
-    timerRef.current = setTimeout(() => {
+    write.schedule(() => {
       lastSavedRef.current = { envelope, structure };
       const thumbnail =
         useDesignerStore.getState().generation.status === 'complete'
           ? assemblyThumbnail(envelope, structure)
           : null;
-      void persistExisting(id, name, envelope, structure, thumbnail);
-    }, AUTO_SAVE_DELAY_MS);
-
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [itemKind, envelope, structure, currentDesignId, designName, generationStatus]);
+      return persistExisting(id, name, envelope, structure, thumbnail);
+    });
+  }, [itemKind, envelope, structure, currentDesignId, designName, generationStatus, write]);
 }

@@ -9,7 +9,7 @@
  */
 
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
-import { DEFAULT_LID_CONFIG } from '../types/lid';
+import { DEFAULT_LID_CONFIG, trayAttachmentOf } from '../types/lid';
 import { DEFAULT_TRAY_BOTTOM } from '../types/base';
 import type { BinParams } from '../types';
 
@@ -43,7 +43,7 @@ export function matchingTrayParams(source: BinParams): BinParams {
       stackingLip: false,
       trayBottom: {
         ...DEFAULT_TRAY_BOTTOM,
-        attachment: source.lid.attachment,
+        attachment: trayAttachmentOf(source.lid.attachment),
         clickRails: source.lid.clickRails,
         clickRailCoverage: source.lid.clickRailCoverage,
         retentionMagnet: source.lid.retentionMagnet,

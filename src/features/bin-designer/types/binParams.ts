@@ -84,6 +84,13 @@ export interface BinParams {
   readonly cutouts: Cutout[];
   readonly cutoutConfig: CutoutConfig;
   /**
+   * Shapes that rise from the floor of a hollow bin. `cutDepth` is the height
+   * above the floor top. Built only on a standard bin with a closed floor; on
+   * any other style the list is inert, as {@link cutouts} is on a hollow bin.
+   * Absent when the bin has none.
+   */
+  readonly raisedShapes?: Cutout[];
+  /**
    * Imported STL imprint meshes, keyed by the id that `Cutout.meshId`
    * references (shape 'mesh' cutouts). Absent/empty for designs without mesh
    * imprints, so existing designs serialize byte-identically. Entries are
@@ -97,8 +104,8 @@ export interface BinParams {
    * simply absent and fall back to a derived "Group of N" row, so a design that
    * never renames anything carries no entry at all.
    *
-   * One map serves both `cutouts` and `lid.cutouts` — group ids are UUIDs, so
-   * they cannot collide across the two arrays. GC'd by the store when a group's
+   * One map serves `cutouts`, `lid.cutouts` and `raisedShapes`: group ids are
+   * UUIDs, so they cannot collide across the arrays. GC'd by the store when a group's
    * last member goes, the same way {@link meshAssets} is.
    *
    * Editor metadata the generator never reads: writing one must not bump the
@@ -212,9 +219,9 @@ export interface Insert {
   readonly id: string;
   readonly templateId: string | null;
   readonly shape: InsertShape;
-  /** X position in mm from bin interior left edge */
+  /** mm from the interior's left edge to the pocket's left edge */
   readonly x: number;
-  /** Y position in mm from bin interior front edge */
+  /** mm from the interior's front edge to the pocket's front edge */
   readonly y: number;
   /** Width in mm (or diameter for circle/hexagon) */
   readonly width: number;
@@ -222,7 +229,7 @@ export interface Insert {
   readonly depth: number;
   /** Cavity depth in mm (how deep the cut goes) */
   readonly cutDepth: number;
-  /** Rotation in degrees (0, 90, 180, 270) */
+  /** Quarter turns. 90 and 270 swap width and depth; x and y still place the turned pocket's edges. */
   readonly rotation: 0 | 90 | 180 | 270;
   /** Corner radius for rounded-rect shape (mm) */
   readonly cornerRadius: number;

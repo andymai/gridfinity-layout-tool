@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { formatReadMyCutouts, readMyCutoutsData } from '@/agent/contract/cutoutReader';
+import { CHECK_LIMITS } from '@/agent/contract/checks';
+import type { CutoutScreen } from '@/agent/contract/cutoutScreen';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
-import { binDimensions } from '@/shared/types/bin';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { planCutoutCuts, unitCopies } from '@/shared/utils/cutoutCutPlan';
 import { MIXED_CUTOUTS } from '@/test/mixedCutouts';
@@ -90,6 +92,25 @@ describe('readCutouts', () => {
     expect(data.cutouts).toMatchObject({ total: 130 });
     expect(data.cutouts?.pockets).toHaveLength(100);
     expect(formatReadMyCutouts(data)).toContain('130 pockets (the first 100):');
+  });
+
+  it('adds what the cutout editor shows, and trims pockets, not the screen, to the byte budget', () => {
+    const screen: CutoutScreen = {
+      findings: Array.from({ length: CHECK_LIMITS.FINDINGS }, () => ({
+        code: 'pocketsMeet' as const,
+        severity: 'problem' as const,
+        count: 100_000,
+        mm: 99_999.99,
+        names: Array.from({ length: CHECK_LIMITS.NAMES }, () => '中'.repeat(48)),
+      })),
+      hiddenOffBoard: 100_000,
+    };
+    const many = Array.from({ length: 130 }, (_, i) => pocket(`c${i}`));
+    const data = readCutouts({ ...open(many), pocketScreen: screen });
+    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+    expect(data.screen).toEqual(screen);
+    expect(data.cutouts?.pockets.length).toBeLessThan(100);
+    expect(readCutouts(open(many))).not.toHaveProperty('screen');
   });
 
   it('says why there is nothing to read', () => {
@@ -306,6 +327,33 @@ describe('a repeated pocket', () => {
     expect(new Set(data.cutouts?.pockets.map((p) => `${p.x},${p.y}`)).size).toBe(6);
     expect(formatReadMyCutouts(data)).toContain('(copy 2 of 6 of a repeat)');
   });
+
+  it('names one socket for the whole repeat, which all its copies share, with the text of its plate', () => {
+    const socket = {
+      width: 10,
+      depth: 10,
+      y: 5,
+      label: 'Bits',
+      array: { ...grid, labels: ['M3', 'M4', 'M5', 'M6', 'M8', 'M10'] },
+      labelMode: 'socket',
+      engraveLabel: true,
+    };
+    const tall = open([pocket('m1', socket)]);
+    const data = readCutouts({ ...tall, params: { ...tall.params, depth: 2 } });
+    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+    const pockets = data.cutouts?.pockets ?? [];
+    expect(pockets).toHaveLength(6);
+    expect(pockets.every((p) => p.labelMode === 'socket' && p.socketSkipped === undefined)).toBe(
+      true
+    );
+    expect(new Set(pockets.map((p) => p.label)).size).toBe(6);
+    expect(pockets.every((p) => p.plateText === 'Bits')).toBe(true);
+    const text = formatReadMyCutouts(data);
+    expect(text).toContain(
+      'with one socket for a label plate beside the whole repeat, which all its copies share, and the plate shows "Bits"'
+    );
+    expect(text).not.toContain('with a socket for a label plate');
+  });
 });
 
 describe('the scoop in the read', () => {
@@ -490,6 +538,29 @@ describe('cut facts in the read', () => {
     );
   });
 
+  it('names a socket for a label plate, also on a pocket with no label, and no other mode', () => {
+    // Two units deep, so a plate fits under each socket pocket.
+    const tall = open([
+      pocket('s', { labelMode: 'socket', engraveLabel: true, y: 45 }),
+      pocket('b', { labelMode: 'socket', engraveLabel: true, label: '', x: 40, y: 45 }),
+      pocket('e', { labelMode: 'engrave', engraveLabel: true, y: 5 }),
+      pocket('c', { labelMode: 'socket', engraveLabel: true, textAnchor: 'center', x: 40, y: 5 }),
+    ]);
+    const data = readCutouts({ ...tall, params: { ...tall.params, depth: 2 } });
+    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+    const [socket, blank, engraved, centered] = data.cutouts?.pockets ?? [];
+    expect(socket).toMatchObject({ labelMode: 'socket' });
+    expect(socket).not.toHaveProperty('socketSkipped');
+    expect(blank).toMatchObject({ labelMode: 'socket' });
+    expect(engraved).not.toHaveProperty('labelMode');
+    expect(centered).toMatchObject({ labelMode: 'socket', socketSkipped: 'centerAnchor' });
+    const text = formatReadMyCutouts(data);
+    expect(text).toContain('with a socket for a label plate (labelMode socket)');
+    expect(text).toContain(
+      'label type socket (labelMode socket), but the bin cuts no socket: the label sits on the pocket'
+    );
+  });
+
   it('names the fill depth, a split depth, the fit clearance and how an exclude group cuts', () => {
     const text = formatReadMyCutouts(
       readCutouts(
@@ -648,9 +719,9 @@ describe('what the generator cuts, in the read text', () => {
     );
   });
 
-  it('names the lean of a leaning pocket', () => {
+  it('names the lean of a leaning pocket and the side that it tilts along', () => {
     const text = lines([pocket('l', { x: 40, leanDeg: 15 })]);
-    expect(text).toContain('leaning 15°, with its depth along the lean');
+    expect(text).toContain('leaning 15° along its depth side, with its cut depth along the lean');
   });
 
   it('reads any group with one shape that cuts as one plain pocket, as the worker cuts it whole', () => {

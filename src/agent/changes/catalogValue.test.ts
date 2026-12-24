@@ -95,13 +95,13 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     'printSettings.layerHeightMm': 0.2,
     'printSettings.infillPercent': 15,
     'printSettings.nozzleSizeMm': 0.4,
+    'printSettings.maxPrintHeightMm': 250,
     splitMode: 'equal',
-    'stlSearchSites.printables.enabled': true,
-    'stlSearchSites.makerworld.enabled': true,
-    'stlSearchSites.thangs.enabled': false,
     'labs.show_generation_perf': false,
     'labs.sliding_tray': false,
     'labs.places': false,
+    'labs.model_editing': false,
+    halfGridMode: false,
     ...spaceMouseCatalogValues({ enabled: false, settings: SPACE_MOUSE_DEFAULTS }),
   };
 

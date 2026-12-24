@@ -10,11 +10,11 @@ import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { getCutoutOutline } from '../panel/CutoutsSection/cutoutOutline';
-import { RENDER_ORDER, ACCENT_COLOR_HEX } from '../panel/CutoutsSection/renderer/constants';
+import { RENDER_ORDER } from '../panel/CutoutsSection/renderer/constants';
+import { useHighlight } from '../panel/CutoutsSection/renderer/highlight';
 import { placementCentre, type LibraryGhost } from './libraryPlacement';
 
 const CATCH_Z = 60;
-const ACCENT_COLOR = new THREE.Color(ACCENT_COLOR_HEX);
 
 interface LibraryGhost3DProps {
   readonly ghost: LibraryGhost;
@@ -49,12 +49,13 @@ export function LibraryGhost3D({
   const dragged = dragPointer !== null;
   const [shown, setShown] = useState(!dragged);
 
+  const { accent } = useHighlight();
   const { lines, fill } = useMemo(() => {
     const rings = ghost.cutouts.flatMap((c) =>
       expandCutoutArray(c).flatMap((copy) => getCutoutOutline(copy, ghost.meshAssets) ?? [])
     );
     const material = new THREE.LineDashedMaterial({
-      color: ACCENT_COLOR,
+      color: accent,
       dashSize: 2,
       gapSize: 1,
       transparent: true,
@@ -72,7 +73,7 @@ export function LibraryGhost3D({
       (ring) => new THREE.Shape(ring.map((p) => new THREE.Vector2(p.x, p.y)))
     );
     return { lines: ringLines, fill: new THREE.ShapeGeometry(shapes) };
-  }, [ghost]);
+  }, [ghost, accent]);
 
   useEffect(
     () => () => {
@@ -130,7 +131,7 @@ export function LibraryGhost3D({
       <group position={[at.x, at.y, 0]} visible={shown} renderOrder={RENDER_ORDER.DRAWING_PREVIEW}>
         <mesh geometry={fill} position={[0, 0, 0.03]} renderOrder={RENDER_ORDER.DRAWING_PREVIEW}>
           <meshBasicMaterial
-            color={ACCENT_COLOR}
+            color={accent}
             transparent
             opacity={0.2}
             depthTest={false}

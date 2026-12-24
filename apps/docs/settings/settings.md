@@ -55,7 +55,7 @@ The <Ui k="settings.tabs.appearance" /> tab:
 | Setting                               | What it does                                                                                                                                                                                                                      |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | <Ui k="settings.theme" />             | <Ui k="settings.theme.system" /> follows your computer. Pick <Ui k="settings.theme.dark" /> or <Ui k="settings.theme.light" /> to keep one look.                                                                                  |
-| <Ui k="settings.accentColor" />       | The color of buttons and other controls. Pick one of six colors.                                                                                                                                                                  |
+| <Ui k="settings.accentColor" />       | The color of buttons and other controls. Pick one of six colors. With Amber, the controls in the bin designer and the baseplate generator are gray, so that the model stands out. The other colors show in every tool.            |
 | <Ui k="settings.uiDensity" />         | The spacing and the text size. <Ui k="settings.uiDensity.compact" /> fits more on the screen. <Ui k="settings.uiDensity.comfortable" /> gives more room and larger text. <Ui k="settings.uiDensity.default" /> sits between them. |
 | <Ui k="settings.previewBackground" /> | The color behind the model in the bin designer and the baseplate generator. See [Change the background](../concepts/preview-and-export#change-the-background).                                                                    |
 
@@ -87,7 +87,7 @@ These tabs set the values that a new layout or a new bin starts with. Your exist
 | <Ui k="settings.defaultPrintBedSize" /> | Millimeters                                              |
 | <Ui k="settings.defaultGridUnit" />     | Millimeters, from 20 to 60. Standard Gridfinity is 42.   |
 
-Not sure about the grid unit? Keep 42 mm, unless your other parts use a size that is not standard. After you set up one drawer the way you like, <Ui k="settings.copyFromCurrentLayout" /> copies these values from the open layout. See [Units](../concepts/units).
+Not sure about the grid unit? Keep 42 mm, unless your other parts use a size that is not standard. After you set up one drawer the way you like, <Ui k="settings.copyFromCurrentLayout" /> copies these values and the height unit from the open layout. See [Units](../concepts/units).
 
 <Screenshot id="settings-settings-defaults" alt="The Layout defaults tab in Settings, with the drawer size, the layer height, the print bed size, the grid unit and the Copy from current layout button." spec="Settings, Layout defaults tab, desktop, default values. Crop to the tab content down to the Copy from current layout button." />
 
@@ -98,6 +98,7 @@ Not sure about the grid unit? Keep 42 mm, unless your other parts use a size tha
 - <Ui k="settings.printLayerHeight" />
 - <Ui k="settings.infillPercent" />
 - <Ui k="settings.nozzleSize" />: connectors, wall locks and baseplate clips scale to it, so they still print on wider nozzles. The bin designer also uses it to warn about letters too thin to print.
+- <Ui k="baseplate.maxPrintHeight" />: the tallest print that your printer makes. A stacked baseplate print puts only as many plates in one tower as this height holds. The baseplate page has the same setting under <Ui k="common.physicalUnits" />.
 
 See [Estimates](../printing/estimates).
 
@@ -116,15 +117,14 @@ See [Estimates](../printing/estimates).
 | <Ui k="settings.tabs.exports" /> | <Ui k="exportDestination.folder.title" /> puts exports in a folder, not in Downloads. <Ui k="exportDestination.url.title" /> also sends a copy of each export to an address.                                                                                                                                                                                                                                                                                |
 
 ::: warning
-Back up your layouts before you click <Ui k="settings.storage.clearAllData" />. It deletes all layouts, snapshots and cached data in this browser, and you can't undo it. A dialog asks you to confirm first. Your settings, your saved bin designs and your saved baseplates stay.
+Back up your layouts before you click <Ui k="settings.storage.clearAllData" />. It deletes all layouts, snapshots and cached data in this browser, and you can't undo it. A dialog asks you to confirm first. Every other open tab of the Layout Tool then starts again too. Your settings, your saved bin designs and your saved baseplates stay.
 :::
 
 ## Advanced
 
-| Tab                                   | What it holds                                               |
-| ------------------------------------- | ----------------------------------------------------------- |
-| <Ui k="settings.tabs.integrations" /> | The websites that STL search looks at for Gridfinity files. |
-| <Ui k="settings.tabs.labs" />         | Early features that you can turn on. See [Labs](./labs).    |
+| Tab                           | What it holds                                            |
+| ----------------------------- | -------------------------------------------------------- |
+| <Ui k="settings.tabs.labs" /> | Early features that you can turn on. See [Labs](./labs). |
 
 ## When it goes wrong
 

@@ -275,6 +275,30 @@ describe('bridge generation metrics', () => {
     expect(samples('generation.heap.peak')).toEqual([]);
   });
 
+  it('times no build while muted, and times the next one once unmuted', async () => {
+    bridge = await readyBridge();
+    const unmute = bridge.requestMetrics.mute();
+    const muted = bridge.generateImmediate(DEFAULT_BIN_PARAMS);
+    await vi.advanceTimersByTimeAsync(0);
+    currentWorker().respond(meshResult(requestIdOf('GENERATE')));
+    await muted;
+    await flushed();
+    expect(samples('generation.duration')).toEqual([]);
+
+    unmute();
+    unmute();
+    const timed = bridge.generateImmediate({ ...DEFAULT_BIN_PARAMS, width: 3 });
+    await vi.advanceTimersByTimeAsync(0);
+    const second = currentWorker()
+      .messages.filter((m) => m.type === 'GENERATE')
+      .at(-1);
+    if (second?.type !== 'GENERATE') throw new Error('No second GENERATE message');
+    currentWorker().respond(meshResult(second.payload.requestId));
+    await timed;
+    await flushed();
+    expect(samples('generation.duration')).toHaveLength(1);
+  });
+
   it('counts a miss, then a hit, in the result cache', async () => {
     bridge = await readyBridge();
     const generated = bridge.generateImmediate(DEFAULT_BIN_PARAMS);
@@ -346,6 +370,46 @@ describe('combined export metrics', () => {
       ...(unfinished ? { unfinished } : {}),
     });
   }
+
+  it('times no send of an untracked export, its part sends included, and still counts the resets', async () => {
+    const combinedBridge = await readyBridge();
+    try {
+      const done = combinedBridge.exportCombined(DEFAULT_BIN_PARAMS, 'stl', { untracked: true });
+      await vi.advanceTimersByTimeAsync(0);
+      answerCombined(['lid', 'feet']);
+      await vi.advanceTimersByTimeAsync(10);
+      answerCombined();
+      await vi.advanceTimersByTimeAsync(10);
+      answerCombined();
+      await done;
+      await flushed();
+
+      expect(samples('generation.duration')).toEqual([]);
+      expect(samples('generation.failures')).toEqual([]);
+      expect(samples('generation.worker.resets')).toHaveLength(2);
+    } finally {
+      combinedBridge.destroy();
+    }
+  });
+
+  it('times no send of an untracked split export', async () => {
+    const splitBridge = await readyBridge();
+    try {
+      const done = splitBridge.exportSplitBin(DEFAULT_BIN_PARAMS, [21], [], { untracked: true });
+      await vi.advanceTimersByTimeAsync(0);
+      currentWorker().respond({
+        type: 'SPLIT_EXPORT_RESULT',
+        requestId: requestIdOf('EXPORT_SPLIT'),
+        pieces: [{ data: new ArrayBuffer(84), label: 'piece-1x1', col: 1, row: 1 }],
+      });
+      await done;
+      await flushed();
+
+      expect(samples('generation.duration')).toEqual([]);
+    } finally {
+      splitBridge.destroy();
+    }
+  });
 
   it('counts an attempt that ran out of memory on a part, and its first reset, as oom', async () => {
     const combinedBridge = await readyBridge();

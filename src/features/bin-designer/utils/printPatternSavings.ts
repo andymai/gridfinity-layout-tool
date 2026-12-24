@@ -1,17 +1,21 @@
 /** Material removed by wall, divider and floor patterns, for print estimates. */
 
+import { baseWallHeight, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams, WallPatternType } from '@/features/bin-designer/types';
 import { isSocketlessBase, isUndersideRelief } from '@/features/bin-designer/types/base';
-import { baseWallHeight } from './binDimensions';
 import {
   DEFAULT_PATTERN_SCALE,
   DEFAULT_PATTERN_WEB_THICKNESS,
   isKumikoPattern,
 } from '@/features/bin-designer/types';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import { dividerRuns, runSlope } from '@/shared/utils/dividerRuns';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
+import { getSlotFreeWalls } from '@/shared/utils/slotFreeWalls';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
-import { countFilled, isPartialMask } from '@/shared/utils/cellMask';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
+import { isPartialMask } from '@/shared/utils/cellMask';
+import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
 import { interiorFilletCornerMm, interiorFilletRiseMm } from '@/shared/utils/interiorFillet';
 import {
@@ -20,6 +24,7 @@ import {
   TOP_KEEP_OUT,
 } from '@/shared/constants/wallBands';
 import { FLOOR_PATTERN_BORDER, floorWindowSpan } from '@/shared/generation/floorPatternMetrics';
+import type { CellInfo } from '@/shared/generation/cellDecomposition';
 import {
   stampPatternOpenArea,
   wallPatternElementMetrics,
@@ -49,6 +54,11 @@ const PATTERN_VOID_FRACTION: Record<WallPatternType, number> = {
   'tsumiishi-kikko': 0.45,
 };
 
+export interface WallPatternReduction {
+  readonly wallsMm3: number;
+  readonly dividersMm3: number;
+}
+
 /**
  * Volume removed by wall-pattern cutouts, for any pattern type.
  *
@@ -63,20 +73,17 @@ export function computeWallPatternReduction(
   totalH: number,
   wallThickness: number,
   bottomH: number
-): number {
+): WallPatternReduction {
   const innerW = outerW - 2 * wallThickness;
   const innerD = outerD - 2 * wallThickness;
 
-  // Patterned wall spans: slot-free walls (front/back seat y-axis dividers,
-  // left/right seat x-axis) intersected with the per-side selection.
   const sides = resolveWallPatternSides(params.wallPattern);
-  const yFree = params.style !== 'slotted' || !params.slotConfig.y.enabled;
-  const xFree = params.style !== 'slotted' || !params.slotConfig.x.enabled;
+  const free = getSlotFreeWalls(params);
   const spans = [
-    yFree && sides.front ? innerW : 0,
-    yFree && sides.back ? innerW : 0,
-    xFree && sides.left ? innerD : 0,
-    xFree && sides.right ? innerD : 0,
+    free.front && sides.front ? innerW : 0,
+    free.back && sides.back ? innerW : 0,
+    free.left && sides.left ? innerD : 0,
+    free.right && sides.right ? innerD : 0,
   ];
 
   // Must match wallPatterns.ts constants (cross-feature import not allowed)
@@ -105,12 +112,12 @@ export function computeWallPatternReduction(
   const wallOpenArea = isKumikoPattern(params.wallPattern.pattern)
     ? spans.reduce((sum, span) => sum + span, 0) * patternHeight * coverageFraction
     : stampedWallOpenArea(params, spans, totalH, wallThickness);
-  const dividerRemoval = fractionFits
+  const dividersMm3 = fractionFits
     ? dividerPatternReduction(params, innerW, innerD, coverageFraction)
     : 0;
 
   // Prisms cut straight through the wall, so each mm² open removes one wall thickness.
-  return wallOpenArea * wallThickness + dividerRemoval;
+  return { wallsMm3: wallOpenArea * wallThickness, dividersMm3 };
 }
 
 /**
@@ -231,26 +238,16 @@ function dividerPatternReduction(
     (params.wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params));
   if (bandHeight <= 0) return 0;
 
-  const length = totalDividerLength(params, innerW, innerD);
+  const length = patternedDividerLength(params, innerW, innerD);
   if (length <= 0) return 0;
 
   return length * bandHeight * coverageFraction * params.compartments.thickness;
 }
 
 /**
- * Volume removed by the floor pattern.
- *
- * Two cut depths, priced two ways. A SOCKETED integral base is cut straight
- * through feet and slab, so the removal is the open share of the base
- * component (`standardBinSolidComponents.base`, solid-calibrated per #3528 —
- * a foot is not a prism, so a share of the measured term beats an area×depth
- * model). Every SLAB-ONLY base — flat, the underside relief (whose cavity is
- * already open below the slab) and detachable feet (whose body floor sits at
- * Z=0) — only loses its slab under each hole, so the removal is the open
- * area times the slab, priced directly. Booking the full-socket share for those
- * cut a 3x3 estimate roughly in half for a pattern that removes ~4mm³ per cm²
- * of window. A flat base's slab is its whole floor, which a divider groove
- * thickens past the wall.
+ * Volume removed by the floor pattern: the open area of every window times what
+ * its holes run through. Under a flat base, an underside relief and detachable
+ * feet that is the floor alone; an integral foot adds its whole depth.
  *
  * Open area is measured from the real element placement rather than a
  * fraction-of-area model: a per-foot window is only ~33mm across, and over a box
@@ -261,13 +258,15 @@ function dividerPatternReduction(
  */
 export function computeFloorPatternReduction(
   params: BinParams,
-  wallThickness: number,
+  innerW: number,
+  innerD: number,
   floorThickness: number,
-  baseVolume: number,
+  feet: readonly CellInfo[],
   feetDetach: boolean
 ): number {
   const floorPattern = params.floorPattern;
   if (floorPattern?.enabled !== true) return 0;
+  if (raisedShapesBuild(params)) return 0;
   // `style === 'solid'` alongside `base.solid`: the two are kept in lockstep by
   // a runtime IMPLICATION_RULE, not by `migrateParams`, so a crafted design can
   // carry one without the other.
@@ -288,47 +287,23 @@ export function computeFloorPatternReduction(
   const openArea = (w: number, h: number): number =>
     stampPatternOpenArea(floorPattern.pattern, params.height, scale, w, h);
 
-  const outerW = params.width * params.gridUnitMm - GRIDFINITY.TOLERANCE;
-  const outerD = params.depth * gridUnitMmY - GRIDFINITY.TOLERANCE;
-  // A flat base has no feet to thread the holes through, so the whole cavity
-  // floor is one window; a socket bin gets one window per foot — and
-  // `halfSockets` quarters every foot, so each cell carries four much smaller
-  // windows rather than one big one. Assuming full-cell windows there would
-  // over-report the open area several times over, since a window that small
-  // fits disproportionately fewer elements.
-  const cellUnits = params.base.halfSockets ? 0.5 : 1;
-  const windowsPerCell = params.base.halfSockets ? 4 : 1;
-  // A custom footprint only grows feet on its filled cells, so only those carry
-  // windows. Scaling by the filled fraction tracks that without re-deriving the
-  // socket builder's per-cell decomposition here — and it cancels the fact that
-  // `baseVolume` counts the full bounding rectangle, leaving the reduction
-  // proportional to the cells that actually exist.
-  const filledFraction = isPartialMask(params.cellMask)
-    ? countFilled(params.cellMask) / (params.cellMask.cols * params.cellMask.rows)
-    : 1;
-  const totalOpenArea = isFlat
-    ? openArea(
-        outerW - 2 * wallThickness - 2 * FLOOR_PATTERN_BORDER,
-        outerD - 2 * wallThickness - 2 * FLOOR_PATTERN_BORDER
-      )
-    : params.width *
-      params.depth *
-      filledFraction *
-      windowsPerCell *
-      openArea(
-        floorWindowSpan(cellUnits, params.gridUnitMm, params.wallThickness),
-        floorWindowSpan(cellUnits, gridUnitMmY, params.wallThickness)
-      );
-  if (totalOpenArea <= 0) return 0;
-
-  const planArea = params.width * params.depth * params.gridUnitMm * gridUnitMmY;
-  // See the docstring: slab-only cuts are priced as the direct prism, the
-  // socketed full-depth cut as a share of the measured base term.
-  const slabOnly = isFlat || isUndersideRelief(params.base) || feetDetach;
-  if (slabOnly) {
-    return Math.min(totalOpenArea, planArea) * (isFlat ? floorThickness : wallThickness);
+  if (isFlat) {
+    const border = 2 * FLOOR_PATTERN_BORDER;
+    return openArea(innerW - border, innerD - border) * floorThickness;
   }
-  return baseVolume * Math.min(1, totalOpenArea / planArea);
+  const footWindow = (units: number, pitch: number): number =>
+    floorWindowSpan(units, pitch, params.wallThickness);
+  const openPerSize = new Map<string, number>();
+  const open = feet.reduce((sum, { widthUnits, depthUnits }) => {
+    const key = `${widthUnits}x${depthUnits}`;
+    const area =
+      openPerSize.get(key) ??
+      openArea(footWindow(widthUnits, params.gridUnitMm), footWindow(depthUnits, gridUnitMmY));
+    openPerSize.set(key, area);
+    return sum + area;
+  }, 0);
+  const slabOnly = isUndersideRelief(params.base) || feetDetach;
+  return open * (floorThickness + (slabOnly ? 0 : socketHeightMm(params.base.lowProfile)));
 }
 
 /**
@@ -347,36 +322,16 @@ export function effectiveDividerHeight(params: BinParams): number {
     params.base.stackingLip,
     GRIDFINITY.LIP_SMALL_TAPER
   );
-  return resolveCompartmentDividerHeight(params.compartments.dividerHeight, interiorHeight);
+  return resolveCompartmentDividerHeight(
+    params.compartments.dividerHeight,
+    interiorHeight,
+    dividersRiseIntoLip(params)
+  );
 }
 
-/** Summed length of every interior divider wall segment (mm). */
-export function totalDividerLength(params: BinParams, innerW: number, innerD: number): number {
-  const { cols, rows, cells } = params.compartments;
-  if (cols <= 1 && rows <= 1) return 0;
-  const cellW = innerW / cols;
-  const cellD = innerD / rows;
-  let totalLength = 0;
-
-  for (let colBoundary = 1; colBoundary < cols; colBoundary++) {
-    for (let row = 0; row < rows; row++) {
-      const leftId = cells[row * cols + (colBoundary - 1)];
-      const rightId = cells[row * cols + colBoundary];
-      if (leftId !== rightId) {
-        totalLength += cellD;
-      }
-    }
-  }
-
-  for (let rowBoundary = 1; rowBoundary < rows; rowBoundary++) {
-    for (let col = 0; col < cols; col++) {
-      const topId = cells[(rowBoundary - 1) * cols + col];
-      const bottomId = cells[rowBoundary * cols + col];
-      if (topId !== bottomId) {
-        totalLength += cellW;
-      }
-    }
-  }
-
-  return totalLength;
+/** The length of the dividers that the worker cuts a pattern into: it leaves a leaning one whole. */
+export function patternedDividerLength(params: BinParams, innerW: number, innerD: number): number {
+  return dividerRuns(params.compartments, innerW, innerD)
+    .filter(({ rakeDeg }) => rakeDeg === 0)
+    .reduce((sum, run) => sum + (run.to - run.from) * Math.hypot(1, runSlope(run)), 0);
 }

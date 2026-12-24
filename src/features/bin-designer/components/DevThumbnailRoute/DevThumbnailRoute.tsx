@@ -52,7 +52,7 @@ export function DevThumbnailRoute() {
     const example = EXAMPLE_DESIGNS.find((e) => e.id === id);
     if (example) {
       const styled = body ? recolorBody(example.params, body) : example.params;
-      setParams(plain ? disableFeatureColors(styled) : styled);
+      setParams(plain ? disableFeatureColors(styled) : styled, { loaded: true });
       return;
     }
     const rawParams = search.get('params');
@@ -61,7 +61,9 @@ export function DevThumbnailRoute() {
       // base64url payloads so callers don't have to worry about either.
       const normalized = rawParams.replace(/ /g, '+').replace(/-/g, '+').replace(/_/g, '/');
       try {
-        setParams(JSON.parse(atob(normalized)) as Parameters<typeof setParams>[0]);
+        setParams(JSON.parse(atob(normalized)) as Parameters<typeof setParams>[0], {
+          loaded: true,
+        });
       } catch (e) {
         console.error('[DevThumbnailRoute] invalid params payload', e);
       }

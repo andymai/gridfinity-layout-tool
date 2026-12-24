@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import type Anthropic from '@anthropic-ai/sdk';
-import type { AskCommand } from '../agent/index.js';
+import type { AskCommand, OnScreen } from '../agent/index.js';
 import { EFFORT, MODEL, withDelta } from './agent.js';
 import type { PartialUsage } from './agent.js';
 import { estimateTokens } from './size.js';
@@ -39,6 +39,7 @@ export function blockText(content: unknown): string {
 export interface TranscriptTurn {
   readonly messages: readonly MessageParam[];
   readonly command?: AskCommand | undefined;
+  readonly onScreen?: OnScreen | undefined;
 }
 
 // The command's own rules are instructions to the model, so they stay out
@@ -61,11 +62,16 @@ function commandLine(command: AskCommand): string {
 export function transcriptOf(previous: string | null, turns: readonly TranscriptTurn[]): string {
   const lines: string[] = [];
   if (previous !== null) lines.push(`Summary of the chat before this part:\n${previous}`);
-  for (const { messages, command } of turns) {
+  for (const { messages, command, onScreen } of turns) {
     for (const message of messages) {
       if (message.role === 'user' && typeof message.content === 'string') {
         lines.push(`Reader: ${message.content}`);
         if (command !== undefined) lines.push(commandLine(command));
+        if (onScreen !== undefined) {
+          lines.push(
+            `When the reader asked, the tool on screen showed ${onScreen === 'failedBuild' ? 'a failed build' : 'warnings'}.`
+          );
+        }
       } else if (message.role === 'assistant' && Array.isArray(message.content)) {
         for (const block of message.content) {
           if (block.type === 'text' && block.text.trim()) lines.push(`Ask AI: ${block.text}`);

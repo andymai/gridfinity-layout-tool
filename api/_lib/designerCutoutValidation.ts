@@ -19,6 +19,16 @@ const MIN_OPEN_SIDE_WIDTH_MM = 1;
 
 export const VALID_CUTOUT_FILL_REFERENCES = ['rim', 'floor'] as const;
 
+/** Cross-boundary contract: MUST match `RAISED_SHAPE_KINDS`. */
+export const VALID_RAISED_SHAPE_KINDS = [
+  'rectangle',
+  'circle',
+  'path',
+  'polygon',
+  'slot',
+  'trapezoid',
+] as const;
+
 /** Cross-boundary contract: MUST match `CUTOUT_SPACING_EDGES`. */
 export const VALID_CUTOUT_SPACING_EDGES = ['feature', 'hole'] as const;
 
@@ -113,8 +123,11 @@ function splitProblem(split: unknown): string | null {
 export function validateCutoutConfig(value: unknown): string | null {
   if (!isObject(value)) return 'cutoutConfig must be an object';
   if (value.topOffset !== undefined) {
-    if (!isNumber(value.topOffset) || !inRange(value.topOffset, 0, CONSTRAINTS.MAX_TOP_OFFSET_MM)) {
-      return `cutoutConfig.topOffset must be between 0 and ${CONSTRAINTS.MAX_TOP_OFFSET_MM}`;
+    if (
+      !isNumber(value.topOffset) ||
+      !inRange(value.topOffset, 0, CONSTRAINTS.MAX_WALL_HEIGHT_MM)
+    ) {
+      return `cutoutConfig.topOffset must be between 0 and ${CONSTRAINTS.MAX_WALL_HEIGHT_MM}`;
     }
   }
   if (
@@ -126,6 +139,31 @@ export function validateCutoutConfig(value: unknown): string | null {
     return `cutoutConfig.fillReference must be one of: ${VALID_CUTOUT_FILL_REFERENCES.join(', ')}`;
   }
   return value.spacing === undefined ? null : validateCutoutSpacing(value.spacing);
+}
+
+/**
+ * Shapes raised from a hollow bin's floor. The same element as `cutouts`, so
+ * the same checks, plus a length cap (each one is a boolean fuse, and a repeat
+ * multiplies it) and the shape kinds that can stand as a solid.
+ */
+export function validateRaisedShapes(value: unknown): string | null {
+  if (value === undefined) return null;
+  if (!Array.isArray(value)) return 'raisedShapes must be an array';
+  if (value.length > CONSTRAINTS.MAX_RAISED_SHAPES) {
+    return `raisedShapes must have at most ${CONSTRAINTS.MAX_RAISED_SHAPES} entries`;
+  }
+  const err = validateCutouts(value);
+  if (err) return err.replace(/^cutouts/, 'raisedShapes');
+  for (let i = 0; i < value.length; i++) {
+    const c: unknown = value[i];
+    if (
+      isObject(c) &&
+      !VALID_RAISED_SHAPE_KINDS.includes(c.shape as (typeof VALID_RAISED_SHAPE_KINDS)[number])
+    ) {
+      return `raisedShapes[${i}].shape must be one of: ${VALID_RAISED_SHAPE_KINDS.join(', ')}`;
+    }
+  }
+  return null;
 }
 
 /**

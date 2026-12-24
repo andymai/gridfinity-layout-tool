@@ -6,7 +6,7 @@ import { useSelectionStore } from '@/core/store/selection';
 import { useToastStore } from '@/core/store/toast';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
-import { resetAllStores } from '@/test/testUtils';
+import { createTestKnifePair, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { connectSelectionPruning, eventBus } from '@/core/cqrs';
 import { registerLinkedExcessResolver } from '@/shared/utils/collision';
 import type { Bin } from '@/core/types';
@@ -1116,6 +1116,22 @@ describe('useBinInspector', () => {
       expect(bin.depth).toBe(2);
     });
 
+    it('turns a knife block and its rest together', () => {
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [...createTestKnifePair()] }) });
+      useSelectionStore.setState({ selectedBinIds: [binId('block')] });
+
+      const { result } = renderHook(() => useBinInspector());
+      act(() => {
+        result.current.rotateBin();
+      });
+
+      const { bins } = useLayoutStore.getState().layout;
+      expect(bins.map(({ x, y }) => [x, y])).toEqual([
+        [0, 4],
+        [0, 2],
+      ]);
+    });
+
     it('turns a linked bin without resizing its design, as the R key does', () => {
       vi.mocked(emitSyncEvent).mockClear();
       const layout = useLayoutStore.getState().layout;
@@ -1312,6 +1328,30 @@ describe('useBinInspector', () => {
       expect(useLayoutStore.getState().layout.bins[0].layerId).toBe('layer2');
     });
 
+    it.each(['moveToLayer', 'updateMultiLayer'] as const)(
+      'moves both halves of a knife block pair (%s)',
+      (action) => {
+        useLayoutStore.setState({
+          layout: createTestLayout({
+            layers: [
+              { id: toLayerId('layer1'), name: 'Layer 1', height: heightUnits(3) },
+              { id: toLayerId('layer2'), name: 'Layer 2', height: heightUnits(3) },
+            ],
+            bins: [...createTestKnifePair()],
+          }),
+        });
+        useSelectionStore.setState({ selectedBinIds: [binId('rest')] });
+
+        const { result } = renderHook(() => useBinInspector());
+        act(() => result.current[action]('layer2'));
+
+        expect(useLayoutStore.getState().layout.bins.map((b) => b.layerId)).toEqual([
+          'layer2',
+          'layer2',
+        ]);
+      }
+    );
+
     it('does nothing when moving to same layer', () => {
       const layout = useLayoutStore.getState().layout;
       layout.bins = [createBin('bin1', 'layer1')];
@@ -1438,6 +1478,25 @@ describe('useBinInspector', () => {
 
       expect(currentBin('bin1')?.locked).toBe(true);
       expect(currentBin('bin2')?.locked).toBe(true);
+    });
+  });
+
+  describe('updateMultiLayer', () => {
+    it('counts only the bins that reached the layer', () => {
+      const bins = [createBin('low', 'layer1'), createBin('high', 'layer2')];
+      const { layout } = useLayoutStore.getState();
+      const layer = (id: string) => ({ id: toLayerId(id), name: id, height: heightUnits(3) });
+      useLayoutStore.setState({
+        layout: { ...layout, layers: ['layer1', 'layer2', 'layer3'].map(layer), bins },
+      });
+      useSelectionStore.setState({ selectedBinIds: bins.map((b) => b.id) });
+      const { result } = renderHook(() => useBinInspector());
+
+      act(() => result.current.updateMultiLayer('layer3'));
+
+      const moved = useLayoutStore.getState().layout.bins.filter((b) => b.layerId === 'layer3');
+      expect(moved).toHaveLength(1);
+      expect(useToastStore.getState().toasts.at(-1)?.message).toBe('Moved 1 of 2 bins (1 blocked)');
     });
   });
 

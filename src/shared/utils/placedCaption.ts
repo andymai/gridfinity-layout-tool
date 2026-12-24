@@ -14,7 +14,7 @@
 import type { BinParams, LabelTabFit } from '@/shared/types/bin';
 import { spanningTabEligible } from '@/shared/types/bin';
 import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from './binDimensions';
 import { isPartialMask } from './cellMask';
 import { labelTabsSpanRows } from './labelSocketPlan';
 import { isSlottedBody } from './slotFreeWalls';
@@ -38,10 +38,9 @@ export function blankCaptionSlot(
   const { label, compartments } = params;
   if (!buildsLabelTabs(params)) return null;
 
-  const inner = cutoutInterior(params);
   const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, label.plateFitOffset);
-  if (labelTabsSpanRows(params, inner.innerW, clearanceMm)) {
-    const row = soleTabRow(params, inner.innerD);
+  if (labelTabsSpanRows(params, clearanceMm)) {
+    const row = soleTabRow(params, cutoutInterior(params).innerD);
     if (row === null || (label.rowTexts?.[row] ?? '').trim() !== '') return null;
     return { scope: 'row', index: row };
   }
@@ -52,7 +51,7 @@ export function blankCaptionSlot(
   return { scope: 'compartment', index: id };
 }
 
-function buildsLabelTabs(params: BinParams): boolean {
+export function buildsLabelTabs(params: BinParams): boolean {
   // Neither a slotted body nor a custom footprint builds label tabs.
   return params.label.enabled && !isSlottedBody(params) && !isPartialMask(params.cellMask);
 }
@@ -67,9 +66,8 @@ export function engravedCaptions(
 ): readonly string[] {
   if (!buildsLabelTabs(params)) return [];
   const { label, compartments } = params;
-  const inner = cutoutInterior(params);
   const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, label.plateFitOffset);
-  return labelTabsSpanRows(params, inner.innerW, clearanceMm)
+  return labelTabsSpanRows(params, clearanceMm)
     ? (label.rowTexts ?? [])
     : (compartments.compartmentTexts ?? []);
 }

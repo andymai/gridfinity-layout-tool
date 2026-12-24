@@ -11,8 +11,9 @@
  * consuming component file stays react-refresh friendly.
  */
 
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { baseFloorZ, baseWallHeight } from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ } from '@/shared/utils/binDimensions';
 import {
   isSlideLid,
   LID_FIT_CLEARANCE,
@@ -20,8 +21,8 @@ import {
   resolveLidPlateThickness,
 } from '@/features/bin-designer/types/lid';
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
-import { resolveOverhang, overhangExpansion, hasOverhang } from '@/shared/utils/overhang';
-import { slideLidPlanForParams } from '@/features/bin-designer/utils/slideLidPlanForParams';
+import { lidOuterFootprint } from '@/shared/utils/lidOuterFootprint';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import type { BinParams } from '@/features/bin-designer/types';
 import type { LidRailSide } from '@/features/bin-designer/types/lid';
 
@@ -141,19 +142,14 @@ export function lidHingePose(
   const { geometry } = planHingeLid(params);
   if (!geometry) return null;
 
-  const overhang = resolveOverhang(params.overhang);
-  const expansion = hasOverhang(overhang) ? overhangExpansion(overhang) : null;
-  const gridUnitMmY = params.gridUnitMmY ?? params.gridUnitMm;
-  const halfW =
-    (params.width * params.gridUnitMm - 2 * LID_FIT_CLEARANCE + (expansion?.addW ?? 0)) / 2;
-  const halfD = (params.depth * gridUnitMmY - 2 * LID_FIT_CLEARANCE + (expansion?.addD ?? 0)) / 2;
+  const outer = lidOuterFootprint(params);
 
   const outward = geometry.side === 'back' || geometry.side === 'right' ? 1 : -1;
   // The axis, in the lid's own frame: inset from ITS outer face, which is the
   // same statement the builders work from — so the preview cannot draw the lid
   // turning about a line the geometry was not built around.
-  const half = geometry.alongX ? halfD : halfW;
-  const shift = geometry.alongX ? (expansion?.offsetY ?? 0) : (expansion?.offsetX ?? 0);
+  const half = (geometry.alongX ? outer.depthMm : outer.widthMm) / 2;
+  const shift = geometry.alongX ? outer.offsetY : outer.offsetX;
   const axisCross = outward * (half - geometry.axisInsetMm) + shift;
   const axisLocalZ = -resolveLidPlateThickness(params);
   const axisWorldZ = binLipTopWorldZ(params) + geometry.axisAboveLipTopMm;

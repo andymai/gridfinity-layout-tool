@@ -1,27 +1,43 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import {
+  OPEN_COPY_SETTINGS,
+  OPEN_EXPORT,
   PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
+  RENAME_ITEM,
+  MANAGE_ITEM,
+  manageItemData,
   SETTINGS_CATALOG,
   isSpaceMouseSetting,
+  openCopySettingsData,
+  openExportData,
   proposeAppearanceChangesData,
   proposeBaseplateChangesData,
   proposeChangesData,
   proposeCutoutChangesData,
   proposeDesignChangesData,
+  renameItemData,
 } from '@/agent/contract';
 import type { SettingsCatalogEntry, SpaceMouseCatalogValues } from '@/agent/contract';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
+import { OK, isOk, ok } from '@/core/result';
+import { createLayoutEntry, saveLayoutAsync, saveLibraryOverStored } from '@/core/storage';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { useLabsStore, useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
-import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
-import type { DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
+import {
+  useHalfGridModeStore,
+  useLabsStore,
+  useLayoutStore,
+  useLibraryStore,
+  useSettingsStore,
+} from '@/core/store';
+import { binId, designId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
+import type { DrawerOutline, Layout, LayoutLibrary, StoredBaseplateParams } from '@/core/types';
 import {
   applyAppearanceCall,
   catalogSettings,
@@ -29,12 +45,17 @@ import {
 } from '@/features/ask-ai/utils/appearanceCalls';
 import { applyBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
 import { applyChange, prepareCalls } from '@/features/ask-ai/utils/browserCalls';
+import { applyRenameCall } from '@/features/ask-ai/utils/renameCalls';
+import type { ManageActions } from '@/features/ask-ai/utils/manageCalls';
+import { applyDeleteCall } from '@/features/ask-ai/utils/deleteCalls';
+import { applyManageCall } from '@/features/ask-ai/utils/manageCalls';
 import {
   isPreviewShowing,
   useBaseplatePageStore,
 } from '@/features/baseplate/store/baseplatePageStore';
-import { useDesignerStore } from '@/features/bin-designer';
+import { saveDesign, useDesignerStore } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import type { BinParams } from '@/features/bin-designer/types';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import type { Mutations } from '@/shared/contexts';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
@@ -55,6 +76,11 @@ import { baseplateAdapter } from './baseplateAdapter';
 import { endLayoutPreview, showLayoutPreview } from './layoutPreview';
 import { applyDesignCall, prepareDesignCall, previewDesignCall } from './designerChanges';
 import { applyCutoutCall, prepareCutoutCall, previewCutoutCall } from './cutoutChanges';
+import { applyExportCall, prepareExportCall } from './designExport';
+import { applyCopySettingsCall, prepareCopySettingsCall } from './copySettingsCall';
+import { applyLayoutExportCall, prepareLayoutExportCall } from './layoutExportCall';
+import { applyBaseplateExportCall, prepareBaseplateExportCall } from './baseplateExportCall';
+import { useViewStore } from '@/core/store/view';
 import { pocketPath } from '@/agent/changes/settingsPatch';
 import type * as DesignPreview from '@/features/bin-designer/utils/designPreview';
 import type * as BinDesigner from '@/features/bin-designer';
@@ -108,6 +134,10 @@ function countedMutations(): Mutations {
       counts.writes += 1;
       return real.setBaseplateParams(...args);
     },
+    setLowProfileBase: (...args) => {
+      counts.writes += 1;
+      return real.setLowProfileBase(...args);
+    },
     updateBin: (...args) => {
       counts.writes += 1;
       return real.updateBin(...args);
@@ -116,7 +146,10 @@ function countedMutations(): Mutations {
 }
 
 function openLayout(layout: Layout): void {
-  useLayoutStore.setState({ layout, activeLayoutId: layoutId('desk') });
+  useLayoutStore.setState({
+    layout: { ...layout, name: 'Desk' },
+    activeLayoutId: layoutId('desk'),
+  });
   const library = useLibraryStore.getState().library;
   useLibraryStore.setState({
     library: {
@@ -248,6 +281,7 @@ const layoutSubject: HostileSubject = {
     { path: 'ops.0', value: addBin },
     { path: 'ops.1.set', value: { height: 5, label: 'Big pliers' } },
     { path: 'ops.1.set.design', value: 'tray' },
+    { path: 'ops.1.set.locked', value: false },
   ],
   input: (edits, extra = {}) => ({
     ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
@@ -284,7 +318,14 @@ const layoutSubject: HostileSubject = {
     { path: 'ops', item: addBin, indexed: false },
   ],
   objects: ['ops.0.layer', 'ops.1.bin', 'ops.1.set'],
-  scalars: ['ops.0.label', 'ops.0.op', 'ops.1.bin.id', 'ops.1.set.design', 'ops.2.op'],
+  scalars: [
+    'ops.0.label',
+    'ops.0.op',
+    'ops.1.bin.id',
+    'ops.1.set.design',
+    'ops.1.set.locked',
+    'ops.2.op',
+  ],
   texts: ['ops.0.label', 'ops.0.ref', 'ops.1.bin.id', 'ops.0.items.0', 'ops.1.set.design'],
   otherTargets: [{ layoutId: 'garage' }, { baseRev: 'r1' }],
   reset: () => {
@@ -358,6 +399,104 @@ const gridShiftSubject: HostileSubject = {
   },
 };
 
+const setDrawerOutline = {
+  op: 'setDrawerOutline',
+  points: [
+    { x: 0, y: 0 },
+    { x: 420, y: 0 },
+    { x: 420, y: 168, radius: 20 },
+    { x: 210, y: 168 },
+    { x: 210, y: 336, through: { x: 105, y: 320 } },
+    { x: 0, y: 336 },
+  ],
+};
+
+const drawerShapeSubject: HostileSubject = {
+  ...layoutSubject,
+  name: `${PROPOSE_CHANGES} (drawer shape)`,
+  valid: [{ path: 'ops.0', value: setDrawerOutline }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      summary: 'Shape the drawer',
+      ops: [setDrawerOutline],
+    }) as object),
+    ...extra,
+  }),
+  numbers: [
+    { path: 'ops.0.points.1.x' },
+    { path: 'ops.0.points.2.radius' },
+    { path: 'ops.0.points.4.through.y' },
+  ],
+  lists: [
+    { path: 'ops', item: setDrawerOutline, indexed: false },
+    { path: 'ops.0.points', item: { x: 1, y: 1 }, indexed: false },
+  ],
+  objects: ['ops.0', 'ops.0.points.2', 'ops.0.points.4.through'],
+  scalars: ['ops.0.op', 'ops.0.points.1.x'],
+  texts: ['ops.0.op'],
+  reset: () => {
+    endLayoutPreview();
+    resetAllStores();
+    useHistoryStore.getState().clear();
+    openLayout(createTestLayout({ bins: [createTestBin({ id: binId('pliers') })] }));
+    resetCounts();
+  },
+};
+
+const setPrintBed = { op: 'setPrintBed', width: 180, depth: 200 };
+
+const printBedSubject: HostileSubject = {
+  ...layoutSubject,
+  name: `${PROPOSE_CHANGES} (print bed)`,
+  valid: [{ path: 'ops.0', value: setPrintBed }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      summary: 'Print bed',
+      ops: [setPrintBed],
+    }) as object),
+    ...extra,
+  }),
+  numbers: [{ path: 'ops.0.width' }, { path: 'ops.0.depth' }],
+  lists: [{ path: 'ops', item: setPrintBed, indexed: false }],
+  objects: ['ops.0'],
+  scalars: ['ops.0.op', 'ops.0.width'],
+  texts: ['ops.0.op'],
+  reset: () => {
+    endLayoutPreview();
+    resetAllStores();
+    useHistoryStore.getState().clear();
+    openLayout(createTestLayout({ bins: [createTestBin({ id: binId('pliers') })] }));
+    resetCounts();
+  },
+};
+
+const setLowProfileBase = { op: 'setLowProfileBase', enabled: true };
+
+const lowProfileSubject: HostileSubject = {
+  ...layoutSubject,
+  name: `${PROPOSE_CHANGES} (Low-profile base)`,
+  valid: [{ path: 'ops.0', value: setLowProfileBase }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      summary: 'Low-profile base',
+      ops: [setLowProfileBase],
+    }) as object),
+    ...extra,
+  }),
+  numbers: [],
+  lists: [{ path: 'ops', item: setLowProfileBase, indexed: false }],
+  objects: ['ops.0'],
+  scalars: ['ops.0.op', 'ops.0.enabled'],
+  texts: ['ops.0.op'],
+  reset: () => {
+    endLayoutPreview();
+    resetAllStores();
+    useHistoryStore.getState().clear();
+    openLayout(createTestLayout({ bins: [createTestBin({ id: binId('pliers') })] }));
+    resetCounts();
+  },
+};
+
 const plate: StoredBaseplateParams = {
   ...DEFAULT_BASEPLATE_PARAMS,
   paddingAnchor: 'c',
@@ -377,6 +516,7 @@ const baseplateSubject: HostileSubject = {
     },
     { path: 'splitOverride', value: { cols: [4, 6], rows: [3, 5] } },
     { path: 'gridShiftX', value: 4 },
+    { path: 'lowProfileBase', value: true },
   ],
   input: settingsInput({}),
   named: settingNamed,
@@ -401,7 +541,11 @@ const baseplateSubject: HostileSubject = {
   reset: () => {
     resetAllStores();
     useHistoryStore.getState().clear();
-    useBaseplatePageStore.setState({ previewParams: null, previewGridShift: null });
+    useBaseplatePageStore.setState({
+      previewParams: null,
+      previewGridShift: null,
+      previewLowProfile: null,
+    });
     openLayout(
       createTestLayout({
         baseplateParams: plate,
@@ -444,6 +588,7 @@ function restingValue(entry: SettingsCatalogEntry): CatalogValue {
       return entry.nullable === true ? null : entry.min;
     case 'boolean':
     case 'labsFeature':
+    case 'halfGridMode':
       return false;
     case 'string':
       return entry.nullable ? null : entry.values[0];
@@ -458,6 +603,7 @@ function movedValue(entry: SettingsCatalogEntry): CatalogValue {
       return entry.max;
     case 'boolean':
     case 'labsFeature':
+    case 'halfGridMode':
       return true;
     case 'string':
       if (entry.format === 'hexColor') return '#3d5a80';
@@ -507,8 +653,9 @@ const appearanceSubject: HostileSubject = {
     const stopSettings = useSettingsStore.subscribe((state, before) => {
       const spaceMouse = readSpaceMouseCatalog();
       const labs = useLabsStore.getState().preferences;
-      const now = catalogSettings(state.settings, spaceMouse, labs);
-      const was = catalogSettings(before.settings, spaceMouse, labs);
+      const half = useHalfGridModeStore.getState().halfGridMode;
+      const now = catalogSettings(state.settings, spaceMouse, labs, half);
+      const was = catalogSettings(before.settings, spaceMouse, labs, half);
       if (USER_SETTINGS_PATHS.some((path) => now[path] !== was[path])) appearanceWrites += 1;
     });
     const stopSpaceMouse = useSpaceMouseStore.subscribe((state, before) => {
@@ -521,10 +668,14 @@ const appearanceSubject: HostileSubject = {
         appearanceWrites += 1;
       }
     });
+    const stopHalfGrid = useHalfGridModeStore.subscribe((state, before) => {
+      if (state.halfGridMode !== before.halfGridMode) appearanceWrites += 1;
+    });
     stopAppearanceWatch = () => {
       stopSettings();
       stopSpaceMouse();
       stopLabs();
+      stopHalfGrid();
     };
   },
   run: (calls, beforeApply) =>
@@ -645,6 +796,17 @@ const designSubject: HostileSubject = {
 };
 
 // A new design starts from the defaults, so it meets the same attack on another base.
+const sizedDesignSubject: HostileSubject = {
+  ...designSubject,
+  name: `${PROPOSE_DESIGN_CHANGES} (compartment sizes)`,
+  // The sizes make the grid, so a grid setting beside them is refused as a rule, not for its value.
+  numbers: designSubject.numbers.filter((field) => !field.path.startsWith('compartments.')),
+  input: settingsInput({
+    target: 'open',
+    compartmentSizes: { columns: [15, null], rows: [null] },
+  }),
+};
+
 const newDesignSubject: HostileSubject = {
   ...designSubject,
   name: `${PROPOSE_DESIGN_CHANGES} (new design)`,
@@ -654,6 +816,27 @@ const newDesignSubject: HostileSubject = {
   numbers: designSubject.numbers.filter((field) => field.path !== 'label.width'),
   otherTargets: [{ target: 'd2' }, { name: 'x'.repeat(10_000) }],
   retarget: undefined,
+};
+
+const moreDesignsSubject: HostileSubject = {
+  ...newDesignSubject,
+  name: `${PROPOSE_DESIGN_CHANGES} (more designs)`,
+  named: () => 'more.0.set.0',
+  input: (edits, extra = {}) => ({
+    summary: 'Change it',
+    target: 'new',
+    name: 'Spice tray',
+    set: [{ path: 'height', value: 6 }],
+    more: [{ name: 'Spice tray 2', set: edits }],
+    ...extra,
+  }),
+};
+
+const copySubject: HostileSubject = {
+  ...designSubject,
+  name: `${PROPOSE_DESIGN_CHANGES} (copy)`,
+  input: settingsInput({ target: 'copy', name: 'Screw bin 2' }),
+  otherTargets: [{ target: 'd2' }, { name: 'x'.repeat(10_000) }],
 };
 
 /** A solid design with two pockets on its floor and room for a tool set, for pocket changes. */
@@ -700,6 +883,7 @@ const cutoutSubject: HostileSubject = {
     { path: 'toolSet.2', value: { family: 'hexKey', units: 'metric', sizes: ['2.5', '5'] } },
     { path: 'arrange.1', value: { gap: 3 } },
     { path: 'center.1', value: { ids: ['p1', 'p2'], axis: 'x' } },
+    { path: 'flip.1', value: { ids: ['p1', 'p2'], axis: 'horizontal' } },
     { path: 'fit.1', value: {} },
   ],
   named: settingNamed,
@@ -719,6 +903,7 @@ const cutoutSubject: HostileSubject = {
     'toolSet.1',
     'arrange.1',
     'center.1',
+    'flip.1',
     'fit.1',
     'applyFix.1',
     'smooth.1',
@@ -734,13 +919,65 @@ const cutoutSubject: HostileSubject = {
       {
         prepareChange: prepareCutoutCall,
         preview: previewCutoutCall,
-        apply: applyCutoutCall,
+        apply: (card) => applyCutoutCall(card),
       },
       beforeApply
     ),
   retarget: () => useDesignerStore.setState({ currentDesignId: 'd2' }),
   writes: () => counts.writes,
   previews: () => counts.previews,
+};
+
+/** A hollow design with two raised shapes on its floor, for raised shape changes. */
+async function openRaised(): Promise<void> {
+  await openDesign();
+  const params = useDesignerStore.getState().params;
+  const shape = { rotation: 0, cornerRadius: 0, label: '', groupId: null, cutDepth: 6 };
+  useDesignerStore.getState().setParams({
+    width: 6,
+    depth: 5,
+    height: 8,
+    style: 'standard',
+    base: { ...params.base, solid: false },
+    cutouts: [],
+    raisedShapes: [
+      { ...shape, id: 'p1', shape: 'rectangle', x: 5, y: 5, width: 20, depth: 10 },
+      { ...shape, id: 'p2', shape: 'circle', x: 40, y: 5, width: 10, depth: 10 },
+    ],
+  });
+  useDesignerStore.setState({ history: { past: [], future: [] } });
+  resetCounts();
+}
+
+const raisedSubject: HostileSubject = {
+  ...cutoutSubject,
+  name: `${PROPOSE_CUTOUT_CHANGES} (raised shapes)`,
+  valid: [
+    { path: 'p1.x', value: 12 },
+    { path: 'p1.height', value: 4 },
+    { path: 'p1.flare', value: 0.5 },
+    { path: 'new.1', value: { shape: 'rectangle', x: 2, y: 20, width: 10, depth: 8, height: 5 } },
+    {
+      path: 'new.2',
+      value: { shape: 'trapezoid', x: 20, y: 20, width: 12, depth: 16, taper: 0.4 },
+    },
+    { path: 'p2', value: null },
+  ],
+  numbers: [
+    { path: 'p1.x' },
+    { path: 'p1.y' },
+    { path: 'p1.width' },
+    { path: 'p1.depth' },
+    { path: 'p1.rotation' },
+    { path: 'p1.height' },
+    { path: 'p1.topRound' },
+    { path: 'p1.flare' },
+  ],
+  objects: ['new.1', 'p1.repeat'],
+  scalars: ['p1.x', 'p1.hidden'],
+  texts: [],
+  input: settingsInput({ board: 'raised' }),
+  reset: openRaised,
 };
 
 // Pockets that ride on a design change go through the design call's own write, so they
@@ -808,11 +1045,676 @@ describe('a design check that throws', () => {
   });
 });
 
+let renameWrites = 0;
+let stopRenameWatch: (() => void) | null = null;
+
+const namesOf = (library: LayoutLibrary): string =>
+  JSON.stringify(library.entries.map((entry) => entry.name));
+
+const renameSubject: HostileSubject = {
+  tool: RENAME_ITEM,
+  neighbour: PROPOSE_CHANGES,
+  output: renameItemData,
+  valid: [
+    { path: 'name', value: 'Garage drawer' },
+    { path: 'id', value: 'desk' },
+  ],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      kind: 'layout',
+      id: 'desk',
+      name: 'Garage drawer',
+    }) as object),
+    ...extra,
+  }),
+  named: () => null,
+  at: () => null,
+  numbers: [],
+  lists: [{ path: 'more', item: { kind: 'layout', id: 'desk', name: 'Shed' }, indexed: false }],
+  objects: [],
+  scalars: ['kind', 'id', 'name'],
+  texts: ['id', 'name'],
+  otherTargets: [],
+  reset: () => {
+    resetAllStores();
+    openLayout(createTestLayout());
+    resetCounts();
+    renameWrites = 0;
+    stopRenameWatch?.();
+    stopRenameWatch = useLibraryStore.subscribe((state, before) => {
+      if (namesOf(state.library) !== namesOf(before.library)) renameWrites += 1;
+    });
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        preview: () => undefined,
+        apply: (card, m) => applyRenameCall(card, m),
+      },
+      beforeApply
+    ),
+  writes: () => counts.writes + renameWrites,
+  previews: () => counts.previews,
+};
+
+describe('rename_item in the panel', () => {
+  it('renames the open layout once, and leaves the other entries', async () => {
+    await renameSubject.reset();
+    const [run] = await renameSubject.run([{ name: RENAME_ITEM, input: renameSubject.input([]) }]);
+    expect(run.applied).toEqual({
+      outcome: 'applied',
+      kind: 'layout',
+      from: 'Desk',
+      to: 'Garage drawer',
+    });
+    expect(namesOf(useLibraryStore.getState().library)).toBe(JSON.stringify(['Garage drawer']));
+    expect(useLayoutStore.getState().layout.name).toBe('Garage drawer');
+  });
+});
+
+const manageSubject: HostileSubject = {
+  tool: MANAGE_ITEM,
+  neighbour: PROPOSE_CHANGES,
+  output: manageItemData,
+  valid: [{ path: 'name', value: 'Junk drawer' }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      action: 'new',
+      kind: 'layout',
+      name: 'Junk drawer',
+    }) as object),
+    ...extra,
+  }),
+  named: () => null,
+  at: () => null,
+  numbers: [],
+  lists: [],
+  objects: [],
+  scalars: ['action', 'kind', 'name'],
+  texts: ['name'],
+  otherTargets: [],
+  reset: () => {
+    resetAllStores();
+    openLayout(createTestLayout());
+    resetCounts();
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        preview: () => undefined,
+        apply: (card, mutations) => {
+          const made = (): ReturnType<ManageActions['layouts']['createNewLayout']> => {
+            counts.writes += 1;
+            return Promise.resolve(ok('made'));
+          };
+          return applyManageCall(card, {
+            mutations,
+            showLayouts: () => Promise.resolve(),
+            layouts: {
+              createNewLayout: made,
+              duplicateLayout: made,
+              switchLayout: () => Promise.resolve(OK),
+              saveCurrentLayout: () => Promise.resolve(OK),
+            },
+          });
+        },
+      },
+      beforeApply
+    ),
+  writes: () => counts.writes,
+  previews: () => counts.previews,
+};
+
+const deleteSubject: HostileSubject = {
+  ...manageSubject,
+  name: 'manage_item, delete',
+  valid: [{ path: 'id', value: 'garage' }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      action: 'delete',
+      kind: 'layout',
+      id: 'garage',
+    }) as object),
+    ...extra,
+  }),
+  lists: [{ path: 'more', item: { kind: 'layout', id: 'garage' }, indexed: false }],
+  scalars: ['action', 'kind', 'id'],
+  texts: ['id'],
+  reset: async () => {
+    resetAllStores();
+    const { layout } = useLayoutStore.getState();
+    const { library } = useLibraryStore.getState();
+    const desk = await createLayoutEntry(layout, { ...library, entries: [] }, { activate: true });
+    if (!isOk(desk)) throw new Error('no open layout');
+    const { library: listed, entry } = desk.value;
+    const garage = { ...entry, id: layoutId('garage') };
+    const both = { ...listed, entries: [...listed.entries, garage] };
+    if (
+      !isOk(await saveLayoutAsync('garage', layout)) ||
+      !isOk(await saveLibraryOverStored(both))
+    ) {
+      throw new Error('no saved layout');
+    }
+    useLayoutStore.setState({ activeLayoutId: layoutId(desk.value.layoutId) });
+    useLibraryStore.setState({ library: both });
+    resetCounts();
+    renameWrites = 0;
+    stopRenameWatch?.();
+    stopRenameWatch = useLibraryStore.subscribe((state, before) => {
+      if (state.library.entries.length !== before.library.entries.length) renameWrites += 1;
+    });
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      { preview: () => undefined, apply: (one) => applyDeleteCall(one) },
+      beforeApply
+    ),
+  writes: () => counts.writes + renameWrites,
+};
+
+let exportOpens = 0;
+let stopExportWatch: (() => void) | null = null;
+
+// A bin wider than the test layout's bed, so the export window offers a split.
+const exportSubject: HostileSubject = {
+  tool: OPEN_EXPORT,
+  neighbour: PROPOSE_CHANGES,
+  output: openExportData,
+  valid: [
+    { path: 'kind', value: 'design' },
+    { path: 'format', value: '3mf' },
+    { path: 'split', value: false },
+  ],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      kind: 'design',
+      format: 'stl',
+    }) as object),
+    ...extra,
+  }),
+  named: () => null,
+  at: () => null,
+  numbers: [],
+  lists: [],
+  objects: [],
+  scalars: ['kind', 'format', 'split'],
+  texts: ['kind', 'format'],
+  otherTargets: [{ designId: 'd2' }],
+  reset: async () => {
+    await openDesign();
+    const designer = useDesignerStore.getState();
+    designer.setParams({ ...designer.params, width: 7 });
+    designer.setExportDialogOpen(false);
+    designer.setExportFileNameConfig({ ...designer.exportFileNameConfig, format: 'stl' });
+    resetCounts();
+    exportOpens = 0;
+    stopExportWatch?.();
+    stopExportWatch = useDesignerStore.subscribe((state, before) => {
+      if (state.ui.exportDialogOpen && !before.ui.exportDialogOpen) exportOpens += 1;
+      if (state.exportFileNameConfig !== before.exportFileNameConfig) exportOpens += 1;
+      if (state.ui.exportSizes !== before.ui.exportSizes && state.ui.exportSizes !== null) {
+        exportOpens += 1;
+      }
+      if (state.ui.batchExport !== before.ui.batchExport && state.ui.batchExport !== null) {
+        exportOpens += 1;
+      }
+    });
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        prepareChange: (call) => Promise.resolve(prepareExportCall(call)),
+        preview: () => undefined,
+        apply: (card) => Promise.resolve(applyExportCall(card)),
+      },
+      beforeApply
+    ),
+  retarget: () => useDesignerStore.setState({ currentDesignId: 'd2' }),
+  writes: () => counts.writes + exportOpens,
+  previews: () => counts.previews,
+};
+
+const sizeRange = { from: 1, to: 2, step: 1 };
+
+const sizesSubject: HostileSubject = {
+  ...exportSubject,
+  name: `${OPEN_EXPORT} (sizes)`,
+  valid: [
+    { path: 'sizes.width', value: { from: 1, to: 3, step: 1 } },
+    { path: 'sizes.height', value: { from: 3, to: 4, step: 1 } },
+  ],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      kind: 'design',
+      sizes: { width: { ...sizeRange }, depth: { ...sizeRange } },
+    }) as object),
+    ...extra,
+  }),
+  numbers: ['width', 'depth'].flatMap((axis) => [
+    { path: `sizes.${axis}.from`, step: 0.5 },
+    { path: `sizes.${axis}.to`, step: 0.5 },
+    { path: `sizes.${axis}.step`, step: 0.5, divisor: true },
+  ]),
+  objects: ['sizes', 'sizes.width', 'sizes.depth'],
+  scalars: ['kind', 'sizes.width.from'],
+  texts: ['kind'],
+};
+
+let savedIds: string[] = [];
+
+const designsSubject: HostileSubject = {
+  ...exportSubject,
+  name: `${OPEN_EXPORT} (designs)`,
+  valid: [{ path: 'format', value: '3mf' }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      kind: 'designs',
+      designIds: [...savedIds],
+      format: 'stl',
+    }) as object),
+    ...extra,
+  }),
+  numbers: [],
+  lists: [{ path: 'designIds', item: 'd1', indexed: false }],
+  objects: [],
+  scalars: ['kind', 'format', 'designIds.0'],
+  texts: ['kind', 'format', 'designIds.0'],
+  reset: async () => {
+    await exportSubject.reset();
+    const saved = await saveDesign({
+      name: 'Pegs',
+      params: useDesignerStore.getState().params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+    });
+    if (!isOk(saved)) throw new Error('no design');
+    savedIds = [saved.value.id];
+    resetCounts();
+  },
+  // Saved designs export from the library, so another open design changes nothing.
+  retarget: undefined,
+};
+
+let copyOpens = 0;
+let stopCopyWatch: (() => void) | undefined;
+
+const copySettingsSubject: HostileSubject = {
+  tool: OPEN_COPY_SETTINGS,
+  neighbour: PROPOSE_CHANGES,
+  output: openCopySettingsData,
+  valid: [
+    { path: 'fromId', value: 'whisks' },
+    { path: 'toIds', value: ['tea'] },
+    { path: 'settings', value: ['scoop'] },
+  ],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      fromId: 'whisks',
+      toIds: ['tea', 'clips'],
+    }) as object),
+    ...extra,
+  }),
+  named: () => null,
+  at: () => null,
+  numbers: [],
+  lists: [
+    { path: 'toIds', item: 'tea', indexed: false },
+    { path: 'settings', item: 'scoop', indexed: false },
+  ],
+  objects: [],
+  scalars: ['fromId'],
+  texts: ['fromId'],
+  otherTargets: [],
+  reset: async () => {
+    await openDesign();
+    const scoop = { ...DEFAULT_BIN_PARAMS.scoop, enabled: true };
+    const designs: readonly [string, BinParams][] = [
+      ['whisks', { ...DEFAULT_BIN_PARAMS, wallThickness: 1.6, scoop }],
+      ['tea', DEFAULT_BIN_PARAMS],
+      ['clips', DEFAULT_BIN_PARAMS],
+    ];
+    for (const [id, params] of designs) {
+      const saved = await saveDesign({
+        id: designId(id),
+        name: id,
+        params,
+        thumbnail: null,
+        exportFileNameConfig: null,
+      });
+      if (!isOk(saved)) throw new Error('no design');
+    }
+    useDesignerStore.getState().setSettingsSyncTargets(null);
+    resetCounts();
+    copyOpens = 0;
+    stopCopyWatch?.();
+    stopCopyWatch = useDesignerStore.subscribe((state, before) => {
+      const targets = state.ui.settingsSyncTargets;
+      if (targets !== before.ui.settingsSyncTargets && targets !== null) copyOpens += 1;
+    });
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        prepareChange: (call) => prepareCopySettingsCall(call),
+        preview: () => undefined,
+        apply: (card) => applyCopySettingsCall(card),
+      },
+      beforeApply
+    ),
+  writes: () => counts.writes + copyOpens,
+  previews: () => counts.previews,
+};
+
+describe('open_copy_settings in the panel', () => {
+  it("opens the Copy settings window with the card's choices", async () => {
+    await copySettingsSubject.reset();
+    const [run] = await copySettingsSubject.run([
+      { name: OPEN_COPY_SETTINGS, input: { fromId: 'whisks', toIds: ['tea', 'clips'] } },
+    ]);
+    expect(run.applied).toEqual({
+      outcome: 'opened',
+      name: 'whisks',
+      settings: ['wallThickness', 'scoop'],
+      designs: 2,
+      skips: 0,
+    });
+    expect(useDesignerStore.getState().ui.settingsSyncAsked).toEqual({
+      sourceId: 'whisks',
+      ticked: ['wallThickness', 'scoop'],
+    });
+  });
+});
+
+describe('open_export in the panel', () => {
+  it('opens the export window with the format and the split of the card', async () => {
+    await exportSubject.reset();
+    const [run] = await exportSubject.run([
+      { name: OPEN_EXPORT, input: { kind: 'design', format: '3mf', split: true } },
+    ]);
+    expect(run.applied).toEqual({
+      outcome: 'opened',
+      kind: 'design',
+      name: 'Screw bin',
+      format: '3mf',
+      split: true,
+    });
+    const state = useDesignerStore.getState();
+    expect(state.ui.exportDialogOpen).toBe(true);
+    expect(state.ui.exportSplit).toBe(true);
+    expect(state.exportFileNameConfig.format).toBe('3mf');
+    expect(counts.writes).toBe(0);
+  });
+
+  it('opens the Several sizes view with the ranges of the card', async () => {
+    await exportSubject.reset();
+    const range = { from: 1, to: 2, step: 1 };
+    const [run] = await exportSubject.run([
+      { name: OPEN_EXPORT, input: { kind: 'design', sizes: { width: range, depth: range } } },
+    ]);
+    const height = { from: 6.25, to: 6.25, step: 1 };
+    expect(run.applied).toMatchObject({
+      outcome: 'opened',
+      kind: 'design',
+      sizes: { width: range, depth: range, height },
+    });
+    const sizes = (run.applied as { sizes?: Record<string, number> }).sizes;
+    expect((sizes?.bins ?? 0) + (sizes?.turned ?? 0) + (sizes?.unbuildable ?? 0)).toBe(4);
+    const state = useDesignerStore.getState();
+    expect(state.ui.exportDialogOpen).toBe(true);
+    expect(state.ui.exportSizes).toEqual({ width: range, depth: range, height });
+  });
+
+  it('opens the export window of saved designs, from the library', async () => {
+    await exportSubject.reset();
+    const saved = await saveDesign({
+      name: 'Pegs',
+      params: useDesignerStore.getState().params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+    });
+    if (!isOk(saved)) throw new Error('no design');
+    const [run] = await exportSubject.run([
+      { name: OPEN_EXPORT, input: { kind: 'designs', designIds: [saved.value.id] } },
+    ]);
+    expect(run.applied).toMatchObject({ outcome: 'opened', kind: 'designs', designs: 1 });
+    expect(useDesignerStore.getState().ui.batchExport).toEqual({
+      designIds: [saved.value.id],
+      format: 'stl',
+    });
+  });
+
+  it('refuses at the button when the print bed changed what the window would offer', async () => {
+    await exportSubject.reset();
+    const [run] = await exportSubject.run([{ name: OPEN_EXPORT, input: { kind: 'design' } }], () =>
+      useLayoutStore.setState((state) => ({
+        layout: { ...state.layout, printBedSize: 400, printBedDepth: 400 },
+      }))
+    );
+    expect(run.applied).toMatchObject({ outcome: 'refused' });
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+  });
+
+  it('answers at once from a tool with no export window', async () => {
+    await exportSubject.reset();
+    const cards = await prepareCalls(
+      [{ id: 'toolu_x', name: OPEN_EXPORT, input: { kind: 'design' } }],
+      t,
+      () => null
+    );
+    expect(cards[0].settled).toMatchObject({ outcome: 'refused' });
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+  });
+});
+
+let windowOpens = 0;
+let stopWindowWatch: (() => void) | null = null;
+
+/** Counts each export window that opens, and each format or split that the card sets. */
+function watchExportWindows(): void {
+  windowOpens = 0;
+  stopWindowWatch?.();
+  const stops = [
+    useViewStore.subscribe((state, before) => {
+      if (state.layoutExportOpen && !before.layoutExportOpen) windowOpens += 1;
+    }),
+    useBaseplatePageStore.subscribe((state, before) => {
+      if (state.exportDialogOpen && !before.exportDialogOpen) windowOpens += 1;
+      if (state.exportFileNameConfig !== before.exportFileNameConfig) windowOpens += 1;
+      if (state.splitExport !== before.splitExport) windowOpens += 1;
+    }),
+  ];
+  stopWindowWatch = () => stops.forEach((stop) => stop());
+}
+
+const exportInput =
+  (kind: string) =>
+  (edits: readonly ProposalEdit[], extra: Readonly<Record<string, unknown>> = {}): unknown => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      kind,
+      format: 'stl',
+    }) as object),
+    ...extra,
+  });
+
+const layoutExportSubject: HostileSubject = {
+  name: 'open_export of a layout',
+  tool: OPEN_EXPORT,
+  neighbour: PROPOSE_CHANGES,
+  output: openExportData,
+  valid: [
+    { path: 'kind', value: 'layout' },
+    { path: 'format', value: '3mf' },
+  ],
+  input: exportInput('layout'),
+  named: () => null,
+  at: () => null,
+  numbers: [],
+  lists: [],
+  objects: [],
+  scalars: ['kind', 'format', 'split'],
+  texts: ['kind', 'format'],
+  otherTargets: [{ layoutId: 'garage' }],
+  reset: () => {
+    resetAllStores();
+    openLayout(
+      createTestLayout({
+        bins: [
+          createTestBin({ id: binId('tray'), linkedDesignId: designId('tray') }),
+          createTestBin({ id: binId('loose'), x: gridUnits(2) }),
+        ],
+      })
+    );
+    resetCounts();
+    watchExportWindows();
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        prepareChange: (call) => Promise.resolve(prepareLayoutExportCall(call)),
+        preview: () => undefined,
+        apply: (card) => Promise.resolve(applyLayoutExportCall(card)),
+      },
+      beforeApply
+    ),
+  retarget: () => useLayoutStore.setState({ activeLayoutId: layoutId('garage') }),
+  writes: () => counts.writes + windowOpens,
+  previews: () => counts.previews,
+};
+
+// The page exports a split only when each piece fits the print bed.
+const exportedPlate: StoredBaseplateParams = {
+  ...plate,
+  splitOverride: { cols: [gridUnits(5), gridUnits(5)], rows: [gridUnits(4), gridUnits(4)] },
+};
+
+const baseplateExportSubject: HostileSubject = {
+  ...layoutExportSubject,
+  name: 'open_export of a baseplate',
+  neighbour: PROPOSE_BASEPLATE_CHANGES,
+  valid: [
+    { path: 'kind', value: 'baseplate' },
+    { path: 'format', value: '3mf' },
+    { path: 'split', value: false },
+  ],
+  input: exportInput('baseplate'),
+  reset: () => {
+    resetAllStores();
+    useBaseplatePageStore.setState({ exportDialogOpen: false, splitExport: true });
+    openLayout(
+      createTestLayout({
+        baseplateParams: exportedPlate,
+        drawer: { width: gridUnits(10), depth: gridUnits(8), height: heightUnits(12) },
+      })
+    );
+    resetCounts();
+    watchExportWindows();
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        prepareChange: (call) => Promise.resolve(prepareBaseplateExportCall(call)),
+        preview: () => undefined,
+        apply: (card) => Promise.resolve(applyBaseplateExportCall(card)),
+      },
+      beforeApply
+    ),
+};
+
+describe('open_export of a layout and a baseplate', () => {
+  it('opens the layout export window with the format of the card', async () => {
+    await layoutExportSubject.reset();
+    const [run] = await layoutExportSubject.run([
+      { name: OPEN_EXPORT, input: { kind: 'layout', format: '3mf' } },
+    ]);
+    expect(run.applied).toEqual({
+      outcome: 'opened',
+      kind: 'layout',
+      name: useLayoutStore.getState().layout.name,
+      format: '3mf',
+      split: null,
+      bins: 1,
+      skipped: 1,
+    });
+    expect(useViewStore.getState()).toMatchObject({
+      layoutExportOpen: true,
+      layoutExportFormat: '3mf',
+    });
+    useViewStore.getState().setLayoutExportOpen(false);
+    expect(useViewStore.getState().layoutExportFormat).toBeNull();
+  });
+
+  it('refuses at the button when the bins changed what the ZIP would hold', async () => {
+    await layoutExportSubject.reset();
+    const [run] = await layoutExportSubject.run(
+      [{ name: OPEN_EXPORT, input: { kind: 'layout' } }],
+      () =>
+        useLayoutStore.setState((state) => ({
+          layout: {
+            ...state.layout,
+            bins: state.layout.bins.map((bin) => ({ ...bin, linkedDesignId: designId('tray') })),
+          },
+        }))
+    );
+    expect(run.applied).toMatchObject({ outcome: 'refused' });
+    expect(useViewStore.getState().layoutExportOpen).toBe(false);
+  });
+
+  it("opens the baseplate page's window with the format and the split of the card", async () => {
+    await baseplateExportSubject.reset();
+    const [run] = await baseplateExportSubject.run([
+      { name: OPEN_EXPORT, input: { kind: 'baseplate', format: '3mf', split: false } },
+    ]);
+    expect(run.applied).toMatchObject({
+      outcome: 'opened',
+      kind: 'baseplate',
+      format: '3mf',
+      split: false,
+    });
+    expect(useBaseplatePageStore.getState()).toMatchObject({
+      exportDialogOpen: true,
+      splitExport: false,
+      exportFileNameConfig: { format: '3mf' },
+    });
+  });
+
+  it('refuses a kind of another tool, and opens nothing', async () => {
+    await baseplateExportSubject.reset();
+    const [run] = await baseplateExportSubject.run([
+      { name: OPEN_EXPORT, input: { kind: 'layout' } },
+    ]);
+    expect(run.settled).toMatchObject({ outcome: 'refused' });
+    expect(windowOpens).toBe(0);
+  });
+});
+
 describeHostileProposals(layoutSubject);
+describeHostileProposals(layoutExportSubject);
+describeHostileProposals(baseplateExportSubject);
+describeHostileProposals(renameSubject);
+describeHostileProposals(manageSubject);
+describeHostileProposals(deleteSubject);
+describeHostileProposals(exportSubject);
+describeHostileProposals(sizesSubject);
+describeHostileProposals(designsSubject);
+describeHostileProposals(copySettingsSubject);
 describeHostileProposals(gridShiftSubject);
+describeHostileProposals(drawerShapeSubject);
+describeHostileProposals(lowProfileSubject);
+describeHostileProposals(printBedSubject);
 describeHostileProposals(baseplateSubject);
 describeHostileProposals(appearanceSubject);
 describeHostileProposals(designSubject);
+describeHostileProposals(sizedDesignSubject);
 describeHostileProposals(newDesignSubject);
+describeHostileProposals(moreDesignsSubject);
+describeHostileProposals(copySubject);
 describeHostileProposals(cutoutSubject);
+describeHostileProposals(raisedSubject);
 describeHostileProposals(designPocketsSubject);

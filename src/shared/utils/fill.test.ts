@@ -3,7 +3,7 @@ import { countFillableCells, fillAllWithSize, fillGaps } from '@/shared/utils/fi
 import { createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
 import type { Layout } from '@/core/types';
 import { binId, categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
-import { timeBudget } from '@/test/timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 // 6×6 drawer for fill algorithm tests
 const createTestLayout = () =>
@@ -118,6 +118,34 @@ describe('fillAllWithSize', () => {
     const result = fillAllWithSize(layout, layerId('layer1'), 1, 1, categoryId('cat1'));
     // Should stop at 2500 bins even though 3600 could fit
     expect(result.bins).toHaveLength(2500);
+  });
+});
+
+describe('fill around a custom shape', () => {
+  it('fills the cells the shape leaves empty, and none of its own', () => {
+    const layout = createTestLayout();
+    layout.bins = [
+      {
+        id: binId('shaped'),
+        layerId: layerId('layer1'),
+        x: gridUnits(0),
+        y: gridUnits(0),
+        width: gridUnits(2),
+        depth: gridUnits(2),
+        height: heightUnits(3),
+        category: categoryId('cat1'),
+        label: '',
+        notes: '',
+        cellMask: {
+          cols: 4,
+          rows: 4,
+          cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+        },
+      },
+    ];
+    const result = fillAllWithSize(layout, layerId('layer1'), 1, 1, categoryId('cat1'));
+    expect(result.bins).toHaveLength(36 - 3);
+    expect(result.bins.some((b) => b.x === 1 && b.y === 1)).toBe(true);
   });
 });
 
@@ -537,9 +565,9 @@ describe('fill and the resting stack', () => {
       drawer: { width: gridUnits(4), depth: gridUnits(4), height: heightUnits(25) },
       layers,
     };
-    const started = performance.now();
+    const started = cpuTimeMs();
     const result = fillAllWithSize(tall, layers[0].id, 1, 1, categoryId('cat1'));
-    expect(performance.now() - started).toBeLessThan(timeBudget(1000));
+    expect(cpuTimeMs() - started).toBeLessThan(timeBudget(1000));
     expect(result.bins).toHaveLength(0);
   });
 

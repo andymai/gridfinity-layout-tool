@@ -96,7 +96,7 @@ export const knifeBlock: ScenarioCase[] = [
       // wall-pattern section, so a solid host emits no pattern and no exit
       // border clip exists for one. If patterns ever reach solid bins this
       // inequality flips — and the knife exits then need a border clip in
-      // computeWallClips (gotcha 5) fed from knifeSlotWallExits, or the
+      // computeWallClips (README gotcha 5) fed from knifeSlotWallExits, or the
       // pattern prisms straddling the exit are sliced jagged.
       assert: (patterned, plain) => {
         expect(patterned.triangleCount).toBe(plain.triangleCount);

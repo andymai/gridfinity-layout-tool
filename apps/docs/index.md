@@ -58,7 +58,7 @@ Each recipe takes one real drawer or box from the tape measure to the print file
 
 The three tools share their data, so you never type the same size twice.
 
-**Linked bins.** A bin that you draw in the layout editor starts as a plain box. It has a size, a height, a label and a category, but no print file yet. To get one, you link the bin to a saved design from the bin designer. Select the bin, then click <Ui k="designLinking.inspector.createDesign" /> in the right panel, under <Ui k="designLinking.inspector.linkedDesign" />. The bin designer opens with a new design at the size of the bin, and the bin links to it. Many bins can link to the same design.
+**Linked bins.** A bin that you draw in the layout editor starts as a plain box. It has a size, a height, a label and a category, but no print file yet. To get one, you link the bin to a saved design from the bin designer. Select the bin, then click <Ui k="designLinking.inspector.designThisBin" /> in the right panel, under <Ui k="designLinking.inspector.linkedDesign" />. The bin designer opens with a new design at the size of the bin, and the bin links to it. Many bins can link to the same design.
 
 **The baseplate follows the drawer.** The baseplate generator reads the drawer size from your active layout. Change the drawer in the layout editor, and the plate changes too. To give the plate a size of its own, turn off <Ui k="baseplate.syncWithLayout" />.
 
@@ -74,7 +74,7 @@ The three tools share their data, so you never type the same size twice.
 | The print list      | <Ui k="rightPanel.binList" /> in the right panel of the layout editor | Each bin size, how many you need, and estimates of filament, print time and cost.              |
 | A paper plan        | <Ui k="header.print" /> in the layout editor header                   | A drawing of the drawer with labels, a legend and the bin list, to print on paper.             |
 
-Want the print list in a spreadsheet? Click <Ui k="rightPanel.copyBinListAsTsv" /> (the copy icon in the list header), then paste.
+Want the print list in a spreadsheet? Click <Ui k="rightPanel.copyForSpreadsheet" /> (the copy icon in the list header), then paste.
 
 ## Free, in your browser, and offline
 

@@ -4,7 +4,7 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DESIGNER_CONSTRAINTS, GRIDFINITY } from '@/features/bin-designer/constants';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import {
   calculateSlotPositions,
   calculateDividerLength,
@@ -51,7 +51,8 @@ export function useSlotConfigurator() {
   const t = useTranslation();
 
   // ── Dimension calculations ──────────────────────────────────────────
-  const { innerW, innerD, wallHeight } = binDimensions(params);
+  const { wallHeight } = binDimensions(params);
+  const { innerW, innerD } = cutoutInterior(params);
 
   const lipTaperWidth = GRIDFINITY.LIP_SMALL_TAPER + GRIDFINITY.LIP_BIG_TAPER;
   const lipOverhang = stackingLip ? Math.max(0, lipTaperWidth - params.wallThickness) : 0;

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest } from '@vercel/node';
-import { doorAccess } from './access.js';
+import { doorAccess, staffAccount } from './access.js';
 
 const mocks = vi.hoisted(() => {
   const sessions = new Map<string, string>();
@@ -83,5 +83,40 @@ describe('doorAccess', () => {
     expect(await doorAccess('docs', withCookie('staff-token'))).toBe('closed');
     vi.stubEnv('DOCS_ASSISTANT_ENABLED', 'true');
     expect(await doorAccess('docs', withCookie())).toBe('everyone');
+  });
+});
+
+describe('staffAccount', () => {
+  beforeEach(() => {
+    mocks.sessions.clear();
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+    vi.stubEnv('APP_ASSISTANT_STAFF', STAFF);
+    signIn('staff-token', STAFF);
+    signIn('other-token', OTHER);
+    signIn('old-token', STAFF, Date.now() - 1);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('names a listed account whether or not staff mode is on', async () => {
+    expect(await staffAccount(withCookie('staff-token'))).toBe(true);
+    vi.stubEnv('APP_ASSISTANT_ENABLED', '');
+    expect(await staffAccount(withCookie('staff-token'))).toBe(true);
+  });
+
+  it('paces an unlisted, a signed-out, a forged or an expired asker', async () => {
+    expect(await staffAccount(withCookie('other-token'))).toBe(false);
+    expect(await staffAccount(withCookie())).toBe(false);
+    expect(await staffAccount(withCookie('forged-token'))).toBe(false);
+    expect(await staffAccount(withCookie('old-token'))).toBe(false);
+  });
+
+  it('paces everyone with an empty list, and while Redis is down', async () => {
+    mocks.getRedis.mockReturnValueOnce({ get: () => Promise.reject(new Error('down')) });
+    expect(await staffAccount(withCookie('staff-token'))).toBe(false);
+    mocks.getRedis.mockReturnValueOnce(null);
+    expect(await staffAccount(withCookie('staff-token'))).toBe(false);
+    vi.stubEnv('APP_ASSISTANT_STAFF', ' , ');
+    expect(await staffAccount(withCookie('staff-token'))).toBe(false);
   });
 });

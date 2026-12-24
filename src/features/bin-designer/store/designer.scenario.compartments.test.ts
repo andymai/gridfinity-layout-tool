@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
 import { MAX_COMPARTMENT_FLOOR_RAISE_MM } from '@/features/bin-designer/types';
+import type { BinParams } from '@/features/bin-designer/types';
+import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 
 describe('DesignerStore - compartment actions', () => {
   beforeEach(() => {
@@ -601,6 +603,20 @@ describe('DesignerStore - compartment actions', () => {
       expect(params.width).toBe(2);
     });
 
+    it('setParams measures the bin that it writes, where a resize can clear the custom shape', () => {
+      const { setCellMask, setParams } = useDesignerStore.getState();
+      setParams({ width: 1, depth: 1, overhang: { left: 0, right: 21, front: 0, back: 0 } });
+      setCellMask({ cols: 2, rows: 2, cells: [1, 1, 1, 0] });
+      setParams({
+        width: 0.5,
+        compartments: { cols: 6, rows: 1, thickness: 1.2, cells: [0, 1, 2, 3, 4, 5] },
+      });
+
+      const { params } = useDesignerStore.getState();
+      expect(params.cellMask).toBeUndefined();
+      expect(params.compartments.cols).toBe(6);
+    });
+
     it('setParams without compartments is not affected by guard', () => {
       const { setParams } = useDesignerStore.getState();
       setParams({ width: 3, height: 5 });
@@ -889,7 +905,7 @@ describe('DesignerStore - compartment actions', () => {
       expect(useDesignerStore.getState().history.past.length).toBe(beforeHistoryLength);
     });
 
-    it('remaps overrides in lockstep through a merge (gotcha #6)', () => {
+    it('remaps overrides in lockstep through a merge', () => {
       const { setCompartmentGrid, setCompartmentPlateWidth, mergeCells } =
         useDesignerStore.getState();
       setCompartmentGrid(2, 1);
@@ -946,7 +962,7 @@ describe('DesignerStore - compartment actions', () => {
       expect(useDesignerStore.getState().history.past.length).toBe(beforeHistoryLength);
     });
 
-    it('remaps icons in lockstep through a merge (gotcha #6)', () => {
+    it('remaps icons in lockstep through a merge', () => {
       const { setCompartmentGrid, setCompartmentPlateIcon, mergeCells } =
         useDesignerStore.getState();
       setCompartmentGrid(2, 1);
@@ -1004,6 +1020,18 @@ describe('DesignerStore - compartment actions', () => {
       const { setCompartmentDividerHeight } = useDesignerStore.getState();
       setCompartmentDividerHeight('auto');
       expect(useDesignerStore.getState().history.past).toHaveLength(0);
+    });
+
+    it('undoes, redoes and reloads a typed height above the auto height', () => {
+      const { setCompartmentDividerHeight, undo, redo } = useDesignerStore.getState();
+      setCompartmentDividerHeight(15.7);
+      undo();
+      expect(useDesignerStore.getState().params.compartments.dividerHeight).toBeUndefined();
+      redo();
+      const { params } = useDesignerStore.getState();
+      expect(params.compartments.dividerHeight).toBe(15.7);
+      const reloaded = migrateParams(JSON.parse(JSON.stringify(params)) as BinParams);
+      expect(reloaded.compartments.dividerHeight).toBe(15.7);
     });
   });
 });

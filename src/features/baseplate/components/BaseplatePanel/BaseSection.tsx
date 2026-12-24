@@ -59,11 +59,13 @@ import { isSeatedConnectorStyle } from '@/shared/types/bin';
 import { maxCornerRadiusMm } from '../../utils/buildFullParams';
 import { maxMountMagnetDepthForPlate } from '../../utils/mountMagnetFit';
 import { snapClipFitsPlate } from '../../utils/snapClipFit';
+import { marginSeamsHaveKeyRoom, splitSeamsHaveNoRoom } from '../../utils/connectorKeys';
 import {
-  marginSeamsHaveKeyRoom,
-  someSplitSeamHasNoRoom,
-  splitSeamsHaveNoRoom,
-} from '../../utils/connectorKeys';
+  exportedParams,
+  mountMagnetsTooDeep,
+  seatedStyleHasNoRoom as seatedStyleLacksRoom,
+  snapClipTooThin as snapClipTooThinFor,
+} from '../../utils/plateWarnings';
 import { usePlateScrewPadMm } from '../../hooks/usePlateScrewPadMm';
 import type {
   MountMagnetParams,
@@ -110,9 +112,10 @@ export function BaseSection() {
   const { baseplateParams, stackEnabled, outlineActive, totalWidthMm, totalDepthMm } =
     useBaseplatePanelDerived();
   const tiling = useBaseplatePageStore((s) => s.tiling);
+  const exportFormat = useBaseplatePageStore((s) => s.exportFileNameConfig.format);
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const lowProfileBase = useLayoutStore((s) => s.layout.lowProfileBase === true);
-  const screwPadMm = usePlateScrewPadMm();
+  const screwPadMm = usePlateScrewPadMm(undefined, exportFormat);
 
   // Render when the section has any content: connectors (split), magnets/floor
   // (not stacking), or the corner-radius control (no drawn shape) — which now
@@ -198,7 +201,8 @@ export function BaseSection() {
     baseplateParams.detachMarginConnector === true &&
     tiling !== null &&
     marginSeamsHaveKeyRoom(tiling);
-  const snapClipFits = snapClipFitsPlate(baseplateParams, lowProfileBase, nozzleSizeMm, screwPadMm);
+  const exported = exportedParams(baseplateParams, exportFormat);
+  const snapClipFits = snapClipFitsPlate(exported, lowProfileBase, nozzleSizeMm, screwPadMm);
   const snapClipReason = stackEnabled
     ? t('baseplate.connectors.snapClipNoStack')
     : !snapClipFits
@@ -212,12 +216,14 @@ export function BaseSection() {
   };
   // A seated style stays on while some seam has a boundary, but a one-cell seam
   // still gets no key or clip, so the warning names that seam too.
-  const seatedStyleHasNoRoom =
-    tiling?.isSplit === true &&
-    someSplitSeamHasNoRoom(tiling) &&
-    baseplateParams.connectorNubs === true &&
-    (baseplateParams.connectorStyle === 'dovetailKey' ||
-      (baseplateParams.connectorStyle === 'snapClip' && !stackEnabled && snapClipFits));
+  const seatedStyleHasNoRoom = seatedStyleLacksRoom(
+    baseplateParams,
+    tiling,
+    stackEnabled,
+    snapClipFits
+  );
+  const snapClipTooThin = snapClipTooThinFor(baseplateParams, tiling, stackEnabled, snapClipFits);
+  const mountMagnetsOverDepth = mountMagnetsTooDeep(exported, lowProfileBase, screwPadMm) !== null;
 
   const summaryParts: string[] = [];
   if (!stackEnabled && baseplateParams.magnetHoles) {
@@ -343,15 +349,11 @@ export function BaseSection() {
         {/* A floor the clip relied on can be taken away after the clip was
             chosen; the plate then prints with no clip pockets, so say so where
             the choice still shows as selected. */}
-        {tiling?.isSplit &&
-          !stackEnabled &&
-          baseplateParams.connectorNubs === true &&
-          baseplateParams.connectorStyle === 'snapClip' &&
-          !snapClipFits && (
-            <p className="text-label leading-relaxed text-warning">
-              {t('baseplate.connectors.snapClipTooThin')}
-            </p>
-          )}
+        {snapClipTooThin && (
+          <p className="text-label leading-relaxed text-warning">
+            {t('baseplate.connectors.snapClipTooThin')}
+          </p>
+        )}
         {seatedStyleHasNoRoom && (
           <p className="text-label leading-relaxed text-warning">
             {t('baseplate.connectors.noRoom')}
@@ -388,7 +390,7 @@ export function BaseSection() {
                   max={20}
                   step={MAGNET_DIAMETER_STEP_MM}
                   unit="mm"
-                  info={t('baseplate.magnetDiameterInfo')}
+                  info={t('common.magnetDiameterInfo')}
                 />
                 <SliderInput
                   label={t('baseplate.magnetDepth')}
@@ -644,7 +646,7 @@ export function BaseSection() {
                   unit="mm"
                   info={t('baseplate.mountMagnets.depth.info')}
                 />
-                {mountMagnetDepth > mountMagnetMaxDepth + 1e-9 && (
+                {mountMagnetsOverDepth && (
                   <p className="text-label leading-relaxed text-warning">
                     {mountMagnetMaxDepth > 0
                       ? t('baseplate.mountMagnets.tooDeep', {

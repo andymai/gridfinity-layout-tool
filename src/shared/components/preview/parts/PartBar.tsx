@@ -1,0 +1,139 @@
+import { useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import type { ReactNode, RefObject } from 'react';
+import { Button } from '@/design-system';
+import { PencilIcon, TrashIcon } from '@/design-system/Icon';
+import { useTranslation } from '@/i18n';
+import { AskAiIcon } from '../bars/AskAiIcon';
+import { viewCubeRoom } from '../ViewCube/viewCubePlace';
+import type { ScreenRect } from './placeBeside';
+import { placeBeside } from './placeBeside';
+
+/** In px from the top of the view to where the toolbar can begin, under the bar there. */
+function topOf(view: HTMLElement): number | undefined {
+  const bar = view.querySelector('[data-at-top]')?.getBoundingClientRect();
+  return bar?.height ? bar.bottom - view.getBoundingClientRect().top + 8 : undefined;
+}
+
+/** What stands at the bottom of the view carries the attribute, and the toolbar stays clear of it. */
+function atBottomOf(view: HTMLElement): readonly ScreenRect[] {
+  const { left, top } = view.getBoundingClientRect();
+  return [...view.querySelectorAll('[data-at-bottom]')]
+    .map((el) => el.getBoundingClientRect())
+    .filter((box) => box.width > 0)
+    .map((box) => ({
+      left: box.left - left,
+      right: box.right - left,
+      top: box.top - top,
+      bottom: box.bottom - top,
+    }));
+}
+
+export interface PartBarHandle {
+  readonly moveTo: (place: ScreenRect) => void;
+}
+
+const BUTTON =
+  'h-7 gap-1.5 rounded-md px-2 text-label font-medium text-content-secondary pointer-coarse:min-h-[44px] pointer-coarse:px-3';
+
+interface PartBarButtonProps {
+  readonly icon?: ReactNode;
+  readonly onClick: () => void;
+  readonly children: ReactNode;
+}
+
+export function PartBarButton({ icon, onClick, children }: PartBarButtonProps) {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      touchTarget={false}
+      className={BUTTON}
+      leftIcon={icon}
+      onClick={onClick}
+    >
+      {children}
+    </Button>
+  );
+}
+
+interface PartBarProps {
+  readonly handle: RefObject<PartBarHandle | null>;
+  /** The name of the selected part. */
+  readonly label: string;
+  /** Something else has its room for now. The part stays selected. */
+  readonly away?: boolean;
+  /** The cube is in its corner, drawn by the 3D view and not part of the page. */
+  readonly viewCube?: boolean;
+  /** Each button is there only with something to do. */
+  readonly onEdit?: () => void;
+  readonly onAsk?: () => void;
+  readonly onRemove?: () => void;
+  /** What stands after the name, before the buttons. */
+  readonly children?: ReactNode;
+}
+
+/** The name of the selected part and what can be done with it, beside it in the 3D view. */
+export function PartBar({
+  handle,
+  label,
+  away = false,
+  viewCube = false,
+  onEdit,
+  onAsk,
+  onRemove,
+  children,
+}: PartBarProps) {
+  const t = useTranslation();
+  const bar = useRef<HTMLDivElement>(null);
+  const lastPlace = useRef<ScreenRect | null>(null);
+
+  const move = (place: ScreenRect): void => {
+    lastPlace.current = place;
+    const el = bar.current;
+    const view = el?.parentElement;
+    if (!el || !view) return;
+    const own = { width: el.offsetWidth, height: el.offsetHeight };
+    const size = { width: view.clientWidth, height: view.clientHeight };
+    const taken = [...atBottomOf(view), ...(viewCube ? [viewCubeRoom(size)] : [])];
+    const { x, y } = placeBeside(place, own, size, taken, topOf(view));
+    el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    el.style.visibility = 'visible';
+  };
+  useImperativeHandle(handle, () => ({ moveTo: move }));
+  // Its size follows its buttons and the language. A new one waits for the next frame.
+  useLayoutEffect(() => {
+    if (lastPlace.current && bar.current?.style.visibility === 'visible') move(lastPlace.current);
+  });
+
+  return (
+    <div
+      ref={bar}
+      role="toolbar"
+      hidden={away}
+      aria-label={label}
+      style={{ visibility: 'hidden' }}
+      className="absolute left-0 top-0 z-30 flex w-max max-w-[calc(100%-1rem)] items-center gap-0.5 rounded-lg border border-stroke-subtle bg-surface-elevated p-1 shadow-lg"
+    >
+      <span className="truncate px-2 text-label font-semibold text-content">{label}</span>
+      {children}
+      {(onEdit || onAsk || onRemove) && (
+        <span aria-hidden="true" className="h-4 w-px bg-stroke-subtle" />
+      )}
+      {onEdit && (
+        <PartBarButton icon={<PencilIcon size="xs" />} onClick={onEdit}>
+          {t('binDesigner.part.edit')}
+        </PartBarButton>
+      )}
+      {onAsk && (
+        <PartBarButton icon={<AskAiIcon />} onClick={onAsk}>
+          {t('askAi.title')}
+        </PartBarButton>
+      )}
+      {onRemove && (
+        <PartBarButton icon={<TrashIcon size="xs" />} onClick={onRemove}>
+          {t('binDesigner.part.remove')}
+        </PartBarButton>
+      )}
+    </div>
+  );
+}

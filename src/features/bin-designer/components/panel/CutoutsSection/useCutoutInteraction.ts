@@ -45,6 +45,7 @@ export function useCutoutInteraction({
   onUpdate,
   onRemove,
   onAdd,
+  onAddRefused,
   onGroup,
   onUngroup,
   onMakeRepeat,
@@ -59,6 +60,8 @@ export function useCutoutInteraction({
   onSplitLine,
   onImportSvg,
   onImportStl,
+  shapes,
+  scope,
   binWidth,
   binDepth,
   gridSize = 0.5,
@@ -197,6 +200,23 @@ export function useCutoutInteraction({
     });
   }, []);
 
+  useEffect(() => {
+    const take = (): void => {
+      const { requested, setGroupContext } = useCutoutSelection.getState();
+      if (!requested) return;
+      useCutoutSelection.setState({ requested: null });
+      setMode({ type: 'idle' });
+      setPreview(new Map());
+      setDrawingPreview(null);
+      setPathDrawingPreview(null);
+      setSegmentHover(null);
+      setGroupContext(requested.context);
+      selectIds(requested.ids, false);
+    };
+    take();
+    return useCutoutSelection.subscribe(take);
+  }, [selectIds]);
+
   const deselectAll = useCallback(() => {
     setSelection(new Set());
     setActiveGuides([]);
@@ -292,6 +312,7 @@ export function useCutoutInteraction({
     setMode,
     cutouts,
     onAdd,
+    onAddRefused,
     onUpdate,
     setSelection,
     setPathDrawingPreview,
@@ -369,6 +390,7 @@ export function useCutoutInteraction({
     pastDeadZoneRef,
     commitPath,
     onAdd,
+    onAddRefused,
     onUpdate,
     onUpdateBatch,
     onSplitLine,
@@ -405,6 +427,8 @@ export function useCutoutInteraction({
     setSelection,
     onImportSvg,
     onImportStl,
+    shapes,
+    scope,
   });
 
   useCutoutRecovery({

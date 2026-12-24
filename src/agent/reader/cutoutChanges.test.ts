@@ -1,7 +1,11 @@
 import { polygonBoxFromAcrossFlats } from '@/shared/utils/cutoutPolygon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { err, ok } from '@/core/result';
-import { formatProposeCutoutChanges, proposeCutoutChangesData } from '@/agent/contract';
+import {
+  formatProposeCutoutChanges,
+  holdsOwnCallOps,
+  proposeCutoutChangesData,
+} from '@/agent/contract';
 import type { NewPathPocket } from '@/agent/contract';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { prepareCutoutChanges } from './cutoutChanges';
@@ -18,6 +22,7 @@ type Pocket = {
   label?: string;
   zIndex?: number;
   rotation?: number;
+  hidden?: boolean;
   cutDepth?: number;
 };
 
@@ -49,6 +54,7 @@ const rules: CutoutRules = {
           ? {
               cutDepth: KNIFE_DEPTHS[pocket.preset] ?? 10,
               width: 60,
+              depth: 4,
               rotation: pocket.rotation ?? 0,
             }
           : {}),
@@ -127,11 +133,12 @@ const rules: CutoutRules = {
     };
   },
   // The floor ends at 65 mm plus 5 mm for each unit of width, and growing adds one unit at a
-  // time, as a packing that moves its rows in a wider bin needs.
+  // time, as a packing that moves its rows in a wider bin needs. A hidden pocket cuts nothing,
+  // so it is past no floor, as the editor's offFloorIds counts.
   offFloor: (params) => {
     const width = Number(params.width ?? 1);
     const ids = list(params)
-      .filter((p) => p.x > 65 + 5 * width)
+      .filter((p) => p.hidden !== true && p.x > 65 + 5 * width)
       .map((p) => p.id);
     return {
       ids,
@@ -142,6 +149,8 @@ const rules: CutoutRules = {
       movable: ids.filter((id) => (list(params).find((p) => p.id === id)?.width ?? 99) <= 30),
     };
   },
+  members: (params, ids) =>
+    list(params).filter((p) => ids.includes(p.id)) as unknown as ReturnType<CutoutRules['members']>,
   units: (_params, ids) => ids.length,
   // The editor offers a fix only for p1: a shallower cut.
   fix: (params, id) =>
@@ -176,6 +185,21 @@ const rules: CutoutRules = {
       cost,
     };
   },
+  // A bin with no floor for raised shapes, so board raised stops at its lock.
+  raised: {
+    lock: () => 'The bin is solid.',
+    maxHeightMm: () => 0,
+    maxShapes: 0,
+    floor: () => ({ width: 0, depth: 0 }),
+    offFloor: () => false,
+    limitProblem: () => null,
+    copies: () => 0,
+    maxCopies: 400,
+    add: (params) => params,
+    update: (params) => params,
+    option: (params) => ok(params),
+    remove: (params) => params,
+  },
 };
 
 const stepping = (step: ToolSetStep): CutoutRules => ({ ...rules, toolSet: () => step });
@@ -184,7 +208,16 @@ const open: Settings = {
   cutouts: [
     { id: 'p1', shape: 'rectangle', x: 5, y: 5, label: '', rotation: 0, cutDepth: 5 },
     { id: 'm1', shape: 'mesh', x: 30, y: 5, rotation: 0, cutDepth: 5 },
-    { id: 'k1', shape: 'knifeSlot', x: 40, y: 5, rotation: 0, cutDepth: 5 },
+    {
+      id: 'k1',
+      shape: 'knifeSlot',
+      x: 40,
+      y: 5,
+      width: 10,
+      depth: 4,
+      rotation: 0,
+      cutDepth: 5,
+    },
     { id: 'off', shape: 'knifeSlot', x: 85, y: 5, rotation: 0, cutDepth: 5 },
     { id: 't1', shape: 'text', x: 50, y: 5, rotation: 0, cutDepth: 0 },
   ],
@@ -195,6 +228,48 @@ const run = (set: { path: string; value: unknown }[], params: Settings | null = 
 const pocket = { shape: 'circle', x: 10, y: 10, width: 8, depth: 8 };
 
 describe('prepareCutoutChanges', () => {
+  it('refuses a raised change whose final checks throw, and lets nothing escape', () => {
+    const throwing: CutoutRules = {
+      ...rules,
+      raised: {
+        ...rules.raised,
+        lock: () => null,
+        maxHeightMm: () => 50,
+        offFloor: () => {
+          throw new Error('damaged');
+        },
+      },
+    };
+    const shaped: Settings = {
+      raisedShapes: [
+        { id: 'r1', shape: 'circle', x: 1, y: 1, width: 8, depth: 8, rotation: 0, cutDepth: 5 },
+      ],
+    };
+    const done = prepareCutoutChanges(
+      shaped,
+      { summary: 'Pegs', board: 'raised', set: [{ path: 'r1.x', value: 2 }] },
+      throwing
+    );
+    expect(done).toMatchObject({ kind: 'refused', data: { outcome: 'refused', path: null } });
+  });
+
+  it('sends board raised to the raised rules, which name their lock', () => {
+    const raised = prepareCutoutChanges(
+      open,
+      { summary: 'Pegs', board: 'raised', set: [{ path: 'new.1', value: pocket }] },
+      rules
+    );
+    expect(raised).toEqual({
+      kind: 'refused',
+      data: {
+        outcome: 'refused',
+        path: null,
+        reason:
+          'This bin stands no raised shapes: The bin is solid. read_my_design gives the style, the base and the floor pattern.',
+      },
+    });
+  });
+
   it('adds, changes and removes pockets in order, and lists each as a row', () => {
     const prepared = run([
       { path: 'new.1', value: pocket },
@@ -318,6 +393,48 @@ describe('prepareCutoutChanges', () => {
     expect(run([{ path: 'new.1', value: { ...pocket, width: 1 } }])).toMatchObject({
       data: { path: 'new.1' },
     });
+  });
+
+  it("hides a pocket of any shape and shows it again, as the editor's Hide does", () => {
+    const hidden = run([
+      { path: 'm1.hidden', value: true },
+      { path: 'p1.hidden', value: true },
+    ]);
+    if (hidden.kind !== 'preview') throw new Error(JSON.stringify(hidden));
+    expect(list(hidden.params).flatMap((p) => (p.hidden === true ? [p.id] : []))).toEqual([
+      'p1',
+      'm1',
+    ]);
+    expect(hidden.rows.map((r) => [r.kind, r.id])).toEqual([
+      ['change', 'p1'],
+      ['change', 'm1'],
+    ]);
+
+    const shown = run([{ path: 'p1.hidden', value: false }], hidden.params);
+    if (shown.kind !== 'preview') throw new Error(JSON.stringify(shown));
+    expect(list(shown.params).find((p) => p.id === 'p1')?.hidden).toBe(false);
+
+    expect(run([{ path: 'p1.hidden', value: 'yes' }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'p1.hidden', reason: 'hidden takes true or false.' },
+    });
+  });
+
+  it('shows a hidden pocket only where the floor holds its cut, as a move must', () => {
+    const hidden = run([{ path: 'off.hidden', value: true }]);
+    if (hidden.kind !== 'preview') throw new Error(JSON.stringify(hidden));
+    expect(run([{ path: 'off.hidden', value: false }], hidden.params)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'off.hidden', reason: expect.stringContaining('"off" past the floor') },
+    });
+    const room = run(
+      [
+        { path: 'off.x', value: 20 },
+        { path: 'off.hidden', value: false },
+      ],
+      hidden.params
+    );
+    expect(room.kind).toBe('preview');
   });
 
   it('adds a trapezoid and sets its taper, which no other pocket takes', () => {
@@ -635,7 +752,7 @@ describe('a tool set', () => {
     if (prepared.kind !== 'refused') return;
     expect(proposeCutoutChangesData.safeParse(prepared.data).success).toBe(true);
     expect(formatProposeCutoutChanges(prepared.data, 'Add wrenches')).toBe(
-      'The app refused the change to "toolSet.1": "The set needs a bin 5 x 3 grid units, 7 height units tall, and this tool does not resize the bin.". Nothing changed. To make room, call propose_design_changes with target "open", set [{"path":"width","value":5},{"path":"depth","value":3},{"path":"height","value":7}] and these changes in pockets, so the reader applies both from one card. Arrange, align, distribute, center, fit, applyFix and smooth ops cannot go in pockets: for those, call propose_design_changes with that set alone, and when the reader applies it, call propose_cutout_changes again with the same changes.'
+      'The app refused the change to "toolSet.1": "The set needs a bin 5 x 3 grid units, 7 height units tall, and this tool does not resize the bin.". Nothing changed. To make room, call propose_design_changes with target "open", set [{"path":"width","value":5},{"path":"depth","value":3},{"path":"height","value":7}] and these changes in pockets, so the reader applies both from one card.'
     );
     expect(
       runWith(stepping({ kind: 'grow', size: null, height: 6, fillHeld: false, topOffset: 0 }))
@@ -756,6 +873,24 @@ describe('an arrange op', () => {
         ],
       },
     });
+    // An arrange op cannot ride in the pockets of a design change, so the room takes two cards.
+    const call = { summary: 'Pack', set: [{ path: 'arrange.1', value: {} }] };
+    expect(holdsOwnCallOps(call)).toBe(true);
+    if (prepared.kind !== 'refused') throw new Error(prepared.kind);
+    const words = formatProposeCutoutChanges(prepared.data, 'Pack', 'floor', holdsOwnCallOps(call));
+    expect(words).toContain('So the room takes two cards');
+    expect(words).toContain('Tell the reader that a second card follows.');
+    expect(words).not.toContain('one card');
+    expect(
+      holdsOwnCallOps({
+        set: [
+          { path: 'toolSet.1', value: {} },
+          { path: 'p1.x', value: 3 },
+        ],
+      })
+    ).toBe(false);
+    expect(holdsOwnCallOps({ set: [{ path: 'p1.x' }, { path: 'smooth.2' }] })).toBe(true);
+    expect(holdsOwnCallOps(null)).toBe(false);
     // "off" sat past the floor before, and the op leaves it there: a fault that it had.
     expect(runOps([{ path: 'arrange.1', value: { ids: ['p1', 'm1'] } }])).toMatchObject({
       kind: 'preview',
@@ -1255,6 +1390,64 @@ describe('a fit op', () => {
       from: null,
       to: { kind: 'fit', smallest: { width: 3, depth: 1 } },
     });
+  });
+
+  it('says that the bin is the smallest when the fit finds its own size', () => {
+    const done = fit(rules, { ...open, width: 3, depth: 1 });
+    expect(done).toMatchObject({ kind: 'preview', smallest: true });
+    expect(done).not.toHaveProperty('room');
+    expect(fit()).not.toHaveProperty('smallest');
+    const deeper: CutoutRules = { ...rules, smallestBin: () => ({ width: 3, depth: 3 }) };
+    expect(fit(deeper)).not.toHaveProperty('smallest');
+    // A wide "p1" needs 3 units. A later change in the same call narrows it, and 2 units then hold it.
+    const byWidth: CutoutRules = {
+      ...rules,
+      smallestBin: (params) =>
+        (list(params).find((c) => c.id === 'p1')?.width ?? 50) > 20
+          ? { width: 3, depth: 1 }
+          : { width: 2, depth: 1 },
+    };
+    const narrowed = prepareCutoutChanges(
+      { ...open, width: 3, depth: 1 },
+      {
+        summary: 'Pack',
+        set: [
+          { path: 'fit.1', value: {} },
+          { path: 'p1.width', value: 10 },
+        ],
+      },
+      byWidth
+    );
+    expect(narrowed).toMatchObject({ kind: 'preview' });
+    expect(narrowed).not.toHaveProperty('smallest');
+    expect(fit(byWidth, { ...open, width: 3, depth: 1 })).toMatchObject({ smallest: true });
+    // The packing falls back to the bin's own size when a pocket stays past the floor.
+    const pastFloor: CutoutRules = {
+      ...rules,
+      // As a lock does, the packing leaves "off" where it stands.
+      arrange: (params, op) => {
+        const moved = rules.arrange(params, op);
+        const stays = list(params).find((p) => p.id === 'off');
+        return {
+          ...moved,
+          cutouts: list(moved).map((p) => (p.id === 'off' && stays ? stays : p)),
+        };
+      },
+      offFloor: (params) => ({ ...rules.offFloor(params), ids: ['off'] }),
+    };
+    const stuck = fit(pastFloor, { ...open, width: 3, depth: 1 });
+    expect(stuck).toMatchObject({ kind: 'preview' });
+    expect(stuck).not.toHaveProperty('smallest');
+    const applied = proposeCutoutChangesData.parse({
+      outcome: 'applied',
+      added: 0,
+      changed: 1,
+      removed: 0,
+      smallest: true,
+    });
+    expect(formatProposeCutoutChanges(applied, 'Pack')).toContain(
+      'The fit found no smaller bin: at these pocket sizes, and the pitch of each repeat, the bin is already the smallest that holds them.'
+    );
   });
 
   it('names no smaller bin when the bin is the smallest, or when the call would not go through there', () => {
@@ -1794,7 +1987,10 @@ describe('a new knife slot', () => {
   };
 
   it('prepares a slot from a preset and a handle side, with its turn and its label', () => {
-    const prepared = run([{ path: 'new.1', value: { ...slot, rotation: 90, label: 'Utility' } }]);
+    // Turned, the 60 mm slot reaches 28 mm toward the front from its corner.
+    const prepared = run([
+      { path: 'new.1', value: { ...slot, y: 30, rotation: 90, label: 'Utility' } },
+    ]);
     if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
     expect(prepared.rows.map((r) => [r.kind, r.id])).toEqual([['add', 'n1']]);
     expect(list(prepared.params).at(-1)).toMatchObject({

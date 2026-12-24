@@ -7,6 +7,7 @@
  * Registry is updated whenever the Bin Designer saves or deletes a design.
  */
 
+import { bodyOverhang } from '@/shared/utils/bodyShape';
 import type { DesignId, DesignSlantFacts, DesignSplitGridFacts } from '@/core/types';
 import { binFootFacts, type SplitFootCellsParams } from '@/shared/utils/splitFootCells';
 import { isSplitMode, type SplitMode } from '@/shared/utils/splitPositions';
@@ -19,16 +20,22 @@ import type { Result } from '@/core/result';
 import type { StorageError } from '@/core/result/errors';
 import { isOk, ok } from '@/core/result';
 import { saveToLocalStorage, loadFromLocalStorage } from '@/core/storage/backends/localStorage';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import {
   assembledHeight,
+  hasSeatedLid,
   type AssembledHeightSource,
 } from '@/shared/printSettings/assembledHeight';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { migrateSlant, slantBlocker } from '@/shared/utils/slantPlan';
-import { hasOverhang, resolveOverhang } from '@/shared/utils/overhang';
+import type { SeatedLidFacts } from '@/shared/utils/linkedRise';
+import { hasOverhang } from '@/shared/utils/overhang';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { wellFormedCellMask } from '@/shared/utils/binShape';
+import type { CellMask } from '@/shared/utils/cellMask';
 import type { BinParams, SavedDesign } from '../types';
-import { isSocketlessBase } from '../types/base';
+import { isSocketlessBase, resolveTrayBottomConfig } from '../types/base';
+import { isHingeLid, resolveLidPlateThickness } from '../types/lid';
 import { migrateParams } from '../constants/paramMigration';
 import { designFootprint } from '../utils/designKind';
 
@@ -75,6 +82,12 @@ export interface CustomBinRef {
    */
   readonly halfSockets?: boolean;
   /**
+   * The design's custom shape, in its own frame. A bin linked to the design
+   * takes a copy (`Bin.cellMask`), so a layout can place it by its cells.
+   * Absent for a rectangle and on an entry saved before the field.
+   */
+  readonly cellMask?: CellMask;
+  /**
    * Item kind of the design; absent = parametric bin (pre-kind registry
    * entries and every bin save omit it). `importedMesh` designs are immutable
    * meshes — the planner/inspector use this to suppress resize affordances.
@@ -95,6 +108,23 @@ export interface CustomBinRef {
    * else. The rise above is always the standard-foot figure.
    */
   readonly lowProfileRiseDeltaMm?: number;
+  /**
+   * How many height units {@link assembledRiseMm} grows with, without its lid,
+   * so a layout with another unit can tell the rise there. Absent where that is
+   * the height.
+   */
+  readonly riseHeightUnits?: number;
+  /** A lid on the rim, whose height does not follow the unit evenly. */
+  readonly seatedLid?: SeatedLidFacts;
+  /**
+   * The extra height of a tray base. The skirt under it does not follow the unit
+   * evenly, so {@link riseHeightUnits} leaves it out.
+   */
+  readonly trayExtraHeightMm?: number;
+  /** The magnet depth of a nesting base that holds magnets. Its skirt holds them. */
+  readonly nestingMagnetMm?: number;
+  /** The same of a raised tray base, whose bosses end a little higher. */
+  readonly raisedTrayMagnetMm?: number;
   /**
    * Whether the base has no socket. Such a design neither nests into the bin
    * below nor seats in a baseplate, so it stands on whatever is under it.
@@ -167,17 +197,14 @@ export interface CustomBinRef {
   readonly updatedAt: string;
 }
 
-/**
- * Project the fractional-edge fields a registry entry carries out of a full
- * `BinParams`. Every `upsertRegistryEntry` call site spreads this so the
- * lightweight ref never drifts from the design's real edge orientation.
- */
+/** The foot's layout (half-cell sides, half sockets) and a custom shape's cells. */
 export function registryEdgeFields(params: {
   readonly fractionalEdgeX?: 'start' | 'end';
   readonly fractionalEdgeY?: 'start' | 'end';
   readonly fractionalEdgeManualX?: boolean;
   readonly fractionalEdgeManualY?: boolean;
   readonly base?: { readonly halfSockets?: boolean };
+  readonly cellMask?: CellMask;
 }): Pick<
   CustomBinRef,
   | 'fractionalEdgeX'
@@ -185,29 +212,74 @@ export function registryEdgeFields(params: {
   | 'fractionalEdgeManualX'
   | 'fractionalEdgeManualY'
   | 'halfSockets'
+  | 'cellMask'
 > {
+  const mask = params.cellMask;
   return {
     fractionalEdgeX: params.fractionalEdgeX,
     fractionalEdgeY: params.fractionalEdgeY,
     fractionalEdgeManualX: params.fractionalEdgeManualX,
     fractionalEdgeManualY: params.fractionalEdgeManualY,
     halfSockets: params.base?.halfSockets,
+    cellMask: isPartialMask(mask)
+      ? { cols: mask.cols, rows: mask.rows, cells: [...mask.cells] }
+      : undefined,
   };
 }
 
-/**
- * Project the assembled-height fields a registry entry carries out of a full
- * `BinParams`. Mirrors {@link registryEdgeFields}: every `upsertRegistryEntry`
- * call site spreads it so a linked bin's drawer-ceiling contribution never
- * drifts from the design it points at.
- */
+function seatedLidFacts(params: AssembledHeightSource): SeatedLidFacts {
+  const { lid } = params;
+  const hinged = isHingeLid(lid);
+  const unhinged = hinged
+    ? { ...params, lid: { ...lid, attachment: 'clickRails' as const } }
+    : params;
+  return {
+    ...(hinged ? { hinged } : {}),
+    ...(lid.stackableTop ? { stackableTop: true } : {}),
+    plateMm: resolveLidPlateThickness(unhinged),
+    extraHeightMm: lid.extraHeightMm,
+    ...(lid.heightUnits !== undefined ? { heightUnits: lid.heightUnits } : {}),
+  };
+}
+
+function traySkirtFacts(
+  params: AssembledHeightSource
+): Pick<CustomBinRef, 'trayExtraHeightMm' | 'nestingMagnetMm' | 'raisedTrayMagnetMm'> {
+  if (params.base.style !== 'lid') return {};
+  const tray = resolveTrayBottomConfig(params.base.trayBottom, params.lid.retentionMagnet);
+  const { extraHeightMm: trayExtraHeightMm, retentionMagnet } = tray;
+  if (tray.attachment !== 'magnetic' || isPartialMask(params.cellMask))
+    return { trayExtraHeightMm };
+  return tray.floorAtBed
+    ? { trayExtraHeightMm, nestingMagnetMm: retentionMagnet.depth }
+    : { trayExtraHeightMm, raisedTrayMagnetMm: retentionMagnet.depth };
+}
+
+/** What a linked bin adds to the drawer's height. */
 export function registryHeightFields(
   params: AssembledHeightSource
-): Pick<CustomBinRef, 'assembledRiseMm' | 'lowProfileRiseDeltaMm' | 'socketless' | 'hasLip'> {
-  const rise = assembledHeight({
-    ...params,
-    base: { ...params.base, lowProfile: undefined },
-  }).totalMm;
+): Pick<
+  CustomBinRef,
+  | 'assembledRiseMm'
+  | 'lowProfileRiseDeltaMm'
+  | 'riseHeightUnits'
+  | 'seatedLid'
+  | 'trayExtraHeightMm'
+  | 'nestingMagnetMm'
+  | 'raisedTrayMagnetMm'
+  | 'socketless'
+  | 'hasLip'
+> {
+  const standard = { ...params, base: { ...params.base, lowProfile: undefined } };
+  const rise = assembledHeight(standard).totalMm;
+  // A bin with a lid has no pull tab, so without its lid it must not gain one.
+  const body = { ...standard, lid: { ...standard.lid, enabled: false }, pullTab: undefined };
+  const open = hasSeatedLid(standard) ? body : standard;
+  const measured =
+    open.base.style === 'lid' ? { ...open, base: { ...open.base, style: 'flat' as const } } : open;
+  const taller = { ...measured, heightUnitMm: params.heightUnitMm + 1 };
+  const growthMm = assembledHeight(taller).totalMm - assembledHeight(measured).totalMm;
+  const riseHeightUnits = Math.round(growthMm * 1e6) / 1e6;
   const lowRise = assembledHeight({
     ...params,
     base: { ...params.base, lowProfile: true },
@@ -215,6 +287,9 @@ export function registryHeightFields(
   return {
     assembledRiseMm: rise,
     ...(Math.abs(rise - lowRise) > 1e-6 ? { lowProfileRiseDeltaMm: rise - lowRise } : {}),
+    ...(riseHeightUnits !== params.height ? { riseHeightUnits } : {}),
+    ...(hasSeatedLid(standard) ? { seatedLid: seatedLidFacts(standard) } : {}),
+    ...traySkirtFacts(standard),
     socketless: isSocketlessBase(params.base.style),
     hasLip: params.base.stackingLip,
   };
@@ -224,8 +299,6 @@ export function registryHeightFields(
  * Project the companion handle-rest footprint out of a full `BinParams`.
  * Spread wherever {@link registryHeightFields} is, so the layout's paired
  * placement never drifts from what the design would actually generate.
- * Explicitly `undefined` when there is no companion, so a re-save that
- * disabled the rest clears the stale field instead of carrying it.
  */
 export function registryKnifeRestFields(params: BinParams): Pick<CustomBinRef, 'knifeRest'> {
   const plan = planKnifeRest(params);
@@ -241,17 +314,16 @@ export function registryKnifeRestFields(params: BinParams): Pick<CustomBinRef, '
   };
 }
 
-/**
- * Project the slant facts out of a full `BinParams`. Spread wherever
- * {@link registryHeightFields} is; an explicit `slant: undefined` clears a
- * stale entry, as {@link registryKnifeRestFields} does.
- */
+/** What the layout needs to know to lean the design, or to keep it upright. */
 export function registrySlantFields(params: BinParams): Pick<CustomBinRef, 'slant'> {
   const config = migrateSlant(params.slant);
   const extraWallMm = Math.max(0, params.extraWallHeightMm ?? 0);
   const facts: DesignSlantFacts = {
     ...(config ? { config } : {}),
     ...(slantBlocker(params) !== null ? { blocked: true as const } : {}),
+    ...(params.base.tile === true && !isSocketlessBase(params.base.style)
+      ? { baseOnly: true as const }
+      : {}),
     ...(extraWallMm > 0 ? { extraWallMm } : {}),
     ...(params.gridUnitMm !== CONSTRAINTS.GRID_UNIT_MM_DEFAULT
       ? { gridUnitMm: params.gridUnitMm }
@@ -264,31 +336,16 @@ export function registrySlantFields(params: BinParams): Pick<CustomBinRef, 'slan
   return { slant: Object.keys(facts).length > 0 ? facts : undefined };
 }
 
-/**
- * Project the design's own overhang out of a full `BinParams`.
- *
- * Spread wherever {@link registryHeightFields} is. Explicitly `undefined` when
- * there is none, so a re-save that turned the overhang off clears the stale
- * field rather than carrying it — the same contract as
- * {@link registryKnifeRestFields}, and the reason `withCarriedFields` tests
- * key presence for both.
- *
- * Suppressed for a partial cell mask, matching `deriveDimensions`: a custom
- * shape defines its own footprint and the overhang does not apply.
- */
+/** The design's own overhang, as its body is built with it. */
 export function registryOverhangFields(
   params: Pick<BinParams, 'overhang' | 'cellMask'>
 ): Pick<CustomBinRef, 'overhangMm'> {
-  const o = resolveOverhang(isPartialMask(params.cellMask) ? undefined : params.overhang);
+  const o = bodyOverhang(params);
   if (!hasOverhang(o)) return { overhangMm: undefined };
   return { overhangMm: { left: o.left, right: o.right, front: o.front, back: o.back } };
 }
 
-/**
- * Project the design's split switch out of a full `BinParams`. Spread wherever
- * {@link registryOverhangFields} is; an explicit `undefined` clears a stale
- * entry when a re-save turned splitting back on.
- */
+/** How the design splits to fit a print bed. */
 export function registrySplitFields(
   params: SplitFootCellsParams & Pick<BinParams, 'splitToFitBed'>
 ): Pick<CustomBinRef, 'splitToFitBed' | 'splitGrid' | 'splitMode'> {
@@ -327,7 +384,7 @@ export function registryAssemblyFields(
   };
 }
 
-export function registryAssemblyEntry(design: SavedDesign): CustomBinRef | null {
+export function registryAssemblyEntry(design: RegistrySource): CustomBinRef | null {
   if (!design.envelope || design.structure?.kind !== 'assembly') return null;
   const { width, depth, height } = designFootprint(design);
   return {
@@ -342,12 +399,28 @@ export function registryAssemblyEntry(design: SavedDesign): CustomBinRef | null 
   };
 }
 
+/** What an entry is built from: a saved design, or one whose newest params are not stored yet. */
+export type RegistrySource = Pick<
+  SavedDesign,
+  'id' | 'name' | 'updatedAt' | 'params' | 'kind' | 'envelope' | 'structure'
+>;
+
 /**
- * The full registry entry for a saved parametric bin, or `null` for any other
- * kind. Build it from the design a write returns, not from params read before
- * an async step, which a save or sync pull may have replaced meanwhile.
+ * Put a design in the layout's registry. The only way an entry is written, so
+ * every one carries all the facts that the layout reads. A fact that a writer
+ * leaves out changes the layout: an entry with no cell mask turns each linked
+ * bin into a rectangle.
+ *
+ * Pass the design that a write returns, not params read before an async step,
+ * which a save or sync pull may have replaced meanwhile.
  */
-export function registryParamsEntry(design: SavedDesign): CustomBinRef | null {
+export function registerDesign(design: RegistrySource): Result<void, StorageError> {
+  const entry = registryParamsEntry(design) ?? registryItemEntry(design);
+  return entry ? upsertRegistryEntry(entry) : ok(undefined);
+}
+
+/** The registry entry for a parametric bin, or `null` for any other kind. */
+export function registryParamsEntry(design: RegistrySource): CustomBinRef | null {
   const { params } = design;
   if (!params) return null;
   return {
@@ -366,13 +439,8 @@ export function registryParamsEntry(design: SavedDesign): CustomBinRef | null {
   };
 }
 
-/**
- * The full registry entry for a saved Workshop assembly or imported mesh, or
- * `null` for any other kind. `saveDesign` never registers a design, so the
- * paths that store one outside the designer (a sync pull, the startup pass)
- * build the entry here. An imported mesh's entry matches the one its import wrote.
- */
-export function registryItemEntry(design: SavedDesign): CustomBinRef | null {
+/** The registry entry for a Workshop assembly or an imported mesh, or `null` for any other kind. */
+export function registryItemEntry(design: RegistrySource): CustomBinRef | null {
   if (!design.envelope || design.structure?.kind !== 'importedMesh') {
     return registryAssemblyEntry(design);
   }
@@ -413,6 +481,11 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     kind,
     assembledRiseMm,
     lowProfileRiseDeltaMm,
+    riseHeightUnits,
+    seatedLid,
+    trayExtraHeightMm,
+    nestingMagnetMm,
+    raisedTrayMagnetMm,
     socketless,
     hasLip,
     knifeRest,
@@ -421,6 +494,7 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     splitToFitBed,
     splitGrid,
     splitMode,
+    cellMask,
   } = raw as Record<string, unknown>;
   if (
     typeof id !== 'string' ||
@@ -463,6 +537,18 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     lowProfileRiseDeltaMm < assembledRiseMm
       ? { lowProfileRiseDeltaMm }
       : {}),
+    ...(typeof riseHeightUnits === 'number' && riseHeightUnits >= 0 ? { riseHeightUnits } : {}),
+    ...(typeof trayExtraHeightMm === 'number' && trayExtraHeightMm >= 0
+      ? { trayExtraHeightMm }
+      : {}),
+    ...(typeof nestingMagnetMm === 'number' && nestingMagnetMm > 0 ? { nestingMagnetMm } : {}),
+    ...(typeof raisedTrayMagnetMm === 'number' && raisedTrayMagnetMm > 0
+      ? { raisedTrayMagnetMm }
+      : {}),
+    ...(() => {
+      const facts = parseSeatedLid(seatedLid);
+      return facts ? { seatedLid: facts } : {};
+    })(),
     ...(typeof socketless === 'boolean' ? { socketless } : {}),
     ...(typeof hasLip === 'boolean' ? { hasLip } : {}),
     ...(splitToFitBed === false ? { splitToFitBed } : {}),
@@ -471,6 +557,10 @@ function parseEntry(raw: unknown): CustomBinRef | null {
       return facts ? { splitGrid: facts } : {};
     })(),
     ...(isSplitMode(splitMode) ? { splitMode } : {}),
+    ...(() => {
+      const mask = wellFormedCellMask(cellMask);
+      return isPartialMask(mask) ? { cellMask: mask } : {};
+    })(),
     ...(() => {
       if (typeof overhangMm !== 'object' || overhangMm === null) return {};
       const o = overhangMm as Record<string, unknown>;
@@ -528,11 +618,28 @@ function parseSplitGridFacts(raw: unknown): DesignSplitGridFacts | undefined {
   return { halfSockets, latticeX, latticeY, solid };
 }
 
+function parseSeatedLid(raw: unknown): SeatedLidFacts | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const { hinged, stackableTop, plateMm, extraHeightMm, heightUnits } = raw as Record<
+    string,
+    unknown
+  >;
+  if (typeof plateMm !== 'number' || typeof extraHeightMm !== 'number') return undefined;
+  return {
+    ...(hinged === true ? { hinged } : {}),
+    ...(stackableTop === true ? { stackableTop } : {}),
+    plateMm,
+    extraHeightMm,
+    ...(typeof heightUnits === 'number' ? { heightUnits } : {}),
+  };
+}
+
 function parseSlantFacts(raw: unknown): DesignSlantFacts | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const {
     config: rawConfig,
     blocked,
+    baseOnly,
     extraWallMm,
     gridUnitMm,
     gridUnitMmY,
@@ -544,6 +651,7 @@ function parseSlantFacts(raw: unknown): DesignSlantFacts | undefined {
   const facts: DesignSlantFacts = {
     ...(config ? { config } : {}),
     ...(blocked === true ? { blocked: true as const } : {}),
+    ...(baseOnly === true ? { baseOnly: true as const } : {}),
     ...(positive(extraWallMm) ? { extraWallMm } : {}),
     ...(positive(gridUnitMm) ? { gridUnitMm } : {}),
     ...(positive(gridUnitMmY) ? { gridUnitMmY } : {}),
@@ -573,22 +681,21 @@ export function loadRegistry(): CustomBinRef[] {
  * @param refs - The list of `CustomBinRef` objects to store as the full registry
  */
 function saveRegistry(refs: CustomBinRef[]): Result<void, StorageError> {
+  // Only a clear empties the list, and a save that ends during it must not fill
+  // the list again.
+  if (refs.length > 0 && isAppDataCleared()) return ok(undefined);
   return saveToLocalStorage(REGISTRY_KEY, refs);
 }
 
 /**
- * Inserts a custom bin reference into the local registry or replaces an existing entry with the same `id`.
- *
- * Returns Result with StorageError if persistence fails. The in-memory registry
- * and subscribers are always updated regardless of storage outcome.
- *
- * @param ref - The CustomBinRef to add or update in the registry
+ * Replace or add one entry as given. App code calls {@link registerDesign},
+ * which builds a whole entry.
  */
 export function upsertRegistryEntry(ref: CustomBinRef): Result<void, StorageError> {
   const refs = loadRegistry();
   const idx = refs.findIndex((r) => r.id === ref.id);
   if (idx >= 0) {
-    refs[idx] = withCarriedFields(ref, refs[idx]);
+    refs[idx] = ref;
   } else {
     refs.push(ref);
   }
@@ -598,80 +705,11 @@ export function upsertRegistryEntry(ref: CustomBinRef): Result<void, StorageErro
 }
 
 /**
- * Carry the design kind and the geometry-derived fields forward when an update
- * omits them.
- *
- * An upsert replaces the whole entry, and most writers only have a thumbnail or
- * a new name to record — a rename must not silently erase the assembled height
- * the drawer-ceiling check reads, nor the kind that tells layout surfaces an
- * imported mesh or an assembly from a parametric bin. Thirteen call sites write
- * this registry, so the rule is enforced here rather than remembered at each: a
- * writer holding `BinParams` spreads {@link registryHeightFields} and overwrites
- * these with fresh values, and a writer that is not touching geometry cannot
- * drop them.
+ * Bring the entries of the given designs up to date with their params, which
+ * may be stored ones from before a field existed. One registry write, only when
+ * some entry differs. A design the registry does not know stays out of it.
  */
-function withCarriedFields(next: CustomBinRef, prev: CustomBinRef): CustomBinRef {
-  return {
-    ...next,
-    // A design never turns back into a parametric bin, so an absent kind only
-    // means the writer did not know it.
-    ...(next.kind === undefined && prev.kind !== undefined ? { kind: prev.kind } : {}),
-    // The delta belongs to the rise it was measured with: carried only with it.
-    ...(next.assembledRiseMm === undefined && prev.assembledRiseMm !== undefined
-      ? {
-          assembledRiseMm: prev.assembledRiseMm,
-          ...(prev.lowProfileRiseDeltaMm !== undefined
-            ? { lowProfileRiseDeltaMm: prev.lowProfileRiseDeltaMm }
-            : {}),
-        }
-      : {}),
-    ...(next.socketless === undefined && prev.socketless !== undefined
-      ? { socketless: prev.socketless }
-      : {}),
-    ...(next.hasLip === undefined && prev.hasLip !== undefined ? { hasLip: prev.hasLip } : {}),
-    // Key-presence, not value: `registryKnifeRestFields` writes an explicit
-    // `knifeRest: undefined` when a re-save DISABLED the rest, which must
-    // clear the field — while a thumbnail/rename writer omits the key
-    // entirely and must not erase it.
-    // Same key-presence rule as `knifeRest`: `registryOverhangFields` writes an
-    // explicit `overhangMm: undefined` when a re-save REMOVED the overhang.
-    ...(!('overhangMm' in next) && prev.overhangMm !== undefined
-      ? { overhangMm: prev.overhangMm }
-      : {}),
-    ...(!('knifeRest' in next) && prev.knifeRest !== undefined
-      ? { knifeRest: prev.knifeRest }
-      : {}),
-    ...(!('slant' in next) && prev.slant !== undefined ? { slant: prev.slant } : {}),
-    ...(!('splitToFitBed' in next) && prev.splitToFitBed !== undefined
-      ? { splitToFitBed: prev.splitToFitBed }
-      : {}),
-    ...(!('splitGrid' in next) && prev.splitGrid !== undefined
-      ? { splitGrid: prev.splitGrid }
-      : {}),
-    ...(!('splitMode' in next) && prev.splitMode !== undefined
-      ? { splitMode: prev.splitMode }
-      : {}),
-  };
-}
-
-/**
- * Refresh one entry's slant facts, every field that sizes its end support,
- * and its split switch, from its design's params, for a writer that holds the
- * params but none of the entry's other fields, such as the startup pass. The
- * support reserves layout cells and the switch decides what the print list
- * cuts, so these cannot wait for the designer to write the entry again. The
- * params may be stored ones from before a field existed. A design the registry
- * does not know stays out of it.
- */
-export function refreshRegistrySlant(id: string, stored: BinParams): Result<void, StorageError> {
-  return refreshRegistrySlants([{ id, params: stored }]);
-}
-
-/**
- * {@link refreshRegistrySlant} for many designs, in one registry write that
- * happens only when some entry differs from its design.
- */
-export function refreshRegistrySlants(
+export function refreshRegistryEntries(
   designs: readonly { readonly id: string; readonly params: BinParams }[]
 ): Result<void, StorageError> {
   const stored = new Map(designs.map((d) => [d.id, d.params]));
@@ -679,37 +717,14 @@ export function refreshRegistrySlants(
   const next = refs.map((ref) => {
     const params = stored.get(ref.id);
     if (!params) return ref;
-    const fresh = withFreshSlant(ref, migrateParams(params));
-    return sortedJson(fresh) === sortedJson(ref) ? ref : fresh;
+    const { id, name, updatedAt } = ref;
+    const fresh = registryParamsEntry({ id, name, updatedAt, params: migrateParams(params) });
+    return fresh === null || sortedJson(fresh) === sortedJson(ref) ? ref : fresh;
   });
   if (next.every((ref, i) => ref === refs[i])) return ok(undefined);
   const result = saveRegistry(next);
   notifySubscribers();
   return result;
-}
-
-function withFreshSlant(ref: CustomBinRef, params: BinParams): CustomBinRef {
-  const { slant } = registrySlantFields(params);
-  const {
-    slant: _stale,
-    lowProfileRiseDeltaMm: _staleDelta,
-    splitToFitBed: _staleSplit,
-    splitGrid: _staleSplitGrid,
-    splitMode: _staleSplitMode,
-    ...rest
-  } = ref;
-  return {
-    ...rest,
-    width: params.width,
-    depth: params.depth,
-    height: params.height,
-    ...registryEdgeFields(params),
-    ...registryHeightFields(params),
-    ...(slant ? { slant } : {}),
-    ...(params.splitToFitBed === false ? { splitToFitBed: false } : {}),
-    splitGrid: binFootFacts(params),
-    ...(params.splitMode ? { splitMode: params.splitMode } : {}),
-  };
 }
 
 function sortedJson(value: unknown): string {

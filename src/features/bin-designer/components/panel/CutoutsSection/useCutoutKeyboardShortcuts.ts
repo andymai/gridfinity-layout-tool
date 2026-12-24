@@ -7,9 +7,11 @@
  */
 
 import { useEffect } from 'react';
-import type { Cutout } from '@/features/bin-designer/types';
+import type { RefObject } from 'react';
+import type { Cutout, CutoutShape } from '@/features/bin-designer/types';
 import { useCutoutSelection } from '@/features/bin-designer/store';
-import { handleCutoutKeyDown } from './handlers';
+import { claimKeys } from '@/features/bin-designer/utils/keyClaims';
+import { cutoutEditorOwnsKey, handleCutoutKeyDown } from './handlers';
 import type { PathDrawingPreviewState, SegmentHoverInfo } from './handlers';
 import type { InteractionMode, PreviewMap } from './cutoutInteractionTypes';
 import type { AlignmentGuide } from './geometry';
@@ -43,7 +45,13 @@ interface UseCutoutKeyboardShortcutsOptions {
   readonly setSelection: (next: ReadonlySet<string>) => void;
   readonly onImportSvg?: () => void;
   readonly onImportStl?: () => void;
+  readonly shapes?: readonly CutoutShape[];
+  /** The board. Its keys are off while it sits in an inert subtree (a variant's locked editor). */
+  readonly scope?: RefObject<HTMLElement | null>;
 }
+
+const isLocked = (scope?: RefObject<HTMLElement | null>): boolean =>
+  Boolean(scope?.current?.closest('[inert]'));
 
 export function useCutoutKeyboardShortcuts(deps: UseCutoutKeyboardShortcutsOptions): void {
   const {
@@ -75,10 +83,22 @@ export function useCutoutKeyboardShortcuts(deps: UseCutoutKeyboardShortcutsOptio
     setSelection,
     onImportSvg,
     onImportStl,
+    shapes,
+    scope,
   } = deps;
+
+  useEffect(
+    () =>
+      claimKeys((e) => {
+        const inGroup = useCutoutSelection.getState().groupContext.length > 0;
+        return !isLocked(scope) && cutoutEditorOwnsKey(e, mode, selection.size > 0 || inGroup);
+      }),
+    [mode, scope, selection]
+  );
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isLocked(scope)) return;
       handleCutoutKeyDown(e, {
         selection,
         cutouts,
@@ -113,6 +133,7 @@ export function useCutoutKeyboardShortcuts(deps: UseCutoutKeyboardShortcutsOptio
         exitGroup: useCutoutSelection.getState().exitGroup,
         onImportSvg,
         onImportStl,
+        shapes,
       });
     };
 
@@ -147,5 +168,7 @@ export function useCutoutKeyboardShortcuts(deps: UseCutoutKeyboardShortcutsOptio
     setSelection,
     onImportSvg,
     onImportStl,
+    shapes,
+    scope,
   ]);
 }

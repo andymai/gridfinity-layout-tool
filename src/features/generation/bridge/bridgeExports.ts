@@ -24,7 +24,6 @@ import type {
   LabelPlateExportOptions,
   LabelPlateExportSpec,
 } from './types';
-import { KERNEL_CRASHED_REFUSAL } from './types';
 import {
   computeBaseplateExportTimeoutMs,
   computeExportTimeoutMs,
@@ -36,7 +35,7 @@ import { isErr } from '@/core/result';
 import type { Result, StorageMeshMissingError } from '@/core/result';
 import { MeshUnavailableError } from './meshDelivery';
 import type { PreparedMeshes } from './meshDelivery';
-import { WorkerRequestError, WorkerResetError } from './bridgeTypes';
+import { canRunAgain } from './bridgeTypes';
 import type {
   ExportResult,
   DividersExportResult,
@@ -48,7 +47,7 @@ import type {
   ExportSlot,
   PendingExportMap,
 } from './bridgeTypes';
-import type { RequestMetrics } from './requestMetrics';
+import type { RequestMetrics, RequestRun } from './requestMetrics';
 import type { WorkerResetReason } from '@/shared/generation/generationMetrics';
 
 export interface BridgeExportContext {
@@ -70,6 +69,12 @@ export interface BridgeExportContext {
   readonly requestMetrics: RequestMetrics;
 }
 
+interface RunOptions {
+  readonly isLatest?: () => boolean;
+  /** Times none of the request's sends: a diagnosis builds a failing design many times. */
+  readonly untracked?: boolean;
+}
+
 /**
  * Run an export request: gather its mesh files, prepare the slot, register the
  * Promise callbacks, start the timeout, and post the worker message. Returned
@@ -88,9 +93,9 @@ function runExport<T>(
   timeoutMs: number,
   buildMessage: (requestId: string) => WorkerMessage,
   onProgress?: (progress: number) => void,
-  isLatest: () => boolean = ctx.claimExportSlot(slot)
+  { isLatest = ctx.claimExportSlot(slot), untracked = false }: RunOptions = {}
 ): Promise<T> {
-  return ctx.requestMetrics.track(buildMessage(''), async (run) => {
+  const send = async (run: RequestRun | null): Promise<T> => {
     const result = await ctx.prepareMeshes(buildMessage(''));
     if (!isLatest()) throw new Error('Export superseded');
     if (isErr(result) || result.value.pending) throw new MeshUnavailableError();
@@ -110,7 +115,8 @@ function runExport<T>(
       ctx.postPrepared(prepared, buildMessage(requestId));
       run?.posted();
     });
-  });
+  };
+  return untracked ? send(null) : ctx.requestMetrics.track(buildMessage(''), send);
 }
 
 export function exportBin(
@@ -158,21 +164,6 @@ type CombinedAttempt = CombinedExportResult & {
 };
 
 /**
- * A combined export that can run again on the worker that the bridge already
- * started in place of the old one: the kernel ran out of memory, it had
- * trapped on an earlier request and refused this one, or another request's
- * crash or timeout reset the worker under this one.
- */
-function canRunAgain(error: unknown): boolean {
-  if (error instanceof WorkerResetError) return true;
-  if (!(error instanceof WorkerRequestError)) return false;
-  return (
-    error.code === 'OUT_OF_MEMORY' ||
-    (error.code === 'KERNEL_CRASHED' && error.message === KERNEL_CRASHED_REFUSAL)
-  );
-}
-
-/**
  * Export the bin and its companion parts in one worker call. The heap of a
  * wasm32 kernel never shrinks, so the call can run out of memory on a worker
  * that holds earlier previews, or on the parts after a heavy bin:
@@ -192,6 +183,7 @@ export async function exportCombined(
     separatePieces?: boolean;
     bedFit?: { printBed: { widthMm: number; depthMm: number }; nozzleSizeMm: number };
     onProgress?: (progress: number) => void;
+    untracked?: boolean;
   }
 ): Promise<CombinedExportResult> {
   const isLatest = ctx.claimExportSlot('combined');
@@ -214,7 +206,7 @@ export async function exportCombined(
         },
       }),
       onProgress,
-      isLatest
+      { isLatest, untracked: options?.untracked }
     );
 
   const exportWithRecovery = async (): Promise<CombinedExportResult> => {
@@ -270,6 +262,7 @@ export function exportSplitBin(
     angularTolerance?: number;
     splitConnectorConfig?: SplitConnectorConfig;
     format?: ExportFormat;
+    untracked?: boolean;
   }
 ): Promise<SplitExportResult> {
   return runExport<SplitExportResult>(
@@ -288,7 +281,9 @@ export function exportSplitBin(
         splitConnectorConfig: options?.splitConnectorConfig,
         format: options?.format,
       },
-    })
+    }),
+    undefined,
+    { untracked: options?.untracked }
   );
 }
 

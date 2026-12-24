@@ -19,6 +19,7 @@ import { isPartialMask } from '@/shared/utils/cellMask';
 import { hasSlotFreeWall, isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import type { ConstraintRule, ImplicationRule } from './types';
+import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
 
 export const CONSTRAINT_RULES: readonly ConstraintRule[] = [
   {
@@ -469,11 +470,32 @@ export const CONSTRAINT_RULES: readonly ConstraintRule[] = [
     reason: 'binDesigner.floorPatternDisablesLightweight',
   },
 
+  // ── Raised shapes ────────────────────────────────────────────────
+  // A shape's root fuses to the floor slab, so a hole under it would leave the
+  // root on air. The source gates on the build, not the list: a list kept on a
+  // bin with no floor is inert and must not lock the pattern.
+  //
+  // One way only. A reverse rule would let any path that turns the pattern on
+  // delete the drawn shapes; `raisedShapesLock` refuses the editor instead.
+  {
+    description: 'Raised shapes disable the floor pattern (their roots fuse to the slab)',
+    source: 'raisedShapes',
+    when: raisedShapesBuild,
+    disables: ['floorPattern'],
+    reason: 'binDesigner.raisedShapesDisableFloorPattern',
+  },
+
   // ── Dynamic: wall pattern disabled when all walls are slotted ────────────
   {
     description: 'Wall patterns disabled when all walls have divider slots',
     source: 'slotConfig',
-    when: (p) => p.style === 'slotted' && p.slotConfig.x.enabled && p.slotConfig.y.enabled,
+    // Not for a custom grid, whose two directions mean nothing. Its walls stay
+    // solid, but its dividers can carry the pattern.
+    when: (p) =>
+      p.style === 'slotted' &&
+      p.slotConfig.layout !== 'custom' &&
+      p.slotConfig.x.enabled &&
+      p.slotConfig.y.enabled,
     disables: ['wallPattern'],
     reason: 'binDesigner.walls.pattern.allSlotted',
   },

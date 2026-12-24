@@ -8,7 +8,7 @@
 import type { SyncableDimensions, DimensionComparison, SyncEligibility } from '../types';
 import type { Bin, Layout } from '@/core/types';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
-import { extractBinDimensions, formatDimension, partitionSyncableByLock } from './syncOperations';
+import { extractBinDimensions, partitionSyncableByLock } from './syncOperations';
 
 /** Tolerance for floating-point dimension comparison (half-bin mode uses 0.5 increments) */
 const DIMENSION_TOLERANCE = 0.001;
@@ -16,25 +16,10 @@ const DIMENSION_TOLERANCE = 0.001;
 // Dimension Comparison
 
 /**
- * Check if two sets of dimensions match within tolerance.
- */
-export function dimensionsMatch(
-  a: SyncableDimensions,
-  b: SyncableDimensions,
-  tolerance = DIMENSION_TOLERANCE
-): boolean {
-  return (
-    Math.abs(a.width - b.width) < tolerance &&
-    Math.abs(a.depth - b.depth) < tolerance &&
-    Math.abs(a.height - b.height) < tolerance
-  );
-}
-
-/**
  * Check if a design fits a bin's footprint, allowing a 90° placement.
  *
  * The isometric preview has always rendered a linked design rotated when the
- * bin's footprint is the design's transpose (`isRotatedPlacement`), so an
+ * bin's footprint is the design's transpose (`isTurnedPlacement`), so an
  * 11.5×1.5 design genuinely fits a 1.5×11.5 bin — you print it once and drop it
  * in turned. The sync layer used to compare strictly, so swapping a design's
  * width and depth made every linked bin look mismatched and offered to unlink
@@ -163,14 +148,4 @@ export function planSiblingCascade(
   );
   const eligibility = checkBatchSyncEligibility(syncable, size, layout);
   return { syncable, locked, eligibility, allEligible: eligibility.every((e) => e.canSync) };
-}
-
-// Design Name Generation
-
-/**
- * Generate a default design name from dimensions.
- * Format: "2×2×3 Bin"
- */
-export function generateDefaultDesignName(dimensions: SyncableDimensions): string {
-  return `${formatDimension(dimensions.width)}×${formatDimension(dimensions.depth)}×${formatDimension(dimensions.height)} Bin`;
 }

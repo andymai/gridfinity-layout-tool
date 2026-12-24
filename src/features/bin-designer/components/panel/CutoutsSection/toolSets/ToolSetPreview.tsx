@@ -20,6 +20,7 @@ export function ToolSetPreview({ set }: ToolSetPreviewProps) {
       viewBox={`0 0 ${w} ${h}`}
       className="max-h-72 w-full rounded border border-stroke-subtle bg-surface-secondary"
       aria-hidden="true"
+      data-drawing=""
       data-testid="tool-set-preview"
     >
       {set.cutouts.map((c) => {

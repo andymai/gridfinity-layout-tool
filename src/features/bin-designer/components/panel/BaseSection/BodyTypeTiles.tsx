@@ -8,7 +8,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from '@/i18n';
 import { ModeTiles } from '../shared';
-import { BODY_TYPES } from './bodyType';
+import { BODY_TYPES, BODY_TYPE_TITLE_KEY } from './bodyType';
 import type { BodyType } from './bodyType';
 import {
   BaseOnlyIcon,
@@ -18,19 +18,6 @@ import {
   SpacerIcon,
   NestingIcon,
 } from './icons';
-
-/**
- * Titles reuse the keys the four toggles already had, so the existing
- * translations carry over and only the copy pass touches them.
- */
-const TITLE_KEY: Record<BodyType, string> = {
-  standard: 'binDesigner.base.bodyType.standard',
-  nesting: 'binDesigner.base.bodyType.nesting',
-  flat: 'binDesigner.flatFloor',
-  spacer: 'binDesigner.spacer',
-  tile: 'binDesigner.tile',
-  tray: 'binDesigner.lidBottom',
-};
 
 const DESCRIPTION_KEY: Record<BodyType, string> = {
   standard: 'binDesigner.base.bodyType.standard.description',
@@ -68,7 +55,7 @@ export function BodyTypeTiles({ value, onChange, options }: BodyTypeTilesProps) 
       options={BODY_TYPES.map((type) => ({
         value: type,
         icon: ICON[type],
-        label: t(TITLE_KEY[type]),
+        label: t(BODY_TYPE_TITLE_KEY[type]),
         caption: t(DESCRIPTION_KEY[type]),
       }))}
     >

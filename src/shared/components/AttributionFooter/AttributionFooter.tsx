@@ -31,8 +31,8 @@ export function AttributionFooter() {
         className="text-content-secondary hover:underline"
       >
         Andy Aragon
-      </a>{' '}
-      ·{' '}
+      </a>
+      {'\u00a0· '}
       <a
         href={KOFI_URL}
         target="_blank"
@@ -49,8 +49,8 @@ export function AttributionFooter() {
           ))}
         </svg>
         {t('sidebar.tip')}
-      </a>{' '}
-      ·{' '}
+      </a>
+      {'\u00a0· '}
       <a
         href="/supporters"
         onClick={(e) => {
@@ -63,25 +63,27 @@ export function AttributionFooter() {
         className="text-content-secondary hover:underline"
       >
         {t('sidebar.supporters')}
-      </a>{' '}
-      ·{' '}
-      <a
-        href="/privacy"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-content-secondary hover:underline"
-      >
-        {t('sidebar.privacy')}
-      </a>{' '}
-      ·{' '}
-      <a
-        href="/terms"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-content-secondary hover:underline"
-      >
-        {t('sidebar.terms')}
       </a>
+      {'\u00a0· '}
+      <span className="whitespace-nowrap">
+        <a
+          href="/privacy"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-content-secondary hover:underline"
+        >
+          {t('sidebar.privacy')}
+        </a>
+        {'\u00a0· '}
+        <a
+          href="/terms"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-content-secondary hover:underline"
+        >
+          {t('sidebar.terms')}
+        </a>
+      </span>
     </div>
   );
 }

@@ -12,11 +12,11 @@ import type { StackPrintParams } from '@/core/types';
 import { STACK_SEAM_TRIM_MM } from '@/core/types';
 import type { BaseplatePiece, BaseplateTiling } from '../types/tiling';
 import type { PieceGroup } from './pieceFingerprint';
+import { printedSizeMm } from './printedSize';
 import { colToLetter } from './splitPlanner';
 import { planPhysicalStacks, type PhysicalStack } from './stackPrint';
 import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
 import {
-  TONGUE_PROTRUSION,
   TONGUE_CLEARANCE,
   DOVETAIL_KEY_CLEARANCE,
   SNAP_CLIP_CLEARANCE,
@@ -136,11 +136,14 @@ function generateAssemblyIntro(): string {
  */
 export function generateMarginGuide(
   margins: NonNullable<PrintGuideInput['margins']>,
-  keyNote?: ConnectorKeyNote
+  keyNote?: ConnectorKeyNote,
+  copies = 1
 ): string {
+  const sets = Math.max(1, Math.floor(copies));
+  const key = keyNote && { ...keyNote.key, count: keyNote.key.count * sets };
   return [
-    ...(keyNote ? [generateConnectorKeySection(keyNote.key, keyNote.params)] : []),
-    generateMarginSection(margins),
+    ...(key ? [generateConnectorKeySection(key, keyNote.params)] : []),
+    generateMarginSection(margins, copies),
     generateFooter(),
   ].join('\n\n');
 }
@@ -389,43 +392,7 @@ function generatePieceTable(
     // path lists physical drawer slots, so it keeps the raw piece count.
     const count = group.indices.length * copyMult;
 
-    // Slab dimensions plus dovetail tongue protrusion on join edges where the
-    // tongue is male — matches the actual STL bbox so users know what fits the
-    // bed. Under preferIdenticalPieces (paired mode) every join edge carries a
-    // tongue regardless of side, so both sides of each axis claim protrusion.
-    // Dovetail key and snap clip connectors are flush at the seam (both sides
-    // female), so no tongue protrusion is added to the piece bbox — only the
-    // integral dovetail protrudes.
-    // Integral male-tongue styles (legacy dovetail + puzzle) protrude past the
-    // wall; key/clip styles are flush at the seam. Puzzle reach == TONGUE_PROTRUSION.
-    const isIntegralTongue =
-      parentParams.connectorStyle === undefined ||
-      parentParams.connectorStyle === 'dovetail' ||
-      parentParams.connectorStyle === 'puzzle';
-    const tongue = parentParams.connectorNubs && isIntegralTongue ? TONGUE_PROTRUSION : 0;
-    const isPaired = !!parentParams.preferIdenticalPieces && !!parentParams.connectorNubs;
-    const startMale = !parentParams.invertDovetails;
-    // An outermost piece of a shaped plate inherits the parent's overhang on
-    // its outer sides, and the generator widens its slab to match — so the strip
-    // past the nominal extent is material that lands on the bed. Interior pieces
-    // carry none, so this is zero for all of them.
-    const oh = params.outlineOverhang;
-    const widthMm =
-      params.width * params.gridUnitMm +
-      params.paddingLeft +
-      params.paddingRight +
-      (oh?.left ?? 0) +
-      (oh?.right ?? 0) +
-      (params.edges?.left === 'join' && (isPaired || startMale) ? tongue : 0) +
-      (params.edges?.right === 'join' && (isPaired || !startMale) ? tongue : 0);
-    const depthMm =
-      params.depth * (params.gridUnitMmY ?? params.gridUnitMm) +
-      params.paddingFront +
-      params.paddingBack +
-      (oh?.front ?? 0) +
-      (oh?.back ?? 0) +
-      (params.edges?.front === 'join' && (isPaired || startMale) ? tongue : 0) +
-      (params.edges?.back === 'join' && (isPaired || !startMale) ? tongue : 0);
+    const [widthMm, depthMm] = printedSizeMm(params, parentParams);
     // Via the shared derivation, never restated here: a local form had already
     // drifted past the solid floor and understated a weighted plate's height.
     const heightMm = baseplateTotalHeight(parentParams);

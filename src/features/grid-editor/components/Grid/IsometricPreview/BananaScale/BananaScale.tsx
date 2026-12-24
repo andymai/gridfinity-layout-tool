@@ -3,12 +3,16 @@
  *
  * Banana model by Poly by Google, CC-BY 4.0, via get3dmodels.com
  */
+import { Component, Suspense } from 'react';
+import type { ReactNode } from 'react';
 import { useGLTF, Text, Clone } from '@react-three/drei';
 import { useTranslation } from '@/i18n';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 
 const TEXT_OPACITY = 0.6;
 const FONT_SIZE = 0.25;
+
+const BANANA_MODEL_URL = '/models/banana.glb';
 
 /** Real banana length in mm */
 const BANANA_LENGTH_MM = 200;
@@ -24,10 +28,31 @@ interface BananaScaleProps {
   gridUnitMm: number;
 }
 
-export function BananaScale({ drawerDepth, gridUnitMm }: BananaScaleProps) {
+interface BananaErrorBoundaryState {
+  failed: boolean;
+}
+
+class BananaErrorBoundary extends Component<{ children: ReactNode }, BananaErrorBoundaryState> {
+  state: BananaErrorBoundaryState = { failed: false };
+
+  static getDerivedStateFromError(): BananaErrorBoundaryState {
+    return { failed: true };
+  }
+
+  componentDidCatch(): void {
+    useGLTF.clear(BANANA_MODEL_URL);
+  }
+
+  render(): ReactNode {
+    if (this.state.failed) return null;
+    return this.props.children;
+  }
+}
+
+function BananaModel({ drawerDepth, gridUnitMm }: BananaScaleProps) {
   const t = useTranslation();
   const colors = useThreeColors();
-  const { scene } = useGLTF('/models/banana.glb');
+  const { scene } = useGLTF(BANANA_MODEL_URL);
 
   // Target length in grid-unit space
   const bananaGridUnits = BANANA_LENGTH_MM / gridUnitMm;
@@ -62,4 +87,12 @@ export function BananaScale({ drawerDepth, gridUnitMm }: BananaScaleProps) {
   );
 }
 
-useGLTF.preload('/models/banana.glb');
+export function BananaScale(props: BananaScaleProps) {
+  return (
+    <BananaErrorBoundary>
+      <Suspense fallback={null}>
+        <BananaModel {...props} />
+      </Suspense>
+    </BananaErrorBoundary>
+  );
+}

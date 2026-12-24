@@ -26,21 +26,15 @@ import {
   normalizeIds,
   normalizeIdsWithRemap,
   remapCompartmentTexts,
-  remapLabelPlateWidths,
-  remapLabelIcons,
-  remapCompartmentColors,
-  remapCompartmentColorScopes,
   remapDividerOverrides,
   rectStraddlesTiltedDivider,
-  validateDividerOverride,
-  validateDividerOverrides,
   compartmentHasTiltedEdge,
   compartmentHasTiltedBackWall,
   compartmentHasTiltedFrontWall,
   deriveWallSegments,
-  fromDividerConfig,
 } from '@/features/bin-designer/utils/compartments';
 import type { CompartmentConfig, DividerOverride } from '@/features/bin-designer/types';
+import { cutInterior } from '@/test/cutInterior';
 
 describe('compartments', () => {
   // =============================================================================
@@ -926,131 +920,6 @@ describe('compartments', () => {
     });
   });
 
-  describe('remapCompartmentColors (lockstep with normalizeIdsWithRemap)', () => {
-    it('returns undefined for undefined or empty input', () => {
-      expect(remapCompartmentColors(undefined, new Map())).toBeUndefined();
-      expect(remapCompartmentColors([], new Map([[0, 0]]))).toBeUndefined();
-    });
-
-    it('migrates colours into the new ID slots, leaving split IDs uncoloured', () => {
-      const remap = new Map([
-        [0, 0],
-        [1, 1],
-        [4, 2],
-        [2, 3],
-      ]);
-      expect(remapCompartmentColors(['#f00', null, '#0f0', '#00f'], remap)).toEqual([
-        '#f00',
-        null,
-        null,
-        '#0f0',
-      ]);
-    });
-
-    it('drops colours for compartments that vanished from the remap', () => {
-      const remap = new Map([
-        [0, 0],
-        [3, 1],
-      ]);
-      expect(remapCompartmentColors(['#f00', '#0f0', '#00f', '#ff0'], remap)).toEqual([
-        '#f00',
-        '#ff0',
-      ]);
-    });
-
-    it('collapses to undefined when no colour survives, and ignores empty strings', () => {
-      const remap = new Map([[0, 0]]);
-      expect(remapCompartmentColors([null, '#f00'], remap)).toBeUndefined();
-      expect(remapCompartmentColors([''], remap)).toBeUndefined();
-    });
-  });
-
-  describe('remapCompartmentColorScopes', () => {
-    it('migrates scopes and drops anything that is not a known literal', () => {
-      const remap = new Map([
-        [0, 0],
-        [2, 1],
-      ]);
-      expect(remapCompartmentColorScopes(['floorAndWalls', 'floor', 'floor'], remap)).toEqual([
-        'floorAndWalls',
-        'floor',
-      ]);
-      expect(
-        remapCompartmentColorScopes(['nonsense' as 'floor'], new Map([[0, 0]]))
-      ).toBeUndefined();
-    });
-  });
-
-  describe('remapLabelPlateWidths', () => {
-    it('returns undefined for undefined or empty input', () => {
-      expect(remapLabelPlateWidths(undefined, new Map())).toBeUndefined();
-      expect(remapLabelPlateWidths([], new Map([[0, 0]]))).toBeUndefined();
-    });
-
-    it('migrates overrides into the new ID slots, nulling new IDs from splits', () => {
-      const remap = new Map([
-        [0, 0],
-        [1, 1],
-        [4, 2],
-        [2, 3],
-      ]);
-      const out = remapLabelPlateWidths([2, null, 1, 3], remap);
-      expect(out).toEqual([2, null, null, 1]);
-    });
-
-    it('drops overrides for compartments that disappeared from the remap', () => {
-      const remap = new Map([
-        [0, 0],
-        [3, 1],
-      ]);
-      const out = remapLabelPlateWidths([1, 2, 3, 2], remap);
-      expect(out).toEqual([1, 2]);
-    });
-
-    it('collapses to undefined when no numeric override survives', () => {
-      const remap = new Map([
-        [0, 0],
-        [1, 1],
-      ]);
-      expect(remapLabelPlateWidths([null, null, 2], remap)).toBeUndefined();
-    });
-  });
-
-  describe('remapLabelIcons', () => {
-    it('returns undefined for undefined or empty input', () => {
-      expect(remapLabelIcons(undefined, new Map())).toBeUndefined();
-      expect(remapLabelIcons([], new Map([[0, 0]]))).toBeUndefined();
-    });
-
-    it('migrates icons into the new ID slots, nulling new IDs from splits', () => {
-      const remap = new Map([
-        [0, 0],
-        [1, 1],
-        [4, 2],
-        [2, 3],
-      ]);
-      const out = remapLabelIcons(['bolt', null, 'nut', 'washer'], remap);
-      expect(out).toEqual(['bolt', null, null, 'nut']);
-    });
-
-    it('drops icons for compartments that disappeared from the remap', () => {
-      const remap = new Map([
-        [0, 0],
-        [3, 1],
-      ]);
-      const out = remapLabelIcons(['nail', 'screw', 'bolt', 'screw'], remap);
-      expect(out).toEqual(['nail', 'screw']);
-    });
-
-    it('collapses to undefined when no icon survives', () => {
-      const remap = new Map([
-        [0, 0],
-        [1, 1],
-      ]);
-      expect(remapLabelIcons([null, null, 'bolt'], remap)).toBeUndefined();
-    });
-  });
-
   describe('mergeCells with labelPlateWidths', () => {
     it('keeps surviving overrides remapped after a merge', () => {
       const config: CompartmentConfig = {
@@ -1290,189 +1159,8 @@ describe('compartments', () => {
   // Migration from Legacy DividerConfig
   // =============================================================================
 
-  describe('fromDividerConfig', () => {
-    it('converts no dividers to 1×1 grid', () => {
-      const result = fromDividerConfig({ x: 0, y: 0, thickness: 1.2 });
-      expect(result.cols).toBe(1);
-      expect(result.rows).toBe(1);
-      expect(result.thickness).toBe(1.2);
-      expect(result.cells).toEqual([0]);
-    });
-
-    it('converts 1 x-divider to 2×1 grid', () => {
-      const result = fromDividerConfig({ x: 1, y: 0, thickness: 1.2 });
-      expect(result.cols).toBe(2);
-      expect(result.rows).toBe(1);
-      expect(result.cells).toEqual([0, 1]);
-    });
-
-    it('converts 1 y-divider to 1×2 grid', () => {
-      const result = fromDividerConfig({ x: 0, y: 1, thickness: 1.2 });
-      expect(result.cols).toBe(1);
-      expect(result.rows).toBe(2);
-      expect(result.cells).toEqual([0, 1]);
-    });
-
-    it('converts 2×1 dividers to 3×2 grid', () => {
-      const result = fromDividerConfig({ x: 2, y: 1, thickness: 1.2 });
-      expect(result.cols).toBe(3);
-      expect(result.rows).toBe(2);
-      expect(result.cells).toEqual([0, 1, 2, 3, 4, 5]);
-    });
-
-    it('converts 3×3 dividers to 4×4 grid', () => {
-      const result = fromDividerConfig({ x: 3, y: 3, thickness: 1.0 });
-      expect(result.cols).toBe(4);
-      expect(result.rows).toBe(4);
-      expect(result.cells.length).toBe(16);
-    });
-
-    it('preserves thickness value', () => {
-      const result = fromDividerConfig({ x: 1, y: 1, thickness: 2.5 });
-      expect(result.thickness).toBe(2.5);
-    });
-
-    it('creates uniform grid (each cell unique)', () => {
-      const result = fromDividerConfig({ x: 2, y: 2, thickness: 1.2 });
-      const ids = getCompartmentIds(result);
-      expect(ids.length).toBe(9); // 3×3 = 9 cells
-      expect(getCompartmentCount(result)).toBe(9);
-    });
-  });
-
   // =============================================================================
   // =============================================================================
-
-  describe('validateDividerOverride', () => {
-    const config: CompartmentConfig = {
-      cols: 1,
-      rows: 2,
-      thickness: 1.2,
-      cells: [0, 1],
-    };
-
-    it('accepts a canonical, in-bounds override between adjacent compartments', () => {
-      expect(
-        validateDividerOverride(config, {
-          compartmentA: 0,
-          compartmentB: 1,
-          offsetStart: 10,
-          offsetEnd: -8,
-        })
-      ).toBeNull();
-    });
-
-    it('rejects unordered pair', () => {
-      expect(
-        validateDividerOverride(config, {
-          compartmentA: 1,
-          compartmentB: 0,
-          offsetStart: 0,
-          offsetEnd: 0,
-        })
-      ).toBe('unordered-pair');
-    });
-
-    it('rejects self-pair', () => {
-      expect(
-        validateDividerOverride(config, {
-          compartmentA: 0,
-          compartmentB: 0,
-          offsetStart: 0,
-          offsetEnd: 0,
-        })
-      ).toBe('self-pair');
-    });
-
-    it('rejects unknown compartment IDs', () => {
-      expect(
-        validateDividerOverride(config, {
-          compartmentA: 0,
-          compartmentB: 9,
-          offsetStart: 0,
-          offsetEnd: 0,
-        })
-      ).toBe('unknown-compartment');
-    });
-
-    it('rejects non-adjacent compartments', () => {
-      // 1×3 grid: compartments 0 and 2 are not adjacent (compartment 1
-      // sits between them).
-      const nonAdj: CompartmentConfig = {
-        cols: 1,
-        rows: 3,
-        thickness: 1.2,
-        cells: [0, 1, 2],
-      };
-      expect(
-        validateDividerOverride(nonAdj, {
-          compartmentA: 0,
-          compartmentB: 2,
-          offsetStart: 0,
-          offsetEnd: 0,
-        })
-      ).toBe('non-adjacent-compartments');
-    });
-
-    it('rejects out-of-bounds offsets', () => {
-      expect(
-        validateDividerOverride(config, {
-          compartmentA: 0,
-          compartmentB: 1,
-          offsetStart: 999,
-          offsetEnd: 0,
-        })
-      ).toBe('offset-out-of-bounds');
-    });
-
-    it('rejects non-finite offsets', () => {
-      expect(
-        validateDividerOverride(config, {
-          compartmentA: 0,
-          compartmentB: 1,
-          offsetStart: Number.POSITIVE_INFINITY,
-          offsetEnd: 0,
-        })
-      ).toBe('offset-not-finite');
-      expect(
-        validateDividerOverride(config, {
-          compartmentA: 0,
-          compartmentB: 1,
-          offsetStart: 0,
-          offsetEnd: Number.NaN,
-        })
-      ).toBe('offset-not-finite');
-    });
-  });
-
-  describe('validateDividerOverrides', () => {
-    const config: CompartmentConfig = {
-      cols: 2,
-      rows: 2,
-      thickness: 1.2,
-      cells: [0, 1, 2, 3],
-    };
-
-    it('rejects duplicate canonical pairs', () => {
-      const result = validateDividerOverrides(config, [
-        { compartmentA: 0, compartmentB: 1, offsetStart: 5, offsetEnd: 0 },
-        { compartmentA: 0, compartmentB: 1, offsetStart: 10, offsetEnd: 0 },
-      ]);
-      expect(result.ok).toBe(false);
-      if (!result.ok) {
-        expect(result.error).toBe('duplicate-pair');
-        expect(result.index).toBe(1);
-      }
-    });
-
-    it('passes on a clean list', () => {
-      const result = validateDividerOverrides(config, [
-        { compartmentA: 0, compartmentB: 1, offsetStart: 5, offsetEnd: 0 },
-        { compartmentA: 2, compartmentB: 3, offsetStart: -3, offsetEnd: 0 },
-      ]);
-      expect(result.ok).toBe(true);
-    });
-  });
 
   describe('remapDividerOverrides', () => {
     it('returns empty for undefined / empty input', () => {
@@ -1978,23 +1666,55 @@ describe('compartmentTabXSpan', () => {
   });
 
   it('runs wall to wall for the only compartment', () => {
-    expect(compartmentTabXSpan(grid(1, 1, [0]), 0, 100)).toEqual({ left: -50, right: 50 });
+    expect(compartmentTabXSpan(grid(1, 1, [0]), 0, cutInterior(grid(1, 1, [0]), 100, 80))).toEqual({
+      left: -50,
+      right: 50,
+    });
   });
 
   it('deducts half a divider at each interior boundary', () => {
     const g = grid(3, 1, [0, 1, 2]);
 
-    expect(compartmentTabXSpan(g, 0, 120)).toEqual({ left: -60, right: -20.6 });
-    expect(compartmentTabXSpan(g, 1, 120)).toEqual({ left: -19.4, right: 19.4 });
-    expect(compartmentTabXSpan(g, 2, 120)).toEqual({ left: 20.6, right: 60 });
+    expect(compartmentTabXSpan(g, 0, cutInterior(g, 120, 80))).toEqual({
+      left: -60,
+      right: -20.6,
+    });
+    expect(compartmentTabXSpan(g, 1, cutInterior(g, 120, 80))).toEqual({
+      left: -19.4,
+      right: 19.4,
+    });
+    expect(compartmentTabXSpan(g, 2, cutInterior(g, 120, 80))).toEqual({
+      left: 20.6,
+      right: 60,
+    });
   });
 
   it('takes no deduction between merged columns', () => {
     // Compartment 0 spans both left columns, so no divider runs through it.
-    expect(compartmentTabXSpan(grid(3, 1, [0, 0, 1]), 0, 120)).toEqual({
+    expect(
+      compartmentTabXSpan(grid(3, 1, [0, 0, 1]), 0, cutInterior(grid(3, 1, [0, 0, 1]), 120, 80))
+    ).toEqual({
       left: -60,
       right: 19.4,
     });
+  });
+
+  it('stops where an angled divider meets a moved one', () => {
+    const moved = (compartmentA: number, compartmentB: number, from: number, to: number) => ({
+      compartmentA,
+      compartmentB,
+      offsetStart: from,
+      offsetEnd: to,
+    });
+    const g = grid(
+      2,
+      2,
+      [0, 1, 2, 3],
+      [moved(0, 1, -10, 10), moved(0, 2, 10, 10), moved(1, 3, 10, 10)]
+    );
+    const span = compartmentTabXSpan(g, 1, cutInterior(g, 80, 80));
+    expect(span?.left).toBeCloseTo(9.4 / 2 + 10 + 0.6 * Math.hypot(1, 0.5), 9);
+    expect(span?.right).toBe(40);
   });
 
   // The bug: the span came from the nominal grid line, so a shifted divider
@@ -2007,8 +1727,14 @@ describe('compartmentTabXSpan', () => {
       [{ compartmentA: 0, compartmentB: 1, offsetStart: -30, offsetEnd: -30 }]
     );
 
-    expect(compartmentTabXSpan(g, 0, 160)).toEqual({ left: -80, right: -30.6 });
-    expect(compartmentTabXSpan(g, 1, 160)).toEqual({ left: -29.4, right: 80 });
+    expect(compartmentTabXSpan(g, 0, cutInterior(g, 160, 80))).toEqual({
+      left: -80,
+      right: -30.6,
+    });
+    expect(compartmentTabXSpan(g, 1, cutInterior(g, 160, 80))).toEqual({
+      left: -29.4,
+      right: 80,
+    });
   });
 
   it('follows a divider shifted the other way', () => {
@@ -2019,8 +1745,14 @@ describe('compartmentTabXSpan', () => {
       [{ compartmentA: 0, compartmentB: 1, offsetStart: 25, offsetEnd: 25 }]
     );
 
-    expect(compartmentTabXSpan(g, 0, 160)).toEqual({ left: -80, right: 24.4 });
-    expect(compartmentTabXSpan(g, 1, 160)).toEqual({ left: 25.6, right: 80 });
+    expect(compartmentTabXSpan(g, 0, cutInterior(g, 160, 80))).toEqual({
+      left: -80,
+      right: 24.4,
+    });
+    expect(compartmentTabXSpan(g, 1, cutInterior(g, 160, 80))).toEqual({
+      left: 25.6,
+      right: 80,
+    });
   });
 
   // A tab is an axis-aligned rectangle, so it has to clear the tilted wall at
@@ -2033,8 +1765,13 @@ describe('compartmentTabXSpan', () => {
       [{ compartmentA: 0, compartmentB: 1, offsetStart: -20, offsetEnd: 20 }]
     );
 
-    expect(compartmentTabXSpan(g, 0, 160)).toEqual({ left: -80, right: -20.6 });
-    expect(compartmentTabXSpan(g, 1, 160)).toEqual({ left: 20.6, right: 80 });
+    // Across the bin, it is wider than its 1.2 mm.
+    const half = 0.6 * Math.hypot(1, 40 / 80);
+    const interior = cutInterior(g, 160, 80);
+    expect(compartmentTabXSpan(g, 0, interior)?.left).toBe(-80);
+    expect(compartmentTabXSpan(g, 0, interior)?.right).toBeCloseTo(-20 - half, 9);
+    expect(compartmentTabXSpan(g, 1, interior)?.left).toBeCloseTo(20 + half, 9);
+    expect(compartmentTabXSpan(g, 1, interior)?.right).toBe(80);
   });
 
   // A tall compartment can border a different neighbour per row; the one
@@ -2051,7 +1788,10 @@ describe('compartmentTabXSpan', () => {
     );
 
     // Compartment 2's left wall is at +10 in one row and +30 in the other.
-    expect(compartmentTabXSpan(g, 2, 160)).toEqual({ left: 30.6, right: 80 });
+    expect(compartmentTabXSpan(g, 2, cutInterior(g, 160, 80))).toEqual({
+      left: 30.6,
+      right: 80,
+    });
   });
 
   it('ignores an override that does not touch this compartment', () => {
@@ -2062,10 +1802,15 @@ describe('compartmentTabXSpan', () => {
       [{ compartmentA: 1, compartmentB: 2, offsetStart: -10, offsetEnd: -10 }]
     );
 
-    expect(compartmentTabXSpan(g, 0, 120)).toEqual({ left: -60, right: -20.6 });
+    expect(compartmentTabXSpan(g, 0, cutInterior(g, 120, 80))).toEqual({
+      left: -60,
+      right: -20.6,
+    });
   });
 
   it('returns null for an id absent from the grid', () => {
-    expect(compartmentTabXSpan(grid(2, 1, [0, 1]), 7, 120)).toBeNull();
+    expect(
+      compartmentTabXSpan(grid(2, 1, [0, 1]), 7, cutInterior(grid(2, 1, [0, 1]), 120, 80))
+    ).toBeNull();
   });
 });

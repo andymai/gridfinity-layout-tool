@@ -37,12 +37,12 @@ import {
 import {
   DEFAULT_FOOT_LATTICE,
   FOOT_LATTICES,
-  LID_ATTACHMENTS,
   LID_EXTRA_HEIGHT_MAX_MM,
   LID_EXTRA_HEIGHT_MIN_MM,
   LID_RAIL_SIDES,
   LIGHTWEIGHT_MODES,
   DETACHABLE_PIN_DIAMETERS_MM,
+  TRAY_ATTACHMENTS,
 } from '@/features/bin-designer/types';
 import { useTranslation } from '@/i18n';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
@@ -104,7 +104,8 @@ export function BaseSection() {
         aria-label={t('binDesigner.lid.attachment')}
         value={state.trayBottom.attachment}
         onChange={handlers.setTrayAttachment}
-        options={LID_ATTACHMENTS.map((mode) => ({
+        columns={3}
+        options={TRAY_ATTACHMENTS.map((mode) => ({
           value: mode,
           label: t(`binDesigner.lid.attachment.${mode}`),
         }))}
@@ -136,6 +137,15 @@ export function BaseSection() {
       )}
     </div>
   );
+
+  const detachableNote = ((): string | null => {
+    if (state.detachableUnplaceable) return t('binDesigner.detachableFeet.unplaceable');
+    if (state.detachableSavingPercent > 0) {
+      return t('binDesigner.detachableFeet.saving', { percent: state.detachableSavingPercent });
+    }
+    // The bin with built-in feet that this is compared with keeps its lightweight base.
+    return state.hasLightweight ? t('binDesigner.detachableFeet.savingSuperseded') : null;
+  })();
 
   return (
     <div data-help-target="bd-base" className="divide-y divide-stroke-subtle/50">
@@ -192,6 +202,7 @@ export function BaseSection() {
               max={state.magnetDiameterMax}
               step={state.magnetDiameterStep}
               unit="mm"
+              info={t('common.magnetDiameterInfo')}
             />
             <SliderInput
               label={t('binDesigner.base.magnetDepth')}
@@ -308,21 +319,7 @@ export function BaseSection() {
               count: state.detachableFootCount,
               diameter: state.pinDiameter,
             })}
-            primaryControls={
-              <Hint>
-                {state.detachableUnplaceable
-                  ? t('binDesigner.detachableFeet.unplaceable')
-                  : state.detachableSavingPercent > 0
-                    ? t('binDesigner.detachableFeet.saving', {
-                        percent: state.detachableSavingPercent,
-                      })
-                    : /* The counterfactual bin keeps its stored lightweight
-                         saving while the detachable one supersedes it, so the
-                         delta can go negative — a true number the "uses less
-                         material" copy would misstate. */
-                      t('binDesigner.detachableFeet.savingSuperseded')}
-              </Hint>
-            }
+            primaryControls={detachableNote && <Hint>{detachableNote}</Hint>}
           >
             <FieldLabel info={t('binDesigner.detachableFeet.pinHint')}>
               {t('binDesigner.detachableFeet.pinSize')}

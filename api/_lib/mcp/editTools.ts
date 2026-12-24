@@ -31,6 +31,7 @@ import { SHARE_CONSTRAINTS } from '../shareConstraints.js';
 import type { AccountSource, McpAccount } from './accountSource.js';
 import type { AccountStore, Edited, SaveError } from './accountStore.js';
 import { registerForScope } from './scopeGate.js';
+import { toolFailure } from './toolFailure.js';
 import { ITEM_WORD, VERSION_LIMITS } from './versionStore.js';
 
 export const ACCOUNT_EDIT_TOOL_NAMES = [
@@ -63,10 +64,9 @@ const NAME_MAX = { layout: SHARE_CONSTRAINTS.NAME_MAX_LENGTH, design: MAX_NAME_L
 const SYNC = 'It shows in the app after the next sync.';
 
 const text = (value: string) => ({ type: 'text' as const, text: value });
-const failed = (message: string) => ({ content: [text(message)], isError: true as const });
-
 function unchanged({ reason, message }: SaveError) {
-  return failed(
+  return toolFailure(
+    reason,
     reason === 'refused' ? `${message} Nothing changed.` : `Nothing changed. ${message}`
   );
 }
@@ -110,7 +110,7 @@ function editTools(
     'apply_changes',
     {
       title: 'Change a saved layout',
-      description: `Change a layout that the signed-in maker saved, directly: add, move, resize, change, stash or remove bins, add layers and categories, resize the grid, and shift the grid in a shaped drawer. A grid resize or shift sends the bins that no longer fit to the stash. setGridShift works only in a shaped drawer, one with a custom outline; a rectangle drawer refuses it. Its x and y are in mm, not grid units: a positive x moves the grid to the right and a positive y to the back, within the limits that read_my_layout gives. The input is the input of propose_changes, and the tool runs the changes with the app's own rules: it refuses a set that the app would refuse, with the change and the reason, and then nothing changes. Read the layout with read_my_layout first: the ops name its bins, layers and categories by id. The change reaches each device where the maker is signed in after the next sync, and it replaces what an open app shows. The server keeps a copy of the layout from before the changes for ${VERSION_LIMITS.KEPT_DAYS} days, and the result gives its id. Call this tool only when the maker asked for the change. When the maker wants to see a change first, call propose_changes. Put all changes for one request in one call.`,
+      description: `Change a layout that the signed-in maker saved, directly: add, move, resize, change, stash or remove bins, add layers and categories, resize the grid, and shift the grid in a shaped drawer. A grid resize or shift sends the bins that no longer fit to the stash. setGridShift works only in a shaped drawer, one with a custom outline; a rectangle drawer refuses it. Its x and y are in mm, not grid units: a positive x moves the grid to the right and a positive y to the back, within the limits that read_my_layout gives. setHalfUnitEdge moves the half column (column left or right) or the half row (row front or back) of a grid whose width or depth ends in a half unit, as the Half-unit edge position buttons do; read_my_layout names where they are. Bins keep their x and y, so a bin that lines up with the whole cells is half a unit off after the move: move it by half a unit in the same call. setLowProfileBase turns the layout's Low-profile base on (enabled true) or off: the baseplate is lower and each bin with Gridfinity feet gains room inside at the same height, so it changes each bin of the layout. It moves no bin. setPrintBed sets the layout's print bed in mm, as its Print bed field does: give depth only for a bed that is not square. The baseplate splits to fit the bed, and the checks flag a bin that is larger than it. It moves no bin. The input is the input of propose_changes, and the tool runs the changes with the app's own rules: it refuses a set that the app would refuse, with the change and the reason, and then nothing changes. Read the layout with read_my_layout first: the ops name its bins, layers and categories by id. The change reaches each device where the maker is signed in after the next sync, and it replaces what an open app shows. The server keeps a copy of the layout from before the changes for ${VERSION_LIMITS.KEPT_DAYS} days, and the result gives its id. Call this tool only when the maker asked for the change. When the maker wants to see a change first, call propose_changes. Put all changes for one request in one call.`,
       inputSchema: applyChangesInput,
       outputSchema: appliedChangesData,
       annotations: { ...EDIT, title: 'Change a saved layout' },
@@ -134,7 +134,10 @@ function editTools(
       );
       if (!isOk(replaced)) {
         const { reason, message } = replaced.error;
-        return failed(reason === 'refused' ? message : `The layout did not change. ${message}`);
+        return toolFailure(
+          reason,
+          reason === 'refused' ? message : `The layout did not change. ${message}`
+        );
       }
       const { id, versionId, report } = replaced.value;
       return {
@@ -161,7 +164,8 @@ function editTools(
       const { kind, id } = input;
       const word = ITEM_WORD[kind];
       const name = cleanName(input.name, NAME_MAX[kind]);
-      if (name === '') return failed('Give a name with one visible character or more.');
+      if (name === '')
+        return toolFailure('input', 'Give a name with one visible character or more.');
       const renamed = (item: unknown): Result<Edited<string>, string> => {
         const wrapper = wrapped(item);
         if (wrapper === null) return err(`The ${word} is not in a form that this tool can rename.`);
@@ -202,10 +206,13 @@ function editTools(
     async (input) => {
       const { add, remove, tags: all } = input;
       if (all === undefined && add === undefined && remove === undefined) {
-        return failed('Give add, remove or tags. Nothing changed.');
+        return toolFailure('input', 'Give add, remove or tags. Nothing changed.');
       }
       if (all !== undefined && (add !== undefined || remove !== undefined)) {
-        return failed('Give tags, or give add and remove, not both. Nothing changed.');
+        return toolFailure(
+          'input',
+          'Give tags, or give add and remove, not both. Nothing changed.'
+        );
       }
       const replaced = await store.replaceDesign(
         account.userId,
@@ -280,11 +287,15 @@ function editTools(
           return null;
         });
         if (read === null) {
-          return failed('Nothing changed. The folders are not available at this time.');
+          return toolFailure(
+            'unavailable',
+            'Nothing changed. The folders are not available at this time.'
+          );
         }
         folder = folderRefs(read.stored).get(folderId) ?? null;
         if (folder === null) {
-          return failed(
+          return toolFailure(
+            'gone',
             'Nothing changed. The account has no folder with this id. list_my_folders gives the ids.'
           );
         }
@@ -337,7 +348,9 @@ function editTools(
     },
     async (input) => {
       const deleted = await store.deleteLayout(account.userId, input.layoutId, account.client);
-      if (!isOk(deleted)) return failed(`Nothing changed. ${deleted.error.message}`);
+      if (!isOk(deleted)) {
+        return toolFailure(deleted.error.reason, `Nothing changed. ${deleted.error.message}`);
+      }
       const { id, versionId, report } = deleted.value;
       return {
         content: [
@@ -367,7 +380,8 @@ function editTools(
     },
     async (input) => {
       const kept = await store.keptVersions(account.userId);
-      if (kept === null) return failed('The account is not available at this time.');
+      if (kept === null)
+        return toolFailure('unavailable', 'The account is not available at this time.');
       const data = {
         versions: kept
           .filter((one) => input.targetId === undefined || one.itemId === input.targetId)

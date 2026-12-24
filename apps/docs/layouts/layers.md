@@ -45,7 +45,7 @@ Only the tallest stack must fit in the drawer. The <Ui k="layers.tallestStack" /
 
 New layers get their height from <Ui k="settings.defaultLayerHeight" /> in <Ui k="settings.tabs.defaults" />.
 
-To empty the active layer, click the clear button under the size brush, then click <Ui k="layers.clearLayer.confirm" />. All the bins on the layer move to the stash, and one undo puts them back. To put bins in all the empty cells of the active layer, see [Fill the gaps with bins](./placing-bins#fill-the-gaps-with-bins).
+To empty the active layer, click the trash button beside the fill button, then click <Ui k="layers.clearLayer.confirm" />. All the bins on the layer move to the stash, and one undo puts them back. To put bins in all the empty cells of the active layer, see [Fill the gaps with bins](./placing-bins#fill-the-gaps-with-bins).
 
 ## Change the active layer
 
@@ -105,7 +105,7 @@ To look between the layers, turn on <Ui k="grid.explodedView.label" /> or press 
 
 ### A layer won't move up or down
 
-Make room in the drawer first, then drag the row again. Lower the tallest bins, or raise <Ui k="sidebar.drawerHeight" /> if your real drawer has the room.
+Make room in the drawer first, then drag the row again. Lower the tallest bins, or raise <Ui k="common.heightMm" /> in the <Ui k="sidebar.gridSize" /> group if your real drawer has the room.
 
 The Layout Tool stops a new order that would push a stack past the drawer top. It also stops an order that would rest a bin in space that another bin reserves. The row goes back to its place, and an error message shows.
 

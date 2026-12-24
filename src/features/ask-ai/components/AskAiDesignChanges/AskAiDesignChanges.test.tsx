@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { PreparedCall } from '@/agent/client/session';
-import { registerChangeOwner } from '../../adapter';
+import { registerChangeOwner, registerDesignOnScreen } from '../../adapter';
 import type { ChangeBuild } from '../../adapter';
 import type { DesignCallData, DesignPlan } from '../../utils/designCalls';
 import { AskAiDesignChanges } from './AskAiDesignChanges';
@@ -9,6 +9,7 @@ import { AskAiDesignChanges } from './AskAiDesignChanges';
 const owner = {
   build: null as ChangeBuild | null,
   error: null as string | null,
+  openId: 'd1' as string | null,
   listeners: new Set<() => void>(),
   set(build: ChangeBuild | null, error: string | null = null) {
     this.build = build;
@@ -24,7 +25,14 @@ registerChangeOwner('design', {
   build: () => owner.build,
   buildError: () => owner.error,
   canUndo: () => false,
-  undo: () => undefined,
+  undo: () => true,
+});
+registerDesignOnScreen({
+  subscribe: (listener) => {
+    owner.listeners.add(listener);
+    return () => owner.listeners.delete(listener);
+  },
+  shows: (design) => design.designId === owner.openId,
 });
 
 const PLAN: DesignPlan = { resize: 2, locked: 1, unlink: 0, variantBins: 3, collab: false };
@@ -85,6 +93,47 @@ describe('AskAiDesignChanges', () => {
       />
     );
     expect(screen.getByText('New design: “Spice tray”')).toBeInTheDocument();
+  });
+
+  it('names a copy and the design that it copies', () => {
+    render(
+      <AskAiDesignChanges
+        call={call({ target: 'copy', name: 'Vice Grips 6', source: 'Vice Grips', plan: null })}
+        previewing={false}
+      />
+    );
+    expect(screen.getByText('Copy “Vice Grips 6” of “Vice Grips”')).toBeInTheDocument();
+  });
+
+  it('lists each design of a card with more designs, with its name and its settings', () => {
+    render(
+      <AskAiDesignChanges
+        call={call({
+          target: 'new',
+          name: 'Tray 1x1',
+          designId: null,
+          plan: null,
+          changes: [{ path: 'height', from: 3, to: 6 }],
+          more: [
+            { name: 'Tray 2x1', changes: [{ path: 'width', from: 2, to: 1 }] },
+            { name: 'Tray 3x2', changes: [{ path: 'label.enabled', from: false, to: true }] },
+          ],
+        })}
+        previewing={false}
+      />
+    );
+    const designs = screen.getAllByRole('listitem').filter((item) => item.dataset.design);
+    expect(designs.map((item) => item.dataset.design)).toEqual([
+      'Tray 1x1',
+      'Tray 2x1',
+      'Tray 3x2',
+    ]);
+    expect(within(designs[0]).getByText('New design: “Tray 1x1”')).toBeInTheDocument();
+    expect(within(designs[0]).getByText('Height')).toBeInTheDocument();
+    expect(within(designs[1]).getByText('New design: “Tray 2x1”')).toBeInTheDocument();
+    expect(within(designs[1]).getByText('Width')).toBeInTheDocument();
+    expect(within(designs[2]).getByText('Label tabs')).toBeInTheDocument();
+    expect(within(designs[2]).queryByText('Height')).not.toBeInTheDocument();
   });
 
   it('follows the build of the preview while the card waits in the designer', () => {
@@ -213,5 +262,35 @@ describe('AskAiDesignChanges', () => {
     expect(screen.getByText('Height')).toBeInTheDocument();
     expect(screen.getByText(/^Add a Circle, 66 × 66 mm/)).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('marks the pockets as ghosts');
+  });
+});
+
+describe('AskAiDesignChanges with links', () => {
+  const onShowMe = vi.fn();
+  const links = {
+    showMe: { showMe: (label: string) => label === 'Height', title: 'Show this control' },
+    onShowMe,
+  };
+  const height = (): HTMLElement | null => screen.queryByRole('button', { name: /Height/ });
+
+  it('links a setting only while the designer shows the design of the change', () => {
+    owner.openId = 'd1';
+    render(<AskAiDesignChanges call={call()} previewing links={links} />);
+    fireEvent.click(screen.getByRole('button', { name: /Height/ }));
+    expect(onShowMe).toHaveBeenCalledWith('Height');
+    act(() => {
+      owner.openId = 'd2';
+      owner.set(null);
+    });
+    expect(height()).not.toBeInTheDocument();
+    expect(screen.getByText('Height')).toBeInTheDocument();
+  });
+
+  it('keeps the settings of a new design plain', () => {
+    owner.openId = 'd1';
+    render(
+      <AskAiDesignChanges call={call({ target: 'new', name: 'Spare' })} previewing links={links} />
+    );
+    expect(height()).not.toBeInTheDocument();
   });
 });

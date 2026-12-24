@@ -9,12 +9,13 @@
  * corners, and every corner of a custom shape.
  */
 
+import { bodyMask } from '@/shared/utils/bodyShape';
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams } from '@/features/bin-designer/types';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { baseWallHeight } from './binDimensions';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
-import { isPartialMask, maskToPolygon } from '@/shared/utils/cellMask';
+import { maskToPolygon } from '@/shared/utils/cellMask';
 import {
   interiorFilletCornerMm,
   interiorFilletRadiusMm,
@@ -56,8 +57,8 @@ export function computeInteriorFilletVolume(
     return CROSS_SECTION * Math.max(0, c * c - already) * height;
   };
 
-  const mask = params.cellMask;
-  if (isPartialMask(mask)) {
+  const mask = bodyMask(params);
+  if (mask) {
     const span = spans.get(params.compartments.cells[0] ?? 0) ?? 0;
     const r = Math.min(radius, span / 2);
     if (r <= 0) return 0;

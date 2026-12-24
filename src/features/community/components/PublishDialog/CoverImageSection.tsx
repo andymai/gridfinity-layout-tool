@@ -58,7 +58,7 @@ export function CoverImageSection({ designId, currentCoverUrl }: CoverImageSecti
 
   if (photos === null) {
     return (
-      <div className="flex items-center gap-3">
+      <div role="status" className="flex items-center gap-3">
         <Spinner />
         <span className="text-sm text-content-secondary">
           {t('community.publish.cover.loading')}

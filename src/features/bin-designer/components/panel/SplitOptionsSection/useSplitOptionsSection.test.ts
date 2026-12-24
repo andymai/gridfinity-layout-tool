@@ -3,9 +3,9 @@ import { renderHook, act } from '@testing-library/react';
 import { useSplitOptionsSection } from './useSplitOptionsSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store';
-import { useLayoutStore } from '@/core/store/layout';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constants/defaults';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('useSplitOptionsSection', () => {
   beforeEach(() => {
@@ -21,7 +21,7 @@ describe('useSplitOptionsSection', () => {
         defaultHeightUnitMm: 7,
       },
     });
-    useLayoutStore.getState().setPrintBedSize(256);
+    layoutCommands.setPrintBedSize(256);
   });
 
   it('reports a long bin as fitting diagonally, not needing a split', () => {
@@ -129,7 +129,7 @@ describe('useSplitOptionsSection', () => {
   it("splits against the layout's bed, not the default for new layouts", () => {
     // A 6x2 bin is 252mm long: whole on the 256mm default, two 3x2 halves on a
     // 220mm bed set in the planner.
-    useLayoutStore.getState().setPrintBedSize(220);
+    layoutCommands.setPrintBedSize(220);
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, width: 6, depth: 2 },
     });
@@ -143,7 +143,7 @@ describe('useSplitOptionsSection', () => {
   it('offers a split for a bin whose overhang overruns the bed', () => {
     // 4 x 42mm is 168mm of grid, inside a 180mm bed — but the overhang makes the
     // real part 271.5mm wide, and the panel used to report no split at all.
-    useLayoutStore.getState().setPrintBedSize(180);
+    layoutCommands.setPrintBedSize(180);
     useDesignerStore.setState({
       params: {
         ...DEFAULT_BIN_PARAMS,
@@ -159,7 +159,7 @@ describe('useSplitOptionsSection', () => {
   });
 
   it('leaves a bin the overhang still fits unsplit', () => {
-    useLayoutStore.getState().setPrintBedSize(180);
+    layoutCommands.setPrintBedSize(180);
     useDesignerStore.setState({
       params: {
         ...DEFAULT_BIN_PARAMS,

@@ -29,23 +29,66 @@ const saved: AppearanceSettings = {
   'printSettings.layerHeightMm': 0.2,
   'printSettings.infillPercent': 15,
   'printSettings.nozzleSizeMm': 0.4,
+  'printSettings.maxPrintHeightMm': 250,
   splitMode: 'equal',
-  'stlSearchSites.printables.enabled': true,
-  'stlSearchSites.makerworld.enabled': true,
-  'stlSearchSites.thangs.enabled': false,
   'labs.show_generation_perf': false,
   'labs.sliding_tray': false,
   'labs.places': false,
+  'labs.model_editing': false,
+  halfGridMode: false,
   ...spaceMouseCatalogValues({ enabled: false, settings: SPACE_MOUSE_DEFAULTS }),
 };
 
-const input = (set: readonly { path: string; value: string | number | null }[]) => ({
+const input = (set: readonly { path: string; value: string | number | boolean | null }[]) => ({
   summary: 'Change it',
   set,
 });
 
 // A reader in Germany, whose region reads costs in euros.
-const GERMAN = ['de-DE'];
+const GERMAN = { languages: ['de-DE'] };
+
+describe('prepareAppearanceChanges on half-grid mode', () => {
+  it('turns half-grid mode on and off, as the switch in the layout sidebar does', () => {
+    expect(prepareAppearanceChanges(saved, input([{ path: 'halfGridMode', value: true }]))).toEqual(
+      {
+        kind: 'preview',
+        next: { ...saved, halfGridMode: true },
+        changes: [{ path: 'halfGridMode', from: false, to: true }],
+      }
+    );
+    const on = { ...saved, halfGridMode: true };
+    expect(
+      prepareAppearanceChanges(on, input([{ path: 'halfGridMode', value: false }]), {
+        halfUnitBins: 0,
+      })
+    ).toMatchObject({
+      kind: 'preview',
+      changes: [{ path: 'halfGridMode', from: true, to: false }],
+    });
+  });
+
+  it('keeps half-grid mode on while bins on the grid have a half-unit size or place', () => {
+    const on = { ...saved, halfGridMode: true };
+    const prepared = prepareAppearanceChanges(
+      on,
+      input([
+        { path: 'theme', value: 'light' },
+        { path: 'halfGridMode', value: false },
+      ]),
+      { halfUnitBins: 3 }
+    );
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'halfGridMode' } });
+    expect(prepared.kind === 'refused' && prepared.data.outcome === 'refused').toBe(true);
+    if (prepared.kind !== 'refused' || prepared.data.outcome !== 'refused') return;
+    expect(prepared.data.reason).toContain('3 bins');
+    expect(prepared.data.reason).toContain('propose_changes');
+    expect(
+      prepareAppearanceChanges(on, input([{ path: 'halfGridMode', value: false }]), {
+        halfUnitBins: 1,
+      })
+    ).toMatchObject({ kind: 'refused', data: { reason: expect.stringContaining('1 bin ') } });
+  });
+});
 
 describe('prepareAppearanceChanges on the print settings', () => {
   it('takes a price with its currency, as both rows of the card', () => {
@@ -128,6 +171,8 @@ describe('prepareAppearanceChanges on the print settings', () => {
     ['printSettings.layerHeightMm', 0.32],
     ['printSettings.infillPercent', 100],
     ['printSettings.nozzleSizeMm', 0.6],
+    ['printSettings.maxPrintHeightMm', 256],
+    ['printSettings.maxPrintHeightMm', 180],
     ['printSettings.filamentCostPerKg', 100_000_000],
     ['printSettings.filamentCostPerKg', 0],
   ])('takes %s = %j on the step, inside the bounds', (path, value) => {
@@ -144,6 +189,8 @@ describe('prepareAppearanceChanges on the print settings', () => {
     ['printSettings.infillPercent', 12, 'in steps of 5'],
     ['printSettings.nozzleSizeMm', 0.5, 'in steps of 0.2'],
     ['printSettings.nozzleSizeMm', 1.2, 'from 0.2 to 1'],
+    ['printSettings.maxPrintHeightMm', 30, 'from 40 to 1000'],
+    ['printSettings.maxPrintHeightMm', 180.5, 'in steps of 1'],
     ['printSettings.filamentCostPerKg', -1, 'from 0 to 100000000'],
     ['printSettings.filamentCostPerKg', 22.5, 'in steps of 1'],
     ['printSettings.currency', 'pounds', 'ISO 4217'],
@@ -418,38 +465,13 @@ describe('prepareAppearanceChanges', () => {
     }
   });
 
-  it('turns an STL search site off by its id', () => {
+  it('refuses a change to an STL search site', () => {
+    const path = 'stlSearchSites.printables.enabled';
     const prepared = prepareAppearanceChanges(saved, {
       summary: 'Stop searching Printables',
-      set: [{ path: 'stlSearchSites.printables.enabled', value: false }],
+      set: [{ path, value: false }],
     });
-    expect(prepared).toEqual({
-      kind: 'preview',
-      next: { ...saved, 'stlSearchSites.printables.enabled': false },
-      changes: [{ path: 'stlSearchSites.printables.enabled', from: true, to: false }],
-    });
-  });
-
-  it.each(['stlSearchSites.cults.enabled', 'stlSearchSites.2.enabled', 'stlSearchSites'])(
-    'refuses the unknown site path %s',
-    (path) => {
-      const prepared = prepareAppearanceChanges(saved, {
-        summary: 'Change it',
-        set: [{ path, value: true }],
-      });
-      expect(prepared).toMatchObject({ kind: 'refused', data: { path } });
-    }
-  );
-
-  it('refuses a site that the STL search on this device does not list', () => {
-    const prepared = prepareAppearanceChanges(
-      { ...saved, 'stlSearchSites.thangs.enabled': undefined },
-      { summary: 'Search Thangs', set: [{ path: 'stlSearchSites.thangs.enabled', value: true }] }
-    );
-    expect(prepared).toMatchObject({
-      kind: 'refused',
-      data: { path: 'stlSearchSites.thangs.enabled' },
-    });
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path } });
   });
 });
 

@@ -2,11 +2,21 @@ import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { expect } from 'vitest';
 import type { Bin, Layout, LayoutLibrary, BinId, LayoutId } from '@/core/types';
-import { binId, layerId, categoryId, layoutId, gridUnits, heightUnits, mm } from '@/core/types';
+import {
+  binId,
+  layerId,
+  categoryId,
+  designId,
+  layoutId,
+  gridUnits,
+  heightUnits,
+  mm,
+} from '@/core/types';
 import type { Result } from '@/core/result/types';
 import { isOk, isErr } from '@/core/result';
 import { createDefaultLayout } from '@/core/constants';
 import { useLayoutStore } from '@/core/store/layout';
+import { _resetOpenLayoutSaves } from '@/core/store/openLayoutSaves';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useToastStore, INITIAL_TOAST_STATE } from '@/core/store/toast';
 import { usePWAUpdateStore } from '@/core/store/pwaUpdate';
@@ -24,7 +34,6 @@ import { useSharePopoverStore, INITIAL_SHARE_POPOVER_STATE } from '@/core/store/
 import { useLayoutConflictStore, INITIAL_LAYOUT_CONFLICT_STATE } from '@/core/store/layoutConflict';
 import { useSharedWithMeStore, INITIAL_SHARED_WITH_ME_STATE } from '@/core/store/sharedWithMe';
 import { useSnapshotStore, INITIAL_SNAPSHOT_STATE } from '@/core/store/snapshots';
-import { useGapFitStore, INITIAL_GAP_FIT_STATE } from '@/core/store/gapFit';
 import {
   useDrawerFitOfferStore,
   INITIAL_DRAWER_FIT_OFFER_STATE,
@@ -85,6 +94,7 @@ export function resetAllStores(): void {
     activeLayoutId: null,
     lastEditSource: null,
   });
+  _resetOpenLayoutSaves();
 
   useSelectionStore.setState(INITIAL_SELECTION_STATE);
 
@@ -129,8 +139,6 @@ export function resetAllStores(): void {
 
   useSnapshotStore.setState(INITIAL_SNAPSHOT_STATE);
 
-  useGapFitStore.setState(INITIAL_GAP_FIT_STATE);
-
   useDrawerFitOfferStore.setState(INITIAL_DRAWER_FIT_OFFER_STATE);
 
   useBinExampleGalleryStore.setState(INITIAL_BIN_EXAMPLE_GALLERY_STATE);
@@ -173,6 +181,22 @@ export function createTestBin(overrides: Partial<Bin> = {}): Bin {
     notes: '',
     ...overrides,
   };
+}
+
+/** A 1x3 knife block with its 1x1 handle rest a unit to the right. Both stand on `layer1`. */
+export function createTestKnifePair(
+  overrides: Partial<Bin> = {}
+): readonly [block: Bin, rest: Bin] {
+  const shared: Partial<Bin> = {
+    y: gridUnits(2),
+    linkedDesignId: designId('knives'),
+    pairId: 'pair',
+    ...overrides,
+  };
+  return [
+    createTestBin({ ...shared, id: binId('block'), depth: gridUnits(3), pairRole: 'block' }),
+    createTestBin({ ...shared, id: binId('rest'), x: gridUnits(2), pairRole: 'rest' }),
+  ];
 }
 
 /**
@@ -568,12 +592,7 @@ export function createStorageMock() {
     switchActiveLayout: vi
       .fn()
       .mockImplementation(
-        (
-          _fromId: string,
-          _fromLayout: unknown,
-          toId: string,
-          library: { entries: Array<{ id: string }> }
-        ) => {
+        (_unsaved: unknown, toId: string, library: { entries: Array<{ id: string }> }) => {
           const targetEntry = library.entries.find((e: { id: string }) => e.id === toId);
           if (!targetEntry) {
             return Promise.resolve({ ok: false, error: { code: 'STORAGE_NOT_FOUND' } });
@@ -602,16 +621,6 @@ export function createStorageMock() {
         ) => {
           const updatedEntries = library.entries.map((e: { id: string; name: string }) =>
             e.id === layoutId ? { ...e, name: newName, modifiedAt: Date.now() } : e
-          );
-          return { ok: true, value: { ...library, entries: updatedEntries } };
-        }
-      ),
-    updateCloudShare: vi
-      .fn()
-      .mockImplementation(
-        (layoutId: string, cloudShare: unknown, library: { entries: Array<{ id: string }> }) => {
-          const updatedEntries = library.entries.map((e: { id: string }) =>
-            e.id === layoutId ? { ...e, cloudShare } : e
           );
           return { ok: true, value: { ...library, entries: updatedEntries } };
         }

@@ -6,26 +6,26 @@
  * SplitBaseplateMeshes pattern from the baseplate feature.
  */
 
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useMemo } from 'react';
 import { Text } from '@react-three/drei';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
-import { getAccentHex } from '@/shared/utils/color';
+import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { useZoneColoredMesh } from '@/features/bin-designer/hooks/useZoneColoredMesh';
 import type { ZoneClickHandler } from '@/features/bin-designer/hooks/useZoneColoredMesh';
 import { colorFrameOf, mergeColorFrameParts } from '@/features/bin-designer/utils/colorFrame';
 import type { ColorFrame } from '@/features/bin-designer/utils/colorFrame';
 import { isMultiColorDesign } from '@/features/bin-designer/utils/multiColorDesign';
 import {
+  pieceFootprintMm,
   splitPieceCenterMm,
   splitPieceInBinFrame,
 } from '@/features/bin-designer/utils/splitPieceFrame';
 import type { SplitPieceBinFrameMesh } from '@/features/bin-designer/utils/splitPieceFrame';
+import { explodeOffsetMm } from '@/features/bin-designer/utils/explodeOffset';
 import type { SplitPieceMeshEntry } from '../../../types';
-
-/** Gap between pieces in exploded mode (mm) */
-const EXPLODE_GAP_MM = 10;
 
 /** Small Z offset so split pieces render above the grid floor */
 const PIECE_Z_OFFSET = 0.1;
@@ -48,6 +48,7 @@ interface PieceMeshProps {
   readonly wireframe: boolean;
   readonly xray: boolean;
   readonly labelZ: number;
+  readonly size: string | null;
   readonly onZoneClick?: ZoneClickHandler;
 }
 
@@ -64,10 +65,10 @@ function PieceMesh({
   wireframe,
   xray,
   labelZ,
+  size,
   onZoneClick,
 }: PieceMeshProps) {
-  const colors = useThreeColors();
-  const accentHex = useMemo(() => getAccentHex(), []);
+  const colors = usePreviewColors();
 
   const { geometry, edgesGeometry, materials, singleMatProps, meshProps } = useZoneColoredMesh({
     ...mesh,
@@ -93,8 +94,13 @@ function PieceMesh({
   return (
     <group position={[explodeX, explodeY, PIECE_Z_OFFSET]}>
       {pieceMesh}
-      {!wireframe && edgesGeometry && (
-        <lineSegments geometry={edgesGeometry} renderOrder={1}>
+      {edgesGeometry && (
+        <lineSegments
+          visible={!wireframe}
+          userData={IN_PICTURES}
+          geometry={edgesGeometry}
+          renderOrder={1}
+        >
           <lineBasicMaterial color={EDGE_COLOR} />
         </lineSegments>
       )}
@@ -102,7 +108,7 @@ function PieceMesh({
         <Text
           position={[center.x, center.y, labelZ]}
           fontSize={5}
-          color={accentHex}
+          color={colors.labelColor}
           anchorX="center"
           anchorY="middle"
           outlineWidth={0.3}
@@ -110,7 +116,7 @@ function PieceMesh({
           renderOrder={2}
           raycast={() => null}
         >
-          {entry.label}
+          {size ? `${entry.label}\n${size}` : entry.label}
         </Text>
       )}
     </group>
@@ -145,6 +151,7 @@ export function SplitBinMeshes({
   const { width, depth, gridUnitMm, gridUnitMmY } = params;
   const totalH = params.height * params.heightUnitMm;
   const isExploded = splitViewMode === 'exploded';
+  const { readout } = useMeasureUnit();
 
   const pieces = useMemo(() => {
     const bin = { width, depth, gridUnitMm, gridUnitMmY };
@@ -152,6 +159,7 @@ export function SplitBinMeshes({
       entry,
       center: splitPieceCenterMm(entry, bin),
       mesh: splitPieceInBinFrame(entry, bin),
+      footprint: pieceFootprintMm(entry.mesh.vertices),
     }));
   }, [splitPieceMeshes, width, depth, gridUnitMm, gridUnitMmY]);
 
@@ -187,10 +195,9 @@ export function SplitBinMeshes({
 
   return (
     <>
-      {pieces.map(({ entry, center, mesh }) => {
-        // Center the explosion: offset relative to midpoint so pieces spread symmetrically
-        const explodeX = isExploded ? (entry.col - (maxCol + 1) / 2) * EXPLODE_GAP_MM : 0;
-        const explodeY = isExploded ? (entry.row - (maxRow + 1) / 2) * EXPLODE_GAP_MM : 0;
+      {pieces.map(({ entry, center, mesh, footprint }) => {
+        const explodeX = isExploded ? explodeOffsetMm(entry.col, maxCol + 1) : 0;
+        const explodeY = isExploded ? explodeOffsetMm(entry.row, maxRow + 1) : 0;
 
         return (
           <PieceMesh
@@ -206,6 +213,7 @@ export function SplitBinMeshes({
             wireframe={wireframe}
             xray={xray}
             labelZ={labelZ}
+            size={footprint && readout(footprint.width, footprint.depth)}
             onZoneClick={onZoneClick}
           />
         );

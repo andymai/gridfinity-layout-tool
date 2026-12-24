@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { getRotatedBounds } from '../geometryCore';
 import type { ParsedCutoutSpec } from '../svgImport/types';
 import { MIN_MATERIAL_MM } from '../pocketChecks';

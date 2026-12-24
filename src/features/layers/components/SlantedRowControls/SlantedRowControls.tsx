@@ -44,7 +44,7 @@ export function SlantedRowControls({ size = 'md' }: { size?: 'md' | 'lg' }) {
           setPaintSlant(paintSlant === null ? { angleDeg: DEFAULT_ANGLE_DEG, side: 'back' } : null)
         }
       />
-      <p className="mt-1 px-2 text-micro leading-snug text-content-disabled">
+      <p className="mt-1 px-2 text-micro leading-snug text-content-tertiary">
         {t('layers.slantedRow.hint')}
       </p>
       {paintSlant && (

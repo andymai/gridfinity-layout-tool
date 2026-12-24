@@ -26,7 +26,7 @@ import {
   previewMergeCells,
   previewSplitCells,
 } from '@/features/bin-designer/utils/compartments';
-import { getInteriorDims } from '@/features/bin-designer/utils/dividerAngle';
+import { dividedInterior, dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { useTranslation } from '@/i18n';
@@ -100,13 +100,18 @@ export function useCompartmentGrid() {
     [angledDividersEnabled, updateSetting, setSelectedDividerKey]
   );
 
-  const { innerW: interiorW, innerD: interiorD } = getInteriorDims(params);
+  const interior = useMemo(() => dividedInterior(params), [params]);
+  const { innerW: interiorW, innerD: interiorD } = interior;
 
   // Height of the divider walls, which is what turns a lean angle into the foot
   // travel the overlay draws. Resolved through the pair the worker uses.
-  const interior = labelTabInteriorDims(params);
-  const dividerHeightMm = interior
-    ? resolveCompartmentDividerHeight(compartments.dividerHeight, interior.interiorHeight)
+  const heights = labelTabInteriorDims(params);
+  const dividerHeightMm = heights
+    ? resolveCompartmentDividerHeight(
+        compartments.dividerHeight,
+        heights.interiorHeight,
+        dividersRiseIntoLip(params, heights)
+      )
     : 0;
 
   const { cols, rows, thickness, cells } = compartments;
@@ -394,6 +399,7 @@ export function useCompartmentGrid() {
     rows,
     cells,
     thickness,
+    interior,
     interiorW,
     interiorD,
     dividerHeightMm,

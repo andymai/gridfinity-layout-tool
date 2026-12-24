@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useDrawerSettings } from '@/shared/hooks/useDrawerSettings';
 import { useLayoutStore } from '@/core/store/layout';
 import {
+  useInteractionStore,
   useSelectionStore,
   useToastStore,
   useHalfGridModeStore,
@@ -15,6 +16,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useDrawerFitOfferStore } from '@/core/store/drawerFitOffer';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { gridUnits, heightUnits, mm } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('useDrawerSettings', () => {
   beforeEach(() => {
@@ -33,6 +35,19 @@ describe('useDrawerSettings', () => {
       expect(result.current.drawer.width).toBe(10);
       expect(result.current.drawer.depth).toBe(8);
       expect(result.current.drawer.height).toBe(12);
+    });
+
+    it('shows the size that a drawer edge is being dragged to, in units and in mm', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() =>
+        useInteractionStore
+          .getState()
+          .setDrawerSizePreview({ width: gridUnits(9), depth: gridUnits(8) })
+      );
+
+      expect(result.current.drawer.width).toBe(9);
+      expect(result.current.realWorldDimensions.width).toBe(9 * 42);
     });
 
     it('handleDrawerWidthChange increases width by step', () => {
@@ -149,7 +164,7 @@ describe('useDrawerSettings', () => {
     });
 
     it('uses 0.5 step when drawer has fractional width', () => {
-      useLayoutStore.getState().updateDrawer({ width: gridUnits(10.5) });
+      layoutCommands.updateDrawer({ width: gridUnits(10.5) });
       const { result } = renderHook(() => useDrawerSettings());
 
       expect(result.current.widthStep).toBe(0.5);
@@ -157,7 +172,7 @@ describe('useDrawerSettings', () => {
     });
 
     it('uses 0.5 step when drawer has fractional depth', () => {
-      useLayoutStore.getState().updateDrawer({ depth: gridUnits(8.5) });
+      layoutCommands.updateDrawer({ depth: gridUnits(8.5) });
       const { result } = renderHook(() => useDrawerSettings());
 
       expect(result.current.depthStep).toBe(0.5);
@@ -178,7 +193,7 @@ describe('useDrawerSettings', () => {
       useHalfGridModeStore.getState().setHalfGridMode(true);
 
       const layout = useLayoutStore.getState().layout;
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layout.layers[0].id,
         x: gridUnits(0),
         y: gridUnits(0),
@@ -423,69 +438,11 @@ describe('useDrawerSettings', () => {
     });
   });
 
-  describe('save defaults', () => {
-    it('modal state is initially false', () => {
-      const { result } = renderHook(() => useDrawerSettings());
-
-      expect(result.current.showSaveDefaultsConfirm).toBe(false);
-    });
-
-    it('setShowSaveDefaultsConfirm updates modal state', () => {
-      const { result } = renderHook(() => useDrawerSettings());
-
-      act(() => {
-        result.current.setShowSaveDefaultsConfirm(true);
-      });
-
-      expect(result.current.showSaveDefaultsConfirm).toBe(true);
-    });
-
-    it('handleSaveDefaults saves current settings', () => {
-      const { result } = renderHook(() => useDrawerSettings());
-
-      act(() => {
-        result.current.setShowSaveDefaultsConfirm(true);
-      });
-
-      act(() => {
-        result.current.handleSaveDefaults();
-      });
-
-      // Modal should close
-      expect(result.current.showSaveDefaultsConfirm).toBe(false);
-
-      // Check settings store was updated
-      const settings = useSettingsStore.getState().settings;
-      expect(settings.defaultDrawerWidth).toBe(10);
-      expect(settings.defaultDrawerDepth).toBe(8);
-      expect(settings.defaultDrawerHeight).toBe(12);
-    });
-  });
-
-  describe('STL site toggle', () => {
-    it('toggleSTLSite toggles site enabled state', () => {
-      const { result } = renderHook(() => useDrawerSettings());
-
-      const initialSites = result.current.settings.stlSearchSites;
-      const firstSite = initialSites[0];
-      const initialEnabled = firstSite.enabled;
-
-      act(() => {
-        result.current.toggleSTLSite(firstSite.id);
-      });
-
-      const updatedSites = result.current.settings.stlSearchSites;
-      const updatedSite = updatedSites.find((s) => s.id === firstSite.id);
-      expect(updatedSite?.enabled).toBe(!initialEnabled);
-    });
-  });
-
   describe('settings', () => {
     it('returns settings from store', () => {
       const { result } = renderHook(() => useDrawerSettings());
 
-      expect(result.current.settings).toBeDefined();
-      expect(result.current.settings.stlSearchSites).toBeDefined();
+      expect(result.current.settings).toBe(useSettingsStore.getState().settings);
     });
 
     it('returns active layer height', () => {

@@ -11,7 +11,6 @@ vi.mock('@/core/store/settings', () => {
     settings: {
       analyticsEnabled: true,
       measureUnit: 'mm',
-      stlSearchSites: [],
       defaultDrawerWidth: 6,
       defaultDrawerDepth: 4,
       defaultDrawerHeight: 6,
@@ -64,7 +63,6 @@ vi.mock('@/shared/hooks/useDrawerSettings', () => ({
     printBedDepth: 256,
     halfGridMode: false,
     settings: {
-      stlSearchSites: [],
       defaultDrawerWidth: 6,
       defaultDrawerDepth: 4,
       defaultDrawerHeight: 6,
@@ -82,14 +80,10 @@ vi.mock('@/shared/hooks/useDrawerSettings', () => ({
     handleDrawerWidthInput: vi.fn(),
     handleDrawerDepthInput: vi.fn(),
     handleHalfBinToggle: vi.fn(),
-    handleSaveDefaults: vi.fn(),
     handleFractionalEdgeChange: vi.fn(),
     handleGridUnitChange: vi.fn(),
     setHeightUnitMm: vi.fn(),
     setPrintBedSize: vi.fn(),
-    toggleSTLSite: vi.fn(),
-    showSaveDefaultsConfirm: false,
-    setShowSaveDefaultsConfirm: vi.fn(),
   }),
 }));
 
@@ -107,6 +101,12 @@ describe('MobileSettingsPanel', () => {
       'href',
       'https://github.com/andymai/gridfinity-layout-tool'
     );
+  });
+
+  it('labels both units', () => {
+    render(<MobileSettingsPanel />);
+    expect(screen.getByText('sidebar.gridUnit')).toBeInTheDocument();
+    expect(screen.getByText('sidebar.heightUnit')).toBeInTheDocument();
   });
 
   it('renders privacy and terms links', () => {

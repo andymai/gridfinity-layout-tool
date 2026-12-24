@@ -16,7 +16,7 @@
  *   and rides the explode slider, so these outlines have to travel with it. They
  *   are built in LID-LOCAL Z and the group carries them, exactly as `LidMesh`
  *   does — deriving a world Z here instead would be a second copy of the mating
- *   arithmetic that CLAUDE.md gotcha #14 is about.
+ *   arithmetic.
  */
 
 import { useMemo } from 'react';
@@ -30,9 +30,8 @@ import { lidGroupPosition } from '../LidMesh/lidAnchorZ';
 import { lidCutoutHostFace, lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
 import type { Cutout } from '@/features/bin-designer/types';
 import { buildCutoutGeometry } from '../GhostCutouts/ghostCutoutGeometry';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
-/** Matches the bin's cutout ghost so the two read as one language. */
-const GHOST_COLOR = '#fbbf24';
 const GHOST_OPACITY = 0.6;
 const LINE_WIDTH = 2;
 
@@ -42,6 +41,7 @@ interface GhostLidCutoutsProps {
 }
 
 export function GhostLidCutouts({ lidOffsetMm }: GhostLidCutoutsProps) {
+  const ghostColor = useSceneHighlight();
   const { params, generationStatus } = useDisplayedDesigner(
     useShallow((s) => ({ params: s.params, generationStatus: s.generation.status }))
   );
@@ -99,7 +99,7 @@ export function GhostLidCutouts({ lidOffsetMm }: GhostLidCutoutsProps) {
   // Through the lid's own plate, so the far outline stays readable when the
   // lid is closed over the bin.
   const lineSegments = useGhostLineSegments(geometry, {
-    color: GHOST_COLOR,
+    color: ghostColor,
     opacity: GHOST_OPACITY,
     lineWidth: LINE_WIDTH,
     throughSolid: true,

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import * as contract from '@/agent/contract';
 import {
   answerText,
+  appliedChanges,
   changeCalls,
+  changedLayout,
   condensed,
   restarted,
   hasToolCall,
@@ -13,6 +15,8 @@ import {
   withTurn,
   withoutLastTurn,
   sharedData,
+  askShares,
+  newConversation,
 } from './history';
 import type { StoredTurn } from './history';
 
@@ -42,6 +46,31 @@ const turn = (question: string): StoredTurn => ({
       { type: 'text', text: ' Two.' },
     ],
   ],
+});
+
+describe('askShares', () => {
+  const empty = newConversation(() => 'session-1');
+  const named = {
+    name: 'check',
+    mode: 'layout',
+    findings: [{ code: 'binsInStash', severity: 'warning', count: 1, names: ['Spare'] }],
+  };
+
+  it('shares for its own photo or named /check, or for anything that goes back with it', () => {
+    expect(askShares(empty, [], undefined, undefined)).toBe(false);
+    expect(askShares(empty, [], undefined, { data: 'x' })).toBe(true);
+    expect(askShares(empty, [], named, undefined)).toBe(true);
+    expect(askShares(empty, [{ personal: true }], undefined, undefined)).toBe(true);
+    const sharedTurn = {
+      ...empty,
+      turns: [
+        { question: 'Q?', page: '/', locale: 'en', messages: [], signature: 's', personal: true },
+      ],
+    };
+    expect(askShares(sharedTurn as typeof empty, [], undefined, undefined)).toBe(true);
+    const summarized = { ...empty, summary: { text: 'S', signature: 's', shared: true } };
+    expect(askShares(summarized as typeof empty, [], undefined, undefined)).toBe(true);
+  });
 });
 
 describe('sharedData', () => {
@@ -78,6 +107,19 @@ describe('the conversation store', () => {
     expect(loadConversation(storage, KEY, () => 'new').turns.map((t) => t.question)).toEqual([
       'A?',
     ]);
+  });
+
+  it('keeps the screen hint of a turn through a reload, and drops a turn whose hint is not a string', () => {
+    const storage = memory();
+    saveConversation(storage, KEY, {
+      sessionId: 'id-1',
+      turns: [
+        { ...turn('A?'), onScreen: 'warnings' },
+        { ...turn('B?'), onScreen: 5 },
+      ],
+    });
+    const { turns } = loadConversation(storage, KEY, () => 'new');
+    expect(turns.map((t) => [t.question, t.onScreen])).toEqual([['A?', 'warnings']]);
   });
 
   it('keeps every turn, since only its size limits a chat, and drops the last one for a retry', () => {
@@ -303,6 +345,40 @@ describe('the change sets of a stored turn', () => {
     input: { summary: `Set ${id}` },
   });
 
+  it('names the row of a saved item by the item, as an open gives only its id', () => {
+    const call = { type: 'tool_use', id: 'm1', name: 'manage_item' };
+    const messages = [[{ ...call, input: { action: 'open', kind: 'layout', id: 'garage' } }]];
+    const data = {
+      outcome: 'applied',
+      action: 'open',
+      kind: 'layout',
+      id: 'garage',
+      name: 'Garage',
+    };
+    const results = [{ callId: 'm1', status: 'shared', data }];
+    expect(changeCalls({ messages, results })).toEqual([
+      { id: 'm1', summary: 'Garage', decided: 'applied' },
+    ]);
+    expect(changeCalls({ messages, results: [{ callId: 'm1', status: 'declined' }] })).toEqual([
+      { id: 'm1', summary: '', decided: 'declined' },
+    ]);
+  });
+
+  it('names every item of a delete card', () => {
+    const input = { action: 'delete', kind: 'layout', id: 'garage' };
+    const messages = [[{ type: 'tool_use', id: 'd1', name: 'manage_item', input }]];
+    const data = {
+      ...input,
+      outcome: 'applied',
+      name: 'Garage',
+      more: [{ kind: 'design', name: 'Vice' }],
+    };
+    const results = [{ callId: 'd1', status: 'shared', data }];
+    expect(changeCalls({ messages, results })).toEqual([
+      { id: 'd1', summary: 'Garage, Vice', decided: 'applied' },
+    ]);
+  });
+
   it('lists a call of each change tool that the contract names', () => {
     const names = Object.entries(contract)
       .filter(([key]) => key.startsWith('PROPOSE_'))
@@ -312,6 +388,137 @@ describe('the change sets of a stored turn', () => {
     expect(changeCalls({ messages })).toEqual(
       names.map((_, index) => ({ id: `toolu_${index}`, summary: `Set toolu_${index}` }))
     );
+  });
+
+  it('lists a rename, with its new name for a summary, and what the reader did', () => {
+    const messages = [
+      [
+        {
+          type: 'tool_use',
+          id: 'toolu_n',
+          name: contract.RENAME_ITEM,
+          input: { kind: 'layout', id: 'desk', name: 'Garage drawer' },
+        },
+      ],
+    ];
+    const results = [
+      {
+        callId: 'toolu_n',
+        status: 'shared',
+        data: { outcome: 'applied', kind: 'layout', from: 'Desk', to: 'Garage drawer' },
+      },
+    ];
+    expect(changeCalls({ messages, results })).toEqual([
+      { id: 'toolu_n', summary: 'Garage drawer', decided: 'applied' },
+    ]);
+  });
+
+  it('counts the items of a rename card, and keeps the old names that Apply left', () => {
+    const more = [
+      { kind: 'design', id: 'vice', name: 'Vice Grips 5' },
+      { kind: 'layout', id: 'garage', name: 'Shed' },
+    ];
+    const messages = [
+      [
+        {
+          type: 'tool_use',
+          id: 'toolu_all',
+          name: contract.RENAME_ITEM,
+          input: { kind: 'layout', id: 'desk', name: 'Garage drawer', more },
+        },
+        {
+          type: 'tool_use',
+          id: 'toolu_part',
+          name: contract.RENAME_ITEM,
+          input: { kind: 'layout', id: 'desk', name: 'Garage drawer', more },
+        },
+        {
+          type: 'tool_use',
+          id: 'toolu_no',
+          name: contract.RENAME_ITEM,
+          input: { kind: 'layout', id: 'desk', name: 'Garage drawer', more },
+        },
+      ],
+    ];
+    const first = { outcome: 'applied', kind: 'layout', from: 'Desk', to: 'Garage drawer' };
+    const results = [
+      {
+        callId: 'toolu_all',
+        status: 'shared',
+        data: {
+          ...first,
+          more: [
+            { kind: 'design', from: 'Vice Grips', to: 'Vice Grips 5' },
+            { kind: 'layout', from: 'Garage', to: 'Shed' },
+          ],
+        },
+      },
+      {
+        callId: 'toolu_part',
+        status: 'shared',
+        data: {
+          ...first,
+          unsaved: [
+            { kind: 'design', from: 'Vice Grips', to: 'Vice Grips 5' },
+            { kind: 'layout', from: 'Garage', to: 'Shed' },
+          ],
+        },
+      },
+      { callId: 'toolu_no', status: 'declined' },
+    ];
+    expect(changeCalls({ messages, results })).toEqual([
+      { id: 'toolu_all', summary: 'Garage drawer', decided: 'applied', rename: { items: 3 } },
+      {
+        id: 'toolu_part',
+        summary: 'Garage drawer',
+        decided: 'applied',
+        rename: { items: 3, unsaved: ['Vice Grips', 'Garage'] },
+      },
+      { id: 'toolu_no', summary: 'Garage drawer', decided: 'declined', rename: { items: 3 } },
+    ]);
+  });
+
+  it('lists an export, named by its design, as opened or not', () => {
+    const messages = [
+      [
+        { type: 'tool_use', id: 'toolu_e', name: contract.OPEN_EXPORT, input: { kind: 'design' } },
+        { type: 'tool_use', id: 'toolu_f', name: contract.OPEN_EXPORT, input: { kind: 'design' } },
+        { type: 'tool_use', id: 'toolu_g', name: contract.OPEN_EXPORT, input: { kind: 'design' } },
+      ],
+    ];
+    const results = [
+      {
+        callId: 'toolu_e',
+        status: 'shared',
+        data: { outcome: 'opened', kind: 'design', name: 'Screw bin', format: 'stl', split: null },
+      },
+      { callId: 'toolu_f', status: 'declined' },
+      { callId: 'toolu_g', status: 'shared', data: { outcome: 'refused', reason: 'No design.' } },
+    ];
+    expect(changeCalls({ messages, results })).toEqual([
+      { id: 'toolu_e', summary: 'Screw bin', decided: 'opened' },
+      { id: 'toolu_f', summary: '', decided: 'notOpened' },
+      { id: 'toolu_g', summary: '' },
+    ]);
+  });
+
+  it('lists a copy of settings, named by the design to copy from, as opened or not', () => {
+    const input = { toIds: ['tea'] };
+    const messages = [
+      [
+        { type: 'tool_use', id: 'toolu_c', name: contract.OPEN_COPY_SETTINGS, input },
+        { type: 'tool_use', id: 'toolu_d', name: contract.OPEN_COPY_SETTINGS, input },
+      ],
+    ];
+    const opened = { outcome: 'opened', name: 'Whisks', settings: ['scoop'], designs: 1, skips: 0 };
+    const results = [
+      { callId: 'toolu_c', status: 'shared', data: opened },
+      { callId: 'toolu_d', status: 'declined' },
+    ];
+    expect(changeCalls({ messages, results })).toEqual([
+      { id: 'toolu_c', summary: 'Whisks', decided: 'opened' },
+      { id: 'toolu_d', summary: '', decided: 'notOpened' },
+    ]);
   });
 
   it('leaves out a read, a call with no id, and blocks that are no tool call', () => {
@@ -352,5 +559,20 @@ describe('the change sets of a stored turn', () => {
         { callId: 'toolu_b', status: 'shared', data: null },
       ])
     ).toEqual([undefined, undefined]);
+  });
+});
+
+describe('a change to the layout', () => {
+  it('counts an applied set and a set opened in the app, not an opened export window', () => {
+    const opened = { outcome: 'opened', kind: 'design', name: 'Bin', format: 'stl', split: null };
+    expect(changedLayout({ outcome: 'applied', added: {} })).toBe(true);
+    expect(changedLayout({ outcome: 'opened' })).toBe(true);
+    expect(changedLayout(opened)).toBe(false);
+    expect(changedLayout({ outcome: 'refused', reason: 'No.' })).toBe(false);
+    const turn = (data: unknown): Pick<StoredTurn, 'results'> => ({
+      results: [{ callId: 'toolu_e', status: 'shared', data }],
+    });
+    expect(appliedChanges(turn(opened))).toBe(false);
+    expect(appliedChanges(turn({ outcome: 'applied', added: {} }))).toBe(true);
   });
 });

@@ -9,7 +9,16 @@
  */
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Button, focusRing, interactiveTransition } from '@/design-system';
+import {
+  Button,
+  focusRing,
+  intentBackgrounds,
+  intentText,
+  interactiveTransition,
+  showFoldProps,
+  showLabelProps,
+  useRevealWithin,
+} from '@/design-system';
 import { cn } from '@/design-system/cn';
 import { ChevronDownIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
@@ -139,14 +148,21 @@ export function StickyGroupHeader({
   const [hasToggled, setHasToggled] = useState(false);
   const contentId = useId();
   const { markerRef, stuck } = useStuck(variant === 'band');
+  const rootRef = useRef<HTMLDivElement>(null);
+  useRevealWithin(rootRef, () => {
+    if (expanded) return;
+    setHasToggled(true);
+    setExpanded(true);
+  });
 
   return (
-    <div className={ROOT_CLASS[variant]} data-variant={variant}>
+    <div ref={rootRef} className={ROOT_CLASS[variant]} data-variant={variant}>
       {variant === 'band' && <div ref={markerRef} aria-hidden="true" />}
       <div
+        {...showLabelProps(title, 'group')}
         data-stuck={stuck || undefined}
         className={cn(
-          'sticky top-0 z-10 flex items-center',
+          'group/header sticky top-0 z-10 flex items-center',
           BAR_CLASS[variant],
           stuck && 'shadow-[0_1px_0_0_var(--color-stroke-subtle)]'
         )}
@@ -159,7 +175,7 @@ export function StickyGroupHeader({
             variant="ghost"
             touchTarget={false}
             className={cn(
-              'flex min-w-0 flex-1 items-center justify-start gap-2 rounded-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset',
+              'flex min-w-0 flex-1 flex-wrap items-center justify-start gap-2 rounded-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset',
               BUTTON_CLASS[variant]
             )}
             onClick={() => {
@@ -193,13 +209,15 @@ export function StickyGroupHeader({
               </>
             )}
             {badge && (
-              <span className="inline-flex items-center rounded bg-info-muted px-1.5 py-0.5 text-micro font-semibold uppercase tracking-wide text-info">
+              <span
+                className={`inline-flex items-center rounded px-1.5 py-0.5 text-micro font-semibold uppercase tracking-wide ${intentBackgrounds.info} ${intentText.info}`}
+              >
                 {badge}
               </span>
             )}
             {summary && (
               <span
-                className={`ml-auto min-w-0 truncate text-xs font-normal tabular-nums transition-colors ${
+                className={`ml-auto max-w-full shrink-0 truncate text-xs font-normal tabular-nums transition-colors ${
                   expanded ? 'text-content-tertiary/70' : 'text-content-tertiary'
                 }`}
               >
@@ -210,38 +228,44 @@ export function StickyGroupHeader({
         </h2>
         {(actions || docsSection || tip) && (
           <div className="flex shrink-0 items-center gap-0.5 pr-[calc(var(--space-panel)-0.25rem)]">
-            {tip}
-            {docsSection && (
-              <a
-                href={docsSectionHref(docsSection)}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={t('common.openSectionDocs', { section: title })}
-                aria-label={t('common.openSectionDocs', { section: title })}
-                className={cn(
-                  'inline-flex h-6 w-6 items-center justify-center rounded text-content-tertiary hover:bg-surface-hover hover:text-content',
-                  interactiveTransition,
-                  ...focusRing
+            {/* Opacity, not removal, so the summary does not move. An open tip's card
+                takes focus out of the header, so the expanded state also shows them. */}
+            {(tip || docsSection) && (
+              <div className="flex items-center gap-0.5 transition-opacity [@media(hover:hover)]:opacity-0 group-hover/header:opacity-100 group-focus-within/header:opacity-100 has-[[aria-expanded=true]]:opacity-100">
+                {tip}
+                {docsSection && (
+                  <a
+                    href={docsSectionHref(docsSection)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={t('common.openSectionDocs', { section: title })}
+                    aria-label={t('common.openSectionDocs', { section: title })}
+                    className={cn(
+                      'inline-flex h-6 w-6 items-center justify-center rounded text-content-tertiary hover:bg-surface-hover hover:text-content',
+                      interactiveTransition,
+                      ...focusRing
+                    )}
+                  >
+                    <svg
+                      className="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                    >
+                      {ICON_PATHS.questionCircle.map((d) => (
+                        <path
+                          key={d}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d={d}
+                        />
+                      ))}
+                    </svg>
+                  </a>
                 )}
-              >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  {ICON_PATHS.questionCircle.map((d) => (
-                    <path
-                      key={d}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d={d}
-                    />
-                  ))}
-                </svg>
-              </a>
+              </div>
             )}
             {actions}
           </div>
@@ -254,6 +278,7 @@ export function StickyGroupHeader({
         aria-label={title}
         aria-hidden={!expanded}
         inert={!expanded ? true : undefined}
+        {...showFoldProps}
         className={`grid ${hasToggled ? 'transition-[grid-template-rows,opacity] duration-200' : ''} ${
           expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
         }`}

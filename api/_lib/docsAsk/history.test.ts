@@ -1,7 +1,13 @@
-import { createHmac } from 'crypto';
+import { createHash, createHmac } from 'crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { DECLINED_CONTENT, OVER_LIMIT_CONTENT, SKIPPED_CONTENT } from './clientTools.js';
+import { jpegFile } from '../../../src/shared/photo/testing/photoFixtures.js';
+import {
+  APP_CLIENT_TOOLS,
+  DECLINED_CONTENT,
+  OVER_LIMIT_CONTENT,
+  SKIPPED_CONTENT,
+} from './clientTools.js';
 import type { ClientResult, ClientTool, StoredResult } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
 import {
@@ -263,6 +269,32 @@ describe('a photo in a turn', () => {
 });
 
 describe('askRequestSchema', () => {
+  it('keeps a question whose trace facts do not parse, and drops only the facts', () => {
+    const ask = {
+      op: 'ask',
+      sessionId: SESSION,
+      question: 'Q?',
+      page: '',
+      locale: 'en',
+      turns: [],
+    };
+    const client = { load: 'load-0001', shown: 2, stored: 2 };
+    const read = (value: unknown) => askRequestSchema.safeParse({ ...ask, client: value });
+    expect(read(client).data?.client).toEqual(client);
+    expect(read({ ...client, retry: true }).data?.client).toEqual({ ...client, retry: true });
+    for (const bad of [
+      { ...client, stored: -1 },
+      { ...client, load: 'x' },
+      { ...client, retry: false },
+      { ...client, question: 'Q?' },
+      'load-0001',
+    ]) {
+      const parsed = read(bad);
+      expect(parsed.success).toBe(true);
+      expect(parsed.data?.client).toBeUndefined();
+    }
+  });
+
   const valid = {
     op: 'ask',
     sessionId: 'abc12345-tab',
@@ -777,6 +809,47 @@ describe('browser tool results', () => {
     expect(JSON.stringify(rebuilt[1])).toContain('The reader used the /plan command');
   });
 
+  it('signs what the screen showed into the turn, and gives its hint after the question again', () => {
+    const fields = {
+      question: 'Why is my label gone?',
+      page: 'app/designer',
+      locale: 'en',
+      messages: [[answer]],
+      v: 2 as const,
+    };
+    const plain = turnSignature(KEY, fields, AT_0);
+    const shown = turnSignature(KEY, { ...fields, onScreen: 'warnings' }, AT_0);
+    expect(turnSignature(KEY, { ...fields, onScreen: undefined }, AT_0)).toBe(plain);
+    expect(shown).not.toBe(plain);
+    expect(turnSignature(KEY, { ...fields, onScreen: 'failedBuild' }, AT_0)).not.toBe(shown);
+    // A client cannot change the hint of a signed turn.
+    const forged = { ...fields, onScreen: 'failedBuild' as const, signature: shown };
+    expect(checkChain(KEY, SESSION, undefined, [forged])).toMatchObject({ dropped: 1 });
+    const rebuilt = rebuildMessages(
+      corpus,
+      [{ ...fields, onScreen: 'warnings', signature: shown }],
+      run,
+      localeOf,
+      signed,
+      clientTools,
+      'app'
+    );
+    expect(JSON.stringify(rebuilt[1])).toContain(
+      'When the reader asked, the bin designer showed warnings on the open design.'
+    );
+  });
+
+  it('refuses a hint on a turn signed before the chain, as the old formula signed none', () => {
+    const old = { question: 'Why?', page: 'app/designer', locale: 'en', messages: [[answer]] };
+    const unchained = createHmac('sha256', KEY)
+      .update(JSON.stringify([old.question, old.page, old.locale, old.messages]))
+      .digest('hex');
+    expect(turnSigned(KEY, { ...old, signature: unchained }, AT_0)).toBe(true);
+    expect(turnSigned(KEY, { ...old, onScreen: 'failedBuild', signature: unchained }, AT_0)).toBe(
+      false
+    );
+  });
+
   it('answers a browser call from its stored result, and a server call by running it', () => {
     run.mockClear();
     const messages = rebuildMessages(
@@ -863,6 +936,116 @@ describe('browser tool results', () => {
         rebuildMessages(corpus, [withResults([...turnResults])], run, localeOf, signed, tools)
       ).toEqual(textOnly);
     }
+  });
+
+  it('sends a picture with the resumes of its own turn, and two at most', () => {
+    const bytes = jpegFile(640, 400);
+    const picture = Buffer.from(bytes).toString('base64');
+    const shown = {
+      outcome: 'shown',
+      design: 'Screw bin',
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+      width: 640,
+      height: 400,
+    };
+    const look = (id: string) => ({ type: 'tool_use', id, name: 'see_preview', input: {} });
+    const pending = (ids: string[], earlier: ClientResult[] = []): PendingTurn => ({
+      question: 'Why does it look odd?',
+      page: 'app/designer',
+      locale: 'en',
+      messages: [ids.map(look)],
+      results: earlier,
+      rounds: 1,
+      tokens: 1_000,
+      issuedAt: 0,
+      nonce: '6f1c1a9e-8f53-4a43-9b4e-3c2a8a6d1f00',
+      signature: 'a'.repeat(64),
+    });
+    const seen = (callId: string): ClientResult => ({ callId, status: 'shared', data: shown });
+    const resume = (turn: PendingTurn, results: ClientResult[], pictures: [string, string][]) =>
+      pendingMessages(
+        corpus,
+        turn,
+        results,
+        run,
+        APP_CLIENT_TOOLS,
+        'app',
+        undefined,
+        new Map(pictures)
+      );
+
+    const one = resume(pending(['p1']), [seen('p1')], [['p1', picture]]);
+    const block = (one?.at(-1)?.content as { content: unknown }[] | undefined)?.[0];
+    expect(block?.content).toMatchObject([{ type: 'image' }, { type: 'text' }]);
+    // The same turn's next resume carries it again; without it, the model reads a note.
+    const again = resume(pending(['p1']), [seen('p1')], []);
+    const note = (again?.at(-1)?.content as { content: unknown }[] | undefined)?.[0];
+    expect(note?.content).toContain('The model saw it only while it answered');
+
+    expect(resume(pending(['p1']), [seen('p1')], [['p2', picture]])).toBeNull();
+    const three = pending(['p3'], [seen('p1'), seen('p2')]);
+    const twoBefore = [...three.messages[0], look('p1'), look('p2')];
+    expect(resume({ ...three, messages: [twoBefore] }, [seen('p3')], [])).toBeNull();
+    const two = pending(['p2'], [seen('p1')]);
+    expect(
+      resume({ ...two, messages: [[look('p1'), look('p2')]] }, [seen('p2')], [['p2', picture]])
+    ).not.toBeNull();
+  });
+
+  it('counts the pictures of see_preview and see_layout toward one cap', () => {
+    const bytes = jpegFile(640, 400);
+    const picture = Buffer.from(bytes).toString('base64');
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const preview = { outcome: 'shown', design: 'Screw bin', sha256, width: 640, height: 400 };
+    const grid = {
+      outcome: 'shown',
+      layout: 'Kitchen drawer',
+      lowerBins: false,
+      proposed: false,
+      sha256,
+      width: 640,
+      height: 400,
+    };
+    const use = (id: string, name: string) => ({ type: 'tool_use', id, name, input: {} });
+    const turn = (calls: ReturnType<typeof use>[], earlier: ClientResult[]): PendingTurn => ({
+      question: 'Does the drawer look right?',
+      page: 'app/layout',
+      locale: 'en',
+      messages: [calls],
+      results: earlier,
+      rounds: 1,
+      tokens: 1_000,
+      issuedAt: 0,
+      nonce: '6f1c1a9e-8f53-4a43-9b4e-3c2a8a6d1f00',
+      signature: 'a'.repeat(64),
+    });
+    const shared = (callId: string, data: unknown): ClientResult => ({
+      callId,
+      status: 'shared',
+      data,
+    });
+    const resume = (pending: PendingTurn, results: ClientResult[], pictures: [string, string][]) =>
+      pendingMessages(
+        corpus,
+        pending,
+        results,
+        run,
+        APP_CLIENT_TOOLS,
+        'app',
+        undefined,
+        new Map(pictures)
+      );
+    const calls = [use('p1', 'see_preview'), use('g2', 'see_layout'), use('g3', 'see_layout')];
+    expect(
+      resume(
+        turn([calls[0], calls[1]], [shared('p1', preview)]),
+        [shared('g2', grid)],
+        [['g2', picture]]
+      )
+    ).not.toBeNull();
+    expect(
+      resume(turn(calls, [shared('p1', preview), shared('g2', grid)]), [shared('g3', grid)], [])
+    ).toBeNull();
   });
 
   it('goes on with a pending turn once each awaited call has a result', () => {

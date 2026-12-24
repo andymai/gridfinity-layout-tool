@@ -14,6 +14,7 @@ import { Button } from '@/design-system';
 import { FeatureToggle } from '../FeatureToggle';
 import { FeatureTip } from '../../FeatureTip';
 import { Hint, ShapePicker, SideSelector, StepperField, LinkIcon, type SideState } from '../shared';
+import { wallCutoutTarget } from '@/features/bin-designer/search/controlAvailability';
 import { useWallCutoutsSection } from './useWallCutoutsSection';
 import { MAX_CUTOUT_CORNER_RADIUS, cutoutHasBottomCorner } from '@/shared/utils/wallCutoutPosition';
 import type {
@@ -67,8 +68,21 @@ function WrapRow({ children }: RowProps) {
   return <div className="flex flex-wrap items-end gap-2">{children}</div>;
 }
 
-function FieldGroup({ children }: RowProps) {
-  return <div className="flex flex-1 items-end gap-2">{children}</div>;
+function FieldGroup({ children, first = false }: RowProps & { first?: boolean }) {
+  return (
+    <div className="flex flex-1 items-end gap-2" data-help-focus={first ? '' : undefined}>
+      {children}
+    </div>
+  );
+}
+
+/** Where Edit leads for the cutout of one wall. The keyboard stays on it where there is no size. */
+function CutoutTarget({ side, children }: RowProps & { side: WallSide | 'linked' }) {
+  return (
+    <div data-help-target={wallCutoutTarget(side)} tabIndex={-1} className="space-y-2 outline-none">
+      {children}
+    </div>
+  );
 }
 
 /** Top round-over + bottom fillet, behind a disclosure. Auto-expands when set. */
@@ -224,7 +238,7 @@ function SizeControls({
 
   return (
     <WrapRow>
-      <FieldGroup>
+      <FieldGroup first>
         {isSpanMm ? (
           <StepperField
             label={spanLabel}
@@ -432,7 +446,7 @@ export function WallCutoutsSection() {
 
               {/* Shared controls (linked mode) */}
               {linked && sharedSide && (
-                <>
+                <CutoutTarget side="linked">
                   <SizeControls
                     side={sharedSide}
                     cfg={walls[sharedSide]}
@@ -456,13 +470,13 @@ export function WallCutoutsSection() {
                     step={CORNER_STEP}
                     seed={CORNER_SEED}
                   />
-                </>
+                </CutoutTarget>
               )}
 
               {/* Per-side controls (independent mode) */}
               {!linked &&
                 SIDE_ORDER.filter((side) => walls[side].enabled).map((side) => (
-                  <div key={side} className="space-y-2">
+                  <CutoutTarget key={side} side={side}>
                     <label className="block text-xs font-medium text-content-secondary">
                       {t(`binDesigner.wallCutouts.${side}`)}
                     </label>
@@ -484,7 +498,7 @@ export function WallCutoutsSection() {
                       step={CORNER_STEP}
                       seed={CORNER_SEED}
                     />
-                  </div>
+                  </CutoutTarget>
                 ))}
             </>
           )}
@@ -506,9 +520,11 @@ export function WallCutoutsSection() {
                 // An outer opening carries its own profile through the
                 // dividers, so the interior size no longer applies.
                 interiorFollowsPaths ? (
-                  <Hint>{t('binDesigner.wallCutouts.interiorPathHint')}</Hint>
+                  <CutoutTarget side="interior">
+                    <Hint>{t('binDesigner.wallCutouts.interiorPathHint')}</Hint>
+                  </CutoutTarget>
                 ) : linked ? undefined : (
-                  <>
+                  <CutoutTarget side="interior">
                     <SizeControls
                       side="interior"
                       cfg={walls.interior}
@@ -526,7 +542,7 @@ export function WallCutoutsSection() {
                       step={CORNER_STEP}
                       seed={CORNER_SEED}
                     />
-                  </>
+                  </CutoutTarget>
                 )
               }
             />

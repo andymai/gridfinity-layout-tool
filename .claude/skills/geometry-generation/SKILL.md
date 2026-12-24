@@ -26,7 +26,7 @@ Read `src/features/generation/README.md` FIRST — it documents the pipeline sta
 
 ## Wall-pattern border rule
 
-Clip geometry lives in `wallPatternClips.ts`, wired in `wallPatternBuilder.ts`. Clip extrusion must satisfy `clipExtrudeDepth ≥ cutDepth + 1` (see line ~100). A wall-penetrating feature needs matching cuts in THREE systems: the wall pattern clip, the interior dividers, and the stacking lip — forgetting any one produces jagged edges or blocked openings (`git show 2aebac7f9`). The bottom keep-out is `wallThickness + BOTTOM_SOLID_SKIRT`, not `max(...)` (wallPatterns.ts); `src/features/bin-designer/utils/printEstimates.ts` re-declares `TOP_KEEP_OUT`/`BOTTOM_SOLID_SKIRT` inline (and carries the `PATTERN_VOID_FRACTION` open-area table) — change them in lockstep.
+Clip geometry lives in `wallPatternClips.ts`, wired in `wallPatternBuilder.ts`. Clip extrusion must satisfy `clipExtrudeDepth ≥ cutDepth + 1` (see line ~100). A wall-penetrating feature needs matching cuts in THREE systems: the wall pattern clip, the interior dividers, and the stacking lip — forgetting any one produces jagged edges or blocked openings (`git show 2aebac7f9`). The bottom keep-out is `wallThickness + BOTTOM_SOLID_SKIRT`, not `max(...)` (wallPatterns.ts); the constants live in `src/shared/constants/wallBands.ts`, and `src/features/bin-designer/utils/printPatternSavings.ts` carries the `PATTERN_VOID_FRACTION` open-area table.
 
 Clip widths differ by what is being cleared. Cutout and handle clips use `CUTOUT_BORDER_WIDTH` (1.5mm); divider junction clips use `max(CUTOUT_BORDER_WIDTH, shapeRadius)`, so the larger hex prisms on 4u+ bins cannot bleed into the divider walls.
 
@@ -59,7 +59,7 @@ Clip widths differ by what is being cleared. Cutout and handle clips use `CUTOUT
 ### Change a spec constant or keep-out
 
 1. Spec source of truth is `GRIDFINITY_SPEC` in `src/shared/printSettings/gridfinityGeometry.ts` (re-exported as `GRIDFINITY`); derived worker constants in `generatorConstants.ts`. Dovetail/connector constants live in `@/shared/constants/connectors` (module boundary).
-2. If touching `TOP_KEEP_OUT`/`BOTTOM_SOLID_SKIRT`/`CUTOUT_BORDER_WIDTH`, update `printEstimates.ts` in lockstep (see above).
+2. `TOP_KEEP_OUT`/`BOTTOM_SOLID_SKIRT`/`CUTOUT_BORDER_WIDTH` are in `src/shared/constants/wallBands.ts`; check the `PATTERN_VOID_FRACTION` table after a change (see above).
 3. Expect broad triangleCount churn; verify bounding boxes on a few domains before mass `-u`. Run baseplate scenarios too.
 
 ### Bump brepjs / occt-wasm
@@ -185,13 +185,13 @@ Two traps around it:
   because every gate reading the flag (scoop ramp, floor pattern, inserts, the lid's
   click-rail check) is asking that second question.
 
-**Do not trust a calibration table you have not reproduced.** `BASE_VOL_PER_CELL_AREA`
-had been fitted to a ground-truth set that omitted the base socket, so every socketed
-bin's filament estimate read 1.7-3.0x low: a solid 1u foot is ~7300mm³, more than the
-entire volume a 1x1x3u bin was recorded at. The refit is 5.3785 against ten re-measured
-bins, worst residual 1.1%. Generate the bin and take `meshVolume`, which is also how the
-per-cell lite savings were established rather than derived (6398 interior, 5174
-underside, 4332 and 2458 on half sockets, constant to the millimetre across sizes).
+**Print estimates are checked against real solids, not constants.** The designer
+prices feet, shells, lips and lightweight cups from the builders' own profiles
+(`printBaseVolume.ts`, `printShellVolume.ts`). A change to one can move them: run
+`printEstimates.base.scenario`, which exports each base and compares volumes. Still
+fitted, so re-measure by hand: the detachable feet, a tray's rails and magnets,
+`SOLID_FILL_EFFICIENCY` (`printEstimates.solidFill.scenario`), `PATTERN_VOID_FRACTION`
+and the layout export's plain bins (`BASE_VOL_PER_CELL_AREA`).
 
 ### A knife slot's open end is a wall breach with a plan
 
@@ -226,7 +226,7 @@ line splitting and wrapping, tracking, size resolution, the cap-height datum, op
 centering, flush-to-margin. The worker's `textBuilder` turns it into solids,
 `wallTextPlan` chooses which clear region of a wall hosts it, the panel's specimen draws
 it, and the designer's ghost overlay draws it in 3D. Font access arrives through an
-injected `TypeMeasurer` (opentype via `brepjs/text`), which is what lets the main thread
+injected `TypeMeasurer` (opentype), which is what lets the main thread
 run the same solver the kernel does.
 
 An inside-face caption (`surfaceText.wallFaces`) takes its regions from

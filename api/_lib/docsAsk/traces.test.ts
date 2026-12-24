@@ -77,6 +77,35 @@ describe('Ask AI traces', () => {
     });
   });
 
+  it('records the scale facts of a turn that read a photo, and no field for a turn that did not', () => {
+    const photoScale = {
+      kind: 'card' as const,
+      box: [30, 40, 45, 50],
+      mmPerPx: 25,
+      capped: 1,
+      wrong: true,
+    };
+    sendAskTrace({ ...trace, door: 'app', photo: true, photoScale });
+    sendAskTrace(trace);
+    const [withRead, withoutRead] = bodies
+      .filter((body) => body.event === '$ai_trace')
+      .map((body) => body.properties);
+
+    expect(withRead?.docs_ask_photo_scale).toEqual(photoScale);
+    expect(withoutRead).not.toHaveProperty('docs_ask_photo_scale');
+  });
+
+  it('records what the screen showed for a hinted question, and no field for one without', () => {
+    sendAskTrace({ ...trace, door: 'app', onScreen: 'failedBuild' });
+    sendAskTrace(trace);
+    const [hinted, plain] = bodies
+      .filter((body) => body.event === '$ai_trace')
+      .map((body) => body.properties);
+
+    expect(hinted?.docs_ask_on_screen).toBe('failedBuild');
+    expect(plain).not.toHaveProperty('docs_ask_on_screen');
+  });
+
   it('puts the reason and the note of a thumbs down on the trace, and never as a second vote', () => {
     sendAskFeedback('chat-1', 'trace-1', -1, { reason: 'too_long', note: 'Too many steps.' });
     expect(bodies.map((body) => body.event)).toEqual(['$ai_metric', '$ai_feedback']);
@@ -257,6 +286,28 @@ describe('Ask AI traces', () => {
       docs_ask_turns_dropped: 1,
     });
     expect(bodies[0]?.properties).not.toHaveProperty('docs_ask_turns_dropped');
+  });
+
+  it("adds the panel's facts to the span and the trace, and no fact field without them", () => {
+    const client = { load: 'load-0001', shown: 3, stored: 0 };
+    sendAskTrace({ ...trace, chat: { sent: 0, dropped: 0, client } });
+    sendAskTrace({
+      ...trace,
+      chat: { sent: 0, dropped: 0, client: { ...client, retry: true } },
+      waitsFor: ['read_my_layout'],
+    });
+    const [, finished, , waiting] = bodies;
+    expect(finished?.properties).toMatchObject({
+      docs_ask_page_load: 'load-0001',
+      docs_ask_retry: false,
+      docs_ask_answers_shown: 3,
+      docs_ask_answers_stored: 0,
+    });
+    expect(waiting?.properties).toMatchObject({ docs_ask_retry: true });
+    bodies.length = 0;
+    sendAskTrace(trace);
+    expect(bodies.at(-1)?.properties).not.toHaveProperty('docs_ask_page_load');
+    expect(bodies.at(-1)?.properties).not.toHaveProperty('docs_ask_retry');
   });
 
   it('adds the totals and the lists of the earlier requests to the trace', () => {

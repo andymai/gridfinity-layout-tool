@@ -17,10 +17,18 @@ import { DrawerDimensions } from '../DrawerDimensions';
 import { ScaleIndicator } from '../ScaleIndicator';
 import { BananaScale } from '../BananaScale';
 import { useSettingsStore } from '@/core/store/settings';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { FILL_LIGHT, KEY_LIGHT, SKY_LIGHT } from '@/shared/components/preview/previewLights';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { FractionalEdge } from '@/core/types';
+import { easeOutCubic } from '@/shared/utils/easing';
+
+/** Outside-of-hook helper to keep the react-hooks immutability rule satisfied. */
+function setOrthoZoom(ortho: OrthographicCamera, zoom: number): void {
+  ortho.zoom = zoom;
+  ortho.updateProjectionMatrix();
+}
 
 interface SceneProps {
   children: React.ReactNode;
@@ -89,7 +97,7 @@ function applyBinFrame(
   if (animationFrameRef.current !== null) cancelAnimationFrame(animationFrameRef.current);
   const step = () => {
     const progress = duration === 0 ? 1 : Math.min((Date.now() - startTime) / duration, 1);
-    const eased = 1 - Math.pow(1 - progress, 3);
+    const eased = easeOutCubic(progress);
     controls.target.copy(startTarget).addScaledVector(shift, eased);
     camera.position.copy(startPosition).addScaledVector(shift, eased);
     if (zoomTo !== null && camera instanceof OrthographicCamera) {
@@ -222,8 +230,7 @@ export const Scene = forwardRef<SceneHandle, SceneProps>(
           size.width,
           size.height
         );
-        camera.zoom = fitZoom;
-        camera.updateProjectionMatrix();
+        setOrthoZoom(camera, fitZoom);
         hasInitializedRef.current = true;
         pendingFitZoomRef.current = false;
       }
@@ -299,7 +306,7 @@ export const Scene = forwardRef<SceneHandle, SceneProps>(
             const progress = Math.min(elapsed / duration, 1);
 
             // Smooth ease-out cubic for natural deceleration
-            const eased = 1 - Math.pow(1 - progress, 3);
+            const eased = easeOutCubic(progress);
 
             // Interpolate in spherical coordinates for smooth arc
             const currentSpherical = new Spherical(
@@ -396,15 +403,9 @@ export const Scene = forwardRef<SceneHandle, SceneProps>(
           onEnd={handleEnd}
         />
 
-        {/* Hemisphere light - sky color from above, dark ground bounce from below
-          Creates natural shadowing where interiors facing down get darker */}
-        <hemisphereLight args={['#ffffff', colors.groundBounce, 0.65]} />
-
-        {/* Key light - main directional for depth and shadows */}
-        <directionalLight position={[-4, 6, 7]} intensity={0.85} color="#fff8f0" />
-
-        {/* Fill light - subtle cool light from opposite side to prevent pitch black */}
-        <directionalLight position={[4, -4, 3]} intensity={0.15} color="#e0e8ff" />
+        <hemisphereLight args={[SKY_LIGHT.color, colors.groundBounce, SKY_LIGHT.intensity]} />
+        <directionalLight {...KEY_LIGHT} position={[-4, 6, 7]} />
+        <directionalLight {...FILL_LIGHT} position={[4, -4, 3]} />
 
         {/* Contact shadows for ground connection - paused during interaction for performance */}
         <ContactShadows

@@ -7,7 +7,10 @@ import {
   rebuildMessages,
   summaryMessages,
 } from './history.js';
+import type { AskFacts } from '../agent/index.js';
 import type { ChatSummary, CheckedChain, StoredTurn } from './history.js';
+import { changesOn } from './access.js';
+import { turnKey } from './keys.js';
 import { appOrigin } from './origin.js';
 import { chatSize, requestTokens } from './size.js';
 import { docsSource } from './source.js';
@@ -81,6 +84,21 @@ export function signedTokens(
   return (newest?.v === TURN_VERSION ? newest.tokens : undefined) ?? summary?.tokens ?? 0;
 }
 
+/** What the panel sent: its summary and turns before the server verified them, and its facts for the trace. */
+export interface PanelSent {
+  readonly sent: number;
+  readonly client?: AskFacts;
+}
+
+export const panelSent = (data: {
+  readonly summary?: ChatSummary | undefined;
+  readonly turns: readonly StoredTurn[];
+  readonly client?: AskFacts | undefined;
+}): PanelSent => ({
+  sent: data.turns.length + (data.summary ? 1 : 0),
+  ...(data.client ? { client: data.client } : {}),
+});
+
 /**
  * The chat that a request carries, checked, rebuilt and measured. A part that
  * does not verify, such as a turn from another door or one signed under
@@ -120,6 +138,24 @@ export async function prepareChat(input: ChatInput): Promise<PreparedChat> {
     head: chainHead(sessionId, input.summary, input.turns, dropped),
     dropped,
   };
+}
+
+export function prepareFor(
+  door: Door,
+  sessionId: string,
+  summary: ChatSummary | undefined,
+  turns: readonly StoredTurn[],
+  locale: string
+): Promise<PreparedChat> {
+  return prepareChat({
+    turns,
+    summary,
+    locale,
+    door,
+    sessionId,
+    key: turnKey(door),
+    changes: changesOn(door),
+  });
 }
 
 /** The chat's size after a turn, counted the way the next question's check counts it. */

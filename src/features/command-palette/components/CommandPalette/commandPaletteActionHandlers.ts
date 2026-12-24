@@ -27,17 +27,21 @@ import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
 import { CONSTRAINTS } from '@/core/constants';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
+import { useBinDefaultEntry } from '@/shared/utils/binDefaultEntry';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useLayoutSwitcher } from '@/shared/hooks';
 import { getStagingBins, getLayerBins } from '@/shared/utils';
 import { findBinById } from '@/shared/utils/entity';
-import { isBinLocked, planBinRotation } from '@/shared/utils/binLocation';
+import { copySources } from '@/shared/utils/binCopy';
+import { isBinLocked } from '@/shared/utils/binLocation';
 import { expandPairIds } from '@/shared/utils/binPairs';
+import { turnBin } from '@/shared/utils/turnBin';
 import { useAlignBins } from '@/shared/hooks/useAlignBins';
 import { useSelectionActions } from '@/shared/hooks/useSelectionActions';
 import { useExpandToFit } from '@/shared/hooks/useExpandToFit';
+import { useRestoreFromStash } from '@/shared/hooks/useRestoreFromStash';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { useScanLaunch } from '@/shared/hooks/useScanLaunch';
 import { useResponsive } from '@/shared/hooks/useResponsive';
@@ -70,6 +74,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
   // The cut editor that scanning opens only renders on desktop.
   const { isDesktop } = useResponsive();
   const ask = useAskAiEntry((s) => s.ask);
+  const canSetBinDefault = useBinDefaultEntry((s) => s.canSet);
 
   const layout = useLayoutStore((s) => s.layout);
   const { undo, redo, canUndo, canRedo } = useHistoryStore(
@@ -136,24 +141,20 @@ export function useActionHandlers(): Record<string, ActionHandler> {
   const paintSize = useInteractionStore((s) => s.paintSize);
   const setPaintSize = useInteractionStore((s) => s.setPaintSize);
   const addToast = useToastStore((s) => s.addToast);
-  const { fillLayerGaps, fillLayer } = useLayoutStore(
-    useShallow((s) => ({
-      fillLayerGaps: s.fillLayerGaps,
-      fillLayer: s.fillLayer,
-    }))
-  );
   const {
     deleteBins,
     duplicateBin,
     updateBin,
     moveBinsToStaging,
-    restoreBinsFromStaging,
     addLayer,
+    fillLayer,
+    fillLayerGaps,
   } = useMutations();
   const { createNewLayout, duplicateLayout, activeLayoutId } = useLayoutSwitcher();
   const { alignBins } = useAlignBins();
   const { rotateAll, matchHeight } = useSelectionActions();
   const { expandToFit, canExpand } = useExpandToFit();
+  const restoreFromStash = useRestoreFromStash();
 
   return useMemo(() => {
     const hasBinsSelected = selectedBinIds.length > 0;
@@ -260,17 +261,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
       // rather than offering a command the store would reject in silence.
       if (!bin || isBinLocked(bin)) return null;
       return () => {
-        const plan = planBinRotation(bin, layout);
-        if (!plan.valid) {
-          addToast(t(plan.messageKey), 'error');
-          return;
-        }
-        if (!batch(() => isOk(updateBin(bin.id, plan.updates)))) return;
-        if (plan.movedTo) {
-          addToast(t('toast.rotateRepositioned', { count: plan.movedTo.distance }), 'info');
-        } else if (plan.halfTurnedInPlace) {
-          addToast(t('toast.binHalfTurned'), 'info');
-        }
+        turnBin(bin, { layout, updateBin, addToast, t });
       };
     };
 
@@ -289,7 +280,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
         ? () => {
             batch(() => {
               const newIds: BinId[] = [];
-              for (const id of selectedBinIds) {
+              for (const id of copySources(selectedBinIds, layout.bins)) {
                 const result = duplicateBin(id);
                 if (isOk(result)) {
                   newIds.push(binId(result.value));
@@ -409,11 +400,17 @@ export function useActionHandlers(): Record<string, ActionHandler> {
       // so these are unavailable elsewhere. The action map can't import the
       // bin-designer feature (cross-feature boundary), so it bridges via a
       // window event that `DesignerPage` listens for.
-      'set-bin-default': isDesignerRoute
+      'set-bin-default': canSetBinDefault
         ? () => dispatchWindowEvent('bin-designer:set-default')
         : null,
       'reset-bin-default': isDesignerRoute
         ? () => dispatchWindowEvent('bin-designer:reset-default')
+        : null,
+      'copy-settings-to': isDesignerRoute
+        ? () => dispatchWindowEvent('bin-designer:copy-settings-to')
+        : null,
+      'copy-settings-from': isDesignerRoute
+        ? () => dispatchWindowEvent('bin-designer:copy-settings-from')
         : null,
       'move-to-stash': hasBinsSelected
         ? () => {
@@ -439,26 +436,10 @@ export function useActionHandlers(): Record<string, ActionHandler> {
       'restore-from-staging':
         stagingBins.length > 0
           ? () => {
-              const total = stagingBins.length;
-              const result = batch(() =>
-                restoreBinsFromStaging(
-                  stagingBins.map((bin) => bin.id),
-                  activeLayerId
-                )
+              restoreFromStash(
+                stagingBins.map((bin) => bin.id),
+                activeLayerId
               );
-              const restored = isOk(result) ? result.value : 0;
-              if (restored < total) {
-                addToast(
-                  t('toast.restoredFromStagingPartial', {
-                    restored,
-                    total,
-                    skipped: total - restored,
-                  }),
-                  'info'
-                );
-              } else {
-                addToast(t('toast.restoredFromStaging', { count: restored }), 'success');
-              }
             }
           : null,
     };
@@ -522,7 +503,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
     duplicateBin,
     updateBin,
     moveBinsToStaging,
-    restoreBinsFromStaging,
+    restoreFromStash,
     addLayer,
     fillLayerGaps,
     fillLayer,
@@ -553,6 +534,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
     addToast,
     t,
     isDesignerRoute,
+    canSetBinDefault,
     isDesktop,
     launchScan,
     ask,

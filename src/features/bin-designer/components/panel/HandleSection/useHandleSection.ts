@@ -2,8 +2,9 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store/settings';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { useTranslation } from '@/i18n';
+import { handlesLock } from '@/features/bin-designer/utils/controlLocks';
 import { getFeatureStatus } from '@/shared/constraints';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { getSlotFreeWalls, isSlottedBody } from '@/shared/utils/slotFreeWalls';
@@ -131,7 +132,7 @@ export function useHandleSection() {
   // Returning null here lets the UI suppress the mm readout for custom shapes.
   const handleWidthMm = useMemo(() => {
     if (isCustomShape) return null;
-    const { innerW, innerD } = binDimensions(params);
+    const { innerW, innerD } = cutoutInterior(params);
     const fbEnabled = activeSides.includes('front') || activeSides.includes('back');
     const lrEnabled = activeSides.includes('left') || activeSides.includes('right');
     let span = innerW;
@@ -155,7 +156,7 @@ export function useHandleSection() {
     });
   }, [handles, activeSides, t]);
 
-  const disabledReason = featureStatus.reason ? t(featureStatus.reason) : undefined;
+  const disabledReason = handlesLock(params, t);
 
   const meta: SectionMeta = useMemo(
     () => ({

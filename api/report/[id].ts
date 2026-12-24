@@ -1,6 +1,6 @@
-import { head } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
+import { headBlob } from '../_lib/blobStore.js';
 import { REPORT_THRESHOLD } from '../_lib/contentFilter.js';
 import {
   rateLimited,
@@ -59,7 +59,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const blobPath = `shares/${id}.json`;
 
     // Verify the share exists before accepting the report
-    const blobInfo = await head(blobPath).catch(() => null);
+    const blobInfo = await headBlob(blobPath);
     if (!blobInfo) {
       return sendError(res, 404, ErrorCode.NOT_FOUND, 'Share not found');
     }

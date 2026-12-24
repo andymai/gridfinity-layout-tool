@@ -2,7 +2,7 @@ import { isRealLayoutId } from '@/core/constants';
 import { err, isErr, OK, storageNotSaved } from '@/core/result';
 import type { Result, StorageError, Unit } from '@/core/result';
 import { saveLayoutWithMetadata } from '@/core/storage';
-import type { Layout, LayoutId } from '@/core/types';
+import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { useLayoutStore } from './layout';
 import { useLibraryStore } from './library';
 import { queueLibraryWrite } from './libraryWrites';
@@ -27,8 +27,6 @@ interface PulledCopy {
   readonly modifiedAt: number;
   /** The `readAt` of the last read before the pull landed. */
   readonly afterRead: number;
-  /** The open layout that the pull put in the store, while storage still holds it. */
-  readonly layout: Layout | null;
 }
 
 let reads = 0;
@@ -37,6 +35,8 @@ const newestPull = new Map<string, PulledCopy>();
 // The copy of each layout that storage holds, as far as this tab knows: the
 // copy it opened, the newest copy it saved, or a copy another writer saved.
 const storedCopies = new Map<string, Layout>();
+// Layouts with a write under way, or one that failed: storage can hold either copy.
+const unsettled = new Set<string>();
 let roomLayoutId: string | null = null;
 
 export function readOpenLayout(): OpenLayoutRead {
@@ -63,13 +63,14 @@ export function noteOpenLayoutSaved(read: OpenLayoutRead): void {
   if (read.id === null) return;
   if ((newestSavedRead.get(read.id) ?? 0) < read.readAt) {
     newestSavedRead.set(read.id, read.readAt);
-    storedCopies.set(read.id, read.layout);
+    noteStoredCopy(read.id, read.layout);
   }
 }
 
 /** Records `layout` as the copy of layout `id` that storage holds. */
 export function noteStoredCopy(id: string, layout: Layout): void {
   storedCopies.set(id, layout);
+  unsettled.delete(id);
 }
 
 /** The copy of layout `id` that storage holds, as far as this tab knows. */
@@ -92,15 +93,11 @@ export function followsRoom(id: string): boolean {
 
 /**
  * Call before a write of `read`. A save that fails can still leave its copy in
- * storage, so from here on storage may not hold the pulled copy, and a return
- * to it (an undo) must be written.
+ * storage, so until one succeeds, a return to the stored copy (an undo) must be
+ * written.
  */
 export function noteOpenLayoutWrite(read: OpenLayoutRead): void {
-  if (read.id === null) return;
-  const pull = newestPull.get(read.id);
-  if (pull?.layout && pull.layout !== read.layout) {
-    newestPull.set(read.id, { ...pull, layout: null });
-  }
+  if (read.id !== null) unsettled.add(read.id);
 }
 
 /**
@@ -108,8 +105,8 @@ export function noteOpenLayoutWrite(read: OpenLayoutRead): void {
  * open layout that the pull put in the store when that layout is open.
  */
 export function notePulledCopy(id: string, modifiedAt: number, layout: Layout | null = null): void {
-  newestPull.set(id, { modifiedAt, afterRead: reads, layout });
-  if (layout) storedCopies.set(id, layout);
+  newestPull.set(id, { modifiedAt, afterRead: reads });
+  if (layout) noteStoredCopy(id, layout);
   else storedCopies.delete(id);
 }
 
@@ -134,14 +131,12 @@ export function baseOf(read: OpenLayoutRead): number | null {
 }
 
 /**
- * Whether `read` is the unedited copy that sync pulled into storage. A save of
- * it would stamp this device's clock over the pulled `modifiedAt` and send the
- * same layout back to the cloud.
+ * Whether storage holds `read` already: nobody has edited the layout since it
+ * was opened, saved or pulled. A save of it would stamp this device's clock on
+ * it, and sync would then put this copy over a newer one from another device.
  */
-export function isPulledCopy(read: OpenLayoutRead): boolean {
-  if (read.id === null) return false;
-  const pulled = newestPull.get(read.id)?.layout;
-  return pulled !== undefined && pulled !== null && pulled === read.layout;
+export function isStoredCopy(read: OpenLayoutRead): boolean {
+  return read.id !== null && !unsettled.has(read.id) && storedCopies.get(read.id) === read.layout;
 }
 
 /**
@@ -158,11 +153,11 @@ export function savedLaterCopy(read: OpenLayoutRead): boolean {
   return pull !== undefined && read.readAt <= pull.afterRead && pull.modifiedAt > read.readTime;
 }
 
-/** Saves the open layout as it is when the queue reaches this write. */
+/** Saves the open layout as it is when the queue reaches this write, if storage lacks it. */
 export function saveOpenLayout(): Promise<Result<Unit, StorageError>> {
   return queueLibraryWrite(async (library) => {
     const open = readOpenLayout();
-    if (!isRealLayoutId(open.id)) return OK;
+    if (!isRealLayoutId(open.id) || isStoredCopy(open)) return OK;
     noteOpenLayoutWrite(open);
     const saved = await saveLayoutWithMetadata(open.id, open.layout, library);
     if (isErr(saved)) return saved;
@@ -180,32 +175,50 @@ const LEAVE_SAVES = 3;
  * Saves the open layout, then calls `leave` to put another layout in the
  * editor. `leave` runs in the same task as the check that storage holds the
  * layout as the editor has it, so no edit falls between the two. A failed save
- * leaves the editor as it is. A shared preview, and an unedited copy that sync
- * pulled, have nothing to save.
+ * leaves the editor as it is. A shared preview and an unedited layout have
+ * nothing to save.
  */
 export function leaveOpenLayout(leave: () => void): Promise<Result<Unit, StorageError>> {
-  return queueLibraryWrite(async (library) => {
-    let current = library;
-    for (let save = 0; save < LEAVE_SAVES; save++) {
-      const open = readOpenLayout();
-      // Storage already holds this copy, or a newer one: a save would stamp
-      // this device's clock over a pulled copy and send it back to the cloud.
-      if (!isRealLayoutId(open.id) || savedLaterCopy(open) || isPulledCopy(open)) {
-        leave();
-        return OK;
-      }
-      noteOpenLayoutWrite(open);
-      const saved = await saveLayoutWithMetadata(open.id, open.layout, current);
-      if (isErr(saved)) return saved;
-      noteOpenLayoutSaved(open);
-      current = saved.value.library;
-      useLibraryStore.getState().setLibrary(current);
-      const now = useLayoutStore.getState();
-      if (now.activeLayoutId === open.id && now.layout === open.layout) {
-        leave();
-        return OK;
-      }
+  return queueLibraryWrite((library) => leaveWithinWrite(library, leave));
+}
+
+/**
+ * `leaveOpenLayout` for a write that holds the library queue already, where a
+ * second queued write would wait forever. `leave` gets the library with the
+ * saves in it.
+ */
+export async function leaveWithinWrite(
+  library: LayoutLibrary,
+  leave: (library: LayoutLibrary) => void
+): Promise<Result<Unit, StorageError>> {
+  let current = library;
+  for (let save = 0; save < LEAVE_SAVES; save++) {
+    const open = readOpenLayout();
+    if (!isRealLayoutId(open.id) || savedLaterCopy(open) || isStoredCopy(open)) {
+      leave(current);
+      return OK;
     }
-    return err(storageNotSaved());
-  });
+    noteOpenLayoutWrite(open);
+    const saved = await saveLayoutWithMetadata(open.id, open.layout, current);
+    if (isErr(saved)) return saved;
+    noteOpenLayoutSaved(open);
+    current = saved.value.library;
+    // The library names the open layout until `leave` runs, also after a save that is not the last.
+    useLibraryStore.getState().setLibrary({ ...current, activeLayoutId: open.id });
+    const now = useLayoutStore.getState();
+    if (now.activeLayoutId === open.id && now.layout === open.layout) {
+      leave(current);
+      return OK;
+    }
+  }
+  return err(storageNotSaved());
+}
+
+/** @internal Test-only. */
+export function _resetOpenLayoutSaves(): void {
+  newestSavedRead.clear();
+  newestPull.clear();
+  storedCopies.clear();
+  unsettled.clear();
+  roomLayoutId = null;
 }

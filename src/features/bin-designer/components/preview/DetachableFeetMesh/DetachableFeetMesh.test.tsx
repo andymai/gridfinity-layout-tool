@@ -7,6 +7,7 @@ import {
   DEFAULT_UI_STATE,
   DEFAULT_GENERATION_STATE,
 } from '@/features/bin-designer/constants';
+import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 import { DetachableFeetMesh } from './DetachableFeetMesh';
 
 vi.mock('@react-three/fiber', () => ({
@@ -94,7 +95,7 @@ describe('DetachableFeetMesh', () => {
     const { container } = render(
       <DetachableFeetMesh color="#cccccc" offsetMm={0} wireframe={false} />
     );
-    expect(groupZ(container)).toBe(0);
+    expect(groupZ(container)).toBe(PREVIEW_Z_OFFSET);
   });
 
   it('drops away from the bin on the explode slider, not toward it', () => {

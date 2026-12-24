@@ -8,13 +8,14 @@ import type { SlantLayout } from '@/shared/utils/placedSlant';
 /**
  * A group move's bins in an order where none is checked against a spot
  * another has yet to leave (see `changeOrder`). Bins that block each other in
- * a ring keep the order of how far along the move they start.
+ * a ring keep the order of how far along the move they start. A null `layerId`
+ * keeps each bin on its own layer.
  */
 export function moveOrder(
   bins: readonly Bin[],
   deltaX: number,
   deltaY: number,
-  layerId: LayerId,
+  layerId: LayerId | null,
   layout: SlantLayout
 ): Bin[] {
   const along = (bin: Bin): number => bin.x * deltaX + bin.y * deltaY;
@@ -26,7 +27,12 @@ export function moveOrder(
         const { overhang: _dropped, ...moved } = bin;
         return {
           bin,
-          to: { ...moved, x: gridUnits(bin.x + deltaX), y: gridUnits(bin.y + deltaY), layerId },
+          to: {
+            ...moved,
+            x: gridUnits(bin.x + deltaX),
+            y: gridUnits(bin.y + deltaY),
+            layerId: layerId ?? bin.layerId,
+          },
         };
       }),
     layout
@@ -43,13 +49,17 @@ export function groupMoveLands(
   order: readonly Bin[],
   deltaX: number,
   deltaY: number,
-  layerId: LayerId,
+  layerId: LayerId | null,
   layout: Layout
 ): boolean {
   return landUpdates(
     order.map((bin) => ({
       id: bin.id,
-      updates: { x: gridUnits(bin.x + deltaX), y: gridUnits(bin.y + deltaY), layerId },
+      updates: {
+        x: gridUnits(bin.x + deltaX),
+        y: gridUnits(bin.y + deltaY),
+        layerId: layerId ?? bin.layerId,
+      },
     })),
     layout
   ).lands;

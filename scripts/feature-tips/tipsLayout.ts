@@ -139,7 +139,7 @@ const layers = layoutTip('layers', STACKED, async (s, record) => {
   const upper = s.page.getByText('Layer 2', { exact: true }).first();
   const stats = await s.box(
     s.page
-      .getByText(new RegExp(label('layers.statsTotal_other', { coverage: '\\d+', count: '\\d+' })))
+      .getByText(new RegExp(label('layers.layerFilled', { name: 'Layer \\d+', coverage: '\\d+' })))
       .first()
   );
   await s.ui.park(stats.x + stats.width * 0.6, stats.y + stats.height / 2);

@@ -30,12 +30,6 @@ export function MobileGridToolbar({ onFitToScreen }: MobileGridToolbarProps) {
       setPaintSize: state.setPaintSize,
     }))
   );
-  const { gapSelectArmed, setGapSelectArmed } = useInteractionStore(
-    useShallow((state) => ({
-      gapSelectArmed: state.gapSelectArmed,
-      setGapSelectArmed: state.setGapSelectArmed,
-    }))
-  );
   const { showIsometricPreview, toggleIsometricPreview } = useViewStore(
     useShallow((state) => ({
       showIsometricPreview: state.showIsometricPreview,
@@ -98,20 +92,6 @@ export function MobileGridToolbar({ onFitToScreen }: MobileGridToolbarProps) {
               d="M6 18L18 6M6 6l12 12"
             />
           </svg>
-        </Button>
-      )}
-
-      {/* The way out of an armed gap selection, which starts from the Tools tab. */}
-      {gapSelectArmed && (
-        <Button
-          variant="primary"
-          aria-pressed
-          onClick={() => setGapSelectArmed(false)}
-          className="px-3 h-10 flex-shrink-0 text-sm whitespace-nowrap"
-          title={t('toolbar.findBinsArmedHint')}
-          data-testid="mobile-toolbar-find-bins-that-fit"
-        >
-          {t('toolbar.findBins')}
         </Button>
       )}
 

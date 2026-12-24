@@ -31,7 +31,7 @@ The wall controls are in four groups of the bin designer:
 
 ## Set the wall thickness
 
-In the <Ui k="binDesigner.group.shape" /> group, find the <Ui k="binDesigner.style.section.walls" /> section. Its <Ui k="binDesigner.wallThickness" /> slider stops at fixed values from 0.4 to 2.6 mm. Not sure? Keep the default, 1.2 mm. It suits most bins.
+In the <Ui k="binDesigner.group.shape" /> group, find the <Ui k="binDesigner.style.section.walls" /> section. Its <Ui k="binDesigner.wallThickness" /> slider stops at 0.4, 0.6, 0.8, 1.2, 1.6, 1.8, 2.0, 2.4 and 2.6 mm. You cannot set a value between two stops. Not sure? Keep the default, 1.2 mm. It suits most bins.
 
 | Thickness     | Use it for                                         |
 | ------------- | -------------------------------------------------- |

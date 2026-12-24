@@ -1,7 +1,7 @@
 ---
 title: Generátor Gridfinity — Biny a základní desky
 description: Bezplatný generátor Gridfinity. Vytvářej vlastní Biny a základní desky v prohlížeči, prohlížej ve 3D a exportuj STL, STEP nebo 3MF. Bez instalace a účtu.
-lastmod: 2026-12-10
+lastmod: 2026-12-22
 keywords: gridfinity generátor, gridfinity bin generator, generátor základních desek gridfinity, gridfinity STL generátor, online generátor gridfinity, bezplatný generátor gridfinity, vlastní gridfinity, gridfinity 3MF, gridfinity STEP
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ softwareApplication:
     - Režim půl-Binu pro přesnost 0,5 jednotky
     - Automatické dělení základní desky podle libovolné podložky tiskárny
     - Konfigurovatelná okrajová výplň základní desky pro každou stranu
-    - Otvory na magnety (6 mm × 2 mm) na každém průsečíku mřížky
+    - Otvory na magnety (6 mm × 2 mm), čtyři na jednotku mřížky
     - Odhad spotřeby filamentu
     - Funguje offline jako Progressive Web App
     - Bez účtu, bez instalace, bez reklam
@@ -80,7 +80,7 @@ faqs:
   - q: Budou Biny z generátoru pasovat na moje stávající základní desky Gridfinity?
     a: Ano. Generátor dodržuje standardní mřížku Gridfinity 42 mm a standardní profil patice, takže Biny pasují na jakoukoli oficiální nebo komunitní základní desku Gridfinity. Platí to i naopak — základní desky z generátoru přijmou libovolný standardní Bin Gridfinity.
   - q: Umí generátor Gridfinity vytvořit základní desky s otvory na magnety?
-    a: Ano. Generátor základních desek může přidat otvory na magnety 6 mm × 2 mm na každý průsečík mřížky. Ve výchozím nastavení jsou vypnuté — zapni je, pokud chceš magnety, nebo je nechej a magnety při tisku prostě vynech.
+    a: Ano. Generátor základních desek může přidat otvory na magnety 6 mm × 2 mm, čtyři na jednotku mřížky. Ve výchozím nastavení jsou vypnuté — zapni je, pokud chceš magnety, nebo je nechej a magnety při tisku prostě vynech.
   - q: Má generátor Gridfinity limity velikosti?
     a: Biny mohou mít až 50 jednotek mřížky (2100 mm) na každou stranu, nejvýše 1024 čtverečních jednotek celkem, například 32 × 32 nebo 50 × 20, a 50 jednotek výšky (350 mm). Základní desky mohou být větší a v případě potřeby se automaticky dělí na části, které se vejdou na podložku tvé tiskárny.
   - q: Podporuje generátor Gridfinity poloviční velikosti Binů?
@@ -98,7 +98,7 @@ faqs:
   - q: Odhaduje generátor Gridfinity spotřebu filamentu?
     a: Ano. Okno tisku ukazuje odhadovanou délku a hmotnost filamentu na jeden Bin. Užitečné pro plánování rozpočtu filamentu při celé zásuvce Binů.
   - q: Jsou moje data soukromá, když používám generátor Gridfinity?
-    a: Veškeré generování Binů a základních desek probíhá lokálně v tvém prohlížeči. Návrhy zůstávají v místním úložišti prohlížeče a nikdy se neodesílají, dokud sám výslovně nevytvoříš odkaz ke sdílení. Anonymní analytika používání nám pomáhá nástroj vylepšovat, bez připojených osobních údajů.
+    a: Veškeré generování Binů a základních desek probíhá lokálně v tvém prohlížeči. Návrhy zůstávají v místním úložišti prohlížeče a nikdy se neodesílají, dokud sám výslovně nevytvoříš odkaz ke sdílení, nezveřejníš návrh nebo se nepřihlásíš kvůli synchronizaci. Anonymní analytika používání nám pomáhá nástroj vylepšovat, bez připojených osobních údajů.
   - q: Podporuje generátor Gridfinity vícebarevný nebo vícemateriálový tisk?
     a: Ano. Export 3MF nese metadata barvy pro jednotlivé funkce, takže slicery jako Bambu Studio a OrcaSlicer umí obarvit různé části Binu různými filamenty. Užitečné pro barevně kódované držáky štítků nebo dvoubarevné Biny na vícemateriálových tiskárnách.
   - q: Které slicery fungují s tím, co generátor Gridfinity vytváří?
@@ -122,7 +122,7 @@ Gridfinity je modulární úložný systém navržený Zackem Freedmanem. Definu
 
 **Biny** jsou nádoby otevřené shora, které pojmou tvoje věci. Generátor Binů umožňuje zvolit velikost, vybrat styl uchycení podstavy (obyčejná, magnet, šroub, zatížená nebo plochá) a pak nabalovat funkce — přihrádky pro rozdělení vnitřku, shrnovací rampy pro snadný přístup, držáky štítků na zadní stěnu, výřezy ve stěnách pro vysouvání věcí bokem, vložky do dna tvarované na konkrétní předměty (kruhy na baterie, šestiúhelníky na bity) a dekorativní vzory stěn.
 
-**Základní desky** jsou mřížka, do které Biny zapadají. Generátor základních desek umožňuje nastavit rozměr mřížky, nakonfigurovat otvory na magnety 6 mm × 2 mm na každém průsečíku, přidat okrajovou výplň pro každou stranu, aby deska přesně padla do zásuvky, a automaticky rozdělit velké desky na části, které se vejdou na podložku tiskárny.
+**Základní desky** jsou mřížka, do které Biny zapadají. Generátor základních desek umožňuje nastavit rozměr mřížky, nakonfigurovat otvory na magnety 6 mm × 2 mm (čtyři na jednotku mřížky), přidat okrajovou výplň pro každou stranu, aby deska přesně padla do zásuvky, a automaticky rozdělit velké desky na části, které se vejdou na podložku tiskárny.
 
 Můžeš také použít [plánovač rozvržení](/) generátoru, rozložit Biny na základní desku, přesouvat je a vyexportovat seznam pro tisk všech potřebných Binů. To je třetí nástroj v sadě, ale parametrickými tahouny jsou generátor Binů a generátor základních desek.
 
@@ -135,7 +135,7 @@ Můžeš také použít [plánovač rozvržení](/) generátoru, rozložit Biny 
 5. **Exportuj.** Stáhni jako STL, STEP nebo 3MF. Velké základní desky se automaticky rozdělí na několik souborů.
 6. **Nařež a vytiskni.** Otevři soubor ve vybraném sliceru. Standardní Gridfinity se dobře tiskne s vrstvami 0,2 mm a výplní 15–20 %.
 
-> Všechno běží lokálně. Nic se neodesílá, dokud sám výslovně nevytvoříš odkaz ke sdílení.
+> Všechno běží lokálně. Nic se neodesílá, dokud sám výslovně nevytvoříš odkaz ke sdílení, nezveřejníš návrh nebo se nepřihlásíš kvůli synchronizaci.
 
 ## Generátor Binů — co můžeš nastavit
 
@@ -190,7 +190,7 @@ Pro tvary, které nesedí na žádnou předvolbu, umožňuje editor výřezů kr
 
 ### Otvory na magnety
 
-Standardní Gridfinity používá kulaté magnety 6 mm × 2 mm na každém průsečíku mřížky. Generátor základních desek je ve výchozím nastavení nechává vypnuté; zapni je, pokud chceš magnety. Magnety brání posouvání Binů při otevírání a zavírání zásuvky, což má význam, když zásuvku nosíš nebo vozíš vozík s nářadím.
+Standardní Gridfinity používá kulaté magnety 6 mm × 2 mm, čtyři na jednotku mřížky. Generátor základních desek je ve výchozím nastavení nechává vypnuté; zapni je, pokud chceš magnety. Magnety brání posouvání Binů při otevírání a zavírání zásuvky, což má význam, když zásuvku nosíš nebo vozíš vozík s nářadím.
 
 ### Okrajová výplň
 
@@ -241,7 +241,7 @@ Tento generátor je jednoúčelový. Ví, co je Bin Gridfinity a jaké funkce li
 
 MakerWorld a Printables hostují tisíce Binů Gridfinity navržených na konkrétní předměty — držáky nástrčných hlavic konkrétních značek, vložky na multitooly, organizéry na šroubováky. Pokud už někdo navrhl přesně ten držák, který potřebuješ, stažení je rychlejší než návrh od nuly.
 
-Generátor vítězí u obecných Binů (potřebuješ 2×3 se shrnovací rampou), přesných velikostí (tvoje zásuvka má 296 mm, takže potřebuješ 3,5×2,5 s okrajovou výplní) a kombinací, které nikdo jiný nenahrál (chceš 1×4 s magnety, dvěma přihrádkami, držákem štítku a kulatou vložkou do dna na baterii). Oba přístupy se doplňují — typická zásuvka míchá generované obecné Biny s jedním či dvěma specializovanými držáky navrženými komunitou.
+Generátor vítězí u obecných Binů (potřebuješ 2×3 se shrnovací rampou), přesných velikostí (tvoje zásuvka je široká 315 mm, tedy 7,5 jednotky mřížky, takže k jejímu vyplnění potřebuješ Bin poloviční velikosti) a kombinací, které nikdo jiný nenahrál (chceš 1×4 s magnety, dvěma přihrádkami, držákem štítku a kulatou vložkou do dna na baterii). Oba přístupy se doplňují — typická zásuvka míchá generované obecné Biny s jedním či dvěma specializovanými držáky navrženými komunitou.
 
 ## Časté případy použití
 
@@ -279,7 +279,7 @@ Většina Binů Gridfinity z generátoru se tiskne s výchozím nastavením slic
 
 **Orientace tisku.** Biny se tisknou dnem dolů — výchozí orientace, když slicer načte soubor. Základní desky se také tisknou dnem dolů. Neotáčej před řezáním — soubor je už orientovaný pro ideální přilnavost vrstev.
 
-**Tolerance.** Generátor zabudovává standardní toleranci Gridfinity (~0,25 mm vůle v uložení patice). Pokud je tvá tiskárna rozměrově přesná, Biny zapadají do základních desek s uspokojivým cvaknutím. Pokud sedí volně, tiskárna přeextrudovává; pokud nepasují, tiskárna podextrudovává. Řešením je kalibrace průtoku — ne úpravy v generátoru.
+**Tolerance.** Generátor zabudovává standardní toleranci Gridfinity (~0,25 mm vůle v uložení patice). Pokud je tvá tiskárna rozměrově přesná, Biny zapadají do základních desek s uspokojivým cvaknutím. Pokud sedí volně, tiskárna podextrudovává; pokud nepasují, tiskárna přeextrudovává. Řešením je kalibrace průtoku — ne úpravy v generátoru.
 
 ## Otevři generátor
 

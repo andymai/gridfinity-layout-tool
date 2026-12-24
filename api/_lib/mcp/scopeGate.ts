@@ -1,5 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { OAuthScope } from '../oauth/store.js';
+import { toolFailure } from './toolFailure.js';
 
 const ACCESS: Record<OAuthScope, string> = {
   'library:read': 'to see the saved layouts and bin designs',
@@ -33,10 +34,7 @@ export function registerForScope(
   };
   const registerTool = tools.registerTool.bind(tools);
   tools.registerTool = (name, config) =>
-    registerTool(name, config, () => ({
-      content: [{ type: 'text', text: needsAccess(scope) }],
-      isError: true,
-    }));
+    registerTool(name, config, () => toolFailure('scope', needsAccess(scope)));
   try {
     register();
   } finally {

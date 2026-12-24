@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import type { ReactNode } from 'react';
 import { cva } from 'class-variance-authority';
 import { cn } from '../cn';
-import { focusRing, interactiveTransition, intentBackgrounds, intentText } from '../variants';
+import { intentBackgrounds, intentText } from '../variants';
 
 const badgeVariants = cva(
   ['inline-flex items-center gap-1', 'font-medium leading-none whitespace-nowrap'],
@@ -63,18 +63,6 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   size?: 'sm' | 'md';
 
   /**
-   * Renders a trailing remove button inside the chip.
-   */
-  onRemove?: () => void;
-
-  /**
-   * Accessible name for the remove button.
-   *
-   * @default 'Remove'
-   */
-  removeAriaLabel?: string;
-
-  /**
    * Badge content: text, a count string, or a leading swatch/icon node plus text.
    */
   children: ReactNode;
@@ -92,49 +80,14 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
  * <Badge shape="pill" title="3 staged bins">3</Badge>
  *
  * @example
- * // Removable tag
- * <Badge shape="pill" onRemove={() => removeTag(tag)} removeAriaLabel={`Remove ${tag}`}>
- *   {tag}
- * </Badge>
- *
- * @example
  * // Overlay badge on a thumbnail
  * <Badge tone="overlay" size="md">4 layers</Badge>
  */
 export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
-  (
-    { tone, shape, size, onRemove, removeAriaLabel = 'Remove', className, children, ...props },
-    ref
-  ) => {
+  ({ tone, shape, size, className, children, ...props }, ref) => {
     return (
       <span ref={ref} className={cn(badgeVariants({ tone, shape, size }), className)} {...props}>
         {children}
-        {onRemove && (
-          <button
-            type="button"
-            aria-label={removeAriaLabel}
-            onClick={onRemove}
-            className={cn(
-              'rounded-sm p-0.5 opacity-70 hover:opacity-100',
-              interactiveTransition,
-              focusRing
-            )}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-2.5 w-2.5"
-              aria-hidden="true"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        )}
       </span>
     );
   }

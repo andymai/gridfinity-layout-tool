@@ -87,18 +87,18 @@ Below the presets are a preview of your own caption, the <Ui k="binDesigner.text
 
 <Ui k="binDesigner.type.advanced" /> holds every other part of the style:
 
-- **<Ui k="binDesigner.type.font" />:** seven fonts, for example <Ui k="binDesigner.type.font.atkinson" /> and <Ui k="binDesigner.type.font.jetbrains-mono" />.
+- **<Ui k="binDesigner.type.font" />:** eight fonts, for example <Ui k="binDesigner.type.font.atkinson" /> and <Ui k="binDesigner.type.font.jetbrains-mono" />. <Ui k="binDesigner.type.font.osifont" /> looks like the letters on a technical drawing. Its strokes are thin, so use it for larger text.
 - **<Ui k="binDesigner.type.case" />:** <Ui k="binDesigner.type.case.as-typed" />, <Ui k="binDesigner.type.case.upper" /> or <Ui k="binDesigner.type.case.title" />.
 - **<Ui k="binDesigner.type.sizeMode" />:** <Ui k="binDesigner.type.sizeMode.auto" /> makes each caption as large as its space allows. <Ui k="binDesigner.type.sizeMode.fixed" /> prints all captions at one size from 2 to 40 mm, and shrinks text only where it can't fit.
 - **<Ui k="binDesigner.type.snapToScale" />:** with <Ui k="binDesigner.type.sizeMode.auto" />, rounds each size down to a step on one scale, from 2.5 to 32 mm. Bins of different sizes then often share a size.
 - **<Ui k="binDesigner.type.uniformAcrossWalls" />:** with <Ui k="binDesigner.type.sizeMode.auto" />, gives the text on every wall one size, so the front and the sides match. Floor and lid text keep their own size.
-- **<Ui k="binDesigner.type.anchor" />:** pins the text to one of nine points on its surface.
+- **<Ui k="binDesigner.type.anchor" />:** pins the text to one of nine points on its surface. This includes label tabs and label plates. Text that fills the height of its tab has no space to move up or down. To use the keyboard, press Tab to go to the grid, then use the arrow keys.
 - **<Ui k="binDesigner.type.tracking" />:** the space between letters. <Ui k="binDesigner.type.autoTracking" /> adds space as the text gets smaller, so small letters stay apart.
 - **<Ui k="binDesigner.type.lineScale" />:** the size of the lines after the first.
 - **<Ui k="binDesigner.type.margin" />:** the space between the text and the edge of its surface, from 0 to 12 mm. At an edge or a corner position, the text sits at this inset, so text on many bins lines up.
 - **<Ui k="binDesigner.type.depth" />** and **<Ui k="binDesigner.type.profile" />:** <Ui k="binDesigner.type.profile.drafted" /> slopes the sides of each letter by the <Ui k="binDesigner.type.draftAngle" />, from 3 to 30 degrees. An engraving then catches a shadow, and raised text gets a wider base.
 
-If the strokes are too thin for your nozzle, the section tells you and offers a fix, for example <Ui k="binDesigner.type.stemFix.bold" />.
+If the strokes are too thin for your nozzle, the section tells you and offers a fix, for example <Ui k="binDesigner.type.stemFix.bold" />. When a tab caption already fills its tab, larger text can't fit, so the fix makes the tabs deeper and the text larger.
 
 The <Ui k="binDesigner.tabTextGroup" /> group in the label section sets only a maximum size for label tabs. Their finish and depth come from the <Ui k="binDesigner.type.sharedLook" /> section. With <Ui k="binDesigner.type.sizeMode.auto" />, tabs in one row share one size, so a long caption makes its neighbors smaller. With <Ui k="binDesigner.type.sizeMode.fixed" />, only a caption that can't fit at the fixed size gets smaller.
 
@@ -145,7 +145,7 @@ For lid text, turn on the lid in the <Ui k="binDesigner.group.top" /> group. The
 
 Wall, lid and floor text each show a style row under the text box. While the caption uses the settings of the <Ui k="binDesigner.type.sharedLook" /> section, the row says <Ui k="binDesigner.captionStyle.shared" />. Click the row to open the finish and the position, and for lid and floor text the rotation. Once you change one of them, the row names the caption's finish and position, for example Emboss, Top left. <Ui k="common.reset" /> drops the caption's own style, so it uses the shared look again. The text color is set in the <Ui k="binDesigner.type.sharedLook" /> section and in [Colors](./colors).
 
-<Screenshot id="designer-labels-and-text-caption-style" alt="Under the floor text box, the style row says Shared look. A click on it opens the finish and the position. Emboss is picked, the row then says Emboss, Bottom left, and the top view shows the raised text." spec="Bin designer, bin 2 x 2 x 3 with the floor text SCREWS. In close-up, open the style row and pick Emboss, then show the bin from the top." />
+<Screenshot id="designer-labels-and-text-caption-style" alt="Under the floor text box, the style row says Finish and position. A click on it opens the finish and the position. Emboss is picked, the row then says Emboss, Bottom left, and the top view shows the raised text." spec="Bin designer, bin 2 x 2 x 3 with the floor text SCREWS. In close-up, open the style row and pick Emboss, then show the bin from the top." />
 
 ## Use label suggestions
 
@@ -162,6 +162,10 @@ One design for many bins? If the design has only one caption, leave that caption
 Click <Ui k="binDesigner.labelTextWidenTabs" /> under the row, or make the text shorter. In narrow compartments, <Ui k="binDesigner.labelTextPerRow" /> gives each row one full-width tab.
 
 Each caption must print at a size that you can read. A long caption on a narrow tab can't, so its row shows a warning.
+
+### A tab is too short for its caption
+
+The row says <Ui k="binDesigner.labelTextTooShort" /> when one line of text can't fit on the tab, however short the caption. Click the button under the row to make the tabs deeper. It picks the smallest depth that holds every caption. A preset in <Ui k="binDesigner.type.sharedLook" /> also sets the smallest text size back to its default.
 
 ### You can't turn on label tabs
 

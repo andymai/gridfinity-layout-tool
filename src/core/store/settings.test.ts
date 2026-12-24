@@ -5,11 +5,9 @@ import {
   DEFAULT_PRINT_VIEW_SETTINGS,
   DEFAULT_BIN_LIST_SORT_ORDER,
   normalizeSortOrder,
-  DEFAULT_STL_SEARCH_SITES,
-  STL_SEARCH_CONSTRAINTS,
   onSettingsWrite,
 } from '@/core/store/settings';
-import type { BinListSortOrder, STLSearchSite } from '@/core/store/settings';
+import type { BinListSortOrder } from '@/core/store/settings';
 import { resetAllStores, createIsolatedLocalStorageMock } from '@/test/testUtils';
 import { isOk, isErr } from '@/core/result';
 import { categoryId } from '@/core/types';
@@ -164,13 +162,13 @@ describe('settings store', () => {
 
     it('clones array defaults so live state never aliases DEFAULT_SETTINGS', () => {
       const { updateSetting, resetSettingKeys } = useSettingsStore.getState();
-      updateSetting('stlSearchSites', []);
+      updateSetting('dismissedHints', ['some-hint']);
 
-      resetSettingKeys(['stlSearchSites']);
+      resetSettingKeys(['dismissedHints']);
 
-      const sites = useSettingsStore.getState().settings.stlSearchSites;
-      expect(sites).toEqual(DEFAULT_SETTINGS.stlSearchSites);
-      expect(sites).not.toBe(DEFAULT_SETTINGS.stlSearchSites);
+      const hints = useSettingsStore.getState().settings.dismissedHints;
+      expect(hints).toEqual(DEFAULT_SETTINGS.dismissedHints);
+      expect(hints).not.toBe(DEFAULT_SETTINGS.dismissedHints);
     });
 
     it('persists the reset to localStorage', () => {
@@ -181,47 +179,6 @@ describe('settings store', () => {
 
       const savedData = JSON.parse(localStorageMock.mock._store['gridfinity-settings-v1']);
       expect(savedData.defaultDrawerWidth).toBe(DEFAULT_SETTINGS.defaultDrawerWidth);
-    });
-  });
-
-  describe('saveCurrentAsDefaults', () => {
-    it('saves drawer dimensions and settings', () => {
-      const { saveCurrentAsDefaults } = useSettingsStore.getState();
-
-      saveCurrentAsDefaults({ width: 25, depth: 20, height: 15 }, 300, 50, 10, 5);
-
-      const settings = useSettingsStore.getState().settings;
-      expect(settings.defaultDrawerWidth).toBe(25);
-      expect(settings.defaultDrawerDepth).toBe(20);
-      expect(settings.defaultDrawerHeight).toBe(15);
-      expect(settings.defaultLayerHeight).toBe(5);
-      expect(settings.defaultPrintBedSize).toBe(300);
-      expect(settings.defaultGridUnitMm).toBe(50);
-      expect(settings.defaultHeightUnitMm).toBe(10);
-    });
-
-    it('preserves non-layout settings', () => {
-      const { updateSetting, saveCurrentAsDefaults } = useSettingsStore.getState();
-
-      // Set a non-layout setting
-      updateSetting('defaultZoom', 1.5);
-
-      // Save layout defaults
-      saveCurrentAsDefaults({ width: 25, depth: 20, height: 15 }, 300, 50, 10, 5);
-
-      const settings = useSettingsStore.getState().settings;
-      expect(settings.defaultZoom).toBe(1.5);
-    });
-
-    it('persists to localStorage', () => {
-      const { saveCurrentAsDefaults } = useSettingsStore.getState();
-
-      saveCurrentAsDefaults({ width: 25, depth: 20, height: 15 }, 300, 50, 10, 5);
-
-      const savedData = JSON.parse(localStorageMock.mock._store['gridfinity-settings-v1']);
-      expect(savedData.defaultDrawerWidth).toBe(25);
-      expect(savedData.defaultLayerHeight).toBe(5);
-      expect(savedData.defaultPrintBedSize).toBe(300);
     });
   });
 
@@ -486,92 +443,6 @@ describe('settings store', () => {
       expect(result.find((s) => s.field === 'category')?.enabled).toBe(false);
       expect(result.find((s) => s.field === 'layer')?.enabled).toBe(true);
       expect(result.find((s) => s.field === 'label')?.enabled).toBe(true);
-    });
-  });
-
-  describe('STL search sites', () => {
-    it('has default STL search sites', () => {
-      const settings = useSettingsStore.getState().settings;
-      expect(settings.stlSearchSites).toBeDefined();
-      expect(settings.stlSearchSites.length).toBeGreaterThan(0);
-    });
-
-    it('can update STL search sites', () => {
-      const { updateSetting } = useSettingsStore.getState();
-      const newSites: STLSearchSite[] = [
-        {
-          id: 'custom-site',
-          name: 'Custom Site',
-          urlTemplate: 'https://example.com/search?q={width}x{depth}',
-          enabled: true,
-        },
-      ];
-
-      updateSetting('stlSearchSites', newSites);
-
-      const settings = useSettingsStore.getState().settings;
-      expect(settings.stlSearchSites).toEqual(newSites);
-    });
-
-    it('persists STL search sites to localStorage', () => {
-      const { updateSetting } = useSettingsStore.getState();
-      const newSites: STLSearchSite[] = [
-        {
-          id: 'custom',
-          name: 'Custom',
-          urlTemplate: 'https://example.com/{width}x{depth}',
-          enabled: true,
-        },
-      ];
-
-      updateSetting('stlSearchSites', newSites);
-
-      const savedData = JSON.parse(localStorageMock.mock._store['gridfinity-settings-v1']);
-      expect(savedData.stlSearchSites).toEqual(newSites);
-    });
-  });
-
-  describe('DEFAULT_STL_SEARCH_SITES', () => {
-    it('includes Printables', () => {
-      const printables = DEFAULT_STL_SEARCH_SITES.find((s) => s.id === 'printables');
-      expect(printables).toBeDefined();
-      expect(printables?.enabled).toBe(true);
-      expect(printables?.isDefault).toBe(true);
-    });
-
-    it('includes MakerWorld', () => {
-      const makerworld = DEFAULT_STL_SEARCH_SITES.find((s) => s.id === 'makerworld');
-      expect(makerworld).toBeDefined();
-      expect(makerworld?.enabled).toBe(true);
-      expect(makerworld?.isDefault).toBe(true);
-    });
-
-    it('includes Thangs (disabled by default)', () => {
-      const thangs = DEFAULT_STL_SEARCH_SITES.find((s) => s.id === 'thangs');
-      expect(thangs).toBeDefined();
-      expect(thangs?.enabled).toBe(false);
-      expect(thangs?.isDefault).toBe(true);
-    });
-
-    it('has valid URL templates with placeholders', () => {
-      for (const site of DEFAULT_STL_SEARCH_SITES) {
-        expect(site.urlTemplate).toContain('{width}');
-        expect(site.urlTemplate).toContain('{depth}');
-      }
-    });
-  });
-
-  describe('STL_SEARCH_CONSTRAINTS', () => {
-    it('has max sites limit', () => {
-      expect(STL_SEARCH_CONSTRAINTS.MAX_SITES).toBe(5);
-    });
-
-    it('has name max length', () => {
-      expect(STL_SEARCH_CONSTRAINTS.NAME_MAX_LENGTH).toBe(24);
-    });
-
-    it('has URL template max length', () => {
-      expect(STL_SEARCH_CONSTRAINTS.URL_TEMPLATE_MAX_LENGTH).toBe(256);
     });
   });
 

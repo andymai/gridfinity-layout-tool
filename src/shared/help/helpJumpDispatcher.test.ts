@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   jumpToHelpTarget,
+  markJumpReady,
+  whenJumpReady,
   helpJumpEventName,
   HELP_FOCUS_ATTR,
   HELP_JUMP_ANY_EVENT,
@@ -28,6 +30,30 @@ describe('helpJumpDispatcher', () => {
     expect(helpJumpEventName('sidebar:physical-units')).toBe('help-jump:sidebar:physical-units');
   });
 
+  it('takes the first control of a section over the marked one of a target inside it', async () => {
+    document.body.innerHTML = `
+      <section ${HELP_TARGET_ATTR}="outer">
+        <button id="first"></button>
+        <div ${HELP_TARGET_ATTR}="inner"><button></button><input ${HELP_FOCUS_ATTR} id="size" /></div>
+      </section>`;
+    await jumpToHelpTarget({ surface: 'binDesigner', controlId: 'outer' });
+    expect(document.activeElement?.id).toBe('first');
+    await jumpToHelpTarget({ surface: 'binDesigner', controlId: 'inner' });
+    expect(document.activeElement?.id).toBe('size');
+  });
+
+  it('leaves out a control that is a target of its own in a target inside the section', async () => {
+    document.body.innerHTML = `
+      <div data-help-target="section">
+        <button id="first">First</button>
+        <div data-help-target="sizes"><input data-help-target="size-1" data-help-focus="" /></div>
+      </div>`;
+    await jumpToHelpTarget({ surface: 'binDesigner', controlId: 'section' });
+    expect(document.activeElement?.id).toBe('first');
+    await jumpToHelpTarget({ surface: 'binDesigner', controlId: 'sizes' });
+    expect(document.activeElement).toBeInstanceOf(HTMLInputElement);
+  });
+
   it('fires the surface-open event before searching for the control', async () => {
     const handler = vi.fn();
     window.addEventListener('help-jump:sidebar:grid-size', handler);
@@ -44,6 +70,45 @@ describe('helpJumpDispatcher', () => {
     window.removeEventListener('help-jump:sidebar:grid-size', handler);
     expect(handler).toHaveBeenCalledTimes(1);
     expect(ok).toBe(true);
+  });
+
+  it('brings a control into view without the keyboard, and without motion where that is off', async () => {
+    const reduced = vi
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    const button = document.createElement('button');
+    button.setAttribute(HELP_TARGET_ATTR, 'half-bin-mode');
+    document.body.appendChild(button);
+    const target = { surface: 'sidebar:grid-size', controlId: 'half-bin-mode' } as const;
+
+    expect(await jumpToHelpTarget(target, { focus: false })).toBe(true);
+    expect(button.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'auto' });
+    expect(document.activeElement).not.toBe(button);
+    reduced.mockRestore();
+  });
+
+  it("heeds the app's own Reduce motion", async () => {
+    document.documentElement.dataset.reduceMotion = 'true';
+    const button = document.createElement('button');
+    button.setAttribute(HELP_TARGET_ATTR, 'half-bin-mode');
+    document.body.appendChild(button);
+    await jumpToHelpTarget({ surface: 'sidebar:grid-size', controlId: 'half-bin-mode' });
+    expect(button.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'auto' });
+    delete document.documentElement.dataset.reduceMotion;
+  });
+
+  it('drops a jump that is called off while its control is on the way', async () => {
+    const button = document.createElement('button');
+    button.setAttribute(HELP_TARGET_ATTR, 'half-bin-mode');
+    const waiting = new AbortController();
+    const landed = jumpToHelpTarget(
+      { surface: 'sidebar:grid-size', controlId: 'half-bin-mode' },
+      { signal: waiting.signal }
+    );
+    waiting.abort();
+    document.body.appendChild(button);
+    expect(await landed).toBe(false);
+    expect(button.scrollIntoView).not.toHaveBeenCalled();
   });
 
   it('focuses a focusable descendant when the marker wraps the control', async () => {
@@ -144,6 +209,26 @@ describe('helpJumpDispatcher', () => {
     const promise = jumpToHelpTarget({ surface: 'panel', controlId: 'stays-hidden' });
     await vi.advanceTimersByTimeAsync(2500);
     expect(await promise).toBe(false);
+  });
+
+  it('waits until a tool marks its jump listeners ready, and gives up after the timeout', async () => {
+    vi.useFakeTimers();
+    let ready = null as boolean | null;
+    void whenJumpReady('designer', 1000).then((value) => {
+      ready = value;
+    });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(ready).toBeNull();
+
+    const stop = markJumpReady('designer');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ready).toBe(true);
+    await expect(whenJumpReady('designer', 1000)).resolves.toBe(true);
+
+    stop();
+    const late = whenJumpReady('designer', 1000);
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(late).resolves.toBe(false);
   });
 
   it('returns false when the target never appears within timeout', async () => {

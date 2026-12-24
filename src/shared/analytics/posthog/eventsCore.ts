@@ -53,16 +53,6 @@ export function trackLayoutSnapshot(
 }
 
 /**
- * Track 3D preview usage.
- */
-export function track3DPreview(
-  action: 'opened' | 'expanded' | 'camera_preset',
-  preset?: string
-): void {
-  trackEvent('3d_preview', { action, preset: preset || '' });
-}
-
-/**
  * Track layout management actions.
  */
 export function trackLayoutAction(

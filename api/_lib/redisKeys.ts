@@ -64,15 +64,23 @@
 
 import { createHash } from 'node:crypto';
 
-export type SyncItemKind =
-  | 'layouts'
-  | 'designs'
-  | 'baseplates'
-  | 'designVersions'
-  | 'folders'
-  | 'cutoutItems'
-  | 'cutoutFolders'
-  | 'settings';
+/** Every kind of item that an account syncs. Mirrors `SyncAdapters` in src/core/sync. */
+export const SYNC_ITEM_KINDS = [
+  'layouts',
+  'designs',
+  'baseplates',
+  'designVersions',
+  'folders',
+  'cutoutItems',
+  'cutoutFolders',
+  'settings',
+] as const;
+export type SyncItemKind = (typeof SYNC_ITEM_KINDS)[number];
+
+/** Blob path of one synced item's envelope; its index entry is in {@link userIndexKey}. */
+export function syncItemBlobPath(userId: string, kind: SyncItemKind, id: string): string {
+  return `users/${userId}/${kind}/${id}.json`;
+}
 
 export const COMMUNITY_INDEX_SORTS = ['newest', 'remixes', 'likes', 'prints'] as const;
 export type CommunityIndexSort = (typeof COMMUNITY_INDEX_SORTS)[number];
@@ -211,6 +219,15 @@ export function appAskSpendKey(day: string): string {
   return `appAsk:spend:${day}`;
 }
 
+/** Both Ask AI doors' spend in a UTC month (`YYYY-MM`), which the day's share reads. */
+export function askAiMonthSpendKey(month: string): string {
+  return `askAi:spend:${month}`;
+}
+
+export function communityDescribeSpendKey(day: string): string {
+  return `communityDescribe:spend:${day}`;
+}
+
 /** One person's questions at the app door in one UTC day. The person is a hash, never an address. */
 export function appAskPersonKey(day: string, person: string): string {
   return `appAsk:person:${day}:${person}`;
@@ -219,6 +236,16 @@ export function appAskPersonKey(day: string, person: string): string {
 /** Calls to the public MCP server in one UTC day, for its daily cap. */
 export function mcpCallsKey(day: string): string {
   return `mcp:calls:${day}`;
+}
+
+/** Recorded MCP tool calls in one UTC day, for their PostHog event ceiling. */
+export function mcpToolEventsKey(day: string): string {
+  return `mcp:events:tools:${day}`;
+}
+
+/** Recorded MCP requests other than tool calls in one UTC day, for their PostHog event ceiling. */
+export function mcpOtherEventsKey(day: string): string {
+  return `mcp:events:other:${day}`;
 }
 
 /** A bin-files link: the design file and the format, under a random UUID, 24-hour TTL. */
@@ -305,8 +332,13 @@ export function userIndexUpdatedAtKey(userId: string): string {
   return `users:${userId}:indexUpdatedAt`;
 }
 
-/** Ms timestamp of the last tombstone sweep — gates how often `upsertEntry` HGETALLs. */
-export function userTombstoneSweptAtKey(userId: string): string {
+/** Held for as long as one kind's old tombstones need no new sweep. */
+export function userTombstoneSweepKey(userId: string, kind: SyncItemKind): string {
+  return `users:${userId}:tombstoneSweep:${kind}`;
+}
+
+/** No longer written. Older accounts still hold it, with no expiry. */
+export function legacyTombstoneSweptAtKey(userId: string): string {
   return `users:${userId}:tombstoneSweptAt`;
 }
 

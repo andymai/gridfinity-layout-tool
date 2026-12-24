@@ -273,6 +273,8 @@ const en: Record<string, string> = {
   // Error boundary (used via getStaticTranslation, not hooks)
   'errorBoundary.heading': 'Something went wrong',
   'errorBoundary.description': 'The app encountered an unexpected error. Your layout data is safe.',
+  'errorBoundary.panelDescription':
+    'This panel ran into an error. The rest of the app still works.',
   'errorBoundary.hint':
     'Try again or refresh the page. You can download a backup of your layouts to keep them safe.',
   'errorBoundary.tryAgain': 'Try again',
@@ -282,6 +284,8 @@ const en: Record<string, string> = {
   'errorBoundary.backupError': "Couldn't create a backup. Try refreshing the page.",
 
   'common.schemaDocsLink': 'File format reference',
+  'common.magnetDiameterInfo':
+    'Hole diameter: magnet diameter plus 0.5mm. A standard 6mm magnet needs 6.5mm.',
   'common.customize': 'Customize',
   'common.aboutLabel': 'About {label}',
   'common.copy': 'Copy',
@@ -439,6 +443,8 @@ const en: Record<string, string> = {
     'Keep your {count} local layouts, designs, baseplates and folders on this device? You can also wipe them.',
   'syncDialog.signOut.keep': 'Keep & sign out',
   'syncDialog.signOut.wipe': 'Wipe & sign out',
+  'syncDialog.signOut.failed':
+    "Couldn't finish signing out. You're still signed in. Please try again.",
   'syncDialog.deleteAccount.title': 'Delete your account?',
   'syncDialog.deleteAccount.message':
     'This permanently deletes your account, every synced layout, and every synced bin design from our servers. This cannot be undone.',
@@ -464,9 +470,6 @@ const en: Record<string, string> = {
   // Grid Toolbar
   'toolbar.showLayersPanel': 'Show layers panel',
   'toolbar.exitPaintMode': 'Exit paint mode',
-  'toolbar.findBins': 'Find bins that fit',
-  'toolbar.findBinsHint': 'Select an empty area of the grid to browse community bins that fit it',
-  'toolbar.findBinsArmedHint': 'Drag across empty cells to pick the gap (Esc to cancel)',
   'toolbar.moveMode': 'Move mode',
   'toolbar.toMove': 'to move',
   'toolbar.toPlace': 'to place',
@@ -553,6 +556,7 @@ const en: Record<string, string> = {
   'sidebar.learn.community': 'Community designs',
   'sidebar.learn.cutoutGenerator': 'Cutout generator',
   'sidebar.learn.sizes': 'Sizes reference',
+  'sidebar.learn.drawerOrganizer': '3D printed drawer organizer',
   'sidebar.learn.toolDrawer': 'Tool drawer organizer',
   'sidebar.learn.kitchenDrawer': 'Kitchen drawer organizer',
   'sidebar.learn.software': 'Software comparison',
@@ -560,7 +564,7 @@ const en: Record<string, string> = {
   // Right Panel (Bin List)
   'rightPanel.expandPanel': 'Expand panel',
   'rightPanel.collapsePanel': 'Collapse panel',
-  'rightPanel.copyTSV': 'Copy as TSV for spreadsheets',
+  'rightPanel.copyForSpreadsheet': 'Copy the list for a spreadsheet',
   'rightPanel.piecesAfterSplit': 'Pieces after split',
   'rightPanel.filamentMeters': 'Estimated filament (meters)',
   'rightPanel.binList': 'Bin list',
@@ -568,7 +572,6 @@ const en: Record<string, string> = {
   'rightPanel.nozzleSizeTooltip':
     'Your printer nozzle diameter. Drives the print-time estimate and scales split connectors, wall locks, and baseplate connectors so they stay printable on wider nozzles.',
   'rightPanel.collapseRightPanel': 'Collapse right panel',
-  'rightPanel.copyBinListAsTsv': 'Copy bin list as TSV',
   'help.tip.exportFiles.title': 'Export printable files',
   'help.tip.exportFiles.description':
     'Export in the header downloads the whole layout as a ZIP: every bin linked to a saved design, plus the baseplate. In the bin designer and baseplate tools, Export downloads that one part. Choose STL, 3MF or STEP.',
@@ -582,6 +585,9 @@ const en: Record<string, string> = {
   'layoutExport.description':
     'Download every linked bin and the baseplate as a single ZIP, ready to slice.',
   'layoutExport.download': 'Download ZIP',
+  'layoutExport.labelSheets.perDesign': 'One design per label sheet',
+  'layoutExport.labelSheets.hint':
+    'When this is off, designs with the same text style and plate colors share label sheets.',
   'layoutExport.skippedNotice':
     'Bins not linked to a saved design are skipped ({skipped} of {total}).',
   'layoutExport.noLinkedBins':
@@ -827,8 +833,6 @@ const en: Record<string, string> = {
   'layers.maxLayersReached': 'Maximum {max} layers reached',
   'layers.reorderBlocked.exceedsHeight': 'Reordering would stack bins past the drawer top',
   'layers.reorderBlocked.clearance': "Reordering would rest a bin inside another bin's clearance",
-  'layers.clearLayerLabel': 'Clear layer',
-  'layers.noBinsToClear': 'No bins to clear',
   'layers.noGaps': 'No gaps',
   'layers.noGapsToFill': 'No gaps to fill',
   'layers.paintSizeAriaLabel': '{action} paint size: {width}×{depth}',
@@ -836,14 +840,13 @@ const en: Record<string, string> = {
   'layers.rectangles': 'Rectangles',
   'layers.select': 'Select',
   'layers.sizeSelector': 'Size brush',
+  'layers.sizeBrushLoaded': 'Size brush, {width}×{depth}',
   'layers.selectLayer': 'Select {name}',
   'layers.showingTall': 'Showing: Tall',
   'layers.showingWide': 'Showing: Wide',
   'layers.squares': 'Squares',
-  'layers.stats_one': '{coverage}% filled · {count} bin',
-  'layers.stats_other': '{coverage}% filled · {count} bins',
-  'layers.statsTotal_one': '{coverage}% filled · {count} bin total',
-  'layers.statsTotal_other': '{coverage}% filled · {count} bins total',
+  'layers.filled': '{coverage}% filled',
+  'layers.layerFilled': '{name}: {coverage}% filled',
   'layers.segmentTooltip_one': '{name} — {coverage}% filled, {count} bin',
   'layers.segmentTooltip_other': '{name} — {coverage}% filled, {count} bins',
   'layers.deleteLayerAria': 'Delete {name} layer',
@@ -922,19 +925,13 @@ const en: Record<string, string> = {
   'print.showLegend': 'Legend',
   'print.showBinList': 'Bin list',
   'print.sortOrder': 'Bin list sort',
-  'print.summary.title': 'Print list',
-  'print.summary.totalBins_one': '{count} bin total',
-  'print.summary.totalBins_other': '{count} bins total',
   'print.summary.piecesShort': '{count} pcs',
   'print.summary.filament': '~{meters}m filament',
   'print.summary.filamentTooltip': 'Estimated 1.75mm PLA usage based on bin dimensions',
-  'print.summary.cost': '~{cost}',
   'print.summary.costTooltip': 'Based on filament at {cost} a kg',
-  'print.summary.printTime': '~{hours} print time',
-  'print.summary.printTimeTooltip': 'Based on {nozzle}mm nozzle, 0.2mm layer height, 15% infill',
+  'print.summary.printTimeTooltip':
+    'Based on {nozzle}mm nozzle, {layerHeight}mm layer height, {infill}% infill',
   'print.summary.spoolTooltip': 'Based on 1kg spool (~330m of 1.75mm PLA)',
-  'print.summary.total': 'Total',
-  'print.summary.filamentLabel': 'Filament',
   'print.summary.costLabel': 'Cost',
   'print.summary.timeLabel': 'Time',
   'print.summary.spoolLabel': 'Spool',
@@ -942,7 +939,6 @@ const en: Record<string, string> = {
   'print.summary.spoolCount_other': '{count} spools',
   'print.summary.bins_one': '{count} bin',
   'print.summary.bins_other': '{count} bins',
-  'print.summary.binsAndPieces': '{bins} bins & {pieces} pieces',
   'print.summary.labelPlates': 'Label plates: {count}',
   'print.summary.labelPlatesTooltip':
     'Swappable label plates to print for bins with label sockets: {breakdown}',
@@ -960,9 +956,6 @@ const en: Record<string, string> = {
   'print.sort.toggle': 'Toggle {field}',
   'print.sort.moveFieldUp': 'Move {field} up',
   'print.sort.moveFieldDown': 'Move {field} down',
-  'print.sort.sortBySize': 'Sort by size (area)',
-  'print.sort.sortByHeight': 'Sort by height',
-  'print.sort.sortByFilament': 'Sort by filament usage',
   'print.allLayers': 'All ({count})',
   'print.binCount_one': '{count} bin',
   'print.binCount_other': '{count} bins',
@@ -1033,7 +1026,7 @@ const en: Record<string, string> = {
   'share.toast.linkDeleted': 'Share link deleted',
   'share.toast.linkDeletedCollabEnded': 'Share link deleted. Collaboration ended.',
   'share.layoutFilename': '{name}.json',
-  'share.layoutSummary': '{grid} grid · {bins} bins · {layers} layers',
+  'share.layoutSummary': '{grid} grid · {bins} · {layers}',
 
   // Layout Library
   'layouts.newLayout': 'New layout',
@@ -1063,7 +1056,6 @@ const en: Record<string, string> = {
   'layouts.folders.movedToRoot': 'Moved out of its folder',
   'layouts.folders.expand': 'Expand',
   'layouts.folders.collapse': 'Collapse',
-  'layouts.createNewLayoutHint': 'Start with a blank canvas',
   'layouts.shareLayout': 'Share layout',
   'layouts.searchPlaceholder': 'Search layouts...',
   'layouts.layoutNamePlaceholder': 'Layout name',
@@ -1098,13 +1090,17 @@ const en: Record<string, string> = {
   'layouts.forkedFromName': 'Forked from {name}',
   'layouts.importedLayoutsAreSavedToMyLayouts': 'Imported layouts are saved to My Layouts',
   'layouts.archiveDetected': 'Archive detected',
-  'layouts.archiveImported': 'Imported {count} layouts ({skipped} skipped)',
+  'layouts.archiveImported_one': 'Imported {count} layout ({skipped} skipped)',
+  'layouts.archiveImported_other': 'Imported {count} layouts ({skipped} skipped)',
   'layouts.archiveImportFailed': 'Failed to import archive',
   'layouts.exportAll': 'Export all',
-  'layouts.exportedAll': 'Exported {count} layouts',
-  'layouts.exportedAllWithSkipped': 'Exported {count} layouts ({skipped} skipped)',
+  'layouts.exportedAll_one': 'Exported {count} layout',
+  'layouts.exportedAll_other': 'Exported {count} layouts',
+  'layouts.exportedAllWithSkipped_one': 'Exported {count} layout ({skipped} skipped)',
+  'layouts.exportedAllWithSkipped_other': 'Exported {count} layouts ({skipped} skipped)',
   'layouts.exportFailed': 'Failed to export layouts',
-  'layouts.importAll': 'Import All ({count} layouts)',
+  'layouts.importAll_one': 'Import All ({count} layout)',
+  'layouts.importAll_other': 'Import All ({count} layouts)',
   'layouts.importLayout': 'Import layout',
   'layouts.jsonPlaceholder': 'Paste JSON here',
   'layouts.layers': 'layers',
@@ -1147,11 +1143,6 @@ const en: Record<string, string> = {
   'settings.defaultPreferences': 'Default preferences',
   'settings.defaultPreferencesHint': 'New layouts will use these settings:',
   'settings.printBed': 'Print bed',
-  'settings.confirmSaveDefaults.title': 'Save as defaults',
-  'settings.confirmSaveDefaults.message':
-    'Save current settings as defaults for new layouts?\n\nDrawer: {width}×{depth}×{height}u\nLayer height: {layerHeight}u\nPrint bed: {printBed}mm\nGrid unit: {gridUnit}mm',
-  'settings.stlSearch': 'STL search',
-  'settings.stlSearchHint': 'Choose which sites to search for Gridfinity STL files:',
   'settings.privacy': 'Privacy',
   'settings.helpImprove': 'Help improve suggestions',
   'settings.helpImproveHint':
@@ -1214,7 +1205,9 @@ const en: Record<string, string> = {
   'settings.usingCustomCategories': 'Using custom defaults ({count})',
   'settings.saveCategoriesAsDefaults': 'Save current categories as defaults',
   'settings.confirmSaveCategories.title': 'Save categories as defaults',
-  'settings.confirmSaveCategories.message':
+  'settings.confirmSaveCategories.message_one':
+    'Save {count} category as the default for new layouts?',
+  'settings.confirmSaveCategories.message_other':
     'Save these {count} categories as defaults for new layouts?',
 
   // Settings tabs
@@ -1224,7 +1217,6 @@ const en: Record<string, string> = {
   'settings.tabs.defaults': 'Layout defaults',
   'settings.tabs.print': 'Print & material',
   'settings.tabs.categories': 'Categories & bins',
-  'settings.tabs.integrations': 'STL search',
   'settings.tabs.privacy': 'Privacy',
   'settings.tabs.storage': 'Storage',
   'settings.tabs.exports': 'Exports',
@@ -1249,12 +1241,12 @@ const en: Record<string, string> = {
     'animation, transitions, accessibility, video, autoplay, clips',
   'settings.search.keywords.layout':
     'drawer, dimensions, grid unit, print bed, width, depth, height',
-  'settings.search.keywords.print': 'filament, nozzle, infill, layer height, cost, material',
+  'settings.search.keywords.print':
+    'filament, nozzle, infill, layer height, cost, material, build height, max height',
   'settings.search.keywords.account': 'sign in, sync, login, profile, delete account',
   'settings.search.keywords.privacy':
     'analytics, telemetry, tracking, data, photos, scan, trace, GPU server',
   'settings.search.keywords.storageDanger': 'clear data, reset, delete, wipe',
-  'settings.search.keywords.stl': 'printables, makerworld, thangs, model search',
   'settings.search.keywords.labs': 'experimental, beta, feature flags',
   'settings.search.keywords.spacemouse': '3dconnexion, 3d mouse, puck, navigation',
   'settings.search.keywords.exportDestination':
@@ -1298,7 +1290,7 @@ const en: Record<string, string> = {
   'settings.copyFromCurrentLayout': 'Copy from current layout',
   'settings.confirmCopyFromLayout.title': 'Copy from current layout',
   'settings.confirmCopyFromLayout.message':
-    'Replace all default values with your current layout settings?\n\nCurrent layout: {width}×{depth}×{height}u\nLayer height: {layerHeight}u\nPrint bed: {printBed}mm\nGrid unit: {gridUnit}mm',
+    'Replace all default values with your current layout settings?\n\nCurrent layout: {width}×{depth}×{height}u\nLayer height: {layerHeight}u\nPrint bed: {printBed}mm\nGrid unit: {gridUnit}mm\nHeight unit: {heightUnit}mm',
   'settings.confirmCopyFromLayout.confirm': 'Copy',
   'settings.defaultLayerHeight': 'Default layer height',
   'settings.defaultPrintBedSize': 'Print bed',
@@ -1351,7 +1343,8 @@ const en: Record<string, string> = {
   'settings.storage.statusLimitedHint':
     'Your browser does not support the high-capacity database. Storage is limited to ~5 MB.',
   'settings.storage.layouts': 'Layouts',
-  'settings.storage.layoutCount': '{count} layouts',
+  'settings.storage.layoutCount_one': '{count} layout',
+  'settings.storage.layoutCount_other': '{count} layouts',
   'settings.storage.layoutMax': 'max {max}',
   'settings.storage.databaseSize': 'Database size',
   'settings.storage.databaseSizeHint':
@@ -1753,10 +1746,11 @@ const en: Record<string, string> = {
   'mobile.moveLayerDown': 'Move layer down',
   'mobile.moveLayerUp': 'Move layer up',
   'mobile.printList.copied': 'Copied!',
-  'mobile.printList.pieces': '{count} pieces',
+  'mobile.printList.pieces_one': '{count} piece',
+  'mobile.printList.pieces_other': '{count} pieces',
   'mobile.printList.split': 'Split',
   'mobile.printList.splitInto': 'Split into {count}',
-  'mobile.printList.summary': '{bins} bins · {pieces} pieces',
+  'mobile.printList.summary': '{bins} · {pieces}',
   'mobile.renameLayer': 'Rename layer',
   'mobile.settings.allow05UnitPrecision': 'Allow 0.5 unit precision',
   'mobile.settings.byZackFreedman': 'by Zack Freedman',
@@ -1791,6 +1785,10 @@ const en: Record<string, string> = {
   'toast.svgImport.success_other': 'Imported {count} shapes from SVG',
   'toast.cutoutsClipped': 'Added {added} of {requested} shapes. A lid holds at most {max}.',
   'toast.flattenNoRoom': 'Not enough room to flatten this repeat. A lid holds at most {max}.',
+  'toast.raisedClipped':
+    'Added {added} of {requested} shapes. A bin holds at most {max} raised shapes.',
+  'toast.raisedFlattenNoRoom':
+    'Not enough room to flatten this repeat. A bin holds at most {max} raised shapes.',
   'toast.svgImport.parseFailed': 'Could not read the SVG file',
   'toast.svgImport.noShapes': 'No supported shapes found in SVG',
   'toast.svgImport.shapeLimitExceeded': 'SVG contains too many shapes (max 500)',
@@ -1967,7 +1965,6 @@ const en: Record<string, string> = {
   'scan.error.expired': 'This scan link expired. Start a new scan from your computer.',
   'scan.error.expiredAssistant': 'This scan link expired. Ask your assistant for a new one.',
   'scan.error.full': 'This scan takes no more photos. Ask your assistant for a new scan link.',
-  'toast.layoutRecovered': 'Layout recovered from backup storage',
   'toast.layoutNotFound': 'Layout not found',
   'toast.layoutSwitchFailed': 'Failed to switch layout',
   'toast.layoutCreateFailed': 'Failed to create layout',
@@ -2126,8 +2123,20 @@ const en: Record<string, string> = {
   'grid.dragToAddRemoveRowsAndColumns': 'Drag to add/remove rows and columns',
   'grid.emptyHint.clickToDraw': 'Click and drag to draw a bin',
   'grid.emptyHint.stripedBlocked': 'Striped areas are blocked by bins below',
+  'grid.placement.placing': 'Placing "{name}"',
+  'grid.placement.clickHint': 'Click to place · R rotates · Esc finishes',
+  'grid.placement.clickHintWaiting': 'Click to place · R rotates · Esc leaves it in the stash',
+  'grid.placement.touchHint': 'Drag it into place, then tap Place',
+  'grid.placement.dragHint': 'Release to place · R rotates · Esc cancels',
+  'grid.placement.linkHint': 'Release to link this bin to "{name}"',
+  'grid.placement.linkMismatch': 'Only a {size} bin can link to "{name}". This bin is {binSize}.',
+  'grid.placement.rotate': 'Rotate',
+  'grid.placement.place': 'Place',
+  'grid.placement.placedCount': 'Placed: {count}',
+  'grid.placement.placedAnnounce': 'Placed "{name}"',
+  'grid.placement.finished': 'Placed "{name}" × {count}',
+  'grid.placement.backToDesign': 'Back to {name}',
   'grid.emptyHint.tapToDraw': 'Tap and drag to draw a bin',
-  'grid.emptyHint.pickGap': 'Drag across empty cells to pick the gap',
   'grid.expand': 'Expand',
   'grid.explodedView.label': 'Explode',
   'grid.explodedView.toggle': 'Exploded view: Separate layers vertically (E)',
@@ -2182,12 +2191,6 @@ const en: Record<string, string> = {
 
   // 3D Preview
 
-  // STL Search
-  'stlSearch.findSTL': 'Find STL',
-  'stlSearch.findOnSite': 'Find on {site}',
-  'stlSearch.searchFor': 'Search for {width}×{depth} bin',
-  'stlSearch.searchForSplit': 'Search for split bin generators',
-
   // Shared Export Dialog
   'export.format': 'Format',
   'export.fileName': 'File name',
@@ -2215,6 +2218,7 @@ const en: Record<string, string> = {
   'baseplate.export.bedLoads_one': 'Prints in {count} build-plate load.',
   'baseplate.export.bedLoads_other': 'Prints in {count} build-plate loads.',
   'baseplate.export.enableSplit': 'Split into pieces',
+  'baseplate.export.marginsOnly': 'Download margin strips only',
   'baseplate.export.threeDModel': '3D model',
   'baseplate.export.threeDModelDescription': 'Export a printable baseplate model',
   'baseplate.export.dedupSuccess': 'Baseplate exported ({unique} unique pieces, {total} total)',
@@ -2231,7 +2235,6 @@ const en: Record<string, string> = {
     '{count} bin has a half-unit size or position. To turn off half-grid mode, move it to the stash.',
   'halfBinBlocked.stashMessage_other':
     '{count} bins have a half-unit size or position. To turn off half-grid mode, move them to the stash.',
-  'halfBinBlocked.cancelAriaLabel': 'Cancel and keep half-grid mode enabled',
   'halfBinBlocked.confirm': 'Move to stash and turn off',
   'halfBinBlocked.errorFallback': 'An error occurred while moving bins',
 
@@ -2240,7 +2243,6 @@ const en: Record<string, string> = {
   'gallery.empty': 'No layouts in the gallery yet',
   'gallery.all': 'All',
   'gallery.backToGallery': 'Back to gallery',
-  'gallery.bins': ' bins',
   'gallery.browseAllLayouts': 'Browse all layouts',
   'gallery.card.metadata': '{bins} bins · {size}',
   'gallery.description': 'Description',
@@ -2374,6 +2376,23 @@ const en: Record<string, string> = {
     'A custom shape needs {max} grid units or less on each axis.',
   'binDesigner.shape.section.footprint': 'Footprint',
   'binDesigner.interiorDimensions': 'Inside',
+  'binDesigner.part.divider': 'Divider',
+  'binDesigner.part.wall.front': 'Front wall',
+  'binDesigner.part.wall.back': 'Back wall',
+  'binDesigner.part.wall.left': 'Left wall',
+  'binDesigner.part.wall.right': 'Right wall',
+  'binDesigner.part.wallCutout.front': 'Front wall cutout',
+  'binDesigner.part.wallCutout.back': 'Back wall cutout',
+  'binDesigner.part.wallCutout.left': 'Left wall cutout',
+  'binDesigner.part.wallCutout.right': 'Right wall cutout',
+  'binDesigner.part.wallCutout.interior': 'Divider cutouts',
+  'binDesigner.part.edit': 'Edit',
+  'binDesigner.part.remove': 'Remove',
+  'binDesigner.part.removed': 'Removed: {name}',
+  'binDesigner.features.on': 'On',
+  'binDesigner.features.off': 'Off',
+  'binDesigner.features.add': 'Add {name}',
+  'binDesigner.features.added': 'Added: {name}',
   'binDesigner.interiorDimensionsHint':
     'Floor to wall top, before dividers, scoops and label tabs. The stacking lip rises above it.',
   'binDesigner.downloadJSON': 'Download JSON',
@@ -2419,14 +2438,18 @@ const en: Record<string, string> = {
   'binDesigner.customRows': 'Rows',
   'binDesigner.customMerge': 'Merge',
   'binDesigner.customSplit': 'Split',
-  'binDesigner.customPieceCount': '{count} pieces',
+  'binDesigner.customPieceCount_one': '{count} piece',
+  'binDesigner.customPieceCount_other': '{count} pieces',
   'binDesigner.customFriction': '{count} friction-held',
-  'binDesigner.slotPartialSummary': '{count} pieces, {min}–{max} × {height}mm',
-  'binDesigner.slotPartialCapped': '{count} sizes omitted',
+  'binDesigner.slotPartialSummary_one': '{count} piece, {min}–{max} × {height}mm',
+  'binDesigner.slotPartialSummary_other': '{count} pieces, {min}–{max} × {height}mm',
+  'binDesigner.slotPartialCapped_one': '{count} size omitted',
+  'binDesigner.slotPartialCapped_other': '{count} sizes omitted',
   'binDesigner.dividerShortInterior': 'Middle',
   'binDesigner.dividerShortEdge': 'Edge',
   'binDesigner.slotSpacing': 'Compartment width',
-  'binDesigner.slotCount': '{count} dividers',
+  'binDesigner.slotCount_one': '{count} divider',
+  'binDesigner.slotCount_other': '{count} dividers',
   'binDesigner.slotWallTooThin': 'Wall thickness must be at least {min}mm for slots',
   'binDesigner.dividerHeight': 'Divider height',
   'binDesigner.dividerThickness': 'Divider thickness',
@@ -2647,9 +2670,11 @@ const en: Record<string, string> = {
   'binDesigner.labelTextClearRow': 'Clear label text for {n}',
   'binDesigner.labelTextClearAll': 'Clear all',
   'binDesigner.labelTextTooLong': 'Too long to print at a legible size.',
+  'binDesigner.labelTextTooShort': 'Too short for the smallest text size.',
   'binDesigner.labelTextWidenTabs': 'Widen tabs',
-  'binDesigner.labelTextOverflowCount_one': '{count} label too long to print',
-  'binDesigner.labelTextOverflowCount_other': '{count} labels too long to print',
+  'binDesigner.labelTextDeeperTabs': 'Make tabs {depth}mm deep',
+  'binDesigner.labelTextOverflowCount_one': '{count} label will not print',
+  'binDesigner.labelTextOverflowCount_other': '{count} labels will not print',
   'binDesigner.rowNumberLabel': 'Row {n}',
   'binDesigner.rowEngravedTextAriaLabel': 'Label text for row {n}',
   'binDesigner.labelPlatesOmitted': 'Previewing {shown} of {total} label plates',
@@ -2666,7 +2691,7 @@ const en: Record<string, string> = {
   'binDesigner.textMode.emboss': 'Emboss',
   'binDesigner.textMode.through-cut': 'Through-cut',
   'binDesigner.textMode.flat': 'Flat',
-  'binDesigner.captionStyle.shared': 'Shared look',
+  'binDesigner.captionStyle.shared': 'Finish and position',
   'binDesigner.captionStyle.summary': '{finish}, {position}',
   'binDesigner.textColor': 'Text color',
   'binDesigner.textColor.hidden':
@@ -2918,6 +2943,10 @@ const en: Record<string, string> = {
   'binDesigner.lid.hinge.fitClearanceAria': 'Hinge running clearance per side in millimeters',
   'binDesigner.lid.hinge.fitClearanceHint':
     'Gap around each knuckle, where it turns next to its neighbors. Raise it if the hinge binds, lower it if the lid rattles. It doesn’t change the pin holes.',
+  'binDesigner.lid.mateClearance': 'Lid fit clearance',
+  'binDesigner.lid.mateClearanceAria': 'Lid fit clearance per side in millimeters',
+  'binDesigner.lid.mateClearanceHint':
+    'Extra gap where the lid sits into the bin’s lip. Raise it if the lid needs force or a nudge to close, then reprint only the lid. The outside size stays the same.',
   'binDesigner.lid.slide.placement': 'Channel position',
   'binDesigner.lid.slide.placement.recessed': 'Under the lip',
   'binDesigner.lid.slide.placement.flush': 'At the rim',
@@ -3112,11 +3141,11 @@ const en: Record<string, string> = {
     '{side} rail auto-disabled by a feature conflict (see compatibility notes)',
   'binDesigner.lid.conflictBadgeLabel': 'Conflicts with the click-lock lid',
   'binDesigner.lid.outerDimensions': '{width} × {depth} × {height} mm',
-  'binDesigner.lid.railsCount': 'Rails: {length} mm × {count} walls',
+  'binDesigner.lid.railsCount': 'Rails: {count} × {length} mm',
   'binDesigner.lid.railsTwoAxis':
     'Rails: {longCount} × {longLength} mm + {shortCount} × {shortLength} mm',
-  'binDesigner.lid.railsRange': 'Rails: {count} walls, {min}–{max} mm',
-  'binDesigner.lid.railsNone': 'No rails (walls too short)',
+  'binDesigner.lid.railsRange': 'Rails: {count} × {min}–{max} mm',
+  'binDesigner.lid.railsNone': 'No rails',
   'binDesigner.preview.lidClosed': 'Closed',
   'binDesigner.preview.lidHingeSlider': 'Swing the hinged lid open, in degrees',
   'binDesigner.preview.degreeUnit': '°',
@@ -3449,6 +3478,10 @@ const en: Record<string, string> = {
   'binDesigner.lightweightDisablesFloorPattern':
     'An interior lightweight floor is already open: there is no slab to perforate',
   'binDesigner.floorPatternDisablesLightweight': 'Drainage holes need a slab to perforate',
+  'binDesigner.raisedShapesDisableFloorPattern':
+    'Raised shapes stand on the floor, so it cannot take holes',
+  'binDesigner.floorPatternDisablesRaisedShapes':
+    'Raised shapes need a floor without holes to stand on',
   'binDesigner.tileDisablesLightweight':
     'A base-only bin is just the floor: switch the mode to Underside to lighten it',
   'binDesigner.spacerDisablesInterior': 'A spacer has no floor to hold interior features',
@@ -3685,6 +3718,9 @@ const en: Record<string, string> = {
   'splitMode.defaultTitle': 'Follows the app setting: {mode}.',
   'splitMode.appHint':
     'For a bin larger than your print bed. Along grid lines, each piece keeps whole feet. A bin design can choose for itself.',
+  'splitMode.extendLipColor': 'Extend lip color across split faces',
+  'splitMode.extendLipColorHint':
+    'In a 3MF, the cut faces take the lip color at lip height, so the slicer changes filament once for the lip instead of on every layer.',
   'settings.splitting': 'Splitting',
   'settings.search.keywords.splitting': 'split, cut, pieces, grid lines, oversized, print bed',
   'binDesigner.splitConnectors': 'Alignment connectors',
@@ -3696,14 +3732,6 @@ const en: Record<string, string> = {
   'binDesigner.splitConnectorNozzleNoticeShort': 'Connectors sized for a {nozzle}mm nozzle.',
   'binDesigner.splitAssembled': 'Assembled',
   'binDesigner.splitExploded': 'Exploded',
-  'binDesigner.cutouts.instructions':
-    'Draw rectangles, circles, and custom pen paths as tool-shaped recesses in the solid bin top.',
-  'binDesigner.cutouts.taperBandHint':
-    'Hatched edge: a cutout that reaches the floor is trimmed here so the flared wall stays solid.',
-  'binDesigner.cutouts.taperBandHintShort':
-    'Hatched edge: cutouts that reach the floor are trimmed here.',
-  'binDesigner.cutouts.instructionsWorkspaceHint':
-    'Open the full editor for precise control, rulers, and alignment tools.',
   'binDesigner.cutouts.pointerTool': 'Select',
   'binDesigner.cutouts.addRectangle': 'Rectangle',
   'binDesigner.cutouts.addCircle': 'Circle',
@@ -3726,6 +3754,8 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.clearanceInfo': 'Extra size added so parts drop in',
   'binDesigner.cutouts.chamfer': 'Entry chamfer',
   'binDesigner.cutouts.chamferInfo': 'Beveled rim so parts self-center',
+  'binDesigner.cutouts.cutSize': 'Cuts {wall}',
+  'binDesigner.cutouts.cutSizeRim': 'Cuts {wall}, {rim} at the rim',
   'binDesigner.cutouts.entryProfile': 'Entry edge',
   'binDesigner.cutouts.entryProfile.chamfer': 'Chamfer',
   'binDesigner.cutouts.entryProfile.round': 'Round',
@@ -4105,7 +4135,6 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.arrange.sendBackward': 'Send backward',
   'binDesigner.cutouts.arrange.bringToFront': 'Bring to front',
   'binDesigner.cutouts.arrange.sendToBack': 'Send to back',
-  'binDesigner.cutouts.nSelected': '{count} cutouts selected',
   'binDesigner.cutouts.summary_one': '{count} cutout',
   'binDesigner.cutouts.summary_other': '{count} cutouts',
   'binDesigner.cutouts.paste': 'Paste',
@@ -4155,6 +4184,8 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.library.noRoom': 'The lid has no room for this item.',
   'binDesigner.cutouts.library.meshOnLid':
     'This item has an imprint, and imprints cannot go on a lid.',
+  'binDesigner.cutouts.library.notRaisable':
+    'Raised shapes cannot use one or more shapes in this item.',
   'binDesigner.cutouts.library.overBudget':
     'This item would put the design over its mesh triangle limit.',
   'binDesigner.cutouts.library.newFolder': 'New folder',
@@ -4442,7 +4473,9 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.shortcutSlot': 'Draw slot',
   'binDesigner.cutouts.shortcutPen': 'Draw custom path',
   'binDesigner.cutouts.clearAllConfirmTitle': 'Clear all cutouts',
-  'binDesigner.cutouts.clearAllConfirmMessage':
+  'binDesigner.cutouts.clearAllConfirmMessage_one':
+    'This will remove {count} cutout. You can undo this action.',
+  'binDesigner.cutouts.clearAllConfirmMessage_other':
     'This will remove all {count} cutouts. You can undo this action.',
   'binDesigner.editCutouts': 'Cut editor',
   'binDesigner.editCutoutsSubtitle': 'Draw shapes or scan a real tool',
@@ -4537,6 +4570,12 @@ const en: Record<string, string> = {
     'Add compartments, label tabs, scoops, lids, and cutouts from the panel',
   'binDesigner.quickstart.export': 'Export a print-ready STL or 3MF when it looks right',
   'binDesigner.quickstart.dismiss': 'Got it',
+  'binDesigner.chooser.title': 'What did you come here to make?',
+  'binDesigner.chooser.layout': 'A drawer layout',
+  'binDesigner.chooser.bin': 'A custom bin',
+  'binDesigner.chooser.binHint': 'Dividers, labels, or tool-shaped pockets',
+  'binDesigner.chooser.baseplate': 'A baseplate',
+  'binDesigner.chooser.explore': 'Nothing yet, I want to explore',
   'binDesigner.plannerBridge.message': 'Bin exported! Organizing a whole drawer?',
   'binDesigner.plannerBridge.action': 'Open the layout editor',
   'binDesigner.cutoutDesktopOnly':
@@ -4601,6 +4640,7 @@ const en: Record<string, string> = {
   'binDesigner.type.font.jetbrains-mono-bold': 'JetBrains Mono Bold',
   'binDesigner.type.font.barlow-condensed': 'Barlow Condensed',
   'binDesigner.type.font.poppins': 'Poppins',
+  'binDesigner.type.font.osifont': 'Osifont',
   'binDesigner.type.font.allerta-stencil': 'Allerta Stencil',
   'binDesigner.type.case': 'Case',
   'binDesigner.type.case.as-typed': 'As typed',
@@ -4656,6 +4696,10 @@ const en: Record<string, string> = {
   'binDesigner.type.stemFix.bold': 'Use the bold cut',
   'binDesigner.type.stemFix.tracking': 'Open the spacing',
   'binDesigner.type.stemFix.size': 'Increase the size',
+  'binDesigner.type.stemNoRoom':
+    'This caption fills its space, so larger type does not fit. Shorten it or add space.',
+  'binDesigner.type.stemNoRoomOther':
+    'Another caption fills its space, so larger type would remove it. Shorten it or add space.',
   'binDesigner.walls.text.anchor': 'Wall text position',
   'binDesigner.walls.text.anchorOutside': 'Outside wall text position',
   'binDesigner.walls.text.anchorInside': 'Inside wall text position',
@@ -4673,6 +4717,7 @@ const en: Record<string, string> = {
     'Sits on the largest clear part of the floor, away from dividers, scoops and raised floors.',
   'binDesigner.floor.text.disabled': 'Needs a standard bin with a closed floor.',
   'binDesigner.floor.text.anchor': 'Floor text position',
+  'binDesigner.floor.text.fieldAria': 'Floor text to print',
   'binDesigner.walls.text.heading': 'Wall text',
   'binDesigner.walls.text.placeholder': 'e.g. Cables',
   'binDesigner.walls.text.sideAria': '{side} wall text',
@@ -4744,10 +4789,18 @@ const en: Record<string, string> = {
     'The rail reaches in less than the clearance, so it would not carry the tray.',
   'binDesigner.slideTray.unavailable.railBelowFloor':
     'This bin is too short for the rail drop. Reduce the drop or make the bin taller.',
+  'binDesigner.slideTray.unavailable.rimTooLow':
+    'This bin is too low for rails on its rim. Make the bin taller.',
+  'binDesigner.slideTray.unavailable.wallTapers':
+    'The tapered walls stand in too far at the rails. Reduce the taper.',
   'binDesigner.slideTray.unavailable.binTooShallow':
     'This bin is too shallow for a tray to fit between the rails.',
   'binDesigner.slideTray.unavailable.trayTooSmall':
     'The tray would have no usable interior at this size.',
+  'binDesigner.slideTray.unavailable.trayTooWide':
+    'The tray is wider than the inside of this bin. Reduce the tray width.',
+  'binDesigner.slideTray.unavailable.trayMeetsDivider':
+    'The dividers stand in the way of the tray. Reduce the divider height or the tray width.',
   'binDesigner.wallCutouts': 'Wall cutouts',
   'binDesigner.wallCutouts.span': 'Span',
   'binDesigner.wallCutouts.height': 'Height',
@@ -4780,8 +4833,6 @@ const en: Record<string, string> = {
   'binDesigner.wallCutouts.cornerAuto': 'Auto',
   'binDesigner.wallCutouts.cornerSquare': 'Square',
   'binDesigner.wallCutouts.offset': 'Offset',
-  'binDesigner.wallCutouts.widthUnit.percent': '%',
-  'binDesigner.wallCutouts.widthUnit.mm': 'mm',
   'binDesigner.wallCutouts.densityHint':
     'Many compartments make wall cutouts look like a stack of slats: interior cutouts carry the opening through each divider.',
   'binDesigner.wallCutouts.densityHintShort': 'With many compartments, try Interior walls below.',
@@ -4817,6 +4868,26 @@ const en: Record<string, string> = {
   'binDesigner.interior.standard.description': 'Compartments with walls',
   'binDesigner.interior.bento.title': 'Bento',
   'binDesigner.interior.bento.description': 'Compartments any size, walls where you want them',
+  'binDesigner.raisedShapes.title': 'Raised shapes',
+  'binDesigner.raisedShapes.subtitle': 'Pegs, spines and walls that stand on the floor',
+  'binDesigner.raisedShapes.noFloor':
+    'Raised shapes stand on the floor, and this bin has no closed floor.',
+  'binDesigner.raisedShapes.emptyHint': 'Drag to draw a raised shape',
+  'binDesigner.raisedShapes.height': 'Height',
+  'binDesigner.raisedShapes.heightInfo':
+    'Height above the floor. A shape stops at the top of the bin interior, so a bin above it still sits flat.',
+  'binDesigner.raisedShapes.topRound': 'Top round',
+  'binDesigner.raisedShapes.rootFlare': 'Root flare',
+  'binDesigner.raisedShapes.rootFlareInfo':
+    'Widens the shape where it meets the floor. A flare makes a tall, thin shape stronger.',
+  'binDesigner.raisedShapes.section.root': 'Root',
+  'binDesigner.raisedShapes.full':
+    'A bin holds at most {max} raised shapes. Delete some to add more.',
+  'binDesigner.raisedShapes.clearAllTitle': 'Clear all raised shapes',
+  'binDesigner.raisedShapes.clearAllMessage_one':
+    'This will remove {count} raised shape. You can undo this action.',
+  'binDesigner.raisedShapes.clearAllMessage_other':
+    'This will remove all {count} raised shapes. You can undo this action.',
   'binDesigner.openBentoWorkspace': 'Bento workspace',
   'binDesigner.openBentoWorkspaceSubtitle': 'Drag to draw compartments any size you want',
   'binDesigner.bento.summary_one': '{cols}×{rows} grid · {count} compartment',
@@ -4930,6 +5001,7 @@ const en: Record<string, string> = {
   'binDesigner.columns': 'Columns',
   'binDesigner.compartments': 'compartments',
   'binDesigner.designName': 'Design name',
+  'binDesigner.backToLayout': 'Back to {name}',
   'binDesigner.designs': 'Designs',
   'binDesigner.dismissTouchHints': 'Dismiss touch hints',
   'binDesigner.downloadFormat': 'Download {format}',
@@ -5073,9 +5145,18 @@ const en: Record<string, string> = {
   'binDesigner.extraWallHeightDetail':
     'Raise the outer walls and stacking lip above the bin height, leaving the interior as-is. Adds headroom so tall contents are enclosed and a stacked bin rests on the taller rim. Wall patterns only cover the wall below it: for a taller patterned wall, raise Height instead.',
   'binDesigner.load': 'Load',
+  'binDesigner.addToLayout.button': 'Add to layout',
+  'binDesigner.addToLayout.title': 'Add to "{layout}"',
+  'binDesigner.addToLayout.inLayout': '{count} in "{layout}"',
+  'binDesigner.addToLayout.chooseLayout': 'Choose a layout',
+  'binDesigner.addToLayout.otherLayouts': 'Add to another layout',
+  'binDesigner.addToLayout.show': 'Show in layout',
+  'binDesigner.addToLayout.nameFirst': 'Name the design to add it',
+  'binDesigner.addToLayout.saveAndAdd': 'Save and add',
+  'binDesigner.addToLayout.suggestedName': '{width}×{depth} bin',
+  'binDesigner.addToLayout.failed': 'This design could not go into a layout.',
   'binDesigner.placeInLayout.action': 'Place in layout',
   'binDesigner.placeInLayout.defaultName': 'Custom bin',
-  'binDesigner.placeInLayout.placed': 'Placed "{name}". Drag to reposition.',
   'binDesigner.placeInLayout.staged': '"{name}" added to staging. Drag it onto the grid.',
   'binDesigner.loadingSharedDesign': 'Loading shared design',
   'binDesigner.restoreFailed':
@@ -5131,9 +5212,84 @@ const en: Record<string, string> = {
   'binDesigner.retry': 'Retry',
   'binDesigner.retryLoading': 'Retry loading',
   'binDesigner.revertToWorking': 'Revert',
+  'binDesigner.findCause.start': 'Find the cause',
+  'binDesigner.findCause.startHint': 'Builds the bin again with one feature off at a time',
+  'binDesigner.findCause.running': 'Checking {done} of {total}',
+  'binDesigner.findCause.stop': 'Stop',
+  'binDesigner.findCause.found': 'Cause: {name}',
+  'binDesigner.findCause.pocketNamed': 'Pocket "{name}"',
+  'binDesigner.findCause.turnOff': 'Turn it off',
+  'binDesigner.findCause.hidePocket': 'Hide the pocket',
+  'binDesigner.findCause.builds': 'The bin builds now. Retry to show it.',
+  'binDesigner.findCause.base':
+    'The bin still fails when this check turns off every feature that it can. The cause is in another setting, such as the size, the walls or the dividers.',
+  'binDesigner.findCause.none':
+    'The bin still fails when this check turns off one feature at a time. It builds with all of them off.',
+  'binDesigner.findCause.failed': 'The check could not run.',
+  'binDesigner.findCause.exportFailed': 'The export of this bin failed.',
+  'binDesigner.findCause.exportBuilds': 'The export works now. Download the bin again.',
   'binDesigner.revertedToWorking': 'Reverted to last working configuration',
   'binDesigner.rows': 'Rows',
   'binDesigner.savedDesigns': 'Saved designs',
+
+  // Settings sync: copy the settings of one design to others
+  'binDesigner.settingsSync.title': 'Copy settings to other designs',
+  'binDesigner.settingsSync.titleFrom': 'Copy settings from another design',
+  'binDesigner.settingsSync.toOthers': 'To other designs',
+  'binDesigner.settingsSync.fromAnother': 'From another design',
+  'binDesigner.settingsSync.chooseDesign': 'Choose a design',
+  'binDesigner.settingsSync.pickSource': 'Pick the design to copy from.',
+  'binDesigner.settingsSync.hint':
+    'Want the same settings in your other bins? Copy them to all of them at once.',
+  'binDesigner.settingsSync.action': 'Copy settings',
+  'binDesigner.settingsSync.from': 'Copy from',
+  'binDesigner.settingsSync.to': 'Copy to',
+  'binDesigner.settingsSync.noChange': 'Nothing to change',
+  'binDesigner.settingsSync.skips': 'Skips {setting}: {reason}',
+  'binDesigner.settingsSync.changesWith': 'Changes with {name}',
+  'binDesigner.settingsSync.follows': 'Follows {name}',
+  'binDesigner.settingsSync.addParent': 'Add parent',
+  'binDesigner.settingsSync.noOthers': 'No other bin designs here',
+  'binDesigner.settingsSync.askedGone':
+    'The design to copy from is no longer saved. Close this window and ask again.',
+  'binDesigner.settingsSync.pickDesigns': 'Pick the designs to change.',
+  'binDesigner.settingsSync.keepsVersion': 'Each design keeps its old settings as a version.',
+  'binDesigner.settingsSync.versionName': 'Before copied settings',
+  'binDesigner.settingsSync.failed': 'These designs did not change: {names}',
+  'binDesigner.settingsSync.lateSkips': '{name} did not take every setting. {skips}',
+  'binDesigner.settingsSync.nothing': 'No design changed. They have these settings already.',
+  'binDesigner.settingsSync.evicted_one':
+    '{count} old version was removed to make room for the copies. Pin a version to keep it.',
+  'binDesigner.settingsSync.evicted_other':
+    '{count} old versions were removed to make room for the copies. Pin a version to keep it.',
+  'binDesigner.settingsSync.changes_one': '{count} setting changes',
+  'binDesigner.settingsSync.copyTo_one': 'Copy to {count} design',
+  'binDesigner.settingsSync.copied_one': 'Copied settings to {count} design.',
+  'binDesigner.settingsSync.undone_one': 'Put {count} design back as it was.',
+  'binDesigner.settingsSync.undoKept_one':
+    '{count} design changed after the copy, so it stays as it is. Its old settings are in its versions.',
+  'binDesigner.settingsSync.changes_other': '{count} settings change',
+  'binDesigner.settingsSync.copyTo_other': 'Copy to {count} designs',
+  'binDesigner.settingsSync.copied_other': 'Copied settings to {count} designs.',
+  'binDesigner.settingsSync.undone_other': 'Put {count} designs back as they were.',
+  'binDesigner.settingsSync.undoKept_other':
+    '{count} designs changed after the copy, so they stay as they are. Their old settings are in their versions.',
+  'binDesigner.settingsSync.tickChanged': 'Changed',
+  'binDesigner.settingsSync.tickAll': 'All',
+  'binDesigner.settingsSync.tickNone': 'None',
+  'binDesigner.settingsSync.tickHint': 'Settings that differ from a new bin start ticked.',
+  'binDesigner.settingsSync.footprint': 'Width and depth',
+  'binDesigner.settingsSync.interiorStyle': 'Interior type',
+  'binDesigner.settingsSync.cornerHoles': 'Holes in corners only',
+  'binDesigner.settingsSync.textStyle': 'Text style',
+  'binDesigner.settingsSync.words': 'Labels and engraved text',
+  'binDesigner.settingsSync.changesToo': '“{setting}” would change too. Tick it to copy both.',
+  'binDesigner.settingsSync.needsToo': 'Needs “{setting}”. Tick it to copy both.',
+  'binDesigner.settingsSync.tooShort': 'This bin is too short',
+  'binDesigner.settingsSync.tooNarrow': 'This bin is too narrow',
+  'binDesigner.settingsSync.compartmentsTooSmall': 'The compartments would be too small',
+  'binDesigner.settingsSync.outOfRange': 'Outside the range for this bin',
+  'binDesigner.settingsSync.pocketsOutside': 'The cutouts would not fit in this bin',
 
   // Version history: named, restorable checkpoints for one design
   'binDesigner.versions.title': 'Versions',
@@ -5172,10 +5328,13 @@ const en: Record<string, string> = {
   'binDesigner.versions.branched': 'Created “{name}” from “{version}”.',
   'binDesigner.designs.branchBadge': 'Branch',
   'binDesigner.designs.branchedFrom': 'From “{name}”',
-  'binDesigner.designs.branchCount': '{count} branches',
+  'binDesigner.designs.branchCount_one': '{count} branch',
+  'binDesigner.designs.branchCount_other': '{count} branches',
   'binDesigner.designs.showBranches': 'Show branches',
   'binDesigner.designs.hideBranches': 'Hide branches',
-  'binDesigner.designs.deleteWithBranches':
+  'binDesigner.designs.deleteWithBranches_one':
+    'This design has {count} branch. Deleting it keeps the branch, listed on its own.',
+  'binDesigner.designs.deleteWithBranches_other':
     'This design has {count} branches. Deleting it keeps them, listed on their own.',
 
   // Variants: a design kept in step with another except for values it claims
@@ -5230,9 +5389,10 @@ const en: Record<string, string> = {
   'binDesigner.measure.mode': 'What to measure',
   'binDesigner.measure.modePoints': 'Two points',
   'binDesigner.measure.modeThickness': 'Thickness',
-  'binDesigner.measure.hintFirst':
-    'Click a point on the model. Shift+drag measures without the tool.',
-  'binDesigner.measure.hintSecond': 'Click the second point. Orbit freely in between.',
+  'binDesigner.measure.hintFirst': 'Click a point on the model.',
+  'binDesigner.measure.hintShift': 'Shift+drag measures without the tool.',
+  'binDesigner.measure.hintSecond': 'Click the second point.',
+  'binDesigner.measure.hintOrbit': 'Orbit freely in between.',
   'binDesigner.measure.hintThickness': 'Click a face to measure through to the far side.',
   'binDesigner.measure.distanceValue': '{value} {unit}',
   'binDesigner.measure.thicknessValue': '{value} {unit} thick',
@@ -5291,6 +5451,68 @@ const en: Record<string, string> = {
 
   // Bulk selection / actions
   'binDesigner.select': 'Select',
+  'binDesigner.batchExport.title_one': 'Export {count} design',
+  'binDesigner.batchExport.title_other': 'Export {count} designs',
+  'binDesigner.batchExport.output': 'Files',
+  'binDesigner.batchExport.outputFiles': 'One per design',
+  'binDesigner.batchExport.outputProject': 'One project',
+  'binDesigner.batchExport.threeMfHint':
+    'Lids and dividers go in the same file. Split bins get a folder.',
+  'binDesigner.batchExport.stlHint':
+    'A lid and dividers are extra files, in a folder with their bin.',
+  'binDesigner.batchExport.stepHint': 'The exact shape, to change in a CAD program.',
+  'binDesigner.batchExport.projectHint': 'All parts in one file. Arrange them in your slicer.',
+  'binDesigner.batchExport.colorsHint': 'Only 3MF keeps the colors.',
+  'binDesigner.batchExport.jsonHint':
+    'One file for each design, to edit or share. A slicer cannot open them.',
+  'binDesigner.batchExport.pieces_one': '{count} piece',
+  'binDesigner.batchExport.pieces_other': '{count} pieces',
+  'binDesigner.batchExport.skip.missing': 'This design could not be read',
+  'binDesigner.batchExport.skip.mesh': 'An imported bin has no STEP version',
+  'binDesigner.batchExport.skip.meshPocket': 'A cutout from an STL has no STEP version',
+  'binDesigner.batchExport.skip.compartments': 'The compartments are too small',
+  'binDesigner.batchExport.skip.feet': 'Too narrow for a foot',
+  'binDesigner.batchExport.skip.height': 'Too short for its base',
+  'binDesigner.batchExport.skip.json': 'Only a bin has a design file',
+  'binDesigner.batchExport.rowFailed': 'This design could not be built',
+  'binDesigner.batchExport.estimateSeconds': 'About {time} s, {size} MB',
+  'binDesigner.batchExport.estimateMinutes': 'About {time} min, {size} MB',
+  'binDesigner.batchExport.tooLarge': 'Too much for one export. Select fewer designs.',
+  'binDesigner.batchExport.tooLargeProject':
+    'Too large for one project. Choose one file per design.',
+  'binDesigner.batchExport.tooManyColors':
+    'One project holds up to 16 colors. Choose one file per design.',
+  'binDesigner.batchExport.nothing': 'None of these designs can become {format}.',
+  'binDesigner.batchExport.progress': '{done} of {total}',
+  'binDesigner.batchExport.outcome_one': 'Exported {done} of {count} design',
+  'binDesigner.batchExport.outcome_other': 'Exported {done} of {count} designs',
+  'binDesigner.batchExport.failed': 'The export stopped. Try again, or export fewer bins at once.',
+  'binDesigner.batchExport.oversize': 'Larger than your print bed: {names}',
+  'binDesigner.sizeSet.scope': 'What to export',
+  'binDesigner.sizeSet.one': 'This size',
+  'binDesigner.sizeSet.several': 'Several sizes',
+  'binDesigner.sizeSet.from': 'From',
+  'binDesigner.sizeSet.to': 'To',
+  'binDesigner.sizeSet.step': 'Step',
+  'binDesigner.sizeSet.footprints': 'Width × depth',
+  'binDesigner.sizeSet.cannotBuild': '{size}: cannot be built',
+  'binDesigner.sizeSet.turned':
+    'A turned copy is the same bin, so it starts off. Click a size to change it.',
+  'binDesigner.sizeSet.outputFiles': 'One per size',
+  'binDesigner.sizeSet.none': 'Click a size to add it.',
+  'binDesigner.sizeSet.tooMany':
+    'These ranges make {total} sizes. Narrow one, or take a larger step.',
+  'binDesigner.sizeSet.tooLarge': 'Too much for one export. Choose fewer sizes.',
+  'binDesigner.sizeSet.tooLargeProject': 'Too large for one project. Choose one file per size.',
+  'binDesigner.sizeSet.unbuiltSize': 'This design cannot be built at {sizes}.',
+  'binDesigner.sizeSet.unbuiltRoom': 'A cutout, insert or raised shape does not fit at {sizes}.',
+  'binDesigner.sizeSet.unbuiltSetting': 'A setting of this design does not work at {sizes}.',
+  'binDesigner.sizeSet.cut_one': '{count} bin is cut to fit your print bed.',
+  'binDesigner.sizeSet.cut_other': '{count} bins are cut to fit your print bed.',
+  'binDesigner.sizeSet.exported_one': 'Exported {count} bin',
+  'binDesigner.sizeSet.exported_other': 'Exported {count} bins',
+  'binDesigner.sizeSet.failed_one': '{count} size could not be built: {sizes}',
+  'binDesigner.sizeSet.failed_other': '{count} sizes could not be built: {sizes}',
   'binDesigner.selectDesign': 'Select {name}',
   'binDesigner.bulk.selected_one': '{count} selected',
   'binDesigner.bulk.selected_other': '{count} selected',
@@ -5358,6 +5580,8 @@ const en: Record<string, string> = {
   'baseplate.syncWithLayout': 'Sync with layout',
   'baseplate.editShapeNeedsSync': 'Turn on Sync with layout to edit the shape.',
   'baseplate.padding': 'Padding',
+  'baseplate.halfGridModeTip':
+    'Lets the width and depth step by 0.5 units. The layout uses the same setting, so bins can then take half-unit sizes too.',
   'baseplate.gridPosition': 'Grid position',
   'baseplate.gridPositionDetail':
     "Move the grid inside the drawer shape — for example to sit it against the front-left corner. The plate keeps the shape's outer size; only where the cells land changes.",
@@ -5407,6 +5631,12 @@ const en: Record<string, string> = {
   'baseplate.viewExploded': 'Exploded',
   'baseplate.pieceLabel': 'Piece {label}',
   'baseplate.pieceLabelOverBed': 'Piece {label} (too large for the print bed)',
+  'baseplate.part.grid': 'Grid',
+  'baseplate.part.synced': 'Synced with the layout',
+  'baseplate.part.paddingLeft': 'Left padding',
+  'baseplate.part.paddingRight': 'Right padding',
+  'baseplate.part.paddingFront': 'Front padding',
+  'baseplate.part.paddingBack': 'Back padding',
   'baseplate.splitCustom': 'Custom split',
   'baseplate.splitEditHint': 'Click a line to add or remove a split',
   'baseplate.splitResetAuto': 'Reset to automatic',
@@ -5415,7 +5645,6 @@ const en: Record<string, string> = {
   'baseplate.splitSeamHorizontal': 'Horizontal split at row {position}',
   'baseplate.splitOverBed':
     "{pieces} won't fit the print bed (over by {mm}mm). Export is disabled.",
-  'baseplate.magnetDiameterInfo': '6mm is standard for Gridfinity',
   'baseplate.magnetDepthInfo': '2mm for typical 6\u00d72mm magnets',
   'baseplate.magnetCrushRibs': 'Crush ribs',
   'baseplate.magnetCrushRibsDetail':
@@ -5555,6 +5784,8 @@ const en: Record<string, string> = {
   'baseplate.stackPrint.sampleTitle': 'Stack fit sample',
   'baseplate.stackPrint.sampleDescription':
     'A single stack of two 1×1 plates to fine-tune the air-gap separation before printing a full stack.',
+  'baseplate.stackPrint.warning.snapClipStripped':
+    "Snap clips can't be vertically stacked, so these plates print with no connectors. Turn off Vertical stack to get the clips back, or pick another connector.",
   'baseplate.stackPrint.warning.singlePlate':
     'This baseplate is one plate, so there is nothing to stack. Raise Complete sets to stack copies of it.',
   'baseplate.stackPrint.warning.incompatibleFootprints':
@@ -5578,8 +5809,8 @@ const en: Record<string, string> = {
     'Plates larger than your print bed split into pieces with connectors automatically',
   'baseplate.quickstart.export': 'Export STL, STEP, or 3MF when it fits',
   'baseplate.quickstart.dismiss': 'Got it',
-  'baseplate.plannerBridge.message': 'Baseplate exported! Organizing the whole drawer?',
-  'baseplate.plannerBridge.action': 'Open the layout editor',
+  'baseplate.exportBridge.message': 'Your drawer is ready in the layout editor, at the same size.',
+  'baseplate.exportBridge.action': 'Place bins in this drawer',
   'baseplate.resetView': 'Reset view',
   'baseplate.frontView': 'Front',
   'baseplate.sideView': 'Side',
@@ -5621,6 +5852,12 @@ const en: Record<string, string> = {
   'baseplate.connectorSample.tip4': 'Found the right fit? Set {fitLabel} to that offset.',
   'baseplate.connectorSample.exportComplete': 'Fit sample exported',
   'baseplate.connectorSample.exportFailed': 'Connector fit sample export failed',
+  'baseplate.fitCheck.button': 'Download fit check',
+  'baseplate.fitCheck.dialogTitle': 'Drawer fit check',
+  'baseplate.fitCheck.dialogDescription':
+    'Two thin strips, one cell wide: one as long as the drawer and one as wide. They keep the padding, connectors and split lines of the full baseplate. Print both and lay them in the drawer to check the fit before you print every plate. A tag on each strip shows W for the width or L for the length. When a strip splits, a number counts its pieces from the left or the front. The tag points to the right or the back of the drawer.',
+  'baseplate.fitCheck.exportComplete': 'Fit check exported',
+  'baseplate.fitCheck.exportFailed': 'Fit check export failed',
   'baseplate.cornerRadius': 'Corner radius',
   'baseplate.cornerRadiusDetail':
     'Outer corner radius for fitting in rounded enclosures. Large radii trim or remove the corner sockets they pass through.',
@@ -5629,13 +5866,13 @@ const en: Record<string, string> = {
   'baseplate.cornerRadiusBL': 'Bottom-left',
   'baseplate.cornerRadiusBR': 'Bottom-right',
   'baseplate.cornerRadiusUnlink': 'Per-corner',
-  'baseplate.gridWidth': 'Width',
-  'baseplate.gridDepth': 'Depth',
   'baseplate.filamentColor': 'Filament color',
   'baseplate.loadingEngine': 'Loading engine...',
   'baseplate.computingGeometry': 'Refining...',
   'baseplate.brepFinalizeFailed':
     "Couldn't finalize high-fidelity preview — exported file may differ slightly.",
+  'baseplate.previewWithoutPopOut':
+    "This preview doesn't show the magnet pop-out holes. The export includes them.",
   'baseplate.elapsed': '{seconds}s',
   'baseplate.xray': 'X-ray',
   'baseplate.toggleXray': 'Toggle X-ray (X)',
@@ -5683,8 +5920,10 @@ const en: Record<string, string> = {
   'collab.you': '(you)',
   'collab.owner': 'Owner',
   'collab.cursors.viewing': '{count} viewing',
-  'collab.mobileButton.ariaLabel': '{count} collaborators - tap to see all',
-  'collab.mobileButton.title': '{count} collaborators',
+  'collab.mobileButton.ariaLabel_one': '{count} collaborator - tap to see all',
+  'collab.mobileButton.ariaLabel_other': '{count} collaborators - tap to see all',
+  'collab.mobileButton.title_one': '{count} collaborator',
+  'collab.mobileButton.title_other': '{count} collaborators',
   'collab.participantCount_one': '{count} person',
   'collab.participantCount_other': '{count} people',
   'collab.collaboratorCount_one': '{count} collaborator',
@@ -5938,7 +6177,8 @@ const en: Record<string, string> = {
   // Bin example gallery UI
   'binExamples.gallery.title': 'Community designs',
   'binExamples.gallery.subtitle': 'A showcase of what the bin designer can create',
-  'binExamples.gallery.count': '{count} examples',
+  'binExamples.gallery.count_one': '{count} example',
+  'binExamples.gallery.count_other': '{count} examples',
   'binExamples.gallery.gridLabel': 'Bin example designs',
   'binExamples.gallery.tabs.label': 'Gallery sections',
   'binExamples.gallery.tabs.examples': 'Examples',
@@ -6073,6 +6313,25 @@ const en: Record<string, string> = {
   'community.publish.form.descriptionPlaceholder': 'What is it for? Any print tips?',
   'community.publish.form.descriptionHint':
     'Required. A line about what it holds helps people find and print it.',
+  'community.publish.form.holdsLabel': 'What does it hold? (optional)',
+  'community.publish.form.holdsPlaceholder': 'e.g. M3 screws',
+  'community.publish.form.holdsHint': 'Only used by Write it for me.',
+  'community.publish.form.writeDraft': 'Write it for me',
+  'community.publish.form.writingDraft': 'Writing…',
+  'community.publish.draft.bin': 'A {size} Gridfinity bin ({millimetres}).',
+  'community.publish.draft.binWith': 'A {size} Gridfinity bin ({millimetres}) with {features}.',
+  'community.publish.draft.assembly': 'A {size} Gridfinity Workshop build ({millimetres}).',
+  'community.publish.draft.withHolds': '{facts} Holds: {holds}.',
+  'community.publish.draft.feature.compartments': 'compartments',
+  'community.publish.draft.feature.wallCutouts': 'wall cutouts',
+  'community.publish.draft.feature.scoop': 'a scoop',
+  'community.publish.draft.feature.interiorFillet': 'rounded inside corners',
+  'community.publish.draft.feature.labelTab': 'a label tab',
+  'community.publish.draft.feature.slotted': 'slots for removable dividers',
+  'community.publish.draft.feature.lid': 'a lid',
+  'community.publish.draft.feature.handles': 'handles',
+  'community.publish.draft.feature.customShape': 'a custom outline',
+  'community.publish.draft.feature.wallPattern': 'patterned walls',
   'community.publish.form.categoryLabel': 'Category',
   'community.publish.form.categoryRequired': 'Choose a category.',
   'community.publish.form.wallsSummary': '{thickness} mm walls',
@@ -6200,7 +6459,8 @@ const en: Record<string, string> = {
   'community.gallery.filterPanelLabel': 'Filters',
   'community.gallery.hideFilters': 'Hide filters',
   'community.gallery.backToResults': 'Back to results',
-  'community.gallery.showResults': 'Show {count} designs',
+  'community.gallery.showResults_one': 'Show {count} design',
+  'community.gallery.showResults_other': 'Show {count} designs',
   'community.gallery.viewingSection': 'Viewing',
   'community.gallery.showSection': 'Show',
   'community.gallery.sizeLabel': 'Size',
@@ -6212,7 +6472,8 @@ const en: Record<string, string> = {
   'community.gallery.allDesigns': 'All designs',
   'community.gallery.loadMore': 'Load more',
   'community.gallery.capNotice': 'Showing the {count} newest designs',
-  'community.gallery.countLabel': '{count} designs',
+  'community.gallery.countLabel_one': '{count} design',
+  'community.gallery.countLabel_other': '{count} designs',
   'community.gallery.loading': 'Loading community designs…',
   'community.gallery.empty.title': 'No community designs yet',
   'community.gallery.empty.subtitle':
@@ -6239,11 +6500,6 @@ const en: Record<string, string> = {
   'community.gallery.authorEmpty.subtitle':
     'This creator has no published designs to show right now.',
   'community.gallery.showAllDesigns': 'Show all designs',
-  'community.gallery.fitsGapBanner': 'Showing bins that fit your {width}×{depth} gap',
-  'community.gallery.clearFitsGap': 'Clear gap filter',
-  'community.gallery.fitsGapEmpty.title': 'Nothing fits your {width}×{depth} gap yet',
-  'community.gallery.fitsGapEmpty.subtitle':
-    'Try selecting a larger gap, or clear the gap filter to browse everything.',
   'community.gallery.clearFeaturedFilter': 'Clear the Featured filter',
   'community.gallery.sort.bestFit': 'Best fit',
   'community.gallery.widthLabel': 'Width (grid units)',
@@ -6265,7 +6521,8 @@ const en: Record<string, string> = {
   'community.shelves.scrollForward': 'Scroll {shelf} forward',
   'community.authorFilterAria': 'See all designs by {author}',
   'community.card.byAuthor': 'by {author}',
-  'community.card.likesLabel': '{count} likes',
+  'community.card.likesLabel_one': '{count} like',
+  'community.card.likesLabel_other': '{count} likes',
   'community.card.remixesLabel': '{count} published remixes',
   'community.card.printsLabel': 'Printed by {count} people',
   'community.card.remixBadge': 'Remix',
@@ -6281,7 +6538,8 @@ const en: Record<string, string> = {
   'community.mine.cardHiddenAria': '{name} (hidden from the gallery)',
   'community.mine.stats.opens': 'Opens',
   'community.mine.stats.views': 'Views',
-  'community.mine.printsLabel': '{count} prints',
+  'community.mine.printsLabel_one': '{count} print',
+  'community.mine.printsLabel_other': '{count} prints',
   'community.mine.edit': 'Edit',
   'community.mine.editAria': 'Edit {name}',
   'community.mine.unpublish': 'Unpublish',
@@ -6332,18 +6590,12 @@ const en: Record<string, string> = {
   'community.detail.editOriginalMissing':
     'No local copy of this design was found on this device. Creating a new design from the published version instead.',
   'community.detail.editOriginalFailed': "Couldn't open the original design.",
-  'community.detail.placeInLayout': 'Place in layout',
-  'community.detail.openInDesigner': 'Open in designer',
-  'community.detail.placedInLayout': 'Placed in your layout.',
-  'community.detail.placeNoFit': "This design doesn't fit the selected gap.",
-  'community.detail.placeFailed': "Couldn't place this design in the layout.",
-  'community.detail.placeFailedCopySaved':
-    "Couldn't place this design, but a copy was saved to your library.",
   'community.detail.report': 'Report',
   'community.detail.moreActions': 'More actions',
   'community.detail.similarTitle': 'Similar designs',
   'community.detail.similarItemAria': '{name} by {author}',
-  'community.detail.buildsOnThis': '{count} designs build on this',
+  'community.detail.buildsOnThis_one': '{count} design builds on this',
+  'community.detail.buildsOnThis_other': '{count} designs build on this',
   'community.detail.buildsOnEmpty': 'The designs that build on this are not in the loaded gallery.',
   'community.detail.hidden.explanation':
     'This design was hidden after reports and is no longer publicly visible.',
@@ -6550,13 +6802,6 @@ const en: Record<string, string> = {
   'community.featured.reason.versatile': 'Useful for lots of things',
   'community.featured.reason.beginnerFriendly': 'A good first print',
 
-  // Gap-fit verdict on the detail view, for the "find bins that fit" flow.
-  'community.gapFit.fits': 'Fits the gap you picked',
-  'community.gapFit.fitsRotated': 'Fits the gap you picked, turned sideways',
-  'community.gapFit.tooLarge': 'Too big for the gap you picked',
-  'community.gapFit.tooTall': 'Too tall for the space above that layer',
-  'community.gapFit.scaleMismatch': 'Built for a different grid size than your layout',
-
   // Post-remix continuation banner (bin designer)
   'binDesigner.remixBanner.text':
     'Remixing {name} by {author}. Publish your version when it is ready.',
@@ -6588,7 +6833,7 @@ const en: Record<string, string> = {
   'designLinking.inspector.designDeleted': 'Design deleted',
   'designLinking.inspector.editDesign': 'Edit design',
   'designLinking.inspector.unlink': 'Unlink',
-  'designLinking.inspector.createDesign': 'Create',
+  'designLinking.inspector.designThisBin': 'Design this bin',
   'designLinking.inspector.linkExisting': 'Link',
   'designLinking.inspector.linkExistingTooltip': 'Link to an existing saved design',
   'designLinking.inspector.clickToEdit': 'Click to open in designer',
@@ -6621,16 +6866,6 @@ const en: Record<string, string> = {
   'designLinking.linkDialog.noResults': 'No designs match your search',
   'designLinking.linkDialog.rotated': 'Placed rotated 90°',
   'designLinking.linkDialog.loading': 'Loading designs...',
-
-  // Create design dialog
-  'designLinking.createDialog.title': 'Create design from bin',
-  'designLinking.createDialog.nameLabel': 'Design name',
-  'designLinking.createDialog.namePlaceholder': 'Enter design name',
-  'designLinking.createDialog.useLabel': 'Use bin label',
-  'designLinking.createDialog.dimensions': 'Dimensions: {width}×{depth}×{height}',
-  'designLinking.createDialog.create': 'Create & open designer',
-  'designLinking.createDialog.useLabelTooltip': 'Use "{label}"',
-  'designLinking.createDialog.gridUnits': '{dimensions} grid units',
 
   // Sync dialog
   'designLinking.syncDialog.title': 'Sync dimensions',
@@ -6670,10 +6905,16 @@ const en: Record<string, string> = {
   'designLinking.toast.unknownDesign': 'Unknown design',
   'designLinking.toast.exported': 'Exported "{name}"',
   'designLinking.toast.exportFailed': 'Failed to export bin design',
+  'designLinking.toast.exportTooSmall':
+    "Not exported: the compartments are too small at this layout's grid unit",
+  'designLinking.toast.exportTooNarrow':
+    "Not exported: the bin is too narrow for a foot at this layout's grid unit",
+  'designLinking.toast.exportTooShort':
+    "Not exported: the bin is too short for its base at this layout's height unit",
   'designLinking.toast.deleted': 'Deleted "{name}"',
   'designLinking.toast.deleteFailed': 'Failed to delete bin design',
-  'designLinking.toast.autoSynced_one': 'Auto-synced {count} bin from design',
-  'designLinking.toast.autoSynced_other': 'Auto-synced {count} bins from design',
+  'designLinking.toast.updatedFrom_one': 'Updated {count} bin from "{name}"',
+  'designLinking.toast.updatedFrom_other': 'Updated {count} bins from "{name}"',
   'designLinking.toast.designUpdated': 'Updated design "{name}"',
   'designLinking.toast.designUpdateFailed': 'Failed to update linked design',
   'designLinking.toast.resizePastSizeLimit':
@@ -6690,6 +6931,10 @@ const en: Record<string, string> = {
     '{count} bin kept its old size because there was no room',
   'designLinking.toast.refusedNoRoom_other':
     '{count} bins kept their old size because there was no room',
+  'designLinking.toast.refusedShape_one':
+    '{count} bin kept its old shape because there was no room',
+  'designLinking.toast.refusedShape_other':
+    '{count} bins kept their old shape because there was no room',
 
   // Blocked resize dialog
   'designLinking.blockedResize.title': 'Design not updated',
@@ -6744,7 +6989,8 @@ const en: Record<string, string> = {
     'A merged bin can be at most {max} grid units on a side. Merge a smaller group.',
   'designLinking.bento.blocked.footprintTooLarge':
     'A merged bin can be at most {max} square grid units in all. Merge a smaller group.',
-  'designLinking.bento.toast.created': 'Bento created with {count} compartments.',
+  'designLinking.bento.toast.created_one': 'Bento created with {count} compartment.',
+  'designLinking.bento.toast.created_other': 'Bento created with {count} compartments.',
   'designLinking.bento.toast.replaceFailed':
     'Bento created, but it would not fit where those bins were, so they were left in place.',
   'designLinking.bento.toast.tooManyItems':
@@ -6752,6 +6998,22 @@ const en: Record<string, string> = {
   'designLinking.bento.toast.saveFailed': 'Could not save the bento.',
 
   // Designer-updated dialog (shown when bin resize pushes to open designer)
+  'designLinking.tray.tab': 'Designs',
+  'designLinking.tray.stripLabel': 'Stash and designs',
+  'designLinking.tray.openHint': 'Show your saved designs below the grid',
+  'designLinking.tray.place': 'Place "{name}"',
+  'designLinking.tray.more': 'More for "{name}"',
+  'designLinking.tray.openInDesigner': 'Open in designer',
+  'designLinking.tray.size': '{width}×{depth}×{height}u',
+  'designLinking.tray.tooBig': 'Larger than the drawer',
+  'designLinking.tray.inLayout_one': '{count} in this layout',
+  'designLinking.tray.inLayout_other': '{count} in this layout',
+  'designLinking.tray.empty': 'Design a custom bin and it shows up here.',
+  'designLinking.tray.noMatch': 'No design matches "{query}".',
+  'designLinking.tray.loadFailed': 'Your designs could not load.',
+  'designLinking.tray.browseCommunity': 'Browse community designs',
+  'designLinking.tray.newDesignHint': 'Drag over empty cells to size the new bin. Esc cancels.',
+  'designLinking.tray.noRoom': 'No free spot for "{name}" on this layer.',
   'designLinking.designerUpdated.title': 'Designer updated',
   'designLinking.designerUpdated.description':
     'The dimensions of "{name}" in the designer have been updated to match the bin resize. You can review the changes in the designer.',
@@ -7122,7 +7384,7 @@ const en: Record<string, string> = {
   'binDesigner.compartmentEditor.labelsEditInPanel':
     'Click a compartment, then type its text in Label tabs.',
   'binDesigner.compartmentEditor.enableLabelTabs': 'Enable label tabs',
-  'binDesigner.compartmentEditor.sizeReadout': 'Compartment ≈ {width} × {depth} mm',
+  'binDesigner.compartmentEditor.sizeReadout': 'Compartment ≈ {size}',
   'binDesigner.compartmentEditor.setBySize': 'Set by size',
   'binDesigner.compartmentEditor.smallestOpening': 'Smallest opening (mm)',
   'binDesigner.compartmentEditor.openingWidth': 'Width (mm)',
@@ -7130,6 +7392,44 @@ const en: Record<string, string> = {
   'binDesigner.compartmentEditor.tileEvenlyNote':
     'Rounds up to tile the bin evenly · edge compartments are wider',
   'binDesigner.compartmentEditor.maxGridReached': 'Max {max} per side',
+  'binDesigner.exactSizes.title': 'Exact sizes',
+  'binDesigner.exactSizes.hint': 'Inside sizes in mm, from the front left.',
+  'binDesigner.exactSizes.hintDetail':
+    'Type the width of a column or the depth of a row. The one marked Rest takes the space that is left. A divider can leave the grid, and the bin then moves to Bento.',
+  'binDesigner.exactSizes.columnWidths': 'Column widths',
+  'binDesigner.exactSizes.rowDepths': 'Row depths',
+  'binDesigner.exactSizes.columnField': 'Column {n} width (mm)',
+  'binDesigner.exactSizes.rowField': 'Row {n} depth (mm)',
+  'binDesigner.exactSizes.rest': 'Rest',
+  'binDesigner.exactSizes.columnTakesRest': 'Column {n} takes the rest',
+  'binDesigner.exactSizes.rowTakesRest': 'Row {n} takes the rest',
+  'binDesigner.exactSizes.addColumn': 'Add column',
+  'binDesigner.exactSizes.addRow': 'Add row',
+  'binDesigner.exactSizes.removeColumn': 'Remove column {n}',
+  'binDesigner.exactSizes.removeRow': 'Remove row {n}',
+  'binDesigner.exactSizes.tooLarge': 'Too large. This size can be at most {max} mm.',
+  'binDesigner.exactSizes.tooSmall': 'A compartment is at least {min} mm.',
+  'binDesigner.exactSizes.noRoom': 'No room for another compartment of {min} mm.',
+  'binDesigner.exactSizes.gridLimit':
+    'These sizes are too uneven for this bin. Use fewer or larger compartments.',
+  'binDesigner.exactSizes.labelTabs':
+    'Label tabs need even rows. Turn off label tabs to set exact depths.',
+  'binDesigner.exactSizes.spanCaptions':
+    'Full-width labels need even rows. Clear their text to set exact depths.',
+  'binDesigner.exactSizes.tapered':
+    'Tapered walls give a compartment no single size. Use straight walls.',
+  'binDesigner.exactSizes.noInside': 'This base has no inside to divide.',
+  'binDesigner.exactSizes.notColumns':
+    'Merged or tilted compartments have no single column and row sizes.',
+  'binDesigner.exactSizes.widthLocked':
+    "The width can't change here. It needs a compartment beside it with the same depth.",
+  'binDesigner.exactSizes.depthLocked':
+    "The depth can't change here. It needs a compartment in front of or behind it with the same width.",
+  'binDesigner.exactSizes.widthHeld':
+    "The width can't change here. A divider next to it was moved or tilted, or there is no room left.",
+  'binDesigner.exactSizes.depthHeld':
+    "The depth can't change here. A divider next to it was moved or tilted, or there is no room left.",
+  'binDesigner.exactSizes.notBuilt': 'The dividers cannot stand at these sizes.',
 
   // Handles aria-labels
   'binDesigner.handles.cornerRadiusAria': 'Handle corner radius',
@@ -7182,9 +7482,11 @@ const en: Record<string, string> = {
   'layouts.announce.fallbackName': 'layout',
   'layouts.announce.deleted': '{name} deleted',
   'layouts.announce.fallbackNameCapitalized': 'Layout',
-  'layouts.announce.dialogOpened': 'Layouts dialog opened. {count} layouts available.',
+  'layouts.announce.dialogOpened_one': 'Layouts dialog opened. {count} layout available.',
+  'layouts.announce.dialogOpened_other': 'Layouts dialog opened. {count} layouts available.',
   'layouts.announce.imported': 'Imported {name}',
-  'layouts.announce.importedCount': 'Imported {count} layouts',
+  'layouts.announce.importedCount_one': 'Imported {count} layout',
+  'layouts.announce.importedCount_other': 'Imported {count} layouts',
 
   // Category color palette
   'colors.category.coral': 'Coral',
@@ -7217,6 +7519,37 @@ const en: Record<string, string> = {
   'colors.filament.orange': 'Orange',
   'colors.filament.purple': 'Purple',
 
+  'previewCut.title': 'Cut view',
+  'previewCut.tooltip': 'Cut view ({key})',
+  'previewCut.direction': 'Cut direction',
+  'previewCut.position': 'Position',
+  'previewCut.center': 'Center',
+  'previewCut.otherHalf': 'Show other half',
+  'previewCut.turnOff': 'Turn off',
+
+  // The bars over a 3D preview
+  'previewBar.viewTools': 'View controls',
+  'previewBar.tools': '3D tools',
+  'previewBar.views': 'Views',
+  'previewBar.corner': 'Corner',
+  'previewBar.display': 'Display',
+  'previewBar.look': 'How the model is drawn',
+  'previewBar.solid': 'Solid',
+  'previewBar.lines': 'Lines',
+  'previewBar.compartmentSizes': 'Compartment sizes',
+  'previewBar.takeApart': 'Take apart',
+  'previewBar.pieces': 'Pieces',
+  'previewBar.together': 'Together',
+  'previewBar.apart': 'Apart',
+  'previewBar.hide': 'Hide',
+  'previewBar.show': 'Show',
+  'previewBar.viewOnly': 'Only changes the view, not your print files.',
+  'previewBar.estimate': 'About {time} to print · {weight} g',
+  'previewBar.estimateWithoutLid': 'About {time} to print · {weight} g, without the lid',
+  'previewBar.resetView': 'Reset view',
+  'previewBar.recolor': 'Recolor',
+  'previewBar.swapTwo': 'Swap two colors',
+
   // 3D preview background (bin designer and baseplate)
   'previewBackground.title': 'Background',
   'previewBackground.options': 'Background colors',
@@ -7245,6 +7578,7 @@ const en: Record<string, string> = {
   'cloudShare.error.offlineShare': "You're offline. Connect to the internet to share.",
   'cloudShare.error.offlineUpdate': "You're offline. Connect to the internet to update.",
   'cloudShare.error.offlineDelete': "You're offline. Connect to the internet to delete.",
+  'cloudShare.error.unsavedPreview': 'Save this layout to My Layouts, then share it.',
   'cloudShare.error.noExistingShare': 'No existing share to update.',
   'cloudShare.error.shareWasDeleted': 'Share was deleted. Create a new share instead.',
   'cloudShare.error.unableToUpdate': 'Unable to update share. Create a new share instead.',
@@ -7433,7 +7767,7 @@ const en: Record<string, string> = {
     'A grid is 0.5 to 50 units on each side, in whole or half units, for example /plan 6x4.',
   'askAi.command.check': 'Run the checks of this tool and explain what they find',
   'askAi.command.arrange': 'Pack and line up the pockets, and find the smallest bin',
-  'askAi.command.smooth': 'Clean up traced outlines, never tighter than they are',
+  'askAi.command.smooth': 'Clean up traced outlines. A pocket never gets tighter.',
   'askAi.command.checkFailed':
     'The checks could not run. Make sure that you are online, then try /check again.',
   'askAi.command.checkNothing':
@@ -7499,6 +7833,10 @@ const en: Record<string, string> = {
   'askAi.rest.ownBack': 'You can ask again at {time}.',
   'askAi.rest.docs': 'Search the docs',
   'askAi.rest.supporters': 'Supporters pay for Ask AI.',
+  'askAi.costLine':
+    'One person builds this tool. Ask AI runs on a fixed monthly budget that supporters on Ko-fi pay for.',
+  'askAi.applyThanks':
+    'Glad that worked. One person builds this tool, and supporters on Ko-fi pay for Ask AI.',
   'askAi.thinking': 'Thinking…',
   'askAi.working': 'Working on it…',
   'askAi.steps': 'Steps',
@@ -7528,7 +7866,7 @@ const en: Record<string, string> = {
   'askAi.notice.truncated': 'The answer stopped before its end. Ask again for a shorter answer.',
   'askAi.notice.unfinished':
     'Ask AI stopped before it wrote an answer. Ask for one change at a time.',
-  'askAi.notice.resting': 'Ask AI reached its limit for today.',
+  'askAi.notice.resting': "Ask AI used today's share of its monthly budget.",
   'askAi.notice.dailyLimit': 'You reached your limit of questions for today.',
   'askAi.notice.rateLimited':
     'You asked many questions in the last hour. Wait a few minutes, then ask again.',
@@ -7569,6 +7907,7 @@ const en: Record<string, string> = {
   'askAi.step.splitPlate': 'Splitting a baseplate',
   'askAi.step.splitGrid': 'Splitting a {width} × {depth} baseplate',
   'askAi.step.binSizes': 'Looking up bin sizes',
+  'askAi.step.printerBeds': 'Looking up print bed sizes',
   'askAi.step.printEstimate': 'Estimating a print',
   'askAi.step.useTool': 'Using a tool',
   'askAi.step.listLayouts': 'Listing your layouts',
@@ -7578,14 +7917,22 @@ const en: Record<string, string> = {
   'askAi.step.readDesign': 'Reading your design',
   'askAi.step.readBaseplate': 'Reading your baseplate settings',
   'askAi.step.readCutouts': 'Reading the pockets of your design',
+  'askAi.step.findBuildCause': 'Finding what breaks the build',
+  'askAi.step.seePreview': 'Looking at the preview',
+  'askAi.step.seeLayout': 'Looking at the layout',
   'askAi.step.readPhotoOutlines': 'Tracing the tools in your photo',
   'askAi.step.proposeChanges': 'Preparing changes to your layout',
   'askAi.step.proposeBaseplateChanges': 'Preparing changes to your baseplate',
   'askAi.step.proposeAppearanceChanges': 'Preparing changes to the appearance',
   'askAi.step.proposeDesignChanges': 'Preparing changes to your design',
   'askAi.step.proposeCutoutChanges': 'Preparing changes to your pockets',
+  'askAi.step.renameItem': 'Preparing a new name',
+  'askAi.step.manageItem': 'Preparing your saved items',
   'askAi.step.notShared': 'Not shared',
   'askAi.step.notApplied': 'Not applied',
+  'askAi.step.openExport': 'Preparing the export',
+  'askAi.step.openCopySettings': 'Preparing the copy',
+  'askAi.step.notOpened': 'Not opened',
   'askAi.read.layouts': 'Your saved layouts ({count})',
   'askAi.read.layout': 'Your layout “{name}”',
   'askAi.read.noLayout': 'A layout that you do not have',
@@ -7598,6 +7945,11 @@ const en: Record<string, string> = {
   'askAi.read.noBaseplate': 'No open layout',
   'askAi.read.cutouts': 'Pockets of “{name}”',
   'askAi.read.noCutouts': 'No pockets to read',
+  'askAi.read.buildCause': 'What breaks “{name}”',
+  'askAi.read.noPreview': 'No picture of the 3D preview',
+  'askAi.read.previewPicture': 'A picture of the 3D preview of “{name}”',
+  'askAi.read.layoutPicture': 'A picture of the layout “{name}”',
+  'askAi.read.noLayoutPicture': 'No picture of the layout',
   'askAi.read.unknown': 'Your data',
   'askAi.request.loading': 'Reading your data in this browser…',
   'askAi.request.readTitle': 'Ask AI wants to read your saved data',
@@ -7630,8 +7982,15 @@ const en: Record<string, string> = {
   'askAi.change.title': 'Proposed change',
   'askAi.change.apply': 'Apply',
   'askAi.change.dontApply': "Don't apply",
+  'askAi.change.makeNew': 'Make a new design',
+  'askAi.change.changeOpen': 'Change this design',
+  'askAi.change.intoOpen':
+    'Or change “{name}”: it takes these settings and pockets in place of its own.',
+  'askAi.change.intoPlanTitle': 'Placed bins linked to “{name}”',
   'askAi.change.undoNote': 'One Undo reverts all of it.',
   'askAi.change.firstTime': 'Nothing changes until you press Apply. One Undo reverts it.',
+  'askAi.change.firstTimeChoose':
+    'Nothing changes until you press one of the two buttons. One Undo reverts it.',
   'askAi.change.legendNew': 'New',
   'askAi.change.legendChanged': 'Changed',
   'askAi.change.legendKept': 'Already there',
@@ -7655,6 +8014,77 @@ const en: Record<string, string> = {
   'askAi.appearance.newLayoutsOnly':
     'New layouts start from these defaults. The open layout stays as it is.',
   'askAi.appearance.squareBed': 'Same as width',
+  'askAi.rename.title': 'Rename to “{name}”',
+  'askAi.rename.titleSeveral_one': 'Rename {count} item',
+  'askAi.rename.titleSeveral_other': 'Rename {count} items',
+  'askAi.export.titleDesign': 'Export {name}',
+  'askAi.export.titlePlates': 'Export the label plates of {name}',
+  'askAi.export.titleUnknown': 'Export the open design',
+  'askAi.export.titleSizes': 'Export {name} at several sizes',
+  'askAi.export.sizeBins': 'Bins',
+  'askAi.export.range': '{from} to {to}, step {step}',
+  'askAi.export.leftOut': 'Left out',
+  'askAi.copySettings.title': 'Copy settings from {name}',
+  'askAi.copySettings.open': 'Open the copy window',
+  'askAi.copySettings.designerOnly':
+    'The copy window is in the bin designer. Switch to {tool} to open it.',
+  'askAi.copySettings.unavailable': 'This browser could not prepare the copy.',
+  'askAi.copySettings.settings': 'Settings',
+  'askAi.copySettings.note':
+    'Nothing changes until you press Copy in the window. Each design that changes keeps its old settings as a version.',
+  'askAi.copySettings.skips_one': "{count} design can't take every setting. The window says why.",
+  'askAi.copySettings.skips_other':
+    "{count} designs can't take every setting. The window says why.",
+  'askAi.export.pieces': 'Pieces',
+  'askAi.export.whole': 'One piece',
+  'askAi.export.note': 'Nothing downloads until you press a Download button in the export window.',
+  'askAi.export.unavailable': 'This browser could not prepare the export.',
+  'askAi.export.open': 'Open the export window',
+  'askAi.export.designerOnly':
+    'The export window is in the bin designer. Switch to {tool} to open it.',
+  'askAi.export.titleLayout': 'Export the layout “{name}”',
+  'askAi.export.titleBaseplate': 'Export the baseplate of “{name}”',
+  'askAi.export.bins': 'Bins with a design',
+  'askAi.export.notLinked': 'Bins without a design',
+  'askAi.export.stacked': 'Stacked, one file for each tower',
+  'askAi.export.layoutOnly':
+    'The export window of the layout is in the layout editor. Switch to {tool} to open it.',
+  'askAi.export.baseplateOnly':
+    'The export window of the baseplate is on the baseplate page. Switch to {tool} to open it.',
+  'askAi.export.unbuildable_one': '{count} size cannot be built from this design.',
+  'askAi.export.unbuildable_other': '{count} sizes cannot be built from this design.',
+  'askAi.items.newTitle': 'New layout “{name}”',
+  'askAi.items.copyTitle': 'Make a copy of “{name}”',
+  'askAi.items.openTitle': 'Open “{name}”',
+  'askAi.items.plateTitle': 'Use the baseplate “{name}”',
+  'askAi.items.copyName': 'Name of the copy',
+  'askAi.items.forLayout': 'For the layout',
+  'askAi.items.newNote': 'The app saves what is open, then opens the new layout.',
+  'askAi.items.openNote': 'The app saves what is open, then opens this item.',
+  'askAi.items.closesNote':
+    'The open plan or shared layout is not in your library, so the app closes it without saving it.',
+  'askAi.items.copyNote': 'The copy goes into your library. What is open stays open.',
+  'askAi.items.sharedNote':
+    'Another layout uses this baseplate, so this layout gets a copy of its own.',
+  'askAi.delete.title': 'Delete “{name}”',
+  'askAi.delete.titleSeveral_one': 'Delete {count} item',
+  'askAi.delete.titleSeveral_other': 'Delete {count} items',
+  'askAi.delete.changed': 'Changed {date}',
+  'askAi.delete.note':
+    'To put back what you delete, click Undo on this card. Undo ends when you close or reload the app.',
+  'askAi.delete.notDeleted': 'Not deleted: {names}',
+  'askAi.delete.partial_one': 'Deleted {done} of {count} item',
+  'askAi.delete.partial_other': 'Deleted {done} of {count} items',
+  'askAi.delete.undoFailed': 'Could not put everything back. Try Undo again.',
+  'askAi.rename.kind': 'Item',
+  'askAi.rename.layout': 'Layout',
+  'askAi.rename.design': 'Bin design',
+  'askAi.rename.from': 'Old name',
+  'askAi.rename.to': 'New name',
+  'askAi.rename.undoFailed': 'Could not restore the old name. Try Undo again.',
+  'askAi.rename.partial_one': 'Renamed {done} of {count} item',
+  'askAi.rename.partial_other': 'Renamed {done} of {count} items',
+  'askAi.rename.notRenamed': 'Not renamed: {names}',
   'askAi.change.previewingLayout': 'The grid shows these changes until you choose.',
   'askAi.change.previewingLayers':
     'The grid shows these changes one layer at a time. Switch layers to see them all.',
@@ -7667,6 +8097,7 @@ const en: Record<string, string> = {
   'askAi.change.building': 'The bin designer builds the preview.',
   'askAi.change.buildFailed': 'The preview did not build: {reason}',
   'askAi.change.newDesign': 'New design: “{name}”',
+  'askAi.change.copyDesign': 'Copy “{name}” of “{source}”',
   'askAi.change.previewingPockets':
     'The bin designer shows the change, and the cutout editor marks the pockets as ghosts.',
   'askAi.change.findingsTitle': 'Checks of the changed design',
@@ -7690,6 +8121,17 @@ const en: Record<string, string> = {
   'askAi.finding.binsInStash': 'Bins in the stash',
   'askAi.finding.binsOverBed': 'Bins larger than the print bed',
   'askAi.finding.binsSplitForBed': 'Bins print in pieces',
+  'askAi.finding.binSlantMismatch': 'Slant leans over a bin with another slant or none',
+  'askAi.finding.binSlantPastDrawer': 'Slant leans past the drawer',
+  'askAi.finding.binSlantUnsupported': 'Slanted row has no end support',
+  'askAi.finding.binBaseUnsupported': 'Part of the base unsupported',
+  'askAi.finding.binDesignDeleted': 'Linked design deleted',
+  'askAi.finding.binDesignSizeMismatch': 'Bin size differs from its design',
+  'askAi.finding.binDesignEdgeMismatch': 'Half-unit foot on the other edge',
+  'askAi.finding.gridOverDrawer': 'Grid larger than the drawer',
+  'askAi.finding.binOverCeiling': 'Bin stands above the drawer',
+  'askAi.finding.binHeightNonStandard': 'Height does not stack with standard bins',
+  'askAi.finding.binSlantSteep': 'Slant too steep to print',
   'askAi.finding.sizeOutOfRange': 'Setting out of range',
   'askAi.finding.featureUnavailable': 'Feature not allowed',
   'askAi.finding.lidIssue': 'Lid problem',
@@ -7697,6 +8139,11 @@ const en: Record<string, string> = {
   'askAi.finding.partOverBed': 'Larger than the print bed',
   'askAi.finding.pieceOverBed': 'Piece larger than the print bed',
   'askAi.finding.plateOverDrawer': 'Plate larger than the drawer',
+  'askAi.finding.paddingIgnored': 'Padding ignored',
+  'askAi.finding.stackPrintBlocked': 'Vertical stack problem',
+  'askAi.finding.snapClipTooThin': 'Plate too thin for clips',
+  'askAi.finding.seamsWithoutConnector': 'Seam without a key or clip',
+  'askAi.finding.mountMagnetsTooDeep': 'Underside magnets do not fit',
   'askAi.finding.pocketsMeet': 'Pockets meet',
   'askAi.finding.pocketThinWall': 'Thin wall',
   'askAi.finding.pocketInWall': 'Thin bin wall',
@@ -7705,6 +8152,7 @@ const en: Record<string, string> = {
   'askAi.finding.pocketThinIsland': 'Thin islands',
   'askAi.finding.pocketOffFloor': 'Pocket past the floor',
   'askAi.finding.pocketCutShort': 'Pocket cut short',
+  'askAi.finding.pocketSocketSkipped': 'Label socket skipped',
   'askAi.finding.pocketsUnchecked': 'Pockets not checked',
   'askAi.finding.pocketsTooMany': 'Too many pockets to check',
   'askAi.finding.pocketsTooClose': 'Pockets too close',
@@ -7716,6 +8164,9 @@ const en: Record<string, string> = {
   'askAi.pockets.smallestBin': 'Smallest bin: {width} × {depth} units',
   'askAi.pockets.remove': 'Remove the {pocket}, {place}',
   'askAi.pockets.change': 'Change the {pocket}, {place}',
+  'askAi.raised.add': 'Add a raised shape: {pocket}, {place}',
+  'askAi.raised.remove': 'Remove a raised shape: {pocket}, {place}',
+  'askAi.raised.change': 'Change a raised shape: {pocket}, {place}',
   'askAi.pockets.named': '{shape} “{label}”',
   'askAi.pockets.place': '{width} × {depth} mm at x {x}, y {y}',
   'askAi.pockets.field': '{field}: {from} → {to}',
@@ -7766,6 +8217,7 @@ const en: Record<string, string> = {
   'askAi.change.addLayer': 'Add a layer',
   'askAi.change.setGridSize': 'Resize the grid to {width} × {depth}',
   'askAi.change.setGridShift': 'Shift the grid to {x} × {y} mm',
+  'askAi.change.setPrintBed': 'Set the print bed to {width} × {depth} mm',
   'askAi.change.group.size': '{width} × {depth} × {height}u',
   'askAi.change.group.repeated': '{name} × {count}',
   'askAi.change.group.categories_one': '{count} category',
@@ -7784,6 +8236,10 @@ const en: Record<string, string> = {
   'askAi.change.group.grid': 'Grid resized',
   'askAi.change.group.gridSize': '{fromWidth} × {fromDepth} → {width} × {depth}',
   'askAi.change.group.gridShift': '{axis}: {value} mm',
+  'askAi.change.group.measured': 'Records the measured drawer as {width} × {depth} mm',
+  'askAi.change.setting': '{setting}: {value}',
+  'askAi.change.settingMm': '{setting}: {value} mm',
+  'askAi.change.settingDegrees': '{setting}: {value}°',
   'askAi.plan.grid': '{width} × {depth} units',
   'askAi.plan.empty': 'empty drawer',
   'askAi.plan.bins_one': '{count} bin',
@@ -7792,6 +8248,7 @@ const en: Record<string, string> = {
   'askAi.plan.stashed_other': '{count} in the stash',
   'askAi.decision.applied': 'Applied',
   'askAi.decision.created': 'Created',
+  'askAi.decision.opened': 'Opened',
   'askAi.plan.bin': '{label}: {width} × {depth}, at {x}, {y}',
   'askAi.plan.binOnLayer': '{label}: {width} × {depth}, at {x}, {y}, on layer {layer}',
   'askAi.plan.stashedBin': '{label}: in the stash, {reason}',

@@ -168,29 +168,6 @@ export function analyze(stl: ArrayBuffer, label: string): ManifoldStats {
 }
 
 /**
- * Scenarios whose export body legitimately carries more than one shell before
- * `keepOuterShell`, keyed by `${category} › ${name}` with the exact count and
- * the reason. Anything else with extra shells is a fuse that glued instead of
- * unioning, which the collapse turns into a body with its features carved out.
- */
-const MULTI_SHELL_SCENARIOS = new Map<string, { readonly shells: number; readonly reason: string }>(
-  [
-    // The rim track's two top bars fuse as their own closed solids (they meet
-    // the support bars along a face the fuse does not merge), so the body
-    // reaches the exporter as three closed shells; the collapse leaves it alone
-    // and the STL carries all three.
-    [
-      'slide tray › rim track on a lipped bin',
-      { shells: 3, reason: 'rim-track top bars are separate closed solids' },
-    ],
-    [
-      'slide tray › rim track without a stacking lip',
-      { shells: 3, reason: 'rim-track top bars are separate closed solids' },
-    ],
-  ]
-);
-
-/**
  * Zero-area triangles tolerated per export. The kernel still tessellates
  * collapsed slivers (fillets along a boolean seam, blends that close to a
  * point), but `exportBin` drops every triangle with exactly coincident corners
@@ -332,11 +309,7 @@ export function runExportIntegrity(scenarios: readonly ScenarioCase[]): void {
             //    instead of unioning them, `keepOuterShell` collapses the tangle to
             //    its largest shell and ships a body with those features subtracted.
             const shells = getLastExportShellCount();
-            const multiShell = MULTI_SHELL_SCENARIOS.get(label);
-            expect(
-              shells,
-              `${scenario.name}: ${multiShell?.reason ?? 'shells before outer-shell collapse'}`
-            ).toBe(multiShell?.shells ?? 1);
+            expect(shells, `${scenario.name}: shells before outer-shell collapse`).toBe(1);
 
             // 7. The mesh is the solid: its volume matches the BREP's to within
             //    tessellation error, so nothing was dropped or inverted on the way

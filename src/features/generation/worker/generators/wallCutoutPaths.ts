@@ -13,6 +13,8 @@
 
 import type { BinParams } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { dividersFit } from '@/shared/utils/compartmentGrid';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { resolveBinFloorMm, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { labelTabFootprints } from '@/shared/utils/labelTabPlan';
 import {
@@ -20,6 +22,7 @@ import {
   cornerSlackFor,
   cutoutFloorRise,
   cutoutOpens,
+  MIN_LOWERING_MM,
   wallCutoutPathsActive,
   resolveCutoutCornerRadii,
   resolveCutoutDrop,
@@ -42,7 +45,7 @@ import {
   type CutSizing,
   type RunStretch,
 } from './wallCutoutPathStretches';
-import { resolveFloorRaises } from './floorRaisePlan';
+import { resolveFloorRaises } from '@/shared/utils/floorRaisePlan';
 import { resolvePolygonSideGeometry, type PolygonSideGeometry } from './maskPolygonEdges';
 import { pitchFromParams } from './gridPitch';
 import type { BinDimensions } from './pipeline/types';
@@ -99,11 +102,18 @@ export interface CutoutFrame {
  */
 export function interiorDividerTopZ(
   params: BinParams,
-  dim: Pick<BinDimensions, 'compartmentsBakedIntoShell' | 'wallHeight' | 'interiorHeight'>
+  dim: Pick<
+    BinDimensions,
+    'compartmentsBakedIntoShell' | 'wallHeight' | 'interiorHeight' | 'innerW' | 'innerD'
+  >
 ): number {
   return dim.compartmentsBakedIntoShell
     ? dim.wallHeight
-    : resolveCompartmentDividerHeight(params.compartments.dividerHeight, dim.interiorHeight);
+    : resolveCompartmentDividerHeight(
+        params.compartments.dividerHeight,
+        dim.interiorHeight,
+        dividersRiseIntoLip(params, dim)
+      );
 }
 
 export function cutoutFrame(params: BinParams, dim: BinDimensions, depthPadding = 0): CutoutFrame {
@@ -235,9 +245,6 @@ export interface DividerPathCut {
 /** A lowered top within this of the opening's floor is taken down onto it. */
 const FLOOR_SNAP_MM = 0.05;
 
-/** A cut shallower than this leaves the divider standing as it was. */
-const MIN_LOWERING_MM = 0.5;
-
 /** Distance under which an end point counts as lying on a wall face. */
 const WALL_END_TOL = 1e-3;
 
@@ -303,13 +310,9 @@ function onWall(x: number, y: number, innerW: number, innerD: number): boolean {
   );
 }
 
-/** Mirror of the divider-wall builder's guard: too-small cells get no dividers. */
 function dividerWallsAreBuilt(params: BinParams, innerW: number, innerD: number): boolean {
-  const { cols, rows, thickness } = params.compartments;
-  if (cols <= 1 && rows <= 1) return false;
-  const effW = (innerW - (cols - 1) * thickness) / cols;
-  const effD = (innerD - (rows - 1) * thickness) / rows;
-  return effW >= thickness * 2 && effD >= thickness * 2;
+  const { cols, rows } = params.compartments;
+  return (cols > 1 || rows > 1) && dividersFit(params.compartments, innerW, innerD);
 }
 
 /**

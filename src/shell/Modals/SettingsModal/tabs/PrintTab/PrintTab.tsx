@@ -11,7 +11,12 @@ import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
 import { useCostFormat } from '@/shared/hooks/useCostFormat';
 import { CurrencyField } from './CurrencyField';
 
-type NumericPrintKey = 'filamentCostPerKg' | 'layerHeightMm' | 'infillPercent' | 'nozzleSizeMm';
+type NumericPrintKey =
+  | 'filamentCostPerKg'
+  | 'layerHeightMm'
+  | 'infillPercent'
+  | 'nozzleSizeMm'
+  | 'maxPrintHeightMm';
 
 interface PrintFieldConfig {
   key: NumericPrintKey;
@@ -64,6 +69,16 @@ const PRINT_FIELDS: PrintFieldConfig[] = [
     max: PRINT_SETTINGS_CONSTRAINTS.NOZZLE_SIZE_MAX,
     step: PRINT_SETTINGS_CONSTRAINTS.NOZZLE_SIZE_STEP,
     decimals: 1,
+  },
+  {
+    key: 'maxPrintHeightMm',
+    labelKey: 'baseplate.maxPrintHeight',
+    unit: 'mm',
+    min: PRINT_SETTINGS_CONSTRAINTS.MAX_PRINT_HEIGHT_MIN,
+    max: PRINT_SETTINGS_CONSTRAINTS.MAX_PRINT_HEIGHT_MAX,
+    step: PRINT_SETTINGS_CONSTRAINTS.MAX_PRINT_HEIGHT_STEP,
+    decimals: 0,
+    infoKey: 'baseplate.maxPrintHeightTooltip',
   },
 ];
 

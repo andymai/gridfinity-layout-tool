@@ -3,6 +3,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { MIXED_CUTOUTS, gridRepeat, testCutout } from '@/test/mixedCutouts';
 import {
+  buildableCutouts,
   cutToolDepth,
   groupCopyOffsets,
   planCutoutCuts,
@@ -217,5 +218,26 @@ describe('cutToolDepth', () => {
 
   it('keeps a leaning cutter at its full length past the fill surface', () => {
     expect(cutToolDepth(cut('l', { cutDepth: 30, leanDeg: 45 }), 20)).toBe(30);
+  });
+});
+
+describe('buildableCutouts', () => {
+  it('leaves out hidden cutouts and mesh imprints', () => {
+    const params = {
+      ...PARAMS,
+      cutouts: [cut('a'), cut('b', { hidden: true }), cut('c', { shape: 'mesh' }), cut('d')],
+    };
+    expect(buildableCutouts(params).map((c) => c.id)).toEqual(['a', 'd']);
+  });
+
+  it('turns off the scoop of a through cut, which has no floor', () => {
+    const scooped = { scoopRadiusW: 3, scoopRadiusD: 3 };
+    const params = {
+      ...PARAMS,
+      cutouts: [cut('pocket', scooped), cut('through', { ...scooped, depthMode: 'through' })],
+    };
+    const [pocket, through] = buildableCutouts(params);
+    expect(pocket?.scoopRadiusW).toBe(3);
+    expect(through?.scoopRadiusW).toBeUndefined();
   });
 });

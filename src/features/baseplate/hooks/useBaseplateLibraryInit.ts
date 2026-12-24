@@ -44,7 +44,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { nextBaseplateName } from '@/features/baseplate/utils/baseplateName';
 import { designOwner, ownedCopyName } from '@/features/baseplate/utils/designOwnership';
 import { findDesignUsers, ownedCopyTarget } from '@/features/baseplate/utils/designUsers';
-import { paramsEqual } from '@/features/baseplate/utils/paramsEqual';
+import { sameJson } from '@/shared/utils/stableJson';
 
 export interface UseBaseplateLibraryInitOptions {
   /** Create a default design when the layout has no baseplate at all. /baseplate only. */
@@ -125,7 +125,7 @@ export function useBaseplateLibraryInit(options?: UseBaseplateLibraryInitOptions
           // repeat until the stored design matches what the layout holds.
           for (let attempt = 0; attempt < 5; attempt++) {
             const edited = current().params;
-            if (edited === undefined || paramsEqual(edited, design.params)) break;
+            if (edited === undefined || sameJson(edited, design.params)) break;
             const updated = await updateDesignParams(design.id, edited);
             if (isStale()) return false;
             if (!isOk(updated)) break;
@@ -138,7 +138,7 @@ export function useBaseplateLibraryInit(options?: UseBaseplateLibraryInitOptions
           const caughtUp =
             latest.params === undefined
               ? params === undefined
-              : paramsEqual(latest.params, design.params);
+              : sameJson(latest.params, design.params);
           if (latest.activeId !== null || !caughtUp) {
             const removed = await deleteDesign(design.id);
             // Unregistered, a seed the delete missed would sit in IndexedDB where
@@ -202,10 +202,7 @@ export function useBaseplateLibraryInit(options?: UseBaseplateLibraryInitOptions
                   setActiveBaseplateLocal(copy.value.id, latest.params ?? copy.value.params);
                   announceBaseplateSplit(targetLayoutId, activeId);
                   materializedThisSession.add(materializeKey(targetLayoutId, copy.value.id));
-                  if (
-                    latest.params !== undefined &&
-                    !paramsEqual(latest.params, copy.value.params)
-                  ) {
+                  if (latest.params !== undefined && !sameJson(latest.params, copy.value.params)) {
                     await updateDesignParams(copy.value.id, latest.params);
                   }
                   return true;
@@ -218,7 +215,7 @@ export function useBaseplateLibraryInit(options?: UseBaseplateLibraryInitOptions
             }
             // Reference, not value: an edit undone to its original value is
             // still the user's latest word on the plate.
-            if (current().params === params && !paramsEqual(loaded.value.params, params)) {
+            if (current().params === params && !sameJson(loaded.value.params, params)) {
               setActiveBaseplateLocal(activeId, loaded.value.params);
             }
             materializedThisSession.add(key);

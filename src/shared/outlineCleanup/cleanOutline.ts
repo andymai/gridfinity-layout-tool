@@ -14,6 +14,7 @@ import {
 } from './mirror';
 import { offsetPath } from './offsetPath';
 import { fitRing, type Pt } from './runs';
+import { signedArea } from '@/shared/utils/polygon';
 
 export interface MirrorSetting {
   readonly axis: MirrorAxisKind;
@@ -152,22 +153,12 @@ const MIN_THROUGH = 0.125;
 /** Shares of `simplify` a fit that holds the original is tried at, in turn. */
 const HOLD_FIT_SHARES = [0.5, 1];
 
-function polygonArea(ring: readonly Pt[]): number {
-  let area = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    area += a.x * b.y - b.x * a.y;
-  }
-  return area / 2;
-}
-
 /** `cleaned` grown by `d` mm: its outline out, its islands in, an island that closes up gone. */
 function grown(cleaned: CleanedOutline, d: number): CleanedOutline {
   const holes = cleaned.holes.flatMap((hole) => {
     const shrunk = offsetPath(hole, -d);
-    const before = polygonArea(flattenPath(hole));
-    const after = polygonArea(flattenPath(shrunk));
+    const before = signedArea(flattenPath(hole));
+    const after = signedArea(flattenPath(shrunk));
     return Math.sign(after) === Math.sign(before) && Math.abs(after) > 1e-6 ? [shrunk] : [];
   });
   return { path: offsetPath(cleaned.path, d), holes };

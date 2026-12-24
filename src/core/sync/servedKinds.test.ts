@@ -8,8 +8,8 @@ describe('servedKinds', () => {
     expect(isKindServed('designs')).toBe(true);
     expect(isKindServed('cutoutItems')).toBe(false);
     expect(noteServedKinds({ cutoutItems: {}, cutoutFolders: {} })).toEqual([
-      'cutoutItems',
       'cutoutFolders',
+      'cutoutItems',
     ]);
     expect(isKindServed('cutoutItems')).toBe(true);
   });

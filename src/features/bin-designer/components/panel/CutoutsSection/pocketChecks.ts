@@ -39,7 +39,8 @@ import { applyGroupOp, combineGroupPolygons, regionRings, type Ring } from './bo
 import { placedMeshRings } from './meshOpeningRings';
 import { isCutoutOffBoard, type CutoutBoard } from './offBoardCutouts';
 import { placedCopies, shapedGroups, type PlacedCopy } from './placedCopies';
-import { boxGap, boxOf, enclosed, ringsGap, pointInRing, type Box, type Pt } from './ringDistance';
+import { boxGap, boxOf, enclosed, pointToRings, ringsGap, type Box, type Pt } from './ringDistance';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 /** Three 0.4 mm perimeters: less than this between two cuts prints weak. */
 export const MIN_MATERIAL_MM = 1.2;
@@ -160,6 +161,30 @@ function cutRingsOf(
     pad: entry,
     clipped: entry > 0 ? sized(w + 2 * entry, d + 2 * entry, entry) : cleared,
   };
+}
+
+/**
+ * How far the cut of a pocket reaches past its drawn outline, at most. A
+ * path or polygon keeps its corners sharp, so a narrow tip reaches farther
+ * than the clearance and the entry edge.
+ */
+export function cutReach(c: Cutout, board: CutoutBoard): number {
+  const drawn = ringsOf(c, board).filter((r) => r.length >= 3);
+  if (drawn.length === 0) return 0;
+  const cut = cutRingsOf(c, drawn, board);
+  let reach = 0;
+  cut.rings.forEach((ring, i) => {
+    const twin = drawn.at(i);
+    // An offset keeps one vertex per drawn vertex, in order, and a point on a cut
+    // edge lies no farther from its drawn edge than the two ends do.
+    const paired = twin !== undefined && twin.length === ring.length;
+    ring.forEach((p, j) => {
+      const moved = paired ? Math.hypot(p.x - twin[j].x, p.y - twin[j].y) : pointToRings(p, drawn);
+      reach = Math.max(reach, moved);
+    });
+  });
+  const total = reach + cut.pad;
+  return Number.isFinite(total) ? total : 0;
 }
 
 function placeCopy(copy: PlacedCopy, board: CutoutBoard, frame?: Frame): Placed[] {
@@ -409,7 +434,7 @@ function clippedCorners(rings: readonly (readonly Pt[])[], w: number, d: number)
     { x: w, y: d },
     { x: 0, y: d },
   ]) {
-    if (rings.some((ring) => pointInRing(ring, corner))) out.push(corner);
+    if (rings.some((ring) => pointInPolygon(corner, ring))) out.push(corner);
   }
   return out;
 }
@@ -609,7 +634,7 @@ function checkIslands(pockets: readonly IslandCopy[], book: IssueBook): void {
     const place = onBoard(cutout);
     const printed = (p: Pt): boolean => {
       const [x, y] = place(p);
-      return within === undefined || within.some((ring) => pointInRing(ring, { x, y }));
+      return within === undefined || within.some((ring) => pointInPolygon({ x, y }, ring));
     };
     const thin = pathHoleCuts(cutout, clearance, entryChamferWidth(cutout))
       .filter((cut) => cut.rim.length > 0 && printed(cut.rim[0]))

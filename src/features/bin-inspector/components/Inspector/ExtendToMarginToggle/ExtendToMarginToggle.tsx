@@ -24,68 +24,52 @@ import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import type { SegmentedControlOption } from '@/design-system';
 import { useMutations } from '@/shared/contexts/MutationsContext';
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
+import { designKindExtendsToMargin } from '@/shared/utils/drawerMargin';
+import type { OverhangLayout } from '@/shared/utils/drawerMargin';
 import {
-  binCanExtendToMargin,
-  binTouchesDrawerEdge,
-  designKindExtendsToMargin,
-  placedTaperWallMm,
-} from '@/shared/utils/drawerMargin';
-import { draftAnglesFromFlare, draftFlareSides, maxDraftAngleDeg } from '@/shared/utils/wallDraft';
+  MAX_FLARE_MM,
+  TAPER_STEP_MM,
+  canTaper,
+  marginControls,
+  mergeTaper,
+  taperOn,
+} from '@/shared/utils/marginEdit';
+import type { MarginTaper } from '@/shared/utils/marginEdit';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { useTranslation } from '@/i18n';
 import { LabelInfo } from '@/shared/components/InfoDot';
-import type { Bin, Drawer, StoredBaseplateParams } from '@/core/types';
+import type { Bin } from '@/core/types';
 import type { Result, LayoutError } from '@/core/result';
 
 interface ExtendToMarginToggleProps {
   bin: Bin;
-  drawer: Drawer;
-  baseplate: StoredBaseplateParams | undefined;
+  layout: OverhangLayout;
   variant?: 'desktop' | 'mobile';
 }
 
-// Default mm per height unit; the generator clamps the band to the exact wall
-// height, so an approximate cap here only bounds the slider range.
-const HEIGHT_UNIT_MM = 7;
-const TAPER_BAND_STEP = 0.5;
-// One full grid unit, matching the designer's flare cap.
-const MAX_FLARE_MM = 42;
-
-type MarginTaper = NonNullable<Bin['marginTaper']>;
-
-const allSides = (n: number): { left: number; right: number; front: number; back: number } => ({
-  left: n,
-  right: n,
-  front: n,
-  back: n,
-});
-
 export function ExtendToMarginToggle({
   bin,
-  drawer,
-  baseplate,
+  layout,
   variant = 'desktop',
 }: ExtendToMarginToggleProps) {
   const t = useTranslation();
   const { updateBin } = useMutations();
   const designKinds = useLinkedDesignKinds();
 
-  const padded = binCanExtendToMargin(bin, drawer, baseplate);
-  if (!padded && !binTouchesDrawerEdge(bin, drawer)) return null;
-
   const linkedId = bin.linkedDesignId;
+  const controls = marginControls(
+    bin,
+    layout,
+    linkedId !== undefined && designKindExtendsToMargin(designKinds.get(linkedId))
+  );
+  if (controls === null) return null;
+  const { padded, extendable, maxBand, leanLimit } = controls;
   const linked = linkedId !== undefined;
-  const extendable = linked && designKindExtendsToMargin(designKinds.get(linkedId));
-  if (!padded && !extendable) return null;
-  const canTaper = extendable && (!padded || bin.extendToMargin === true);
-
+  const showTaper = canTaper(controls, bin.extendToMargin);
   const marginTaper = bin.marginTaper;
-  const taperOn = marginTaper?.enabled === true && (padded || bin.extendToMargin === true);
-  const maxBand = Math.max(TAPER_BAND_STEP, Math.round(bin.height * HEIGHT_UNIT_MM));
+  const isTaperOn = marginTaper !== undefined && taperOn(bin, controls);
   const isDraft = marginTaper?.profile === 'draft';
-  const wallMm = placedTaperWallMm(bin);
   const lean = marginTaper?.angleDeg ?? 0;
-  const leanLimit = Math.floor(maxDraftAngleDeg(wallMm) * 10) / 10;
 
   const profileOptions: SegmentedControlOption<MarginTaper['profile']>[] = [
     { value: 'chamfer', label: t('inspector.taper.chamfer') },
@@ -93,41 +77,18 @@ export function ExtendToMarginToggle({
     { value: 'draft', label: t('inspector.taper.draft') },
   ];
 
-  // Returns the mutation Result (the callers arrow-return it, matching the
-  // extend-to-margin toggle) — marginTaper is non-spatial, so it can't fail
-  // placement and there is nothing to recover on the UI side.
   const setTaper = (
     partial: Partial<MarginTaper>,
     extendToMargin?: boolean
-  ): Result<void, LayoutError> => {
-    const prevBand = marginTaper?.bandHeight ?? 0;
-    return updateBin(bin.id, {
+  ): Result<void, LayoutError> =>
+    updateBin(bin.id, {
       ...(extendToMargin === undefined ? {} : { extendToMargin }),
-      marginTaper: {
-        ...marginTaper,
-        profile: marginTaper?.profile ?? 'chamfer',
-        bandHeight: prevBand > 0 ? prevBand : Math.max(TAPER_BAND_STEP, Math.round(maxBand / 3)),
-        enabled: marginTaper?.enabled ?? true,
-        ...partial,
-      },
+      marginTaper: mergeTaper(marginTaper, partial, controls),
     });
-  };
-
-  // A switch between a draft and a flare keeps the rim where it is.
-  const setProfile = (profile: MarginTaper['profile']): Result<void, LayoutError> => {
-    if (profile === 'draft' && !isDraft) {
-      const angleDeg = draftAnglesFromFlare(allSides(marginTaper?.flare ?? 0), wallMm).left;
-      return setTaper({ profile, angleDeg });
-    }
-    if (profile !== 'draft' && isDraft) {
-      return setTaper({ profile, flare: draftFlareSides(allSides(lean), wallMm).left });
-    }
-    return setTaper({ profile });
-  };
 
   // Without padding the margin flag does nothing alone, so the taper carries it.
   const toggleTaper = (): Result<void, LayoutError> =>
-    setTaper({ enabled: !taperOn }, padded ? undefined : !taperOn);
+    setTaper({ enabled: !isTaperOn }, padded ? undefined : !isTaperOn);
 
   return (
     <div>
@@ -140,7 +101,7 @@ export function ExtendToMarginToggle({
             disabled={!extendable}
             onChange={() => updateBin(bin.id, { extendToMargin: bin.extendToMargin !== true })}
           />
-          <p className="mt-1 px-2 text-micro leading-snug text-content-disabled">
+          <p className="mt-1 px-2 text-micro leading-snug text-content-tertiary">
             {!linked
               ? t('inspector.extendToMargin.needsLink')
               : extendable
@@ -150,25 +111,25 @@ export function ExtendToMarginToggle({
         </>
       )}
 
-      {canTaper && (
+      {showTaper && (
         <div className={padded ? 'mt-2' : undefined}>
           <FeatureToggle
             variant={variant}
             label={t('inspector.taper')}
-            checked={taperOn}
+            checked={isTaperOn}
             onChange={toggleTaper}
           />
           {!padded && (
-            <p className="mt-1 px-2 text-micro leading-snug text-content-disabled">
+            <p className="mt-1 px-2 text-micro leading-snug text-content-tertiary">
               {t('inspector.taper.noPadding')}
             </p>
           )}
-          {taperOn && (
+          {isTaperOn && (
             <div className="mt-1 flex flex-col gap-2 px-2">
               <SegmentedControl
                 options={profileOptions}
                 value={marginTaper.profile}
-                onChange={setProfile}
+                onChange={(profile) => setTaper({ profile })}
                 aria-label={t('inspector.taper.profile')}
                 size="sm"
                 fullWidth
@@ -198,7 +159,7 @@ export function ExtendToMarginToggle({
                     onChange={(bandHeight) => setTaper({ bandHeight })}
                     min={0}
                     max={maxBand}
-                    step={TAPER_BAND_STEP}
+                    step={TAPER_STEP_MM}
                     unit="mm"
                   />
                   <SliderInput
@@ -207,7 +168,7 @@ export function ExtendToMarginToggle({
                     onChange={(flare) => setTaper({ flare })}
                     min={0}
                     max={MAX_FLARE_MM}
-                    step={TAPER_BAND_STEP}
+                    step={TAPER_STEP_MM}
                     unit="mm"
                     labelAddon={
                       <LabelInfo label={t('inspector.taper.flare')}>

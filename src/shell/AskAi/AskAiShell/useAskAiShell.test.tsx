@@ -267,6 +267,21 @@ describe('useAskAiShell', () => {
     expect(ask()).toBeNull();
   });
 
+  it('puts the part that a question is about in front of what the reader has begun', () => {
+    const ask = () => useAskAiEntry.getState().ask;
+    const draft = () => useAskAiStore.getState().draft;
+    render(<App mode="designer" />);
+    act(() => ask()?.({ way: 'part', about: 'Left wall' }));
+    expect(draft()).toBe('Left wall: ');
+    act(() => ask()?.({ way: 'part', about: 'Finger scoop' }));
+    expect(draft()).toBe('Finger scoop: ');
+    act(() => useAskAiStore.getState().setDraft('Can it be thinner?'));
+    act(() => ask()?.({ way: 'part', about: 'Left wall' }));
+    expect(draft()).toBe('Left wall: Can it be thinner?');
+    act(() => ask()?.({ way: 'part', about: 'Right wall' }));
+    expect(draft()).toBe('Right wall: Can it be thinner?');
+  });
+
   it('leaves a scan for the question field in the same step as its question, and opens', () => {
     const scan = {
       file: new Blob(['scan']),

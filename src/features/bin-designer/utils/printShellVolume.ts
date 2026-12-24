@@ -1,21 +1,6 @@
-/**
- * Shell corrections the bin designer layers onto `standardBinSolidComponents`.
- *
- * That model is fitted to `OCCT_GROUND_TRUTH`, which is generated with the
- * default params: a lipped bin at {@link SHELL_REFERENCE_WALL_MM}. Its `walls`
- * term therefore already carries the real lip, and its `lip` term is only what
- * the three-term fit left over. Every figure here was measured on the exported
- * BREP solid (`exportBin` then `measureVolume`), 1x1x2u to 4x3x5u, walls 0.4 to
- * 2.4mm, lip on and off; the worst residual is 0.5%. The preview mesh is not a
- * substitute: below a 1mm wall its socket and box are separate overlapping
- * shells, so its signed volume counts the overlap twice.
- */
-
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { binFloorMm } from '@/features/bin-designer/types/base';
 import type { TrayBottomConfig } from '@/features/bin-designer/types/base';
 import {
-  DEFAULT_LID_CONFIG,
   LID_CORNER_RADIUS,
   LID_FIT_CLEARANCE,
   LID_MAGNETIC_EXTRA_CLEARANCE,
@@ -23,26 +8,20 @@ import {
   LID_SNAP_PLUG_CLEARANCE,
   lidAnchorZ,
   lidWallBottomZ,
-  plugInsetAtWallBottom,
-  resolveLidCavityExtraMm,
-  trayBottomSkirtDepth,
+  plugProfile,
 } from '@/features/bin-designer/types/lid';
-import { roundedRectArea, type ShellFootprint } from './printFootprint';
-
-export const SHELL_REFERENCE_WALL_MM = 1.2;
-
-/** The floor the reference shell was measured with: a socketed bin's. */
-const SHELL_REFERENCE_FLOOR_MM = binFloorMm(SHELL_REFERENCE_WALL_MM, 'standard', 0);
-
-/**
- * Height at the top of the cavity a thicker wall does not fill. Under a lip
- * the lip's inward overhang already occupies it, so most of the band is lost.
- */
-const CAVITY_TOP_ALLOWANCE_MM = { lip: 2.35, open: 0.2 } as const;
-
-/** Lip cross-section per mm of outer perimeter, and what the rounded corners take back. */
-const LIP_SECTION_MM2 = 9.462;
-const LIP_CORNER_DEFICIT_MM3 = 131;
+import {
+  LIP_BIG_TAPER,
+  LIP_HEIGHT,
+  LIP_SUPPORT_DROP,
+  LIP_TAPER_WIDTH,
+  LIP_VERTICAL_PART,
+  lipSupportDepthMm,
+  supportFootInset,
+  type TaperProfile,
+} from '@/shared/generation/generatorConstants';
+import { trayJoint } from '@/shared/utils/binDimensions';
+import { sweptVolume, type ShellFootprint } from './printFootprint';
 
 /** Simpson panels per straight run of the lid's mating profile. */
 const SHELL_PANELS = 4;
@@ -50,68 +29,36 @@ const SHELL_PANELS = 4;
 /** A click rail's cross-section. */
 const TRAY_RAIL_SECTION_MM2 = 7.345;
 
-/** One retention magnet's boss less its pocket, at the default magnet size. */
-const TRAY_MAGNET_MM3 = { raised: 174.7, nesting: 92.4 } as const;
-
-function cavityArea(outerW: number, outerD: number, wall: number): number {
-  const r = Math.max(GRIDFINITY.BOX_CORNER_RADIUS - wall, 0);
-  return Math.max(0, roundedRectArea(outerW - 2 * wall, outerD - 2 * wall, r));
-}
-
-function cavityVolume(
-  outerW: number,
-  outerD: number,
-  wallHeight: number,
-  wall: number,
-  floor: number,
-  allowance: number
-): number {
-  const height = wallHeight - floor - allowance;
-  if (height <= 0) return 0;
-  return cavityArea(outerW, outerD, wall) * height;
+/**
+ * A bin's opening as [depth below the lip's peak, inset from the outline]: the
+ * lip's inner face, then its angled support where the wall is tall enough to
+ * carry one, then the wall.
+ */
+function lippedOpening(height: number, wall: number): TaperProfile {
+  const supported = height >= LIP_TAPER_WIDTH;
+  const throat = supported ? Math.max(wall, LIP_TAPER_WIDTH) : wall;
+  const foot = supported ? Math.max(wall, supportFootInset(lipSupportDepthMm(wall, height))) : wall;
+  const throatEnd = LIP_HEIGHT + (supported ? LIP_SUPPORT_DROP : 0);
+  const footEnd = throatEnd + throat - foot;
+  return [
+    [0, 0],
+    [LIP_BIG_TAPER, LIP_BIG_TAPER],
+    [LIP_BIG_TAPER + LIP_VERTICAL_PART, LIP_BIG_TAPER],
+    [LIP_HEIGHT, LIP_TAPER_WIDTH],
+    [LIP_HEIGHT, throat],
+    [throatEnd, throat],
+    [footEnd, foot],
+    [footEnd, wall],
+    [LIP_HEIGHT + height, wall],
+  ];
 }
 
 /**
- * Material (mm³) a `wall`-thick shell on a `floor`-thick floor holds beyond the
- * reference shell: the cavity it gives up, or gains back where its floor is
- * thinner than the reference's.
+ * The body (mm³): a flat bin's whole shell, and what stands on the feet or the
+ * skirt of any other bin. It is the outline less the opening above the floor, so
+ * a wall shorter than the floor leaves the floor standing above it.
  */
-export function wallThicknessDelta(
-  outerW: number,
-  outerD: number,
-  wallHeight: number,
-  wall: number,
-  floor: number,
-  stackingLip: boolean
-): number {
-  const allowance = stackingLip ? CAVITY_TOP_ALLOWANCE_MM.lip : CAVITY_TOP_ALLOWANCE_MM.open;
-  return (
-    cavityVolume(
-      outerW,
-      outerD,
-      wallHeight,
-      SHELL_REFERENCE_WALL_MM,
-      SHELL_REFERENCE_FLOOR_MM,
-      allowance
-    ) - cavityVolume(outerW, outerD, wallHeight, wall, floor, allowance)
-  );
-}
-
-/** The stacking lip's own volume (mm³), measured as a lipped bin less its open twin. */
-export function stackingLipVolume(outerW: number, outerD: number): number {
-  return Math.max(0, LIP_SECTION_MM2 * 2 * (outerW + outerD) - LIP_CORNER_DEFICIT_MM3);
-}
-
-/**
- * A flat bin's whole shell (mm³), and a tray bin's above its skirt, standing in
- * for the fitted model rather than correcting it: that model's `base` term is a
- * socket and its 7mm dead space, neither of which a socketless bin has.
- *
- * The body is exact, the outline less the cavity above the floor. The lip is
- * the socketed bin's lip, plus or minus the cavity band its inward overhang
- * fills as the wall moves off the reference.
- */
-export function flatShellVolume(
+export function bodyShellVolume(
   footprint: ShellFootprint,
   height: number,
   wall: number,
@@ -119,20 +66,17 @@ export function flatShellVolume(
   stackingLip: boolean
 ): number {
   const box = GRIDFINITY.BOX_CORNER_RADIUS;
-  const cavity = footprint.section(wall, Math.max(box - wall, 0));
-  const body = footprint.section(0, box) * height - cavity * Math.max(0, height - floor);
-  if (!stackingLip) return body;
-  const lipBand = CAVITY_TOP_ALLOWANCE_MM.lip - CAVITY_TOP_ALLOWANCE_MM.open;
-  const reference = footprint.section(
-    SHELL_REFERENCE_WALL_MM,
-    Math.max(box - SHELL_REFERENCE_WALL_MM, 0)
+  const section = (inset: number): number => footprint.section(inset, Math.max(box - inset, 0));
+  if (!stackingLip) return section(0) * height - section(wall) * (height - floor);
+  return (
+    section(0) * (height + LIP_HEIGHT) -
+    sweptVolume(section, lippedOpening(height, wall), LIP_HEIGHT + height - floor)
   );
-  // A capped corner sweeps the lip round a tighter arc, which gives back the
-  // section's (8 - 2π) share of the deficit for every mm the radius loses.
-  const deficit =
-    LIP_CORNER_DEFICIT_MM3 - LIP_SECTION_MM2 * (8 - 2 * Math.PI) * (box - footprint.cornerRadius);
-  const lip = Math.max(0, LIP_SECTION_MM2 * footprint.lipPerimeter - deficit * footprint.turning);
-  return body + lip + lipBand * (cavity - reference);
+}
+
+/** A base-only bin's body (mm³), which is all floor. */
+export function slabVolume(footprint: ShellFootprint, slab: number, stackingLip: boolean): number {
+  return bodyShellVolume(footprint, slab, slab, slab, stackingLip);
 }
 
 /**
@@ -140,25 +84,23 @@ export function flatShellVolume(
  * cut, integrated section by section over the profile `buildMatingShell`
  * lofts. Sections rather than a rate per mm of perimeter, because on a
  * footprint narrower than the shell is thick the opposite walls merge, and a
- * capped corner rounds less than the lid's full radius.
+ * capped corner rounds less than the lid's full radius. A nesting tray's plug
+ * goes down to `bedZ`.
  */
 function matingShellVolume(
   footprint: ShellFootprint,
   heightUnitMm: number,
   cavityExtraMm: number,
-  mateRelief: number
+  mateRelief: number,
+  bedZ: number
 ): number {
   const cavityInset = LID_CORNER_RADIUS - LID_FIT_CLEARANCE;
   const anchorZ = lidAnchorZ(heightUnitMm, LID_FIT_CLEARANCE, cavityExtraMm);
   const wallBottomZ = lidWallBottomZ(heightUnitMm, LID_FIT_CLEARANCE, cavityExtraMm);
   const plugInset = GRIDFINITY.LIP_BIG_TAPER + mateRelief;
-  const bottomInset = plugInsetAtWallBottom(mateRelief);
   const chamferTopZ = anchorZ + mateRelief * Math.SQRT2;
   const profile: ReadonlyArray<readonly [z: number, inset: number]> = [
-    [wallBottomZ, bottomInset],
-    ...(bottomInset > plugInset
-      ? [[wallBottomZ + bottomInset - plugInset, plugInset] as const]
-      : []),
+    ...plugProfile(wallBottomZ, mateRelief, Math.min(wallBottomZ, bedZ)),
     [chamferTopZ - plugInset, plugInset],
     [chamferTopZ, 0],
     [0, 0],
@@ -183,34 +125,18 @@ function matingShellVolume(
 }
 
 /**
- * The tray's own joint, scoped as `trayFloorZ` scopes it, so a lid chosen for
- * the top cannot reshape the skirt.
- */
-function trayCavityExtraMm(tray: TrayBottomConfig, heightUnitMm: number): number {
-  return resolveLidCavityExtraMm({
-    lid: {
-      ...DEFAULT_LID_CONFIG,
-      attachment: tray.attachment,
-      extraHeightMm: tray.extraHeightMm,
-      retentionMagnet: tray.retentionMagnet,
-    },
-    base: { stackingLip: true, magnetDepth: 0 },
-    heightUnitMm,
-  });
-}
-
-/**
- * What a tray bin's lid skirt adds under its {@link flatShellVolume} body (mm³),
+ * What a tray bin's lid skirt adds under its {@link bodyShellVolume} body (mm³),
  * for a `tray` already through `resolveTrayBottomConfig`.
  *
  * A rail shorter than the minimum is one the lid builder drops, but the relief
  * follows the rail toggles, so a wall too short for its rail is still relieved.
+ * `floorZ` is how far the body's floor stands above the bed.
  */
 export function traySkirtVolume(
   footprint: ShellFootprint,
   tray: TrayBottomConfig,
-  magnetCount: number,
-  heightUnitMm: number
+  heightUnitMm: number,
+  floorZ: number
 ): number {
   const railed = tray.attachment === 'clickRails';
   let railLength = 0;
@@ -232,33 +158,23 @@ export function traySkirtVolume(
       : anyRail
         ? LID_SNAP_PLUG_CLEARANCE
         : 0;
-  const cavityExtraMm = trayCavityExtraMm(tray, heightUnitMm);
-  let volume = matingShellVolume(footprint, heightUnitMm, cavityExtraMm, mateRelief);
-  volume += TRAY_RAIL_SECTION_MM2 * railLength;
-  if (magnetic) {
-    volume += magnetCount * TRAY_MAGNET_MM3[tray.floorAtBed === true ? 'nesting' : 'raised'];
-  }
-  return volume;
+  const { cavityExtraMm } = trayJoint(tray, heightUnitMm);
+  const shell = matingShellVolume(
+    footprint,
+    heightUnitMm,
+    cavityExtraMm,
+    mateRelief,
+    tray.floorAtBed === true ? -floorZ : 0
+  );
+  return shell + TRAY_RAIL_SECTION_MM2 * railLength;
 }
 
 /**
  * The plug interior a solid nesting tray keeps (mm³). `addNestingFloor` fills
  * the plug, then a hollow tray cuts the lid cavity's section back out of it
- * from its bed floor up through the body's floor; a solid one keeps it, over
- * the skirt's whole depth. A nesting joint has no click rails, and a deep
- * magnet that sinks the bed floor below the skirt is not modelled.
+ * from its bed floor up through the body's floor; a solid one keeps it, all the
+ * way up to the body's floor at `floorZ`. A nesting joint has no click rails.
  */
-export function nestingPlugFillVolume(
-  footprint: ShellFootprint,
-  tray: TrayBottomConfig,
-  heightUnitMm: number
-): number {
-  const cavityInset = LID_CORNER_RADIUS - LID_FIT_CLEARANCE;
-  const depth = trayBottomSkirtDepth(
-    heightUnitMm,
-    LID_FIT_CLEARANCE,
-    trayCavityExtraMm(tray, heightUnitMm),
-    false
-  );
-  return footprint.outerSection(cavityInset, 0) * depth;
+export function nestingPlugFillVolume(footprint: ShellFootprint, floorZ: number): number {
+  return footprint.outerSection(LID_CORNER_RADIUS - LID_FIT_CLEARANCE, 0) * floorZ;
 }

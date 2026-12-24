@@ -10,6 +10,7 @@ import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { createDefaultLayout, SHARED_PREVIEW_ID } from '@/core/constants';
 import { resetAllStores, expectOk, expectErr } from '@/test/testUtils';
 import * as storage from '@/core/storage';
+import type { SwitchResult } from '@/core/storage';
 import type { LayoutLibrary, LayoutEntry, Layout, LayoutId } from '@/core/types';
 import {
   binId,
@@ -22,11 +23,18 @@ import {
 import {
   err,
   layoutLibraryLimit,
+  ok,
   storageNewerCopy,
   storageNotFound,
   storageUnavailable,
 } from '@/core/result';
-import { isPulledCopy, notePulledCopy, readOpenLayout } from '@/core/store/openLayoutSaves';
+import {
+  isStoredCopy,
+  notePulledCopy,
+  noteStoredCopy,
+  readOpenLayout,
+} from '@/core/store/openLayoutSaves';
+import { layoutCommands } from '@/test/layoutCommands';
 
 const LIMIT_MESSAGE =
   'Layout limit reached (500). Delete a layout you no longer need, then try again.';
@@ -48,7 +56,7 @@ vi.mock('@/core/storage', () => {
   return {
     // Storage functions
     saveLayoutSync: vi.fn(),
-    saveLayoutAsync: vi.fn().mockResolvedValue(undefined),
+    saveLayoutAsync: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
     loadLayoutSync: vi.fn(),
     loadLayoutAsync: vi.fn(),
     loadLibraryAsync: vi.fn().mockResolvedValue(null),
@@ -155,12 +163,7 @@ vi.mock('@/core/storage', () => {
     switchActiveLayout: vi
       .fn()
       .mockImplementation(
-        (
-          _fromId: string,
-          _fromLayout: unknown,
-          toId: string,
-          library: { entries: Array<{ id: string }> }
-        ) => {
+        (_unsaved: unknown, toId: string, library: { entries: Array<{ id: string }> }) => {
           const targetEntry = library.entries.find((e: { id: string }) => e.id === toId);
           if (!targetEntry) {
             return Promise.resolve({ ok: false, error: { code: 'STORAGE_NOT_FOUND' } });
@@ -179,6 +182,9 @@ vi.mock('@/core/storage', () => {
           });
         }
       ),
+    saveLibraryOverStored: vi
+      .fn()
+      .mockImplementation((library: unknown) => Promise.resolve({ ok: true, value: library })),
     renameLayoutEntry: vi
       .fn()
       .mockImplementation(
@@ -338,13 +344,13 @@ describe('useLayoutSwitcher', () => {
 
     // A switch writes the open layout before it can fail, so storage may then
     // hold that copy and not the pulled one.
-    it('stops counting the open layout as a pulled copy once a switch writes it', async () => {
+    it('stops counting the open layout as stored once a switch writes it', async () => {
       const openId = useLayoutStore.getState().activeLayoutId;
       if (openId === null) throw new Error('no open layout');
       const pulled = useLayoutStore.getState().layout;
       notePulledCopy(openId, Date.now(), pulled);
       act(() => {
-        useLayoutStore.getState().setName('edited');
+        layoutCommands.setName('edited');
       });
       vi.mocked(storage.switchActiveLayout).mockResolvedValueOnce(
         err(storageUnavailable('indexedDB'))
@@ -359,7 +365,7 @@ describe('useLayoutSwitcher', () => {
       });
 
       expect(useLayoutStore.getState().activeLayoutId).toBe(openId);
-      expect(isPulledCopy(readOpenLayout())).toBe(false);
+      expect(isStoredCopy(readOpenLayout())).toBe(false);
     });
 
     it('saves current layout before switching', async () => {
@@ -371,11 +377,97 @@ describe('useLayoutSwitcher', () => {
 
       // switchActiveLayout saves the current layout atomically
       expect(storage.switchActiveLayout).toHaveBeenCalledWith(
-        TEST_LAYOUT_ID,
-        expect.any(Object),
+        { id: TEST_LAYOUT_ID, layout: expect.any(Object) },
         SECOND_LAYOUT_ID,
         expect.any(Object)
       );
+    });
+
+    it('saves nothing when nobody edited the layout that closes', async () => {
+      noteStoredCopy(TEST_LAYOUT_ID, useLayoutStore.getState().layout);
+      const { result } = renderHook(() => useLayoutSwitcher());
+
+      await act(async () => {
+        await result.current.switchLayout(SECOND_LAYOUT_ID);
+      });
+
+      expect(storage.switchActiveLayout).toHaveBeenCalledWith(
+        null,
+        SECOND_LAYOUT_ID,
+        expect.any(Object)
+      );
+    });
+
+    // The editor stays live while storage works, so an edit can land in that time.
+    const editDuringSwitch = (changes: Partial<SwitchResult> = {}): void => {
+      const stub = vi.mocked(storage.switchActiveLayout).getMockImplementation();
+      vi.mocked(storage.switchActiveLayout).mockImplementationOnce(async (...args) => {
+        if (!stub) throw new Error('no stub');
+        const switched = expectOk(await stub(...args));
+        const { layout } = useLayoutStore.getState();
+        useLayoutStore.setState({ layout: { ...layout, name: 'Late edit' } });
+        return ok({ ...switched, ...changes });
+      });
+    };
+    const switchTo = async (): Promise<boolean> => {
+      const { result } = renderHook(() => useLayoutSwitcher());
+      let switched = false;
+      await act(async () => {
+        switched = (await result.current.switchLayout(SECOND_LAYOUT_ID)).ok;
+      });
+      return switched;
+    };
+
+    it('saves an edit made during the switch, and opens the target as the last round read it', async () => {
+      editDuringSwitch({ targetLayout: createTestLayout('Old target') });
+      expect(await switchTo()).toBe(true);
+      expect(storage.switchActiveLayout).toHaveBeenLastCalledWith(
+        { id: TEST_LAYOUT_ID, layout: expect.objectContaining({ name: 'Late edit' }) },
+        SECOND_LAYOUT_ID,
+        expect.anything()
+      );
+      expect(useLayoutStore.getState()).toMatchObject({
+        activeLayoutId: SECOND_LAYOUT_ID,
+        layout: { name: 'Target Layout' },
+      });
+    });
+
+    // Another tab's entry would let the late save pass the check for a newer copy.
+    it('saves a late edit from the entry of its own copy, not from a later one', async () => {
+      const { library } = useLibraryStore.getState();
+      const [entry, second] = library.entries;
+      const savedEntry = { ...entry, modifiedAt: 500 };
+      editDuringSwitch({
+        savedEntry,
+        library: { ...library, entries: [{ ...entry, modifiedAt: 900 }, second] },
+      });
+      expect(await switchTo()).toBe(true);
+      const [, , from] = vi.mocked(storage.switchActiveLayout).mock.lastCall ?? [];
+      expect(from?.entries.find(({ id }) => id === TEST_LAYOUT_ID)?.modifiedAt).toBe(500);
+    });
+
+    it('stays on the layout and its preview when an edit made during the switch does not save', async () => {
+      const clear = vi.spyOn(useSharedPreviewStore.getState(), 'clearSharedLayoutPreview');
+      const failing = err(storageUnavailable('indexedDB'));
+      const stub = vi.mocked(storage.switchActiveLayout).getMockImplementation();
+      if (!stub) throw new Error('no stub');
+      vi.mocked(storage.switchActiveLayout)
+        .mockImplementationOnce(async (...args) => {
+          const switched = await stub(...args);
+          const { layout } = useLayoutStore.getState();
+          useLayoutStore.setState({ layout: { ...layout, name: 'Late edit' } });
+          return switched;
+        })
+        .mockResolvedValueOnce(failing);
+      expect(await switchTo()).toBe(false);
+      expect(useLayoutStore.getState()).toMatchObject({
+        activeLayoutId: TEST_LAYOUT_ID,
+        layout: { name: 'Late edit' },
+      });
+      expect(useLibraryStore.getState().library.activeLayoutId).toBe(TEST_LAYOUT_ID);
+      expect(clear).not.toHaveBeenCalled();
+      const [stored] = vi.mocked(storage.saveLibraryOverStored).mock.lastCall ?? [];
+      expect(stored?.activeLayoutId).toBe(TEST_LAYOUT_ID);
     });
 
     it('clears selection on switch', async () => {
@@ -498,6 +590,126 @@ describe('useLayoutSwitcher', () => {
       expect(storage.saveLayoutWithMetadata).toHaveBeenCalledTimes(2);
       expect(storage.createLayoutEntry).not.toHaveBeenCalled();
       expect(useLayoutStore.getState().activeLayoutId).toBe(TEST_LAYOUT_ID);
+    });
+
+    it('stops when the open layout does not save', async () => {
+      vi.mocked(storage.saveLayoutWithMetadata).mockResolvedValueOnce(
+        err(storageUnavailable('indexedDB'))
+      );
+      const { result } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        expectErr(await result.current.createNewLayout('New'));
+      });
+      expect(storage.createLayoutEntry).not.toHaveBeenCalled();
+      expect(useLayoutStore.getState().activeLayoutId).toBe(TEST_LAYOUT_ID);
+    });
+
+    it('saves an edit made while the new layout is written', async () => {
+      const create = vi.mocked(storage.createLayoutEntry).getMockImplementation();
+      vi.mocked(storage.createLayoutEntry).mockImplementationOnce(async (...args) => {
+        const created = await create?.(...args);
+        const { layout } = useLayoutStore.getState();
+        useLayoutStore.setState({ layout: { ...layout, name: 'Late edit' } });
+        if (!created) throw new Error('no stub');
+        return created;
+      });
+      const { result } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        expectOk(await result.current.createNewLayout('New'));
+      });
+      expect(storage.saveLayoutWithMetadata).toHaveBeenCalledWith(
+        TEST_LAYOUT_ID,
+        expect.objectContaining({ name: 'Late edit' }),
+        expect.anything()
+      );
+      expect(useLayoutStore.getState().layout.name).toBe('New');
+      expect(useLibraryStore.getState().library.activeLayoutId).toBe('new-layout-id');
+      // The late save writes the library too, and a reload opens the layout that it names.
+      const [, , written] = vi.mocked(storage.saveLayoutWithMetadata).mock.lastCall ?? [];
+      expect(written?.activeLayoutId).toBe('new-layout-id');
+    });
+
+    it('saves a late edit from the entry of its own copy, not from another tab', async () => {
+      const create = vi.mocked(storage.createLayoutEntry).getMockImplementation();
+      const own = useLibraryStore.getState().library.entries[0].modifiedAt;
+      vi.mocked(storage.createLayoutEntry).mockImplementationOnce(async (...args) => {
+        if (!create) throw new Error('no stub');
+        const created = expectOk(await create(...args));
+        const { layout } = useLayoutStore.getState();
+        useLayoutStore.setState({ layout: { ...layout, name: 'Late edit' } });
+        const entries = created.library.entries.map((entry) =>
+          entry.id === TEST_LAYOUT_ID ? { ...entry, modifiedAt: own + 900 } : entry
+        );
+        return ok({ ...created, library: { ...created.library, entries } });
+      });
+      const { result } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        await result.current.createNewLayout('New');
+      });
+      const [, , from] = vi.mocked(storage.saveLayoutWithMetadata).mock.lastCall ?? [];
+      expect(from?.entries.find(({ id }) => id === TEST_LAYOUT_ID)?.modifiedAt).toBe(own);
+    });
+
+    it('opens the new layout with the entry of its own copy, not a later one from another tab', async () => {
+      const create = vi.mocked(storage.createLayoutEntry).getMockImplementation();
+      const save = vi.mocked(storage.saveLayoutWithMetadata).getMockImplementation();
+      let own: number | undefined;
+      vi.mocked(storage.createLayoutEntry).mockImplementationOnce(async (...args) => {
+        if (!create) throw new Error('no stub');
+        const created = await create(...args);
+        own = expectOk(created).library.entries.find(
+          ({ id }) => id === 'new-layout-id'
+        )?.modifiedAt;
+        const { layout } = useLayoutStore.getState();
+        useLayoutStore.setState({ layout: { ...layout, name: 'Late edit' } });
+        vi.mocked(storage.saveLayoutWithMetadata).mockImplementationOnce(async (...saving) => {
+          if (!save) throw new Error('no stub');
+          const saved = expectOk(await save(...saving));
+          const entries = saved.library.entries.map((entry) =>
+            entry.id === 'new-layout-id' ? { ...entry, modifiedAt: entry.modifiedAt + 900 } : entry
+          );
+          return ok({ ...saved, library: { ...saved.library, entries } });
+        });
+        return created;
+      });
+      const { result } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        expectOk(await result.current.createNewLayout('New'));
+      });
+      const { entries } = useLibraryStore.getState().library;
+      expect(own).toBeDefined();
+      expect(entries.find(({ id }) => id === 'new-layout-id')?.modifiedAt).toBe(own);
+    });
+
+    it('lists the new layout, and stays, when a late edit does not save', async () => {
+      const own = useLibraryStore.getState().library.entries[0].modifiedAt;
+      const create = vi.mocked(storage.createLayoutEntry).getMockImplementation();
+      vi.mocked(storage.createLayoutEntry).mockImplementationOnce(async (...args) => {
+        const created = await create?.(...args);
+        const { layout } = useLayoutStore.getState();
+        useLayoutStore.setState({ layout: { ...layout, name: 'Late edit' } });
+        vi.mocked(storage.saveLayoutWithMetadata).mockResolvedValueOnce(
+          err(storageUnavailable('indexedDB'))
+        );
+        if (!created) throw new Error('no stub');
+        const { library } = expectOk(created);
+        const entries = library.entries.map((entry) =>
+          entry.id === TEST_LAYOUT_ID ? { ...entry, modifiedAt: own + 900 } : entry
+        );
+        return ok({ ...expectOk(created), library: { ...library, entries } });
+      });
+      const { result } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        expectErr(await result.current.createNewLayout('New'));
+      });
+      expect(useLayoutStore.getState().layout.name).toBe('Late edit');
+      const { activeLayoutId, entries } = useLibraryStore.getState().library;
+      expect(activeLayoutId).toBe(TEST_LAYOUT_ID);
+      expect(entries.map(({ name }) => name)).toContain('New');
+      // Another tab's entry here would let the next save go over that tab's work.
+      expect(entries.find(({ id }) => id === TEST_LAYOUT_ID)?.modifiedAt).toBe(own);
+      const [stored] = vi.mocked(storage.saveLibraryOverStored).mock.lastCall ?? [];
+      expect(stored?.activeLayoutId).toBe(TEST_LAYOUT_ID);
     });
 
     function previewShare(permission: 'view' | 'edit'): void {
@@ -729,8 +941,7 @@ describe('useLayoutSwitcher', () => {
 
       // switchActiveLayout should have been called to switch to the new active layout
       expect(storage.switchActiveLayout).toHaveBeenCalledWith(
-        TEST_LAYOUT_ID,
-        expect.any(Object),
+        { id: TEST_LAYOUT_ID, layout: expect.any(Object) },
         SECOND_LAYOUT_ID,
         expect.any(Object)
       );
@@ -817,7 +1028,11 @@ describe('useLayoutSwitcher', () => {
       });
 
       // Uses atomic duplicate which handles naming
-      expect(storage.duplicateLayoutEntry).toHaveBeenCalledWith(TEST_LAYOUT_ID, expect.any(Object));
+      expect(storage.duplicateLayoutEntry).toHaveBeenCalledWith(
+        TEST_LAYOUT_ID,
+        expect.any(Object),
+        undefined
+      );
     });
   });
 
@@ -998,10 +1213,7 @@ describe('useLayoutSwitcher', () => {
       // switchActiveLayout should have been called with the FRESH layout (width: 20)
       // not the stale closure value from when the hook was rendered
       expect(storage.switchActiveLayout).toHaveBeenCalledWith(
-        TEST_LAYOUT_ID,
-        expect.objectContaining({
-          drawer: expect.objectContaining({ width: 20 }),
-        }),
+        { id: TEST_LAYOUT_ID, layout: modifiedLayout },
         SECOND_LAYOUT_ID,
         expect.any(Object)
       );
@@ -1029,8 +1241,7 @@ describe('useLayoutSwitcher', () => {
 
       // switchActiveLayout should be called with the FRESH library (3 entries)
       expect(storage.switchActiveLayout).toHaveBeenCalledWith(
-        TEST_LAYOUT_ID,
-        expect.any(Object),
+        { id: TEST_LAYOUT_ID, layout: expect.any(Object) },
         SECOND_LAYOUT_ID,
         expect.objectContaining({
           entries: expect.arrayContaining([expect.objectContaining({ id: 'third-layout-id' })]),
@@ -1119,7 +1330,8 @@ describe('useLayoutSwitcher', () => {
         TEST_LAYOUT_ID,
         expect.objectContaining({
           settings: { authorName: 'Fresh Author' },
-        })
+        }),
+        undefined
       );
     });
 
@@ -1152,7 +1364,7 @@ describe('useLayoutSwitcher', () => {
       );
     });
 
-    it('uses fresh state when renaming layout', () => {
+    it('uses fresh state when renaming layout', async () => {
       const { result } = renderHook(() => useLayoutSwitcher());
 
       // Add a new entry to library after hook was rendered
@@ -1167,17 +1379,20 @@ describe('useLayoutSwitcher', () => {
         });
       });
 
+      vi.mocked(storage.loadLayoutAsync).mockResolvedValueOnce(createTestLayout('New Entry'));
       act(() => {
         result.current.renameLayout(toLayoutId('new-entry-id'), 'Renamed Entry');
       });
 
-      // renameLayoutEntry should be called with the FRESH library
-      expect(storage.renameLayoutEntry).toHaveBeenCalledWith(
-        'new-entry-id',
-        'Renamed Entry',
-        expect.objectContaining({
-          entries: expect.arrayContaining([expect.objectContaining({ id: 'new-entry-id' })]),
-        })
+      await vi.waitFor(() =>
+        expect(storage.saveLayoutWithMetadata).toHaveBeenCalledWith(
+          'new-entry-id',
+          expect.objectContaining({ name: 'Renamed Entry' }),
+          expect.objectContaining({
+            entries: expect.arrayContaining([expect.objectContaining({ id: 'new-entry-id' })]),
+          }),
+          expect.any(Object)
+        )
       );
     });
 

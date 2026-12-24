@@ -1,8 +1,10 @@
 /** Migration of persisted bento compartment fields. */
 
-import type { CompartmentConfig, StashedCompartment } from '../types';
+import type { CompartmentConfig, DividerOverride, StashedCompartment } from '../types';
 import { TEXT_MAX_LENGTH } from '../types/text';
 import { isUsableFootprintMask } from '../utils/compartments';
+import { compartmentsAreAdjacent } from '@/shared/utils/compartmentGrid';
+import { SLOT_FIELDS } from '@/shared/utils/compartmentRemap';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
 
 /**
@@ -113,6 +115,42 @@ export function migrateCompartmentTexts(config: CompartmentConfig): CompartmentC
     ...config,
     compartmentTexts: entries.map((entry) => (typeof entry === 'string' ? entry : '')),
   };
+}
+
+function isGridSize(count: number): boolean {
+  return (
+    Number.isInteger(count) && count >= 1 && count <= DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID
+  );
+}
+
+function joinsNeighbours(config: CompartmentConfig, tilt: unknown): tilt is DividerOverride {
+  if (typeof tilt !== 'object' || tilt === null) return false;
+  const { compartmentA, compartmentB } = tilt as DividerOverride;
+  return compartmentsAreAdjacent(config, compartmentA, compartmentB);
+}
+
+/**
+ * A design saved by a version that kept these fields past a change of grid can
+ * have more entries than cells, or a tilt between compartments that do not
+ * touch. The server refuses both, so such a design never syncs.
+ */
+export function migrateStaleCompartmentData(config: CompartmentConfig): CompartmentConfig {
+  const { cols, rows, dividerOverrides } = config;
+  // A proposed change comes here before its limits are checked.
+  if (!isGridSize(cols) || !isGridSize(rows)) return config;
+  // Not `cells.length`: a proposed change arrives with its new size and the old cells.
+  const max = cols * rows;
+  const trimmed = Object.fromEntries(
+    SLOT_FIELDS.flatMap((field) => {
+      const slots: unknown = config[field];
+      return Array.isArray(slots) && slots.length > max ? [[field, slots.slice(0, max)]] : [];
+    })
+  );
+  const tilts: readonly unknown[] = Array.isArray(dividerOverrides) ? dividerOverrides : [];
+  const kept = tilts.filter((tilt) => joinsNeighbours(config, tilt));
+  const isTilted = kept.length === tilts.length;
+  if (Object.keys(trimmed).length === 0 && isTilted) return config;
+  return { ...config, ...trimmed, ...(isTilted ? {} : { dividerOverrides: kept }) };
 }
 
 /**

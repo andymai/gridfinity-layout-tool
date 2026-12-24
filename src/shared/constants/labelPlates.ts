@@ -135,6 +135,8 @@ export const LABEL_PLATE_V1_MOUTH_HEIGHT_MM = 0.2;
 export const LABEL_PLATE_V1_CAVITY_WIDTH_MM = 2;
 export const LABEL_PLATE_V1_CAVITY_TOP_MM = 0.8;
 
+export const LABEL_PLATE_V1_CHANNELS = false;
+
 /**
  * Minimum plate material kept above a v1 channel cavity (mm). The roof
  * bridges the 2mm-wide cavity unsupported, so a single 0.2mm layer sags into
@@ -310,6 +312,9 @@ export const LABEL_SOCKET_STACK_RELIEF_MM =
 export const LABEL_TAB_LIP_HEIGHT_DEFAULT_MM = 1;
 export const LABEL_TAB_LIP_HEIGHT_MIN_MM = 0.4;
 export const LABEL_TAB_LIP_HEIGHT_MAX_MM = 5;
+
+/** Deepest label tab the designer offers; the worker searches no deeper. */
+export const LABEL_TAB_DEPTH_MAX_MM = 50;
 
 /** Label-tab config fields the shelf-plane resolvers need (structural
  * subset of `LabelTabConfig`, kept inline so this shared module doesn't

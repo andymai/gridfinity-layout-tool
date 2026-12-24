@@ -1,18 +1,25 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import { PerspectiveCamera, Vector3 } from 'three';
+import type { Camera } from 'three';
+import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 
 const camera = new PerspectiveCamera(45, 800 / 600, 0.1, 2000);
+const active: { camera: Camera } = { camera };
 const frames: { run: () => void } = { run: () => {} };
 vi.mock('@react-three/fiber', () => ({
-  useThree: () => ({ camera, invalidate: vi.fn(), size: { width: 800, height: 600 } }),
+  useThree: () => ({
+    camera: active.camera,
+    invalidate: vi.fn(),
+    size: { width: 800, height: 600 },
+  }),
   useFrame: (callback: () => void) => {
     frames.run = callback;
   },
 }));
 
-import { CameraController, CAMERA_FOV, calculateIdealDistance } from './previewCanvasCamera';
+import { CameraController, CAMERA_FOV, framingDistance } from './previewCanvasCamera';
+import { binFramingBox } from './previewFraming';
 
 function controls(): OrbitControlsType {
   return { target: new Vector3(), update: vi.fn(), object: camera } as unknown as OrbitControlsType;
@@ -46,7 +53,7 @@ function renderController(
 }
 
 describe('CameraController', () => {
-  const framed = calculateIdealDistance(2, 2, 3, CAMERA_FOV, 42, 7);
+  const framed = framingDistance(binFramingBox(2, 2, 3, 42, 7), CAMERA_FOV);
 
   it('centres a fresh canvas on the bin', () => {
     const orbit = controls();
@@ -82,6 +89,35 @@ describe('CameraController', () => {
       />
     );
     expect(orbit.target.toArray()).toEqual([0, 0, 21]);
+  });
+
+  it('keeps the view when the projection changes, a render before its camera', () => {
+    const orbit = controls();
+    const props = {
+      controlsRef: { current: orbit },
+      invalidateRef: { current: null },
+      width: 2,
+      depth: 2,
+      height: 3,
+      gridUnitMm: 42,
+      heightUnitMm: 7,
+    };
+    const { rerender } = render(<CameraController {...props} projection="perspective" />);
+    const parallel = new OrthographicCamera(-400, 400, 300, -300);
+    parallel.position.set(5, -200, 40);
+    parallel.zoom = 3;
+
+    rerender(<CameraController {...props} projection="orthographic" />);
+    active.camera = parallel;
+    rerender(<CameraController {...props} projection="orthographic" />);
+    expect(parallel.position.toArray()).toEqual([5, -200, 40]);
+    expect(parallel.zoom).toBe(3);
+
+    camera.position.set(-70, -80, 90);
+    rerender(<CameraController {...props} projection="perspective" />);
+    active.camera = camera;
+    rerender(<CameraController {...props} projection="perspective" />);
+    expect(camera.position.toArray()).toEqual([-70, -80, 90]);
   });
 
   it('drops a reframe in flight when asked, so a written pose stays put', () => {

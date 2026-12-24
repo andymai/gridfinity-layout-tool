@@ -13,8 +13,10 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 // Side-effect: must run before any <Text> mounts under this Canvas.
 import '@/shared/webgl/configureTroikaText';
+import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { PerspectiveCamera } from 'three';
+import type { Group } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { FootprintGrid } from '@/shared/components/preview/FootprintGrid';
@@ -22,30 +24,78 @@ import { BinAxisLabels } from '@/shared/components/preview/BinAxisLabels';
 import { GradientBackground } from '@/shared/components/preview/GradientBackground';
 import type { DrawerOutline } from '@/core/types';
 import { useLayoutStore } from '@/core/store/layout';
-import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import {
+  isPreviewShowing,
+  selectedPart,
+  useBaseplatePageStore,
+} from '../../store/baseplatePageStore';
+import type { SplitViewMode } from '../../store/baseplatePageStore';
+import type { BaseplatePiece } from '../../types/tiling';
 import { SplitBaseplateMeshes } from './SplitBaseplateMeshes';
 import { StackedBaseplateMeshes } from './StackedBaseplateMeshes';
 import { StackSeparationSlider } from './StackSeparationSlider';
+import { PlateBuildStatus } from './PlateBuildStatus';
+import { PlatePartBar } from './PlatePartBar';
+import { PlatePartNameTag } from './PlatePartNameTag';
+import { PlatePartPicker } from './PlatePartPicker';
+import { PlateToolBar } from './PlateToolBar';
+import { PlateViewBar } from './PlateViewBar';
 import { ConnectorKeyMeshes } from './ConnectorKeyMeshes';
 import { GhostPaddingOutline } from './GhostPaddingOutline';
+import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useResponsive } from '@/shared/hooks/useResponsive';
+import { SHORTCUTS } from '@/core/constants';
 import { useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
-import type { CameraPreset } from './cameraUtils';
-import { calculateIdealDistance, calculateMaxOrbitDistance } from './cameraUtils';
+import { trackSplitView, trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
+import { sceneHighlight } from '@/shared/utils/sceneHighlight';
+import {
+  CAMERA_FOV,
+  calculateIdealDistance,
+  calculateMaxOrbitDistance,
+  calculateStackIdealDistance,
+  wholePlateFrame,
+} from './cameraUtils';
 import { BaseplateMesh } from './BaseplateMesh';
 import { MarginMeshes } from './MarginMeshes';
-import { SceneLighting } from './SceneLighting';
+import { SceneLighting } from '@/shared/components/preview/SceneLighting';
+import { ORBIT_LIMITS } from '@/shared/utils/cameraPresets';
 import { CameraController } from './CameraController';
-import { CameraRig, type Projection } from '@/shared/components/preview/CameraRig';
+import { CameraRig } from '@/shared/components/preview/CameraRig';
+import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
+import {
+  cutPanelPlace,
+  fitsOnePanel,
+  PREVIEW_SIDE,
+} from '@/shared/components/preview/cutView/cutPanelPlace';
+import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
+import { CutView } from '@/shared/components/preview/cutView/CutView';
+import { useCut } from '@/shared/components/preview/cutView/useCut';
+import { PreviewBottom } from '@/shared/components/preview/bars/PreviewBottom';
+import type { NameTagHandle } from '@/shared/components/preview/parts/NameTag';
+import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
+import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
+import { FitViewButton, useRoomForViewCube, ViewCube } from '@/shared/components/preview/ViewCube';
+import { createMeasureStore } from '@/shared/components/preview/measure/measureStore';
+import { useEndPlateMeasure } from '../../hooks/useEndPlateMeasure';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { DimensionLabels } from './DimensionLabels';
+import { PlateMeasureOverlay, PlateMeasureTool } from './PlateMeasure';
+import type { WholeFrame } from './useBaseplatePresetTransition';
 import { useBaseplatePresetTransition } from './useBaseplatePresetTransition';
+import type { ShownPlate } from './useBaseplateViewState';
+import { useBaseplateViewState } from './useBaseplateViewState';
 import { BaseplatePreviewControls } from './BaseplatePreviewControls';
 import { BaseplatePreviewError } from './BaseplatePreviewError';
+import { isFirstPlateBuild } from './isFirstPlateBuild';
+import { MissingDetailNotice } from './MissingDetailNotice';
 import { overlayStatusText } from './overlayStatusText';
 import { useGenerationElapsed } from './useGenerationElapsed';
 import { useBaseplateKeyboard } from '../../hooks/useBaseplateKeyboard';
+import { usePlateParts } from '../../hooks/usePlateParts';
+import { useShownPlateParams } from '../../hooks/useShownPlateParams';
+import type { StackField } from '../../utils/plateCut';
+import { plateCut, stackCut, topCutHeight } from '../../utils/plateCut';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import {
   detectWebGL,
@@ -55,6 +105,7 @@ import {
 } from '@/shared/webgl';
 import { setPreviewCanvas, setPreviewContext, clearPreviewCanvas } from '../../utils/thumbnail';
 import { PreviewBackgroundScope } from '@/shared/components/preview/usePreviewColors';
+import { useShownBackdrop } from '@/shared/components/preview/usePreviewBackgroundSwatch';
 
 /**
  * Publishes the live renderer/scene/camera to the thumbnail-capture util.
@@ -76,6 +127,8 @@ function BaseplatePreviewContextSync() {
   }, [gl, scene, camera, invalidate]);
   return null;
 }
+
+const NO_PIECES: readonly BaseplatePiece[] = [];
 
 interface BaseplatePreviewProps {
   width: number;
@@ -113,7 +166,7 @@ function BaseplatePreviewView({
   const t = useTranslation();
   const controlsRef = useRef<OrbitControlsType>(null);
   const invalidateRef = useRef<(() => void) | null>(null);
-  const { isDesktop } = useResponsive();
+  const { isDesktop, isMobile, isTouchDevice, viewportHeight } = useResponsive();
   const filamentColor = useSettingsStore((s) => s.settings.baseplateFilamentColor);
   const webgl = detectWebGL();
 
@@ -125,6 +178,7 @@ function BaseplatePreviewView({
     hasMesh,
     hasSplitMeshes,
     isSplit,
+    pieces,
     splitViewMode,
     generationStatus,
     splitProgress,
@@ -135,6 +189,7 @@ function BaseplatePreviewView({
       hasMesh: s.generation.mesh !== null && s.generation.mesh.vertices !== null,
       hasSplitMeshes: s.pieceMeshes.length > 0,
       isSplit: s.tiling?.isSplit ?? false,
+      pieces: s.tiling?.pieces ?? NO_PIECES,
       splitViewMode: s.splitViewMode,
       generationStatus: s.generation.status,
       splitProgress: s.splitProgress,
@@ -143,61 +198,20 @@ function BaseplatePreviewView({
   );
 
   const setSplitViewMode = useBaseplatePageStore((s) => s.setSplitViewMode);
-  const setSelectedPieceLabel = useBaseplatePageStore((s) => s.setSelectedPieceLabel);
-  const handlePointerMissed = useCallback(() => {
-    setSelectedPieceLabel(null);
-  }, [setSelectedPieceLabel]);
+  const [measure] = useState(createMeasureStore);
+  const measuring = useStore(measure.state, (s) => s.active);
+  const barsShown = useFeatureFlag('model_editing');
+  const deselectPiece = useCallback(() => {
+    if (!measure.actions.now().active) useBaseplatePageStore.getState().setSelectedPieceLabel(null);
+  }, [measure]);
 
-  const [activePreset, setActivePreset] = useState<CameraPreset | null>(null);
-  // Projection + xray state (ephemeral, per-viewport)
-  const [projection, setProjection] = useState<Projection>('perspective');
-  const [xray, setXray] = useState(false);
-
-  const toggleProjection = useCallback(() => {
-    setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
-  }, []);
-  const toggleXray = useCallback(() => {
-    setXray((x) => !x);
-  }, []);
-
-  useBaseplateKeyboard({
-    onToggleXray: toggleXray,
-    onToggleProjection: toggleProjection,
-  });
-
-  const setCameraPreset = useBaseplatePresetTransition(
-    controlsRef,
-    invalidateRef,
-    width,
-    depth,
-    gridUnitMm,
-    gridUnitMmY,
-    paddingLeft,
-    paddingRight,
-    paddingFront,
-    paddingBack
-  );
-
-  const handleCameraPreset = useCallback(
-    (preset: CameraPreset) => {
-      setActivePreset(preset);
-      setCameraPreset(preset);
+  const changeViewMode = useCallback(
+    (mode: SplitViewMode) => {
+      trackSplitView('baseplate', splitViewMode, mode);
+      setSplitViewMode(mode);
     },
-    [setCameraPreset]
+    [splitViewMode, setSplitViewMode]
   );
-
-  const handleResetView = useCallback(() => {
-    setActivePreset('top');
-    setCameraPreset('top');
-  }, [setActivePreset, setCameraPreset]);
-
-  const handleOrbitStart = useCallback(() => {
-    setActivePreset(null);
-  }, []);
-
-  const handleOrbitEnd = useCallback(() => {
-    invalidateRef.current?.();
-  }, []);
 
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const handleColorChange = useCallback(
@@ -213,20 +227,17 @@ function BaseplatePreviewView({
   const stackPrint = useLayoutStore((s) => s.layout.baseplateParams?.stackPrint);
   const stackEnabled = stackPrint?.enabled === true;
   const [separationMm, setSeparationMm] = useState(0);
-  const [stackBounds, setStackBounds] = useState<{
-    widthMm: number;
-    depthMm: number;
-    heightMm: number;
-  } | null>(null);
-  const handleStackBounds = useCallback(
-    (b: { widthMm: number; depthMm: number; heightMm: number }) => setStackBounds(b),
-    []
-  );
+  const separateStack = useCallback((mm: number) => {
+    trackViewToolUsed('baseplate', 'parts_apart');
+    setSeparationMm(mm);
+  }, []);
+  const [stackBounds, setStackBounds] = useState<StackField | null>(null);
   useEffect(() => {
     // oxlint-disable-next-line react-hooks/set-state-in-effect -- syncing opacity gate to stackEnabled toggle; stale bounds cause a dark-flash on re-entry
     if (!stackEnabled) setStackBounds(null);
   }, [stackEnabled]);
-  const targetZ = stackEnabled && stackBounds ? stackBounds.heightMm / 2 : totalH / 2;
+  const stackField = stackEnabled && stackBounds?.heightMm ? stackBounds : null;
+  const targetZ = (stackField?.heightMm ?? totalH) / 2;
 
   const baseMaxOrbitDistance = useMemo(
     () =>
@@ -239,16 +250,136 @@ function BaseplatePreviewView({
           paddingRight,
           paddingFront,
           paddingBack,
-          45
+          CAMERA_FOV
         )
       ),
     [width, depth, gridUnitMm, paddingLeft, paddingRight, paddingFront, paddingBack]
   );
-  // A stack is far taller/wider than one plate — let the camera pull back enough
-  // to see the whole tower field.
+  const plateParams = useShownPlateParams();
+  const apart = isSplit && splitViewMode === 'exploded' ? pieces : NO_PIECES;
+  const cutBounds = useMemo(
+    () => (stackField ? stackCut(stackField) : plateCut(plateParams, apart)),
+    [apart, plateParams, stackField]
+  );
+  const wholeFrame = useCallback<WholeFrame>(
+    (aspect, eye) => {
+      if (!stackField) return wholePlateFrame(cutBounds.body, targetZ, CAMERA_FOV, aspect, eye);
+      const { widthMm, depthMm, heightMm } = stackField;
+      return {
+        center: [0, 0, targetZ],
+        distance: calculateStackIdealDistance(widthMm, depthMm, heightMm, CAMERA_FOV, aspect),
+      };
+    },
+    [cutBounds, stackField, targetZ]
+  );
+  const plateSize = (
+    stackField
+      ? ['stack', stackField.widthMm, stackField.depthMm]
+      : [
+          ...[width, depth, gridUnitMm, gridUnitMmY],
+          ...[paddingLeft, paddingRight, paddingFront, paddingBack],
+        ]
+  ).join(' ');
+  const moves = useBaseplatePresetTransition(controlsRef, invalidateRef, wholeFrame);
+
+  const shownRef = useRef<ShownPlate | null>(null);
+  const view = useBaseplateViewState({
+    controlsRef,
+    ...moves,
+    plateCut: cutBounds,
+    cellMm: Math.max(gridUnitMm, gridUnitMmY),
+    centerZ: targetZ,
+    shownRef,
+  });
+  const {
+    activePreset,
+    projection,
+    orbitTarget,
+    wireframe,
+    xray,
+    cutView,
+    reframe,
+    toggleCut,
+    pressCut,
+    placeCut,
+    moveCut,
+    turnCutOff,
+    closeCutPanel,
+    setCameraPreset,
+    turnToCubeView,
+    fitView,
+    resetView,
+    toggleProjection,
+    toggleWireframe,
+    toggleXray,
+    turnEvents,
+    leaveView,
+  } = view;
+  const { onEnd: endTurn } = turnEvents;
+  const handleOrbitEnd = useCallback(() => {
+    endTurn();
+    invalidateRef.current?.();
+  }, [endTurn]);
+  const maxPrintHeightMm = useSettingsStore((s) => s.settings.printSettings.maxPrintHeightMm);
+  useEndPlateMeasure(
+    measure.actions,
+    plateParams,
+    [splitViewMode, stackEnabled, separationMm, maxPrintHeightMm].join()
+  );
+  const onePanel = fitsOnePanel(isMobile, viewportHeight);
+  const [previewRef, showViewCube] = useRoomForViewCube(isMobile);
+  const measureInPlaceOfCut = onePanel && measuring && cutView.on && cutView.panelOpen;
+  const pressCutKey = useCallback(() => {
+    if (onePanel && !cutView.on) measure.actions.setActive(false);
+    toggleCut();
+  }, [cutView.on, measure, onePanel, toggleCut]);
+  useBaseplateKeyboard({
+    onCameraPreset: setCameraPreset,
+    onResetView: resetView,
+    onFitView: fitView,
+    onToggleWireframe: toggleWireframe,
+    onToggleXray: toggleXray,
+    onToggleCut: pressCutKey,
+    onToggleProjection: toggleProjection,
+  });
+  const toggleMeasure = useCallback(() => {
+    trackViewToolUsed('baseplate', 'measure');
+    const { now, setActive } = measure.actions;
+    setActive(!now().active);
+    if (onePanel) closeCutPanel();
+  }, [closeCutPanel, measure, onePanel]);
+  const pressCutButton = useCallback(() => {
+    if (onePanel) measure.actions.setActive(false);
+    if (!measureInPlaceOfCut) pressCut();
+  }, [measure, measureInPlaceOfCut, onePanel, pressCut]);
+  const modelRef = useRef<Group>(null);
+  const { cut, setModelBox } = useCut(
+    cutView.on ? cutView.placement : null,
+    cutBounds.body,
+    cutBounds.start
+  );
+  const showModelBox = useCallback(
+    (box: CutBox) => {
+      shownRef.current = { plate: cutBounds, box };
+      setModelBox(box);
+    },
+    [cutBounds, setModelBox]
+  );
+  const highlight = sceneHighlight(filamentColor, useShownBackdrop());
+
   const maxOrbitDistance =
     stackEnabled && stackBounds
-      ? Math.max(baseMaxOrbitDistance, stackBounds.heightMm * 4, stackBounds.widthMm * 3)
+      ? Math.max(
+          baseMaxOrbitDistance,
+          calculateMaxOrbitDistance(
+            calculateStackIdealDistance(
+              stackBounds.widthMm,
+              stackBounds.depthMm,
+              stackBounds.heightMm,
+              CAMERA_FOV
+            )
+          )
+        )
       : baseMaxOrbitDistance;
 
   // The footprint grid renders in every mode (including stacking) so the scene
@@ -265,6 +396,8 @@ function BaseplatePreviewView({
   // its dimensions reported — otherwise the gradient background shows through
   // while StackedBaseplateMeshes is still constructing or returns null.
   const hasAnyMesh = stackEnabled ? stackBounds !== null : isSplit ? hasSplitMeshes : hasMesh;
+  const cutPanelShown = !!cut && cutView.panelOpen && hasAnyMesh && !measureInPlaceOfCut;
+  const panelPlace = cutPanelPlace(isMobile, [stackEnabled && !barsShown], barsShown);
   const hasError =
     wasmStatus === 'error' || wasmStatus === 'unsupported' || generationStatus === 'error';
   const isWasmLoading = !hasError && wasmStatus !== 'ready';
@@ -276,26 +409,43 @@ function BaseplatePreviewView({
    * blocking spinner into a subtle pill.
    */
   const hasDirectPreview = hasAnyMesh && isGenerating;
-  /**
-   * Big initial-load skeleton appears only when the canvas is genuinely
-   * blank — direct-mesh normally lands within ~100ms so this is rare in
-   * practice (kept as fallback for the very first render frame and for
-   * the unhappy path where direct-mesh fails before BREP completes).
-   */
-  const showInitSkeleton = isWasmLoading && !hasAnyMesh;
+  const isFirstBuild = isFirstPlateBuild({
+    hasPlateMesh: isSplit ? hasSplitMeshes : hasMesh,
+    isGenerating,
+    hasError,
+  });
+  const showScene = hasAnyMesh || isFirstBuild;
+  const showInitSkeleton = isWasmLoading && !showScene;
 
   // Elapsed time tracking for generation
   const elapsedSec = useGenerationElapsed(isGenerating);
+  const buildStatus = isGenerating && !showInitSkeleton && (
+    <PlateBuildStatus
+      docked={barsShown}
+      text={overlayStatusText(isWasmLoading, splitProgress, dedupStats, hasDirectPreview, t)}
+      elapsedSec={elapsedSec}
+    />
+  );
+  const cornerButton = showViewCube && showScene;
+
+  const nameTagRef = useRef<NameTagHandle>(null);
+  const moveNameTag = useCallback((x: number, y: number) => nameTagRef.current?.moveTo(x, y), []);
+  const partBarRef = useRef<PartBarHandle>(null);
+  const placePartBar = useCallback((at: ScreenRect) => partBarRef.current?.moveTo(at), []);
+  const previewing = useBaseplatePageStore(isPreviewShowing);
+  const pickingParts = barsShown && hasAnyMesh && !stackEnabled && !measuring && !previewing;
+  const parts = usePlateParts(plateParams);
+  const selectedKey = useBaseplatePageStore(selectedPart);
+  const barPart = pickingParts ? parts.find(({ key }) => key === selectedKey) : undefined;
 
   return (
     <div
-      className="@container relative h-full w-full touch-manipulation"
-      role="img"
+      ref={previewRef}
+      className="relative h-full w-full touch-manipulation"
+      role="group"
       aria-label={t('baseplate.title')}
     >
-      {/* Initial load skeleton -- matches bin designer PreviewSkeleton.
-          Only shown when the canvas is genuinely blank; direct-mesh preview
-          normally hides this within ~100ms. */}
+      {/* Initial load skeleton -- matches bin designer PreviewSkeleton. */}
       {showInitSkeleton && (
         <div
           className="absolute inset-0 z-10 flex items-center justify-center bg-surface"
@@ -330,7 +480,7 @@ function BaseplatePreviewView({
         <WebGLFallback />
       ) : (
         <div
-          className={`h-full w-full transition-opacity duration-500 ${hasAnyMesh ? 'opacity-100' : 'opacity-0'}`}
+          className={`h-full w-full transition-opacity duration-500 ${showScene ? 'opacity-100' : 'opacity-0'}`}
         >
           <PanelErrorBoundary panelName="3D Preview">
             <WebGLErrorBoundary>
@@ -338,17 +488,19 @@ function BaseplatePreviewView({
                 frameloop="demand"
                 // preserveDrawingBuffer keeps the framebuffer readable after
                 // compositing so the library thumbnail can be captured from it.
-                gl={{ antialias: true, preserveDrawingBuffer: true }}
+                // The cut view fills its faces through the stencil buffer.
+                gl={{ antialias: true, preserveDrawingBuffer: true, stencil: true }}
                 onCreated={({ gl }) => setPreviewCanvas(gl.domElement)}
-                onPointerMissed={handlePointerMissed}
+                // The part picker reads the pointer itself.
+                {...(barsShown ? {} : { onPointerMissed: deselectPiece })}
               >
                 <BaseplatePreviewContextSync />
                 <WebGLContextLossGuard />
-                <SpaceMouseController />
+                <SpaceMouseController onMoved={leaveView} />
                 <CameraRig
                   projection={projection}
                   initialPosition={[100, -100, 80]}
-                  target={[0, 0, targetZ]}
+                  target={orbitTarget}
                   far={20_000}
                 />
 
@@ -358,52 +510,69 @@ function BaseplatePreviewView({
                 <CameraController
                   controlsRef={controlsRef}
                   invalidateRef={invalidateRef}
-                  width={width}
-                  depth={depth}
-                  gridUnitMm={gridUnitMm}
-                  gridUnitMmY={gridUnitMmY}
-                  paddingLeft={paddingLeft}
-                  paddingRight={paddingRight}
-                  paddingFront={paddingFront}
-                  paddingBack={paddingBack}
-                  stackEnabled={stackEnabled}
-                  stackBounds={stackBounds}
+                  whole={wholeFrame}
+                  plateSize={plateSize}
+                  copies={(stackField?.towers ?? []).map((tower) => tower.copies).join()}
+                  strideMm={stackField?.towers[0]?.strideMm ?? 0}
+                  topCutMm={cutView.on ? topCutHeight(cutView.placement, cutBounds) : null}
+                  cutOpen={cutView.on}
+                  reframe={reframe}
                 />
 
-                {stackPrint && stackEnabled ? (
-                  <StackedBaseplateMeshes
-                    stack={stackPrint}
-                    color={filamentColor}
-                    separationMm={separationMm}
-                    onBounds={handleStackBounds}
-                  />
-                ) : isSplit ? (
-                  <>
-                    <SplitBaseplateMeshes
-                      totalWidthUnits={width}
-                      totalDepthUnits={depth}
-                      gridUnitMm={gridUnitMm}
-                      gridUnitMmY={gridUnitMmY}
+                <CutView
+                  modelRef={modelRef}
+                  cut={cut}
+                  highlight={highlight}
+                  onModelBox={showModelBox}
+                  // A finger on the model turns it; the panel's slider moves the cut there.
+                  {...(isTouchDevice ? {} : { onMove: moveCut })}
+                >
+                  {stackPrint && stackEnabled ? (
+                    <StackedBaseplateMeshes
+                      stack={stackPrint}
+                      color={filamentColor}
+                      separationMm={separationMm}
+                      onBounds={setStackBounds}
+                      xray={xray}
+                      wireframe={wireframe}
+                    />
+                  ) : isSplit ? (
+                    <>
+                      <SplitBaseplateMeshes
+                        totalWidthUnits={width}
+                        totalDepthUnits={depth}
+                        gridUnitMm={gridUnitMm}
+                        gridUnitMmY={gridUnitMmY}
+                        isPreview={hasDirectPreview}
+                        xray={xray}
+                        wireframe={wireframe}
+                        pickable={!measuring && !barsShown}
+                        tinted={pickingParts}
+                      />
+                      <ConnectorKeyMeshes wireframe={wireframe} />
+                    </>
+                  ) : (
+                    <BaseplateMesh
+                      color={filamentColor}
                       isPreview={hasDirectPreview}
                       xray={xray}
+                      wireframe={wireframe}
                     />
-                    <ConnectorKeyMeshes />
-                  </>
-                ) : (
-                  <BaseplateMesh color={filamentColor} isPreview={hasDirectPreview} xray={xray} />
-                )}
+                  )}
 
-                {/* Detached margin rails render in every mode. In stack mode they
+                  {/* Detached margin rails render in every mode. In stack mode they
                     ring the tower field (gated on stackBounds so a rail can't
                     flash at a stale assembled position while the towers are
                     still being built). */}
-                {(!stackEnabled || stackBounds !== null) && (
-                  <MarginMeshes
-                    color={filamentColor}
-                    xray={xray}
-                    stackField={stackEnabled ? stackBounds : null}
-                  />
-                )}
+                  {(!stackEnabled || stackBounds !== null) && (
+                    <MarginMeshes
+                      color={filamentColor}
+                      xray={xray}
+                      wireframe={wireframe}
+                      stackField={stackField}
+                    />
+                  )}
+                </CutView>
 
                 {/* Footprint grid renders in every mode so the scene always reads
                     as parts on a build plate (in stack mode it spans the towers). */}
@@ -414,25 +583,27 @@ function BaseplatePreviewView({
                   gridUnitMmY={gridUnitMmY}
                 />
 
-                {/* Remaining single-plate overlays (ghost, dimensions) don't apply
-                    to the stacked tower layout — hide them while stacking. */}
+                {/* The ghost traces the assembled plate, which exploded pieces and
+                    stacked towers do not match. With no mesh yet, nothing disagrees. */}
+                {(isFirstBuild || (!stackEnabled && splitViewMode !== 'exploded')) && (
+                  <GhostPaddingOutline
+                    width={width}
+                    depth={depth}
+                    gridUnitMm={gridUnitMm}
+                    gridUnitMmY={gridUnitMmY}
+                    paddingLeft={paddingLeft}
+                    paddingRight={paddingRight}
+                    paddingFront={paddingFront}
+                    paddingBack={paddingBack}
+                    outline={outline}
+                    isGenerating={isGenerating}
+                    isFirstBuild={isFirstBuild}
+                  />
+                )}
+
+                {/* Dimensions don't apply to the stacked tower layout. */}
                 {!stackEnabled && (
                   <>
-                    {/* Ghost outline only in assembled mode -- exploded scatters pieces beyond slab bounds */}
-                    {splitViewMode !== 'exploded' && (
-                      <GhostPaddingOutline
-                        width={width}
-                        depth={depth}
-                        gridUnitMm={gridUnitMm}
-                        gridUnitMmY={gridUnitMmY}
-                        paddingLeft={paddingLeft}
-                        paddingRight={paddingRight}
-                        paddingFront={paddingFront}
-                        paddingBack={paddingBack}
-                        isGenerating={generationStatus === 'generating'}
-                      />
-                    )}
-
                     {/* Hide measurement labels in exploded mode -- pieces scatter beyond these positions */}
                     {splitViewMode !== 'exploded' && (
                       <>
@@ -458,92 +629,156 @@ function BaseplatePreviewView({
                   </>
                 )}
 
+                <PlateMeasureTool
+                  store={measure}
+                  modelRef={modelRef}
+                  highlight={highlight}
+                  cut={cut?.plane ?? null}
+                  viewCube={showViewCube}
+                />
+
+                {pickingParts && (
+                  <PlatePartPicker
+                    params={plateParams}
+                    cut={cut?.plane ?? null}
+                    highlight={highlight}
+                    viewCube={showViewCube}
+                    onPoint={moveNameTag}
+                    onPlace={placePartBar}
+                  />
+                )}
+
+                {showViewCube && <ViewCube onView={turnToCubeView} />}
+
                 <OrbitControls
                   ref={controlsRef}
                   makeDefault
-                  target={[0, 0, targetZ]}
+                  target={orbitTarget}
                   enableDamping
                   dampingFactor={0.12}
                   rotateSpeed={0.8}
                   minDistance={20}
                   maxDistance={maxOrbitDistance}
-                  maxPolarAngle={Math.PI * 0.85}
-                  minPolarAngle={Math.PI * 0.05}
+                  {...ORBIT_LIMITS}
                   enablePan={isDesktop}
-                  onStart={handleOrbitStart}
+                  {...turnEvents}
                   onEnd={handleOrbitEnd}
                 />
               </Canvas>
+
+              {barsShown && showScene && (
+                <>
+                  <PlateViewBar
+                    view={view}
+                    cutPanelShown={cutPanelShown}
+                    onCutPress={pressCutButton}
+                    isSplit={isSplit && !stackEnabled}
+                    {...(stackEnabled && hasAnyMesh
+                      ? { stack: { mm: separationMm, onSeparate: separateStack } }
+                      : {})}
+                  />
+                  <PreviewBottom
+                    taken={isMobile && cutPanelShown}
+                    status={buildStatus}
+                    notice={<MissingDetailNotice />}
+                    tools={
+                      !(onePanel && cutPanelShown) && (
+                        <PlateToolBar
+                          measure={measure}
+                          onMeasure={toggleMeasure}
+                          canPick={hasAnyMesh && !stackEnabled}
+                          partSelected={barPart !== undefined}
+                        />
+                      )
+                    }
+                    corner={
+                      cornerButton && <FitViewButton onFit={fitView} showKey={!isTouchDevice} />
+                    }
+                  />
+                  {pickingParts && <PlatePartNameTag handle={nameTagRef} params={plateParams} />}
+                  {barPart && (
+                    <PlatePartBar
+                      handle={partBarRef}
+                      part={barPart}
+                      away={onePanel && cutPanelShown}
+                      viewCube={showViewCube}
+                    />
+                  )}
+                </>
+              )}
             </WebGLErrorBoundary>
           </PanelErrorBoundary>
 
-          {stackEnabled && hasAnyMesh && (
-            <StackSeparationSlider value={separationMm} onChange={setSeparationMm} />
-          )}
-        </div>
-      )}
+          <div className={PREVIEW_SIDE}>
+            {stackEnabled && hasAnyMesh && !barsShown && (
+              <div className={cutPanelShown ? panelPlace.sliders : 'contents'}>
+                <StackSeparationSlider value={separationMm} onChange={separateStack} />
+              </div>
+            )}
 
-      {/* Camera controls + view toggle overlay */}
-      {/* Assembled/Exploded is for split pieces; stack mode shows towers with
-          their own separation slider instead, so hide that toggle there. */}
-      <BaseplatePreviewControls
-        activePreset={activePreset}
-        isSplit={isSplit && !stackEnabled}
-        splitViewMode={splitViewMode}
-        filamentColor={filamentColor}
-        projection={projection}
-        xray={xray}
-        onCameraPreset={handleCameraPreset}
-        onResetView={handleResetView}
-        onViewModeChange={setSplitViewMode}
-        onColorChange={handleColorChange}
-        onToggleProjection={toggleProjection}
-        onToggleXray={toggleXray}
-      />
-
-      {hasError && <BaseplatePreviewError wasmStatus={wasmStatus} />}
-
-      {/* Bottom-center status chip. Pairs with the desaturated mesh tint so the
-          two preview signals reinforce each other (geometry says "draft," chip
-          spells out why). Suppressed when the canvas is blank — the initial
-          skeleton already conveys "loading." */}
-      {isGenerating && !showInitSkeleton && (
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center"
-          role="status"
-          aria-live="polite"
-        >
-          <div className="pointer-events-auto flex items-center gap-2.5 rounded-lg border border-accent/40 bg-surface-elevated/95 px-3 py-2 font-mono text-xs shadow-lg backdrop-blur-sm">
-            <svg
-              className="h-4 w-4 shrink-0 text-accent animate-spin"
-              viewBox="0 0 24 24"
-              fill="none"
-            >
-              <circle
-                className="opacity-20"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="3"
-              />
-              <path
-                className="opacity-80"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-              />
-            </svg>
-            <span className="text-content-secondary">
-              {overlayStatusText(isWasmLoading, splitProgress, dedupStats, hasDirectPreview, t)}
-              {elapsedSec !== null && elapsedSec >= 3 && (
-                <span className="ml-1.5 text-content-tertiary">
-                  {t('baseplate.elapsed', { seconds: elapsedSec })}
-                </span>
-              )}
-            </span>
+            {cutPanelShown && (
+              <div className={panelPlace.panel}>
+                <CutPanel
+                  cut={cut}
+                  onChange={placeCut}
+                  onTurnOff={turnCutOff}
+                  onDone={closeCutPanel}
+                  compact={isMobile}
+                  {...(isTouchDevice ? {} : { shortcut: SHORTCUTS.TOGGLE_CUT.toUpperCase() })}
+                />
+              </div>
+            )}
           </div>
         </div>
       )}
+
+      {!barsShown && (
+        <>
+          <BaseplatePreviewControls
+            activePreset={activePreset}
+            isSplit={isSplit && !stackEnabled}
+            splitViewMode={splitViewMode}
+            filamentColor={filamentColor}
+            projection={projection}
+            wireframe={wireframe}
+            xray={xray}
+            cutOn={cutView.on}
+            cutPanelOpen={cutView.panelOpen}
+            onCameraPreset={setCameraPreset}
+            onResetView={resetView}
+            onViewModeChange={changeViewMode}
+            onColorChange={handleColorChange}
+            onToggleProjection={toggleProjection}
+            onToggleWireframe={toggleWireframe}
+            onToggleXray={toggleXray}
+            measuring={measuring}
+            onCutPress={pressCutButton}
+            onToggleMeasure={toggleMeasure}
+          />
+
+          {/* Bottom-center status chip. Pairs with the desaturated mesh tint so the
+          two preview signals reinforce each other (geometry says "draft," chip
+          spells out why). Suppressed when the canvas is blank — the initial
+          skeleton already conveys "loading." */}
+          {/* The bar is in the middle, or left of the view cube where there is no room beside it. */}
+          <div className="@container pointer-events-none absolute inset-x-2 bottom-4 z-20 grid grid-cols-[minmax(0,1fr)_auto_minmax(min-content,1fr)] gap-x-2">
+            <div className="col-start-2 flex flex-col items-center gap-2">
+              <MissingDetailNotice />
+              <PlateMeasureOverlay store={measure} />
+              {buildStatus}
+            </div>
+            {cornerButton && (
+              <FitViewButton
+                onFit={fitView}
+                showKey={!isTouchDevice}
+                className="col-start-3 -mb-2 self-end justify-self-end"
+              />
+            )}
+          </div>
+        </>
+      )}
+
+      {hasError && <BaseplatePreviewError wasmStatus={wasmStatus} />}
     </div>
   );
 }

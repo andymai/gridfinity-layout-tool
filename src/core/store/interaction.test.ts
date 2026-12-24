@@ -2,7 +2,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useInteractionStore } from '@/core/store/interaction';
 import { resetAllStores } from '@/test/testUtils';
 import type { Interaction } from '@/core/types';
-import { gridUnits } from '@/core/types';
+import { binId, gridUnits, heightUnits } from '@/core/types';
+
+const handoff = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/handoffEvents', () => ({ trackDesignHandoff: handoff }));
 
 const getState = () => useInteractionStore.getState();
 
@@ -122,41 +125,6 @@ describe('interaction store', () => {
     });
   });
 
-  describe('gap-select mode', () => {
-    it('setGapSelectArmed toggles the armed flag', () => {
-      getState().setGapSelectArmed(true);
-      expect(getState().gapSelectArmed).toBe(true);
-      getState().setGapSelectArmed(false);
-      expect(getState().gapSelectArmed).toBe(false);
-    });
-
-    it('arming exits paint mode', () => {
-      getState().setPaintSize({ width: 2, depth: 2 });
-      getState().setGapSelectArmed(true);
-      expect(getState().paintSize).toBeNull();
-      expect(getState().gapSelectArmed).toBe(true);
-    });
-
-    it('entering paint mode disarms gap selection', () => {
-      getState().setGapSelectArmed(true);
-      getState().setPaintSize({ width: 2, depth: 2 });
-      expect(getState().gapSelectArmed).toBe(false);
-      expect(getState().paintSize).toEqual({ width: 2, depth: 2 });
-    });
-
-    it('toggling paint on disarms gap selection, toggling off keeps it off', () => {
-      getState().setGapSelectArmed(true);
-      getState().togglePaintSize({ width: 2, depth: 2 });
-      expect(getState().gapSelectArmed).toBe(false);
-      expect(getState().paintSize).toEqual({ width: 2, depth: 2 });
-    });
-
-    it('clearing paint mode does not arm gap selection', () => {
-      getState().setPaintSize(null);
-      expect(getState().gapSelectArmed).toBe(false);
-    });
-  });
-
   describe('keyboard modes', () => {
     it('setKeyboardDragMode enables drag mode', () => {
       getState().setKeyboardDragMode(true);
@@ -207,6 +175,179 @@ describe('interaction store', () => {
       getState().announceToScreenReader('Test message');
       expect(() => vi.advanceTimersByTime(1000)).not.toThrow();
       expect(getState().liveMessage).toBeNull();
+    });
+  });
+
+  describe('placement', () => {
+    const request = {
+      source: 'designer' as const,
+      layoutId: null,
+      name: 'Deep tray',
+      height: heightUnits(3),
+    };
+    const ghost = { x: gridUnits(1), y: gridUnits(2), width: gridUnits(2), depth: gridUnits(1) };
+
+    it('starts with no placement and exits paint', () => {
+      getState().setPaintSize({ width: 1, depth: 1 });
+      getState().startPlacement(request, ghost);
+      expect(getState().placement).toEqual({ request, ghost, placedIds: [] });
+      expect(getState().paintSize).toBeNull();
+    });
+
+    it('ends when paint mode starts', () => {
+      getState().startPlacement(request, ghost);
+      getState().setPaintSize({ width: 1, depth: 1 });
+      expect(getState().placement).toBeNull();
+
+      getState().startPlacement(request, ghost);
+      getState().togglePaintSize({ width: 2, depth: 2 });
+      expect(getState().placement).toBeNull();
+    });
+
+    it('reports the bins that a placement dropped when it ends', () => {
+      handoff.mockReset();
+      getState().startPlacement(request, ghost);
+      getState().endPlacement();
+      expect(handoff).not.toHaveBeenCalled();
+
+      getState().startPlacement(request, ghost);
+      getState().recordPlacementDrop(binId('a'), ghost);
+      getState().recordPlacementDrop(binId('b'), ghost);
+      getState().endPlacement();
+      getState().endPlacement();
+      expect(handoff.mock.calls).toEqual([['placed', 2]]);
+    });
+
+    it('reports a placement that another placement or paint ends', () => {
+      handoff.mockReset();
+      const drop = (id: string) => getState().recordPlacementDrop(binId(id), ghost);
+      getState().startPlacement({ ...request, source: 'tray' }, ghost);
+      drop('a');
+      getState().startPlacement(request, ghost);
+      drop('b');
+      getState().setPaintSize({ width: 1, depth: 1 });
+      getState().setPaintSize(null);
+      getState().startPlacement(request, ghost);
+      drop('c');
+      getState().togglePaintSize({ width: 1, depth: 1 });
+      getState().togglePaintSize({ width: 1, depth: 1 });
+      expect(handoff.mock.calls).toEqual([
+        ['tray_placed', 1],
+        ['placed', 1],
+        ['placed', 1],
+      ]);
+    });
+
+    it('records each drop with the ghost that follows it', () => {
+      getState().startPlacement(request, ghost);
+      const next = { ...ghost, x: gridUnits(3) };
+      getState().recordPlacementDrop(binId('a'), next);
+      getState().recordPlacementDrop(binId('b'), next);
+      expect(getState().placement?.placedIds).toEqual(['a', 'b']);
+      expect(getState().placement?.ghost).toEqual(next);
+    });
+
+    it('marks a drag, and keeps the placement for clicks when the drag ends', () => {
+      getState().startPlacement(request, ghost, { drag: true });
+      expect(getState().placement).toEqual({ request, ghost, placedIds: [], drag: true });
+      getState().endPlacementDrag();
+      expect(getState().placement).toEqual({ request, ghost, placedIds: [] });
+      getState().endPlacement();
+      getState().endPlacementDrag();
+      expect(getState().placement).toBeNull();
+    });
+
+    it('holds a release only during a drag, and drops it when the drag ends', () => {
+      getState().startPlacement(request, ghost);
+      getState().holdPlacementRelease({ x: 5, y: 6 });
+      expect(getState().placement?.release).toBeUndefined();
+      getState().startPlacement(request, ghost, { drag: true });
+      getState().holdPlacementRelease({ x: 5, y: 6 });
+      expect(getState().placement?.release).toEqual({ x: 5, y: 6 });
+      getState().endPlacementDrag();
+      expect(getState().placement).toEqual({ request, ghost, placedIds: [] });
+    });
+
+    it('keeps one link target, and drops it when the drag ends', () => {
+      const target = { binId: binId('a'), fits: true };
+      getState().setPlacementLink(target);
+      expect(getState().placement).toBeNull();
+      getState().startPlacement(request, ghost, { drag: true });
+      getState().setPlacementLink(target);
+      const first = getState().placement;
+      getState().setPlacementLink({ ...target });
+      expect(getState().placement).toBe(first);
+      getState().setPlacementLink(null);
+      expect(getState().placement?.link).toBeUndefined();
+      getState().setPlacementLink({ binId: binId('b'), fits: false });
+      getState().endPlacementDrag();
+      expect(getState().placement).toEqual({ request, ghost, placedIds: [] });
+    });
+
+    it('ignores ghost moves and drops with no placement', () => {
+      getState().setPlacementGhost(ghost);
+      getState().recordPlacementDrop(binId('a'), ghost);
+      expect(getState().placement).toBeNull();
+    });
+  });
+
+  describe('new design draw', () => {
+    const request = {
+      source: 'tray' as const,
+      layoutId: null,
+      name: 'Deep tray',
+      height: heightUnits(3),
+    };
+    const ghost = { x: gridUnits(1), y: gridUnits(2), width: gridUnits(2), depth: gridUnits(1) };
+
+    it('starts disarmed with no recorded bin', () => {
+      expect(getState().newDesignDraw).toBe(false);
+      expect(getState().newDesignBinId).toBeNull();
+    });
+
+    it('arming clears the paint size and ends placement', () => {
+      getState().setPaintSize({ width: 2, depth: 2 });
+      getState().armNewDesignDraw();
+      expect(getState().newDesignDraw).toBe(true);
+      expect(getState().paintSize).toBeNull();
+
+      getState().cancelNewDesignDraw();
+      getState().startPlacement(request, ghost);
+      getState().armNewDesignDraw();
+      expect(getState().newDesignDraw).toBe(true);
+      expect(getState().placement).toBeNull();
+    });
+
+    it('a paint size disarms the draw', () => {
+      getState().armNewDesignDraw();
+      getState().setPaintSize({ width: 1, depth: 1 });
+      expect(getState().newDesignDraw).toBe(false);
+
+      getState().armNewDesignDraw();
+      getState().togglePaintSize({ width: 1, depth: 1 });
+      expect(getState().newDesignDraw).toBe(false);
+    });
+
+    it('placement mode disarms the draw', () => {
+      getState().armNewDesignDraw();
+      getState().startPlacement(request, ghost);
+      expect(getState().newDesignDraw).toBe(false);
+    });
+
+    it('records the drawn bin, disarms, and hands the id out once', () => {
+      getState().armNewDesignDraw();
+      getState().recordNewDesignBin(binId('drawn'));
+      expect(getState().newDesignDraw).toBe(false);
+      expect(getState().newDesignBinId).toBe('drawn');
+      expect(getState().takeNewDesignBin()).toBe('drawn');
+      expect(getState().takeNewDesignBin()).toBeNull();
+      expect(getState().newDesignBinId).toBeNull();
+    });
+
+    it('cancel disarms the draw', () => {
+      getState().armNewDesignDraw();
+      getState().cancelNewDesignDraw();
+      expect(getState().newDesignDraw).toBe(false);
     });
   });
 });

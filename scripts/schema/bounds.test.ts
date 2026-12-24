@@ -53,6 +53,8 @@ import {
   LABEL_PLATE_ICONS,
   LABEL_PLATE_WIDTHS_U,
   LABEL_SOCKET_STYLES,
+  LABEL_PLATE_FIT_OFFSET_MAX,
+  LABEL_PLATE_FIT_OFFSET_MIN,
 } from '@/shared/constants/labelPlates';
 import {
   DEFAULT_DETACHABLE_PIN_DIAMETER_MM,
@@ -63,6 +65,8 @@ import {
   LIP_TIP_STYLES,
   BIN_STYLES,
 } from '@/features/bin-designer/types/base';
+import { MAX_MASK_DIMENSION } from '@/shared/utils/cellMask';
+import { MAX_CUTOUT_CORNER_RADIUS } from '@/shared/utils/wallCutoutPosition';
 import { SCOOP_SIDES } from '@/shared/utils/scoopCalculations';
 import { PULL_TAB_WALLS } from '@/shared/utils/pullTabPlan';
 import { PULL_TAB_CENTER_AXES } from '@/shared/utils/pullTabCenterPlan';
@@ -72,7 +76,7 @@ import {
   SLOT_LAYOUTS,
 } from '@/features/bin-designer/types/dividers';
 import { FLOOR_PATTERN_TYPES } from '@/features/bin-designer/types/floor';
-import { SLIDE_RAIL_MOUNTS } from '@/features/bin-designer/types/slide';
+import { SLIDE_CONSTRAINTS, SLIDE_RAIL_MOUNTS } from '@/features/bin-designer/types/slide';
 import {
   CUTOUT_ARRAY_MODES,
   CUTOUT_OPEN_SIDES,
@@ -127,10 +131,26 @@ import {
   LID_MAGNET_DIAMETER_MIN_MM,
   LID_MAGNET_EDGE_COUNT_MAX,
   LID_MAGNET_EDGE_COUNT_MIN,
+  LID_GRIP_COVERAGE_MAX,
+  LID_GRIP_COVERAGE_MIN,
+  LID_GRIP_HEIGHT_MAX_MM,
+  LID_GRIP_HEIGHT_MIN_MM,
+  LID_HINGE_FIT_MAX_MM,
+  LID_HINGE_FIT_MIN_MM,
+  LID_SLIDE_CLEARANCE_MAX_MM,
+  LID_SLIDE_CLEARANCE_MIN_MM,
+  LID_TRAY_DEPTH_MAX_MM,
+  LID_TRAY_DEPTH_MIN_MM,
+  LID_TRAY_WALL_MAX_MM,
+  LID_TRAY_WALL_MIN_MM,
   LID_TOP_THICKNESS_MAX_MM,
   LID_TOP_THICKNESS_MIN_MM,
+  LID_MATE_CLEARANCE_MAX_MM,
+  LID_MATE_CLEARANCE_MIN_MM,
   MAX_LID_CUTOUTS,
+  TRAY_ATTACHMENTS,
 } from '@/features/bin-designer/types/lid';
+import { MAX_RAISED_SHAPES } from '@/features/bin-designer/types/raisedShape';
 import {
   KNIFE_REST_DEFAULT_GAP_MM,
   KNIFE_REST_MAX_DEPTH_U,
@@ -140,6 +160,7 @@ import {
   KNIFE_REST_MIN_GROOVE_DEPTH_MM,
 } from '@/features/bin-designer/types/knifeBlock';
 import {
+  MAX_TEXT_DRAFT_DEG,
   MIN_TEXT_DRAFT_DEG,
   TEXT_ANCHORS,
   TEXT_CASES,
@@ -201,6 +222,7 @@ const SOURCES: Record<string, unknown> = {
   LID_SLIDE_PLACEMENTS,
   LID_SLIDE_PULLS,
   LIGHTWEIGHT_MODES,
+  TRAY_ATTACHMENTS,
   LIP_AXIS_COUNTS,
   LIP_CELL_ZONES,
   LIP_TIP_STYLES,
@@ -211,6 +233,7 @@ const SOURCES: Record<string, unknown> = {
   SLANT_MAX_DEG,
   WALL_TAPER_PROFILES,
   PARTIAL_DIVIDER_STYLES,
+  SLIDE_CONSTRAINTS,
   SLIDE_RAIL_MOUNTS,
   SLOT_LAYOUTS,
   TEXT_ANCHORS,
@@ -253,8 +276,24 @@ const SOURCES: Record<string, unknown> = {
   LID_MAGNET_DIAMETER_MIN_MM,
   LID_MAGNET_EDGE_COUNT_MAX,
   LID_MAGNET_EDGE_COUNT_MIN,
+  LABEL_PLATE_FIT_OFFSET_MAX,
+  LABEL_PLATE_FIT_OFFSET_MIN,
+  LID_GRIP_COVERAGE_MAX,
+  LID_GRIP_COVERAGE_MIN,
+  LID_GRIP_HEIGHT_MAX_MM,
+  LID_GRIP_HEIGHT_MIN_MM,
+  LID_HINGE_FIT_MAX_MM,
+  LID_HINGE_FIT_MIN_MM,
+  LID_SLIDE_CLEARANCE_MAX_MM,
+  LID_SLIDE_CLEARANCE_MIN_MM,
+  LID_TRAY_DEPTH_MAX_MM,
+  LID_TRAY_DEPTH_MIN_MM,
+  LID_TRAY_WALL_MAX_MM,
+  LID_TRAY_WALL_MIN_MM,
   LID_TOP_THICKNESS_MAX_MM,
   LID_TOP_THICKNESS_MIN_MM,
+  LID_MATE_CLEARANCE_MAX_MM,
+  LID_MATE_CLEARANCE_MIN_MM,
   MAX_ARRAY_COUNT,
   MAX_ARRAY_INSTANCES,
   MAX_GROUP_NAME_LENGTH,
@@ -268,9 +307,13 @@ const SOURCES: Record<string, unknown> = {
   MAX_CUTOUT_LEAN_DEG,
   MAX_SPLIT_POINT_MM,
   MAX_LID_CUTOUTS,
+  MAX_RAISED_SHAPES,
+  MAX_CUTOUT_CORNER_RADIUS,
+  MAX_MASK_DIMENSION,
   MAX_POLYGON_SIDES,
   MAX_TRAPEZOID_TAPER,
   MIN_POLYGON_SIDES,
+  MAX_TEXT_DRAFT_DEG,
   MIN_TEXT_DRAFT_DEG,
   MOUNT_MAGNET_MAX_DEPTH_MM,
   MOUNT_MAGNET_MAX_DIAMETER_MM,
@@ -339,7 +382,7 @@ const annotations = collectAnnotations();
  * a drop means someone deleted provenance rather than a bound legitimately
  * becoming hand-picked, which is the erosion this guards against.
  */
-const MIN_ANNOTATED_BOUNDS = 306;
+const MIN_ANNOTATED_BOUNDS = 309;
 
 describe('x-constant annotations', () => {
   it('finds annotations to check', () => {

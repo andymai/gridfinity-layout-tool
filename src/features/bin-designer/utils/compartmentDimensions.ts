@@ -5,7 +5,7 @@
  * compartment footprint with the divider walls subtracted.
  *
  * Per-compartment cavities follow the GENERATOR model exactly (see
- * `cavityCorners` in `generators/compartmentBuilder.ts`): the interior is split
+ * `cavityCorners` in `@/shared/utils/cavityCorners`): the interior is split
  * into `count` equal-pitch cells (`cellW = innerW / cols`); each compartment is
  * then inset by `thickness / 2` on its INTERIOR edges only — edges that meet the
  * bin wall are not inset. So edge compartments are slightly wider than interior
@@ -19,10 +19,13 @@
  */
 
 import type { CompartmentConfig } from '../types';
+import { cavityOutline } from '@/shared/utils/cavityCorners';
+import { regionHolds } from '@/shared/utils/convexRegion';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import {
   getCompartmentBounds,
   getCompartmentCount,
-  dividerShift,
+  compartmentExtents,
   isRectangularCompartment,
 } from './compartments';
 
@@ -133,40 +136,15 @@ export function compartmentCavity(
 export function compartmentCavityExact(
   config: CompartmentConfig,
   compartmentId: number,
-  innerW: number,
-  innerD: number
+  interior: DividedInterior
 ): CompartmentCavity | null {
-  const base = compartmentCavity(config, compartmentId, innerW, innerD);
-  if (!base) return null;
-
-  const { cols, rows } = config;
-  const bounds = {
-    minCol: base.minCol,
-    maxCol: base.maxCol,
-    minRow: base.minRow,
-    maxRow: base.maxRow,
-  };
-  const hasLeft = base.minCol > 0;
-  const hasRight = base.maxCol < cols - 1;
-  const hasBottom = base.minRow > 0;
-  const hasTop = base.maxRow < rows - 1;
-
-  // Sign handling mirrors `compartmentTabXSpan`: a near edge moves WITH the
-  // shift, a far edge moves against it.
-  const xMin = base.xMin + (hasLeft ? dividerShift(config, compartmentId, bounds, 'left') : 0);
-  const xMax = base.xMax + (hasRight ? dividerShift(config, compartmentId, bounds, 'right') : 0);
-  const yMin = base.yMin + (hasBottom ? dividerShift(config, compartmentId, bounds, 'bottom') : 0);
-  const yMax = base.yMax + (hasTop ? dividerShift(config, compartmentId, bounds, 'top') : 0);
-
-  return {
-    ...base,
-    width: Math.max(0, xMax - xMin),
-    depth: Math.max(0, yMax - yMin),
-    xMin,
-    xMax,
-    yMin,
-    yMax,
-  };
+  const base = compartmentCavity(config, compartmentId, interior.innerW, interior.innerD);
+  const extents = compartmentExtents(config, compartmentId, interior);
+  if (!base || !extents) return null;
+  const { xMin, xMax, yMin, yMax } = extents;
+  const width = Math.max(0, xMax - xMin);
+  const depth = Math.max(0, yMax - yMin);
+  return { ...base, ...extents, width, depth };
 }
 
 /** The pinned compartment, while the grid it was pinned on is still the one in the design. */
@@ -207,16 +185,19 @@ export function shownCompartmentIds(
  */
 export function compartmentAt(
   config: CompartmentConfig,
-  innerW: number,
-  innerD: number,
+  interior: DividedInterior,
   x: number,
   y: number
 ): number | null {
   const { cols, rows, cells } = config;
+  const { innerW, innerD } = interior;
   const col = Math.floor(((x + innerW / 2) / innerW) * cols);
   const row = Math.floor(((y + innerD / 2) / innerD) * rows);
   const holds = (id: number) => {
-    const cavity = compartmentCavityExact(config, id, innerW, innerD);
+    const corners = interior.cavities?.get(id);
+    // Beside an angled wall, the extents leave out a part of the opening.
+    if (corners) return regionHolds(cavityOutline(corners), [x, y]);
+    const cavity = compartmentCavityExact(config, id, interior);
     return !!cavity && x >= cavity.xMin && x <= cavity.xMax && y >= cavity.yMin && y <= cavity.yMax;
   };
   const candidates: number[] = [];

@@ -58,7 +58,7 @@ The range is 0.2 to 1.0 mm, and the default is 0.4 mm. Above 0.4 mm, the Layout 
 - The connectors and wall locks of a split bin
 - The sockets that hold swappable label plates
 
-At 0.4 mm, these parts keep their standard shape. The nozzle size doesn't change the walls of a bin. It does change the print time estimate. See [Filament and time estimates](./estimates).
+At 0.4 mm, these parts keep their standard shape. The nozzle size doesn't change the walls of a bin. It does change the filament and print time estimates. See [Filament and time estimates](./estimates).
 
 ## Fit settings
 
@@ -82,13 +82,14 @@ For a hinge or a sliding lid, raise the value if the part binds, and lower it if
 
 A test print is small and cheap, so print one before you guess at a value.
 
-| Test            | Where to find it                                                                                                           | What you get                                                                                                     |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Connector fit   | <Ui k="baseplate.connectorSample.button" /> under the connector settings                                                   | One coupon for each fit value, with the value on the surface                                                     |
-| Stack fit       | <Ui k="baseplate.stackPrint.sampleButton" /> in the stack settings                                                         | A stack of two 1 by 1 plates, to tune the gap                                                                    |
-| Cutout fit      | <Ui k="binDesigner.cutouts.fitTest.button" /> in the cutout editor                                                         | A thin slice of the bin top with every cutout, or a thin ring around each cutout                                 |
-| Label plate fit | <Ui k="binDesigner.fitSample.button" /> in the label tab settings, in <Ui k="binDesigner.group.interior" />                | Five sockets from −0.10 to +0.10 mm, and one blank plate                                                         |
-| Divider fit     | <Ui k="binDesigner.dividerFitSample.button" /> in the removable divider settings, in <Ui k="binDesigner.group.interior" /> | A short part of the bin wall with one slot, and a short divider with your <Ui k="binDesigner.dividerPieceFit" /> |
+| Test            | Where to find it                                                                                                           | What you get                                                                                                                                               |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Connector fit   | <Ui k="baseplate.connectorSample.button" /> under the connector settings                                                   | One coupon for each fit value, with the value on the surface                                                                                               |
+| Drawer fit      | <Ui k="baseplate.fitCheck.button" /> in the baseplate generator                                                            | Two strips, one cell wide, that show whether the plate fits the drawer. See [Check the fit](../baseplates/basics#check-the-fit-before-you-print-the-plate) |
+| Stack fit       | <Ui k="baseplate.stackPrint.sampleButton" /> in the stack settings                                                         | A stack of two 1 by 1 plates, to tune the gap                                                                                                              |
+| Cutout fit      | <Ui k="binDesigner.cutouts.fitTest.button" /> in the cutout editor                                                         | A thin slice of the bin top with every cutout, or a thin ring around each cutout                                                                           |
+| Label plate fit | <Ui k="binDesigner.fitSample.button" /> in the label tab settings, in <Ui k="binDesigner.group.interior" />                | Five sockets from −0.10 to +0.10 mm, and one blank plate                                                                                                   |
+| Divider fit     | <Ui k="binDesigner.dividerFitSample.button" /> in the removable divider settings, in <Ui k="binDesigner.group.interior" /> | A short part of the bin wall with one slot, and a short divider with your <Ui k="binDesigner.dividerPieceFit" />                                           |
 
 Print each test with the same printer, filament, nozzle and settings as the real part. Print it flat, with no supports. Then set the fit setting to the value of the test part that fits best. [Print a fit test](../cutouts/print-checks#print-a-fit-test) shows the cutout test step by step.
 
@@ -102,6 +103,25 @@ The print guide of a split baseplate gives these tips for a <Ui k="baseplate.con
 - In your slicer, set the initial layer horizontal expansion to about −0.1 to −0.2 mm. First-layer squish is the most frequent cause of a tight key.
 - Print the key flat, with 2 or more walls.
 - Does the key not go in? Raise <Ui k="baseplate.connectorFit.label" />. Is it loose? Lower it.
+
+### When a connector key is loose
+
+<Ui k="baseplate.connectorFit.label" /> changes only the slot in the plate pieces. The tongue, key or clip keeps its size, so a key that you print again at a lower value is the same key. To make the fit tighter:
+
+1. Print the connector fit test, and find the piece that clicks.
+2. Set <Ui k="baseplate.connectorFit.label" /> to the value on that piece. A lower value makes the slot narrower.
+3. Print the plate pieces again.
+
+A lower value narrows the slot only until the gap around the key is zero. Below that value, the slot does not change. With a 0.4 mm nozzle, the gap is zero at these values:
+
+| Connector                                       | Gap is zero at |
+| ----------------------------------------------- | -------------- |
+| <Ui k="baseplate.connectorStyle.dovetail" />    | −0.15 mm       |
+| <Ui k="baseplate.connectorStyle.puzzle" />      | −0.15 mm       |
+| <Ui k="baseplate.connectorStyle.dovetailKey" /> | −0.075 mm      |
+| <Ui k="baseplate.connectorStyle.snapClip" />    | −0.1 mm        |
+
+A larger nozzle in your print settings makes the gap wider, so the zero point is lower.
 
 ## Next steps
 

@@ -8,6 +8,7 @@ import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
 import { resetAllStores } from '@/test/testUtils';
+import { layoutCommands } from '@/test/layoutCommands';
 
 vi.mock('@/shared/components/ConfirmDialog', () => ({
   ConfirmDialog: ({
@@ -35,8 +36,20 @@ vi.mock('@/design-system', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
-    Popover: ({ isOpen, children }: { isOpen: boolean; children: React.ReactNode }) =>
-      isOpen ? <div data-testid="size-popover">{children}</div> : null,
+    Popover: ({
+      isOpen,
+      children,
+      'aria-label': label,
+    }: {
+      isOpen: boolean;
+      children: React.ReactNode;
+      'aria-label'?: string;
+    }) =>
+      isOpen ? (
+        <div data-testid="size-popover" role="dialog" aria-label={label}>
+          {children}
+        </div>
+      ) : null,
   };
 });
 
@@ -84,10 +97,43 @@ describe('ActiveLayerPanel', () => {
       expect(screen.getByText('Fill 80 gaps')).toBeInTheDocument();
     });
 
-    it('renders clear button', () => {
+    it('puts Fill and Clear in one row, after Size brush', () => {
+      layoutCommands.addBin({
+        layerId: layerId('layer1'),
+        x: gridUnits(0),
+        y: gridUnits(0),
+        width: gridUnits(2),
+        depth: gridUnits(2),
+        height: heightUnits(3),
+        category: categoryId('coral'),
+        label: '',
+        notes: '',
+      });
       render(<ActiveLayerPanel />);
 
-      expect(screen.getByText('Clear layer')).toBeInTheDocument();
+      const fill = screen.getByRole('button', { name: /^Fill \d+ gaps$/ });
+      const clear = screen.getByRole('button', { name: 'Clear 1 bin' });
+      expect(fill.parentElement).toBe(clear.parentElement?.parentElement);
+    });
+
+    it('ends the Clear tooltip at the button, so it stays inside the sidebar', () => {
+      layoutCommands.addBin({
+        layerId: layerId('layer1'),
+        x: gridUnits(0),
+        y: gridUnits(0),
+        width: gridUnits(2),
+        depth: gridUnits(2),
+        height: heightUnits(3),
+        category: categoryId('coral'),
+        label: '',
+        notes: '',
+      });
+      render(<ActiveLayerPanel />);
+
+      const clear = screen.getByRole('button', { name: 'Clear 1 bin' });
+      const tip = clear.parentElement?.querySelector('[role="tooltip"]');
+      expect(tip).toHaveTextContent('Clear 1 bin from this layer');
+      expect(tip).toHaveClass('right-0');
     });
 
     it('returns null when no active layer', () => {
@@ -105,6 +151,41 @@ describe('ActiveLayerPanel', () => {
       fireEvent.click(screen.getByText('Size brush'));
 
       expect(screen.getByTestId('size-popover')).toBeInTheDocument();
+    });
+
+    it('says that Size brush opens a named dialog, and whether it is open', () => {
+      render(<ActiveLayerPanel />);
+      const brush = screen.getByRole('button', { name: 'Size brush' });
+      expect(brush).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(brush).toHaveAttribute('aria-expanded', 'false');
+
+      fireEvent.click(brush);
+
+      expect(brush).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByRole('dialog', { name: 'Size brush' })).toBeInTheDocument();
+    });
+
+    it('moves focus into the sizes when it opens, and back to Size brush after a pick', () => {
+      render(<ActiveLayerPanel />);
+      const brush = screen.getByRole('button', { name: 'Size brush' });
+      brush.focus();
+
+      fireEvent.click(brush);
+      const first = screen.getByRole('button', { name: 'Select paint size: 1×1' });
+      expect(first).toHaveFocus();
+
+      fireEvent.click(first);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Size brush, 1×1' })).toHaveFocus();
+    });
+
+    it('opens on the loaded size, and names the brush with that size', () => {
+      useInteractionStore.setState({ paintSize: { width: 2, depth: 3 } });
+      render(<ActiveLayerPanel />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Size brush, 2×3' }));
+
+      expect(screen.getByRole('button', { name: 'Deselect paint size: 2×3' })).toHaveFocus();
     });
 
     it('displays sizes in popover', () => {
@@ -244,7 +325,7 @@ describe('ActiveLayerPanel', () => {
 
     it('disables fill gaps when no empty cells', () => {
       // Fill the layer completely
-      useLayoutStore.getState().fillLayer(layerId('layer1'), 2, 2, categoryId('coral'), false);
+      layoutCommands.fillLayer(layerId('layer1'), 2, 2, categoryId('coral'), false);
 
       render(<ActiveLayerPanel />);
 
@@ -254,7 +335,7 @@ describe('ActiveLayerPanel', () => {
 
     it('fills gaps when button clicked', () => {
       // Add one bin to leave gaps
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(0),
         y: gridUnits(0),
@@ -277,7 +358,7 @@ describe('ActiveLayerPanel', () => {
   describe('clear layer', () => {
     it('shows clear button with bin count', () => {
       // Add some bins
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(0),
         y: gridUnits(0),
@@ -288,7 +369,7 @@ describe('ActiveLayerPanel', () => {
         label: '',
         notes: '',
       });
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(2),
         y: gridUnits(0),
@@ -302,18 +383,17 @@ describe('ActiveLayerPanel', () => {
 
       render(<ActiveLayerPanel />);
 
-      expect(screen.getByText('Clear 2 bins')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Clear 2 bins' })).toBeInTheDocument();
     });
 
-    it('shows disabled when no bins', () => {
+    it('shows no Clear button on a layer with no bins', () => {
       render(<ActiveLayerPanel />);
 
-      expect(screen.getByText('Clear layer')).toBeInTheDocument();
-      expect(screen.getByText('Clear layer').closest('button')).toBeDisabled();
+      expect(screen.queryByRole('button', { name: /^Clear/ })).not.toBeInTheDocument();
     });
 
     it('shows confirmation dialog on clear click', () => {
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(0),
         y: gridUnits(0),
@@ -326,13 +406,13 @@ describe('ActiveLayerPanel', () => {
       });
 
       render(<ActiveLayerPanel />);
-      fireEvent.click(screen.getByText('Clear 1 bin'));
+      fireEvent.click(screen.getByRole('button', { name: 'Clear 1 bin' }));
 
       expect(screen.getByTestId('confirm-dialog')).toBeInTheDocument();
     });
 
     it('moves the bins to the stash on confirm', () => {
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(0),
         y: gridUnits(0),
@@ -345,7 +425,7 @@ describe('ActiveLayerPanel', () => {
       });
 
       render(<ActiveLayerPanel />);
-      fireEvent.click(screen.getByText('Clear 1 bin'));
+      fireEvent.click(screen.getByRole('button', { name: 'Clear 1 bin' }));
       fireEvent.click(screen.getByText('Confirm'));
 
       const { bins } = useLayoutStore.getState().layout;

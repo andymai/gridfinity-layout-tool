@@ -43,6 +43,14 @@ describe('SampleExportButton', () => {
     expect(screen.queryByText('Sample title')).not.toBeInTheDocument();
   });
 
+  it('names the dialog after the sample', () => {
+    renderButton();
+    fireEvent.click(screen.getByRole('button', { name: 'Print sample' }));
+    expect(screen.getByRole('dialog', { name: 'Sample title' })).toBeInTheDocument();
+    expect(screen.getAllByText('Sample title')).toHaveLength(1);
+    expect(screen.getByText('Sample description')).toBeInTheDocument();
+  });
+
   it('stays open and quiet when the download reports failure', async () => {
     const { downloadSample } = renderButton();
     downloadSample.mockResolvedValue(false);
@@ -52,6 +60,13 @@ describe('SampleExportButton', () => {
     await waitFor(() => expect(downloadSample).toHaveBeenCalled());
     expect(useToastStore.getState().toasts).toHaveLength(0);
     expect(screen.getByText('Sample title')).toBeInTheDocument();
+  });
+
+  it('shows the extension the caller downloads under', () => {
+    renderButton({ extensionFor: () => '.zip' });
+    fireEvent.click(screen.getByRole('button', { name: 'Print sample' }));
+    expect(screen.getByText('.zip')).toBeInTheDocument();
+    expect(screen.queryByText('.stl')).toBeNull();
   });
 
   it('disables the trigger when nothing can export', () => {

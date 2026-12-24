@@ -100,6 +100,54 @@ describe('assessDividerPatternFit', () => {
     ).toBe('unavailable');
   });
 
+  describe('a custom divider grid', () => {
+    const custom = (
+      customGrid: { cols: number; rows: number; cells: number[] },
+      [x, y]: readonly [boolean, boolean]
+    ): BinParams =>
+      makeParams({
+        style: 'slotted',
+        slotConfig: {
+          ...DEFAULT_BIN_PARAMS.slotConfig,
+          x: { enabled: x, pitch: 20 },
+          y: { enabled: y, pitch: 20 },
+          layout: 'custom',
+          customGrid,
+        },
+      });
+
+    it.each([
+      [false, false],
+      [true, false],
+      [true, true],
+    ] as const)('is read from its pieces with the directions %j and %j', (x, y) => {
+      const roomy = { cols: 2, rows: 1, cells: [0, 1] };
+      expect(assessDividerPatternFit(custom(roomy, [x, y]))).toBe('full');
+      // One long piece, and one that ends against it a tenth of the bin further on.
+      const cells = Array.from({ length: 20 }, (_, i) => (i === 0 ? 0 : i % 10 === 0 ? 2 : 1));
+      expect(assessDividerPatternFit(custom({ cols: 10, rows: 2, cells }, [x, y]))).toBe('partial');
+      const merged = { cols: 2, rows: 2, cells: [0, 0, 0, 0] };
+      expect(assessDividerPatternFit(custom(merged, [x, y]))).toBe('unavailable');
+    });
+  });
+
+  it.each(['standard', 'slotted'] as const)(
+    'measures the dividers of a %s bin over its overhang',
+    (style) => {
+      const grid = { cols: 2, rows: 2, cells: [0, 1, 0, 2] };
+      const narrow = makeParams({
+        width: 1,
+        depth: 2,
+        style,
+        compartments: { ...DEFAULT_BIN_PARAMS.compartments, ...grid },
+        slotConfig: { ...DEFAULT_BIN_PARAMS.slotConfig, layout: 'custom', customGrid: grid },
+      });
+      expect(assessDividerPatternFit(narrow)).toBe('partial');
+      const overhang = { enabled: true, left: 0, right: 10, front: 0, back: 0 };
+      expect(assessDividerPatternFit({ ...narrow, overhang })).toBe('full');
+    }
+  );
+
   it('is unavailable when the grid has no wall thickness', () => {
     expect(
       assessDividerPatternFit(

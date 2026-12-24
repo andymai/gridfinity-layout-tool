@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { generateFileName, sanitizeFileName, DEFAULT_EXPORT_FILE_NAME_CONFIG } from './fileNaming';
+import {
+  DEFAULT_EXPORT_FILE_NAME_CONFIG,
+  generateFileName,
+  placedFileName,
+  sanitizeFileName,
+} from './fileNaming';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import type { BinParams, ExportFileNameConfig } from '../types';
 
@@ -21,6 +26,12 @@ describe('generateFileName', () => {
     it('should handle half-unit dimensions', () => {
       const name = generateFileName(makeParams({ width: 1.5, depth: 2.5 }), 'stl', 'compact');
       expect(name).toBe('gf_1.5x2.5x3.stl');
+    });
+
+    it('gives two heights that differ by a hundredth of a unit two names', () => {
+      const name = (height: number) => generateFileName(makeParams({ height }), 'stl', 'compact');
+      expect(name(4.37)).toBe('gf_2x2x4.37.stl');
+      expect(name(2.25)).not.toBe(name(2.3));
     });
 
     it('should handle different formats', () => {
@@ -253,6 +264,19 @@ describe('sanitizeFileName', () => {
 
   it('should leave safe characters untouched', () => {
     expect(sanitizeFileName('my-bin_v2 (copy).txt')).toBe('my-bin_v2 (copy).txt');
+  });
+});
+
+describe('placedFileName', () => {
+  const at = { x: 2.5, y: 0 };
+
+  it('keeps the name of a bin that prints as its design', () => {
+    expect(placedFileName('Box.stl', { caption: null, placeFits: [] }, at)).toBe('Box.stl');
+  });
+
+  it('adds the caption, then the position', () => {
+    const placed = { caption: 'M3/M4 (long)', placeFits: ['turned'] as const };
+    expect(placedFileName('Box.stl', placed, at)).toBe('Box (M3_M4 long)_pos2p5-0.stl');
   });
 });
 

@@ -165,6 +165,29 @@ describe('applyEmailContact', () => {
     expect(setPersonProperties).toHaveBeenCalledTimes(2);
   });
 
+  it('sends again a contact that an older build cached', () => {
+    localStorage.setItem(
+      EMAIL_CONTACT_STORAGE_KEY,
+      JSON.stringify({ distinctId: 'browser-1', email: USER_A.email, name: USER_A.displayName })
+    );
+    signIn(USER_A);
+    setEmailConsentUserId('a');
+    apply();
+
+    expect(setPersonProperties).toHaveBeenCalledWith(CONTACT_A);
+  });
+
+  it('removes the email on opt-out when an older build cached the contact', () => {
+    localStorage.setItem(
+      EMAIL_CONTACT_STORAGE_KEY,
+      JSON.stringify({ distinctId: 'browser-1', email: USER_A.email, name: USER_A.displayName })
+    );
+    signIn(USER_A);
+    apply();
+
+    expect(unsetPersonProperties).toHaveBeenCalledWith(['email', 'name']);
+  });
+
   it('removes the email on opt-out after a reload whose storage writes failed', () => {
     const setItem = Storage.prototype.setItem;
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (

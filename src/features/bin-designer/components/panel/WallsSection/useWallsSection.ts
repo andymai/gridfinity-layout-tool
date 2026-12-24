@@ -2,11 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store';
-import {
-  DESIGNER_CONSTRAINTS,
-  WALL_THICKNESS_OPTIONS,
-  fitsPatternSize,
-} from '@/features/bin-designer/constants';
+import { WALL_THICKNESS_OPTIONS, fitsPatternSize } from '@/features/bin-designer/constants';
 import { useTranslation } from '@/i18n';
 import { getFeatureStatus } from '@/shared/constraints';
 import type { WallPatternType, WallPatternSides } from '@/features/bin-designer/types';
@@ -22,20 +18,19 @@ import {
 } from '@/features/bin-designer/types';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import {
-  LABEL_PLATE_HEIGHT_MM,
-  effectiveLabelSocketClearance,
-} from '@/shared/constants/labelPlates';
-import {
   WALL_LABEL_SLOT_FRAME_MIN_MM,
   WALL_LABEL_SLOT_SIDES,
-  planWallLabelSlots,
   resolveWallLabelSlots,
 } from '@/shared/utils/wallLabelSlotPlan';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
-import { slottedWalls } from '@/shared/utils/slotMath';
+import {
+  dividerPatternLock,
+  wallLabelSlotProbe,
+  wallLabelSlotsLockFrom,
+  wallPatternLock,
+} from '@/features/bin-designer/utils/controlLocks';
+import { slottedHasDividers, slottedWalls } from '@/shared/utils/slotMath';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
 import { assessDividerPatternFit } from '@/features/bin-designer/utils/dividerPatternFit';
-import { getCompartmentCount } from '@/features/bin-designer/utils/compartments';
 import { formatCompactMm } from '@/features/bin-designer/utils/compartmentDimensions';
 import type { SnappingSliderOption } from '../../controls/SnappingSlider';
 
@@ -99,19 +94,10 @@ export function useWallsSection() {
   );
 
   const patternStatus = getFeatureStatus(params, 'wallPattern');
-  const patternDisabledReason = tooLargeForPattern
-    ? t('binDesigner.size.patternNeedsSmallBin', {
-        max: DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION,
-      })
-    : patternStatus.reason
-      ? t(patternStatus.reason)
-      : undefined;
+  const patternDisabledReason = wallPatternLock(params, t);
 
   // Partial note for UI hint when some (but not all) walls are slotted
-  const someWallsSlotted = useMemo(() => {
-    if (params.style !== 'slotted') return false;
-    return params.slotConfig.x.enabled || params.slotConfig.y.enabled;
-  }, [params.style, params.slotConfig.x.enabled, params.slotConfig.y.enabled]);
+  const someWallsSlotted = params.style === 'slotted' && slottedHasDividers(params.slotConfig);
 
   const patternPartialNote = useMemo(() => {
     if (someWallsSlotted && patternStatus.available)
@@ -176,39 +162,7 @@ export function useWallsSection() {
     [updateWallPattern]
   );
 
-  const dividersAvailableReason = useMemo(() => {
-    // Solid first: `base.solid` and `style === 'solid'` are kept in lockstep by
-    // IMPLICATION_RULES, so a solid bin would otherwise fall through to the
-    // slotted copy and be told its dividers print as separate pieces.
-    if (params.style === 'solid' || params.base.solid)
-      return t('binDesigner.walls.pattern.dividers.notSolid');
-    if (isPartialMask(params.cellMask)) return t('binDesigner.walls.pattern.dividers.notPolygon');
-    // Slotted bins pattern their removable pieces instead of in-bin walls, so
-    // the gate is "are there any slots" rather than "are there compartments".
-    if (params.style === 'slotted') {
-      // Slotted bins have no compartments, so the compartment copy would be
-      // nonsense — point at the slots that actually produce the pieces.
-      if (params.dividerPieces.thickness <= 0)
-        return t('binDesigner.walls.pattern.dividers.noSlots');
-      return params.slotConfig.x.enabled || params.slotConfig.y.enabled
-        ? undefined
-        : t('binDesigner.walls.pattern.dividers.noSlots');
-    }
-    // Zero thickness means compartment IDs with no wall between them — nothing
-    // to pattern, and the worker gate rejects it too.
-    if (getCompartmentCount(params.compartments) <= 1 || params.compartments.thickness <= 0)
-      return t('binDesigner.walls.pattern.dividers.noDividers');
-    return undefined;
-  }, [
-    params.style,
-    params.base.solid,
-    params.cellMask,
-    params.compartments,
-    params.dividerPieces.thickness,
-    params.slotConfig.x.enabled,
-    params.slotConfig.y.enabled,
-    t,
-  ]);
+  const dividersAvailableReason = useMemo(() => dividerPatternLock(params, t), [params, t]);
 
   // Deselecting every outer wall is a legitimate "dividers only" config, so it
   // gets an explanatory note rather than a forced minimum selection — but say so
@@ -238,36 +192,12 @@ export function useWallsSection() {
 
   // ── Vertical label slots ──────────────────────────────────────────
   const labelSlots = useMemo(() => resolveWallLabelSlots(params), [params]);
-  // Planned as if on, so the refusals that disable the toggle are known
-  // before the user reaches for it. The worker plans the real config.
-  const labelSlotPlan = useMemo(() => {
-    const collarMm = params.base.tile === true ? 0 : Math.max(0, params.extraWallHeightMm ?? 0);
-    return planWallLabelSlots(
-      { ...params, wallLabelSlots: { ...labelSlots, enabled: true } },
-      {
-        wallHeightMm: binDimensions(params).wallHeight + collarMm,
-        gridUnitMmX: params.gridUnitMm,
-        gridUnitMmY: params.gridUnitMmY ?? params.gridUnitMm,
-      },
-      effectiveLabelSocketClearance(nozzleSizeMm, params.label.plateFitOffset)
-    );
-  }, [params, labelSlots, nozzleSizeMm]);
+  const labelSlotPlan = useMemo(
+    () => wallLabelSlotProbe(params, nozzleSizeMm),
+    [params, nozzleSizeMm]
+  );
 
-  const labelSlotsDisabledReason = useMemo(() => {
-    switch (labelSlotPlan.refusal) {
-      case 'polygon':
-        return t('binDesigner.walls.labelSlots.disabledPolygon');
-      case 'overhang':
-        return t('binDesigner.walls.labelSlots.disabledOverhang');
-      case 'tooShort':
-        return t('binDesigner.walls.labelSlots.disabledTooShort', {
-          height: LABEL_PLATE_HEIGHT_MM,
-        });
-      case 'cellTooNarrow':
-      case null:
-        return undefined;
-    }
-  }, [labelSlotPlan.refusal, t]);
+  const labelSlotsDisabledReason = wallLabelSlotsLockFrom(labelSlotPlan, t);
 
   const labelSlotSideBlocked = useMemo<WallPatternSides>(() => {
     const fits = (pitch: number): boolean => labelSlotPlan.bossWidthMm <= pitch;

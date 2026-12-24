@@ -102,6 +102,34 @@ describe('SingleBinInspector', () => {
     vi.clearAllMocks();
   });
 
+  describe('find STL', () => {
+    it('offers no Find STL button', () => {
+      render(<SingleBinInspector inspector={createMockInspector()} variant="desktop" />);
+      expect(screen.queryByText('Find STL')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /search for/i })).not.toBeInTheDocument();
+    });
+
+    it('offers no Find STL button for a bin larger than the print bed', () => {
+      const bin = { ...mockBin, width: gridUnits(8), depth: gridUnits(8) };
+      const inspector = createMockInspector({ bin, selectedBins: [bin] });
+      render(
+        <SingleBinInspector
+          inspector={{
+            ...inspector,
+            constraints: {
+              ...inspector.constraints,
+              maxGridUnits: { width: 6, depth: 6 },
+              needsSplit: true,
+            },
+          }}
+          variant="desktop"
+        />
+      );
+      expect(screen.queryByText('Find STL')).not.toBeInTheDocument();
+      expect(screen.queryByText(/split bin generators/i)).not.toBeInTheDocument();
+    });
+  });
+
   describe('contents', () => {
     it('lists what the bin holds while the places flag is on', () => {
       useLabsStore.getState().enableFeature('places');
@@ -173,11 +201,18 @@ describe('SingleBinInspector', () => {
   });
 
   describe('rendering', () => {
-    it('renders bin dimensions in header', () => {
+    it('names the bin by its label in the header', () => {
       const inspector = createMockInspector();
       render(<SingleBinInspector inspector={inspector} variant="desktop" />);
 
-      expect(screen.getByText('2×3 Bin')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Test Label' })).toBeInTheDocument();
+    });
+
+    it('names an unlabelled bin by its size in the header', () => {
+      const inspector = createMockInspector({ bin: { ...mockBin, label: ' ' } });
+      render(<SingleBinInspector inspector={inspector} variant="desktop" />);
+
+      expect(screen.getByRole('heading', { name: '2×3 Bin' })).toBeInTheDocument();
     });
 
     it('renders category color swatch', () => {
@@ -511,7 +546,7 @@ describe('SingleBinInspector', () => {
     it('shows fractional dimensions when half-bin mode enabled', () => {
       useHalfGridModeStore.setState({ halfGridMode: true });
       const inspector = createMockInspector({
-        bin: { ...mockBin, width: gridUnits(2.5), depth: gridUnits(1.5) },
+        bin: { ...mockBin, label: '', width: gridUnits(2.5), depth: gridUnits(1.5) },
       });
       render(<SingleBinInspector inspector={inspector} variant="desktop" />);
 

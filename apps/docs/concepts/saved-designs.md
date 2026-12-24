@@ -31,10 +31,12 @@ Your library lives in this browser. Sign in to sync it to your other devices.
 
 You can start from either end:
 
-- **From the design.** In <Ui k="binDesigner.savedDesigns" />, use <Ui k="binDesigner.placeInLayout.action" />. The layout editor opens and puts a linked bin in the first free space. When there's no free space, the bin goes to the stash.
-- **From the layout.** Select a bin and look at <Ui k="designLinking.inspector.linkedDesign" /> in the inspector. <Ui k="designLinking.inspector.createDesign" /> makes a design from the bin and opens it in the bin designer. <Ui k="designLinking.inspector.linkExisting" /> lists the saved designs with the same footprint.
+- **From the design.** In <Ui k="binDesigner.savedDesigns" />, use <Ui k="binDesigner.placeInLayout.action" />. The layout editor opens with a ghost of the bin, and a click puts a linked bin where the ghost is. When there's no free space, the bin goes to the stash.
+- **From the layout.** Select a bin and look at <Ui k="designLinking.inspector.linkedDesign" /> in the inspector. <Ui k="designLinking.inspector.designThisBin" /> makes a design from the bin and opens it in the bin designer. The design takes the label of the bin as its name. When the bin has no label, the name is its size, such as 2×2×3 Bin, and it follows the size until you rename the design. On a computer or a tablet, the pencil button on the corner of the selected bin does the same, or opens the linked design. <Ui k="designLinking.inspector.linkExisting" /> lists the saved designs with the same footprint. You can also drag a design from the <Ui k="designLinking.tray.tab" /> tab under the grid onto a bin with the same footprint.
 
-<Screenshot id="concepts-saved-designs-link-inspector" alt="The Linked design section in the inspector for a bin with no design, with the Create and Link buttons." spec="Layout editor, WORKBENCH sample, Washers bin selected. Crop the inspector to the Linked design label and its two buttons." />
+<Screenshot id="concepts-saved-designs-link-inspector" alt="The Linked design section in the inspector for a bin with no design, with the Design this bin and Link buttons." spec="Layout editor, WORKBENCH sample, Washers bin selected. Crop the inspector to the Linked design label and its two buttons." />
+
+When you open a design from a bin, the header of the bin designer shows a back arrow with the name of your layout. On a tablet, it shows the arrow only. The arrow takes you back to the layout, with the bin selected. It stays until you open another design.
 
 A design also matches a bin that has its width and depth swapped. The layout then shows the design turned 90°.
 
@@ -42,18 +44,21 @@ Many bins can link to one design. Ten screw bins, one design.
 
 ## What a link keeps in step
 
-A link keeps only the size in step: width, depth and height. Everything else belongs to the design, so all linked bins share it.
+A link keeps the size and the shape in step: width, depth, height and a custom shape. Everything else belongs to the design, so all linked bins share it.
 
 | You change                                               | What the Layout Tool does                                                  |
 | -------------------------------------------------------- | -------------------------------------------------------------------------- |
 | The size of a design, in the bin designer                | The linked bins take the new size                                          |
 | The size of a linked bin, in the layout                  | The design takes the new size, and the other linked bins follow            |
+| The shape of a design, in the bin designer               | The linked bins take the new shape, if they have room for it               |
 | Walls, compartments, labels or colors                    | Every linked bin shows the change, because the model belongs to the design |
-| The link, with <Ui k="designLinking.inspector.unlink" /> | The bin keeps its size, and the design stays in your library               |
+| The link, with <Ui k="designLinking.inspector.unlink" /> | The bin keeps its size and shape, and the design stays in your library     |
 
 <Screenshot id="concepts-saved-designs-size-sync" alt="Three bins, Screws, Nuts and Washers, are linked to one design. In the inspector, a click sets the depth of the Screws bin to 2. The design takes the new size, and all three bins become 2 by 2." spec="Clip. Layout editor, drawer 6 × 3. One saved design, 2 × 1 × 3u, linked to three bins in the front row, Screws selected. The grid, a close-up click on Depth plus in the inspector, then the grid with three 2 × 2 bins." />
 
-Sometimes a bin can't take the new size, because it no longer fits the drawer or it hits another bin. Then <Ui k="designLinking.syncDialog.title" /> opens and tells you how many bins it must unlink. Select <Ui k="designLinking.syncDialog.sync" /> to continue.
+When you go back to the layout, each bin that changed glows once. For a new size, a message also tells you how many bins changed, and from which design.
+
+Sometimes a bin can't take the new size, because it no longer fits the drawer or it hits another bin. Then <Ui k="designLinking.syncDialog.title" /> opens and tells you how many bins it must unlink. Select <Ui k="designLinking.syncDialog.sync" /> to continue. When one change reaches more than one design, such as a parent and its variants, the dialog opens for each design in turn.
 
 Some designs can't follow a resize from the layout, for example a design with cutouts or custom compartments. The Layout Tool then leaves the design as it is, and a dialog tells you why.
 
@@ -110,7 +115,7 @@ A bin with <Ui k="inspector.lockSize" /> on keeps its size too. That's what the 
 
 ### The list of designs to link is empty
 
-<Ui k="designLinking.linkDialog.noCompatible" /> means no saved design has the footprint of this bin. Click <Ui k="designLinking.inspector.createDesign" /> to make a design from the bin, or resize the bin to match a design that you have. The list shows only designs with the same width and depth, or with the two swapped. The height can differ.
+<Ui k="designLinking.linkDialog.noCompatible" /> means no saved design has the footprint of this bin. Click <Ui k="designLinking.inspector.designThisBin" /> to make a design from the bin, or resize the bin to match a design that you have. The list shows only designs with the same width and depth, or with the two swapped. The height can differ.
 
 ## Next steps
 

@@ -14,6 +14,83 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'export-several-sizes',
+    date: '2026-12-21',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Export one bin design at every size you need' },
+    body: {
+      en: 'In the Export dialog, click Several sizes and set a range for width, depth and height. You get each size of your design in one download, with the same base, magnets and features. Click a size in the grid to add or remove it. A bin that is the same after a turn comes once.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
+    id: 'copy-settings',
+    date: '2026-12-21',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Copy settings from one design to all the others' },
+    body: {
+      en: 'Give a whole drawer of bins the same wall thickness, rim or magnets in one go. Open a design in the bin designer, click Copy settings at the top of the settings panel, and choose To other designs. Tick the settings and the designs, and see what changes in each bin before you copy. To give the open design the settings of another one, choose From another design. One click takes it all back, and each design keeps its old settings as a version.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
+    id: 'export-several-designs',
+    date: '2026-12-21',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Export a whole set of bin designs in one download' },
+    body: {
+      en: 'Select your designs in the Saved designs list and click Export. Pick 3MF, STL or STEP, and get a ZIP with a file for each design. Or put them all in one 3MF project that is ready for your slicer. The list shows which bins split to fit your bed, and which ones need a fix first.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
+    id: 'raised-shapes',
+    date: '2026-12-18',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Stand pegs, spines and walls on the floor of a bin' },
+    body: {
+      en: 'In the bin designer, open the Interior group and click Raised shapes on the Grid dividers or Bento card. Draw pegs, spines or short walls on the floor, then set the height of each one, round its top and widen its root. A shape stops at the top of the bin interior, so a bin above it still sits flat. Raised shapes are experimental, so print a small test first.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
+    id: 'design-layout-handoff',
+    date: '2026-12-15',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Go from a design to your layout and back in one click' },
+    body: {
+      en: 'On a computer or a tablet, click Add to layout in the bin designer, then click in the layout to put each bin. The new Designs tab under the grid lists your saved designs. Drag one onto the grid, or onto a bin of the same size to link the two. The selected bin has a pencil that opens its design, and a back arrow in the designer returns you to that bin. Bins that took a change from their design glow once.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
+    id: 'shaped-bins-in-layouts',
+    date: '2026-12-15',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Put other bins in the gap of an L-shaped bin' },
+    body: {
+      en: 'A bin with a custom shape, such as an L, now covers only its own cells in a layout. Draw or move other bins into the cells that its shape leaves empty, or let the gap fill use them. Place in layout turns the shape when it must, to find a free spot for it. Save a new shape in the bin designer, and the linked bins take it.',
+    },
+    action: { kind: 'openTool', tool: 'layout' },
+  },
+  {
+    id: 'printer-search',
+    date: '2026-12-15',
+    kind: 'improved',
+    featured: false,
+    title: { en: 'Find your printer by typing its name' },
+    body: {
+      en: 'The Printer list is now a search field. Type a printer name, such as X2D, or a bed size, such as 256, and each printer shows its bed size. The list has 34 printers from Bambu Lab, Prusa, Creality, Elegoo, Anycubic, Qidi, Snapmaker, Sovol and Flashforge, now with the Bambu Lab X2D, A2L and H2C, the Prusa CORE One L, the Creality K2 and Hi, and the Elegoo Centauri 2.',
+    },
+    action: { kind: 'openTool', tool: 'baseplate' },
+  },
+  {
     id: 'cost-currency',
     date: '2026-12-11',
     kind: 'new',

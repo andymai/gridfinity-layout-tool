@@ -1,10 +1,11 @@
 import { pullState, resetPullState } from './pullState';
 import { PAYLOAD_KEY } from './payloadKey';
+import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
 import { firewallChallenged, isFirewallChallenge } from './firewallChallenge';
 import { useSessionStore } from './session/useSession';
 import { useSyncStatusStore } from './status';
-import { isKindServed, noteServedKinds, servedGatedKinds } from './servedKinds';
+import { GATED_KINDS, isKindServed, noteServedKinds, servedGatedKinds } from './servedKinds';
 import { enqueue as outboxEnqueue, getAll as outboxGetAll } from './outbox';
 import type { SyncAdapter, SyncAdapters, SyncKind } from './adapters/types';
 
@@ -99,6 +100,19 @@ export function __resetForTests(): void {
   pullState.writing = Promise.resolve();
 }
 
+/**
+ * What an item names lands before it. A layout names a baseplate design, and
+ * the init hook drops that pointer if the design is not local yet. It names its
+ * folder too. A version is only reachable through its design.
+ */
+export const UNGATED_PULL_ORDER = [
+  'baseplates',
+  'folders',
+  'layouts',
+  'designs',
+  'designVersions',
+] as const satisfies readonly SyncKind[];
+
 async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<PullResult> {
   if (useSessionStore.getState().status !== 'authenticated') {
     return { status: 'unauthorized' };
@@ -153,57 +167,23 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
 
   const manifest = (await manifestRes.json()) as ManifestResponse;
 
-  // Baseplates first: a layout references a baseplate design by id, and the
-  // init hook orphans that pointer (NOT_FOUND) if the design isn't local yet.
-  // On a fresh device the referenced design must land before its layout.
   const retry: RetryFlag = { pending: false };
-  const baseplateChanges = await diffKind(
-    adapters.baseplates,
-    'baseplates',
-    manifest.baseplates ?? {},
-    capturedGeneration,
-    retry
-  );
-  // Folders before layouts for the same reason: a layout names its folder,
-  // and it should land somewhere that exists.
-  const folderChanges = await diffKind(
-    adapters.folders,
-    'folders',
-    manifest.folders ?? {},
-    capturedGeneration,
-    retry
-  );
-  const layoutChanges = await diffKind(
-    adapters.layouts,
-    'layouts',
-    manifest.layouts ?? {},
-    capturedGeneration,
-    retry
-  );
-  const designChanges = await diffKind(
-    adapters.designs,
-    'designs',
-    manifest.designs ?? {},
-    capturedGeneration,
-    retry
-  );
-  // Versions last: a pulled version is only reachable through its design's
-  // history list, so nothing breaks if it lands after the design it belongs to.
-  const versionChanges = await diffKind(
-    adapters.designVersions,
-    'designVersions',
-    manifest.designVersions ?? {},
-    capturedGeneration,
-    retry
-  );
-  // A gated kind syncs only while the manifest lists it. Library folders come
-  // before items, as layout folders come before layouts.
+  let applied = 0;
+  for (const kind of UNGATED_PULL_ORDER) {
+    applied += await diffKind(
+      adapters[kind],
+      kind,
+      manifest[kind] ?? {},
+      capturedGeneration,
+      retry
+    );
+  }
+  // A gated kind syncs only while the manifest lists it.
   // A pull ended by a reset must not restore the ended session's served kinds.
   if (capturedGeneration !== pullState.generation) return { status: 'offline' };
   const newlyServed = noteServedKinds(manifest);
-  let gatedChanges = 0;
   let skippedHeld = false;
-  for (const kind of ['cutoutFolders', 'cutoutItems', 'settings'] as const) {
+  for (const kind of GATED_KINDS) {
     if (!isKindServed(kind)) continue;
     const remote = manifest[kind] ?? {};
     // A change held while the switch was off is newer than what the server
@@ -212,18 +192,11 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
       (await outboxGetAll()).filter((entry) => entry.kind === kind).map((entry) => entry.id)
     );
     if (Object.keys(remote).some((id) => held.has(id))) skippedHeld = true;
-    gatedChanges += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, held);
+    applied += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, held);
     if (newlyServed.includes(kind)) {
       await queueUnsynced(adapters[kind], kind, remote, capturedGeneration);
     }
   }
-  const applied =
-    layoutChanges +
-    designChanges +
-    baseplateChanges +
-    versionChanges +
-    folderChanges +
-    gatedChanges;
 
   // Reset happened mid-flight — drop our results to avoid re-installing the
   // prior user's high-water mark or applying writes that belong to a session
@@ -271,7 +244,7 @@ async function diffKind(
   for (const item of localItems) localByMtime.set(item.id, item.modifiedAt);
 
   let applied = 0;
-  for (const [id, entry] of Object.entries(remote)) {
+  for (const [id, entry] of deletesLast(remote)) {
     if (generation !== pullState.generation || firewallChallenged()) break;
     if (skip.has(id)) continue;
     const localMtime = localByMtime.get(id);

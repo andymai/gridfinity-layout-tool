@@ -216,9 +216,9 @@ describe('BaseplatePanel', () => {
   it('renders dimensions section with steppers and click-to-edit mm summary (no padding)', () => {
     render(<BaseplatePanel />);
     // Steppers carry grid units; mm summary lives below them as the click-to-edit target
-    expect(screen.getByRole('spinbutton', { name: 'baseplate.gridWidth' })).toHaveValue(4);
-    expect(screen.getByRole('spinbutton', { name: 'baseplate.gridDepth' })).toHaveValue(6);
-    const editBtn = screen.getByRole('button', { name: 'baseplate.editDimensions' });
+    expect(screen.getByRole('spinbutton', { name: 'common.widthUnits' })).toHaveValue(4);
+    expect(screen.getByRole('spinbutton', { name: 'common.depthUnits' })).toHaveValue(6);
+    const editBtn = screen.getByRole('button', { name: /^baseplate\.editDimensions/ });
     expect(editBtn).toHaveTextContent(/168\s*×\s*252\s*mm/);
   });
 
@@ -230,7 +230,7 @@ describe('BaseplatePanel', () => {
     };
     render(<BaseplatePanel />);
     // Total: 168 (grid) + 5 + 3 (padding) = 176 wide, 252 deep
-    const editBtn = screen.getByRole('button', { name: 'baseplate.editDimensions' });
+    const editBtn = screen.getByRole('button', { name: /^baseplate\.editDimensions/ });
     expect(editBtn).toHaveTextContent(/176\s*×\s*252\s*mm/);
   });
 
@@ -601,16 +601,16 @@ describe('BaseplatePanel', () => {
 
     it('renders width/depth steppers disabled when synced with layout', () => {
       render(<BaseplatePanel />);
-      const widthStepper = screen.getByRole('spinbutton', { name: 'baseplate.gridWidth' });
-      const depthStepper = screen.getByRole('spinbutton', { name: 'baseplate.gridDepth' });
+      const widthStepper = screen.getByRole('spinbutton', { name: 'common.widthUnits' });
+      const depthStepper = screen.getByRole('spinbutton', { name: 'common.depthUnits' });
       expect(widthStepper).toBeDisabled();
       expect(depthStepper).toBeDisabled();
     });
 
     it('shows drawer values in steppers when synced with layout', () => {
       render(<BaseplatePanel />);
-      const widthStepper = screen.getByRole('spinbutton', { name: 'baseplate.gridWidth' });
-      const depthStepper = screen.getByRole('spinbutton', { name: 'baseplate.gridDepth' });
+      const widthStepper = screen.getByRole('spinbutton', { name: 'common.widthUnits' });
+      const depthStepper = screen.getByRole('spinbutton', { name: 'common.depthUnits' });
       expect(widthStepper).toHaveValue(4);
       expect(depthStepper).toHaveValue(6);
     });
@@ -625,8 +625,8 @@ describe('BaseplatePanel', () => {
       render(<BaseplatePanel />);
       const checkbox = screen.getByRole('switch', { name: 'baseplate.syncWithLayout' });
       expect(checkbox).not.toBeChecked();
-      const widthStepper = screen.getByRole('spinbutton', { name: 'baseplate.gridWidth' });
-      const depthStepper = screen.getByRole('spinbutton', { name: 'baseplate.gridDepth' });
+      const widthStepper = screen.getByRole('spinbutton', { name: 'common.widthUnits' });
+      const depthStepper = screen.getByRole('spinbutton', { name: 'common.depthUnits' });
       expect(widthStepper).not.toBeDisabled();
       expect(depthStepper).not.toBeDisabled();
       expect(widthStepper).toHaveValue(8);
@@ -665,20 +665,20 @@ describe('BaseplatePanel', () => {
   describe('editable dimensions', () => {
     it('renders editable dimension button in no-padding mode', () => {
       render(<BaseplatePanel />);
-      const editBtn = screen.getByRole('button', { name: 'baseplate.editDimensions' });
+      const editBtn = screen.getByRole('button', { name: /^baseplate\.editDimensions/ });
       expect(editBtn).toHaveTextContent(/168\s*×\s*252\s*mm/);
     });
 
     it('enters edit mode on click and shows two inputs', () => {
       render(<BaseplatePanel />);
-      fireEvent.click(screen.getByRole('button', { name: 'baseplate.editDimensions' }));
+      fireEvent.click(screen.getByRole('button', { name: /^baseplate\.editDimensions/ }));
       expect(screen.getByLabelText('baseplate.editDimensionsWidth')).toBeInTheDocument();
       expect(screen.getByLabelText('baseplate.editDimensionsDepth')).toBeInTheDocument();
     });
 
     it('commits mm values, snaps grid, distributes padding, and unchecks sync', () => {
       render(<BaseplatePanel />);
-      fireEvent.click(screen.getByRole('button', { name: 'baseplate.editDimensions' }));
+      fireEvent.click(screen.getByRole('button', { name: /^baseplate\.editDimensions/ }));
 
       const widthInput = screen.getByLabelText('baseplate.editDimensionsWidth');
       const depthInput = screen.getByLabelText('baseplate.editDimensionsDepth');
@@ -712,7 +712,7 @@ describe('BaseplatePanel', () => {
         paddingRight: mm(3),
       };
       render(<BaseplatePanel />);
-      const editBtn = screen.getByRole('button', { name: 'baseplate.editDimensions' });
+      const editBtn = screen.getByRole('button', { name: /^baseplate\.editDimensions/ });
       // Total: 168 (grid) + 5 + 3 (padding) = 176mm wide
       expect(editBtn).toHaveTextContent(/176\s*×\s*252\s*mm/);
     });
@@ -721,7 +721,7 @@ describe('BaseplatePanel', () => {
       mockLayoutState.layout.gridUnitMm = 48;
       mockLayoutState.layout.gridUnitMmY = 42;
       render(<BaseplatePanel />);
-      fireEvent.click(screen.getByRole('button', { name: 'baseplate.editDimensions' }));
+      fireEvent.click(screen.getByRole('button', { name: /^baseplate\.editDimensions/ }));
       const widthInput = screen.getByLabelText('baseplate.editDimensionsWidth');
       const depthInput = screen.getByLabelText('baseplate.editDimensionsDepth');
       // 480 / 48 = exactly 10 units; 168 / 42 = exactly 4 units — snapping
@@ -746,7 +746,7 @@ describe('BaseplatePanel', () => {
     it('exact grid multiple produces zero padding', () => {
       // 420 / 42 = exactly 10 units → no remainder
       render(<BaseplatePanel />);
-      fireEvent.click(screen.getByRole('button', { name: 'baseplate.editDimensions' }));
+      fireEvent.click(screen.getByRole('button', { name: /^baseplate\.editDimensions/ }));
       const widthInput = screen.getByLabelText('baseplate.editDimensionsWidth');
       const depthInput = screen.getByLabelText('baseplate.editDimensionsDepth');
       fireEvent.change(widthInput, { target: { value: '420' } });
@@ -769,7 +769,7 @@ describe('BaseplatePanel', () => {
       mockHalfGridMode = true;
       // 450 / 42 = 10.71 → floor to 10.5 (step=0.5) = 441mm, remainder = 9mm → 4.5 each
       render(<BaseplatePanel />);
-      fireEvent.click(screen.getByRole('button', { name: 'baseplate.editDimensions' }));
+      fireEvent.click(screen.getByRole('button', { name: /^baseplate\.editDimensions/ }));
       const widthInput = screen.getByLabelText('baseplate.editDimensionsWidth');
       const depthInput = screen.getByLabelText('baseplate.editDimensionsDepth');
       fireEvent.change(widthInput, { target: { value: '450' } });
@@ -790,7 +790,7 @@ describe('BaseplatePanel', () => {
       // so the half-unit fit wins on slack rather than on size, and takes
       // half-grid mode with it.
       render(<BaseplatePanel />);
-      fireEvent.click(screen.getByRole('button', { name: 'baseplate.editDimensions' }));
+      fireEvent.click(screen.getByRole('button', { name: /^baseplate\.editDimensions/ }));
       const widthInput = screen.getByLabelText('baseplate.editDimensionsWidth');
       const depthInput = screen.getByLabelText('baseplate.editDimensionsDepth');
       fireEvent.change(widthInput, { target: { value: '21' } });
@@ -809,7 +809,7 @@ describe('BaseplatePanel', () => {
     it('clamps grid to GRID_MAX when mm value is very large', () => {
       // 2200 / 42 = 52.38 → floor to 52 but clamped to GRID_MAX (50)
       render(<BaseplatePanel />);
-      fireEvent.click(screen.getByRole('button', { name: 'baseplate.editDimensions' }));
+      fireEvent.click(screen.getByRole('button', { name: /^baseplate\.editDimensions/ }));
       const widthInput = screen.getByLabelText('baseplate.editDimensionsWidth');
       const depthInput = screen.getByLabelText('baseplate.editDimensionsDepth');
       fireEvent.change(widthInput, { target: { value: '2200' } });
@@ -829,7 +829,7 @@ describe('BaseplatePanel', () => {
     it('small remainder distributes fractional padding evenly', () => {
       // 43 / 42 = 1.024 → floor to 1 unit = 42mm, remainder = 1mm → 0.5 each
       render(<BaseplatePanel />);
-      fireEvent.click(screen.getByRole('button', { name: 'baseplate.editDimensions' }));
+      fireEvent.click(screen.getByRole('button', { name: /^baseplate\.editDimensions/ }));
       const widthInput = screen.getByLabelText('baseplate.editDimensionsWidth');
       const depthInput = screen.getByLabelText('baseplate.editDimensionsDepth');
       fireEvent.change(widthInput, { target: { value: '43' } });
@@ -1293,7 +1293,7 @@ describe('corner-cut shaped drawer (padding composes, issue #2612)', () => {
   it('mm entry keeps sync + shape and distributes the remainder as padding', () => {
     mockLayoutState.layout.drawer = { width: 4, depth: 6, outline: CORNER_OUTLINE } as never;
     render(<BaseplatePanel />);
-    fireEvent.click(screen.getByRole('button', { name: 'baseplate.editDimensions' }));
+    fireEvent.click(screen.getByRole('button', { name: /^baseplate\.editDimensions/ }));
     const widthInput = screen.getByLabelText('baseplate.editDimensionsWidth');
     const depthInput = screen.getByLabelText('baseplate.editDimensionsDepth');
     // 190×290 basket over the fixed 168×252 grid → 11mm / 19mm per side.
@@ -1320,7 +1320,7 @@ describe('corner-cut shaped drawer (padding composes, issue #2612)', () => {
   it('mm entry clamps below-grid targets to zero padding', () => {
     mockLayoutState.layout.drawer = { width: 4, depth: 6, outline: CORNER_OUTLINE } as never;
     render(<BaseplatePanel />);
-    fireEvent.click(screen.getByRole('button', { name: 'baseplate.editDimensions' }));
+    fireEvent.click(screen.getByRole('button', { name: /^baseplate\.editDimensions/ }));
     const widthInput = screen.getByLabelText('baseplate.editDimensionsWidth');
     const depthInput = screen.getByLabelText('baseplate.editDimensionsDepth');
     fireEvent.change(widthInput, { target: { value: '100' } });

@@ -46,7 +46,7 @@ export function MediaLightbox({ images, startIndex, designName, onClose }: Media
     [total]
   );
 
-  // Capture phase on document: Dialog.Root's containKeyboard stops keydown
+  // Capture phase on document: Dialog.Root stops keydown
   // propagation at the content boundary, so a bubble-phase listener would
   // never see an arrow pressed inside the dialog.
   useEffect(() => {

@@ -84,7 +84,7 @@ export function ScanPhoneRoute({
                 {scan.url}
               </p>
               {!connected && (
-                <p className="flex items-center gap-2 text-xs text-content-tertiary">
+                <p role="status" className="flex items-center gap-2 text-xs text-content-tertiary">
                   <Spinner size="sm" />
                   {t('binDesigner.cutouts.scanImport.waiting')}
                 </p>
@@ -108,7 +108,7 @@ export function ScanPhoneRoute({
           <PrivacyHint text={t('binDesigner.cutouts.scanImport.privacy')} />
         </>
       ) : (
-        <p className="flex items-center gap-2 py-6 text-sm text-content-secondary">
+        <p role="status" className="flex items-center gap-2 py-6 text-sm text-content-secondary">
           <Spinner size="sm" />
           {t('binDesigner.cutouts.scanImport.waiting')}
         </p>
@@ -164,7 +164,7 @@ function PhoneSteps({ step }: { readonly step: ScanSessionStep }) {
                 )}
               >
                 {state === 'done' && <CheckMark />}
-                {state === 'current' && <Spinner size="sm" label="" aria-hidden />}
+                {state === 'current' && <Spinner size="sm" />}
               </span>
               <span
                 className={cn(

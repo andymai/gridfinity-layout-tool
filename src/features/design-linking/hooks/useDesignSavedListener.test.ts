@@ -6,16 +6,26 @@
  */
 
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { useDesignSavedListener } from './useDesignSavedListener';
 import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
+import { useBinPulseStore } from '@/core/store/binPulse';
 import { useLinkingStore } from '../store';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import * as MutationsContext from '@/shared/contexts/MutationsContext';
 import * as UseCustomBins from '@/features/bin-designer/hooks/useCustomBins';
 import type { Bin, Layout } from '@/core/types';
-import { binId, designId, layerId, categoryId, gridUnits, heightUnits, mm } from '@/core/types';
+import {
+  binId,
+  designId,
+  layerId,
+  layoutId,
+  categoryId,
+  gridUnits,
+  heightUnits,
+  mm,
+} from '@/core/types';
 import type { CustomBinRef } from '@/features/bin-designer';
 import { err, ok } from '@/core/result';
 import { commandBus, createCqrsMutations } from '@/core/cqrs';
@@ -82,15 +92,12 @@ function setupStores(bins: Bin[], registryEntries: CustomBinRef[] = []) {
   useToastStore.setState({ addToast: mockAddToast, toasts: [] });
   useLinkingStore.setState({
     showSyncDialog: mockShowSyncDialog,
-    showCreateDesignDialog: vi.fn(),
-    hideCreateDesignDialog: vi.fn(),
     hideSyncDialog: vi.fn(),
     showDeleteWarning: vi.fn(),
     hideDeleteWarning: vi.fn(),
     showLinkDesignDialog: vi.fn(),
     hideLinkDesignDialog: vi.fn(),
     pendingSync: null,
-    pendingCreateDesign: null,
     pendingLinkDesign: null,
     pendingDeleteWarning: null,
     declinedSyncs: {},
@@ -106,9 +113,12 @@ function setupStores(bins: Bin[], registryEntries: CustomBinRef[] = []) {
   return { mockUpdateBin, mockExecute, mockAddToast, mockShowSyncDialog };
 }
 
+const pulsing = (): string[] => [...useBinPulseStore.getState().pulsing];
+
 describe('useDesignSavedListener', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useBinPulseStore.setState({ pulsing: new Set() });
   });
 
   afterEach(() => {
@@ -137,7 +147,10 @@ describe('useDesignSavedListener', () => {
         'bin-1',
         expect.objectContaining({ width: 3, depth: 3, height: 5 })
       );
-      expect(mockAddToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
+      expect(mockAddToast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'success', message: 'Updated 1 bin from "Test Design"' })
+      );
+      expect(pulsing()).toEqual(['bin-1']);
     });
 
     it('does nothing when bin dimensions already match registry', () => {
@@ -495,9 +508,122 @@ describe('useDesignSavedListener', () => {
         expect.objectContaining({
           type: 'info',
           message:
-            'Auto-synced 1 bin from design. 1 bin kept its old size because there was no room',
+            'Updated 1 bin from "Unknown design". 1 bin kept its old size because there was no room',
         })
       );
+      expect(pulsing()).toEqual(['behind']);
+    });
+  });
+
+  describe("syncing the design's shape", () => {
+    const DESIGN = designId('design-1');
+    // A 2x2 L: its back-right 1x1 unit is empty.
+    const L = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const addToast = vi.fn();
+    const linked = (id: string, x: number, overrides: Partial<Bin> = {}) =>
+      createTestBin({
+        id: binId(id),
+        x: gridUnits(x),
+        y: gridUnits(0),
+        width: gridUnits(2),
+        depth: gridUnits(2),
+        height: heightUnits(3),
+        linkedDesignId: DESIGN,
+        ...overrides,
+      });
+    const design = (overrides: Partial<CustomBinRef> = {}): CustomBinRef[] => [
+      makeRegistryEntry({ id: DESIGN, width: 2, depth: 2, height: 3, ...overrides }),
+    ];
+    const listen = (registry: CustomBinRef[]) => {
+      vi.mocked(UseCustomBins.useCustomBins).mockReturnValue(registry);
+      const hook = renderHook(() => useDesignSavedListener());
+      return (next: CustomBinRef[]): void => {
+        vi.mocked(UseCustomBins.useCustomBins).mockReturnValue(next);
+        hook.rerender();
+      };
+    };
+    const shapes = () => useLayoutStore.getState().layout.bins.map((bin) => bin.cellMask);
+
+    beforeEach(() => {
+      addToast.mockReset();
+      vi.mocked(MutationsContext.useMutations).mockReturnValue(createCqrsMutations(commandBus));
+      useToastStore.setState({ addToast, toasts: [] });
+    });
+
+    it('gives each linked bin the shape that the registry gains after mount, as the startup refresh fills it', () => {
+      useLayoutStore.setState({
+        layout: createTestLayout({ bins: [linked('a', 0), linked('b', 3)] }),
+      });
+      const registryBecomes = listen(design());
+      expect(shapes()).toEqual([undefined, undefined]);
+
+      registryBecomes(design({ cellMask: L }));
+
+      expect(shapes()).toEqual([L, L]);
+      expect(addToast).not.toHaveBeenCalled();
+      expect(pulsing()).toEqual(['a', 'b']);
+    });
+
+    it('keeps the shape of a bin that kept its old size when the design grows', () => {
+      useLayoutStore.setState({
+        layout: createTestLayout({ bins: [linked('a', 0, { cellMask: L })] }),
+      });
+      const registryBecomes = listen(design({ cellMask: L }));
+      // A 3x3 L: its back-right 1x1 unit is empty.
+      const grown = {
+        cols: 6,
+        rows: 6,
+        cells: [...Array<0 | 1>(24).fill(1), 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0] as (0 | 1)[],
+      };
+
+      registryBecomes(design({ width: 3, depth: 3, cellMask: grown }));
+
+      expect(shapes()).toEqual([L]);
+      expect(addToast).not.toHaveBeenCalled();
+    });
+
+    it('keeps the old shape of a bin with no room for the new one, and says so one time', () => {
+      const notch = createTestBin({
+        id: binId('notch'),
+        x: gridUnits(1),
+        y: gridUnits(1),
+        width: gridUnits(1),
+        depth: gridUnits(1),
+      });
+      useLayoutStore.setState({
+        layout: createTestLayout({ bins: [linked('a', 0, { cellMask: L }), notch] }),
+      });
+      const registryBecomes = listen(design({ cellMask: L }));
+
+      registryBecomes(design());
+      registryBecomes([...design(), makeRegistryEntry({ id: designId('other') })]);
+
+      expect(useLayoutStore.getState().layout.bins[0].cellMask).toEqual(L);
+      expect(addToast).toHaveBeenCalledTimes(1);
+      expect(addToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'info',
+          message: '1 bin kept its old shape because there was no room',
+        })
+      );
+    });
+
+    it('gives the bins of a layout that opens the shape that their design has now', () => {
+      useLayoutStore.setState({ activeLayoutId: null, layout: createTestLayout({ bins: [] }) });
+      listen(design({ cellMask: L }));
+
+      act(() => {
+        useLayoutStore.setState({
+          activeLayoutId: layoutId('other'),
+          layout: createTestLayout({ bins: [linked('a', 0)] }),
+        });
+      });
+
+      expect(shapes()).toEqual([L]);
     });
   });
 });

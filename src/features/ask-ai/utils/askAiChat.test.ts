@@ -43,9 +43,13 @@ const condensed = (kept: string[]): Response =>
 // The title of a chat is one more request, and these tests count the requests.
 vi.mock('./chatTitle', () => ({ nameChat: () => Promise.resolve() }));
 
+const captureException = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException }));
+
 const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(async () => {
+  captureException.mockReset();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   sessionStorage.clear();
@@ -191,6 +195,32 @@ describe('a photo that leaves the chat', () => {
   });
 });
 
+describe('a turn that the page loses', () => {
+  it('reports the error, which nothing in the panel shows but a notice', async () => {
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000009' }],
+        ['message', { content: [{ type: 'text', text: 'About Q?' }] }],
+      ])
+    );
+    await chatSession().ask('Q?', 'app/layout');
+
+    expect(chatSnapshot().exchanges.at(-1)).toMatchObject({ status: 'error', stored: false });
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(captureException).toHaveBeenCalledWith(expect.any(Error), {
+      source: 'ask_ai_turn_lost',
+    });
+  });
+
+  it('reports nothing for an answer that the chat keeps', async () => {
+    fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
+    await chatSession().ask('Q0?', 'app/layout');
+
+    expect(chatSnapshot().exchanges.at(-1)).toMatchObject({ status: 'done', stored: true });
+    expect(captureException).not.toHaveBeenCalled();
+  });
+});
+
 describe('the chat history', () => {
   it('saves a chat with each answer, and keeps it when a new chat starts', async () => {
     fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
@@ -267,7 +297,7 @@ describe('the chat history', () => {
 describe('a full data clear', () => {
   it('stops the saves of the chat in this tab, so an answer that ends after it leaves nothing', async () => {
     vi.resetModules();
-    const { markAppDataCleared } = await import('@/core/storage/dataCleared');
+    const { beginDataClear } = await import('@/core/storage/dataCleared');
     const fresh = await import('./askAiChat');
     const history = await import('./chatHistory');
     fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
@@ -275,7 +305,7 @@ describe('a full data clear', () => {
     expect(sessionStorage.getItem('gridfinity:ask-ai')).toContain('Q0?');
     await vi.waitFor(async () => expect(await history.listChats()).toHaveLength(1));
 
-    markAppDataCleared();
+    beginDataClear(true);
     sessionStorage.clear();
     fetchMock.mockResolvedValueOnce(answered('Q1?', 1));
     await fresh.chatSession().ask('Q1?', 'app/layout');

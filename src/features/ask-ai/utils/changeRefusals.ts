@@ -1,0 +1,139 @@
+import {
+  MANAGE_ITEM,
+  OPEN_COPY_SETTINGS,
+  OPEN_EXPORT,
+  PROPOSE_APPEARANCE_CHANGES,
+  PROPOSE_BASEPLATE_CHANGES,
+  PROPOSE_CHANGES,
+  PROPOSE_CUTOUT_CHANGES,
+  PROPOSE_DESIGN_CHANGES,
+  RENAME_ITEM,
+} from '@/agent/contract';
+import type {
+  ManageItemData,
+  OpenCopySettingsData,
+  OpenExportData,
+  ProposeAppearanceChangesData,
+  ProposeBaseplateChangesData,
+  ProposeChangesData,
+  ProposeCutoutChangesData,
+  ProposeDesignChangesData,
+  RenameItemData,
+} from '@/agent/contract';
+import { SEVERAL_SETS } from '@/agent/reader/changes';
+import { SEVERAL_BASEPLATE_SETS } from './baseplateCalls';
+
+const MIXED =
+  'The layout, the baseplate and the bin design each take their changes in a card of their own, in their own tool. Propose one of them now, and the others in later answers.';
+const MIXED_LAYOUT_SETS: ProposeChangesData = { outcome: 'refused', change: null, reason: MIXED };
+const MIXED_BASEPLATE_SETS: ProposeBaseplateChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason: MIXED,
+};
+const MIXED_DESIGN_SETS: ProposeDesignChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason: MIXED,
+};
+const MIXED_APPEARANCE_SETS: ProposeAppearanceChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason:
+    'Appearance changes take a card of their own, with no layout, baseplate or design change in the same request. Propose one of them now, and the other in a later answer.',
+};
+const SEVERAL_APPEARANCE_SETS: ProposeAppearanceChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason: 'The app takes one set of appearance changes at a time. Put every change in one call.',
+};
+const SEVERAL_DESIGN_SETS: ProposeDesignChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason: 'The app takes one set of design changes at a time. Put every change in one call.',
+};
+const SEVERAL_CUTOUT_SETS: ProposeCutoutChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason: 'The app takes one set of pocket changes at a time. Put every change in one call.',
+};
+const MIXED_CUTOUT_SETS: ProposeCutoutChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason:
+    'Pocket changes go alone, with no layout, baseplate or other design change in the same request: each tool takes its own card. Send the pocket changes in a later request.',
+};
+
+const MIXED_RENAMES: RenameItemData = {
+  outcome: 'refused',
+  reason:
+    'A rename takes a card of its own, with no other change in the same request. Propose one of them now, and the other in a later answer.',
+};
+const SEVERAL_RENAMES: RenameItemData = {
+  outcome: 'refused',
+  reason:
+    'The app takes one rename card at a time. Put every rename in one rename_item call, with more for the other items. Past the most items in one call, send the first ones now and offer the rest in a later answer.',
+};
+
+const MIXED_ITEMS: ManageItemData = {
+  outcome: 'refused',
+  reason:
+    'A new, copied, opened or deleted item takes a card of its own, with no other change in the same request. Propose it now, and the change after the reader applies it.',
+};
+const SEVERAL_ITEMS: ManageItemData = {
+  outcome: 'refused',
+  reason:
+    'The app takes one manage_item card at a time. Put every delete in one call, with more for the other items. Propose any other action now, and the next after the reader applies it.',
+};
+
+const MIXED_EXPORTS: OpenExportData = {
+  outcome: 'refused',
+  reason:
+    'An export takes a card of its own, with no change in the same request. Propose the change now, and the export in a later answer, after the reader applies it.',
+};
+const SEVERAL_EXPORTS: OpenExportData = {
+  outcome: 'refused',
+  reason:
+    'The app opens one export window at a time. Propose one export now, and the next in a later answer.',
+};
+const MIXED_COPIES: OpenCopySettingsData = {
+  outcome: 'refused',
+  reason:
+    'A copy of settings takes a card of its own, with no change in the same request. Propose the change now, and the copy in a later answer, after the reader applies it.',
+};
+const SEVERAL_COPIES: OpenCopySettingsData = {
+  outcome: 'refused',
+  reason:
+    'The app opens one Copy settings window at a time. Propose one copy now, and the next in a later answer.',
+};
+
+export const PREPARE_FAILED =
+  'The app had an error while it prepared this change, so it shows no card and nothing changed. The bin designer is on screen, so do not ask the reader to open a design. Tell the reader that the app could not prepare the change, and give the steps to make it in the panel.';
+
+/** The tools whose calls are changes. One card applies one set of one of them, in one tool. */
+export const CHANGE_TOOLS = [
+  PROPOSE_CHANGES,
+  PROPOSE_APPEARANCE_CHANGES,
+  PROPOSE_BASEPLATE_CHANGES,
+  PROPOSE_DESIGN_CHANGES,
+  PROPOSE_CUTOUT_CHANGES,
+  RENAME_ITEM,
+  MANAGE_ITEM,
+  OPEN_EXPORT,
+  OPEN_COPY_SETTINGS,
+] as const;
+
+/** For each change tool: its refusal beside a change of another tool, and its refusal of a second set. */
+export const CHANGE_REFUSALS: Readonly<
+  Record<(typeof CHANGE_TOOLS)[number], readonly [unknown, unknown]>
+> = {
+  [PROPOSE_CHANGES]: [MIXED_LAYOUT_SETS, SEVERAL_SETS],
+  [PROPOSE_APPEARANCE_CHANGES]: [MIXED_APPEARANCE_SETS, SEVERAL_APPEARANCE_SETS],
+  [PROPOSE_BASEPLATE_CHANGES]: [MIXED_BASEPLATE_SETS, SEVERAL_BASEPLATE_SETS],
+  [PROPOSE_DESIGN_CHANGES]: [MIXED_DESIGN_SETS, SEVERAL_DESIGN_SETS],
+  [PROPOSE_CUTOUT_CHANGES]: [MIXED_CUTOUT_SETS, SEVERAL_CUTOUT_SETS],
+  [RENAME_ITEM]: [MIXED_RENAMES, SEVERAL_RENAMES],
+  [MANAGE_ITEM]: [MIXED_ITEMS, SEVERAL_ITEMS],
+  [OPEN_EXPORT]: [MIXED_EXPORTS, SEVERAL_EXPORTS],
+  [OPEN_COPY_SETTINGS]: [MIXED_COPIES, SEVERAL_COPIES],
+};

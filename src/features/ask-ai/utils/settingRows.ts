@@ -1,6 +1,6 @@
 import type { SettingDiff } from '@/agent/changes/baseplateChanges';
-import { sameSettings } from '@/agent/changes/settingsPatch';
-import { SETTINGS_CATALOG, SETTINGS_TABS } from '@/agent/contract';
+import { sameJson } from '@/shared/utils/stableJson';
+import { CATALOG_PLACES, SETTINGS_CATALOG } from '@/agent/contract';
 import type { SettingsCatalogEntry } from '@/agent/contract';
 import { featureText, getFeature } from '@/core/labs';
 import type { TFunction } from '@/i18n';
@@ -184,20 +184,18 @@ export function catalogRows(
     catalog.find((entry) => entry.path === path);
   return groupRows(
     changes,
-    SETTINGS_TABS,
+    CATALOG_PLACES,
     (change) => entryOf(change.path)?.tab ?? 'general',
     (path) => {
       const entry = entryOf(path);
       if (entry === undefined) return named(path);
       if (entry.kind !== 'labsFeature') {
-        return (
-          entry.name ?? [...(entry.within ?? []), entry.label].map((key) => t(key)).join(' › ')
-        );
+        return [...(entry.within ?? []), entry.label].map((key) => t(key)).join(' › ');
       }
       const feature = getFeature(entry.feature);
       return feature === undefined ? named(path) : featureText(feature, t).name;
     },
-    (tab) => t(`settings.tabs.${tab}`),
+    (tab) => (tab === 'layout' ? t('toolSwitcher.layout') : t(`settings.tabs.${tab}`)),
     t,
     (path, value) => catalogValueLabel(entryOf(path), value, t)
   );
@@ -250,8 +248,29 @@ const DESIGN_LABELS: Readonly<Partial<Record<string, string>>> = {
   splitToFitBed: 'binDesigner.splitToFitBed',
 };
 
+// The rows that stand for compartments sized in mm.
+const SIZE_ROW_LABELS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['compartments.columnSizes', ['binDesigner.columns', 'binDesigner.bento.widthField']],
+  ['compartments.rowSizes', ['binDesigner.rows', 'binDesigner.bento.depthField']],
+  ['compartments.interiorCard', ['binDesigner.group.interior']],
+]);
+
+const CARD_TITLES: ReadonlyMap<unknown, string> = new Map([
+  ['standard', 'binDesigner.interior.standard.title'],
+  ['bento', 'binDesigner.interior.bento.title'],
+  ['slotted', 'binDesigner.interior.slotted.title'],
+  ['solid', 'binDesigner.interior.solid.title'],
+]);
+
+function designValue(path: string, value: unknown, t: TFunction): string {
+  const title = path === 'compartments.interiorCard' ? CARD_TITLES.get(value) : undefined;
+  return title === undefined ? settingValue(value, t) : t(title);
+}
+
 /** A design setting by the panel's label, in the reader's language, or by its key in plain words. */
 function designLabel(path: string, t: TFunction): string {
+  const sized = SIZE_ROW_LABELS.get(path);
+  if (sized) return sized.map((label) => t(label)).join(' › ');
   const [key, ...rest] = path.split('.');
   const own = DESIGN_LABELS[key];
   return pathLabel(own === undefined ? named(key) : t(own), rest);
@@ -269,7 +288,7 @@ function designGroupOf({ path, from, to }: SettingDiff): DesignerPanelGroup {
   if (!path.includes('.') && isPlain(from) && isPlain(to)) {
     const groups = new Set(
       Object.keys({ ...from, ...to })
-        .filter((key) => !sameSettings(from[key], to[key]))
+        .filter((key) => !sameJson(from[key], to[key]))
         .map((key) => designerPanelGroupOf(`${path}.${key}`))
     );
     const [only] = groups;
@@ -286,6 +305,7 @@ export function designRows(changes: readonly SettingDiff[], t: TFunction): Setti
     designGroupOf,
     (path) => designLabel(path, t),
     (group) => t(`binDesigner.group.${group}`),
-    t
+    t,
+    (path, value) => designValue(path, value, t)
   );
 }

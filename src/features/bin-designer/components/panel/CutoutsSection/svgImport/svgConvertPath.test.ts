@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { timeLimitMs } from '@/test/timeLimit';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import { convertPath } from './svgConvertPath';
 import { IDENTITY, type Matrix } from '@/shared/utils/svg';
 import type { ViewBox } from './types';
@@ -104,6 +104,24 @@ describe('convertPath', () => {
     expect(pt0.handleOut!.dy).toBeCloseTo(-50, 5);
   });
 
+  it.each([
+    [
+      'S',
+      'M 0 50 C 0 20 40 20 40 50 S 80 80 80 50 Z',
+      'M 0 50 C 0 20 40 20 40 50 C 40 80 80 80 80 50 Z',
+    ],
+    ['T', 'M 0 50 Q 20 10 40 50 T 80 50 Z', 'M 0 50 Q 20 10 40 50 Q 60 90 80 50 Z'],
+    [
+      'relative s',
+      'm 0 50 c 0 -30 40 -30 40 0 s 40 30 40 0 z',
+      'M 0 50 C 0 20 40 20 40 50 C 40 80 80 80 80 50 Z',
+    ],
+  ])('reads the smooth curve of %s as the curve it stands for', (_command, short, spelledOut) => {
+    const path = convertPath(makePath(short), IDENTITY, VIEW_BOX);
+    expect(path).not.toBeNull();
+    expect(path).toEqual(convertPath(makePath(spelledOut), IDENTITY, VIEW_BOX));
+  });
+
   it('Z deduplication: closing a path whose last point coincides with the first shrinks point count', () => {
     // Explicitly place the last point where the M is, so the closing anchor is a duplicate
     const withDup = 'M 0 0 L 10 0 L 5 10 L 0 0 Z';
@@ -201,9 +219,9 @@ describe('convertPath subpaths and fill rules', () => {
     const d = Array.from({ length: 100 }, (_, i) => ring(49 - i * 0.45, 200, i % 2 === 1)).join(
       ' '
     );
-    const start = performance.now();
+    const start = cpuTimeMs();
     const specs = convertPath(withRule(d), IDENTITY, VIEW_BOX);
-    expect(performance.now() - start).toBeLessThan(timeLimitMs(3000));
+    expect(cpuTimeMs() - start).toBeLessThan(timeBudget(3000));
     expect(specs?.length).toBeGreaterThan(0);
   });
 

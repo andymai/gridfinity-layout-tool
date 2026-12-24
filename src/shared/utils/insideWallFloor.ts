@@ -11,6 +11,7 @@ import {
   compartmentHasTiltedEdge,
   isNestingBase,
 } from '@/shared/types/bin';
+import { isSocketlessBase } from '@/shared/types/bin';
 import { GRIDFINITY } from '@/shared/constants/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import {
@@ -48,7 +49,8 @@ export function builtFloorRaises(
   const out = new Map<number, number>();
   const raises = params.compartments.floorRaises;
   if (!raises || isPartialMask(params.cellMask)) return out;
-  if (params.style !== 'standard' || params.base.solid || params.base.tile === true) return out;
+  if (params.style !== 'standard' || params.base.solid) return out;
+  if (params.base.tile === true && !isSocketlessBase(params.base.style)) return out;
   if (isLiteFloorOpen(params) || isNestingBase(params.base)) return out;
   const ceiling = Math.min(
     MAX_COMPARTMENT_FLOOR_RAISE_MM,
@@ -69,7 +71,7 @@ export function builtFloorRaises(
  * and grows one neighbour past its cells, which the cell-based spans below do
  * not see. Such bins fall back to a fillet bound that covers any shift.
  */
-function hasShiftedDivider(params: BinParams): boolean {
+export function hasShiftedDivider(params: BinParams): boolean {
   return (params.compartments.dividerOverrides ?? []).some(
     (o) => o.offsetStart !== 0 || o.offsetEnd !== 0 || (o.rakeDeg ?? 0) !== 0
   );
@@ -106,7 +108,11 @@ function builtFilletRadii(
     ids.size > 1
       ? Math.min(
           dims.interiorHeight,
-          resolveCompartmentDividerHeight(params.compartments.dividerHeight, dims.interiorHeight)
+          resolveCompartmentDividerHeight(
+            params.compartments.dividerHeight,
+            dims.interiorHeight,
+            params.base.stackingLip
+          )
         )
       : dims.interiorHeight;
   // The span helper sizes cells from the grid; hand it the cavity this bin

@@ -54,15 +54,36 @@ Pick a tool in the toolbar, then drag on the board. Hold <kbd>Shift</kbd> for a 
 
 Press <kbd>V</kbd> to go back to <Ui k="binDesigner.cutouts.pointerTool" />. While you draw with the pen, <kbd>Ctrl</kbd>+<kbd>Z</kbd> removes the last point and <kbd>Esc</kbd> stops the shape.
 
+A bin with no cutouts shows a card on the board, with the draw keys and <Ui k="binDesigner.cutouts.scanImport.title" />. The card is a hint, not a mode, and its dashed box is only an animation. Drag on the board through the card. It goes away when the bin has its first cutout.
+
 ## Set the size and position
 
-Select a cutout and open <Ui k="binDesigner.cutouts.section.transform" />. Type the position, the width, the height and the <Ui k="binDesigner.cutouts.rotation" />. A typed size keeps the center of the cutout where it is. Positions start at the front-left corner of the inside of the bin.
+Select a cutout and open <Ui k="binDesigner.cutouts.section.transform" />. Type the position, the width, the height and the <Ui k="binDesigner.cutouts.rotation" />. A typed size keeps the center of the cutout where it is. Positions start at the front-left corner of the inside of the bin. X and Y are the front-left corner of the cutout's box, before any turn. This is also true for a caption from the <Ui k="binDesigner.cutouts.addText" /> tool.
 
 Cutting for standard hardware? For a polygon or a circle, the <Ui k="binDesigner.cutouts.section.shape" /> section shows <Ui k="binDesigner.cutouts.sizePreset" />, such as a 1/4" hex bit or a 3/8" drive. A polygon size is <Ui k="binDesigner.cutouts.acrossFlats" />, which is the size on a bit or Allen key specification.
 
 A trapezoid has a <Ui k="binDesigner.cutouts.topWidth" /> and a <Ui k="binDesigner.cutouts.bottomWidth" /> in <Ui k="binDesigner.cutouts.section.shape" />. Either end can be the narrow one. The height in <Ui k="binDesigner.cutouts.section.transform" /> is its length, and <Ui k="binDesigner.cutouts.cornerRadius" /> rounds its corners.
 
 To nudge a cutout, use the arrow keys: each press moves it 0.5 mm, or 5 mm with <kbd>Shift</kbd>.
+
+### Turn a cutout
+
+Select the cutout and drag the round handle above it. Hold <kbd>Shift</kbd> while you drag to turn it in steps of 15°. A knife slot that you turn by itself moves in steps of 90°. For an exact angle, type it in <Ui k="binDesigner.cutouts.rotation" />. When you select several cutouts, the handle turns them together as one group.
+
+### Delete a cutout
+
+Select the cutout and press <kbd>Delete</kbd> or <kbd>Backspace</kbd>. A locked cutout stays: unlock it in the <Ui k="binDesigner.shapeList.tabShapes" /> tab first. Hard to select on the board? Click it in that tab instead.
+
+### Flip a cutout
+
+Need the mirror image of a pocket, such as the other hand of a pair? Select the cutout and click a flip button in the toolbar:
+
+- <Ui k="binDesigner.cutouts.flipHorizontal" /> mirrors it from left to right. You can also press <kbd>Shift</kbd>+<kbd>H</kbd>.
+- <Ui k="binDesigner.cutouts.flipVertical" /> mirrors it from front to back. You can also press <kbd>Shift</kbd>+<kbd>V</kbd>.
+
+A right-click on the cutout shows the same two actions. When you select several cutouts, they flip together as one group. Unlock a locked cutout before you flip it.
+
+A flip only turns an [STL imprint](./import-svg-stl#cut-an-stl-shape-into-a-bin). It can't make the mirror image of one. For a true mirror image, mirror the model in your slicer or CAD program and import it again, or [use its outline](./import-svg-stl#use-the-outline-instead) and flip that.
 
 <Ui k="binDesigner.cutouts.snap" /> in the toolbar lines cutouts up while you drag or resize them. A cutout snaps to the grid, and its edges and center snap to the edges and centers of other cutouts and of the bin. When you resize a cutout with no rotation, the edge you drag snaps the same way. A faint dashed line shows when an edge or center comes near a line. The line turns solid, with a small circle at each end, when the edge or center is on it. To place or size a cutout freely, hold <kbd>Ctrl</kbd> (<kbd>⌘</kbd> on a Mac) while you drag.
 
@@ -91,6 +112,22 @@ A standard base counts toward the floor, so a <Ui k="binDesigner.cutouts.depthMo
 
 <Screenshot id="cutouts-basics-depth" alt="In the inspector, the depth mode changes from Fixed to To floor, then to Through. The 3D preview shows a deeper pocket, then a hole through the bottom." spec="Cut editor, 2x2 bin, one 51 x 39 mm rectangle, selected. Click To floor, then Through. The 3D preview is beside the inspector, zoomed in." />
 
+## Lower the fill below the rim
+
+A solid bin is plastic up to its **fill**, and each cutout goes down into the fill. To make the fill lower than the rim of the bin:
+
+1. In the cutout editor, click an empty spot on the board, so that no cutout is selected.
+2. On the <Ui k="binDesigner.shapeList.tabProperties" /> tab, find <Ui k="binDesigner.cutouts.fillLevel" />.
+3. Under <Ui k="binDesigner.cutouts.fillMeasuredFrom" />, pick <Ui k="binDesigner.cutouts.fillFromRim" /> or <Ui k="binDesigner.cutouts.fillFromFloor" />.
+4. Move the slider.
+
+| Measured from                                | Slider                                                                            | When the bin gets taller                                           |
+| -------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| <Ui k="binDesigner.cutouts.fillFromRim" />   | <Ui k="binDesigner.cutouts.topOffset" />: how far the fill is below the rim       | The space above the fill keeps its depth, so the fill gets taller. |
+| <Ui k="binDesigner.cutouts.fillFromFloor" /> | <Ui k="binDesigner.cutouts.fillHeight" />: the height of the fill above the floor | The fill keeps its height, so the cutouts keep their depth.        |
+
+The line under the slider gives the other measurement. The fill is always at least 0.5 mm high.
+
 ## Shape the top edge and the floor
 
 Open <Ui k="binDesigner.cutouts.section.fit" />:
@@ -102,6 +139,8 @@ Open <Ui k="binDesigner.cutouts.section.fit" />:
 
 A cutout with an entry edge gets a dashed line on the board. The line shows the hole at the top surface, with the clearance and the entry edge. When the dashed lines of two cutouts touch, the two cutouts cut one hole.
 
+Under the fields, a line gives the size that the cutout cuts. An 81 mm circle with 0.4 mm of clearance and a 1.2 mm chamfer reads "Cuts Ø81.4 mm, Ø83.8 mm at the rim". To check a printed hole, measure it below the entry edge, where the wall is straight.
+
 New circles, polygons, slots, trapezoids and pen shapes start with 0.4 mm of clearance and a small chamfer. For a 1/4 inch hex bit (6.35 mm), the hole is 6.75 mm across the flats. That leaves room for a printed hole that comes out a little small. For a bit that must not move, lower the clearance to 0.2 mm.
 
 Not sure? Keep the start, and [print a fit test](./print-checks#print-a-fit-test) before the whole bin. A rectangle has no clearance setting: it cuts to the size that you set. To find the clearance that suits your printer, see [Fit and tolerances](../printing/fit-and-tolerances).
@@ -110,7 +149,9 @@ To round the floor edges, set <Ui k="binDesigner.cutouts.scoopRadius" /> in <Ui 
 
 ## Lean a cutout off vertical
 
-<Ui k="binDesigner.cutouts.lean" /> tilts the cutout up to 80° in each direction, so an item slides in at a slope. The <Ui k="binDesigner.cutouts.rotation" /> sets the direction of the tilt. The Layout Tool measures the depth along the tilt. Lean works on rectangles, circles, polygons, slots, trapezoids and pen shapes.
+<Ui k="binDesigner.cutouts.lean" /> tilts the cutout up to 80° in each direction, so an item slides in at a slope. The Layout Tool measures the depth along the tilt. Lean works on rectangles, circles, polygons, slots, trapezoids and pen shapes.
+
+The cutout always tilts along its **H** side, never along **W**. <Ui k="binDesigner.cutouts.rotation" /> turns the tilt together with the cutout, so it points the tilt but does not move it to the other side. To tilt a long cutout along its length, make **H** the long side and **W** the short side, then turn it with <Ui k="binDesigner.cutouts.rotation" />.
 
 <Screenshot id="cutouts-basics-lean" alt="The Lean slider moves from 0° to 45°. In the 3D preview, the slot tilts and its floor slopes down to one side." spec="Cut editor, 2x2 bin 5 units high, one 51 x 16 mm rectangle, 16 mm deep, selected. Drag Lean from 0° to 45°. The 3D preview is beside the inspector." />
 
@@ -166,7 +207,9 @@ Open <Ui k="binDesigner.cutouts.section.label" /> and type the text, up to 50 ch
 - <Ui k="binDesigner.cutoutLabelMode.engrave" /> cuts the text into the top, or raises it. The depth or height applies to all text in the design.
 - <Ui k="binDesigner.cutoutLabelMode.socket" /> cuts a socket for a swappable label plate.
 
-<Ui k="binDesigner.cutoutTextAnchor" /> puts the label above, below, beside or on the cutout. To move it more, drag the label on the board, or use <Ui k="binDesigner.cutoutTextOffsetX" /> and <Ui k="binDesigner.cutoutTextOffsetY" />.
+<Ui k="binDesigner.cutoutTextAnchor" /> puts the label above, below, beside or on the cutout. To move it more, drag the label on the board, or use <Ui k="binDesigner.cutoutTextOffsetX" /> and <Ui k="binDesigner.cutoutTextOffsetY" />. Both are in mm, from the point that <Ui k="binDesigner.cutoutTextAnchor" /> picks. A positive <Ui k="binDesigner.cutoutTextOffsetX" /> moves the label to the right, and a positive <Ui k="binDesigner.cutoutTextOffsetY" /> moves it toward the back of the bin.
+
+Above, below or beside the cutout, the label sits in the middle of the space between the cutout and the bin wall. When you move the cutout, the label stays in the middle of that space, so the space between the label and the cutout changes. A label on the cutout moves with it. To keep a fixed space, put a caption from the <Ui k="binDesigner.cutouts.addText" /> tool next to the cutout and group the two. See [Group cutouts](./arranging#group-cutouts).
 
 <Screenshot id="cutouts-basics-label" alt="In the Label section, typing Hex keys in the label field. The board shows the label above the slot, and the 3D preview shows it engraved in the top." spec="Cut editor, 3x1 bin, one 100 x 16 mm slot selected. In close-up on Label, type Hex keys and press Enter. Cut to the board, then to the 3D preview zoomed in on the label." />
 

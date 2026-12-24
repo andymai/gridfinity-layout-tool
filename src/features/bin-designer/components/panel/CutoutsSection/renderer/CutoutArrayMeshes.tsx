@@ -14,9 +14,8 @@ import * as THREE from 'three';
 import type { Cutout } from '@/features/bin-designer/types';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { CutoutShapeMesh } from './CutoutShapeMesh';
-import { RENDER_ORDER, ACCENT_COLOR_HEX } from './constants';
-
-const ACCENT = new THREE.Color(ACCENT_COLOR_HEX);
+import { RENDER_ORDER } from './constants';
+import { useHighlight } from './highlight';
 
 interface CutoutArrayMeshesProps {
   readonly master: Cutout;
@@ -32,6 +31,7 @@ interface CutoutArrayMeshesProps {
 
 /** Small accent ring drawn over the master instance center. */
 function MasterMarker({ cx, cy }: { readonly cx: number; readonly cy: number }) {
+  const { accent } = useHighlight();
   const ring = useMemo(() => {
     const pts: THREE.Vector3[] = [];
     const r = 1.6;
@@ -44,7 +44,7 @@ function MasterMarker({ cx, cy }: { readonly cx: number; readonly cy: number }) 
   useEffect(() => () => ring.dispose(), [ring]);
   return (
     <lineLoop geometry={ring} renderOrder={RENDER_ORDER.SHAPES + 2}>
-      <lineBasicMaterial color={ACCENT} transparent opacity={0.9} depthTest={false} />
+      <lineBasicMaterial color={accent} transparent opacity={0.9} depthTest={false} />
     </lineLoop>
   );
 }

@@ -7,23 +7,33 @@ import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import type { BinParams } from '@/features/bin-designer/types';
 import { TEXT_MAX_LENGTH } from '@/features/bin-designer/types/text';
 import { validateCompartmentGrid } from '@/features/bin-designer/utils/compartments';
+import {
+  compartmentSizeText,
+  planCompartmentSizes,
+} from '@/features/bin-designer/utils/compartmentSizePlan';
+import { deriveInteriorCard } from '@/features/bin-designer/types/interior';
 import { validateImportedBinParams } from '@/features/bin-designer/utils/importedParams';
 import type { Translate } from '@/features/bin-designer/utils/importedParams';
 import {
   paramsAfterSet,
   paramsWithStyle,
-  regridCompartments,
   withStoreSyncs,
 } from '@/features/bin-designer/utils/paramWrite';
+import { regridCompartments } from '@/shared/utils/compartmentRemap';
 import {
   validateBinParams,
-  validateCompartmentSizes,
+  validateParamsCompartments,
 } from '@/features/bin-designer/utils/validation';
-import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/features/bin-designer/utils/cutoutFill';
+import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
 import { validateMask } from '@/shared/utils/cellMask';
-import { GRID_PITCH_MM_MAX, GRID_PITCH_MM_MIN } from '@/shared/utils/drawerOutline';
-import { HEIGHT_UNIT_MM_MAX, HEIGHT_UNIT_MM_MIN } from './linkedParams';
+import { sameJson } from '@/shared/utils/stableJson';
+import {
+  GRID_PITCH_MM_MAX,
+  GRID_PITCH_MM_MIN,
+  HEIGHT_UNIT_MM_MAX,
+  HEIGHT_UNIT_MM_MIN,
+} from '@/shared/utils/drawerOutline';
 
 type Settings = Record<string, unknown>;
 type Problem = { readonly path: string | null; readonly reason: string } | null;
@@ -54,16 +64,7 @@ function checkDesign(params: BinParams, t: Translate): Problem {
   const ranged = validateBinParams(params);
   if (!isOk(ranged)) return { path: ranged.error.field ?? null, reason: ranged.error.message };
   const grid = params.compartments;
-  const sizes = validateCompartmentSizes(
-    params.width,
-    params.depth,
-    params.wallThickness,
-    grid.cols,
-    grid.rows,
-    grid.thickness,
-    params.gridUnitMm,
-    params.gridUnitMmY
-  );
+  const sizes = validateParamsCompartments(params);
   if (isErr(sizes)) return { path: 'compartments', reason: sizes.error.message };
   if (validateCompartmentGrid(grid).length > 0) {
     return {
@@ -285,8 +286,14 @@ function shapeOf(path: string): SettingShape | null {
   return OBJECT_DEFS.has(parent) && !OPEN_MAPS.has(at) ? { kind: 'value' } : null;
 }
 
+const TEXTS_PATH = 'compartments.compartmentTexts';
+
 /** A new number of columns or rows builds a fresh grid, as the grid buttons do. */
-function withGrid(params: BinParams, patch: Partial<BinParams>): Partial<BinParams> {
+function withGrid(
+  params: BinParams,
+  patch: Partial<BinParams>,
+  named: readonly string[]
+): Partial<BinParams> {
   const next = patch.compartments;
   const now = params.compartments;
   if (next === undefined || (next.cols === now.cols && next.rows === now.rows)) return patch;
@@ -306,7 +313,15 @@ function withGrid(params: BinParams, patch: Partial<BinParams>): Partial<BinPara
     next.cols,
     next.rows
   );
-  return { ...patch, compartments };
+  // A whole caption list is for the new grid. One caption by index counts by the old ids, so it
+  // stays out, and the write's check refuses it with a later call.
+  if (!named.includes(TEXTS_PATH)) return { ...patch, compartments };
+  const { compartmentTexts: _carried, ...rest } = compartments;
+  const texts = next.compartmentTexts;
+  return {
+    ...patch,
+    compartments: texts === undefined ? rest : { ...rest, compartmentTexts: texts },
+  };
 }
 
 /** The paths that name the cutout fill. */
@@ -334,6 +349,42 @@ function namedFill(
   return Math.min(Math.max(0, fill), maxCutoutTopOffsetMm(cutoutWallHeightMm(set)));
 }
 
+/** A new style through the style picker's own switch, which sets base.solid with it. */
+function withStyleSwitch(before: BinParams, after: BinParams): BinParams {
+  return after.style === before.style
+    ? after
+    : paramsWithStyle({ ...after, style: before.style }, after.style);
+}
+
+const interiorCardOf = (params: BinParams): string =>
+  deriveInteriorCard(params.style, params.compartments);
+
+const withSizes: NonNullable<DesignRules['compartments']> = (before, settings, sizes, texts) => {
+  const params = asParams(settings);
+  const plan = planCompartmentSizes(params, sizes, texts);
+  if (isErr(plan)) return { ok: false, path: plan.error.path, reason: plan.error.reason };
+  const next: BinParams = { ...params, compartments: plan.value };
+  const rows = (digits: 1 | 2) =>
+    [compartmentSizeText(asParams(before), digits), compartmentSizeText(next, digits)] as const;
+  const coarse = rows(1);
+  // A move under 0.1 mm must still count as a change.
+  const [from, to] = sameJson(coarse[0], coarse[1]) ? rows(2) : coarse;
+  return {
+    ok: true,
+    params: next as unknown as Settings,
+    changes: [
+      // A grid with merged compartments has no one list of sizes.
+      { path: 'compartments.columnSizes', from: from?.columns ?? '–', to: to?.columns ?? '–' },
+      { path: 'compartments.rowSizes', from: from?.rows ?? '–', to: to?.rows ?? '–' },
+      {
+        path: 'compartments.interiorCard',
+        from: interiorCardOf(asParams(before)),
+        to: interiorCardOf(next),
+      },
+    ],
+  };
+};
+
 /**
  * The bin designer's own rules for a design change: its migration, its
  * checks with the limits that cloud sync holds, and its write with the
@@ -347,18 +398,17 @@ export function designRules(options: {
   return {
     migrate: (params) => migrateParams(params) as unknown as Settings,
     derive: (params) => withSyncedWallDraft(asParams(params)) as unknown as Settings,
+    controls: (before, after) =>
+      withStyleSwitch(asParams(before), asParams(after)) as unknown as Settings,
     check: (params) => checkDesign(asParams(params), options.t),
     defaults: options.defaults,
     limits: (params) => checkLimits(asParams(params)),
     shape: shapeOf,
+    compartments: withSizes,
     write: (params, patch, named = []) => {
       const base = asParams(params);
-      const merged = paramsAfterSet(base, withGrid(base, patch));
-      // A new style goes through the style picker's own switch, which sets base.solid with it.
-      const set =
-        merged.style === base.style
-          ? merged
-          : paramsWithStyle({ ...merged, style: base.style }, merged.style);
+      const merged = paramsAfterSet(base, withGrid(base, patch, named));
+      const set = withStyleSwitch(base, merged);
       const fill = namedFill(base, set, patch, named);
       const written =
         fill === null ? set : { ...set, cutoutConfig: { ...set.cutoutConfig, topOffset: fill } };

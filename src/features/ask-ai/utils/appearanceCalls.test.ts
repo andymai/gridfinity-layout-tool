@@ -7,11 +7,14 @@ import {
   DEFAULT_SETTINGS,
   LABS_STORAGE_KEY,
   onSettingsWrite,
+  useHalfGridModeStore,
   useLabsStore,
+  useLayoutStore,
   useSettingsStore,
 } from '@/core/store';
+import { binId, gridUnits } from '@/core/types';
+import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { SETTINGS_STORAGE_KEY } from '@/core/storage/storageKeys';
-import { DEFAULT_STL_SEARCH_SITES } from '@/core/store/settings.types';
 import { detectBrowserLocale, registerLiveLocale } from '@/i18n';
 import type { Locale } from '@/i18n';
 import {
@@ -204,6 +207,98 @@ describe('appearance calls', () => {
     expect(owner?.canUndo('labs2')).toBe(false);
     owner?.undo('labs2');
     expect(enabled('sliding_tray')).toBe(false);
+  });
+
+  describe('half-grid mode', () => {
+    const halfGrid = (): boolean => useHalfGridModeStore.getState().halfGridMode;
+    const halfCall = (id: string, value: boolean) =>
+      prepareAppearanceCall({
+        id,
+        name: PROPOSE_APPEARANCE_CHANGES,
+        input: { summary: 'Half units', set: [{ path: 'halfGridMode', value }] },
+      });
+    const withBins = (...widths: number[]): void => {
+      useLayoutStore.setState({
+        layout: createTestLayout({
+          bins: widths.map((width, i) =>
+            createTestBin({ id: binId(`b${i}`), x: gridUnits(i * 2), width: gridUnits(width) })
+          ),
+        }),
+      });
+    };
+    const keptLayout = useLayoutStore.getState().layout;
+
+    afterEach(() => {
+      useHalfGridModeStore.getState().setHalfGridMode(false);
+      useLayoutStore.setState({ layout: keptLayout });
+    });
+
+    it('turns half-grid mode on as the sidebar switch does, and the card Undo turns it off', () => {
+      withBins(1);
+      const card = halfCall('hg1', true);
+      expect(card.settled).toBeUndefined();
+      expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+      expect(halfGrid()).toBe(true);
+      expect(localStorage.getItem('gridfinity-half-bin-mode')).toBe('true');
+
+      const owner = changeOwnerOf('appearance');
+      expect(owner?.canUndo('hg1')).toBe(true);
+      owner?.undo('hg1');
+      expect(halfGrid()).toBe(false);
+      expect(owner?.canUndo('hg1')).toBe(false);
+    });
+
+    it('keeps it on while a bin on the grid has a half-unit size, at the card and at Apply', () => {
+      useHalfGridModeStore.getState().setHalfGridMode(true);
+      withBins(1.5, 1);
+      expect(halfCall('hg2', false).settled).toMatchObject({
+        outcome: 'refused',
+        path: 'halfGridMode',
+        reason: expect.stringContaining('1 bin '),
+      });
+
+      withBins(1, 1);
+      const card = halfCall('hg3', false);
+      expect(card.settled).toBeUndefined();
+      withBins(1.5, 2.5);
+      expect(applyAppearanceCall(card)).toMatchObject({ outcome: 'refused', path: 'halfGridMode' });
+      expect(halfGrid()).toBe(true);
+    });
+
+    it('reports a half-grid change that the browser refuses to keep as unsaved', () => {
+      withBins(1);
+      const card = halfCall('hg5', true);
+      const save = localStorage.setItem.bind(localStorage);
+      const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation((key, value) => {
+        if (key === 'gridfinity-half-bin-mode') {
+          throw new DOMException('Full', 'QuotaExceededError');
+        }
+        save(key, value);
+      });
+      try {
+        expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied', unsaved: true });
+      } finally {
+        setItem.mockRestore();
+      }
+      expect(halfGrid()).toBe(true);
+    });
+
+    it('offers no Undo of a turn-on once a bin takes a half-unit size', () => {
+      withBins(1);
+      const card = halfCall('hg4', true);
+      const listener = vi.fn();
+      const owner = changeOwnerOf('appearance');
+      const stop = owner?.subscribe(listener);
+      applyAppearanceCall(card);
+      listener.mockClear();
+      withBins(1.5);
+      stop?.();
+
+      expect(listener).toHaveBeenCalled();
+      expect(owner?.canUndo('hg4')).toBe(false);
+      owner?.undo('hg4');
+      expect(halfGrid()).toBe(true);
+    });
   });
 
   it('sends the 3D engine switch back refused, with no card', () => {
@@ -524,46 +619,5 @@ describe('SpaceMouse settings calls', () => {
     owner?.undo('m5');
     expect(mouse().settings).toEqual(SPACE_MOUSE_DEFAULTS);
     expect(useSettingsStore.getState().settings.measureUnit).toBe('mm');
-  });
-});
-
-describe('STL search site calls', () => {
-  const enabledById = (): Record<string, boolean> =>
-    Object.fromEntries(settings().stlSearchSites.map((site) => [site.id, site.enabled]));
-
-  beforeEach(() => {
-    // Another order than the defaults, so a write by index would hit the wrong site.
-    useSettingsStore
-      .getState()
-      .updateSetting('stlSearchSites', [...DEFAULT_STL_SEARCH_SITES].reverse());
-  });
-
-  afterEach(() => {
-    useSettingsStore.getState().resetSettingKeys(['stlSearchSites']);
-  });
-
-  it('turns Thangs on by its id at Apply, and the card Undo turns it off again', () => {
-    const card = prepareAppearanceCall({
-      id: 's1',
-      name: PROPOSE_APPEARANCE_CHANGES,
-      input: {
-        summary: 'Search Thangs too',
-        set: [{ path: 'stlSearchSites.thangs.enabled', value: true }],
-      },
-    });
-    expect(card.data).toMatchObject({
-      changes: [{ path: 'stlSearchSites.thangs.enabled', from: false, to: true }],
-    });
-
-    expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
-    expect(enabledById()).toEqual({ thangs: true, makerworld: true, printables: true });
-    expect(settings().stlSearchSites.map((site) => site.id)).toEqual([
-      'thangs',
-      'makerworld',
-      'printables',
-    ]);
-
-    changeOwnerOf('appearance')?.undo('s1');
-    expect(enabledById()).toEqual({ thangs: false, makerworld: true, printables: true });
   });
 });

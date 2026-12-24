@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { SLANT_WARN_DEG } from '@/core/types/slant';
+
 /**
  * The app's own checks of the tool on screen, which /check runs in the
  * browser and sends with its question. Each finding is a fixed code with
@@ -16,6 +18,17 @@ export const CHECK_CODES = [
   'binsInStash',
   'binsOverBed',
   'binsSplitForBed',
+  'binSlantMismatch',
+  'binSlantPastDrawer',
+  'binSlantUnsupported',
+  'binBaseUnsupported',
+  'binDesignDeleted',
+  'binDesignSizeMismatch',
+  'binDesignEdgeMismatch',
+  'gridOverDrawer',
+  'binOverCeiling',
+  'binHeightNonStandard',
+  'binSlantSteep',
   'sizeOutOfRange',
   'featureUnavailable',
   'lidIssue',
@@ -23,6 +36,11 @@ export const CHECK_CODES = [
   'partOverBed',
   'pieceOverBed',
   'plateOverDrawer',
+  'paddingIgnored',
+  'stackPrintBlocked',
+  'snapClipTooThin',
+  'seamsWithoutConnector',
+  'mountMagnetsTooDeep',
   'pocketsMeet',
   'pocketThinWall',
   'pocketInWall',
@@ -37,6 +55,7 @@ export const CHECK_CODES = [
   'pocketNearWall',
   'pocketsOverlap',
   'pocketPastWall',
+  'pocketSocketSkipped',
 ] as const;
 export type CheckCode = (typeof CHECK_CODES)[number];
 
@@ -118,6 +137,24 @@ const it = (count: number | undefined): string => (count === 1 ? 'it' : 'them');
 const bed = (finding: CheckFinding): string =>
   `the ${finding.mm === undefined ? '' : `${finding.mm} mm `}print bed`;
 
+// The key is the panel's stack status.
+function formatStackPrintBlocked(finding: CheckFinding): string {
+  const height =
+    finding.mm === undefined ? 'the build height' : `the ${finding.mm} mm build height`;
+  switch (finding.key) {
+    case 'singlePlate':
+      return 'Vertical stack (stackPrint) is on, but no two plates of the baseplate are the same, so there is nothing to stack. More complete sets (stackPrint.copies) stack copies of them.';
+    case 'incompatibleFootprints':
+      return 'Vertical stack (stackPrint) is on, but no plate can rest safely on another with the current margins and outlines, so each plate prints as its own file.';
+    case 'buildHeightCapped':
+      return `Vertical stack (stackPrint) is on, but at its gap ${height} in the print settings fits only one plate per stack.`;
+    case 'plateTooTall':
+      return `One plate is taller than ${height} in the print settings, so it does not print.`;
+    default:
+      return 'Vertical stack (stackPrint) is on, but it stacks no plates.';
+  }
+}
+
 /** One finding in a sentence, with the reader's names quoted as data. */
 export function formatCheckFinding(finding: CheckFinding): string {
   const level = finding.severity === 'problem' ? 'Problem' : 'Warning';
@@ -137,6 +174,30 @@ export function formatCheckFinding(finding: CheckFinding): string {
         return `${bins(finding.count)} ${verb(finding.count, 'is', 'are')} larger than ${bed(finding)}, and ${verb(finding.count, 'it prints', 'they print')} whole, so ${verb(finding.count, 'it does', 'they do')} not fit this bed${names}. A bin prints whole when its design turns the split off, when its design is an imported model, or when the bin is slanted.`;
       case 'binsSplitForBed':
         return `${bins(finding.count)} ${verb(finding.count, 'is', 'are')} larger than ${bed(finding)}, so ${verb(finding.count, 'it prints', 'each prints')} in pieces${names}.`;
+      case 'binSlantMismatch':
+        return `${bins(finding.count)} ${verb(finding.count, 'leans its', 'lean their')} top over a bin that slants another way or does not slant${names}.`;
+      case 'binSlantPastDrawer':
+        return `${bins(finding.count)} ${verb(finding.count, 'ends', 'end')} a slanted row, and ${verb(finding.count, 'its top leans', 'their tops lean')} past the drawer's edge${names}.`;
+      case 'binSlantUnsupported':
+        return `${bins(finding.count)} ${verb(finding.count, 'ends', 'end')} a slanted row with nothing past ${verb(finding.count, 'it', 'them')} to lean on, and ${verb(finding.count, 'its end support is', 'their end supports are')} off${names}.`;
+      case 'binBaseUnsupported':
+        return `${bins(finding.count)} ${verb(finding.count, 'rests', 'rest')} on other bins that do not carry ${verb(finding.count, 'its', 'their')} whole base, so part of the base leans on a taller bin or is over empty space${names}.`;
+      case 'binDesignDeleted':
+        return `${bins(finding.count)} ${verb(finding.count, 'links', 'link')} to a design that is no longer in the reader's designs${names}.`;
+      case 'binDesignSizeMismatch':
+        return `${bins(finding.count)} ${verb(finding.count, 'is', 'are')} not the size of ${verb(finding.count, 'its', 'their')} linked design, and ${verb(finding.count, 'it prints', 'they print')} at the design's size${names}.`;
+      case 'binDesignEdgeMismatch':
+        return `${bins(finding.count)} ${verb(finding.count, 'has its', 'have their')} half cell on one edge, but the linked design puts its half-unit foot on the other edge, so the foot does not match where the bin is${names}.`;
+      case 'gridOverDrawer':
+        return finding.key === 'noGridFits'
+          ? 'No grid fits the measured drawer: one side of the drawer is shorter than the smallest grid, half a grid unit.'
+          : `The grid is ${finding.mm === undefined ? '' : `${finding.mm} mm `}larger than the measured drawer, so it does not fit in the drawer.`;
+      case 'binOverCeiling':
+        return `${bins(finding.count)} ${verb(finding.count, 'reaches', 'reach')} ${most(finding)} above the measured drawer height, with the clearance that ${verb(finding.count, 'it keeps', 'they keep')} for contents, so the drawer may not close${names}.`;
+      case 'binHeightNonStandard':
+        return `${bins(finding.count)} ${verb(finding.count, 'has a height', 'have heights')} that ${verb(finding.count, 'is', 'are')} not a whole number of 7 mm units, so ${verb(finding.count, 'it does', 'they do')} not stack with standard bins${names}.`;
+      case 'binSlantSteep':
+        return `${bins(finding.count)} ${verb(finding.count, 'slants', 'slant')} more than ${SLANT_WARN_DEG}°, so the leaning wall prints as an overhang with no support${names}.`;
       case 'sizeOutOfRange':
         return `The design setting ${key} is outside the range that the bin designer allows.`;
       case 'featureUnavailable':
@@ -151,6 +212,18 @@ export function formatCheckFinding(finding: CheckFinding): string {
         return `${finding.count === 1 ? '1 baseplate piece is' : `${finding.count ?? 'Some'} baseplate pieces are`} larger than the print bed${names}.`;
       case 'plateOverDrawer':
         return `The plate is ${finding.mm ?? 'some'} mm larger than the measured drawer.`;
+      case 'paddingIgnored':
+        return "The Padding is too large for the drawer's shape, so the plate ignores it. Less padding makes it fit the outline.";
+      case 'stackPrintBlocked':
+        return formatStackPrintBlocked(finding);
+      case 'snapClipTooThin':
+        return 'The Snap clip connectors are on, but the low-profile plate is too thin for clips, so it prints with no clip pockets. Magnets or a solid floor give the clips room.';
+      case 'seamsWithoutConnector':
+        return 'A seam of the split plate is one cell long, so it gets no key or clip. A key or clip needs a seam longer than one cell.';
+      case 'mountMagnetsTooDeep':
+        return finding.mm === undefined || finding.mm === 0
+          ? 'The Underside magnets (mountMagnets) are too wide to fit between the pockets of this plate, so no holes are cut.'
+          : `The Underside magnets (mountMagnets) are deeper than the ${finding.mm} mm that this plate holds at their diameter, so the holes that do not fit are skipped.`;
       case 'pocketsMeet':
         return `${pockets(finding.count)} ${verb(finding.count, 'runs', 'run')} into another pocket, so the cuts join${names}.`;
       case 'pocketThinWall':
@@ -179,6 +252,8 @@ export function formatCheckFinding(finding: CheckFinding): string {
         return `${pockets(finding.count)} ${verb(finding.count, 'overlaps', 'overlap')} another pocket by ${most(finding)}, more than the keep-apart gap that the reader set for this bin allows${names}.`;
       case 'pocketPastWall':
         return `${pockets(finding.count)} ${verb(finding.count, 'reaches', 'reach')} ${most(finding)} past the wall line of the bin, more than the keep-apart gap that the reader set for this bin allows${names}.`;
+      case 'pocketSocketSkipped':
+        return `${pockets(finding.count)} ${verb(finding.count, 'asks', 'ask')} for a label socket and ${verb(finding.count, 'gets', 'get')} none: no standard socket width fits beside ${it(finding.count)}, the floor under ${it(finding.count)} is too thin, the socket would sit over the pocket, or the board has the most sockets that it takes${names}.`;
     }
   })();
   return `- ${level}: ${text}`;
@@ -205,10 +280,11 @@ export function formatChangeFindings(data: ChangeChecks): string {
 
 const COVERS: Readonly<Record<CheckMode, string>> = {
   layout:
-    'bins that overlap, bins outside the drawer or on a blocked area, bins taller than the drawer, bins larger than the print bed, and bins in the stash',
+    'bins that overlap, bins outside the drawer or on a blocked area, bins taller than the drawer, bins larger than the print bed, bins in the stash, slanted bins that lean over a bin with another slant or none, past the drawer, or that end a row with no support, bins on other bins that do not carry all of their base, linked bins whose design is deleted, has another size or has its half-unit foot on the other edge, a grid or bins past the measured drawer, heights that do not stack with standard bins, and slants too steep to print',
   designer:
-    "the bin designer's ranges, features that the other settings rule out, the lid, and the fit on the print bed, and for a solid bin the pockets on its floor: pockets that meet, thin plastic between pockets or in a wall, cuts under the lip, thin floors and islands, pockets past the floor, cuts that stop short, and pockets closer than the bin's keep-apart gap",
-  baseplate: 'pieces larger than the print bed, and a plate larger than the measured drawer',
+    "the bin designer's ranges, features that the other settings rule out, the lid, and the fit on the print bed, and for a solid bin the pockets on its floor: pockets that meet, thin plastic between pockets or in a wall, cuts under the lip, thin floors and islands, pockets past the floor, cuts that stop short, pockets closer than the bin's keep-apart gap, and label sockets that the board cannot cut",
+  baseplate:
+    "pieces larger than the print bed, a plate larger than the measured drawer, and the baseplate panel's warnings: padding that the drawer's shape ignores, a vertical stack that stacks nothing or does not print, snap clips on a plate too thin for them, seams too short for a key or clip, and underside magnets deeper than the plate holds",
 };
 
 const POCKET_CODES: ReadonlySet<CheckCode> = new Set([
@@ -226,6 +302,7 @@ const POCKET_CODES: ReadonlySet<CheckCode> = new Set([
   'pocketNearWall',
   'pocketsOverlap',
   'pocketPastWall',
+  'pocketSocketSkipped',
 ]);
 
 const POCKET_FIXES =

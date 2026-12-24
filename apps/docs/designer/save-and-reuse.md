@@ -1,16 +1,19 @@
 ---
 title: Save and reuse designs
-description: 'Keep designs in your library, save versions, make variants in other sizes, start new bins from your own settings, and place a design in a layout.'
+description: 'Keep designs in your library, save versions, make variants in other sizes, copy settings between designs, start new bins from your own settings, and place a design in a layout.'
 questions:
   - 'Can I try 0.2 and 0.4 mm clearance on my socket bin and keep the best?'
   - 'Should a 3-wide version of my bit tray be a variant or a copy?'
-  - 'I resized my design, but some linked bins kept the old size. Why?'
+  - 'How do I give all the bins of one drawer the same wall thickness?'
 sources:
   - src/features/bin-designer/types/savedDesign.ts
   - src/features/bin-designer/types/designVersion.ts
   - src/features/bin-designer/types/designVariant.ts
   - src/features/bin-designer/hooks/useAutoSave.ts
   - src/features/bin-designer/components/DesignListDialog/
+  - src/features/bin-designer/components/SettingsSyncDialog/
+  - src/features/bin-designer/utils/settingsSyncList.ts
+  - src/features/bin-designer/utils/settingsSyncWrite.ts
   - src/features/bin-designer/components/VersionHistory/
   - src/features/bin-designer/components/panel/VariantSection/
   - src/features/bin-designer/hooks/usePlaceBinInLayout.ts
@@ -87,6 +90,32 @@ A cutout keeps the position that the parent gives it. A variant locks all other 
 
 <Screenshot id="designer-save-and-reuse-variant" alt="The variant panel with the bin width claimed and the other dimensions shown as values from the parent." spec="Bin designer, open a variant of a cutout bin with Width claimed. Crop to the variant section at the top of the panel, with the Claim buttons, the inherited values and Detach from parent." />
 
+## Copy settings to other designs
+
+Did you find a wall thickness or a rim that you like after you made ten bins? Copy it to all of them at once. The other settings of each bin stay as they are.
+
+1. Open the design that has the settings. At the top of the settings panel or in the header, click <Ui k="binDesigner.settingsSync.action" />, then <Ui k="binDesigner.settingsSync.toOthers" />.
+2. On the left, tick the settings to copy. Each setting that differs from a new bin starts ticked. The size, the compartments, the cutouts and the text never start ticked.
+3. On the right, tick the designs to change. Each one tells you how many settings change.
+4. Click the button at the bottom right. It shows the number of designs that change.
+
+To go the other way, open the design that needs the settings and choose <Ui k="binDesigner.settingsSync.fromAnother" />. The open design starts ticked on the right. Pick the design to copy from at the top left, then tick the settings. If the open design has no save yet, the app saves it first.
+
+You can also start from the library:
+
+- To copy from a design, open its menu and click <Ui k="binDesigner.settingsSync.action" />.
+- To copy to several designs, click <Ui k="binDesigner.select" />, pick the designs, and click <Ui k="binDesigner.settingsSync.action" />. Then choose the design to copy from at the top left.
+
+<Screenshot id="designer-save-and-reuse-copy-settings" alt="The Copy settings to other designs dialog. The settings of Whisks are on the left, with the changed ones ticked. On the right, four kitchen bins are ticked, and Coasters shows why it can't take the magnets." spec="Bin designer, open design Whisks with thicker walls, no stacking lip, a scoop and magnet holes. Click Copy settings in the header, choose To other designs, and tick Tea bags, Corkscrews, Coasters and Measuring spoons. Coasters has a flat base, so its row shows a skipped setting. Crop to the dialog." />
+
+A design can't always take a setting. For example, a flat base has no room for magnets. The dialog shows the reason before you copy, skips that setting for that design, and copies the rest.
+
+To take the copy back, click <Ui k="common.undo" /> in the message that follows. Each changed design also keeps its old settings as a version with the name <Ui k="binDesigner.settingsSync.versionName" />. To go back later, [restore that version](#keep-named-versions).
+
+A variant follows its parent, so you can't tick it. Click <Ui k="binDesigner.settingsSync.addParent" /> to change the parent, and the variant changes with it.
+
+The grid size, the height unit and the print settings belong to a layout or to your printer, so the dialog doesn't copy them.
+
 ## Organize with tags
 
 **Tags** group designs in the library, for example by drawer or by room. Tags sync with your account.
@@ -129,14 +158,14 @@ The default keeps the size and almost all the settings of the bin. It doesn't ke
 - <Ui k="binDesigner.shape.customShape" />
 - Compartments and cutouts
 - Wall cutouts and <Ui k="binDesigner.handles" />
-- Text on the floor and the lid
+- Text on the floor, the lid and the labels
 - The overhang
 - The <Ui k="binDesigner.knifeRest.title" />
 
 Your default applies to two kinds of new bins:
 
 - A design that you start with <Ui k="binDesigner.newDesign" />.
-- A design that you make from a layout bin with <Ui k="designLinking.inspector.createDesign" />. The design takes its size from the layout bin and its <Ui k="common.physicalUnits" /> from the layout. All other settings come from your default.
+- A design that you make from a layout bin with <Ui k="designLinking.inspector.designThisBin" />. The design takes its size from the layout bin and its <Ui k="common.physicalUnits" /> from the layout. All other settings come from your default.
 
 A plain bin that you draw in a layout has no design, so the default doesn't apply to it. The default also doesn't change the designs that you have. It stays in this browser, so each browser has its own default.
 
@@ -150,7 +179,7 @@ To change the default, click <Ui k="binDesigner.setAsDefault" /> again on a diff
 A **design file** is a small JSON file that holds every setting of a design. It isn't a printable model. Use it to keep a backup, to edit a design by hand, or to give a design to someone else.
 
 - In the export dialog, click <Ui k="binDesigner.downloadDesignJson" />.
-- In the library, click <Ui k="binDesigner.downloadJSON" /> in the menu of a design. To download many designs, click <Ui k="binDesigner.select" />, pick the designs, and click <Ui k="binDesigner.bulk.export" />.
+- In the library, click <Ui k="binDesigner.downloadJSON" /> in the menu of a design. To download many designs, click <Ui k="binDesigner.select" />, pick the designs, click <Ui k="binDesigner.bulk.export" />, and pick JSON. The same dialog gives [print files of all of them](../printing/file-formats#export-several-designs-at-once).
 
 To import a design file:
 
@@ -162,11 +191,22 @@ The same drop zone takes an STL file and imports it as a bin. See [Special bins]
 
 ## Place a design in a layout
 
-In the library, open the menu of the design and click <Ui k="binDesigner.placeInLayout.action" />.
+To put the open design in the open layout, click <Ui k="binDesigner.addToLayout.button" /> in the header, next to <Ui k="common.export" />. On a narrow screen, the button shows only its grid icon. To use another layout or a new one, click the arrow next to the button and choose the layout.
 
-The layout editor opens and adds the bin as a linked bin. The bin goes to the first free spot on the active layer, turned if it fits only that way. If the layer has no room, the bin goes to the stash (the holding area off the grid). Drag it to the place you want.
+If the design still has its default name, the button asks for a name first. When the design is already in the open layout, the button shows how many bins link to it. In the arrow menu, <Ui k="binDesigner.addToLayout.show" /> selects those bins in the layout.
 
-<Screenshot id="designer-save-and-reuse-place-in-layout" alt="In the Saved designs list, the menu of Battery caddy opens and Place in layout is clicked. The layout editor opens with Battery caddy placed and selected in the first free spot of the drawer." spec="Bin designer, a layout named Desk drawer with free space, and a library with Battery caddy. Open the menu of Battery caddy and click Place in layout. Then show the drawer grid with the placed bin." />
+You can also start from the library, and on a phone you must: open the menu of the design and click <Ui k="binDesigner.placeInLayout.action" />.
+
+The layout editor opens, and a ghost of the bin follows the pointer. The ghost starts at the first free spot on the active layer, turned if it fits only that way. Click to put a linked bin where the ghost is. Each click puts one more, until you press Esc or click <Ui k="common.done" />.
+
+- To turn the ghost, press R or click <Ui k="grid.placement.rotate" />.
+- A red ghost with stripes can't go where it is. The bar above the grid tells you why.
+- Enter puts a bin where the ghost is, and then moves the ghost to the next free spot. The arrow keys move the ghost one step.
+- On a touch screen, drag the ghost into place, then tap <Ui k="grid.placement.place" />.
+
+If you finish before you put a bin on the grid, the bin stays in the stash (the holding area off the grid). If the layer has no room, the bin goes to the stash at once. When you finish, a message has a button that takes you back to the design.
+
+<Screenshot id="designer-save-and-reuse-place-in-layout" alt="In the Saved designs list, the menu of Battery caddy opens and Place in layout is clicked. The layout editor opens with a ghost of Battery caddy at the first free spot. Over the Erasers bin the ghost turns red, a click on a free spot puts the bin there, and Done ends placing." spec="Bin designer, a layout named Desk drawer with free space, and a library with Battery caddy. Open the menu of Battery caddy and click Place in layout. Then show the drawer grid and the placing bar. Move the ghost over Erasers, click the free spot at the back right, and click Done." />
 
 From then on, the bin follows the design. When you change the design, the linked bin in the layout changes too. To give a design to a bin that is already on the grid, see [Place and edit bins](../layouts/placing-bins#drop-a-saved-design-into-the-drawer).
 

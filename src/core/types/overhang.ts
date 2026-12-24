@@ -98,7 +98,13 @@ export interface OverhangConfig {
    * overhang region only — the base never goes below nominal, so feet never
    * protrude. Composes with {@link feet}: the frame is laid out from the
    * overhang at the base (`overhangBaseSides`), not the rim, so feet stop where
-   * the tapered wall does. Suppressed for custom-shape (`cellMask`) bins.
+   * the tapered wall does. A custom shape (`cellMask`) takes no taper.
    */
   readonly taper?: WallTaperConfig;
+  /**
+   * Lets the overhang grow a custom shape. Without it a custom shape prints at
+   * its grid size: designs saved before custom shapes took an overhang can hold
+   * one that never printed.
+   */
+  readonly customShape?: boolean;
 }

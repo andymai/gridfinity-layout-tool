@@ -9,7 +9,7 @@ sources:
   - src/core/types/layout.ts
   - src/core/constants.ts
   - src/shared/utils/restingStack.ts
-  - src/core/store/layout/drawerActions.ts
+  - src/core/cqrs/v2/domain/drawer/updateDrawer.ts
   - src/features/staging/
   - src/features/layers/
   - src/shared/hooks/useExplodedLayerView.ts
@@ -58,20 +58,20 @@ Some items stick up above their bin, like a tall screwdriver. Set <Ui k="inspect
 
 ## The stash holds bins that are off the grid
 
-The <Ui k="staging.stash" /> is the panel under the grid. A bin in the stash belongs to the layout but sits on no layer. It keeps its size and height, so you can put it back on the grid later.
+The <Ui k="staging.stash" /> is a tab of the panel under the grid. The other tab, <Ui k="designLinking.tray.tab" />, lists your saved designs. A bin in the stash belongs to the layout but sits on no layer. It keeps its size and height, so you can put it back on the grid later.
 
 Bins go into the stash in these ways:
 
-| What you do                                                         | What happens                                      |
-| ------------------------------------------------------------------- | ------------------------------------------------- |
-| Drag a bin onto the stash                                           | The bin moves to the stash                        |
-| Select bins and click <Ui k="inspector.toStash" /> in the inspector | The selected bins move to the stash               |
-| <kbd>Shift</kbd>+click a size in <Ui k="layers.sizeSelector" />     | A new bin of that size goes to the stash          |
-| Delete a layer                                                      | All bins on that layer move to the stash          |
-| Clear a layer                                                       | All bins on that layer move to the stash          |
-| Make the drawer smaller                                             | Bins that no longer fit move to the stash         |
-| Turn off half-grid mode and accept the move                         | Bins with half-unit sizes or positions move there |
-| Place a saved design when the layout has no free space              | The linked bin goes to the stash                  |
+| What you do                                                           | What happens                                      |
+| --------------------------------------------------------------------- | ------------------------------------------------- |
+| Drag a bin onto the stash                                             | The bin moves to the stash                        |
+| Select bins and click <Ui k="inspector.toStash" /> in the inspector   | The selected bins move to the stash               |
+| <kbd>Shift</kbd>+click a size in <Ui k="layers.sizeSelector" />       | A new bin of that size goes to the stash          |
+| Delete a layer                                                        | All bins on that layer move to the stash          |
+| Clear a layer                                                         | All bins on that layer move to the stash          |
+| Make the drawer smaller                                               | Bins that no longer fit move to the stash         |
+| Turn off half-grid mode and accept the move                           | Bins with half-unit sizes or positions move there |
+| Send a design from the bin designer when the layout has no free space | The linked bin goes to the stash                  |
 
 <Screenshot id="concepts-layouts-smaller-drawer" alt="A drawer 7 units wide. Two clicks on the width stepper make it 5 units wide. The Chargers and USB sticks bins no longer fit, so they move to the stash under the grid." spec="Clip. Layout editor, drawer 7 × 3 with five bins, two of them in columns 6 and 7. The editor, a close-up of the Width stepper clicked twice, then the editor with the two bins in the stash." />
 

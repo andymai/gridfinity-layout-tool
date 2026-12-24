@@ -75,6 +75,7 @@ export function ScanLandingPreview({ specs }: ScanLandingPreviewProps) {
           aria-label={t('binDesigner.cutouts.scanImport.landing.boardAlt')}
           viewBox={`${view.x} ${-(view.y + view.height)} ${view.width} ${view.height}`}
           className="max-h-56 w-full"
+          data-drawing=""
         >
           {/* The floor's frame has its origin at the bottom left, and an SVG at the top left. */}
           <g transform="scale(1 -1)">

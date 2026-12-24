@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { distanceToOrthoZoom, orthoZoomToDistance } from './cameraProjection';
+import { OrthographicCamera } from 'three';
+import { distanceToOrthoZoom, orthoZoomToDistance, orthoZoomTo } from './cameraProjection';
 
 describe('cameraProjection', () => {
   it('round-trips distance ↔ zoom for typical preview parameters', () => {
@@ -41,5 +42,38 @@ describe('cameraProjection', () => {
     const distance = orthoZoomToDistance(zoom, fov, viewportH);
     const back = distanceToOrthoZoom(distance, fov, viewportH);
     expect(back).toBeCloseTo(zoom, 6);
+  });
+});
+
+describe('orthoZoomTo', () => {
+  const cameraOf = (height: number): OrthographicCamera =>
+    new OrthographicCamera(-400, 400, height / 2, -height / 2);
+
+  it('goes from the current zoom to the end zoom', () => {
+    const camera = cameraOf(600);
+    camera.zoom = 2;
+    const move = orthoZoomTo(camera, 4);
+    move(0.5);
+    expect(camera.zoom).toBe(3);
+    move(1);
+    expect(camera.zoom).toBe(4);
+  });
+
+  it('ends on the same frame when the canvas is resized on the way', () => {
+    const camera = cameraOf(800);
+    const move = orthoZoomTo(camera, 4);
+    camera.top = 200;
+    camera.bottom = -200;
+    move(1);
+    expect(camera.zoom).toBe(2);
+  });
+
+  it('keeps a usable zoom while the canvas has no height', () => {
+    const camera = cameraOf(600);
+    const move = orthoZoomTo(camera, 4);
+    camera.top = 0;
+    camera.bottom = 0;
+    move(1);
+    expect(camera.zoom).toBe(4);
   });
 });

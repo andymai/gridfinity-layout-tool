@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useLayoutStore } from '@/core/store';
 import { getGridBins, getLayerBins } from '@/shared/utils';
+import { footprintArea } from '@/shared/utils/binShape';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { IconButton, PlusIcon } from '@/design-system';
 import { useTranslation } from '@/i18n';
@@ -50,7 +51,7 @@ export function LayerPanel() {
     const stats: Record<string, { coverage: number; binCount: number }> = {};
     for (const layer of layers) {
       const bins = getLayerBins(layout.bins, layer.id);
-      const covered = bins.reduce((sum, b) => sum + b.width * b.depth, 0);
+      const covered = bins.reduce((sum, b) => sum + footprintArea(b), 0);
       stats[layer.id] = {
         coverage: totalCells > 0 ? Math.round((covered / totalCells) * 100) : 0,
         binCount: bins.length,
@@ -60,16 +61,8 @@ export function LayerPanel() {
   }, [layers, layout.bins, totalCells]);
 
   const ceiling = useDrawerCeiling();
-  const allPlacedBins = getGridBins(layout.bins);
-  const totalBinCount = allPlacedBins.length;
-  const totalCoveredCells = allPlacedBins.reduce((sum, b) => sum + b.width * b.depth, 0);
-  const totalAvailableCells = totalCells * layers.length;
-  const totalCoverage =
-    totalAvailableCells > 0 ? Math.round((totalCoveredCells / totalAvailableCells) * 100) : 0;
-
-  const activeStat = activeLayerId ? layerStats[activeLayerId] : undefined;
-  const effectiveCoverage = hasMultipleLayers ? totalCoverage : (activeStat?.coverage ?? 0);
-  const effectiveBinCount = hasMultipleLayers ? totalBinCount : (activeStat?.binCount ?? 0);
+  const hasPlacedBins = getGridBins(layout.bins).length > 0;
+  const activeCoverage = (activeLayerId ? layerStats[activeLayerId]?.coverage : undefined) ?? 0;
 
   if (!activeLayer) return null;
 
@@ -101,7 +94,7 @@ export function LayerPanel() {
         actions={addLayerButton}
       >
         <PanelSection>
-          <div className="mb-3">
+          <div className={hasPlacedBins ? 'mb-3' : undefined}>
             <LayerRows
               layers={displayLayers}
               activeLayerId={activeLayerId}
@@ -120,36 +113,28 @@ export function LayerPanel() {
               onEditingEnd={() => setEditingLayerId(null)}
               layerStats={layerStats}
               heightUnitMm={layout.heightUnitMm}
+              drawerHeight={drawerHeight}
             />
           </div>
 
-          <div className="mb-3">
+          {hasPlacedBins && (
             <TallestStackMeter tallest={tallestStack} drawerHeight={drawerHeight} />
-            {ceiling !== null && !ceiling.fits && (
-              <p className="mt-1 text-micro text-warning tabular-nums">
-                {t('drawerCeiling.layerOverflow', {
-                  over: formatMeasure(-ceiling.slackMm),
-                  unit: measureSymbol,
-                })}
-              </p>
-            )}
-          </div>
-
-          <div className="h-1 rounded-full overflow-hidden bg-surface-elevated mb-1.5">
-            <div
-              className="h-full rounded-full transition-all"
-              style={{
-                width: `${effectiveCoverage}%`,
-                backgroundColor:
-                  effectiveCoverage === 100 ? 'var(--color-success)' : 'var(--text-tertiary)',
-              }}
-            />
-          </div>
-          <div className="text-micro text-content-disabled tabular-nums">
-            {hasMultipleLayers
-              ? t('layers.statsTotal', { coverage: totalCoverage, count: totalBinCount })
-              : t('layers.stats', { coverage: effectiveCoverage, count: effectiveBinCount })}
-          </div>
+          )}
+          {ceiling !== null && !ceiling.fits && (
+            <p className="mt-1 text-micro text-warning tabular-nums">
+              {t('drawerCeiling.layerOverflow', {
+                over: formatMeasure(-ceiling.slackMm),
+                unit: measureSymbol,
+              })}
+            </p>
+          )}
+          {hasPlacedBins && (
+            <p className="mt-3 text-micro text-content-tertiary tabular-nums">
+              {hasMultipleLayers
+                ? t('layers.layerFilled', { name: activeLayer.name, coverage: activeCoverage })
+                : t('layers.filled', { coverage: activeCoverage })}
+            </p>
+          )}
         </PanelSection>
       </StickyGroupHeader>
 

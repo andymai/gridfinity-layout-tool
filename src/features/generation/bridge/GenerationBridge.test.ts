@@ -167,6 +167,43 @@ describe('GenerationBridge', () => {
       await assertion;
     });
 
+    it('keeps waiting while the kernel download reports progress', async () => {
+      stallInit = true;
+      const initPromise = bridge.init();
+
+      for (let i = 0; i < 4; i++) {
+        await vi.advanceTimersByTimeAsync(30_000);
+        getWorker().simulateResponse({ type: 'INIT_PROGRESS' });
+      }
+      await vi.advanceTimersByTimeAsync(30_000);
+      getWorker().simulateResponse({
+        type: 'INIT_READY',
+        isThreaded: false,
+        hardwareConcurrency: 4,
+        kernel: 'occt-wasm',
+      });
+
+      await expect(initPromise).resolves.toBeUndefined();
+      expect(workersCreated).toBe(1);
+    });
+
+    it('fails an attempt 60 seconds after its last progress report', async () => {
+      stallInit = true;
+      const initPromise = bridge.init();
+      const assertion = expect(initPromise).rejects.toThrow(/did not report ready within 60s/);
+
+      await vi.advanceTimersByTimeAsync(30_000);
+      getWorker().simulateResponse({ type: 'INIT_PROGRESS' });
+
+      await vi.advanceTimersByTimeAsync(59_999);
+      expect(workersCreated).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(workersCreated).toBe(2);
+
+      await vi.advanceTimersByTimeAsync(60_000);
+      await assertion;
+    });
+
     it('settles a pending init when the bridge is destroyed instead of timing out later', async () => {
       stallInit = true;
       const initPromise = bridge.init();

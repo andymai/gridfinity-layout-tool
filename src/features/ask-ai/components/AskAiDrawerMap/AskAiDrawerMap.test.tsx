@@ -68,4 +68,25 @@ describe('AskAiDrawerMap', () => {
     );
     expect(screen.getByRole('img', { name: 'After' })).not.toHaveTextContent('Cumin');
   });
+
+  it('draws the drawer shape with its front at the bottom, and makes room past the grid', () => {
+    render(
+      <AskAiDrawerMap
+        grid={{ width: 2, depth: 2 }}
+        label="Shape"
+        bins={[]}
+        outline={[
+          { x: -0.5, y: 0 },
+          { x: 2, y: 0 },
+          { x: 2, y: 1 },
+        ]}
+      />
+    );
+    const map = screen.getByRole('img', { name: 'Shape' });
+    expect(map).toHaveAttribute('viewBox', '-14 -2 64 52');
+    expect(map.querySelector('[data-drawer-shape]')).toHaveAttribute(
+      'd',
+      'M-12.00 48.00 L48.00 48.00 L48.00 24.00Z'
+    );
+  });
 });

@@ -15,6 +15,7 @@ import { CONSTRAINTS } from '@/core/constants';
 import { DEFAULT_BASEPLATE_PARAMS, MARGIN_MIN_DETACH_MM } from '@/core/baseplateDefaults';
 import { RulerIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
+import { trackSizeEdit } from '@/shared/analytics/posthog/editorEvents';
 import { useMutations } from '@/shared/contexts/MutationsContext';
 import { SubHeader } from '@/shared/components/PanelText';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
@@ -22,8 +23,10 @@ import { PanelSection } from '@/shared/components/PanelSection';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { SegmentedControl } from '@/design-system';
 import { EditableDimensions } from '@/shared/components/EditableDimensions';
-import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { setMeasureUnit, useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { HelpTargetMarker } from '@/shared/help/HelpTargetMarker';
 import { MeasuredDrawerOverflow } from './MeasuredDrawerOverflow';
+import { PLATE_CONTROL } from './plateControls';
 import { PaddingSchematic } from './PaddingSchematic';
 import { GridDimensionStepper } from './GridDimensionStepper';
 import { ShapeControls } from './ShapeControls';
@@ -33,7 +36,7 @@ import { gridUnits, mm, effectiveGridUnitMmY } from '@/core/types';
 import { isMarginSeamStyle } from '@/shared/types/bin';
 import { cornerCutsMatchVertices } from '@/shared/utils/cornerCutOutline';
 import { fitAxisUnits, halfUnitUpgrade } from '@/shared/utils/drawerFit';
-import { padOutline } from '@/shared/utils/padOutline';
+import { shapedPaddingIgnored } from '../../utils/plateWarnings';
 import type { ShapeEditorSlot } from '../../types/shapeEditor';
 import {
   finishBaseplateParamsDrag,
@@ -139,21 +142,14 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
     updateParam('overTileHalfGridSolidLeftover', mode === 'solid' ? true : undefined);
   }, []);
 
-  // Mirror buildFullParams: the shape composes only while the padding stays
-  // valid. Padding large enough to fold the loop (a collapsed notch/slot) makes
-  // the resolver drop it, so the panel must say the padding is ignored rather
-  // than present it as applied.
-  const shapedPaddingComposes =
-    !freeformShaped ||
-    // freeformShaped implies an active outline; the explicit check re-narrows
-    // what the extracted hook boundary hides from the compiler.
-    drawerOutline === undefined ||
-    padOutline(drawerOutline, {
-      left: baseplateParams.paddingLeft,
-      right: baseplateParams.paddingRight,
-      front: baseplateParams.paddingFront,
-      back: baseplateParams.paddingBack,
-    }) !== null;
+  // Padding that folds the loop (a collapsed notch or slot) makes the resolver
+  // drop it, so the panel must say the padding is ignored.
+  const shapedPaddingComposes = !shapedPaddingIgnored(
+    { width: effectiveWidth, depth: effectiveDepth, outline: drawerOutline },
+    baseplateParams,
+    gridUnitMm,
+    gridUnitMmY
+  );
   const canDetach =
     baseplateParams.paddingLeft >= MARGIN_MIN_DETACH_MM ||
     baseplateParams.paddingRight >= MARGIN_MIN_DETACH_MM ||
@@ -213,6 +209,8 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
    */
   const handleDimensionCommit = useCallback(
     (targetWidthMm: number, targetDepthMm: number) => {
+      if (targetWidthMm !== outerWidthMm) trackSizeEdit('baseplate', 'width', 'in_field');
+      if (targetDepthMm !== outerDepthMm) trackSizeEdit('baseplate', 'depth', 'in_field');
       const cornerShapeState = useLayoutStore.getState().layout;
       const cornerShapeParams = cornerShapeState.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
       const outline = cornerShapeState.drawer.outline;
@@ -284,7 +282,16 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
       });
       if (takesHalfUnit) addToast(t('toast.halfBinModeAutoEnabled'), 'info');
     },
-    [addToast, gridUnitMm, gridUnitMmY, halfGridMode, setHalfGridMode, t]
+    [
+      addToast,
+      gridUnitMm,
+      gridUnitMmY,
+      halfGridMode,
+      outerWidthMm,
+      outerDepthMm,
+      setHalfGridMode,
+      t,
+    ]
   );
 
   /**
@@ -346,30 +353,36 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
     >
       <PanelSection className="space-y-3">
         <FeatureToggle
+          helpTarget={PLATE_CONTROL.sync}
           label={t('baseplate.syncWithLayout')}
           checked={synced}
           onChange={() => handleSyncToggle(!synced)}
         />
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+        <HelpTargetMarker id={PLATE_CONTROL.size} className="grid grid-cols-2 gap-x-3 gap-y-2">
+          <div data-help-focus="">
+            <GridDimensionStepper
+              onEdited={(input) => trackSizeEdit('baseplate', 'width', input)}
+              label={t('common.widthUnits')}
+              value={effectiveWidth}
+              onChange={(v) => updateParam('baseplateWidth', gridUnits(v))}
+              halfGridMode={halfGridMode}
+              disabled={synced}
+            />
+          </div>
           <GridDimensionStepper
-            label={t('baseplate.gridWidth')}
-            value={effectiveWidth}
-            onChange={(v) => updateParam('baseplateWidth', gridUnits(v))}
-            halfGridMode={halfGridMode}
-            disabled={synced}
-          />
-          <GridDimensionStepper
-            label={t('baseplate.gridDepth')}
+            onEdited={(input) => trackSizeEdit('baseplate', 'depth', input)}
+            label={t('common.depthUnits')}
             value={effectiveDepth}
             onChange={(v) => updateParam('baseplateDepth', gridUnits(v))}
             halfGridMode={halfGridMode}
             disabled={synced}
           />
-        </div>
+        </HelpTargetMarker>
         <FeatureToggle
           label={t('sidebar.halfBinMode')}
           checked={halfGridMode}
           onChange={() => handleHalfGridToggle(!halfGridMode)}
+          info={t('baseplate.halfGridModeTip')}
         />
         {/* Fractional edge position — shown when the effective dimensions are half-unit */}
         {(hasFractionalWidth || hasFractionalDepth) && (
@@ -420,6 +433,7 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
               depthLabel={t('baseplate.editDimensionsDepth', { unit: symbol })}
               unit={unit}
               unitSymbol={symbol}
+              onUnitChange={setMeasureUnit}
               variant="secondary"
             />
           </div>
@@ -442,7 +456,10 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
         {/* Padding — spatial schematic. Padding composes with every shape,
             so the controls stay live; a notice explains the shaped case. */}
         <div className="space-y-2 border-t border-stroke-subtle pt-3">
-          <SubHeader>{t('baseplate.padding')}</SubHeader>
+          <div className="flex items-baseline gap-1.5">
+            <SubHeader>{t('baseplate.padding')}</SubHeader>
+            <span className="text-label text-content-tertiary">{t('units.symbol.mm')}</span>
+          </div>
           {cornerShaped && (
             <p className="text-label leading-relaxed text-content-tertiary">
               {t('baseplate.cornerShapedPaddingNotice')}

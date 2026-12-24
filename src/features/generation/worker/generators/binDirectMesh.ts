@@ -37,7 +37,7 @@ import { MeshBuilder, CORNER_SEGMENTS } from './directMeshBuilder';
 import { roundedRectPoints } from './directMeshShapes';
 import { addOuterWalls } from './directMeshWalls';
 import { creaseEdges } from './utils/creaseEdges';
-import { forEachSocketCell, resolveSocketCellPlan } from './socketBuilder';
+import { forEachSocketCell, resolveSocketCellPlan } from '@/shared/generation/socketCellPlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { resolveLipNotches } from '@/shared/utils/lipNotchPlan';
 import {
@@ -90,9 +90,9 @@ function addTaperedTube(
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
     if (outward) {
-      mb.pushQuad(topRing[i], topRing[j], botRing[j], botRing[i]);
-    } else {
       mb.pushQuad(topRing[j], topRing[i], botRing[i], botRing[j]);
+    } else {
+      mb.pushQuad(topRing[i], topRing[j], botRing[j], botRing[i]);
     }
   }
 }
@@ -434,6 +434,7 @@ export function canBinUseDirectMesh(params: BinParams): boolean {
   // above), so it needs no separate gate — and it defaults to x.enabled = true.
   if (params.inserts.length > 0) return false;
   if (params.cutouts.length > 0) return false;
+  if ((params.raisedShapes?.length ?? 0) > 0) return false;
   if (params.wallPattern.enabled) return false;
   // Floor pattern perforates the cavity floor — visible straight down
   // the open top — and the feet the draft draws solid.

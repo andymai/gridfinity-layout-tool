@@ -76,6 +76,53 @@ describe('Overlay', () => {
     expect(container.querySelector('[style*="border"]')).toBeTruthy();
   });
 
+  it.each(['drag', 'stagingDrag'] as const)('draws a custom shape in the %s preview', (type) => {
+    const defaultLayout = createDefaultLayout();
+    const testBinId = binId('shaped');
+    useLayoutStore.setState({
+      layout: {
+        ...defaultLayout,
+        bins: [
+          {
+            id: testBinId,
+            x: gridUnits(2),
+            y: gridUnits(2),
+            width: gridUnits(2),
+            depth: gridUnits(2),
+            height: heightUnits(3),
+            layerId: type === 'drag' ? defaultLayout.layers[0].id : STAGING_ID,
+            category: defaultLayout.categories[0].id,
+            label: '',
+            notes: '',
+            cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+          },
+        ],
+      },
+    });
+    useInteractionStore.setState({
+      interaction:
+        type === 'drag'
+          ? {
+              type,
+              binIds: [testBinId],
+              startCoord: { x: gridUnits(2), y: gridUnits(2) },
+              currentCoord: { x: gridUnits(1), y: gridUnits(1) },
+              valid: true,
+              isOverGrid: true,
+            }
+          : {
+              type,
+              binId: testBinId,
+              currentCoord: { x: gridUnits(1), y: gridUnits(1) },
+              valid: true,
+            },
+    });
+    const { container, getByTestId } = render(<Overlay cellSize={32} gap={2} />);
+    const ghost = container.querySelector<HTMLElement>(`[data-interaction-preview="${type}"]`);
+    expect(ghost?.style.borderStyle).toBe('none');
+    expect(getByTestId('bin-shape-fill').style.pointerEvents).toBe('none');
+  });
+
   it('renders resize preview', () => {
     const defaultLayout = createDefaultLayout();
     const testBinId = binId('test-bin-1');

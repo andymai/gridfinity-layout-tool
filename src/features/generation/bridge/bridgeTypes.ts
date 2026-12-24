@@ -17,6 +17,7 @@ import type {
   PerfSnapshot,
 } from './types';
 import type { MeshAsset, MeshImportErrorReason } from '@/shared/generation/meshAsset';
+import { KERNEL_CRASHED_REFUSAL } from './types';
 
 /** Callback for progress updates during generation */
 export type ProgressCallback = (stage: GenerationStage, progress: number) => void;
@@ -33,6 +34,7 @@ export interface GenerationResult {
    * build the full mesh once the file arrives.
    */
   readonly meshesPending?: true;
+  readonly pendingCutouts?: readonly string[];
 }
 
 /** Result from a successful BREP export */
@@ -184,4 +186,28 @@ export class WorkerRequestError extends Error {
     this.code = code;
     this.causes = causes;
   }
+}
+
+/**
+ * The worker ran the request and the design failed there, refused or out of
+ * time. Any other rejection, such as a superseded request or a worker that did
+ * not start, says nothing about the design.
+ */
+export function isWorkerRefusal(error: unknown): boolean {
+  return error instanceof WorkerRequestError || error instanceof ExportTimeoutError;
+}
+
+/**
+ * A combined export that can run again on the worker that the bridge already
+ * started in place of the old one: the kernel ran out of memory, it had
+ * trapped on an earlier request and refused this one, or another request's
+ * crash or timeout reset the worker under this one.
+ */
+export function canRunAgain(error: unknown): boolean {
+  if (error instanceof WorkerResetError) return true;
+  if (!(error instanceof WorkerRequestError)) return false;
+  return (
+    error.code === 'OUT_OF_MEMORY' ||
+    (error.code === 'KERNEL_CRASHED' && error.message === KERNEL_CRASHED_REFUSAL)
+  );
 }

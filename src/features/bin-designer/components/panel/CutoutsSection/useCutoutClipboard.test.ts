@@ -1,6 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type { Cutout } from '@/features/bin-designer/types';
+import { MAX_RAISED_SHAPES } from '@/features/bin-designer/types';
+import { useDesignerStore } from '@/features/bin-designer/store';
+import { useToastStore } from '@/core/store/toast';
 import { useCutoutClipboard } from './useCutoutClipboard';
 import { PASTE_OFFSET } from './cutoutInteractionTypes';
 import { translateCutout } from './cutoutHelpers';
@@ -175,6 +178,27 @@ describe('a target at its cap', () => {
 
     expect(h.added).toHaveLength(0);
     expect(h.selection().size).toBe(0);
+  });
+});
+
+describe('the clip notice', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useToastStore.setState({ toasts: [] });
+  });
+  afterEach(() => {
+    useDesignerStore.setState((s) => ({ ui: { ...s.ui, cutoutTarget: 'bin' } }));
+  });
+
+  it('names the raised cap when the raised board is full', () => {
+    useDesignerStore.setState((s) => ({ ui: { ...s.ui, cutoutTarget: 'raised' } }));
+    const h = harness([cutout()], 0);
+
+    h.duplicate();
+
+    const messages = useToastStore.getState().toasts.map((toast) => toast.message);
+    expect(messages).toEqual([expect.stringContaining(String(MAX_RAISED_SHAPES))]);
+    expect(messages[0]).toContain('raised shapes');
   });
 });
 
