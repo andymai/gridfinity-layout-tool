@@ -57,9 +57,16 @@ function belongsWithin(marker: Element, el: Element): boolean {
   return owner instanceof Element && owner !== el && el.contains(owner);
 }
 
-/** The field of a marker that wraps one, rather than the button that steps it. */
-const typedIn = (marker: HTMLElement): HTMLElement | null =>
-  isFocusable(marker) ? null : marker.querySelector<HTMLElement>('input:not([disabled])');
+/** What takes the keyboard in a marker that wraps it: a field, rather than the button that steps it. */
+function focusableIn(marker: HTMLElement): HTMLElement {
+  if (isFocusable(marker)) return marker;
+  const live = [...marker.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
+    (node) => !node.matches(':disabled')
+  );
+  const field = live.find((node) => node.matches('input'));
+  if (field || marker.hasAttribute('tabindex')) return field ?? marker;
+  return live.find((node) => !isAside(node)) ?? marker;
+}
 
 export function findFocusTarget(el: HTMLElement): HTMLElement {
   // The marker often wraps the control (e.g., a div around <PrintBedInput>),
@@ -70,7 +77,7 @@ export function findFocusTarget(el: HTMLElement): HTMLElement {
     markers.find((node) => !belongsWithin(node, el)) ??
     focusables.find((node) => !isAside(node)) ??
     focusables.at(0);
-  if (descendant) return typedIn(descendant) ?? descendant;
+  if (descendant) return focusableIn(descendant);
 
   // Fall back to el itself when the marker IS the control (e.g., a tabIndex=0
   // div with role=checkbox), then walk up if neither matches.

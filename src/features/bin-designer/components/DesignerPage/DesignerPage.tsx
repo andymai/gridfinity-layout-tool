@@ -109,6 +109,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
 
   // A proposed design belongs to this page; leaving the page drops it.
   useEffect(() => clearDesignPreview, []);
+  useEffect(() => () => useDesignerStore.getState().setSelectedPartKey(null), []);
 
   const { isDesktop, isMobile, isLandscape } = useResponsive();
   const cutoutEditorOpen = useDesignerStore(cutoutEditorShows);

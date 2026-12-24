@@ -334,7 +334,6 @@ interface Point {
 const holds = (place: Place, { x, y, z }: Point): boolean =>
   place.some((piece) => piece.every(([nx, ny, nz, d]) => nx * x + ny * y + nz * z + d >= 0));
 
-/** Whether the part has a label socket there. */
 export const hasSocketAt = ({ tagged }: BinPart, at: Point): boolean =>
   holds(tagged?.get(FeatureTag.LABEL_TAB) ?? [], at);
 

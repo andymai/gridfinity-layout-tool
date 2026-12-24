@@ -598,12 +598,9 @@ function BinPreviewCanvas({
   // not pin the live one.
   const clicksFree = isBinKind && !isPreview && !measureActive && !toolActive && !showSplitPieces;
   const pickingParts = modelEditing && clicksFree && !hideChrome;
-  useLetGoOfPart(pickingParts, isPreview);
+  const parts = useMemo(() => (modelEditing ? binParts(params) : []), [modelEditing, params]);
+  useLetGoOfPart({ pickingParts, isPreview, parts });
   const partSelected = useDisplayedDesigner((s) => s.ui.selectedPartKey !== null);
-  const hasParts = useMemo(
-    () => modelEditing && binParts(params).length > 0,
-    [modelEditing, params]
-  );
 
   return (
     <div
@@ -954,7 +951,7 @@ function BinPreviewCanvas({
                 tools={
                   !isPreview &&
                   !(onePanel && cutPanelShown) && (
-                    <DesignerToolBar hasParts={pickingParts && hasParts} />
+                    <DesignerToolBar hasParts={pickingParts && parts.length > 0} />
                   )
                 }
                 corner={showViewCube && <FitViewButton onFit={fitView} showKey={!isTouchDevice} />}

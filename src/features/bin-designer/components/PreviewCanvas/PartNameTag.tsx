@@ -22,6 +22,7 @@ export function PartNameTag({ handle }: { readonly handle: RefObject<PartNameTag
     ui.hoveredPartKey === ui.selectedPartKey ? null : ui.hoveredPartKey
   );
   const bin = usePickableBin();
+  const params = useDisplayedDesigner((s) => s.params);
   const tag = useRef<HTMLDivElement>(null);
   useImperativeHandle(handle, () => ({
     moveTo: (x, y) => {
@@ -39,7 +40,10 @@ export function PartNameTag({ handle }: { readonly handle: RefObject<PartNameTag
   }));
 
   const part = bin?.parts.find(({ key }) => key === hoveredKey);
-  const name = bin && part && partName(part, bin.params, t);
+  // A rename doesn't build the bin again, so the name is not that of the build.
+  const isInDesign =
+    part?.kind === 'cutout' && part.ids.every((id) => params.cutouts.some((c) => c.id === id));
+  const name = bin && part && partName(part, isInDesign ? params : bin.params, t);
   return (
     <div
       ref={tag}
