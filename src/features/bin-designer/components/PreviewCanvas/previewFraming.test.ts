@@ -109,6 +109,11 @@ describe('shownFramingBox', () => {
     expect(box.max.toArray()).toEqual([168, 42, 25]);
   });
 
+  it('takes an imported model for what it is', () => {
+    const box = shownFramingBox(onScreen(84, 21), null);
+    expect(box.max.toArray()).toEqual([42, 42, 21]);
+  });
+
   it('has room for a lid above the bin', () => {
     const box = shownFramingBox(onScreen(84, 90), binFramingBox(2, 2, 3, 42, 7));
     expect(box.max.toArray()).toEqual([42, 42, 90]);
