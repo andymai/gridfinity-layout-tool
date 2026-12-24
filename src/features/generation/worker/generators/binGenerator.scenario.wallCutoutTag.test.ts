@@ -13,8 +13,17 @@ beforeAll(async () => {
 const D = DEFAULT_BIN_PARAMS;
 
 function divided(...cut: WallSide[]): BinParams {
-  const walls = { ...D.walls, enabled: true };
-  for (const side of cut) walls[side] = { ...D.walls.left, enabled: true, width: 70, depth: 50 };
+  const opening = { ...D.walls.left, width: 70, depth: 50 };
+  const side = (key: WallSide) => ({ ...opening, enabled: cut.includes(key) });
+  const walls = {
+    ...D.walls,
+    enabled: true,
+    front: side('front'),
+    back: side('back'),
+    left: side('left'),
+    right: side('right'),
+    interior: side('interior'),
+  };
   const compartments = { ...D.compartments, cols: 3, rows: 2, cells: [0, 1, 2, 3, 4, 5] };
   return { ...D, width: 3, depth: 2, height: 6, compartments, walls };
 }
