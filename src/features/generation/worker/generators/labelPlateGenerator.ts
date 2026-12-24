@@ -81,11 +81,18 @@ export function planPlateSeats(
   // places every cavity against. Measuring from the lip-relieved interior
   // would seat every plate the lip taper's depth below its own pocket.
   const cutoutSeats = planCutoutPlateSeats(params, dim.innerW, dim.innerD, dim.wallHeight);
+  // Both kinds are planned about the middle of the interior, which an uneven
+  // overhang moves off the middle of the bin.
+  const inBin = (seat: PreviewPlateSeat): PreviewPlateSeat => ({
+    ...seat,
+    x: seat.x + dim.innerOffsetX,
+    y: seat.y + dim.innerOffsetY,
+  });
   // Wall slots are independent of both socket mechanisms, so their seats are
   // appended after whichever one the design uses, in the order the plate
   // planner lists them.
   const wallSeats = planWallSlotSeats(params, dim);
-  if (cutoutSeats.length > 0) return [...cutoutSeats, ...wallSeats];
+  if (cutoutSeats.length > 0) return [...cutoutSeats.map(inBin), ...wallSeats];
   if (params.label.enabled && (params.label.mode ?? 'text') === 'socket') {
     return [
       ...planLabelPlateSeats(
@@ -94,11 +101,7 @@ export function planPlateSeats(
         dim.innerD,
         dim.interiorHeight,
         params.wallThickness
-      ).map((seat) => ({
-        ...seat,
-        x: seat.x + dim.innerOffsetX,
-        y: seat.y + dim.innerOffsetY,
-      })),
+      ).map(inBin),
       ...wallSeats,
     ];
   }
