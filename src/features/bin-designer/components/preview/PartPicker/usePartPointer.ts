@@ -7,14 +7,37 @@ import { useGetDisplayed } from '@/features/bin-designer/store/displayedDesign';
 import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { partAt } from '@/features/bin-designer/utils/partRegions';
+import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
 import { tagOfTriangle } from '@/features/bin-designer/utils/partSurface';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
+import { raycastTriangles } from '@/shared/components/preview/measure/measure3d';
+import type { ModelPick } from '@/shared/components/preview/measure/measureModel';
 import { pickModel } from '@/shared/components/preview/measure/measureModel';
 import { isDrag } from '@/shared/components/preview/pointerTravel';
 import { isOnViewCube } from '@/shared/components/preview/ViewCube';
 import { isTextEntryTarget } from '@/shared/utils/formControlTarget';
 import { isBinBody } from '../BinMesh/binBody';
 import type { PickableBin } from './usePickableBin';
+
+const BACK_OFF_MM = 0.05;
+
+function tagUnder({ part, hit, view }: ModelPick, mesh: TaggedMesh): number | null {
+  if (hit.onCut) return null;
+  const { index, attributes } = part.geometry;
+  if ((index ?? attributes.position).count === mesh.indices.length) {
+    return tagOfTriangle(mesh, hit.triangle);
+  }
+  // Colors split faces into triangles that the tags do not count, so the same
+  // place is looked up on the mesh as it was built.
+  const { x, y, z } = hit.point;
+  const from = {
+    x: x - view.x * BACK_OFF_MM,
+    y: y - view.y * BACK_OFF_MM,
+    z: z - view.z * BACK_OFF_MM,
+  };
+  const built = raycastTriangles(from, view, mesh.vertices, mesh.indices);
+  return built && tagOfTriangle(mesh, built.triangle);
+}
 
 interface PartPointerInput {
   readonly bin: PickableBin | null;
@@ -51,12 +74,7 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
       raycaster.setFromCamera(ndc, camera);
       const picked = pickModel(model, raycaster.ray, cut);
       if (!picked || !isBinBody(picked.part)) return null;
-      const { index, attributes } = picked.part.geometry;
-      const { hit } = picked;
-      // Corner colors split the lip into triangles that the tags do not count.
-      const asBuilt = (index ?? attributes.position).count === bin.mesh.indices.length;
-      const tag = asBuilt && !hit.onCut ? tagOfTriangle(bin.mesh, hit.triangle) : null;
-      return partAt(bin.parts, hit, tag);
+      return partAt(bin.parts, picked.hit, tagUnder(picked, bin.mesh));
     };
 
     const hover = (part: BinPart | null): void => {

@@ -10,6 +10,7 @@
 import type { BinParams } from '@/features/bin-designer/types';
 import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
 import { isRectangularCompartment } from '@/shared/utils/compartmentGrid';
+import { cutoutOrdinalFromTag } from '@/shared/generation/cutoutColorUnits';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { FeatureTag } from '@/shared/types/generation';
 import { binDimensions, collarHeightMm, cutoutInterior } from '@/shared/utils/binDimensions';
@@ -121,7 +122,7 @@ const rectOutline = ({ x0, x1, y0, y1 }: Rect): ConvexRegion => [
   [x0, y1],
 ];
 
-/** The openings of one compartment in plan. An L, S or U takes one for each cell. */
+/** An L, S or U takes one opening for each cell, so that each is convex. */
 function openings(params: BinParams, interior: DividedInterior, id: number): ConvexRegion[] {
   const { compartments } = params;
   const corners = interior.cavities?.get(id);
@@ -201,9 +202,9 @@ function dividerBounds(run: DividerRun, frame: DividerFrame): Bound[] {
 const dividerKey = ({ axis, boundary, start }: DividerRun): string =>
   `divider:${axis}:${boundary}:${start}`;
 
-/** In the order in which they win a click. Empty where a design has no such list yet. */
+/** In the order in which they win a click. Empty for a slanted bin. */
 export function binParts(params: BinParams): readonly BinPart[] {
-  // Its walls lean, so no place worked out here would be where the mesh is.
+  // Its walls lean, so nothing worked out here would be where the mesh is.
   if (resolveSlant(params)) return [];
   const { floorZ, wallHeight } = binDimensions(params);
   const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
@@ -317,19 +318,22 @@ interface Point {
 const holds = ({ pieces }: BinPart, { x, y, z }: Point): boolean =>
   pieces.some((bounds) => bounds.every(([nx, ny, nz, d]) => nx * x + ny * y + nz * z + d >= 0));
 
-/**
- * Whether faces with this tag can belong to a part. `null` is a mesh without tags.
- * A face that another part claims by its tag is not left over for this one.
- */
-export function takesTag(part: BinPart, tag: number | null, parts: readonly BinPart[]): boolean {
-  if (tag === null) return part.needsTag !== true;
+/** `faceTag` is null in a mesh without tags. */
+export function takesTag(
+  part: BinPart,
+  faceTag: number | null,
+  parts: readonly BinPart[]
+): boolean {
+  if (faceTag === null) return part.needsTag !== true;
+  // Each pocket has a tag of its own, for its color.
+  const tag = cutoutOrdinalFromTag(faceTag) === null ? faceTag : FeatureTag.CUTOUT;
   if (part.tags) return part.tags.includes(tag);
   // Text is printed on whatever carries it.
   if (tag === FeatureTag.TEXT) return true;
   return !parts.some((other) => other.tags?.includes(tag));
 }
 
-/** The part whose face was hit. `normal` points out of the solid. */
+/** `normal` points out of the solid. */
 export function partAt(
   parts: readonly BinPart[],
   hit: { readonly point: Point; readonly normal: Point },

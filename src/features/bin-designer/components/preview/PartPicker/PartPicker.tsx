@@ -25,11 +25,12 @@ export interface PartPickerProps {
 /** Names the part of the bin under the pointer, and selects it on a click. */
 export function PartPicker({ modelRef, highlight, cut, viewCube, onPoint }: PartPickerProps) {
   const bin = usePickableBin();
-  const { hoveredKey, selectedKey, setHovered, setSelected, setCompartment, setPinned } =
+  const { hoveredKey, selectedKey, cells, setHovered, setSelected, setCompartment, setPinned } =
     useDisplayedDesigner(
       useShallow((s) => ({
         hoveredKey: s.ui.hoveredPartKey,
         selectedKey: s.ui.selectedPartKey,
+        cells: s.params.compartments.cells,
         setHovered: s.setHoveredPartKey,
         setSelected: s.setSelectedPartKey,
         setCompartment: s.setHoveredCompartmentId,
@@ -48,10 +49,11 @@ export function PartPicker({ modelRef, highlight, cut, viewCube, onPoint }: Part
     setCompartment(hoveredId);
     return () => setCompartment(null);
   }, [hoveredId, setCompartment]);
+  // A pin holds for one grid only, so a new grid needs a new one.
   useEffect(() => {
     setPinned(selectedId);
     return () => setPinned(null);
-  }, [selectedId, setPinned]);
+  }, [selectedId, cells, setPinned]);
 
   // A picker that goes away, as a tool turns on, leaves nothing lit behind it.
   useEffect(

@@ -1,5 +1,3 @@
-/** The surface of one part of a bin, cut out of the bin's own mesh, and its outline. */
-
 import type { FaceGroupData } from '@/shared/types/generation';
 import type { BinPart, Bound } from './partRegions';
 import { takesTag } from './partRegions';
@@ -10,7 +8,6 @@ export interface TaggedMesh {
   readonly faceGroups?: readonly FaceGroupData[] | null;
 }
 
-/** The tag of the face that a triangle belongs to, or null in a mesh without tags. */
 export function tagOfTriangle({ faceGroups }: TaggedMesh, triangle: number): number | null {
   const at = triangle * 3;
   return faceGroups?.find(({ start, count }) => at >= start && at < start + count)?.tag ?? null;
@@ -79,7 +76,7 @@ const SAME_CORNER = 1e3;
 /** Faces that turn by more than this meet in an edge to draw. */
 const CREASE_COS = Math.cos((30 * Math.PI) / 180);
 
-/** Where the surface ends and where it folds, as pairs of points. */
+/** Pairs of points, for line segments. */
 export function surfaceOutline(surface: Float32Array): Float32Array {
   interface Edge {
     readonly ends: readonly number[];
