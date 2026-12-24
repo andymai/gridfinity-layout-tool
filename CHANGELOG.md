@@ -1,5 +1,66 @@
 # Changelog
 
+## [4.597.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.596.0...gridfinity-layout-tool-v4.597.0) (2026-12-24)
+
+
+### Features
+
+* **ask-ai:** plan bins with no stacking lip ([#6475](https://github.com/andymai/gridfinity-layout-tool/issues/6475)) ([369dfc4](https://github.com/andymai/gridfinity-layout-tool/commit/369dfc4e7f96cf31eb2a26887788b50754874d06))
+* **baseplate:** cut the baseplate preview open with Cut view ([#6444](https://github.com/andymai/gridfinity-layout-tool/issues/6444)) ([8cee807](https://github.com/andymai/gridfinity-layout-tool/commit/8cee807d4b820146725ebae6fcc1151d4fa59656))
+* **baseplate:** light up on the plate what a setting is for ([#6489](https://github.com/andymai/gridfinity-layout-tool/issues/6489)) ([0bc698b](https://github.com/andymai/gridfinity-layout-tool/commit/0bc698bb648b9b8c2c9c0a97ee3abcc60695413c))
+* **baseplate:** list the plate's features in the 3D view ([#6492](https://github.com/andymai/gridfinity-layout-tool/issues/6492)) ([dd13123](https://github.com/andymai/gridfinity-layout-tool/commit/dd13123f2320fb889a76a7eba69e92de5207aebc))
+* **baseplate:** measure distances and thickness on a baseplate ([#6446](https://github.com/andymai/gridfinity-layout-tool/issues/6446)) ([8e9339e](https://github.com/andymai/gridfinity-layout-tool/commit/8e9339e06d33993743039b57baa7c7c811afc84c))
+* **baseplate:** select the grid, the padding or a piece by clicking it ([#6470](https://github.com/andymai/gridfinity-layout-tool/issues/6470)) ([71bd076](https://github.com/andymai/gridfinity-layout-tool/commit/71bd076823350a871996615363a8e46bcd9dcb47))
+* **baseplate:** show the print time and weight in the 3D view ([#6478](https://github.com/andymai/gridfinity-layout-tool/issues/6478)) ([43038b9](https://github.com/andymai/gridfinity-layout-tool/commit/43038b9218604599f8c6fa0919eb3ecbd3b15199))
+* **baseplate:** sort the controls of the 3D view into two bars ([#6454](https://github.com/andymai/gridfinity-layout-tool/issues/6454)) ([c7e778f](https://github.com/andymai/gridfinity-layout-tool/commit/c7e778fc0ee17a2444ab86626655fbc7e6cc2023))
+* **bin-designer:** cut the 3D preview open with Cut view ([#6443](https://github.com/andymai/gridfinity-layout-tool/issues/6443)) ([c9aa6e3](https://github.com/andymai/gridfinity-layout-tool/commit/c9aa6e34f474c6654664e137889e55b8d723290f))
+* **bin-designer:** edit, ask about or remove a part right where it is ([#6450](https://github.com/andymai/gridfinity-layout-tool/issues/6450)) ([ff09d42](https://github.com/andymai/gridfinity-layout-tool/commit/ff09d42555cd25364711b7e72485f7708fca3df9))
+* **bin-designer:** export a bin or a label plate for each line of a list ([#6493](https://github.com/andymai/gridfinity-layout-tool/issues/6493)) ([1f36924](https://github.com/andymai/gridfinity-layout-tool/commit/1f369240e7740aa285fb6a6dbbe2717b24fe8a34))
+* **bin-designer:** hide the lid, the feet or the handle rest in the 3D view ([#6461](https://github.com/andymai/gridfinity-layout-tool/issues/6461)) ([3b8071d](https://github.com/andymai/gridfinity-layout-tool/commit/3b8071d646c594ac036a3582eea3cdda9a1f3c7e))
+* **bin-designer:** lead a clicked divider or compartment to its own size ([#6455](https://github.com/andymai/gridfinity-layout-tool/issues/6455)) ([652c35e](https://github.com/andymai/gridfinity-layout-tool/commit/652c35e9e58460d2658ed8b1c8374c7735ad29be))
+* **bin-designer:** light up on the bin what a setting is for ([#6484](https://github.com/andymai/gridfinity-layout-tool/issues/6484)) ([eb897fe](https://github.com/andymai/gridfinity-layout-tool/commit/eb897fe990e11c2dac59fd25258d172ffde82e09))
+* **bin-designer:** list what a bin has and could have in the 3D view ([#6460](https://github.com/andymai/gridfinity-layout-tool/issues/6460)) ([43be761](https://github.com/andymai/gridfinity-layout-tool/commit/43be76119c5acced06d182018c8937e3a09bb068))
+* **bin-designer:** mark the areas of a bin that may need supports ([#6495](https://github.com/andymai/gridfinity-layout-tool/issues/6495)) ([87f2c7f](https://github.com/andymai/gridfinity-layout-tool/commit/87f2c7f004beab6e008ac10d73d3fe6fecdb9c6d))
+* **bin-designer:** name and select parts of a bin in the 3D view ([#6449](https://github.com/andymai/gridfinity-layout-tool/issues/6449)) ([04cccc2](https://github.com/andymai/gridfinity-layout-tool/commit/04cccc28c9f3f4f87ae1e6dc699bf1cbeee6a624))
+* **bin-designer:** select, edit and remove a single cutout in the 3D view ([#6459](https://github.com/andymai/gridfinity-layout-tool/issues/6459)) ([750833e](https://github.com/andymai/gridfinity-layout-tool/commit/750833e9b3c7f6f482752e33bd0cb4131e006314))
+* **bin-designer:** select, edit and remove the cutout of one wall in the 3D view ([#6457](https://github.com/andymai/gridfinity-layout-tool/issues/6457)) ([a7fbcb8](https://github.com/andymai/gridfinity-layout-tool/commit/a7fbcb81b2ffe0a3852842ae74b5eafcc50a33a5))
+* **bin-designer:** show the print time and weight in the 3D view ([#6469](https://github.com/andymai/gridfinity-layout-tool/issues/6469)) ([e39010b](https://github.com/andymai/gridfinity-layout-tool/commit/e39010b89fccd047e8ad8b160260cc5c49691cb0))
+* **bin-designer:** sort the controls of the 3D view into two bars ([#6452](https://github.com/andymai/gridfinity-layout-tool/issues/6452)) ([04b7e30](https://github.com/andymai/gridfinity-layout-tool/commit/04b7e306d07e0d3b3422c5c31ca1ed6fb489e95d))
+* **bin-designer:** store a list of labels with a design ([#6487](https://github.com/andymai/gridfinity-layout-tool/issues/6487)) ([c087939](https://github.com/andymai/gridfinity-layout-tool/commit/c0879391383f28d0335a6bfcbf0299f2f4989568))
+* **bin-designer:** type or paste a list of labels ([#6499](https://github.com/andymai/gridfinity-layout-tool/issues/6499)) ([fb3bf60](https://github.com/andymai/gridfinity-layout-tool/commit/fb3bf60e88d8644ea1eb912ab1b2c94ae37ee10f))
+* **docs:** recommend a bin for the things that a maker stores ([#6468](https://github.com/andymai/gridfinity-layout-tool/issues/6468)) ([c613284](https://github.com/andymai/gridfinity-layout-tool/commit/c613284273581f0d1602d70c220b718aa3c8ba1c))
+* **docs:** recommend bins for batteries, pens, sockets and bits ([#6477](https://github.com/andymai/gridfinity-layout-tool/issues/6477)) ([fff4901](https://github.com/andymai/gridfinity-layout-tool/commit/fff49015820a6133f42b72c4d14d9ad65c0a422c))
+* **docs:** recommend bins for the bathroom, cables and kitchen knives ([#6488](https://github.com/andymai/gridfinity-layout-tool/issues/6488)) ([d6bec0b](https://github.com/andymai/gridfinity-layout-tool/commit/d6bec0b6d4b0ee47d7bb4cf73c6b56ee26a4546c)), refs [#6473](https://github.com/andymai/gridfinity-layout-tool/issues/6473)
+* **labels:** add Osifont to the label fonts ([#6476](https://github.com/andymai/gridfinity-layout-tool/issues/6476)) ([644b1b5](https://github.com/andymai/gridfinity-layout-tool/commit/644b1b5f79aca81fab805348ac5c213c78de5627))
+* **mcp:** plan and save bins with no stacking lip ([#6491](https://github.com/andymai/gridfinity-layout-tool/issues/6491)) ([9033254](https://github.com/andymai/gridfinity-layout-tool/commit/90332541600fa3e9ddd3a681e183133cec8ac5b9))
+* **mcp:** run the MCP server on your computer, with print files on disk ([#6485](https://github.com/andymai/gridfinity-layout-tool/issues/6485)) ([ac2845e](https://github.com/andymai/gridfinity-layout-tool/commit/ac2845eab3a07cf82273fb9fbf9bba4cd8510cb0))
+* **preview:** add a view cube and Fit to view to bins and baseplates ([#6447](https://github.com/andymai/gridfinity-layout-tool/issues/6447)) ([770bbf0](https://github.com/andymai/gridfinity-layout-tool/commit/770bbf05b12d082ca6596f4741af695ea586552b))
+* **ui:** quiet the controls on the bin and baseplate pages ([#6435](https://github.com/andymai/gridfinity-layout-tool/issues/6435)) ([9e29c74](https://github.com/andymai/gridfinity-layout-tool/commit/9e29c74cb69688b13f8ad2c8c8ea7fcb0837531d))
+
+
+### Bug Fixes
+
+* **baseplate:** show the 3D toolbar on tablets ([#6434](https://github.com/andymai/gridfinity-layout-tool/issues/6434)) ([904893b](https://github.com/andymai/gridfinity-layout-tool/commit/904893b014b9d0bbaf85f10a53f17d62f0c7aa9d))
+* **baseplate:** show the plate at once on first load ([#6432](https://github.com/andymai/gridfinity-layout-tool/issues/6432)) ([f14a9a3](https://github.com/andymai/gridfinity-layout-tool/commit/f14a9a33897430a43c9c72d9d590b8c36e90d416))
+* **baseplate:** show the real underside of large magnet plates ([#6445](https://github.com/andymai/gridfinity-layout-tool/issues/6445)) ([c9c402b](https://github.com/andymai/gridfinity-layout-tool/commit/c9c402b47cf21a76ba2f163c90eb87df8112f5d6))
+* **bin-designer:** show the bin that undo brings back ([#6501](https://github.com/andymai/gridfinity-layout-tool/issues/6501)) ([df26e1f](https://github.com/andymai/gridfinity-layout-tool/commit/df26e1faf255f6219cd5109290dac00b4b511167))
+* **designer:** keep cutout editor keys away from the 3D view ([#6440](https://github.com/andymai/gridfinity-layout-tool/issues/6440)) ([b00153d](https://github.com/andymai/gridfinity-layout-tool/commit/b00153dbd6ac3476b9217bd17b577cdef35377b2))
+* **designer:** keep the settings aside when a part is selected beside Ask AI ([#6494](https://github.com/andymai/gridfinity-layout-tool/issues/6494)) ([6e4ef65](https://github.com/andymai/gridfinity-layout-tool/commit/6e4ef656e14503a676e0293aa270f3aac2f3dc3f))
+* **estimates:** count infill, so that weight, time and cost match a slicer ([#6462](https://github.com/andymai/gridfinity-layout-tool/issues/6462)) ([2ce07a3](https://github.com/andymai/gridfinity-layout-tool/commit/2ce07a329d382f14ffc86174589f1be804fe1412))
+* **generation:** color the edge of a wall cutout as the wall in a bin with dividers ([#6453](https://github.com/andymai/gridfinity-layout-tool/issues/6453)) ([184cec1](https://github.com/andymai/gridfinity-layout-tool/commit/184cec16e85248dba48e5abf5364b6b258c60c09))
+* **generation:** cut imported mesh pockets to the deepest level of the part ([#6486](https://github.com/andymai/gridfinity-layout-tool/issues/6486)) ([322f607](https://github.com/andymai/gridfinity-layout-tool/commit/322f607eb5fe4e0dec403721759cf88494bd55b8))
+* **generation:** show the label plates of a shadow board in their pockets with an uneven overhang ([#6458](https://github.com/andymai/gridfinity-layout-tool/issues/6458)) ([2731972](https://github.com/andymai/gridfinity-layout-tool/commit/27319722eccf81ac9f572ecfdaf6f9264fb33ab1))
+* **preview:** keep the part toolbar beside the Cut view panel ([#6483](https://github.com/andymai/gridfinity-layout-tool/issues/6483)) ([aee742e](https://github.com/andymai/gridfinity-layout-tool/commit/aee742e3b3daf87df1e7b71b7f3a281c6651cbb6))
+* **preview:** keep the part toolbar clear of an open menu ([#6498](https://github.com/andymai/gridfinity-layout-tool/issues/6498)) ([45e087f](https://github.com/andymai/gridfinity-layout-tool/commit/45e087ff06b4325f00e94c714ccc6afa47293f32))
+* **preview:** show the cut face when the camera is past the cut ([#6496](https://github.com/andymai/gridfinity-layout-tool/issues/6496)) ([ac052de](https://github.com/andymai/gridfinity-layout-tool/commit/ac052de26fbf71f01d0c58e24fd77f70b924205a))
+* **print-export:** group baseplate test-fit pieces by length and fit the print bed ([#6448](https://github.com/andymai/gridfinity-layout-tool/issues/6448)) ([18dae60](https://github.com/andymai/gridfinity-layout-tool/commit/18dae609804daef60efaa8d708e4a0b2a13a224c))
+* **print-list:** name the copy button for what it does, not for its format ([#6482](https://github.com/andymai/gridfinity-layout-tool/issues/6482)) ([eae8841](https://github.com/andymai/gridfinity-layout-tool/commit/eae8841965b38ae2547ae3fa5d4187363f937699))
+
+
+### Performance
+
+* **startup:** load the thumbnail renderer and scene colors on demand ([#6441](https://github.com/andymai/gridfinity-layout-tool/issues/6441)) ([e56c32a](https://github.com/andymai/gridfinity-layout-tool/commit/e56c32a8c3c810a4b650e811395476349d879e6b))
+
 ## [4.596.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.595.0...gridfinity-layout-tool-v4.596.0) (2026-12-23)
 
 
