@@ -13,6 +13,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { usePointedSettings } from '@/shared/hooks/usePointedSettings';
 
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
 import { SetDefaultFooter } from '@/features/bin-designer/components/panel/SetDefaultFooter';
@@ -30,7 +31,6 @@ import {
 } from '@/features/bin-designer/components/ParameterPanel/groups';
 import { DesignerPanelFrame, type DesignerPanelFrameKind } from '../DesignerPanelFrame';
 import { useDesignerHelpJump } from '../useDesignerHelpJump';
-import { useLightParts } from '../useLightParts';
 
 export interface BinScrollPanelProps {
   readonly frame: DesignerPanelFrameKind;
@@ -151,7 +151,7 @@ export function BinScrollPanel({
     </>
   );
 
-  const lightParts = useLightParts();
+  const lightParts = usePointedSettings(useDesignerStore((s) => s.setPointedSettings));
   const column = (
     <div className="flex h-full min-h-0 flex-col" {...lightParts}>
       {searchBar}

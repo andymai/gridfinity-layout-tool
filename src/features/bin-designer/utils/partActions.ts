@@ -153,7 +153,10 @@ export function partsOfSettings(
   cellId: number | null = null
 ): readonly BinPart[] {
   if (cellId !== null && path.includes(CONTROLS.compartment)) {
-    return parts.filter((part) => part.kind === 'compartment' && part.id === cellId);
+    // With all of them merged into one, the bin has no compartments, only its inside.
+    return parts.filter((part) =>
+      part.kind === 'compartment' ? part.id === cellId : part.kind === 'inside'
+    );
   }
   for (const target of path) {
     const own = partsOfSetting(target, parts, params);
