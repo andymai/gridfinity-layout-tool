@@ -39,10 +39,10 @@ describe('useSceneHighlight', () => {
     expect(result.current).toBe(SCENE_HIGHLIGHT_ON_BLUE);
   });
 
-  it('ignores the preview color on a bin with several colors', () => {
+  it('stands out from parts that keep the preview color on a bin with several colors', () => {
     savePreviewColor(BLUE);
     paint({ enabled: true });
-    expect(shown()).toBe(SCENE_HIGHLIGHT);
+    expect(shown()).toBe(SCENE_HIGHLIGHT_ON_BLUE);
   });
 
   it.each<[string, Partial<FeatureColors>]>([

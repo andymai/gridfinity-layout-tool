@@ -89,6 +89,12 @@ describe('quiet chrome', () => {
     expect(drawing['--color-accent']).toBe(SCENE_HIGHLIGHT);
   });
 
+  it('keeps the focus ring visible on toasts, which are dark in both themes', () => {
+    const surface = tokens('shell/styles/themes.css', `${QUIET} [data-dark-surface]`);
+    expect(contrast(surface['--focus-ring'], '#1c1b18')).toBeGreaterThanOrEqual(3);
+    expect(contrast(surface['--focus-ring'], '#7f1d1d')).toBeGreaterThanOrEqual(3);
+  });
+
   it('rings a focused cell in two tones, so one shows on any bin color', () => {
     const focus = tokens('shell/styles/themes.css', `${QUIET} [data-bin-cell]:focus-visible`);
     expect(focus['--focus-ring']).toBe('#000000');
