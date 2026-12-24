@@ -27,7 +27,16 @@ import {
 } from '@/shared/generation/screwHolePlan';
 import type { MeshBuilder } from './directMeshBuilder';
 import { CIRCLE_SEGMENTS } from './directMeshBuilder';
+import type { Reach, Stretch } from './directMeshHoles';
+import { addHoleDisc, addHoleWalls, mergeHoles, reachOf } from './directMeshHoles';
 import { circlePoints } from './directMeshShapes';
+import type { MagnetHoleStyle } from '@/shared/generation/magnetHoleStyle';
+import {
+  MAGNET_CHAMFER_MM,
+  PLAIN_MAGNET_HOLE,
+  magnetBoreProfile,
+  magnetBoreSegments,
+} from '@/shared/generation/magnetHoleStyle';
 import type { ResolvedScrewHole } from '@/shared/generation/screwHolePlacement';
 import { junctionPostDepthMm } from '@/shared/generation/screwJunctionPlan';
 
@@ -44,10 +53,10 @@ export interface JunctionBore {
 }
 
 /**
- * Radius of the cut that opens at the top face over a junction, matching the
- * BREP template: the head when there is a recess to cut, else the shaft.
+ * Radius of the cut where the screw enters, matching the BREP template: the head
+ * when there is a recess to cut, else the shaft.
  */
-export function junctionBoreRadius(params: ScrewHoleParams): number {
+export function screwEntryRadius(params: ScrewHoleParams): number {
   const shaftRadius = params.diameter / 2;
   const headRadius = resolveScrewHeadDiameter(params.headStyle, params.headDiameter) / 2;
   return headRadius > shaftRadius && screwHeadRecessDepth(params) > 0 ? headRadius : shaftRadius;
@@ -58,81 +67,12 @@ export function junctionBores(
   params: ScrewHoleParams | undefined
 ): JunctionBore[] {
   if (params === undefined) return [];
-  const radius = junctionBoreRadius(params);
+  const radius = screwEntryRadius(params);
   return holes.filter((h) => h.site === 'junction').map(({ x, y }) => ({ x, y, radius }));
 }
 
-/** Below this a band or shoulder is degenerate and would emit zero-area quads. */
+/** Below this a shaft would have no walls. */
 const MIN_FEATURE_MM = 1e-6;
-
-/** Horizontal disc, wound so its face points along `facing`. */
-function addDisc(
-  mb: MeshBuilder,
-  cx: number,
-  cy: number,
-  z: number,
-  radius: number,
-  facing: 1 | -1,
-  unit: UnitCircle
-): void {
-  const center = mb.pushVertex(cx, cy, z, 0, 0, facing);
-  const rim = new Array<number>(unit.length);
-  for (let i = 0; i < unit.length; i++) {
-    rim[i] = mb.pushVertex(cx + unit[i][0] * radius, cy + unit[i][1] * radius, z, 0, 0, facing);
-  }
-  for (let i = 0; i < rim.length; i++) {
-    const j = (i + 1) % rim.length;
-    if (facing > 0) mb.pushTriangle(center, rim[i], rim[j]);
-    else mb.pushTriangle(center, rim[j], rim[i]);
-  }
-}
-
-/** Inward-facing wall band between two coaxial rings. */
-function addBand(
-  mb: MeshBuilder,
-  cx: number,
-  cy: number,
-  rTop: number,
-  zTop: number,
-  rBot: number,
-  zBot: number,
-  unit: UnitCircle
-): void {
-  const top = new Array<number>(unit.length);
-  const bot = new Array<number>(unit.length);
-  for (let i = 0; i < unit.length; i++) {
-    const [ux, uy] = unit[i];
-    top[i] = mb.pushVertex(cx + ux * rTop, cy + uy * rTop, zTop, 0, 0, 0);
-    bot[i] = mb.pushVertex(cx + ux * rBot, cy + uy * rBot, zBot, 0, 0, 0);
-  }
-  for (let i = 0; i < unit.length; i++) {
-    const j = (i + 1) % unit.length;
-    mb.pushQuad(top[i], top[j], bot[j], bot[i]);
-  }
-}
-
-/** Flat ring facing +Z: the shoulder a counterbore's head seats on. */
-function addAnnulus(
-  mb: MeshBuilder,
-  cx: number,
-  cy: number,
-  z: number,
-  rOuter: number,
-  rInner: number,
-  unit: UnitCircle
-): void {
-  const outer = new Array<number>(unit.length);
-  const inner = new Array<number>(unit.length);
-  for (let i = 0; i < unit.length; i++) {
-    const [ux, uy] = unit[i];
-    outer[i] = mb.pushVertex(cx + ux * rOuter, cy + uy * rOuter, z, 0, 0, 1);
-    inner[i] = mb.pushVertex(cx + ux * rInner, cy + uy * rInner, z, 0, 0, 1);
-  }
-  for (let i = 0; i < unit.length; i++) {
-    const j = (i + 1) % unit.length;
-    mb.pushQuad(outer[i], outer[j], inner[j], inner[i]);
-  }
-}
 
 /**
  * The head-wide bore above a junction screw's seat. Each ring vertex rises only
@@ -166,51 +106,37 @@ function addJunctionBore(
   }
 }
 
-/** A stretch of a round hole, from its top down. */
-interface Stretch {
-  readonly rTop: number;
-  readonly zTop: number;
-  readonly rBot: number;
-  readonly zBot: number;
-}
-
-/** The pocket of the magnet that a screw goes through. */
+/** The pocket of a magnet that a screw goes through or cuts into. */
 export interface MagnetPocket {
+  readonly x: number;
+  readonly y: number;
   readonly radius: number;
   readonly depth: number;
+  readonly style: MagnetHoleStyle;
 }
 
-function splitAt(part: Stretch, z: number): Stretch[] {
-  const { rTop, zTop, rBot, zBot } = part;
-  if (z > zTop - MIN_FEATURE_MM || z < zBot + MIN_FEATURE_MM) return [part];
-  const r = rBot + ((rTop - rBot) * (z - zBot)) / (zTop - zBot);
+/** A magnet pocket as a hole around a screw's axis. */
+function pocketAround(
+  [sx, sy]: readonly [number, number],
+  { x, y, radius, depth, style }: MagnetPocket,
+  zEntry: number,
+  directions: UnitCircle
+): Stretch[] {
+  const outline = (ring: UnitCircle): Reach =>
+    reachOf(
+      ring.map(([px, py]) => [px + x - sx, py + y - sy]),
+      directions
+    );
+  const segments = directions.length;
+  const bore = outline(magnetBoreProfile(radius, style, segments));
+  const zFloor = zEntry - depth;
+  if (!style.chamfer) return [{ top: bore, zTop: zEntry, bottom: bore, zBottom: zFloor }];
+  const mouth = outline(circlePoints(radius + MAGNET_CHAMFER_MM, segments));
+  const zBore = zEntry - MAGNET_CHAMFER_MM;
   return [
-    { ...part, rBot: r, zBot: z },
-    { ...part, rTop: r, zTop: z },
+    { top: mouth, zTop: zEntry, bottom: bore, zBottom: zBore },
+    { top: bore, zTop: zBore, bottom: bore, zBottom: zFloor },
   ];
-}
-
-/**
- * A screw's hole and a magnet pocket around it as one hole: as wide as the wider of the
- * two. Drawn apart they would take the same space out twice, which is no solid.
- */
-function throughPocket(hole: readonly Stretch[], { radius, depth }: MagnetPocket): Stretch[] {
-  const floor = hole[0].zTop - depth;
-  return hole
-    .flatMap((part) => splitAt(part, floor))
-    .flatMap((part) => {
-      const { rTop, zTop, rBot, zBot } = part;
-      if (zBot < floor - MIN_FEATURE_MM) return [part];
-      const narrows = rTop > radius && rBot < radius;
-      const parts = narrows
-        ? splitAt(part, zTop - ((zTop - zBot) * (rTop - radius)) / (rTop - rBot))
-        : [part];
-      return parts.map((p) => ({
-        ...p,
-        rTop: Math.max(p.rTop, radius),
-        rBot: Math.max(p.rBot, radius),
-      }));
-    });
 }
 
 /**
@@ -218,7 +144,8 @@ function throughPocket(hole: readonly Stretch[], { radius, depth }: MagnetPocket
  *
  * `totalHeightMm` is the plate's printed height, so the entry plane lands on the
  * top face for a margin site, at the head seat for a junction site and on the
- * pocket floor for a floor site. `magnet` is the pocket around a floor site, if any.
+ * pocket floor for a floor site. `magnets` are the pockets that a floor site shares
+ * space with: together they are one hole.
  */
 export function addScrewHoleAt(
   mb: MeshBuilder,
@@ -226,7 +153,7 @@ export function addScrewHoleAt(
   params: ScrewHoleParams,
   totalHeightMm: number,
   profileHeightMm: number,
-  magnet?: MagnetPocket
+  magnets: readonly MagnetPocket[] = []
 ): void {
   const { x: sx, y: sy, site } = hole;
   const { entryBelowTop, recessDepth, throughDepth } = screwCutDepths(
@@ -254,38 +181,48 @@ export function addScrewHoleAt(
     params.headStyle === 'counterbore'
       ? headRadius
       : headRadius + (shaftRadius - headRadius) * recessRatio;
-  const parts: Stretch[] = [];
+  const axis = [sx, sy] as const;
+  const unit = circlePoints(
+    1,
+    magnetBoreSegments(magnets[0]?.style ?? PLAIN_MAGNET_HOLE, CIRCLE_SEGMENTS)
+  );
+  const round = (radius: number): Reach => unit.map(() => radius);
+  const screw: Stretch[] = [];
   if (recess > 0) {
-    parts.push({ rTop: headRadius, zTop: zEntry, rBot: recessBottomRadius, zBot: zRecess });
+    screw.push({
+      top: round(headRadius),
+      zTop: zEntry,
+      bottom: round(recessBottomRadius),
+      zBottom: zRecess,
+    });
   }
   if (zRecess - zBottom > MIN_FEATURE_MM) {
-    parts.push({ rTop: shaftRadius, zTop: zRecess, rBot: shaftRadius, zBot: zBottom });
+    screw.push({
+      top: round(shaftRadius),
+      zTop: zRecess,
+      bottom: round(shaftRadius),
+      zBottom,
+    });
   }
-  if (parts.length === 0) return;
-  const stretches = magnet ? throughPocket(parts, magnet) : parts;
-
-  const unit = circlePoints(1, CIRCLE_SEGMENTS);
+  if (screw.length === 0) return;
+  const stretches = magnets.reduce(
+    (hole, magnet) => mergeHoles(hole, pocketAround(axis, magnet, zEntry, unit)),
+    screw
+  );
 
   if (site === 'junction') {
     addJunctionBore(
       mb,
       sx,
       sy,
-      junctionBoreRadius(params),
+      screwEntryRadius(params),
       totalHeightMm,
       zEntry,
       profileHeightMm,
       unit
     );
   } else {
-    addDisc(mb, sx, sy, zEntry, stretches[0].rTop, -1, unit);
+    addHoleDisc(mb, axis, zEntry, stretches[0].top, -1, unit);
   }
-
-  stretches.forEach(({ rTop, zTop, rBot, zBot }, i) => {
-    const above = i > 0 ? stretches[i - 1].rBot : rTop;
-    if (above - rTop > MIN_FEATURE_MM) addAnnulus(mb, sx, sy, zTop, above, rTop, unit);
-    addBand(mb, sx, sy, rTop, zTop, rBot, zBot, unit);
-  });
-
-  addDisc(mb, sx, sy, zBottom, stretches[stretches.length - 1].rBot, 1, unit);
+  addHoleWalls(mb, axis, stretches, unit);
 }

@@ -56,7 +56,8 @@ import { addPocketWalls, addOuterWalls } from './directMeshWalls';
 import { addPlateFace, addSolidBottomFace } from './directMeshFaces';
 import { addMagnetHoleAt, addMountMagnetHoleAt } from './directMeshMagnets';
 import { planMountMagnets } from '@/shared/generation/mountMagnetPlan';
-import { addScrewHoleAt, junctionBores } from './directMeshScrews';
+import { addScrewHoleAt, junctionBores, screwEntryRadius } from './directMeshScrews';
+import type { MagnetPocket } from './directMeshScrews';
 import {
   cellHostsAttachmentHoles,
   chamferFitsCell,
@@ -297,7 +298,8 @@ export function generateBaseplateDirect(
   onProgress('base', 0.7);
   checkCancelled(signal);
 
-  const screwsInMagnets = new Set<ResolvedScrewHole>();
+  const magnetsOfScrews = new Map<ResolvedScrewHole, MagnetPocket[]>();
+  const screwRadius = screwParams ? screwEntryRadius(screwParams) : 0;
   if (magnetHoles) {
     const magnetRadius = magnetDiameter / 2;
     // Same fit rule as the BREP plate, and no chamfer in a cell whose edge the
@@ -322,10 +324,12 @@ export function generateBaseplateDirect(
       };
       for (const [x, y] of positions) {
         const screw = screwHoles.find(
-          (hole) => hole.site === 'floor' && Math.hypot(hole.x - x, hole.y - y) < magnetRadius
+          (hole) =>
+            hole.site === 'floor' && Math.hypot(hole.x - x, hole.y - y) < magnetRadius + screwRadius
         );
         if (screw) {
-          screwsInMagnets.add(screw);
+          const pocket = { x, y, radius: magnetRadius, depth: magnetDepth, style };
+          magnetsOfScrews.set(screw, [...(magnetsOfScrews.get(screw) ?? []), pocket]);
           continue;
         }
         addMagnetHoleAt(mb, x, y, magnetRadius, floorDepth, magnetDepth, style);
@@ -366,10 +370,8 @@ export function generateBaseplateDirect(
 
   if (screwParams !== undefined) {
     for (const hole of screwHoles) {
-      const magnet = screwsInMagnets.has(hole)
-        ? { radius: magnetDiameter / 2, depth: magnetDepth }
-        : undefined;
-      addScrewHoleAt(mb, hole, screwParams, totalHeight, profileHeight, magnet);
+      const magnets = magnetsOfScrews.get(hole);
+      addScrewHoleAt(mb, hole, screwParams, totalHeight, profileHeight, magnets);
     }
   }
 
