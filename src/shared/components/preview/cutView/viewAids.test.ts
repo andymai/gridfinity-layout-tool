@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { Group, Mesh, MeshBasicMaterial, Scene } from 'three';
 import type { Object3D, WebGLRenderer } from 'three';
-import { BESIDE_MODEL, traverseModel, VIEW_AID, withWholeModel } from './viewAids';
+import { IN_PICTURES, traverseModel, VIEW_AID, withWholeModel } from './viewAids';
 
 function sceneWithAid() {
   const scene = new Scene();
@@ -39,7 +39,7 @@ it('puts the cut back after a picture that failed, and leaves a hidden aid hidde
 it('brings back the parts beside the model that the cut hides, for the picture only', () => {
   const { scene } = sceneWithAid();
   const beside = new Group();
-  beside.userData = { ...BESIDE_MODEL };
+  beside.userData = { ...IN_PICTURES };
   beside.visible = false;
   scene.add(beside);
   const renderer = { localClippingEnabled: true } as WebGLRenderer;

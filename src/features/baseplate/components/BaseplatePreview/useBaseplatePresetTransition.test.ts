@@ -151,6 +151,14 @@ describe.each([
     expect(view().distance).toBeCloseTo(100);
   });
 
+  it('never moves further away for a part than for the whole plate', () => {
+    const { moveCamera, view } = closeUp(create(), 80);
+    moveCamera([1, 0, 0], () => ({ center: CORNER, distance: 170 }));
+    wait(600);
+    expect(view().target).toEqual(CORNER);
+    expect(view().distance).toBeCloseTo(80);
+  });
+
   it('shows a plate whole that changes size on the way to a close-up', () => {
     const { reframe, moveCamera, rerender, view } = closeUp(create());
     moveCamera('isometric', () => ({ center: CORNER, distance: 100 }));

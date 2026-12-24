@@ -116,6 +116,31 @@ describe('plateCut', () => {
     expect(plateCut(plate({ ...diamond, wholeCellsOnly: true })).start).toEqual({});
   });
 
+  it('starts in a half cell when the outline leaves no larger pocket', () => {
+    const outline = cells([
+      [2, 0],
+      [2.5, 0],
+      [2.5, 1],
+      [2, 1],
+    ]);
+    expect(plateCut(plate({ width: 2.5, depth: 1, outline })).start).toEqual({ x: 94.5, y: 21 });
+  });
+
+  it('starts inside a sliced pocket that has lost its middle', () => {
+    const arm = 20 / 42;
+    const outline = cells([
+      [0, 0],
+      [4, 0],
+      [4, arm],
+      [arm, arm],
+      [arm, 4],
+      [0, 4],
+    ]);
+    const { x = 0, y = 0 } = plateCut(plate({ depth: 4, outline })).start;
+    expect(Math.min(x, y)).toBeGreaterThan(5);
+    expect(Math.min(x, y)).toBeLessThan(15);
+  });
+
   it('takes no cell for a pocket that too little is left of', () => {
     const band = cells([
       [0, 0.45],

@@ -30,7 +30,7 @@ import {
 } from './thumbnail';
 import type { BinFramingDimensions } from './thumbnail';
 import { useSettingsStore } from '@/core/store';
-import { BESIDE_MODEL, VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
+import { IN_PICTURES, VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
 import { isPreviewCaptureThemeOnly } from '@/shared/components/preview/usePreviewColors';
 
 describe('thumbnail', () => {
@@ -345,7 +345,7 @@ describe('captures on a custom preview background', () => {
     const [pieces, plateRow] = [new Mesh(), new Mesh()];
     plateRow.renderOrder = 2;
     for (const part of [pieces, plateRow]) {
-      part.userData = { ...BESIDE_MODEL };
+      part.userData = { ...IN_PICTURES };
       part.visible = false;
       scene.add(part);
     }
@@ -477,7 +477,7 @@ describe('exportCommunityGlb', () => {
     it('exports the parts beside the model that a cut hides', async () => {
       const scene = new Scene();
       const pieces = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial());
-      pieces.userData = { ...BESIDE_MODEL };
+      pieces.userData = { ...IN_PICTURES };
       pieces.visible = false;
       scene.add(pieces);
       setPreviewContext({} as WebGLRenderer, scene, new PerspectiveCamera(45));

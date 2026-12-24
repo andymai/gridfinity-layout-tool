@@ -92,6 +92,7 @@ const SCREWS: ScrewHoleParams = {
   diameter: mm(3.4),
   headStyle: 'countersink',
 };
+const COUNTERBORES: ScrewHoleParams = { ...SCREWS, headStyle: 'counterbore', headDiameter: mm(6) };
 const SCREWED = { screwHoles: SCREWS, screwPadThicknessMm: screwPadThicknessMm(SCREWS, 0) };
 const UNDERSIDE_MAGNETS = { enabled: true, diameter: mm(6.5), depth: mm(2.5), chamfer: true };
 const INNER_PIECE = { left: 'join', right: 'join', front: 'join', back: 'join' } as const;
@@ -109,6 +110,21 @@ describe('a baseplate draft is a solid', () => {
     ['screws in the padding', { ...SCREWED, paddingLeft: 15, paddingRight: 15 }],
     ['screws where cells meet', { screwHoles: { ...SCREWS, headDiameter: mm(6) } }],
     ['screws in the floor', { ...SCREWED, solidFloor: true }],
+    ['screws in magnet holes', { ...SCREWED, magnetHoles: true }],
+    [
+      'countersinks wider than the magnets they go through',
+      { ...SCREWED, magnetHoles: true, magnetDiameter: 5, magnetDepth: 1 },
+    ],
+    [
+      'counterbores in wider and deeper magnet holes',
+      {
+        screwHoles: COUNTERBORES,
+        screwPadThicknessMm: screwPadThicknessMm(COUNTERBORES, 0),
+        magnetHoles: true,
+        magnetDiameter: 8,
+        magnetDepth: 3,
+      },
+    ],
     ['magnets under the plate', { mountMagnets: UNDERSIDE_MAGNETS }],
     ['round connectors', { connectorNubs: true, edges: INNER_PIECE, magnetHoles: true }],
     ['crush ribs', { magnetHoles: true, magnetCrushRibs: true }],
