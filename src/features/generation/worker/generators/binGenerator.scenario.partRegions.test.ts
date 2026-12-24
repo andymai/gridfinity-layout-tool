@@ -354,8 +354,8 @@ describe('wall cutouts', () => {
         )
       );
       const { innerD } = cutoutInterior(bin.params);
-      const { vertices, indices, faceGroups = [] } = bin.mesh;
-      const cutsDividers = faceGroups
+      const { vertices, indices, faceGroups } = bin.mesh;
+      const cutsDividers = (faceGroups ?? [])
         .filter(({ tag }) => tag === FeatureTag.WALL_CUTOUT)
         .flatMap(({ start, count }) => Array.from(indices.slice(start, start + count)))
         .some((i) => vertices[i * 3 + 1] > -innerD / 2 + 5);
