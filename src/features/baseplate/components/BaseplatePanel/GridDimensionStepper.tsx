@@ -28,11 +28,11 @@ export function GridDimensionStepper({
         size="md"
         value={value}
         onChange={(v) => {
-          onEdited?.('typed');
+          onEdited?.('in_field');
           onChange(v);
         }}
         onStep={(delta) => {
-          onEdited?.('stepped');
+          onEdited?.('by_button');
           onChange(
             Math.min(CONSTRAINTS.GRID_MAX, Math.max(CONSTRAINTS.GRID_MIN, value + delta * step))
           );

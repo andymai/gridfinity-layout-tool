@@ -24,7 +24,8 @@ export type ViewTool =
 
 export type SizeField = 'width' | 'depth' | 'height' | 'extra_wall_height' | 'padding';
 
-export type SizeInput = 'typed' | 'stepped';
+/** Arrow keys count as in the field: the browser steps the number there itself. */
+export type SizeInput = 'in_field' | 'by_button';
 
 /** `trackEvent` checks this when it sends, which can be after the setting has changed. */
 const mayRecord = (): boolean => useSettingsStore.getState().settings.analyticsEnabled;
@@ -94,7 +95,7 @@ export function trackSizeEdit(surface: EditorSurface, field: SizeField, input: S
     window.addEventListener('pagehide', sendRun, { capture: true });
   }
   const timer = setTimeout(sendRun, SIZE_RUN_IDLE_MS);
-  run = run ?? { surface, fields: new Set(), counts: { typed: 0, stepped: 0 }, timer };
+  run = run ?? { surface, fields: new Set(), counts: { in_field: 0, by_button: 0 }, timer };
   run.timer = timer;
   run.fields.add(field);
   run.counts[input] += 1;

@@ -89,10 +89,11 @@ export function useCanvasViewState({
     },
     [showPreset]
   );
+  const showStartingView = useCallback(() => showPreset('isometric'), [showPreset]);
   const resetView = useCallback(() => {
     trackViewToolUsed('designer', 'reset');
-    showPreset('isometric');
-  }, [showPreset]);
+    showStartingView();
+  }, [showStartingView]);
   const toggleWireframe = useCallback(() => {
     trackViewToolUsed('designer', 'wireframe');
     setWireframe((w) => !w);
@@ -219,6 +220,8 @@ export function useCanvasViewState({
     separateRest,
     setCameraPreset,
     resetView,
+    /** The same move without counting it: a double-tap can be two quick taps on a button. */
+    showStartingView,
     toggleWireframe,
     toggleXray,
     toggleProjection,

@@ -45,11 +45,11 @@ export const PaddingStepper = forwardRef<HTMLDivElement, PaddingStepperProps>(
         orientation={orientation}
         value={value}
         onChange={(v) => {
-          trackSizeEdit('baseplate', 'padding', 'typed');
+          trackSizeEdit('baseplate', 'padding', 'in_field');
           onChange(roundMm(v));
         }}
         onStep={(delta) => {
-          trackSizeEdit('baseplate', 'padding', 'stepped');
+          trackSizeEdit('baseplate', 'padding', 'by_button');
           onChange(
             roundMm(
               Math.max(PADDING_MIN, Math.min(PADDING_MAX, value + delta * PADDING_BUTTON_STEP))

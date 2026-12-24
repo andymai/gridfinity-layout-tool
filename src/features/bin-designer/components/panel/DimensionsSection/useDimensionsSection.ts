@@ -115,7 +115,7 @@ export function useDimensionsSection() {
 
   const handleWidthStep = useCallback(
     (delta: number) => {
-      trackSizeEdit('designer', 'width', 'stepped');
+      trackSizeEdit('designer', 'width', 'by_button');
       stepDimension('width', width, delta, maxWidth);
     },
     [stepDimension, width, maxWidth]
@@ -123,7 +123,7 @@ export function useDimensionsSection() {
 
   const handleDepthStep = useCallback(
     (delta: number) => {
-      trackSizeEdit('designer', 'depth', 'stepped');
+      trackSizeEdit('designer', 'depth', 'by_button');
       stepDimension('depth', depth, delta, maxDepth);
     },
     [stepDimension, depth, maxDepth]
@@ -131,7 +131,7 @@ export function useDimensionsSection() {
 
   const handleHeightStep = useCallback(
     (delta: number) => {
-      trackSizeEdit('designer', 'height', 'stepped');
+      trackSizeEdit('designer', 'height', 'by_button');
       const next = height + delta * DESIGNER_CONSTRAINTS.HEIGHT_STEP;
       const clamped = Math.min(DESIGNER_CONSTRAINTS.MAX_HEIGHT, Math.max(minHeight, next));
       setParam('height', clamped);
@@ -141,7 +141,7 @@ export function useDimensionsSection() {
 
   const handleExtraWallHeightStep = useCallback(
     (delta: number) => {
-      trackSizeEdit('designer', 'extra_wall_height', 'stepped');
+      trackSizeEdit('designer', 'extra_wall_height', 'by_button');
       const next = extraWallHeightMm + delta * DESIGNER_CONSTRAINTS.EXTRA_WALL_HEIGHT_STEP;
       const clamped = Math.min(
         DESIGNER_CONSTRAINTS.MAX_EXTRA_WALL_HEIGHT,
@@ -165,7 +165,7 @@ export function useDimensionsSection() {
 
   const handleTypedSize = useCallback(
     (key: keyof typeof SIZE_FIELDS, value: number) => {
-      trackSizeEdit('designer', SIZE_FIELDS[key], 'typed');
+      trackSizeEdit('designer', SIZE_FIELDS[key], 'in_field');
       if ((key === 'width' || key === 'depth') && isFractional(value) && !halfGridMode) {
         toggleHalfGridMode();
       }

@@ -216,7 +216,6 @@ function BaseplatePreviewView({
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const handleColorChange = useCallback(
     (color: string) => {
-      trackViewToolUsed('baseplate', 'color');
       updateSetting('baseplateFilamentColor', color);
     },
     [updateSetting]

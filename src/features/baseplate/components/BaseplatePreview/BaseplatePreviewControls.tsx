@@ -55,7 +55,7 @@ export function BaseplatePreviewControls({
     open: colorPickerOpen,
     setOpen: setColorPickerOpen,
     desktopRef: desktopPickerRef,
-  } = usePreviewColorMenu(!isMobile);
+  } = usePreviewColorMenu('baseplate', !isMobile);
 
   const handleColorSelect = useCallback(
     (color: string) => {

@@ -207,8 +207,8 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
    */
   const handleDimensionCommit = useCallback(
     (targetWidthMm: number, targetDepthMm: number) => {
-      if (targetWidthMm !== outerWidthMm) trackSizeEdit('baseplate', 'width', 'typed');
-      if (targetDepthMm !== outerDepthMm) trackSizeEdit('baseplate', 'depth', 'typed');
+      if (targetWidthMm !== outerWidthMm) trackSizeEdit('baseplate', 'width', 'in_field');
+      if (targetDepthMm !== outerDepthMm) trackSizeEdit('baseplate', 'depth', 'in_field');
       const cornerShapeState = useLayoutStore.getState().layout;
       const cornerShapeParams = cornerShapeState.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
       const outline = cornerShapeState.drawer.outline;

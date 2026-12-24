@@ -282,6 +282,7 @@ function BinPreviewCanvas({
     separateRest,
     setCameraPreset,
     resetView,
+    showStartingView,
     toggleWireframe,
     toggleXray,
     toggleProjection,
@@ -393,10 +394,6 @@ function BinPreviewCanvas({
     },
     [splitViewMode, setSplitViewMode]
   );
-  const changePreviewColor = useCallback((color: string) => {
-    trackViewToolUsed('designer', 'color');
-    savePreviewColor(color);
-  }, []);
 
   const undo = useDisplayedDesigner((s) => s.undo);
   const redo = useDisplayedDesigner((s) => s.redo);
@@ -436,7 +433,7 @@ function BinPreviewCanvas({
     onPointerDown: onDoubleTapPointerDown,
     onPointerUp: onDoubleTapPointerUp,
     onPointerCancel: onDoubleTapPointerCancel,
-  } = useDoubleTapReset({ onDoubleTap: resetView, disabled: isDesktop });
+  } = useDoubleTapReset({ onDoubleTap: showStartingView, disabled: isDesktop });
 
   // A Manifold pre-draft can land while the exact worker's WASM is still
   // loading (cold start) — show it rather than the skeleton; the overlay below
@@ -807,7 +804,7 @@ function BinPreviewCanvas({
               onWireframeToggle={toggleWireframe}
               onXrayToggle={toggleXray}
               onProjectionToggle={toggleProjection}
-              onColorChange={changePreviewColor}
+              onColorChange={savePreviewColor}
               onCameraPreset={setCameraPreset}
               onResetView={resetView}
               needsSplit={needsSplit}

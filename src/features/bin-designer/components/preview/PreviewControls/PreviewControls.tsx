@@ -120,7 +120,7 @@ export function PreviewControls({
     open: colorPickerOpen,
     setOpen: setColorPickerOpen,
     desktopRef: desktopPickerRef,
-  } = usePreviewColorMenu(!isMobile);
+  } = usePreviewColorMenu('designer', !isMobile);
   const backgroundSwatch = usePreviewBackgroundSwatch();
   const colorButtonLabel = backgroundOnly
     ? t('previewBackground.title')
