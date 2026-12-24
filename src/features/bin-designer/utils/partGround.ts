@@ -385,7 +385,21 @@ export function openingsOf(
 /** A coarse nozzle makes a slot deeper, and only the print settings know the nozzle. */
 const SLOT_PLAY_MM = 0.5;
 
-/** The strip along the walls that vertical label slots stand in, and the rest. Null without slots. */
+type Stretch = readonly [from: number, to: number];
+const beyond = (alongX: boolean, at: number): Bound => (alongX ? [1, 0, 0, -at] : [0, 1, 0, -at]);
+
+/** What `taken` leaves of an endless line. */
+function gapsBetween(taken: readonly Stretch[]): readonly Stretch[] {
+  const gaps: Stretch[] = [];
+  let at = -Infinity;
+  for (const [from, to] of [...taken].sort((a, b) => a[0] - b[0])) {
+    if (from > at + EDGE_MM) gaps.push([at, from]);
+    at = Math.max(at, to);
+  }
+  return at < Infinity ? [...gaps, [at, Infinity]] : gaps;
+}
+
+/** The ground along the walls that label slots take up, and the rest. Null without slots. */
 export function labelSlotGround(
   params: BinParams,
   rect: Rect
@@ -403,12 +417,34 @@ export function labelSlotGround(
   );
   if (plan.slots.length === 0) return null;
   const from = above(floorZ + plan.bossBottomZ - EDGE_MM);
+  const depth = plan.bossDepthMm + SLOT_PLAY_MM;
   const walls = wallsOf(rect);
-  const strips = SIDES.filter((side) => plan.slots.some((slot) => slot.side === side)).map((side) =>
-    moved(walls[side], plan.bossDepthMm + SLOT_PLAY_MM)
-  );
-  return {
-    own: strips.map((strip, i) => [from, strip, ...strips.slice(0, i).map(turned)]),
-    rest: [[turned(from)], [from, ...strips.map(turned)]],
-  };
+  const slotted = SIDES.filter((side) => plan.slots.some((slot) => slot.side === side));
+  const own: Piece[] = [];
+  const rest: Piece[] = [[turned(from)]];
+  const before: Bound[] = [];
+  for (const side of slotted) {
+    const alongX = side === 'front' || side === 'back';
+    const half = (alongX ? gridUnitMm : gridUnitMmY) / 2;
+    // A slot has its whole cell, as a channel can join it to the one round the corner.
+    const taken = plan.slots
+      .filter((slot) => slot.side === side)
+      .map(({ offset }): Stretch => [offset - half, offset + half]);
+    // The side walls leave their corners to this wall, and their slots reach into them.
+    if (alongX && slotted.includes('left')) taken.push([-Infinity, rect.x0 + depth]);
+    if (alongX && slotted.includes('right')) taken.push([rect.x1 - depth, Infinity]);
+    const strip = moved(walls[side], depth);
+    const within = ([start, end]: Stretch): Piece => [
+      from,
+      strip,
+      ...before,
+      ...(start > -Infinity ? [beyond(alongX, start)] : []),
+      ...(end < Infinity ? [turned(beyond(alongX, end))] : []),
+    ];
+    const gaps = gapsBetween(taken);
+    rest.push(...gaps.map(within));
+    own.push(...gapsBetween(gaps).map(within));
+    before.push(turned(strip));
+  }
+  return { own, rest: [...rest, [from, ...before]] };
 }

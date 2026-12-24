@@ -48,12 +48,19 @@ export function isAside(el: Element): boolean {
   return el.closest(`[${HELP_ASIDE_ATTR}]`) !== null;
 }
 
+/** A target inside `el` has a focus marker of its own, which says nothing about `el`. */
+function belongsWithin(marker: Element, el: Element): boolean {
+  const owner = marker.closest(`[${HELP_TARGET_ATTR}]`);
+  return owner !== null && owner !== el && el.contains(owner);
+}
+
 export function findFocusTarget(el: HTMLElement): HTMLElement {
   // The marker often wraps the control (e.g., a div around <PrintBedInput>),
   // so look inside before walking outward.
+  const markers = [...el.querySelectorAll<HTMLElement>(`[${HELP_FOCUS_ATTR}]`)];
   const focusables = [...el.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)];
   const descendant =
-    el.querySelector<HTMLElement>(`[${HELP_FOCUS_ATTR}]`) ??
+    markers.find((node) => !belongsWithin(node, el)) ??
     focusables.find((node) => !isAside(node)) ??
     focusables.at(0);
   if (descendant) return descendant;

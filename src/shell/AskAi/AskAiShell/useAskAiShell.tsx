@@ -138,8 +138,6 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [tool]);
 
-  /** What the last question was about, as it stands in front of it. */
-  const lead = useRef('');
   useEffect(() => {
     if (!tool || !available) return;
     useAskAiEntry.setState({
@@ -149,10 +147,7 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
           if (text) store.setDraft(text);
           useAskAiStore.setState({ scan: scan ?? null });
         } else {
-          const { draft } = store;
-          const begun = draft.startsWith(lead.current) ? draft.slice(lead.current.length) : draft;
-          lead.current = `${about}: `;
-          store.setDraft(lead.current + begun);
+          store.askAbout(about);
         }
         store.focusQuestion(way);
       },
