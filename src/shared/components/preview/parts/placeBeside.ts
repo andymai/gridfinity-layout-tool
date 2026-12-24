@@ -65,7 +65,7 @@ export function placeBeside(
     .filter((left) => left + own.width + EDGE_PX <= view.width)
     .sort((a, b) => a - b);
   const under = atRight.map(({ bottom }) => bottom + EDGE_PX).sort((a, b) => a - b);
-  const below = [x, EDGE_PX]
+  const below = [x, EDGE_PX, ...leftOf, ...rightOf]
     .flatMap((left) => under.map((y) => ({ x: left, y })))
     .filter((spot) => spot.y <= lowestAt(spot.x));
   const spots = [
