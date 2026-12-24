@@ -30,7 +30,7 @@ import {
 } from './thumbnail';
 import type { BinFramingDimensions } from './thumbnail';
 import { useSettingsStore } from '@/core/store';
-import { IN_PICTURES, VIEW_AID, markModelCut } from '@/shared/components/preview/cutView/viewAids';
+import { IN_PICTURES, VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
 import { isPreviewCaptureThemeOnly } from '@/shared/components/preview/usePreviewColors';
 
 describe('thumbnail', () => {
@@ -273,12 +273,12 @@ describe('captures on a custom preview background', () => {
     vi.restoreAllMocks();
   });
 
-  function registerRenderer(): boolean[] {
+  function registerRenderer(invalidate?: () => void): boolean[] {
     const renderedInTheme: boolean[] = [];
     const renderer = {
       render: vi.fn(() => renderedInTheme.push(isPreviewCaptureThemeOnly())),
     } as unknown as WebGLRenderer;
-    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
+    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45), invalidate);
     return renderedInTheme;
   }
 
@@ -328,7 +328,6 @@ describe('captures on a custom preview background', () => {
         seen.push(renderer.localClippingEnabled || aid.visible ? 'cut' : 'whole')
       ),
     } as unknown as WebGLRenderer;
-    markModelCut(renderer, true);
     setPreviewContext(renderer, scene, new PerspectiveCamera(45));
 
     captureThumbnail();
@@ -351,16 +350,8 @@ describe('captures on a custom preview background', () => {
           throw new Error('context lost');
         }),
     } as unknown as WebGLRenderer;
-    markModelCut(renderer, true);
     setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
     expect(drawCurrentView(() => 'picture')).toBe('picture');
-  });
-
-  it('draws once for a view that clips something else and has no cut', () => {
-    const renderer = { localClippingEnabled: true, render: vi.fn() } as unknown as WebGLRenderer;
-    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
-    drawCurrentView(() => 'picture');
-    expect(renderer.render).not.toHaveBeenCalled();
   });
 
   it('shows in each picture what it would show without the cut', () => {
@@ -377,7 +368,6 @@ describe('captures on a custom preview background', () => {
       localClippingEnabled: true,
       render: vi.fn(() => seen.push([pieces.visible, plateRow.visible])),
     } as unknown as WebGLRenderer;
-    markModelCut(renderer, true);
     setPreviewContext(renderer, scene, new PerspectiveCamera(45));
 
     drawCurrentView(() => null);
@@ -392,18 +382,26 @@ describe('captures on a custom preview background', () => {
     ]);
   });
 
-  it('takes the view on screen as it is while nothing is cut', () => {
+  it('draws the current view anew, for the screen also has the view cube on it', () => {
     const renderedInTheme = registerRenderer();
-    expect(drawCurrentView((canvas) => canvas)).toBe(mockCanvas);
-    expect(renderedInTheme).toEqual([]);
-  });
-
-  it('captures the current view as it is for the theme default', () => {
-    const renderedInTheme = registerRenderer();
+    const rendersAt: number[] = [];
+    drawCurrentView(() => rendersAt.push(renderedInTheme.length));
+    expect(rendersAt).toEqual([1]);
 
     expect(captureThumbnail()).toBe('data:image/webp;base64,mockThumb');
-    expect(renderedInTheme).toEqual([]);
+    expect(renderedInTheme).toHaveLength(4);
     expect(drawnInTheme).toEqual([false]);
+  });
+
+  it('has the view drawn in full again after every picture', () => {
+    const invalidate = vi.fn();
+    registerRenderer(invalidate);
+    captureThumbnail();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    drawCurrentView(() => null);
+    expect(invalidate).toHaveBeenCalledTimes(2);
+    drawViewAtPreset(DIMS, { x: 1, y: 0, z: 0 }, () => null);
+    expect(invalidate).toHaveBeenCalledTimes(3);
   });
 });
 

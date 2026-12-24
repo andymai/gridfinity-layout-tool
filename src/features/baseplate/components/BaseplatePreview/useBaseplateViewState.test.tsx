@@ -186,6 +186,24 @@ describe('useBaseplateViewState', () => {
     expect(result.current.activePreset).toBe('top');
   });
 
+  it('turns to what is clicked on the cube, and names only a preset', () => {
+    const { result, moveCamera } = renderView(cameraAt(0, -20, 600));
+    act(() => result.current.turnToCubeView([0, 1, 1]));
+    expect(moveCamera).toHaveBeenLastCalledWith([0, 1, 1]);
+    expect(result.current.activePreset).toBeNull();
+    act(() => result.current.turnToCubeView('top'));
+    expect(result.current.activePreset).toBe('top');
+  });
+
+  it('fits the whole plate from the same angle, cut or not', () => {
+    const { result, reframe, moveCamera } = renderView(cameraAt(0, -90, 60));
+    act(() => result.current.toggleCut());
+    act(() => result.current.fitView());
+    expect(reframe).toHaveBeenCalledExactlyOnceWith(true);
+    expect(moveCamera).not.toHaveBeenCalled();
+    expect(result.current.cutView.on).toBe(true);
+  });
+
   it('counts each tool as a baseplate tool', () => {
     const { result } = renderView(cameraAt(0, -20, 600));
     act(() => result.current.toggleCut());

@@ -5,6 +5,8 @@ import type { CameraPreset } from '@/shared/utils/cameraPresets';
 export interface PreviewKeyActions {
   readonly onCameraPreset: (preset: CameraPreset) => void;
   readonly onResetView: () => void;
+  /** Absent on a canvas with its own fit. */
+  readonly onFitView?: () => void;
   readonly onToggleWireframe: () => void;
   readonly onToggleXray: () => void;
   /** Absent on a canvas with no cut view. */
@@ -25,6 +27,7 @@ export function runPreviewKey(e: KeyboardEvent, actions: PreviewKeyActions): voi
   const preset = PRESETS.find((name) => PRESET_KEYS[name] === e.key);
   const byKey: Readonly<Record<string, (() => void) | undefined>> = {
     r: actions.onResetView,
+    [SHORTCUTS.FIT_VIEW]: actions.onFitView,
     w: actions.onToggleWireframe,
     [SHORTCUTS.TOGGLE_XRAY]: actions.onToggleXray,
     [SHORTCUTS.TOGGLE_CUT]: actions.onToggleCut,

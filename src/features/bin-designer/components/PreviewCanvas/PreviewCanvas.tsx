@@ -9,6 +9,7 @@
  */
 
 import { useRef, useCallback, useEffect, useMemo } from 'react';
+import type { PointerEvent } from 'react';
 import type { Group } from 'three';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
@@ -94,7 +95,9 @@ import {
 } from './previewCanvasCamera';
 import {
   binFramingBox,
+  itemFramingBox,
   previewFramingBox,
+  shownFramingBox,
   shownSize,
 } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
 import { useSceneHighlight } from '../../hooks/useSceneHighlight';
@@ -103,12 +106,19 @@ import { useCanvasViewState } from './useCanvasViewState';
 import { isCanvasOnTop, visibleCanvasView } from './canvasViews';
 import type { CanvasRole, CanvasViewCommands } from './canvasViews';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
+import { ORBIT_LIMITS } from '@/shared/utils/cameraPresets';
 import { PREVIEW_Z_OFFSET } from '../preview/LidMesh/lidAnchorZ';
 import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
 import { cutPanelPlace } from '@/shared/components/preview/cutView/cutPanelPlace';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
+import {
+  FitViewButton,
+  isOnViewCube,
+  useRoomForViewCube,
+  ViewCube,
+} from '@/shared/components/preview/ViewCube';
 import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { TouchHint, GeneratingIndicator } from './previewCanvasOverlays';
@@ -176,6 +186,7 @@ function DesignerKeyboard({
     [visible]
   );
   const onResetView = useCallback(() => visible().resetView(), [visible]);
+  const onFitView = useCallback(() => visible().fitView(), [visible]);
   const onToggleWireframe = useCallback(() => visible().toggleWireframe(), [visible]);
   const onToggleXray = useCallback(() => visible().toggleXray(), [visible]);
   const onToggleCut = useCallback(() => visible().toggleCut(), [visible]);
@@ -183,6 +194,7 @@ function DesignerKeyboard({
   useDesignerKeyboard({
     onCameraPreset,
     onResetView,
+    onFitView,
     onToggleWireframe,
     onToggleXray,
     onToggleCut,
@@ -265,16 +277,22 @@ function BinPreviewCanvas({
   const width = envelope?.width ?? params.width;
   const depth = envelope?.depth ?? params.depth;
   const height = params.height;
-  const framingBox = useMemo(() => previewFramingBox(params, width, depth), [params, width, depth]);
+  const framingBox = useMemo(
+    () => itemFramingBox(params, envelope, structure),
+    [params, envelope, structure]
+  );
   const framingTarget = useMemo<readonly [number, number, number]>(() => {
     const c = framingCenter(framingBox);
     return [c.x, c.y, c.z];
   }, [framingBox]);
-  const presetFramingBox = useMemo(() => previewFramingBox(params), [params]);
+  const presetFramingBox = useMemo(
+    () => (structure?.kind === 'importedMesh' ? framingBox : previewFramingBox(params)),
+    [framingBox, params, structure]
+  );
   const framedDistance = framingDistance(framingBox, CAMERA_FOV);
 
   // Smooth camera preset transitions
-  const { moveToView, heading } = usePresetTransition(
+  const moves = usePresetTransition(
     controlsRef,
     invalidateRef,
     params.width,
@@ -285,12 +303,21 @@ function BinPreviewCanvas({
     params.gridUnitMmY,
     presetFramingBox
   );
+  const modelRef = useRef<Group>(null);
+  const { gridUnitMm, gridUnitMmY, heightUnitMm } = params;
+  const shownBox = useCallback(() => {
+    const body = envelope
+      ? null
+      : binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
+    return modelRef.current ? shownFramingBox(modelRef.current, body) : undefined;
+  }, [envelope, width, depth, height, gridUnitMm, gridUnitMmY, heightUnitMm]);
 
   const {
     initialView,
     wireframe,
     xray,
     projection,
+    orbitTarget,
     activePreset,
     lidOffsetMm,
     setLidOffsetMm,
@@ -307,6 +334,8 @@ function BinPreviewCanvas({
     turnCutOff,
     closeCutPanel,
     setCameraPreset,
+    turnToCubeView,
+    fitView,
     resetView,
     showStartingView,
     toggleWireframe,
@@ -320,8 +349,9 @@ function BinPreviewCanvas({
     invalidateRef,
     stopFramingRef,
     framedDistance,
-    moveToView,
-    heading,
+    ...moves,
+    framingTarget,
+    shownBox,
   });
   const cameraInitialView = useMemo(
     () =>
@@ -334,15 +364,15 @@ function BinPreviewCanvas({
     () => ({
       setCameraPreset,
       resetView,
+      fitView,
       toggleWireframe,
       toggleXray,
       toggleCut,
       toggleProjection,
     }),
-    [setCameraPreset, resetView, toggleWireframe, toggleXray, toggleCut, toggleProjection]
+    [setCameraPreset, resetView, fitView, toggleWireframe, toggleXray, toggleCut, toggleProjection]
   );
 
-  const modelRef = useRef<Group>(null);
   const cutBody = useMemo((): CutBox => {
     const size = shownSize(params, envelope, structure);
     const { min, max } = binFramingBox(
@@ -485,16 +515,28 @@ function BinPreviewCanvas({
 
   // Responsive state for touch optimizations
   const { isDesktop, isMobile, isTouchDevice } = useResponsive();
+  const [previewRef, roomForCube] = useRoomForViewCube(isMobile);
+  const showViewCube = !hideChrome && roomForCube;
   const cutPanelShown = !hideChrome && !!cut && cutView.panelOpen;
   const panelPlace = cutPanelPlace(isMobile, [showLidSlider, showFeetSlider, showRestSlider]);
 
   // Double-tap to reset view (touch only). The hook ignores multi-touch
   // gestures so pinch-to-zoom never misfires as a double-tap.
+  const isPressOnCube = useCallback(
+    (e: PointerEvent) =>
+      showViewCube &&
+      isOnViewCube({ x: e.clientX, y: e.clientY }, e.currentTarget.getBoundingClientRect()),
+    [showViewCube]
+  );
   const {
     onPointerDown: onDoubleTapPointerDown,
     onPointerUp: onDoubleTapPointerUp,
     onPointerCancel: onDoubleTapPointerCancel,
-  } = useDoubleTapReset({ onDoubleTap: showStartingView, disabled: isDesktop });
+  } = useDoubleTapReset({
+    onDoubleTap: showStartingView,
+    disabled: isDesktop,
+    ignores: isPressOnCube,
+  });
 
   // A Manifold pre-draft can land while the exact worker's WASM is still
   // loading (cold start) — show it rather than the skeleton; the overlay below
@@ -514,6 +556,7 @@ function BinPreviewCanvas({
 
   return (
     <div
+      ref={previewRef}
       className={`@container relative h-full w-full touch-manipulation ${
         toolActive ? '[&_canvas]:cursor-crosshair' : ''
       }`}
@@ -577,13 +620,9 @@ function BinPreviewCanvas({
               <CameraRig
                 projection={projection}
                 initialPosition={[100, -100, 80]}
-                target={framingTarget}
-                // The default 2000mm far plane sits INSIDE the framing
-                // distance for the largest bins (a 16x16x50 frames at
-                // ~2040mm), clipping the rear half and the target itself.
-                // 1.6x the ideal distance clears the far side of the bounding
-                // sphere (ideal ≈ 2.4x the radius at this fov).
-                far={Math.max(2000, 1.6 * framedDistance)}
+                target={orbitTarget}
+                // Past the far side of the bin from as far away as the controls let it be.
+                far={Math.max(2000, 4 * framedDistance)}
               />
               {!isPreview && <PreviewContextSync />}
               <WebGLContextLossGuard />
@@ -799,6 +838,7 @@ function BinPreviewCanvas({
                   modelRef={modelRef}
                   cut={cut?.plane ?? null}
                   inPieces={showSplitPieces}
+                  viewCube={showViewCube}
                   arrangement={[
                     ...[lidOffsetMm, feetOffsetMm, restOffsetMm],
                     piecesApart && splitPieceMeshes.length,
@@ -806,19 +846,20 @@ function BinPreviewCanvas({
                 />
               )}
 
+              {showViewCube && <ViewCube onView={turnToCubeView} />}
+
               {/* Orbit controls - Z-up with polar limits, pan disabled on mobile */}
               <OrbitControls
                 ref={controlsRef}
                 makeDefault
-                target={framingTarget}
+                target={orbitTarget}
                 enableDamping
                 dampingFactor={0.12}
                 rotateSpeed={isTouchDevice ? 1.0 : 0.8}
                 zoomSpeed={isTouchDevice ? 1.2 : 1.0}
                 minDistance={20}
-                maxDistance={800}
-                maxPolarAngle={Math.PI * 0.85}
-                minPolarAngle={Math.PI * 0.05}
+                maxDistance={Math.max(800, 3 * framedDistance)}
+                {...ORBIT_LIMITS}
                 enablePan={isDesktop}
                 onStart={handleOrbitStart}
               />
@@ -890,6 +931,14 @@ function BinPreviewCanvas({
                 {...(isTouchDevice ? {} : { shortcut: SHORTCUTS.TOGGLE_CUT.toUpperCase() })}
               />
             </div>
+          )}
+
+          {showViewCube && (
+            <FitViewButton
+              onFit={fitView}
+              showKey={!isTouchDevice}
+              className="absolute bottom-2 right-2 z-10"
+            />
           )}
 
           {/* Control buttons */}

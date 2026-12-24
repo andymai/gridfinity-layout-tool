@@ -10,16 +10,18 @@
 import { useRef, useCallback, useEffect, useMemo } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import { Vector3, Spherical, OrthographicCamera } from 'three';
-import type { Camera } from 'three';
+import type { Box3, Camera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import {
   distanceToOrthoZoom,
   orthoZoomTo,
   orthoZoomToDistance,
+  viewDistance,
 } from '@/shared/utils/cameraProjection';
 import { CAMERA_PRESETS, sphereFramingDistance, viewDirection } from '@/shared/utils/cameraPresets';
 import type { CameraDirection, CameraView } from '@/shared/utils/cameraPresets';
 import { easeOutCubic } from '@/shared/utils/easing';
+import { shortWay, turntableAngles, turntableOffset } from '@/shared/utils/turntable';
 import type { Projection } from '../preview';
 import type { CameraPose } from './canvasViews';
 import { binFramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
@@ -40,11 +42,16 @@ export const REFRAME_THRESHOLD = 0.1; // 10% change
 /** Perspective FOV (degrees) used for framing math — shared by CameraController and usePresetTransition */
 export const CAMERA_FOV = 45;
 
-export function framingDistance({ min, max }: FramingBox, fov: number): number {
+/** The most of the width that a framed bin takes in a narrow window. */
+const NARROW_FILL = 0.9;
+
+export function framingDistance({ min, max }: FramingBox, fov: number, aspect = 1): number {
   const halfW = (max[0] - min[0]) / 2;
   const halfD = (max[1] - min[1]) / 2;
   const halfH = (max[2] - min[2]) / 2;
-  return sphereFramingDistance(Math.hypot(halfW, halfD, halfH), fov);
+  const radius = Math.hypot(halfW, halfD, halfH);
+  const halfWidth = Math.atan(Math.tan((fov / 2) * (Math.PI / 180)) * aspect);
+  return Math.max(sphereFramingDistance(radius, fov), radius / Math.sin(halfWidth) / NARROW_FILL);
 }
 
 export function framingCenter({ min, max }: FramingBox): Vector3 {
@@ -174,7 +181,7 @@ export function CameraController({
   // lets us re-frame whenever the *active* camera changes — except across a
   // projection swap, which CameraRig already pose-copies.
   const framedCameraRef = useRef<Camera | null>(null);
-  const prevProjectionRef = useRef<Projection>(projection);
+  const framedProjectionRef = useRef<Projection>(projection);
 
   const fov = CAMERA_FOV;
   const box = useMemo(
@@ -188,9 +195,11 @@ export function CameraController({
   // Perspective animates position along the current direction; ortho animates
   // zoom toward the value that yields the same on-screen scale.
   useEffect(() => {
-    const projectionChanged = prevProjectionRef.current !== projection;
-    prevProjectionRef.current = projection;
+    const projectionChanged = framedProjectionRef.current !== projection;
     const cameraChanged = framedCameraRef.current !== camera;
+    // drei swaps the camera one render after the projection.
+    if (projectionChanged && !cameraChanged) return;
+    framedProjectionRef.current = projection;
 
     if (cameraChanged && projectionChanged) {
       // Projection toggle swapped the active camera; CameraRig copies the pose
@@ -323,14 +332,43 @@ export function CameraController({
   return null;
 }
 
+const eyeAngles = ({ object, target }: OrbitControlsType): Spherical =>
+  turntableAngles(...object.position.clone().sub(target).toArray());
+
+/** A parallel view shows its size by zoom, not by distance. */
+function zoomAsFrom(camera: Camera, distance: number): void {
+  if (!(camera instanceof OrthographicCamera)) return;
+  const height = camera.top - camera.bottom;
+  if (height > 0) setOrthoZoom(camera, distanceToOrthoZoom(distance, CAMERA_FOV, height));
+}
+
+function aspectOf({ domElement }: OrbitControlsType): number {
+  const { clientWidth = 0, clientHeight = 0 } = domElement ?? {};
+  return clientWidth > 0 && clientHeight > 0 ? clientWidth / clientHeight : 1;
+}
+
+/** What a view shows: the middle of it, and how far the camera stands from there. */
+interface Frame {
+  readonly center: Vector3;
+  readonly distance: number;
+}
+
+export interface CanvasMoves {
+  /** Turns to a view of the whole bin, or of all that is in `shown`. */
+  readonly moveToView: (view: CameraView, shown?: Box3) => void;
+  /** Turns around what the camera looks at, from as close by. */
+  readonly turnToView: (view: CameraView) => void;
+  /** Shows the whole bin from the same angle, or all that is in `shown`. */
+  readonly zoomToFit: (shown?: Box3) => void;
+  /** The direction of the view that a move ends with, while one is going on. */
+  readonly heading: () => CameraDirection | null;
+}
+
 /**
- * Manages smooth camera preset transitions using spherical coordinate interpolation.
+ * Manages smooth camera transitions, around the vertical axis like a turntable.
  *
- * Position animation works for both projections — for ortho, the "distance"
- * component is invisible but kept in sync so a later projection swap reads the
- * correct direction. Zoom is unaffected by presets.
- *
- * `heading` is the direction of the view that a move ends with, while one is going on.
+ * The distance is kept in sync for a parallel view too, where it is invisible, so a
+ * later projection swap reads the correct direction.
  */
 export function usePresetTransition(
   controlsRef: React.RefObject<OrbitControlsType | null>,
@@ -342,41 +380,30 @@ export function usePresetTransition(
   heightUnitMm: number,
   gridUnitMmY?: number,
   framingBox?: FramingBox
-): {
-  readonly moveToView: (view: CameraView) => void;
-  readonly heading: () => CameraDirection | null;
-} {
+): CanvasMoves {
   const animFrameRef = useRef<number | null>(null);
 
-  const endRef = useRef<CameraView>('isometric');
-
-  const heading = useCallback(
-    () => (animFrameRef.current === null ? null : viewDirection(endRef.current)),
+  const endRef = useRef<{ readonly view: CameraView; readonly frame: Frame } | null>(null);
+  const destination = useCallback(
+    () => (animFrameRef.current === null ? null : endRef.current),
     []
   );
 
-  const moveToView = useCallback(
-    (view: CameraView) => {
-      const controls = controlsRef.current;
-      if (!controls) return;
+  const heading = useCallback(() => {
+    const end = destination();
+    return end && viewDirection(end.view);
+  }, [destination]);
 
-      const box =
-        framingBox ?? binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
-      const binCenter = framingCenter(box);
-      const idealDistance = framingDistance(box, CAMERA_FOV);
-
-      const direction = new Vector3(...viewDirection(view)).normalize();
-      const targetPosition = direction.multiplyScalar(idealDistance).add(binCenter);
-
-      const startPosition = controls.object.position.clone();
-      const target = binCenter.clone();
-
-      // Convert to spherical for smooth arc interpolation
-      const startSpherical = new Spherical().setFromVector3(startPosition.clone().sub(target));
-      const targetSpherical = new Spherical().setFromVector3(targetPosition.clone().sub(target));
-
+  const move = useCallback(
+    (controls: OrbitControlsType, view: CameraView, frame: Frame) => {
+      const start = eyeAngles(controls);
+      // Where a parallel view stands does not show, and another projection can take over.
+      start.radius = viewDistance(controls, CAMERA_FOV);
+      const end = turntableAngles(...viewDirection(view));
+      const turn = shortWay(end.theta - start.theta);
+      const startTarget = controls.target.clone();
       const startTime = performance.now();
-      endRef.current = view;
+      endRef.current = { view, frame };
 
       if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
 
@@ -385,22 +412,21 @@ export function usePresetTransition(
         const progress = Math.min(elapsed / TRANSITION_DURATION, 1);
         // Ease-out cubic for natural deceleration
         const eased = easeOutCubic(progress);
-
-        // Interpolate in spherical coordinates for smooth arc
-        const currentSpherical = new Spherical(
-          startSpherical.radius + (targetSpherical.radius - startSpherical.radius) * eased,
-          startSpherical.phi + (targetSpherical.phi - startSpherical.phi) * eased,
-          startSpherical.theta + (targetSpherical.theta - startSpherical.theta) * eased
+        const eye = new Spherical(
+          start.radius + (frame.distance - start.radius) * eased,
+          start.phi + (end.phi - start.phi) * eased,
+          start.theta + turn * eased
         );
 
         // The other projection brings its own camera and controls, also on the way.
         const live = controlsRef.current;
         if (live) {
-          const { object: camera } = live;
-          camera.position.setFromSpherical(currentSpherical).add(target);
+          const { object: camera, target } = live;
+          target.lerpVectors(startTarget, frame.center, eased);
+          camera.position.copy(target).add(turntableOffset(eye));
           camera.up.set(0, 0, 1);
           camera.lookAt(target);
-          live.target.copy(target);
+          zoomAsFrom(camera, eye.radius);
           live.update();
           invalidateRef.current?.();
         }
@@ -414,17 +440,22 @@ export function usePresetTransition(
 
       animate();
     },
-    [
-      controlsRef,
-      invalidateRef,
-      width,
-      depth,
-      height,
-      gridUnitMm,
-      heightUnitMm,
-      gridUnitMmY,
-      framingBox,
-    ]
+    [controlsRef, invalidateRef]
+  );
+
+  const wholeFrame = useCallback(
+    (controls: OrbitControlsType, shown?: Box3): Frame => {
+      const box: FramingBox =
+        shown && !shown.isEmpty()
+          ? { min: shown.min.toArray(), max: shown.max.toArray() }
+          : (framingBox ??
+            binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY));
+      return {
+        center: framingCenter(box),
+        distance: framingDistance(box, CAMERA_FOV, aspectOf(controls)),
+      };
+    },
+    [width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY, framingBox]
   );
 
   useEffect(
@@ -434,5 +465,36 @@ export function usePresetTransition(
     []
   );
 
-  return { moveToView, heading };
+  const moveToView = useCallback(
+    (view: CameraView, shown?: Box3) => {
+      const controls = controlsRef.current;
+      if (controls) move(controls, view, wholeFrame(controls, shown));
+    },
+    [controlsRef, move, wholeFrame]
+  );
+
+  const turnToView = useCallback(
+    (view: CameraView) => {
+      const controls = controlsRef.current;
+      if (!controls) return;
+      const here = {
+        center: controls.target.clone(),
+        distance: viewDistance(controls, CAMERA_FOV),
+      };
+      move(controls, view, destination()?.frame ?? here);
+    },
+    [controlsRef, destination, move]
+  );
+
+  const zoomToFit = useCallback(
+    (shown?: Box3) => {
+      const controls = controlsRef.current;
+      if (!controls) return;
+      const [x, y, z] = controls.object.position.clone().sub(controls.target).toArray();
+      move(controls, destination()?.view ?? [x, y, z], wholeFrame(controls, shown));
+    },
+    [controlsRef, destination, move, wholeFrame]
+  );
+
+  return { moveToView, turnToView, zoomToFit, heading };
 }

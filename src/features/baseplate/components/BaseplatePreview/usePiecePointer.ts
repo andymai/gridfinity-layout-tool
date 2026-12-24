@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { isDrag } from '@/shared/components/preview/pointerTravel';
+import { endsDrag } from '@/shared/components/preview/pointerTravel';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 
 interface PointerHit {
@@ -46,9 +46,7 @@ export function usePiecePointer(label: string, pickable: boolean): PiecePointer 
       onClick: (e) => {
         e.stopPropagation();
         // The end of an orbit, or of a shift-drag that measured.
-        const { nativeEvent } = e;
-        const touch = 'pointerType' in nativeEvent && nativeEvent.pointerType === 'touch';
-        if (e.shiftKey || isDrag(e.delta, touch)) return;
+        if (e.shiftKey || endsDrag(e)) return;
         store().setSelectedPieceLabel(store().selectedPieceLabel === label ? null : label);
       },
     };

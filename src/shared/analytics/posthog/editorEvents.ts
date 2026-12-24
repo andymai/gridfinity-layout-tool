@@ -13,6 +13,8 @@ export type EditorSurface = 'designer' | 'baseplate';
 export type ViewTool =
   | 'camera_preset'
   | 'reset'
+  | 'fit_view'
+  | 'view_cube'
   | 'wireframe'
   | 'xray'
   | 'cut'

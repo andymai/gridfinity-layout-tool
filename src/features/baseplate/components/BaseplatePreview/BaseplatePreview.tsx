@@ -43,10 +43,12 @@ import {
   calculateIdealDistance,
   calculateMaxOrbitDistance,
   calculateStackIdealDistance,
+  wholePlateFrame,
 } from './cameraUtils';
 import { BaseplateMesh } from './BaseplateMesh';
 import { MarginMeshes } from './MarginMeshes';
 import { SceneLighting } from '@/shared/components/preview/SceneLighting';
+import { ORBIT_LIMITS } from '@/shared/utils/cameraPresets';
 import { CameraController } from './CameraController';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
@@ -54,6 +56,7 @@ import { cutPanelPlace, PREVIEW_SIDE } from '@/shared/components/preview/cutView
 import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
+import { FitViewButton, useRoomForViewCube, ViewCube } from '@/shared/components/preview/ViewCube';
 import { createMeasureStore } from '@/shared/components/preview/measure/measureStore';
 import { useEndPlateMeasure } from '../../hooks/useEndPlateMeasure';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
@@ -239,42 +242,22 @@ function BaseplatePreviewView({
       ),
     [width, depth, gridUnitMm, paddingLeft, paddingRight, paddingFront, paddingBack]
   );
+  const plateParams = useShownPlateParams();
+  const apart = isSplit && splitViewMode === 'exploded' ? pieces : NO_PIECES;
+  const cutBounds = useMemo(
+    () => (stackField ? stackCut(stackField) : plateCut(plateParams, apart)),
+    [apart, plateParams, stackField]
+  );
   const wholeFrame = useCallback<WholeFrame>(
-    (aspect) => ({
-      center: [0, 0, targetZ],
-      distance: stackField
-        ? calculateStackIdealDistance(
-            stackField.widthMm,
-            stackField.depthMm,
-            stackField.heightMm,
-            CAMERA_FOV,
-            aspect
-          )
-        : calculateIdealDistance(
-            width,
-            depth,
-            gridUnitMm,
-            paddingLeft,
-            paddingRight,
-            paddingFront,
-            paddingBack,
-            CAMERA_FOV,
-            aspect,
-            gridUnitMmY
-          ),
-    }),
-    [
-      stackField,
-      targetZ,
-      width,
-      depth,
-      gridUnitMm,
-      gridUnitMmY,
-      paddingLeft,
-      paddingRight,
-      paddingFront,
-      paddingBack,
-    ]
+    (aspect, eye) => {
+      if (!stackField) return wholePlateFrame(cutBounds.body, targetZ, CAMERA_FOV, aspect, eye);
+      const { widthMm, depthMm, heightMm } = stackField;
+      return {
+        center: [0, 0, targetZ],
+        distance: calculateStackIdealDistance(widthMm, depthMm, heightMm, CAMERA_FOV, aspect),
+      };
+    },
+    [cutBounds, stackField, targetZ]
   );
   const plateSize = (
     stackField
@@ -286,12 +269,6 @@ function BaseplatePreviewView({
   ).join(' ');
   const moves = useBaseplatePresetTransition(controlsRef, invalidateRef, wholeFrame);
 
-  const plateParams = useShownPlateParams();
-  const apart = isSplit && splitViewMode === 'exploded' ? pieces : NO_PIECES;
-  const cutBounds = useMemo(
-    () => (stackField ? stackCut(stackField) : plateCut(plateParams, apart)),
-    [apart, plateParams, stackField]
-  );
   const shownRef = useRef<ShownPlate | null>(null);
   const {
     activePreset,
@@ -308,6 +285,8 @@ function BaseplatePreviewView({
     turnCutOff,
     closeCutPanel,
     setCameraPreset,
+    turnToCubeView,
+    fitView,
     resetView,
     toggleProjection,
     toggleWireframe,
@@ -328,6 +307,7 @@ function BaseplatePreviewView({
     [splitViewMode, stackEnabled, separationMm, maxPrintHeightMm].join()
   );
   const onePanel = isMobile || viewportHeight < TWO_PANELS_MIN_HEIGHT_PX;
+  const [previewRef, showViewCube] = useRoomForViewCube(isMobile);
   const measureInPlaceOfCut = onePanel && measuring && cutView.on && cutView.panelOpen;
   const pressCutKey = useCallback(() => {
     if (onePanel && !cutView.on) measure.actions.setActive(false);
@@ -336,6 +316,7 @@ function BaseplatePreviewView({
   useBaseplateKeyboard({
     onCameraPreset: setCameraPreset,
     onResetView: resetView,
+    onFitView: fitView,
     onToggleWireframe: toggleWireframe,
     onToggleXray: toggleXray,
     onToggleCut: pressCutKey,
@@ -421,6 +402,7 @@ function BaseplatePreviewView({
 
   return (
     <div
+      ref={previewRef}
       className="relative h-full w-full touch-manipulation"
       role="group"
       aria-label={t('baseplate.title')}
@@ -494,6 +476,7 @@ function BaseplatePreviewView({
                   copies={(stackField?.towers ?? []).map((tower) => tower.copies).join()}
                   strideMm={stackField?.towers[0]?.strideMm ?? 0}
                   topCutMm={cutView.on ? topCutHeight(cutView.placement, cutBounds) : null}
+                  cutOpen={cutView.on}
                   reframe={reframe}
                 />
 
@@ -611,7 +594,10 @@ function BaseplatePreviewView({
                   modelRef={modelRef}
                   highlight={highlight}
                   cut={cut?.plane ?? null}
+                  viewCube={showViewCube}
                 />
+
+                {showViewCube && <ViewCube onView={turnToCubeView} />}
 
                 <OrbitControls
                   ref={controlsRef}
@@ -622,8 +608,7 @@ function BaseplatePreviewView({
                   rotateSpeed={0.8}
                   minDistance={20}
                   maxDistance={maxOrbitDistance}
-                  maxPolarAngle={Math.PI * 0.85}
-                  minPolarAngle={Math.PI * 0.05}
+                  {...ORBIT_LIMITS}
                   enablePan={isDesktop}
                   onStart={handleOrbitStart}
                   onEnd={handleOrbitEnd}
@@ -681,48 +666,58 @@ function BaseplatePreviewView({
       />
 
       {hasError && <BaseplatePreviewError wasmStatus={wasmStatus} />}
-      <MissingDetailNotice />
 
       {/* Bottom-center status chip. Pairs with the desaturated mesh tint so the
           two preview signals reinforce each other (geometry says "draft," chip
           spells out why). Suppressed when the canvas is blank — the initial
           skeleton already conveys "loading." */}
-      <div className="pointer-events-none absolute inset-x-2 bottom-4 z-20 flex flex-col items-center gap-2">
-        <PlateMeasureOverlay store={measure} />
-        {isGenerating && !showInitSkeleton && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="pointer-events-auto flex items-center gap-2.5 rounded-lg border border-stroke-subtle bg-surface-elevated/95 px-3 py-2 font-mono text-xs shadow-lg backdrop-blur-sm"
-          >
-            <svg
-              className="h-4 w-4 shrink-0 text-accent animate-spin"
-              viewBox="0 0 24 24"
-              fill="none"
+      {/* The bar is in the middle, or left of the view cube where there is no room beside it. */}
+      <div className="@container pointer-events-none absolute inset-x-2 bottom-4 z-20 grid grid-cols-[minmax(0,1fr)_auto_minmax(min-content,1fr)] gap-x-2">
+        <div className="col-start-2 flex flex-col items-center gap-2">
+          <MissingDetailNotice />
+          <PlateMeasureOverlay store={measure} />
+          {isGenerating && !showInitSkeleton && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="pointer-events-auto flex items-center gap-2.5 rounded-lg border border-stroke-subtle bg-surface-elevated/95 px-3 py-2 font-mono text-xs shadow-lg backdrop-blur-sm"
             >
-              <circle
-                className="opacity-20"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="3"
-              />
-              <path
-                className="opacity-80"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-              />
-            </svg>
-            <span className="text-content-secondary">
-              {overlayStatusText(isWasmLoading, splitProgress, dedupStats, hasDirectPreview, t)}
-              {elapsedSec !== null && elapsedSec >= 3 && (
-                <span className="ml-1.5 text-content-tertiary">
-                  {t('baseplate.elapsed', { seconds: elapsedSec })}
-                </span>
-              )}
-            </span>
-          </div>
+              <svg
+                className="h-4 w-4 shrink-0 text-accent animate-spin"
+                viewBox="0 0 24 24"
+                fill="none"
+              >
+                <circle
+                  className="opacity-20"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                />
+                <path
+                  className="opacity-80"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                />
+              </svg>
+              <span className="text-content-secondary">
+                {overlayStatusText(isWasmLoading, splitProgress, dedupStats, hasDirectPreview, t)}
+                {elapsedSec !== null && elapsedSec >= 3 && (
+                  <span className="ml-1.5 text-content-tertiary">
+                    {t('baseplate.elapsed', { seconds: elapsedSec })}
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
+        </div>
+        {showViewCube && showScene && (
+          <FitViewButton
+            onFit={fitView}
+            showKey={!isTouchDevice}
+            className="col-start-3 -mb-2 self-end justify-self-end"
+          />
         )}
       </div>
     </div>

@@ -6,6 +6,7 @@ function renderKeys() {
   const actions = {
     onCameraPreset: vi.fn(),
     onResetView: vi.fn(),
+    onFitView: vi.fn(),
     onToggleWireframe: vi.fn(),
     onToggleXray: vi.fn(),
     onToggleCut: vi.fn(),
@@ -29,6 +30,7 @@ describe('useBaseplateKeyboard', () => {
 
   it.each([
     ['r', 'onResetView'],
+    ['f', 'onFitView'],
     ['w', 'onToggleWireframe'],
     ['x', 'onToggleXray'],
     ['s', 'onToggleCut'],

@@ -89,6 +89,7 @@ function renderController() {
       copies=""
       strideMm={0}
       topCutMm={null}
+      cutOpen={false}
       reframe={vi.fn()}
     />
   );

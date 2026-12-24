@@ -27,7 +27,7 @@ import { cutOutline } from './cutOutline';
 import type { CutBox, CutPlaneEquation } from './cutPlacement';
 import { sideOfCut } from './cutPlacement';
 import type { ShownModel } from './shownModel';
-import { shownModel } from './shownModel';
+import { boxAround, shownModel } from './shownModel';
 import { isPartOfViewAid, VIEW_AID } from './viewAids';
 
 export interface CutColors {
@@ -307,7 +307,7 @@ export class CutRig {
 
   private copyModel(found: ShownModel): void {
     this.copies.clear();
-    this.box.makeEmpty();
+    boxAround(found.solids, this.box);
     const place = (copy: Mesh | LineSegments, source: Object3D, order: number): void => {
       copy.matrixAutoUpdate = false;
       copy.matrix.copy(source.matrixWorld);
@@ -317,10 +317,6 @@ export class CutRig {
     };
     for (const solid of found.solids) {
       const { geometry } = solid;
-      if (!geometry.boundingBox) geometry.computeBoundingBox();
-      if (geometry.boundingBox) {
-        this.box.union(geometry.boundingBox.clone().applyMatrix4(solid.matrixWorld));
-      }
       if (isClosedMesh(geometry)) {
         place(new Mesh(geometry, this.stencilBack), solid, STENCIL_ORDER);
         place(new Mesh(geometry, this.stencilFront), solid, STENCIL_ORDER);

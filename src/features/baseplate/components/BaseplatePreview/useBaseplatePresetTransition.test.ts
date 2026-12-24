@@ -3,8 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import type { CameraDirection } from '@/shared/utils/cameraPresets';
-import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
-import { viewDistance } from './cameraUtils';
+import { distanceToOrthoZoom, viewDistance } from '@/shared/utils/cameraProjection';
 import type { WholeFrame } from './useBaseplatePresetTransition';
 import { useBaseplatePresetTransition } from './useBaseplatePresetTransition';
 
@@ -46,7 +45,7 @@ function closeUp(camera: PerspectiveCamera | OrthographicCamera, whole = 600) {
   const view = () => {
     const { object, target } = controlsRef.current;
     const angle = object.position.clone().sub(target).normalize();
-    return { target: target.toArray(), angle, distance: viewDistance(controlsRef.current) };
+    return { target: target.toArray(), angle, distance: viewDistance(controlsRef.current, 45) };
   };
   return { ...result.current, controls, controlsRef, viewport, rerender, view };
 }
@@ -181,6 +180,29 @@ describe.each([
     expect(view().distance).toBeCloseTo(600);
   });
 
+  it('goes around the plate to its back, not over the top', () => {
+    const { moveCamera, controls, view } = closeUp(create());
+    controls.object.position.set(80, -140, 62.5);
+    const height = view().angle.z;
+    moveCamera([0, 1, 0.3]);
+    for (let ms = 0; ms < 700; ms += FRAME_MS) {
+      wait(FRAME_MS);
+      expect(view().angle.z).toBeLessThan(height + 0.05);
+    }
+    expect(view().angle.y).toBeGreaterThan(0.9);
+  });
+
+  it.each([-20, 20])('takes the short way to the back from %s mm beside it', (aside) => {
+    const { moveCamera, controls, view } = closeUp(create());
+    controls.object.position.set(80 + aside, 160, 42.5);
+    moveCamera([0, 1, 0]);
+    for (let i = 0; i < 80; i++) {
+      wait(FRAME_MS);
+      expect(view().angle.y).toBeGreaterThan(0.8);
+    }
+    expect(view().angle.y).toBeCloseTo(1);
+  });
+
   it('turns over the top without a stop', () => {
     const { moveCamera, controls, view } = closeUp(create());
     controls.object.position.set(80, 60 + 95, 2.5 + 30);
@@ -205,4 +227,26 @@ it('sizes a parallel view for the height that its camera has', () => {
   viewport.clientHeight = 300;
   wait(20);
   expect(camera.zoom).toBeCloseTo(distanceToOrthoZoom(600, 45, 600));
+});
+
+it('frames the plate for the way that it is turned at the end', () => {
+  const eyes: unknown[] = [];
+  const controls = {
+    object: perspective(),
+    target: new Vector3(),
+    domElement: { clientWidth: 600, clientHeight: 600 },
+    update: vi.fn(),
+  };
+  controls.object.position.set(300, 0, 100);
+  const controlsRef = { current: controls as unknown as OrbitControlsType };
+  const { result } = renderHook(() =>
+    useBaseplatePresetTransition(controlsRef, { current: null }, (_aspect, eye) => {
+      eyes.push(eye);
+      return { center: [0, 0, 0], distance: 300 };
+    })
+  );
+  result.current.reframe(true);
+  expect(eyes.at(-1)).toEqual([300, 0, 100]);
+  result.current.moveCamera('side');
+  expect(eyes.at(-1)).toEqual([1, 0, 0.3]);
 });

@@ -27,23 +27,30 @@ interface Shown {
   readonly height?: number;
   readonly stride?: number;
   readonly copies?: string;
+  /** How far padding on one side puts the middle of the plate off that of its grid. */
+  readonly aside?: number;
+  readonly cutOpen?: boolean;
 }
 
 /** What asks for a distance as large as its own size, in a square window. */
-function plate({ wide, deep = wide, height = 4, stride = 0, copies = '' }: Shown) {
-  const controls = { object: camera, target, update: () => {} } as unknown as OrbitControlsType;
+function plate(
+  { wide, deep = wide, height = 4, stride = 0, copies = '', aside = 0, cutOpen = false }: Shown,
+  orbit: object = { object: camera, target, update: () => {} }
+) {
+  const controls = orbit as OrbitControlsType;
   return (
     <CameraController
       controlsRef={{ current: controls }}
       invalidateRef={{ current: null }}
       whole={(aspect) => ({
-        center: [0, 0, height / 2],
+        center: [aside, 0, height / 2],
         distance: Math.max(wide / aspect, deep, stride * 2),
       })}
       plateSize={[wide, deep].join()}
       copies={copies}
       strideMm={stride}
       topCutMm={null}
+      cutOpen={cutOpen}
       reframe={reframe}
     />
   );
@@ -66,6 +73,42 @@ it('starts on the whole plate', () => {
   expect(target.toArray()).toEqual([0, 0, 2]);
   expect(camera.position.distanceTo(target)).toBeCloseTo(500);
   expect(reframe).not.toHaveBeenCalled();
+});
+
+it('looks straight at the middle once the controls of its own camera are there', () => {
+  const own = new Vector3();
+  const { rerender } = render(plate({ wide: 500 }, { object: {}, target, update: () => {} }));
+  camera = new PerspectiveCamera(45);
+  scene.camera = camera;
+  rerender(plate({ wide: 500, aside: 20 }, { object: camera, target: own, update: () => {} }));
+  expect(own.toArray()).toEqual([20, 0, 2]);
+  expect(camera.position.x).toBeCloseTo(20);
+  expect(reframe).not.toHaveBeenCalled();
+});
+
+describe('padding on another side', () => {
+  it('goes along with the middle of the plate and keeps the angle', () => {
+    const { rerender } = render(plate({ wide: 500, aside: 50 }));
+    camera.position.set(60, -300, 400);
+    const eye = camera.position.clone().sub(target);
+    rerender(plate({ wide: 500, aside: -50 }));
+    expect(target.toArray()).toEqual([-50, 0, 2]);
+    expect(camera.position.clone().sub(target).distanceTo(eye)).toBeCloseTo(0);
+    expect(reframe).not.toHaveBeenCalled();
+  });
+
+  it('stays at an open cut, which keeps its place on the grid', () => {
+    const { rerender } = render(plate({ wide: 500, aside: 50, cutOpen: true }));
+    rerender(plate({ wide: 500, aside: -50, cutOpen: true }));
+    expect(target.toArray()).toEqual([50, 0, 2]);
+  });
+
+  it('leaves a close-up at its place on the grid', () => {
+    const { rerender } = render(plate({ wide: 500, aside: 50 }));
+    look([10, 20, 2], 100);
+    rerender(plate({ wide: 500, aside: -50 }));
+    expect(target.toArray()).toEqual([10, 20, 2]);
+  });
 });
 
 describe('another size', () => {

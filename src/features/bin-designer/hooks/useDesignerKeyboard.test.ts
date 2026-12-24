@@ -5,6 +5,7 @@ import { useDesignerKeyboard } from './useDesignerKeyboard';
 describe('useDesignerKeyboard', () => {
   const onCameraPreset = vi.fn();
   const onResetView = vi.fn();
+  const onFitView = vi.fn();
   const onToggleWireframe = vi.fn();
   const onToggleXray = vi.fn();
   const onToggleCut = vi.fn();
@@ -21,6 +22,7 @@ describe('useDesignerKeyboard', () => {
       useDesignerKeyboard({
         onCameraPreset,
         onResetView,
+        onFitView,
         onToggleWireframe,
         onToggleXray,
         onToggleCut,
@@ -70,6 +72,13 @@ describe('useDesignerKeyboard', () => {
     renderKeyboardHook();
     pressKey('R');
     expect(onResetView).toHaveBeenCalledOnce();
+  });
+
+  it('maps F, in either case, to fit view', () => {
+    renderKeyboardHook();
+    pressKey('f');
+    pressKey('F');
+    expect(onFitView).toHaveBeenCalledTimes(2);
   });
 
   it('maps W key to wireframe toggle', () => {

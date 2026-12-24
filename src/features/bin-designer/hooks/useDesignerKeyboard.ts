@@ -1,6 +1,6 @@
 /**
  * Keyboard shortcuts for the bin designer preview.
- * Keys 1-4: Camera presets, R: Reset, W: Wireframe, X: X-ray, S: Cut view, P: Projection.
+ * Keys 1-4: Camera presets, R: Reset, F: Fit, W: Wireframe, X: X-ray, S: Cut view, P: Projection.
  */
 
 import { useEffect } from 'react';
@@ -22,6 +22,7 @@ interface UseDesignerKeyboardOptions extends PreviewKeyActions {
  * Supported shortcuts:
  * - Number keys 1–4: switch camera preset (front, side, top, isometric)
  * - R / r: reset the view
+ * - F / f: fit the model to the view
  * - W / w: toggle wireframe
  * - X / x: toggle X-ray
  * - S / s: toggle the cut view
@@ -32,6 +33,7 @@ interface UseDesignerKeyboardOptions extends PreviewKeyActions {
 export function useDesignerKeyboard({
   onCameraPreset,
   onResetView,
+  onFitView,
   onToggleWireframe,
   onToggleXray,
   onToggleCut,
@@ -74,6 +76,7 @@ export function useDesignerKeyboard({
       runPreviewKey(e, {
         onCameraPreset,
         onResetView,
+        onFitView,
         onToggleWireframe,
         onToggleXray,
         onToggleCut,
@@ -86,6 +89,7 @@ export function useDesignerKeyboard({
   }, [
     onCameraPreset,
     onResetView,
+    onFitView,
     onToggleWireframe,
     onToggleXray,
     onToggleCut,

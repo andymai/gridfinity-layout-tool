@@ -1,7 +1,6 @@
-import { OrthographicCamera } from 'three';
-import type { OrbitControls } from 'three-stdlib';
+import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
+import type { CameraDirection } from '@/shared/utils/cameraPresets';
 import { FRAME_FILL, sphereFramingDistance } from '@/shared/utils/cameraPresets';
-import { orthoZoomToDistance } from '@/shared/utils/cameraProjection';
 
 /** The perspective camera's vertical field of view, in degrees. */
 export const CAMERA_FOV = 45;
@@ -49,6 +48,53 @@ export function calculateIdealDistance(
   return Math.max(dForWidth, dForDepth);
 }
 
+/** How much of the window a plate may fill when it is not turned as it is framed from above. */
+const TURNED_FILL = 0.9;
+
+/**
+ * The distance from which a flat plate shows whole to `eye`. In perspective its near
+ * corners show larger, by how much nearer they are. It is 0 straight from above or
+ * below, where a view has no turn of its own.
+ */
+export function distanceToShowPlate(
+  widthMm: number,
+  depthMm: number,
+  eye: CameraDirection,
+  fov: number,
+  aspect: number
+): number {
+  const [x, y, z] = eye;
+  const length = Math.hypot(x, y, z);
+  const aside = Math.hypot(x, y);
+  if (aside === 0) return 0;
+  const upReach = Math.tan((fov / 2) * (Math.PI / 180)) * TURNED_FILL;
+  const distances = [1, -1].map((side) => {
+    const [cornerX, cornerY] = [widthMm / 2, (side * depthMm) / 2];
+    const across = Math.abs(cornerY * x - cornerX * y) / aside;
+    const away = Math.abs(cornerX * x + cornerY * y);
+    const up = (away * Math.abs(z)) / (aside * length);
+    return Math.max(across / (upReach * aspect), up / upReach) + away / length;
+  });
+  return Math.max(...distances);
+}
+
+/** What shows a whole flat plate, from above or to `eye`. Padding and gaps put its middle off the grid's. */
+export function wholePlateFrame(
+  { min, max }: CutBox,
+  centerZ: number,
+  fov: number,
+  aspect: number,
+  eye?: CameraDirection
+): { readonly center: CameraDirection; readonly distance: number } {
+  const [widthMm, depthMm] = [max[0] - min[0], max[1] - min[1]];
+  const fromAbove = calculateIdealDistance(widthMm, depthMm, 1, 0, 0, 0, 0, fov, aspect);
+  const turned = eye ? distanceToShowPlate(widthMm, depthMm, eye, fov, aspect) : 0;
+  return {
+    center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, centerZ],
+    distance: Math.max(fromAbove, turned),
+  };
+}
+
 /**
  * Ideal camera distance for a 3D stack-print tower layout using bounding-sphere
  * framing. Appropriate for 3D geometry (unlike the top-down plate framing above).
@@ -91,14 +137,4 @@ export const FAR_PLANE_FLOOR = 2000;
  */
 export function calculateFarPlane(maxOrbitDistance: number): number {
   return Math.max(FAR_PLANE_FLOOR, maxOrbitDistance * 1.5);
-}
-
-/** How far away the camera stands, or would to show as much as a parallel view does. */
-export function viewDistance({
-  object: camera,
-  target,
-}: Pick<OrbitControls, 'object' | 'target'>): number {
-  return camera instanceof OrthographicCamera
-    ? orthoZoomToDistance(camera.zoom, CAMERA_FOV, camera.top - camera.bottom)
-    : camera.position.distanceTo(target);
 }

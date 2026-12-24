@@ -26,6 +26,7 @@ import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
 import { mmPerPixel } from '@/shared/components/preview/cutView/cutRig';
 import { isDrag } from '@/shared/components/preview/pointerTravel';
+import { isOnViewCube } from '@/shared/components/preview/ViewCube';
 import { isTextEntryTarget } from '@/shared/utils/formControlTarget';
 import { measureBetween, type MeasurePoint, type Vec3 } from '../measure3d';
 import type { MeasureControl } from '../measureControl';
@@ -95,6 +96,8 @@ interface MeasureToolProps {
   readonly highlight: string;
   /** The plane that cuts the model on screen, so picks land on what shows. */
   readonly cut?: CutPlaneEquation | null;
+  /** The cube is in its corner, and clicks there are its own. */
+  readonly viewCube?: boolean;
 }
 
 export function MeasureTool({
@@ -102,6 +105,7 @@ export function MeasureTool({
   modelRef,
   highlight,
   cut = null,
+  viewCube = false,
 }: MeasureToolProps) {
   const t = useTranslation();
   const { format, symbol } = useMeasureUnit();
@@ -115,6 +119,7 @@ export function MeasureTool({
       const model = modelRef.current;
       if (!model) return null;
       const rect = gl.domElement.getBoundingClientRect();
+      if (viewCube && isOnViewCube(screen, rect)) return null;
       const ndc = new Vector2(
         ((screen.x - rect.left) / rect.width) * 2 - 1,
         -((screen.y - rect.top) / rect.height) * 2 + 1
@@ -122,7 +127,7 @@ export function MeasureTool({
       raycaster.setFromCamera(ndc, camera);
       return pickModel(model, raycaster.ray, cut);
     },
-    [camera, cut, gl, modelRef, raycaster]
+    [camera, cut, gl, modelRef, raycaster, viewCube]
   );
 
   /** Resolve a screen position to a snapped point on the model, or null. */

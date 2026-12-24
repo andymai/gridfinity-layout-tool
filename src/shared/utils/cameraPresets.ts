@@ -20,6 +20,12 @@ export function viewDirection(view: CameraView): CameraDirection {
   return typeof view === 'string' ? CAMERA_PRESETS[view] : view;
 }
 
+/** Right above or below its target a camera has no heading left. Both views stay this far off. */
+export const ORBIT_LIMITS = {
+  minPolarAngle: Math.PI * 0.05,
+  maxPolarAngle: Math.PI * 0.95,
+} as const;
+
 /** How much of the viewport a framed object fills. */
 export const FRAME_FILL = 0.65;
 

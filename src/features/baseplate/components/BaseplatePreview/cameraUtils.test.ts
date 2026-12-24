@@ -1,8 +1,15 @@
+import { OrthographicCamera, PerspectiveCamera, Spherical, Vector3 } from 'three';
+import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
+import { turntableOffset } from '@/shared/utils/turntable';
 import { describe, it, expect } from 'vitest';
+import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
+import type { CameraDirection } from '@/shared/utils/cameraPresets';
 import { FRAME_FILL } from '@/shared/utils/cameraPresets';
 
 const {
   calculateIdealDistance,
+  distanceToShowPlate,
+  wholePlateFrame,
   calculateStackIdealDistance,
   calculateMaxOrbitDistance,
   calculateFarPlane,
@@ -149,4 +156,71 @@ describe('cameraUtils', () => {
       expect(far).toBeGreaterThan(max + boundingRadius);
     });
   });
+});
+
+describe('distanceToShowPlate', () => {
+  const [WIDTH, DEPTH] = [840, 42];
+  const views = [0, 45, 90, 135, 180, 270].flatMap((turn) =>
+    [10, 55, 80].map((tilt) => [turn, tilt] as const)
+  );
+
+  it.each(views)(
+    'keeps a long plate in the window, turned %i and tilted %i degrees',
+    (turn, tilt) => {
+      const [theta, phi] = [turn, tilt].map((degrees) => (degrees * Math.PI) / 180);
+      const eye = turntableOffset(new Spherical(1, phi, theta));
+      const distance = distanceToShowPlate(WIDTH, DEPTH, eye.toArray(), 45, 2);
+      const parallel = new OrthographicCamera(-600, 600, 300, -300, -5000, 5000);
+      parallel.zoom = distanceToOrthoZoom(distance, 45, 600);
+      parallel.updateProjectionMatrix();
+      for (const camera of [new PerspectiveCamera(45, 2, 0.1, 9000), parallel]) {
+        camera.up.set(0, 0, 1);
+        camera.position.copy(eye).multiplyScalar(distance);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld();
+        for (const [x, y] of [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ]) {
+          const at = new Vector3((x * WIDTH) / 2, (y * DEPTH) / 2, 0).project(camera);
+          expect(Math.max(Math.abs(at.x), Math.abs(at.y))).toBeLessThanOrEqual(0.9001);
+        }
+      }
+    }
+  );
+
+  it('asks for nothing straight from above', () => {
+    expect(distanceToShowPlate(WIDTH, DEPTH, [0, 0, 1], 45, 2)).toBe(0);
+  });
+});
+
+describe('wholePlateFrame', () => {
+  const plates: [string, CutBox][] = [
+    ['a small plate with a wide edge on one side', { min: [-21, -21, 0], max: [121, 21, 5] }],
+    ['a long plate in five separated pieces', { min: [-210, -21, 0], max: [250, 21, 5] }],
+  ];
+  const eyes: [string, CameraDirection | undefined][] = [
+    ['above', undefined],
+    ['the front', [0, -1, 0.3]],
+    ['a corner', [1, -1, 0.8]],
+  ];
+
+  it.each(plates.flatMap(([plate, body]) => eyes.map((eye) => [plate, ...eye, body] as const)))(
+    'keeps %s in the window, seen from %s',
+    (_, __, eye, body) => {
+      const { center, distance } = wholePlateFrame(body, 2.5, 45, 1.5, eye);
+      const camera = new PerspectiveCamera(45, 1.5, 0.1, 9000);
+      camera.up.set(0, eye ? 0 : 1, eye ? 1 : 0);
+      const away = new Vector3(...(eye ?? [0, 0, 1])).setLength(distance);
+      camera.position.set(...center).add(away);
+      camera.lookAt(...center);
+      camera.updateMatrixWorld();
+      const seen = [body.min[0], body.max[0]].flatMap((x) =>
+        [body.min[1], body.max[1]].map((y) => new Vector3(x, y, 2.5).project(camera))
+      );
+      for (const { x, y } of seen) expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(0.95);
+    }
+  );
 });

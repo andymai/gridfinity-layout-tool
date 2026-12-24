@@ -8,7 +8,7 @@ import { usePreviewColors } from '../../usePreviewColors';
 import type { CutAxis, CutBox } from '../cutPlacement';
 import { CutRig, hitsOnKeptHalf, mmPerPixel } from '../cutRig';
 import type { ResolvedCut } from '../useCut';
-import { markModelCut, VIEW_AID } from '../viewAids';
+import { VIEW_AID } from '../viewAids';
 
 const HANDLE_ORDER = 12;
 const HANDLE_STEP_MM = 0.1;
@@ -48,7 +48,6 @@ export function CutView({ children, cut, modelRef, ...scene }: CutViewProps) {
 /** A clipped material draws whole while this is off, which is how a picture shows all of it. */
 function setClipping(renderer: WebGLRenderer, enabled: boolean): void {
   renderer.localClippingEnabled = enabled;
-  markModelCut(renderer, enabled);
 }
 
 /**

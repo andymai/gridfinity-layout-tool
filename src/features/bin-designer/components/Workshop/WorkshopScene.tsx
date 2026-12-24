@@ -4,6 +4,9 @@ import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import type { Group, Vector3 } from 'three';
 import { GradientBackground } from '@/shared/components/preview/GradientBackground';
 import { CameraRig, type Projection } from '@/shared/components/preview/CameraRig';
+import type { CanvasMoves } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
+import type { CameraDirection } from '@/shared/utils/cameraPresets';
+import { ORBIT_LIMITS } from '@/shared/utils/cameraPresets';
 import { SceneLighting } from '@/shared/components/preview/SceneLighting';
 import { FootprintGrid } from '@/shared/components/preview/FootprintGrid';
 import type { AssemblyStructure } from '@/shared/types/assembly';
@@ -34,6 +37,8 @@ interface WorkshopSceneProps {
   structure: AssemblyStructure;
   envelope: ItemEnvelope;
   projection?: Projection;
+  /** Where the controls of a new camera look. */
+  orbitTarget?: CameraDirection;
   /** performance.now() of the last armed click that hit nothing. */
   missFlashAt?: number;
   controlsRef?: RefObject<OrbitControlsType | null>;
@@ -47,14 +52,19 @@ interface WorkshopSceneProps {
   pickRef?: RefObject<((rect: MarqueeRect) => string[]) | null>;
   /** Filled with a zoom-to-selection trigger (used by the F key and the view bar). */
   frameRef?: RefObject<(() => void) | null>;
+  /** Shows a box from the same angle. */
+  zoomToFit?: CanvasMoves['zoomToFit'];
   /** Reports which part the pointer rests on (null over the base or mid-gesture). */
   onHoverPart?: (partId: string | null) => void;
 }
+
+const START_TARGET: CameraDirection = [0, 0, 15];
 
 export function WorkshopScene({
   structure,
   envelope,
   projection = 'perspective',
+  orbitTarget = START_TARGET,
   missFlashAt = 0,
   controlsRef,
   invalidateRef,
@@ -63,6 +73,7 @@ export function WorkshopScene({
   onGestureStart,
   pickRef,
   frameRef,
+  zoomToFit,
   onHoverPart,
 }: WorkshopSceneProps) {
   const extent = useMemo(() => baseExtentMm(envelope), [envelope]);
@@ -141,7 +152,7 @@ export function WorkshopScene({
       <CameraRig
         projection={projection}
         initialPosition={[cameraDistance * 0.55, -cameraDistance * 0.55, cameraDistance * 0.45]}
-        target={[0, 0, 15]}
+        target={orbitTarget}
         far={4000}
       />
       <GradientBackground />
@@ -303,10 +314,10 @@ export function WorkshopScene({
               baseD={d}
             />
           )}
-          {frameRef && (
+          {frameRef && zoomToFit && (
             <FrameSelectionBridge
               frameRef={frameRef}
-              controlsRef={controlsRef}
+              zoomToFit={zoomToFit}
               placements={interaction.placements}
               flatFrameRef={flatFrameRef}
               baseW={w}
@@ -325,8 +336,8 @@ export function WorkshopScene({
         dampingFactor={0.12}
         minDistance={30}
         maxDistance={1500}
-        maxPolarAngle={Math.PI * 0.85}
-        target={[0, 0, 15]}
+        maxPolarAngle={ORBIT_LIMITS.maxPolarAngle}
+        target={orbitTarget}
       />
     </>
   );

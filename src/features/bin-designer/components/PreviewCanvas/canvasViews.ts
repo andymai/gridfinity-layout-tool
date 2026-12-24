@@ -39,6 +39,7 @@ export interface CanvasView {
 export interface CanvasViewCommands {
   readonly setCameraPreset: (preset: CameraPreset) => void;
   readonly resetView: () => void;
+  readonly fitView: () => void;
   readonly toggleWireframe: () => void;
   readonly toggleXray: () => void;
   readonly toggleCut: () => void;

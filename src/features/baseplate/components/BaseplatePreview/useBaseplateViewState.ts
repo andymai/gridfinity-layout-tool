@@ -8,11 +8,12 @@ import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
-import type { CameraDirection, CameraPreset } from '@/shared/utils/cameraPresets';
+import type { CameraDirection, CameraPreset, CameraView } from '@/shared/utils/cameraPresets';
 import { sphereFramingDistance } from '@/shared/utils/cameraPresets';
+import { viewDistance } from '@/shared/utils/cameraProjection';
 import type { PlateCut } from '../../utils/plateCut';
 import { cutFocus, distanceToCut } from '../../utils/plateCut';
-import { CAMERA_FOV, viewDistance } from './cameraUtils';
+import { CAMERA_FOV } from './cameraUtils';
 import { shiftView } from './recenterView';
 import type { CameraMoves } from './useBaseplatePresetTransition';
 
@@ -74,7 +75,8 @@ export function useBaseplateViewState({
       const shown = shownRef.current;
       const reach = shown?.plate === plateCut ? shown.box : plateCut.body;
       return (
-        viewDistance(controls) <= sphereFramingDistance(cellMm, CAMERA_FOV) * closeUps &&
+        viewDistance(controls, CAMERA_FOV) <=
+          sphereFramingDistance(cellMm, CAMERA_FOV) * closeUps &&
         distanceToCut(controls.target.toArray(), placement, plateCut, reach) <= cellMm / 2
       );
     },
@@ -129,22 +131,37 @@ export function useBaseplateViewState({
     [heading, reframe]
   );
 
-  const setCameraPreset = useCallback(
-    (preset: CameraPreset) => {
-      trackViewToolUsed('baseplate', 'camera_preset');
-      setActivePreset(preset);
+  const showWhole = useCallback(
+    (view: CameraView) => {
+      setActivePreset(typeof view === 'string' ? view : null);
       closeUpRef.current = false;
-      moveCamera(preset);
+      moveCamera(view);
     },
     [moveCamera]
   );
+  const setCameraPreset = useCallback(
+    (preset: CameraPreset) => {
+      trackViewToolUsed('baseplate', 'camera_preset');
+      showWhole(preset);
+    },
+    [showWhole]
+  );
+  const turnToCubeView = useCallback(
+    (view: CameraView) => {
+      trackViewToolUsed('baseplate', 'view_cube');
+      showWhole(view);
+    },
+    [showWhole]
+  );
+  const fitView = useCallback(() => {
+    trackViewToolUsed('baseplate', 'fit_view');
+    reframeOnce(true);
+  }, [reframeOnce]);
   const resetView = useCallback(() => {
     trackViewToolUsed('baseplate', 'reset');
-    setActivePreset('top');
-    closeUpRef.current = false;
-    moveCamera('top');
+    showWhole('top');
     setCutView(NO_CUT);
-  }, [moveCamera, setCutView]);
+  }, [setCutView, showWhole]);
   const toggleProjection = useCallback(() => {
     trackViewToolUsed('baseplate', 'projection');
     if (controlsRef.current) setOrbitTarget(controlsRef.current.target.toArray());
@@ -170,6 +187,8 @@ export function useBaseplateViewState({
     reframe: reframeOnce,
     placeCut: placeCutInView,
     setCameraPreset,
+    turnToCubeView,
+    fitView,
     resetView,
     toggleProjection,
     toggleXray,

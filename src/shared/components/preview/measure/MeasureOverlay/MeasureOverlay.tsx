@@ -20,6 +20,9 @@ import type { MeasureControl, MeasureMode } from '../measureControl';
 
 const MODES: readonly MeasureMode[] = ['points', 'thickness'];
 
+/** In a narrow preview the text has a line of its own, under the buttons. */
+const TEXT_LINE = '@max-[600px]:order-last @max-[600px]:basis-full @max-[600px]:text-center';
+
 export function MeasureOverlay({
   measure: { active, mode, points, actions },
 }: {
@@ -47,7 +50,7 @@ export function MeasureOverlay({
           : t('binDesigner.measure.hintShift');
 
   return (
-    <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-accent/30 bg-surface-elevated/95 px-4 py-2 text-xs font-medium text-content shadow-lg backdrop-blur">
+    <div className="pointer-events-auto flex items-center justify-center gap-x-3 gap-y-1 rounded-3xl border @max-[600px]:flex-wrap border-accent/30 bg-surface-elevated/95 px-4 py-2 text-xs font-medium text-content shadow-lg backdrop-blur">
       <div
         role="group"
         aria-label={t('binDesigner.measure.mode')}
@@ -72,7 +75,7 @@ export function MeasureOverlay({
       </div>
 
       {span ? (
-        <span className="tabular-nums select-text" title={mmTitle(span.distance)}>
+        <span className={`tabular-nums select-text ${TEXT_LINE}`} title={mmTitle(span.distance)}>
           {mode === 'thickness'
             ? t('binDesigner.measure.thicknessValue', {
                 value: format(span.distance),
@@ -84,7 +87,7 @@ export function MeasureOverlay({
               })}
         </span>
       ) : (
-        <span className="text-content-tertiary">
+        <span className={`text-content-tertiary ${TEXT_LINE}`}>
           {mode === 'thickness'
             ? t('binDesigner.measure.hintThickness')
             : points.length === 1
@@ -96,7 +99,7 @@ export function MeasureOverlay({
 
       {span && mode === 'points' && (
         <span
-          className="hidden tabular-nums text-content-tertiary select-text sm:inline"
+          className={`hidden tabular-nums text-content-tertiary select-text sm:inline ${TEXT_LINE}`}
           title={mmTitle(span.dx, span.dy, span.dz)}
         >
           {t('binDesigner.measure.deltas', {

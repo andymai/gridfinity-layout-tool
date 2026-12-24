@@ -1,4 +1,5 @@
-import { Euler, Matrix4 } from 'three';
+import type { Object3D } from 'three';
+import { Box3, Euler, Matrix4, Vector3 } from 'three';
 import type { BinParams } from '@/features/bin-designer/types';
 import {
   LID_FIT_CLEARANCE,
@@ -8,6 +9,7 @@ import {
 import { lidHingePose } from '@/features/bin-designer/components/preview/LidMesh/lidAnchorZ';
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
 import { lidOuterFootprint } from '@/shared/utils/lidOuterFootprint';
+import { boxAround, shownModel } from '@/shared/components/preview/cutView/shownModel';
 import type { ItemEnvelope, ItemStructure } from '@/shared/types/item';
 
 type Point = readonly [number, number, number];
@@ -30,6 +32,15 @@ export function binFramingBox(
   const halfW = (width * gridUnitMm) / 2;
   const halfD = (depth * gridUnitMmY) / 2;
   return { min: [-halfW, -halfD, 0], max: [halfW, halfD, height * heightUnitMm] };
+}
+
+/**
+ * All that is on screen, and `body` too: a bin shows at its old size until the new one is
+ * built. Null for another kind of item, whose height the bin's params do not have.
+ */
+export function shownFramingBox(model: Object3D, body: FramingBox | null): Box3 {
+  const shown = boxAround(shownModel(model).solids);
+  return body ? shown.union(new Box3(new Vector3(...body.min), new Vector3(...body.max))) : shown;
 }
 
 type ShownSize = Pick<
@@ -115,4 +126,18 @@ export function previewFramingBox(
     }
   }
   return { min: [min[0], min[1], min[2]], max: [max[0], max[1], max[2]] };
+}
+
+/** An imported model is framed by its own size, and without the lid of the bin before it. */
+export function itemFramingBox(
+  params: BinParams,
+  envelope: ItemEnvelope | null,
+  structure: ItemStructure | null
+): FramingBox {
+  if (structure?.kind !== 'importedMesh') {
+    return previewFramingBox(params, envelope?.width, envelope?.depth);
+  }
+  const size = shownSize(params, envelope, structure);
+  const { width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY } = size;
+  return binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
 }
