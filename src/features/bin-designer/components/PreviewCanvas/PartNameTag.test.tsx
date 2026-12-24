@@ -5,8 +5,8 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { Cutout } from '@/features/bin-designer/types';
 import type { GenerationResult } from '@/features/bin-designer/types/generation';
+import type { NameTagHandle } from '@/shared/components/preview/parts/NameTag';
 import { resetAllStores } from '@/test/testUtils';
-import type { PartNameTagHandle } from './PartNameTag';
 import { PartNameTag } from './PartNameTag';
 
 /** Puts the mesh of the design on screen, as the worker does once it is done. */
@@ -25,7 +25,7 @@ const hover = (key: string | null): void =>
   act(() => useDesignerStore.getState().setHoveredPartKey(key));
 
 function show() {
-  const handle = createRef<PartNameTagHandle>();
+  const handle = createRef<NameTagHandle>();
   const { container } = render(<PartNameTag handle={handle} />);
   const tag = container.firstElementChild as HTMLElement;
   return { handle, tag };
@@ -92,17 +92,4 @@ it('follows a rename at once, and names a cutout until the bin is built without 
   expect(tag).toHaveTextContent('Cutters');
   act(() => useDesignerStore.setState((s) => ({ params: { ...s.params, cutouts: [] } })));
   expect(tag).toHaveTextContent('Pliers');
-});
-
-it('stays beside the pointer and inside the view', () => {
-  const { handle, tag } = show();
-  hover('wall:front');
-  Object.defineProperty(tag, 'offsetWidth', { value: 80 });
-  Object.defineProperty(tag, 'offsetHeight', { value: 24 });
-  const view = { left: 100, top: 50, width: 600, height: 400 } as DOMRect;
-  (tag.parentElement as HTMLElement).getBoundingClientRect = () => view;
-  handle.current?.moveTo(300, 200);
-  expect(tag.style.transform).toBe('translate(214px, 164px)');
-  handle.current?.moveTo(690, 445);
-  expect(tag.style.transform).toBe('translate(512px, 357px)');
 });

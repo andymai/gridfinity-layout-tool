@@ -7,8 +7,8 @@ import type * as Manifest from '@/features/bin-designer/settingsManifest';
 import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams, CompartmentConfig, Cutout } from '@/features/bin-designer/types';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
+import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
 import { resetAllStores } from '@/test/testUtils';
-import type { PartToolbarHandle } from './PartToolbar';
 import { PartToolbar } from './PartToolbar';
 
 const variant = vi.hoisted(() => ({
@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 
 const store = () => useDesignerStore.getState();
-const handle = createRef<PartToolbarHandle>();
+const handle = createRef<PartBarHandle>();
 const show = () => render(<PartToolbar handle={handle} />);
 /** With the frame that the view draws next, which gives the toolbar its place. */
 const select = (key: string): void => {
@@ -288,23 +288,6 @@ it('steps aside, and comes back in its place', () => {
   expect(store().ui.selectedPartKey).toBe('wall:front');
   rerender(<PartToolbar handle={handle} />);
   expect(bar()).toBeVisible();
-});
-
-it('stays off the view cube, which is not part of the page', () => {
-  const size = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
-  const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
-  const at = (viewCube: boolean): string | undefined => {
-    const { unmount } = render(<PartToolbar handle={handle} viewCube={viewCube} />);
-    select('wall:front');
-    act(() => handle.current?.moveTo({ left: 900, right: 980, top: 540, bottom: 580 }));
-    const { transform } = screen.getByRole('toolbar').style;
-    unmount();
-    return transform;
-  };
-  expect(at(false)).toBe('translate(940px, 528px)');
-  expect(at(true)).toBe('translate(940px, 452px)');
-  size.mockRestore();
-  height.mockRestore();
 });
 
 it('hands the part to Ask AI, where Ask AI is on', () => {

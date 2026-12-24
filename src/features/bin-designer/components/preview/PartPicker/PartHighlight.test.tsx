@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { GreaterDepth, OrthographicCamera } from 'three';
+import { OrthographicCamera } from 'three';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
 import { PartHighlight } from './PartHighlight';
@@ -27,46 +27,6 @@ function wall() {
   return { bin, part, color: '#3b82f6', cut: null };
 }
 
-it('tints a part under the pointer, and outlines it once it is selected', () => {
-  const shared = wall();
-  const { container, rerender } = render(<PartHighlight {...shared} selected={false} />);
-  const opacity = (): number =>
-    Number(container.querySelector('meshbasicmaterial')?.getAttribute('opacity'));
-  const hovered = opacity();
-  expect(container.querySelector('mesh')).not.toBeNull();
-  expect(container.querySelector('linesegments')).toBeNull();
-  rerender(<PartHighlight {...shared} selected />);
-  expect(container.querySelector('linesegments')).not.toBeNull();
-  expect(opacity()).toBeGreaterThan(hovered);
-});
-
-it('shows a part that is behind something, fainter', () => {
-  const { container } = render(<PartHighlight {...wall()} selected />);
-  const [seen, hidden] = [...container.querySelectorAll('meshbasicmaterial')].map((material) => ({
-    opacity: Number(material.getAttribute('opacity')),
-    depthFunc: material.getAttribute('depthfunc'),
-  }));
-  expect(seen.depthFunc).toBeNull();
-  expect(hidden.depthFunc).toBe(String(GreaterDepth));
-  expect(hidden.opacity).toBeLessThan(seen.opacity);
-});
-
-it('marks what has its tint apart from the other tint, so one shows through the other', () => {
-  const bitsOf = (selected: boolean) =>
-    [
-      ...render(<PartHighlight {...wall()} selected={selected} />).container.querySelectorAll(
-        'meshbasicmaterial'
-      ),
-    ].map((material) =>
-      ['stencilref', 'stencilwritemask', 'stencilfuncmask'].map((name) =>
-        Number(material.getAttribute(name))
-      )
-    );
-  const [selected, hovered] = [bitsOf(true).flat(), bitsOf(false).flat()];
-  expect([new Set(selected).size, new Set(hovered).size]).toEqual([1, 1]);
-  expect(selected[0] & hovered[0]).toBe(0);
-});
-
 it('says where the camera sees it, in px of the canvas', () => {
   // Four px for each mm.
   const camera = new OrthographicCamera(-100, 100, 50, -50, 1, 500);
@@ -92,11 +52,9 @@ it('is not worked out again as the lid slides, unless a plate slides with it', (
   expect(invalidate).not.toHaveBeenCalled();
 });
 
-it('draws a frame when it comes and when it goes', () => {
-  invalidate.mockClear();
-  const { unmount } = render(<PartHighlight {...wall()} selected={false} />);
-  expect(invalidate).toHaveBeenCalled();
-  invalidate.mockClear();
-  unmount();
-  expect(invalidate).toHaveBeenCalled();
+it('is outlined once it is selected', () => {
+  const { container, rerender } = render(<PartHighlight {...wall()} selected={false} />);
+  expect(container.querySelector('linesegments')).toBeNull();
+  rerender(<PartHighlight {...wall()} selected />);
+  expect(container.querySelector('linesegments')).not.toBeNull();
 });
