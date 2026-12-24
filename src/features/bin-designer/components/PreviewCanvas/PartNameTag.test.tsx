@@ -3,13 +3,21 @@ import { act, render } from '@testing-library/react';
 import { beforeEach, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import type { GenerationResult } from '@/features/bin-designer/types/generation';
 import { resetAllStores } from '@/test/testUtils';
 import type { PartNameTagHandle } from './PartNameTag';
 import { PartNameTag } from './PartNameTag';
 
+/** Puts the mesh of the design on screen, as the worker does once it is done. */
+function finishBuild(): void {
+  const mesh = { vertices: new Float32Array(9), indices: new Uint32Array(3) } as GenerationResult;
+  useDesignerStore.setState((s) => ({ generation: { ...s.generation, mesh } }));
+}
+
 beforeEach(() => {
   resetAllStores();
   useDesignerStore.setState(useDesignerStore.getInitialState());
+  finishBuild();
 });
 
 const hover = (key: string | null): void =>
@@ -38,6 +46,18 @@ it('numbers compartments in reading order, from the back', () => {
   const { tag } = show();
   hover('compartment:1');
   expect(tag).toHaveTextContent('Compartment 1');
+});
+
+it('keeps the names of the bin on screen until an edit is built', () => {
+  const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] };
+  useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, compartments } });
+  const { tag } = show();
+  hover('divider:y:1:0');
+  expect(tag).toHaveTextContent('Divider');
+  act(() => useDesignerStore.setState({ params: DEFAULT_BIN_PARAMS }));
+  expect(tag).toHaveTextContent('Divider');
+  act(finishBuild);
+  expect(tag).toHaveClass('invisible');
 });
 
 it('stays beside the pointer and inside the view', () => {

@@ -16,7 +16,8 @@ const mesh = {
 function wall() {
   const parts = binParts(DEFAULT_BIN_PARAMS);
   const part = parts.find(({ key }) => key === 'wall:front') ?? parts[0];
-  return { bin: { mesh, parts }, part, color: '#3b82f6', cut: null };
+  const { compartments } = DEFAULT_BIN_PARAMS;
+  return { bin: { mesh, parts, compartments }, part, color: '#3b82f6', cut: null };
 }
 
 it('tints a part under the pointer, and outlines it once it is selected', () => {

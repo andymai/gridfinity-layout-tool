@@ -239,15 +239,36 @@ it('shows the sizes of a selected compartment until it is let go', () => {
   expect(ui().pinnedCompartmentId).toBeNull();
 });
 
-it('keeps the sizes of a selected compartment when the grid behind it changes', () => {
-  const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] };
-  build({ ...DEFAULT_BIN_PARAMS, compartments });
-  show();
-  act(() => useDesignerStore.getState().setSelectedPartKey('compartment:0'));
-  const wider = { ...compartments, cols: 3, cells: [0, 1, 2] };
-  act(() => build({ ...DEFAULT_BIN_PARAMS, compartments: wider }));
-  const { params } = useDesignerStore.getState();
-  expect(livePin(ui(), params.compartments)).toBe(0);
+describe('a new grid of compartments', () => {
+  const grid = (cols: number, rows: number, cells: number[]): BinParams => ({
+    ...DEFAULT_BIN_PARAMS,
+    compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols, rows, cells },
+  });
+  const select = (key: string): void =>
+    act(() => useDesignerStore.getState().setSelectedPartKey(key));
+
+  it('lets go of a compartment or divider, whose name now means another one', () => {
+    build(grid(3, 1, [0, 1, 2]));
+    show();
+    select('compartment:1');
+    act(() => useDesignerStore.setState({ params: grid(3, 1, [0, 0, 1]) }));
+    expect([ui().selectedPartKey, ui().pinnedCompartmentId]).toEqual([null, null]);
+    select('divider:y:2:0');
+    act(() => useDesignerStore.setState({ params: grid(1, 3, [0, 0, 1]) }));
+    expect(ui().selectedPartKey).toBeNull();
+  });
+
+  it('keeps a wall, and a compartment through an edit that leaves the grid alone', () => {
+    build(grid(2, 1, [0, 1]));
+    show();
+    select('wall:front');
+    act(() => useDesignerStore.setState({ params: grid(3, 1, [0, 1, 2]) }));
+    expect(ui().selectedPartKey).toBe('wall:front');
+    select('compartment:1');
+    act(() => build({ ...grid(3, 1, [0, 1, 2]), height: 9 }));
+    expect(ui().selectedPartKey).toBe('compartment:1');
+    expect(livePin(ui(), useDesignerStore.getState().params.compartments)).toBe(1);
+  });
 });
 
 it('knows a tagged part on a bin whose colors split the faces it is drawn with', () => {
@@ -277,6 +298,17 @@ it('leaves a bin without a list of parts its compartment sizes', () => {
   build({ ...DEFAULT_BIN_PARAMS, base, slant: { angleDeg: 15, side: 'back' } });
   const { queryByTestId } = show();
   expect(queryByTestId('sizes')).not.toBeNull();
+});
+
+it('waits for the build that is running when a tool gives the pointer back', () => {
+  act(() => {
+    useDesignerStore.getState().setParam('height', 9);
+    useDesignerStore.getState().setGenerationStatus('generating');
+  });
+  const { result } = renderHook(() => usePickableBin());
+  expect(result.current).toBeNull();
+  act(() => build(useDesignerStore.getState().params));
+  expect(result.current).not.toBeNull();
 });
 
 it('keeps the parts of the design that the mesh on screen was built from', () => {
