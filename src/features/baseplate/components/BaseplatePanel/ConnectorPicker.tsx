@@ -83,6 +83,9 @@ export function ConnectorPicker({
 }: ConnectorPickerProps) {
   const t = useTranslation();
   const groupRef = useRef<HTMLDivElement>(null);
+  const usable = OPTIONS.filter((o) => disabledOptions?.[o.value] === undefined);
+  /** The option that Tab reaches. A chosen one can be disabled since it was chosen. */
+  const reachable = usable.find((o) => o.value === value) ?? usable.at(0);
 
   // Radio keyboard model: arrows/Home/End move the selection and focus, matching
   // the design-system SegmentedControl. Disabled options are skipped. An option
@@ -151,12 +154,12 @@ export function ConnectorPicker({
                 type="button"
                 variant="ghost"
                 role="radio"
-                data-help-focus={selected ? '' : undefined}
+                data-help-focus={optionValue === reachable?.value ? '' : undefined}
                 aria-checked={selected}
                 aria-disabled={disabled}
                 disabled={disabled}
                 aria-label={t(titleKey)}
-                tabIndex={selected && !disabled ? 0 : -1}
+                tabIndex={optionValue === reachable?.value ? 0 : -1}
                 onClick={() => {
                   if (!selected && !disabled) onChange(optionValue);
                 }}
