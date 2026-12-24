@@ -89,6 +89,11 @@ describe('quiet chrome', () => {
     expect(drawing['--color-accent']).toBe(SCENE_HIGHLIGHT);
   });
 
+  it('rings a focused cell in two tones, so one shows on any bin color', () => {
+    const focus = tokens('shell/styles/themes.css', `${QUIET} [data-drawing] :focus-visible`);
+    expect(focus['--focus-ring']).toBe('#000000');
+  });
+
   it.each([
     { name: 'dark', selector: `${QUIET} [data-drawing]` },
     { name: 'light', selector: `${CASES[1].quiet} [data-drawing]` },

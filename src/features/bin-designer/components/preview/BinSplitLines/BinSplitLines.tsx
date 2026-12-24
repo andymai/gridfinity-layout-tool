@@ -31,7 +31,7 @@ const DASHED_LINE_SHARED = {
 } as const;
 
 export const BinSplitLines = memo(function BinSplitLines() {
-  const lineColor = useSceneHighlight();
+  const lineColor = useSceneHighlight('lip');
   const {
     width,
     depth,

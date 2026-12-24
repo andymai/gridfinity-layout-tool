@@ -23,6 +23,7 @@ import { UNMAGNIFIED, VertexMagnifier3D } from './VertexMagnifier3D';
 import { MarqueeBox3D } from './MarqueeBox3D';
 import { FalloffRing3D, TransformBox3D } from './PointEditOverlay3D';
 import { RENDER_ORDER } from './constants';
+import { usePathColor } from './highlight';
 
 interface PathEditOverlay3DProps {
   readonly cutout: Cutout;
@@ -60,11 +61,7 @@ interface PathEditOverlay3DProps {
   ) => void;
 }
 
-/** Figma-style handle colors: saturated blue border, white fill */
-const HANDLE_BORDER = new THREE.Color('#0d99ff');
 const HANDLE_FILL = new THREE.Color('#ffffff');
-const HANDLE_SELECTED_FILL = new THREE.Color('#0d99ff');
-const HANDLE_LINE_COLOR = new THREE.Color('#0d99ff');
 const Z = 0.05;
 
 // Handle sizes (screen pixels) — matches Figma/Illustrator proportions
@@ -280,6 +277,7 @@ function VertexHandle({
   isSelected,
   onPointerDown,
 }: VertexHandleProps) {
+  const pathColor = usePathColor();
   const [hovered, setHovered] = useState(false);
   const scale = hovered ? HOVER_SCALE : 1;
 
@@ -303,12 +301,12 @@ function VertexHandle({
     >
       {/* Blue border — Figma-style, always visible on any background */}
       <mesh geometry={outerGeo} renderOrder={OVERLAY_RENDER_ORDER + 1}>
-        <meshBasicMaterial color={HANDLE_BORDER} transparent opacity={1} depthTest={false} />
+        <meshBasicMaterial color={pathColor} transparent opacity={1} depthTest={false} />
       </mesh>
       {/* White fill, solid blue when selected */}
       <mesh geometry={innerGeo} renderOrder={OVERLAY_RENDER_ORDER + 2} position={[0, 0, 0.001]}>
         <meshBasicMaterial
-          color={isSelected ? HANDLE_SELECTED_FILL : HANDLE_FILL}
+          color={isSelected ? pathColor : HANDLE_FILL}
           transparent
           opacity={1}
           depthTest={false}
@@ -336,6 +334,7 @@ function HandleLine({
   innerRadius,
   onPointerDown,
 }: HandleLineProps) {
+  const pathColor = usePathColor();
   const [hovered, setHovered] = useState(false);
   const handleX = pointX + handleDx;
   const handleY = pointY + handleDy;
@@ -345,7 +344,7 @@ function HandleLine({
     const pts = [new THREE.Vector3(handleX, handleY, Z), new THREE.Vector3(pointX, pointY, Z)];
     const geo = new THREE.BufferGeometry().setFromPoints(pts);
     const mat = new THREE.LineBasicMaterial({
-      color: HANDLE_LINE_COLOR,
+      color: pathColor,
       transparent: true,
       opacity: 0.5,
       depthTest: false,
@@ -353,7 +352,7 @@ function HandleLine({
     const obj = new THREE.Line(geo, mat);
     obj.renderOrder = OVERLAY_RENDER_ORDER;
     return obj;
-  }, [pointX, pointY, handleX, handleY]);
+  }, [pointX, pointY, handleX, handleY, pathColor]);
 
   useEffect(() => {
     return () => {
@@ -394,9 +393,9 @@ function HandleLine({
         onPointerEnter={useCallback(() => setHovered(true), [])}
         onPointerLeave={useCallback(() => setHovered(false), [])}
       >
-        {/* Blue border */}
+        {/* Border */}
         <mesh geometry={outerGeo} renderOrder={OVERLAY_RENDER_ORDER + 1}>
-          <meshBasicMaterial color={HANDLE_BORDER} transparent opacity={1} depthTest={false} />
+          <meshBasicMaterial color={pathColor} transparent opacity={1} depthTest={false} />
         </mesh>
         {/* White fill */}
         <mesh geometry={innerGeo} renderOrder={OVERLAY_RENDER_ORDER + 2} position={[0, 0, 0.001]}>
@@ -413,13 +412,14 @@ interface SegmentHoverPreviewProps {
 }
 
 function SegmentHoverPreview({ path, hover, ghostRadius }: SegmentHoverPreviewProps) {
+  const pathColor = usePathColor();
   // Highlighted segment polyline
   const segLineObj = useMemo(() => {
     const segPts = flattenSegment(path, hover.segmentIndex);
     const vecs = segPts.map((p) => new THREE.Vector3(p.x, p.y, Z));
     const geo = new THREE.BufferGeometry().setFromPoints(vecs);
     const mat = new THREE.LineBasicMaterial({
-      color: HANDLE_BORDER,
+      color: pathColor,
       transparent: true,
       opacity: 0.8,
       depthTest: false,
@@ -427,7 +427,7 @@ function SegmentHoverPreview({ path, hover, ghostRadius }: SegmentHoverPreviewPr
     const obj = new THREE.Line(geo, mat);
     obj.renderOrder = OVERLAY_RENDER_ORDER - 1;
     return obj;
-  }, [path, hover.segmentIndex]);
+  }, [path, hover.segmentIndex, pathColor]);
 
   // Ghost dot geometry
   const ghostGeo = useMemo(
@@ -443,7 +443,7 @@ function SegmentHoverPreview({ path, hover, ghostRadius }: SegmentHoverPreviewPr
       {/* Ghost dot at insertion point */}
       <mesh position={[hover.x, hover.y, Z]} renderOrder={OVERLAY_RENDER_ORDER + 3}>
         <primitive object={ghostGeo} attach="geometry" />
-        <meshBasicMaterial color={HANDLE_BORDER} transparent opacity={0.5} depthTest={false} />
+        <meshBasicMaterial color={pathColor} transparent opacity={0.5} depthTest={false} />
       </mesh>
     </>
   );

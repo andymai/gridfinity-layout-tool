@@ -21,7 +21,7 @@ const GHOST_OPACITY = 0.85;
 const LINE_WIDTH = 2;
 
 export function GhostWireframe() {
-  const ghostColor = useSceneHighlight();
+  const ghostColor = useSceneHighlight('lip');
   const { width, depth, height, gridUnitMm, gridUnitMmY, heightUnitMm, generationStatus } =
     useDisplayedDesigner(
       useShallow((s) => ({

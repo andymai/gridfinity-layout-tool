@@ -5,7 +5,11 @@ import {
   savePreviewColor,
 } from '@/features/bin-designer/hooks/usePreviewColor';
 import { CATEGORY_COLOR_PALETTE, FILAMENT_PRESET_COLORS } from '@/core/constants';
-import { HIGHLIGHT, highlightFor, splitColorFor, useHighlight } from './highlight';
+import { HIGHLIGHT, highlightFor, pathColorFor, splitColorFor, useHighlight } from './highlight';
+
+const channels = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const distance = (a: string, b: string): number =>
+  Math.hypot(...channels(a).map((v, i) => v - channels(b)[i]));
 
 describe('the cutout board highlight', () => {
   afterEach(() => savePreviewColor(DEFAULT_PREVIEW_COLOR));
@@ -25,10 +29,6 @@ describe('the cutout board highlight', () => {
   });
 
   it('keeps a split line apart from the bin and from the selection', () => {
-    const channels = (hex: string): number[] =>
-      [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    const distance = (a: string, b: string): number =>
-      Math.hypot(...channels(a).map((v, i) => v - channels(b)[i]));
     for (const { color } of [...FILAMENT_PRESET_COLORS, ...CATEGORY_COLOR_PALETTE]) {
       const split = splitColorFor(color);
       expect(distance(split, color), color).toBeGreaterThan(90);
@@ -37,5 +37,17 @@ describe('the cutout board highlight', () => {
         color
       ).toBeGreaterThan(90);
     }
+  });
+
+  it('keeps path handles apart from the outline they sit on and from the bin', () => {
+    for (const { color } of [...FILAMENT_PRESET_COLORS, ...CATEGORY_COLOR_PALETTE]) {
+      const handle = `#${pathColorFor(color).getHexString()}`;
+      expect(distance(handle, color), color).toBeGreaterThan(90);
+      expect(
+        distance(handle, `#${highlightFor(color).accent.getHexString()}`),
+        color
+      ).toBeGreaterThan(90);
+    }
+    expect(pathColorFor('#d4d8dc')).toBe(pathColorFor('#d4d8dc'));
   });
 });
