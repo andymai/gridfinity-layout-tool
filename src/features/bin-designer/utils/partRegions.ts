@@ -30,7 +30,7 @@ import { hasSolidBody, planCutoutSocketsForParams } from '@/shared/utils/cutoutL
 import type { DividerRun } from '@/shared/utils/dividerRuns';
 import { dividerJogs, dividerRuns } from '@/shared/utils/dividerRuns';
 import { resolveSlant } from '@/shared/utils/slantPlan';
-import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
+import { getSlotFreeWalls, isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import {
   cutoutOpens,
@@ -184,8 +184,10 @@ export function binParts(params: BinParams): readonly BinPart[] {
   }
   if (params.scoop.enabled) addTagged('scoop', [[FeatureTag.SCOOP, [[overFloor]]]]);
   const { handles } = params;
-  const gripped =
-    SIDES.some((side) => handles[side].enabled) || (handles.interior && divided && !masked);
+  const free = isSlottedBody(params) ? getSlotFreeWalls(params) : null;
+  const holds = (side: BinSide): boolean =>
+    handles[side].enabled && !(side === 'back' && label.enabled) && free?.[side] !== false;
+  const gripped = SIDES.some(holds) || (handles.interior && divided && !masked);
   if (handles.enabled && gripped) addTagged('handle', [[FeatureTag.HANDLE, [[overFloor]]]]);
   if (!hollow) {
     const { sockets } = planCutoutSocketsForParams(params, innerW, innerD, wallHeight);
