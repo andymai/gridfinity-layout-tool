@@ -9,6 +9,7 @@ import { Matrix4, Plane, Vector3 } from 'three';
 import { creaseEdgesOf } from '@/shared/components/preview/creaseEdges';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
 import { shownModel } from '@/shared/components/preview/cutView/shownModel';
+import { isFadingOut } from '@/shared/components/preview/cutView/viewAids';
 import type { CutModelHit, MeasurePoint, Vec3 } from './measure3d';
 import {
   cutEdges,
@@ -50,6 +51,7 @@ export function pickModel(
     cut && new Plane(new Vector3(cut.normal.x, cut.normal.y, cut.normal.z), cut.constant);
   let nearest: ModelPick | null = null;
   for (const part of shownModel(model).solids) {
+    if (isFadingOut(part)) continue;
     part.updateWorldMatrix(true, false);
     const toPart = new Matrix4().copy(part.matrixWorld).invert();
     const partRay = ray.clone().applyMatrix4(toPart);

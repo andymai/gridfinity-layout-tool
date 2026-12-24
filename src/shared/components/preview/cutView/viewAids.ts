@@ -43,6 +43,13 @@ export function isInPictures(object: Object3D): boolean {
   return object.userData.inPictures === true;
 }
 
+/** `userData` for the model from before an edit while it fades out over the new one. */
+export const FADING_OUT = { fadingOut: true } as const;
+
+export function isFadingOut(object: Object3D): boolean {
+  return object.userData.fadingOut === true;
+}
+
 /** Visits the scene without its view aids. */
 export function traverseModel(object: Object3D, visit: (object: Object3D) => void): void {
   if (isViewAid(object)) return;

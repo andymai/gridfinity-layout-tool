@@ -11,6 +11,7 @@ import {
   desaturateColor,
 } from './materialProps';
 import { useMeshGeometry } from './useMeshGeometry';
+import { FADING_OUT } from '@/shared/components/preview/cutView/viewAids';
 import { easeOutCubic } from '@/shared/utils/easing';
 
 /** Duration of geometry crossfade in milliseconds. */
@@ -149,7 +150,7 @@ export function BaseplateMesh({
       {/* Fading-out old geometry during crossfade */}
       {fadeSnapshot && (
         <>
-          <mesh geometry={fadeSnapshot.oldGeo} position={[0, 0, 0.1]}>
+          <mesh geometry={fadeSnapshot.oldGeo} position={[0, 0, 0.1]} userData={FADING_OUT}>
             <meshStandardMaterial
               {...MESH_MATERIAL_PROPS}
               color={fadeSnapshot.oldColor}
