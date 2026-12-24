@@ -10,9 +10,9 @@ import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Rect } from '../handlers/pointEdits';
 import { cornerOf, type TransformHandle } from '../handlers/pointTransform';
-import { RENDER_ORDER, ACCENT_COLOR_HEX } from './constants';
+import { RENDER_ORDER } from './constants';
+import { useHighlight } from './highlight';
 
-const ACCENT = new THREE.Color(ACCENT_COLOR_HEX);
 const FILL = new THREE.Color('#ffffff');
 const Z = 0.06;
 const ORDER = RENDER_ORDER.HANDLES + 12;
@@ -27,12 +27,13 @@ const RING_SEGMENTS = 64;
 const CORNERS = ['nw', 'ne', 'sw', 'se'] as const;
 
 function useLine(points: readonly { x: number; y: number }[], opacity: number): THREE.Line {
+  const { accent } = useHighlight();
   const line = useMemo(() => {
     const geometry = new THREE.BufferGeometry().setFromPoints(
       points.map((p) => new THREE.Vector3(p.x, p.y, Z))
     );
     const material = new THREE.LineBasicMaterial({
-      color: ACCENT,
+      color: accent,
       transparent: true,
       opacity,
       depthTest: false,
@@ -40,7 +41,7 @@ function useLine(points: readonly { x: number; y: number }[], opacity: number): 
     const obj = new THREE.Line(geometry, material);
     obj.renderOrder = ORDER;
     return obj;
-  }, [points, opacity]);
+  }, [points, opacity, accent]);
   useEffect(
     () => () => {
       line.geometry.dispose();
@@ -132,6 +133,7 @@ interface GripProps {
 }
 
 function Grip({ x, y, onPointerDown, children }: GripProps) {
+  const { accent } = useHighlight();
   const [hovered, setHovered] = useState(false);
   const scale = hovered ? 1.25 : 1;
   return (
@@ -144,7 +146,7 @@ function Grip({ x, y, onPointerDown, children }: GripProps) {
       onPointerLeave={() => setHovered(false)}
     >
       {children}
-      <meshBasicMaterial color={hovered ? ACCENT : FILL} depthTest={false} transparent />
+      <meshBasicMaterial color={hovered ? accent : FILL} depthTest={false} transparent />
     </mesh>
   );
 }
@@ -167,6 +169,7 @@ const RING_STROKE_PX = 1.5;
  * way the point dots do.
  */
 export function FalloffRing3D({ x, y, radius, zoom, active }: FalloffRing3DProps) {
+  const { accent } = useHighlight();
   const half = RING_STROKE_PX / zoom / 2;
   const geometry = useMemo(
     () => new THREE.RingGeometry(Math.max(0, radius - half), radius + half, RING_SEGMENTS),
@@ -177,7 +180,7 @@ export function FalloffRing3D({ x, y, radius, zoom, active }: FalloffRing3DProps
     <group renderOrder={ORDER}>
       <mesh geometry={geometry} position={[x, y, Z]} renderOrder={ORDER}>
         <meshBasicMaterial
-          color={ACCENT}
+          color={accent}
           transparent
           opacity={active ? 0.9 : 0.45}
           depthTest={false}

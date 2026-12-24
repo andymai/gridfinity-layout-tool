@@ -14,15 +14,14 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { useGhostLineSegments } from '../useGhostLineSegments';
-import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/usePreviewColor';
 
-/** Ghost line color (matches selection ring yellow used in 2D grid editor) */
-const GHOST_COLOR = SCENE_HIGHLIGHT;
 const GHOST_OPACITY = 0.85;
 /** Line width in pixels */
 const LINE_WIDTH = 2;
 
 export function GhostWireframe() {
+  const ghostColor = useSceneHighlight();
   const { width, depth, height, gridUnitMm, gridUnitMmY, heightUnitMm, generationStatus } =
     useDisplayedDesigner(
       useShallow((s) => ({
@@ -142,7 +141,7 @@ export function GhostWireframe() {
   }, [shouldShow, outerW, outerD, totalH]);
 
   const lineSegments = useGhostLineSegments(geometry, {
-    color: GHOST_COLOR,
+    color: ghostColor,
     opacity: GHOST_OPACITY,
     lineWidth: LINE_WIDTH,
   });

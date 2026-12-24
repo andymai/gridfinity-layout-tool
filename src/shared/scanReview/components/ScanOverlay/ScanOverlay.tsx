@@ -93,6 +93,7 @@ export function ScanOverlay({
 
   return (
     <svg
+      data-drawing=""
       className="pointer-events-none absolute inset-0 h-full w-full"
       viewBox={`0 0 ${image.width} ${image.height}`}
       preserveAspectRatio="none"

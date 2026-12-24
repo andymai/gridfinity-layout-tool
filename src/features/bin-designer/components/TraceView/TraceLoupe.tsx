@@ -24,6 +24,7 @@ export function TraceLoupe({ url, image, at, scale, screen, canvas }: TraceLoupe
   return (
     <div
       aria-hidden="true"
+      data-drawing=""
       className="pointer-events-none absolute overflow-hidden rounded-lg border-2 border-accent bg-surface shadow-lg"
       style={{
         left,

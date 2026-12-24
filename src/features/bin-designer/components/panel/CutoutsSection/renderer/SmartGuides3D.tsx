@@ -12,6 +12,7 @@ import { useEffect, useMemo } from 'react';
 import { Html } from '@react-three/drei';
 import type { AlignmentGuide } from '../geometry';
 import { HTML_OVERLAY_Z_INDEX_RANGE } from './constants';
+import { useHighlight } from './highlight';
 import { disposeGuideLines, gapChips, smartGuideLines } from './smartGuideLines';
 
 interface SmartGuides3DProps {
@@ -22,9 +23,10 @@ interface SmartGuides3DProps {
 }
 
 export function SmartGuides3D({ guides, binWidth, binDepth, zoom }: SmartGuides3DProps) {
+  const { accent } = useHighlight();
   const lines = useMemo(
-    () => smartGuideLines(guides, binWidth, binDepth, zoom),
-    [guides, binWidth, binDepth, zoom]
+    () => smartGuideLines(guides, binWidth, binDepth, zoom, accent),
+    [guides, binWidth, binDepth, zoom, accent]
   );
   const chips = useMemo(() => gapChips(guides, zoom), [guides, zoom]);
 

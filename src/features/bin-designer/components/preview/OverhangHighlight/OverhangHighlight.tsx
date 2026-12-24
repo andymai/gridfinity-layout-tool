@@ -18,9 +18,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { computeOverhangHighlightBoxes } from './overhangHighlightGeometry';
-import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/usePreviewColor';
 
-const HIGHLIGHT_COLOR = SCENE_HIGHLIGHT;
 const HIGHLIGHT_OPACITY = 0.3;
 
 const ZERO_OVERHANG = { left: 0, right: 0, front: 0, back: 0 } as const;
@@ -60,16 +59,17 @@ export function OverhangHighlight() {
   // Y axis uses gridUnitMmY when set (non-square grid); equals X for square.
   const gridUnitMmYEff = gridUnitMmY ?? gridUnitMm;
 
+  const highlight = useSceneHighlight();
   const material = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(HIGHLIGHT_COLOR),
+        color: highlight,
         transparent: true,
         opacity: HIGHLIGHT_OPACITY,
         depthWrite: false,
         side: THREE.DoubleSide,
       }),
-    []
+    [highlight]
   );
 
   useEffect(() => () => material.dispose(), [material]);

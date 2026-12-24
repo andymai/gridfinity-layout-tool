@@ -16,6 +16,7 @@
 import { Fragment, useMemo } from 'react';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { drawingTone } from '@/features/bin-designer/hooks/usePreviewColor';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
 import {
   getCompartmentReadingOrder,
@@ -301,7 +302,7 @@ export function BentoCanvas({
       width={canvasWidth}
       height={canvasHeight}
       className="absolute inset-0"
-      data-drawing=""
+      data-drawing={drawingTone(previewColor)}
       role="application"
       aria-label={t('binDesigner.bento.canvasLabel', { cols, rows })}
       data-testid="bento-canvas"

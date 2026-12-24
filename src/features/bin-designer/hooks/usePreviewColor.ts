@@ -4,7 +4,7 @@
  * of a change through the storage event, which the tab that wrote it never gets.
  */
 
-import { relativeLuminance } from '@/shared/utils/color';
+import { isHighlightLost, relativeLuminance, sceneHighlight } from '@/shared/utils/color';
 import { useEffect, useState } from 'react';
 
 const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
@@ -55,6 +55,15 @@ export function usePreviewColor(): string {
   }, []);
 
   return color;
+}
+
+export function useSceneHighlight(): string {
+  return sceneHighlight(usePreviewColor());
+}
+
+/** `data-drawing` value for a 2D drawing filled with the preview color. */
+export function drawingTone(previewColor: string): '' | 'on-blue' {
+  return isHighlightLost(previewColor) ? 'on-blue' : '';
 }
 
 /** Convert hex color to HSL components. */

@@ -177,7 +177,7 @@ export function DesignImportView({ onImport, onCancel, onStlFile }: DesignImport
           variant="primary"
           onClick={handleImport}
           disabled={!validDesign}
-          className="flex-1 py-2.5 px-4 bg-accent hover:bg-accent/90 disabled:hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed text-on-dark rounded-lg transition-colors text-sm font-medium"
+          className="flex-1 py-2.5 px-4 bg-accent hover:bg-accent/90 disabled:hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed text-on-accent rounded-lg transition-colors text-sm font-medium"
         >
           {t('binDesigner.importAndLoad')}
         </Button>

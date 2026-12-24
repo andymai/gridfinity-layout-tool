@@ -6,7 +6,6 @@
  */
 
 import { useMemo, useState } from 'react';
-import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Cutout } from '@/features/bin-designer/types';
@@ -17,9 +16,9 @@ import {
   CORNER_HANDLE_SIZE,
   EDGE_HANDLE_WIDTH,
   EDGE_HANDLE_HEIGHT,
-  ACCENT_COLOR_HEX,
   HANDLE_HOVER_SCALE,
 } from './constants';
+import { useHighlight } from './highlight';
 
 interface CutoutHandles3DProps {
   readonly cutout: Cutout;
@@ -57,11 +56,9 @@ function getHandleDefs(width: number, depth: number): HandleDef[] {
   ];
 }
 
-const handleFillColor = new THREE.Color(ACCENT_COLOR_HEX);
-const handleBorderColor = new THREE.Color('#1d4ed8');
-
 export function CutoutHandles3D({ cutout, onResizeStart, zoom: nextZoom }: CutoutHandles3DProps) {
   const { camera } = useThree();
+  const { accent, handleBorder } = useHighlight();
   const zoom = nextZoom ?? camera.zoom;
   const [hoveredHandle, setHoveredHandle] = useState<ResizeHandle | null>(null);
 
@@ -126,12 +123,12 @@ export function CutoutHandles3D({ cutout, onResizeStart, zoom: nextZoom }: Cutou
               onPointerLeave={() => setHoveredHandle(null)}
             >
               <planeGeometry args={[worldWidth, worldHeight]} />
-              <meshBasicMaterial color={handleFillColor} depthTest={false} transparent />
+              <meshBasicMaterial color={accent} depthTest={false} transparent />
             </mesh>
             {/* Darker amber border behind */}
             <mesh renderOrder={RENDER_ORDER.HANDLES} position={[0, 0, -0.001]}>
               <planeGeometry args={[worldWidth + strokeWidth, worldHeight + strokeWidth]} />
-              <meshBasicMaterial color={handleBorderColor} depthTest={false} transparent />
+              <meshBasicMaterial color={handleBorder} depthTest={false} transparent />
             </mesh>
           </group>
         );

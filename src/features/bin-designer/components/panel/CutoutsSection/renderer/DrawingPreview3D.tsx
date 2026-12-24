@@ -11,7 +11,8 @@ import type { Cutout, CutoutShape } from '@/features/bin-designer/types';
 import { DEFAULT_KNIFE_SPEC, DEFAULT_POLYGON_SIDES } from '@/features/bin-designer/types';
 import { regularPolygonPoints, slotCornerRadius } from '@/shared/utils/cutoutPolygon';
 import { trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
-import { RENDER_ORDER, ACCENT_COLOR_HEX } from './constants';
+import { RENDER_ORDER } from './constants';
+import { useHighlight } from './highlight';
 import { knifeSlotOverlayLoops } from './knifeSlotOverlayGeometry';
 
 interface DrawingPreview3DProps {
@@ -23,8 +24,6 @@ interface DrawingPreview3DProps {
   /** Wall-aligned angle for a knife slot flicked into orientation (deg). */
   readonly rotation?: number;
 }
-
-const ACCENT_COLOR = new THREE.Color(ACCENT_COLOR_HEX);
 
 /** Build a closed outline as 2D points; the caller lifts to 3D and builds the fill shape. */
 function buildOutlinePoints2D(
@@ -99,6 +98,7 @@ export function DrawingPreview3D({
   shape,
   rotation = 0,
 }: DrawingPreview3DProps) {
+  const { accent } = useHighlight();
   const { lineObj, fillGeometry } = useMemo(() => {
     let pts2D = buildOutlinePoints2D(x, y, width, depth, shape);
 
@@ -121,7 +121,7 @@ export function DrawingPreview3D({
     const pts3D = pts2D.map((p) => new THREE.Vector3(p.x, p.y, 0.04));
     const lineGeometry = new THREE.BufferGeometry().setFromPoints(pts3D);
     const lineMaterial = new THREE.LineDashedMaterial({
-      color: ACCENT_COLOR,
+      color: accent,
       dashSize: 2,
       gapSize: 1,
       transparent: true,
@@ -138,7 +138,7 @@ export function DrawingPreview3D({
     const fill = new THREE.ShapeGeometry(new THREE.Shape(fillPts));
 
     return { lineObj: line, fillGeometry: fill };
-  }, [x, y, width, depth, shape, rotation]);
+  }, [x, y, width, depth, shape, rotation, accent]);
 
   // While aiming a knife slot, draw the handle it will let past the wall so the
   // flick shows a whole knife, not just a capsule. openEnd is 'end' at creation,
@@ -161,7 +161,7 @@ export function DrawingPreview3D({
     pts.push(pts[0].clone());
     const geo = new THREE.BufferGeometry().setFromPoints(pts);
     const mat = new THREE.LineBasicMaterial({
-      color: ACCENT_COLOR,
+      color: accent,
       transparent: true,
       opacity: 0.9,
       depthTest: false,
@@ -169,13 +169,13 @@ export function DrawingPreview3D({
     const obj = new THREE.Line(geo, mat);
     obj.renderOrder = RENDER_ORDER.DRAWING_PREVIEW;
     return obj;
-  }, [shape, x, y, width, depth, rotation]);
+  }, [shape, x, y, width, depth, rotation, accent]);
 
   return (
     <group renderOrder={RENDER_ORDER.DRAWING_PREVIEW}>
       <mesh geometry={fillGeometry} position={[0, 0, 0.03]}>
         <meshBasicMaterial
-          color={ACCENT_COLOR}
+          color={accent}
           transparent
           opacity={0.15}
           depthTest={false}

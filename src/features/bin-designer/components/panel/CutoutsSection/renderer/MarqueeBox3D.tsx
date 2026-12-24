@@ -6,7 +6,8 @@
 
 import { useMemo } from 'react';
 import * as THREE from 'three';
-import { RENDER_ORDER, ACCENT_COLOR_HEX } from './constants';
+import { RENDER_ORDER } from './constants';
+import { useHighlight } from './highlight';
 
 interface MarqueeBox3DProps {
   /** Marquee origin X in mm */
@@ -19,9 +20,8 @@ interface MarqueeBox3DProps {
   readonly depth: number;
 }
 
-const ACCENT_COLOR = new THREE.Color(ACCENT_COLOR_HEX);
-
 export function MarqueeBox3D({ x, y, width, depth }: MarqueeBox3DProps) {
+  const { accent } = useHighlight();
   // Normalize to positive dimensions
   const minX = Math.min(x, x + width);
   const minY = Math.min(y, y + depth);
@@ -39,7 +39,7 @@ export function MarqueeBox3D({ x, y, width, depth }: MarqueeBox3DProps) {
     ];
     const geometry = new THREE.BufferGeometry().setFromPoints(points);
     const material = new THREE.LineDashedMaterial({
-      color: ACCENT_COLOR,
+      color: accent,
       dashSize: 2,
       gapSize: 1,
       transparent: true,
@@ -50,14 +50,14 @@ export function MarqueeBox3D({ x, y, width, depth }: MarqueeBox3DProps) {
     line.computeLineDistances();
     line.renderOrder = RENDER_ORDER.MARQUEE;
     return line;
-  }, [minX, minY, w, d]);
+  }, [minX, minY, w, d, accent]);
 
   return (
     <group renderOrder={RENDER_ORDER.MARQUEE}>
       {/* Fill */}
       <mesh position={[minX + w / 2, minY + d / 2, 0.055]}>
         <planeGeometry args={[w, d]} />
-        <meshBasicMaterial color={ACCENT_COLOR} transparent opacity={0.1} depthTest={false} />
+        <meshBasicMaterial color={accent} transparent opacity={0.1} depthTest={false} />
       </mesh>
 
       {/* Dashed outline */}

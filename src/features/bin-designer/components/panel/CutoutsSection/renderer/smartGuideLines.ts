@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { AlignmentGuide, GapGuide, LineGuide } from '../geometry';
 import { SAME_MM } from '../equalGaps';
-import { RENDER_ORDER, ACCENT_COLOR_HEX } from './constants';
+import { RENDER_ORDER } from './constants';
+import { HIGHLIGHT } from './highlight';
 
-const ACCENT_COLOR = new THREE.Color(ACCENT_COLOR_HEX);
 const MARKER_SIZE_PX = 3;
 const MARKER_SEGMENTS = 8;
 const NEAR_DASH_PX = 4;
@@ -105,7 +105,8 @@ export function smartGuideLines(
   guides: readonly AlignmentGuide[],
   binWidth: number,
   binDepth: number,
-  zoom: number
+  zoom: number,
+  color: THREE.Color = HIGHLIGHT.accent
 ): THREE.LineSegments[] {
   const lines = guides.filter(isLine);
   const near = lines.filter((g) => g.state === 'near');
@@ -118,7 +119,7 @@ export function smartGuideLines(
     const line = new THREE.LineSegments(
       segmentsOf(near, binWidth, binDepth),
       new THREE.LineDashedMaterial({
-        color: ACCENT_COLOR,
+        color,
         dashSize: dash,
         gapSize: dash,
         transparent: true,
@@ -132,7 +133,7 @@ export function smartGuideLines(
   }
 
   if (aligned.length > 0 || gaps.length > 0) {
-    const material = new THREE.LineBasicMaterial({ color: ACCENT_COLOR, depthTest: false });
+    const material = new THREE.LineBasicMaterial({ color, depthTest: false });
     if (aligned.length > 0) {
       objects.push(
         new THREE.LineSegments(segmentsOf(aligned, binWidth, binDepth), material),
