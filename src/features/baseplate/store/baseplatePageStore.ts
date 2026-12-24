@@ -11,6 +11,8 @@ import { immer } from 'zustand/middleware/immer';
 import type { BaseplateTiling, DedupStats } from '../types/tiling';
 import type { ExportFileNameConfig, MarginPiece } from '@/shared/types/bin';
 import type { StoredBaseplateParams } from '@/core/types';
+import type { PlatePartKey, PlateZoneKey } from '../utils/plateParts';
+import { pieceKey, pieceLabelOf, zoneOf } from '../utils/plateParts';
 
 type GenerationStatus = 'idle' | 'generating' | 'complete' | 'error';
 type WasmStatus = 'unloaded' | 'loading' | 'ready' | 'error' | 'unsupported';
@@ -114,6 +116,9 @@ interface BaseplatePageState {
   hoveredPieceLabel: string | null;
   /** Currently selected (sticky) piece label */
   selectedPieceLabel: string | null;
+  /** The part under the pointer or selected, where that is not a piece. Use `hoveredPart` and `selectedPart`. */
+  hoveredZone: PlateZoneKey | null;
+  selectedZone: PlateZoneKey | null;
 
   /** Whether the export dialog is open */
   exportDialogOpen: boolean;
@@ -164,6 +169,8 @@ interface BaseplatePageState {
   setSplitProgress: (progress: { current: number; total: number } | null) => void;
   setHoveredPieceLabel: (label: string | null) => void;
   setSelectedPieceLabel: (label: string | null) => void;
+  setHoveredPart: (key: PlatePartKey | null) => void;
+  setSelectedPart: (key: PlatePartKey | null) => void;
   setExportDialogOpen: (open: boolean) => void;
   setExportFileNameConfig: (config: ExportFileNameConfig) => void;
   setSplitExport: (split: boolean) => void;
@@ -176,6 +183,32 @@ interface BaseplatePageState {
     lowProfile?: boolean | null
   ) => void;
   clearPreview: () => void;
+}
+
+type PickedPart = Pick<
+  BaseplatePageState,
+  'hoveredPieceLabel' | 'hoveredZone' | 'selectedPieceLabel' | 'selectedZone'
+>;
+
+export const hoveredPart = (state: PickedPart): PlatePartKey | null =>
+  state.hoveredPieceLabel === null ? state.hoveredZone : pieceKey(state.hoveredPieceLabel);
+export const selectedPart = (state: PickedPart): PlatePartKey | null =>
+  state.selectedPieceLabel === null ? state.selectedZone : pieceKey(state.selectedPieceLabel);
+
+const pieceOrZone = (
+  key: PlatePartKey | null
+): { readonly label: string | null; readonly zone: PlateZoneKey | null } => ({
+  label: key && pieceLabelOf(key),
+  zone: key && zoneOf(key),
+});
+
+const splitPieces = (tiling: BaseplateTiling | null) => (tiling?.isSplit ? tiling.pieces : []);
+
+/** A rebuild has the same pieces, mostly, so only a piece that is gone is let go. */
+function keepPicksOn(state: PickedPart, pieces: readonly { readonly label: string }[]): void {
+  const has = (label: string | null): boolean => pieces.some((piece) => piece.label === label);
+  if (!has(state.hoveredPieceLabel)) state.hoveredPieceLabel = null;
+  if (!has(state.selectedPieceLabel)) state.selectedPieceLabel = null;
 }
 
 export interface PreviewGridShift {
@@ -211,6 +244,8 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     dedupStats: null,
     hoveredPieceLabel: null,
     selectedPieceLabel: null,
+    hoveredZone: null,
+    selectedZone: null,
     exportDialogOpen: false,
     exportFileNameConfig: { style: 'descriptive', customName: '', format: 'stl' },
     splitExport: true,
@@ -263,8 +298,11 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
       set((state) => {
         // Cast needed: immer wraps readonly arrays in BaseplateTiling.pieces
         state.tiling = tiling as typeof state.tiling;
-        state.hoveredPieceLabel = null;
-        state.selectedPieceLabel = null;
+        keepPicksOn(state, splitPieces(tiling));
+        if (tiling?.isSplit) {
+          if (state.hoveredZone === 'grid') state.hoveredZone = null;
+          if (state.selectedZone === 'grid') state.selectedZone = null;
+        }
       });
     },
 
@@ -274,8 +312,8 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
         state.pieceMeshes = meshes as PieceMeshEntry[];
         if (meshes.length > 0) state.meshSource = state.buildSource;
         else if (!hasMesh(state)) state.meshSource = null;
-        state.hoveredPieceLabel = null;
-        state.selectedPieceLabel = null;
+        // Between two builds there can be no meshes for a moment.
+        keepPicksOn(state, meshes.length > 0 ? meshes : splitPieces(state.tiling));
       });
     },
 
@@ -307,12 +345,30 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     setHoveredPieceLabel: (label) => {
       set((state) => {
         state.hoveredPieceLabel = label;
+        state.hoveredZone = null;
       });
     },
 
     setSelectedPieceLabel: (label) => {
       set((state) => {
         state.selectedPieceLabel = label;
+        state.selectedZone = null;
+      });
+    },
+
+    setHoveredPart: (key) => {
+      const { label, zone } = pieceOrZone(key);
+      set((state) => {
+        state.hoveredPieceLabel = label;
+        state.hoveredZone = zone;
+      });
+    },
+
+    setSelectedPart: (key) => {
+      const { label, zone } = pieceOrZone(key);
+      set((state) => {
+        state.selectedPieceLabel = label;
+        state.selectedZone = zone;
       });
     },
 

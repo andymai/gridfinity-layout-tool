@@ -68,8 +68,8 @@ vi.mock('@/shared/hooks/useResponsive', () => ({
   useResponsive: () => mocks.responsive,
 }));
 
-vi.mock('@/core/store/layout', () => ({
-  useLayoutStore: (selector: (state: unknown) => unknown) => {
+vi.mock('@/core/store/layout', () => {
+  const useLayoutStore = (selector: (state: unknown) => unknown) => {
     const state = {
       layout: {
         drawer: { width: 4, depth: 6, outline: mocks.drawerOutline },
@@ -85,8 +85,9 @@ vi.mock('@/core/store/layout', () => ({
     };
     if (typeof selector === 'function') return selector(state);
     return state;
-  },
-}));
+  };
+  return { useLayoutStore: Object.assign(useLayoutStore, { subscribe: () => () => {} }) };
+});
 
 // Mock generation and export hooks
 vi.mock('../../hooks/useBaseplateGeneration', () => ({

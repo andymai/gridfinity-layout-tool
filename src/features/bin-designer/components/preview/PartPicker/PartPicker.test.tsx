@@ -9,6 +9,7 @@ import {
   Mesh,
   PerspectiveCamera,
   Raycaster,
+  Scene,
   Vector3,
 } from 'three';
 import { useSettingsStore } from '@/core/store/settings';
@@ -49,6 +50,7 @@ const scene = {
   size: { width: 800, height: 600 },
   invalidate: vi.fn(),
   raycaster: new Raycaster(),
+  scene: new Scene(),
 };
 vi.mock('@react-three/fiber', () => ({ useThree: () => scene, useFrame: () => {} }));
 vi.mock('../CompartmentPicker', () => ({ CompartmentPicker: () => <i data-testid="sizes" /> }));
@@ -188,7 +190,7 @@ describe('pointing at a part', () => {
   it('forgets it when the pointer leaves or turns the view, and as the canvas goes', () => {
     const { unmount } = show();
     pointer('pointermove', MIDDLE);
-    pointer('pointerleave', MIDDLE);
+    pointer('pointerout', MIDDLE);
     expect(ui().hoveredPartKey).toBeNull();
     pointer('pointermove', MIDDLE);
     pointer('pointerdown', MIDDLE);

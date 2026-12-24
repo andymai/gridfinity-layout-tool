@@ -27,6 +27,8 @@
 
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { HelpTargetMarker } from '@/shared/help/HelpTargetMarker';
+import { PLATE_CONTROL } from './plateControls';
 import type { FractionalEdge, SplitOverride } from '@/core/types';
 import { colToLetter } from '../../utils/splitPlanner';
 import {
@@ -114,7 +116,7 @@ export function SplitViewStrip({
   };
 
   return (
-    <div className="border-b border-stroke-subtle">
+    <HelpTargetMarker id={PLATE_CONTROL.pieces} className="border-b border-stroke-subtle">
       <div className="flex items-baseline justify-between gap-2 px-4 pt-3 pb-1">
         <span className="text-xs text-content-secondary">
           {/* A custom plan can merge the plate back down to a single piece, a
@@ -263,6 +265,7 @@ export function SplitViewStrip({
                     onPointerLeave={() => onHoverPiece(null)}
                     onClick={() => onSelectPiece(selectedPieceLabel === label ? null : label)}
                     aria-pressed={isSelected}
+                    data-help-focus={isSelected ? '' : undefined}
                     aria-label={
                       overage
                         ? t('baseplate.pieceLabelOverBed', { label })
@@ -337,6 +340,6 @@ export function SplitViewStrip({
           })}
         </div>
       )}
-    </div>
+    </HelpTargetMarker>
   );
 }

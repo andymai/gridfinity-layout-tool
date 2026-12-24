@@ -22,7 +22,11 @@ function measureOn() {
 beforeEach(() => store.setState(store.getInitialState()));
 
 const tiling = (isSplit: boolean, margins: number): BaseplateTiling =>
-  ({ isSplit, margins: Array.from({ length: margins }, () => ({})) }) as unknown as BaseplateTiling;
+  ({
+    isSplit,
+    pieces: [],
+    margins: Array.from({ length: margins }, () => ({})),
+  }) as unknown as BaseplateTiling;
 const setBody = (): void =>
   store.getState().setGenerationResult({
     vertices: new Float32Array(9),

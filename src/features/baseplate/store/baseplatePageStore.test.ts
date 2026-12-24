@@ -1,6 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { isPreviewShowing, setBaseplatePreview, useBaseplatePageStore } from './baseplatePageStore';
+import {
+  hoveredPart,
+  isPreviewShowing,
+  selectedPart,
+  setBaseplatePreview,
+  useBaseplatePageStore,
+} from './baseplatePageStore';
 import type { PieceMeshEntry } from './baseplatePageStore';
 import type { BaseplateTiling } from '../types/tiling';
 
@@ -14,6 +20,8 @@ describe('baseplatePageStore', () => {
       splitViewMode: 'assembled',
       hoveredPieceLabel: null,
       selectedPieceLabel: null,
+      hoveredZone: null,
+      selectedZone: null,
       keptFailure: null,
     });
   });
@@ -48,6 +56,56 @@ describe('baseplatePageStore', () => {
 
     it('starts with assembled split view mode', () => {
       expect(useBaseplatePageStore.getState().splitViewMode).toBe('assembled');
+    });
+  });
+
+  describe('the hovered and the selected part', () => {
+    const store = () => useBaseplatePageStore.getState();
+
+    it('is one part, a piece or not', () => {
+      store().setSelectedPart('padding:left');
+      expect(selectedPart(store())).toBe('padding:left');
+      store().setSelectedPieceLabel('A1');
+      expect(selectedPart(store())).toBe('piece:A1');
+      store().setSelectedPart('grid');
+      expect([selectedPart(store()), store().selectedPieceLabel]).toEqual(['grid', null]);
+      store().setSelectedPart(null);
+      expect(selectedPart(store())).toBeNull();
+    });
+
+    it('hovers in the same way', () => {
+      store().setHoveredPart('padding:back');
+      store().setHoveredPieceLabel('B2');
+      expect(hoveredPart(store())).toBe('piece:B2');
+      store().setHoveredPieceLabel(null);
+      expect(hoveredPart(store())).toBeNull();
+    });
+
+    it('stays through a rebuild, unless the part is gone', () => {
+      const split = (...labels: string[]) =>
+        ({
+          isSplit: true,
+          pieces: labels.map((label) => ({ label })),
+        }) as unknown as BaseplateTiling;
+      const meshes = (...labels: string[]) => labels.map((label) => ({ label }) as PieceMeshEntry);
+      store().setSelectedPart('grid');
+      store().setTiling(split('A1', 'B1'));
+      expect(selectedPart(store())).toBeNull();
+
+      store().setSelectedPart('padding:left');
+      store().setTiling(split('A1', 'B1'));
+      expect(selectedPart(store())).toBe('padding:left');
+
+      store().setSelectedPart('piece:B1');
+      store().setHoveredPart('piece:A1');
+      store().setTiling(split('A1', 'B1'));
+      store().setPieceMeshes([]);
+      store().setPieceMeshes(meshes('A1', 'B1'));
+      expect([hoveredPart(store()), selectedPart(store())]).toEqual(['piece:A1', 'piece:B1']);
+      store().setTiling(split('A1'));
+      expect([hoveredPart(store()), selectedPart(store())]).toEqual(['piece:A1', null]);
+      store().setTiling(null);
+      expect(hoveredPart(store())).toBeNull();
     });
   });
 
