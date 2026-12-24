@@ -11,12 +11,19 @@ import { resetAllStores } from '@/test/testUtils';
 import type { PartToolbarHandle } from './PartToolbar';
 import { PartToolbar } from './PartToolbar';
 
-const variant = vi.hoisted(() => ({ isVariant: false, parentId: 'p', parentName: 'Parent' }));
+const variant = vi.hoisted(() => ({
+  isVariant: false,
+  isLoading: false,
+  parentId: 'p',
+  parentName: 'Parent',
+}));
+const screenSize = vi.hoisted(() => ({ isDesktop: true }));
 const openParent = vi.hoisted(() => vi.fn());
 const jump = vi.hoisted(() => vi.fn<typeof Manifest.jumpToDesignerControl>());
 vi.mock('@/features/bin-designer/hooks/useVariantContext', () => ({
   useVariantContext: () => variant,
 }));
+vi.mock('@/shared/hooks/useResponsive', () => ({ useResponsive: () => screenSize }));
 vi.mock('@/features/bin-designer/utils/openParentDesign', () => ({ openParentDesign: openParent }));
 vi.mock('@/features/bin-designer/settingsManifest', async (original) => ({
   ...(await original<typeof Manifest>()),
@@ -35,6 +42,8 @@ beforeEach(() => {
   useDesignerStore.setState({ params: PARAMS });
   useAskAiEntry.setState({ ask: null });
   variant.isVariant = false;
+  variant.isLoading = false;
+  screenSize.isDesktop = true;
   jump.mockClear();
 });
 
@@ -100,13 +109,33 @@ describe('the settings of the part', () => {
   });
 
   it('are out of reach while a full-size editor has the place of the panel', () => {
-    act(() => useDesignerStore.setState((s) => ({ ui: { ...s.ui, cutoutEditorOpen: true } })));
+    openBoard('solid');
     show();
     select('wall:front');
     expect(jump).not.toHaveBeenCalled();
     expect(button('Edit')).toBeNull();
   });
+
+  it('are in reach where the editor is open but has no place on the page', () => {
+    openBoard('standard');
+    show();
+    select('wall:front');
+    expect(button('Edit')).toBeVisible();
+    act(() => store().setSelectedPartKey(null));
+    openBoard('solid');
+    screenSize.isDesktop = false;
+    select('wall:front');
+    expect(button('Edit')).toBeVisible();
+  });
 });
+
+const openBoard = (style: BinParams['style']): void =>
+  act(() =>
+    useDesignerStore.setState((s) => ({
+      params: { ...s.params, style },
+      ui: { ...s.ui, cutoutEditorOpen: true, cutoutTarget: 'bin' },
+    }))
+  );
 
 describe('Remove', () => {
   it('takes the part away, lets go of it and offers a way back', async () => {
@@ -129,6 +158,16 @@ describe('Remove', () => {
     expect(useToastStore.getState().toasts[0].message).toContain('The lid needs the stacking lip');
   });
 
+  it('says nothing of a sliding lid, which runs without the lip', () => {
+    act(() =>
+      store().setParam('lid', { ...PARAMS.lid, enabled: true, attachment: 'slide' as const })
+    );
+    show();
+    select('lip');
+    press('Remove');
+    expect(useToastStore.getState().toasts[0].message).toBe('Removed: Stacking lip');
+  });
+
   it('is not there for a wall', () => {
     show();
     select('wall:front');
@@ -143,7 +182,7 @@ it('hands the part to Ask AI, where Ask AI is on', () => {
   const ask = vi.fn();
   act(() => useAskAiEntry.setState({ ask }));
   press('Ask AI');
-  expect(ask).toHaveBeenCalledWith({ way: 'part', text: 'Left wall: ' });
+  expect(ask).toHaveBeenCalledWith({ way: 'part', about: 'Left wall' });
 });
 
 it('leads a linked variant to its parent, and offers no edits', () => {
@@ -154,4 +193,13 @@ it('leads a linked variant to its parent, and offers no edits', () => {
   expect(button('Remove')).toBeNull();
   press('Open parent');
   expect(openParent).toHaveBeenCalledWith('p');
+});
+
+it('offers no edits until it knows whether the design is a linked variant', () => {
+  variant.isLoading = true;
+  show();
+  select('scoop');
+  expect(bar()).toHaveAccessibleName('Finger scoop');
+  expect(button('Edit')).toBeNull();
+  expect(button('Remove')).toBeNull();
 });

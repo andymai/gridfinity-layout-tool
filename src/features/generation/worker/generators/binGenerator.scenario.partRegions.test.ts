@@ -30,6 +30,24 @@ function design(over: Partial<BinParams> = {}, grid?: Partial<CompartmentConfig>
   return { ...D, width: 3, depth: 2, height: 6, compartments, ...over };
 }
 
+const ALL_WALLS = { front: true, back: true, left: true, right: true };
+const SLOTTED_WALLS: Partial<BinParams> = {
+  label: { ...D.label, enabled: true },
+  wallLabelSlots: { enabled: true, sides: ALL_WALLS, everyCells: 1 },
+};
+/** A shadow board with a label plate beside its pocket, and label tabs left on from before. */
+const BOARD = design({
+  style: 'solid',
+  base: { ...D.base, solid: true },
+  label: { ...D.label, enabled: true },
+  cutouts: [
+    makeCutout({
+      ...{ id: 'a', shape: 'rectangle', width: 40, depth: 20, cutDepth: 10, x: 10, y: 30 },
+      ...{ label: 'Pliers', labelMode: 'socket' },
+    }),
+  ],
+});
+
 const GRID = { cols: 3, rows: 2, cells: [0, 1, 2, 0, 3, 4] };
 
 interface Bin {
@@ -233,6 +251,27 @@ describe('shaped parts', () => {
     expect(area(surfaceOf(bin, 'labelTab'))).toBeGreaterThan(500);
   });
 
+  it('tells label slots in the walls from label tabs', () => {
+    const bin = build(design(SLOTTED_WALLS, GRID));
+    // The back of the slot in the front wall, its window, and the shelf at the back.
+    expect(pick(bin, [0, -10, 60], [0, -38.5, 33])).toBe('labelSlot');
+    expect(pick(bin, [0, -200, 33], [0, 0, 33])).toBe('labelSlot');
+    expect(down(bin, 0, 30)).toBe('labelTab');
+    expect(area(surfaceOf(bin, 'labelSlot'))).toBeGreaterThan(500);
+    expect(area(surfaceOf(bin, 'labelTab'))).toBeGreaterThan(500);
+  });
+
+  it('leaves the label sockets of a shadow board to its cutouts', () => {
+    const bin = build(BOARD);
+    expect(bin.parts.some(({ kind }) => kind === 'labelTab')).toBe(false);
+    const pockets = build({
+      ...BOARD,
+      cutouts: BOARD.cutouts.map((cutout) => ({ ...cutout, labelMode: undefined })),
+    });
+    const [socketed, plain] = [bin, pockets].map((b) => area(surfaceOf(b, 'cutout')));
+    expect(socketed - plain).toBeGreaterThan(100);
+  });
+
   it('finds handles, wall cutouts and a pull tab by their faces', () => {
     const handles = build(design({ handles: { ...D.handles, enabled: true } }));
     expect(area(surfaceOf(handles, 'handle'))).toBeGreaterThan(5);
@@ -347,6 +386,9 @@ describe('every face belongs to exactly one part', () => {
       'scoops and label tabs',
       design({ scoop: { ...D.scoop, enabled: true }, label: { ...D.label, enabled: true } }, GRID),
     ],
+    ['label slots in every wall', design({ ...SLOTTED_WALLS, label: D.label })],
+    ['label slots and label tabs', design(SLOTTED_WALLS, GRID)],
+    ['a shadow board with label sockets', BOARD],
     ['walls with a chamfer', design({ overhang: taper('chamfer') }, TWO)],
     ['walls with a fillet', design({ overhang: taper('fillet') })],
     [

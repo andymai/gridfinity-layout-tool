@@ -3,6 +3,7 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { DESIGNER_SETTINGS } from '@/features/bin-designer/settingsManifest';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams } from '@/shared/types/bin';
+import { DEFAULT_WALL_LABEL_SLOTS, resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import { resetAllStores } from '@/test/testUtils';
 import { partControl, partRemoval } from './partActions';
 import type { BinPart } from './partRegions';
@@ -41,6 +42,7 @@ const EVERYTHING: BinParams = {
   scoop: { ...D.scoop, enabled: true },
   handles: { ...D.handles, enabled: true },
   walls: { ...D.walls, enabled: true },
+  wallLabelSlots: { ...DEFAULT_WALL_LABEL_SLOTS, enabled: true },
 };
 
 it('leads from each part to a section that the panel has', () => {
@@ -53,6 +55,7 @@ it('leads from each part to a section that the panel has', () => {
 describe('taking a part away', () => {
   it.each([
     ['labelTab', (p: BinParams) => p.label.enabled],
+    ['labelSlot', (p: BinParams) => resolveWallLabelSlots(p).enabled],
     ['scoop', (p: BinParams) => p.scoop.enabled],
     ['handle', (p: BinParams) => p.handles.enabled],
     ['wallCutout', (p: BinParams) => p.walls.enabled],
@@ -60,6 +63,12 @@ describe('taking a part away', () => {
   ])('turns off the %s and keeps its settings', (key, isOn) => {
     const left = remove(EVERYTHING, key);
     expect(left && isOn(left)).toBe(false);
+  });
+
+  it('takes the label slots and leaves the label tabs, and the other way round', () => {
+    expect(remove(EVERYTHING, 'labelSlot')?.label.enabled).toBe(true);
+    const left = remove(EVERYTHING, 'labelTab');
+    expect(left && resolveWallLabelSlots(left).enabled).toBe(true);
   });
 
   it('is not offered for a wall, the base, a compartment or drawn cutouts', () => {

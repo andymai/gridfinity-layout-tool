@@ -20,6 +20,16 @@ it('stays in the view beside a part that fills it or has left it', () => {
   expect(at(1100, 900, 1200, 950)).toEqual({ x: 792, y: 652 });
 });
 
+it('stays clear of what is at the bottom of the view', () => {
+  const place = { left: 100, top: 100, right: 300, bottom: 200 };
+  const phone = { width: 390, height: 330 };
+  const panel = { left: 8, right: 382, top: 230, bottom: 322 };
+  const corner = { left: 300, right: 382, top: 294, bottom: 322 };
+  expect(placeBeside(place, OWN, phone, [panel])).toEqual({ x: 95, y: 182 });
+  expect(placeBeside(place, { ...OWN, width: 260 }, phone, [corner])).toEqual({ x: 65, y: 246 });
+  expect(placeBeside(place, { ...OWN, width: 100 }, phone, [corner])).toEqual({ x: 145, y: 282 });
+});
+
 it('keeps to the bottom of a narrow view', () => {
   const place = { left: 100, top: 100, right: 300, bottom: 200 };
   expect(placeBeside(place, OWN, { width: 390, height: 330 })).toEqual({ x: 95, y: 282 });

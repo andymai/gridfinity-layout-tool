@@ -14,10 +14,10 @@ vi.mock('@react-three/fiber', () => ({
   },
 }));
 
-// One face of the front wall, from the middle of the bin outwards.
+// One face of the front wall, under the lip.
 const y = -41;
 const mesh = {
-  vertices: new Float32Array([-10, y, 8, 10, y, 8, 10, y, 18]),
+  vertices: new Float32Array([-10, y, 8, 10, y, 8, 10, y, 16]),
   indices: new Uint32Array([0, 1, 2]),
 };
 function wall() {
@@ -53,7 +53,7 @@ it('says where the camera sees it, in px of the canvas', () => {
   const [place] = onPlace.mock.calls[0];
   expect(place.left).toBeCloseTo(360);
   expect(place.right).toBeCloseTo(440);
-  expect(place.bottom - place.top).toBeCloseTo(40);
+  expect(place.bottom - place.top).toBeCloseTo(32);
 });
 
 it('draws a frame when it comes and when it goes', () => {
