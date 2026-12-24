@@ -1,7 +1,7 @@
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import type { BinParams } from '@/features/bin-designer/types';
 import { isMultiColorDesign } from '@/features/bin-designer/utils/multiColorDesign';
-import { usePreviewBackgroundSwatch } from '@/shared/components/preview/usePreviewBackgroundSwatch';
+import { useShownBackdrop } from '@/shared/components/preview/usePreviewBackgroundSwatch';
 import { sceneHighlight } from '@/shared/utils/sceneHighlight';
 import { usePreviewColor } from './usePreviewColor';
 
@@ -26,7 +26,7 @@ function paintedColors({ featureColors, cutouts, compartments }: BinParams): str
  */
 export function useSceneHighlight(): string {
   const previewColor = usePreviewColor();
-  const backdrop = usePreviewBackgroundSwatch();
+  const backdrop = useShownBackdrop();
   return useDisplayedDesigner(({ params }) =>
     // Slide trays, divider pieces and some lids keep the preview color even then.
     sceneHighlight(
