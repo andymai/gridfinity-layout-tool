@@ -240,48 +240,68 @@ describe('measuring on a cut', () => {
 
   it('measures straight across a wall, from the edge nearest the click', () => {
     const edges = cutEdges(trough, null, plane);
-    const probe = thicknessOnCut({ x: -8.5, y: 0, z: 8 }, edges, trough, null);
+    const probe = thicknessOnCut({ x: -8.5, y: 0, z: 8 }, edges, plane);
     expect(probe?.from.x).toBeCloseTo(-8);
     expect(probe?.to.x).toBeCloseTo(-10);
     expect(probe?.to.z).toBeCloseTo(8);
   });
 
-  it('measures one wall and not the diagonal in an inner corner', () => {
-    const outline = [
-      [0, 0],
-      [50, 0],
-      [50, 5],
-      [5, 5],
-      [5, 50],
-      [0, 50],
-    ];
-    const angle = new Float32Array(
-      outline.flatMap(([x, z], i) => {
-        const [nextX, nextZ] = outline[(i + 1) % outline.length];
-        const [a, b] = [
-          [x, -10, z],
-          [nextX, -10, nextZ],
-        ];
-        const [c, d] = [
-          [nextX, 10, nextZ],
-          [x, 10, z],
-        ];
-        return [...a, ...b, ...c, ...a, ...c, ...d];
-      })
-    );
-    const probe = thicknessOnCut(
-      { x: 4.9, y: 0, z: 4.8 },
-      cutEdges(angle, null, plane),
-      angle,
-      null
-    );
+  /** The edges of a shape drawn in x and z, on the cut. */
+  const outline = (...corners: readonly (readonly [number, number])[]): number[] =>
+    corners.flatMap(([x, z], i) => {
+      const [nextX, nextZ] = corners[(i + 1) % corners.length];
+      return [x, 0, z, nextX, 0, nextZ];
+    });
+  const thicknessAt = (x: number, z: number, edges: readonly number[]): number => {
+    const probe = thicknessOnCut({ x, y: 0, z }, edges, plane);
     if (!probe) throw new Error('no thickness');
-    const { from, to } = probe;
-    expect(Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z)).toBeCloseTo(5);
+    return measureBetween(probe.from, probe.to).distance;
+  };
+
+  it('measures one wall and not the diagonal in an inner corner', () => {
+    const angle = outline([0, 0], [50, 0], [50, 5], [5, 5], [5, 50], [0, 50]);
+    expect(thicknessAt(4.9, 4.8, angle)).toBeCloseTo(5);
+    expect(
+      thicknessAt(4.5, 2, outline([0, 0], [50, 0], [50, 3], [5, 3], [5, 50], [0, 50]))
+    ).toBeCloseTo(3);
+  });
+
+  it('measures from the tip of a hole straight to the wall it points at', () => {
+    const block = outline([0, 0], [40, 0], [40, 40], [0, 40]);
+    const hole = outline([5, 20], [15, 30], [25, 20], [15, 10]);
+    expect(thicknessAt(4.9, 20, [...block, ...hole])).toBeCloseTo(5);
+    expect(thicknessAt(3, 21, [...block, ...hole])).toBeCloseTo(5);
+  });
+
+  it('starts at the corner itself where the outer face leans away from it', () => {
+    const taper = outline(
+      [0, 5],
+      [5, 0],
+      [40, 0],
+      [40, 20],
+      [36, 20],
+      [36, 5.5],
+      [4, 5.5],
+      [4, 20],
+      [0, 20]
+    );
+    const probe = thicknessOnCut({ x: 3.8, y: 0, z: 4 }, taper, plane);
+    expect(probe?.from).toMatchObject({ x: 4, z: 5.5 });
+    expect(thicknessAt(3.8, 4, taper)).toBeCloseTo(4.5 / Math.SQRT2);
+  });
+
+  it('measures the wall behind a corner drawn as many short edges', () => {
+    const arc = Array.from({ length: 9 }, (_, i): [number, number] => {
+      const turn = Math.PI + (i / 8) * (Math.PI / 2);
+      return [8 + 3 * Math.cos(turn), 8 + 3 * Math.sin(turn)];
+    });
+    const rounded = outline([0, 0], [50, 0], [50, 5], ...arc.reverse(), [5, 50], [0, 50]);
+    expect(thicknessAt(4.9, 8.1, rounded)).toBeCloseTo(5);
+    expect(thicknessAt(5, 7.4, rounded)).toBeCloseTo(5.0577 / Math.cos(Math.PI / 32));
   });
 
   it('has no thickness for a click exactly on an edge', () => {
     const edges = cutEdges(trough, null, plane);
-    expect(thicknessOnCut({ x: -10, y: 0, z: 8 }, edges, trough, null)).toBeNull();
+    expect(thicknessOnCut({ x: -10, y: 0, z: 8 }, edges, plane)).toBeNull();
   });
 });

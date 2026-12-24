@@ -119,7 +119,7 @@ export function pickThickness({ part, hit, view, cut }: ModelPick): MeasureSpan 
   const { vertices, indices } = trianglesOf(part.geometry);
   const span =
     hit.onCut && cut
-      ? thicknessOnCut(hit.point, outlineOf(part.geometry, cut), vertices, indices)
+      ? thicknessOnCut(hit.point, outlineOf(part.geometry, cut), cut)
       : probeThickness(hit.point, hit.normal, view, vertices, indices);
   return span && { from: toScene(part, span.from), to: toScene(part, span.to) };
 }

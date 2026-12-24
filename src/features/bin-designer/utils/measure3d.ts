@@ -52,6 +52,9 @@ export interface TriangleHit {
 /** Rays that start exactly on a surface re-hit the triangle they left. */
 const RAY_EPSILON_MM = 1e-4;
 
+/** Edges of an outline that meet can end this far apart. */
+const OUTLINE_GAP_MM = 1e-3;
+
 /** Denominator below which a ray is treated as parallel to the triangle. */
 const PARALLEL_EPSILON = 1e-12;
 
@@ -68,11 +71,6 @@ export function nearestPointOnSegment3(p: Vec3, a: Vec3, b: Vec3): Vec3 {
   return pointBetween(a, b, t);
 }
 
-/** The same on the line through both ends, which goes on past them. */
-function nearestPointOnLine(p: Vec3, a: Vec3, b: Vec3): Vec3 {
-  return pointBetween(a, b, alongLine(p, a, b));
-}
-
 function alongLine(p: Vec3, a: Vec3, b: Vec3): number {
   const lenSq = distanceSq(a, b);
   if (lenSq === 0) return 0;
@@ -82,6 +80,22 @@ function alongLine(p: Vec3, a: Vec3, b: Vec3): number {
 
 function pointBetween(a: Vec3, b: Vec3, t: number): Vec3 {
   return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: a.z + t * (b.z - a.z) };
+}
+
+function between(a: Vec3, b: Vec3): Vec3 {
+  return { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
+}
+
+function dot(a: Vec3, b: Vec3): number {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+/** Null where the two are the same spot of an outline. */
+function directionTo(a: Vec3, b: Vec3): Vec3 | null {
+  const length = Math.sqrt(distanceSq(a, b));
+  if (length < OUTLINE_GAP_MM) return null;
+  const { x, y, z } = between(a, b);
+  return { x: x / length, y: y / length, z: z / length };
 }
 
 function distanceSq(a: Vec3, b: Vec3): number {
@@ -299,48 +313,115 @@ export function cutEdges(
   return mergeStraightRuns(sliceMesh(vertices, indices, plane));
 }
 
+interface Segment {
+  readonly a: Vec3;
+  readonly b: Vec3;
+}
+
 /**
- * Thickness of the material at a point on the cut, straight across from its nearest
- * edge. In an inner corner that is the end of two edges, and the thinner wall counts.
+ * Thickness of the material at a point on the cut, straight across from the nearest
+ * spot on its outline. In an inner corner that spot faces a whole wedge of
+ * directions, and the shortest way across counts.
  */
 export function thicknessOnCut(
   point: Vec3,
   edges: ArrayLike<number>,
-  vertices: ArrayLike<number> | null,
-  indices: ArrayLike<number> | null
+  plane: CutPlaneEquation
 ): { readonly from: MeasurePoint; readonly to: MeasurePoint } | null {
-  const lines: { readonly a: Vec3; readonly b: Vec3; readonly away: number }[] = [];
+  const outline: Segment[] = [];
   for (let i = 0; i + 5 < edges.length; i += 6) {
-    const a: Vec3 = { x: edges[i], y: edges[i + 1], z: edges[i + 2] };
-    const b: Vec3 = { x: edges[i + 3], y: edges[i + 4], z: edges[i + 5] };
-    lines.push({ a, b, away: Math.sqrt(distanceSq(point, nearestPointOnSegment3(point, a, b))) });
+    outline.push({
+      a: { x: edges[i], y: edges[i + 1], z: edges[i + 2] },
+      b: { x: edges[i + 3], y: edges[i + 4], z: edges[i + 5] },
+    });
   }
-  const nearest = lines.reduce((least, { away }) => Math.min(least, away), Infinity);
-  if (nearest < RAY_EPSILON_MM) return null;
+  const from = nearestSpot(point, outline);
+  const straight = from && directionTo(from, point);
+  if (!straight) return null;
 
-  let thinnest: { readonly from: Vec3; readonly to: Vec3 } | null = null;
-  for (const { a, b, away } of lines) {
-    if (away > nearest + RAY_EPSILON_MM) continue;
-    const from = nearestPointOnLine(point, a, b);
-    const depth = Math.sqrt(distanceSq(point, from));
-    if (depth < RAY_EPSILON_MM) continue;
-    const across: Vec3 = {
-      x: (point.x - from.x) / depth,
-      y: (point.y - from.y) / depth,
-      z: (point.z - from.z) / depth,
-    };
-    const far = raycastTriangles(point, across, vertices, indices, RAY_EPSILON_MM);
-    if (!far) continue;
-    if (!thinnest || distanceSq(from, far.point) < distanceSq(thinnest.from, thinnest.to)) {
-      thinnest = { from, to: far.point };
-    }
+  let thickness = Infinity;
+  let across = straight;
+  for (const way of [straight, ...waysFromCorner(from, outline)]) {
+    const distance = distanceAcross(from, way, outline, plane.normal);
+    if (distance >= thickness) continue;
+    thickness = distance;
+    across = way;
   }
-  return (
-    thinnest && {
-      from: { ...thinnest.from, kind: 'surface' },
-      to: { ...thinnest.to, kind: 'surface' },
-    }
-  );
+  if (thickness === Infinity) return null;
+  const to: Vec3 = {
+    x: from.x + across.x * thickness,
+    y: from.y + across.y * thickness,
+    z: from.z + across.z * thickness,
+  };
+  return { from: { ...from, kind: 'surface' }, to: { ...to, kind: 'surface' } };
+}
+
+function nearestSpot(
+  point: Vec3,
+  outline: readonly Segment[],
+  counts: (spot: Vec3) => boolean = () => true
+): Vec3 | null {
+  let nearest: Vec3 | null = null;
+  let nearestSq = Infinity;
+  for (const { a, b } of outline) {
+    const spot = nearestPointOnSegment3(point, a, b);
+    const spotSq = distanceSq(point, spot);
+    if (spotSq >= nearestSq || !counts(spot)) continue;
+    nearest = spot;
+    nearestSq = spotSq;
+  }
+  return nearest;
+}
+
+/**
+ * Where the shortest way across from an inner corner can go: along the normal of
+ * either edge, or to the nearest spot between the two. None for a spot along an edge.
+ */
+function waysFromCorner(corner: Vec3, outline: readonly Segment[]): readonly Vec3[] {
+  const arms = outline
+    .map(({ a, b }) => {
+      if (distanceSq(corner, a) < OUTLINE_GAP_MM ** 2) return directionTo(a, b);
+      return distanceSq(corner, b) < OUTLINE_GAP_MM ** 2 ? directionTo(b, a) : null;
+    })
+    .filter((arm) => arm !== null);
+  if (arms.length !== 2) return [];
+  const [first, second] = arms;
+  const facing = nearestSpot(corner, outline, (spot) => {
+    const way = directionTo(corner, spot);
+    return way !== null && dot(way, first) <= 0 && dot(way, second) <= 0;
+  });
+  return [
+    facing && directionTo(corner, facing),
+    normalAwayFrom(first, second),
+    normalAwayFrom(second, first),
+  ].filter((way) => way !== null);
+}
+
+/** The direction square to `arm` that points away from `other`. Null for a straight line. */
+function normalAwayFrom(arm: Vec3, other: Vec3): Vec3 | null {
+  const shared = dot(arm, other);
+  return directionTo(other, { x: arm.x * shared, y: arm.y * shared, z: arm.z * shared });
+}
+
+/** How far from a spot on the outline the material goes in one direction. */
+function distanceAcross(from: Vec3, way: Vec3, outline: readonly Segment[], normal: Vec3): number {
+  const aside: Vec3 = {
+    x: normal.y * way.z - normal.z * way.y,
+    y: normal.z * way.x - normal.x * way.z,
+    z: normal.x * way.y - normal.y * way.x,
+  };
+  let nearest = Infinity;
+  for (const { a, b } of outline) {
+    const [startAside, endAside] = [dot(between(from, a), aside), dot(between(from, b), aside)];
+    const width = startAside - endAside;
+    if (Math.abs(width) < PARALLEL_EPSILON) continue;
+    const t = startAside / width;
+    // A way across can end in a corner, which both of its edges may miss by a rounding error.
+    if (t < -1e-6 || t > 1 + 1e-6) continue;
+    const distance = dot(between(from, pointBetween(a, b, t)), way);
+    if (distance > OUTLINE_GAP_MM && distance < nearest) nearest = distance;
+  }
+  return nearest;
 }
 
 /**
