@@ -41,10 +41,6 @@ export interface PlatePackingOptions {
    * belong together stay side by side. It can take more plates.
    */
   readonly keepOrder?: boolean;
-  /**
-   * Allow a quarter turn about Z, used only when the part's own orientation
-   * fits neither the open row, a new row, nor an empty plate.
-   */
   readonly quarterTurns?: boolean;
 }
 

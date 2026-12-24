@@ -70,7 +70,6 @@ function renderBuildItems(
 }
 
 const IDENTITY_LINEAR = '1 0 0 0 1 0 0 0 1';
-// 3MF multiplies row vectors (p' = p·M), so this maps (x, y) to (-y, x).
 const QUARTER_TURN_LINEAR = '0 1 0 -1 0 0 0 0 1';
 
 export function buildMultiObjectModelXML(

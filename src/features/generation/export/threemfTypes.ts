@@ -20,7 +20,6 @@ export interface ThreeMFPlacement {
   /** World centre of the part's footprint, in mm. */
   readonly x: number;
   readonly y: number;
-  /** Turn the part 90° counter-clockwise about Z, in the build-item transform. */
   readonly quarterTurn?: boolean;
 }
 
