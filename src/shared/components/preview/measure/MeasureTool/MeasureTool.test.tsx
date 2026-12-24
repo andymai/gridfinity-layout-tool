@@ -255,19 +255,6 @@ describe('MeasureTool', () => {
     expect(container).not.toBeEmptyDOMElement();
   });
 
-  it('drops the measurement when the parts move', () => {
-    seedMesh();
-    store.actions.setActive(true);
-    const { rerender } = render(<Tool modelRef={modelRef} arrangement="apart" />);
-    pointer('pointerdown', 400, 300);
-    pointer('pointerup', 400, 300);
-    rerender(<Tool modelRef={modelRef} arrangement="apart" />);
-    expect(measure().points).toHaveLength(1);
-
-    rerender(<Tool modelRef={modelRef} arrangement="closed" />);
-    expect(measure()).toMatchObject({ active: true, points: [] });
-  });
-
   it('clears a tool-less measurement on Escape', () => {
     seedMesh();
     render(<Tool modelRef={modelRef} />);

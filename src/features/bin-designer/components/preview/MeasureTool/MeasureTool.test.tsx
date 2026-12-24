@@ -13,10 +13,19 @@ vi.mock('@/shared/components/preview/measure/MeasureTool', () => ({
 beforeEach(() => useDesignerStore.setState(useDesignerStore.getInitialState()));
 
 it('draws the measurement of the designer', () => {
-  render(<MeasureTool modelRef={{ current: null }} highlight="#3b82f6" />);
+  render(<MeasureTool modelRef={{ current: null }} highlight="#3b82f6" arrangement="" />);
   act(() => {
     useDesignerStore.getState().setMeasureMode('thickness');
     useDesignerStore.getState().addMeasurePoint({ x: 0, y: 0, z: 0, kind: 'vertex' });
   });
   expect(screen.getByRole('status')).toHaveTextContent('thickness 1');
+});
+
+it('ends the measurement when the bin changes', () => {
+  render(<MeasureTool modelRef={{ current: null }} highlight="#3b82f6" arrangement="" />);
+  act(() => {
+    useDesignerStore.getState().addMeasurePoint({ x: 0, y: 0, z: 0, kind: 'vertex' });
+  });
+  act(() => useDesignerStore.getState().setParam('width', 5));
+  expect(screen.getByRole('status')).toHaveTextContent('points 0');
 });
