@@ -35,7 +35,7 @@ For spatulas, ladles, spoons, whisks and flat cutlery such as forks and knives.
 
 **Stacking lip**: off, at each height.
 
-**Footprint**: as long as the longest utensil, rounded up to whole grid units of 42 mm. [A kitchen utensil drawer](../recipes/kitchen-utensil-drawer) uses 2 × 8 bins for spatulas, ladles and spoons.
+**Footprint**: take the length of the longest utensil, and add 2.9 mm for the fit gap and the two walls, plus a few millimeters so it lifts out easily. Round that up to whole grid units of 42 mm. A 6-unit bin has only 249.1 mm inside, so a 252 mm utensil needs 7 units. [A kitchen utensil drawer](../recipes/kitchen-utensil-drawer) uses 2 × 8 bins for spatulas, ladles and spoons.
 
 **Lifting things out**: cut a notch about 35 mm deep into the left and the right wall. Each cutout starts at the same distance from the same end of the wall in every bin.
 
@@ -80,7 +80,7 @@ For pliers, wrenches and screwdrivers in pockets shaped like each tool. The numb
 
 **Why**: a pocket shaped like each tool shows at a glance which tool is out of the drawer, and the scoop gives a fingertip room under the tool.
 
-**When to differ**: for a tool thicker than 15.65 mm, make the bin 4u, with room for 22.65 mm. Or keep 3u and let the tool stand 3 mm proud for a good grip.
+**When to differ**: for a tool thicker than 15.65 mm, pick the height from its measured thickness. Each height unit adds 7 mm of pocket room, so 4u has room for 22.65 mm and 5u for 29.65 mm. Or keep the lower bin and let the tool stand proud for a good grip, by at least its thickness less the pocket room. An 18 mm tool in a 3u bin stands at least 3 mm proud.
 
 ## Trading cards
 
