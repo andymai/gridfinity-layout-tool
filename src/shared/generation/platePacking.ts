@@ -26,6 +26,7 @@ export interface PlatePlacement {
   /** Centre offset from the plate's front-left usable corner, in mm. */
   readonly x: number;
   readonly y: number;
+  readonly quarterTurn?: boolean;
 }
 
 export interface PlatePackingOptions {
@@ -40,6 +41,7 @@ export interface PlatePackingOptions {
    * belong together stay side by side. It can take more plates.
    */
   readonly keepOrder?: boolean;
+  readonly quarterTurns?: boolean;
 }
 
 export interface PlatePackingResult {
@@ -136,7 +138,19 @@ export function packOntoPlates(
   };
 
   for (const { item, index } of order) {
-    if (item.widthMm > usableW || item.depthMm > usableD) {
+    const turned = { widthMm: item.depthMm, depthMm: item.widthMm };
+    const orientations =
+      options.quarterTurns === true && item.widthMm !== item.depthMm
+        ? [
+            { size: item, quarterTurn: false },
+            { size: turned, quarterTurn: true },
+          ]
+        : [{ size: item, quarterTurn: false }];
+    const fitsBed = orientations.filter(
+      (o) => o.size.widthMm <= usableW && o.size.depthMm <= usableD
+    );
+
+    if (fitsBed.length === 0) {
       // Oversize: give it an exclusive plate so it cannot collide with a part
       // that does fit, and report it rather than silently dropping it.
       if (shelves.length > 0) openPlate();
@@ -149,28 +163,37 @@ export function packOntoPlates(
 
     // In input order, an item beside an earlier shelf would sit before its neighbours.
     const open = options.keepOrder === true ? shelves.slice(-1) : shelves;
-    let shelf = open.find((s) => s.cursorX + item.widthMm <= usableW && item.depthMm <= s.depth);
-
-    if (!shelf) {
-      const shelfY = plateUsedDepth === 0 ? 0 : plateUsedDepth + spacingMm;
-      if (shelfY + item.depthMm > usableD) {
-        openPlate();
-        shelf = { y: 0, depth: item.depthMm, cursorX: 0 };
+    const shelfY = plateUsedDepth === 0 ? 0 : plateUsedDepth + spacingMm;
+    let shelf: Shelf | undefined;
+    let chosen = fitsBed[0];
+    for (const o of fitsBed) {
+      chosen = o;
+      shelf = open.find((s) => s.cursorX + o.size.widthMm <= usableW && o.size.depthMm <= s.depth);
+      if (shelf) break;
+      if (shelfY + o.size.depthMm <= usableD) {
+        shelf = { y: shelfY, depth: o.size.depthMm, cursorX: 0 };
         shelves.push(shelf);
-        plateUsedDepth = item.depthMm;
-      } else {
-        shelf = { y: shelfY, depth: item.depthMm, cursorX: 0 };
-        shelves.push(shelf);
-        plateUsedDepth = shelfY + item.depthMm;
+        plateUsedDepth = shelfY + o.size.depthMm;
+        break;
       }
     }
 
+    if (!shelf) {
+      chosen = fitsBed[0];
+      openPlate();
+      shelf = { y: 0, depth: chosen.size.depthMm, cursorX: 0 };
+      shelves.push(shelf);
+      plateUsedDepth = chosen.size.depthMm;
+    }
+
+    const { size, quarterTurn } = chosen;
     placements[index] = {
       plate,
-      x: marginMm + shelf.cursorX + item.widthMm / 2,
-      y: marginMm + shelf.y + item.depthMm / 2,
+      x: marginMm + shelf.cursorX + size.widthMm / 2,
+      y: marginMm + shelf.y + size.depthMm / 2,
+      ...(quarterTurn ? { quarterTurn } : {}),
     };
-    shelf.cursorX += item.widthMm + spacingMm;
+    shelf.cursorX += size.widthMm + spacingMm;
     maxPlateUsed = Math.max(maxPlateUsed, plate);
   }
 
