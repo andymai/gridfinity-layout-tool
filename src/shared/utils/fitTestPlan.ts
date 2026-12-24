@@ -675,14 +675,26 @@ export function openingPerimeterMm(cutout: Cutout): number {
  * disagree about how much a pocket takes out.
  */
 export function cutoutDisplacementMm3(params: BinParams, maxDepthMm = Infinity): number {
-  return sumOverCutouts(params, (cutout) => {
-    const shareB = sideBShare(cutout);
-    const depthB = cutout.split?.cutDepth ?? 0;
-    return (
-      openingAreaMm2(cutout) *
-      ((1 - shareB) * Math.min(cutout.cutDepth, maxDepthMm) + shareB * Math.min(depthB, maxDepthMm))
-    );
-  });
+  return sumOverCutouts(
+    params,
+    (cutout) => openingAreaMm2(cutout) * meanCutDepthMm(cutout, maxDepthMm)
+  );
+}
+
+/** The walls of the same pockets, which a slicer prints as walls. */
+export function cutoutWallAreaMm2(params: BinParams, maxDepthMm: number): number {
+  return sumOverCutouts(
+    params,
+    (cutout) => openingPerimeterMm(cutout) * meanCutDepthMm(cutout, maxDepthMm)
+  );
+}
+
+function meanCutDepthMm(cutout: Cutout, maxDepthMm: number): number {
+  const shareB = sideBShare(cutout);
+  const depthB = cutout.split?.cutDepth ?? 0;
+  return (
+    (1 - shareB) * Math.min(cutout.cutDepth, maxDepthMm) + shareB * Math.min(depthB, maxDepthMm)
+  );
 }
 
 /**

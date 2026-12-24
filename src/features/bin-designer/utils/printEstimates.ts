@@ -66,11 +66,7 @@ import {
   compartmentsBakeIntoShell,
   type CompartmentInterior,
 } from '@/shared/utils/compartmentCavities';
-import {
-  cutoutDisplacementMm3,
-  openingPerimeterMm,
-  sumOverCutouts,
-} from '@/shared/utils/fitTestPlan';
+import { cutoutDisplacementMm3, cutoutWallAreaMm2 } from '@/shared/utils/fitTestPlan';
 import { computeLabelTabVolume, lipSupportArea } from './printLabelTabVolume';
 import { computeInteriorFilletVolume } from './printInteriorFilletVolume';
 import { raisedShapesVolume, raisedShapesWallArea } from './printRaisedShapeVolume';
@@ -234,6 +230,7 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
   const floorCoreMm = isLiteFloorOpen(params) ? 0 : floor - PLATE_SHELLS_MM;
   /** A fill has the floor under it for its bottom shell, and makes up for one that is too thin. */
   let missingShellMm = Math.max(0, -floorCoreMm);
+  let floorHoleCore = Math.max(0, floorCoreMm) / floor;
   let base = 0;
   let core = floorArea * Math.max(0, floorCoreMm);
   if (params.base.style === 'lid') {
@@ -255,6 +252,7 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
       core = feetCoreVolume(params, [...feet.own, ...feet.overhanging], floor, sideMm);
       core -= holes * HOLE_CORE;
       missingShellMm = 0;
+      floorHoleCore = FOOT_HOLE_CORE;
     }
   }
 
@@ -287,7 +285,7 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
   // shadow board reported the same figure however much was carved out of it.
   const fill = solidFill(params, outerW, outerD, wallThickness, walls);
   volume += fill.volumeMm3;
-  core += fill.volumeMm3 - fill.areaMm2 * missingShellMm - fill.pocketWallMm2 * sideMm;
+  core += Math.max(0, fill.volumeMm3 - fill.areaMm2 * missingShellMm - fill.pocketWallMm2 * sideMm);
 
   // Divider volumes (standard style only — slotted/solid don't use interior dividers)
   if (params.style === 'standard') {
@@ -297,7 +295,7 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
     const shapes = raisedShapesVolume(params, room);
     volume += dividers + raised.volumeMm3 + shapes;
     core += dividers * wallCoreShare(params.compartments.thickness, sideMm);
-    core += raised.volumeMm3 - raised.areaMm2 * missingShellMm;
+    core += Math.max(0, raised.volumeMm3 - raised.areaMm2 * missingShellMm);
     core += Math.max(0, shapes - raisedShapesWallArea(params, room) * sideMm);
   }
 
@@ -341,7 +339,7 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
     feetDetach
   );
   volume -= floorHoles;
-  core -= floorHoles * FLOOR_HOLE_CORE;
+  core -= floorHoles * floorHoleCore;
 
   const wallArea = floorArea - footprint.section(wallThickness, innerCornerRadius(wallThickness));
   // The wall around a fill is one with it, so only its outside has a shell.
@@ -355,8 +353,8 @@ const DETACHABLE_FOOT_CORE = 0.32;
 const SCOOP_CORE = 0.85;
 /** A hole takes the shell around it from the core as well. */
 const HOLE_CORE = 1.5;
-/** The holes of a floor pattern are wider, with less shell for their size. */
-const FLOOR_HOLE_CORE = 1.1;
+/** The holes of a floor pattern through a foot are wider, with less shell for their size. */
+const FOOT_HOLE_CORE = 1.1;
 
 const innerCornerRadius = (wall: number): number =>
   Math.max(0, GRIDFINITY.BOX_CORNER_RADIUS - wall);
@@ -455,10 +453,7 @@ function solidFill(
     volumeMm3: Math.max(0, fill - cutoutDisplacementMm3(params, fillHeight)),
     heightMm: fillHeight,
     areaMm2: fill / fillHeight,
-    pocketWallMm2: sumOverCutouts(
-      params,
-      (cutout) => openingPerimeterMm(cutout) * Math.min(cutout.cutDepth, fillHeight)
-    ),
+    pocketWallMm2: cutoutWallAreaMm2(params, fillHeight),
   };
 }
 

@@ -74,7 +74,7 @@ A few cases change the count:
 
 ## How far to trust the estimates
 
-The filament estimate is usually within 10% of a slicer. We checked it with 45 bins in OrcaSlicer and PrusaSlicer, at 15% and 40% infill. The two slicers were up to 8% apart. An imported mesh can be further off, because the Layout Tool doesn't know which of its parts are thick.
+The filament estimate is usually within 10% of a slicer. We checked it with more than 40 bins in OrcaSlicer and PrusaSlicer, at 15% and 40% infill. The two slicers were up to 8% apart. An imported mesh can be further off, because the Layout Tool doesn't know which of its parts are thick.
 
 The time estimate is less exact. It was within 25% of OrcaSlicer's times for a Bambu Lab P1S and an A1, except for bins with a wall or floor pattern. These can take 1.7 times as long as the estimate, because a printer slows down around each hole. Print speed depends on your printer and your slicer profile, so treat the time as a rough guide.
 
