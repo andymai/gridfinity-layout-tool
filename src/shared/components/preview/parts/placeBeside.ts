@@ -1,3 +1,5 @@
+import { NARROW_PREVIEW_PX } from '@/shared/components/preview/ViewCube/useRoomForViewCube';
+
 /** In px of the view. */
 export interface ScreenRect {
   readonly left: number;
@@ -15,8 +17,6 @@ const GAP_PX = 12;
 const EDGE_PX = 8;
 /** The view's own toolbar has this much at the top, unless it is taller. */
 const TOP_PX = 48;
-/** In a view narrower than this the toolbar keeps to the bottom, clear of the model, in the place of `ToolBar`. */
-const NARROW_PX = 480;
 
 /**
  * Above it, or below it where the top is taken, always within the view and over
@@ -35,7 +35,8 @@ export function placeBeside(
     );
     return Math.min(view.height, ...under.map(({ top }) => top)) - own.height - EDGE_PX;
   };
-  if (view.width < NARROW_PX) {
+  // Clear of the model, in the place of `ToolBar`.
+  if (view.width < NARROW_PREVIEW_PX) {
     const centered = (view.width - own.width) / 2;
     return { x: centered, y: lowestAt(centered) };
   }

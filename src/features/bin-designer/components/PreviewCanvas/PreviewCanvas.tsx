@@ -128,6 +128,7 @@ import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { TouchHint, GeneratingIndicator } from './previewCanvasOverlays';
+import { PrintEstimateLine } from './PrintEstimateLine';
 import {
   detectWebGL,
   WebGLFallback,
@@ -545,7 +546,7 @@ function BinPreviewCanvas({
 
   // Responsive state for touch optimizations
   const { isDesktop, isMobile, isTouchDevice, viewportHeight } = useResponsive();
-  const [previewRef, roomForCube] = useRoomForViewCube(isMobile);
+  const [previewRef, roomForCube, isNarrow] = useRoomForViewCube(isMobile);
   const showViewCube = !hideChrome && roomForCube;
   // Cursor swap only applies when multi-color is on too — `colorTool` is
   // cleared on disable, but guard defensively in case state ever drifts.
@@ -619,6 +620,7 @@ function BinPreviewCanvas({
   const parts = useMemo(() => (modelEditing ? binParts(params) : []), [modelEditing, params]);
   useLetGoOfPart({ pickingParts, isPreview, parts });
   const partSelected = useDisplayedDesigner((s) => s.ui.selectedPartKey !== null);
+  const bottomTaken = (isMobile && cutPanelShown) || (isNarrow && partSelected);
 
   return (
     <div
@@ -968,8 +970,13 @@ function BinPreviewCanvas({
             )}
             {barsShown && (
               <PreviewBottom
-                taken={isMobile && cutPanelShown}
-                status={showOverlay && <GeneratingIndicator docked />}
+                taken={bottomTaken}
+                status={
+                  <>
+                    {showOverlay && <GeneratingIndicator docked />}
+                    {isBinKind && !bottomTaken && <PrintEstimateLine />}
+                  </>
+                }
                 notice={
                   !isPreview &&
                   !partSelected &&

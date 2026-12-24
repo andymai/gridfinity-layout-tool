@@ -89,6 +89,8 @@ The bar at the bottom sets what a click on the model does:
 - <Ui k="previewBar.recolor" /> changes the color of the zone that you click. <Ui k="previewBar.swapTwo" /> trades the colors of two zones. The tool shows only when the bin has more than one color.
 - <Ui k="askAi.title" /> opens Ask AI, when it is available.
 
+At the bottom left, you see about how long the bin takes to print and how much filament it needs. The numbers follow your changes at once and use your print settings. They don't include a lid.
+
 You can't select the parts of a slanted bin, or of a large bin that the view shows in separate pieces. A lid, loose feet and a tray can't be selected yet. In the list of features, all of these lead to their settings.
 
 ## Sliding tray
