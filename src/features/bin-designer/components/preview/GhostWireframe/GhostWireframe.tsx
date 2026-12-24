@@ -14,9 +14,10 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { useGhostLineSegments } from '../useGhostLineSegments';
+import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
 
 /** Ghost line color (matches selection ring yellow used in 2D grid editor) */
-const GHOST_COLOR = '#fbbf24';
+const GHOST_COLOR = SCENE_HIGHLIGHT;
 const GHOST_OPACITY = 0.85;
 /** Line width in pixels */
 const LINE_WIDTH = 2;

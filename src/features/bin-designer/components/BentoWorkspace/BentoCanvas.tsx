@@ -301,6 +301,7 @@ export function BentoCanvas({
       width={canvasWidth}
       height={canvasHeight}
       className="absolute inset-0"
+      data-drawing=""
       role="application"
       aria-label={t('binDesigner.bento.canvasLabel', { cols, rows })}
       data-testid="bento-canvas"

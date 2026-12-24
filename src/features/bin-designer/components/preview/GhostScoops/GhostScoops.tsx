@@ -34,8 +34,9 @@ import {
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { resolveOverhang, taperInsetAt } from '@/shared/utils/overhang';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
+import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
 
-const GHOST_COLOR = '#f97316';
+const GHOST_COLOR = SCENE_HIGHLIGHT;
 const GHOST_OPACITY = 0.35;
 const ARC_SEGMENTS = 16;
 

@@ -30,9 +30,10 @@ import { lidGroupPosition } from '../LidMesh/lidAnchorZ';
 import { lidCutoutHostFace, lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
 import type { Cutout } from '@/features/bin-designer/types';
 import { buildCutoutGeometry } from '../GhostCutouts/ghostCutoutGeometry';
+import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
 
 /** Matches the bin's cutout ghost so the two read as one language. */
-const GHOST_COLOR = '#fbbf24';
+const GHOST_COLOR = SCENE_HIGHLIGHT;
 const GHOST_OPACITY = 0.6;
 const LINE_WIDTH = 2;
 

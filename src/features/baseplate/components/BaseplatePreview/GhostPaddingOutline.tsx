@@ -15,9 +15,9 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
 
-/** Ghost line color — matches bin designer ghost wireframe (amber) */
-const GHOST_COLOR = '#fbbf24';
+const GHOST_COLOR = SCENE_HIGHLIGHT;
 const GHOST_OPACITY = 0.85;
 const LINE_WIDTH = 2;
 

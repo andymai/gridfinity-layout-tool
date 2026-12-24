@@ -76,6 +76,7 @@
   --color-on-dark: var(--text-on-dark);
   --color-on-dark-muted: var(--text-on-dark-muted);
   --color-on-accent: var(--text-on-accent);
+  --color-accent-knob: var(--accent-knob);
 
   /* Stroke colors (borders) - use as border-stroke, border-stroke-subtle, etc. */
   --color-stroke: var(--border-default);
@@ -224,6 +225,7 @@
   --color-primary: #f59e0b; /* Amber - primary accent */
   --color-primary-hover: #fbbf24;
   --text-on-accent: #000000; /* Text on accent-colored surfaces */
+  --accent-knob: #ffffff; /* Switch knobs and check marks on an accent fill */
 
   /* Derived accent tokens — computed from the 3 values above */
   --color-primary-muted: color-mix(in srgb, var(--color-primary) 15%, transparent);

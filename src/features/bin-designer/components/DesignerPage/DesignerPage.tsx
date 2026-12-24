@@ -40,6 +40,7 @@ import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
+import { useQuietChrome } from '@/shared/hooks/useQuietChrome';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useCallback, useEffect } from 'react';
 import { useDesignOriginTracking } from '../../hooks/useDesignOriginTracking';
@@ -67,6 +68,7 @@ import { cutoutEditorShows } from '@/features/bin-designer/utils/cutoutEditorSho
  * and open the export flow.
  */
 export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
+  useQuietChrome();
   // Must be called before useAutoSave to set currentDesignId
   const restore = useDesignerInit();
 

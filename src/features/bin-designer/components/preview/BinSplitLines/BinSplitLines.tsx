@@ -1,5 +1,5 @@
 /**
- * Renders dashed amber split lines on the 3D preview of oversized bins.
+ * Renders dashed blue split lines on the 3D preview of oversized bins.
  *
  * Uses the same greedy halving algorithm as the Grid Planner's SplitLineOverlay
  * to show where the bin will be cut for printing. Lines are drawn on the top face
@@ -19,12 +19,13 @@ import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import { useSettingsStore } from '@/core/store';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { resolveSlant } from '@/shared/utils/slantPlan';
+import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
 
-const AMBER_COLOR = new Color(0xfbbf24);
+const LINE_COLOR = new Color(SCENE_HIGHLIGHT);
 const NO_CUTS: number[] = [];
 
 const DASHED_LINE_SHARED = {
-  color: AMBER_COLOR,
+  color: LINE_COLOR,
   dashed: true,
   dashScale: 8,
   dashSize: 0.5,

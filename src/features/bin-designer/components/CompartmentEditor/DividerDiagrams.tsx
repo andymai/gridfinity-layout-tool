@@ -12,7 +12,14 @@ import type { TiltRow } from './useDividerTiltSubsection';
 
 export function TeaserDiagram() {
   return (
-    <svg width={44} height={34} viewBox="0 0 44 34" aria-hidden="true" className="mt-0.5 shrink-0">
+    <svg
+      width={44}
+      height={34}
+      viewBox="0 0 44 34"
+      aria-hidden="true"
+      data-drawing=""
+      className="mt-0.5 shrink-0"
+    >
       <rect
         x={0.5}
         y={0.5}
@@ -84,6 +91,7 @@ export function DividerMiniDiagram({ compartments, row }: MiniDiagramProps) {
       height={DIAGRAM_H}
       viewBox={`0 0 ${DIAGRAM_W} ${DIAGRAM_H}`}
       aria-hidden="true"
+      data-drawing=""
       className="shrink-0"
     >
       <rect {...boundsRect(aBounds)} className="fill-accent/15" />
@@ -162,6 +170,7 @@ export function DividerPlanDiagram({
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
       aria-hidden="true"
+      data-drawing=""
       className="overflow-visible"
     >
       {uniqueIds.map((id) => {
@@ -231,7 +240,14 @@ export function LeanSpecimen({ leanDeg }: { readonly leanDeg: number }) {
   const foot = (floorY - topY) * Math.tan((leanDeg * Math.PI) / 180);
   const pivotX = w / 2;
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" className="shrink-0">
+    <svg
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      aria-hidden="true"
+      data-drawing=""
+      className="shrink-0"
+    >
       <path
         d={`M ${inset} ${topY} L ${inset} ${floorY} L ${w - inset} ${floorY} L ${w - inset} ${topY}`}
         fill="none"

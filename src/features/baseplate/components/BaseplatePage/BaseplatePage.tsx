@@ -21,6 +21,7 @@ import { trackEvent, trackExportOpened } from '@/shared/analytics/posthog';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
+import { useQuietChrome } from '@/shared/hooks/useQuietChrome';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 
 import { Button, IconButton, cn, isMacPlatform } from '@/design-system';
@@ -79,6 +80,7 @@ interface BaseplatePageProps extends AskAiSlots {
 }
 
 export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: BaseplatePageProps = {}) {
+  useQuietChrome();
   const t = useTranslation();
   const { isDesktop, isLandscape, isMobile, isTablet } = useResponsive();
   const compactLinks = useCompactHeaderLinks();

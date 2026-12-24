@@ -4,7 +4,7 @@
  * Shows translucent shape outlines at the top surface and at the cut depth
  * of cutouts, providing instant visual feedback for placement and depth.
  *
- * - Selected cutouts: always visible (amber, x-ray through walls)
+ * - Selected cutouts: always visible (blue, x-ray through walls)
  * - During generation: all cutouts visible as ghost outlines
  *
  * Uses Line2 for proper line width support across WebGL implementations.
@@ -24,9 +24,9 @@ import { expandInteriorForOverhang } from '@/shared/utils/binDimensions';
 import type { Cutout } from '@/features/bin-designer/types';
 import { cutterDepth } from '@/shared/utils/cutoutDepth';
 import { buildCutoutGeometry } from './ghostCutoutGeometry';
+import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
 
-/** Ghost line color (amber — matches other ghost previews) */
-const GHOST_COLOR = '#fbbf24';
+const GHOST_COLOR = SCENE_HIGHLIGHT;
 const GHOST_OPACITY = 0.6;
 const LINE_WIDTH = 2;
 export function GhostCutouts() {

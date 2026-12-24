@@ -1,12 +1,8 @@
-/** Fallback when the CSS var is unavailable (SSR, jsdom, pre-mount reads). */
-export const FALLBACK_ACCENT = '#f59e0b';
-
-/** Read the current accent color from CSS custom properties. */
-export function getAccentHex(): string {
-  if (typeof document === 'undefined') return FALLBACK_ACCENT;
-  const raw = getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim();
-  return raw || FALLBACK_ACCENT;
-}
+/**
+ * Marks what is selected, being edited or proposed in a 3D scene. Fixed, not the
+ * accent, so it reads the same on every backdrop and never as part of the model.
+ */
+export const SCENE_HIGHLIGHT = '#3b82f6';
 
 /**
  * Text color options for bin labels based on background luminance.

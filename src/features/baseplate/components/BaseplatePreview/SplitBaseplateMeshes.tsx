@@ -22,9 +22,8 @@ import {
 } from './materialProps';
 import { useMeshGeometry } from './useMeshGeometry';
 import { computePiecePlacement } from './pieceLayout';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
 import { useSettingsStore } from '@/core/store';
-import { getAccentHex } from '@/shared/utils/color';
 import type { PieceMeshEntry, SplitViewMode } from '../../store/baseplatePageStore';
 
 /** Face opacity when xray mode is enabled (matches BaseplateMesh). */
@@ -57,7 +56,7 @@ function PieceMesh({
   xray,
 }: PieceMeshProps) {
   const { invalidate } = useThree();
-  const colors = useThreeColors();
+  const colors = usePreviewColors();
   const filamentColor = useSettingsStore((s) => s.settings.baseplateFilamentColor);
   const displayColor = useMemo(
     // Smooth normals + edge wireframes pull the preview close to BREP-quality,
@@ -68,7 +67,6 @@ function PieceMesh({
   const emissiveIntensity = isPreview
     ? PREVIEW_EMISSIVE_INTENSITY
     : MESH_MATERIAL_PROPS.emissiveIntensity;
-  const accentHex = useMemo(() => getAccentHex(), []);
 
   const { geometry, edgesGeometry, hasPrecomputedNormals } = useMeshGeometry(entry.mesh);
 
@@ -180,7 +178,7 @@ function PieceMesh({
         <Text
           position={[0, 0, GRIDFINITY_SPEC.BASEPLATE_HEIGHT + 3]}
           fontSize={5}
-          color={accentHex}
+          color={colors.labelColor}
           fillOpacity={isActive ? 1 : 0.6}
           anchorX="center"
           anchorY="middle"

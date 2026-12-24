@@ -57,8 +57,8 @@ function getHandleDefs(width: number, depth: number): HandleDef[] {
   ];
 }
 
-const handleFillColor = new THREE.Color(ACCENT_COLOR_HEX); // Amber fill
-const handleBorderColor = new THREE.Color('#b45309'); // Darker amber border
+const handleFillColor = new THREE.Color(ACCENT_COLOR_HEX);
+const handleBorderColor = new THREE.Color('#1d4ed8');
 
 export function CutoutHandles3D({ cutout, onResizeStart, zoom: nextZoom }: CutoutHandles3DProps) {
   const { camera } = useThree();

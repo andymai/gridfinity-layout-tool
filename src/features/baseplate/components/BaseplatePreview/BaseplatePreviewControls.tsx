@@ -13,6 +13,7 @@ import {
   IconOrthographic,
 } from '@/shared/components/preview/previewIcons';
 import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
+import { TOOLBAR_OFF, TOOLBAR_ON } from '@/shared/components/preview/toolbarStyles';
 import { usePreviewColorMenu } from '@/shared/components/preview/usePreviewColorMenu';
 import { VIEW_MODE_ICONS, PRESET_ICONS, PRESETS } from './previewConstants';
 
@@ -97,9 +98,7 @@ export function BaseplatePreviewControls({
                   variant="ghost"
                   onClick={() => onViewModeChange(value)}
                   className={`flex items-center gap-1 rounded-none px-2.5 py-1.5 text-label font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none min-h-[28px] touch-manipulation ${
-                    isActive
-                      ? 'bg-accent text-on-accent hover:bg-accent hover:text-on-accent'
-                      : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+                    isActive ? TOOLBAR_ON : TOOLBAR_OFF
                   }`}
                   title={t(labelKey)}
                   aria-label={t(labelKey)}
@@ -125,9 +124,7 @@ export function BaseplatePreviewControls({
                 variant="ghost"
                 onClick={() => onCameraPreset(key)}
                 className={`flex items-center gap-1 rounded-none px-2.5 py-1.5 text-label font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none min-h-[28px] touch-manipulation ${
-                  isActive
-                    ? 'bg-accent text-on-accent hover:bg-accent hover:text-on-accent'
-                    : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+                  isActive ? TOOLBAR_ON : TOOLBAR_OFF
                 }`}
                 title={t(labelKey)}
                 aria-label={t(labelKey)}
@@ -160,9 +157,7 @@ export function BaseplatePreviewControls({
             variant="ghost"
             onClick={onToggleXray}
             className={`flex items-center gap-1 rounded-none px-2.5 py-1.5 text-label font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none min-h-[28px] touch-manipulation ${
-              xray
-                ? 'bg-accent text-on-accent hover:bg-accent hover:text-on-accent'
-                : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+              xray ? TOOLBAR_ON : TOOLBAR_OFF
             }`}
             title={t('baseplate.toggleXray')}
             aria-label={t('baseplate.toggleXrayKeyboardShortcut')}
@@ -237,9 +232,7 @@ export function BaseplatePreviewControls({
                 variant="ghost"
                 onClick={() => onViewModeChange(value)}
                 className={`flex items-center justify-center gap-1 rounded-none px-3 min-h-[44px] text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none touch-manipulation ${
-                  isActive
-                    ? 'bg-accent text-on-accent hover:bg-accent hover:text-on-accent'
-                    : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+                  isActive ? TOOLBAR_ON : TOOLBAR_OFF
                 }`}
                 aria-pressed={isActive}
               >
@@ -263,9 +256,7 @@ export function BaseplatePreviewControls({
               variant="ghost"
               onClick={() => onCameraPreset(key)}
               className={`flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none touch-manipulation ${
-                isActive
-                  ? 'bg-accent text-on-accent hover:bg-accent hover:text-on-accent'
-                  : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+                isActive ? TOOLBAR_ON : TOOLBAR_OFF
               }`}
               title={t(labelKey)}
               aria-label={t(labelKey)}
@@ -297,9 +288,7 @@ export function BaseplatePreviewControls({
           variant="ghost"
           onClick={onToggleXray}
           className={`flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none touch-manipulation ${
-            xray
-              ? 'bg-accent text-on-accent hover:bg-accent hover:text-on-accent'
-              : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+            xray ? TOOLBAR_ON : TOOLBAR_OFF
           }`}
           title={t('baseplate.toggleXray')}
           aria-label={t('baseplate.toggleXrayKeyboardShortcut')}

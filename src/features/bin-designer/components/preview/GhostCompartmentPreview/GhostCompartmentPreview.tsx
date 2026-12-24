@@ -1,7 +1,7 @@
 /**
  * Renders ghost preview during drag-to-merge/split operations.
  *
- * For merge: Shows a flat amber rectangle covering the selected cells
+ * For merge: Shows a flat blue rectangle covering the selected cells
  * For split: Shows cyan divider lines where walls will appear
  */
 
@@ -17,9 +17,9 @@ import { useLineMaterialResolution } from '../useLineMaterialResolution';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { cellIndex } from '@/features/bin-designer/utils/compartments';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
+import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
 
-/** Amber color for merge preview */
-const MERGE_COLOR = '#f59e0b';
+const MERGE_COLOR = SCENE_HIGHLIGHT;
 const MERGE_OPACITY = 0.4;
 
 /** Cyan color for split preview lines */
@@ -177,7 +177,7 @@ export function GhostCompartmentPreview() {
 
   if (!shouldShow) return null;
 
-  // Render merge preview (flat amber plane)
+  // Render merge preview (flat blue plane)
   if (isMerge && mergePlane && mergeMaterial) {
     return (
       <mesh

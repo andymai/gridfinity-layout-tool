@@ -15,7 +15,7 @@ import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
-import { getAccentHex } from '@/shared/utils/color';
+import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
 import { useSettingsStore } from '@/core/store/settings';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { ConnectorKeyMesh } from '../../store/baseplatePageStore';
@@ -248,8 +248,6 @@ export function ConnectorKeyMeshes() {
       return connectorMeshToGeometry(connectorKeyMesh, totalHeight);
     return isSnapClip ? buildSnapClipGeometry(totalHeight) : buildKeyGeometry(totalHeight);
   }, [isSnapClip, connectorKeyMesh, totalHeight]);
-  // Read on every render so a runtime theme/accent switch is reflected.
-  const accentHex = getAccentHex();
 
   useEffect(() => {
     return () => geometry.dispose();
@@ -280,14 +278,14 @@ export function ConnectorKeyMeshes() {
           renderOrder={2}
         >
           <meshStandardMaterial
-            color={accentHex}
-            emissive={accentHex}
+            color={SCENE_HIGHLIGHT}
+            emissive={SCENE_HIGHLIGHT}
             emissiveIntensity={0.15}
             roughness={0.6}
             metalness={0}
             // The draft preview plate has no groove cut, so the flush key would
             // z-fight its coplanar top face. Pull the key toward the camera so it
-            // reads as a distinct accent marker at each seam.
+            // reads as a distinct marker at each seam.
             polygonOffset
             polygonOffsetFactor={-2}
             polygonOffsetUnits={-2}

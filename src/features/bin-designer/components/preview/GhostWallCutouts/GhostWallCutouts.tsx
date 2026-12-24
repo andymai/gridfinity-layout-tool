@@ -1,7 +1,7 @@
 /**
  * Renders ghost wall cutout outlines in the 3D preview during mesh regeneration.
  *
- * Shows translucent amber rectangle outlines at each wall cutout position.
+ * Shows translucent blue rectangle outlines at each wall cutout position.
  * Provides immediate visual feedback when wall cutout parameters change.
  *
  * Pattern matches GhostSlotLines.tsx (LineSegments2 with LineMaterial).
@@ -26,8 +26,9 @@ import {
   shoulderBlend,
   type SafeCornerRadii,
 } from '@/shared/utils/wallCutoutPosition';
+import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
 
-const GHOST_COLOR = '#fbbf24';
+const GHOST_COLOR = SCENE_HIGHLIGHT;
 const GHOST_OPACITY = 0.75;
 const LINE_WIDTH = 2;
 

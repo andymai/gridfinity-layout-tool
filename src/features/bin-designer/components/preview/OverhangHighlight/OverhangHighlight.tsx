@@ -18,8 +18,9 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { computeOverhangHighlightBoxes } from './overhangHighlightGeometry';
+import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
 
-const HIGHLIGHT_COLOR = '#fbbf24';
+const HIGHLIGHT_COLOR = SCENE_HIGHLIGHT;
 const HIGHLIGHT_OPACITY = 0.3;
 
 const ZERO_OVERHANG = { left: 0, right: 0, front: 0, back: 0 } as const;
