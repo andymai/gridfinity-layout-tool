@@ -13,6 +13,13 @@ export function PlateMeasureTool({ store, ...props }: PlateMeasureToolProps) {
   return <MeasureTool measure={useMeasureControl(store)} {...props} />;
 }
 
-export function PlateMeasureOverlay({ store }: { readonly store: MeasureStore }) {
-  return <MeasureOverlay measure={useMeasureControl(store)} />;
+export function PlateMeasureOverlay({
+  store,
+  docked = false,
+}: {
+  readonly store: MeasureStore;
+  /** In the tool bar, in place of the tools. */
+  readonly docked?: boolean;
+}) {
+  return <MeasureOverlay docked={docked} measure={useMeasureControl(store)} />;
 }

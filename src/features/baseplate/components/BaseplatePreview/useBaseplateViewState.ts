@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
+import type { ModelLook } from '@/shared/components/preview/bars/modelLook';
 import type { Projection } from '@/shared/components/preview/CameraRig';
 import type { CutBox, CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
 import { DEFAULT_CUT, viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
+import { useTurnEvents } from '@/shared/components/preview/useTurnEvents';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
+import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 import type { CameraDirection, CameraPreset, CameraView } from '@/shared/utils/cameraPresets';
 import { sphereFramingDistance } from '@/shared/utils/cameraPresets';
@@ -50,6 +53,8 @@ export function useBaseplateViewState({
   readonly shownRef: RefObject<ShownPlate | null>;
 }) {
   const [activePreset, setActivePreset] = useState<CameraPreset | null>(null);
+  /** The whole plate from above, as the page opens. */
+  const [atStart, setAtStart] = useState(true);
   const [projection, setProjection] = useState<Projection>('perspective');
   const [xray, setXray] = useState(false);
   const [wireframe, setWireframe] = useState(false);
@@ -93,6 +98,7 @@ export function useBaseplateViewState({
       const view = viewOfCut(placement, eye);
       if (!view && !going && looksAt(controls, placement, NEAR_ENOUGH)) return;
       const distance = sphereFramingDistance(cellMm, CAMERA_FOV);
+      setAtStart(false);
       moveCamera(view ?? eye, () => ({
         center: focusRef.current(placedRef.current),
         distance,
@@ -134,6 +140,7 @@ export function useBaseplateViewState({
   const showWhole = useCallback(
     (view: CameraView) => {
       setActivePreset(typeof view === 'string' ? view : null);
+      setAtStart(view === 'top');
       closeUpRef.current = false;
       moveCamera(view);
     },
@@ -143,6 +150,13 @@ export function useBaseplateViewState({
     (preset: CameraPreset) => {
       trackViewToolUsed('baseplate', 'camera_preset');
       showWhole(preset);
+    },
+    [showWhole]
+  );
+  const turnToSide = useCallback(
+    (view: CameraView) => {
+      trackViewToolUsed('baseplate', 'camera_preset');
+      showWhole(view);
     },
     [showWhole]
   );
@@ -167,15 +181,28 @@ export function useBaseplateViewState({
     if (controlsRef.current) setOrbitTarget(controlsRef.current.target.toArray());
     setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
   }, [controlsRef]);
+  // The bars offer one look at a time, so there the keys do too.
+  const oneLook = useFeatureFlag('model_editing');
   const toggleXray = useCallback(() => {
     trackViewToolUsed('baseplate', 'xray');
     setXray((on) => !on);
-  }, []);
+    if (oneLook) setWireframe(false);
+  }, [oneLook]);
   const toggleWireframe = useCallback(() => {
     trackViewToolUsed('baseplate', 'wireframe');
     setWireframe((on) => !on);
+    if (oneLook) setXray(false);
+  }, [oneLook]);
+  const setLook = useCallback((look: ModelLook) => {
+    if (look !== 'solid') trackViewToolUsed('baseplate', look === 'lines' ? 'wireframe' : 'xray');
+    setWireframe(look === 'lines');
+    setXray(look === 'xray');
   }, []);
-  const handleOrbitStart = useCallback(() => setActivePreset(null), []);
+  const leaveView = useCallback(() => {
+    setActivePreset(null);
+    setAtStart(false);
+  }, []);
+  const turnEvents = useTurnEvents(leaveView);
 
   return {
     activePreset,
@@ -184,15 +211,22 @@ export function useBaseplateViewState({
     xray,
     wireframe,
     ...cut,
+    isStartingView: atStart && !cut.cutView.on,
     reframe: reframeOnce,
     placeCut: placeCutInView,
     setCameraPreset,
     turnToCubeView,
+    turnToSide,
     fitView,
     resetView,
     toggleProjection,
     toggleXray,
     toggleWireframe,
-    handleOrbitStart,
+    setLook,
+    turnEvents,
+    /** Something other than these controls moved the camera. */
+    leaveView,
   };
 }
+
+export type BaseplateViewState = ReturnType<typeof useBaseplateViewState>;

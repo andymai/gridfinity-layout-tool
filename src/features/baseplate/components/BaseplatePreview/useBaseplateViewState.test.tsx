@@ -5,6 +5,8 @@ import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { viewDirection, type CameraDirection } from '@/shared/utils/cameraPresets';
 import { DEFAULT_CUT } from '@/shared/components/preview/cutView/cutPlacement';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
+import { useLabsStore } from '@/core/store/labs';
+import { resetAllStores } from '@/test/testUtils';
 import type { PlateCut } from '../../utils/plateCut';
 import { useBaseplateViewState } from './useBaseplateViewState';
 
@@ -48,7 +50,10 @@ const cameraAt = (x: number, y: number, z: number): PerspectiveCamera => {
 };
 
 describe('useBaseplateViewState', () => {
-  beforeEach(() => vi.mocked(trackViewToolUsed).mockClear());
+  beforeEach(() => {
+    resetAllStores();
+    vi.mocked(trackViewToolUsed).mockClear();
+  });
 
   it('turns to the face of a new cut and comes close to it', () => {
     const { result, moveCamera } = renderView(cameraAt(0, -20, 600));
@@ -202,6 +207,56 @@ describe('useBaseplateViewState', () => {
     expect(reframe).toHaveBeenCalledExactlyOnceWith(true);
     expect(moveCamera).not.toHaveBeenCalled();
     expect(result.current.cutView.on).toBe(true);
+  });
+
+  it('knows the view that the page opens with', () => {
+    const { result } = renderView(cameraAt(0, -1, 600));
+    const { current: view } = result;
+    expect(view.isStartingView).toBe(true);
+    act(() => {
+      view.turnEvents.onStart();
+      view.turnEvents.onEnd();
+    });
+    expect(result.current.isStartingView).toBe(true);
+    act(() => {
+      view.turnEvents.onStart();
+      view.turnEvents.onChange();
+    });
+    expect(result.current.isStartingView).toBe(false);
+    act(() => view.resetView());
+    expect(result.current.isStartingView).toBe(true);
+    act(() => view.setCameraPreset('front'));
+    expect(result.current.isStartingView).toBe(false);
+    act(() => view.resetView());
+    act(() => view.leaveView());
+    expect(result.current).toMatchObject({ isStartingView: false, activePreset: null });
+  });
+
+  it('is not back at the start after a cut that it came close to', () => {
+    const { result } = renderView(cameraAt(0, -1, 600));
+    act(() => result.current.toggleCut());
+    act(() => result.current.turnCutOff());
+    expect(result.current.cutView.on).toBe(false);
+    expect(result.current.isStartingView).toBe(false);
+  });
+
+  it('draws the plate one way at a time, for the bars', () => {
+    act(() => useLabsStore.getState().enableFeature('model_editing'));
+    const { result } = renderView(cameraAt(0, -20, 600));
+    act(() => result.current.toggleXray());
+    act(() => result.current.toggleWireframe());
+    expect(result.current).toMatchObject({ xray: false, wireframe: true });
+    act(() => result.current.setLook('xray'));
+    expect(result.current).toMatchObject({ xray: true, wireframe: false });
+    act(() => result.current.setLook('solid'));
+    expect(result.current).toMatchObject({ xray: false, wireframe: false });
+  });
+
+  it('still combines the two in the old toolbar', () => {
+    const { result } = renderView(cameraAt(0, -20, 600));
+    act(() => result.current.toggleXray());
+    act(() => result.current.toggleWireframe());
+    expect(result.current).toMatchObject({ xray: true, wireframe: true });
   });
 
   it('counts each tool as a baseplate tool', () => {
