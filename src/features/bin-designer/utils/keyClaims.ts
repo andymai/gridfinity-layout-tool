@@ -7,7 +7,6 @@ type KeyClaim = (e: KeyboardEvent) => boolean;
 
 const claims = new Set<KeyClaim>();
 
-/** Returns the release. */
 export function claimKeys(claim: KeyClaim): () => void {
   claims.add(claim);
   return () => {
