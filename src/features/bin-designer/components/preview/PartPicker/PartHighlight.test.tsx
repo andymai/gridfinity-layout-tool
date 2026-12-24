@@ -56,6 +56,15 @@ it('says where the camera sees it, in px of the canvas', () => {
   expect(place.bottom - place.top).toBeCloseTo(32);
 });
 
+it('is not worked out again as the lid slides, unless a plate slides with it', () => {
+  const { rerender } = render(<PartHighlight {...wall()} selected plateSlideMm={0} />);
+  const shared = wall();
+  rerender(<PartHighlight {...shared} selected plateSlideMm={0} />);
+  invalidate.mockClear();
+  rerender(<PartHighlight {...shared} selected plateSlideMm={20} />);
+  expect(invalidate).not.toHaveBeenCalled();
+});
+
 it('draws a frame when it comes and when it goes', () => {
   invalidate.mockClear();
   const { unmount } = render(<PartHighlight {...wall()} selected={false} />);

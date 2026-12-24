@@ -22,6 +22,13 @@ it('takes back the edit that it tells about', async () => {
   expect(toasts()).toEqual([]);
 });
 
+it('goes once a color picker opens, whose Cancel would leave Undo nothing to take back', () => {
+  store().updateScoop({ enabled: true });
+  offerUndo('Removed: Scoop', 'Undo');
+  store().startTransaction();
+  expect(toasts()).toEqual([]);
+});
+
 it('goes once there is a later edit, which Undo would take back instead', () => {
   store().updateScoop({ enabled: true });
   offerUndo('Removed: Scoop', 'Undo');

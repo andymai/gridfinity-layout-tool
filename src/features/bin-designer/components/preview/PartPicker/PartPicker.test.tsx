@@ -10,6 +10,7 @@ import {
   PerspectiveCamera,
   Raycaster,
 } from 'three';
+import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams } from '@/features/bin-designer/types';
@@ -125,6 +126,7 @@ beforeEach(() => {
     return 0;
   });
   onPoint.mockClear();
+  scene.camera = camera;
   build();
 });
 
@@ -315,6 +317,30 @@ describe('a new grid of compartments', () => {
     expect(ui().selectedPartKey).toBeNull();
   });
 
+  it('offers no compartment or divider of the old one while the new one is on its way', () => {
+    // From above, onto the floor.
+    const above = new PerspectiveCamera(50, 800 / 600, 0.1, 2000);
+    above.position.set(0, 0, 300);
+    above.updateMatrixWorld(true);
+    scene.camera = above;
+    const before = grid(1, 1, [0]);
+    const toFloor = (v: Float32Array) => v.map((n, i) => (i % 3 === 2 && n > 0 ? 7 : n));
+    build(before, undefined, toFloor);
+    show();
+    pointer('pointermove', MIDDLE);
+    expect(ui().hoveredPartKey).toBe('inside');
+
+    act(() => build(grid(3, 1, [0, 1, 2]), undefined, toFloor));
+    pointer('pointermove', MIDDLE);
+    expect(ui().hoveredPartKey).toBe('compartment:1');
+    act(() => useDesignerStore.setState({ params: grid(3, 1, [0, 0, 1]) }));
+    click(MIDDLE);
+    expect([ui().hoveredPartKey, ui().selectedPartKey]).toEqual([null, null]);
+    act(() => build(grid(3, 1, [0, 0, 1]), undefined, toFloor));
+    click(MIDDLE);
+    expect(ui().selectedPartKey).toBe('compartment:0');
+  });
+
   it('keeps a wall, and a compartment through an edit that leaves the grid alone', () => {
     build(grid(2, 1, [0, 1]));
     show();
@@ -366,6 +392,25 @@ it('waits for the build that is running when a tool gives the pointer back', () 
   expect(result.current).toBeNull();
   act(() => build(useDesignerStore.getState().params));
   expect(result.current).not.toBeNull();
+});
+
+it('has no label slots where the nozzle leaves no room for them', () => {
+  const params: BinParams = {
+    ...DEFAULT_BIN_PARAMS,
+    gridUnitMm: 38.4,
+    wallLabelSlots: { ...DEFAULT_WALL_LABEL_SLOTS, enabled: true },
+  };
+  const slots = () => {
+    act(() => build(params));
+    const { result, unmount } = renderHook(() => usePickableBin());
+    const found = result.current?.parts.some(({ kind }) => kind === 'labelSlot');
+    unmount();
+    return found;
+  };
+  expect(slots()).toBe(true);
+  const { settings, updateSetting } = useSettingsStore.getState();
+  act(() => updateSetting('printSettings', { ...settings.printSettings, nozzleSizeMm: 0.8 }));
+  expect(slots()).toBe(false);
 });
 
 it('keeps the parts of the design that the mesh on screen was built from', () => {

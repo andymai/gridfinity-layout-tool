@@ -75,6 +75,16 @@ describe('helpJumpDispatcher', () => {
     reduced.mockRestore();
   });
 
+  it("heeds the app's own Reduce motion", async () => {
+    document.documentElement.dataset.reduceMotion = 'true';
+    const button = document.createElement('button');
+    button.setAttribute(HELP_TARGET_ATTR, 'half-bin-mode');
+    document.body.appendChild(button);
+    await jumpToHelpTarget({ surface: 'sidebar:grid-size', controlId: 'half-bin-mode' });
+    expect(button.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'auto' });
+    delete document.documentElement.dataset.reduceMotion;
+  });
+
   it('drops a jump that is called off while its control is on the way', async () => {
     const button = document.createElement('button');
     button.setAttribute(HELP_TARGET_ATTR, 'half-bin-mode');

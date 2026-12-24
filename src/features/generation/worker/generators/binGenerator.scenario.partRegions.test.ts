@@ -396,6 +396,7 @@ describe('every face belongs to exactly one part', () => {
     ['label slots in every wall', design({ ...SLOTTED_WALLS, label: D.label })],
     ['label slots and label tabs', design(SLOTTED_WALLS, GRID)],
     ['label slots in every other cell', design({ wallLabelSlots: SPARSE })],
+    ['label slots for a coarse nozzle', design({ ...SLOTTED_WALLS, nozzleSizeMm: 0.8 })],
     ['the same with label tabs', design({ ...SLOTTED_WALLS, wallLabelSlots: SPARSE })],
     [
       'label slots beside half a cell',
