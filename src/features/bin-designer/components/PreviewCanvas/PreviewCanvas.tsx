@@ -95,11 +95,13 @@ import {
 import {
   binFramingBox,
   previewFramingBox,
+  shownSize,
 } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
 import { useSceneHighlight } from '../../hooks/useSceneHighlight';
 import { PreviewContextSync } from './PreviewContextSync';
 import { useCanvasViewState } from './useCanvasViewState';
-import { visibleCanvasView, type CanvasRole, type CanvasViewCommands } from './canvasViews';
+import { isCanvasOnTop, visibleCanvasView } from './canvasViews';
+import type { CanvasRole, CanvasViewCommands } from './canvasViews';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
 import { PREVIEW_Z_OFFSET } from '../preview/LidMesh/lidAnchorZ';
 import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
@@ -107,6 +109,7 @@ import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
 import { cutPanelPlace } from '@/shared/components/preview/cutView/cutPanelPlace';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
+import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { TouchHint, GeneratingIndicator } from './previewCanvasOverlays';
 import {
@@ -228,6 +231,7 @@ function BinPreviewCanvas({
     meshError,
     params,
     envelope,
+    structure,
     designName,
     canRevert,
     splitViewMode,
@@ -245,6 +249,7 @@ function BinPreviewCanvas({
       meshError: s.generation.mesh?.error ?? null,
       params: s.params,
       envelope: s.envelope,
+      structure: s.structure,
       designName: s.designName,
       canRevert: s.history.past.length > 0,
       splitViewMode: s.ui.splitViewMode,
@@ -337,16 +342,27 @@ function BinPreviewCanvas({
     [setCameraPreset, resetView, toggleWireframe, toggleXray, toggleCut, toggleProjection]
   );
 
-  const { gridUnitMm, gridUnitMmY, heightUnitMm } = params;
   const modelRef = useRef<Group>(null);
   const cutBody = useMemo((): CutBox => {
-    const { min, max } = binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
+    const size = shownSize(params, envelope, structure);
+    const { min, max } = binFramingBox(
+      width,
+      depth,
+      size.height,
+      size.gridUnitMm,
+      size.heightUnitMm,
+      size.gridUnitMmY
+    );
     return {
       min: [min[0], min[1], min[2] + PREVIEW_Z_OFFSET],
       max: [max[0], max[1], max[2] + PREVIEW_Z_OFFSET],
     };
-  }, [width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY]);
-  const cutStartsAt = useMemo(() => cutStart(params), [params]);
+  }, [params, envelope, structure, width, depth]);
+  const ownsKey = useCallback(
+    (e: KeyboardEvent) => isCanvasOnTop(role) && !isKeyClaimed(e),
+    [role]
+  );
+  const cutStartsAt = useMemo(() => (envelope ? {} : cutStart(params)), [envelope, params]);
   const { cut, setModelBox } = useCut(cutView.on ? cutView.placement : null, cutBody, cutStartsAt);
   const highlight = useSceneHighlight();
 
@@ -864,6 +880,7 @@ function BinPreviewCanvas({
                 onChange={placeCut}
                 onTurnOff={turnCutOff}
                 onDone={closeCutPanel}
+                ownsKey={ownsKey}
                 compact={isMobile}
                 {...(isTouchDevice ? {} : { shortcut: SHORTCUTS.TOGGLE_CUT.toUpperCase() })}
               />

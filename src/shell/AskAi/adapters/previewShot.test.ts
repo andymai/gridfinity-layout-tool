@@ -12,6 +12,7 @@ import {
 } from '@/features/bin-designer/utils/thumbnail';
 import { jpegFile } from '@/shared/photo/testing/photoFixtures';
 import { resetAllStores } from '@/test/testUtils';
+import { markModelCut } from '@/shared/components/preview/cutView/viewAids';
 import { takePreviewShot } from './previewShot';
 
 const jpeg = jpegFile(1024, 640);
@@ -79,6 +80,7 @@ describe('takePreviewShot', () => {
       localClippingEnabled: true,
       render: () => seen.push(renderer.localClippingEnabled ? 'cut' : 'whole'),
     } as unknown as WebGLRenderer;
+    markModelCut(renderer, true);
     setPreviewCanvas(screen(640, 400));
     setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
     expect((await takePreviewShot()).data).toMatchObject({ outcome: 'shown' });

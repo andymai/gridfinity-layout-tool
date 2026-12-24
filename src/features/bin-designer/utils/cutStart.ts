@@ -1,14 +1,12 @@
 import type { BinParams } from '@/features/bin-designer/types';
 import type { CutStart } from '@/shared/components/preview/cutView/cutPlacement';
 import { filledSocketCells, resolveSocketCellPlan } from '@/shared/generation/socketCellPlan';
+import { expandInteriorForOverhang } from '@/shared/utils/binDimensions';
 import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
-import {
-  buildOverrideLookup,
-  dividerFootDrift,
-  findPairAwareRuns,
-  overrideKey,
-} from '@/shared/utils/dividerOverrides';
+import { dividerFootDrift } from '@/shared/utils/dividerOverrides';
+import { dividerJogs, dividerRuns } from '@/shared/utils/dividerRuns';
 import { labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
+import { resolveSlant } from '@/shared/utils/slantPlan';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 
 /** A cut nearer to a divider than this runs along it and shows a slab. */
@@ -30,33 +28,40 @@ function dividerHeight(params: BinParams): number {
   );
 }
 
-function wallSpans(params: BinParams, axis: 'x' | 'y', lengthMm: number): WallSpan[] {
-  const { cols, rows, cells, dividerOverrides } = params.compartments;
+/** The walls along a cut across `axis`, in the frame that `middle` is given in. */
+function wallSpans(
+  params: BinParams,
+  axis: 'x' | 'y',
+  { innerW, innerD }: { readonly innerW: number; readonly innerD: number },
+  middle: number
+): WallSpan[] {
   const heightMm = dividerHeight(params);
-  const moved = buildOverrideLookup(dividerOverrides);
-  const [parts, along] = axis === 'x' ? [cols, rows] : [rows, cols];
-  const cellAt = (part: number, i: number): number =>
-    axis === 'x' ? cells[i * cols + part] : cells[part * cols + i];
-  return Array.from({ length: parts - 1 }, (_, i) => i + 1).flatMap((line) =>
-    findPairAwareRuns(along, (i) => {
-      const [before, after] = [cellAt(line - 1, i), cellAt(line, i)];
-      return before === after ? null : overrideKey(before, after);
-    }).map(({ pairKey }) => {
-      const shift = moved.get(pairKey);
-      const at = (line * lengthMm) / parts;
-      const top = [at + (shift?.offsetStart ?? 0), at + (shift?.offsetEnd ?? 0)];
-      const drift = dividerFootDrift(shift, heightMm);
-      const edges = [...top, ...top.map((mm) => mm + drift)];
-      return { from: Math.min(...edges), to: Math.max(...edges) };
-    })
-  );
+  const slant = resolveSlant(params);
+  const lean = slant?.axis === axis ? slant.k * slant.sign * heightMm : 0;
+  const spanOf = (...edges: number[]): WallSpan => ({
+    from: middle + Math.min(...edges),
+    to: middle + Math.max(...edges),
+  });
+  const runs = dividerRuns(params.compartments, innerW, innerD);
+  const dividers = runs
+    .filter((run) => run.axis !== axis)
+    .map((run) => {
+      const drift = dividerFootDrift(run, heightMm);
+      const tops = [run.line + run.offsetStart, run.line + run.offsetEnd];
+      return spanOf(...tops.flatMap((mm) => [mm + lean, mm + drift]));
+    });
+  const jogs = dividerJogs(params.compartments, innerW, innerD, runs).flatMap((jog) => {
+    const [from, to] = axis === 'x' ? [jog.x0, jog.x1] : [jog.y0, jog.y1];
+    return from === to ? [spanOf(from, from + lean)] : [];
+  });
+  return [...dividers, ...jogs];
 }
 
 /** The middle of each pocket wider than `leastMm`. */
-function pocketCenters(walls: readonly WallSpan[], lengthMm: number, leastMm: number): number[] {
+function pocketCenters(walls: readonly WallSpan[], inside: WallSpan, leastMm: number): number[] {
   const centers: number[] = [];
-  let open = 0;
-  const end: WallSpan = { from: lengthMm, to: lengthMm };
+  let open = inside.from;
+  const end: WallSpan = { from: inside.to, to: inside.to };
   for (const { from, to } of [...walls].sort((a, b) => a.from - b.from).concat(end)) {
     if (from - open > leastMm) centers.push((open + from) / 2);
     open = Math.max(open, to);
@@ -66,6 +71,7 @@ function pocketCenters(walls: readonly WallSpan[], lengthMm: number, leastMm: nu
 
 function startAlong(
   lengthMm: number,
+  inside: WallSpan,
   feet: readonly number[],
   walls: readonly WallSpan[],
   prefer: 'near' | 'far'
@@ -77,7 +83,7 @@ function startAlong(
     Math.abs(a - middle) - Math.abs(b - middle) || (prefer === 'near' ? a - b : b - a);
   const nearest = (places: number[]): number | undefined => places.sort(nearestToMiddle).at(0);
   const pocketOver = (leastMm: number): number | undefined =>
-    nearest(pocketCenters(walls, lengthMm, leastMm));
+    nearest(pocketCenters(walls, inside, leastMm));
   return (
     nearest(feet.filter(clearOfDividers)) ??
     pocketOver(2 * DIVIDER_REACH_MM) ??
@@ -114,8 +120,17 @@ export function cutStart(params: BinParams): CutStart {
   const widthMm = width * gridUnitMm;
   const depthMm = depth * gridUnitMmY;
   const feet = footCenters(params);
+  const inside = expandInteriorForOverhang(widthMm, depthMm, params.overhang, params.cellMask);
+  const span = (lengthMm: number, insideMm: number, shiftMm: number): WallSpan => {
+    const from = (lengthMm - insideMm) / 2 + shiftMm;
+    return { from, to: from + insideMm };
+  };
+  const across = span(widthMm, inside.innerW, inside.offsetX);
+  const along = span(depthMm, inside.innerD, inside.offsetY);
+  const walls = (axis: 'x' | 'y', { from, to }: WallSpan): WallSpan[] =>
+    wallSpans(params, axis, inside, (from + to) / 2);
   return {
-    x: startAlong(widthMm, feet.x, wallSpans(params, 'x', widthMm), 'far'),
-    y: startAlong(depthMm, feet.y, wallSpans(params, 'y', depthMm), 'near'),
+    x: startAlong(widthMm, across, feet.x, walls('x', across), 'far'),
+    y: startAlong(depthMm, along, feet.y, walls('y', along), 'near'),
   };
 }
