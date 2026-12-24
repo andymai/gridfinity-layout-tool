@@ -10,6 +10,12 @@ async function load() {
   return import('./editorEvents');
 }
 
+function closeTab(): void {
+  for (const [name, listener] of vi.mocked(window.addEventListener).mock.calls) {
+    if (name === 'pagehide' && typeof listener === 'function') listener(new Event('pagehide'));
+  }
+}
+
 function hidePage(): void {
   const listeners = vi.mocked(document.addEventListener).mock.calls;
   for (const [name, listener] of listeners) {
@@ -28,6 +34,7 @@ describe('editorEvents', () => {
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     });
+    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
   });
 
   afterEach(() => {
@@ -45,6 +52,16 @@ describe('editorEvents', () => {
       ['view_tool_used', { surface: 'designer', tool: 'xray' }],
       ['view_tool_used', { surface: 'designer', tool: 'measure' }],
       ['view_tool_used', { surface: 'baseplate', tool: 'xray' }],
+    ]);
+  });
+
+  it('says which way the pieces were switched, and ignores the button already on', async () => {
+    const { trackSplitView } = await load();
+    trackSplitView('designer', 'exploded', 'exploded');
+    expect(sent).not.toHaveBeenCalled();
+    trackSplitView('designer', 'exploded', 'assembled');
+    expect(sent.mock.calls).toEqual([
+      ['view_tool_used', { surface: 'designer', tool: 'split_assembled' }],
     ]);
   });
 
@@ -76,6 +93,16 @@ describe('editorEvents', () => {
     hidePage();
     expect(sent).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(5000);
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a pending run before PostHog empties its queue on close', async () => {
+    const { trackSizeEdit } = await load();
+    trackSizeEdit('designer', 'width', 'typed');
+    expect(window.addEventListener).toHaveBeenCalledWith('pagehide', expect.any(Function), {
+      capture: true,
+    });
+    closeTab();
     expect(sent).toHaveBeenCalledTimes(1);
   });
 
