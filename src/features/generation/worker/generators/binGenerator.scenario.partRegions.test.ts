@@ -17,6 +17,7 @@ import {
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
+import { makeCutout } from './__kernel-tests__/scenarioTypes';
 import { getGenerateBin, initBrepjs } from './__kernel-tests__/wasmInit';
 
 beforeAll(initBrepjs, 30_000);
@@ -264,6 +265,28 @@ it('finds the lip above walls that are raised', () => {
   const bin = build(design({ extraWallHeightMm: 10 }));
   expect(pick(bin, [0, -200, 55], [0, 0, 55])).toBe('lip');
   expect(pick(bin, [0, -200, 47], [0, 0, 47])).toBe('wall:front');
+});
+
+it('takes every pocket of a solid bin as a cutout, floor and walls', () => {
+  const pocket = { shape: 'rectangle', width: 20, depth: 20, cutDepth: 10 } as const;
+  const bin = build(
+    design({
+      style: 'solid',
+      base: { ...D.base, solid: true },
+      cutouts: [
+        makeCutout({ id: 'a', x: 10, y: 30, ...pocket }),
+        makeCutout({ id: 'b', x: 80, y: 30, ...pocket }),
+      ],
+    })
+  );
+  const { innerW, innerD } = cutoutInterior(bin.params);
+  const y = 40 - innerD / 2;
+  expect(down(bin, 20 - innerW / 2, y)).toBe('cutout');
+  expect(down(bin, 90 - innerW / 2, y)).toBe('cutout');
+  expect(down(bin, 0, y)).toBe('inside');
+  const { min, max } = extent(surfaceOf(bin, 'cutout'));
+  expect(max[0] - min[0]).toBeCloseTo(90, 0);
+  expect(max[2] - min[2]).toBeGreaterThan(8);
 });
 
 it('takes the walls of a custom shape as one part', () => {

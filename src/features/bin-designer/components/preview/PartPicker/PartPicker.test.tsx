@@ -13,7 +13,9 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams } from '@/features/bin-designer/types';
 import type { GenerationResult } from '@/features/bin-designer/types/generation';
+import { livePin } from '@/features/bin-designer/utils/compartmentDimensions';
 import { claimKeys } from '@/features/bin-designer/utils/keyClaims';
+import { FeatureTag } from '@/shared/types/generation';
 import { binDimensions } from '@/shared/utils/binDimensions';
 import { resetAllStores } from '@/test/testUtils';
 import { BIN_BODY } from '../BinMesh/binBody';
@@ -46,17 +48,25 @@ const modelRef = { current: model };
 const onPoint = vi.fn();
 const MIDDLE = [400, 300] as const;
 
-/** A solid block as big as the bin: enough for its outer faces. */
-function build(params: BinParams = DEFAULT_BIN_PARAMS): void {
+/**
+ * A solid block as big as the bin: enough for its outer faces. `tag` marks all of
+ * them, and `drawnAs` changes only what is on screen, as colors do.
+ */
+function build(
+  params: BinParams = DEFAULT_BIN_PARAMS,
+  tag?: number,
+  drawnAs: (vertices: Float32Array) => Float32Array = (v) => v
+): void {
   const { outerW, outerD, totalH } = binDimensions(params);
   const block = new BoxGeometry(outerW, outerD, totalH).translate(0, 0, totalH / 2).toNonIndexed();
   const vertices = block.getAttribute('position').array as Float32Array;
   const indices = Uint32Array.from({ length: vertices.length / 3 }, (_, i) => i);
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(vertices, 3));
+  geometry.setAttribute('position', new BufferAttribute(drawnAs(vertices), 3));
   model.clear();
   model.add(Object.assign(new Mesh(geometry), { userData: BIN_BODY }));
-  const mesh = { vertices, indices } as GenerationResult;
+  const faceGroups = tag === undefined ? null : [{ start: 0, count: indices.length, tag }];
+  const mesh = { vertices, indices, faceGroups } as GenerationResult;
   useDesignerStore.setState((s) => ({ params, generation: { ...s.generation, mesh } }));
 }
 
@@ -208,6 +218,28 @@ it('shows the sizes of a selected compartment until it is let go', () => {
   expect(ui().pinnedCompartmentId).toBe(1);
   act(() => useDesignerStore.getState().setSelectedPartKey(null));
   expect(ui().pinnedCompartmentId).toBeNull();
+});
+
+it('keeps the sizes of a selected compartment when the grid behind it changes', () => {
+  const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] };
+  build({ ...DEFAULT_BIN_PARAMS, compartments });
+  show();
+  act(() => useDesignerStore.getState().setSelectedPartKey('compartment:0'));
+  const wider = { ...compartments, cols: 3, cells: [0, 1, 2] };
+  act(() => build({ ...DEFAULT_BIN_PARAMS, compartments: wider }));
+  const { params } = useDesignerStore.getState();
+  expect(livePin(ui(), params.compartments)).toBe(0);
+});
+
+it('knows a tagged part on a bin whose colors split the faces it is drawn with', () => {
+  const handles = { ...DEFAULT_BIN_PARAMS.handles, enabled: true };
+  // One triangle more at the front of the list moves every other one along.
+  build({ ...DEFAULT_BIN_PARAMS, handles }, FeatureTag.HANDLE, (v) =>
+    Float32Array.from([...v.slice(0, 9), ...v])
+  );
+  show();
+  pointer('pointermove', MIDDLE);
+  expect(ui().hoveredPartKey).toBe('handle');
 });
 
 it('leaves a bin without a list of parts its compartment sizes', () => {
