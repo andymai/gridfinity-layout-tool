@@ -67,8 +67,7 @@ export function addConnectorNub(
   // Cylinder wall quads (outward-facing)
   for (let i = 0; i < NUB_CIRCLE_SEGMENTS; i++) {
     const j = (i + 1) % NUB_CIRCLE_SEGMENTS;
-    // CCW from outside: base_i, tip_i, tip_j, base_j
-    mb.pushQuad(baseVerts[i], tipVerts[i], tipVerts[j], baseVerts[j]);
+    mb.pushQuad(baseVerts[i], baseVerts[j], tipVerts[j], tipVerts[i]);
   }
 
   // Against the wall, so that the nub is a body of its own.
@@ -148,8 +147,8 @@ export function addConnectorHole(
   }
   for (let i = 0; i < NUB_CIRCLE_SEGMENTS; i++) {
     const j = (i + 1) % NUB_CIRCLE_SEGMENTS;
-    // Inward-facing winding from inside the cylinder looking outward:
-    mb.pushQuad(surfRing[j], surfRing[i], floorRing[i], floorRing[j]);
+    // Facing the axis, where the hole is.
+    mb.pushQuad(surfRing[i], surfRing[j], floorRing[j], floorRing[i]);
   }
 
   {

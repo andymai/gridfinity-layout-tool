@@ -273,6 +273,7 @@ function BaseplatePreviewView({
   const {
     activePreset,
     projection,
+    orbitTarget,
     wireframe,
     xray,
     cutView,
@@ -293,6 +294,7 @@ function BaseplatePreviewView({
     moveCamera,
     plateCut: cutBounds,
     cellMm: Math.max(gridUnitMm, gridUnitMmY),
+    centerZ: targetZ,
   });
   useBaseplateKeyboard({
     onCameraPreset: setCameraPreset,
@@ -357,7 +359,7 @@ function BaseplatePreviewView({
 
   return (
     <div
-      className="relative h-full w-full touch-manipulation"
+      className="@container relative h-full w-full touch-manipulation"
       role="img"
       aria-label={t('baseplate.title')}
     >
@@ -417,7 +419,7 @@ function BaseplatePreviewView({
                 <CameraRig
                   projection={projection}
                   initialPosition={[100, -100, 80]}
-                  target={[0, 0, targetZ]}
+                  target={orbitTarget}
                   far={20_000}
                 />
 
@@ -548,7 +550,7 @@ function BaseplatePreviewView({
                 <OrbitControls
                   ref={controlsRef}
                   makeDefault
-                  target={[0, 0, targetZ]}
+                  target={orbitTarget}
                   enableDamping
                   dampingFactor={0.12}
                   rotateSpeed={0.8}
@@ -564,12 +566,14 @@ function BaseplatePreviewView({
             </WebGLErrorBoundary>
           </PanelErrorBoundary>
 
-          {stackEnabled && hasAnyMesh && !(cutPanelShown && panelPlace.hidesSliders) && (
-            <StackSeparationSlider value={separationMm} onChange={separateStack} />
+          {stackEnabled && hasAnyMesh && (
+            <div className={cutPanelShown ? panelPlace.sliders : 'contents'}>
+              <StackSeparationSlider value={separationMm} onChange={separateStack} />
+            </div>
           )}
 
           {cutPanelShown && (
-            <div className={panelPlace.className}>
+            <div className={panelPlace.panel}>
               <CutPanel
                 cut={cut}
                 onChange={placeCut}

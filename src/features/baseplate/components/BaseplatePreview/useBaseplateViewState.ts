@@ -8,11 +8,11 @@ import { viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
-import type { CameraPreset } from '@/shared/utils/cameraPresets';
+import type { CameraDirection, CameraPreset } from '@/shared/utils/cameraPresets';
 import { sphereFramingDistance } from '@/shared/utils/cameraPresets';
 import { orthoZoomToDistance } from '@/shared/utils/cameraProjection';
 import type { PlateCut } from '../../utils/plateCut';
-import { cutFocus } from '../../utils/plateCut';
+import { cutFocus, distanceToCut } from '../../utils/plateCut';
 import { CAMERA_FOV } from './cameraUtils';
 import type { MoveCamera } from './useBaseplatePresetTransition';
 
@@ -34,16 +34,20 @@ export function useBaseplateViewState({
   moveCamera,
   plateCut,
   cellMm,
+  centerZ,
 }: {
   readonly controlsRef: RefObject<OrbitControlsType | null>;
   readonly moveCamera: MoveCamera;
   readonly plateCut: PlateCut;
   readonly cellMm: number;
+  readonly centerZ: number;
 }) {
   const [activePreset, setActivePreset] = useState<CameraPreset | null>(null);
   const [projection, setProjection] = useState<Projection>('perspective');
   const [xray, setXray] = useState(false);
   const [wireframe, setWireframe] = useState(false);
+  // Each camera gets orbit controls of its own, which start at this target.
+  const [orbitTarget, setOrbitTarget] = useState<CameraDirection>([0, 0, centerZ]);
 
   // A plate is thin and wide: framed whole, the face of a cut is a line. So the
   // camera also comes close, unless it is there already.
@@ -54,7 +58,10 @@ export function useBaseplateViewState({
       const { x, y, z } = controls.object.position.clone().sub(controls.target);
       const view = viewOfCut(placement, [x, y, z]);
       const distance = sphereFramingDistance(cellMm, CAMERA_FOV);
-      if (!view && viewDistance(controls) <= distance * NEAR_ENOUGH) return;
+      const near =
+        viewDistance(controls) <= distance * NEAR_ENOUGH &&
+        distanceToCut(controls.target.toArray(), placement, plateCut) <= cellMm / 2;
+      if (!view && near) return;
       moveCamera(view ?? [x, y, z], { center: cutFocus(placement, plateCut), distance });
       if (view) setActivePreset(typeof view === 'string' ? view : null);
     },
@@ -78,8 +85,9 @@ export function useBaseplateViewState({
   }, [moveCamera, setCutView]);
   const toggleProjection = useCallback(() => {
     trackViewToolUsed('baseplate', 'projection');
+    if (controlsRef.current) setOrbitTarget(controlsRef.current.target.toArray());
     setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
-  }, []);
+  }, [controlsRef]);
   const toggleXray = useCallback(() => {
     trackViewToolUsed('baseplate', 'xray');
     setXray((on) => !on);
@@ -93,6 +101,7 @@ export function useBaseplateViewState({
   return {
     activePreset,
     projection,
+    orbitTarget,
     xray,
     wireframe,
     ...cut,

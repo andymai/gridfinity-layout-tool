@@ -1,4 +1,12 @@
-import type { Intersection, Mesh, Object3D, Scene, WebGLRenderer } from 'three';
+import type {
+  Intersection,
+  Material,
+  Mesh,
+  MeshBasicMaterial,
+  Object3D,
+  Scene,
+  WebGLRenderer,
+} from 'three';
 
 /**
  * `userData` for a scene object that helps the reader look at the model but is
@@ -55,20 +63,31 @@ export function isCutAway({ object, point }: Intersection): boolean {
     .some(({ clippingPlanes }) => clippingPlanes?.some((p) => p.distanceToPoint(point) < 0));
 }
 
-/** Runs `draw` with the whole model showing, the parts beside it too, and no view aids. */
+const isWireframe = (material: Material): material is MeshBasicMaterial =>
+  'wireframe' in material && material.wireframe === true;
+
+/**
+ * Runs `draw` with the whole model showing as a solid, the parts beside it too,
+ * and no view aids.
+ */
 export function withWholeModel<T>(renderer: WebGLRenderer, scene: Scene, draw: () => T): T {
   const clipping = renderer.localClippingEnabled;
   const changed: Object3D[] = [];
+  const wires = new Set<MeshBasicMaterial>();
   scene.traverse((object) => {
+    const { material = [] } = object as Partial<Mesh>;
+    for (const m of [material].flat()) if (isWireframe(m)) wires.add(m);
     if (object.visible ? !isViewAid(object) : !isBesideModel(object)) return;
     changed.push(object);
     object.visible = !object.visible;
   });
   renderer.localClippingEnabled = false;
+  for (const material of wires) material.wireframe = false;
   try {
     return draw();
   } finally {
     renderer.localClippingEnabled = clipping;
     for (const object of changed) object.visible = !object.visible;
+    for (const material of wires) material.wireframe = true;
   }
 }

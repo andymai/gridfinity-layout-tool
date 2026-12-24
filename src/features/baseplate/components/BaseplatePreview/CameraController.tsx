@@ -15,6 +15,7 @@ import {
 } from './cameraUtils';
 import { CAMERA_PRESETS } from '@/shared/utils/cameraPresets';
 import { easeOutCubic } from '@/shared/utils/easing';
+import { recenterView } from './recenterView';
 
 function setCameraFar(camera: THREE.Camera, far: number): void {
   if (!(camera instanceof PerspectiveCamera)) return;
@@ -162,6 +163,7 @@ export function CameraController({
     const distanceChange = Math.abs(idealDistance - prevDistance) / prevDistance;
 
     if (distanceChange > 0.1) {
+      controlsRef.current?.target.copy(binCenter);
       if (camera instanceof OrthographicCamera && size.height > 0) {
         zoomAnimRef.current = {
           startZoom: camera.zoom,
@@ -186,11 +188,12 @@ export function CameraController({
     prevDistanceRef.current = idealDistance;
   }, [idealDistance, binCenter, camera, controlsRef, size.height, get]);
 
+  const centeredOnRef = useRef(binCenter);
   useEffect(() => {
     if (controlsRef.current && initializedRef.current) {
-      controlsRef.current.target.copy(binCenter);
-      controlsRef.current.update();
+      recenterView(controlsRef.current, centeredOnRef.current, binCenter);
     }
+    centeredOnRef.current = binCenter;
   }, [binCenter, controlsRef]);
 
   useFrame(() => {

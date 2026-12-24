@@ -1,11 +1,17 @@
 import type {
+  CutAxis,
   CutBox,
   CutPlacement,
   CutStart,
 } from '@/shared/components/preview/cutView/cutPlacement';
-import { cutCenter } from '@/shared/components/preview/cutView/cutPlacement';
+import {
+  CUT_AXES,
+  cutCenter,
+  cutOffset,
+  cutRange,
+} from '@/shared/components/preview/cutView/cutPlacement';
+import { magnetPositionsForCell } from '@/shared/generation/magnetPositions';
 import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
-import { MAGNET_HOLE_OFFSET_MM } from '@/shared/printSettings/gridfinityGeometry';
 import type { CameraDirection } from '@/shared/utils/cameraPresets';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { EXPLODE_GAP_MM } from '../constants';
@@ -24,12 +30,30 @@ export interface PlateCut {
   readonly start: CutStart;
 }
 
+/** How far a whole cell's magnet holes are from its middle, along each axis. */
+function magnetsAside(params: ResolvedBaseplateParams): { readonly x: number; readonly y: number } {
+  const { gridUnitMm, gridUnitMmY = gridUnitMm, magnetHoles, magnetDiameter } = params;
+  if (!magnetHoles) return { x: 0, y: 0 };
+  const holes = magnetPositionsForCell(
+    { widthUnits: 1, depthUnits: 1, centerX: 0, centerY: 0 },
+    magnetDiameter / 2,
+    gridUnitMm,
+    gridUnitMmY,
+    params.magnetAnchor
+  );
+  return {
+    x: Math.max(0, ...holes.map(([x]) => x)),
+    y: Math.max(0, ...holes.map(([, y]) => y)),
+  };
+}
+
 interface PlateAxis {
   readonly cells: number;
   readonly pitchMm: number;
   readonly paddingMm: number;
   /** The part of a cell comes before the whole ones. */
   readonly partFirst: boolean;
+  readonly magnetsAsideMm: number;
   /** Which of two cells beside the middle to take. */
   readonly prefer: 'near' | 'far';
   /** The exploded view's extra distance for what is at this place on the grid. */
@@ -40,15 +64,15 @@ interface PlateAxis {
  * Through the pocket nearest the middle. Magnets sit beside the pocket's own
  * middle, so with magnets the cut goes through a row of their holes instead.
  */
-function startAlong(axis: PlateAxis, magnets: boolean): number | undefined {
-  const { cells, pitchMm, paddingMm, partFirst, prefer, gapAt } = axis;
+function startAlong(axis: PlateAxis): number | undefined {
+  const { cells, pitchMm, paddingMm, partFirst, magnetsAsideMm, prefer, gapAt } = axis;
   const whole = Math.floor(cells + 1e-6);
   if (whole === 0) return undefined;
   const lead = partFirst ? cells - whole : 0;
   const middle = cells / 2 - lead - 0.5;
   const nearest = prefer === 'near' ? Math.ceil(middle - 0.5) : Math.floor(middle + 0.5);
   const cell = lead + Math.min(whole - 1, Math.max(0, nearest)) + 0.5;
-  return paddingMm + cell * pitchMm - (magnets ? MAGNET_HOLE_OFFSET_MM : 0) + gapAt(cell);
+  return paddingMm + cell * pitchMm - magnetsAsideMm + gapAt(cell);
 }
 
 /** `apart` holds the pieces while the exploded view shows them, and is empty otherwise. */
@@ -56,7 +80,8 @@ export function plateCut(
   params: ResolvedBaseplateParams,
   apart: readonly BaseplatePiece[] = []
 ): PlateCut {
-  const { width, depth, gridUnitMm, gridUnitMmY = gridUnitMm, magnetHoles } = params;
+  const { width, depth, gridUnitMm, gridUnitMmY = gridUnitMm } = params;
+  const aside = magnetsAside(params);
   const halfW = (width * gridUnitMm) / 2;
   const halfD = (depth * gridUnitMmY) / 2;
   const gap = (steps: readonly number[]): number => Math.max(0, ...steps) * EXPLODE_GAP_MM;
@@ -70,38 +95,34 @@ export function plateCut(
       ],
     },
     start: {
-      x: startAlong(
-        {
-          cells: width,
-          pitchMm: gridUnitMm,
-          paddingMm: params.paddingLeft,
-          partFirst: params.fractionalEdgeX === 'start',
-          prefer: 'far',
-          gapAt: (cell) =>
-            gap(
-              apart
-                .filter((p) => p.gridOffsetX <= cell && cell < p.gridOffsetX + p.widthUnits)
-                .map((p) => p.col)
-            ),
-        },
-        magnetHoles
-      ),
-      y: startAlong(
-        {
-          cells: depth,
-          pitchMm: gridUnitMmY,
-          paddingMm: params.paddingFront,
-          partFirst: params.fractionalEdgeY === 'start',
-          prefer: 'near',
-          gapAt: (cell) =>
-            gap(
-              apart
-                .filter((p) => p.gridOffsetY <= cell && cell < p.gridOffsetY + p.depthUnits)
-                .map((p) => p.row)
-            ),
-        },
-        magnetHoles
-      ),
+      x: startAlong({
+        cells: width,
+        pitchMm: gridUnitMm,
+        paddingMm: params.paddingLeft,
+        partFirst: params.fractionalEdgeX === 'start',
+        magnetsAsideMm: aside.x,
+        prefer: 'far',
+        gapAt: (cell) =>
+          gap(
+            apart
+              .filter((p) => p.gridOffsetX <= cell && cell < p.gridOffsetX + p.widthUnits)
+              .map((p) => p.col)
+          ),
+      }),
+      y: startAlong({
+        cells: depth,
+        pitchMm: gridUnitMmY,
+        paddingMm: params.paddingFront,
+        partFirst: params.fractionalEdgeY === 'start',
+        magnetsAsideMm: aside.y,
+        prefer: 'near',
+        gapAt: (cell) =>
+          gap(
+            apart
+              .filter((p) => p.gridOffsetY <= cell && cell < p.gridOffsetY + p.depthUnits)
+              .map((p) => p.row)
+          ),
+      }),
     },
   };
 }
@@ -118,17 +139,18 @@ export interface StackField {
  * Through the pocket nearest the middle of the field, in the tower nearest it.
  * A tower can have padding on one side, which moves its pockets off this grid.
  */
-function towerStart(centerMm: number, sizeMm: number, pitchMm: number, magnets: boolean): number {
+function towerStart(centerMm: number, sizeMm: number, pitchMm: number, magnetsMm: number): number {
   const cells = Math.max(1, Math.floor(sizeMm / pitchMm + 1e-3));
   const last = (cells - 1) / 2;
   const step = Math.min(last, Math.max(-last, Math.round(-centerMm / pitchMm - last) + last));
   const onGrid = Math.abs(sizeMm - cells * pitchMm) < 1;
-  const aside = onGrid ? (magnets ? MAGNET_HOLE_OFFSET_MM : 0) : TOWER_OFF_CENTER_MM;
+  const aside = onGrid ? magnetsMm : TOWER_OFF_CENTER_MM;
   return centerMm + step * pitchMm - aside;
 }
 
 export function stackCut(field: StackField, params: ResolvedBaseplateParams): PlateCut {
-  const { gridUnitMm, gridUnitMmY = gridUnitMm, magnetHoles } = params;
+  const { gridUnitMm, gridUnitMmY = gridUnitMm } = params;
+  const aside = magnetsAside(params);
   const off = (t: StackPreviewTowerLayout): number => Math.hypot(t.centerX, t.centerY);
   const [tower] = [...field.towers].sort((a, b) => off(a) - off(b));
   const reach = (side: 1 | -1, at: 'centerX' | 'centerY', size: 'widthMm' | 'depthMm'): number =>
@@ -140,15 +162,30 @@ export function stackCut(field: StackField, params: ResolvedBaseplateParams): Pl
       max: [reach(1, 'centerX', 'widthMm'), reach(1, 'centerY', 'depthMm'), field.heightMm],
     },
     start: {
-      x: towerStart(tower.centerX, tower.widthMm, gridUnitMm, magnetHoles) - min[0],
-      y: towerStart(tower.centerY, tower.depthMm, gridUnitMmY, magnetHoles) - min[1],
+      x: towerStart(tower.centerX, tower.widthMm, gridUnitMm, aside.x) - min[0],
+      y: towerStart(tower.centerY, tower.depthMm, gridUnitMmY, aside.y) - min[1],
     },
   };
 }
 
 /** The place on a cut to look at: where the other two cuts would start. */
 export function cutFocus(cut: CutPlacement, { body, start }: PlateCut): CameraDirection {
-  const at = (axis: 'x' | 'y' | 'z', from: number): number =>
-    from + ((axis === cut.axis ? cut.offsetMm : null) ?? start[axis] ?? cutCenter(axis, body));
-  return [at('x', body.min[0]), at('y', body.min[1]), at('z', body.min[2])];
+  const at = (axis: CutAxis, i: 0 | 1 | 2): number =>
+    body.min[i] +
+    (axis === cut.axis
+      ? cutOffset(cut, body, cutRange(axis, body, body), start)
+      : (start[axis] ?? cutCenter(axis, body)));
+  return [at('x', 0), at('y', 1), at('z', 2)];
+}
+
+/** How far a point is from the face of a cut. */
+export function distanceToCut(point: CameraDirection, cut: CutPlacement, plate: PlateCut): number {
+  const { min, max } = plate.body;
+  const focus = cutFocus(cut, plate);
+  const off = CUT_AXES.map((axis, i) =>
+    axis === cut.axis
+      ? point[i] - focus[i]
+      : point[i] - Math.min(max[i], Math.max(min[i], point[i]))
+  );
+  return Math.hypot(...off);
 }
