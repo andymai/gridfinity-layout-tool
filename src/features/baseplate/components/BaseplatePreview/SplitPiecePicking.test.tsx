@@ -49,7 +49,7 @@ const hitPlane = (container: HTMLElement): Element => {
   return plane;
 };
 
-it('selects a piece with a click, but not with a drag or a shift-click', () => {
+it('selects a piece with a click, but not with a shift-click', () => {
   const { container } = render(plate(true));
   const piece = hitPlane(container);
   fireEvent.click(piece, { shiftKey: true });

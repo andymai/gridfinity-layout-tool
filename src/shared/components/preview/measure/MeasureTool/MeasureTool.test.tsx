@@ -165,6 +165,18 @@ describe('MeasureTool', () => {
     expect(measure().points).toHaveLength(0);
   });
 
+  it('takes a tap whose finger rolled a little', () => {
+    seedMesh();
+    store.actions.setActive(true);
+    render(<Tool modelRef={modelRef} />);
+
+    pointer('pointerdown', 400, 300, { pointerType: 'touch' });
+    pointer('pointermove', 406, 304, { pointerType: 'touch' });
+    pointer('pointerup', 406, 304, { pointerType: 'touch' });
+
+    expect(measure().points).toHaveLength(1);
+  });
+
   it('ignores picks entirely while the tool is off', () => {
     seedMesh();
     render(<Tool modelRef={modelRef} />);
@@ -200,6 +212,18 @@ describe('MeasureTool', () => {
 
     pointer('pointerup', 460, 340, { shiftKey: true });
     expect(measure().active).toBe(false);
+  });
+
+  it('measures between two points on shift+drag when thickness came last', () => {
+    seedMesh();
+    store.actions.setMode('thickness');
+    render(<Tool modelRef={modelRef} />);
+
+    pointer('pointerdown', 400, 300, { shiftKey: true });
+    pointer('pointermove', 460, 340, { shiftKey: true });
+
+    expect(measure().mode).toBe('points');
+    expect(measure().points).toHaveLength(2);
   });
 
   it('hands orbit back if it unmounts mid-scrub', () => {
@@ -330,6 +354,20 @@ describe('MeasureTool', () => {
       expect(to.x).toBeCloseTo(-10);
       expect([from.z, to.z]).toEqual([5, 5]);
     });
+  });
+
+  it('leaves an Escape that takes back what is typed in a field', () => {
+    seedMesh();
+    const { container } = render(
+      <>
+        <input />
+        <Tool modelRef={modelRef} />
+      </>
+    );
+    pointer('pointerdown', 400, 300, { shiftKey: true });
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+    act(() => void container.querySelector('input')?.dispatchEvent(escape));
+    expect(measure().points).toHaveLength(1);
   });
 
   it('leaves an Escape that something else already used', () => {

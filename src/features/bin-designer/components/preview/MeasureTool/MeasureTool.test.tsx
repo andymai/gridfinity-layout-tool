@@ -10,6 +10,16 @@ vi.mock('@/shared/components/preview/measure/MeasureTool', () => ({
   ),
 }));
 
+const RACK = {
+  kind: 'toolRack',
+  floorThickness: 3,
+  finAngleDeg: 20,
+  finThickness: 2,
+  finHeight: 40,
+  slotInsetMm: 5,
+  backRail: { enabled: false, height: 0, thickness: 0 },
+} as const;
+
 beforeEach(() => useDesignerStore.setState(useDesignerStore.getInitialState()));
 
 it('draws the measurement of the designer', () => {
@@ -21,11 +31,14 @@ it('draws the measurement of the designer', () => {
   expect(screen.getByRole('status')).toHaveTextContent('thickness 1');
 });
 
-it('ends the measurement when the bin changes', () => {
+it.each([
+  ['a bin', () => useDesignerStore.getState().setParam('width', 5)],
+  ['a tool rack', () => useDesignerStore.setState({ structure: { ...RACK, finHeight: 60 } })],
+])('ends the measurement when %s changes', (_kind, edit) => {
   render(<MeasureTool modelRef={{ current: null }} highlight="#3b82f6" arrangement="" />);
   act(() => {
     useDesignerStore.getState().addMeasurePoint({ x: 0, y: 0, z: 0, kind: 'vertex' });
   });
-  act(() => useDesignerStore.getState().setParam('width', 5));
+  act(edit);
   expect(screen.getByRole('status')).toHaveTextContent('points 0');
 });
