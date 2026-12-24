@@ -188,6 +188,33 @@ const BINS: Record<string, Omit<Sliced, 'name'>> = {
     grams: [63.4, 68.8],
     minutes: 119,
   },
+  'a low block on a flat base': {
+    params: bin(3, 2, 6, { raisedShapes: [pocket(10, 10, 100, 60, 1)] }, { style: 'flat' }),
+    grams: [48.3, 49.2],
+    minutes: 78,
+  },
+  'a low block on a thin floor': {
+    params: bin(
+      3,
+      2,
+      6,
+      { wallThickness: 0.8, raisedShapes: [pocket(10, 10, 100, 60, 1)] },
+      { style: 'flat' }
+    ),
+    grams: [38.4, 38.6],
+    minutes: 71,
+  },
+  'a high block on a thin floor': {
+    params: bin(
+      3,
+      2,
+      6,
+      { wallThickness: 0.8, raisedShapes: [pocket(10, 10, 100, 60, 10)] },
+      { style: 'flat' }
+    ),
+    grams: [51.3, 66.9],
+    minutes: 90,
+  },
   'one raised floor on a flat base': {
     params: bin(3, 2, 6, grid(3, 2, { floorRaises: [5, 0, 0, 0, 0, 0] }), { style: 'flat' }),
     grams: [61.8, 64.1],
