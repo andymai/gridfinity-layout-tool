@@ -7486,7 +7486,6 @@ const en: Record<string, string> = {
   'colors.filament.orange': 'Orange',
   'colors.filament.purple': 'Purple',
 
-  // Cut view of a 3D preview
   'previewCut.title': 'Cut view',
   'previewCut.tooltip': 'Cut view ({key})',
   'previewCut.direction': 'Cut direction',

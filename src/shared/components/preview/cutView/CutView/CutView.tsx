@@ -26,15 +26,12 @@ interface CutSceneProps {
   readonly cut: ResolvedCut;
   readonly highlight: string;
   readonly onModelBox: (box: CutBox) => void;
-  /** Offers the drag handle. */
   readonly onMove?: (offsetMm: number) => void;
 }
 
 interface CutViewProps extends Omit<CutSceneProps, 'cut'> {
-  /** Receives the group that holds the parts on screen. */
   readonly modelRef: RefObject<Group | null>;
   readonly cut: ResolvedCut | null;
-  /** The parts to cut. */
   readonly children: ReactNode;
 }
 
@@ -217,7 +214,6 @@ function CutHandle({
 
   const start = useCallback(
     (e: ThreeEvent<PointerEvent>) => {
-      // A raycast also finds what is hidden.
       if (e.button !== 0 || groupRef.current?.visible === false) return;
       e.stopPropagation();
       const { camera, size } = get();
