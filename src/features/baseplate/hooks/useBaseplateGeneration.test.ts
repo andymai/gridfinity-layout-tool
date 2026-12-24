@@ -193,6 +193,68 @@ describe('useBaseplateGeneration first load', () => {
     expect(engine.exactBuilds).toHaveLength(0);
   });
 
+  describe('a plate too large for the exact build', () => {
+    const LARGE: Partial<StoredBaseplateParams> = {
+      syncWithLayout: false,
+      baseplateWidth: gridUnits(30),
+      baseplateDepth: gridUnits(30),
+      magnetHoles: true,
+      magnetPopOutHoles: false,
+      ecoPlate: false,
+      paddingLeft: mm(15),
+      paddingBack: mm(14),
+    };
+    const firstVertex = (): number | undefined => page().pieceMeshes[0]?.mesh.vertices?.[0];
+
+    it('settles on the draft that opens the underside', async () => {
+      engine.finishDrafts = true;
+      openPlate(LARGE);
+      renderHook(() => useBaseplateGeneration());
+      expect(page().pieceMeshes.length).toBeGreaterThan(0);
+
+      await land(() => engine.landExact());
+      await land(() => engine.landDraft(true));
+
+      expect(firstVertex()).toBe(7);
+      expect(page().generation.status).toBe('complete');
+      expect(engine.exactBuilds).toHaveLength(0);
+    });
+
+    it('keeps the instant mesh when the draft kernel cannot load', async () => {
+      openPlate(LARGE);
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+      await land(() => engine.landDraft(false));
+
+      expect(page().pieceMeshes.length).toBeGreaterThan(0);
+      expect(page().generation.status).toBe('complete');
+      expect(engine.exactBuilds).toHaveLength(0);
+    });
+
+    it('drafts the plate as it is now when it was edited while the kernel loaded', async () => {
+      engine.finishDrafts = true;
+      openPlate(LARGE);
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+      act(() => openPlate({ ...LARGE, magnetDepth: mm(3) }));
+      await land(() => engine.landDraft(true));
+
+      expect(engine.draftBuilds.at(-1)).toMatchObject({ magnetDepth: 3 });
+      expect(firstVertex()).toBe(7);
+      expect(page().generation.status).toBe('complete');
+    });
+
+    it('needs no draft with a solid floor, which the instant mesh draws', async () => {
+      openPlate({ ...LARGE, solidFloor: true });
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+      await land(() => engine.landDraft(true));
+
+      expect(engine.draftBuilds).toHaveLength(0);
+      expect(page().generation.status).toBe('complete');
+    });
+  });
+
   it('never paints a rectangle for a shaped plate', () => {
     openPlate(
       { magnetHoles: true, magnetPopOutHoles: true, syncWithLayout: true },
