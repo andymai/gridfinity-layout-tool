@@ -1,8 +1,8 @@
 import type {
   CutAxis,
   CutBox,
+  CutFrame,
   CutPlacement,
-  CutStart,
 } from '@/shared/components/preview/cutView/cutPlacement';
 import {
   CUT_AXES,
@@ -30,11 +30,7 @@ import type { StackPreviewTower, StackPreviewTowerLayout } from './stackPreview'
 /** How far the preview lifts a plate off the grid lines under it. */
 export const PLATE_LIFT_MM = 0.1;
 
-/** What a cut is measured from, and where it starts. */
-export interface PlateCut {
-  readonly body: CutBox;
-  readonly start: CutStart;
-}
+export type PlateCut = CutFrame;
 
 /** The size of a spot in a cell, to ask whether it is inside the outline. */
 const SPOT_UNITS = 0.02;

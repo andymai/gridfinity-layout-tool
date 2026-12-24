@@ -112,6 +112,15 @@ describe('useBaseplateViewState', () => {
     expect(moveCamera.mock.calls[0][1]().center).toEqual([21, 0, 2.5]);
   });
 
+  it('comes back out of a camera that is past the cut', () => {
+    const { result, moveCamera, controls } = renderView(cameraAt(0, 8, 12));
+    controls.target.set(0, 18, 2.5);
+    act(() => result.current.toggleCut());
+    const [view, frame] = moveCamera.mock.calls[0];
+    expect(view).toEqual([0, -10, 9.5]);
+    expect(frame().center).toEqual([21, 0, 2.5]);
+  });
+
   it('leaves a close camera alone that looks at another place on the cut', () => {
     const { result, moveCamera, controls } = renderView(cameraAt(-70, -90, 60));
     controls.target.set(-70, 0, 0);

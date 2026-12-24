@@ -46,7 +46,7 @@ export function orthoZoomToDistance(
   return viewportHeightPx / (2 * zoom * Math.tan(halfFovRad));
 }
 
-const isParallel = (camera: Camera): camera is OrthographicCamera =>
+export const isParallel = (camera: Camera): camera is OrthographicCamera =>
   'isOrthographicCamera' in camera && camera.isOrthographicCamera === true;
 
 /** How far away the camera stands, or would to show as much as a parallel view does. */

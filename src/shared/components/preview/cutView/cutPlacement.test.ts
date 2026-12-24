@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CutBox, CutPlacement } from './cutPlacement';
+import { sphereFramingDistance } from '@/shared/utils/cameraPresets';
 import { CUT_AXES, cutOffset, cutPlane, cutRange, sideOfCut, viewOfCut } from './cutPlacement';
 import { CAMERA_PRESETS, viewDirection } from '@/shared/utils/cameraPresets';
 
@@ -87,6 +88,17 @@ describe('viewOfCut', () => {
   it('leaves a camera alone that sees the face already', () => {
     expect(viewOfCut(cut({ axis: 'y' }), [0, -1, 0.5])).toBeNull();
     expect(viewOfCut(cut({ axis: 'z' }), [0, 0, 300])).toBeNull();
+  });
+
+  it('leaves alone only views that stand before a cut at the far end, once they frame all of it', () => {
+    const halfLength = 168;
+    const distance = sphereFramingDistance(halfLength, 45);
+    for (let degrees = 0; degrees <= 90; degrees++) {
+      const turn = (degrees * Math.PI) / 180;
+      const eye = [Math.sin(turn), -Math.cos(turn), 0] as const;
+      if (viewOfCut(cut({ axis: 'x' }), eye)) continue;
+      expect(eye[0] * distance).toBeGreaterThan(halfLength);
+    }
   });
 
   it('turns a camera that sees the face almost from its edge', () => {

@@ -5,6 +5,7 @@ import type { ModelLook } from '@/shared/components/preview/bars/modelLook';
 import type { Projection } from '@/shared/components/preview/CameraRig';
 import type { CutBox, CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
 import { DEFAULT_CUT, viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
+import { isPastCut } from '@/shared/components/preview/cutView/isPastCut';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
 import { useTurnEvents } from '@/shared/components/preview/useTurnEvents';
@@ -74,18 +75,21 @@ export function useBaseplateViewState({
     [plateCut, shownRef]
   );
   const focusRef = useLatestRef(focusOf);
+  const reachOf = useCallback((): CutBox => {
+    const shown = shownRef.current;
+    return shown?.plate === plateCut ? shown.box : plateCut.body;
+  }, [plateCut, shownRef]);
   /** Whether the camera is on a cut, and at most this many close-ups away from it. */
   const looksAt = useCallback(
     (controls: OrbitControlsType, placement: CutPlacement, closeUps: number) => {
-      const shown = shownRef.current;
-      const reach = shown?.plate === plateCut ? shown.box : plateCut.body;
+      const reach = reachOf();
       return (
         viewDistance(controls, CAMERA_FOV) <=
           sphereFramingDistance(cellMm, CAMERA_FOV) * closeUps &&
         distanceToCut(controls.target.toArray(), placement, plateCut, reach) <= cellMm / 2
       );
     },
-    [cellMm, plateCut, shownRef]
+    [cellMm, plateCut, reachOf]
   );
   const showCut = useCallback(
     (placement: CutPlacement) => {
@@ -96,7 +100,8 @@ export function useBaseplateViewState({
       const going = heading();
       const eye = going ?? controls.object.position.clone().sub(controls.target).toArray();
       const view = viewOfCut(placement, eye);
-      if (!view && !going && looksAt(controls, placement, NEAR_ENOUGH)) return;
+      const stays = !view && !going && !isPastCut(controls.object, placement, plateCut, reachOf());
+      if (stays && looksAt(controls, placement, NEAR_ENOUGH)) return;
       const distance = sphereFramingDistance(cellMm, CAMERA_FOV);
       setAtStart(false);
       moveCamera(view ?? eye, () => ({
@@ -105,7 +110,7 @@ export function useBaseplateViewState({
       }));
       if (view) setActivePreset(typeof view === 'string' ? view : null);
     },
-    [cellMm, controlsRef, focusRef, heading, looksAt, moveCamera]
+    [cellMm, controlsRef, focusRef, heading, looksAt, moveCamera, plateCut, reachOf]
   );
   const { setCutView, placeCut, ...cut } = useCutViewState({
     onUse: countCut,

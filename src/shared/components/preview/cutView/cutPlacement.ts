@@ -62,6 +62,12 @@ export function cutCenter(axis: CutAxis, body: CutBox): number {
 /** Where a cut goes until someone moves it. An axis left out gets the middle. */
 export type CutStart = Partial<Record<CutAxis, number>>;
 
+/** What a cut is measured from, and where it starts. */
+export interface CutFrame {
+  readonly body: CutBox;
+  readonly start: CutStart;
+}
+
 export function cutOffset(
   cut: CutPlacement,
   body: CutBox,
@@ -74,8 +80,11 @@ export function cutOffset(
 
 const keepsGreater = (cut: CutPlacement): boolean => (cut.axis === 'y') !== cut.flipped;
 
-/** The least that a cut face has to turn to the eye: about 12 degrees. */
-const FACING_MIN = 0.2;
+/**
+ * The least that a cut face has to turn to the eye: about 15 degrees. With less, a
+ * camera that frames all of a model can still have a cut at its far end behind it.
+ */
+const FACING_MIN = 0.26;
 
 /**
  * The view that shows the face of a cut, or null when `eye`, the direction from
