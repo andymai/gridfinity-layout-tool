@@ -136,9 +136,11 @@ export function useCanvasViewState({
         : cutFrame.body;
       const isPast = !going && isPastCut(camera, placement, cutFrame, reach);
       const view = viewOfCut(placement, eye) ?? (isPast ? eye : null);
-      if (view) showView(view);
+      if (!view) return;
+      moveToView(view, shown);
+      nameView(view);
     },
-    [controlsRef, cutFrame, heading, showView, shownBox]
+    [controlsRef, cutFrame, heading, moveToView, nameView, shownBox]
   );
   const { cutView, setCutView, toggleCut, pressCut, placeCut, moveCut, turnCutOff, closeCutPanel } =
     useCutViewState({

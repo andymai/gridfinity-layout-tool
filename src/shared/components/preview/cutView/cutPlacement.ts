@@ -82,8 +82,11 @@ export function cutOffset(
 
 const keepsGreater = (cut: CutPlacement): boolean => (cut.axis === 'y') !== cut.flipped;
 
-/** The least that a cut face has to turn to the eye: about 12 degrees. */
-const FACING_MIN = 0.2;
+/**
+ * The least that a cut face has to turn to the eye: about 15 degrees. With less, a
+ * camera that frames all of a model can still have a cut at its far end behind it.
+ */
+const FACING_MIN = 0.26;
 
 /**
  * The view that shows the face of a cut, or null when `eye`, the direction from
