@@ -654,7 +654,7 @@ export function useBaseplateGeneration(): void {
         // that paint leaves out detail, draft it now: on a split plate, the
         // exact build publishes nothing until its last piece is done.
         const refineFirstPaint = (): void => {
-          if (cancelled) return;
+          if (cancelled || !useBaseplatePageStore.getState().showsStandIn) return;
           const input = storedGenerationInput();
           const plate = computeBaseplateTiling(input.params, input.bedWidthMm, input.bedDepthMm);
           const source = deferredPreviewSource(input.params, plate);
@@ -669,7 +669,6 @@ export function useBaseplateGeneration(): void {
           }
           const current = generationEpochRef.current;
           if (current <= finalizedEpochRef.current || source === 'direct') return;
-          if (!useBaseplatePageStore.getState().showsStandIn) return;
           if (shouldSkipManifoldDraft(input.params)) return;
           void runManifoldDraftPreview(input.params, plate, current);
         };
