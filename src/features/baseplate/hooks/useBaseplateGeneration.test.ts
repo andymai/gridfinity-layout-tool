@@ -208,6 +208,17 @@ describe('useBaseplateGeneration first load', () => {
     expect(hasMeshOnScreen(page())).toBe(false);
   });
 
+  it('repaints the stand-in when the plate changes before a kernel is up', () => {
+    openPlate(POP_OUT_PLATE);
+    renderHook(() => useBaseplateGeneration());
+    const first = page().pieceMeshes;
+
+    act(() => openPlate({ ...POP_OUT_PLATE, baseplateWidth: gridUnits(10) }));
+
+    expect(page().pieceMeshes).not.toBe(first);
+    expect(page().pieceMeshes).toHaveLength(page().tiling?.pieces.length ?? 0);
+  });
+
   it('leaves a finished plate alone when the page opens again', async () => {
     engine.finishDrafts = true;
     engine.finishExact = true;
@@ -246,22 +257,26 @@ describe('useBaseplateGeneration first load', () => {
       engine.failExact = true;
     });
 
-    it('says so instead of passing off a stand-in as the plate', async () => {
+    it('keeps the stand-in to export from, and still knows it is one', async () => {
       openPlate(POP_OUT_PLATE);
       renderHook(() => useBaseplateGeneration());
       await land(() => engine.landExact());
 
-      expect(page().generation.status).toBe('error');
-      expect(hasMeshOnScreen(page())).toBe(false);
+      expect(page().generation.status).toBe('complete');
+      expect(page().keptFailure).toBe('Timed out');
+      expect(hasMeshOnScreen(page())).toBe(true);
+      expect(page().showsStandIn).toBe(true);
     });
 
-    it('recovers when the draft kernel arrives later', async () => {
+    it('takes a draft that arrives later, and still reports the failure', async () => {
       engine.finishDrafts = true;
       openPlate(POP_OUT_PLATE);
       renderHook(() => useBaseplateGeneration());
       await land(() => engine.landExact());
       await land(() => engine.landDraft(true));
 
+      expect(page().keptFailure).toBe('Timed out');
+      expect(page().showsStandIn).toBe(false);
       expect(page().generation.status).toBe('complete');
       expect(hasMeshOnScreen(page())).toBe(true);
     });
