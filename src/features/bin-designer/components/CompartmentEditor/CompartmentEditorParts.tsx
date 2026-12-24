@@ -170,6 +170,7 @@ export function GridCell({
   return (
     <div
       className="relative touch-manipulation min-w-0 min-h-0"
+      data-bin-cell=""
       role="button"
       tabIndex={0}
       aria-label={cellLabel}

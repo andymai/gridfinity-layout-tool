@@ -4,7 +4,8 @@
  * of a change through the storage event, which the tab that wrote it never gets.
  */
 
-import { isHighlightLost, relativeLuminance } from '@/shared/utils/color';
+import { relativeLuminance } from '@/shared/utils/color';
+import { isHighlightLost } from '@/shared/utils/sceneHighlight';
 import { useEffect, useState } from 'react';
 
 const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';

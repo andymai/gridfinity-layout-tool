@@ -2,7 +2,7 @@
  * Constants for the WebGL cutout renderer.
  */
 
-import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
+import { SCENE_HIGHLIGHT } from '@/shared/utils/sceneHighlight';
 
 /** Render order layers (higher = drawn later = on top) */
 export const RENDER_ORDER = {

@@ -4,7 +4,6 @@ import { Button } from '@/design-system';
 import { MASK_CELLS_PER_UNIT, type CellMask } from '@/shared/utils/cellMask';
 import {
   getPreviewBorderColor,
-  drawingTone,
   usePreviewColor,
 } from '@/features/bin-designer/hooks/usePreviewColor';
 import { fitShapeGrid, SHAPE_GRID_MAX_WIDTH_PX, type ShapeGridSpace } from './shapeGridFit';
@@ -265,7 +264,6 @@ export function ShapeGrid({ mask, onToggleCell, ariaLabel, cellLabel }: ShapeGri
     <div ref={frameRef} className="scrollbar-thin w-full overflow-x-auto">
       <div
         ref={gridRef}
-        data-drawing={drawingTone(previewColor)}
         role="grid"
         aria-label={ariaLabel}
         aria-rowcount={rows}
@@ -357,6 +355,7 @@ function ShapeCell({
     <Button
       type="button"
       variant="ghost"
+      data-bin-cell=""
       role="gridcell"
       aria-rowindex={ariaRowIndex}
       aria-colindex={ariaColIndex}

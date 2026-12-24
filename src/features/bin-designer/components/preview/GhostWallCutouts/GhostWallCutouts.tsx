@@ -32,7 +32,7 @@ const GHOST_OPACITY = 0.75;
 const LINE_WIDTH = 2;
 
 export function GhostWallCutouts() {
-  const ghostColor = useSceneHighlight('lip');
+  const ghostColor = useSceneHighlight();
   const {
     width,
     depth,

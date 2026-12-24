@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postcss from 'postcss';
 import { DEFAULT_PREVIEW_COLOR } from '@/features/bin-designer/hooks/usePreviewColor';
-import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
+import { SCENE_HIGHLIGHT } from '@/shared/utils/sceneHighlight';
 import { describe, it, expect } from 'vitest';
 
 const SRC_DIR = resolve(import.meta.dirname, '../..');
@@ -90,7 +90,7 @@ describe('quiet chrome', () => {
   });
 
   it('rings a focused cell in two tones, so one shows on any bin color', () => {
-    const focus = tokens('shell/styles/themes.css', `${QUIET} [data-drawing] :focus-visible`);
+    const focus = tokens('shell/styles/themes.css', `${QUIET} [data-bin-cell]:focus-visible`);
     expect(focus['--focus-ring']).toBe('#000000');
   });
 

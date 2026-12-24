@@ -1,0 +1,39 @@
+/** Marks what is selected, being edited or proposed on a model, in 3D and in 2D. */
+export const SCENE_HIGHLIGHT = '#3b82f6';
+export const SCENE_HIGHLIGHT_ON_BLUE = '#f59e0b';
+
+/** Hue in degrees, or null for a color too gray to have one. */
+function hueOf(hexColor: string): number | null {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hexColor.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const chroma = max - Math.min(r, g, b);
+  if (chroma < 0.25) return null;
+  if (max === r) return (60 * ((g - b) / chroma) + 360) % 360;
+  return max === g ? 120 + (60 * (b - r)) / chroma : 240 + (60 * (r - g)) / chroma;
+}
+
+export function hasHueBetween(hexColor: string, from: number, to: number): boolean {
+  const hue = hueOf(hexColor);
+  return hue !== null && hue > from && hue < to;
+}
+
+/** Whether the scene highlight would disappear against a model of this color. */
+export function isHighlightLost(modelColor: string): boolean {
+  return hasHueBetween(modelColor, 185, 250);
+}
+
+/** In order of preference, each with the hues that would swallow it. */
+const HIGHLIGHTS = [
+  { color: SCENE_HIGHLIGHT, from: 185, to: 250 },
+  { color: SCENE_HIGHLIGHT_ON_BLUE, from: 15, to: 65 },
+  { color: '#d946ef', from: 270, to: 335 },
+  { color: '#22c55e', from: 90, to: 170 },
+] as const;
+
+/** The highlight that the fewest of the colors around it would swallow. */
+export function sceneHighlight(...around: readonly string[]): string {
+  const clashes = HIGHLIGHTS.map(
+    ({ from, to }) => around.filter((color) => hasHueBetween(color, from, to)).length
+  );
+  return HIGHLIGHTS[clashes.indexOf(Math.min(...clashes))].color;
+}

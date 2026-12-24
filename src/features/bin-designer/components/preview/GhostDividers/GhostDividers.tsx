@@ -22,7 +22,7 @@ const GHOST_OPACITY = 0.75;
 const LINE_WIDTH = 2;
 
 export function GhostDividers() {
-  const ghostColor = useSceneHighlight('dividers');
+  const ghostColor = useSceneHighlight();
   const { params, height, heightUnitMm, cols, rows, generationStatus } = useDisplayedDesigner(
     useShallow((s) => ({
       params: s.params,

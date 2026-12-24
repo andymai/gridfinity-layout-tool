@@ -246,11 +246,17 @@ html[data-accent='amber'][data-chrome='quiet'] [data-drawing] {
   --color-on-accent: #000000;
   --text-on-accent: #000000;
 }
-/* Cells here are filled with the bin color, so one ring color can always vanish.
-   They draw their borders with an inline box-shadow, hence !important. */
-html[data-accent='amber'][data-chrome='quiet'] [data-drawing] :focus-visible {
+/* A cell filled with the bin color can hide a ring of any one color, so it gets
+   two tones. Cells draw their borders with an inline box-shadow, hence !important.
+   A pressed cell keeps its mark between the tones. */
+html[data-accent='amber'][data-chrome='quiet'] [data-bin-cell]:focus-visible {
   --focus-ring: #000000;
   box-shadow: inset 0 0 0 4px #ffffff !important;
+}
+html[data-accent='amber'][data-chrome='quiet'] [data-bin-cell][aria-pressed='true']:focus-visible {
+  box-shadow:
+    inset 0 0 0 4px var(--color-accent),
+    inset 0 0 0 6px #ffffff !important;
 }
 html[data-theme='light'][data-accent='amber'][data-chrome='quiet'] [data-drawing] {
   --color-accent: #2563eb;
