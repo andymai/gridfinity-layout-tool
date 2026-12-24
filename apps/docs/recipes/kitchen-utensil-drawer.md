@@ -46,7 +46,7 @@ A 2 × 8 bin has 81.1 × 333.1 mm of room inside: 8 × 42 mm, less 0.5 mm of fit
 
 These are the bins that [Choose a bin for your things](../concepts/choose-a-bin#kitchen-utensils-and-cutlery) recommends for kitchen utensils: 8u, no stacking lip, and a cutout in the left and the right wall.
 
-Is your drawer lower? Use the tallest height that fits, with the stacking lip off. <Ui k="stackSolver.title" /> in the layout editor shows that height.
+Is your drawer lower? Use the tallest height that fits, with the stacking lip off. A bin with no lip stands 7 mm for each height unit, so divide the free height of the drawer by 7 mm and round down. For a 50 mm drawer, that is 7u, which stands 49 mm tall. <Ui k="stackSolver.title" /> in the layout editor counts the 4.4 mm lip, so with the lip off, its answer can be one height unit too low. [Units and sizes](../concepts/units#how-heights-add-up) shows what a baseplate adds under the bin.
 
 ## Step 1: Fit a half-grid to the drawer
 
