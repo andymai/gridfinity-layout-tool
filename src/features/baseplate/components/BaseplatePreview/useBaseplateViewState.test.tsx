@@ -105,6 +105,32 @@ describe('useBaseplateViewState', () => {
     expect(controls.target.toArray()).toEqual([0, 40, 0]);
   });
 
+  it('stays with the cut when the slider moves twice before a redraw', () => {
+    const { result, controls } = renderView(cameraAt(0, -90, 60));
+    act(() => result.current.toggleCut());
+    act(() => {
+      result.current.placeCut({ ...DEFAULT_CUT, offsetMm: 73 });
+      result.current.placeCut({ ...DEFAULT_CUT, offsetMm: 83 });
+    });
+    expect(controls.target.toArray()).toEqual([0, 20, 0]);
+  });
+
+  it('leaves the camera alone when the handle has taken the cut away from it', () => {
+    const { result, controls } = renderView(cameraAt(0, -90, 60));
+    act(() => result.current.toggleCut());
+    act(() => result.current.moveCut(113));
+    act(() => result.current.placeCut({ ...DEFAULT_CUT, offsetMm: 63 }));
+    expect(controls.target.toArray()).toEqual([0, 0, 0]);
+  });
+
+  it('leaves a view of the whole plate alone, however small the plate is', () => {
+    const { result, controls } = renderView(cameraAt(0, -90, 60));
+    act(() => result.current.toggleCut());
+    act(() => result.current.setCameraPreset('top'));
+    act(() => result.current.placeCut({ ...DEFAULT_CUT, offsetMm: 103 }));
+    expect(controls.target.toArray()).toEqual([0, 0, 0]);
+  });
+
   it('ends a move to the cut where the slider has put it by then', () => {
     const { result, moveCamera } = renderView(cameraAt(0, -20, 600));
     act(() => result.current.toggleCut());
