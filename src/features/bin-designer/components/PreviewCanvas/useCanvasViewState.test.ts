@@ -79,6 +79,7 @@ describe('canvas view handoff', () => {
     unmounts.push(live.unmount);
     act(() => {
       live.result.current.toggleXray();
+      live.result.current.toggleSupports();
       live.result.current.toggleProjection();
       live.result.current.setLidOffsetMm(12);
       live.result.current.toggleCut();
@@ -90,6 +91,7 @@ describe('canvas view handoff', () => {
 
     const { initialView } = preview.result.current;
     expect(preview.result.current.xray).toBe(true);
+    expect(preview.result.current.supportsShown).toBe(true);
     expect(preview.result.current.projection).toBe('orthographic');
     expect(preview.result.current.lidOffsetMm).toBe(12);
     expect(preview.result.current.cutView).toMatchObject({

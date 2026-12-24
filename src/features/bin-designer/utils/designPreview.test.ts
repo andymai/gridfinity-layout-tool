@@ -455,6 +455,7 @@ describe('design preview', () => {
       projection: 'perspective',
       wireframe: false,
       xray: true,
+      supportsShown: false,
       activePreset: null,
       atStart: false,
       lidOffsetMm: 0,

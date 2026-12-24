@@ -1,0 +1,48 @@
+import { act, renderHook } from '@testing-library/react';
+import { BoxGeometry } from 'three';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { resetAllStores } from '@/test/testUtils';
+import { useDesignerStore } from '../store/designer';
+import type { GenerationResult } from '../types';
+import { useSupportAreas } from './useSupportAreas';
+
+/** A foot, and a plate that reaches far past it. */
+function table(): GenerationResult {
+  const foot = new BoxGeometry(10, 60, 10).translate(0, 0, 5).toNonIndexed();
+  const plate = new BoxGeometry(80, 60, 5).translate(0, 0, 12.5).toNonIndexed();
+  const of = (name: string) => [
+    ...foot.getAttribute(name).array,
+    ...plate.getAttribute(name).array,
+  ];
+  const vertices = Float32Array.from(of('position'));
+  return {
+    vertices,
+    normals: Float32Array.from(of('normal')),
+    indices: Uint32Array.from({ length: vertices.length / 3 }, (_, i) => i),
+    ...{ error: null, timingMs: 0 },
+  } as unknown as GenerationResult;
+}
+
+describe('useSupportAreas', () => {
+  beforeEach(() => {
+    resetAllStores();
+    useDesignerStore.setState(useDesignerStore.getInitialState());
+  });
+
+  it('waits for the exact shape, and looks only while it is on', () => {
+    const { result, rerender } = renderHook(({ on }) => useSupportAreas(on), {
+      initialProps: { on: true },
+    });
+    const store = useDesignerStore.getState();
+    act(() => store.setGenerationStatus('generating'));
+    act(() => store.setDraftResult(table()));
+    expect(result.current).toBeNull();
+    act(() => store.setGenerationResult(table()));
+    expect(result.current?.length).toBeGreaterThan(0);
+    act(() => store.setGenerationStatus('generating'));
+    expect(result.current).toBeNull();
+    act(() => store.setGenerationStatus('complete'));
+    rerender({ on: false });
+    expect(result.current).toBeNull();
+  });
+});

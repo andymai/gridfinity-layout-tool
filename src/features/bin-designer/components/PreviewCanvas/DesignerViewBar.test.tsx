@@ -22,6 +22,8 @@ const VIEW = {
   resetView: vi.fn(),
   toggleProjection: vi.fn(),
   setLook: vi.fn(),
+  supportsShown: true,
+  toggleSupports: vi.fn(),
   separateLid: vi.fn(),
   separateFeet: vi.fn(),
   separateRest: vi.fn(),
@@ -117,6 +119,21 @@ describe('DesignerViewBar', () => {
     show();
     fireEvent.click(open('Display').getByRole('switch', { name: 'Compartment sizes' }));
     expect(useDesignerStore.getState().ui.showAllCompartmentSizes).toBe(true);
+  });
+
+  it('checks for supports where it can, and says when loose parts are left out', () => {
+    const { unmount } = show({ hasLid: true });
+    expect(open('Display').queryByRole('switch')).toBeNull();
+    unmount();
+    const supports = { color: '#ef4444', found: false };
+    const other = show({ supports });
+    expect(open('Display').queryByText(/Loose parts/)).toBeNull();
+    other.unmount();
+    show({ supports, hasLid: true });
+    const menu = open('Display');
+    expect(menu.getByText(/Loose parts/)).toBeInTheDocument();
+    fireEvent.click(menu.getByRole('switch', { name: 'Areas that may need supports' }));
+    expect(VIEW.toggleSupports).toHaveBeenCalledOnce();
   });
 
   it('lists the features of a bin, where it is given them', () => {
