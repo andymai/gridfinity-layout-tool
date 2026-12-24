@@ -44,14 +44,12 @@ it('turns the camera of the other projection when that takes over on the way', (
   expect(way().x).toBeCloseTo(1);
 });
 
-it('stays where it is when a turn is called off', () => {
-  const { moveToView, stopMove, way } = renderTurn();
-  expect(stopMove()).toBe(false);
+it('knows whether a turn is going on', () => {
+  const { moveToView, isMoving } = renderTurn();
+  expect(isMoving()).toBe(false);
   moveToView([1, 0, 0]);
   vi.advanceTimersByTime(100);
-  expect(stopMove()).toBe(true);
-  const stopped = way();
+  expect(isMoving()).toBe(true);
   vi.advanceTimersByTime(600);
-  expect(way()).toEqual(stopped);
-  expect(stopped.x).toBeLessThan(0.99);
+  expect(isMoving()).toBe(false);
 });

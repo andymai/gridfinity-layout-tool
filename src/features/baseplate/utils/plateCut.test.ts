@@ -112,7 +112,18 @@ describe('plateCut', () => {
     ]);
     const diamond = { width: 2, depth: 2, outline };
     expect(plateCut(plate(diamond)).start).toEqual({ x: 63, y: 21 });
+    expect(plateCut(plate({ ...diamond, magnetHoles: true })).start).toEqual({ x: 63, y: 21 });
     expect(plateCut(plate({ ...diamond, wholeCellsOnly: true })).start).toEqual({});
+  });
+
+  it('takes no cell for a pocket that too little is left of', () => {
+    const band = cells([
+      [0, 0.45],
+      [2, 0.45],
+      [2, 0.55],
+      [0, 0.55],
+    ]);
+    expect(plateCut(plate({ width: 2, depth: 1, outline: band })).start).toEqual({});
   });
 
   it('starts in a pocket that the outline leaves there', () => {

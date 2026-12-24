@@ -20,6 +20,15 @@ describe('recenterView', () => {
     expect(view.update).toHaveBeenCalledOnce();
   });
 
+  it('stays on a cut that is right above or below the middle', () => {
+    const view = viewAt(new Vector3(0, 0, 3));
+    recenterView(view, FROM, FROM);
+    expect(view.target.toArray()).toEqual([0, 0, 3]);
+    recenterView(view, FROM, TO);
+    expect(view.target.toArray()).toEqual([0, 0, 7]);
+    expect(view.object.position.toArray()).toEqual([0, -100, 57]);
+  });
+
   it('only follows the height while the view is on another place', () => {
     const view = viewAt(new Vector3(42, 80, 12));
     recenterView(view, FROM, TO);

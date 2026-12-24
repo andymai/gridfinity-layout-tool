@@ -33,7 +33,6 @@ function renderView(
   moving = false
 ) {
   const moveToView = vi.fn();
-  const stopMove = vi.fn(() => moving);
   const stopFraming = vi.fn();
   const view = renderHook(() =>
     useCanvasViewState({
@@ -43,10 +42,10 @@ function renderView(
       stopFramingRef: { current: stopFraming },
       framedDistance,
       moveToView,
-      stopMove,
+      isMoving: () => moving,
     })
   );
-  return { ...view, moveToView, stopMove, stopFraming };
+  return { ...view, moveToView, stopFraming };
 }
 
 describe('canvas view handoff', () => {
@@ -228,23 +227,19 @@ describe('starting view', () => {
 });
 
 describe('cut view', () => {
-  it('calls off the turn to the other half when that is undone on the way', () => {
+  it('turns back to the face when the other half is undone on the way', () => {
     const camera = new PerspectiveCamera();
     camera.position.set(0, -120, 80);
-    const { result, moveToView, stopMove, unmount } = renderView(
-      'live',
-      200,
-      controlsFor(camera),
-      true
-    );
+    const { result, moveToView, unmount } = renderView('live', 200, controlsFor(camera), true);
     act(() => result.current.toggleCut());
     act(() => result.current.placeCut({ ...DEFAULT_CUT, flipped: true }));
-    expect(moveToView).toHaveBeenCalledOnce();
-    stopMove.mockClear();
     act(() => result.current.placeCut(DEFAULT_CUT));
-    expect(moveToView).toHaveBeenCalledOnce();
-    expect(stopMove).toHaveBeenCalledOnce();
-    expect(result.current.activePreset).toBeNull();
+    expect(moveToView.mock.calls.map(([view]) => view)).toEqual([
+      'isometric',
+      [0.6, 0.6, 0.5],
+      'isometric',
+    ]);
+    expect(result.current.activePreset).toBe('isometric');
     unmount();
   });
 

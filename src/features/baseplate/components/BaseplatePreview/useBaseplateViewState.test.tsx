@@ -18,13 +18,14 @@ function renderView(camera: PerspectiveCamera | OrthographicCamera, moving = fal
   const controls = { object: camera, target: new Vector3(), update: vi.fn() };
   const controlsRef = { current: controls as unknown as OrbitControlsType };
   const moveCamera = vi.fn();
-  const stopMove = vi.fn(() => moving);
+  const reframe = vi.fn();
   const { result, rerender } = renderHook(
     ({ plateCut }: { plateCut: PlateCut }) =>
       useBaseplateViewState({
         controlsRef,
         moveCamera,
-        stopMove,
+        reframe,
+        isMoving: () => moving,
         plateCut,
         cellMm: 42,
         centerZ: 2.5,
@@ -32,7 +33,7 @@ function renderView(camera: PerspectiveCamera | OrthographicCamera, moving = fal
       }),
     { initialProps: { plateCut: PLATE } }
   );
-  return { result, rerender, moveCamera, stopMove, controls, view: controlsRef.current };
+  return { result, rerender, moveCamera, reframe, controls, view: controlsRef.current };
 }
 
 const cameraAt = (x: number, y: number, z: number): PerspectiveCamera => {
@@ -67,31 +68,25 @@ describe('useBaseplateViewState', () => {
     expect(moveCamera).not.toHaveBeenCalled();
   });
 
-  it('calls off the turn to the other half when that is undone on the way', () => {
-    const { result, moveCamera, stopMove } = renderView(cameraAt(0, -90, 60), true);
+  it('turns back to the face when the other half is undone on the way', () => {
+    const { result, moveCamera } = renderView(cameraAt(0, -90, 60), true);
     act(() => result.current.toggleCut());
     act(() => result.current.placeCut({ ...DEFAULT_CUT, flipped: true }));
-    expect(moveCamera).toHaveBeenCalledOnce();
-    stopMove.mockClear();
     act(() => result.current.placeCut(DEFAULT_CUT));
-    expect(moveCamera).toHaveBeenCalledOnce();
-    expect(stopMove).toHaveBeenCalledOnce();
-    expect(result.current.activePreset).toBeNull();
+    expect(moveCamera.mock.calls.map(([view]) => view)).toEqual([
+      'isometric',
+      [0.6, 0.6, 0.5],
+      'isometric',
+    ]);
   });
 
-  it('knows a close-up of the cut, and where it is on a changed plate', () => {
-    const { result, rerender, controls, view } = renderView(cameraAt(0, -90, 60));
-    expect(result.current.closeUp.isOn(view)).toBe(false);
+  it('takes no view of the whole plate along with the slider after a new size', () => {
+    const { result, reframe, controls } = renderView(cameraAt(0, -90, 60));
     act(() => result.current.toggleCut());
-    const { closeUp } = result.current;
-    expect(closeUp.isOn(view)).toBe(true);
-    expect(closeUp.focus()).toEqual([21, 0, 2.5]);
-    rerender({ plateCut: { ...PLATE, start: { x: 105, y: 76, z: 4 } } });
-    expect(result.current.closeUp).not.toBe(closeUp);
-    expect(result.current.closeUp.focus()).toEqual([21, 13, 4]);
-    expect(closeUp.focus()).toEqual([21, 0, 2.5]);
-    controls.object.position.set(0, -900, 600);
-    expect(closeUp.isOn(view)).toBe(false);
+    act(() => result.current.reframe(true));
+    expect(reframe).toHaveBeenCalledWith(true);
+    act(() => result.current.placeCut({ ...DEFAULT_CUT, offsetMm: 80 }));
+    expect(controls.target.toArray()).toEqual([0, 0, 0]);
   });
 
   it('goes to the cut when a close camera looks elsewhere on the plate', () => {

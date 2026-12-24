@@ -86,7 +86,6 @@ function renderController() {
       invalidateRef={invalidateRef}
       whole={() => ({ center: [0, 0, 2.5], distance: 300 })}
       plateSize="3x3"
-      closeUp={{ isOn: () => false, focus: () => [0, 0, 0] }}
       reframe={vi.fn()}
     />
   );
