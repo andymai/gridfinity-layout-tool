@@ -4475,6 +4475,7 @@
   "baseplate.viewExploded": "დაშლილი",
   "baseplate.pieceLabel": "ნაწილი {label}",
   "baseplate.pieceLabelOverBed": "ნაწილი {label} (საბეჭდი მაგიდისთვის ზედმეტად დიდი)",
+  "baseplate.features": "ფირფიტის ფუნქციები",
   "baseplate.part.grid": "ბადე",
   "baseplate.part.synced": "სინქრონიზებულია განლაგებასთან",
   "baseplate.part.paddingLeft": "მარცხენა შევსება",

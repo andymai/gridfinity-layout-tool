@@ -66,6 +66,7 @@ import {
   seatedStyleHasNoRoom as seatedStyleLacksRoom,
   snapClipTooThin as snapClipTooThinFor,
 } from '../../utils/plateWarnings';
+import { mountMagnetsWith, screwHolesWith } from '../../utils/plateSwitches';
 import { usePlateScrewPadMm } from '../../hooks/usePlateScrewPadMm';
 import type {
   MountMagnetParams,
@@ -82,6 +83,7 @@ import {
 import { mm } from '@/core/types';
 import { magnetChamferBlocker } from '@/shared/generation/magnetHoleStyle';
 import { MAGNET_DIAMETER_STEP_MM, snapMagnetDiameter } from '@/shared/utils/magnetDiameter';
+import { PLATE_CONTROL } from './plateControls';
 import {
   finishBaseplateParamsDrag,
   previewBaseplateParam as previewParam,
@@ -143,22 +145,11 @@ export function BaseSection() {
         ? t('baseplate.magnetChamferShallow')
         : undefined;
 
-  // Only a config created here is given a head width. A saved one without it
-  // resolves to ø8, the width it was built with, and must keep resolving there.
-  const screwHolesWith = (patch: Partial<ScrewHoleParams>): ScrewHoleParams => ({
-    ...(screwHoles ?? {
-      enabled: true,
-      diameter: mm(SCREW_HOLE_DEFAULT_DIAMETER_MM),
-      headStyle: 'countersink',
-      headDiameter: mm(defaultScrewHeadDiameter('countersink')),
-    }),
-    ...patch,
-  });
   const updateScrewHoles = (patch: Partial<ScrewHoleParams>): void => {
-    updateParam('screwHoles', screwHolesWith(patch));
+    updateParam('screwHoles', screwHolesWith(screwHoles, patch));
   };
   const previewScrewHoles = (patch: Partial<ScrewHoleParams>): void => {
-    previewParam('screwHoles', screwHolesWith(patch));
+    previewParam('screwHoles', screwHolesWith(screwHoles, patch));
   };
 
   const mountMagnets = baseplateParams.mountMagnets;
@@ -178,18 +169,11 @@ export function BaseSection() {
     count: mountMagnetsPerPiece,
   });
 
-  const mountMagnetsWith = (patch: Partial<MountMagnetParams>): MountMagnetParams => ({
-    enabled: true,
-    diameter: mm(MOUNT_MAGNET_DEFAULT_DIAMETER_MM),
-    depth: mm(MOUNT_MAGNET_DEFAULT_DEPTH_MM),
-    ...mountMagnets,
-    ...patch,
-  });
   const updateMountMagnets = (patch: Partial<MountMagnetParams>): void => {
-    updateParam('mountMagnets', mountMagnetsWith(patch));
+    updateParam('mountMagnets', mountMagnetsWith(mountMagnets, patch));
   };
   const previewMountMagnets = (patch: Partial<MountMagnetParams>): void => {
-    previewParam('mountMagnets', mountMagnetsWith(patch));
+    previewParam('mountMagnets', mountMagnetsWith(mountMagnets, patch));
   };
 
   // No split seam has a cell boundary, so a seated key or clip has nowhere to
@@ -363,6 +347,7 @@ export function BaseSection() {
           <div className="border-t border-stroke-subtle pt-3">
             <FeatureToggle
               label={t('baseplate.ecoPlate')}
+              helpTarget={PLATE_CONTROL.eco}
               badge={<FeatureTip tip="ecoPlate" feature={t('baseplate.ecoPlate')} />}
               checked={baseplateParams.ecoPlate === true}
               onChange={() =>
@@ -376,6 +361,7 @@ export function BaseSection() {
             <div className="border-t border-stroke-subtle pt-3">
               <FeatureToggle
                 label={t('baseplate.magnetHoles')}
+                helpTarget={PLATE_CONTROL.magnets}
                 badge={<FeatureTip tip="magnetHoles" feature={t('baseplate.magnetHoles')} />}
                 checked={baseplateParams.magnetHoles}
                 onChange={() => updateParam('magnetHoles', !baseplateParams.magnetHoles)}
@@ -447,6 +433,7 @@ export function BaseSection() {
             <div className="border-t border-stroke-subtle pt-3">
               <FeatureToggle
                 label={t('baseplate.solidFloor')}
+                helpTarget={PLATE_CONTROL.floor}
                 badge={<FeatureTip tip="solidFloor" feature={t('baseplate.solidFloor')} />}
                 // Independent of magnets — the floor is added below the grid
                 // (and below the magnet layer when present), keeping the
@@ -475,6 +462,7 @@ export function BaseSection() {
             <div className="border-t border-stroke-subtle pt-3">
               <FeatureToggle
                 label={t('baseplate.screwHoles.label')}
+                helpTarget={PLATE_CONTROL.screws}
                 badge={
                   <FeatureTip
                     tip="screwHoles"
@@ -609,6 +597,7 @@ export function BaseSection() {
             <div className="border-t border-stroke-subtle pt-3">
               <FeatureToggle
                 label={t('baseplate.mountMagnets.label')}
+                helpTarget={PLATE_CONTROL.mountMagnets}
                 badge={
                   <FeatureTip
                     tip="mountMagnets"

@@ -350,6 +350,7 @@ function BaseplatePreviewView({
     setActive(!now().active);
     if (onePanel) closeCutPanel();
   }, [closeCutPanel, measure, onePanel]);
+  const endMeasure = useCallback(() => measure.actions.setActive(false), [measure]);
   const pressCutButton = useCallback(() => {
     if (onePanel) measure.actions.setActive(false);
     if (!measureInPlaceOfCut) pressCut();
@@ -679,6 +680,16 @@ function BaseplatePreviewView({
                     {...(stackEnabled && hasAnyMesh
                       ? { stack: { mm: separationMm, onSeparate: separateStack } }
                       : {})}
+                    {...(previewing
+                      ? {}
+                      : {
+                          features: {
+                            params: plateParams,
+                            stacking: stackEnabled,
+                            lightsParts: hasAnyMesh && !stackEnabled,
+                            onEndTool: endMeasure,
+                          },
+                        })}
                   />
                   <PreviewBottom
                     taken={bottomTaken}

@@ -277,6 +277,7 @@
   "baseplate.paddingRight": "Справа",
   "baseplate.pieceLabel": "Частина {label}",
   "baseplate.pieceLabelOverBed": "Частина {label} (завелика для друкарського стола)",
+  "baseplate.features": "Функції плити",
   "baseplate.part.grid": "Сітка",
   "baseplate.part.synced": "Синхронізовано з розкладкою",
   "baseplate.part.paddingLeft": "Лівий відступ",

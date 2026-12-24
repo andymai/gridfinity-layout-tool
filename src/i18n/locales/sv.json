@@ -265,6 +265,7 @@
   "baseplate.paddingRight": "Höger",
   "baseplate.pieceLabel": "Del {label}",
   "baseplate.pieceLabelOverBed": "Del {label} (för stor för utskriftsbädden)",
+  "baseplate.features": "Plattfunktioner",
   "baseplate.part.grid": "Rutnät",
   "baseplate.part.synced": "Synkat med layout",
   "baseplate.part.paddingLeft": "Vänster utfyllnad",

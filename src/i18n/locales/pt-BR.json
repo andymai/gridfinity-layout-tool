@@ -265,6 +265,7 @@
   "baseplate.paddingRight": "Direita",
   "baseplate.pieceLabel": "Peça {label}",
   "baseplate.pieceLabelOverBed": "Peça {label} (grande demais para a mesa)",
+  "baseplate.features": "Recursos da placa",
   "baseplate.part.grid": "Grade",
   "baseplate.part.synced": "Sincronizada com o layout",
   "baseplate.part.paddingLeft": "Preenchimento esquerdo",

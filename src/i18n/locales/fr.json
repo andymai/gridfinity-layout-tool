@@ -265,6 +265,7 @@
   "baseplate.paddingRight": "Droite",
   "baseplate.pieceLabel": "Pièce {label}",
   "baseplate.pieceLabelOverBed": "Pièce {label} (trop grande pour le plateau)",
+  "baseplate.features": "Fonctions de la platine",
   "baseplate.part.grid": "Grille",
   "baseplate.part.synced": "Synchronisée avec la disposition",
   "baseplate.part.paddingLeft": "Marge gauche",

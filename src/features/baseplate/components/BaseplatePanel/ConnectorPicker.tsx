@@ -10,6 +10,7 @@ import { Button } from '@/design-system';
 import { cn } from '@/design-system/cn';
 import { useTranslation } from '@/i18n';
 import { SubHeader } from '@/shared/components/PanelText';
+import { HelpTargetMarker } from '@/shared/help/HelpTargetMarker';
 import {
   IconConnectorNone,
   IconConnectorDovetail,
@@ -17,6 +18,7 @@ import {
   IconConnectorDovetailKey,
   IconConnectorSnapClip,
 } from './connectorIcons';
+import { PLATE_CONTROL } from './plateControls';
 
 export type ConnectorChoice = 'none' | 'dovetail' | 'puzzle' | 'dovetailKey' | 'snapClip';
 
@@ -111,7 +113,7 @@ export function ConnectorPicker({
   );
 
   return (
-    <div className="space-y-1.5">
+    <HelpTargetMarker id={PLATE_CONTROL.connectors} className="space-y-1.5">
       {labelAddon === undefined ? (
         <SubHeader>{t('baseplate.connectors.label')}</SubHeader>
       ) : (
@@ -149,6 +151,7 @@ export function ConnectorPicker({
                 type="button"
                 variant="ghost"
                 role="radio"
+                data-help-focus={selected ? '' : undefined}
                 aria-checked={selected}
                 aria-disabled={disabled}
                 disabled={disabled}
@@ -181,6 +184,6 @@ export function ConnectorPicker({
           );
         })}
       </div>
-    </div>
+    </HelpTargetMarker>
   );
 }

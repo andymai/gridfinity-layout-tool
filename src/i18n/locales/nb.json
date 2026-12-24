@@ -265,6 +265,7 @@
   "baseplate.paddingRight": "Høyre",
   "baseplate.pieceLabel": "Del {label}",
   "baseplate.pieceLabelOverBed": "Del {label} (for stor for printplaten)",
+  "baseplate.features": "Platefunksjoner",
   "baseplate.part.grid": "Rutenett",
   "baseplate.part.synced": "Synkronisert med layoutet",
   "baseplate.part.paddingLeft": "Venstre polstring",

@@ -259,6 +259,7 @@
   "baseplate.paddingRight": "右",
   "baseplate.pieceLabel": "第 {label} 块",
   "baseplate.pieceLabelOverBed": "第 {label} 块（超出打印床尺寸）",
+  "baseplate.features": "底板功能",
   "baseplate.part.grid": "网格",
   "baseplate.part.synced": "已与布局同步",
   "baseplate.part.paddingLeft": "左侧留边",
