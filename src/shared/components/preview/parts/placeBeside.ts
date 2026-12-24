@@ -50,18 +50,22 @@ export function placeBeside(
     const under = place.bottom + GAP_PX;
     return under <= lowest ? under : Math.min(topPx, lowest);
   };
-  const y = heightAt(x);
-  const inTheWay = atRight.filter(
-    ({ left, right, top, bottom }) =>
-      left < x + own.width + EDGE_PX &&
-      right > x - EDGE_PX &&
-      top < y + own.height + EDGE_PX &&
-      bottom > y - EDGE_PX
-  );
-  if (inTheWay.length === 0) return { x, y };
-  const beside = Math.min(...inTheWay.map(({ left }) => left)) - own.width - EDGE_PX;
-  if (beside >= EDGE_PX) return { x: beside, y: heightAt(beside) };
-  const below = Math.max(...inTheWay.map(({ bottom }) => bottom)) + EDGE_PX;
-  const free = [x, EDGE_PX].find((left) => below <= lowestAt(left));
-  return free === undefined ? null : { x: free, y: below };
+  const isClear = (spot: { readonly x: number; readonly y: number }): boolean =>
+    !atRight.some(
+      ({ left, right, top, bottom }) =>
+        left < spot.x + own.width + EDGE_PX &&
+        right > spot.x - EDGE_PX &&
+        top < spot.y + own.height + EDGE_PX &&
+        bottom > spot.y - EDGE_PX
+    );
+  const beside = atRight
+    .map(({ left }) => left - own.width - EDGE_PX)
+    .filter((left) => left >= EDGE_PX)
+    .sort((a, b) => b - a);
+  const under = atRight.map(({ bottom }) => bottom + EDGE_PX).sort((a, b) => a - b);
+  const below = [x, EDGE_PX]
+    .flatMap((left) => under.map((y) => ({ x: left, y })))
+    .filter((spot) => spot.y <= lowestAt(spot.x));
+  const spots = [...[x, ...beside].map((left) => ({ x: left, y: heightAt(left) })), ...below];
+  return spots.find(isClear) ?? null;
 }
