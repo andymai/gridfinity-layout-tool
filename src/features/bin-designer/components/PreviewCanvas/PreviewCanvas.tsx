@@ -773,7 +773,13 @@ function BinPreviewCanvas({
               {/* Measuring tool. Last in the scene so its overlay draws over the
                   model; it raycasts the mesh arrays itself rather than joining
                   the scene, so nothing here reaches the published GLB. */}
-              {!isPreview && <MeasureTool modelRef={modelRef} cut={cut?.plane ?? null} />}
+              {!isPreview && (
+                <MeasureTool
+                  modelRef={modelRef}
+                  cut={cut?.plane ?? null}
+                  arrangement={[lidOffsetMm, feetOffsetMm, restOffsetMm, piecesApart].join()}
+                />
+              )}
 
               {/* Orbit controls - Z-up with polar limits, pan disabled on mobile */}
               <OrbitControls

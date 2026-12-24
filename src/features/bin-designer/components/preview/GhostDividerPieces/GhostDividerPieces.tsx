@@ -22,6 +22,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { usePreviewColor } from '@/features/bin-designer/hooks/usePreviewColor';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import { BESIDE_MODEL } from '@/shared/components/preview/cutView/viewAids';
 import {
   calculateSlotPositions,
   calculateDividerLength,
@@ -543,18 +544,20 @@ export function GhostDividerPieces({
       {ghostVisible && material && (
         <mesh geometry={geometry} material={material} position={[0, 0, 0]} renderOrder={1} />
       )}
-      {!hideReference &&
-        referenceMaterial &&
-        referencePieces.map((piece) => (
-          <mesh
-            key={piece.key}
-            geometry={piece.geometry}
-            material={referenceMaterial}
-            position={piece.position}
-            rotation={piece.rotation}
-            renderOrder={1}
-          />
-        ))}
+      {referenceMaterial && (
+        <group visible={!hideReference} userData={BESIDE_MODEL}>
+          {referencePieces.map((piece) => (
+            <mesh
+              key={piece.key}
+              geometry={piece.geometry}
+              material={referenceMaterial}
+              position={piece.position}
+              rotation={piece.rotation}
+              renderOrder={1}
+            />
+          ))}
+        </group>
+      )}
     </>
   );
 }

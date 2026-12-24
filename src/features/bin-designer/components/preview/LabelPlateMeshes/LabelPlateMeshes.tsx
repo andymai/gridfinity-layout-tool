@@ -19,13 +19,18 @@ import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { MODEL_PART } from '@/shared/components/preview/cutView/viewAids';
+import { BESIDE_MODEL, MODEL_PART } from '@/shared/components/preview/cutView/viewAids';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { FeatureTag } from '@/shared/types/generation';
 import type { LabelPlateMeshData } from '@/shared/types/generation';
 import { getZoneColor, normalizeHex } from '@/features/bin-designer/types/featureColors';
 import { referenceRowPoses, seatedPose } from './platePoses';
 import type { Pose } from './platePoses';
+import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
+
+const ROW_PART = { ...MODEL_PART, ...BESIDE_MODEL };
+/** The bin is drawn this much up, so its plates are too. */
+const PLATES_AT: [number, number, number] = [0, 0, PREVIEW_Z_OFFSET];
 
 /** Stable empty reference so an absent set doesn't churn memo identities. */
 const EMPTY_PLATES: readonly LabelPlateMeshData[] = [];
@@ -47,12 +52,16 @@ interface LabelPlateMeshesProps {
  */
 function PlateInstance({
   plate,
-  poses,
+  seated,
+  inRow,
+  hideInRow,
   material,
   textMaterial,
 }: {
   plate: LabelPlateMeshData;
-  poses: readonly Pose[];
+  seated: Pose;
+  inRow: Pose;
+  hideInRow: boolean;
   material: THREE.Material;
   textMaterial: THREE.Material | null;
 }) {
@@ -79,7 +88,7 @@ function PlateInstance({
   if (!geometry) return null;
   return (
     <>
-      {poses.map((pose, i) => (
+      {[seated, inRow].map((pose, i) => (
         <mesh
           // A distinct key per material shape, so R3F never diffs a single
           // material onto a mesh that was holding the two-tone array.
@@ -89,7 +98,8 @@ function PlateInstance({
           position={pose.position}
           rotation={[(pose.pitchDeg * Math.PI) / 180, 0, (pose.yawDeg * Math.PI) / 180, 'ZYX']}
           renderOrder={2}
-          userData={MODEL_PART}
+          visible={pose === seated || !hideInRow}
+          userData={pose === seated ? MODEL_PART : ROW_PART}
         />
       ))}
     </>
@@ -160,12 +170,14 @@ export function LabelPlateMeshes({
   if (!visible || plates.length === 0) return null;
 
   return (
-    <group>
+    <group position={PLATES_AT}>
       {plates.map((plate, i) => (
         <PlateInstance
           key={i}
           plate={plate}
-          poses={[seatedPose(plate, lidOffsetMm), ...(hideReferenceRow ? [] : [rowPositions[i]])]}
+          seated={seatedPose(plate, lidOffsetMm)}
+          inRow={rowPositions[i]}
+          hideInRow={hideReferenceRow}
           material={material}
           textMaterial={textMaterial}
         />

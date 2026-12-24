@@ -33,6 +33,7 @@ import {
 import type { CameraDirection } from './cameraFraming';
 import { bytesToBase64 } from '@/shared/generation/meshAsset';
 import {
+  isBesideModel,
   isModelCut,
   traverseModel,
   withWholeModel,
@@ -375,7 +376,7 @@ export async function exportPreviewGlb(): Promise<ArrayBuffer | null> {
   const geometries: BufferGeometry[] = [];
   const edgeGeometries: BufferGeometry[] = [];
   traverseModel(previewScene, (obj) => {
-    if (!obj.visible) return;
+    if (!obj.visible && !isBesideModel(obj)) return;
     // Selection chrome (rotation ring, resize handles) marks itself with
     // renderOrder >= 2 — the same convention captureThumbnailAtPreset hides.
     if (obj.renderOrder >= 2) return;
@@ -573,15 +574,20 @@ function atPreset<T>(
     camera.lookAt(binCenter);
     camera.far = Math.max(savedFar, idealDistance * 2);
     camera.updateProjectionMatrix();
-    scene.traverse((obj) => {
-      if (obj.renderOrder >= 2 && obj.visible) {
-        hidden.push(obj);
-        obj.visible = false;
+    return withWholeModel(renderer, scene, () => {
+      scene.traverse((obj) => {
+        if (obj.renderOrder >= 2 && obj.visible) {
+          hidden.push(obj);
+          obj.visible = false;
+        }
+      });
+      try {
+        return render(renderer, scene, camera);
+      } finally {
+        for (const obj of hidden) obj.visible = true;
       }
     });
-    return withWholeModel(renderer, scene, () => render(renderer, scene, camera));
   } finally {
-    for (const obj of hidden) obj.visible = true;
     // The exact pose, which keeps the reader's orbit target.
     camera.position.copy(savedPosition);
     camera.up.copy(savedUp);

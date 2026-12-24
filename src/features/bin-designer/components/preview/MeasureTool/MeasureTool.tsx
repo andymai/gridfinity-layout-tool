@@ -71,9 +71,11 @@ interface MeasureToolProps {
   readonly modelRef: RefObject<Object3D | null>;
   /** The plane that cuts the model on screen, so picks land on what shows. */
   readonly cut?: CutPlaneEquation | null;
+  /** Names where the parts are. Points are places in the scene, so a move of a part ends them. */
+  readonly arrangement?: string;
 }
 
-export function MeasureTool({ modelRef, cut = null }: MeasureToolProps) {
+export function MeasureTool({ modelRef, cut = null, arrangement = '' }: MeasureToolProps) {
   const t = useTranslation();
   const { format, symbol } = useMeasureUnit();
   const { camera, gl, size, invalidate, controls, raycaster } = useThree();
@@ -92,6 +94,13 @@ export function MeasureTool({ modelRef, cut = null }: MeasureToolProps) {
   const getDisplayed = useGetDisplayed();
 
   const [hover, setHover] = useState<MeasurePoint | null>(null);
+
+  const measuredIn = useRef(arrangement);
+  useEffect(() => {
+    if (measuredIn.current === arrangement) return;
+    measuredIn.current = arrangement;
+    if (getDisplayed().ui.measure.points.length > 0) clearMeasure();
+  }, [arrangement, clearMeasure, getDisplayed]);
 
   /** World mm per screen pixel at `at`, for both camera projections. */
   const worldPerPixel = useCallback(

@@ -15,6 +15,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { getZoneColor } from '@/features/bin-designer/types/featureColors';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
+import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 
 /** Solid enough to read as its own printed part, matching the other companions. */
 const BASE_OPACITY = 0.92;
@@ -79,7 +80,7 @@ export function DetachableFeetMesh({
   if (!geometry) return null;
 
   return (
-    <group position={[0, 0, -offsetMm]}>
+    <group position={[0, 0, PREVIEW_Z_OFFSET - offsetMm]}>
       <mesh geometry={geometry}>
         <meshStandardMaterial {...matProps} />
       </mesh>

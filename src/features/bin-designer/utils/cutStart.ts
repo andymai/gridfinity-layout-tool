@@ -34,12 +34,13 @@ function wallSpans(config: CompartmentConfig, axis: 'x' | 'y', lengthMm: number)
   );
 }
 
-function pocketCenters(walls: readonly WallSpan[], lengthMm: number): number[] {
+/** The middle of each pocket wider than `leastMm`. */
+function pocketCenters(walls: readonly WallSpan[], lengthMm: number, leastMm: number): number[] {
   const centers: number[] = [];
   let open = 0;
   const end: WallSpan = { from: lengthMm, to: lengthMm };
   for (const { from, to } of [...walls].sort((a, b) => a.from - b.from).concat(end)) {
-    if (from - open > 2 * DIVIDER_REACH_MM) centers.push((open + from) / 2);
+    if (from - open > leastMm) centers.push((open + from) / 2);
     open = Math.max(open, to);
   }
   return centers;
@@ -58,7 +59,14 @@ function startAlong(
   const nearestToMiddle = (a: number, b: number): number =>
     Math.abs(a - middle) - Math.abs(b - middle) || (prefer === 'near' ? a - b : b - a);
   const nearest = (places: number[]): number | undefined => places.sort(nearestToMiddle).at(0);
-  return nearest(feet.filter(clearOfDividers)) ?? nearest(pocketCenters(walls, lengthMm)) ?? middle;
+  const pocketOver = (leastMm: number): number | undefined =>
+    nearest(pocketCenters(walls, lengthMm, leastMm));
+  return (
+    nearest(feet.filter(clearOfDividers)) ??
+    pocketOver(2 * DIVIDER_REACH_MM) ??
+    pocketOver(0) ??
+    middle
+  );
 }
 
 /**

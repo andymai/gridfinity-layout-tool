@@ -20,6 +20,16 @@ export function isModelPart(object: Object3D): boolean {
   return object.userData.modelPart === true;
 }
 
+/**
+ * `userData` for a loose part beside the model. It hides while the view is cut,
+ * but it is part of the design, so pictures and model files still have it.
+ */
+export const BESIDE_MODEL = { besideModel: true } as const;
+
+export function isBesideModel(object: Object3D): boolean {
+  return object.userData.besideModel === true;
+}
+
 /** Visits the scene without its view aids. */
 export function traverseModel(object: Object3D, visit: (object: Object3D) => void): void {
   if (isViewAid(object)) return;
@@ -32,20 +42,20 @@ export function isModelCut(renderer: WebGLRenderer): boolean {
   return renderer.localClippingEnabled;
 }
 
-/** Runs `draw` with the whole model showing and no view aids. */
+/** Runs `draw` with the whole model showing, the parts beside it too, and no view aids. */
 export function withWholeModel<T>(renderer: WebGLRenderer, scene: Scene, draw: () => T): T {
   const clipping = renderer.localClippingEnabled;
-  const hidden: Object3D[] = [];
+  const changed: Object3D[] = [];
   scene.traverse((object) => {
-    if (!isViewAid(object) || !object.visible) return;
-    hidden.push(object);
-    object.visible = false;
+    if (object.visible ? !isViewAid(object) : !isBesideModel(object)) return;
+    changed.push(object);
+    object.visible = !object.visible;
   });
   renderer.localClippingEnabled = false;
   try {
     return draw();
   } finally {
     renderer.localClippingEnabled = clipping;
-    for (const object of hidden) object.visible = true;
+    for (const object of changed) object.visible = !object.visible;
   }
 }
