@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import type { CameraDirection } from '@/shared/utils/cameraPresets';
+import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
 import { viewDistance } from './cameraUtils';
 import type { WholeFrame } from './useBaseplatePresetTransition';
 import { useBaseplatePresetTransition } from './useBaseplatePresetTransition';
@@ -11,13 +12,26 @@ const MIDDLE: CameraDirection = [0, 0, 2.5];
 const CORNER: CameraDirection = [80, 60, 2.5];
 
 const perspective = () => new PerspectiveCamera(45);
-const parallel = () => new OrthographicCamera(-400, 400, 300, -300);
+const parallel = () => new OrthographicCamera(-300, 300, 300, -300);
 
 /** A view of the corner from close by, of a plate that asks for `whole` in a square window. */
 function closeUp(camera: PerspectiveCamera | OrthographicCamera, whole = 600) {
   const viewport = { clientWidth: 600, clientHeight: 600 };
   const controls = { object: camera, target: new Vector3(...CORNER), domElement: viewport };
-  Object.assign(controls, { update: () => {} });
+  // As the real ones, at least 9 degrees from straight above the target.
+  const update = (): void => {
+    const { x, y, z } = controls.object.position.clone().sub(controls.target);
+    const distance = Math.hypot(x, y, z);
+    const aside = Math.hypot(x, y);
+    const least = distance * Math.sin(Math.PI * 0.05);
+    if (aside >= least || z < 0) return;
+    const out = aside > 0 ? least / aside : 0;
+    const height = Math.sqrt(distance ** 2 - least ** 2);
+    controls.object.position
+      .set(aside > 0 ? x * out : 0, aside > 0 ? y * out : -least, height)
+      .add(controls.target);
+  };
+  Object.assign(controls, { update });
   camera.position.set(80, -20, 122.5);
   if (camera instanceof OrthographicCamera) camera.zoom = 5;
   const controlsRef = { current: controls as unknown as OrbitControlsType };
@@ -37,13 +51,20 @@ function closeUp(camera: PerspectiveCamera | OrthographicCamera, whole = 600) {
   return { ...result.current, controls, controlsRef, viewport, rerender, view };
 }
 
+const FRAME_MS = 8;
 const wait = (ms: number) => vi.advanceTimersByTime(ms);
 const FROM_ABOVE = new Vector3(0, -80, 120).normalize();
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] });
+  vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+  // A fast screen: small steps are the ones that stop at the pole.
+  vi.stubGlobal('requestAnimationFrame', (step: () => void) => setTimeout(step, FRAME_MS));
+  vi.stubGlobal('cancelAnimationFrame', clearTimeout);
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe.each([
   ['perspective', perspective, parallel],
@@ -60,7 +81,7 @@ describe.each([
 
   it('shows the whole plate from the same angle', () => {
     const { reframe, view } = closeUp(create());
-    reframe();
+    reframe(true);
     wait(400);
     expect(view().target).toEqual(MIDDLE);
     expect(view().angle.distanceTo(FROM_ABOVE)).toBeLessThan(1e-4);
@@ -69,7 +90,7 @@ describe.each([
 
   it('ends on the whole plate in the other projection', () => {
     const { reframe, controls, view } = closeUp(create());
-    reframe();
+    reframe(true);
     wait(100);
     const camera = other();
     camera.position.copy(controls.object.position);
@@ -91,7 +112,7 @@ describe.each([
 
   it('keeps an orbit that happens on the way', () => {
     const { reframe, controls, view } = closeUp(create());
-    reframe();
+    reframe(true);
     wait(100);
     const { object, target } = controls;
     object.position.set(target.x, target.y - object.position.distanceTo(target), target.z);
@@ -102,12 +123,12 @@ describe.each([
   it('goes to a close-up without a look at the whole plate', () => {
     const { reframe, moveCamera, view } = closeUp(create());
     const start = view().distance;
-    reframe();
+    reframe(true);
     wait(100);
     const before = view().distance;
     expect(before).toBeGreaterThan(start);
     moveCamera('isometric', { center: CORNER, distance: 100 });
-    reframe();
+    reframe(false);
     for (let i = 0; i < 35; i++) {
       wait(16);
       expect(view().distance).toBeLessThanOrEqual(before);
@@ -115,4 +136,51 @@ describe.each([
     expect(view().target).toEqual(CORNER);
     expect(view().distance).toBeCloseTo(100);
   });
+
+  it('shows a plate whole that changes size on the way to a close-up', () => {
+    const { reframe, moveCamera, rerender, view } = closeUp(create());
+    moveCamera('isometric', { center: CORNER, distance: 100 });
+    wait(100);
+    rerender({ distance: 1500 });
+    reframe(true);
+    wait(800);
+    expect(view().target).toEqual(MIDDLE);
+    expect(view().distance).toBeCloseTo(1500);
+  });
+
+  it('gets through a canvas without a width', () => {
+    const { reframe, viewport, view } = closeUp(create());
+    reframe(true);
+    wait(100);
+    viewport.clientWidth = 0;
+    wait(100);
+    viewport.clientWidth = 600;
+    wait(200);
+    expect(view().distance).toBeCloseTo(600);
+  });
+
+  it('turns over the top without a stop', () => {
+    const { moveCamera, controls, view } = closeUp(create());
+    controls.object.position.set(80, 60 + 95, 2.5 + 30);
+    moveCamera([0, -1, 0.3]);
+    let stillMs = 0;
+    for (let ms = 0; ms < 350; ms += FRAME_MS) {
+      const before = view().angle;
+      wait(FRAME_MS);
+      if (view().angle.distanceTo(before) < 1e-3) stillMs += FRAME_MS;
+    }
+    expect(stillMs).toBeLessThan(60);
+    wait(200);
+    expect(view().angle.y).toBeLessThan(-0.9);
+  });
+});
+
+it('sizes a parallel view for the height that its camera has', () => {
+  const camera = parallel();
+  const { reframe, viewport } = closeUp(camera);
+  reframe(true);
+  wait(290);
+  viewport.clientHeight = 300;
+  wait(20);
+  expect(camera.zoom).toBeCloseTo(distanceToOrthoZoom(600, 45, 600));
 });

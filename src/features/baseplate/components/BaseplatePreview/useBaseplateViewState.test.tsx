@@ -13,9 +13,7 @@ const PLATE = {
 } as const;
 
 function renderView(camera: PerspectiveCamera | OrthographicCamera) {
-  const domElement = document.createElement('canvas');
-  Object.defineProperty(domElement, 'clientHeight', { value: 800 });
-  const controls = { object: camera, target: new Vector3(), domElement };
+  const controls = { object: camera, target: new Vector3() };
   const controlsRef = { current: controls as unknown as OrbitControlsType };
   const moveCamera = vi.fn();
   const { result } = renderHook(() =>
@@ -86,7 +84,7 @@ describe('useBaseplateViewState', () => {
   });
 
   it('reads the distance of an orthographic camera from its zoom', () => {
-    const camera = new OrthographicCamera();
+    const camera = new OrthographicCamera(-400, 400, 400, -400);
     camera.position.set(0, -90, 60);
     camera.zoom = 0.5;
     const { result, moveCamera } = renderView(camera);

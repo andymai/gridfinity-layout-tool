@@ -85,6 +85,7 @@ function renderController() {
       controlsRef={controlsRef}
       invalidateRef={invalidateRef}
       whole={() => ({ center: [0, 0, 2.5], distance: 300 })}
+      plateSize="3x3"
       reframe={vi.fn()}
     />
   );

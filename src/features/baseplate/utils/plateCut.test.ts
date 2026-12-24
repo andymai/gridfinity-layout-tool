@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import type { DrawerOutline, StackPrintParams } from '@/core/types';
+import { mm } from '@/core/types';
 import { DEFAULT_CUT } from '@/shared/components/preview/cutView/cutPlacement';
 import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import type { BaseplatePiece } from '../types/tiling';
-import type { StackPreviewTowerLayout } from './stackPreview';
-import { cutFocus, distanceToCut, plateCut, stackCut } from './plateCut';
+import type { StackPreviewTower } from './stackPreview';
+import { buildStackPreviewMeshes } from './stackPreview';
+import type { StackMeshArrays } from './stackPrint';
+import { cutFocus, cutPlaces, distanceToCut, plateCut, stackCut } from './plateCut';
 
 const plate = (over: Partial<ResolvedBaseplateParams> = {}): ResolvedBaseplateParams => ({
   width: 4,
@@ -24,6 +28,34 @@ const plate = (over: Partial<ResolvedBaseplateParams> = {}): ResolvedBaseplatePa
 
 const piece = (col: number, row: number, over: Partial<BaseplatePiece>): BaseplatePiece =>
   ({ col, row, ...over }) as BaseplatePiece;
+
+type Corners = readonly (readonly [number, number])[];
+
+const cells = (corners: Corners): DrawerOutline => ({
+  vertices: corners.map(([x, y]) => ({ x: x * 42, y: y * 42 })),
+});
+
+/** Three by three, without the middle cell and the one behind it. */
+const U_SHAPE: Corners = [
+  [0, 0],
+  [3, 0],
+  [3, 3],
+  [2, 3],
+  [2, 1],
+  [1, 1],
+  [1, 3],
+  [0, 3],
+];
+
+/** Two by two, without the back right cell. */
+const L_SHAPE: Corners = [
+  [0, 0],
+  [2, 0],
+  [2, 1],
+  [1, 1],
+  [1, 2],
+  [0, 2],
+];
 
 describe('plateCut', () => {
   it('measures from the edge of the padding, with the pockets around the origin', () => {
@@ -46,9 +78,9 @@ describe('plateCut', () => {
 
   it('finds the magnet holes where the grid and the anchor put them', () => {
     const wide = { magnetHoles: true, gridUnitMm: 50, width: 3 };
-    expect(plateCut(plate(wide)).start).toEqual({ x: 75 - 17, y: 75 - 17 });
-    expect(plateCut(plate({ ...wide, gridUnitMmY: 42 })).start).toEqual({ x: 75 - 17, y: 63 - 13 });
-    expect(plateCut(plate({ ...wide, magnetAnchor: 'center' })).start.x).toBe(75 - 13);
+    expect(plateCut(plate(wide)).start).toEqual({ x: 75 + 17, y: 75 - 17 });
+    expect(plateCut(plate({ ...wide, gridUnitMmY: 42 })).start).toEqual({ x: 75 + 17, y: 63 - 13 });
+    expect(plateCut(plate({ ...wide, magnetAnchor: 'center' })).start.x).toBe(75 + 13);
     expect(plateCut(plate({ ...wide, gridUnitMm: 25 })).start.x).toBe(37.5);
   });
 
@@ -59,8 +91,16 @@ describe('plateCut', () => {
     expect(plateCut(plate({ ...half, width: 1.5, fractionalEdgeX: 'start' })).start.x).toBe(42);
   });
 
-  it('leaves the middle for a plate without a whole cell', () => {
-    expect(plateCut(plate({ width: 0.5 })).start.x).toBeUndefined();
+  it('takes the middle of a plate that is less than a cell wide', () => {
+    const narrow = plate({ width: 0.5, magnetHoles: true });
+    expect(plateCut(narrow).start).toEqual({ x: 10.5, y: 63 - 13 });
+  });
+
+  it('starts in a pocket that the outline leaves there', () => {
+    const u = plate({ width: 3, outline: cells(U_SHAPE) });
+    expect(plateCut(u).start).toEqual({ x: 63, y: 21 });
+    const turned = plate({ width: 3, outline: cells(U_SHAPE.map(([x, y]) => [3 - x, 3 - y])) });
+    expect(plateCut(turned).start).toEqual({ x: 105, y: 63 });
   });
 
   it('uses the pitch of each axis', () => {
@@ -80,45 +120,96 @@ describe('plateCut', () => {
 });
 
 describe('stackCut', () => {
-  const tower = (over: Partial<StackPreviewTowerLayout>): StackPreviewTowerLayout => ({
-    centerX: 0,
-    centerY: 0,
-    widthMm: 126,
-    depthMm: 126,
-    heightMm: 20,
+  const GAP: StackPrintParams = { enabled: true, gapMm: mm(0.2) };
+  const PLATE_MM = 5;
+
+  /** The bottom of a stacked plate, as large as its padding makes it. */
+  function slab(params: ResolvedBaseplateParams): StackMeshArrays {
+    const { min, max } = plateCut(params).body;
+    return {
+      vertices: new Float32Array([
+        ...[min[0], min[1], 0],
+        ...[max[0], min[1], 0],
+        ...[max[0], max[1], PLATE_MM],
+      ]),
+      normals: new Float32Array(9),
+      indices: new Uint32Array([0, 1, 2]),
+      edgeVertices: new Float32Array(0),
+    };
+  }
+
+  const tower = (
+    params: ResolvedBaseplateParams,
+    over: Partial<StackPreviewTower> = {}
+  ): StackPreviewTower => ({
+    mesh: slab(params),
+    copies: 3,
+    flip: { axis: 'x', offsetMm: 0 },
+    places: cutPlaces(params),
     ...over,
   });
-  const field = (...towers: StackPreviewTowerLayout[]) => ({
-    widthMm: 500,
-    depthMm: 500,
-    heightMm: 20,
-    towers,
-  });
+
+  /** Where the cuts of a field start in the scene, and what they are measured from. */
+  function cutOf(towers: readonly StackPreviewTower[], separationMm = 0) {
+    const { towerLayouts, ...field } = buildStackPreviewMeshes(towers, GAP, separationMm, 42);
+    const cut = stackCut({ ...field, towers: towerLayouts });
+    const { body, start } = cut;
+    const at = (i: 0 | 1, mm = 0): number => Math.round((body.min[i] + mm) * 100) / 100;
+    return { cut, body, x: at(0, start.x), y: at(1, start.y), z: start.z, towers: towerLayouts };
+  }
+
+  const square = plate({ width: 3 });
 
   it('measures from the towers, not from the space around them', () => {
-    const two = field(tower({ centerX: -84 }), tower({ centerX: 84 }));
-    const { body } = stackCut(two, plate());
-    expect(body).toEqual({ min: [-147, -63, 0], max: [147, 63, 20] });
+    expect(cutOf([tower(square), tower(square)]).body).toEqual({
+      min: [-147, -63, 0],
+      max: [147, 63, expect.closeTo(15.4)],
+    });
   });
 
   it('starts in the pocket nearest the middle of the field', () => {
-    const { body, start } = stackCut(
-      field(tower({ centerX: -84 }), tower({ centerX: 84 })),
-      plate()
-    );
-    expect(body.min[0] + (start.x ?? 0)).toBe(-42);
-    expect(body.min[1] + (start.y ?? 0)).toBe(0);
+    expect(cutOf([tower(square), tower(square)])).toMatchObject({ x: -42, y: 0 });
   });
 
-  it('starts through magnet holes, and off a wall in an even tower', () => {
-    const { body, start } = stackCut(field(tower({ depthMm: 168 })), plate({ magnetHoles: true }));
-    expect(body.min[0] + (start.x ?? 0)).toBe(-13);
-    expect(Math.abs(body.min[1] + (start.y ?? 0) + 13)).toBe(21);
+  it('starts through magnet holes', () => {
+    const magnets = plate({ width: 3, depth: 4, magnetHoles: true });
+    expect(cutOf([tower(magnets)])).toMatchObject({ x: 13, y: -8 });
   });
 
-  it('stays clear of the walls when padding moves the pockets', () => {
-    const { body, start } = stackCut(field(tower({ widthMm: 126 + 12 })), plate());
-    expect(body.min[0] + (start.x ?? 0)).toBe(-10);
+  it('finds the pockets of a plate with padding on one side, or as much as a cell', () => {
+    expect(cutOf([tower(plate({ width: 3, paddingFront: 22 }))])).toMatchObject({ x: 0, y: 11 });
+    const wide = plate({ width: 3, paddingFront: 21, paddingBack: 21 });
+    expect(cutOf([tower(wide)])).toMatchObject({ x: 0, y: 0 });
+  });
+
+  it('turns the pockets of a shaped plate with the plate', () => {
+    const corner = plate({ width: 2, depth: 2, outline: cells(L_SHAPE) });
+    expect(cutPlaces(corner)).toHaveLength(9);
+    const missing = ({ towers }: ReturnType<typeof cutOf>): string => {
+      const [{ places }] = towers;
+      const seen = [0, 3, 6].map((i) => `${places[i]},${places[i + 1]}`);
+      return ['-21,-21', '21,-21', '-21,21', '21,21'].filter((at) => !seen.includes(at)).join();
+    };
+    expect(missing(cutOf([tower(corner)]))).toBe('21,21');
+    const turned = { axis: 'x', offsetMm: 0, flipBottom: true } as const;
+    expect(missing(cutOf([tower(corner, { flip: turned })]))).toBe('21,-21');
+    const { mesh, flip } = tower(corner);
+    const layers = [{ mesh, flip, dxMm: 0, dyMm: 0, rotationDeg: 180 as const }];
+    expect(missing(cutOf([tower(corner, { copies: 1, layers })]))).toBe('-21,-21');
+  });
+
+  it('starts half way up a copy of its own tower, also when the copies are apart', () => {
+    const towers = [
+      tower(square),
+      tower(square, { copies: 4 }),
+      tower(square, { copies: 9 }),
+      tower(square),
+    ];
+    expect(cutOf(towers.slice(1, 2), 30).z).toBeCloseTo(35.2 + 2.5);
+    const { cut, body, z } = cutOf(towers);
+    expect(z).toBeCloseTo(5.2 + 2.5);
+    expect(body.max[2]).toBeGreaterThan(40);
+    expect(cutFocus(DEFAULT_CUT, cut)[2]).toBe(z);
   });
 });
 

@@ -20,13 +20,14 @@ let camera = new PerspectiveCamera(45);
 const target = new Vector3();
 
 /** A plate that asks for `distance` in a square window. */
-function plate(distance: number) {
+function plate(distance: number, size = String(distance)) {
   const controls = { object: camera, target, update: () => {} } as unknown as OrbitControlsType;
   return (
     <CameraController
       controlsRef={{ current: controls }}
       invalidateRef={{ current: null }}
       whole={(aspect) => ({ center: [0, 0, 2], distance: distance / Math.min(1, aspect) })}
+      plateSize={size}
       reframe={reframe}
     />
   );
@@ -57,7 +58,7 @@ it('frames the plate again after a change of size that shows', () => {
   expect(reframe).not.toHaveBeenCalled();
   look([80, 0, 2], 100);
   rerender(plate(1000));
-  expect(reframe).toHaveBeenCalledOnce();
+  expect(reframe).toHaveBeenCalledExactlyOnceWith(true);
 });
 
 it('frames a whole plate again in a narrower window, also when it is panned', () => {
@@ -65,6 +66,16 @@ it('frames a whole plate again in a narrower window, also when it is panned', ()
   look([5, 0, 2], 500);
   scene.width = 300;
   rerender(plate(500));
+  expect(reframe).toHaveBeenCalledExactlyOnceWith(false);
+});
+
+it('leaves a close-up alone while the plates of a stack move apart', () => {
+  const { rerender } = render(plate(500, 'stack'));
+  look([80, 0, 2], 100);
+  rerender(plate(800, 'stack'));
+  expect(reframe).not.toHaveBeenCalled();
+  look([0, 0, 2], 500);
+  rerender(plate(1200, 'stack'));
   expect(reframe).toHaveBeenCalledOnce();
 });
 
