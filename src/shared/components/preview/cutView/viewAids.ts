@@ -43,6 +43,28 @@ export function isInPictures(object: Object3D): boolean {
   return object.userData.inPictures === true;
 }
 
+type Place = readonly [number, number, number];
+
+/** `userData` for a part of the model that the view shows somewhere else than pictures and model files. */
+export const inPicturesAt = (place: Place) => ({ inPicturesAt: place });
+
+/** Runs `read` with each part where pictures and model files have it. */
+export function withPicturePlaces<T>(scene: Object3D, read: () => T): T {
+  const moved: (readonly [Object3D, Place])[] = [];
+  scene.traverse((object) => {
+    const { inPicturesAt: place } = object.userData as Partial<ReturnType<typeof inPicturesAt>>;
+    if (!place) return;
+    const { x, y, z } = object.position;
+    moved.push([object, [x, y, z]]);
+    object.position.set(...place);
+  });
+  try {
+    return read();
+  } finally {
+    for (const [object, place] of moved) object.position.set(...place);
+  }
+}
+
 /** `userData` for the model from before an edit while it fades out over the new one. */
 export const FADING_OUT = { fadingOut: true } as const;
 
@@ -86,7 +108,7 @@ export function withWholeModel<T>(renderer: WebGLRenderer, scene: Scene, draw: (
   renderer.localClippingEnabled = false;
   for (const material of wires) material.wireframe = false;
   try {
-    return draw();
+    return withPicturePlaces(scene, draw);
   } finally {
     renderer.localClippingEnabled = clipping;
     for (const object of changed) object.visible = !object.visible;

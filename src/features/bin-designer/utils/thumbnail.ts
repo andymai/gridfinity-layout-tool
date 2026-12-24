@@ -35,6 +35,7 @@ import { bytesToBase64 } from '@/shared/generation/meshAsset';
 import {
   isInPictures,
   traverseModel,
+  withPicturePlaces,
   withWholeModel,
 } from '@/shared/components/preview/cutView/viewAids';
 import { withThemePreviewColors } from '@/shared/components/preview/withThemePreviewColors';
@@ -377,13 +378,14 @@ function bakeVertexColors(
  *   the scene contains no visible meshes.
  */
 export async function exportPreviewGlb(): Promise<ArrayBuffer | null> {
-  if (!previewScene) return null;
+  const scene = previewScene;
+  if (!scene) return null;
 
-  previewScene.updateMatrixWorld(true);
+  withPicturePlaces(scene, () => scene.updateMatrixWorld(true));
 
   const geometries: BufferGeometry[] = [];
   const edgeGeometries: BufferGeometry[] = [];
-  traverseModel(previewScene, (obj) => {
+  traverseModel(scene, (obj) => {
     if (!obj.visible && !isInPictures(obj)) return;
     // Selection chrome (rotation ring, resize handles) marks itself with
     // renderOrder >= 2 — the same convention captureThumbnailAtPreset hides.

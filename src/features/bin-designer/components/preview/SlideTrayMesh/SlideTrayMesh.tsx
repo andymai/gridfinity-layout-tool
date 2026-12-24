@@ -13,7 +13,7 @@
  * the bin, which is only obvious when you can see it sitting there.
  */
 
-import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
+import { IN_PICTURES, inPicturesAt } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
@@ -37,6 +37,8 @@ interface SlideTrayMeshProps {
    * while everything above it lifts away.
    */
   lidOffsetMm: number;
+  /** The same in pictures and model files, which still have a lid that is hidden. */
+  pictureOffsetMm?: number;
   wireframe?: boolean;
   xray?: boolean;
 }
@@ -44,6 +46,7 @@ interface SlideTrayMeshProps {
 export function SlideTrayMesh({
   color,
   lidOffsetMm,
+  pictureOffsetMm = lidOffsetMm,
   wireframe = false,
   xray = false,
 }: SlideTrayMeshProps) {
@@ -84,14 +87,14 @@ export function SlideTrayMesh({
 
   if (!geometry || !slideTrayMesh) return null;
 
+  const { restX, restY, restZ } = slideTrayMesh;
+  const liftedBy = (mm: number): [number, number, number] => [
+    restX,
+    restY,
+    PREVIEW_Z_OFFSET + floorZ + restZ + mm,
+  ];
   return (
-    <group
-      position={[
-        slideTrayMesh.restX,
-        slideTrayMesh.restY,
-        PREVIEW_Z_OFFSET + floorZ + slideTrayMesh.restZ + lidOffsetMm,
-      ]}
-    >
+    <group position={liftedBy(lidOffsetMm)} userData={inPicturesAt(liftedBy(pictureOffsetMm))}>
       <mesh geometry={geometry}>
         <meshStandardMaterial {...matProps} />
       </mesh>

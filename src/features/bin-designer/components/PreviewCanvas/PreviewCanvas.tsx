@@ -541,6 +541,7 @@ function BinPreviewCanvas({
   // Without a lid on screen there is no slider to lower it, and the plates and
   // the tray would hang out of their places.
   const slideOutMm = showLidSlider && !lidHidden ? lidOffsetMm : 0;
+  const pictureSlideOutMm = showLidSlider ? lidOffsetMm : 0;
 
   // Responsive state for touch optimizations
   const { isDesktop, isMobile, isTouchDevice, viewportHeight } = useResponsive();
@@ -767,6 +768,7 @@ function BinPreviewCanvas({
                 <SlideTrayMesh
                   color={previewColor}
                   lidOffsetMm={slideOutMm}
+                  pictureOffsetMm={pictureSlideOutMm}
                   wireframe={wireframe}
                   xray={xray}
                 />
@@ -796,6 +798,7 @@ function BinPreviewCanvas({
                 <LabelPlateMeshes
                   color={previewColor}
                   lidOffsetMm={slideOutMm}
+                  pictureOffsetMm={pictureSlideOutMm}
                   wireframe={wireframe}
                   hideReferenceRow={cut !== null}
                 />

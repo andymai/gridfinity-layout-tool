@@ -19,7 +19,11 @@ import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { IN_PICTURES, MODEL_PART } from '@/shared/components/preview/cutView/viewAids';
+import {
+  IN_PICTURES,
+  inPicturesAt,
+  MODEL_PART,
+} from '@/shared/components/preview/cutView/viewAids';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { FeatureTag } from '@/shared/types/generation';
 import type { LabelPlateMeshData } from '@/shared/types/generation';
@@ -40,6 +44,8 @@ interface LabelPlateMeshesProps {
   readonly color: string;
   /** Shared explode offset; 0 = fully assembled. */
   readonly lidOffsetMm: number;
+  /** The same in pictures and model files, which still have a lid that is hidden. */
+  readonly pictureOffsetMm?: number;
   readonly wireframe?: boolean;
   /** Hides the row beside the bin, which can stand in front of a cut. */
   readonly hideReferenceRow?: boolean;
@@ -54,6 +60,7 @@ interface LabelPlateMeshesProps {
 function PlateInstance({
   plate,
   seated,
+  inPictures,
   inRow,
   hideInRow,
   material,
@@ -61,6 +68,7 @@ function PlateInstance({
 }: {
   plate: LabelPlateMeshData;
   seated: Pose;
+  inPictures: Pose;
   inRow: Pose;
   hideInRow: boolean;
   material: THREE.Material;
@@ -100,7 +108,11 @@ function PlateInstance({
           rotation={[(pose.pitchDeg * Math.PI) / 180, 0, (pose.yawDeg * Math.PI) / 180, 'ZYX']}
           renderOrder={2}
           visible={pose === seated || !hideInRow}
-          userData={pose === seated ? seatedPlate(plate) : ROW_PART}
+          userData={
+            pose === seated
+              ? { ...seatedPlate(plate), ...inPicturesAt(inPictures.position) }
+              : ROW_PART
+          }
         />
       ))}
     </>
@@ -110,6 +122,7 @@ function PlateInstance({
 export function LabelPlateMeshes({
   color,
   lidOffsetMm,
+  pictureOffsetMm = lidOffsetMm,
   wireframe = false,
   hideReferenceRow = false,
 }: LabelPlateMeshesProps) {
@@ -177,6 +190,7 @@ export function LabelPlateMeshes({
           key={i}
           plate={plate}
           seated={seatedPose(plate, lidOffsetMm)}
+          inPictures={seatedPose(plate, pictureOffsetMm)}
           inRow={rowPositions[i]}
           hideInRow={hideReferenceRow}
           material={material}
