@@ -89,6 +89,14 @@ it('ends a measurement when a pocket that was still loading arrives, and not for
   expect(screen.getByRole('status')).toHaveTextContent('points 0');
 });
 
+it('ends a measurement on the whole bin when its pieces take its place', () => {
+  const props = { modelRef: { current: null }, highlight: '#3b82f6', arrangement: '' };
+  const { rerender } = render(<MeasureTool {...props} inPieces={false} />);
+  act(() => useDesignerStore.getState().addMeasurePoint({ x: 0, y: 0, z: 0, kind: 'vertex' }));
+  rerender(<MeasureTool {...props} inPieces />);
+  expect(screen.getByRole('status')).toHaveTextContent('points 0');
+});
+
 it('ends a measurement on the old pieces when the new ones arrive', () => {
   const store = useDesignerStore;
   const pieces = (triangles: number): SplitPieceMeshEntry[] => [
