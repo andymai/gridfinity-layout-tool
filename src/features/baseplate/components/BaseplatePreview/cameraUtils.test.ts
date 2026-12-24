@@ -1,8 +1,12 @@
+import { OrthographicCamera, PerspectiveCamera, Spherical, Vector3 } from 'three';
+import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
+import { turntableOffset } from '@/shared/utils/turntable';
 import { describe, it, expect } from 'vitest';
 import { FRAME_FILL } from '@/shared/utils/cameraPresets';
 
 const {
   calculateIdealDistance,
+  distanceToShowPlate,
   calculateStackIdealDistance,
   calculateMaxOrbitDistance,
   calculateFarPlane,
@@ -148,5 +152,43 @@ describe('cameraUtils', () => {
       // the slab is `max + boundingRadius` from the camera.
       expect(far).toBeGreaterThan(max + boundingRadius);
     });
+  });
+});
+
+describe('distanceToShowPlate', () => {
+  const [WIDTH, DEPTH] = [840, 42];
+  const views = [0, 45, 90, 135, 180, 270].flatMap((turn) =>
+    [10, 55, 80].map((tilt) => [turn, tilt] as const)
+  );
+
+  it.each(views)(
+    'keeps a long plate in the window, turned %i and tilted %i degrees',
+    (turn, tilt) => {
+      const [theta, phi] = [turn, tilt].map((degrees) => (degrees * Math.PI) / 180);
+      const eye = turntableOffset(new Spherical(1, phi, theta));
+      const distance = distanceToShowPlate(WIDTH, DEPTH, eye.toArray(), 45, 2);
+      const parallel = new OrthographicCamera(-600, 600, 300, -300, -5000, 5000);
+      parallel.zoom = distanceToOrthoZoom(distance, 45, 600);
+      parallel.updateProjectionMatrix();
+      for (const camera of [new PerspectiveCamera(45, 2, 0.1, 9000), parallel]) {
+        camera.up.set(0, 0, 1);
+        camera.position.copy(eye).multiplyScalar(distance);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld();
+        for (const [x, y] of [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ]) {
+          const at = new Vector3((x * WIDTH) / 2, (y * DEPTH) / 2, 0).project(camera);
+          expect(Math.max(Math.abs(at.x), Math.abs(at.y))).toBeLessThanOrEqual(0.9001);
+        }
+      }
+    }
+  );
+
+  it('asks for nothing straight from above', () => {
+    expect(distanceToShowPlate(WIDTH, DEPTH, [0, 0, 1], 45, 2)).toBe(0);
   });
 });

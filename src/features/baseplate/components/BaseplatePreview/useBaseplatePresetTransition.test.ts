@@ -228,3 +228,25 @@ it('sizes a parallel view for the height that its camera has', () => {
   wait(20);
   expect(camera.zoom).toBeCloseTo(distanceToOrthoZoom(600, 45, 600));
 });
+
+it('frames the plate for the way that it is turned at the end', () => {
+  const eyes: unknown[] = [];
+  const controls = {
+    object: perspective(),
+    target: new Vector3(),
+    domElement: { clientWidth: 600, clientHeight: 600 },
+    update: vi.fn(),
+  };
+  controls.object.position.set(300, 0, 100);
+  const controlsRef = { current: controls as unknown as OrbitControlsType };
+  const { result } = renderHook(() =>
+    useBaseplatePresetTransition(controlsRef, { current: null }, (_aspect, eye) => {
+      eyes.push(eye);
+      return { center: [0, 0, 0], distance: 300 };
+    })
+  );
+  result.current.reframe(true);
+  expect(eyes.at(-1)).toEqual([300, 0, 100]);
+  result.current.moveCamera('side');
+  expect(eyes.at(-1)).toEqual([1, 0, 0.3]);
+});

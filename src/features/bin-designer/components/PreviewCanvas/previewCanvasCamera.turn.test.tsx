@@ -147,6 +147,18 @@ it('starts from as far as a parallel view shows when the projection changes on t
   expect(object.position.distanceTo(target)).toBeLessThan(close * 3);
 });
 
+it('does not jump when a parallel view takes over on the way', () => {
+  const { moveToView, controlsRef, distance } = renderTurn();
+  moveToView([1, 0, 0]);
+  vi.advanceTimersByTime(200);
+  const before = distance();
+  const parallel = new OrthographicCamera(-300, 300, 300, -300);
+  controlsRef.current = controlsOf(parallel);
+  parallel.zoom = distanceToOrthoZoom(before, CAMERA_FOV, 600);
+  vi.advanceTimersByTime(8);
+  expect(Math.abs(distance() / before - 1)).toBeLessThan(0.05);
+});
+
 describe('zoom to fit', () => {
   it('shows the whole bin from the same angle', () => {
     const { moveToView, zoomToFit, controlsRef, way } = renderTurn();
