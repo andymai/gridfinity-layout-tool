@@ -5371,9 +5371,10 @@ const en: Record<string, string> = {
   'binDesigner.measure.mode': 'What to measure',
   'binDesigner.measure.modePoints': 'Two points',
   'binDesigner.measure.modeThickness': 'Thickness',
-  'binDesigner.measure.hintFirst':
-    'Click a point on the model. Shift+drag measures without the tool.',
-  'binDesigner.measure.hintSecond': 'Click the second point. Orbit freely in between.',
+  'binDesigner.measure.hintFirst': 'Click a point on the model.',
+  'binDesigner.measure.hintShift': 'Shift+drag measures without the tool.',
+  'binDesigner.measure.hintSecond': 'Click the second point.',
+  'binDesigner.measure.hintOrbit': 'Orbit freely in between.',
   'binDesigner.measure.hintThickness': 'Click a face to measure through to the far side.',
   'binDesigner.measure.distanceValue': '{value} {unit}',
   'binDesigner.measure.thicknessValue': '{value} {unit} thick',

@@ -14,12 +14,12 @@ sources:
   - src/shared/webgl/WebGLFallback.tsx
   - src/features/bin-designer/utils/thumbnail.ts
   - src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
-  - src/features/bin-designer/components/PreviewCanvas/MeasureOverlay.tsx
-  - src/features/bin-designer/components/preview/MeasureTool/MeasureTool.tsx
+  - src/shared/components/preview/measure/MeasureOverlay/MeasureOverlay.tsx
+  - src/shared/components/preview/measure/MeasureTool/MeasureTool.tsx
   - src/shared/components/preview/cutView/
   - src/shared/components/preview/previewKeys.ts
   - src/features/baseplate/components/BaseplatePreview/useBaseplateViewState.ts
-  - src/features/bin-designer/utils/measure3d.ts
+  - src/shared/components/preview/measure/measure3d.ts
   - src/features/bin-designer/store/slices/uiSlice.ts
   - src/features/bin-designer/hooks/useZoneColoredMesh.ts
   - src/features/bin-designer/hooks/useDesignerKeyboard.ts
@@ -90,7 +90,7 @@ The bin designer and the baseplate generator have a toolbar at the top of the 3D
 
 On a narrow preview, the toolbar shows icons only. Put the pointer on an icon to see its name and its key.
 
-The baseplate generator has the same toolbar and keys, without <Ui k="binDesigner.measure.short" />. There, <Ui k="common.reset" /> turns the camera to the <Ui k="baseplate.topView" /> view, and two taps on the preview do not reset it.
+The baseplate generator has the same toolbar and keys. There, <Ui k="common.reset" /> turns the camera to the <Ui k="baseplate.topView" /> view, and two taps on the preview do not reset it.
 
 ### Change the background
 
@@ -117,14 +117,14 @@ A cut changes only what you see. Exports, library thumbnails and the images that
 
 ### Measure the model
 
-<Ui k="binDesigner.measure.short" /> gives the size of a part of the 3D model in the bin designer. It has two modes:
+<Ui k="binDesigner.measure.short" /> gives the size of a part of the 3D model, in the bin designer and in the baseplate generator. It has two modes:
 
 - <Ui k="binDesigner.measure.modePoints" /> gives the distance between two points that you click.
 - <Ui k="binDesigner.measure.modeThickness" /> gives the thickness of the material where you click, for example a wall or the floor.
 
 To measure:
 
-1. Click <Ui k="binDesigner.measure.short" /> in the toolbar. A bar opens at the top of the preview.
+1. Click <Ui k="binDesigner.measure.short" /> in the toolbar. A bar opens over the preview.
 2. In the bar, click <Ui k="binDesigner.measure.modePoints" /> or <Ui k="binDesigner.measure.modeThickness" />.
 3. Click a point on the model. For <Ui k="binDesigner.measure.modePoints" />, click a second point. You can drag to turn the model between the two clicks.
 4. Read the result in the bar, in the unit that you measure in. To see the millimeters, point at it.
@@ -135,7 +135,9 @@ To remove the measurement, click <Ui k="binDesigner.measure.clear" /> or press <
 
 With a mouse, you can also measure while the tool is closed. Hold <kbd>Shift</kbd> and drag from one point on the model to another. Press <kbd>Escape</kbd> to remove that measurement.
 
-<Ui k="binDesigner.measure.short" /> and the color tools of [Colors](../designer/colors) both use clicks on the model. When you open one, the other closes.
+<Ui k="binDesigner.measure.short" /> and the color tools of [Colors](../designer/colors) both use clicks on the model. When you open one, the other closes. On a baseplate that prints in pieces, a click selects a piece again when you close <Ui k="binDesigner.measure.short" />.
+
+A measurement goes away when the parts under it move: when you open a lid, or when you pull the pieces or the plates of a stack apart.
 
 <Screenshot id="concepts-preview-measure" alt="A click on Measure in the preview toolbar opens a bar with Two points and Thickness. Two clicks on the rim of the bin show the distance between them. Then Thickness and a click on the front wall show how thick the wall is." spec="Clip. Bin designer, desktop, bin 2 × 2 × 3 with two compartments. Click Measure in the preview toolbar. Click the top of the front wall, then the top of the back wall, so the distance shows. Click Thickness in the bar, then click the front wall. End on the thickness value." />
 

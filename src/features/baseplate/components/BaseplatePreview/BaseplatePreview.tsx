@@ -13,6 +13,7 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 // Side-effect: must run before any <Text> mounts under this Canvas.
 import '@/shared/webgl/configureTroikaText';
+import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { PerspectiveCamera } from 'three';
 import type { Group } from 'three';
@@ -53,8 +54,11 @@ import { cutPanelPlace, PREVIEW_SIDE } from '@/shared/components/preview/cutView
 import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
+import { createMeasureStore } from '@/shared/components/preview/measure/measureStore';
+import { useEndPlateMeasure } from '../../hooks/useEndPlateMeasure';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { DimensionLabels } from './DimensionLabels';
+import { PlateMeasureOverlay, PlateMeasureTool } from './PlateMeasure';
 import type { WholeFrame } from './useBaseplatePresetTransition';
 import { useBaseplatePresetTransition } from './useBaseplatePresetTransition';
 import type { ShownPlate } from './useBaseplateViewState';
@@ -103,6 +107,9 @@ function BaseplatePreviewContextSync() {
 
 const NO_PIECES: readonly BaseplatePiece[] = [];
 
+/** On a phone on its side, the Cut view panel reaches down to the measuring bar. */
+const TWO_PANELS_MIN_HEIGHT_PX = 480;
+
 interface BaseplatePreviewProps {
   width: number;
   depth: number;
@@ -139,7 +146,7 @@ function BaseplatePreviewView({
   const t = useTranslation();
   const controlsRef = useRef<OrbitControlsType>(null);
   const invalidateRef = useRef<(() => void) | null>(null);
-  const { isDesktop, isMobile, isTouchDevice } = useResponsive();
+  const { isDesktop, isMobile, isTouchDevice, viewportHeight } = useResponsive();
   const filamentColor = useSettingsStore((s) => s.settings.baseplateFilamentColor);
   const webgl = detectWebGL();
 
@@ -172,9 +179,11 @@ function BaseplatePreviewView({
 
   const setSplitViewMode = useBaseplatePageStore((s) => s.setSplitViewMode);
   const setSelectedPieceLabel = useBaseplatePageStore((s) => s.setSelectedPieceLabel);
+  const [measure] = useState(createMeasureStore);
+  const measuring = useStore(measure.state, (s) => s.active);
   const handlePointerMissed = useCallback(() => {
-    setSelectedPieceLabel(null);
-  }, [setSelectedPieceLabel]);
+    if (!measure.actions.now().active) setSelectedPieceLabel(null);
+  }, [measure, setSelectedPieceLabel]);
 
   const changeViewMode = useCallback(
     (mode: SplitViewMode) => {
@@ -312,14 +321,36 @@ function BaseplatePreviewView({
     centerZ: targetZ,
     shownRef,
   });
+  const maxPrintHeightMm = useSettingsStore((s) => s.settings.printSettings.maxPrintHeightMm);
+  useEndPlateMeasure(
+    measure.actions,
+    plateParams,
+    [splitViewMode, stackEnabled, separationMm, maxPrintHeightMm].join()
+  );
+  const onePanel = isMobile || viewportHeight < TWO_PANELS_MIN_HEIGHT_PX;
+  const measureInPlaceOfCut = onePanel && measuring && cutView.on && cutView.panelOpen;
+  const pressCutKey = useCallback(() => {
+    if (onePanel && !cutView.on) measure.actions.setActive(false);
+    toggleCut();
+  }, [cutView.on, measure, onePanel, toggleCut]);
   useBaseplateKeyboard({
     onCameraPreset: setCameraPreset,
     onResetView: resetView,
     onToggleWireframe: toggleWireframe,
     onToggleXray: toggleXray,
-    onToggleCut: toggleCut,
+    onToggleCut: pressCutKey,
     onToggleProjection: toggleProjection,
   });
+  const toggleMeasure = useCallback(() => {
+    trackViewToolUsed('baseplate', 'measure');
+    const { now, setActive } = measure.actions;
+    setActive(!now().active);
+    if (onePanel) closeCutPanel();
+  }, [closeCutPanel, measure, onePanel]);
+  const pressCutButton = useCallback(() => {
+    if (onePanel) measure.actions.setActive(false);
+    if (!measureInPlaceOfCut) pressCut();
+  }, [measure, measureInPlaceOfCut, onePanel, pressCut]);
   const modelRef = useRef<Group>(null);
   const { cut, setModelBox } = useCut(
     cutView.on ? cutView.placement : null,
@@ -364,7 +395,7 @@ function BaseplatePreviewView({
   // its dimensions reported — otherwise the gradient background shows through
   // while StackedBaseplateMeshes is still constructing or returns null.
   const hasAnyMesh = stackEnabled ? stackBounds !== null : isSplit ? hasSplitMeshes : hasMesh;
-  const cutPanelShown = !!cut && cutView.panelOpen && hasAnyMesh;
+  const cutPanelShown = !!cut && cutView.panelOpen && hasAnyMesh && !measureInPlaceOfCut;
   const panelPlace = cutPanelPlace(isMobile, [stackEnabled]);
   const hasError =
     wasmStatus === 'error' || wasmStatus === 'unsupported' || generationStatus === 'error';
@@ -493,6 +524,7 @@ function BaseplatePreviewView({
                         isPreview={hasDirectPreview}
                         xray={xray}
                         wireframe={wireframe}
+                        pickable={!measuring}
                       />
                       <ConnectorKeyMeshes wireframe={wireframe} />
                     </>
@@ -574,6 +606,13 @@ function BaseplatePreviewView({
                   </>
                 )}
 
+                <PlateMeasureTool
+                  store={measure}
+                  modelRef={modelRef}
+                  highlight={highlight}
+                  cut={cut?.plane ?? null}
+                />
+
                 <OrbitControls
                   ref={controlsRef}
                   makeDefault
@@ -636,7 +675,9 @@ function BaseplatePreviewView({
         onToggleProjection={toggleProjection}
         onToggleWireframe={toggleWireframe}
         onToggleXray={toggleXray}
-        onCutPress={pressCut}
+        measuring={measuring}
+        onCutPress={pressCutButton}
+        onToggleMeasure={toggleMeasure}
       />
 
       {hasError && <BaseplatePreviewError wasmStatus={wasmStatus} />}
@@ -646,13 +687,14 @@ function BaseplatePreviewView({
           two preview signals reinforce each other (geometry says "draft," chip
           spells out why). Suppressed when the canvas is blank — the initial
           skeleton already conveys "loading." */}
-      {isGenerating && !showInitSkeleton && (
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center"
-          role="status"
-          aria-live="polite"
-        >
-          <div className="pointer-events-auto flex items-center gap-2.5 rounded-lg border border-stroke-subtle bg-surface-elevated/95 px-3 py-2 font-mono text-xs shadow-lg backdrop-blur-sm">
+      <div className="pointer-events-none absolute inset-x-2 bottom-4 z-20 flex flex-col items-center gap-2">
+        <PlateMeasureOverlay store={measure} />
+        {isGenerating && !showInitSkeleton && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-auto flex items-center gap-2.5 rounded-lg border border-stroke-subtle bg-surface-elevated/95 px-3 py-2 font-mono text-xs shadow-lg backdrop-blur-sm"
+          >
             <svg
               className="h-4 w-4 shrink-0 text-accent animate-spin"
               viewBox="0 0 24 24"
@@ -681,8 +723,8 @@ function BaseplatePreviewView({
               )}
             </span>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

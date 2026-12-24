@@ -1,341 +1,127 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import type { ReactNode } from 'react';
-import { render, act } from '@testing-library/react';
-import {
-  BufferAttribute,
-  BufferGeometry,
-  Group,
-  Mesh,
-  PerspectiveCamera,
-  Raycaster,
-  Vector3,
-} from 'three';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import type * as SharedTool from '@/shared/components/preview/measure/MeasureTool/MeasureTool';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { linkCreaseEdges } from '@/shared/components/preview/creaseEdges';
+import type {
+  GenerationResult,
+  SplitPieceMeshEntry,
+} from '@/features/bin-designer/types/generation';
+import { mm } from '@/core/types';
+import { useSettingsStore } from '@/core/store/settings';
+import { useLayoutStore } from '@/core/store/layout';
+import { resetAllStores } from '@/test/testUtils';
 import { MeasureTool } from './MeasureTool';
 
-vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
-
-const canvasEl = document.createElement('canvas');
-canvasEl.getBoundingClientRect = () =>
-  ({ left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600, x: 0, y: 0 }) as DOMRect;
-const invalidate = vi.fn();
-
-/**
- * A real camera and a real raycaster, not stubs. The tool converts screen
- * pixels to world millimetres through `Vector3.project`, so a fake camera does
- * not exercise the arithmetic the snap tolerance depends on; only R3F's React
- * glue is mocked here, which is the part that needs a WebGL context.
- */
-const camera = new PerspectiveCamera(50, 800 / 600, 0.1, 1000);
-camera.position.set(0, 0, 60);
-camera.up.set(0, 1, 0);
-camera.lookAt(0, 0, 0);
-camera.updateMatrixWorld(true);
-camera.updateProjectionMatrix();
-const controls = { enabled: true };
-
-vi.mock('@react-three/fiber', () => ({
-  useThree: () => ({
-    camera,
-    gl: { domElement: canvasEl },
-    size: { width: 800, height: 600 },
-    invalidate,
-    controls,
-    raycaster: new Raycaster(),
-  }),
-}));
-
-vi.mock('@react-three/drei', () => ({
-  Line: ({ points }: { points: unknown }) => (
-    <div data-testid="measure-line" data-points={JSON.stringify(points)} />
+vi.mock('@/shared/components/preview/measure/MeasureTool', () => ({
+  MeasureTool: ({ measure }: Parameters<typeof SharedTool.MeasureTool>[0]) => (
+    <output>{`${measure.mode} ${measure.points.length}`}</output>
   ),
-  Text: ({ children }: { children: ReactNode }) => <div data-testid="measure-text">{children}</div>,
 }));
 
-/** A 20mm cube spanning z 0..20, centred on the origin in XY. */
-function cubeMesh() {
-  const v = [
-    [-10, -10, 0],
-    [10, -10, 0],
-    [10, 10, 0],
-    [-10, 10, 0],
-    [-10, -10, 20],
-    [10, -10, 20],
-    [10, 10, 20],
-    [-10, 10, 20],
-  ];
-  const faces = [
-    [0, 2, 1],
-    [0, 3, 2],
-    [4, 5, 6],
-    [4, 6, 7],
-    [0, 1, 5],
-    [0, 5, 4],
-    [3, 7, 6],
-    [3, 6, 2],
-    [0, 4, 7],
-    [0, 7, 3],
-    [1, 2, 6],
-    [1, 6, 5],
-  ];
-  const out: number[] = [];
-  for (const f of faces) for (const i of f) out.push(...v[i]);
-  return new BufferGeometry().setAttribute(
-    'position',
-    new BufferAttribute(new Float32Array(out), 3)
+const RACK = {
+  kind: 'toolRack',
+  floorThickness: 3,
+  finAngleDeg: 20,
+  finThickness: 2,
+  finHeight: 40,
+  slotInsetMm: 5,
+  backRail: { enabled: false, height: 0, thickness: 0 },
+} as const;
+
+type Settings = ReturnType<typeof useSettingsStore.getState>['settings'];
+const changeSettings = (change: (settings: Settings) => Settings): void =>
+  useSettingsStore.setState((s) => ({ settings: change(s.settings) }));
+
+beforeEach(() => {
+  resetAllStores();
+  useDesignerStore.setState(useDesignerStore.getInitialState());
+});
+
+it('draws the measurement of the designer', () => {
+  render(
+    <MeasureTool modelRef={{ current: null }} highlight="#3b82f6" inPieces={false} arrangement="" />
   );
-}
-
-const model = new Group();
-const modelRef = { current: model };
-
-function seedMesh(creases: readonly number[] = []): void {
-  const geometry = cubeMesh();
-  linkCreaseEdges(
-    geometry,
-    new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(creases), 3))
-  );
-  model.add(new Mesh(geometry));
-}
-
-function pointer(type: string, x: number, y: number, init: PointerEventInit = {}): void {
-  const event = new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, ...init });
-  Object.defineProperty(event, 'pointerId', { value: 1 });
-  Object.defineProperty(event, 'pointerType', { value: init.pointerType ?? 'mouse' });
   act(() => {
-    if (type === 'pointerup') window.dispatchEvent(event);
-    else canvasEl.dispatchEvent(event);
-  });
-}
-
-const measure = () => useDesignerStore.getState().ui.measure;
-
-describe('MeasureTool', () => {
-  beforeEach(() => {
-    useDesignerStore.setState(useDesignerStore.getInitialState());
-    model.clear();
-    invalidate.mockClear();
-    controls.enabled = true;
-  });
-
-  it('draws nothing at rest, so an idle tool costs the scene nothing', () => {
-    const { container } = render(<MeasureTool modelRef={modelRef} />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it('places a point on a click that did not travel', () => {
-    seedMesh();
-    useDesignerStore.getState().setMeasureActive(true);
-    render(<MeasureTool modelRef={modelRef} />);
-
-    pointer('pointerdown', 400, 300);
-    pointer('pointerup', 400, 300);
-
-    expect(measure().points).toHaveLength(1);
-  });
-
-  it('treats a travelled pointer as an orbit, not a pick', () => {
-    // Told apart by distance rather than duration: a slow, deliberate tap is
-    // still a pick, and a fast flick is still an orbit.
-    seedMesh();
-    useDesignerStore.getState().setMeasureActive(true);
-    render(<MeasureTool modelRef={modelRef} />);
-
-    pointer('pointerdown', 400, 300);
-    pointer('pointermove', 460, 340);
-    pointer('pointerup', 460, 340);
-
-    expect(measure().points).toHaveLength(0);
-  });
-
-  it('ignores picks entirely while the tool is off', () => {
-    seedMesh();
-    render(<MeasureTool modelRef={modelRef} />);
-
-    pointer('pointerdown', 400, 300);
-    pointer('pointerup', 400, 300);
-
-    expect(measure().points).toHaveLength(0);
-  });
-
-  it('starts a fresh measurement on the third pick', () => {
-    seedMesh();
-    useDesignerStore.getState().setMeasureActive(true);
-    render(<MeasureTool modelRef={modelRef} />);
-
-    for (let i = 0; i < 3; i++) {
-      pointer('pointerdown', 400, 300);
-      pointer('pointerup', 400, 300);
-    }
-
-    expect(measure().points).toHaveLength(1);
-  });
-
-  it('measures on shift+drag even with the tool off, and restores orbit after', () => {
-    seedMesh();
-    render(<MeasureTool modelRef={modelRef} />);
-
-    pointer('pointerdown', 400, 300, { shiftKey: true });
-    expect(measure().points).toHaveLength(1);
-
-    pointer('pointermove', 460, 340, { shiftKey: true });
-    expect(measure().points).toHaveLength(2);
-
-    pointer('pointerup', 460, 340, { shiftKey: true });
-    expect(measure().active).toBe(false);
-  });
-
-  it('hands orbit back if it unmounts mid-scrub', () => {
-    // Otherwise the camera is frozen for good, with nothing on screen naming
-    // the measuring tool as the reason.
-    seedMesh();
-    const { unmount } = render(<MeasureTool modelRef={modelRef} />);
-
-    pointer('pointerdown', 400, 300, { shiftKey: true });
-    expect(controls.enabled).toBe(false);
-
-    unmount();
-    expect(controls.enabled).toBe(true);
-  });
-
-  it('keeps orbit suspended for the whole scrub, not just the first frame', () => {
-    seedMesh();
-    render(<MeasureTool modelRef={modelRef} />);
-
-    pointer('pointerdown', 400, 300, { shiftKey: true });
-    pointer('pointermove', 430, 320, { shiftKey: true });
-
-    expect(controls.enabled).toBe(false);
-  });
-
-  it('drops the measurement when the tool is switched off', () => {
-    // The banner is the only Clear control, so a measurement outliving it could
-    // not be dismissed without reopening the tool.
-    seedMesh();
-    useDesignerStore.getState().setMeasureActive(true);
-    render(<MeasureTool modelRef={modelRef} />);
-    pointer('pointerdown', 400, 300);
-    pointer('pointerup', 400, 300);
-    expect(measure().points).toHaveLength(1);
-
-    useDesignerStore.getState().setMeasureActive(false);
-
-    expect(measure().points).toHaveLength(0);
-  });
-
-  it('keeps a shift+drag measurement, which never had a banner to lose', () => {
-    // The deliberate exception to the rule above: taken with the tool off, so
-    // there is no chrome to disappear and Escape is the dismiss.
-    seedMesh();
-    const { container } = render(<MeasureTool modelRef={modelRef} />);
-
-    pointer('pointerdown', 400, 300, { shiftKey: true });
-    pointer('pointermove', 430, 320, { shiftKey: true });
-    pointer('pointerup', 430, 320, { shiftKey: true });
-
-    expect(measure().active).toBe(false);
-    expect(measure().points).toHaveLength(2);
-    expect(container).not.toBeEmptyDOMElement();
-  });
-
-  it('drops the measurement when the parts move', () => {
-    seedMesh();
-    useDesignerStore.getState().setMeasureActive(true);
-    const { rerender } = render(<MeasureTool modelRef={modelRef} arrangement="apart" />);
-    pointer('pointerdown', 400, 300);
-    pointer('pointerup', 400, 300);
-    rerender(<MeasureTool modelRef={modelRef} arrangement="apart" />);
-    expect(measure().points).toHaveLength(1);
-
-    rerender(<MeasureTool modelRef={modelRef} arrangement="closed" />);
-    expect(measure()).toMatchObject({ active: true, points: [] });
-  });
-
-  it('clears a tool-less measurement on Escape', () => {
-    seedMesh();
-    render(<MeasureTool modelRef={modelRef} />);
-    pointer('pointerdown', 400, 300, { shiftKey: true });
-    expect(measure().points).toHaveLength(1);
-
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    });
-
-    expect(measure().points).toHaveLength(0);
-  });
-
-  it('measures thickness from the clicked face, not from a crease edge behind it', () => {
-    // A crease 0.5mm under the top face, inside the snap reach: on a 1.2mm
-    // wall, the inner face's edges sit this close to a click on the outer face.
-    seedMesh([-5, 0, 19.5, 5, 0, 19.5]);
-    useDesignerStore.getState().setMeasureActive(true);
     useDesignerStore.getState().setMeasureMode('thickness');
-    render(<MeasureTool modelRef={modelRef} />);
-
-    pointer('pointerdown', 400, 300);
-    pointer('pointerup', 400, 300);
-
-    const [from, to] = measure().points;
-    expect(from.z).toBeCloseTo(20);
-    expect(to.z).toBeCloseTo(0);
+    useDesignerStore.getState().addMeasurePoint({ x: 0, y: 0, z: 0, kind: 'vertex' });
   });
+  expect(screen.getByRole('status')).toHaveTextContent('thickness 1');
+});
 
-  describe('on a cut', () => {
-    /** Takes away everything above z 5, on the side of the camera. */
-    const cut = { normal: { x: 0, y: 0, z: -1 }, constant: 5 };
-
-    it('places the point on the cut, not on the surface it removed', () => {
-      seedMesh();
-      useDesignerStore.getState().setMeasureActive(true);
-      render(<MeasureTool modelRef={modelRef} cut={cut} />);
-
-      pointer('pointerdown', 400, 300);
-      pointer('pointerup', 400, 300);
-
-      expect(measure().points[0].z).toBeCloseTo(5);
-    });
-
-    it('snaps to the outline of the cut', () => {
-      seedMesh();
-      useDesignerStore.getState().setMeasureActive(true);
-      render(<MeasureTool modelRef={modelRef} cut={cut} />);
-
-      const edge = new Vector3(9.9, 0, 5).project(camera);
-      const x = ((edge.x + 1) / 2) * 800;
-      pointer('pointerdown', x, 300);
-      pointer('pointerup', x, 300);
-
-      expect(measure().points[0]).toMatchObject({ kind: 'edge' });
-      expect(measure().points[0].x).toBeCloseTo(10);
-    });
-
-    it('measures thickness across the cut face', () => {
-      seedMesh();
-      useDesignerStore.getState().setMeasureActive(true);
-      useDesignerStore.getState().setMeasureMode('thickness');
-      render(<MeasureTool modelRef={modelRef} cut={cut} />);
-
-      const inside = new Vector3(8, 1, 5).project(camera);
-      const x = ((inside.x + 1) / 2) * 800;
-      const y = ((1 - inside.y) / 2) * 600;
-      pointer('pointerdown', x, y);
-      pointer('pointerup', x, y);
-
-      const [from, to] = measure().points;
-      expect(from.x).toBeCloseTo(10);
-      expect(to.x).toBeCloseTo(-10);
-      expect([from.z, to.z]).toEqual([5, 5]);
-    });
+it.each([
+  ['a bin', () => useDesignerStore.getState().setParam('width', 5)],
+  ['a tool rack', () => useDesignerStore.setState({ structure: { ...RACK, finHeight: 60 } })],
+  [
+    'the nozzle',
+    () =>
+      changeSettings((s) => ({ ...s, printSettings: { ...s.printSettings, nozzleSizeMm: 0.8 } })),
+  ],
+  ['the way that bins are split', () => changeSettings((s) => ({ ...s, splitMode: 'gridLines' }))],
+  [
+    'the print bed',
+    () => useLayoutStore.setState((s) => ({ layout: { ...s.layout, printBedSize: mm(180) } })),
+  ],
+])('ends the measurement when %s changes', (_kind, edit) => {
+  render(
+    <MeasureTool modelRef={{ current: null }} highlight="#3b82f6" inPieces={false} arrangement="" />
+  );
+  act(() => {
+    useDesignerStore.getState().addMeasurePoint({ x: 0, y: 0, z: 0, kind: 'vertex' });
   });
+  act(edit);
+  expect(screen.getByRole('status')).toHaveTextContent('points 0');
+});
 
-  it('leaves an Escape that something else already used', () => {
-    seedMesh();
-    render(<MeasureTool modelRef={modelRef} />);
-    pointer('pointerdown', 400, 300, { shiftKey: true });
-    const used = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
-    used.preventDefault();
-    act(() => void window.dispatchEvent(used));
-    expect(measure().points).toHaveLength(1);
+it('ends a measurement when a pocket that was still loading arrives, and not for a finer mesh', () => {
+  const store = useDesignerStore;
+  const build = (pendingCutouts?: string[]): void =>
+    store.setState((s) => ({
+      generation: { ...s.generation, mesh: { pendingCutouts } as GenerationResult },
+    }));
+  build(['a']);
+  render(
+    <MeasureTool modelRef={{ current: null }} highlight="#3b82f6" inPieces={false} arrangement="" />
+  );
+  act(() => store.getState().addMeasurePoint({ x: 0, y: 0, z: 0, kind: 'vertex' }));
+  act(() => build(['a']));
+  expect(screen.getByRole('status')).toHaveTextContent('points 1');
+  act(() => build());
+  expect(screen.getByRole('status')).toHaveTextContent('points 0');
+});
+
+it('ends a measurement on the old pieces when the new ones arrive', () => {
+  const store = useDesignerStore;
+  const pieces = (triangles: number): SplitPieceMeshEntry[] => [
+    { mesh: { indices: new Uint32Array(3 * triangles) } } as SplitPieceMeshEntry,
+  ];
+  store.getState().setSplitPieceMeshes(pieces(1));
+  render(<MeasureTool modelRef={{ current: null }} highlight="#3b82f6" inPieces arrangement="" />);
+  act(() => store.getState().setParam('width', 9));
+  act(() => {
+    store.setState((s) => ({ generation: { ...s.generation, mesh: {} as GenerationResult } }));
   });
+  act(() => store.getState().addMeasurePoint({ x: 0, y: 0, z: 0, kind: 'vertex' }));
+  expect(screen.getByRole('status')).toHaveTextContent('points 1');
+  act(() => store.getState().setSplitPieceMeshes(pieces(2)));
+  expect(screen.getByRole('status')).toHaveTextContent('points 0');
+});
+
+it.each([
+  ['ends a measurement on an old lid when only the pieces are new', { lidMesh: {} }, 0],
+  ['keeps a measurement on new pieces when nothing else is in the scene', {}, 1],
+])('%s', (_, parts, left) => {
+  const store = useDesignerStore;
+  const build = (): void =>
+    store.setState((s) => ({
+      generation: { ...s.generation, mesh: { ...parts } as GenerationResult },
+    }));
+  const pieces = (): SplitPieceMeshEntry[] => [{ mesh: {} } as SplitPieceMeshEntry];
+  build();
+  store.getState().setSplitPieceMeshes(pieces());
+  render(<MeasureTool modelRef={{ current: null }} highlight="#3b82f6" inPieces arrangement="" />);
+  act(() => store.getState().setParam('width', 9));
+  act(() => store.getState().setSplitPieceMeshes(pieces()));
+  act(() => store.getState().addMeasurePoint({ x: 0, y: 0, z: 0, kind: 'vertex' }));
+  act(build);
+  expect(screen.getByRole('status')).toHaveTextContent(`points ${left}`);
 });

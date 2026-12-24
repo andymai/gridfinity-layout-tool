@@ -8,6 +8,7 @@ import type { CameraPreset } from '@/shared/utils/cameraPresets';
 import type { Projection } from '@/shared/components/preview/CameraRig';
 import {
   IconCut,
+  IconMeasure,
   IconReset,
   IconWireframe,
   IconXray,
@@ -44,6 +45,7 @@ interface BaseplatePreviewControlsProps {
   readonly xray: boolean;
   readonly cutOn: boolean;
   readonly cutPanelOpen: boolean;
+  readonly measuring: boolean;
   readonly onCameraPreset: (preset: CameraPreset) => void;
   readonly onResetView: () => void;
   readonly onViewModeChange: (mode: SplitViewMode) => void;
@@ -52,6 +54,7 @@ interface BaseplatePreviewControlsProps {
   readonly onToggleWireframe: () => void;
   readonly onToggleXray: () => void;
   readonly onCutPress: () => void;
+  readonly onToggleMeasure: () => void;
 }
 
 /** Floating toolbar over the 3D view. */
@@ -65,6 +68,7 @@ export function BaseplatePreviewControls({
   xray,
   cutOn,
   cutPanelOpen,
+  measuring,
   onCameraPreset,
   onResetView,
   onViewModeChange,
@@ -73,6 +77,7 @@ export function BaseplatePreviewControls({
   onToggleWireframe,
   onToggleXray,
   onCutPress,
+  onToggleMeasure,
 }: BaseplatePreviewControlsProps) {
   const t = useTranslation();
   // The room that the labels take depends on the language and on which buttons
@@ -197,6 +202,16 @@ export function BaseplatePreviewControls({
         active={cutOn}
         pressed={cutOn}
         expanded={cutPanelOpen}
+      />
+      <PreviewToolButton
+        form={form}
+        icon={<IconMeasure />}
+        text={t('binDesigner.measure.short')}
+        name={t('binDesigner.measure.toggleAria')}
+        tooltip={t('binDesigner.measure.toggle')}
+        onClick={onToggleMeasure}
+        active={measuring}
+        pressed={measuring}
       />
       <PreviewToolButton
         form={form}

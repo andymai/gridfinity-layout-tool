@@ -4,7 +4,7 @@ import type { InteriorCard } from './interior';
 import type { HistoryEntry, SplitPieceMeshEntry } from './generation';
 import type { AssemblyPartType } from '@/shared/types/assembly';
 import type { OverhangHighlightSide } from './walls';
-import type { MeasurePoint } from '@/features/bin-designer/utils/measure3d';
+import type { MeasureState } from '@/shared/components/preview/measure/measureControl';
 import type { BodyTypeMemory } from './bodyTypeMemory';
 import type { ScanLaunchSource } from '@/core/store/scanLaunch';
 import type { SizeRanges } from './sizeRanges';
@@ -81,21 +81,6 @@ export type SplitViewMode = 'assembled' | 'exploded';
  * than one tagged list. See `@/shared/utils/lidCutoutPlan`.
  */
 export type CutoutTarget = 'bin' | 'lid' | 'raised';
-
-/** UI state for the designer page */
-/** Which quantity the 3D measuring tool reports. */
-export type MeasureMode = 'points' | 'thickness';
-
-export interface MeasureState {
-  /** Whether the tool owns pointer picks in the preview. */
-  readonly active: boolean;
-  readonly mode: MeasureMode;
-  /**
-   * Placed points, world mm. Empty, one (awaiting the second pick), or two.
-   * A third pick starts a new measurement rather than growing the list.
-   */
-  readonly points: readonly MeasurePoint[];
-}
 
 export interface SettingsSyncAsked {
   readonly sourceId: string;

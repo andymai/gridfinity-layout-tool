@@ -38,6 +38,7 @@ graph TB
 - `utils/splitOverride.ts` — conversions between a stored custom split plan (chunk sizes) and the seam offsets the mini-map editor draws, plus `normalizeSplitOverride` (the validity gate `buildFullParams` applies)
 - `utils/buildFullParams.ts` — resolves sync mode (drawer dims vs custom width/depth); strips connectors, magnet holes, and corner rounding when stack printing is on
 - `utils/stackPrint.ts` — stack planning (groups → capped physical stacks) + `planPlateFlip`/`buildTowerLayers` (bottom plate upright, the rest flipped, socket lattices aligned)
+- `components/BaseplatePreview/PlateMeasure.tsx` — the measuring tool shared with the bin designer. `BaseplatePreview` keeps its state in a store of its own, outside React, so a pick does not redraw the scene; while it is on, pieces take no clicks
 - `utils/stackPreview.ts` — lays the towers out for the 3D preview. Two modes: when every tower carries its tiling `col`/`row` (the "no stacks" case — each split piece is its own single-plate tower, no fingerprint dedup), towers sit on their real tiling grid in the same orientation as the assembled split view (row 0 at the front) so the preview reads in baseplate order; otherwise (deduped or genuinely stacked towers, which no longer map 1:1 to positions) they fall back to a centered, roughly-square grid. `TOWER_GAP_UNITS` (1) is the whole-unit clearance between adjacent towers — one grid unit (~42mm) reads as "separate printed pieces" while keeping every cell on the scene's integer footprint grid
 
 ## Key Concepts

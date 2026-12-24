@@ -17,6 +17,7 @@ function renderControls(overrides: Partial<Props> = {}) {
     xray: false,
     cutOn: false,
     cutPanelOpen: false,
+    measuring: false,
     onCameraPreset: vi.fn(),
     onResetView: vi.fn(),
     onViewModeChange: vi.fn(),
@@ -25,6 +26,7 @@ function renderControls(overrides: Partial<Props> = {}) {
     onToggleWireframe: vi.fn(),
     onToggleXray: vi.fn(),
     onCutPress: vi.fn(),
+    onToggleMeasure: vi.fn(),
     ...overrides,
   };
   render(<BaseplatePreviewControls {...props} />);
@@ -99,6 +101,14 @@ describe.each([
     fireEvent.click(cut);
     expect(onToggleWireframe).toHaveBeenCalledOnce();
     expect(onCutPress).toHaveBeenCalledOnce();
+  });
+
+  it('shows whether the measuring tool is on, and reports a press', () => {
+    const { onToggleMeasure } = renderControls({ measuring: true });
+    const measure = button('binDesigner.measure.toggleAria');
+    expect(measure).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(measure);
+    expect(onToggleMeasure).toHaveBeenCalledOnce();
   });
 
   it('closes the colour list after a choice', () => {

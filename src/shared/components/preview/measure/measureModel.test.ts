@@ -1,6 +1,7 @@
 import { BoxGeometry, EdgesGeometry, Group, Mesh, MeshBasicMaterial, Ray, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { linkCreaseEdges } from '@/shared/components/preview/creaseEdges';
+import { FADING_OUT } from '@/shared/components/preview/cutView/viewAids';
 import { pickedSurface, pickModel, pickThickness, snapPick } from './measureModel';
 
 /** A block of the given size around its own origin. */
@@ -31,6 +32,15 @@ describe('measureModel', () => {
     const span = pick && pickThickness(pick);
     expect(span?.from.z).toBeCloseTo(41);
     expect(span?.to.z).toBeCloseTo(39);
+  });
+
+  it('leaves out the old model while it fades out', () => {
+    const old = block(20, 20, 10, [0, 0, 5]);
+    old.userData = FADING_OUT;
+    const smaller = block(10, 10, 4, [0, 0, 2]);
+    const model = new Group().add(old, smaller);
+    expect(pickModel(model, down(3, 3), null)?.part).toBe(smaller);
+    expect(pickModel(model, down(8, 8), null)).toBeNull();
   });
 
   it('snaps to the corner of a part that is moved and turned', () => {

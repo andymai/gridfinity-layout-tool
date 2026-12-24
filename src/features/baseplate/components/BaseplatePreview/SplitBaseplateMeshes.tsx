@@ -44,6 +44,7 @@ interface PieceMeshProps {
   readonly isPreview: boolean;
   readonly xray: boolean;
   readonly wireframe: boolean;
+  readonly pickable: boolean;
 }
 
 /** Renders a single piece mesh with position offset, color, and interaction. */
@@ -59,6 +60,7 @@ function PieceMesh({
   isPreview,
   xray,
   wireframe,
+  pickable,
 }: PieceMeshProps) {
   const { invalidate } = useThree();
   const colors = usePreviewColors();
@@ -75,7 +77,7 @@ function PieceMesh({
 
   const { geometry, edgesGeometry, hasPrecomputedNormals } = useMeshGeometry(entry.mesh);
 
-  const pointer = usePiecePointer(entry.label);
+  const pointer = usePiecePointer(entry.label, pickable);
 
   const activePiece = hoveredPieceLabel ?? selectedPieceLabel;
   const isActive = entry.label === activePiece;
@@ -178,6 +180,8 @@ interface SplitBaseplateMeshesProps {
   readonly isPreview?: boolean;
   readonly xray?: boolean;
   readonly wireframe?: boolean;
+  /** Off while a tool takes the clicks on the plate. */
+  readonly pickable?: boolean;
 }
 
 /**
@@ -191,6 +195,7 @@ export function SplitBaseplateMeshes({
   isPreview = false,
   xray = false,
   wireframe = false,
+  pickable = true,
 }: SplitBaseplateMeshesProps) {
   const { pieceMeshes, splitViewMode, hoveredPieceLabel, selectedPieceLabel } =
     useBaseplatePageStore(
@@ -221,6 +226,7 @@ export function SplitBaseplateMeshes({
           isPreview={isPreview}
           xray={xray}
           wireframe={wireframe}
+          pickable={pickable}
         />
       ))}
     </>
