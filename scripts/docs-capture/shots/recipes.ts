@@ -1014,7 +1014,7 @@ const KITCHEN_CAT = [
   { name: 'Gadgets', color: '#38bdf8' },
 ];
 
-/** The recipe's 405 x 480 x 75 mm drawer: a 9.5 x 11 grid, all bins 6u, for a 220 mm bed. */
+/** The recipe's 405 x 480 x 75 mm drawer: a 9.5 x 11 grid, all bins 8u, for a 220 mm bed. */
 const KITCHEN_DRAWER: LinkedLayout = {
   name: 'Kitchen drawer',
   width: 9.5,
@@ -1023,31 +1023,45 @@ const KITCHEN_DRAWER: LinkedLayout = {
   measuredMm: { width: 405, depth: 480, height: 75 },
   printBedSize: 220,
   categories: KITCHEN_CAT,
-  layers: [{ name: 'Layer 1', height: 6 }],
+  layers: [{ name: 'Layer 1', height: 8 }],
   bins: [
     ...['Spatulas', 'Ladles', 'Spoons', 'Whisks'].map((l, i) => ({
       x: i * 2,
       y: 0,
       w: 2,
       d: 8,
-      h: 6,
+      h: 8,
       label: l,
       cat: 'Utensils',
       design: 'long',
     })),
-    { x: 8, y: 0, w: 1.5, d: 4, h: 6, label: 'Peelers', cat: 'Prep', design: 'thin' },
-    { x: 8, y: 4, w: 1.5, d: 4, h: 6, label: 'Scissors', cat: 'Prep', design: 'thin' },
-    { x: 0, y: 8, w: 3, d: 3, h: 6, label: 'Measuring', cat: 'Gadgets', design: 'square' },
-    { x: 3, y: 8, w: 3, d: 3, h: 6, label: 'Gadgets', cat: 'Gadgets', design: 'square' },
-    { x: 6, y: 8, w: 3.5, d: 3, h: 6, label: 'Clips', cat: 'Gadgets', design: 'clips' },
+    { x: 8, y: 0, w: 1.5, d: 4, h: 8, label: 'Peelers', cat: 'Prep', design: 'thin' },
+    { x: 8, y: 4, w: 1.5, d: 4, h: 8, label: 'Scissors', cat: 'Prep', design: 'thin' },
+    { x: 0, y: 8, w: 3, d: 3, h: 8, label: 'Measuring', cat: 'Gadgets', design: 'square' },
+    { x: 3, y: 8, w: 3, d: 3, h: 8, label: 'Gadgets', cat: 'Gadgets', design: 'square' },
+    { x: 6, y: 8, w: 3.5, d: 3, h: 8, label: 'Clips', cat: 'Gadgets', design: 'clips' },
   ],
 };
 
+const KITCHEN_CUTOUT = {
+  enabled: true,
+  depthMm: 35,
+  widthMm: 80,
+  alignment: 'left',
+  offset: 40,
+};
+
+const KITCHEN_BIN = {
+  height: 8,
+  base: { stackingLip: false },
+  walls: { enabled: true, shape: 'u-shape', left: KITCHEN_CUTOUT, right: KITCHEN_CUTOUT },
+};
+
 const KITCHEN_DESIGNS = {
-  long: { name: 'Utensil bin', params: { width: 2, depth: 8, height: 6 } },
-  thin: { name: 'Peeler bin', params: { width: 1.5, depth: 4, height: 6 } },
-  square: { name: 'Gadget bin', params: { width: 3, depth: 3, height: 6 } },
-  clips: { name: 'Clip bin', params: { width: 3.5, depth: 3, height: 6 } },
+  long: { name: 'Utensil bin', params: { ...KITCHEN_BIN, width: 2, depth: 8 } },
+  thin: { name: 'Peeler bin', params: { ...KITCHEN_BIN, width: 1.5, depth: 4 } },
+  square: { name: 'Gadget bin', params: { ...KITCHEN_BIN, width: 3, depth: 3 } },
+  clips: { name: 'Clip bin', params: { ...KITCHEN_BIN, width: 3.5, depth: 3 } },
 };
 
 const kitchenHero: Shot = {

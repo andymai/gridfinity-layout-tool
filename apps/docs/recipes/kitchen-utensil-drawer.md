@@ -2,7 +2,7 @@
 title: A kitchen utensil drawer
 description: 'Fill an odd-sized kitchen drawer with long utensil bins, half-grid cells and a baseplate for a 220 mm bed.'
 questions:
-  - 'My kitchen drawer is 46 × 52 cm and 7 cm tall. Do 6u bins fit?'
+  - 'My kitchen drawer is 46 × 52 cm and 7 cm tall. Do 8u bins fit?'
   - "Should my knife block's handle rest print as one part or two?"
   - 'Can my olive oil bottles lie on their sides in a bin?'
 sources:
@@ -15,19 +15,20 @@ sources:
   - src/features/baseplate/utils/splitPlanner.ts
   - src/features/bin-inspector/components/Inspector/ExtendToMarginToggle/
   - src/features/bin-inspector/components/Inspector/SplitWarning/
+  - src/shared/utils/wallCutoutPosition.ts
 ---
 
 # A kitchen utensil drawer
 
 Kitchen drawers almost never come in steps of 42 mm, and a spatula can be longer than your print bed. This recipe deals with both. You fill the odd width with half-grid cells, print long bins in two pieces, and split the baseplate for a 220 mm bed.
 
-<Screenshot id="recipes-kitchen-utensil-drawer-hero" alt="A kitchen drawer layout in 3D with four long utensil bins, a half-wide column of bins at the right and three gadget bins along the back." spec="Layout editor, desktop 1440 px, 3D preview expanded with Space, isometric view from the front right. Layout with a 9.5 x 11 grid, half column on the right, measured size 405 x 480 x 75 mm, print bed 220 x 220 mm, one layer, all bins 6u. Front 8 rows: four linked 2 x 8 bins labeled Spatulas, Ladles, Spoons, Whisks, and two 1.5 x 4 bins labeled Peelers and Scissors in the half-wide column. Back 3 rows: 3 x 3 Measuring, 3 x 3 Gadgets, 3.5 x 3 Clips. The split lines on the long bins must be visible. Crop to the preview." />
+<Screenshot id="recipes-kitchen-utensil-drawer-hero" alt="A kitchen drawer layout in 3D with four long 8u utensil bins, a half-wide column of bins at the right and three gadget bins along the back. Each bin has a plain rim and a notch in its left and right walls, and the notches line up." spec="Layout editor, desktop 1440 px, 3D preview expanded with Space, isometric view from the front right. Layout with a 9.5 x 11 grid, half column on the right, measured size 405 x 480 x 75 mm, print bed 220 x 220 mm, one layer, all bins 8u, each design with the stacking lip off and U-shape wall cutouts in the left and right walls. Front 8 rows: four linked 2 x 8 bins labeled Spatulas, Ladles, Spoons, Whisks, and two 1.5 x 4 bins labeled Peelers and Scissors in the half-wide column. Back 3 rows: 3 x 3 Measuring, 3 x 3 Gadgets, 3.5 x 3 Clips. The split lines on the long bins must be visible. Crop to the preview." />
 
 ## What you need
 
 - The inside size of your drawer. This recipe uses an example drawer of 405 × 480 mm, 75 mm high. Measure where the drawer is narrowest.
 - A print bed of 220 × 220 mm. With a larger bed, you get fewer pieces.
-- About 603 m of PLA, or 1.8 spools of 1 kg. That's the bin list estimate for this plan, with the default settings.
+- About 396 m of PLA, or 1.2 spools of 1 kg. That's the bin list estimate for this plan, with the default settings.
 - Glue for the long bins, which print in two pieces.
 
 ## The plan
@@ -36,12 +37,16 @@ The grid for this drawer is 9.5 × 11 grid units. Utensils lie front to back.
 
 | Bins | Size    | Height | Holds                            |
 | ---- | ------- | ------ | -------------------------------- |
-| 4    | 2 × 8   | 6u     | Spatulas, ladles, spoons         |
-| 2    | 1.5 × 4 | 6u     | Peelers, scissors, thin tools    |
-| 2    | 3 × 3   | 6u     | Measuring cups, gadgets          |
-| 1    | 3.5 × 3 | 6u     | Clips, ties and other small bits |
+| 4    | 2 × 8   | 8u     | Spatulas, ladles, spoons         |
+| 2    | 1.5 × 4 | 8u     | Peelers, scissors, thin tools    |
+| 2    | 3 × 3   | 8u     | Measuring cups, gadgets          |
+| 1    | 3.5 × 3 | 8u     | Clips, ties and other small bits |
 
-A 2 × 8 bin has 81.1 × 333.1 mm of room inside: 8 × 42 mm, less 0.5 mm of fit gap and two 1.2 mm walls. A 6u bin stands 46.4 mm tall, so it leaves 28.6 mm free under a 75 mm drawer top.
+A 2 × 8 bin has 81.1 × 333.1 mm of room inside: 8 × 42 mm, less 0.5 mm of fit gap and two 1.2 mm walls. With the stacking lip off, an 8u bin stands 56 mm tall, so it leaves 19 mm free under a 75 mm drawer top.
+
+These are the bins that [Choose a bin for your things](../concepts/choose-a-bin#kitchen-utensils-and-cutlery) recommends for kitchen utensils: 8u, no stacking lip, and a cutout in the left and the right wall.
+
+Is your drawer lower? Use the tallest height that fits, with the stacking lip off. <Ui k="stackSolver.title" /> in the layout editor shows that height.
 
 ## Step 1: Fit a half-grid to the drawer
 
@@ -69,15 +74,25 @@ A 220 mm bed takes 5 grid units in a straight line (5 × 42 = 210 mm). Anything 
 
 ## Step 3: Draw and design the bins
 
-Bins on the first layer start at 3u. In the <Ui k="common.layers" /> panel, set the height stepper of the layer to 6, and then draw the plan above. Start the 2 × 8 bins at the front edge, which is the bottom of the grid.
+Bins on the first layer start at 3u. In the <Ui k="common.layers" /> panel, set the height stepper of the layer to 8, and then draw the plan above. Start the 2 × 8 bins at the front edge, which is the bottom of the grid.
 
 The long bins get a <Ui k="grid.split" /> tag or a warning mark on the grid, because 336 mm doesn't fit the bed. Select one, and the inspector shows <Ui k="inspector.split.title" />, with the size of the bin and the size of the bed. The Gridfinity Layout Tool cuts a long bin into equal pieces, so each piece is a 2 × 4 part of 168 mm. The <Ui k="rightPanel.pcsAbbrev" /> column of the <Ui k="rightPanel.binList" /> counts the pieces: 2 for each long bin.
 
-<Screenshot id="recipes-kitchen-utensil-drawer-long-bin" alt="A drag from the front edge draws a 2 by 8 bin on the half grid, and the bin shows a Split tag. The inspector then shows Oversized for print bed: the bin is 84 by 336 mm and the bed is 220 by 220 mm." spec="Clip. Layout editor, desktop 1440 px, half-grid mode on, left panel closed. Layout with a 9.5 x 11 grid, measured size 405 x 480 x 75 mm, print bed 220 x 220 mm, one layer at 6u, no bins. Drag from near the front left corner of column 1 row 1 to near the back right corner of column 2 row 8, so the half-cell snap gives 2 x 8. Crop to the grid, then cut to the warning in the inspector." />
+<Screenshot id="recipes-kitchen-utensil-drawer-long-bin" alt="A drag from the front edge draws a 2 by 8 bin on the half grid, and the bin shows a Split tag. The inspector then shows Oversized for print bed: the bin is 84 by 336 mm and the bed is 220 by 220 mm." spec="Clip. Layout editor, desktop 1440 px, half-grid mode on, left panel closed. Layout with a 9.5 x 11 grid, measured size 405 x 480 x 75 mm, print bed 220 x 220 mm, one layer at 8u, no bins. Drag from near the front left corner of column 1 row 1 to near the back right corner of column 2 row 8, so the half-cell snap gives 2 x 8. Crop to the grid, then cut to the warning in the inspector." />
 
 Link each bin to a design, as in [Plan your first drawer](../getting-started/first-drawer#step-7-get-the-print-files). For the four long bins, one design is enough. Link the first, then use <Ui k="designLinking.inspector.linkExisting" /> on the others.
 
 In the design of the long bin, the <Ui k="binDesigner.group.shape" /> group shows the split. Keep <Ui k="binDesigner.splitConnectors" /> on. It adds a sloped joint in the floor, so the two halves line up, with a small gap for glue.
+
+Make these changes in each of the designs:
+
+1. In the <Ui k="binDesigner.group.top" /> group, turn off <Ui k="assembledHeight.stackingLip" /> in the <Ui k="binDesigner.base.section.stacking" /> section. Nothing goes on top of a utensil bin, and the plain rim gives a clean look.
+2. In the <Ui k="binDesigner.group.shape" /> group, turn on <Ui k="binDesigner.wallCutouts" />, and pick <Ui k="binDesigner.wallCutouts.shape.uShape" />.
+3. In the wall picker, keep <Ui k="binDesigner.wallCutouts.left" /> and <Ui k="binDesigner.wallCutouts.right" /> on, with <Ui k="binDesigner.wallCutouts.front" /> and <Ui k="binDesigner.wallCutouts.back" /> off.
+4. Click the button beside <Ui k="binDesigner.wallCutouts.height" /> to change it to millimeters, and type 35. Do the same for <Ui k="binDesigner.wallCutouts.span" />, and type 80.
+5. Open <Ui k="binDesigner.wallCutouts.position" />, pick <Ui k="binDesigner.alignment.left" />, and set <Ui k="binDesigner.wallCutouts.offset" /> to 40 mm. On the left and the right wall, <Ui k="binDesigner.alignment.left" /> is the front end.
+
+The cutouts make the utensils easy to lift out. Each cut starts 40 mm from the front end and is 80 mm long, so it fits the 3-unit bins and stays clear of the joint of the long bins. With the same position in every bin, the cuts of the bins that stand side by side line up, which gives the drawer a consistent look. A 35 mm cut leaves 21 mm of the 56 mm wall. In a lower bin, make the cut less deep, and use one depth for all bins in the drawer.
 
 ## Step 4: Fill the leftover millimeters
 
