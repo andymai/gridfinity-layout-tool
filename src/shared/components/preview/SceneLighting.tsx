@@ -1,5 +1,5 @@
 import { FILL_LIGHT, KEY_LIGHT, SKY_LIGHT } from '@/shared/components/preview/previewLights';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 
 /** The lights of every single-object preview. Must be inside a Canvas. */
 export function SceneLighting() {

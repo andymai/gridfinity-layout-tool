@@ -8,7 +8,7 @@ import { useViewStore } from '@/core/store/view';
 import { useBinBedCapacity } from '@/shared/hooks/useBinBedCapacity';
 import { useResponsive } from '@/shared/hooks';
 import { use3DPreviewKeyboard } from '@/shared/hooks/use3DPreviewKeyboard';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { type SceneHandle } from './Scene';
 import { useExplodedLayerView } from '@/shared/hooks/useExplodedLayerView';
 import { useLinkedDesignDividers } from '@/shared/hooks/useLinkedDesignDividers';

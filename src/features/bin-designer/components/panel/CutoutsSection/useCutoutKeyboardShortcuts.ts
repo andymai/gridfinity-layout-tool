@@ -7,9 +7,11 @@
  */
 
 import { useEffect } from 'react';
+import type { RefObject } from 'react';
 import type { Cutout, CutoutShape } from '@/features/bin-designer/types';
 import { useCutoutSelection } from '@/features/bin-designer/store';
-import { handleCutoutKeyDown } from './handlers';
+import { claimKeys } from '@/features/bin-designer/utils/keyClaims';
+import { cutoutEditorOwnsKey, handleCutoutKeyDown } from './handlers';
 import type { PathDrawingPreviewState, SegmentHoverInfo } from './handlers';
 import type { InteractionMode, PreviewMap } from './cutoutInteractionTypes';
 import type { AlignmentGuide } from './geometry';
@@ -44,7 +46,12 @@ interface UseCutoutKeyboardShortcutsOptions {
   readonly onImportSvg?: () => void;
   readonly onImportStl?: () => void;
   readonly shapes?: readonly CutoutShape[];
+  /** The board. Its keys are off while it sits in an inert subtree (a variant's locked editor). */
+  readonly scope?: RefObject<HTMLElement | null>;
 }
+
+const isLocked = (scope?: RefObject<HTMLElement | null>): boolean =>
+  Boolean(scope?.current?.closest('[inert]'));
 
 export function useCutoutKeyboardShortcuts(deps: UseCutoutKeyboardShortcutsOptions): void {
   const {
@@ -77,10 +84,17 @@ export function useCutoutKeyboardShortcuts(deps: UseCutoutKeyboardShortcutsOptio
     onImportSvg,
     onImportStl,
     shapes,
+    scope,
   } = deps;
+
+  useEffect(
+    () => claimKeys((e) => !isLocked(scope) && cutoutEditorOwnsKey(e, mode)),
+    [mode, scope]
+  );
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isLocked(scope)) return;
       handleCutoutKeyDown(e, {
         selection,
         cutouts,
@@ -151,5 +165,6 @@ export function useCutoutKeyboardShortcuts(deps: UseCutoutKeyboardShortcutsOptio
     onImportSvg,
     onImportStl,
     shapes,
+    scope,
   ]);
 }

@@ -99,6 +99,7 @@
   "baseplate.bedLoads_one": "Druckt in {count} Druckbett-Durchgang",
   "baseplate.bedLoads_other": "Druckt in {count} Druckbett-Durchgängen",
   "baseplate.brepFinalizeFailed": "Hochauflösende Vorschau konnte nicht abgeschlossen werden — die exportierte Datei kann leicht abweichen.",
+  "baseplate.previewWithoutPopOut": "Diese Vorschau zeigt die Magnet-Ausdrücklöcher nicht. Der Export enthält sie.",
   "baseplate.computingGeometry": "Verfeinere...",
   "baseplate.connectorDesc.dovetail": "Gedruckte Schiebeverbindung",
   "baseplate.connectorDesc.dovetailKey": "Separater Schmetterlingskeil",

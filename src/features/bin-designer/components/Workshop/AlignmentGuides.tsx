@@ -4,7 +4,7 @@
  * the axis the part actually aligned along.
  */
 import type { ReactElement } from 'react';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import type { AlignGuides } from './useWorkshopInteraction';
 import type { PlacedPart } from './workshopPlacement';
 import { parentLocalToWorld, storeToScene } from './workshopPlacement';

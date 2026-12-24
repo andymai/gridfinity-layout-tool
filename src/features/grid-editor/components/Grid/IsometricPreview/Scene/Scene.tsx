@@ -18,7 +18,7 @@ import { ScaleIndicator } from '../ScaleIndicator';
 import { BananaScale } from '../BananaScale';
 import { useSettingsStore } from '@/core/store/settings';
 import { FILL_LIGHT, KEY_LIGHT, SKY_LIGHT } from '@/shared/components/preview/previewLights';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { FractionalEdge } from '@/core/types';

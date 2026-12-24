@@ -11,7 +11,7 @@ import { DoubleSide, Plane, Vector3 } from 'three';
 import type { MeshStandardMaterial } from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { partSeatHeight } from '@/shared/types/assemblyPlacement';
 import { buildPartGeometry } from './proxyGeometry';

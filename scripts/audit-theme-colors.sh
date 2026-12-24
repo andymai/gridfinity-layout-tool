@@ -16,7 +16,7 @@ SRC="src"
 # Files to scan: TS/TSX source, excluding tests, theme infrastructure, and visual stories
 GLOBS=(--glob '*.tsx' --glob '*.ts'
        --glob '!*.test.*' --glob '!*.spec.*' --glob '!**/test/**'
-       --glob '!**/useThemeEffect*' --glob '!**/themes.css' --glob '!**/thumbnailRegenerator*'
+       --glob '!**/useThreeColors*' --glob '!**/themes.css' --glob '!**/thumbnailRegenerator*'
        --glob '!**/constants.test.*' --glob '!**/visual.tsx'
        --glob '!**/constants.ts' --glob '!**/LayoutService.ts')
 

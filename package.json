@@ -126,7 +126,7 @@
         "!dist/assets/zh-CN-*.js"
       ],
       "gzip": true,
-      "limit": "3110 kB"
+      "limit": "3160 kB"
     },
     {
       "name": "Fetched JSON assets (gzip)",

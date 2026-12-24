@@ -1,6 +1,6 @@
 import { useMemo, useEffect } from 'react';
 import * as THREE from 'three';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { cornerMarkerPositions, type CornerMarkerBin } from './cornerMarkerPositions';
 
 const LINE_OPACITY = 0.4;
