@@ -5,9 +5,10 @@
  */
 type KeyClaim = (e: KeyboardEvent) => boolean;
 
-const claims = new Set<KeyClaim>();
+const claims = new Set<{ readonly owns: KeyClaim }>();
 
-export function claimKeys(claim: KeyClaim): () => void {
+export function claimKeys(owns: KeyClaim): () => void {
+  const claim = { owns };
   claims.add(claim);
   return () => {
     claims.delete(claim);
@@ -15,5 +16,5 @@ export function claimKeys(claim: KeyClaim): () => void {
 }
 
 export function isKeyClaimed(e: KeyboardEvent): boolean {
-  return [...claims].some((claim) => claim(e));
+  return [...claims].some((claim) => claim.owns(e));
 }
