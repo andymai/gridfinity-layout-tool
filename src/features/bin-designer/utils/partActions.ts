@@ -1,9 +1,11 @@
 import {
   EXACT_SIZES_TARGET,
   exactSizeTarget,
+  wallCutoutTarget,
 } from '@/features/bin-designer/search/controlAvailability';
+import { DISABLED_WALL_CUTOUT } from '@/features/bin-designer/constants/defaults';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
-import type { BinParams, CompartmentConfig } from '@/shared/types/bin';
+import type { BinParams, CompartmentConfig, WallSide } from '@/shared/types/bin';
 import {
   compartmentsAreAdjacent,
   isRectangularCompartment,
@@ -15,6 +17,7 @@ import { resolvePullTabWalls } from '@/shared/utils/pullTabPlan';
 import { compartmentSizeBlocker, compartmentSizeTable } from './compartmentSizePlan';
 import { mergeCells } from './compartments';
 import type { BinPart } from './partRegions';
+import { binParts } from './partRegions';
 
 export interface PartControl {
   /** Its section in the panel, by `data-help-target`. */
@@ -60,8 +63,12 @@ function sizeTarget(part: BinPart, params: BinParams): string | undefined {
     : exactSizeTarget('rows', before.row);
 }
 
-export function partControl(part: BinPart, params: BinParams): PartControl {
-  return { controlId: CONTROLS[part.kind], target: sizeTarget(part, params) };
+/** `cutoutsLinked` is the user's setting that one size goes for the cutouts of all walls. */
+export function partControl(part: BinPart, params: BinParams, cutoutsLinked: boolean): PartControl {
+  const controlId = CONTROLS[part.kind];
+  if (part.kind !== 'wallCutout') return { controlId, target: sizeTarget(part, params) };
+  const own = cutoutsLinked ? 'linked' : part.side;
+  return { controlId, target: own ? wallCutoutTarget(own) : undefined };
 }
 
 type Removal = (store: DesignerState) => void;
@@ -120,6 +127,12 @@ function mergedCells(
   return merged && !movesPullTab(params, merged) ? cells : null;
 }
 
+/** The dividers are cut along the openings of the walls, so their cuts go with the last of those. */
+const otherWallOpens = (params: BinParams, side: WallSide): boolean =>
+  binParts(params).some(
+    (part) => part.kind === 'wallCutout' && part.side !== side && part.side !== 'interior'
+  );
+
 /** Takes away what is lit up and nothing else, or null for a part that can't go like that. */
 export function partRemoval(part: BinPart, params: BinParams): Removal | null {
   switch (part.kind) {
@@ -131,8 +144,12 @@ export function partRemoval(part: BinPart, params: BinParams): Removal | null {
       return (store) => store.updateScoop({ enabled: false });
     case 'handle':
       return (store) => store.updateHandles({ enabled: false });
-    case 'wallCutout':
-      return (store) => store.updateWalls({ enabled: false });
+    case 'wallCutout': {
+      const { side } = part;
+      return side && otherWallOpens(params, side)
+        ? (store) => store.updateWallSide(side, DISABLED_WALL_CUTOUT)
+        : (store) => store.updateWalls({ enabled: false });
+    }
     case 'lip':
       return (store) => store.updateBase({ stackingLip: false });
     case 'pullTab': {

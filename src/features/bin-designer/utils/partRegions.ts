@@ -12,12 +12,13 @@ import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { labelShelfCeilingMm, resolveLabelShelfTopMm } from '@/shared/constants/labelPlates';
 import { cutoutOrdinalFromTag } from '@/shared/generation/cutoutColorUnits';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import type { CompartmentConfig } from '@/shared/types/bin';
+import type { CompartmentConfig, WallSide } from '@/shared/types/bin';
 import { FeatureTag } from '@/shared/types/generation';
 import { binDimensions, collarHeightMm, cutoutInterior } from '@/shared/utils/binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import {
   compartmentInterior,
+  compartmentsBakeIntoShell,
   dividerConstruction,
   dividersRiseIntoLip,
 } from '@/shared/utils/compartmentCavities';
@@ -26,6 +27,12 @@ import { dividerJogs, dividerRuns } from '@/shared/utils/dividerRuns';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
+import {
+  cutoutOpens,
+  MIN_LOWERING_MM,
+  resolveCutoutDrop,
+  wallCutterDepthMm,
+} from '@/shared/utils/wallCutoutPosition';
 import type { BinSide, Place, Rect, Storey } from './partGround';
 import {
   above,
@@ -47,15 +54,10 @@ import {
 
 type PartName =
   | {
-      readonly kind:
-        | 'labelTab'
-        | 'labelSlot'
-        | 'scoop'
-        | 'pullTab'
-        | 'handle'
-        | 'wallCutout'
-        | 'cutout';
+      readonly kind: 'labelTab' | 'labelSlot' | 'scoop' | 'pullTab' | 'handle' | 'cutout';
     }
+  /** `side` is null where the walls of a custom shape have no sides. */
+  | { readonly kind: 'wallCutout'; readonly side: WallSide | null }
   | { readonly kind: 'lip' | 'base' | 'body' | 'inside' }
   | { readonly kind: 'divider'; readonly between: readonly [number, number] }
   | { readonly kind: 'wall'; readonly side: BinSide }
@@ -71,6 +73,15 @@ export type BinPart = PartName & {
   /** Its own faces by their tag, and where a face with that tag belongs to it. */
   readonly tagged?: ReadonlyMap<number, Place>;
 };
+
+const WALL_SIDES: readonly WallSide[] = [...SIDES, 'interior'];
+
+const inset = ({ x0, x1, y0, y1 }: Rect, by: number): Rect => ({
+  x0: x0 + by,
+  x1: x1 - by,
+  y0: y0 + by,
+  y1: y1 - by,
+});
 
 /** The solid under a clicked face is looked up this far below it. */
 const INTO_SOLID_MM = 0.02;
@@ -124,7 +135,7 @@ export function binParts(params: BinParams): readonly BinPart[] {
 
   const parts: BinPart[] = [];
   const addTagged = (
-    kind: 'labelTab' | 'labelSlot' | 'scoop' | 'handle' | 'wallCutout' | 'cutout',
+    kind: 'labelTab' | 'labelSlot' | 'scoop' | 'handle' | 'cutout',
     tagged: readonly (readonly [number, Place])[]
   ): void => {
     parts.push({ kind, key: kind, place: [], tagged: new Map(tagged) });
@@ -156,7 +167,6 @@ export function binParts(params: BinParams): readonly BinPart[] {
   }
   if (params.scoop.enabled) addTagged('scoop', [[FeatureTag.SCOOP, [[overFloor]]]]);
   if (params.handles.enabled) addTagged('handle', [[FeatureTag.HANDLE, [[overFloor]]]]);
-  if (params.walls.enabled) addTagged('wallCutout', [[FeatureTag.WALL_CUTOUT, [[overFloor]]]]);
   if (params.cutouts.length > 0) {
     addTagged('cutout', [
       [FeatureTag.CUTOUT, [[overFloor]]],
@@ -167,12 +177,7 @@ export function binParts(params: BinParams): readonly BinPart[] {
   const { LIP_HEIGHT, LIP_SMALL_TAPER, LIP_BIG_TAPER } = GRIDFINITY_SPEC;
   const [lipFrom, lipTo] = [rim - LIP_HEIGHT, rim + LIP_HEIGHT + EDGE_MM];
   const over = Math.max(0, LIP_SMALL_TAPER + LIP_BIG_TAPER - params.wallThickness);
-  const lipInner = wallsOf({
-    x0: rect.x0 + over,
-    x1: rect.x1 - over,
-    y0: rect.y0 + over,
-    y1: rect.y1 - over,
-  });
+  const lipInner = wallsOf(inset(rect, over));
   if (base.stackingLip) {
     const ring = masked ? [[]] : SIDES.flatMap((side) => wallPlace(lipInner, side, 0));
     parts.push({
@@ -208,17 +213,48 @@ export function binParts(params: BinParams): readonly BinPart[] {
     ? maskedGround(cellMask, rect, [gridUnitMm / 2, gridUnitMmY / 2], radius)
     : null;
 
-  let openings: ReadonlyMap<number, Place> | null = null;
-  if (divided) {
-    const top =
-      floorZ +
-      resolveCompartmentDividerHeight(
+  // Compartments cut from a solid block leave their dividers as high as the walls.
+  const dividerHeight = compartmentsBakeIntoShell(params, interior)
+    ? wallHeight
+    : resolveCompartmentDividerHeight(
         compartments.dividerHeight,
         calculateDividerHeight({ height: 'auto' }, wallHeight, base.stackingLip),
         dividersRiseIntoLip(params, interior)
       );
+  const dividerTop = floorZ + dividerHeight;
+
+  const { walls: cutouts } = params;
+  const addWallCutout = (side: WallSide | null, own: Place): void => {
+    const key = side ? `wallCutout:${side}` : 'wallCutout';
+    const tagged = new Map([[FeatureTag.WALL_CUTOUT, own]]);
+    parts.push({ kind: 'wallCutout', side, key, place: [], tagged });
+  };
+  const wallRun = wallHeight - params.wallThickness;
+  const opens = (side: WallSide): boolean => {
+    const span = side === 'left' || side === 'right' ? innerD : innerW;
+    return cutouts[side].enabled && cutoutOpens(cutouts[side], span, wallRun);
+  };
+  const reachesDividers = (side: BinSide): boolean =>
+    floorZ + wallHeight - resolveCutoutDrop(cutouts[side], wallRun) < dividerTop - MIN_LOWERING_MM;
+  if (cutouts.enabled && masked) {
+    if (WALL_SIDES.some(opens)) addWallCutout(null, [[overFloor]]);
+  } else if (cutouts.enabled) {
+    // The cutter goes on into the inside, and trims the ends of the dividers there.
+    const reach = wallCutterDepthMm(params, base.stackingLip) / 2;
+    const reached = wallsOf(inset(rect, reach));
+    const cut = SIDES.filter(opens);
+    for (const side of cut) addWallCutout(side, wallPlace(reached, side, 0, cut));
+    // The openings of the walls carry on through the dividers, whatever size those have.
+    const cutsDividers = cut.length > 0 ? cut.some(reachesDividers) : opens('interior');
+    if (cutouts.interior.enabled && divided && cutsDividers) {
+      addWallCutout('interior', [cut.map((side) => turned(reached[side]))]);
+    }
+  }
+
+  let openings: ReadonlyMap<number, Place> | null = null;
+  if (divided) {
     const { thickness } = compartments;
-    const frame = { thickness, top, offsetX, offsetY, innerW, innerD };
+    const frame = { thickness, top: dividerTop, offsetX, offsetY, innerW, innerD };
     const runs = dividerRuns(compartments, innerW, innerD);
     const jogs = dividerJogs(compartments, innerW, innerD, runs);
     openings = openingsOf(compartments, runs, jogs, frame);

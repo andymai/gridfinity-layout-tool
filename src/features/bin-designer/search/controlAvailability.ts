@@ -1,4 +1,4 @@
-import type { BinParams } from '@/features/bin-designer/types';
+import type { BinParams, WallSide } from '@/features/bin-designer/types';
 
 /** Mark every visible "Scan a tool" and "Add a tool set" entry in the panel. */
 export const SCAN_TOOL_TARGET = 'bd-scan-tool';
@@ -6,6 +6,9 @@ export const TOOL_SET_TARGET = 'bd-tool-set';
 /** Marks the exact sizes fold, which only fixed dividers have. */
 export const EXACT_SIZES_TARGET = 'bd-exact-sizes';
 export type SizeAxis = 'columns' | 'rows';
+/** The sizes of one wall's cutout, or of all of them while they are linked. */
+export const wallCutoutTarget = (side: WallSide | 'linked'): string => `bd-wall-cutout-${side}`;
+
 /** Marks one size in there, counted from the left or the front. */
 export const exactSizeTarget = (axis: SizeAxis, index: number): string =>
   `${EXACT_SIZES_TARGET}-${axis}-${index}`;

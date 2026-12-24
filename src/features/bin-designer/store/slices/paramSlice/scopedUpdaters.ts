@@ -164,6 +164,9 @@ export function createScopedUpdaters(set: Set) {
     updateWallSide: (side: WallSide, partial: Partial<WallCutout>) => {
       set((state) => {
         pushHistoryEntry(state);
+        if (side === 'interior' && partial.enabled !== undefined) {
+          state.ui.interiorCutoutChosen = true;
+        }
         state.params.walls = {
           ...state.params.walls,
           [side]: { ...state.params.walls[side], ...partial },

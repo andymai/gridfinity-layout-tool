@@ -279,6 +279,8 @@ export interface DesignerUIState {
   readonly hoveredPartKey: string | null;
   /** The part of the bin that a click in the 3D preview chose. */
   readonly selectedPartKey: string | null;
+  /** The user turned the cutouts of the dividers on or off, so nothing else does it for them. */
+  readonly interiorCutoutChosen: boolean;
   /** Draw every compartment's sizes in the 3D preview at once. */
   readonly showAllCompartmentSizes: boolean;
   /**

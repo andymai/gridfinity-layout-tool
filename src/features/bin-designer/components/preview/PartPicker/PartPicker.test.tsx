@@ -9,12 +9,14 @@ import {
   Mesh,
   PerspectiveCamera,
   Raycaster,
+  Vector3,
 } from 'three';
 import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams } from '@/features/bin-designer/types';
 import type { GenerationResult } from '@/features/bin-designer/types/generation';
+import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
 import { VIEW_CUBE_MARGIN } from '@/shared/components/preview/ViewCube/viewCubePlace';
 import { livePin } from '@/features/bin-designer/utils/compartmentDimensions';
 import { claimKeys } from '@/features/bin-designer/utils/keyClaims';
@@ -105,12 +107,12 @@ function click(at: readonly [number, number], init?: PointerEventInit): void {
 const escape = (): boolean =>
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
 const ui = () => useDesignerStore.getState().ui;
-const show = (viewCube = false) =>
+const show = (viewCube = false, cut: CutPlaneEquation | null = null) =>
   render(
     <PartPicker
       modelRef={modelRef}
       highlight="#3b82f6"
-      cut={null}
+      cut={cut}
       plateSlideMm={0}
       viewCube={viewCube}
       onPoint={onPoint}
@@ -221,6 +223,88 @@ describe('pointing at a part', () => {
     show();
     pointer('pointermove', MIDDLE);
     expect(ui().hoveredPartKey).toBeNull();
+  });
+});
+
+describe('the thin edge of a wall cutout', () => {
+  const { walls } = DEFAULT_BIN_PARAMS;
+  const { outerD, totalH } = binDimensions(DEFAULT_BIN_PARAMS);
+  type Edge = readonly [side: 'front' | 'back', from: number, to: number];
+  const yOf = (side: Edge[0]): number => (outerD / 2 + 0.01) * (side === 'front' ? -1 : 1);
+
+  function addEdges(edges: readonly Edge[], solidTag: number = FeatureTag.BASE): void {
+    const cut = edges.map(([side]) => [side, { ...walls.left, enabled: true }]);
+    const params = {
+      ...DEFAULT_BIN_PARAMS,
+      walls: { ...walls, enabled: true, ...Object.fromEntries(cut) },
+    };
+    build(params, FeatureTag.UNKNOWN);
+    const block = useDesignerStore.getState().generation.mesh;
+    if (!block?.vertices || !block.indices) throw new Error('no block');
+    const strips = edges.flatMap(([side, a, b]) => {
+      const y = yOf(side);
+      return [-9, y, a, 9, y, a, 9, y, b, -9, y, a, 9, y, b, -9, y, b];
+    });
+    const vertices = Float32Array.from([...block.vertices, ...strips]);
+    const indices = Uint32Array.from({ length: vertices.length / 3 }, (_, i) => i);
+    const solid = block.indices.length;
+    const faceGroups = [
+      { start: 0, count: solid, tag: solidTag },
+      { start: solid, count: 6 * edges.length, tag: FeatureTag.WALL_CUTOUT },
+    ];
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(vertices, 3));
+    model.clear();
+    model.add(Object.assign(new Mesh(geometry), { userData: BIN_BODY }));
+    const mesh = { ...block, vertices, indices, faceGroups } as GenerationResult;
+    useDesignerStore.setState((s) => ({ generation: { ...s.generation, mesh } }));
+  }
+  /** About 2 px high, level with the middle of the view. */
+  const addEdge = (side: Edge[0], solidTag?: number): void =>
+    addEdges([[side, 12, 12.8]], solidTag);
+  const below = (px: number) => [MIDDLE[0], MIDDLE[1] + px] as const;
+  const onScreen = (side: Edge[0], z: number): number =>
+    (1 - new Vector3(0, yOf(side), z).project(camera).y) * 300;
+
+  it('takes a pointer that just misses it', () => {
+    addEdge('front');
+    show();
+    pointer('pointermove', below(4));
+    expect(ui().hoveredPartKey).toBe('wallCutout:front');
+    pointer('pointermove', below(9));
+    expect(ui().hoveredPartKey).not.toBe('wallCutout:front');
+  });
+
+  it.each([9, 12, -12])('gives a finger more room, %i px off', (px) => {
+    addEdge('front');
+    show();
+    click(below(px), { pointerType: 'touch' });
+    expect(ui().selectedPartKey).toBe('wallCutout:front');
+  });
+
+  it('leaves a pointer that is right on another thin part alone', () => {
+    addEdge('front', FeatureTag.LIP);
+    show();
+    click(below(4), { pointerType: 'touch' });
+    expect(ui().selectedPartKey).toBe('lip');
+  });
+
+  it('is found behind the edge of a wall that a cut took away', () => {
+    const z = totalH + 6;
+    addEdges([
+      ['front', z - 9, z + 9],
+      ['back', z, z + 0.8],
+    ]);
+    show(false, { normal: { x: 0, y: 1, z: 0 }, constant: 0 });
+    pointer('pointermove', [400, onScreen('back', z) + 3]);
+    expect(ui().hoveredPartKey).toBe('wallCutout:back');
+  });
+
+  it('stays out of reach behind the bin', () => {
+    addEdge('back');
+    show();
+    pointer('pointermove', below(1));
+    expect(ui().hoveredPartKey).not.toBe('wallCutout:back');
   });
 });
 

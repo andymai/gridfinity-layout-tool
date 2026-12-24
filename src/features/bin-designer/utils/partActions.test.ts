@@ -7,7 +7,11 @@ import type { PullTabWall } from '@/features/bin-designer/types/pullTab';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { DEFAULT_WALL_LABEL_SLOTS, resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import { resetAllStores } from '@/test/testUtils';
-import { EXACT_SIZES_TARGET, exactSizeTarget } from '../search/controlAvailability';
+import {
+  EXACT_SIZES_TARGET,
+  exactSizeTarget,
+  wallCutoutTarget,
+} from '../search/controlAvailability';
 import { partControl, partRemoval } from './partActions';
 import type { BinPart } from './partRegions';
 import { binParts } from './partRegions';
@@ -51,13 +55,19 @@ const EVERYTHING: BinParams = {
 it('leads from each part to a section that the panel has', () => {
   const sections = DESIGNER_SETTINGS.map(({ controlId }) => controlId);
   for (const part of binParts(EVERYTHING)) {
-    expect(sections).toContain(partControl(part, EVERYTHING).controlId);
+    expect(sections).toContain(partControl(part, EVERYTHING, true).controlId);
   }
+});
+
+it('leads from a wall cutout to its own size, or to the one for all of them', () => {
+  const left = partOf(EVERYTHING, 'wallCutout:left');
+  expect(partControl(left, EVERYTHING, false).target).toBe(wallCutoutTarget('left'));
+  expect(partControl(left, EVERYTHING, true).target).toBe(wallCutoutTarget('linked'));
 });
 
 it('leads from a divider or a compartment to the size that belongs to it', () => {
   const sizeOf = (params: BinParams, key: string): string | undefined =>
-    partControl(partOf(params, key), params).target;
+    partControl(partOf(params, key), params, true).target;
   const tiles = grid(3, 2, [0, 1, 2, 3, 4, 5]);
   expect(sizeOf(tiles, 'divider:y:2:0')).toBe(exactSizeTarget('columns', 1));
   expect(sizeOf(tiles, 'divider:x:1:2')).toBe(exactSizeTarget('rows', 0));
@@ -82,11 +92,68 @@ describe('taking a part away', () => {
     ['labelSlot', (p: BinParams) => resolveWallLabelSlots(p).enabled],
     ['scoop', (p: BinParams) => p.scoop.enabled],
     ['handle', (p: BinParams) => p.handles.enabled],
-    ['wallCutout', (p: BinParams) => p.walls.enabled],
     ['lip', (p: BinParams) => p.base.stackingLip],
   ])('turns off the %s and keeps its settings', (key, isOn) => {
     const left = remove(EVERYTHING, key);
     expect(left && isOn(left)).toBe(false);
+  });
+
+  it('counts only the wall cutouts that open something', () => {
+    const { walls } = EVERYTHING;
+    const unseen = [{ width: 0 }, { depth: 0 }, { widthMm: 0 }].map((size) => ({
+      ...walls.left,
+      ...size,
+    }));
+    for (const left of unseen) {
+      const params = { ...EVERYTHING, walls: { ...walls, left } };
+      expect(binParts(params).map(({ key }) => key)).not.toContain('wallCutout:left');
+      const none = remove(params, 'wallCutout:right');
+      expect(none?.walls).toMatchObject({ enabled: false, right: walls.right });
+    }
+  });
+
+  it('takes the cutout of one wall, and turns the feature off with the last one', () => {
+    const left = remove(EVERYTHING, 'wallCutout:left');
+    expect(left?.walls).toMatchObject({ enabled: true, left: { enabled: false } });
+    expect(left?.walls.right).toEqual(EVERYTHING.walls.right);
+    const none = left && remove(left, 'wallCutout:right');
+    // Turned on again, it has its cutout back.
+    expect(none?.walls).toMatchObject({ enabled: false, right: { enabled: true } });
+  });
+
+  it.each([
+    ['are cut along its opening', {}, { width: 60, depth: 60 }],
+    ['are cut along its opening and have no size of their own', {}, { width: 0 }],
+    ['stand under its opening', { depthMm: 1 }, { width: 60, depth: 60 }],
+    ['stand beside its opening', { widthMm: 10, alignment: 'left' }, { width: 60, depth: 60 }],
+  ] as const)(
+    'turns the feature off with the last wall when the dividers %s',
+    (_, wall, divider) => {
+      const { left } = EVERYTHING.walls;
+      const right = { ...left, enabled: true, ...wall };
+      const params: BinParams = {
+        ...EVERYTHING,
+        compartments: { ...EVERYTHING.compartments, dividerHeight: 15 },
+        walls: {
+          ...EVERYTHING.walls,
+          ...{ right, left: { ...left, enabled: false } },
+          interior: { ...left, enabled: true, ...divider },
+        },
+      };
+      expect(remove(params, 'wallCutout:right')?.walls).toEqual({
+        ...params.walls,
+        enabled: false,
+      });
+    }
+  );
+
+  it('does not count a cutout of dividers that the bin does not have', () => {
+    const { walls } = EVERYTHING;
+    const interior = { ...walls.left, enabled: true };
+    const params = { ...EVERYTHING, ...grid(1, 1, [0]), walls: { ...walls, interior } };
+    const one = remove(params, 'wallCutout:left');
+    const none = one && remove(one, 'wallCutout:right');
+    expect(none?.walls).toMatchObject({ enabled: false, right: { enabled: true } });
   });
 
   it('takes the label slots and leaves the label tabs, and the other way round', () => {
