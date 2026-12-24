@@ -390,7 +390,7 @@ function BaseplatePreviewView({
 
   return (
     <div
-      className="@container relative h-full w-full touch-manipulation"
+      className="relative h-full w-full touch-manipulation"
       role="group"
       aria-label={t('baseplate.title')}
     >
