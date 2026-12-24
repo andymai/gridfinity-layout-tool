@@ -1,0 +1,81 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { trackEvent } from './trackEvent';
+
+vi.mock('./trackEvent', () => ({ trackEvent: vi.fn() }));
+
+const sent = vi.mocked(trackEvent);
+
+async function load() {
+  vi.resetModules();
+  return import('./editorEvents');
+}
+
+function hidePage(): void {
+  const listeners = vi.mocked(document.addEventListener).mock.calls;
+  for (const [name, listener] of listeners) {
+    if (name === 'visibilitychange' && typeof listener === 'function') {
+      listener(new Event('visibilitychange'));
+    }
+  }
+}
+
+describe('editorEvents', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    sent.mockClear();
+    vi.stubGlobal('document', {
+      visibilityState: 'hidden',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('sends each view tool once per page', async () => {
+    const { trackViewToolUsed } = await load();
+    trackViewToolUsed('designer', 'xray');
+    trackViewToolUsed('designer', 'xray');
+    trackViewToolUsed('designer', 'measure');
+    trackViewToolUsed('baseplate', 'xray');
+    expect(sent.mock.calls).toEqual([
+      ['view_tool_used', { surface: 'designer', tool: 'xray' }],
+      ['view_tool_used', { surface: 'designer', tool: 'measure' }],
+      ['view_tool_used', { surface: 'baseplate', tool: 'xray' }],
+    ]);
+  });
+
+  it('sums a run of size edits into one event', async () => {
+    const { trackSizeEdit } = await load();
+    trackSizeEdit('designer', 'width', 'stepped');
+    trackSizeEdit('designer', 'width', 'stepped');
+    vi.advanceTimersByTime(4000);
+    trackSizeEdit('designer', 'depth', 'typed');
+    vi.advanceTimersByTime(4000);
+    expect(sent).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1000);
+    expect(sent.mock.calls).toEqual([
+      ['size_edited', { surface: 'designer', fields: 'depth,width', typed: 1, stepped: 2 }],
+    ]);
+  });
+
+  it('keeps the two pages apart', async () => {
+    const { trackSizeEdit } = await load();
+    trackSizeEdit('designer', 'height', 'typed');
+    trackSizeEdit('baseplate', 'padding', 'typed');
+    vi.advanceTimersByTime(5000);
+    expect(sent.mock.calls.map(([, props]) => props?.surface)).toEqual(['designer', 'baseplate']);
+  });
+
+  it('sends a pending run when the page is hidden, and only once', async () => {
+    const { trackSizeEdit } = await load();
+    trackSizeEdit('baseplate', 'padding', 'stepped');
+    hidePage();
+    expect(sent).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(5000);
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+});

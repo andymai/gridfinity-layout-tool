@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { trackSizeEdit } from '@/shared/analytics/posthog/editorEvents';
 import { PaddingStepper } from './PaddingStepper';
 import { PADDING_BUTTON_STEP, PADDING_MAX, PADDING_MIN, roundMm } from './constants';
 
@@ -19,6 +20,8 @@ vi.mock('@/i18n', () => ({
       return key;
     },
 }));
+
+vi.mock('@/shared/analytics/posthog/editorEvents', () => ({ trackSizeEdit: vi.fn() }));
 
 const baseProps = {
   value: 5,
@@ -287,5 +290,20 @@ describe('PaddingStepper', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Increase Left padding' }));
       expect(onChange).toHaveBeenCalledWith(2 + PADDING_BUTTON_STEP);
     });
+  });
+});
+
+describe('PaddingStepper size events', () => {
+  it('tells typed padding from stepped padding', () => {
+    vi.mocked(trackSizeEdit).mockClear();
+    render(<PaddingStepper {...baseProps} onChange={vi.fn()} />);
+    const input = screen.getByRole('spinbutton');
+    fireEvent.change(input, { target: { value: '7' } });
+    fireEvent.blur(input);
+    fireEvent.click(screen.getByRole('button', { name: 'Increase Front padding' }));
+    expect(vi.mocked(trackSizeEdit).mock.calls).toEqual([
+      ['baseplate', 'padding', 'typed'],
+      ['baseplate', 'padding', 'stepped'],
+    ]);
   });
 });
