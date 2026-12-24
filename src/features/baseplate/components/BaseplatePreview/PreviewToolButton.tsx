@@ -70,9 +70,12 @@ export function PreviewToolButton({
         <span className="whitespace-nowrap">
           {text}
           {shortcut && (
-            <span className="ml-1 text-micro text-content-tertiary" aria-hidden="true">
+            <kbd
+              className={`ml-1 text-micro font-normal ${pressed ? 'text-content-secondary' : 'text-content-tertiary'}`}
+              aria-hidden="true"
+            >
               {shortcut}
-            </span>
+            </kbd>
           )}
         </span>
       )}

@@ -49,6 +49,7 @@ import { SceneLighting } from '@/shared/components/preview/SceneLighting';
 import { CameraController } from './CameraController';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
+import { cutPanelPlace } from '@/shared/components/preview/cutView/cutPanelPlace';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
@@ -330,6 +331,8 @@ function BaseplatePreviewView({
   // its dimensions reported — otherwise the gradient background shows through
   // while StackedBaseplateMeshes is still constructing or returns null.
   const hasAnyMesh = stackEnabled ? stackBounds !== null : isSplit ? hasSplitMeshes : hasMesh;
+  const cutPanelShown = !!cut && cutView.panelOpen && hasAnyMesh;
+  const panelPlace = cutPanelPlace(isMobile, [stackEnabled]);
   const hasError =
     wasmStatus === 'error' || wasmStatus === 'unsupported' || generationStatus === 'error';
   const isWasmLoading = !hasError && wasmStatus !== 'ready';
@@ -561,16 +564,12 @@ function BaseplatePreviewView({
             </WebGLErrorBoundary>
           </PanelErrorBoundary>
 
-          {stackEnabled && hasAnyMesh && (
+          {stackEnabled && hasAnyMesh && !(cutPanelShown && panelPlace.hidesSliders) && (
             <StackSeparationSlider value={separationMm} onChange={separateStack} />
           )}
 
-          {cut && cutView.panelOpen && hasAnyMesh && (
-            <div
-              className={
-                isMobile ? 'absolute inset-x-2 bottom-2 z-30' : 'absolute right-2 top-12 z-30 w-60'
-              }
-            >
+          {cutPanelShown && (
+            <div className={panelPlace.className}>
               <CutPanel
                 cut={cut}
                 onChange={placeCut}
