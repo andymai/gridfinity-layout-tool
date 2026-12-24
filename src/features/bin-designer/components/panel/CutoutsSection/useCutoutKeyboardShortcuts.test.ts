@@ -46,7 +46,9 @@ const DRAWING = {
 } as unknown as InteractionMode;
 
 function press(key: string, init: KeyboardEventInit = {}, target: EventTarget = document.body) {
-  target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...init }));
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+  target.dispatchEvent(event);
+  return event;
 }
 
 beforeEach(() => {
@@ -95,6 +97,31 @@ describe.each(['the 3D view', 'the editor'])(
       expect(editor.undoWithToast).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['y', {}],
+      ['z', { shiftKey: true }],
+    ])('keeps redo (%s) from the view and the browser while a path is drawn', (key, init) => {
+      open(DRAWING);
+      expect(press(key, { metaKey: true, ...init }).defaultPrevented).toBe(true);
+      expect(view.onRedo).not.toHaveBeenCalled();
+      expect(editor.redoWithToast).not.toHaveBeenCalled();
+    });
+
+    it('leaves the 3D view its keys while the points of a path are edited', () => {
+      open({ type: 'vertex-editing', cutoutId: 'c1' } as unknown as InteractionMode);
+      press('r');
+      press('p');
+      expect(view.onResetView).toHaveBeenCalledOnce();
+      expect(view.onToggleProjection).toHaveBeenCalledOnce();
+    });
+
+    it('leaves the 3D view a capital letter, which picks no tool', () => {
+      open(IDLE);
+      press('P');
+      expect(view.onToggleProjection).toHaveBeenCalledOnce();
+      expect(editor.setMode).not.toHaveBeenCalled();
+    });
+
     it('leaves the 3D view the keys that the editor does not use', () => {
       open(IDLE);
       press('x');
@@ -122,4 +149,21 @@ it('gives the 3D view its keys back when the editor closes', () => {
   unmount();
   press('p');
   expect(view.onToggleProjection).toHaveBeenCalledOnce();
+});
+
+it('gives up its keys while the design is locked', () => {
+  const locked = document.body.appendChild(document.createElement('div'));
+  locked.setAttribute('inert', '');
+  const board = locked.appendChild(document.createElement('div'));
+  renderHook(() => useDesignerKeyboard(view));
+  renderHook(() =>
+    useCutoutKeyboardShortcuts({ ...editor, mode: IDLE, scope: { current: board } })
+  );
+  press('p');
+  press('z', { ctrlKey: true });
+  locked.remove();
+  expect(view.onToggleProjection).toHaveBeenCalledOnce();
+  expect(view.onUndo).toHaveBeenCalledOnce();
+  expect(editor.setMode).not.toHaveBeenCalled();
+  expect(editor.undoWithToast).not.toHaveBeenCalled();
 });
