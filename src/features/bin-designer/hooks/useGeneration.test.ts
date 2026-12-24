@@ -4,6 +4,7 @@ import { useGeneration } from './useGeneration';
 import { useDesignerStore } from '../store';
 import {
   INITIAL_LABEL_LIST_PREVIEW_STATE,
+  recordLabelListReport,
   useLabelListPreviewStore,
 } from '../store/labelListPreview';
 import { useSettingsStore } from '@/core/store/settings';
@@ -1047,6 +1048,20 @@ describe('useGeneration', () => {
         await settle();
         expect(generate).not.toHaveBeenCalled();
       });
+    });
+
+    it('forgets what the undone bin reported for the lines of a label list', async () => {
+      const generate = mockBridge.generate as ReturnType<typeof vi.fn>;
+      generate.mockResolvedValue(meshOf(1));
+      renderHook(() => useGeneration());
+      await settle();
+      act(() => useDesignerStore.getState().setParam('width', 5));
+      await settle();
+      const { epoch } = useDesignerStore.getState().generation;
+      recordLabelListReport(epoch, ['too long'], [{ scope: 'compartment', index: 0 }]);
+      act(() => useDesignerStore.getState().undo());
+      expect(useDesignerStore.getState().generation.epoch).toBe(epoch);
+      expect(useLabelListPreviewStore.getState()).toEqual(INITIAL_LABEL_LIST_PREVIEW_STATE);
     });
 
     it('builds what undo brings back with the previewed line of a label list', async () => {
