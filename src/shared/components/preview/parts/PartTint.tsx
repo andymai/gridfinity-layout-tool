@@ -10,12 +10,13 @@ import {
   Vector3,
 } from 'three';
 import type { Camera } from 'three';
-import { HOVERED_BIT, SELECTED_BIT } from '../cutView/stencilBits';
+import { HOVERED_BIT, SELECTED_BIT, WARNED_BIT } from '../cutView/stencilBits';
 import { VIEW_AID } from '../cutView/viewAids';
 import type { ScreenRect } from './placeBeside';
 
 const HOVER_OPACITY = 0.22;
 const SELECTED_OPACITY = 0.4;
+const WARNING_OPACITY = 0.65;
 /** Of what is behind something else. The list can choose a part that is out of sight. */
 const HIDDEN_SHARE = 0.4;
 /** Over the model and its edge lines, under the labels. */
@@ -83,6 +84,8 @@ interface PartTintProps {
   readonly seeThrough?: boolean;
   /** As strong as a selected part, for one that is lit from outside the view. */
   readonly strong?: boolean;
+  /** Marks a problem, which can lie under a selected part or one under the pointer. */
+  readonly warns?: boolean;
   /** How far the scene lifts the surface. */
   readonly liftMm?: number;
   /** Where it shows, each time that the view draws. */
@@ -97,6 +100,7 @@ export function PartTint({
   selected,
   seeThrough = true,
   strong = selected,
+  warns = false,
   liftMm = 0,
   onPlace,
 }: PartTintProps) {
@@ -121,8 +125,9 @@ export function PartTint({
     if (place) onPlace(place);
   });
 
-  const opacity = strong ? SELECTED_OPACITY : HOVER_OPACITY;
-  const bit = selected ? SELECTED_BIT : HOVERED_BIT;
+  const [bit, opacity] = warns
+    ? [WARNED_BIT, WARNING_OPACITY]
+    : [selected ? SELECTED_BIT : HOVERED_BIT, strong ? SELECTED_OPACITY : HOVER_OPACITY];
   const tint = {
     ...TINT,
     ...{ color, stencilRef: bit, stencilWriteMask: bit, stencilFuncMask: bit },

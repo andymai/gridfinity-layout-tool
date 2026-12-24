@@ -2,6 +2,7 @@ import type { ExportFormat, GenerationBridge } from '@/shared/generation/bridge'
 import { hasDetachableFeet } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { shouldGenerateKnifeRest } from '@/shared/utils/knifeRestPlan';
+import { designLabelPlates } from '@/shared/utils/labelSocketPlan';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { planSlantSupport } from '@/shared/utils/slantPlan';
 import { slottedHasDividers } from '@/shared/utils/slotMath';
@@ -27,6 +28,10 @@ export function binCompanions(params: BinParams): string[] {
     companions.push('dividers');
   }
   return companions;
+}
+
+export function printsLooseParts(params: BinParams, nozzleSizeMm: number): boolean {
+  return binCompanions(params).length > 0 || designLabelPlates(params, nozzleSizeMm).length > 0;
 }
 
 /**

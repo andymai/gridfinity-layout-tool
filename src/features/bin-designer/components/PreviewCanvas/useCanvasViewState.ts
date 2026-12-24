@@ -84,6 +84,7 @@ export function useCanvasViewState({
   );
   const [wireframe, setWireframe] = useState(initialView?.wireframe ?? false);
   const [xray, setXray] = useState(initialView?.xray ?? false);
+  const [supportsShown, setSupportsShown] = useState(initialView?.supportsShown ?? false);
   const [projection, setProjection] = useState<Projection>(
     initialView?.projection ?? 'perspective'
   );
@@ -205,6 +206,10 @@ export function useCanvasViewState({
     setWireframe(look === 'lines');
     setXray(look === 'xray');
   }, []);
+  const toggleSupports = useCallback(() => {
+    trackBinTool('supports');
+    setSupportsShown((shown) => !shown);
+  }, []);
   const toggleProjection = useCallback(() => {
     trackBinTool('projection');
     const target = controlsRef.current?.target;
@@ -234,6 +239,7 @@ export function useCanvasViewState({
     projection,
     wireframe,
     xray,
+    supportsShown,
     activePreset,
     atStart,
     lidOffsetMm,
@@ -247,6 +253,7 @@ export function useCanvasViewState({
       projection,
       wireframe,
       xray,
+      supportsShown,
       activePreset,
       atStart,
       lidOffsetMm,
@@ -299,6 +306,7 @@ export function useCanvasViewState({
         setProjection(view.projection);
         setWireframe(view.wireframe);
         setXray(view.xray);
+        setSupportsShown(view.supportsShown);
         setActivePreset(view.activePreset);
         setAtStart(view.atStart);
         setLidOffsetMm(view.lidOffsetMm);
@@ -336,6 +344,8 @@ export function useCanvasViewState({
     initialView,
     wireframe,
     xray,
+    supportsShown,
+    toggleSupports,
     projection,
     orbitTarget,
     activePreset,

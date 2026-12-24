@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { GreaterDepth } from 'three';
+import { CUT_COUNT_BITS } from '../cutView/stencilBits';
 import { PartTint } from './PartTint';
 
 const invalidate = vi.fn();
@@ -46,19 +47,21 @@ it('stays out of sight there where nothing hides a part for long', () => {
 });
 
 it('marks what has its tint apart from the other tint, so one shows through the other', () => {
-  const bitsOf = (selected: boolean) =>
+  const bitsOf = (selected: boolean, warns = false) =>
     [
       ...render(
-        <PartTint surface={WALL} color="#3b82f6" selected={selected} />
+        <PartTint surface={WALL} color="#3b82f6" selected={selected} warns={warns} />
       ).container.querySelectorAll('meshbasicmaterial'),
     ].map((material) =>
       ['stencilref', 'stencilwritemask', 'stencilfuncmask'].map((name) =>
         Number(material.getAttribute(name))
       )
     );
-  const [selected, hovered] = [bitsOf(true).flat(), bitsOf(false).flat()];
-  expect([new Set(selected).size, new Set(hovered).size]).toEqual([1, 1]);
-  expect(selected[0] & hovered[0]).toBe(0);
+  const bits = [bitsOf(true), bitsOf(false), bitsOf(false, true)].map((all) => new Set(all.flat()));
+  expect(bits.map(({ size }) => size)).toEqual([1, 1, 1]);
+  const [selected, hovered, warned] = bits.flatMap((all) => [...all]);
+  const all = [selected, hovered, warned, CUT_COUNT_BITS];
+  expect(all.reduce((sum, bit) => sum + bit, 0)).toBe(all.reduce((mask, bit) => mask | bit, 0));
 });
 
 it('draws a frame when it comes and when it goes', () => {
