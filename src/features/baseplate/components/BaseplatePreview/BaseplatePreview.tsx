@@ -451,6 +451,7 @@ function BaseplatePreviewView({
                   invalidateRef={invalidateRef}
                   whole={wholeFrame}
                   plateSize={plateSize}
+                  copies={(stackField?.towers ?? []).map((tower) => tower.copies).join()}
                   strideMm={stackField?.towers[0]?.strideMm ?? 0}
                   reframe={reframe}
                 />

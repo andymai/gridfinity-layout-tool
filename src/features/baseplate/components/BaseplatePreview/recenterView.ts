@@ -16,15 +16,15 @@ export function shiftView(view: OrbitView, from: CameraDirection, to: CameraDire
   view.update();
 }
 
-/** Heights of what stands on the floor of the scene. A single plate has no stride. */
+/** What stands on the floor of the scene. A single plate has no stride. */
 interface StackHeights {
-  readonly middleMm: number;
+  readonly heightMm: number;
   readonly strideMm: number;
 }
 
 /**
- * Where a view that looks at this height looks after the stack has changed: a close-up
- * at the same copy, and any other view at the middle again.
+ * Where a view that looks at this height looks after its stack has moved apart or
+ * together: a close-up at the same copy, and any other view at the middle again.
  */
 export function followStack(
   lookAtMm: number,
@@ -32,7 +32,7 @@ export function followStack(
   after: StackHeights,
   closeUp: boolean
 ): number {
-  if (!closeUp) return lookAtMm + after.middleMm - before.middleMm;
+  if (!closeUp) return lookAtMm + (after.heightMm - before.heightMm) / 2;
   const copy = before.strideMm > 0 ? Math.max(0, Math.floor(lookAtMm / before.strideMm)) : 0;
-  return lookAtMm + copy * (after.strideMm - before.strideMm);
+  return Math.min(lookAtMm + copy * (after.strideMm - before.strideMm), after.heightMm);
 }

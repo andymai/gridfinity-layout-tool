@@ -45,6 +45,7 @@ export function CameraController({
   invalidateRef,
   whole,
   plateSize,
+  copies,
   strideMm,
   reframe,
 }: {
@@ -53,6 +54,8 @@ export function CameraController({
   readonly whole: WholeFrame;
   /** Differs when the plate itself does, and not for a stack that is pulled apart. */
   readonly plateSize: string;
+  /** How many plates each tower of a stack has. Empty for a plate. */
+  readonly copies: string;
   /** From one copy of a stack to the next, and 0 for a plate. */
   readonly strideMm: number;
   readonly reframe: (sizeChanged: boolean) => void;
@@ -83,13 +86,13 @@ export function CameraController({
     invalidate();
   }, [camera, idealDistance, invalidate, get]);
 
-  /** What the plate asks for by itself, in any window. */
-  const ownDistance = useMemo(() => whole(1).distance, [whole]);
   const shown = useMemo(
-    () => ({ plateSize, ownDistance, middleMm: z, strideMm }),
-    [plateSize, ownDistance, z, strideMm]
+    () => ({ plateSize, copies, strideMm, heightMm: z * 2 }),
+    [plateSize, copies, strideMm, z]
   );
   const shownRef = useRef(shown);
+  /** The plate that the distance to it is right for. */
+  const fittedRef = useRef(whole);
   const framedDistanceRef = useRef(idealDistance);
   useEffect(() => {
     const before = shownRef.current;
@@ -115,6 +118,7 @@ export function CameraController({
         controls.update();
       }
       framedDistanceRef.current = idealDistance;
+      fittedRef.current = whole;
       initializedRef.current = true;
       return;
     }
@@ -125,15 +129,18 @@ export function CameraController({
     const nextZ = followStack(atZ, before, shown, closeUp);
     if (nextZ !== atZ) shiftView(controls, [atX, atY, atZ], [atX, atY, nextZ]);
 
+    // A stack that is pulled apart asks for another distance too, and is no other plate.
+    if (shown.plateSize === before.plateSize) fittedRef.current = whole;
     const newSize =
-      shown.plateSize !== before.plateSize &&
-      change(before.ownDistance, shown.ownDistance) > REFRAME_THRESHOLD;
+      shown.copies !== before.copies ||
+      change(fittedRef.current(aspect).distance, idealDistance) > REFRAME_THRESHOLD;
     // Small changes add up: a window can get narrower one pixel at a time.
     if (!newSize && change(framedDistance, idealDistance) <= REFRAME_THRESHOLD) return;
     framedDistanceRef.current = idealDistance;
+    fittedRef.current = whole;
     // The same plate in another window, or a stack pulled apart: a close-up stays there.
     if (newSize || !closeUp) reframe(newSize);
-  }, [shown, idealDistance, binCenter, controlsRef, reframe, size.height, get]);
+  }, [shown, whole, aspect, idealDistance, binCenter, controlsRef, reframe, size.height, get]);
 
   return null;
 }
