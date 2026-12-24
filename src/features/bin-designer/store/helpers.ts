@@ -288,11 +288,12 @@ export function planCutoutArrayWrite(
   };
 }
 
-export function keepGoodBuild(state: Draft<DesignerState>): void {
+export function keepGoodBuild(state: Draft<DesignerState>, params: BinParams = state.params): void {
   const { mesh, status } = state.generation;
   if (state.itemKind !== 'bin' || status !== 'complete' || !mesh?.vertices?.length) return;
+  if (mesh.pendingCutouts?.length) return;
   state.generation.lastGood = {
-    params: isDraft(state.params) ? current(state.params) : state.params,
+    params: isDraft(params) ? current(params) : params,
     mesh: isDraft(mesh) ? current(mesh) : mesh,
     isDraft: state.generation.isDraft,
     session: state.designSession,

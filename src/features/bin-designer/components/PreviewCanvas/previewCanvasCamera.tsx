@@ -79,6 +79,9 @@ export function readCameraPose(controls: OrbitControlsType, viewportHeight: numb
     position: [eye.x, eye.y, eye.z],
     target: [target.x, target.y, target.z],
     up: [camera.up.x, camera.up.y, camera.up.z],
+    ...(camera instanceof OrthographicCamera
+      ? { orthographicEye: [camera.position.x, camera.position.y, camera.position.z] }
+      : {}),
   };
 }
 

@@ -8,7 +8,7 @@
  * GeneratingIndicator) live in `previewCanvasOverlays.tsx`.
  */
 
-import { useRef, useCallback, useEffect, useMemo } from 'react';
+import { useRef, useCallback, useEffect, useMemo, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { Group } from 'three';
 import { Canvas } from '@react-three/fiber';
@@ -172,8 +172,8 @@ interface PreviewCanvasProps {
   /**
    * `preview` draws a proposed design over the live canvas, under a displayed
    * design provider. It owns nothing the live canvas owns: no capture
-   * registration, keyboard, split driver, measuring, colour picks or
-   * SpaceMouse, and no preserved drawing buffer.
+   * registration, keyboard, split driver, measuring or colour picks, and no
+   * preserved drawing buffer.
    */
   readonly canvasRole?: CanvasRole;
   /**
@@ -370,6 +370,7 @@ function BinPreviewCanvas({
     framingTarget,
     cutFrame,
     shownBox,
+    compares: isPreview && !centersView,
   });
   const {
     openingView,
@@ -410,8 +411,13 @@ function BinPreviewCanvas({
     const isHere = build?.session === s.designSession && s.itemKind === 'bin';
     return !isPreview && !hasMesh && isHere && s.wasmStatus === 'ready' ? build : null;
   });
+  const session = useDisplayedDesigner((s) => s.designSession);
+  const [openedIn, setOpenedIn] = useState(session);
   // Another design opens as a new page does.
-  if (openingView && !isPreview && !hasMesh && !lastGood) setOpeningView(null);
+  if (!isPreview && openedIn !== session) {
+    setOpenedIn(session);
+    setOpeningView(null);
+  }
   const cameraInitialView = useMemo(
     () =>
       openingView?.pose
@@ -746,7 +752,7 @@ function BinPreviewCanvas({
               />
               {!isPreview && <PreviewContextSync />}
               <WebGLContextLossGuard />
-              {!isPreview && <SpaceMouseController onMoved={leaveView} />}
+              {(!isPreview || centersView) && <SpaceMouseController onMoved={leaveView} />}
 
               <GradientBackground />
 

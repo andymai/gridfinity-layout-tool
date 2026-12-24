@@ -5,6 +5,7 @@
  * jumps between them.
  */
 
+import { Vector3 } from 'three';
 import type { Projection } from '@/shared/components/preview/CameraRig';
 import type { CutViewState } from '@/shared/components/preview/cutView/cutViewState';
 import type { CameraPreset } from '@/shared/utils/cameraPresets';
@@ -20,11 +21,13 @@ export interface CameraPose {
   readonly position: readonly [number, number, number];
   readonly target: readonly [number, number, number];
   readonly up: readonly [number, number, number];
+  /** Where an orthographic camera stands, which its zoom does not move. */
+  readonly orthographicEye?: readonly [number, number, number];
 }
 
 export interface CanvasView {
   readonly pose: CameraPose | null;
-  /** The middle of the canvas's own design. */
+  /** The middle of the design that `pose` turns about, apart from a pan. */
   readonly center: readonly [number, number, number];
   /** The eye distance that frames the canvas's own design. */
   readonly framedDistance: number;
@@ -45,10 +48,16 @@ type Point = CanvasView['center'];
 
 /**
  * A pose from a design around `was`, for one around `center`. As after an edit,
- * the eye stays, and so does a pan while the middle does not move.
+ * the camera stays where it stands, and so does its zoom. A pan stays while the
+ * middle does not move.
  */
 export function poseAbout(center: Point, was: Point, pose: CameraPose): CameraPose {
-  return center.every((mm, axis) => mm === was[axis]) ? pose : { ...pose, target: center };
+  if (center.every((mm, axis) => mm === was[axis])) return pose;
+  if (!pose.orthographicEye) return { ...pose, target: center };
+  const middle = new Vector3(...center);
+  const zoomDistance = new Vector3(...pose.position).distanceTo(new Vector3(...pose.target));
+  const eye = new Vector3(...pose.orthographicEye).sub(middle).setLength(zoomDistance).add(middle);
+  return { ...pose, position: [eye.x, eye.y, eye.z], target: center };
 }
 
 export interface CanvasViewCommands {

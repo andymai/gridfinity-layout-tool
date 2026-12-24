@@ -57,6 +57,8 @@ interface CanvasViewStateArgs extends Omit<CanvasMoves, 'turnToView'> {
   readonly cutFrame: CutFrame;
   /** A box around all that is on screen, also a raised lid and loose parts. */
   readonly shownBox: () => Box3 | undefined;
+  /** Its design is shown in the view of another one, to compare the two. */
+  readonly compares: boolean;
 }
 
 const countCut = (): void => trackBinTool('cut');
@@ -78,6 +80,7 @@ export function useCanvasViewState({
   zoomToFit,
   heading,
   landing,
+  compares,
 }: CanvasViewStateArgs) {
   const [initialView] = useState<CanvasView | null>(() =>
     role === 'preview' ? (visibleCanvasView()?.read() ?? null) : null
@@ -98,6 +101,7 @@ export function useCanvasViewState({
   const orbitTarget =
     looked && looked.of.every((mm, axis) => mm === framingTarget[axis]) ? looked.at : framingTarget;
   const framingTargetRef = useLatestRef(framingTarget);
+  const comparesRef = useLatestRef(compares);
   const [activePreset, setActivePreset] = useState<CameraPreset | null>(
     initialView ? initialView.activePreset : 'isometric'
   );
@@ -302,11 +306,12 @@ export function useCanvasViewState({
       read: () => {
         const { openingView: opening, ...latest } = latestRef.current;
         const controls = controlsRef.current;
-        const shown = { ...latest, center: framingTargetRef.current };
+        const center = (comparesRef.current ? opening?.center : null) ?? framingTargetRef.current;
+        const shown = { ...latest, center };
         if (controls) return { ...shown, pose: readCameraPose(controls, viewportHeight(controls)) };
         if (!opening) return { ...shown, pose: null };
-        const { pose, center, framedDistance: framed } = opening;
-        return { ...shown, pose, center, framedDistance: framed };
+        const { pose, framedDistance: framed } = opening;
+        return { ...shown, pose, center: opening.center, framedDistance: framed };
       },
       write: (view) => {
         setProjection(view.projection);
@@ -348,7 +353,7 @@ export function useCanvasViewState({
         toggleProjection: () => commandsRef.current.toggleProjection(),
       },
     });
-  }, [role, controlsRef, framingTargetRef, invalidateRef, setCutView, stopFramingRef]);
+  }, [role, controlsRef, comparesRef, framingTargetRef, invalidateRef, setCutView, stopFramingRef]);
 
   return {
     openingView,

@@ -4,6 +4,7 @@
 
 import { current, type Draft } from 'immer';
 import type {
+  BinParams,
   DesignerState,
   GenerationStatus,
   GenerationResult,
@@ -181,11 +182,10 @@ export function createHistorySlice(set: Set, get: Get) {
       }
     },
 
-    setBuiltEpoch: (epoch: number) => {
+    setBuiltEpoch: (epoch: number, built?: BinParams) => {
       set((state) => {
         state.generation.builtEpoch = epoch;
-        // An edit since then has settings that this mesh is not of.
-        if (epoch === state.generation.epoch) keepGoodBuild(state);
+        if (epoch === state.generation.epoch) keepGoodBuild(state, built);
       });
     },
 
