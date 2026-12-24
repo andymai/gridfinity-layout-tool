@@ -2,7 +2,7 @@ import type * as ThreeModule from 'three';
 import type * as PreviewModule from '../preview';
 import type { ReactNode } from 'react';
 import { describe, it, expect, afterEach, beforeEach, onTestFinished, vi } from 'vitest';
-import { cleanup, render, screen, fireEvent } from '@testing-library/react';
+import { act, cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { useDesignerStore } from '../../store';
 import { useLabsStore } from '@/core/store/labs';
 import { useToastStore } from '@/core/store/toast';
@@ -785,6 +785,26 @@ describe('PreviewCanvas', () => {
         expect(toolBar()).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Done' }));
         expect(toolBar()).toBeInTheDocument();
+        width.mockRestore();
+      });
+
+      it('ends the tool in use on a phone when the Cut view panel opens, and closes it for one', () => {
+        const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+        renderWithMesh(DEFAULT_BIN_PARAMS);
+        const panel = () => screen.queryByRole('region', { name: 'Cut view' });
+        const measuring = () => useDesignerStore.getState().ui.measure.active;
+        const cut = () => fireEvent.click(screen.getByRole('button', { name: 'Cut view' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Measure' }));
+        cut();
+        expect(panel()).toBeInTheDocument();
+        expect(measuring()).toBe(false);
+        act(() => useDesignerStore.getState().setMeasureActive(true));
+        expect(panel()).toBeNull();
+        expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+        expect(screen.queryByRole('status', { name: 'Touch gesture hints' })).toBeNull();
+        cut();
+        expect(panel()).toBeInTheDocument();
+        expect(measuring()).toBe(false);
         width.mockRestore();
       });
 

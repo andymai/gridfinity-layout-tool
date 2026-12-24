@@ -8,6 +8,7 @@ import type { CanvasViewState } from './useCanvasViewState';
 
 const VIEW = {
   activePreset: 'isometric',
+  isStartingView: true,
   projection: 'perspective',
   xray: false,
   wireframe: false,
@@ -20,7 +21,6 @@ const VIEW = {
   fitView: vi.fn(),
   resetView: vi.fn(),
   toggleProjection: vi.fn(),
-  pressCut: vi.fn(),
   setLook: vi.fn(),
   separateLid: vi.fn(),
   separateFeet: vi.fn(),
@@ -32,6 +32,8 @@ const show = (over: Partial<Props> = {}) =>
   render(
     <DesignerViewBar
       view={VIEW}
+      cutPanelShown={false}
+      onCutPress={vi.fn()}
       isPreview={false}
       hasLid={false}
       hingeStopDeg={null}
@@ -60,10 +62,7 @@ describe('DesignerViewBar', () => {
     const { unmount } = show();
     expect(button('Reset view')).toBeNull();
     unmount();
-    const turned = show({ view: { ...VIEW, activePreset: null } });
-    expect(button('Reset view')).toBeInTheDocument();
-    turned.unmount();
-    show({ view: { ...VIEW, cutView: { ...NO_CUT, on: true } } });
+    show({ view: { ...VIEW, isStartingView: false } });
     expect(button('Reset view')).toBeInTheDocument();
   });
 

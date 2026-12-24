@@ -14,6 +14,12 @@ it('goes under a part that reaches the toolbar at the top', () => {
   expect(at(400, 60, 600, 300)).toEqual({ x: 400, y: 312 });
 });
 
+it('goes under a part that reaches a taller toolbar', () => {
+  const place = { left: 400, top: 108, right: 600, bottom: 300 };
+  expect(placeBeside(place, OWN, VIEW, []).y).toBe(56);
+  expect(placeBeside(place, OWN, VIEW, [], 70).y).toBe(312);
+});
+
 it('stays in the view beside a part that fills it or has left it', () => {
   expect(at(0, 10, 1000, 690)).toEqual({ x: 400, y: 48 });
   expect(at(-300, 300, -100, 400)).toEqual({ x: 8, y: 248 });

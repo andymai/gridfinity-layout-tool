@@ -142,6 +142,20 @@ describe('SpaceMouseController', () => {
     expect(spaceMouseBus.isActive('covered')).toBe(true);
   });
 
+  it('tells its host of every way in which it moves the camera', () => {
+    const onMoved = vi.fn();
+    render(<SpaceMouseController onMoved={onMoved} />);
+    h.frameCb?.({}, 1 / 60);
+    expect(onMoved).not.toHaveBeenCalled();
+    spaceMouseBus.setTranslation({ x: 350, y: 0, z: 0 });
+    h.frameCb?.({}, 1 / 60);
+    expect(onMoved).toHaveBeenCalledTimes(1);
+    spaceMouseBus.activeNavlib()?.setViewMatrix(rolledPose(h.state.camera as PerspectiveCamera));
+    expect(onMoved).toHaveBeenCalledTimes(2);
+    spaceMouseBus.pressButton(0); // fit
+    expect(onMoved).toHaveBeenCalledTimes(3);
+  });
+
   it('leaves motion the host controls disable alone', () => {
     const controls = h.state.controls as { enablePan?: boolean };
     controls.enablePan = false;

@@ -14,6 +14,7 @@ import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { viewDirection, type CameraDirection } from '@/shared/utils/cameraPresets';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { useLabsStore } from '@/core/store/labs';
+import type { CanvasViewState } from './useCanvasViewState';
 import { useCanvasViewState } from './useCanvasViewState';
 
 vi.mock('@/shared/analytics/posthog/editorEvents', () => ({ trackViewToolUsed: vi.fn() }));
@@ -294,6 +295,36 @@ describe('starting view', () => {
 
     act(() => result.current.resetView());
     expect(vi.mocked(trackViewToolUsed).mock.calls).toEqual([['designer', 'reset']]);
+  });
+});
+
+describe('is at the starting view', () => {
+  const starts = () => {
+    const { result } = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    expect(result.current.isStartingView).toBe(true);
+    return result;
+  };
+
+  it.each<[string, (view: CanvasViewState) => void]>([
+    ['a turn by hand', ({ turnEvents }) => (turnEvents.onStart(), turnEvents.onChange())],
+    ['a SpaceMouse', ({ leaveView }) => leaveView()],
+    ['Fit to view, which can zoom', ({ fitView }) => fitView()],
+    ['the same corner around a raised lid', ({ turnToCubeView }) => turnToCubeView('isometric')],
+    ['another side', ({ setCameraPreset }) => setCameraPreset('top')],
+    ['a cut', ({ toggleCut }) => toggleCut()],
+  ])('until %s, and again after a reset', (_, move) => {
+    const view = starts();
+    act(() => move(view.current));
+    expect(view.current.isStartingView).toBe(false);
+    act(() => view.current.resetView());
+    expect(view.current.isStartingView).toBe(true);
+  });
+
+  it('or a preview that opens with the view of a turned one is not', () => {
+    const live = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    act(() => live.result.current.fitView());
+    const preview = renderView('preview', 200, controlsFor(new PerspectiveCamera()));
+    expect(preview.result.current.isStartingView).toBe(false);
   });
 });
 
