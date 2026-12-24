@@ -92,7 +92,10 @@ it('keeps the bars, and the list open in them, while a stack is built from the p
   fireEvent.click(screen.getByRole('button', { name: 'Plate features' }));
   fireEvent.click(screen.getByRole('button', { name: 'Add Vertical stack' }));
   expect(screen.getByRole('toolbar', { name: 'View controls' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Vertical stack' })).toHaveFocus();
+  const row = screen.getByRole('button', { name: 'Vertical stack' });
+  expect(row).toHaveFocus();
+  expect(row.closest('.opacity-0')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Views' }).closest('.opacity-0')).toBeNull();
 });
 
 it('keeps the bars away until there is a plate to look at', () => {
