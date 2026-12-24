@@ -50,6 +50,13 @@ it('goes left of a panel at the right, or under it where there is no room', () =
   expect(placeBeside(lower, OWN, VIEW, { atRight: [panel] })).toEqual({ x: 650, y: 308 });
   const wide = { ...OWN, width: 750 };
   expect(placeBeside(place, wide, VIEW, { atRight: [panel] })).toEqual({ x: 242, y: 292 });
+  const small = { width: 500, height: 480 };
+  const taken = {
+    atRight: [{ left: 252, right: 492, top: 48, bottom: 300 }],
+    atBottom: [{ left: 388, right: 500, top: 340, bottom: 480 }],
+  };
+  const atSide = { left: 300, right: 480, top: 200, bottom: 300 };
+  expect(placeBeside(atSide, { ...OWN, width: 270 }, small, taken)).toEqual({ x: 8, y: 308 });
 });
 
 it('keeps to the bottom of a narrow view', () => {
