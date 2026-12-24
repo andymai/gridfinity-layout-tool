@@ -10,6 +10,7 @@ import {
 } from './canvasViews';
 import { DEFAULT_CUT } from '@/shared/components/preview/cutView/cutPlacement';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
+import { viewDirection, type CameraDirection } from '@/shared/utils/cameraPresets';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { useCanvasViewState } from './useCanvasViewState';
 
@@ -30,9 +31,13 @@ function renderView(
   role: CanvasRole,
   framedDistance: number,
   controls: OrbitControlsType,
-  moving = false
+  slowly = false
 ) {
   const moveToView = vi.fn();
+  const heading = (): CameraDirection | null => {
+    const move = moveToView.mock.lastCall;
+    return slowly && move ? viewDirection(move[0]) : null;
+  };
   const stopFraming = vi.fn();
   const view = renderHook(() =>
     useCanvasViewState({
@@ -42,7 +47,7 @@ function renderView(
       stopFramingRef: { current: stopFraming },
       framedDistance,
       moveToView,
-      isMoving: () => moving,
+      heading,
     })
   );
   return { ...view, moveToView, stopFraming };
@@ -234,12 +239,22 @@ describe('cut view', () => {
     act(() => result.current.toggleCut());
     act(() => result.current.placeCut({ ...DEFAULT_CUT, flipped: true }));
     act(() => result.current.placeCut(DEFAULT_CUT));
-    expect(moveToView.mock.calls.map(([view]) => view)).toEqual([
-      'isometric',
-      [0.6, 0.6, 0.5],
-      'isometric',
-    ]);
+    expect(moveToView.mock.calls.map(([view]) => view)).toEqual([[0.6, 0.6, 0.5], 'isometric']);
     expect(result.current.activePreset).toBe('isometric');
+    unmount();
+  });
+
+  it('leaves a view alone that is on its way and shows the face', () => {
+    const { result, moveToView, unmount } = renderView(
+      'live',
+      200,
+      controlsFor(new PerspectiveCamera()),
+      true
+    );
+    act(() => result.current.setCameraPreset('front'));
+    act(() => result.current.toggleCut());
+    expect(moveToView).toHaveBeenCalledOnce();
+    expect(result.current.activePreset).toBe('front');
     unmount();
   });
 

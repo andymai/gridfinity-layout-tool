@@ -44,12 +44,12 @@ it('turns the camera of the other projection when that takes over on the way', (
   expect(way().x).toBeCloseTo(1);
 });
 
-it('knows whether a turn is going on', () => {
-  const { moveToView, isMoving } = renderTurn();
-  expect(isMoving()).toBe(false);
+it('knows where it is heading', () => {
+  const { moveToView, heading } = renderTurn();
+  expect(heading()).toBeNull();
   moveToView([1, 0, 0]);
   vi.advanceTimersByTime(100);
-  expect(isMoving()).toBe(true);
+  expect(heading()).toEqual([1, 0, 0]);
   vi.advanceTimersByTime(600);
-  expect(isMoving()).toBe(false);
+  expect(heading()).toBeNull();
 });

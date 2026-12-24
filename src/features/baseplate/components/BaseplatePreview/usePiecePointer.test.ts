@@ -44,3 +44,17 @@ it('gives the cursor back when a piece goes away under it', () => {
   unmount();
   expect(document.body.style.cursor).toBe('auto');
 });
+
+it('gives the cursor back after a rebuild that let go of the hover', () => {
+  const { result } = renderHook(() => usePiecePointer('A1'));
+  act(() => result.current.onPointerOver(event()));
+  store.setState({ hoveredPieceLabel: null });
+  act(() => result.current.onPointerOut());
+  expect(document.body.style.cursor).toBe('auto');
+});
+
+it('leaves a cursor alone that it did not set', () => {
+  document.body.style.cursor = 'grabbing';
+  renderHook(() => usePiecePointer('A1')).unmount();
+  expect(document.body.style.cursor).toBe('grabbing');
+});

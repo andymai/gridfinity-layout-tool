@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
+import { viewDirection, type CameraDirection } from '@/shared/utils/cameraPresets';
 import { DEFAULT_CUT } from '@/shared/components/preview/cutView/cutPlacement';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import type { PlateCut } from '../../utils/plateCut';
@@ -14,10 +15,14 @@ const PLATE: PlateCut = {
   start: { x: 105, y: 63 },
 };
 
-function renderView(camera: PerspectiveCamera | OrthographicCamera, moving = false) {
+function renderView(camera: PerspectiveCamera | OrthographicCamera, slowly = false) {
   const controls = { object: camera, target: new Vector3(), update: vi.fn() };
   const controlsRef = { current: controls as unknown as OrbitControlsType };
   const moveCamera = vi.fn();
+  const heading = (): CameraDirection | null => {
+    const move = moveCamera.mock.lastCall;
+    return slowly && move ? viewDirection(move[0]) : null;
+  };
   const reframe = vi.fn();
   const { result, rerender } = renderHook(
     ({ plateCut }: { plateCut: PlateCut }) =>
@@ -25,7 +30,7 @@ function renderView(camera: PerspectiveCamera | OrthographicCamera, moving = fal
         controlsRef,
         moveCamera,
         reframe,
-        isMoving: () => moving,
+        heading,
         plateCut,
         cellMm: 42,
         centerZ: 2.5,
@@ -73,11 +78,17 @@ describe('useBaseplateViewState', () => {
     act(() => result.current.toggleCut());
     act(() => result.current.placeCut({ ...DEFAULT_CUT, flipped: true }));
     act(() => result.current.placeCut(DEFAULT_CUT));
-    expect(moveCamera.mock.calls.map(([view]) => view)).toEqual([
-      'isometric',
-      [0.6, 0.6, 0.5],
-      'isometric',
-    ]);
+    expect(moveCamera.mock.calls.map(([view]) => view)).toEqual([[0.6, 0.6, 0.5], 'isometric']);
+  });
+
+  it('comes close from a view that is on its way and shows the face', () => {
+    const { result, moveCamera } = renderView(cameraAt(0, -20, 600), true);
+    act(() => result.current.setCameraPreset('front'));
+    act(() => result.current.toggleCut());
+    const [view, frame] = moveCamera.mock.lastCall ?? [];
+    expect(view).toEqual(viewDirection('front'));
+    expect(frame().center).toEqual([21, 0, 2.5]);
+    expect(result.current.activePreset).toBe('front');
   });
 
   it('takes no view of the whole plate along with the slider after a new size', () => {

@@ -21,7 +21,7 @@ let camera = new PerspectiveCamera(45);
 const target = new Vector3();
 
 /** A plate that asks for `distance` in a square window. */
-function plate(distance: number, size = String(distance), height = 4) {
+function plate(distance: number, size = String(distance), height = 4, strideMm = 0) {
   const controls = { object: camera, target, update: () => {} } as unknown as OrbitControlsType;
   return (
     <CameraController
@@ -32,6 +32,7 @@ function plate(distance: number, size = String(distance), height = 4) {
         distance: distance / Math.min(1, aspect),
       })}
       plateSize={size}
+      strideMm={strideMm}
       reframe={reframe}
     />
   );
@@ -78,7 +79,7 @@ it('leaves a close-up alone while the plates of a stack move apart', () => {
   look([80, 0, 2], 100);
   rerender(plate(800, 'stack'));
   expect(reframe).not.toHaveBeenCalled();
-  look([0, 0, 2], 800);
+  look([0, 0, 2], 720);
   rerender(plate(1200, 'stack'));
   expect(reframe).toHaveBeenCalledOnce();
 });
@@ -108,11 +109,28 @@ it('frames the plate again when a window gets narrower bit by bit', () => {
   expect(reframe).toHaveBeenCalledExactlyOnceWith(false);
 });
 
-it('keeps a close-up near its copy while a stack moves apart', () => {
-  const { rerender } = render(plate(500, 'stack', 30));
-  look([0, 0, 12], 100);
-  rerender(plate(520, 'stack', 90));
-  expect(target.toArray()).toEqual([0, 0, 42]);
-  expect(camera.position.toArray()).toEqual([0, 0, 142]);
+it('frames a plate again that is zoomed in a little, for that is no close-up', () => {
+  const { rerender } = render(plate(500));
+  look([0, 0, 2], 440);
+  scene.width = 300;
+  rerender(plate(500));
+  expect(reframe).toHaveBeenCalledExactlyOnceWith(false);
+});
+
+it('blames no small edit for what the window did', () => {
+  const { rerender } = render(plate(500));
+  look([80, 0, 2], 100);
+  scene.width = 550;
+  rerender(plate(500));
+  rerender(plate(506));
+  expect(reframe).not.toHaveBeenCalled();
+});
+
+it('keeps a close-up on its copy, from the same angle, while a stack moves apart', () => {
+  const { rerender } = render(plate(500, 'stack', 25, 5));
+  look([0, 0, 12.5], 100);
+  rerender(plate(520, 'stack', 105, 25));
+  expect(target.toArray()).toEqual([0, 0, 52.5]);
+  expect(camera.position.toArray()).toEqual([0, 0, 152.5]);
   expect(reframe).not.toHaveBeenCalled();
 });
