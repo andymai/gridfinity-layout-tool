@@ -10,7 +10,11 @@
 import type { BinParams } from '@/features/bin-designer/types';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { labelShelfCeilingMm, resolveLabelShelfTopMm } from '@/shared/constants/labelPlates';
-import { cutoutOrdinalFromTag } from '@/shared/generation/cutoutColorUnits';
+import {
+  cutoutColorTag,
+  cutoutUnitKey,
+  enumerateCutoutColorUnits,
+} from '@/shared/generation/cutoutColorUnits';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import type { CompartmentConfig, WallSide } from '@/shared/types/bin';
 import { FeatureTag } from '@/shared/types/generation';
@@ -22,6 +26,7 @@ import {
   dividerConstruction,
   dividersRiseIntoLip,
 } from '@/shared/utils/compartmentCavities';
+import { hasSolidBody, planCutoutSocketsForParams } from '@/shared/utils/cutoutLabelSocketPlan';
 import type { DividerRun } from '@/shared/utils/dividerRuns';
 import { dividerJogs, dividerRuns } from '@/shared/utils/dividerRuns';
 import { resolveSlant } from '@/shared/utils/slantPlan';
@@ -54,8 +59,10 @@ import {
 
 type PartName =
   | {
-      readonly kind: 'labelTab' | 'labelSlot' | 'scoop' | 'pullTab' | 'handle' | 'cutout';
+      readonly kind: 'labelTab' | 'labelSlot' | 'scoop' | 'pullTab' | 'handle';
     }
+  /** A cutout that was drawn, or those that a group makes one. `ids` has no hidden ones. */
+  | { readonly kind: 'cutout'; readonly ids: readonly string[] }
   /** `side` is null where the walls of a custom shape have no sides. */
   | { readonly kind: 'wallCutout'; readonly side: WallSide | null }
   | { readonly kind: 'lip' | 'base' | 'body' | 'inside' }
@@ -83,6 +90,8 @@ const inset = ({ x0, x1, y0, y1 }: Rect, by: number): Rect => ({
   y1: y1 - by,
 });
 
+/** The solid beside the walls of a label socket is its own by this much. */
+const SOCKET_ROOM_MM = 0.2;
 /** The solid under a clicked face is looked up this far below it. */
 const INTO_SOLID_MM = 0.02;
 
@@ -130,12 +139,12 @@ export function binParts(params: BinParams): readonly BinPart[] {
   const pulled = params.pullTab?.enabled === true;
   const storeys = storeysOf(params, rect);
   const interior = compartmentInterior(params);
-  const hollow = !base.solid && base.tile !== true;
+  const hollow = !hasSolidBody(params);
   const divided = hollow && dividerConstruction(params, interior) !== 'none';
 
   const parts: BinPart[] = [];
   const addTagged = (
-    kind: 'labelTab' | 'labelSlot' | 'scoop' | 'handle' | 'cutout',
+    kind: 'labelTab' | 'labelSlot' | 'scoop' | 'handle',
     tagged: readonly (readonly [number, Place])[]
   ): void => {
     parts.push({ kind, key: kind, place: [], tagged: new Map(tagged) });
@@ -167,11 +176,28 @@ export function binParts(params: BinParams): readonly BinPart[] {
   }
   if (params.scoop.enabled) addTagged('scoop', [[FeatureTag.SCOOP, [[overFloor]]]]);
   if (params.handles.enabled) addTagged('handle', [[FeatureTag.HANDLE, [[overFloor]]]]);
-  if (params.cutouts.length > 0) {
-    addTagged('cutout', [
-      [FeatureTag.CUTOUT, [[overFloor]]],
-      ...(hollow ? [] : [[FeatureTag.LABEL_TAB, besideSlots] as const]),
-    ]);
+  if (!hollow) {
+    const { sockets } = planCutoutSocketsForParams(params, innerW, innerD, wallHeight);
+    const shown = params.cutouts.filter(({ hidden }) => hidden !== true);
+    enumerateCutoutColorUnits(params.cutouts).forEach(({ key }, ordinal) => {
+      const ids = shown.filter((cutout) => cutoutUnitKey(cutout) === key).map(({ id }) => id);
+      if (ids.length === 0) return;
+      // All sockets share a tag, so each is told by where it is.
+      const own = sockets.filter(({ cutoutId }) => ids.includes(cutoutId));
+      const socketed = own.flatMap(({ box }) => {
+        const { minX, maxX, minY, maxY } = box;
+        const [x0, x1] = [minX + offsetX, maxX + offsetX];
+        const [y0, y1] = [minY + offsetY, maxY + offsetY];
+        const within = Object.values(wallsOf(inset({ x0, x1, y0, y1 }, -SOCKET_ROOM_MM)));
+        return besideSlots.map((piece) => [...piece, ...within.map(turned)]);
+      });
+      const tagged = new Map<number, Place>([
+        // Nothing else has the tag, and a cutout can go down through the floor.
+        [cutoutColorTag(ordinal), [[]]],
+        [FeatureTag.LABEL_TAB, socketed],
+      ]);
+      parts.push({ kind: 'cutout', key: `cutout:${key}`, ids, place: [], tagged });
+    });
   }
   // The lip hangs over the inside, and the tops of the dividers end between its sides.
   const { LIP_HEIGHT, LIP_SMALL_TAPER, LIP_BIG_TAPER } = GRIDFINITY_SPEC;
@@ -308,15 +334,16 @@ interface Point {
 const holds = (place: Place, { x, y, z }: Point): boolean =>
   place.some((piece) => piece.every(([nx, ny, nz, d]) => nx * x + ny * y + nz * z + d >= 0));
 
+export const hasSocketAt = ({ tagged }: BinPart, at: Point): boolean =>
+  holds(tagged?.get(FeatureTag.LABEL_TAB) ?? [], at);
+
 /** Where a face with this tag belongs to the part. `faceTag` is null in a mesh without tags. */
 export function placeFor(part: BinPart, faceTag: number | null, parts: readonly BinPart[]): Place {
   if (faceTag === null) return part.untagged ?? part.place;
-  // Each pocket has a tag of its own, for its color.
-  const tag = cutoutOrdinalFromTag(faceTag) === null ? faceTag : FeatureTag.CUTOUT;
-  if (part.tagged) return part.tagged.get(tag) ?? [];
+  if (part.tagged) return part.tagged.get(faceTag) ?? [];
   // Text is printed on whatever carries it.
-  if (tag === FeatureTag.TEXT) return part.place;
-  return parts.some((other) => other.tagged?.has(tag)) ? [] : part.place;
+  if (faceTag === FeatureTag.TEXT) return part.place;
+  return parts.some((other) => other.tagged?.has(faceTag)) ? [] : part.place;
 }
 
 /** `normal` points out of the solid. */

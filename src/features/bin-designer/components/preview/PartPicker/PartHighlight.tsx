@@ -11,7 +11,7 @@ import {
   wholeSurface,
 } from '@/features/bin-designer/utils/partSurface';
 import type { ScreenRect } from '@/features/bin-designer/utils/placeBeside';
-import { plateSocket, seatedMesh } from '../LabelPlateMeshes/seatedPlate';
+import { partUnderPlate, seatedMesh } from '../LabelPlateMeshes/seatedPlate';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 import type { PickableBin } from './usePickableBin';
 
@@ -93,7 +93,7 @@ export function PartHighlight({
   const own = useMemo(() => partSurface(bin.mesh, part, bin.parts, cut), [bin, part, cut]);
   // A plate hides the socket that it sits in.
   const plates = useMemo(
-    () => bin.plates.filter((plate) => plateSocket(plate) === part.key),
+    () => bin.plates.filter((plate) => partUnderPlate(plate, bin.parts)?.key === part.key),
     [bin, part]
   );
   const slideMm = plates.length > 0 ? plateSlideMm : 0;

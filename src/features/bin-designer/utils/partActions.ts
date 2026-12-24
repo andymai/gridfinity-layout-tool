@@ -1,5 +1,6 @@
 import {
   EXACT_SIZES_TARGET,
+  cutoutTarget,
   exactSizeTarget,
   wallCutoutTarget,
 } from '@/features/bin-designer/search/controlAvailability';
@@ -63,12 +64,25 @@ function sizeTarget(part: BinPart, params: BinParams): string | undefined {
     : exactSizeTarget('rows', before.row);
 }
 
-/** `cutoutsLinked` is the user's setting that one size goes for the cutouts of all walls. */
-export function partControl(part: BinPart, params: BinParams, cutoutsLinked: boolean): PartControl {
+export interface PanelView {
+  /** The user's setting that one size goes for the cutouts of all walls. */
+  readonly wallCutoutsLinked: boolean;
+  /** Without room for the cutout editor, the panel lists the cutouts. */
+  readonly listsCutouts: boolean;
+}
+
+export function partControl(part: BinPart, params: BinParams, view: PanelView): PartControl {
   const controlId = CONTROLS[part.kind];
-  if (part.kind !== 'wallCutout') return { controlId, target: sizeTarget(part, params) };
-  const own = cutoutsLinked ? 'linked' : part.side;
-  return { controlId, target: own ? wallCutoutTarget(own) : undefined };
+  switch (part.kind) {
+    case 'wallCutout': {
+      const own = view.wallCutoutsLinked ? 'linked' : part.side;
+      return { controlId, target: own ? wallCutoutTarget(own) : undefined };
+    }
+    case 'cutout':
+      return { controlId, target: view.listsCutouts ? cutoutTarget(part.ids[0]) : undefined };
+    default:
+      return { controlId, target: sizeTarget(part, params) };
+  }
 }
 
 type Removal = (store: DesignerState) => void;
@@ -149,6 +163,11 @@ export function partRemoval(part: BinPart, params: BinParams): Removal | null {
       return side && otherWallOpens(params, side)
         ? (store) => store.updateWallSide(side, DISABLED_WALL_CUTOUT)
         : (store) => store.updateWalls({ enabled: false });
+    }
+    case 'cutout': {
+      const { ids } = part;
+      const locked = params.cutouts.some((cutout) => cutout.locked && ids.includes(cutout.id));
+      return locked ? null : (store) => store.removeCutoutsBatch(ids);
     }
     case 'lip':
       return (store) => store.updateBase({ stackingLip: false });

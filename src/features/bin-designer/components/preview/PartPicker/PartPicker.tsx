@@ -92,14 +92,7 @@ export function PartPicker({
     return () => setPinned(null);
   }, [selectedId, cells, setPinned]);
 
-  // A picker that goes away, as a tool turns on, leaves nothing lit behind it.
-  useEffect(
-    () => () => {
-      setHovered(null);
-      setSelected(null);
-    },
-    [setHovered, setSelected]
-  );
+  useEffect(() => () => setHovered(null), [setHovered]);
 
   const kept = useMemo<Bound | null>(() => {
     if (!cut) return null;

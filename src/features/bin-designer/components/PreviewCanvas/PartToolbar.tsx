@@ -9,10 +9,14 @@ import {
   useDisplayedDesigner,
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
+import type { BinParams } from '@/features/bin-designer/types';
 import { isSlideLid } from '@/features/bin-designer/types';
+import { parentGroups, unitSelectionIds } from '@/features/bin-designer/utils/cutoutHierarchy';
+import { useCutoutSelection } from '@/features/bin-designer/store/cutoutSelection';
 import { cutoutEditorShows } from '@/features/bin-designer/utils/cutoutEditorShows';
 import { offerUndo } from '@/features/bin-designer/utils/offerUndo';
 import { openParentDesign } from '@/features/bin-designer/utils/openParentDesign';
+import type { PanelView } from '@/features/bin-designer/utils/partActions';
 import { partControl, partRemoval } from '@/features/bin-designer/utils/partActions';
 import { partName } from '@/features/bin-designer/utils/partName';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
@@ -45,7 +49,19 @@ function atBottomOf(view: HTMLElement): readonly ScreenRect[] {
     }));
 }
 
-const cutoutsLinked = (): boolean => useSettingsStore.getState().settings.wallCutoutsLinked;
+const panelView = (listsCutouts: boolean): PanelView => ({
+  wallCutoutsLinked: useSettingsStore.getState().settings.wallCutoutsLinked,
+  listsCutouts,
+});
+
+/** Selects them in the cutout editor, inside the groups that they are in. */
+function selectOnBoard(ids: readonly string[], { cutouts }: BinParams): void {
+  const first = cutouts.find(({ id }) => id === ids[0]);
+  if (!first) return;
+  const context = parentGroups(first);
+  const all = unitSelectionIds(cutouts, first, context);
+  useCutoutSelection.getState().requestSelection([...all], context);
+}
 
 export interface PartToolbarHandle {
   readonly moveTo: (place: ScreenRect) => void;
@@ -66,17 +82,19 @@ export function PartToolbar({
   readonly viewCube?: boolean;
 }) {
   const t = useTranslation();
-  const { selectedKey, params, designId, workspaceOpen } = useDisplayedDesigner(
+  const { selectedKey, params, designId, boardShows, board, bentoOpen } = useDisplayedDesigner(
     useShallow((s) => ({
       selectedKey: s.ui.selectedPartKey,
       params: s.params,
       designId: s.currentDesignId,
-      workspaceOpen: cutoutEditorShows(s) || s.ui.bentoWorkspaceOpen,
+      boardShows: cutoutEditorShows(s),
+      board: s.ui.cutoutTarget,
+      bentoOpen: s.ui.bentoWorkspaceOpen,
     }))
   );
   // The full-size editors take the place of the panel, and only a wide page has room for them.
   const { isDesktop } = useResponsive();
-  const inWorkspace = isDesktop && workspaceOpen;
+  const inWorkspace = isDesktop && (boardShows || bentoOpen);
   const getDisplayed = useGetDisplayed();
   const ask = useAskAiEntry((s) => s.ask);
   const variant = useVariantContext(designId);
@@ -106,27 +124,47 @@ export function PartToolbar({
     () => (selectedKey === null ? undefined : binParts(params).find((p) => p.key === selectedKey)),
     [selectedKey, params]
   );
-  const name = part && partName(part, params.compartments);
-  const label = name ? t(name.key, name.params) : '';
+  const label = part ? partName(part, params, t) : '';
 
   // Its settings come into view beside the model. The keyboard stays where it is.
+  const onBoard = isDesktop && boardShows && board === 'bin';
   useEffect(() => {
-    if (inWorkspace) return;
+    if (inWorkspace && !onBoard) return;
     const { params: now } = getDisplayed();
     const selected = binParts(now).find(({ key }) => key === selectedKey);
     if (!selected) return;
+    if (onBoard) {
+      if (selected.kind !== 'cutout') return;
+      const { ids } = selected;
+      selectOnBoard(ids, now);
+      const isIn = (chosen: ReadonlySet<string>): boolean => ids.some((id) => chosen.has(id));
+      return useCutoutSelection.subscribe((board, before) => {
+        if (!isIn(before.selectedIds) || isIn(board.selectedIds)) return;
+        // As the editor closes, it empties its selection.
+        const store = getDisplayed();
+        if (cutoutEditorShows(store)) store.setSelectedPartKey(null);
+      });
+    }
     const waiting = new AbortController();
-    const { controlId, target } = partControl(selected, now, cutoutsLinked());
+    const { controlId, target } = partControl(selected, now, panelView(!isDesktop));
     jumpToDesignerControl(controlId, target, { focus: false, signal: waiting.signal });
     return () => waiting.abort();
-  }, [selectedKey, inWorkspace, getDisplayed]);
+  }, [selectedKey, inWorkspace, onBoard, isDesktop, getDisplayed]);
 
-  if (!part) return null;
+  // The editor beside it has all of its controls, and the bar would cover the next pocket.
+  if (!part || (onBoard && part.kind === 'cutout')) return null;
 
-  const remove = editable ? partRemoval(part, params) : null;
+  // While the board of the lid or the raised shapes is open, the store edits cutouts there.
+  const elsewhere = part.kind === 'cutout' && board !== 'bin';
+  const remove = editable && !elsewhere ? partRemoval(part, params) : null;
   const canEdit = editable && !inWorkspace;
   const onEdit = (): void => {
-    const { controlId, target } = partControl(part, params, cutoutsLinked());
+    if (part.kind === 'cutout' && isDesktop && params.style === 'solid') {
+      selectOnBoard(part.ids, params);
+      getDisplayed().setCutoutEditorOpen(true);
+      return;
+    }
+    const { controlId, target } = partControl(part, params, panelView(!isDesktop));
     jumpToDesignerControl(controlId, target);
   };
   const onRemove = (): void => {

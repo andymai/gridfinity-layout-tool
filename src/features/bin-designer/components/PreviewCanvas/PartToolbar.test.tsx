@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useToastStore } from '@/core/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type * as Manifest from '@/features/bin-designer/settingsManifest';
-import { useDesignerStore } from '@/features/bin-designer/store';
-import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
+import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
+import type { BinParams, CompartmentConfig, Cutout } from '@/features/bin-designer/types';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { resetAllStores } from '@/test/testUtils';
 import type { PartToolbarHandle } from './PartToolbar';
@@ -158,6 +158,89 @@ const openBoard = (style: BinParams['style']): void =>
       ui: { ...s.ui, cutoutEditorOpen: true, cutoutTarget: 'bin' },
     }))
   );
+
+describe('a cutout that was drawn', () => {
+  const drawn = (id: string, over: Partial<Cutout> = {}): Cutout => ({
+    ...{ id, shape: 'rectangle', x: 5, y: 5, width: 20, depth: 10, cutDepth: 5 },
+    ...{ rotation: 0, cornerRadius: 0, label: '', groupId: null },
+    ...over,
+  });
+  const requested = () => useCutoutSelection.getState().requested;
+  beforeEach(() => {
+    useCutoutSelection.setState({ requested: null });
+    const inSet = { groupId: 'g', parentGroups: ['set'] };
+    const cutouts = [drawn('a'), drawn('b', inSet), drawn('c', { ...inSet, hidden: true })];
+    const base = { ...PARAMS.base, solid: true };
+    useDesignerStore.setState({ params: { ...PARAMS, style: 'solid', base, cutouts } });
+  });
+
+  it('opens in the editor, selected with its whole group', () => {
+    show();
+    select('cutout:g');
+    expect(bar()).toHaveAccessibleName('Group of 2');
+    expect(requested()).toBeNull();
+    press('Edit');
+    expect(store().ui).toMatchObject({ cutoutEditorOpen: true, cutoutTarget: 'bin' });
+    expect(requested()).toEqual({ ids: ['b', 'c'], context: ['set'] });
+  });
+
+  it('is selected in an editor that is open already', () => {
+    openBoard('solid');
+    show();
+    select('wall:front');
+    expect(requested()).toBeNull();
+    select('cutout:a');
+    expect(requested()).toEqual({ ids: ['a'], context: [] });
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    expect(jump).not.toHaveBeenCalled();
+  });
+
+  it('is let go of when the editor turns to another one, but not when it closes', () => {
+    const onBoard = (...ids: string[]) =>
+      act(() => useCutoutSelection.getState().setSelectedIds(new Set(ids)));
+    openBoard('solid');
+    show();
+    onBoard('b');
+    select('cutout:a');
+    onBoard('a');
+    onBoard('a', 'b');
+    expect(store().ui.selectedPartKey).toBe('cutout:a');
+    onBoard('b');
+    expect(store().ui.selectedPartKey).toBeNull();
+
+    select('cutout:a');
+    onBoard('a');
+    act(() => {
+      store().setCutoutEditorOpen(false);
+      useCutoutSelection.getState().setSelectedIds(new Set());
+    });
+    expect(store().ui.selectedPartKey).toBe('cutout:a');
+  });
+
+  it('leads to its place in the list where there is no room for the editor', () => {
+    screenSize.isDesktop = false;
+    show();
+    select('cutout:a');
+    expect(jump).toHaveBeenLastCalledWith('bd-interior', 'bd-cutout-a', expect.anything());
+    press('Edit');
+    expect(jump).toHaveBeenLastCalledWith('bd-interior', 'bd-cutout-a');
+    expect(store().ui.cutoutEditorOpen).toBe(false);
+  });
+
+  it('goes with Remove, but not while the board of the lid takes the edits', async () => {
+    show();
+    select('cutout:a');
+    act(() => store().setCutoutEditorOpen(true, 'lid'));
+    expect(button('Remove')).toBeNull();
+    act(() => store().setCutoutEditorOpen(false));
+    press('Remove');
+    expect(store().params.cutouts.map(({ id }) => id)).toEqual(['b', 'c']);
+    const [toast] = useToastStore.getState().toasts;
+    expect(toast.message).toBe('Removed: Rectangle 20×10');
+    await act(async () => toast.action?.onClick());
+    expect(store().params.cutouts).toHaveLength(3);
+  });
+});
 
 describe('Remove', () => {
   it('takes the part away, lets go of it and offers a way back', async () => {
