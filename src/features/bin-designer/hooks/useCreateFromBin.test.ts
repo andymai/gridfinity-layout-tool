@@ -454,6 +454,23 @@ describe('useCreateFromBin', () => {
     });
   });
 
+  it('ends an undo step that the previous design left open', async () => {
+    useDesignerStore.getState().startTransaction();
+    setUrlParams({
+      createFrom: 'bin',
+      linkBin: 'bin-123',
+      name: 'Fresh Bin',
+      width: '2',
+      depth: '3',
+      height: '4',
+    });
+    renderHook(() => useCreateFromBin());
+    await waitFor(() => expect(useDesignerStore.getState().params.width).toBe(2));
+
+    useDesignerStore.getState().setParam('width', 4);
+    expect(useDesignerStore.getState().history.past).toHaveLength(1);
+  });
+
   it('keeps a name with percent signs and other URL characters as written', async () => {
     setUrlParams({
       createFrom: 'bin',

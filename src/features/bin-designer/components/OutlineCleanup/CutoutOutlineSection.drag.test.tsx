@@ -47,12 +47,11 @@ const CUTOUT: Cutout = {
 };
 
 describe('CutoutOutlineSection drag', () => {
+  const { updateCutout } = useDesignerStore.getState();
   beforeEach(() => resetAllStores());
 
-  // Only the first change inside a transaction bumps the epoch, so a drag of
-  // several steps would leave the model at its first value.
   it('regenerates the model for a drag of several steps, as one undo step', () => {
-    render(<CutoutOutlineSection cutout={CUTOUT} onUpdate={vi.fn()} />);
+    render(<CutoutOutlineSection cutout={CUTOUT} onUpdate={updateCutout} />);
     const before = useDesignerStore.getState();
     const epoch = before.generation.epoch;
     const past = before.history.past.length;
@@ -68,7 +67,7 @@ describe('CutoutOutlineSection drag', () => {
   });
 
   it('leaves a single step to the transaction’s own regeneration', () => {
-    render(<CutoutOutlineSection cutout={CUTOUT} onUpdate={vi.fn()} />);
+    render(<CutoutOutlineSection cutout={CUTOUT} onUpdate={updateCutout} />);
     const epoch = useDesignerStore.getState().generation.epoch;
     act(() => controls.change?.({ ...NO_CLEANUP, curves: true }, true));
     expect(useDesignerStore.getState().generation.epoch).toBe(epoch + 1);
