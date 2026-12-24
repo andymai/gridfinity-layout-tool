@@ -4,6 +4,7 @@
  * are not.
  */
 
+import { useSettingsStore } from '@/core/store/settings';
 import { trackEvent } from './trackEvent';
 
 export type EditorSurface = 'designer' | 'baseplate';
@@ -24,10 +25,14 @@ export type SizeField = 'width' | 'depth' | 'height' | 'extra_wall_height' | 'pa
 
 export type SizeInput = 'typed' | 'stepped';
 
+/** `trackEvent` checks this when it sends, which can be after the setting has changed. */
+const mayRecord = (): boolean => useSettingsStore.getState().settings.analyticsEnabled;
+
 const usedTools = new Set<string>();
 
 /** Sent once per page load for each tool: the question is who uses it, not how often. */
 export function trackViewToolUsed(surface: EditorSurface, tool: ViewTool): void {
+  if (!mayRecord()) return;
   const key = `${surface}:${tool}`;
   if (usedTools.has(key)) return;
   usedTools.add(key);
@@ -45,12 +50,18 @@ interface SizeRun {
 
 let run: SizeRun | null = null;
 
-function sendRun(): void {
-  if (!run) return;
-  const { surface, fields, counts, timer } = run;
+function takeRun(): SizeRun | null {
+  const taken = run;
   run = null;
-  clearTimeout(timer);
+  if (taken) clearTimeout(taken.timer);
   document.removeEventListener('visibilitychange', sendRunWhenHidden);
+  return taken;
+}
+
+function sendRun(): void {
+  const taken = takeRun();
+  if (!taken) return;
+  const { surface, fields, counts } = taken;
   trackEvent('size_edited', { surface, fields: [...fields].sort().join(','), ...counts });
 }
 
@@ -60,6 +71,10 @@ function sendRunWhenHidden(): void {
 
 /** Sums a run of edits into one event, because every click on a stepper is an edit. */
 export function trackSizeEdit(surface: EditorSurface, field: SizeField, input: SizeInput): void {
+  if (!mayRecord()) {
+    takeRun();
+    return;
+  }
   if (run && run.surface !== surface) sendRun();
   if (run) {
     clearTimeout(run.timer);

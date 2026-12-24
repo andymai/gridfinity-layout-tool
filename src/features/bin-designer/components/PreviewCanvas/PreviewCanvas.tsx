@@ -274,10 +274,12 @@ function BinPreviewCanvas({
     activePreset,
     lidOffsetMm,
     setLidOffsetMm,
+    separateLid,
     feetOffsetMm,
-    setFeetOffsetMm,
+    separateFeet,
     restOffsetMm,
     setRestOffsetMm,
+    separateRest,
     setCameraPreset,
     resetView,
     toggleWireframe,
@@ -754,7 +756,7 @@ function BinPreviewCanvas({
           {showLidSlider && (
             <LidExplodeSlider
               value={lidOffsetMm}
-              onChange={setLidOffsetMm}
+              onChange={separateLid}
               {...(hingeStopDeg !== null
                 ? {
                     max: hingeStopDeg,
@@ -772,7 +774,7 @@ function BinPreviewCanvas({
           {showFeetSlider && (
             <FeetDetachSlider
               value={feetOffsetMm}
-              onChange={setFeetOffsetMm}
+              onChange={separateFeet}
               showsBesideLid={showLidSlider}
             />
           )}
@@ -784,7 +786,7 @@ function BinPreviewCanvas({
           {showRestSlider && (
             <LidExplodeSlider
               value={restOffsetMm}
-              onChange={setRestOffsetMm}
+              onChange={separateRest}
               slot={restSliderSlot}
               labels={{
                 open: t('binDesigner.preview.knifeRestApart'),
