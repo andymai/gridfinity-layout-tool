@@ -603,6 +603,107 @@ describe('mesh imprint generation (occt + manifold)', () => {
   }, 120_000);
 });
 
+describe('mesh imprint of an undercut part', () => {
+  let notched: MeshAsset;
+
+  beforeAll(async () => {
+    const block = module.Manifold.cube([24, 20, 8], false);
+    const notch = module.Manifold.cube([12, 20, 2], false).translate([12, 0, 3]);
+    const part = block.subtract(notch);
+    block.delete();
+    notch.delete();
+    const gm = part.getMesh();
+    part.delete();
+    const soup = new Float32Array(gm.triVerts.length * 3);
+    for (let i = 0; i < gm.triVerts.length; i++) {
+      const v = gm.triVerts[i];
+      soup[i * 3] = gm.vertProperties[v * gm.numProp];
+      soup[i * 3 + 1] = gm.vertProperties[v * gm.numProp + 1];
+      soup[i * 3 + 2] = gm.vertProperties[v * gm.numProp + 2];
+    }
+    const imported = await importMeshFromStl(
+      buildSTLBuffer(soup, new Float32Array(soup.length), 'notched'),
+      'notched.stl',
+      undefined,
+      module
+    );
+    if (!isOk(imported)) throw new Error(`notched import failed: ${imported.error.message}`);
+    notched = imported.value.asset;
+  }, 120_000);
+
+  const notchedBin = (overrides: Partial<Cutout>): BinParams =>
+    solidBinParams(
+      [
+        meshCutout({
+          meshId: 'notched',
+          width: notched.sizeMm.x,
+          depth: notched.sizeMm.y,
+          cutDepth: 8,
+          ...overrides,
+        }),
+      ],
+      { notched }
+    );
+
+  function solidOf(mesh: { vertices: Float32Array; indices: Uint32Array }): Manifold {
+    const m = new module.Mesh({
+      numProp: 3,
+      vertProperties: mesh.vertices,
+      triVerts: mesh.indices,
+    });
+    m.merge();
+    return new module.Manifold(m);
+  }
+
+  it('lies with its notch in its side', () => {
+    expect(notched.sizeMm.x).toBeCloseTo(24, 3);
+    expect(notched.sizeMm.y).toBeCloseTo(20, 3);
+    expect(notched.sizeMm.z).toBeCloseTo(8, 3);
+  });
+
+  it('opens an undercut part from above', async () => {
+    const params = notchedBin({});
+    clearMeshImprintCache();
+    await prepareMeshImprints(params, module);
+    const generate = getGenerateBin();
+    const plain = solidOf(generate(solidBinParams([]), undefined, true));
+    const imprinted = solidOf(generate(params, undefined, true));
+    const removed = plain.volume() - imprinted.volume();
+    const components = imprinted.decompose();
+    const componentCount = components.length;
+    components.forEach((c) => c.delete());
+    plain.delete();
+    imprinted.delete();
+
+    expect(removed).toBeCloseTo(3840, 0);
+    expect(componentCount).toBe(1);
+  }, 120_000);
+
+  it('leaves no ledge in the notch with a clearance', async () => {
+    const params = notchedBin({ clearance: 0.5 });
+    clearMeshImprintCache();
+    await prepareMeshImprints(params, module);
+    const imprinted = solidOf(getGenerateBin()(params, undefined, true));
+
+    const { innerW, innerD, wallHeight } = deriveDimensions(params, true);
+    const floor = SOCKET_HEIGHT + wallHeight - 8;
+    const ox = -innerW / 2 + 10;
+    const oy = -innerD / 2 + 10;
+    const probe = module.Manifold.cube([10, 18, 7.8], false).translate([
+      ox + 13,
+      oy + 1,
+      floor + 0.1,
+    ]);
+    const left = imprinted.intersect(probe);
+    const material = left.volume();
+    left.delete();
+    probe.delete();
+    imprinted.delete();
+
+    expect(material).toBeLessThan(0.01);
+  }, 120_000);
+});
+
 describe('mesh imprint clearance and chamfer on curved tools', () => {
   interface Box2 {
     minX: number;
