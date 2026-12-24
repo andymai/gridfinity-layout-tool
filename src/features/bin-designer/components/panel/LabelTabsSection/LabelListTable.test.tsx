@@ -7,8 +7,8 @@ import {
   useLabelListPreviewStore,
 } from '@/features/bin-designer/store/labelListPreview';
 import { resetAllStores } from '@/test/testUtils';
-import { LabelListTable } from './LabelListTable';
-import { LabelListFold } from './LabelListFold';
+import { LabelListTable } from '@/features/bin-designer/components/panel/LabelTabsSection/LabelListTable';
+import { LabelListFold } from '@/features/bin-designer/components/panel/LabelTabsSection/LabelListFold';
 
 function cell(line: number, n: number): HTMLInputElement {
   return screen.getByLabelText(`Line ${line}, label ${n}`);

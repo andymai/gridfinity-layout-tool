@@ -3,7 +3,7 @@ import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { setLabelListPreviewLine } from '@/features/bin-designer/store/labelListPreview';
-import { LabelListTable } from './LabelListTable';
+import { LabelListTable } from '@/features/bin-designer/components/panel/LabelTabsSection/LabelListTable';
 
 export function LabelListFold() {
   const t = useTranslation();

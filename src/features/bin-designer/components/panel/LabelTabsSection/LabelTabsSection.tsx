@@ -23,7 +23,7 @@ import {
 import type { LabelSocketStyle } from '@/shared/constants/labelPlates';
 import { FieldLabel, LabelInfo, OptionNotes } from '../shared';
 import { LabelTextList } from './LabelTextList';
-import { LabelListFold } from './LabelListFold';
+import { LabelListFold } from '@/features/bin-designer/components/panel/LabelTabsSection/LabelListFold';
 import { LabelSectionWarnings } from './LabelSectionWarnings';
 import { LabelColorControls } from './LabelColorControls';
 import { LabelPlatesControls } from './LabelPlatesControls';
