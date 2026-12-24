@@ -294,9 +294,11 @@ function BinPreviewCanvas({
   const modelRef = useRef<Group>(null);
   const { gridUnitMm, gridUnitMmY, heightUnitMm } = params;
   const shownBox = useCallback(() => {
-    const body = binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
+    const body = envelope
+      ? null
+      : binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
     return modelRef.current ? shownFramingBox(modelRef.current, body) : undefined;
-  }, [width, depth, height, gridUnitMm, gridUnitMmY, heightUnitMm]);
+  }, [envelope, width, depth, height, gridUnitMm, gridUnitMmY, heightUnitMm]);
 
   const {
     initialView,

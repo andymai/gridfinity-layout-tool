@@ -33,10 +33,13 @@ export function binFramingBox(
   return { min: [-halfW, -halfD, 0], max: [halfW, halfD, height * heightUnitMm] };
 }
 
-/** All that is on screen, and `body` too: a bin shows at its old size until the new one is built. */
-export function shownFramingBox(model: Object3D, { min, max }: FramingBox): Box3 {
-  const box = new Box3(new Vector3(...min), new Vector3(...max));
-  return box.union(boxAround(shownModel(model).solids));
+/**
+ * All that is on screen, and `body` too: a bin shows at its old size until the new one is
+ * built. Null for another kind of item, whose height the bin's params do not have.
+ */
+export function shownFramingBox(model: Object3D, body: FramingBox | null): Box3 {
+  const shown = boxAround(shownModel(model).solids);
+  return body ? shown.union(new Box3(new Vector3(...body.min), new Vector3(...body.max))) : shown;
 }
 
 function lidLocalCorners(params: BinParams): Point[] {
