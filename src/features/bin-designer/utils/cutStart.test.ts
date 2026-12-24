@@ -77,6 +77,22 @@ describe('cutStart', () => {
     ).toBe(21);
   });
 
+  it('keeps clear of a divider that an overhang moves onto a foot', () => {
+    const overhang = { left: 0, right: 42, front: 0, back: 0 };
+    expect(cutStart({ ...bin({ width: 2, cols: 2 }), overhang }).x).toBe(21);
+    expect(cutStart({ ...bin({ width: 2, cols: 2 }), overhang: { ...overhang, left: 42 } }).x).toBe(
+      63
+    );
+  });
+
+  it('keeps clear of a divider that leans with a slanted bin', () => {
+    const slanted = (angleDeg: number, side: 'left' | 'right') =>
+      cutStart({ ...bin({ width: 3, cols: 3 }), height: 9, slant: { angleDeg, side } }).x;
+    expect(slanted(10, 'right')).toBe(63);
+    expect(slanted(30, 'right')).toBe(21);
+    expect(slanted(30, 'left')).toBe(105);
+  });
+
   it('goes through the foot where merged compartments leave no divider', () => {
     expect(cutStart(bin({ width: 1, cols: 2, cells: [0, 0] })).x).toBe(21);
   });

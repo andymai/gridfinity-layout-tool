@@ -30,7 +30,7 @@ import {
 } from './thumbnail';
 import type { BinFramingDimensions } from './thumbnail';
 import { useSettingsStore } from '@/core/store';
-import { BESIDE_MODEL, VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
+import { BESIDE_MODEL, VIEW_AID, markModelCut } from '@/shared/components/preview/cutView/viewAids';
 import { isPreviewCaptureThemeOnly } from '@/shared/components/preview/usePreviewColors';
 
 describe('thumbnail', () => {
@@ -328,6 +328,7 @@ describe('captures on a custom preview background', () => {
         seen.push(renderer.localClippingEnabled || aid.visible ? 'cut' : 'whole')
       ),
     } as unknown as WebGLRenderer;
+    markModelCut(renderer, true);
     setPreviewContext(renderer, scene, new PerspectiveCamera(45));
 
     captureThumbnail();
@@ -338,6 +339,28 @@ describe('captures on a custom preview background', () => {
     expect(seen.splice(0)).toEqual(['whole', 'picture', 'cut']);
     await captureCommunityThumbnails(DIMS);
     expect(seen).toEqual(['whole', 'cut', 'whole', 'cut', 'whole', 'cut']);
+  });
+
+  it('keeps a picture when the view cannot be drawn again after it', () => {
+    const renderer = {
+      localClippingEnabled: true,
+      render: vi
+        .fn()
+        .mockImplementationOnce(() => {})
+        .mockImplementation(() => {
+          throw new Error('context lost');
+        }),
+    } as unknown as WebGLRenderer;
+    markModelCut(renderer, true);
+    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
+    expect(drawCurrentView(() => 'picture')).toBe('picture');
+  });
+
+  it('draws once for a view that clips something else and has no cut', () => {
+    const renderer = { localClippingEnabled: true, render: vi.fn() } as unknown as WebGLRenderer;
+    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
+    drawCurrentView(() => 'picture');
+    expect(renderer.render).not.toHaveBeenCalled();
   });
 
   it('shows in each picture what it would show without the cut', () => {
@@ -354,6 +377,7 @@ describe('captures on a custom preview background', () => {
       localClippingEnabled: true,
       render: vi.fn(() => seen.push([pieces.visible, plateRow.visible])),
     } as unknown as WebGLRenderer;
+    markModelCut(renderer, true);
     setPreviewContext(renderer, scene, new PerspectiveCamera(45));
 
     drawCurrentView(() => null);

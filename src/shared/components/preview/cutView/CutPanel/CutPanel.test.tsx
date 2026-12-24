@@ -64,6 +64,14 @@ it('centers a cut that is not in the middle', () => {
   expect(screen.getByRole('button', { name: 'Center' })).toBeDisabled();
 });
 
+it('leaves Escape to the panel of a canvas on top of it', () => {
+  render(<CutPanel cut={resolved()} {...handlers} isOnTop={() => false} />);
+  const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+  document.body.dispatchEvent(event);
+  expect(handlers.onDone).not.toHaveBeenCalled();
+  expect(event.defaultPrevented).toBe(false);
+});
+
 it('closes on Escape, but not on the Escape that leaves a number field', () => {
   show(resolved(), true);
   fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Position' }), { key: 'Escape' });

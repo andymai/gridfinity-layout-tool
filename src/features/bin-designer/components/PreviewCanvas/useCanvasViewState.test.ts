@@ -5,6 +5,7 @@ import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import {
   canvasView,
   copyPreviewViewToLive,
+  isCanvasOnTop,
   visibleCanvasView,
   type CanvasRole,
 } from './canvasViews';
@@ -143,7 +144,10 @@ describe('canvas view handoff', () => {
     unmounts.push(live.unmount);
     expect(visibleCanvasView()).toBe(canvasView('live'));
 
+    expect(isCanvasOnTop('live')).toBe(true);
+
     const preview = renderView('preview', 100, controlsFor(new PerspectiveCamera()));
+    expect([isCanvasOnTop('live'), isCanvasOnTop('preview')]).toEqual([false, true]);
     act(() => visibleCanvasView()?.commands.toggleXray());
     expect(preview.result.current.xray).toBe(true);
     expect(live.result.current.xray).toBe(false);
