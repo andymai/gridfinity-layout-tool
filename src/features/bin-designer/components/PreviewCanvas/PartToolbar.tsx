@@ -95,7 +95,11 @@ export function PartToolbar({
     }
     const waiting = new AbortController();
     const { controlId, target } = partControl(selected, now, panelView(!isDesktop));
-    jumpToDesignerControl(controlId, target, { focus: false, signal: waiting.signal });
+    jumpToDesignerControl(controlId, target, {
+      focus: false,
+      opensPanel: false,
+      signal: waiting.signal,
+    });
     return () => waiting.abort();
   }, [selectedKey, inWorkspace, onBoard, isDesktop, getDisplayed]);
 

@@ -24,14 +24,15 @@ export function useToolPanelFit(): ToolPanelFit {
   );
 
   // Each control that Help points at in these tools is in the left panel, so
-  // a panel behind its rail shows for the jump. One that leaves the keyboard
-  // where it is only follows along, such as when a part is selected.
+  // a panel behind its rail shows for the jump.
   const behindRail = yielded && !shown;
   useEffect(() => {
     if (!behindRail) return;
     const onJump = (e: Event): void => {
       const { detail } = e as CustomEvent<HelpJumpEventDetail | null>;
-      if (detail?.focus !== false) onToggle();
+      // Whoever sends the jump may have opened the panel a moment ago.
+      const isOpen = useViewStore.getState().leftPanelPeek;
+      if (detail?.opensPanel !== false && !isOpen) onToggle();
     };
     window.addEventListener(HELP_JUMP_ANY_EVENT, onJump);
     return () => window.removeEventListener(HELP_JUMP_ANY_EVENT, onJump);
