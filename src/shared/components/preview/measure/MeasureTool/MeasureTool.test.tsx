@@ -102,7 +102,8 @@ function seedMesh(creases: readonly number[] = []): void {
 
 function pointer(type: string, x: number, y: number, init: PointerEventInit = {}): void {
   const event = new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, ...init });
-  Object.defineProperty(event, 'pointerId', { value: 1 });
+  Object.defineProperty(event, 'pointerId', { value: init.pointerId ?? 1 });
+  Object.defineProperty(event, 'isPrimary', { value: init.isPrimary ?? true });
   Object.defineProperty(event, 'pointerType', { value: init.pointerType ?? 'mouse' });
   act(() => {
     if (type === 'pointerup') window.dispatchEvent(event);
@@ -175,6 +176,25 @@ describe('MeasureTool', () => {
     pointer('pointerup', 406, 304, { pointerType: 'touch' });
 
     expect(measure().points).toHaveLength(1);
+  });
+
+  it('takes no pick from a pinch, whichever finger is the last to lift', () => {
+    seedMesh();
+    store.actions.setActive(true);
+    render(<Tool modelRef={modelRef} />);
+    const first = { pointerType: 'touch' };
+    const second = { pointerType: 'touch', pointerId: 2, isPrimary: false };
+
+    pointer('pointerdown', 400, 300, first);
+    pointer('pointerdown', 402, 302, second);
+    pointer('pointerup', 402, 302, second);
+    pointer('pointerup', 400, 300, first);
+    pointer('pointerdown', 400, 300, first);
+    pointer('pointerdown', 402, 302, second);
+    pointer('pointerup', 400, 300, first);
+    pointer('pointerup', 402, 302, second);
+
+    expect(measure().points).toHaveLength(0);
   });
 
   it('ignores picks entirely while the tool is off', () => {
