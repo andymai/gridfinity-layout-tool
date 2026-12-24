@@ -125,14 +125,22 @@ export function deferredPreviewSource(
   if (params.ecoPlate === true || (params.magnetHoles && params.magnetPopOutHoles === true)) {
     return 'manifold';
   }
-  const hasOpenCells =
-    params.magnetHoles && params.lightweight !== false && params.solidFloor !== true;
-  return hasOpenCells && tiling.margins.length === 0 ? 'manifold-if-ready' : 'direct';
+  return hasOpenCells(params) && tiling.margins.length === 0 ? 'manifold-if-ready' : 'direct';
+}
+
+/** Whether the floor under the pockets is open between the magnets. */
+function hasOpenCells(params: ResolvedBaseplateParams): boolean {
+  return params.magnetHoles && params.lightweight !== false && params.solidFloor !== true;
 }
 
 /** Whether the procedural preview can show this plate without omitting geometry. */
 export function canUseDirectMeshPreview(params: ResolvedBaseplateParams): boolean {
   return params.outline === undefined && !(params.magnetHoles && params.magnetPopOutHoles === true);
+}
+
+/** Whether the procedural mesh has as much material as the plate, down to its underside. */
+export function directMeshWeighsRight(params: ResolvedBaseplateParams): boolean {
+  return canUseDirectMeshPreview(params) && params.ecoPlate !== true && !hasOpenCells(params);
 }
 
 /**

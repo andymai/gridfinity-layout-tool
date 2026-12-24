@@ -7,7 +7,9 @@ import {
   type ClosedMesh,
   type PrintJob,
 } from '@/shared/printSettings/meshPrintVolume';
+import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import { directMeshWeighsRight } from '../../utils/previewComplexity';
 import type { StackPreviewTower } from '../../utils/stackPreview';
 
 interface MaybeMesh {
@@ -21,28 +23,45 @@ const isBuilt = (mesh: MaybeMesh | null): mesh is MaybeMesh & ClosedMesh =>
 const towerJob = ({ mesh, copies, layers }: StackPreviewTower): PrintJob =>
   layers ? layers.map((layer) => ({ mesh: layer.mesh, copies: 1 })) : [{ mesh, copies }];
 
-/** The towers are for a stack. Otherwise each piece prints by itself, and all rails together. */
-export function PlateEstimateLine({ towers }: { readonly towers?: readonly StackPreviewTower[] }) {
-  const { mesh, pieceMeshes, marginMeshes, isSplit } = useBaseplatePageStore(
-    useShallow((s) => ({
-      mesh: s.generation.mesh,
-      pieceMeshes: s.pieceMeshes,
-      marginMeshes: s.marginMeshes,
-      isSplit: s.tiling?.isSplit ?? false,
-    }))
-  );
+interface PlateEstimateLineProps {
+  readonly params: ResolvedBaseplateParams;
+  /** Of a stack print, where the rails print apart, once for each copy of the plate. */
+  readonly stack?: { readonly towers: readonly StackPreviewTower[]; readonly copies: number };
+}
+
+/** Each tower or piece prints by itself, and all rails together. */
+export function PlateEstimateLine({ params, stack }: PlateEstimateLineProps) {
+  const { mesh, pieceMeshes, marginMeshes, isSplit, splitExport, showsStandIn } =
+    useBaseplatePageStore(
+      useShallow((s) => ({
+        mesh: s.generation.mesh,
+        pieceMeshes: s.pieceMeshes,
+        marginMeshes: s.marginMeshes,
+        isSplit: s.tiling?.isSplit ?? false,
+        splitExport: s.splitExport,
+        showsStandIn: s.showsStandIn,
+      }))
+    );
   const printSettings = useSettingsStore((s) => s.settings.printSettings);
+  const { towers, copies = 1 } = stack ?? {};
   const estimate = useMemo(() => {
-    const once = (meshes: readonly (MaybeMesh | null)[]): PrintJob =>
-      meshes.filter(isBuilt).map((built) => ({ mesh: built, copies: 1 }));
+    const job = (meshes: readonly (MaybeMesh | null)[], times = 1): PrintJob =>
+      meshes.filter(isBuilt).map((built) => ({ mesh: built, copies: times }));
+    const pieces = pieceMeshes.map((piece) => piece.mesh);
     const plates = towers
       ? towers.map(towerJob)
-      : (isSplit ? pieceMeshes.map((piece) => piece.mesh) : [mesh]).map((plate) => once([plate]));
-    const jobs = [...plates, once(marginMeshes.map((rail) => rail.mesh))];
+      : (isSplit ? (splitExport ? pieces.map((piece) => [piece]) : [pieces]) : [[mesh]]).map(
+          (print) => job(print)
+        );
+    const rails = job(
+      marginMeshes.map((rail) => rail.mesh),
+      copies
+    );
     return estimatePrintJobs(
-      jobs.filter((job) => job.length > 0),
+      [...plates, rails].filter((print) => print.length > 0),
       printSettings
     );
-  }, [towers, isSplit, pieceMeshes, mesh, marginMeshes, printSettings]);
+  }, [towers, copies, isSplit, splitExport, pieceMeshes, mesh, marginMeshes, printSettings]);
+  if (showsStandIn && !directMeshWeighsRight(params)) return null;
   return estimate.gramsFilament > 0 && <EstimateLine estimate={estimate} />;
 }

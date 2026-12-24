@@ -23,6 +23,7 @@ import { FootprintGrid } from '@/shared/components/preview/FootprintGrid';
 import { BinAxisLabels } from '@/shared/components/preview/BinAxisLabels';
 import { GradientBackground } from '@/shared/components/preview/GradientBackground';
 import type { DrawerOutline } from '@/core/types';
+import { STACK_PRINT_DEFAULT_COPIES } from '@/core/types';
 import { useLayoutStore } from '@/core/store/layout';
 import {
   isPreviewShowing,
@@ -685,7 +686,17 @@ function BaseplatePreviewView({
                       <>
                         {buildStatus}
                         {!bottomTaken && (!stackEnabled || stackField) && (
-                          <PlateEstimateLine towers={stackField?.prints} />
+                          <PlateEstimateLine
+                            params={plateParams}
+                            {...(stackField
+                              ? {
+                                  stack: {
+                                    towers: stackField.prints,
+                                    copies: stackPrint?.copies ?? STACK_PRINT_DEFAULT_COPIES,
+                                  },
+                                }
+                              : {})}
+                          />
                         )}
                       </>
                     }
