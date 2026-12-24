@@ -26,9 +26,10 @@ export function useLabelsFit(key: string): readonly [RefCallback<HTMLElement>, b
   useLayoutEffect(() => {
     const room = bar?.closest<HTMLElement>(`[${BAR_ROOM}]`);
     if (!bar || !room || typeof ResizeObserver === 'undefined') return;
+    const neighbors = [...room.querySelectorAll<HTMLElement>(`[${BAR_NEIGHBOR}]`)];
     const fit = (): void => {
       const now = latest.current;
-      const taken = [...room.querySelectorAll<HTMLElement>(`[${BAR_NEIGHBOR}]`)]
+      const taken = neighbors
         .filter((el) => el.offsetWidth > 0)
         .reduce((sum, el) => sum + el.offsetWidth + GAP_PX, 0);
       const free = room.clientWidth - taken;
@@ -37,8 +38,7 @@ export function useLabelsFit(key: string): readonly [RefCallback<HTMLElement>, b
     };
     fit();
     const sizes = new ResizeObserver(fit);
-    sizes.observe(room);
-    sizes.observe(bar);
+    for (const el of [room, bar, ...neighbors]) sizes.observe(el);
     return () => sizes.disconnect();
   }, [bar, key]);
 
