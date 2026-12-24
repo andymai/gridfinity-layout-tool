@@ -38,6 +38,7 @@ import { PlateBuildStatus } from './PlateBuildStatus';
 import { PlatePartBar } from './PlatePartBar';
 import { PlatePartNameTag } from './PlatePartNameTag';
 import { PlatePartPicker } from './PlatePartPicker';
+import { PlateEstimateLine } from './PlateEstimateLine';
 import { PlateToolBar } from './PlateToolBar';
 import { PlateViewBar } from './PlateViewBar';
 import { ConnectorKeyMeshes } from './ConnectorKeyMeshes';
@@ -427,6 +428,7 @@ function BaseplatePreviewView({
     />
   );
   const cornerButton = showViewCube && showScene;
+  const bottomTaken = isMobile && cutPanelShown;
 
   const nameTagRef = useRef<NameTagHandle>(null);
   const moveNameTag = useCallback((x: number, y: number) => nameTagRef.current?.moveTo(x, y), []);
@@ -678,8 +680,15 @@ function BaseplatePreviewView({
                       : {})}
                   />
                   <PreviewBottom
-                    taken={isMobile && cutPanelShown}
-                    status={buildStatus}
+                    taken={bottomTaken}
+                    status={
+                      <>
+                        {buildStatus}
+                        {!bottomTaken && (!stackEnabled || stackField) && (
+                          <PlateEstimateLine towers={stackField?.prints} />
+                        )}
+                      </>
+                    }
                     notice={<MissingDetailNotice />}
                     tools={
                       !(onePanel && cutPanelShown) && (
