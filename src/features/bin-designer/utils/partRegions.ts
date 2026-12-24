@@ -38,6 +38,7 @@ import {
   resolveCutoutDrop,
   wallCutterDepthMm,
 } from '@/shared/utils/wallCutoutPosition';
+import { activePullTab } from '@/shared/utils/pullTabPlan';
 import type { BinSide, Place, Rect, Storey } from './partGround';
 import {
   above,
@@ -143,7 +144,7 @@ export function binParts(params: BinParams): readonly BinPart[] {
   };
   const radius = GRIDFINITY_SPEC.BOX_CORNER_RADIUS - params.wallThickness;
   const masked = isPartialMask(cellMask);
-  const pulled = params.pullTab?.enabled === true;
+  const pulled = activePullTab(params) !== null;
   const storeys = storeysOf(params, rect);
   const interior = compartmentInterior(params);
   const hollow = !hasSolidBody(params);

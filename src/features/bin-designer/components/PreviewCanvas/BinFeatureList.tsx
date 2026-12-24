@@ -18,6 +18,7 @@ import { offerUndo } from '@/features/bin-designer/utils/offerUndo';
 import { listedPartName } from '@/features/bin-designer/utils/partName';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { useTranslation } from '@/i18n';
+import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 
 interface BinFeatureListProps {
   /** Off while the bin shows in pieces, which can't light up a part. */
@@ -52,7 +53,11 @@ export function BinFeatureList({ lightsParts, onEndTool, onLeave }: BinFeatureLi
     );
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const variant = useVariantContext(designId);
-  const facts = useMemo(() => ({ nozzleSizeMm, shapeEditorOpen }), [nozzleSizeMm, shapeEditorOpen]);
+  const hasTraySettings = useFeatureFlag('sliding_tray');
+  const facts = useMemo(
+    () => ({ nozzleSizeMm, shapeEditorOpen, hasTraySettings }),
+    [nozzleSizeMm, shapeEditorOpen, hasTraySettings]
+  );
   const { on, off } = useMemo(() => binFeatures(params, t, facts), [params, t, facts]);
   const [openId, setOpenId] = useState(
     () => on.find(({ parts }) => parts.some(({ key }) => key === selectedKey))?.id ?? null

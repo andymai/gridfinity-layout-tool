@@ -230,6 +230,32 @@ export function regridCompartments(
 }
 
 /**
+ * An even grid in place of a lone compartment. Each new one has its floor and
+ * color, and the first has what goes on its one label.
+ */
+export function divideEvenly(
+  compartments: CompartmentConfig,
+  cols: number,
+  rows: number
+): CompartmentConfig {
+  const { cells, backgroundIds, drawnUnitCells, floorRaises } = compartments;
+  const { compartmentColors, compartmentColorScopes } = compartments;
+  const { labelPlateWidths, labelIcons } = compartments;
+  const ids = Array.from({ length: cols * rows }, (_, id) => id);
+  const onAll = <T>(slots: readonly T[]): T[] => ids.map(() => slots[0]);
+  const wasDrawn = cells.length > 1 ? !backgroundIds?.length : Boolean(drawnUnitCells?.length);
+  return {
+    ...regridCompartments(compartments, cols, rows).compartments,
+    ...(labelPlateWidths && { labelPlateWidths }),
+    ...(labelIcons && { labelIcons }),
+    ...(floorRaises && { floorRaises: onAll(floorRaises) }),
+    ...(compartmentColors && { compartmentColors: onAll(compartmentColors) }),
+    ...(compartmentColorScopes && { compartmentColorScopes: onAll(compartmentColorScopes) }),
+    ...(wasDrawn && { drawnUnitCells: ids }),
+  };
+}
+
+/**
  * Reindex the drawn-unit-cell markers through an `oldId → newId` remap,
  * mirroring `remapCompartmentTexts`. An ID that disappeared drops its marker;
  * an ID whose compartment is no longer 1×1 in `newCells` drops it too (a

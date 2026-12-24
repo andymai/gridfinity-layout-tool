@@ -6,6 +6,7 @@ import { isMagnetStyle } from '@/features/bin-designer/types/base';
 import { firstSplit } from '@/features/bin-designer/utils/controlLocks';
 import type { FeatureKey } from '@/shared/constraints';
 import { resolveConstraints } from '@/shared/constraints';
+import { divideEvenly } from '@/shared/utils/compartmentRemap';
 
 /** The span and height of a wall cutout, in percent, until the user sets their own. */
 export const DEFAULT_CUTOUT_SPAN = 70;
@@ -18,9 +19,9 @@ export function turnOnFeature(store: DesignerState, feature: FeatureKey): void {
   store.setParams(finalizeBaseParams(params));
 }
 
-export function turnOnDividers({ params, setCompartmentGrid }: DesignerState): void {
+export function turnOnDividers({ params, setParam }: DesignerState): void {
   const split = firstSplit(params);
-  if (split) setCompartmentGrid(split.cols, split.rows);
+  if (split) setParam('compartments', divideEvenly(params.compartments, split.cols, split.rows));
 }
 
 /** A bin with magnets gets a lid that stacks on them. */
