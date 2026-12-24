@@ -194,6 +194,7 @@ export function useBaseplateGeneration(): void {
         // runs (shouldDeferBrepPreview never defers shaped plates, so BREP
         // always follows).
         if (fullParams.outline !== undefined) {
+          useBaseplatePageStore.setState({ showsStandIn: true });
           setGenerationResult(EMPTY_MESH);
           setPieceMeshes([]);
           return tiling;
@@ -209,6 +210,7 @@ export function useBaseplateGeneration(): void {
         // The procedural mesh refuses pop-out holes, so the first paint of a
         // plate with them shows ordinary blind magnet holes.
         const drawable: ResolvedBaseplateParams = { ...fullParams, magnetPopOutHoles: false };
+        useBaseplatePageStore.setState({ showsStandIn: true });
         if (!tiling.isSplit) {
           const mesh = generateBaseplateDirect(drawable, NO_OP_PROGRESS);
           if (generationEpochRef.current !== epoch) return tiling;
@@ -398,6 +400,7 @@ export function useBaseplateGeneration(): void {
         // padding-free body while they run — mirrors the bin-designer hook's
         // finalize-first ordering.
         finalizedEpochRef.current = epoch;
+        useBaseplatePageStore.setState({ showsStandIn: false });
 
         // Detached margin rails: generate each from the ORIGINAL params (so the
         // rail's over-tile pockets align with the body grid) and place by mm
@@ -643,6 +646,7 @@ export function useBaseplateGeneration(): void {
         const refineFirstPaint = (): void => {
           const current = generationEpochRef.current;
           if (cancelled || current <= finalizedEpochRef.current) return;
+          if (!useBaseplatePageStore.getState().showsStandIn) return;
           const input = storedGenerationInput();
           if (shouldSkipManifoldDraft(input.params)) return;
           if (deferredPreviewSource(input.params) === 'direct') return;

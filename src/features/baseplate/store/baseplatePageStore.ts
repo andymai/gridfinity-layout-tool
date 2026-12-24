@@ -98,6 +98,8 @@ interface BaseplatePageState {
   pieceMeshes: readonly PieceMeshEntry[];
   /** Generated meshes for detached margin rails (empty unless detachMargins) */
   marginMeshes: readonly MarginMeshEntry[];
+  /** The mesh on screen leaves out detail that the draft kernel would draw. */
+  showsStandIn: boolean;
   connectorKeyMesh: ConnectorKeyMesh | null;
   /** View mode for split preview */
   splitViewMode: SplitViewMode;
@@ -199,6 +201,7 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     tiling: null,
     pieceMeshes: [],
     marginMeshes: [],
+    showsStandIn: false,
     connectorKeyMesh: null,
     splitViewMode: 'exploded',
     splitProgress: null,
