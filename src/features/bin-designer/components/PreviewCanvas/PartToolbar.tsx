@@ -151,7 +151,8 @@ export function PartToolbar({
     return () => waiting.abort();
   }, [selectedKey, inWorkspace, onBoard, isDesktop, getDisplayed]);
 
-  if (!part) return null;
+  // The editor beside it has all of its controls, and the bar would cover the next pocket.
+  if (!part || (onBoard && part.kind === 'cutout')) return null;
 
   // While the board of the lid or the raised shapes is open, the store edits cutouts there.
   const elsewhere = part.kind === 'cutout' && board !== 'bin';

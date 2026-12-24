@@ -141,6 +141,7 @@ import type { PartNameTagHandle } from './PartNameTag';
 import { PartNameTag } from './PartNameTag';
 import type { PartToolbarHandle } from './PartToolbar';
 import { PartToolbar } from './PartToolbar';
+import { useLetGoOfPart } from './useLetGoOfPart';
 import type { ScreenRect } from '../../utils/placeBeside';
 import type { ColorZone } from '@/features/bin-designer/types/featureColors';
 import { PipetteIcon } from '@/design-system/Icon';
@@ -597,6 +598,7 @@ function BinPreviewCanvas({
   // not pin the live one.
   const clicksFree = isBinKind && !isPreview && !measureActive && !toolActive && !showSplitPieces;
   const pickingParts = modelEditing && clicksFree && !hideChrome;
+  useLetGoOfPart(pickingParts, isPreview);
   const partSelected = useDisplayedDesigner((s) => s.ui.selectedPartKey !== null);
   const hasParts = useMemo(
     () => modelEditing && binParts(params).length > 0,
