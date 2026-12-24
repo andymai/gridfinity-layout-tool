@@ -117,6 +117,13 @@ function compartmentsBeside(
     : [cells[(boundary - 1) * cols + start], cells[boundary * cols + start]];
 }
 
+/** Whether it is built with dividers between its compartments. */
+export function isDivided(params: BinParams): boolean {
+  return (
+    !hasSolidBody(params) && dividerConstruction(params, compartmentInterior(params)) !== 'none'
+  );
+}
+
 /** In the order in which they win a click. Empty for a slanted bin. */
 export function binParts(params: BinParams): readonly BinPart[] {
   // Its walls lean, so nothing worked out here would be where the mesh is.
@@ -140,7 +147,7 @@ export function binParts(params: BinParams): readonly BinPart[] {
   const storeys = storeysOf(params, rect);
   const interior = compartmentInterior(params);
   const hollow = !hasSolidBody(params);
-  const divided = hollow && dividerConstruction(params, interior) !== 'none';
+  const divided = isDivided(params);
 
   const parts: BinPart[] = [];
   const addTagged = (

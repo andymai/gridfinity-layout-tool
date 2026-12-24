@@ -13,7 +13,7 @@ interface BarMenuProps {
   readonly inUse?: boolean;
   /** On a phone it opens from the bottom, over the settings, so that the model stays in view. */
   readonly asSheet: boolean;
-  readonly children: ReactNode;
+  readonly children: ReactNode | ((close: () => void) => ReactNode);
 }
 
 const FOCUSABLE = ':is(button, input):not([disabled], [tabindex="-1"])';
@@ -39,7 +39,7 @@ export function BarMenu({ form, icon, label, inUse = false, asSheet, children }:
       {open && (
         <Shell label={label} button={button} onClose={close}>
           <h2 className="text-xs font-semibold text-content">{label}</h2>
-          {children}
+          {typeof children === 'function' ? children(close) : children}
         </Shell>
       )}
     </>
@@ -90,7 +90,7 @@ function Card({ label, button, onClose, children }: ShellProps) {
       placement="bottom-end"
       offset={10}
       aria-label={label}
-      className="max-h-[calc(100dvh-1rem)] w-64 overflow-y-auto p-3"
+      className="max-h-[calc(100dvh-7rem)] w-64 overflow-y-auto p-3"
     >
       <Body button={button} onClose={onClose}>
         {children}

@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
 import { SHORTCUTS } from '@/core/constants';
 import { useTranslation } from '@/i18n';
 import {
   IconApart,
   IconCut,
   IconDisplay,
+  IconFeatures,
   IconReset,
   IconViews,
 } from '@/shared/components/preview/previewIcons';
@@ -24,6 +26,11 @@ interface ViewBarProps {
   readonly cut: { readonly on: boolean; readonly panelOpen: boolean; readonly onPress: () => void };
   readonly display: DisplayControl;
   readonly apart: ApartControl;
+  /** What the model has, in a list. */
+  readonly features?: {
+    readonly label: string;
+    readonly list: (close: () => void) => ReactNode;
+  };
   /** Absent while the view is the one that the page opens with. */
   readonly onReset?: () => void;
   readonly isMobile: boolean;
@@ -32,11 +39,20 @@ interface ViewBarProps {
 }
 
 /** What changes how a model looks and never the model: at the top right of a 3D preview. */
-export function ViewBar({ views, cut, display, apart, onReset, isMobile, showKeys }: ViewBarProps) {
+export function ViewBar({
+  views,
+  cut,
+  display,
+  apart,
+  features,
+  onReset,
+  isMobile,
+  showKeys,
+}: ViewBarProps) {
   const t = useTranslation();
   const hasApart = canTakeApart(apart);
   const [bar, labelsFit] = useLabelsFit(
-    [t('previewBar.views'), isMobile, hasApart, onReset !== undefined].join('|')
+    [t('previewBar.views'), isMobile, hasApart, features?.label, onReset !== undefined].join('|')
   );
   const labeled: BarForm = isMobile ? 'stacked' : 'inline';
   const form: BarForm = labelsFit ? labeled : 'icon';
@@ -92,6 +108,14 @@ export function ViewBar({ views, cut, display, apart, onReset, isMobile, showKey
           <BarMenu {...menu} icon={<IconApart />} label={t('previewBar.takeApart')}>
             <ApartMenu apart={apart} />
           </BarMenu>
+        )}
+        {features && (
+          <>
+            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-stroke-subtle" />
+            <BarMenu {...menu} icon={<IconFeatures />} label={features.label}>
+              {features.list}
+            </BarMenu>
+          </>
         )}
       </div>
     </div>

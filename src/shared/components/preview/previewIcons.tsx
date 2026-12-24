@@ -47,6 +47,20 @@ export function IconViews() {
   );
 }
 
+/** The features that a model has. */
+export function IconFeatures() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M6 4h8M6 8h8M6 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 /** Isometric preset — cube corner perspective */
 export function IconIso() {
   return (
