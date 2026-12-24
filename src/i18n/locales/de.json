@@ -5203,6 +5203,7 @@
   "share.banner.discarded": "Geteiltes Layout verworfen",
   "share.banner.noLipDesignName": "{width} × {depth} × {height} Bin, ohne Stapelrand",
   "share.banner.noLipDesignsFailed": "Einige Bins ohne Stapelrand haben ihr Design nicht bekommen. Sie bleiben einfache Bins.",
+  "share.banner.noLipKeptLip": "Einige Bins behalten ihren Stapelrand, weil sie nicht mehr auf der obersten Ebene liegen.",
   "share.banner.saveToMyLayouts": "In meinen Layouts speichern",
   "share.banner.viewingLayout": "\"{name}\" wird angezeigt",
   "share.button.manageShare": "Geteiltes Layout verwalten",

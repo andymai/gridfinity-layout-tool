@@ -5340,6 +5340,7 @@
   "share.banner.discarded": "Sdílené rozvržení zahozeno",
   "share.banner.noLipDesignName": "{width} × {depth} × {height} bin bez lemu",
   "share.banner.noLipDesignsFailed": "Některé biny bez stohovacího lemu nedostaly svůj návrh. Zůstávají jako obyčejné biny.",
+  "share.banner.noLipKeptLip": "Některé biny si ponechávají stohovací lem, protože už nejsou v nejvyšší vrstvě.",
   "share.banner.saveToMyLayouts": "Uložit do Mých rozvržení",
   "share.banner.viewingLayout": "Prohlížíš „{name}“",
   "share.button.manageShare": "Spravovat sdílené rozvržení",

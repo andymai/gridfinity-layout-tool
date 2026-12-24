@@ -5203,6 +5203,7 @@
   "share.banner.discarded": "Delt layout forkastet",
   "share.banner.noLipDesignName": "{width} × {depth} × {height} bin uten stablekant",
   "share.banner.noLipDesignsFailed": "Noen bins uten stablekant fikk ikke designet sitt. De forblir vanlige bins.",
+  "share.banner.noLipKeptLip": "Noen bins beholder stablekanten, fordi de ikke lenger ligger i det øverste laget.",
   "share.banner.saveToMyLayouts": "Lagre til Mine layouts",
   "share.banner.viewingLayout": "Viser \"{name}\"",
   "share.button.manageShare": "Håndter delt layout",

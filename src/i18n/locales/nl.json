@@ -5203,6 +5203,7 @@
   "share.banner.discarded": "Gedeelde layout verwijderd",
   "share.banner.noLipDesignName": "Bak {width} × {depth} × {height}, zonder stapelrand",
   "share.banner.noLipDesignsFailed": "Sommige bakken zonder stapelrand kregen hun ontwerp niet. Ze blijven gewone bakken.",
+  "share.banner.noLipKeptLip": "Sommige bakken houden hun stapelrand, omdat ze niet meer op de bovenste laag staan.",
   "share.banner.saveToMyLayouts": "Opslaan in Mijn Layouts",
   "share.banner.viewingLayout": "\"{name}\" bekijken",
   "share.button.manageShare": "Gedeelde layout beheren",

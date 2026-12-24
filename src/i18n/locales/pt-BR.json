@@ -5203,6 +5203,7 @@
   "share.banner.discarded": "Layout compartilhado descartado",
   "share.banner.noLipDesignName": "Bin {width} × {depth} × {height}, sem borda",
   "share.banner.noLipDesignsFailed": "Alguns bins sem borda de empilhamento não receberam seu design. Eles continuam bins simples.",
+  "share.banner.noLipKeptLip": "Alguns bins mantêm a borda de empilhamento, porque não estão mais na camada superior.",
   "share.banner.saveToMyLayouts": "Salvar em Meus Layouts",
   "share.banner.viewingLayout": "Visualizando \"{name}\"",
   "share.button.manageShare": "Gerenciar layout compartilhado",

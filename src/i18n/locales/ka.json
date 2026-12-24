@@ -805,6 +805,7 @@
   "share.banner.discarded": "გაზიარებული განლაგება გაუქმდა",
   "share.banner.noLipDesignName": "{width} × {depth} × {height} ყუთი, რგოლის გარეშე",
   "share.banner.noLipDesignsFailed": "დასაწყობი რგოლის გარეშე ზოგიერთმა ყუთმა თავისი დიზაინი ვერ მიიღო. ისინი ჩვეულებრივ ყუთებად რჩება.",
+  "share.banner.noLipKeptLip": "ზოგიერთი ყუთი ინარჩუნებს დასაწყობ რგოლს, რადგან ის აღარ არის ზედა ფენაზე.",
   "share.banner.discardTitle": "გავაუქმოთ გაზიარებული განლაგება?",
   "share.banner.discardMessage": "თქვენ მიერ შეტანილი ყველა ცვლილება დაიკარგება. დაბრუნდებით წინა განლაგებაზე.",
   "share.banner.discardConfirm": "გაუქმება",

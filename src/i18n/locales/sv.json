@@ -5203,6 +5203,7 @@
   "share.banner.discarded": "Delad layout slängd",
   "share.banner.noLipDesignName": "{width} × {depth} × {height} bin utan staplingskant",
   "share.banner.noLipDesignsFailed": "Några bins utan staplingskant fick inte sin design. De förblir vanliga bins.",
+  "share.banner.noLipKeptLip": "Några bins behåller sin staplingskant, eftersom de inte längre ligger i det översta lagret.",
   "share.banner.saveToMyLayouts": "Spara till Mina layouter",
   "share.banner.viewingLayout": "Visar \"{name}\"",
   "share.button.manageShare": "Hantera delad layout",

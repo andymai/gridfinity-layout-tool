@@ -6,12 +6,13 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
+import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { err, isOk, ok, storageQuotaExceeded } from '@/core/result';
 import { readLayout } from '@/core/storage';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import type { DesignStorePort, SaveDesignInput } from '@/core/storage/designStorePort';
-import { binId, designId, gridUnits, heightUnits } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { listNoDesignSummaries, prepareBinParamsAsIs } from '@/test/mocks/designStorePort';
@@ -162,6 +163,66 @@ describe('SharedLayoutBanner, a plan with no stacking lip', () => {
     );
     await waitFor(() => expect(useSharedPreviewStore.getState().sharedPreview).toBeNull());
     expect(saveDesign).not.toHaveBeenCalled();
+  });
+
+  it('keeps the plan from being discarded while its designs are being made', async () => {
+    let finish: () => void = () => undefined;
+    saveDesign.mockImplementation(
+      (input) =>
+        new Promise((resolve) => {
+          finish = () => resolve(savesAll(input));
+        })
+    );
+    openPlan();
+    fireEvent.click(screen.getByRole('button', { name: en['share.banner.saveToMyLayouts'] }));
+    await waitFor(() => expect(saveDesign).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: en['share.banner.discardConfirm'] })).toBeDisabled();
+    expect(screen.getByRole('button', { name: en['share.banner.saveToMyLayouts'] })).toBeDisabled();
+    finish();
+    await waitFor(() => expect(saveDesign).toHaveBeenCalledTimes(2));
+    finish();
+    await waitFor(() => expect(useSharedPreviewStore.getState().sharedPreview).toBeNull());
+  });
+
+  it('makes no design when the plan is discarded before the save takes its turn', async () => {
+    saveDesign.mockImplementation(savesAll);
+    openPlan();
+    const { entries } = useLibraryStore.getState().library;
+    let release: () => void = () => undefined;
+    const held = queueLibraryWrite(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        })
+    );
+    fireEvent.click(screen.getByRole('button', { name: en['share.banner.saveToMyLayouts'] }));
+    await Promise.resolve();
+    useSharedPreviewStore.getState().clearSharedLayoutPreview();
+    release();
+    await held;
+    await queueLibraryWrite(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(saveDesign).not.toHaveBeenCalled();
+    expect(useLibraryStore.getState().library.entries).toEqual(entries);
+  });
+
+  it('says which bins keep their lip because they are no longer on the top layer', async () => {
+    saveDesign.mockImplementation(savesAll);
+    const layout = openPlan();
+    const upper = layerId('upper');
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        layers: [...layout.layers, { id: upper, name: 'Upper', height: heightUnits(3) }],
+        bins: [...layout.bins, bin('lid', 0, 1, { layerId: upper })],
+      },
+    });
+    const stored = await save();
+    expect(saveDesign).not.toHaveBeenCalled();
+    expect(linksOf(stored)['spatula-1']).toBeUndefined();
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain(
+      en['share.banner.noLipKeptLip']
+    );
   });
 
   it('saves the layout with plain bins where a design does not save, and says so', async () => {

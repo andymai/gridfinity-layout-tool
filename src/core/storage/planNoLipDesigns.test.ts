@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ok } from '@/core/result';
-import { binId, designId, gridUnits } from '@/core/types';
+import { STAGING_ID } from '@/core/constants';
+import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { listNoDesignSummaries, prepareBinParamsAsIs } from '@/test/mocks/designStorePort';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
@@ -45,5 +46,41 @@ describe('linkNoLipDesigns', () => {
     expect(saveDesign).toHaveBeenCalledOnce();
     expect(result.failed).toBe(0);
     expect(result.layout.bins.map((bin) => bin.linkedDesignId)).toEqual(['made', undefined]);
+  });
+
+  it('keeps the lip on a bin that is no longer on the top layer', async () => {
+    const saveDesign = vi.fn<DesignStorePort['saveDesign']>(async (input) =>
+      ok({ id: designId('made'), name: input.name, updatedAt: '2026-12-24T00:00:00Z' })
+    );
+    registerDesignStorePort({
+      loadDesign: vi.fn(),
+      saveDesign,
+      prepareBinParams: prepareBinParamsAsIs,
+      listDesignSummaries: listNoDesignSummaries,
+    });
+    const stacked = createTestLayout({
+      layers: [
+        { id: layerId('bottom'), name: 'Bottom', height: heightUnits(3) },
+        { id: layerId('upper'), name: 'Upper', height: heightUnits(3) },
+      ],
+      bins: [
+        createTestBin({ id: binId('below'), layerId: layerId('bottom') }),
+        createTestBin({ id: binId('stash'), layerId: STAGING_ID }),
+        createTestBin({ id: binId('above'), x: gridUnits(1), layerId: layerId('upper') }),
+      ],
+    });
+    const result = await linkNoLipDesigns(
+      stacked,
+      [binId('below'), binId('stash'), binId('above')],
+      nameOf
+    );
+    expect(saveDesign).toHaveBeenCalledOnce();
+    expect(result.keptLip).toBe(2);
+    expect(result.failed).toBe(0);
+    expect(result.layout.bins.map((bin) => bin.linkedDesignId)).toEqual([
+      undefined,
+      undefined,
+      'made',
+    ]);
   });
 });
