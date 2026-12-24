@@ -87,7 +87,7 @@ describe('the settings of the part', () => {
     expect(jump).toHaveBeenCalledWith(
       'bd-scoop',
       undefined,
-      expect.objectContaining({ focus: false })
+      expect.objectContaining({ focus: false, opensPanel: false })
     );
   });
 

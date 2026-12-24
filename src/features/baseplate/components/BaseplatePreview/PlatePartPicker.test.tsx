@@ -120,7 +120,7 @@ describe('a plate in one piece', () => {
     expect(picked()[1]).toBe('padding:left');
     expect(jump).toHaveBeenCalledWith(
       { surface: 'baseplate', controlId: 'bp-padding-left' },
-      { focus: false }
+      { focus: false, opensPanel: false }
     );
     click(-94, 0);
     expect(picked()[1]).toBeNull();
