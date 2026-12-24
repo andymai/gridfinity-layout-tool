@@ -20,6 +20,7 @@ export interface ThreeMFPlacement {
   /** World centre of the part's footprint, in mm. */
   readonly x: number;
   readonly y: number;
+  readonly quarterTurn?: boolean;
 }
 
 export interface ThreeMFObject {

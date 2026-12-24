@@ -37,6 +37,8 @@ export interface BuildProjectFileOptions {
   readonly printSettings: ThreeMFPrintSettings;
   /** Place the parts in the order given. See `PlatePackingOptions.keepOrder`. */
   readonly keepOrder?: boolean;
+  readonly quarterTurns?: boolean;
+  readonly marginMm?: number;
 }
 
 export interface ProjectFileResult {
@@ -118,8 +120,9 @@ export async function buildLayoutProjectFile(
       bedWidthMm: options.bedWidthMm,
       bedDepthMm: options.bedDepthMm,
       spacingMm: DEFAULT_PART_SPACING_MM,
-      marginMm: DEFAULT_PLATE_MARGIN_MM,
+      marginMm: options.marginMm ?? DEFAULT_PLATE_MARGIN_MM,
       keepOrder: options.keepOrder,
+      quarterTurns: options.quarterTurns,
     }
   );
 
@@ -137,6 +140,7 @@ export async function buildLayoutProjectFile(
         plate: placement.plate,
         x: origin.x + placement.x,
         y: origin.y + placement.y,
+        ...(placement.quarterTurn === true ? { quarterTurn: true } : {}),
       },
     };
   });
