@@ -42,7 +42,10 @@ let generateLabelPlates: (params: BinParams) => LabelPlatesMeshData | null;
 
 beforeAll(async () => {
   await initTestKernel();
-  generateBin = (await import('./binOrchestrator')).generateBin;
+  const { generateBin: build } = await import('./binOrchestrator');
+  // An export is one solid. In a preview the feet meet the body in a doubled
+  // face, and a column through it reads the board above as empty.
+  generateBin = (params) => build(params, undefined, true);
   generateLabelPlates = (await import('./labelPlateGenerator')).generateLabelPlates;
 }, 60000);
 
@@ -162,6 +165,21 @@ describe('cutout label socket seating', () => {
       worst.mm,
       `plate fouls the board by ${worst.mm.toFixed(3)}mm at (${worst.x.toFixed(1)}, ${worst.y.toFixed(1)})`
     ).toBeLessThan(NOISE_MM);
+  }, 120000);
+
+  it('takes its plate where an overhang on one side moves the pocket', () => {
+    const overhang = { ...{ enabled: true, front: 0, back: 30, left: 0, right: 12 }, feet: false };
+    const params: BinParams = { ...board(), overhang };
+    const bin = generateBin(params);
+    const plate = generateLabelPlates(params)?.plates[0];
+    if (!plate) throw new Error('no plate generated');
+
+    const worst = worstPlateInterference(
+      bin,
+      plateSolid(plate, plate.seatX, plate.seatY),
+      plate.seatZ
+    );
+    expect(worst.mm).toBeLessThan(NOISE_MM);
   }, 120000);
 
   it('stops on the retention ribs rather than falling to the pocket floor', () => {
