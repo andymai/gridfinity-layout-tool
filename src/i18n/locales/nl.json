@@ -99,6 +99,7 @@
   "baseplate.bedLoads_one": "Print in {count} bedlading",
   "baseplate.bedLoads_other": "Print in {count} bedladingen",
   "baseplate.brepFinalizeFailed": "Kon hoogwaardige voorbeeldweergave niet voltooien — het geëxporteerde bestand kan licht afwijken.",
+  "baseplate.previewWithoutPopOut": "Deze voorbeeldweergave toont de uitdrukgaten voor magneten niet. De export bevat ze wel.",
   "baseplate.computingGeometry": "Verfijnen...",
   "baseplate.connectorDesc.dovetail": "Geprinte schuifverbinding",
   "baseplate.connectorDesc.dovetailKey": "Aparte vlindersleutel",

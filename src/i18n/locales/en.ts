@@ -5846,6 +5846,8 @@ const en: Record<string, string> = {
   'baseplate.computingGeometry': 'Refining...',
   'baseplate.brepFinalizeFailed':
     "Couldn't finalize high-fidelity preview — exported file may differ slightly.",
+  'baseplate.previewWithoutPopOut':
+    "This preview doesn't show the magnet pop-out holes. The export includes them.",
   'baseplate.elapsed': '{seconds}s',
   'baseplate.xray': 'X-ray',
   'baseplate.toggleXray': 'Toggle X-ray (X)',

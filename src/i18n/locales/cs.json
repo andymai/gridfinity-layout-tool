@@ -102,6 +102,7 @@
   "baseplate.bedLoads_few": "Tiskne se v {count} osazeních podložky",
   "baseplate.bedLoads_other": "Tiskne se v {count} osazeních podložky",
   "baseplate.brepFinalizeFailed": "Nepodařilo se dokončit náhled ve vysoké věrnosti — exportovaný soubor se může mírně lišit.",
+  "baseplate.previewWithoutPopOut": "Tento náhled neukazuje otvory pro vytlačení magnetů. V exportu budou.",
   "baseplate.computingGeometry": "Zpřesňuji…",
   "baseplate.connectorDesc.dovetail": "Vytištěné posuvné spojení",
   "baseplate.connectorDesc.dovetailKey": "Samostatný zajišťovací klíč",

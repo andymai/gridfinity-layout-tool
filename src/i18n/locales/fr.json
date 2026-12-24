@@ -99,6 +99,7 @@
   "baseplate.bedLoads_one": "Imprimé en {count} plateau",
   "baseplate.bedLoads_other": "Imprimé en {count} plateaux",
   "baseplate.brepFinalizeFailed": "Impossible de finaliser l'aperçu haute fidélité — le fichier exporté peut légèrement différer.",
+  "baseplate.previewWithoutPopOut": "Cet aperçu ne montre pas les trous d’éjection des aimants. L’export les inclut.",
   "baseplate.computingGeometry": "Affinage...",
   "baseplate.connectorDesc.dovetail": "Assemblage coulissant imprimé",
   "baseplate.connectorDesc.dovetailKey": "Clé papillon séparée",
