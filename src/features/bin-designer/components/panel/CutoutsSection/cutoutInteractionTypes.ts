@@ -5,6 +5,7 @@
  * handler — a single `mode.type` switch produces the entire UX behavior.
  */
 
+import type { RefObject } from 'react';
 import type { Cutout, CutoutShape } from '@/features/bin-designer/types';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import type { CellMask } from '@/shared/utils/cellMask';
@@ -143,6 +144,8 @@ export interface UseCutoutInteractionOptions {
   readonly onImportStl?: () => void;
   /** The shapes this board takes, for its tool keys. Every shape when absent. */
   readonly shapes?: readonly CutoutShape[];
+  /** The board, whose keys are off while it is locked. */
+  readonly scope?: RefObject<HTMLElement | null>;
   readonly binWidth: number;
   readonly binDepth: number;
   readonly gridSize?: number;
