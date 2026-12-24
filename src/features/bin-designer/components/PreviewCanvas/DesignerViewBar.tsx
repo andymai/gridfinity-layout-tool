@@ -1,6 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { CATEGORY_COLOR_PALETTE } from '@/core/constants';
 import type { LoosePart } from '@/shared/components/preview/bars/apartControl';
+import type { SupportsControl } from '@/shared/components/preview/bars/DisplayMenu';
 import { modelLook } from '@/shared/components/preview/bars/modelLook';
 import { ViewBar } from '@/shared/components/preview/bars/ViewBar';
 import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
@@ -30,6 +31,8 @@ interface DesignerViewBarProps {
   /** Too large for the print bed, so it prints in pieces. */
   readonly isSplit: boolean;
   readonly offersSizes: boolean;
+  /** Absent for what cannot be checked for supports. */
+  readonly supports?: Omit<SupportsControl, 'on' | 'onToggle'>;
   /** Absent for what is not a bin, and beside an editor that has a list of its own. */
   readonly features?: Pick<Parameters<typeof BinFeatureList>[0], 'lightsParts' | 'onEndTool'>;
 }
@@ -45,6 +48,7 @@ export function DesignerViewBar({
   hasLooseRest,
   isSplit,
   offersSizes,
+  supports,
   features,
 }: DesignerViewBarProps) {
   const t = useTranslation();
@@ -152,6 +156,15 @@ export function DesignerViewBar({
                   trackBinTool('sizes');
                   setShowsSizes(!showsSizes);
                 },
+              },
+            }
+          : {}),
+        ...(supports
+          ? {
+              supports: {
+                ...supports,
+                on: view.supportsShown,
+                onToggle: view.toggleSupports,
               },
             }
           : {}),

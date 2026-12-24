@@ -8,7 +8,7 @@ import { useDesignerStore } from '../store/designer';
 import type { BinParams } from '../types';
 import { makeUniformLipCells } from '../types/featureColors';
 import { DEFAULT_PREVIEW_COLOR, savePreviewColor } from './usePreviewColor';
-import { useSceneHighlight } from './useSceneHighlight';
+import { useSceneHighlight, useSceneWarning } from './useSceneHighlight';
 
 const BLUE = '#3b82f6';
 const GRAY = '#d4d8dc';
@@ -76,6 +76,13 @@ describe('useSceneHighlight', () => {
     act(() => setParam('compartments', { ...params.compartments, compartmentColors: [GRAY] }));
     paint({ enabled: false, body: BLUE });
     expect(shown()).toBe(SCENE_HIGHLIGHT_ON_BLUE);
+  });
+
+  it('has a warning that stands out from a red bin', () => {
+    const { result } = renderHook(() => useSceneWarning());
+    const usual = result.current;
+    act(() => savePreviewColor('#ef4444'));
+    expect(result.current).not.toBe(usual);
   });
 
   it('stands out from a blue backdrop', () => {

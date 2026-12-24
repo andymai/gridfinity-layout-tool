@@ -317,6 +317,7 @@ export function restoreHistoryEntry(state: Draft<DesignerState>, entry: HistoryE
       timingMs: 0,
     };
     state.generation.status = 'complete';
+    state.generation.isDraft = false;
     pendingMeshCache = entry.mesh;
     // epoch unchanged -- no regeneration needed
   } else {

@@ -29,6 +29,7 @@ export interface CanvasView {
   readonly projection: Projection;
   readonly wireframe: boolean;
   readonly xray: boolean;
+  readonly supportsShown: boolean;
   readonly activePreset: CameraPreset | null;
   /** The camera is where a new page puts it. */
   readonly atStart: boolean;

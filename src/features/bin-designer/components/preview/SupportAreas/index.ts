@@ -1,0 +1,1 @@
+export { SupportAreas } from './SupportAreas';

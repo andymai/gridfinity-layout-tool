@@ -7,7 +7,7 @@ import {
   useDisplayedDesigner,
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
-import type { Bound } from '@/shared/components/preview/parts/clippedSurface';
+import { boundOf } from '@/shared/components/preview/parts/clippedSurface';
 import { partsOfSettings } from '@/features/bin-designer/utils/partActions';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { isNamedByGrid, isSameGrid } from '@/features/bin-designer/utils/partRegions';
@@ -106,11 +106,7 @@ export function PartPicker({
 
   useEffect(() => () => setHovered(null), [setHovered]);
 
-  const kept = useMemo<Bound | null>(() => {
-    if (!cut) return null;
-    const { normal, constant } = cut;
-    return [normal.x, normal.y, normal.z, constant + normal.z * PREVIEW_Z_OFFSET];
-  }, [cut]);
+  const kept = useMemo(() => cut && boundOf(cut, PREVIEW_Z_OFFSET), [cut]);
 
   const lit = useMemo(() => {
     if (!bin) return [];

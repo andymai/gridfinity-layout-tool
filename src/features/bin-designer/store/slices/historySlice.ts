@@ -155,8 +155,10 @@ export function createHistorySlice(set: Set, get: Get) {
         state.generation.status = result.error ? 'error' : 'complete';
       });
 
-      // Cache the mesh for the next history push
-      if (result.vertices && result.normals && result.indices) {
+      // Cache the mesh for the next history push. Without the file of a pocket it is
+      // not the bin of those params, and nothing would build it again after an undo.
+      const isWhole = !result.pendingCutouts?.length;
+      if (isWhole && result.vertices && result.normals && result.indices) {
         setPendingMeshCache(
           createCachedMesh(
             result.vertices,
