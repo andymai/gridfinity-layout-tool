@@ -323,8 +323,11 @@ describe('what the panel lights up', () => {
     expect(tints(container)).toEqual([]);
   });
 
-  it('waits for the new compartments after the grid has changed', () => {
-    const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] };
+  it.each([
+    ['two compartments', [0, 1]],
+    ['one, merged from two', [0, 0]],
+  ])('waits for the new compartments after the grid has changed from %s', (_, cells) => {
+    const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells };
     build({ ...DEFAULT_BIN_PARAMS, compartments });
     const { container } = show();
     point('bd-interior');
