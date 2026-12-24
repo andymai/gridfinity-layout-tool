@@ -470,7 +470,6 @@ function BinPreviewCanvas({
   const { isDesktop, isMobile, isTouchDevice } = useResponsive();
   const cutPanelShown = !hideChrome && !!cut && cutView.panelOpen;
   const panelPlace = cutPanelPlace(isMobile, [showLidSlider, showFeetSlider, showRestSlider]);
-  const slidersHidden = cutPanelShown && panelPlace.hidesSliders;
 
   // Double-tap to reset view (touch only). The hook ignores multi-touch
   // gestures so pinch-to-zoom never misfires as a double-tap.
@@ -807,56 +806,58 @@ function BinPreviewCanvas({
           {/* Nostalgic loading indicator (bottom center) */}
           {showOverlay && <GeneratingIndicator />}
 
-          {/* Lid explode slider — only when the worker builds a lid. A flush
+          <div className={cutPanelShown ? panelPlace.sliders : 'contents'}>
+            {/* Lid explode slider — only when the worker builds a lid. A flush
               sliding lid needs no stacking lip, and a blocked lid is never built. */}
-          {/* A hinged lid swings, so its slider carries DEGREES and stops where
+            {/* A hinged lid swings, so its slider carries DEGREES and stops where
               the lid does. Same control, different units — see the slider's own
               note on why this is a prop and not a second component. */}
-          {showLidSlider && !slidersHidden && (
-            <LidExplodeSlider
-              value={lidOffsetMm}
-              onChange={separateLid}
-              {...(hingeStopDeg !== null
-                ? {
-                    max: hingeStopDeg,
-                    unit: t('binDesigner.preview.degreeUnit'),
-                    labels: {
-                      open: t('binDesigner.preview.lidOpen'),
-                      closed: t('binDesigner.preview.lidClosed'),
-                      aria: t('binDesigner.preview.lidHingeSlider'),
-                    },
-                  }
-                : {})}
-            />
-          )}
+            {showLidSlider && (
+              <LidExplodeSlider
+                value={lidOffsetMm}
+                onChange={separateLid}
+                {...(hingeStopDeg !== null
+                  ? {
+                      max: hingeStopDeg,
+                      unit: t('binDesigner.preview.degreeUnit'),
+                      labels: {
+                        open: t('binDesigner.preview.lidOpen'),
+                        closed: t('binDesigner.preview.lidClosed'),
+                        aria: t('binDesigner.preview.lidHingeSlider'),
+                      },
+                    }
+                  : {})}
+              />
+            )}
 
-          {showFeetSlider && !slidersHidden && (
-            <FeetDetachSlider
-              value={feetOffsetMm}
-              onChange={separateFeet}
-              showsBesideLid={showLidSlider}
-            />
-          )}
+            {showFeetSlider && (
+              <FeetDetachSlider
+                value={feetOffsetMm}
+                onChange={separateFeet}
+                showsBesideLid={showLidSlider}
+              />
+            )}
 
-          {/* Slides the handle rest further from the block along the exit axis.
+            {/* Slides the handle rest further from the block along the exit axis.
               Not inverted: the rest travels sideways, so neither end of the
               track is the way the part moves, and "up = further apart" is the
               reading the lid's slider already established. */}
-          {showRestSlider && !slidersHidden && (
-            <LidExplodeSlider
-              value={restOffsetMm}
-              onChange={separateRest}
-              slot={restSliderSlot}
-              labels={{
-                open: t('binDesigner.preview.knifeRestApart'),
-                closed: t('binDesigner.preview.knifeRestMated'),
-                aria: t('binDesigner.preview.knifeRestSlider'),
-              }}
-            />
-          )}
+            {showRestSlider && (
+              <LidExplodeSlider
+                value={restOffsetMm}
+                onChange={separateRest}
+                slot={restSliderSlot}
+                labels={{
+                  open: t('binDesigner.preview.knifeRestApart'),
+                  closed: t('binDesigner.preview.knifeRestMated'),
+                  aria: t('binDesigner.preview.knifeRestSlider'),
+                }}
+              />
+            )}
+          </div>
 
           {cutPanelShown && (
-            <div className={panelPlace.className}>
+            <div className={panelPlace.panel}>
               <CutPanel
                 cut={cut}
                 onChange={placeCut}

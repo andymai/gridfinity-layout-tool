@@ -1,23 +1,38 @@
-import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
+import type { BinParams } from '@/features/bin-designer/types';
 import type { CutStart } from '@/shared/components/preview/cutView/cutPlacement';
 import { forEachSocketCell, resolveSocketCellPlan } from '@/shared/generation/socketCellPlan';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import {
   buildOverrideLookup,
+  dividerFootDrift,
   findPairAwareRuns,
   overrideKey,
 } from '@/shared/utils/dividerOverrides';
+import { labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
+import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 
 /** A cut nearer to a divider than this runs along it and shows a slab. */
 const DIVIDER_REACH_MM = 3;
 
-/** The stretch that a divider takes up across the cut; an angled one takes more than a line. */
+/** The stretch that a divider takes up across the cut; an angled or leaning one takes more than a line. */
 interface WallSpan {
   readonly from: number;
   readonly to: number;
 }
 
-function wallSpans(config: CompartmentConfig, axis: 'x' | 'y', lengthMm: number): WallSpan[] {
-  const { cols, rows, cells, dividerOverrides } = config;
+function dividerHeight(params: BinParams): number {
+  const interior = labelTabInteriorDims(params);
+  if (!interior) return 0;
+  return resolveCompartmentDividerHeight(
+    params.compartments.dividerHeight,
+    interior.interiorHeight,
+    dividersRiseIntoLip(params, interior)
+  );
+}
+
+function wallSpans(params: BinParams, axis: 'x' | 'y', lengthMm: number): WallSpan[] {
+  const { cols, rows, cells, dividerOverrides } = params.compartments;
+  const heightMm = dividerHeight(params);
   const moved = buildOverrideLookup(dividerOverrides);
   const [parts, along] = axis === 'x' ? [cols, rows] : [rows, cols];
   const cellAt = (part: number, i: number): number =>
@@ -29,8 +44,10 @@ function wallSpans(config: CompartmentConfig, axis: 'x' | 'y', lengthMm: number)
     }).map(({ pairKey }) => {
       const shift = moved.get(pairKey);
       const at = (line * lengthMm) / parts;
-      const ends = [at + (shift?.offsetStart ?? 0), at + (shift?.offsetEnd ?? 0)];
-      return { from: Math.min(...ends), to: Math.max(...ends) };
+      const top = [at + (shift?.offsetStart ?? 0), at + (shift?.offsetEnd ?? 0)];
+      const drift = dividerFootDrift(shift, heightMm);
+      const edges = [...top, ...top.map((mm) => mm + drift)];
+      return { from: Math.min(...edges), to: Math.max(...edges) };
     })
   );
 }
@@ -70,7 +87,7 @@ function startAlong(
 }
 
 /** The middle of each foot under the bin, from its front left corner. */
-function footCenters(params: CutStartParams): { readonly x: number[]; readonly y: number[] } {
+function footCenters(params: BinParams): { readonly x: number[]; readonly y: number[] } {
   const { width, depth, gridUnitMm, gridUnitMmY = gridUnitMm, base, cellMask } = params;
   const { halfSockets, footLatticeX, footLatticeY } = base;
   const x = new Set<number>();
@@ -90,31 +107,18 @@ function footCenters(params: CutStartParams): { readonly x: number[]; readonly y
   return { x: [...x], y: [...y] };
 }
 
-type CutStartParams = Pick<
-  BinParams,
-  | 'width'
-  | 'depth'
-  | 'gridUnitMm'
-  | 'gridUnitMmY'
-  | 'compartments'
-  | 'base'
-  | 'cellMask'
-  | 'fractionalEdgeX'
-  | 'fractionalEdgeY'
->;
-
 /**
  * Where a bin's cut starts: through the middle of a foot and of the pockets
  * above it, as near to the bin's own middle as that allows. Of two equal
  * places it takes the one that leaves more of the bin.
  */
-export function cutStart(params: CutStartParams): CutStart {
-  const { width, depth, gridUnitMm, gridUnitMmY = gridUnitMm, compartments } = params;
+export function cutStart(params: BinParams): CutStart {
+  const { width, depth, gridUnitMm, gridUnitMmY = gridUnitMm } = params;
   const widthMm = width * gridUnitMm;
   const depthMm = depth * gridUnitMmY;
   const feet = footCenters(params);
   return {
-    x: startAlong(widthMm, feet.x, wallSpans(compartments, 'x', widthMm), 'far'),
-    y: startAlong(depthMm, feet.y, wallSpans(compartments, 'y', depthMm), 'near'),
+    x: startAlong(widthMm, feet.x, wallSpans(params, 'x', widthMm), 'far'),
+    y: startAlong(depthMm, feet.y, wallSpans(params, 'y', depthMm), 'near'),
   };
 }
