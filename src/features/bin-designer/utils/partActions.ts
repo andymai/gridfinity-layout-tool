@@ -15,6 +15,7 @@ export interface PartControl {
 
 const CONTROLS: Readonly<Record<BinPart['kind'], PartControl>> = {
   labelTab: { controlId: 'bd-label-tabs' },
+  labelSlot: { controlId: 'bd-label-slots' },
   scoop: { controlId: 'bd-scoop' },
   pullTab: { controlId: 'bd-pull-tab' },
   handle: { controlId: 'bd-handles' },
@@ -48,6 +49,8 @@ export function partRemoval(part: BinPart, params: BinParams): Removal | null {
   switch (part.kind) {
     case 'labelTab':
       return (store) => store.updateLabel({ enabled: false });
+    case 'labelSlot':
+      return (store) => store.updateWallLabelSlots({ enabled: false });
     case 'scoop':
       return (store) => store.updateScoop({ enabled: false });
     case 'handle':

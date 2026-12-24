@@ -9,6 +9,8 @@ import {
   useDisplayedDesigner,
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
+import { isSlideLid } from '@/features/bin-designer/types';
+import { cutoutEditorShows } from '@/features/bin-designer/utils/cutoutEditorShows';
 import { offerUndo } from '@/features/bin-designer/utils/offerUndo';
 import { openParentDesign } from '@/features/bin-designer/utils/openParentDesign';
 import { partControl, partRemoval } from '@/features/bin-designer/utils/partActions';
@@ -19,6 +21,16 @@ import { placeBeside } from '@/features/bin-designer/utils/placeBeside';
 import { useTranslation } from '@/i18n';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { ASK_AI_ICON_PATHS } from '@/shared/constants/iconPaths';
+import { useResponsive } from '@/shared/hooks/useResponsive';
+
+/** What stands at the bottom of the view carries the attribute, and the toolbar stays clear of it. */
+const atBottomOf = (view: HTMLElement): readonly ScreenRect[] =>
+  [...view.querySelectorAll<HTMLElement>(':scope > [data-at-bottom]')].map((el) => ({
+    left: el.offsetLeft,
+    right: el.offsetLeft + el.offsetWidth,
+    top: el.offsetTop,
+    bottom: el.offsetTop + el.offsetHeight,
+  }));
 
 export interface PartToolbarHandle {
   readonly moveTo: (place: ScreenRect) => void;
@@ -30,17 +42,21 @@ const BUTTON =
 /** The name of the selected part and what can be done with it, beside the part. */
 export function PartToolbar({ handle }: { readonly handle: RefObject<PartToolbarHandle | null> }) {
   const t = useTranslation();
-  const { selectedKey, params, designId, inWorkspace } = useDisplayedDesigner(
+  const { selectedKey, params, designId, workspaceOpen } = useDisplayedDesigner(
     useShallow((s) => ({
       selectedKey: s.ui.selectedPartKey,
       params: s.params,
       designId: s.currentDesignId,
-      inWorkspace: s.ui.cutoutEditorOpen || s.ui.bentoWorkspaceOpen,
+      workspaceOpen: cutoutEditorShows(s) || s.ui.bentoWorkspaceOpen,
     }))
   );
+  // The full-size editors take the place of the panel, and only a wide page has room for them.
+  const { isDesktop } = useResponsive();
+  const inWorkspace = isDesktop && workspaceOpen;
   const getDisplayed = useGetDisplayed();
   const ask = useAskAiEntry((s) => s.ask);
   const variant = useVariantContext(designId);
+  const editable = !variant.isVariant && !variant.isLoading;
   const bar = useRef<HTMLDivElement>(null);
   const lastPlace = useRef<ScreenRect | null>(null);
 
@@ -50,10 +66,8 @@ export function PartToolbar({ handle }: { readonly handle: RefObject<PartToolbar
     const view = el?.parentElement;
     if (!el || !view) return;
     const own = { width: el.offsetWidth, height: el.offsetHeight };
-    const { x, y } = placeBeside(place, own, {
-      width: view.clientWidth,
-      height: view.clientHeight,
-    });
+    const size = { width: view.clientWidth, height: view.clientHeight };
+    const { x, y } = placeBeside(place, own, size, atBottomOf(view));
     el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     el.style.visibility = 'visible';
   };
@@ -86,7 +100,7 @@ export function PartToolbar({ handle }: { readonly handle: RefObject<PartToolbar
   const onRemove = (): void => {
     if (!remove) return;
     const store = getDisplayed();
-    const lidWaits = part.kind === 'lip' && params.lid.enabled;
+    const lidWaits = part.kind === 'lip' && params.lid.enabled && !isSlideLid(params.lid);
     remove(store);
     store.setSelectedPartKey(null);
     offerUndo(
@@ -124,7 +138,7 @@ export function PartToolbar({ handle }: { readonly handle: RefObject<PartToolbar
       ) : (
         <>
           <span aria-hidden="true" className="h-4 w-px bg-stroke-subtle" />
-          {!inWorkspace && (
+          {editable && !inWorkspace && (
             <Button
               variant="ghost"
               size="sm"
@@ -149,12 +163,12 @@ export function PartToolbar({ handle }: { readonly handle: RefObject<PartToolbar
                   ))}
                 </svg>
               }
-              onClick={() => ask({ way: 'part', text: `${label}: ` })}
+              onClick={() => ask({ way: 'part', about: label })}
             >
               {t('askAi.title')}
             </Button>
           )}
-          {remove && (
+          {editable && remove && (
             <Button
               variant="ghost"
               size="sm"

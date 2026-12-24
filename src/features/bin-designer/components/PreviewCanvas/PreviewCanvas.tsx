@@ -951,7 +951,7 @@ function BinPreviewCanvas({
           </div>
 
           {cutPanelShown && (
-            <div className={panelPlace.panel}>
+            <div className={panelPlace.panel} data-at-bottom={isMobile ? '' : undefined}>
               <CutPanel
                 cut={cut}
                 onChange={placeCut}
@@ -1010,6 +1010,7 @@ function BinPreviewCanvas({
           {!hideChrome && !isPreview && showColors && (
             <IconButton
               type="button"
+              data-at-bottom=""
               touchTarget={false}
               onClick={() => setColorTool(colorTool === 'eyedropper' ? null : 'eyedropper')}
               className={`absolute bottom-3 left-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-md backdrop-blur transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${

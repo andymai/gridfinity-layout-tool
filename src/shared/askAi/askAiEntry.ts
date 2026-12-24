@@ -19,6 +19,8 @@ export interface AskAiRequest {
   readonly way: AskAiWay;
   /** Text for the question field. The maker sends it. */
   readonly text?: string;
+  /** What the question is about, such as a part of the bin. It goes in front of the question that the reader has begun. */
+  readonly about?: string;
   /** A scan for the question: its photo goes in the question field, and its trace is the one that Ask AI reads. */
   readonly scan?: ReviewedScan;
 }

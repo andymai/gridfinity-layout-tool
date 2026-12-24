@@ -13,6 +13,8 @@ import { getCompartmentBounds, isRectangularCompartment } from '@/shared/utils/c
 import type { DividerJog, DividerRun } from '@/shared/utils/dividerRuns';
 import { runFinder, runSlope } from '@/shared/utils/dividerRuns';
 import { resolveOverhang, taperBandLevels, taperInsetAt } from '@/shared/utils/overhang';
+import { planWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
+import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
 
 /** Inside where `nx·x + ny·y + nz·z + d >= 0`, in mm in the frame of the bin's mesh. */
 export type Bound = readonly [nx: number, ny: number, nz: number, d: number];
@@ -378,4 +380,35 @@ export function openingsOf(
     });
   }
   return openings;
+}
+
+/** A coarse nozzle makes a slot deeper, and only the print settings know the nozzle. */
+const SLOT_PLAY_MM = 0.5;
+
+/** The strip along the walls that vertical label slots stand in, and the rest. Null without slots. */
+export function labelSlotGround(
+  params: BinParams,
+  rect: Rect
+): { readonly own: Place; readonly rest: Place } | null {
+  const { floorZ, wallHeight } = binDimensions(params);
+  const { gridUnitMm, gridUnitMmY = gridUnitMm } = params;
+  const plan = planWallLabelSlots(
+    params,
+    {
+      wallHeightMm: wallHeight + collarHeightMm(params),
+      gridUnitMmX: gridUnitMm,
+      gridUnitMmY,
+    },
+    effectiveLabelSocketClearance(params.nozzleSizeMm, params.label.plateFitOffset)
+  );
+  if (plan.slots.length === 0) return null;
+  const from = above(floorZ + plan.bossBottomZ - EDGE_MM);
+  const walls = wallsOf(rect);
+  const strips = SIDES.filter((side) => plan.slots.some((slot) => slot.side === side)).map((side) =>
+    moved(walls[side], plan.bossDepthMm + SLOT_PLAY_MM)
+  );
+  return {
+    own: strips.map((strip, i) => [from, strip, ...strips.slice(0, i).map(turned)]),
+    rest: [[turned(from)], [from, ...strips.map(turned)]],
+  };
 }

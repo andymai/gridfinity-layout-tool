@@ -8,6 +8,7 @@ type Plain = Exclude<BinPart['kind'], 'wall' | 'compartment'>;
 /** The panel's own words, so that a part is called on the model what it is called beside it. */
 const PLAIN: Readonly<Record<Plain, string>> = {
   labelTab: 'binDesigner.labelTabs',
+  labelSlot: 'help.target.binDesigner.labelSlots.title',
   scoop: 'binDesigner.fingerScoop',
   pullTab: 'binDesigner.pullTab.title',
   handle: 'binDesigner.handles',

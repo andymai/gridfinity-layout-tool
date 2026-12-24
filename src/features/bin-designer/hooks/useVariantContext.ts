@@ -13,6 +13,7 @@ import { designId as toDesignId } from '@/core/types';
 import type { DesignId } from '@/core/types';
 import type { BinParams, DesignOverrides, OrphanedOverride } from '@/features/bin-designer/types';
 import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
+import { useDesignerStore } from '@/features/bin-designer/store';
 import { applyOverrides } from '@/shared/utils/applyOverrides';
 
 export interface VariantContext {
@@ -49,6 +50,8 @@ export function useVariantContext(currentDesignId: string | null): VariantContex
     context: Omit<VariantContext, 'reload' | 'isLoading'>;
   }>({ forId: null, context: NONE });
   const [generation, setGeneration] = useState(0);
+  // Detaching reloads the open design under the same id, and each caller has its own copy of this.
+  const session = useDesignerStore((s) => s.designSession);
 
   const reload = useCallback(() => {
     setGeneration((n) => n + 1);
@@ -103,7 +106,7 @@ export function useVariantContext(currentDesignId: string | null): VariantContex
     return () => {
       abandon(controller);
     };
-  }, [currentDesignId, generation]);
+  }, [currentDesignId, generation, session]);
 
   return { ...resolved.context, isLoading: resolved.forId !== currentDesignId, reload };
 }

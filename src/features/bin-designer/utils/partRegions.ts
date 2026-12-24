@@ -24,6 +24,7 @@ import {
 import type { DividerRun } from '@/shared/utils/dividerRuns';
 import { dividerJogs, dividerRuns } from '@/shared/utils/dividerRuns';
 import { resolveSlant } from '@/shared/utils/slantPlan';
+import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import type { BinSide, Place, Rect, Storey } from './partGround';
 import {
@@ -32,6 +33,7 @@ import {
   dividerPiece,
   EDGE_MM,
   jogPiece,
+  labelSlotGround,
   maskedGround,
   moved,
   openingsOf,
@@ -44,7 +46,16 @@ import {
 } from './partGround';
 
 type PartName =
-  | { readonly kind: 'labelTab' | 'scoop' | 'pullTab' | 'handle' | 'wallCutout' | 'cutout' }
+  | {
+      readonly kind:
+        | 'labelTab'
+        | 'labelSlot'
+        | 'scoop'
+        | 'pullTab'
+        | 'handle'
+        | 'wallCutout'
+        | 'cutout';
+    }
   | { readonly kind: 'lip' | 'base' | 'body' | 'inside' }
   | { readonly kind: 'divider'; readonly between: readonly [number, number] }
   | { readonly kind: 'wall'; readonly side: BinSide }
@@ -107,12 +118,21 @@ export function binParts(params: BinParams): readonly BinPart[] {
 
   const parts: BinPart[] = [];
   const addTagged = (
-    kind: 'labelTab' | 'scoop' | 'handle' | 'wallCutout' | 'cutout',
+    kind: 'labelTab' | 'labelSlot' | 'scoop' | 'handle' | 'wallCutout' | 'cutout',
     tagged: readonly (readonly [number, Place])[]
   ): void => {
     parts.push({ kind, key: kind, place: [], tagged: new Map(tagged) });
   };
-  if (label.enabled) {
+  // Tabs, slots and the sockets of a shadow board share a tag. A bin without room for tabs
+  // can still have them turned on from before.
+  const tabbed = label.enabled && hollow && !masked && !isSlottedBody(params);
+  const slots = labelSlotGround(params, rect);
+  if (slots) {
+    const own = slots.own.map((piece) => [...piece, overFloor]);
+    addTagged('labelSlot', [[FeatureTag.LABEL_TAB, own]]);
+  }
+  const besideSlots: Place = (slots?.rest ?? [[]]).map((piece) => [...piece, overFloor]);
+  if (tabbed) {
     const { stackingLip } = base;
     const shelfTop = resolveLabelShelfTopMm(
       labelShelfCeilingMm(wallHeight, stackingLip),
@@ -123,7 +143,7 @@ export function binParts(params: BinParams): readonly BinPart[] {
     // Text can also lie on the floor, or stand on the walls.
     const onShelf = Object.values(wallsOf(rect)).map(turned);
     addTagged('labelTab', [
-      [FeatureTag.LABEL_TAB, [[overFloor]]],
+      [FeatureTag.LABEL_TAB, besideSlots],
       [FeatureTag.LABEL_SUPPORT, [[overFloor]]],
       [FeatureTag.TEXT, [[...onShelf, above(floorZ + shelfTop / 2)]]],
     ]);
@@ -131,7 +151,12 @@ export function binParts(params: BinParams): readonly BinPart[] {
   if (params.scoop.enabled) addTagged('scoop', [[FeatureTag.SCOOP, [[overFloor]]]]);
   if (params.handles.enabled) addTagged('handle', [[FeatureTag.HANDLE, [[overFloor]]]]);
   if (params.walls.enabled) addTagged('wallCutout', [[FeatureTag.WALL_CUTOUT, [[overFloor]]]]);
-  if (params.cutouts.length > 0) addTagged('cutout', [[FeatureTag.CUTOUT, [[overFloor]]]]);
+  if (params.cutouts.length > 0) {
+    addTagged('cutout', [
+      [FeatureTag.CUTOUT, [[overFloor]]],
+      ...(hollow ? [] : [[FeatureTag.LABEL_TAB, besideSlots] as const]),
+    ]);
+  }
   // The lip hangs over the inside, and the tops of the dividers end between its sides.
   const { LIP_HEIGHT, LIP_SMALL_TAPER, LIP_BIG_TAPER } = GRIDFINITY_SPEC;
   const [lipFrom, lipTo] = [rim - LIP_HEIGHT, rim + LIP_HEIGHT + EDGE_MM];

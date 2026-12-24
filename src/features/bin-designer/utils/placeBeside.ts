@@ -20,16 +20,29 @@ const TOP_PX = 48;
 /** In a view narrower than this the toolbar keeps to the bottom, clear of the model. */
 const NARROW_PX = 480;
 
-/** Above it, or below it where the top is taken, and always within the view. */
+/**
+ * Above it, or below it where the top is taken, always within the view and over
+ * `atBottom`, what already stands at the bottom of the view.
+ */
 export function placeBeside(
   place: ScreenRect,
   own: Size,
-  view: Size
+  view: Size,
+  atBottom: readonly ScreenRect[] = []
 ): { readonly x: number; readonly y: number } {
-  const lowest = view.height - own.height - EDGE_PX;
-  if (view.width < NARROW_PX) return { x: (view.width - own.width) / 2, y: lowest };
+  const lowestAt = (x: number): number => {
+    const under = atBottom.filter(
+      ({ left, right }) => left < x + own.width + EDGE_PX && right > x - EDGE_PX
+    );
+    return Math.min(view.height, ...under.map(({ top }) => top)) - own.height - EDGE_PX;
+  };
+  if (view.width < NARROW_PX) {
+    const centered = (view.width - own.width) / 2;
+    return { x: centered, y: lowestAt(centered) };
+  }
   const middle = (place.left + place.right - own.width) / 2;
   const x = Math.max(EDGE_PX, Math.min(middle, view.width - own.width - EDGE_PX));
+  const lowest = lowestAt(x);
   const over = place.top - GAP_PX - own.height;
   if (over >= TOP_PX) return { x, y: Math.min(over, lowest) };
   const under = place.bottom + GAP_PX;
