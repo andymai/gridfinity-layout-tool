@@ -5,7 +5,13 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS, DISABLED_WALL_CUTOUT } from '@/shared/constants/bin';
-import type { BinParams, CompartmentConfig, WallCutout, WallSide } from '@/shared/types/bin';
+import type {
+  BinParams,
+  CompartmentConfig,
+  CutoutArrayConfig,
+  WallCutout,
+  WallSide,
+} from '@/shared/types/bin';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { binParts, partAt } from '@/features/bin-designer/utils/partRegions';
 import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
@@ -18,6 +24,7 @@ import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { FeatureTag } from '@/shared/types/generation';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
+import { FeatureTag } from './featureTags';
 import { makeCutout } from './__kernel-tests__/scenarioTypes';
 import { getGenerateBin, initBrepjs } from './__kernel-tests__/wasmInit';
 
@@ -285,15 +292,34 @@ describe('shaped parts', () => {
     expect(down(bin, 42, 38.5)).toBe('labelSlot');
   });
 
-  it('leaves the label sockets of a shadow board to its cutouts', () => {
-    const bin = build(BOARD);
+  it('leaves the label sockets of a shadow board to the cutouts that they are for', () => {
+    const [first] = BOARD.cutouts;
+    const second = { ...first, id: 'b', x: 70, label: 'Cutters' };
+    const cutouts = [first, second, { ...first, id: 'c', x: 50, y: 2, width: 20, depth: 10 }];
+    const plain = cutouts.map((cutout) => ({ ...cutout, labelMode: undefined }));
+    const labeled = [first, second, plain[2]];
+    const bin = build({ ...BOARD, cutouts: labeled });
     expect(bin.parts.some(({ kind }) => kind === 'labelTab')).toBe(false);
-    const pockets = build({
-      ...BOARD,
-      cutouts: BOARD.cutouts.map((cutout) => ({ ...cutout, labelMode: undefined })),
+    const pockets = build({ ...BOARD, cutouts: plain });
+    const [a, b, c] = ['cutout:a', 'cutout:b', 'cutout:c'].map((key) => {
+      const [socketed, own] = [bin, pockets].map((board) => area(surfaceOf(board, key)));
+      return socketed - own;
     });
-    const [socketed, plain] = [bin, pockets].map((b) => area(surfaceOf(b, 'cutout')));
-    expect(socketed - plain).toBeGreaterThan(100);
+    expect(a).toBeGreaterThan(100);
+    expect(b).toBeCloseTo(a, 0);
+    expect(c).toBeCloseTo(0, 5);
+    // No face of a socket is left over.
+    const all = (board: Bin) =>
+      board.parts.filter(({ kind }) => kind === 'cutout').map(({ key }) => surfaceOf(board, key));
+    const sockets = (bin.mesh.faceGroups ?? []).filter(({ tag }) => tag === FeatureTag.LABEL_TAB);
+    const corners = sockets.flatMap(({ start, count }) =>
+      Array.from(bin.mesh.indices.slice(start, start + count))
+    );
+    const whole = area(
+      Float32Array.from(corners.flatMap((i) => [...bin.mesh.vertices.slice(i * 3, i * 3 + 3)]))
+    );
+    const sum = (surfaces: Float32Array[]) => surfaces.reduce((n, own) => n + area(own), 0);
+    expect(sum(all(bin)) - sum(all(pockets))).toBeCloseTo(whole, 0);
   });
 
   it('finds handles and a pull tab by their faces', () => {
@@ -403,12 +429,46 @@ it('takes every pocket of a solid bin as a cutout, floor and walls', () => {
   );
   const { innerW, innerD } = cutoutInterior(bin.params);
   const y = 40 - innerD / 2;
-  expect(down(bin, 20 - innerW / 2, y)).toBe('cutout');
-  expect(down(bin, 90 - innerW / 2, y)).toBe('cutout');
+  expect(down(bin, 20 - innerW / 2, y)).toBe('cutout:a');
+  expect(down(bin, 90 - innerW / 2, y)).toBe('cutout:b');
   expect(down(bin, 0, y)).toBe('inside');
-  const { min, max } = extent(surfaceOf(bin, 'cutout'));
-  expect(max[0] - min[0]).toBeCloseTo(90, 0);
+  const { min, max } = extent(surfaceOf(bin, 'cutout:a'));
+  expect(max[0] - min[0]).toBeCloseTo(20, 0);
   expect(max[2] - min[2]).toBeGreaterThan(8);
+});
+
+it('takes a group and all copies of a row as one cutout, and none for a hidden one', () => {
+  const pocket = { shape: 'rectangle', width: 10, depth: 10, cutDepth: 10 } as const;
+  const row: CutoutArrayConfig = {
+    ...{ mode: 'grid', cols: 3, rows: 1, pitchX: 15, pitchY: 15, count: 3 },
+    ...{ radius: 20, startAngle: 0, rotateToCenter: false },
+  };
+  const params = design({
+    style: 'solid',
+    base: { ...D.base, solid: true },
+    cutouts: [
+      makeCutout({ id: 'hidden', x: 100, y: 10, ...pocket, hidden: true }),
+      makeCutout({ id: 'a', x: 10, y: 10, ...pocket, groupId: 'g' }),
+      makeCutout({ id: 'b', x: 16, y: 10, ...pocket, groupId: 'g' }),
+      makeCutout({ id: 'gone', x: 40, y: 10, ...pocket, groupId: 'g', hidden: true }),
+      makeCutout({ id: 'row', x: 10, y: 50, ...pocket, array: row }),
+      makeCutout({ id: 'hole', x: 80, y: 50, ...pocket, depthMode: 'through' }),
+    ],
+  });
+  const bin = build(params);
+  const drawn = bin.parts.flatMap((part) => (part.kind === 'cutout' ? [part] : []));
+  expect(drawn.map(({ key, ids }) => [key, ids])).toEqual([
+    ['cutout:g', ['a', 'b']],
+    ['cutout:row', ['row']],
+    ['cutout:hole', ['hole']],
+  ]);
+  const { innerW, innerD } = cutoutInterior(params);
+  const at = (x: number, y: number) => down(bin, x - innerW / 2, y - innerD / 2);
+  expect([at(13, 15), at(24, 15), at(105, 15)]).toEqual(['cutout:g', 'cutout:g', 'inside']);
+  expect([at(15, 55), at(30, 55), at(45, 55)]).toEqual(Array(3).fill('cutout:row'));
+  // It goes through the base too.
+  const hole = extent(surfaceOf(bin, 'cutout:hole'));
+  expect(hole.min[2]).toBeLessThan(1);
 });
 
 it('takes the walls of a custom shape as one part', () => {

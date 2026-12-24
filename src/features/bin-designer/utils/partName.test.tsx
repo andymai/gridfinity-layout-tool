@@ -1,0 +1,51 @@
+import { renderHook } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { useTranslation } from '@/i18n';
+import type { BinParams, Cutout } from '@/shared/types/bin';
+import { partName } from './partName';
+import { binParts } from './partRegions';
+
+const D = DEFAULT_BIN_PARAMS;
+const drawn = (id: string, over: Partial<Cutout> = {}): Cutout => ({
+  ...{ id, shape: 'rectangle', x: 5, y: 5, width: 20, depth: 10, cutDepth: 5 },
+  ...{ rotation: 0, cornerRadius: 0, label: '', groupId: null },
+  ...over,
+});
+const named = (over: Partial<BinParams>): Record<string, string> => {
+  const params = { ...D, ...over };
+  const { current: t } = renderHook(() => useTranslation()).result;
+  return Object.fromEntries(binParts(params).map((part) => [part.key, partName(part, params, t)]));
+};
+const solid = { style: 'solid', base: { ...D.base, solid: true } } as const;
+
+it('calls a cutout what the list of shapes calls it', () => {
+  const cutouts = [
+    drawn('a'),
+    drawn('b', { shape: 'circle', width: 8, depth: 8 }),
+    drawn('c', { name: ' Pliers ' }),
+    drawn('d', { groupId: 'g' }),
+    drawn('e', { groupId: 'g' }),
+    drawn('f', { groupId: 'h' }),
+    drawn('i', { groupId: 'h' }),
+  ];
+  expect(named({ ...solid, cutouts, cutoutGroupNames: { h: 'Hex keys' } })).toMatchObject({
+    'cutout:a': 'Rectangle 20×10',
+    'cutout:b': 'Circle ⌀8',
+    'cutout:c': 'Pliers',
+    'cutout:g': 'Group of 2',
+    'cutout:h': 'Hex keys',
+  });
+});
+
+it('numbers the compartments as they are read, and names the sides', () => {
+  const compartments = { ...D.compartments, cols: 2, rows: 1, cells: [1, 0] };
+  const walls = { ...D.walls, enabled: true, left: { ...D.walls.left, enabled: true } };
+  expect(named({ compartments, walls })).toMatchObject({
+    'compartment:1': 'Compartment 1',
+    'compartment:0': 'Compartment 2',
+    'wall:front': 'Front wall',
+    'wallCutout:left': 'Left wall cutout',
+    lip: 'Stacking lip',
+  });
+});

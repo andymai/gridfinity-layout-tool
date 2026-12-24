@@ -34,6 +34,7 @@ function planWith(socket: Partial<CutoutSocketPlacement> = {}): CutoutSocketPlan
     centerY: 20,
     widthU: 2,
     vertical: false,
+    box: { minX: -40, maxX: 40, minY: 13, maxY: 27 },
     fittingWidthsU: [1, 2],
     text: 'M4',
     ...socket,

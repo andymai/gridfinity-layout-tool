@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest';
 import type { LabelPlateMeshData } from '@/shared/types/generation';
-import { plateSocket, seatedMesh } from './seatedPlate';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { binParts } from '@/features/bin-designer/utils/partRegions';
+import type { Cutout } from '@/shared/types/bin';
+import { cutoutSocketTopZ, planCutoutSocketsForParams } from '@/shared/utils/cutoutLabelSocketPlan';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
+import { partUnderPlate, plateSocket, seatedMesh } from './seatedPlate';
 
 const plate = (over: Partial<LabelPlateMeshData>): LabelPlateMeshData => ({
   // One corner at the end of the plate, one at its upper edge, one on its face.
@@ -17,6 +22,28 @@ it('knows what a plate sits in', () => {
   expect(plateSocket(plate({}))).toBe('labelTab');
   expect(plateSocket(plate({ slideZ: 1 }))).toBe('cutout');
   expect(plateSocket(plate({ slideZ: 1, standing: true }))).toBe('labelSlot');
+});
+
+it('finds the cutout that a plate of a shadow board belongs to', () => {
+  const labeled = (id: string, x: number): Cutout => ({
+    ...{ id, shape: 'rectangle', x, y: 30, width: 40, depth: 20, cutDepth: 5 },
+    ...{ rotation: 0, cornerRadius: 0, label: id, labelMode: 'socket', groupId: null },
+  });
+  const params = {
+    ...DEFAULT_BIN_PARAMS,
+    ...{ width: 3, depth: 3, height: 6, style: 'solid' as const },
+    base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+    cutouts: [labeled('a', 10), labeled('b', 70)],
+  };
+  const { wallHeight, floorZ } = binDimensions(params);
+  const { innerW, innerD } = cutoutInterior(params);
+  const { sockets } = planCutoutSocketsForParams(params, innerW, innerD, wallHeight);
+  const seatZ = floorZ + cutoutSocketTopZ(params, wallHeight) - 2;
+  const found = sockets.map(({ centerX, centerY }) => {
+    const seated = plate({ slideZ: 1, seatX: centerX, seatY: centerY, seatZ });
+    return partUnderPlate(seated, binParts(params))?.key;
+  });
+  expect(found).toEqual(['cutout:a', 'cutout:b']);
 });
 
 it('places a plate as it is drawn: lying, turned, standing and pulled out', () => {

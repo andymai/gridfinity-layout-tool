@@ -68,6 +68,26 @@ describe('useCutoutInteraction', () => {
     expect(result.current.mode).toEqual({ type: 'idle' });
   });
 
+  describe('a selection that the 3D view asks for', () => {
+    it('is taken as the editor opens, and only once', () => {
+      useCutoutSelection.getState().requestSelection(['b'], []);
+      const first = renderHook(() => useCutoutInteraction(defaultOpts));
+      expect([...first.result.current.selection]).toEqual(['b']);
+      first.unmount();
+      const second = renderHook(() => useCutoutInteraction(defaultOpts));
+      expect(second.result.current.selection.size).toBe(0);
+    });
+
+    it('replaces the selection of an open editor, inside the groups it is in', () => {
+      const { result } = renderHook(() => useCutoutInteraction(defaultOpts));
+      act(() => result.current.selectCutout('a', false));
+      act(() => useCutoutSelection.getState().requestSelection(['b', 'c'], ['set']));
+      expect([...result.current.selection]).toEqual(['b', 'c']);
+      expect(useCutoutSelection.getState().groupContext).toEqual(['set']);
+      act(() => useCutoutSelection.getState().setGroupContext([]));
+    });
+  });
+
   describe('selectCutout', () => {
     it('selects a single cutout', () => {
       const { result } = renderHook(() => useCutoutInteraction(defaultOpts));

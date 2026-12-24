@@ -2,21 +2,24 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { DESIGNER_SETTINGS } from '@/features/bin-designer/settingsManifest';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import type { BinParams } from '@/shared/types/bin';
+import type { BinParams, Cutout } from '@/shared/types/bin';
 import type { PullTabWall } from '@/features/bin-designer/types/pullTab';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { DEFAULT_WALL_LABEL_SLOTS, resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import { resetAllStores } from '@/test/testUtils';
 import {
   EXACT_SIZES_TARGET,
+  cutoutTarget,
   exactSizeTarget,
   wallCutoutTarget,
 } from '../search/controlAvailability';
+import type { PanelView } from './partActions';
 import { partControl, partRemoval } from './partActions';
 import type { BinPart } from './partRegions';
 import { binParts } from './partRegions';
 
 const D = DEFAULT_BIN_PARAMS;
+const VIEW: PanelView = { wallCutoutsLinked: true, listsCutouts: false };
 const grid = (cols: number, rows: number, cells: number[]): BinParams => ({
   ...D,
   width: 3,
@@ -55,19 +58,39 @@ const EVERYTHING: BinParams = {
 it('leads from each part to a section that the panel has', () => {
   const sections = DESIGNER_SETTINGS.map(({ controlId }) => controlId);
   for (const part of binParts(EVERYTHING)) {
-    expect(sections).toContain(partControl(part, EVERYTHING, true).controlId);
+    expect(sections).toContain(partControl(part, EVERYTHING, VIEW).controlId);
   }
 });
 
 it('leads from a wall cutout to its own size, or to the one for all of them', () => {
   const left = partOf(EVERYTHING, 'wallCutout:left');
-  expect(partControl(left, EVERYTHING, false).target).toBe(wallCutoutTarget('left'));
-  expect(partControl(left, EVERYTHING, true).target).toBe(wallCutoutTarget('linked'));
+  const targetIn = (view: PanelView) => partControl(left, EVERYTHING, view).target;
+  expect(targetIn({ ...VIEW, wallCutoutsLinked: false })).toBe(wallCutoutTarget('left'));
+  expect(targetIn({ ...VIEW, wallCutoutsLinked: true })).toBe(wallCutoutTarget('linked'));
+});
+
+const drawn = (id: string, over: Partial<Cutout> = {}): Cutout => ({
+  ...{ id, shape: 'rectangle', x: 5, y: 5, width: 20, depth: 10, cutDepth: 5 },
+  ...{ rotation: 0, cornerRadius: 0, label: '', groupId: null },
+  ...over,
+});
+const board = (...cutouts: Cutout[]): BinParams => ({
+  ...D,
+  style: 'solid',
+  base: { ...D.base, solid: true },
+  cutouts,
+});
+
+it('leads from a cutout to its place in the list, where the panel has one', () => {
+  const params = board(drawn('a'), drawn('b'));
+  const targetIn = (view: PanelView) => partControl(partOf(params, 'cutout:b'), params, view);
+  expect(targetIn(VIEW)).toEqual({ controlId: 'bd-interior', target: undefined });
+  expect(targetIn({ ...VIEW, listsCutouts: true }).target).toBe(cutoutTarget('b'));
 });
 
 it('leads from a divider or a compartment to the size that belongs to it', () => {
   const sizeOf = (params: BinParams, key: string): string | undefined =>
-    partControl(partOf(params, key), params, true).target;
+    partControl(partOf(params, key), params, VIEW).target;
   const tiles = grid(3, 2, [0, 1, 2, 3, 4, 5]);
   expect(sizeOf(tiles, 'divider:y:2:0')).toBe(exactSizeTarget('columns', 1));
   expect(sizeOf(tiles, 'divider:x:1:2')).toBe(exactSizeTarget('rows', 0));
@@ -162,7 +185,22 @@ describe('taking a part away', () => {
     expect(left && resolveWallLabelSlots(left).enabled).toBe(true);
   });
 
-  it('is not offered for a wall, the base, a compartment or drawn cutouts', () => {
+  it('takes one cutout, or all that show of a group, and leaves a locked one', () => {
+    const group = { groupId: 'g' };
+    const params = board(
+      drawn('a'),
+      drawn('b', group),
+      drawn('c', group),
+      drawn('hidden', { ...group, hidden: true }),
+      drawn('d', { locked: true })
+    );
+    const idsLeft = (key: string) => remove(params, key)?.cutouts.map(({ id }) => id);
+    expect(idsLeft('cutout:a')).toEqual(['b', 'c', 'hidden', 'd']);
+    expect(idsLeft('cutout:g')).toEqual(['a', 'hidden', 'd']);
+    expect(idsLeft('cutout:d')).toBeUndefined();
+  });
+
+  it('is not offered for a wall, the base or a compartment', () => {
     for (const key of ['wall:front', 'base', 'compartment:0']) {
       expect(remove(EVERYTHING, key)).toBeNull();
     }

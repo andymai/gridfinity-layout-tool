@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useToastStore } from '@/core/store/toast';
@@ -7,6 +7,8 @@ import type { Cutout } from '@/features/bin-designer/types';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { binBoard } from '../panel/CutoutsSection/packIntoBin';
 import { getOffBoardCutoutIds } from '../panel/CutoutsSection/offBoardCutouts';
+import { cutoutTarget } from '../../search/controlAvailability';
+import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { PhoneToolList } from './PhoneToolList';
 
 const rect = (id: string, x: number, y: number, width: number, depth: number): Cutout => ({
@@ -53,6 +55,16 @@ describe('PhoneToolList', () => {
 
     fireEvent.click(screen.getAllByTitle('Delete')[0]);
     expect(cutouts().map((c) => c.id)).toEqual(['b']);
+  });
+
+  it('takes a jump to one pocket, with the keyboard on its depth', async () => {
+    seed([rect('a', 2, 2, 30, 20), rect('b', 40, 2, 20, 20)]);
+    render(<PhoneToolList />);
+    Element.prototype.scrollIntoView = vi.fn();
+    await jumpToHelpTarget({ surface: 'bin-designer', controlId: cutoutTarget('b') });
+    const [, second] = screen.getAllByRole('listitem');
+    expect(second).toContainElement(document.activeElement as HTMLElement);
+    expect(document.activeElement).toHaveAccessibleName(/depth/i);
   });
 
   it('turns a pocket a quarter and packs the bin around it, growing it to fit', () => {
