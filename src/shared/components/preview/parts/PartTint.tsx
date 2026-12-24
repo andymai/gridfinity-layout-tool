@@ -81,6 +81,8 @@ interface PartTintProps {
   readonly outline?: Float32Array | null;
   readonly color: string;
   readonly selected: boolean;
+  /** Also shows where something is in front of it. */
+  readonly seeThrough?: boolean;
   /** How far the scene lifts the surface. */
   readonly liftMm?: number;
   /** Where it shows, each time that the view draws. */
@@ -93,6 +95,7 @@ export function PartTint({
   outline: lines = null,
   color,
   selected,
+  seeThrough = true,
   liftMm = 0,
   onPlace,
 }: PartTintProps) {
@@ -128,15 +131,17 @@ export function PartTint({
       <mesh geometry={surface} renderOrder={ORDER}>
         <meshBasicMaterial {...tint} opacity={opacity} />
       </mesh>
-      <mesh geometry={surface} renderOrder={ORDER + 0.1}>
-        <meshBasicMaterial {...tint} {...HIDDEN} opacity={opacity * HIDDEN_SHARE} />
-      </mesh>
+      {seeThrough && (
+        <mesh geometry={surface} renderOrder={ORDER + 0.1}>
+          <meshBasicMaterial {...tint} {...HIDDEN} opacity={opacity * HIDDEN_SHARE} />
+        </mesh>
+      )}
       {outline && (
         <lineSegments geometry={outline} renderOrder={ORDER}>
           <lineBasicMaterial color={color} transparent depthWrite={false} toneMapped={false} />
         </lineSegments>
       )}
-      {outline && (
+      {outline && seeThrough && (
         <lineSegments geometry={outline} renderOrder={ORDER + 0.1}>
           <lineBasicMaterial
             color={color}

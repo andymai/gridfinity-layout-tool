@@ -564,7 +564,7 @@ const en: Record<string, string> = {
   // Right Panel (Bin List)
   'rightPanel.expandPanel': 'Expand panel',
   'rightPanel.collapsePanel': 'Collapse panel',
-  'rightPanel.copyTSV': 'Copy as TSV for spreadsheets',
+  'rightPanel.copyForSpreadsheet': 'Copy the list for a spreadsheet',
   'rightPanel.piecesAfterSplit': 'Pieces after split',
   'rightPanel.filamentMeters': 'Estimated filament (meters)',
   'rightPanel.binList': 'Bin list',
@@ -572,7 +572,6 @@ const en: Record<string, string> = {
   'rightPanel.nozzleSizeTooltip':
     'Your printer nozzle diameter. Drives the print-time estimate and scales split connectors, wall locks, and baseplate connectors so they stay printable on wider nozzles.',
   'rightPanel.collapseRightPanel': 'Collapse right panel',
-  'rightPanel.copyBinListAsTsv': 'Copy bin list as TSV',
   'help.tip.exportFiles.title': 'Export printable files',
   'help.tip.exportFiles.description':
     'Export in the header downloads the whole layout as a ZIP: every bin linked to a saved design, plus the baseplate. In the bin designer and baseplate tools, Export downloads that one part. Choose STL, 3MF or STEP.',
@@ -5632,6 +5631,12 @@ const en: Record<string, string> = {
   'baseplate.viewExploded': 'Exploded',
   'baseplate.pieceLabel': 'Piece {label}',
   'baseplate.pieceLabelOverBed': 'Piece {label} (too large for the print bed)',
+  'baseplate.part.grid': 'Grid',
+  'baseplate.part.synced': 'Synced with the layout',
+  'baseplate.part.paddingLeft': 'Left padding',
+  'baseplate.part.paddingRight': 'Right padding',
+  'baseplate.part.paddingFront': 'Front padding',
+  'baseplate.part.paddingBack': 'Back padding',
   'baseplate.splitCustom': 'Custom split',
   'baseplate.splitEditHint': 'Click a line to add or remove a split',
   'baseplate.splitResetAuto': 'Reset to automatic',

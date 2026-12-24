@@ -5,6 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { Group, Intersection, Object3D, Raycaster, WebGLRenderer } from 'three';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { usePreviewColors } from '../../usePreviewColors';
+import { CUT_HANDLE } from '../cutHandle';
 import type { CutAxis, CutBox } from '../cutPlacement';
 import { CutRig, hitsOnKeptHalf, mmPerPixel } from '../cutRig';
 import type { ResolvedCut } from '../useCut';
@@ -246,6 +247,7 @@ function CutHandle({
   return (
     <group ref={groupRef} userData={VIEW_AID}>
       <mesh
+        {...CUT_HANDLE}
         onPointerDown={start}
         onPointerOver={(e) => {
           if (!groupRef.current?.visible) return;

@@ -9,10 +9,10 @@ import { PlateToolBar } from './PlateToolBar';
 const button = (name: string) => screen.queryByRole('button', { name });
 const names = () => screen.getAllByRole('button').map((b) => b.textContent);
 
-function show(hasPieces = false) {
+function show(canPick = false, partSelected = false) {
   const measure = createMeasureStore();
   const onMeasure = vi.fn(() => measure.actions.setActive(true));
-  render(<PlateToolBar measure={measure} onMeasure={onMeasure} hasPieces={hasPieces} />);
+  render(<PlateToolBar {...{ measure, onMeasure, canPick, partSelected }} />);
   return { measure, onMeasure };
 }
 
@@ -23,12 +23,12 @@ beforeEach(() => {
 });
 
 describe('PlateToolBar', () => {
-  it('selects only where there are pieces', () => {
+  it('selects only where a click finds a part', () => {
     show();
     expect(names()).toEqual(['Measure']);
   });
 
-  it('lets go of a piece with Select', () => {
+  it('lets go of the part with Select', () => {
     show(true);
     act(() => useBaseplatePageStore.getState().setSelectedPieceLabel('A1'));
     const select = screen.getByRole('button', { name: 'Select' });

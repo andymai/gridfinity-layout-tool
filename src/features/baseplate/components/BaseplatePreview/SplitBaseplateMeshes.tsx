@@ -45,6 +45,7 @@ interface PieceMeshProps {
   readonly xray: boolean;
   readonly wireframe: boolean;
   readonly pickable: boolean;
+  readonly tinted: boolean;
 }
 
 /** Renders a single piece mesh with position offset, color, and interaction. */
@@ -61,6 +62,7 @@ function PieceMesh({
   xray,
   wireframe,
   pickable,
+  tinted,
 }: PieceMeshProps) {
   const { invalidate } = useThree();
   const colors = usePreviewColors();
@@ -83,7 +85,7 @@ function PieceMesh({
   const isActive = entry.label === activePiece;
   // Dim non-active pieces only while hovering — when no pointer is over any
   // piece, every piece renders at full brightness.
-  const isDimmed = hoveredPieceLabel !== null && !isActive;
+  const isDimmed = !tinted && hoveredPieceLabel !== null && !isActive;
 
   useEffect(() => {
     if (geometry) invalidate();
@@ -180,8 +182,10 @@ interface SplitBaseplateMeshesProps {
   readonly isPreview?: boolean;
   readonly xray?: boolean;
   readonly wireframe?: boolean;
-  /** Off while a tool takes the clicks on the plate. */
+  /** Off while something else takes the clicks on the plate. */
   readonly pickable?: boolean;
+  /** A tint shows the piece under the pointer, so the others stay as they are. */
+  readonly tinted?: boolean;
 }
 
 /**
@@ -196,6 +200,7 @@ export function SplitBaseplateMeshes({
   xray = false,
   wireframe = false,
   pickable = true,
+  tinted = false,
 }: SplitBaseplateMeshesProps) {
   const { pieceMeshes, splitViewMode, hoveredPieceLabel, selectedPieceLabel } =
     useBaseplatePageStore(
@@ -227,6 +232,7 @@ export function SplitBaseplateMeshes({
           xray={xray}
           wireframe={wireframe}
           pickable={pickable}
+          tinted={tinted}
         />
       ))}
     </>

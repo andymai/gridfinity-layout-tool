@@ -24,7 +24,9 @@ import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { SegmentedControl } from '@/design-system';
 import { EditableDimensions } from '@/shared/components/EditableDimensions';
 import { setMeasureUnit, useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { HelpTargetMarker } from '@/shared/help/HelpTargetMarker';
 import { MeasuredDrawerOverflow } from './MeasuredDrawerOverflow';
+import { PLATE_CONTROL } from './plateControls';
 import { PaddingSchematic } from './PaddingSchematic';
 import { GridDimensionStepper } from './GridDimensionStepper';
 import { ShapeControls } from './ShapeControls';
@@ -351,19 +353,22 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
     >
       <PanelSection className="space-y-3">
         <FeatureToggle
+          helpTarget={PLATE_CONTROL.sync}
           label={t('baseplate.syncWithLayout')}
           checked={synced}
           onChange={() => handleSyncToggle(!synced)}
         />
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-          <GridDimensionStepper
-            onEdited={(input) => trackSizeEdit('baseplate', 'width', input)}
-            label={t('common.widthUnits')}
-            value={effectiveWidth}
-            onChange={(v) => updateParam('baseplateWidth', gridUnits(v))}
-            halfGridMode={halfGridMode}
-            disabled={synced}
-          />
+        <HelpTargetMarker id={PLATE_CONTROL.size} className="grid grid-cols-2 gap-x-3 gap-y-2">
+          <div data-help-focus="">
+            <GridDimensionStepper
+              onEdited={(input) => trackSizeEdit('baseplate', 'width', input)}
+              label={t('common.widthUnits')}
+              value={effectiveWidth}
+              onChange={(v) => updateParam('baseplateWidth', gridUnits(v))}
+              halfGridMode={halfGridMode}
+              disabled={synced}
+            />
+          </div>
           <GridDimensionStepper
             onEdited={(input) => trackSizeEdit('baseplate', 'depth', input)}
             label={t('common.depthUnits')}
@@ -372,7 +377,7 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
             halfGridMode={halfGridMode}
             disabled={synced}
           />
-        </div>
+        </HelpTargetMarker>
         <FeatureToggle
           label={t('sidebar.halfBinMode')}
           checked={halfGridMode}

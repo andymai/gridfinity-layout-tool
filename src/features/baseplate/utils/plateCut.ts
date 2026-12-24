@@ -25,10 +25,10 @@ import type { CameraDirection } from '@/shared/utils/cameraPresets';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { EXPLODE_GAP_MM } from '../constants';
 import type { BaseplatePiece } from '../types/tiling';
-import type { StackPreviewTowerLayout } from './stackPreview';
+import type { StackPreviewTower, StackPreviewTowerLayout } from './stackPreview';
 
 /** How far the preview lifts a plate off the grid lines under it. */
-const PLATE_LIFT_MM = 0.1;
+export const PLATE_LIFT_MM = 0.1;
 
 /** What a cut is measured from, and where it starts. */
 export interface PlateCut {
@@ -173,6 +173,7 @@ export interface StackField {
   readonly depthMm: number;
   readonly heightMm: number;
   readonly towers: readonly StackPreviewTowerLayout[];
+  readonly prints: readonly StackPreviewTower[];
 }
 
 /** Through the pocket nearest the middle of the field, in the tower nearest it. */

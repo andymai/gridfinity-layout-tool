@@ -23,14 +23,23 @@ import { FootprintGrid } from '@/shared/components/preview/FootprintGrid';
 import { BinAxisLabels } from '@/shared/components/preview/BinAxisLabels';
 import { GradientBackground } from '@/shared/components/preview/GradientBackground';
 import type { DrawerOutline } from '@/core/types';
+import { STACK_PRINT_DEFAULT_COPIES } from '@/core/types';
 import { useLayoutStore } from '@/core/store/layout';
-import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import {
+  isPreviewShowing,
+  selectedPart,
+  useBaseplatePageStore,
+} from '../../store/baseplatePageStore';
 import type { SplitViewMode } from '../../store/baseplatePageStore';
 import type { BaseplatePiece } from '../../types/tiling';
 import { SplitBaseplateMeshes } from './SplitBaseplateMeshes';
 import { StackedBaseplateMeshes } from './StackedBaseplateMeshes';
 import { StackSeparationSlider } from './StackSeparationSlider';
 import { PlateBuildStatus } from './PlateBuildStatus';
+import { PlatePartBar } from './PlatePartBar';
+import { PlatePartNameTag } from './PlatePartNameTag';
+import { PlatePartPicker } from './PlatePartPicker';
+import { PlateEstimateLine } from './PlateEstimateLine';
 import { PlateToolBar } from './PlateToolBar';
 import { PlateViewBar } from './PlateViewBar';
 import { ConnectorKeyMeshes } from './ConnectorKeyMeshes';
@@ -65,6 +74,9 @@ import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
 import { PreviewBottom } from '@/shared/components/preview/bars/PreviewBottom';
+import type { NameTagHandle } from '@/shared/components/preview/parts/NameTag';
+import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
+import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
 import { FitViewButton, useRoomForViewCube, ViewCube } from '@/shared/components/preview/ViewCube';
 import { createMeasureStore } from '@/shared/components/preview/measure/measureStore';
 import { useEndPlateMeasure } from '../../hooks/useEndPlateMeasure';
@@ -82,6 +94,7 @@ import { MissingDetailNotice } from './MissingDetailNotice';
 import { overlayStatusText } from './overlayStatusText';
 import { useGenerationElapsed } from './useGenerationElapsed';
 import { useBaseplateKeyboard } from '../../hooks/useBaseplateKeyboard';
+import { usePlateParts } from '../../hooks/usePlateParts';
 import { useShownPlateParams } from '../../hooks/useShownPlateParams';
 import type { StackField } from '../../utils/plateCut';
 import { plateCut, stackCut, topCutHeight } from '../../utils/plateCut';
@@ -187,12 +200,12 @@ function BaseplatePreviewView({
   );
 
   const setSplitViewMode = useBaseplatePageStore((s) => s.setSplitViewMode);
-  const setSelectedPieceLabel = useBaseplatePageStore((s) => s.setSelectedPieceLabel);
   const [measure] = useState(createMeasureStore);
   const measuring = useStore(measure.state, (s) => s.active);
-  const handlePointerMissed = useCallback(() => {
-    if (!measure.actions.now().active) setSelectedPieceLabel(null);
-  }, [measure, setSelectedPieceLabel]);
+  const barsShown = useFeatureFlag('model_editing');
+  const deselectPiece = useCallback(() => {
+    if (!measure.actions.now().active) useBaseplatePageStore.getState().setSelectedPieceLabel(null);
+  }, [measure]);
 
   const changeViewMode = useCallback(
     (mode: SplitViewMode) => {
@@ -304,7 +317,6 @@ function BaseplatePreviewView({
     turnEvents,
     leaveView,
   } = view;
-  const barsShown = useFeatureFlag('model_editing');
   const { onEnd: endTurn } = turnEvents;
   const handleOrbitEnd = useCallback(() => {
     endTurn();
@@ -417,6 +429,17 @@ function BaseplatePreviewView({
     />
   );
   const cornerButton = showViewCube && showScene;
+  const bottomTaken = isMobile && cutPanelShown;
+
+  const nameTagRef = useRef<NameTagHandle>(null);
+  const moveNameTag = useCallback((x: number, y: number) => nameTagRef.current?.moveTo(x, y), []);
+  const partBarRef = useRef<PartBarHandle>(null);
+  const placePartBar = useCallback((at: ScreenRect) => partBarRef.current?.moveTo(at), []);
+  const previewing = useBaseplatePageStore(isPreviewShowing);
+  const pickingParts = barsShown && hasAnyMesh && !stackEnabled && !measuring && !previewing;
+  const parts = usePlateParts(plateParams);
+  const selectedKey = useBaseplatePageStore(selectedPart);
+  const barPart = pickingParts ? parts.find(({ key }) => key === selectedKey) : undefined;
 
   return (
     <div
@@ -471,7 +494,8 @@ function BaseplatePreviewView({
                 // The cut view fills its faces through the stencil buffer.
                 gl={{ antialias: true, preserveDrawingBuffer: true, stencil: true }}
                 onCreated={({ gl }) => setPreviewCanvas(gl.domElement)}
-                onPointerMissed={handlePointerMissed}
+                // The part picker reads the pointer itself.
+                {...(barsShown ? {} : { onPointerMissed: deselectPiece })}
               >
                 <BaseplatePreviewContextSync />
                 <WebGLContextLossGuard />
@@ -525,7 +549,8 @@ function BaseplatePreviewView({
                         isPreview={hasDirectPreview}
                         xray={xray}
                         wireframe={wireframe}
-                        pickable={!measuring}
+                        pickable={!measuring && !barsShown}
+                        tinted={pickingParts}
                       />
                       <ConnectorKeyMeshes wireframe={wireframe} />
                     </>
@@ -615,6 +640,17 @@ function BaseplatePreviewView({
                   viewCube={showViewCube}
                 />
 
+                {pickingParts && (
+                  <PlatePartPicker
+                    params={plateParams}
+                    cut={cut?.plane ?? null}
+                    highlight={highlight}
+                    viewCube={showViewCube}
+                    onPoint={moveNameTag}
+                    onPlace={placePartBar}
+                  />
+                )}
+
                 {showViewCube && <ViewCube onView={turnToCubeView} />}
 
                 <OrbitControls
@@ -645,15 +681,33 @@ function BaseplatePreviewView({
                       : {})}
                   />
                   <PreviewBottom
-                    taken={isMobile && cutPanelShown}
-                    status={buildStatus}
+                    taken={bottomTaken}
+                    status={
+                      <>
+                        {buildStatus}
+                        {!bottomTaken && (!stackEnabled || stackField) && (
+                          <PlateEstimateLine
+                            params={plateParams}
+                            {...(stackField
+                              ? {
+                                  stack: {
+                                    towers: stackField.prints,
+                                    copies: stackPrint?.copies ?? STACK_PRINT_DEFAULT_COPIES,
+                                  },
+                                }
+                              : {})}
+                          />
+                        )}
+                      </>
+                    }
                     notice={<MissingDetailNotice />}
                     tools={
                       !(onePanel && cutPanelShown) && (
                         <PlateToolBar
                           measure={measure}
                           onMeasure={toggleMeasure}
-                          hasPieces={isSplit && !stackEnabled && hasSplitMeshes}
+                          canPick={hasAnyMesh && !stackEnabled}
+                          partSelected={barPart !== undefined}
                         />
                       )
                     }
@@ -661,6 +715,15 @@ function BaseplatePreviewView({
                       cornerButton && <FitViewButton onFit={fitView} showKey={!isTouchDevice} />
                     }
                   />
+                  {pickingParts && <PlatePartNameTag handle={nameTagRef} params={plateParams} />}
+                  {barPart && (
+                    <PlatePartBar
+                      handle={partBarRef}
+                      part={barPart}
+                      away={onePanel && cutPanelShown}
+                      viewCube={showViewCube}
+                    />
+                  )}
                 </>
               )}
             </WebGLErrorBoundary>
