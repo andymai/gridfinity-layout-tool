@@ -43,6 +43,7 @@ export function CameraController({
   copies,
   strideMm,
   topCutMm,
+  cutOpen,
   reframe,
 }: {
   readonly controlsRef: RefObject<OrbitControlsType | null>;
@@ -56,6 +57,7 @@ export function CameraController({
   readonly strideMm: number;
   /** Where a cut from above is, or null without one. */
   readonly topCutMm: number | null;
+  readonly cutOpen: boolean;
   readonly reframe: (sizeChanged: boolean) => void;
 }) {
   const { camera, invalidate, size, get } = useThree();
@@ -127,9 +129,10 @@ export function CameraController({
     const closeUp = viewDistance(controls, CAMERA_FOV) < framedDistance * CLOSE_UP;
     const { x: atX, y: atY, z: atZ } = controls.target;
     const nextZ = followStack(atZ, before, shown, closeUp);
-    // What a close-up shows stays at its place on the grid when the padding changes.
-    const nextX = closeUp ? atX : atX + shown.x - before.x;
-    const nextY = closeUp ? atY : atY + shown.y - before.y;
+    // What a close-up or a cut shows stays at its place on the grid when the padding changes.
+    const stays = closeUp || cutOpen;
+    const nextX = stays ? atX : atX + shown.x - before.x;
+    const nextY = stays ? atY : atY + shown.y - before.y;
     if (nextX !== atX || nextY !== atY || nextZ !== atZ) {
       shiftView(controls, [atX, atY, atZ], [nextX, nextY, nextZ]);
     }
@@ -152,6 +155,7 @@ export function CameraController({
     idealDistance,
     binCenter,
     camera,
+    cutOpen,
     controlsRef,
     reframe,
     size.height,
