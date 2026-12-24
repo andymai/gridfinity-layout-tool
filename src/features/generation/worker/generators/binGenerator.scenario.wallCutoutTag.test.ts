@@ -28,7 +28,6 @@ function divided(...cut: WallSide[]): BinParams {
   return { ...D, width: 3, depth: 2, height: 6, compartments, walls };
 }
 
-/** The tags of the level faces that an opening leaves in the front wall. */
 function sillTags(params: BinParams): Set<number> {
   const { vertices, indices, faceGroups } = getGenerateBin()(params);
   const { outerD, totalH } = binDimensions(params);
