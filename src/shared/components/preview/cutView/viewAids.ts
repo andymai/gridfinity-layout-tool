@@ -57,11 +57,6 @@ export function traverseModel(object: Object3D, visit: (object: Object3D) => voi
   for (const child of object.children) traverseModel(child, visit);
 }
 
-/** Whether the view on screen shows less than the whole model. */
-export function isModelCut(renderer: WebGLRenderer): boolean {
-  return renderer.localClippingEnabled;
-}
-
 /** Whether a cut hides the surface that a ray hit. */
 export function isCutAway({ object, point }: Intersection): boolean {
   const { material = [] } = object as Partial<Mesh>;

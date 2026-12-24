@@ -34,11 +34,9 @@ import type { CameraDirection } from './cameraFraming';
 import { bytesToBase64 } from '@/shared/generation/meshAsset';
 import {
   isInPictures,
-  isModelCut,
   traverseModel,
   withWholeModel,
 } from '@/shared/components/preview/cutView/viewAids';
-import { hasCustomPreviewBackground } from '@/shared/components/preview/usePreviewColors';
 import { withThemePreviewColors } from '@/shared/components/preview/withThemePreviewColors';
 
 /** Thumbnail size for IndexedDB storage (high res for crisp display at any size) */
@@ -54,6 +52,7 @@ let previewCamera: PerspectiveCamera | null = null;
 // The camera that draws the view on screen. In orthographic mode it is not
 // previewCamera, which keeps its last perspective pose.
 let previewViewCamera: Camera | null = null;
+let previewInvalidate: (() => void) | null = null;
 /**
  * Register the provided canvas as the module-level preview canvas used for thumbnail generation.
  *
@@ -65,15 +64,18 @@ export function setPreviewCanvas(canvas: HTMLCanvasElement): void {
 
 /**
  * Register the Three.js renderer, scene, and camera for preset-angle thumbnail captures.
+ * `invalidate` asks the canvas for a frame of its own, which also has the view cube.
  */
 export function setPreviewContext(
   renderer: WebGLRenderer,
   scene: Scene,
-  camera: PerspectiveCamera
+  camera: PerspectiveCamera,
+  invalidate?: () => void
 ): void {
   previewRenderer = renderer;
   previewScene = scene;
   previewCamera = camera;
+  previewInvalidate = invalidate ?? null;
 }
 
 /** Register the camera that draws the view on screen, perspective or orthographic. */
@@ -96,6 +98,17 @@ export function clearPreviewCanvas(): void {
   previewScene = null;
   previewCamera = null;
   previewViewCamera = null;
+  previewInvalidate = null;
+}
+
+/** Puts the view back on screen after a picture was drawn on its canvas. */
+function repaintView(renderer: WebGLRenderer, scene: Scene, camera: Camera): void {
+  try {
+    renderer.render(scene, camera);
+  } catch {
+    // A lost context repaints on its next frame.
+  }
+  previewInvalidate?.();
 }
 
 /**
@@ -131,15 +144,14 @@ export interface BinFramingDimensions {
 
 /**
  * Run `draw` on a frame of the current view with the whole model in theme
- * colors, when the screen shows it cut or on a custom preview background, then
- * repaint the view as it was.
+ * colors, then repaint the view as it was. The screen itself can show the model
+ * cut, on a custom background, and with the view cube over it.
  */
 function withThemeFrame<T>(draw: () => T): T {
   const renderer = previewRenderer;
   const scene = previewScene;
   const camera = previewViewCamera ?? previewCamera;
   if (!renderer || !scene || !camera) return draw();
-  if (!hasCustomPreviewBackground() && !isModelCut(renderer)) return draw();
   try {
     return withWholeModel(renderer, scene, () =>
       withThemePreviewColors(() => {
@@ -148,11 +160,7 @@ function withThemeFrame<T>(draw: () => T): T {
       })
     );
   } finally {
-    try {
-      renderer.render(scene, camera);
-    } catch {
-      // A lost context repaints on its next frame.
-    }
+    repaintView(renderer, scene, camera);
   }
 }
 
@@ -499,14 +507,14 @@ export function drawCurrentView<T>(draw: (canvas: HTMLCanvasElement) => T): T | 
   const scene = previewScene;
   const camera = previewViewCamera ?? previewCamera;
   if (canvas === null) return null;
-  if (!renderer || !scene || !camera || !isModelCut(renderer)) return draw(canvas);
+  if (!renderer || !scene || !camera) return draw(canvas);
   try {
     return withWholeModel(renderer, scene, () => {
       renderer.render(scene, camera);
       return draw(canvas);
     });
   } finally {
-    renderer.render(scene, camera);
+    repaintView(renderer, scene, camera);
   }
 }
 
@@ -594,11 +602,7 @@ function atPreset<T>(
     camera.quaternion.copy(savedQuaternion);
     camera.far = savedFar;
     camera.updateProjectionMatrix();
-    try {
-      renderer.render(scene, previewViewCamera ?? camera);
-    } catch {
-      // A lost context repaints on its next frame.
-    }
+    repaintView(renderer, scene, previewViewCamera ?? camera);
   }
 }
 

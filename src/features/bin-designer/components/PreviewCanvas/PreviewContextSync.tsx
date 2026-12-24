@@ -18,12 +18,12 @@ import { setPreviewContext, setPreviewViewCamera } from '@/features/bin-designer
  * active camera, which `setPreviewViewCamera` keeps.
  */
 export function PreviewContextSync() {
-  const { gl, scene, camera } = useThree();
+  const { gl, scene, camera, invalidate } = useThree();
   useEffect(() => {
     setPreviewViewCamera(camera);
     if (camera instanceof PerspectiveCamera) {
-      setPreviewContext(gl, scene, camera);
+      setPreviewContext(gl, scene, camera, invalidate);
     }
-  }, [gl, scene, camera]);
+  }, [gl, scene, camera, invalidate]);
   return null;
 }
