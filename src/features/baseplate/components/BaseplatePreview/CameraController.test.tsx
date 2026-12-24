@@ -73,35 +73,19 @@ vi.mock('@react-three/fiber', () => ({
     size: { width: 800, height: 600 },
     get: () => ({ camera: mocks.liveCamera }),
   }),
-  useFrame: vi.fn(),
 }));
 
 const { CameraController } = await import('./CameraController');
 
-function renderController(
-  overrides: Partial<{
-    width: number;
-    depth: number;
-    stackEnabled: boolean;
-    stackBounds: { widthMm: number; depthMm: number; heightMm: number } | null;
-  }> = {}
-) {
+function renderController() {
   const controlsRef: RefObject<OrbitControlsType | null> = createRef<OrbitControlsType>();
   const invalidateRef: RefObject<(() => void) | null> = createRef<() => void>();
   return render(
     <CameraController
       controlsRef={controlsRef}
       invalidateRef={invalidateRef}
-      width={overrides.width ?? 5}
-      depth={overrides.depth ?? 5}
-      gridUnitMm={42}
-      gridUnitMmY={42}
-      paddingLeft={0}
-      paddingRight={0}
-      paddingFront={0}
-      paddingBack={0}
-      stackEnabled={overrides.stackEnabled}
-      stackBounds={overrides.stackBounds}
+      whole={() => ({ center: [0, 0, 2.5], distance: 300 })}
+      reframe={vi.fn()}
     />
   );
 }
@@ -130,18 +114,5 @@ describe('CameraController', () => {
 
     expect(mocks.liveCamera.updateProjectionMatrix).toHaveBeenCalled();
     expect(mocks.staleCamera.updateProjectionMatrix).not.toHaveBeenCalled();
-  });
-
-  it('accepts stackEnabled and stackBounds props without throwing', () => {
-    expect(() =>
-      renderController({
-        stackEnabled: true,
-        stackBounds: { widthMm: 200, depthMm: 200, heightMm: 80 },
-      })
-    ).not.toThrow();
-  });
-
-  it('renders without stack props (backward compat defaults)', () => {
-    expect(() => renderController()).not.toThrow();
   });
 });
