@@ -4,7 +4,7 @@ import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import type { BaseplatePiece } from '../types/tiling';
 import type { StackPreviewTowerLayout } from './stackPreview';
-import { cutFocus, plateCut, stackCut } from './plateCut';
+import { cutFocus, distanceToCut, plateCut, stackCut } from './plateCut';
 
 const plate = (over: Partial<ResolvedBaseplateParams> = {}): ResolvedBaseplateParams => ({
   width: 4,
@@ -42,6 +42,14 @@ describe('plateCut', () => {
   it('starts through a row of magnet holes, past the padding', () => {
     const { start } = plateCut(plate({ magnetHoles: true, paddingLeft: 15, paddingFront: 9 }));
     expect(start).toEqual({ x: 15 + 105 - 13, y: 9 + 63 - 13 });
+  });
+
+  it('finds the magnet holes where the grid and the anchor put them', () => {
+    const wide = { magnetHoles: true, gridUnitMm: 50, width: 3 };
+    expect(plateCut(plate(wide)).start).toEqual({ x: 75 - 17, y: 75 - 17 });
+    expect(plateCut(plate({ ...wide, gridUnitMmY: 42 })).start).toEqual({ x: 75 - 17, y: 63 - 13 });
+    expect(plateCut(plate({ ...wide, magnetAnchor: 'center' })).start.x).toBe(75 - 13);
+    expect(plateCut(plate({ ...wide, gridUnitMm: 25 })).start.x).toBe(37.5);
   });
 
   it('counts the whole cells from after a half cell that comes first', () => {
@@ -122,4 +130,15 @@ describe('cutFocus', () => {
     expect(z).toBeCloseTo((bounds.body.min[2] + bounds.body.max[2]) / 2);
     expect(cutFocus({ ...DEFAULT_CUT, offsetMm: 20 }, bounds)[1]).toBe(-43);
   });
+
+  it('stays on the plate with an offset kept from a larger one', () => {
+    const [, y] = cutFocus({ ...DEFAULT_CUT, offsetMm: 400 }, plateCut(plate()));
+    expect(y).toBeCloseTo(62.8);
+  });
+});
+
+it('measures how far a point is from the face of a cut', () => {
+  const bounds = plateCut(plate());
+  const far = (x: number, y: number): number => distanceToCut([x, y, 2], DEFAULT_CUT, bounds);
+  expect([far(0, 0), far(-70, 0), far(0, -50), far(-124, -30)]).toEqual([0, 0, 50, 50]);
 });

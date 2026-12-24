@@ -19,9 +19,9 @@ function renderView(camera: PerspectiveCamera | OrthographicCamera) {
   const controlsRef = { current: controls as unknown as OrbitControlsType };
   const moveCamera = vi.fn();
   const { result } = renderHook(() =>
-    useBaseplateViewState({ controlsRef, moveCamera, plateCut: PLATE, cellMm: 42 })
+    useBaseplateViewState({ controlsRef, moveCamera, plateCut: PLATE, cellMm: 42, centerZ: 2.5 })
   );
-  return { result, moveCamera };
+  return { result, moveCamera, controls };
 }
 
 const cameraAt = (x: number, y: number, z: number): PerspectiveCamera => {
@@ -54,6 +54,28 @@ describe('useBaseplateViewState', () => {
     const { result, moveCamera } = renderView(cameraAt(0, -90, 60));
     act(() => result.current.toggleCut());
     expect(moveCamera).not.toHaveBeenCalled();
+  });
+
+  it('goes to the cut when a close camera looks elsewhere on the plate', () => {
+    const { result, moveCamera, controls } = renderView(cameraAt(-70, -140, 60));
+    controls.target.set(-70, -50, 0);
+    act(() => result.current.toggleCut());
+    expect(moveCamera.mock.calls[0][1].center).toEqual([21, 0, 2.5]);
+  });
+
+  it('leaves a close camera alone that looks at another place on the cut', () => {
+    const { result, moveCamera, controls } = renderView(cameraAt(-70, -90, 60));
+    controls.target.set(-70, 0, 0);
+    act(() => result.current.toggleCut());
+    expect(moveCamera).not.toHaveBeenCalled();
+  });
+
+  it('keeps looking at the same place when the projection changes', () => {
+    const { result, controls } = renderView(cameraAt(0, -20, 600));
+    expect(result.current.orbitTarget).toEqual([0, 0, 2.5]);
+    controls.target.set(21, 40, 2.5);
+    act(() => result.current.toggleProjection());
+    expect(result.current.orbitTarget).toEqual([21, 40, 2.5]);
   });
 
   it('reads the distance of an orthographic camera from its zoom', () => {

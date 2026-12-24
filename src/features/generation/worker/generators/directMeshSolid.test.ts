@@ -7,8 +7,11 @@ import { screwPadThicknessMm } from '@/shared/generation/screwHolePlan';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { generateBaseplateDirect } from './baseplateDirectMesh';
 import { generateBinDirect } from './binDirectMesh';
+import { MeshBuilder } from './directMeshBuilder';
+import { addConnectorHole, addConnectorNub } from './directMeshConnectors';
 
 type Axis = 0 | 1 | 2;
+type Point = readonly [number, number, number];
 
 /**
  * How deep a line parallel to `axis` is inside the mesh after each surface it
@@ -113,6 +116,35 @@ describe('a baseplate draft is a solid', () => {
   ])('with %s', (_, params) => {
     const mesh = generateBaseplateDirect({ ...PLATE, ...params }, () => {});
     expect(brokenLines(mesh).slice(0, 5)).toEqual([]);
+  });
+});
+
+describe('a round connector is a solid', () => {
+  const [RADIUS, DEPTH] = [1.5, 2];
+
+  it('as a nub on the wall', () => {
+    const mb = new MeshBuilder();
+    addConnectorNub(mb, 0, 0, 0, 1, 0, 0, RADIUS, DEPTH);
+    expect(brokenLines(mb.build()).slice(0, 5)).toEqual([]);
+  });
+
+  it('as a hole in it', () => {
+    const mb = new MeshBuilder();
+    const corner = (x: number, y: number, z: number) => [x, y, z] as const;
+    const side = (n: Point, ...corners: Point[]): void => {
+      const [a, b, c, d] = corners.map((at) => mb.pushVertex(...at, ...n));
+      mb.pushQuad(a, b, c, d);
+    };
+    const [L, R] = [-6, 0];
+    side([1, 0, 0], corner(R, -3, -3), corner(R, 3, -3), corner(R, 3, 3), corner(R, -3, 3));
+    side([-1, 0, 0], corner(L, 3, -3), corner(L, -3, -3), corner(L, -3, 3), corner(L, 3, 3));
+    side([0, 1, 0], corner(R, 3, -3), corner(L, 3, -3), corner(L, 3, 3), corner(R, 3, 3));
+    side([0, -1, 0], corner(L, -3, -3), corner(R, -3, -3), corner(R, -3, 3), corner(L, -3, 3));
+    side([0, 0, 1], corner(L, -3, 3), corner(R, -3, 3), corner(R, 3, 3), corner(L, 3, 3));
+    side([0, 0, -1], corner(L, 3, -3), corner(R, 3, -3), corner(R, -3, -3), corner(L, -3, -3));
+    expect(brokenLines(mb.build())).toEqual([]);
+    addConnectorHole(mb, 0, 0, 0, 1, 0, 0, RADIUS, DEPTH);
+    expect(brokenLines(mb.build()).slice(0, 5)).toEqual([]);
   });
 });
 
