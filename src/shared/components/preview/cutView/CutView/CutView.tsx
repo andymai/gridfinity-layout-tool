@@ -8,7 +8,7 @@ import { usePreviewColors } from '../../usePreviewColors';
 import type { CutAxis, CutBox } from '../cutPlacement';
 import { CutRig, hitsOnKeptHalf, mmPerPixel } from '../cutRig';
 import type { ResolvedCut } from '../useCut';
-import { markModelCut } from '../viewAids';
+import { markModelCut, VIEW_AID } from '../viewAids';
 
 const HANDLE_ORDER = 12;
 const HANDLE_STEP_MM = 0.1;
@@ -110,8 +110,8 @@ function CutScene({
   }, [rig, colors, highlight, invalidate]);
 
   useEffect(
-    () => filterHits(raycaster, (hits) => hitsOnKeptHalf(hits, planeRef.current)),
-    [raycaster]
+    () => filterHits(raycaster, (hits) => hitsOnKeptHalf(hits, planeRef.current, modelRef.current)),
+    [modelRef, raycaster]
   );
 
   useFrame(({ camera, size }) => {
@@ -245,7 +245,7 @@ function CutHandle({
   const big = hovered || dragging;
 
   return (
-    <group ref={groupRef} userData={{ viewAid: true }}>
+    <group ref={groupRef} userData={VIEW_AID}>
       <mesh
         onPointerDown={start}
         onPointerOver={(e) => {

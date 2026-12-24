@@ -109,6 +109,7 @@ import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
 import { cutPanelPlace } from '@/shared/components/preview/cutView/cutPanelPlace';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
+import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { TouchHint, GeneratingIndicator } from './previewCanvasOverlays';
 import {
@@ -356,7 +357,10 @@ function BinPreviewCanvas({
       max: [max[0], max[1], max[2] + PREVIEW_Z_OFFSET],
     };
   }, [params, envelope, structure, width, depth]);
-  const cutIsOnTop = useCallback(() => isCanvasOnTop(role), [role]);
+  const ownsKey = useCallback(
+    (e: KeyboardEvent) => isCanvasOnTop(role) && !isKeyClaimed(e),
+    [role]
+  );
   const cutStartsAt = useMemo(() => (envelope ? {} : cutStart(params)), [envelope, params]);
   const { cut, setModelBox } = useCut(cutView.on ? cutView.placement : null, cutBody, cutStartsAt);
   const highlight = useSceneHighlight();
@@ -875,7 +879,7 @@ function BinPreviewCanvas({
                 onChange={placeCut}
                 onTurnOff={turnCutOff}
                 onDone={closeCutPanel}
-                isOnTop={cutIsOnTop}
+                ownsKey={ownsKey}
                 compact={isMobile}
                 {...(isTouchDevice ? {} : { shortcut: SHORTCUTS.TOGGLE_CUT.toUpperCase() })}
               />
