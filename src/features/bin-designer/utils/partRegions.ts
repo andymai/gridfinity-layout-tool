@@ -27,6 +27,7 @@ import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/share
 import type { BinSide, Place, Rect, Storey } from './partGround';
 import {
   above,
+  below,
   dividerPiece,
   EDGE_MM,
   jogPiece,
@@ -52,6 +53,8 @@ export type BinPart = PartName & {
   readonly key: string;
   /** Empty where its place alone does not tell it from the parts around it. */
   readonly place: Place;
+  /** Its place where faces have no tags, if some of `place` then belongs to the lip. */
+  readonly untagged?: Place;
   /** Its own faces by their tag, and where a face with that tag belongs to it. */
   readonly tagged?: ReadonlyMap<number, Place>;
 };
@@ -85,6 +88,7 @@ export function binParts(params: BinParams): readonly BinPart[] {
   };
   const radius = GRIDFINITY_SPEC.BOX_CORNER_RADIUS - params.wallThickness;
   const masked = isPartialMask(cellMask);
+  const pulled = params.pullTab?.enabled === true;
   const storeys = storeysOf(params, rect);
   const interior = compartmentInterior(params);
   const hollow = !base.solid && base.tile !== true;
@@ -117,35 +121,50 @@ export function binParts(params: BinParams): readonly BinPart[] {
   if (params.handles.enabled) addTagged('handle', [[FeatureTag.HANDLE, [[overFloor]]]]);
   if (params.walls.enabled) addTagged('wallCutout', [[FeatureTag.WALL_CUTOUT, [[overFloor]]]]);
   if (params.cutouts.length > 0) addTagged('cutout', [[FeatureTag.CUTOUT, [[overFloor]]]]);
+  // The lip hangs over the inside, and the tops of the dividers end between its sides.
+  const { LIP_HEIGHT, LIP_SMALL_TAPER, LIP_BIG_TAPER } = GRIDFINITY_SPEC;
+  const [lipFrom, lipTo] = [rim - LIP_HEIGHT, rim + LIP_HEIGHT + EDGE_MM];
+  const over = Math.max(0, LIP_SMALL_TAPER + LIP_BIG_TAPER - params.wallThickness);
+  const lipInner = wallsOf({
+    x0: rect.x0 + over,
+    x1: rect.x1 - over,
+    y0: rect.y0 + over,
+    y1: rect.y1 - over,
+  });
   if (base.stackingLip) {
-    // It hangs over the inside, and the tops of the dividers end between its sides.
-    const { LIP_HEIGHT, LIP_SMALL_TAPER, LIP_BIG_TAPER } = GRIDFINITY_SPEC;
-    const over = Math.max(0, LIP_SMALL_TAPER + LIP_BIG_TAPER - params.wallThickness);
-    const inner = wallsOf({
-      x0: rect.x0 + over,
-      x1: rect.x1 - over,
-      y0: rect.y0 + over,
-      y1: rect.y1 - over,
-    });
-    const ring = masked ? [[]] : SIDES.flatMap((side) => wallPlace(inner, side, 0));
+    const ring = masked ? [[]] : SIDES.flatMap((side) => wallPlace(lipInner, side, 0));
     parts.push({
       kind: 'lip',
       key: 'lip',
-      place: ring.map((piece) => [...piece, above(rim - LIP_HEIGHT)]),
+      place: ring.map((piece) => [...piece, above(lipFrom), below(lipTo)]),
       // Its notch ridges reach further in than the ring.
       tagged: new Map([[FeatureTag.LIP, [[overFloor]]]]),
     });
   }
+  /** Under the lip and between its sides, and over it. */
+  const besideLip: Place = [
+    [below(lipFrom)],
+    ...(masked ? [] : [[above(lipFrom), below(lipTo), ...Object.values(lipInner).map(turned)]]),
+    [above(lipTo)],
+  ];
+  const placed = (place: Place): Pick<BinPart, 'place' | 'untagged'> =>
+    base.stackingLip
+      ? { place, untagged: place.flatMap((own) => besideLip.map((free) => [...own, ...free])) }
+      : { place };
   // Its face runs on into the wall or the divider that it stands on.
-  if (params.pullTab?.enabled) {
-    parts.push({ kind: 'pullTab', key: 'pullTab', place: [[above(rim + EDGE_MM)]] });
+  if (pulled) {
+    parts.push({ kind: 'pullTab', key: 'pullTab', ...placed([[above(rim + EDGE_MM)]]) });
   }
 
+  const roof = pulled ? [below(rim + EDGE_MM)] : [];
   const eachStorey = (within: (storey: Storey) => Place): Place =>
     storeys.flatMap((storey) =>
-      within(storey).map((piece) => [...piece, ...storey.span, overFloor])
+      within(storey).map((piece) => [...piece, ...storey.span, ...roof, overFloor])
     );
-  const shaped = masked ? maskedGround(cellMask, rect, params.gridUnitMm / 2, radius) : null;
+  const { gridUnitMm, gridUnitMmY = gridUnitMm } = params;
+  const shaped = masked
+    ? maskedGround(cellMask, rect, [gridUnitMm / 2, gridUnitMmY / 2], radius)
+    : null;
 
   let openings: ReadonlyMap<number, Place> | null = null;
   if (divided) {
@@ -173,13 +192,13 @@ export function binParts(params: BinParams): readonly BinPart[] {
         const between = Object.values(walls).map((wall) => moved(turned(wall), EDGE_MM));
         return own.map((piece) => [...piece, ...between]);
       });
-      parts.push({ kind: 'divider', key: dividerKey(run), place });
+      parts.push({ kind: 'divider', key: dividerKey(run), ...placed(place) });
     }
   }
   if (!masked) {
     for (const side of SIDES) {
       const place = eachStorey(({ walls }) => wallPlace(walls, side, radius));
-      parts.push({ kind: 'wall', side, key: `wall:${side}`, place });
+      parts.push({ kind: 'wall', side, key: `wall:${side}`, ...placed(place) });
     }
   }
   if (openings) {
@@ -188,15 +207,15 @@ export function binParts(params: BinParams): readonly BinPart[] {
         const room = roomWithin(walls, radius);
         return own.map((piece) => [...room, ...piece]);
       });
-      parts.push({ kind: 'compartment', id, key: compartmentKey(id), place });
+      parts.push({ kind: 'compartment', id, key: compartmentKey(id), ...placed(place) });
     }
   } else {
     const place = eachStorey(({ walls }) => shaped?.inside ?? [roomWithin(walls, radius)]);
-    parts.push({ kind: 'inside', key: 'inside', place });
+    parts.push({ kind: 'inside', key: 'inside', ...placed(place) });
   }
   parts.push({ kind: 'base', key: 'base', place: [[turned(overFloor)]] });
   if (shaped) {
-    parts.push({ kind: 'body', key: 'body', place: eachStorey(() => shaped.walls) });
+    parts.push({ kind: 'body', key: 'body', ...placed(eachStorey(() => shaped.walls)) });
   }
   return parts;
 }
@@ -212,7 +231,7 @@ const holds = (place: Place, { x, y, z }: Point): boolean =>
 
 /** Where a face with this tag belongs to the part. `faceTag` is null in a mesh without tags. */
 export function placeFor(part: BinPart, faceTag: number | null, parts: readonly BinPart[]): Place {
-  if (faceTag === null) return part.place;
+  if (faceTag === null) return part.untagged ?? part.place;
   // Each pocket has a tag of its own, for its color.
   const tag = cutoutOrdinalFromTag(faceTag) === null ? faceTag : FeatureTag.CUTOUT;
   if (part.tagged) return part.tagged.get(tag) ?? [];

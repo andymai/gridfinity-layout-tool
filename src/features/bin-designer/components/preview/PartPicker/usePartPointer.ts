@@ -140,7 +140,7 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
       hover(null);
     };
 
-    // The bin turned under a pointer that did not move.
+    // The bin turned, or below another one landed, under a pointer that did not move.
     const onTurn = (): void => hover(null);
     const turning = controls as OrbitControlsType | null;
 
@@ -160,7 +160,7 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
     return () => {
       turning?.removeEventListener('change', onTurn);
       stop();
-      el.style.cursor = '';
+      hover(null);
       el.removeEventListener('pointerdown', onPointerDown);
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerleave', onPointerLeave);

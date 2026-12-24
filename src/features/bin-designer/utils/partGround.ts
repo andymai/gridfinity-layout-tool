@@ -34,7 +34,7 @@ const CORNERS: readonly (readonly [BinSide, BinSide])[] = [
 ];
 
 export const above = (z: number): Bound => [0, 0, 1, -z];
-const below = (z: number): Bound => [0, 0, -1, z];
+export const below = (z: number): Bound => [0, 0, -1, z];
 export const turned = ([nx, ny, nz, d]: Bound): Bound => [-nx, -ny, -nz, -d];
 export const moved = ([nx, ny, nz, d]: Bound, by: number): Bound => [nx, ny, nz, d + by];
 const plus = (a: Bound, b: Bound): Bound => [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]];
@@ -132,7 +132,7 @@ export function storeysOf(params: BinParams, rect: Rect): readonly Storey[] {
 export function maskedGround(
   { cols, rows, cells }: CellMask,
   { x0, x1, y0 }: Rect,
-  cellMm: number,
+  [cellW, cellD]: readonly [number, number],
   radius: number
 ): { readonly inside: Place; readonly walls: Place } {
   const filled = (col: number, row: number): boolean =>
@@ -152,7 +152,7 @@ export function maskedGround(
     turnsAt(col, row).length === 0 &&
     turnsAt(col - 1, row).length === 0;
   // From the edge of the outermost cells to the inner face of the wall.
-  const inset = (cols * cellMm - (x1 - x0)) / 2;
+  const inset = (cols * cellW - (x1 - x0)) / 2;
 
   const inside: Piece[] = [];
   const walls: Piece[] = [];
@@ -162,10 +162,10 @@ export function maskedGround(
       let end = col + 1;
       while (goesOn(end, row)) end++;
       const ground: Rect = {
-        x0: x0 - inset + col * cellMm,
-        x1: x0 - inset + end * cellMm,
-        y0: y0 - inset + row * cellMm,
-        y1: y0 - inset + (row + 1) * cellMm,
+        x0: x0 - inset + col * cellW,
+        x1: x0 - inset + end * cellW,
+        y0: y0 - inset + row * cellD,
+        y1: y0 - inset + (row + 1) * cellD,
       };
       const faces = wallsOf({
         x0: ground.x0 + inset,
