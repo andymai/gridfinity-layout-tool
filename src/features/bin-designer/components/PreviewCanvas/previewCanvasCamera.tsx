@@ -329,6 +329,9 @@ export function CameraController({
  * Position animation works for both projections — for ortho, the "distance"
  * component is invisible but kept in sync so a later projection swap reads the
  * correct direction. Zoom is unaffected by presets.
+ *
+ * `stopMove` leaves the camera where a turn has brought it, and is false when
+ * none was going on.
  */
 export function usePresetTransition(
   controlsRef: React.RefObject<OrbitControlsType | null>,
@@ -340,15 +343,21 @@ export function usePresetTransition(
   heightUnitMm: number,
   gridUnitMmY?: number,
   framingBox?: FramingBox
-) {
+): { readonly moveToView: (view: CameraView) => void; readonly stopMove: () => boolean } {
   const animFrameRef = useRef<number | null>(null);
 
-  const setCameraPreset = useCallback(
+  const stopMove = useCallback(() => {
+    if (animFrameRef.current === null) return false;
+    cancelAnimationFrame(animFrameRef.current);
+    animFrameRef.current = null;
+    return true;
+  }, []);
+
+  const moveToView = useCallback(
     (view: CameraView) => {
       const controls = controlsRef.current;
       if (!controls) return;
 
-      const camera = controls.object;
       const box =
         framingBox ?? binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
       const binCenter = framingCenter(box);
@@ -357,7 +366,7 @@ export function usePresetTransition(
       const direction = new Vector3(...viewDirection(view)).normalize();
       const targetPosition = direction.multiplyScalar(idealDistance).add(binCenter);
 
-      const startPosition = camera.position.clone();
+      const startPosition = controls.object.position.clone();
       const target = binCenter.clone();
 
       // Convert to spherical for smooth arc interpolation
@@ -366,10 +375,7 @@ export function usePresetTransition(
 
       const startTime = performance.now();
 
-      // Cancel existing animation
-      if (animFrameRef.current !== null) {
-        cancelAnimationFrame(animFrameRef.current);
-      }
+      stopMove();
 
       const animate = () => {
         const elapsed = performance.now() - startTime;
@@ -384,14 +390,17 @@ export function usePresetTransition(
           startSpherical.theta + (targetSpherical.theta - startSpherical.theta) * eased
         );
 
-        const newPosition = new Vector3().setFromSpherical(currentSpherical).add(target);
-        camera.position.copy(newPosition);
-        camera.up.set(0, 0, 1);
-        camera.lookAt(target);
-        // Update controls and explicitly invalidate for demand mode rendering
-        controls.target.copy(target);
-        controls.update();
-        invalidateRef.current?.();
+        // The other projection brings its own camera and controls, also on the way.
+        const live = controlsRef.current;
+        if (live) {
+          const { object: camera } = live;
+          camera.position.setFromSpherical(currentSpherical).add(target);
+          camera.up.set(0, 0, 1);
+          camera.lookAt(target);
+          live.target.copy(target);
+          live.update();
+          invalidateRef.current?.();
+        }
 
         if (progress < 1) {
           animFrameRef.current = requestAnimationFrame(animate);
@@ -412,17 +421,16 @@ export function usePresetTransition(
       heightUnitMm,
       gridUnitMmY,
       framingBox,
+      stopMove,
     ]
   );
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (animFrameRef.current !== null) {
-        cancelAnimationFrame(animFrameRef.current);
-      }
-    };
-  }, []);
+  useEffect(
+    () => () => {
+      stopMove();
+    },
+    [stopMove]
+  );
 
-  return setCameraPreset;
+  return { moveToView, stopMove };
 }

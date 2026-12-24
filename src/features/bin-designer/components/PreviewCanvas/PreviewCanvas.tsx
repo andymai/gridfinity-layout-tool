@@ -269,7 +269,7 @@ function BinPreviewCanvas({
   const framedDistance = framingDistance(framingBox, CAMERA_FOV);
 
   // Smooth camera preset transitions
-  const moveToView = usePresetTransition(
+  const { moveToView, stopMove } = usePresetTransition(
     controlsRef,
     invalidateRef,
     params.width,
@@ -316,6 +316,7 @@ function BinPreviewCanvas({
     stopFramingRef,
     framedDistance,
     moveToView,
+    stopMove,
   });
   const cameraInitialView = useMemo(
     () =>

@@ -24,6 +24,8 @@ export type MoveCamera = (view: CameraView, frame?: () => CameraFrame) => void;
 interface CameraMoves {
   /** Turns to a view, of the whole plate unless the move asks for a frame of its own. */
   readonly moveCamera: MoveCamera;
+  /** Leaves the camera where a move has brought it. False when none was going on. */
+  readonly stopMove: () => boolean;
   /**
    * Shows the whole plate from the same angle. A move to a part of the plate goes on
    * first, and is all there is when only the window has changed.
@@ -134,11 +136,20 @@ export function useBaseplatePresetTransition(
     [move]
   );
 
-  useEffect(() => {
-    return () => {
-      if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
-    };
+  const stopMove = useCallback(() => {
+    if (animFrameRef.current === null) return false;
+    cancelAnimationFrame(animFrameRef.current);
+    animFrameRef.current = null;
+    turnRef.current = null;
+    reframeNextRef.current = false;
+    return true;
   }, []);
 
-  return { moveCamera, reframe };
+  useEffect(() => {
+    return () => {
+      stopMove();
+    };
+  }, [stopMove]);
+
+  return { moveCamera, stopMove, reframe };
 }

@@ -272,7 +272,7 @@ function BaseplatePreviewView({
           ...[paddingLeft, paddingRight, paddingFront, paddingBack],
         ]
   ).join(' ');
-  const { moveCamera, reframe } = useBaseplatePresetTransition(
+  const { moveCamera, stopMove, reframe } = useBaseplatePresetTransition(
     controlsRef,
     invalidateRef,
     wholeFrame
@@ -292,6 +292,7 @@ function BaseplatePreviewView({
     wireframe,
     xray,
     cutView,
+    closeUp,
     toggleCut,
     pressCut,
     placeCut,
@@ -307,6 +308,7 @@ function BaseplatePreviewView({
   } = useBaseplateViewState({
     controlsRef,
     moveCamera,
+    stopMove,
     plateCut: cutBounds,
     cellMm: Math.max(gridUnitMm, gridUnitMmY),
     centerZ: targetZ,
@@ -454,6 +456,7 @@ function BaseplatePreviewView({
                   invalidateRef={invalidateRef}
                   whole={wholeFrame}
                   plateSize={plateSize}
+                  closeUp={closeUp}
                   reframe={reframe}
                 />
 

@@ -12,8 +12,9 @@ import {
   viewDistance,
 } from './cameraUtils';
 import { CAMERA_PRESETS } from '@/shared/utils/cameraPresets';
-import { isCentered, recenterView } from './recenterView';
+import { isCentered, recenterView, shiftView } from './recenterView';
 import type { WholeFrame } from './useBaseplatePresetTransition';
+import type { CutCloseUp } from './useBaseplateViewState';
 
 /** A change of the framing distance that is worth a move of the camera. */
 const REFRAME_THRESHOLD = 0.1;
@@ -40,6 +41,7 @@ export function CameraController({
   invalidateRef,
   whole,
   plateSize,
+  closeUp,
   reframe,
 }: {
   readonly controlsRef: RefObject<OrbitControlsType | null>;
@@ -47,6 +49,7 @@ export function CameraController({
   readonly whole: WholeFrame;
   /** Differs when the plate itself does, and not for a stack that is pulled apart. */
   readonly plateSize: string;
+  readonly closeUp: CutCloseUp;
   readonly reframe: (sizeChanged: boolean) => void;
 }) {
   const { camera, invalidate, size, get } = useThree();
@@ -74,6 +77,20 @@ export function CameraController({
     setCameraFar(get().camera, targetFar);
     invalidate();
   }, [camera, idealDistance, invalidate, get]);
+
+  // Before the refit below, which asks whether the camera is on the cut.
+  const centeredOnRef = useRef({ binCenter, closeUp });
+  useEffect(() => {
+    const before = centeredOnRef.current;
+    centeredOnRef.current = { binCenter, closeUp };
+    const controls = controlsRef.current;
+    if (!controls || !initializedRef.current) return;
+    if (before.closeUp.isOn(controls)) {
+      shiftView(controls, before.closeUp.focus(), closeUp.focus());
+    } else {
+      recenterView(controls, before.binCenter, binCenter);
+    }
+  }, [binCenter, closeUp, controlsRef]);
 
   const framedRef = useRef({ distance: idealDistance, plateSize });
   useEffect(() => {
@@ -107,20 +124,11 @@ export function CameraController({
     if (change <= REFRAME_THRESHOLD) return;
     // The same plate in another window, or a stack pulled apart: a close-up stays there.
     const sizeChanged = plateSize !== framed.plateSize;
-    const closeUp =
-      !isCentered(controls.target, binCenter) &&
-      viewDistance(controls) < framed.distance * (1 - REFRAME_THRESHOLD);
-    if (!sizeChanged && closeUp) return;
+    const ofPart = !isCentered(controls.target, binCenter) || closeUp.isOn(controls);
+    const near = viewDistance(controls) < framed.distance * (1 - REFRAME_THRESHOLD);
+    if (!sizeChanged && ofPart && near) return;
     reframe(sizeChanged);
-  }, [plateSize, idealDistance, binCenter, controlsRef, reframe, size.height, get]);
-
-  const centeredOnRef = useRef(binCenter);
-  useEffect(() => {
-    if (controlsRef.current && initializedRef.current) {
-      recenterView(controlsRef.current, centeredOnRef.current, binCenter);
-    }
-    centeredOnRef.current = binCenter;
-  }, [binCenter, controlsRef]);
+  }, [plateSize, idealDistance, binCenter, closeUp, controlsRef, reframe, size.height, get]);
 
   return null;
 }
