@@ -394,7 +394,7 @@ describe('cut view', () => {
     camera.position.set(0, 5, 25);
     const { result, moveToView, unmount } = renderView('live', 200, controls);
     act(() => result.current.toggleCut());
-    expect(moveToView).toHaveBeenCalledExactlyOnceWith([0, -10, 5]);
+    expect(moveToView).toHaveBeenCalledExactlyOnceWith([0, -10, 5], SHOWN);
     expect(result.current.activePreset).toBeNull();
     unmount();
   });
@@ -420,7 +420,7 @@ describe('cut view', () => {
     const { result, moveToView, unmount } = renderView('live', 200, controls);
     act(() => result.current.placeCut({ axis: 'z', offsetMm: 80, flipped: false }));
     act(() => result.current.toggleCut());
-    expect(moveToView).toHaveBeenCalledOnce();
+    expect(moveToView).toHaveBeenCalledExactlyOnceWith([0, 0, 30], SHOWN);
     unmount();
   });
 
