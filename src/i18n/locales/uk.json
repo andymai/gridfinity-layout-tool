@@ -2731,6 +2731,7 @@
   "binDesigner.type.font.barlow-condensed": "Barlow Condensed",
   "binDesigner.type.font.jetbrains-mono": "JetBrains Mono",
   "binDesigner.type.font.jetbrains-mono-bold": "JetBrains Mono Bold",
+  "binDesigner.type.font.osifont": "Osifont",
   "binDesigner.type.font.poppins": "Poppins",
   "binDesigner.type.sharedLook": "Спільний вигляд",
   "binDesigner.type.sharedLookHint": "Написи без власного стилю використовують цей вигляд.",

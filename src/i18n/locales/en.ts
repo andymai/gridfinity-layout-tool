@@ -4641,6 +4641,7 @@ const en: Record<string, string> = {
   'binDesigner.type.font.jetbrains-mono-bold': 'JetBrains Mono Bold',
   'binDesigner.type.font.barlow-condensed': 'Barlow Condensed',
   'binDesigner.type.font.poppins': 'Poppins',
+  'binDesigner.type.font.osifont': 'Osifont',
   'binDesigner.type.font.allerta-stencil': 'Allerta Stencil',
   'binDesigner.type.case': 'Case',
   'binDesigner.type.case.as-typed': 'As typed',

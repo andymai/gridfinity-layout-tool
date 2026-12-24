@@ -2593,6 +2593,7 @@
   "binDesigner.type.font.barlow-condensed": "Barlow Condensed",
   "binDesigner.type.font.jetbrains-mono": "JetBrains Mono",
   "binDesigner.type.font.jetbrains-mono-bold": "JetBrains Mono Bold",
+  "binDesigner.type.font.osifont": "Osifont",
   "binDesigner.type.font.poppins": "Poppins",
   "binDesigner.type.sharedLook": "공통 스타일",
   "binDesigner.type.sharedLookHint": "자체 스타일이 없는 문구는 이 스타일을 사용합니다.",

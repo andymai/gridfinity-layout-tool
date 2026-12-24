@@ -2593,6 +2593,7 @@
   "binDesigner.type.font.barlow-condensed": "Barlow Condensed",
   "binDesigner.type.font.jetbrains-mono": "JetBrains Mono",
   "binDesigner.type.font.jetbrains-mono-bold": "JetBrains Mono Bold",
+  "binDesigner.type.font.osifont": "Osifont",
   "binDesigner.type.font.poppins": "Poppins",
   "binDesigner.type.sharedLook": "共通の見た目",
   "binDesigner.type.sharedLookHint": "独自のスタイルがない文字はこの見た目を使います。",
