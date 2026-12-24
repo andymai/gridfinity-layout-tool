@@ -25,20 +25,19 @@ describe('MissingDetailNotice', () => {
   });
 
   it('shows once the exact build has failed, and goes when a better plate lands', () => {
-    useBaseplatePageStore.setState({ showsStandIn: true });
     render(<MissingDetailNotice />);
     expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
 
     act(() => useBaseplatePageStore.getState().keepPlateAfterFailure('Timed out'));
     expect(screen.getByRole('status')).toHaveTextContent(NOTICE);
 
-    act(() => useBaseplatePageStore.setState({ showsStandIn: false }));
+    act(() => useBaseplatePageStore.setState({ showsPopOutHoles: true }));
     expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
   });
 
   it('says nothing about a plate without pop-out holes', () => {
     openPlate(false);
-    useBaseplatePageStore.setState({ showsStandIn: true, keptFailure: 'Timed out' });
+    useBaseplatePageStore.setState({ keptFailure: 'Timed out' });
     render(<MissingDetailNotice />);
     expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
   });

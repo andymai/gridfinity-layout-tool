@@ -7,6 +7,7 @@ import type { Drawer, StoredBaseplateParams } from '@/core/types';
 import type * as GenerationBridgeModule from '@/shared/generation/bridge';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useBaseplatePageStore } from '../store/baseplatePageStore';
+import { lacksPopOutHoles } from './generationMeshEntries';
 import {
   useBaseplateGeneration,
   hasMeshOnScreen,
@@ -23,6 +24,8 @@ const engine = vi.hoisted(() => {
     finishDrafts: false,
     finishExact: false,
     failExact: false,
+    /** Lands the drafts that were still building. */
+    lateDrafts: [] as (() => void)[],
   };
   return state;
 });
@@ -49,7 +52,10 @@ vi.mock('@/shared/generation/bridge', async (importOriginal) => {
     isDestroyed: false,
     generateBaseplate: (params: unknown) => {
       engine.draftBuilds.push(params);
-      return engine.finishDrafts ? Promise.resolve({ mesh, timingMs: 1 }) : pending;
+      if (engine.finishDrafts) return Promise.resolve({ mesh, timingMs: 1 });
+      return new Promise((resolve) => {
+        engine.lateDrafts.push(() => resolve({ mesh, timingMs: 1 }));
+      });
     },
   };
   return {
@@ -113,6 +119,7 @@ describe('useBaseplateGeneration first load', () => {
     engine.finishDrafts = false;
     engine.finishExact = false;
     engine.failExact = false;
+    engine.lateDrafts = [];
   });
 
   it('paints a split pop-out plate before any kernel is up', () => {
@@ -252,6 +259,20 @@ describe('useBaseplateGeneration first load', () => {
     expect(page().pieceMeshes[0].mesh.vertices?.[0]).toBe(7);
   });
 
+  it('drops a draft that lands after the page has closed', async () => {
+    openPlate({ ...POP_OUT_PLATE, baseplateWidth: gridUnits(4), baseplateDepth: gridUnits(4) });
+    const visit = renderHook(() => useBaseplateGeneration());
+    await land(() => engine.landExact());
+    await land(() => engine.landDraft(true));
+    expect(engine.lateDrafts).toHaveLength(1);
+
+    visit.unmount();
+    const left = page().generation.mesh;
+    await land(() => engine.lateDrafts[0]());
+
+    expect(page().generation.mesh).toBe(left);
+  });
+
   describe('when the exact build fails', () => {
     beforeEach(() => {
       engine.failExact = true;
@@ -279,6 +300,22 @@ describe('useBaseplateGeneration first load', () => {
       expect(page().showsStandIn).toBe(false);
       expect(page().generation.status).toBe('complete');
       expect(hasMeshOnScreen(page())).toBe(true);
+    });
+
+    it('knows that a finished plate lacks holes that were turned on after it', async () => {
+      engine.failExact = false;
+      engine.finishExact = true;
+      const plain = { ...POP_OUT_PLATE, magnetPopOutHoles: false, ecoPlate: false };
+      openPlate(plain);
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+      expect(page().generation.status).toBe('complete');
+
+      engine.failExact = true;
+      await land(() => openPlate({ ...plain, magnetPopOutHoles: true }));
+
+      expect(page().keptFailure).toBe('Timed out');
+      expect(lacksPopOutHoles(page(), { magnetHoles: true, magnetPopOutHoles: true })).toBe(true);
     });
 
     it('keeps a draft that shows the pop-out holes', async () => {
