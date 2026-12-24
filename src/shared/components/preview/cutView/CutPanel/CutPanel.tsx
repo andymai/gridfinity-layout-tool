@@ -25,6 +25,8 @@ interface CutPanelProps {
   /** Two rows, for a phone's preview, which the full panel would cover. */
   readonly compact?: boolean;
   readonly shortcut?: string;
+  /** False while another canvas, which can have a panel of its own, covers this one. */
+  readonly isOnTop?: () => boolean;
 }
 
 /**
@@ -38,6 +40,7 @@ export function CutPanel({
   onDone,
   compact = false,
   shortcut,
+  isOnTop,
 }: CutPanelProps) {
   const t = useTranslation();
   const { placement, range, centerMm } = cut;
@@ -46,12 +49,13 @@ export function CutPanel({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape' || e.defaultPrevented || isTextEntryTarget(e.target)) return;
+      if (isOnTop?.() === false) return;
       e.preventDefault();
       onDone();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onDone]);
+  }, [isOnTop, onDone]);
 
   const move = (mm: number): void => onChange({ ...placement, offsetMm: mm });
   const flip = (): void => onChange({ ...placement, flipped: !placement.flipped });

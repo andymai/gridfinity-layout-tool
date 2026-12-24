@@ -42,9 +42,17 @@ export function traverseModel(object: Object3D, visit: (object: Object3D) => voi
   for (const child of object.children) traverseModel(child, visit);
 }
 
+const cutBy = new WeakSet<WebGLRenderer>();
+
+/** Clipping being on says nothing about a cut: the Workshop clips for an effect of its own. */
+export function markModelCut(renderer: WebGLRenderer, cut: boolean): void {
+  if (cut) cutBy.add(renderer);
+  else cutBy.delete(renderer);
+}
+
 /** Whether the view on screen shows less than the whole model. */
 export function isModelCut(renderer: WebGLRenderer): boolean {
-  return renderer.localClippingEnabled;
+  return cutBy.has(renderer);
 }
 
 /** Whether a cut hides the surface that a ray hit. */

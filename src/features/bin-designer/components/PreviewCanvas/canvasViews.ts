@@ -69,6 +69,10 @@ export function visibleCanvasView(): CanvasViewHandle | null {
   return handles.get('preview') ?? handles.get('live') ?? null;
 }
 
+export function isCanvasOnTop(role: CanvasRole): boolean {
+  return role === 'preview' || !handles.has('preview');
+}
+
 export function copyPreviewViewToLive(): void {
   const preview = handles.get('preview');
   const live = handles.get('live');

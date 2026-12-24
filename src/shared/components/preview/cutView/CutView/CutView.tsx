@@ -8,6 +8,7 @@ import { usePreviewColors } from '../../usePreviewColors';
 import type { CutAxis, CutBox } from '../cutPlacement';
 import { CutRig, hitsOnKeptHalf, mmPerPixel } from '../cutRig';
 import type { ResolvedCut } from '../useCut';
+import { markModelCut } from '../viewAids';
 
 const HANDLE_ORDER = 12;
 const HANDLE_STEP_MM = 0.1;
@@ -47,6 +48,7 @@ export function CutView({ children, cut, modelRef, ...scene }: CutViewProps) {
 /** A clipped material draws whole while this is off, which is how a picture shows all of it. */
 function setClipping(renderer: WebGLRenderer, enabled: boolean): void {
   renderer.localClippingEnabled = enabled;
+  markModelCut(renderer, enabled);
 }
 
 /**
@@ -64,6 +66,9 @@ function filterHits(
     raycaster.intersectObject = original;
   };
 }
+
+/** Children subscribe first, so at an equal priority the handle would draw where the cut was. */
+const BEFORE_HANDLE = -1;
 
 function CutScene({
   modelRef,
@@ -114,7 +119,7 @@ function CutScene({
     const box = rig.sync(modelRef.current);
     rig.setScale(camera, size.height);
     if (box) onModelBox(box);
-  });
+  }, BEFORE_HANDLE);
 
   return (
     <>
