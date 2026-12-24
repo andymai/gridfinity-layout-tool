@@ -294,6 +294,7 @@ export function useBaseplateGeneration(): void {
           setPieceMeshes(meshEntries);
           setGenerationResult(EMPTY_MESH);
         }
+        useBaseplatePageStore.setState({ showsStandIn: false });
         // The draft body keeps its padding, so rails left from the last exact
         // build would double it; the exact build brings them back.
         setMarginMeshes([]);
@@ -428,7 +429,10 @@ export function useBaseplateGeneration(): void {
         if (generationEpochRef.current !== epoch) return;
 
         const message = e instanceof Error ? e.message : String(e);
-        const previewVisible = hasMeshOnScreen(useBaseplatePageStore.getState());
+        const page = useBaseplatePageStore.getState();
+        // A plate drawn without its pop-out holes must not pass for a finished one.
+        const isMisleading = page.showsStandIn && !canUseDirectMeshPreview(fullParams);
+        const previewVisible = hasMeshOnScreen(page) && !isMisleading;
 
         setSplitProgress(null);
         // Always clear dedup stats on BREP exit. They're only read by the
@@ -654,7 +658,11 @@ export function useBaseplateGeneration(): void {
             input.params,
             computeBaseplateTiling(input.params, input.bedWidthMm, input.bedDepthMm),
             current
-          );
+          ).then((applied) => {
+            // The exact build can fail before the draft kernel is up.
+            if (applied && useBaseplatePageStore.getState().generation.status === 'error')
+              setGenerationStatus('complete');
+          });
         };
         // An eco plate defers onto a Manifold draft, so wait for that kernel
         // rather than start an exact build the draft is about to replace.
