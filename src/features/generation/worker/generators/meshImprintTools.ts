@@ -69,6 +69,7 @@ export interface PreparedTool {
   readonly topShoulder: number;
   /** Clearance-grown copies of `manifold`, keyed by quantized clearance. */
   readonly dilations: Map<string, Manifold>;
+  readonly sweeps: Map<string, Manifold>;
 }
 
 export interface ImprintFrame {
@@ -259,6 +260,50 @@ function dilatedTool(
   return trimmed;
 }
 
+function upwardSweep(
+  module: ManifoldToplevel,
+  prepared: PreparedTool,
+  tool: Manifold,
+  clearance: number,
+  top: number
+): Manifold {
+  const key = `${clearance.toFixed(3)}:${top.toFixed(3)}`;
+  const cached = prepared.sweeps.get(key);
+  if (cached) return cached;
+
+  const { vertProperties: v, triVerts, numProp } = tool.getMesh();
+  const prisms: Manifold[] = [];
+  for (let t = 0; t < triVerts.length; t += 3) {
+    const a = triVerts[t] * numProp;
+    const b = triVerts[t + 1] * numProp;
+    const c = triVerts[t + 2] * numProp;
+    const facing = (v[b] - v[a]) * (v[c + 1] - v[a + 1]) - (v[b + 1] - v[a + 1]) * (v[c] - v[a]);
+    if (facing >= 0) continue;
+    prisms.push(
+      module.Manifold.hull([
+        [v[a], v[a + 1], v[a + 2]],
+        [v[b], v[b + 1], v[b + 2]],
+        [v[c], v[c + 1], v[c + 2]],
+        [v[a], v[a + 1], top],
+        [v[b], v[b + 1], top],
+        [v[c], v[c + 1], top],
+      ])
+    );
+  }
+  const swept = module.Manifold.union([tool, ...prisms]);
+  for (const prism of prisms) prism.delete();
+
+  if (prepared.sweeps.size >= MAX_DILATIONS_PER_TOOL) {
+    const oldest = prepared.sweeps.keys().next().value;
+    if (oldest !== undefined) {
+      prepared.sweeps.get(oldest)?.delete();
+      prepared.sweeps.delete(oldest);
+    }
+  }
+  prepared.sweeps.set(key, swept);
+  return swept;
+}
+
 /**
  * An entry edge from `opening` (the pocket section at z=0) out to its offset by
  * `bevel` at z=bevel, plus the overshoot above it: the interior extruded, each
@@ -387,7 +432,8 @@ export function buildInstanceTool(
       const capTop = Math.max(sizeZ, cutDepth) + TOP_OVERSHOOT_MM;
       const cap = track(module.Manifold.extrude(opening, capTop - fillFrom));
       const filled = track(cap.translate([0, 0, fillFrom]));
-      pocket = track(module.Manifold.union([grownTool, filled]));
+      const swept = upwardSweep(module, prepared, grownTool, clearance, capTop);
+      pocket = track(module.Manifold.union([swept, filled]));
     } else {
       // Fallback: the asset's manifold failed to build — flat outline-prism
       // pocket (no relief available to preserve).

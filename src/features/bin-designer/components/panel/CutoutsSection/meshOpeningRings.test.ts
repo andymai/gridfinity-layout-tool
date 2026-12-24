@@ -86,7 +86,12 @@ describe('meshOpeningRings against the worker', () => {
     const cutout = { x: 0, y: 0, width: 20, depth: 20, rotation: 0, cutDepth, clearance } as Cutout;
     const tool = buildInstanceTool(
       module,
-      { manifold, topShoulder: minTopShoulder(positions, indices), dilations: new Map() },
+      {
+        manifold,
+        topShoulder: minTopShoulder(positions, indices),
+        dilations: new Map(),
+        sweeps: new Map(),
+      },
       flared,
       cutout,
       {
