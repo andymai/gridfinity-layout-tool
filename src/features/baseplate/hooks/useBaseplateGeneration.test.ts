@@ -244,6 +244,25 @@ describe('useBaseplateGeneration first load', () => {
       expect(page().generation.status).toBe('complete');
     });
 
+    it('keeps an exact build that was slow, but done before the draft kernel', async () => {
+      engine.finishExact = true;
+      engine.finishDrafts = true;
+      openPlate({ ...LARGE, baseplateWidth: gridUnits(4), baseplateDepth: gridUnits(4) });
+      renderHook(() => useBaseplateGeneration());
+      let clock = 0;
+      const now = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 60_000));
+      await land(() => engine.landExact());
+      now.mockRestore();
+      expect(page().generation.status).toBe('complete');
+      const finished = page().generation.mesh;
+
+      await land(() => engine.landDraft(true));
+
+      expect(engine.exactBuilds).toHaveLength(1);
+      expect(engine.draftBuilds).toHaveLength(0);
+      expect(page().generation.mesh).toBe(finished);
+    });
+
     it('needs no draft with a solid floor, which the instant mesh draws', async () => {
       openPlate({ ...LARGE, solidFloor: true });
       renderHook(() => useBaseplateGeneration());
