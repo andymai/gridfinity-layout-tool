@@ -1,6 +1,6 @@
 import { createRef } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PartBarHandle } from './PartBar';
 import { PartBar } from './PartBar';
 
@@ -74,4 +74,102 @@ it('stays off the view cube, which is not part of the page', () => {
   expect(at(true)).toBe('translate(940px, 452px)');
   size.mockRestore();
   height.mockRestore();
+});
+
+describe('beside a menu of the bar at the top, which stands at the end of the page', () => {
+  const resized: (() => void)[] = [];
+  const watched = new Set<Element>();
+  let menu: HTMLElement;
+  const at = (): string => screen.getByRole('toolbar').style.transform;
+  const putMenu = (Left: number, Top: number, Height: number): void => {
+    for (const [side, px] of Object.entries({ Width: 240, Height })) {
+      Object.defineProperty(menu, `offset${side}`, { value: px, configurable: true });
+    }
+    Object.assign(menu.style, { left: `${Left}px`, top: `${Top}px` });
+  };
+  const openMenu = async (height: number, left = 750): Promise<void> => {
+    putMenu(left, 48, height);
+    await act(async () => document.body.append(menu));
+    act(() => resized.forEach((tell) => tell()));
+  };
+
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(tell: () => void) {
+          resized.push(tell);
+        }
+        observe = (el: Element) => watched.add(el);
+        unobserve = (el: Element) => watched.delete(el);
+        disconnect = vi.fn();
+      }
+    );
+    menu = document.createElement('div');
+    menu.dataset.popover = '';
+    menu.innerHTML = '<div data-at-right></div>';
+  });
+  afterEach(() => {
+    menu.remove();
+    resized.splice(0);
+    watched.clear();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('moves off it while it is open, and back', async () => {
+    render(<PartBar handle={handle} label="Scoop" />);
+    act(() => handle.current?.moveTo({ left: 700, right: 900, top: 200, bottom: 300 }));
+    const place = at();
+    await openMenu(236);
+    expect(at()).toBe('translate(742px, 188px)');
+    expect(watched).toContain(menu);
+    await act(async () => menu.remove());
+    expect(at()).toBe(place);
+    expect(watched).not.toContain(menu);
+  });
+
+  it('follows one that opens elsewhere and is then moved to its button', async () => {
+    render(<PartBar handle={handle} label="Scoop" />);
+    act(() => handle.current?.moveTo({ left: 700, right: 900, top: 200, bottom: 300 }));
+    await openMenu(236, 0);
+    expect(at()).toBe('translate(800px, 188px)');
+    await act(async () => putMenu(750, 48, 236));
+    expect(at()).toBe('translate(742px, 188px)');
+  });
+
+  it('starts off one that is open already', async () => {
+    await openMenu(236);
+    render(<PartBar handle={handle} label="Scoop" />);
+    act(() => handle.current?.moveTo({ left: 700, right: 900, top: 200, bottom: 300 }));
+    expect(at()).toBe('translate(742px, 188px)');
+  });
+
+  it('stays in its place while one of its buttons is pressed, which closes the menu', async () => {
+    vi.useFakeTimers();
+    render(<PartBar handle={handle} label="Scoop" onEdit={vi.fn()} />);
+    act(() => handle.current?.moveTo({ left: 700, right: 900, top: 200, bottom: 300 }));
+    const place = at();
+    await openMenu(236);
+    const beside = at();
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'Edit' }));
+    await act(async () => menu.remove());
+    expect(at()).toBe(beside);
+    fireEvent.mouseUp(document.body);
+    expect(at()).toBe(beside);
+    act(() => vi.runAllTimers());
+    expect(at()).toBe(place);
+    vi.useRealTimers();
+  });
+
+  it('takes no notice of any other pop-up', async () => {
+    render(<PartBar handle={handle} label="Scoop" />);
+    act(() => handle.current?.moveTo({ left: 700, right: 900, top: 200, bottom: 300 }));
+    const place = at();
+    menu.innerHTML = '';
+    await openMenu(236);
+    expect(at()).toBe(place);
+  });
 });

@@ -60,6 +60,15 @@ it('goes left of a panel at the right, or under it where there is no room', () =
   expect(placeBeside(atSide, { ...OWN, width: 400 }, small, taken)).toBeNull();
 });
 
+it('stays clear of a second panel beside the first', () => {
+  const place = { left: 760, top: 200, right: 960, bottom: 400 };
+  const panel = { left: 752, right: 992, top: 48, bottom: 284 };
+  const menu = { left: 500, right: 740, top: 48, bottom: 250 };
+  expect(placeBeside(place, OWN, VIEW, { atRight: [panel, menu] })).toEqual({ x: 292, y: 148 });
+  const wide = { ...OWN, width: 500 };
+  expect(placeBeside(place, wide, VIEW, { atRight: [panel, menu] })).toEqual({ x: 492, y: 292 });
+});
+
 it('keeps to the bottom of a narrow view', () => {
   const place = { left: 100, top: 100, right: 300, bottom: 200 };
   expect(placeBeside(place, OWN, { width: 390, height: 330 })).toEqual({ x: 95, y: 282 });
