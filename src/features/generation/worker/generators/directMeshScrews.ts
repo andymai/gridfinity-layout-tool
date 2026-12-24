@@ -164,7 +164,7 @@ export function addScrewHoleAt(
   // material to spare. The clamp matters only for a plate handed none: the BREP
   // cut just removes nothing below the underside there, and the draft must not
   // hang a cone under the plate instead.
-  const recess = Math.max(0, Math.min(recessDepth, throughDepth));
+  const recess = headRadius > shaftRadius ? Math.max(0, Math.min(recessDepth, throughDepth)) : 0;
   const zRecess = zEntry - recess;
   const recessRatio = recessDepth > 0 ? recess / recessDepth : 1;
   const recessBottomRadius =

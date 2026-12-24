@@ -12,7 +12,7 @@ function hitsFromAbove(x: number, plane: CutPlaneEquation): Intersection[] {
   const material = new MeshBasicMaterial({ visible: false, side: DoubleSide });
   const area = new Mesh(pieceHitBox(VERTICES, 84, 42), material);
   const ray = new Raycaster(new Vector3(x, 0, 100), new Vector3(0, 0, -1));
-  return hitsOnKeptHalf(ray.intersectObject(area), plane);
+  return hitsOnKeptHalf(ray.intersectObject(area), plane, area);
 }
 
 it('answers over the pockets of either half of a level cut', () => {

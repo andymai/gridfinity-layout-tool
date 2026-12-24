@@ -148,11 +148,15 @@ function withThemeFrame<T>(draw: () => T): T {
       })
     );
   } finally {
-    try {
-      renderer.render(scene, camera);
-    } catch {
-      // A lost context repaints on its next frame.
-    }
+    repaint(renderer, scene, camera);
+  }
+}
+
+function repaint(renderer: WebGLRenderer, scene: Scene, camera: Camera): void {
+  try {
+    renderer.render(scene, camera);
+  } catch {
+    // A lost context repaints on its next frame.
   }
 }
 
@@ -506,7 +510,7 @@ export function drawCurrentView<T>(draw: (canvas: HTMLCanvasElement) => T): T | 
       return draw(canvas);
     });
   } finally {
-    renderer.render(scene, camera);
+    repaint(renderer, scene, camera);
   }
 }
 

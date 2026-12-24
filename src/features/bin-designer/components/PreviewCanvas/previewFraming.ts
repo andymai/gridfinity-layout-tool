@@ -8,6 +8,7 @@ import {
 import { lidHingePose } from '@/features/bin-designer/components/preview/LidMesh/lidAnchorZ';
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
 import { lidOuterFootprint } from '@/shared/utils/lidOuterFootprint';
+import type { ItemEnvelope, ItemStructure } from '@/shared/types/item';
 
 type Point = readonly [number, number, number];
 
@@ -29,6 +30,23 @@ export function binFramingBox(
   const halfW = (width * gridUnitMm) / 2;
   const halfD = (depth * gridUnitMmY) / 2;
   return { min: [-halfW, -halfD, 0], max: [halfW, halfD, height * heightUnitMm] };
+}
+
+type ShownSize = Pick<
+  BinParams,
+  'width' | 'depth' | 'height' | 'gridUnitMm' | 'gridUnitMmY' | 'heightUnitMm'
+>;
+
+/** An imported model has a size of its own, and leaves the params of the bin before it in place. */
+export function shownSize(
+  params: BinParams,
+  envelope: ItemEnvelope | null,
+  structure: ItemStructure | null
+): ShownSize {
+  if (!envelope || structure?.kind !== 'importedMesh') return params;
+  const { width, depth, gridUnitMm, heightUnitMm } = envelope;
+  const height = structure.heightUnits;
+  return { width, depth, height, gridUnitMm, gridUnitMmY: gridUnitMm, heightUnitMm };
 }
 
 function lidLocalCorners(params: BinParams): Point[] {

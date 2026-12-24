@@ -69,6 +69,19 @@ describe('useDoubleTapReset', () => {
     expect(onDoubleTap).not.toHaveBeenCalled();
   });
 
+  it('takes two taps with a press on a button between them for two', () => {
+    const { result } = render();
+    for (const name of ['canvas', 'button', 'canvas']) {
+      const target = document.createElement(name);
+      act(() => {
+        vi.advanceTimersByTime(100);
+        result.current.onPointerDown(pointerEvent({ pointerId: 1, target }));
+        result.current.onPointerUp(pointerEvent({ pointerId: 1, target }));
+      });
+    }
+    expect(onDoubleTap).not.toHaveBeenCalled();
+  });
+
   it('fires on two quick taps even when the second uses a different pointerId', () => {
     // iOS Safari often assigns a new pointerId to each fresh touch.
     const { result } = render();
