@@ -137,7 +137,7 @@ export const savedLayoutData = z.object({
       })
     )
     .describe(
-      'The new bin designs with no stacking lip, one for each size of the bins with stackingLip false.'
+      'The new bin designs with no stacking lip, one for each size of the bins with stackingLip false. Bins of one size that sit differently on the grid cells get separate designs.'
     ),
   plainBins: z
     .array(z.string())

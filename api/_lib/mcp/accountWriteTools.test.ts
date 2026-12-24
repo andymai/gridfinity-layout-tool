@@ -14,6 +14,12 @@ import {
   SCHEMA_VERSION as DESIGN_SCHEMA_VERSION,
 } from '../../sync/designs/[id].js';
 import { resource as layoutResource, SCHEMA_VERSION } from '../../sync/layouts/[id].js';
+import type { Layout } from '../../../src/core/types';
+import type { BinParams } from '../../../src/shared/types/bin';
+import {
+  hasFootLatticeMismatch,
+  hasFractionalEdgeMismatch,
+} from '../../../src/shared/utils/fractionalEdge';
 import type { AccountStore, SaveResult } from './accountStore.js';
 import {
   ACCOUNT_WRITE_TOOL_NAMES,
@@ -209,6 +215,37 @@ describe('save_layout', () => {
       const put = layoutResource.buildPut(saves[0][1], 5, ID, { schemaVersion: SCHEMA_VERSION });
       expect(put).toMatchObject({ ok: true });
       expect(JSON.stringify(put)).toContain('"linkedDesignId":"d-long"');
+    });
+
+    it('puts the feet of each design where its bins seat in the plate', async () => {
+      const { designs, saves } = await save(['a', 'b', 'c', 'd'].map(saved), {
+        title: 'Half',
+        grid: { width: 4, depth: 1 },
+        halfGrid: true,
+        bins: [
+          {
+            label: 'A',
+            width: 1.5,
+            depth: 1,
+            height: 4,
+            count: 2,
+            turn: false,
+            stackingLip: false,
+          },
+          { label: 'B', width: 1, depth: 1, height: 4, stackingLip: false },
+        ],
+      });
+      const { drawer, bins } = saves[0][1] as unknown as Layout;
+      expect(bins.filter((bin) => !Number.isInteger(bin.x))).not.toEqual([]);
+      for (const bin of bins) {
+        const at = ['a', 'b', 'c', 'd'].indexOf(bin.linkedDesignId ?? '');
+        const params = designs[at][1].params as BinParams;
+        const design = { ...params, ...params.base };
+        expect(hasFractionalEdgeMismatch(design, drawer, [bin])).toBe(false);
+        expect(hasFootLatticeMismatch(design, drawer, [bin])).toBe(false);
+      }
+      expect(new Set(designs.map(([, design]) => design.name)).size).toBe(designs.length);
+      expect(designs.length).toBeGreaterThan(1);
     });
 
     it('saves a bin as a plain bin when its design does not save, and names it', async () => {
