@@ -239,6 +239,14 @@ describe('measuring on a cut', () => {
     }
   });
 
+  it('looks past the cut where it only clips the edge of a solid', () => {
+    const post = new Float32Array(box(0, 5, 0, 10, 15, 20));
+    const along = Math.SQRT1_2;
+    const clip = { x: along, y: along, z: 0 };
+    const hit = raycastCutModel({ x: -20 + 4e-4, y: -5, z: 8 }, clip, post, null, plane);
+    expect(hit).toMatchObject({ onCut: false, normal: { x: -1 } });
+  });
+
   it('looks past the cut where it goes through air', () => {
     const wall = new Float32Array([...trough, ...box(-8, 8, 3, 8, 10, 12)]);
     const hit = raycastCutModel({ x: 0, y: -50, z: 8 }, BACK, wall, null, plane);
