@@ -29,11 +29,12 @@ interface Shown {
   readonly copies?: string;
   /** How far padding on one side puts the middle of the plate off that of its grid. */
   readonly aside?: number;
+  readonly cutOpen?: boolean;
 }
 
 /** What asks for a distance as large as its own size, in a square window. */
 function plate(
-  { wide, deep = wide, height = 4, stride = 0, copies = '', aside = 0 }: Shown,
+  { wide, deep = wide, height = 4, stride = 0, copies = '', aside = 0, cutOpen = false }: Shown,
   orbit: object = { object: camera, target, update: () => {} }
 ) {
   const controls = orbit as OrbitControlsType;
@@ -49,6 +50,7 @@ function plate(
       copies={copies}
       strideMm={stride}
       topCutMm={null}
+      cutOpen={cutOpen}
       reframe={reframe}
     />
   );
@@ -93,6 +95,12 @@ describe('padding on another side', () => {
     expect(target.toArray()).toEqual([-50, 0, 2]);
     expect(camera.position.clone().sub(target).distanceTo(eye)).toBeCloseTo(0);
     expect(reframe).not.toHaveBeenCalled();
+  });
+
+  it('stays at an open cut, which keeps its place on the grid', () => {
+    const { rerender } = render(plate({ wide: 500, aside: 50, cutOpen: true }));
+    rerender(plate({ wide: 500, aside: -50, cutOpen: true }));
+    expect(target.toArray()).toEqual([50, 0, 2]);
   });
 
   it('leaves a close-up at its place on the grid', () => {
