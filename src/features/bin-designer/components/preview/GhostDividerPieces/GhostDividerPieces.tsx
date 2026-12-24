@@ -58,7 +58,12 @@ const REFERENCE_GAP = 20;
 /** How long in-bin ghost dividers stay visible after a param change (ms) */
 const GHOST_LINGER_MS = 1500;
 
-export function GhostDividerPieces() {
+export function GhostDividerPieces({
+  hideReference = false,
+}: {
+  /** Hides the pieces beside the bin, which can stand in front of a cut. */
+  readonly hideReference?: boolean;
+}) {
   const { invalidate } = useThree();
 
   const {
@@ -538,7 +543,8 @@ export function GhostDividerPieces() {
       {ghostVisible && material && (
         <mesh geometry={geometry} material={material} position={[0, 0, 0]} renderOrder={1} />
       )}
-      {referenceMaterial &&
+      {!hideReference &&
+        referenceMaterial &&
         referencePieces.map((piece) => (
           <mesh
             key={piece.key}

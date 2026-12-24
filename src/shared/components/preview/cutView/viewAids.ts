@@ -10,6 +10,16 @@ export function isViewAid(object: Object3D): boolean {
   return object.userData.viewAid === true;
 }
 
+/**
+ * `userData` for a part of the model that draws at the order of the chrome,
+ * which a cut would otherwise leave whole.
+ */
+export const MODEL_PART = { modelPart: true } as const;
+
+export function isModelPart(object: Object3D): boolean {
+  return object.userData.modelPart === true;
+}
+
 /** Visits the scene without its view aids. */
 export function traverseModel(object: Object3D, visit: (object: Object3D) => void): void {
   if (isViewAid(object)) return;

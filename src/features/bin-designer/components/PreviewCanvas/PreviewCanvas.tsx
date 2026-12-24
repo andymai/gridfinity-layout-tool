@@ -9,6 +9,7 @@
  */
 
 import { useRef, useCallback, useEffect, useMemo } from 'react';
+import type { Group } from 'three';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 // Side-effect: must run before any <Text> mounts under this Canvas.
@@ -100,6 +101,8 @@ import { PreviewContextSync } from './PreviewContextSync';
 import { useCanvasViewState } from './useCanvasViewState';
 import { visibleCanvasView, type CanvasRole, type CanvasViewCommands } from './canvasViews';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
+import { PREVIEW_Z_OFFSET } from '../preview/LidMesh/lidAnchorZ';
+import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
@@ -333,10 +336,14 @@ function BinPreviewCanvas({
   );
 
   const { gridUnitMm, gridUnitMmY, heightUnitMm } = params;
-  const cutBody = useMemo(
-    () => binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY),
-    [width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY]
-  );
+  const modelRef = useRef<Group>(null);
+  const cutBody = useMemo((): CutBox => {
+    const { min, max } = binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
+    return {
+      min: [min[0], min[1], min[2] + PREVIEW_Z_OFFSET],
+      max: [max[0], max[1], max[2] + PREVIEW_Z_OFFSET],
+    };
+  }, [width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY]);
   const cutStartsAt = useMemo(() => cutStart(params), [params]);
   const { cut, setModelBox } = useCut(cutView.on ? cutView.placement : null, cutBody, cutStartsAt);
   const highlight = useSceneHighlight();
@@ -584,6 +591,7 @@ function BinPreviewCanvas({
               />
 
               <CutView
+                modelRef={modelRef}
                 cut={cut}
                 highlight={highlight}
                 onModelBox={setModelBox}
@@ -662,6 +670,7 @@ function BinPreviewCanvas({
                   // hovering out of its slot.
                   lidOffsetMm={showLidSlider ? lidOffsetMm : 0}
                   wireframe={wireframe}
+                  hideReferenceRow={cut !== null}
                 />
               </CutView>
               {/* Dashed guide line between bin's lip top and lid's mating opening,
@@ -685,7 +694,7 @@ function BinPreviewCanvas({
                   <GhostScoops />
                   <GhostSlotLines />
                   <GhostAuthoredDividers />
-                  <GhostDividerPieces />
+                  <GhostDividerPieces hideReference={cut !== null} />
                   <GhostCutouts />
                   <GhostWallCutouts />
                   <GhostHandles />
@@ -764,7 +773,7 @@ function BinPreviewCanvas({
               {/* Measuring tool. Last in the scene so its overlay draws over the
                   model; it raycasts the mesh arrays itself rather than joining
                   the scene, so nothing here reaches the published GLB. */}
-              {!isPreview && <MeasureTool cut={cut?.plane ?? null} />}
+              {!isPreview && <MeasureTool modelRef={modelRef} cut={cut?.plane ?? null} />}
 
               {/* Orbit controls - Z-up with polar limits, pan disabled on mobile */}
               <OrbitControls

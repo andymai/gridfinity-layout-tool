@@ -31,13 +31,14 @@ interface CutSceneProps {
 }
 
 interface CutViewProps extends Omit<CutSceneProps, 'cut'> {
+  /** Receives the group that holds the parts on screen. */
+  readonly modelRef: RefObject<Group | null>;
   readonly cut: ResolvedCut | null;
   /** The parts to cut. */
   readonly children: ReactNode;
 }
 
-export function CutView({ children, cut, ...scene }: CutViewProps) {
-  const modelRef = useRef<Group>(null);
+export function CutView({ children, cut, modelRef, ...scene }: CutViewProps) {
   return (
     <>
       <group ref={modelRef}>{children}</group>
@@ -202,7 +203,8 @@ function CutHandle({
 
   const start = useCallback(
     (e: ThreeEvent<PointerEvent>) => {
-      if (e.button !== 0) return;
+      // A raycast also finds what is hidden.
+      if (e.button !== 0 || groupRef.current?.visible === false) return;
       e.stopPropagation();
       const { camera, size } = get();
       const from = rig.handleAt.clone().project(camera);

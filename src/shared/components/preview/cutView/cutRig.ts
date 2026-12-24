@@ -1,4 +1,4 @@
-import type { Camera, Intersection, Material, Object3D } from 'three';
+import type { Camera, Intersection, Object3D } from 'three';
 import {
   AlwaysStencilFunc,
   BackSide,
@@ -26,6 +26,8 @@ import {
 import { mergeStraightRuns, sliceMesh } from './cutOutline';
 import type { CutBox, CutPlaneEquation } from './cutPlacement';
 import { sideOfCut } from './cutPlacement';
+import type { ShownModel } from './shownModel';
+import { shownModel } from './shownModel';
 import { isViewAid, VIEW_AID } from './viewAids';
 
 export interface CutColors {
@@ -36,8 +38,6 @@ export interface CutColors {
   readonly frame: string;
 }
 
-/** Selection chrome and generation ghosts draw at 2 and up; the model stays below. */
-const CHROME_ORDER = 2;
 const STENCIL_ORDER = 0.1;
 const FACE_ORDER = 0.2;
 const LINE_ORDER = 1;
@@ -71,65 +71,13 @@ const FACE_FRAGMENT = /* glsl */ `
   }
 `;
 
-type WithMaterial = Object3D & { material: Material | Material[]; geometry: BufferGeometry };
-
-function hasMaterial(object: Object3D): object is WithMaterial {
-  return 'material' in object && 'geometry' in object;
-}
-
-const isInstanced = (geometry: BufferGeometry): boolean =>
-  'isInstancedBufferGeometry' in geometry && geometry.isInstancedBufferGeometry === true;
-
-const isMesh = (object: Object3D): object is Mesh => 'isMesh' in object && object.isMesh === true;
-const isLines = (object: Object3D): object is LineSegments =>
-  'isLineSegments' in object && object.isLineSegments === true;
-
-function levelsOf(object: Object3D): readonly Object3D[] | null {
-  if (!('isLOD' in object) || !('levels' in object)) return null;
-  return (object.levels as readonly { readonly object: Object3D }[]).map((level) => level.object);
-}
-
-interface Found {
-  readonly solids: Mesh[];
-  readonly lines: LineSegments[];
-}
-
-/**
- * Clips every solid and edge line under `object` and collects the ones that
- * show. Labels are instanced geometry and stay whole. Three picks a detail
- * level while it draws, so the finest one stands for them all.
- */
-function clipModel(object: Object3D, planes: Plane[], found: Found, counts: boolean): void {
-  const levels = levelsOf(object);
-  if (levels) {
-    levels.forEach((level, i) => clipModel(level, planes, found, counts && i === 0));
-    return;
-  }
-  if (!object.visible && object.parent && !levelsOf(object.parent)) return;
-  if (
-    hasMaterial(object) &&
-    object.renderOrder < CHROME_ORDER &&
-    !isInstanced(object.geometry) &&
-    (isMesh(object) || isLines(object))
-  ) {
-    const materials: Material[] = Array.isArray(object.material)
-      ? object.material
-      : [object.material];
-    for (const material of materials) material.clippingPlanes = planes;
-    if (counts && materials.some((material) => material.visible)) {
-      if (isMesh(object)) found.solids.push(object);
-      else found.lines.push(object);
-    }
-  }
-  for (const child of object.children) clipModel(child, planes, found, counts);
-}
-
 const closedMeshes = new WeakMap<BufferGeometry, boolean>();
 
 /**
- * The faces of a closed mesh cancel out, whatever its shape. Filling the cut
- * counts surfaces along each line of sight, which an open mesh gets wrong
- * across the whole view.
+ * Filling the cut counts surfaces along each line of sight, which an open mesh
+ * gets wrong across the whole view. The faces of a closed mesh cancel out, and
+ * each axis alone gives its volume: a tube with no ends passes only the first.
+ * Neither needs the triangles to meet at their corners, which ours do not.
  */
 export function isClosedMesh(geometry: BufferGeometry): boolean {
   const known = closedMeshes.get(geometry);
@@ -138,7 +86,9 @@ export function isClosedMesh(geometry: BufferGeometry): boolean {
   const index = geometry.index?.array ?? null;
   const count = index ? index.length : p.length / 3;
   const sum = [0, 0, 0];
+  const moment = [0, 0, 0, 0, 0, 0, 0, 0, 0];
   let total = 0;
+  let reach = 0;
   for (let i = 0; i + 2 < count; i += 3) {
     const a = (index ? index[i] : i) * 3;
     const b = (index ? index[i + 1] : i + 1) * 3;
@@ -156,8 +106,19 @@ export function isClosedMesh(geometry: BufferGeometry): boolean {
     sum[1] += y;
     sum[2] += z;
     total += Math.hypot(x, y, z);
+    for (let axis = 0; axis < 3; axis++) {
+      const at = (p[a + axis] + p[b + axis] + p[c + axis]) / 3 - p[axis];
+      reach = Math.max(reach, Math.abs(at));
+      moment[axis * 3] += at * x;
+      moment[axis * 3 + 1] += at * y;
+      moment[axis * 3 + 2] += at * z;
+    }
   }
-  const closed = total > 0 && Math.hypot(sum[0], sum[1], sum[2]) < total * OPEN_MESH_RATIO;
+  const [xx, xy, xz, yx, yy, yz, zx, zy, zz] = moment;
+  const closed =
+    total > 0 &&
+    Math.hypot(sum[0], sum[1], sum[2]) < total * OPEN_MESH_RATIO &&
+    Math.hypot(xy, xz, yx, yz, zx, zy, xx - yy, yy - zz) < total * reach * OPEN_MESH_RATIO;
   closedMeshes.set(geometry, closed);
   return closed;
 }
@@ -260,8 +221,9 @@ export class CutRig {
    * model's box when that changed.
    */
   sync(model: Object3D): CutBox | null {
-    const found: Found = { solids: [], lines: [] };
-    clipModel(model, this.keptPlanes, found, true);
+    const found = shownModel(model, (materials) => {
+      for (const material of materials) material.clippingPlanes = this.keptPlanes;
+    });
     const signature: number[] = [];
     for (const object of [...found.solids, ...found.lines]) {
       object.updateWorldMatrix(true, false);
@@ -321,7 +283,7 @@ export class CutRig {
     });
   }
 
-  private copyModel(found: Found): void {
+  private copyModel(found: ShownModel): void {
     this.copies.clear();
     this.box.makeEmpty();
     const place = (copy: Mesh | LineSegments, source: Object3D, order: number): void => {

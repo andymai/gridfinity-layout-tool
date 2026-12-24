@@ -94,11 +94,14 @@ function distanceSq(a: Vec3, b: Vec3): number {
  * `edgeVertices` is the flat `[ax,ay,az, bx,by,bz, ...]` segment list the
  * worker ships. A null or short array leaves the hit unsnapped rather than
  * failing, which is what a draft mesh mid-generation looks like.
+ *
+ * `kept` drops what a cut hides: only the half that its normal points at counts.
  */
 export function snapToCreaseEdges(
   hit: Vec3,
-  edgeVertices: Float32Array | null,
-  toleranceMm: number
+  edgeVertices: ArrayLike<number> | null,
+  toleranceMm: number,
+  kept: CutPlaneEquation | null = null
 ): MeasurePoint {
   const free: MeasurePoint = { ...hit, kind: 'surface' };
   if (!edgeVertices || edgeVertices.length < 6 || toleranceMm <= 0) return free;
@@ -110,8 +113,23 @@ export function snapToCreaseEdges(
   let bestEdgeSq = tolSq;
 
   for (let i = 0; i + 5 < edgeVertices.length; i += 6) {
-    const a: Vec3 = { x: edgeVertices[i], y: edgeVertices[i + 1], z: edgeVertices[i + 2] };
-    const b: Vec3 = { x: edgeVertices[i + 3], y: edgeVertices[i + 4], z: edgeVertices[i + 5] };
+    let a: Vec3 = { x: edgeVertices[i], y: edgeVertices[i + 1], z: edgeVertices[i + 2] };
+    let b: Vec3 = { x: edgeVertices[i + 3], y: edgeVertices[i + 4], z: edgeVertices[i + 5] };
+    if (kept) {
+      const sideA = sideOfCut(kept, a);
+      const sideB = sideOfCut(kept, b);
+      if (sideA < 0 && sideB < 0) continue;
+      if (sideA < 0 || sideB < 0) {
+        const t = sideA / (sideA - sideB);
+        const onCut: Vec3 = {
+          x: a.x + (b.x - a.x) * t,
+          y: a.y + (b.y - a.y) * t,
+          z: a.z + (b.z - a.z) * t,
+        };
+        if (sideA < 0) a = onCut;
+        else b = onCut;
+      }
+    }
 
     const da = distanceSq(hit, a);
     if (da < bestVertexSq) {
@@ -156,8 +174,8 @@ export function snapToCreaseEdges(
 export function raycastTriangles(
   origin: Vec3,
   direction: Vec3,
-  vertices: Float32Array | null,
-  indices: Uint32Array | Uint16Array | null,
+  vertices: ArrayLike<number> | null,
+  indices: ArrayLike<number> | null,
   minDistance = 0
 ): TriangleHit | null {
   if (!vertices || vertices.length < 9) return null;
@@ -231,8 +249,8 @@ export interface CutModelHit extends TriangleHit {
 export function raycastCutModel(
   origin: Vec3,
   direction: Vec3,
-  vertices: Float32Array | null,
-  indices: Uint32Array | Uint16Array | null,
+  vertices: ArrayLike<number> | null,
+  indices: ArrayLike<number> | null,
   plane: CutPlaneEquation
 ): CutModelHit | null {
   const { normal } = plane;
@@ -266,8 +284,8 @@ export function raycastCutModel(
 
 /** The outline of the cut, as segments that `snapToCreaseEdges` takes. */
 export function cutEdges(
-  vertices: Float32Array,
-  indices: Uint32Array | Uint16Array | null,
+  vertices: ArrayLike<number>,
+  indices: ArrayLike<number> | null,
   plane: CutPlaneEquation
 ): Float32Array {
   return mergeStraightRuns(sliceMesh(vertices, indices, plane));
@@ -276,9 +294,9 @@ export function cutEdges(
 /** Thickness of the material at a point on the cut, straight across from its nearest edge. */
 export function thicknessOnCut(
   point: Vec3,
-  edges: Float32Array,
-  vertices: Float32Array | null,
-  indices: Uint32Array | Uint16Array | null
+  edges: ArrayLike<number>,
+  vertices: ArrayLike<number> | null,
+  indices: ArrayLike<number> | null
 ): { readonly from: MeasurePoint; readonly to: MeasurePoint } | null {
   let near: Vec3 | null = null;
   let nearSq = Number.POSITIVE_INFINITY;
@@ -318,8 +336,8 @@ export function probeThickness(
   hit: Vec3,
   faceNormal: Vec3,
   viewDirection: Vec3,
-  vertices: Float32Array | null,
-  indices: Uint32Array | Uint16Array | null
+  vertices: ArrayLike<number> | null,
+  indices: ArrayLike<number> | null
 ): { readonly from: MeasurePoint; readonly to: MeasurePoint; readonly thickness: number } | null {
   // Winding does not tell us which side the camera is on, so orient the normal
   // against the view ray: the surface we clicked faces the camera by

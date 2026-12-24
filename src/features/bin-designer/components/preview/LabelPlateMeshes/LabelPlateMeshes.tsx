@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import { MODEL_PART } from '@/shared/components/preview/cutView/viewAids';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { FeatureTag } from '@/shared/types/generation';
 import type { LabelPlateMeshData } from '@/shared/types/generation';
@@ -34,6 +35,8 @@ interface LabelPlateMeshesProps {
   /** Shared explode offset; 0 = fully assembled. */
   readonly lidOffsetMm: number;
   readonly wireframe?: boolean;
+  /** Hides the row beside the bin, which can stand in front of a cut. */
+  readonly hideReferenceRow?: boolean;
 }
 
 /**
@@ -86,13 +89,19 @@ function PlateInstance({
           position={pose.position}
           rotation={[(pose.pitchDeg * Math.PI) / 180, 0, (pose.yawDeg * Math.PI) / 180, 'ZYX']}
           renderOrder={2}
+          userData={MODEL_PART}
         />
       ))}
     </>
   );
 }
 
-export function LabelPlateMeshes({ color, lidOffsetMm, wireframe = false }: LabelPlateMeshesProps) {
+export function LabelPlateMeshes({
+  color,
+  lidOffsetMm,
+  wireframe = false,
+  hideReferenceRow = false,
+}: LabelPlateMeshesProps) {
   const { labelPlates, visible, depth, gridUnitMm, gridUnitMmY, featureColors } =
     useDisplayedDesigner(
       useShallow((s) => ({
@@ -156,7 +165,7 @@ export function LabelPlateMeshes({ color, lidOffsetMm, wireframe = false }: Labe
         <PlateInstance
           key={i}
           plate={plate}
-          poses={[seatedPose(plate, lidOffsetMm), rowPositions[i]]}
+          poses={[seatedPose(plate, lidOffsetMm), ...(hideReferenceRow ? [] : [rowPositions[i]])]}
           material={material}
           textMaterial={textMaterial}
         />
