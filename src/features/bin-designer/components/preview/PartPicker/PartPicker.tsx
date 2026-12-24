@@ -77,15 +77,17 @@ export function PartPicker({
     return () => setCompartment(null);
   }, [hoveredId, setCompartment]);
   // On another grid the same number or place is another compartment or divider.
-  const grid = useRef({ cols, cells });
+  const last = useRef({ cols, cells, selectedKey });
   useEffect(() => {
-    const before = grid.current;
-    grid.current = { cols, cells };
-    if (isSameGrid(before, grid.current)) return;
+    const before = last.current;
+    last.current = { cols, cells, selectedKey };
+    if (isSameGrid(before, last.current)) return;
     const { ui } = getDisplayed();
     if (ui.hoveredPartKey !== null && isNamedByGrid(ui.hoveredPartKey)) setHovered(null);
-    if (ui.selectedPartKey !== null && isNamedByGrid(ui.selectedPartKey)) setSelected(null);
-  }, [cols, cells, getDisplayed, setHovered, setSelected]);
+    // One that was selected along with its grid means a part of the new one.
+    const isOld = selectedKey === before.selectedKey;
+    if (isOld && selectedKey !== null && isNamedByGrid(selectedKey)) setSelected(null);
+  }, [cols, cells, selectedKey, getDisplayed, setHovered, setSelected]);
   // A pin holds for one list of cells only, so a new list needs a new one.
   useEffect(() => {
     setPinned(selectedId);

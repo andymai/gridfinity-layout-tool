@@ -28,6 +28,7 @@ import type { CutBox, CutPlaneEquation } from './cutPlacement';
 import { sideOfCut } from './cutPlacement';
 import type { ShownModel } from './shownModel';
 import { boxAround, shownModel } from './shownModel';
+import { CUT_COUNT_BITS } from './stencilBits';
 import { isPartOfViewAid, VIEW_AID } from './viewAids';
 
 export interface CutColors {
@@ -197,6 +198,8 @@ export class CutRig {
     stencilWrite: true,
     stencilRef: 0,
     stencilFunc: NotEqualStencilFunc,
+    stencilFuncMask: CUT_COUNT_BITS,
+    stencilWriteMask: CUT_COUNT_BITS,
     toneMapped: false,
   });
   private readonly face = new Mesh(new PlaneGeometry(1, 1), this.faceMaterial);
@@ -299,6 +302,8 @@ export class CutRig {
       clippingPlanes: this.keptPlanes,
       stencilWrite: true,
       stencilFunc: AlwaysStencilFunc,
+      stencilFuncMask: CUT_COUNT_BITS,
+      stencilWriteMask: CUT_COUNT_BITS,
       stencilFail: op,
       stencilZFail: op,
       stencilZPass: op,

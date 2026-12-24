@@ -10,6 +10,7 @@ import {
   Vector3,
 } from 'three';
 import type { Camera } from 'three';
+import { TINTED_BIT } from '@/shared/components/preview/cutView/stencilBits';
 import { VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
 import type { Bound } from '@/features/bin-designer/utils/partGround';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
@@ -29,8 +30,6 @@ const SELECTED_OPACITY = 0.4;
 const HIDDEN_SHARE = 0.4;
 /** Over the model and its edge lines, under the labels. */
 const ORDER = 2;
-/** The bit of the stencil for what has its tint, so that no pixel gets a second one. */
-const TINTED = 0x80;
 const TINT = {
   transparent: true,
   depthWrite: false,
@@ -41,14 +40,14 @@ const TINT = {
   side: DoubleSide,
   toneMapped: false,
   stencilWrite: true,
-  stencilRef: TINTED,
-  stencilWriteMask: TINTED,
+  stencilRef: TINTED_BIT,
+  stencilWriteMask: TINTED_BIT,
   stencilZPass: ReplaceStencilOp,
 } as const;
 const HIDDEN = {
   depthFunc: GreaterDepth,
   stencilFunc: NotEqualStencilFunc,
-  stencilFuncMask: TINTED,
+  stencilFuncMask: TINTED_BIT,
 } as const;
 
 function geometryOf(positions: Float32Array): BufferGeometry {
