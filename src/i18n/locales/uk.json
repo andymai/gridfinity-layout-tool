@@ -3163,6 +3163,7 @@
   "previewBar.supportsFound": "Позначено цим кольором, видно й крізь стінки.",
   "previewBar.supportsNone": "На цьому біні їх немає.",
   "previewBar.supportsWaiting": "Очікування побудови біна…",
+  "previewBar.supportsTooDetailed": "Цей бін занадто складний, щоб перевірити його тут.",
   "previewBar.supportsLooseParts": "Окремі деталі, наприклад кришка, не перевіряються.",
   "previewBar.takeApart": "Розібрати",
   "previewBar.pieces": "Частини",

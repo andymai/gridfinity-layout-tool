@@ -4,12 +4,13 @@ import { useTranslation } from '@/i18n';
 import type { ModelLook } from './modelLook';
 import { SwitchRow } from './SwitchRow';
 
+export type SupportsResult = 'waiting' | 'tooDetailed' | 'none' | 'found';
+
 export interface SupportsControl {
   readonly on: boolean;
   readonly onToggle: () => void;
   readonly color: string;
-  /** Null until the exact shape is built. */
-  readonly found: boolean | null;
+  readonly result: SupportsResult;
   /** Parts that print apart from the model, which nobody looked at. */
   readonly hasLooseParts: boolean;
 }
@@ -25,25 +26,29 @@ export interface DisplayControl {
   readonly colors?: ReactNode;
 }
 
-function SupportsRow({ on, onToggle, color, found, hasLooseParts }: SupportsControl) {
+const SUPPORTS_RESULTS = {
+  waiting: 'previewBar.supportsWaiting',
+  tooDetailed: 'previewBar.supportsTooDetailed',
+  none: 'previewBar.supportsNone',
+  found: 'previewBar.supportsFound',
+} as const satisfies Record<SupportsResult, string>;
+
+function SupportsRow({ on, onToggle, color, result, hasLooseParts }: SupportsControl) {
   const t = useTranslation();
-  const result = found
-    ? t('previewBar.supportsFound')
-    : t(found === null ? 'previewBar.supportsWaiting' : 'previewBar.supportsNone');
   return (
     <div>
       <SwitchRow label={t('previewBar.supports')} checked={on} onChange={onToggle} />
       <div role="status" className="space-y-1 text-xs text-content-tertiary">
         {on && (
           <p className="flex items-baseline gap-2">
-            {found && (
+            {result === 'found' && (
               <span
                 aria-hidden="true"
                 className="size-2.5 shrink-0 rounded-sm"
                 style={{ backgroundColor: color }}
               />
             )}
-            {result}
+            {t(SUPPORTS_RESULTS[result])}
           </p>
         )}
         {on && hasLooseParts && <p>{t('previewBar.supportsLooseParts')}</p>}

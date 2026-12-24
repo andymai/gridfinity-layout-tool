@@ -21,6 +21,7 @@ import {
   useDisplayedDesigner,
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
+import { useSettingsStore } from '@/core/store/settings';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
@@ -128,6 +129,7 @@ import {
 } from '@/shared/components/preview/ViewCube';
 import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
+import { printsLooseParts } from '@/features/bin-designer/utils/binParts';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { TouchHint, GeneratingIndicator } from './previewCanvasOverlays';
@@ -538,7 +540,10 @@ function BinPreviewCanvas({
   /** The view bar and the tool bar, in place of the older controls. */
   const barsShown = modelEditing && !hideChrome;
   const canCheckSupports = barsShown && isBinKind && !needsSplit && !resolveSlant(params);
-  const supports = useSupportAreas(canCheckSupports && view.supportsShown);
+  const checksSupports = canCheckSupports && view.supportsShown;
+  const supports = useSupportAreas(checksSupports);
+  const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
+  const hasLooseParts = checksSupports && printsLooseParts(params, nozzleSizeMm);
   const hiddenParts = useHiddenParts({
     canHide: { lid: showLidSlider, feet: showFeetSlider, rest: showRestSlider },
     barsShown,
@@ -926,8 +931,8 @@ function BinPreviewCanvas({
                 />
               )}
 
-              {supports && (
-                <SupportAreas surface={supports} color={warning} cut={cut?.plane ?? null} />
+              {supports.result === 'found' && (
+                <SupportAreas surface={supports.surface} color={warning} cut={cut?.plane ?? null} />
               )}
 
               {pickingParts && (
@@ -974,7 +979,7 @@ function BinPreviewCanvas({
                 isSplit={needsSplit}
                 offersSizes={!isPreview && isBinKind && !showSplitPieces}
                 {...(canCheckSupports
-                  ? { supports: { color: warning, found: supports && supports.length > 0 } }
+                  ? { supports: { color: warning, result: supports.result, hasLooseParts } }
                   : {})}
                 {...(!isPreview && isBinKind && !inWorkspace
                   ? { features: { lightsParts: !showSplitPieces, onEndTool: endTool } }

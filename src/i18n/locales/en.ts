@@ -7546,6 +7546,7 @@ const en: Record<string, string> = {
   'previewBar.supportsFound': 'Marked in this color, also through the walls.',
   'previewBar.supportsNone': 'None found on this bin.',
   'previewBar.supportsWaiting': 'Waiting for the bin to build…',
+  'previewBar.supportsTooDetailed': 'This bin is too detailed to check here.',
   'previewBar.supportsLooseParts': 'Loose parts, such as a lid, are not checked.',
   'previewBar.takeApart': 'Take apart',
   'previewBar.pieces': 'Pieces',

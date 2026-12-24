@@ -3047,6 +3047,7 @@
   "previewBar.supportsFound": "Markerade med den här färgen, även genom väggarna.",
   "previewBar.supportsNone": "Inga hittades på den här binen.",
   "previewBar.supportsWaiting": "Väntar på att binen ska byggas…",
+  "previewBar.supportsTooDetailed": "Den här binen är för komplex för att kontrolleras här.",
   "previewBar.supportsLooseParts": "Lösa delar, till exempel ett lock, kontrolleras inte.",
   "previewBar.takeApart": "Ta isär",
   "previewBar.pieces": "Delar",

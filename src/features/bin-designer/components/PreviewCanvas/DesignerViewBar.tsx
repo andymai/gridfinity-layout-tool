@@ -32,7 +32,7 @@ interface DesignerViewBarProps {
   readonly isSplit: boolean;
   readonly offersSizes: boolean;
   /** Absent for what cannot be checked for supports. */
-  readonly supports?: Pick<SupportsControl, 'color' | 'found'>;
+  readonly supports?: Omit<SupportsControl, 'on' | 'onToggle'>;
   /** Absent for what is not a bin, and beside an editor that has a list of its own. */
   readonly features?: Pick<Parameters<typeof BinFeatureList>[0], 'lightsParts' | 'onEndTool'>;
 }
@@ -165,7 +165,6 @@ export function DesignerViewBar({
                 ...supports,
                 on: view.supportsShown,
                 onToggle: view.toggleSupports,
-                hasLooseParts: parts.length > 0,
               },
             }
           : {}),

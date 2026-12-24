@@ -2989,6 +2989,7 @@
   "previewBar.supportsFound": "이 색으로 표시되며 벽 너머로도 보입니다.",
   "previewBar.supportsNone": "이 빈에는 없습니다.",
   "previewBar.supportsWaiting": "빈이 생성되기를 기다리는 중…",
+  "previewBar.supportsTooDetailed": "이 빈은 너무 복잡하여 여기에서 확인할 수 없습니다.",
   "previewBar.supportsLooseParts": "뚜껑 같은 분리된 부품은 확인하지 않습니다.",
   "previewBar.takeApart": "분해",
   "previewBar.pieces": "조각",

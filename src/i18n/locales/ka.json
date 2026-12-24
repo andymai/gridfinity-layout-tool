@@ -5923,6 +5923,7 @@
   "previewBar.supportsFound": "მონიშნულია ამ ფერით, კედლების მიღმაც ჩანს.",
   "previewBar.supportsNone": "ამ ყუთზე არ მოიძებნა.",
   "previewBar.supportsWaiting": "ველოდებით ყუთის აგებას…",
+  "previewBar.supportsTooDetailed": "ეს ყუთი ზედმეტად რთულია აქ შესამოწმებლად.",
   "previewBar.supportsLooseParts": "ცალკე ნაწილები, მაგალითად თავსახური, არ მოწმდება.",
   "previewBar.takeApart": "დაშლა",
   "previewBar.pieces": "ნაწილები",

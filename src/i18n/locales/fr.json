@@ -3047,6 +3047,7 @@
   "previewBar.supportsFound": "Marquées de cette couleur, même à travers les parois.",
   "previewBar.supportsNone": "Aucune sur ce bin.",
   "previewBar.supportsWaiting": "En attente de la génération du bin…",
+  "previewBar.supportsTooDetailed": "Ce bin est trop complexe pour être vérifié ici.",
   "previewBar.supportsLooseParts": "Les pièces séparées, comme un couvercle, ne sont pas vérifiées.",
   "previewBar.takeApart": "Démonter",
   "previewBar.pieces": "Pièces",

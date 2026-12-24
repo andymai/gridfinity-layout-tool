@@ -3105,6 +3105,7 @@
   "previewBar.supportsFound": "Označeno touto barvou, i skrz stěny.",
   "previewBar.supportsNone": "Na tomto binu žádná nejsou.",
   "previewBar.supportsWaiting": "Čeká se na vytvoření binu…",
+  "previewBar.supportsTooDetailed": "Tento bin je na kontrolu zde příliš složitý.",
   "previewBar.supportsLooseParts": "Volné díly, například víko, se nekontrolují.",
   "previewBar.takeApart": "Rozebrat",
   "previewBar.pieces": "Díly",

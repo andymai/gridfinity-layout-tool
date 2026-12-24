@@ -2989,6 +2989,7 @@
   "previewBar.supportsFound": "用此颜色标出，隔着壁面也能看到。",
   "previewBar.supportsNone": "此收纳盒上没有。",
   "previewBar.supportsWaiting": "正在等待收纳盒生成…",
+  "previewBar.supportsTooDetailed": "此收纳盒过于复杂，无法在此检查。",
   "previewBar.supportsLooseParts": "盖子等分离的部件不在检查范围内。",
   "previewBar.takeApart": "拆开",
   "previewBar.pieces": "分块",

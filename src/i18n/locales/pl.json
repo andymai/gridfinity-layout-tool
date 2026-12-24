@@ -3163,6 +3163,7 @@
   "previewBar.supportsFound": "Zaznaczone tym kolorem, także przez ścianki.",
   "previewBar.supportsNone": "W tym binie nie ma żadnych.",
   "previewBar.supportsWaiting": "Czekanie na wygenerowanie bina…",
+  "previewBar.supportsTooDetailed": "Ten bin jest zbyt złożony, aby sprawdzić go tutaj.",
   "previewBar.supportsLooseParts": "Luźne części, na przykład pokrywa, nie są sprawdzane.",
   "previewBar.takeApart": "Rozłóż",
   "previewBar.pieces": "Części",
