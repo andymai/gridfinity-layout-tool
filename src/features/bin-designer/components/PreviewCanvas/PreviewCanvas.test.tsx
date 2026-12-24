@@ -603,6 +603,32 @@ describe('PreviewCanvas', () => {
       expect(screen.getByLabelText('Revert')).toBeInTheDocument();
     });
 
+    it.each([
+      ['generating', 'ready', 1],
+      ['idle', 'loading', 1],
+      ['complete', 'loading', 1],
+      ['complete', 'ready', 0],
+    ] as const)('with a draft, %s and the engine %s: %i loading notes', (status, wasm, notes) => {
+      useDesignerStore.setState((s) => ({
+        wasmStatus: wasm,
+        generation: {
+          ...s.generation,
+          status,
+          isDraft: true,
+          mesh: {
+            vertices: new Float32Array(9),
+            normals: new Float32Array(9),
+            indices: new Uint32Array(3),
+            edgeVertices: new Float32Array(0),
+            error: null,
+            timingMs: 0,
+          },
+        },
+      }));
+      render(<PreviewCanvas />);
+      expect(screen.queryAllByRole('status')).toHaveLength(notes);
+    });
+
     describe('with an earlier bin that did build', () => {
       const good: GoodBuild = {
         params: { ...DEFAULT_BIN_PARAMS, width: 3 },
