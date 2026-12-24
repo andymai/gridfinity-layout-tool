@@ -10,9 +10,7 @@ import { isOnViewCube } from '../ViewCube';
 /** From the camera through a point of the window. */
 export type Aim = (x: number, y: number) => Ray;
 
-/** What is hovered and selected, by key. */
 export interface Picks {
-  readonly hovered: () => string | null;
   readonly hover: (key: string | null) => void;
   readonly selected: () => string | null;
   readonly select: (key: string | null) => void;
@@ -62,9 +60,9 @@ export function usePickPointer({ keyAt, picks, viewCube, onPoint, ownsKey }: Pic
       onCube(e.clientX, e.clientY) ? null : keyAt(e, aim);
 
     const hover = (key: string | null): void => {
-      // React tells a panel that the pointer came in before the canvas hears that it left.
-      const isOurs = picks.hovered() === lastHovered.current;
-      if (key !== null || isOurs) picks.hover(key);
+      // Something else on the page may have a part hovered now.
+      if (key === null && lastHovered.current === null) return;
+      picks.hover(key);
       lastHovered.current = key;
       el.style.cursor = key === null ? '' : 'pointer';
     };
@@ -115,7 +113,8 @@ export function usePickPointer({ keyAt, picks, viewCube, onPoint, ownsKey }: Pic
       picks.select(key === picks.selected() ? null : key);
     };
 
-    const onPointerLeave = (): void => {
+    // React tells a list that the pointer came in before `pointerleave` gets here.
+    const onPointerOut = (): void => {
       stop();
       hover(null);
     };
@@ -132,7 +131,7 @@ export function usePickPointer({ keyAt, picks, viewCube, onPoint, ownsKey }: Pic
 
     el.addEventListener('pointerdown', onPointerDown);
     el.addEventListener('pointermove', onPointerMove);
-    el.addEventListener('pointerleave', onPointerLeave);
+    el.addEventListener('pointerout', onPointerOut);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('keydown', onKeyDown);
     turning?.addEventListener('change', onTurn);
@@ -142,7 +141,7 @@ export function usePickPointer({ keyAt, picks, viewCube, onPoint, ownsKey }: Pic
       hover(null);
       el.removeEventListener('pointerdown', onPointerDown);
       el.removeEventListener('pointermove', onPointerMove);
-      el.removeEventListener('pointerleave', onPointerLeave);
+      el.removeEventListener('pointerout', onPointerOut);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
     };

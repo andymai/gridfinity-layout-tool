@@ -18,7 +18,6 @@ interface PlatePartBarProps {
   readonly viewCube: boolean;
 }
 
-/** The name and size of the selected part of the plate, and what can be done with it. */
 export function PlatePartBar({ handle, part, away, viewCube }: PlatePartBarProps) {
   const t = useTranslation();
   const { readout, mmTitle } = useMeasureUnit();

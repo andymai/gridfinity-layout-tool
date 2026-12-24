@@ -16,7 +16,6 @@ interface PlateToolBarProps {
   readonly onMeasure: () => void;
   /** A click on the plate can select a part of it. */
   readonly canPick: boolean;
-  /** The bar of a selected part shows. */
   readonly partSelected: boolean;
 }
 

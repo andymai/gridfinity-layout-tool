@@ -163,7 +163,6 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
   );
   const picks = useMemo<Picks>(
     () => ({
-      hovered: () => getDisplayed().ui.hoveredPartKey,
       hover: (key) => {
         const { ui, setHoveredPartKey } = getDisplayed();
         if (ui.hoveredPartKey !== key) setHoveredPartKey(key);

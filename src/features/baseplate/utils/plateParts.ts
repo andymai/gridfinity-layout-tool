@@ -5,9 +5,10 @@ import type {
   SurfaceMesh,
 } from '@/shared/components/preview/parts/clippedSurface';
 import { clipInto } from '@/shared/components/preview/parts/clippedSurface';
-import { baseplateCellClassifier } from '@/shared/generation/baseplateFrame';
 import type { MarginPiece, ResolvedBaseplateParams } from '@/shared/types/bin';
+import { BOUNDARY_EPS } from '@/shared/utils/drawerOutlineGeometry';
 import type { BaseplatePiece } from '../types/tiling';
+import { plateFootprint } from './plateFootprint';
 
 export type PlateSide = MarginPiece['side'];
 /** The grid of a plate in one piece, or the padding along one side of any plate. */
@@ -70,7 +71,6 @@ export function plateParts(
   return [...cells, ...padding];
 }
 
-/** Where the frame of a mesh is in the scene. */
 interface Placed {
   readonly x: number;
   readonly y: number;
@@ -99,6 +99,8 @@ export interface PlateBody {
   readonly box: Piece;
   /** How far it is from its place on the plate. */
   readonly apart: { readonly x: number; readonly y: number };
+  /** It stands beside the plate, so the shape of the plate says nothing about it. */
+  readonly isRail: boolean;
 }
 
 /** The rectangle of the cells of a body, in the scene, and the sides where the plate goes on past it. */
@@ -152,20 +154,18 @@ function boxOf({ vertices }: SurfaceMesh, { x, y, turned }: Placed): Piece {
 
 const HOME = { x: 0, y: 0 };
 
-/** A body that has cells: the plate, or a piece of it. */
 export function cellsBody(
   mesh: PlateMesh,
   at: Placed,
   cells: BodyCells,
   apart: PlateBody['apart'] = HOME
 ): PlateBody {
-  return { mesh, at, zones: zonesOf(cells), box: boxOf(mesh, at), apart };
+  return { mesh, at, zones: zonesOf(cells), box: boxOf(mesh, at), apart, isRail: false };
 }
 
-/** A margin that prints on its own. */
 export function railBody(mesh: PlateMesh, at: Placed, side: PlateSide): PlateBody {
   return {
-    ...{ mesh, at, apart: HOME },
+    ...{ mesh, at, apart: HOME, isRail: true },
     zones: [{ key: `padding:${side}`, bounds: [], shape: [] }],
     box: boxOf(mesh, at),
   };
@@ -179,7 +179,6 @@ export interface PlateRay {
 const inside = (bounds: Piece, [x, y, z]: Corner): boolean =>
   bounds.every(([nx, ny, nz, d]) => nx * x + ny * y + nz * z + d >= 0);
 
-/** Where along the ray it is within all of the bounds. */
 function within({ origin, direction }: PlateRay, bounds: Piece): readonly [number, number] | null {
   let near = 0;
   let far = Infinity;
@@ -194,54 +193,58 @@ function within({ origin, direction }: PlateRay, bounds: Piece): readonly [numbe
   return near <= far ? [near, far] : null;
 }
 
-/** A shaped plate leaves some of its box empty, so a ray can come in where there is no plate. */
-const STEPS = 8;
-/** In parts of a cell. */
-const SPOT = 0.02;
+/** A stretch this short that is partly on the plate counts as plate. */
+const SHORT_MM = 0.2;
+/** A ray along an axis covers no area, and an outline is judged that much inside of a rectangle. */
+const RAY_MM = 2 * BOUNDARY_EPS;
 
 /** Finds the part of the plate that a ray meets, at an open pocket too. `cut` takes one side of the plate away. */
 export function platePicker(
   bodies: readonly PlateBody[],
   params: ResolvedBaseplateParams
 ): (ray: PlateRay, cut: Bound | null) => PlatePartKey | null {
-  const classify = params.outline && baseplateCellClassifier(params);
-  const hasPlate = ({ apart }: PlateBody, [x, y]: Corner): boolean =>
-    classify?.({
-      ...{ centerX: x - apart.x, centerY: y - apart.y },
-      ...{ widthUnits: SPOT, depthUnits: SPOT },
-    }) !== 'outside';
+  const footprint = plateFootprint(params);
 
-  return (ray, cut) => {
+  return ({ origin, direction }, cut) => {
+    const at = (distance: number): Corner => [
+      origin.x + direction.x * distance,
+      origin.y + direction.y * distance,
+      origin.z + direction.z * distance,
+    ];
+    const meets = (body: PlateBody, near: number, far: number): number | null => {
+      const { apart } = body;
+      const [[ax, ay], [bx, by]] = [at(near), at(far)];
+      const has = footprint(
+        Math.min(ax, bx) - apart.x - RAY_MM,
+        Math.min(ay, by) - apart.y - RAY_MM,
+        Math.max(ax, bx) - apart.x + RAY_MM,
+        Math.max(ay, by) - apart.y + RAY_MM
+      );
+      if (has === 'outside') return null;
+      if (has === 'inside' || far - near < SHORT_MM) return near;
+      const middle = (near + far) / 2;
+      return meets(body, near, middle) ?? meets(body, middle, far);
+    };
+
     let best: { readonly key: PlatePartKey; readonly distance: number } | null = null;
     for (const body of bodies) {
-      const span = within(ray, cut ? [...body.box, cut] : body.box);
-      if (!span || (best && span[0] >= best.distance)) continue;
-      const [near, far] = span;
-      for (let i = 0; i <= (classify ? STEPS : 0); i++) {
-        const distance = near + ((far - near) * i) / STEPS;
-        const { origin, direction } = ray;
-        const spot: Corner = [
-          origin.x + direction.x * distance,
-          origin.y + direction.y * distance,
-          origin.z + direction.z * distance,
-        ];
-        if (!hasPlate(body, spot)) continue;
-        const zone = body.zones.find(({ bounds }) => inside(bounds, spot));
-        if (zone && (!best || distance < best.distance)) best = { key: zone.key, distance };
-        break;
-      }
+      const span = within({ origin, direction }, cut ? [...body.box, cut] : body.box);
+      if (!span) continue;
+      const distance = body.isRail ? span[0] : meets(body, ...span);
+      if (distance === null || (best && distance >= best.distance)) continue;
+      const spot = at(distance);
+      const zone = body.zones.find(({ bounds }) => inside(bounds, spot));
+      if (zone) best = { key: zone.key, distance };
     }
     return best?.key ?? null;
   };
 }
 
-/** The same bound in the frame of a mesh. */
 function inFrame([nx, ny, nz, d]: Bound, { x, y, turned }: Placed): Bound {
   const sign = turned ? -1 : 1;
   return [sign * nx, sign * ny, nz, d + nx * x + ny * y];
 }
 
-/** Adds what the bounds keep of pairs of points. */
 function clipLinesInto(out: number[], lines: Float32Array, bounds: Piece): void {
   for (let i = 0; i + 5 < lines.length; i += 6) {
     const from: Corner = [lines[i], lines[i + 1], lines[i + 2]];
@@ -267,7 +270,6 @@ export interface PartShape {
   readonly edges: Float32Array;
 }
 
-/** What a part looks like in the scene, on all the bodies that it is on. */
 export function plateShape(
   bodies: readonly PlateBody[],
   key: PlatePartKey,

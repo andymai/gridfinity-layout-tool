@@ -7,7 +7,6 @@ import { usePlateParts } from '../../hooks/usePlateParts';
 import { hoveredPart, selectedPart, useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { platePartName } from './platePartName';
 
-/** The name of the part under the pointer, beside the pointer. */
 export function PlatePartNameTag({
   handle,
   params,

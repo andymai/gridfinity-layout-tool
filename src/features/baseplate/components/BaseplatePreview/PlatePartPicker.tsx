@@ -43,7 +43,6 @@ function PartHighlight({ bodies, partKey, cut, selected, ...tint }: PartHighligh
 }
 
 interface PlatePartPickerProps {
-  /** What the plate on screen is built from. */
   readonly params: ResolvedBaseplateParams;
   /** The plane that cuts the plate on screen, so picks land on what shows. */
   readonly cut: CutPlaneEquation | null;
@@ -56,7 +55,6 @@ interface PlatePartPickerProps {
   readonly onPlace: (place: ScreenRect) => void;
 }
 
-/** Names the part of the plate under the pointer, and selects it on a click. */
 export function PlatePartPicker({
   params,
   cut,
@@ -86,7 +84,6 @@ export function PlatePartPicker({
     const store = useBaseplatePageStore.getState;
     const partOf = (key: string | null) => parts.find((part) => part.key === key);
     return {
-      hovered: () => hoveredPart(store()),
       hover: (key) => {
         const next = partOf(key)?.key ?? null;
         if (next !== hoveredPart(store())) store().setHoveredPart(next);

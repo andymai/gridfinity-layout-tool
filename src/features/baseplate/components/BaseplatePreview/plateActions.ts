@@ -19,7 +19,6 @@ function controlOf(part: PlatePart): string {
   return isSynced(useLayoutStore.getState()) ? PLATE_CONTROL.sync : PLATE_CONTROL.size;
 }
 
-/** Brings the settings of a part into view in the panel. */
 export function showPlateSettings(part: PlatePart, options: { readonly focus: boolean }): void {
   void jumpToHelpTarget({ surface: 'baseplate', controlId: controlOf(part) }, options);
 }
