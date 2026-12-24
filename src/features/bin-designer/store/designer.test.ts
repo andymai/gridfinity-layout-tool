@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
 import { designId } from '@/core/types';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
-import type { SavedDesign } from '../types';
+import type { GenerationResult, SavedDesign } from '../types';
 import {
   DEFAULT_BIN_PARAMS,
   DESIGNER_CONSTRAINTS,
@@ -425,6 +425,100 @@ describe('useDesignerStore', () => {
       };
       useDesignerStore.getState().setGenerationResult(result);
       expect(useDesignerStore.getState().generation.status).toBe('error');
+    });
+
+    describe('the last good build', () => {
+      const FAILED = {
+        vertices: null,
+        normals: null,
+        indices: null,
+        edgeVertices: null,
+        error: 'Generation failed',
+        timingMs: 10,
+      };
+      const meshOf = (first: number) => ({
+        ...FAILED,
+        vertices: new Float32Array([first, 0, 0]),
+        normals: new Float32Array([0, 1, 0]),
+        indices: new Uint32Array([0]),
+        edgeVertices: new Float32Array(0),
+        error: null,
+      });
+      const finish = (result: GenerationResult): void => {
+        useDesignerStore.getState().setGenerationResult(result);
+        useDesignerStore.getState().setBuiltEpoch(useDesignerStore.getState().generation.epoch);
+      };
+      const lastGood = () => useDesignerStore.getState().generation.lastGood;
+
+      it('outlives drafts and failures, also of a build that is no undo step', () => {
+        const mesh = meshOf(1);
+        finish(mesh);
+        const { params, designSession: session } = useDesignerStore.getState();
+        expect(lastGood()).toEqual({ params, mesh, isDraft: false, session });
+        expect(lastGood()?.mesh.vertices).toBe(mesh.vertices);
+        finish(FAILED);
+        useDesignerStore.getState().setParam('width', 5);
+        useDesignerStore.getState().setDraftResult(meshOf(2));
+        finish(FAILED);
+        expect(lastGood()?.mesh).toBe(mesh);
+        expect(lastGood()?.params.width).toBe(params.width);
+      });
+
+      it('is a draft where no more than that is built', () => {
+        const draft = meshOf(3);
+        useDesignerStore.getState().setDraftResult(draft);
+        expect(lastGood()).toBeNull();
+        useDesignerStore.getState().setGenerationStatus('complete');
+        useDesignerStore.getState().setBuiltEpoch(useDesignerStore.getState().generation.epoch);
+        expect(lastGood()?.mesh).toBe(draft);
+        expect(lastGood()?.isDraft).toBe(true);
+      });
+
+      it('is the bin that an undo brings back without a build', () => {
+        const before = meshOf(4);
+        finish(before);
+        const { width } = useDesignerStore.getState().params;
+        useDesignerStore.getState().setParam('width', width + 1);
+        finish(meshOf(5));
+        useDesignerStore.getState().undo();
+        expect(lastGood()?.params.width).toBe(width);
+        expect(lastGood()?.mesh.vertices).toBe(before.vertices);
+      });
+
+      it('is not a mesh that lands after the next edit', () => {
+        const { epoch } = useDesignerStore.getState().generation;
+        useDesignerStore.getState().setGenerationResult(meshOf(7));
+        useDesignerStore.getState().setParam('width', 5);
+        useDesignerStore.getState().setBuiltEpoch(epoch);
+        expect(lastGood()).toBeNull();
+      });
+
+      it('goes with the settings of its own build in the middle of a drag', () => {
+        const { params, setParam, setBuiltEpoch } = useDesignerStore.getState();
+        useDesignerStore.getState().startTransaction();
+        setParam('width', 4);
+        const built = useDesignerStore.getState().params;
+        setParam('width', 5);
+        useDesignerStore.getState().setGenerationResult(meshOf(8));
+        setBuiltEpoch(useDesignerStore.getState().generation.epoch, built);
+        useDesignerStore.getState().commitTransaction();
+        expect(params.width).not.toBe(4);
+        expect(lastGood()?.params.width).toBe(4);
+      });
+
+      it('is no bin with a pocket that waits for its file', () => {
+        const whole = meshOf(1);
+        finish(whole);
+        finish({ ...meshOf(2), pendingCutouts: ['cutout-1'] });
+        expect(lastGood()?.mesh).toBe(whole);
+      });
+
+      it('is never another kind of item', () => {
+        useDesignerStore.setState({ itemKind: 'importedMesh' });
+        onTestFinished(() => useDesignerStore.setState({ itemKind: 'bin' }));
+        finish(meshOf(6));
+        expect(lastGood()).toBeNull();
+      });
     });
   });
 

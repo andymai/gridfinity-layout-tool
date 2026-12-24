@@ -2298,6 +2298,7 @@
   "binDesigner.preview.generationFailed": "Не вдалося створити",
   "binDesigner.preview.generationHelpText": "Під час створення меша сталася помилка. Скоригуйте параметри або повторіть спробу.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. Скоригуйте параметри або повторіть спробу.",
+  "binDesigner.preview.lastGoodShown": "Ви бачите останній бін, який вдалося створити. Ваша зміна залишилася в налаштуваннях.",
   "binDesigner.preview.initializingEngine": "Ініціалізація рушія...",
   "binDesigner.preview.knifeRestApart": "Роз’єднано",
   "binDesigner.preview.knifeRestMated": "З’єднано",

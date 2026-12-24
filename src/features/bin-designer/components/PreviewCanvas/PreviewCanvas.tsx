@@ -8,7 +8,7 @@
  * GeneratingIndicator) live in `previewCanvasOverlays.tsx`.
  */
 
-import { useRef, useCallback, useEffect, useMemo } from 'react';
+import { useRef, useCallback, useEffect, useMemo, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { Group } from 'three';
 import { Canvas } from '@react-three/fiber';
@@ -21,6 +21,7 @@ import {
   useDisplayedDesigner,
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
+import { useDesignPreview } from '@/features/bin-designer/store/designPreview';
 import { useSettingsStore } from '@/core/store/settings';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
@@ -96,6 +97,7 @@ import {
   usePresetTransition,
   framingDistance,
   framingCenter,
+  poseAbout,
   CAMERA_FOV,
 } from './previewCanvasCamera';
 import {
@@ -142,6 +144,7 @@ import {
 } from '@/shared/webgl';
 import { WorkshopCanvas } from '../Workshop/WorkshopCanvas';
 import { ColorToolOverlay } from './ColorToolOverlay';
+import { LastGoodBin } from '@/features/bin-designer/components/PreviewCanvas/LastGoodBin';
 import { DesignerToolBar } from './DesignerToolBar';
 import { DesignerViewBar } from './DesignerViewBar';
 import { MeasureOverlay } from './MeasureOverlay';
@@ -170,10 +173,15 @@ interface PreviewCanvasProps {
   /**
    * `preview` draws a proposed design over the live canvas, under a displayed
    * design provider. It owns nothing the live canvas owns: no capture
-   * registration, keyboard, split driver, measuring, colour picks or
-   * SpaceMouse, and no preserved drawing buffer.
+   * registration, keyboard, split driver, measuring or colour picks, and no
+   * preserved drawing buffer.
    */
   readonly canvasRole?: CanvasRole;
+  /**
+   * Turn the view that is taken over about the middle of this bin, as after an
+   * edit. A proposed design leaves it where it was, to compare the two.
+   */
+  readonly centersView?: boolean;
 }
 
 /** The split pieces the live design needs; a preview builds its own. */
@@ -239,6 +247,7 @@ export function PreviewCanvas(props: PreviewCanvasProps = {}) {
 function BinPreviewCanvas({
   hideChrome = false,
   canvasRole: role = 'live',
+  centersView = false,
 }: PreviewCanvasProps = {}) {
   const t = useTranslation();
   const { readoutValue, symbol } = useMeasureUnit();
@@ -362,9 +371,11 @@ function BinPreviewCanvas({
     framingTarget,
     cutFrame,
     shownBox,
+    compares: isPreview && !centersView,
   });
   const {
-    initialView,
+    openingView,
+    setOpeningView,
     wireframe,
     xray,
     projection,
@@ -396,12 +407,29 @@ function BinPreviewCanvas({
     turnEvents,
     leaveView,
   } = view;
+  const lastGood = useDisplayedDesigner((s) => {
+    const { lastGood: build } = s.generation;
+    const isHere = build?.session === s.designSession && s.itemKind === 'bin';
+    return !isPreview && !hasMesh && isHere && s.wasmStatus === 'ready' ? build : null;
+  });
+  const session = useDisplayedDesigner((s) => s.designSession);
+  const [openedIn, setOpenedIn] = useState(session);
+  if (!isPreview && openedIn !== session) {
+    setOpenedIn(session);
+    setOpeningView(null);
+  }
   const cameraInitialView = useMemo(
     () =>
-      initialView?.pose
-        ? { pose: initialView.pose, framedDistance: initialView.framedDistance }
+      openingView?.pose
+        ? {
+            pose:
+              centersView || !isPreview
+                ? poseAbout(framingTarget, openingView.center, openingView.pose)
+                : openingView.pose,
+            framedDistance: openingView.framedDistance,
+          }
         : undefined,
-    [initialView]
+    [openingView, centersView, isPreview, framingTarget]
   );
   const ownViewCommands = useMemo<CanvasViewCommands>(
     () => ({
@@ -616,14 +644,16 @@ function BinPreviewCanvas({
   // A Manifold pre-draft can land while the exact worker's WASM is still
   // loading (cold start) — show it rather than the skeleton; the overlay below
   // keeps signalling that the exact geometry is still on its way.
+  const proposalShown = useDesignPreview((session) => !!session?.generation.mesh);
   const showSkeleton =
     !hasMesh ||
     wasmStatus === 'error' ||
     wasmStatus === 'unsupported' ||
     (wasmStatus !== 'ready' && !isDraft);
-  // Keep the loading indicator up while a fast draft is shown and the exact
-  // geometry is still computing, not just during 'generating'.
-  const showOverlay = (generationStatus === 'generating' || isDraft) && hasMesh;
+  // The draft of a saved bin shows before its build starts. Once a build is
+  // complete, a draft is all that this bin gets.
+  const draftWaits = isDraft && (generationStatus !== 'complete' || wasmStatus !== 'ready');
+  const showOverlay = (generationStatus === 'generating' || draftWaits) && hasMesh;
 
   const tagRef = useRef<NameTagHandle>(null);
   const movePartTag = useCallback((x: number, y: number) => tagRef.current?.moveTo(x, y), []);
@@ -687,6 +717,14 @@ function BinPreviewCanvas({
             onRevert={handleRevert}
             canRevert={canRevert}
             findCause={isBinKind ? <FindCause /> : undefined}
+            backdrop={
+              lastGood &&
+              !proposalShown && (
+                <LastGoodBin build={lastGood}>
+                  <BinPreviewCanvas canvasRole="preview" centersView hideChrome />
+                </LastGoodBin>
+              )
+            }
           />
         )
       ) : (
@@ -714,7 +752,7 @@ function BinPreviewCanvas({
               />
               {!isPreview && <PreviewContextSync />}
               <WebGLContextLossGuard />
-              {!isPreview && <SpaceMouseController onMoved={leaveView} />}
+              {(!isPreview || centersView) && <SpaceMouseController onMoved={leaveView} />}
 
               <GradientBackground />
 

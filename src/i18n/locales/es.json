@@ -2216,6 +2216,7 @@
   "binDesigner.preview.generationFailed": "Generación fallida",
   "binDesigner.preview.generationHelpText": "La generación de malla encontró un error. Intenta ajustar parámetros o reintenta.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. Intenta ajustar parámetros o reintenta.",
+  "binDesigner.preview.lastGoodShown": "Ves el último bin que funcionó. Tu cambio sigue en los ajustes.",
   "binDesigner.preview.initializingEngine": "Inicializando motor...",
   "binDesigner.preview.knifeRestApart": "Separados",
   "binDesigner.preview.knifeRestMated": "Juntos",

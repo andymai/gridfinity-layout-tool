@@ -79,6 +79,9 @@ export function readCameraPose(controls: OrbitControlsType, viewportHeight: numb
     position: [eye.x, eye.y, eye.z],
     target: [target.x, target.y, target.z],
     up: [camera.up.x, camera.up.y, camera.up.z],
+    ...(camera instanceof OrthographicCamera
+      ? { orthographicEye: [camera.position.x, camera.position.y, camera.position.z] }
+      : {}),
   };
 }
 
@@ -89,6 +92,24 @@ export function scaleCameraPose(pose: CameraPose, scale: number): CameraPose {
   return { ...pose, position: [eye.x, eye.y, eye.z] };
 }
 
+/**
+ * A pose from a design around `was`, for one around `center`. As after an edit,
+ * the camera stays where it stands, and so does its zoom. A pan stays while the
+ * middle does not move.
+ */
+export function poseAbout(
+  center: CameraDirection,
+  was: CameraDirection,
+  pose: CameraPose
+): CameraPose {
+  if (center.every((mm, axis) => mm === was[axis])) return pose;
+  if (!pose.orthographicEye) return { ...pose, target: center };
+  const middle = new Vector3(...center);
+  const zoomDistance = new Vector3(...pose.position).distanceTo(new Vector3(...pose.target));
+  const eye = new Vector3(...pose.orthographicEye).sub(middle).setLength(zoomDistance).add(middle);
+  return { ...pose, position: [eye.x, eye.y, eye.z], target: center };
+}
+
 export function applyCameraPose(
   camera: Camera,
   controls: OrbitControlsType | null,
@@ -96,11 +117,12 @@ export function applyCameraPose(
   viewportHeight: number
 ): void {
   const target = new Vector3(...pose.target);
-  camera.position.set(...pose.position);
+  const isOrthographic = camera instanceof OrthographicCamera;
+  camera.position.set(...((isOrthographic && pose.orthographicEye) || pose.position));
   camera.up.set(...pose.up);
   camera.lookAt(target);
-  if (camera instanceof OrthographicCamera && viewportHeight > 0) {
-    const distance = camera.position.distanceTo(target);
+  if (isOrthographic && viewportHeight > 0) {
+    const distance = new Vector3(...pose.position).distanceTo(target);
     if (distance > 0)
       setOrthoZoom(camera, distanceToOrthoZoom(distance, CAMERA_FOV, viewportHeight));
   }

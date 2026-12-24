@@ -30,7 +30,7 @@ import type { CameraDirection, CameraPreset, CameraView } from '@/shared/utils/c
 import type { Projection } from '../preview';
 import { LID_OFFSET_DEFAULT } from '../preview';
 import {
-  canvasView,
+  visibleCanvasView,
   registerCanvasView,
   type CanvasRole,
   type CanvasView,
@@ -57,6 +57,8 @@ interface CanvasViewStateArgs extends Omit<CanvasMoves, 'turnToView'> {
   readonly cutFrame: CutFrame;
   /** A box around all that is on screen, also a raised lid and loose parts. */
   readonly shownBox: () => Box3 | undefined;
+  /** Its design is shown in the view of another one, to compare the two. */
+  readonly compares: boolean;
 }
 
 const countCut = (): void => trackBinTool('cut');
@@ -78,10 +80,13 @@ export function useCanvasViewState({
   zoomToFit,
   heading,
   landing,
+  compares,
 }: CanvasViewStateArgs) {
   const [initialView] = useState<CanvasView | null>(() =>
-    role === 'preview' ? (canvasView('live')?.read() ?? null) : null
+    role === 'preview' ? (visibleCanvasView()?.read() ?? null) : null
   );
+  /** Where a scene opens that mounts now. */
+  const [openingView, setOpeningView] = useState(initialView);
   const [wireframe, setWireframe] = useState(initialView?.wireframe ?? false);
   const [xray, setXray] = useState(initialView?.xray ?? false);
   const [supportsShown, setSupportsShown] = useState(initialView?.supportsShown ?? false);
@@ -96,6 +101,7 @@ export function useCanvasViewState({
   const orbitTarget =
     looked && looked.of.every((mm, axis) => mm === framingTarget[axis]) ? looked.at : framingTarget;
   const framingTargetRef = useLatestRef(framingTarget);
+  const comparesRef = useLatestRef(compares);
   const [activePreset, setActivePreset] = useState<CameraPreset | null>(
     initialView ? initialView.activePreset : 'isometric'
   );
@@ -247,6 +253,7 @@ export function useCanvasViewState({
     restOffsetMm,
     cutView,
     framedDistance,
+    openingView,
   });
   useEffect(() => {
     latestRef.current = {
@@ -261,6 +268,7 @@ export function useCanvasViewState({
       restOffsetMm,
       cutView,
       framedDistance,
+      openingView,
     };
   });
 
@@ -296,11 +304,14 @@ export function useCanvasViewState({
   useEffect(() => {
     return registerCanvasView(role, {
       read: () => {
+        const { openingView: opening, ...latest } = latestRef.current;
         const controls = controlsRef.current;
-        return {
-          ...latestRef.current,
-          pose: controls ? readCameraPose(controls, viewportHeight(controls)) : null,
-        };
+        const center = (comparesRef.current ? opening?.center : null) ?? framingTargetRef.current;
+        const shown = { ...latest, center };
+        if (controls) return { ...shown, pose: readCameraPose(controls, viewportHeight(controls)) };
+        if (!opening) return { ...shown, pose: null };
+        const { pose, framedDistance: framed } = opening;
+        return { ...shown, pose, center: opening.center, framedDistance: framed };
       },
       write: (view) => {
         setProjection(view.projection);
@@ -314,7 +325,11 @@ export function useCanvasViewState({
         setRestOffsetMm(view.restOffsetMm);
         setCutView(view.cutView);
         const controls = controlsRef.current;
-        if (!view.pose || !controls) return;
+        if (!view.pose) return;
+        if (!controls) {
+          setOpeningView(view);
+          return;
+        }
         // A view framed for a design of another size keeps its direction and
         // its zoom relative to that design, so this design is framed the same way.
         const own = latestRef.current.framedDistance;
@@ -338,10 +353,11 @@ export function useCanvasViewState({
         toggleProjection: () => commandsRef.current.toggleProjection(),
       },
     });
-  }, [role, controlsRef, framingTargetRef, invalidateRef, setCutView, stopFramingRef]);
+  }, [role, controlsRef, comparesRef, framingTargetRef, invalidateRef, setCutView, stopFramingRef]);
 
   return {
-    initialView,
+    openingView,
+    setOpeningView,
     wireframe,
     xray,
     supportsShown,

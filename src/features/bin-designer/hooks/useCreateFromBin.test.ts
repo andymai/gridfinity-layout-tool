@@ -94,10 +94,12 @@ describe('useCreateFromBin', () => {
       height: '4',
     });
 
+    const { designSession } = useDesignerStore.getState();
     renderHook(() => useCreateFromBin());
 
     await waitFor(() => {
       const state = useDesignerStore.getState();
+      expect(state.designSession, 'a design of its own').toBe(designSession + 1);
       expect(state.params.width).toBe(2);
       expect(state.params.depth).toBe(3);
       expect(state.params.height).toBe(4);

@@ -23,6 +23,8 @@ interface PreviewSkeletonProps {
   /** Whether there's history to revert to */
   canRevert?: boolean;
   findCause?: ReactNode;
+  /** An earlier model of this design, to keep in sight behind the message. */
+  backdrop?: ReactNode;
 }
 
 export function PreviewSkeleton({
@@ -33,6 +35,7 @@ export function PreviewSkeleton({
   onRevert,
   canRevert = false,
   findCause,
+  backdrop,
 }: PreviewSkeletonProps) {
   const t = useTranslation();
   const getMessage = () => {
@@ -69,14 +72,104 @@ export function PreviewSkeleton({
     wasmStatus !== 'unsupported' &&
     wasmStatus !== 'error';
 
+  const buttons = isError && (showRetry || showRevert) && (
+    <>
+      {showRetry && (
+        <Button
+          variant="secondary"
+          onClick={onRetry}
+          className="inline-flex items-center gap-1.5 rounded-md bg-surface-elevated px-3 py-1.5 text-xs font-medium text-content-secondary shadow-sm transition-colors hover:bg-surface-hover hover:text-content"
+          aria-label={t('binDesigner.retryLoading')}
+          leftIcon={
+            <svg
+              className="h-3.5 w-3.5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+          }
+        >
+          {t('binDesigner.retry')}
+        </Button>
+      )}
+      {showRevert && (
+        <Button
+          variant="secondary"
+          onClick={onRevert}
+          className="inline-flex items-center gap-1.5 rounded-md bg-surface-elevated px-3 py-1.5 text-xs font-medium text-content-secondary shadow-sm transition-colors hover:bg-surface-hover hover:text-content"
+          aria-label={t('binDesigner.revertToWorking')}
+          leftIcon={
+            <svg
+              className="h-3.5 w-3.5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"
+              />
+            </svg>
+          }
+        >
+          {t('binDesigner.revertToWorking')}
+        </Button>
+      )}
+    </>
+  );
+  const question = errorMessage
+    ? t('askAi.problem.binBuildError', { error: errorMessage.slice(0, ERROR_CHARS) })
+    : t('askAi.problem.binBuild');
+  const announce = {
+    role: 'status',
+    'aria-live': 'polite',
+    'aria-atomic': true,
+    'aria-label': getMessage(),
+  } as const;
+
+  if (backdrop) {
+    return (
+      <div className="flex h-full w-full flex-col bg-surface">
+        <div className="min-h-0 flex-1 [&_canvas]:opacity-70">{backdrop}</div>
+        <div
+          {...announce}
+          className="flex max-h-3/5 min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 overflow-y-auto border-t border-stroke-subtle bg-surface-secondary px-4 py-3"
+        >
+          <div className="min-w-0 max-w-xl">
+            <p className="flex items-center gap-2 text-sm font-semibold text-content">
+              {isError && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-red-500" />}
+              {getMessage()}
+            </p>
+            {isError && (
+              <p className="mt-0.5 text-xs text-content-secondary">
+                {t('binDesigner.preview.lastGoodShown')}
+              </p>
+            )}
+            {helpText && <p className="mt-0.5 text-xs text-content-tertiary">{helpText}</p>}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 [&>*]:mt-0 [&>div]:flex-row [&>div]:flex-wrap">
+            {buttons}
+            {buildFailed && findCause}
+            {buildFailed && <AskAiLink question={question} />}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div
-      className="flex h-full w-full items-center justify-center bg-surface"
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-      aria-label={getMessage()}
-    >
+    <div {...announce} className="flex h-full w-full items-center justify-center bg-surface">
       <div className="text-center max-w-[240px]">
         <div
           className={`mx-auto mb-3 h-16 w-16 rounded-xl ${isError ? 'bg-red-500/10' : 'bg-surface-elevated animate-pulse motion-reduce:animate-none'} flex items-center justify-center`}
@@ -117,73 +210,9 @@ export function PreviewSkeleton({
           {getMessage()}
         </p>
         {helpText && <p className="mt-1 text-xs text-content-tertiary">{helpText}</p>}
-        {isError && (showRetry || showRevert) && (
-          <div className="mt-3 flex items-center justify-center gap-2">
-            {showRetry && (
-              <Button
-                variant="secondary"
-                onClick={onRetry}
-                className="inline-flex items-center gap-1.5 rounded-md bg-surface-elevated px-3 py-1.5 text-xs font-medium text-content-secondary shadow-sm transition-colors hover:bg-surface-hover hover:text-content"
-                aria-label={t('binDesigner.retryLoading')}
-                leftIcon={
-                  <svg
-                    className="h-3.5 w-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                    />
-                  </svg>
-                }
-              >
-                {t('binDesigner.retry')}
-              </Button>
-            )}
-            {showRevert && (
-              <Button
-                variant="secondary"
-                onClick={onRevert}
-                className="inline-flex items-center gap-1.5 rounded-md bg-surface-elevated px-3 py-1.5 text-xs font-medium text-content-secondary shadow-sm transition-colors hover:bg-surface-hover hover:text-content"
-                aria-label={t('binDesigner.revertToWorking')}
-                leftIcon={
-                  <svg
-                    className="h-3.5 w-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"
-                    />
-                  </svg>
-                }
-              >
-                {t('binDesigner.revertToWorking')}
-              </Button>
-            )}
-          </div>
-        )}
+        {buttons && <div className="mt-3 flex items-center justify-center gap-2">{buttons}</div>}
         {buildFailed && findCause}
-        {buildFailed && (
-          <AskAiLink
-            question={
-              errorMessage
-                ? t('askAi.problem.binBuildError', { error: errorMessage.slice(0, ERROR_CHARS) })
-                : t('askAi.problem.binBuild')
-            }
-            className="mx-auto mt-2 flex w-fit"
-          />
-        )}
+        {buildFailed && <AskAiLink question={question} className="mx-auto mt-2 flex w-fit" />}
       </div>
     </div>
   );

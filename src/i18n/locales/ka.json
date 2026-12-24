@@ -5803,6 +5803,7 @@
   "binDesigner.preview.engineUnsupportedHelpText": "ეს ბრაუზერი ვერ უშვებს 3D ძრავს. შესაძლოა ის მოძველებულია, ან უსაფრთხოების პარამეტრმა WebAssembly გამორთო. განაახლეთ ან შეცვალეთ ეს პარამეტრი, ან ხელსაწყო გახსენით Chrome-ის, Edge-ის, Firefox-ის ან Safari-ის ახალ ვერსიაში.",
   "binDesigner.preview.generationHelpText": "პოლიგონური ბადის გენერირებისას შეცდომა მოხდა. სცადეთ პარამეტრების შეცვლა ან კვლავ ცდა.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. სცადეთ პარამეტრების შეცვლა ან კვლავ ცდა.",
+  "binDesigner.preview.lastGoodShown": "ხედავთ ბოლო ყუთს, რომელიც წარმატებით შეიქმნა. თქვენი ცვლილება პარამეტრებში დარჩა.",
   "binDesigner.compartmentEditor.releaseToMerge": "{count} უჯრედის გასაერთიანებლად გაუშვით",
   "binDesigner.compartmentEditor.releaseToSplit": "გასაყოფად გაუშვით",
   "binDesigner.compartmentEditor.dragToSelect": "ასარჩევად გადაათრიეთ",

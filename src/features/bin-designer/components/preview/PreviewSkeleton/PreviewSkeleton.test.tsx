@@ -55,6 +55,22 @@ describe('PreviewSkeleton', () => {
     expect(screen.getByText('Generation failed')).toBeInTheDocument();
   });
 
+  it('says which bin is behind a failure, but not while the next one builds', () => {
+    const behind = <div data-testid="behind" />;
+    const { rerender } = render(
+      <PreviewSkeleton wasmStatus="ready" generationStatus="error" backdrop={behind} />
+    );
+    expect(screen.getByTestId('behind')).toBeInTheDocument();
+    expect(screen.getByText('Generation failed')).toBeInTheDocument();
+    expect(screen.getByText(/the last bin that worked/)).toBeInTheDocument();
+    rerender(
+      <PreviewSkeleton wasmStatus="ready" generationStatus="generating" backdrop={behind} />
+    );
+    expect(screen.getByTestId('behind')).toBeInTheDocument();
+    expect(screen.getByText('Generating mesh...')).toBeInTheDocument();
+    expect(screen.queryByText(/the last bin that worked/)).not.toBeInTheDocument();
+  });
+
   describe('Ask AI', () => {
     const ask = vi.fn();
     beforeEach(() => {

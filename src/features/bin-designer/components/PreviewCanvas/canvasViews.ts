@@ -20,10 +20,14 @@ export interface CameraPose {
   readonly position: readonly [number, number, number];
   readonly target: readonly [number, number, number];
   readonly up: readonly [number, number, number];
+  /** Where an orthographic camera stands, which its zoom does not move. */
+  readonly orthographicEye?: readonly [number, number, number];
 }
 
 export interface CanvasView {
   readonly pose: CameraPose | null;
+  /** The middle of the design that `pose` turns about, apart from a pan. */
+  readonly center: readonly [number, number, number];
   /** The eye distance that frames the canvas's own design. */
   readonly framedDistance: number;
   readonly projection: Projection;

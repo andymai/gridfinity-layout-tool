@@ -38,9 +38,10 @@ const FAR_IN_FRONT = new Vector3(0, -200, 120);
 function renderView(
   role: CanvasRole,
   framedDistance: number,
-  controls: OrbitControlsType,
+  controls: OrbitControlsType | null,
   /** Where a move ends. Without it, each one is over at once. */
-  endsAt: Vector3 | null = null
+  endsAt: Vector3 | null = null,
+  { middle = MIDDLE, compares = true } = {}
 ) {
   const moveToView = vi.fn();
   const heading = (): CameraDirection | null => {
@@ -65,8 +66,9 @@ function renderView(
         zoomToFit,
         heading,
         landing,
+        compares: role === 'preview' && compares,
       }),
-    { initialProps: { framingTarget: MIDDLE } }
+    { initialProps: { framingTarget: middle } }
   );
   return { ...view, moveToView, zoomToFit, stopFraming };
 }
@@ -94,7 +96,7 @@ describe('canvas view handoff', () => {
     const preview = renderView('preview', 200, controlsFor(new PerspectiveCamera()));
     unmounts.push(preview.unmount);
 
-    const { initialView } = preview.result.current;
+    const { openingView } = preview.result.current;
     expect(preview.result.current.xray).toBe(true);
     expect(preview.result.current.supportsShown).toBe(true);
     expect(preview.result.current.projection).toBe('orthographic');
@@ -103,15 +105,16 @@ describe('canvas view handoff', () => {
       on: true,
       placement: { offsetMm: 12.5 },
     });
-    expect(initialView?.framedDistance).toBe(200);
-    expect(initialView?.pose?.position).toEqual([120, -80, 90]);
-    expect(initialView?.pose?.target).toEqual([0, 0, 20]);
+    expect(openingView?.framedDistance).toBe(200);
+    expect(openingView?.center).toBe(MIDDLE);
+    expect(openingView?.pose?.position).toEqual([120, -80, 90]);
+    expect(openingView?.pose?.target).toEqual([0, 0, 20]);
   });
 
   it('opens with its own defaults when no live canvas is up', () => {
     const preview = renderView('preview', 200, controlsFor(new PerspectiveCamera()));
     unmounts.push(preview.unmount);
-    expect(preview.result.current.initialView).toBeNull();
+    expect(preview.result.current.openingView).toBeNull();
     expect(preview.result.current.projection).toBe('perspective');
     expect(preview.result.current.activePreset).toBe('isometric');
   });
@@ -170,6 +173,53 @@ describe('canvas view handoff', () => {
 
     act(() => copyPreviewViewToLive());
     expect(liveCamera.position.toArray()).toEqual([30, -40, 60]);
+  });
+
+  it('keeps a view that comes while the scene is gone, for the next scene and for the next reader', () => {
+    const live = renderView('live', 100, null);
+    unmounts.push(live.unmount);
+    expect(canvasView('live')?.read().pose).toBeNull();
+    const camera = new PerspectiveCamera();
+    camera.position.set(30, -40, 60);
+    const first = renderView('preview', 250, controlsFor(camera));
+    act(() => first.result.current.toggleXray());
+    act(() => copyPreviewViewToLive());
+    first.unmount();
+
+    expect(live.result.current.xray).toBe(true);
+    expect(live.result.current.openingView?.pose?.position).toEqual([30, -40, 60]);
+    const next = renderView('preview', 100, null);
+    unmounts.push(next.unmount);
+    const opened = { framedDistance: 250, pose: { position: [30, -40, 60] } };
+    expect(next.result.current.openingView).toMatchObject(opened);
+    expect(canvasView('preview')?.read(), 'before its own scene is up').toMatchObject(opened);
+  });
+
+  it('hands back a view that is about the design it was taken from', () => {
+    const live = renderView('live', 100, null);
+    const controls = controlsFor(new PerspectiveCamera());
+    const lastGood = renderView('preview', 100, controls, null, { compares: false });
+    const higher: CameraDirection = [0, 0, 35];
+    const proposal = renderView('preview', 100, controls, null, { middle: higher });
+    unmounts.push(live.unmount, lastGood.unmount, proposal.unmount);
+    expect(canvasView('preview')?.read().center).toEqual(MIDDLE);
+
+    const edited = renderView('preview', 100, controls, null, { middle: higher, compares: false });
+    unmounts.push(edited.unmount);
+    expect(canvasView('preview')?.read().center).toEqual(higher);
+  });
+
+  it('opens with the view of the preview that it takes over from', () => {
+    const live = renderView('live', 100, null);
+    unmounts.push(live.unmount);
+    const camera = new PerspectiveCamera();
+    camera.position.set(5, -90, 70);
+    const before = renderView('preview', 100, controlsFor(camera));
+    act(() => before.result.current.toggleWireframe());
+    const after = renderView('preview', 100, null);
+    unmounts.push(after.unmount, before.unmount);
+    expect(after.result.current.wireframe).toBe(true);
+    expect(after.result.current.openingView?.pose?.position).toEqual([5, -90, 70]);
   });
 
   it('carries an orthographic zoom as an eye distance', () => {

@@ -4,6 +4,7 @@
 
 import { current, type Draft } from 'immer';
 import type {
+  BinParams,
   DesignerState,
   GenerationStatus,
   GenerationResult,
@@ -27,6 +28,7 @@ import {
   restoreHistoryEntry,
   getPendingMeshCache,
   setPendingMeshCache,
+  keepGoodBuild,
   snapshotBodyTypeMemory,
 } from '../helpers';
 import { createCachedMesh } from '../meshCacheManager';
@@ -180,9 +182,10 @@ export function createHistorySlice(set: Set, get: Get) {
       }
     },
 
-    setBuiltEpoch: (epoch: number) => {
+    setBuiltEpoch: (epoch: number, built?: BinParams) => {
       set((state) => {
         state.generation.builtEpoch = epoch;
+        if (epoch === state.generation.epoch) keepGoodBuild(state, built);
       });
     },
 

@@ -230,7 +230,7 @@ export function useGeneration(): void {
           return;
         }
         setGenerationStatus('complete');
-        setBuiltEpoch(epoch);
+        setBuiltEpoch(epoch, designParams);
         return;
       }
 
@@ -271,7 +271,7 @@ export function useGeneration(): void {
           { cacheable: designParams === currentParams }
         );
         setGenerationStatus('complete');
-        setBuiltEpoch(epoch);
+        setBuiltEpoch(epoch, designParams);
         if (previewLine !== null && genParams.label.enabled) {
           recordLabelListReport(epoch, previewLine, result.mesh.labelTextOverflow ?? []);
         }

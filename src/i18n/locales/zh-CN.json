@@ -2175,6 +2175,7 @@
   "binDesigner.preview.generationFailed": "生成失败",
   "binDesigner.preview.generationHelpText": "网格生成遇到错误。请尝试调整参数或重试。",
   "binDesigner.preview.generationHelpTextWithError": "{error}。请尝试调整参数或重试。",
+  "binDesigner.preview.lastGoodShown": "当前显示的是上一个成功生成的收纳盒。你的更改仍保留在设置中。",
   "binDesigner.preview.initializingEngine": "正在初始化引擎…",
   "binDesigner.preview.knifeRestApart": "分开",
   "binDesigner.preview.knifeRestMated": "合并",
