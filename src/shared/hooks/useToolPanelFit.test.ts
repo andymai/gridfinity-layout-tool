@@ -48,6 +48,14 @@ describe('useToolPanelFit', () => {
     expect(view().leftPanelPeek).toBe(true);
   });
 
+  it('keeps a panel behind its rail for a jump that leaves the keyboard where it is', () => {
+    renderHook(() => useToolPanelFit());
+    act(() => view().setLeftPanelYielded(true));
+    const detail = { controlId: 'height', focus: false };
+    act(() => void window.dispatchEvent(new CustomEvent(HELP_JUMP_ANY_EVENT, { detail })));
+    expect(view().leftPanelPeek).toBe(false);
+  });
+
   it('stops its Help listener when the panel leaves', () => {
     const { unmount } = renderHook(() => useToolPanelFit());
     act(() => view().setLeftPanelYielded(true));
