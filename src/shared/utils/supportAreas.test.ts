@@ -160,6 +160,20 @@ describe('supportAreas', () => {
     expect(supportAreas({ vertices, indices })).toHaveLength(0);
   });
 
+  it('takes larger pieces on a very large print, and finds the same', () => {
+    const wide = print(1344, [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [1344, 10],
+      [1344, 15],
+      [0, 15],
+    ]);
+    const surface = supportAreas(wide);
+    expect(surface.length / 9).toBeLessThan(200_000);
+    expect(areaOf(surface) / ((1334 - 1.5) * 1344)).toBeCloseTo(1, 2);
+  });
+
   it('gets through a mesh with a broken corner', () => {
     const { vertices, indices } = arm(20);
     const broken = Float32Array.from([...vertices, 0, 0, NaN, 1, 0, 9, 0, 1, 9]);
