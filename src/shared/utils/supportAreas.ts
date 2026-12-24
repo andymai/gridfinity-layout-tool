@@ -427,7 +427,7 @@ export function supportAreas(
     const [a, b, c] = triangle;
     const tops = levels.get(heightOf(a[2]));
     const turn = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-    if (!tops || up * turn <= 0) continue;
+    if (!tops || !Number.isFinite(turn) || up * turn <= 0) continue;
     tops.triangles.push(triangle);
     const seen = topEdges.get(tops) ?? new Map<string, readonly [Point, Point] | null>();
     topEdges.set(tops, seen);
