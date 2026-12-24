@@ -26,16 +26,20 @@ function reachAt({ top, zTop, bottom, zBottom }: Stretch, z: number): Reach {
   return top.map((r, i) => r + (bottom[i] - r) * share);
 }
 
+/** From the top down. */
+function distinctDepths(depths: readonly number[]): number[] {
+  return [...depths]
+    .sort((p, q) => q - p)
+    .filter((z, i, all) => i === 0 || all[i - 1] - z > MIN_FEATURE_MM);
+}
+
 /** One hole around the same axis that is as wide as the wider of the two. */
 export function mergeHoles(a: readonly Stretch[], b: readonly Stretch[]): Stretch[] {
   const at = (hole: readonly Stretch[], middle: number, z: number): Reach | null => {
     const part = hole.find((p) => p.zTop > middle && p.zBottom < middle);
     return part ? reachAt(part, z) : null;
   };
-  const levels = [...a, ...b]
-    .flatMap((part) => [part.zTop, part.zBottom])
-    .sort((p, q) => q - p)
-    .filter((z, i, all) => i === 0 || all[i - 1] - z > MIN_FEATURE_MM);
+  const levels = distinctDepths([...a, ...b].flatMap((part) => [part.zTop, part.zBottom]));
 
   return levels.slice(1).flatMap((zBottom, i): Stretch[] => {
     const zTop = levels[i];
@@ -44,14 +48,20 @@ export function mergeHoles(a: readonly Stretch[], b: readonly Stretch[]): Stretc
       const [p, q] = [at(a, middle, z), at(b, middle, z)];
       return p && q ? p.map((r, k) => Math.max(r, q[k])) : (p ?? q ?? []);
     };
-    const lead = (z: number): number =>
-      (at(a, middle, z)?.[0] ?? Infinity) - (at(b, middle, z)?.[0] ?? 0);
-    const [before, after] = [lead(zTop), lead(zBottom)];
-    const cuts = [zTop, zBottom];
-    // Round holes on one axis swap places at one depth, where the outline has a corner.
-    if (before * after < 0 && Number.isFinite(before) && Number.isFinite(after)) {
-      cuts.splice(1, 0, zTop - ((zTop - zBottom) * before) / (before - after));
-    }
+    const [aTop, bTop] = [at(a, middle, zTop), at(b, middle, zTop)];
+    const [aBottom, bBottom] = [at(a, middle, zBottom), at(b, middle, zBottom)];
+    // Where the holes swap places the outline has a corner, with ribs at another
+    // depth in each direction.
+    const corners =
+      aTop && bTop && aBottom && bBottom
+        ? aTop.flatMap((r, k) => {
+            const [before, after] = [r - bTop[k], aBottom[k] - bBottom[k]];
+            const share = before / (before - after);
+            return before * after < 0 ? [zTop - (zTop - zBottom) * share] : [];
+          })
+        : [];
+    const inside = corners.filter((z) => zTop - z > MIN_FEATURE_MM && z - zBottom > MIN_FEATURE_MM);
+    const cuts = [zTop, ...distinctDepths(inside), zBottom];
     return cuts
       .slice(1)
       .map((z, k) => ({ top: wider(cuts[k]), zTop: cuts[k], bottom: wider(z), zBottom: z }));
