@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import {
   INITIAL_LABEL_LIST_PREVIEW_STATE,
@@ -70,6 +70,36 @@ describe('LabelListTable', () => {
       '5 lines left out. A list holds 100 lines.'
     );
     expect(screen.getByRole('button', { name: 'Add line' })).toBeDisabled();
+  });
+
+  it('says how many lines an edit left out past the size limit', () => {
+    const wide = '日'.repeat(50);
+    useDesignerStore.getState().setLabelList(Array.from({ length: 69 }, () => [wide, wide, wide]));
+    render(<LabelListTable />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add line' }));
+
+    fireEvent.focus(cell(70, 1));
+    for (const n of [1, 2, 3]) fireEvent.change(cell(70, n), { target: { value: wide } });
+    fireEvent.blur(cell(70, 3));
+
+    expect(useDesignerStore.getState().params.labelList).toHaveLength(69);
+    expect(screen.queryByLabelText('Line 70, label 1')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('1 line left out.');
+  });
+
+  it('previews the restored text of the selected line after an undo', () => {
+    useDesignerStore.getState().setLabelList([['A']]);
+    render(<LabelListTable />);
+
+    fireEvent.focus(cell(1, 1));
+    fireEvent.change(cell(1, 1), { target: { value: 'B' } });
+    fireEvent.blur(cell(1, 1));
+    expect(useLabelListPreviewStore.getState().line).toEqual(['B']);
+
+    act(() => useDesignerStore.getState().undo());
+
+    expect(cell(1, 1).value).toBe('A');
+    expect(useLabelListPreviewStore.getState().line).toEqual(['A']);
   });
 
   it('shows the panel warning on a text that does not fit its label', () => {

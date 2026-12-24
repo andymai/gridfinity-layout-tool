@@ -939,6 +939,15 @@ describe('ExportDialog', () => {
       ).toBeInTheDocument();
     });
 
+    it('counts every plate of a line with several labels', () => {
+      withList('socket');
+      useDesignerStore.getState().setCompartmentGrid(1, 3);
+      render(<ExportDialog />);
+      expect(
+        screen.getByText('You get 1 bin and 36 label plates in one ZIP file.')
+      ).toBeInTheDocument();
+    });
+
     it('exports only this bin when the list is turned off', async () => {
       withList('text');
       mockDownloadBin.mockResolvedValue(true);

@@ -47,19 +47,39 @@ export function LabelListTable() {
   const [synced, setSynced] = useState(stored);
   const [selected, setSelected] = useState<number | null>(null);
   const [leftOut, setLeftOut] = useState(0);
+  const [restored, setRestored] = useState<{ line: string[] | null } | null>(null);
 
   if (stored !== synced) {
     setSynced(stored);
-    if (!sameJson(normalizeLabelList(rows) ?? null, stored ?? null)) setRows(copyLines(stored));
+    if (!sameJson(normalizeLabelList(rows) ?? null, stored ?? null)) {
+      const next = copyLines(stored);
+      const keep = selected !== null && selected < next.length ? selected : null;
+      setRows(next);
+      setSelected(keep);
+      setRestored({ line: keep === null ? null : next[keep] });
+    }
   }
+
+  useEffect(() => {
+    if (restored) setLabelListPreviewLine(restored.line);
+  }, [restored]);
 
   useEffect(() => () => setLabelListPreviewLine(null), []);
 
   const commit = useCallback(
     (next: string[][], previewRow: number | null) => {
-      setRows(next);
-      setLabelList(next);
-      setLabelListPreviewLine(previewRow === null ? null : (next[previewRow] ?? null));
+      const filled = next.filter((line) => line.some((text) => text.trim() !== '')).length;
+      const kept = normalizeLabelList(next) ?? [];
+      const dropped = filled - kept.length;
+      const lines = dropped > 0 ? copyLines(kept) : next;
+      const row = previewRow !== null && previewRow < lines.length ? previewRow : null;
+      if (dropped > 0) {
+        setLeftOut(dropped);
+        setSelected(row);
+      }
+      setRows(lines);
+      setLabelList(lines);
+      setLabelListPreviewLine(row === null ? null : lines[row]);
     },
     [setLabelList]
   );
@@ -91,11 +111,8 @@ export function LabelListTable() {
         next[at][target] = value.slice(0, TEXT_MAX_LENGTH);
       });
     });
-    const filled = next.filter((line) => line.some((text) => text.trim() !== '')).length;
-    const kept = normalizeLabelList(next) ?? [];
-    const dropped = filled - kept.length;
-    setLeftOut(dropped);
-    commit(dropped > 0 ? copyLines(kept) : next, row);
+    setLeftOut(0);
+    commit(next, row);
   };
 
   if (!params.label.enabled || slots.indices.length === 0) {

@@ -307,6 +307,25 @@ describe('useDesignerStore', () => {
       expect(mesh?.faceGroups).toEqual(faceGroups);
     });
 
+    it('builds again on undo what was built for a label list line', () => {
+      const verts = new Float32Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      useDesignerStore.getState().setGenerationResult(
+        {
+          vertices: verts,
+          normals: new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]),
+          indices: new Uint32Array([0, 1, 2]),
+          edgeVertices: new Float32Array(0),
+          error: null,
+          timingMs: 100,
+        },
+        { cacheable: false }
+      );
+      useDesignerStore.getState().setParam('width', 5);
+      const epochAfterChange = useDesignerStore.getState().generation.epoch;
+      useDesignerStore.getState().undo();
+      expect(useDesignerStore.getState().generation.epoch).toBe(epochAfterChange + 1);
+    });
+
     it('takes the exact mesh that undo brings back for no draft', () => {
       const mesh = {
         vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),

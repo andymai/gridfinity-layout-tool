@@ -172,10 +172,8 @@ export function useGeneration(): void {
       // persisted design (autosave) keeps using `currentParams` — nozzle-free.
       const nozzle = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
       const previewLine = useLabelListPreviewStore.getState().line;
-      const genParams = withSocketNozzle(
-        withPreviewLine(currentParams, previewLine, nozzle),
-        nozzle
-      );
+      const designParams = withPreviewLine(currentParams, previewLine, nozzle);
+      const genParams = withSocketNozzle(designParams, nozzle);
 
       // Instant synchronous draft (best-effort): for the common rectangular bin,
       // emit a procedural mesh on the main thread — no kernel, no WASM round-trip
@@ -265,7 +263,7 @@ export function useGeneration(): void {
 
         if (result.perfSnapshot) pushPerfSnapshot(result.perfSnapshot);
 
-        setGenerationResult(toMeshPayload(result));
+        setGenerationResult(toMeshPayload(result), { cacheable: designParams === currentParams });
         setGenerationStatus('complete');
         setBuiltEpoch(epoch);
         if (previewLine !== null && genParams.label.enabled) {

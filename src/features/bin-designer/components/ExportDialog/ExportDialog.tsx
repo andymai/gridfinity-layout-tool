@@ -46,6 +46,8 @@ import { hasMeshImprints } from '@/shared/generation/meshAsset';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
 import { Checkbox } from '@/design-system';
+import { withLabelListLine } from '@/shared/utils/labelList';
+import { designLabelPlates } from '@/shared/utils/labelSocketPlan';
 import { trackExportOpened } from '@/shared/analytics/posthog';
 import { useCostFormat } from '@/shared/hooks/useCostFormat';
 import {
@@ -173,6 +175,21 @@ export function ExportDialog() {
   const listLines = params.label.enabled ? (params.labelList?.length ?? 0) : 0;
   const listExport = listLines > 0 && exportList;
   const listPlates = (params.label.mode ?? 'text') === 'socket';
+  const listPlateCount = useMemo(
+    () =>
+      listPlates
+        ? (params.labelList ?? []).reduce(
+            (sum, _line, i) =>
+              sum +
+              designLabelPlates(
+                withLabelListLine(params, i, printSettings.nozzleSizeMm),
+                printSettings.nozzleSizeMm
+              ).length,
+            0
+          )
+        : 0,
+    [listPlates, params, printSettings.nozzleSizeMm]
+  );
   // With the design's switch off nothing is cut, so a diagonal fit is a reminder.
   const offerSplit =
     !listExport && params.splitToFitBed !== false && (needsSplit || fitsDiagonally);
@@ -477,7 +494,7 @@ export function ExportDialog() {
                 <p className="text-xs text-content-secondary">
                   {listExport
                     ? listPlates
-                      ? t('binDesigner.export.labelListPlates', { count: listLines })
+                      ? t('binDesigner.export.labelListPlates', { count: listPlateCount })
                       : t('binDesigner.export.labelListBins', { count: listLines })
                     : t('binDesigner.export.labelListOff')}
                 </p>
