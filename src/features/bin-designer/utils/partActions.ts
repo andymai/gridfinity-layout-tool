@@ -2,8 +2,12 @@
 
 import { EXACT_SIZES_TARGET } from '@/features/bin-designer/search/controlAvailability';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
-import type { BinParams } from '@/shared/types/bin';
-import { isRectangularCompartment, isRectangularSelection } from '@/shared/utils/compartmentGrid';
+import type { BinParams, CompartmentConfig } from '@/shared/types/bin';
+import {
+  compartmentsAreAdjacent,
+  isRectangularCompartment,
+  isRectangularSelection,
+} from '@/shared/utils/compartmentGrid';
 import type { BinPart } from './partRegions';
 
 export interface PartControl {
@@ -34,12 +38,28 @@ export const partControl = (part: BinPart): PartControl => CONTROLS[part.kind];
 
 type Removal = (store: DesignerState) => void;
 
-/** The cells that become one compartment without the divider, when that takes no other divider. */
+/**
+ * Whether the merge would change a wall that was moved off the grid. The higher
+ * id goes, and its moved walls with it. A moved wall of the lower id grows along
+ * any neighbor that the two have in common.
+ */
+function changesMovedWall(config: CompartmentConfig, between: readonly [number, number]): boolean {
+  const gone = Math.max(...between);
+  return (config.dividerOverrides ?? []).some(({ compartmentA, compartmentB }) => {
+    const ids = [compartmentA, compartmentB];
+    const others = ids.filter((id) => !between.includes(id));
+    if (others.length !== 1) return false;
+    return ids.includes(gone) || compartmentsAreAdjacent(config, gone, others[0]);
+  });
+}
+
+/** The cells that become one compartment without the divider, when that changes no other divider. */
 function mergedCells(
   { compartments }: BinParams,
   between: readonly [number, number]
 ): readonly number[] | null {
   if (!between.every((id) => isRectangularCompartment(compartments, id))) return null;
+  if (changesMovedWall(compartments, between)) return null;
   const cells = compartments.cells.flatMap((id, i) => (between.includes(id) ? [i] : []));
   return isRectangularSelection(compartments.cols, cells) ? cells : null;
 }
