@@ -51,6 +51,7 @@ export const sidebar: DefaultTheme.SidebarItem[] = [
     text: 'Core concepts',
     items: [
       { text: 'Units and sizes', link: '/concepts/units' },
+      { text: 'Choose a bin for your things', link: '/concepts/choose-a-bin' },
       { text: 'Layouts, layers and the stash', link: '/concepts/layouts-layers-stash' },
       { text: 'Saved designs and linked bins', link: '/concepts/saved-designs' },
       { text: 'Anatomy of a bin', link: '/concepts/bin-anatomy' },

@@ -9,6 +9,7 @@ import {
   checkPage,
   checkPrDocs,
   checkDiagrams,
+  checkRecommendations,
   checkScreenshotIds,
   checkSidebar,
   checkStarterQuestions,
@@ -20,6 +21,8 @@ import {
   mediaFiles,
   prDocsFailure,
   prTitleType,
+  RECOMMENDATION_PAGE,
+  RECOMMENDATION_PARTS,
   sliceNames,
 } from './check-user-docs';
 import type { DocPage, PullRequest } from './check-user-docs';
@@ -156,6 +159,36 @@ describe('checkSidebar', () => {
     expect(checkSidebar(['apps/docs/index.md'], [])).toEqual([
       'sidebar: page "/index" is not in the sidebar',
     ]);
+  });
+});
+
+describe('checkRecommendations', () => {
+  const file = RECOMMENDATION_PAGE;
+  const section = (title: string, parts: readonly string[]): string =>
+    [`## ${title}`, '', ...parts.map((part) => `**${part}**: text.\n`)].join('\n');
+  const rules = '## Start with these rules\n\n1. A rule.\n\n## Next steps\n\n- [A](./a)\n';
+
+  it('accepts an item section with the six parts in order', () => {
+    const body = `# T\n\n${rules}\n${section('Pens', RECOMMENDATION_PARTS)}`;
+    expect(checkRecommendations(page(file, body))).toEqual([]);
+  });
+
+  it('reports an item section that misses a part', () => {
+    const parts = RECOMMENDATION_PARTS.filter((part) => part !== 'Why');
+    const problems = checkRecommendations(page(file, `${rules}\n${section('Pens', parts)}`));
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain(`${file}: section "Pens" needs the parts`);
+    expect(problems[0]).toContain('Lifting things out, When to differ');
+  });
+
+  it('reports an item section with its parts in another order', () => {
+    const [first, second, ...rest] = RECOMMENDATION_PARTS;
+    const problems = checkRecommendations(
+      page(file, section('Pens', [second, first, ...rest]) + section('Cups', RECOMMENDATION_PARTS))
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('section "Pens"');
+    expect(problems[0]).toContain('it has Stacking lip, Height,');
   });
 });
 

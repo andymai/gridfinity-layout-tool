@@ -202,6 +202,28 @@ describe('contextMessage', () => {
     );
   });
 
+  it.each(['docs', 'app'] as const)(
+    'gives the %s door the rule to recommend a bin from its page',
+    (door) => {
+      const context = contextMessage(corpus, '/designer/size-and-shape', 'en', door);
+      expect(context).toContain(
+        'Choosing a bin: when the reader names things to store, asks which size or settings to pick, or asks for a plan, read the page "Choose a bin for your things" (/concepts/choose-a-bin) first.'
+      );
+      expect(context).toContain(
+        'Take the height, the stacking lip and the way to lift things out from its section for the item; bin_size_for helps with the width and the depth.'
+      );
+      expect(context).toContain(
+        'For an item that has no section there, use the general rules at the top of the page.'
+      );
+      expect(context).toContain(
+        "Give the advice as a recommendation: the reader's own wishes and the height of their drawer come first."
+      );
+      expect(context).toContain(
+        'A plan cannot turn off the stacking lip or add wall cutouts, so say in one line that the reader sets both in the bin design.'
+      );
+    }
+  );
+
   it('tells the app door to read what came out wrong before it asks', () => {
     const rule =
       'when the reader says that a pocket, a bin, the layout or the plate came out wrong, read it first with read_my_cutouts, read_my_design, read_my_layout or read_my_baseplate. Answer from what the read shows, and ask only what it does not show.';
