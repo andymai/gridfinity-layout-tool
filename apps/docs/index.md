@@ -74,7 +74,7 @@ The three tools share their data, so you never type the same size twice.
 | The print list      | <Ui k="rightPanel.binList" /> in the right panel of the layout editor | Each bin size, how many you need, and estimates of filament, print time and cost.              |
 | A paper plan        | <Ui k="header.print" /> in the layout editor header                   | A drawing of the drawer with labels, a legend and the bin list, to print on paper.             |
 
-Want the print list in a spreadsheet? Click <Ui k="rightPanel.copyBinListAsTsv" /> (the copy icon in the list header), then paste.
+Want the print list in a spreadsheet? Click <Ui k="rightPanel.copyForSpreadsheet" /> (the copy icon in the list header), then paste.
 
 ## Free, in your browser, and offline
 
