@@ -184,6 +184,45 @@ describe('SharedLayoutBanner, a plan with no stacking lip', () => {
     await waitFor(() => expect(useSharedPreviewStore.getState().sharedPreview).toBeNull());
   });
 
+  it('keeps the edits that the maker makes while its designs are being made', async () => {
+    let finish: () => void = () => undefined;
+    saveDesign.mockImplementation(
+      (input) =>
+        new Promise((resolve) => {
+          finish = () => resolve(savesAll(input));
+        })
+    );
+    openPlan();
+    fireEvent.click(screen.getByRole('button', { name: en['share.banner.saveToMyLayouts'] }));
+    await waitFor(() => expect(saveDesign).toHaveBeenCalled());
+    const current = useLayoutStore.getState().layout;
+    useLayoutStore.setState({
+      layout: {
+        ...current,
+        bins: [
+          ...current.bins.map((b) => (b.id === 'spatula-2' ? { ...b, width: gridUnits(3) } : b)),
+          bin('added', 8, 1, { layerId: current.layers[0].id }),
+        ],
+      },
+    });
+    finish();
+    await waitFor(() => expect(saveDesign).toHaveBeenCalledTimes(2));
+    finish();
+    await waitFor(() => expect(useSharedPreviewStore.getState().sharedPreview).toBeNull());
+    const { activeLayoutId } = useLayoutStore.getState();
+    if (activeLayoutId === null) throw new Error('no saved layout');
+    const stored = await readLayout(activeLayoutId);
+    if (!isOk(stored) || stored.value === null) throw new Error('layout not stored');
+    expect(stored.value.bins.find((b) => b.id === 'spatula-2')?.width).toBe(3);
+    expect(linksOf(stored.value)).toEqual({
+      'spatula-1': 'made-1',
+      'spatula-2': 'made-2',
+      ladle: 'made-2',
+      spoons: undefined,
+      added: undefined,
+    });
+  });
+
   it('makes no design when the plan is discarded before the save takes its turn', async () => {
     saveDesign.mockImplementation(savesAll);
     openPlan();
