@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store/settings';
@@ -48,12 +48,13 @@ function interiorFollowsPaths(params: BinParams): boolean {
 }
 
 export function useWallCutoutsSection() {
-  const { walls, updateWalls, updateWallSide, params } = useDesignerStore(
+  const { walls, updateWalls, updateWallSide, params, interiorCutoutChosen } = useDesignerStore(
     useShallow((s) => ({
       walls: s.params.walls,
       updateWalls: s.updateWalls,
       updateWallSide: s.updateWallSide,
       params: s.params,
+      interiorCutoutChosen: s.ui.interiorCutoutChosen,
     }))
   );
   const t = useTranslation();
@@ -63,10 +64,6 @@ export function useWallCutoutsSection() {
       updateSetting: s.updateSetting,
     }))
   );
-
-  // True once the user has made an explicit interior choice this session, so
-  // the auto-coupling below won't resurrect an interior they turned off.
-  const interiorUserSet = useRef(false);
 
   const featureStatus = getFeatureStatus(params, 'wallCutouts');
   const isUnavailable = !featureStatus.available;
@@ -89,7 +86,7 @@ export function useWallCutoutsSection() {
     // dividers behind notched outer walls. Skipped once the user
     // has made an explicit interior choice, so turning it off stays off.
     const hasDividers = params.compartments.cols > 1 || params.compartments.rows > 1;
-    if (hasDividers && !walls.interior.enabled && !interiorUserSet.current) {
+    if (hasDividers && !walls.interior.enabled && !interiorCutoutChosen) {
       const source = OUTER_SIDES.map((s) => walls[s]).find((c) => c.enabled);
       updateWalls({
         enabled: true,
@@ -106,12 +103,10 @@ export function useWallCutoutsSection() {
       return;
     }
     updateWalls({ enabled: true });
-  }, [walls, updateWalls, params.compartments]);
+  }, [walls, updateWalls, params.compartments, interiorCutoutChosen]);
 
   const toggleSide = useCallback(
     (side: WallSide) => {
-      // An explicit interior toggle opts out of the auto-coupling above.
-      if (side === 'interior') interiorUserSet.current = true;
       const current = walls[side];
       if (current.enabled) {
         updateWallSide(side, DISABLED_WALL_CUTOUT);

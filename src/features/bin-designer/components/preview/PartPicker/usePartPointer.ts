@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { useThree } from '@react-three/fiber';
 import type { Object3D, Ray } from 'three';
-import { Vector2 } from 'three';
+import { Plane, Vector2, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { useGetDisplayed } from '@/features/bin-designer/store/displayedDesign';
 import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
@@ -28,6 +28,11 @@ const BACK_OFF_MM = 0.05;
 /** The edge of a wall cutout is as thin as the wall, so a near miss counts too. */
 const REACH_PX = 5;
 const TAP_REACH_PX = 12;
+/** Wide enough to be hit anywhere else. A pointer that is right on a thin part means that one. */
+const WIDE: ReadonlySet<BinPart['kind'] | undefined> = new Set([
+  undefined,
+  ...(['wall', 'body', 'inside', 'compartment'] as const),
+]);
 /** An edge that lies further behind what the pointer is on does not show there. */
 const REACH_DEPTH_MM = 5;
 /** Each one walks every triangle of the bin. */
@@ -44,6 +49,15 @@ function cutoutEdges({ indices, faceGroups }: TaggedMesh): readonly number[] {
   return (faceGroups ?? [])
     .filter(({ tag }) => tag === FeatureTag.WALL_CUTOUT)
     .flatMap(({ start, count }) => Array.from(indices.slice(start, start + count)));
+}
+
+/** Where along the ray the model begins and ends, once a cut has taken one side of a plane. */
+function keptAlong({ origin, direction }: Ray, plane: Plane | null): readonly [number, number] {
+  if (!plane) return [0, Infinity];
+  const from = plane.distanceToPoint(origin);
+  const reached = -from / plane.normal.dot(direction);
+  const at = reached > 0 ? reached : Infinity;
+  return from >= 0 ? [0, at] : [at, Infinity];
 }
 
 function tagUnder({ part, hit, view }: ModelPick, mesh: TaggedMesh): number | null {
@@ -116,14 +130,18 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
       const body = shownModel(model).solids.find(isBinBody);
       if (!bin || !body) return null;
       const toBin = body.matrixWorld.clone().invert();
+      const { x: nx, y: ny, z: nz } = cut?.normal ?? { x: 0, y: 0, z: 0 };
+      const plane = cut && new Plane(new Vector3(nx, ny, nz), cut.constant).applyMatrix4(toBin);
       let picks = 0;
       for (const [dx, dy] of AROUND) {
         const at = [x + dx * reach, y + dy * reach] as const;
-        const { origin, direction } = aim(...at)
+        const ray = aim(...at)
           .clone()
           .applyMatrix4(toBin);
-        const edge = raycastTriangles(origin, direction, bin.mesh.vertices, edges);
-        if (!edge || edge.distance > seen + REACH_DEPTH_MM) continue;
+        const [from, to] = keptAlong(ray, plane);
+        const { origin, direction } = ray;
+        const edge = raycastTriangles(origin, direction, bin.mesh.vertices, edges, from);
+        if (!edge || edge.distance > Math.min(to, seen + REACH_DEPTH_MM)) continue;
         const part = partOf(pickModel(model, aim(...at), cut));
         if (part?.kind === 'wallCutout') return part;
         picks += 1;
@@ -137,7 +155,7 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
       if (!model || !bin || onCube(x, y)) return null;
       const picked = pickModel(model, aim(x, y), cut);
       const part = partOf(picked);
-      if (edges.length === 0 || part?.kind === 'wallCutout') return part;
+      if (edges.length === 0 || !WIDE.has(part?.kind)) return part;
       const reach = pointerType === 'touch' ? TAP_REACH_PX : REACH_PX;
       return cutoutNear(model, x, y, reach, picked?.hit.distance ?? Infinity) ?? part;
     };

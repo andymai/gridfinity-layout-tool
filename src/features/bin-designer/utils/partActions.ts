@@ -17,7 +17,7 @@ import { resolvePullTabWalls } from '@/shared/utils/pullTabPlan';
 import { compartmentSizeBlocker, compartmentSizeTable } from './compartmentSizePlan';
 import { mergeCells } from './compartments';
 import type { BinPart } from './partRegions';
-import { WALL_SIDES } from './partRegions';
+import { binParts } from './partRegions';
 
 export interface PartControl {
   /** Its section in the panel, by `data-help-target`. */
@@ -140,7 +140,9 @@ export function partRemoval(part: BinPart, params: BinParams): Removal | null {
       return (store) => store.updateHandles({ enabled: false });
     case 'wallCutout': {
       const { side } = part;
-      const others = WALL_SIDES.some((other) => other !== side && params.walls[other].enabled);
+      const others = binParts(params).some(
+        ({ kind, key }) => kind === part.kind && key !== part.key
+      );
       return side && others
         ? (store) => store.updateWallSide(side, DISABLED_WALL_CUTOUT)
         : (store) => store.updateWalls({ enabled: false });

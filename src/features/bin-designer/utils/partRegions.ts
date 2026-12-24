@@ -68,7 +68,7 @@ export type BinPart = PartName & {
   readonly tagged?: ReadonlyMap<number, Place>;
 };
 
-export const WALL_SIDES: readonly WallSide[] = [...SIDES, 'interior'];
+const WALL_SIDES: readonly WallSide[] = [...SIDES, 'interior'];
 
 const inset = ({ x0, x1, y0, y1 }: Rect, by: number): Rect => ({
   x0: x0 + by,
