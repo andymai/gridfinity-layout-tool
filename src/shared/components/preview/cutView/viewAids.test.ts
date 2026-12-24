@@ -52,8 +52,14 @@ it('puts a part that the view moved back in its place, for the picture only', ()
   model.position.set(1, 2, 3);
   model.userData = inPicturesAt([1, 2, 23]);
   const renderer = { localClippingEnabled: false } as WebGLRenderer;
-  expect(withWholeModel(renderer, scene, () => model.position.toArray())).toEqual([1, 2, 23]);
+  const heightInScene = (): number => model.matrixWorld.elements[14];
+  const draw = (): number => {
+    scene.updateMatrixWorld(true);
+    return heightInScene();
+  };
+  expect(withWholeModel(renderer, scene, draw)).toBe(23);
   expect(model.position.toArray()).toEqual([1, 2, 3]);
+  expect(heightInScene()).toBe(3);
 });
 
 it('fills in a wireframe for the picture only', () => {
