@@ -111,15 +111,38 @@ function distanceTo(rim: Rim, x: number, y: number): number {
   return Math.hypot(rim.ax + ex * at - x, rim.ay + ey * at - y);
 }
 
+type Way = readonly [dx: number, dy: number];
 const HALF = Math.SQRT1_2;
-const WAYS = [
+/** Enough for curves and corners, where one of them is always close to the shortest way. */
+const WAYS: readonly Way[] = [
   [1, 0],
   [0, 1],
   [HALF, HALF],
   [HALF, -HALF],
-] as const;
+];
+/** A wall shorter than this is taken to be a piece of a curve. */
+const STRAIGHT_MM = 2;
+/** Walls that face the same way within this share one. */
+const WAY_STEP_DEG = 5;
+
+/** The fixed ways, and the one square to each straight wall: the shortest across from it. */
+function waysAcross(walls: readonly Rim[]): readonly Way[] {
+  const steps = 180 / WAY_STEP_DEG;
+  const stepOf = ([dx, dy]: Way): number =>
+    (Math.round((Math.atan2(dy, dx) / Math.PI) * steps) + steps) % steps;
+  const ways = new Map(WAYS.map((way) => [stepOf(way), way]));
+  for (const { ax, ay, bx, by } of walls) {
+    const length = Math.hypot(bx - ax, by - ay);
+    if (length < STRAIGHT_MM) continue;
+    const way: Way = [(ay - by) / length, (bx - ax) / length];
+    const step = stepOf(way);
+    if (!ways.has(step)) ways.set(step, way);
+  }
+  return [...ways.values()];
+}
 
 interface NearRims {
+  readonly ways: readonly Way[];
   readonly held: readonly Rim[];
   readonly free: readonly Rim[];
 }
@@ -141,16 +164,17 @@ function rimsNear(rims: readonly Rim[]): (x: number, y: number) => NearRims {
         Math.max(ay, by) >= south &&
         Math.min(ay, by) <= south + across
     );
-    const near = { held: all.filter((rim) => rim.held), free: all.filter((rim) => !rim.held) };
+    const held = all.filter((rim) => rim.held);
+    const near = { held, free: all.filter((rim) => !rim.held), ways: waysAcross(held) };
     tiles.set(key, near);
     return near;
   };
 }
 
 /** Whether what prints before it holds up a point of a face. */
-function isHeld({ held, free }: NearRims, x: number, y: number): boolean {
+function isHeld({ held, free, ways }: NearRims, x: number, y: number): boolean {
   if (held.some((rim) => distanceTo(rim, x, y) <= LONGEST_LEDGE_MM)) return true;
-  return WAYS.some(([dx, dy]) => {
+  return ways.some(([dx, dy]) => {
     let ahead = Infinity;
     let behind = Infinity;
     for (const rim of held) {

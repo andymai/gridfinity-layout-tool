@@ -35,5 +35,4 @@ function useColorOver(pick: (...around: readonly string[]) => string): string {
  */
 export const useSceneHighlight = (): string => useColorOver(sceneHighlight);
 
-/** The color for a problem on the 3D bin. */
 export const useSceneWarning = (): string => useColorOver(sceneWarning);
