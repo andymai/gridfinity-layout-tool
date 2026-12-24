@@ -1,7 +1,9 @@
 import {
   EXACT_SIZES_TARGET,
   exactSizeTarget,
+  wallCutoutTarget,
 } from '@/features/bin-designer/search/controlAvailability';
+import { DISABLED_WALL_CUTOUT } from '@/features/bin-designer/constants/defaults';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import type { BinParams, CompartmentConfig } from '@/shared/types/bin';
 import {
@@ -15,6 +17,7 @@ import { resolvePullTabWalls } from '@/shared/utils/pullTabPlan';
 import { compartmentSizeBlocker, compartmentSizeTable } from './compartmentSizePlan';
 import { mergeCells } from './compartments';
 import type { BinPart } from './partRegions';
+import { WALL_SIDES } from './partRegions';
 
 export interface PartControl {
   /** Its section in the panel, by `data-help-target`. */
@@ -60,8 +63,12 @@ function sizeTarget(part: BinPart, params: BinParams): string | undefined {
     : exactSizeTarget('rows', before.row);
 }
 
-export function partControl(part: BinPart, params: BinParams): PartControl {
-  return { controlId: CONTROLS[part.kind], target: sizeTarget(part, params) };
+/** `cutoutsLinked` is the user's setting that one size goes for the cutouts of all walls. */
+export function partControl(part: BinPart, params: BinParams, cutoutsLinked: boolean): PartControl {
+  const controlId = CONTROLS[part.kind];
+  if (part.kind !== 'wallCutout') return { controlId, target: sizeTarget(part, params) };
+  const own = cutoutsLinked ? 'linked' : part.side;
+  return { controlId, target: own ? wallCutoutTarget(own) : undefined };
 }
 
 type Removal = (store: DesignerState) => void;
@@ -131,8 +138,13 @@ export function partRemoval(part: BinPart, params: BinParams): Removal | null {
       return (store) => store.updateScoop({ enabled: false });
     case 'handle':
       return (store) => store.updateHandles({ enabled: false });
-    case 'wallCutout':
-      return (store) => store.updateWalls({ enabled: false });
+    case 'wallCutout': {
+      const { side } = part;
+      const others = WALL_SIDES.some((other) => other !== side && params.walls[other].enabled);
+      return side && others
+        ? (store) => store.updateWallSide(side, DISABLED_WALL_CUTOUT)
+        : (store) => store.updateWalls({ enabled: false });
+    }
     case 'lip':
       return (store) => store.updateBase({ stackingLip: false });
     case 'pullTab': {

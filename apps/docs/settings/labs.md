@@ -66,9 +66,9 @@ This feature lets you select the parts of a bin in the 3D view of the bin design
 - Point at the bin. The part under the pointer lights up, and a tag shows its name, for example <Ui k="binDesigner.part.wall.front" />, <Ui k="binDesigner.part.divider" /> or <Ui k="binDesigner.colors.lip" />.
 - Click a part to select it. On a phone or a tablet, tap it. A selected compartment also shows its inside sizes.
 - The settings panel scrolls to the settings of the part, and a small toolbar shows beside the part:
-  - <Ui k="binDesigner.part.edit" /> moves the keyboard to those settings, so you can type a value. For a divider or a compartment, that is its own size in <Ui k="binDesigner.exactSizes.title" />.
+  - <Ui k="binDesigner.part.edit" /> moves the keyboard to those settings, so you can type a value. For a divider or a compartment, that is its own size in <Ui k="binDesigner.exactSizes.title" />. For the cutout of one wall, such as <Ui k="binDesigner.part.wallCutout.front" />, that is its <Ui k="binDesigner.wallCutouts.span" />.
   - <Ui k="askAi.title" /> starts a question about the part. You see it only when Ask AI is available.
-  - <Ui k="binDesigner.part.remove" /> takes the part away, for example a scoop, the stacking lip or one divider. The message that follows has an <Ui k="common.undo" /> button. A part that the bin can't do without, such as a wall, has no such button. Neither do cutouts.
+  - <Ui k="binDesigner.part.remove" /> takes the part away, for example a scoop, the stacking lip or one divider. The message that follows has an <Ui k="common.undo" /> button. A part that the bin can't do without, such as a wall, has no such button. Neither do the cutouts that you draw in the cutout editor.
 - To let go of the part, click it again, click beside the bin, or press <kbd>Esc</kbd>.
 
 The bar at the top right changes how the bin or the baseplate looks, and never your print files:

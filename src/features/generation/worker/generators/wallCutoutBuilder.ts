@@ -10,7 +10,6 @@ import type { Shape3D, Drawing, DisposalScope, ValidSolid } from 'brepjs';
 import type { BinParams, WallCutoutShape } from '@/shared/types/bin';
 import { sketch } from './meshUtils';
 import { CUT_RIM_CLEARANCE } from './generatorConstants';
-import { lipInnerReachMm } from '@/shared/utils/lipNotchPlan';
 import { interiorDividerSegments } from './compartmentBuilder';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { pathWallClearance } from './wallCutoutPathClearance';
@@ -36,6 +35,7 @@ import {
   resolveCutoutSpan,
   safeCutoutCornerRadii,
   shoulderBlend,
+  wallCutterDepthMm,
   type CornerSlack,
   type CutoutCornerRadii,
   type ShoulderBlend,
@@ -385,9 +385,7 @@ export function computeInteriorDividerCutouts(
 
 /** How far every cutter extrudes, straddling the face it is placed on. */
 function cutterDepth(params: BinParams, hasLip: boolean, depthPadding: number): number {
-  const maxThickness = Math.max(params.wallThickness, params.compartments.thickness);
-  const lipOverhang = hasLip ? lipInnerReachMm(params) : 0;
-  return (maxThickness + lipOverhang) * 2 + 1 + 2 * depthPadding;
+  return wallCutterDepthMm(params, hasLip) + 2 * depthPadding;
 }
 
 function planWallCutoutTools(

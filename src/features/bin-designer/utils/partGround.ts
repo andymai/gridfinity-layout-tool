@@ -79,15 +79,18 @@ export function roomWithin(walls: Walls, radius: number): Piece {
   ];
 }
 
-/** One wall with its half of the corners, mitred against the walls beside it. */
+/** One wall with its half of the corners, mitred against those of `others` beside it. */
 export function wallPlace(
   walls: Readonly<Record<BinSide, Bound>>,
   side: BinSide,
-  radius: number
+  radius: number,
+  others: readonly BinSide[] = SIDES
 ): Place {
   const face = walls[side];
   const beside = CORNERS.flatMap(([a, b]) => (a === side ? [b] : b === side ? [a] : []));
-  const mitres = beside.map((other) => plus(face, turned(walls[other])));
+  const mitres = beside.flatMap((other) =>
+    others.includes(other) ? [plus(face, turned(walls[other]))] : []
+  );
   const corners = radius > 0 ? beside.map((other) => cornerOf(face, walls[other], radius)) : [];
   return [[face, ...mitres], ...corners.map((corner) => [corner, turned(face), ...mitres])];
 }

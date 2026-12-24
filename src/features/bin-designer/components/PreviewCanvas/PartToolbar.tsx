@@ -18,6 +18,7 @@ import { partName } from '@/features/bin-designer/utils/partName';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
 import type { ScreenRect } from '@/features/bin-designer/utils/placeBeside';
 import { placeBeside } from '@/features/bin-designer/utils/placeBeside';
+import { useSettingsStore } from '@/core/store/settings';
 import { useTranslation } from '@/i18n';
 import { viewCubeRoom } from '@/shared/components/preview/ViewCube/viewCubePlace';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
@@ -43,6 +44,8 @@ function atBottomOf(view: HTMLElement): readonly ScreenRect[] {
       bottom: box.bottom - top,
     }));
 }
+
+const cutoutsLinked = (): boolean => useSettingsStore.getState().settings.wallCutoutsLinked;
 
 export interface PartToolbarHandle {
   readonly moveTo: (place: ScreenRect) => void;
@@ -113,7 +116,7 @@ export function PartToolbar({
     const selected = binParts(now).find(({ key }) => key === selectedKey);
     if (!selected) return;
     const waiting = new AbortController();
-    const { controlId, target } = partControl(selected, now);
+    const { controlId, target } = partControl(selected, now, cutoutsLinked());
     jumpToDesignerControl(controlId, target, { focus: false, signal: waiting.signal });
     return () => waiting.abort();
   }, [selectedKey, inWorkspace, getDisplayed]);
@@ -123,7 +126,7 @@ export function PartToolbar({
   const remove = editable ? partRemoval(part, params) : null;
   const canEdit = editable && !inWorkspace;
   const onEdit = (): void => {
-    const { controlId, target } = partControl(part, params);
+    const { controlId, target } = partControl(part, params, cutoutsLinked());
     jumpToDesignerControl(controlId, target);
   };
   const onRemove = (): void => {

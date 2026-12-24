@@ -57,6 +57,10 @@ function belongsWithin(marker: Element, el: Element): boolean {
   return owner instanceof Element && owner !== el && el.contains(owner);
 }
 
+/** The field of a marker that wraps one, rather than the button that steps it. */
+const typedIn = (marker: HTMLElement): HTMLElement | null =>
+  isFocusable(marker) ? null : marker.querySelector<HTMLElement>('input:not([disabled])');
+
 export function findFocusTarget(el: HTMLElement): HTMLElement {
   // The marker often wraps the control (e.g., a div around <PrintBedInput>),
   // so look inside before walking outward.
@@ -66,8 +70,7 @@ export function findFocusTarget(el: HTMLElement): HTMLElement {
     markers.find((node) => !belongsWithin(node, el)) ??
     focusables.find((node) => !isAside(node)) ??
     focusables.at(0);
-  if (descendant instanceof HTMLLabelElement && descendant.control) return descendant.control;
-  if (descendant) return descendant;
+  if (descendant) return typedIn(descendant) ?? descendant;
 
   // Fall back to el itself when the marker IS the control (e.g., a tabIndex=0
   // div with role=checkbox), then walk up if neither matches.

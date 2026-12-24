@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { useThree } from '@react-three/fiber';
-import type { Object3D } from 'three';
+import type { Object3D, Ray } from 'three';
 import { Vector2 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { useGetDisplayed } from '@/features/bin-designer/store/displayedDesign';
@@ -11,17 +11,40 @@ import { isNamedByGrid, isSameGrid, partAt } from '@/features/bin-designer/utils
 import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
 import { tagOfTriangle } from '@/features/bin-designer/utils/partSurface';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
+import { shownModel } from '@/shared/components/preview/cutView/shownModel';
 import { raycastTriangles } from '@/shared/components/preview/measure/measure3d';
 import type { ModelPick } from '@/shared/components/preview/measure/measureModel';
 import { pickModel } from '@/shared/components/preview/measure/measureModel';
 import { isDrag } from '@/shared/components/preview/pointerTravel';
 import { isOnViewCube } from '@/shared/components/preview/ViewCube';
+import { FeatureTag } from '@/shared/types/generation';
 import { isTextEntryTarget } from '@/shared/utils/formControlTarget';
 import { isBinBody } from '../BinMesh/binBody';
 import { socketUnder } from '../LabelPlateMeshes/seatedPlate';
 import type { PickableBin } from './usePickableBin';
 
 const BACK_OFF_MM = 0.05;
+
+/** The edge of a wall cutout is as thin as the wall, so a near miss counts too. */
+const REACH_PX = 5;
+const TAP_REACH_PX = 12;
+/** An edge that lies further behind what the pointer is on does not show there. */
+const REACH_DEPTH_MM = 5;
+/** Each one walks every triangle of the bin. */
+const MAX_NEAR_PICKS = 3;
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+/** Spread evenly over a circle of 1, from the middle out. */
+const AROUND = Array.from({ length: 40 }, (_, i) => {
+  const r = Math.sqrt((i + 1) / 40);
+  return [r * Math.cos(i * GOLDEN_ANGLE), r * Math.sin(i * GOLDEN_ANGLE)] as const;
+});
+
+/** The faces of the wall cutouts, as triangles of the same vertices. */
+function cutoutEdges({ indices, faceGroups }: TaggedMesh): readonly number[] {
+  return (faceGroups ?? [])
+    .filter(({ tag }) => tag === FeatureTag.WALL_CUTOUT)
+    .flatMap(({ start, count }) => Array.from(indices.slice(start, start + count)));
+}
 
 function tagUnder({ part, hit, view }: ModelPick, mesh: TaggedMesh): number | null {
   if (hit.onCut) return null;
@@ -67,18 +90,18 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
     const onCube = (x: number, y: number): boolean =>
       viewCube && isOnViewCube({ x, y }, el.getBoundingClientRect());
 
-    const partUnder = (x: number, y: number): BinPart | null => {
-      const model = modelRef.current;
-      if (!model || !bin) return null;
-      if (onCube(x, y)) return null;
+    const aim = (x: number, y: number): Ray => {
       const rect = el.getBoundingClientRect();
       const ndc = new Vector2(
         ((x - rect.left) / rect.width) * 2 - 1,
         -((y - rect.top) / rect.height) * 2 + 1
       );
       raycaster.setFromCamera(ndc, camera);
-      const picked = pickModel(model, raycaster.ray, cut);
-      if (!picked) return null;
+      return raycaster.ray;
+    };
+
+    const partOf = (picked: ModelPick | null): BinPart | null => {
+      if (!picked || !bin) return null;
       const socket = socketUnder(picked.part);
       if (socket !== null) return bin.parts.find(({ key }) => key === socket) ?? null;
       if (!isBinBody(picked.part)) return null;
@@ -86,6 +109,37 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
       // Until a new grid is built, the bin on screen has the compartments of the old one.
       const isCurrent = isSameGrid(bin.compartments, getDisplayed().params.compartments);
       return part && isNamedByGrid(part.key) && !isCurrent ? null : part;
+    };
+
+    const edges = bin ? cutoutEdges(bin.mesh) : [];
+    const cutoutNear = (model: Object3D, x: number, y: number, reach: number, seen: number) => {
+      const body = shownModel(model).solids.find(isBinBody);
+      if (!bin || !body) return null;
+      const toBin = body.matrixWorld.clone().invert();
+      let picks = 0;
+      for (const [dx, dy] of AROUND) {
+        const at = [x + dx * reach, y + dy * reach] as const;
+        const { origin, direction } = aim(...at)
+          .clone()
+          .applyMatrix4(toBin);
+        const edge = raycastTriangles(origin, direction, bin.mesh.vertices, edges);
+        if (!edge || edge.distance > seen + REACH_DEPTH_MM) continue;
+        const part = partOf(pickModel(model, aim(...at), cut));
+        if (part?.kind === 'wallCutout') return part;
+        picks += 1;
+        if (picks === MAX_NEAR_PICKS) return null;
+      }
+      return null;
+    };
+
+    const partUnder = ({ clientX: x, clientY: y, pointerType }: PointerEvent): BinPart | null => {
+      const model = modelRef.current;
+      if (!model || !bin || onCube(x, y)) return null;
+      const picked = pickModel(model, aim(x, y), cut);
+      const part = partOf(picked);
+      if (edges.length === 0 || part?.kind === 'wallCutout') return part;
+      const reach = pointerType === 'touch' ? TAP_REACH_PX : REACH_PX;
+      return cutoutNear(model, x, y, reach, picked?.hit.distance ?? Infinity) ?? part;
     };
 
     const hover = (part: BinPart | null): void => {
@@ -129,7 +183,7 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
       if (frame.current !== 0) return;
       frame.current = requestAnimationFrame(() => {
         frame.current = 0;
-        hover(partUnder(e.clientX, e.clientY));
+        hover(partUnder(e));
       });
     };
 
@@ -137,7 +191,7 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
       if (down.id !== e.pointerId) return;
       down.id = -1;
       if (down.moved) return;
-      const key = partUnder(e.clientX, e.clientY)?.key ?? null;
+      const key = partUnder(e)?.key ?? null;
       const { ui, setSelectedPartKey } = getDisplayed();
       setSelectedPartKey(key === ui.selectedPartKey ? null : key);
     };
