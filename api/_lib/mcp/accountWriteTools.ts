@@ -16,7 +16,7 @@ import {
 import type { NoLipDesign } from '../agent/index.js';
 import { cutoutLibrarySyncEnabled } from '../cutoutLibraryValidation.js';
 import type { McpAccount } from './accountSource.js';
-import type { AccountStore } from './accountStore.js';
+import type { AccountStore, SaveResult } from './accountStore.js';
 import { logger } from '../logger.js';
 import { photoScansOn, scanPhotos } from './photoScans.js';
 import { registerForScope } from './scopeGate.js';
@@ -119,12 +119,24 @@ function saveTools(
         return toolFailure('input', output.content);
       }
       const made = await saveNoLipDesigns(store, account.userId, noLip);
-      const saved = await store.addLayout(account.userId, linkSavedDesigns(layout, made.links));
+      const orphans =
+        made.designs.length === 0
+          ? ''
+          : ` These new bin designs are in the account already: ${named(made.designs)}. Tell the maker, because one more save makes them again.`;
+      let saved: SaveResult;
+      try {
+        saved = await store.addLayout(account.userId, linkSavedDesigns(layout, made.links));
+      } catch (error) {
+        if (orphans === '') throw error;
+        logger.warn('MCP layout save threw after its designs saved', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return toolFailure(
+          'unavailable',
+          `The account storage failed during the save, so it is not known if the layout was saved. Ask the maker to look for it in the app before you save again.${orphans}`
+        );
+      }
       if (!isOk(saved)) {
-        const orphans =
-          made.designs.length === 0
-            ? ''
-            : ` These new bin designs are in the account already: ${named(made.designs)}. Tell the maker, because one more save makes them again.`;
         return toolFailure(
           saved.error.reason,
           `The layout was not saved. ${saved.error.message}${orphans}`

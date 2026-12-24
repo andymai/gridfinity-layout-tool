@@ -272,6 +272,20 @@ describe('save_layout', () => {
       expect(JSON.stringify(result.content)).toContain('d-long');
     });
 
+    it('names the designs that it made when the write of the layout throws', async () => {
+      const { store } = fakeStore(saved('d-long'));
+      const client = await connect(['library:write'], {
+        ...store,
+        addLayout: () => Promise.reject(new Error('blob down')),
+      });
+      const result = await client.callTool({ name: 'save_layout', arguments: UTENSILS });
+      expect(result.isError).toBe(true);
+      const content = JSON.stringify(result.content);
+      expect(content).toContain('it is not known if the layout was saved');
+      expect(content).toContain('d-long');
+      expect(content).not.toContain('blob down');
+    });
+
     it('makes no design for a bin in the stash, and names it', async () => {
       const { designs, result } = await save([], {
         ...UTENSILS,
