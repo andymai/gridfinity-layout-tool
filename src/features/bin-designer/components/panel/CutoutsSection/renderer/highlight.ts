@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { usePreviewColor } from '@/features/bin-designer/hooks/usePreviewColor';
-import { hasHueBetween, isHighlightLost, SCENE_HIGHLIGHT_ON_BLUE } from '@/shared/utils/color';
+import {
+  hasHueBetween,
+  isHighlightLost,
+  SCENE_HIGHLIGHT_ON_BLUE,
+  sceneHighlight,
+} from '@/shared/utils/color';
 import { ACCENT_COLOR_HEX, HANDLE_COLOR, SPLIT_COLOR, SPLIT_COLOR_ON_PINK } from './constants';
 
 interface HighlightColors {
@@ -28,6 +33,20 @@ export function highlightFor(binColor: string): HighlightColors {
 
 export function useHighlight(): HighlightColors {
   return highlightFor(usePreviewColor());
+}
+
+const pathColors = new Map<string, THREE.Color>();
+
+/** A path's points and curve handles, told apart from its outline and from the bin. */
+export function pathColorFor(binColor: string): THREE.Color {
+  const hex = sceneHighlight(binColor, `#${highlightFor(binColor).accent.getHexString()}`);
+  const known = pathColors.get(hex) ?? new THREE.Color(hex);
+  pathColors.set(hex, known);
+  return known;
+}
+
+export function usePathColor(): THREE.Color {
+  return pathColorFor(usePreviewColor());
 }
 
 /** The line across a split pocket, told apart from the selection and from the bin. */

@@ -246,6 +246,12 @@ html[data-accent='amber'][data-chrome='quiet'] [data-drawing] {
   --color-on-accent: #000000;
   --text-on-accent: #000000;
 }
+/* Cells here are filled with the bin color, so one ring color can always vanish.
+   They draw their borders with an inline box-shadow, hence !important. */
+html[data-accent='amber'][data-chrome='quiet'] [data-drawing] :focus-visible {
+  --focus-ring: #000000;
+  box-shadow: inset 0 0 0 4px #ffffff !important;
+}
 html[data-theme='light'][data-accent='amber'][data-chrome='quiet'] [data-drawing] {
   --color-accent: #2563eb;
   --color-accent-hover: #3b82f6;

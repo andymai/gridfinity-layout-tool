@@ -4,6 +4,8 @@
  */
 export const SCENE_HIGHLIGHT = '#3b82f6';
 export const SCENE_HIGHLIGHT_ON_BLUE = '#f59e0b';
+/** For a mark that crosses both a blue part and an amber one. */
+export const SCENE_HIGHLIGHT_ON_BOTH = '#d946ef';
 
 /** Hue in degrees, or null for a color too gray to have one. */
 function hueOf(hexColor: string): number | null {
@@ -25,8 +27,12 @@ export function isHighlightLost(modelColor: string): boolean {
   return hasHueBetween(modelColor, 185, 250);
 }
 
-export function sceneHighlight(modelColor: string): string {
-  return isHighlightLost(modelColor) ? SCENE_HIGHLIGHT_ON_BLUE : SCENE_HIGHLIGHT;
+/** A highlight that none of the colors it is drawn over would swallow. */
+export function sceneHighlight(...under: readonly string[]): string {
+  if (!under.some(isHighlightLost)) return SCENE_HIGHLIGHT;
+  return under.some((color) => hasHueBetween(color, 15, 65))
+    ? SCENE_HIGHLIGHT_ON_BOTH
+    : SCENE_HIGHLIGHT_ON_BLUE;
 }
 
 /**

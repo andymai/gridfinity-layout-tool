@@ -12,6 +12,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
+import { usePathColor } from './highlight';
 import { LOUPE_ZOOM, loupeFrustum, loupeRect } from './loupe';
 
 interface VertexMagnifier3DProps {
@@ -22,13 +23,15 @@ interface VertexMagnifier3DProps {
 /** Name of the groups left out of the inset, so a handle never sits on the edge below it. */
 export const UNMAGNIFIED = 'vertex-magnifier-hidden';
 
-const FRAME_COLOR = '#0d99ff';
 /** The crosshair's arms, as shares of the inset's half-width: hollow at the middle. */
 const ARM_OUTER = 0.16;
 const ARM_INNER = 0.05;
 
 /** A square frame and a crosshair open at its centre, in -1 to 1 screen units. */
-function overlayScene(): { scene: THREE.Scene; camera: THREE.OrthographicCamera } {
+function overlayScene(color: THREE.Color): {
+  scene: THREE.Scene;
+  camera: THREE.OrthographicCamera;
+} {
   const scene = new THREE.Scene();
   const v = [
     [-1, -1, 1, -1],
@@ -43,16 +46,14 @@ function overlayScene(): { scene: THREE.Scene; camera: THREE.OrthographicCamera 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
   scene.add(
-    new THREE.LineSegments(
-      geometry,
-      new THREE.LineBasicMaterial({ color: FRAME_COLOR, depthTest: false })
-    )
+    new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color, depthTest: false }))
   );
   return { scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1) };
 }
 
 export function VertexMagnifier3D({ at }: VertexMagnifier3DProps) {
   const invalidate = useThree((state) => state.invalidate);
+  const color = usePathColor();
   const loupe = useRef<THREE.OrthographicCamera | null>(null);
   const overlay = useRef<ReturnType<typeof overlayScene> | null>(null);
 
@@ -86,7 +87,7 @@ export function VertexMagnifier3D({ at }: VertexMagnifier3DProps) {
     if (!rect) return;
 
     loupe.current ??= new THREE.OrthographicCamera();
-    overlay.current ??= overlayScene();
+    overlay.current ??= overlayScene(color);
     const lens = loupe.current;
     const { left, right, top, bottom } = loupeFrustum(rect.size);
     Object.assign(lens, { left, right, top, bottom, near: main.near, far: main.far });

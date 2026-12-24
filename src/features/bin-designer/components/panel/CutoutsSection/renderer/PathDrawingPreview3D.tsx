@@ -14,7 +14,7 @@ import type { ThreeEvent } from '@react-three/fiber';
 import type { PathPoint } from '@/features/bin-designer/types';
 import { flattenPath, MIN_PATH_POINTS } from '../pathGeometry';
 import { RENDER_ORDER } from './constants';
-import { useHighlight } from './highlight';
+import { useHighlight, usePathColor } from './highlight';
 
 interface PathDrawingPreview3DProps {
   readonly points: readonly PathPoint[];
@@ -25,8 +25,6 @@ interface PathDrawingPreview3DProps {
   readonly onVertexDown?: (index: number, mmX: number, mmY: number) => void;
 }
 
-/** Figma-style: blue border, white fill — pops on any background */
-const HANDLE_BORDER = new THREE.Color('#0d99ff');
 const HANDLE_FILL = new THREE.Color('#ffffff');
 const CURSOR_LINE_COLOR = new THREE.Color('#888888');
 const Z = 0.04;
@@ -45,6 +43,7 @@ export function PathDrawingPreview3D({
 }: PathDrawingPreview3DProps) {
   const { camera } = useThree();
   const { accent } = useHighlight();
+  const pathColor = usePathColor();
   const zoom = camera.zoom;
 
   const vOuter = VERTEX_OUTER_RADIUS_PX / zoom;
@@ -194,7 +193,7 @@ export function PathDrawingPreview3D({
       {/* Handle lines for latest point */}
       {handleLineGeo && (
         <lineSegments geometry={handleLineGeo} renderOrder={RENDER_ORDER.DRAWING_PREVIEW}>
-          <lineBasicMaterial color={HANDLE_BORDER} transparent opacity={0.5} depthTest={false} />
+          <lineBasicMaterial color={pathColor} transparent opacity={0.5} depthTest={false} />
         </lineSegments>
       )}
 
@@ -206,7 +205,7 @@ export function PathDrawingPreview3D({
         >
           <mesh renderOrder={RENDER_ORDER.DRAWING_PREVIEW + 1}>
             <circleGeometry args={[vOuter * 0.7, CIRCLE_SEGMENTS]} />
-            <meshBasicMaterial color={HANDLE_BORDER} transparent opacity={1} depthTest={false} />
+            <meshBasicMaterial color={pathColor} transparent opacity={1} depthTest={false} />
           </mesh>
           <mesh renderOrder={RENDER_ORDER.DRAWING_PREVIEW + 2} position={[0, 0, 0.001]}>
             <circleGeometry args={[vInner * 0.7, CIRCLE_SEGMENTS]} />
@@ -221,7 +220,7 @@ export function PathDrawingPreview3D({
         >
           <mesh renderOrder={RENDER_ORDER.DRAWING_PREVIEW + 1}>
             <circleGeometry args={[vOuter * 0.7, CIRCLE_SEGMENTS]} />
-            <meshBasicMaterial color={HANDLE_BORDER} transparent opacity={1} depthTest={false} />
+            <meshBasicMaterial color={pathColor} transparent opacity={1} depthTest={false} />
           </mesh>
           <mesh renderOrder={RENDER_ORDER.DRAWING_PREVIEW + 2} position={[0, 0, 0.001]}>
             <circleGeometry args={[vInner * 0.7, CIRCLE_SEGMENTS]} />
@@ -245,24 +244,19 @@ export function PathDrawingPreview3D({
             {showCloseIndicator && (
               <mesh renderOrder={RENDER_ORDER.DRAWING_PREVIEW + 2}>
                 <circleGeometry args={[closeRingRadius, CIRCLE_SEGMENTS]} />
-                <meshBasicMaterial
-                  color={HANDLE_BORDER}
-                  transparent
-                  opacity={0.25}
-                  depthTest={false}
-                />
+                <meshBasicMaterial color={pathColor} transparent opacity={0.25} depthTest={false} />
               </mesh>
             )}
             {/* Blue border */}
             <mesh renderOrder={RENDER_ORDER.DRAWING_PREVIEW + 3}>
               <primitive object={outerGeo} attach="geometry" />
-              <meshBasicMaterial color={HANDLE_BORDER} transparent opacity={1} depthTest={false} />
+              <meshBasicMaterial color={pathColor} transparent opacity={1} depthTest={false} />
             </mesh>
             {/* White fill, solid blue when close-ready */}
             <mesh renderOrder={RENDER_ORDER.DRAWING_PREVIEW + 4} position={[0, 0, 0.001]}>
               <primitive object={innerGeo} attach="geometry" />
               <meshBasicMaterial
-                color={showCloseIndicator ? HANDLE_BORDER : HANDLE_FILL}
+                color={showCloseIndicator ? pathColor : HANDLE_FILL}
                 transparent
                 opacity={1}
                 depthTest={false}

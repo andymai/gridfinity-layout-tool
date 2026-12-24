@@ -40,7 +40,7 @@ const GHOST_OPACITY = 0.35;
 const ARC_SEGMENTS = 16;
 
 export function GhostScoops() {
-  const ghostColor = useSceneHighlight();
+  const ghostColor = useSceneHighlight('scoop');
   const {
     params,
     height,
