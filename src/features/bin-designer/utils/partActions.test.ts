@@ -66,6 +66,14 @@ it('leads from a divider or a compartment to the size that belongs to it', () =>
   const wide = grid(4, 1, [0, 0, 0, 1]);
   expect(sizeOf(wide, 'divider:y:3:0')).toBe(exactSizeTarget('columns', 0));
   expect(sizeOf(grid(2, 2, [0, 0, 1, 2]), 'compartment:0')).toBe(EXACT_SIZES_TARGET);
+  // Walls that taper leave a compartment without one size, and a note says so.
+  const taper = { enabled: true, profile: 'chamfer', bandHeight: 10 } as const;
+  const flare = { left: 0, right: 8, front: 0, back: 0 };
+  const tapered = {
+    ...grid(2, 1, [0, 1]),
+    overhang: { enabled: true, ...flare, taper: { ...taper, ...flare } },
+  };
+  expect(sizeOf(tapered, 'divider:y:1:0')).toBe(EXACT_SIZES_TARGET);
 });
 
 describe('taking a part away', () => {

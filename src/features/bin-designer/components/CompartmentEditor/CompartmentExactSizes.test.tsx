@@ -222,11 +222,18 @@ describe('CompartmentExactSizes', () => {
     });
     render(<CompartmentExactSizes />);
     const before = compartments();
-    const jump = (index: number) =>
+    const jump = (index: number, focus = true) =>
       act(() => {
         const controlId = exactSizeTarget('columns', index);
-        void jumpToHelpTarget({ surface: 'binDesigner', controlId });
+        void jumpToHelpTarget({ surface: 'binDesigner', controlId }, { focus });
       });
+    // Only to look at: the last column still takes the rest.
+    jump(2, false);
+    expect(screen.queryByRole('spinbutton', { name: 'Column 3 width (mm)' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Exact sizes' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
     jump(1);
     await waitFor(() => expect(column(2)).toHaveFocus());
     jump(2);
@@ -238,10 +245,12 @@ describe('CompartmentExactSizes', () => {
   });
 
   describe('with merged compartments and a part selected in the 3D view', () => {
-    const select = (key: string): void => {
+    const select = (key: string, more: Partial<BinParams> = {}): void => {
       Element.prototype.scrollIntoView = vi.fn();
       const compartments = grid(3, 2, { cells: [0, 1, 2, 0, 3, 4] });
-      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 5, compartments } });
+      useDesignerStore.setState({
+        params: { ...DEFAULT_BIN_PARAMS, width: 5, compartments, ...more },
+      });
       useDesignerStore.getState().setSelectedPartKey(key);
       render(<CompartmentExactSizes />);
       act(() => {
@@ -265,6 +274,13 @@ describe('CompartmentExactSizes', () => {
       );
       expect(cavity?.width).toBeCloseTo(30, 1);
       expect(moved.dividerOverrides).toHaveLength(1);
+    });
+
+    it('says that label tabs keep a depth as it is', async () => {
+      select('compartment:1', { label: { ...DEFAULT_BIN_PARAMS.label, enabled: true } });
+      await waitFor(() => expect(field('Width (mm)')).toHaveFocus());
+      expect(field('Depth (mm)')).toBeDisabled();
+      expect(screen.getByText(/^Label tabs need even rows/)).toBeInTheDocument();
     });
 
     it('says why a size cannot change', async () => {
