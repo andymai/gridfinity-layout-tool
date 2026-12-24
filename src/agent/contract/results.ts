@@ -126,7 +126,26 @@ export const planLayoutData = z.object({
 });
 export type PlanLayoutData = z.infer<typeof planLayoutData>;
 
-export const savedLayoutData = z.object({ layoutId: z.string().max(64), plan: planLayoutData });
+export const savedLayoutData = z.object({
+  layoutId: z.string().max(64),
+  designs: z
+    .array(
+      z.object({
+        designId: z.string().max(64),
+        name: z.string(),
+        bins: z.array(z.string()).describe('The labels of the bins that link to the design.'),
+      })
+    )
+    .describe(
+      'The new bin designs with no stacking lip, one for each size of the bins with stackingLip false. Bins of one size that sit differently on the grid cells get separate designs.'
+    ),
+  plainBins: z
+    .array(z.string())
+    .describe(
+      'The labels of the bins with stackingLip false that have the default lip in the saved layout, because their design did not save or the bin is in the stash.'
+    ),
+  plan: planLayoutData,
+});
 export type SavedLayoutData = z.infer<typeof savedLayoutData>;
 
 export const splitPlanData = z.object({

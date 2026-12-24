@@ -240,7 +240,7 @@ function refinePlan(plan: RefinedPlan, ctx: z.RefinementCtx): void {
 }
 
 /** The parts of a plan that the planner of several drawers shares. */
-export const planParts = { bin: planBin, ...planFields, ...bedField, shortName };
+export const planParts = { bin: askPlanBin, ...planFields, ...bedField, shortName };
 
 export const publicPlanInput = z
   .object({ ...planFields, bins: binsOf(askPlanBin) })
@@ -248,7 +248,7 @@ export const publicPlanInput = z
   .superRefine(refinePlan);
 
 export const mcpPlanInput = z
-  .object({ ...planFields, ...bedField, bins: binsOf(planBin) })
+  .object({ ...planFields, ...bedField, bins: binsOf(askPlanBin) })
   .strict()
   .superRefine(refinePlan);
 

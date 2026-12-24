@@ -150,6 +150,7 @@ export {
   mySettingsData,
   planLayoutData,
   savedLayoutData,
+  linkSavedDesigns,
   planForSave,
   err,
   isOk,
@@ -232,6 +233,7 @@ export {
   baseplateSetupInput,
 } from './_generated/server.js';
 export type {
+  NoLipDesign,
   LibraryCutouts,
   StoredProposal,
   RefusalWords,
