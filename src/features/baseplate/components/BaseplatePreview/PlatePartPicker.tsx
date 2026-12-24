@@ -90,7 +90,7 @@ export function PlatePartPicker({
       select: (key) => {
         const part = partOf(key);
         store().setSelectedPart(part?.key ?? null);
-        if (part) showPlateSettings(part, { focus: false });
+        if (part) showPlateSettings(part, { focus: false, opensPanel: false });
       },
     };
   }, [parts]);

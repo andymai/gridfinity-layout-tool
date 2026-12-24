@@ -4,6 +4,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import type { Layout } from '@/core/types';
 import { mm } from '@/core/types';
 import { revealControl } from '@/design-system/showMe';
+import type { JumpOptions } from '@/shared/help/helpJumpDispatcher';
 import { HELP_TARGET_ATTR, jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { offerUndo } from '@/shared/utils/offerUndo';
 import type { PlatePart } from '../../utils/plateParts';
@@ -20,13 +21,15 @@ function controlOf(part: PlatePart): string {
   return sizeControl(useLayoutStore.getState().layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS);
 }
 
-export function showPlateControl(controlId: string, options: { readonly focus: boolean }): void {
+export function showPlateControl(controlId: string, options: JumpOptions): void {
   const control = document.querySelector(`[${HELP_TARGET_ATTR}="${CSS.escape(controlId)}"]`);
-  if (control) revealControl(control);
+  // Behind the rail of its panel it is hidden, and to reveal it brings the panel back.
+  const opens = options.opensPanel !== false || !control?.closest('[hidden]');
+  if (control && opens) revealControl(control);
   void jumpToHelpTarget({ surface: 'baseplate', controlId }, options);
 }
 
-export function showPlateSettings(part: PlatePart, options: { readonly focus: boolean }): void {
+export function showPlateSettings(part: PlatePart, options: JumpOptions): void {
   showPlateControl(controlOf(part), options);
 }
 

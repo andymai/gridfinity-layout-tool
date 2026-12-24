@@ -48,7 +48,7 @@ it('goes to what was added: its one part, its several parts, or its settings', (
   onAdd.mockReturnValueOnce([part('lip')]);
   fireEvent.click(button('Add Tray'));
   expect(onSelect).toHaveBeenLastCalledWith('lip');
-  expect(onShowSettings).not.toHaveBeenCalled();
+  expect(onShowSettings).toHaveBeenLastCalledWith('tray', { focus: false });
 
   onAdd.mockReturnValueOnce(WALLS.parts);
   rerender(list({ on: [], off: [{ id: 'walls', name: 'Walls' }] }));

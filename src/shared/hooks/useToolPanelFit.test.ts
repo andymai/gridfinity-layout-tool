@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useViewStore } from '@/core/store/view';
-import { HELP_JUMP_ANY_EVENT } from '@/shared/help/helpJumpDispatcher';
+import type { JumpOptions } from '@/shared/help/helpJumpDispatcher';
+import { HELP_JUMP_ANY_EVENT, jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { resetAllStores } from '@/test/testUtils';
 import { useToolPanelFit } from './useToolPanelFit';
 
@@ -45,6 +46,29 @@ describe('useToolPanelFit', () => {
     act(helpJump);
     expect(view().leftPanelPeek).toBe(true);
     act(helpJump);
+    expect(view().leftPanelPeek).toBe(true);
+  });
+
+  it('keeps a panel behind its rail for a jump that only follows along', () => {
+    renderHook(() => useToolPanelFit());
+    act(() => view().setLeftPanelYielded(true));
+    const jump = (options: JumpOptions) =>
+      act(() => {
+        void jumpToHelpTarget({ surface: 'binDesigner', controlId: 'height' }, options);
+      });
+    jump({ focus: false, opensPanel: false });
+    expect(view().leftPanelPeek).toBe(false);
+    jump({ focus: false });
+    expect(view().leftPanelPeek).toBe(true);
+  });
+
+  it('leaves a panel open that something else opened for the same jump', () => {
+    renderHook(() => useToolPanelFit());
+    act(() => view().setLeftPanelYielded(true));
+    act(() => {
+      view().toggleLeftPanel();
+      helpJump();
+    });
     expect(view().leftPanelPeek).toBe(true);
   });
 

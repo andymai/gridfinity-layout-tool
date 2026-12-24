@@ -103,12 +103,9 @@ export function FeatureList({
     const parts = onAdd(id);
     if (!parts) return;
     addedId.current = id;
-    if (lightsParts && parts.length === 1) {
-      onSelect(parts[0].key);
-      return;
-    }
     if (parts.length > 1) setOpenId(id);
     onShowSettings(id, { focus: false });
+    if (lightsParts && parts.length === 1) onSelect(parts[0].key);
   };
   const lights = ({ key }: ListedPart) => ({
     onPointerEnter: () => onHover(key),

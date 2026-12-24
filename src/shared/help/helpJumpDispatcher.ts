@@ -33,6 +33,7 @@ export interface HelpJumpEventDetail {
   controlId: string;
   /** Whether the keyboard goes to the control. */
   focus?: boolean;
+  opensPanel?: boolean;
 }
 
 function helpJumpEvent(surface: string, detail: HelpJumpEventDetail): CustomEvent {
@@ -171,6 +172,8 @@ export function whenJumpReady(tool: HelpRoute, timeoutMs = 8000): Promise<boolea
 export interface JumpOptions {
   /** False leaves the keyboard focus where it is. */
   readonly focus?: boolean;
+  /** False only follows along: settings that gave their place to a dock stay behind their rail. */
+  readonly opensPanel?: boolean;
   /** Drops a jump that is still waiting for its control. */
   readonly signal?: AbortSignal;
 }
@@ -182,13 +185,15 @@ export interface JumpOptions {
  */
 export async function jumpToHelpTarget(
   target: HelpTarget,
-  { focus = true, signal }: JumpOptions = {}
+  { focus = true, opensPanel = true, signal }: JumpOptions = {}
 ): Promise<boolean> {
   if (typeof window === 'undefined') return false;
 
   window.dispatchEvent(helpJumpEvent(target.surface, { controlId: target.controlId }));
   window.dispatchEvent(
-    new CustomEvent(HELP_JUMP_ANY_EVENT, { detail: { controlId: target.controlId, focus } })
+    new CustomEvent(HELP_JUMP_ANY_EVENT, {
+      detail: { controlId: target.controlId, focus, opensPanel },
+    })
   );
 
   const selector = `[${HELP_TARGET_ATTR}="${CSS.escape(target.controlId)}"]`;
