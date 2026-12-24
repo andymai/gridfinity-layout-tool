@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useViewStore } from '@/core/store/view';
 import type { SidePanelYield } from '@/design-system';
+import type { HelpJumpEventDetail } from '@/shared/help/helpJumpDispatcher';
 import { HELP_JUMP_ANY_EVENT } from '@/shared/help/helpJumpDispatcher';
 
 export interface ToolPanelFit {
@@ -23,12 +24,17 @@ export function useToolPanelFit(): ToolPanelFit {
   );
 
   // Each control that Help points at in these tools is in the left panel, so
-  // a panel behind its rail shows for the jump.
+  // a panel behind its rail shows for the jump. One that leaves the keyboard
+  // where it is only follows along, such as when a part is selected.
   const behindRail = yielded && !shown;
   useEffect(() => {
     if (!behindRail) return;
-    window.addEventListener(HELP_JUMP_ANY_EVENT, onToggle);
-    return () => window.removeEventListener(HELP_JUMP_ANY_EVENT, onToggle);
+    const onJump = (e: Event): void => {
+      const { detail } = e as CustomEvent<HelpJumpEventDetail | null>;
+      if (detail?.focus !== false) onToggle();
+    };
+    window.addEventListener(HELP_JUMP_ANY_EVENT, onJump);
+    return () => window.removeEventListener(HELP_JUMP_ANY_EVENT, onJump);
   }, [behindRail, onToggle]);
 
   return {
