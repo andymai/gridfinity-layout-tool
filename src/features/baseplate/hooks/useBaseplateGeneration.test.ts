@@ -21,6 +21,7 @@ const engine = vi.hoisted(() => {
     exactBuilds: [] as unknown[],
     draftBuilds: [] as unknown[],
     finishDrafts: false,
+    finishExact: false,
   };
   return state;
 });
@@ -39,7 +40,7 @@ vi.mock('@/shared/generation/bridge', async (importOriginal) => {
     isDestroyed: false,
     generateBaseplate: (params: unknown) => {
       engine.exactBuilds.push(params);
-      return pending;
+      return engine.finishExact ? Promise.resolve({ mesh, timingMs: 1 }) : pending;
     },
   };
   const draft = {
@@ -108,6 +109,7 @@ describe('useBaseplateGeneration first load', () => {
     engine.exactBuilds = [];
     engine.draftBuilds = [];
     engine.finishDrafts = false;
+    engine.finishExact = false;
   });
 
   it('paints a split pop-out plate before any kernel is up', () => {
@@ -201,6 +203,39 @@ describe('useBaseplateGeneration first load', () => {
     renderHook(() => useBaseplateGeneration());
 
     expect(hasMeshOnScreen(page())).toBe(false);
+  });
+
+  it('leaves a finished plate alone when the page opens again', async () => {
+    engine.finishDrafts = true;
+    engine.finishExact = true;
+    openPlate(POP_OUT_PLATE);
+    const firstVisit = renderHook(() => useBaseplateGeneration());
+    await land(() => engine.landExact());
+    firstVisit.unmount();
+    engine.finishExact = false;
+    const finished = page().pieceMeshes;
+    const rails = [{ id: 'rail' }] as unknown as ReturnType<typeof page>['marginMeshes'];
+    page().setMarginMeshes(rails);
+
+    renderHook(() => useBaseplateGeneration());
+    await land(() => engine.landExact());
+    await land(() => engine.landDraft(true));
+
+    expect(engine.draftBuilds).toHaveLength(0);
+    expect(page().pieceMeshes).toBe(finished);
+    expect(page().marginMeshes).toBe(rails);
+  });
+
+  it('still refines a stand-in left by a visit that ended early', async () => {
+    engine.finishDrafts = true;
+    openPlate(POP_OUT_PLATE);
+    renderHook(() => useBaseplateGeneration()).unmount();
+
+    renderHook(() => useBaseplateGeneration());
+    await land(() => engine.landExact());
+    await land(() => engine.landDraft(true));
+
+    expect(page().pieceMeshes[0].mesh.vertices?.[0]).toBe(7);
   });
 
   /** The canvas reads split and unsplit meshes from different slots. */
