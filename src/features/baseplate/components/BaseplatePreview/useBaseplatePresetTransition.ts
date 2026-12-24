@@ -24,7 +24,8 @@ export type MoveCamera = (view: CameraView, frame?: () => CameraFrame) => void;
 export interface CameraMoves {
   /** Turns to a view, of the whole plate unless the move asks for a frame of its own. */
   readonly moveCamera: MoveCamera;
-  readonly isMoving: () => boolean;
+  /** The direction of the view at the end of the move that is going on, if there is one. */
+  readonly heading: () => CameraDirection | null;
   /**
    * Shows the whole plate from the same angle. A move to a part of the plate goes on
    * first, and is all there is when only the window has changed.
@@ -53,6 +54,7 @@ export function useBaseplatePresetTransition(
   const animFrameRef = useRef<number | null>(null);
   const turnRef = useRef<'whole' | 'part' | null>(null);
   const reframeNextRef = useRef(false);
+  const endRef = useRef<CameraView | null>(null);
   const wholeRef = useLatestRef(whole);
 
   const move = useCallback(
@@ -60,6 +62,7 @@ export function useBaseplatePresetTransition(
       if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
       turnRef.current = view && (frame ? 'part' : 'whole');
       reframeNextRef.current = false;
+      endRef.current = view;
       const end = view && angles(...viewDirection(view));
       // The controls push an eye off the pole, so a turn over the top keeps its own
       // angles. It adds what an orbit changes between two steps.
@@ -135,7 +138,12 @@ export function useBaseplatePresetTransition(
     [move]
   );
 
-  const isMoving = useCallback(() => animFrameRef.current !== null, []);
+  const heading = useCallback((): CameraDirection | null => {
+    const controls = controlsRef.current;
+    if (animFrameRef.current === null || !controls) return null;
+    if (endRef.current) return viewDirection(endRef.current);
+    return controls.object.position.clone().sub(controls.target).toArray();
+  }, [controlsRef]);
 
   useEffect(() => {
     return () => {
@@ -143,5 +151,5 @@ export function useBaseplatePresetTransition(
     };
   }, []);
 
-  return { moveCamera, isMoving, reframe };
+  return { moveCamera, heading, reframe };
 }

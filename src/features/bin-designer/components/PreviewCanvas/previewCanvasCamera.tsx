@@ -18,7 +18,7 @@ import {
   orthoZoomToDistance,
 } from '@/shared/utils/cameraProjection';
 import { CAMERA_PRESETS, sphereFramingDistance, viewDirection } from '@/shared/utils/cameraPresets';
-import type { CameraView } from '@/shared/utils/cameraPresets';
+import type { CameraDirection, CameraView } from '@/shared/utils/cameraPresets';
 import { easeOutCubic } from '@/shared/utils/easing';
 import type { Projection } from '../preview';
 import type { CameraPose } from './canvasViews';
@@ -330,8 +330,7 @@ export function CameraController({
  * component is invisible but kept in sync so a later projection swap reads the
  * correct direction. Zoom is unaffected by presets.
  *
- * `stopMove` leaves the camera where a turn has brought it, and is false when
- * none was going on.
+ * `heading` is the direction of the view that a move ends with, while one is going on.
  */
 export function usePresetTransition(
   controlsRef: React.RefObject<OrbitControlsType | null>,
@@ -343,10 +342,18 @@ export function usePresetTransition(
   heightUnitMm: number,
   gridUnitMmY?: number,
   framingBox?: FramingBox
-): { readonly moveToView: (view: CameraView) => void; readonly isMoving: () => boolean } {
+): {
+  readonly moveToView: (view: CameraView) => void;
+  readonly heading: () => CameraDirection | null;
+} {
   const animFrameRef = useRef<number | null>(null);
 
-  const isMoving = useCallback(() => animFrameRef.current !== null, []);
+  const endRef = useRef<CameraView>('isometric');
+
+  const heading = useCallback(
+    () => (animFrameRef.current === null ? null : viewDirection(endRef.current)),
+    []
+  );
 
   const moveToView = useCallback(
     (view: CameraView) => {
@@ -369,6 +376,7 @@ export function usePresetTransition(
       const targetSpherical = new Spherical().setFromVector3(targetPosition.clone().sub(target));
 
       const startTime = performance.now();
+      endRef.current = view;
 
       if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
 
@@ -426,5 +434,5 @@ export function usePresetTransition(
     []
   );
 
-  return { moveToView, isMoving };
+  return { moveToView, heading };
 }

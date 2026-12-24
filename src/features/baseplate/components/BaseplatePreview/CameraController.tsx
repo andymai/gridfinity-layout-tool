@@ -12,11 +12,16 @@ import {
   viewDistance,
 } from './cameraUtils';
 import { CAMERA_PRESETS } from '@/shared/utils/cameraPresets';
-import { recenterView } from './recenterView';
+import { followStack, shiftView } from './recenterView';
 import type { WholeFrame } from './useBaseplatePresetTransition';
 
 /** A change of the framing distance that is worth a move of the camera. */
 const REFRAME_THRESHOLD = 0.1;
+
+/** A camera this much closer than the framing distance looks at a part on purpose. */
+const CLOSE_UP = 0.8;
+
+const change = (from: number, to: number): number => Math.abs(to - from) / from;
 
 function setCameraFar(camera: THREE.Camera, far: number): void {
   if (!(camera instanceof PerspectiveCamera)) return;
@@ -40,6 +45,7 @@ export function CameraController({
   invalidateRef,
   whole,
   plateSize,
+  strideMm,
   reframe,
 }: {
   readonly controlsRef: RefObject<OrbitControlsType | null>;
@@ -47,6 +53,8 @@ export function CameraController({
   readonly whole: WholeFrame;
   /** Differs when the plate itself does, and not for a stack that is pulled apart. */
   readonly plateSize: string;
+  /** From one copy of a stack to the next, and 0 for a plate. */
+  readonly strideMm: number;
   readonly reframe: (sizeChanged: boolean) => void;
 }) {
   const { camera, invalidate, size, get } = useThree();
@@ -75,21 +83,18 @@ export function CameraController({
     invalidate();
   }, [camera, idealDistance, invalidate, get]);
 
-  const centeredOnRef = useRef(binCenter);
+  /** What the plate asks for by itself, in any window. */
+  const ownDistance = useMemo(() => whole(1).distance, [whole]);
+  const shown = useMemo(
+    () => ({ plateSize, ownDistance, middleMm: z, strideMm }),
+    [plateSize, ownDistance, z, strideMm]
+  );
+  const shownRef = useRef(shown);
+  const framedDistanceRef = useRef(idealDistance);
   useEffect(() => {
-    const before = centeredOnRef.current;
-    centeredOnRef.current = binCenter;
-    const controls = controlsRef.current;
-    if (controls && initializedRef.current) recenterView(controls, before, binCenter);
-  }, [binCenter, controlsRef]);
-
-  const framedRef = useRef({ distance: idealDistance, plateSize });
-  useEffect(() => {
-    const framed = framedRef.current;
-    const change = Math.abs(idealDistance - framed.distance) / framed.distance;
-    const matters = !initializedRef.current || change > REFRAME_THRESHOLD;
-    // Small changes add up: a window can get narrower one pixel at a time.
-    framedRef.current = { distance: matters ? idealDistance : framed.distance, plateSize };
+    const before = shownRef.current;
+    shownRef.current = shown;
+    const framedDistance = framedDistanceRef.current;
     const controls = controlsRef.current;
     if (!initializedRef.current) {
       // Read the live default camera, not the closure value. drei's
@@ -109,17 +114,26 @@ export function CameraController({
         controls.target.copy(binCenter);
         controls.update();
       }
+      framedDistanceRef.current = idealDistance;
       initializedRef.current = true;
       return;
     }
-    if (!controls || !matters) return;
+    if (!controls) return;
 
+    const closeUp = viewDistance(controls) < framedDistance * CLOSE_UP;
+    const { x: atX, y: atY, z: atZ } = controls.target;
+    const nextZ = followStack(atZ, before, shown, closeUp);
+    if (nextZ !== atZ) shiftView(controls, [atX, atY, atZ], [atX, atY, nextZ]);
+
+    const newSize =
+      shown.plateSize !== before.plateSize &&
+      change(before.ownDistance, shown.ownDistance) > REFRAME_THRESHOLD;
+    // Small changes add up: a window can get narrower one pixel at a time.
+    if (!newSize && change(framedDistance, idealDistance) <= REFRAME_THRESHOLD) return;
+    framedDistanceRef.current = idealDistance;
     // The same plate in another window, or a stack pulled apart: a close-up stays there.
-    const sizeChanged = plateSize !== framed.plateSize;
-    const near = viewDistance(controls) < framed.distance * (1 - REFRAME_THRESHOLD);
-    if (!sizeChanged && near) return;
-    reframe(sizeChanged);
-  }, [plateSize, idealDistance, binCenter, controlsRef, reframe, size.height, get]);
+    if (newSize || !closeUp) reframe(newSize);
+  }, [shown, idealDistance, binCenter, controlsRef, reframe, size.height, get]);
 
   return null;
 }

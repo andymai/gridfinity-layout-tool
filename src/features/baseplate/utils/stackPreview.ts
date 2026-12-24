@@ -64,6 +64,8 @@ export interface StackPreviewTowerLayout {
   readonly widthMm: number;
   readonly depthMm: number;
   readonly heightMm: number;
+  /** From one copy to the next. */
+  readonly strideMm: number;
   /** The cut places of the copy nearest the middle, where the scene shows them. */
   readonly places: Float32Array;
   /** Half way up that copy, because a gap can be in the middle itself. */
@@ -168,6 +170,7 @@ export function buildStackPreviewMeshes(
       widthMm: m.width,
       depthMm: m.depth,
       heightMm: towerHeight,
+      strideMm: stride,
       places: translateMesh(marks[middle], centerX - midX, centerY - midY, 0).vertices,
       plateMiddleMm: middle * stride + m.plateHeight / 2,
     });

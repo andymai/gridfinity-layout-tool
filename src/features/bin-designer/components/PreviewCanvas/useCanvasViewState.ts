@@ -12,7 +12,7 @@ import type { CutPlacement } from '@/shared/components/preview/cutView/cutPlacem
 import { viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
-import type { CameraPreset, CameraView } from '@/shared/utils/cameraPresets';
+import type { CameraDirection, CameraPreset, CameraView } from '@/shared/utils/cameraPresets';
 import type { Projection } from '../preview';
 import { LID_OFFSET_DEFAULT } from '../preview';
 import {
@@ -39,7 +39,8 @@ interface CanvasViewStateArgs {
   readonly framedDistance: number;
   /** Animates the camera to a preset or a direction. */
   readonly moveToView: (view: CameraView) => void;
-  readonly isMoving: () => boolean;
+  /** The direction of the view that a move ends with, while one is going on. */
+  readonly heading: () => CameraDirection | null;
 }
 
 const countCut = (): void => trackBinTool('cut');
@@ -55,7 +56,7 @@ export function useCanvasViewState({
   stopFramingRef,
   framedDistance,
   moveToView,
-  isMoving,
+  heading,
 }: CanvasViewStateArgs) {
   const [initialView] = useState<CanvasView | null>(() =>
     role === 'preview' ? (canvasView('live')?.read() ?? null) : null
@@ -93,14 +94,13 @@ export function useCanvasViewState({
     (placement: CutPlacement) => {
       const controls = controlsRef.current;
       if (!controls) return;
-      const { x, y, z } = controls.object.position.clone().sub(controls.target);
-      // On its way somewhere else, what the camera sees now says nothing.
-      const view = viewOfCut(placement, isMoving() ? [0, 0, 0] : [x, y, z]);
+      const eye = controls.object.position.clone().sub(controls.target).toArray();
+      const view = viewOfCut(placement, heading() ?? eye);
       if (!view) return;
       moveToView(view);
       setActivePreset(typeof view === 'string' ? view : null);
     },
-    [controlsRef, isMoving, moveToView]
+    [controlsRef, heading, moveToView]
   );
   const { cutView, setCutView, toggleCut, pressCut, placeCut, moveCut, turnCutOff, closeCutPanel } =
     useCutViewState({

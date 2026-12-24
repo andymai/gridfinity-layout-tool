@@ -34,7 +34,7 @@ export interface ShownPlate {
 export function useBaseplateViewState({
   controlsRef,
   moveCamera,
-  isMoving,
+  heading,
   reframe,
   plateCut,
   cellMm,
@@ -86,18 +86,18 @@ export function useBaseplateViewState({
       closeUpRef.current = true;
       const controls = controlsRef.current;
       if (!controls) return;
-      const { x, y, z } = controls.object.position.clone().sub(controls.target);
-      // On its way somewhere else, what the camera sees now says nothing.
-      const view = viewOfCut(placement, isMoving() ? [0, 0, 0] : [x, y, z]);
-      if (!view && looksAt(controls, placement, NEAR_ENOUGH)) return;
+      const going = heading();
+      const eye = going ?? controls.object.position.clone().sub(controls.target).toArray();
+      const view = viewOfCut(placement, eye);
+      if (!view && !going && looksAt(controls, placement, NEAR_ENOUGH)) return;
       const distance = sphereFramingDistance(cellMm, CAMERA_FOV);
-      moveCamera(view ?? [x, y, z], () => ({
+      moveCamera(view ?? eye, () => ({
         center: focusRef.current(placedRef.current),
         distance,
       }));
       if (view) setActivePreset(typeof view === 'string' ? view : null);
     },
-    [cellMm, controlsRef, focusRef, isMoving, looksAt, moveCamera]
+    [cellMm, controlsRef, focusRef, heading, looksAt, moveCamera]
   );
   const { setCutView, placeCut, ...cut } = useCutViewState({
     onUse: countCut,
@@ -123,10 +123,10 @@ export function useBaseplateViewState({
   );
   const reframeOnce = useCallback(
     (sizeChanged: boolean) => {
-      if (sizeChanged || !isMoving()) closeUpRef.current = false;
+      if (sizeChanged || !heading()) closeUpRef.current = false;
       reframe(sizeChanged);
     },
-    [isMoving, reframe]
+    [heading, reframe]
   );
 
   const setCameraPreset = useCallback(
