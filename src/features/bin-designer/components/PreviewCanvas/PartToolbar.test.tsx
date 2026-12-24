@@ -177,7 +177,7 @@ describe('a cutout that was drawn', () => {
   it('opens in the editor, selected with its whole group', () => {
     show();
     select('cutout:g');
-    expect(bar()).toHaveAccessibleName('Rectangle 20×10');
+    expect(bar()).toHaveAccessibleName('Group of 2');
     expect(requested()).toBeNull();
     press('Edit');
     expect(store().ui).toMatchObject({ cutoutEditorOpen: true, cutoutTarget: 'bin' });

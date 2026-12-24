@@ -28,6 +28,8 @@ it('calls a cutout what the list of shapes calls it', () => {
     drawn('e', { groupId: 'g' }),
     drawn('f', { groupId: 'h' }),
     drawn('i', { groupId: 'h' }),
+    drawn('j', { groupId: 'k' }),
+    drawn('l', { groupId: 'k', hidden: true }),
   ];
   expect(named({ ...solid, cutouts, cutoutGroupNames: { h: 'Hex keys' } })).toMatchObject({
     'cutout:a': 'Rectangle 20×10',
@@ -35,6 +37,7 @@ it('calls a cutout what the list of shapes calls it', () => {
     'cutout:c': 'Pliers',
     'cutout:g': 'Group of 2',
     'cutout:h': 'Hex keys',
+    'cutout:k': 'Group of 2',
   });
 });
 
