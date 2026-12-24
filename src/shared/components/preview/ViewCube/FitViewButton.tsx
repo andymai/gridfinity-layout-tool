@@ -16,7 +16,10 @@ export function FitViewButton({ onFit, showKey, className }: FitViewButtonProps)
   const key = SHORTCUTS.FIT_VIEW.toUpperCase();
   return (
     // In the middle under the cube, and a longer label grows to the left.
-    <div className={`pointer-events-none flex min-w-26 justify-center ${className}`}>
+    <div
+      data-at-bottom=""
+      className={`pointer-events-none flex min-w-26 justify-center ${className}`}
+    >
       <Button
         variant="ghost"
         size="sm"

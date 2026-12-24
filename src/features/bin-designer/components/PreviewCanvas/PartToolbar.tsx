@@ -1,0 +1,202 @@
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from 'react';
+import type { RefObject } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { Button } from '@/design-system';
+import { PencilIcon, TrashIcon } from '@/design-system/Icon';
+import { useVariantContext } from '@/features/bin-designer/hooks/useVariantContext';
+import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
+import {
+  useDisplayedDesigner,
+  useGetDisplayed,
+} from '@/features/bin-designer/store/displayedDesign';
+import { isSlideLid } from '@/features/bin-designer/types';
+import { cutoutEditorShows } from '@/features/bin-designer/utils/cutoutEditorShows';
+import { offerUndo } from '@/features/bin-designer/utils/offerUndo';
+import { openParentDesign } from '@/features/bin-designer/utils/openParentDesign';
+import { partControl, partRemoval } from '@/features/bin-designer/utils/partActions';
+import { partName } from '@/features/bin-designer/utils/partName';
+import { binParts } from '@/features/bin-designer/utils/partRegions';
+import type { ScreenRect } from '@/features/bin-designer/utils/placeBeside';
+import { placeBeside } from '@/features/bin-designer/utils/placeBeside';
+import { useTranslation } from '@/i18n';
+import { viewCubeRoom } from '@/shared/components/preview/ViewCube/viewCubePlace';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
+import { ASK_AI_ICON_PATHS } from '@/shared/constants/iconPaths';
+import { useResponsive } from '@/shared/hooks/useResponsive';
+
+/** What stands at the bottom of the view carries the attribute, and the toolbar stays clear of it. */
+const atBottomOf = (view: HTMLElement): readonly ScreenRect[] =>
+  [...view.querySelectorAll<HTMLElement>(':scope > [data-at-bottom]')].map((el) => ({
+    left: el.offsetLeft,
+    right: el.offsetLeft + el.offsetWidth,
+    top: el.offsetTop,
+    bottom: el.offsetTop + el.offsetHeight,
+  }));
+
+export interface PartToolbarHandle {
+  readonly moveTo: (place: ScreenRect) => void;
+}
+
+const BUTTON =
+  'h-7 gap-1.5 rounded-md px-2 text-label font-medium text-content-secondary pointer-coarse:min-h-[44px] pointer-coarse:px-3';
+
+export function PartToolbar({
+  handle,
+  away = false,
+  viewCube = false,
+}: {
+  readonly handle: RefObject<PartToolbarHandle | null>;
+  /** Something else has its room for now. The part stays selected. */
+  readonly away?: boolean;
+  /** The cube is in its corner, drawn by the 3D view and not part of the page. */
+  readonly viewCube?: boolean;
+}) {
+  const t = useTranslation();
+  const { selectedKey, params, designId, workspaceOpen } = useDisplayedDesigner(
+    useShallow((s) => ({
+      selectedKey: s.ui.selectedPartKey,
+      params: s.params,
+      designId: s.currentDesignId,
+      workspaceOpen: cutoutEditorShows(s) || s.ui.bentoWorkspaceOpen,
+    }))
+  );
+  // The full-size editors take the place of the panel, and only a wide page has room for them.
+  const { isDesktop } = useResponsive();
+  const inWorkspace = isDesktop && workspaceOpen;
+  const getDisplayed = useGetDisplayed();
+  const ask = useAskAiEntry((s) => s.ask);
+  const variant = useVariantContext(designId);
+  const editable = !variant.isVariant && !variant.isLoading;
+  const bar = useRef<HTMLDivElement>(null);
+  const lastPlace = useRef<ScreenRect | null>(null);
+
+  const move = (place: ScreenRect): void => {
+    lastPlace.current = place;
+    const el = bar.current;
+    const view = el?.parentElement;
+    if (!el || !view) return;
+    const own = { width: el.offsetWidth, height: el.offsetHeight };
+    const size = { width: view.clientWidth, height: view.clientHeight };
+    const taken = [...atBottomOf(view), ...(viewCube ? [viewCubeRoom(size)] : [])];
+    const { x, y } = placeBeside(place, own, size, taken);
+    el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    el.style.visibility = 'visible';
+  };
+  useImperativeHandle(handle, () => ({ moveTo: move }));
+  // Its size follows its buttons and the language. A new one waits for the next frame.
+  useLayoutEffect(() => {
+    if (lastPlace.current && bar.current?.style.visibility === 'visible') move(lastPlace.current);
+  });
+
+  const part = useMemo(
+    () => (selectedKey === null ? undefined : binParts(params).find((p) => p.key === selectedKey)),
+    [selectedKey, params]
+  );
+  const name = part && partName(part, params.compartments);
+  const label = name ? t(name.key, name.params) : '';
+
+  // Its settings come into view beside the model. The keyboard stays where it is.
+  const control = part && partControl(part);
+  const { controlId, target } = control ?? {};
+  useEffect(() => {
+    if (selectedKey === null || controlId === undefined || inWorkspace) return;
+    const waiting = new AbortController();
+    jumpToDesignerControl(controlId, target, { focus: false, signal: waiting.signal });
+    return () => waiting.abort();
+  }, [selectedKey, controlId, target, inWorkspace]);
+
+  if (!part || !control) return null;
+
+  const remove = editable ? partRemoval(part, params) : null;
+  const canEdit = editable && !inWorkspace;
+  const onRemove = (): void => {
+    if (!remove) return;
+    const store = getDisplayed();
+    const lidWaits = part.kind === 'lip' && params.lid.enabled && !isSlideLid(params.lid);
+    remove(store);
+    store.setSelectedPartKey(null);
+    offerUndo(
+      lidWaits
+        ? t('binDesigner.cutoutEditor.lipOffPausesLid')
+        : t('binDesigner.part.removed', { name: label }),
+      t('common.undo')
+    );
+  };
+
+  return (
+    <div
+      ref={bar}
+      role="toolbar"
+      hidden={away}
+      aria-label={label}
+      style={{ visibility: 'hidden' }}
+      className="absolute left-0 top-0 z-30 flex w-max max-w-[calc(100%-1rem)] items-center gap-0.5 rounded-lg border border-stroke-subtle bg-surface-elevated p-1 shadow-lg"
+    >
+      <span className="truncate px-2 text-label font-semibold text-content">{label}</span>
+      {variant.isVariant ? (
+        <>
+          <span className="truncate px-1 text-label text-content-secondary">
+            {t('binDesigner.variants.lockedHere', { name: variant.parentName })}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            touchTarget={false}
+            className={BUTTON}
+            onClick={() => void openParentDesign(variant.parentId)}
+          >
+            {t('binDesigner.variants.openParent')}
+          </Button>
+        </>
+      ) : (
+        <>
+          {(canEdit || ask || remove) && (
+            <span aria-hidden="true" className="h-4 w-px bg-stroke-subtle" />
+          )}
+          {canEdit && (
+            <Button
+              variant="ghost"
+              size="sm"
+              touchTarget={false}
+              className={BUTTON}
+              leftIcon={<PencilIcon size="xs" />}
+              onClick={() => jumpToDesignerControl(control.controlId, control.target)}
+            >
+              {t('binDesigner.part.edit')}
+            </Button>
+          )}
+          {ask && (
+            <Button
+              variant="ghost"
+              size="sm"
+              touchTarget={false}
+              className={BUTTON}
+              leftIcon={
+                <svg viewBox="0 0 16 16" className="h-3 w-3" fill="currentColor" aria-hidden="true">
+                  {ASK_AI_ICON_PATHS.map((d) => (
+                    <path key={d} d={d} />
+                  ))}
+                </svg>
+              }
+              onClick={() => ask({ way: 'part', about: label })}
+            >
+              {t('askAi.title')}
+            </Button>
+          )}
+          {remove && (
+            <Button
+              variant="ghost"
+              size="sm"
+              touchTarget={false}
+              className={BUTTON}
+              leftIcon={<TrashIcon size="xs" />}
+              onClick={onRemove}
+            >
+              {t('binDesigner.part.remove')}
+            </Button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

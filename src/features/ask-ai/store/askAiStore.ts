@@ -9,20 +9,22 @@ import { ASK_AI_ENDPOINT } from '../constants';
 
 // The unsent question, kept per tab like the chat, so that closing the panel keeps it.
 const DRAFT_KEY = 'gridfinity:ask-ai-draft';
+const LEAD_KEY = 'gridfinity:ask-ai-draft-lead';
 
-function readDraft(): string {
+function read(key: string): string {
+  if (typeof window === 'undefined') return '';
   try {
-    return window.sessionStorage.getItem(DRAFT_KEY) ?? '';
+    return window.sessionStorage.getItem(key) ?? '';
   } catch {
     return '';
   }
 }
 
-function keepDraft(draft: string): void {
+function keep(key: string, text: string): void {
   if (isAppDataCleared()) return;
   try {
-    if (draft === '') window.sessionStorage.removeItem(DRAFT_KEY);
-    else window.sessionStorage.setItem(DRAFT_KEY, draft);
+    if (text === '') window.sessionStorage.removeItem(key);
+    else window.sessionStorage.setItem(key, text);
   } catch {
     // A blocked store keeps the draft for this page only.
   }
@@ -43,6 +45,8 @@ interface AskAiState {
   readonly open: boolean;
   readonly way: AskAiWay;
   readonly draft: string;
+  /** What the last question about a part of the design began with. */
+  readonly lead: string;
   /** Counts the writes to the draft, so a late write can tell that the reader typed since. */
   readonly draftWrites: number;
   /** Counts the requests to focus the question field, such as the shortcut's. */
@@ -54,6 +58,8 @@ interface AskAiState {
   readonly focusQuestion: (way?: AskAiWay) => void;
   readonly toggle: () => void;
   readonly setDraft: (draft: string) => void;
+  /** Puts a part of the design in front of the draft, in place of the last one. */
+  readonly askAbout: (part: string) => void;
 }
 
 export const useAskAiStore = create<AskAiState>()((set, get) => ({
@@ -65,7 +71,8 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   way: 'button',
   focusTick: 0,
   scan: null,
-  draft: typeof window === 'undefined' ? '' : readDraft(),
+  draft: read(DRAFT_KEY),
+  lead: read(LEAD_KEY),
   draftWrites: 0,
   setOpen: (open) => set({ open: open && get().available }),
   toggle: () => {
@@ -77,8 +84,15 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
     set({ open: true, way, focusTick: get().focusTick + 1 });
   },
   setDraft: (draft) => {
-    keepDraft(draft);
+    keep(DRAFT_KEY, draft);
     set({ draft, draftWrites: get().draftWrites + 1 });
+  },
+  askAbout: (part) => {
+    const { draft, lead: last, setDraft } = get();
+    const lead = `${part}: `;
+    keep(LEAD_KEY, lead);
+    set({ lead });
+    setDraft(lead + (draft.startsWith(last) ? draft.slice(last.length) : draft));
   },
 }));
 

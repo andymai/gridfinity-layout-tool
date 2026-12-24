@@ -72,6 +72,11 @@ export function partSurface(
   return Float32Array.from(out);
 }
 
+const ALL_OF_IT: BinPart = { kind: 'body', key: 'body', place: [[]] };
+
+export const wholeSurface = (mesh: TaggedMesh, cut: Bound | null): Float32Array =>
+  partSurface(mesh, ALL_OF_IT, [ALL_OF_IT], cut);
+
 /** Corners this close are one corner. */
 const SAME_CORNER = 1e3;
 /** Off the round numbers of a design, so that noise does not part what lies on one line. */

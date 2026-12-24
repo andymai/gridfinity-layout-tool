@@ -37,7 +37,7 @@ export const FEATURE_FLAGS = [
     id: 'model_editing',
     name: 'Edit on the Model',
     description:
-      'Point at a part of a bin in the 3D view to see its name, and click it to select it. More ways to edit right on the model are on the way.',
+      'Click a part of a bin in the 3D view to go to its settings, ask AI about it or remove it.',
     risk: 'low',
   },
 ] as const satisfies readonly FeatureFlag[];

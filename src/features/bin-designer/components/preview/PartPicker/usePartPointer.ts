@@ -7,7 +7,7 @@ import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { useGetDisplayed } from '@/features/bin-designer/store/displayedDesign';
 import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
-import { partAt } from '@/features/bin-designer/utils/partRegions';
+import { isNamedByGrid, isSameGrid, partAt } from '@/features/bin-designer/utils/partRegions';
 import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
 import { tagOfTriangle } from '@/features/bin-designer/utils/partSurface';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
@@ -18,6 +18,7 @@ import { isDrag } from '@/shared/components/preview/pointerTravel';
 import { isOnViewCube } from '@/shared/components/preview/ViewCube';
 import { isTextEntryTarget } from '@/shared/utils/formControlTarget';
 import { isBinBody } from '../BinMesh/binBody';
+import { socketUnder } from '../LabelPlateMeshes/seatedPlate';
 import type { PickableBin } from './usePickableBin';
 
 const BACK_OFF_MM = 0.05;
@@ -77,8 +78,14 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
       );
       raycaster.setFromCamera(ndc, camera);
       const picked = pickModel(model, raycaster.ray, cut);
-      if (!picked || !isBinBody(picked.part)) return null;
-      return partAt(bin.parts, picked.hit, tagUnder(picked, bin.mesh));
+      if (!picked) return null;
+      const socket = socketUnder(picked.part);
+      if (socket !== null) return bin.parts.find(({ key }) => key === socket) ?? null;
+      if (!isBinBody(picked.part)) return null;
+      const part = partAt(bin.parts, picked.hit, tagUnder(picked, bin.mesh));
+      // Until a new grid is built, the bin on screen has the compartments of the old one.
+      const isCurrent = isSameGrid(bin.compartments, getDisplayed().params.compartments);
+      return part && isNamedByGrid(part.key) && !isCurrent ? null : part;
     };
 
     const hover = (part: BinPart | null): void => {

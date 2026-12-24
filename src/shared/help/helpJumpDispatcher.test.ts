@@ -30,6 +30,18 @@ describe('helpJumpDispatcher', () => {
     expect(helpJumpEventName('sidebar:physical-units')).toBe('help-jump:sidebar:physical-units');
   });
 
+  it('takes the first control of a section over the marked one of a target inside it', async () => {
+    document.body.innerHTML = `
+      <section ${HELP_TARGET_ATTR}="outer">
+        <button id="first"></button>
+        <div ${HELP_TARGET_ATTR}="inner"><button></button><input ${HELP_FOCUS_ATTR} id="size" /></div>
+      </section>`;
+    await jumpToHelpTarget({ surface: 'binDesigner', controlId: 'outer' });
+    expect(document.activeElement?.id).toBe('first');
+    await jumpToHelpTarget({ surface: 'binDesigner', controlId: 'inner' });
+    expect(document.activeElement?.id).toBe('size');
+  });
+
   it('fires the surface-open event before searching for the control', async () => {
     const handler = vi.fn();
     window.addEventListener('help-jump:sidebar:grid-size', handler);
@@ -46,6 +58,45 @@ describe('helpJumpDispatcher', () => {
     window.removeEventListener('help-jump:sidebar:grid-size', handler);
     expect(handler).toHaveBeenCalledTimes(1);
     expect(ok).toBe(true);
+  });
+
+  it('brings a control into view without the keyboard, and without motion where that is off', async () => {
+    const reduced = vi
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    const button = document.createElement('button');
+    button.setAttribute(HELP_TARGET_ATTR, 'half-bin-mode');
+    document.body.appendChild(button);
+    const target = { surface: 'sidebar:grid-size', controlId: 'half-bin-mode' } as const;
+
+    expect(await jumpToHelpTarget(target, { focus: false })).toBe(true);
+    expect(button.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'auto' });
+    expect(document.activeElement).not.toBe(button);
+    reduced.mockRestore();
+  });
+
+  it("heeds the app's own Reduce motion", async () => {
+    document.documentElement.dataset.reduceMotion = 'true';
+    const button = document.createElement('button');
+    button.setAttribute(HELP_TARGET_ATTR, 'half-bin-mode');
+    document.body.appendChild(button);
+    await jumpToHelpTarget({ surface: 'sidebar:grid-size', controlId: 'half-bin-mode' });
+    expect(button.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'auto' });
+    delete document.documentElement.dataset.reduceMotion;
+  });
+
+  it('drops a jump that is called off while its control is on the way', async () => {
+    const button = document.createElement('button');
+    button.setAttribute(HELP_TARGET_ATTR, 'half-bin-mode');
+    const waiting = new AbortController();
+    const landed = jumpToHelpTarget(
+      { surface: 'sidebar:grid-size', controlId: 'half-bin-mode' },
+      { signal: waiting.signal }
+    );
+    waiting.abort();
+    document.body.appendChild(button);
+    expect(await landed).toBe(false);
+    expect(button.scrollIntoView).not.toHaveBeenCalled();
   });
 
   it('focuses a focusable descendant when the marker wraps the control', async () => {

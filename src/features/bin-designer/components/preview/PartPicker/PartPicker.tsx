@@ -8,7 +8,8 @@ import {
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
 import type { Bound } from '@/features/bin-designer/utils/partGround';
-import { isNamedByGrid } from '@/features/bin-designer/utils/partRegions';
+import { isNamedByGrid, isSameGrid } from '@/features/bin-designer/utils/partRegions';
+import type { ScreenRect } from '@/features/bin-designer/utils/placeBeside';
 import { CompartmentPicker } from '../CompartmentPicker';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 import { PartHighlight } from './PartHighlight';
@@ -20,14 +21,26 @@ export interface PartPickerProps {
   readonly highlight: string;
   /** The plane that cuts the model on screen, so picks land on what shows. */
   readonly cut: CutPlaneEquation | null;
+  /** How far the label plates are out of their sockets. */
+  readonly plateSlideMm: number;
   /** The cube is in its corner, and clicks there are its own. */
   readonly viewCube: boolean;
   /** Where the pointer is over a part, in px of the window. */
   readonly onPoint: (x: number, y: number) => void;
+  /** Where the selected part is, in px of the canvas. */
+  readonly onPlace: (place: ScreenRect) => void;
 }
 
 /** Names the part of the bin under the pointer, and selects it on a click. */
-export function PartPicker({ modelRef, highlight, cut, viewCube, onPoint }: PartPickerProps) {
+export function PartPicker({
+  modelRef,
+  highlight,
+  cut,
+  plateSlideMm,
+  viewCube,
+  onPoint,
+  onPlace,
+}: PartPickerProps) {
   const bin = usePickableBin();
   const getDisplayed = useGetDisplayed();
   const {
@@ -68,7 +81,7 @@ export function PartPicker({ modelRef, highlight, cut, viewCube, onPoint }: Part
   useEffect(() => {
     const before = grid.current;
     grid.current = { cols, cells };
-    if (before.cols === cols && before.cells.join() === cells.join()) return;
+    if (isSameGrid(before, grid.current)) return;
     const { ui } = getDisplayed();
     if (ui.hoveredPartKey !== null && isNamedByGrid(ui.hoveredPartKey)) setHovered(null);
     if (ui.selectedPartKey !== null && isNamedByGrid(ui.selectedPartKey)) setSelected(null);
@@ -96,10 +109,10 @@ export function PartPicker({ modelRef, highlight, cut, viewCube, onPoint }: Part
 
   // Without a list of parts, the openings still show their sizes.
   if (!bin || bin.parts.length === 0) return <CompartmentPicker />;
-  const shared = { bin, color: highlight, cut: kept };
+  const shared = { bin, color: highlight, cut: kept, plateSlideMm };
   return (
     <group position={[0, 0, PREVIEW_Z_OFFSET]}>
-      {selected && <PartHighlight {...shared} part={selected} selected />}
+      {selected && <PartHighlight {...shared} part={selected} selected onPlace={onPlace} />}
       {hovered && hovered !== selected && (
         <PartHighlight {...shared} part={hovered} selected={false} />
       )}

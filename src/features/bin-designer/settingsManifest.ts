@@ -9,6 +9,7 @@
  */
 
 import type { PanelGroup } from '@/features/bin-designer/components/ParameterPanel/groupModified';
+import type { JumpOptions } from '@/shared/help/helpJumpDispatcher';
 import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 
 export interface DesignerSettingEntry {
@@ -92,8 +93,13 @@ export function redirectRetiredJump(controlId: string): boolean {
  * the dispatched event), opens enclosing disclosures, then scrolls and pulses
  * the marker. A `target` inside it is then scrolled to and pulsed as well.
  */
-export function jumpToDesignerControl(controlId: string, target?: string): void {
-  void jumpToHelpTarget({ surface: 'binDesigner', controlId }).then((landed) => {
-    if (landed && target) void jumpToHelpTarget({ surface: 'binDesigner', controlId: target });
+export function jumpToDesignerControl(
+  controlId: string,
+  target?: string,
+  options?: JumpOptions
+): void {
+  void jumpToHelpTarget({ surface: 'binDesigner', controlId }, options).then((landed) => {
+    if (landed && target)
+      void jumpToHelpTarget({ surface: 'binDesigner', controlId: target }, options);
   });
 }

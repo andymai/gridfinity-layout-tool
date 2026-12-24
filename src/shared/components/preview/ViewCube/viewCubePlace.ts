@@ -6,6 +6,14 @@ export const VIEW_CUBE_MARGIN: [number, number] = [60, 88];
 /** A cube of 60 px on its corner. */
 const REACH_PX = 52;
 
+/** The room it takes in a view of this size, in px from the top left. */
+export const viewCubeRoom = (view: { readonly width: number; readonly height: number }) => ({
+  left: view.width - VIEW_CUBE_MARGIN[0] - REACH_PX,
+  right: view.width,
+  top: view.height - VIEW_CUBE_MARGIN[1] - REACH_PX,
+  bottom: view.height,
+});
+
 export function isOnViewCube(
   at: { readonly x: number; readonly y: number },
   canvas: { readonly right: number; readonly bottom: number }

@@ -1,0 +1,147 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { DESIGNER_SETTINGS } from '@/features/bin-designer/settingsManifest';
+import { useDesignerStore } from '@/features/bin-designer/store';
+import type { BinParams } from '@/shared/types/bin';
+import type { PullTabWall } from '@/features/bin-designer/types/pullTab';
+import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
+import { DEFAULT_WALL_LABEL_SLOTS, resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
+import { resetAllStores } from '@/test/testUtils';
+import { partControl, partRemoval } from './partActions';
+import type { BinPart } from './partRegions';
+import { binParts } from './partRegions';
+
+const D = DEFAULT_BIN_PARAMS;
+const grid = (cols: number, rows: number, cells: number[]): BinParams => ({
+  ...D,
+  width: 3,
+  depth: 3,
+  compartments: { ...D.compartments, cols, rows, cells },
+});
+
+function partOf(params: BinParams, key: string): BinPart {
+  const part = binParts(params).find((p) => p.key === key);
+  if (!part) throw new Error(`no part ${key}`);
+  return part;
+}
+
+function remove(params: BinParams, key: string): BinParams | null {
+  useDesignerStore.setState({ params });
+  const removal = partRemoval(partOf(params, key), params);
+  if (!removal) return null;
+  removal(useDesignerStore.getState());
+  return useDesignerStore.getState().params;
+}
+
+beforeEach(() => {
+  resetAllStores();
+  useDesignerStore.setState(useDesignerStore.getInitialState());
+});
+
+const EVERYTHING: BinParams = {
+  ...grid(2, 1, [0, 1]),
+  label: { ...D.label, enabled: true },
+  scoop: { ...D.scoop, enabled: true },
+  handles: { ...D.handles, enabled: true },
+  walls: { ...D.walls, enabled: true },
+  wallLabelSlots: { ...DEFAULT_WALL_LABEL_SLOTS, enabled: true },
+};
+
+it('leads from each part to a section that the panel has', () => {
+  const sections = DESIGNER_SETTINGS.map(({ controlId }) => controlId);
+  for (const part of binParts(EVERYTHING)) {
+    expect(sections).toContain(partControl(part).controlId);
+  }
+});
+
+describe('taking a part away', () => {
+  it.each([
+    ['labelTab', (p: BinParams) => p.label.enabled],
+    ['labelSlot', (p: BinParams) => resolveWallLabelSlots(p).enabled],
+    ['scoop', (p: BinParams) => p.scoop.enabled],
+    ['handle', (p: BinParams) => p.handles.enabled],
+    ['wallCutout', (p: BinParams) => p.walls.enabled],
+    ['lip', (p: BinParams) => p.base.stackingLip],
+  ])('turns off the %s and keeps its settings', (key, isOn) => {
+    const left = remove(EVERYTHING, key);
+    expect(left && isOn(left)).toBe(false);
+  });
+
+  it('takes the label slots and leaves the label tabs, and the other way round', () => {
+    expect(remove(EVERYTHING, 'labelSlot')?.label.enabled).toBe(true);
+    const left = remove(EVERYTHING, 'labelTab');
+    expect(left && resolveWallLabelSlots(left).enabled).toBe(true);
+  });
+
+  it('is not offered for a wall, the base, a compartment or drawn cutouts', () => {
+    for (const key of ['wall:front', 'base', 'compartment:0']) {
+      expect(remove(EVERYTHING, key)).toBeNull();
+    }
+  });
+
+  it('joins the two compartments of a divider, and no others', () => {
+    const left = remove(grid(3, 1, [0, 1, 2]), 'divider:y:1:0');
+    expect(left?.compartments.cells).toEqual([0, 0, 1]);
+  });
+
+  it('is not offered where the rest would not be a rectangle, or another divider would go too', () => {
+    // One tall compartment beside two short ones.
+    expect(remove(grid(2, 2, [0, 1, 0, 2]), 'divider:y:1:0')).toBeNull();
+    // An L round a corner touches its neighbour along two dividers.
+    expect(remove(grid(2, 2, [0, 0, 0, 1]), 'divider:y:1:1')).toBeNull();
+  });
+
+  const halves = (own: Partial<BinParams['compartments']>): BinParams | null => {
+    const params = grid(2, 1, [0, 1]);
+    return remove({ ...params, compartments: { ...params.compartments, ...own } }, 'divider:y:1:0');
+  };
+
+  it('is not offered between two floors or colors that differ', () => {
+    expect(halves({ floorRaises: [null, 8] })).toBeNull();
+    expect(halves({ floorRaises: [8, null] })).toBeNull();
+    expect(halves({ floorRaises: [8, 8] })?.compartments.floorRaises).toEqual([8]);
+    expect(halves({ compartmentColors: ['#ff0000', null] })).toBeNull();
+    expect(halves({ compartmentColors: ['#ff0000', '#00ff00'] })).toBeNull();
+  });
+
+  it('is not offered where a caption would go', () => {
+    expect(halves({ compartmentTexts: ['Pliers', 'Cutters'] })).toBeNull();
+    expect(halves({ compartmentTexts: ['', 'Cutters'] })).toBeNull();
+    expect(halves({ labelIcons: [null, 'screw'] })).toBeNull();
+    expect(halves({ compartmentTexts: ['Pliers', ''] })?.compartments.compartmentTexts).toEqual([
+      'Pliers',
+    ]);
+  });
+
+  it('is not offered on the divider that a pull tab stands on', () => {
+    const tabbed = (walls: PullTabWall[]): BinParams => ({
+      ...grid(3, 1, [0, 1, 2]),
+      pullTab: { ...DEFAULT_PULL_TAB, enabled: true, walls },
+    });
+    expect(remove(tabbed(['center']), 'divider:y:1:0')).toBeNull();
+    expect(remove(tabbed(['center']), 'divider:y:2:0')).not.toBeNull();
+    expect(remove(tabbed(['front']), 'divider:y:1:0')).not.toBeNull();
+  });
+
+  it('is not offered where another moved divider would change', () => {
+    const moved = (params: BinParams, a: number, b: number): BinParams => ({
+      ...params,
+      compartments: {
+        ...params.compartments,
+        dividerOverrides: [{ compartmentA: a, compartmentB: b, offsetStart: 5, offsetEnd: 5 }],
+      },
+    });
+    const row = grid(3, 1, [0, 1, 2]);
+    expect(remove(moved(row, 1, 2), 'divider:y:1:0')).toBeNull();
+    // The other half of the wall below them would move too.
+    expect(remove(moved(grid(2, 2, [0, 1, 2, 2]), 0, 2), 'divider:y:1:0')).toBeNull();
+
+    expect(remove(moved(row, 0, 1), 'divider:y:1:0')?.compartments.cells).toEqual([0, 0, 1]);
+    const far = remove(moved(grid(4, 1, [0, 1, 2, 3]), 2, 3), 'divider:y:1:0');
+    expect(far?.compartments.dividerOverrides).toEqual([
+      { compartmentA: 1, compartmentB: 2, offsetStart: 5, offsetEnd: 5 },
+    ]);
+    const below = remove(moved(grid(2, 2, [0, 1, 2, 3]), 0, 2), 'divider:y:1:0');
+    expect(below?.compartments.dividerOverrides).toHaveLength(1);
+  });
+});

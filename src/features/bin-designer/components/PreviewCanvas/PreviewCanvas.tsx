@@ -135,6 +135,9 @@ import { ColorToolOverlay } from './ColorToolOverlay';
 import { MeasureOverlay } from './MeasureOverlay';
 import type { PartNameTagHandle } from './PartNameTag';
 import { PartNameTag } from './PartNameTag';
+import type { PartToolbarHandle } from './PartToolbar';
+import { PartToolbar } from './PartToolbar';
+import type { ScreenRect } from '../../utils/placeBeside';
 import type { ColorZone } from '@/features/bin-designer/types/featureColors';
 import { PipetteIcon } from '@/design-system/Icon';
 import { IconButton } from '@/design-system';
@@ -561,10 +564,16 @@ function BinPreviewCanvas({
   const modelEditing = useFeatureFlag('model_editing');
   const tagRef = useRef<PartNameTagHandle>(null);
   const movePartTag = useCallback((x: number, y: number) => tagRef.current?.moveTo(x, y), []);
+  const partToolbarRef = useRef<PartToolbarHandle>(null);
+  const placePartToolbar = useCallback(
+    (place: ScreenRect) => partToolbarRef.current?.moveTo(place),
+    []
+  );
   // Measure and the color tool take clicks on the bin, and a proposed design must
   // not pin the live one.
   const clicksFree = isBinKind && !isPreview && !measureActive && !toolActive && !showSplitPieces;
   const pickingParts = modelEditing && clicksFree && !hideChrome;
+  const partSelected = useDisplayedDesigner((s) => s.ui.selectedPartKey !== null);
 
   return (
     <div
@@ -572,8 +581,6 @@ function BinPreviewCanvas({
       className={`@container relative h-full w-full touch-manipulation ${
         toolActive ? '[&_canvas]:cursor-crosshair' : ''
       }`}
-      role="img"
-      aria-label={binDescription}
       onPointerDown={onDoubleTapPointerDown}
       onPointerUp={onDoubleTapPointerUp}
       onPointerCancel={onDoubleTapPointerCancel}
@@ -620,6 +627,9 @@ function BinPreviewCanvas({
         <PanelErrorBoundary panelName="3D Preview">
           <WebGLErrorBoundary>
             <Canvas
+              // On the canvas alone: an image hides the controls inside it from a screen reader.
+              role="img"
+              aria-label={binDescription}
               frameloop="demand"
               onCreated={({ gl }) => {
                 if (!isPreview) setPreviewCanvas(gl.domElement);
@@ -861,8 +871,10 @@ function BinPreviewCanvas({
                   modelRef={modelRef}
                   highlight={highlight}
                   cut={cut?.plane ?? null}
+                  plateSlideMm={showLidSlider ? lidOffsetMm : 0}
                   viewCube={showViewCube}
                   onPoint={movePartTag}
+                  onPlace={placePartToolbar}
                 />
               )}
 
@@ -999,6 +1011,7 @@ function BinPreviewCanvas({
           {!hideChrome && !isPreview && showColors && (
             <IconButton
               type="button"
+              data-at-bottom=""
               touchTarget={false}
               onClick={() => setColorTool(colorTool === 'eyedropper' ? null : 'eyedropper')}
               className={`absolute bottom-3 left-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-md backdrop-blur transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
@@ -1023,10 +1036,20 @@ function BinPreviewCanvas({
               not gated on `showColors` because the two tools are exclusive. */}
           {!isPreview && <MeasureOverlay />}
 
-          {pickingParts && <PartNameTag handle={tagRef} />}
+          {pickingParts && (
+            <>
+              <PartNameTag handle={tagRef} />
+              {/* On a phone the two would leave little of the model to see. */}
+              <PartToolbar
+                handle={partToolbarRef}
+                away={isMobile && cutPanelShown}
+                viewCube={showViewCube}
+              />
+            </>
+          )}
 
           {/* Touch gesture hint (mobile/tablet first visit) */}
-          {!isPreview && <TouchHint />}
+          {!isPreview && !partSelected && <TouchHint />}
         </PanelErrorBoundary>
       )}
     </div>

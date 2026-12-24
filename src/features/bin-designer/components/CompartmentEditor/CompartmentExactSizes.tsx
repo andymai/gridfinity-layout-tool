@@ -121,6 +121,7 @@ function SizeField({ mm, label, syncKey, describedBy, onCommit, onRevert }: Size
       className="w-24 text-right tabular-nums"
       value={draft ?? sizeValue(mm)}
       error={refused}
+      data-help-focus=""
       aria-label={label}
       aria-invalid={refused}
       aria-describedby={refused ? describedBy : undefined}
@@ -325,8 +326,9 @@ export function CompartmentExactSizes() {
   };
 
   return (
-    <div data-help-target={EXACT_SIZES_TARGET}>
-      <MoreDisclosure label={t('binDesigner.exactSizes.title')}>
+    <MoreDisclosure label={t('binDesigner.exactSizes.title')}>
+      {/* Inside the fold, so that a jump waits for it to open. Focus lands here without a field. */}
+      <div data-help-target={EXACT_SIZES_TARGET} tabIndex={-1} className="outline-none">
         {table ? (
           <div className="space-y-3">
             <Hint info={t('binDesigner.exactSizes.hintDetail')}>
@@ -342,7 +344,7 @@ export function CompartmentExactSizes() {
               : t('binDesigner.exactSizes.notColumns')}
           </Hint>
         )}
-      </MoreDisclosure>
-    </div>
+      </div>
+    </MoreDisclosure>
   );
 }

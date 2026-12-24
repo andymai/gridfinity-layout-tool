@@ -17,7 +17,10 @@ export interface PartNameTagHandle {
 /** The name of the part under the pointer, beside the pointer. */
 export function PartNameTag({ handle }: { readonly handle: RefObject<PartNameTagHandle | null> }) {
   const t = useTranslation();
-  const hoveredKey = useDisplayedDesigner((s) => s.ui.hoveredPartKey);
+  // The toolbar of the selected part has its name.
+  const hoveredKey = useDisplayedDesigner(({ ui }) =>
+    ui.hoveredPartKey === ui.selectedPartKey ? null : ui.hoveredPartKey
+  );
   const bin = usePickableBin();
   const tag = useRef<HTMLDivElement>(null);
   useImperativeHandle(handle, () => ({

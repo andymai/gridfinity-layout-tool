@@ -10,6 +10,7 @@ import {
   PerspectiveCamera,
   Raycaster,
 } from 'three';
+import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams } from '@/features/bin-designer/types';
@@ -20,7 +21,11 @@ import { claimKeys } from '@/features/bin-designer/utils/keyClaims';
 import { FeatureTag } from '@/shared/types/generation';
 import { binDimensions } from '@/shared/utils/binDimensions';
 import { resetAllStores } from '@/test/testUtils';
+import { DEFAULT_WALL_LABEL_SLOTS } from '@/shared/utils/wallLabelSlotPlan';
+import type { LabelPlateMeshData } from '@/shared/types/generation';
 import { BIN_BODY } from '../BinMesh/binBody';
+import { seatedPose } from '../LabelPlateMeshes/platePoses';
+import { seatedPlate } from '../LabelPlateMeshes/seatedPlate';
 import { PartPicker } from './PartPicker';
 import { usePickableBin } from './usePickableBin';
 
@@ -44,7 +49,7 @@ const scene = {
   invalidate: vi.fn(),
   raycaster: new Raycaster(),
 };
-vi.mock('@react-three/fiber', () => ({ useThree: () => scene }));
+vi.mock('@react-three/fiber', () => ({ useThree: () => scene, useFrame: () => {} }));
 vi.mock('../CompartmentPicker', () => ({ CompartmentPicker: () => <i data-testid="sizes" /> }));
 
 const model = new Group();
@@ -106,8 +111,10 @@ const show = (viewCube = false) =>
       modelRef={modelRef}
       highlight="#3b82f6"
       cut={null}
+      plateSlideMm={0}
       viewCube={viewCube}
       onPoint={onPoint}
+      onPlace={vi.fn()}
     />
   );
 
@@ -119,7 +126,50 @@ beforeEach(() => {
     return 0;
   });
   onPoint.mockClear();
+  scene.camera = camera;
   build();
+});
+
+/** In front of the front wall, where a label slot holds one. */
+function addPlate(over: Partial<LabelPlateMeshData>): void {
+  const slab = new BoxGeometry(36, 11, 1).toNonIndexed();
+  const vertices = slab.getAttribute('position').array as Float32Array;
+  const plate: LabelPlateMeshData = {
+    ...{ vertices, normals: vertices, triangleCount: 12, widthMm: 36 },
+    indices: Uint32Array.from({ length: 36 }, (_, i) => i),
+    ...{ seatX: 0, seatY: -50, seatZ: 12, slideY: -1 },
+    ...over,
+  };
+  const seat = seatedPose(plate, 0);
+  const drawn = new Mesh(slab);
+  drawn.userData = seatedPlate(plate);
+  drawn.position.set(...seat.position);
+  drawn.rotation.x = (seat.pitchDeg * Math.PI) / 180;
+  model.add(drawn);
+  useDesignerStore.setState((s) => {
+    const mesh = { ...s.generation.mesh, labelPlates: { plates: [plate], omittedCount: 0 } };
+    return { generation: { ...s.generation, mesh: mesh as GenerationResult } };
+  });
+}
+
+describe('a label plate', () => {
+  const SLOTS = { ...DEFAULT_WALL_LABEL_SLOTS, enabled: true };
+  it('stands for the slot, the tab or the cutout that it sits in', () => {
+    build({ ...DEFAULT_BIN_PARAMS, height: 6, wallLabelSlots: SLOTS });
+    addPlate({ standing: true, slideZ: 1 });
+    show();
+    click(MIDDLE);
+    expect(ui().selectedPartKey).toBe('labelSlot');
+  });
+
+  it('is lit up with it, unless it is not on screen', () => {
+    build({ ...DEFAULT_BIN_PARAMS, height: 6, wallLabelSlots: SLOTS });
+    addPlate({ standing: true, slideZ: 1 });
+    const lit = () => renderHook(() => usePickableBin()).result.current?.plates.length;
+    expect(lit()).toBe(1);
+    act(() => useDesignerStore.getState().setShowLabelPlates(false));
+    expect(lit()).toBe(0);
+  });
 });
 
 describe('pointing at a part', () => {
@@ -267,6 +317,30 @@ describe('a new grid of compartments', () => {
     expect(ui().selectedPartKey).toBeNull();
   });
 
+  it('offers no compartment or divider of the old one while the new one is on its way', () => {
+    // From above, onto the floor.
+    const above = new PerspectiveCamera(50, 800 / 600, 0.1, 2000);
+    above.position.set(0, 0, 300);
+    above.updateMatrixWorld(true);
+    scene.camera = above;
+    const before = grid(1, 1, [0]);
+    const toFloor = (v: Float32Array) => v.map((n, i) => (i % 3 === 2 && n > 0 ? 7 : n));
+    build(before, undefined, toFloor);
+    show();
+    pointer('pointermove', MIDDLE);
+    expect(ui().hoveredPartKey).toBe('inside');
+
+    act(() => build(grid(3, 1, [0, 1, 2]), undefined, toFloor));
+    pointer('pointermove', MIDDLE);
+    expect(ui().hoveredPartKey).toBe('compartment:1');
+    act(() => useDesignerStore.setState({ params: grid(3, 1, [0, 0, 1]) }));
+    click(MIDDLE);
+    expect([ui().hoveredPartKey, ui().selectedPartKey]).toEqual([null, null]);
+    act(() => build(grid(3, 1, [0, 0, 1]), undefined, toFloor));
+    click(MIDDLE);
+    expect(ui().selectedPartKey).toBe('compartment:0');
+  });
+
   it('keeps a wall, and a compartment through an edit that leaves the grid alone', () => {
     build(grid(2, 1, [0, 1]));
     show();
@@ -318,6 +392,25 @@ it('waits for the build that is running when a tool gives the pointer back', () 
   expect(result.current).toBeNull();
   act(() => build(useDesignerStore.getState().params));
   expect(result.current).not.toBeNull();
+});
+
+it('has no label slots where the nozzle leaves no room for them', () => {
+  const params: BinParams = {
+    ...DEFAULT_BIN_PARAMS,
+    gridUnitMm: 38.4,
+    wallLabelSlots: { ...DEFAULT_WALL_LABEL_SLOTS, enabled: true },
+  };
+  const slots = () => {
+    act(() => build(params));
+    const { result, unmount } = renderHook(() => usePickableBin());
+    const found = result.current?.parts.some(({ kind }) => kind === 'labelSlot');
+    unmount();
+    return found;
+  };
+  expect(slots()).toBe(true);
+  const { settings, updateSetting } = useSettingsStore.getState();
+  act(() => updateSetting('printSettings', { ...settings.printSettings, nozzleSizeMm: 0.8 }));
+  expect(slots()).toBe(false);
 });
 
 it('keeps the parts of the design that the mesh on screen was built from', () => {

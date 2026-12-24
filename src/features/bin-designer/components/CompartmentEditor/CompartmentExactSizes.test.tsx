@@ -1,11 +1,13 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { resetAllStores } from '@/test/testUtils';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useToastStore } from '@/core/store/toast';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { compartmentSizeTable } from '@/features/bin-designer/utils/compartmentSizePlan';
 import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
+import { EXACT_SIZES_TARGET } from '@/features/bin-designer/search/controlAvailability';
+import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { CompartmentExactSizes } from './CompartmentExactSizes';
 
 const grid = (
@@ -185,6 +187,27 @@ describe('CompartmentExactSizes', () => {
     open({ compartments: grid(2, 2, { cells: [0, 0, 1, 2] }) });
     expect(screen.getByText(/^Merged or tilted compartments/)).toBeInTheDocument();
     expect(screen.queryByRole('spinbutton')).toBeNull();
+  });
+
+  it('is jumped to with the keyboard on the first size that can be typed', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const show = (compartments: CompartmentConfig) => {
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 5, compartments } });
+      return render(<CompartmentExactSizes />);
+    };
+    const jump = () =>
+      act(() => {
+        void jumpToHelpTarget({ surface: 'binDesigner', controlId: EXACT_SIZES_TARGET });
+      });
+    const { unmount } = show(grid(3));
+    jump();
+    await waitFor(() => expect(column(1)).toHaveFocus());
+    unmount();
+    show(grid(2, 2, { cells: [0, 0, 1, 2] }));
+    jump();
+    await waitFor(() =>
+      expect(document.activeElement).toHaveTextContent(/^Merged or tilted compartments/)
+    );
   });
 
   it('shows nothing where the bin has no fixed dividers', () => {
