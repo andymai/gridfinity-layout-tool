@@ -19,6 +19,22 @@ it('has a button for each thing that can be done', () => {
   expect([onEdit, onAsk, onRemove].map(({ mock }) => mock.calls.length)).toEqual([1, 1, 1]);
 });
 
+it('stays off a panel at the right of the view', () => {
+  const size = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+  const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+  render(
+    <>
+      <PartBar handle={handle} label="Scoop" />
+      <div data-at-right="" data-testid="panel" />
+    </>
+  );
+  screen.getByTestId('panel').getBoundingClientRect = () => new DOMRect(750, 48, 240, 236);
+  act(() => handle.current?.moveTo({ left: 700, right: 900, top: 200, bottom: 300 }));
+  expect(screen.getByRole('toolbar').style.transform).toBe('translate(742px, 188px)');
+  size.mockRestore();
+  height.mockRestore();
+});
+
 it('stays off the view cube, which is not part of the page', () => {
   const size = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
   const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
