@@ -2175,6 +2175,7 @@
   "binDesigner.preview.generationFailed": "生成に失敗しました",
   "binDesigner.preview.generationHelpText": "メッシュ生成でエラーが発生しました。パラメーターを調整するか再試行してください。",
   "binDesigner.preview.generationHelpTextWithError": "{error}。パラメーターを調整するか再試行してください。",
+  "binDesigner.preview.lastGoodShown": "最後に生成できたビンを表示しています。変更内容は設定に残っています。",
   "binDesigner.preview.initializingEngine": "エンジンを初期化中...",
   "binDesigner.preview.knifeRestApart": "分離",
   "binDesigner.preview.knifeRestMated": "合体",

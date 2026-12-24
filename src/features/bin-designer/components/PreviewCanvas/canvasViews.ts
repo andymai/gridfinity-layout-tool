@@ -24,6 +24,8 @@ export interface CameraPose {
 
 export interface CanvasView {
   readonly pose: CameraPose | null;
+  /** The middle of the canvas's own design. */
+  readonly center: readonly [number, number, number];
   /** The eye distance that frames the canvas's own design. */
   readonly framedDistance: number;
   readonly projection: Projection;
@@ -37,6 +39,16 @@ export interface CanvasView {
   readonly feetOffsetMm: number;
   readonly restOffsetMm: number;
   readonly cutView: CutViewState;
+}
+
+type Point = CanvasView['center'];
+
+/**
+ * A pose from a design around `was`, for one around `center`. As after an edit,
+ * the eye stays, and so does a pan while the middle does not move.
+ */
+export function poseAbout(center: Point, was: Point, pose: CameraPose): CameraPose {
+  return center.every((mm, axis) => mm === was[axis]) ? pose : { ...pose, target: center };
 }
 
 export interface CanvasViewCommands {

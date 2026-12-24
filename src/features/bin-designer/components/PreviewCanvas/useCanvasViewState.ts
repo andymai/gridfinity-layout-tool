@@ -30,7 +30,7 @@ import type { CameraDirection, CameraPreset, CameraView } from '@/shared/utils/c
 import type { Projection } from '../preview';
 import { LID_OFFSET_DEFAULT } from '../preview';
 import {
-  canvasView,
+  visibleCanvasView,
   registerCanvasView,
   type CanvasRole,
   type CanvasView,
@@ -80,8 +80,10 @@ export function useCanvasViewState({
   landing,
 }: CanvasViewStateArgs) {
   const [initialView] = useState<CanvasView | null>(() =>
-    role === 'preview' ? (canvasView('live')?.read() ?? null) : null
+    role === 'preview' ? (visibleCanvasView()?.read() ?? null) : null
   );
+  /** Where a scene opens that mounts now. */
+  const [openingView, setOpeningView] = useState(initialView);
   const [wireframe, setWireframe] = useState(initialView?.wireframe ?? false);
   const [xray, setXray] = useState(initialView?.xray ?? false);
   const [supportsShown, setSupportsShown] = useState(initialView?.supportsShown ?? false);
@@ -247,6 +249,7 @@ export function useCanvasViewState({
     restOffsetMm,
     cutView,
     framedDistance,
+    openingView,
   });
   useEffect(() => {
     latestRef.current = {
@@ -261,6 +264,7 @@ export function useCanvasViewState({
       restOffsetMm,
       cutView,
       framedDistance,
+      openingView,
     };
   });
 
@@ -296,11 +300,13 @@ export function useCanvasViewState({
   useEffect(() => {
     return registerCanvasView(role, {
       read: () => {
+        const { openingView: opening, ...latest } = latestRef.current;
         const controls = controlsRef.current;
-        return {
-          ...latestRef.current,
-          pose: controls ? readCameraPose(controls, viewportHeight(controls)) : null,
-        };
+        const shown = { ...latest, center: framingTargetRef.current };
+        if (controls) return { ...shown, pose: readCameraPose(controls, viewportHeight(controls)) };
+        if (!opening) return { ...shown, pose: null };
+        const { pose, center, framedDistance: framed } = opening;
+        return { ...shown, pose, center, framedDistance: framed };
       },
       write: (view) => {
         setProjection(view.projection);
@@ -314,7 +320,11 @@ export function useCanvasViewState({
         setRestOffsetMm(view.restOffsetMm);
         setCutView(view.cutView);
         const controls = controlsRef.current;
-        if (!view.pose || !controls) return;
+        if (!view.pose) return;
+        if (!controls) {
+          setOpeningView(view);
+          return;
+        }
         // A view framed for a design of another size keeps its direction and
         // its zoom relative to that design, so this design is framed the same way.
         const own = latestRef.current.framedDistance;
@@ -341,7 +351,8 @@ export function useCanvasViewState({
   }, [role, controlsRef, framingTargetRef, invalidateRef, setCutView, stopFramingRef]);
 
   return {
-    initialView,
+    openingView,
+    setOpeningView,
     wireframe,
     xray,
     supportsShown,

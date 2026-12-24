@@ -7389,6 +7389,8 @@ const en: Record<string, string> = {
   'binDesigner.preview.generationHelpText':
     'Mesh generation encountered an error. Try adjusting parameters or retry.',
   'binDesigner.preview.generationHelpTextWithError': '{error}. Try adjusting parameters or retry.',
+  'binDesigner.preview.lastGoodShown':
+    'You see the last bin that worked. Your change is still in the settings.',
 
   // Compartment editor status hints
   'binDesigner.compartmentEditor.releaseToMerge': 'Release to merge {count} cells',

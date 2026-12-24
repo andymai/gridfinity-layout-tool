@@ -2216,6 +2216,7 @@
   "binDesigner.preview.generationFailed": "Generering misslyckades",
   "binDesigner.preview.generationHelpText": "Ett fel uppstod vid mesh-generering. Justera parametrar eller försök igen.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. Justera parametrar eller försök igen.",
+  "binDesigner.preview.lastGoodShown": "Du ser det senaste facket som fungerade. Din ändring finns kvar i inställningarna.",
   "binDesigner.preview.initializingEngine": "Initierar motor...",
   "binDesigner.preview.knifeRestApart": "Isär",
   "binDesigner.preview.knifeRestMated": "Ihop",

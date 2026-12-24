@@ -27,6 +27,7 @@ import {
   restoreHistoryEntry,
   getPendingMeshCache,
   setPendingMeshCache,
+  keepGoodBuild,
   snapshotBodyTypeMemory,
 } from '../helpers';
 import { createCachedMesh } from '../meshCacheManager';
@@ -183,6 +184,7 @@ export function createHistorySlice(set: Set, get: Get) {
     setBuiltEpoch: (epoch: number) => {
       set((state) => {
         state.generation.builtEpoch = epoch;
+        keepGoodBuild(state);
       });
     },
 

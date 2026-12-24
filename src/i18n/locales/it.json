@@ -2216,6 +2216,7 @@
   "binDesigner.preview.generationFailed": "Generazione non riuscita",
   "binDesigner.preview.generationHelpText": "La generazione della mesh ha riscontrato un errore. Prova a modificare i parametri o riprova.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. Prova a modificare i parametri o riprova.",
+  "binDesigner.preview.lastGoodShown": "Vedi l'ultimo bin che ha funzionato. La tua modifica è ancora nelle impostazioni.",
   "binDesigner.preview.initializingEngine": "Inizializzazione del motore...",
   "binDesigner.preview.knifeRestApart": "Separati",
   "binDesigner.preview.knifeRestMated": "Uniti",

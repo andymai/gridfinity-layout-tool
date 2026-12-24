@@ -2298,6 +2298,7 @@
   "binDesigner.preview.generationFailed": "Generowanie nieudane",
   "binDesigner.preview.generationHelpText": "Generowanie siatki napotkało błąd. Spróbuj zmienić parametry lub ponów.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. Spróbuj zmienić parametry lub ponów.",
+  "binDesigner.preview.lastGoodShown": "Widzisz ostatni bin, który działał. Twoja zmiana nadal jest w ustawieniach.",
   "binDesigner.preview.initializingEngine": "Inicjowanie silnika...",
   "binDesigner.preview.knifeRestApart": "Rozdzielone",
   "binDesigner.preview.knifeRestMated": "Złączone",

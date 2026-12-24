@@ -2216,6 +2216,7 @@
   "binDesigner.preview.generationFailed": "Falha na geração",
   "binDesigner.preview.generationHelpText": "A geração da malha encontrou um erro. Tente ajustar parâmetros ou tente novamente.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. Tente ajustar parâmetros ou tente novamente.",
+  "binDesigner.preview.lastGoodShown": "Você vê o último bin que funcionou. Sua alteração continua nas configurações.",
   "binDesigner.preview.initializingEngine": "Inicializando motor...",
   "binDesigner.preview.knifeRestApart": "Separados",
   "binDesigner.preview.knifeRestMated": "Juntos",

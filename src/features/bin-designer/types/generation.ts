@@ -83,6 +83,14 @@ export interface GenerationResult {
 }
 
 /** Generation state tracked in the store */
+/** A bin with the model that was built of it. */
+export interface GoodBuild {
+  readonly params: BinParams;
+  readonly mesh: GenerationResult;
+  /** The `designSession` it belongs to. */
+  readonly session: number;
+}
+
 export interface GenerationState {
   readonly status: GenerationStatus;
   readonly mesh: GenerationResult | null;
@@ -103,6 +111,8 @@ export interface GenerationState {
   readonly builtEpoch: number;
   /** Counts the meshes that undo and redo brought back in place of a build. */
   readonly meshRestores: number;
+  /** The last bin that built, to keep in sight when a later one fails. */
+  readonly lastGood: GoodBuild | null;
   /**
    * Rolling buffer of recent generation timing snapshots (most recent
    * last, capped at PERF_HISTORY_LIMIT). Powers the dev PerfOverlay.

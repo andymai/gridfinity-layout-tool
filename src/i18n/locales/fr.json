@@ -2216,6 +2216,7 @@
   "binDesigner.preview.generationFailed": "Échec de la génération",
   "binDesigner.preview.generationHelpText": "Une erreur est survenue lors de la génération du maillage. Ajustez les paramètres ou réessayez.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. Ajustez les paramètres ou réessayez.",
+  "binDesigner.preview.lastGoodShown": "Vous voyez le dernier bin qui a fonctionné. Votre modification est toujours dans les réglages.",
   "binDesigner.preview.initializingEngine": "Initialisation du moteur...",
   "binDesigner.preview.knifeRestApart": "Séparés",
   "binDesigner.preview.knifeRestMated": "Assemblés",

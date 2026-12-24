@@ -184,9 +184,11 @@ Does the message say <Ui k="webgl.fallback.lostTitle" />? Then your browser rese
 
 ### The preview says the model failed
 
+The preview keeps the last bin that worked on screen, and your change stays in the settings. A design that has had no working model since you opened it shows only the message.
+
 Click <Ui k="binDesigner.findCause.start" />. The designer builds the bin again with one feature off at a time, and names the first feature or pocket that breaks the model. Click <Ui k="binDesigner.findCause.turnOff" /> to turn that feature off, or <Ui k="binDesigner.findCause.hidePocket" /> to hide that pocket. One Undo turns it on again. When no one feature or pocket fixes the model alone, the message tells you so. In a variant, open the parent design to make the change. Each change that you make stops the check.
 
-You can also click <Ui k="binDesigner.revertToWorking" /> to undo your last change, or click <Ui k="binDesigner.retry" />. Then change one value at a time, to find the one that breaks the model. <Ui k="common.export" /> stays gray until the preview has a model.
+You can also click <Ui k="binDesigner.revertToWorking" /> to undo your last change, or click <Ui k="binDesigner.retry" />. Then change one value at a time, to find the one that breaks the model. <Ui k="common.export" /> stays gray until your settings make a model again.
 
 ### The export stops with an error
 

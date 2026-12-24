@@ -21,6 +21,7 @@ import {
   useDisplayedDesigner,
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
+import { useDesignPreview } from '@/features/bin-designer/store/designPreview';
 import { useSettingsStore } from '@/core/store/settings';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
@@ -109,7 +110,7 @@ import { useSceneHighlight, useSceneWarning } from '../../hooks/useSceneHighligh
 import { useSupportAreas } from '../../hooks/useSupportAreas';
 import { PreviewContextSync } from './PreviewContextSync';
 import { useCanvasViewState } from './useCanvasViewState';
-import { isCanvasOnTop, visibleCanvasView } from './canvasViews';
+import { isCanvasOnTop, poseAbout, visibleCanvasView } from './canvasViews';
 import type { CanvasRole, CanvasViewCommands } from './canvasViews';
 import { PreviewBottom } from '@/shared/components/preview/bars/PreviewBottom';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
@@ -142,6 +143,7 @@ import {
 } from '@/shared/webgl';
 import { WorkshopCanvas } from '../Workshop/WorkshopCanvas';
 import { ColorToolOverlay } from './ColorToolOverlay';
+import { LastGoodBin } from './LastGoodBin';
 import { DesignerToolBar } from './DesignerToolBar';
 import { DesignerViewBar } from './DesignerViewBar';
 import { MeasureOverlay } from './MeasureOverlay';
@@ -174,6 +176,11 @@ interface PreviewCanvasProps {
    * SpaceMouse, and no preserved drawing buffer.
    */
   readonly canvasRole?: CanvasRole;
+  /**
+   * Turn the view that is taken over about the middle of this bin, as after an
+   * edit. A proposed design leaves it where it was, to compare the two.
+   */
+  readonly centersView?: boolean;
 }
 
 /** The split pieces the live design needs; a preview builds its own. */
@@ -239,6 +246,7 @@ export function PreviewCanvas(props: PreviewCanvasProps = {}) {
 function BinPreviewCanvas({
   hideChrome = false,
   canvasRole: role = 'live',
+  centersView = false,
 }: PreviewCanvasProps = {}) {
   const t = useTranslation();
   const { readoutValue, symbol } = useMeasureUnit();
@@ -364,7 +372,8 @@ function BinPreviewCanvas({
     shownBox,
   });
   const {
-    initialView,
+    openingView,
+    setOpeningView,
     wireframe,
     xray,
     projection,
@@ -396,12 +405,25 @@ function BinPreviewCanvas({
     turnEvents,
     leaveView,
   } = view;
+  const lastGood = useDisplayedDesigner((s) => {
+    const { lastGood: build } = s.generation;
+    const isHere = build?.session === s.designSession && s.itemKind === 'bin';
+    return !isPreview && !hasMesh && isHere && s.wasmStatus === 'ready' ? build : null;
+  });
+  // Another design opens as a new page does.
+  if (openingView && !isPreview && !hasMesh && !lastGood) setOpeningView(null);
   const cameraInitialView = useMemo(
     () =>
-      initialView?.pose
-        ? { pose: initialView.pose, framedDistance: initialView.framedDistance }
+      openingView?.pose
+        ? {
+            pose:
+              centersView || !isPreview
+                ? poseAbout(framingTarget, openingView.center, openingView.pose)
+                : openingView.pose,
+            framedDistance: openingView.framedDistance,
+          }
         : undefined,
-    [initialView]
+    [openingView, centersView, isPreview, framingTarget]
   );
   const ownViewCommands = useMemo<CanvasViewCommands>(
     () => ({
@@ -616,6 +638,7 @@ function BinPreviewCanvas({
   // A Manifold pre-draft can land while the exact worker's WASM is still
   // loading (cold start) — show it rather than the skeleton; the overlay below
   // keeps signalling that the exact geometry is still on its way.
+  const proposalShown = useDesignPreview((session) => !!session?.generation.mesh);
   const showSkeleton =
     !hasMesh ||
     wasmStatus === 'error' ||
@@ -687,6 +710,14 @@ function BinPreviewCanvas({
             onRevert={handleRevert}
             canRevert={canRevert}
             findCause={isBinKind ? <FindCause /> : undefined}
+            backdrop={
+              lastGood &&
+              !proposalShown && (
+                <LastGoodBin build={lastGood}>
+                  <BinPreviewCanvas canvasRole="preview" centersView hideChrome />
+                </LastGoodBin>
+              )
+            }
           />
         )
       ) : (

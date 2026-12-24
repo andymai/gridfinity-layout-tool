@@ -288,6 +288,16 @@ export function planCutoutArrayWrite(
   };
 }
 
+export function keepGoodBuild(state: Draft<DesignerState>): void {
+  const { mesh, status } = state.generation;
+  if (state.itemKind !== 'bin' || status !== 'complete' || !mesh?.vertices?.length) return;
+  state.generation.lastGood = {
+    params: isDraft(state.params) ? current(state.params) : state.params,
+    mesh: isDraft(mesh) ? current(mesh) : mesh,
+    session: state.designSession,
+  };
+}
+
 export function restoreHistoryEntry(state: Draft<DesignerState>, entry: HistoryEntry): void {
   state.params = entry.params;
   state.ui.bodyTypeMemory = castDraft(entry.bodyTypeMemory ?? null);
@@ -319,6 +329,7 @@ export function restoreHistoryEntry(state: Draft<DesignerState>, entry: HistoryE
     state.generation.status = 'complete';
     state.generation.isDraft = false;
     pendingMeshCache = entry.mesh;
+    keepGoodBuild(state);
     // epoch unchanged -- no regeneration needed
     state.generation.builtEpoch = state.generation.epoch;
     state.generation.meshRestores += 1;

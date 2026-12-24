@@ -2175,6 +2175,7 @@
   "binDesigner.preview.generationFailed": "생성에 실패했습니다",
   "binDesigner.preview.generationHelpText": "메시 생성 중 오류가 발생했습니다. 매개변수를 조정하거나 다시 시도하세요.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. 매개변수를 조정하거나 다시 시도하세요.",
+  "binDesigner.preview.lastGoodShown": "마지막으로 생성된 수납통을 표시합니다. 변경 내용은 설정에 그대로 있습니다.",
   "binDesigner.preview.initializingEngine": "엔진 초기화 중...",
   "binDesigner.preview.knifeRestApart": "분리됨",
   "binDesigner.preview.knifeRestMated": "결합됨",

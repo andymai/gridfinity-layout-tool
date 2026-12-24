@@ -278,6 +278,7 @@ export const DEFAULT_GENERATION_STATE: GenerationState = {
   epoch: 0,
   builtEpoch: -1,
   meshRestores: 0,
+  lastGood: null,
   perfHistory: [],
 } as const;
 
