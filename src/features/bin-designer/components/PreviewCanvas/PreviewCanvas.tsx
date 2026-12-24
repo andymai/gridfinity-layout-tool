@@ -939,13 +939,15 @@ function BinPreviewCanvas({
                 offersSizes={!isPreview && isBinKind && !showSplitPieces}
               />
             )}
-            {barsShown && !(isMobile && cutPanelShown) && (
+            {barsShown && (
               <PreviewBottom
+                taken={isMobile && cutPanelShown}
                 status={showOverlay && <GeneratingIndicator docked />}
                 notice={
                   !isPreview &&
                   !partSelected &&
-                  !toolInUse && <TouchHint docked turned={activePreset === null} />
+                  !toolInUse &&
+                  !cutPanelShown && <TouchHint docked turned={activePreset === null} />
                 }
                 tools={
                   !isPreview &&

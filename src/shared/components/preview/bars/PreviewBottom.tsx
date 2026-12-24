@@ -9,13 +9,29 @@ interface PreviewBottomProps {
   readonly tools?: ReactNode;
   /** Goes under the view cube. */
   readonly corner?: ReactNode;
+  /** A panel has the bottom, so what there is to read goes under the bar at the top. */
+  readonly taken?: boolean;
 }
 
 /**
  * The bottom of a 3D preview. The tools are in the middle, or left of the corner
  * where there is no room beside it. In a narrow one the status is over them.
  */
-export function PreviewBottom({ status, notice, tools, corner }: PreviewBottomProps) {
+export function PreviewBottom({
+  status,
+  notice,
+  tools,
+  corner,
+  taken = false,
+}: PreviewBottomProps) {
+  if (taken) {
+    return (
+      <div className="pointer-events-none absolute inset-x-2 top-17 z-20 flex flex-col items-start gap-2">
+        {status}
+        {notice}
+      </div>
+    );
+  }
   return (
     <div
       {...{ [BAR_ROOM]: '' }}
