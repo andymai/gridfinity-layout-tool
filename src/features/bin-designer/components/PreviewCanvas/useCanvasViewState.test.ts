@@ -40,7 +40,8 @@ function renderView(
   framedDistance: number,
   controls: OrbitControlsType | null,
   /** Where a move ends. Without it, each one is over at once. */
-  endsAt: Vector3 | null = null
+  endsAt: Vector3 | null = null,
+  { middle = MIDDLE, compares = true } = {}
 ) {
   const moveToView = vi.fn();
   const heading = (): CameraDirection | null => {
@@ -65,8 +66,9 @@ function renderView(
         zoomToFit,
         heading,
         landing,
+        compares: role === 'preview' && compares,
       }),
-    { initialProps: { framingTarget: MIDDLE } }
+    { initialProps: { framingTarget: middle } }
   );
   return { ...view, moveToView, zoomToFit, stopFraming };
 }
@@ -191,6 +193,20 @@ describe('canvas view handoff', () => {
     const opened = { framedDistance: 250, pose: { position: [30, -40, 60] } };
     expect(next.result.current.openingView).toMatchObject(opened);
     expect(canvasView('preview')?.read(), 'before its own scene is up').toMatchObject(opened);
+  });
+
+  it('hands back a view that is about the design it was taken from', () => {
+    const live = renderView('live', 100, null);
+    const controls = controlsFor(new PerspectiveCamera());
+    const lastGood = renderView('preview', 100, controls, null, { compares: false });
+    const higher: CameraDirection = [0, 0, 35];
+    const proposal = renderView('preview', 100, controls, null, { middle: higher });
+    unmounts.push(live.unmount, lastGood.unmount, proposal.unmount);
+    expect(canvasView('preview')?.read().center).toEqual(MIDDLE);
+
+    const edited = renderView('preview', 100, controls, null, { middle: higher, compares: false });
+    unmounts.push(edited.unmount);
+    expect(canvasView('preview')?.read().center).toEqual(higher);
   });
 
   it('opens with the view of the preview that it takes over from', () => {

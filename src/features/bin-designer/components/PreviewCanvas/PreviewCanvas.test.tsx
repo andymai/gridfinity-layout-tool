@@ -658,6 +658,7 @@ describe('PreviewCanvas', () => {
         failAfter(good);
         expect(screen.getByText('Generation failed')).toBeInTheDocument();
         expect(screen.getByRole('img', { name: /3×2/ })).toBeInTheDocument();
+        expect(screen.getAllByTestId('spacemouse')).toHaveLength(1);
       });
 
       it.each<[string, GoodBuild | null, Partial<DesignerState>]>([

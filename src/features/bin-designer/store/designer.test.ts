@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
 import { designId } from '@/core/types';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
-import type { SavedDesign } from '../types';
+import type { GenerationResult, SavedDesign } from '../types';
 import {
   DEFAULT_BIN_PARAMS,
   DESIGNER_CONSTRAINTS,
@@ -444,7 +444,7 @@ describe('useDesignerStore', () => {
         edgeVertices: new Float32Array(0),
         error: null,
       });
-      const finish = (result: typeof FAILED | ReturnType<typeof meshOf>): void => {
+      const finish = (result: GenerationResult): void => {
         useDesignerStore.getState().setGenerationResult(result);
         useDesignerStore.getState().setBuiltEpoch(useDesignerStore.getState().generation.epoch);
       };
@@ -493,8 +493,29 @@ describe('useDesignerStore', () => {
         expect(lastGood()).toBeNull();
       });
 
+      it('goes with the settings of its own build in the middle of a drag', () => {
+        const { params, setParam, setBuiltEpoch } = useDesignerStore.getState();
+        useDesignerStore.getState().startTransaction();
+        setParam('width', 4);
+        const built = useDesignerStore.getState().params;
+        setParam('width', 5);
+        useDesignerStore.getState().setGenerationResult(meshOf(8));
+        setBuiltEpoch(useDesignerStore.getState().generation.epoch, built);
+        useDesignerStore.getState().commitTransaction();
+        expect(params.width).not.toBe(4);
+        expect(lastGood()?.params.width).toBe(4);
+      });
+
+      it('is no bin with a pocket that waits for its file', () => {
+        const whole = meshOf(1);
+        finish(whole);
+        finish({ ...meshOf(2), pendingCutouts: ['cutout-1'] });
+        expect(lastGood()?.mesh).toBe(whole);
+      });
+
       it('is never another kind of item', () => {
         useDesignerStore.setState({ itemKind: 'importedMesh' });
+        onTestFinished(() => useDesignerStore.setState({ itemKind: 'bin' }));
         finish(meshOf(6));
         expect(lastGood()).toBeNull();
       });
