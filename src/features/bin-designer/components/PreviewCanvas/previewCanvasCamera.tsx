@@ -12,7 +12,11 @@ import { useThree, useFrame } from '@react-three/fiber';
 import { Vector3, Spherical, OrthographicCamera } from 'three';
 import type { Camera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
-import { distanceToOrthoZoom, orthoZoomToDistance } from '@/shared/utils/cameraProjection';
+import {
+  distanceToOrthoZoom,
+  orthoZoomTo,
+  orthoZoomToDistance,
+} from '@/shared/utils/cameraProjection';
 import { CAMERA_PRESETS, sphereFramingDistance, viewDirection } from '@/shared/utils/cameraPresets';
 import type { CameraView } from '@/shared/utils/cameraPresets';
 import { easeOutCubic } from '@/shared/utils/easing';
@@ -148,8 +152,7 @@ export function CameraController({
     duration: number;
   } | null>(null);
   const zoomAnimRef = useRef<{
-    startZoom: number;
-    targetZoom: number;
+    zoomTo: (progress: number) => void;
     startTime: number;
     duration: number;
   } | null>(null);
@@ -239,8 +242,7 @@ export function CameraController({
       if (camera instanceof OrthographicCamera && size.height > 0) {
         // Significant size change in ortho: animate zoom toward new ideal
         zoomAnimRef.current = {
-          startZoom: camera.zoom,
-          targetZoom: distanceToOrthoZoom(idealDistance, fov, size.height),
+          zoomTo: orthoZoomTo(camera, distanceToOrthoZoom(idealDistance, fov, size.height)),
           startTime: performance.now(),
           duration: AUTO_FRAME_DURATION,
         };
@@ -303,12 +305,12 @@ export function CameraController({
     }
 
     const zoomAnim = zoomAnimRef.current;
-    if (zoomAnim && camera instanceof OrthographicCamera) {
+    if (zoomAnim) {
       const elapsed = performance.now() - zoomAnim.startTime;
       const progress = Math.min(elapsed / zoomAnim.duration, 1);
       const eased = easeOutCubic(progress);
 
-      setOrthoZoom(camera, zoomAnim.startZoom + (zoomAnim.targetZoom - zoomAnim.startZoom) * eased);
+      zoomAnim.zoomTo(eased);
       invalidate();
 
       if (progress >= 1) {

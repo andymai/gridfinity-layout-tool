@@ -5,7 +5,7 @@ import { PerspectiveCamera, OrthographicCamera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import type { RefObject } from 'react';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
+import { distanceToOrthoZoom, orthoZoomTo } from '@/shared/utils/cameraProjection';
 import {
   CAMERA_FOV,
   calculateIdealDistance,
@@ -22,6 +22,8 @@ function setCameraFar(camera: THREE.Camera, far: number): void {
   camera.far = far;
   camera.updateProjectionMatrix();
 }
+
+const REFIT_DURATION = 300;
 
 /** Outside-of-hook helper to keep the react-hooks immutability rule satisfied. */
 function setOrthoZoom(ortho: OrthographicCamera, zoom: number): void {
@@ -121,17 +123,13 @@ export function CameraController({
     invalidate();
   }, [camera, idealDistance, invalidate, get]);
 
-  const animRef = useRef<{
-    startPos: THREE.Vector3;
-    targetPos: THREE.Vector3;
+  /** A move that frames the plate again from the same angle, about a target that ends on its middle. */
+  const refitRef = useRef<{
+    startTarget: THREE.Vector3;
+    startEye: THREE.Vector3;
+    endEye: THREE.Vector3;
+    zoomTo: ((progress: number) => void) | null;
     startTime: number;
-    duration: number;
-  } | null>(null);
-  const zoomAnimRef = useRef<{
-    startZoom: number;
-    targetZoom: number;
-    startTime: number;
-    duration: number;
   } | null>(null);
   const prevDistanceRef = useRef<number | null>(null);
 
@@ -163,26 +161,18 @@ export function CameraController({
     const distanceChange = Math.abs(idealDistance - prevDistance) / prevDistance;
 
     if (distanceChange > 0.1) {
-      if (camera instanceof OrthographicCamera && size.height > 0) {
-        zoomAnimRef.current = {
-          startZoom: camera.zoom,
-          targetZoom: distanceToOrthoZoom(idealDistance, CAMERA_FOV, size.height),
-          startTime: performance.now(),
-          duration: 300,
-        };
-      } else {
-        controlsRef.current?.target.copy(binCenter);
-        const currentPos = camera.position.clone();
-        const currentDir = currentPos.clone().sub(binCenter).normalize();
-        const targetPos = currentDir.multiplyScalar(idealDistance).add(binCenter);
-
-        animRef.current = {
-          startPos: currentPos,
-          targetPos,
-          startTime: performance.now(),
-          duration: 300,
-        };
-      }
+      const startTarget = controlsRef.current?.target.clone() ?? binCenter.clone();
+      const startEye = camera.position.clone().sub(startTarget);
+      const parallel = camera instanceof OrthographicCamera && size.height > 0 ? camera : null;
+      refitRef.current = {
+        startTarget,
+        startEye,
+        endEye: parallel ? startEye : startEye.clone().setLength(idealDistance),
+        zoomTo:
+          parallel &&
+          orthoZoomTo(parallel, distanceToOrthoZoom(idealDistance, CAMERA_FOV, size.height)),
+        startTime: performance.now(),
+      };
     }
 
     prevDistanceRef.current = idealDistance;
@@ -197,36 +187,17 @@ export function CameraController({
   }, [binCenter, controlsRef]);
 
   useFrame(() => {
-    const anim = animRef.current;
-    if (anim) {
-      const elapsed = performance.now() - anim.startTime;
-      const progress = Math.min(elapsed / anim.duration, 1);
-      const eased = easeOutCubic(progress);
-
-      camera.position.lerpVectors(anim.startPos, anim.targetPos, eased);
-      camera.lookAt(binCenter);
-      invalidate();
-
-      if (progress >= 1) {
-        animRef.current = null;
-        controlsRef.current?.update();
-      }
-    }
-
-    const zoomAnim = zoomAnimRef.current;
-    if (zoomAnim && camera instanceof OrthographicCamera) {
-      const elapsed = performance.now() - zoomAnim.startTime;
-      const progress = Math.min(elapsed / zoomAnim.duration, 1);
-      const eased = easeOutCubic(progress);
-
-      setOrthoZoom(camera, zoomAnim.startZoom + (zoomAnim.targetZoom - zoomAnim.startZoom) * eased);
-      invalidate();
-
-      if (progress >= 1) {
-        zoomAnimRef.current = null;
-        controlsRef.current?.update();
-      }
-    }
+    const refit = refitRef.current;
+    if (!refit) return;
+    const progress = Math.min((performance.now() - refit.startTime) / REFIT_DURATION, 1);
+    const eased = easeOutCubic(progress);
+    const target = refit.startTarget.clone().lerp(binCenter, eased);
+    camera.position.lerpVectors(refit.startEye, refit.endEye, eased).add(target);
+    refit.zoomTo?.(eased);
+    controlsRef.current?.target.copy(target);
+    controlsRef.current?.update();
+    invalidate();
+    if (progress >= 1) refitRef.current = null;
   });
 
   return null;

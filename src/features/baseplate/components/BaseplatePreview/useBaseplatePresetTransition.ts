@@ -1,11 +1,10 @@
 import { useRef, useEffect, useCallback } from 'react';
 import type { RefObject } from 'react';
-import type { OrthographicCamera } from 'three';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import type { CameraDirection, CameraView } from '@/shared/utils/cameraPresets';
 import { viewDirection } from '@/shared/utils/cameraPresets';
-import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
+import { distanceToOrthoZoom, orthoZoomTo } from '@/shared/utils/cameraProjection';
 import { easeOutCubic } from '@/shared/utils/easing';
 import { CAMERA_FOV, TRANSITION_DURATION } from './cameraUtils';
 
@@ -16,11 +15,6 @@ export interface CameraFrame {
 }
 
 export type MoveCamera = (view: CameraView, frame?: CameraFrame) => void;
-
-function setZoom(camera: OrthographicCamera, zoom: number): void {
-  camera.zoom = zoom;
-  camera.updateProjectionMatrix();
-}
 
 /**
  * Turns the camera to a view along an arc, not through the plate. It ends at
@@ -51,11 +45,10 @@ export function useBaseplatePresetTransition(
       const end = new THREE.Spherical().setFromVector3(
         new THREE.Vector3(...viewDirection(view)).normalize().multiplyScalar(distance)
       );
-      const ortho = camera instanceof THREE.OrthographicCamera ? camera : null;
-      const startZoom = ortho?.zoom ?? 1;
-      const endZoom = viewport?.clientHeight
-        ? distanceToOrthoZoom(distance, CAMERA_FOV, viewport.clientHeight)
-        : startZoom;
+      const zoomTo =
+        camera instanceof THREE.OrthographicCamera && viewport?.clientHeight
+          ? orthoZoomTo(camera, distanceToOrthoZoom(distance, CAMERA_FOV, viewport.clientHeight))
+          : null;
 
       const startTime = performance.now();
       if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
@@ -74,7 +67,7 @@ export function useBaseplatePresetTransition(
         camera.position.setFromSpherical(eye).add(target);
         camera.up.set(0, 0, 1);
         camera.lookAt(target);
-        if (ortho) setZoom(ortho, between(startZoom, endZoom));
+        zoomTo?.(eased);
         controls.target.copy(target);
         controls.update();
         invalidateRef.current?.();
