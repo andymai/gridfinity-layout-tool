@@ -27,7 +27,7 @@ export type SizeField = 'width' | 'depth' | 'height' | 'extra_wall_height' | 'pa
 /** Arrow keys count as in the field: the browser steps the number there itself. */
 export type SizeInput = 'in_field' | 'by_button';
 
-/** `trackEvent` checks this when it sends, which can be after the setting has changed. */
+/** Checked here because `trackEvent` can hold an event until after an opt-in. */
 const mayRecord = (): boolean => useSettingsStore.getState().settings.analyticsEnabled;
 
 const usedTools = new Set<string>();
@@ -70,7 +70,7 @@ function takeRun(): SizeRun | null {
 
 function sendRun(): void {
   const taken = takeRun();
-  if (!taken) return;
+  if (!taken || !mayRecord()) return;
   const { surface, fields, counts } = taken;
   trackEvent('size_edited', { surface, fields: [...fields].sort().join(','), ...counts });
 }
