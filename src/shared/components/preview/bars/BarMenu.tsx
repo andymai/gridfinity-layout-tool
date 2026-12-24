@@ -16,7 +16,7 @@ interface BarMenuProps {
   readonly children: ReactNode;
 }
 
-const FOCUSABLE = 'button:not([disabled]), input:not([disabled])';
+const FOCUSABLE = ':is(button, input):not([disabled], [tabindex="-1"])';
 
 export function BarMenu({ form, icon, label, inUse = false, asSheet, children }: BarMenuProps) {
   const [open, setOpen] = useState(false);
@@ -90,7 +90,7 @@ function Card({ label, button, onClose, children }: ShellProps) {
       placement="bottom-end"
       offset={10}
       aria-label={label}
-      className="w-64 p-3"
+      className="max-h-[calc(100dvh-1rem)] w-64 overflow-y-auto p-3"
     >
       <Body button={button} onClose={onClose}>
         {children}

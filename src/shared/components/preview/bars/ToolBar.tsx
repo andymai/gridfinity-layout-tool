@@ -35,7 +35,7 @@ export function ToolBar({ tools, isMobile, givesWay, children }: ToolBarProps) {
   useLayoutEffect(() => {
     if (!pressed.current) return;
     pressed.current = false;
-    if (bar.current?.contains(document.activeElement)) return;
+    if (document.activeElement !== document.body) return;
     bar.current
       ?.querySelector<HTMLElement>('button[aria-pressed="true"], button')
       ?.focus({ preventScroll: true });

@@ -86,6 +86,10 @@ export function SpaceMouseController({ modal = false, onMoved }: SpaceMouseContr
         navlib.setViewMatrix(data);
         stateRef.current.onMoved?.();
       },
+      setViewExtents: (data: number[]): void => {
+        navlib.setViewExtents(data);
+        stateRef.current.onMoved?.();
+      },
     };
     const runCommand = (command: SpaceMouseCommand): void => {
       const st = stateRef.current;
