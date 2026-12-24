@@ -191,7 +191,7 @@ describe('a cutout that was drawn', () => {
     expect(requested()).toBeNull();
     select('cutout:a');
     expect(requested()).toEqual({ ids: ['a'], context: [] });
-    expect(button('Edit')).toBeNull();
+    expect(screen.queryByRole('toolbar')).toBeNull();
     expect(jump).not.toHaveBeenCalled();
   });
 

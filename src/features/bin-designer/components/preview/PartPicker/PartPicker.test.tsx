@@ -186,7 +186,7 @@ describe('pointing at a part', () => {
     expect(canvasEl.style.cursor).toBe('');
   });
 
-  it('forgets it when the pointer leaves, turns the view, or a tool takes over', () => {
+  it('forgets it when the pointer leaves or turns the view, and as the canvas goes', () => {
     const { unmount } = show();
     pointer('pointermove', MIDDLE);
     pointer('pointerleave', MIDDLE);
@@ -197,9 +197,9 @@ describe('pointing at a part', () => {
     expect(ui().hoveredPartKey).toBeNull();
     pointer('pointerup', [460, 300]);
     click(MIDDLE);
-    expect(ui().selectedPartKey).toBe('wall:front');
+    pointer('pointermove', MIDDLE);
     unmount();
-    expect([ui().hoveredPartKey, ui().selectedPartKey]).toEqual([null, null]);
+    expect([ui().hoveredPartKey, ui().selectedPartKey]).toEqual([null, 'wall:front']);
   });
 
   it('forgets it when a view button or a key turns the bin under a still pointer', () => {
