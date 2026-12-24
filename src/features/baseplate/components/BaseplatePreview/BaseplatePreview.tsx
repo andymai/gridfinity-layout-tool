@@ -643,8 +643,6 @@ function BaseplatePreviewView({
             </WebGLErrorBoundary>
           </PanelErrorBoundary>
 
-          {showViewCube && <FitViewButton onFit={fitView} showKey={!isTouchDevice} />}
-
           <div className={PREVIEW_SIDE}>
             {stackEnabled && hasAnyMesh && (
               <div className={cutPanelShown ? panelPlace.sliders : 'contents'}>
@@ -694,48 +692,58 @@ function BaseplatePreviewView({
       />
 
       {hasError && <BaseplatePreviewError wasmStatus={wasmStatus} />}
-      <MissingDetailNotice />
 
       {/* Bottom-center status chip. Pairs with the desaturated mesh tint so the
           two preview signals reinforce each other (geometry says "draft," chip
           spells out why). Suppressed when the canvas is blank — the initial
           skeleton already conveys "loading." */}
-      <div className="pointer-events-none absolute inset-x-2 bottom-4 z-20 flex flex-col items-center gap-2">
-        <PlateMeasureOverlay store={measure} />
-        {isGenerating && !showInitSkeleton && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="pointer-events-auto flex items-center gap-2.5 rounded-lg border border-stroke-subtle bg-surface-elevated/95 px-3 py-2 font-mono text-xs shadow-lg backdrop-blur-sm"
-          >
-            <svg
-              className="h-4 w-4 shrink-0 text-accent animate-spin"
-              viewBox="0 0 24 24"
-              fill="none"
+      {/* The bar is in the middle, or left of the view cube where there is no room beside it. */}
+      <div className="@container pointer-events-none absolute inset-x-2 bottom-4 z-20 grid grid-cols-[minmax(0,1fr)_auto_minmax(min-content,1fr)] gap-x-2">
+        <div className="col-start-2 flex flex-col items-center gap-2">
+          <MissingDetailNotice />
+          <PlateMeasureOverlay store={measure} />
+          {isGenerating && !showInitSkeleton && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="pointer-events-auto flex items-center gap-2.5 rounded-lg border border-stroke-subtle bg-surface-elevated/95 px-3 py-2 font-mono text-xs shadow-lg backdrop-blur-sm"
             >
-              <circle
-                className="opacity-20"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="3"
-              />
-              <path
-                className="opacity-80"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-              />
-            </svg>
-            <span className="text-content-secondary">
-              {overlayStatusText(isWasmLoading, splitProgress, dedupStats, hasDirectPreview, t)}
-              {elapsedSec !== null && elapsedSec >= 3 && (
-                <span className="ml-1.5 text-content-tertiary">
-                  {t('baseplate.elapsed', { seconds: elapsedSec })}
-                </span>
-              )}
-            </span>
-          </div>
+              <svg
+                className="h-4 w-4 shrink-0 text-accent animate-spin"
+                viewBox="0 0 24 24"
+                fill="none"
+              >
+                <circle
+                  className="opacity-20"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                />
+                <path
+                  className="opacity-80"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                />
+              </svg>
+              <span className="text-content-secondary">
+                {overlayStatusText(isWasmLoading, splitProgress, dedupStats, hasDirectPreview, t)}
+                {elapsedSec !== null && elapsedSec >= 3 && (
+                  <span className="ml-1.5 text-content-tertiary">
+                    {t('baseplate.elapsed', { seconds: elapsedSec })}
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
+        </div>
+        {showViewCube && showScene && (
+          <FitViewButton
+            onFit={fitView}
+            showKey={!isTouchDevice}
+            className="col-start-3 -mb-2 self-end justify-self-end"
+          />
         )}
       </div>
     </div>

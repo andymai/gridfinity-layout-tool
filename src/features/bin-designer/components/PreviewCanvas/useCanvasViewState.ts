@@ -77,7 +77,8 @@ export function useCanvasViewState({
     readonly of: CameraDirection;
     readonly at: CameraDirection;
   } | null>(null);
-  const orbitTarget = looked?.of === framingTarget ? looked.at : framingTarget;
+  const orbitTarget =
+    looked && looked.of.every((mm, axis) => mm === framingTarget[axis]) ? looked.at : framingTarget;
   const framingTargetRef = useLatestRef(framingTarget);
   const [activePreset, setActivePreset] = useState<CameraPreset | null>(
     initialView ? initialView.activePreset : 'isometric'

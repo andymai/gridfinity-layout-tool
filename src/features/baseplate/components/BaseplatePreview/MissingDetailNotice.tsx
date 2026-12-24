@@ -12,13 +12,11 @@ export function MissingDetailNotice() {
   );
   if (!isShown) return null;
   return (
-    <div
-      className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center px-4"
+    <p
+      className="rounded-lg border border-stroke bg-surface-elevated/95 px-3 py-2 text-label text-content-secondary shadow-lg"
       role="status"
     >
-      <p className="rounded-lg border border-stroke bg-surface-elevated/95 px-3 py-2 text-label text-content-secondary shadow-lg">
-        {t('baseplate.previewWithoutPopOut')}
-      </p>
-    </div>
+      {t('baseplate.previewWithoutPopOut')}
+    </p>
   );
 }

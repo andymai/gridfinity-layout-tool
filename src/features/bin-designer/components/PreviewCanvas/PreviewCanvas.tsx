@@ -96,6 +96,7 @@ import {
 import {
   binFramingBox,
   previewFramingBox,
+  shownFramingBox,
 } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
 import { useSceneHighlight } from '../../hooks/useSceneHighlight';
 import { PreviewContextSync } from './PreviewContextSync';
@@ -108,7 +109,6 @@ import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
 import { cutPanelPlace } from '@/shared/components/preview/cutView/cutPanelPlace';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
-import { boxAround, shownModel } from '@/shared/components/preview/cutView/shownModel';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
 import {
   FitViewButton,
@@ -292,10 +292,11 @@ function BinPreviewCanvas({
     presetFramingBox
   );
   const modelRef = useRef<Group>(null);
+  const { gridUnitMm, gridUnitMmY, heightUnitMm } = params;
   const shownBox = useCallback(() => {
-    const model = modelRef.current;
-    return model ? boxAround(shownModel(model).solids) : undefined;
-  }, []);
+    const body = binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
+    return modelRef.current ? shownFramingBox(modelRef.current, body) : undefined;
+  }, [width, depth, height, gridUnitMm, gridUnitMmY, heightUnitMm]);
 
   const {
     initialView,
@@ -358,7 +359,6 @@ function BinPreviewCanvas({
     [setCameraPreset, resetView, fitView, toggleWireframe, toggleXray, toggleCut, toggleProjection]
   );
 
-  const { gridUnitMm, gridUnitMmY, heightUnitMm } = params;
   const cutBody = useMemo((): CutBox => {
     const { min, max } = binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
     return {
@@ -906,7 +906,13 @@ function BinPreviewCanvas({
             </div>
           )}
 
-          {showViewCube && <FitViewButton onFit={fitView} showKey={!isTouchDevice} />}
+          {showViewCube && (
+            <FitViewButton
+              onFit={fitView}
+              showKey={!isTouchDevice}
+              className="absolute bottom-2 right-2 z-10"
+            />
+          )}
 
           {/* Control buttons */}
           {!hideChrome && (

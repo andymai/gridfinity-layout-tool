@@ -1,4 +1,5 @@
-import { Euler, Matrix4 } from 'three';
+import type { Object3D } from 'three';
+import { Box3, Euler, Matrix4, Vector3 } from 'three';
 import type { BinParams } from '@/features/bin-designer/types';
 import {
   LID_FIT_CLEARANCE,
@@ -8,6 +9,7 @@ import {
 import { lidHingePose } from '@/features/bin-designer/components/preview/LidMesh/lidAnchorZ';
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
 import { lidOuterFootprint } from '@/shared/utils/lidOuterFootprint';
+import { boxAround, shownModel } from '@/shared/components/preview/cutView/shownModel';
 
 type Point = readonly [number, number, number];
 
@@ -29,6 +31,12 @@ export function binFramingBox(
   const halfW = (width * gridUnitMm) / 2;
   const halfD = (depth * gridUnitMmY) / 2;
   return { min: [-halfW, -halfD, 0], max: [halfW, halfD, height * heightUnitMm] };
+}
+
+/** All that is on screen, and `body` too: a bin shows at its old size until the new one is built. */
+export function shownFramingBox(model: Object3D, { min, max }: FramingBox): Box3 {
+  const box = new Box3(new Vector3(...min), new Vector3(...max));
+  return box.union(boxAround(shownModel(model).solids));
 }
 
 function lidLocalCorners(params: BinParams): Point[] {

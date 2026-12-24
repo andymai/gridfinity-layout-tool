@@ -6,15 +6,17 @@ interface FitViewButtonProps {
   readonly onFit: () => void;
   /** Off where there is no keyboard to press it on. */
   readonly showKey: boolean;
+  /** Places it at the bottom right of the preview. */
+  readonly className: string;
 }
 
 /** Under the view cube: shows the whole model from the same angle. */
-export function FitViewButton({ onFit, showKey }: FitViewButtonProps) {
+export function FitViewButton({ onFit, showKey, className }: FitViewButtonProps) {
   const t = useTranslation();
   const key = SHORTCUTS.FIT_VIEW.toUpperCase();
   return (
     // In the middle under the cube, and a longer label grows to the left.
-    <div className="pointer-events-none absolute bottom-2 right-2 z-10 flex min-w-26 justify-center">
+    <div className={`pointer-events-none flex min-w-26 justify-center ${className}`}>
       <Button
         variant="ghost"
         size="sm"
