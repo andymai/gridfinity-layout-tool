@@ -107,6 +107,15 @@ describe('taking a part away', () => {
     expect(none?.walls).toMatchObject({ enabled: false, right: { enabled: true } });
   });
 
+  it('does not count a cutout of dividers that the bin does not have', () => {
+    const { walls } = EVERYTHING;
+    const interior = { ...walls.left, enabled: true };
+    const params = { ...EVERYTHING, ...grid(1, 1, [0]), walls: { ...walls, interior } };
+    const one = remove(params, 'wallCutout:left');
+    const none = one && remove(one, 'wallCutout:right');
+    expect(none?.walls).toMatchObject({ enabled: false, right: { enabled: true } });
+  });
+
   it('takes the label slots and leaves the label tabs, and the other way round', () => {
     expect(remove(EVERYTHING, 'labelSlot')?.label.enabled).toBe(true);
     const left = remove(EVERYTHING, 'labelTab');

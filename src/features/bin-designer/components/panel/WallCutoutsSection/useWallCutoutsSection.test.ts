@@ -3,13 +3,13 @@ import { renderHook, act } from '@testing-library/react';
 import { useWallCutoutsSection } from './useWallCutoutsSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { partRemoval } from '@/features/bin-designer/utils/partActions';
+import { binParts } from '@/features/bin-designer/utils/partRegions';
 import { useSettingsStore, DEFAULT_SETTINGS } from '@/core/store/settings';
 
 describe('useWallCutoutsSection', () => {
   beforeEach(() => {
-    useDesignerStore.setState({
-      params: { ...DEFAULT_BIN_PARAMS },
-    });
+    useDesignerStore.setState(useDesignerStore.getInitialState());
     // `linked` is a persisted user setting; reset the settings singleton so
     // state doesn't leak between tests, and clear the localStorage it writes
     // through so it can't bleed into other test files.
@@ -543,6 +543,35 @@ describe('useWallCutoutsSection', () => {
       // Interior must stay off — the auto-coupling must not override the
       // user's explicit choice.
       expect(useDesignerStore.getState().params.walls.interior.enabled).toBe(false);
+    });
+
+    it('does not resurrect the interior after its cutout was removed in the 3D view', () => {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          compartments: { cols: 2, rows: 1, thickness: 1.2, cells: [0, 1] },
+        },
+      });
+      const { result } = renderHook(() => useWallCutoutsSection());
+      act(() => result.current.handlers.toggleEnabled());
+      const { params } = useDesignerStore.getState();
+      const part = binParts(params).find(({ key }) => key === 'wallCutout:interior');
+      act(() => part && partRemoval(part, params)?.(useDesignerStore.getState()));
+      expect(useDesignerStore.getState().params.walls.interior.enabled).toBe(false);
+
+      act(() => result.current.handlers.toggleEnabled());
+      act(() => result.current.handlers.toggleEnabled());
+      expect(useDesignerStore.getState().params.walls.interior.enabled).toBe(false);
+    });
+
+    it('asks again in another design', () => {
+      const compartments = { cols: 2, rows: 1, thickness: 1.2, cells: [0, 1] };
+      const { result } = renderHook(() => useWallCutoutsSection());
+      act(() => useDesignerStore.getState().updateWallSide('interior', { enabled: false }));
+      act(() => useDesignerStore.getState().newDesign());
+      act(() => useDesignerStore.setState((s) => ({ params: { ...s.params, compartments } })));
+      act(() => result.current.handlers.toggleEnabled());
+      expect(useDesignerStore.getState().params.walls.interior.enabled).toBe(true);
     });
 
     it('does not re-enable interior the user already disabled when toggling the feature off', () => {
