@@ -9,7 +9,7 @@ import type { StackPreviewTower } from './stackPreview';
 import { buildStackPreviewMeshes } from './stackPreview';
 import type { StackMeshArrays } from './stackPrint';
 import { planPlateFlip } from './stackPrint';
-import { cutFocus, cutPlaces, distanceToCut, plateCut, stackCut } from './plateCut';
+import { cutFocus, cutPlaces, distanceToCut, plateCut, stackCut, topCutHeight } from './plateCut';
 
 const plate = (over: Partial<ResolvedBaseplateParams> = {}): ResolvedBaseplateParams => ({
   width: 4,
@@ -266,6 +266,20 @@ describe('stackCut', () => {
     };
     const layers = [layer(large, 0), layer(small, -63), layer(small, -63)];
     expect(cutOf([tower(large, { layers })])).toMatchObject({ x: 21, y: -63 });
+  });
+
+  it('knows how high a cut from above is as soon as the copies are apart', () => {
+    const height = (offsetMm: number | null, separationMm: number) =>
+      topCutHeight(
+        { axis: 'z', offsetMm, flipped: false },
+        cutOf([tower(square)], separationMm).cut
+      );
+    expect(height(null, 0)).toBeCloseTo(7.7);
+    expect(height(null, 60)).toBeCloseTo(67.7);
+    expect(height(100, 60)).toBe(100);
+    expect(height(100, 0)).toBeCloseTo(15.2);
+    const front = { axis: 'y', offsetMm: null, flipped: false } as const;
+    expect(topCutHeight(front, cutOf([tower(square)]).cut)).toBeNull();
   });
 
   it('starts half way up a copy of its own tower, also when the copies are apart', () => {

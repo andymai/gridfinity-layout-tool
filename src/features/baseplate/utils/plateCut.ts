@@ -209,6 +209,14 @@ export function cutFocus(
   return [at('x', 0), at('y', 1), at('z', 2)];
 }
 
+/**
+ * How high a cut from above is, or null for another one. Goes by the design, since the
+ * box of what is on screen is still the old one when a stack moves apart.
+ */
+export function topCutHeight(cut: CutPlacement, plate: PlateCut): number | null {
+  return cut.axis === 'z' ? cutFocus(cut, plate)[2] : null;
+}
+
 /** How far a point is from the face of a cut. */
 export function distanceToCut(
   point: CameraDirection,
