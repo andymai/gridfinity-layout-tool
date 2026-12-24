@@ -57,9 +57,16 @@ export function calculateStackIdealDistance(
   widthMm: number,
   depthMm: number,
   heightMm: number,
-  fov: number
+  fov: number,
+  aspect = 1
 ): number {
-  return sphereFramingDistance(Math.hypot(widthMm, depthMm, heightMm) / 2, fov);
+  const halfFovTan = Math.tan((fov / 2) * (Math.PI / 180));
+  // The sphere has to fit in the shorter side of the window.
+  const narrowFov = 2 * Math.atan(halfFovTan * Math.min(1, aspect)) * (180 / Math.PI);
+  return sphereFramingDistance(
+    Math.hypot(widthMm, depthMm, heightMm) / 2,
+    aspect < 1 ? narrowFov : fov
+  );
 }
 
 /**

@@ -7,6 +7,7 @@
  * that syncs with the panel mini-map via the page store.
  */
 
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
@@ -138,8 +139,13 @@ function PieceMesh({
             depthWrite={!xray}
           />
         </mesh>
-        {!wireframe && edgesGeometry && (
-          <lineSegments geometry={edgesGeometry} renderOrder={1}>
+        {edgesGeometry && (
+          <lineSegments
+            visible={!wireframe}
+            userData={IN_PICTURES}
+            geometry={edgesGeometry}
+            renderOrder={1}
+          >
             <lineBasicMaterial {...EDGE_MATERIAL_PROPS} />
           </lineSegments>
         )}

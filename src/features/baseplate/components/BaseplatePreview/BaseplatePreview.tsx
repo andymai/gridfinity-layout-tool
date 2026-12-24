@@ -236,7 +236,8 @@ function BaseplatePreviewView({
             stackField.widthMm,
             stackField.depthMm,
             stackField.heightMm,
-            CAMERA_FOV
+            CAMERA_FOV,
+            aspect
           )
         : calculateIdealDistance(
             width,
@@ -332,11 +333,19 @@ function BaseplatePreviewView({
   );
   const highlight = sceneHighlight(filamentColor, useShownBackdrop());
 
-  // A stack is far taller/wider than one plate — let the camera pull back enough
-  // to see the whole tower field.
   const maxOrbitDistance =
     stackEnabled && stackBounds
-      ? Math.max(baseMaxOrbitDistance, stackBounds.heightMm * 4, stackBounds.widthMm * 3)
+      ? Math.max(
+          baseMaxOrbitDistance,
+          calculateMaxOrbitDistance(
+            calculateStackIdealDistance(
+              stackBounds.widthMm,
+              stackBounds.depthMm,
+              stackBounds.heightMm,
+              CAMERA_FOV
+            )
+          )
+        )
       : baseMaxOrbitDistance;
 
   // The footprint grid renders in every mode (including stacking) so the scene

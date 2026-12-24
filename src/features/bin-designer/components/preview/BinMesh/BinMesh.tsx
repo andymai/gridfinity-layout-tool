@@ -11,6 +11,7 @@
  *   centroid quadrant relative to the lip's outer bbox center.
  */
 
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { LineBasicMaterial } from 'three';
 import { useThree, useFrame } from '@react-three/fiber';
@@ -155,8 +156,13 @@ export function BinMesh({ wireframe, color, xray = false, onZoneClick }: BinMesh
       ) : (
         fineMesh
       )}
-      {!wireframe && edgesGeometry && (
-        <lineSegments geometry={edgesGeometry} renderOrder={1}>
+      {edgesGeometry && (
+        <lineSegments
+          visible={!wireframe}
+          userData={IN_PICTURES}
+          geometry={edgesGeometry}
+          renderOrder={1}
+        >
           <lineBasicMaterial ref={edgeMatRef} color={EDGE_COLOR} depthTest={true} />
         </lineSegments>
       )}

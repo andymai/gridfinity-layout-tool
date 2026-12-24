@@ -82,7 +82,9 @@ export function useBaseplatePresetTransition(
           const { object: camera, target, domElement: viewport } = controls;
           const { clientWidth = 0, clientHeight = 0 } = viewport ?? {};
           const aspect = clientWidth > 0 && clientHeight > 0 ? clientWidth / clientHeight : 1;
-          const { center, distance } = frame?.() ?? wholeRef.current(aspect);
+          const all = wholeRef.current(aspect);
+          const { center, distance: wanted } = frame?.() ?? all;
+          const distance = Math.min(wanted, all.distance);
 
           const eyeAngles = (): THREE.Spherical =>
             angles(...camera.position.clone().sub(target).toArray());

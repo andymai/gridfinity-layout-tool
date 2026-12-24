@@ -34,13 +34,13 @@ export function isModelPart(object: Object3D): boolean {
 }
 
 /**
- * `userData` for a loose part beside the model. It hides while the view is cut,
- * but it is part of the design, so pictures and model files still have it.
+ * `userData` for what a way of looking hides, such as a loose part beside a cut model
+ * or the edges in a wireframe. Pictures and model files still have it.
  */
-export const BESIDE_MODEL = { besideModel: true } as const;
+export const IN_PICTURES = { inPictures: true } as const;
 
-export function isBesideModel(object: Object3D): boolean {
-  return object.userData.besideModel === true;
+export function isInPictures(object: Object3D): boolean {
+  return object.userData.inPictures === true;
 }
 
 /** Visits the scene without its view aids. */
@@ -67,8 +67,8 @@ const isWireframe = (material: Material): material is MeshBasicMaterial =>
   'wireframe' in material && material.wireframe === true;
 
 /**
- * Runs `draw` with the whole model showing as a solid, the parts beside it too,
- * and no view aids.
+ * Runs `draw` with the whole model showing as a solid, with all that is in pictures and
+ * no view aids.
  */
 export function withWholeModel<T>(renderer: WebGLRenderer, scene: Scene, draw: () => T): T {
   const clipping = renderer.localClippingEnabled;
@@ -77,7 +77,7 @@ export function withWholeModel<T>(renderer: WebGLRenderer, scene: Scene, draw: (
   scene.traverse((object) => {
     const { material = [] } = object as Partial<Mesh>;
     for (const m of [material].flat()) if (isWireframe(m)) wires.add(m);
-    if (object.visible ? !isViewAid(object) : !isBesideModel(object)) return;
+    if (object.visible ? !isViewAid(object) : !isInPictures(object)) return;
     changed.push(object);
     object.visible = !object.visible;
   });

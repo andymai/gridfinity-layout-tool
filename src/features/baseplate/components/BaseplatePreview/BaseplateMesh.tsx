@@ -1,3 +1,4 @@
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useRef, useEffect, useMemo, useState } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
@@ -183,8 +184,14 @@ export function BaseplateMesh({
           depthWrite={!xray}
         />
       </mesh>
-      {!wireframe && edgesGeometry && (
-        <lineSegments geometry={edgesGeometry} position={[0, 0, 0.1]} renderOrder={1}>
+      {edgesGeometry && (
+        <lineSegments
+          visible={!wireframe}
+          userData={IN_PICTURES}
+          geometry={edgesGeometry}
+          position={[0, 0, 0.1]}
+          renderOrder={1}
+        >
           <lineBasicMaterial
             {...EDGE_MATERIAL_PROPS}
             transparent={isFading}

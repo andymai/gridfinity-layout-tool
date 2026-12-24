@@ -1,3 +1,4 @@
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
@@ -56,8 +57,13 @@ function MarginRailMesh({
           depthWrite={!xray}
         />
       </mesh>
-      {!wireframe && edgesGeometry && (
-        <lineSegments geometry={edgesGeometry} renderOrder={1}>
+      {edgesGeometry && (
+        <lineSegments
+          visible={!wireframe}
+          userData={IN_PICTURES}
+          geometry={edgesGeometry}
+          renderOrder={1}
+        >
           <lineBasicMaterial {...EDGE_MATERIAL_PROPS} />
         </lineSegments>
       )}

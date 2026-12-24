@@ -3,6 +3,7 @@
  * rest flipped) the way it prints, separated by an interactive slider.
  */
 
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useMemo } from 'react';
 import { Text } from '@react-three/drei';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
@@ -215,8 +216,13 @@ export function StackedBaseplateMeshes({
           depthWrite={!xray}
         />
       </mesh>
-      {!wireframe && plateGeo.edgesGeometry && (
-        <lineSegments geometry={plateGeo.edgesGeometry} renderOrder={1}>
+      {plateGeo.edgesGeometry && (
+        <lineSegments
+          visible={!wireframe}
+          userData={IN_PICTURES}
+          geometry={plateGeo.edgesGeometry}
+          renderOrder={1}
+        >
           <lineBasicMaterial {...EDGE_MATERIAL_PROPS} />
         </lineSegments>
       )}

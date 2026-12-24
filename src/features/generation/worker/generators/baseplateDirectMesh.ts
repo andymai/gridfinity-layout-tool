@@ -71,6 +71,7 @@ import {
   screwAwareHoleRadius,
   screwPlacementFor,
 } from '@/shared/generation/screwHolePlacement';
+import type { ResolvedScrewHole } from '@/shared/generation/screwHolePlacement';
 import { addConnectorNub, addConnectorHole } from './directMeshConnectors';
 
 /**
@@ -296,6 +297,7 @@ export function generateBaseplateDirect(
   onProgress('base', 0.7);
   checkCancelled(signal);
 
+  const screwsInMagnets = new Set<ResolvedScrewHole>();
   if (magnetHoles) {
     const magnetRadius = magnetDiameter / 2;
     // Same fit rule as the BREP plate, and no chamfer in a cell whose edge the
@@ -319,6 +321,13 @@ export function generateBaseplateDirect(
           chamferFitsCell(cell, magnetRadius, gridUnitMm, gridUnitMmY, magnetAnchor, positions),
       };
       for (const [x, y] of positions) {
+        const screw = screwHoles.find(
+          (hole) => hole.site === 'floor' && Math.hypot(hole.x - x, hole.y - y) < magnetRadius
+        );
+        if (screw) {
+          screwsInMagnets.add(screw);
+          continue;
+        }
         addMagnetHoleAt(mb, x, y, magnetRadius, floorDepth, magnetDepth, style);
       }
     };
@@ -357,7 +366,10 @@ export function generateBaseplateDirect(
 
   if (screwParams !== undefined) {
     for (const hole of screwHoles) {
-      addScrewHoleAt(mb, hole, screwParams, totalHeight, profileHeight);
+      const magnet = screwsInMagnets.has(hole)
+        ? { radius: magnetDiameter / 2, depth: magnetDepth }
+        : undefined;
+      addScrewHoleAt(mb, hole, screwParams, totalHeight, profileHeight, magnet);
     }
   }
 

@@ -166,19 +166,67 @@ function addJunctionBore(
   }
 }
 
+/** A stretch of a round hole, from its top down. */
+interface Stretch {
+  readonly rTop: number;
+  readonly zTop: number;
+  readonly rBot: number;
+  readonly zBot: number;
+}
+
+/** The pocket of the magnet that a screw goes through. */
+export interface MagnetPocket {
+  readonly radius: number;
+  readonly depth: number;
+}
+
+function splitAt(part: Stretch, z: number): Stretch[] {
+  const { rTop, zTop, rBot, zBot } = part;
+  if (z > zTop - MIN_FEATURE_MM || z < zBot + MIN_FEATURE_MM) return [part];
+  const r = rBot + ((rTop - rBot) * (z - zBot)) / (zTop - zBot);
+  return [
+    { ...part, rBot: r, zBot: z },
+    { ...part, rTop: r, zTop: z },
+  ];
+}
+
+/**
+ * A screw's hole and a magnet pocket around it as one hole: as wide as the wider of the
+ * two. Drawn apart they would take the same space out twice, which is no solid.
+ */
+function throughPocket(hole: readonly Stretch[], { radius, depth }: MagnetPocket): Stretch[] {
+  const floor = hole[0].zTop - depth;
+  return hole
+    .flatMap((part) => splitAt(part, floor))
+    .flatMap((part) => {
+      const { rTop, zTop, rBot, zBot } = part;
+      if (zBot < floor - MIN_FEATURE_MM) return [part];
+      const narrows = rTop > radius && rBot < radius;
+      const parts = narrows
+        ? splitAt(part, zTop - ((zTop - zBot) * (rTop - radius)) / (rTop - rBot))
+        : [part];
+      return parts.map((p) => ({
+        ...p,
+        rTop: Math.max(p.rTop, radius),
+        rBot: Math.max(p.rBot, radius),
+      }));
+    });
+}
+
 /**
  * Emit a single mount-down screw hole at the hole's absolute position.
  *
  * `totalHeightMm` is the plate's printed height, so the entry plane lands on the
  * top face for a margin site, at the head seat for a junction site and on the
- * pocket floor for a floor site.
+ * pocket floor for a floor site. `magnet` is the pocket around a floor site, if any.
  */
 export function addScrewHoleAt(
   mb: MeshBuilder,
   hole: ResolvedScrewHole,
   params: ScrewHoleParams,
   totalHeightMm: number,
-  profileHeightMm: number
+  profileHeightMm: number,
+  magnet?: MagnetPocket
 ): void {
   const { x: sx, y: sy, site } = hole;
   const { entryBelowTop, recessDepth, throughDepth } = screwCutDepths(
@@ -206,9 +254,15 @@ export function addScrewHoleAt(
     params.headStyle === 'counterbore'
       ? headRadius
       : headRadius + (shaftRadius - headRadius) * recessRatio;
-  const entryRadius = recess > 0 ? headRadius : shaftRadius;
-  const hasShaft = zRecess - zBottom > MIN_FEATURE_MM;
-  const exitRadius = hasShaft ? shaftRadius : recessBottomRadius;
+  const parts: Stretch[] = [];
+  if (recess > 0) {
+    parts.push({ rTop: headRadius, zTop: zEntry, rBot: recessBottomRadius, zBot: zRecess });
+  }
+  if (zRecess - zBottom > MIN_FEATURE_MM) {
+    parts.push({ rTop: shaftRadius, zTop: zRecess, rBot: shaftRadius, zBot: zBottom });
+  }
+  if (parts.length === 0) return;
+  const stretches = magnet ? throughPocket(parts, magnet) : parts;
 
   const unit = circlePoints(1, CIRCLE_SEGMENTS);
 
@@ -224,19 +278,14 @@ export function addScrewHoleAt(
       unit
     );
   } else {
-    addDisc(mb, sx, sy, zEntry, entryRadius, -1, unit);
+    addDisc(mb, sx, sy, zEntry, stretches[0].rTop, -1, unit);
   }
 
-  if (recess > 0) {
-    addBand(mb, sx, sy, entryRadius, zEntry, recessBottomRadius, zRecess, unit);
-    if (hasShaft && recessBottomRadius - shaftRadius > MIN_FEATURE_MM) {
-      addAnnulus(mb, sx, sy, zRecess, recessBottomRadius, shaftRadius, unit);
-    }
-  }
+  stretches.forEach(({ rTop, zTop, rBot, zBot }, i) => {
+    const above = i > 0 ? stretches[i - 1].rBot : rTop;
+    if (above - rTop > MIN_FEATURE_MM) addAnnulus(mb, sx, sy, zTop, above, rTop, unit);
+    addBand(mb, sx, sy, rTop, zTop, rBot, zBot, unit);
+  });
 
-  if (hasShaft) {
-    addBand(mb, sx, sy, shaftRadius, zRecess, shaftRadius, zBottom, unit);
-  }
-
-  addDisc(mb, sx, sy, zBottom, exitRadius, 1, unit);
+  addDisc(mb, sx, sy, zBottom, stretches[stretches.length - 1].rBot, 1, unit);
 }

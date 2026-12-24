@@ -15,6 +15,7 @@ import {
   baseplatePocketDecider,
 } from '@/shared/generation/baseplateFrame';
 import type { CellInfo } from '@/shared/generation/cellDecomposition';
+import { forEachCell } from '@/shared/generation/cellDecomposition';
 import {
   cellHostsAttachmentHoles,
   magnetPositionsForCell,
@@ -35,40 +36,34 @@ export interface PlateCut {
   readonly start: CutStart;
 }
 
-interface CellSpan {
-  /** From the start of the grid to the cell's middle, in cells. */
-  readonly middle: number;
-  readonly units: number;
-}
+/** The size of a spot in a cell, to ask whether it is inside the outline. */
+const SPOT_UNITS = 0.02;
 
-/** The whole cells along one axis, or the part of one that is all there is. */
-function cellsAlong(count: number, partFirst: boolean): CellSpan[] {
-  const whole = Math.floor(count + 1e-6);
-  if (whole === 0) return [{ middle: count / 2, units: count }];
-  const lead = partFirst ? count - whole : 0;
-  return Array.from({ length: whole }, (_, i) => ({ middle: lead + i + 0.5, units: 1 }));
-}
+const STEPS = [0, -0.2, 0.2, -0.4, 0.4];
 
-/** The size of the middle of a cell, to ask whether it is inside the outline. */
-const MIDDLE_UNITS = 0.02;
+/** Spots all over a cell, from its middle outwards, in parts of its size. */
+const SPOTS = STEPS.flatMap((x) => STEPS.map((y) => ({ x, y }))).sort(
+  (a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)
+);
 
 function cellsOf(params: ResolvedBaseplateParams): CellInfo[] {
   const { width, depth, gridUnitMm, gridUnitMmY = gridUnitMm } = params;
-  return cellsAlong(depth, params.fractionalEdgeY === 'start').flatMap((row) =>
-    cellsAlong(width, params.fractionalEdgeX === 'start').map((col) => ({
-      centerX: (col.middle - width / 2) * gridUnitMm,
-      centerY: (row.middle - depth / 2) * gridUnitMmY,
-      widthUnits: col.units,
-      depthUnits: row.units,
-    }))
-  );
+  const cells: CellInfo[] = [];
+  forEachCell(width, depth, (cell) => cells.push(cell), {
+    fractionalEdgeX: params.fractionalEdgeX,
+    fractionalEdgeY: params.fractionalEdgeY,
+    gridUnitMm: { x: gridUnitMm, y: gridUnitMmY },
+  });
+  return cells;
 }
+
+const areaOf = (cell: CellInfo): number => cell.widthUnits * cell.depthUnits;
 
 /**
  * Every place where a cut shows a pocket: through the holes of its magnets, or through
- * its middle without them. Only a plate without a whole pocket offers sliced ones,
- * which get no holes. As x, y, z in the frame of the plate's own mesh, so what turns
- * and moves the mesh takes these along.
+ * its middle without them. Takes the largest whole pockets, or on a plate without any
+ * the sliced ones, which get no holes. As x, y, z in the frame of the plate's own mesh,
+ * so what turns and moves the mesh takes these along.
  */
 export function cutPlaces(params: ResolvedBaseplateParams): Float32Array {
   const { gridUnitMm, gridUnitMmY = gridUnitMm, magnetHoles, magnetAnchor } = params;
@@ -76,22 +71,35 @@ export function cutPlaces(params: ResolvedBaseplateParams): Float32Array {
   const cells = cellsOf(params);
   const pocketOf = baseplatePocketDecider(params);
   const whole = cells.filter((cell) => pocketOf(cell) === 'full');
-  const middle = ({ centerX, centerY }: CellInfo): number[] => [centerX, centerY, 0];
   if (whole.length === 0) {
     const classify = baseplateCellClassifier(params);
-    const middleStays = (cell: CellInfo): boolean =>
-      classify({ ...cell, widthUnits: MIDDLE_UNITS, depthUnits: MIDDLE_UNITS }) !== 'outside';
-    const sliced = cells.filter((cell) => pocketOf(cell) === 'clipped' && middleStays(cell));
-    return Float32Array.from(sliced.flatMap(middle));
+    const sliced = cells.filter((cell) => pocketOf(cell) === 'clipped');
+    return Float32Array.from(
+      sliced.flatMap((cell) => {
+        const spots = SPOTS.map(({ x, y }) => ({
+          centerX: cell.centerX + x * cell.widthUnits * gridUnitMm,
+          centerY: cell.centerY + y * cell.depthUnits * gridUnitMmY,
+          widthUnits: SPOT_UNITS,
+          depthUnits: SPOT_UNITS,
+        }));
+        const spot = spots.find((at) => classify(at) !== 'outside');
+        return spot ? [spot.centerX, spot.centerY, 0] : [];
+      })
+    );
   }
+  const largest = Math.max(...whole.map(areaOf));
   return Float32Array.from(
-    whole.flatMap((cell) => {
-      const holes =
-        magnetHoles && cellHostsAttachmentHoles(cell, radius, gridUnitMm, gridUnitMmY)
-          ? magnetPositionsForCell(cell, radius, gridUnitMm, gridUnitMmY, magnetAnchor)
-          : [];
-      return holes.length > 0 ? holes.flatMap(([x, y]) => [x, y, 0]) : middle(cell);
-    })
+    whole
+      .filter((cell) => areaOf(cell) === largest)
+      .flatMap((cell) => {
+        const holes =
+          magnetHoles && cellHostsAttachmentHoles(cell, radius, gridUnitMm, gridUnitMmY)
+            ? magnetPositionsForCell(cell, radius, gridUnitMm, gridUnitMmY, magnetAnchor)
+            : [];
+        return holes.length > 0
+          ? holes.flatMap(([x, y]) => [x, y, 0])
+          : [cell.centerX, cell.centerY, 0];
+      })
   );
 }
 

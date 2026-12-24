@@ -6,6 +6,7 @@
  * SplitBaseplateMeshes pattern from the baseplate feature.
  */
 
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useMemo } from 'react';
 import { Text } from '@react-three/drei';
 import { useShallow } from 'zustand/react/shallow';
@@ -93,8 +94,13 @@ function PieceMesh({
   return (
     <group position={[explodeX, explodeY, PIECE_Z_OFFSET]}>
       {pieceMesh}
-      {!wireframe && edgesGeometry && (
-        <lineSegments geometry={edgesGeometry} renderOrder={1}>
+      {edgesGeometry && (
+        <lineSegments
+          visible={!wireframe}
+          userData={IN_PICTURES}
+          geometry={edgesGeometry}
+          renderOrder={1}
+        >
           <lineBasicMaterial color={EDGE_COLOR} />
         </lineSegments>
       )}
