@@ -81,7 +81,7 @@ function pick({ mesh, parts }: Bin, from: Vec, towards: Vec): string | null {
       normal: n.map((x) => x / size),
     };
   }
-  if (!found) return null;
+  if (!found) return 'nothing';
   const vec = ([x, y, z]: readonly number[]) => ({ x, y, z });
   const hit = { point: vec(found.point), normal: vec(found.normal) };
   return partAt(parts, hit, tagOfTriangle(mesh, found.triangle))?.key ?? null;
@@ -300,6 +300,166 @@ it('takes the walls of a custom shape as one part', () => {
   expect(bin.parts.some(({ kind }) => kind === 'wall')).toBe(false);
 });
 
+const TWO = { cols: 2, rows: 1, cells: [0, 1] };
+const BETWEEN = { compartmentA: 0, compartmentB: 1 };
+const FLARE = { enabled: true, left: 0, right: 12, front: 0, back: 0 } as const;
+const taper = (profile: 'chamfer' | 'fillet') => ({
+  ...FLARE,
+  taper: { enabled: true, profile, bandHeight: 20, left: 0, right: 12, front: 0, back: 0 },
+});
+/** An L in half units: the whole front, and only the left third behind it. */
+const L_SHAPE = {
+  cols: 6,
+  rows: 4,
+  cells: Array.from({ length: 24 }, (_, i): 0 | 1 => (i < 12 || i % 6 < 2 ? 1 : 0)),
+};
+const movedDivider = { ...BETWEEN, offsetStart: 10, offsetEnd: 10 };
+const angledDivider = { ...BETWEEN, offsetStart: -12, offsetEnd: 12 };
+
+describe('every face belongs to exactly one part', () => {
+  it.each<[string, BinParams]>([
+    ['a plain bin', design()],
+    ['a divided bin', design({}, GRID)],
+    ['low dividers', design({}, { ...GRID, dividerHeight: 20 })],
+    ['a low label tab', design({ label: { ...D.label, enabled: true, height: 16 } })],
+    ['a label tab in a short bin', design({ height: 3, label: { ...D.label, enabled: true } })],
+    [
+      'scoops and label tabs',
+      design({ scoop: { ...D.scoop, enabled: true }, label: { ...D.label, enabled: true } }, GRID),
+    ],
+    ['walls with a chamfer', design({ overhang: taper('chamfer') }, TWO)],
+    ['walls with a fillet', design({ overhang: taper('fillet') })],
+    [
+      'a moved divider',
+      design({}, { cols: 2, rows: 2, cells: [0, 1, 2, 1], dividerOverrides: [movedDivider] }),
+    ],
+    ['an angled divider', design({}, { ...TWO, dividerOverrides: [angledDivider] })],
+    [
+      'an angled low divider',
+      design({}, { ...TWO, dividerHeight: 20, dividerOverrides: [angledDivider] }),
+    ],
+    [
+      'a leaning divider',
+      design(
+        {},
+        { ...TWO, dividerOverrides: [{ ...BETWEEN, offsetStart: 0, offsetEnd: 0, rakeDeg: 20 }] }
+      ),
+    ],
+    ['an L-shaped compartment', design({}, { cols: 2, rows: 2, cells: [0, 1, 0, 0] })],
+    ['lip notches', design({ height: 3, base: { ...D.base, lipNotches: true } })],
+    ['a custom shape', design({ cellMask: L_SHAPE })],
+    [
+      'walls that flare on four sides',
+      design(
+        {
+          overhang: {
+            ...{ enabled: true, left: 8, right: 12, front: 6, back: 10 },
+            taper: {
+              ...{ enabled: true, profile: 'fillet', bandHeight: 18 },
+              ...{ left: 8, right: 12, front: 6, back: 10 },
+            },
+          },
+        },
+        GRID
+      ),
+    ],
+    [
+      'two moved dividers that meet',
+      design(
+        {},
+        {
+          cols: 2,
+          rows: 2,
+          cells: [0, 1, 2, 3],
+          dividerOverrides: [
+            movedDivider,
+            { compartmentA: 0, compartmentB: 2, offsetStart: 5, offsetEnd: 5 },
+          ],
+        }
+      ),
+    ],
+    [
+      'a custom shape with steps',
+      design({
+        width: 2,
+        cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0] },
+      }),
+    ],
+  ])('%s', (_, params) => {
+    const bin = build(params);
+    const { vertices, indices } = bin.mesh;
+    const whole = area(
+      Float32Array.from([...indices].flatMap((i) => [...vertices.subarray(i * 3, i * 3 + 3)]))
+    );
+    const shared = bin.parts.reduce((sum, { key }) => sum + area(surfaceOf(bin, key)), 0);
+    expect(shared / whole).toBeCloseTo(1, 2);
+
+    const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
+    const missed: string[] = [];
+    for (let i = 1; i < 24; i++) {
+      for (let j = 1; j < 16; j++) {
+        const x = offsetX + (i / 24 - 0.5) * innerW;
+        const y = offsetY + (j / 16 - 0.5) * innerD;
+        if (down(bin, x, y) === null) missed.push(`${x.toFixed(1)}, ${y.toFixed(1)}`);
+      }
+    }
+    expect(missed).toEqual([]);
+  });
+});
+
+it('follows walls that lean out below an overhang', () => {
+  for (const profile of ['chamfer', 'fillet'] as const) {
+    const bin = build(design({ overhang: taper(profile) }));
+    for (const z of [6, 10, 15, 20, 30]) {
+      expect(pick(bin, [200, 0, z], [0, 0, z])).toBe('wall:right');
+    }
+    expect(pick(bin, [0, 0, 60], [70, 0, 14])).toBe('wall:right');
+  }
+});
+
+it('takes the short walls beside a moved divider as a part of it', () => {
+  const bin = build(
+    design({}, { cols: 2, rows: 2, cells: [0, 1, 2, 1], dividerOverrides: [movedDivider] })
+  );
+  for (const x of [2, 5, 8]) expect(down(bin, x, 0)).toBe('divider:y:1:0');
+  expect(down(bin, 5, -20)).toBe('compartment:0');
+  expect(down(bin, 5, 20)).toBe('compartment:1');
+});
+
+it('gives all of the floor beside an angled low divider to its compartments', () => {
+  const bin = build(design({}, { ...TWO, dividerHeight: 20, dividerOverrides: [angledDivider] }));
+  expect(down(bin, -14, -38)).toBe('compartment:0');
+  expect(down(bin, -8, -38)).toBe('compartment:1');
+  expect(down(bin, 14, 38)).toBe('compartment:1');
+});
+
+it('takes the notch ridges of the lip as the lip', () => {
+  const bin = build(design({ height: 3, base: { ...D.base, lipNotches: true } }));
+  for (const y of [-39, -38.6, -38.2]) expect(down(bin, 21, y)).toBe('lip');
+});
+
+it('finds a label tab however low it sits', () => {
+  const bin = build(design({ label: { ...D.label, enabled: true, height: 16 } }));
+  expect(down(bin, 0, 36)).toBe('labelTab');
+});
+
+it('names no divider or compartment that the bin is built without', () => {
+  const shaped = build(design({ cellMask: L_SHAPE }, TWO));
+  expect(down(shaped, 0, -20)).toBe('inside');
+  const solid = binParts(design({ style: 'solid', base: { ...D.base, solid: true } }, TWO));
+  for (const parts of [shaped.parts, solid]) {
+    expect(parts.filter(({ kind }) => kind === 'divider' || kind === 'compartment')).toEqual([]);
+  }
+});
+
+it('takes the walls round the notch of a custom shape as its walls', () => {
+  const bin = build(design({ cellMask: L_SHAPE }));
+  expect(pick(bin, [30, 200, 20], [30, -10, 20])).toBe('body');
+  expect(pick(bin, [200, 21, 20], [-30, 21, 20])).toBe('body');
+  expect(down(bin, -42, 21)).toBe('inside');
+  expect(down(bin, 30, -21)).toBe('inside');
+});
+
 it('has no parts for a slanted bin, whose walls lean', () => {
   const params = design({
     base: { ...D.base, stackingLip: false },
@@ -315,6 +475,30 @@ it('keeps to its places on a mesh without tags', () => {
   expect(pick(draft, [0, -200, 45], [0, 0, 45])).toBe('lip');
   expect(down(draft, 0, 0)).toBe('divider:x:1:1');
   expect(surfaceOf(draft, 'scoop')).toHaveLength(0);
+});
+
+it('outlines the edge of a floor and not the seams between its pieces', () => {
+  const length = (outline: Float32Array): number => {
+    let sum = 0;
+    for (let i = 0; i < outline.length; i += 6) {
+      const [ax, ay, az, bx, by, bz] = outline.subarray(i, i + 6);
+      sum += Math.hypot(bx - ax, by - ay, bz - az);
+    }
+    return sum;
+  };
+  const shaped = build(design({ cellMask: L_SHAPE }));
+  const { innerW, innerD } = cutoutInterior(shaped.params);
+  const round = 2 * (innerW + innerD);
+  const inside = length(surfaceOutline(surfaceOf(shaped, 'inside')));
+  expect(inside).toBeLessThan(round + 1);
+  expect(inside).toBeGreaterThan(round - 25);
+
+  const jogged = build(
+    design({}, { cols: 2, rows: 2, cells: [0, 1, 2, 1], dividerOverrides: [movedDivider] })
+  );
+  const beside = length(surfaceOutline(surfaceOf(jogged, 'compartment:1')));
+  expect(beside).toBeLessThan(innerW + 2 * innerD + 1);
+  expect(beside).toBeGreaterThan(innerW + 2 * innerD - 15);
 });
 
 it('outlines a part where it ends and where it folds', () => {

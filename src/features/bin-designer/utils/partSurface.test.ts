@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { BinPart, Bound } from './partRegions';
+import type { Bound } from './partGround';
+import type { BinPart } from './partRegions';
 import { partSurface, surfaceOutline, tagOfTriangle } from './partSurface';
 
 /** A 10 mm square on the ground, as two triangles with a tag each. */
@@ -13,7 +14,7 @@ const mesh = {
 };
 const past = (x: number): Bound => [1, 0, 0, -x];
 const part = (over: Partial<BinPart> = {}): BinPart =>
-  ({ kind: 'inside', key: 'inside', pieces: [[past(4)]], ...over }) as BinPart;
+  ({ kind: 'inside', key: 'inside', place: [[past(4)]], ...over }) as BinPart;
 
 function area(surface: Float32Array): number {
   let sum = 0;
@@ -33,13 +34,8 @@ describe('partSurface', () => {
   });
 
   it('takes only faces that no other part claims', () => {
-    const scoop = part({
-      key: 'scoop',
-      kind: 'scoop',
-      pieces: [[]],
-      tags: [1],
-    });
-    const rest = part({ pieces: [[]] });
+    const scoop = part({ key: 'scoop', kind: 'scoop', place: [], tagged: new Map([[1, [[]]]]) });
+    const rest = part({ place: [[]] });
     const parts = [scoop, rest];
     expect(area(partSurface(mesh, scoop, parts))).toBeCloseTo(50);
     expect(area(partSurface(mesh, rest, parts))).toBeCloseTo(50);
@@ -50,7 +46,7 @@ describe('partSurface', () => {
 
 describe('surfaceOutline', () => {
   it('draws the rim of a flat part and not the seam between its triangles', () => {
-    const one = part({ pieces: [[]] });
+    const one = part({ place: [[]] });
     const outline = surfaceOutline(partSurface({ ...mesh, faceGroups: null }, one, [one]));
     expect(outline.length / 6).toBe(4);
   });

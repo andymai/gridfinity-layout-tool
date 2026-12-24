@@ -14,6 +14,7 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams } from '@/features/bin-designer/types';
 import type { GenerationResult } from '@/features/bin-designer/types/generation';
+import { VIEW_CUBE_MARGIN } from '@/shared/components/preview/ViewCube/viewCubePlace';
 import { livePin } from '@/features/bin-designer/utils/compartmentDimensions';
 import { claimKeys } from '@/features/bin-designer/utils/keyClaims';
 import { FeatureTag } from '@/shared/types/generation';
@@ -176,6 +177,14 @@ describe('selecting a part', () => {
     expect(ui().selectedPartKey).toBeNull();
   });
 
+  it('keeps it while a click on the view cube turns the view', () => {
+    show(true);
+    click(MIDDLE);
+    const [fromRight, fromBottom] = VIEW_CUBE_MARGIN;
+    click([800 - fromRight, 600 - fromBottom]);
+    expect(ui().selectedPartKey).toBe('wall:front');
+  });
+
   it('takes a tap that rolls a little, and not a drag or a pinch', () => {
     show();
     pointer('pointerdown', MIDDLE, { pointerType: 'touch' });
@@ -250,6 +259,17 @@ it('knows a tagged part on a bin whose colors split the faces it is drawn with',
   show();
   pointer('pointermove', MIDDLE);
   expect(ui().hoveredPartKey).toBe('handle');
+});
+
+it('finds the lip on a fast draft, which marks every face as unknown', () => {
+  build(DEFAULT_BIN_PARAMS, FeatureTag.UNKNOWN);
+  show();
+  const seen = new Set<string | null>();
+  for (let y = 300; y > 0; y -= 2) {
+    pointer('pointermove', [400, y]);
+    seen.add(ui().hoveredPartKey);
+  }
+  expect([...seen]).toEqual(expect.arrayContaining(['wall:front', 'lip']));
 });
 
 it('leaves a bin without a list of parts its compartment sizes', () => {
