@@ -462,6 +462,7 @@ function BaseplatePreviewView({
                   plateSize={plateSize}
                   copies={(stackField?.towers ?? []).map((tower) => tower.copies).join()}
                   strideMm={stackField?.towers[0]?.strideMm ?? 0}
+                  topCutMm={cut?.placement.axis === 'z' ? cut.offsetMm : null}
                   reframe={reframe}
                 />
 

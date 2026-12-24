@@ -47,6 +47,7 @@ export function CameraController({
   plateSize,
   copies,
   strideMm,
+  topCutMm,
   reframe,
 }: {
   readonly controlsRef: RefObject<OrbitControlsType | null>;
@@ -58,6 +59,8 @@ export function CameraController({
   readonly copies: string;
   /** From one copy of a stack to the next, and 0 for a plate. */
   readonly strideMm: number;
+  /** Where a cut from above is, or null without one. */
+  readonly topCutMm: number | null;
   readonly reframe: (sizeChanged: boolean) => void;
 }) {
   const { camera, invalidate, size, get } = useThree();
@@ -87,8 +90,8 @@ export function CameraController({
   }, [camera, idealDistance, invalidate, get]);
 
   const shown = useMemo(
-    () => ({ plateSize, copies, strideMm, heightMm: z * 2 }),
-    [plateSize, copies, strideMm, z]
+    () => ({ plateSize, copies, strideMm, topCutMm, heightMm: z * 2 }),
+    [plateSize, copies, strideMm, topCutMm, z]
   );
   const shownRef = useRef(shown);
   /** The plate that the distance to it is right for. */
