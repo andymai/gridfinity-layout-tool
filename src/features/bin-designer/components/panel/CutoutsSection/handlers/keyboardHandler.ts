@@ -91,11 +91,16 @@ function controlOwnsKey(target: EventTarget | null): boolean {
 
 const PLAIN_KEYS: ReadonlySet<string> = new Set('cgijkmprstvz');
 
-/** Keys that act in the cutout editor and must not also reach the 3D view. */
-export function cutoutEditorOwnsKey(e: KeyboardEvent): boolean {
+function isHistoryKey(e: KeyboardEvent): boolean {
+  return (e.metaKey || e.ctrlKey) && ['z', 'y'].includes(e.key.toLowerCase());
+}
+
+/** Keys that act in the cutout editor in this mode, so must not also reach the 3D view. */
+export function cutoutEditorOwnsKey(e: KeyboardEvent, mode: InteractionMode): boolean {
   if (focusOwnsKeys(e.target)) return false;
-  const key = e.key.toLowerCase();
-  return e.metaKey || e.ctrlKey ? key === 'z' || key === 'y' : PLAIN_KEYS.has(key);
+  if (isHistoryKey(e)) return true;
+  const editsPath = mode.type === 'path-drawing' || mode.type === 'vertex-editing';
+  return !e.metaKey && !e.ctrlKey && !editsPath && PLAIN_KEYS.has(e.key);
 }
 
 function placeShape(e: KeyboardEvent, ctx: KeyboardHandlerContext, shape: CutoutShape): void {
@@ -138,6 +143,11 @@ export function handleCutoutKeyDown(e: KeyboardEvent, ctx: KeyboardHandlerContex
           canClose: false,
         });
       }
+      return;
+    }
+    // Redo would change the finished cutouts under the path being drawn.
+    if (isHistoryKey(e)) {
+      e.preventDefault();
       return;
     }
     if (e.key === 'Escape') {
