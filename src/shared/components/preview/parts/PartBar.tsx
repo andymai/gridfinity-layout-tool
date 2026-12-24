@@ -118,11 +118,17 @@ export function PartBar({
   // A press closes an open menu, and a button that moves away before the release gets no click.
   const holdStill = (): void => {
     isPressed.current = true;
+    const press = new AbortController();
     const letGo = (): void => {
-      isPressed.current = false;
-      moveAgain();
+      press.abort();
+      setTimeout(() => {
+        isPressed.current = false;
+        moveAgain();
+      });
     };
-    window.addEventListener('mouseup', () => setTimeout(letGo), { once: true });
+    // A release in another window is not reported here.
+    for (const end of ['mouseup', 'blur'])
+      window.addEventListener(end, letGo, { signal: press.signal });
   };
 
   return (

@@ -36,15 +36,13 @@ export function placeBeside(
     );
     return Math.min(view.height, ...under.map(({ top }) => top)) - own.height - EDGE_PX;
   };
-  // Clear of the model, in the place of `ToolBar`.
-  if (view.width < NARROW_PREVIEW_PX) {
-    const centered = (view.width - own.width) / 2;
-    return { x: centered, y: lowestAt(centered) };
-  }
-  const middle = (place.left + place.right - own.width) / 2;
+  // A narrow view has it clear of the model, in the place of `ToolBar`.
+  const isNarrow = view.width < NARROW_PREVIEW_PX;
+  const middle = ((isNarrow ? view.width : place.left + place.right) - own.width) / 2;
   const x = Math.max(EDGE_PX, Math.min(middle, view.width - own.width - EDGE_PX));
   const heightAt = (left: number): number => {
     const lowest = lowestAt(left);
+    if (isNarrow) return lowest;
     const over = place.top - GAP_PX - own.height;
     if (over >= topPx) return Math.min(over, lowest);
     const under = place.bottom + GAP_PX;
@@ -58,14 +56,21 @@ export function placeBeside(
         top < spot.y + own.height + EDGE_PX &&
         bottom > spot.y - EDGE_PX
     );
-  const beside = atRight
+  const leftOf = atRight
     .map(({ left }) => left - own.width - EDGE_PX)
     .filter((left) => left >= EDGE_PX)
     .sort((a, b) => b - a);
+  const rightOf = atRight
+    .map(({ right }) => right + EDGE_PX)
+    .filter((left) => left + own.width + EDGE_PX <= view.width)
+    .sort((a, b) => a - b);
   const under = atRight.map(({ bottom }) => bottom + EDGE_PX).sort((a, b) => a - b);
   const below = [x, EDGE_PX]
     .flatMap((left) => under.map((y) => ({ x: left, y })))
     .filter((spot) => spot.y <= lowestAt(spot.x));
-  const spots = [...[x, ...beside].map((left) => ({ x: left, y: heightAt(left) })), ...below];
+  const spots = [
+    ...[x, ...leftOf, ...rightOf].map((left) => ({ x: left, y: heightAt(left) })),
+    ...below,
+  ];
   return spots.find(isClear) ?? null;
 }
