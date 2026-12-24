@@ -21,6 +21,7 @@ const MIDDLE: At = [400, 300];
 let hovered: string | null = null;
 let selected: string | null = null;
 const picks = {
+  hovered: () => hovered,
   hover: (key: string | null) => void (hovered = key),
   selected: () => selected,
   select: (key: string | null) => void (selected = key),
@@ -66,6 +67,16 @@ it('hovers what is under the pointer, until it leaves or the view turns', () => 
   pointer('pointermove', MIDDLE);
   act(() => controls.dispatchEvent({ type: 'change' }));
   expect(hovered).toBeNull();
+});
+
+it('leaves alone what something else has hovered since', () => {
+  show();
+  pointer('pointermove', MIDDLE);
+  hovered = 'from a list';
+  pointer('pointerleave', MIDDLE);
+  expect(hovered).toBe('from a list');
+  pointer('pointermove', MIDDLE);
+  expect(hovered).toBe('right');
 });
 
 it('hovers nothing once there is another model', () => {
