@@ -13,7 +13,8 @@ describe('key claims', () => {
   });
 
   it('keeps a key that two editors claim until both let go', () => {
-    const releases = [claimKeys(() => true), claimKeys(() => true)];
+    const everyKey = (): boolean => true;
+    const releases = [claimKeys(everyKey), claimKeys(everyKey)];
     releases[0]();
     expect(isKeyClaimed(key('p'))).toBe(true);
     releases[1]();
