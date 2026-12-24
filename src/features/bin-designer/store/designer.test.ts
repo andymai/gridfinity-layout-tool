@@ -326,6 +326,22 @@ describe('useDesignerStore', () => {
       });
     });
 
+    it('builds again on undo what was built while the file of a pocket was missing', () => {
+      useDesignerStore.getState().setGenerationResult({
+        vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+        normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+        indices: new Uint32Array([0, 1, 2]),
+        edgeVertices: new Float32Array(0),
+        error: null,
+        timingMs: 100,
+        pendingCutouts: ['cutout-1'],
+      });
+      useDesignerStore.getState().setParam('width', 5);
+      const { epoch } = useDesignerStore.getState().generation;
+      useDesignerStore.getState().undo();
+      expect(useDesignerStore.getState().generation.epoch).toBe(epoch + 1);
+    });
+
     it('should increment epoch on undo without cached mesh', () => {
       // No generation result set, so no cache
       useDesignerStore.getState().setParam('width', 5);

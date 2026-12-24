@@ -120,6 +120,25 @@ describe('supportAreas', () => {
     expect(supportAreas(tunnel)).toHaveLength(0);
   });
 
+  it('takes no bridge to hold what prints before its ends are there', () => {
+    const outline: [number, number][] = [
+      [0, 0],
+      [5, 0],
+      [5, 10],
+      [15, 4],
+      [25, 10],
+      [25, 0],
+      [30, 0],
+      [30, 15],
+      [0, 15],
+    ];
+    const flipped = outline.map(([x, z]): [number, number] => [x, -z]).reverse();
+    const upright = areaOf(supportAreas(print(30, outline)));
+    expect(upright / (20 * 30)).toBeGreaterThan(0.7);
+    const upsideDown = areaOf(supportAreas(print(30, flipped), { upsideDown: true }));
+    expect(upsideDown).toBeCloseTo(upright, 0);
+  });
+
   it('spans a slope from side to side, where both walls hold it at one height', () => {
     const quads = [
       // The underside, from 10 mm up to 16 mm, and the walls down from its two sides.
@@ -236,6 +255,20 @@ describe('supportAreas', () => {
     const area = areaOf(supportAreas(print(30, block(0, 40, 0, 5), bent)));
     expect(area).toBeGreaterThan(700);
     expect(area).toBeLessThan(900);
+  });
+
+  it('takes a floor to hold only where the underside touches it', () => {
+    const bent: [number, number][] = [
+      [-30, 14],
+      [0, 5],
+      [40, 5],
+      [40, 20],
+      [-30, 20],
+    ];
+    const short = areaOf(supportAreas(print(18, block(0, 40, 0, 5), bent)));
+    expect(short).toBeGreaterThan(400);
+    const long = areaOf(supportAreas(print(18, block(-30, 40, 0, 5), bent)));
+    expect(long).toBeGreaterThanOrEqual(short);
   });
 
   it('takes a wall to hold a bridge that has a hair-thin triangle next to it', () => {
