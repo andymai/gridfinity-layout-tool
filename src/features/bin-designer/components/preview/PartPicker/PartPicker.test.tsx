@@ -44,7 +44,7 @@ const scene = {
   invalidate: vi.fn(),
   raycaster: new Raycaster(),
 };
-vi.mock('@react-three/fiber', () => ({ useThree: () => scene }));
+vi.mock('@react-three/fiber', () => ({ useThree: () => scene, useFrame: () => {} }));
 vi.mock('../CompartmentPicker', () => ({ CompartmentPicker: () => <i data-testid="sizes" /> }));
 
 const model = new Group();
@@ -108,6 +108,7 @@ const show = (viewCube = false) =>
       cut={null}
       viewCube={viewCube}
       onPoint={onPoint}
+      onPlace={vi.fn()}
     />
   );
 

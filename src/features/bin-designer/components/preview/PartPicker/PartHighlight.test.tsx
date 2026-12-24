@@ -1,11 +1,18 @@
 import { render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
+import { OrthographicCamera } from 'three';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
 import { PartHighlight } from './PartHighlight';
 
 const invalidate = vi.fn();
-vi.mock('@react-three/fiber', () => ({ useThree: () => ({ invalidate }) }));
+const drawn = vi.hoisted(() => ({ frame: (_state: unknown): void => {} }));
+vi.mock('@react-three/fiber', () => ({
+  useThree: () => ({ invalidate }),
+  useFrame: (run: typeof drawn.frame) => {
+    drawn.frame = run;
+  },
+}));
 
 // One face of the front wall, from the middle of the bin outwards.
 const y = -41;
@@ -31,6 +38,22 @@ it('tints a part under the pointer, and outlines it once it is selected', () => 
   rerender(<PartHighlight {...shared} selected />);
   expect(container.querySelector('linesegments')).not.toBeNull();
   expect(opacity()).toBeGreaterThan(hovered);
+});
+
+it('says where the camera sees it, in px of the canvas', () => {
+  // Four px for each mm.
+  const camera = new OrthographicCamera(-100, 100, 50, -50, 1, 500);
+  camera.up.set(0, 0, 1);
+  camera.position.set(0, -200, 13);
+  camera.lookAt(0, 0, 13);
+  camera.updateMatrixWorld(true);
+  const onPlace = vi.fn();
+  render(<PartHighlight {...wall()} selected onPlace={onPlace} />);
+  drawn.frame({ camera, size: { width: 800, height: 400 } });
+  const [place] = onPlace.mock.calls[0];
+  expect(place.left).toBeCloseTo(360);
+  expect(place.right).toBeCloseTo(440);
+  expect(place.bottom - place.top).toBeCloseTo(40);
 });
 
 it('draws a frame when it comes and when it goes', () => {

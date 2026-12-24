@@ -48,6 +48,35 @@ describe('helpJumpDispatcher', () => {
     expect(ok).toBe(true);
   });
 
+  it('brings a control into view without the keyboard, and without motion where that is off', async () => {
+    const reduced = vi
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    const button = document.createElement('button');
+    button.setAttribute(HELP_TARGET_ATTR, 'half-bin-mode');
+    document.body.appendChild(button);
+    const target = { surface: 'sidebar:grid-size', controlId: 'half-bin-mode' } as const;
+
+    expect(await jumpToHelpTarget(target, { focus: false })).toBe(true);
+    expect(button.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'auto' });
+    expect(document.activeElement).not.toBe(button);
+    reduced.mockRestore();
+  });
+
+  it('drops a jump that is called off while its control is on the way', async () => {
+    const button = document.createElement('button');
+    button.setAttribute(HELP_TARGET_ATTR, 'half-bin-mode');
+    const waiting = new AbortController();
+    const landed = jumpToHelpTarget(
+      { surface: 'sidebar:grid-size', controlId: 'half-bin-mode' },
+      { signal: waiting.signal }
+    );
+    waiting.abort();
+    document.body.appendChild(button);
+    expect(await landed).toBe(false);
+    expect(button.scrollIntoView).not.toHaveBeenCalled();
+  });
+
   it('focuses a focusable descendant when the marker wraps the control', async () => {
     const wrapper = document.createElement('div');
     wrapper.setAttribute(HELP_TARGET_ATTR, 'print-bed-size');

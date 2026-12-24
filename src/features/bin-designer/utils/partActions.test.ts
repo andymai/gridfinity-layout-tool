@@ -1,0 +1,82 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { DESIGNER_SETTINGS } from '@/features/bin-designer/settingsManifest';
+import { useDesignerStore } from '@/features/bin-designer/store';
+import type { BinParams } from '@/shared/types/bin';
+import { resetAllStores } from '@/test/testUtils';
+import { partControl, partRemoval } from './partActions';
+import type { BinPart } from './partRegions';
+import { binParts } from './partRegions';
+
+const D = DEFAULT_BIN_PARAMS;
+const grid = (cols: number, rows: number, cells: number[]): BinParams => ({
+  ...D,
+  width: 3,
+  depth: 3,
+  compartments: { ...D.compartments, cols, rows, cells },
+});
+
+function partOf(params: BinParams, key: string): BinPart {
+  const part = binParts(params).find((p) => p.key === key);
+  if (!part) throw new Error(`no part ${key}`);
+  return part;
+}
+
+function remove(params: BinParams, key: string): BinParams | null {
+  useDesignerStore.setState({ params });
+  const removal = partRemoval(partOf(params, key), params);
+  if (!removal) return null;
+  removal(useDesignerStore.getState());
+  return useDesignerStore.getState().params;
+}
+
+beforeEach(() => {
+  resetAllStores();
+  useDesignerStore.setState(useDesignerStore.getInitialState());
+});
+
+const EVERYTHING: BinParams = {
+  ...grid(2, 1, [0, 1]),
+  label: { ...D.label, enabled: true },
+  scoop: { ...D.scoop, enabled: true },
+  handles: { ...D.handles, enabled: true },
+  walls: { ...D.walls, enabled: true },
+};
+
+it('leads from each part to a section that the panel has', () => {
+  const sections = DESIGNER_SETTINGS.map(({ controlId }) => controlId);
+  for (const part of binParts(EVERYTHING)) {
+    expect(sections).toContain(partControl(part).controlId);
+  }
+});
+
+describe('taking a part away', () => {
+  it.each([
+    ['labelTab', (p: BinParams) => p.label.enabled],
+    ['scoop', (p: BinParams) => p.scoop.enabled],
+    ['handle', (p: BinParams) => p.handles.enabled],
+    ['wallCutout', (p: BinParams) => p.walls.enabled],
+    ['lip', (p: BinParams) => p.base.stackingLip],
+  ])('turns off the %s and keeps its settings', (key, isOn) => {
+    const left = remove(EVERYTHING, key);
+    expect(left && isOn(left)).toBe(false);
+  });
+
+  it('is not offered for a wall, the base, a compartment or drawn cutouts', () => {
+    for (const key of ['wall:front', 'base', 'compartment:0']) {
+      expect(remove(EVERYTHING, key)).toBeNull();
+    }
+  });
+
+  it('joins the two compartments of a divider, and no others', () => {
+    const left = remove(grid(3, 1, [0, 1, 2]), 'divider:y:1:0');
+    expect(left?.compartments.cells).toEqual([0, 0, 1]);
+  });
+
+  it('is not offered where the rest would not be a rectangle, or another divider would go too', () => {
+    // One tall compartment beside two short ones.
+    expect(remove(grid(2, 2, [0, 1, 0, 2]), 'divider:y:1:0')).toBeNull();
+    // An L round a corner touches its neighbour along two dividers.
+    expect(remove(grid(2, 2, [0, 0, 0, 1]), 'divider:y:1:1')).toBeNull();
+  });
+});
