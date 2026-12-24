@@ -8,7 +8,7 @@ import {
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
 import type { Bound } from '@/features/bin-designer/utils/partGround';
-import { isNamedByGrid } from '@/features/bin-designer/utils/partRegions';
+import { isNamedByGrid, isSameGrid } from '@/features/bin-designer/utils/partRegions';
 import type { ScreenRect } from '@/features/bin-designer/utils/placeBeside';
 import { CompartmentPicker } from '../CompartmentPicker';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
@@ -81,7 +81,7 @@ export function PartPicker({
   useEffect(() => {
     const before = grid.current;
     grid.current = { cols, cells };
-    if (before.cols === cols && before.cells.join() === cells.join()) return;
+    if (isSameGrid(before, grid.current)) return;
     const { ui } = getDisplayed();
     if (ui.hoveredPartKey !== null && isNamedByGrid(ui.hoveredPartKey)) setHovered(null);
     if (ui.selectedPartKey !== null && isNamedByGrid(ui.selectedPartKey)) setSelected(null);

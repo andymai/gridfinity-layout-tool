@@ -79,6 +79,12 @@ const dividerKey = ({ axis, boundary, start }: DividerRun): string =>
   `divider:${axis}:${boundary}:${start}`;
 const compartmentKey = (id: number): string => `compartment:${id}`;
 
+/** Whether the same number or place means the same compartment or divider in both. */
+export const isSameGrid = (
+  a: Pick<CompartmentConfig, 'cols' | 'cells'>,
+  b: Pick<CompartmentConfig, 'cols' | 'cells'>
+): boolean => a.cols === b.cols && a.cells.join() === b.cells.join();
+
 /** Whether the key names a part by where it is in the grid of compartments. */
 export const isNamedByGrid = (key: string): boolean => /^(divider|compartment):/.test(key);
 

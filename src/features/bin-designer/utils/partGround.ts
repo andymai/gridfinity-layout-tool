@@ -382,9 +382,6 @@ export function openingsOf(
   return openings;
 }
 
-/** A coarse nozzle makes a slot deeper, and only the print settings know the nozzle. */
-const SLOT_PLAY_MM = 0.5;
-
 type Stretch = readonly [from: number, to: number];
 const beyond = (alongX: boolean, at: number): Bound => (alongX ? [1, 0, 0, -at] : [0, 1, 0, -at]);
 
@@ -417,7 +414,7 @@ export function labelSlotGround(
   );
   if (plan.slots.length === 0) return null;
   const from = above(floorZ + plan.bossBottomZ - EDGE_MM);
-  const depth = plan.bossDepthMm + SLOT_PLAY_MM;
+  const depth = plan.bossDepthMm + EDGE_MM;
   const walls = wallsOf(rect);
   const slotted = SIDES.filter((side) => plan.slots.some((slot) => slot.side === side));
   const own: Piece[] = [];

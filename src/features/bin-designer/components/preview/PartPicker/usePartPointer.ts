@@ -7,7 +7,7 @@ import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { useGetDisplayed } from '@/features/bin-designer/store/displayedDesign';
 import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
-import { partAt } from '@/features/bin-designer/utils/partRegions';
+import { isNamedByGrid, isSameGrid, partAt } from '@/features/bin-designer/utils/partRegions';
 import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
 import { tagOfTriangle } from '@/features/bin-designer/utils/partSurface';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
@@ -82,7 +82,10 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
       const socket = socketUnder(picked.part);
       if (socket !== null) return bin.parts.find(({ key }) => key === socket) ?? null;
       if (!isBinBody(picked.part)) return null;
-      return partAt(bin.parts, picked.hit, tagUnder(picked, bin.mesh));
+      const part = partAt(bin.parts, picked.hit, tagUnder(picked, bin.mesh));
+      // Until a new grid is built, the bin on screen has the compartments of the old one.
+      const isCurrent = isSameGrid(bin.compartments, getDisplayed().params.compartments);
+      return part && isNamedByGrid(part.key) && !isCurrent ? null : part;
     };
 
     const hover = (part: BinPart | null): void => {

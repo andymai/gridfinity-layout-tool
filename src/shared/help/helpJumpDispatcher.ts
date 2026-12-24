@@ -189,7 +189,10 @@ export function pointAt(
   element: HTMLElement,
   focus: HTMLElement | null = findFocusTarget(element)
 ): void {
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The app's own Reduce motion sets an attribute, and CSS can't stop a scroll from here.
+  const still =
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    document.documentElement.dataset.reduceMotion === 'true';
   element.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
   focus?.focus({ preventScroll: true });
 

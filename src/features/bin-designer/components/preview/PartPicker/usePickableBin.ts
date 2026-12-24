@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { useSettingsStore } from '@/core/store/settings';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import type { BinParams } from '@/features/bin-designer/types';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
 import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
+import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import type { CompartmentConfig } from '@/shared/types/bin';
 import type { LabelPlateMeshData } from '@/shared/types/generation';
 import { FeatureTag } from '@/shared/types/generation';
@@ -34,11 +36,14 @@ export function usePickableBin(): PickableBin | null {
       platesShown: s.ui.showLabelPlates,
     }))
   );
+  // The nozzle decides how deep a label slot is, and whether there is room for it.
+  const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
+  const asBuilt = withSocketNozzle(params, nozzleSizeMm);
   const [built, setBuilt] = useState<{ mesh: typeof mesh; params: BinParams | null }>({
     mesh,
-    params: building ? null : params,
+    params: building ? null : asBuilt,
   });
-  if (built.mesh !== mesh) setBuilt({ mesh, params });
+  if (built.mesh !== mesh) setBuilt({ mesh, params: asBuilt });
 
   return useMemo(() => {
     const { vertices, indices, faceGroups, labelPlates } = built.mesh ?? {};

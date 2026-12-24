@@ -90,26 +90,33 @@ export function PartHighlight({
   plateSlideMm = 0,
 }: PartHighlightProps) {
   const { invalidate } = useThree();
-  const { surface, outline } = useMemo(() => {
-    const positions = partSurface(bin.mesh, part, bin.parts, cut);
-    // A plate hides the socket that it sits in.
-    const plates = bin.plates
-      .filter((plate) => plateSocket(plate) === part.key)
-      .map((plate) => wholeSurface(seatedMesh(plate, plateSlideMm), cut));
-    return {
-      surface: geometryOf(plates.length > 0 ? joined([positions, ...plates]) : positions),
-      outline: selected ? geometryOf(surfaceOutline(positions)) : null,
-    };
-  }, [bin, part, cut, selected, plateSlideMm]);
+  const own = useMemo(() => partSurface(bin.mesh, part, bin.parts, cut), [bin, part, cut]);
+  // A plate hides the socket that it sits in.
+  const plates = useMemo(
+    () => bin.plates.filter((plate) => plateSocket(plate) === part.key),
+    [bin, part]
+  );
+  const slideMm = plates.length > 0 ? plateSlideMm : 0;
+  const surface = useMemo(() => {
+    const seated = plates.map((plate) => wholeSurface(seatedMesh(plate, slideMm), cut));
+    return geometryOf(seated.length > 0 ? joined([own, ...seated]) : own);
+  }, [own, plates, slideMm, cut]);
+  const outline = useMemo(
+    () => (selected ? geometryOf(surfaceOutline(own)) : null),
+    [own, selected]
+  );
 
   useEffect(() => {
     invalidate();
     return () => {
       surface.dispose();
-      outline?.dispose();
       invalidate();
     };
-  }, [surface, outline, invalidate]);
+  }, [surface, invalidate]);
+  useEffect(() => {
+    invalidate();
+    return () => outline?.dispose();
+  }, [outline, invalidate]);
 
   useFrame(({ camera, size }) => {
     const place = onPlace && placeOf(surface, camera, size);
