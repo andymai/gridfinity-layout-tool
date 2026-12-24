@@ -11,6 +11,13 @@ interface CutPanelPlace {
  */
 export const PREVIEW_SIDE = '@container pointer-events-none absolute inset-0 *:pointer-events-auto';
 
+/** On a phone on its side, the panel reaches down to the bar at the bottom. */
+const TWO_PANELS_MIN_HEIGHT_PX = 480;
+
+/** A tool in use and the panel then take turns, as both have a bar or controls to press. */
+export const fitsOnePanel = (isMobile: boolean, viewportHeight: number): boolean =>
+  isMobile || viewportHeight < TWO_PANELS_MIN_HEIGHT_PX;
+
 /** By how many sliders a preview has on its right edge. */
 const PLACES: readonly CutPanelPlace[] = [
   { panel: 'right-2', sliders: 'contents' },
@@ -23,10 +30,16 @@ const PLACES: readonly CutPanelPlace[] = [
  * Where the Cut view panel goes, so that it never covers the sliders that move
  * parts. `sliders` says which of a preview's sliders are there, at most three.
  * Both have to be in a CSS container as wide as the preview, such as
- * {@link PREVIEW_SIDE}.
+ * {@link PREVIEW_SIDE}. `underBar` is for the bar at the top right, which is taller
+ * where a finger presses it.
  */
-export function cutPanelPlace(isMobile: boolean, sliders: readonly boolean[]): CutPanelPlace {
+export function cutPanelPlace(
+  isMobile: boolean,
+  sliders: readonly boolean[],
+  underBar = false
+): CutPanelPlace {
   if (isMobile) return { panel: 'absolute inset-x-2 bottom-2 z-30', sliders: 'hidden' };
   const place = PLACES[sliders.filter(Boolean).length];
-  return { ...place, panel: `absolute top-12 z-30 w-60 max-w-[calc(100%-1rem)] ${place.panel}` };
+  const top = underBar ? 'top-12 pointer-coarse:top-17' : 'top-12';
+  return { ...place, panel: `absolute ${top} z-30 w-60 max-w-[calc(100%-1rem)] ${place.panel}` };
 }

@@ -7503,6 +7503,25 @@ const en: Record<string, string> = {
   'previewCut.otherHalf': 'Show other half',
   'previewCut.turnOff': 'Turn off',
 
+  // The bars over a 3D preview
+  'previewBar.viewTools': 'View controls',
+  'previewBar.tools': '3D tools',
+  'previewBar.views': 'Views',
+  'previewBar.corner': 'Corner',
+  'previewBar.display': 'Display',
+  'previewBar.look': 'How the model is drawn',
+  'previewBar.solid': 'Solid',
+  'previewBar.lines': 'Lines',
+  'previewBar.compartmentSizes': 'Compartment sizes',
+  'previewBar.takeApart': 'Take apart',
+  'previewBar.pieces': 'Pieces',
+  'previewBar.together': 'Together',
+  'previewBar.apart': 'Apart',
+  'previewBar.viewOnly': 'Only changes the view, not your print files.',
+  'previewBar.resetView': 'Reset view',
+  'previewBar.recolor': 'Recolor',
+  'previewBar.swapTwo': 'Swap two colors',
+
   // 3D preview background (bin designer and baseplate)
   'previewBackground.title': 'Background',
   'previewBackground.options': 'Background colors',

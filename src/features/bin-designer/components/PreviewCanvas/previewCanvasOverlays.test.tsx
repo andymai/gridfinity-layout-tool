@@ -32,4 +32,13 @@ describe('TouchHint', () => {
     expect(screen.queryByRole('button', { name: /dismiss/i })).toBeNull();
     expect(useSettingsStore.getState().settings.dismissedHints).toContain('designer-touch');
   });
+
+  it('is done once the view was turned, and stays away', () => {
+    const { rerender } = render(<TouchHint docked />);
+    rerender(<TouchHint docked turned />);
+    expect(screen.queryByRole('status')).toBeNull();
+    rerender(<TouchHint docked />);
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(useSettingsStore.getState().settings.dismissedHints).toContain('designer-touch');
+  });
 });

@@ -30,6 +30,8 @@ export interface CanvasView {
   readonly wireframe: boolean;
   readonly xray: boolean;
   readonly activePreset: CameraPreset | null;
+  /** The camera is where a new page puts it. */
+  readonly atStart: boolean;
   readonly lidOffsetMm: number;
   readonly feetOffsetMm: number;
   readonly restOffsetMm: number;

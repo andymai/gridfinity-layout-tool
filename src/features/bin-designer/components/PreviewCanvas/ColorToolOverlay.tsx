@@ -23,9 +23,9 @@ import {
 } from '@/features/bin-designer/constants/defaults';
 import { getZoneColor, parseLipCell } from '@/features/bin-designer/types/featureColors';
 import type { ColorZone } from '@/features/bin-designer/types/featureColors';
-import type { ColorTool } from '@/features/bin-designer/types/uiState';
 import { useTranslation } from '@/i18n';
 import { zoneTranslationKey, zoneColorPatch } from '@/features/bin-designer/utils/zoneLabels';
+import { useBannerCopy } from './useBannerCopy';
 import { ColorPicker } from '@/features/bin-designer/components/panel/ColorsSection/ColorPicker';
 
 function defaultForZone(zone: ColorZone): string {
@@ -56,9 +56,11 @@ function defaultForZone(zone: ColorZone): string {
 
 interface ColorToolOverlayProps {
   readonly onClosePicker: () => void;
+  /** Off where the tool bar says what to click. */
+  readonly banner?: boolean;
 }
 
-export function ColorToolOverlay({ onClosePicker }: ColorToolOverlayProps) {
+export function ColorToolOverlay({ onClosePicker, banner = true }: ColorToolOverlayProps) {
   const t = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
 
@@ -89,7 +91,7 @@ export function ColorToolOverlay({ onClosePicker }: ColorToolOverlayProps) {
   useEffect(() => {
     if (colorTool === null && pickerOverlay === null) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
       if (pickerOverlay) {
         onClosePicker();
@@ -141,7 +143,8 @@ export function ColorToolOverlay({ onClosePicker }: ColorToolOverlayProps) {
   // is open so the popover positioner clamps against viewport edges.
   const anchorRef = useRef<HTMLDivElement>(null);
 
-  const bannerCopy = useBannerCopy(colorTool, swapFirstZone);
+  const copy = useBannerCopy(colorTool, swapFirstZone);
+  const bannerCopy = banner ? copy : null;
 
   return (
     <>
@@ -204,24 +207,4 @@ export function ColorToolOverlay({ onClosePicker }: ColorToolOverlayProps) {
       )}
     </>
   );
-}
-
-/**
- * Build the banner string for the current tool state. Returned null when
- * no banner should show; centralises copy so the overlay tree stays
- * declarative.
- */
-function useBannerCopy(colorTool: ColorTool, swapFirstZone: ColorZone | null): string | null {
-  const t = useTranslation();
-  if (colorTool === 'eyedropper') {
-    return t('binDesigner.colors.eyedropper.banner');
-  }
-  if (colorTool === 'swap-pick-first') {
-    return t('binDesigner.colors.swap.banner.first');
-  }
-  if (colorTool === 'swap-pick-second') {
-    const first = swapFirstZone ? t(zoneTranslationKey(swapFirstZone)) : '';
-    return t('binDesigner.colors.swap.banner.second', { first });
-  }
-  return null;
 }

@@ -16,6 +16,11 @@ describe('cutPanelPlace', () => {
     }
   });
 
+  it('starts lower under a bar with room for a finger', () => {
+    expect(cutPanelPlace(false, [], true).panel).toContain('pointer-coarse:top-17');
+    expect(cutPanelPlace(false, []).panel).not.toContain('pointer-coarse');
+  });
+
   it('takes the place of the sliders on a phone', () => {
     expect(cutPanelPlace(true, [true])).toEqual({
       panel: 'absolute inset-x-2 bottom-2 z-30',

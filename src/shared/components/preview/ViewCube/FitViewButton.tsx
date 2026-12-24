@@ -7,11 +7,11 @@ interface FitViewButtonProps {
   /** Off where there is no keyboard to press it on. */
   readonly showKey: boolean;
   /** Places it at the bottom right of the preview. */
-  readonly className: string;
+  readonly className?: string;
 }
 
 /** Under the view cube: shows the whole model from the same angle. */
-export function FitViewButton({ onFit, showKey, className }: FitViewButtonProps) {
+export function FitViewButton({ onFit, showKey, className = '' }: FitViewButtonProps) {
   const t = useTranslation();
   const key = SHORTCUTS.FIT_VIEW.toUpperCase();
   return (

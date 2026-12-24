@@ -9,10 +9,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Box3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
+import type { ModelLook } from '@/shared/components/preview/bars/modelLook';
 import type { CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
 import { viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
+import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
+import { useTurnEvents } from '@/shared/components/preview/useTurnEvents';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 import type { CameraDirection, CameraPreset, CameraView } from '@/shared/utils/cameraPresets';
 import type { Projection } from '../preview';
@@ -97,14 +100,16 @@ export function useCanvasViewState({
   // decision the preview is showing, so opening it by default would show a
   // spacing nobody chose.
   const [restOffsetMm, setRestOffsetMm] = useState<number>(initialView?.restOffsetMm ?? 0);
-  const nameView = useCallback(
-    (view: CameraView) => setActivePreset(typeof view === 'string' ? view : null),
-    []
-  );
+  const [atStart, setAtStart] = useState(initialView?.atStart ?? true);
+  const nameView = useCallback((view: CameraView) => {
+    setActivePreset(typeof view === 'string' ? view : null);
+    setAtStart(false);
+  }, []);
   const showView = useCallback(
     (view: CameraView) => {
       moveToView(view);
       nameView(view);
+      setAtStart(view === 'isometric');
     },
     [moveToView, nameView]
   );
@@ -139,9 +144,18 @@ export function useCanvasViewState({
     },
     [moveToView, nameView, shownBox]
   );
+  const turnToSide = useCallback(
+    (view: CameraView) => {
+      trackBinTool('camera_preset');
+      moveToView(view, shownBox());
+      nameView(view);
+    },
+    [moveToView, nameView, shownBox]
+  );
   const fitView = useCallback(() => {
     trackBinTool('fit_view');
     zoomToFit(shownBox());
+    setAtStart(false);
   }, [shownBox, zoomToFit]);
   const showStartingView = useCallback(() => {
     showView('isometric');
@@ -151,13 +165,22 @@ export function useCanvasViewState({
     trackBinTool('reset');
     showStartingView();
   }, [showStartingView]);
+  // The bars offer one look at a time, so there the keys do too.
+  const oneLook = useFeatureFlag('model_editing');
   const toggleWireframe = useCallback(() => {
     trackBinTool('wireframe');
     setWireframe((w) => !w);
-  }, []);
+    if (oneLook) setXray(false);
+  }, [oneLook]);
   const toggleXray = useCallback(() => {
     trackBinTool('xray');
     setXray((x) => !x);
+    if (oneLook) setWireframe(false);
+  }, [oneLook]);
+  const setLook = useCallback((look: ModelLook) => {
+    if (look !== 'solid') trackBinTool(look === 'lines' ? 'wireframe' : 'xray');
+    setWireframe(look === 'lines');
+    setXray(look === 'xray');
   }, []);
   const toggleProjection = useCallback(() => {
     trackBinTool('projection');
@@ -177,8 +200,11 @@ export function useCanvasViewState({
     trackBinTool('parts_apart');
     setRestOffsetMm(mm);
   }, []);
-  // Clear active preset when user manually orbits
-  const handleOrbitStart = useCallback(() => setActivePreset(null), []);
+  const leaveView = useCallback(() => {
+    setActivePreset(null);
+    setAtStart(false);
+  }, []);
+  const turnEvents = useTurnEvents(leaveView);
 
   // The handle outlives renders, so it reads the latest values through a ref.
   const latestRef = useRef({
@@ -186,6 +212,7 @@ export function useCanvasViewState({
     wireframe,
     xray,
     activePreset,
+    atStart,
     lidOffsetMm,
     feetOffsetMm,
     restOffsetMm,
@@ -198,6 +225,7 @@ export function useCanvasViewState({
       wireframe,
       xray,
       activePreset,
+      atStart,
       lidOffsetMm,
       feetOffsetMm,
       restOffsetMm,
@@ -249,6 +277,7 @@ export function useCanvasViewState({
         setWireframe(view.wireframe);
         setXray(view.xray);
         setActivePreset(view.activePreset);
+        setAtStart(view.atStart);
         setLidOffsetMm(view.lidOffsetMm);
         setFeetOffsetMm(view.feetOffsetMm);
         setRestOffsetMm(view.restOffsetMm);
@@ -304,14 +333,21 @@ export function useCanvasViewState({
     closeCutPanel,
     setCameraPreset,
     turnToCubeView,
+    turnToSide,
     fitView,
     resetView,
     /** The same move without counting it: a double-tap can be two quick taps on a button. */
     showStartingView,
     toggleWireframe,
     toggleXray,
+    setLook,
     toggleCut,
     toggleProjection,
-    handleOrbitStart,
+    turnEvents,
+    /** Something other than these controls moved the camera. */
+    leaveView,
+    isStartingView: atStart && !cutView.on,
   };
 }
+
+export type CanvasViewState = ReturnType<typeof useCanvasViewState>;

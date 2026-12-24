@@ -62,11 +62,11 @@ export function Popover({
 
     const updatePosition = () => {
       const anchor = anchorRef.current?.getBoundingClientRect();
-      const popover = popoverRef.current?.getBoundingClientRect();
       if (!anchor) return;
 
-      const popWidth = popover?.width ?? 0;
-      const popHeight = popover?.height ?? 0;
+      // Not from its bounds, which are smaller while it scales in.
+      const popWidth = popoverRef.current?.offsetWidth ?? 0;
+      const popHeight = popoverRef.current?.offsetHeight ?? 0;
       const padding = 8;
 
       let top: number;

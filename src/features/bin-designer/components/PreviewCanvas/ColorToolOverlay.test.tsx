@@ -85,6 +85,15 @@ describe('ColorToolOverlay', () => {
     expect(useDesignerStore.getState().ui.colorTool).toBe('eyedropper');
   });
 
+  it('leaves an Escape alone that has closed a menu', () => {
+    useDesignerStore.getState().setColorTool('swap-pick-second');
+    render(<ColorToolOverlay onClosePicker={vi.fn()} />);
+    const handled = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    handled.preventDefault();
+    fireEvent(document, handled);
+    expect(useDesignerStore.getState().ui.colorTool).toBe('swap-pick-second');
+  });
+
   it('renders the picker when pickerOverlay is in the store', () => {
     useDesignerStore.setState({
       ui: {

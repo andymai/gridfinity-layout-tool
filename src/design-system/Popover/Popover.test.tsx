@@ -41,6 +41,17 @@ describe('Popover', () => {
     expect(screen.getByText('Popover content')).toBeInTheDocument();
   });
 
+  it('lines up with the end of its anchor while it still scales in', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(80);
+    render(
+      <Popover anchorRef={anchorRef} isOpen onClose={vi.fn()} placement="bottom-end">
+        <span>Popover content</span>
+      </Popover>
+    );
+    expect(screen.getByRole('dialog')).toHaveStyle({ left: '70px' });
+    vi.restoreAllMocks();
+  });
+
   it('does not render when closed', () => {
     render(
       <Popover anchorRef={anchorRef} isOpen={false} onClose={vi.fn()}>

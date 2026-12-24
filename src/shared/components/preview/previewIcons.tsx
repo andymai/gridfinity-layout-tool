@@ -33,6 +33,20 @@ export function IconTop() {
   );
 }
 
+/** The views that a model can be turned to. */
+export function IconViews() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M2 5l6-3 6 3v6l-6 3-6-3V5zM2 5l6 3 6-3M8 8v6"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /** Isometric preset — cube corner perspective */
 export function IconIso() {
   return (
@@ -194,6 +208,46 @@ export function IconOtherHalf() {
       <rect x="2" y="3" width="12" height="10" rx="1" stroke="currentColor" strokeWidth="1.2" />
       <path d="M8 3h5a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H8z" fill="currentColor" opacity="0.55" />
       <path d="M8 1v14" stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+/** Half in the light and half in the shade: how the model is drawn. */
+export function IconDisplay() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="8" cy="8" r="5.75" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M8 2.25a5.75 5.75 0 010 11.5v-11.5z" fill="currentColor" opacity="0.6" />
+    </svg>
+  );
+}
+
+/** Two layers of a model with room between them */
+export function IconApart() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M2 5l6-3 6 3-6 3-6-3z" fill="currentColor" opacity="0.6" />
+      <path
+        d="M2 5l6-3 6 3-6 3-6-3zM2 11l6-3 6 3-6 3-6-3z"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function IconSelect() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M3.5 2.5l9 4.6-3.9 1.3-1.6 3.9-3.5-9.8z"
+        fill="currentColor"
+        fillOpacity="0.3"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

@@ -456,6 +456,7 @@ describe('design preview', () => {
       wireframe: false,
       xray: true,
       activePreset: null,
+      atStart: false,
       lidOffsetMm: 0,
       feetOffsetMm: 0,
       restOffsetMm: 0,

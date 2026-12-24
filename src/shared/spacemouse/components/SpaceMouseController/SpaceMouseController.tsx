@@ -41,6 +41,8 @@ interface SpaceMouseControllerProps {
    * than waiting for this one to be hovered.
    */
   modal?: boolean;
+  /** The puck or one of its buttons has moved the camera. Called at every step. */
+  onMoved?: () => void;
 }
 
 /**
@@ -49,7 +51,7 @@ interface SpaceMouseControllerProps {
  * controls (e.g. the 2D cutout editor), which includes controls that skipped
  * `makeDefault`. Renders nothing.
  */
-export function SpaceMouseController({ modal = false }: SpaceMouseControllerProps): null {
+export function SpaceMouseController({ modal = false, onMoved }: SpaceMouseControllerProps): null {
   const enabled = useSpaceMouseStore((s) => s.enabled);
   const controls = useThree((s) => s.controls) as OrbitLike | null;
   const camera = useThree((s) => s.camera);
@@ -61,9 +63,10 @@ export function SpaceMouseController({ modal = false }: SpaceMouseControllerProp
   const id = useId();
   const contentBox = useRef(createContentBoxCache());
 
-  const stateRef = useRef({ enabled, controls, camera, scene, size, invalidate, settings });
+  const state = { enabled, controls, camera, scene, size, invalidate, settings, onMoved };
+  const stateRef = useRef(state);
   useEffect(() => {
-    stateRef.current = { enabled, controls, camera, scene, size, invalidate, settings };
+    stateRef.current = state;
   });
 
   useEffect(() => {
@@ -77,6 +80,17 @@ export function SpaceMouseController({ modal = false }: SpaceMouseControllerProp
         ? { camera: st.camera, controls: st.controls, scene: st.scene, invalidate: st.invalidate }
         : null;
     });
+    const driven = {
+      ...navlib,
+      setViewMatrix: (data: number[]): void => {
+        navlib.setViewMatrix(data);
+        stateRef.current.onMoved?.();
+      },
+      setViewExtents: (data: number[]): void => {
+        navlib.setViewExtents(data);
+        stateRef.current.onMoved?.();
+      },
+    };
     const runCommand = (command: SpaceMouseCommand): void => {
       const st = stateRef.current;
       if (!st.controls) return;
@@ -91,6 +105,7 @@ export function SpaceMouseController({ modal = false }: SpaceMouseControllerProp
         viewportHeight: st.size.height,
         aspect,
       });
+      st.onMoved?.();
       st.invalidate();
     };
     const unregister = spaceMouseBus.register({
@@ -98,7 +113,7 @@ export function SpaceMouseController({ modal = false }: SpaceMouseControllerProp
       runCommand,
       invalidate: () => stateRef.current.invalidate(),
       claim: modal,
-      navlib,
+      navlib: driven,
     });
     const dom = gl.domElement;
     const claimOnHover = (): void => spaceMouseBus.setActive(id);
@@ -122,6 +137,7 @@ export function SpaceMouseController({ modal = false }: SpaceMouseControllerProp
     // Only a canvas that can pan needs the box, and finding it walks the scene.
     const box = st.controls.enablePan === false ? null : contentBox.current(st.scene);
     applyFrameMotion(st.camera, st.controls, motion, box);
+    st.onMoved?.();
     // Keep the demand-frameloop canvases rendering while the puck is deflected.
     st.invalidate();
   });

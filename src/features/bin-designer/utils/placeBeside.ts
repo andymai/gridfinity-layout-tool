@@ -13,9 +13,9 @@ interface Size {
 
 const GAP_PX = 12;
 const EDGE_PX = 8;
-/** The view's own toolbar has this much at the top. */
+/** The view's own toolbar has this much at the top, unless it is taller. */
 const TOP_PX = 48;
-/** In a view narrower than this the toolbar keeps to the bottom, clear of the model. */
+/** In a view narrower than this the toolbar keeps to the bottom, clear of the model, in the place of `ToolBar`. */
 const NARROW_PX = 480;
 
 /**
@@ -26,7 +26,8 @@ export function placeBeside(
   place: ScreenRect,
   own: Size,
   view: Size,
-  atBottom: readonly ScreenRect[] = []
+  atBottom: readonly ScreenRect[] = [],
+  topPx = TOP_PX
 ): { readonly x: number; readonly y: number } {
   const lowestAt = (x: number): number => {
     const under = atBottom.filter(
@@ -42,7 +43,7 @@ export function placeBeside(
   const x = Math.max(EDGE_PX, Math.min(middle, view.width - own.width - EDGE_PX));
   const lowest = lowestAt(x);
   const over = place.top - GAP_PX - own.height;
-  if (over >= TOP_PX) return { x, y: Math.min(over, lowest) };
+  if (over >= topPx) return { x, y: Math.min(over, lowest) };
   const under = place.bottom + GAP_PX;
-  return { x, y: under <= lowest ? under : Math.min(TOP_PX, lowest) };
+  return { x, y: under <= lowest ? under : Math.min(topPx, lowest) };
 }

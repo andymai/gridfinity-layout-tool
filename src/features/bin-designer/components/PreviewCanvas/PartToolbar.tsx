@@ -21,17 +21,28 @@ import { placeBeside } from '@/features/bin-designer/utils/placeBeside';
 import { useTranslation } from '@/i18n';
 import { viewCubeRoom } from '@/shared/components/preview/ViewCube/viewCubePlace';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
-import { ASK_AI_ICON_PATHS } from '@/shared/constants/iconPaths';
+import { AskAiIcon } from '@/shared/components/preview/bars/AskAiIcon';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 
+/** In px from the top of the view to where the toolbar can begin, under the bar there. */
+function topOf(view: HTMLElement): number | undefined {
+  const bar = view.querySelector('[data-at-top]')?.getBoundingClientRect();
+  return bar?.height ? bar.bottom - view.getBoundingClientRect().top + 8 : undefined;
+}
+
 /** What stands at the bottom of the view carries the attribute, and the toolbar stays clear of it. */
-const atBottomOf = (view: HTMLElement): readonly ScreenRect[] =>
-  [...view.querySelectorAll<HTMLElement>(':scope > [data-at-bottom]')].map((el) => ({
-    left: el.offsetLeft,
-    right: el.offsetLeft + el.offsetWidth,
-    top: el.offsetTop,
-    bottom: el.offsetTop + el.offsetHeight,
-  }));
+function atBottomOf(view: HTMLElement): readonly ScreenRect[] {
+  const { left, top } = view.getBoundingClientRect();
+  return [...view.querySelectorAll('[data-at-bottom]')]
+    .map((el) => el.getBoundingClientRect())
+    .filter((box) => box.width > 0)
+    .map((box) => ({
+      left: box.left - left,
+      right: box.right - left,
+      top: box.top - top,
+      bottom: box.bottom - top,
+    }));
+}
 
 export interface PartToolbarHandle {
   readonly moveTo: (place: ScreenRect) => void;
@@ -78,7 +89,7 @@ export function PartToolbar({
     const own = { width: el.offsetWidth, height: el.offsetHeight };
     const size = { width: view.clientWidth, height: view.clientHeight };
     const taken = [...atBottomOf(view), ...(viewCube ? [viewCubeRoom(size)] : [])];
-    const { x, y } = placeBeside(place, own, size, taken);
+    const { x, y } = placeBeside(place, own, size, taken, topOf(view));
     el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     el.style.visibility = 'visible';
   };
@@ -171,13 +182,7 @@ export function PartToolbar({
               size="sm"
               touchTarget={false}
               className={BUTTON}
-              leftIcon={
-                <svg viewBox="0 0 16 16" className="h-3 w-3" fill="currentColor" aria-hidden="true">
-                  {ASK_AI_ICON_PATHS.map((d) => (
-                    <path key={d} d={d} />
-                  ))}
-                </svg>
-              }
+              leftIcon={<AskAiIcon />}
               onClick={() => ask({ way: 'part', about: label })}
             >
               {t('askAi.title')}
