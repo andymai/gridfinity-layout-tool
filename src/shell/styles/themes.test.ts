@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postcss from 'postcss';
+import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
 import { describe, it, expect } from 'vitest';
 
 const SRC_DIR = resolve(import.meta.dirname, '../..');
@@ -61,4 +62,29 @@ describe('theme text contrast', () => {
       }
     }
   );
+});
+
+describe('quiet chrome', () => {
+  const QUIET = "html[data-accent='amber'][data-chrome='quiet']";
+  const CASES = [
+    { ...THEMES[0], quiet: QUIET },
+    { ...THEMES[1], quiet: "html[data-theme='light'][data-accent='amber'][data-chrome='quiet']" },
+  ];
+
+  it.each(CASES)('keeps controls readable on the $name theme', ({ file, selector, quiet }) => {
+    const theme = tokens(file, selector);
+    const chrome = tokens('shell/styles/themes.css', quiet);
+    for (const fill of ['--color-primary', '--color-primary-hover']) {
+      expect(contrast(chrome['--text-on-accent'], chrome[fill]), fill).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(chrome['--accent-knob'], chrome[fill]), fill).toBeGreaterThanOrEqual(3);
+      for (const surface of ['--bg-primary', '--bg-secondary', '--bg-elevated']) {
+        expect(contrast(chrome[fill], theme[surface]), `${fill} on ${surface}`).toBeGreaterThan(3);
+      }
+    }
+  });
+
+  it('marks a selection in 2D drawings with the 3D highlight', () => {
+    const drawing = tokens('shell/styles/themes.css', `${QUIET} [data-drawing]`);
+    expect(drawing['--color-accent']).toBe(SCENE_HIGHLIGHT);
+  });
 });

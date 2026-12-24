@@ -5,7 +5,6 @@ import {
   MAX_ZOOM,
   ZOOM_STEP,
   FIT_PADDING,
-  HANDLE_COLOR,
   CORNER_HANDLE_SIZE,
   EDGE_HANDLE_WIDTH,
   EDGE_HANDLE_HEIGHT,
@@ -67,12 +66,6 @@ describe('constants', () => {
 
     it('defines FIT_PADDING', () => {
       expect(FIT_PADDING).toBe(0.08);
-    });
-  });
-
-  describe('color constants', () => {
-    it('defines HANDLE_COLOR as amber', () => {
-      expect(HANDLE_COLOR).toBe('#fbbf24');
     });
   });
 

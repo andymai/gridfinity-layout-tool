@@ -59,13 +59,13 @@ describe('PreviewControls', () => {
   it('shows active state for wireframe when enabled', () => {
     render(<PreviewControls {...defaultProps} wireframe={true} />);
     const wireframeButtons = screen.getAllByLabelText(/Toggle wireframe/);
-    expect(wireframeButtons[0]).toHaveClass('bg-accent');
+    expect(wireframeButtons[0]).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('shows active state for camera preset', () => {
     render(<PreviewControls {...defaultProps} activePreset="front" />);
     const frontButtons = screen.getAllByLabelText(/Front camera view/);
-    expect(frontButtons[0]).toHaveClass('bg-accent');
+    expect(frontButtons[0]).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('opens color picker when color button clicked', () => {
