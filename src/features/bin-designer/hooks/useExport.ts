@@ -98,7 +98,8 @@ interface UseExportReturn {
   readonly downloadBin: (
     format: ExportFileFormat,
     config: ExportFileNameConfig,
-    designName?: string
+    designName?: string,
+    options?: BinExportOptions
   ) => Promise<boolean>;
   /** Whether the bin has exportable dividers (used for display extension) */
   readonly hasDividers: boolean;
@@ -137,11 +138,17 @@ export interface ExportCauseSearch {
 }
 
 /** Args of the most recent export click — replayed when the engine becomes ready. */
+export interface BinExportOptions {
+  readonly labelList?: boolean;
+  readonly split?: boolean;
+}
+
 interface QueuedExport {
   kind: 'bin' | 'split';
   format: ExportFileFormat;
   config: ExportFileNameConfig;
   designName?: string;
+  options?: BinExportOptions;
 }
 
 export function useExport(): UseExportReturn {
@@ -219,7 +226,12 @@ export function useExport(): UseExportReturn {
     if (!queued) return;
     pendingExportRef.current = null;
     if (queued.kind === 'bin') {
-      void downloadBinRef.current?.(queued.format, queued.config, queued.designName);
+      void downloadBinRef.current?.(
+        queued.format,
+        queued.config,
+        queued.designName,
+        queued.options
+      );
     } else {
       void downloadSplitRef.current?.(queued.format, queued.config, queued.designName);
     }
@@ -371,7 +383,8 @@ export function useExport(): UseExportReturn {
     async (
       format: ExportFileFormat,
       config: ExportFileNameConfig,
-      designName?: string
+      designName?: string,
+      options?: BinExportOptions
     ): Promise<boolean> => {
       if (blockedByDesignPreview()) return false;
       primeExportFolder();
@@ -380,7 +393,7 @@ export function useExport(): UseExportReturn {
       // caller (ExportDialog) skip its success path; the queued replay will
       // surface its own success/failure when it eventually fires.
       if (!engineReady || !getActiveBridge()) {
-        pendingExportRef.current = { kind: 'bin', format, config, designName };
+        pendingExportRef.current = { kind: 'bin', format, config, designName, options };
         return false;
       }
 
@@ -393,7 +406,7 @@ export function useExport(): UseExportReturn {
 
       try {
         const fileName = generateFileName(params, format, config, designName);
-        if (hasLabelList(params)) {
+        if (hasLabelList(params) && options?.labelList !== false) {
           const controller = new AbortController();
           labelListAbortRef.current = controller;
           const outcome = await labelListExport(
@@ -402,6 +415,7 @@ export function useExport(): UseExportReturn {
             { printBedSize, printBedDepth },
             {
               baseName: fileName.replace(/\.[^.]+$/, ''),
+              split: options?.split === true,
               signal: controller.signal,
               onProgress: ({ current, total }) => setExportProgress(current / total),
               onAttempt: (attempts) => {
@@ -419,10 +433,10 @@ export function useExport(): UseExportReturn {
               performance.now() - startTime,
               retryCount,
               restartCount,
-              false
+              options?.split === true
             )
           );
-          attributeExport(false);
+          attributeExport(options?.split === true);
           offerPlannerBridge();
           return true;
         }
@@ -481,12 +495,12 @@ export function useExport(): UseExportReturn {
           err,
           format,
           () => {
-            void downloadBinRef.current?.(format, config, designName);
+            void downloadBinRef.current?.(format, config, designName, options);
           },
           performance.now() - startTime,
           retryCount,
           restartCount,
-          false
+          options?.split === true
         );
         return false;
       } finally {

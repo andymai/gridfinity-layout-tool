@@ -148,7 +148,7 @@ export function createHistorySlice(set: Set, get: Get) {
       // them — history must hold exact geometry, which the exact result sets.
     },
 
-    setGenerationResult: (result: GenerationResult) => {
+    setGenerationResult: (result: GenerationResult, options?: { readonly cacheable?: boolean }) => {
       set((state) => {
         state.generation.mesh = result;
         state.generation.isDraft = false;
@@ -158,7 +158,13 @@ export function createHistorySlice(set: Set, get: Get) {
       // Cache the mesh for the next history push. Without the file of a pocket it is
       // not the bin of those params, and nothing would build it again after an undo.
       const isWhole = !result.pendingCutouts?.length;
-      if (isWhole && result.vertices && result.normals && result.indices) {
+      if (
+        options?.cacheable !== false &&
+        isWhole &&
+        result.vertices &&
+        result.normals &&
+        result.indices
+      ) {
         setPendingMeshCache(
           createCachedMesh(
             result.vertices,

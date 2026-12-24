@@ -23,6 +23,7 @@ import {
 import type { LabelSocketStyle } from '@/shared/constants/labelPlates';
 import { FieldLabel, LabelInfo, OptionNotes } from '../shared';
 import { LabelTextList } from './LabelTextList';
+import { LabelListFold } from '@/features/bin-designer/components/panel/LabelTabsSection/LabelListFold';
 import { LabelSectionWarnings } from './LabelSectionWarnings';
 import { LabelColorControls } from './LabelColorControls';
 import { LabelPlatesControls } from './LabelPlatesControls';
@@ -128,7 +129,7 @@ export function LabelTabsSection() {
     />
   );
 
-  return (
+  const toggle = (
     <FeatureToggle
       label={t('binDesigner.labelTabs')}
       checked={state.label.enabled}
@@ -176,6 +177,8 @@ export function LabelTabsSection() {
           </div>
 
           {labelText}
+
+          <LabelListFold />
 
           {state.isSocketMode && (
             <>
@@ -424,5 +427,14 @@ export function LabelTabsSection() {
         </>
       }
     />
+  );
+
+  return state.label.enabled ? (
+    toggle
+  ) : (
+    <div className="space-y-2">
+      {toggle}
+      <LabelListFold />
+    </div>
   );
 }

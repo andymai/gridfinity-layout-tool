@@ -66,6 +66,18 @@ A caption can have up to three lines of up to 50 characters each. Lines after th
 
 If one long line doesn't fit, the Layout Tool can wrap it onto more lines. If a caption is too long to print at a legible size, its row shows a warning. Click <Ui k="binDesigner.labelTextWidenTabs" />, or shorten the text.
 
+### Print a list of labels
+
+A label list makes many bins from one design, each with its own labels.
+
+1. Turn on <Ui k="binDesigner.labelTabs" /> and open <Ui k="binDesigner.labelList" />.
+2. Click <Ui k="binDesigner.labelList.addLine" />, or copy cells from a spreadsheet and paste them into a cell. A tab moves to the next column and a new line to the next line. A list holds up to 100 lines.
+3. Each column has the number of a label in the panel. Click a cell to see its line in the 3D preview. Your saved labels stay as they are.
+4. If a text is too long, its cell shows the same warning as the panel. Shorten it.
+5. Open the export window and keep <Ui k="binDesigner.export.labelList" /> on. It says what you get, for example 12 bins, or 1 bin and 12 label plates with [swappable label plates](./label-plates). You get one ZIP file.
+
+The list is saved with the design, so you can add a line and export again later.
+
 ## Set the type style
 
 The <Ui k="binDesigner.type.sharedLook" /> section, in the <Ui k="binDesigner.group.text" /> group, sets the style that every caption without its own style uses. It shows up once the bin carries some text.

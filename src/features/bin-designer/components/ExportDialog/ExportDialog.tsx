@@ -45,6 +45,9 @@ import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
 import { hasMeshImprints } from '@/shared/generation/meshAsset';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
+import { Checkbox } from '@/design-system';
+import { withLabelListLine } from '@/shared/utils/labelList';
+import { designLabelPlates } from '@/shared/utils/labelSocketPlan';
 import { trackExportOpened } from '@/shared/analytics/posthog';
 import { useCostFormat } from '@/shared/hooks/useCostFormat';
 import {
@@ -126,6 +129,7 @@ export function ExportDialog() {
   const splitEnabled = exportSplit ?? splitChoice ?? !fitsDiagonally;
   const [justExported, setJustExported] = useState(false);
   const [severalSizes, setSeveralSizes] = useState(false);
+  const [exportList, setExportList] = useState(true);
   // With plates, the dialog finishes only once both files are taken, so the
   // first download never takes away the button for the other.
   const taken = useRef({ bin: false, plates: false });
@@ -168,6 +172,24 @@ export function ExportDialog() {
   }, [designName, params, addToast, t]);
 
   const activeFormat: ExportFileFormat = exportFileNameConfig.format ?? 'stl';
+  const listLines = params.label.enabled ? (params.labelList?.length ?? 0) : 0;
+  const listExport = listLines > 0 && exportList;
+  const listPlates = (params.label.mode ?? 'text') === 'socket';
+  const listPlateCount = useMemo(
+    () =>
+      listPlates
+        ? (params.labelList ?? []).reduce(
+            (sum, _line, i) =>
+              sum +
+              designLabelPlates(
+                withLabelListLine(params, i, printSettings.nozzleSizeMm),
+                printSettings.nozzleSizeMm
+              ).length,
+            0
+          )
+        : 0,
+    [listPlates, params, printSettings.nozzleSizeMm]
+  );
   // With the design's switch off nothing is cut, so a diagonal fit is a reminder.
   const offerSplit = params.splitToFitBed !== false && (needsSplit || fitsDiagonally);
   const useSplitExport = offerSplit && splitEnabled;
@@ -244,7 +266,7 @@ export function ExportDialog() {
 
   // STL + dividers = ZIP; split export = ZIP; otherwise format extension
   const displayExtension =
-    useSplitExport || (activeFormat === 'stl' && hasDividers)
+    listExport || useSplitExport || (activeFormat === 'stl' && hasDividers)
       ? '.zip'
       : FORMAT_EXTENSIONS[activeFormat];
 
@@ -329,16 +351,25 @@ export function ExportDialog() {
     // resolution alone does not imply success since the hook returns false
     // on caught failures and on engine-warmup queueing.
     const started = session.current;
-    const succeeded = useSplitExport
-      ? await downloadSplit(activeFormat, exportFileNameConfig, designName)
-      : await downloadBin(activeFormat, exportFileNameConfig, designName);
+    const succeeded = listExport
+      ? await downloadBin(activeFormat, exportFileNameConfig, designName, {
+          labelList: true,
+          ...(useSplitExport ? { split: true } : {}),
+        })
+      : useSplitExport
+        ? await downloadSplit(activeFormat, exportFileNameConfig, designName)
+        : params.labelList
+          ? await downloadBin(activeFormat, exportFileNameConfig, designName, {
+              labelList: false,
+            })
+          : await downloadBin(activeFormat, exportFileNameConfig, designName);
 
     if (!succeeded) return;
     recordExport();
     if (started !== session.current) return;
 
     // Split exports always surface their piece count, support view or not.
-    if (useSplitExport) {
+    if (useSplitExport && !listExport) {
       addToast({
         message: t('binDesigner.splitExport.success', { count: splitPieceCount }),
         type: 'success',
@@ -347,13 +378,13 @@ export function ExportDialog() {
     }
 
     taken.current.bin = true;
-    if (plates.length > 0 && !taken.current.plates) {
+    if (!listExport && plates.length > 0 && !taken.current.plates) {
       if (!useSplitExport) {
         addToast({ message: t('export.complete'), type: 'success', duration: 3000 });
       }
       return;
     }
-    finishExport(!useSplitExport);
+    finishExport(!useSplitExport || listExport);
   }, [
     useSplitExport,
     downloadSplit,
@@ -363,6 +394,8 @@ export function ExportDialog() {
     designName,
     splitPieceCount,
     addToast,
+    listExport,
+    params.labelList,
     plates.length,
     finishExport,
     t,
@@ -415,7 +448,7 @@ export function ExportDialog() {
         label: t('binDesigner.plates.downloadFormat', { format: activeFormat.toUpperCase() }),
         isExporting: isExportingPlates,
         onClick: handleDownloadPlates,
-        visible: plates.length > 0 && engineReady,
+        visible: !listExport && plates.length > 0 && engineReady,
       }}
       splitBanner={
         offerSplit
@@ -453,8 +486,24 @@ export function ExportDialog() {
               : null
       }
       extras={
-        showHandoff || hingePins.length > 0 || findCauseTrial ? (
+        showHandoff || hingePins.length > 0 || findCauseTrial || listLines > 0 ? (
           <>
+            {listLines > 0 && (
+              <div className="space-y-1">
+                <Checkbox
+                  checked={exportList}
+                  onChange={setExportList}
+                  label={t('binDesigner.export.labelList')}
+                />
+                <p className="text-xs text-content-secondary">
+                  {listExport
+                    ? listPlates
+                      ? t('binDesigner.export.labelListPlates', { count: listPlateCount })
+                      : t('binDesigner.export.labelListBins', { count: listLines })
+                    : t('binDesigner.export.labelListOff')}
+                </p>
+              </div>
+            )}
             {findCauseTrial && (
               <div className="mb-4 rounded-lg border border-error bg-error-muted p-3 text-center">
                 <p className="text-xs text-error">{t('binDesigner.findCause.exportFailed')}</p>

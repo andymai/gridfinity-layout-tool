@@ -32,6 +32,12 @@ function bridge(overrides: Partial<LabelListExportBridge> = {}): LabelListExport
   return {
     exportCombined: vi.fn(async (_params: BinParams, format: 'stl' | 'step') => combined(format)),
     exportLabelPlates: vi.fn(plateResult),
+    exportSplitBin: vi.fn(async () => ({
+      pieces: [
+        { data: oneTriangleStl(), label: 'r1c1', col: 0, row: 0 },
+        { data: oneTriangleStl(), label: 'r1c2', col: 1, row: 0 },
+      ],
+    })),
     ...overrides,
   };
 }
@@ -132,6 +138,57 @@ describe('exportLabelList', () => {
       ['M4', 'M4 nut'],
       ['M5', 'M5 nut'],
     ]);
+  });
+
+  describe('with a split for the print bed', () => {
+    const split = {
+      cutPlanesX: [42],
+      cutPlanesY: [],
+      printBed: { widthMm: 60, depthMm: 60 },
+    };
+
+    it('cuts the bin of each line into pieces in its own folder', async () => {
+      const b = bridge();
+      const result = await exportLabelList(request(printed, { bridge: b, split }));
+      const names = await zipNames(result);
+
+      expect(names.filter((n) => n.endsWith('.stl')).sort()).toEqual([
+        'screws_M3/screws_M3_r1c1.stl',
+        'screws_M3/screws_M3_r1c2.stl',
+        'screws_M4/screws_M4_r1c1.stl',
+        'screws_M4/screws_M4_r1c2.stl',
+        'screws_M5/screws_M5_r1c1.stl',
+        'screws_M5/screws_M5_r1c2.stl',
+      ]);
+      const texts = vi
+        .mocked(b.exportSplitBin)
+        .mock.calls.map(([params]) => params.compartments.compartmentTexts);
+      expect(texts).toEqual([['M3'], ['M4'], ['M5']]);
+      expect(vi.mocked(b.exportSplitBin).mock.calls[0].slice(1, 3)).toEqual([[42], []]);
+      expect(b.exportCombined).not.toHaveBeenCalled();
+    });
+
+    it('cuts the one bin of swappable labels and keeps the plates whole', async () => {
+      const b = bridge();
+      const names = await zipNames(await exportLabelList(request(swappable, { bridge: b, split })));
+
+      expect(b.exportSplitBin).toHaveBeenCalledTimes(1);
+      expect(names.filter((n) => n.endsWith('.stl')).sort()).toEqual([
+        'labels/M3-M3 nut.stl',
+        'labels/M4-M4 nut.stl',
+        'labels/M5-M5 nut.stl',
+        'screws/screws_r1c1.stl',
+        'screws/screws_r1c2.stl',
+      ]);
+    });
+
+    it('writes a 3MF file for each piece', async () => {
+      const names = await zipNames(
+        await exportLabelList(request(printed, { split, format: '3mf' }))
+      );
+      expect(names).toContain('screws_M3/screws_M3_r1c1.3mf');
+      expect(names).toContain('screws_M3/screws_M3_r1c2.3mf');
+    });
   });
 
   it.each<[ExportFileFormat, string]>([

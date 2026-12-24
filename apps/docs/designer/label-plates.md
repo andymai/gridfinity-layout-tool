@@ -93,6 +93,8 @@ The label section lists every plate under <Ui k="binDesigner.plates.title" />, w
 
 The exported text depth snaps to whole layers. That means one filament change at the right layer gives you two-color labels. With multi-color on, a 3MF file prints the plate in the label tab color and the text in the <Ui k="binDesigner.textColor" />. See [Colors](./colors).
 
+To print one plate set for each line of a list, see [Print a list of labels](./labels-and-text#print-a-list-of-labels).
+
 A layout export also includes the plates for every bin that has sockets, and the print list shows how many plates to print. See [Print list and ZIP export](../printing/print-list-and-zip).
 
 <Screenshot id="designer-label-plates-export" alt="The Label plates list with its plate count, the Show in 3D preview switch and the Preview plates and Export plates buttons." spec="Bin designer, the same 4x1 socket bin as above, Interior group open, scroll to the Label plates list. Crop to the list and the two buttons." />

@@ -487,7 +487,10 @@ export interface DesignerState {
 
   // Generation actions
   setGenerationStatus: (status: GenerationStatus) => void;
-  setGenerationResult: (result: GenerationResult) => void;
+  setGenerationResult: (
+    result: GenerationResult,
+    options?: { readonly cacheable?: boolean }
+  ) => void;
   /** Apply a fast draft mesh from the preview kernel (renders, marks `isDraft`, skips history cache). */
   setDraftResult: (result: GenerationResult) => void;
   /** Record that the build dispatched at `epoch` finished, as a mesh or an error. */

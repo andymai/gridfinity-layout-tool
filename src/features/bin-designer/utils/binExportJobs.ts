@@ -63,12 +63,22 @@ export function labelListExport(
   bed: LayoutPrintBed,
   {
     onAttempt,
+    split,
     ...options
   }: Pick<LabelListExportRequest, 'baseName' | 'signal' | 'onProgress'> & {
     readonly onAttempt?: (attempts: ResilienceAttempts) => void;
+    readonly split?: boolean;
   }
 ): Promise<LabelListExportResult> {
-  const { printSettings } = useSettingsStore.getState().settings;
+  const { printSettings, splitMode, extendLipColorAcrossSplits } =
+    useSettingsStore.getState().settings;
+  const cuts = split
+    ? binSplitCuts(
+        params,
+        binBedFit(params, bed.printBedSize, bed.printBedDepth).squareOn,
+        splitMode
+      )
+    : null;
   const total = { retryCount: 0, restartCount: 0 };
   const resilient = async <T>(run: (bridge: GenerationBridge) => Promise<T>): Promise<T> => {
     const before = { ...total };
@@ -93,9 +103,23 @@ export function labelListExport(
       bed.printBedSize,
       bed.printBedDepth
     ),
+    ...(cuts
+      ? {
+          split: {
+            cutPlanesX: cuts.cutPlanesX,
+            cutPlanesY: cuts.cutPlanesY,
+            printBed: {
+              widthMm: bed.printBedSize,
+              depthMm: bed.printBedDepth ?? bed.printBedSize,
+            },
+          },
+          splitOptions: { extendLipColorAcrossCuts: extendLipColorAcrossSplits },
+        }
+      : {}),
     bridge: {
       exportCombined: (...args) => resilient((bridge) => bridge.exportCombined(...args)),
       exportLabelPlates: (...args) => resilient((bridge) => bridge.exportLabelPlates(...args)),
+      exportSplitBin: (...args) => resilient((bridge) => bridge.exportSplitBin(...args)),
     },
   });
 }

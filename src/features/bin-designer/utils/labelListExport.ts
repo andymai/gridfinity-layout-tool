@@ -10,11 +10,20 @@ import type { PrintSettings } from '@/shared/printSettings';
 import { withLabelListLine } from '@/shared/utils/labelList';
 import { designLabelPlates } from '@/shared/utils/labelSocketPlan';
 import type { BinParams, ExportFileFormat } from '@/features/bin-designer/types';
-import { buildBinDownloadPayload } from '@/features/bin-designer/utils/binDownloadHelpers';
+import {
+  buildBinDownloadPayload,
+  buildSplit3MFPieces,
+} from '@/features/bin-designer/utils/binDownloadHelpers';
+import type { SplitExportOptions } from '@/features/bin-designer/utils/binDownloadHelpers';
+import { exportSplitParts } from '@/features/bin-designer/utils/binParts';
+import type { BinSplit } from '@/features/bin-designer/utils/binSplitPlan';
 import { sanitizeFileName } from '@/features/bin-designer/utils/fileNaming';
 import { buildLabelPlates3MF } from '@/features/bin-designer/utils/labelPlateColors';
 
-export type LabelListExportBridge = Pick<GenerationBridge, 'exportCombined' | 'exportLabelPlates'>;
+export type LabelListExportBridge = Pick<
+  GenerationBridge,
+  'exportCombined' | 'exportLabelPlates' | 'exportSplitBin'
+>;
 
 export interface LabelListExportRequest {
   readonly params: BinParams;
@@ -24,6 +33,8 @@ export interface LabelListExportRequest {
   readonly printSettings: PrintSettings;
   readonly threeMFPrintSettings: ThreeMFPrintSettings;
   readonly bedFit?: { printBed: { widthMm: number; depthMm: number }; nozzleSizeMm: number };
+  readonly split?: Omit<BinSplit, 'totalPieceCount'>;
+  readonly splitOptions?: SplitExportOptions;
   readonly signal?: AbortSignal;
   readonly onProgress?: (progress: { current: number; total: number }) => void;
 }
@@ -136,6 +147,64 @@ async function binFiles(
   return [{ path, data: await blob.arrayBuffer() }];
 }
 
+interface ExportedBin {
+  readonly path: string;
+  readonly files: readonly ZipBinaryFile[];
+  readonly overflow: boolean;
+}
+
+async function exportBin(
+  request: LabelListExportRequest,
+  params: BinParams,
+  candidate: string,
+  used: Set<string>
+): Promise<ExportedBin> {
+  const { bridge, format, split } = request;
+  const nozzle = request.printSettings.nozzleSizeMm;
+  const workerFormat = format === 'step' ? 'step' : 'stl';
+  if (!split) {
+    const result = await bridge.exportCombined(
+      withSocketNozzle(params, nozzle),
+      workerFormat,
+      request.bedFit ? { bedFit: request.bedFit } : undefined
+    );
+    const path = claimPath(used, candidate, (p) => piecePaths(result, format, p));
+    return {
+      path,
+      files: await binFiles(result, request, params, path),
+      overflow: (result.labelTextOverflow?.length ?? 0) > 0,
+    };
+  }
+
+  const parts = await exportSplitParts(
+    bridge,
+    withSocketNozzle(params, nozzle),
+    split,
+    nozzle,
+    workerFormat
+  );
+  const ext = extensionOf(format);
+  const stem = claimPath(used, candidate, (p) => [p, `${p.slice(0, -ext.length)}/`]).slice(
+    0,
+    -ext.length
+  );
+  const pieces =
+    format === '3mf'
+      ? await buildSplit3MFPieces(
+          parts,
+          params,
+          stem,
+          request.threeMFPrintSettings,
+          request.splitOptions
+        )
+      : [...parts.binPieces, ...parts.companionPieces];
+  return {
+    path: `${stem}/`,
+    files: pieces.map(({ data, label }) => ({ path: `${stem}/${stem}_${label}${ext}`, data })),
+    overflow: false,
+  };
+}
+
 function manifestText(
   lines: readonly { line: LabelListLine; path: string }[],
   failed: readonly LabelListLine[],
@@ -171,13 +240,7 @@ export async function exportLabelList(
 
   if (plates) {
     const { labelList: _list, ...design } = params;
-    const result = await bridge.exportCombined(
-      withSocketNozzle(design, nozzle),
-      workerFormat,
-      request.bedFit ? { bedFit: request.bedFit } : undefined
-    );
-    const path = claimPath(used, `${baseName}${ext}`, (p) => piecePaths(result, format, p));
-    files.push(...(await binFiles(result, request, design, path)));
+    files.push(...(await exportBin(request, design, `${baseName}${ext}`, used)).files);
   }
 
   onProgress?.({ current: 0, total: lines.length });
@@ -221,14 +284,10 @@ export async function exportLabelList(
         files.push({ path, data });
         if ((result.textOverflowCount ?? 0) > 0) unfitLines.push(line);
       } else {
-        const result = await bridge.exportCombined(
-          withSocketNozzle(lineParams, nozzle),
-          workerFormat,
-          request.bedFit ? { bedFit: request.bedFit } : undefined
-        );
-        path = claimPath(used, candidate, (p) => piecePaths(result, format, p));
-        files.push(...(await binFiles(result, request, lineParams, path)));
-        if ((result.labelTextOverflow?.length ?? 0) > 0) unfitLines.push(line);
+        const bin = await exportBin(request, lineParams, candidate, used);
+        path = bin.path;
+        files.push(...bin.files);
+        if (bin.overflow) unfitLines.push(line);
       }
       shipped.push({ line, path });
     } catch {
