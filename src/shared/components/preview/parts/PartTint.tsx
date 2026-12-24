@@ -83,6 +83,8 @@ interface PartTintProps {
   readonly selected: boolean;
   /** Also shows where something is in front of it. */
   readonly seeThrough?: boolean;
+  /** As strong as a selected part, for one that is lit from outside the view. */
+  readonly strong?: boolean;
   /** How far the scene lifts the surface. */
   readonly liftMm?: number;
   /** Where it shows, each time that the view draws. */
@@ -96,6 +98,7 @@ export function PartTint({
   color,
   selected,
   seeThrough = true,
+  strong = selected,
   liftMm = 0,
   onPlace,
 }: PartTintProps) {
@@ -120,7 +123,7 @@ export function PartTint({
     if (place) onPlace(place);
   });
 
-  const opacity = selected ? SELECTED_OPACITY : HOVER_OPACITY;
+  const opacity = strong ? SELECTED_OPACITY : HOVER_OPACITY;
   const bit = selected ? SELECTED_BIT : HOVERED_BIT;
   const tint = {
     ...TINT,

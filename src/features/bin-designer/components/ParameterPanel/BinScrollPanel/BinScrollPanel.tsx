@@ -30,6 +30,7 @@ import {
 } from '@/features/bin-designer/components/ParameterPanel/groups';
 import { DesignerPanelFrame, type DesignerPanelFrameKind } from '../DesignerPanelFrame';
 import { useDesignerHelpJump } from '../useDesignerHelpJump';
+import { useLightParts } from '../useLightParts';
 
 export interface BinScrollPanelProps {
   readonly frame: DesignerPanelFrameKind;
@@ -150,8 +151,9 @@ export function BinScrollPanel({
     </>
   );
 
+  const lightParts = useLightParts();
   const column = (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col" {...lightParts}>
       {searchBar}
       {/* `relative` is the containing block for the `sr-only` (position:absolute)
           toggle inputs the sections render; without it their block is the

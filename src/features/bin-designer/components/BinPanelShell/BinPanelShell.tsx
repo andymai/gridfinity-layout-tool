@@ -24,6 +24,7 @@ import {
   type DesignerPanelFrameKind,
 } from '@/features/bin-designer/components/ParameterPanel/DesignerPanelFrame';
 import { useDesignerHelpJump } from '@/features/bin-designer/components/ParameterPanel/useDesignerHelpJump';
+import { useLightParts } from '@/features/bin-designer/components/ParameterPanel/useLightParts';
 import { loadLastCategory, saveLastCategory } from './railPrefsStorage';
 
 function CategoryIcon({ paths }: { readonly paths: readonly string[] }) {
@@ -179,8 +180,9 @@ export function BinPanelShell({
     </Tabs.Root>
   );
 
+  const lightParts = useLightParts();
   const column = (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col" {...lightParts}>
       {searchBar}
       {header}
       {body}

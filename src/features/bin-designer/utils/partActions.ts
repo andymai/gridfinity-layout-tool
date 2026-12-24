@@ -18,6 +18,7 @@ import { resolvePullTabWalls } from '@/shared/utils/pullTabPlan';
 import { compartmentSizeBlocker, compartmentSizeTable } from './compartmentSizePlan';
 import { mergeCells } from './compartments';
 import type { BinPart } from './partRegions';
+import { SIDES } from './partGround';
 import { binParts } from './partRegions';
 
 export interface PartControl {
@@ -83,6 +84,76 @@ export function partControl(part: BinPart, params: BinParams, view: PanelView): 
     default:
       return { controlId, target: sizeTarget(part, params) };
   }
+}
+
+/** The compartments of a column or a row in the list of exact sizes. */
+function compartmentsOfSize(
+  target: string,
+  parts: readonly BinPart[],
+  params: BinParams
+): readonly BinPart[] {
+  const table = compartmentSizeBlocker(params) ? null : compartmentSizeTable(params);
+  if (!table) return [];
+  const count = table.columns.length;
+  const sized = table.ids.filter((_, at) =>
+    [
+      exactSizeTarget('columns', at % count),
+      exactSizeTarget('rows', Math.floor(at / count)),
+    ].includes(target)
+  );
+  return parts.filter((part) => part.kind === 'compartment' && sized.includes(part.id));
+}
+
+const WALL_CUTOUT_TARGETS: ReadonlySet<string> = new Set(
+  ([...SIDES, 'interior', 'linked'] as const).map(wallCutoutTarget)
+);
+
+/** The parts that a section or a control of the panel is for. Null for one that has no say on that. */
+function partsOfSetting(
+  target: string,
+  parts: readonly BinPart[],
+  params: BinParams
+): readonly BinPart[] | null {
+  if (WALL_CUTOUT_TARGETS.has(target)) {
+    return parts.filter(
+      (part) =>
+        part.kind === 'wallCutout' &&
+        (target === wallCutoutTarget('linked') ||
+          (part.side !== null && target === wallCutoutTarget(part.side)))
+    );
+  }
+  const sized = compartmentsOfSize(target, parts, params);
+  if (sized.length > 0) return sized;
+  const cutout = parts.filter(
+    (part) => part.kind === 'cutout' && part.ids.some((id) => cutoutTarget(id) === target)
+  );
+  if (cutout.length > 0) return cutout;
+  const made = parts.filter(({ kind }) => CONTROLS[kind] === target);
+  if (made.length === 0) return null;
+  // Compartments are what the dividers leave, and with cutouts the inside is the rest of the block.
+  const solid = made.filter(({ kind }) => kind !== 'compartment' && kind !== 'inside');
+  return solid.length > 0 ? solid : made;
+}
+
+const NO_PARTS: readonly BinPart[] = [];
+
+/**
+ * What to light up for a place in the panel, given from the control out to its
+ * section. `cellId` is the compartment under the mouse in the grid of the panel.
+ */
+export function partsOfSettings(
+  path: readonly string[],
+  parts: readonly BinPart[],
+  params: BinParams,
+  cellId: number | null = null
+): readonly BinPart[] {
+  const cell = parts.filter((part) => part.kind === 'compartment' && part.id === cellId);
+  if (cell.length > 0) return cell;
+  for (const target of path) {
+    const own = partsOfSetting(target, parts, params);
+    if (own) return own;
+  }
+  return NO_PARTS;
 }
 
 type Removal = (store: DesignerState) => void;
