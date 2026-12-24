@@ -8,8 +8,9 @@ import { setPreviewContext, setPreviewViewCamera } from '@/features/bin-designer
 let camera: Camera;
 const gl = {};
 const scene = {};
+const invalidate = vi.fn();
 
-vi.mock('@react-three/fiber', () => ({ useThree: () => ({ gl, scene, camera }) }));
+vi.mock('@react-three/fiber', () => ({ useThree: () => ({ gl, scene, camera, invalidate }) }));
 vi.mock('@/features/bin-designer/utils/thumbnail', () => ({
   setPreviewContext: vi.fn(),
   setPreviewViewCamera: vi.fn(),
@@ -21,7 +22,7 @@ describe('PreviewContextSync', () => {
   it('gives the thumbnails the perspective camera', () => {
     camera = new PerspectiveCamera();
     render(<PreviewContextSync />);
-    expect(setPreviewContext).toHaveBeenCalledWith(gl, scene, camera);
+    expect(setPreviewContext).toHaveBeenCalledWith(gl, scene, camera, invalidate);
     expect(setPreviewViewCamera).toHaveBeenCalledWith(camera);
   });
 

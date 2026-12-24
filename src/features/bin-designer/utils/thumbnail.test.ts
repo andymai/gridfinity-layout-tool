@@ -273,12 +273,12 @@ describe('captures on a custom preview background', () => {
     vi.restoreAllMocks();
   });
 
-  function registerRenderer(): boolean[] {
+  function registerRenderer(invalidate?: () => void): boolean[] {
     const renderedInTheme: boolean[] = [];
     const renderer = {
       render: vi.fn(() => renderedInTheme.push(isPreviewCaptureThemeOnly())),
     } as unknown as WebGLRenderer;
-    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
+    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45), invalidate);
     return renderedInTheme;
   }
 
@@ -368,18 +368,26 @@ describe('captures on a custom preview background', () => {
     ]);
   });
 
-  it('takes the view on screen as it is while nothing is cut', () => {
+  it('draws the current view anew, for the screen also has the view cube on it', () => {
     const renderedInTheme = registerRenderer();
-    expect(drawCurrentView((canvas) => canvas)).toBe(mockCanvas);
-    expect(renderedInTheme).toEqual([]);
-  });
-
-  it('captures the current view as it is for the theme default', () => {
-    const renderedInTheme = registerRenderer();
+    const rendersAt: number[] = [];
+    drawCurrentView(() => rendersAt.push(renderedInTheme.length));
+    expect(rendersAt).toEqual([1]);
 
     expect(captureThumbnail()).toBe('data:image/webp;base64,mockThumb');
-    expect(renderedInTheme).toEqual([]);
+    expect(renderedInTheme).toHaveLength(4);
     expect(drawnInTheme).toEqual([false]);
+  });
+
+  it('has the view drawn in full again after every picture', () => {
+    const invalidate = vi.fn();
+    registerRenderer(invalidate);
+    captureThumbnail();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    drawCurrentView(() => null);
+    expect(invalidate).toHaveBeenCalledTimes(2);
+    drawViewAtPreset(DIMS, { x: 1, y: 0, z: 0 }, () => null);
+    expect(invalidate).toHaveBeenCalledTimes(3);
   });
 });
 
