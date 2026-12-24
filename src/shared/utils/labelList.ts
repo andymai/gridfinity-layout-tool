@@ -10,6 +10,8 @@ export const LABEL_LIST_MAX_LINES = 100;
 
 export const LABEL_LIST_MAX_TEXTS = DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID ** 2;
 
+export const LABEL_LIST_MAX_BYTES = 32_000;
+
 export interface LabelListSlots {
   readonly scope: 'compartment' | 'row';
   readonly indices: readonly number[];
@@ -95,9 +97,17 @@ function normalizeLine(value: unknown): string[] | null {
 
 export function normalizeLabelList(value: unknown): string[][] | undefined {
   if (!Array.isArray(value)) return undefined;
-  const lines = value
-    .map(normalizeLine)
-    .filter((line): line is string[] => line !== null)
-    .slice(0, LABEL_LIST_MAX_LINES);
+  const encoder = new TextEncoder();
+  const lines: string[][] = [];
+  let bytes = 2;
+  for (const entry of value as unknown[]) {
+    if (lines.length >= LABEL_LIST_MAX_LINES) break;
+    const line = normalizeLine(entry);
+    if (line === null) continue;
+    const lineBytes = encoder.encode(JSON.stringify(line)).length + (lines.length > 0 ? 1 : 0);
+    if (bytes + lineBytes > LABEL_LIST_MAX_BYTES) break;
+    bytes += lineBytes;
+    lines.push(line);
+  }
   return lines.length > 0 ? lines : undefined;
 }

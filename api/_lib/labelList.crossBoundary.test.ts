@@ -5,6 +5,7 @@ import { LABEL_TEXT_MAX_LENGTH } from './designerTextValidation.js';
 import { CONSTRAINTS } from './designerValidationConstants.js';
 import { filterDesignParamsContent } from './contentFilter.js';
 import {
+  LABEL_LIST_MAX_BYTES,
   LABEL_LIST_MAX_LINES,
   LABEL_LIST_MAX_TEXTS,
   normalizeLabelList,
@@ -44,21 +45,31 @@ describe('labelList limits on both sides', () => {
   it('uses the same limits on the client and the server', () => {
     expect(CONSTRAINTS.MAX_LABEL_LIST_LINES).toBe(LABEL_LIST_MAX_LINES);
     expect(CONSTRAINTS.MAX_LABEL_LIST_TEXTS).toBe(LABEL_LIST_MAX_TEXTS);
+    expect(CONSTRAINTS.MAX_LABEL_LIST_BYTES).toBe(LABEL_LIST_MAX_BYTES);
     expect(LABEL_TEXT_MAX_LENGTH).toBe(TEXT_MAX_LENGTH);
   });
 
-  it('accepts a list that the client clamped from oversized input', () => {
+  it.each([
+    ['ten-character', 'x'.repeat(10)],
+    ['oversized', 'x'.repeat(TEXT_MAX_LENGTH + 5)],
+    ['multi-byte', '漢'.repeat(TEXT_MAX_LENGTH)],
+    ['escaped', '"\\'.repeat(TEXT_MAX_LENGTH)],
+  ])('accepts the whole list that the client kept from %s texts', (_name, text) => {
     const clamped = normalizeLabelList(
-      fullList(
-        LABEL_LIST_MAX_LINES + 20,
-        LABEL_LIST_MAX_TEXTS + 20,
-        'x'.repeat(TEXT_MAX_LENGTH + 5)
-      )
+      fullList(LABEL_LIST_MAX_LINES + 20, LABEL_LIST_MAX_TEXTS + 20, text)
     );
-    const lines = clamped?.slice(0, 2);
-    expect(lines?.[0]).toHaveLength(LABEL_LIST_MAX_TEXTS);
-    expect(share(lines).valid).toBe(true);
+    expect(clamped?.[0]).toHaveLength(LABEL_LIST_MAX_TEXTS);
+    expect(share(clamped).valid).toBe(true);
     expect(share(normalizeLabelList(fullList(LABEL_LIST_MAX_LINES + 20, 3))).valid).toBe(true);
+  });
+
+  it('refuses a list past the byte budget', () => {
+    const list = fullList(25, LABEL_LIST_MAX_TEXTS, 'x'.repeat(10));
+    expect(JSON.stringify(list).length).toBeGreaterThan(LABEL_LIST_MAX_BYTES);
+    expect(JSON.stringify(list).length).toBeLessThan(CONSTRAINTS.MAX_PAYLOAD_BYTES);
+    const result = share(list);
+    expect(result.valid).toBe(false);
+    if (!result.valid) expect(result.error.message).toContain('bytes');
   });
 
   it('keeps a valid list through the share', () => {

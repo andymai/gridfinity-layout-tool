@@ -3,6 +3,7 @@ import type { BinParams, CompartmentConfig, LabelTabConfig } from '@/shared/type
 import { DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { TEXT_MAX_LENGTH } from '@/shared/types/bin';
 import {
+  LABEL_LIST_MAX_BYTES,
   LABEL_LIST_MAX_LINES,
   LABEL_LIST_MAX_TEXTS,
   labelListSlots,
@@ -131,6 +132,37 @@ describe('normalizeLabelList', () => {
     expect(out?.[LABEL_LIST_MAX_LINES - 1]).toEqual([`L${LABEL_LIST_MAX_LINES - 1}`]);
     const wide = Array.from({ length: LABEL_LIST_MAX_TEXTS + 3 }, () => 't');
     expect(normalizeLabelList([wide])?.[0]).toHaveLength(LABEL_LIST_MAX_TEXTS);
+  });
+
+  it('keeps whole lines up to the byte budget of the list', () => {
+    const lines = Array.from({ length: LABEL_LIST_MAX_LINES }, (_, i) =>
+      Array.from({ length: LABEL_LIST_MAX_TEXTS }, () => `${i}`.padEnd(10, 'é'))
+    );
+    const out = normalizeLabelList(lines) ?? [];
+    const bytes = new TextEncoder().encode(JSON.stringify(out)).length;
+    expect(bytes).toBeLessThanOrEqual(LABEL_LIST_MAX_BYTES);
+    expect(out.length).toBeGreaterThan(0);
+    expect(out.length).toBeLessThan(LABEL_LIST_MAX_LINES);
+    expect(out).toEqual(lines.slice(0, out.length));
+    const withNext = new TextEncoder().encode(
+      JSON.stringify(lines.slice(0, out.length + 1))
+    ).length;
+    expect(withNext).toBeGreaterThan(LABEL_LIST_MAX_BYTES);
+  });
+
+  it('stops reading input once it holds the most lines', () => {
+    let reads = 0;
+    const lines = Array.from({ length: LABEL_LIST_MAX_LINES * 10 }, () => {
+      const line = ['a'];
+      return new Proxy(line, {
+        get(target, key, receiver) {
+          if (key === 'slice') reads++;
+          return Reflect.get(target, key, receiver) as unknown;
+        },
+      });
+    });
+    expect(normalizeLabelList(lines)).toHaveLength(LABEL_LIST_MAX_LINES);
+    expect(reads).toBe(LABEL_LIST_MAX_LINES);
   });
 
   it('allows one text for each cell of the largest grid', () => {

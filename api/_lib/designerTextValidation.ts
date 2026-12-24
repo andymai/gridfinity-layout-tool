@@ -389,6 +389,9 @@ export function validateLabelList(value: unknown): string | null {
       }
     }
   }
+  if (new TextEncoder().encode(JSON.stringify(value)).length > CONSTRAINTS.MAX_LABEL_LIST_BYTES) {
+    return `labelList must not exceed ${CONSTRAINTS.MAX_LABEL_LIST_BYTES} bytes`;
+  }
   return null;
 }
 

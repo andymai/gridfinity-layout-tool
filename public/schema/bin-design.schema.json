@@ -470,7 +470,7 @@
               }
             }
           },
-          "description": "Captions for variants of this design, one line per variant. Each line holds one text per label in the order the label list of the panel numbers them: per compartment, top row first and left to right, or per caption row from the front when the labels take a full row. A missing text is a blank label, and a text with no label has no effect. Lines with no text are dropped on load. Omit for no list."
+          "description": "Captions for variants of this design, one line per variant. Each line holds one text per label in the order the label list of the panel numbers them: per compartment, top row first and left to right, or per caption row from the front when the labels take a full row. A missing text is a blank label, and a text with no label has no effect. Lines with no text are dropped on load. The list as compact JSON must fit in 32000 UTF-8 bytes; on load, the lines past that budget are dropped. Omit for no list."
         },
         "wallPattern": {
           "$ref": "#/$defs/WallPatternConfig"
