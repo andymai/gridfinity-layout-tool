@@ -31,6 +31,7 @@ import { measureBetween, type MeasurePoint, type Vec3 } from '../measure3d';
 import type { MeasureControl } from '../measureControl';
 import type { ModelPick } from '../measureModel';
 import { pickModel, pickThickness, pickedSurface, snapPick } from '../measureModel';
+import { useEndCutMeasure } from '../useEndCutMeasure';
 
 /** Snap radius in screen pixels, widened for touch where there is no hover. */
 const SNAP_RADIUS_PX = 10;
@@ -106,6 +107,7 @@ export function MeasureTool({
   const { format, symbol } = useMeasureUnit();
   const { camera, gl, size, invalidate, controls, raycaster } = useThree();
 
+  useEndCutMeasure(actions, cut);
   const [hover, setHover] = useState<MeasurePoint | null>(null);
 
   const pick = useCallback(
