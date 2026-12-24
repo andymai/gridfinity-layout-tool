@@ -197,3 +197,17 @@ describe('view tool events', () => {
     unmount();
   });
 });
+
+describe('starting view', () => {
+  it('counts the Reset button, and not a double-tap', () => {
+    vi.mocked(trackViewToolUsed).mockClear();
+    const { result, moveToPreset } = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+
+    act(() => result.current.showStartingView());
+    expect(moveToPreset).toHaveBeenLastCalledWith('isometric');
+    expect(trackViewToolUsed).not.toHaveBeenCalled();
+
+    act(() => result.current.resetView());
+    expect(vi.mocked(trackViewToolUsed).mock.calls).toEqual([['designer', 'reset']]);
+  });
+});

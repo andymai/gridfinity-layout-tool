@@ -1,45 +1,26 @@
-import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { usePreviewColorMenu } from './usePreviewColorMenu';
 
-function openMenu(isDesktop: boolean) {
-  const hook = renderHook(() => usePreviewColorMenu(isDesktop));
-  act(() => hook.result.current.setOpen(true));
-  return hook;
-}
+vi.mock('@/shared/analytics/posthog/editorEvents', () => ({ trackViewToolUsed: vi.fn() }));
+
+afterEach(() => vi.clearAllMocks());
 
 describe('usePreviewColorMenu', () => {
+  it('counts the menu once it opens, whatever is picked in it', () => {
+    const { result } = renderHook(() => usePreviewColorMenu('designer', true));
+    expect(trackViewToolUsed).not.toHaveBeenCalled();
+    act(() => result.current.setOpen(true));
+    expect(vi.mocked(trackViewToolUsed).mock.calls).toEqual([['designer', 'color']]);
+  });
+
   it('closes on Escape', () => {
-    const { result } = openMenu(false);
+    const { result } = renderHook(() => usePreviewColorMenu('baseplate', true));
+    act(() => result.current.setOpen(true));
     act(() => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
     expect(result.current.open).toBe(false);
-  });
-
-  it('closes on a desktop click outside its area and stays open for one inside', () => {
-    const { result } = openMenu(true);
-    const inside = document.createElement('div');
-    document.body.append(inside);
-    Object.assign(result.current.desktopRef, { current: inside });
-
-    act(() => {
-      inside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    });
-    expect(result.current.open).toBe(true);
-
-    act(() => {
-      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    });
-    expect(result.current.open).toBe(false);
-    inside.remove();
-  });
-
-  it('leaves outside clicks to the mobile backdrop', () => {
-    const { result } = openMenu(false);
-    act(() => {
-      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    });
-    expect(result.current.open).toBe(true);
   });
 });

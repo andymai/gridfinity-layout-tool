@@ -67,29 +67,29 @@ describe('editorEvents', () => {
 
   it('sums a run of size edits into one event', async () => {
     const { trackSizeEdit } = await load();
-    trackSizeEdit('designer', 'width', 'stepped');
-    trackSizeEdit('designer', 'width', 'stepped');
+    trackSizeEdit('designer', 'width', 'by_button');
+    trackSizeEdit('designer', 'width', 'by_button');
     vi.advanceTimersByTime(4000);
-    trackSizeEdit('designer', 'depth', 'typed');
+    trackSizeEdit('designer', 'depth', 'in_field');
     vi.advanceTimersByTime(4000);
     expect(sent).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1000);
     expect(sent.mock.calls).toEqual([
-      ['size_edited', { surface: 'designer', fields: 'depth,width', typed: 1, stepped: 2 }],
+      ['size_edited', { surface: 'designer', fields: 'depth,width', in_field: 1, by_button: 2 }],
     ]);
   });
 
   it('keeps the two pages apart', async () => {
     const { trackSizeEdit } = await load();
-    trackSizeEdit('designer', 'height', 'typed');
-    trackSizeEdit('baseplate', 'padding', 'typed');
+    trackSizeEdit('designer', 'height', 'in_field');
+    trackSizeEdit('baseplate', 'padding', 'in_field');
     vi.advanceTimersByTime(5000);
     expect(sent.mock.calls.map(([, props]) => props?.surface)).toEqual(['designer', 'baseplate']);
   });
 
   it('sends a pending run when the page is hidden, and only once', async () => {
     const { trackSizeEdit } = await load();
-    trackSizeEdit('baseplate', 'padding', 'stepped');
+    trackSizeEdit('baseplate', 'padding', 'by_button');
     hidePage();
     expect(sent).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(5000);
@@ -98,7 +98,7 @@ describe('editorEvents', () => {
 
   it('sends a pending run before PostHog empties its queue on close', async () => {
     const { trackSizeEdit } = await load();
-    trackSizeEdit('designer', 'width', 'typed');
+    trackSizeEdit('designer', 'width', 'in_field');
     expect(window.addEventListener).toHaveBeenCalledWith('pagehide', expect.any(Function), {
       capture: true,
     });
@@ -112,9 +112,9 @@ describe('editorEvents', () => {
     const setAnalytics = (analyticsEnabled: boolean): void =>
       useSettingsStore.setState((s) => ({ settings: { ...s.settings, analyticsEnabled } }));
 
-    trackSizeEdit('designer', 'width', 'typed');
+    trackSizeEdit('designer', 'width', 'in_field');
     setAnalytics(false);
-    trackSizeEdit('designer', 'depth', 'typed');
+    trackSizeEdit('designer', 'depth', 'in_field');
     trackViewToolUsed('designer', 'xray');
     setAnalytics(true);
     vi.advanceTimersByTime(5000);

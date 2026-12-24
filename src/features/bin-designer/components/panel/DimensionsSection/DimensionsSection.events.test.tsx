@@ -27,8 +27,8 @@ describe('DimensionsSection size events', () => {
     fireEvent.blur(input);
     fireEvent.click(screen.getByRole('button', { name: `Increase ${label}` }));
     expect(vi.mocked(trackSizeEdit).mock.calls).toEqual([
-      ['designer', field, 'typed'],
-      ['designer', field, 'stepped'],
+      ['designer', field, 'in_field'],
+      ['designer', field, 'by_button'],
     ]);
   });
 });

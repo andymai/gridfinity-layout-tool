@@ -79,7 +79,7 @@ describe('DimensionsSection', () => {
       render(<DimensionsSection />);
       const { drawer, gridUnitMm } = useLayoutStore.getState().layout;
       commitMm(String(drawer.width * gridUnitMm), '502');
-      expect(vi.mocked(trackSizeEdit).mock.calls).toEqual([['baseplate', 'depth', 'typed']]);
+      expect(vi.mocked(trackSizeEdit).mock.calls).toEqual([['baseplate', 'depth', 'in_field']]);
     });
 
     it('takes the half unit that fits instead of burying it in padding', () => {

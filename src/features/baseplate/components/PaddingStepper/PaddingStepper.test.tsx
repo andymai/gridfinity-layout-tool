@@ -302,8 +302,8 @@ describe('PaddingStepper size events', () => {
     fireEvent.blur(input);
     fireEvent.click(screen.getByRole('button', { name: 'Increase Front padding' }));
     expect(vi.mocked(trackSizeEdit).mock.calls).toEqual([
-      ['baseplate', 'padding', 'typed'],
-      ['baseplate', 'padding', 'stepped'],
+      ['baseplate', 'padding', 'in_field'],
+      ['baseplate', 'padding', 'by_button'],
     ]);
   });
 });
