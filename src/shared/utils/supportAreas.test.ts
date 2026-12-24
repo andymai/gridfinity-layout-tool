@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BufferGeometry, ExtrudeGeometry, Matrix4, Shape } from 'three';
+import type { BufferGeometry } from 'three';
+import { ExtrudeGeometry, Matrix4, Shape } from 'three';
 import type { PrintedMesh } from './supportAreas';
 import { supportAreas } from './supportAreas';
 
@@ -108,6 +109,47 @@ describe('supportAreas', () => {
     const overhang = areaOf(supportAreas(print(30, ...feet, block(0, 60, 5, 20))));
     expect(overhang).toBeGreaterThan(500);
     expect(overhang).toBeLessThan(600);
+  });
+
+  it('finds a slope that starts at the height of a floor below it', () => {
+    const floor = block(0, 60, 0, 10);
+    const slope = (x0: number): [number, number][] => [
+      [x0, 10],
+      [x0 + 60, 28],
+      [x0 + 60, 32],
+      [x0, 14],
+    ];
+    const alone = areaOf(supportAreas(print(30, block(-10, 0, 0, 14), slope(0))));
+    expect(alone).toBeGreaterThan(1000);
+    const above = areaOf(supportAreas(print(30, block(-10, 0, 0, 14), floor, slope(0))));
+    expect(above).toBeGreaterThan(alone * 0.8);
+  });
+
+  it('takes the flat part of a bent underside to be held by feet', () => {
+    const bent: [number, number][] = [
+      [-30, 14],
+      [0, 5],
+      [40, 5],
+      [40, 20],
+      [-30, 20],
+    ];
+    const area = areaOf(supportAreas(print(30, block(0, 40, 0, 5), bent)));
+    expect(area).toBeGreaterThan(700);
+    expect(area).toBeLessThan(900);
+  });
+
+  it('takes a wall to hold a bridge that has a hair-thin triangle next to it', () => {
+    const bridge = gate(18);
+    const at = (x: number, y: number, z: number): number[] => [x, -y, z];
+    const hair = [...at(5, 0, 10), ...at(5.002, 30, 10), ...at(5, 30, 10)];
+    const vertices = Float32Array.from([...bridge.vertices, ...hair]);
+    const indices = Uint32Array.from({ length: vertices.length / 3 }, (_, i) => i);
+    expect(supportAreas({ vertices, indices })).toHaveLength(0);
+  });
+
+  it('leaves out small patches that are apart, however many one underside has', () => {
+    const pillars = [0, 27, 54, 81].map((x) => block(x, x + 5, 0, 5));
+    expect(supportAreas(print(0.4, ...pillars, block(0, 86, 5, 10)))).toHaveLength(0);
   });
 
   it('leaves out a patch too small to matter', () => {

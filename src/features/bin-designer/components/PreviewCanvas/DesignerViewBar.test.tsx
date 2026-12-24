@@ -122,14 +122,11 @@ describe('DesignerViewBar', () => {
   });
 
   it('checks for supports where it can, and says when loose parts are left out', () => {
-    const { unmount } = show({ hasLid: true });
+    const { unmount } = show();
     expect(open('Display').queryByRole('switch')).toBeNull();
     unmount();
-    const supports = { color: '#ef4444', found: false };
-    const other = show({ supports });
-    expect(open('Display').queryByText(/Loose parts/)).toBeNull();
-    other.unmount();
-    show({ supports, hasLid: true });
+    const supports = { color: '#ef4444', result: 'none', hasLooseParts: true } as const;
+    show({ supports });
     const menu = open('Display');
     expect(menu.getByText(/Loose parts/)).toBeInTheDocument();
     fireEvent.click(menu.getByRole('switch', { name: 'Areas that may need supports' }));

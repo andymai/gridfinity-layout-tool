@@ -36,13 +36,21 @@ describe('useSupportAreas', () => {
     const store = useDesignerStore.getState();
     act(() => store.setGenerationStatus('generating'));
     act(() => store.setDraftResult(table()));
-    expect(result.current).toBeNull();
+    expect(result.current.result).toBe('waiting');
     act(() => store.setGenerationResult(table()));
-    expect(result.current?.length).toBeGreaterThan(0);
+    expect(result.current.result).toBe('found');
     act(() => store.setGenerationStatus('generating'));
-    expect(result.current).toBeNull();
+    expect(result.current.result).toBe('waiting');
     act(() => store.setGenerationStatus('complete'));
     rerender({ on: false });
-    expect(result.current).toBeNull();
+    expect(result.current.result).toBe('waiting');
+  });
+
+  it('takes no answer from a draft that stays', () => {
+    const { result } = renderHook(() => useSupportAreas(true));
+    const store = useDesignerStore.getState();
+    act(() => store.setDraftResult(table()));
+    act(() => store.setGenerationStatus('complete'));
+    expect(result.current.result).toBe('tooDetailed');
   });
 });

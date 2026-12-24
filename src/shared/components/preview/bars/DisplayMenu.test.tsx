@@ -34,13 +34,13 @@ describe('DisplayMenu', () => {
         display={{
           ...{ look: 'solid', onLook: vi.fn() },
           supports: {
-            ...{ on: true, onToggle, color: '#ef4444', found: null, hasLooseParts: false },
+            ...{ on: true, onToggle, color: '#ef4444', result: 'waiting', hasLooseParts: false },
             ...supports,
           },
         }}
       />
     );
-    const { rerender } = render(menu({ on: false, found: true, hasLooseParts: true }));
+    const { rerender } = render(menu({ on: false, result: 'found', hasLooseParts: true }));
     const result = screen.getByRole('status');
     expect(result).toBeEmptyDOMElement();
     fireEvent.click(screen.getByRole('switch', { name: 'Areas that may need supports' }));
@@ -48,9 +48,11 @@ describe('DisplayMenu', () => {
 
     rerender(menu({}));
     expect(result).toHaveTextContent('Waiting for the bin to build…');
-    rerender(menu({ found: false }));
+    rerender(menu({ result: 'tooDetailed' }));
+    expect(result).toHaveTextContent('This bin is too detailed to check here.');
+    rerender(menu({ result: 'none' }));
     expect(result).toHaveTextContent('None found on this bin.');
-    rerender(menu({ found: true, hasLooseParts: true }));
+    rerender(menu({ result: 'found', hasLooseParts: true }));
     expect(result).toHaveTextContent('Marked in this color, also through the walls.');
     expect(result).toHaveTextContent('Loose parts, such as a lid, are not checked.');
   });

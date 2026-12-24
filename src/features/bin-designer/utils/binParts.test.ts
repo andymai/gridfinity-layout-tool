@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import type { BinParams } from '../types';
-import { binCompanions } from './binParts';
+import { binCompanions, printsLooseParts } from './binParts';
 
-const { base, lid, slide, slotConfig } = DEFAULT_BIN_PARAMS;
+const { base, label, lid, slide, slotConfig } = DEFAULT_BIN_PARAMS;
 
 describe('binCompanions', () => {
   it.each<[string[], Partial<BinParams>]>([
@@ -30,5 +30,16 @@ describe('binCompanions', () => {
     ],
   ])('lists %j', (parts, params) => {
     expect(binCompanions({ ...DEFAULT_BIN_PARAMS, ...params })).toEqual(parts);
+  });
+});
+
+describe('printsLooseParts', () => {
+  it.each<[string, boolean, Partial<BinParams>]>([
+    ['a plain bin', false, {}],
+    ['a lid', true, { base: { ...base, stackingLip: true }, lid: { ...lid, enabled: true } }],
+    ['label tabs in one piece', false, { label: { ...label, enabled: true } }],
+    ['label plates', true, { label: { ...label, enabled: true, mode: 'socket' } }],
+  ])('%s: %s', (_, loose, params) => {
+    expect(printsLooseParts({ ...DEFAULT_BIN_PARAMS, ...params }, 0.4)).toBe(loose);
   });
 });
