@@ -69,6 +69,9 @@ function renderBuildItems(
   return out;
 }
 
+const IDENTITY_LINEAR = '1 0 0 0 1 0 0 0 1';
+const QUARTER_TURN_LINEAR = '0 1 0 -1 0 0 0 0 1';
+
 export function buildMultiObjectModelXML(
   objects: readonly {
     mesh: IndexedMesh;
@@ -113,7 +116,8 @@ export function buildMultiObjectModelXML(
   xml += '  <build>\n';
   if (placed) {
     resolved.forEach((obj, i) => {
-      xml += `    <item objectid="${objectIds[i]}" transform="1 0 0 0 1 0 0 0 1 ${placedTranslation(obj)}" />\n`;
+      const linear = obj.placement?.quarterTurn === true ? QUARTER_TURN_LINEAR : IDENTITY_LINEAR;
+      xml += `    <item objectid="${objectIds[i]}" transform="${linear} ${placedTranslation(obj)}" />\n`;
     });
   } else {
     const tx = formatFloat(offset.x);
@@ -140,8 +144,9 @@ function placedTranslation(obj: { mesh: IndexedMesh; placement?: ThreeMFPlacemen
   const centreX = (bbox.min.x + bbox.max.x) / 2;
   const centreY = (bbox.min.y + bbox.max.y) / 2;
   const target = obj.placement ?? centeringTranslation(bbox);
-  const x = obj.placement ? target.x - centreX : target.x;
-  const y = obj.placement ? target.y - centreY : target.y;
+  const turned = obj.placement?.quarterTurn === true;
+  const x = obj.placement ? target.x - (turned ? -centreY : centreX) : target.x;
+  const y = obj.placement ? target.y - (turned ? centreX : centreY) : target.y;
   return `${formatFloat(x)} ${formatFloat(y)} ${formatFloat(-bbox.min.z)}`;
 }
 

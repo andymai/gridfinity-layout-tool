@@ -168,3 +168,36 @@ describe('keepOrder', () => {
     expect(front[3]).toBeCloseTo(front[2]);
   });
 });
+
+describe('quarterTurns', () => {
+  const OPTS: PlatePackingOptions = { ...BED, keepOrder: true, quarterTurns: true };
+
+  it('turns a part only when its own orientation does not fit', () => {
+    const items = [
+      { widthMm: 240, depthMm: 42 },
+      { widthMm: 240, depthMm: 42 },
+      { widthMm: 42, depthMm: 200 },
+    ];
+    const { placements, plateCount } = packOntoPlates(items, OPTS);
+    expect(plateCount).toBe(1);
+    expect(placements.map((p) => p.quarterTurn === true)).toEqual([false, false, true]);
+    expect(packOntoPlates(items, { ...BED, keepOrder: true }).plateCount).toBe(2);
+  });
+
+  it('leaves parts that fit as they are', () => {
+    const { placements } = packOntoPlates([unit(1, 1), unit(1, 2), unit(3, 1)], OPTS);
+    expect(placements.some((p) => p.quarterTurn === true)).toBe(false);
+  });
+
+  it('turns a part that fits an empty bed only when turned', () => {
+    const bed = { ...OPTS, bedWidthMm: 256, bedDepthMm: 180 };
+    const item = { widthMm: 42, depthMm: 220 };
+    const result = packOntoPlates([item], bed);
+    expect(result.oversizeIndices).toEqual([]);
+    expect(result.placements[0].quarterTurn).toBe(true);
+    const p = result.placements[0];
+    expect(p.x + item.depthMm / 2).toBeLessThanOrEqual(256 - bed.marginMm + 1e-9);
+    expect(p.y + item.widthMm / 2).toBeLessThanOrEqual(180 - bed.marginMm + 1e-9);
+    expect(packOntoPlates([item], { ...bed, quarterTurns: false }).oversizeIndices).toEqual([0]);
+  });
+});

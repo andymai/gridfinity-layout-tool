@@ -9,7 +9,7 @@ import type { ExportFormat, GenerationBridge } from '@/shared/generation/bridge'
 import { FORMAT_EXTENSIONS, FORMAT_MIME_TYPES } from '@/shared/generation/exportUtils';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
 import { packageFilesAsZip } from '@/shared/generation/zipExport';
-import type { ExportFileFormat } from '@/shared/types/bin';
+import type { ExportFileFormat, ResolvedBaseplateParams } from '@/shared/types/bin';
 import type { BaseplateExportPrintSettings } from '@/features/baseplate/utils/buildBaseplateExportPieces';
 import type { PieceBedOverage } from '@/features/baseplate/types/tiling';
 import { buildFitCheckParts } from '@/features/baseplate/utils/fitCheck';
@@ -38,6 +38,15 @@ export type FitCheckExportError =
   | { readonly kind: 'bedOverage'; readonly overages: readonly PieceBedOverage[] }
   | { readonly kind: 'noGeometry' }
   | { readonly kind: 'generationFailed'; readonly cause: unknown };
+
+function pieceLengthMm(params: ResolvedBaseplateParams): number {
+  const widthMm = params.width * params.gridUnitMm + params.paddingLeft + params.paddingRight;
+  const depthMm =
+    params.depth * (params.gridUnitMmY ?? params.gridUnitMm) +
+    params.paddingFront +
+    params.paddingBack;
+  return Math.round(Math.max(widthMm, depthMm) * 100) / 100;
+}
 
 export function fitCheckExtension(format: ExportFileFormat): string {
   return format === '3mf' ? FORMAT_EXTENSIONS['3mf'] : '.zip';
@@ -73,13 +82,13 @@ export async function buildFitCheckExport(
   });
 
   const bridgeFormat: ExportFormat = format === 'step' ? 'step' : 'stl';
-  const files: { name: string; data: ArrayBuffer }[] = [];
+  const files: { name: string; data: ArrayBuffer; lengthMm: number }[] = [];
   try {
     for (const strip of [parts.width, parts.length]) {
       for (const piece of strip.pieces) {
         const result = await bridge.exportBaseplate(piece.params, bridgeFormat);
         const name = `${baseName}_${strip.axis}_${piece.mark}`;
-        files.push({ name, data: result.data });
+        files.push({ name, data: result.data, lengthMm: pieceLengthMm(piece.params) });
       }
     }
   } catch (cause: unknown) {
@@ -89,13 +98,16 @@ export async function buildFitCheckExport(
   const fileName = `${baseName}${fitCheckExtension(format)}`;
   if (format === '3mf') {
     const collector = createProjectPartCollector();
-    for (const file of files) collector.addStl(file.name, file.data);
+    const longestFirst = [...files].sort((a, b) => b.lengthMm - a.lengthMm);
+    for (const file of longestFirst) collector.addStl(file.name, file.data);
     const project = await buildLayoutProjectFile(collector.parts, {
       name: baseName,
       bedWidthMm: preview.bedWidthMm,
       bedDepthMm: preview.bedDepthMm,
       printSettings: buildThreeMFPrintSettings(printSettings),
       keepOrder: true,
+      quarterTurns: true,
+      marginMm: 0,
     });
     if (project === null) return err({ kind: 'noGeometry' });
     return ok({
