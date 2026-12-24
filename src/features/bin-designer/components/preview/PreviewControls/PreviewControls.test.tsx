@@ -12,6 +12,9 @@ describe('PreviewControls', () => {
     activePreset: null as 'front' | 'side' | 'top' | 'isometric' | null,
     onWireframeToggle: vi.fn(),
     onXrayToggle: vi.fn(),
+    cutOn: false,
+    cutPanelOpen: false,
+    onCutPress: vi.fn(),
     onProjectionToggle: vi.fn(),
     onColorChange: vi.fn(),
     onCameraPreset: vi.fn(),
@@ -47,6 +50,17 @@ describe('PreviewControls', () => {
     const resetButtons = screen.getAllByLabelText(/Reset camera view/);
     fireEvent.click(resetButtons[0]);
     expect(defaultProps.onResetView).toHaveBeenCalled();
+  });
+
+  it('opens the cut view, and says whether it is on and its settings are open', () => {
+    const { rerender } = render(<PreviewControls {...defaultProps} />);
+    const [button] = screen.getAllByRole('button', { name: 'Cut view' });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(button);
+    expect(defaultProps.onCutPress).toHaveBeenCalledOnce();
+    rerender(<PreviewControls {...defaultProps} cutOn cutPanelOpen />);
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('calls onWireframeToggle when wireframe button clicked', () => {

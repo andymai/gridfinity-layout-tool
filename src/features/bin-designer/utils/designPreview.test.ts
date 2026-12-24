@@ -1,3 +1,4 @@
+import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useSettingsStore } from '@/core/store/settings';
 import { designId } from '@/core/types';
@@ -444,6 +445,7 @@ describe('design preview', () => {
       resetView: vi.fn(),
       toggleWireframe: vi.fn(),
       toggleXray: vi.fn(),
+      toggleCut: vi.fn(),
       toggleProjection: vi.fn(),
     };
     const view: CanvasView = {
@@ -456,6 +458,7 @@ describe('design preview', () => {
       lidOffsetMm: 0,
       feetOffsetMm: 0,
       restOffsetMm: 0,
+      cutView: NO_CUT,
     };
 
     it('hands the preview view to the live canvas before it fades, and on discard', async () => {

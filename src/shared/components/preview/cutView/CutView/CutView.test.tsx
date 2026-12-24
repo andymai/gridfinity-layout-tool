@@ -1,0 +1,167 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render } from '@testing-library/react';
+import { PerspectiveCamera, Vector3 } from 'three';
+import type { Intersection } from 'three';
+import { DEFAULT_CUT, cutPlane } from '../cutPlacement';
+import type { ResolvedCut } from '../useCut';
+import { CutView } from './CutView';
+
+interface FakeState {
+  gl: { localClippingEnabled: boolean; domElement: HTMLCanvasElement };
+  camera: PerspectiveCamera;
+  size: { width: number; height: number };
+  controls: { enabled: boolean };
+  events: { filter?: (hits: Intersection[]) => Intersection[] };
+  invalidate: () => void;
+  get: () => FakeState;
+  set: (next: (state: FakeState) => Partial<FakeState>) => void;
+}
+
+const fake = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
+vi.mock('@react-three/fiber', () => ({ useThree: () => fake.state, useFrame: () => {} }));
+
+const BODY = { min: [-63, -42, 0], max: [63, 42, 35] } as const;
+const at = (offsetMm: number): ResolvedCut => ({
+  placement: { ...DEFAULT_CUT, axis: 'x' },
+  offsetMm,
+  centerMm: 63,
+  range: { min: 0.2, max: 125.8 },
+  plane: cutPlane({ ...DEFAULT_CUT, axis: 'x' }, BODY, offsetMm),
+});
+
+function setUp(): FakeState {
+  const camera = new PerspectiveCamera(45, 1, 0.1, 2000);
+  camera.position.set(0, -200, 0);
+  camera.up.set(0, 0, 1);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  const state: FakeState = {
+    gl: { localClippingEnabled: false, domElement: document.createElement('canvas') },
+    camera,
+    size: { width: 400, height: 400 },
+    controls: { enabled: true },
+    events: {},
+    invalidate: vi.fn(),
+    get: () => state,
+    set: (next) => void Object.assign(state, next(state)),
+  };
+  fake.state = state as unknown as Record<string, unknown>;
+  return state;
+}
+
+const props = { highlight: '#3b82f6', onModelBox: vi.fn() };
+const hit = (x: number) =>
+  ({
+    point: new Vector3(x, 0, 0),
+    object: { userData: {}, parent: null },
+  }) as unknown as Intersection;
+
+describe('CutView', () => {
+  let state: FakeState;
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    state = setUp();
+  });
+
+  it('leaves the renderer and the clicks alone until there is a cut, and again after it', () => {
+    const { rerender } = render(
+      <CutView cut={null} {...props}>
+        bin
+      </CutView>
+    );
+    expect(state.gl.localClippingEnabled).toBe(false);
+    expect(state.events.filter).toBeUndefined();
+
+    rerender(
+      <CutView cut={at(63)} {...props}>
+        bin
+      </CutView>
+    );
+    expect(state.gl.localClippingEnabled).toBe(true);
+    expect(state.events.filter?.([hit(-10), hit(10)])).toHaveLength(1);
+
+    rerender(
+      <CutView cut={null} {...props}>
+        bin
+      </CutView>
+    );
+    expect(state.gl.localClippingEnabled).toBe(false);
+    expect(state.events.filter).toBeUndefined();
+  });
+
+  it('filters clicks by where the cut is now', () => {
+    const { rerender } = render(
+      <CutView cut={at(63)} {...props}>
+        bin
+      </CutView>
+    );
+    rerender(
+      <CutView cut={at(80)} {...props}>
+        bin
+      </CutView>
+    );
+    expect(state.events.filter?.([hit(-10), hit(10)])).toHaveLength(2);
+  });
+
+  it('has a handle only where it can be dragged', () => {
+    const { container, rerender } = render(
+      <CutView cut={at(63)} {...props}>
+        bin
+      </CutView>
+    );
+    expect(container.querySelector('sphereGeometry, spheregeometry')).toBeNull();
+    rerender(
+      <CutView cut={at(63)} {...props} onMove={vi.fn()}>
+        bin
+      </CutView>
+    );
+    expect(container.querySelector('sphereGeometry, spheregeometry')).not.toBeNull();
+  });
+
+  it('moves the cut with the pointer, within the model, while orbiting waits', () => {
+    const onMove = vi.fn();
+    const { container } = render(
+      <CutView cut={at(63)} {...props} onMove={onMove}>
+        bin
+      </CutView>
+    );
+    const grip = container.querySelector('spheregeometry, sphereGeometry')?.parentElement;
+    if (!grip) throw new Error('no handle');
+    fireEvent.pointerDown(grip, { button: 0, clientX: 200, clientY: 200 });
+    expect(state.controls.enabled).toBe(false);
+
+    const drag = (clientX: number) =>
+      act(
+        () => void window.dispatchEvent(new MouseEvent('pointermove', { clientX, clientY: 200 }))
+      );
+    drag(300);
+    const [moved] = onMove.mock.calls.at(-1) as [number];
+    expect(moved).toBeGreaterThan(63);
+    expect(moved).toBeLessThan(125.8);
+    drag(9000);
+    expect(onMove).toHaveBeenLastCalledWith(125.8);
+
+    act(() => void window.dispatchEvent(new MouseEvent('pointerup')));
+    expect(state.controls.enabled).toBe(true);
+    onMove.mockClear();
+    drag(100);
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('gives orbiting back when the cut ends in the middle of a drag', () => {
+    const { container, rerender } = render(
+      <CutView cut={at(63)} {...props} onMove={vi.fn()}>
+        bin
+      </CutView>
+    );
+    const grip = container.querySelector('spheregeometry, sphereGeometry')?.parentElement;
+    if (!grip) throw new Error('no handle');
+    fireEvent.pointerDown(grip, { button: 0, clientX: 200, clientY: 200 });
+    rerender(
+      <CutView cut={null} {...props}>
+        bin
+      </CutView>
+    );
+    expect(state.controls.enabled).toBe(true);
+  });
+});

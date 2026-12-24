@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
+  Group,
   Scene,
   PerspectiveCamera,
   OrthographicCamera,
@@ -18,6 +19,8 @@ import type { WebGLRenderer } from 'three';
 import {
   captureThumbnail,
   captureCommunityThumbnails,
+  drawCurrentView,
+  drawViewAtPreset,
   exportCommunityGlb,
   setPreviewCanvas,
   setPreviewContext,
@@ -27,6 +30,7 @@ import {
 } from './thumbnail';
 import type { BinFramingDimensions } from './thumbnail';
 import { useSettingsStore } from '@/core/store';
+import { VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
 import { isPreviewCaptureThemeOnly } from '@/shared/components/preview/usePreviewColors';
 
 describe('thumbnail', () => {
@@ -312,6 +316,36 @@ describe('captures on a custom preview background', () => {
     expect(cameras).toEqual([ortho, ortho]);
   });
 
+  it('draws the whole model for every picture while the view is cut', async () => {
+    const seen: string[] = [];
+    const scene = new Scene();
+    const aid = new Mesh();
+    aid.userData = { ...VIEW_AID };
+    scene.add(aid);
+    const renderer = {
+      localClippingEnabled: true,
+      render: vi.fn(() =>
+        seen.push(renderer.localClippingEnabled || aid.visible ? 'cut' : 'whole')
+      ),
+    } as unknown as WebGLRenderer;
+    setPreviewContext(renderer, scene, new PerspectiveCamera(45));
+
+    captureThumbnail();
+    expect(seen.splice(0)).toEqual(['whole', 'cut']);
+    drawCurrentView(() => seen.push('picture'));
+    expect(seen.splice(0)).toEqual(['whole', 'picture', 'cut']);
+    drawViewAtPreset(DIMS, { x: 1, y: 0, z: 0 }, () => seen.push('picture'));
+    expect(seen.splice(0)).toEqual(['whole', 'picture', 'cut']);
+    await captureCommunityThumbnails(DIMS);
+    expect(seen).toEqual(['whole', 'cut', 'whole', 'cut', 'whole', 'cut']);
+  });
+
+  it('takes the view on screen as it is while nothing is cut', () => {
+    const renderedInTheme = registerRenderer();
+    expect(drawCurrentView((canvas) => canvas)).toBe(mockCanvas);
+    expect(renderedInTheme).toEqual([]);
+  });
+
   it('captures the current view as it is for the theme default', () => {
     const renderedInTheme = registerRenderer();
 
@@ -444,6 +478,26 @@ describe('exportCommunityGlb', () => {
       const withChrome = positionCounts((await exportCommunityGlb()) ?? '');
 
       expect(withChrome).toEqual(withoutChrome);
+    });
+
+    it('exports the model without what a cut adds to the scene', async () => {
+      const renderer = { render: vi.fn() } as unknown as WebGLRenderer;
+      const solid = (): Mesh =>
+        new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial({ color: 0x808080 }));
+
+      const plain = new Scene();
+      plain.add(solid());
+      setPreviewContext(renderer, plain, new PerspectiveCamera(45));
+      const whole = positionCounts((await exportCommunityGlb()) ?? '');
+
+      const cut = new Scene();
+      const aid = new Group();
+      aid.userData = { ...VIEW_AID };
+      aid.add(solid(), solid());
+      cut.add(solid(), aid);
+      setPreviewContext(renderer, cut, new PerspectiveCamera(45));
+
+      expect(positionCounts((await exportCommunityGlb()) ?? '')).toEqual(whole);
     });
 
     it('leaves the model untouched when annotations sit alongside it', async () => {

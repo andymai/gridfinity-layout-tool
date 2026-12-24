@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest';
+import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
 import {
+  cutEdges,
   measureBetween,
   nearestPointOnSegment3,
   probeThickness,
+  raycastCutModel,
   raycastTriangles,
   snapToCreaseEdges,
+  thicknessOnCut,
   type Vec3,
 } from './measure3d';
 
@@ -192,5 +196,58 @@ describe('probeThickness', () => {
       null
     );
     expect(result).toBeNull();
+  });
+});
+
+describe('measuring on a cut', () => {
+  /** A trough open at the top: two 2 mm walls on a 3 mm floor, 20 mm deep in Y. */
+  const trough = new Float32Array([
+    ...box(-10, -10, 0, -8, 10, 12),
+    ...box(8, -10, 0, 10, 10, 12),
+    ...box(-8, -10, 0, 8, 10, 3),
+  ]);
+  /** Keeps the back half, so a camera in front looks at the cut. */
+  const plane: CutPlaneEquation = { normal: { x: 0, y: 1, z: 0 }, constant: 0 };
+  const BACK: Vec3 = { x: 0, y: 1, z: 0 };
+  const look = (x: number, z: number) =>
+    raycastCutModel({ x, y: -50, z }, BACK, trough, null, plane);
+
+  it('lands on the cut where it goes through material', () => {
+    const hit = look(-9, 8);
+    expect(hit).toMatchObject({ onCut: true, distance: 50 });
+    expect(hit?.point.y).toBeCloseTo(0);
+    expect(hit?.normal.y).toBeCloseTo(-1);
+  });
+
+  it('looks past the cut where it goes through air', () => {
+    const wall = new Float32Array([...trough, ...box(-8, 8, 3, 8, 10, 12)]);
+    const hit = raycastCutModel({ x: 0, y: -50, z: 8 }, BACK, wall, null, plane);
+    expect(hit).toMatchObject({ onCut: false, distance: 58 });
+  });
+
+  it('meets nothing on the half that is gone', () => {
+    const down = (y: number) =>
+      raycastCutModel({ x: -9, y, z: 50 }, { x: 0, y: 0, z: -1 }, trough, null, plane);
+    expect(down(-5)).toBeNull();
+    expect(down(5)).toMatchObject({ onCut: false, distance: 38 });
+  });
+
+  it('meets nothing behind the cut when seen from the kept half', () => {
+    const toFront: Vec3 = { x: 0, y: -1, z: 0 };
+    expect(raycastCutModel({ x: 0, y: 5, z: 8 }, toFront, trough, null, plane)).toBeNull();
+    expect(raycastCutModel({ x: 0, y: -50, z: 8 }, toFront, trough, null, plane)).toBeNull();
+  });
+
+  it('measures straight across a wall, from the edge nearest the click', () => {
+    const edges = cutEdges(trough, null, plane);
+    const probe = thicknessOnCut({ x: -8.5, y: 0, z: 8 }, edges, trough, null);
+    expect(probe?.from.x).toBeCloseTo(-8);
+    expect(probe?.to.x).toBeCloseTo(-10);
+    expect(probe?.to.z).toBeCloseTo(8);
+  });
+
+  it('has no thickness for a click exactly on an edge', () => {
+    const edges = cutEdges(trough, null, plane);
+    expect(thicknessOnCut({ x: -10, y: 0, z: 8 }, edges, trough, null)).toBeNull();
   });
 });

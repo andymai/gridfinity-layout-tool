@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { render, act } from '@testing-library/react';
-import { PerspectiveCamera, Raycaster } from 'three';
+import { PerspectiveCamera, Raycaster, Vector3 } from 'three';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { MeasureTool } from './MeasureTool';
 
@@ -262,5 +262,63 @@ describe('MeasureTool', () => {
     const [from, to] = measure().points;
     expect(from.z).toBeCloseTo(20);
     expect(to.z).toBeCloseTo(0);
+  });
+
+  describe('on a cut', () => {
+    /** Takes away everything above z 5, on the side of the camera. */
+    const cut = { normal: { x: 0, y: 0, z: -1 }, constant: 5 };
+
+    it('places the point on the cut, not on the surface it removed', () => {
+      seedMesh();
+      useDesignerStore.getState().setMeasureActive(true);
+      render(<MeasureTool cut={cut} />);
+
+      pointer('pointerdown', 400, 300);
+      pointer('pointerup', 400, 300);
+
+      expect(measure().points[0].z).toBeCloseTo(5);
+    });
+
+    it('snaps to the outline of the cut', () => {
+      seedMesh();
+      useDesignerStore.getState().setMeasureActive(true);
+      render(<MeasureTool cut={cut} />);
+
+      const edge = new Vector3(9.9, 0, 5).project(camera);
+      const x = ((edge.x + 1) / 2) * 800;
+      pointer('pointerdown', x, 300);
+      pointer('pointerup', x, 300);
+
+      expect(measure().points[0]).toMatchObject({ kind: 'edge' });
+      expect(measure().points[0].x).toBeCloseTo(10);
+    });
+
+    it('measures thickness across the cut face', () => {
+      seedMesh();
+      useDesignerStore.getState().setMeasureActive(true);
+      useDesignerStore.getState().setMeasureMode('thickness');
+      render(<MeasureTool cut={cut} />);
+
+      const inside = new Vector3(8, 1, 5).project(camera);
+      const x = ((inside.x + 1) / 2) * 800;
+      const y = ((1 - inside.y) / 2) * 600;
+      pointer('pointerdown', x, y);
+      pointer('pointerup', x, y);
+
+      const [from, to] = measure().points;
+      expect(from.x).toBeCloseTo(10);
+      expect(to.x).toBeCloseTo(-10);
+      expect([from.z, to.z]).toEqual([5, 5]);
+    });
+  });
+
+  it('leaves an Escape that something else already used', () => {
+    seedMesh();
+    render(<MeasureTool />);
+    pointer('pointerdown', 400, 300, { shiftKey: true });
+    const used = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    used.preventDefault();
+    act(() => void window.dispatchEvent(used));
+    expect(measure().points).toHaveLength(1);
   });
 });

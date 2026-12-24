@@ -72,6 +72,19 @@ describe('takePreviewShot', () => {
     });
   });
 
+  it('shows the assistant the whole model while the view is cut', async () => {
+    const seen: string[] = [];
+    drawImage.mockImplementation(() => seen.push('picture'));
+    const renderer = {
+      localClippingEnabled: true,
+      render: () => seen.push(renderer.localClippingEnabled ? 'cut' : 'whole'),
+    } as unknown as WebGLRenderer;
+    setPreviewCanvas(screen(640, 400));
+    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
+    expect((await takePreviewShot()).data).toMatchObject({ outcome: 'shown' });
+    expect(seen).toEqual(['whole', 'picture', 'cut']);
+  });
+
   it('keeps a small view at its own size', async () => {
     setPreviewCanvas(screen(640, 400));
     const shot = await takePreviewShot();

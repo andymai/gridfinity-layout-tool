@@ -8,6 +8,7 @@ import {
   visibleCanvasView,
   type CanvasRole,
 } from './canvasViews';
+import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { useCanvasViewState } from './useCanvasViewState';
 
@@ -55,6 +56,8 @@ describe('canvas view handoff', () => {
       live.result.current.toggleXray();
       live.result.current.toggleProjection();
       live.result.current.setLidOffsetMm(12);
+      live.result.current.toggleCut();
+      live.result.current.moveCut(12.5);
     });
 
     const preview = renderView('preview', 200, controlsFor(new PerspectiveCamera()));
@@ -64,6 +67,10 @@ describe('canvas view handoff', () => {
     expect(preview.result.current.xray).toBe(true);
     expect(preview.result.current.projection).toBe('orthographic');
     expect(preview.result.current.lidOffsetMm).toBe(12);
+    expect(preview.result.current.cutView).toMatchObject({
+      on: true,
+      placement: { offsetMm: 12.5 },
+    });
     expect(initialView?.framedDistance).toBe(200);
     expect(initialView?.pose?.position).toEqual([120, -80, 90]);
     expect(initialView?.pose?.target).toEqual([0, 0, 20]);
@@ -209,5 +216,29 @@ describe('starting view', () => {
 
     act(() => result.current.resetView());
     expect(vi.mocked(trackViewToolUsed).mock.calls).toEqual([['designer', 'reset']]);
+  });
+});
+
+describe('cut view', () => {
+  it('ends with Reset, and forgets where it was', () => {
+    const view = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    act(() => {
+      view.result.current.pressCut();
+      view.result.current.placeCut({ axis: 'z', offsetMm: 4, flipped: true });
+    });
+    expect(view.result.current.cutView).toMatchObject({ on: true, panelOpen: true });
+    act(() => view.result.current.resetView());
+    expect(view.result.current.cutView).toEqual(NO_CUT);
+    view.unmount();
+  });
+
+  it('stays while its settings close, and turns off on its own', () => {
+    const view = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    act(() => view.result.current.toggleCut());
+    act(() => view.result.current.closeCutPanel());
+    expect(view.result.current.cutView).toMatchObject({ on: true, panelOpen: false });
+    act(() => view.result.current.turnCutOff());
+    expect(view.result.current.cutView.on).toBe(false);
+    view.unmount();
   });
 });
