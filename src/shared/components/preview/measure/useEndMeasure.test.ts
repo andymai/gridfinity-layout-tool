@@ -8,7 +8,7 @@ it('ends a measurement when the model or its arrangement changes', () => {
   const model = { width: 4 };
   const { rerender } = renderHook(
     (shown: { model: object; arrangement: string }) =>
-      useEndMeasure(actions, { mesh: null, built: [null], ...shown }),
+      useEndMeasure(actions, { drawn: [], built: [], ...shown }),
     { initialProps: { model, arrangement: 'apart' } }
   );
   const measure = (): void => {
@@ -31,7 +31,12 @@ it('ends a measurement of the old mesh when the new one arrives, and keeps it fo
   const { state, actions } = createMeasureStore();
   const { rerender } = renderHook(
     (shown: { model: number; mesh: string }) =>
-      useEndMeasure(actions, { ...shown, built: [shown.mesh], arrangement: '' }),
+      useEndMeasure(actions, {
+        model: shown.model,
+        drawn: [shown.mesh],
+        built: [shown.mesh],
+        arrangement: '',
+      }),
     { initialProps: { model: 4, mesh: 'draft of 4' } }
   );
   const measure = (): void => actions.setPoints([{ x: 1, y: 2, z: 3, kind: 'surface' }]);
@@ -54,7 +59,7 @@ it('starts without the points of a design that was open before', () => {
   const { state, actions } = createMeasureStore();
   actions.setActive(true);
   actions.setPoints([{ x: 1, y: 2, z: 3, kind: 'surface' }]);
-  renderHook(() => useEndMeasure(actions, { model: 1, mesh: 1, built: [1], arrangement: '' }));
+  renderHook(() => useEndMeasure(actions, { model: 1, drawn: [1], built: [1], arrangement: '' }));
   expect(state.getState()).toMatchObject({ active: true, points: [] });
 });
 
@@ -71,7 +76,7 @@ describe('a bin in pieces', () => {
       ({ model, whole, pieces }: Shown) =>
         useEndMeasure(actions, {
           model,
-          mesh: pieces ?? whole,
+          drawn: [pieces ?? whole],
           built: [whole, pieces],
           arrangement: '',
         }),
@@ -100,4 +105,22 @@ describe('a bin in pieces', () => {
     rerender({ model: 4, whole: '4', pieces: null });
     expect(points()).toBe(0);
   });
+});
+
+it('ends one on an old loose part when the new part comes after the new body', () => {
+  const { state, actions } = createMeasureStore();
+  const { rerender } = renderHook(
+    ({ model, meshes }: { model: number; meshes: readonly (string | null)[] }) =>
+      useEndMeasure(actions, { model, drawn: meshes, built: meshes, arrangement: '' }),
+    { initialProps: { model: 4, meshes: ['body 4', 'rails 4'] } }
+  );
+  const measure = (): void => actions.setPoints([{ x: 1, y: 2, z: 3, kind: 'surface' }]);
+  rerender({ model: 6, meshes: ['body 4', 'rails 4'] });
+  rerender({ model: 6, meshes: ['body 6', 'rails 4'] });
+  measure();
+  rerender({ model: 6, meshes: ['body 6', 'rails 6'] });
+  expect(state.getState().points).toHaveLength(0);
+  measure();
+  rerender({ model: 6, meshes: ['body 6 exactly', 'rails 6'] });
+  expect(state.getState().points).toHaveLength(1);
 });

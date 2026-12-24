@@ -6,6 +6,10 @@ import type {
   GenerationResult,
   SplitPieceMeshEntry,
 } from '@/features/bin-designer/types/generation';
+import { mm } from '@/core/types';
+import { useSettingsStore } from '@/core/store/settings';
+import { useLayoutStore } from '@/core/store/layout';
+import { resetAllStores } from '@/test/testUtils';
 import { MeasureTool } from './MeasureTool';
 
 vi.mock('@/shared/components/preview/measure/MeasureTool', () => ({
@@ -24,7 +28,14 @@ const RACK = {
   backRail: { enabled: false, height: 0, thickness: 0 },
 } as const;
 
-beforeEach(() => useDesignerStore.setState(useDesignerStore.getInitialState()));
+type Settings = ReturnType<typeof useSettingsStore.getState>['settings'];
+const changeSettings = (change: (settings: Settings) => Settings): void =>
+  useSettingsStore.setState((s) => ({ settings: change(s.settings) }));
+
+beforeEach(() => {
+  resetAllStores();
+  useDesignerStore.setState(useDesignerStore.getInitialState());
+});
 
 it('draws the measurement of the designer', () => {
   render(
@@ -40,6 +51,16 @@ it('draws the measurement of the designer', () => {
 it.each([
   ['a bin', () => useDesignerStore.getState().setParam('width', 5)],
   ['a tool rack', () => useDesignerStore.setState({ structure: { ...RACK, finHeight: 60 } })],
+  [
+    'the nozzle',
+    () =>
+      changeSettings((s) => ({ ...s, printSettings: { ...s.printSettings, nozzleSizeMm: 0.8 } })),
+  ],
+  ['the way that bins are split', () => changeSettings((s) => ({ ...s, splitMode: 'gridLines' }))],
+  [
+    'the print bed',
+    () => useLayoutStore.setState((s) => ({ layout: { ...s.layout, printBedSize: mm(180) } })),
+  ],
 ])('ends the measurement when %s changes', (_kind, edit) => {
   render(
     <MeasureTool modelRef={{ current: null }} highlight="#3b82f6" inPieces={false} arrangement="" />
