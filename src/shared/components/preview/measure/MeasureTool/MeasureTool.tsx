@@ -173,6 +173,11 @@ export function MeasureTool({
     };
 
     const onPointerDown = (e: PointerEvent): void => {
+      // A second finger makes it a pinch, however little either of them moves.
+      if (!e.isPrimary) {
+        down.moved = true;
+        return;
+      }
       // Shift+drag is the transient path and works even with the tool off; it
       // has no touch equivalent, so it is gated to a mouse.
       const scrub = e.shiftKey && e.pointerType === 'mouse';
