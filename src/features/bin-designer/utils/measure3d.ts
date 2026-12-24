@@ -16,6 +16,10 @@
  * their edges are already in there.
  */
 
+import { mergeStraightRuns, sliceMesh } from '@/shared/components/preview/cutView/cutOutline';
+import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
+import { sideOfCut } from '@/shared/components/preview/cutView/cutPlacement';
+
 export interface Vec3 {
   readonly x: number;
   readonly y: number;
@@ -216,6 +220,90 @@ export function raycastTriangles(
   }
 
   return best;
+}
+
+export interface CutModelHit extends TriangleHit {
+  /** On the flat face of the cut rather than on a surface of the model. */
+  readonly onCut: boolean;
+}
+
+/** The first thing a ray meets on a model that a plane has cut open. */
+export function raycastCutModel(
+  origin: Vec3,
+  direction: Vec3,
+  vertices: Float32Array | null,
+  indices: Uint32Array | Uint16Array | null,
+  plane: CutPlaneEquation
+): CutModelHit | null {
+  const { normal } = plane;
+  const from = sideOfCut(plane, origin);
+  const speed = direction.x * normal.x + direction.y * normal.y + direction.z * normal.z;
+  const toPlane = speed === 0 ? -1 : -from / speed;
+
+  if (from >= 0) {
+    const hit = raycastTriangles(origin, direction, vertices, indices);
+    if (!hit || (toPlane > 0 && hit.distance > toPlane)) return null;
+    return { ...hit, onCut: false };
+  }
+  if (toPlane <= 0) return null;
+  const point: Vec3 = {
+    x: origin.x + direction.x * toPlane,
+    y: origin.y + direction.y * toPlane,
+    z: origin.z + direction.z * toPlane,
+  };
+  const next = raycastTriangles(point, direction, vertices, indices, RAY_EPSILON_MM);
+  if (!next) return null;
+  const leaves =
+    next.normal.x * direction.x + next.normal.y * direction.y + next.normal.z * direction.z > 0;
+  if (!leaves) return { ...next, distance: toPlane + next.distance, onCut: false };
+  return {
+    point,
+    distance: toPlane,
+    normal: { x: -normal.x, y: -normal.y, z: -normal.z },
+    onCut: true,
+  };
+}
+
+/** The outline of the cut, as segments that `snapToCreaseEdges` takes. */
+export function cutEdges(
+  vertices: Float32Array,
+  indices: Uint32Array | Uint16Array | null,
+  plane: CutPlaneEquation
+): Float32Array {
+  return mergeStraightRuns(sliceMesh(vertices, indices, plane));
+}
+
+/** Thickness of the material at a point on the cut, straight across from its nearest edge. */
+export function thicknessOnCut(
+  point: Vec3,
+  edges: Float32Array,
+  vertices: Float32Array | null,
+  indices: Uint32Array | Uint16Array | null
+): { readonly from: MeasurePoint; readonly to: MeasurePoint } | null {
+  let near: Vec3 | null = null;
+  let nearSq = Number.POSITIVE_INFINITY;
+  for (let i = 0; i + 5 < edges.length; i += 6) {
+    const p = nearestPointOnSegment3(
+      point,
+      { x: edges[i], y: edges[i + 1], z: edges[i + 2] },
+      { x: edges[i + 3], y: edges[i + 4], z: edges[i + 5] }
+    );
+    const d = distanceSq(point, p);
+    if (d < nearSq) {
+      nearSq = d;
+      near = p;
+    }
+  }
+  if (!near || nearSq < RAY_EPSILON_MM ** 2) return null;
+  const length = Math.sqrt(nearSq);
+  const across: Vec3 = {
+    x: (point.x - near.x) / length,
+    y: (point.y - near.y) / length,
+    z: (point.z - near.z) / length,
+  };
+  const far = raycastTriangles(point, across, vertices, indices, RAY_EPSILON_MM);
+  if (!far) return null;
+  return { from: { ...near, kind: 'surface' }, to: { ...far.point, kind: 'surface' } };
 }
 
 /**

@@ -26,6 +26,9 @@ export const THREE_COLORS = {
     workshopCubeHover: '#5aa7ff',
     workshopCubeText: '#d5dbe6',
     workshopCubeStroke: '#6b7285',
+    cutFace: '#c3c8d0',
+    cutHatch: '#7d8593',
+    cutOutline: '#0b0d12',
   },
   light: {
     canvasBg: '#edecea',
@@ -51,6 +54,9 @@ export const THREE_COLORS = {
     workshopCubeHover: '#2f6fd0',
     workshopCubeText: '#2f3542',
     workshopCubeStroke: '#7c8290',
+    cutFace: '#dcdee2',
+    cutHatch: '#8b919c',
+    cutOutline: '#15171c',
   },
 } as const;
 

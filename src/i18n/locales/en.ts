@@ -7484,6 +7484,15 @@ const en: Record<string, string> = {
   'colors.filament.orange': 'Orange',
   'colors.filament.purple': 'Purple',
 
+  // Cut view of a 3D preview
+  'previewCut.title': 'Cut view',
+  'previewCut.tooltip': 'Cut view ({key})',
+  'previewCut.direction': 'Cut direction',
+  'previewCut.position': 'Position',
+  'previewCut.center': 'Center',
+  'previewCut.otherHalf': 'Show other half',
+  'previewCut.turnOff': 'Turn off',
+
   // 3D preview background (bin designer and baseplate)
   'previewBackground.title': 'Background',
   'previewBackground.options': 'Background colors',

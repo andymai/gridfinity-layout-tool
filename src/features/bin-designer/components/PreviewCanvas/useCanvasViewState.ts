@@ -1,6 +1,6 @@
 /**
- * A designer canvas's view state (projection, wireframe, x-ray, camera preset
- * and explode offsets), registered under its role so the two canvases can
+ * A designer canvas's view state (projection, wireframe, x-ray, cut, camera
+ * preset and explode offsets), registered under its role so the two canvases can
  * hand the view to each other. A preview canvas opens with the live canvas's
  * view.
  */
@@ -8,6 +8,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
+import type { CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
+import type { CutViewState } from '@/shared/components/preview/cutView/cutViewState';
+import {
+  NO_CUT,
+  pressCutButton,
+  toggleCut as toggled,
+} from '@/shared/components/preview/cutView/cutViewState';
 import type { CameraPreset } from '@/shared/utils/cameraPresets';
 import type { Projection } from '../preview';
 import { LID_OFFSET_DEFAULT } from '../preview';
@@ -74,6 +81,7 @@ export function useCanvasViewState({
   // decision the preview is showing, so opening it by default would show a
   // spacing nobody chose.
   const [restOffsetMm, setRestOffsetMm] = useState<number>(initialView?.restOffsetMm ?? 0);
+  const [cutView, setCutView] = useState<CutViewState>(initialView?.cutView ?? NO_CUT);
 
   const showPreset = useCallback(
     (preset: CameraPreset) => {
@@ -89,7 +97,10 @@ export function useCanvasViewState({
     },
     [showPreset]
   );
-  const showStartingView = useCallback(() => showPreset('isometric'), [showPreset]);
+  const showStartingView = useCallback(() => {
+    showPreset('isometric');
+    setCutView(NO_CUT);
+  }, [showPreset]);
   const resetView = useCallback(() => {
     trackViewToolUsed('designer', 'reset');
     showStartingView();
@@ -102,6 +113,31 @@ export function useCanvasViewState({
     trackViewToolUsed('designer', 'xray');
     setXray((x) => !x);
   }, []);
+  const toggleCut = useCallback(() => {
+    trackViewToolUsed('designer', 'cut');
+    setCutView(toggled);
+  }, []);
+  const pressCut = useCallback(() => {
+    trackViewToolUsed('designer', 'cut');
+    setCutView(pressCutButton);
+  }, []);
+  const placeCut = useCallback(
+    (placement: CutPlacement) => setCutView((view) => ({ ...view, placement })),
+    []
+  );
+  const moveCut = useCallback(
+    (offsetMm: number) =>
+      setCutView((view) => ({ ...view, placement: { ...view.placement, offsetMm } })),
+    []
+  );
+  const turnCutOff = useCallback(
+    () => setCutView((view) => ({ ...view, on: false, panelOpen: false })),
+    []
+  );
+  const closeCutPanel = useCallback(
+    () => setCutView((view) => ({ ...view, panelOpen: false })),
+    []
+  );
   const toggleProjection = useCallback(() => {
     trackViewToolUsed('designer', 'projection');
     setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
@@ -130,6 +166,7 @@ export function useCanvasViewState({
     lidOffsetMm,
     feetOffsetMm,
     restOffsetMm,
+    cutView,
     framedDistance,
   });
   useEffect(() => {
@@ -141,6 +178,7 @@ export function useCanvasViewState({
       lidOffsetMm,
       feetOffsetMm,
       restOffsetMm,
+      cutView,
       framedDistance,
     };
   });
@@ -150,6 +188,7 @@ export function useCanvasViewState({
     resetView,
     toggleWireframe,
     toggleXray,
+    toggleCut,
     toggleProjection,
   });
   useEffect(() => {
@@ -158,9 +197,10 @@ export function useCanvasViewState({
       resetView,
       toggleWireframe,
       toggleXray,
+      toggleCut,
       toggleProjection,
     };
-  }, [setCameraPreset, resetView, toggleWireframe, toggleXray, toggleProjection]);
+  }, [setCameraPreset, resetView, toggleWireframe, toggleXray, toggleCut, toggleProjection]);
 
   useEffect(() => {
     return registerCanvasView(role, {
@@ -179,6 +219,7 @@ export function useCanvasViewState({
         setLidOffsetMm(view.lidOffsetMm);
         setFeetOffsetMm(view.feetOffsetMm);
         setRestOffsetMm(view.restOffsetMm);
+        setCutView(view.cutView);
         const controls = controlsRef.current;
         if (!view.pose || !controls) return;
         // A view framed for a design of another size keeps its direction and
@@ -198,6 +239,7 @@ export function useCanvasViewState({
         resetView: () => commandsRef.current.resetView(),
         toggleWireframe: () => commandsRef.current.toggleWireframe(),
         toggleXray: () => commandsRef.current.toggleXray(),
+        toggleCut: () => commandsRef.current.toggleCut(),
         toggleProjection: () => commandsRef.current.toggleProjection(),
       },
     });
@@ -218,12 +260,19 @@ export function useCanvasViewState({
     restOffsetMm,
     setRestOffsetMm,
     separateRest,
+    cutView,
+    pressCut,
+    placeCut,
+    moveCut,
+    turnCutOff,
+    closeCutPanel,
     setCameraPreset,
     resetView,
     /** The same move without counting it: a double-tap can be two quick taps on a button. */
     showStartingView,
     toggleWireframe,
     toggleXray,
+    toggleCut,
     toggleProjection,
     handleOrbitStart,
   };

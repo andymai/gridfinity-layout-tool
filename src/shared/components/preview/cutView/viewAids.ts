@@ -1,0 +1,41 @@
+import type { Object3D, Scene, WebGLRenderer } from 'three';
+
+/**
+ * `userData` for a scene object that helps the reader look at the model but is
+ * not part of it. Everything under it stays out of pictures and model files.
+ */
+export const VIEW_AID = { viewAid: true } as const;
+
+export function isViewAid(object: Object3D): boolean {
+  return object.userData.viewAid === true;
+}
+
+/** Visits the scene without its view aids. */
+export function traverseModel(object: Object3D, visit: (object: Object3D) => void): void {
+  if (isViewAid(object)) return;
+  visit(object);
+  for (const child of object.children) traverseModel(child, visit);
+}
+
+/** Whether the view on screen shows less than the whole model. */
+export function isModelCut(renderer: WebGLRenderer): boolean {
+  return renderer.localClippingEnabled;
+}
+
+/** Runs `draw` with the whole model showing and no view aids. */
+export function withWholeModel<T>(renderer: WebGLRenderer, scene: Scene, draw: () => T): T {
+  const clipping = renderer.localClippingEnabled;
+  const hidden: Object3D[] = [];
+  scene.traverse((object) => {
+    if (!isViewAid(object) || !object.visible) return;
+    hidden.push(object);
+    object.visible = false;
+  });
+  renderer.localClippingEnabled = false;
+  try {
+    return draw();
+  } finally {
+    renderer.localClippingEnabled = clipping;
+    for (const object of hidden) object.visible = true;
+  }
+}

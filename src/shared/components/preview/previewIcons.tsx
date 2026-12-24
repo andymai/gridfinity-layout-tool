@@ -169,3 +169,31 @@ export function IconMeasure() {
     </svg>
   );
 }
+
+/** Cut view: a box with its near half gone and the cut face hatched */
+export function IconCut() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="2" y="2.5" width="12" height="11" rx="1" stroke="currentColor" strokeWidth="1.2" />
+      <path
+        d="M2.4 8.4l5.4-5.4M2.4 12.4L8 6.8M5 13.4l3-3"
+        stroke="currentColor"
+        strokeWidth="1"
+        strokeLinecap="round"
+        opacity="0.7"
+      />
+      <path d="M8 .8v14.4" stroke="currentColor" strokeWidth="1.2" strokeDasharray="2 1.6" />
+    </svg>
+  );
+}
+
+/** Other half: a split box with the half that is filled about to swap */
+export function IconOtherHalf() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="2" y="3" width="12" height="10" rx="1" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M8 3h5a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H8z" fill="currentColor" opacity="0.55" />
+      <path d="M8 1v14" stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  );
+}

@@ -1,6 +1,6 @@
 /**
  * Keyboard shortcuts for the bin designer preview.
- * Keys 1-4: Camera presets, R: Reset, W: Wireframe, X: X-ray, P: Projection.
+ * Keys 1-4: Camera presets, R: Reset, W: Wireframe, X: X-ray, S: Cut view, P: Projection.
  */
 
 import { useEffect } from 'react';
@@ -14,6 +14,8 @@ interface UseDesignerKeyboardOptions {
   onResetView: () => void;
   onToggleWireframe: () => void;
   onToggleXray: () => void;
+  /** Absent on a canvas with no cut view. */
+  onToggleCut?: () => void;
   onToggleProjection: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -35,6 +37,7 @@ const PRESET_KEYS: Record<string, CameraPreset> = {
  * - R / r: reset the view
  * - W / w: toggle wireframe
  * - X / x: toggle X-ray
+ * - S / s: toggle the cut view
  * - P / p: toggle projection (perspective ↔ orthographic)
  * - Ctrl/Cmd+Z: undo
  * - Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z: redo
@@ -44,6 +47,7 @@ export function useDesignerKeyboard({
   onResetView,
   onToggleWireframe,
   onToggleXray,
+  onToggleCut,
   onToggleProjection,
   onUndo,
   onRedo,
@@ -105,6 +109,15 @@ export function useDesignerKeyboard({
       }
 
       if (
+        onToggleCut &&
+        (e.key === SHORTCUTS.TOGGLE_CUT || e.key === SHORTCUTS.TOGGLE_CUT.toUpperCase())
+      ) {
+        e.preventDefault();
+        onToggleCut();
+        return;
+      }
+
+      if (
         e.key === SHORTCUTS.TOGGLE_PROJECTION ||
         e.key === SHORTCUTS.TOGGLE_PROJECTION.toUpperCase()
       ) {
@@ -120,6 +133,7 @@ export function useDesignerKeyboard({
     onResetView,
     onToggleWireframe,
     onToggleXray,
+    onToggleCut,
     onToggleProjection,
     onUndo,
     onRedo,

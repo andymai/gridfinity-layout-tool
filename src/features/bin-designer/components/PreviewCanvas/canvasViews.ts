@@ -6,6 +6,7 @@
  */
 
 import type { Projection } from '@/shared/components/preview/CameraRig';
+import type { CutViewState } from '@/shared/components/preview/cutView/cutViewState';
 import type { CameraPreset } from '@/shared/utils/cameraPresets';
 
 export type CanvasRole = 'live' | 'preview';
@@ -32,6 +33,7 @@ export interface CanvasView {
   readonly lidOffsetMm: number;
   readonly feetOffsetMm: number;
   readonly restOffsetMm: number;
+  readonly cutView: CutViewState;
 }
 
 export interface CanvasViewCommands {
@@ -39,6 +41,7 @@ export interface CanvasViewCommands {
   readonly resetView: () => void;
   readonly toggleWireframe: () => void;
   readonly toggleXray: () => void;
+  readonly toggleCut: () => void;
   readonly toggleProjection: () => void;
 }
 

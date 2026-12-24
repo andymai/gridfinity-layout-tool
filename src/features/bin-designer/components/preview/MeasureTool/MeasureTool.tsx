@@ -23,15 +23,19 @@ import { Vector2, Vector3 } from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
 import {
   useDisplayedDesigner,
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
 import {
+  cutEdges,
   measureBetween,
   probeThickness,
+  raycastCutModel,
   raycastTriangles,
   snapToCreaseEdges,
+  thicknessOnCut,
   type MeasurePoint,
   type Vec3,
 } from '@/features/bin-designer/utils/measure3d';
@@ -60,7 +64,12 @@ function toVector3(p: Vec3): Vector3 {
   return new Vector3(p.x, p.y, p.z);
 }
 
-export function MeasureTool() {
+interface MeasureToolProps {
+  /** The plane that cuts the model on screen, so picks land on what shows. */
+  readonly cut?: CutPlaneEquation | null;
+}
+
+export function MeasureTool({ cut = null }: MeasureToolProps = {}) {
   const t = useTranslation();
   const { format, symbol } = useMeasureUnit();
   const { camera, gl, size, invalidate, controls, raycaster } = useThree();
@@ -95,12 +104,32 @@ export function MeasureTool() {
     [camera, size.width, size.height]
   );
 
+  // Slicing walks every triangle, so the outline is kept until the mesh or the cut changes.
+  const outlineRef = useRef<{ mesh: unknown; cut: unknown; edges: Float32Array } | null>(null);
+  const outlineOf = useCallback(
+    (mesh: ReturnType<typeof getDisplayed>['generation']['mesh']): Float32Array | null => {
+      if (!cut || !mesh?.vertices) return null;
+      const known = outlineRef.current;
+      if (known?.mesh === mesh && known.cut === cut) return known.edges;
+      const edges = cutEdges(mesh.vertices, mesh.indices, cut);
+      outlineRef.current = { mesh, cut, edges };
+      return edges;
+    },
+    [cut]
+  );
+
   /** Resolve a screen position to a snapped point on the model, or null. */
   const pick = useCallback(
     (
       screen: Screen,
       touch: boolean
-    ): { point: MeasurePoint; surface: Vec3; normal: Vec3; view: Vec3 } | null => {
+    ): {
+      point: MeasurePoint;
+      surface: Vec3;
+      normal: Vec3;
+      view: Vec3;
+      onCut: boolean;
+    } | null => {
       // Read imperatively rather than from a captured render value: the DOM
       // listeners outlive any single render, and depending on the mesh here
       // would re-register every one of them on each generation tick.
@@ -113,24 +142,28 @@ export function MeasureTool() {
       raycaster.setFromCamera(ndc, camera);
       const { origin, direction } = raycaster.ray;
 
-      const hit = raycastTriangles(
-        origin,
-        direction,
-        live?.vertices ?? null,
-        live?.indices ?? null
-      );
+      const vertices = live?.vertices ?? null;
+      const indices = live?.indices ?? null;
+      const cutHit = cut && raycastCutModel(origin, direction, vertices, indices, cut);
+      const hit = cut ? cutHit : raycastTriangles(origin, direction, vertices, indices);
       if (!hit) return null;
+      const onCut = cutHit?.onCut === true;
 
       const radiusPx = touch ? SNAP_RADIUS_TOUCH_PX : SNAP_RADIUS_PX;
       const tolerance = worldPerPixel(hit.point) * radiusPx;
       return {
-        point: snapToCreaseEdges(hit.point, live?.edgeVertices ?? null, tolerance),
+        point: snapToCreaseEdges(
+          hit.point,
+          onCut ? outlineOf(live) : (live?.edgeVertices ?? null),
+          tolerance
+        ),
         surface: hit.point,
         normal: hit.normal,
         view: direction,
+        onCut,
       };
     },
-    [camera, gl, raycaster, worldPerPixel, getDisplayed]
+    [camera, cut, gl, outlineOf, raycaster, worldPerPixel, getDisplayed]
   );
 
   const commit = useCallback(
@@ -142,13 +175,13 @@ export function MeasureTool() {
         // From the face hit, unsnapped: the snap reach is wider than a thin
         // wall on screen, so it can land on the hidden inner face's edge, and
         // the probe then crosses the whole bin.
-        const probe = probeThickness(
-          result.surface,
-          result.normal,
-          result.view,
-          live.generation.mesh?.vertices ?? null,
-          live.generation.mesh?.indices ?? null
-        );
+        const { mesh } = live.generation;
+        const vertices = mesh?.vertices ?? null;
+        const indices = mesh?.indices ?? null;
+        const edges = result.onCut ? outlineOf(mesh) : null;
+        const probe = edges
+          ? thicknessOnCut(result.surface, edges, vertices, indices)
+          : probeThickness(result.surface, result.normal, result.view, vertices, indices);
         // No material behind the face is a real answer, so leave whatever was
         // measured before rather than replacing it with a half-measurement.
         if (probe) setMeasurePoints([probe.from, probe.to]);
@@ -156,7 +189,7 @@ export function MeasureTool() {
       }
       addMeasurePoint(result.point);
     },
-    [pick, addMeasurePoint, setMeasurePoints, getDisplayed]
+    [pick, addMeasurePoint, setMeasurePoints, getDisplayed, outlineOf]
   );
 
   // ── Pointer plumbing ───────────────────────────────────────────────
@@ -246,7 +279,7 @@ export function MeasureTool() {
     };
 
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
       const live = getDisplayed().ui.measure;
       if (!live.active && live.points.length === 0) return;
       // First Escape drops the measurement, a second exits the tool, so an

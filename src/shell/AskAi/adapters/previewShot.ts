@@ -10,7 +10,11 @@ import {
   UNDERSIDE_DIRECTION,
 } from '@/features/bin-designer/utils/cameraFraming';
 import type { CameraDirection } from '@/features/bin-designer/utils/cameraFraming';
-import { drawViewAtPreset, previewViewCanvas } from '@/features/bin-designer/utils/thumbnail';
+import {
+  drawCurrentView,
+  drawViewAtPreset,
+  previewViewCanvas,
+} from '@/features/bin-designer/utils/thumbnail';
 import { jpegHash, jpegOf } from './pictureJpeg';
 
 const DIRECTIONS: Readonly<Record<PreviewView, CameraDirection>> = {
@@ -42,7 +46,7 @@ export async function takePreviewShot(named?: PreviewView): Promise<PreviewShot>
   // as unavailable, because notShown would tell the model that no preview shows.
   const view =
     named === undefined
-      ? jpegOf(source)
+      ? drawCurrentView((canvas) => jpegOf(canvas))
       : drawViewAtPreset(params, DIRECTIONS[named], (canvas) => jpegOf(canvas));
   if (view === null) throw new Error('The preview gave no picture');
   return {
