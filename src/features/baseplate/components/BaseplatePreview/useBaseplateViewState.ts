@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
 import type { RefObject } from 'react';
-import { OrthographicCamera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import type { Projection } from '@/shared/components/preview/CameraRig';
 import type { CutBox, CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
@@ -10,23 +9,15 @@ import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewS
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import type { CameraDirection, CameraPreset } from '@/shared/utils/cameraPresets';
 import { sphereFramingDistance } from '@/shared/utils/cameraPresets';
-import { orthoZoomToDistance } from '@/shared/utils/cameraProjection';
 import type { PlateCut } from '../../utils/plateCut';
 import { cutFocus, distanceToCut } from '../../utils/plateCut';
-import { CAMERA_FOV } from './cameraUtils';
+import { CAMERA_FOV, viewDistance } from './cameraUtils';
 import type { MoveCamera } from './useBaseplatePresetTransition';
 
 /** A camera this much further away than the close-up still shows the cut well. */
 const NEAR_ENOUGH = 1.25;
 
 const countCut = (): void => trackViewToolUsed('baseplate', 'cut');
-
-function viewDistance(controls: OrbitControlsType): number {
-  const { object: camera, domElement } = controls;
-  return camera instanceof OrthographicCamera && domElement?.clientHeight
-    ? orthoZoomToDistance(camera.zoom, CAMERA_FOV, domElement.clientHeight)
-    : camera.position.distanceTo(controls.target);
-}
 
 /** The box of everything on screen, which a rail beside a stack reaches past the plate. */
 export interface ShownPlate {

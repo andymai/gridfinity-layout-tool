@@ -55,7 +55,7 @@ import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { DimensionLabels } from './DimensionLabels';
-import type { CameraFrame } from './useBaseplatePresetTransition';
+import type { WholeFrame } from './useBaseplatePresetTransition';
 import { useBaseplatePresetTransition } from './useBaseplatePresetTransition';
 import type { ShownPlate } from './useBaseplateViewState';
 import { useBaseplateViewState } from './useBaseplateViewState';
@@ -209,7 +209,8 @@ function BaseplatePreviewView({
     // oxlint-disable-next-line react-hooks/set-state-in-effect -- syncing opacity gate to stackEnabled toggle; stale bounds cause a dark-flash on re-entry
     if (!stackEnabled) setStackBounds(null);
   }, [stackEnabled]);
-  const targetZ = stackEnabled && stackBounds ? stackBounds.heightMm / 2 : totalH / 2;
+  const stackField = stackEnabled && stackBounds?.heightMm ? stackBounds : null;
+  const targetZ = (stackField?.heightMm ?? totalH) / 2;
 
   const baseMaxOrbitDistance = useMemo(
     () =>
@@ -227,9 +228,8 @@ function BaseplatePreviewView({
       ),
     [width, depth, gridUnitMm, paddingLeft, paddingRight, paddingFront, paddingBack]
   );
-  const stackField = stackEnabled ? stackBounds : null;
-  const wholeFrame = useCallback(
-    (aspect: number): CameraFrame => ({
+  const wholeFrame = useCallback<WholeFrame>(
+    (aspect) => ({
       center: [0, 0, targetZ],
       distance: stackField
         ? calculateStackIdealDistance(
@@ -264,7 +264,11 @@ function BaseplatePreviewView({
       paddingBack,
     ]
   );
-  const moveCamera = useBaseplatePresetTransition(controlsRef, invalidateRef, wholeFrame);
+  const { moveCamera, reframe } = useBaseplatePresetTransition(
+    controlsRef,
+    invalidateRef,
+    wholeFrame
+  );
 
   const plateParams = useShownPlateParams();
   const apart = isSplit && splitViewMode === 'exploded' ? pieces : NO_PIECES;
@@ -440,16 +444,8 @@ function BaseplatePreviewView({
                 <CameraController
                   controlsRef={controlsRef}
                   invalidateRef={invalidateRef}
-                  width={width}
-                  depth={depth}
-                  gridUnitMm={gridUnitMm}
-                  gridUnitMmY={gridUnitMmY}
-                  paddingLeft={paddingLeft}
-                  paddingRight={paddingRight}
-                  paddingFront={paddingFront}
-                  paddingBack={paddingBack}
-                  stackEnabled={stackEnabled}
-                  stackBounds={stackBounds}
+                  whole={wholeFrame}
+                  reframe={reframe}
                 />
 
                 <CutView

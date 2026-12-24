@@ -1,10 +1,15 @@
+import { OrthographicCamera } from 'three';
+import type { OrbitControls } from 'three-stdlib';
 import { FRAME_FILL, sphereFramingDistance } from '@/shared/utils/cameraPresets';
+import { orthoZoomToDistance } from '@/shared/utils/cameraProjection';
 
 /** The perspective camera's vertical field of view, in degrees. */
 export const CAMERA_FOV = 45;
 
 /** Animation duration for camera preset transitions (ms) */
 export const TRANSITION_DURATION = 500;
+/** The same for a move that keeps the angle (ms) */
+export const REFRAME_DURATION = 300;
 
 /** Headroom multiplier on top of the framing distance when capping zoom-out. */
 export const MAX_DISTANCE_FACTOR = 3;
@@ -79,4 +84,15 @@ export const FAR_PLANE_FLOOR = 2000;
  */
 export function calculateFarPlane(maxOrbitDistance: number): number {
   return Math.max(FAR_PLANE_FLOOR, maxOrbitDistance * 1.5);
+}
+
+/** How far away the camera stands, or would to show as much as a parallel view does. */
+export function viewDistance({
+  object: camera,
+  target,
+  domElement,
+}: Pick<OrbitControls, 'object' | 'target' | 'domElement'>): number {
+  return camera instanceof OrthographicCamera && domElement?.clientHeight
+    ? orthoZoomToDistance(camera.zoom, CAMERA_FOV, domElement.clientHeight)
+    : camera.position.distanceTo(target);
 }
