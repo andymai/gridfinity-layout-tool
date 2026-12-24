@@ -713,9 +713,9 @@ describe('PreviewCanvas', () => {
       const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
       renderWithMesh(flushSlideLid(false));
       fireEvent.click(screen.getAllByRole('button', { name: 'Cut view' })[0]);
-      expect(screen.queryByLabelText('Lid open/close')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Lid open/close').closest('.hidden')).not.toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-      expect(screen.getByLabelText('Lid open/close')).toBeInTheDocument();
+      expect(screen.getByLabelText('Lid open/close').closest('.hidden')).toBeNull();
       width.mockRestore();
     });
 

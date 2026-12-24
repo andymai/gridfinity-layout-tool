@@ -60,6 +60,17 @@ describe('cutStart', () => {
     expect(x).toBeCloseTo(34);
   });
 
+  it('keeps clear of a divider that leans over a foot', () => {
+    const lean = (rakeDeg: number) => [
+      { compartmentA: 0, compartmentB: 1, offsetStart: 0, offsetEnd: 0, rakeDeg },
+    ];
+    const tall = { ...bin({ depth: 2, rows: 2, dividerOverrides: lean(-30) }), height: 8 };
+    expect(cutStart(tall).y).toBe(63);
+    expect(
+      cutStart({ ...tall, ...bin({ depth: 2, rows: 2, dividerOverrides: lean(30) }), height: 8 }).y
+    ).toBe(21);
+  });
+
   it('goes through the foot where merged compartments leave no divider', () => {
     expect(cutStart(bin({ width: 1, cols: 2, cells: [0, 0] })).x).toBe(21);
   });
