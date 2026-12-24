@@ -67,5 +67,6 @@ export function placeBeside(
   const beside = Math.min(...inTheWay.map(({ left }) => left)) - own.width - EDGE_PX;
   if (beside >= EDGE_PX) return { x: beside, y: heightAt(beside) };
   const below = Math.max(...inTheWay.map(({ bottom }) => bottom)) + EDGE_PX;
-  return { x, y: below <= lowestAt(x) ? below : y };
+  const free = [x, EDGE_PX].find((left) => below <= lowestAt(left));
+  return free === undefined ? { x, y } : { x: free, y: below };
 }
