@@ -32,7 +32,10 @@ import { useStackPrintStatus } from '../../hooks/useStackPrintStatus';
 import { useLayoutStore } from '@/core/store/layout';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import { DEFAULT_STACK_PRINT } from '../../utils/plateSwitches';
 import { snapClipStackStripped, stackPrintActive } from '../../utils/plateWarnings';
+import { PLATE_CONTROL } from './plateControls';
+
 interface StackPrintSectionProps {
   readonly stackPrint: StackPrintParams | undefined;
   readonly onChange: (next: StackPrintParams | undefined) => void;
@@ -49,12 +52,6 @@ function snapGap(value: number): Mm {
 function snapCopies(value: number): number {
   return Math.max(STACK_PRINT_MIN_COPIES, Math.min(STACK_PRINT_MAX_COPIES, Math.round(value)));
 }
-
-const DEFAULT_STACK_PRINT: StackPrintParams = {
-  enabled: true,
-  gapMm: mm(STACK_PRINT_DEFAULT_GAP_MM),
-  copies: STACK_PRINT_DEFAULT_COPIES,
-};
 
 /**
  * Summarise the print output (total plates + file count) so a stack that
@@ -133,6 +130,7 @@ export function StackPrintSection({ stackPrint, onChange }: StackPrintSectionPro
     <PanelSection className="border-b border-stroke-subtle">
       <FeatureToggle
         label={t('baseplate.stackPrint.enable')}
+        helpTarget={PLATE_CONTROL.stack}
         badge={<FeatureTip tip="stackPrint" feature={t('baseplate.stackPrint.enable')} />}
         checked={enabled}
         onChange={() => onChange(enabled ? undefined : DEFAULT_STACK_PRINT)}

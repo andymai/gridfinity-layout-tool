@@ -350,6 +350,7 @@ function BaseplatePreviewView({
     setActive(!now().active);
     if (onePanel) closeCutPanel();
   }, [closeCutPanel, measure, onePanel]);
+  const endMeasure = useCallback(() => measure.actions.setActive(false), [measure]);
   const pressCutButton = useCallback(() => {
     if (onePanel) measure.actions.setActive(false);
     if (!measureInPlaceOfCut) pressCut();
@@ -397,7 +398,8 @@ function BaseplatePreviewView({
   // the canvas only becomes opaque once the tower preview has been built and
   // its dimensions reported — otherwise the gradient background shows through
   // while StackedBaseplateMeshes is still constructing or returns null.
-  const hasAnyMesh = stackEnabled ? stackBounds !== null : isSplit ? hasSplitMeshes : hasMesh;
+  const hasPlateMesh = isSplit ? hasSplitMeshes : hasMesh;
+  const hasAnyMesh = stackEnabled ? stackBounds !== null : hasPlateMesh;
   const cutPanelShown = !!cut && cutView.panelOpen && hasAnyMesh && !measureInPlaceOfCut;
   const panelPlace = cutPanelPlace(isMobile, [stackEnabled && !barsShown], barsShown);
   const hasError =
@@ -412,7 +414,7 @@ function BaseplatePreviewView({
    */
   const hasDirectPreview = hasAnyMesh && isGenerating;
   const isFirstBuild = isFirstPlateBuild({
-    hasPlateMesh: isSplit ? hasSplitMeshes : hasMesh,
+    hasPlateMesh,
     isGenerating,
     hasError,
   });
@@ -482,12 +484,11 @@ function BaseplatePreviewView({
       {!webgl.available && webgl.reason ? (
         <WebGLFallback />
       ) : (
-        <div
-          className={`h-full w-full transition-opacity duration-500 ${showScene ? 'opacity-100' : 'opacity-0'}`}
-        >
+        <div className="h-full w-full">
           <PanelErrorBoundary panelName="3D Preview">
             <WebGLErrorBoundary>
               <Canvas
+                className={`transition-opacity duration-500 ${showScene ? 'opacity-100' : 'opacity-0'}`}
                 frameloop="demand"
                 // preserveDrawingBuffer keeps the framebuffer readable after
                 // compositing so the library thumbnail can be captured from it.
@@ -669,7 +670,7 @@ function BaseplatePreviewView({
                 />
               </Canvas>
 
-              {barsShown && showScene && (
+              {barsShown && (showScene || hasPlateMesh) && (
                 <>
                   <PlateViewBar
                     view={view}
@@ -679,6 +680,16 @@ function BaseplatePreviewView({
                     {...(stackEnabled && hasAnyMesh
                       ? { stack: { mm: separationMm, onSeparate: separateStack } }
                       : {})}
+                    {...(previewing
+                      ? {}
+                      : {
+                          features: {
+                            params: plateParams,
+                            lightsParts: hasAnyMesh && !stackEnabled,
+                            measuring,
+                            onEndTool: endMeasure,
+                          },
+                        })}
                   />
                   <PreviewBottom
                     taken={bottomTaken}

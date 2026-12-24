@@ -265,6 +265,7 @@
   "baseplate.paddingRight": "Derecha",
   "baseplate.pieceLabel": "Pieza {label}",
   "baseplate.pieceLabelOverBed": "Pieza {label} (demasiado grande para la cama de impresión)",
+  "baseplate.features": "Funciones de la base",
   "baseplate.part.grid": "Rejilla",
   "baseplate.part.synced": "Sincronizada con el diseño",
   "baseplate.part.paddingLeft": "Relleno izquierdo",

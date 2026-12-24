@@ -1,3 +1,4 @@
+import type { StoredBaseplateParams } from '@/core/types';
 import type { PlatePartKey, PlateSide } from '../../utils/plateParts';
 import { SIDES } from '../../utils/plateParts';
 
@@ -6,7 +7,17 @@ export const PLATE_CONTROL = {
   size: 'bp-size',
   padding: 'bp-padding',
   pieces: 'bp-pieces',
+  connectors: 'bp-connectors',
+  eco: 'bp-eco-plate',
+  magnets: 'bp-magnet-holes',
+  floor: 'bp-solid-floor',
+  screws: 'bp-screws',
+  mountMagnets: 'bp-mount-magnets',
+  stack: 'bp-stack',
 } as const;
+/** The size cannot change while it follows the layout. */
+export const sizeControl = ({ syncWithLayout }: StoredBaseplateParams): string =>
+  syncWithLayout === false ? PLATE_CONTROL.size : PLATE_CONTROL.sync;
 export const paddingControl = (side: PlateSide): string => `bp-padding-${side}`;
 
 const paddingOf = (side: PlateSide): PlatePartKey => `padding:${side}`;

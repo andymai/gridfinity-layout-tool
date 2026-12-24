@@ -8,6 +8,7 @@ import { ViewBar } from '@/shared/components/preview/bars/ViewBar';
 import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import { PlateFeatureList } from './PlateFeatureList';
 import { STACK_SEPARATION_MAX } from './StackSeparationSlider';
 import type { BaseplateViewState } from './useBaseplateViewState';
 
@@ -20,6 +21,8 @@ interface PlateViewBarProps {
   readonly isSplit: boolean;
   /** Absent without a stack on screen. */
   readonly stack?: { readonly mm: number; readonly onSeparate: (mm: number) => void };
+  /** Absent while the plate shows settings that are not its own. */
+  readonly features?: Omit<Parameters<typeof PlateFeatureList>[0], 'onLeave'>;
 }
 
 export function PlateViewBar({
@@ -28,6 +31,7 @@ export function PlateViewBar({
   onCutPress,
   isSplit,
   stack,
+  features,
 }: PlateViewBarProps) {
   const t = useTranslation();
   const { isMobile, isTouchDevice } = useResponsive();
@@ -96,6 +100,16 @@ export function PlateViewBar({
         ),
       }}
       apart={apart}
+      {...(features
+        ? {
+            features: {
+              label: t('baseplate.features'),
+              list: (close: () => void) => (
+                <PlateFeatureList {...features} onLeave={isMobile ? close : null} />
+              ),
+            },
+          }
+        : {})}
     />
   );
 }

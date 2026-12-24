@@ -259,6 +259,7 @@
   "baseplate.paddingRight": "右",
   "baseplate.pieceLabel": "パーツ{label}",
   "baseplate.pieceLabelOverBed": "パーツ{label}（プリントベッドに対して大きすぎます）",
+  "baseplate.features": "プレートの機能",
   "baseplate.part.grid": "グリッド",
   "baseplate.part.synced": "レイアウトと同期中",
   "baseplate.part.paddingLeft": "左の余白",

@@ -1,13 +1,15 @@
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
 import type { Layout } from '@/core/types';
 import { mm } from '@/core/types';
-import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
+import { revealControl } from '@/design-system/showMe';
+import { HELP_TARGET_ATTR, jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { offerUndo } from '@/shared/utils/offerUndo';
 import type { PlatePart } from '../../utils/plateParts';
 import { PADDING } from '../../utils/plateParts';
 import { finishBaseplateParamsDrag, updateBaseplateParams } from '../BaseplatePanel/panelState';
-import { PLATE_CONTROL, paddingControl } from '../BaseplatePanel/plateControls';
+import { PLATE_CONTROL, paddingControl, sizeControl } from '../BaseplatePanel/plateControls';
 
 export const isSynced = ({ layout }: { readonly layout: Layout }): boolean =>
   layout.baseplateParams?.syncWithLayout !== false;
@@ -15,12 +17,17 @@ export const isSynced = ({ layout }: { readonly layout: Layout }): boolean =>
 function controlOf(part: PlatePart): string {
   if (part.kind === 'padding') return paddingControl(part.side);
   if (part.kind === 'piece') return PLATE_CONTROL.pieces;
-  // The size cannot change while it follows the layout.
-  return isSynced(useLayoutStore.getState()) ? PLATE_CONTROL.sync : PLATE_CONTROL.size;
+  return sizeControl(useLayoutStore.getState().layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS);
+}
+
+export function showPlateControl(controlId: string, options: { readonly focus: boolean }): void {
+  const control = document.querySelector(`[${HELP_TARGET_ATTR}="${CSS.escape(controlId)}"]`);
+  if (control) revealControl(control);
+  void jumpToHelpTarget({ surface: 'baseplate', controlId }, options);
 }
 
 export function showPlateSettings(part: PlatePart, options: { readonly focus: boolean }): void {
-  void jumpToHelpTarget({ surface: 'baseplate', controlId: controlOf(part) }, options);
+  showPlateControl(controlOf(part), options);
 }
 
 export function removePadding(
@@ -29,6 +36,10 @@ export function removePadding(
   undoLabel: string
 ): void {
   updateBaseplateParams({ [PADDING[side]]: mm(0), paddingAnchor: 'custom' });
+  offerPlateUndo(message, undoLabel);
+}
+
+export function offerPlateUndo(message: string, undoLabel: string): void {
   const { past } = useHistoryStore.getState();
   const { baseplateParams } = useLayoutStore.getState().layout;
   offerUndo({
