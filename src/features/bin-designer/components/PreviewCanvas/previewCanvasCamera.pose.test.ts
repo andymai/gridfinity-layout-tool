@@ -1,6 +1,7 @@
-import { Vector3 } from 'three';
+import { OrthographicCamera, Vector3 } from 'three';
+import type { OrbitControls } from 'three-stdlib';
 import { expect, it } from 'vitest';
-import { poseAbout } from './previewCanvasCamera';
+import { applyCameraPose, poseAbout, readCameraPose } from './previewCanvasCamera';
 
 const LOW = [0, 0, 21] as const;
 const HIGH = [0, 0, 38.5] as const;
@@ -28,4 +29,18 @@ it('keeps an orthographic zoom, and turns by where the camera stands', () => {
   expect(pose.target).toEqual(LOW);
   expect(sight.length()).toBeCloseTo(90);
   expect(sight.angleTo(new Vector3(200, -200, 150))).toBeCloseTo(0);
+});
+
+it('puts an orthographic camera back where it stood, at its zoom', () => {
+  const orbit = (camera: OrthographicCamera): OrbitControls =>
+    ({ object: camera, target: new Vector3(), update: () => true }) as unknown as OrbitControls;
+  const from = orbit(new OrthographicCamera());
+  from.object.position.set(200, -200, 171);
+  from.object.zoom = 9;
+  from.target.set(...LOW);
+
+  const camera = new OrthographicCamera();
+  applyCameraPose(camera, orbit(camera), readCameraPose(from, 800), 800);
+  expect(camera.position.toArray()).toEqual([200, -200, 171]);
+  expect(camera.zoom).toBeCloseTo(9);
 });

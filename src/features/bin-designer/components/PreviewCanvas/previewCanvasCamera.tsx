@@ -117,11 +117,12 @@ export function applyCameraPose(
   viewportHeight: number
 ): void {
   const target = new Vector3(...pose.target);
-  camera.position.set(...pose.position);
+  const isOrthographic = camera instanceof OrthographicCamera;
+  camera.position.set(...((isOrthographic && pose.orthographicEye) || pose.position));
   camera.up.set(...pose.up);
   camera.lookAt(target);
-  if (camera instanceof OrthographicCamera && viewportHeight > 0) {
-    const distance = camera.position.distanceTo(target);
+  if (isOrthographic && viewportHeight > 0) {
+    const distance = new Vector3(...pose.position).distanceTo(target);
     if (distance > 0)
       setOrthoZoom(camera, distanceToOrthoZoom(distance, CAMERA_FOV, viewportHeight));
   }
