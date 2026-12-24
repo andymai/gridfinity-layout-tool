@@ -644,24 +644,23 @@ function BaseplatePreviewView({
                       ? { stack: { mm: separationMm, onSeparate: separateStack } }
                       : {})}
                   />
-                  {!(isMobile && cutPanelShown) && (
-                    <PreviewBottom
-                      status={buildStatus}
-                      notice={<MissingDetailNotice />}
-                      tools={
-                        !(onePanel && cutPanelShown) && (
-                          <PlateToolBar
-                            measure={measure}
-                            onMeasure={toggleMeasure}
-                            hasPieces={isSplit && !stackEnabled && hasSplitMeshes}
-                          />
-                        )
-                      }
-                      corner={
-                        cornerButton && <FitViewButton onFit={fitView} showKey={!isTouchDevice} />
-                      }
-                    />
-                  )}
+                  <PreviewBottom
+                    taken={isMobile && cutPanelShown}
+                    status={buildStatus}
+                    notice={<MissingDetailNotice />}
+                    tools={
+                      !(onePanel && cutPanelShown) && (
+                        <PlateToolBar
+                          measure={measure}
+                          onMeasure={toggleMeasure}
+                          hasPieces={isSplit && !stackEnabled && hasSplitMeshes}
+                        />
+                      )
+                    }
+                    corner={
+                      cornerButton && <FitViewButton onFit={fitView} showKey={!isTouchDevice} />
+                    }
+                  />
                 </>
               )}
             </WebGLErrorBoundary>
