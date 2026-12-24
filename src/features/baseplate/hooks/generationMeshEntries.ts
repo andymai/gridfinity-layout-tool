@@ -123,3 +123,19 @@ export function hasMeshOnScreen(state: {
   const mesh = state.generation.mesh;
   return mesh !== null && mesh.vertices !== null;
 }
+
+/**
+ * True when the canvas has nothing to draw for this tiling. Narrower than
+ * `hasMeshOnScreen`: split and unsplit plates render from different slots, so a
+ * mesh in the other slot is not on screen.
+ */
+export function isBlankForTiling(
+  state: Parameters<typeof hasMeshOnScreen>[0],
+  tiling: Pick<BaseplateTiling, 'isSplit'>
+): boolean {
+  return !hasMeshOnScreen(
+    tiling.isSplit
+      ? { ...state, generation: { mesh: null } }
+      : { ...state, pieceMeshes: { length: 0 } }
+  );
+}

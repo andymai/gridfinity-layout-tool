@@ -51,6 +51,7 @@ import {
   planPreviewDrafts,
   shouldAwaitPreviewBridge,
   shouldDeferBrepPreview,
+  shouldSkipManifoldDraft,
 } from '../utils/previewComplexity';
 import { storedGenerationInput } from './storedGenerationInput';
 import { groupPiecesByFingerprint } from '../utils/pieceFingerprint';
@@ -64,6 +65,7 @@ import {
   toSingleMesh,
   toMarginMeshEntry,
   hasMeshOnScreen,
+  isBlankForTiling,
 } from './generationMeshEntries';
 import { selectGenerationTriggers } from './generationTriggers';
 export { selectGenerationTriggers } from './generationTriggers';
@@ -198,9 +200,17 @@ export function useBaseplateGeneration(): void {
         }
         // Pop-out holes need the kernel draft, but keep the last usable plate
         // mesh on screen while it rebuilds.
-        if (!canUseDirectMeshPreview(fullParams)) return tiling;
+        if (
+          !canUseDirectMeshPreview(fullParams) &&
+          !isBlankForTiling(useBaseplatePageStore.getState(), tiling)
+        ) {
+          return tiling;
+        }
+        // The procedural mesh refuses pop-out holes, so the first paint of a
+        // plate with them shows ordinary blind magnet holes.
+        const drawable: ResolvedBaseplateParams = { ...fullParams, magnetPopOutHoles: false };
         if (!tiling.isSplit) {
-          const mesh = generateBaseplateDirect(fullParams, NO_OP_PROGRESS);
+          const mesh = generateBaseplateDirect(drawable, NO_OP_PROGRESS);
           if (generationEpochRef.current !== epoch) return tiling;
 
           const timingMs = performance.now() - start;
@@ -208,7 +218,7 @@ export function useBaseplateGeneration(): void {
           setPieceMeshes([]);
         } else {
           // Split: generate one direct-mesh per unique piece group, clone for duplicates.
-          const groups = groupPiecesByFingerprint(tiling.pieces, fullParams);
+          const groups = groupPiecesByFingerprint(tiling.pieces, drawable);
           const meshEntries = new Array<PieceMeshEntry>(tiling.pieces.length);
 
           for (const group of groups.values()) {
@@ -522,6 +532,7 @@ export function useBaseplateGeneration(): void {
         lastBrepMs: lastBrepMsRef.current,
         skipBelowMs,
         previousHadOutline,
+        isBlank: isBlankForTiling(useBaseplatePageStore.getState(), tiling),
       });
 
       if (plan === 'none' || plan === 'manifold') {
@@ -626,11 +637,32 @@ export function useBaseplateGeneration(): void {
             finishDeferredPreview(params, tiling, epoch);
           else void runBrepGeneration(params, tiling, epoch);
         };
+        // The plate on screen was painted before the draft kernel was up. Where
+        // that paint leaves out detail, draft it now: on a split plate, the
+        // exact build publishes nothing until its last piece is done.
+        const refineFirstPaint = (): void => {
+          const current = generationEpochRef.current;
+          if (cancelled || current <= finalizedEpochRef.current) return;
+          const input = storedGenerationInput();
+          if (shouldSkipManifoldDraft(input.params)) return;
+          if (deferredPreviewSource(input.params) === 'direct') return;
+          void runManifoldDraftPreview(
+            input.params,
+            computeBaseplateTiling(input.params, input.bedWidthMm, input.bedDepthMm),
+            current
+          );
+        };
         // An eco plate defers onto a Manifold draft, so wait for that kernel
         // rather than start an exact build the draft is about to replace.
-        if (shouldAwaitPreviewBridge(tiling, params, lastBrepMsRef.current, previewBridgeReady()))
-          void previewSettled.then(settle);
-        else settle();
+        if (shouldAwaitPreviewBridge(tiling, params, lastBrepMsRef.current, previewBridgeReady())) {
+          void previewSettled.then(() => {
+            if (generationEpochRef.current === epoch) settle();
+            else refineFirstPaint();
+          });
+        } else {
+          settle();
+          void previewSettled.then(refineFirstPaint);
+        }
       })
       .catch((e: unknown) => {
         if (cancelled) return;
@@ -665,6 +697,7 @@ export function useBaseplateGeneration(): void {
     setWasmStatus,
     setGenerationStatus,
     runBrepGeneration,
+    runManifoldDraftPreview,
     finishDeferredPreview,
     previewBridgeReady,
     t,
