@@ -1371,6 +1371,37 @@ describe('threemfExporter', () => {
       expect(Number(items[1][2])).toBeCloseTo(85, 6);
     });
 
+    it('turns a quarter-turned part in its transform and centres it on the placement', () => {
+      const base = square(0, 0);
+      const wide = new Float32Array(base.vertices);
+      for (let i = 0; i < wide.length; i += 3) wide[i] = wide[i] * 4 + 20;
+      const buffer = build3MFMultiObjectBuffer(
+        [
+          {
+            vertices: wide,
+            normals: base.normals,
+            name: 'a',
+            placement: { plate: 0, x: 100, y: 80, quarterTurn: true },
+          },
+        ],
+        { name: 'turned' }
+      );
+      const xml = strFromU8(unzipSync(buffer)['3D/3dmodel.model']);
+      const transform = /<item objectid="\d+" transform="([^"]+)"/.exec(xml)?.[1] ?? '';
+      const m = transform.split(' ').map(Number);
+      expect(m.slice(0, 9)).toEqual([0, 1, 0, -1, 0, 0, 0, 0, 1]);
+      const world = (x: number, y: number) => ({
+        x: x * m[0] + y * m[3] + m[9],
+        y: x * m[1] + y * m[4] + m[10],
+      });
+      const a = world(20, 0);
+      const b = world(60, 10);
+      expect((a.x + b.x) / 2).toBeCloseTo(100, 4);
+      expect((a.y + b.y) / 2).toBeCloseTo(80, 4);
+      expect(Math.abs(a.x - b.x)).toBeCloseTo(10, 4);
+      expect(Math.abs(a.y - b.y)).toBeCloseTo(40, 4);
+    });
+
     it('sits every placed part on the bed', () => {
       const raised = square(0, 0);
       const lifted = new Float32Array(raised.vertices);

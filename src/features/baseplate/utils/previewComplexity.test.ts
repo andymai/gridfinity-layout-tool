@@ -6,6 +6,7 @@ import {
   shouldSkipManifoldDraft,
   planPreviewDrafts,
   deferredPreviewSource,
+  type DeferredPreviewSource,
   shouldAwaitPreviewBridge,
   DEFER_MAX_PIECE_CELLS,
   DEFER_TOTAL_CELLS,
@@ -168,15 +169,26 @@ describe('shouldDeferBrepPreview', () => {
 });
 
 describe('deferredPreviewSource', () => {
-  it('settles an eco plate on the Manifold draft, which draws its reliefs', () => {
-    expect(deferredPreviewSource(makeParams({ ecoPlate: true }))).toBe('manifold');
-    expect(deferredPreviewSource(makeParams({ magnetHoles: true, magnetPopOutHoles: true }))).toBe(
-      'manifold'
-    );
-    expect(deferredPreviewSource(makeParams({ magnetHoles: false, magnetPopOutHoles: true }))).toBe(
-      'direct'
-    );
-    expect(deferredPreviewSource(makeParams())).toBe('direct');
+  const source = (overrides: Partial<ResolvedBaseplateParams>): DeferredPreviewSource => {
+    const plate = makeParams(overrides);
+    return deferredPreviewSource(plate, computeBaseplateTiling(plate, 460));
+  };
+
+  it('needs the Manifold draft for eco reliefs and pop-out holes', () => {
+    expect(source({ ecoPlate: true })).toBe('manifold');
+    expect(source({ magnetPopOutHoles: true })).toBe('manifold');
+    expect(source({ magnetPopOutHoles: true, magnetHoles: false })).toBe('direct');
+  });
+
+  it('prefers the Manifold draft where the underside has open cells', () => {
+    expect(source({})).toBe('manifold-if-ready');
+    expect(source({ solidFloor: true })).toBe('direct');
+    expect(source({ lightweight: false })).toBe('direct');
+    expect(source({ magnetHoles: false })).toBe('direct');
+  });
+
+  it('keeps the procedural mesh for detached rails, which the draft does not build', () => {
+    expect(source({ detachMargins: true, paddingLeft: 10, paddingRight: 10 })).toBe('direct');
   });
 });
 
@@ -204,10 +216,14 @@ describe('shouldAwaitPreviewBridge', () => {
     expect(awaits(plate, true)).toBe(false);
   });
 
-  it('decides at once when the kernel is up, the plate is small, or it is not eco', () => {
+  it('waits for it on a large plate with an open underside', () => {
+    expect(awaits(makeParams({ width: 10, depth: 10 }), false)).toBe(true);
+  });
+
+  it('decides at once when the kernel is up, the plate is small, or no draft adds to it', () => {
     expect(awaits(makeParams({ width: 10, depth: 10, ecoPlate: true }), true)).toBe(false);
     expect(awaits(makeParams({ width: 4, depth: 4, ecoPlate: true }), false)).toBe(false);
-    expect(awaits(makeParams({ width: 10, depth: 10 }), false)).toBe(false);
+    expect(awaits(makeParams({ width: 10, depth: 10, solidFloor: true }), false)).toBe(false);
   });
 });
 
