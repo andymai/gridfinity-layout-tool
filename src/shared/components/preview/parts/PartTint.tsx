@@ -29,12 +29,10 @@ const TINT = {
   polygonOffsetUnits: -4,
   side: DoubleSide,
   toneMapped: false,
+  // One layer a pixel, as parts can share a surface and a hidden one can have several.
   stencilWrite: true,
-  stencilZPass: ReplaceStencilOp,
-} as const;
-const HIDDEN = {
-  depthFunc: GreaterDepth,
   stencilFunc: NotEqualStencilFunc,
+  stencilZPass: ReplaceStencilOp,
 } as const;
 
 function geometryOf(positions: Float32Array): BufferGeometry {
@@ -136,7 +134,7 @@ export function PartTint({
       </mesh>
       {seeThrough && (
         <mesh geometry={surface} renderOrder={ORDER + 0.1}>
-          <meshBasicMaterial {...tint} {...HIDDEN} opacity={opacity * HIDDEN_SHARE} />
+          <meshBasicMaterial {...tint} depthFunc={GreaterDepth} opacity={opacity * HIDDEN_SHARE} />
         </mesh>
       )}
       {outline && (

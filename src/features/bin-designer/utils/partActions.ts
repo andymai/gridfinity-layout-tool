@@ -118,16 +118,20 @@ function partsOfSetting(
     return parts.filter(
       (part) =>
         part.kind === 'wallCutout' &&
-        (target === wallCutoutTarget('linked') ||
-          (part.side !== null && target === wallCutoutTarget(part.side)))
+        // On a custom shape, one part has the cutouts of all walls.
+        (part.side === null ||
+          target === wallCutoutTarget('linked') ||
+          target === wallCutoutTarget(part.side))
     );
   }
   const sized = compartmentsOfSize(target, parts, params);
   if (sized.length > 0) return sized;
-  const cutout = parts.filter(
-    (part) => part.kind === 'cutout' && part.ids.some((id) => cutoutTarget(id) === target)
-  );
-  if (cutout.length > 0) return cutout;
+  // A hidden cutout is in the list and not on the bin.
+  if (target.startsWith(cutoutTarget(''))) {
+    return parts.filter(
+      (part) => part.kind === 'cutout' && part.ids.some((id) => cutoutTarget(id) === target)
+    );
+  }
   const made = parts.filter(({ kind }) => CONTROLS[kind] === target);
   if (made.length === 0) return null;
   // Compartments are what the dividers leave, and with cutouts the inside is the rest of the block.
@@ -139,7 +143,8 @@ const NO_PARTS: readonly BinPart[] = [];
 
 /**
  * What to light up for a place in the panel, given from the control out to its
- * section. `cellId` is the compartment under the mouse in the grid of the panel.
+ * section. `cellId` is the compartment under the mouse, in the grid of the panel
+ * or in the 3D view.
  */
 export function partsOfSettings(
   path: readonly string[],
@@ -147,8 +152,9 @@ export function partsOfSettings(
   params: BinParams,
   cellId: number | null = null
 ): readonly BinPart[] {
-  const cell = parts.filter((part) => part.kind === 'compartment' && part.id === cellId);
-  if (cell.length > 0) return cell;
+  if (cellId !== null && path.includes(CONTROLS.compartment)) {
+    return parts.filter((part) => part.kind === 'compartment' && part.id === cellId);
+  }
   for (const target of path) {
     const own = partsOfSetting(target, parts, params);
     if (own) return own;

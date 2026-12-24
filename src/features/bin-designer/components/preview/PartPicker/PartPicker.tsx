@@ -114,8 +114,12 @@ export function PartPicker({
 
   const lit = useMemo(() => {
     if (!bin) return [];
-    return hovered ? [hovered] : partsOfSettings(pointed, bin.parts, bin.params, cellId);
-  }, [bin, hovered, cellId, pointed]);
+    if (hovered) return [hovered];
+    const own = partsOfSettings(pointed, bin.parts, bin.params, cellId);
+    // Until the bin is built again, its compartments are not the ones in the panel.
+    const isOld = !isSameGrid(bin.params.compartments, { cols, cells });
+    return isOld ? own.filter(({ key }) => !isNamedByGrid(key)) : own;
+  }, [bin, hovered, cellId, pointed, cols, cells]);
   const others = useMemo(() => lit.filter(({ key }) => key !== selectedKey), [lit, selectedKey]);
 
   // Without a list of parts, the openings still show their sizes.
