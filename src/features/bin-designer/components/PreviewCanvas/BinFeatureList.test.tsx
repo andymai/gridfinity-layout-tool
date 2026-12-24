@@ -82,12 +82,12 @@ it('begins with the feature of the selected part open', () => {
 it('leads to the settings of a feature that has no part to light', () => {
   const { unmount } = show();
   fireEvent.click(row(/^Interior fillet/));
-  expect(jump).toHaveBeenLastCalledWith('bd-interior-fillet');
+  expect(jump).toHaveBeenLastCalledWith('bd-interior-fillet', undefined, { focus: true });
   expect(onLeave).toHaveBeenCalledOnce();
   unmount();
   show({ lightsParts: false });
   fireEvent.click(row('Finger scoop'));
-  expect(jump).toHaveBeenLastCalledWith('bd-scoop');
+  expect(jump).toHaveBeenLastCalledWith('bd-scoop', undefined, { focus: true });
   expect(selected()).toBeNull();
 });
 

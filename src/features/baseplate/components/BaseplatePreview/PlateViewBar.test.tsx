@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FILAMENT_COLORS } from '@/core/constants';
 import { useSettingsStore } from '@/core/store';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { resetAllStores } from '@/test/testUtils';
-import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import { useShownPlateParams } from '../../hooks/useShownPlateParams';
+import { selectedPart, useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { PlateViewBar } from './PlateViewBar';
 import type { BaseplateViewState } from './useBaseplateViewState';
 
@@ -83,6 +84,17 @@ describe('PlateViewBar', () => {
     expect(menu.queryByRole('radiogroup')).toBeNull();
     fireEvent.change(menu.getByRole('slider'), { target: { value: '30' } });
     expect(onSeparate).toHaveBeenCalledWith(30);
+  });
+
+  it("has the list of features only for settings that are the plate's own", () => {
+    const { unmount } = show();
+    expect(button('Plate features')).toBeNull();
+    unmount();
+    const { result } = renderHook(useShownPlateParams);
+    const features = { params: result.current, stacking: false, lightsParts: true };
+    show({ features: { ...features, onEndTool: vi.fn() } });
+    fireEvent.click(open('Plate features').getByRole('button', { name: 'Grid' }));
+    expect(selectedPart(useBaseplatePageStore.getState())).toBe('grid');
   });
 
   it('saves the filament color', () => {
