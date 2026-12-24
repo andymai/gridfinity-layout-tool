@@ -90,6 +90,7 @@ import type {
   DesignerSelection,
   SettingsSyncAsked,
   SettingsSyncOpened,
+  HideablePart,
 } from './uiState';
 import type { SavedDesign } from './savedDesign';
 import type { CommunityDesignLineage } from '@/shared/types/community';
@@ -551,6 +552,7 @@ export interface DesignerState {
   setPinnedCompartmentId: (id: number | null) => void;
   setHoveredPartKey: (key: string | null) => void;
   setSelectedPartKey: (key: string | null) => void;
+  setHiddenParts: (parts: readonly HideablePart[]) => void;
   setShowAllCompartmentSizes: (on: boolean) => void;
   /** Switch the compartment grid between editing dividers and picking a label. */
   setCompartmentLabelMode: (on: boolean) => void;

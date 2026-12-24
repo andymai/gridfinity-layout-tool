@@ -35,6 +35,7 @@ import { bytesToBase64 } from '@/shared/generation/meshAsset';
 import {
   isInPictures,
   traverseModel,
+  withPicturePlaces,
   withWholeModel,
 } from '@/shared/components/preview/cutView/viewAids';
 import { withThemePreviewColors } from '@/shared/components/preview/withThemePreviewColors';
@@ -377,13 +378,12 @@ function bakeVertexColors(
  *   the scene contains no visible meshes.
  */
 export async function exportPreviewGlb(): Promise<ArrayBuffer | null> {
-  if (!previewScene) return null;
-
-  previewScene.updateMatrixWorld(true);
+  const scene = previewScene;
+  if (!scene) return null;
 
   const geometries: BufferGeometry[] = [];
   const edgeGeometries: BufferGeometry[] = [];
-  traverseModel(previewScene, (obj) => {
+  const bake = (obj: Object3D): void => {
     if (!obj.visible && !isInPictures(obj)) return;
     // Selection chrome (rotation ring, resize handles) marks itself with
     // renderOrder >= 2 — the same convention captureThumbnailAtPreset hides.
@@ -421,6 +421,10 @@ export async function exportPreviewGlb(): Promise<ArrayBuffer | null> {
     merged.setAttribute('position', geo.getAttribute('position'));
     merged.setAttribute('color', new BufferAttribute(colors, 3));
     geometries.push(merged);
+  };
+  withPicturePlaces(scene, () => {
+    scene.updateMatrixWorld(true);
+    traverseModel(scene, bake);
   });
 
   if (geometries.length === 0) return null;

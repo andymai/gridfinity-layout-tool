@@ -7534,6 +7534,8 @@ const en: Record<string, string> = {
   'previewBar.pieces': 'Pieces',
   'previewBar.together': 'Together',
   'previewBar.apart': 'Apart',
+  'previewBar.hide': 'Hide',
+  'previewBar.show': 'Show',
   'previewBar.viewOnly': 'Only changes the view, not your print files.',
   'previewBar.resetView': 'Reset view',
   'previewBar.recolor': 'Recolor',

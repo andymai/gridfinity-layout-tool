@@ -74,6 +74,20 @@ describe('DesignerViewBar', () => {
     expect(menu.queryByRole('radiogroup')).toBeNull();
   });
 
+  it('hides one loose part and keeps the others', () => {
+    show({ hasLid: true, hasLooseFeet: true });
+    const menu = open('Take apart');
+    fireEvent.click(menu.getByRole('button', { name: 'Lid: Hide' }));
+    fireEvent.click(menu.getByRole('button', { name: 'Feet: Hide' }));
+    fireEvent.click(menu.getByRole('button', { name: 'Lid: Show' }));
+    expect(useDesignerStore.getState().ui.hiddenParts).toEqual(['feet']);
+  });
+
+  it('hides nothing in a proposed design', () => {
+    show({ hasLid: true, isPreview: true });
+    expect(open('Take apart').queryByRole('button', { name: 'Lid: Hide' })).toBeNull();
+  });
+
   it('opens a hinged lid by its angle, up to its stop', () => {
     show({ hasLid: true, hingeStopDeg: 110 });
     const slider = open('Take apart').getByRole('slider');

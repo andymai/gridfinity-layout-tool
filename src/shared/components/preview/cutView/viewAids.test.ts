@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { Group, Mesh, MeshBasicMaterial, Scene } from 'three';
 import type { Object3D, WebGLRenderer } from 'three';
-import { IN_PICTURES, traverseModel, VIEW_AID, withWholeModel } from './viewAids';
+import { IN_PICTURES, inPicturesAt, traverseModel, VIEW_AID, withWholeModel } from './viewAids';
 
 function sceneWithAid() {
   const scene = new Scene();
@@ -45,6 +45,21 @@ it('brings back the parts beside the model that the cut hides, for the picture o
   const renderer = { localClippingEnabled: true } as WebGLRenderer;
   expect(withWholeModel(renderer, scene, () => beside.visible)).toBe(true);
   expect(beside.visible).toBe(false);
+});
+
+it('puts a part that the view moved back in its place, for the picture only', () => {
+  const { scene, model } = sceneWithAid();
+  model.position.set(1, 2, 3);
+  model.userData = inPicturesAt([1, 2, 23]);
+  const renderer = { localClippingEnabled: false } as WebGLRenderer;
+  const heightInScene = (): number => model.matrixWorld.elements[14];
+  const draw = (): number => {
+    scene.updateMatrixWorld(true);
+    return heightInScene();
+  };
+  expect(withWholeModel(renderer, scene, draw)).toBe(23);
+  expect(model.position.toArray()).toEqual([1, 2, 3]);
+  expect(heightInScene()).toBe(3);
 });
 
 it('fills in a wireframe for the picture only', () => {

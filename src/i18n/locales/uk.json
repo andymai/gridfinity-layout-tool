@@ -3154,6 +3154,8 @@
   "previewBar.pieces": "Частини",
   "previewBar.together": "Разом",
   "previewBar.apart": "Окремо",
+  "previewBar.hide": "Сховати",
+  "previewBar.show": "Показати",
   "previewBar.viewOnly": "Змінює лише вигляд, а не файли для друку.",
   "previewBar.resetView": "Скинути вигляд",
   "previewBar.recolor": "Перефарбувати",

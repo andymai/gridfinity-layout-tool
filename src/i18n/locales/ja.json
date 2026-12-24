@@ -2980,6 +2980,8 @@
   "previewBar.pieces": "パーツ",
   "previewBar.together": "まとめる",
   "previewBar.apart": "離す",
+  "previewBar.hide": "非表示",
+  "previewBar.show": "表示",
   "previewBar.viewOnly": "変わるのは表示だけで、印刷ファイルは変わりません。",
   "previewBar.resetView": "ビューをリセット",
   "previewBar.recolor": "色を変更",

@@ -3096,6 +3096,8 @@
   "previewBar.pieces": "Díly",
   "previewBar.together": "U sebe",
   "previewBar.apart": "Od sebe",
+  "previewBar.hide": "Skrýt",
+  "previewBar.show": "Zobrazit",
   "previewBar.viewOnly": "Mění jen pohled, ne tiskové soubory.",
   "previewBar.resetView": "Obnovit pohled",
   "previewBar.recolor": "Přebarvit",

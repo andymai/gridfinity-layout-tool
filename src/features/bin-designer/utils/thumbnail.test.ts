@@ -30,7 +30,7 @@ import {
 } from './thumbnail';
 import type { BinFramingDimensions } from './thumbnail';
 import { useSettingsStore } from '@/core/store';
-import { IN_PICTURES, VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
+import { IN_PICTURES, inPicturesAt, VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
 import { isPreviewCaptureThemeOnly } from '@/shared/components/preview/usePreviewColors';
 
 describe('thumbnail', () => {
@@ -468,7 +468,11 @@ describe('exportCommunityGlb', () => {
     }
 
     /** Vertex counts per exported primitive, read out of the GLB's JSON chunk. */
-    function positionCounts(base64: string): number[] {
+    interface Positions {
+      readonly count: number;
+      readonly min: readonly number[];
+    }
+    function positionsOf(base64: string): Positions[] {
       const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
       const view = new DataView(bytes.buffer);
       const jsonLength = view.getUint32(12, true);
@@ -477,12 +481,14 @@ describe('exportCommunityGlb', () => {
       );
       const { meshes, accessors } = json as {
         meshes: { primitives: { attributes: { POSITION: number } }[] }[];
-        accessors: { count: number }[];
+        accessors: Positions[];
       };
       return meshes.flatMap((mesh) =>
-        mesh.primitives.map((prim) => accessors[prim.attributes.POSITION].count)
+        mesh.primitives.map((prim) => accessors[prim.attributes.POSITION])
       );
     }
+    const positionCounts = (base64: string): number[] =>
+      positionsOf(base64).map(({ count }) => count);
 
     it.each([
       ['a fat dimension line', fatLine],
@@ -505,6 +511,18 @@ describe('exportCommunityGlb', () => {
       setPreviewContext({} as WebGLRenderer, scene, new PerspectiveCamera(45));
 
       expect(await exportCommunityGlb()).not.toBeNull();
+    });
+
+    it('exports a part where pictures have it, and leaves it where the view does', async () => {
+      const scene = new Scene();
+      const tray = new Mesh(new BoxGeometry(2, 2, 2), new MeshStandardMaterial());
+      tray.userData = inPicturesAt([0, 0, 21]);
+      scene.add(tray);
+      setPreviewContext({} as WebGLRenderer, scene, new PerspectiveCamera(45));
+
+      const lowest = positionsOf((await exportCommunityGlb()) ?? '')[0].min[2];
+      expect(lowest).toBeCloseTo(20, 1);
+      expect(tray.position.z).toBe(0);
     });
 
     it('skips selection chrome marked with renderOrder >= 2', async () => {

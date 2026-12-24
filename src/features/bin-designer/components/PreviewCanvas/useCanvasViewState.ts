@@ -8,6 +8,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Box3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
+import {
+  useDisplayedDesigner,
+  useGetDisplayed,
+} from '@/features/bin-designer/store/displayedDesign';
 import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import type { ModelLook } from '@/shared/components/preview/bars/modelLook';
 import type { CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
@@ -157,10 +161,13 @@ export function useCanvasViewState({
     zoomToFit(shownBox());
     setAtStart(false);
   }, [shownBox, zoomToFit]);
+  const getDisplayed = useGetDisplayed();
+  const showsAllParts = useDisplayedDesigner((s) => s.ui.hiddenParts.length === 0);
   const showStartingView = useCallback(() => {
     showView('isometric');
     setCutView(NO_CUT);
-  }, [setCutView, showView]);
+    if (role === 'live') getDisplayed().setHiddenParts([]);
+  }, [getDisplayed, role, setCutView, showView]);
   const resetView = useCallback(() => {
     trackBinTool('reset');
     showStartingView();
@@ -346,7 +353,7 @@ export function useCanvasViewState({
     turnEvents,
     /** Something other than these controls moved the camera. */
     leaveView,
-    isStartingView: atStart && !cutView.on,
+    isStartingView: atStart && !cutView.on && showsAllParts,
   };
 }
 

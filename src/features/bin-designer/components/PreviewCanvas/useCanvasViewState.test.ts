@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { useDesignerStore } from '@/features/bin-designer/store';
 import { act, renderHook } from '@testing-library/react';
 import { Box3, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
@@ -312,6 +313,7 @@ describe('is at the starting view', () => {
     ['the same corner around a raised lid', ({ turnToCubeView }) => turnToCubeView('isometric')],
     ['another side', ({ setCameraPreset }) => setCameraPreset('top')],
     ['a cut', ({ toggleCut }) => toggleCut()],
+    ['a hidden lid', () => useDesignerStore.getState().setHiddenParts(['lid'])],
   ])('until %s, and again after a reset', (_, move) => {
     const view = starts();
     act(() => move(view.current));

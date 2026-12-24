@@ -73,11 +73,11 @@ This feature lets you select the parts of a bin in the 3D view of the bin design
 
 The bar at the top right changes how the bin or the baseplate looks. Only the list of features in it can change your print files:
 
-- <Ui k="previewBar.resetView" /> shows once you turn the view or turn on the cut view.
+- <Ui k="previewBar.resetView" /> shows once you turn the view, turn on the cut view or hide a part. It takes all of these back.
 - <Ui k="previewBar.views" /> turns the model to a side, fits it to the view and switches the perspective.
 - <Ui k="previewCut.title" /> cuts the model open so you can look inside.
 - <Ui k="previewBar.display" /> draws the model solid, see-through or as lines. It also has the preview colors, and the compartment sizes of a bin.
-- <Ui k="previewBar.takeApart" /> moves the lid, the loose feet or the handle rest away from the bin, and the pieces of a large bin or baseplate apart. For a <Ui k="baseplate.stackPrint.enable" /> it lifts the plates off each other. It shows only for a model that comes apart.
+- <Ui k="previewBar.takeApart" /> moves the lid, the loose feet or the handle rest away from the bin, and the pieces of a large bin or baseplate apart. For a <Ui k="baseplate.stackPrint.enable" /> it lifts the plates off each other. It shows only for a model that comes apart. <Ui k="previewBar.hide" /> leaves the lid, the feet or the handle rest of a bin out of the view, and <Ui k="previewBar.show" /> brings it back. Your pictures and print files still have it.
 - <Ui k="binDesigner.cutoutEditor.binFeatures" /> lists what a bin has:
   - Under <Ui k="binDesigner.features.on" />, choose a feature to select it on the bin. One that you can't see from this side shows through the walls. A feature with several parts, such as the dividers, opens a list of them, and each divider is named after the compartments beside it. A feature that isn't one part of the bin, such as magnet holes, leads to its settings.
   - Under <Ui k="binDesigner.features.off" />, <Ui k="common.add" /> puts a feature on the bin, with an <Ui k="common.undo" /> button. When the bin can't have a feature, the list says why. A linked variant has no such list, because its values come from its parent.

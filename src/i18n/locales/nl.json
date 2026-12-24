@@ -3038,6 +3038,8 @@
   "previewBar.pieces": "Stukken",
   "previewBar.together": "Samen",
   "previewBar.apart": "Los",
+  "previewBar.hide": "Verbergen",
+  "previewBar.show": "Tonen",
   "previewBar.viewOnly": "Verandert alleen de weergave, niet je printbestanden.",
   "previewBar.resetView": "Weergave resetten",
   "previewBar.recolor": "Kleuren wijzigen",

@@ -239,6 +239,14 @@ it('has no part for handles that no wall gets', () => {
   expect(
     partsOf({ handles: { ...handles, left: { ...handles.left, enabled: true } } })
   ).toHaveLength(1);
+  const rear = { handles: { ...handles, back: { ...handles.back, enabled: true } } };
+  const label = { ...D.label, enabled: true };
+  expect(partsOf(rear)).toHaveLength(1);
+  // The tabs are on the back wall, and slots for dividers take the walls that they are in.
+  expect(partsOf({ ...rear, label })).toEqual([]);
+  const y = { ...D.slotConfig.y, enabled: true };
+  const slotted = { style: 'slotted', slotConfig: { ...D.slotConfig, y } } as const;
+  expect(partsOf({ ...rear, ...slotted })).toEqual([]);
 });
 
 it('offers no dividers that would not be built', () => {

@@ -6,6 +6,7 @@ import { ViewBar } from '@/shared/components/preview/bars/ViewBar';
 import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
 import { savePreviewColor, usePreviewColor } from '@/features/bin-designer/hooks/usePreviewColor';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
+import type { HideablePart } from '@/features/bin-designer/types';
 import { trackBinSplitView, trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import { getCompartmentCount } from '@/features/bin-designer/utils/compartments';
 import { useResponsive } from '@/shared/hooks/useResponsive';
@@ -57,9 +58,21 @@ export function DesignerViewBar({
       setShowsSizes: s.setShowAllCompartmentSizes,
       split: s.ui.splitViewMode,
       setSplit: s.setSplitViewMode,
+      hiddenParts: s.ui.hiddenParts,
+      setHiddenParts: s.setHiddenParts,
     }))
   );
 
+  const { hiddenParts, setHiddenParts } = design;
+  const hideOf = (part: HideablePart): Pick<LoosePart, 'hide'> => {
+    if (isPreview) return {};
+    const onChange = (hidden: boolean): void => {
+      trackBinTool('hide_part');
+      const others = hiddenParts.filter((other) => other !== part);
+      setHiddenParts(hidden ? [...others, part] : others);
+    };
+    return { hide: { hidden: hiddenParts.includes(part), onChange } };
+  };
   const parts: LoosePart[] = [];
   if (hasLid) {
     parts.push({
@@ -76,6 +89,7 @@ export function DesignerViewBar({
           : 'binDesigner.preview.lidHingeSlider'
       ),
       onChange: view.separateLid,
+      ...hideOf('lid'),
     });
   }
   if (hasLooseFeet) {
@@ -89,6 +103,7 @@ export function DesignerViewBar({
       apart: t('binDesigner.preview.feetDetached'),
       action: t('binDesigner.preview.feetDetachSlider'),
       onChange: view.separateFeet,
+      ...hideOf('feet'),
     });
   }
   if (hasLooseRest) {
@@ -102,6 +117,7 @@ export function DesignerViewBar({
       apart: t('binDesigner.preview.knifeRestApart'),
       action: t('binDesigner.preview.knifeRestSlider'),
       onChange: view.separateRest,
+      ...hideOf('rest'),
     });
   }
 

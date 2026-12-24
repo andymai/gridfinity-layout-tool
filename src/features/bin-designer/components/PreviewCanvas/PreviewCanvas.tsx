@@ -123,6 +123,7 @@ import {
   useRoomForViewCube,
   ViewCube,
 } from '@/shared/components/preview/ViewCube';
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
@@ -142,6 +143,7 @@ import type { PartNameTagHandle } from './PartNameTag';
 import { PartNameTag } from './PartNameTag';
 import type { PartToolbarHandle } from './PartToolbar';
 import { PartToolbar } from './PartToolbar';
+import { useHiddenParts } from './useHiddenParts';
 import { useLetGoOfPart } from './useLetGoOfPart';
 import type { ScreenRect } from '../../utils/placeBeside';
 import type { ColorZone } from '@/features/bin-designer/types/featureColors';
@@ -530,6 +532,16 @@ function BinPreviewCanvas({
   const modelEditing = useFeatureFlag('model_editing');
   /** The view bar and the tool bar, in place of the older controls. */
   const barsShown = modelEditing && !hideChrome;
+  const hiddenParts = useHiddenParts({
+    canHide: { lid: showLidSlider, feet: showFeetSlider, rest: showRestSlider },
+    barsShown,
+    isPreview,
+  });
+  const lidHidden = hiddenParts.includes('lid');
+  // Without a lid on screen there is no slider to lower it, and the plates and
+  // the tray would hang out of their places.
+  const slideOutMm = showLidSlider && !lidHidden ? lidOffsetMm : 0;
+  const pictureSlideOutMm = showLidSlider ? lidOffsetMm : 0;
 
   // Responsive state for touch optimizations
   const { isDesktop, isMobile, isTouchDevice, viewportHeight } = useResponsive();
@@ -731,72 +743,78 @@ function BinPreviewCanvas({
 
                 {/* Click-lock lid (renders only when params.lid.enabled produced
                 a mesh). `lidOffsetMm` controls position + opacity in lockstep. */}
-                <LidMesh
-                  color={previewColor}
-                  lidOffsetMm={lidOffsetMm}
-                  wireframe={wireframe}
-                  xray={xray}
-                  showSplitPieces={showSplitPieces}
-                />
-                {/* Separate stack-grid baseplate (renders only when
+                <group visible={!lidHidden} userData={IN_PICTURES}>
+                  <LidMesh
+                    color={previewColor}
+                    lidOffsetMm={lidOffsetMm}
+                    wireframe={wireframe}
+                    xray={xray}
+                    showSplitPieces={showSplitPieces}
+                  />
+                  {/* Separate stack-grid baseplate (renders only when
                 params.lid.separateStackPlate produced a mesh) — floats above
                 the lid to show the glue-on split. */}
-                <StackPlateMesh
-                  color={previewColor}
-                  lidOffsetMm={lidOffsetMm}
-                  wireframe={wireframe}
-                  xray={xray}
-                />
+                  <StackPlateMesh
+                    color={previewColor}
+                    lidOffsetMm={lidOffsetMm}
+                    wireframe={wireframe}
+                    xray={xray}
+                  />
+                </group>
                 {/* Sliding tray, seated on its rail (renders only when
                 params.slide produced a mesh). Shown in place because the
                 mechanism is the point, and how far it stands proud of the rim
                 is only obvious when you can see it sitting there. */}
                 <SlideTrayMesh
                   color={previewColor}
-                  // Without a lid there is no slider to lower the parent's default.
-                  lidOffsetMm={showLidSlider ? lidOffsetMm : 0}
+                  lidOffsetMm={slideOutMm}
+                  pictureOffsetMm={pictureSlideOutMm}
                   wireframe={wireframe}
                   xray={xray}
                 />
-                <DetachableFeetMesh
-                  color={previewColor}
-                  offsetMm={feetOffsetMm}
-                  wireframe={wireframe}
-                  xray={xray}
-                />
+                <group visible={!hiddenParts.includes('feet')} userData={IN_PICTURES}>
+                  <DetachableFeetMesh
+                    color={previewColor}
+                    offsetMm={feetOffsetMm}
+                    wireframe={wireframe}
+                    xray={xray}
+                  />
+                </group>
                 {/* Knife-block handle rest, standing beside the block on the same
                 ground plane (renders only when the design's rest is a
                 companion and the worker produced it). */}
-                <KnifeRestMesh
-                  color={previewColor}
-                  offsetMm={restOffsetMm}
-                  wireframe={wireframe}
-                  xray={xray}
-                />
+                <group visible={!hiddenParts.includes('rest')} userData={IN_PICTURES}>
+                  <KnifeRestMesh
+                    color={previewColor}
+                    offsetMm={restOffsetMm}
+                    wireframe={wireframe}
+                    xray={xray}
+                  />
+                </group>
                 <SlantSupportMesh color={previewColor} wireframe={wireframe} xray={xray} />
                 {/* Swappable label plates (socket mode): seated in their sockets
                 and again in a reference row beside the bin. Shares the explode
                 slider — it withdraws the seated ones, the row stays put. */}
                 <LabelPlateMeshes
                   color={previewColor}
-                  // The slider only exists with a lid; without one the parent
-                  // still holds its default, which would leave every plate
-                  // hovering out of its slot.
-                  lidOffsetMm={showLidSlider ? lidOffsetMm : 0}
+                  lidOffsetMm={slideOutMm}
+                  pictureOffsetMm={pictureSlideOutMm}
                   wireframe={wireframe}
                   hideReferenceRow={cut !== null}
                 />
               </CutView>
-              {/* Dashed guide line between bin's lip top and lid's mating opening,
+              <group visible={!lidHidden} userData={IN_PICTURES}>
+                {/* Dashed guide line between bin's lip top and lid's mating opening,
                 visible only when the lid is meaningfully exploded. */}
-              {params.lid.enabled && params.base.stackingLip && (
-                <LidGuideLine lidOffsetMm={lidOffsetMm} />
-              )}
+                {params.lid.enabled && params.base.stackingLip && (
+                  <LidGuideLine lidOffsetMm={lidOffsetMm} />
+                )}
 
-              {/* Through-cuts in the lid's plate. Outside the bin-overlay block
+                {/* Through-cuts in the lid's plate. Outside the bin-overlay block
                 below because it rides the lid, not the bin, and needs the same
                 explode offset the lid mesh does. */}
-              <GhostLidCutouts lidOffsetMm={lidOffsetMm} />
+                <GhostLidCutouts lidOffsetMm={lidOffsetMm} />
+              </group>
 
               {/* Ghost outlines during generation (bin-only feature overlays) */}
               {isBinKind && (
@@ -894,6 +912,7 @@ function BinPreviewCanvas({
                   viewCube={showViewCube}
                   arrangement={[
                     ...[lidOffsetMm, feetOffsetMm, restOffsetMm],
+                    ...hiddenParts,
                     piecesApart && splitPieceMeshes.length,
                   ].join()}
                 />
@@ -904,7 +923,7 @@ function BinPreviewCanvas({
                   modelRef={modelRef}
                   highlight={highlight}
                   cut={cut?.plane ?? null}
-                  plateSlideMm={showLidSlider ? lidOffsetMm : 0}
+                  plateSlideMm={slideOutMm}
                   viewCube={showViewCube}
                   onPoint={movePartTag}
                   onPlace={placePartToolbar}
