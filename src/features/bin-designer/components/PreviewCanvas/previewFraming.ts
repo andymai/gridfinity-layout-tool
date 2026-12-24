@@ -127,3 +127,17 @@ export function previewFramingBox(
   }
   return { min: [min[0], min[1], min[2]], max: [max[0], max[1], max[2]] };
 }
+
+/** An imported model is framed by its own size, and without the lid of the bin before it. */
+export function itemFramingBox(
+  params: BinParams,
+  envelope: ItemEnvelope | null,
+  structure: ItemStructure | null
+): FramingBox {
+  if (structure?.kind !== 'importedMesh') {
+    return previewFramingBox(params, envelope?.width, envelope?.depth);
+  }
+  const size = shownSize(params, envelope, structure);
+  const { width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY } = size;
+  return binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
+}

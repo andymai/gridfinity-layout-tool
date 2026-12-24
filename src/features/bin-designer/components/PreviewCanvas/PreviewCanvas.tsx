@@ -95,6 +95,7 @@ import {
 } from './previewCanvasCamera';
 import {
   binFramingBox,
+  itemFramingBox,
   previewFramingBox,
   shownFramingBox,
   shownSize,
@@ -276,12 +277,18 @@ function BinPreviewCanvas({
   const width = envelope?.width ?? params.width;
   const depth = envelope?.depth ?? params.depth;
   const height = params.height;
-  const framingBox = useMemo(() => previewFramingBox(params, width, depth), [params, width, depth]);
+  const framingBox = useMemo(
+    () => itemFramingBox(params, envelope, structure),
+    [params, envelope, structure]
+  );
   const framingTarget = useMemo<readonly [number, number, number]>(() => {
     const c = framingCenter(framingBox);
     return [c.x, c.y, c.z];
   }, [framingBox]);
-  const presetFramingBox = useMemo(() => previewFramingBox(params), [params]);
+  const presetFramingBox = useMemo(
+    () => (structure?.kind === 'importedMesh' ? framingBox : previewFramingBox(params)),
+    [framingBox, params, structure]
+  );
   const framedDistance = framingDistance(framingBox, CAMERA_FOV);
 
   // Smooth camera preset transitions

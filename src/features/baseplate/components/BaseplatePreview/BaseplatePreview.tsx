@@ -43,12 +43,11 @@ import {
   calculateIdealDistance,
   calculateMaxOrbitDistance,
   calculateStackIdealDistance,
-  distanceToShowPlate,
+  wholePlateFrame,
 } from './cameraUtils';
 import { BaseplateMesh } from './BaseplateMesh';
 import { MarginMeshes } from './MarginMeshes';
 import { SceneLighting } from '@/shared/components/preview/SceneLighting';
-import type { CameraDirection } from '@/shared/utils/cameraPresets';
 import { ORBIT_LIMITS } from '@/shared/utils/cameraPresets';
 import { CameraController } from './CameraController';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
@@ -243,50 +242,22 @@ function BaseplatePreviewView({
       ),
     [width, depth, gridUnitMm, paddingLeft, paddingRight, paddingFront, paddingBack]
   );
+  const plateParams = useShownPlateParams();
+  const apart = isSplit && splitViewMode === 'exploded' ? pieces : NO_PIECES;
+  const cutBounds = useMemo(
+    () => (stackField ? stackCut(stackField) : plateCut(plateParams, apart)),
+    [apart, plateParams, stackField]
+  );
   const wholeFrame = useCallback<WholeFrame>(
     (aspect, eye) => {
-      const center: CameraDirection = [0, 0, targetZ];
-      if (stackField) {
-        const { widthMm, depthMm, heightMm } = stackField;
-        const distance = calculateStackIdealDistance(
-          widthMm,
-          depthMm,
-          heightMm,
-          CAMERA_FOV,
-          aspect
-        );
-        return { center, distance };
-      }
-      const fromAbove = calculateIdealDistance(
-        width,
-        depth,
-        gridUnitMm,
-        paddingLeft,
-        paddingRight,
-        paddingFront,
-        paddingBack,
-        CAMERA_FOV,
-        aspect,
-        gridUnitMmY
-      );
-      if (!eye) return { center, distance: fromAbove };
-      const widthMm = width * gridUnitMm + paddingLeft + paddingRight;
-      const depthMm = depth * gridUnitMmY + paddingFront + paddingBack;
-      const turned = distanceToShowPlate(widthMm, depthMm, eye, CAMERA_FOV, aspect);
-      return { center, distance: Math.max(fromAbove, turned) };
+      if (!stackField) return wholePlateFrame(cutBounds.body, targetZ, CAMERA_FOV, aspect, eye);
+      const { widthMm, depthMm, heightMm } = stackField;
+      return {
+        center: [0, 0, targetZ],
+        distance: calculateStackIdealDistance(widthMm, depthMm, heightMm, CAMERA_FOV, aspect),
+      };
     },
-    [
-      stackField,
-      targetZ,
-      width,
-      depth,
-      gridUnitMm,
-      gridUnitMmY,
-      paddingLeft,
-      paddingRight,
-      paddingFront,
-      paddingBack,
-    ]
+    [cutBounds, stackField, targetZ]
   );
   const plateSize = (
     stackField
@@ -298,12 +269,6 @@ function BaseplatePreviewView({
   ).join(' ');
   const moves = useBaseplatePresetTransition(controlsRef, invalidateRef, wholeFrame);
 
-  const plateParams = useShownPlateParams();
-  const apart = isSplit && splitViewMode === 'exploded' ? pieces : NO_PIECES;
-  const cutBounds = useMemo(
-    () => (stackField ? stackCut(stackField) : plateCut(plateParams, apart)),
-    [apart, plateParams, stackField]
-  );
   const shownRef = useRef<ShownPlate | null>(null);
   const {
     activePreset,

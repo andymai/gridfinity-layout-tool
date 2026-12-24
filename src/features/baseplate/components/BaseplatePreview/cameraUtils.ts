@@ -1,3 +1,4 @@
+import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import type { CameraDirection } from '@/shared/utils/cameraPresets';
 import { FRAME_FILL, sphereFramingDistance } from '@/shared/utils/cameraPresets';
 
@@ -75,6 +76,23 @@ export function distanceToShowPlate(
     return Math.max(across / (upReach * aspect), up / upReach) + away / length;
   });
   return Math.max(...distances);
+}
+
+/** What shows a whole flat plate, from above or to `eye`. Padding and gaps put its middle off the grid's. */
+export function wholePlateFrame(
+  { min, max }: CutBox,
+  centerZ: number,
+  fov: number,
+  aspect: number,
+  eye?: CameraDirection
+): { readonly center: CameraDirection; readonly distance: number } {
+  const [widthMm, depthMm] = [max[0] - min[0], max[1] - min[1]];
+  const fromAbove = calculateIdealDistance(widthMm, depthMm, 1, 0, 0, 0, 0, fov, aspect);
+  const turned = eye ? distanceToShowPlate(widthMm, depthMm, eye, fov, aspect) : 0;
+  return {
+    center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, centerZ],
+    distance: Math.max(fromAbove, turned),
+  };
 }
 
 /**
