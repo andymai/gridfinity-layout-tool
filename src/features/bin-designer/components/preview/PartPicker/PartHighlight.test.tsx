@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { OrthographicCamera } from 'three';
+import { GreaterDepth, OrthographicCamera } from 'three';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
 import { PartHighlight } from './PartHighlight';
@@ -38,6 +38,17 @@ it('tints a part under the pointer, and outlines it once it is selected', () => 
   rerender(<PartHighlight {...shared} selected />);
   expect(container.querySelector('linesegments')).not.toBeNull();
   expect(opacity()).toBeGreaterThan(hovered);
+});
+
+it('shows a part that is behind something, fainter', () => {
+  const { container } = render(<PartHighlight {...wall()} selected />);
+  const [seen, hidden] = [...container.querySelectorAll('meshbasicmaterial')].map((material) => ({
+    opacity: Number(material.getAttribute('opacity')),
+    depthFunc: material.getAttribute('depthfunc'),
+  }));
+  expect(seen.depthFunc).toBeNull();
+  expect(hidden.depthFunc).toBe(String(GreaterDepth));
+  expect(hidden.opacity).toBeLessThan(seen.opacity);
 });
 
 it('says where the camera sees it, in px of the canvas', () => {

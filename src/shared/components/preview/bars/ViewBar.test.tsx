@@ -37,6 +37,20 @@ describe('ViewBar', () => {
     expect(onReset).toHaveBeenCalledOnce();
   });
 
+  it('has a list of features last, which can close itself', () => {
+    const list = (close: () => void) => (
+      <button type="button" onClick={close}>
+        Finger scoop
+      </button>
+    );
+    render(<ViewBar {...props({ features: { label: 'Bin features', list } })} />);
+    expect(names()).toEqual(['Views', 'Cut view', 'Display', 'Bin features']);
+    fireEvent.click(bar().getByRole('button', { name: 'Bin features' }));
+    const menu = screen.getByRole('dialog', { name: 'Bin features' });
+    fireEvent.click(within(menu).getByRole('button', { name: 'Finger scoop' }));
+    expect(menu).not.toBeInTheDocument();
+  });
+
   it('shows a cut that is on', () => {
     const cut = { on: true, panelOpen: false, onPress: vi.fn() };
     render(<ViewBar {...props({ cut })} />);

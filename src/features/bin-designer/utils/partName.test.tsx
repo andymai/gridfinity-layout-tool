@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { useTranslation } from '@/i18n';
 import type { BinParams, Cutout } from '@/shared/types/bin';
-import { partName } from './partName';
+import { listedPartName, partName } from './partName';
 import { binParts } from './partRegions';
 
 const D = DEFAULT_BIN_PARAMS;
@@ -51,4 +51,15 @@ it('numbers the compartments as they are read, and names the sides', () => {
     'wallCutout:left': 'Left wall cutout',
     lip: 'Stacking lip',
   });
+});
+
+it('tells the dividers of a list apart by the compartments beside them', () => {
+  const compartments = { ...D.compartments, cols: 3, rows: 1, cells: [0, 1, 2] };
+  const params = { ...D, compartments };
+  const { current: t } = renderHook(() => useTranslation()).result;
+  const dividers = binParts(params).filter(({ kind }) => kind === 'divider');
+  expect(dividers.map((part) => listedPartName(part, params, t)).sort()).toEqual([
+    'Comp 1 ↔ Comp 2',
+    'Comp 2 ↔ Comp 3',
+  ]);
 });

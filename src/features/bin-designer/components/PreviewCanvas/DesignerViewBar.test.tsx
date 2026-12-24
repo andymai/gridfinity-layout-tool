@@ -105,6 +105,18 @@ describe('DesignerViewBar', () => {
     expect(useDesignerStore.getState().ui.showAllCompartmentSizes).toBe(true);
   });
 
+  it('lists the features of a bin, where it is given them', () => {
+    const { unmount } = show();
+    expect(button('Bin features')).toBeNull();
+    unmount();
+    const onEndTool = vi.fn();
+    show({ features: { lightsParts: true, onEndTool } });
+    fireEvent.click(open('Bin features').getByRole('button', { name: 'Stacking lip' }));
+    expect(useDesignerStore.getState().ui.selectedPartKey).toBe('lip');
+    expect(onEndTool).toHaveBeenCalledOnce();
+    expect(screen.getByRole('dialog', { name: 'Bin features' })).toBeInTheDocument();
+  });
+
   it('leaves the colors of a proposed design alone', () => {
     const { unmount } = show();
     expect(open('Display').getAllByRole('option').length).toBeGreaterThan(5);
