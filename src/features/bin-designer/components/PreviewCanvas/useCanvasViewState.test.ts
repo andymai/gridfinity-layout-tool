@@ -26,7 +26,7 @@ function controlsFor(camera: PerspectiveCamera | OrthographicCamera, height = 60
 }
 
 function renderView(role: CanvasRole, framedDistance: number, controls: OrbitControlsType) {
-  const moveToPreset = vi.fn();
+  const moveToView = vi.fn();
   const stopFraming = vi.fn();
   const view = renderHook(() =>
     useCanvasViewState({
@@ -35,10 +35,10 @@ function renderView(role: CanvasRole, framedDistance: number, controls: OrbitCon
       invalidateRef: { current: vi.fn() },
       stopFramingRef: { current: stopFraming },
       framedDistance,
-      moveToPreset,
+      moveToView,
     })
   );
-  return { ...view, moveToPreset, stopFraming };
+  return { ...view, moveToView, stopFraming };
 }
 
 describe('canvas view handoff', () => {
@@ -156,7 +156,7 @@ describe('canvas view handoff', () => {
     const live = renderView('live', 100, controlsFor(new PerspectiveCamera()));
     unmounts.push(live.unmount);
     act(() => live.result.current.setCameraPreset('top'));
-    expect(live.moveToPreset).toHaveBeenCalledWith('top');
+    expect(live.moveToView).toHaveBeenCalledWith('top');
     expect(live.result.current.activePreset).toBe('top');
     act(() => live.result.current.handleOrbitStart());
     expect(live.result.current.activePreset).toBeNull();
@@ -208,10 +208,10 @@ describe('view tool events', () => {
 describe('starting view', () => {
   it('counts the Reset button, and not a double-tap', () => {
     vi.mocked(trackViewToolUsed).mockClear();
-    const { result, moveToPreset } = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    const { result, moveToView } = renderView('live', 200, controlsFor(new PerspectiveCamera()));
 
     act(() => result.current.showStartingView());
-    expect(moveToPreset).toHaveBeenLastCalledWith('isometric');
+    expect(moveToView).toHaveBeenLastCalledWith('isometric');
     expect(trackViewToolUsed).not.toHaveBeenCalled();
 
     act(() => result.current.resetView());

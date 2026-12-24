@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CutBox, CutPlacement } from './cutPlacement';
-import { cutOffset, cutPlane, cutRange, sideOfCut } from './cutPlacement';
+import { CUT_AXES, cutOffset, cutPlane, cutRange, sideOfCut, viewOfCut } from './cutPlacement';
+import { CAMERA_PRESETS, viewDirection } from '@/shared/utils/cameraPresets';
 
 const BODY: CutBox = { min: [-63, -42, 0], max: [63, 42, 35] };
 const cut = (over: Partial<CutPlacement>): CutPlacement => ({
@@ -56,4 +57,39 @@ it('reaches as far as the model does, measured from the body', () => {
   const model: CutBox = { min: [-63, -42, -5], max: [90, 42, 70] };
   expect(cutRange('x', BODY, model)).toEqual({ min: 0.2, max: 152.8 });
   expect(cutRange('z', BODY, model)).toEqual({ min: -4.8, max: 69.8 });
+});
+
+describe('viewOfCut', () => {
+  const inside = { x: 0, y: 0, z: 17 };
+  const sees = (placement: CutPlacement, eye: readonly [number, number, number]): boolean => {
+    const plane = cutPlane(placement, BODY, cutOffset(placement, BODY, cutRange('x', BODY, BODY)));
+    const [x, y, z] = eye.map((v) => v * 1000);
+    return sideOfCut(plane, { x: inside.x + x, y: inside.y + y, z: inside.z + z }) < 0;
+  };
+
+  it.each(CUT_AXES.flatMap((axis) => [false, true].map((flipped) => ({ axis, flipped }))))(
+    'turns to the open side of a $axis cut, flipped: $flipped',
+    (over) => {
+      const placement = cut(over);
+      const [x, y, z] = CAMERA_PRESETS.isometric;
+      const behind = (
+        [
+          [x, y, z],
+          [-x, -y, -z],
+        ] as const
+      ).find((eye) => !sees(placement, eye));
+      const view = viewOfCut(placement, behind ?? [0, 0, 0]);
+      expect(view).not.toBeNull();
+      if (view) expect(sees(placement, viewDirection(view))).toBe(true);
+    }
+  );
+
+  it('leaves a camera alone that sees the face already', () => {
+    expect(viewOfCut(cut({ axis: 'y' }), [0, -1, 0.5])).toBeNull();
+    expect(viewOfCut(cut({ axis: 'z' }), [0, 0, 300])).toBeNull();
+  });
+
+  it('turns a camera that sees the face almost from its edge', () => {
+    expect(viewOfCut(cut({ axis: 'y' }), CAMERA_PRESETS.top)).toBe('isometric');
+  });
 });

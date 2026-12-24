@@ -13,13 +13,18 @@ function renderControls(overrides: Partial<Props> = {}) {
     splitViewMode: 'assembled',
     filamentColor: '#d4d8dc',
     projection: 'perspective',
+    wireframe: false,
     xray: false,
+    cutOn: false,
+    cutPanelOpen: false,
     onCameraPreset: vi.fn(),
     onResetView: vi.fn(),
     onViewModeChange: vi.fn(),
     onColorChange: vi.fn(),
     onToggleProjection: vi.fn(),
+    onToggleWireframe: vi.fn(),
     onToggleXray: vi.fn(),
+    onCutPress: vi.fn(),
     ...overrides,
   };
   render(<BaseplatePreviewControls {...props} />);
@@ -27,6 +32,7 @@ function renderControls(overrides: Partial<Props> = {}) {
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
+const preset = (view: string) => screen.getByTitle(new RegExp(`^baseplate.${view} `));
 
 const originalWidth = window.innerWidth;
 const setWindowWidth = (value: number) =>
@@ -49,9 +55,9 @@ describe.each([
 
   it('marks the active camera view and asks for another one', () => {
     const { onCameraPreset } = renderControls({ activePreset: 'top' });
-    expect(button('baseplate.topView')).toHaveAttribute('aria-pressed', 'true');
-    expect(button('baseplate.frontView')).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(button('baseplate.frontView'));
+    expect(preset('topView')).toHaveAttribute('aria-pressed', 'true');
+    expect(preset('frontView')).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(preset('frontView'));
     expect(onCameraPreset).toHaveBeenCalledExactlyOnceWith('front');
   });
 
@@ -80,6 +86,19 @@ describe.each([
     fireEvent.click(projection);
     expect(onToggleXray).toHaveBeenCalledOnce();
     expect(onToggleProjection).toHaveBeenCalledOnce();
+  });
+
+  it('shows the state of the wireframe and the cut, and reports a press', () => {
+    const { onToggleWireframe, onCutPress } = renderControls({ wireframe: true, cutOn: true });
+    const wire = button('binDesigner.toggleWireframeModeKeyboardShortcut');
+    const cut = button('previewCut.title');
+    expect(wire).toHaveAttribute('aria-pressed', 'true');
+    expect(cut).toHaveAttribute('aria-pressed', 'true');
+    expect(cut).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(wire);
+    fireEvent.click(cut);
+    expect(onToggleWireframe).toHaveBeenCalledOnce();
+    expect(onCutPress).toHaveBeenCalledOnce();
   });
 
   it('closes the colour list after a choice', () => {

@@ -1,42 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type * as GridfinityGeometry from '@/shared/printSettings/gridfinityGeometry';
 
-vi.mock('three/examples/jsm/utils/BufferGeometryUtils.js', () => ({
-  toCreasedNormals: vi.fn((geo: unknown) => geo),
-}));
-
-// Mock Three.js
-vi.mock('three', () => ({
-  Vector3: vi.fn().mockImplementation(() => ({
-    normalize: vi.fn().mockReturnThis(),
-    multiplyScalar: vi.fn().mockReturnThis(),
-    add: vi.fn().mockReturnThis(),
-    clone: vi.fn().mockReturnThis(),
-    sub: vi.fn().mockReturnThis(),
-    copy: vi.fn(),
-    set: vi.fn(),
-    lerpVectors: vi.fn(),
-  })),
-  Spherical: vi.fn().mockImplementation(() => ({
-    setFromVector3: vi.fn().mockReturnThis(),
-    radius: 100,
-    phi: 1,
-    theta: 1,
-  })),
-  Color: vi.fn(),
-  ShaderMaterial: vi.fn().mockImplementation(() => ({ dispose: vi.fn() })),
-  BufferGeometry: vi.fn().mockImplementation(() => ({
-    setAttribute: vi.fn(),
-    setIndex: vi.fn(),
-    computeVertexNormals: vi.fn(),
-    dispose: vi.fn(),
-    clone: vi.fn().mockReturnThis(),
-  })),
-  Float32BufferAttribute: vi.fn(),
-  BufferAttribute: vi.fn(),
-  DoubleSide: 2,
-}));
-
 // Mock react-three/fiber
 vi.mock('@react-three/fiber', () => ({
   Canvas: vi.fn(({ children }: { children: React.ReactNode }) => children),
