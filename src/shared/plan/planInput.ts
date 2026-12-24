@@ -68,9 +68,20 @@ const planBin = z
   })
   .strict();
 
+const askPlanBin = planBin
+  .extend({
+    stackingLip: z
+      .boolean()
+      .optional()
+      .describe(
+        'false gives the bin no stacking lip, for long items such as utensils that lie across the rim. Only on the top layer, and not with design. When the reader saves the plan, the app makes a design with no stacking lip for each size of these bins and links them to it. Leave it out for the default lip.'
+      ),
+  })
+  .strict();
+
 // Only the app door can read designs, so only its plans and the links that
 // they write name one; the docs door and MCP take plans without it.
-const appPlanBin = planBin
+const appPlanBin = askPlanBin
   .extend({
     design: z
       .string()
@@ -158,6 +169,8 @@ interface RefinedPlan {
     readonly category?: string;
     readonly layer?: number;
     readonly count?: number;
+    readonly design?: string;
+    readonly stackingLip?: boolean;
   }[];
 }
 
@@ -209,18 +222,31 @@ function refinePlan(plan: RefinedPlan, ctx: z.RefinementCtx): void {
       });
     }
   }
+  for (const bin of plan.bins) {
+    if (bin.stackingLip !== false) continue;
+    const layer = bin.layer ?? 1;
+    if (bin.design !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Bin "${bin.label}" names a design, which sets its own stacking lip. Leave out stackingLip.`,
+      });
+    } else if (layer < top) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Bin "${bin.label}" is on layer ${layer}, below the top layer ${top}, so bins rest on it and it needs its stacking lip.`,
+      });
+    }
+  }
 }
 
 /** The parts of a plan that the planner of several drawers shares. */
 export const planParts = { bin: planBin, ...planFields, ...bedField, shortName };
 
-/** A plan as the docs door and MCP take it: its bins name no design. */
 export const publicPlanInput = z
-  .object({ ...planFields, bins: binsOf(planBin) })
+  .object({ ...planFields, bins: binsOf(askPlanBin) })
   .strict()
   .superRefine(refinePlan);
 
-/** A plan as MCP takes it: its bins name no design, and it can name a print bed. */
 export const mcpPlanInput = z
   .object({ ...planFields, ...bedField, bins: binsOf(planBin) })
   .strict()

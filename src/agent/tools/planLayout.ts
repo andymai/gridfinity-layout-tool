@@ -211,6 +211,16 @@ export function runPlanLayout(
         : `Each bin fits the ${bedMm.width} x ${bedMm.depth} mm print bed in one piece.`
     );
   }
+  const noLip = new Map<string, number>();
+  for (const bin of input.bins) {
+    if (bin.stackingLip === false)
+      noLip.set(bin.label, (noLip.get(bin.label) ?? 0) + (bin.count ?? 1));
+  }
+  if (noLip.size > 0) {
+    lines.push(
+      `No stacking lip: ${[...noLip].map(([label, n]) => (n > 1 ? `${n} x ${label}` : label)).join(', ')}. When the reader saves the plan, the app makes a design with no stacking lip for each size of these bins and links the bins to it.`
+    );
+  }
   const designBins = linked.size;
   if (designBins > 0) {
     lines.push(

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Layout } from '@/core/types';
+import type { BinId, Layout } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 
 /**
@@ -30,6 +30,7 @@ export interface SharedPreviewData {
   designIds?: Readonly<Record<string, string>>;
   /** The layout came from a `#plan=` link that an AI agent wrote */
   source?: 'plan';
+  noLipBins?: readonly BinId[];
 }
 
 interface SharedPreviewState {
@@ -50,7 +51,8 @@ interface SharedPreviewActions {
     permission?: 'view' | 'edit',
     linkUpdatedAt?: string,
     designIds?: Readonly<Record<string, string>>,
-    source?: 'plan'
+    source?: 'plan',
+    noLipBins?: readonly BinId[]
   ) => void;
 
   /**
@@ -77,7 +79,8 @@ export const useSharedPreviewStore = create<SharedPreviewStore>((set) => ({
     permission,
     linkUpdatedAt,
     designIds,
-    source
+    source,
+    noLipBins
   ) => {
     if (layout) {
       set({
@@ -90,6 +93,7 @@ export const useSharedPreviewStore = create<SharedPreviewStore>((set) => ({
           ...(linkUpdatedAt ? { linkUpdatedAt } : {}),
           ...(designIds && Object.keys(designIds).length > 0 ? { designIds } : {}),
           ...(source ? { source } : {}),
+          ...(noLipBins && noLipBins.length > 0 ? { noLipBins } : {}),
         },
       });
     } else {

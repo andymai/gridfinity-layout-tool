@@ -8,7 +8,7 @@ import { useSelectionStore } from '@/core/store/selection';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useToastStore } from '@/core/store/toast';
-import { createLayoutEntry, initializeLayoutLibrary } from '@/core/storage';
+import { createLayoutEntry, initializeLayoutLibrary, linkNoLipDesigns } from '@/core/storage';
 import { isErr, isOk } from '@/core/result';
 import { useResultToast } from '@/shared/hooks';
 import { layoutId as toLayoutId } from '@/core/types';
@@ -28,6 +28,7 @@ import { trackPlanLinkSaved } from '@/shared/analytics/posthog';
 export function SharedLayoutBanner() {
   const t = useTranslation();
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const { sharedPreview, clearSharedLayoutPreview } = useSharedPreviewStore(
     useShallow((state) => ({
@@ -76,16 +77,40 @@ export function SharedLayoutBanner() {
   if (isCollaborative) return null;
 
   const handleSave = async () => {
-    const fromPlan = sharedPreview?.source === 'plan';
-    const savedLayout = {
-      ...layout, // Use current layout state (user may have made edits)
-      name: t('layouts.importedName', { name: sharedLayoutOriginalName || layout.name }),
-    };
+    const preview = sharedPreview;
+    const fromPlan = preview?.source === 'plan';
+    const noLipBins = fromPlan ? (preview.noLipBins ?? []) : [];
+    const forkedName = sharedLayoutOriginalName || layout.name;
+    setSaving(true);
 
-    const result = await queueLibraryWrite(async (library) => {
+    const outcome = await queueLibraryWrite(async (library) => {
+      if (useSharedPreviewStore.getState().sharedPreview !== preview) return null;
+      let edited = useLayoutStore.getState().layout;
+      let noLipFailed = 0;
+      let keptLip = 0;
+      if (noLipBins.length > 0) {
+        try {
+          const linked = await linkNoLipDesigns(
+            edited,
+            noLipBins,
+            ({ width, depth, height }) =>
+              t('share.banner.noLipDesignName', { width, depth, height }),
+            () => useLayoutStore.getState().layout
+          );
+          edited = linked.layout;
+          noLipFailed = linked.failed;
+          keptLip = linked.keptLip;
+        } catch {
+          noLipFailed = noLipBins.length;
+        }
+      }
+      const savedLayout = {
+        ...edited,
+        name: t('layouts.importedName', { name: forkedName }),
+      };
       const created = await createLayoutEntry(savedLayout, library, {
         name: savedLayout.name,
-        forkedFrom: { name: sharedLayoutOriginalName || layout.name },
+        forkedFrom: { name: forkedName },
         activate: true,
       });
       if (isOk(created)) {
@@ -93,17 +118,21 @@ export function SharedLayoutBanner() {
         setLibrary(created.value.library);
         clearSharedLayoutPreview();
       }
-      return created;
+      return { created, savedLayout, noLipFailed, keptLip };
     });
 
-    if (isErr(result)) {
-      showErrorToast(result.error);
+    setSaving(false);
+    if (outcome === null) return;
+    const { created, savedLayout, noLipFailed, keptLip } = outcome;
+    if (isErr(created)) {
+      showErrorToast(created.error);
       return;
     }
 
     if (fromPlan) trackPlanLinkSaved(savedLayout.bins.length);
-    // Show feedback
     addToast(t('toast.savedToLayouts', { name: savedLayout.name }), 'success');
+    if (noLipFailed > 0) addToast(t('share.banner.noLipDesignsFailed'), 'error');
+    if (keptLip > 0) addToast(t('share.banner.noLipKeptLip'), 'info');
     announceToScreenReader(t('cloudShare.announce.layoutSaved', { name: savedLayout.name }));
   };
 
@@ -169,6 +198,7 @@ export function SharedLayoutBanner() {
         <Button
           variant="ghost"
           onClick={handleSave}
+          disabled={saving}
           className="px-3 bg-surface text-content hover:bg-surface-hover"
         >
           {t('share.banner.saveToMyLayouts')}
@@ -176,6 +206,7 @@ export function SharedLayoutBanner() {
         <Button
           variant="ghost"
           onClick={() => setShowDiscardConfirm(true)}
+          disabled={saving}
           className="px-3 bg-surface text-content hover:bg-surface-hover"
         >
           {t('share.banner.discardConfirm')}

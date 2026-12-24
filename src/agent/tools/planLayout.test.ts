@@ -96,6 +96,25 @@ describe('runPlanLayout', () => {
     ).not.toContain('tallest stack');
   });
 
+  it('names the bins with no stacking lip, and says that the save makes their designs', () => {
+    const result = runPlanLayout(
+      planInput.parse({
+        grid: { width: 8, depth: 5 },
+        bins: [
+          { label: 'Spatulas', width: 8, depth: 1, height: 6, stackingLip: false, count: 2 },
+          { label: 'Ladles', width: 8, depth: 2, height: 6, stackingLip: false },
+          { label: 'Spoons', width: 2, depth: 1, height: 6, stackingLip: true },
+        ],
+      }),
+      context
+    );
+    expect(result.content).toContain(
+      'No stacking lip: 2 x Spatulas, Ladles. When the reader saves the plan, the app makes a design with no stacking lip for each size of these bins and links the bins to it.'
+    );
+    expect(result.plan?.link).toMatch(/#plan=v8\./);
+    expect(runPlanLayout(plan, context).content).not.toContain('No stacking lip');
+  });
+
   it('names the categories with their colors when the plan gives them', () => {
     const result = runPlanLayout(
       planInput.parse({ ...plan, categories: ['Meters', 'Probes'] }),
