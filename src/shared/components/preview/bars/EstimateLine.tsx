@@ -14,10 +14,7 @@ export function EstimateLine({ estimate, withoutLid = false }: EstimateLineProps
     weight: Math.round(estimate.gramsFilament),
   };
   return (
-    <p
-      data-at-bottom=""
-      className="rounded-md bg-surface-elevated/80 px-2 py-1 text-label tabular-nums text-content-secondary"
-    >
+    <p className="rounded-md bg-surface-elevated/80 px-2 py-1 text-label tabular-nums text-content-secondary">
       {withoutLid ? t('previewBar.estimateWithoutLid', values) : t('previewBar.estimate', values)}
     </p>
   );
