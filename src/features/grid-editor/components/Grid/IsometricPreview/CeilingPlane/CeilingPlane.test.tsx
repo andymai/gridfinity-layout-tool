@@ -9,7 +9,7 @@ vi.mock('@/i18n', () => ({
   useTranslation: () => (key: string) => key,
 }));
 
-vi.mock('@/shared/hooks/useThemeEffect', () => ({
+vi.mock('@/shared/hooks/useThreeColors', () => ({
   useThreeColors: () => ({ labelColor: '#ffffff' }),
 }));
 

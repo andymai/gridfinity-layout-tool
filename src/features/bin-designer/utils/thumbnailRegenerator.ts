@@ -15,7 +15,7 @@ import type { BinParams } from '@/features/bin-designer/types';
 import { LID_FIT_CLEARANCE, resolveLidCavityExtraMm } from '@/features/bin-designer/types';
 import { ISOMETRIC_DIRECTION, calculateIdealDistance } from './cameraFraming';
 import { FILL_LIGHT, KEY_LIGHT, SKY_LIGHT } from '@/shared/components/preview/previewLights';
-import { THREE_COLORS } from '@/shared/hooks/useThemeEffect';
+import { THREE_COLORS } from '@/shared/hooks/useThreeColors';
 import {
   binLipTopWorldZ,
   lidAnchorZ,

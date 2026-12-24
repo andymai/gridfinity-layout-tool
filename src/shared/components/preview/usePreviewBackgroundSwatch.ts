@@ -1,5 +1,5 @@
 import { useSettingsStore } from '@/core/store';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { displayedThemeBackdrop } from './previewPalette';
 
 /** The swatch color for the backdrop as this device shows it. */

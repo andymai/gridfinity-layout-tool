@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { SceneLighting } from '@/shared/components/preview/SceneLighting';
 
-vi.mock('@/shared/hooks/useThemeEffect', () => ({
+vi.mock('@/shared/hooks/useThreeColors', () => ({
   useThreeColors: () => ({ groundBounce: '#1a1a2e' }),
 }));
 

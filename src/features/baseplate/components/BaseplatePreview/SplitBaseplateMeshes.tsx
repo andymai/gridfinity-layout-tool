@@ -22,7 +22,7 @@ import {
 } from './materialProps';
 import { useMeshGeometry } from './useMeshGeometry';
 import { computePiecePlacement } from './pieceLayout';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { useSettingsStore } from '@/core/store';
 import { getAccentHex } from '@/shared/utils/color';
 import type { PieceMeshEntry, SplitViewMode } from '../../store/baseplatePageStore';

@@ -7,7 +7,7 @@ import { Component, Suspense } from 'react';
 import type { ReactNode } from 'react';
 import { useGLTF, Text, Clone } from '@react-three/drei';
 import { useTranslation } from '@/i18n';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 
 const TEXT_OPACITY = 0.6;
 const FONT_SIZE = 0.25;

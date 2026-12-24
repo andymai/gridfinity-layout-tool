@@ -1,5 +1,5 @@
 import { FittedFloorLabel } from '@/shared/components/preview/FittedFloorLabel';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 
 interface FrontLabelProps {
   drawerWidth: number;

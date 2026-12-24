@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LinearSRGBColorSpace } from 'three';
-import { THREE_COLORS } from '@/shared/hooks/useThemeEffect';
+import { THREE_COLORS } from '@/shared/hooks/useThreeColors';
 import { backdropColor } from './backdropColor';
 import { displayedThemeBackdrop } from './previewPalette';
 

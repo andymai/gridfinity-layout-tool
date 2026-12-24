@@ -1,5 +1,5 @@
 import { Line, Text } from '@react-three/drei';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 
 interface ScaleIndicatorProps {
   gridUnitMm: number;

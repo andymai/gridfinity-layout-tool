@@ -23,7 +23,7 @@ import {
 } from '@/shared/webgl';
 // Side-effect: must run before any <Text> mounts under this Canvas.
 import '@/shared/webgl/configureTroikaText';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { useTranslation } from '@/i18n';
 import { clearPreviewCanvas, setPreviewCanvas } from '@/features/bin-designer/utils/thumbnail';
 import { useDesignerKeyboard } from '@/features/bin-designer/hooks/useDesignerKeyboard';

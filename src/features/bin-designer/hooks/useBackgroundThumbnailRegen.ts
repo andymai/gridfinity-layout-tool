@@ -34,7 +34,6 @@ import { useSyncStatusStore } from '@/core/sync/status';
 import { useDesignerStore } from '../store';
 import { listDesigns, updateDesignThumbnail } from '../storage/DesignerStorage';
 import { registerDesign, loadRegistry, refreshRegistryEntries } from '../store/customBinRegistry';
-import { regenerateThumbnail } from '../utils/thumbnailRegenerator';
 import { updateThumbnailCache } from './useDesignThumbnail';
 import { readPreviewColor } from './usePreviewColor';
 import { THUMBNAIL_VERSION } from '../types';
@@ -166,6 +165,8 @@ async function runBatch(
   designs: readonly SavedDesign[],
   signal: AbortSignal
 ): Promise<BatchResult> {
+  // This hook runs at startup, and most visits have no thumbnail to draw.
+  const { regenerateThumbnail } = await import('../utils/thumbnailRegenerator');
   let regenerated = 0;
   let failed = 0;
 

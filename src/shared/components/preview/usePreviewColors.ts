@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo } from 'react';
 import { create } from 'zustand';
-import { useThreeColors, type ThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors, type ThreeColors } from '@/shared/hooks/useThreeColors';
 import { shownAppearance, useShownAppearance } from '@/shared/hooks/appearancePreview';
 import { previewPalette } from './previewPalette';
 

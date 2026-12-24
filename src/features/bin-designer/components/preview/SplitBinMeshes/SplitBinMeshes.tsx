@@ -10,7 +10,7 @@ import { useMemo } from 'react';
 import { Text } from '@react-three/drei';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { getAccentHex } from '@/shared/utils/color';
 import { useZoneColoredMesh } from '@/features/bin-designer/hooks/useZoneColoredMesh';

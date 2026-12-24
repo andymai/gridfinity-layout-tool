@@ -5,7 +5,7 @@
  * the pointer, and rotation flows through the same transactioned move
  * machinery as a drag so undo captures one step.
  */
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import type { RotationHub } from './useWorkshopInteraction';
 import { ROTATION_RING_LIFT_MM, sceneToStore, storeToScene } from './workshopPlacement';
 
