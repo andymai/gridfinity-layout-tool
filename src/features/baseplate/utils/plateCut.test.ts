@@ -135,6 +135,15 @@ describe('cutFocus', () => {
     const [, y] = cutFocus({ ...DEFAULT_CUT, offsetMm: 400 }, plateCut(plate()));
     expect(y).toBeCloseTo(62.8);
   });
+
+  it('follows a cut past the plate to a rail beside it', () => {
+    const bounds = plateCut(plate());
+    const { min, max } = bounds.body;
+    const shown = { min, max: [max[0], max[1] + 40, max[2]] } as const;
+    const cut = { ...DEFAULT_CUT, offsetMm: 150 };
+    expect(cutFocus(cut, bounds, shown)[1]).toBeCloseTo(87);
+    expect(distanceToCut([0, 87, 2], cut, bounds, shown)).toBeCloseTo(0);
+  });
 });
 
 it('measures how far a point is from the face of a cut', () => {

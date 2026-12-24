@@ -19,7 +19,14 @@ function renderView(camera: PerspectiveCamera | OrthographicCamera) {
   const controlsRef = { current: controls as unknown as OrbitControlsType };
   const moveCamera = vi.fn();
   const { result } = renderHook(() =>
-    useBaseplateViewState({ controlsRef, moveCamera, plateCut: PLATE, cellMm: 42, centerZ: 2.5 })
+    useBaseplateViewState({
+      controlsRef,
+      moveCamera,
+      plateCut: PLATE,
+      cellMm: 42,
+      centerZ: 2.5,
+      shownRef: { current: null },
+    })
   );
   return { result, moveCamera, controls };
 }

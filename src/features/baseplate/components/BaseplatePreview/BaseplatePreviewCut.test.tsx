@@ -34,5 +34,9 @@ it('opens the Cut view panel in the container that its place is measured from', 
   );
   fireEvent.keyDown(window, { key: 's' });
   const panel = screen.getByRole('region', { name: 'Cut view' });
-  expect(panel.closest('.\\@container')).toBe(screen.getByRole('img', { name: 'Baseplate' }));
+  expect(panel.closest('.\\@container')).toHaveClass('absolute', 'inset-0');
+  // Older browsers keep `position: fixed` children inside a container, and the
+  // toolbar opens a phone's color sheet over the whole page.
+  const toolbar = screen.getByRole('button', { name: 'Filament color' });
+  expect(toolbar.closest('.\\@container')).toBeNull();
 });
