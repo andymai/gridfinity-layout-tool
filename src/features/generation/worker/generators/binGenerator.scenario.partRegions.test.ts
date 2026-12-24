@@ -316,6 +316,26 @@ const L_SHAPE = {
 const movedDivider = { ...BETWEEN, offsetStart: 10, offsetEnd: 10 };
 const angledDivider = { ...BETWEEN, offsetStart: -12, offsetEnd: 12 };
 
+function checkShares(bin: Bin): void {
+  const { vertices, indices } = bin.mesh;
+  const whole = area(
+    Float32Array.from([...indices].flatMap((i) => [...vertices.subarray(i * 3, i * 3 + 3)]))
+  );
+  const shared = bin.parts.reduce((sum, { key }) => sum + area(surfaceOf(bin, key)), 0);
+  expect(shared / whole).toBeCloseTo(1, 2);
+
+  const { innerW, innerD, offsetX, offsetY } = cutoutInterior(bin.params);
+  const missed: string[] = [];
+  for (let i = 1; i < 24; i++) {
+    for (let j = 1; j < 16; j++) {
+      const x = offsetX + (i / 24 - 0.5) * innerW;
+      const y = offsetY + (j / 16 - 0.5) * innerD;
+      if (down(bin, x, y) === null) missed.push(`${x.toFixed(1)}, ${y.toFixed(1)}`);
+    }
+  }
+  expect(missed).toEqual([]);
+}
+
 describe('every face belongs to exactly one part', () => {
   it.each<[string, BinParams]>([
     ['a plain bin', design()],
@@ -385,25 +405,21 @@ describe('every face belongs to exactly one part', () => {
         cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0] },
       }),
     ],
+    ['a grid deeper than it is wide', design({ gridUnitMmY: 60 }, GRID)],
+    ['a custom shape on such a grid', design({ gridUnitMmY: 60, cellMask: L_SHAPE })],
+    ['a pull tab', design({ pullTab: { ...DEFAULT_PULL_TAB, enabled: true } }, GRID)],
+    [
+      'a pull tab and no lip',
+      design({
+        pullTab: { ...DEFAULT_PULL_TAB, enabled: true },
+        base: { ...D.base, stackingLip: false },
+      }),
+    ],
   ])('%s', (_, params) => {
-    const bin = build(params);
-    const { vertices, indices } = bin.mesh;
-    const whole = area(
-      Float32Array.from([...indices].flatMap((i) => [...vertices.subarray(i * 3, i * 3 + 3)]))
-    );
-    const shared = bin.parts.reduce((sum, { key }) => sum + area(surfaceOf(bin, key)), 0);
-    expect(shared / whole).toBeCloseTo(1, 2);
-
-    const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
-    const missed: string[] = [];
-    for (let i = 1; i < 24; i++) {
-      for (let j = 1; j < 16; j++) {
-        const x = offsetX + (i / 24 - 0.5) * innerW;
-        const y = offsetY + (j / 16 - 0.5) * innerD;
-        if (down(bin, x, y) === null) missed.push(`${x.toFixed(1)}, ${y.toFixed(1)}`);
-      }
-    }
-    expect(missed).toEqual([]);
+    const built = build(params);
+    checkShares(built);
+    // As a fast draft has it.
+    checkShares({ ...built, mesh: { ...built.mesh, faceGroups: null } });
   });
 });
 

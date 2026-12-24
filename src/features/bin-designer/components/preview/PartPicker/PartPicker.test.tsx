@@ -157,6 +157,15 @@ describe('pointing at a part', () => {
     expect(ui().hoveredPartKey).toBeNull();
   });
 
+  it('forgets it when another bin lands under a still pointer', () => {
+    show();
+    pointer('pointermove', MIDDLE);
+    expect(ui().hoveredPartKey).toBe('wall:front');
+    act(() => build({ ...DEFAULT_BIN_PARAMS, height: 2 }));
+    expect(ui().hoveredPartKey).toBeNull();
+    expect(canvasEl.style.cursor).toBe('');
+  });
+
   it('sees nothing through a lid', () => {
     model.add(new Mesh(new BoxGeometry(300, 2, 300).translate(0, -80, 0)));
     show();
