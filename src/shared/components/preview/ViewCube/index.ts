@@ -1,3 +1,4 @@
 export { FitViewButton } from './FitViewButton';
 export { ViewCube } from './ViewCube';
-export { hasRoomForViewCube, isOnViewCube } from './viewCubePlace';
+export { useRoomForViewCube } from './useRoomForViewCube';
+export { isOnViewCube } from './viewCubePlace';

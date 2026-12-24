@@ -88,7 +88,7 @@ export function WorkshopCanvas() {
           { w: envelope.width * envelope.gridUnitMm, d: envelope.depth * envelope.gridUnitMm }
         )
       : 6;
-  const { moveToView: setCameraPreset } = usePresetTransition(
+  const { moveToView: setCameraPreset, turnToView } = usePresetTransition(
     controlsRef,
     invalidateRef,
     envelope?.width ?? 2,
@@ -239,7 +239,7 @@ export function WorkshopCanvas() {
             frameRef={frameRef}
             onHoverPart={onHoverPart}
           />
-          <ViewCube onView={setCameraPreset} alignment="top-right" margin={[56, 56]} />
+          <ViewCube onView={turnToView} alignment="top-right" margin={[56, 56]} />
         </Canvas>
       </WebGLErrorBoundary>
       {marquee && (

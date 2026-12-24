@@ -54,7 +54,7 @@ import { cutPanelPlace, PREVIEW_SIDE } from '@/shared/components/preview/cutView
 import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
-import { FitViewButton, hasRoomForViewCube, ViewCube } from '@/shared/components/preview/ViewCube';
+import { FitViewButton, useRoomForViewCube, ViewCube } from '@/shared/components/preview/ViewCube';
 import { createMeasureStore } from '@/shared/components/preview/measure/measureStore';
 import { useEndPlateMeasure } from '../../hooks/useEndPlateMeasure';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
@@ -329,7 +329,7 @@ function BaseplatePreviewView({
     [splitViewMode, stackEnabled, separationMm, maxPrintHeightMm].join()
   );
   const onePanel = isMobile || viewportHeight < TWO_PANELS_MIN_HEIGHT_PX;
-  const showViewCube = hasRoomForViewCube(isMobile, viewportHeight);
+  const [previewRef, showViewCube] = useRoomForViewCube(isMobile);
   const measureInPlaceOfCut = onePanel && measuring && cutView.on && cutView.panelOpen;
   const pressCutKey = useCallback(() => {
     if (onePanel && !cutView.on) measure.actions.setActive(false);
@@ -424,6 +424,7 @@ function BaseplatePreviewView({
 
   return (
     <div
+      ref={previewRef}
       className="relative h-full w-full touch-manipulation"
       role="img"
       aria-label={t('baseplate.title')}

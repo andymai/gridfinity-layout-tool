@@ -89,7 +89,7 @@ The bin designer and the baseplate generator have a toolbar at the top of the 3D
 | <Ui k="common.color" />                                                                                                         | Changes the color of the model and the background behind it. While <Ui k="binDesigner.group.colors" /> is on, the bin designer shows <Ui k="previewBackground.title" /> in its place, with the background colors only. | None                         |
 | <Ui k="binDesigner.splitAssembled" />, <Ui k="binDesigner.splitExploded" />                                                     | Shows the pieces of a split bin or plate together, or apart. These buttons show only for a model in pieces.                                                                                                            | None                         |
 
-The view cube in the bottom right corner turns with the model, so you can always tell which side is the front. Click a side, an edge or a corner of the cube to look at the model from there. The cube does not show on a phone.
+The view cube in the bottom right corner turns with the model, so you can always tell which side is the front. Click a side, an edge or a corner of the cube to look at the model from there. The cube does not show on a phone or in a low preview.
 
 On a narrow preview, the toolbar shows icons only. Put the pointer on an icon to see its name and its key.
 

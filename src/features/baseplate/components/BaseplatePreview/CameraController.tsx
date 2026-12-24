@@ -4,13 +4,8 @@ import * as THREE from 'three';
 import { PerspectiveCamera, OrthographicCamera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import type { RefObject } from 'react';
-import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
-import {
-  CAMERA_FOV,
-  calculateMaxOrbitDistance,
-  calculateFarPlane,
-  viewDistance,
-} from './cameraUtils';
+import { distanceToOrthoZoom, viewDistance } from '@/shared/utils/cameraProjection';
+import { CAMERA_FOV, calculateMaxOrbitDistance, calculateFarPlane } from './cameraUtils';
 import { CAMERA_PRESETS } from '@/shared/utils/cameraPresets';
 import { followStack, shiftView } from './recenterView';
 import type { WholeFrame } from './useBaseplatePresetTransition';
@@ -127,7 +122,7 @@ export function CameraController({
     }
     if (!controls) return;
 
-    const closeUp = viewDistance(controls) < framedDistance * CLOSE_UP;
+    const closeUp = viewDistance(controls, CAMERA_FOV) < framedDistance * CLOSE_UP;
     const { x: atX, y: atY, z: atZ } = controls.target;
     const nextZ = followStack(atZ, before, shown, closeUp);
     if (nextZ !== atZ) shiftView(controls, [atX, atY, atZ], [atX, atY, nextZ]);

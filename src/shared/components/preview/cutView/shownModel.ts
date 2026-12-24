@@ -1,3 +1,4 @@
+import { Box3 } from 'three';
 import type { BufferGeometry, LineSegments, Material, Mesh, Object3D } from 'three';
 import { isModelPart } from './viewAids';
 
@@ -63,4 +64,14 @@ export function shownModel(
   };
   visit(object, true);
   return found;
+}
+
+/** The box around `solids`, where the scene has them. */
+export function boxAround(solids: readonly Mesh[], box = new Box3()): Box3 {
+  box.makeEmpty();
+  for (const { geometry, matrixWorld } of solids) {
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    if (geometry.boundingBox) box.union(geometry.boundingBox.clone().applyMatrix4(matrixWorld));
+  }
+  return box;
 }

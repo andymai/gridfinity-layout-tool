@@ -12,6 +12,9 @@ import { viewOfCube } from './viewOfCube';
 /** As large as the longest name of a side fits on its face. */
 const LABEL_FONT = '600 24px Inter, Arial, sans-serif';
 
+/** Else a press on the cube also takes hold of the cut's arrow behind it. */
+const keepPress = (e: ThreeEvent<PointerEvent>): void => e.stopPropagation();
+
 interface ViewCubeProps extends Pick<GizmoHelperProps, 'alignment' | 'margin'> {
   readonly onView: (view: CameraView) => void;
 }
@@ -48,16 +51,18 @@ export function ViewCube({
   };
   return (
     <GizmoHelper alignment={alignment} margin={margin}>
-      <GizmoViewcube
-        faces={faces}
-        font={LABEL_FONT}
-        color={colors.viewCubeFace}
-        hoverColor={colors.viewCubeHover}
-        textColor={colors.viewCubeText}
-        strokeColor={colors.viewCubeStroke}
-        opacity={0.92}
-        onClick={click}
-      />
+      <group onPointerDown={keepPress}>
+        <GizmoViewcube
+          faces={faces}
+          font={LABEL_FONT}
+          color={colors.viewCubeFace}
+          hoverColor={colors.viewCubeHover}
+          textColor={colors.viewCubeText}
+          strokeColor={colors.viewCubeStroke}
+          opacity={0.92}
+          onClick={click}
+        />
+      </group>
     </GizmoHelper>
   );
 }

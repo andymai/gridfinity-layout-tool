@@ -24,6 +24,8 @@ interface UseDoubleTapResetOptions {
   onDoubleTap: () => void;
   /** When true, handlers are a no-op (e.g. disable on desktop / non-touch). */
   disabled?: boolean;
+  /** Presses that something else in the canvas takes. */
+  ignores?: (e: PointerEvent) => boolean;
   /** Max ms between two taps to count as a double-tap. */
   windowMs?: number;
 }
@@ -46,6 +48,7 @@ interface DoubleTapHandlers {
 export function useDoubleTapReset({
   onDoubleTap,
   disabled = false,
+  ignores,
   windowMs = DEFAULT_DOUBLE_TAP_WINDOW_MS,
 }: UseDoubleTapResetOptions): DoubleTapHandlers {
   const activePointersRef = useRef<Set<number>>(new Set());
@@ -58,7 +61,7 @@ export function useDoubleTapReset({
       if (disabled || e.pointerType !== 'touch') return;
       // The toolbar and the panels lie on the preview, and two quick taps there
       // are two presses.
-      if (!(e.target instanceof HTMLCanvasElement)) return;
+      if (!(e.target instanceof HTMLCanvasElement) || ignores?.(e)) return;
       activePointersRef.current.add(e.pointerId);
       if (activePointersRef.current.size === 1) {
         tapStartRef.current = { x: e.clientX, y: e.clientY, time: Date.now() };
@@ -68,7 +71,7 @@ export function useDoubleTapReset({
         lastTapTimeRef.current = 0;
       }
     },
-    [disabled]
+    [disabled, ignores]
   );
 
   const onPointerUp = useCallback(

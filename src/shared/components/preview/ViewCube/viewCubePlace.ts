@@ -6,13 +6,6 @@ export const VIEW_CUBE_MARGIN: [number, number] = [60, 88];
 /** A cube of 60 px on its corner. */
 const REACH_PX = 52;
 
-/** Below this the parts' sliders and the toolbar need the room. */
-const MIN_WINDOW_HEIGHT_PX = 480;
-
-export function hasRoomForViewCube(isMobile: boolean, viewportHeight: number): boolean {
-  return !isMobile && viewportHeight >= MIN_WINDOW_HEIGHT_PX;
-}
-
 export function isOnViewCube(
   at: { readonly x: number; readonly y: number },
   canvas: { readonly right: number; readonly bottom: number }

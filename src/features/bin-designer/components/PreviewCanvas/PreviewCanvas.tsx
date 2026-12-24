@@ -9,6 +9,7 @@
  */
 
 import { useRef, useCallback, useEffect, useMemo } from 'react';
+import type { PointerEvent } from 'react';
 import type { Group } from 'three';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
@@ -106,8 +107,14 @@ import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
 import { cutPanelPlace } from '@/shared/components/preview/cutView/cutPanelPlace';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
+import { boxAround, shownModel } from '@/shared/components/preview/cutView/shownModel';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
-import { FitViewButton, hasRoomForViewCube, ViewCube } from '@/shared/components/preview/ViewCube';
+import {
+  FitViewButton,
+  isOnViewCube,
+  useRoomForViewCube,
+  ViewCube,
+} from '@/shared/components/preview/ViewCube';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { TouchHint, GeneratingIndicator } from './previewCanvasOverlays';
 import {
@@ -283,6 +290,12 @@ function BinPreviewCanvas({
     params.gridUnitMmY,
     presetFramingBox
   );
+  const modelRef = useRef<Group>(null);
+  const { zoomToFit } = moves;
+  const fitShown = useCallback(() => {
+    const model = modelRef.current;
+    zoomToFit(model ? boxAround(shownModel(model).solids) : undefined);
+  }, [zoomToFit]);
 
   const {
     initialView,
@@ -321,6 +334,7 @@ function BinPreviewCanvas({
     stopFramingRef,
     framedDistance,
     ...moves,
+    zoomToFit: fitShown,
   });
   const cameraInitialView = useMemo(
     () =>
@@ -343,7 +357,6 @@ function BinPreviewCanvas({
   );
 
   const { gridUnitMm, gridUnitMmY, heightUnitMm } = params;
-  const modelRef = useRef<Group>(null);
   const cutBody = useMemo((): CutBox => {
     const { min, max } = binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
     return {
@@ -473,18 +486,29 @@ function BinPreviewCanvas({
   const showColors = params.featureColors.enabled;
 
   // Responsive state for touch optimizations
-  const { isDesktop, isMobile, isTouchDevice, viewportHeight } = useResponsive();
-  const showViewCube = !hideChrome && hasRoomForViewCube(isMobile, viewportHeight);
+  const { isDesktop, isMobile, isTouchDevice } = useResponsive();
+  const [previewRef, roomForCube] = useRoomForViewCube(isMobile);
+  const showViewCube = !hideChrome && roomForCube;
   const cutPanelShown = !hideChrome && !!cut && cutView.panelOpen;
   const panelPlace = cutPanelPlace(isMobile, [showLidSlider, showFeetSlider, showRestSlider]);
 
   // Double-tap to reset view (touch only). The hook ignores multi-touch
   // gestures so pinch-to-zoom never misfires as a double-tap.
+  const isPressOnCube = useCallback(
+    (e: PointerEvent) =>
+      showViewCube &&
+      isOnViewCube({ x: e.clientX, y: e.clientY }, e.currentTarget.getBoundingClientRect()),
+    [showViewCube]
+  );
   const {
     onPointerDown: onDoubleTapPointerDown,
     onPointerUp: onDoubleTapPointerUp,
     onPointerCancel: onDoubleTapPointerCancel,
-  } = useDoubleTapReset({ onDoubleTap: showStartingView, disabled: isDesktop });
+  } = useDoubleTapReset({
+    onDoubleTap: showStartingView,
+    disabled: isDesktop,
+    ignores: isPressOnCube,
+  });
 
   // A Manifold pre-draft can land while the exact worker's WASM is still
   // loading (cold start) — show it rather than the skeleton; the overlay below
@@ -504,6 +528,7 @@ function BinPreviewCanvas({
 
   return (
     <div
+      ref={previewRef}
       className={`@container relative h-full w-full touch-manipulation ${
         toolActive ? '[&_canvas]:cursor-crosshair' : ''
       }`}
@@ -568,12 +593,8 @@ function BinPreviewCanvas({
                 projection={projection}
                 initialPosition={[100, -100, 80]}
                 target={framingTarget}
-                // The default 2000mm far plane sits INSIDE the framing
-                // distance for the largest bins (a 16x16x50 frames at
-                // ~2040mm), clipping the rear half and the target itself.
-                // 1.6x the ideal distance clears the far side of the bounding
-                // sphere (ideal ≈ 2.4x the radius at this fov).
-                far={Math.max(2000, 1.6 * framedDistance)}
+                // Past the far side of the bin from as far away as the controls let it be.
+                far={Math.max(2000, 4 * framedDistance)}
               />
               {!isPreview && <PreviewContextSync />}
               <WebGLContextLossGuard />
@@ -809,7 +830,7 @@ function BinPreviewCanvas({
                 rotateSpeed={isTouchDevice ? 1.0 : 0.8}
                 zoomSpeed={isTouchDevice ? 1.2 : 1.0}
                 minDistance={20}
-                maxDistance={800}
+                maxDistance={Math.max(800, 3 * framedDistance)}
                 maxPolarAngle={Math.PI * 0.85}
                 minPolarAngle={Math.PI * 0.05}
                 enablePan={isDesktop}

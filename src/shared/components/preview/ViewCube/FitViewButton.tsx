@@ -13,7 +13,8 @@ export function FitViewButton({ onFit, showKey }: FitViewButtonProps) {
   const t = useTranslation();
   const key = SHORTCUTS.FIT_VIEW.toUpperCase();
   return (
-    <div className="pointer-events-none absolute bottom-2 right-0 z-10 flex w-30 justify-center">
+    // In the middle under the cube, and a longer label grows to the left.
+    <div className="pointer-events-none absolute bottom-2 right-2 z-10 flex min-w-26 justify-center">
       <Button
         variant="ghost"
         size="sm"
