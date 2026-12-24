@@ -1,4 +1,4 @@
-import { THREE_COLORS } from '@/shared/hooks/useThemeEffect';
+import { THREE_COLORS } from '@/shared/hooks/useThreeColors';
 import type { UserSettings } from '@/core/store/settings.types';
 
 /**

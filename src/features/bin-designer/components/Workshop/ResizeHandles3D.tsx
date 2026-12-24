@@ -16,7 +16,7 @@ import { Button } from '@/design-system';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { findAssemblyPart } from '@/features/bin-designer/utils/assemblyTree';
 import type { AssemblyPartNode } from '@/shared/types/assembly';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { resizeHandlesFor, type ResizeHandleDef } from './resizeHandleConfig';
 import { storeToScene, type PlacedPart } from './workshopPlacement';
 import { formatCompactMm } from '@/features/bin-designer/utils/compartmentDimensions';

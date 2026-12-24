@@ -186,8 +186,11 @@ export function planPreviewDrafts(options: {
   skipBelowMs: number;
   /** Whether the previous edit's plate had an outline, which the mesh on screen then shares. */
   previousHadOutline: boolean;
+  /** Nothing is on screen for this tiling, so there is no last good mesh to leave there. */
+  isBlank: boolean;
 }): PreviewDraftPlan {
-  const { params, hasPreviewBridge, lastBrepMs, skipBelowMs, previousHadOutline } = options;
+  const { params, hasPreviewBridge, lastBrepMs, skipBelowMs, previousHadOutline, isBlank } =
+    options;
 
   // Shaped plate: the procedural mesh draws rectangles only, so it would show
   // the wrong outline, and a Manifold draft would repeat the exact build's own
@@ -195,6 +198,10 @@ export function planPreviewDrafts(options: {
   // first edit with an outline, the last good mesh is the rectangle from before
   // it, and a wrong-shape plate is worse than none.
   if (shouldSkipManifoldDraft(params)) return previousHadOutline ? 'none' : 'clear';
+
+  // The rules below trade a missing or approximate draft against the mesh it
+  // would replace. With no mesh, an approximate plate beats an empty canvas.
+  if (isBlank) return hasPreviewBridge ? 'direct-then-manifold' : 'direct';
 
   if (!canUseDirectMeshPreview(params)) {
     if (!hasPreviewBridge || (lastBrepMs !== null && lastBrepMs < skipBelowMs)) return 'none';

@@ -1,4 +1,4 @@
-import { THREE_COLORS, type ThreeColors } from '@/shared/hooks/useThemeEffect';
+import { THREE_COLORS, type ThreeColors } from '@/shared/hooks/useThreeColors';
 import { hexContrast } from '@/shared/utils/color';
 import type { PreviewBackground } from '@/shared/utils/previewBackground';
 

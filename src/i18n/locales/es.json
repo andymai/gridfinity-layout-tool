@@ -99,6 +99,7 @@
   "baseplate.bedLoads_one": "Se imprime en {count} carga de cama",
   "baseplate.bedLoads_other": "Se imprime en {count} cargas de cama",
   "baseplate.brepFinalizeFailed": "No se pudo finalizar la vista previa de alta fidelidad — el archivo exportado puede diferir ligeramente.",
+  "baseplate.previewWithoutPopOut": "Esta vista previa no muestra los orificios para expulsar imanes. La exportación sí los incluye.",
   "baseplate.computingGeometry": "Refinando...",
   "baseplate.connectorDesc.dovetail": "Junta deslizante impresa",
   "baseplate.connectorDesc.dovetailKey": "Chaveta de mariposa independiente",

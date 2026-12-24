@@ -1,6 +1,6 @@
 import { useSettingsStore } from '@/core/store';
 import { useShownAppearance } from '@/shared/hooks/appearancePreview';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { displayedThemeBackdrop } from './previewPalette';
 
 function useSwatch(background: string): string {

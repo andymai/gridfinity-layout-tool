@@ -65,7 +65,7 @@ vi.mock('@/shared/components/preview/Spinner', () => ({
   Spinner: vi.fn(() => null),
 }));
 
-vi.mock('@/shared/hooks/useThemeEffect', () => ({
+vi.mock('@/shared/hooks/useThreeColors', () => ({
   useThreeColors: () => ({
     groundBounce: '#1a1a2e',
     gradientTop: '#2a2a3e',

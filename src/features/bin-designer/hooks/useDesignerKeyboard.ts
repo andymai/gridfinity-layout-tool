@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { SHORTCUTS } from '@/core/constants';
 import { isFormControlTarget, isTextEntryTarget } from '@/shared/utils/formControlTarget';
 import type { CameraPreset } from '@/shared/utils/cameraPresets';
+import { isKeyClaimed } from '../utils/keyClaims';
 
 interface UseDesignerKeyboardOptions {
   onCameraPreset: (preset: CameraPreset) => void;
@@ -50,7 +51,7 @@ export function useDesignerKeyboard({
 }: UseDesignerKeyboardOptions): void {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isTextEntryTarget(e.target)) return;
+      if (isTextEntryTarget(e.target) || isKeyClaimed(e)) return;
       // Ctrl+Alt is AltGr on some keyboards, which types a character.
       if (e.altKey && isFormControlTarget(e.target)) return;
 

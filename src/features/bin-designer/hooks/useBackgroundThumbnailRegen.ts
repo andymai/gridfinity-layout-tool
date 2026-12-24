@@ -34,7 +34,6 @@ import { useSyncStatusStore } from '@/core/sync/status';
 import { useDesignerStore } from '../store';
 import { listDesigns, updateDesignThumbnail } from '../storage/DesignerStorage';
 import { registerDesign, loadRegistry, refreshRegistryEntries } from '../store/customBinRegistry';
-import { regenerateThumbnail } from '../utils/thumbnailRegenerator';
 import { updateThumbnailCache } from './useDesignThumbnail';
 import { readPreviewColor } from './usePreviewColor';
 import { THUMBNAIL_VERSION } from '../types';
@@ -166,6 +165,8 @@ async function runBatch(
   designs: readonly SavedDesign[],
   signal: AbortSignal
 ): Promise<BatchResult> {
+  // This hook runs at startup, and most visits have no thumbnail to draw.
+  const { regenerateThumbnail } = await import('../utils/thumbnailRegenerator');
   let regenerated = 0;
   let failed = 0;
 
@@ -286,9 +287,9 @@ export function useBackgroundThumbnailRegen(
           designs_failed: summary.failed,
           total_ms: elapsedMs,
         });
-      } catch {
-        // Swallow — failures are surfaced via the per-design `failed` counter.
-        // A hard abort just means the user left or the hook unmounted.
+      } catch (error) {
+        // An abort only means that the user left or the hook unmounted.
+        if (!controller.signal.aborted) logger.warn('Thumbnail pass stopped', { error });
       } finally {
         if (!controller.signal.aborted) finished = true;
       }
