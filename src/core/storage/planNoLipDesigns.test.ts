@@ -48,6 +48,48 @@ describe('linkNoLipDesigns', () => {
     expect(result.layout.bins.map((bin) => bin.linkedDesignId)).toEqual(['made', undefined]);
   });
 
+  it('puts the feet of each design where its bins seat in the plate', async () => {
+    const made: Parameters<DesignStorePort['saveDesign']>[0][] = [];
+    registerDesignStorePort({
+      loadDesign: vi.fn(),
+      saveDesign: async (input) => {
+        made.push(input);
+        return ok({
+          id: designId(`made-${made.length}`),
+          name: input.name,
+          updatedAt: '2026-12-24T00:00:00Z',
+        });
+      },
+      prepareBinParams: prepareBinParamsAsIs,
+      listDesignSummaries: listNoDesignSummaries,
+    });
+    const half = createTestLayout({
+      bins: [
+        createTestBin({ id: binId('on'), x: gridUnits(0), width: gridUnits(1.5) }),
+        createTestBin({ id: binId('off'), x: gridUnits(1.5), width: gridUnits(1.5) }),
+        createTestBin({ id: binId('whole'), x: gridUnits(3.5), width: gridUnits(1) }),
+        createTestBin({ id: binId('twin'), x: gridUnits(5), width: gridUnits(1.5) }),
+      ],
+    });
+    const result = await linkNoLipDesigns(
+      half,
+      half.bins.map((bin) => bin.id),
+      nameOf
+    );
+    expect(result.layout.bins.map((bin) => bin.linkedDesignId)).toEqual([
+      'made-1',
+      'made-2',
+      'made-3',
+      'made-1',
+    ]);
+    expect(made.map((design) => design.params)).toMatchObject([
+      { width: 1.5, fractionalEdgeX: 'end' },
+      { width: 1.5, fractionalEdgeX: 'start' },
+      { width: 1, base: { footLatticeX: 'half' } },
+    ]);
+    expect(new Set(made.map((design) => design.name)).size).toBe(3);
+  });
+
   it('keeps the lip on a bin that is no longer on the top layer', async () => {
     const saveDesign = vi.fn<DesignStorePort['saveDesign']>(async (input) =>
       ok({ id: designId('made'), name: input.name, updatedAt: '2026-12-24T00:00:00Z' })
