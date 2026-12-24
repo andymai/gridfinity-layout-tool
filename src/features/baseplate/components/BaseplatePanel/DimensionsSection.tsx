@@ -15,6 +15,7 @@ import { CONSTRAINTS } from '@/core/constants';
 import { DEFAULT_BASEPLATE_PARAMS, MARGIN_MIN_DETACH_MM } from '@/core/baseplateDefaults';
 import { RulerIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
+import { trackSizeEdit } from '@/shared/analytics/posthog/editorEvents';
 import { useMutations } from '@/shared/contexts/MutationsContext';
 import { SubHeader } from '@/shared/components/PanelText';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
@@ -206,6 +207,8 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
    */
   const handleDimensionCommit = useCallback(
     (targetWidthMm: number, targetDepthMm: number) => {
+      if (targetWidthMm !== outerWidthMm) trackSizeEdit('baseplate', 'width', 'in_field');
+      if (targetDepthMm !== outerDepthMm) trackSizeEdit('baseplate', 'depth', 'in_field');
       const cornerShapeState = useLayoutStore.getState().layout;
       const cornerShapeParams = cornerShapeState.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
       const outline = cornerShapeState.drawer.outline;
@@ -277,7 +280,16 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
       });
       if (takesHalfUnit) addToast(t('toast.halfBinModeAutoEnabled'), 'info');
     },
-    [addToast, gridUnitMm, gridUnitMmY, halfGridMode, setHalfGridMode, t]
+    [
+      addToast,
+      gridUnitMm,
+      gridUnitMmY,
+      halfGridMode,
+      outerWidthMm,
+      outerDepthMm,
+      setHalfGridMode,
+      t,
+    ]
   );
 
   /**
@@ -345,6 +357,7 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
         />
         <div className="grid grid-cols-2 gap-x-3 gap-y-2">
           <GridDimensionStepper
+            onEdited={(input) => trackSizeEdit('baseplate', 'width', input)}
             label={t('common.widthUnits')}
             value={effectiveWidth}
             onChange={(v) => updateParam('baseplateWidth', gridUnits(v))}
@@ -352,6 +365,7 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
             disabled={synced}
           />
           <GridDimensionStepper
+            onEdited={(input) => trackSizeEdit('baseplate', 'depth', input)}
             label={t('common.depthUnits')}
             value={effectiveDepth}
             onChange={(v) => updateParam('baseplateDepth', gridUnits(v))}

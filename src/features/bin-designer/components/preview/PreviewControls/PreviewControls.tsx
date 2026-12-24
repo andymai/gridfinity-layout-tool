@@ -30,12 +30,15 @@ import { TOOLBAR_OFF, TOOLBAR_ON } from '@/shared/components/preview/toolbarStyl
 import { usePreviewBackgroundSwatch } from '@/shared/components/preview/usePreviewBackgroundSwatch';
 import { usePreviewColorMenu } from '@/shared/components/preview/usePreviewColorMenu';
 import { SizesToggle } from './SizesToggle';
+import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import type { CameraPreset } from '@/shared/utils/cameraPresets';
 
 /** View mode for split bin preview */
 export type SplitViewMode = 'assembled' | 'exploded';
 
 /** Split view modes for toggle iteration (extracted to avoid i18n literal lint) */
+const countColorMenu = (): void => trackBinTool('color');
+
 const SPLIT_VIEW_MODES: readonly SplitViewMode[] = ['assembled', 'exploded'];
 
 interface PreviewControlsProps {
@@ -120,7 +123,7 @@ export function PreviewControls({
     open: colorPickerOpen,
     setOpen: setColorPickerOpen,
     desktopRef: desktopPickerRef,
-  } = usePreviewColorMenu(!isMobile);
+  } = usePreviewColorMenu(countColorMenu, !isMobile);
   const backgroundSwatch = usePreviewBackgroundSwatch();
   const colorButtonLabel = backgroundOnly
     ? t('previewBackground.title')

@@ -62,6 +62,7 @@ import {
   BinSplitLines,
   SplitBinMeshes,
 } from '../preview';
+import type { SplitViewMode } from '../preview/PreviewControls';
 import { GradientBackground } from '../preview/GradientBackground';
 import { FindCause } from '../FindCause';
 import { FootprintGrid } from '@/shared/components/preview/FootprintGrid';
@@ -109,6 +110,7 @@ import { PipetteIcon } from '@/design-system/Icon';
 import { IconButton } from '@/design-system';
 import { useSwapZoneWithToast } from '../../hooks/useSwapZoneWithToast';
 import { savePreviewColor, usePreviewColor } from '../../hooks/usePreviewColor';
+import { trackBinSplitView, trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import { PreviewBackgroundScope } from '@/shared/components/preview/usePreviewColors';
 
 interface PreviewCanvasProps {
@@ -272,12 +274,15 @@ function BinPreviewCanvas({
     activePreset,
     lidOffsetMm,
     setLidOffsetMm,
+    separateLid,
     feetOffsetMm,
-    setFeetOffsetMm,
+    separateFeet,
     restOffsetMm,
     setRestOffsetMm,
+    separateRest,
     setCameraPreset,
     resetView,
+    showStartingView,
     toggleWireframe,
     toggleXray,
     toggleProjection,
@@ -378,9 +383,16 @@ function BinPreviewCanvas({
 
   const measureActive = useDisplayedDesigner((s) => s.ui.measure.active);
   const setMeasureActive = useDisplayedDesigner((s) => s.setMeasureActive);
-  const toggleMeasure = useCallback(
-    () => setMeasureActive(!measureActive),
-    [measureActive, setMeasureActive]
+  const toggleMeasure = useCallback(() => {
+    trackBinTool('measure');
+    setMeasureActive(!measureActive);
+  }, [measureActive, setMeasureActive]);
+  const changeSplitView = useCallback(
+    (mode: SplitViewMode) => {
+      trackBinSplitView(splitViewMode, mode);
+      setSplitViewMode(mode);
+    },
+    [splitViewMode, setSplitViewMode]
   );
 
   const undo = useDisplayedDesigner((s) => s.undo);
@@ -421,7 +433,7 @@ function BinPreviewCanvas({
     onPointerDown: onDoubleTapPointerDown,
     onPointerUp: onDoubleTapPointerUp,
     onPointerCancel: onDoubleTapPointerCancel,
-  } = useDoubleTapReset({ onDoubleTap: resetView, disabled: isDesktop });
+  } = useDoubleTapReset({ onDoubleTap: showStartingView, disabled: isDesktop });
 
   // A Manifold pre-draft can land while the exact worker's WASM is still
   // loading (cold start) — show it rather than the skeleton; the overlay below
@@ -741,7 +753,7 @@ function BinPreviewCanvas({
           {showLidSlider && (
             <LidExplodeSlider
               value={lidOffsetMm}
-              onChange={setLidOffsetMm}
+              onChange={separateLid}
               {...(hingeStopDeg !== null
                 ? {
                     max: hingeStopDeg,
@@ -759,7 +771,7 @@ function BinPreviewCanvas({
           {showFeetSlider && (
             <FeetDetachSlider
               value={feetOffsetMm}
-              onChange={setFeetOffsetMm}
+              onChange={separateFeet}
               showsBesideLid={showLidSlider}
             />
           )}
@@ -771,7 +783,7 @@ function BinPreviewCanvas({
           {showRestSlider && (
             <LidExplodeSlider
               value={restOffsetMm}
-              onChange={setRestOffsetMm}
+              onChange={separateRest}
               slot={restSliderSlot}
               labels={{
                 open: t('binDesigner.preview.knifeRestApart'),
@@ -797,7 +809,7 @@ function BinPreviewCanvas({
               onResetView={resetView}
               needsSplit={needsSplit}
               splitViewMode={splitViewMode}
-              onSplitViewModeChange={setSplitViewMode}
+              onSplitViewModeChange={changeSplitView}
               hideColorPicker={isPreview}
               backgroundOnly={showColors}
               {...(isPreview

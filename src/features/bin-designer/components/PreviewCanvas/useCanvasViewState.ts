@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
+import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import type { CameraPreset } from '@/shared/utils/cameraPresets';
 import type { Projection } from '../preview';
 import { LID_OFFSET_DEFAULT } from '../preview';
@@ -74,20 +75,49 @@ export function useCanvasViewState({
   // spacing nobody chose.
   const [restOffsetMm, setRestOffsetMm] = useState<number>(initialView?.restOffsetMm ?? 0);
 
-  const setCameraPreset = useCallback(
+  const showPreset = useCallback(
     (preset: CameraPreset) => {
       moveToPreset(preset);
       setActivePreset(preset);
     },
     [moveToPreset]
   );
-  const resetView = useCallback(() => setCameraPreset('isometric'), [setCameraPreset]);
-  const toggleWireframe = useCallback(() => setWireframe((w) => !w), []);
-  const toggleXray = useCallback(() => setXray((x) => !x), []);
-  const toggleProjection = useCallback(
-    () => setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective')),
-    []
+  const setCameraPreset = useCallback(
+    (preset: CameraPreset) => {
+      trackBinTool('camera_preset');
+      showPreset(preset);
+    },
+    [showPreset]
   );
+  const showStartingView = useCallback(() => showPreset('isometric'), [showPreset]);
+  const resetView = useCallback(() => {
+    trackBinTool('reset');
+    showStartingView();
+  }, [showStartingView]);
+  const toggleWireframe = useCallback(() => {
+    trackBinTool('wireframe');
+    setWireframe((w) => !w);
+  }, []);
+  const toggleXray = useCallback(() => {
+    trackBinTool('xray');
+    setXray((x) => !x);
+  }, []);
+  const toggleProjection = useCallback(() => {
+    trackBinTool('projection');
+    setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
+  }, []);
+  const separateLid = useCallback((mm: number) => {
+    trackBinTool('parts_apart');
+    setLidOffsetMm(mm);
+  }, []);
+  const separateFeet = useCallback((mm: number) => {
+    trackBinTool('parts_apart');
+    setFeetOffsetMm(mm);
+  }, []);
+  const separateRest = useCallback((mm: number) => {
+    trackBinTool('parts_apart');
+    setRestOffsetMm(mm);
+  }, []);
   // Clear active preset when user manually orbits
   const handleOrbitStart = useCallback(() => setActivePreset(null), []);
 
@@ -181,12 +211,17 @@ export function useCanvasViewState({
     activePreset,
     lidOffsetMm,
     setLidOffsetMm,
+    separateLid,
     feetOffsetMm,
     setFeetOffsetMm,
+    separateFeet,
     restOffsetMm,
     setRestOffsetMm,
+    separateRest,
     setCameraPreset,
     resetView,
+    /** The same move without counting it: a double-tap can be two quick taps on a button. */
+    showStartingView,
     toggleWireframe,
     toggleXray,
     toggleProjection,

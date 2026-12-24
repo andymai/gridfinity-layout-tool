@@ -8,7 +8,10 @@ import {
   visibleCanvasView,
   type CanvasRole,
 } from './canvasViews';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { useCanvasViewState } from './useCanvasViewState';
+
+vi.mock('@/shared/analytics/posthog/editorEvents', () => ({ trackViewToolUsed: vi.fn() }));
 
 function controlsFor(camera: PerspectiveCamera | OrthographicCamera, height = 600) {
   const domElement = document.createElement('canvas');
@@ -150,5 +153,61 @@ describe('canvas view handoff', () => {
     expect(live.result.current.activePreset).toBe('top');
     act(() => live.result.current.handleOrbitStart());
     expect(live.result.current.activePreset).toBeNull();
+  });
+});
+
+describe('view tool events', () => {
+  it('names the tool that was used, and tells a reset from a view', () => {
+    const { result, unmount } = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    vi.mocked(trackViewToolUsed).mockClear();
+    act(() => {
+      result.current.resetView();
+      result.current.setCameraPreset('isometric');
+      result.current.toggleWireframe();
+      result.current.separateFeet(4);
+    });
+    expect(vi.mocked(trackViewToolUsed).mock.calls).toEqual([
+      ['designer', 'reset'],
+      ['designer', 'camera_preset'],
+      ['designer', 'wireframe'],
+      ['designer', 'parts_apart'],
+    ]);
+    unmount();
+  });
+
+  it('counts nothing when a canvas takes over the view of another', () => {
+    const live = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    const preview = renderView('preview', 200, controlsFor(new PerspectiveCamera()));
+    vi.mocked(trackViewToolUsed).mockClear();
+    act(() => copyPreviewViewToLive());
+    expect(trackViewToolUsed).not.toHaveBeenCalled();
+    preview.unmount();
+    live.unmount();
+  });
+
+  it('does not count the reset that turning on a lid or a rest makes', () => {
+    const { result, unmount } = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    vi.mocked(trackViewToolUsed).mockClear();
+    act(() => {
+      result.current.setLidOffsetMm(12);
+      result.current.setRestOffsetMm(3);
+    });
+    expect(result.current.lidOffsetMm).toBe(12);
+    expect(trackViewToolUsed).not.toHaveBeenCalled();
+    unmount();
+  });
+});
+
+describe('starting view', () => {
+  it('counts the Reset button, and not a double-tap', () => {
+    vi.mocked(trackViewToolUsed).mockClear();
+    const { result, moveToPreset } = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+
+    act(() => result.current.showStartingView());
+    expect(moveToPreset).toHaveBeenLastCalledWith('isometric');
+    expect(trackViewToolUsed).not.toHaveBeenCalled();
+
+    act(() => result.current.resetView());
+    expect(vi.mocked(trackViewToolUsed).mock.calls).toEqual([['designer', 'reset']]);
   });
 });
