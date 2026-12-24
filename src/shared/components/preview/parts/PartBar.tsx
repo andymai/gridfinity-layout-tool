@@ -5,6 +5,7 @@ import { PencilIcon, TrashIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
 import { AskAiIcon } from '../bars/AskAiIcon';
 import { viewCubeRoom } from '../ViewCube/viewCubePlace';
+import { openMenuBoxes, useOpenMenus } from './openMenus';
 import type { ScreenRect } from './placeBeside';
 import { placeBeside } from './placeBeside';
 
@@ -17,8 +18,11 @@ function topOf(view: HTMLElement): number | undefined {
 /** What stands at an edge of the view carries the attribute, and the toolbar stays clear of it. */
 function standingAt(edge: 'bottom' | 'right', view: HTMLElement): readonly ScreenRect[] {
   const { left, top } = view.getBoundingClientRect();
-  return [...view.querySelectorAll(`[data-at-${edge}]`)]
-    .map((el) => el.getBoundingClientRect())
+  const boxes = [...view.querySelectorAll(`[data-at-${edge}]`)].map((el) =>
+    el.getBoundingClientRect()
+  );
+  if (edge === 'right') boxes.push(...openMenuBoxes());
+  return boxes
     .filter((box) => box.width > 0)
     .map((box) => ({
       left: box.left - left,
@@ -86,12 +90,13 @@ export function PartBar({
   const t = useTranslation();
   const bar = useRef<HTMLDivElement>(null);
   const lastPlace = useRef<ScreenRect | null>(null);
+  const isPressed = useRef(false);
 
   const move = (place: ScreenRect): void => {
     lastPlace.current = place;
     const el = bar.current;
     const view = el?.parentElement;
-    if (!el || !view) return;
+    if (!el || !view || isPressed.current) return;
     const own = { width: el.offsetWidth, height: el.offsetHeight };
     const size = { width: view.clientWidth, height: view.clientHeight };
     const spot = placeBeside(place, own, size, {
@@ -104,15 +109,34 @@ export function PartBar({
   };
   useImperativeHandle(handle, () => ({ moveTo: move }));
   // Its size follows its buttons and the language, and its room the panel at the right.
-  useLayoutEffect(() => {
+  const moveAgain = (): void => {
     if (lastPlace.current) move(lastPlace.current);
-  });
+  };
+  useLayoutEffect(moveAgain);
+  useOpenMenus(moveAgain);
+
+  // A press closes an open menu, and a button that moves away before the release gets no click.
+  const holdStill = (): void => {
+    isPressed.current = true;
+    const letGo = (): void => {
+      window.removeEventListener('mouseup', letGo);
+      window.removeEventListener('blur', letGo);
+      setTimeout(() => {
+        isPressed.current = false;
+        moveAgain();
+      });
+    };
+    window.addEventListener('mouseup', letGo);
+    // A release in another window is not reported here.
+    window.addEventListener('blur', letGo);
+  };
 
   return (
     <div
       ref={bar}
       role="toolbar"
       hidden={away}
+      onMouseDownCapture={holdStill}
       aria-label={label}
       style={{ visibility: 'hidden' }}
       className="absolute left-0 top-0 z-30 flex w-max max-w-[calc(100%-1rem)] items-center gap-0.5 rounded-lg border border-stroke-subtle bg-surface-elevated p-1 shadow-lg"

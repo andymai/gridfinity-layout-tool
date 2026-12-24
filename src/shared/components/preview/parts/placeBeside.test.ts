@@ -60,7 +60,37 @@ it('goes left of a panel at the right, or under it where there is no room', () =
   expect(placeBeside(atSide, { ...OWN, width: 400 }, small, taken)).toBeNull();
 });
 
+it('stays clear of a second panel beside the first', () => {
+  const place = { left: 760, top: 200, right: 960, bottom: 400 };
+  const panel = { left: 752, right: 992, top: 48, bottom: 284 };
+  const menu = { left: 500, right: 740, top: 48, bottom: 250 };
+  expect(placeBeside(place, OWN, VIEW, { atRight: [panel, menu] })).toEqual({ x: 292, y: 148 });
+  const wide = { ...OWN, width: 500 };
+  expect(placeBeside(place, wide, VIEW, { atRight: [panel, menu] })).toEqual({ x: 492, y: 292 });
+});
+
 it('keeps to the bottom of a narrow view', () => {
   const place = { left: 100, top: 100, right: 300, bottom: 200 };
   expect(placeBeside(place, OWN, { width: 390, height: 330 })).toEqual({ x: 95, y: 282 });
+  const tall = { left: 206, right: 462, top: 48, bottom: 596 };
+  expect(
+    placeBeside(place, { ...OWN, width: 180 }, { width: 470, height: 600 }, { atRight: [tall] })
+  ).toEqual({ x: 18, y: 552 });
+});
+
+it('goes beside a menu and under a panel at once', () => {
+  const place = { left: 300, top: 200, right: 500, bottom: 400 };
+  const menu = { left: 200, right: 456, top: 48, bottom: 592 };
+  const panel = { left: 552, right: 792, top: 48, bottom: 284 };
+  const view = { width: 800, height: 600 };
+  expect(placeBeside(place, OWN, view, { atRight: [panel, menu] })).toEqual({ x: 464, y: 292 });
+});
+
+it('goes right of a menu that has more room there', () => {
+  const place = { left: 160, top: 200, right: 360, bottom: 300 };
+  const menu = { left: 80, right: 336, top: 48, bottom: 350 };
+  expect(placeBeside(place, OWN, { width: 600, height: 400 }, { atRight: [menu] })).toEqual({
+    x: 344,
+    y: 148,
+  });
 });

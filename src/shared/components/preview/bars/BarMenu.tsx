@@ -81,7 +81,15 @@ interface ShellProps {
  * Both shells render at the end of the page, where Tab would not find them. So
  * the keyboard moves in when they open, and back to the button when they close.
  */
-function Body({ button, onClose, children }: Omit<ShellProps, 'label'>) {
+function Body({
+  button,
+  onClose,
+  atRight = false,
+  children,
+}: Omit<ShellProps, 'label'> & {
+  /** Other controls over the view stay clear of it. */
+  readonly atRight?: boolean;
+}) {
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = body.current;
@@ -100,7 +108,7 @@ function Body({ button, onClose, children }: Omit<ShellProps, 'label'>) {
     if (relatedTarget !== button.current) onClose();
   };
   return (
-    <div ref={body} className="space-y-3" onBlur={onBlur}>
+    <div ref={body} data-at-right={atRight ? '' : undefined} className="space-y-3" onBlur={onBlur}>
       {children}
     </div>
   );
@@ -117,7 +125,7 @@ function Card({ label, button, onClose, children }: ShellProps) {
       aria-label={label}
       className="max-h-[calc(100dvh-7rem)] w-64 overflow-y-auto p-3"
     >
-      <Body button={button} onClose={onClose}>
+      <Body button={button} onClose={onClose} atRight>
         {children}
       </Body>
     </Popover>

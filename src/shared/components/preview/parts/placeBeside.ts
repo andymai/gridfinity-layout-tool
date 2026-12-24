@@ -36,32 +36,41 @@ export function placeBeside(
     );
     return Math.min(view.height, ...under.map(({ top }) => top)) - own.height - EDGE_PX;
   };
-  // Clear of the model, in the place of `ToolBar`.
-  if (view.width < NARROW_PREVIEW_PX) {
-    const centered = (view.width - own.width) / 2;
-    return { x: centered, y: lowestAt(centered) };
-  }
-  const middle = (place.left + place.right - own.width) / 2;
+  // A narrow view has it clear of the model, in the place of `ToolBar`.
+  const isNarrow = view.width < NARROW_PREVIEW_PX;
+  const middle = ((isNarrow ? view.width : place.left + place.right) - own.width) / 2;
   const x = Math.max(EDGE_PX, Math.min(middle, view.width - own.width - EDGE_PX));
   const heightAt = (left: number): number => {
     const lowest = lowestAt(left);
+    if (isNarrow) return lowest;
     const over = place.top - GAP_PX - own.height;
     if (over >= topPx) return Math.min(over, lowest);
     const under = place.bottom + GAP_PX;
     return under <= lowest ? under : Math.min(topPx, lowest);
   };
-  const y = heightAt(x);
-  const inTheWay = atRight.filter(
-    ({ left, right, top, bottom }) =>
-      left < x + own.width + EDGE_PX &&
-      right > x - EDGE_PX &&
-      top < y + own.height + EDGE_PX &&
-      bottom > y - EDGE_PX
-  );
-  if (inTheWay.length === 0) return { x, y };
-  const beside = Math.min(...inTheWay.map(({ left }) => left)) - own.width - EDGE_PX;
-  if (beside >= EDGE_PX) return { x: beside, y: heightAt(beside) };
-  const below = Math.max(...inTheWay.map(({ bottom }) => bottom)) + EDGE_PX;
-  const free = [x, EDGE_PX].find((left) => below <= lowestAt(left));
-  return free === undefined ? null : { x: free, y: below };
+  const isClear = (spot: { readonly x: number; readonly y: number }): boolean =>
+    !atRight.some(
+      ({ left, right, top, bottom }) =>
+        left < spot.x + own.width + EDGE_PX &&
+        right > spot.x - EDGE_PX &&
+        top < spot.y + own.height + EDGE_PX &&
+        bottom > spot.y - EDGE_PX
+    );
+  const leftOf = atRight
+    .map(({ left }) => left - own.width - EDGE_PX)
+    .filter((left) => left >= EDGE_PX)
+    .sort((a, b) => b - a);
+  const rightOf = atRight
+    .map(({ right }) => right + EDGE_PX)
+    .filter((left) => left + own.width + EDGE_PX <= view.width)
+    .sort((a, b) => a - b);
+  const under = atRight.map(({ bottom }) => bottom + EDGE_PX).sort((a, b) => a - b);
+  const below = [x, EDGE_PX, ...leftOf, ...rightOf]
+    .flatMap((left) => under.map((y) => ({ x: left, y })))
+    .filter((spot) => spot.y <= lowestAt(spot.x));
+  const spots = [
+    ...[x, ...leftOf, ...rightOf].map((left) => ({ x: left, y: heightAt(left) })),
+    ...below,
+  ];
+  return spots.find(isClear) ?? null;
 }
