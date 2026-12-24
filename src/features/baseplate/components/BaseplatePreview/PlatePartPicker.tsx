@@ -104,11 +104,19 @@ export function PlatePartPicker({
     [hovered, lit, selected]
   );
   const picked = useMemo(() => (selected ? [selected] : []), [selected]);
+  // The tint of a selected piece is on its part of the grid too, and two of them look darker.
+  const around = useMemo(() => {
+    const piece = parts.find(({ key, kind }) => kind === 'piece' && key === selected);
+    if (!piece || !others.includes('grid')) return bodies;
+    return bodies.filter(({ zones }) => zones.every(({ key }) => key !== piece.key));
+  }, [bodies, others, parts, selected]);
   const shared = { bodies, cut: kept, color: highlight };
   return (
     <group position={[0, 0, PLATE_LIFT_MM]}>
       {selected && <PartHighlight {...shared} parts={picked} selected onPlace={onPlace} />}
-      {others.length > 0 && <PartHighlight {...shared} parts={others} strong={!hovered} />}
+      {others.length > 0 && (
+        <PartHighlight {...shared} bodies={around} parts={others} strong={!hovered} />
+      )}
     </group>
   );
 }
