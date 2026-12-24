@@ -2,7 +2,8 @@ import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import { BufferAttribute, BufferGeometry, DoubleSide } from 'three';
 import { VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
-import type { Bound, BinPart } from '@/features/bin-designer/utils/partRegions';
+import type { Bound } from '@/features/bin-designer/utils/partGround';
+import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { partSurface, surfaceOutline } from '@/features/bin-designer/utils/partSurface';
 import type { PickableBin } from './usePickableBin';
 
@@ -54,6 +55,10 @@ export function PartHighlight({ bin, part, color, selected, cut }: PartHighlight
           transparent
           opacity={selected ? SELECTED_OPACITY : HOVER_OPACITY}
           depthWrite={false}
+          // Cut triangles do not land on quite the depth of the faces they lie on.
+          polygonOffset
+          polygonOffsetFactor={-1}
+          polygonOffsetUnits={-4}
           side={DoubleSide}
           toneMapped={false}
         />

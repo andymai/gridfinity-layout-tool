@@ -4,7 +4,7 @@ import type { Object3D } from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
-import type { Bound } from '@/features/bin-designer/utils/partRegions';
+import type { Bound } from '@/features/bin-designer/utils/partGround';
 import { CompartmentPicker } from '../CompartmentPicker';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 import { PartHighlight } from './PartHighlight';

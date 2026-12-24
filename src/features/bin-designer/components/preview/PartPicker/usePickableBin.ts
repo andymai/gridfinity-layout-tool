@@ -4,6 +4,7 @@ import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDes
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
 import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
+import { FeatureTag } from '@/shared/types/generation';
 
 export interface PickableBin {
   readonly mesh: TaggedMesh;
@@ -24,6 +25,11 @@ export function usePickableBin(): PickableBin | null {
   return useMemo(() => {
     const { vertices, indices, faceGroups } = built.mesh ?? {};
     if (!vertices || !indices) return null;
-    return { mesh: { vertices, indices, faceGroups }, parts: binParts(built.params) };
+    // A fast draft marks every face as unknown, which says no more than no tags.
+    const tagged = faceGroups?.some(({ tag }) => tag !== FeatureTag.UNKNOWN) === true;
+    return {
+      mesh: { vertices, indices, faceGroups: tagged ? faceGroups : null },
+      parts: binParts(built.params),
+    };
   }, [built]);
 }

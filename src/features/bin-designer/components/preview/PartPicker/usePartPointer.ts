@@ -63,11 +63,14 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
     const el = gl.domElement;
     const down = press.current;
 
+    const onCube = (x: number, y: number): boolean =>
+      viewCube && isOnViewCube({ x, y }, el.getBoundingClientRect());
+
     const partUnder = (x: number, y: number): BinPart | null => {
       const model = modelRef.current;
       if (!model || !bin) return null;
+      if (onCube(x, y)) return null;
       const rect = el.getBoundingClientRect();
-      if (viewCube && isOnViewCube({ x, y }, rect)) return null;
       const ndc = new Vector2(
         ((x - rect.left) / rect.width) * 2 - 1,
         -((y - rect.top) / rect.height) * 2 + 1
@@ -97,7 +100,7 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
         return;
       }
       // Shift and drag measures, and the other buttons move the view.
-      if (e.button !== 0 || e.shiftKey) return;
+      if (e.button !== 0 || e.shiftKey || onCube(e.clientX, e.clientY)) return;
       Object.assign(down, { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false });
     };
 

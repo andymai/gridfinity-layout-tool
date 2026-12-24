@@ -1,6 +1,7 @@
 import type { CompartmentConfig } from '@/shared/types/bin';
 import { getCompartmentReadingOrder } from '@/shared/utils/compartmentGrid';
-import type { BinPart, BinSide } from './partRegions';
+import type { BinSide } from './partGround';
+import type { BinPart } from './partRegions';
 
 type Plain = Exclude<BinPart['kind'], 'wall' | 'compartment'>;
 
