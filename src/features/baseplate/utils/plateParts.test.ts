@@ -217,15 +217,15 @@ describe('platePicker', () => {
 
 describe('plateShape', () => {
   it('has the surface and the edges of a part, up to where the next one begins', () => {
-    const left = plateShape([plate], 'padding:left');
+    const left = plateShape([plate], ['padding:left']);
     expect(boxOf(left.surface)).toEqual([-52, -42, -21, 21]);
     expect(boxOf(left.edges)).toEqual([-52, -42, -21, 21]);
-    expect(boxOf(plateShape([plate], 'padding:front').surface)).toEqual([-52, 42, -29, -21]);
-    expect(boxOf(plateShape([plate], 'grid').surface)).toEqual([-42, 42, -21, 21]);
+    expect(boxOf(plateShape([plate], ['padding:front']).surface)).toEqual([-52, 42, -29, -21]);
+    expect(boxOf(plateShape([plate], ['grid']).surface)).toEqual([-42, 42, -21, 21]);
   });
 
   it('stops at a cut', () => {
-    expect(boxOf(plateShape([plate], 'grid', [1, 0, 0, 0]).surface)).toEqual([0, 42, -21, 21]);
+    expect(boxOf(plateShape([plate], ['grid'], [1, 0, 0, 0]).surface)).toEqual([0, 42, -21, 21]);
   });
 
   it('follows a piece to where it is, turned or not', () => {
@@ -238,14 +238,28 @@ describe('plateShape', () => {
       padded: ['right'],
     } satisfies BodyCells;
     const turned = cellsBody(mesh, { x: 100, y: 5, turned: true }, { ...cells, y: 5 });
-    expect(boxOf(plateShape([turned], 'piece:B1').surface)).toEqual([79, 131, -16, 26]);
-    expect(boxOf(plateShape([turned], 'padding:right').surface)).toEqual([121, 131, -16, 26]);
+    expect(boxOf(plateShape([turned], ['piece:B1']).surface)).toEqual([79, 131, -16, 26]);
+    expect(boxOf(plateShape([turned], ['padding:right']).surface)).toEqual([121, 131, -16, 26]);
     expect(platePicker([turned], PADDED)(down(125, 0), null)).toBe('padding:right');
+  });
+
+  it('takes several parts at once, and all cells of a split plate for its grid', () => {
+    const both = plateShape([plate], ['padding:front', 'padding:left']);
+    expect(boxOf(both.surface)).toEqual([-52, 42, -29, 21]);
+    const piece = (label: string, x: number, padded: BodyCells['padded']) =>
+      cellsBody(
+        slab(-31, -21, 31, 21),
+        { x, y: 0 },
+        { ...CELLS, key: `piece:${label}`, x, widthMm: 42, padded }
+      );
+    const split = [piece('A1', -21, ['left']), piece('B1', 21, ['right'])];
+    expect(boxOf(plateShape(split, ['grid']).surface)).toEqual([-42, 42, -21, 21]);
+    expect(plateShape(split, ['padding:back']).surface).toHaveLength(0);
   });
 
   it('takes the padding of a side from every body along it', () => {
     const rail = (y: number) => railBody(slab(-5, -10, 5, 10), { x: -60, y }, 'left');
-    expect(boxOf(plateShape([rail(-20), rail(20)], 'padding:left').surface)).toEqual([
+    expect(boxOf(plateShape([rail(-20), rail(20)], ['padding:left']).surface)).toEqual([
       -65, -55, -30, 30,
     ]);
   });

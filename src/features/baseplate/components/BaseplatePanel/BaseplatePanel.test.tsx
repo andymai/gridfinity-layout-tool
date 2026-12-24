@@ -56,6 +56,7 @@ vi.mock('@/core/store', () => ({
       settings: { baseplateFilamentColor: '#d4d8dc' },
       updateSetting: mockUpdateSetting,
     }),
+  useLabsStore: () => false,
   useLayoutStore: (selector: (state: typeof mockLayoutState) => unknown) =>
     typeof selector === 'function' ? selector(mockLayoutState) : mockLayoutState,
 }));
@@ -132,6 +133,7 @@ vi.mock('../../store/baseplatePageStore', () => ({
       setSplitViewMode: mockSetSplitViewMode,
       setHoveredPieceLabel: mockSetHoveredPieceLabel,
       setSelectedPieceLabel: mockSetSelectedPieceLabel,
+      setLitParts: vi.fn(),
     };
     return selector(state);
   },

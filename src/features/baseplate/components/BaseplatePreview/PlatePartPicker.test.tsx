@@ -5,6 +5,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { StoredBaseplateParams } from '@/core/types';
 import { mm } from '@/core/types';
 import type * as Dispatcher from '@/shared/help/helpJumpDispatcher';
+import type * as Parts from '@/shared/components/preview/parts/PartTint';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
 import { resetAllStores } from '@/test/testUtils';
 import type { PieceMeshEntry } from '../../store/baseplatePageStore';
@@ -30,6 +31,18 @@ vi.mock('@/shared/help/helpJumpDispatcher', async (original) => ({
   ...(await original<typeof Dispatcher>()),
   jumpToHelpTarget: jump,
 }));
+
+type Tint = typeof Parts.PartTint;
+const tinted = vi.hoisted(() => vi.fn<(props: Parameters<Tint>[0]) => void>());
+vi.mock('@/shared/components/preview/parts/PartTint', async (original) => {
+  const { PartTint } = await original<typeof Parts>();
+  return {
+    PartTint: (props: Parameters<Tint>[0]) => {
+      tinted(props);
+      return PartTint(props);
+    },
+  };
+});
 
 const plate = (width: number, stored: Partial<StoredBaseplateParams> = {}) =>
   buildFullParams({ ...DEFAULT_BASEPLATE_PARAMS, ...stored }, width, 2, 42, 'end', 'end');
@@ -122,6 +135,24 @@ describe('a plate in one piece', () => {
     expect(picked()[0]).toBe('grid');
   });
 
+  it('shows the parts of a setting as strong as a selected one, but under the pointer only faintly', () => {
+    const { container } = show();
+    const tint = (): number[] =>
+      [...container.querySelectorAll('meshbasicmaterial')].map((el) =>
+        Number(el.getAttribute('opacity'))
+      );
+    expect(tint()).toEqual([]);
+    act(() => store().setLitParts(['padding:left', 'padding:right']));
+    const [strong] = tint();
+    pointer('pointermove', over(10, 10));
+    const [faint] = tint();
+    expect(strong).toBeGreaterThan(faint);
+    pointer('pointerout', over(10, 10));
+    click(-94, 0);
+    pointer('pointerout', over(-94, 0));
+    expect(tint()).toEqual([strong]);
+  });
+
   it('hovers nothing once it is gone', () => {
     const { unmount } = show();
     pointer('pointermove', over(10, 10));
@@ -161,6 +192,21 @@ describe('a split plate', () => {
     click(-94, 0);
     expect(picked()[1]).toBe('padding:left');
     expect(store().selectedPieceLabel).toBeNull();
+  });
+
+  it('does not tint a selected piece again with the grid that it is a piece of', () => {
+    setPieces('assembled');
+    show();
+    const westernmost = (): number => {
+      const { surface = [] } = tinted.mock.lastCall?.[0] ?? {};
+      return Math.min(...surface.filter((_, i) => i % 3 === 0));
+    };
+    act(() => store().setLitParts(['grid']));
+    expect(westernmost()).toBeCloseTo(-84);
+    act(() => store().setSelectedPart('piece:A1'));
+    expect(westernmost()).toBeCloseTo(0);
+    act(() => store().setLitParts(['padding:left']));
+    expect(westernmost()).toBeCloseTo(-104);
   });
 
   it('follows the pieces apart', () => {

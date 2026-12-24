@@ -276,20 +276,31 @@ export interface PartShape {
   readonly edges: Float32Array;
 }
 
+/** Of a plate in pieces, the grid is all cells of all pieces. */
+const shapeOn = ({ zones }: PlateBody, part: PlatePartKey): readonly Piece[] =>
+  zones.flatMap(({ key, shape, bounds }) => {
+    if (key === part) return [shape];
+    return part === 'grid' && isPiece(key) ? [bounds] : [];
+  });
+
 export function plateShape(
   bodies: readonly PlateBody[],
-  key: PlatePartKey,
+  parts: readonly PlatePartKey[],
   cut: Bound | null = null
 ): PartShape {
   const surface: number[] = [];
   const edges: number[] = [];
-  for (const { mesh, at, zones } of bodies) {
-    const zone = zones.find((z) => z.key === key);
-    if (!zone) continue;
-    const bounds = [...zone.shape, ...(cut ? [cut] : [])].map((bound) => inFrame(bound, at));
+  for (const body of bodies) {
+    const { mesh, at } = body;
+    const shapes = parts
+      .flatMap((part) => shapeOn(body, part))
+      .map((shape) => [...shape, ...(cut ? [cut] : [])].map((bound) => inFrame(bound, at)));
+    if (shapes.length === 0) continue;
     const starts = [surface.length, edges.length] as const;
-    clipInto(surface, mesh, [bounds]);
-    if (mesh.edgeVertices) clipLinesInto(edges, mesh.edgeVertices, bounds);
+    clipInto(surface, mesh, shapes);
+    for (const shape of shapes) {
+      if (mesh.edgeVertices) clipLinesInto(edges, mesh.edgeVertices, shape);
+    }
     const sign = at.turned ? -1 : 1;
     [surface, edges].forEach((points, which) => {
       for (let i = starts[which]; i < points.length; i += 3) {

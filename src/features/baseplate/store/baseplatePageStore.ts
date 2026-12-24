@@ -119,6 +119,8 @@ interface BaseplatePageState {
   /** The part under the pointer or selected, where that is not a piece. Use `hoveredPart` and `selectedPart`. */
   hoveredZone: PlateZoneKey | null;
   selectedZone: PlateZoneKey | null;
+  /** The parts of the settings that the mouse rests on in the panel. */
+  litParts: readonly PlatePartKey[];
 
   /** Whether the export dialog is open */
   exportDialogOpen: boolean;
@@ -171,6 +173,7 @@ interface BaseplatePageState {
   setSelectedPieceLabel: (label: string | null) => void;
   setHoveredPart: (key: PlatePartKey | null) => void;
   setSelectedPart: (key: PlatePartKey | null) => void;
+  setLitParts: (keys: readonly PlatePartKey[]) => void;
   setExportDialogOpen: (open: boolean) => void;
   setExportFileNameConfig: (config: ExportFileNameConfig) => void;
   setSplitExport: (split: boolean) => void;
@@ -246,6 +249,7 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     selectedPieceLabel: null,
     hoveredZone: null,
     selectedZone: null,
+    litParts: [],
     exportDialogOpen: false,
     exportFileNameConfig: { style: 'descriptive', customName: '', format: 'stl' },
     splitExport: true,
@@ -355,6 +359,8 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
         state.selectedZone = null;
       });
     },
+
+    setLitParts: (keys) => set({ litParts: keys }),
 
     setHoveredPart: (key) => {
       const { label, zone } = pieceOrZone(key);

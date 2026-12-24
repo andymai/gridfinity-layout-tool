@@ -8,7 +8,7 @@ import { computeAnchoredPaddings } from '@/shared/utils/computeAnchoredPaddings'
 import { HelpTargetMarker } from '@/shared/help/HelpTargetMarker';
 import type { PlateSide } from '../../utils/plateParts';
 import { PADDING } from '../../utils/plateParts';
-import { paddingControl } from './plateControls';
+import { PLATE_CONTROL, paddingControl } from './plateControls';
 
 const LABELS: Readonly<Record<PlateSide, string>> = {
   left: 'baseplate.paddingLeft',
@@ -81,7 +81,7 @@ export function PaddingSchematic({
   );
 
   return (
-    <div className="space-y-1">
+    <HelpTargetMarker id={PLATE_CONTROL.padding} className="space-y-1">
       <div className="flex justify-center">{stepper('back', 'horizontal')}</div>
 
       <div className="flex items-stretch gap-1.5">
@@ -104,6 +104,6 @@ export function PaddingSchematic({
       </div>
 
       <div className="flex justify-center">{stepper('front', 'horizontal')}</div>
-    </div>
+    </HelpTargetMarker>
   );
 }
