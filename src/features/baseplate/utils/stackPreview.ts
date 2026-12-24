@@ -58,6 +58,8 @@ export interface StackPreviewTower {
 export interface StackPreviewTowerLayout {
   readonly centerX: number;
   readonly centerY: number;
+  readonly widthMm: number;
+  readonly depthMm: number;
   readonly heightMm: number;
 }
 
@@ -145,7 +147,13 @@ export function buildStackPreviewMeshes(
     const n = Math.max(1, Math.floor(m.tower.copies));
     const towerHeight = (n - 1) * stride + m.plateHeight;
     maxHeight = Math.max(maxHeight, towerHeight);
-    towerLayouts.push({ centerX, centerY, heightMm: towerHeight });
+    towerLayouts.push({
+      centerX,
+      centerY,
+      widthMm: m.width,
+      depthMm: m.depth,
+      heightMm: towerHeight,
+    });
   });
 
   return {

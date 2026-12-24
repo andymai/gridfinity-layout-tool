@@ -6,28 +6,15 @@
 import { useEffect } from 'react';
 import { SHORTCUTS } from '@/core/constants';
 import { isFormControlTarget, isTextEntryTarget } from '@/shared/utils/formControlTarget';
-import type { CameraPreset } from '@/shared/utils/cameraPresets';
+import type { PreviewKeyActions } from '@/shared/components/preview/previewKeys';
+import { runPreviewKey } from '@/shared/components/preview/previewKeys';
 import { isKeyClaimed } from '../utils/keyClaims';
 
-interface UseDesignerKeyboardOptions {
-  onCameraPreset: (preset: CameraPreset) => void;
-  onResetView: () => void;
-  onToggleWireframe: () => void;
-  onToggleXray: () => void;
-  /** Absent on a canvas with no cut view. */
-  onToggleCut?: () => void;
-  onToggleProjection: () => void;
+interface UseDesignerKeyboardOptions extends PreviewKeyActions {
   onUndo: () => void;
   onRedo: () => void;
   onToolSwitch?: () => void;
 }
-
-const PRESET_KEYS: Record<string, CameraPreset> = {
-  '1': 'front',
-  '2': 'side',
-  '3': 'top',
-  '4': 'isometric',
-};
 
 /**
  * Register global keyboard shortcuts for designer controls.
@@ -84,46 +71,14 @@ export function useDesignerKeyboard({
         return;
       }
 
-      if (e.key in PRESET_KEYS) {
-        e.preventDefault();
-        onCameraPreset(PRESET_KEYS[e.key]);
-        return;
-      }
-
-      if (e.key === 'r' || e.key === 'R') {
-        e.preventDefault();
-        onResetView();
-        return;
-      }
-
-      if (e.key === 'w' || e.key === 'W') {
-        e.preventDefault();
-        onToggleWireframe();
-        return;
-      }
-
-      if (e.key === SHORTCUTS.TOGGLE_XRAY || e.key === SHORTCUTS.TOGGLE_XRAY.toUpperCase()) {
-        e.preventDefault();
-        onToggleXray();
-        return;
-      }
-
-      if (
-        onToggleCut &&
-        (e.key === SHORTCUTS.TOGGLE_CUT || e.key === SHORTCUTS.TOGGLE_CUT.toUpperCase())
-      ) {
-        e.preventDefault();
-        onToggleCut();
-        return;
-      }
-
-      if (
-        e.key === SHORTCUTS.TOGGLE_PROJECTION ||
-        e.key === SHORTCUTS.TOGGLE_PROJECTION.toUpperCase()
-      ) {
-        e.preventDefault();
-        onToggleProjection();
-      }
+      runPreviewKey(e, {
+        onCameraPreset,
+        onResetView,
+        onToggleWireframe,
+        onToggleXray,
+        onToggleCut,
+        onToggleProjection,
+      });
     };
 
     window.addEventListener('keydown', handleKeyDown);

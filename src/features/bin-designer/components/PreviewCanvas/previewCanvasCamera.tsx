@@ -13,8 +13,8 @@ import { Vector3, Spherical, OrthographicCamera } from 'three';
 import type { Camera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { distanceToOrthoZoom, orthoZoomToDistance } from '@/shared/utils/cameraProjection';
-import { CAMERA_PRESETS, sphereFramingDistance } from '@/shared/utils/cameraPresets';
-import type { CameraPreset } from '@/shared/utils/cameraPresets';
+import { CAMERA_PRESETS, sphereFramingDistance, viewDirection } from '@/shared/utils/cameraPresets';
+import type { CameraView } from '@/shared/utils/cameraPresets';
 import { easeOutCubic } from '@/shared/utils/easing';
 import type { Projection } from '../preview';
 import type { CameraPose } from './canvasViews';
@@ -342,7 +342,7 @@ export function usePresetTransition(
   const animFrameRef = useRef<number | null>(null);
 
   const setCameraPreset = useCallback(
-    (preset: CameraPreset) => {
+    (view: CameraView) => {
       const controls = controlsRef.current;
       if (!controls) return;
 
@@ -352,8 +352,7 @@ export function usePresetTransition(
       const binCenter = framingCenter(box);
       const idealDistance = framingDistance(box, CAMERA_FOV);
 
-      // Calculate target position from preset direction
-      const direction = new Vector3(...CAMERA_PRESETS[preset]).normalize();
+      const direction = new Vector3(...viewDirection(view)).normalize();
       const targetPosition = direction.multiplyScalar(idealDistance).add(binCenter);
 
       const startPosition = camera.position.clone();

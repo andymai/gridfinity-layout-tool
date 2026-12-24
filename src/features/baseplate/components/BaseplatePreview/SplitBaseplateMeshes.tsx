@@ -40,6 +40,7 @@ interface PieceMeshProps {
   readonly selectedPieceLabel: string | null;
   readonly isPreview: boolean;
   readonly xray: boolean;
+  readonly wireframe: boolean;
 }
 
 /** Renders a single piece mesh with position offset, color, and interaction. */
@@ -54,6 +55,7 @@ function PieceMesh({
   selectedPieceLabel,
   isPreview,
   xray,
+  wireframe,
 }: PieceMeshProps) {
   const { invalidate } = useThree();
   const colors = usePreviewColors();
@@ -163,12 +165,13 @@ function PieceMesh({
             emissive={displayColor}
             emissiveIntensity={emissiveIntensity}
             flatShading={!hasPrecomputedNormals}
+            wireframe={wireframe}
             transparent={isDimmed || xray}
             opacity={xray ? (isDimmed ? 0.55 * XRAY_OPACITY : XRAY_OPACITY) : isDimmed ? 0.55 : 1}
             depthWrite={!xray}
           />
         </mesh>
-        {edgesGeometry && (
+        {!wireframe && edgesGeometry && (
           <lineSegments geometry={edgesGeometry} renderOrder={1}>
             <lineBasicMaterial {...EDGE_MATERIAL_PROPS} />
           </lineSegments>
@@ -201,6 +204,7 @@ interface SplitBaseplateMeshesProps {
   readonly gridUnitMmY: number;
   readonly isPreview?: boolean;
   readonly xray?: boolean;
+  readonly wireframe?: boolean;
 }
 
 /**
@@ -213,6 +217,7 @@ export function SplitBaseplateMeshes({
   gridUnitMmY,
   isPreview = false,
   xray = false,
+  wireframe = false,
 }: SplitBaseplateMeshesProps) {
   const { pieceMeshes, splitViewMode, hoveredPieceLabel, selectedPieceLabel } =
     useBaseplatePageStore(
@@ -242,6 +247,7 @@ export function SplitBaseplateMeshes({
           selectedPieceLabel={selectedPieceLabel}
           isPreview={isPreview}
           xray={xray}
+          wireframe={wireframe}
         />
       ))}
     </>

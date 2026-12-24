@@ -17,6 +17,8 @@ sources:
   - src/features/bin-designer/components/PreviewCanvas/MeasureOverlay.tsx
   - src/features/bin-designer/components/preview/MeasureTool/MeasureTool.tsx
   - src/shared/components/preview/cutView/
+  - src/shared/components/preview/previewKeys.ts
+  - src/features/baseplate/components/BaseplatePreview/useBaseplateViewState.ts
   - src/features/bin-designer/utils/measure3d.ts
   - src/features/bin-designer/store/slices/uiSlice.ts
   - src/features/bin-designer/hooks/useZoneColoredMesh.ts
@@ -74,7 +76,7 @@ When you open a saved design again, the preview shows the exact model from your 
 
 The bin designer and the baseplate generator have a toolbar at the top of the 3D preview. Use it to turn the camera, to look inside the model and to measure it.
 
-| Tool                                                                                                                            | What it does                                                                                                                                                                                                           | Key in the bin designer      |
+| Tool                                                                                                                            | What it does                                                                                                                                                                                                           | Key                          |
 | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | <Ui k="workshop.view.front" />, <Ui k="workshop.view.side" />, <Ui k="workshop.view.top" />, <Ui k="workshop.view.isometric" /> | Turns the camera to the front, the side or the top of the model, or to a corner view from above.                                                                                                                       | <kbd>1</kbd> to <kbd>4</kbd> |
 | <Ui k="common.reset" />                                                                                                         | Turns the camera back to the <Ui k="workshop.view.isometric" /> view. On a phone or tablet, tap the preview two times.                                                                                                 | <kbd>R</kbd>                 |
@@ -88,7 +90,7 @@ The bin designer and the baseplate generator have a toolbar at the top of the 3D
 
 On a narrow preview, the toolbar shows icons only. Put the pointer on an icon to see its name and its key.
 
-The baseplate generator has the same toolbar without <Ui k="binDesigner.wire" />, <Ui k="previewCut.title" /> and <Ui k="binDesigner.measure.short" />. There, <Ui k="common.reset" /> turns the camera to the <Ui k="baseplate.topView" /> view. Only two keys work: <kbd>X</kbd> for <Ui k="baseplate.xray" />, and <kbd>P</kbd> for perspective or orthographic.
+The baseplate generator has the same toolbar and keys, without <Ui k="binDesigner.measure.short" />. There, <Ui k="common.reset" /> turns the camera to the <Ui k="baseplate.topView" /> view, and two taps on the preview do not reset it.
 
 ### Change the background
 
@@ -100,7 +102,9 @@ The bin designer and the baseplate generator use the same background. You can al
 
 ### Cut the model open
 
-<Ui k="previewCut.title" /> cuts the model in the bin designer with a flat plane and hides the half in front of it. Material that the plane cuts shows with stripes, so you can see how thick the walls and the floor are, how deep the magnet holes go and how a lid sits. Thin lines show the outline of the hidden half.
+<Ui k="previewCut.title" /> cuts a bin or a baseplate with a flat plane and hides the half in front of it. Material that the plane cuts shows with stripes, so you can see how thick the walls and the floor are, how deep the magnet holes go and how a lid sits. Thin lines show the outline of the hidden half.
+
+The camera turns to the cut if it can't see it. On a baseplate, it also moves closer, because a plate is wide and thin.
 
 1. Click <Ui k="previewCut.title" /> in the toolbar, or press <kbd>S</kbd>.
 2. Choose the side to cut from: <Ui k="workshop.view.front" />, <Ui k="workshop.view.side" /> or <Ui k="workshop.view.top" />.

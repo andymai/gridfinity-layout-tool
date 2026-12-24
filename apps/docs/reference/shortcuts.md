@@ -235,10 +235,14 @@ These keys work in a build that you start with <Ui k="binDesigner.newWorkshop" /
 
 ## Baseplate generator
 
-| Windows and Linux | macOS | Action                                      |
-| ----------------- | ----- | ------------------------------------------- |
-| <kbd>X</kbd>      | Same  | Turn the X-ray view on or off               |
-| <kbd>P</kbd>      | Same  | Change between perspective and orthographic |
+| Windows and Linux            | macOS | Action                                                    |
+| ---------------------------- | ----- | --------------------------------------------------------- |
+| <kbd>1</kbd> to <kbd>4</kbd> | Same  | Turn the camera to the front, side, top or isometric view |
+| <kbd>R</kbd>                 | Same  | Show the whole plate from the top, and turn Cut view off  |
+| <kbd>W</kbd>                 | Same  | Show the plate as a mesh of triangles                     |
+| <kbd>X</kbd>                 | Same  | Turn the X-ray view on or off                             |
+| <kbd>S</kbd>                 | Same  | Turn Cut view on or off                                   |
+| <kbd>P</kbd>                 | Same  | Change between perspective and orthographic               |
 
 ## Next steps
 

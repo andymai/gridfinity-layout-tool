@@ -1,0 +1,106 @@
+import { useCallback, useState } from 'react';
+import type { RefObject } from 'react';
+import { OrthographicCamera } from 'three';
+import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
+import type { Projection } from '@/shared/components/preview/CameraRig';
+import type { CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
+import { viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
+import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
+import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
+import type { CameraPreset } from '@/shared/utils/cameraPresets';
+import { sphereFramingDistance } from '@/shared/utils/cameraPresets';
+import { orthoZoomToDistance } from '@/shared/utils/cameraProjection';
+import type { PlateCut } from '../../utils/plateCut';
+import { cutFocus } from '../../utils/plateCut';
+import { CAMERA_FOV } from './cameraUtils';
+import type { MoveCamera } from './useBaseplatePresetTransition';
+
+/** A camera this much further away than the close-up still shows the cut well. */
+const NEAR_ENOUGH = 1.25;
+
+const countCut = (): void => trackViewToolUsed('baseplate', 'cut');
+
+function viewDistance(controls: OrbitControlsType): number {
+  const { object: camera, domElement } = controls;
+  return camera instanceof OrthographicCamera && domElement?.clientHeight
+    ? orthoZoomToDistance(camera.zoom, CAMERA_FOV, domElement.clientHeight)
+    : camera.position.distanceTo(controls.target);
+}
+
+/** The preview's view: projection, wireframe, X-ray, cut and camera view. */
+export function useBaseplateViewState({
+  controlsRef,
+  moveCamera,
+  plateCut,
+  cellMm,
+}: {
+  readonly controlsRef: RefObject<OrbitControlsType | null>;
+  readonly moveCamera: MoveCamera;
+  readonly plateCut: PlateCut;
+  readonly cellMm: number;
+}) {
+  const [activePreset, setActivePreset] = useState<CameraPreset | null>(null);
+  const [projection, setProjection] = useState<Projection>('perspective');
+  const [xray, setXray] = useState(false);
+  const [wireframe, setWireframe] = useState(false);
+
+  // A plate is thin and wide: framed whole, the face of a cut is a line. So the
+  // camera also comes close, unless it is there already.
+  const showCut = useCallback(
+    (placement: CutPlacement) => {
+      const controls = controlsRef.current;
+      if (!controls) return;
+      const { x, y, z } = controls.object.position.clone().sub(controls.target);
+      const view = viewOfCut(placement, [x, y, z]);
+      const distance = sphereFramingDistance(cellMm, CAMERA_FOV);
+      if (!view && viewDistance(controls) <= distance * NEAR_ENOUGH) return;
+      moveCamera(view ?? [x, y, z], { center: cutFocus(placement, plateCut), distance });
+      if (view) setActivePreset(typeof view === 'string' ? view : null);
+    },
+    [cellMm, controlsRef, moveCamera, plateCut]
+  );
+  const { setCutView, ...cut } = useCutViewState({ onUse: countCut, onNewFace: showCut });
+
+  const setCameraPreset = useCallback(
+    (preset: CameraPreset) => {
+      trackViewToolUsed('baseplate', 'camera_preset');
+      setActivePreset(preset);
+      moveCamera(preset);
+    },
+    [moveCamera]
+  );
+  const resetView = useCallback(() => {
+    trackViewToolUsed('baseplate', 'reset');
+    setActivePreset('top');
+    moveCamera('top');
+    setCutView(NO_CUT);
+  }, [moveCamera, setCutView]);
+  const toggleProjection = useCallback(() => {
+    trackViewToolUsed('baseplate', 'projection');
+    setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
+  }, []);
+  const toggleXray = useCallback(() => {
+    trackViewToolUsed('baseplate', 'xray');
+    setXray((on) => !on);
+  }, []);
+  const toggleWireframe = useCallback(() => {
+    trackViewToolUsed('baseplate', 'wireframe');
+    setWireframe((on) => !on);
+  }, []);
+  const handleOrbitStart = useCallback(() => setActivePreset(null), []);
+
+  return {
+    activePreset,
+    projection,
+    xray,
+    wireframe,
+    ...cut,
+    setCameraPreset,
+    resetView,
+    toggleProjection,
+    toggleXray,
+    toggleWireframe,
+    handleOrbitStart,
+  };
+}

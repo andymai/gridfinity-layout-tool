@@ -16,12 +16,14 @@ function MarginRailMesh({
   color,
   exploded,
   xray,
+  wireframe,
   stackField,
 }: {
   entry: MarginMeshEntry;
   color: string;
   exploded: boolean;
   xray: boolean;
+  wireframe: boolean;
   stackField?: StackFieldSize | null;
 }) {
   const { invalidate } = useThree();
@@ -48,12 +50,13 @@ function MarginRailMesh({
           color={color}
           emissive={color}
           flatShading={!hasPrecomputedNormals}
+          wireframe={wireframe}
           transparent={xray}
           opacity={xray ? XRAY_OPACITY : 1}
           depthWrite={!xray}
         />
       </mesh>
-      {edgesGeometry && (
+      {!wireframe && edgesGeometry && (
         <lineSegments geometry={edgesGeometry} renderOrder={1}>
           <lineBasicMaterial {...EDGE_MATERIAL_PROPS} />
         </lineSegments>
@@ -72,10 +75,12 @@ function MarginRailMesh({
 export function MarginMeshes({
   color,
   xray = false,
+  wireframe = false,
   stackField,
 }: {
   color: string;
   xray?: boolean;
+  wireframe?: boolean;
   stackField?: StackFieldSize | null;
 }) {
   const { marginMeshes, splitViewMode } = useBaseplatePageStore(
@@ -94,6 +99,7 @@ export function MarginMeshes({
           color={color}
           exploded={exploded}
           xray={xray}
+          wireframe={wireframe}
           stackField={stackField}
         />
       ))}

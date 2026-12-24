@@ -7,6 +7,7 @@ import type { RefObject } from 'react';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
 import {
+  CAMERA_FOV,
   calculateIdealDistance,
   calculateStackIdealDistance,
   calculateMaxOrbitDistance,
@@ -66,7 +67,6 @@ export function CameraController({
     invalidateRef.current = invalidate;
   }, [invalidate, invalidateRef]);
 
-  const fov = 45;
   const aspect = size.width > 0 && size.height > 0 ? size.width / size.height : 1;
 
   const stackActive = stackEnabled && stackBounds !== null && stackBounds.heightMm > 0;
@@ -78,7 +78,7 @@ export function CameraController({
         stackBounds.widthMm,
         stackBounds.depthMm,
         stackBounds.heightMm,
-        fov
+        CAMERA_FOV
       );
     }
     return calculateIdealDistance(
@@ -89,7 +89,7 @@ export function CameraController({
       paddingRight,
       paddingFront,
       paddingBack,
-      fov,
+      CAMERA_FOV,
       aspect,
       gridUnitMmY
     );
@@ -147,7 +147,7 @@ export function CameraController({
       activeCamera.up.set(0, 0, 1);
       activeCamera.lookAt(binCenter);
       if (activeCamera instanceof OrthographicCamera && size.height > 0) {
-        setOrthoZoom(activeCamera, distanceToOrthoZoom(idealDistance, fov, size.height));
+        setOrthoZoom(activeCamera, distanceToOrthoZoom(idealDistance, CAMERA_FOV, size.height));
       }
       if (controlsRef.current) {
         controlsRef.current.target.copy(binCenter);
@@ -165,7 +165,7 @@ export function CameraController({
       if (camera instanceof OrthographicCamera && size.height > 0) {
         zoomAnimRef.current = {
           startZoom: camera.zoom,
-          targetZoom: distanceToOrthoZoom(idealDistance, fov, size.height),
+          targetZoom: distanceToOrthoZoom(idealDistance, CAMERA_FOV, size.height),
           startTime: performance.now(),
           duration: 300,
         };
@@ -184,7 +184,7 @@ export function CameraController({
     }
 
     prevDistanceRef.current = idealDistance;
-  }, [idealDistance, binCenter, camera, controlsRef, fov, size.height, get]);
+  }, [idealDistance, binCenter, camera, controlsRef, size.height, get]);
 
   useEffect(() => {
     if (controlsRef.current && initializedRef.current) {

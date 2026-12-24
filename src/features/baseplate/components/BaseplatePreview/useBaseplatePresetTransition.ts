@@ -1,125 +1,97 @@
 import { useRef, useEffect, useCallback } from 'react';
+import type { RefObject } from 'react';
+import type { OrthographicCamera } from 'three';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
-import type { RefObject } from 'react';
-import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import { TRANSITION_DURATION, calculateIdealDistance } from './cameraUtils';
-import type { CameraPreset } from '@/shared/utils/cameraPresets';
-import { CAMERA_PRESETS } from '@/shared/utils/cameraPresets';
+import type { CameraDirection, CameraView } from '@/shared/utils/cameraPresets';
+import { viewDirection } from '@/shared/utils/cameraPresets';
+import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
 import { easeOutCubic } from '@/shared/utils/easing';
+import { CAMERA_FOV, TRANSITION_DURATION } from './cameraUtils';
+
+/** What fills the view: a place to look at, and how far away the camera stands. */
+export interface CameraFrame {
+  readonly center: CameraDirection;
+  readonly distance: number;
+}
+
+export type MoveCamera = (view: CameraView, frame?: CameraFrame) => void;
+
+function setZoom(camera: OrthographicCamera, zoom: number): void {
+  camera.zoom = zoom;
+  camera.updateProjectionMatrix();
+}
 
 /**
- * Manages smooth camera preset transitions using spherical coordinate interpolation.
- * Adapted from the bin designer's usePresetTransition -- uses baseplate's
- * calculateIdealDistance (with padding params) and fixed BASEPLATE_HEIGHT center.
+ * Turns the camera to a view along an arc, not through the plate. It ends at
+ * `whole`, for the viewport's aspect ratio, unless the move asks for a frame of
+ * its own.
  */
 export function useBaseplatePresetTransition(
   controlsRef: RefObject<OrbitControlsType | null>,
   invalidateRef: RefObject<(() => void) | null>,
-  width: number,
-  depth: number,
-  gridUnitMm: number,
-  gridUnitMmY: number,
-  paddingLeft: number,
-  paddingRight: number,
-  paddingFront: number,
-  paddingBack: number
-): (preset: CameraPreset) => void {
+  whole: (aspect: number) => CameraFrame
+): MoveCamera {
   const animFrameRef = useRef<number | null>(null);
 
-  const setCameraPreset = useCallback(
-    (preset: CameraPreset) => {
+  const moveCamera = useCallback<MoveCamera>(
+    (view, frame) => {
       const controls = controlsRef.current;
       if (!controls) return;
 
       const camera = controls.object;
-      const fov = 45;
-      const totalH = GRIDFINITY_SPEC.BASEPLATE_HEIGHT;
-      const binCenter = new THREE.Vector3(0, 0, totalH / 2);
-      const aspect =
-        camera instanceof THREE.PerspectiveCamera && camera.aspect > 0 ? camera.aspect : 1;
-      const idealDistance = calculateIdealDistance(
-        width,
-        depth,
-        gridUnitMm,
-        paddingLeft,
-        paddingRight,
-        paddingFront,
-        paddingBack,
-        fov,
-        aspect,
-        gridUnitMmY
-      );
+      const viewport = controls.domElement;
+      const aspect = viewport?.clientHeight ? viewport.clientWidth / viewport.clientHeight : 1;
+      const { center, distance } = frame ?? whole(aspect);
+      const startTarget = controls.target.clone();
+      const endTarget = new THREE.Vector3(...center);
 
-      const direction = new THREE.Vector3(...CAMERA_PRESETS[preset]).normalize();
-      const targetPosition = direction.multiplyScalar(idealDistance).add(binCenter);
-
-      const startPosition = camera.position.clone();
-      const target = binCenter.clone();
-
-      // Convert to spherical for smooth arc interpolation
-      const startSpherical = new THREE.Spherical().setFromVector3(
-        startPosition.clone().sub(target)
+      // Angles are taken about the target of the same moment, since it can move too.
+      const start = new THREE.Spherical().setFromVector3(camera.position.clone().sub(startTarget));
+      const end = new THREE.Spherical().setFromVector3(
+        new THREE.Vector3(...viewDirection(view)).normalize().multiplyScalar(distance)
       );
-      const targetSpherical = new THREE.Spherical().setFromVector3(
-        targetPosition.clone().sub(target)
-      );
+      const ortho = camera instanceof THREE.OrthographicCamera ? camera : null;
+      const startZoom = ortho?.zoom ?? 1;
+      const endZoom = viewport?.clientHeight
+        ? distanceToOrthoZoom(distance, CAMERA_FOV, viewport.clientHeight)
+        : startZoom;
 
       const startTime = performance.now();
-
-      if (animFrameRef.current !== null) {
-        cancelAnimationFrame(animFrameRef.current);
-      }
+      if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
 
       const animate = () => {
-        const elapsed = performance.now() - startTime;
-        const progress = Math.min(elapsed / TRANSITION_DURATION, 1);
+        const progress = Math.min((performance.now() - startTime) / TRANSITION_DURATION, 1);
         const eased = easeOutCubic(progress);
+        const between = (from: number, to: number): number => from + (to - from) * eased;
 
-        const currentSpherical = new THREE.Spherical(
-          startSpherical.radius + (targetSpherical.radius - startSpherical.radius) * eased,
-          startSpherical.phi + (targetSpherical.phi - startSpherical.phi) * eased,
-          startSpherical.theta + (targetSpherical.theta - startSpherical.theta) * eased
+        const target = startTarget.clone().lerp(endTarget, eased);
+        const eye = new THREE.Spherical(
+          between(start.radius, end.radius),
+          between(start.phi, end.phi),
+          between(start.theta, end.theta)
         );
-
-        const newPosition = new THREE.Vector3().setFromSpherical(currentSpherical).add(target);
-        camera.position.copy(newPosition);
+        camera.position.setFromSpherical(eye).add(target);
         camera.up.set(0, 0, 1);
         camera.lookAt(target);
+        if (ortho) setZoom(ortho, between(startZoom, endZoom));
         controls.target.copy(target);
         controls.update();
         invalidateRef.current?.();
 
-        if (progress < 1) {
-          animFrameRef.current = requestAnimationFrame(animate);
-        } else {
-          animFrameRef.current = null;
-        }
+        animFrameRef.current = progress < 1 ? requestAnimationFrame(animate) : null;
       };
 
       animate();
     },
-    [
-      controlsRef,
-      invalidateRef,
-      width,
-      depth,
-      gridUnitMm,
-      gridUnitMmY,
-      paddingLeft,
-      paddingRight,
-      paddingFront,
-      paddingBack,
-    ]
+    [controlsRef, invalidateRef, whole]
   );
 
   useEffect(() => {
     return () => {
-      if (animFrameRef.current !== null) {
-        cancelAnimationFrame(animFrameRef.current);
-      }
+      if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
     };
   }, []);
 
-  return setCameraPreset;
+  return moveCamera;
 }

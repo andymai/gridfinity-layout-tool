@@ -23,10 +23,14 @@ import {
   isUnstackedSplit,
   type StackMeshArrays,
 } from '../../utils/stackPrint';
+import type { StackField } from '../../utils/plateCut';
 import { buildStackPreviewMeshes, type StackPreviewTower } from '../../utils/stackPreview';
 
 const EMPTY_GEO = { vertices: null, normals: null, indices: null, edgeVertices: null } as const;
 const EMPTY_F32 = new Float32Array(0);
+
+/** Face opacity in X-ray mode (matches the other plate meshes). */
+const XRAY_OPACITY = 0.3;
 
 interface StackedBaseplateMeshesProps {
   readonly stack: StackPrintParams;
@@ -34,7 +38,9 @@ interface StackedBaseplateMeshesProps {
   /** Extra explode distance (mm) from the preview slider; 0 = true export gap. */
   readonly separationMm: number;
   /** Reports layout extents so the parent can frame the camera. */
-  readonly onBounds?: (bounds: { widthMm: number; depthMm: number; heightMm: number }) => void;
+  readonly onBounds?: (bounds: StackField) => void;
+  readonly xray?: boolean;
+  readonly wireframe?: boolean;
 }
 
 function toMeshArrays(mesh: {
@@ -62,6 +68,8 @@ export function StackedBaseplateMeshes({
   color,
   separationMm,
   onBounds,
+  xray = false,
+  wireframe = false,
 }: StackedBaseplateMeshesProps) {
   const colors = usePreviewColors();
   const fullParams = useShownPlateParams();
@@ -175,12 +183,11 @@ export function StackedBaseplateMeshes({
 
   const meshResult = preview?.meshes ?? null;
   const plan = preview?.plan ?? [];
-  const widthMm = meshResult?.widthMm ?? 0;
-  const depthMm = meshResult?.depthMm ?? 0;
-  const heightMm = meshResult?.heightMm ?? 0;
   useEffect(() => {
-    if (meshResult && onBounds) onBounds({ widthMm, depthMm, heightMm });
-  }, [meshResult, onBounds, widthMm, depthMm, heightMm]);
+    if (!meshResult || !onBounds) return;
+    const { widthMm, depthMm, heightMm, towerLayouts } = meshResult;
+    onBounds({ widthMm, depthMm, heightMm, towers: towerLayouts });
+  }, [meshResult, onBounds]);
 
   const plateGeo = useMeshGeometry(meshResult ? meshResult.plates : EMPTY_GEO);
 
@@ -194,9 +201,13 @@ export function StackedBaseplateMeshes({
           color={color}
           emissive={color}
           flatShading={!plateGeo.hasPrecomputedNormals}
+          wireframe={wireframe}
+          transparent={xray}
+          opacity={xray ? XRAY_OPACITY : 1}
+          depthWrite={!xray}
         />
       </mesh>
-      {plateGeo.edgesGeometry && (
+      {!wireframe && plateGeo.edgesGeometry && (
         <lineSegments geometry={plateGeo.edgesGeometry} renderOrder={1}>
           <lineBasicMaterial {...EDGE_MATERIAL_PROPS} />
         </lineSegments>

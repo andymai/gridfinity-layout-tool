@@ -1,5 +1,8 @@
 import { FRAME_FILL, sphereFramingDistance } from '@/shared/utils/cameraPresets';
 
+/** The perspective camera's vertical field of view, in degrees. */
+export const CAMERA_FOV = 45;
+
 /** Animation duration for camera preset transitions (ms) */
 export const TRANSITION_DURATION = 500;
 
