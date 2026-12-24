@@ -1,8 +1,7 @@
 import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
-import { spanningTabEligible } from '@/shared/types/bin';
 import { labelTabsSpanRows as tabsSpanRows } from '@/shared/utils/labelSocketPlan';
 import type { BinParams } from '../types';
-import { cutoutInterior } from '@/shared/utils/binDimensions';
+import { captionRows } from '@/shared/utils/labelList';
 import { getCompartmentReadingOrder } from './compartments';
 
 /**
@@ -21,24 +20,7 @@ export function labelTabsSpanRows(params: BinParams, nozzleSizeMm: number | unde
  * no caption is offered for a row that would render nothing.
  */
 export function spanningCaptionRows(params: BinParams): number[] {
-  const { label, compartments } = params;
-  const edges = label.edges ?? 'back';
-  const fit = {
-    tabDepth: label.depth,
-    inset: label.inset ?? 0,
-    cellD: cutoutInterior(params).innerD / compartments.rows,
-    bothEdges: edges === 'both',
-  };
-  const rows: number[] = [];
-  for (let row = 0; row < compartments.rows; row++) {
-    const hosts =
-      ((edges === 'back' || edges === 'both') &&
-        spanningTabEligible(compartments, row, 'back', fit)) ||
-      ((edges === 'front' || edges === 'both') &&
-        spanningTabEligible(compartments, row, 'front', fit));
-    if (hosts) rows.push(row);
-  }
-  return rows;
+  return captionRows(params);
 }
 
 export function labelTabCaptions(params: BinParams, nozzleSizeMm: number | undefined): string[] {

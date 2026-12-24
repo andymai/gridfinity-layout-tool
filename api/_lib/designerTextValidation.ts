@@ -369,6 +369,32 @@ export function validateWallLabelSlots(value: unknown): string | null {
 /** Mirrors the client `TEXT_MAX_LENGTH`, as `compartmentTexts` does numerically. */
 export const LABEL_TEXT_MAX_LENGTH = 50;
 
+export function validateLabelList(value: unknown): string | null {
+  if (value === undefined) return null;
+  if (!Array.isArray(value)) return 'labelList must be an array';
+  if (value.length > CONSTRAINTS.MAX_LABEL_LIST_LINES) {
+    return `labelList must have at most ${CONSTRAINTS.MAX_LABEL_LIST_LINES} lines`;
+  }
+  for (let i = 0; i < value.length; i++) {
+    const line: unknown = value[i];
+    if (!Array.isArray(line)) return `labelList[${i}] must be an array`;
+    if (line.length > CONSTRAINTS.MAX_LABEL_LIST_TEXTS) {
+      return `labelList[${i}] must have at most ${CONSTRAINTS.MAX_LABEL_LIST_TEXTS} texts`;
+    }
+    for (let k = 0; k < line.length; k++) {
+      const text: unknown = line[k];
+      if (!isString(text)) return `labelList[${i}][${k}] must be a string`;
+      if (text.length > LABEL_TEXT_MAX_LENGTH) {
+        return `labelList[${i}][${k}] must not exceed ${LABEL_TEXT_MAX_LENGTH} characters`;
+      }
+    }
+  }
+  if (new TextEncoder().encode(JSON.stringify(value)).length > CONSTRAINTS.MAX_LABEL_LIST_BYTES) {
+    return `labelList must not exceed ${CONSTRAINTS.MAX_LABEL_LIST_BYTES} bytes`;
+  }
+  return null;
+}
+
 const VALID_LABEL_TAB_SUPPORTS = ['bracket', 'solid', 'fillet'] as const;
 
 // Mirrors `LabelTabMode` in `src/features/bin-designer/types/index.ts`.

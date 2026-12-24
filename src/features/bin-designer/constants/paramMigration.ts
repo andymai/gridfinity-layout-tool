@@ -1,4 +1,5 @@
 import { resolvePullTab } from '@/shared/utils/pullTabPlan';
+import { normalizeLabelList } from '@/shared/utils/labelList';
 /**
  * Backward-compat migration for persisted bin designs.
  *
@@ -427,6 +428,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     interiorFilletMm: rawInteriorFillet,
     splitToFitBed: rawSplitToFitBed,
     splitMode: rawSplitMode,
+    labelList: rawLabelList,
     ...rest
   } = params as Record<string, unknown>;
 
@@ -618,10 +620,16 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     ...(rawSplitToFitBed === false ? { splitToFitBed: false } : {}),
     ...(isSplitMode(rawSplitMode) ? { splitMode: rawSplitMode } : {}),
     slant: migrateSlant((rest as Record<string, unknown>).slant),
+    ...optionalLabelList(rawLabelList),
   });
   return withResolvedCutoutDepths(
     withSyncedWallDraft(withClampedDraftAngles(normalizeSlant(migrated)))
   );
+}
+
+function optionalLabelList(raw: unknown): Pick<BinParams, 'labelList'> {
+  const labelList = normalizeLabelList(raw);
+  return labelList === undefined ? {} : { labelList };
 }
 
 function optionalInteriorFillet(raw: unknown): Pick<BinParams, 'interiorFilletMm'> {
@@ -647,6 +655,7 @@ export const STYLE_DEFAULT_OMIT_KEYS = [
   'cutouts',
   'cutoutGroupNames',
   'cutoutToolSets',
+  'labelList',
   'raisedShapes',
   // Surface text is a per-design label ("Cables"), not a reusable style —
   // carrying it into "default for new bins" would stamp one design's label

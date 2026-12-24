@@ -27,6 +27,7 @@ import { validateParamsCompartments } from '@/features/bin-designer/utils/valida
 import { pushHistoryEntry } from '@/features/bin-designer/store/helpers';
 import { carrySlotFields, regridCompartments, withSlot } from '@/shared/utils/compartmentRemap';
 import { sameJson } from '@/shared/utils/stableJson';
+import { normalizeLabelList } from '@/shared/utils/labelList';
 import { hasMovedWalls } from '@/features/bin-designer/types/interior';
 import {
   compartmentSizeTable,
@@ -206,6 +207,17 @@ export function createCompartmentActions(set: Set, get: Get) {
             compartmentTexts: undefined,
           };
         }
+      });
+    },
+
+    setLabelList: (lines: readonly (readonly string[])[]) => {
+      const next = normalizeLabelList(lines);
+      if (sameJson(next ?? null, get().params.labelList ?? null)) return;
+
+      set((state) => {
+        pushHistoryEntry(state, { affectsGeometry: false });
+        if (next === undefined) delete state.params.labelList;
+        else state.params.labelList = next;
       });
     },
 

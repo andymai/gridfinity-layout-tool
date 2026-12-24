@@ -146,6 +146,11 @@ import {
 } from '../../src/shared/generation/meshAsset.js';
 import { GRIDFINITY_SPEC } from '../../src/shared/printSettings/gridfinityGeometry.js';
 import { MAX_MASK_DIMENSION } from '../../src/shared/utils/cellMask.js';
+import {
+  LABEL_LIST_MAX_BYTES,
+  LABEL_LIST_MAX_LINES,
+  LABEL_LIST_MAX_TEXTS,
+} from '../../src/shared/utils/labelList.js';
 import { BIN_PARAMS_KEYS } from '../../src/shared/schema/binDesignKeys.js';
 import { DEFAULT_BIN_PARAMS } from '../../src/shared/constants/bin.js';
 import { migrateParams } from '../../src/features/bin-designer/constants/paramMigration.js';
@@ -236,6 +241,9 @@ const ALLOWLIST_MIRRORS: readonly (readonly [string, Allowlist, Allowlist])[] = 
 
 const BOUND_MIRRORS: readonly (readonly [string, number, number])[] = [
   ['SOCKET_HEIGHT', CONSTRAINTS.SOCKET_HEIGHT, GRIDFINITY_SPEC.SOCKET_HEIGHT],
+  ['MAX_LABEL_LIST_LINES', CONSTRAINTS.MAX_LABEL_LIST_LINES, LABEL_LIST_MAX_LINES],
+  ['MAX_LABEL_LIST_TEXTS', CONSTRAINTS.MAX_LABEL_LIST_TEXTS, LABEL_LIST_MAX_TEXTS],
+  ['MAX_LABEL_LIST_BYTES', CONSTRAINTS.MAX_LABEL_LIST_BYTES, LABEL_LIST_MAX_BYTES],
   ['assemblyValidation SOCKET_HEIGHT_MM', SOCKET_HEIGHT_MM, GRIDFINITY_SPEC.SOCKET_HEIGHT],
   ['DEFAULT_HEIGHT_UNIT_MM', CONSTRAINTS.DEFAULT_HEIGHT_UNIT_MM, GRIDFINITY_SPEC.HEIGHT_UNIT],
   [

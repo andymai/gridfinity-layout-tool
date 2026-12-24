@@ -254,6 +254,7 @@ export interface DesignerState {
   setLabelRowText: (row: number, text: string) => void;
   /** Drop every caption in one history entry, so one undo restores them all. */
   clearLabelText: (scope: 'compartment' | 'row') => void;
+  setLabelList: (lines: readonly (readonly string[])[]) => void;
   setCompartmentPlateWidth: (compartmentId: number, widthU: number | null) => void;
   /** Set a compartment's swappable-plate hardware icon (null = none). */
   setCompartmentPlateIcon: (compartmentId: number, icon: LabelPlateIconId | null) => void;

@@ -32,6 +32,7 @@ import {
   validateSurfaceText,
   validateWallLabelSlots,
   validateLabel,
+  validateLabelList,
 } from './designerTextValidation.js';
 import {
   validateCutoutConfig,
@@ -187,6 +188,7 @@ export const ALLOWED_PARAM_KEYS: ReadonlySet<string> = new Set<string>([
   'meshAssets',
   'cutoutGroupNames',
   'cutoutToolSets',
+  'labelList',
   'knifeRest',
   'wallLabelSlots',
   'pullTab',
@@ -544,6 +546,9 @@ export function validateDesignerShare(
 
   const labelErr = validateLabel(params.label);
   if (labelErr) return validationError('INVALID_PARAMS', labelErr);
+
+  const labelListErr = validateLabelList(params.labelList);
+  if (labelListErr) return validationError('INVALID_PARAMS', labelListErr);
 
   if (params.walls !== undefined) {
     const wallsErr = validateWalls(params.walls);
