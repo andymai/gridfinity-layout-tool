@@ -1014,7 +1014,6 @@ const KITCHEN_CAT = [
   { name: 'Gadgets', color: '#38bdf8' },
 ];
 
-/** The recipe's 405 x 480 x 75 mm drawer: a 9.5 x 11 grid, all bins 8u, for a 220 mm bed. */
 const KITCHEN_DRAWER: LinkedLayout = {
   name: 'Kitchen drawer',
   width: 9.5,
