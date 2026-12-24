@@ -55,6 +55,9 @@ const RAY_EPSILON_MM = 1e-4;
 /** Faces or edges that touch can be this far apart. */
 const TOUCHING_MM = 1e-3;
 
+/** Faces that two solids share have the same coordinates, so only rounding is between them. */
+const SAME_PLACE_MM = 1e-6;
+
 /** Denominator below which a ray is treated as parallel to the triangle. */
 const PARALLEL_EPSILON = 1e-12;
 
@@ -316,7 +319,7 @@ export function raycastCutModel(
   if (!next) return null;
   // At a seam between two solids, the ray leaves one where it enters the other.
   const fromInside = hits.some(
-    (hit) => hit.distance - next.distance < TOUCHING_MM && leaves(hit, direction)
+    (hit) => hit.distance - next.distance < SAME_PLACE_MM && leaves(hit, direction)
   );
   if (!fromInside) return { ...next, distance: toPlane + next.distance, onCut: false };
   return {
