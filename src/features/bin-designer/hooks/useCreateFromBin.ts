@@ -22,7 +22,7 @@ import { registerDesign } from '@/features/bin-designer/store/customBinRegistry'
 import { useLayoutStore } from '@/core/store/layout';
 import { useMutations } from '@/shared/contexts';
 import { claimDesignOrigin } from '@/core/store/designOrigin';
-import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
+import { defaultsForNewDesign, setPendingMeshCache } from '@/features/bin-designer/store/helpers';
 import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { hasDetachableFeet } from '@/features/bin-designer/types/base';
 import { computeMatchedFootLattice } from '@/shared/utils/fractionalEdge';
@@ -220,6 +220,7 @@ export function useCreateFromBin(): void {
     }));
 
     // Trigger mesh regeneration
+    setPendingMeshCache(null);
     useDesignerStore.setState((state) => ({
       generation: { ...state.generation, epoch: state.generation.epoch + 1 },
     }));

@@ -172,7 +172,8 @@ export function requestBuild(state: Draft<DesignerState>): void {
 
 /**
  * Push current params (with pending mesh) to history past array.
- * Skips if inside a transaction (already pushed on transaction start).
+ * Inside a transaction it adds no entry (the start pushed one), and only the
+ * first geometry change requests a build.
  * Evicts old caches if memory budget exceeded.
  *
  * Pass `{ affectsGeometry: false }` for cosmetic mutations (lock, hide,
@@ -185,7 +186,6 @@ export function pushHistoryEntry(
   options: { affectsGeometry?: boolean } = {}
 ): void {
   const affectsGeometry = options.affectsGeometry ?? true;
-  // Inside a transaction, the entry was already pushed at startTransaction
   if (state.transactionDepth > 0) {
     if (!affectsGeometry) return;
     state.transactionSteps += 1;

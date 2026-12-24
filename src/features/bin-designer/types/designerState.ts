@@ -113,9 +113,12 @@ export interface DesignerState {
   history: DesignerHistory;
   wasmStatus: WasmStatus;
   ui: DesignerUIState;
-  /** Transaction nesting depth — when > 0, pushHistoryEntry is suppressed */
+  /** Transaction nesting depth. While it is above 0, edits add no undo entry of their own. */
   transactionDepth: number;
-  /** Geometry changes in the open transaction. The first requests a build, and so does the end. */
+  /**
+   * Geometry changes in the open transaction. The first requests a build, and
+   * the end requests another when more followed.
+   */
   transactionSteps: number;
 
   // Persistence

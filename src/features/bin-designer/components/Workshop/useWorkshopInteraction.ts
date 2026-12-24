@@ -355,7 +355,9 @@ export function useWorkshopInteraction(
       window.removeEventListener('pointercancel', endDrag);
     };
   }, [draggingId, rotatingId, endDrag]);
-  useEffect(() => endDrag, [endDrag]);
+  // Another design can open mid-drag, with the scene still mounted.
+  const designSession = useDesignerStore((s) => s.designSession);
+  useEffect(() => endDrag, [endDrag, designSession]);
 
   const snapPoint = useCallback(
     (surface: HoverSurface): { x: number; y: number } => {

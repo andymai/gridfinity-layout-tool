@@ -26,6 +26,7 @@ import { WorkshopSharpMesh } from './WorkshopSharpMesh';
 import { useWorkshopSharpen } from './useWorkshopSharpen';
 import { diffNewPartIds } from './hologramTracker';
 import { baseExtentMm, ROTATION_RING_LIFT_MM } from './workshopPlacement';
+import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useWorkshopInteraction } from './useWorkshopInteraction';
 import { InvalidateBridge, ScenePickBridge, FrameSelectionBridge } from './WorkshopSceneBridges';
 import type { MarqueeRect } from './WorkshopSceneBridges';
@@ -81,6 +82,7 @@ export function WorkshopScene({
     shouldSwallowBaseClick,
     onGestureStart,
   });
+  const designSession = useDesignerStore((state) => state.designSession);
   const { w, d } = extent;
   const wedge = structure.base.wedge;
   const wedgeAngle = wedge !== undefined && wedge.angleDeg > 0 ? wedge.angleDeg : 0;
@@ -272,7 +274,7 @@ export function WorkshopScene({
               const selectedPlaced = interaction.placedById.get(interaction.selectedId);
               return selectedPlaced ? (
                 <ResizeHandles3D
-                  key={selectedPlaced.selectId}
+                  key={`${designSession}:${selectedPlaced.selectId}`}
                   placed={selectedPlaced}
                   baseW={w}
                   baseD={d}
