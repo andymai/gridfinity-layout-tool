@@ -246,6 +246,26 @@ describe('MeasureTool', () => {
     expect(measure().points).toHaveLength(2);
   });
 
+  it('starts where a shift+drag from beside the model first meets it', () => {
+    seedMesh();
+    store.actions.setMode('thickness');
+    const old = { x: 90, y: 90, z: 90, kind: 'surface' } as const;
+    store.actions.setPoints([old, old]);
+    render(<Tool modelRef={modelRef} />);
+
+    pointer('pointerdown', 5, 5, { shiftKey: true });
+    pointer('pointermove', 8, 8, { shiftKey: true });
+    expect(measure().points).toEqual([old, old]);
+
+    pointer('pointermove', 400, 300, { shiftKey: true });
+    expect(measure().mode).toBe('points');
+    expect(measure().points).toHaveLength(1);
+
+    pointer('pointermove', 460, 340, { shiftKey: true });
+    expect(measure().points).toHaveLength(2);
+    expect(measure().points).not.toContainEqual(old);
+  });
+
   it('hands orbit back if it unmounts mid-scrub', () => {
     // Otherwise the camera is frozen for good, with nothing on screen naming
     // the measuring tool as the reason.
