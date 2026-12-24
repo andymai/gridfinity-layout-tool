@@ -127,15 +127,11 @@ function mergedCells(
   return merged && !movesPullTab(params, merged) ? cells : null;
 }
 
-const wallCutoutKeys = (params: BinParams): readonly string[] =>
-  binParts(params).flatMap(({ kind, key }) => (kind === 'wallCutout' ? [key] : []));
-
-/** Dividers can lose their cuts with the wall that those follow, or only then get cuts of their own. */
-function othersStay(params: BinParams, side: WallSide): boolean {
-  const before = wallCutoutKeys(params);
-  const walls = { ...params.walls, [side]: DISABLED_WALL_CUTOUT };
-  return wallCutoutKeys({ ...params, walls }).some((key) => before.includes(key));
-}
+/** The dividers are cut along the openings of the walls, so their cuts go with the last of those. */
+const otherWallOpens = (params: BinParams, side: WallSide): boolean =>
+  binParts(params).some(
+    (part) => part.kind === 'wallCutout' && part.side !== side && part.side !== 'interior'
+  );
 
 /** Takes away what is lit up and nothing else, or null for a part that can't go like that. */
 export function partRemoval(part: BinPart, params: BinParams): Removal | null {
@@ -150,7 +146,7 @@ export function partRemoval(part: BinPart, params: BinParams): Removal | null {
       return (store) => store.updateHandles({ enabled: false });
     case 'wallCutout': {
       const { side } = part;
-      return side && othersStay(params, side)
+      return side && otherWallOpens(params, side)
         ? (store) => store.updateWallSide(side, DISABLED_WALL_CUTOUT)
         : (store) => store.updateWalls({ enabled: false });
     }

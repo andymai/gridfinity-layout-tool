@@ -18,6 +18,7 @@ import { binDimensions, collarHeightMm, cutoutInterior } from '@/shared/utils/bi
 import { isPartialMask } from '@/shared/utils/cellMask';
 import {
   compartmentInterior,
+  compartmentsBakeIntoShell,
   dividerConstruction,
   dividersRiseIntoLip,
 } from '@/shared/utils/compartmentCavities';
@@ -212,13 +213,15 @@ export function binParts(params: BinParams): readonly BinPart[] {
     ? maskedGround(cellMask, rect, [gridUnitMm / 2, gridUnitMmY / 2], radius)
     : null;
 
-  const dividerTop =
-    floorZ +
-    resolveCompartmentDividerHeight(
-      compartments.dividerHeight,
-      calculateDividerHeight({ height: 'auto' }, wallHeight, base.stackingLip),
-      dividersRiseIntoLip(params, interior)
-    );
+  // Compartments cut from a solid block leave their dividers as high as the walls.
+  const dividerHeight = compartmentsBakeIntoShell(params, interior)
+    ? wallHeight
+    : resolveCompartmentDividerHeight(
+        compartments.dividerHeight,
+        calculateDividerHeight({ height: 'auto' }, wallHeight, base.stackingLip),
+        dividersRiseIntoLip(params, interior)
+      );
+  const dividerTop = floorZ + dividerHeight;
 
   const { walls: cutouts } = params;
   const addWallCutout = (side: WallSide | null, own: Place): void => {
