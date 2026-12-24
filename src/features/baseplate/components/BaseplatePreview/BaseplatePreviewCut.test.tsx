@@ -86,6 +86,15 @@ it('shows the cut panel or the tools on a phone, and never both', () => {
   width.mockRestore();
 });
 
+it('keeps the bars, and the list open in them, while a stack is built from the plate', () => {
+  useLabsStore.getState().enableFeature('model_editing');
+  showPlate();
+  fireEvent.click(screen.getByRole('button', { name: 'Plate features' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add Vertical stack' }));
+  expect(screen.getByRole('toolbar', { name: 'View controls' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Vertical stack' })).toHaveFocus();
+});
+
 it('keeps the bars away until there is a plate to look at', () => {
   useLabsStore.getState().enableFeature('model_editing');
   renderPreview();

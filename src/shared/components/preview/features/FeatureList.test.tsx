@@ -72,6 +72,15 @@ it('stays as it is where nothing was added', () => {
   expect(onSelect).not.toHaveBeenCalled();
 });
 
+it('keeps the light on under a resting mouse while the model is built again', () => {
+  const { rerender } = render(list());
+  fireEvent.pointerEnter(button('Lip'));
+  const next = vi.fn();
+  rerender(list({ onHover: next }));
+  expect(onHover).toHaveBeenLastCalledWith('lip');
+  expect(next).not.toHaveBeenCalled();
+});
+
 it('puts out the light as it closes', () => {
   const { unmount } = render(list());
   fireEvent.pointerEnter(button('Lip'));

@@ -48,8 +48,8 @@ function List(over: Partial<Props>) {
   return (
     <PlateFeatureList
       params={shown}
-      stacking={false}
       lightsParts
+      measuring={false}
       {...{ onEndTool, onLeave }}
       {...over}
     />
@@ -104,6 +104,15 @@ describe('a row with a part on the plate', () => {
     expect(selectedPart(page())).toBeNull();
   });
 
+  it('takes the clicks back from Measure, also for a part that was selected before', () => {
+    page().setSelectedPart('grid');
+    show({ measuring: true });
+    expect(row('Grid')).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(row('Grid'));
+    expect(onEndTool).toHaveBeenCalledOnce();
+    expect(selectedPart(page())).toBe('grid');
+  });
+
   it('opens where there are several, each by its name', () => {
     split({ paddingLeft: mm(8), paddingBack: mm(4) });
     show();
@@ -117,8 +126,8 @@ describe('a row with a part on the plate', () => {
   });
 
   it('leads to the settings while the plate can light up none', () => {
-    setParams({ syncWithLayout: true });
-    show({ stacking: true, lightsParts: false });
+    setParams({ syncWithLayout: true, stackPrint: DEFAULT_STACK_PRINT });
+    show({ lightsParts: false });
     fireEvent.click(row('Grid'));
     expect(jump).toHaveBeenLastCalledWith(
       { surface: 'baseplate', controlId: 'bp-sync' },
@@ -184,11 +193,21 @@ it('leaves out what a stack takes no notice of', () => {
     ecoPlate: true,
     connectorNubs: true,
   });
-  const { unmount } = show({ stacking: true, lightsParts: false });
+  const { unmount } = show({ lightsParts: false });
   expect(names('On')).toEqual(['Pieces', 'Connectors', 'Vertical stack']);
   expect(screen.queryByRole('region', { name: 'Off' })).toBeNull();
   unmount();
   setParams({ connectorNubs: true, connectorStyle: 'snapClip', stackPrint: DEFAULT_STACK_PRINT });
-  show({ stacking: true, lightsParts: false });
+  show({ lightsParts: false });
   expect(names('Off')).toEqual(['Add Connectors']);
+});
+
+it('has what a stack leaves out where the plate exports as STEP, which never stacks', () => {
+  split({
+    ...{ stackPrint: DEFAULT_STACK_PRINT, magnetHoles: true },
+    ...{ connectorNubs: true, connectorStyle: 'snapClip' },
+  });
+  page().setExportFileNameConfig({ ...page().exportFileNameConfig, format: 'step' });
+  show({ lightsParts: false });
+  expect(names('On')).toEqual(['Pieces', 'Connectors', 'Magnet holes', 'Vertical stack']);
 });

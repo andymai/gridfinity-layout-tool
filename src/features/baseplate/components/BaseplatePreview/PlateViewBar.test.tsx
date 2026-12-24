@@ -91,7 +91,7 @@ describe('PlateViewBar', () => {
     expect(button('Plate features')).toBeNull();
     unmount();
     const { result } = renderHook(useShownPlateParams);
-    const features = { params: result.current, stacking: false, lightsParts: true };
+    const features = { params: result.current, lightsParts: true, measuring: false };
     show({ features: { ...features, onEndTool: vi.fn() } });
     fireEvent.click(open('Plate features').getByRole('button', { name: 'Grid' }));
     expect(selectedPart(useBaseplatePageStore.getState())).toBe('grid');
