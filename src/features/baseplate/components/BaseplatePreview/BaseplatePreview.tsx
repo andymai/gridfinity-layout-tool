@@ -55,7 +55,7 @@ import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
 import { createMeasureStore } from '@/shared/components/preview/measure/measureStore';
-import { useEndMeasure } from '@/shared/components/preview/measure/useEndMeasure';
+import { useEndPlateMeasure } from '../../hooks/useEndPlateMeasure';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { DimensionLabels } from './DimensionLabels';
 import { PlateMeasureOverlay, PlateMeasureTool } from './PlateMeasure';
@@ -319,16 +319,12 @@ function BaseplatePreviewView({
     centerZ: targetZ,
     shownRef,
   });
-  const builtMeshes = useBaseplatePageStore(
-    useShallow((s) => [s.generation.mesh, s.pieceMeshes] as const)
-  );
   const maxPrintHeightMm = useSettingsStore((s) => s.settings.printSettings.maxPrintHeightMm);
-  useEndMeasure(measure.actions, {
-    model: plateParams,
-    mesh: builtMeshes[isSplit ? 1 : 0],
-    built: builtMeshes,
-    arrangement: [splitViewMode, stackEnabled, separationMm, maxPrintHeightMm].join(),
-  });
+  useEndPlateMeasure(
+    measure.actions,
+    plateParams,
+    [splitViewMode, stackEnabled, separationMm, maxPrintHeightMm].join()
+  );
   const onePanel = isMobile || viewportHeight < TWO_PANELS_MIN_HEIGHT_PX;
   const measureInPlaceOfCut = onePanel && measuring && cutView.on && cutView.panelOpen;
   const pressCutKey = useCallback(() => {
