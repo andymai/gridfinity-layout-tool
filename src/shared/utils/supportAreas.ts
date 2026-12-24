@@ -15,7 +15,7 @@ const PIECE_MM = 3;
 const MOST_PIECES = 50_000;
 const EDGE_PIECE_MM = 0.4;
 const LEVEL_MM = 1e-3;
-/** How much higher one end of a bridge can be. More, and each layer hangs from the one below. */
+/** How far one end of a bridge can be above the other or above the bridge, or else it hangs from it. */
 const BRIDGE_RISE_MM = 1;
 
 export interface PrintedMesh {
@@ -187,8 +187,8 @@ function rimsNear(rims: readonly Rim[]): (x: number, y: number) => NearRims {
   };
 }
 
-/** Whether what prints before it holds up a point of a face. */
-function isHeld({ held, free, ways }: NearRims, [x, y, z]: Point): boolean {
+/** Whether what prints before it holds up a point of a face. `up` is -1 for a print upside down. */
+function isHeld({ held, free, ways }: NearRims, [x, y, z]: Point, up: number): boolean {
   if (held.some((rim) => isLedge(rim, x, y, z))) return true;
   return ways.some(([dx, dy]) => {
     let ahead = Infinity;
@@ -202,10 +202,12 @@ function isHeld({ held, free, ways }: NearRims, [x, y, z]: Point): boolean {
       if (at <= 0 && -at < behind) [behind, behindRim] = [-at, rim];
     }
     if (!aheadRim || !behindRim || ahead + behind > LONGEST_BRIDGE_MM) return false;
-    const rise =
-      heightOn(aheadRim, x + dx * ahead, y + dy * ahead) -
-      heightOn(behindRim, x - dx * behind, y - dy * behind);
-    if (Math.abs(rise) > BRIDGE_RISE_MM) return false;
+    const ends = [
+      up * heightOn(aheadRim, x + dx * ahead, y + dy * ahead),
+      up * heightOn(behindRim, x - dx * behind, y - dy * behind),
+    ];
+    const low = Math.min(...ends);
+    if (Math.max(...ends) - low > BRIDGE_RISE_MM || low - up * z > BRIDGE_RISE_MM) return false;
     return !free.some((rim) => {
       const at = crossing(rim, x, y, dx, dy);
       return at !== null && at < ahead && -at < behind;
@@ -223,14 +225,40 @@ const middleOf = ([a, b, c]: Triangle): Point => [
 const areaOf = ([a, b, c]: Triangle): number =>
   Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2;
 
-/** Whether any of a rim lies on a surface. */
-function isAlong(rim: Rim, surface: (x: number, y: number) => boolean): boolean {
+/** The parts of a rim that lie on a surface. */
+function partsOn(rim: Rim, surface: (x: number, y: number) => boolean): readonly Rim[] {
+  const pointAt = (t: number): Point => [
+    rim.ax + (rim.bx - rim.ax) * t,
+    rim.ay + (rim.by - rim.ay) * t,
+    rim.az + (rim.bz - rim.az) * t,
+  ];
+  const isOnIt = (t: number): boolean => {
+    const [x, y] = pointAt(t);
+    return surface(x, y);
+  };
+  const endBetween = (on: number, off: number): number => {
+    for (let i = 0; i < 6; i++) {
+      const half = (on + off) / 2;
+      if (isOnIt(half)) on = half;
+      else off = half;
+    }
+    return on;
+  };
   const steps = Math.ceil(Math.hypot(rim.bx - rim.ax, rim.by - rim.ay) / PIECE_MM) + 1;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    if (surface(rim.ax + (rim.bx - rim.ax) * t, rim.ay + (rim.by - rim.ay) * t)) return true;
+  const parts: Rim[] = [];
+  let start: number | null = null;
+  for (let i = 0; i <= steps + 1; i++) {
+    const [last, t] = [(i - 1) / steps, i / steps];
+    if (i <= steps && isOnIt(t)) {
+      start ??= i === 0 ? 0 : endBetween(t, last);
+    } else if (start !== null) {
+      const [ax, ay, az] = pointAt(start);
+      const [bx, by, bz] = pointAt(i > steps ? 1 : endBetween(last, t));
+      parts.push({ ax, ay, az, bx, by, bz, held: rim.held });
+      start = null;
+    }
   }
-  return false;
+  return parts;
 }
 
 /** Sorts pieces into patches that hang together. */
@@ -458,14 +486,14 @@ export function supportAreas(
     const all = [...rims];
     for (const [height, part] of level) {
       const touches = isOn(part);
-      for (const rim of levels.get(height)?.rims ?? []) if (isAlong(rim, touches)) all.push(rim);
+      for (const rim of levels.get(height)?.rims ?? []) all.push(...partsOn(rim, touches));
     }
     const near = rimsNear(all);
     // Pieces share their corners.
     const known = new Map<number, boolean>();
     const holds: Holds = ([x, y, z]) => {
       const key = placeKey(x, y, z);
-      const answer = known.get(key) ?? (stands(x, y, z) || isHeld(near(x, y), [x, y, z]));
+      const answer = known.get(key) ?? (stands(x, y, z) || isHeld(near(x, y), [x, y, z], up));
       known.set(key, answer);
       return answer;
     };
