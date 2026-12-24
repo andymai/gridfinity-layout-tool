@@ -1,6 +1,7 @@
 import { isOk } from '@/core/result';
 import type { Bin, BinId, DesignId, Layout } from '@/core/types';
 import { getDesignStorePort } from '@/core/storage/designStorePort';
+import { computeMatchedEdges, computeMatchedFootLattice } from '@/shared/utils/fractionalEdge';
 
 export interface BinSize {
   readonly width: number;
@@ -8,7 +9,24 @@ export interface BinSize {
   readonly height: number;
 }
 
-const sizeKey = (bin: Bin): string => `${bin.width}x${bin.depth}x${bin.height}`;
+// A bin at a half position needs its feet on the other cells to seat in the plate.
+function noLipParams(bin: Bin, drawer: Layout['drawer']) {
+  const { footLatticeX, footLatticeY } = computeMatchedFootLattice(bin, drawer, [bin]);
+  return {
+    width: bin.width,
+    depth: bin.depth,
+    height: bin.height,
+    ...computeMatchedEdges(bin, drawer, [bin]),
+    base: {
+      stackingLip: false,
+      ...(footLatticeX === 'half' ? { footLatticeX } : {}),
+      ...(footLatticeY === 'half' ? { footLatticeY } : {}),
+    },
+  };
+}
+
+const designKey = (bin: Bin, drawer: Layout['drawer']): string =>
+  JSON.stringify(noLipParams(bin, drawer));
 
 function noLipCandidates(
   layout: Layout,
@@ -38,13 +56,17 @@ export async function linkNoLipDesigns(
 ): Promise<{ readonly layout: Layout; readonly failed: number; readonly keptLip: number }> {
   const wanted = new Set<string>(noLipBins);
   const port = getDesignStorePort();
-  const make = async (size: BinSize): Promise<DesignId | null> => {
+  const names = new Map<string, number>();
+  const make = async (params: ReturnType<typeof noLipParams>): Promise<DesignId | null> => {
     if (port === null) return null;
     try {
-      const prepared = await port.prepareBinParams({ ...size, base: { stackingLip: false } });
+      const prepared = await port.prepareBinParams(params);
       if (prepared === null) return null;
+      const name = nameOf({ width: params.width, depth: params.depth, height: params.height });
+      const copy = (names.get(name) ?? 0) + 1;
+      names.set(name, copy);
       const saved = await port.saveDesign({
-        name: nameOf(size),
+        name: copy === 1 ? name : `${name} (${copy})`,
         params: prepared.params,
         thumbnail: null,
         exportFileNameConfig: null,
@@ -58,12 +80,13 @@ export async function linkNoLipDesigns(
   let current = layout;
   let candidates = noLipCandidates(current, wanted);
   for (;;) {
-    const missing = candidates.eligible.filter((bin) => !designs.has(sizeKey(bin)));
+    const { drawer } = current;
+    const missing = candidates.eligible.filter((bin) => !designs.has(designKey(bin, drawer)));
     if (missing.length === 0) break;
     for (const bin of missing) {
-      const key = sizeKey(bin);
+      const key = designKey(bin, drawer);
       if (designs.has(key)) continue;
-      designs.set(key, await make({ width: bin.width, depth: bin.depth, height: bin.height }));
+      designs.set(key, await make(noLipParams(bin, drawer)));
     }
     current = latest();
     candidates = noLipCandidates(current, wanted);
@@ -72,7 +95,7 @@ export async function linkNoLipDesigns(
   const links = new Map<BinId, DesignId>();
   let failed = 0;
   for (const bin of eligible) {
-    const design = designs.get(sizeKey(bin));
+    const design = designs.get(designKey(bin, current.drawer));
     if (design === undefined || design === null) failed += 1;
     else links.set(bin.id, design);
   }
