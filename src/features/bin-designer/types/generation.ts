@@ -82,15 +82,17 @@ export interface GenerationResult {
   readonly nozzleSizeMm?: number;
 }
 
-/** Generation state tracked in the store */
 /** A bin with the model that was built of it. */
 export interface GoodBuild {
   readonly params: BinParams;
   readonly mesh: GenerationResult;
+  /** For a bin whose exact shape takes too long to build. */
+  readonly isDraft: boolean;
   /** The `designSession` it belongs to. */
   readonly session: number;
 }
 
+/** Generation state tracked in the store */
 export interface GenerationState {
   readonly status: GenerationStatus;
   readonly mesh: GenerationResult | null;

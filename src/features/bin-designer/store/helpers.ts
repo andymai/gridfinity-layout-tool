@@ -294,6 +294,7 @@ export function keepGoodBuild(state: Draft<DesignerState>): void {
   state.generation.lastGood = {
     params: isDraft(state.params) ? current(state.params) : state.params,
     mesh: isDraft(mesh) ? current(mesh) : mesh,
+    isDraft: state.generation.isDraft,
     session: state.designSession,
   };
 }

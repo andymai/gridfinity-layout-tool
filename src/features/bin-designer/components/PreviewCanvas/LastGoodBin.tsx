@@ -19,7 +19,7 @@ export function LastGoodBin({ build, children }: LastGoodBinProps) {
   const api = useMemo(() => {
     const override = {
       params: build.params,
-      generation: { status: 'complete' as const, mesh: build.mesh, isDraft: false },
+      generation: { status: 'complete' as const, mesh: build.mesh, isDraft: build.isDraft },
       splitPieceMeshes: [],
     };
     return createDisplayedDesignerApi({ getOverride: () => override, subscribe: () => () => {} });
