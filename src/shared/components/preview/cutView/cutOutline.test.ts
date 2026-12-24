@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BoxGeometry, CylinderGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, CylinderGeometry, Matrix4 } from 'three';
 import type { BufferGeometry } from 'three';
-import { mergeStraightRuns, sliceMesh } from './cutOutline';
+import { cutOutline, dropSeams, mergeStraightRuns, sliceMesh } from './cutOutline';
 import type { CutPlaneEquation } from './cutPlacement';
 
 const at = (z: number): CutPlaneEquation => ({ normal: { x: 0, y: 0, z: -1 }, constant: z });
@@ -36,6 +36,54 @@ describe('sliceMesh', () => {
 
   it('is empty where the plane misses the mesh', () => {
     expect(slice(new BoxGeometry(20, 10, 8), at(9))).toEqual([]);
+  });
+});
+
+describe('cutOutline', () => {
+  const upright: CutPlaneEquation = { normal: { x: 0, y: 1, z: 0 }, constant: 0 };
+  const solids = (...boxes: readonly BufferGeometry[]): number[] =>
+    boxes.flatMap((box) => [...box.toNonIndexed().getAttribute('position').array]);
+  /** Two feet of 8 by 4 with a gap of 2 between them, under a body of 18 by 10. */
+  const bin = solids(
+    new BoxGeometry(18, 10, 10, 3, 1, 2).translate(0, 0, 9),
+    new BoxGeometry(8, 10, 4, 2).translate(-5, 0, 2),
+    new BoxGeometry(8, 10, 4, 2).translate(5, 0, 2)
+  );
+
+  it('leaves out the line where one solid stands on another', () => {
+    const outline = cutOutline(bin, null, upright);
+    expect(lengthOf(outline)).toBeCloseTo(18 + 2 * 14 + 2 * 8 + 2 * 4 + 2);
+    const level = Array.from({ length: outline.length / 6 }, (_, i) =>
+      [...outline.slice(i * 6, i * 6 + 6)].map((v) => Math.round(v * 100) / 100)
+    ).filter(([, , z1, , , z2]) => z1 === 4 && z2 === 4);
+    expect(level).toHaveLength(1);
+    expect([level[0][0], level[0][3]].sort((a, b) => a - b)).toEqual([-1, 1]);
+  });
+
+  it('finds a seam in any direction', () => {
+    const turned = new BufferAttribute(Float32Array.from(bin), 3).applyMatrix4(
+      new Matrix4().makeRotationY(Math.PI / 4)
+    );
+    expect(lengthOf(cutOutline(turned.array, null, upright))).toBeCloseTo(72);
+  });
+
+  it('keeps both edges of a gap', () => {
+    const apart = solids(
+      new BoxGeometry(10, 10, 4).translate(0, 0, 2),
+      new BoxGeometry(10, 10, 4).translate(0, 0, 6.1)
+    );
+    expect(lengthOf(cutOutline(apart, null, upright))).toBeCloseTo(56);
+  });
+
+  it('runs every edge the same way round the material', () => {
+    const slices = slice(new BoxGeometry(20, 10, 8, 3, 2, 2), at(1));
+    expect(dropSeams(slices)).toHaveLength(slices.length);
+    let turn = 0;
+    for (let i = 0; i < slices.length; i += 6) {
+      const cross = slices[i] * slices[i + 4] - slices[i + 1] * slices[i + 3];
+      turn += Math.sign(cross);
+    }
+    expect(Math.abs(turn)).toBe(slices.length / 6);
   });
 });
 

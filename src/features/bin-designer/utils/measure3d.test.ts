@@ -185,6 +185,14 @@ describe('probeThickness', () => {
     expect(flipped?.thickness).toBeCloseTo(3, 6);
   });
 
+  it('goes on through a seam between two solids that touch', () => {
+    const stacked = new Float32Array([...box(-10, -10, 4, 10, 10, 6), ...box(-8, -8, 0, 8, 8, 4)]);
+    const down: Vec3 = { x: 0, y: 0, z: -1 };
+    const up: Vec3 = { x: 0, y: 0, z: 1 };
+    expect(probeThickness({ x: 1, y: 2, z: 6 }, up, down, stacked, null)?.thickness).toBeCloseTo(6);
+    expect(probeThickness({ x: 9, y: 2, z: 6 }, up, down, stacked, null)?.thickness).toBeCloseTo(2);
+  });
+
   it('reports nothing when there is no material behind the face', () => {
     // A real answer, not a failure: the pick was on a face with nothing behind
     // it along its own normal.
@@ -217,6 +225,18 @@ describe('measuring on a cut', () => {
     expect(hit).toMatchObject({ onCut: true, distance: 50 });
     expect(hit?.point.y).toBeCloseTo(0);
     expect(hit?.normal.y).toBeCloseTo(-1);
+  });
+
+  it('lands on the cut when the next surface is a seam between two solids', () => {
+    const stacked = new Float32Array([...box(-10, -10, 4, 10, 10, 6), ...box(-8, -8, 0, 8, 8, 4)]);
+    for (const solids of [
+      stacked,
+      new Float32Array([...stacked.subarray(108), ...stacked.subarray(0, 108)]),
+    ]) {
+      const steep = { x: 0, y: 0.6, z: -0.8 };
+      const hit = raycastCutModel({ x: 1, y: -6, z: 13 }, steep, solids, null, plane);
+      expect(hit).toMatchObject({ onCut: true, distance: 10 });
+    }
   });
 
   it('looks past the cut where it goes through air', () => {
