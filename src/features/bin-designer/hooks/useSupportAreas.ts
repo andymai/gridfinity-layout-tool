@@ -15,6 +15,8 @@ export function useSupportAreas(on: boolean): SupportsCheck {
   const mesh = useDisplayedDesigner(({ generation }) => generation.mesh);
   return useMemo(() => {
     if (!on || !isBuilt || !mesh?.vertices || !mesh.indices) return { result: 'waiting' };
+    // A pocket from a file is solid until the file is there.
+    if (mesh.pendingCutouts?.length) return { result: 'waiting' };
     if (isDraft) return { result: 'tooDetailed' };
     const surface = supportAreas({ vertices: mesh.vertices, indices: mesh.indices });
     return surface.length > 0 ? { result: 'found', surface } : { result: 'none' };

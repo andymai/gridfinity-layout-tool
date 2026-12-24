@@ -13,6 +13,8 @@ const NEAR_BED_MM = 0.4;
 const PIECE_MM = 3;
 const EDGE_PIECE_MM = 0.4;
 const LEVEL_MM = 1e-3;
+/** How much higher one end of a bridge can be. More, and each layer hangs from the one below. */
+const BRIDGE_RISE_MM = 1;
 
 export interface PrintedMesh {
   readonly vertices: Float32Array;
@@ -26,8 +28,10 @@ type Triangle = readonly [Point, Point, Point];
 interface Rim {
   readonly ax: number;
   readonly ay: number;
+  readonly az: number;
   readonly bx: number;
   readonly by: number;
+  readonly bz: number;
   /** A wall goes down from it. */
   readonly held: boolean;
 }
@@ -102,14 +106,24 @@ function crossing(rim: Rim, x: number, y: number, dx: number, dy: number): numbe
   return (ox * ey - oy * ex) / across;
 }
 
-function distanceTo(rim: Rim, x: number, y: number): number {
+/** How far along a rim it comes closest to a point, from 0 to 1. */
+function closestOn(rim: Rim, x: number, y: number): number {
   const ex = rim.bx - rim.ax;
   const ey = rim.by - rim.ay;
   const length = ex * ex + ey * ey;
   const t = length === 0 ? 0 : ((x - rim.ax) * ex + (y - rim.ay) * ey) / length;
-  const at = Math.min(1, Math.max(0, t));
-  return Math.hypot(rim.ax + ex * at - x, rim.ay + ey * at - y);
+  return Math.min(1, Math.max(0, t));
 }
+
+function isLedge(rim: Rim, x: number, y: number, z: number): boolean {
+  const at = closestOn(rim, x, y);
+  const [dx, dy] = [rim.ax + (rim.bx - rim.ax) * at - x, rim.ay + (rim.by - rim.ay) * at - y];
+  if (dx * dx + dy * dy > LONGEST_LEDGE_MM * LONGEST_LEDGE_MM) return false;
+  return Math.abs(rim.az + (rim.bz - rim.az) * at - z) <= LONGEST_LEDGE_MM;
+}
+
+const heightOn = (rim: Rim, x: number, y: number): number =>
+  rim.az + (rim.bz - rim.az) * closestOn(rim, x, y);
 
 type Way = readonly [dx: number, dy: number];
 const HALF = Math.SQRT1_2;
@@ -172,18 +186,24 @@ function rimsNear(rims: readonly Rim[]): (x: number, y: number) => NearRims {
 }
 
 /** Whether what prints before it holds up a point of a face. */
-function isHeld({ held, free, ways }: NearRims, x: number, y: number): boolean {
-  if (held.some((rim) => distanceTo(rim, x, y) <= LONGEST_LEDGE_MM)) return true;
+function isHeld({ held, free, ways }: NearRims, [x, y, z]: Point): boolean {
+  if (held.some((rim) => isLedge(rim, x, y, z))) return true;
   return ways.some(([dx, dy]) => {
     let ahead = Infinity;
     let behind = Infinity;
+    let aheadRim: Rim | null = null;
+    let behindRim: Rim | null = null;
     for (const rim of held) {
       const at = crossing(rim, x, y, dx, dy);
       if (at === null) continue;
-      if (at >= 0) ahead = Math.min(ahead, at);
-      if (at <= 0) behind = Math.min(behind, -at);
+      if (at >= 0 && at < ahead) [ahead, aheadRim] = [at, rim];
+      if (at <= 0 && -at < behind) [behind, behindRim] = [-at, rim];
     }
-    if (ahead + behind > LONGEST_BRIDGE_MM) return false;
+    if (!aheadRim || !behindRim || ahead + behind > LONGEST_BRIDGE_MM) return false;
+    const rise =
+      heightOn(aheadRim, x + dx * ahead, y + dy * ahead) -
+      heightOn(behindRim, x - dx * behind, y - dy * behind);
+    if (Math.abs(rise) > BRIDGE_RISE_MM) return false;
     return !free.some((rim) => {
       const at = crossing(rim, x, y, dx, dy);
       return at !== null && at < ahead && -at < behind;
@@ -243,7 +263,7 @@ export function supportAreas(
 ): Float32Array {
   const up = upsideDown ? -1 : 1;
   let bed = Infinity;
-  for (let i = 2; i < v.length; i += 3) bed = Math.min(bed, up * v[i]);
+  for (let i = 2; i < v.length; i += 3) if (up * v[i] < bed) bed = up * v[i];
 
   const ids = new Map<number, number>();
   const idAt = (corner: number): number | undefined =>
@@ -256,7 +276,8 @@ export function supportAreas(
     const [acx, acy, acz] = [v[c] - v[a], v[c + 1] - v[a + 1], v[c + 2] - v[a + 2]];
     const nz = abx * acy - aby * acx;
     const size = Math.hypot(aby * acz - abz * acy, abz * acx - abx * acz, nz);
-    if (size === 0 || (up * nz) / size > HANGING_NZ) continue;
+    // Written so that a corner that is no number leaves its triangle out.
+    if (!((up * nz) / size <= HANGING_NZ)) continue;
     if (Math.max(up * v[a + 2], up * v[b + 2], up * v[c + 2]) <= bed + NEAR_BED_MM) continue;
     const keys = [a, b, c].map((at) => placeKey(v[at], v[at + 1], v[at + 2]));
     if (isSliver(keys[0], keys[1], keys[2])) continue;
@@ -358,7 +379,15 @@ export function supportAreas(
   for (const { triangle, from, to, shared, held } of edges.values()) {
     if (shared) continue;
     const [a, b] = [from * 3, to * 3];
-    faceOf(triangle).rims.push({ ax: v[a], ay: v[a + 1], bx: v[b], by: v[b + 1], held });
+    faceOf(triangle).rims.push({
+      ax: v[a],
+      ay: v[a + 1],
+      az: v[a + 2],
+      bx: v[b],
+      by: v[b + 1],
+      bz: v[b + 2],
+      held,
+    });
   }
 
   const topEdges = new Map<Tops, Map<string, readonly [Point, Point] | null>>();
@@ -385,8 +414,8 @@ export function supportAreas(
   for (const [tops, seen] of topEdges) {
     for (const edge of seen.values()) {
       if (!edge) continue;
-      const [[ax, ay], [bx, by]] = edge;
-      tops.rims.push({ ax, ay, bx, by, held: true });
+      const [[ax, ay, az], [bx, by, bz]] = edge;
+      tops.rims.push({ ax, ay, az, bx, by, bz, held: true });
     }
   }
 
@@ -431,7 +460,7 @@ export function supportAreas(
     const known = new Map<number, boolean>();
     const holds: Holds = ([x, y, z]) => {
       const key = placeKey(x, y, z);
-      const answer = known.get(key) ?? (stands(x, y, z) || isHeld(near(x, y), x, y));
+      const answer = known.get(key) ?? (stands(x, y, z) || isHeld(near(x, y), [x, y, z]));
       known.set(key, answer);
       return answer;
     };
