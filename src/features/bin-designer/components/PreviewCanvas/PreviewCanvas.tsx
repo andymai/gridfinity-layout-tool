@@ -779,6 +779,7 @@ function BinPreviewCanvas({
                   the scene, so nothing here reaches the published GLB. */}
               {!isPreview && (
                 <MeasureTool
+                  highlight={highlight}
                   modelRef={modelRef}
                   cut={cut?.plane ?? null}
                   arrangement={[lidOffsetMm, feetOffsetMm, restOffsetMm, piecesApart].join()}

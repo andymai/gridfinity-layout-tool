@@ -2,7 +2,8 @@ import type { SaveStatus } from '@/shared/types/saveStatus';
 import type { ExportFileFormat } from '@/shared/types/bin';
 import type { SizeRanges } from './sizeRanges';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
-import type { MeasurePoint } from '@/features/bin-designer/utils/measure3d';
+import type { MeasurePoint } from '@/shared/components/preview/measure/measure3d';
+import type { MeasureMode } from '@/shared/components/preview/measure/measureControl';
 import type {
   CompartmentSizeProblem,
   CompartmentSizes,
@@ -84,7 +85,6 @@ import type {
   ScanSource,
   ColorTool,
   PickerOverlayState,
-  MeasureMode,
   DividerTiltPreview,
   ExportFileNameConfig,
   DesignerSelection,

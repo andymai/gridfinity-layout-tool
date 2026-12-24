@@ -15,7 +15,6 @@ import type {
   DesignerCategory,
   DesignerSelection,
   PickerOverlayState,
-  MeasureMode,
   SplitViewMode,
   SplitPieceMeshEntry,
   DividerTiltPreview,
@@ -26,7 +25,9 @@ import type { ExportFileFormat } from '@/shared/types/bin';
 import type { SizeRanges } from '../../types/sizeRanges';
 import type { SettingsSyncAsked, SettingsSyncOpened } from '../../types/uiState';
 import type { ColorZone, HoverableZone } from '../../types/featureColors';
-import type { MeasurePoint } from '@/features/bin-designer/utils/measure3d';
+import type { MeasurePoint } from '@/shared/components/preview/measure/measure3d';
+import type { MeasureMode } from '@/shared/components/preview/measure/measureControl';
+import { withPoint } from '@/shared/components/preview/measure/measureControl';
 import { parseLipCell } from '../../types/featureColors';
 import { isFractional } from '@/core/constants';
 import { pushHistoryEntry, setAssemblySelection } from '../helpers';
@@ -478,11 +479,8 @@ export function createUISlice(set: Set) {
 
     addMeasurePoint: (point: MeasurePoint) => {
       set((state) => {
-        const current = state.ui.measure.points;
-        // A third pick starts over rather than growing the list, so the tool
-        // never needs an explicit "new measurement" action.
-        const points = current.length >= 2 ? [point] : [...current, point];
-        state.ui.measure = { ...state.ui.measure, points };
+        const { points } = state.ui.measure;
+        state.ui.measure = { ...state.ui.measure, points: [...withPoint(points, point)] };
       });
     },
 
