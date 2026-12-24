@@ -13,6 +13,7 @@ import { DEFAULT_CUT } from '@/shared/components/preview/cutView/cutPlacement';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { viewDirection, type CameraDirection } from '@/shared/utils/cameraPresets';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
+import { useLabsStore } from '@/core/store/labs';
 import { useCanvasViewState } from './useCanvasViewState';
 
 vi.mock('@/shared/analytics/posthog/editorEvents', () => ({ trackViewToolUsed: vi.fn() }));
@@ -198,8 +199,45 @@ describe('canvas view handoff', () => {
     act(() => live.result.current.setCameraPreset('top'));
     expect(live.moveToView).toHaveBeenCalledWith('top');
     expect(live.result.current.activePreset).toBe('top');
-    act(() => live.result.current.handleOrbitStart());
+    act(() => {
+      live.result.current.turnEvents.onStart();
+      live.result.current.turnEvents.onChange();
+    });
     expect(live.result.current.activePreset).toBeNull();
+  });
+
+  it('turns to a side that has no key, around the model as it is shown', () => {
+    const live = renderView('live', 100, controlsFor(new PerspectiveCamera()));
+    unmounts.push(live.unmount);
+    act(() => live.result.current.turnToSide([0, 1, 0]));
+    expect(live.moveToView).toHaveBeenCalledWith([0, 1, 0], SHOWN);
+    expect(live.result.current.activePreset).toBeNull();
+  });
+
+  it('shows one look at a time with editing on the model, and both without', () => {
+    const live = renderView('live', 100, controlsFor(new PerspectiveCamera()));
+    unmounts.push(live.unmount);
+    const looks = () => [live.result.current.xray, live.result.current.wireframe];
+    act(() => live.result.current.toggleXray());
+    act(() => live.result.current.toggleWireframe());
+    expect(looks()).toEqual([true, true]);
+
+    act(() => {
+      useLabsStore.getState().enableFeature('model_editing');
+    });
+    act(() => live.result.current.toggleXray());
+    expect(looks()).toEqual([false, false]);
+    act(() => live.result.current.toggleWireframe());
+    expect(looks()).toEqual([false, true]);
+    act(() => live.result.current.toggleXray());
+    expect(looks()).toEqual([true, false]);
+    act(() => live.result.current.setLook('lines'));
+    expect(looks()).toEqual([false, true]);
+    act(() => live.result.current.setLook('solid'));
+    expect(looks()).toEqual([false, false]);
+    act(() => {
+      useLabsStore.getState().disableFeature('model_editing');
+    });
   });
 });
 

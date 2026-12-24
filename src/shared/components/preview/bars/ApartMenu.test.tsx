@@ -1,0 +1,47 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { LoosePart } from './apartControl';
+import { canTakeApart } from './apartControl';
+import { ApartMenu } from './ApartMenu';
+
+const lid = (unit: string, onChange = vi.fn()): LoosePart => ({
+  id: 'lid',
+  name: 'Lid',
+  value: 30,
+  max: 90,
+  unit,
+  together: 'Closed',
+  apart: 'Open',
+  action: 'Lift the lid',
+  onChange,
+});
+
+describe('ApartMenu', () => {
+  it('slides a part away', () => {
+    const onChange = vi.fn();
+    render(<ApartMenu apart={{ parts: [lid('mm', onChange)] }} />);
+    const slider = screen.getByRole('slider', { name: 'Lift the lid' });
+    expect(slider).toHaveAttribute('aria-valuetext', '30 mm');
+    fireEvent.change(slider, { target: { value: '45' } });
+    expect(onChange).toHaveBeenCalledWith(45);
+    expect(screen.getByText(/not your print files/)).toBeInTheDocument();
+  });
+
+  it('gives an angle without a space', () => {
+    render(<ApartMenu apart={{ parts: [lid('°')] }} />);
+    expect(screen.getByText('30°')).toBeInTheDocument();
+  });
+
+  it('spreads the pieces of a split model', () => {
+    const onChange = vi.fn();
+    render(<ApartMenu apart={{ pieces: { apart: false, onChange }, parts: [] }} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Apart' }));
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it('is of use only with something to take apart', () => {
+    expect(canTakeApart({ parts: [] })).toBe(false);
+    expect(canTakeApart({ parts: [lid('mm')] })).toBe(true);
+    expect(canTakeApart({ parts: [], pieces: { apart: false, onChange: vi.fn() } })).toBe(true);
+  });
+});

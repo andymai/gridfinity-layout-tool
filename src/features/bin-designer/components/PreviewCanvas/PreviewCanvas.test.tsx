@@ -2,8 +2,9 @@ import type * as ThreeModule from 'three';
 import type * as PreviewModule from '../preview';
 import type { ReactNode } from 'react';
 import { describe, it, expect, afterEach, beforeEach, onTestFinished, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { useDesignerStore } from '../../store';
+import { useLabsStore } from '@/core/store/labs';
 import { useToastStore } from '@/core/store/toast';
 import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE, DEFAULT_UI_STATE } from '../../constants';
 import { resetAllStores } from '@/test/testUtils';
@@ -757,6 +758,46 @@ describe('PreviewCanvas', () => {
       width.mockRestore();
     });
 
+    describe('with editing on the model', () => {
+      const viewBar = () => screen.queryByRole('toolbar', { name: 'View controls' });
+      const toolBar = () => screen.queryByRole('toolbar', { name: '3D tools' });
+      beforeEach(() => {
+        useLabsStore.getState().enableFeature('model_editing');
+      });
+      afterEach(() => {
+        useLabsStore.getState().disableFeature('model_editing');
+      });
+
+      it('has the two bars in place of all the older controls', () => {
+        renderWithMesh(flushSlideLid(false));
+        expect(viewBar()).toBeInTheDocument();
+        expect(toolBar()).toBeInTheDocument();
+        expect(screen.queryByLabelText('Lid open/close')).toBeNull();
+        expect(screen.queryByLabelText('Change preview color')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Take apart' }));
+        expect(screen.getByRole('slider', { name: 'Lid open/close' })).toBeInTheDocument();
+      });
+
+      it('gives the bottom of a phone to the Cut view panel until that is done', () => {
+        const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+        renderWithMesh(flushSlideLid(false));
+        fireEvent.click(screen.getByRole('button', { name: 'Cut view' }));
+        expect(toolBar()).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+        expect(toolBar()).toBeInTheDocument();
+        width.mockRestore();
+      });
+
+      it('leaves both out of a picture of the bin', () => {
+        renderWithMesh(DEFAULT_BIN_PARAMS);
+        cleanup();
+        render(<PreviewCanvas hideChrome />);
+        expect(viewBar()).toBeNull();
+        expect(toolBar()).toBeNull();
+        expect(screen.queryAllByLabelText('Change preview color')).toHaveLength(0);
+      });
+    });
+
     it('hides the slider when the lid is blocked and never built', () => {
       const params = flushSlideLid(true);
       expect(shouldGenerateLid(params)).toBe(false);
@@ -905,6 +946,14 @@ describe('PreviewCanvas preview role', () => {
       clearPreviewCanvas,
       'its unmount leaves the live registration alone'
     ).not.toHaveBeenCalled();
+  });
+
+  it('has the view bar and no tools with editing on the model', () => {
+    useLabsStore.getState().enableFeature('model_editing');
+    renderPreview();
+    expect(screen.getByRole('toolbar', { name: 'View controls' })).toBeInTheDocument();
+    expect(screen.queryByRole('toolbar', { name: '3D tools' })).toBeNull();
+    useLabsStore.getState().disableFeature('model_editing');
   });
 
   it('leaves the live canvas its own', () => {
