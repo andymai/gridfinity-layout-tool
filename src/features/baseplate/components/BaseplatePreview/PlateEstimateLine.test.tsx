@@ -87,6 +87,16 @@ it('takes all pieces for one print when the plate is not to be split', () => {
   expect(minutes()).toBeLessThan(apartMinutes - 10);
 });
 
+it('waits for every rail', () => {
+  const mesh = solid(60);
+  const tiling = { isSplit: true, pieces: [], margins: [{}, {}] };
+  show({ tiling, pieceMeshes: [{ mesh }], marginMeshes: [{ mesh }] });
+  const { container } = render(<PlateEstimateLine params={PARAMS} />);
+  expect(container).toBeEmptyDOMElement();
+  show({ marginMeshes: [{ mesh }, { mesh }] });
+  expect(grams()).toBeGreaterThan(0);
+});
+
 it('waits for the real plate where the stand-in weighs something else', () => {
   show({ generation: { status: 'generating', mesh: solid(60), epoch: 1 }, showsStandIn: true });
   const { container, rerender } = render(<PlateEstimateLine params={MAGNETS} />);
