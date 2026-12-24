@@ -9,6 +9,7 @@ import {
 } from '@/features/bin-designer/store/displayedDesign';
 import type { Bound } from '@/features/bin-designer/utils/partGround';
 import { isNamedByGrid } from '@/features/bin-designer/utils/partRegions';
+import type { ScreenRect } from '@/features/bin-designer/utils/placeBeside';
 import { CompartmentPicker } from '../CompartmentPicker';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 import { PartHighlight } from './PartHighlight';
@@ -24,10 +25,19 @@ export interface PartPickerProps {
   readonly viewCube: boolean;
   /** Where the pointer is over a part, in px of the window. */
   readonly onPoint: (x: number, y: number) => void;
+  /** Where the selected part is, in px of the canvas. */
+  readonly onPlace: (place: ScreenRect) => void;
 }
 
 /** Names the part of the bin under the pointer, and selects it on a click. */
-export function PartPicker({ modelRef, highlight, cut, viewCube, onPoint }: PartPickerProps) {
+export function PartPicker({
+  modelRef,
+  highlight,
+  cut,
+  viewCube,
+  onPoint,
+  onPlace,
+}: PartPickerProps) {
   const bin = usePickableBin();
   const getDisplayed = useGetDisplayed();
   const {
@@ -99,7 +109,7 @@ export function PartPicker({ modelRef, highlight, cut, viewCube, onPoint }: Part
   const shared = { bin, color: highlight, cut: kept };
   return (
     <group position={[0, 0, PREVIEW_Z_OFFSET]}>
-      {selected && <PartHighlight {...shared} part={selected} selected />}
+      {selected && <PartHighlight {...shared} part={selected} selected onPlace={onPlace} />}
       {hovered && hovered !== selected && (
         <PartHighlight {...shared} part={hovered} selected={false} />
       )}

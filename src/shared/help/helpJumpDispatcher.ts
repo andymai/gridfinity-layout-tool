@@ -147,12 +147,22 @@ export function whenJumpReady(tool: HelpRoute, timeoutMs = 8000): Promise<boolea
   });
 }
 
+export interface JumpOptions {
+  /** False leaves the keyboard focus where it is. */
+  readonly focus?: boolean;
+  /** Drops a jump that is still waiting for its control. */
+  readonly signal?: AbortSignal;
+}
+
 /**
  * Dispatches the surface-open event, awaits the destination control, then
  * scrolls + focuses + applies a transient pulse class. Idempotent: opening an
  * already-open surface is a no-op at the surface handler level.
  */
-export async function jumpToHelpTarget(target: HelpTarget): Promise<boolean> {
+export async function jumpToHelpTarget(
+  target: HelpTarget,
+  { focus = true, signal }: JumpOptions = {}
+): Promise<boolean> {
   if (typeof window === 'undefined') return false;
 
   window.dispatchEvent(helpJumpEvent(target.surface, { controlId: target.controlId }));
@@ -162,14 +172,19 @@ export async function jumpToHelpTarget(target: HelpTarget): Promise<boolean> {
 
   const selector = `[${HELP_TARGET_ATTR}="${CSS.escape(target.controlId)}"]`;
   const element = await waitForElement(selector);
-  if (!element) return false;
-  pointAt(element);
+  if (!element || signal?.aborted) return false;
+  pointAt(element, focus ? undefined : null);
   return true;
 }
 
-export function pointAt(element: HTMLElement, focus: HTMLElement = findFocusTarget(element)): void {
-  element.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  focus.focus({ preventScroll: true });
+/** `focus` is null where the keyboard has to stay where it is. */
+export function pointAt(
+  element: HTMLElement,
+  focus: HTMLElement | null = findFocusTarget(element)
+): void {
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  element.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+  focus?.focus({ preventScroll: true });
 
   element.classList.remove(PULSE_CLASS);
   // Force reflow so the animation re-triggers on rapid successive jumps.

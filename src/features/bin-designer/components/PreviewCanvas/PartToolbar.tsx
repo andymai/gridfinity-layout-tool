@@ -1,0 +1,173 @@
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from 'react';
+import type { RefObject } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { Button } from '@/design-system';
+import { PencilIcon, TrashIcon } from '@/design-system/Icon';
+import { useVariantContext } from '@/features/bin-designer/hooks/useVariantContext';
+import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
+import {
+  useDisplayedDesigner,
+  useGetDisplayed,
+} from '@/features/bin-designer/store/displayedDesign';
+import { offerUndo } from '@/features/bin-designer/utils/offerUndo';
+import { openParentDesign } from '@/features/bin-designer/utils/openParentDesign';
+import { partControl, partRemoval } from '@/features/bin-designer/utils/partActions';
+import { partName } from '@/features/bin-designer/utils/partName';
+import { binParts } from '@/features/bin-designer/utils/partRegions';
+import type { ScreenRect } from '@/features/bin-designer/utils/placeBeside';
+import { placeBeside } from '@/features/bin-designer/utils/placeBeside';
+import { useTranslation } from '@/i18n';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
+import { ASK_AI_ICON_PATHS } from '@/shared/constants/iconPaths';
+
+export interface PartToolbarHandle {
+  readonly moveTo: (place: ScreenRect) => void;
+}
+
+const BUTTON =
+  'h-7 gap-1.5 rounded-md px-2 text-label font-medium text-content-secondary pointer-coarse:min-h-[44px] pointer-coarse:px-3';
+
+/** The name of the selected part and what can be done with it, beside the part. */
+export function PartToolbar({ handle }: { readonly handle: RefObject<PartToolbarHandle | null> }) {
+  const t = useTranslation();
+  const { selectedKey, params, designId, inWorkspace } = useDisplayedDesigner(
+    useShallow((s) => ({
+      selectedKey: s.ui.selectedPartKey,
+      params: s.params,
+      designId: s.currentDesignId,
+      inWorkspace: s.ui.cutoutEditorOpen || s.ui.bentoWorkspaceOpen,
+    }))
+  );
+  const getDisplayed = useGetDisplayed();
+  const ask = useAskAiEntry((s) => s.ask);
+  const variant = useVariantContext(designId);
+  const bar = useRef<HTMLDivElement>(null);
+  const lastPlace = useRef<ScreenRect | null>(null);
+
+  const move = (place: ScreenRect): void => {
+    lastPlace.current = place;
+    const el = bar.current;
+    const view = el?.parentElement;
+    if (!el || !view) return;
+    const own = { width: el.offsetWidth, height: el.offsetHeight };
+    const { x, y } = placeBeside(place, own, {
+      width: view.clientWidth,
+      height: view.clientHeight,
+    });
+    el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    el.style.visibility = 'visible';
+  };
+  useImperativeHandle(handle, () => ({ moveTo: move }));
+  // Its size follows its buttons and the language. A new one waits for the next frame.
+  useLayoutEffect(() => {
+    if (lastPlace.current && bar.current?.style.visibility === 'visible') move(lastPlace.current);
+  });
+
+  const part = useMemo(
+    () => (selectedKey === null ? undefined : binParts(params).find((p) => p.key === selectedKey)),
+    [selectedKey, params]
+  );
+  const name = part && partName(part, params.compartments);
+  const label = name ? t(name.key, name.params) : '';
+
+  // Its settings come into view beside the model. The keyboard stays where it is.
+  const control = part && partControl(part);
+  const { controlId, target } = control ?? {};
+  useEffect(() => {
+    if (selectedKey === null || controlId === undefined || inWorkspace) return;
+    const waiting = new AbortController();
+    jumpToDesignerControl(controlId, target, { focus: false, signal: waiting.signal });
+    return () => waiting.abort();
+  }, [selectedKey, controlId, target, inWorkspace]);
+
+  if (!part || !control) return null;
+
+  const remove = partRemoval(part, params);
+  const onRemove = (): void => {
+    if (!remove) return;
+    const store = getDisplayed();
+    const lidWaits = part.kind === 'lip' && params.lid.enabled;
+    remove(store);
+    store.setSelectedPartKey(null);
+    offerUndo(
+      lidWaits
+        ? t('binDesigner.cutoutEditor.lipOffPausesLid')
+        : t('binDesigner.part.removed', { name: label }),
+      t('common.undo')
+    );
+  };
+
+  return (
+    <div
+      ref={bar}
+      role="toolbar"
+      aria-label={label}
+      style={{ visibility: 'hidden' }}
+      className="absolute left-0 top-0 z-30 flex w-max max-w-[calc(100%-1rem)] items-center gap-0.5 rounded-lg border border-stroke-subtle bg-surface-elevated p-1 shadow-lg"
+    >
+      <span className="truncate px-2 text-label font-semibold text-content">{label}</span>
+      {variant.isVariant ? (
+        <>
+          <span className="truncate px-1 text-label text-content-secondary">
+            {t('binDesigner.variants.lockedHere', { name: variant.parentName })}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            touchTarget={false}
+            className={BUTTON}
+            onClick={() => void openParentDesign(variant.parentId)}
+          >
+            {t('binDesigner.variants.openParent')}
+          </Button>
+        </>
+      ) : (
+        <>
+          <span aria-hidden="true" className="h-4 w-px bg-stroke-subtle" />
+          {!inWorkspace && (
+            <Button
+              variant="ghost"
+              size="sm"
+              touchTarget={false}
+              className={BUTTON}
+              leftIcon={<PencilIcon size="xs" />}
+              onClick={() => jumpToDesignerControl(control.controlId, control.target)}
+            >
+              {t('binDesigner.part.edit')}
+            </Button>
+          )}
+          {ask && (
+            <Button
+              variant="ghost"
+              size="sm"
+              touchTarget={false}
+              className={BUTTON}
+              leftIcon={
+                <svg viewBox="0 0 16 16" className="h-3 w-3" fill="currentColor" aria-hidden="true">
+                  {ASK_AI_ICON_PATHS.map((d) => (
+                    <path key={d} d={d} />
+                  ))}
+                </svg>
+              }
+              onClick={() => ask({ way: 'part', text: `${label}: ` })}
+            >
+              {t('askAi.title')}
+            </Button>
+          )}
+          {remove && (
+            <Button
+              variant="ghost"
+              size="sm"
+              touchTarget={false}
+              className={BUTTON}
+              leftIcon={<TrashIcon size="xs" />}
+              onClick={onRemove}
+            >
+              {t('binDesigner.part.remove')}
+            </Button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

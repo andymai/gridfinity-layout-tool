@@ -7,13 +7,13 @@ type Plain = Exclude<BinPart['kind'], 'wall' | 'compartment'>;
 
 /** The panel's own words, so that a part is called on the model what it is called beside it. */
 const PLAIN: Readonly<Record<Plain, string>> = {
-  labelTab: 'binDesigner.colors.labelTab',
-  scoop: 'binDesigner.colors.scoop',
+  labelTab: 'binDesigner.labelTabs',
+  scoop: 'binDesigner.fingerScoop',
   pullTab: 'binDesigner.pullTab.title',
   handle: 'binDesigner.handles',
   wallCutout: 'binDesigner.wallCutouts',
   cutout: 'binDesigner.cutoutEditor.boardCutouts',
-  lip: 'binDesigner.colors.lip',
+  lip: 'assembledHeight.stackingLip',
   base: 'binDesigner.colors.base',
   divider: 'binDesigner.part.divider',
   body: 'help.target.binDesigner.walls.title',

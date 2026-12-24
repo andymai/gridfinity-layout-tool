@@ -1,0 +1,70 @@
+/** What a selected part of the bin leads to: its settings, and what takes it away. */
+
+import { EXACT_SIZES_TARGET } from '@/features/bin-designer/search/controlAvailability';
+import type { DesignerState } from '@/features/bin-designer/types/designerState';
+import type { BinParams } from '@/shared/types/bin';
+import { isRectangularCompartment, isRectangularSelection } from '@/shared/utils/compartmentGrid';
+import type { BinPart } from './partRegions';
+
+export interface PartControl {
+  /** Its section in the panel, by `data-help-target`. */
+  readonly controlId: string;
+  /** The control in that section that holds its size. */
+  readonly target?: string;
+}
+
+const CONTROLS: Readonly<Record<BinPart['kind'], PartControl>> = {
+  labelTab: { controlId: 'bd-label-tabs' },
+  scoop: { controlId: 'bd-scoop' },
+  pullTab: { controlId: 'bd-pull-tab' },
+  handle: { controlId: 'bd-handles' },
+  wallCutout: { controlId: 'bd-wall-cutouts' },
+  cutout: { controlId: 'bd-interior' },
+  lip: { controlId: 'bd-top-rim' },
+  base: { controlId: 'bd-base' },
+  body: { controlId: 'bd-walls' },
+  wall: { controlId: 'bd-walls' },
+  inside: { controlId: 'bd-interior' },
+  divider: { controlId: 'bd-interior', target: EXACT_SIZES_TARGET },
+  compartment: { controlId: 'bd-interior', target: EXACT_SIZES_TARGET },
+};
+
+export const partControl = (part: BinPart): PartControl => CONTROLS[part.kind];
+
+type Removal = (store: DesignerState) => void;
+
+/** The cells that become one compartment without the divider, when that takes no other divider. */
+function mergedCells(
+  { compartments }: BinParams,
+  between: readonly [number, number]
+): readonly number[] | null {
+  if (!between.every((id) => isRectangularCompartment(compartments, id))) return null;
+  const cells = compartments.cells.flatMap((id, i) => (between.includes(id) ? [i] : []));
+  return isRectangularSelection(compartments.cols, cells) ? cells : null;
+}
+
+/** Takes away what is lit up and nothing else, or null for a part that can't go like that. */
+export function partRemoval(part: BinPart, params: BinParams): Removal | null {
+  switch (part.kind) {
+    case 'labelTab':
+      return (store) => store.updateLabel({ enabled: false });
+    case 'scoop':
+      return (store) => store.updateScoop({ enabled: false });
+    case 'handle':
+      return (store) => store.updateHandles({ enabled: false });
+    case 'wallCutout':
+      return (store) => store.updateWalls({ enabled: false });
+    case 'lip':
+      return (store) => store.updateBase({ stackingLip: false });
+    case 'pullTab': {
+      const { pullTab } = params;
+      return pullTab ? (store) => store.setParam('pullTab', { ...pullTab, enabled: false }) : null;
+    }
+    case 'divider': {
+      const cells = mergedCells(params, part.between);
+      return cells && ((store) => store.mergeCells(cells));
+    }
+    default:
+      return null;
+  }
+}

@@ -12,6 +12,7 @@ import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { labelShelfCeilingMm, resolveLabelShelfTopMm } from '@/shared/constants/labelPlates';
 import { cutoutOrdinalFromTag } from '@/shared/generation/cutoutColorUnits';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import type { CompartmentConfig } from '@/shared/types/bin';
 import { FeatureTag } from '@/shared/types/generation';
 import { binDimensions, collarHeightMm, cutoutInterior } from '@/shared/utils/binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
@@ -44,7 +45,8 @@ import {
 
 type PartName =
   | { readonly kind: 'labelTab' | 'scoop' | 'pullTab' | 'handle' | 'wallCutout' | 'cutout' }
-  | { readonly kind: 'lip' | 'base' | 'divider' | 'body' | 'inside' }
+  | { readonly kind: 'lip' | 'base' | 'body' | 'inside' }
+  | { readonly kind: 'divider'; readonly between: readonly [number, number] }
   | { readonly kind: 'wall'; readonly side: BinSide }
   | { readonly kind: 'compartment'; readonly id: number };
 
@@ -68,6 +70,15 @@ const compartmentKey = (id: number): string => `compartment:${id}`;
 
 /** Whether the key names a part by where it is in the grid of compartments. */
 export const isNamedByGrid = (key: string): boolean => /^(divider|compartment):/.test(key);
+
+function compartmentsBeside(
+  { axis, boundary, start }: DividerRun,
+  { cols, cells }: CompartmentConfig
+): readonly [number, number] {
+  return axis === 'y'
+    ? [cells[start * cols + boundary - 1], cells[start * cols + boundary]]
+    : [cells[(boundary - 1) * cols + start], cells[boundary * cols + start]];
+}
 
 /** In the order in which they win a click. Empty for a slanted bin. */
 export function binParts(params: BinParams): readonly BinPart[] {
@@ -192,7 +203,8 @@ export function binParts(params: BinParams): readonly BinPart[] {
         const between = Object.values(walls).map((wall) => moved(turned(wall), EDGE_MM));
         return own.map((piece) => [...piece, ...between]);
       });
-      parts.push({ kind: 'divider', key: dividerKey(run), ...placed(place) });
+      const between = compartmentsBeside(run, compartments);
+      parts.push({ kind: 'divider', between, key: dividerKey(run), ...placed(place) });
     }
   }
   if (!masked) {
