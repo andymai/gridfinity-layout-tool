@@ -11,6 +11,8 @@ const SMALLEST_MM2 = 10;
 const NEAR_BED_MM = 0.4;
 /** The size of the pieces that are found to hang or not, and of those on the edge between. */
 const PIECE_MM = 3;
+/** Pieces are larger on a print that would have more than about this many. */
+const MOST_PIECES = 50_000;
 const EDGE_PIECE_MM = 0.4;
 const LEVEL_MM = 1e-3;
 /** How much higher one end of a bridge can be. More, and each layer hangs from the one below. */
@@ -423,6 +425,9 @@ export function supportAreas(
   const stands = (x: number, y: number, z: number): boolean =>
     standsAt.get(heightOf(z))?.(x, y) === true;
 
+  const total = hanging.reduce((sum, t) => sum + areaOf(triangleAt(t)), 0);
+  const pieceMm = Math.max(PIECE_MM, Math.sqrt((2 * total) / MOST_PIECES));
+
   const out: number[] = [];
   let pieces: Triangle[] = [];
   const middle = (p: Point, q: Point): Point => [
@@ -435,7 +440,7 @@ export function supportAreas(
   const sort = (holds: Holds, piece: Triangle): void => {
     const [a, b, c] = piece;
     const longest = Math.max(span(a, b), span(b, c), span(c, a));
-    if (longest <= PIECE_MM) {
+    if (longest <= pieceMm) {
       const held = holds(middleOf(piece));
       if (longest <= EDGE_PIECE_MM || piece.every((corner) => holds(corner) === held)) {
         if (!held) pieces.push(piece);
