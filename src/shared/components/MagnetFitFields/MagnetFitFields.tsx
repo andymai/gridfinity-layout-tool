@@ -14,7 +14,7 @@ import {
   withClearance,
   withMagnet,
 } from '@/shared/utils/magnetFit';
-import type { HoleLimits, MagnetHole } from '@/shared/utils/magnetFit';
+import type { HoleLimits, MagnetFit, MagnetHole } from '@/shared/utils/magnetFit';
 
 interface MagnetFitFieldsProps {
   readonly label: string;
@@ -41,6 +41,12 @@ export function MagnetFitFields({
   const t = useTranslation();
   const fit = splitMagnetHole(hole, clearance);
   const clearances = clearanceRange(fit.magnet, limits);
+  // The slider goes past the limit, and a write that changes nothing would
+  // still add an undo step and clear redo.
+  const change = (next: MagnetFit): void => {
+    if (next.magnet === fit.magnet && next.clearance === fit.clearance) return;
+    onChange(joinMagnetFit(next));
+  };
 
   return (
     <>
@@ -48,7 +54,7 @@ export function MagnetFitFields({
         label={label}
         labelAddon={labelAddon}
         value={fit.magnet}
-        onChange={(magnet) => onChange(joinMagnetFit(withMagnet(fit, magnet, limits)))}
+        onChange={(magnet) => change(withMagnet(fit, magnet, limits))}
         onCommit={onCommit}
         // Fixed ends, so that the thumb stays still while the clearance moves.
         min={limits.min - MAGNET_CLEARANCE_MAX_MM}
@@ -62,7 +68,7 @@ export function MagnetFitFields({
         onChange={(value) => {
           const next = withClearance(fit, value, limits);
           saveMagnetClearance(next.clearance);
-          onChange(joinMagnetFit(next));
+          change(next);
         }}
         onCommit={onCommit}
         min={clearances.min}
