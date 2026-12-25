@@ -28,6 +28,8 @@ import { hasDetachableFeet } from '@/features/bin-designer/types/base';
 import { computeMatchedFootLattice } from '@/shared/utils/fractionalEdge';
 import { placedCellMask } from '@/shared/utils/binShape';
 import { MASK_CELLS_PER_UNIT } from '@/shared/utils/cellMask';
+import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
+import { overhangInDesign } from '@/shared/utils/placementTurn';
 
 interface CreateFromBinParams {
   createFrom: 'bin';
@@ -154,10 +156,6 @@ export function useCreateFromBin(): void {
     // created from. `defaultsForNewDesign` is what `newDesign`
     // uses, so a saved "default for new bins" style still applies.
     //
-    // Overhang is right to leave off: a layout bin's overhang is resolved at
-    // export time from its `extendToMargin` flag (`resolveBinOverhang`), not
-    // stored on the design.
-    //
     // The half-unit edge arrives on the URL, already resolved from where the
     // source bin's half cell lands in the drawer. Left as a
     // non-manual choice so moving the bin later surfaces a mismatch warning.
@@ -185,10 +183,23 @@ export function useCreateFromBin(): void {
       placed.rows === Math.round(urlParams.depth * MASK_CELLS_PER_UNIT)
         ? placed
         : undefined;
+    // The placement's overhang still replaces this one at export, so the two never add up.
+    const reach =
+      source === undefined || source.layerId === STAGING_ID
+        ? null
+        : resolveBinOverhang(source, layoutState.layout);
+    const overhang =
+      source === undefined || reach === null
+        ? undefined
+        : overhangInDesign(reach, shape ? { ...source, halfTurned: false } : source, {
+            width: urlParams.width,
+            depth: urlParams.depth,
+          });
     const binParams = withSyncedLidHeight({
       ...defaults,
       base: { ...defaults.base, ...lattice },
       ...(shape ? { cellMask: shape } : {}),
+      ...(overhang ? { overhang } : {}),
       width: urlParams.width,
       depth: urlParams.depth,
       height: urlParams.height,

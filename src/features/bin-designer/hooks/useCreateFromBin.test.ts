@@ -7,7 +7,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { setDesignOrigin, useDesignOriginStore } from '@/core/store/designOrigin';
 import { STAGING_ID } from '@/core/constants';
-import { binId, gridUnits, layoutId } from '@/core/types';
+import { binId, gridUnits, layoutId, mm } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
@@ -285,6 +285,67 @@ describe('useCreateFromBin', () => {
         expect(bin.cellMask).toEqual(placedL);
         expect(bin.halfTurned).toBe(false);
       });
+    });
+
+    const reach = { enabled: true, left: 0, right: 7, front: 0, back: 3, feet: false };
+
+    it('gives the design the overhang of an expanded bin', async () => {
+      placeSource({ overhang: reach });
+      createFromSource();
+      await waitFor(() => expect(useDesignerStore.getState().params.overhang).toEqual(reach));
+    });
+
+    it('turns the overhang to the way the design faces', async () => {
+      placeSource({ overhang: reach, halfTurned: true });
+      createFromSource();
+      await waitFor(() =>
+        expect(useDesignerStore.getState().params.overhang).toEqual({
+          ...reach,
+          left: 7,
+          right: 0,
+          front: 3,
+          back: 0,
+        })
+      );
+    });
+
+    it('gives a custom shape its overhang in the drawer directions', async () => {
+      const cells = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0];
+      const cellMask = { cols: 4, rows: 6, cells: cells as (0 | 1)[] };
+      placeSource({ overhang: reach, cellMask, halfTurned: true });
+      createFromSource();
+      await waitFor(() =>
+        expect(useDesignerStore.getState().params.overhang).toEqual({ ...reach, customShape: true })
+      );
+    });
+
+    it('fills the drawer margin that the bin extends into', async () => {
+      placeSource({ x: gridUnits(0), y: gridUnits(0), extendToMargin: true });
+      useLayoutStore.setState((s) => ({
+        layout: {
+          ...s.layout,
+          baseplateParams: {
+            magnetHoles: false,
+            magnetDiameter: mm(6),
+            magnetDepth: mm(2),
+            paddingLeft: mm(5),
+            paddingRight: mm(9),
+            paddingFront: mm(0),
+            paddingBack: mm(0),
+          },
+        },
+      }));
+      createFromSource();
+      await waitFor(() =>
+        expect(useDesignerStore.getState().params.overhang).toMatchObject({ left: 5, right: 0 })
+      );
+    });
+
+    it('leaves the overhang off for a staged bin', async () => {
+      placeSource({ overhang: reach, layerId: STAGING_ID });
+      createFromSource();
+      await waitFor(() => expect(useDesignerStore.getState().params.depth).toBe(3));
+      expect(useDesignerStore.getState().params.overhang).toEqual(DEFAULT_BIN_PARAMS.overhang);
     });
 
     it('ignores the stash position of a staged bin', async () => {
