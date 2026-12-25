@@ -204,7 +204,7 @@ export function CustomGridEditor() {
                     }
                   }}
                   aria-label={t('binDesigner.customGrid.cellAria', { col, row })}
-                  className={`cursor-pointer transition-opacity ${selected ? 'ring-2 ring-accent ring-inset' : ''}`}
+                  className={`cursor-pointer transition-opacity ${selected ? 'shadow-[inset_0_0_0_2px_var(--color-accent),inset_0_0_0_4px_white]' : ''}`}
                   style={{
                     backgroundColor: CELL_COLORS[compartmentId % CELL_COLORS.length],
                     opacity: selected ? 1 : 0.55,
