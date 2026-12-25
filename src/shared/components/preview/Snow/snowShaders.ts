@@ -1,3 +1,4 @@
+import { RIM_LOOSE } from './snowField';
 import { LIGHT } from './snowLight';
 
 const GRAIN = /* glsl */ `
@@ -56,29 +57,34 @@ export const SETTLED_VERTEX = /* glsl */ `
 attribute float aDepth, aLate, aNear;
 attribute vec4 aSlope;
 attribute vec2 aLight;
+// How much the snow has the tint of a part, then how much of it a part has melted.
+attribute vec2 aMark;
 uniform float uFill, uLying;
 varying vec3 vPlace, vUp;
 varying float vDepth, vFull, vNear;
 varying vec2 vLight;
+varying float vTint;
 void main() {
-  float f = smoothstep(aLate * .4, aLate * .4 + .6, uFill);
+  float f = smoothstep(aLate * .4, aLate * .4 + .6, uFill) * (1. - aMark.y);
   // A shake throws up the snow on the floors, and only thins out the rest.
-  f *= aNear < 50. ? uLying : mix(1., uLying, .4);
+  f *= aNear < 50. ? uLying : mix(1., uLying, ${RIM_LOOSE});
   vDepth = aDepth * f;
   vPlace = vec3(position.xy, position.z + vDepth + .02);
   vUp = vec3(-(aSlope.xy + aSlope.zw * f), 1.);
   vFull = aDepth;
   vNear = aNear;
   vLight = aLight;
+  vTint = aMark.x;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(vPlace, 1.);
 }`;
 
 export const SETTLED_FRAGMENT = /* glsl */ `
 ${GRAIN}
-uniform vec3 uLit, uMid, uDeep, uInk;
+uniform vec3 uLit, uMid, uDeep, uInk, uTint;
 varying vec3 vPlace, vUp;
 varying float vDepth, vFull, vNear;
 varying vec2 vLight;
+varying float vTint;
 void main() {
   float ground = step(75., vNear), rim = step(25., vNear) * (1. - ground);
   // From under the floor, the snow on it would float over the model.
@@ -116,6 +122,7 @@ void main() {
   // The line that the model has where two faces meet.
   float line = 1. - smoothstep(.1, .1 + max(fwidth(vNear), .02) * 1.6, vNear);
   color = mix(color, uInk, line * .5 * smoothstep(.3, .9, alpha));
+  color = mix(color, uTint * (.45 + .55 * light), vTint * .42);
   gl_FragColor = vec4(min(color, 1.), alpha);
 }`;
 

@@ -33,7 +33,7 @@ export const xOf = ({ cell, nx, ox }: Grid, k: number): number => ox + (k % nx) 
 export const yOf = ({ cell, nx, oy }: Grid, k: number): number => oy + Math.floor(k / nx) * cell;
 
 /** Draws triangles from above into a grid, and keeps the highest point of each cell. */
-function drawHeights(positions: Float32Array, grid: Grid): Float32Array {
+export function drawHeights(positions: Float32Array, grid: Grid): Float32Array {
   const { cell, nx, ny, ox, oy } = grid;
   const top = new Float32Array(nx * ny).fill(EMPTY);
   for (let t = 0; t < positions.length; t += 9) {

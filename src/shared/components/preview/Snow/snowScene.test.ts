@@ -1,9 +1,12 @@
 import type { BufferGeometry, Mesh, Object3D, ShaderMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { isViewAid } from '../cutView/viewAids';
+import type { Grid } from './heightGrid';
 import type { SnowField, SnowLayer } from './snowField';
+import { SnowCover } from './snowCover';
 import { SnowScene } from './snowScene';
 
+const GRID: Grid = { cell: 1, nx: 3, ny: 1, ox: 0, oy: 0 };
 const LAYER: SnowLayer = {
   position: new Float32Array(9),
   index: Uint32Array.of(0, 1, 2),
@@ -12,8 +15,22 @@ const LAYER: SnowLayer = {
   depth: new Float32Array(3),
   late: new Float32Array(3),
   near: new Float32Array(3),
+  heights: {
+    grid: GRID,
+    top: new Float32Array(3),
+    depth: new Float32Array(3),
+    late: new Float32Array(3),
+    melted: new Float32Array(3),
+    cells: Uint32Array.of(0, 1, 2),
+    loose: 1,
+  },
 };
-const FIELD: SnowField = { layers: [LAYER], half: [21, 21], center: [0, 0], floorZ: 6 };
+const FIELD: SnowField = {
+  layers: [LAYER],
+  half: [21, 21],
+  center: [0, 0],
+  floorZ: 6,
+};
 
 const sheets = (scene: SnowScene): readonly Object3D[] =>
   scene.group.children.filter((child) => (child as Partial<Mesh>).isMesh);
@@ -27,11 +44,11 @@ function run(scene: SnowScene, seconds: number, falls: boolean): number {
 
 describe('SnowScene', () => {
   it('stays out of pictures and model files', () => {
-    expect(isViewAid(new SnowScene(4).group)).toBe(true);
+    expect(isViewAid(new SnowScene(4, new SnowCover()).group)).toBe(true);
   });
 
   it('settles on a model, and goes when the model changes', () => {
-    const scene = new SnowScene(4);
+    const scene = new SnowScene(4, new SnowCover());
     scene.settleOn(FIELD, 21);
     expect(sheets(scene)).toHaveLength(1);
     scene.settleOn(FIELD, 21);
@@ -41,7 +58,7 @@ describe('SnowScene', () => {
   });
 
   it('hides settled snow and shows it again', () => {
-    const scene = new SnowScene(4);
+    const scene = new SnowScene(4, new SnowCover());
     scene.settleOn(FIELD, 21);
     scene.showSettled(false);
     expect(sheets(scene)[0].visible).toBe(false);
@@ -54,7 +71,7 @@ describe('SnowScene', () => {
     const inTheAir = (scene: SnowScene): boolean =>
       scene.group.children.some((child) => 'isPoints' in child && child.visible);
     const settledFor = (seconds: number, field = DEEP): SnowScene => {
-      const scene = new SnowScene(4);
+      const scene = new SnowScene(4, new SnowCover());
       scene.settleOn(field, 21);
       run(scene, seconds, false);
       return scene;
@@ -117,7 +134,7 @@ describe('SnowScene', () => {
   });
 
   it('comes to rest once nothing falls and all has settled', () => {
-    const scene = new SnowScene(4);
+    const scene = new SnowScene(4, new SnowCover());
     run(scene, 5, true);
     scene.settleOn(FIELD, 21);
     const rested = run(scene, 200, false);
@@ -126,6 +143,6 @@ describe('SnowScene', () => {
   });
 
   it('does not rest while snow falls', () => {
-    expect(run(new SnowScene(4), 30, true)).toBeGreaterThanOrEqual(30);
+    expect(run(new SnowScene(4, new SnowCover()), 30, true)).toBeGreaterThanOrEqual(30);
   });
 });
