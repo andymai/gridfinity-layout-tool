@@ -77,6 +77,28 @@ it('stays off the view cube, which is not part of the page', () => {
   height.mockRestore();
 });
 
+it('holds still from a press on a size until the pointer goes elsewhere', () => {
+  const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+  const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+  const numbers = <button type="button">Increase</button>;
+  render(<PartBar handle={handle} label="Front wall" numbers={numbers} />);
+  const moveTo = (top: number): string => {
+    act(() => handle.current?.moveTo({ left: 100, right: 300, top, bottom: top + 100 }));
+    return screen.getByRole('toolbar').style.transform;
+  };
+  const before = moveTo(200);
+  const button = screen.getByRole('button', { name: 'Increase' });
+  fireEvent.pointerDown(button);
+  expect(moveTo(260)).toBe(before);
+  fireEvent.pointerMove(button);
+  fireEvent.pointerDown(button);
+  expect(moveTo(280)).toBe(before);
+  fireEvent.pointerMove(document.body);
+  expect(screen.getByRole('toolbar').style.transform).not.toBe(before);
+  width.mockRestore();
+  height.mockRestore();
+});
+
 describe('beside a menu of the bar at the top, which stands at the end of the page', () => {
   const resized: (() => void)[] = [];
   const watched = new Set<Element>();
