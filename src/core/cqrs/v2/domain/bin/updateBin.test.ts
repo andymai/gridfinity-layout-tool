@@ -593,6 +593,75 @@ describe('v2 bin.update', () => {
     });
   });
 
+  describe('printed mark', () => {
+    const changesFor = (bin: ReturnType<typeof makeBin>, updates: Record<string, unknown>) => {
+      const layout = makeLayout({ bins: [bin] });
+      const result = updateBin.handle({ id: bin.id, updates }, { aggregate: layout });
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) throw new Error('update refused');
+      return result.value.event.payload;
+    };
+
+    it('sets the mark and round-trips it through apply()', () => {
+      const layout = makeLayout({ bins: [makeBin('bin_1')] });
+      const result = updateBin.handle(
+        { id: 'bin_1', updates: { printed: true } },
+        { aggregate: layout }
+      );
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+      const next = produce(layout, (draft) => {
+        updateBin.apply({ type: 'bin.updated', payload: result.value.event.payload }, draft);
+      });
+      expect(next.bins[0].printed).toBe(true);
+    });
+
+    it('clears the mark when the bin is resized', () => {
+      const payload = changesFor(makeBin('bin_1', { printed: true }), { width: 2 });
+      expect('printed' in payload.changes).toBe(true);
+      expect(payload.changes.printed).toBeUndefined();
+      expect(payload.previous.printed).toBe(true);
+    });
+
+    it('clears the mark when the height changes', () => {
+      const payload = changesFor(makeBin('bin_1', { printed: true }), { height: 4 });
+      expect('printed' in payload.changes).toBe(true);
+      expect(payload.changes.printed).toBeUndefined();
+    });
+
+    it('clears the mark when the bin links to another design', () => {
+      const payload = changesFor(makeBin('bin_1', { printed: true }), {
+        linkedDesignId: 'design_new',
+      });
+      expect('printed' in payload.changes).toBe(true);
+      expect(payload.changes.printed).toBeUndefined();
+    });
+
+    it('clears the mark when the bin is unlinked', () => {
+      const bin = makeBin('bin_1', { printed: true, linkedDesignId: designId('design_a') });
+      const payload = changesFor(bin, { linkedDesignId: null });
+      expect('printed' in payload.changes).toBe(true);
+    });
+
+    it('keeps the mark through a quarter turn, which prints the same bin', () => {
+      const bin = makeBin('bin_1', { printed: true, width: gridUnits(2), depth: gridUnits(1) });
+      const payload = changesFor(bin, { width: 1, depth: 2 });
+      expect('printed' in payload.changes).toBe(false);
+    });
+
+    it('keeps the mark through a move, a relabel and a re-send of the same size', () => {
+      const bin = makeBin('bin_1', { printed: true });
+      expect('printed' in changesFor(bin, { x: 2, y: 1 }).changes).toBe(false);
+      expect('printed' in changesFor(bin, { label: 'Screws' }).changes).toBe(false);
+      expect('printed' in changesFor(bin, { width: 1, height: 3 }).changes).toBe(false);
+    });
+
+    it('keeps the mark when the same update resizes and marks the bin', () => {
+      const payload = changesFor(makeBin('bin_1'), { width: 2, printed: true });
+      expect(payload.changes.printed).toBe(true);
+    });
+  });
+
   describe('items', () => {
     const items = [{ id: 'i1', name: 'M3 screws', qty: 40 }];
 

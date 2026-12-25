@@ -55,6 +55,7 @@ function brandUpdates(updates: z.infer<typeof binUpdateSchema>['updates']): Part
   // `null` is the wire form of "clear it"; the field itself is just optional.
   if (updates.overhang !== undefined) result.overhang = updates.overhang ?? undefined;
   if (updates.locked !== undefined) result.locked = updates.locked;
+  if (updates.printed !== undefined) result.printed = updates.printed;
   if (updates.pairId !== undefined) result.pairId = updates.pairId ?? undefined;
   if (updates.pairRole !== undefined) result.pairRole = updates.pairRole ?? undefined;
   if (updates.slant !== undefined) result.slant = updates.slant ?? undefined;
@@ -83,6 +84,16 @@ export function violatesLock(
     (changes.width !== undefined && changes.width !== existing.width) ||
     (changes.depth !== undefined && changes.depth !== existing.depth) ||
     (changes.height !== undefined && changes.height !== existing.height)
+  );
+}
+
+function outdatesPrint(existing: Bin, changes: Partial<Bin>): boolean {
+  const next: Bin = { ...existing, ...changes };
+  const footprint = (bin: Bin): string => [bin.width, bin.depth].sort((a, b) => a - b).join('x');
+  return (
+    next.height !== existing.height ||
+    footprint(next) !== footprint(existing) ||
+    next.linkedDesignId !== existing.linkedDesignId
   );
 }
 
@@ -193,6 +204,10 @@ export const updateBin = defineCommand({
     // repositions and re-extends atomically.
     if (spatial && !('overhang' in changes) && existing.overhang !== undefined) {
       changes.overhang = undefined;
+    }
+
+    if (existing.printed === true && !('printed' in changes) && outdatesPrint(existing, changes)) {
+      changes.printed = undefined;
     }
 
     const shape = linkedShape(existing, changes, 'cellMask' in payload.updates, ctx.aggregate);

@@ -56,6 +56,11 @@ vi.mock('@/features/print-export/components', () => ({
     </div>
   ),
   PrintListEmpty: () => <div data-testid="print-list-empty">No bins to print</div>,
+  PrintedMark: ({ printed, total }: { printed: number; total: number }) => (
+    <span data-testid="printed-mark">
+      {printed}/{total}
+    </span>
+  ),
 }));
 
 vi.mock('@/shared/components/ConfirmDialog', () => ({
@@ -169,6 +174,8 @@ describe('RightPanel', () => {
     canApplySuggestedSize: vi.fn(),
     toggleLock: vi.fn(),
     setMultiLock: vi.fn(),
+    togglePrinted: vi.fn(),
+    setMultiPrinted: vi.fn(),
     deleteConfirmState: null,
     layout: mockLayout,
     categories: mockLayout.categories,
@@ -182,6 +189,7 @@ describe('RightPanel', () => {
     rows: [],
     groupedRows: null,
     totalBins: 0,
+    binsToPrint: 0,
     totalPieces: 0,
     totalFilament: 0,
     totalCost: 0,
@@ -208,6 +216,7 @@ describe('RightPanel', () => {
     },
     setFilamentCostPerKg: vi.fn(),
     selectBinsByRow: mockSelectBinsByRow,
+    togglePrinted: vi.fn(),
     categories: mockLayout.categories,
     ...overrides,
   });
@@ -496,6 +505,16 @@ describe('RightPanel', () => {
 
       expect(screen.getByText('2×2')).toBeInTheDocument();
       expect(screen.getByText('3u')).toBeInTheDocument();
+    });
+
+    it('shows how many bins of each row are printed', () => {
+      mockPrintListReturn = createMockPrintList({
+        rows: [{ ...printRow, printedCount: 1 }],
+        totalBins: printRow.binCount,
+      });
+      render(<RightPanel />);
+
+      expect(screen.getByTestId('printed-mark')).toHaveTextContent(`1/${printRow.binCount}`);
     });
 
     it('displays label if present', () => {

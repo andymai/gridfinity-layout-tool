@@ -580,6 +580,11 @@
           "default": false,
           "description": "Freeze size. While true, width/depth/height edits are rejected and automatic resizes skip this bin. Position and descriptive fields stay editable."
         },
+        "printed": {
+          "type": "boolean",
+          "default": false,
+          "description": "The bin has been printed. A change to its height, its footprint (other than a quarter turn) or its linked design clears the mark."
+        },
         "pairId": {
           "type": "string",
           "description": "Groups a two-piece design (knife block plus handle rest) so both move, stash and delete together. An orphaned pairId is dropped on import."

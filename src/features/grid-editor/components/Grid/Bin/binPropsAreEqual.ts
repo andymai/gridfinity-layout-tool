@@ -47,6 +47,7 @@ export function binPropsAreEqual(prevProps: BinProps, nextProps: BinProps): bool
     prevBin.halfTurned !== nextBin.halfTurned ||
     prevBin.cellMask !== nextBin.cellMask ||
     prevBin.locked !== nextBin.locked ||
+    prevBin.printed !== nextBin.printed ||
     prevBin.slant?.angleDeg !== nextBin.slant?.angleDeg ||
     prevBin.slant?.side !== nextBin.slant?.side ||
     prevBin.slant?.endSupport !== nextBin.slant?.endSupport

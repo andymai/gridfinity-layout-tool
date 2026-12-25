@@ -1481,6 +1481,64 @@ describe('useBinInspector', () => {
     });
   });
 
+  describe('printed mark', () => {
+    const selectBins = (bins: Bin[]) => {
+      const layout = useLayoutStore.getState().layout;
+      layout.bins = bins;
+      useLayoutStore.setState({ layout });
+      useSelectionStore.setState({ selectedBinIds: bins.map((b) => b.id) });
+    };
+
+    const currentBin = (id: string): Bin | undefined =>
+      useLayoutStore.getState().layout.bins.find((b) => b.id === binId(id));
+
+    it('marks and unmarks the selected bin', () => {
+      selectBins([createBin('bin1', 'layer1')]);
+      const { result } = renderHook(() => useBinInspector());
+
+      act(() => result.current.togglePrinted());
+      expect(currentBin('bin1')?.printed).toBe(true);
+
+      act(() => result.current.togglePrinted());
+      expect(currentBin('bin1')?.printed).toBe(false);
+    });
+
+    it('clears the mark when the bin is resized from the inspector', () => {
+      selectBins([{ ...createBin('bin1', 'layer1'), printed: true }]);
+      const { result } = renderHook(() => useBinInspector());
+
+      act(() => result.current.updateField('width', 3));
+
+      expect(currentBin('bin1')?.width).toBe(3);
+      expect(currentBin('bin1')?.printed).toBeUndefined();
+    });
+
+    it('keeps the mark when the bin is turned', () => {
+      selectBins([{ ...createBin('bin1', 'layer1', 0, 0, 2, 1), printed: true }]);
+      const { result } = renderHook(() => useBinInspector());
+
+      act(() => {
+        result.current.rotateBin();
+      });
+
+      expect(currentBin('bin1')?.width).toBe(1);
+      expect(currentBin('bin1')?.printed).toBe(true);
+    });
+
+    it('applies one mark across a mixed selection', () => {
+      selectBins([
+        { ...createBin('bin1', 'layer1', 0, 0), printed: true },
+        createBin('bin2', 'layer1', 3, 0),
+      ]);
+      const { result } = renderHook(() => useBinInspector());
+
+      act(() => result.current.setMultiPrinted(true));
+
+      expect(currentBin('bin1')?.printed).toBe(true);
+      expect(currentBin('bin2')?.printed).toBe(true);
+    });
+  });
+
   describe('updateMultiLayer', () => {
     it('counts only the bins that reached the layer', () => {
       const bins = [createBin('low', 'layer1'), createBin('high', 'layer2')];

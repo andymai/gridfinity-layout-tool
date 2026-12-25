@@ -42,6 +42,18 @@ Want the list in a spreadsheet? Click <Ui k="rightPanel.copyForSpreadsheet" /> (
 
 <Screenshot id="printing-print-list" alt="The bin list in the right panel with four rows and the summary below them." spec="Layout editor with a 6 by 4 drawer and about ten bins of three sizes, one bin larger than the print bed. Right panel with the Bin list expanded, the Pcs column visible, and the summary at the bottom. Crop to the right panel." />
 
+## Track what you've printed
+
+A drawer can take many prints over days. Mark each bin when it comes off the printer, and the layout shows what is left.
+
+- In the inspector, click <Ui k="inspector.markPrinted" />. Click it again to take the mark off.
+- With two or more bins selected, click <Ui k="inspector.markAllPrinted" />. When every selected bin is printed, the button reads <Ui k="inspector.unmarkAllPrinted" />.
+- In the bin list, click the check in a row. It shows how many bins of the row are printed, such as 1/3, and marks the rest. When the whole row is printed, the click takes the mark off every bin in it.
+
+A printed bin shows a green check in its corner on the grid. Once a bin is printed, the summary shows how many bins are still to print.
+
+A change to the height, the size or the linked design of a bin takes its mark off, because the bin you printed no longer matches. A move or a quarter turn keeps the mark. So does a change to the inside of its linked design, such as its dividers, so mark that bin again yourself after a reprint. A duplicate of a printed bin starts without the mark.
+
 ## Print a paper copy
 
 A paper plan is handy to take to the drawer.

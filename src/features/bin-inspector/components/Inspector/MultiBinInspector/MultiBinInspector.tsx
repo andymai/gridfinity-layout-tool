@@ -51,6 +51,7 @@ export function MultiBinInspector({ inspector, variant, onClose }: MultiBinInspe
     requestDelete,
     moveToStaging,
     setMultiLock,
+    setMultiPrinted,
     existingPropertyKeys,
   } = inspector;
 
@@ -70,6 +71,8 @@ export function MultiBinInspector({ inspector, variant, onClose }: MultiBinInspe
 
   const lockedCount = selectedBins.filter(isBinLocked).length;
   const allLocked = lockedCount === selectedBins.length;
+  const printedCount = selectedBins.filter((b) => b.printed === true).length;
+  const allPrinted = printedCount === selectedBins.length;
 
   // Check if all bins have the same category
   const commonCategory = selectedBins.every((b) => b.category === selectedBins[0]?.category)
@@ -367,6 +370,25 @@ export function MultiBinInspector({ inspector, variant, onClose }: MultiBinInspe
                   total: selectedBins.length,
                 })
               : t('inspector.lockSizeTooltip')}
+          </p>
+        </div>
+
+        <div>
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => setMultiPrinted(!allPrinted)}
+            className={`w-full ${isMobile ? 'h-12' : ''}`}
+          >
+            {allPrinted ? t('inspector.unmarkAllPrinted') : t('inspector.markAllPrinted')}
+          </Button>
+          <p className={`text-xs text-content-tertiary ${isMobile ? 'mt-2' : 'mt-1'}`}>
+            {printedCount > 0 && !allPrinted
+              ? t('inspector.somePrinted', {
+                  count: printedCount,
+                  total: selectedBins.length,
+                })
+              : t('inspector.printedTooltip')}
           </p>
         </div>
 

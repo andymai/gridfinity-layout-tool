@@ -3,7 +3,7 @@ import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
 import { copyToClipboard, exportPrintListTSV } from '@/core/storage';
 import { usePrintList } from '@/features/print-export/hooks/usePrintList';
 import { useLayoutStore } from '@/core/store';
-import { PrintListSummary, PrintListEmpty } from '@/features/print-export/components';
+import { PrintListSummary, PrintListEmpty, PrintedMark } from '@/features/print-export/components';
 import { SplitPreview } from '@/shell/Print/SplitPreview';
 import { formatPieceSize } from '@/features/print-export/utils/split';
 import { Button } from '@/design-system';
@@ -238,6 +238,13 @@ export function MobilePrintList() {
                         {t('grid.exceedsPrintSizeWhole')}
                       </div>
                     )}
+                    <div className="mt-0.5 -mr-1.5">
+                      <PrintedMark
+                        printed={row.printedCount ?? 0}
+                        total={row.binCount}
+                        onToggle={() => printList.togglePrinted(row)}
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -279,6 +286,7 @@ export function MobilePrintList() {
       <div className="mt-4">
         <PrintListSummary
           totalBins={printList.totalBins}
+          binsToPrint={printList.binsToPrint}
           totalPieces={printList.totalPieces}
           totalFilament={printList.totalFilament}
           totalCost={printList.totalCost}
