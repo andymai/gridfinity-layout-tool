@@ -59,22 +59,27 @@ attribute vec4 aSlope;
 attribute vec2 aLight;
 // How much the snow has the tint of a part, then how much of it a part has melted.
 attribute vec2 aMark;
+// How much is missing in a hole, then the slope of that.
+attribute vec3 aDent;
 uniform float uFill, uLying;
 varying vec3 vPlace, vUp;
 varying float vDepth, vFull, vNear;
 varying vec2 vLight;
-varying float vTint;
+varying float vTint, vHole;
 void main() {
   float f = smoothstep(aLate * .4, aLate * .4 + .6, uFill) * (1. - aMark.y);
   // A shake throws up the snow on the floors, and only thins out the rest.
   f *= aNear < ${NEAR_RIM}. ? uLying : mix(1., uLying, ${RIM_LOOSE});
+  vec2 hole = -aDepth * f * aDent.yz;
+  f *= 1. - aDent.x;
   vDepth = aDepth * f;
   vPlace = vec3(position.xy, position.z + vDepth + .02);
-  vUp = vec3(-(aSlope.xy + aSlope.zw * f), 1.);
+  vUp = vec3(-(aSlope.xy + aSlope.zw * f + hole), 1.);
   vFull = aDepth;
   vNear = aNear;
   vLight = aLight;
   vTint = aMark.x;
+  vHole = max(aDent.x, 0.);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(vPlace, 1.);
 }`;
 
@@ -84,7 +89,7 @@ uniform vec3 uLit, uMid, uDeep, uInk, uTint;
 varying vec3 vPlace, vUp;
 varying float vDepth, vFull, vNear;
 varying vec2 vLight;
-varying float vTint;
+varying float vTint, vHole;
 void main() {
   float ground = step(75., vNear), rim = step(25., vNear) * (1. - ground);
   // From under the floor, the snow on it would float over the model.
@@ -108,9 +113,11 @@ void main() {
   vec3 up = normalize(vUp) + vec3(grain.xy * .55 * grain.z * (1. - body) - bump * .15, 0.);
   // The snow on a rim is thin, so light comes through it from all sides.
   up = normalize(normalize(up) + vec3(0., 0., 1.1 * rim));
-  float lamp = dot(up, normalize(vec3(${LIGHT.join(', ')})));
+  float lamp = dot(up, normalize(vec3(${LIGHT.join(', ')}))), inside = smoothstep(0., .3, vHole);
   float light = .1 * rim + .36 * smoothstep(.1, .85, vLight.x)
-    + .64 * smoothstep(.38, .92, lamp) * mix(.12, 1., vLight.y);
+    + .64 * smoothstep(mix(.38, .12, inside), .92, lamp) * mix(.12, 1., vLight.y);
+  // The snow round a hole lights its dark side, less so further down.
+  light += inside * (.5 * (dot(up, vec3(.38, -.45, .81)) - .8) - .14 * vHole);
   // Three soft tones, like a shaded drawing.
   vec3 color = mix(mix(uDeep, uMid, smoothstep(.12, .46, light)), uLit, smoothstep(.5, .8, light));
 
@@ -208,4 +215,47 @@ void main() {
   float alpha = (1. - smoothstep(.5, .86, d)) * vAlpha * mix(.78, 1., vTurn.y);
   if (alpha < .02) discard;
   gl_FragColor = vec4(uColor, alpha);
+}`;
+
+/** Grains that jump up from one place. `position` is the speed of each one. */
+export const PUFF_VERTEX = /* glsl */ `
+attribute vec4 aSeed;
+uniform float uAge, uPixels, uScale;
+uniform vec3 uFrom;
+varying float vAlpha;
+varying vec2 vTurn;
+void main() {
+  vec3 place = uFrom + uScale * (position * uAge - vec3(0., 0., 65.) * uAge * uAge);
+  vec4 clip = projectionMatrix * modelViewMatrix * vec4(place, 1.);
+  gl_Position = clip;
+  float least = uPixels / 450.;
+  float size = (.6 + .8 * aSeed.x) * uScale * projectionMatrix[1][1] * uPixels / clip.w;
+  gl_PointSize = clamp(size, 1.5 * least, 8. * least);
+  vTurn = vec2(aSeed.w * 40. + uAge * (aSeed.y - .5) * 9., .5 + .5 * aSeed.z);
+  vAlpha = 1. - smoothstep(.3, .8, uAge);
+}`;
+
+export const BALL_VERTEX = /* glsl */ `
+varying vec3 vUp, vBall;
+void main() {
+  // Pressed by hand, so it is not quite round.
+  vec3 way = normalize(position);
+  float lump = sin(way.x * 5. + 1.) * sin(way.y * 4.3 + 2.) + .6 * sin(way.z * 7. + way.x * 4.);
+  vBall = position;
+  vUp = normalize(mat3(modelMatrix) * way);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position * (1. + .05 * lump), 1.);
+}`;
+
+export const BALL_FRAGMENT = /* glsl */ `
+${GRAIN}
+uniform vec3 uLit, uMid, uDeep;
+varying vec3 vUp, vBall;
+void main() {
+  vec2 q = vBall.xy * 1.3 + vBall.z * vec2(.9, -.7) + 60.;
+  float px = max(length(dFdx(q)), length(dFdy(q))) * .7, e = max(.07, px), here = detail(q, px);
+  vec2 bump = vec2(detail(q + vec2(e, 0.), px) - here, detail(q + vec2(0., e), px) - here) / e;
+  vec3 up = normalize(normalize(vUp) - vec3(bump * .13, 0.));
+  float light = .3 + .2 * up.z + .6 * smoothstep(-.1, .9, dot(up, normalize(vec3(${LIGHT.join(', ')}))));
+  vec3 color = mix(mix(uDeep, uMid, smoothstep(.12, .46, light)), uLit, smoothstep(.5, .8, light));
+  gl_FragColor = vec4(color, 1.);
 }`;

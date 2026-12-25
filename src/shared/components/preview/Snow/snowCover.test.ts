@@ -15,6 +15,7 @@ const FLOOR: SnowHeights = {
   depth: cells((k) => (isFloor(k) ? 4 : 0)),
   late: cells(() => 0),
   melted: cells(() => 0),
+  lack: cells(() => 0),
   cells: new Uint32Array(0),
   loose: 1,
 };
@@ -69,6 +70,40 @@ describe('SnowCover', () => {
     cover.hidden = false;
     cover.lay([]);
     expect(cover.through(DOWN)).toBeNull();
+  });
+
+  it('gives snow for a ball from a floor, where there is enough of it', () => {
+    const from = new Vector3(5, 10, 50);
+    expect(cover.scoop(DOWN)?.at.toArray()).toEqual([5, 10, 10]);
+    expect(cover.scoop(DOWN)?.distance).toBeCloseTo(from.z - 10, -1);
+    // The cells here are twice the size of the finest ones.
+    expect(cover.scoop(DOWN)?.scale).toBe(2);
+    cover.lay([{ ...FLOOR, lack: cells(() => 0.85) }]);
+    expect(cover.scoop(DOWN)).toBeNull();
+    cover.lay([{ ...FLOOR, loose: 0.4 }]);
+    expect(cover.scoop(DOWN)).toBeNull();
+  });
+
+  it('meets a thin layer on a large model, wherever the ray starts', () => {
+    const grid: Grid = { ...GRID, cell: 4 };
+    cover.lay([{ ...FLOOR, grid, lack: cells(() => 0.75) }]);
+    for (let z = 50; z < 52; z += 0.1) {
+      expect(cover.scoop(rayTo(new Vector3(20, 40, z), new Vector3(20, 40, 0)))).not.toBeNull();
+    }
+  });
+
+  it('meets a mound where the ray meets it, not under it', () => {
+    cover.lay([{ ...FLOOR, lack: cells(() => -0.35) }]);
+    expect(cover.scoop(DOWN)?.at.z).toBeCloseTo(11.4);
+    expect(cover.scoop(DOWN)?.distance).toBeLessThan(39.2);
+  });
+
+  it('knows the top of the snow, of a wall and of the ground', () => {
+    expect(cover.surfaceAt(5, 10)).toBe(10);
+    expect(cover.surfaceAt(0, 10)).toBe(20);
+    expect(cover.surfaceAt(-40, 10)).toBe(0);
+    cover.lay([{ ...FLOOR, lack: cells(() => 0.5) }]);
+    expect(cover.surfaceAt(5, 10)).toBe(8);
   });
 
   it('is out of the way as far as a part has melted it', () => {

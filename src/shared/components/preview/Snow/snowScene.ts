@@ -14,7 +14,9 @@ import {
 } from 'three';
 import type { IUniform, Object3D } from 'three';
 import { VIEW_AID } from '../cutView/viewAids';
+import { Dents } from './dents';
 import { approach, LayerMarks } from './layerMarks';
+import { Snowballs } from './snowballs';
 import type { SnowCover } from './snowCover';
 import type { SnowField, SnowLayer } from './snowField';
 import { NEAR_RIM } from './snowField';
@@ -115,6 +117,7 @@ function placesIn(
 
 export class SnowScene {
   readonly group = new Group();
+  readonly balls: Snowballs;
   private readonly flakeCount: number;
   private readonly random: () => number;
   private readonly fill = uniform(0);
@@ -164,6 +167,7 @@ export class SnowScene {
   private stir = 0;
   private readonly cover: SnowCover;
   private marks: LayerMarks[] = [];
+  private dents: Dents | null = null;
   private sheets: Mesh[] = [];
   private quiet = 0;
 
@@ -173,7 +177,17 @@ export class SnowScene {
     this.random = random;
     const material = flakeMaterial(FLAKE_VERTEX, this.flake);
     this.falling = untouchable(new Points(flakes(flakeCount, random), material), FALLING_ORDER);
-    this.group.add(this.falling);
+    this.balls = new Snowballs(
+      cover,
+      {
+        tones: this.tones,
+        pixels: this.flake.uPixels,
+        flake: this.flake.uColor,
+        order: SETTLED_ORDER,
+      },
+      random
+    );
+    this.group.add(this.falling, this.balls.group);
     Object.assign(this.group.userData, VIEW_AID);
   }
 
@@ -203,6 +217,8 @@ export class SnowScene {
     }
     this.sheets = [];
     this.marks = [];
+    this.dents = null;
+    this.balls.lieOn(null);
     this.cover.lay([]);
     this.endShake();
     this.fill.value = 0;
@@ -215,9 +231,11 @@ export class SnowScene {
       const sheet = new Mesh(sheetOf(layer), this.settled);
       const { heights, position } = layer;
       if (heights) this.marks.push(new LayerMarks(sheet.geometry, heights, position));
+      if (heights?.loose === 1) this.dents = new Dents(sheet.geometry, heights);
       return untouchable(sheet, SETTLED_ORDER);
     });
     this.group.add(...this.sheets);
+    this.balls.lieOn(this.dents);
     const places = placesIn(layers, this.flakeCount, this.random);
     if (places) {
       const points = new Points(flakes(this.flakeCount, this.random, places), this.shakenMaterial);
@@ -235,6 +253,7 @@ export class SnowScene {
 
   showSettled(visible: boolean): void {
     this.cover.hidden = !visible;
+    this.balls.group.visible = visible;
     for (const sheet of this.sheets) sheet.visible = visible;
     if (this.shaken) this.shaken.visible = visible && this.age.value < SHAKE_SECONDS;
   }
@@ -280,10 +299,15 @@ export class SnowScene {
 
   /** False once nothing would change on the next call. */
   advance(seconds: number, falls: boolean): boolean {
-    const goesOn = this.advanceSnow(seconds, falls);
+    const moves = [
+      this.advanceSnow(seconds, falls),
+      this.balls.advance(seconds),
+      this.dents?.advance(seconds) ?? false,
+      this.advanceMarks(seconds),
+    ];
     this.cover.fill = this.fill.value;
     this.cover.lying = this.lying.value;
-    return this.advanceMarks(seconds) || goesOn;
+    return moves.includes(true);
   }
 
   private advanceSnow(seconds: number, falls: boolean): boolean {
@@ -307,6 +331,7 @@ export class SnowScene {
 
   dispose(): void {
     this.clear();
+    this.balls.dispose();
     this.falling.geometry.dispose();
     this.falling.material.dispose();
     this.settled.dispose();
