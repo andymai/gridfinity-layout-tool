@@ -32,9 +32,10 @@ export function placeAtPoint(
   topPx = TOP_PX
 ): { readonly x: number; readonly y: number } {
   const over = y - GAP_PX - own.height;
+  const lowest = view.height - own.height - EDGE_PX;
   return {
     x: Math.max(EDGE_PX, Math.min(x - own.width / 2, view.width - own.width - EDGE_PX)),
-    y: over >= topPx ? over : y + GAP_PX,
+    y: over >= topPx ? over : Math.min(y + GAP_PX, lowest),
   };
 }
 

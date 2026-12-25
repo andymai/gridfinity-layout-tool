@@ -163,10 +163,10 @@ interface PartPointerInput {
   readonly onUnpickable: (x: number, y: number) => void;
 }
 
-/** A click there keeps the sizes of the compartment on screen. */
+/** A click there keeps the sizes of the compartment on screen. From below there are none. */
 function isOnOpening({ origin, direction }: Ray, params: BinParams): boolean {
   const plane = openingsPlane(params);
-  if (!plane) return false;
+  if (!plane || direction.z >= 0) return false;
   const along = (plane.z - origin.z) / direction.z;
   const x = origin.x + along * direction.x - plane.x;
   const y = origin.y + along * direction.y - plane.y;
