@@ -97,12 +97,15 @@ describe('the browser read tools', () => {
   it.each([
     ['outdated', OUTDATED_CONTENT],
     ['failed', FAILED_CONTENT],
-  ] as const)('words a call that ended as %s apart from data it could not read', (status, content) => {
-    const result = clientResultSchema.parse({ callId: 'c', status });
-    const manage = APP_CLIENT_TOOLS.get('manage_item');
-    if (manage === undefined) throw new Error('manage_item is not listed');
-    expect(clientRun(manage, {}, result)).toMatchObject({ isError: true, content });
-  });
+  ] as const)(
+    'words a call that ended as %s apart from data it could not read',
+    (status, content) => {
+      const result = clientResultSchema.parse({ callId: 'c', status });
+      const manage = APP_CLIENT_TOOLS.get('manage_item');
+      if (manage === undefined) throw new Error('manage_item is not listed');
+      expect(clientRun(manage, {}, result)).toMatchObject({ isError: true, content });
+    }
+  );
 
   it('lists each browser tool to the model with its input schema', () => {
     const corpus = { version: 'test', map: '', pages: {} };

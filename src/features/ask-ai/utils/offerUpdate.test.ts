@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { useLayoutStore } from '@/core/store';
 import { usePWAUpdateStore } from '@/core/store/pwaUpdate';
+import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
 import { recoverStaleBundle } from '@/shared/pwa/staleRecovery';
-import { resetAllStores } from '@/test/testUtils';
+import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { offerUpdate } from './offerUpdate';
 
 vi.mock('@/shared/pwa/staleRecovery', () => ({ recoverStaleBundle: vi.fn() }));
@@ -34,6 +37,21 @@ describe('offerUpdate', () => {
     reload();
     expect(applyUpdate).toHaveBeenCalledOnce();
     expect(recoverStaleBundle).not.toHaveBeenCalled();
+  });
+
+  it('warns before a reload that drops the edits of a plan', () => {
+    const opened = createTestLayout({ name: 'Workbench' });
+    useSharedPreviewStore.getState().setSharedLayoutPreview(opened, 'Workbench');
+    useLayoutStore.setState({
+      activeLayoutId: SHARED_PREVIEW_ID,
+      layout: { ...opened, name: 'My workbench' },
+    });
+    offerUpdate(t);
+    reload();
+    expect(recoverStaleBundle).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toasts).toMatchObject([{ message: 'askAi.update.unsaved' }]);
+    reload();
+    expect(recoverStaleBundle).toHaveBeenCalledOnce();
   });
 
   it('drops the cached version when no update is ready', () => {
