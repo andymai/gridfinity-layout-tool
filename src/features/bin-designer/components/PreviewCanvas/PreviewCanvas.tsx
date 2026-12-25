@@ -372,7 +372,6 @@ function BinPreviewCanvas({
     xray,
     projection,
     orbitTarget,
-    activePreset,
     lidOffsetMm,
     setLidOffsetMm,
     feetOffsetMm,
