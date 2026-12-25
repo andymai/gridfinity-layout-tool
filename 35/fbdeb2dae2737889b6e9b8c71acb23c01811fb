@@ -1,0 +1,25 @@
+src/shell/styles/themes.css
+  s_19c1e8547e0d4e::t_75887af324720a 84
+src/index.css
+  s_19c1e8547e0d4e::t_75887af324720a 276-277
+src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.test.tsx
+  s_19c1e8547e0d4e::t_8366f96e3211f9 110-119
+src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.tsx
+  s_19c1e8547e0d4e::t_75887af324720a 40-41,330
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "35fbdeb2dae2737889b6e9b8c71acb23c01811fb",
+  "prompts": {},
+  "sessions": {
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
