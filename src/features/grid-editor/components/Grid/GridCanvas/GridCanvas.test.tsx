@@ -107,6 +107,16 @@ describe('GridCanvas', () => {
     });
   });
 
+  describe('Cell lines', () => {
+    it.each([true, false])('draws the lines between cells in half-grid mode only (%s)', (on) => {
+      useHalfGridModeStore.setState({ halfGridMode: on });
+      const { container } = renderGridCanvas();
+
+      const grid = container.querySelector<HTMLElement>('[style*="display: grid"]');
+      expect(grid?.style.backgroundColor).toBe(on ? 'var(--grid-line-cell)' : '');
+    });
+  });
+
   describe('Bin rendering', () => {
     it('renders bins on the active layer', () => {
       // Add a bin to the layout

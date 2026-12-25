@@ -81,6 +81,7 @@ html[data-theme='light'] {
   --grid-bg: #edecea; /* Slightly inset from page */
   --grid-cell: #e4e2de; /* Individual cells */
   --grid-cell-hover: #d9d7d2; /* Cell hover */
+  --grid-line-cell: rgba(0, 0, 0, 0.24);
   --grid-line-half: rgba(0, 0, 0, 0.08);
 
   /* ---- Staging Colors ---- */
