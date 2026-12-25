@@ -35,7 +35,7 @@ import { switchLiveLocale } from '@/i18n';
 import { markFeatureUsed } from '@/shared/analytics/posthog';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import { getFractionalBinIds } from '@/shared/utils/halfGridConstraints';
-import { catalogPatch, catalogValues } from '@/shared/schema/settingsCatalog';
+import { catalogPatch, catalogValues, isPreviewable } from '@/shared/schema/settingsCatalog';
 import { readSpaceMouseCatalog, writeSpaceMouseCatalog } from '@/shared/spacemouse/catalogSettings';
 import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
 import { registerChangeOwner } from '../adapter';
@@ -126,7 +126,10 @@ export function endAppearancePreview(call: PreparedCall): void {
   setAppearancePreview(null);
 }
 
-/** Shows the changes over the saved settings until `setAppearancePreview(null)`. */
+/**
+ * Shows the changes over the saved settings until `setAppearancePreview(null)`.
+ * A setting that is not previewable waits for Apply, so it is left out.
+ */
 export function showAppearancePreview(call: PreparedCall): void {
   const prepared = currentAppearanceChange(call);
   if (prepared?.kind !== 'preview' || handEdited.has(call.id)) {
@@ -136,7 +139,10 @@ export function showAppearancePreview(call: PreparedCall): void {
   const moved = new Set(prepared.changes.map((change) => change.path));
   setAppearancePreview(
     Object.fromEntries(
-      USER_SETTINGS_PATHS.filter((key) => moved.has(key)).map((key) => [key, prepared.next[key]])
+      USER_SETTINGS_PATHS.filter((key) => moved.has(key) && isPreviewable(key)).map((key) => [
+        key,
+        prepared.next[key],
+      ])
     )
   );
 }

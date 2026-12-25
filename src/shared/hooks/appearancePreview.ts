@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { isPreviewable } from '@/shared/schema/settingsCatalog';
-import type { AppearanceSetting, PreviewableSetting } from '@/shared/schema/settingsCatalog';
+// Types only: startup code imports this file, and the catalog's values belong to Ask AI.
+import type { PreviewableSetting } from '@/shared/schema/settingsCatalog';
 import { useSettingsStore } from '@/core/store';
 import type { UserSettings } from '@/core/store/settings.types';
 
@@ -16,13 +16,9 @@ const usePreviewStore = create<{ shown: Partial<ShownAppearance> | null }>()(() 
   shown: null,
 }));
 
-/** A setting that is not previewable waits for Apply, so it is left out. */
-export function setAppearancePreview(
-  proposed: Readonly<Partial<Record<AppearanceSetting, unknown>>> | null
-): void {
-  const entries = Object.entries(proposed ?? {}).filter(([key]) => isPreviewable(key));
+export function setAppearancePreview(proposed: Readonly<Partial<ShownAppearance>> | null): void {
   usePreviewStore.setState({
-    shown: entries.length === 0 ? null : (Object.fromEntries(entries) as Partial<ShownAppearance>),
+    shown: proposed === null || Object.keys(proposed).length === 0 ? null : proposed,
   });
 }
 
