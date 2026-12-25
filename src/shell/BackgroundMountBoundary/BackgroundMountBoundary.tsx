@@ -7,6 +7,8 @@ interface Props {
   children: ReactNode;
   /** Which mount this guards, for telemetry. */
   readonly mountName: string;
+  /** Stands in for a mount that the user can open, once it failed. */
+  readonly fallback?: ReactNode;
 }
 
 interface State {
@@ -29,8 +31,9 @@ interface State {
  * recovery: rendering nothing hides it, so the user would never reach the
  * root boundary's Reload action.
  *
- * Only for mounts whose output is `null`. Anything the user is meant to see
- * belongs in {@link PanelErrorBoundary}, which offers a retry.
+ * Only for mounts whose output is `null`, or is until the user opens them, with a
+ * `fallback` for that. Anything else that the user is meant to see belongs in
+ * {@link PanelErrorBoundary}, which offers a retry.
  */
 export class BackgroundMountBoundary extends Component<Props, State> {
   constructor(props: Props) {
@@ -52,6 +55,6 @@ export class BackgroundMountBoundary extends Component<Props, State> {
   }
 
   render() {
-    return this.state.hasError ? null : this.props.children;
+    return this.state.hasError ? this.props.fallback : this.props.children;
   }
 }

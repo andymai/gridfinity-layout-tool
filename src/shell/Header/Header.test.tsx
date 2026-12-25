@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Header } from '@/shell/Header';
 import { useLayoutStore } from '@/core/store';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -171,15 +171,22 @@ describe('Header', () => {
     });
   });
 
-  it('stays up when the print dialog cannot load', async () => {
+  it('stays up when the print dialog cannot load, and offers a reload once it is opened', async () => {
     printModal.fails = true;
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     onTestFinished(() => {
       printModal.fails = false;
+      logged.mockRestore();
     });
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     render(<Header {...defaultProps} />);
     await waitFor(() => expect(logged).toHaveBeenCalled());
     expect(screen.getByLabelText('Open layout manager')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    act(() => useViewStore.getState().setPrintModalOpen(true));
+    expect(await screen.findByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(useViewStore.getState().printModalOpen).toBe(false);
   });
 
   describe('layout name editing', () => {
