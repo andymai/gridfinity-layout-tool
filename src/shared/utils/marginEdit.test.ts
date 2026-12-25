@@ -153,14 +153,16 @@ describe('marginPatch', () => {
     expect(refusal(unlinked, layout(5), { extendToMargin: true })).toContain('set.design');
   });
 
-  it('refuses a shaped bin, which does not extend', () => {
+  it('extends a shaped bin, and refuses it a taper', () => {
     const shaped = edgeBin({
       width: gridUnits(2),
       depth: gridUnits(2),
       cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
     });
     expect(refusal(shaped, layout(0), { taper: { enabled: true } })).toContain('shaped');
-    expect(refusal(shaped, layout(5), { extendToMargin: true })).toContain('shaped');
+    expect(refusal(shaped, layout(5), { taper: { enabled: true } })).toContain('shaped');
+    expect(patched(shaped, layout(5), { extendToMargin: true })).toEqual({ extendToMargin: true });
+    expect(refusal(shaped, layout(0), { extendToMargin: true })).toContain('no padding');
   });
 
   it('names the design as the reason when a bin at the edge cannot extend', () => {

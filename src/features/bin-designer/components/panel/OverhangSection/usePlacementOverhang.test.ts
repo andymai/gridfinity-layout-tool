@@ -111,7 +111,7 @@ describe('usePlacementOverhang', () => {
     expect(result.current).toBeNull();
   });
 
-  it('is null for a custom shape, which prints no overhang at all', () => {
+  it('reports the overhang of a custom shape', () => {
     const mask: CellMask = {
       cols: 4,
       rows: 4,
@@ -120,8 +120,11 @@ describe('usePlacementOverhang', () => {
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, cellMask: mask },
     });
+    setLayout([cornerBin({ width: gridUnits(2), depth: gridUnits(2), cellMask: mask })], {
+      paddingLeft: mm(4.5),
+    });
     const { result } = renderHook(() => usePlacementOverhang());
-    expect(result.current).toBeNull();
+    expect(result.current?.sides).toEqual([{ side: 'left', mm: 4.5 }]);
   });
 
   it('follows a live padding edit in the layout', () => {

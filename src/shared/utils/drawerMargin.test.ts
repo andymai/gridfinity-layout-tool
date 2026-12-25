@@ -290,19 +290,38 @@ describe('a custom shape', () => {
   };
   const shaped = { ...bin(0, 0, 2, 2, true), cellMask };
 
-  it('takes no overhang, as the generator builds none on one', () => {
-    expect(resolveBinOverhang(shaped, inLayout(bp))).toBeNull();
-    expect(
-      resolveBinOverhang(
-        { ...shaped, overhang: { left: 2, right: 0, front: 0, back: 0 } },
-        inLayout(bp)
-      )
-    ).toBeNull();
-    expect(binCanExtendToMargin(shaped, DRAWER, bp)).toBe(false);
+  const grown = { enabled: true, left: 0, right: 0, front: 0, back: 0, feet: false };
+
+  it('extends into the margin with straight walls and no feet, marked for the generator', () => {
+    const tapered = {
+      ...shaped,
+      marginTaper: { profile: 'chamfer' as const, bandHeight: 6, flare: 4, enabled: true },
+    };
+    const expected = { ...grown, left: 3, front: 2, customShape: true };
+    expect(resolveBinOverhang(shaped, inLayout(bp))).toEqual(expected);
+    expect(resolveBinOverhang(tapered, inLayout(bp))).toEqual(expected);
+    expect(resolveBinOverhang(tapered, inLayout(undefined))).toBeNull();
+    expect(binCanExtendToMargin(shaped, DRAWER, bp)).toBe(true);
   });
 
-  it('takes one again once the footprint no longer fits the mask', () => {
-    expect(resolveBinOverhang({ ...shaped, width: gridUnits(3) }, inLayout(bp))?.left).toBe(3);
+  it('takes the overhang that Expand to fit gives it', () => {
+    const overhang = { enabled: true, left: 0, right: 7, front: 0, back: 5, feet: false };
+    expect(resolveBinOverhang({ ...shaped, overhang }, inLayout(bp))).toEqual({
+      ...overhang,
+      customShape: true,
+    });
+  });
+
+  it('extends only on the drawer edges that its cells reach', () => {
+    const cells = [0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0] as (0 | 1)[];
+    const inset = { ...shaped, cellMask: { cols: 4, rows: 4, cells } };
+    expect(resolveBinOverhang(inset, inLayout(bp))).toMatchObject({ left: 0, front: 2 });
+  });
+
+  it('extends as a rectangle once the footprint no longer fits the mask', () => {
+    const wider = resolveBinOverhang({ ...shaped, width: gridUnits(3) }, inLayout(bp));
+    expect(wider).toMatchObject({ left: 3, feet: true });
+    expect(wider?.customShape).toBeUndefined();
   });
 });
 

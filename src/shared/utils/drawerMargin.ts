@@ -26,8 +26,9 @@ import type {
   WallTaperSides,
 } from '@/core/types';
 import type { ItemKind } from '@/shared/types/item';
-import { isShapedFootprint } from './binShape';
+import { footprintRects, isShapedFootprint } from './binShape';
 import { linkedDesignFacts } from './linkedDesignFacts';
+import { overhangBaseSides, resolveOverhang } from './overhang';
 import {
   clampDraftAngle,
   draftFlareSides,
@@ -58,6 +59,9 @@ interface BinRect {
   readonly y: number;
   readonly width: number;
   readonly depth: number;
+  /** With a custom shape, only the edges that its cells reach count. */
+  readonly cellMask?: BinCellMask;
+  readonly halfTurned?: boolean;
 }
 interface DrawerSize {
   readonly width: number;
@@ -79,11 +83,12 @@ export interface OverhangLayout {
  * physical side the padding sits on, so the mapping is direct.
  */
 function abuttingEdges(bin: BinRect, drawer: DrawerSize): Record<keyof MarginSides, boolean> {
+  const rects = footprintRects(bin);
   return {
-    left: bin.x <= EPS,
-    front: bin.y <= EPS,
-    right: Math.abs(bin.x + bin.width - drawer.width) <= EPS,
-    back: Math.abs(bin.y + bin.depth - drawer.depth) <= EPS,
+    left: rects.some((r) => r.x <= EPS),
+    front: rects.some((r) => r.y <= EPS),
+    right: rects.some((r) => Math.abs(r.x + r.width - drawer.width) <= EPS),
+    back: rects.some((r) => Math.abs(r.y + r.depth - drawer.depth) <= EPS),
   };
 }
 
@@ -115,11 +120,11 @@ function sidesTotal(s: MarginSides): number {
  * NOT require the bin to be opted in.
  */
 export function binCanExtendToMargin(
-  bin: BinRect & Pick<OverhangSource, 'cellMask' | 'halfTurned'>,
+  bin: BinRect,
   drawer: DrawerSize,
   baseplate: StoredBaseplateParams | undefined
 ): boolean {
-  return !isShapedFootprint(bin) && sidesTotal(binMarginSides(bin, drawer, baseplate)) > EPS;
+  return sidesTotal(binMarginSides(bin, drawer, baseplate)) > EPS;
 }
 
 export function binTouchesDrawerEdge(bin: BinRect, drawer: DrawerSize): boolean {
@@ -171,7 +176,7 @@ export function designKindExtendsToMargin(kind: ItemKind | undefined): boolean {
 export function resolveBinMarginOverhang(
   bin: Pick<
     OverhangSource,
-    'x' | 'y' | 'width' | 'depth' | 'extendToMargin' | 'marginTaper' | 'linkedDesignId' | 'height'
+    keyof BinRect | 'extendToMargin' | 'marginTaper' | 'linkedDesignId' | 'height'
   >,
   layout: OverhangLayout,
   linkedKind?: ItemKind,
@@ -241,8 +246,6 @@ export function resolveBinMarginOverhang(
  * assignable.
  */
 export interface OverhangSource extends BinRect {
-  readonly cellMask?: BinCellMask;
-  readonly halfTurned?: boolean;
   readonly extendToMargin?: boolean;
   readonly overhang?: OverhangConfig;
   /** A draft's flare comes from the wall it leans over, which these find. */
@@ -272,6 +275,15 @@ export function explicitBinOverhang(bin: Pick<OverhangSource, 'overhang'>): Over
   return o;
 }
 
+/** A custom shape grows by the width at the base, with straight walls and no feet, as `bodyOverhang` builds it. */
+function overhangOnShape(overhang: OverhangConfig | null): OverhangConfig | null {
+  if (!overhang) return null;
+  const sides = overhangBaseSides(resolveOverhang(overhang));
+  return sidesTotal(sides) <= EPS
+    ? null
+    : { enabled: true, ...sides, feet: false, customShape: true };
+}
+
 /**
  * The single chokepoint every consumer (2D grid, isometric preview, export)
  * uses to decide how far a placed bin's body extends beyond its footprint.
@@ -299,11 +311,11 @@ export function resolveBinOverhang(
   linkedKind?: ItemKind,
   wall?: DraftWallInputs
 ): OverhangConfig | null {
-  // The layout sets no overhang on a custom shape, which keeps its design's own.
-  if (isShapedFootprint(bin)) return null;
   const explicit = explicitBinOverhang(bin);
-  if (!explicit) return resolveBinMarginOverhang(bin, layout, linkedKind, wall);
-  return withSyncedWallDraft({ ...(wall ?? placedWall(bin, layout)), overhang: explicit }).overhang;
+  const overhang = explicit
+    ? withSyncedWallDraft({ ...(wall ?? placedWall(bin, layout)), overhang: explicit }).overhang
+    : resolveBinMarginOverhang(bin, layout, linkedKind, wall);
+  return isShapedFootprint(bin) ? overhangOnShape(overhang) : overhang;
 }
 
 /**

@@ -13,7 +13,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
-import { isPartialMask } from '@/shared/utils/cellMask';
 import { explicitBinOverhang, resolveBinOverhang } from '@/shared/utils/drawerMargin';
 import type { OverhangSide } from './useOverhangSection';
 
@@ -27,12 +26,7 @@ const SIDE_ORDER: readonly OverhangSide[] = ['left', 'right', 'front', 'back'];
 
 export function usePlacementOverhang(): PlacementOverhang | null {
   const { placementBinIdFromUrl } = useDesignerRouting();
-  const { currentDesignId, isCustomShape } = useDesignerStore(
-    useShallow((s) => ({
-      currentDesignId: s.currentDesignId,
-      isCustomShape: isPartialMask(s.params.cellMask),
-    }))
-  );
+  const currentDesignId = useDesignerStore((s) => s.currentDesignId);
   const { bins, drawer, baseplateParams, heightUnitMm, lowProfileBase } = useLayoutStore(
     useShallow((s) => ({
       bins: s.layout.bins,
@@ -44,8 +38,7 @@ export function usePlacementOverhang(): PlacementOverhang | null {
   );
 
   return useMemo(() => {
-    // The generator drops every overhang on a custom shape, the placement's too.
-    if (placementBinIdFromUrl === null || currentDesignId === null || isCustomShape) return null;
+    if (placementBinIdFromUrl === null || currentDesignId === null) return null;
     const bin = bins.find((b) => b.id === placementBinIdFromUrl);
     if (bin?.linkedDesignId !== currentDesignId) return null;
     // No linked kind: this section only renders for a parametric bin, which
@@ -65,7 +58,6 @@ export function usePlacementOverhang(): PlacementOverhang | null {
   }, [
     placementBinIdFromUrl,
     currentDesignId,
-    isCustomShape,
     bins,
     drawer,
     baseplateParams,

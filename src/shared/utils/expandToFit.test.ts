@@ -432,3 +432,71 @@ describe('resolveExpandToFit and the resting stack', () => {
     });
   });
 });
+
+describe('resolveExpandToFit: a custom shape', () => {
+  // A 2x2 L: its back-right unit is empty.
+  const cellMask = {
+    cols: 4,
+    rows: 4,
+    cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+  };
+
+  const only = (bins: Bin[], width: number, depth: number) => {
+    const l = layout(width, depth, { bins });
+    return resolveExpandToFit(l.bins, [bins[0].id], l, undefined);
+  };
+
+  it('centers in its space when its empty cells are free', () => {
+    const result = only([bin(0, 0, 2, 2, { cellMask })], 3, 2);
+    expect(result.ok && result.placements[0].x).toBe(0.5);
+  });
+
+  it('stays clear of a bin that stands in its empty cells', () => {
+    const result = only([bin(0, 0, 2, 2, { cellMask }), bin(1, 1, 1, 1)], 2.5, 2);
+    expect(result.ok && result.placements[0]).toMatchObject({
+      x: 0,
+      y: 0,
+      overhang: { right: 21 },
+    });
+  });
+
+  it('moves on one axis alone when the other would hit a neighbour', () => {
+    const result = only([bin(0, 0, 2, 2, { cellMask }), bin(1.5, 1, 0.5, 1)], 3, 2.5);
+    expect(result.ok && result.placements[0]).toMatchObject({
+      x: 0.5,
+      y: 0,
+      overhang: { left: 21, right: 21, front: 0, back: 21 },
+    });
+  });
+
+  it('keeps its grown walls off a neighbour that its cells already clear', () => {
+    // At y 0.5 the cells clear the neighbour, but the right wall of the lower arm would reach it.
+    const result = only([bin(1, 0, 2, 2, { cellMask }), bin(2.5, 1, 0.5, 1)], 3, 2.5);
+    expect(result.ok && result.placements[0]).toMatchObject({
+      x: 0.5,
+      y: 0,
+      overhang: { left: 21, right: 21, back: 21 },
+    });
+  });
+
+  it('refuses when its grown walls reach a neighbour in each place', () => {
+    const result = only([bin(1, 0, 2, 2, { cellMask }), bin(2.5, 0.5, 0.5, 1)], 3, 2);
+    expect(result).toEqual({ ok: false, reason: 'no-grid-alignment' });
+  });
+
+  it('tries each place in its share of a row', () => {
+    const row = [bin(0, 0, 2, 2), bin(2, 0, 2, 2, { cellMask }), bin(4, 0, 2, 2)];
+    const l = layout(7.5, 2, { bins: [...row, bin(3.5, 1, 0.5, 1)] });
+    const result = resolveExpandToFit(
+      l.bins,
+      row.map((b) => b.id),
+      l,
+      undefined
+    );
+    if (!result.ok) throw new Error(result.reason);
+    expect(placementFor(result.placements, row[1].id)).toMatchObject({
+      x: 2.5,
+      overhang: { left: 0, right: 21 },
+    });
+  });
+});

@@ -66,6 +66,7 @@ export function ExtendToMarginToggle({
   const { padded, extendable, maxBand, leanLimit } = controls;
   const linked = linkedId !== undefined;
   const showTaper = canTaper(controls, bin.extendToMargin);
+  if (!padded && !showTaper) return null;
   const marginTaper = bin.marginTaper;
   const isTaperOn = marginTaper !== undefined && taperOn(bin, controls);
   const isDraft = marginTaper?.profile === 'draft';

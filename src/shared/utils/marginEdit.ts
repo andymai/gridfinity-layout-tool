@@ -23,6 +23,8 @@ export interface MarginControls {
   readonly padded: boolean;
   /** The bin links to a design that can grow into the margin: a parametric bin. */
   readonly extendable: boolean;
+  /** A custom shape fills the margin with straight walls, so it takes no taper. */
+  readonly shaped: boolean;
   readonly maxBand: number;
   /** The steepest lean that the build keeps, in degrees. */
   readonly leanLimit: number;
@@ -42,6 +44,7 @@ export function marginControls(
   return {
     padded,
     extendable,
+    shaped: isShapedFootprint(bin),
     maxBand: Math.min(
       DESIGNER_CONSTRAINTS.MAX_TAPER_BAND,
       Math.max(TAPER_STEP_MM, Math.round(bin.height * layout.heightUnitMm))
@@ -53,7 +56,7 @@ export function marginControls(
 
 /** The taper toggle shows for a bin that can extend, once its margin flag is on where padding is. */
 export const canTaper = (controls: MarginControls, extendToMargin: boolean | undefined): boolean =>
-  controls.extendable && (!controls.padded || extendToMargin === true);
+  controls.extendable && !controls.shaped && (!controls.padded || extendToMargin === true);
 
 export const taperOn = (bin: Bin, controls: MarginControls): boolean =>
   bin.marginTaper?.enabled === true && (controls.padded || bin.extendToMargin === true);
@@ -130,8 +133,8 @@ function taperProblem(
   return null;
 }
 
-export const SHAPED_BIN_MARGIN =
-  'A shaped bin, such as an L, does not extend into the drawer margin: only a rectangular bin does.';
+export const SHAPED_BIN_TAPER =
+  'A shaped bin, such as an L, takes no taper: only a rectangular bin does. extendToMargin alone can still fill the drawer margin.';
 
 export const turnsTaperOff = (taper: Partial<MarginTaper>): boolean =>
   taper.enabled === false && Object.keys(taper).every((key) => key === 'enabled');
@@ -157,7 +160,9 @@ export function marginPatch(
   designExtends: boolean,
   edit: MarginEdit
 ): Result<Partial<Pick<Bin, 'extendToMargin' | 'marginTaper'>>, string> {
-  if (isShapedFootprint(bin)) return err(SHAPED_BIN_MARGIN);
+  if (isShapedFootprint(bin) && edit.taper !== undefined && !turnsTaperOff(edit.taper)) {
+    return err(SHAPED_BIN_TAPER);
+  }
   const turnsOff =
     edit.extendToMargin !== true && (edit.taper === undefined || turnsTaperOff(edit.taper));
   // The export builds a rest from its knife block, never from the rest's own fields.
@@ -220,8 +225,9 @@ export function marginPatch(
  */
 export function marginShows(bin: Bin, layout: OverhangLayout): boolean {
   if (bin.extendToMargin !== true || bin.pairRole === 'rest') return false;
-  if (isShapedFootprint(bin) || explicitBinOverhang(bin) !== null) return false;
+  if (explicitBinOverhang(bin) !== null) return false;
   if (binCanExtendToMargin(bin, layout.drawer, layout.baseplateParams)) return true;
+  if (isShapedFootprint(bin)) return false;
   const taper = bin.marginTaper?.enabled === true ? bin.marginTaper : undefined;
   const leans =
     taper !== undefined &&
