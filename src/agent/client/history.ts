@@ -402,6 +402,9 @@ function changeLead(content: unknown): string {
     .trim();
 }
 
+const isCheck = (command: StoredTurn['command']): boolean =>
+  isRecord(command) && command.name === 'check';
+
 /**
  * The explanation that a `/check` gave with its fix. A model that sends a refused change again can
  * write a new line with it, so the first one counts.
@@ -410,7 +413,7 @@ export function checkLead(
   command: StoredTurn['command'],
   messages: readonly unknown[]
 ): { readonly lead?: string } {
-  if (!isRecord(command) || command.name !== 'check') return {};
+  if (!isCheck(command)) return {};
   const lead = messages.map(changeLead).find((text) => text !== '');
   return lead === undefined ? {} : { lead };
 }
@@ -451,7 +454,9 @@ export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): Sto
 }
 
 export function answerText(turn: StoredTurn): string {
-  return messageText(turn.messages.at(-1));
+  const last = turn.messages.at(-1);
+  // The card of a passed fix was the last word, and {@link checkLead} has what stood with it.
+  return isCheck(turn.command) && changeLead(last) !== '' ? '' : messageText(last);
 }
 
 export function hasToolCall(content: unknown): boolean {
