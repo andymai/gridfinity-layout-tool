@@ -1,4 +1,5 @@
 import type { LockedControl } from '@/agent/contract/lockedControls';
+import { DETACHABLE_FEET_TARGET } from '@/features/bin-designer/search/controlAvailability';
 import type { BinParams } from '@/features/bin-designer/types';
 import {
   hasDetachableFeet,
@@ -30,6 +31,8 @@ interface Offer {
 interface Entry {
   readonly name: string;
   readonly controlId: string;
+  /** Its control in that section, where the section has more than this. */
+  readonly target?: string;
   readonly kinds?: readonly BinPart['kind'][];
   /** Without this, it is there when it has a part. */
   readonly isOn?: (params: BinParams, facts: FeatureFacts) => boolean;
@@ -200,6 +203,7 @@ const ENTRIES: readonly Entry[] = [
   {
     name: 'binDesigner.detachableFeet',
     controlId: 'bd-base',
+    target: DETACHABLE_FEET_TARGET,
     kinds: ['feet'],
     isOn: ({ base }) => hasDetachableFeet(base),
     offer: {
@@ -239,6 +243,7 @@ interface Listed {
   readonly id: string;
   readonly name: string;
   readonly controlId: string;
+  readonly target: string | undefined;
   /** Why the bin can't have it. With one that is on, why it is not built. */
   readonly lock: string | undefined;
 }
@@ -262,10 +267,10 @@ export function binFeatures(
   const locks = new Map(controlLocks(params, t, facts).map((lock) => [lock.control, lock.reason]));
   const on: BinFeature[] = [];
   const off: MissingFeature[] = [];
-  for (const { name, controlId, kinds, isOn, offer } of ENTRIES) {
+  for (const { name, controlId, target, kinds, isOn, offer } of ENTRIES) {
     const lock = offer && locks.get(offer.lock);
     const own = lock ? [] : parts.filter(({ kind }) => kinds?.includes(kind));
-    const listed = { id: name, name: t(name), controlId, lock };
+    const listed = { id: name, name: t(name), controlId, target, lock };
     if (isOn ? isOn(params, facts) : own.length > 0) on.push({ ...listed, parts: own });
     else if (offer && (offer.fits?.(params) ?? true)) {
       off.push({ ...listed, lock: lock ?? offer.refusal?.(params, t), add: offer.add });
