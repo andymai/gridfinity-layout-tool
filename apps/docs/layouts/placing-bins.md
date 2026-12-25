@@ -144,7 +144,7 @@ A locked bin has no resize handles, and <kbd>R</kbd> doesn't rotate it. A duplic
 
 ## Expand a bin to fill the space
 
-Small gaps left between bins? Right-click a bin and choose <Ui k="mobile.binMenu.expandToFit" />. The walls of the bin grow out into the empty space around it, up to 21 mm on each side. The feet stay on the grid. On a custom shape, only the outermost walls grow.
+Small gaps left between bins? Right-click a bin and choose <Ui k="mobile.binMenu.expandToFit" />. The walls of the bin grow out into the empty space around it, up to 21 mm on each side. The feet stay on the grid. On a custom shape, only the outermost walls grow. A neighbor that is already expanded keeps its space, so the walls stop where its walls start.
 
 <Screenshot id="layouts-placing-bins-expand-to-fit" alt="A right-click on the Pliers bin opens its menu, and Expand to fit is chosen. The walls of Pliers grow into the empty column beside it, and a dashed line shows where its feet stay." spec="Clip. Layout editor on desktop. Layout with a 7 by 3 drawer: three 2 by 3 bins with one empty column between the first and the second. Right-click the first bin and choose Expand to fit. Crop to the grid and the menu." />
 

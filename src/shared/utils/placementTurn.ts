@@ -108,6 +108,16 @@ export function placedSideInDesign(
   return placed.halfTurned ? oppositeSide(turned) : turned;
 }
 
+/** The inverse of {@link overhangInDesign} for plain widths: a design's sides, as they face the drawer. */
+export function overhangInPlacement(
+  design: WallTaperSides,
+  placed: Pick<Bin, 'width' | 'depth' | 'halfTurned'>,
+  size: { readonly width: number; readonly depth: number }
+): WallTaperSides {
+  const at = (side: SlantSide): number => design[placedSideInDesign(side, placed, size)];
+  return { left: at('left'), right: at('right'), front: at('front'), back: at('back') };
+}
+
 /** A placement's overhang is stated in the drawer; the design is built facing its own way. */
 export function overhangInDesign(
   overhang: OverhangConfig,

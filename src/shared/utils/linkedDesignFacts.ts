@@ -1,4 +1,10 @@
-import type { BinCellMask, DesignId, DesignSlantFacts, FractionalEdge } from '@/core/types';
+import type {
+  BinCellMask,
+  DesignId,
+  DesignSlantFacts,
+  FractionalEdge,
+  WallTaperSides,
+} from '@/core/types';
 import type { ItemKind } from '@/shared/types/item';
 
 export interface LinkedSlantFacts extends DesignSlantFacts {
@@ -12,6 +18,8 @@ export interface LinkedSlantFacts extends DesignSlantFacts {
   readonly fractionalEdgeY?: FractionalEdge;
   /** The design's custom shape, absent for a rectangle. */
   readonly cellMask?: BinCellMask;
+  /** How far the design prints past its footprint, in its own frame; absent when it does not. */
+  readonly overhangMm?: WallTaperSides;
   /** Absent for a parametric bin, as in the registry. */
   readonly kind?: ItemKind;
 }

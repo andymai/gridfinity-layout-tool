@@ -24,8 +24,9 @@ import type { Bin, BinId, Layout, StoredBaseplateParams } from '@/core/types';
 import { effectiveGridUnitMmY, gridUnits } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
 import { createFootprintCellSet } from '@/shared/utils/fill';
-import { footprintRects, isShapedFootprint } from '@/shared/utils/binShape';
-import type { Footprint } from '@/shared/utils/binShape';
+import { isShapedFootprint } from '@/shared/utils/binShape';
+import { bodiesOverlap, grownRects, placedBodyRects } from '@/shared/utils/placedBody';
+import type { BodyRect } from '@/shared/utils/placedBody';
 import { getRestingStack, newViolations, resolveRestingStack } from '@/shared/utils/restingStack';
 import { isBinLocked } from '@/shared/utils/binLocation';
 import type { OverhangConfig } from '@/core/types';
@@ -125,35 +126,61 @@ function legalOrigins(slice: Slice, units: number, pitchMm: number): number[] {
   return out;
 }
 
-/** Whether a shape at this origin, grown to fill its slices, reaches an occupied cell. */
-function grownShapeHits(
-  shape: Footprint,
-  x: { readonly slice: Slice; readonly pitch: number },
-  y: { readonly slice: Slice; readonly pitch: number },
-  occupied: ReadonlySet<string>
+/** Whether any of these walls reaches an occupied cell or the walls of another bin. */
+function hitsNeighbour(
+  body: readonly BodyRect[],
+  occupied: ReadonlySet<string>,
+  neighbours: readonly BodyRect[],
+  pitchX: number,
+  pitchY: number
 ): boolean {
-  const rects = footprintRects(shape);
-  const left = Math.min(...rects.map((r) => r.x));
-  const right = Math.max(...rects.map((r) => r.x + r.width));
-  const front = Math.min(...rects.map((r) => r.y));
-  const back = Math.max(...rects.map((r) => r.y + r.depth));
-  // The walls at the outer edge of the cells move out by the overhang of their side.
-  const growLeft = shape.x - x.slice.start / x.pitch;
-  const growRight = x.slice.end / x.pitch - (shape.x + shape.width);
-  const growFront = shape.y - y.slice.start / y.pitch;
-  const growBack = y.slice.end / y.pitch - (shape.y + shape.depth);
-  return rects.some((r) => {
-    const x0 = r.x - (r.x - left < EPS ? growLeft : 0);
-    const x1 = r.x + r.width + (right - r.x - r.width < EPS ? growRight : 0);
-    const y0 = r.y - (r.y - front < EPS ? growFront : 0);
-    const y1 = r.y + r.depth + (back - r.y - r.depth < EPS ? growBack : 0);
-    for (let cx = Math.floor((x0 + EPS) / STEP) * STEP; cx < x1 - EPS; cx += STEP) {
-      for (let cy = Math.floor((y0 + EPS) / STEP) * STEP; cy < y1 - EPS; cy += STEP) {
+  return body.some((r) => {
+    if (neighbours.some((n) => bodiesOverlap(r, n))) return true;
+    for (
+      let cx = Math.floor((r.x0 / pitchX + EPS) / STEP) * STEP;
+      cx < r.x1 / pitchX - EPS;
+      cx += STEP
+    ) {
+      for (
+        let cy = Math.floor((r.y0 / pitchY + EPS) / STEP) * STEP;
+        cy < r.y1 / pitchY - EPS;
+        cy += STEP
+      ) {
         if (occupied.has(`${cx},${cy}`)) return true;
       }
     }
     return false;
   });
+}
+
+const NO_SIDES = { left: 0, right: 0, front: 0, back: 0 };
+const NO_CELLS: ReadonlySet<string> = new Set();
+
+interface MmSpan {
+  readonly start: number;
+  readonly end: number;
+}
+
+/**
+ * The span cut back to the walls of the bins beside it, which can stand out past
+ * their cells. `across` is the extent that the selection takes on the other
+ * axis. The span never drops below the selection's own sockets.
+ */
+function clipToWalls(
+  span: MmSpan,
+  sockets: MmSpan,
+  across: MmSpan,
+  walls: readonly { readonly along: MmSpan; readonly across: MmSpan }[]
+): MmSpan {
+  let { start, end } = span;
+  for (const wall of walls) {
+    if (wall.across.start >= across.end - EPS || wall.across.end <= across.start + EPS) continue;
+    const middle = (wall.along.start + wall.along.end) / 2;
+    if (middle >= sockets.end) end = Math.max(sockets.end, Math.min(end, wall.along.start));
+    else if (middle <= sockets.start)
+      start = Math.min(sockets.start, Math.max(start, wall.along.end));
+  }
+  return { start, end };
 }
 
 /** Distinct sorted coordinates, treating near-equal values as one lane. */
@@ -182,7 +209,7 @@ function growSpan(
 ): { lo: number; hi: number } {
   /** Is the whole perpendicular extent of the lane at `coord` unoccupied? */
   const laneIsClear = (coord: number): boolean => {
-    for (let o = otherLo; o < otherHi - EPS; o += STEP) {
+    for (let o = Math.floor((otherLo + EPS) / STEP) * STEP; o < otherHi - EPS; o += STEP) {
       const key = axis === 'x' ? `${coord},${o}` : `${o},${coord}`;
       if (occupied.has(key)) return false;
     }
@@ -295,21 +322,56 @@ export function resolveExpandToFit(
   const selLoY = Math.min(...selected.map((b) => b.y));
   const selHiY = Math.max(...selected.map((b) => b.y + b.depth));
 
-  const spanX = growSpan(selLoX, selHiX, selLoY, selHiY, layout.drawer.width, occupied, 'x');
-  const spanY = growSpan(selLoY, selHiY, selLoX, selHiX, layout.drawer.depth, occupied, 'y');
+  const neighbours = others
+    .filter((b) => b.layerId === layerId)
+    .flatMap((b) => placedBodyRects(b, layout));
 
   // Baseplate padding sits OUTSIDE the grid extent, so a span that reached a
   // drawer edge also claims that edge's margin.
   const padAt = (reached: boolean, mm: number | undefined): number =>
     reached ? Math.max(0, mm ?? 0) : 0;
-  const startXmm = spanX.lo * pitchX - padAt(spanX.lo <= EPS, baseplate?.paddingLeft);
-  const endXmm =
-    spanX.hi * pitchX +
-    padAt(Math.abs(spanX.hi - layout.drawer.width) <= EPS, baseplate?.paddingRight);
-  const startYmm = spanY.lo * pitchY - padAt(spanY.lo <= EPS, baseplate?.paddingFront);
-  const endYmm =
-    spanY.hi * pitchY +
-    padAt(Math.abs(spanY.hi - layout.drawer.depth) <= EPS, baseplate?.paddingBack);
+  const socketsX = { start: selLoX * pitchX, end: selHiX * pitchX };
+  const socketsY = { start: selLoY * pitchY, end: selHiY * pitchY };
+  const cellsX = growSpan(selLoX, selHiX, selLoY, selHiY, layout.drawer.width, occupied, 'x');
+  const { start: startXmm, end: endXmm } = clipToWalls(
+    {
+      start: cellsX.lo * pitchX - padAt(cellsX.lo <= EPS, baseplate?.paddingLeft),
+      end:
+        cellsX.hi * pitchX +
+        padAt(Math.abs(cellsX.hi - layout.drawer.width) <= EPS, baseplate?.paddingRight),
+    },
+    socketsX,
+    socketsY,
+    neighbours.map((n) => ({
+      along: { start: n.x0, end: n.x1 },
+      across: { start: n.y0, end: n.y1 },
+    }))
+  );
+  // The depth grows over the full width that the bodies now take, so the corners
+  // between the two directions stay clear as well.
+  const cellsY = growSpan(
+    selLoY,
+    selHiY,
+    startXmm / pitchX,
+    endXmm / pitchX,
+    layout.drawer.depth,
+    occupied,
+    'y'
+  );
+  const { start: startYmm, end: endYmm } = clipToWalls(
+    {
+      start: cellsY.lo * pitchY - padAt(cellsY.lo <= EPS, baseplate?.paddingFront),
+      end:
+        cellsY.hi * pitchY +
+        padAt(Math.abs(cellsY.hi - layout.drawer.depth) <= EPS, baseplate?.paddingBack),
+    },
+    socketsY,
+    { start: startXmm, end: endXmm },
+    neighbours.map((n) => ({
+      along: { start: n.y0, end: n.y1 },
+      across: { start: n.x0, end: n.x1 },
+    }))
+  );
 
   const socketWmm = widthOfCol.map((w) => w * pitchX);
   const socketDmm = depthOfRow.map((d) => d * pitchY);
@@ -333,6 +395,21 @@ export function resolveExpandToFit(
       return { ok: false, reason: 'no-grid-alignment' };
     }
     const centre = { x: originX, y: originY };
+    // The spans clear what stands around the selection, not what reaches into a
+    // gap inside it. A neighbour that the bin already meets does not count.
+    if (!isShapedFootprint(b)) {
+      const standing = grownRects(b, NO_SIDES, pitchX, pitchY);
+      const meets = (n: BodyRect): boolean => standing.some((r) => bodiesOverlap(r, n));
+      const onTaken = hitsNeighbour(standing, occupied, [], pitchX, pitchY);
+      const hits = hitsNeighbour(
+        [{ x0: sx.start, x1: sx.end, y0: sy.start, y1: sy.end }],
+        onTaken ? NO_CELLS : occupied,
+        neighbours.filter((n) => !meets(n)),
+        pitchX,
+        pitchY
+      );
+      if (hits) return { ok: false, reason: 'no-grid-alignment' };
+    }
     // Another bin can stand in the cells that a custom shape leaves empty.
     if (isShapedFootprint(b)) {
       const xs = legalOrigins(sx, b.width, pitchX);
@@ -346,15 +423,16 @@ export function resolveExpandToFit(
           (p, q) =>
             Math.hypot(p.x - centre.x, p.y - centre.y) - Math.hypot(q.x - centre.x, q.y - centre.y)
         )
-        .find(
-          (o) =>
-            !grownShapeHits(
-              { ...b, ...o },
-              { slice: sx, pitch: pitchX },
-              { slice: sy, pitch: pitchY },
-              occupied
-            )
-        );
+        .find((o) => {
+          const sides = {
+            left: o.x * pitchX - sx.start,
+            right: sx.end - (o.x + b.width) * pitchX,
+            front: o.y * pitchY - sy.start,
+            back: sy.end - (o.y + b.depth) * pitchY,
+          };
+          const body = grownRects({ ...b, ...o }, sides, pitchX, pitchY);
+          return !hitsNeighbour(body, occupied, neighbours, pitchX, pitchY);
+        });
       if (!clear) return { ok: false, reason: 'no-grid-alignment' };
       originX = clear.x;
       originY = clear.y;
