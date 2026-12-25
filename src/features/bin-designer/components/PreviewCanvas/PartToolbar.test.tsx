@@ -2,6 +2,7 @@ import { createRef } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useToastStore } from '@/core/store';
+import { useLabsStore } from '@/core/store/labs';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type * as Manifest from '@/features/bin-designer/settingsManifest';
 import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
@@ -268,6 +269,20 @@ describe('Hide', () => {
 });
 
 describe('Remove', () => {
+  it('leads to the settings of a tray only while the panel has them', () => {
+    const slide = { ...PARAMS.slide, enabled: true };
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, width: 3, depth: 3, height: 8, slide },
+    });
+    show();
+    select('tray');
+    expect(button('Hide')).toBeVisible();
+    expect(button('Remove')).toBeVisible();
+    expect(button('Edit')).toBeNull();
+    act(() => void useLabsStore.getState().enableFeature('sliding_tray'));
+    expect(button('Edit')).toBeVisible();
+  });
+
   it('turns a lid off', () => {
     act(() => store().setParam('lid', { ...PARAMS.lid, enabled: true }));
     show();
