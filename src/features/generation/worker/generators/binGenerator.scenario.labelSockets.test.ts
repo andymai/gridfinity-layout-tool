@@ -10,10 +10,10 @@ import {
 import type { BinParams } from '@/shared/types/bin';
 import type { MeshData } from '@/features/generation/bridge/types';
 import { runScenarios } from './__kernel-tests__/scenarioRunner';
-import { columnCrossings } from './__kernel-tests__/meshAssertions';
-import { buildParams } from './__kernel-tests__/scenarioTypes';
-import { getGenerateBin } from './__kernel-tests__/wasmInit';
-import { COPLANAR_OVERLAP } from './generatorConstants';
+import { columnCrossings } from '@/features/generation/worker/generators/__kernel-tests__/meshAssertions';
+import { buildParams } from '@/features/generation/worker/generators/__kernel-tests__/scenarioTypes';
+import { getGenerateBin } from '@/features/generation/worker/generators/__kernel-tests__/wasmInit';
+import { COPLANAR_OVERLAP } from '@/features/generation/worker/generators/generatorConstants';
 import { labelSockets } from './scenarios/labelSockets';
 
 runScenarios(labelSockets);
