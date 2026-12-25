@@ -158,7 +158,7 @@ describe('prepareCalls', () => {
     );
     expect(ready).toMatchObject({ kind: 'change', title: 'Add M3', unavailable: false });
     expect(ready?.settled).toBeUndefined();
-    expect(unknown).toMatchObject({ unavailable: true });
+    expect(unknown).toMatchObject({ unavailable: true, outdated: true });
     const [refused] = await prepareCalls(
       [{ id: 'c2', name: 'propose_changes', input: addAt(0) }],
       t

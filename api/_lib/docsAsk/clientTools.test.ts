@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   APP_CLIENT_TOOLS,
   CLIENT_TOOLS,
+  FAILED_CONTENT,
+  OUTDATED_CONTENT,
   UNAVAILABLE_CONTENT,
+  clientResultSchema,
   clientRun,
   clientToolsFor,
   photoScaleOf,
@@ -89,6 +92,16 @@ describe('the browser read tools', () => {
         content: UNAVAILABLE_CONTENT,
       }
     );
+  });
+
+  it.each([
+    ['outdated', OUTDATED_CONTENT],
+    ['failed', FAILED_CONTENT],
+  ] as const)('words a call that ended as %s apart from data it could not read', (status, content) => {
+    const result = clientResultSchema.parse({ callId: 'c', status });
+    const manage = APP_CLIENT_TOOLS.get('manage_item');
+    if (manage === undefined) throw new Error('manage_item is not listed');
+    expect(clientRun(manage, {}, result)).toMatchObject({ isError: true, content });
   });
 
   it('lists each browser tool to the model with its input schema', () => {

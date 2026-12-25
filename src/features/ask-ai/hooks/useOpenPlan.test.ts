@@ -8,7 +8,7 @@ import { err, ok, storageQuotaExceeded } from '@/core/result';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
-import { saveLayoutWithMetadata } from '@/core/storage';
+import { PLAN_LINK_NEEDS_UPDATE, saveLayoutWithMetadata } from '@/core/storage';
 import type * as Storage from '@/core/storage';
 import type { SaveResult } from '@/core/storage';
 import { importPlanLink } from '@/core/storage/planLinkImport';
@@ -162,6 +162,24 @@ describe('useOpenPlan', () => {
       await result.current.openPlan(plan);
     });
     expect(texts().some((text) => text.startsWith(plainText))).toBe(true);
+  });
+
+  it('offers the update when the plan needs a newer version of the app', async () => {
+    vi.mocked(importPlanLink).mockResolvedValue({
+      layout: null,
+      errors: [PLAN_LINK_NEEDS_UPDATE],
+      unlinked: 0,
+    });
+    const hook = renderOpenPlan();
+    await act(async () => {
+      expect(await hook().openPlan(plan)).toBe(false);
+    });
+    expect(useToastStore.getState().toasts).toMatchObject([
+      {
+        message: 'Ask AI needs a newer version of the app for this. Reload to update.',
+        action: { label: 'Reload' },
+      },
+    ]);
   });
 
   it('keeps the open layout when its save fails', async () => {
