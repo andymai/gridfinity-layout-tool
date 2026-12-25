@@ -227,12 +227,29 @@ type ViewMenuKey = 'previewBar.views' | 'previewBar.display' | 'previewBar.takeA
 export const viewMenuButton = (s: DocsSession, key: ViewMenuKey): Locator =>
   viewBar(s).getByRole('button', { name: label(key), exact: true });
 
+/** Off camera: opens a menu of the bar and returns its box once it is under its button. */
+async function openViewMenu(s: DocsSession, key: ViewMenuKey): Promise<Rect> {
+  const button = viewMenuButton(s, key);
+  const menu = viewMenu(s, key);
+  await s.ui.preClick(button);
+  const { y } = await s.box(button);
+  // A menu starts in the top left corner of the page. It moves when React runs
+  // its effects, which takes real time and not steps of the clock.
+  const end = Date.now() + 8000;
+  while ((await s.box(menu)).y < y) {
+    if (Date.now() > end) throw new Error(`the menu ${key} did not move under its button`);
+    await s.ui.warm(2);
+    await s.page.waitForTimeout(20);
+  }
+  await s.ui.warm(20);
+  return s.box(menu);
+}
+
 /** Off camera: opens a menu of the bar and closes it again, to frame it. */
 export async function viewMenuBox(s: DocsSession, key: ViewMenuKey): Promise<Rect> {
   const button = viewMenuButton(s, key);
-  await s.ui.preClick(button);
-  await s.ui.warm(30);
-  const box = union(await s.box(button), await s.box(viewMenu(s, key)));
+  const menu = await openViewMenu(s, key);
+  const box = union(await s.box(button), menu);
   // With the mouse: after a key, the button and the menu show focus rings.
   await s.ui.preClick(button);
   await s.ui.warm(30);
@@ -258,16 +275,15 @@ export async function openApartSlider(
     | 'binDesigner.preview.feetDetachSlider'
     | 'binDesigner.preview.lidExplodeSlider'
 ): Promise<ApartSlider> {
-  await s.ui.preClick(viewMenuButton(s, 'previewBar.takeApart'));
-  const menu = viewMenu(s, 'previewBar.takeApart');
-  const slider = menu.getByRole('slider', { name: label(key) });
+  const menu = await openViewMenu(s, 'previewBar.takeApart');
+  const slider = viewMenu(s, 'previewBar.takeApart').getByRole('slider', { name: label(key) });
   const track = await s.box(slider);
   // Half a pixel in, so a press at either end still lands on the track.
   const at = (share: number): [number, number] => [
     track.x + 0.5 + share * (track.width - 1),
     track.y + track.height / 2,
   ];
-  return { slider, menu: await s.box(menu), at };
+  return { slider, menu, at };
 }
 
 const VIEW_KEYS = { front: '1', side: '2', top: '3', corner: '4' } as const;

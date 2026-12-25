@@ -863,7 +863,8 @@ const detachableFeet: Shot = {
     const canvas = await s.box(s.page.locator('canvas').first());
     const frame = frameAround(union(...ends, menu), 24, 4 / 3, canvas);
     const [left, y] = at(0);
-    const [right] = at(1);
+    // Any lower, and the bar at the bottom of the preview covers a foot.
+    const [right] = at(0.6);
     await s.ui.park(left, y + 60);
     await s.take(frame, async () => {
       await s.ui.hold(0.5);
