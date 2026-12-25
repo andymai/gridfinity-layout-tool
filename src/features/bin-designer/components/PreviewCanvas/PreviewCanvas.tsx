@@ -537,6 +537,8 @@ function BinPreviewCanvas({
   const statusAnnouncement = getStatusAnnouncement(wasmStatus, generationStatus, hasMesh, t);
 
   const measureActive = useDisplayedDesigner((s) => s.ui.measure.active);
+  // Shift and drag measures without the tool.
+  const isMeasured = useDisplayedDesigner((s) => s.ui.measure.points.length > 0);
   const setMeasureActive = useDisplayedDesigner((s) => s.setMeasureActive);
   const toggleMeasure = useCallback(() => {
     trackBinTool('measure');
@@ -684,7 +686,14 @@ function BinPreviewCanvas({
   const seasonalSnow = useSnow();
   const snow = isPreview || hideChrome ? null : seasonalSnow;
   const settles =
-    !wireframe && !xray && !cut && !toolInUse && !checksSupports && !piecesApart && !pickingParts;
+    !wireframe &&
+    !xray &&
+    !cut &&
+    !toolInUse &&
+    !isMeasured &&
+    !checksSupports &&
+    !piecesApart &&
+    !pickingParts;
   const bottomTaken = (isMobile && cutPanelShown) || (isNarrow && partSelected);
 
   return (

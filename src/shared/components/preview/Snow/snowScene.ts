@@ -41,7 +41,6 @@ const paint = (color: Color, hex: number): Color => color.setHex(hex, LinearSRGB
 const near = (value: number, target: number, step: number): number =>
   value < target ? Math.min(target, value + step) : Math.max(target, value - step);
 
-/** Nothing on the page can point at snow. */
 function untouchable<T extends Object3D>(object: T, order: number): T {
   object.raycast = () => undefined;
   object.frustumCulled = false;
@@ -69,7 +68,6 @@ function sheetOf({ position, index, slope, light, depth, late, near }: SnowLayer
   return geometry;
 }
 
-/** The snow of one preview. `advance` moves it on, and the caller draws it. */
 export class SnowScene {
   readonly group = new Group();
   private readonly fill = uniform(0);

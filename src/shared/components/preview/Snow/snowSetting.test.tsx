@@ -42,6 +42,20 @@ describe('useSnow', () => {
     expect(renderHook(useSnow).result.current?.on).toBe(false);
   });
 
+  it('remembers a choice that storage does not take, until the page goes', () => {
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    const first = renderHook(useSnow);
+    act(() => first.result.current?.toggle());
+    first.unmount();
+    expect(renderHook(useSnow).result.current?.on).toBe(false);
+    full.mockRestore();
+    const last = renderHook(useSnow);
+    act(() => last.result.current?.toggle());
+    expect(localStorage.getItem(KEY)).toBe('on');
+  });
+
   it('follows a change in another tab', () => {
     const { result } = renderHook(useSnow);
     localStorage.setItem(KEY, 'off');

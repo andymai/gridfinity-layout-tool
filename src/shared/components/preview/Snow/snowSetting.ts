@@ -9,6 +9,8 @@ type Choice = 'on' | 'off';
 const listeners = new Set<() => void>();
 /** Undefined until storage is read. Null while the user made no choice. */
 let cached: Choice | null | undefined;
+/** Storage did not take the last choice, so only `cached` has it. */
+let isUnsaved = false;
 
 function read(): Choice | null {
   try {
@@ -28,6 +30,7 @@ const notify = (): void => listeners.forEach((listener) => listener());
 
 function onStorage({ key }: StorageEvent): void {
   if (key !== KEY && key !== null) return;
+  isUnsaved = false;
   cached = read();
   notify();
 }
@@ -36,7 +39,7 @@ function subscribe(listener: () => void): () => void {
   if (listeners.size === 0) {
     window.addEventListener('storage', onStorage);
     // Another tab can change it while nothing here listens.
-    cached = undefined;
+    if (!isUnsaved) cached = undefined;
   }
   listeners.add(listener);
   return () => {
@@ -49,7 +52,9 @@ export function setSnow(on: boolean): void {
   cached = on ? 'on' : 'off';
   try {
     localStorage.setItem(KEY, cached);
+    isUnsaved = false;
   } catch {
+    isUnsaved = true;
     // Private mode or a full quota: the choice still holds for this session.
   }
   notify();

@@ -61,7 +61,6 @@ function trianglesOf(solids: readonly Mesh[]): [Float32Array<ArrayBuffer>, numbe
   return [positions, topZ];
 }
 
-/** Snow that falls in a 3D preview, and settles on its model while that stands still. */
 export function Snow({ modelRef, isMobile, settles }: SnowProps) {
   const { invalidate, gl } = useThree();
   const { labelColor } = usePreviewColors();
@@ -130,10 +129,9 @@ export function Snow({ modelRef, isMobile, settles }: SnowProps) {
     const goesOn = scene.advance(Math.min(delta, LONGEST_STEP_S), falls);
     clearTimeout(state.timer);
     if (!goesOn && !state.waits) return;
-    state.timer = window.setTimeout(() => {
-      state.due = performance.now();
-      invalidate();
-    }, FRAME_MS);
+    // A busy page is late to run the timer as well, so this counts from now.
+    state.due = now + FRAME_MS;
+    state.timer = window.setTimeout(invalidate, FRAME_MS);
   });
 
   return <primitive object={scene.group} />;

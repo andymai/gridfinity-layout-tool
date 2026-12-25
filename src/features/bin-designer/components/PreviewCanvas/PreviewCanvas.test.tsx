@@ -7,6 +7,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { useDesignerStore } from '../../store';
 import { useLabsStore } from '@/core/store/labs';
+import type { MeasurePoint } from '@/shared/components/preview/measure/measure3d';
 import { useToastStore } from '@/core/store/toast';
 import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE, DEFAULT_UI_STATE } from '../../constants';
 import { resetAllStores } from '@/test/testUtils';
@@ -1250,6 +1251,20 @@ describe('PreviewCanvas snow', () => {
     render(<PreviewCanvas />);
     act(() => useDesignerStore.getState().setMeasureActive(true));
     expect(settles()).toBe('false');
+  });
+
+  it('leaves the model bare for a measurement made without the tool', () => {
+    render(<PreviewCanvas />);
+    const measure = useDesignerStore.getState().ui.measure;
+    const point = { x: 0, y: 0, z: 0 } as MeasurePoint;
+    const place = (points: readonly MeasurePoint[]) =>
+      act(() =>
+        useDesignerStore.setState(({ ui }) => ({ ui: { ...ui, measure: { ...measure, points } } }))
+      );
+    place([point]);
+    expect(settles()).toBe('false');
+    place([]);
+    expect(settles()).toBe('true');
   });
 
   it('keeps the button when it is off', () => {

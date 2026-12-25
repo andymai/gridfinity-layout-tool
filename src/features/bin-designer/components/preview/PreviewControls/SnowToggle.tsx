@@ -9,7 +9,6 @@ interface SnowToggleProps {
   readonly compact: boolean;
 }
 
-/** Turns the winter snow of the 3D preview on and off. */
 export function SnowToggle({ snow: { on, toggle }, compact }: SnowToggleProps) {
   const t = useTranslation();
   return (

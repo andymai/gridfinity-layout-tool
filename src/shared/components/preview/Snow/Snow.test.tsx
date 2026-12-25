@@ -121,6 +121,20 @@ describe('Snow', () => {
     expect(pass(5, 80)).toBe(0);
   });
 
+  it('stops falling when the page is too busy to run its timers', () => {
+    start();
+    let behind = 0;
+    const clock = performance.now.bind(performance);
+    vi.spyOn(performance, 'now').mockImplementation(() => clock() + behind);
+    for (let i = 0; i < 60; i++) {
+      behind += 80;
+      act(() => void vi.advanceTimersByTime(33));
+      fiber.frame?.(null, 0.1);
+    }
+    pass(3);
+    expect(pass(3)).toBe(0);
+  });
+
   it('stops all work when it goes', () => {
     const { unmount } = start();
     pass(2);
