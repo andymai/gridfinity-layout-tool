@@ -13,11 +13,6 @@
  * 2. Independent boolean toggles (`SEGMENT_ACTIVE` / `SEGMENT_INACTIVE`):
  *    bespoke on/off chips (scoop edge toggles, the eyedropper) where an accent
  *    tint is the clearer "this is on" signal than a neutral pill.
- *
- * Exception: PreviewControls (the toolbar floating over the 3D viewport)
- * deliberately keeps its own solid accent fill and toolbar-specific sizing
- * for contrast against arbitrary camera backgrounds, so it does not consume
- * this helper.
  */
 
 export type SegmentSize = 'icon' | 'sm' | 'md';

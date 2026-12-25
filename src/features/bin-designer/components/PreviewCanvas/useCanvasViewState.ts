@@ -23,12 +23,11 @@ import { viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
 import { isPastCut } from '@/shared/components/preview/cutView/isPastCut';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
-import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useTurnEvents } from '@/shared/components/preview/useTurnEvents';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 import type { CameraDirection, CameraPreset, CameraView } from '@/shared/utils/cameraPresets';
 import type { Projection } from '../preview';
-import { LID_OFFSET_DEFAULT } from '../preview';
+import { LID_OFFSET_DEFAULT } from '@/features/bin-designer/components/PreviewCanvas/apartOffsets';
 import {
   visibleCanvasView,
   registerCanvasView,
@@ -201,18 +200,16 @@ export function useCanvasViewState({
     trackBinTool('reset');
     showStartingView();
   }, [showStartingView]);
-  // The bars offer one look at a time, so there the keys do too.
-  const oneLook = useFeatureFlag('model_editing');
   const toggleWireframe = useCallback(() => {
     trackBinTool('wireframe');
     setWireframe((w) => !w);
-    if (oneLook) setXray(false);
-  }, [oneLook]);
+    setXray(false);
+  }, []);
   const toggleXray = useCallback(() => {
     trackBinTool('xray');
     setXray((x) => !x);
-    if (oneLook) setWireframe(false);
-  }, [oneLook]);
+    setWireframe(false);
+  }, []);
   const setLook = useCallback((look: ModelLook) => {
     if (look !== 'solid') trackBinTool(look === 'lines' ? 'wireframe' : 'xray');
     setWireframe(look === 'lines');

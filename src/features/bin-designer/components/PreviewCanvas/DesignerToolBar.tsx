@@ -11,7 +11,7 @@ import type { PreviewTool } from '@/shared/components/preview/bars/ToolBar';
 import { ToolBar } from '@/shared/components/preview/bars/ToolBar';
 import { IconMeasure, IconSelect } from '@/shared/components/preview/previewIcons';
 import { useResponsive } from '@/shared/hooks/useResponsive';
-import { MeasureBar } from './MeasureOverlay';
+import { MeasureBar } from './MeasureBar';
 import { useBannerCopy } from './useBannerCopy';
 
 export function DesignerToolBar({

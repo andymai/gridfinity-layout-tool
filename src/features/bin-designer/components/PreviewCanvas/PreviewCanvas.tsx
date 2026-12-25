@@ -23,7 +23,6 @@ import {
 } from '@/features/bin-designer/store/displayedDesign';
 import { useDesignPreview } from '@/features/bin-designer/store/designPreview';
 import { useSettingsStore } from '@/core/store/settings';
-import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
@@ -37,19 +36,13 @@ import {
   SlantSupportMesh,
   LabelPlateMeshes,
   LidGuideLine,
-  LidExplodeSlider,
-  FeetDetachSlider,
-  LID_OFFSET_DEFAULT,
-  EXPLODE_SLIDER_SLOTS,
   BinAxisLabels,
   AssembledBinDimensions,
   CompartmentDimensions,
-  CompartmentPicker,
   PartPicker,
   SupportAreas,
   MeasureTool,
   BinNameLabel,
-  PreviewControls,
   PreviewSkeleton,
   GhostDividers,
   GhostWireframe,
@@ -69,7 +62,6 @@ import {
   BinSplitLines,
   SplitBinMeshes,
 } from '../preview';
-import type { SplitViewMode } from '../preview/PreviewControls';
 import { GradientBackground } from '../preview/GradientBackground';
 import { FindCause } from '../FindCause';
 import { FootprintGrid } from '@/shared/components/preview/FootprintGrid';
@@ -110,6 +102,7 @@ import {
 import { useSceneHighlight, useSceneWarning } from '../../hooks/useSceneHighlight';
 import { useSupportAreas } from '../../hooks/useSupportAreas';
 import { PreviewContextSync } from './PreviewContextSync';
+import { LID_OFFSET_DEFAULT } from '@/features/bin-designer/components/PreviewCanvas/apartOffsets';
 import { useCanvasViewState } from './useCanvasViewState';
 import { isCanvasOnTop, visibleCanvasView } from './canvasViews';
 import type { CanvasRole, CanvasViewCommands } from './canvasViews';
@@ -147,7 +140,6 @@ import { ColorToolOverlay } from './ColorToolOverlay';
 import { LastGoodBin } from '@/features/bin-designer/components/PreviewCanvas/LastGoodBin';
 import { DesignerToolBar } from './DesignerToolBar';
 import { DesignerViewBar } from './DesignerViewBar';
-import { MeasureOverlay } from './MeasureOverlay';
 import { PartNameTag } from './PartNameTag';
 import { PartToolbar } from './PartToolbar';
 import { useHiddenParts } from './useHiddenParts';
@@ -161,11 +153,8 @@ import { PickHint } from '@/shared/components/preview/parts/PickHint';
 import type { FeatureListHandle } from '@/shared/components/preview/bars/ViewBar';
 import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
 import type { ColorZone } from '@/features/bin-designer/types/featureColors';
-import { PipetteIcon } from '@/design-system/Icon';
-import { IconButton } from '@/design-system';
 import { useSwapZoneWithToast } from '../../hooks/useSwapZoneWithToast';
-import { savePreviewColor, usePreviewColor } from '../../hooks/usePreviewColor';
-import { trackBinSplitView, trackBinTool } from '@/features/bin-designer/utils/binEvents';
+import { usePreviewColor } from '../../hooks/usePreviewColor';
 import { PreviewBackgroundScope } from '@/shared/components/preview/usePreviewColors';
 
 interface PreviewCanvasProps {
@@ -282,7 +271,6 @@ function BinPreviewCanvas({
     designName,
     canRevert,
     splitViewMode,
-    setSplitViewMode,
     splitPieceMeshes,
     colorTool,
     setColorTool,
@@ -300,7 +288,6 @@ function BinPreviewCanvas({
       designName: s.designName,
       canRevert: s.history.past.length > 0,
       splitViewMode: s.ui.splitViewMode,
-      setSplitViewMode: s.setSplitViewMode,
       splitPieceMeshes: s.ui.splitPieceMeshes,
       colorTool: s.ui.colorTool,
       setColorTool: s.setColorTool,
@@ -388,12 +375,9 @@ function BinPreviewCanvas({
     activePreset,
     lidOffsetMm,
     setLidOffsetMm,
-    separateLid,
     feetOffsetMm,
-    separateFeet,
     restOffsetMm,
     setRestOffsetMm,
-    separateRest,
     cutView,
     pressCut,
     placeCut,
@@ -497,7 +481,6 @@ function BinPreviewCanvas({
   // hinged. Read from the PLAN, so the slider cannot offer an angle the
   // geometry was not trimmed for.
   const hingeStopDeg = useMemo(() => planHingeLid(params).geometry?.stopAngleDeg ?? null, [params]);
-  const restSliderSlot = EXPLODE_SLIDER_SLOTS[(showLidSlider ? 1 : 0) + (showFeetSlider ? 1 : 0)];
 
   // Reset the explode slider to its default whenever it reappears. Without
   // this, a stale value (e.g. 80mm from a previous session) persists across the
@@ -537,18 +520,6 @@ function BinPreviewCanvas({
 
   const measureActive = useDisplayedDesigner((s) => s.ui.measure.active);
   const setMeasureActive = useDisplayedDesigner((s) => s.setMeasureActive);
-  const toggleMeasure = useCallback(() => {
-    trackBinTool('measure');
-    setMeasureActive(!measureActive);
-  }, [measureActive, setMeasureActive]);
-  const changeSplitView = useCallback(
-    (mode: SplitViewMode) => {
-      trackBinSplitView(splitViewMode, mode);
-      setSplitViewMode(mode);
-    },
-    [splitViewMode, setSplitViewMode]
-  );
-
   const undo = useDisplayedDesigner((s) => s.undo);
   const redo = useDisplayedDesigner((s) => s.redo);
   // Ghost overlays read bin sub-configs (compartments, scoop, dividers, …);
@@ -577,16 +548,14 @@ function BinPreviewCanvas({
   }, [isPreview, wasmStatus, getDisplayed]);
 
   const showColors = params.featureColors.enabled;
-  const modelEditing = useFeatureFlag('model_editing');
-  /** The view bar and the tool bar, in place of the older controls. */
-  const barsShown = modelEditing && !hideChrome;
+  const barsShown = !hideChrome;
   const isSlanted = resolveSlant(params) !== null;
   const canCheckSupports = barsShown && isBinKind && !needsSplit && !isSlanted;
   const checksSupports = canCheckSupports && view.supportsShown;
   const supports = useSupportAreas(checksSupports);
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const hasLooseParts = checksSupports && printsLooseParts(params, nozzleSizeMm);
-  const parts = useMemo(() => (modelEditing ? binParts(params) : []), [modelEditing, params]);
+  const parts = useMemo(() => binParts(params), [params]);
   const hasTray = parts.some(({ kind }) => kind === 'tray');
   const hiddenParts = useHiddenParts({
     canHide: { lid: showLidSlider, feet: showFeetSlider, tray: hasTray, rest: showRestSlider },
@@ -625,11 +594,6 @@ function BinPreviewCanvas({
     }
     pressCut();
   };
-  const panelPlace = cutPanelPlace(
-    isMobile,
-    barsShown ? [] : [showLidSlider, showFeetSlider, showRestSlider],
-    barsShown
-  );
 
   // Double-tap to reset view (touch only). The hook ignores multi-touch
   // gestures so pinch-to-zoom never misfires as a double-tap.
@@ -676,7 +640,7 @@ function BinPreviewCanvas({
   // Measure and the color tool take clicks on the bin, and a proposed design must
   // not pin the live one.
   const clicksFree = isBinKind && !isPreview && !measureActive && !toolActive;
-  const pickingParts = modelEditing && clicksFree && !hideChrome;
+  const pickingParts = clicksFree && !hideChrome;
   useLetGoOfPart({ pickingParts, isPreview, parts, hiddenParts });
   const partSelected = useDisplayedDesigner((s) => s.ui.selectedPartKey !== null);
   useEndPartHintOnSelect(pickingParts && partSelected);
@@ -958,7 +922,6 @@ function BinPreviewCanvas({
                         <>
                           {/* Active-compartment cavity dimensions (hover/select driven) */}
                           <CompartmentDimensions />
-                          {clicksFree && !pickingParts && <CompartmentPicker />}
                         </>
                       )}
                     </>
@@ -1054,7 +1017,7 @@ function BinPreviewCanvas({
                 taken={bottomTaken}
                 status={
                   <>
-                    {showOverlay && <GeneratingIndicator docked />}
+                    {showOverlay && <GeneratingIndicator />}
                     {isBinKind && !bottomTaken && <PrintEstimateLine />}
                   </>
                 }
@@ -1064,7 +1027,6 @@ function BinPreviewCanvas({
                   !toolInUse &&
                   !cutPanelShown && (
                     <TouchHint
-                      docked
                       viewChanged={!view.isStartingView}
                       next={pickingParts && parts.length > 0 && <PartHint />}
                     />
@@ -1081,63 +1043,8 @@ function BinPreviewCanvas({
             )}
           </WebGLErrorBoundary>
 
-          {/* Nostalgic loading indicator (bottom center) */}
-          {!barsShown && showOverlay && <GeneratingIndicator />}
-
-          {!barsShown && (
-            <div className={cutPanelShown ? panelPlace.sliders : 'contents'}>
-              {/* Lid explode slider — only when the worker builds a lid. A flush
-              sliding lid needs no stacking lip, and a blocked lid is never built. */}
-              {/* A hinged lid swings, so its slider carries DEGREES and stops where
-              the lid does. Same control, different units — see the slider's own
-              note on why this is a prop and not a second component. */}
-              {showLidSlider && (
-                <LidExplodeSlider
-                  value={lidOffsetMm}
-                  onChange={separateLid}
-                  {...(hingeStopDeg !== null
-                    ? {
-                        max: hingeStopDeg,
-                        unit: t('binDesigner.preview.degreeUnit'),
-                        labels: {
-                          open: t('binDesigner.preview.lidOpen'),
-                          closed: t('binDesigner.preview.lidClosed'),
-                          aria: t('binDesigner.preview.lidHingeSlider'),
-                        },
-                      }
-                    : {})}
-                />
-              )}
-
-              {showFeetSlider && (
-                <FeetDetachSlider
-                  value={feetOffsetMm}
-                  onChange={separateFeet}
-                  showsBesideLid={showLidSlider}
-                />
-              )}
-
-              {/* Slides the handle rest further from the block along the exit axis.
-              Not inverted: the rest travels sideways, so neither end of the
-              track is the way the part moves, and "up = further apart" is the
-              reading the lid's slider already established. */}
-              {showRestSlider && (
-                <LidExplodeSlider
-                  value={restOffsetMm}
-                  onChange={separateRest}
-                  slot={restSliderSlot}
-                  labels={{
-                    open: t('binDesigner.preview.knifeRestApart'),
-                    closed: t('binDesigner.preview.knifeRestMated'),
-                    aria: t('binDesigner.preview.knifeRestSlider'),
-                  }}
-                />
-              )}
-            </div>
-          )}
-
           {cutPanelShown && (
-            <div className={panelPlace.panel}>
+            <div className={cutPanelPlace(isMobile)}>
               <CutPanel
                 cut={cut}
                 onChange={placeCut}
@@ -1150,78 +1057,7 @@ function BinPreviewCanvas({
             </div>
           )}
 
-          {showViewCube && !barsShown && (
-            <FitViewButton
-              onFit={fitView}
-              showKey={!isTouchDevice}
-              className="absolute bottom-2 right-2 z-10"
-            />
-          )}
-
-          {/* Control buttons */}
-          {!hideChrome && !barsShown && (
-            <PreviewControls
-              wireframe={wireframe}
-              xray={xray}
-              projection={projection}
-              previewColor={previewColor}
-              activePreset={activePreset}
-              onWireframeToggle={toggleWireframe}
-              onXrayToggle={toggleXray}
-              cutOn={cutView.on}
-              cutPanelOpen={cutView.panelOpen}
-              onCutPress={pressCut}
-              onProjectionToggle={toggleProjection}
-              onColorChange={savePreviewColor}
-              onCameraPreset={setCameraPreset}
-              onResetView={resetView}
-              needsSplit={needsSplit}
-              splitViewMode={splitViewMode}
-              onSplitViewModeChange={changeSplitView}
-              hideColorPicker={isPreview}
-              backgroundOnly={showColors}
-              {...(isPreview
-                ? {}
-                : {
-                    measureActive,
-                    onMeasureToggle: toggleMeasure,
-                    showSizesToggle: isBinKind && !showSplitPieces,
-                  })}
-            />
-          )}
-
-          {/* Eyedropper toolbar button — only when multi-color is on. The
-              button is paired with one in the Colors panel header; both
-              enter eyedropper mode. */}
-          {!hideChrome && !barsShown && !isPreview && showColors && (
-            <IconButton
-              type="button"
-              data-at-bottom=""
-              touchTarget={false}
-              onClick={() => setColorTool(colorTool === 'eyedropper' ? null : 'eyedropper')}
-              className={`absolute bottom-3 left-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-md backdrop-blur transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                colorTool === 'eyedropper'
-                  ? 'border-accent bg-accent text-on-accent'
-                  : 'border-stroke-subtle/60 bg-surface-elevated/90 text-content-secondary hover:text-content'
-              }`}
-              aria-label={t('binDesigner.colors.eyedropper.enter')}
-              aria-pressed={colorTool === 'eyedropper'}
-              title={t('binDesigner.colors.eyedropper.enter')}
-            >
-              <PipetteIcon size="sm" />
-            </IconButton>
-          )}
-
-          {/* Banner + click-anchored picker — rendered above canvas. The
-              overlay reads `pickerOverlay` from the store, so any tool exit
-              clears it without prop drilling. */}
-          {!isPreview && showColors && (
-            <ColorToolOverlay onClosePicker={handleClosePicker} banner={!barsShown} />
-          )}
-
-          {/* Measuring tool chrome. Renders its own null when inactive, and is
-              not gated on `showColors` because the two tools are exclusive. */}
-          {!isPreview && !barsShown && <MeasureOverlay />}
+          {!isPreview && showColors && <ColorToolOverlay onClosePicker={handleClosePicker} />}
 
           {pickingParts && (
             <>
@@ -1248,9 +1084,6 @@ function BinPreviewCanvas({
               />
             </>
           )}
-
-          {/* Touch gesture hint (mobile/tablet first visit) */}
-          {!isPreview && !barsShown && !partSelected && <TouchHint />}
         </PanelErrorBoundary>
       )}
     </div>

@@ -18,7 +18,7 @@ import { getCompartmentCount } from '@/features/bin-designer/utils/compartments'
 import { setPartHidden } from '@/features/bin-designer/utils/hidePart';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useTranslation } from '@/i18n';
-import { LID_OFFSET_MAX } from '../preview';
+import { PART_OFFSET_MAX } from '@/features/bin-designer/components/PreviewCanvas/apartOffsets';
 import { BinFeatureList } from './BinFeatureList';
 import type { CanvasViewState } from './useCanvasViewState';
 
@@ -93,7 +93,7 @@ export function DesignerViewBar({
       name: t('binDesigner.lid.enable'),
       slide: {
         value: view.lidOffsetMm,
-        max: hingeStopDeg ?? LID_OFFSET_MAX,
+        max: hingeStopDeg ?? PART_OFFSET_MAX,
         unit: hingeStopDeg === null ? 'mm' : t('binDesigner.preview.degreeUnit'),
         together: t('binDesigner.preview.lidClosed'),
         apart: t('binDesigner.preview.lidOpen'),
@@ -117,7 +117,7 @@ export function DesignerViewBar({
       name: t('binDesigner.base.section.feet'),
       slide: {
         value: view.feetOffsetMm,
-        max: LID_OFFSET_MAX,
+        max: PART_OFFSET_MAX,
         unit: 'mm',
         together: t('binDesigner.preview.feetAttached'),
         apart: t('binDesigner.preview.feetDetached'),
@@ -133,7 +133,7 @@ export function DesignerViewBar({
       name: t('binDesigner.knifeRest.title'),
       slide: {
         value: view.restOffsetMm,
-        max: LID_OFFSET_MAX,
+        max: PART_OFFSET_MAX,
         unit: 'mm',
         together: t('binDesigner.preview.knifeRestMated'),
         apart: t('binDesigner.preview.knifeRestApart'),

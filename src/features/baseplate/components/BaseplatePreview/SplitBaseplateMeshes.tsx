@@ -3,15 +3,13 @@
  *
  * Positions each piece at its grid offset in assembled mode, or adds
  * explode gaps between pieces in exploded mode for visual clarity.
- * Each piece supports hover/click interaction
- * that syncs with the panel mini-map via the page store.
+ * The piece under the pointer in the panel's mini-map lights up here.
  */
 
 import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
-import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
@@ -22,8 +20,6 @@ import {
   desaturateColor,
 } from './materialProps';
 import { useMeshGeometry } from './useMeshGeometry';
-import { pieceHitBox } from './pieceHitBox';
-import { usePiecePointer } from './usePiecePointer';
 import { computePiecePlacement } from './pieceLayout';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
 import { useSettingsStore } from '@/core/store';
@@ -44,7 +40,6 @@ interface PieceMeshProps {
   readonly isPreview: boolean;
   readonly xray: boolean;
   readonly wireframe: boolean;
-  readonly pickable: boolean;
   readonly tinted: boolean;
 }
 
@@ -61,7 +56,6 @@ function PieceMesh({
   isPreview,
   xray,
   wireframe,
-  pickable,
   tinted,
 }: PieceMeshProps) {
   const { invalidate } = useThree();
@@ -78,8 +72,6 @@ function PieceMesh({
     : MESH_MATERIAL_PROPS.emissiveIntensity;
 
   const { geometry, edgesGeometry, hasPrecomputedNormals } = useMeshGeometry(entry.mesh);
-
-  const pointer = usePiecePointer(entry.label, pickable);
 
   const activePiece = hoveredPieceLabel ?? selectedPieceLabel;
   const isActive = entry.label === activePiece;
@@ -101,20 +93,7 @@ function PieceMesh({
     splitViewMode,
   });
 
-  const { widthMm, depthMm } = placement;
-  const { vertices } = entry.mesh;
-  const hitBox = useMemo(
-    () => vertices && pieceHitBox(vertices, widthMm, depthMm),
-    [vertices, widthMm, depthMm]
-  );
-
-  useEffect(() => {
-    return () => {
-      hitBox?.dispose();
-    };
-  }, [hitBox]);
-
-  if (!geometry || !hitBox) return null;
+  if (!geometry) return null;
 
   const { x, y } = placement;
 
@@ -126,9 +105,6 @@ function PieceMesh({
 
   return (
     <group position={[x, y, 0.1]}>
-      <mesh geometry={hitBox} {...pointer}>
-        <meshBasicMaterial visible={false} side={THREE.DoubleSide} />
-      </mesh>
       <group rotation={[0, 0, rotZ]}>
         <mesh geometry={geometry}>
           <meshStandardMaterial
@@ -183,7 +159,6 @@ interface SplitBaseplateMeshesProps {
   readonly xray?: boolean;
   readonly wireframe?: boolean;
   /** Off while something else takes the clicks on the plate. */
-  readonly pickable?: boolean;
   /** A tint shows the piece under the pointer, so the others stay as they are. */
   readonly tinted?: boolean;
 }
@@ -199,7 +174,6 @@ export function SplitBaseplateMeshes({
   isPreview = false,
   xray = false,
   wireframe = false,
-  pickable = true,
   tinted = false,
 }: SplitBaseplateMeshesProps) {
   const { pieceMeshes, splitViewMode, hoveredPieceLabel, selectedPieceLabel } =
@@ -231,7 +205,6 @@ export function SplitBaseplateMeshes({
           isPreview={isPreview}
           xray={xray}
           wireframe={wireframe}
-          pickable={pickable}
           tinted={tinted}
         />
       ))}

@@ -5,13 +5,9 @@
  * Separate from the in-scene `MeasureTool` because this half is HTML. It also
  * keeps the readout selectable, which a troika label in the canvas is not, so a
  * number can be copied out into a slicer or a caliper log.
- *
- * Mirrors `ColorToolOverlay`'s banner deliberately: both are exclusive preview
- * tools, and reading as the same kind of thing is the point.
  */
 
-import { Button, IconButton, XIcon } from '@/design-system';
-import { cn } from '@/design-system/cn';
+import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { useResponsive } from '@/shared/hooks/useResponsive';
@@ -27,17 +23,14 @@ const TEXT_LINE = '@max-[600px]:order-last @max-[600px]:basis-full @max-[600px]:
 
 export function MeasureOverlay({
   measure: { active, mode, points, actions },
-  docked = false,
 }: {
   readonly measure: MeasureControl;
-  /** Inside a bar that has a surface of its own. */
-  readonly docked?: boolean;
 }) {
   const t = useTranslation();
   const { format, symbol, mmTitle } = useMeasureUnit();
   const { isMobile, isTouchDevice } = useResponsive();
 
-  // This banner IS the tool's chrome, including its only Clear control, so it
+  // This bar IS the tool's chrome, including its only Clear control, so it
   // goes when the tool does. Leaving a measurement drawn with no visible way to
   // dismiss it is the trap the store avoids by clearing points on exit.
   if (!active) return null;
@@ -55,13 +48,7 @@ export function MeasureOverlay({
           : t('binDesigner.measure.hintShift');
 
   return (
-    <div
-      className={cn(
-        'pointer-events-auto flex items-center justify-center gap-x-3 gap-y-1 text-xs font-medium text-content @max-[600px]:flex-wrap',
-        !docked &&
-          'rounded-3xl border border-accent/30 bg-surface-elevated/95 px-4 py-2 shadow-lg backdrop-blur'
-      )}
-    >
+    <div className="pointer-events-auto flex items-center justify-center gap-x-3 gap-y-1 text-xs font-medium text-content @max-[600px]:flex-wrap">
       <div
         role="group"
         aria-label={t('binDesigner.measure.mode')}
@@ -135,21 +122,7 @@ export function MeasureOverlay({
         </Button>
       )}
 
-      {docked ? (
-        <DoneButton onClick={() => actions.setActive(false)} />
-      ) : (
-        <IconButton
-          variant="ghost"
-          size="sm"
-          touchTarget={false}
-          type="button"
-          onClick={() => actions.setActive(false)}
-          className="-mr-1 h-6 w-6 rounded-full text-content-tertiary hover:bg-surface-hover hover:text-content"
-          aria-label={t('binDesigner.measure.exit')}
-        >
-          <XIcon size="sm" />
-        </IconButton>
-      )}
+      <DoneButton onClick={() => actions.setActive(false)} />
     </div>
   );
 }
