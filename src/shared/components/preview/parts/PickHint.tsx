@@ -46,11 +46,11 @@ export function PickHint({ handle, text, list }: PickHintProps) {
       else if (e.key !== 'Tab') onPress(e);
     };
     window.addEventListener('pointerdown', onPress, true);
-    window.addEventListener('wheel', onPress, { capture: true, passive: true });
+    window.addEventListener('wheel', close, { capture: true, passive: true });
     window.addEventListener('keydown', onKeyDown, true);
     return () => {
       window.removeEventListener('pointerdown', onPress, true);
-      window.removeEventListener('wheel', onPress, true);
+      window.removeEventListener('wheel', close, true);
       window.removeEventListener('keydown', onKeyDown, true);
     };
   }, [at]);

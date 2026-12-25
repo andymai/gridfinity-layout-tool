@@ -6,6 +6,7 @@ import { useGetDisplayed } from '@/features/bin-designer/store/displayedDesign';
 import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
 import type { BinParams } from '@/features/bin-designer/types';
+import { compartmentAt } from '@/features/bin-designer/utils/compartmentDimensions';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { isNamedByGrid, isSameGrid, partAt } from '@/features/bin-designer/utils/partRegions';
 import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
@@ -18,6 +19,7 @@ import { pickModel } from '@/shared/components/preview/measure/measureModel';
 import type { Aim, Picks } from '@/shared/components/preview/parts/usePickPointer';
 import { usePickPointer } from '@/shared/components/preview/parts/usePickPointer';
 import { FeatureTag } from '@/shared/types/generation';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { isBinBody, pieceOf } from '../BinMesh/binBody';
 import { openingsPlane } from '../CompartmentPicker/useCompartmentPicker';
@@ -170,7 +172,7 @@ function isOnOpening({ origin, direction }: Ray, params: BinParams): boolean {
   const along = (plane.z - origin.z) / direction.z;
   const x = origin.x + along * direction.x - plane.x;
   const y = origin.y + along * direction.y - plane.y;
-  return along > 0 && Math.abs(x) <= plane.width / 2 && Math.abs(y) <= plane.depth / 2;
+  return along > 0 && compartmentAt(params.compartments, dividedInterior(params), x, y) !== null;
 }
 
 /** Reads the pointer over the bin into the part it hovers and the one it selects. */
