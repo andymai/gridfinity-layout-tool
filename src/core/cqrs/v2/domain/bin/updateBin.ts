@@ -90,10 +90,13 @@ export function violatesLock(
 function outdatesPrint(existing: Bin, changes: Partial<Bin>): boolean {
   const next: Bin = { ...existing, ...changes };
   const footprint = (bin: Bin): string => [bin.width, bin.depth].sort((a, b) => a - b).join('x');
+  const walls = (bin: Bin): string =>
+    JSON.stringify([bin.overhang, bin.slant, bin.extendToMargin === true, bin.marginTaper]);
   return (
     next.height !== existing.height ||
     footprint(next) !== footprint(existing) ||
-    next.linkedDesignId !== existing.linkedDesignId
+    next.linkedDesignId !== existing.linkedDesignId ||
+    walls(next) !== walls(existing)
   );
 }
 
@@ -189,6 +192,10 @@ export const updateBin = defineCommand({
       return err(layoutInvalidOperation('updateBin', `Bin ${id} is size-locked`));
     }
 
+    if (existing.printed === true && !('printed' in changes) && outdatesPrint(existing, changes)) {
+      changes.printed = undefined;
+    }
+
     const spatial =
       changes.x !== undefined ||
       changes.y !== undefined ||
@@ -204,10 +211,6 @@ export const updateBin = defineCommand({
     // repositions and re-extends atomically.
     if (spatial && !('overhang' in changes) && existing.overhang !== undefined) {
       changes.overhang = undefined;
-    }
-
-    if (existing.printed === true && !('printed' in changes) && outdatesPrint(existing, changes)) {
-      changes.printed = undefined;
     }
 
     const shape = linkedShape(existing, changes, 'cellMask' in payload.updates, ctx.aggregate);

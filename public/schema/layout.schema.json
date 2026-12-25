@@ -583,7 +583,7 @@
         "printed": {
           "type": "boolean",
           "default": false,
-          "description": "The bin has been printed. A change to its height, its footprint (other than a quarter turn) or its linked design clears the mark."
+          "description": "The bin has been printed. A change to its height, its footprint (other than a quarter turn), its linked design, its overhang, its slant or its drawer-margin walls clears the mark."
         },
         "pairId": {
           "type": "string",

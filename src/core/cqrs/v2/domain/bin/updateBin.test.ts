@@ -656,6 +656,36 @@ describe('v2 bin.update', () => {
       expect('printed' in changesFor(bin, { width: 1, height: 3 }).changes).toBe(false);
     });
 
+    it('clears the mark when the walls change shape', () => {
+      const bin = makeBin('bin_1', { printed: true, width: gridUnits(2) });
+      const updates = [
+        { overhang: { left: 0, right: 7, front: 0, back: 0 } },
+        { slant: { angleDeg: 30, side: 'back' } },
+        { extendToMargin: true },
+        { marginTaper: { profile: 'draft', bandHeight: 0, angleDeg: 3 } },
+      ];
+      for (const update of updates) {
+        expect('printed' in changesFor(bin, update).changes).toBe(true);
+      }
+    });
+
+    it('keeps the mark when a move drops an explicit overhang', () => {
+      const bin = makeBin('bin_1', {
+        printed: true,
+        overhang: { left: 0, right: 7, front: 0, back: 0 },
+      });
+      const payload = changesFor(bin, { x: 2 });
+      expect('overhang' in payload.changes).toBe(true);
+      expect('printed' in payload.changes).toBe(false);
+    });
+
+    it('keeps the mark when the same wall settings are sent again', () => {
+      const slant = { angleDeg: 30, side: 'back' as const };
+      const bin = makeBin('bin_1', { printed: true, slant });
+      expect('printed' in changesFor(bin, { slant: { ...slant } }).changes).toBe(false);
+      expect('printed' in changesFor(bin, { extendToMargin: false }).changes).toBe(false);
+    });
+
     it('keeps the mark when the same update resizes and marks the bin', () => {
       const payload = changesFor(makeBin('bin_1'), { width: 2, printed: true });
       expect(payload.changes.printed).toBe(true);
