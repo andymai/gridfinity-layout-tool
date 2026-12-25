@@ -33,7 +33,10 @@ export type Door = 'docs' | 'app';
 /** What the browser sends back for one call. */
 export type CallResult =
   | { readonly callId: string; readonly status: 'shared'; readonly data: unknown }
-  | { readonly callId: string; readonly status: 'declined' | 'unavailable' };
+  | {
+      readonly callId: string;
+      readonly status: 'declined' | 'unavailable' | 'outdated' | 'failed';
+    };
 
 /** A browser call as the server asked for it. */
 export interface BrowserCall {
@@ -61,6 +64,11 @@ export interface PreparedCall {
    * app refused. A request of only such calls goes back at once.
    */
   readonly settled?: unknown;
+  /**
+   * The server asked for a tool that this version of the app does not have. The
+   * reader has nothing to decide, so it goes back at once.
+   */
+  readonly outdated?: true;
   /**
    * Set on the change that Apply runs when the reader took the second way that
    * its card offered, such as a new design that goes into the open design.
@@ -213,6 +221,8 @@ export interface SessionHost {
    * chat, which ends any wait for that data.
    */
   readonly apply?: (call: PreparedCall, signal: AbortSignal) => Promise<unknown>;
+  /** Called when `apply` throws, which the model hears of only as a failure. */
+  readonly applyFailed?: (error: Error) => void;
   /** Called once for each answered request, with what each call sends back. */
   readonly answered?: (calls: readonly PreparedCall[], results: readonly CallResult[]) => void;
   /** The step label of a call that the reader did not allow. */

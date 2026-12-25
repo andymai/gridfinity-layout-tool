@@ -7154,6 +7154,8 @@
   "askAi.plan.openHint": "Otworzy się jako podgląd. Zapisz go, aby zachować go jako nowy układ.",
   "askAi.plan.opened": "Podgląd planu „{name}”",
   "askAi.plan.failed": "Nie udało się otworzyć tego planu.",
+  "askAi.update.needed": "Ask AI potrzebuje do tego nowszej wersji aplikacji. Odśwież stronę, aby ją zaktualizować.",
+  "askAi.update.unsaved": "Ten układ ma niezapisane zmiany, które przepadną po odświeżeniu. Najpierw go zapisz albo odśwież mimo to.",
   "askAi.plan.replace.title": "Zastąpić zmieniony plan?",
   "askAi.plan.replace.message": "Otwarty plan ma niezapisane zmiany. Nowy plan go zastąpi, a te zmiany zostaną utracone.",
   "askAi.plan.replace.confirm": "Zastąp",

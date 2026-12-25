@@ -6726,6 +6726,8 @@
   "askAi.plan.openHint": "Se abre como vista previa. Guárdalo para conservarlo como un diseño nuevo.",
   "askAi.plan.opened": "Viendo el plan «{name}»",
   "askAi.plan.failed": "Este plan no se pudo abrir.",
+  "askAi.update.needed": "Ask AI necesita una versión más reciente de la aplicación para esto. Recarga para actualizarla.",
+  "askAi.update.unsaved": "Este diseño tiene cambios sin guardar que se pierden al recargar. Guárdalo primero o recarga de todos modos.",
   "askAi.plan.replace.title": "¿Reemplazar el plan editado?",
   "askAi.plan.replace.message": "El plan abierto tiene cambios sin guardar. El nuevo plan lo reemplaza y esos cambios se pierden.",
   "askAi.plan.replace.confirm": "Reemplazar",

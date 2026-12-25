@@ -155,6 +155,10 @@ export function isCall(value: unknown): value is BrowserCall {
   );
 }
 
+/** Whether a call goes back whatever the reader does, so it needs no answer. */
+export const isDecided = (call: PreparedCall): boolean =>
+  call.settled !== undefined || call.outdated === true;
+
 export const unavailableCall = (call: BrowserCall): PreparedCall => ({
   id: call.id,
   title: '',
@@ -314,10 +318,11 @@ export function restoredExchanges(
 export async function resultOf(
   call: PreparedCall,
   answer: RequestAnswer,
-  apply: SessionHost['apply'],
+  { apply, applyFailed }: Pick<SessionHost, 'apply' | 'applyFailed'>,
   signal: AbortSignal
 ): Promise<CallResult> {
   if (call.settled !== undefined) return { callId: call.id, status: 'shared', data: call.settled };
+  if (call.outdated === true) return { callId: call.id, status: 'outdated' };
   if (call.unavailable) return { callId: call.id, status: 'unavailable' };
   const change = call.kind === 'change';
   const answered = change ? answer.changes : answer.reads;
@@ -329,8 +334,11 @@ export async function resultOf(
   const run = answered === 'alternative' ? { ...call, alternative: true as const } : call;
   try {
     return { callId: call.id, status: 'shared', data: await apply(run, signal) };
-  } catch {
-    return { callId: call.id, status: 'unavailable' };
+  } catch (caught) {
+    if (!signal.aborted) {
+      applyFailed?.(caught instanceof Error ? caught : new Error(String(caught)));
+    }
+    return { callId: call.id, status: 'failed' };
   }
 }
 
@@ -349,6 +357,13 @@ export function markAnswered(
   if (changes.some((data) => changedLayout(data))) target.applied = true;
   if (changes.some((data) => wroteChange(data))) target.appliedHere = true;
 }
+
+export const resultsOf = (
+  calls: readonly PreparedCall[],
+  answer: RequestAnswer,
+  host: Pick<SessionHost, 'apply' | 'applyFailed'>,
+  signal: AbortSignal
+): Promise<CallResult[]> => Promise.all(calls.map((call) => resultOf(call, answer, host, signal)));
 
 /** The steps of a request once the browser answered it: each call done, a declined one with the host's label. */
 export function answeredSteps(

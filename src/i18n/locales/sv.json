@@ -6726,6 +6726,8 @@
   "askAi.plan.openHint": "Den öppnas som förhandsvisning. Spara den för att behålla den som en ny layout.",
   "askAi.plan.opened": "Visar planen ”{name}”",
   "askAi.plan.failed": "Den här planen kunde inte öppnas.",
+  "askAi.update.needed": "Ask AI behöver en nyare version av appen för det här. Ladda om för att uppdatera.",
+  "askAi.update.unsaved": "Den här layouten har ändringar som inte är sparade och som försvinner vid omladdning. Spara den först eller ladda om ändå.",
   "askAi.plan.replace.title": "Ersätta den ändrade planen?",
   "askAi.plan.replace.message": "Den öppna planen har ändringar som inte är sparade. Den nya planen ersätter den, och ändringarna går förlorade.",
   "askAi.plan.replace.confirm": "Ersätt",

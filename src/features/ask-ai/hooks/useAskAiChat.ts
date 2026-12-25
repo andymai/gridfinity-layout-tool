@@ -11,6 +11,7 @@ import { useLayoutSwitcher } from '@/shared/hooks/useLayoutSwitcher';
 import { chatSnapshot, photoGone, setChatBridge, subscribeChat } from '../utils/askAiChat';
 import type { ChatSnapshot } from '../utils/askAiChat';
 import { callsAnswered, callsPrepared } from '../utils/changeOutcomes';
+import { offerUpdate } from '../utils/offerUpdate';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import {
@@ -108,7 +109,10 @@ export function useChatBridge(
           signal,
           adapter?.seeLayout?.bind(adapter)
         );
-        if (!signal.aborted) callsPrepared(calls, prepared);
+        if (!signal.aborted) {
+          callsPrepared(calls, prepared);
+          if (prepared.some((call) => call.outdated === true)) offerUpdate(t);
+        }
         return prepared;
       },
       apply: async (call: PreparedCall, signal: AbortSignal) => {

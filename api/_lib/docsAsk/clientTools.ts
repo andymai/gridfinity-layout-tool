@@ -448,6 +448,8 @@ export const clientResultSchema = z.discriminatedUnion('status', [
     .strict(),
   z.object({ callId: z.string().max(200), status: z.literal('declined') }).strict(),
   z.object({ callId: z.string().max(200), status: z.literal('unavailable') }).strict(),
+  z.object({ callId: z.string().max(200), status: z.literal('outdated') }).strict(),
+  z.object({ callId: z.string().max(200), status: z.literal('failed') }).strict(),
 ]);
 export type ClientResult = z.infer<typeof clientResultSchema>;
 
@@ -467,6 +469,11 @@ export const SKIPPED_CONTENT =
   'The reader asked a new question instead of answering this request, so nothing was shared or applied. The new question can answer it, for example with a correction.';
 export const UNAVAILABLE_CONTENT =
   "The reader's browser could not read this data, for example in a private window. Answer without it.";
+
+export const OUTDATED_CONTENT =
+  "The reader's app is an older version that does not have this step, so nothing was read or changed. The app offers them a Reload button that updates it. Tell the reader to reload, then to ask again. Do not call this tool again in this answer, and do not say that their data cannot be read.";
+export const FAILED_CONTENT =
+  'The app hit an error while it applied this, so it can be not done or only partly done. Read the item again before you say what changed. Tell the reader that the app failed, not that their data cannot be read.';
 
 const toolUseBlock = z.object({ type: z.literal('tool_use'), id: z.string(), name: z.string() });
 
@@ -504,6 +511,8 @@ export function clientRun(
   if (result.status === 'skipped') return { isError: false, label, content: SKIPPED_CONTENT };
   if (result.status === 'declined')
     return { isError: false, label, content: tool.declined ?? DECLINED_CONTENT };
+  if (result.status === 'outdated') return { isError: true, label, content: OUTDATED_CONTENT };
+  if (result.status === 'failed') return { isError: true, label, content: FAILED_CONTENT };
   if (result.status === 'unavailable')
     return { isError: true, label, content: tool.unavailable ?? UNAVAILABLE_CONTENT };
   if (Buffer.byteLength(JSON.stringify(result.data ?? null)) > MAX_RESULT_BYTES) return null;

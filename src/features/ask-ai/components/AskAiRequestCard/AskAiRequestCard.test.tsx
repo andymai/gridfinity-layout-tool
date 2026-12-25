@@ -73,6 +73,21 @@ describe('AskAiRequestCard', () => {
     shown.mockRestore();
   });
 
+  it('leaves out a call that this version of the app does not know', () => {
+    const call = { title: 'Your layout', preview: 'Layout', data: {}, unavailable: false };
+    render(
+      <AskAiRequestCard
+        request={request([
+          { ...call, id: 'read' },
+          { ...call, id: 'new', title: 'A newer read', unavailable: true, outdated: true },
+        ])}
+        onAnswer={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Your layout')).toBeInTheDocument();
+    expect(screen.queryByText('A newer read')).toBeNull();
+  });
+
   it('shows the picture that a read shares, beside its text', () => {
     render(
       <AskAiRequestCard

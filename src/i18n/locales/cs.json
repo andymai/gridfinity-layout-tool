@@ -6942,6 +6942,8 @@
   "askAi.plan.openHint": "Otevře se jako náhled. Pokud ho chceš zachovat, ulož ho jako nové rozvržení.",
   "askAi.plan.opened": "Prohlížíš plán „{name}“",
   "askAi.plan.failed": "Tento plán nejde otevřít.",
+  "askAi.update.needed": "Ask AI k tomu potřebuje novější verzi aplikace. K aktualizaci načti stránku znovu.",
+  "askAi.update.unsaved": "Toto rozvržení má neuložené změny a nové načtení je zahodí. Nejdřív ho ulož, nebo přesto načti znovu.",
   "askAi.plan.replace.title": "Nahradit upravený plán?",
   "askAi.plan.replace.message": "Otevřený plán má neuložené změny. Nový plán ho nahradí a tyto změny se ztratí.",
   "askAi.plan.replace.confirm": "Nahradit",

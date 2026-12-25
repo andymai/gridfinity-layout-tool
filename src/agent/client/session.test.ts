@@ -1613,6 +1613,47 @@ describe('the app door', () => {
     },
   ];
 
+  it('answers at once for a call that this version of the app does not know', async () => {
+    prepareCalls = () =>
+      Promise.resolve([
+        { id: 'toolu_c', title: '', preview: null, data: null, unavailable: true, outdated: true },
+      ]);
+    session = start({ door: 'app' });
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['message', { content: [change] }],
+        ['pending', { calls: [{ id: 'toolu_c', name: 'manage_item', input: {} }], pending: {} }],
+      ])
+    );
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('Start a layout', 'app/layout');
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(bodyOf(1).results).toEqual([{ callId: 'toolu_c', status: 'outdated' }]);
+  });
+
+  it('reports an Apply that threw, and tells it apart from data that it could not read', async () => {
+    const broke = new Error('No room');
+    const applyFailed = vi.fn();
+    prepareCalls = () => Promise.resolve(preview());
+    session = start({ door: 'app', apply: () => Promise.reject(broke), applyFailed });
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['message', { content: [change] }],
+        [
+          'pending',
+          { calls: [{ id: 'toolu_c', name: 'propose_changes', input: {} }], pending: {} },
+        ],
+      ])
+    );
+    await session.ask('Add a bin', 'app/layout');
+    await asking();
+    fetchMock.mockResolvedValueOnce(answer());
+    const first = state.exchanges[0];
+    if (first) await session.answerRequest(first, { changes: true });
+    expect(bodyOf(1).results).toEqual([{ callId: 'toolu_c', status: 'failed' }]);
+    expect(applyFailed).toHaveBeenCalledExactlyOnceWith(broke);
+  });
+
   it('takes a separate yes for the reads of a request that also proposes changes', async () => {
     const read = { type: 'tool_use', id: 'toolu_r', name: 'read_my_layout', input: {} };
     const apply = vi.fn(() => Promise.resolve({ outcome: 'applied', added: {} }));

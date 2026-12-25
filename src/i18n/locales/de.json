@@ -6726,6 +6726,8 @@
   "askAi.plan.openHint": "Er öffnet sich als Vorschau. Speichere ihn, um ihn als neues Layout zu behalten.",
   "askAi.plan.opened": "Plan „{name}“ wird angezeigt",
   "askAi.plan.failed": "Dieser Plan konnte nicht geöffnet werden.",
+  "askAi.update.needed": "Ask AI braucht dafür eine neuere Version der App. Lade neu, um sie zu aktualisieren.",
+  "askAi.update.unsaved": "Dieses Layout hat ungespeicherte Änderungen, die beim Neuladen verloren gehen. Speichere es zuerst oder lade trotzdem neu.",
   "askAi.plan.replace.title": "Den bearbeiteten Plan ersetzen?",
   "askAi.plan.replace.message": "Der geöffnete Plan hat ungespeicherte Änderungen. Der neue Plan ersetzt ihn, und diese Änderungen gehen verloren.",
   "askAi.plan.replace.confirm": "Ersetzen",

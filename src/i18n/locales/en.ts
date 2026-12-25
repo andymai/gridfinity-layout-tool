@@ -8268,6 +8268,9 @@ const en: Record<string, string> = {
   'askAi.plan.openHint': 'It opens as a preview. Save it to keep it as a new layout.',
   'askAi.plan.opened': 'Viewing the plan “{name}”',
   'askAi.plan.failed': 'This plan could not open.',
+  'askAi.update.needed': 'Ask AI needs a newer version of the app for this. Reload to update.',
+  'askAi.update.unsaved':
+    'This layout has changes that are not saved, and a reload drops them. Save it first, or reload anyway.',
   'askAi.plan.replace.title': 'Replace the edited plan?',
   'askAi.plan.replace.message':
     'The open plan has changes that are not saved. The new plan replaces it, and those changes are lost.',
