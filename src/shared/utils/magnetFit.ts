@@ -17,7 +17,6 @@ export interface MagnetFit {
   readonly clearance: number;
 }
 
-/** A hole as the design stores it. */
 export interface MagnetHole {
   readonly hole: number;
   /** Absent on a design saved without one, and wherever {@link splitMagnetHole} finds it alone. */

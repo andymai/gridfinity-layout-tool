@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 import { SliderInput } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { Readout } from '@/shared/components/PanelText';
@@ -49,7 +50,8 @@ export function MagnetFitFields({
         value={fit.magnet}
         onChange={(magnet) => onChange(joinMagnetFit(withMagnet(fit, magnet, limits)))}
         onCommit={onCommit}
-        min={limits.min}
+        // Fixed ends, so that the thumb stays still while the clearance moves.
+        min={limits.min - MAGNET_CLEARANCE_MAX_MM}
         max={limits.max}
         step={MAGNET_DIAMETER_STEP_MM}
         unit="mm"

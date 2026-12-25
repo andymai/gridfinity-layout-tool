@@ -1,5 +1,3 @@
-/** The clearance a person last set on a magnet hole. A new design starts from it. */
-
 import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 import { isErr } from '@/core/result';
 import { loadFromLocalStorage, saveToLocalStorage } from '@/core/storage/backends/localStorage';

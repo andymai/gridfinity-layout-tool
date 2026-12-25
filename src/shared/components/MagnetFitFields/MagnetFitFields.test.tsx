@@ -41,6 +41,12 @@ describe('MagnetFitFields', () => {
     expect(loadMagnetClearance()).toBe(0);
   });
 
+  it('reaches the smallest hole with a clearance', () => {
+    show(6.5);
+    slide('Magnet diameter', '3.5');
+    expect(onChange).toHaveBeenCalledWith({ hole: 4, clearance: 0.5 });
+  });
+
   it('stops the magnet where the hole reaches its limit', () => {
     show(6.5);
     slide('Magnet diameter', '10');

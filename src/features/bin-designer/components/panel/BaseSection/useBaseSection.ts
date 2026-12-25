@@ -43,8 +43,7 @@ import {
   hasMountingMagnets,
   isNestingBase,
   isScrewStyle,
-  LID_MAGNET_DIAMETER_MIN_MM,
-  LID_MAGNET_DIAMETER_MAX_MM,
+  LID_MAGNET_HOLE_LIMITS,
   LID_MAGNET_DEPTH_MIN_MM,
   LID_MAGNET_DEPTH_MAX_MM,
   LID_MAGNET_EDGE_COUNT_MIN,
@@ -89,11 +88,6 @@ const FOOT_LATTICE_DETAIL: Partial<Record<string, string>> = {
   'binDesigner.footLattice.hint': 'binDesigner.footLattice.hintDetail',
   'binDesigner.footLattice.customShapeHint': 'binDesigner.footLattice.customShapeHintDetail',
   'binDesigner.footLattice.fractionalHint': 'binDesigner.footLattice.fractionalHintDetail',
-};
-
-const NESTING_HOLE_LIMITS = {
-  min: LID_MAGNET_DIAMETER_MIN_MM,
-  max: LID_MAGNET_DIAMETER_MAX_MM,
 };
 
 export function useBaseSection() {
@@ -529,7 +523,7 @@ export function useBaseSection() {
       magnetDiameter: nestingBase ? trayBottom.retentionMagnet.diameter : base.magnetDiameter,
       magnetDepth: nestingBase ? trayBottom.retentionMagnet.depth : base.magnetDepth,
       magnetClearance: nestingBase ? trayBottom.retentionMagnet.clearance : base.magnetClearance,
-      magnetHoleLimits: nestingBase ? NESTING_HOLE_LIMITS : BIN_MAGNET_HOLE_LIMITS,
+      magnetHoleLimits: nestingBase ? LID_MAGNET_HOLE_LIMITS : BIN_MAGNET_HOLE_LIMITS,
       magnetDepthMin: nestingBase
         ? LID_MAGNET_DEPTH_MIN_MM
         : DESIGNER_CONSTRAINTS.MIN_MAGNET_HEIGHT,

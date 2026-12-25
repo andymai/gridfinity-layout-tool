@@ -61,7 +61,6 @@ export const RECENTLY_VIEWED_STORAGE_KEY = 'gridfinity-community-recently-viewed
 export const COMMUNITY_DIGEST_STORAGE_KEY = 'gridfinity-community-digest-v1';
 export const COMMUNITY_MILESTONES_STORAGE_KEY = 'gridfinity-community-milestones-v1';
 export const DEFAULT_PARAMS_STORAGE_KEY = 'gridfinity-designer-default-params-v1';
-// The clearance that a person last set for a magnet hole.
 export const MAGNET_CLEARANCE_STORAGE_KEY = 'gridfinity-magnet-clearance-v1';
 // The ids in it open the layouts that the person shared.
 export const OWNED_SHARES_STORAGE_KEY = 'gridfinity-owned-share-revisions';
