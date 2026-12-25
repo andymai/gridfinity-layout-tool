@@ -87,7 +87,7 @@ import {
   exportFitTest as exportFitTestImpl,
 } from './bridgeExports';
 import type { KernelName } from './types';
-import type { CombinedCompanion } from './messages';
+import type { CombinedCompanion } from '@/features/generation/bridge/messages';
 import { RequestMetrics } from './requestMetrics';
 import type { WorkerResetReason } from '@/shared/generation/generationMetrics';
 

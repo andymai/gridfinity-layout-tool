@@ -56,7 +56,6 @@ export function wholeBinExport(
       onProgress,
       untracked,
       ...(parts === 'lid' ? { only: 'lid' as const } : {}),
-      // The STEP assembly compound would carry the lid along with the bin.
       ...(parts === 'bin' && format === 'step' ? { separatePieces: true } : {}),
     });
 }

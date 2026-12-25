@@ -212,7 +212,6 @@ export function ExportDialog() {
   );
   const offerParts = !listExport && shouldGenerateLid(params);
   const parts: BinExportParts = offerParts ? chosenParts : 'all';
-  // The split cuts the bin; the lid fits the bed on its own terms in the worker.
   const offerSplit =
     parts !== 'lid' && params.splitToFitBed !== false && (needsSplit || fitsDiagonally);
   const useSplitExport = offerSplit && splitEnabled;
