@@ -5,6 +5,8 @@ export const SCAN_TOOL_TARGET = 'bd-scan-tool';
 export const TOOL_SET_TARGET = 'bd-tool-set';
 /** Marks the exact sizes fold, which only fixed dividers have. */
 export const EXACT_SIZES_TARGET = 'bd-exact-sizes';
+/** Marks the columns, the rows and their grid. */
+export const COMPARTMENTS_TARGET = 'bd-compartments';
 /** Marks the switch in the base section. */
 export const DETACHABLE_FEET_TARGET = 'bd-detachable-feet';
 export type SizeAxis = 'columns' | 'rows';

@@ -1,6 +1,6 @@
 import {
+  COMPARTMENTS_TARGET,
   DETACHABLE_FEET_TARGET,
-  EXACT_SIZES_TARGET,
   cutoutTarget,
   exactSizeTarget,
   wallCutoutTarget,
@@ -26,7 +26,7 @@ import { turnOffFeet } from './turnOn';
 export interface PartControl {
   /** Its section in the panel, by `data-help-target`. */
   readonly controlId: string;
-  /** The control in that section that holds its size. */
+  /** The control in that section that is for this part. */
   readonly target: string | undefined;
 }
 
@@ -51,26 +51,6 @@ const CONTROLS: Readonly<Record<BinPart['kind'], string>> = {
   rest: 'bd-knife-rest',
 };
 
-/** The size that moves the divider or the walls of the compartment. Without a list, the note that says why. */
-function sizeTarget(part: BinPart, params: BinParams): string | undefined {
-  if (part.kind !== 'divider' && part.kind !== 'compartment') return undefined;
-  const table = compartmentSizeBlocker(params) ? null : compartmentSizeTable(params);
-  if (!table) return EXACT_SIZES_TARGET;
-  const count = table.columns.length;
-  const placeOf = (id: number): { readonly column: number; readonly row: number } => {
-    const at = table.ids.indexOf(id);
-    return { column: at % count, row: Math.floor(at / count) };
-  };
-  if (part.kind === 'compartment') {
-    const { column, row } = placeOf(part.id);
-    return count > 1 ? exactSizeTarget('columns', column) : exactSizeTarget('rows', row);
-  }
-  const [before, after] = part.between.map(placeOf);
-  return before.row === after.row
-    ? exactSizeTarget('columns', before.column)
-    : exactSizeTarget('rows', before.row);
-}
-
 export interface PanelView {
   /** The user's setting that one size goes for the cutouts of all walls. */
   readonly wallCutoutsLinked: boolean;
@@ -78,7 +58,7 @@ export interface PanelView {
   readonly listsCutouts: boolean;
 }
 
-export function partControl(part: BinPart, params: BinParams, view: PanelView): PartControl {
+export function partControl(part: BinPart, view: PanelView): PartControl {
   const controlId = CONTROLS[part.kind];
   switch (part.kind) {
     case 'wallCutout': {
@@ -89,8 +69,11 @@ export function partControl(part: BinPart, params: BinParams, view: PanelView): 
       return { controlId, target: view.listsCutouts ? cutoutTarget(part.ids[0]) : undefined };
     case 'feet':
       return { controlId, target: DETACHABLE_FEET_TARGET };
+    case 'divider':
+    case 'compartment':
+      return { controlId, target: COMPARTMENTS_TARGET };
     default:
-      return { controlId, target: sizeTarget(part, params) };
+      return { controlId, target: undefined };
   }
 }
 

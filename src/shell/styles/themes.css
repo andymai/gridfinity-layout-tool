@@ -316,6 +316,10 @@ html[data-reduce-motion='true'] .tool-switcher-glow {
   animation: tool-switcher-glow 1.5s ease-out 1 !important;
 }
 
+html[data-reduce-motion='true'] .help-target-pulse {
+  animation: help-target-tint 1.6s ease-in-out 1 !important;
+}
+
 html[data-reduce-motion='true'] .animate-cutout-draw-hint-click {
   animation: draw-hint-click 4s ease-out 1 !important;
 }

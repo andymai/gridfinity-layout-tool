@@ -83,9 +83,8 @@ export function MoreDisclosure({
       const target = document.querySelector(selector);
       // Open when the jump lands inside this disclosure OR on a marker that
       // wraps it (a section-level target whose controls are the fold).
-      if (target && (contentRef.current.contains(target) || target.contains(contentRef.current))) {
-        setOpen(true);
-      }
+      const wraps = detail.opensFolds !== false && target?.contains(contentRef.current);
+      if (target && (wraps || contentRef.current.contains(target))) setOpen(true);
     };
     window.addEventListener(HELP_JUMP_ANY_EVENT, handler);
     return () => window.removeEventListener(HELP_JUMP_ANY_EVENT, handler);

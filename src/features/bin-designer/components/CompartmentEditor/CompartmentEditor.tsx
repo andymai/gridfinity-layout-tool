@@ -25,6 +25,7 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DESIGNER_CONSTRAINTS, WALL_THICKNESS_OPTIONS } from '@/features/bin-designer/constants';
+import { COMPARTMENTS_TARGET } from '@/features/bin-designer/search/controlAvailability';
 import { Button, Stepper, InfoIcon } from '@/design-system';
 import { DeferredNumberInput } from '@/shared/components/DeferredNumberInput';
 import { SnappingSlider } from '../controls/SnappingSlider';
@@ -184,7 +185,7 @@ export function CompartmentEditor() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-help-target={COMPARTMENTS_TARGET}>
       {/* Compartment grid: the primary control is the Columns/Rows steppers.
           Setting the grid by a target compartment size is an advanced opt-in
           (collapsed by default) that snaps the same cols×rows via the

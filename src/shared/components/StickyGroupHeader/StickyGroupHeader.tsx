@@ -8,7 +8,8 @@
  * retain quick-glance context regardless of state.
  */
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import type { FocusEvent, KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   Button,
   focusRing,
@@ -37,8 +38,8 @@ export type StickyGroupHeaderVariant = 'default' | 'band';
 // collapsed bands shows a single line between each, not the bar's bottom
 // border and the next rule side by side.
 const ROOT_CLASS: Record<StickyGroupHeaderVariant, string> = {
-  default: 'border-b border-stroke-subtle',
-  band: '-mt-px border-t border-stroke',
+  default: 'border-b border-stroke-subtle [--stuck-heading:calc(var(--space-panel)*1.5+1rem+1px)]',
+  band: '-mt-px border-t border-stroke [--stuck-heading:calc(var(--space-panel)*1.25+1.25rem)]',
 };
 
 const BAR_CLASS: Record<StickyGroupHeaderVariant, string> = {
@@ -82,6 +83,22 @@ function useStuck(enabled: boolean) {
   }, [enabled]);
   return { markerRef, stuck };
 }
+
+/**
+ * After a click, the next key brings out the focus ring, although a view key such
+ * as `3` is not for the heading. Its mark holds until the keyboard uses the heading.
+ */
+const pointed = {
+  onPointerDown: ({ currentTarget }: PointerEvent<HTMLElement>): void => {
+    currentTarget.toggleAttribute('data-pointed', true);
+  },
+  onKeyDown: ({ key, currentTarget }: KeyboardEvent<HTMLElement>): void => {
+    if (key === 'Enter' || key === ' ') currentTarget.removeAttribute('data-pointed');
+  },
+  onBlur: ({ currentTarget }: FocusEvent<HTMLElement>): void => {
+    currentTarget.removeAttribute('data-pointed');
+  },
+};
 
 const BUTTON_CLASS: Record<StickyGroupHeaderVariant, string> = {
   default: 'px-(--space-panel) py-[calc(var(--space-panel)*0.75)] hover:bg-surface-hover/50',
@@ -175,9 +192,10 @@ export function StickyGroupHeader({
             variant="ghost"
             touchTarget={false}
             className={cn(
-              'flex min-w-0 flex-1 flex-wrap items-center justify-start gap-2 rounded-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset',
+              'flex min-w-0 flex-1 flex-wrap items-center justify-start gap-2 rounded-none transition-colors focus-visible:rounded-lg focus-visible:outline-offset-[-4px]! data-pointed:outline-none!',
               BUTTON_CLASS[variant]
             )}
+            {...pointed}
             onClick={() => {
               setHasToggled(true);
               setExpanded(!expanded);

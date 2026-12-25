@@ -20,6 +20,7 @@ interface PanelSectionProps {
 export function PanelSection({ children, helpTarget, className }: PanelSectionProps) {
   return (
     <div
+      data-panel-section=""
       data-help-target={helpTarget}
       className={cn('px-(--space-panel) py-[calc(var(--space-panel)*0.75)]', className)}
     >
