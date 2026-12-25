@@ -193,6 +193,7 @@ export function CustomGridEditor() {
               return (
                 <div
                   key={i}
+                  data-bin-cell=""
                   role="button"
                   tabIndex={0}
                   aria-pressed={selected}
