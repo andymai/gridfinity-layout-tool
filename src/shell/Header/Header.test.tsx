@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Header } from '@/shell/Header';
 import { useLayoutStore } from '@/core/store';
@@ -38,10 +38,12 @@ vi.mock('@/features/layout-library/components/LayoutQuickSwitch', () => ({
   ),
 }));
 
+const printModal = vi.hoisted(() => ({ fails: false }));
 // Mock the PrintModal to avoid deep component tree
 vi.mock('@/features/print-export/components/PrintModal', () => ({
-  PrintModal: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
-    isOpen ? (
+  PrintModal: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
+    if (printModal.fails) throw new Error('Failed to fetch dynamically imported module');
+    return isOpen ? (
       <div
         data-testid="print-modal"
         role="button"
@@ -53,7 +55,8 @@ vi.mock('@/features/print-export/components/PrintModal', () => ({
       >
         Print Modal
       </div>
-    ) : null,
+    ) : null;
+  },
 }));
 
 // Mock the LayoutExportDialog — the real one pulls the 3D kernel
@@ -166,6 +169,17 @@ describe('Header', () => {
 
       expect(screen.getByLabelText('Open layout manager')).toBeInTheDocument();
     });
+  });
+
+  it('stays up when the print dialog cannot load', async () => {
+    printModal.fails = true;
+    onTestFinished(() => {
+      printModal.fails = false;
+    });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<Header {...defaultProps} />);
+    await waitFor(() => expect(logged).toHaveBeenCalled());
+    expect(screen.getByLabelText('Open layout manager')).toBeInTheDocument();
   });
 
   describe('layout name editing', () => {

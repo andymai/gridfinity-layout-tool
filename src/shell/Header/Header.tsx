@@ -25,6 +25,7 @@ import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import type { SaveStatus } from '@/shared/hooks';
 import type { ShareModalRenderProps } from '@/features/layout-library/components/LayoutManagerModal';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
+import { BackgroundMountBoundary } from '@/shell/BackgroundMountBoundary';
 
 // Lazy load modals - only loaded when opened (with retry for chunk load failures)
 const LayoutManagerModal = lazyWithRetry(() =>
@@ -272,9 +273,11 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
           renders a print portal via createPortal that's required for @media print CSS
           rules to work when user presses Cmd+P or Ctrl+P. The modal UI itself is only
           shown when printModalOpen is true. */}
-      <Suspense fallback={null}>
-        <PrintModal isOpen={printModalOpen} onClose={() => setPrintModalOpen(false)} />
-      </Suspense>
+      <BackgroundMountBoundary mountName="PrintModal">
+        <Suspense fallback={null}>
+          <PrintModal isOpen={printModalOpen} onClose={() => setPrintModalOpen(false)} />
+        </Suspense>
+      </BackgroundMountBoundary>
 
       {layoutExportOpen && (
         <Suspense fallback={<LoadingFallback variant="overlay" />}>

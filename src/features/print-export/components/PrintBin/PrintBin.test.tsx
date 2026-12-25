@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
-import { PrintBin } from './PrintBin';
+import { PrintBin } from '@/features/print-export/components/PrintBin/PrintBin';
 import type { Bin, Category, Drawer } from '@/core/types';
 import { categoryId, binId, layerId, gridUnits, heightUnits } from '@/core/types';
 import type { PrintViewSettings } from '@/core/store/settings';
