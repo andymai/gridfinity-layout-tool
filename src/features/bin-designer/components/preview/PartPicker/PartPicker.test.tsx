@@ -678,11 +678,12 @@ describe('a slanted bin, which has no parts to select', () => {
     slant: { angleDeg: 15, side: 'back' },
   };
   const compartments = createUniformGrid(2, 1, 1.2);
-  const lookDown = (): void => {
-    const above = new PerspectiveCamera(50, 800 / 600, 0.1, 2000);
-    above.position.set(0, 0, 400);
-    above.updateMatrixWorld(true);
-    scene.camera = above;
+  const lookFrom = (z: number): void => {
+    const camera = new PerspectiveCamera(50, 800 / 600, 0.1, 2000);
+    camera.position.set(0, 0, z);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld(true);
+    scene.camera = camera;
   };
 
   it('says where a click landed on it', () => {
@@ -698,15 +699,23 @@ describe('a slanted bin, which has no parts to select', () => {
 
   it('leaves an opening to its sizes', () => {
     build({ ...SLANTED, compartments });
-    lookDown();
+    lookFrom(400);
     show();
     click(MIDDLE);
     expect(onUnpickable).not.toHaveBeenCalled();
   });
 
+  it('shows no sizes from below, and says so there too', () => {
+    build({ ...SLANTED, compartments });
+    lookFrom(-400);
+    show();
+    click(MIDDLE);
+    expect(onUnpickable).toHaveBeenCalledOnce();
+  });
+
   it('has no sizes to leave the inside to without compartments', () => {
     build(SLANTED);
-    lookDown();
+    lookFrom(400);
     show();
     click(MIDDLE);
     expect(onUnpickable).toHaveBeenCalledOnce();
