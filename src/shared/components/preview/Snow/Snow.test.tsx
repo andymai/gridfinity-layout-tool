@@ -140,6 +140,15 @@ describe('Snow', () => {
     expect(pass(5, 80)).toBe(0);
   });
 
+  it('rests no longer while the snow on the model still settles', () => {
+    const advance = vi.spyOn(SnowScene.prototype, 'advance').mockReturnValue(true);
+    start();
+    pass(8, 80);
+    expect(advance.mock.lastCall?.[1]).toBe(false);
+    pass(59, 80);
+    expect(advance.mock.lastCall?.[1]).toBe(true);
+  });
+
   it('falls again after a rest, in case the device was only busy', () => {
     start();
     pass(8, 80);

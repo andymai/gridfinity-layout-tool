@@ -33,9 +33,8 @@ import { BIN_BODY, binPiece } from '../BinMesh/binBody';
 import { loosePart } from '../loosePart';
 import { seatedPose } from '../LabelPlateMeshes/platePoses';
 import { seatedPlate } from '../LabelPlateMeshes/seatedPlate';
-import type { SnowCover } from '@/shared/components/preview/Snow/snowCover';
-import { SnowCoverScope } from '@/shared/components/preview/Snow';
-import { useSnowCover } from '@/shared/components/preview/Snow/snowCoverContext';
+import { SnowCover } from '@/shared/components/preview/Snow/snowCover';
+import { SnowCoverContext } from '@/shared/components/preview/Snow/snowCoverContext';
 import { PartPicker } from './PartPicker';
 import { usePickableBin } from './usePickableBin';
 
@@ -237,6 +236,26 @@ describe('pointing at a part', () => {
   });
 });
 
+function inSnow(): SnowCover {
+  const cover = new SnowCover();
+  render(
+    <SnowCoverContext value={cover}>
+      <PartPicker
+        modelRef={modelRef}
+        inPieces={false}
+        highlight="#3b82f6"
+        cut={null}
+        plateSlideMm={0}
+        viewCube={false}
+        onPoint={onPoint}
+        onUnpickable={onUnpickable}
+        onPlace={vi.fn()}
+      />
+    </SnowCoverContext>
+  );
+  return cover;
+}
+
 describe('the thin edge of a wall cutout', () => {
   const { walls } = DEFAULT_BIN_PARAMS;
   const { outerD, totalH } = binDimensions(DEFAULT_BIN_PARAMS);
@@ -309,6 +328,20 @@ describe('the thin edge of a wall cutout', () => {
     show(false, { normal: { x: 0, y: 1, z: 0 }, constant: 0 });
     pointer('pointermove', [400, onScreen('back', z) + 3]);
     expect(ui().hoveredPartKey).toBe('wallCutout:back');
+  });
+
+  it.each([
+    ['is found in front of snow', 400, true],
+    ['stays out of reach under snow', 200, false],
+  ])('%s', (_, distance, found) => {
+    const z = totalH + 6;
+    addEdges([['front', z, z + 0.8]]);
+    const cover = inSnow();
+    const ray = new Ray(new Vector3(0, 0, 100), new Vector3(0, 0, -1));
+    vi.spyOn(cover, 'through').mockReturnValue({ ray, distance });
+    pointer('pointermove', [400, onScreen('front', z) + 3]);
+    expect(ui().hoveredPartKey === 'wallCutout:front').toBe(found);
+    expect(ui().hoveredPartKey).not.toBeNull();
   });
 
   it('stays out of reach behind the bin', () => {
@@ -754,55 +787,32 @@ describe('a slanted bin, which has no parts to select', () => {
 });
 
 describe('snow on the bin', () => {
-  let cover: SnowCover | null = null;
-  function ReadCover() {
-    cover = useSnowCover();
-    return null;
-  }
-  const inSnow = () =>
-    render(
-      <SnowCoverScope>
-        <ReadCover />
-        <PartPicker
-          modelRef={modelRef}
-          inPieces={false}
-          highlight="#3b82f6"
-          cut={null}
-          plateSlideMm={0}
-          viewCube={false}
-          onPoint={onPoint}
-          onUnpickable={onUnpickable}
-          onPlace={vi.fn()}
-        />
-      </SnowCoverScope>
-    );
-
   it('names what lies under the snow, not what is behind it', () => {
-    inSnow();
+    const cover = inSnow();
     pointer('pointermove', MIDDLE);
     expect(ui().hoveredPartKey).not.toBeNull();
     // Straight down beside the bin, where there is no part.
     const ray = new Ray(new Vector3(500, 0, 100), new Vector3(0, 0, -1));
-    if (cover) vi.spyOn(cover, 'through').mockReturnValue({ ray, distance: 10 });
+    vi.spyOn(cover, 'through').mockReturnValue({ ray, distance: 10 });
     pointer('pointermove', MIDDLE);
     expect(ui().hoveredPartKey).toBeNull();
   });
 
   it('leaves a part in front of the snow alone', () => {
-    inSnow();
+    const cover = inSnow();
     const ray = new Ray(new Vector3(500, 0, 100), new Vector3(0, 0, -1));
-    if (cover) vi.spyOn(cover, 'through').mockReturnValue({ ray, distance: 1e4 });
+    vi.spyOn(cover, 'through').mockReturnValue({ ray, distance: 1e4 });
     pointer('pointermove', MIDDLE);
     expect(ui().hoveredPartKey).toBe('wall:front');
   });
 
   it('is tinted for a part under the pointer, and melts for a selected one', () => {
-    inSnow();
+    const cover = inSnow();
     pointer('pointermove', MIDDLE);
-    expect(cover?.marks.map(({ melts }) => melts)).toEqual([false]);
+    expect(cover.marks.map(({ melts }) => melts)).toEqual([false]);
     click(MIDDLE);
-    expect(cover?.marks.map(({ melts }) => melts)).toEqual([true]);
+    expect(cover.marks.map(({ melts }) => melts)).toEqual([true]);
     act(() => void escape());
-    expect(cover?.marks.every(({ melts }) => !melts)).toBe(true);
+    expect(cover.marks.every(({ melts }) => !melts)).toBe(true);
   });
 });

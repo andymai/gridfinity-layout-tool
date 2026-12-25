@@ -123,16 +123,17 @@ export function Snow({ modelRef, isMobile, settles }: SnowProps) {
   useFrame((_, delta) => {
     const state = run.current;
     const now = performance.now();
-    if (state.due > 0) {
+    // While the flakes rest, late frames say nothing about them.
+    if (state.due > 0 && now >= state.restsUntil) {
       const late = now - state.due > LATE_MS;
       state.late = late ? state.late + 1 : Math.max(0, state.late - 1);
-      state.due = 0;
       if (state.late >= LATE_FRAMES) {
         state.late = 0;
         state.restsUntil = now + state.restMs;
         state.restMs *= REST_GROWS;
       }
     }
+    state.due = 0;
     scene.showSettled(settles);
     const solids = solidsOf(modelRef.current);
     const sign = signOf(solids);
