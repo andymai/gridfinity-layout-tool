@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { PartNumber } from './PartNumbers';
-import { PartNumbers } from './PartNumbers';
+import type { PartNumber } from '@/shared/components/preview/parts/PartNumbers';
+import { PartNumbers } from '@/shared/components/preview/parts/PartNumbers';
 
 const set = vi.fn<(mm: number) => string | null>();
 const width: PartNumber = { label: 'Width (mm)', mm: 40.43, minMm: 5, maxMm: 75, stepMm: 0.5, set };

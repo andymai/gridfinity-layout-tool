@@ -3,7 +3,11 @@ import { isErr } from '@/core/result';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
-import { compartmentNumbers, resizeCompartment } from './compartmentNumbers';
+import { getDrawnCompartmentIds } from '@/features/bin-designer/utils/bentoDraw';
+import {
+  compartmentNumbers,
+  resizeCompartment,
+} from '@/features/bin-designer/utils/compartmentNumbers';
 
 const grid = (cols: number, rows: number, cells: readonly number[]): CompartmentConfig => ({
   ...DEFAULT_BIN_PARAMS.compartments,
@@ -86,6 +90,30 @@ describe('beside merged compartments', () => {
 
   it('is locked where no one compartment is beside it', () => {
     expect(locks(0)).toEqual([null, 'noNeighbor']);
+  });
+});
+
+describe('on a Bento board with free space', () => {
+  const drawn = () => [...getDrawnCompartmentIds(params().compartments)];
+
+  it.each([
+    ['cells', TILES, {}],
+    ['one region', grid(3, 1, [0, 1, 1]), { mergeBackground: true, backgroundIds: [1] }],
+  ])('leaves it free, as %s', (_, cells, marks) => {
+    const board = { ...cells, ...marks, drawnUnitCells: [0] };
+    useDesignerStore.setState({ params: bin(board) });
+    expect(isErr(resize(0, 'width', 30))).toBe(false);
+    expect(sizes(0)[0]).toBeCloseTo(30, 1);
+    expect(drawn()).toEqual([0]);
+    expect(params().compartments).toMatchObject(board);
+  });
+
+  it('still sizes whole columns once all of it is drawn', () => {
+    useDesignerStore.setState({
+      params: bin({ ...TILES, drawnUnitCells: [0, 1, 2, 3, 4, 5] }),
+    });
+    resize(0, 'width', 30);
+    expect([sizes(0)[0], sizes(3)[0]]).toEqual([30, 30]);
   });
 });
 

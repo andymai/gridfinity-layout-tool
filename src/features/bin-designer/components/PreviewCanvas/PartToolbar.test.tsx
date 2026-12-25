@@ -111,6 +111,17 @@ describe('the sizes of the part', () => {
     expect(button(`Increase ${WALLS}`)).toBeDisabled();
   });
 
+  it('are no edit when the thickness comes out as it was, so Redo stays', () => {
+    show();
+    select('wall:front');
+    type(WALLS, '1.8');
+    act(() => store().undo());
+    const { history } = store();
+    type(WALLS, '1');
+    expect(thickness()).toBe(1.2);
+    expect(store().history).toBe(history);
+  });
+
   it('are the width and depth of a compartment, with the reason where one is locked', () => {
     show();
     select('compartment:0');

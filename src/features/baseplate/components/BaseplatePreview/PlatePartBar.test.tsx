@@ -75,14 +75,21 @@ describe('the size of the padding', () => {
     expect(params()?.paddingLeft).toBe(8.5);
   });
 
-  it('takes the part away at 0, with a way back', () => {
+  it.each(['0', '0.001'])('takes the part away at %s, with a way back', (typed) => {
     show(LEFT);
-    type('0');
+    type(typed);
     expect(params()?.paddingLeft).toBe(0);
     expect(selectedPart(useBaseplatePageStore.getState())).toBeNull();
     expect(toasts()).toMatchObject([
       { message: 'Removed: Left padding', action: { label: 'Undo' } },
     ]);
+  });
+
+  it('is no edit when it comes out as it was', () => {
+    const before = params();
+    show(LEFT);
+    type('15.001');
+    expect(params()).toBe(before);
   });
 
   it('shows once, and also in the unit that someone measures in', () => {
