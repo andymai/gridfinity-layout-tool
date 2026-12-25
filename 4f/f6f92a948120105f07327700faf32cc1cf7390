@@ -1,0 +1,33 @@
+apps/docs/concepts/preview-and-export.md
+  s_5dc26f4f007d08::t_2cadf86e4da24f 109
+src/features/whats-new/entries.ts
+  s_5dc26f4f007d08::t_f6de569aee435c 23
+src/shared/components/preview/Snow/Snow.test.tsx
+  s_5dc26f4f007d08::t_1a75d35f7177f3 2-10,21-22,25-29,138-173
+src/shared/components/preview/Snow/Snow.tsx
+  s_5dc26f4f007d08::t_79337143df8595 12,71,130
+src/shared/components/preview/Snow/snowScene.test.ts
+  s_5dc26f4f007d08::t_9f749b3ecbd50c 52-103
+src/shared/components/preview/Snow/snowScene.ts
+  s_5dc26f4f007d08::t_99d04e57c49bd3 8,18-25,43-53,71,74,91-107,111-112,137-153,158-159,192,203-209,218,220-248,257-259,261-264,275
+src/shared/components/preview/Snow/snowShaders.ts
+  s_5dc26f4f007d08::t_c43659821576b2 157-182
+src/shared/components/preview/Snow/useShake.ts
+  s_5dc26f4f007d08::t_f0cb6220d416da 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4ff6f92a948120105f07327700faf32cc1cf7390",
+  "prompts": {},
+  "sessions": {
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
