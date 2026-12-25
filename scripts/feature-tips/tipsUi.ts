@@ -25,6 +25,7 @@ const BOARD_AREA: Rect = { x: 0, y: 88, width: 352, height: 412 };
 /** The inspector dock at the editor's right edge, open at its default width. */
 const DOCK: Rect = { x: 352, y: 88, width: 288, height: 412 };
 const STORAGE = {
+  'gridfinity-designer-view-mode-v1': 'scroll',
   'gridfinity-cutout-quickstart-seen': 'true',
   'gridfinity-cutout-inspector-collapsed': '0',
   'gridfinity-cutout-split': '0.5',
