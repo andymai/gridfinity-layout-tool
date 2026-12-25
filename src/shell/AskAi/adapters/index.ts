@@ -12,6 +12,7 @@ import {
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { lazyAdapter } from './lazyAdapter';
+import { hasRoom } from './layoutRoom';
 import { lazyCalls } from './lazyCalls';
 import type * as LayoutChecks from './layoutCheck';
 
@@ -83,6 +84,8 @@ const layoutAdapter: AskAiAdapter = {
   situation: {
     subscribe: (listener) => useLayoutStore.subscribe(listener),
     get: layoutSituation,
+    subject: () => useLayoutStore.getState().layout,
+    fits: (id) => id !== 'fillRest' || hasRoom(useLayoutStore.getState().layout),
   },
 };
 

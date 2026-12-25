@@ -1,6 +1,7 @@
 import { addedFindings } from '@/agent/changes/findingDiff';
 import { CHECK_LIMITS, OPEN_EXPORT } from '@/agent/contract';
 import type { CheckFinding, MemberedFinding } from '@/agent/contract';
+import type { StarterId } from '@/agent/contract/askFacts';
 import { mm } from '@/core/types';
 import type { Layout } from '@/core/types';
 import { summarizeBaseplate } from '@/agent/reader/designs';
@@ -116,6 +117,17 @@ function baseplateScreen(): BaseplateScreen | null {
   }
 }
 
+/** Whether a starter's change is still open for this plate. */
+function baseplateFits(id: StarterId): boolean {
+  const plate = useLayoutStore.getState().layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
+  // A vertical stack prints with no magnet holes, and as an eco plate only with mixed sizes.
+  const stacks = plate.stackPrint?.enabled === true;
+  if (id === 'magnets') return !plate.magnetHoles && !stacks;
+  if (id === 'joinPieces') return plate.connectorNubs !== true;
+  if (id !== 'eco') return true;
+  return plate.ecoPlate !== true && (!stacks || plate.stackPrint.mixedSizes === true);
+}
+
 function baseplateSituation(): AskAiSituation {
   if (!isRealLayoutId(useLayoutStore.getState().activeLayoutId)) return 'other';
   const { wasmStatus, generation, tiling } = useBaseplatePageStore.getState();
@@ -133,6 +145,8 @@ export const baseplateAdapter: AskAiAdapter = {
       return () => stops.forEach((stop) => stop());
     },
     get: baseplateSituation,
+    subject: () => useLayoutStore.getState().layout,
+    fits: baseplateFits,
   },
   openDesign: () => null,
   baseplateScreen,

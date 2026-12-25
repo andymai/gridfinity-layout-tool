@@ -1,7 +1,9 @@
+import type { StarterId } from '@/agent/contract/askFacts';
 import { BREAKPOINTS } from '@/core/constants';
 import { CheckUnavailable, registerDesignOnScreen } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import { cutoutEditorShows } from '@/features/bin-designer/utils/cutoutEditorShows';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
@@ -9,6 +11,8 @@ import {
   designerStartupOver,
   onDesignerStartupEnd,
 } from '@/features/bin-designer/utils/designerStartup';
+import { getFeatureStatus } from '@/shared/constraints';
+import type { FeatureKey } from '@/shared/constraints';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { useSettingsStore } from '@/core/store/settings';
 import type { AskedPart } from '@/shared/askAi/askAiEntry';
@@ -61,6 +65,31 @@ export function designerPlace(
       : `app/designer/cutouts/${ui.cutoutTarget}`;
   }
   return ui.activeCategory ? `app/designer/${ui.activeCategory}` : 'app/designer';
+}
+
+/** Whether a starter's change is still open for this bin: not made yet, and allowed by its style. */
+function designerFits(id: StarterId, params: BinParams): boolean {
+  const canAdd = (feature: FeatureKey): boolean => {
+    const { enabled, available } = getFeatureStatus(params, feature);
+    return available && !enabled;
+  };
+  const isCut = ({ finger }: Cutout): boolean => finger !== undefined;
+  switch (id) {
+    case 'scoop':
+      return canAdd('scoop');
+    case 'compartments':
+      return canAdd('compartments');
+    case 'labelTab':
+      return canAdd('label');
+    case 'toolSet':
+      return params.base.solid && params.cutouts.length === 0;
+    case 'fingerAccess':
+      return !params.cutouts.some(isCut);
+    case 'spacePockets':
+      return params.cutouts.filter((cutout) => !isCut(cutout)).length > 2;
+    default:
+      return true;
+  }
 }
 
 function designerSituation(): AskAiSituation {
@@ -127,6 +156,8 @@ export const designerAdapter: AskAiAdapter = {
   situation: {
     subscribe: (listener) => useDesignerStore.subscribe(listener),
     get: designerSituation,
+    subject: () => useDesignerStore.getState().params,
+    fits: (id) => designerFits(id, useDesignerStore.getState().params),
   },
   prepareChange: async (call) =>
     call.name === OPEN_EXPORT
