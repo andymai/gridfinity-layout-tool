@@ -90,9 +90,10 @@ A ZIP in STL or STEP looks like this:
 ```text
 my-drawer.zip
 ├── manifest.txt
+├── print-list.txt
 ├── bins/
-│   ├── Screwdriver Bin_2x3x6_magnets.stl
-│   ├── Screwdriver Bin_2x3x6_magnets_lid.stl
+│   ├── Screwdriver Bin_2x3x6_magnets x4.stl
+│   ├── Screwdriver Bin_2x3x6_magnets x4_lid.stl
 │   └── gridfinity_8x2x3/            (a bin split for the bed)
 │       ├── A1.stl
 │       └── B1.stl
@@ -104,7 +105,8 @@ my-drawer.zip
 ```
 
 - **manifest.txt** lists each bin file with its design, size, quantity and estimate. It also lists the bins that the export skipped.
-- **bins/** has one file for each design, not one for each bin. Print each file as many times as the manifest says. In STL, the lid, dividers and other parts are separate files. In STEP, they are in the same file as the bin.
+- **print-list.txt** is the short version: how many times to print each file, label sheet and baseplate piece.
+- **bins/** has one file for each design, not one for each bin. A file that you print more than once has the count at the end of its name, such as `x4`, so the slicer shows it too. In STL, the lid, dividers and other parts are separate files. In STEP, they are in the same file as the bin.
 - A bin that is too large for the bed gets its own folder, with one file for each piece. A bin whose design turns off <Ui k="binDesigner.splitToFitBed" /> stays one file.
 - **labels/** has the swappable label plates, packed onto sheets of your bed size. Designs with the same text style share sheets, and each design keeps its own text size. In a 3MF export, the plate colors must match too. When two or more designs have plates, the Export window shows <Ui k="layoutExport.labelSheets.perDesign" />. Select it to print each design on its own sheets. To export the plates of one bin, see [Export the plates](../designer/label-plates#export-the-plates).
 - **baseplate/** has the plate files, the print guide and the assembly map. See [Split for your print bed](../baseplates/splitting).
@@ -113,7 +115,7 @@ Two bins of one design can need different files. A bin gets a name that ends in 
 
 ### A 3MF export is one project file
 
-With 3MF, the ZIP holds one `.3mf` project file in place of the folders. It holds every part of the layout, placed on build plates of your bed size, with the colors of each part. The ZIP also holds `manifest.txt`, and the baseplate print guide and assembly map. See [Slicer setup](./slicers#open-a-layout-project-file).
+With 3MF, the ZIP holds one `.3mf` project file in place of the folders. It holds every part of the layout, placed on build plates of your bed size, with the colors of each part. Each part that you print more than once has the count in its name, and the lid, dividers and split pieces of a bin start with the name of the bin. The ZIP also holds `manifest.txt`, `print-list.txt`, and the baseplate print guide and assembly map. See [Slicer setup](./slicers#open-a-layout-project-file).
 
 ### If part of the export fails
 

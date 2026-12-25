@@ -11,7 +11,7 @@ import { baseplateDownload, layoutBaseplateExportInput } from './layoutBaseplate
 const bytes = (text: string): ArrayBuffer => new TextEncoder().encode(text).buffer;
 
 const exported = (overrides: Partial<BaseplateExportPieces>): BaseplateExportPieces => ({
-  pieces: [{ data: bytes('solid a'), label: 'A1' }],
+  pieces: [{ data: bytes('solid a'), label: 'A1', copies: 1 }],
   guideText: '',
   baseNameNoExt: 'gridfinity-baseplate-3x2',
   extension: '.stl',
@@ -52,8 +52,8 @@ describe('baseplateDownload', () => {
     const { blob, fileName } = baseplateDownload(
       exported({
         pieces: [
-          { data: bytes('solid a'), label: 'A1' },
-          { data: bytes('solid b'), label: 'B1' },
+          { data: bytes('solid a'), label: 'A1', copies: 1 },
+          { data: bytes('solid b'), label: 'B1', copies: 1 },
         ],
         guideText: 'Print A1, then B1.',
       }),

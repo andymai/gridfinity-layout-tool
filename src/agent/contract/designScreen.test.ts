@@ -150,7 +150,7 @@ describe('the build in the result of a design or pocket Apply', () => {
   it('words each end of the build, before the findings of the checks', () => {
     const findings = { findings: [] };
     expect(design({ build: { state: 'built', ...quiet }, ...findings })).toBe(
-      'The reader applied the design changes ("Taller"). One Undo in the bin designer reverts them. The bin designer then built the applied settings, with no warnings. The app\'s checks ran on the applied state and found nothing.'
+      'The reader applied the design changes ("Taller"). One Undo in the bin designer reverts them. The bin designer then built the applied settings, with no warnings. The app\'s checks ran on the applied state and found nothing. The card shows that, so leave it out of the answer, unless the reader asked about a problem that is now gone.'
     );
     const warned = design({
       build: { state: 'built', ...quiet, warnings: [caption], moreWarnings: 2 },
