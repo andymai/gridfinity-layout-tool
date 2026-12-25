@@ -4855,6 +4855,7 @@ const en: Record<string, string> = {
     'Each opening carries straight through the dividers in its path.',
   'binDesigner.wallCutouts.linked': 'Linked',
   'binDesigner.wallCutouts.independent': 'Independent',
+  'binDesigner.wallCutouts.openSide': 'Open side',
   'binDesigner.wallCutouts.summary': '{sides}: {span} × {height}',
   'binDesigner.wallCutouts.shape.uShape': 'U-shape',
   'binDesigner.wallCutouts.shape.scoop': 'Scoop',

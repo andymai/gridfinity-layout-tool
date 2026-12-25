@@ -321,6 +321,25 @@ function SizeControls({
   );
 }
 
+function OpenSideButton({ open, onClick }: { open: boolean; onClick: () => void }) {
+  const t = useTranslation();
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      onClick={onClick}
+      aria-pressed={open}
+      className={`rounded-md border border-stroke-subtle px-2 py-1 text-xs font-medium transition-colors ${
+        open
+          ? 'bg-accent/10 text-accent hover:bg-accent/10'
+          : 'bg-surface-elevated text-content-secondary hover:bg-surface-hover'
+      }`}
+    >
+      {t('binDesigner.wallCutouts.openSide')}
+    </Button>
+  );
+}
+
 /** Collapsible alignment + offset controls. Auto-expands when non-default. */
 function PositionDisclosure({
   side,
@@ -378,7 +397,15 @@ function PositionDisclosure({
 
 export function WallCutoutsSection() {
   const { state, handlers, meta, t, STEP, CORNER_STEP, CORNER_SEED } = useWallCutoutsSection();
-  const { walls, activeSides, linked, blocksLid, showDensityHint, interiorFollowsPaths } = state;
+  const {
+    walls,
+    activeSides,
+    openSides,
+    linked,
+    blocksLid,
+    showDensityHint,
+    interiorFollowsPaths,
+  } = state;
 
   const sharedSide = activeSides.length > 0 ? activeSides[0] : undefined;
 
@@ -447,6 +474,12 @@ export function WallCutoutsSection() {
               {/* Shared controls (linked mode) */}
               {linked && sharedSide && (
                 <CutoutTarget side="linked">
+                  {sharedSide !== 'interior' && (
+                    <OpenSideButton
+                      open={activeSides.every((s) => s === 'interior' || openSides.includes(s))}
+                      onClick={() => handlers.openSide(sharedSide)}
+                    />
+                  )}
                   <SizeControls
                     side={sharedSide}
                     cfg={walls[sharedSide]}
@@ -477,9 +510,15 @@ export function WallCutoutsSection() {
               {!linked &&
                 SIDE_ORDER.filter((side) => walls[side].enabled).map((side) => (
                   <CutoutTarget key={side} side={side}>
-                    <label className="block text-xs font-medium text-content-secondary">
-                      {t(`binDesigner.wallCutouts.${side}`)}
-                    </label>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-xs font-medium text-content-secondary">
+                        {t(`binDesigner.wallCutouts.${side}`)}
+                      </label>
+                      <OpenSideButton
+                        open={openSides.includes(side)}
+                        onClick={() => handlers.openSide(side)}
+                      />
+                    </div>
                     <SizeControls
                       side={side}
                       cfg={walls[side]}

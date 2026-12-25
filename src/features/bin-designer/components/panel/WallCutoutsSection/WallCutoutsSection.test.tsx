@@ -394,4 +394,41 @@ describe('WallCutoutsSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Watch a clip: Wall cutouts' }));
     expect(screen.getByText(en['binDesigner.featureTip.wallCutouts'])).toBeInTheDocument();
   });
+
+  describe('open side', () => {
+    const linkedBefore = useSettingsStore.getState().settings.wallCutoutsLinked;
+    afterEach(() => {
+      useSettingsStore.getState().updateSetting('wallCutoutsLinked', linkedBefore);
+    });
+
+    it('opens one wall from its own row and shows it as open', () => {
+      useSettingsStore.getState().updateSetting('wallCutoutsLinked', false);
+      const { walls } = DEFAULT_BIN_PARAMS;
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          walls: {
+            ...walls,
+            enabled: true,
+            left: { ...walls.left, enabled: false },
+            right: { ...walls.right, enabled: false },
+            front: { ...walls.front, enabled: true, width: 40, depth: 30 },
+            back: { ...walls.back, enabled: true, width: 40, depth: 30 },
+          },
+        },
+      });
+      render(<WallCutoutsSection />);
+
+      const [front, back] = screen.getAllByRole('button', {
+        name: en['binDesigner.wallCutouts.openSide'],
+      });
+      fireEvent.click(front);
+
+      const next = useDesignerStore.getState().params.walls;
+      expect(next.front).toMatchObject({ width: 100, depth: 100 });
+      expect(next.back).toMatchObject({ width: 40, depth: 30 });
+      expect(front).toHaveAttribute('aria-pressed', 'true');
+      expect(back).toHaveAttribute('aria-pressed', 'false');
+    });
+  });
 });

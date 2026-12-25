@@ -2756,6 +2756,7 @@
   "binDesigner.wallCutouts.spanUnitAria": "Unidade de extensão",
   "binDesigner.wallCutouts.heightUnitAria": "Unidade de altura",
   "binDesigner.wallCutouts.independent": "Independente",
+  "binDesigner.wallCutouts.openSide": "Lado aberto",
   "binDesigner.wallCutouts.interior": "Paredes internas",
   "binDesigner.wallCutouts.interiorPathHint": "Cada abertura atravessa em linha reta as divisórias no seu caminho.",
   "binDesigner.wallCutouts.left": "Esquerda",

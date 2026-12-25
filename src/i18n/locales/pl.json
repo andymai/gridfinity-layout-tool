@@ -2856,6 +2856,7 @@
   "binDesigner.wallCutouts.spanUnitAria": "Jednostka rozpiętości",
   "binDesigner.wallCutouts.heightUnitAria": "Jednostka wysokości",
   "binDesigner.wallCutouts.independent": "Niezależne",
+  "binDesigner.wallCutouts.openSide": "Otwarty bok",
   "binDesigner.wallCutouts.interior": "Ścianki wewnętrzne",
   "binDesigner.wallCutouts.interiorPathHint": "Każdy otwór przechodzi prosto przez przegródki na swojej drodze.",
   "binDesigner.wallCutouts.left": "Lewo",
