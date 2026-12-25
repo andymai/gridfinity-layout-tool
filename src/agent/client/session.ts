@@ -11,8 +11,6 @@ import {
 } from './condense';
 import {
   condensed,
-  hasToolCall,
-  isPlanView,
   loadConversation,
   messageText,
   newConversation,
@@ -42,6 +40,10 @@ import {
   isCall,
   isDecided,
   keptTurn,
+  lastSent,
+  localExchange,
+  noteEvent,
+  noteMessage,
   passRequests,
   restoredExchanges,
   resultsOf,
@@ -66,12 +68,11 @@ import type {
   RequestAnswer,
   Session,
   SessionHost,
-  Step,
 } from './sessionTypes';
 
 export type * from './sessionTypes';
 
-export { costLineDue, isLive, isWorking, thanksLineDue } from './exchange';
+export { costLineDue, isLive, isWorking, lastSent, thanksLineDue } from './exchange';
 
 /**
  * The Ask AI session that both panels run: it sends questions and the reader's
@@ -250,26 +251,14 @@ export function createSession(host: SessionHost): Session {
           restart(payload.dropped);
           current.notice = 'earlierDropped';
         }
-      } else if (event === 'step') {
-        const step = payload as unknown as Step;
-        const at = current.steps.findIndex((s) => s.id === step.id);
-        // A call starting ends the round's narration; the answer comes after the call.
-        if (at < 0 && step.state === 'running') current.text = '';
-        if (at < 0) current.steps.push(step);
-        else current.steps.splice(at, 1, step);
-      } else if (event === 'plan' && isPlanView(payload.plan)) {
-        current.plans[payload.plan.handle] = payload.plan;
       } else if (event === 'thinking' && typeof payload.text === 'string') {
         if (roundEnded && current.thinking) current.thinking += '\n\n';
         roundEnded = false;
         current.thinking += payload.text;
-      } else if (event === 'text' && typeof payload.text === 'string') {
-        current.text += payload.text;
       } else if (event === 'message') {
         messages.push(payload.content);
         roundEnded = true;
-        // Text before a tool call is not the answer; the next round writes it.
-        if (hasToolCall(payload.content)) current.text = '';
+        noteMessage(current, messages);
       } else if (event === 'notice' && typeof payload.code === 'string') {
         current.notice = STREAM_NOTICES.has(payload.code) ? (payload.code as NoticeCode) : null;
         noteRest(state, payload);
@@ -307,6 +296,8 @@ export function createSession(host: SessionHost): Session {
         } else if (size) {
           keep(sized(chat()));
         }
+      } else {
+        noteEvent(current, event, payload);
       }
       changed();
     }
@@ -398,6 +389,13 @@ export function createSession(host: SessionHost): Session {
     } finally {
       settle(current);
     }
+    return true;
+  }
+
+  function answerHere(question: string, page: string, text: string): boolean {
+    if (busy()) return false;
+    state.exchanges.push(localExchange(nextId++, question.trim(), page, text));
+    changed();
     return true;
   }
 
@@ -499,7 +497,7 @@ export function createSession(host: SessionHost): Session {
     page: string,
     refresh?: (command: AskCommand) => Promise<AskCommand | null>
   ): Promise<void> {
-    const last = state.exchanges.at(-1);
+    const last = lastSent(state.exchanges);
     if (!last || controller) return;
     const sent = unanswered.get(last.id);
     if (sent) {
@@ -511,9 +509,9 @@ export function createSession(host: SessionHost): Session {
     // Its question asked again could propose the same changes again, or go without its photo.
     if (last.applied || last.photoGone) return;
     const command = last.command && refresh ? await refresh(last.command) : last.command;
-    if (command === null || state.exchanges.at(-1) !== last || busy()) return;
+    if (command === null || lastSent(state.exchanges) !== last || busy()) return;
     if (last.stored) keep(withoutLastTurn(chat()));
-    state.exchanges.pop();
+    state.exchanges.splice(state.exchanges.indexOf(last), 1);
     await ask(last.question, page, command, last.photo, last.askedAt, true);
   }
 
@@ -547,6 +545,7 @@ export function createSession(host: SessionHost): Session {
   return {
     restore,
     ask,
+    answerHere,
     answerRequest,
     stop,
     retry,

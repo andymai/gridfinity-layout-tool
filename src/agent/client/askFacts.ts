@@ -20,7 +20,7 @@ export function traceFields(
   target: Exchange
 ): { analytics: boolean; client?: AskFacts } {
   if (!analytics) return { analytics };
-  const earlier = exchanges.filter((item) => item !== target);
+  const earlier = exchanges.filter((item) => item !== target && !item.local);
   return {
     analytics,
     client: {

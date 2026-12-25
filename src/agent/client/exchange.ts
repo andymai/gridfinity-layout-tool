@@ -5,7 +5,10 @@ import {
   answerText,
   appliedChanges,
   changeCalls,
+  checkLead,
   changedLayout,
+  hasToolCall,
+  isPlanView,
   sharedData,
   wroteChange,
 } from './history';
@@ -159,6 +162,41 @@ export function isCall(value: unknown): value is BrowserCall {
 export const isDecided = (call: PreparedCall): boolean =>
   call.settled !== undefined || call.outdated === true;
 
+/** The last question that went to the server, which is the one that Retry asks again. */
+export const lastSent = (exchanges: readonly Exchange[]): Exchange | undefined =>
+  exchanges.findLast((item) => !item.local);
+
+/** Puts a step, a plan or text of the stream into the answer that it belongs to. */
+export function noteEvent(target: Exchange, event: string, payload: Record<string, unknown>): void {
+  if (event === 'step') {
+    const step = payload as unknown as Step;
+    const at = target.steps.findIndex((s) => s.id === step.id);
+    // A call starting ends the round's narration; the answer comes after the call.
+    if (at < 0 && step.state === 'running') target.text = '';
+    if (at < 0) target.steps.push(step);
+    else target.steps.splice(at, 1, step);
+  } else if (event === 'plan' && isPlanView(payload.plan)) {
+    target.plans[payload.plan.handle] = payload.plan;
+  } else if (event === 'text' && typeof payload.text === 'string') {
+    target.text += payload.text;
+  }
+}
+
+/** The end of a message of the model, the last one in `messages`. */
+export function noteMessage(target: Exchange, messages: readonly unknown[]): void {
+  // Text before a tool call is not the answer; the next round writes it.
+  if (hasToolCall(messages.at(-1))) target.text = '';
+  Object.assign(target, checkLead(target.command, messages));
+}
+
+/** A question with the answer that the app gave itself. */
+export const localExchange = (
+  id: number,
+  question: string,
+  page: string,
+  text: string
+): Exchange => ({ ...exchange(id, question, page), text, status: 'done', local: true });
+
 export const unavailableCall = (call: BrowserCall): PreparedCall => ({
   id: call.id,
   title: '',
@@ -288,6 +326,7 @@ export function restoredExchanges(
   const earlier = (chat.earlier ?? []).map((turn) => ({
     ...exchange(nextId(), turn.question, turn.page ?? ''),
     text: turn.text,
+    ...(turn.lead === undefined ? {} : { lead: turn.lead }),
     plans: { ...turn.plans },
     personal: turn.personal === true,
     status: 'done' as const,
@@ -296,6 +335,7 @@ export function restoredExchanges(
     ...exchange(nextId(), turn.question, turn.page, storedCommand(turn.command)),
     ...(turn.photo === undefined ? {} : { photoGone: true as const }),
     text: answerText(turn),
+    ...checkLead(storedCommand(turn.command), turn.messages),
     steps: changeCalls(turn).map(({ id, summary, decided, rename }) => ({
       id,
       kind: 'change' as const,

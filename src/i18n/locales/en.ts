@@ -7796,6 +7796,12 @@ const en: Record<string, string> = {
     'The checks could not run. Make sure that you are online, then try /check again.',
   'askAi.command.checkNothing':
     'There is nothing to check here. Open one of your own layouts or bins, then try /check again.',
+  'askAi.check.clean.layout':
+    'No problems found in this layout. The checks looked at bins that overlap, leave the drawer or are too tall, the print bed, the stash, slanted and stacked bins, and linked designs. They check the fit in the drawer only if you set its measured size.',
+  'askAi.check.clean.designer':
+    'No problems found in this bin. The checks looked at its sizes, features that rule each other out, the lid, the print bed and, in a solid bin, the pockets in the floor.',
+  'askAi.check.clean.baseplate':
+    'No problems found in this baseplate. The checks looked at the print bed, the padding, the vertical stack, the connectors and the underside magnets. They check the fit in the drawer only if you set its measured size.',
   'askAi.command.unknown': 'There is no /{name} command here. Type / to see the commands.',
   'askAi.questionTooLong': 'A question can have up to {max} characters. Make it shorter.',
   'askAi.problem.binBuild': 'My bin fails to build. What do I change to fix it?',
