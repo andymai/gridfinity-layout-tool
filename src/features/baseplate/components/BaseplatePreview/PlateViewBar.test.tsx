@@ -77,13 +77,18 @@ describe('PlateViewBar', () => {
 
   it('pulls a stack apart', () => {
     const onSeparate = vi.fn();
-    show({ stack: { mm: 12, onSeparate } });
+    show({ stack: { mm: 12, onSeparate, towers: [{ copies: 1 }, { copies: 2 }] } });
     const menu = open('Take apart');
     expect(menu.getByText('Vertical stack')).toBeInTheDocument();
     expect(menu.getByText('12 mm')).toBeInTheDocument();
     expect(menu.queryByRole('radiogroup')).toBeNull();
     fireEvent.change(menu.getByRole('slider'), { target: { value: '30' } });
     expect(onSeparate).toHaveBeenCalledWith(30);
+  });
+
+  it('has nothing to pull apart where every plate prints alone', () => {
+    show({ stack: { mm: 0, onSeparate: vi.fn(), towers: [{ copies: 1 }, { copies: 1 }] } });
+    expect(button('Take apart')).toBeNull();
   });
 
   it("has the list of features only for settings that are the plate's own", () => {

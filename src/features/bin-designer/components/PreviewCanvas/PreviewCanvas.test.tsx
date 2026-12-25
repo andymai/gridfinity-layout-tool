@@ -841,6 +841,26 @@ describe('PreviewCanvas', () => {
         width.mockRestore();
       });
 
+      it('never shows the touch hint with Reset view, which it would cover on a small phone', () => {
+        const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(320);
+        const touch = vi
+          .spyOn(window, 'matchMedia')
+          .mockImplementation(
+            (query) => Object.assign(new EventTarget(), { matches: /coarse/.test(query) }) as never
+          );
+        renderWithMesh(DEFAULT_BIN_PARAMS);
+        const hint = () => screen.queryByRole('status', { name: 'Touch gesture hints' });
+        const reset = () => screen.queryByRole('button', { name: 'Reset view' });
+        expect(hint()).toBeInTheDocument();
+        expect(reset()).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Views' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Top' }));
+        expect(reset()).toBeInTheDocument();
+        expect(hint()).toBeNull();
+        touch.mockRestore();
+        width.mockRestore();
+      });
+
       it.each([
         ['a short screen', 'innerHeight'],
         ['a phone', 'innerWidth'],
