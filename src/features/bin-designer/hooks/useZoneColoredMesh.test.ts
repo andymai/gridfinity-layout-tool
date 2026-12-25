@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
+import type { Cutout } from '@/features/bin-designer/types';
 import { FeatureTag } from '@/shared/types/generation';
 import { makeUniformLipCells } from '@/features/bin-designer/types/featureColors';
 import { useZoneColoredMesh } from './useZoneColoredMesh';
@@ -25,6 +26,21 @@ const INPUT = {
   wireframe: false,
   xray: false,
   color: '#00ff00',
+};
+
+const RED_CUTOUT: Cutout = {
+  id: 'c1',
+  shape: 'rectangle',
+  x: 5,
+  y: 5,
+  width: 10,
+  depth: 10,
+  cutDepth: 5,
+  rotation: 0,
+  cornerRadius: 0,
+  label: '',
+  groupId: null,
+  color: '#ff0000',
 };
 
 function setColors(enabled: boolean, lipHex: string) {
@@ -61,6 +77,15 @@ describe('useZoneColoredMesh', () => {
     expect(hexes).toContain('#cccccc');
     expect(result.current.geometry?.groups.length).toBeGreaterThan(1);
     expect(result.current.singleMatProps.color).toBe('#cccccc');
+  });
+
+  it('reports the body color that it draws when only a cutout is colored', () => {
+    setColors(false, '#ff0000');
+    const { params } = useDesignerStore.getState();
+    useDesignerStore.setState({ params: { ...params, cutouts: [RED_CUTOUT] } });
+    const { result } = renderHook(() => useZoneColoredMesh(INPUT));
+    expect(result.current.materials).not.toBeNull();
+    expect(result.current.bodyColor).toBe('#cccccc');
   });
 
   it('adds pointer handlers only while a color tool is active', () => {

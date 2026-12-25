@@ -95,7 +95,5 @@ describe('BaseplatePreview', () => {
     const materialProps = await import('./materialProps');
     expect(materialProps.MESH_MATERIAL_PROPS).toBeDefined();
     expect(materialProps.MESH_MATERIAL_PROPS.roughness).toBe(0.45);
-    expect(materialProps.EDGE_MATERIAL_PROPS).toBeDefined();
-    expect(materialProps.EDGE_MATERIAL_PROPS.color).toBe('#000000');
   });
 });

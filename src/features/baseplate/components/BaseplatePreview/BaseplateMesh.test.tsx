@@ -17,6 +17,8 @@ vi.mock('three', () => ({
   DoubleSide: 2,
 }));
 
+vi.mock('./PlateEdges', () => ({ PlateEdges: () => null }));
+
 vi.mock('@react-three/fiber', () => ({
   useThree: () => ({ invalidate: vi.fn() }),
   useFrame: vi.fn(),
