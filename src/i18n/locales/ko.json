@@ -4292,6 +4292,7 @@
   "inspector.extendToMargin.hint": "닿는 모든 서랍 가장자리에서 베이스플레이트의 서랍 맞춤 여백을 채웁니다.",
   "inspector.extendToMargin.all": "가장자리 수납통 모두 확장",
   "inspector.extendToMargin.someSelected": "선택한 수납통 중 여백이 있는 서랍 가장자리에 닿는 것만 확장됩니다.",
+  "inspector.extendToMargin.expanded": "이 수납통을 여백까지 확장하려면 아래의 확장된 외형을 초기화하세요.",
   "inspector.extendToMargin.fixedShape": "가져온 수납통과 Workshop 디자인은 저장된 형태를 유지하므로 여백까지 확장할 수 없습니다.",
   "inspector.fitsPrintBedDimensions": "{binWidth}×{binDepth}(이)가 프린트 베드에 맞습니다(최대 {max} 그리드 단위)",
   "inspector.fitsPrintBedDiagonally": "{binWidth}×{binDepth}(이)가 대각선으로 놓으면 프린트 베드에 맞습니다",

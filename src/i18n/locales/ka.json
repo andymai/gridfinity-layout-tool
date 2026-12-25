@@ -573,6 +573,7 @@
   "inspector.extendToMargin.hint": "ავსებს საბაზისო ფირფიტის უჯრაზე მორგების ნაპირს უჯრის ყველა მხარეს, რომელსაც ეხება.",
   "inspector.extendToMargin.all": "კიდის ყველა ყუთის გაფართოება",
   "inspector.extendToMargin.someSelected": "ფართოვდება მხოლოდ ის მონიშნული ყუთები, რომლებიც ნაპირიან უჯრის კიდეს ეხება.",
+  "inspector.extendToMargin.expanded": "ამ ყუთის ნაპირში გასაფართოებლად ქვემოთ გააუქმეთ გაფართოებული კონტური.",
   "inspector.extendToMargin.fixedShape": "იმპორტირებული ყუთები და სახელოსნოს დიზაინები ინარჩუნებენ შენახულ ფორმას, ამიტომ ნაპირში ვერ გაფართოვდებიან.",
   "inspector.taper": "კედლების შევიწროება",
   "inspector.taper.profile": "პროფილი",

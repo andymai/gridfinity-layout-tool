@@ -4393,6 +4393,7 @@
   "inspector.extendToMargin.hint": "Fyller bottenplattans lådanpassningsmarginal på varje lådkant den rör vid.",
   "inspector.extendToMargin.all": "Utöka alla fack vid kanten",
   "inspector.extendToMargin.someSelected": "Bara de valda facken som rör vid en lådkant med marginal utökas.",
+  "inspector.extendToMargin.expanded": "Återställ den utökade ytan nedan för att utöka facket in i marginalen.",
   "inspector.extendToMargin.fixedShape": "Importerade lådor och Workshop-designer behåller sin sparade form och kan därför inte utökas in i marginalen.",
   "inspector.fitsPrintBedDimensions": "{binWidth}×{binDepth} får plats på utskriftsbädden (max {max} enheter)",
   "inspector.fitsPrintBedDiagonally": "{binWidth}×{binDepth} får plats på utskriftsbädden diagonalt",

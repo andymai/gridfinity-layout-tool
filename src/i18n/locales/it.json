@@ -4393,6 +4393,7 @@
   "inspector.extendToMargin.hint": "Riempie il margine di adattamento della baseplate su ogni bordo del cassetto che tocca.",
   "inspector.extendToMargin.all": "Estendi tutti i bin sul bordo",
   "inspector.extendToMargin.someSelected": "Si estendono solo i bin selezionati che toccano un bordo del cassetto con margine.",
+  "inspector.extendToMargin.expanded": "Reimposta l'impronta estesa qui sotto per estendere questo bin nel margine.",
   "inspector.extendToMargin.fixedShape": "I contenitori importati e i design Workshop mantengono la forma salvata, quindi non possono estendersi nel margine.",
   "inspector.fitsPrintBedDimensions": "{binWidth}×{binDepth} entra nel piano di stampa (max {max} unità)",
   "inspector.fitsPrintBedDiagonally": "{binWidth}×{binDepth} entra nel piano di stampa in diagonale",

@@ -4393,6 +4393,7 @@
   "inspector.extendToMargin.hint": "Rellena el margen de ajuste de la base en cada borde del cajón que toca.",
   "inspector.extendToMargin.all": "Extender todos los bins del borde",
   "inspector.extendToMargin.someSelected": "Solo se extienden los bins seleccionados que tocan un borde del cajón con margen.",
+  "inspector.extendToMargin.expanded": "Restablece la huella ampliada de abajo para extender este bin hasta el margen.",
   "inspector.extendToMargin.fixedShape": "Los contenedores importados y los diseños de Workshop conservan su forma guardada, así que no pueden extenderse hasta el margen.",
   "inspector.fitsPrintBedDimensions": "{binWidth}×{binDepth} cabe en la cama de impresión (máx. {max} unidades)",
   "inspector.fitsPrintBedDiagonally": "{binWidth}×{binDepth} cabe en la cama de impresión en diagonal",

@@ -8,7 +8,6 @@ interface ExtendAllEdgeBinsProps {
   variant: 'desktop' | 'mobile';
 }
 
-/** Shows beside a selected edge bin, while another edge bin does not extend yet. */
 export function ExtendAllEdgeBins({ selected, variant }: ExtendAllEdgeBinsProps) {
   const t = useTranslation();
   const { edgeBins, setExtended } = useExtendToMargin();

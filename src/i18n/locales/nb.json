@@ -4393,6 +4393,7 @@
   "inspector.extendToMargin.hint": "Fyller bunnplatens skufftilpasningsmarg på hver skuffkant den berører.",
   "inspector.extendToMargin.all": "Utvid alle bins langs kanten",
   "inspector.extendToMargin.someSelected": "Bare de valgte bins som berører en skuffkant med marg, utvides.",
+  "inspector.extendToMargin.expanded": "Tilbakestill det utvidede fotavtrykket nedenfor for å utvide denne binen inn i margen.",
   "inspector.extendToMargin.fixedShape": "Importerte bokser og Workshop-design beholder den lagrede formen, så de kan ikke utvides inn i margen.",
   "inspector.fitsPrintBedDimensions": "{binWidth}×{binDepth} passer på printplaten (maks. {max} enheter)",
   "inspector.fitsPrintBedDiagonally": "{binWidth}×{binDepth} passer på printplaten lagt diagonalt",

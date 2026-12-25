@@ -4292,6 +4292,7 @@
   "inspector.extendToMargin.hint": "ベースプレートのドロワー調整余白を、接するすべてのドロワー端で埋めます。",
   "inspector.extendToMargin.all": "端のビンをすべて拡張",
   "inspector.extendToMargin.someSelected": "選択したビンのうち、余白のあるドロワー端に接するものだけが拡張されます。",
+  "inspector.extendToMargin.expanded": "このビンを余白まで拡張するには、下の「拡張後の外形」をリセットしてください。",
   "inspector.extendToMargin.fixedShape": "インポートしたビンとWorkshopのデザインは保存した形状のままなので、余白まで拡張できません。",
   "inspector.fitsPrintBedDimensions": "{binWidth}×{binDepth}はプリントベッドに収まります(最大{max}ユニット)",
   "inspector.fitsPrintBedDiagonally": "{binWidth}×{binDepth}は斜めに置くとプリントベッドに収まります",

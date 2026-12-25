@@ -4595,6 +4595,7 @@
   "inspector.extendToMargin.hint": "Заповнює поле підгонки базової плити на кожному краю шухляди, якого торкається.",
   "inspector.extendToMargin.all": "Розширити всі крайні біни",
   "inspector.extendToMargin.someSelected": "Розширюються лише вибрані біни, що торкаються краю шухляди з полем.",
+  "inspector.extendToMargin.expanded": "Скиньте розширену площу нижче, щоб розширити цей бін у поле.",
   "inspector.extendToMargin.fixedShape": "Імпортовані контейнери та дизайни Workshop друкуються у збереженій формі, тому не можуть розширюватися в поле.",
   "inspector.fitsPrintBedDimensions": "{binWidth}×{binDepth} вміщується на стіл (макс. {max}u)",
   "inspector.fitsPrintBedDiagonally": "{binWidth}×{binDepth} вміщується на стіл по діагоналі",

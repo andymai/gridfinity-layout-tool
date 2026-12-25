@@ -4393,6 +4393,7 @@
   "inspector.extendToMargin.hint": "Comble la marge d'ajustement de la platine de base sur chaque bord du tiroir touché.",
   "inspector.extendToMargin.all": "Étendre tous les bins du bord",
   "inspector.extendToMargin.someSelected": "Seuls les bins sélectionnés qui touchent un bord du tiroir avec une marge s'étendent.",
+  "inspector.extendToMargin.expanded": "Réinitialisez l'emprise étendue ci-dessous pour étendre ce bin dans la marge.",
   "inspector.extendToMargin.fixedShape": "Les bacs importés et les modèles Workshop gardent leur forme enregistrée : ils ne peuvent pas s'étendre dans la marge.",
   "inspector.fitsPrintBedDimensions": "{binWidth}×{binDepth} tient sur le plateau d'impression (max. {max} unités)",
   "inspector.fitsPrintBedDiagonally": "{binWidth}×{binDepth} tient sur le plateau d'impression en diagonale",

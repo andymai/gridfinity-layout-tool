@@ -4393,6 +4393,7 @@
   "inspector.extendToMargin.hint": "Preenche a margem de ajuste da placa base em cada borda da gaveta que toca.",
   "inspector.extendToMargin.all": "Estender todos os bins da borda",
   "inspector.extendToMargin.someSelected": "Só se estendem os bins selecionados que tocam uma borda da gaveta com margem.",
+  "inspector.extendToMargin.expanded": "Redefina a área ampliada abaixo para estender este bin até a margem.",
   "inspector.extendToMargin.fixedShape": "Compartimentos importados e designs do Workshop mantêm a forma salva, então não podem se estender até a margem.",
   "inspector.fitsPrintBedDimensions": "{binWidth}×{binDepth} cabe na mesa de impressão (máx. {max} unidades)",
   "inspector.fitsPrintBedDiagonally": "{binWidth}×{binDepth} cabe na mesa de impressão na diagonal",

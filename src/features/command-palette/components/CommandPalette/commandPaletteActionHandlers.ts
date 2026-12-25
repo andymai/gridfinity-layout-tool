@@ -307,7 +307,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
       'expand-to-fit': canExpand ? () => expandToFit() : null,
       'extend-edge-bins': edgeBins.some((bin) => bin.extendToMargin !== true)
         ? () => {
-            setExtended(edgeBins, true);
+            if (!setExtended(edgeBins, true)) return;
             addToast({ message: t('toast.edgeBinsExtended'), type: 'success', duration: 2000 });
           }
         : null,

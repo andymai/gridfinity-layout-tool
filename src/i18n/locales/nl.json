@@ -4393,6 +4393,7 @@
   "inspector.extendToMargin.hint": "Vult de ladepassingsmarge van de basisplaat op elke laderand die het raakt.",
   "inspector.extendToMargin.all": "Alle bins aan de rand uitbreiden",
   "inspector.extendToMargin.someSelected": "Alleen de geselecteerde bins die een laderand met marge raken, worden uitgebreid.",
+  "inspector.extendToMargin.expanded": "Reset hieronder de uitgebreide voetafdruk om deze bin tot de marge uit te breiden.",
   "inspector.extendToMargin.fixedShape": "Geïmporteerde bakken en Workshop-ontwerpen behouden hun opgeslagen vorm en kunnen dus niet uitbreiden tot de marge.",
   "inspector.fitsPrintBedDimensions": "{binWidth}×{binDepth} past op het printbed (max. {max} eenheden)",
   "inspector.fitsPrintBedDiagonally": "{binWidth}×{binDepth} past diagonaal op het printbed",

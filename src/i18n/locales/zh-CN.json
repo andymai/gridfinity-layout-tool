@@ -4292,6 +4292,7 @@
   "inspector.extendToMargin.hint": "在它接触到的每条抽屉边缘上，填满底板的抽屉贴合留边。",
   "inspector.extendToMargin.all": "延伸所有边缘收纳盒",
   "inspector.extendToMargin.someSelected": "只有接触到带留边的抽屉边缘的所选收纳盒会延伸。",
+  "inspector.extendToMargin.expanded": "请先重置下方的“扩展后的外形”，再将此收纳盒延伸至留边。",
   "inspector.extendToMargin.fixedShape": "导入的收纳盒和 Workshop 设计会保持已保存的形状，因此无法延伸至留边。",
   "inspector.fitsPrintBedDimensions": "{binWidth}×{binDepth} 适合打印床（最大 {max} 网格单位）",
   "inspector.fitsPrintBedDiagonally": "{binWidth}×{binDepth} 斜放可放进打印床",

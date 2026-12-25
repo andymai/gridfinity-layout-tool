@@ -1,16 +1,19 @@
 import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { batch } from '@/core/cqrs';
+import { isErr } from '@/core/result';
+import type { LayoutError } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
 import type { Bin } from '@/core/types';
 import { useMutations } from '@/shared/contexts/MutationsContext';
 import { marginExtendableBins } from '@/shared/utils/marginEdit';
 import { useLinkedDesignKinds } from './useLinkedDesignKinds';
+import { showErrorToast } from './useResultToast';
 
 interface ExtendToMargin {
-  /** Every bin of the layout that can extend into the drawer margin, extended or not. */
   readonly edgeBins: readonly Bin[];
-  readonly setExtended: (bins: readonly Bin[], extend: boolean) => void;
+  /** False when a bin refused the change, which a toast explains. The other bins keep theirs. */
+  readonly setExtended: (bins: readonly Bin[], extend: boolean) => boolean;
 }
 
 export function useExtendToMargin(): ExtendToMargin {
@@ -31,14 +34,17 @@ export function useExtendToMargin(): ExtendToMargin {
   );
 
   const setExtended = useCallback(
-    (targets: readonly Bin[], extend: boolean): void => {
+    (targets: readonly Bin[], extend: boolean): boolean => {
+      const refused: LayoutError[] = [];
       batch(() => {
         for (const bin of targets) {
-          if ((bin.extendToMargin === true) !== extend) {
-            updateBin(bin.id, { extendToMargin: extend });
-          }
+          if ((bin.extendToMargin === true) === extend) continue;
+          const updated = updateBin(bin.id, { extendToMargin: extend });
+          if (isErr(updated)) refused.push(updated.error);
         }
       });
+      if (refused.length > 0) showErrorToast(refused[0]);
+      return refused.length === 0;
     },
     [updateBin]
   );

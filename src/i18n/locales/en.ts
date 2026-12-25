@@ -752,6 +752,8 @@ const en: Record<string, string> = {
   'inspector.extendToMargin.all': 'Extend all edge bins',
   'inspector.extendToMargin.someSelected':
     'Only the selected bins that touch a drawer edge with a margin extend.',
+  'inspector.extendToMargin.expanded':
+    'Reset the expanded footprint below to extend this bin into the margin.',
   'inspector.extendToMargin.fixedShape':
     "Imported bins and Workshop designs keep their saved shape, so they can't extend.",
   'inspector.taper': 'Taper walls',

@@ -43,8 +43,10 @@ export function marginControls(
   if (!padded && !binTouchesDrawerEdge(bin, layout.drawer)) return null;
   const linked = bin.linkedDesignId !== undefined;
   const extendable = !linked || designExtends;
-  // A taper on a bare edge stays with linked bins, or each plain bin at an edge would offer one.
-  if (!padded && !(linked && designExtends)) return null;
+  // A bin with no design gets no new taper on a bare edge, or each plain bin there would offer one.
+  // One that it has still leans the wall, so its switch stays.
+  const leans = bin.extendToMargin === true && bin.marginTaper?.enabled === true;
+  if (!padded && !(extendable && (linked || leans))) return null;
   const wallMm = placedTaperWallMm(bin, layout);
   return {
     padded,
@@ -246,7 +248,6 @@ export function marginShows(bin: Bin, layout: OverhangLayout): boolean {
   return leans && binTouchesDrawerEdge(bin, layout.drawer);
 }
 
-/** The bins that Extend into drawer margin works on: the export builds a margin for each one. */
 export function marginExtendableBins(
   bins: readonly Bin[],
   layout: OverhangLayout,

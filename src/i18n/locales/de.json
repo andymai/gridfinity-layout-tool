@@ -4393,6 +4393,7 @@
   "inspector.extendToMargin.hint": "Füllt den Passrand der Grundplatte an jeder berührten Schubladenkante.",
   "inspector.extendToMargin.all": "Alle Bins am Rand ausdehnen",
   "inspector.extendToMargin.someSelected": "Nur ausgewählte Bins an einer Schubladenkante mit Rand werden ausgedehnt.",
+  "inspector.extendToMargin.expanded": "Setze unten die erweiterte Grundfläche zurück, um diesen Bin in den Rand auszudehnen.",
   "inspector.extendToMargin.fixedShape": "Importierte Behälter und Workshop-Designs behalten ihre gespeicherte Form und können sich daher nicht in den Rand ausdehnen.",
   "inspector.fitsPrintBedDimensions": "{binWidth}×{binDepth} passt auf das Druckbett (max. {max} Einheiten)",
   "inspector.fitsPrintBedDiagonally": "{binWidth}×{binDepth} passt diagonal gelegt auf das Druckbett",

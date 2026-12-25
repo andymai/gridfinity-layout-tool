@@ -4494,6 +4494,7 @@
   "inspector.extendToMargin.hint": "Vyplní zásuvkový okraj základní desky na každé hraně zásuvky, které se dotýká.",
   "inspector.extendToMargin.all": "Rozšířit všechny krajní biny",
   "inspector.extendToMargin.someSelected": "Rozšíří se jen vybrané biny, které se dotýkají hrany zásuvky s okrajem.",
+  "inspector.extendToMargin.expanded": "Chceš-li tento bin rozšířit do okraje, resetuj níže jeho rozšířenou plochu.",
   "inspector.extendToMargin.fixedShape": "Importované biny a návrhy z Workshopu si zachovávají uložený tvar, takže se nemohou rozšířit do okraje.",
   "inspector.fitsPrintBedDimensions": "{binWidth}×{binDepth} se vejde na podložku tiskárny (max. {max} u)",
   "inspector.fitsPrintBedDiagonally": "{binWidth}×{binDepth} se vejde na podložku tiskárny položený úhlopříčně",
