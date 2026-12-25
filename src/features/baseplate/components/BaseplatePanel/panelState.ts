@@ -69,9 +69,14 @@ const withoutLinks = (layout: Layout): Layout => ({
   bins: layout.bins.map((bin) => ({ ...bin, linkedDesignId: undefined })),
 });
 
-/** A bin can link to a copy of its design in the middle of a drag, which overtakes nothing. */
+/**
+ * A bin can link to a copy of its design in the middle of a drag, which overtakes nothing. A link
+ * from another person does: Undo to the start of the drag would take it back.
+ */
 const isLastFrame = ({ lastFrame }: { readonly lastFrame: Layout }, layout: Layout): boolean =>
-  lastFrame === layout || sameJson(withoutLinks(lastFrame), withoutLinks(layout));
+  lastFrame === layout ||
+  (useLayoutStore.getState().lastEditSource !== 'remote' &&
+    sameJson(withoutLinks(lastFrame), withoutLinks(layout)));
 
 /**
  * Close the open slider drag as one undo step back to the state before it.

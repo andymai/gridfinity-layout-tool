@@ -2,6 +2,7 @@ import { isErr, isOk } from '@/core/result';
 import type { DesignId } from '@/core/types';
 import { designId as toDesignId } from '@/core/types';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
+import { trackDesignWrite } from '@/features/bin-designer/hooks/designSaveGate';
 import { loadDesign, replaceDesignParams } from '@/features/bin-designer/storage/DesignerStorage';
 import type { ReplacedParams } from '@/features/bin-designer/storage/DesignerStorage';
 import { announceSavedDesign } from '@/features/bin-designer/storage/announceDesign';
@@ -48,7 +49,19 @@ export type Written = BinParams | 'unwritten' | 'stuck';
  * while the write waited, its next autosave would put the old settings back,
  * so the write is taken back. `stays` runs right before the write, and false stops it.
  */
-export async function writeParams(
+export function writeParams(
+  design: BinDesign,
+  params: BinParams,
+  stays?: () => boolean
+): Promise<Written> {
+  const write = writeAndMove(design, params, stays);
+  // Not a save of the reader's own edit, so its failure stops no switch.
+  const ended = (): boolean => true;
+  trackDesignWrite(write.then(ended, ended));
+  return write;
+}
+
+async function writeAndMove(
   design: BinDesign,
   params: BinParams,
   stays?: () => boolean
