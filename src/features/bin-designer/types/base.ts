@@ -1,5 +1,6 @@
 import {
   LID_MAGNET_DEPTH_DEFAULT_MM,
+  LID_MAGNET_CLEARANCE_DEFAULT_MM,
   LID_MAGNET_DIAMETER_DEFAULT_MM,
   LID_MAGNET_EDGE_COUNT_DEFAULT,
 } from './lid';
@@ -156,6 +157,7 @@ export const DEFAULT_TRAY_BOTTOM: TrayBottomConfig = {
   clickRailCoverage: 50,
   retentionMagnet: {
     diameter: LID_MAGNET_DIAMETER_DEFAULT_MM,
+    clearance: LID_MAGNET_CLEARANCE_DEFAULT_MM,
     depth: LID_MAGNET_DEPTH_DEFAULT_MM,
     edgeMagnets: LID_MAGNET_EDGE_COUNT_DEFAULT,
   },

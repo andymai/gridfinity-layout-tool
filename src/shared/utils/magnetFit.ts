@@ -8,7 +8,6 @@ import { MAGNET_CRUSH_RIB_DEPTH_MM } from '@/shared/generation/magnetHoleStyle';
 import { snapMagnetDiameter } from './magnetDiameter';
 import { clamp } from './math';
 
-export const MAGNET_CLEARANCE_DEFAULT_MM = 0.5;
 /** Below this, crush ribs take more of the hole than a pressed magnet can crush. */
 export const RIBBED_CLEARANCE_MIN_MM = 0.3;
 
@@ -71,3 +70,15 @@ export function withClearance(fit: MagnetFit, clearance: number, hole: HoleLimit
 /** Diameter between two opposite crush ribs. */
 export const diameterBetweenRibs = (hole: number): number =>
   hundredths(hole - 2 * MAGNET_CRUSH_RIB_DEPTH_MM);
+
+/**
+ * A lid or nesting magnet as it is stored. The clearance is always written, 0
+ * included: a hole without one can predate the default clearance, and loading
+ * the design then widens it.
+ */
+export function explicitMagnetHole({ hole, clearance }: MagnetHole): {
+  diameter: number;
+  clearance: number;
+} {
+  return { diameter: hole, clearance: splitMagnetHole(hole, clearance).clearance };
+}

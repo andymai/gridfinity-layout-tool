@@ -347,7 +347,7 @@ function slideCutoutWindow(params: BinParams): LidCutoutWindow | null {
  *
  * A magnetic lid hangs a boss from the floor plate at each corner (plus any
  * mid-edge magnets), and those bosses reach well inside the cavity — the inset
- * is `LID_MAGNET_LIP_CLEARANCE + bossRadius`, so the boss's inboard edge sits
+ * is `retentionBossGap + bossRadius`, so the boss's inboard edge sits
  * roughly `2 * bossRadius` past the cavity face. A hole over one opens its
  * magnet pocket, which is invisible to any check on the lid alone: the solid
  * stays watertight, it just stops holding the bin.
@@ -383,7 +383,7 @@ function resolveKeepouts(
     params.depth,
     params.gridUnitMm,
     gridUnitMmY,
-    retentionMagnetInset(magnet.diameter),
+    retentionMagnetInset(magnet.diameter, magnet.clearance),
     magnet.edgeMagnets,
     bossR,
     expansion

@@ -20,8 +20,7 @@ import type {
 } from '../types';
 import { groupArrayConfig } from '@/shared/utils/cutoutArray';
 import { BIN_MAGNET_HOLE_LIMITS, DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '../constants';
-import { splitMagnetHole } from '@/shared/utils/magnetFit';
-import { isNestingBase } from '../types/base';
+import { explicitMagnetHole } from '@/shared/utils/magnetFit';
 import { LID_MAGNET_HOLE_LIMITS } from '../types/lid';
 import { holeWithRememberedClearance } from '@/shared/utils/magnetClearanceMemory';
 import { loadDefaultParams } from '../storage/defaultParamsStorage';
@@ -38,29 +37,32 @@ import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 
 function withRememberedClearance(params: BinParams): BinParams {
   const { base, lid } = params;
-  if (isNestingBase(base)) {
-    const { diameter, clearance } = lid.retentionMagnet;
-    const next = holeWithRememberedClearance(diameter, clearance, LID_MAGNET_HOLE_LIMITS);
-    if (next === null) return params;
-    const retentionMagnet = {
-      ...lid.retentionMagnet,
-      diameter: next.hole,
-      clearance: splitMagnetHole(next.hole, next.clearance).clearance,
-    };
-    return {
-      ...params,
-      lid: { ...lid, retentionMagnet },
-      base: { ...base, trayBottom: base.trayBottom && { ...base.trayBottom, retentionMagnet } },
-    };
-  }
-  const next = holeWithRememberedClearance(
+  const mounting = holeWithRememberedClearance(
     base.magnetDiameter,
     base.magnetClearance,
     BIN_MAGNET_HOLE_LIMITS
   );
-  return next === null
-    ? params
-    : { ...params, base: { ...base, magnetDiameter: next.hole, magnetClearance: next.clearance } };
+  const retention = holeWithRememberedClearance(
+    lid.retentionMagnet.diameter,
+    lid.retentionMagnet.clearance,
+    LID_MAGNET_HOLE_LIMITS
+  );
+  const retentionMagnet =
+    retention === null
+      ? lid.retentionMagnet
+      : { ...lid.retentionMagnet, ...explicitMagnetHole(retention) };
+  return {
+    ...params,
+    lid: { ...lid, retentionMagnet },
+    base: {
+      ...base,
+      ...(mounting === null
+        ? {}
+        : { magnetDiameter: mounting.hole, magnetClearance: mounting.clearance }),
+      ...(retention !== null &&
+        base.trayBottom !== undefined && { trayBottom: { ...base.trayBottom, retentionMagnet } }),
+    },
+  };
 }
 
 /**

@@ -17,7 +17,7 @@ sources:
   - src/shared/utils/lidInteriorRelief.ts
   - src/shared/utils/hingeLidPlan.ts
   - src/shared/utils/lipGapPlan.ts
-  - src/shared/utils/magnetDiameter.ts
+  - src/shared/utils/magnetFit.ts
   - src/features/bin-designer/hooks/useExport.ts
   - src/shared/utils/flatPartSeams.ts
 ---
@@ -42,19 +42,21 @@ Some features get in the way of a lid, for example handles that reach up into th
 
 Not sure? Keep <Ui k="binDesigner.lid.attachment.clickRails" />, which every new lid starts with.
 
-| Attachment                                       | How it holds                                                                            | Settings                                                                                                                                             |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <Ui k="binDesigner.lid.attachment.friction" />   | The lid grips the lip by friction alone. It's the easiest lid to print and to pull off. | None                                                                                                                                                 |
-| <Ui k="binDesigner.lid.attachment.clickRails" /> | Snap rails on the lid click under the lip.                                              | <Ui k="binDesigner.lid.clickRails" />, <Ui k="binDesigner.lid.clickRailCoverage" />                                                                  |
-| <Ui k="binDesigner.lid.attachment.magnetic" />   | A magnet in each corner of the bin and the lid pulls the lid shut.                      | <Ui k="binDesigner.lid.retentionMagnetDiameter" />, <Ui k="binDesigner.lid.retentionMagnetDepth" />, <Ui k="binDesigner.lid.retentionEdgeMagnets" /> |
-| <Ui k="binDesigner.lid.attachment.slide" />      | A flat plate slides in a channel along two walls.                                       | See [Sliding lids](#sliding-lids)                                                                                                                    |
-| <Ui k="binDesigner.lid.attachment.hinge" />      | The lid swings on a pin of filament.                                                    | See [Hinged lids](#hinged-lids)                                                                                                                      |
+| Attachment                                       | How it holds                                                                            | Settings                                                                                                                                                                                    |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <Ui k="binDesigner.lid.attachment.friction" />   | The lid grips the lip by friction alone. It's the easiest lid to print and to pull off. | None                                                                                                                                                                                        |
+| <Ui k="binDesigner.lid.attachment.clickRails" /> | Snap rails on the lid click under the lip.                                              | <Ui k="binDesigner.lid.clickRails" />, <Ui k="binDesigner.lid.clickRailCoverage" />                                                                                                         |
+| <Ui k="binDesigner.lid.attachment.magnetic" />   | A magnet in each corner of the bin and the lid pulls the lid shut.                      | <Ui k="binDesigner.lid.retentionMagnetDiameter" />, <Ui k="common.magnetFit.clearance" />, <Ui k="binDesigner.lid.retentionMagnetDepth" />, <Ui k="binDesigner.lid.retentionEdgeMagnets" /> |
+| <Ui k="binDesigner.lid.attachment.slide" />      | A flat plate slides in a channel along two walls.                                       | See [Sliding lids](#sliding-lids)                                                                                                                                                           |
+| <Ui k="binDesigner.lid.attachment.hinge" />      | The lid swings on a pin of filament.                                                    | See [Hinged lids](#hinged-lids)                                                                                                                                                             |
 
 A new lid starts with click rails on all four sides, each rail half as long as its wall. If the base of the bin has magnet holes, the lid also starts with a stackable top and magnet pockets. Under <Ui k="binDesigner.lid.clickRails" />, turn off a side to leave it without a rail. If a label tab, wall cutout or handle is in the way, the panel turns that side off for you.
 
 A magnetic lid takes 6 × 2 mm magnets by default. Glue the back magnets the other way up from the front ones, in the bin and in the lid. Each lid magnet must pull toward the bin magnet under it. The lid then closes only one way round, and a lid that is turned around pushes away. [Lidded boxes that stack](../recipes/lidded-boxes#step-7-print-and-fit-the-magnets) shows a way to mark the magnets. <Ui k="binDesigner.lid.retentionEdgeMagnets" /> adds up to three more magnets along each long edge, so a large lid doesn't sag.
 
-For other magnets, open <Ui k="binDesigner.lid.advanced" />. <Ui k="binDesigner.lid.retentionMagnetDiameter" /> changes in steps of 0.05 mm, and <Ui k="binDesigner.lid.retentionMagnetDepth" /> changes in steps of 0.5 mm.
+For other magnets, open <Ui k="binDesigner.lid.advanced" />. Set <Ui k="binDesigner.lid.retentionMagnetDiameter" /> to the size of your magnet. <Ui k="common.magnetFit.clearance" /> makes the hole wider than the magnet, by 0.5 mm unless you change it. Both change in steps of 0.05 mm, and <Ui k="binDesigner.lid.retentionMagnetDepth" /> changes in steps of 0.5 mm.
+
+The clearance does not move the magnets, so a new lid lines up with a bin that you printed with another clearance.
 
 ### Sliding lids
 

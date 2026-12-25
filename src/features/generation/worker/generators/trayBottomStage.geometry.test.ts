@@ -67,7 +67,8 @@ describe('tray bin mating skirt', () => {
     const params = { ...trayParams('magnetic'), heightUnitMm };
     const mesh = generateBin(params);
     const { floorZ } = binDimensions(params);
-    const at = 42 - retentionMagnetInset(params.lid.retentionMagnet.diameter);
+    const { diameter, clearance } = params.lid.retentionMagnet;
+    const at = 42 - retentionMagnetInset(diameter, clearance);
     for (const [x, y] of [
       [at, at],
       [-at, at],

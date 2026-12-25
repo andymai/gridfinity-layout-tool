@@ -72,7 +72,7 @@ import {
   turnOnFeature,
 } from '@/features/bin-designer/utils/turnOn';
 import { useHoleOptions } from './useHoleOptions';
-import { splitMagnetHole } from '@/shared/utils/magnetFit';
+import { explicitMagnetHole } from '@/shared/utils/magnetFit';
 import type { MagnetHole } from '@/shared/utils/magnetFit';
 
 /** Two slicers differ by more than a smaller saving. */
@@ -459,13 +459,9 @@ export function useBaseSection() {
   const floorPatternFit = useMemo(() => assessFloorPatternFit(params), [params]);
 
   const setMagnetHole = useCallback(
-    ({ hole, clearance }: MagnetHole) => {
-      if (nestingBase) {
-        setRetentionMagnet({
-          diameter: hole,
-          clearance: splitMagnetHole(hole, clearance).clearance,
-        });
-      } else updateBase({ magnetDiameter: hole, magnetClearance: clearance });
+    (next: MagnetHole) => {
+      if (nestingBase) setRetentionMagnet(explicitMagnetHole(next));
+      else updateBase({ magnetDiameter: next.hole, magnetClearance: next.clearance });
     },
     [nestingBase, setRetentionMagnet, updateBase]
   );

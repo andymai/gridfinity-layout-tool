@@ -28,7 +28,7 @@ export function trayMagnets(
   overhang: ResolvedOverhang
 ): { readonly sites: readonly RetentionMagnetPlacement[]; readonly radius: number } {
   const tray = resolveTrayBottomConfig(params.base.trayBottom, params.lid.retentionMagnet);
-  const { diameter, edgeMagnets } = tray.retentionMagnet;
+  const { diameter, clearance, edgeMagnets } = tray.retentionMagnet;
   const radius = retentionBossRadius(diameter);
   if (
     params.base.style !== 'lid' ||
@@ -42,7 +42,7 @@ export function trayMagnets(
     params.depth,
     params.gridUnitMm,
     params.gridUnitMmY ?? params.gridUnitMm,
-    retentionMagnetInset(diameter),
+    retentionMagnetInset(diameter, clearance),
     edgeMagnets,
     radius,
     hasOverhang(overhang) ? overhangExpansion(overhang) : null

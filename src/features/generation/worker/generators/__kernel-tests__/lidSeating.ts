@@ -563,14 +563,14 @@ export function ungrippedRailMm(
  * pairs the pad's underside up as though it were the top face.
  */
 export function magnetSeatGap(bin: MeshData, lid: MeshData, p: BinParams, dz: number): number {
-  const { diameter, edgeMagnets } = p.lid.retentionMagnet;
+  const { diameter, clearance, edgeMagnets } = p.lid.retentionMagnet;
   const bossR = retentionBossRadius(diameter);
   const positions = retentionMagnetPositions(
     p.width,
     p.depth,
     p.gridUnitMm,
     p.gridUnitMmY ?? p.gridUnitMm,
-    retentionMagnetInset(diameter),
+    retentionMagnetInset(diameter, clearance),
     edgeMagnets,
     bossR
   );

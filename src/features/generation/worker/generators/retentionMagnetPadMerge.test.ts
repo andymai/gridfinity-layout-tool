@@ -59,7 +59,7 @@ function guardBlocks(params: BinParams): boolean {
 
 /** The ACTUAL corner-pad geometry would overlap two pads (their disks intersect). */
 function geometryMerges(params: BinParams): boolean {
-  const d = params.lid.retentionMagnet.diameter;
+  const { diameter: d, clearance } = params.lid.retentionMagnet;
   const r = retentionBossRadius(d);
   const guY = params.gridUnitMmY ?? params.gridUnitMm;
   const pos = retentionMagnetPositions(
@@ -67,7 +67,7 @@ function geometryMerges(params: BinParams): boolean {
     params.depth,
     params.gridUnitMm,
     guY,
-    retentionMagnetInset(d)
+    retentionMagnetInset(d, clearance)
   );
   for (let i = 0; i < pos.length; i++) {
     for (let j = i + 1; j < pos.length; j++) {
@@ -80,11 +80,12 @@ function geometryMerges(params: BinParams): boolean {
 }
 
 const DIAMETERS = [4, 6, 8];
+const CLEARANCE = DEFAULT_BIN_PARAMS.lid.retentionMagnet.clearance;
 
 describe('retention-magnet pad merge: guard matches geometry (#2698)', () => {
   for (const diameter of DIAMETERS) {
     // True geometry threshold (mm half-extent) below which adjacent pads merge.
-    const threshold = retentionMagnetInset(diameter) + retentionBossRadius(diameter);
+    const threshold = retentionMagnetInset(diameter, CLEARANCE) + retentionBossRadius(diameter);
 
     describe(`${diameter}mm magnet`, () => {
       it.each([

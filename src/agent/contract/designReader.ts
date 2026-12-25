@@ -529,7 +529,7 @@ function formatOpenBaseplate(data: ReadMyBaseplateData): string {
   if (plate.split) lines.push(formatPlateSplit(plate.split));
   lines.push(formatConnectors(plate.settings));
   lines.push(
-    'Settings, as the baseplate generator stores them. Paddings, magnet and screw sizes, corner radii and thicknesses are in mm; baseplateWidth, baseplateDepth and the splitOverride cols and rows are in grid units.'
+    'Settings, as the baseplate generator stores them. Paddings, magnet and screw sizes, corner radii and thicknesses are in mm; baseplateWidth, baseplateDepth and the splitOverride cols and rows are in grid units. A magnet diameter is the hole: the magnet plus its clearance.'
   );
   if (plate.cut.length > 0) lines.push(cutShort(plate.cut));
   lines.push(JSON.stringify(plate.settings));

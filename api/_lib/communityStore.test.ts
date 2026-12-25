@@ -39,6 +39,7 @@ import {
   communityLikedKey,
   communityLikesKey,
 } from './redisKeys.js';
+import { communityParamsFingerprint } from './communityStore';
 
 interface PipelineCall {
   command: string;
@@ -696,5 +697,29 @@ describe('communityContentHash', () => {
       content: { ...content.content, compartments: { cols: 2, cells: [1, 0] } },
     };
     expect(communityContentHash(swapped)).not.toBe(communityContentHash(content));
+  });
+});
+
+describe('communityParamsFingerprint', () => {
+  const design = (magnet: Record<string, unknown>): Record<string, unknown> => ({
+    width: 2,
+    lid: { enabled: true, retentionMagnet: { depth: 2, ...magnet } },
+    base: { style: 'lid', trayBottom: { retentionMagnet: { depth: 2, ...magnet } } },
+  });
+  const hash = (magnet: Record<string, unknown>): string =>
+    communityParamsFingerprint(design(magnet));
+
+  it('matches a published design with the copy that loading it makes', () => {
+    expect(hash({ diameter: 6.5, clearance: 0.5 })).toBe(hash({ diameter: 6 }));
+  });
+
+  it('tells every other magnet fit apart', () => {
+    const hashes = [
+      { diameter: 6 },
+      { diameter: 6, clearance: 0 },
+      { diameter: 6.5 },
+      { diameter: 6.5, clearance: 0.4 },
+    ].map(hash);
+    expect(new Set(hashes).size).toBe(hashes.length);
   });
 });

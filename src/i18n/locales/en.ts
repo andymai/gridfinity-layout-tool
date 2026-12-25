@@ -3017,7 +3017,6 @@ const en: Record<string, string> = {
   'binDesigner.lid.slide.spanReadout': 'Unsupported span: {span} mm',
   'binDesigner.lid.slide.sagThicknessReadout': 'A {thickness} mm plate would carry this span',
   'binDesigner.lid.retentionMagnetDiameter': 'Magnet diameter',
-  'binDesigner.lid.retentionMagnetDiameterAria': 'Retention magnet diameter in millimeters',
   'binDesigner.lid.retentionMagnetDepth': 'Magnet depth',
   'binDesigner.lid.retentionMagnetDepthAria': 'Retention magnet depth in millimeters',
   'binDesigner.lid.retentionMagnetHint':

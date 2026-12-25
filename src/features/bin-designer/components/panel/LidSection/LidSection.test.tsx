@@ -209,13 +209,9 @@ describe('LidSection', () => {
       });
       render(<LidSection />);
       // Collapsed by default.
-      expect(
-        screen.queryByRole('spinbutton', { name: 'Retention magnet diameter in millimeters' })
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('slider', { name: 'Magnet diameter' })).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Fine tuning' }));
-      expect(
-        screen.getByRole('spinbutton', { name: 'Retention magnet diameter in millimeters' })
-      ).toBeInTheDocument();
+      expect(screen.getByRole('slider', { name: 'Magnet diameter' })).toBeInTheDocument();
     });
   });
 
@@ -391,17 +387,21 @@ describe('LidSection', () => {
   });
 
   describe('magnet diameters between the 0.1mm steps', () => {
-    it('names a 6.45mm retention magnet with both decimals', () => {
+    it('names the retention magnet, not its hole, with both decimals', () => {
       resetStore({
         lid: {
           ...DEFAULT_BIN_PARAMS.lid,
           enabled: true,
           attachment: 'magnetic',
-          retentionMagnet: { ...DEFAULT_BIN_PARAMS.lid.retentionMagnet, diameter: 6.45 },
+          retentionMagnet: {
+            ...DEFAULT_BIN_PARAMS.lid.retentionMagnet,
+            diameter: 6.85,
+            clearance: 0.5,
+          },
         },
       });
       render(<LidSection />);
-      expect(screen.getByText(/Press a ⌀6\.45 × 2\.0 mm magnet/)).toBeInTheDocument();
+      expect(screen.getByText(/Press a ⌀6\.35 × 2\.0 mm magnet/)).toBeInTheDocument();
     });
 
     it('names a 6.45mm bin magnet in the stack pocket spec', () => {

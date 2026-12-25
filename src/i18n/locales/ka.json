@@ -2391,7 +2391,6 @@
   "binDesigner.lid.slide.spanReadout": "უსაყრდენო მალა: {span} mm",
   "binDesigner.lid.slide.sagThicknessReadout": "{thickness} mm ფირფიტა ამ მალას გაუძლებს",
   "binDesigner.lid.retentionMagnetDiameter": "მაგნიტის დიამეტრი",
-  "binDesigner.lid.retentionMagnetDiameterAria": "დამჭერი მაგნიტის დიამეტრი მილიმეტრებში",
   "binDesigner.lid.retentionMagnetDepth": "მაგნიტის სიღრმე",
   "binDesigner.lid.retentionMagnetDepthAria": "დამჭერი მაგნიტის სიღრმე მილიმეტრებში",
   "binDesigner.lid.retentionMagnetHint": "ყუთისა და თავსახურის თითოეულ კუთხეში ჩასვით ⌀{diameter} × {depth} mm მაგნიტი.",

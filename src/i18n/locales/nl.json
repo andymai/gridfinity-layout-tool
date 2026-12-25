@@ -1895,7 +1895,6 @@
   "binDesigner.lid.retentionMagnetDepth": "Magneetdiepte",
   "binDesigner.lid.retentionMagnetDepthAria": "Diepte van de retentiemagneet in millimeters",
   "binDesigner.lid.retentionMagnetDiameter": "Magneetdiameter",
-  "binDesigner.lid.retentionMagnetDiameterAria": "Diameter van de retentiemagneet in millimeters",
   "binDesigner.lid.retentionMagnetHint": "Druk in elke hoek van de bak en het deksel een magneet van ⌀{diameter} × {depth} mm.",
   "binDesigner.lid.retentionMagnetHintDetail": "Lijm de achterste magneten andersom dan de voorste, in de bak en in het deksel. Elke magneet in het deksel moet de magneet in de bak eronder aantrekken, zodat het deksel maar op één manier sluit.",
   "binDesigner.lid.section.attaches": "Bevestiging",

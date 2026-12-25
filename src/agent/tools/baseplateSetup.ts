@@ -18,7 +18,7 @@ const DEFAULT_NAME = 'Baseplate setup';
 // A plate within this much of the drawer fits, as the baseplate page's own check has it.
 const FIT_SLACK_MM = 0.05;
 const UNITS =
-  'Paddings, magnet and screw sizes, corner radii and thicknesses are in mm; baseplateWidth, baseplateDepth and the splitOverride cols and rows are in grid units.';
+  'Paddings, magnet and screw sizes, corner radii and thicknesses are in mm; baseplateWidth, baseplateDepth and the splitOverride cols and rows are in grid units. A magnet diameter is the hole: the magnet plus its clearance.';
 
 const round = (value: number): number => Math.round(value * 10) / 10;
 const size = (w: number, d: number): string => `${w} x ${d}`;

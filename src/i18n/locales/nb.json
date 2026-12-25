@@ -1895,7 +1895,6 @@
   "binDesigner.lid.retentionMagnetDepth": "Magnetdybde",
   "binDesigner.lid.retentionMagnetDepthAria": "Dybde på festemagnet i millimeter",
   "binDesigner.lid.retentionMagnetDiameter": "Magnetdiameter",
-  "binDesigner.lid.retentionMagnetDiameterAria": "Diameter på festemagnet i millimeter",
   "binDesigner.lid.retentionMagnetHint": "Trykk en ⌀{diameter} × {depth} mm magnet inn i hvert hjørne av beholderen og lokket.",
   "binDesigner.lid.retentionMagnetHintDetail": "Lim de bakre magnetene motsatt vei av de fremre, i beholderen og i lokket. Hver magnet i lokket må trekkes mot magneten i beholderen under, slik at lokket bare lukkes én vei.",
   "binDesigner.lid.section.attaches": "Festemetode",

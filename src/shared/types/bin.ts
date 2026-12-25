@@ -233,6 +233,7 @@ export {
   // each boss as a keep-out on the main thread, and the worker mates against
   // the same numbers.
   LID_MAGNET_BOSS_WALL,
+  retentionBossGap,
   retentionBossRadius,
   retentionMagnetInset,
   MAX_LID_CUTOUTS,

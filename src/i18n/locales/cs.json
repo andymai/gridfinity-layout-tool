@@ -1936,7 +1936,6 @@
   "binDesigner.lid.retentionMagnetDepth": "Hloubka magnetu",
   "binDesigner.lid.retentionMagnetDepthAria": "Hloubka přídržného magnetu v milimetrech",
   "binDesigner.lid.retentionMagnetDiameter": "Průměr magnetu",
-  "binDesigner.lid.retentionMagnetDiameterAria": "Průměr přídržného magnetu v milimetrech",
   "binDesigner.lid.retentionMagnetHint": "Zamáčkni magnet ⌀{diameter} × {depth} mm do každého rohu binu a víka.",
   "binDesigner.lid.retentionMagnetHintDetail": "Zadní magnety zalep obráceně než přední, v binu i ve víku. Každý magnet ve víku musí přitahovat magnet v binu pod ním, takže víko půjde zavřít jen jedním způsobem.",
   "binDesigner.lid.section.attaches": "Jak se připevňuje",

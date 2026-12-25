@@ -146,6 +146,15 @@ describe('persistenceSlice.loadDesign — UI derivation from params', () => {
     localStorage.clear();
   });
 
+  it('newDesign gives a lid that is still off the remembered clearance', () => {
+    saveMagnetClearance(0.2);
+    useDesignerStore.getState().newDesign();
+    const { lid, base } = useDesignerStore.getState().params;
+    expect(lid.retentionMagnet).toMatchObject({ diameter: 6.2, clearance: 0.2 });
+    expect(base.trayBottom).toBeUndefined();
+    localStorage.clear();
+  });
+
   it('newDesign coerces a malformed kind to bin rather than crashing (#4032)', () => {
     // A mis-wired `onClick={onNewDesign}` forwards the click event as the kind;
     // it has no item descriptor, which used to throw and crash new-design.

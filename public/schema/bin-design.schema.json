@@ -2265,7 +2265,7 @@
           "minimum": 0,
           "maximum": 1,
           "x-constant": { "maximum": "MAGNET_CLEARANCE_MAX_MM" },
-          "description": "The part of `diameter` in mm that is clearance: the magnet itself is `diameter` minus this. Only `diameter` sizes the hole, so set both. Absent means that the magnet is the largest whole mm that fits."
+          "description": "The part of `diameter` in mm that is clearance: the magnet itself is `diameter` minus this. Set both. Absent means that the magnet is the largest whole mm that fits, except that a 6 mm hole loads as 6.5 with 0.5 of clearance. For a 6 mm hole with no clearance, set 0."
         },
         "depth": {
           "type": "number",

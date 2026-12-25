@@ -7,6 +7,8 @@ import { Hint, Readout } from '../shared';
 import type { useTranslation } from '@/i18n';
 import { FeatureToggle } from '../FeatureToggle';
 import type { useLidSection } from './useLidSection';
+import { MagnetFitFields } from '@/shared/components/MagnetFitFields';
+import { LID_MAGNET_HOLE_LIMITS } from '@/features/bin-designer/types';
 
 type Translator = ReturnType<typeof useTranslation>;
 
@@ -179,24 +181,13 @@ export function LidAdvancedFields({
 
         {showMagnetAdvanced && (
           <div className="space-y-2">
-            <StepperField
+            <MagnetFitFields
               label={t('binDesigner.lid.retentionMagnetDiameter')}
-              unit="mm"
-              value={state.retentionMagnetDiameter}
-              syncKey={state.retentionMagnetDiameterSyncKey}
-              onChange={handlers.setRetentionMagnetDiameter}
-              onStep={(delta) =>
-                handlers.setRetentionMagnetDiameter(
-                  state.retentionMagnetDiameter + delta * state.retentionMagnetDiameterStep
-                )
-              }
-              min={state.retentionMagnetDiameterMin}
-              max={state.retentionMagnetDiameterMax}
-              step={state.retentionMagnetDiameterStep}
-              inputDecimals={2}
-              size="md"
-              aria-label={t('binDesigner.lid.retentionMagnetDiameterAria')}
-              commitMode="deferred"
+              hole={state.retentionMagnetDiameter}
+              clearance={state.retentionMagnetClearance}
+              limits={LID_MAGNET_HOLE_LIMITS}
+              crushRibs={false}
+              onChange={handlers.setRetentionMagnetHole}
             />
             <StepperField
               label={t('binDesigner.lid.retentionMagnetDepth')}

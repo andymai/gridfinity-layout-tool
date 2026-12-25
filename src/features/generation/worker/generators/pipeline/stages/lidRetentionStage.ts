@@ -79,10 +79,10 @@ export const lidRetentionStage: PipelineStage = {
     checkCancelled(ctx.signal);
 
     const { params, dimensions: dim } = ctx;
-    const { diameter, depth } = params.lid.retentionMagnet;
+    const { diameter, clearance, depth } = params.lid.retentionMagnet;
     const magnetRadius = diameter / 2;
     const bossRadius = retentionBossRadius(diameter);
-    const inset = retentionMagnetInset(diameter);
+    const inset = retentionMagnetInset(diameter, clearance);
     // Overhang moves the stacking lip the pads hug, so the pads move with it —
     // otherwise a one-sided overhang strands the gusset away from the interior
     // wall it welds into. The lid boss applies the same shift.
