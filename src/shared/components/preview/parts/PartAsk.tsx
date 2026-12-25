@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import type { FormEvent, KeyboardEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 import { Button, Textarea } from '@/design-system';
 import { cn } from '@/design-system/cn';
 import { useTranslation } from '@/i18n';
@@ -21,8 +21,7 @@ export function PartAsk({ maxLength, onSend, onClose }: PartAskProps) {
   const isEmpty = words.trim() === '';
   useLayoutEffect(() => field.current?.focus(), []);
 
-  const send = (event?: FormEvent): void => {
-    event?.preventDefault();
+  const send = (): void => {
     if (isEmpty) return;
     useAskAiEntry.setState({ begun: '' });
     onSend(words.trim());
@@ -41,7 +40,10 @@ export function PartAsk({ maxLength, onSend, onClose }: PartAskProps) {
 
   return (
     <form
-      onSubmit={send}
+      onSubmit={(event) => {
+        event.preventDefault();
+        send();
+      }}
       data-focus-ring
       className="mt-1 flex w-[290px] max-w-full items-end gap-1 rounded-md border border-stroke bg-surface p-1 focus-within:border-accent"
     >

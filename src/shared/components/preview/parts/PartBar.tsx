@@ -78,7 +78,7 @@ interface PartBarProps {
   readonly onHide?: () => void;
   /** Takes a whole question, which begins with the name in `asksAs`. */
   readonly onAsk?: (question: string) => void;
-  /** The name of the part in a question, where `label` says too little. */
+  /** The name of the part in a question. Never a text from the design, which someone else can have written. */
   readonly asksAs?: string;
   readonly onRemove?: () => void;
   /** What stands after the name, before the buttons. */
