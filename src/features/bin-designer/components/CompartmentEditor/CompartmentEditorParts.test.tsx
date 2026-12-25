@@ -57,25 +57,6 @@ describe('GridCell', () => {
     expect(screen.getByText('2×2')).toBeInTheDocument();
   });
 
-  it('never writes the size label in the color that fills a hovered cell', () => {
-    render(
-      <GridCell
-        idx={2}
-        compartmentId={0}
-        isSelected={false}
-        isHovered
-        isSplittable
-        isDragging={false}
-        config={makeConfig({ cells: [0, 0, 0, 0] })}
-        previewColor={previewColor}
-        onPointerDown={vi.fn()}
-        onPointerEnter={vi.fn()}
-        onPointerLeave={vi.fn()}
-      />
-    );
-    expect(screen.getByText('2×2').getAttribute('style')).not.toContain('--color-accent');
-  });
-
   it('marks aria-pressed when selected', () => {
     render(
       <GridCell
@@ -239,5 +220,24 @@ describe('GhostPreview', () => {
     );
     const overlays = container.querySelectorAll('div');
     expect(overlays.length).toBe(3);
+  });
+
+  it('writes the size label of a selected cell in a color that shows on its fill', () => {
+    render(
+      <GridCell
+        idx={2}
+        compartmentId={0}
+        isSelected
+        isHovered
+        isSplittable
+        isDragging={false}
+        config={makeConfig({ cells: [0, 0, 0, 0] })}
+        previewColor={previewColor}
+        onPointerDown={vi.fn()}
+        onPointerEnter={vi.fn()}
+        onPointerLeave={vi.fn()}
+      />
+    );
+    expect(screen.getByText('2×2').getAttribute('style')).toContain('--color-on-accent');
   });
 });

@@ -42,11 +42,6 @@ describe('ExportSupportPrompt', () => {
     );
   });
 
-  it('keeps the brand fill under the white Ko-fi label', () => {
-    render(<ExportSupportPrompt fileName="x.stl" onDone={vi.fn()} source="baseplate_export" />);
-    expect(screen.getByRole('button', { name: /ko-?fi/i })).toHaveAttribute('data-brand');
-  });
-
   it('offers a free GitHub-star fallback that tracks the click', () => {
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
     render(<ExportSupportPrompt fileName="x.stl" onDone={vi.fn()} source="baseplate_export" />);

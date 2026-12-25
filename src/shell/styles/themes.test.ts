@@ -1,8 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postcss from 'postcss';
-import { DEFAULT_PREVIEW_COLOR } from '@/features/bin-designer/hooks/usePreviewColor';
-import { SCENE_HIGHLIGHT } from '@/shared/utils/sceneHighlight';
 import { describe, it, expect } from 'vitest';
 
 const SRC_DIR = resolve(import.meta.dirname, '../..');
@@ -66,10 +64,10 @@ describe('theme text contrast', () => {
 });
 
 describe('quiet chrome', () => {
-  const QUIET = "html[data-accent='amber'][data-chrome='quiet']";
+  const QUIET = "html[data-accent='amber'] [data-chrome='quiet']";
   const CASES = [
     { ...THEMES[0], quiet: QUIET },
-    { ...THEMES[1], quiet: "html[data-theme='light'][data-accent='amber'][data-chrome='quiet']" },
+    { ...THEMES[1], quiet: "html[data-theme='light'][data-accent='amber'] [data-chrome='quiet']" },
   ];
 
   it.each(CASES)('keeps controls readable on the $name theme', ({ file, selector, quiet }) => {
@@ -84,32 +82,37 @@ describe('quiet chrome', () => {
     }
   });
 
-  it('marks a selection in 2D drawings with the 3D highlight', () => {
-    const drawing = tokens('shell/styles/themes.css', `${QUIET} [data-drawing]`);
-    expect(drawing['--color-accent']).toBe(SCENE_HIGHLIGHT);
+  it('repeats every accent alias, which would otherwise stay amber', () => {
+    const changed = new Set(Object.keys(tokens('shell/styles/themes.css', QUIET)));
+    const aliases = Object.entries(tokens('index.css', ':root'));
+    const themed: [string, string][] = [];
+    postcss
+      .parse(readFileSync(resolve(SRC_DIR, 'index.css'), 'utf8'))
+      .walkAtRules('theme', (rule) => {
+        rule.walkDecls((decl) => {
+          themed.push([decl.prop, decl.value]);
+        });
+      });
+    const missing = [...aliases, ...themed]
+      .filter(([name]) => /accent|primary|focus-ring$/.test(name))
+      .filter(([, value]) => [...changed].some((name) => value.includes(`var(${name})`)))
+      .map(([name]) => name)
+      .filter((name) => !changed.has(name));
+    expect(missing).toEqual([]);
   });
 
-  it('keeps the focus ring visible on toasts, which are dark in both themes', () => {
+  it('never reaches past the 3D view, so a page keeps its accent', () => {
+    const css = postcss.parse(readFileSync(resolve(SRC_DIR, 'shell/styles/themes.css'), 'utf8'));
+    const selectors: string[] = [];
+    css.walkRules((rule) => {
+      if (rule.selector.includes('data-chrome')) selectors.push(rule.selector);
+    });
+    expect(selectors.length).toBeGreaterThan(0);
+    for (const selector of selectors) expect(selector).toMatch(/^html\S* \[data-chrome='quiet'\]/);
+  });
+
+  it('keeps the focus ring visible on the touch hint, which is dark in both themes', () => {
     const surface = tokens('shell/styles/themes.css', `${QUIET} [data-dark-surface]`);
     expect(contrast(surface['--focus-ring'], '#1c1b18')).toBeGreaterThanOrEqual(3);
-    expect(contrast(surface['--focus-ring'], '#7f1d1d')).toBeGreaterThanOrEqual(3);
-  });
-
-  it('rings a focused cell in two tones, so one shows on any bin color', () => {
-    const focus = tokens('shell/styles/themes.css', `${QUIET} [data-bin-cell]:focus-visible`);
-    expect(focus['--focus-ring']).toBe('#000000');
-  });
-
-  it.each([
-    { name: 'dark', selector: `${QUIET} [data-drawing]` },
-    { name: 'light', selector: `${CASES[1].quiet} [data-drawing]` },
-    { name: 'on a blue bin', selector: `${QUIET} [data-drawing][data-drawing='on-blue']` },
-  ])('keeps a mark in a 2D drawing visible: $name', ({ name, selector }) => {
-    const drawing = tokens('shell/styles/themes.css', selector);
-    const accent = drawing['--color-accent'];
-    expect(contrast(drawing['--color-on-accent'], accent)).toBeGreaterThanOrEqual(4.5);
-    if (name === 'light') {
-      expect(contrast(accent, DEFAULT_PREVIEW_COLOR)).toBeGreaterThanOrEqual(3);
-    }
   });
 });

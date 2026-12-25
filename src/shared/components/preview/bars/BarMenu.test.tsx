@@ -33,6 +33,13 @@ describe.each([
     expect(opener()).toHaveFocus();
   });
 
+  it('has the neutral controls of the 3D view, though it renders outside of it', () => {
+    show(asSheet);
+    fireEvent.click(opener());
+    expect(inside('Solid').closest('[data-chrome="quiet"]')).not.toBeNull();
+    expect(opener().closest('[data-chrome]')).toBeNull();
+  });
+
   it('closes when the keyboard goes on to something else, and leaves it there', () => {
     show(asSheet);
     fireEvent.click(opener());
