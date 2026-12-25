@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.600.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.599.1...gridfinity-layout-tool-v4.600.0) (2026-12-25)
+
+
+### Features
+
+* **bin-designer:** let it snow in the 3D preview until January 15 ([#6526](https://github.com/andymai/gridfinity-layout-tool/issues/6526)) ([eca2196](https://github.com/andymai/gridfinity-layout-tool/commit/eca2196c33e026284dd1d51ee080030a7b804496))
+* **bin-designer:** pick the parts of a snowed-in bin ([#6531](https://github.com/andymai/gridfinity-layout-tool/issues/6531)) ([973d92c](https://github.com/andymai/gridfinity-layout-tool/commit/973d92c71ba224b246a8f251514c4caf604a3d44))
+* **bin-designer:** shake the settled snow with a fast turn of the view ([#6529](https://github.com/andymai/gridfinity-layout-tool/issues/6529)) ([c653eda](https://github.com/andymai/gridfinity-layout-tool/commit/c653eda472864a2dcc430b143e5342d1963122e0))
+* **designer:** open one section of the bin settings at a time ([#6530](https://github.com/andymai/gridfinity-layout-tool/issues/6530)) ([83d3546](https://github.com/andymai/gridfinity-layout-tool/commit/83d3546623594a45049b4d135370165d668e1e97))
+
+
+### Bug Fixes
+
+* **generation:** make the swappable label socket symmetric left to right ([#6532](https://github.com/andymai/gridfinity-layout-tool/issues/6532)) ([ceff31d](https://github.com/andymai/gridfinity-layout-tool/commit/ceff31d485e6b5a49abd250f136b56e5db60e6c7))
+* **ui:** land a click on the main settings of a part, with a soft highlight ([#6528](https://github.com/andymai/gridfinity-layout-tool/issues/6528)) ([034f4b2](https://github.com/andymai/gridfinity-layout-tool/commit/034f4b208c407c151787a6074542bc514bffca39))
+
 ## [4.599.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.599.0...gridfinity-layout-tool-v4.599.1) (2026-12-25)
 
 
