@@ -1,0 +1,41 @@
+src/features/bin-designer/components/preview/PartPicker/PartPicker.test.tsx
+  s_5dc26f4f007d08::t_1f917f4c87b42f 791-798
+src/features/bin-designer/components/preview/PartPicker/usePartPointer.ts
+  s_5dc26f4f007d08::t_177d0a9d367924 153-154,157,161
+src/shared/components/preview/Snow/layerMarks.test.ts
+  s_5dc26f4f007d08::t_8f0c2ee1c277c8 5,8-9,11-14,16-17,27-28,34,57-66
+src/shared/components/preview/Snow/layerMarks.ts
+  s_5dc26f4f007d08::t_eb00bdce5976b8 3,17-19,23-26,42,48,56,59
+src/shared/components/preview/Snow/snowCover.test.ts
+  s_5dc26f4f007d08::t_0733a20737c584 5,12,17-19,37,70,74-76,78-79,82-96
+src/shared/components/preview/Snow/snowCover.ts
+  s_5dc26f4f007d08::t_f021d4d2ee1afd 3,5-6,13-18,73-77,93-102,107-122,125,128,131,133-135
+src/shared/components/preview/Snow/snowField.test.ts
+  s_5dc26f4f007d08::t_10d3cd82534f5f 86,94-104
+src/shared/components/preview/Snow/snowField.ts
+  s_5dc26f4f007d08::t_d05b9d80a07eb6 3,19-20,35-36,322-333,335-338,340,365,381,383-385
+src/shared/components/preview/Snow/snowField.worker.ts
+  s_5dc26f4f007d08::t_c375f4def253d2 1,4-11,15
+src/shared/components/preview/Snow/snowScene.test.ts
+  s_5dc26f4f007d08::t_1d7813d758d15d 18,23-25,27-29
+src/shared/components/preview/Snow/snowScene.ts
+  s_5dc26f4f007d08::t_0079083797cd24 207,213,215,218-219
+src/shared/components/preview/Snow/snowShaders.ts
+  s_5dc26f4f007d08::t_d5b5d4b669135e 1,70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a320692bdcac02614c7daff1b9f861b10890e0d4",
+  "prompts": {},
+  "sessions": {
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
