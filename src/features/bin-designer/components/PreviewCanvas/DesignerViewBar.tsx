@@ -6,6 +6,7 @@ import type { SupportsControl } from '@/shared/components/preview/bars/DisplayMe
 import { modelLook } from '@/shared/components/preview/bars/modelLook';
 import type { FeatureListHandle } from '@/shared/components/preview/bars/ViewBar';
 import { ViewBar } from '@/shared/components/preview/bars/ViewBar';
+import type { SnowControl } from '@/shared/components/preview/Snow';
 import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
 import { savePreviewColor, usePreviewColor } from '@/features/bin-designer/hooks/usePreviewColor';
 import {
@@ -43,6 +44,7 @@ interface DesignerViewBarProps {
   /** Absent for what is not a bin, and beside an editor that has a list of its own. */
   readonly features?: Pick<Parameters<typeof BinFeatureList>[0], 'onEndTool'>;
   readonly listHandle?: RefObject<FeatureListHandle | null>;
+  readonly snow?: SnowControl;
 }
 
 export function DesignerViewBar({
@@ -60,6 +62,7 @@ export function DesignerViewBar({
   supports,
   features,
   listHandle,
+  snow,
 }: DesignerViewBarProps) {
   const t = useTranslation();
   const { isMobile, isTouchDevice } = useResponsive();
@@ -150,6 +153,7 @@ export function DesignerViewBar({
     <ViewBar
       isMobile={isMobile}
       showKeys={!isTouchDevice}
+      {...(snow ? { snow } : {})}
       {...(view.isStartingView ? {} : { onReset: view.resetView })}
       views={{
         active: view.activePreset,

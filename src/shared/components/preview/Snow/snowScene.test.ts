@@ -1,0 +1,64 @@
+import type { Mesh, Object3D } from 'three';
+import { describe, expect, it } from 'vitest';
+import { isViewAid } from '../cutView/viewAids';
+import type { SnowField, SnowLayer } from './snowField';
+import { SnowScene } from './snowScene';
+
+const LAYER: SnowLayer = {
+  position: new Float32Array(9),
+  index: Uint32Array.of(0, 1, 2),
+  slope: new Float32Array(12),
+  light: new Float32Array(6),
+  depth: new Float32Array(3),
+  late: new Float32Array(3),
+  near: new Float32Array(3),
+};
+const FIELD: SnowField = { layers: [LAYER], half: [21, 21], center: [0, 0], floorZ: 6 };
+
+const sheets = (scene: SnowScene): readonly Object3D[] =>
+  scene.group.children.filter((child) => (child as Partial<Mesh>).isMesh);
+
+/** Runs until it stops, or for this many seconds. */
+function run(scene: SnowScene, seconds: number, falls: boolean): number {
+  let time = 0;
+  while (time < seconds && scene.advance(0.1, falls)) time += 0.1;
+  return time;
+}
+
+describe('SnowScene', () => {
+  it('stays out of pictures and model files', () => {
+    expect(isViewAid(new SnowScene(4).group)).toBe(true);
+  });
+
+  it('settles on a model, and goes when the model changes', () => {
+    const scene = new SnowScene(4);
+    scene.settleOn(FIELD, 21);
+    expect(sheets(scene)).toHaveLength(1);
+    scene.settleOn(FIELD, 21);
+    expect(sheets(scene)).toHaveLength(1);
+    scene.clear();
+    expect(sheets(scene)).toHaveLength(0);
+  });
+
+  it('hides settled snow and shows it again', () => {
+    const scene = new SnowScene(4);
+    scene.settleOn(FIELD, 21);
+    scene.showSettled(false);
+    expect(sheets(scene)[0].visible).toBe(false);
+    scene.showSettled(true);
+    expect(sheets(scene)[0].visible).toBe(true);
+  });
+
+  it('comes to rest once nothing falls and all has settled', () => {
+    const scene = new SnowScene(4);
+    run(scene, 5, true);
+    scene.settleOn(FIELD, 21);
+    const rested = run(scene, 200, false);
+    expect(rested).toBeGreaterThan(40);
+    expect(rested).toBeLessThan(60);
+  });
+
+  it('does not rest while snow falls', () => {
+    expect(run(new SnowScene(4), 30, true)).toBeGreaterThanOrEqual(30);
+  });
+});

@@ -7,6 +7,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { useDesignerStore } from '../../store';
 import { useLabsStore } from '@/core/store/labs';
+import type { MeasurePoint } from '@/shared/components/preview/measure/measure3d';
 import { useToastStore } from '@/core/store/toast';
 import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE, DEFAULT_UI_STATE } from '../../constants';
 import { resetAllStores } from '@/test/testUtils';
@@ -84,6 +85,15 @@ vi.mock('@react-three/fiber', () => ({
 
 // Its listeners need a real canvas, which the useThree stub above does not give.
 vi.mock('@/shared/webgl/WebGLContextLossGuard', () => ({ WebGLContextLossGuard: () => null }));
+
+// Without a stub, whether it snows depends on the day that the tests run.
+const winter = vi.hoisted(() => ({ snow: null as { on: boolean; toggle: () => void } | null }));
+vi.mock('@/shared/components/preview/Snow', () => ({
+  useSnow: () => winter.snow,
+  Snow: ({ settles }: { settles: boolean }) => (
+    <div data-testid="snow" data-settles={String(settles)} />
+  ),
+}));
 
 vi.mock('@/shared/components/preview/CameraRig', () => ({
   CameraRig: ({ target }: { target?: readonly number[] }) => (
@@ -1199,5 +1209,81 @@ describe('PreviewCanvas preview role', () => {
     fireEvent.keyDown(window, { key: 'x' });
     expect(xrayPressed('preview')).toBe('true');
     expect(xrayPressed('live')).toBe('false');
+  });
+});
+
+describe('PreviewCanvas snow', () => {
+  const mesh = {
+    vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+    normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+    indices: new Uint32Array([0, 1, 2]),
+    edgeVertices: new Float32Array(0),
+    error: null,
+    timingMs: 50,
+  };
+  beforeEach(() => {
+    resetAllStores();
+    useDesignerStore.setState({
+      params: DEFAULT_BIN_PARAMS,
+      generation: { ...DEFAULT_GENERATION_STATE, status: 'complete', mesh },
+      wasmStatus: 'ready',
+      ui: DEFAULT_UI_STATE,
+    });
+    winter.snow = { on: true, toggle: vi.fn() };
+  });
+  afterEach(() => {
+    winter.snow = null;
+  });
+  const button = () => screen.queryAllByRole('button', { name: 'Snow' })[0];
+  const settles = () => screen.getByTestId('snow').dataset.settles;
+
+  it.each([false, true])('has its button and settles with model editing %s', (editing) => {
+    if (editing) useLabsStore.getState().enableFeature('model_editing');
+    onTestFinished(() => void useLabsStore.getState().disableFeature('model_editing'));
+    render(<PreviewCanvas />);
+    // Settled snow would hide the parts that a click selects.
+    expect(settles()).toBe(String(!editing));
+    fireEvent.click(button());
+    expect(winter.snow?.toggle).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the model bare while it is measured', () => {
+    render(<PreviewCanvas />);
+    act(() => useDesignerStore.getState().setMeasureActive(true));
+    expect(settles()).toBe('false');
+  });
+
+  it('leaves the model bare for a measurement made without the tool', () => {
+    render(<PreviewCanvas />);
+    const measure = useDesignerStore.getState().ui.measure;
+    const point = { x: 0, y: 0, z: 0 } as MeasurePoint;
+    const place = (points: readonly MeasurePoint[]) =>
+      act(() =>
+        useDesignerStore.setState(({ ui }) => ({ ui: { ...ui, measure: { ...measure, points } } }))
+      );
+    place([point]);
+    expect(settles()).toBe('false');
+    place([]);
+    expect(settles()).toBe('true');
+  });
+
+  it('keeps the button when it is off', () => {
+    winter.snow = { on: false, toggle: vi.fn() };
+    render(<PreviewCanvas />);
+    expect(screen.queryByTestId('snow')).toBeNull();
+    expect(button()).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('has neither out of season', () => {
+    winter.snow = null;
+    render(<PreviewCanvas />);
+    expect(screen.queryByTestId('snow')).toBeNull();
+    expect(button()).toBeUndefined();
+  });
+
+  it('has neither in a thumbnail', () => {
+    render(<PreviewCanvas hideChrome />);
+    expect(screen.queryByTestId('snow')).toBeNull();
+    expect(button()).toBeUndefined();
   });
 });

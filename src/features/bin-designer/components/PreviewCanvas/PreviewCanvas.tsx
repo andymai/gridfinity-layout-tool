@@ -166,6 +166,7 @@ import { IconButton } from '@/design-system';
 import { useSwapZoneWithToast } from '../../hooks/useSwapZoneWithToast';
 import { savePreviewColor, usePreviewColor } from '../../hooks/usePreviewColor';
 import { trackBinSplitView, trackBinTool } from '@/features/bin-designer/utils/binEvents';
+import { Snow, useSnow } from '@/shared/components/preview/Snow';
 import { PreviewBackgroundScope } from '@/shared/components/preview/usePreviewColors';
 
 interface PreviewCanvasProps {
@@ -536,6 +537,8 @@ function BinPreviewCanvas({
   const statusAnnouncement = getStatusAnnouncement(wasmStatus, generationStatus, hasMesh, t);
 
   const measureActive = useDisplayedDesigner((s) => s.ui.measure.active);
+  // Shift and drag measures without the tool.
+  const isMeasured = useDisplayedDesigner((s) => s.ui.measure.points.length > 0);
   const setMeasureActive = useDisplayedDesigner((s) => s.setMeasureActive);
   const toggleMeasure = useCallback(() => {
     trackBinTool('measure');
@@ -680,6 +683,17 @@ function BinPreviewCanvas({
   useLetGoOfPart({ pickingParts, isPreview, parts, hiddenParts });
   const partSelected = useDisplayedDesigner((s) => s.ui.selectedPartKey !== null);
   useEndPartHintOnSelect(pickingParts && partSelected);
+  const seasonalSnow = useSnow();
+  const snow = isPreview || hideChrome ? null : seasonalSnow;
+  const settles =
+    !wireframe &&
+    !xray &&
+    !cut &&
+    !toolInUse &&
+    !isMeasured &&
+    !checksSupports &&
+    !piecesApart &&
+    !pickingParts;
   const bottomTaken = (isMobile && cutPanelShown) || (isNarrow && partSelected);
 
   return (
@@ -915,6 +929,10 @@ function BinPreviewCanvas({
               {/* Split lines for oversized bins — hidden when pieces are shown */}
               {!showSplitPieces && <BinSplitLines />}
 
+              {snow?.on && !proposalShown && (
+                <Snow modelRef={modelRef} isMobile={isMobile} settles={settles} />
+              )}
+
               {/* Footprint grid */}
               {!hideChrome && (
                 <FootprintGrid
@@ -1035,6 +1053,7 @@ function BinPreviewCanvas({
                 cutPanelShown={cutPanelShown}
                 onCutPress={pressCutButton}
                 isPreview={isPreview}
+                {...(snow ? { snow } : {})}
                 hasLid={showLidSlider}
                 hingeStopDeg={hingeStopDeg}
                 hasTray={hasTray}
@@ -1181,6 +1200,7 @@ function BinPreviewCanvas({
               onSplitViewModeChange={changeSplitView}
               hideColorPicker={isPreview}
               backgroundOnly={showColors}
+              {...(snow ? { snow } : {})}
               {...(isPreview
                 ? {}
                 : {

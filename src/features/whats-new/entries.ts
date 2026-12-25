@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'preview-snow',
+    date: '2026-12-25',
+    kind: 'new',
+    featured: true,
+    title: { en: 'It snows on your bins until January 15' },
+    body: {
+      en: 'Leave a design alone in the bin designer, and snow piles up on its floor, on its rim and round its feet. Change a setting and the bin is clean again. The snow is only in the preview, so your files and prints stay dry. The snowflake button above the preview turns it off and on.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
     id: 'export-several-sizes',
     date: '2026-12-21',
     kind: 'new',

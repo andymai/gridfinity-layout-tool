@@ -7594,6 +7594,9 @@ const en: Record<string, string> = {
   'previewBar.swapTwo': 'Swap two colors',
   'previewBar.clickPart': 'Click a part to edit it.',
   'previewBar.tapPart': 'Tap a part to edit it.',
+  'previewSnow.title': 'Snow',
+  'previewSnow.turnOff': 'Turn snow off',
+  'previewSnow.turnOn': 'Turn snow on',
 
   // 3D preview background (bin designer and baseplate)
   'previewBackground.title': 'Background',
