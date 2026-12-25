@@ -8,6 +8,7 @@
  * it does not import feature stores, keeping coupling unidirectional.
  */
 
+import { motionReduced } from '@/shared/utils/motionReduced';
 import type { HelpRoute, HelpTarget } from './helpEntry';
 
 const PULSE_CLASS = 'help-target-pulse';
@@ -236,17 +237,13 @@ export function pointAt(
   element: HTMLElement,
   focus: HTMLElement | null = findFocusTarget(element)
 ): void {
-  // The app's own Reduce motion sets an attribute, and CSS can't stop a scroll from here.
-  const still =
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    document.documentElement.dataset.reduceMotion === 'true';
   element.classList.remove(PULSE_CLASS);
   // Force reflow so the animation re-triggers on rapid successive jumps.
   void element.offsetWidth;
   // Ahead of the scroll, which its margins keep clear of the stuck headings.
   element.classList.add(PULSE_CLASS);
   const block = scrollBlock(element);
-  if (block) element.scrollIntoView({ block, behavior: still ? 'auto' : 'smooth' });
+  if (block) element.scrollIntoView({ block, behavior: motionReduced() ? 'auto' : 'smooth' });
   focus?.focus({ preventScroll: true });
   window.setTimeout(() => element.classList.remove(PULSE_CLASS), PULSE_DURATION_MS);
 }
