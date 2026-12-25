@@ -18,6 +18,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams } from '@/features/bin-designer/types';
 import type { GenerationResult } from '@/features/bin-designer/types/generation';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
+import { createUniformGrid } from '@/features/bin-designer/utils/compartments';
 import { livePin } from '@/features/bin-designer/utils/compartmentDimensions';
 import { claimKeys } from '@/features/bin-designer/utils/keyClaims';
 import { FeatureTag } from '@/shared/types/generation';
@@ -65,6 +66,7 @@ vi.mock('../CompartmentPicker', () => ({ CompartmentPicker: () => <i data-testid
 const model = new Group();
 const modelRef = { current: model };
 const onPoint = vi.fn();
+const onUnpickable = vi.fn();
 const MIDDLE = [400, 300] as const;
 
 /**
@@ -125,6 +127,7 @@ const show = (viewCube = false, cut: CutPlaneEquation | null = null, inPieces = 
       plateSlideMm={0}
       viewCube={viewCube}
       onPoint={onPoint}
+      onUnpickable={onUnpickable}
       onPlace={vi.fn()}
     />
   );
@@ -137,6 +140,7 @@ beforeEach(() => {
     return 0;
   });
   onPoint.mockClear();
+  onUnpickable.mockClear();
   vi.mocked(trackViewToolUsed).mockClear();
   scene.camera = camera;
   build();
@@ -664,5 +668,73 @@ describe('a bin in pieces', () => {
     const base = { ...WIDE.base, stackingLip: false };
     cutInTwo({ ...WIDE, base, slant: { angleDeg: 15, side: 'back' } }, 'assembled');
     expect(show(false, null, true).queryByTestId('sizes')).toBeNull();
+  });
+});
+
+describe('a slanted bin, which has no parts to select', () => {
+  const SLANTED: BinParams = {
+    ...DEFAULT_BIN_PARAMS,
+    base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false },
+    slant: { angleDeg: 15, side: 'back' },
+  };
+  const compartments = createUniformGrid(2, 1, 1.2);
+  const lookFrom = (z: number): void => {
+    const camera = new PerspectiveCamera(50, 800 / 600, 0.1, 2000);
+    camera.position.set(0, 0, z);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld(true);
+    scene.camera = camera;
+  };
+
+  it('says where a click landed on it', () => {
+    build(SLANTED);
+    show();
+    click(MIDDLE);
+    expect(onUnpickable).toHaveBeenCalledExactlyOnceWith(...MIDDLE);
+    expect(trackViewToolUsed).toHaveBeenCalledExactlyOnceWith('designer', 'pick_hint');
+    expect(ui().selectedPartKey).toBeNull();
+    click([10, 10]);
+    expect(onUnpickable).toHaveBeenCalledOnce();
+  });
+
+  it('leaves an opening to its sizes, but not the divider beside it', () => {
+    build({ ...SLANTED, compartments });
+    lookFrom(400);
+    show();
+    click([MIDDLE[0] + 20, MIDDLE[1]]);
+    expect(onUnpickable).not.toHaveBeenCalled();
+    click(MIDDLE);
+    expect(onUnpickable).toHaveBeenCalledOnce();
+  });
+
+  it('shows no sizes from below, and says so there too', () => {
+    build({ ...SLANTED, compartments });
+    lookFrom(-400);
+    show();
+    click(MIDDLE);
+    expect(onUnpickable).toHaveBeenCalledOnce();
+  });
+
+  it('has no sizes to leave the inside to without compartments', () => {
+    build(SLANTED);
+    lookFrom(400);
+    show();
+    click(MIDDLE);
+    expect(onUnpickable).toHaveBeenCalledOnce();
+  });
+
+  it('is the only bin that says so', () => {
+    // Drawn with the bin, but no part of it.
+    const extra = new Mesh(new BoxGeometry(60, 60, 20).translate(0, 0, 100));
+    model.add(extra);
+    show();
+    const [x, y] = [400, 90] as const;
+    click([x, y]);
+    expect(ui().selectedPartKey).toBeNull();
+    expect(onUnpickable).not.toHaveBeenCalled();
+    act(() => build(SLANTED));
+    model.add(extra);
+    click([x, y]);
+    expect(onUnpickable).toHaveBeenCalledOnce();
   });
 });

@@ -39,6 +39,8 @@ export interface PartPickerProps {
   readonly viewCube: boolean;
   /** Where the pointer is over a part, in px of the window. */
   readonly onPoint: (x: number, y: number) => void;
+  /** Where a click landed on a bin whose parts can't be selected, in px of the window. */
+  readonly onUnpickable: (x: number, y: number) => void;
   /** Where the selected part is, in px of the canvas. */
   readonly onPlace: (place: ScreenRect) => void;
 }
@@ -52,6 +54,7 @@ export function PartPicker({
   plateSlideMm,
   viewCube,
   onPoint,
+  onUnpickable,
   onPlace,
 }: PartPickerProps) {
   const bin = usePickableBin(inPieces);
@@ -80,7 +83,7 @@ export function PartPicker({
   const { cellId, pointed } = useDisplayedDesigner(
     useShallow((s) => ({ cellId: s.ui.hoveredCompartmentId, pointed: s.ui.pointedSettings }))
   );
-  usePartPointer({ bin, modelRef, cut, viewCube, onPoint });
+  usePartPointer({ bin, modelRef, cut, viewCube, onPoint, onUnpickable });
 
   const hovered = bin?.parts.find(({ key }) => key === hoveredKey);
   const selectedParts = useMemo(() => named(bin, selectedKey), [bin, selectedKey]);

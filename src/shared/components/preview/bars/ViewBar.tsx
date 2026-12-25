@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useCallback, useImperativeHandle, useRef, useState } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { SHORTCUTS } from '@/core/constants';
 import { useTranslation } from '@/i18n';
 import {
@@ -23,6 +23,10 @@ import { BAR_ROOM, useBarFit } from './useLabelsFit';
 import type { ViewsControl } from './ViewsMenu';
 import { ViewsMenu } from './ViewsMenu';
 
+export interface FeatureListHandle {
+  readonly open: () => void;
+}
+
 interface ViewBarProps {
   readonly views: ViewsControl;
   readonly cut: { readonly on: boolean; readonly panelOpen: boolean; readonly onPress: () => void };
@@ -32,6 +36,7 @@ interface ViewBarProps {
   readonly features?: {
     readonly label: string;
     readonly list: (close: () => void) => ReactNode;
+    readonly handle?: RefObject<FeatureListHandle | null>;
   };
   /** Absent while the view is the one that the page opens with. */
   readonly onReset?: () => void;
@@ -57,6 +62,7 @@ export function ViewBar({
   const listButton = useRef<HTMLButtonElement>(null);
   const closeList = useCallback(() => setListOpen(false), []);
   if (listOpen && !features) setListOpen(false);
+  useImperativeHandle(features?.handle, () => ({ open: () => setListOpen(true) }), []);
   // A phone has no tooltips, so there these two go to a row of their own before the labels go.
   const canMove = isMobile ? [onReset, features].filter(Boolean).length : 0;
   const steps = canMove + 1;

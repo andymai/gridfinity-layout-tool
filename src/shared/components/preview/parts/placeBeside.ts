@@ -18,6 +18,27 @@ const EDGE_PX = 8;
 /** The view's own toolbar has this much at the top, unless it is taller. */
 const TOP_PX = 48;
 
+/** In px from the top of the view to where a control can begin, under the bar there. */
+export function topOf(view: HTMLElement): number | undefined {
+  const bar = view.querySelector('[data-at-top]')?.getBoundingClientRect();
+  return bar?.height ? bar.bottom - view.getBoundingClientRect().top + EDGE_PX : undefined;
+}
+
+/** Over a point of the view, or under it where the bar at the top is in the way. */
+export function placeAtPoint(
+  { x, y }: { readonly x: number; readonly y: number },
+  own: Size,
+  view: Size,
+  topPx = TOP_PX
+): { readonly x: number; readonly y: number } {
+  const over = y - GAP_PX - own.height;
+  const lowest = view.height - own.height - EDGE_PX;
+  return {
+    x: Math.max(EDGE_PX, Math.min(x - own.width / 2, view.width - own.width - EDGE_PX)),
+    y: over >= topPx ? over : Math.min(Math.max(y + GAP_PX, topPx), lowest),
+  };
+}
+
 interface Taken {
   readonly atBottom?: readonly ScreenRect[];
   readonly atRight?: readonly ScreenRect[];

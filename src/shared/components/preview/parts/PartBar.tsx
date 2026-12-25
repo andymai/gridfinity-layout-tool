@@ -7,13 +7,7 @@ import { AskAiIcon } from '../bars/AskAiIcon';
 import { viewCubeRoom } from '../ViewCube/viewCubePlace';
 import { openMenuBoxes, useOpenMenus } from './openMenus';
 import type { ScreenRect } from './placeBeside';
-import { placeBeside } from './placeBeside';
-
-/** In px from the top of the view to where the toolbar can begin, under the bar there. */
-function topOf(view: HTMLElement): number | undefined {
-  const bar = view.querySelector('[data-at-top]')?.getBoundingClientRect();
-  return bar?.height ? bar.bottom - view.getBoundingClientRect().top + 8 : undefined;
-}
+import { placeBeside, topOf } from './placeBeside';
 
 /** What stands at an edge of the view carries the attribute, and the toolbar stays clear of it. */
 function standingAt(edge: 'bottom' | 'right', view: HTMLElement): readonly ScreenRect[] {

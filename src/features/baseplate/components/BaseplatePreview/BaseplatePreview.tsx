@@ -34,6 +34,7 @@ import type { SplitViewMode } from '../../store/baseplatePageStore';
 import type { BaseplatePiece } from '../../types/tiling';
 import { SplitBaseplateMeshes } from './SplitBaseplateMeshes';
 import { StackedBaseplateMeshes } from './StackedBaseplateMeshes';
+import { StackClicks } from './StackClicks';
 import { StackSeparationSlider } from './StackSeparationSlider';
 import { PlateBuildStatus } from './PlateBuildStatus';
 import { PlatePartBar } from './PlatePartBar';
@@ -76,6 +77,9 @@ import { useCut } from '@/shared/components/preview/cutView/useCut';
 import { PreviewBottom } from '@/shared/components/preview/bars/PreviewBottom';
 import type { NameTagHandle } from '@/shared/components/preview/parts/NameTag';
 import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
+import type { PickHintHandle } from '@/shared/components/preview/parts/PickHint';
+import { PickHint } from '@/shared/components/preview/parts/PickHint';
+import type { FeatureListHandle } from '@/shared/components/preview/bars/ViewBar';
 import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
 import { FitViewButton, useRoomForViewCube, ViewCube } from '@/shared/components/preview/ViewCube';
 import { createMeasureStore } from '@/shared/components/preview/measure/measureStore';
@@ -435,10 +439,14 @@ function BaseplatePreviewView({
 
   const nameTagRef = useRef<NameTagHandle>(null);
   const moveNameTag = useCallback((x: number, y: number) => nameTagRef.current?.moveTo(x, y), []);
+  const pickHintRef = useRef<PickHintHandle>(null);
+  const showPickHint = useCallback((x: number, y: number) => pickHintRef.current?.show(x, y), []);
+  const listRef = useRef<FeatureListHandle>(null);
   const partBarRef = useRef<PartBarHandle>(null);
   const placePartBar = useCallback((at: ScreenRect) => partBarRef.current?.moveTo(at), []);
   const previewing = useBaseplatePageStore(isPreviewShowing);
-  const pickingParts = barsShown && hasAnyMesh && !stackEnabled && !measuring && !previewing;
+  const clicksFree = barsShown && hasAnyMesh && !measuring && !previewing;
+  const pickingParts = clicksFree && !stackEnabled;
   const parts = usePlateParts(plateParams);
   const selectedKey = useBaseplatePageStore(selectedPart);
   const barPart = pickingParts ? parts.find(({ key }) => key === selectedKey) : undefined;
@@ -652,6 +660,15 @@ function BaseplatePreviewView({
                   />
                 )}
 
+                {clicksFree && stackEnabled && (
+                  <StackClicks
+                    modelRef={modelRef}
+                    cut={cut?.plane ?? null}
+                    viewCube={showViewCube}
+                    onStack={showPickHint}
+                  />
+                )}
+
                 {showViewCube && <ViewCube onView={turnToCubeView} />}
 
                 <OrbitControls
@@ -695,6 +712,7 @@ function BaseplatePreviewView({
                             measuring,
                             onEndTool: endMeasure,
                           },
+                          listHandle: listRef,
                         })}
                   />
                   <PreviewBottom
@@ -733,6 +751,16 @@ function BaseplatePreviewView({
                     }
                   />
                   {pickingParts && <PlatePartNameTag handle={nameTagRef} params={plateParams} />}
+                  {clicksFree && stackEnabled && (
+                    <PickHint
+                      handle={pickHintRef}
+                      text={t('baseplate.stackHint')}
+                      list={{
+                        label: t('baseplate.features'),
+                        onOpen: () => listRef.current?.open(),
+                      }}
+                    />
+                  )}
                   {barPart && (
                     <PlatePartBar
                       handle={partBarRef}
