@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.602.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.601.0...gridfinity-layout-tool-v4.602.0) (2026-12-25)
+
+
+### Features
+
+* **bin-designer:** throw a snowball from the settled snow ([#6539](https://github.com/andymai/gridfinity-layout-tool/issues/6539)) ([ed8fb6e](https://github.com/andymai/gridfinity-layout-tool/commit/ed8fb6e67a4406b6ab5b5496f3a3835d166818a9))
+
 ## [4.601.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.600.1...gridfinity-layout-tool-v4.601.0) (2026-12-25)
 
 
