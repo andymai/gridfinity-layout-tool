@@ -96,6 +96,34 @@ describe('Snowballs', () => {
     expect(make).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ['a small model', 0.2, 1],
+    ['a large one', 0.8, 4],
+  ])('breaks on a divider one cell thick in %s', (_, cell, scale) => {
+    const thin = 25;
+    const heights = {
+      ...heightsOf(),
+      grid: { cell, nx: NX, ny: NX, ox: 0, oy: 0 },
+      top: cells((x) => (x === thin ? 60 * scale : 6)),
+      depth: cells(() => 0),
+    };
+    const cover = new SnowCover();
+    cover.lay([heights]);
+    const value = new Color();
+    const tones = { uLit: { value }, uMid: { value }, uDeep: { value } };
+    const paints = { tones, pixels: { value: 400 }, flake: { value }, order: 1 };
+    // Each start puts the steps at other places in the cells.
+    for (let shift = 0; shift < 1; shift += 0.1) {
+      balls = new Snowballs(cover, paints);
+      [ball] = balls.group.children;
+      balls.pickUp({ at: new Vector3((10 + shift) * cell, 10 * cell, 40), distance: 1, scale });
+      balls.letGo(new Vector3(9000, 0, 0));
+      balls.advance(0.1);
+      expect(ball.visible).toBe(false);
+      expect(ball.position.x).toBeCloseTo(thin * cell, 0);
+    }
+  });
+
   it('is gone once the snow is', () => {
     pickUp();
     balls.lieOn(null);

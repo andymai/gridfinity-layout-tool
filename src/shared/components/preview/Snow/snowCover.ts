@@ -50,6 +50,8 @@ export interface Scoop {
 const HIDES_MM = 0.4;
 /** It takes this much to make a ball. */
 const SCOOP_MM = 0.8;
+/** The most that a snowball adds where it lands, as a part of the depth there. */
+export const HIGHEST_MOUND = 0.35;
 const MOST_STEPS = 4000;
 const DOWN = new Vector3(0, 0, -1);
 
@@ -106,7 +108,7 @@ export class SnowCover {
       let lowest = Infinity;
       snow.depth.forEach((depth, k) => {
         if (depth === 0) return;
-        highest = Math.max(highest, snow.top[k] + depth);
+        highest = Math.max(highest, snow.top[k] + depth * (1 + HIGHEST_MOUND));
         lowest = Math.min(lowest, snow.top[k]);
       });
       return { snow, highest, lowest };
@@ -132,6 +134,10 @@ export class SnowCover {
     if (deep < SCOOP_MM) return null;
     const at = new Vector3(xOf(snow.grid, k), yOf(snow.grid, k), snow.top[k] + deep);
     return { at, distance, scale: snow.grid.cell / DRIFT_CELL_MM };
+  }
+
+  get finestCell(): number {
+    return Math.min(...this.sheets.map(({ snow }) => snow.grid.cell));
   }
 
   /** The top of the snow, of the model or of the ground there. */

@@ -84,6 +84,12 @@ describe('SnowCover', () => {
     expect(cover.scoop(DOWN)).toBeNull();
   });
 
+  it('meets a mound where the ray meets it, not under it', () => {
+    cover.lay([{ ...FLOOR, lack: cells(() => -0.35) }]);
+    expect(cover.scoop(DOWN)?.at.z).toBeCloseTo(11.4);
+    expect(cover.scoop(DOWN)?.distance).toBeLessThan(39.2);
+  });
+
   it('knows the top of the snow, of a wall and of the ground', () => {
     expect(cover.surfaceAt(5, 10)).toBe(10);
     expect(cover.surfaceAt(0, 10)).toBe(20);

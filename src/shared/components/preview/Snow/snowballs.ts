@@ -20,8 +20,6 @@ const HOLE_MM = 9;
 const HOLE = 0.8;
 const MOUND_MM = 8;
 const MOUND = 0.3;
-/** A long step would take a fast ball through a thin wall. */
-const LONGEST_STEP_MM = 0.5;
 /** Further below the top of something than this, it hit the side. */
 const SIDE_MM = 4;
 const PUFF_SECONDS = 0.8;
@@ -159,8 +157,11 @@ export class Snowballs {
     this.ball.rotation.x += TURNS_RAD_PER_S * seconds;
     this.ball.rotation.y += TURNS_RAD_PER_S * 0.6 * seconds;
     const fall = FALL_MM_PER_S2 * this.scale * seconds;
-    const longest = LONGEST_STEP_MM * this.scale;
-    const steps = Math.max(1, Math.ceil(((speed.length() + fall) * seconds) / longest));
+    // A longer step would take a fast ball through a thin wall.
+    const steps = Math.max(
+      1,
+      Math.ceil(((speed.length() + fall) * seconds) / this.cover.finestCell)
+    );
     for (let i = 0; i < steps; i++) {
       speed.z -= fall / steps;
       position.addScaledVector(speed, seconds / steps);

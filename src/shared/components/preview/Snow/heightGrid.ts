@@ -32,7 +32,6 @@ export const cellAt = ({ cell, nx, ny, ox, oy }: Grid, x: number, y: number): nu
   return i < 0 || j < 0 || i >= nx || j >= ny ? -1 : j * nx + i;
 };
 
-/** The steps from a cell to the four beside it. */
 export const besides = (nx: number): readonly number[] => [1, -1, nx, -nx];
 
 export const xOf = ({ cell, nx, ox }: Grid, k: number): number => ox + (k % nx) * cell;

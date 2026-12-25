@@ -2,12 +2,11 @@ import type { BufferGeometry } from 'three';
 import { BufferAttribute, DynamicDrawUsage, MathUtils } from 'three';
 import { approach } from './layerMarks';
 import { besides, cellAt } from './heightGrid';
+import { HIGHEST_MOUND } from './snowCover';
 import type { SnowHeights } from './snowCover';
 
 /** New snow fills a hole that goes down to the floor in this time. */
 const FILL_SECONDS = 20;
-/** The most that lands on top of the snow, as a part of its depth. */
-const HIGHEST_MOUND = 0.35;
 const SAME_SURFACE_MM = 1.2;
 
 /** Holes and mounds in one sheet of snow. New snow evens them out again. */

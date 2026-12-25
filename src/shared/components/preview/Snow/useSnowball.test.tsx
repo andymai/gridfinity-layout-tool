@@ -85,6 +85,16 @@ describe('useSnowball', () => {
     expect(canvas.style.cursor).toBe('');
   });
 
+  it('throws on a flick that is over after one move', () => {
+    render(<Probe />);
+    send('pointerdown', 400, 300);
+    vi.advanceTimersByTime(16);
+    send('pointermove', 450, 300);
+    send('pointerup', 450, 300);
+    const [speed] = balls.letGo.mock.calls[0] as [Vector3];
+    expect(speed.x).toBeGreaterThan(50);
+  });
+
   it('drops the ball where the pointer stood still', () => {
     render(<Probe />);
     send('pointerdown', 400, 300);

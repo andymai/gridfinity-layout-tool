@@ -76,7 +76,15 @@ export function useSnowball({ balls, cover, modelRef, enabled, viewCube }: Snowb
       const facing = camera.getWorldDirection(new Vector3());
       const plane = new Plane().setFromNormalAndCoplanarPoint(facing, scoop.at);
       const { pointerId: id, clientX: x, clientY: y } = e;
-      hold = { id, x, y, scoop, plane, isHeld: false, trail: [] };
+      hold = {
+        id,
+        x,
+        y,
+        scoop,
+        plane,
+        isHeld: false,
+        trail: [{ at: performance.now(), place: scoop.at }],
+      };
       orbit.enabled = false;
     };
 
