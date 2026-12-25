@@ -18,13 +18,14 @@
  *   - Linear interpolation between 2mm and 5mm.
  */
 
-import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useShallow } from 'zustand/react/shallow';
+import { liftOf } from '@/shared/components/preview/modelLook';
+import { useModelEdges } from '@/shared/components/preview/useModelEdges';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { getZoneColor } from '@/features/bin-designer/types/featureColors';
 import { buildLidColorGroups } from '@/features/bin-designer/utils/lidColorGroups';
@@ -75,10 +76,11 @@ interface LidPartMeshProps {
   readonly part: LidPreviewPart;
   readonly matProps: THREE.MeshStandardMaterialParameters;
   readonly wireframe: boolean;
+  readonly edges: ReturnType<typeof useModelEdges>;
   readonly edgeOpacity: number;
 }
 
-function LidPartMesh({ part, matProps, wireframe, edgeOpacity }: LidPartMeshProps) {
+function LidPartMesh({ part, matProps, wireframe, edges, edgeOpacity }: LidPartMeshProps) {
   const { geometry, edgesGeometry, hasPrecomputedNormals } = useMeshGeometry({
     vertices: part.positions,
     normals: part.normals,
@@ -96,11 +98,16 @@ function LidPartMesh({ part, matProps, wireframe, edgeOpacity }: LidPartMeshProp
       {edgesGeometry && (
         <lineSegments
           visible={!wireframe}
-          userData={IN_PICTURES}
+          userData={edges.userData}
           geometry={edgesGeometry}
           renderOrder={1}
         >
-          <lineBasicMaterial color="#000000" depthTest={true} transparent opacity={edgeOpacity} />
+          <lineBasicMaterial
+            color={edges.color}
+            depthTest={true}
+            transparent
+            opacity={edgeOpacity}
+          />
         </lineSegments>
       )}
     </group>
@@ -183,10 +190,12 @@ export function LidMesh({
   // must match instead of falling back to the body material (GH).
   const lidColor = featureColors.enabled ? getZoneColor(featureColors, 'lid') : color;
 
+  const edges = useModelEdges(lidColor, xray);
   const baseOpacity = opacityForOffset(lidOffsetMm);
   const matProps = useMemo(
     () => ({
       color: lidColor,
+      emissive: liftOf(lidColor),
       roughness: 0.45,
       metalness: 0,
       wireframe,
@@ -212,7 +221,7 @@ export function LidMesh({
   const lidMaterials = useMemo(() => {
     if (!lidColorData) return null;
     return lidColorData.colors.map(
-      (c) => new THREE.MeshStandardMaterial({ ...matProps, color: c })
+      (c) => new THREE.MeshStandardMaterial({ ...matProps, color: c, emissive: liftOf(c) })
     );
   }, [lidColorData, matProps]);
 
@@ -239,6 +248,7 @@ export function LidMesh({
         part={part}
         matProps={matProps}
         wireframe={wireframe}
+        edges={edges}
         edgeOpacity={edgeOpacity}
       />
     ));
@@ -259,11 +269,16 @@ export function LidMesh({
         {edgesGeometry && (
           <lineSegments
             visible={!wireframe}
-            userData={IN_PICTURES}
+            userData={edges.userData}
             geometry={edgesGeometry}
             renderOrder={1}
           >
-            <lineBasicMaterial color="#000000" depthTest={true} transparent opacity={edgeOpacity} />
+            <lineBasicMaterial
+              color={edges.color}
+              depthTest={true}
+              transparent
+              opacity={edgeOpacity}
+            />
           </lineSegments>
         )}
       </>

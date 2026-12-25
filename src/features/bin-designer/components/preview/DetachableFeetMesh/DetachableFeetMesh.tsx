@@ -8,13 +8,14 @@
  * seat plane: that is how a preview and an export come to disagree.
  */
 
-import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { getZoneColor } from '@/features/bin-designer/types/featureColors';
+import { liftOf } from '@/shared/components/preview/modelLook';
+import { useModelEdges } from '@/shared/components/preview/useModelEdges';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 import { loosePart } from '../loosePart';
@@ -62,9 +63,11 @@ export function DetachableFeetMesh({
     edgeVertices: feetMesh?.edgeVertices ?? null,
   });
 
+  const edges = useModelEdges(feetColor, xray);
   const matProps = useMemo(
     () => ({
       color: feetColor,
+      emissive: liftOf(feetColor),
       roughness: 0.45,
       metalness: 0,
       wireframe,
@@ -91,11 +94,11 @@ export function DetachableFeetMesh({
       {edgesGeometry && (
         <lineSegments
           visible={!wireframe}
-          userData={IN_PICTURES}
+          userData={edges.userData}
           geometry={edgesGeometry}
           renderOrder={1}
         >
-          <lineBasicMaterial color="#000000" depthTest={true} transparent opacity={0.5} />
+          <lineBasicMaterial color={edges.color} depthTest={true} transparent opacity={0.5} />
         </lineSegments>
       )}
     </group>

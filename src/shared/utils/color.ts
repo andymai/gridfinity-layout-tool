@@ -63,7 +63,7 @@ export function getBinTextColors(hexColor: string): BinTextColors {
 }
 
 /** Per-channel sRGB (0..1) to linear, for WCAG relative luminance. */
-function linearize(channel: number): number {
+export function linearize(channel: number): number {
   return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
 }
 
@@ -79,13 +79,18 @@ export function luminanceContrast(l1: number, l2: number): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** The sRGB channels, in [0, 1], of a `#rgb` / `#rrggbb` colour. */
+export function hexChannels(hexColor: string): [number, number, number] {
+  let hex = hexColor.replace('#', '');
+  if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+  const channel = (i: number): number => parseInt(hex.substring(i, i + 2), 16) / 255;
+  return [channel(0), channel(2), channel(4)];
+}
+
 /** WCAG contrast ratio between two `#rgb` / `#rrggbb` colours. */
 export function hexContrast(a: string, b: string): number {
-  const lum = (hexColor: string): number => {
-    let hex = hexColor.replace('#', '');
-    if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
-    const channel = (i: number): number => parseInt(hex.substring(i, i + 2), 16) / 255;
-    return relativeLuminance(channel(0), channel(2), channel(4));
-  };
-  return luminanceContrast(lum(a), lum(b));
+  return luminanceContrast(
+    relativeLuminance(...hexChannels(a)),
+    relativeLuminance(...hexChannels(b))
+  );
 }
