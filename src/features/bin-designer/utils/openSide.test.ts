@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { WallConfig } from '@/features/bin-designer/types';
-import { isOpenSide, openWallSides } from './openSide';
+import { isOpenSide, openWallSides } from '@/features/bin-designer/utils/openSide';
 
 const walls: WallConfig = {
   ...DEFAULT_BIN_PARAMS.walls,
