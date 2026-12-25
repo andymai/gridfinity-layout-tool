@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ParameterPanel } from './ParameterPanel';
 import { saveViewMode } from './binViewModeStorage';
+import { saveLastCategory } from '@/features/bin-designer/components/BinPanelShell/railPrefsStorage';
+import { BinFeatureList } from '@/features/bin-designer/components/PreviewCanvas/BinFeatureList';
 import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
 import { partControl } from '@/features/bin-designer/utils/partActions';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
@@ -56,6 +58,20 @@ describe('ParameterPanel', () => {
       fireEvent.click(button('One section open'));
       expect(open()).toEqual(['Shape']);
     });
+
+    it('goes to the page of the open section, not to the page of an earlier visit', () => {
+      saveViewMode('one');
+      saveLastCategory('base');
+      render(<ParameterPanel />);
+      fireEvent.click(button('Interior'));
+      fireEvent.click(button('Compact sections'));
+      expect(screen.getByRole('tab', { name: 'Interior' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+      fireEvent.click(button('One section open'));
+      expect(open()).toEqual(['Interior']);
+    });
   });
 
   describe('the settings of a part of the model', () => {
@@ -71,6 +87,16 @@ describe('ParameterPanel', () => {
     };
     const parts = new Map(binParts(params).map((part) => [part.kind, part]));
     const view = { wallCutoutsLinked: true, listsCutouts: false };
+    const settingsAt = (control: string) =>
+      [
+        ...(document
+          .querySelector(helpTargetSelector(control))
+          ?.querySelectorAll('input, button') ?? []),
+      ].filter(
+        (setting) =>
+          !setting.closest('[aria-hidden="true"], [inert]') &&
+          !setting.matches('[role="switch"], [aria-expanded], [aria-haspopup]')
+      );
 
     it.each([...parts])(
       'show after a click on the %s, and are more than a switch',
@@ -81,17 +107,22 @@ describe('ParameterPanel', () => {
         render(<ParameterPanel />);
         const { controlId, target } = partControl(part, view);
         jumpToDesignerControl(controlId, target, { focus: false, opensFolds: false });
-        await waitFor(() => {
-          const place = document.querySelector(helpTargetSelector(target ?? controlId));
-          const shown = [...(place?.querySelectorAll('input, button') ?? [])].filter(
-            (control) =>
-              !control.closest('[aria-hidden="true"], [inert]') &&
-              !control.matches('[role="switch"], [aria-expanded], [aria-haspopup]')
-          );
-          expect(shown.length).toBeGreaterThan(0);
-        });
+        await waitFor(() => expect(settingsAt(target ?? controlId)).not.toHaveLength(0));
       }
     );
+
+    it('show for an added scoop, also with the model above the panel as on a phone', async () => {
+      Element.prototype.scrollIntoView = vi.fn();
+      saveViewMode('one');
+      render(
+        <>
+          <BinFeatureList onEndTool={vi.fn()} onLeave={null} />
+          <ParameterPanel />
+        </>
+      );
+      fireEvent.click(screen.getByRole('button', { name: /^(Add )?Finger scoop/ }));
+      await waitFor(() => expect(settingsAt('bd-scoop')).not.toHaveLength(0));
+    });
   });
 
   it('drops the community card icon in a narrow panel so the hint keeps one line', () => {
