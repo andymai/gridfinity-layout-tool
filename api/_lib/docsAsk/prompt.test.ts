@@ -603,6 +603,19 @@ describe('contextMessage on the app door', () => {
     expect(rules('layout', [])).not.toContain('propose_changes');
   });
 
+  it('gives one rule for the text before a call, with /check as its exception', () => {
+    const context = contextMessage(corpus, 'app/layout', 'en', 'app', {
+      name: 'check',
+      mode: 'layout',
+      findings: [{ code: 'binsOverlap', severity: 'problem', count: 1 }],
+    });
+    expect(context).toContain(
+      'Write nothing before a tool call, except before the fix of a /check'
+    );
+    expect(context).toContain('Write the explanation first, in the same message as that call');
+    expect(context).not.toContain('Write nothing before a tool call:');
+  });
+
   it('points pocket findings of /check to the fixes of the pocket tool', () => {
     const checked = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', {
       name: 'check',

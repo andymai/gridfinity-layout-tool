@@ -775,6 +775,20 @@ describe('AskAiPanel', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
+    it('sends a question with a photo again, also when the checks find nothing now', async () => {
+      const check = vi
+        .fn<() => Promise<CheckFinding[]>>()
+        .mockResolvedValueOnce([stale])
+        .mockResolvedValueOnce([]);
+      useAskAiPrefs.setState({ photosAllowed: true });
+      useAskAiPhoto.setState({ photo: { data: '/9j/AAAA', width: 64, height: 48 } });
+      await checked(check);
+      reply();
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      expect(bodyOf(1)).toMatchObject({ command: { findings: [] }, photo: {} });
+    });
+
     it('asks nothing and says so when the checks cannot run now', async () => {
       const check = vi
         .fn<() => Promise<CheckFinding[]>>()

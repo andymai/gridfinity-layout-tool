@@ -19,6 +19,7 @@ import {
   newConversation,
 } from './history';
 import type { StoredTurn } from './history';
+import { restoredExchanges } from './exchange';
 
 const KEY = 'gridfinity-docs:ask-ai';
 
@@ -241,6 +242,39 @@ describe('the conversation store', () => {
         { question: 'B?', page: '/layouts/layers', text: 'Yes. Two.' },
       ],
     });
+  });
+
+  it('keeps the explanation of a /check fix with its condensed answer, also through a reload', () => {
+    const check = { name: 'check' as const, mode: 'layout' as const, findings: [] };
+    const fix = {
+      ...turn('/check'),
+      command: check,
+      messages: [
+        [
+          { type: 'text', text: 'Two bins overlap.' },
+          { type: 'tool_use', id: 'toolu_c', name: 'propose_changes', input: {} },
+        ],
+        [{ type: 'text', text: 'Moved it.' }],
+      ],
+    };
+    const chat = restarted({ sessionId: 'id', turns: [fix, turn('B?')] });
+    expect(chat.earlier).toMatchObject([
+      { text: 'Moved it.', lead: 'Two bins overlap.' },
+      { question: 'B?' },
+    ]);
+    expect(chat.earlier?.[1]).not.toHaveProperty('lead');
+    const storage = memory();
+    saveConversation(storage, KEY, chat);
+    const loaded = loadConversation(storage, KEY, () => 'new');
+    expect(restoredExchanges(loaded, () => 1).earlier).toMatchObject([
+      { lead: 'Two bins overlap.' },
+      {},
+    ]);
+    saveConversation(storage, KEY, {
+      ...chat,
+      earlier: [{ question: '/check', text: 'A.', lead: 7 } as never],
+    });
+    expect(loadConversation(storage, KEY, () => 'new').earlier).toEqual([]);
   });
 
   it('marks condensed answers that came after shared data, so they keep linking only to this site', () => {

@@ -1760,6 +1760,21 @@ describe('the app door', () => {
       expect(state.exchanges).toMatchObject([settled]);
     });
 
+    it('keeps an explanation that the model wrote after the call in the same message', async () => {
+      card();
+      const change = { type: 'tool_use', id: 'toolu_c', name: 'propose_changes', input: {} };
+      const content = [change, { type: 'text', text: 'Two bins overlap.' }];
+      fetchMock.mockResolvedValueOnce(
+        sse([
+          ['message', { content }],
+          ['pending', { calls: [change], pending: { n: 1 } }],
+        ])
+      );
+      void session.ask('/check', 'app/layout', check);
+      await asking();
+      expect(state.exchanges[0]).toMatchObject({ lead: 'Two bins overlap.', text: '' });
+    });
+
     it('is the text of the first call, not of a call that the model sends again', async () => {
       card({ unavailable: true });
       fetchMock.mockResolvedValueOnce(fix());
