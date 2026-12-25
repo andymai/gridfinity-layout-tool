@@ -3856,6 +3856,7 @@
   "binDesigner.wallCutouts.interiorPathHint": "თითოეული ღიობი პირდაპირ გადის გზაზე მდგარ გამყოფებში.",
   "binDesigner.wallCutouts.linked": "დაკავშირებული",
   "binDesigner.wallCutouts.independent": "დამოუკიდებელი",
+  "binDesigner.wallCutouts.openSide": "ღია მხარე",
   "binDesigner.wallCutouts.summary": "{sides}: {span} × {height}",
   "binDesigner.wallCutouts.shape.uShape": "U-ფორმა",
   "binDesigner.wallCutouts.shape.scoop": "ჩაღრმავება",

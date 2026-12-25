@@ -2806,6 +2806,7 @@
   "binDesigner.wallCutouts.spanUnitAria": "Jednotka rozpětí",
   "binDesigner.wallCutouts.heightUnitAria": "Výšková jednotka",
   "binDesigner.wallCutouts.independent": "Nezávisle",
+  "binDesigner.wallCutouts.openSide": "Otevřená strana",
   "binDesigner.wallCutouts.interior": "Vnitřní stěny",
   "binDesigner.wallCutouts.interiorPathHint": "Každý otvor prochází rovně přepážkami, které mu stojí v cestě.",
   "binDesigner.wallCutouts.left": "Levá",
