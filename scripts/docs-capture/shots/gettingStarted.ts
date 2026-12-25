@@ -218,9 +218,7 @@ const baseplateSplit: Shot = {
         if (scroller) scroller.scrollTop = scroller.scrollHeight;
       });
     await s.ui.warm(20);
-    // Down to the map's hint: the panel's footer below it is not part of the step.
-    const hint = await s.box(s.page.getByText(label('baseplate.splitEditHint')).first());
-    await s.still({ ...WORKSPACE, height: hint.y + hint.height + 16 - WORKSPACE.y });
+    await s.still(WORKSPACE);
   },
 };
 
