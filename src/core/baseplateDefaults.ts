@@ -147,6 +147,9 @@ export const MOUNT_MAGNETS_PER_PIECE_DEFAULT = 4;
 export const MOUNT_MAGNETS_PER_PIECE_MIN = 1;
 export const MOUNT_MAGNETS_PER_PIECE_MAX = 64;
 
+/** The most clearance a magnet hole takes, on every surface that has one. */
+export const MAGNET_CLEARANCE_MAX_MM = 1;
+
 /** Default baseplate parameters: no magnets, no padding */
 export const DEFAULT_BASEPLATE_PARAMS: StoredBaseplateParams = {
   magnetHoles: false,
@@ -194,6 +197,9 @@ export function migrateBaseplateParams(stored: unknown): StoredBaseplateParams {
   return {
     magnetHoles: typeof obj.magnetHoles === 'boolean' ? obj.magnetHoles : false,
     magnetDiameter: mm(clampNumber(obj.magnetDiameter, 0.5, 20, 6.5)),
+    ...(obj.magnetClearance !== undefined
+      ? { magnetClearance: mm(clampNumber(obj.magnetClearance, 0, MAGNET_CLEARANCE_MAX_MM, 0)) }
+      : {}),
     magnetDepth: mm(clampNumber(obj.magnetDepth, 0.5, 10, 2)),
     ...(obj.magnetCrushRibs === true ? { magnetCrushRibs: true } : {}),
     ...(obj.magnetChamfer === true ? { magnetChamfer: true } : {}),
@@ -395,6 +401,9 @@ function migrateMountMagnets(value: unknown): MountMagnetParams | undefined {
         MOUNT_MAGNET_DEFAULT_DIAMETER_MM
       )
     ),
+    ...(o.clearance !== undefined
+      ? { clearance: mm(clampNumber(o.clearance, 0, MAGNET_CLEARANCE_MAX_MM, 0)) }
+      : {}),
     depth: mm(
       clampNumber(
         o.depth,

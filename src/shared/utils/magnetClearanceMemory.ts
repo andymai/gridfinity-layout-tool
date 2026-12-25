@@ -1,15 +1,11 @@
 /** The clearance a person last set on a magnet hole. A new design starts from it. */
 
+import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 import { isErr } from '@/core/result';
 import { loadFromLocalStorage, saveToLocalStorage } from '@/core/storage/backends/localStorage';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { MAGNET_CLEARANCE_STORAGE_KEY } from '@/core/storage/storageKeys';
-import {
-  joinMagnetFit,
-  MAGNET_CLEARANCE_MAX_MM,
-  splitMagnetHole,
-  withClearance,
-} from './magnetFit';
+import { joinMagnetFit, splitMagnetHole, withClearance } from './magnetFit';
 import type { HoleLimits, MagnetHole } from './magnetFit';
 
 export function saveMagnetClearance(clearance: number): void {

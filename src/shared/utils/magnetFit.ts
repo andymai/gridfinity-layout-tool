@@ -3,11 +3,11 @@
  * numbers: the magnet, and the clearance added to its diameter.
  */
 
+import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 import { MAGNET_CRUSH_RIB_DEPTH_MM } from '@/shared/generation/magnetHoleStyle';
 import { snapMagnetDiameter } from './magnetDiameter';
 import { clamp } from './math';
 
-export const MAGNET_CLEARANCE_MAX_MM = 1;
 export const MAGNET_CLEARANCE_DEFAULT_MM = 0.5;
 /** Below this, crush ribs take more of the hole than a pressed magnet can crush. */
 export const RIBBED_CLEARANCE_MIN_MM = 0.3;

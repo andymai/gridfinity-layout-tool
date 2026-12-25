@@ -29,8 +29,6 @@ import {
   SCREW_EDGE_INSET_CELLS_MAX,
   MOUNT_MAGNET_DEFAULT_DIAMETER_MM,
   MOUNT_MAGNET_DEFAULT_DEPTH_MM,
-  MOUNT_MAGNET_MIN_DIAMETER_MM,
-  MOUNT_MAGNET_MAX_DIAMETER_MM,
   MOUNT_MAGNET_MIN_DEPTH_MM,
   MOUNT_MAGNET_MAX_DEPTH_MM,
   MOUNT_MAGNETS_PER_PIECE_DEFAULT,
@@ -48,6 +46,7 @@ import { PanelSection } from '@/shared/components/PanelSection';
 import { SettingsRow } from '@/shared/components/SettingsRow';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { LabelInfo } from '@/shared/components/InfoDot';
+import { MagnetFitFields } from '@/shared/components/MagnetFitFields';
 import { SegmentedControl, SliderInput } from '@/design-system';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { FeatureTip } from '../FeatureTip';
@@ -66,6 +65,12 @@ import {
   seatedStyleHasNoRoom as seatedStyleLacksRoom,
   snapClipTooThin as snapClipTooThinFor,
 } from '../../utils/plateWarnings';
+import {
+  MOUNT_MAGNET_HOLE_LIMITS,
+  mountMagnetPatch,
+  PLATE_MAGNET_HOLE_LIMITS,
+  plateMagnetPatch,
+} from '../../utils/newPlateParams';
 import { mountMagnetsWith, screwHolesWith } from '../../utils/plateSwitches';
 import { usePlateScrewPadMm } from '../../hooks/usePlateScrewPadMm';
 import type {
@@ -82,7 +87,7 @@ import {
 } from '@/shared/constants/connectors';
 import { mm } from '@/core/types';
 import { magnetChamferBlocker } from '@/shared/generation/magnetHoleStyle';
-import { MAGNET_DIAMETER_STEP_MM, snapMagnetDiameter } from '@/shared/utils/magnetDiameter';
+import { splitMagnetHole } from '@/shared/utils/magnetFit';
 import { PLATE_CONTROL } from './plateControls';
 import {
   finishBaseplateParamsDrag,
@@ -163,8 +168,13 @@ export function BaseSection() {
     lowProfileBase,
     screwPadMm
   );
+  const magnetSummary = t('common.magnetFit.summary', {
+    diameter: splitMagnetHole(baseplateParams.magnetDiameter, baseplateParams.magnetClearance)
+      .magnet,
+    depth: baseplateParams.magnetDepth,
+  });
   const mountMagnetSummary = t('baseplate.mountMagnets.summary', {
-    diameter: mountMagnetDiameter,
+    diameter: splitMagnetHole(mountMagnetDiameter, mountMagnets?.clearance).magnet,
     depth: mountMagnetDepth,
     count: mountMagnetsPerPiece,
   });
@@ -211,7 +221,7 @@ export function BaseSection() {
 
   const summaryParts: string[] = [];
   if (!stackEnabled && baseplateParams.magnetHoles) {
-    summaryParts.push(`ø${baseplateParams.magnetDiameter}mm × ${baseplateParams.magnetDepth}mm`);
+    summaryParts.push(magnetSummary);
   }
   if (!stackEnabled && screwHolesOn) {
     summaryParts.push(screwSummary);
@@ -365,18 +375,16 @@ export function BaseSection() {
                 badge={<FeatureTip tip="magnetHoles" feature={t('baseplate.magnetHoles')} />}
                 checked={baseplateParams.magnetHoles}
                 onChange={() => updateParam('magnetHoles', !baseplateParams.magnetHoles)}
-                valueSummary={`ø${baseplateParams.magnetDiameter}mm × ${baseplateParams.magnetDepth}mm`}
+                valueSummary={magnetSummary}
               >
-                <SliderInput
+                <MagnetFitFields
                   label={t('baseplate.magnetDiameter')}
-                  value={baseplateParams.magnetDiameter}
-                  onChange={(v) => previewParam('magnetDiameter', mm(snapMagnetDiameter(v)))}
+                  hole={baseplateParams.magnetDiameter}
+                  clearance={baseplateParams.magnetClearance}
+                  limits={PLATE_MAGNET_HOLE_LIMITS}
+                  crushRibs={baseplateParams.magnetCrushRibs === true}
+                  onChange={(hole) => previewParams(plateMagnetPatch(hole))}
                   onCommit={finishBaseplateParamsDrag}
-                  min={1}
-                  max={20}
-                  step={MAGNET_DIAMETER_STEP_MM}
-                  unit="mm"
-                  info={t('common.magnetDiameterInfo')}
                 />
                 <SliderInput
                   label={t('baseplate.magnetDepth')}
@@ -609,20 +617,14 @@ export function BaseSection() {
                 onChange={() => updateMountMagnets({ enabled: !mountMagnetsOn })}
                 valueSummary={mountMagnetSummary}
               >
-                <SliderInput
+                <MagnetFitFields
                   label={t('baseplate.mountMagnets.diameter.label')}
-                  value={mountMagnetDiameter}
-                  onChange={(v) => previewMountMagnets({ diameter: mm(snapMagnetDiameter(v)) })}
+                  hole={mountMagnetDiameter}
+                  clearance={mountMagnets?.clearance}
+                  limits={MOUNT_MAGNET_HOLE_LIMITS}
+                  crushRibs={mountMagnets?.crushRibs === true}
+                  onChange={(hole) => previewMountMagnets(mountMagnetPatch(hole))}
                   onCommit={finishBaseplateParamsDrag}
-                  min={MOUNT_MAGNET_MIN_DIAMETER_MM}
-                  max={MOUNT_MAGNET_MAX_DIAMETER_MM}
-                  step={MAGNET_DIAMETER_STEP_MM}
-                  unit="mm"
-                  labelAddon={
-                    <LabelInfo label={t('baseplate.mountMagnets.diameter.label')}>
-                      {t('baseplate.mountMagnets.diameterDetail')}
-                    </LabelInfo>
-                  }
                 />
                 <SliderInput
                   label={t('baseplate.mountMagnets.depth.label')}

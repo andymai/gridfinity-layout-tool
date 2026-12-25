@@ -8,6 +8,8 @@ import type { BaseplatePiece, BaseplateTiling } from '../../types/tiling';
 import type { ScrewHeadStyle, StoredBaseplateParams } from '@/core/types';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { resetAllStores } from '@/test/testUtils';
+import { saveMagnetClearance } from '@/shared/utils/magnetClearanceMemory';
+import { updateBaseplateParam } from './panelState';
 
 /** Minimal exterior-front/back, join-shared-edge piece for a 2-col split row. */
 function makePiece(
@@ -409,7 +411,7 @@ describe('BaseSection', () => {
       });
       render(<BaseSection />);
       expect(
-        screen.getByText(/ø6\.5mm × 2mm · baseplate\.screwHoles\.summary/)
+        screen.getByText(/common\.magnetFit\.summary · baseplate\.screwHoles\.summary/)
       ).toBeInTheDocument();
     });
 
@@ -522,39 +524,22 @@ describe('BaseSection', () => {
       expect(useLayoutStore.getState().layout.baseplateParams?.mountMagnets?.crushRibs).toBe(true);
     });
 
-    it('keeps a typed underside magnet diameter of 6.45mm', () => {
-      useLayoutStore.getState().setBaseplateParams({
-        ...DEFAULT_BASEPLATE_PARAMS,
-        mountMagnets: { enabled: true, diameter: mm(6.5), depth: mm(2) },
-      });
-      render(<BaseSection />);
-      fireEvent.click(
-        screen.getByRole('button', {
-          name: 'baseplate.mountMagnets.diameter.label: 6.5 mm',
-          hidden: true,
-        })
-      );
-      const input = screen.getByRole('textbox', {
-        name: 'baseplate.mountMagnets.diameter.label',
-        hidden: true,
-      });
-      fireEvent.change(input, { target: { value: '6.45' } });
-      fireEvent.keyDown(input, { key: 'Enter' });
-      expect(useLayoutStore.getState().layout.baseplateParams?.mountMagnets?.diameter).toBe(6.45);
-    });
-
-    it('steps the underside magnet diameter slider by 0.05mm', () => {
+    it('stores the hole for an underside magnet and its clearance', () => {
       useLayoutStore.getState().setBaseplateParams({
         ...DEFAULT_BASEPLATE_PARAMS,
         mountMagnets: { enabled: true, diameter: mm(6), depth: mm(2) },
       });
       render(<BaseSection />);
-      const slider = screen.getByRole('slider', {
-        name: 'baseplate.mountMagnets.diameter.label',
-        hidden: true,
+      const slide = (name: string): boolean =>
+        fireEvent.keyDown(screen.getByRole('slider', { name, hidden: true }), {
+          key: 'ArrowRight',
+        });
+      slide('common.magnetFit.clearance');
+      slide('baseplate.mountMagnets.diameter.label');
+      expect(useLayoutStore.getState().layout.baseplateParams?.mountMagnets).toMatchObject({
+        diameter: 6.1,
+        clearance: 0.05,
       });
-      fireEvent.keyDown(slider, { key: 'ArrowRight' });
-      expect(useLayoutStore.getState().layout.baseplateParams?.mountMagnets?.diameter).toBe(6.05);
     });
 
     it('does not warn for the ø6.5 × 2.5mm cap on a standard plate', () => {
@@ -626,31 +611,28 @@ describe('BaseSection magnet press-fit options', () => {
     expect(screen.getByText('baseplate.magnetChamferLightweight')).toBeInTheDocument();
   });
 
-  it('says that the magnet diameter is the hole size', () => {
-    render(<BaseSection />);
-    fireEvent.click(screen.getByRole('button', { name: 'common.customize' }));
-    expect(
-      screen.getByRole('slider', { name: 'baseplate.magnetDiameter' })
-    ).toHaveAccessibleDescription('common.magnetDiameterInfo');
-  });
-
-  it('keeps a typed bin magnet diameter of 6.45mm', () => {
+  it('adds the clearance to a typed magnet size', () => {
     render(<BaseSection />);
     fireEvent.click(
-      screen.getByRole('button', { name: 'baseplate.magnetDiameter: 6.5 mm', hidden: true })
+      screen.getByRole('button', { name: 'baseplate.magnetDiameter: 6 mm', hidden: true })
     );
     const input = screen.getByRole('textbox', { name: 'baseplate.magnetDiameter', hidden: true });
-    fireEvent.change(input, { target: { value: '6.45' } });
+    fireEvent.change(input, { target: { value: '6.35' } });
     fireEvent.keyDown(input, { key: 'Enter' });
-    expect(useLayoutStore.getState().layout.baseplateParams?.magnetDiameter).toBe(6.45);
-    expect(screen.getAllByText('ø6.45mm × 2mm').length).toBeGreaterThan(0);
+    expect(useLayoutStore.getState().layout.baseplateParams).toMatchObject({
+      magnetDiameter: 6.85,
+      magnetClearance: 0.5,
+    });
   });
 
-  it('steps the bin magnet diameter slider by 0.05mm', () => {
-    render(<BaseSection />);
-    const slider = screen.getByRole('slider', { name: 'baseplate.magnetDiameter', hidden: true });
-    fireEvent.keyDown(slider, { key: 'ArrowLeft' });
-    expect(useLayoutStore.getState().layout.baseplateParams?.magnetDiameter).toBe(6.45);
+  it('starts the first plate of a layout from the remembered clearance', () => {
+    saveMagnetClearance(0.2);
+    updateBaseplateParam('magnetHoles', true);
+    expect(useLayoutStore.getState().layout.baseplateParams?.magnetDiameter).toBe(6.5);
+    resetAllStores();
+    updateBaseplateParam('magnetHoles', true);
+    expect(useLayoutStore.getState().layout.baseplateParams?.magnetDiameter).toBe(6.2);
+    localStorage.clear();
   });
 
   it('disables the chamfer on a hole no deeper than the lead-in and says why', () => {

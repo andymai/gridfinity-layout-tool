@@ -67,6 +67,7 @@ import { designerSaveSchema } from './designerSchemas';
 import { drawerOutlineSchema } from './outlineSchema';
 import { slantSchema } from './slant';
 import { changeSetSchema } from '../changeSet/schema';
+import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 /** Branded string IDs are strings at runtime */
 const binIdSchema = z.string().min(1);
 const layerIdSchema = z.string().min(1);
@@ -371,9 +372,11 @@ const splitChunkSizes = z
   .array(z.number().min(0.5).max(CONSTRAINTS.GRID_MAX))
   .min(1)
   .max(CONSTRAINTS.GRID_MAX * 2);
+const magnetClearanceMm = z.number().min(0).max(MAGNET_CLEARANCE_MAX_MM);
 const baseplateParamsSchema = z.object({
   magnetHoles: z.boolean(),
   magnetDiameter: z.number().min(0.5).max(20),
+  magnetClearance: magnetClearanceMm.optional(),
   magnetDepth: z.number().min(0.5).max(10),
   magnetCrushRibs: z.boolean().optional(),
   magnetChamfer: z.boolean().optional(),
@@ -459,6 +462,7 @@ const baseplateParamsSchema = z.object({
     .object({
       enabled: z.boolean(),
       diameter: z.number().min(MOUNT_MAGNET_MIN_DIAMETER_MM).max(MOUNT_MAGNET_MAX_DIAMETER_MM),
+      clearance: magnetClearanceMm.optional(),
       depth: z.number().min(MOUNT_MAGNET_MIN_DEPTH_MM).max(MOUNT_MAGNET_MAX_DEPTH_MM),
       perPiece: z
         .number()

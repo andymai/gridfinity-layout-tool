@@ -17,7 +17,7 @@ sources:
   - src/shared/generation/mountMagnetPlan.ts
   - src/features/generation/worker/generators/baseplateGenerator.ts
   - content/what-is-gridfinity.md
-  - src/shared/utils/magnetDiameter.ts
+  - src/shared/utils/magnetFit.ts
 ---
 
 # Magnets and screws
@@ -39,14 +39,15 @@ All three are off by default. <Ui k="baseplate.stackPrint.enable" /> removes all
 ## Add magnet holes for the bins
 
 1. In <Ui k="baseplate.sectionBase" />, turn on <Ui k="baseplate.magnetHoles" />.
-2. Set <Ui k="baseplate.magnetDiameter" /> to the diameter of your magnets plus 0.5 mm. This is the size of the hole, so the default of 6.5 mm fits a standard 6 mm magnet.
-3. Set <Ui k="baseplate.magnetDepth" />. The default of 2 mm suits a 6 by 2 mm magnet.
+2. Set <Ui k="baseplate.magnetDiameter" /> to the diameter of your magnets.
+3. Keep <Ui k="common.magnetFit.clearance" /> at 0.5 mm, or change it to suit your printer.
+4. Set <Ui k="baseplate.magnetDepth" />. The default of 2 mm suits a 6 by 2 mm magnet.
 
 Not sure? Keep the defaults. Gridfinity magnets are 6 by 2 mm discs.
 
-The diameter changes in steps of 0.05 mm, so you can type a value such as 6.45 mm to make the fit tighter or looser.
+The hole is the magnet plus the clearance, so the default hole is 6.5 mm wide. <Ui k="common.magnetFit.clearance" /> goes from 0 to 1 mm in steps of 0.05 mm. Lower it for a tighter fit, or raise it for a looser one. The line below it shows the size of the hole.
 
-<Screenshot id="baseplates-magnets-magnet-settings" alt="Magnet holes is on and Customize is open. It shows Magnet diameter at 6.5 mm, Magnet depth at 2 mm, Crush ribs, and Chamfered mouth. Chamfered mouth is off, with a note to turn on Solid floor for a lead-in." spec="Baseplate generator, 4 by 3 plate with the default lightweight floor, Magnet holes on. Click Customize under Magnet holes. Crop to the panel from Magnet holes down to the note under Chamfered mouth." />
+<Screenshot id="baseplates-magnets-magnet-settings" alt="Magnet holes is on and Customize is open. It shows Magnet diameter at 6 mm, Clearance at 0.5 mm, a line with the 6.5 mm hole, Magnet depth at 2 mm, Crush ribs, and Chamfered mouth. Chamfered mouth is off, with a note to turn on Solid floor for a lead-in." spec="Baseplate generator, 4 by 3 plate with the default lightweight floor, Magnet holes on. Click Customize under Magnet holes. Crop to the panel from Magnet holes down to the note under Chamfered mouth." />
 
 Your bins need magnets in the same places. In the bin designer, open <Ui k="binDesigner.group.base" /> and turn on magnet holes. See [The base](../designer/base#add-magnet-holes). For a big bin, turn on <Ui k="binDesigner.base.cornerHolesOnly" /> under <Ui k="binDesigner.base.section.mounting" />. The bin then gets holes only at its outer corners, so it needs fewer magnets and lifts off the plate more easily.
 
@@ -90,11 +91,12 @@ Got a steel drawer or tool chest? <Ui k="baseplate.mountMagnets.label" /> cuts m
 
 | Setting                                          | Default | Range         |
 | ------------------------------------------------ | ------- | ------------- |
-| <Ui k="baseplate.mountMagnets.diameter.label" /> | 6.5 mm  | 2 to 6.5 mm   |
+| <Ui k="baseplate.mountMagnets.diameter.label" /> | 6 mm    | 2 to 6.5 mm   |
+| <Ui k="common.magnetFit.clearance" />            | 0.5 mm  | 0 to 1 mm     |
 | <Ui k="baseplate.mountMagnets.depth.label" />    | 2 mm    | 0.5 to 2.5 mm |
 | <Ui k="baseplate.mountMagnets.perPiece.label" /> | 4       | 1 to 64       |
 
-Set the diameter to the magnet diameter plus the clearance for your printer, usually 0.2 to 0.5 mm. With <Ui k="baseplate.mountMagnets.crushRibs" />, use 0.5 mm. The diameter changes in steps of 0.05 mm. The depth starts at the underside, so a magnet of that height sits flush with the bottom. The Layout Tool spreads the magnets evenly over each printed piece, and a high count fills every place that it can.
+The hole is the magnet plus the clearance, and it can be 6.5 mm wide at most. With <Ui k="baseplate.mountMagnets.crushRibs" />, keep <Ui k="common.magnetFit.clearance" /> at 0.5 mm. The depth starts at the underside, so a magnet of that height sits flush with the bottom. The Layout Tool spreads the magnets evenly over each printed piece, and a high count fills every place that it can.
 
 It skips a crossing on a split seam, on the plate edge, or where a screw goes. If a hole is too deep or too wide for the plate, a warning appears below the depth.
 
@@ -148,11 +150,11 @@ A stack prints most plates upside down, and the holes can't print that way witho
 
 ### Magnets don't go into the plate
 
-Look at <Ui k="baseplate.magnetDiameter" /> in the <Ui k="common.customize" /> fold of <Ui k="baseplate.magnetHoles" />. It must be 0.5 mm more than your magnet, so 6.5 mm for a 6 mm magnet. Print the plate again.
+Open the <Ui k="common.customize" /> fold of <Ui k="baseplate.magnetHoles" />. <Ui k="baseplate.magnetDiameter" /> must be the size of your magnet, and <Ui k="common.magnetFit.clearance" /> must be 0.5 mm. Print the plate again.
 
-The value is the size of the hole. <Ui k="baseplate.magnetCrushRibs" /> makes the hole 0.6 mm narrower, so a 6 mm hole with ribs is only 5.4 mm wide between the ridges.
+<Ui k="baseplate.magnetCrushRibs" /> makes the hole 0.6 mm narrower between the ridges. The line below <Ui k="common.magnetFit.clearance" /> then shows both sizes.
 
-Is the value correct, but the magnets still don't go in? Your printer makes the holes too small. Add 0.1 to 0.2 mm to the value, and print a small plate to test the fit.
+Are the values correct, but the magnets still don't go in? Your printer makes the holes too small. Add 0.1 to 0.2 mm to <Ui k="common.magnetFit.clearance" />, and print a small plate to test the fit.
 
 ### Magnets fall out of the plate
 

@@ -23,13 +23,14 @@ import { hasEffectivePerimeter } from '../../utils/buildFullParams';
 import { plateOutlineKind } from '../../utils/plateWarnings';
 import { trackToolActivated } from '@/shared/analytics/posthog/conversionEvents';
 import { dismissBaseplateQuickstartOnEdit } from '../../hooks/useBaseplateFirstRun';
+import { newPlateParams } from '../../utils/newPlateParams';
 
 /** Below this a shape is treated as filling the padded extent exactly, so a
  * shape drawn to its grid keeps the plain "grid + padding" reading. */
 const EXTENT_EPS_MM = 0.01;
 
 function currentParams(): StoredBaseplateParams {
-  return useLayoutStore.getState().layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
+  return useLayoutStore.getState().layout.baseplateParams ?? newPlateParams();
 }
 
 function noteEdit(): void {

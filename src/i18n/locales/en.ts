@@ -284,8 +284,6 @@ const en: Record<string, string> = {
   'errorBoundary.backupError': "Couldn't create a backup. Try refreshing the page.",
 
   'common.schemaDocsLink': 'File format reference',
-  'common.magnetDiameterInfo':
-    'Hole diameter: magnet diameter plus 0.5mm. A standard 6mm magnet needs 6.5mm.',
   'common.magnetFit.clearance': 'Clearance',
   'common.magnetFit.clearanceInfo': 'Extra width so the magnet goes in. 0.5mm suits most printers.',
   'common.magnetFit.hole': 'Hole: {hole}mm',
@@ -5724,8 +5722,6 @@ const en: Record<string, string> = {
   'baseplate.mountMagnetsDetail':
     'Magnet holes in the underside, where four pockets meet, so the plate holds to a steel drawer or tool chest without getting any taller. Crossings on a split seam, on the plate edge or holding a screw are skipped.',
   'baseplate.mountMagnets.diameter.label': 'Magnet diameter',
-  'baseplate.mountMagnets.diameterDetail':
-    "Hole diameter: the magnet's diameter plus clearance for your printer, usually 0.2 to 0.5mm.",
   'baseplate.mountMagnets.depth.label': 'Magnet depth',
   'baseplate.mountMagnets.depth.info':
     'Measured up from the underside, so a magnet of this height sits flush with the bottom.',

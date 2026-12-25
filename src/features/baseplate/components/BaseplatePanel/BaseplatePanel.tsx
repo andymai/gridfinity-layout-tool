@@ -42,6 +42,7 @@ import {
   updateBaseplateParams,
   useBaseplatePanelDerived,
 } from './panelState';
+import { newPlateParams } from '../../utils/newPlateParams';
 
 interface BaseplatePanelProps {
   shapeEditor?: ShapeEditorSlot;
@@ -70,7 +71,7 @@ export function BaseplatePanel({ shapeEditor }: BaseplatePanelProps = {}) {
 
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const handleReset = useCallback(() => {
-    replaceBaseplateParams({ ...DEFAULT_BASEPLATE_PARAMS });
+    replaceBaseplateParams({ ...newPlateParams() });
     useToastStore.getState().addToast(t('toast.baseplateReset'), 'success', 3000);
     setResetConfirmOpen(false);
   }, [t]);

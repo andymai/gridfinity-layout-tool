@@ -41,7 +41,7 @@ import {
   SLANT_SIDES,
   WALL_TAPER_PROFILES,
 } from '@/core/types';
-import { MAGNET_CLEARANCE_MAX_MM } from '@/shared/utils/magnetFit';
+import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import {
   TOOL_FAMILY_IDS,

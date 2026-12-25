@@ -159,7 +159,10 @@ export interface ScrewHoleParams {
  */
 export interface MountMagnetParams {
   readonly enabled: boolean;
+  /** The hole, not the magnet: `clearance` is already in it. */
   readonly diameter: Mm;
+  /** The part of `diameter` that is clearance. It changes no geometry. */
+  readonly clearance?: Mm;
   readonly depth: Mm;
   /** Magnets per split piece. Absent ⇒ `MOUNT_MAGNETS_PER_PIECE_DEFAULT`. */
   readonly perPiece?: number;
@@ -176,7 +179,10 @@ export interface MountMagnetParams {
  * {@link ResolvedBaseplateParams} via buildFullParams. */
 export interface StoredBaseplateParams {
   readonly magnetHoles: boolean;
+  /** The hole, not the magnet: `magnetClearance` is already in it. */
   readonly magnetDiameter: Mm;
+  /** The part of `magnetDiameter` that is clearance. It changes no geometry. */
+  readonly magnetClearance?: Mm;
   readonly magnetDepth: Mm;
   /** Crush ribs in the magnet holes (press fit without glue). Absent means off. */
   readonly magnetCrushRibs?: boolean;

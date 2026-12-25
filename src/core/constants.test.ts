@@ -493,6 +493,7 @@ describe('migrateBaseplateParams', () => {
     const stored: Required<StoredBaseplateParams> = {
       magnetHoles: true,
       magnetDiameter: mm(6.5),
+      magnetClearance: mm(0.35),
       magnetDepth: mm(2),
       magnetCrushRibs: true,
       magnetChamfer: true,
@@ -540,6 +541,7 @@ describe('migrateBaseplateParams', () => {
       mountMagnets: {
         enabled: true,
         diameter: mm(6),
+        clearance: mm(0.2),
         depth: mm(2),
         perPiece: 4,
         chamfer: true,
