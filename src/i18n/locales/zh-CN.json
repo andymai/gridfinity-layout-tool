@@ -3023,6 +3023,8 @@
   "previewBar.resetView": "重置视图",
   "previewBar.recolor": "改颜色",
   "previewBar.swapTwo": "互换两种颜色",
+  "previewBar.clickPart": "点击部件即可编辑。",
+  "previewBar.tapPart": "轻触部件即可编辑。",
   "previewBackground.title": "背景",
   "previewBackground.options": "背景颜色",
   "previewBackground.theme": "主题默认",

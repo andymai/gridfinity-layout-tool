@@ -3085,6 +3085,8 @@
   "previewBar.resetView": "Tilbakestill visning",
   "previewBar.recolor": "Endre farger",
   "previewBar.swapTwo": "Bytt om to farger",
+  "previewBar.clickPart": "Klikk på en del for å redigere den.",
+  "previewBar.tapPart": "Trykk på en del for å redigere den.",
   "previewBackground.title": "Bakgrunn",
   "previewBackground.options": "Bakgrunnsfarger",
   "previewBackground.theme": "Temaets standard",

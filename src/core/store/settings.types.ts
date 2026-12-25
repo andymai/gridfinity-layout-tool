@@ -265,7 +265,7 @@ export interface UserSettings {
    * One-time UI hints that have been dismissed.
    * Replaces individual localStorage keys for hint tracking.
    * IDs: 'grid-resize', 'paint-mode', 'bin-resize', 'designer-touch',
-   *      'multi-color-export'
+   *      'multi-color-export', 'model-parts'
    */
   dismissedHints: string[];
 

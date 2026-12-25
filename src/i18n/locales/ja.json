@@ -3023,6 +3023,8 @@
   "previewBar.resetView": "ビューをリセット",
   "previewBar.recolor": "色を変更",
   "previewBar.swapTwo": "2色を入れ替え",
+  "previewBar.clickPart": "パーツをクリックして編集できます。",
+  "previewBar.tapPart": "パーツをタップして編集できます。",
   "previewBackground.title": "背景",
   "previewBackground.options": "背景色",
   "previewBackground.theme": "テーマの既定",

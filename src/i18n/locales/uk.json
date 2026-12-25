@@ -3209,6 +3209,8 @@
   "previewBar.resetView": "Скинути вигляд",
   "previewBar.recolor": "Перефарбувати",
   "previewBar.swapTwo": "Поміняти два кольори",
+  "previewBar.clickPart": "Натисніть частину, щоб змінити її.",
+  "previewBar.tapPart": "Торкніться частини, щоб змінити її.",
   "previewBackground.title": "Тло",
   "previewBackground.options": "Кольори тла",
   "previewBackground.theme": "Типове для теми",

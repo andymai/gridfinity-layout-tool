@@ -5961,6 +5961,8 @@
   "previewBar.resetView": "ხედის საწყისზე დაბრუნება",
   "previewBar.recolor": "გადაღებვა",
   "previewBar.swapTwo": "ორი ფერის გაცვლა",
+  "previewBar.clickPart": "დააწკაპუნეთ ნაწილზე მის შესაცვლელად.",
+  "previewBar.tapPart": "შეეხეთ ნაწილს მის შესაცვლელად.",
   "previewBackground.title": "ფონი",
   "previewBackground.options": "ფონის ფერები",
   "previewBackground.theme": "თემის ნაგულისხმევი",

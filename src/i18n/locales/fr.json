@@ -3085,6 +3085,8 @@
   "previewBar.resetView": "Réinitialiser la vue",
   "previewBar.recolor": "Recolorer",
   "previewBar.swapTwo": "Échanger deux couleurs",
+  "previewBar.clickPart": "Cliquez sur une partie pour la modifier.",
+  "previewBar.tapPart": "Touchez une partie pour la modifier.",
   "previewBackground.title": "Arrière-plan",
   "previewBackground.options": "Couleurs d'arrière-plan",
   "previewBackground.theme": "Selon le thème",

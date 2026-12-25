@@ -3,6 +3,8 @@ import type * as PreviewModule from '../preview';
 import type { ReactNode } from 'react';
 import { describe, it, expect, afterEach, beforeEach, onTestFinished, vi } from 'vitest';
 import { act, cleanup, render, screen, fireEvent, within } from '@testing-library/react';
+import { useSettingsStore } from '@/core/store/settings';
+import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { useDesignerStore } from '../../store';
 import { useLabsStore } from '@/core/store/labs';
 import { useToastStore } from '@/core/store/toast';
@@ -847,6 +849,28 @@ describe('PreviewCanvas', () => {
         expect(screen.getByRole('slider', { name: 'Lid open/close' })).toBeInTheDocument();
       });
 
+      it('says that parts can be clicked until one is, also a cutout with its editor open', () => {
+        const { ui } = useDesignerStore.getState();
+        onTestFinished(() => {
+          useDesignerStore.setState({ ui });
+          useSettingsStore.getState().updateSetting('dismissedHints', []);
+        });
+        const hint = () => screen.queryByText('Click a part to edit it.');
+        const cutouts = [createDefaultCutout('a', 'rectangle', 5, 5, 20, 10)];
+        const base = { ...DEFAULT_BIN_PARAMS.base, solid: true };
+        renderWithMesh({ ...DEFAULT_BIN_PARAMS, style: 'solid', base, cutouts });
+        expect(hint()).toBeInTheDocument();
+        const select = (selectedPartKey: string | null): void =>
+          act(() =>
+            useDesignerStore.setState(({ ui }) => ({
+              ui: { ...ui, cutoutEditorOpen: true, selectedPartKey },
+            }))
+          );
+        select('cutout:a');
+        select(null);
+        expect(hint()).toBeNull();
+      });
+
       it('gives the bottom of a phone to the Cut view panel until that is done', () => {
         const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
         renderWithMesh(flushSlideLid(false));
@@ -886,13 +910,16 @@ describe('PreviewCanvas', () => {
           );
         renderWithMesh(DEFAULT_BIN_PARAMS);
         const hint = () => screen.queryByRole('status', { name: 'Touch gesture hints' });
+        const next = () => screen.queryByText('Tap a part to edit it.');
         const reset = () => screen.queryByRole('button', { name: 'Reset view' });
         expect(hint()).toBeInTheDocument();
+        expect(next()).toBeNull();
         expect(reset()).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Views' }));
         fireEvent.click(screen.getByRole('button', { name: 'Top' }));
         expect(reset()).toBeInTheDocument();
         expect(hint()).toBeNull();
+        expect(next()).toBeInTheDocument();
         touch.mockRestore();
         width.mockRestore();
       });
@@ -903,6 +930,7 @@ describe('PreviewCanvas', () => {
       ] as const)('says that a bin is being built beside the Cut view panel on %s', (_, side) => {
         const size = vi.spyOn(window, side, 'get').mockReturnValue(390);
         renderWithMesh(DEFAULT_BIN_PARAMS);
+        useSettingsStore.getState().updateSetting('dismissedHints', ['model-parts']);
         const building = () => screen.queryByRole('status');
         act(() => useDesignerStore.getState().setGenerationStatus('generating'));
         expect(building()).toBeInTheDocument();

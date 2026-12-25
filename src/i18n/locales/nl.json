@@ -3085,6 +3085,8 @@
   "previewBar.resetView": "Weergave resetten",
   "previewBar.recolor": "Kleuren wijzigen",
   "previewBar.swapTwo": "Twee kleuren wisselen",
+  "previewBar.clickPart": "Klik op een onderdeel om het te bewerken.",
+  "previewBar.tapPart": "Tik op een onderdeel om het te bewerken.",
   "previewBackground.title": "Achtergrond",
   "previewBackground.options": "Achtergrondkleuren",
   "previewBackground.theme": "Standaard van thema",
