@@ -56,6 +56,7 @@ import {
   claimSupportPrompt,
   recordExport,
 } from '@/shared/components/ExportDialog';
+import { shakeSnow } from '@/shared/components/preview/Snow/shakeSnow';
 import type { ExportFileFormat } from '@/features/bin-designer/types';
 
 /** File extension display for each format (split ZIP overrides STL) */
@@ -138,6 +139,18 @@ export function ExportDialog() {
   const session = useRef(0);
   const addToast = useToastStore((s) => s.addToast);
 
+  // The open dialog covers the preview, so the snow waits until it closes.
+  const shakeIsDue = useRef(false);
+  const shakeForExport = useCallback(() => {
+    if (useDesignerStore.getState().ui.exportDialogOpen) shakeIsDue.current = true;
+    else shakeSnow();
+  }, []);
+  useEffect(() => {
+    if (exportDialogOpen || !shakeIsDue.current) return;
+    shakeIsDue.current = false;
+    shakeSnow();
+  }, [exportDialogOpen]);
+
   const closeDialog = useCallback(() => {
     session.current++;
     taken.current = { bin: false, plates: false };
@@ -156,6 +169,7 @@ export function ExportDialog() {
     several: severalSizes,
     onSeveralChange: setSeveralSizes,
     previewActive,
+    onExported: shakeForExport,
     onClose: closeDialog,
   });
 
@@ -337,12 +351,13 @@ export function ExportDialog() {
     const started = session.current;
     void downloadPlates(activeFormat).then((succeeded) => {
       if (!succeeded) return;
+      shakeForExport();
       addToast(t('binDesigner.plates.exportComplete'), 'success', 3000);
       if (started !== session.current) return;
       taken.current.plates = true;
       if (taken.current.bin) finishExport(false);
     });
-  }, [downloadPlates, activeFormat, addToast, t, finishExport]);
+  }, [downloadPlates, activeFormat, addToast, t, finishExport, shakeForExport]);
 
   const handleDownload = useCallback(async () => {
     // The hook owns error handling end-to-end (telemetry + Retry/Report
@@ -366,6 +381,7 @@ export function ExportDialog() {
 
     if (!succeeded) return;
     recordExport();
+    shakeForExport();
     if (started !== session.current) return;
 
     // Split exports always surface their piece count, support view or not.
@@ -398,6 +414,7 @@ export function ExportDialog() {
     params.labelList,
     plates.length,
     finishExport,
+    shakeForExport,
     t,
   ]);
 

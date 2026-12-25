@@ -10,6 +10,7 @@ import {
 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Snow } from './Snow';
+import { shakeSnow } from './shakeSnow';
 import type { SnowField } from './snowField';
 import { SnowScene } from './snowScene';
 
@@ -202,6 +203,26 @@ describe('Snow', () => {
       turn(0.25);
       expect(shake).toHaveBeenCalledTimes(times);
     });
+  });
+
+  it('is shaken once when something asks for it, but not on a device that cannot keep up', () => {
+    const shake = vi.spyOn(SnowScene.prototype, 'shake');
+    const { unmount } = start();
+    pass(1);
+    fiber.invalidate.mockClear();
+    shakeSnow();
+    expect(fiber.invalidate).toHaveBeenCalledOnce();
+    pass(1);
+    expect(shake).toHaveBeenCalledOnce();
+    pass(8, 80);
+    shakeSnow();
+    fiber.frame?.(null, 0.033);
+    pass(70);
+    expect(shake).toHaveBeenCalledOnce();
+    unmount();
+    fiber.invalidate.mockClear();
+    shakeSnow();
+    expect(fiber.invalidate).not.toHaveBeenCalled();
   });
 
   it('stops falling when the page is too busy to run its timers', () => {

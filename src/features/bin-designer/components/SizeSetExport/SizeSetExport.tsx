@@ -55,6 +55,7 @@ interface SizeSetExportProps {
   readonly run: ReturnType<typeof useBatchExport>;
   readonly previewActive: boolean;
   readonly onChoiceChange: (choice: SizeChoice) => void;
+  readonly onExported: () => void;
   readonly onClose: () => void;
 }
 
@@ -66,6 +67,7 @@ export function SizeSetExport({
   run: { progress, start, cancel },
   previewActive,
   onChoiceChange,
+  onExported,
   onClose,
 }: SizeSetExportProps) {
   const t = useTranslation();
@@ -136,6 +138,7 @@ export function SizeSetExport({
       return;
     }
     addToast(t('binDesigner.sizeSet.exported', { count: jobs.length }), 'success');
+    onExported();
     onClose();
   };
 
