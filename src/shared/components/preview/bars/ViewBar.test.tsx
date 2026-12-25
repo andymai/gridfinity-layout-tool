@@ -1,5 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { createRef } from 'react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FeatureListHandle } from './ViewBar';
 import { ViewBar } from './ViewBar';
 
 type Props = Parameters<typeof ViewBar>[0];
@@ -96,6 +98,19 @@ describe('ViewBar', () => {
       fireEvent.keyDown(document, { key: 'Escape' });
       expect(screen.queryByRole('dialog')).toBeNull();
       expect(screen.getByRole('button', { name: 'Bin features' })).toHaveFocus();
+    });
+
+    it('opens the list for another part of the page', () => {
+      const handle = createRef<FeatureListHandle>();
+      const features = {
+        label: 'Bin features',
+        handle,
+        list: () => <button type="button">Add</button>,
+      };
+      render(<ViewBar {...props({ features })} />);
+      act(() => handle.current?.open());
+      expect(screen.getByRole('dialog', { name: 'Bin features' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Add' })).toHaveFocus();
     });
 
     it('does not open the list again after it was away', () => {

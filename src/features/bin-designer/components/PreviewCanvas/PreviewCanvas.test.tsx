@@ -2,7 +2,7 @@ import type * as ThreeModule from 'three';
 import type * as PreviewModule from '../preview';
 import type { ReactNode } from 'react';
 import { describe, it, expect, afterEach, beforeEach, onTestFinished, vi } from 'vitest';
-import { act, cleanup, render, screen, fireEvent } from '@testing-library/react';
+import { act, cleanup, render, screen, fireEvent, within } from '@testing-library/react';
 import { useDesignerStore } from '../../store';
 import { useLabsStore } from '@/core/store/labs';
 import { useToastStore } from '@/core/store/toast';
@@ -262,6 +262,9 @@ vi.mock('../preview', async (importOriginal) => ({
   LidGuideLine: () => null,
   AssembledBinDimensions: () => <div data-testid="bin-dimensions" />,
   SplitBinMeshes: () => <div data-testid="split-pieces" />,
+  PartPicker: ({ onUnpickable }: { onUnpickable: (x: number, y: number) => void }) => (
+    <button data-testid="unpickable" onClick={() => onUnpickable(100, 100)} />
+  ),
 }));
 
 vi.mock('@/shared/components/preview/cutView/CutView', () => ({
@@ -485,6 +488,39 @@ describe('PreviewCanvas', () => {
     rerender(<PreviewCanvas hideChrome />);
     expect(screen.queryByTestId('view-cube')).toBeNull();
     expect(screen.queryByRole('button', { name: /fit to view/i })).toBeNull();
+  });
+
+  it('says why a click selected nothing, and leads to the features', () => {
+    useLabsStore.getState().enableFeature('model_editing');
+    onTestFinished(() => void useLabsStore.getState().disableFeature('model_editing'));
+    const base = { ...DEFAULT_BIN_PARAMS.base, stackingLip: false };
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, base, slant: { angleDeg: 15, side: 'back' } },
+      wasmStatus: 'ready',
+      generation: {
+        ...DEFAULT_GENERATION_STATE,
+        status: 'complete',
+        mesh: {
+          vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+          normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+          indices: new Uint32Array([0, 1, 2]),
+          edgeVertices: new Float32Array(0),
+          error: null,
+          timingMs: 50,
+        },
+      },
+    });
+    render(<PreviewCanvas />);
+    fireEvent.click(screen.getByTestId('unpickable'));
+    const hint = screen.getByText("Parts of a slanted bin can't be selected.").parentElement;
+    if (!hint) throw new Error('no hint');
+    fireEvent.click(within(hint).getByRole('button', { name: 'Bin features' }));
+    expect(hint).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Bin features' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('unpickable'));
+    act(() => useDesignerStore.setState({ params: DEFAULT_BIN_PARAMS }));
+    expect(screen.queryByText("Parts of a slanted bin can't be selected.")).toBeNull();
   });
 
   it('renders preview control buttons when mesh is available', () => {

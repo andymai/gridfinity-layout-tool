@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { placeBeside } from './placeBeside';
+import { placeAtPoint, placeBeside } from './placeBeside';
 
 const OWN = { width: 200, height: 40 };
 const VIEW = { width: 1000, height: 700 };
@@ -93,4 +93,15 @@ it('goes right of a menu that has more room there', () => {
     x: 344,
     y: 148,
   });
+});
+
+it('stands over a point, and under one near the bar at the top', () => {
+  expect(placeAtPoint({ x: 500, y: 300 }, OWN, VIEW)).toEqual({ x: 400, y: 248 });
+  expect(placeAtPoint({ x: 500, y: 90 }, OWN, VIEW)).toEqual({ x: 400, y: 102 });
+  expect(placeAtPoint({ x: 500, y: 110 }, OWN, VIEW, 70)).toEqual({ x: 400, y: 122 });
+});
+
+it('stays in the view beside a point at its edge', () => {
+  expect(placeAtPoint({ x: 3, y: 300 }, OWN, VIEW).x).toBe(8);
+  expect(placeAtPoint({ x: 995, y: 300 }, OWN, VIEW).x).toBe(792);
 });

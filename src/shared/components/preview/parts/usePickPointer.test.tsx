@@ -131,6 +131,22 @@ it('takes a tap that rolls a little, and not a drag or a pinch', () => {
   expect(selected).toBeNull();
 });
 
+it('tells of a click that found nothing, and not of a drag or one on a control', () => {
+  const missed = vi.fn();
+  const keyAt = ({ clientX }: PointerEvent) => (clientX < 400 ? 'left' : null);
+  renderHook(() => usePickPointer({ keyAt, picks: { ...picks, missed }, viewCube: true, onPoint }));
+  click([100, 300]);
+  expect(missed).not.toHaveBeenCalled();
+  click(MIDDLE);
+  expect(missed).toHaveBeenCalledOnce();
+  expect(selected).toBeNull();
+  pointer('pointerdown', MIDDLE);
+  pointer('pointermove', [450, 340]);
+  pointer('pointerup', [450, 340]);
+  click([800 - VIEW_CUBE_MARGIN[0], 600 - VIEW_CUBE_MARGIN[1]]);
+  expect(missed).toHaveBeenCalledOnce();
+});
+
 it('leaves other buttons, and Shift for measuring, alone', () => {
   show();
   click(MIDDLE, { button: 2 });
