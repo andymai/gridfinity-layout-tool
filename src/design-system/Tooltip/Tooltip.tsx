@@ -1,5 +1,6 @@
 import { cloneElement, isValidElement, useId, useState } from 'react';
 import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
+import { focusFromKeyboard } from '@/design-system/focusFromKeyboard';
 import { cn } from '../cn';
 import { Kbd, formatShortcut } from '../Kbd';
 import { interactiveTransition } from '../variants';
@@ -8,16 +9,6 @@ type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
 
 function mergeDescribedBy(existing: string | undefined, id: string): string {
   return existing ? `${existing} ${id}` : id;
-}
-
-/** A click also gives its button focus, and that focus must not hold the bubble open. */
-function focusFromKeyboard(target: Element): boolean {
-  try {
-    return target.matches(':focus-visible');
-  } catch {
-    // A browser without the selector throws.
-    return true;
-  }
 }
 
 type TooltipAlign = 'center' | 'end';

@@ -73,9 +73,10 @@ export function CompartmentGridView({
   } = grid;
 
   return (
+    // `isolate` keeps the dividers' raised hit targets under the panel's stuck headings.
     <div
       ref={gridRef}
-      className={`relative select-none overflow-hidden rounded-lg border-2 border-stroke-subtle bg-surface-elevated p-2 ${className}`}
+      className={`relative isolate select-none overflow-hidden rounded-lg border-2 border-stroke-subtle bg-surface-elevated p-2 ${className}`}
       style={{ aspectRatio, ...style }}
       role="application"
       aria-label={t('binDesigner.compartmentGridAria', { cols, rows })}

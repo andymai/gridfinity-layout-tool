@@ -28,6 +28,7 @@ import {
   useRevealWithin,
 } from '@/design-system';
 import { cn } from '@/design-system/cn';
+import { focusFromKeyboard } from '@/design-system/focusFromKeyboard';
 import { ChevronDownIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
 import { motionReduced } from '@/shared/utils/motionReduced';
@@ -66,10 +67,8 @@ const PLACED_ROOT_CLASS =
 const PLACED_BAR_CLASS =
   'tall-sections:top-[calc(var(--bar-height)*var(--before))] tall-sections:bottom-[calc(var(--bar-height)*var(--after))]';
 
-// Margins on what a section holds, and no padding on the scroller, which would
-// also scroll for a bar that shows already.
 const PLACED_BODY_CLASS =
-  'transition-opacity duration-200 tall-sections:**:scroll-mt-(--stuck-heading) tall-sections:**:scroll-mb-(--stuck-below)';
+  'transition-opacity duration-200 tall-sections:**:scroll-mb-(--stuck-below)';
 
 // Extra space under a band's last row marks where a long group ends. It sits
 // inside the collapsing row's child, since padding on that child would stay
@@ -157,8 +156,9 @@ const pointed = {
   onKeyDown: ({ key, currentTarget }: KeyboardEvent<HTMLElement>): void => {
     if (key === 'Enter' || key === ' ') currentTarget.removeAttribute('data-pointed');
   },
-  onBlur: ({ currentTarget }: FocusEvent<HTMLElement>): void => {
-    currentTarget.removeAttribute('data-pointed');
+  // Not on blur: a press need not focus the heading, as in Safari or at the start of a scroll.
+  onFocus: ({ currentTarget }: FocusEvent<HTMLElement>): void => {
+    if (focusFromKeyboard(currentTarget)) currentTarget.removeAttribute('data-pointed');
   },
 };
 
@@ -346,7 +346,9 @@ export function StickyGroupHeader({
         inert={!expanded ? true : undefined}
         {...showFoldProps}
         className={cn(
-          'grid',
+          // Margins on what it holds, and no padding on the scroller, which would
+          // also scroll for a bar that shows already.
+          'grid **:scroll-mt-(--stuck-heading)',
           place
             ? PLACED_BODY_CLASS
             : hasToggled && 'transition-[grid-template-rows,opacity] duration-200',
