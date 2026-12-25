@@ -64,6 +64,7 @@ export interface LayoutExportable {
    * (the bin designer refuses split STEP for the same reason).
    */
   readonly split: BinSplit | null;
+  readonly quantity: number;
 }
 
 /** An imported-mesh design to export: the stored asset IS the geometry —
@@ -105,6 +106,14 @@ export interface LayoutBinExportPlan {
 /** The companions a split export still writes at full size: it cuts every other one. */
 function wholeCompanions(companions: readonly string[]): string[] {
   return companions.filter((c) => c === 'feet');
+}
+
+function withCount(name: string, quantity: number): string {
+  if (quantity <= 1) return name;
+  const dot = name.lastIndexOf('.');
+  return dot === -1
+    ? `${name} x${quantity}`
+    : `${name.slice(0, dot)} x${quantity}${name.slice(dot)}`;
 }
 
 interface BinExportGroup {
@@ -294,13 +303,19 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
         u.design.exportFileNameConfig ?? fileNameConfig,
         u.design.name
       );
-      return placedFileName(generated, u, u.positions[0]);
+      return withCount(placedFileName(generated, u, u.positions[0]), u.quantity);
     }),
-    ...meshUsable.map(
-      (m) => `${importedMeshDescriptor.exportFileName(m.envelope, m.structure)}.${format}`
+    ...meshUsable.map((m) =>
+      withCount(
+        `${importedMeshDescriptor.exportFileName(m.envelope, m.structure)}.${format}`,
+        m.quantity
+      )
     ),
-    ...assemblyUsable.map(
-      (a) => `${assemblyDescriptor.exportFileName(a.envelope, a.structure)}.${format}`
+    ...assemblyUsable.map((a) =>
+      withCount(
+        `${assemblyDescriptor.exportFileName(a.envelope, a.structure)}.${format}`,
+        a.quantity
+      )
     ),
   ]);
   const meshFileNames = fileNames.slice(usable.length, usable.length + meshUsable.length);
@@ -316,6 +331,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
     path: paths[i],
     companions: companions[i],
     split: planBinSplit(u.params, bedFits[i], printBed, input.appSplitMode ?? 'equal'),
+    quantity: u.quantity,
   }));
 
   let totalGrams = 0;

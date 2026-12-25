@@ -107,6 +107,35 @@ describe('planLayoutBinExport', () => {
     expect(plan.manifestBins.find((b) => b.designName === 'Tray')?.quantity).toBe(1);
   });
 
+  it('puts the count in the name of a file printed more than once', () => {
+    const at = (x: number): Bin => ({
+      ...linkedBin('d1'),
+      id: createTestBin({ x: gridUnits(x) }).id,
+      x: gridUnits(x),
+    });
+    const plan = planLayoutBinExport({
+      bins: [at(0), at(1), at(2), at(3), { ...linkedBin('d2'), x: gridUnits(4) }],
+      loaded: [
+        { id: designId('d1'), design: design('d1', 'tray', { width: 2, depth: 1, height: 3 }) },
+        { id: designId('d2'), design: design('d2', 'Box', { width: 1, depth: 1, height: 6 }) },
+      ],
+      format: 'stl',
+      fileNameConfig: CONFIG,
+      printSettings: DEFAULT_PRINT_SETTINGS,
+      layout: LAYOUT,
+      printBed: PRINT_BED,
+    });
+
+    expect(plan.exportable.map((e) => e.path).sort()).toEqual([
+      'bins/Box_1x1x6.stl',
+      'bins/tray_2x1x3 x4.stl',
+    ]);
+    expect(plan.manifestBins.map((b) => b.path).sort()).toEqual([
+      'bins/Box_1x1x6.stl',
+      'bins/tray_2x1x3 x4.stl',
+    ]);
+  });
+
   it("plans each design at the layout's units, not at those it was saved with", () => {
     const plan = planLayoutBinExport({
       bins: [linkedBin('d1')],
@@ -462,7 +491,7 @@ describe('planLayoutBinExport', () => {
 
       expect(plan.skipped.nonBinDesigns).toBe(0);
       expect(plan.meshExportable).toHaveLength(1);
-      expect(plan.meshExportable[0].path).toBe('bins/widget.stl');
+      expect(plan.meshExportable[0].path).toBe('bins/widget x2.stl');
       expect(plan.meshExportable[0].quantity).toBe(2);
       const entry = plan.manifestBins.find((b) => b.designName === 'widget');
       expect(entry?.widthUnits).toBe(2);
@@ -643,7 +672,7 @@ describe('planLayoutBinExport', () => {
       const plan = planFor('stl');
       expect(plan.skipped.nonBinDesigns).toBe(0);
       expect(plan.itemExportable).toHaveLength(1);
-      expect(plan.itemExportable[0].path).toBe('bins/workshop_2x2.stl');
+      expect(plan.itemExportable[0].path).toBe('bins/workshop_2x2 x2.stl');
       expect(plan.itemExportable[0].quantity).toBe(2);
       expect(plan.itemExportable[0].item.structure.kind).toBe('assembly');
       const entry = plan.manifestBins.find((b) => b.designName === 'pliers rack');
@@ -656,7 +685,7 @@ describe('planLayoutBinExport', () => {
     it('keeps assemblies under STEP — the item path carries exact BREP', () => {
       const plan = planFor('step');
       expect(plan.itemExportable).toHaveLength(1);
-      expect(plan.itemExportable[0].path).toBe('bins/workshop_2x2.step');
+      expect(plan.itemExportable[0].path).toBe('bins/workshop_2x2 x2.step');
     });
   });
 
@@ -1085,7 +1114,7 @@ describe('planLayoutBinExport', () => {
       });
       expect(result.exportable).toHaveLength(1);
       expect(result.exportable[0].params.compartments.compartmentTexts).toEqual(['HARDWARE']);
-      expect(result.exportable[0].path).toBe('bins/Box_1x1x6_label.stl');
+      expect(result.exportable[0].path).toBe('bins/Box_1x1x6_label x2.stl');
       expect(result.manifestBins[0].quantity).toBe(2);
     });
 
