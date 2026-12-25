@@ -1,4 +1,4 @@
-// Free of zod, so the startup code that shows a preview can read the catalog.
+// Free of zod, because the Settings dialog loads this file. Startup code takes only types from it.
 import type { FeatureId } from '@/core/labs';
 import type { StartIn, UserSettings } from '@/core/store/settings.types';
 import type { Locale } from '@/i18n/types';

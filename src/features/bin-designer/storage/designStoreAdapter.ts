@@ -28,6 +28,7 @@ import { createLogger } from '@/core/logger';
 import { isErr, isOk, ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import type { DesignId } from '@/core/types';
+import { isUntouchedDefault } from '@/features/bin-designer/utils/untouchedDesign';
 import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
 import type { ItemEnvelope } from '@/shared/types/item';
 
@@ -109,13 +110,10 @@ export const designStoreAdapter: DesignStorePort = {
   async listDesignSummaries(
     options: { readonly thumbnails?: boolean } = {}
   ): Promise<Result<DesignSummary[], StorageError>> {
-    const [{ listDesigns }, { listDesignVersionDates }, { isUntouchedDefault }] = await Promise.all(
-      [
-        import('@/features/bin-designer/storage/DesignerStorage'),
-        import('@/features/bin-designer/storage/DesignVersionService'),
-        import('@/features/bin-designer/utils/untouchedDesign'),
-      ]
-    );
+    const [{ listDesigns }, { listDesignVersionDates }] = await Promise.all([
+      import('@/features/bin-designer/storage/DesignerStorage'),
+      import('@/features/bin-designer/storage/DesignVersionService'),
+    ]);
     const designs = await listDesigns();
     if (!isOk(designs)) return designs;
     // Version dates only sharpen the summary, so a failed read leaves them empty.
