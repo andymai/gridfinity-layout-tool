@@ -13,6 +13,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useActiveColorZones } from '@/features/bin-designer/hooks/useActiveColorZones';
 import { planCompartmentColors } from '@/features/bin-designer/utils/compartmentColorUnits';
+import { glowOf } from '@/shared/components/preview/modelLook';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import type { ColorZone } from '@/features/bin-designer/types/featureColors';
 import type { FaceGroupData } from '@/shared/types/generation';
@@ -52,6 +53,8 @@ export interface ZoneColoredMesh {
   /** One material per zone; null when the mesh renders in one color. */
   readonly materials: THREE.MeshStandardMaterial[] | null;
   readonly singleMatProps: THREE.MeshStandardMaterialParameters;
+  /** `input.color`, or the body's own color when the mesh renders in several. */
+  readonly bodyColor: string;
   /** Pointer handlers for the color tools; empty when no tool is active. */
   readonly meshProps: {
     readonly onPointerMove?: (e: ThreeEvent<PointerEvent>) => void;
@@ -140,7 +143,7 @@ export function useZoneColoredMesh(input: ZoneColoredMeshInput): ZoneColoredMesh
           metalness: 0,
           wireframe,
           side: THREE.DoubleSide,
-          emissive: new THREE.Color(c),
+          emissive: glowOf(c, 0.08),
           emissiveIntensity: 0.08,
           flatShading: !hasPrecomputedNormals,
           polygonOffset: true,
@@ -176,15 +179,15 @@ export function useZoneColoredMesh(input: ZoneColoredMeshInput): ZoneColoredMesh
     invalidate();
   }, [wireframe, color, materials, invalidate]);
 
-  const baseColor = multiColorEnabled ? featureColors.body : color;
+  const bodyColor = materials || multiColorEnabled ? featureColors.body : color;
   const singleMatProps = useMemo(
     () => ({
-      color: baseColor,
+      color: bodyColor,
       roughness: 0.45,
       metalness: 0,
       wireframe,
       side: THREE.DoubleSide,
-      emissive: new THREE.Color(baseColor),
+      emissive: glowOf(bodyColor, 0.08),
       emissiveIntensity: 0.08,
       flatShading: !hasPrecomputedNormals,
       polygonOffset: true,
@@ -194,7 +197,7 @@ export function useZoneColoredMesh(input: ZoneColoredMeshInput): ZoneColoredMesh
       opacity: xray ? XRAY_OPACITY : 1,
       depthWrite: !xray,
     }),
-    [baseColor, wireframe, hasPrecomputedNormals, xray]
+    [bodyColor, wireframe, hasPrecomputedNormals, xray]
   );
 
   // Without the multi-color guard, disabling the toggle while a tool is active
@@ -252,5 +255,13 @@ export function useZoneColoredMesh(input: ZoneColoredMeshInput): ZoneColoredMesh
     [toolActive, handlePointerMove, handlePointerOut, handleClick]
   );
 
-  return { geometry, edgesGeometry, hasPrecomputedNormals, materials, singleMatProps, meshProps };
+  return {
+    geometry,
+    edgesGeometry,
+    hasPrecomputedNormals,
+    materials,
+    singleMatProps,
+    bodyColor,
+    meshProps,
+  };
 }

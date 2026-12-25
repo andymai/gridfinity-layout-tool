@@ -7,18 +7,15 @@
  */
 
 import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
+import { glowOf } from '@/shared/components/preview/modelLook';
 import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import { useShallow } from 'zustand/react/shallow';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
-import {
-  MESH_MATERIAL_PROPS,
-  EDGE_MATERIAL_PROPS,
-  PREVIEW_EMISSIVE_INTENSITY,
-  desaturateColor,
-} from './materialProps';
+import { MESH_MATERIAL_PROPS, PREVIEW_EMISSIVE_INTENSITY, desaturateColor } from './materialProps';
+import { PlateEdges } from './PlateEdges';
 import { useMeshGeometry } from './useMeshGeometry';
 import { computePiecePlacement } from './pieceLayout';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
@@ -110,7 +107,7 @@ function PieceMesh({
           <meshStandardMaterial
             {...MESH_MATERIAL_PROPS}
             color={displayColor}
-            emissive={displayColor}
+            emissive={glowOf(displayColor, emissiveIntensity)}
             emissiveIntensity={emissiveIntensity}
             flatShading={!hasPrecomputedNormals}
             wireframe={wireframe}
@@ -120,14 +117,13 @@ function PieceMesh({
           />
         </mesh>
         {edgesGeometry && (
-          <lineSegments
+          <PlateEdges
             visible={!wireframe}
             userData={IN_PICTURES}
             geometry={edgesGeometry}
-            renderOrder={1}
-          >
-            <lineBasicMaterial {...EDGE_MATERIAL_PROPS} />
-          </lineSegments>
+            modelColor={displayColor}
+            xray={xray}
+          />
         )}
       </group>
       {splitViewMode === 'exploded' && (

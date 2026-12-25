@@ -10,6 +10,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { MeshStandardMaterial } from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import { edgesInPictures } from '@/shared/components/preview/cutView/viewAids';
+import { edgeColorOn } from '@/shared/components/preview/modelLook';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
@@ -74,7 +76,11 @@ export function WorkshopSharpMesh({ floorThickness }: WorkshopSharpMeshProps) {
         />
       </mesh>
       {edgesGeometry && (
-        <lineSegments geometry={edgesGeometry} raycast={() => null}>
+        <lineSegments
+          geometry={edgesGeometry}
+          userData={edgesInPictures(edgeColorOn(colors.workshopPart))}
+          raycast={() => null}
+        >
           <lineBasicMaterial color={colors.lineColor} transparent opacity={colors.lineOpacity} />
         </lineSegments>
       )}

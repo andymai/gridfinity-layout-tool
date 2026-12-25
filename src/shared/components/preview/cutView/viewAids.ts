@@ -43,6 +43,16 @@ export function isInPictures(object: Object3D): boolean {
   return object.userData.inPictures === true;
 }
 
+/**
+ * `userData` for the edge lines of the model. A model file shows a solid model, so it
+ * takes this color and not the one on screen. It has no other lines of the scene.
+ */
+export const edgesInPictures = (edgeColor: string) => ({ ...IN_PICTURES, edgeColor });
+
+export function pictureEdgeColor({ userData }: Object3D): string | undefined {
+  return (userData as Partial<ReturnType<typeof edgesInPictures>>).edgeColor;
+}
+
 type Place = readonly [number, number, number];
 
 /** `userData` for a part of the model that the view shows somewhere else than pictures and model files. */
