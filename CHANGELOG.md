@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.603.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.602.0...gridfinity-layout-tool-v4.603.0) (2026-12-25)
+
+
+### Features
+
+* **preview:** take Edit on the Model out of Labs ([#6506](https://github.com/andymai/gridfinity-layout-tool/issues/6506)) ([b4e56e0](https://github.com/andymai/gridfinity-layout-tool/commit/b4e56e03d952bd5cea574f9c80c18715617c7127))
+
 ## [4.602.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.601.0...gridfinity-layout-tool-v4.602.0) (2026-12-25)
 
 
