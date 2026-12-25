@@ -206,3 +206,22 @@ describe('BinOverhangExtension — non-square grid', () => {
     expect(parseFloat(ext.style.top)).toBeCloseTo(-(21 / 21) * 18, 4);
   });
 });
+
+describe('BinOverhangExtension — custom shape', () => {
+  it('clips the extension to the grown outline, so the empty cells stay empty', () => {
+    resetAllStores();
+    setup();
+    const { container, getByTestId } = renderExt(
+      bin({
+        cellMask: { cols: 2, rows: 2, cells: [1, 1, 1, 0] },
+        overhang: { enabled: true, left: 0, right: 42, front: 0, back: 0 },
+      }),
+      { showSocketEdge: true }
+    );
+    const clip = container.querySelector('clipPath');
+    // The box is twice as wide as the bin, so the notch corner sits at a quarter of it.
+    expect(clip?.querySelector('path')?.getAttribute('d')).toContain('0.25 0.5');
+    expect(getByTestId('bin-overhang-extension').style.clipPath).toContain(clip?.id);
+    expect(container.querySelector('[style*="dashed"]')).toBeNull();
+  });
+});

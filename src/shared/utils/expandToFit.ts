@@ -24,6 +24,8 @@ import type { Bin, BinId, Layout, StoredBaseplateParams } from '@/core/types';
 import { effectiveGridUnitMmY, gridUnits } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
 import { createFootprintCellSet } from '@/shared/utils/fill';
+import { footprintRects, isShapedFootprint } from '@/shared/utils/binShape';
+import type { Footprint } from '@/shared/utils/binShape';
 import { getRestingStack, newViolations, resolveRestingStack } from '@/shared/utils/restingStack';
 import { isBinLocked } from '@/shared/utils/binLocation';
 import type { OverhangConfig } from '@/core/types';
@@ -103,6 +105,26 @@ function centredOrigin(
   const ideal = startU + (endU - startU - wUnits) / 2;
   const snapped = Math.round(ideal / STEP) * STEP;
   return Math.min(hi, Math.max(lo, snapped));
+}
+
+function inSlice(
+  origin: number,
+  units: number,
+  pitchMm: number,
+  slice: { readonly start: number; readonly end: number }
+): boolean {
+  return origin * pitchMm >= slice.start - EPS && (origin + units) * pitchMm <= slice.end + EPS;
+}
+
+function coversOccupied(footprint: Footprint, occupied: ReadonlySet<string>): boolean {
+  return footprintRects(footprint).some((r) => {
+    for (let x = r.x; x < r.x + r.width - EPS; x += STEP) {
+      for (let y = r.y; y < r.y + r.depth - EPS; y += STEP) {
+        if (occupied.has(`${x},${y}`)) return true;
+      }
+    }
+    return false;
+  });
 }
 
 /** Distinct sorted coordinates, treating near-equal values as one lane. */
@@ -276,10 +298,18 @@ export function resolveExpandToFit(
     const sx = planX.slices[ci];
     const sy = planY.slices[ri];
 
-    const originX = centredOrigin(sx.start, sx.end, b.width, pitchX);
-    const originY = centredOrigin(sy.start, sy.end, b.depth, pitchY);
+    let originX = centredOrigin(sx.start, sx.end, b.width, pitchX);
+    let originY = centredOrigin(sy.start, sy.end, b.depth, pitchY);
     if (originX === null || originY === null) {
       return { ok: false, reason: 'no-grid-alignment' };
+    }
+    // Another bin can stand in the cells that a custom shape leaves empty.
+    if (isShapedFootprint(b) && coversOccupied({ ...b, x: originX, y: originY }, occupied)) {
+      originX = b.x;
+      originY = b.y;
+      if (!inSlice(b.x, b.width, pitchX, sx) || !inSlice(b.y, b.depth, pitchY, sy)) {
+        return { ok: false, reason: 'no-grid-alignment' };
+      }
     }
 
     const left = originX * pitchX - sx.start;

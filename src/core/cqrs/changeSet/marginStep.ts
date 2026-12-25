@@ -5,7 +5,7 @@ import type { Bin, Layout } from '@/core/types';
 import { designKindExtendsToMargin } from '@/shared/utils/drawerMargin';
 import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
 import { isShapedFootprint } from '@/shared/utils/binShape';
-import { SHAPED_BIN_MARGIN, marginPatch, turnsTaperOff } from '@/shared/utils/marginEdit';
+import { SHAPED_BIN_TAPER, marginPatch, turnsTaperOff } from '@/shared/utils/marginEdit';
 import type { MarginEdit } from '@/shared/utils/marginEdit';
 import { designShape } from '../v2/domain/bin/updateBin';
 
@@ -68,11 +68,10 @@ export function marginUpdates(
 
 /**
  * updateBin keeps the bin's old shape where the design's shape does not fit,
- * and a shaped bin shows no margin, so a margin that the update asks for is
+ * and a shaped bin takes no taper, so a taper that the update asks for is
  * checked again on the bin as the update leaves it.
  */
 export function marginShapeProblem(updated: Bin, edit: MarginEdit): string | null {
-  const on =
-    edit.extendToMargin === true || (edit.taper !== undefined && !turnsTaperOff(edit.taper));
-  return on && isShapedFootprint(updated) ? SHAPED_BIN_MARGIN : null;
+  const tapers = edit.taper !== undefined && !turnsTaperOff(edit.taper);
+  return tapers && isShapedFootprint(updated) ? SHAPED_BIN_TAPER : null;
 }

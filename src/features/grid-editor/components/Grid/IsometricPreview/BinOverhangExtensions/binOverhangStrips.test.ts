@@ -287,15 +287,26 @@ describe('buildBinOverhangStrips — a leaning wall', () => {
     expect(rim.y0).toBeCloseTo(rim.x0, 5);
   });
 
-  it('draws nothing for a custom shape, which prints without an overhang', () => {
+  it('grows a custom shape at its outermost cells only', () => {
+    // An L: the front half is 2 wide, the back half 1 wide.
     const strips = buildBinOverhangStrips(
       bin({
         width: 2,
-        extendToMargin: true,
-        cellMask: { cols: 4, rows: 2, cells: [1, 1, 1, 1, 1, 1, 1, 0] },
+        depth: 1,
+        cellMask: { cols: 4, rows: 2, cells: [1, 1, 1, 1, 1, 1, 0, 0] },
+        overhang: { enabled: true, left: 0, right: 21, front: 0, back: 21, feet: false },
       }),
-      inLayout(baseplate({ paddingLeft: mm(PAD) }))
+      inLayout(undefined)
     );
-    expect(strips).toEqual([]);
+    const boxes = strips.map(({ outlines: [o] }) => [o.x0, o.x1, o.y0, o.y1]);
+    expect(boxes).toHaveLength(2);
+    const [right, back] = boxes;
+    // The right wall of the front half, which stops where the notch starts.
+    expect(right[1]).toBeCloseTo(2.5);
+    expect(right.slice(2)).toEqual([0, 0.5]);
+    // The back wall of the back half, which leaves the notch empty.
+    expect(back.slice(0, 2)).toEqual([0, 1]);
+    expect(back[3]).toBeCloseTo(1.5);
+    expect(new Set(strips.map((s) => s.key)).size).toBe(2);
   });
 });

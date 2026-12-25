@@ -1,5 +1,6 @@
 import { largestShapeRect, placedCellMask, type Footprint } from './binShape';
 import { MASK_CELL_SIZE, maskToPolygon } from './cellMask';
+import type { MaskShift, ShiftedMask } from './cellMask';
 
 export interface BinShapeOutline {
   /** The outline in `viewBox` units (grid units, y down). */
@@ -65,4 +66,27 @@ export function binShapeOutline(bin: Footprint): BinShapeOutline | null {
   };
   outlines.set(mask, outline);
   return outline;
+}
+
+/**
+ * The outline of a shaped bin whose outermost walls stand out by `shift`, in
+ * grid units, as fractions of the bin's box grown by the same amounts. Null for
+ * a plain rectangle.
+ */
+export function grownShapeClipPath(bin: Footprint, shift: MaskShift): string | null {
+  const mask = placedCellMask(bin);
+  if (!mask) return null;
+  const { cols, rows, cells } = mask;
+  const grown: ShiftedMask = { cols, rows, cells, shift };
+  const w = cols * MASK_CELL_SIZE + shift.left + shift.right;
+  const d = rows * MASK_CELL_SIZE + shift.front + shift.back;
+  const top = rows * MASK_CELL_SIZE + shift.back;
+  return maskToPolygon(grown)
+    .map(
+      (loop) =>
+        loop
+          .map((p, i) => `${i === 0 ? 'M' : 'L'}${(p.x + shift.left) / w} ${(top - p.y) / d}`)
+          .join(' ') + ' Z'
+    )
+    .join(' ');
 }

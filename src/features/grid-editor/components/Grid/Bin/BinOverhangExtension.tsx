@@ -17,9 +17,11 @@
  * mechanics stay discoverable without cluttering the resting view.
  */
 
+import { useId } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store';
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
+import { grownShapeClipPath } from '@/shared/utils/binShapeOutline';
 import { binOverhangSides } from '@/shared/utils/drawerMargin';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { Bin, Drawer } from '@/core/types';
@@ -66,6 +68,7 @@ export function BinOverhangExtension({
     }))
   );
   const designKinds = useLinkedDesignKinds();
+  const clipId = `bin-overhang-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const linkedId = bin.linkedDesignId;
   const sides = binOverhangSides(
@@ -94,11 +97,28 @@ export function BinOverhangExtension({
   const toPxX = (mm: number): number => (mm / gridUnitMm) * (cellSize + gap);
   const toPxY = (mm: number): number => (mm / gridUnitMmY) * (cellSizeY + gap);
 
+  const clipPath = grownShapeClipPath(bin, {
+    left: sides.left / gridUnitMm,
+    right: sides.right / gridUnitMm,
+    front: sides.front / gridUnitMmY,
+    back: sides.back / gridUnitMmY,
+  });
+
   return (
     <>
+      {clipPath !== null && (
+        <svg width={0} height={0} className="absolute" aria-hidden="true" focusable="false">
+          <defs>
+            <clipPath id={clipId} clipPathUnits="objectBoundingBox">
+              <path d={clipPath} clipRule="evenodd" />
+            </clipPath>
+          </defs>
+        </svg>
+      )}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute rounded-sm"
+        data-testid="bin-overhang-extension"
+        className={`pointer-events-none absolute ${clipPath === null ? 'rounded-sm' : ''}`}
         style={{
           // Screen orientation: back (+Y) is up, front (-Y) is down.
           left: -toPxX(sides.left),
@@ -108,9 +128,11 @@ export function BinOverhangExtension({
           backgroundColor: color,
           ...(patternStyle ?? {}),
           zIndex: -1,
+          ...(clipPath === null ? {} : { clipPath: `url(#${clipId})` }),
         }}
       />
-      {showSocketEdge === true && (
+      {/* A custom shape already outlines its own cells. */}
+      {showSocketEdge === true && clipPath === null && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 rounded-sm"

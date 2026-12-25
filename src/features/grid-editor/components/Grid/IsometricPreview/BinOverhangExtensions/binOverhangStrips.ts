@@ -18,12 +18,17 @@
  * A tapered wall reaches its overhang at the rim only. Its strips follow the
  * lean from `taperInsetAt`, the curve that the export builds.
  *
+ * A custom shape grows only at its outermost cells, so each rectangle of its
+ * cells hangs strips from the sides that stand on the shape's outer edge.
+ *
  * All axes are in the preview's grid-unit scene space: X/Y match the bin
  * positions, and Z/height are height-units already scaled into that space by
  * `heightToGridScale`. Overhang is converted mm → grid units per axis, via
  * `gridUnitMm` across and `gridUnitMmY` in depth.
  */
 
+import { footprintRects } from '@/shared/utils/binShape';
+import type { FootprintRect } from '@/shared/utils/binShape';
 import type { DesignBody } from '@/shared/utils/designBody';
 import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
 import type { OverhangLayout, OverhangSource } from '@/shared/utils/drawerMargin';
@@ -129,13 +134,42 @@ export function buildBinOverhangStrips(
   const reaches = heights.map((mm) => reachAt(bin.z + (baseMm + mm) / gridUnitMm, sidesAt(mm)));
   if (overhang.feet && baseMm > 0) reaches.unshift(reachAt(bin.z, overhangBaseSides(overhang)));
 
-  const { x, y, width, depth } = bin.placed;
+  const rects = footprintRects(bin.placed);
+  const x0 = Math.min(...rects.map((r) => r.x));
+  const x1 = Math.max(...rects.map((r) => r.x + r.width));
+  const y0 = Math.min(...rects.map((r) => r.y));
+  const y1 = Math.max(...rects.map((r) => r.y + r.depth));
+  const at = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
+  return rects.flatMap((rect, i) => {
+    const outer = {
+      left: at(rect.x, x0),
+      right: at(rect.x + rect.width, x1),
+      front: at(rect.y, y0),
+      back: at(rect.y + rect.depth, y1),
+    };
+    const own = reaches.map((r) => ({
+      z: r.z,
+      left: outer.left ? r.left : 0,
+      right: outer.right ? r.right : 0,
+      front: outer.front ? r.front : 0,
+      back: outer.back ? r.back : 0,
+    }));
+    return rectStrips(bin.id, i === 0 ? '' : String(i), rect, own);
+  });
+}
+
+function rectStrips(
+  id: string,
+  suffix: string,
+  { x, y, width, depth }: FootprintRect,
+  reaches: readonly Reach[]
+): OverhangStrip[] {
   const rim = reaches[reaches.length - 1];
   const strips: OverhangStrip[] = [];
   const add = (side: keyof Sides, outline: (r: Reach) => Omit<StripOutline, 'z'>): void => {
     if (rim[side] <= 0) return;
     const outlines = reaches.map((r) => ({ z: r.z, ...outline(r) }));
-    strips.push(strip(`${bin.id}-${side[0]}`, outlines));
+    strips.push(strip(`${id}-${side[0]}${suffix}`, outlines));
   };
   // The side strips take the full extended depth, so front/back fill only the bin's own width.
   const span = (r: Reach) => ({ y0: y - r.front, y1: y + depth + r.back });

@@ -840,8 +840,13 @@ describe('a link from a bin to a design', () => {
       });
     });
 
-    it('reads the shape that a link brings, so a shaped design does not extend', () => {
-      expect(reasonOf(run(padded(6), [link('lshape', { extendToMargin: true })]))).not.toBe('');
+    const taper = { extendToMargin: true, marginTaper: { enabled: true, flare: 4 } };
+
+    it('reads the shape that a link brings, so a shaped design extends with no taper', () => {
+      const extended = run(padded(6), [link('lshape', { extendToMargin: true })]);
+      expect(reasonOf(extended)).toBe('');
+      expect(binOf(extended)).toMatchObject({ linkedDesignId: 'lshape', extendToMargin: true });
+      expect(reasonOf(run(padded(6), [link('lshape', taper)]))).toContain('shaped');
     });
 
     const shaped = (more: Bin[] = []): Layout => ({
@@ -862,20 +867,17 @@ describe('a link from a bin to a design', () => {
       expect(binOf(result)?.cellMask).toBeUndefined();
     });
 
-    it('refuses the margin when the bin keeps its shape after the update', () => {
+    it('refuses a taper when the bin keeps its shape after the update', () => {
       // A bin in the empty corner of the L keeps the rectangle out, so the bin stays an L.
       const corner = bin('c', 1, 1, { width: gridUnits(1), depth: gridUnits(1) });
-      expect(reasonOf(run(shaped([corner]), [link('square', { extendToMargin: true })]))).toContain(
-        'shaped'
-      );
+      expect(reasonOf(run(shaped([corner]), [link('square', taper)]))).toContain('shaped');
+      expect(reasonOf(run(shaped([corner]), [link('square', { extendToMargin: true })]))).toBe('');
       const on = shaped([corner]);
       const flagged: Layout = {
         ...on,
         bins: on.bins.map((b) => (b.id === 'a' ? { ...b, extendToMargin: true } : b)),
       };
-      expect(reasonOf(run(flagged, [link('square', { extendToMargin: true })]))).toContain(
-        'shaped'
-      );
+      expect(reasonOf(run(flagged, [link('square', taper)]))).toContain('shaped');
     });
 
     it('drops an expanded footprint on a resize, so the margin in the same update shows', () => {

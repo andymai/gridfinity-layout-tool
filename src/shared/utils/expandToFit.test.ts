@@ -432,3 +432,27 @@ describe('resolveExpandToFit and the resting stack', () => {
     });
   });
 });
+
+describe('resolveExpandToFit: a custom shape', () => {
+  // A 2x2 L: its back-right unit is empty.
+  const cellMask = {
+    cols: 4,
+    rows: 4,
+    cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+  };
+
+  it('keeps clear of a bin that stands in its empty cells', () => {
+    const shaped = bin(0, 0, 2, 2, { cellMask });
+    const nested = bin(1, 1, 1, 1);
+    const alone = resolveExpandToFit([shaped], [shaped.id], layout(3, 2), undefined);
+    expect(alone.ok && alone.placements[0].x).toBe(0.5);
+
+    const beside = layout(3, 2, { bins: [shaped, nested] });
+    const result = resolveExpandToFit(beside.bins, [shaped.id], beside, undefined);
+    expect(result).toEqual({ ok: false, reason: 'slack-exceeds-overhang' });
+
+    const half = layout(2.5, 2, { bins: [shaped, nested] });
+    const kept = resolveExpandToFit(half.bins, [shaped.id], half, undefined);
+    expect(kept.ok && kept.placements[0]).toMatchObject({ x: 0, y: 0, overhang: { right: 21 } });
+  });
+});
