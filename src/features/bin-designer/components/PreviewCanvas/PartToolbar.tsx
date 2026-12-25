@@ -26,6 +26,7 @@ import { useTranslation } from '@/i18n';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
 import { PartBar, PartBarButton } from '@/shared/components/preview/parts/PartBar';
+import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 
 const panelView = (listsCutouts: boolean): PanelView => ({
@@ -69,6 +70,7 @@ export function PartToolbar({
   const inWorkspace = isDesktop && (boardShows || bentoOpen);
   const getDisplayed = useGetDisplayed();
   const ask = useAskAiEntry((s) => s.ask);
+  const hasTraySettings = useFeatureFlag('sliding_tray');
   const variant = useVariantContext(designId);
   const editable = !variant.isVariant && !variant.isLoading;
   const part = useMemo(
@@ -112,7 +114,8 @@ export function PartToolbar({
   // While the board of the lid or the raised shapes is open, the store edits cutouts there.
   const elsewhere = part.kind === 'cutout' && board !== 'bin';
   const remove = editable && !elsewhere ? partRemoval(part, params) : null;
-  const canEdit = editable && !inWorkspace;
+  const inPanel = part.kind !== 'tray' || hasTraySettings;
+  const canEdit = editable && !inWorkspace && inPanel;
   const onEdit = (): void => {
     if (part.kind === 'cutout' && isDesktop && params.style === 'solid') {
       selectOnBoard(part.ids, params);
