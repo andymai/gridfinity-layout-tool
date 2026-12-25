@@ -13,7 +13,12 @@ import {
 } from '@/features/bin-designer';
 import type { BinParams, SavedDesign } from '@/features/bin-designer';
 import { pairPartner } from '@/shared/utils/binPairs';
-import { forgetMargin, marginCopies, noteMarginCopy } from '@/shared/utils/marginLedger';
+import {
+  forgetMargin,
+  lentMargin,
+  marginCopies,
+  noteMarginCopy,
+} from '@/shared/utils/marginLedger';
 import { sameJson } from '@/shared/utils/stableJson';
 import type { MarginWant } from '../domain/marginWants';
 import { heldBy, liveWants, stillWanted } from './marginTask';
@@ -65,11 +70,13 @@ async function copyFor(
   const original = originalOf(design.id);
   const params: BinParams = { ...design.params, overhang: margin ?? previous };
   const saves = [...library.values()];
+  const givesBack = (id: DesignId): OverhangConfig => lentMargin(id)?.previous ?? previous;
   const match = saves.find(
     (other) =>
       other.id !== design.id &&
       originalOf(other.id) === original &&
       sameJson(other.params, params) &&
+      (margin === null || sameJson(givesBack(other.id), previous)) &&
       (liveWants(layoutId, other.id) ?? []).every(
         (want) => (want.overhang === null) === (margin === null)
       )

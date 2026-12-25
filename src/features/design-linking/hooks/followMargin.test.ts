@@ -243,6 +243,37 @@ describe('a draft taper', () => {
   });
 });
 
+describe('an overhang that the person set to the margin by hand', () => {
+  const byHand = { enabled: true, left: 8, right: 0, front: 0, back: 0, feet: false };
+  const setOverhang = async (id: DesignId, left: number): Promise<void> => {
+    const { params } = expectOk(await loadDesign(id));
+    if (!params) throw new Error('no params');
+    const next = { ...params, overhang: { ...byHand, left } };
+    expectOk(await designerStorage.replaceDesignParams(id, params, next));
+  };
+
+  it('stays after the margin of an earlier time, which the person changed', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id)]));
+    await after(() => extend('a'));
+    await setOverhang(tray.id, 5);
+    await after(() => extend('a', false));
+    expect(lentMargin(tray.id)).toBeNull();
+    await setOverhang(tray.id, 8);
+    await after(() => extend('a'));
+    await after(() => extend('a', false));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 8 });
+  });
+
+  it('stays for the bins that share it with an extended bin', async () => {
+    const tray = await design('Tray', { overhang: byHand });
+    open(layoutOf([bin('a', 0, tray.id), bin('c', 3, tray.id)]));
+    await after(() => extend('a'));
+    await after(() => extend('a', false));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 8 });
+  });
+});
+
 describe('a draft that changed height after it took the margin', () => {
   it('gets back the overhang that it had, not none', async () => {
     const own = { left: 3, right: 0, front: 0, back: 0 };
@@ -670,6 +701,49 @@ describe('while something else changes', () => {
     });
     expect((await after(() => extend('a'))).waiting).toEqual([tray.id]);
     expect(linkOf('a')).toBe(tray.id);
+  });
+
+  it('waits while the open editor holds an edit of a design that has the margin already', async () => {
+    const tray = await design('Tray', {
+      overhang: { enabled: true, left: 8, right: 0, front: 0, back: 0, feet: false },
+    });
+    useDesignerStore.setState({
+      currentDesignId: tray.id,
+      params: { ...(tray.params ?? DEFAULT_BIN_PARAMS), overhang: undefined },
+    });
+    open(layoutOf([bin('a', 0, tray.id)]));
+    expect((await after(() => extend('a'))).waiting).toEqual([tray.id]);
+  });
+
+  it('makes a new copy when the original has another overhang to give back since the last one', async () => {
+    const own = { left: 2, right: 0, front: 0, back: 0 };
+    const tray = await design('Tray', { overhang: own });
+    open(layoutOf([bin('a', 0, tray.id), bin('c', 3, tray.id)]));
+    await after(() => extend('a'));
+    const first = linkOf('a');
+    await after(() => useHistoryStore.getState().undo());
+    const { params } = expectOk(await loadDesign(tray.id));
+    if (!params) throw new Error('no params');
+    const next = { ...params, overhang: { ...own, left: 3 } };
+    expectOk(await designerStorage.replaceDesignParams(tray.id, params, next));
+    await after(() => extend('a'));
+    expect(linkOf('a')).not.toBe(first);
+    expect(lentMargin(linkOf('a') as DesignId)?.previous).toMatchObject({ left: 3 });
+  });
+
+  it('leaves the note that another tab wrote while a write here fails', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id)]));
+    const theirs = {
+      written: { left: 9, right: 0, front: 0, back: 0 },
+      previous: { left: 1, right: 0, front: 0, back: 0 },
+    };
+    vi.spyOn(designerStorage, 'replaceDesignParams').mockImplementationOnce(async () => {
+      noteLentMargin(tray.id, theirs);
+      return ok(null);
+    });
+    expect((await after(() => extend('a'))).waiting).toEqual([tray.id]);
+    expect(lentMargin(tray.id)).toEqual(theirs);
   });
 
   it('reads the whole library once for all the designs that an edit moves', async () => {

@@ -2,11 +2,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLayoutStore } from '@/core/store/layout';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { _resetUndoCaptureState } from '@/core/cqrs';
+import { _resetUndoCaptureState, commandBus, createCommand } from '@/core/cqrs';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { mm } from '@/core/types';
+import { binId, designId, mm } from '@/core/types';
 import type { StoredBaseplateParams } from '@/core/types';
-import { resetAllStores } from '@/test/testUtils';
+import { createTestBin, resetAllStores } from '@/test/testUtils';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import {
   finishBaseplateParamsDrag,
@@ -173,6 +173,26 @@ describe('slider drags', () => {
 
     expect(undoSteps()).toBe(0);
     expect(params().magnetHoles).toBe(DEFAULT_BASEPLATE_PARAMS.magnetHoles);
+  });
+
+  it('keeps its undo step when a bin links to another design during the drag', () => {
+    const before = params().magnetDepth;
+    const placed = createTestBin({ id: binId('edge'), linkedDesignId: designId('tray') });
+    const { layout } = useLayoutStore.getState();
+    useLayoutStore.setState({ layout: { ...layout, bins: [placed] } });
+    previewBaseplateParam('magnetDepth', mm(3));
+    commandBus.dispatch(
+      createCommand(
+        'bin.update',
+        { id: placed.id, updates: { linkedDesignId: designId('copy') } },
+        { source: 'cascade' }
+      )
+    );
+    previewBaseplateParam('magnetDepth', mm(3.5));
+    finishBaseplateParamsDrag();
+    expect(undoSteps()).toBe(1);
+    undo();
+    expect(params().magnetDepth).toBe(before);
   });
 
   it('reports baseplate activation from a drag frame', () => {

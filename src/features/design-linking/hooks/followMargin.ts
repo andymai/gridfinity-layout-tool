@@ -1,6 +1,11 @@
 import { isErr } from '@/core/result';
 import type { DesignId, LayoutId, OverhangConfig } from '@/core/types';
-import { listDesigns, loadDesign, writeOverDesign } from '@/features/bin-designer';
+import {
+  isEditedInDesigner,
+  listDesigns,
+  loadDesign,
+  writeOverDesign,
+} from '@/features/bin-designer';
 import {
   forgetGoneDesigns,
   lentMargin,
@@ -68,7 +73,9 @@ async function writeOverhang(
   const written = await writeOverDesign(design, params, () => stillWanted(task, moved));
   if (written !== 'written') {
     // A stuck write left the margin in the design, so its note stays.
-    if (lent !== null && written === 'unwritten') noteLentMargin(design.id, noted);
+    // Another tab can note its own margin meanwhile.
+    const isOurs = lent !== null && sameJson(lentMargin(design.id), lent);
+    if (isOurs && written === 'unwritten') noteLentMargin(design.id, noted);
     return false;
   }
   if (lent === null) noteLentMargin(design.id, null);
@@ -87,7 +94,10 @@ async function followDesign(task: MarginTask, before: readonly MarginWant[]): Pr
   const owed = lent !== null && !fits(lent.previous) ? lent : null;
   const margins = extendedOf(wants);
 
-  if (margins.length === 0 && owed === null) return outcome(true);
+  if (margins.length === 0 && owed === null) {
+    // The person changed the overhang since, so the note must not claim it when it matches again.
+    return outcome(lentMargin(design.id) === null || noteLentMargin(design.id, null));
+  }
   // With no bin left here, a copy keeps its margin: the next extend looks for it.
   if (wants.length === 0 && marginCopies().get(design.id)?.plain === false) return outcome(true);
 
@@ -126,11 +136,12 @@ async function followDesign(task: MarginTask, before: readonly MarginWant[]): Pr
   if (copied && (await moveToCopies(task, toCopy, previous, library)) === null) {
     return outcome(false);
   }
-  if (keeper === null) return outcome(true, copied);
-  if (fits(keeper)) {
-    const noted = lent !== null || noteLentMargin(design.id, { written: keeper, previous: own });
+  if (margins.some(fits)) {
+    if (await isEditedInDesigner(design)) return outcome(false, copied);
+    const noted = lent !== null || noteLentMargin(design.id, { written: own, previous: own });
     return outcome(noted, copied);
   }
+  if (keeper === null) return outcome(true, copied);
   return outcome(await writeOverhang(task, keeper, { written: keeper, previous }, toCopy), copied);
 }
 
