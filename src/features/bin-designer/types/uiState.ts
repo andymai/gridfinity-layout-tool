@@ -74,7 +74,7 @@ export type DesignerSelection =
 export type SplitViewMode = 'assembled' | 'exploded';
 
 /** A part that comes off the bin, so the bin is still whole without it. */
-export type HideablePart = 'lid' | 'feet' | 'rest';
+export type HideablePart = 'lid' | 'feet' | 'tray' | 'rest';
 
 /**
  * Which part the cutout editor is drawing on.

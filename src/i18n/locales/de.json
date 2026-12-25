@@ -1456,6 +1456,7 @@
   "binDesigner.part.edit": "Bearbeiten",
   "binDesigner.part.remove": "Entfernen",
   "binDesigner.part.removed": "Entfernt: {name}",
+  "binDesigner.part.hidden": "In der Ansicht ausgeblendet: {name}",
   "binDesigner.features.on": "An",
   "binDesigner.features.off": "Aus",
   "binDesigner.features.add": "{name} hinzufügen",

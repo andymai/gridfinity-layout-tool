@@ -21,10 +21,14 @@ import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { LID_FIT_CLEARANCE, resolveLidCavityExtraMm } from '@/features/bin-designer/types';
 import { getZoneColor } from '@/features/bin-designer/types/featureColors';
 import { binLipTopWorldZ, lidAnchorZ } from '../LidMesh/lidAnchorZ';
+import { loosePart } from '../loosePart';
 
 /** Gap (mm) the baseplate floats above the lid's top in the preview so the
  *  glue joint is visible. Roughly the slab height, so the split reads clearly. */
 export const SEPARATE_STACK_PLATE_PREVIEW_GAP_MM = 6;
+
+/** It goes with the lid, whose settings make it. */
+const LID = loosePart('lid');
 
 /** Solid-ish base opacity — the baseplate reads as its own printed part. */
 const BASE_OPACITY = 0.92;
@@ -108,7 +112,7 @@ export function StackPlateMesh({
 
   return (
     <group position={[0, 0, positionZ]}>
-      <mesh geometry={geometry}>
+      <mesh geometry={geometry} userData={LID}>
         <meshStandardMaterial {...matProps} />
       </mesh>
       {edgesGeometry && (

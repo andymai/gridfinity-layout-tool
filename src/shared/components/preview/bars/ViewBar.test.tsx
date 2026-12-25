@@ -142,13 +142,15 @@ describe('ViewBar', () => {
       {
         id: 'lid',
         name: 'Lid',
-        value: 0,
-        max: 90,
-        unit: 'mm',
-        together: 'Closed',
-        apart: 'Open',
-        action: 'Lift the lid',
-        onChange: vi.fn(),
+        slide: {
+          value: 0,
+          max: 90,
+          unit: 'mm',
+          together: 'Closed',
+          apart: 'Open',
+          action: 'Lift the lid',
+          onChange: vi.fn(),
+        },
       },
     ];
     render(<ViewBar {...props({ apart: { parts } })} />);

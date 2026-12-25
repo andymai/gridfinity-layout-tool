@@ -1425,6 +1425,7 @@
   "binDesigner.part.edit": "편집",
   "binDesigner.part.remove": "제거",
   "binDesigner.part.removed": "제거됨: {name}",
+  "binDesigner.part.hidden": "보기에서 숨김: {name}",
   "binDesigner.features.on": "켬",
   "binDesigner.features.off": "끔",
   "binDesigner.features.add": "{name} 추가",

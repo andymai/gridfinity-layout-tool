@@ -1,4 +1,5 @@
 import {
+  DETACHABLE_FEET_TARGET,
   EXACT_SIZES_TARGET,
   cutoutTarget,
   exactSizeTarget,
@@ -20,6 +21,7 @@ import { mergeCells } from './compartments';
 import type { BinPart } from './partRegions';
 import { SIDES } from './partGround';
 import { binParts } from './partRegions';
+import { turnOffFeet } from './turnOn';
 
 export interface PartControl {
   /** Its section in the panel, by `data-help-target`. */
@@ -43,6 +45,10 @@ const CONTROLS: Readonly<Record<BinPart['kind'], string>> = {
   inside: 'bd-interior',
   divider: 'bd-interior',
   compartment: 'bd-interior',
+  lid: 'bd-lid',
+  feet: 'bd-base',
+  tray: 'bd-slide-tray',
+  rest: 'bd-knife-rest',
 };
 
 /** The size that moves the divider or the walls of the compartment. Without a list, the note that says why. */
@@ -81,6 +87,8 @@ export function partControl(part: BinPart, params: BinParams, view: PanelView): 
     }
     case 'cutout':
       return { controlId, target: view.listsCutouts ? cutoutTarget(part.ids[0]) : undefined };
+    case 'feet':
+      return { controlId, target: DETACHABLE_FEET_TARGET };
     default:
       return { controlId, target: sizeTarget(part, params) };
   }
@@ -124,6 +132,7 @@ function partsOfSetting(
           target === wallCutoutTarget(part.side))
     );
   }
+  if (target === DETACHABLE_FEET_TARGET) return parts.filter(({ kind }) => kind === 'feet');
   const sized = compartmentsOfSize(target, parts, params);
   if (sized.length > 0) return sized;
   // A hidden cutout is in the list and not on the bin.
@@ -254,6 +263,18 @@ export function partRemoval(part: BinPart, params: BinParams): Removal | null {
     case 'pullTab': {
       const { pullTab } = params;
       return pullTab ? (store) => store.setParam('pullTab', { ...pullTab, enabled: false }) : null;
+    }
+    case 'lid':
+      return (store) => store.updateLid({ enabled: false });
+    case 'feet':
+      return turnOffFeet;
+    case 'tray':
+      return (store) => store.updateSlide({ enabled: false });
+    case 'rest': {
+      const { knifeRest } = params;
+      return knifeRest
+        ? (store) => store.setParam('knifeRest', { ...knifeRest, enabled: false })
+        : null;
     }
     case 'divider': {
       const cells = mergedCells(params, part.between);

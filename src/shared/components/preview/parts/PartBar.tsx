@@ -1,7 +1,7 @@
 import { useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Button } from '@/design-system';
-import { PencilIcon, TrashIcon } from '@/design-system/Icon';
+import { EyeOffIcon, PencilIcon, TrashIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
 import { AskAiIcon } from '../bars/AskAiIcon';
 import { viewCubeRoom } from '../ViewCube/viewCubePlace';
@@ -39,6 +39,8 @@ export interface PartBarHandle {
 const BUTTON =
   'h-7 gap-1.5 rounded-md px-2 text-label font-medium text-content-secondary pointer-coarse:min-h-[44px] pointer-coarse:px-3';
 
+const LINE = 'mx-0.5 h-4 w-px bg-stroke-subtle';
+
 interface PartBarButtonProps {
   readonly icon?: ReactNode;
   readonly onClick: () => void;
@@ -70,6 +72,8 @@ interface PartBarProps {
   readonly viewCube?: boolean;
   /** Each button is there only with something to do. */
   readonly onEdit?: () => void;
+  /** Takes it out of the view only. */
+  readonly onHide?: () => void;
   readonly onAsk?: () => void;
   readonly onRemove?: () => void;
   /** What stands after the name, before the buttons. */
@@ -83,6 +87,7 @@ export function PartBar({
   away = false,
   viewCube = false,
   onEdit,
+  onHide,
   onAsk,
   onRemove,
   children,
@@ -139,27 +144,39 @@ export function PartBar({
       onMouseDownCapture={holdStill}
       aria-label={label}
       style={{ visibility: 'hidden' }}
-      className="absolute left-0 top-0 z-30 flex w-max max-w-[calc(100%-1rem)] items-center gap-0.5 rounded-lg border border-stroke-subtle bg-surface-elevated p-1 shadow-lg"
+      className="absolute left-0 top-0 z-30 flex w-max max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-2 overflow-clip rounded-lg border border-stroke-subtle bg-surface-elevated p-1 shadow-lg"
     >
-      <span className="truncate px-2 text-label font-semibold text-content">{label}</span>
-      {children}
-      {(onEdit || onAsk || onRemove) && (
-        <span aria-hidden="true" className="h-4 w-px bg-stroke-subtle" />
-      )}
-      {onEdit && (
-        <PartBarButton icon={<PencilIcon size="xs" />} onClick={onEdit}>
-          {t('binDesigner.part.edit')}
-        </PartBarButton>
-      )}
-      {onAsk && (
-        <PartBarButton icon={<AskAiIcon />} onClick={onAsk}>
-          {t('askAi.title')}
-        </PartBarButton>
-      )}
-      {onRemove && (
-        <PartBarButton icon={<TrashIcon size="xs" />} onClick={onRemove}>
-          {t('binDesigner.part.remove')}
-        </PartBarButton>
+      <span className="flex min-w-0 items-center gap-0.5 pl-2">
+        <span className="truncate text-label font-semibold text-content">{label}</span>
+        {children}
+      </span>
+      {(onEdit || onHide || onAsk || onRemove) && (
+        // On a row of its own, the line before it is outside of the bar and gets clipped.
+        <span className="relative flex flex-wrap items-center gap-0.5 before:absolute before:-left-[5px] before:h-4 before:w-px before:bg-stroke-subtle">
+          {onEdit && (
+            <PartBarButton icon={<PencilIcon size="xs" />} onClick={onEdit}>
+              {t('binDesigner.part.edit')}
+            </PartBarButton>
+          )}
+          {onHide && (
+            <PartBarButton icon={<EyeOffIcon size="xs" />} onClick={onHide}>
+              {t('previewBar.hide')}
+            </PartBarButton>
+          )}
+          {onAsk && (
+            <PartBarButton icon={<AskAiIcon />} onClick={onAsk}>
+              {t('askAi.title')}
+            </PartBarButton>
+          )}
+          {onRemove && (
+            <>
+              {(onEdit || onHide || onAsk) && <span aria-hidden="true" className={LINE} />}
+              <PartBarButton icon={<TrashIcon size="xs" />} onClick={onRemove}>
+                {t('binDesigner.part.remove')}
+              </PartBarButton>
+            </>
+          )}
+        </span>
       )}
     </div>
   );

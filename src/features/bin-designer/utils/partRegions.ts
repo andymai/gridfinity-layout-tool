@@ -7,7 +7,7 @@
  * place, worked out from the design, and a part with tagged faces has one for them.
  */
 
-import type { BinParams } from '@/features/bin-designer/types';
+import type { BinParams, HideablePart } from '@/features/bin-designer/types';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { labelShelfCeilingMm, resolveLabelShelfTopMm } from '@/shared/constants/labelPlates';
 import {
@@ -40,6 +40,7 @@ import {
 } from '@/shared/utils/wallCutoutPosition';
 import { activePullTab } from '@/shared/utils/pullTabPlan';
 import type { Place } from '@/shared/components/preview/parts/clippedSurface';
+import { looseParts } from './looseParts';
 import type { BinSide, Rect, Storey } from './partGround';
 import {
   above,
@@ -68,6 +69,8 @@ type PartName =
   /** `side` is null where the walls of a custom shape have no sides. */
   | { readonly kind: 'wallCutout'; readonly side: WallSide | null }
   | { readonly kind: 'lip' | 'base' | 'body' | 'inside' }
+  /** Has a mesh of its own, so it has no place in that of the bin. */
+  | { readonly kind: HideablePart }
   | { readonly kind: 'divider'; readonly between: readonly [number, number] }
   | { readonly kind: 'wall'; readonly side: BinSide }
   | { readonly kind: 'compartment'; readonly id: number };
@@ -126,8 +129,7 @@ export function isDivided(params: BinParams): boolean {
   );
 }
 
-/** In the order in which they win a click. Empty for a slanted bin. */
-export function binParts(params: BinParams): readonly BinPart[] {
+function bodyParts(params: BinParams): readonly BinPart[] {
   // Its walls lean, so nothing worked out here would be where the mesh is.
   if (resolveSlant(params)) return [];
   const { floorZ, wallHeight } = binDimensions(params);
@@ -338,6 +340,12 @@ export function binParts(params: BinParams): readonly BinPart[] {
   }
   return parts;
 }
+
+/** In the order in which they win a click. Empty for a slanted bin, which can have no loose parts. */
+export const binParts = (params: BinParams): readonly BinPart[] => [
+  ...bodyParts(params),
+  ...looseParts(params).map((kind): BinPart => ({ kind, key: kind, place: [] })),
+];
 
 interface Point {
   readonly x: number;

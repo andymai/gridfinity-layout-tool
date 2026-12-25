@@ -7,16 +7,17 @@ import { PartBar } from './PartBar';
 const handle = createRef<PartBarHandle>();
 
 it('has a button for each thing that can be done', () => {
-  const [onEdit, onAsk, onRemove] = [vi.fn(), vi.fn(), vi.fn()];
+  const [onEdit, onHide, onAsk, onRemove] = [vi.fn(), vi.fn(), vi.fn(), vi.fn()];
   const { rerender } = render(<PartBar handle={handle} label="Scoop" />);
   act(() => handle.current?.moveTo({ left: 100, right: 300, top: 200, bottom: 300 }));
   expect(screen.getByRole('toolbar', { name: 'Scoop' })).toBeVisible();
   expect(screen.queryAllByRole('button')).toEqual([]);
-  rerender(<PartBar handle={handle} label="Scoop" {...{ onEdit, onAsk, onRemove }} />);
-  for (const name of ['Edit', 'Ask AI', 'Remove']) {
-    fireEvent.click(screen.getByRole('button', { name }));
-  }
-  expect([onEdit, onAsk, onRemove].map(({ mock }) => mock.calls.length)).toEqual([1, 1, 1]);
+  rerender(<PartBar handle={handle} label="Scoop" {...{ onEdit, onHide, onAsk, onRemove }} />);
+  // Hide only changes the view, so it stands apart from Remove.
+  const names = ['Edit', 'Hide', 'Ask AI', 'Remove'];
+  expect(screen.getAllByRole('button').map((el) => el.textContent)).toEqual(names);
+  for (const name of names) fireEvent.click(screen.getByRole('button', { name }));
+  for (const press of [onEdit, onHide, onAsk, onRemove]) expect(press).toHaveBeenCalledOnce();
 });
 
 it('stays off a panel at the right of the view', () => {

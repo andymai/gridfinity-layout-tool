@@ -2,6 +2,7 @@ import { createRef } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useToastStore } from '@/core/store';
+import { useLabsStore } from '@/core/store/labs';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type * as Manifest from '@/features/bin-designer/settingsManifest';
 import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
@@ -242,7 +243,55 @@ describe('a cutout that was drawn', () => {
   });
 });
 
+describe('Hide', () => {
+  it('takes a lid out of the view, keeps it in the design and offers it back', async () => {
+    act(() => store().setParam('lid', { ...PARAMS.lid, enabled: true }));
+    show();
+    select('lid');
+    press('Hide');
+    expect(store().ui.hiddenParts).toEqual(['lid']);
+    expect(store().ui.selectedPartKey).toBeNull();
+    expect(store().params.lid.enabled).toBe(true);
+    const [toast] = useToastStore.getState().toasts;
+    expect(toast).toMatchObject({
+      message: 'Hidden from view: Lid',
+      action: { label: 'Show' },
+    });
+    await act(async () => toast.action?.onClick());
+    expect(store().ui.hiddenParts).toEqual([]);
+  });
+
+  it('is not there for a part of the bin itself', () => {
+    show();
+    select('scoop');
+    expect(button('Hide')).toBeNull();
+  });
+});
+
 describe('Remove', () => {
+  it('leads to the settings of a tray only while the panel has them', () => {
+    const slide = { ...PARAMS.slide, enabled: true };
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, width: 3, depth: 3, height: 8, slide },
+    });
+    show();
+    select('tray');
+    expect(button('Hide')).toBeVisible();
+    expect(button('Remove')).toBeVisible();
+    expect(button('Edit')).toBeNull();
+    act(() => void useLabsStore.getState().enableFeature('sliding_tray'));
+    expect(button('Edit')).toBeVisible();
+  });
+
+  it('turns a lid off', () => {
+    act(() => store().setParam('lid', { ...PARAMS.lid, enabled: true }));
+    show();
+    select('lid');
+    press('Remove');
+    expect(store().params.lid.enabled).toBe(false);
+    expect(store().ui.hiddenParts).toEqual([]);
+  });
+
   it('takes the part away, lets go of it and offers a way back', async () => {
     show();
     select('scoop');

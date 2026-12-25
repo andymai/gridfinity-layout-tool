@@ -6,10 +6,14 @@ import { modelLook } from '@/shared/components/preview/bars/modelLook';
 import { ViewBar } from '@/shared/components/preview/bars/ViewBar';
 import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
 import { savePreviewColor, usePreviewColor } from '@/features/bin-designer/hooks/usePreviewColor';
-import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
+import {
+  useDisplayedDesigner,
+  useGetDisplayed,
+} from '@/features/bin-designer/store/displayedDesign';
 import type { HideablePart } from '@/features/bin-designer/types';
 import { trackBinSplitView, trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import { getCompartmentCount } from '@/features/bin-designer/utils/compartments';
+import { setPartHidden } from '@/features/bin-designer/utils/hidePart';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useTranslation } from '@/i18n';
 import { LID_OFFSET_MAX } from '../preview';
@@ -26,6 +30,7 @@ interface DesignerViewBarProps {
   readonly hasLid: boolean;
   /** The angle that a hinged lid opens to. Null for a lid that lifts off. */
   readonly hingeStopDeg: number | null;
+  readonly hasTray: boolean;
   readonly hasLooseFeet: boolean;
   readonly hasLooseRest: boolean;
   /** Too large for the print bed, so it prints in pieces. */
@@ -44,6 +49,7 @@ export function DesignerViewBar({
   isPreview,
   hasLid,
   hingeStopDeg,
+  hasTray,
   hasLooseFeet,
   hasLooseRest,
   isSplit,
@@ -63,17 +69,16 @@ export function DesignerViewBar({
       split: s.ui.splitViewMode,
       setSplit: s.setSplitViewMode,
       hiddenParts: s.ui.hiddenParts,
-      setHiddenParts: s.setHiddenParts,
     }))
   );
 
-  const { hiddenParts, setHiddenParts } = design;
+  const { hiddenParts } = design;
+  const getDisplayed = useGetDisplayed();
   const hideOf = (part: HideablePart): Pick<LoosePart, 'hide'> => {
     if (isPreview) return {};
     const onChange = (hidden: boolean): void => {
       trackBinTool('hide_part');
-      const others = hiddenParts.filter((other) => other !== part);
-      setHiddenParts(hidden ? [...others, part] : others);
+      setPartHidden(getDisplayed(), part, hidden);
     };
     return { hide: { hidden: hiddenParts.includes(part), onChange } };
   };
@@ -82,31 +87,39 @@ export function DesignerViewBar({
     parts.push({
       id: 'lid',
       name: t('binDesigner.lid.enable'),
-      value: view.lidOffsetMm,
-      max: hingeStopDeg ?? LID_OFFSET_MAX,
-      unit: hingeStopDeg === null ? 'mm' : t('binDesigner.preview.degreeUnit'),
-      together: t('binDesigner.preview.lidClosed'),
-      apart: t('binDesigner.preview.lidOpen'),
-      action: t(
-        hingeStopDeg === null
-          ? 'binDesigner.preview.lidExplodeSlider'
-          : 'binDesigner.preview.lidHingeSlider'
-      ),
-      onChange: view.separateLid,
+      slide: {
+        value: view.lidOffsetMm,
+        max: hingeStopDeg ?? LID_OFFSET_MAX,
+        unit: hingeStopDeg === null ? 'mm' : t('binDesigner.preview.degreeUnit'),
+        together: t('binDesigner.preview.lidClosed'),
+        apart: t('binDesigner.preview.lidOpen'),
+        action: t(
+          hingeStopDeg === null
+            ? 'binDesigner.preview.lidExplodeSlider'
+            : 'binDesigner.preview.lidHingeSlider'
+        ),
+        onChange: view.separateLid,
+      },
       ...hideOf('lid'),
     });
+  }
+  // It rides up with the lid, so all that it has of its own is the button.
+  if (hasTray && !isPreview) {
+    parts.push({ id: 'tray', name: t('binDesigner.slideTray.title'), ...hideOf('tray') });
   }
   if (hasLooseFeet) {
     parts.push({
       id: 'feet',
       name: t('binDesigner.base.section.feet'),
-      value: view.feetOffsetMm,
-      max: LID_OFFSET_MAX,
-      unit: 'mm',
-      together: t('binDesigner.preview.feetAttached'),
-      apart: t('binDesigner.preview.feetDetached'),
-      action: t('binDesigner.preview.feetDetachSlider'),
-      onChange: view.separateFeet,
+      slide: {
+        value: view.feetOffsetMm,
+        max: LID_OFFSET_MAX,
+        unit: 'mm',
+        together: t('binDesigner.preview.feetAttached'),
+        apart: t('binDesigner.preview.feetDetached'),
+        action: t('binDesigner.preview.feetDetachSlider'),
+        onChange: view.separateFeet,
+      },
       ...hideOf('feet'),
     });
   }
@@ -114,13 +127,15 @@ export function DesignerViewBar({
     parts.push({
       id: 'rest',
       name: t('binDesigner.knifeRest.title'),
-      value: view.restOffsetMm,
-      max: LID_OFFSET_MAX,
-      unit: 'mm',
-      together: t('binDesigner.preview.knifeRestMated'),
-      apart: t('binDesigner.preview.knifeRestApart'),
-      action: t('binDesigner.preview.knifeRestSlider'),
-      onChange: view.separateRest,
+      slide: {
+        value: view.restOffsetMm,
+        max: LID_OFFSET_MAX,
+        unit: 'mm',
+        together: t('binDesigner.preview.knifeRestMated'),
+        apart: t('binDesigner.preview.knifeRestApart'),
+        action: t('binDesigner.preview.knifeRestSlider'),
+        onChange: view.separateRest,
+      },
       ...hideOf('rest'),
     });
   }

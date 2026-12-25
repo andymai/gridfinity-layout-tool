@@ -20,6 +20,10 @@ const PLAIN: Readonly<Record<Plain, string>> = {
   divider: 'binDesigner.part.divider',
   body: 'help.target.binDesigner.walls.title',
   inside: 'binDesigner.interiorDimensions',
+  lid: 'binDesigner.lid.enable',
+  feet: 'binDesigner.detachableFeet',
+  tray: 'binDesigner.slideTray.title',
+  rest: 'binDesigner.knifeRest.title',
 };
 
 const WALLS: Readonly<Record<BinSide, string>> = {

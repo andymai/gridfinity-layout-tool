@@ -1,6 +1,10 @@
 import { useMemo } from 'react';
 import type { Bound } from '@/shared/components/preview/parts/clippedSurface';
-import { clippedSurface, within } from '@/shared/components/preview/parts/clippedSurface';
+import {
+  clippedSurface,
+  joinSurfaces,
+  within,
+} from '@/shared/components/preview/parts/clippedSurface';
 import { PartTint } from '@/shared/components/preview/parts/PartTint';
 import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
 import { surfaceOutline } from '@/shared/components/preview/parts/surfaceOutline';
@@ -31,17 +35,6 @@ function drawnSurface(
   return surface;
 }
 
-function joined(surfaces: readonly Float32Array[]): Float32Array {
-  if (surfaces.length === 1) return surfaces[0];
-  const all = new Float32Array(surfaces.reduce((sum, { length }) => sum + length, 0));
-  let at = 0;
-  for (const surface of surfaces) {
-    all.set(surface, at);
-    at += surface.length;
-  }
-  return all;
-}
-
 interface PartHighlightProps {
   readonly bin: PickableBin;
   readonly parts: readonly BinPart[];
@@ -68,7 +61,7 @@ export function PartHighlight({
   plateSlideMm = 0,
 }: PartHighlightProps) {
   const own = useMemo(
-    () => joined(bin.bodies.map((body) => drawnSurface(body, parts, bin.parts, cut))),
+    () => joinSurfaces(bin.bodies.map((body) => drawnSurface(body, parts, bin.parts, cut))),
     [bin, parts, cut]
   );
   // A plate hides the socket that it sits in.
@@ -84,7 +77,7 @@ export function PartHighlight({
   const surface = useMemo(() => {
     const kept = within([[]], cut);
     const seated = plates.map((plate) => clippedSurface(seatedMesh(plate, slideMm), kept));
-    return seated.length > 0 ? joined([own, ...seated]) : own;
+    return seated.length > 0 ? joinSurfaces([own, ...seated]) : own;
   }, [own, plates, slideMm, cut]);
   // An opening has only the thickness of its wall to tint.
   const outlined = selected || parts.some(({ kind }) => kind === 'handle' || kind === 'wallCutout');

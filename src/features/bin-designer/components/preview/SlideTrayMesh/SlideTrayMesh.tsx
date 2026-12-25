@@ -22,6 +22,9 @@ import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDes
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { baseFloorZ } from '@/shared/utils/binDimensions';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
+import { loosePart } from '../loosePart';
+
+const TRAY = loosePart('tray');
 
 /** Solid enough to read as its own printed part, like the stack plate. */
 const BASE_OPACITY = 0.92;
@@ -95,7 +98,7 @@ export function SlideTrayMesh({
   ];
   return (
     <group position={liftedBy(lidOffsetMm)} userData={inPicturesAt(liftedBy(pictureOffsetMm))}>
-      <mesh geometry={geometry}>
+      <mesh geometry={geometry} userData={TRAY}>
         <meshStandardMaterial {...matProps} />
       </mesh>
       {edgesGeometry && (

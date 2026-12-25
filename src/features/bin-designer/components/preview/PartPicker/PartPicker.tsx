@@ -8,12 +8,14 @@ import {
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
 import { boundOf } from '@/shared/components/preview/parts/clippedSurface';
+import { isLoosePart } from '@/features/bin-designer/utils/looseParts';
 import { partsOfSettings } from '@/features/bin-designer/utils/partActions';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { isNamedByGrid, isSameGrid } from '@/features/bin-designer/utils/partRegions';
 import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
 import { CompartmentPicker } from '../CompartmentPicker';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
+import { LooseHighlight } from './LooseHighlight';
 import { PartHighlight } from './PartHighlight';
 import { usePartPointer } from './usePartPointer';
 import type { PickableBin } from './usePickableBin';
@@ -21,6 +23,8 @@ import { usePickableBin } from './usePickableBin';
 
 const named = (bin: PickableBin | null, key: string | null): readonly BinPart[] =>
   bin?.parts.filter((part) => part.key === key) ?? [];
+
+const isLoose = ({ kind }: BinPart): boolean => isLoosePart(kind);
 
 export interface PartPickerProps {
   readonly modelRef: RefObject<Object3D | null>;
@@ -119,17 +123,29 @@ export function PartPicker({
     // Until the bin is built again, its compartments are not the ones in the panel.
     return own.filter(({ key, kind }) => kind !== 'inside' && !isNamedByGrid(key));
   }, [bin, hovered, cellId, pointed, cols, cells]);
-  const others = useMemo(() => lit.filter(({ key }) => key !== selectedKey), [lit, selectedKey]);
+  const others = useMemo(
+    () => lit.filter((part) => part.key !== selectedKey && !isLoose(part)),
+    [lit, selectedKey]
+  );
+  const looseOthers = useMemo(
+    () => lit.filter((part) => part.key !== selectedKey && isLoose(part)),
+    [lit, selectedKey]
+  );
 
   // Without a list of parts, the openings still show their sizes.
   if (!bin || bin.parts.length === 0) return inPieces ? null : <CompartmentPicker />;
   const shared = { bin, color: highlight, cut: kept, plateSlideMm };
+  const loose = { modelRef, color: highlight, cut };
+  const chosen = { parts: selectedParts, selected: true, onPlace };
+  const lights = { selected: false, strong: !hovered };
   return (
-    <group position={[0, 0, PREVIEW_Z_OFFSET]}>
-      {selected && <PartHighlight {...shared} parts={selectedParts} selected onPlace={onPlace} />}
-      {others.length > 0 && (
-        <PartHighlight {...shared} parts={others} selected={false} strong={!hovered} />
-      )}
-    </group>
+    <>
+      <group position={[0, 0, PREVIEW_Z_OFFSET]}>
+        {selected && !isLoose(selected) && <PartHighlight {...shared} {...chosen} />}
+        {others.length > 0 && <PartHighlight {...shared} {...lights} parts={others} />}
+      </group>
+      {selected && isLoose(selected) && <LooseHighlight {...loose} {...chosen} />}
+      {looseOthers.length > 0 && <LooseHighlight {...loose} {...lights} parts={looseOthers} />}
+    </>
   );
 }

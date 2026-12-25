@@ -1878,6 +1878,7 @@
   "binDesigner.part.edit": "რედაქტირება",
   "binDesigner.part.remove": "წაშლა",
   "binDesigner.part.removed": "წაიშალა: {name}",
+  "binDesigner.part.hidden": "ხედში დამალულია: {name}",
   "binDesigner.features.on": "ჩართული",
   "binDesigner.features.off": "გამორთული",
   "binDesigner.features.add": "დამატება: {name}",

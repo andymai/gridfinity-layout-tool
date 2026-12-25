@@ -1425,6 +1425,7 @@
   "binDesigner.part.edit": "編集",
   "binDesigner.part.remove": "削除",
   "binDesigner.part.removed": "削除しました: {name}",
+  "binDesigner.part.hidden": "非表示にしました: {name}",
   "binDesigner.features.on": "オン",
   "binDesigner.features.off": "オフ",
   "binDesigner.features.add": "{name}を追加",

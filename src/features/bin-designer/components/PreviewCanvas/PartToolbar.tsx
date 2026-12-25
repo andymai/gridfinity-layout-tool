@@ -12,6 +12,9 @@ import { isSlideLid } from '@/features/bin-designer/types';
 import { parentGroups, unitSelectionIds } from '@/features/bin-designer/utils/cutoutHierarchy';
 import { useCutoutSelection } from '@/features/bin-designer/store/cutoutSelection';
 import { cutoutEditorShows } from '@/features/bin-designer/utils/cutoutEditorShows';
+import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
+import { offerShow, setPartHidden } from '@/features/bin-designer/utils/hidePart';
+import { isLoosePart } from '@/features/bin-designer/utils/looseParts';
 import { offerUndo } from '@/features/bin-designer/utils/offerUndo';
 import { openParentDesign } from '@/features/bin-designer/utils/openParentDesign';
 import type { PanelView } from '@/features/bin-designer/utils/partActions';
@@ -23,6 +26,7 @@ import { useTranslation } from '@/i18n';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
 import { PartBar, PartBarButton } from '@/shared/components/preview/parts/PartBar';
+import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 
 const panelView = (listsCutouts: boolean): PanelView => ({
@@ -66,6 +70,7 @@ export function PartToolbar({
   const inWorkspace = isDesktop && (boardShows || bentoOpen);
   const getDisplayed = useGetDisplayed();
   const ask = useAskAiEntry((s) => s.ask);
+  const hasTraySettings = useFeatureFlag('sliding_tray');
   const variant = useVariantContext(designId);
   const editable = !variant.isVariant && !variant.isLoading;
   const part = useMemo(
@@ -109,7 +114,8 @@ export function PartToolbar({
   // While the board of the lid or the raised shapes is open, the store edits cutouts there.
   const elsewhere = part.kind === 'cutout' && board !== 'bin';
   const remove = editable && !elsewhere ? partRemoval(part, params) : null;
-  const canEdit = editable && !inWorkspace;
+  const inPanel = part.kind !== 'tray' || hasTraySettings;
+  const canEdit = editable && !inWorkspace && inPanel;
   const onEdit = (): void => {
     if (part.kind === 'cutout' && isDesktop && params.style === 'solid') {
       selectOnBoard(part.ids, params);
@@ -133,7 +139,18 @@ export function PartToolbar({
     );
   };
 
-  const shared = { handle, label, away, viewCube };
+  const { kind } = part;
+  const onHide = isLoosePart(kind)
+    ? (): void => {
+        trackBinTool('hide_part');
+        const store = getDisplayed();
+        setPartHidden(store, kind, true);
+        store.setSelectedPartKey(null);
+        offerShow(kind, t('binDesigner.part.hidden', { name: label }), t('previewBar.show'));
+      }
+    : undefined;
+
+  const shared = { handle, label, away, viewCube, onHide };
   if (variant.isVariant) {
     return (
       <PartBar {...shared}>

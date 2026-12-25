@@ -32,7 +32,10 @@ import { lidPreviewParts } from '@/features/bin-designer/utils/lidPreviewParts';
 import type { LidPreviewPart } from '@/features/bin-designer/utils/lidPreviewParts';
 import { explodeOffsetMm } from '@/features/bin-designer/utils/explodeOffset';
 import { useDividerBedFit } from '@/features/bin-designer/components/preview/GhostDividerPieces/useDividerBedFit';
+import { loosePart } from '../loosePart';
 import { lidGroupPosition, lidHingePose } from './lidAnchorZ';
+
+const LID = loosePart('lid');
 
 /** Opacity bands for closed vs exploded views. */
 const OPACITY_CLOSED = 0.7;
@@ -87,7 +90,7 @@ function LidPartMesh({ part, matProps, wireframe, edgeOpacity }: LidPartMeshProp
     <group
       position={[explodeOffsetMm(part.col, part.cols), explodeOffsetMm(part.row, part.rows), 0]}
     >
-      <mesh geometry={geometry}>
+      <mesh geometry={geometry} userData={LID}>
         <meshStandardMaterial {...matProps} flatShading={!hasPrecomputedNormals} />
       </mesh>
       {edgesGeometry && (
@@ -243,9 +246,9 @@ export function LidMesh({
     if (!geometry) return null;
 
     const lidMeshNode = lidMaterials ? (
-      <mesh key="lid-multi-color" geometry={geometry} material={lidMaterials} />
+      <mesh key="lid-multi-color" geometry={geometry} material={lidMaterials} userData={LID} />
     ) : (
-      <mesh key="lid-single-color" geometry={geometry}>
+      <mesh key="lid-single-color" geometry={geometry} userData={LID}>
         <meshStandardMaterial {...matProps} />
       </mesh>
     );

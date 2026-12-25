@@ -50,13 +50,15 @@ export function PlateViewBar({
           {
             id: 'stack',
             name: t('baseplate.stackPrint.enable'),
-            value: stack.mm,
-            max: STACK_SEPARATION_MAX,
-            unit: 'mm',
-            together: t('previewBar.together'),
-            apart: t('previewBar.apart'),
-            action: t('baseplate.stackPrint.separationSlider'),
-            onChange: stack.onSeparate,
+            slide: {
+              value: stack.mm,
+              max: STACK_SEPARATION_MAX,
+              unit: 'mm',
+              together: t('previewBar.together'),
+              apart: t('previewBar.apart'),
+              action: t('baseplate.stackPrint.separationSlider'),
+              onChange: stack.onSeparate,
+            },
           },
         ]
       : [],
