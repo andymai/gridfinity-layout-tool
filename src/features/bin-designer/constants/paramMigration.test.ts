@@ -1462,6 +1462,14 @@ describe('migrateParams', () => {
     expect(JSON.stringify(lid(undefined))).not.toContain('fill');
   });
 
+  it('clamps the clearance of the base magnets, and keeps an absent one absent', () => {
+    const clearanceOf = (base: object): number | undefined =>
+      migrateParams({ base } as never).base.magnetClearance;
+    expect(clearanceOf({ magnetClearance: 2 })).toBe(1);
+    expect(clearanceOf({ magnetClearance: 0.35 })).toBe(0.35);
+    expect('magnetClearance' in migrateParams({}).base).toBe(false);
+  });
+
   it('derives attachment from legacy rails and backfills magnet/tray defaults', () => {
     // Legacy lid predating the attachment field, with rails on → clickRails.
     const withRails = migrateParams({

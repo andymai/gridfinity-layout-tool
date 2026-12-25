@@ -53,6 +53,12 @@ describe('MagnetFitFields', () => {
     expect(onChange).toHaveBeenCalledWith({ hole: 10, clearance: 0.5 });
   });
 
+  it('writes nothing when the magnet is already at its limit', () => {
+    show(10, 0.5);
+    slide('Magnet diameter', '9.8');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('turns the clearance off where the hole has no room left', () => {
     show(10);
     expect(screen.getByRole('slider', { name: 'Clearance' })).toBeDisabled();
