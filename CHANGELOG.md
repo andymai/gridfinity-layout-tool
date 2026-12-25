@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.599.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.598.0...gridfinity-layout-tool-v4.599.0) (2026-12-25)
+
+
+### Features
+
+* **ask-ai:** ask about a part of the model where it is selected ([#6521](https://github.com/andymai/gridfinity-layout-tool/issues/6521)) ([89f82c6](https://github.com/andymai/gridfinity-layout-tool/commit/89f82c697f02c79e46aa2d464c3825074255d458))
+* **preview:** say one time that parts of the model can be clicked ([#6522](https://github.com/andymai/gridfinity-layout-tool/issues/6522)) ([35ea894](https://github.com/andymai/gridfinity-layout-tool/commit/35ea894341c3c517992a9670639cc4a77dee9de8))
+* **preview:** set a part's main size in its toolbar ([#6519](https://github.com/andymai/gridfinity-layout-tool/issues/6519)) ([9308bd2](https://github.com/andymai/gridfinity-layout-tool/commit/9308bd26d01e52d1b0448dcf697a4cf4fee30981))
+
+
+### Bug Fixes
+
+* **preview:** keep the lid above its bin when the pieces are apart ([#6523](https://github.com/andymai/gridfinity-layout-tool/issues/6523)) ([674ea4f](https://github.com/andymai/gridfinity-layout-tool/commit/674ea4f6891cd376273aab3b9a200f69222b8d21))
+
 ## [4.598.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.597.0...gridfinity-layout-tool-v4.598.0) (2026-12-25)
 
 
