@@ -147,13 +147,21 @@ describe('Snow', () => {
     afterEach(() => {
       Object.assign(fiber, { camera: null, controls: null });
     });
-    const turn = (radPerFrame: number, frames = 8): void => {
+    const turn = (radPerFrame: number, frames = 8, seconds = 0.033): void => {
       const up = new Vector3(0, 0, 1);
       for (let i = 0; i < frames; i++) {
         camera.position.applyAxisAngle(up, radPerFrame);
-        fiber.frame?.(null, 0.033);
+        fiber.frame?.(null, seconds);
       }
     };
+
+    it('is not taken for a shake because the frames are slow', () => {
+      const shake = vi.spyOn(SnowScene.prototype, 'shake');
+      start();
+      controls.dispatchEvent({ type: 'start' });
+      turn(0.5, 8, 0.25);
+      expect(shake).not.toHaveBeenCalled();
+    });
 
     it.each([
       ['a fast drag', true, 0.25, 1],

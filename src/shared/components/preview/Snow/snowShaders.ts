@@ -157,19 +157,22 @@ void main() {
 /** Snow that was shaken up: it rises, turns round with the bin, and comes down where it was. */
 export const SHAKEN_VERTEX = /* glsl */ `
 attribute vec4 aSeed;
-uniform float uAge, uPixels;
+uniform float uAge, uPixels, uRim;
 uniform vec2 uCenter;
 varying float vAlpha;
 varying vec2 vTurn;
 void main() {
-  float up = (8. + 44. * aSeed.x * aSeed.x) * (1. - exp(-3.6 * uAge));
-  float z = up - (6. + 10. * aSeed.y) * uAge * smoothstep(.2, 1.4, uAge);
+  // A tall bin throws it higher, so it still comes out over the rim, and faster down.
+  float taller = max(0., uRim - position.z - 19.);
+  float up = (8. + 44. * aSeed.x * aSeed.x + taller) * (1. - exp(-3.6 * uAge));
+  float z = up - (6. + 10. * aSeed.y + taller * .3) * uAge * smoothstep(.2, 1.4, uAge);
   float w = (.8 + 1.6 * aSeed.z) * (1. - exp(-.9 * uAge));
   vec2 from = position.xy - uCenter;
-  // Below the rim the walls are in the way, so it only turns above them.
-  vec2 xy = mix(from, mat2(cos(w), sin(w), -sin(w), cos(w)) * from, smoothstep(13., 24., z));
+  // Below the rim the walls are in the way, so it only moves sideways above them.
+  float clear = position.z + z - uRim;
+  vec2 xy = mix(from, mat2(cos(w), sin(w), -sin(w), cos(w)) * from, smoothstep(0., 11., clear));
   vec2 sway = vec2(sin(uAge * 2. + aSeed.w * 20.), cos(uAge * 1.6 + aSeed.x * 20.));
-  xy += uCenter + sway * min(5., max(z, 0.) * .25);
+  xy += uCenter + sway * min(5., max(clear, 0.) * .25);
   vec4 clip = projectionMatrix * modelViewMatrix * vec4(xy, position.z + z, 1.);
   gl_Position = clip;
   float least = uPixels / 450.;

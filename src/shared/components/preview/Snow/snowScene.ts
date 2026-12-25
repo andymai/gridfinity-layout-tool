@@ -133,6 +133,7 @@ export class SnowScene {
   };
   private readonly falling: Points<BufferGeometry, ShaderMaterial>;
   private readonly age = uniform(SHAKE_SECONDS);
+  private readonly rim = uniform(0);
   private readonly shakenMaterial = new ShaderMaterial({
     vertexShader: SHAKEN_VERTEX,
     fragmentShader: FLAKE_FRAGMENT,
@@ -140,6 +141,7 @@ export class SnowScene {
     depthWrite: false,
     uniforms: {
       uAge: this.age,
+      uRim: this.rim,
       uPixels: this.flake.uPixels,
       uCenter: this.flake.uCenter,
       uColor: this.flake.uColor,
@@ -205,6 +207,7 @@ export class SnowScene {
       this.shaken.visible = false;
       this.group.add(this.shaken);
     }
+    this.rim.value = topZ;
     this.flake.uHalf.value.set(...half);
     this.flake.uCenter.value.set(...center);
     this.flake.uFloor.value = floorZ;

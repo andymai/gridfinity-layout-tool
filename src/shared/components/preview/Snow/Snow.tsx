@@ -126,7 +126,7 @@ export function Snow({ modelRef, isMobile, settles }: SnowProps) {
         invalidate();
       });
     }
-    if (isShaken(Math.min(delta, LONGEST_STEP_S))) scene.shake();
+    if (isShaken(delta)) scene.shake();
     scene.setPixels(gl.domElement.height);
     const falls = state.late < LATE_FRAMES && now - state.lastInput < IDLE_MS;
     const goesOn = scene.advance(Math.min(delta, LONGEST_STEP_S), falls);
