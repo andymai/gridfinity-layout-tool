@@ -21,6 +21,7 @@ const LAYER: SnowLayer = {
     depth: new Float32Array(3),
     late: new Float32Array(3),
     melted: new Float32Array(3),
+    lack: new Float32Array(3),
     cells: Uint32Array.of(0, 1, 2),
     loose: 1,
   },

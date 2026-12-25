@@ -108,9 +108,11 @@ The bin designer and the baseplate generator use the same background. You can al
 
 From December 1 to January 15, it snows in the 3D preview of the bin designer. Leave a design alone, and snow collects on the floor of the bin, on the rim and on the ground round it. Change a setting and the snow on the bin clears. Drag the view round fast, and the settled snow flies up and comes down again, as in a snow globe. An export shakes it too, when the export window closes.
 
+With a mouse, drag from the settled snow in the bin to throw a snowball. It leaves a hole that new snow fills. A drag from any other place turns the view, and so does a drag with a finger.
+
 - To turn the snow off or on, click <Ui k="previewSnow.title" />, the snowflake in the toolbar. The Layout Tool remembers your choice in this browser.
 - The snow starts turned off if your device asks for less motion.
-- Settled snow goes away while you measure, cut the model open, use the color tools, or look at the wireframe or X-ray view. With [Edit on the Model](../settings/labs) on in Labs, the snow on a part melts while that part is selected.
+- Settled snow goes away while you measure, cut the model open, use the color tools, or look at the wireframe or X-ray view. With [Edit on the Model](../settings/labs) on in Labs, the snow on a part melts while that part is selected, and each drag turns the view.
 - On a slow device, the flakes stop for a minute or longer. The settled snow stays.
 
 The snow is only in the preview. It is never in an export or in the picture of a saved design.

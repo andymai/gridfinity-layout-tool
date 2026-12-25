@@ -929,7 +929,13 @@ function BinPreviewCanvas({
               {!showSplitPieces && <BinSplitLines />}
 
               {snow?.on && !proposalShown && (
-                <Snow modelRef={modelRef} isMobile={isMobile} settles={settles} />
+                <Snow
+                  modelRef={modelRef}
+                  isMobile={isMobile}
+                  settles={settles}
+                  throws={!modelEditing}
+                  viewCube={showViewCube}
+                />
               )}
 
               {/* Footprint grid */}

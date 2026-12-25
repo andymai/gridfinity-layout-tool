@@ -1,5 +1,16 @@
 import type { Grid, HeightGrid } from './heightGrid';
-import { cellAt, EMPTY, heightGrid, noise, smooth, spreadDistance, xOf, yOf } from './heightGrid';
+import {
+  besides,
+  cellAt,
+  DRIFT_CELL_MM,
+  EMPTY,
+  heightGrid,
+  noise,
+  smooth,
+  spreadDistance,
+  xOf,
+  yOf,
+} from './heightGrid';
 import type { SnowHeights } from './snowCover';
 import { LIGHT } from './snowLight';
 
@@ -35,7 +46,6 @@ export const NEAR_RIM = 50;
 /** How much of the snow on a rim a shake takes along. */
 export const RIM_LOOSE = 0.4;
 
-const DRIFT_CELL_MM = 0.5;
 const CAP_CELL_MM = 0.2;
 const GROUND_CELL_MM = 0.6;
 /** A surface with less room than this from its middle to its edge is a rim. */
@@ -62,8 +72,6 @@ interface Sheet {
   readonly sky: Float32Array;
   readonly lamp: Float32Array;
 }
-
-const besides = (nx: number): readonly number[] => [1, -1, nx, -nx];
 
 function sheetOn({ cell, nx, ny, ox, oy }: Grid): Sheet {
   const n = nx * ny;
@@ -332,6 +340,7 @@ const heightsOf = (
   depth: depth.map((d, k) => (source[k] === k ? d : 0)),
   late,
   melted: new Float32Array(depth.length),
+  lack: new Float32Array(depth.length),
   loose,
 });
 
