@@ -1,4 +1,4 @@
-import { useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Button } from '@/design-system';
 import { EyeOffIcon, PencilIcon, TrashIcon } from '@/design-system/Icon';
@@ -93,13 +93,14 @@ export function PartBar({
   const bar = useRef<HTMLDivElement>(null);
   const lastPlace = useRef<ScreenRect | null>(null);
   const isPressed = useRef(false);
-  const isHeld = useRef(false);
+  const held = useRef<AbortController | null>(null);
+  useEffect(() => () => held.current?.abort(), []);
 
   const move = (place: ScreenRect): void => {
     lastPlace.current = place;
     const el = bar.current;
     const view = el?.parentElement;
-    if (!el || !view || isPressed.current || isHeld.current) return;
+    if (!el || !view || isPressed.current || held.current) return;
     const own = { width: el.offsetWidth, height: el.offsetHeight };
     const size = { width: view.clientWidth, height: view.clientHeight };
     const spot = placeBeside(place, own, size, {
@@ -136,17 +137,18 @@ export function PartBar({
 
   // A new size moves the part, and the next press has to find its button where it was.
   const holdHere = (): void => {
-    if (isHeld.current) return;
-    isHeld.current = true;
+    if (held.current) return;
+    const hold = new AbortController();
+    held.current = hold;
     const letGo = ({ target }: PointerEvent): void => {
       if (target instanceof Node && bar.current?.contains(target)) return;
-      window.removeEventListener('pointermove', letGo, true);
-      window.removeEventListener('pointerdown', letGo, true);
-      isHeld.current = false;
+      hold.abort();
+      held.current = null;
       moveAgain();
     };
-    window.addEventListener('pointermove', letGo, true);
-    window.addEventListener('pointerdown', letGo, true);
+    const options = { capture: true, signal: hold.signal };
+    window.addEventListener('pointermove', letGo, options);
+    window.addEventListener('pointerdown', letGo, options);
   };
 
   return (
