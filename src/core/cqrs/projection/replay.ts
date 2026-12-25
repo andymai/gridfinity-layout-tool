@@ -91,7 +91,7 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       const byId = new Map(event.payload.placements.map((p) => [p.id, p]));
       next.bins = next.bins.map((b) => {
         const p = byId.get(b.id);
-        return p ? { ...b, x: p.x, y: p.y, overhang: p.overhang } : b;
+        return p ? { ...b, x: p.x, y: p.y, overhang: p.overhang, printed: undefined } : b;
       });
       break;
     }

@@ -91,7 +91,13 @@ function outdatesPrint(existing: Bin, changes: Partial<Bin>): boolean {
   const next: Bin = { ...existing, ...changes };
   const footprint = (bin: Bin): string => [bin.width, bin.depth].sort((a, b) => a - b).join('x');
   const walls = (bin: Bin): string =>
-    JSON.stringify([bin.overhang, bin.slant, bin.extendToMargin === true, bin.marginTaper]);
+    JSON.stringify([
+      bin.overhang,
+      bin.slant,
+      bin.extendToMargin === true,
+      bin.marginTaper,
+      bin.cellMask,
+    ]);
   return (
     next.height !== existing.height ||
     footprint(next) !== footprint(existing) ||

@@ -101,6 +101,7 @@ export const expandToFit = defineCommand({
       bin.x = p.x;
       bin.y = p.y;
       bin.overhang = p.overhang;
+      if (bin.printed === true) bin.printed = undefined;
     }
   },
 });

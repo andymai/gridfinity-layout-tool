@@ -669,6 +669,13 @@ describe('v2 bin.update', () => {
       }
     });
 
+    it('clears the mark when the cell shape changes', () => {
+      const bin = makeBin('bin_1', { printed: true, width: gridUnits(2), depth: gridUnits(2) });
+      const payload = changesFor(bin, { cellMask: { cols: 2, rows: 2, cells: [1, 1, 1, 0] } });
+      expect('printed' in payload.changes).toBe(true);
+      expect(payload.changes.printed).toBeUndefined();
+    });
+
     it('keeps the mark when a move drops an explicit overhang', () => {
       const bin = makeBin('bin_1', {
         printed: true,
