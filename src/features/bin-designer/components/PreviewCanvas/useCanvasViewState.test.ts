@@ -14,7 +14,6 @@ import { DEFAULT_CUT } from '@/shared/components/preview/cutView/cutPlacement';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { viewDirection, type CameraDirection } from '@/shared/utils/cameraPresets';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
-import { useLabsStore } from '@/core/store/labs';
 import type { CanvasViewState } from './useCanvasViewState';
 import { useCanvasViewState } from './useCanvasViewState';
 
@@ -304,19 +303,15 @@ describe('canvas view handoff', () => {
     expect(live.result.current.activePreset).toBeNull();
   });
 
-  it('shows one look at a time with editing on the model, and both without', () => {
+  it('shows one look at a time', () => {
     const live = renderView('live', 100, controlsFor(new PerspectiveCamera()));
     unmounts.push(live.unmount);
     const looks = () => [live.result.current.xray, live.result.current.wireframe];
     act(() => live.result.current.toggleXray());
-    act(() => live.result.current.toggleWireframe());
-    expect(looks()).toEqual([true, true]);
-
-    act(() => {
-      useLabsStore.getState().enableFeature('model_editing');
-    });
+    expect(looks()).toEqual([true, false]);
     act(() => live.result.current.toggleXray());
     expect(looks()).toEqual([false, false]);
+    act(() => live.result.current.toggleXray());
     act(() => live.result.current.toggleWireframe());
     expect(looks()).toEqual([false, true]);
     act(() => live.result.current.toggleXray());
@@ -325,9 +320,6 @@ describe('canvas view handoff', () => {
     expect(looks()).toEqual([false, true]);
     act(() => live.result.current.setLook('solid'));
     expect(looks()).toEqual([false, false]);
-    act(() => {
-      useLabsStore.getState().disableFeature('model_editing');
-    });
   });
 });
 

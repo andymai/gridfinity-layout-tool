@@ -42,33 +42,6 @@ describe('ColorToolOverlay', () => {
     expect(container.querySelector('[data-testid="picker-popover"]')).toBeNull();
   });
 
-  it('shows the eyedropper banner when the tool is engaged', () => {
-    useDesignerStore.setState({
-      ui: { ...useDesignerStore.getState().ui, colorTool: 'eyedropper' },
-    });
-    render(<ColorToolOverlay onClosePicker={() => undefined} />);
-    expect(
-      screen.getByText('Click any zone in the preview to change its color')
-    ).toBeInTheDocument();
-  });
-
-  it('shows the swap-first banner during swap-pick-first', () => {
-    useDesignerStore.setState({
-      ui: { ...useDesignerStore.getState().ui, colorTool: 'swap-pick-first' },
-    });
-    render(<ColorToolOverlay onClosePicker={() => undefined} />);
-    expect(screen.getByText(/Pick the first zone/i)).toBeInTheDocument();
-  });
-
-  it('clicking the banner X exits the tool', () => {
-    useDesignerStore.setState({
-      ui: { ...useDesignerStore.getState().ui, colorTool: 'eyedropper' },
-    });
-    render(<ColorToolOverlay onClosePicker={() => undefined} />);
-    fireEvent.click(screen.getByRole('button', { name: /exit eyedropper/i }));
-    expect(useDesignerStore.getState().ui.colorTool).toBeNull();
-  });
-
   it('ESC closes the picker first, then exits the tool', () => {
     useDesignerStore.setState({
       ui: {

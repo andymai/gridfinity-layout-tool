@@ -143,7 +143,6 @@ describe('the settings catalog', () => {
       'labs.show_generation_perf',
       'labs.sliding_tray',
       'labs.places',
-      'labs.model_editing',
     ]);
     expect(labs.every((entry) => entry.kind === 'labsFeature' && !entry.previewable)).toBe(true);
     const held = new Set<string>(LABS_SETTINGS.map(labsFeatureOf));

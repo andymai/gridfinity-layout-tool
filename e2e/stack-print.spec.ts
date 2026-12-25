@@ -151,10 +151,13 @@ test('stacking hides the magnet toggles and restores magnet holes on disable', a
   await expect(magnetHoles).toBeChecked();
 });
 
-test('the preview separation slider appears only while stacking', async ({ page }) => {
+test('Take apart separates the plates of a stack, only while stacking', async ({ page }) => {
   await setDimensions(page, 2);
-  await expect(page.getByRole('slider', { name: /Separate the print stack/i })).toHaveCount(0);
+  const takeApart = page.getByRole('button', { name: 'Take apart', exact: true });
+  await expect(page.getByRole('button', { name: 'Display', exact: true })).toBeVisible();
+  await expect(takeApart).toHaveCount(0);
 
   await stackSwitch(page).click();
+  await takeApart.click();
   await expect(page.getByRole('slider', { name: /Separate the print stack/i })).toBeVisible();
 });

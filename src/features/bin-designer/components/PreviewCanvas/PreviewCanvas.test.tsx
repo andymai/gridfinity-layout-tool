@@ -6,7 +6,6 @@ import { act, cleanup, render, screen, fireEvent, within } from '@testing-librar
 import { useSettingsStore } from '@/core/store/settings';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { useDesignerStore } from '../../store';
-import { useLabsStore } from '@/core/store/labs';
 import { useToastStore } from '@/core/store/toast';
 import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE, DEFAULT_UI_STATE } from '../../constants';
 import { resetAllStores } from '@/test/testUtils';
@@ -20,7 +19,7 @@ import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
 import { framingCenter } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
 import { previewFramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
-import { LID_OFFSET_DEFAULT } from '../preview';
+import { LID_OFFSET_DEFAULT } from './apartOffsets';
 
 // Mock Three.js rendering (jsdom has no WebGL)
 vi.mock('@react-three/fiber', () => ({
@@ -493,8 +492,6 @@ describe('PreviewCanvas', () => {
   });
 
   it('says why a click selected nothing, and leads to the features', () => {
-    useLabsStore.getState().enableFeature('model_editing');
-    onTestFinished(() => void useLabsStore.getState().disableFeature('model_editing'));
     const base = { ...DEFAULT_BIN_PARAMS.base, stackingLip: false };
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, base, slant: { angleDeg: 15, side: 'back' } },
@@ -523,39 +520,6 @@ describe('PreviewCanvas', () => {
     fireEvent.click(screen.getByTestId('unpickable'));
     act(() => useDesignerStore.setState({ params: DEFAULT_BIN_PARAMS }));
     expect(screen.queryByText("Parts of a slanted bin can't be selected.")).toBeNull();
-  });
-
-  it('renders preview control buttons when mesh is available', () => {
-    useDesignerStore.setState({
-      wasmStatus: 'ready',
-      generation: {
-        ...DEFAULT_GENERATION_STATE,
-        status: 'complete',
-        mesh: {
-          vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
-          normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
-          indices: new Uint32Array([0, 1, 2]),
-          edgeVertices: new Float32Array(0),
-          error: null,
-          timingMs: 50,
-        },
-        progress: 0,
-        epoch: 0,
-      },
-    });
-    render(<PreviewCanvas />);
-
-    // Desktop and mobile controls both render in DOM (visibility is CSS-based)
-    expect(
-      screen.getAllByLabelText('Front camera view, keyboard shortcut 1').length
-    ).toBeGreaterThan(0);
-    expect(
-      screen.getAllByLabelText('Reset camera view, keyboard shortcut R').length
-    ).toBeGreaterThan(0);
-    expect(
-      screen.getAllByLabelText('Toggle wireframe mode, keyboard shortcut W').length
-    ).toBeGreaterThan(0);
-    expect(screen.getAllByLabelText('Change preview color').length).toBeGreaterThan(0);
   });
 
   describe('error recovery', () => {
@@ -812,39 +776,16 @@ describe('PreviewCanvas', () => {
       expect(controlsTarget).toEqual(expected);
     });
 
-    it('offers the slider for a flush sliding lid, which is built with no stacking lip', () => {
-      const params = flushSlideLid(false);
-      expect(shouldGenerateLid(params)).toBe(true);
-      renderWithMesh(params);
-      expect(screen.getByLabelText('Lid open/close')).toBeInTheDocument();
-    });
-
-    it('gives its place on a phone to the Cut view panel until that is done', () => {
-      const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
-      renderWithMesh(flushSlideLid(false));
-      fireEvent.click(screen.getAllByRole('button', { name: 'Cut view' })[0]);
-      expect(screen.getByLabelText('Lid open/close').closest('.hidden')).not.toBeNull();
-      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-      expect(screen.getByLabelText('Lid open/close').closest('.hidden')).toBeNull();
-      width.mockRestore();
-    });
-
-    describe('with editing on the model', () => {
+    describe('the two bars', () => {
       const viewBar = () => screen.queryByRole('toolbar', { name: 'View controls' });
       const toolBar = () => screen.queryByRole('toolbar', { name: '3D tools' });
-      beforeEach(() => {
-        useLabsStore.getState().enableFeature('model_editing');
-      });
-      afterEach(() => {
-        useLabsStore.getState().disableFeature('model_editing');
-      });
 
-      it('has the two bars in place of all the older controls', () => {
-        renderWithMesh(flushSlideLid(false));
+      it('takes a flush sliding lid off, which is built with no stacking lip', () => {
+        const params = flushSlideLid(false);
+        expect(shouldGenerateLid(params)).toBe(true);
+        renderWithMesh(params);
         expect(viewBar()).toBeInTheDocument();
         expect(toolBar()).toBeInTheDocument();
-        expect(screen.queryByLabelText('Lid open/close')).toBeNull();
-        expect(screen.queryByLabelText('Change preview color')).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Take apart' }));
         expect(screen.getByRole('slider', { name: 'Lid open/close' })).toBeInTheDocument();
       });
@@ -946,15 +887,14 @@ describe('PreviewCanvas', () => {
         render(<PreviewCanvas hideChrome />);
         expect(viewBar()).toBeNull();
         expect(toolBar()).toBeNull();
-        expect(screen.queryAllByLabelText('Change preview color')).toHaveLength(0);
       });
     });
 
-    it('hides the slider when the lid is blocked and never built', () => {
+    it('has nothing to take apart when the lid is blocked and never built', () => {
       const params = flushSlideLid(true);
       expect(shouldGenerateLid(params)).toBe(false);
       renderWithMesh(params);
-      expect(screen.queryByLabelText('Lid open/close')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Take apart' })).toBeNull();
     });
 
     const withTray: BinParams = {
@@ -978,7 +918,6 @@ describe('PreviewCanvas', () => {
     });
 
     it('is as if there were no lid once the lid is hidden', () => {
-      useLabsStore.getState().enableFeature('model_editing');
       renderWithMesh({ ...withTray, lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } });
       expect(slideTrayOffsets.at(-1)).toBe(LID_OFFSET_DEFAULT);
       const arrangement = () => screen.getByTestId('measure-tool').dataset.arrangement;
@@ -987,10 +926,6 @@ describe('PreviewCanvas', () => {
       expect(slideTrayOffsets.at(-1)).toBe(0);
       expect(slideTrayInPictures.at(-1)).toBe(LID_OFFSET_DEFAULT);
       expect(arrangement(), 'ends a measurement on the lid').not.toBe(before);
-      // Without the view bar, nothing could bring it back.
-      act(() => useLabsStore.getState().disableFeature('model_editing'));
-      expect(useDesignerStore.getState().ui.hiddenParts).toEqual([]);
-      expect(slideTrayOffsets.at(-1)).toBe(LID_OFFSET_DEFAULT);
     });
   });
 });
@@ -1107,7 +1042,7 @@ describe('PreviewCanvas preview role', () => {
     expect(useSplitPreview, 'no split driver').not.toHaveBeenCalled();
     expect(screen.queryByTestId('spacemouse')).not.toBeInTheDocument();
     expect(screen.queryByTestId('measure-tool')).not.toBeInTheDocument();
-    expect(screen.queryAllByLabelText('Toggle the measuring tool')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Measure' })).toBeNull();
     expect(screen.getByTestId('r3f-canvas')).toHaveAttribute('data-preserve-buffer', 'false');
 
     unmount();
@@ -1117,12 +1052,10 @@ describe('PreviewCanvas preview role', () => {
     ).not.toHaveBeenCalled();
   });
 
-  it('has the view bar and no tools with editing on the model', () => {
-    useLabsStore.getState().enableFeature('model_editing');
+  it('has the view bar and no tools', () => {
     renderPreview();
     expect(screen.getByRole('toolbar', { name: 'View controls' })).toBeInTheDocument();
     expect(screen.queryByRole('toolbar', { name: '3D tools' })).toBeNull();
-    useLabsStore.getState().disableFeature('model_editing');
   });
 
   it('leaves the live canvas its own', () => {
@@ -1142,7 +1075,7 @@ describe('PreviewCanvas preview role', () => {
     const coloured = { ...DEFAULT_BIN_PARAMS.featureColors, enabled: true };
     useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, featureColors: coloured } });
     const live = render(<PreviewCanvas />);
-    expect(screen.getByLabelText('Pick a color zone from the preview')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Recolor' })).toBeInTheDocument();
     live.unmount();
 
     const colouredProposal: DisplayedOverride = {
@@ -1158,7 +1091,7 @@ describe('PreviewCanvas preview role', () => {
         <PreviewCanvas canvasRole="preview" />
       </DisplayedDesignProvider>
     );
-    expect(screen.queryByLabelText('Pick a color zone from the preview')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Recolor' })).toBeNull();
   });
 
   it('runs one undo per Ctrl+Z with both canvases up', () => {
@@ -1178,7 +1111,7 @@ describe('PreviewCanvas preview role', () => {
   });
 
   it('sends view keys to the preview while it is up', () => {
-    const { container } = render(
+    render(
       <>
         <div data-testid="live">
           <PreviewCanvas />
@@ -1190,14 +1123,11 @@ describe('PreviewCanvas preview role', () => {
         </div>
       </>
     );
-    const xrayPressed = (id: string) =>
-      container
-        .querySelector(`[data-testid="${id}"]`)
-        ?.querySelector('[aria-label="Toggle X-ray mode, keyboard shortcut X"]')
-        ?.getAttribute('aria-pressed');
+    const cutPanel = (id: string) =>
+      within(screen.getByTestId(id)).queryByRole('region', { name: 'Cut view' });
 
-    fireEvent.keyDown(window, { key: 'x' });
-    expect(xrayPressed('preview')).toBe('true');
-    expect(xrayPressed('live')).toBe('false');
+    fireEvent.keyDown(window, { key: 's' });
+    expect(cutPanel('preview')).toBeInTheDocument();
+    expect(cutPanel('live')).toBeNull();
   });
 });
