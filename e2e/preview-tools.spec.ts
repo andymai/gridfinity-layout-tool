@@ -10,6 +10,8 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 
 async function open(page: Page, path: string): Promise<void> {
   test.setTimeout(120_000);
+  // The first-visit card takes the first Escape.
+  await page.addLocatorHandler(button(page, 'Got it'), (gotIt) => gotIt.click());
   await page.goto(path);
   await expect(button(page, 'Cut view')).toBeVisible({ timeout: 60_000 });
 }
