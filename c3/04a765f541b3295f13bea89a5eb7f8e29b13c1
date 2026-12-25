@@ -1,0 +1,61 @@
+apps/docs/layouts/drawer-setup.md
+  s_8b91d2dc8d6915::t_d1e94bca741bbf 107
+src/shared/utils/drawerMargin.test.ts
+  s_8b91d2dc8d6915::t_d1e94bca741bbf 293-318,321-324
+src/core/cqrs/changeSet/simulate.test.ts
+  s_8b91d2dc8d6915::t_d1e94bca741bbf 843-849,870,873-874,880
+apps/docs/layouts/placing-bins.md
+  s_8b91d2dc8d6915::t_d1e94bca741bbf 147
+src/shared/utils/expandToFit.test.ts
+  s_8b91d2dc8d6915::t_d1e94bca741bbf 435-443,486,501-502
+src/features/bin-designer/components/panel/OverhangSection/usePlacementOverhang.test.ts
+  s_8b91d2dc8d6915::t_d1e94bca741bbf 114,123-125,127
+src/features/grid-editor/components/Grid/IsometricPreview/BinOverhangExtensions/binOverhangStrips.test.ts
+  s_8b91d2dc8d6915::t_d1e94bca741bbf 290-291,295-297,299,301-310
+src/shared/utils/expandToFit.ts
+  s_8b91d2dc8d6915::t_d1e94bca741bbf 113-114,153-158,330-331,336,342
+  s_8b91d2dc8d6915::t_d0256432665c56 27-28,361
+src/features/grid-editor/components/Grid/Bin/BinOverhangExtension.test.tsx
+  s_8b91d2dc8d6915::t_d1e94bca741bbf 209-227
+src/shared/utils/marginEdit.test.ts
+  s_8b91d2dc8d6915::t_d1e94bca741bbf 156,163-165
+src/core/cqrs/changeSet/marginStep.ts
+  s_8b91d2dc8d6915::t_e569043dedf276 8,71,75-76
+src/features/bin-designer/components/panel/OverhangSection/usePlacementOverhang.ts
+  s_8b91d2dc8d6915::t_4a82ecb8a281f4 29,41
+src/features/bin-inspector/components/Inspector/ExtendToMarginToggle/ExtendToMarginToggle.tsx
+  s_8b91d2dc8d6915::t_99743f0a06fefd 69
+src/features/grid-editor/components/Grid/Bin/BinOverhangExtension.tsx
+  s_8b91d2dc8d6915::t_552ba08ea3216d 20,24,71,100-106,109-117,120-121,131,134-135
+src/features/grid-editor/components/Grid/IsometricPreview/BinOverhangExtensions/binOverhangStrips.ts
+  s_8b91d2dc8d6915::t_0f2aadc7ccb053 21-23,30-31,137-166,172
+src/shared/utils/binShapeOutline.ts
+  s_8b91d2dc8d6915::t_a2e76bc355217e 3,70-92
+src/shared/utils/drawerMargin.ts
+  s_8b91d2dc8d6915::t_1f43509f1edd36 29,31,62-64,86,88-91,123,127,179,278-286,315-318
+src/shared/utils/marginEdit.ts
+  s_8b91d2dc8d6915::t_f432386aa669dc 26-27,47,59,136-137,163-165,228,230
+src/features/bin-designer/hooks/useCreateFromBin.test.ts
+  s_8b91d2dc8d6915::t_615e9e6e17bfc3 10,290-349
+  s_8b91d2dc8d6915::t_f9ac95e953393c 350
+apps/docs/designer/save-and-reuse.md
+  s_8b91d2dc8d6915::t_615e9e6e17bfc3 168
+src/features/bin-designer/hooks/useCreateFromBin.ts
+  s_8b91d2dc8d6915::t_615e9e6e17bfc3 31-32,186-197,202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c304a765f541b3295f13bea89a5eb7f8e29b13c1",
+  "prompts": {},
+  "sessions": {
+    "s_8b91d2dc8d6915": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0ab296c2-50b5-4065-96b2-1aa001d7e821",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
