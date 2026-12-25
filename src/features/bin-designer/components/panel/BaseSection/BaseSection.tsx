@@ -24,6 +24,8 @@ import { DETACHABLE_FEET_TARGET } from '@/features/bin-designer/search/controlAv
 import { PanelSection } from '@/shared/components/PanelSection';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
 import { Button, SegmentedControl, SliderInput } from '@/design-system';
+import { MagnetFitFields } from '@/shared/components/MagnetFitFields';
+import { splitMagnetHole } from '@/shared/utils/magnetFit';
 import { FeatureToggle } from '../FeatureToggle';
 import { FeatureTip } from '../../FeatureTip';
 import {
@@ -189,21 +191,19 @@ export function BaseSection() {
             checked={state.hasMagnet}
             onChange={handlers.toggleMagnet}
             disabledReason={handlers.magnetDisabledReason}
-            valueSummary={t('binDesigner.base.magnetSummary', {
-              diameter: state.magnetDiameter,
+            valueSummary={t('common.magnetFit.summary', {
+              diameter: splitMagnetHole(state.magnetDiameter, state.magnetClearance).magnet,
               depth: state.magnetDepth,
             })}
             badge={<FeatureTip tip="magnetHoles" feature={t('binDesigner.base.magnetHoles')} />}
           >
-            <SliderInput
+            <MagnetFitFields
               label={t('binDesigner.base.magnetDiameter')}
-              value={state.magnetDiameter}
-              onChange={handlers.setMagnetDiameter}
-              min={state.magnetDiameterMin}
-              max={state.magnetDiameterMax}
-              step={state.magnetDiameterStep}
-              unit="mm"
-              info={t('common.magnetDiameterInfo')}
+              hole={state.magnetDiameter}
+              clearance={state.magnetClearance}
+              limits={state.magnetHoleLimits}
+              crushRibs={state.magnetCrushRibs}
+              onChange={handlers.setMagnetHole}
             />
             <SliderInput
               label={t('binDesigner.base.magnetDepth')}

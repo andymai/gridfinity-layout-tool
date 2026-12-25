@@ -14,7 +14,7 @@ sources:
   - src/shared/generation/lowProfileBase.ts
   - src/features/generation/worker/generators/socketBuilder.ts
   - src/features/bin-designer/components/DesignerPage/useFractionalEdgeMismatch.ts
-  - src/shared/utils/magnetDiameter.ts
+  - src/shared/utils/magnetFit.ts
 ---
 
 # The base
@@ -33,10 +33,11 @@ When a body type cannot have a section, the section shows one line that tells yo
 
 1. Under <Ui k="binDesigner.base.section.mounting" />, turn on <Ui k="binDesigner.base.magnetHoles" />.
 2. Click <Ui k="common.customize" /> to show the hole settings.
-3. Set <Ui k="binDesigner.base.magnetDiameter" /> to the diameter of your magnets plus 0.5 mm. This is the size of the hole, so a 6 mm magnet needs 6.5 mm.
-4. Set <Ui k="binDesigner.base.magnetDepth" /> to the thickness of your magnets.
+3. Set <Ui k="binDesigner.base.magnetDiameter" /> to the diameter of your magnets.
+4. Keep <Ui k="common.magnetFit.clearance" /> at 0.5 mm, or change it to suit your printer.
+5. Set <Ui k="binDesigner.base.magnetDepth" /> to the thickness of your magnets.
 
-The diameter goes from 4 to 10 mm in steps of 0.05 mm, with a default of 6.5 mm. The depth goes from 1 to 4 mm, with a default of 2 mm. Not sure? Keep the defaults. They suit a standard 6 by 2 mm magnet.
+The hole is the magnet plus the clearance, so a 6 mm magnet with 0.5 mm of clearance gets a 6.5 mm hole. The line below <Ui k="common.magnetFit.clearance" /> shows the size of the hole. A hole goes from 4 to 10 mm, in steps of 0.05 mm, and the clearance from 0 to 1 mm. Your next new design starts with the clearance that you set last. The depth goes from 1 to 4 mm, with a default of 2 mm. Not sure? Keep the defaults. They suit a standard 6 by 2 mm magnet.
 
 ### Hold magnets without glue
 
@@ -167,9 +168,9 @@ Each magnet adds grip, and by default every foot gets its holes. A large bin wit
 
 ### Magnets don't go into their holes
 
-Look at <Ui k="binDesigner.base.magnetDiameter" /> in the <Ui k="common.customize" /> fold of the magnet holes. It must be 0.5 mm more than your magnet, so 6.5 mm for a 6 mm magnet. Print the bin again.
+Open the <Ui k="common.customize" /> fold of the magnet holes. <Ui k="binDesigner.base.magnetDiameter" /> must be the size of your magnet. If it is, raise <Ui k="common.magnetFit.clearance" /> by 0.1 mm, then print the bin again.
 
-The value is the size of the hole. <Ui k="binDesigner.base.magnetCrushRibs" /> makes the hole 0.6 mm narrower, so a 6 mm hole with ribs is only 5.4 mm wide between the ridges.
+<Ui k="binDesigner.base.magnetCrushRibs" /> makes the hole 0.6 mm narrower between the ridges. The line below <Ui k="common.magnetFit.clearance" /> then shows both sizes. Keep the clearance at 0.3 mm or more with the ribs on.
 
 ### Magnets fall out of their holes
 

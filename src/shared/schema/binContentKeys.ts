@@ -145,7 +145,7 @@ export const LID_CONFIG_KEYS = [
 ] as const;
 export type _LidConfigKeys = Assert<KeysMatch<keyof LidConfig, (typeof LID_CONFIG_KEYS)[number]>>;
 
-export const LID_MAGNET_KEYS = ['diameter', 'depth', 'edgeMagnets'] as const;
+export const LID_MAGNET_KEYS = ['diameter', 'clearance', 'depth', 'edgeMagnets'] as const;
 export type _LidMagnetKeys = Assert<
   KeysMatch<keyof LidMagnetConfig, (typeof LID_MAGNET_KEYS)[number]>
 >;

@@ -764,6 +764,20 @@ describe('validateDesignerShare', () => {
       }
     });
 
+    it('keeps a magnet clearance from 0 to 1 and refuses others', () => {
+      const send = (magnetClearance: unknown) => {
+        const payload = validPayload();
+        Object.assign(payload.params.base, { magnetClearance });
+        return validateDesignerShare(payload, JSON.stringify(payload).length);
+      };
+      const kept = send(0.35);
+      expect(kept.valid).toBe(true);
+      if (kept.valid) {
+        expect(kept.payload.params.base).toMatchObject({ magnetClearance: 0.35 });
+      }
+      for (const bad of [-0.1, 1.1, '0.5']) expect(send(bad).valid).toBe(false);
+    });
+
     it('keeps a two-decimal magnet diameter as sent', () => {
       const payload = validPayload();
       payload.params.base.magnetDiameter = 6.45;

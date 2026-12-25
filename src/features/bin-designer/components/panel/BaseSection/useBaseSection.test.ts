@@ -23,7 +23,7 @@ describe('useBaseSection', () => {
     expect(result.current.state.showMounting).toBe(true);
     expect(result.current.state.hasMagnet).toBe(false);
     act(() => result.current.handlers.toggleMagnet());
-    act(() => result.current.handlers.setMagnetDiameter(8));
+    act(() => result.current.handlers.setMagnetHole({ hole: 8, clearance: undefined }));
     act(() => result.current.handlers.setMagnetHeight(3));
     act(() => result.current.handlers.setMagnetEdgeCount(2));
     expect(result.current.state.magnetEdgeCount).toBe(2);
@@ -52,39 +52,33 @@ describe('useBaseSection', () => {
   it('bounds Nesting magnet inputs with the lid limits', () => {
     const { result } = renderHook(() => useBaseSection());
     act(() => result.current.handlers.setBodyType('nesting'));
-    act(() => result.current.handlers.setMagnetDiameter(100));
+    act(() => result.current.handlers.setMagnetHole({ hole: 6.5, clearance: undefined }));
     act(() => result.current.handlers.setMagnetHeight(-1));
     act(() => result.current.handlers.setMagnetEdgeCount(100));
     expect(useDesignerStore.getState().params.lid.retentionMagnet).toEqual({
-      diameter: 15,
+      diameter: 6.5,
+      clearance: 0.5,
       depth: 1,
       edgeMagnets: 3,
     });
-    expect(result.current.state.magnetDiameterStep).toBe(0.05);
+    expect(result.current.state.magnetHoleLimits).toEqual({ min: 3, max: 15 });
     expect(result.current.state.magnetDepthStep).toBe(0.5);
   });
 
-  it('steps a standard base magnet diameter by 0.05mm and leaves the depth step', () => {
+  it('bounds the hole of a standard base with the bin limits', () => {
     const { result } = renderHook(() => useBaseSection());
-    expect(result.current.state.magnetDiameterStep).toBe(0.05);
+    expect(result.current.state.magnetHoleLimits).toEqual({ min: 4, max: 10 });
     expect(result.current.state.magnetDepthStep).toBe(DESIGNER_CONSTRAINTS.MAGNET_HEIGHT_STEP);
   });
 
-  it('stores a two-decimal base magnet diameter without float noise', () => {
-    const { result } = renderHook(() => useBaseSection());
-    act(() => result.current.handlers.setMagnetDiameter(6.45));
-    expect(useDesignerStore.getState().params.base.magnetDiameter).toBe(6.45);
-    act(() => result.current.handlers.setMagnetDiameter(6.1 + 0.05));
-    expect(useDesignerStore.getState().params.base.magnetDiameter).toBe(6.15);
-  });
-
-  it('stores a two-decimal Nesting magnet diameter on the lid and the tray bottom', () => {
+  it('stores a Nesting hole and its clearance on the lid and the tray bottom', () => {
     const { result } = renderHook(() => useBaseSection());
     act(() => result.current.handlers.setBodyType('nesting'));
-    act(() => result.current.handlers.setMagnetDiameter(6.1 + 0.05));
+    act(() => result.current.handlers.setMagnetHole({ hole: 6.85, clearance: 0.5 }));
     const params = useDesignerStore.getState().params;
-    expect(params.lid.retentionMagnet.diameter).toBe(6.15);
-    expect(params.base.trayBottom?.retentionMagnet.diameter).toBe(6.15);
+    const magnet = { diameter: 6.85, clearance: 0.5 };
+    expect(params.lid.retentionMagnet).toMatchObject(magnet);
+    expect(params.base.trayBottom?.retentionMagnet).toMatchObject(magnet);
   });
 
   it('derives hasMagnet and hasScrew from base style', () => {
@@ -141,14 +135,17 @@ describe('useBaseSection', () => {
     expect(useDesignerStore.getState().params.base.stackingLip).toBe(false);
   });
 
-  it('setMagnetDiameter updates magnetDiameter directly', () => {
+  it('setMagnetHole stores the hole and its clearance', () => {
     const { result } = renderHook(() => useBaseSection());
 
     act(() => {
-      result.current.handlers.setMagnetDiameter(6.5);
+      result.current.handlers.setMagnetHole({ hole: 6.85, clearance: 0.5 });
     });
 
-    expect(useDesignerStore.getState().params.base.magnetDiameter).toBe(6.5);
+    expect(useDesignerStore.getState().params.base).toMatchObject({
+      magnetDiameter: 6.85,
+      magnetClearance: 0.5,
+    });
   });
 
   it('toggleLightweight flips the boolean and exposes it as state', () => {

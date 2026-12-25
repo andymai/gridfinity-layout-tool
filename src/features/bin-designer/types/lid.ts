@@ -749,7 +749,10 @@ export const LID_TRAY_DIMENSION_STEP_MM = 0.5;
 
 /** Dedicated lid-retention magnet dimensions (mm). See {@link LidAttachment}. */
 export interface LidMagnetConfig {
+  /** The hole, not the magnet: `clearance` is already in it. */
   readonly diameter: number;
+  /** The part of `diameter` that is clearance (mm). It changes no geometry. */
+  readonly clearance?: number;
   readonly depth: number;
   /**
    * Extra magnets placed along each long edge, between the corners (issue

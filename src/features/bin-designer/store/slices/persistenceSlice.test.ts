@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { saveMagnetClearance } from '@/shared/utils/magnetClearanceMemory';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
@@ -116,6 +117,15 @@ describe('persistenceSlice.loadDesign — UI derivation from params', () => {
     useDesignerStore.getState().newDesign();
     expect(useDesignerStore.getState().ui.halfGridMode).toBe(false);
     expect(useDesignerStore.getState().ui.shapeEditorOpen).toBe(false);
+  });
+
+  it('newDesign starts from the clearance that a person last set', () => {
+    saveMagnetClearance(0.3);
+    useDesignerStore.getState().newDesign();
+    expect(useDesignerStore.getState().params.base.magnetDiameter).toBe(6.3);
+    localStorage.clear();
+    useDesignerStore.getState().newDesign();
+    expect(useDesignerStore.getState().params.base.magnetDiameter).toBe(6.5);
   });
 
   it('newDesign coerces a malformed kind to bin rather than crashing (#4032)', () => {

@@ -41,6 +41,7 @@ import {
   SLANT_SIDES,
   WALL_TAPER_PROFILES,
 } from '@/core/types';
+import { MAGNET_CLEARANCE_MAX_MM } from '@/shared/utils/magnetFit';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import {
   TOOL_FAMILY_IDS,
@@ -191,6 +192,7 @@ import { isRecord, loadSchemas, walkSubschemas } from './loadSchemas';
  * object; a bare name resolves to a top-level entry here.
  */
 const SOURCES: Record<string, unknown> = {
+  MAGNET_CLEARANCE_MAX_MM,
   CONSTRAINTS,
   TOOL_FAMILY_IDS,
   TOOL_SET_LIMITS,

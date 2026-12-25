@@ -1,6 +1,7 @@
 import { paramsFingerprint } from '@/shared/generation/paramsFingerprint';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import type { BinParams } from '../types';
+import { hasMountingMagnets } from '../types/base';
 
 /**
  * Fields written into a design that nobody edited, so they say nothing about
@@ -23,7 +24,14 @@ function partOf(params: BinParams): Record<string, unknown> {
     ...Object.fromEntries(
       Object.entries(params).filter(([field]) => !WRITTEN_FOR_THE_USER.has(field))
     ),
-    base: { ...params.base, lowProfile: undefined },
+    base: {
+      ...params.base,
+      lowProfile: undefined,
+      // The remembered clearance sizes the holes of a new bin that has none yet.
+      ...(hasMountingMagnets(params.base)
+        ? {}
+        : { magnetDiameter: undefined, magnetClearance: undefined }),
+    },
     // The unit sync resizes a lid even while it is off.
     lid: params.lid.enabled ? params.lid : { enabled: false },
   };

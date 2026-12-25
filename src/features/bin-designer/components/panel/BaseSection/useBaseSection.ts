@@ -17,6 +17,7 @@ import type {
   LightweightMode,
   LipTipStyle,
   TrayAttachment,
+  LidMagnetConfig,
   LidRailSide,
   TrayBottomConfig,
   WallPatternType,
@@ -52,7 +53,11 @@ import {
   LID_MAGNET_DEPTH_STEP_MM,
 } from '@/features/bin-designer/types';
 import { assessFloorPatternFit } from '@/features/bin-designer/utils/floorPatternFit';
-import { DESIGNER_CONSTRAINTS, fitsPatternSize } from '@/features/bin-designer/constants';
+import {
+  BIN_MAGNET_HOLE_LIMITS,
+  DESIGNER_CONSTRAINTS,
+  fitsPatternSize,
+} from '@/features/bin-designer/constants';
 import {
   DEFAULT_FOOT_LATTICE,
   DEFAULT_LIGHTWEIGHT_MODE,
@@ -68,7 +73,8 @@ import {
   turnOnFeature,
 } from '@/features/bin-designer/utils/turnOn';
 import { useHoleOptions } from './useHoleOptions';
-import { MAGNET_DIAMETER_STEP_MM, snapMagnetDiameter } from '@/shared/utils/magnetDiameter';
+import { splitMagnetHole } from '@/shared/utils/magnetFit';
+import type { MagnetHole } from '@/shared/utils/magnetFit';
 
 /** Two slicers differ by more than a smaller saving. */
 const MIN_SAVING_PERCENT = 3;
@@ -83,6 +89,11 @@ const FOOT_LATTICE_DETAIL: Partial<Record<string, string>> = {
   'binDesigner.footLattice.hint': 'binDesigner.footLattice.hintDetail',
   'binDesigner.footLattice.customShapeHint': 'binDesigner.footLattice.customShapeHintDetail',
   'binDesigner.footLattice.fractionalHint': 'binDesigner.footLattice.fractionalHintDetail',
+};
+
+const NESTING_HOLE_LIMITS = {
+  min: LID_MAGNET_DIAMETER_MIN_MM,
+  max: LID_MAGNET_DIAMETER_MAX_MM,
 };
 
 export function useBaseSection() {
@@ -370,31 +381,30 @@ export function useBaseSection() {
     [updateTrayBottom]
   );
 
+  const setRetentionMagnet = useCallback(
+    (patch: Partial<LidMagnetConfig>) => {
+      const retentionMagnet = { ...params.lid.retentionMagnet, ...patch };
+      setParams({
+        lid: { ...params.lid, retentionMagnet },
+        base: { ...base, trayBottom: { ...trayBottom, retentionMagnet } },
+      });
+    },
+    [base, params.lid, setParams, trayBottom]
+  );
+
   const setNestingMagnet = useCallback(
-    (key: 'diameter' | 'depth' | 'edgeMagnets', value: number) => {
+    (key: 'depth' | 'edgeMagnets', value: number) => {
       const [min, max] =
-        key === 'diameter'
-          ? [LID_MAGNET_DIAMETER_MIN_MM, LID_MAGNET_DIAMETER_MAX_MM]
-          : key === 'depth'
-            ? [LID_MAGNET_DEPTH_MIN_MM, LID_MAGNET_DEPTH_MAX_MM]
-            : [LID_MAGNET_EDGE_COUNT_MIN, LID_MAGNET_EDGE_COUNT_MAX];
+        key === 'depth'
+          ? [LID_MAGNET_DEPTH_MIN_MM, LID_MAGNET_DEPTH_MAX_MM]
+          : [LID_MAGNET_EDGE_COUNT_MIN, LID_MAGNET_EDGE_COUNT_MAX];
       const clamped = Math.min(
         max,
         Math.max(min, key === 'edgeMagnets' ? Math.round(value) : value)
       );
-      const retentionMagnet = { ...params.lid.retentionMagnet, [key]: clamped };
-      setParams({
-        lid: { ...params.lid, retentionMagnet },
-        base: {
-          ...base,
-          trayBottom: {
-            ...trayBottom,
-            retentionMagnet,
-          },
-        },
-      });
+      setRetentionMagnet({ [key]: clamped });
     },
-    [params.lid, base, trayBottom, setParams]
+    [setRetentionMagnet]
   );
 
   const setTrayExtraHeight = useCallback(
@@ -454,13 +464,16 @@ export function useBaseSection() {
 
   const floorPatternFit = useMemo(() => assessFloorPatternFit(params), [params]);
 
-  const setMagnetDiameter = useCallback(
-    (diameter: number) => {
-      const snapped = snapMagnetDiameter(diameter);
-      if (nestingBase) setNestingMagnet('diameter', snapped);
-      else updateBase({ magnetDiameter: snapped });
+  const setMagnetHole = useCallback(
+    ({ hole, clearance }: MagnetHole) => {
+      if (nestingBase) {
+        setRetentionMagnet({
+          diameter: hole,
+          clearance: splitMagnetHole(hole, clearance).clearance,
+        });
+      } else updateBase({ magnetDiameter: hole, magnetClearance: clearance });
     },
-    [nestingBase, setNestingMagnet, updateBase]
+    [nestingBase, setRetentionMagnet, updateBase]
   );
 
   const setMagnetHeight = useCallback(
@@ -515,19 +528,14 @@ export function useBaseSection() {
       magnetChamferUnavailable: holes.chamferUnavailable,
       magnetDiameter: nestingBase ? trayBottom.retentionMagnet.diameter : base.magnetDiameter,
       magnetDepth: nestingBase ? trayBottom.retentionMagnet.depth : base.magnetDepth,
-      magnetDiameterMin: nestingBase
-        ? LID_MAGNET_DIAMETER_MIN_MM
-        : DESIGNER_CONSTRAINTS.MIN_MAGNET_DIAMETER,
-      magnetDiameterMax: nestingBase
-        ? LID_MAGNET_DIAMETER_MAX_MM
-        : DESIGNER_CONSTRAINTS.MAX_MAGNET_DIAMETER,
+      magnetClearance: nestingBase ? trayBottom.retentionMagnet.clearance : base.magnetClearance,
+      magnetHoleLimits: nestingBase ? NESTING_HOLE_LIMITS : BIN_MAGNET_HOLE_LIMITS,
       magnetDepthMin: nestingBase
         ? LID_MAGNET_DEPTH_MIN_MM
         : DESIGNER_CONSTRAINTS.MIN_MAGNET_HEIGHT,
       magnetDepthMax: nestingBase
         ? LID_MAGNET_DEPTH_MAX_MM
         : DESIGNER_CONSTRAINTS.MAX_MAGNET_HEIGHT,
-      magnetDiameterStep: MAGNET_DIAMETER_STEP_MM,
       magnetDepthStep: nestingBase
         ? LID_MAGNET_DEPTH_STEP_MM
         : DESIGNER_CONSTRAINTS.MAGNET_HEIGHT_STEP,
@@ -615,7 +623,7 @@ export function useBaseSection() {
       setTrayAttachment,
       setTrayExtraHeight,
       toggleTrayRail,
-      setMagnetDiameter,
+      setMagnetHole,
       setMagnetHeight,
       setMagnetEdgeCount,
       setMagnetCrushRibs: holes.setCrushRibs,

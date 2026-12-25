@@ -1,5 +1,6 @@
 /** Migration of persisted lid settings: attachment, retention magnet, tray, grip, hinge, slide, tray bottom. */
 
+import { MAGNET_CLEARANCE_MAX_MM } from '@/shared/utils/magnetFit';
 import type { TrayBottomConfig } from '../types/base';
 import { DEFAULT_TRAY_BOTTOM } from '../types/base';
 import {
@@ -83,6 +84,9 @@ export function migrateRetentionMagnet(raw: unknown): LidMagnetConfig {
       LID_MAGNET_DIAMETER_MAX_MM,
       DEFAULT_LID_CONFIG.retentionMagnet.diameter
     ),
+    ...(obj.clearance !== undefined && {
+      clearance: clampNumber(obj.clearance, 0, MAGNET_CLEARANCE_MAX_MM, 0),
+    }),
     depth: clampNumber(
       obj.depth,
       LID_MAGNET_DEPTH_MIN_MM,
