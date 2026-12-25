@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
+import type { BinParams } from '@/features/bin-designer/types';
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { dividedInterior, dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { compartmentAt, livePin } from '@/features/bin-designer/utils/compartmentDimensions';
@@ -10,6 +11,14 @@ import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/share
 /** A pointer that travels further than this between press and release was orbiting the view. */
 const CLICK_SLOP_PX = 4;
 
+interface OpeningsPlane {
+  readonly width: number;
+  readonly depth: number;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
 /** A point on the opening plane, in the cavity frame, and how far the pointer travelled to get there. */
 export interface PickerPoint {
   readonly x: number;
@@ -17,10 +26,22 @@ export interface PickerPoint {
   readonly delta?: number;
 }
 
+/** Lies over the openings, level with the divider tops. Null when the bin has one compartment. */
+export function openingsPlane(params: BinParams): OpeningsPlane | null {
+  const { wallHeight, floorZ } = binDimensions(params);
+  const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
+  const { compartments, base } = params;
+  if (getCompartmentCount(compartments) <= 1 || innerW <= 0 || innerD <= 0) return null;
+  const dividers = resolveCompartmentDividerHeight(
+    compartments.dividerHeight,
+    calculateDividerHeight({ height: 'auto' }, wallHeight, base.stackingLip),
+    dividersRiseIntoLip(params, dividedInterior(params))
+  );
+  return { width: innerW, depth: innerD, x: offsetX, y: offsetY, z: floorZ + dividers };
+}
+
 /**
- * Hover and pin for the compartment sizes in the 3D preview. The plane it
- * describes lies over the openings, level with the divider tops; null when the
- * bin has one compartment. Esc lets a pin go.
+ * Hover and pin for the compartment sizes in the 3D preview. Esc lets a pin go.
  */
 export function useCompartmentPicker() {
   const { params, pinnedId, setHovered, setPinned } = useDisplayedDesigner(
@@ -31,10 +52,9 @@ export function useCompartmentPicker() {
       setPinned: s.setPinnedCompartmentId,
     }))
   );
-  const { wallHeight, floorZ } = binDimensions(params);
-  const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
   const interior = useMemo(() => dividedInterior(params), [params]);
-  const { compartments, base } = params;
+  const plane = useMemo(() => openingsPlane(params), [params]);
+  const { compartments } = params;
   // The store hears a change of compartment, not every pointer move.
   const hovered = useRef<number | null>(null);
 
@@ -60,22 +80,6 @@ export function useCompartmentPicker() {
   useEffect(() => () => hover(null), [hover]);
 
   const at = (p: PickerPoint) => compartmentAt(compartments, interior, p.x, p.y);
-  const plane =
-    getCompartmentCount(compartments) > 1 && innerW > 0 && innerD > 0
-      ? {
-          width: innerW,
-          depth: innerD,
-          x: offsetX,
-          y: offsetY,
-          z:
-            floorZ +
-            resolveCompartmentDividerHeight(
-              compartments.dividerHeight,
-              calculateDividerHeight({ height: 'auto' }, wallHeight, base.stackingLip),
-              dividersRiseIntoLip(params, interior)
-            ),
-        }
-      : null;
 
   return {
     plane,

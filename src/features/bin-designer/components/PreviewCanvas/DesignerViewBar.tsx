@@ -1,8 +1,10 @@
+import type { RefObject } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { CATEGORY_COLOR_PALETTE } from '@/core/constants';
 import type { LoosePart } from '@/shared/components/preview/bars/apartControl';
 import type { SupportsControl } from '@/shared/components/preview/bars/DisplayMenu';
 import { modelLook } from '@/shared/components/preview/bars/modelLook';
+import type { FeatureListHandle } from '@/shared/components/preview/bars/ViewBar';
 import { ViewBar } from '@/shared/components/preview/bars/ViewBar';
 import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
 import { savePreviewColor, usePreviewColor } from '@/features/bin-designer/hooks/usePreviewColor';
@@ -40,6 +42,7 @@ interface DesignerViewBarProps {
   readonly supports?: Omit<SupportsControl, 'on' | 'onToggle'>;
   /** Absent for what is not a bin, and beside an editor that has a list of its own. */
   readonly features?: Pick<Parameters<typeof BinFeatureList>[0], 'onEndTool'>;
+  readonly listHandle?: RefObject<FeatureListHandle | null>;
 }
 
 export function DesignerViewBar({
@@ -56,6 +59,7 @@ export function DesignerViewBar({
   offersSizes,
   supports,
   features,
+  listHandle,
 }: DesignerViewBarProps) {
   const t = useTranslation();
   const { isMobile, isTouchDevice } = useResponsive();
@@ -219,6 +223,7 @@ export function DesignerViewBar({
         ? {
             features: {
               label: t('binDesigner.cutoutEditor.binFeatures'),
+              handle: listHandle,
               list: (close: () => void) => (
                 <BinFeatureList {...features} onLeave={isMobile ? close : null} />
               ),

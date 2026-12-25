@@ -5,6 +5,7 @@ import { Plane, Vector3 } from 'three';
 import { useGetDisplayed } from '@/features/bin-designer/store/displayedDesign';
 import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
+import type { BinParams } from '@/features/bin-designer/types';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { isNamedByGrid, isSameGrid, partAt } from '@/features/bin-designer/utils/partRegions';
 import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
@@ -17,7 +18,9 @@ import { pickModel } from '@/shared/components/preview/measure/measureModel';
 import type { Aim, Picks } from '@/shared/components/preview/parts/usePickPointer';
 import { usePickPointer } from '@/shared/components/preview/parts/usePickPointer';
 import { FeatureTag } from '@/shared/types/generation';
+import { resolveSlant } from '@/shared/utils/slantPlan';
 import { isBinBody, pieceOf } from '../BinMesh/binBody';
+import { openingsPlane } from '../CompartmentPicker/useCompartmentPicker';
 import { partAtSeat, plateSeatOf } from '../LabelPlateMeshes/seatedPlate';
 import { loosePartOf } from '../loosePart';
 import type { PickableBin, PickableBody } from './usePickableBin';
@@ -156,10 +159,29 @@ interface PartPointerInput {
   readonly cut: CutPlaneEquation | null;
   readonly viewCube: boolean;
   readonly onPoint: (x: number, y: number) => void;
+  /** A click on a bin whose parts can't be selected, in px of the window. */
+  readonly onUnpickable: (x: number, y: number) => void;
+}
+
+/** A click there keeps the sizes of the compartment on screen. */
+function isOnOpening({ origin, direction }: Ray, params: BinParams): boolean {
+  const plane = openingsPlane(params);
+  if (!plane) return false;
+  const along = (plane.z - origin.z) / direction.z;
+  const x = origin.x + along * direction.x - plane.x;
+  const y = origin.y + along * direction.y - plane.y;
+  return along > 0 && Math.abs(x) <= plane.width / 2 && Math.abs(y) <= plane.depth / 2;
 }
 
 /** Reads the pointer over the bin into the part it hovers and the one it selects. */
-export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPointerInput): void {
+export function usePartPointer({
+  bin,
+  modelRef,
+  cut,
+  viewCube,
+  onPoint,
+  onUnpickable,
+}: PartPointerInput): void {
   const getDisplayed = useGetDisplayed();
   const find = useMemo(
     () =>
@@ -187,8 +209,16 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
         if (key !== null) trackBinTool('select_part');
         getDisplayed().setSelectedPartKey(key);
       },
+      missed: ({ clientX: x, clientY: y }, aim) => {
+        const model = modelRef.current;
+        if (!bin || !model || !resolveSlant(bin.params)) return;
+        const ray = aim(x, y);
+        if (!pickModel(model, ray, cut) || isOnOpening(ray, bin.params)) return;
+        trackBinTool('pick_hint');
+        onUnpickable(x, y);
+      },
     }),
-    [getDisplayed]
+    [getDisplayed, bin, modelRef, cut, onUnpickable]
   );
   usePickPointer({ keyAt, picks, viewCube, onPoint, ownsKey: isKeyClaimed });
 }

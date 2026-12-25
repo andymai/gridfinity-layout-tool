@@ -15,6 +15,8 @@ export interface Picks {
   readonly hover: (key: string | null) => void;
   readonly selected: () => string | null;
   readonly select: (key: string | null) => void;
+  /** A click that found no key. The model can be under it all the same. */
+  readonly missed?: (e: PointerEvent, aim: Aim) => void;
 }
 
 interface PickPointerInput {
@@ -120,6 +122,7 @@ export function usePickPointer({ keyAt, picks, viewCube, onPoint, ownsKey }: Pic
       if (down.moved) return;
       const key = keyUnder(e);
       picks.select(key === picks.selected() ? null : key);
+      if (key === null && !onControl(e)) picks.missed?.(e, aim);
     };
 
     // React tells a list that the pointer came in before `pointerleave` gets here.

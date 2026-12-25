@@ -1,9 +1,11 @@
+import type { RefObject } from 'react';
 import { FILAMENT_COLORS } from '@/core/constants';
 import { useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
 import { trackSplitView, trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import type { ApartControl } from '@/shared/components/preview/bars/apartControl';
 import { modelLook } from '@/shared/components/preview/bars/modelLook';
+import type { FeatureListHandle } from '@/shared/components/preview/bars/ViewBar';
 import { ViewBar } from '@/shared/components/preview/bars/ViewBar';
 import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
 import { useResponsive } from '@/shared/hooks/useResponsive';
@@ -27,6 +29,7 @@ interface PlateViewBarProps {
   };
   /** Absent while the plate shows settings that are not its own. */
   readonly features?: Omit<Parameters<typeof PlateFeatureList>[0], 'onLeave'>;
+  readonly listHandle?: RefObject<FeatureListHandle | null>;
 }
 
 export function PlateViewBar({
@@ -36,6 +39,7 @@ export function PlateViewBar({
   isSplit,
   stack,
   features,
+  listHandle,
 }: PlateViewBarProps) {
   const t = useTranslation();
   const { isMobile, isTouchDevice } = useResponsive();
@@ -110,6 +114,7 @@ export function PlateViewBar({
         ? {
             features: {
               label: t('baseplate.features'),
+              handle: listHandle,
               list: (close: () => void) => (
                 <PlateFeatureList {...features} onLeave={isMobile ? close : null} />
               ),

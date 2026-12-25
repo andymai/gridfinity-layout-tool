@@ -154,6 +154,9 @@ import { useHiddenParts } from './useHiddenParts';
 import { useLetGoOfPart } from './useLetGoOfPart';
 import type { NameTagHandle } from '@/shared/components/preview/parts/NameTag';
 import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
+import type { PickHintHandle } from '@/shared/components/preview/parts/PickHint';
+import { PickHint } from '@/shared/components/preview/parts/PickHint';
+import type { FeatureListHandle } from '@/shared/components/preview/bars/ViewBar';
 import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
 import type { ColorZone } from '@/features/bin-designer/types/featureColors';
 import { PipetteIcon } from '@/design-system/Icon';
@@ -575,7 +578,8 @@ function BinPreviewCanvas({
   const modelEditing = useFeatureFlag('model_editing');
   /** The view bar and the tool bar, in place of the older controls. */
   const barsShown = modelEditing && !hideChrome;
-  const canCheckSupports = barsShown && isBinKind && !needsSplit && !resolveSlant(params);
+  const isSlanted = resolveSlant(params) !== null;
+  const canCheckSupports = barsShown && isBinKind && !needsSplit && !isSlanted;
   const checksSupports = canCheckSupports && view.supportsShown;
   const supports = useSupportAreas(checksSupports);
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
@@ -664,6 +668,9 @@ function BinPreviewCanvas({
     (place: ScreenRect) => partToolbarRef.current?.moveTo(place),
     []
   );
+  const pickHintRef = useRef<PickHintHandle>(null);
+  const showPickHint = useCallback((x: number, y: number) => pickHintRef.current?.show(x, y), []);
+  const listRef = useRef<FeatureListHandle>(null);
   // Measure and the color tool take clicks on the bin, and a proposed design must
   // not pin the live one.
   const clicksFree = isBinKind && !isPreview && !measureActive && !toolActive;
@@ -994,6 +1001,7 @@ function BinPreviewCanvas({
                   plateSlideMm={slideOutMm}
                   viewCube={showViewCube}
                   onPoint={movePartTag}
+                  onUnpickable={showPickHint}
                   onPlace={placePartToolbar}
                 />
               )}
@@ -1034,7 +1042,7 @@ function BinPreviewCanvas({
                   ? { supports: { color: warning, result: supports.result, hasLooseParts } }
                   : {})}
                 {...(!isPreview && isBinKind && !inWorkspace
-                  ? { features: { onEndTool: endTool } }
+                  ? { features: { onEndTool: endTool }, listHandle: listRef }
                   : {})}
               />
             )}
@@ -1209,6 +1217,20 @@ function BinPreviewCanvas({
           {pickingParts && (
             <>
               <PartNameTag handle={tagRef} inPieces={showSplitPieces} />
+              {isSlanted && (
+                <PickHint
+                  handle={pickHintRef}
+                  text={t('binDesigner.part.slantedHint')}
+                  {...(inWorkspace
+                    ? {}
+                    : {
+                        list: {
+                          label: t('binDesigner.cutoutEditor.binFeatures'),
+                          onOpen: () => listRef.current?.open(),
+                        },
+                      })}
+                />
+              )}
               {/* On a phone the two would leave little of the model to see. */}
               <PartToolbar
                 handle={partToolbarRef}

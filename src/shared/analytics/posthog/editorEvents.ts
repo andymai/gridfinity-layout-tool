@@ -15,6 +15,8 @@ export type ViewTool =
   | 'reset'
   | 'fit_view'
   | 'select_part'
+  /** A click on a model whose parts can't be selected. */
+  | 'pick_hint'
   | 'view_cube'
   | 'wireframe'
   | 'xray'
