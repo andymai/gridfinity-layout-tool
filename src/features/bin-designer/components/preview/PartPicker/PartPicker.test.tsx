@@ -555,7 +555,7 @@ describe('a bin in pieces', () => {
     const indices = Uint32Array.from({ length: vertices.length / 3 }, (_, i) => i);
     const splitPieceMeshes = HALVES.map((label, col) => ({
       ...{ label, col, row: 0, widthUnits: params.width / 2, depthUnits: params.depth },
-      ...{ offsetX: (col * params.width) / 2, offsetY: 0 },
+      ...{ offsetX: (col * params.width) / 2, offsetY: 0, builtFrom: params },
       mesh: {
         ...{ vertices, indices, normals: null, edgeVertices: null },
         ...(tag === undefined ? {} : { faceGroups: [{ start: 0, count: indices.length, tag }] }),
@@ -621,6 +621,13 @@ describe('a bin in pieces', () => {
     expect(result.current?.params.width).toBe(4);
     act(() => build(useDesignerStore.getState().params));
     expect(result.current?.params.width).toBe(2);
+  });
+
+  it('reads old pieces by the design that they were cut from, also when it looks in later', () => {
+    cutInTwo(WIDE, 'assembled');
+    act(() => build({ ...WIDE, width: 6 }));
+    const { result } = renderHook(() => usePickableBin(true));
+    expect(result.current?.params.width).toBe(4);
   });
 
   it('offers no compartment sizes, which are drawn on the whole bin', () => {

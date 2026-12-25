@@ -86,6 +86,7 @@ const STUB_MESH_ENTRY = {
   depthUnits: 1,
   offsetX: 0,
   offsetY: 0,
+  builtFrom: DEFAULT_BIN_PARAMS,
   mesh: {
     vertices: new Float32Array(0),
     normals: new Float32Array(0),

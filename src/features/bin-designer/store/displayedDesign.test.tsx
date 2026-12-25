@@ -34,6 +34,7 @@ const PIECE: SplitPieceMeshEntry = {
   depthUnits: 1,
   offsetX: 0,
   offsetY: 0,
+  builtFrom: DEFAULT_BIN_PARAMS,
   mesh: { vertices: null, normals: null, indices: null, edgeVertices: null },
 };
 
