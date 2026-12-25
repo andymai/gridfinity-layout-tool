@@ -142,6 +142,19 @@ describe('usePlacementOverhang', () => {
       expect(result.current?.sides).toHaveLength(2);
     });
 
+    it('stays for a custom shape that holds the overhang but prints without it', () => {
+      const cells = Array.from({ length: 16 }, (_, i): 0 | 1 => (i === 15 ? 0 : 1));
+      const mask: CellMask = { cols: 4, rows: 4, cells };
+      const size = { width: gridUnits(2), depth: gridUnits(2), cellMask: mask };
+      setLayout([cornerBin(size)], { paddingLeft: mm(4.5) });
+      const side = { left: 4.5, right: 0, front: 0, back: 0 };
+      own(side, size);
+      const { result } = renderHook(() => usePlacementOverhang());
+      expect(result.current?.sides).toEqual([{ side: 'left', mm: 4.5 }]);
+      own({ ...side, customShape: true }, size);
+      expect(result.current).toBeNull();
+    });
+
     it('compares a turned bin in the frame of the design', () => {
       setLayout([cornerBin({ width: gridUnits(2), depth: gridUnits(1) })], { paddingLeft: mm(5) });
       const placed = { width: gridUnits(2), depth: gridUnits(1), halfTurned: undefined };

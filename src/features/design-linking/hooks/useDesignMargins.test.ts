@@ -102,6 +102,20 @@ describe('useDesignMargins', () => {
     expect(toasts()).toEqual([]);
   });
 
+  it('follows a design that is linked after edits without one', async () => {
+    const tray = await design('Tray');
+    open([bin('a', 0, tray.id, { linkedDesignId: undefined })]);
+    renderHook(() => useDesignMargins());
+    extend('a');
+    await settle();
+    act(() => {
+      commandBus.dispatch(
+        createCommand('bin.update', { id: binId('a'), updates: { linkedDesignId: tray.id } })
+      );
+    });
+    await waitFor(async () => expect(await leftOf(tray.id)).toBe(8));
+  });
+
   it('says so when the extended bin moves to a copy', async () => {
     const tray = await design('Tray');
     open([bin('a', 0, tray.id), bin('c', 3, tray.id)]);

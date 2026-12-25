@@ -96,6 +96,20 @@ const pad = (left: number): void => {
   );
 };
 
+let otherEdits = 0;
+/** Stores another layout in the library, with these bins. */
+function otherLayoutHas(bins: Bin[]): void {
+  const { library } = useLibraryStore.getState();
+  otherEdits += 1;
+  useLibraryStore.setState({
+    library: {
+      ...library,
+      entries: [{ id: OTHER, name: 'Other', createdAt: 1, modifiedAt: otherEdits } as never],
+    },
+  });
+  vi.spyOn(storage, 'loadLayoutAsync').mockResolvedValue(layoutOf(bins));
+}
+
 const deleteDb = (name: string): Promise<void> =>
   new Promise((resolve, reject) => {
     const request = indexedDB.deleteDatabase(name);
@@ -289,17 +303,62 @@ describe('a design that other bins use', () => {
   it('copies a design that another layout links', async () => {
     const tray = await design('Tray');
     open(layoutOf([bin('a', 0, tray.id)]));
-    const { library } = useLibraryStore.getState();
-    useLibraryStore.setState({
-      library: {
-        ...library,
-        entries: [{ id: OTHER, name: 'Other', createdAt: 1, modifiedAt: 1 } as never],
-      },
-    });
-    vi.spyOn(storage, 'loadLayoutAsync').mockResolvedValue(layoutOf([bin('z', 3, tray.id)]));
+    otherLayoutHas([bin('z', 3, tray.id)]);
     await after(() => extend('a'));
     expect(await overhangOf(tray.id)).toMatchObject({ left: 0 });
     expect(linkOf('a')).not.toBe(tray.id);
+  });
+
+  it('keeps the margin for another layout, and the bins here go back to a copy without it', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id)]));
+    await after(() => extend('a'));
+    otherLayoutHas([bin('z', 0, tray.id, { extendToMargin: true })]);
+
+    const outcome = await after(() => extend('a', false));
+    expect(outcome).toEqual({ copied: ['Tray'], waiting: [] });
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 8 });
+    const copy = expectOk(await loadDesign(linkOf('a') as DesignId));
+    expect(copy.id).not.toBe(tray.id);
+    expect(copy.name).toBe('Tray 2');
+    expect(copy.params?.overhang).toMatchObject({ left: 0 });
+  });
+
+  it('keeps the margin for another layout when a bin that needs none links to it here', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id), bin('c', 3, tray.id, { linkedDesignId: undefined })]));
+    await after(() => extend('a'));
+    otherLayoutHas([bin('z', 0, tray.id, { extendToMargin: true })]);
+
+    await after(() => update('c', { linkedDesignId: tray.id }));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 8 });
+    expect(linkOf('a')).toBe(tray.id);
+    expect(linkOf('c')).not.toBe(tray.id);
+    expect(await overhangOf(linkOf('c') as DesignId)).toMatchObject({ left: 0 });
+  });
+
+  it('goes back to the original when another layout still uses the copy', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id), bin('c', 3, tray.id)]));
+    await after(() => extend('a'));
+    const copy = linkOf('a') as DesignId;
+    otherLayoutHas([bin('z', 0, copy, { extendToMargin: true })]);
+
+    const outcome = await after(() => extend('a', false));
+    expect(outcome).toEqual({ copied: [], waiting: [] });
+    expect(linkOf('a')).toBe(tray.id);
+    expect(await overhangOf(copy)).toMatchObject({ left: 8 });
+    expect(expectOk(await listDesigns())).toHaveLength(2);
+  });
+
+  it('gets its overhang back when another layout links it but does not extend it', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id)]));
+    await after(() => extend('a'));
+    otherLayoutHas([bin('z', 3, tray.id)]);
+    await after(() => extend('a', false));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 0 });
+    expect(linkOf('a')).toBe(tray.id);
   });
 
   it('copies a design with variants, which would all take the margin', async () => {
@@ -309,6 +368,33 @@ describe('a design that other bins use', () => {
     await after(() => extend('a'));
     expect(await overhangOf(tray.id)).toMatchObject({ left: 0 });
     expect(linkOf('a')).not.toBe(tray.id);
+  });
+});
+
+describe('with no room for the note of the old overhang', () => {
+  beforeEach(() => {
+    const { setItem } = Storage.prototype;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key.startsWith('gridfinity-design-margins')) throw new Error('full');
+      setItem.call(this, key, value);
+    });
+  });
+
+  it('leaves the design as it is', async () => {
+    const tray = await design('Tray', { overhang: { left: 3, right: 0, front: 0, back: 0 } });
+    open(layoutOf([bin('a', 0, tray.id)]));
+    const outcome = await after(() => extend('a'));
+    expect(outcome.waiting).toEqual([tray.id]);
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 3 });
+  });
+
+  it('leaves no copy behind', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id), bin('c', 3, tray.id)]));
+    const outcome = await after(() => extend('a'));
+    expect(outcome).toEqual({ copied: [], waiting: [tray.id] });
+    expect(linkOf('a')).toBe(tray.id);
+    expect(expectOk(await listDesigns())).toHaveLength(1);
   });
 });
 
