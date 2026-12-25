@@ -106,6 +106,10 @@ it('stays in the view beside a point at its edge', () => {
   expect(placeAtPoint({ x: 995, y: 300 }, OWN, VIEW).x).toBe(792);
 });
 
+it('stays under the bar at the top for a point beside the bar', () => {
+  expect(placeAtPoint({ x: 100, y: 20 }, OWN, VIEW, 80).y).toBe(80);
+});
+
 it('stays in a view too short for it over or under the point', () => {
   const card = { width: 200, height: 90 };
   expect(placeAtPoint({ x: 150, y: 150 }, card, { width: 300, height: 240 }, 100).y).toBe(142);
