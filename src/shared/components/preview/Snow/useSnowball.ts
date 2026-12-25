@@ -98,6 +98,11 @@ export function useSnowball({ balls, cover, modelRef, enabled, viewCube }: Snowb
         return;
       }
       if (hold.id !== e.pointerId) return;
+      // The button came up where the page could not see it.
+      if (e.buttons === 0) {
+        letGo();
+        return;
+      }
       if (!hold.isHeld) {
         if (!isDrag(Math.hypot(e.clientX - hold.x, e.clientY - hold.y), false)) return;
         hold.isHeld = true;

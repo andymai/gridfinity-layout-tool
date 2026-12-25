@@ -32,6 +32,8 @@ function Probe({ enabled = true }: { readonly enabled?: boolean }) {
   return null;
 }
 
+const HELD = { buttons: 1 };
+
 describe('useSnowball', () => {
   let canvas: HTMLCanvasElement;
   let orbit: { enabled: boolean };
@@ -73,7 +75,7 @@ describe('useSnowball', () => {
     expect(orbit.enabled).toBe(false);
     for (let x = 410; x <= 450; x += 10) {
       vi.advanceTimersByTime(16);
-      send('pointermove', x, 300);
+      send('pointermove', x, 300, HELD);
     }
     expect(balls.pickUp).toHaveBeenCalledOnce();
     expect(balls.carry).toHaveBeenCalledTimes(5);
@@ -89,7 +91,7 @@ describe('useSnowball', () => {
     render(<Probe />);
     send('pointerdown', 400, 300);
     vi.advanceTimersByTime(16);
-    send('pointermove', 450, 300);
+    send('pointermove', 450, 300, HELD);
     send('pointerup', 450, 300);
     const [speed] = balls.letGo.mock.calls[0] as [Vector3];
     expect(speed.x).toBeGreaterThan(50);
@@ -98,18 +100,27 @@ describe('useSnowball', () => {
   it('drops the ball where the pointer stood still', () => {
     render(<Probe />);
     send('pointerdown', 400, 300);
-    send('pointermove', 410, 300);
+    send('pointermove', 410, 300, HELD);
     vi.advanceTimersByTime(16);
-    send('pointermove', 450, 300);
+    send('pointermove', 450, 300, HELD);
     vi.advanceTimersByTime(300);
     send('pointerup', 450, 300);
     expect(balls.letGo).toHaveBeenCalledWith(new Vector3());
   });
 
+  it('lets go when the button came up outside the page', () => {
+    render(<Probe />);
+    send('pointerdown', 400, 300);
+    send('pointermove', 450, 300, HELD);
+    send('pointermove', 500, 300);
+    expect(balls.letGo).toHaveBeenCalledOnce();
+    expect(orbit.enabled).toBe(true);
+  });
+
   it('takes no snow for a click', () => {
     render(<Probe />);
     send('pointerdown', 400, 300);
-    send('pointermove', 402, 300);
+    send('pointermove', 402, 300, HELD);
     send('pointerup', 402, 300);
     expect(balls.pickUp).not.toHaveBeenCalled();
     expect(balls.letGo).not.toHaveBeenCalled();
@@ -129,14 +140,14 @@ describe('useSnowball', () => {
     render(<Probe />);
     send('pointerdown', 400, 300, more);
     expect(orbit.enabled).toBe(true);
-    send('pointermove', 450, 300, more);
+    send('pointermove', 450, 300, { ...HELD, ...more });
     expect(balls.pickUp).not.toHaveBeenCalled();
   });
 
   it('gives the view back when it is turned off during a drag', () => {
     const { rerender } = render(<Probe />);
     send('pointerdown', 400, 300);
-    send('pointermove', 450, 300);
+    send('pointermove', 450, 300, HELD);
     rerender(<Probe enabled={false} />);
     expect(orbit.enabled).toBe(true);
     expect(balls.letGo).toHaveBeenCalledOnce();

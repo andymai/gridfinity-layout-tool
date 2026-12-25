@@ -167,7 +167,8 @@ export class SnowCover {
 
   private meet({ origin, direction }: Ray, { snow, highest, lowest }: Sheet): Met | null {
     const { grid, top } = snow;
-    const step = grid.cell / 2;
+    // Large cells must not let a steep ray step over a thin layer.
+    const step = Math.min(grid.cell / 2, HIDES_MM / -direction.z);
     const at = new Vector3();
     let distance = Math.max(0, (highest - origin.z) / direction.z);
     for (let i = 0; i < MOST_STEPS; i++, distance += step) {

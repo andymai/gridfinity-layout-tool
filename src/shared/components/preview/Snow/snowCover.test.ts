@@ -84,6 +84,14 @@ describe('SnowCover', () => {
     expect(cover.scoop(DOWN)).toBeNull();
   });
 
+  it('meets a thin layer on a large model, wherever the ray starts', () => {
+    const grid: Grid = { ...GRID, cell: 4 };
+    cover.lay([{ ...FLOOR, grid, lack: cells(() => 0.75) }]);
+    for (let z = 50; z < 52; z += 0.1) {
+      expect(cover.scoop(rayTo(new Vector3(20, 40, z), new Vector3(20, 40, 0)))).not.toBeNull();
+    }
+  });
+
   it('meets a mound where the ray meets it, not under it', () => {
     cover.lay([{ ...FLOOR, lack: cells(() => -0.35) }]);
     expect(cover.scoop(DOWN)?.at.z).toBeCloseTo(11.4);
