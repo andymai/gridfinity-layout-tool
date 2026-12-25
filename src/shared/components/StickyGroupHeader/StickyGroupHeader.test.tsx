@@ -280,14 +280,14 @@ describe('StickyGroupHeader', () => {
     );
     const root = container.querySelector<HTMLElement>('[data-variant]');
     resize();
-    expect(root?.style.getPropertyValue('--stuck-heading')).toBe('41px');
+    expect(root?.style.getPropertyValue('--bar-height')).toBe('41px');
     height = 61;
     resize();
-    expect(root?.style.getPropertyValue('--stuck-heading')).toBe('61px');
+    expect(root?.style.getPropertyValue('--bar-height')).toBe('61px');
     // Behind the rail of a collapsed panel. A jump that opens it scrolls before the next measure.
     height = 0;
     resize();
-    expect(root?.style.getPropertyValue('--stuck-heading')).toBe('61px');
+    expect(root?.style.getPropertyValue('--bar-height')).toBe('61px');
     rect.mockRestore();
     vi.unstubAllGlobals();
   });
