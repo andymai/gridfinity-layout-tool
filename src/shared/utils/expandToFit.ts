@@ -107,20 +107,49 @@ function centredOrigin(
   return Math.min(hi, Math.max(lo, snapped));
 }
 
-function inSlice(
-  origin: number,
-  units: number,
-  pitchMm: number,
-  slice: { readonly start: number; readonly end: number }
-): boolean {
-  return origin * pitchMm >= slice.start - EPS && (origin + units) * pitchMm <= slice.end + EPS;
+interface Slice {
+  readonly start: number;
+  readonly end: number;
 }
 
-function coversOccupied(footprint: Footprint, occupied: ReadonlySet<string>): boolean {
-  return footprintRects(footprint).some((r) => {
-    for (let x = r.x; x < r.x + r.width - EPS; x += STEP) {
-      for (let y = r.y; y < r.y + r.depth - EPS; y += STEP) {
-        if (occupied.has(`${x},${y}`)) return true;
+/** Every legal socket origin in the slice whose two overhangs stay under the ceiling. */
+function legalOrigins(slice: Slice, units: number, pitchMm: number): number[] {
+  const out: number[] = [];
+  // `+ 0` turns the -0 that Math.ceil gives here into 0, which a layout can store.
+  const first = Math.ceil((slice.start / pitchMm - EPS) / STEP) * STEP + 0;
+  for (let o = first; (o + units) * pitchMm <= slice.end + EPS; o += STEP) {
+    const before = o * pitchMm - slice.start;
+    const after = slice.end - (o + units) * pitchMm;
+    if (before <= MAX_SIDE_MM + EPS && after <= MAX_SIDE_MM + EPS) out.push(o);
+  }
+  return out;
+}
+
+/** Whether a shape at this origin, grown to fill its slices, reaches an occupied cell. */
+function grownShapeHits(
+  shape: Footprint,
+  x: { readonly slice: Slice; readonly pitch: number },
+  y: { readonly slice: Slice; readonly pitch: number },
+  occupied: ReadonlySet<string>
+): boolean {
+  const rects = footprintRects(shape);
+  const left = Math.min(...rects.map((r) => r.x));
+  const right = Math.max(...rects.map((r) => r.x + r.width));
+  const front = Math.min(...rects.map((r) => r.y));
+  const back = Math.max(...rects.map((r) => r.y + r.depth));
+  // The walls at the outer edge of the cells move out by the overhang of their side.
+  const growLeft = shape.x - x.slice.start / x.pitch;
+  const growRight = x.slice.end / x.pitch - (shape.x + shape.width);
+  const growFront = shape.y - y.slice.start / y.pitch;
+  const growBack = y.slice.end / y.pitch - (shape.y + shape.depth);
+  return rects.some((r) => {
+    const x0 = r.x - (r.x - left < EPS ? growLeft : 0);
+    const x1 = r.x + r.width + (right - r.x - r.width < EPS ? growRight : 0);
+    const y0 = r.y - (r.y - front < EPS ? growFront : 0);
+    const y1 = r.y + r.depth + (back - r.y - r.depth < EPS ? growBack : 0);
+    for (let cx = Math.floor((x0 + EPS) / STEP) * STEP; cx < x1 - EPS; cx += STEP) {
+      for (let cy = Math.floor((y0 + EPS) / STEP) * STEP; cy < y1 - EPS; cy += STEP) {
+        if (occupied.has(`${cx},${cy}`)) return true;
       }
     }
     return false;
@@ -303,13 +332,32 @@ export function resolveExpandToFit(
     if (originX === null || originY === null) {
       return { ok: false, reason: 'no-grid-alignment' };
     }
+    const centre = { x: originX, y: originY };
     // Another bin can stand in the cells that a custom shape leaves empty.
-    if (isShapedFootprint(b) && coversOccupied({ ...b, x: originX, y: originY }, occupied)) {
-      originX = b.x;
-      originY = b.y;
-      if (!inSlice(b.x, b.width, pitchX, sx) || !inSlice(b.y, b.depth, pitchY, sy)) {
-        return { ok: false, reason: 'no-grid-alignment' };
+    if (isShapedFootprint(b)) {
+      const xs = legalOrigins(sx, b.width, pitchX);
+      const ys = legalOrigins(sy, b.depth, pitchY);
+      if (xs.length === 0 || ys.length === 0) {
+        return { ok: false, reason: 'slack-exceeds-overhang' };
       }
+      const clear = xs
+        .flatMap((x) => ys.map((y) => ({ x, y })))
+        .sort(
+          (p, q) =>
+            Math.hypot(p.x - centre.x, p.y - centre.y) - Math.hypot(q.x - centre.x, q.y - centre.y)
+        )
+        .find(
+          (o) =>
+            !grownShapeHits(
+              { ...b, ...o },
+              { slice: sx, pitch: pitchX },
+              { slice: sy, pitch: pitchY },
+              occupied
+            )
+        );
+      if (!clear) return { ok: false, reason: 'no-grid-alignment' };
+      originX = clear.x;
+      originY = clear.y;
     }
 
     const left = originX * pitchX - sx.start;
