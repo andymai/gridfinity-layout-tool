@@ -1,0 +1,25 @@
+src/shared/components/preview/Snow/snowCover.test.ts
+  s_5dc26f4f007d08::t_ba3128584ea174 87-94
+src/shared/components/preview/Snow/snowCover.ts
+  s_5dc26f4f007d08::t_b9f7fe50285b15 170-171
+src/shared/components/preview/Snow/useSnowball.test.tsx
+  s_5dc26f4f007d08::t_ed72fb2a46c335 35-36,78,94,103,105,111-119,123,143,150
+src/shared/components/preview/Snow/useSnowball.ts
+  s_5dc26f4f007d08::t_6be7f71381c5a2 101-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aacf5aaff8273202fcbbdadbf86ca0963d61ac63",
+  "prompts": {},
+  "sessions": {
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
