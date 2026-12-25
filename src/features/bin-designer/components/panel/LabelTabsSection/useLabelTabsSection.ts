@@ -368,8 +368,6 @@ export function useLabelTabsSection() {
 
   const socketPlan = useMemo(() => labelSocketPlan(params, nozzleSizeMm), [params, nozzleSizeMm]);
 
-  // No compartment is wide enough for a plate, so every row takes one
-  // full-width plate whatever the per-compartment/per-row choice says.
   const rowsForced = isSocketMode && socketPlan.spanningWidthU !== null;
   const spanning = label.span === true || rowsForced;
 
