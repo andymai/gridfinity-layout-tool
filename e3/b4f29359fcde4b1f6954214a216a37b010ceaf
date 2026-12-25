@@ -1,0 +1,111 @@
+apps/docs/concepts/preview-and-export.md
+  s_5dc26f4f007d08::t_1b98dadab87f76 109
+  s_5dc26f4f007d08::t_73e07d7ffcf4fa 113
+src/features/whats-new/entries.ts
+  s_5dc26f4f007d08::t_2647b7ffa7fcb2 23
+src/shared/components/preview/Snow/Snow.test.tsx
+  s_5dc26f4f007d08::t_dcdf8ab7459b76 2-10,21-22,25-29,153-164,166-168,170-172,181-196
+  s_5dc26f4f007d08::t_8b08bb7be9bb63 165,169,173-180
+  s_5dc26f4f007d08::t_e310063646b881 42-43,44-47
+  s_5dc26f4f007d08::t_7da220c22281b1 143-152
+src/shared/components/preview/Snow/Snow.tsx
+  s_5dc26f4f007d08::t_559130265a7cb0 14,85
+  s_5dc26f4f007d08::t_8329dc5099f30b 153
+  s_5dc26f4f007d08::t_84a959ca6e16cc 1-2,11-12,70-75,80-84
+  s_5dc26f4f007d08::t_8b51f82beb332d 17,26-28,90-91,130-134,141-143,155
+src/shared/components/preview/Snow/snowScene.test.ts
+  s_5dc26f4f007d08::t_b8ee919302c3ba 86-90,92,94-130,146-153
+  s_5dc26f4f007d08::t_495b04b8070c6a 1,131-145
+  s_5dc26f4f007d08::t_cc4a56dc8daa7f 4,6,9,19-22,26,30-32
+  s_5dc26f4f007d08::t_1d7813d758d15d 18,23-25,27-29
+  s_5dc26f4f007d08::t_108e833731ee8c 38-39,49,53,62-76,78,91,93,155,164
+src/shared/components/preview/Snow/snowScene.ts
+  s_5dc26f4f007d08::t_1991f83a6c7ae0 8,20-27,44-45,48-54,79,82,99-115,118-119,152,160-161,164,172-173,207,221-227,239-243,247-253,255-263,267,296-297,299-302,313
+  s_5dc26f4f007d08::t_79cba2a207fa67 153,228
+  s_5dc26f4f007d08::t_7ab6e3e3d8f25a 46-47,121,133-136,138-139,162,245-246,254,264-266
+  s_5dc26f4f007d08::t_bae0d0d75d9ac0 18,122,133-135,137-139,165-166,170-171,205,214-215,218-219,237,270-273,279-280,283-284,286-289
+  s_5dc26f4f007d08::t_0079083797cd24 206,211,213,216-217
+  s_5dc26f4f007d08::t_9a112bd121621a 17,55,62-70,154-159,163,174,195-199,212,244,274-278,292-295
+src/shared/components/preview/Snow/snowShaders.ts
+  s_5dc26f4f007d08::t_d024018b448d5e 166-168,170-173,179-180,184,186-195
+  s_5dc26f4f007d08::t_b7c5464bfd88c9 169,181-183,185
+  s_5dc26f4f007d08::t_601c65e45b361d 62,69,174-178
+  s_5dc26f4f007d08::t_c0de601f1e667d 60-61,66,68,77,83,87,125
+  s_5dc26f4f007d08::t_55cdc3c46e760d 1,70
+src/shared/components/preview/Snow/useShake.ts
+  s_5dc26f4f007d08::t_2de9b16f60c576 1-19,22-48
+  s_5dc26f4f007d08::t_3b22ef4b91306d 20-21
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.test.tsx
+  s_5dc26f4f007d08::t_bda999d0014d6a 93,1241,1245
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_5dc26f4f007d08::t_aa7240a9d97c63 169,248-254,695
+  s_5dc26f4f007d08::t_6534a96096980f 1055,1202
+src/features/bin-designer/components/preview/PartPicker/PartPicker.test.tsx
+  s_5dc26f4f007d08::t_fcb48feeb554e4 11,36-38,755-790,799-808
+  s_5dc26f4f007d08::t_1f917f4c87b42f 791-798
+src/features/bin-designer/components/preview/PartPicker/usePartPointer.ts
+  s_5dc26f4f007d08::t_915b8cc55a4883 21-22,93,155-156,195,199,202
+  s_5dc26f4f007d08::t_177d0a9d367924 153-154,157,161
+src/shared/components/preview/Snow/heightGrid.ts
+  s_5dc26f4f007d08::t_5671afdb0256c2 36
+  s_5dc26f4f007d08::t_e048bdcd618ea2 114-115,125-126
+src/shared/components/preview/Snow/index.ts
+  s_5dc26f4f007d08::t_3de289916283d4 1
+src/shared/components/preview/Snow/layerMarks.test.ts
+  s_5dc26f4f007d08::t_e452db7973220f 1-4,6-7,10,15,18-26,29-33,35-56,67-75
+  s_5dc26f4f007d08::t_8f0c2ee1c277c8 5,8-9,11-14,16-17,27-28,34,57-66
+src/shared/components/preview/Snow/layerMarks.ts
+  s_5dc26f4f007d08::t_3fd3a305ebb671 1-2,5,7-10,12-17,20,22,27-36,38,41,43,52,55-57,59,63,66-69
+  s_5dc26f4f007d08::t_eb00bdce5976b8 4,18,23-25,42,58
+  s_5dc26f4f007d08::t_a782056aefe258 3,6,11,19,21,26,37,39-40,44-51,53-54,60-62,64-65
+src/shared/components/preview/Snow/settleSnow.test.ts
+  s_5dc26f4f007d08::t_2b03f22f46bd00 5-6,7-10
+src/shared/components/preview/Snow/snowCover.test.ts
+  s_5dc26f4f007d08::t_262a015a39760d 1-4,6-11,13-16,20-36,38-63,67-69,71-73,77,80-81,97-107
+  s_5dc26f4f007d08::t_0733a20737c584 5,12,17-19,37,70,74-76,78-79,82-96
+src/shared/components/preview/Snow/snowCover.ts
+  s_5dc26f4f007d08::t_66fb79d0a21cf5 2,4,7-12,19-36,37-41,42,51-59,62-65,67,68-81,92-95,109-113,115-116,118,122-126,127
+  s_5dc26f4f007d08::t_f021d4d2ee1afd 5-6,13-18,82-83,86-87,90,96-105,107-108,117,119,121
+  s_5dc26f4f007d08::t_16235e095bb200 1,3,43-50,66,84-85,88-89,91,106,111,114,120
+src/shared/components/preview/Snow/snowCoverContext.ts
+  s_5dc26f4f007d08::t_3519bd75d5fb3e 1-17
+src/shared/components/preview/Snow/snowField.ts
+  s_5dc26f4f007d08::t_cf309be53c0cb1 56-57,73,201,228,385,389
+  s_5dc26f4f007d08::t_d05b9d80a07eb6 3,19-20,35-36,337,384,387
+  s_5dc26f4f007d08::t_1a5b5ff50c7dfa 2,53-54,68-69,71,178-179,197,199,295,322-336,339-341,352,364,366-367,371,383,386,388
+src/shared/components/preview/parts/PartTint.tsx
+  s_5dc26f4f007d08::t_39e434f005df21 15,112
+src/shared/components/preview/Snow/snowField.test.ts
+  s_5dc26f4f007d08::t_10d3cd82534f5f 86,94-104
+src/shared/components/preview/Snow/snowField.worker.ts
+  s_5dc26f4f007d08::t_c375f4def253d2 1,5-7,9,13
+  s_5dc26f4f007d08::t_5f8616c70f543c 4,8
+src/features/bin-designer/components/PreviewCanvas/DesignerViewBar.tsx
+  s_5dc26f4f007d08::t_113599f19df768 47-48,157
+src/features/bin-designer/components/preview/PreviewControls/PreviewControls.tsx
+  s_5dc26f4f007d08::t_f432a79c65e94d 78-79,124,129
+src/shared/components/preview/Snow/heightGrid.test.ts
+  s_5dc26f4f007d08::t_f15a1c917960db 1-57
+src/shared/components/preview/Snow/snowField.worker.test.ts
+  s_5dc26f4f007d08::t_1d23531f00f491 1-34
+src/shared/components/preview/Snow/snowSetting.ts
+  s_5dc26f4f007d08::t_88e7c7eda69aff 12,51
+src/shared/components/preview/bars/ViewBar.tsx
+  s_5dc26f4f007d08::t_f4119866483657 43-44,59,76-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e3b4f29359fcde4b1f6954214a216a37b010ceaf",
+  "prompts": {},
+  "sessions": {
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
