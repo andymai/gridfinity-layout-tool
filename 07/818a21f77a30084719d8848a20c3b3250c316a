@@ -1,0 +1,107 @@
+apps/docs/concepts/preview-and-export.md
+  s_5dc26f4f007d08::t_2fd0ab2084c2ee 20,107-117
+package.json
+  s_5dc26f4f007d08::t_fa1f4bd1072f00 105
+src/features/bin-designer/components/PreviewCanvas/DesignerViewBar.tsx
+  s_5dc26f4f007d08::t_42e2d4cc44af45 9,47,65,156
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.test.tsx
+  s_5dc26f4f007d08::t_6b884975a298ed 88-96,1213-1274
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_5dc26f4f007d08::t_c9c553a03ab010 169,684-687,922-925,1046,1193
+src/features/bin-designer/components/preview/PreviewControls/PreviewControls.tsx
+  s_5dc26f4f007d08::t_db080f532fa212 34,36,78-79,124,129-132,385,431-432
+src/features/bin-designer/components/preview/PreviewControls/SnowToggle.test.tsx
+  s_5dc26f4f007d08::t_f98ccad4622bb4 1-17
+src/features/bin-designer/components/preview/PreviewControls/SnowToggle.tsx
+  s_5dc26f4f007d08::t_074b42a8361e3d 1-30
+src/features/whats-new/entries.ts
+  s_5dc26f4f007d08::t_2ddf9beb53ffc6 16-26
+src/features/whats-new/latest.ts
+  s_5dc26f4f007d08::t_2729c152f067e1 17
+src/i18n/locales/cs.json
+  s_5dc26f4f007d08::t_b30fa47eb01ceb 3153-3155
+src/i18n/locales/de.json
+  s_5dc26f4f007d08::t_2f6533e8ffffd7 3091-3093
+src/i18n/locales/en.ts
+  s_5dc26f4f007d08::t_98a2982cbf3238 7597-7599
+src/i18n/locales/es.json
+  s_5dc26f4f007d08::t_fb51b1e4566ea1 3091-3093
+src/i18n/locales/fr.json
+  s_5dc26f4f007d08::t_6e91548f3c753e 3091-3093
+src/i18n/locales/it.json
+  s_5dc26f4f007d08::t_5badfb7abd84d6 3091-3093
+src/i18n/locales/ja.json
+  s_5dc26f4f007d08::t_2886b4a1414703 3029-3031
+src/i18n/locales/ka.json
+  s_5dc26f4f007d08::t_699a3b61b4b213 5967-5969
+src/i18n/locales/ko.json
+  s_5dc26f4f007d08::t_5c4f5c64420d18 3029-3031
+src/i18n/locales/nb.json
+  s_5dc26f4f007d08::t_77314066b8cfa1 3091-3093
+src/i18n/locales/nl.json
+  s_5dc26f4f007d08::t_94058d95972408 3091-3093
+src/i18n/locales/pl.json
+  s_5dc26f4f007d08::t_41acfc99254213 3215-3217
+src/i18n/locales/pt-BR.json
+  s_5dc26f4f007d08::t_a2da9c593e576a 3091-3093
+src/i18n/locales/sv.json
+  s_5dc26f4f007d08::t_b73082421536af 3091-3093
+src/i18n/locales/uk.json
+  s_5dc26f4f007d08::t_f321ebe0f6419f 3215-3217
+src/i18n/locales/zh-CN.json
+  s_5dc26f4f007d08::t_a37bf1e80e6a6c 3029-3031
+src/shared/components/preview/Snow/Snow.test.tsx
+  s_5dc26f4f007d08::t_769d3913781372 1-133
+src/shared/components/preview/Snow/Snow.tsx
+  s_5dc26f4f007d08::t_4c55ae84e9939a 1-140
+src/shared/components/preview/Snow/heightGrid.ts
+  s_5dc26f4f007d08::t_795e9677f655bd 1-130
+src/shared/components/preview/Snow/index.ts
+  s_5dc26f4f007d08::t_16de61c416b07f 1-3
+src/shared/components/preview/Snow/season.test.ts
+  s_5dc26f4f007d08::t_f2456d44941403 1-30
+src/shared/components/preview/Snow/season.ts
+  s_5dc26f4f007d08::t_4bdfe99eccdb51 1-36
+src/shared/components/preview/Snow/settleSnow.test.ts
+  s_5dc26f4f007d08::t_6309224db92d9a 1-51
+src/shared/components/preview/Snow/settleSnow.ts
+  s_5dc26f4f007d08::t_97e1e79a39e53d 1-30
+src/shared/components/preview/Snow/snowField.test.ts
+  s_5dc26f4f007d08::t_9ddca35300b55b 1-111
+src/shared/components/preview/Snow/snowField.ts
+  s_5dc26f4f007d08::t_51a7eec9195610 1-363
+src/shared/components/preview/Snow/snowField.worker.ts
+  s_5dc26f4f007d08::t_473327d34289c5 1-10
+src/shared/components/preview/Snow/snowLight.ts
+  s_5dc26f4f007d08::t_cbfd9b7df37137 1-2
+src/shared/components/preview/Snow/snowScene.test.ts
+  s_5dc26f4f007d08::t_9c2c4eddf38006 1-64
+src/shared/components/preview/Snow/snowScene.ts
+  s_5dc26f4f007d08::t_e5cd39f75cb566 1-175
+src/shared/components/preview/Snow/snowSetting.test.tsx
+  s_5dc26f4f007d08::t_06dabdb3a54e8c 1-59
+src/shared/components/preview/Snow/snowSetting.ts
+  s_5dc26f4f007d08::t_28955810d645d7 1-71
+src/shared/components/preview/Snow/snowShaders.ts
+  s_5dc26f4f007d08::t_b7a4896ae40bbd 1-172
+src/shared/components/preview/bars/ViewBar.tsx
+  s_5dc26f4f007d08::t_fec3455352a044 11,14,43-44,59,75-78,153-163
+src/shared/components/preview/previewIcons.tsx
+  s_5dc26f4f007d08::t_a5cc5796c45881 268-281
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "07818a21f77a30084719d8848a20c3b3250c316a",
+  "prompts": {},
+  "sessions": {
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
