@@ -550,6 +550,23 @@ describe('while something else changes', () => {
     expect(expectOk(await listDesigns())).toHaveLength(1);
   });
 
+  it('leaves no copy of a design that another tab saved meanwhile', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id), bin('c', 3, tray.id)]));
+    const save = designerStorage.saveDesign;
+    vi.spyOn(designerStorage, 'saveDesign').mockImplementationOnce(async (copy) => {
+      const made = await save(copy);
+      const params = tray.params ?? DEFAULT_BIN_PARAMS;
+      const saved = designerStorage.replaceDesignParams(tray.id, params, { ...params, height: 5 });
+      expect(expectOk(await saved)).not.toBeNull();
+      return made;
+    });
+    const outcome = await after(() => extend('a'));
+    expect(outcome).toMatchObject({ copied: [], waiting: [tray.id] });
+    expect(linkOf('a')).toBe(tray.id);
+    expect(expectOk(await listDesigns())).toHaveLength(1);
+  });
+
   it('waits for a design that cannot be read now, and passes one that is gone', async () => {
     const tray = await design('Tray');
     open(layoutOf([bin('a', 0, tray.id)]));

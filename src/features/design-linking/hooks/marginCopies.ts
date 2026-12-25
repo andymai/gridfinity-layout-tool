@@ -6,6 +6,7 @@ import type { BinId, DesignId, OverhangConfig } from '@/core/types';
 import {
   deleteDesign,
   isEditedInDesigner,
+  loadDesign,
   registerDesign,
   removeRegistryEntry,
   saveDesign,
@@ -134,7 +135,12 @@ export async function moveToCopies(
     const copy = await copyFor(task, margin, previous, library, taken);
     if (copy !== null) copies.push(copy);
   }
-  const edited = await isEditedInDesigner(design);
+  // Another tab can save the design while the copies are made of what was read.
+  const stored = await loadDesign(design.id);
+  const edited =
+    !isOk(stored) ||
+    !sameJson(stored.value.params, design.params) ||
+    (await isEditedInDesigner(design));
   if (copies.length < margins.length || edited || !stillWanted(task)) {
     await dropCopies(copies);
     return null;
