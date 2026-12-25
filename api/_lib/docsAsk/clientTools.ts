@@ -49,6 +49,7 @@ import {
   formatMyDesigns,
   formatProposeCutoutChanges,
   holdsOwnCallOps,
+  packCallFor,
   formatProposeDesignChanges,
   formatProposeAppearanceChanges,
   formatProposeBaseplateChanges,
@@ -366,7 +367,8 @@ export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
           data as ProposeCutoutChangesData,
           summaryOf(input),
           (input as { board?: unknown } | null)?.board === 'raised' ? 'raised' : 'floor',
-          holdsOwnCallOps(input)
+          holdsOwnCallOps(input),
+          packCallFor(input)
         ),
       declined: CUTOUT_CHANGES_DECLINED,
       unavailable: CUTOUT_CHANGES_UNAVAILABLE,

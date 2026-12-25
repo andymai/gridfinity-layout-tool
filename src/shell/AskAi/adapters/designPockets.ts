@@ -1,5 +1,5 @@
 import { OWN_CALL_HEADS } from '@/agent/contract';
-import type { ProposeDesignChangesData } from '@/agent/contract';
+import type { PackOption, ProposeDesignChangesData, RoomChange } from '@/agent/contract';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import type { CutoutRules } from '@/agent/reader/cutoutChanges';
 import type { PocketRow, PreparedCutouts } from '@/agent/reader/cutoutPrepared';
@@ -29,10 +29,15 @@ export function pocketsOf(input: unknown): readonly unknown[] | null {
 const pocketIds = stablePocketIds();
 let baseRules: { readonly design: DesignRules; readonly rules: CutoutRules } | null = null;
 
-function rulesFor(callId: string, design: DesignRules): CutoutRules {
+export function pocketRulesOf(design: DesignRules): CutoutRules {
   if (baseRules?.design !== design) baseRules = { design, rules: cutoutRules(design) };
-  return pocketIds.rulesFor(callId, baseRules.rules);
+  return baseRules.rules;
 }
+
+const rulesFor = (callId: string, design: DesignRules): CutoutRules =>
+  pocketIds.rulesFor(callId, pocketRulesOf(design));
+
+const PACK = 'fit.1';
 
 /** Forgets the ids of a call that Apply wrote, so a new call starts fresh. */
 export function forgetPocketIds(callId: string): void {
@@ -41,20 +46,26 @@ export function forgetPocketIds(callId: string): void {
 
 export type PreparedPockets =
   | Extract<PreparedCutouts, { kind: 'preview' }>
-  | { readonly kind: 'refused'; readonly data: ProposeDesignChangesData };
+  | {
+      readonly kind: 'refused';
+      readonly data: ProposeDesignChangesData;
+      /** The settings that would make room for the pockets. */
+      readonly room?: readonly RoomChange[];
+    };
 
 /**
  * A design change's pockets, run on the design as its settings leave it, so a
  * pocket can go into a bin that the same change makes solid, or a set into a
  * bin that it makes bigger. A refusal names the pocket change by its place in
- * `pockets`.
+ * `pockets`. `pack` packs every pocket after the changes.
  */
 export function preparePocketsOn(
   callId: string,
   params: Settings,
   pockets: readonly unknown[],
   summary: string,
-  design: DesignRules
+  design: DesignRules,
+  pack?: PackOption
 ): PreparedPockets {
   const own = pockets
     .map((change) => (change as { path?: unknown } | null)?.path)
@@ -72,19 +83,24 @@ export function preparePocketsOn(
     return {
       kind: 'refused',
       data: refusal(
-        'pockets',
+        pack ? 'pack' : 'pockets',
         'The design is not a solid bin after these settings, so its floor cuts no pockets. Set style to solid in the same set.'
       ),
     };
   }
   const prepared = prepareCutoutChanges(
     params,
-    { summary, set: pockets },
+    { summary, set: pack ? [...pockets, { path: PACK, value: pack }] : pockets },
     rulesFor(callId, design)
   );
   if (prepared.kind === 'refused') {
-    const { path, reason } = prepared.data as { path: string | null; reason: string };
-    return { kind: 'refused', data: refusal(path === null ? 'pockets' : pocketPath(path), reason) };
+    const { path, reason, room } = prepared.data as {
+      path: string | null;
+      reason: string;
+      room?: readonly RoomChange[];
+    };
+    const where = path === PACK ? 'pack' : path === null ? 'pockets' : pocketPath(path);
+    return { kind: 'refused', data: refusal(where, reason), ...(room ? { room } : {}) };
   }
   return prepared;
 }
