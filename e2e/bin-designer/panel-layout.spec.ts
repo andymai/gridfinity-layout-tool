@@ -291,7 +291,6 @@ test.describe('Bin designer panel layout', () => {
 });
 
 test.describe('Bin designer with one section open', () => {
-  /** The gap that the headings leave for the open section, and what is out of place. */
   async function look(page: Page) {
     return panel(page).evaluate((aside) => {
       const bars = [...aside.querySelectorAll('[data-variant="band"] h2')].map((h) => {
@@ -329,12 +328,11 @@ test.describe('Bin designer with one section open', () => {
           headingsInView: 6,
           overlaps: false,
         });
-        // The first control after the heading shows, and so does the last one.
         await headings.nth(index).focus();
         await page.keyboard.press('Tab');
         expect((await look(page)).focusedInView, `first control of ${index}`).toBe(true);
-        await headings.nth((index + 1) % 6).focus();
         if (index === 5) continue;
+        await headings.nth(index + 1).focus();
         await page.keyboard.press('Shift+Tab');
         expect((await look(page)).focusedInView, `last control of ${index}`).toBe(true);
       }

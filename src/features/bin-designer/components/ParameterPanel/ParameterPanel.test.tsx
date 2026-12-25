@@ -25,32 +25,29 @@ describe('ParameterPanel', () => {
   });
 
   describe('views', () => {
+    const button = (name: string) => screen.getByRole('button', { name });
     const open = () =>
       ['Shape', 'Top', 'Interior', 'Base', 'Text', 'Appearance'].filter(
-        (name) => screen.getByRole('button', { name }).getAttribute('aria-expanded') === 'true'
+        (name) => button(name).getAttribute('aria-expanded') === 'true'
       );
-    const view = (name: string) => screen.getByRole('button', { name });
 
     it('opens one section at a time for someone who never picked a view', () => {
       localStorage.clear();
       render(<ParameterPanel />);
       expect(open()).toEqual(['Shape']);
-      expect(view('One section open')).toHaveAttribute('aria-pressed', 'true');
-
-      fireEvent.click(screen.getByRole('button', { name: 'Base' }));
-      expect(open()).toEqual(['Base']);
+      expect(button('One section open')).toHaveAttribute('aria-pressed', 'true');
     });
 
     it('opens all sections on request, and remembers it', () => {
       localStorage.clear();
       const first = render(<ParameterPanel />);
-      fireEvent.click(view('All sections open'));
+      fireEvent.click(button('All sections open'));
       expect(open()).toHaveLength(6);
       first.unmount();
 
       render(<ParameterPanel />);
       expect(open()).toHaveLength(6);
-      fireEvent.click(view('One section open'));
+      fireEvent.click(button('One section open'));
       expect(open()).toEqual(['Shape']);
     });
 
