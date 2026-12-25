@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.601.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.600.1...gridfinity-layout-tool-v4.601.0) (2026-12-25)
+
+
+### Features
+
+* **bin-designer:** shake the snow when an export is done ([#6538](https://github.com/andymai/gridfinity-layout-tool/issues/6538)) ([2464dd2](https://github.com/andymai/gridfinity-layout-tool/commit/2464dd2f794af576c953ffd9df719eb371622368))
+
 ## [4.600.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.600.0...gridfinity-layout-tool-v4.600.1) (2026-12-25)
 
 
