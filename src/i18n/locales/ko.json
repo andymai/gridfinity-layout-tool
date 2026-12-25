@@ -373,6 +373,7 @@
   "baseplate.stackPrint.warning.plateTooTall": "단일 플레이트가 {maxHeight}mm 빌드 높이보다 높아 인쇄되지 않습니다. 인쇄 설정에서 빌드 높이 한도를 높이세요.",
   "baseplate.stackPrint.warning.snapClipStripped": "스냅 클립은 수직으로 적층할 수 없으므로 이 플레이트는 커넥터 없이 출력됩니다. 클립을 되돌리려면 수직 적층을 끄거나 다른 커넥터를 선택하세요.",
   "baseplate.stackPrint.warning.singlePlate": "이 베이스플레이트는 플레이트 하나뿐이라 적층할 것이 없습니다. 사본을 적층하려면 전체 세트 수를 늘리세요.",
+  "baseplate.stackPrint.warning.noMatchingPlates": "모양이 같은 플레이트가 없어 어느 것도 적층되지 않습니다. 크기가 다른 플레이트 쌓기를 켜거나, 사본을 적층하려면 전체 세트 수를 늘리세요.",
   "baseplate.syncWithLayout": "레이아웃과 동기화",
   "baseplate.editShapeNeedsSync": "모양을 편집하려면 레이아웃과 동기화를 켜세요.",
   "baseplate.title": "베이스플레이트",

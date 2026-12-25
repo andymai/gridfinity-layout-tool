@@ -105,9 +105,15 @@ A message in the stack settings tells you when a stack can't form. Here's what e
 
 ### The message says there's nothing to stack
 
-Does your baseplate split into pieces? Turn on <Ui k="baseplate.stackPrint.mixedSizes.label" />, so that pieces of different sizes share a tower. Is it one plate? Raise <Ui k="baseplate.stackPrint.copies.label" /> to 2 or more. The stack then holds copies of your plate.
+Raise <Ui k="baseplate.stackPrint.copies.label" /> to 2 or more. The stack then holds copies of your plate.
 
-By default, only plates with the same shape stack together. Your baseplate fits the bed in one piece, or each piece has a different shape. So one set has no pair to stack.
+Your baseplate fits the bed in one piece, so one set has no pair to stack.
+
+### The message says that no two plates have the same shape
+
+Turn on <Ui k="baseplate.stackPrint.mixedSizes.label" />, so that pieces with different shapes share a tower.
+
+By default, only plates with the same shape stack together. Pieces can differ even when they have the same size. In a baseplate of 2 by 2 pieces, each piece rounds a different corner of the drawer.
 
 ### Each plate prints as its own file
 

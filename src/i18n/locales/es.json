@@ -380,6 +380,7 @@
   "baseplate.stackPrint.warning.plateTooTall": "Una sola placa es más alta que tu altura de impresión de {maxHeight}mm, así que no se imprimirá. Aumenta el límite de altura en los ajustes de impresión.",
   "baseplate.stackPrint.warning.snapClipStripped": "Los clips a presión no se pueden apilar verticalmente, así que estas placas se imprimen sin conectores. Desactiva Pila vertical para recuperar los clips o elige otro conector.",
   "baseplate.stackPrint.warning.singlePlate": "Esta base es una sola placa, así que no hay nada que apilar. Aumenta Juegos completos para apilar copias.",
+  "baseplate.stackPrint.warning.noMatchingPlates": "No hay dos placas con la misma forma, así que ninguna se apila. Activa Apilar placas de distintos tamaños o aumenta Juegos completos para apilar copias.",
   "baseplate.syncWithLayout": "Sincronizar con el diseño",
   "baseplate.editShapeNeedsSync": "Activa Sincronizar con el diseño para editar la forma.",
   "baseplate.title": "Base",

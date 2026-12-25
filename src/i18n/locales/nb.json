@@ -380,6 +380,7 @@
   "baseplate.stackPrint.warning.plateTooTall": "En enkelt plate er høyere enn byggehøyden på {maxHeight}mm, så den lar seg ikke skrive ut. Øk byggehøyde-grensen i utskriftsinnstillingene.",
   "baseplate.stackPrint.warning.snapClipStripped": "Snap clips kan ikke stables vertikalt, så disse platene skrives ut uten koblinger. Slå av Vertikal stabel for å få klipsene tilbake, eller velg en annen kobling.",
   "baseplate.stackPrint.warning.singlePlate": "Denne bunnplaten er én plate, så det er ingenting å stable. Øk Komplette sett for å stable kopier av den.",
+  "baseplate.stackPrint.warning.noMatchingPlates": "Ingen av disse platene har samme form, så ingen av dem stables. Slå på Stable plater i ulike størrelser, eller øk Komplette sett for å stable kopier.",
   "baseplate.syncWithLayout": "Synkroniser med layoutet",
   "baseplate.editShapeNeedsSync": "Slå på Synkroniser med layoutet for å redigere formen.",
   "baseplate.title": "Bunnplate",

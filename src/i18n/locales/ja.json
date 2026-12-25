@@ -373,6 +373,7 @@
   "baseplate.stackPrint.warning.plateTooTall": "1枚のプレートが造形高さ{maxHeight}mmより高いため印刷できません。印刷設定で造形高さの上限を上げてください。",
   "baseplate.stackPrint.warning.snapClipStripped": "Snap clipは縦積みできないため、これらのプレートはコネクタなしで印刷されます。クリップを戻すには縦積みをオフにするか、別のコネクタを選んでください。",
   "baseplate.stackPrint.warning.singlePlate": "このベースプレートは1枚のプレートなので、積み重ねるものがありません。完全セット数を増やすと、そのコピーを積み重ねられます。",
+  "baseplate.stackPrint.warning.noMatchingPlates": "同じ形のプレートが2枚以上ないため、どれも積み重ねられません。「異なるサイズのプレートを積み重ねる」をオンにするか、完全セット数を増やしてコピーを積み重ねてください。",
   "baseplate.syncWithLayout": "レイアウトと同期",
   "baseplate.editShapeNeedsSync": "形状を編集するには「レイアウトと同期」をオンにしてください。",
   "baseplate.title": "ベースプレート",

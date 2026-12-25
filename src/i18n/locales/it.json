@@ -380,6 +380,7 @@
   "baseplate.stackPrint.warning.plateTooTall": "Una singola piastra è più alta della tua altezza di stampa da {maxHeight}mm, quindi non verrà stampata. Aumenta il limite di altezza di stampa nelle impostazioni.",
   "baseplate.stackPrint.warning.snapClipStripped": "Le clip a incastro non possono essere impilate verticalmente, quindi queste piastre vengono stampate senza connettori. Disattiva Pila verticale per riavere le clip, oppure scegli un altro connettore.",
   "baseplate.stackPrint.warning.singlePlate": "Questa baseplate è una sola piastra, quindi non c'è nulla da impilare. Aumenta Set completi per impilarne delle copie.",
+  "baseplate.stackPrint.warning.noMatchingPlates": "Non ci sono due piastre con la stessa forma, quindi nessuna viene impilata. Attiva Impila piastre di dimensioni diverse oppure aumenta Set completi per impilare delle copie.",
   "baseplate.syncWithLayout": "Sincronizza con il layout",
   "baseplate.editShapeNeedsSync": "Attiva Sincronizza con il layout per modificare la forma.",
   "baseplate.title": "Baseplate",
