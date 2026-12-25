@@ -1879,6 +1879,7 @@
   "binDesigner.part.remove": "წაშლა",
   "binDesigner.part.removed": "წაიშალა: {name}",
   "binDesigner.part.hidden": "ხედში დამალულია: {name}",
+  "binDesigner.part.allWalls": "ყველა კედლის სისქე (mm)",
   "binDesigner.part.slantedHint": "დახრილი ყუთის ნაწილების არჩევა შეუძლებელია.",
   "binDesigner.features.on": "ჩართული",
   "binDesigner.features.off": "გამორთული",

@@ -1458,6 +1458,7 @@
   "binDesigner.part.remove": "Ta bort",
   "binDesigner.part.removed": "Borttaget: {name}",
   "binDesigner.part.hidden": "Dold i vyn: {name}",
+  "binDesigner.part.allWalls": "Tjocklek, alla väggar (mm)",
   "binDesigner.part.slantedHint": "Delar av en sned bin går inte att välja.",
   "binDesigner.features.on": "På",
   "binDesigner.features.off": "Av",

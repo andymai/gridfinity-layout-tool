@@ -1458,6 +1458,7 @@
   "binDesigner.part.remove": "Rimuovi",
   "binDesigner.part.removed": "Rimosso: {name}",
   "binDesigner.part.hidden": "Nascosto nella vista: {name}",
+  "binDesigner.part.allWalls": "Spessore di tutte le pareti (mm)",
   "binDesigner.part.slantedHint": "Le parti di un bin obliquo non si possono selezionare.",
   "binDesigner.features.on": "Attive",
   "binDesigner.features.off": "Non attive",

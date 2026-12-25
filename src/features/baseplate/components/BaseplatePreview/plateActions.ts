@@ -4,6 +4,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import type { Layout } from '@/core/types';
 import { mm } from '@/core/types';
 import { revealControl } from '@/design-system/showMe';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import type { JumpOptions } from '@/shared/help/helpJumpDispatcher';
 import { HELP_TARGET_ATTR, jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { offerUndo } from '@/shared/utils/offerUndo';
@@ -11,6 +12,7 @@ import type { PlatePart } from '../../utils/plateParts';
 import { PADDING } from '../../utils/plateParts';
 import { finishBaseplateParamsDrag, updateBaseplateParams } from '../BaseplatePanel/panelState';
 import { PLATE_CONTROL, paddingControl, sizeControl } from '../BaseplatePanel/plateControls';
+import { roundMm } from '../PaddingStepper/constants';
 
 export const isSynced = ({ layout }: { readonly layout: Layout }): boolean =>
   layout.baseplateParams?.syncWithLayout !== false;
@@ -33,11 +35,14 @@ export function showPlateSettings(part: PlatePart, options: JumpOptions): void {
   showPlateControl(controlOf(part), options);
 }
 
-export function removePadding(
-  { side }: Extract<PlatePart, { kind: 'padding' }>,
-  message: string,
-  undoLabel: string
-): void {
+type PaddingPart = Extract<PlatePart, { kind: 'padding' }>;
+
+export function setPadding({ side }: PaddingPart, typed: number): void {
+  trackViewToolUsed('baseplate', 'part_number');
+  updateBaseplateParams({ [PADDING[side]]: mm(roundMm(typed)), paddingAnchor: 'custom' });
+}
+
+export function removePadding({ side }: PaddingPart, message: string, undoLabel: string): void {
   updateBaseplateParams({ [PADDING[side]]: mm(0), paddingAnchor: 'custom' });
   offerPlateUndo(message, undoLabel);
 }

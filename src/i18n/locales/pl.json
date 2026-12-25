@@ -1520,6 +1520,7 @@
   "binDesigner.part.remove": "Usuń",
   "binDesigner.part.removed": "Usunięto: {name}",
   "binDesigner.part.hidden": "Ukryto w widoku: {name}",
+  "binDesigner.part.allWalls": "Grubość wszystkich ścianek (mm)",
   "binDesigner.part.slantedHint": "Nie można zaznaczyć części pochylonego binu.",
   "binDesigner.features.on": "Włączone",
   "binDesigner.features.off": "Wyłączone",

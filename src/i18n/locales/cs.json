@@ -1489,6 +1489,7 @@
   "binDesigner.part.remove": "Odebrat",
   "binDesigner.part.removed": "Odebráno: {name}",
   "binDesigner.part.hidden": "Skryto z pohledu: {name}",
+  "binDesigner.part.allWalls": "Tloušťka všech stěn (mm)",
   "binDesigner.part.slantedHint": "Části nakloněného binu nelze vybrat.",
   "binDesigner.features.on": "Zapnuto",
   "binDesigner.features.off": "Vypnuto",

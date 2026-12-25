@@ -102,13 +102,36 @@ const INTO_SOLID_MM = 0.02;
 
 const dividerKey = ({ axis, boundary, start }: DividerRun): string =>
   `divider:${axis}:${boundary}:${start}`;
-const compartmentKey = (id: number): string => `compartment:${id}`;
+export const compartmentKey = (id: number): string => `compartment:${id}`;
 
 /** Whether the same number or place means the same compartment or divider in both. */
 export const isSameGrid = (
   a: Pick<CompartmentConfig, 'cols' | 'cells'>,
   b: Pick<CompartmentConfig, 'cols' | 'cells'>
 ): boolean => a.cols === b.cols && a.cells.join() === b.cells.join();
+
+/** The cells without the grid lines that divide no compartments. */
+function compartmentPlan({ cols, cells }: Pick<CompartmentConfig, 'cols' | 'cells'>): string {
+  const rows = Array.from({ length: cells.length / cols }, (_, row) =>
+    cells.slice(row * cols, (row + 1) * cols)
+  );
+  const isNew = (line: readonly number[], i: number, all: readonly (readonly number[])[]) =>
+    i === 0 || line.join() !== all[i - 1].join();
+  const columns = Array.from({ length: cols }, (_, col) => rows.map((row) => row[col]));
+  const kept = columns.flatMap((line, i) => (isNew(line, i, columns) ? [i] : []));
+  return rows
+    .filter(isNew)
+    .map((row) => kept.map((col) => row[col]).join())
+    .join(';');
+}
+
+/** Whether both have the same compartments beside each other. A new size can need a finer grid. */
+export const isSamePlan = (
+  a: Pick<CompartmentConfig, 'cols' | 'cells'>,
+  b: Pick<CompartmentConfig, 'cols' | 'cells'>
+): boolean => compartmentPlan(a) === compartmentPlan(b);
+
+export const isCompartmentKey = (key: string): boolean => key.startsWith('compartment:');
 
 /** Whether the key names a part by where it is in the grid of compartments. */
 export const isNamedByGrid = (key: string): boolean => /^(divider|compartment):/.test(key);

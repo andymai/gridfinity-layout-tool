@@ -1458,6 +1458,7 @@
   "binDesigner.part.remove": "Quitar",
   "binDesigner.part.removed": "Quitado: {name}",
   "binDesigner.part.hidden": "Oculto en la vista: {name}",
+  "binDesigner.part.allWalls": "Grosor de todas las paredes (mm)",
   "binDesigner.part.slantedHint": "Las partes de un bin inclinado no se pueden seleccionar.",
   "binDesigner.features.on": "Activado",
   "binDesigner.features.off": "Desactivado",

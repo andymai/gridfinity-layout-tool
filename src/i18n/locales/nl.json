@@ -1458,6 +1458,7 @@
   "binDesigner.part.remove": "Verwijderen",
   "binDesigner.part.removed": "Verwijderd: {name}",
   "binDesigner.part.hidden": "Verborgen in de weergave: {name}",
+  "binDesigner.part.allWalls": "Dikte van alle wanden (mm)",
   "binDesigner.part.slantedHint": "Onderdelen van een schuine bin kun je niet selecteren.",
   "binDesigner.features.on": "Aan",
   "binDesigner.features.off": "Uit",

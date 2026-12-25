@@ -1427,6 +1427,7 @@
   "binDesigner.part.remove": "削除",
   "binDesigner.part.removed": "削除しました: {name}",
   "binDesigner.part.hidden": "非表示にしました: {name}",
+  "binDesigner.part.allWalls": "すべての壁の厚さ (mm)",
   "binDesigner.part.slantedHint": "傾斜ビンのパーツは選択できません。",
   "binDesigner.features.on": "オン",
   "binDesigner.features.off": "オフ",

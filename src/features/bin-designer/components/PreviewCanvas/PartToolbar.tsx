@@ -26,8 +26,10 @@ import { useTranslation } from '@/i18n';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
 import { PartBar, PartBarButton } from '@/shared/components/preview/parts/PartBar';
+import { PartNumbers } from '@/shared/components/preview/parts/PartNumbers';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useResponsive } from '@/shared/hooks/useResponsive';
+import { binPartNumbers } from './binPartNumbers';
 
 const panelView = (listsCutouts: boolean): PanelView => ({
   wallCutoutsLinked: useSettingsStore.getState().settings.wallCutoutsLinked,
@@ -150,6 +152,9 @@ export function PartToolbar({
       }
     : undefined;
 
+  // The full-size editors have the sizes of the compartments on them.
+  const numbers = editable && !inWorkspace ? binPartNumbers(part, params, getDisplayed, t) : [];
+
   const shared = { handle, label, away, viewCube, onHide };
   if (variant.isVariant) {
     return (
@@ -169,6 +174,7 @@ export function PartToolbar({
       onEdit={canEdit ? onEdit : undefined}
       onAsk={ask ? () => ask({ way: 'part', about: label }) : undefined}
       onRemove={remove ? onRemove : undefined}
+      numbers={numbers.length > 0 && <PartNumbers key={part.key} numbers={numbers} />}
     />
   );
 }

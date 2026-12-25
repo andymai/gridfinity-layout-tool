@@ -1458,6 +1458,7 @@
   "binDesigner.part.remove": "Retirer",
   "binDesigner.part.removed": "Retiré : {name}",
   "binDesigner.part.hidden": "Masqué dans la vue : {name}",
+  "binDesigner.part.allWalls": "Épaisseur de toutes les parois (mm)",
   "binDesigner.part.slantedHint": "Les parties d'un bin penché ne peuvent pas être sélectionnées.",
   "binDesigner.features.on": "Activé",
   "binDesigner.features.off": "Désactivé",
