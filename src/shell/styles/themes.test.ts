@@ -111,6 +111,12 @@ describe('quiet chrome', () => {
     for (const selector of selectors) expect(selector).toMatch(/^html\S* \[data-chrome='quiet'\]/);
   });
 
+  it('rings a focused cell in two tones, so one shows on any bin color', () => {
+    const cell = tokens('index.css', '[data-bin-cell]:focus-visible');
+    expect(cell['--focus-ring']).toBe('#000000');
+    expect(cell['box-shadow']).toContain('#ffffff');
+  });
+
   it('keeps the focus ring visible on the touch hint, which is dark in both themes', () => {
     const surface = tokens('shell/styles/themes.css', `${QUIET} [data-dark-surface]`);
     expect(contrast(surface['--focus-ring'], '#1c1b18')).toBeGreaterThanOrEqual(3);
