@@ -697,12 +697,14 @@ describe('a slanted bin, which has no parts to select', () => {
     expect(onUnpickable).toHaveBeenCalledOnce();
   });
 
-  it('leaves an opening to its sizes', () => {
+  it('leaves an opening to its sizes, but not the divider beside it', () => {
     build({ ...SLANTED, compartments });
     lookFrom(400);
     show();
-    click(MIDDLE);
+    click([MIDDLE[0] + 20, MIDDLE[1]]);
     expect(onUnpickable).not.toHaveBeenCalled();
+    click(MIDDLE);
+    expect(onUnpickable).toHaveBeenCalledOnce();
   });
 
   it('shows no sizes from below, and says so there too', () => {

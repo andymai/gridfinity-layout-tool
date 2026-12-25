@@ -39,6 +39,7 @@ it('goes with the next press, turn of the wheel or key anywhere', () => {
   for (const next of [
     () => fireEvent.pointerDown(document.body),
     () => fireEvent.wheel(document.body),
+    () => fireEvent.wheel(screen.getByRole('button')),
     () => fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true }),
     () => fireEvent.keyDown(screen.getByRole('button'), { key: 'Escape' }),
   ]) {
