@@ -24,6 +24,8 @@ const named = (bin: PickableBin | null, key: string | null): readonly BinPart[] 
 
 export interface PartPickerProps {
   readonly modelRef: RefObject<Object3D | null>;
+  /** The bin shows as the pieces that it prints in. */
+  readonly inPieces: boolean;
   readonly highlight: string;
   /** The plane that cuts the model on screen, so picks land on what shows. */
   readonly cut: CutPlaneEquation | null;
@@ -40,6 +42,7 @@ export interface PartPickerProps {
 /** Names the part of the bin under the pointer, and selects it on a click. */
 export function PartPicker({
   modelRef,
+  inPieces,
   highlight,
   cut,
   plateSlideMm,
@@ -47,7 +50,7 @@ export function PartPicker({
   onPoint,
   onPlace,
 }: PartPickerProps) {
-  const bin = usePickableBin();
+  const bin = usePickableBin(inPieces);
   const getDisplayed = useGetDisplayed();
   const {
     hoveredKey,
@@ -119,7 +122,7 @@ export function PartPicker({
   const others = useMemo(() => lit.filter(({ key }) => key !== selectedKey), [lit, selectedKey]);
 
   // Without a list of parts, the openings still show their sizes.
-  if (!bin || bin.parts.length === 0) return <CompartmentPicker />;
+  if (!bin || bin.parts.length === 0) return inPieces ? null : <CompartmentPicker />;
   const shared = { bin, color: highlight, cut: kept, plateSlideMm };
   return (
     <group position={[0, 0, PREVIEW_Z_OFFSET]}>

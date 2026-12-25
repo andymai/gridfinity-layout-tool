@@ -138,7 +138,7 @@ describe('DesignerViewBar', () => {
     expect(button('Bin features')).toBeNull();
     unmount();
     const onEndTool = vi.fn();
-    show({ features: { lightsParts: true, onEndTool } });
+    show({ features: { onEndTool } });
     fireEvent.click(open('Bin features').getByRole('button', { name: 'Stacking lip' }));
     expect(useDesignerStore.getState().ui.selectedPartKey).toBe('lip');
     expect(onEndTool).toHaveBeenCalledOnce();

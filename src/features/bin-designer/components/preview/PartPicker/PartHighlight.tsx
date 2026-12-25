@@ -8,9 +8,31 @@ import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { partSurface } from '@/features/bin-designer/utils/partSurface';
 import { partUnderPlate, seatedMesh } from '../LabelPlateMeshes/seatedPlate';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
-import type { PickableBin } from './usePickableBin';
+import type { PickableBin, PickableBody } from './usePickableBin';
+
+/** What a cut keeps of the parts on one body, where that body is drawn. */
+function drawnSurface(
+  { mesh, shift: [x, y] }: PickableBody,
+  own: readonly BinPart[],
+  parts: readonly BinPart[],
+  cut: Bound | null
+): Float32Array {
+  const surface = partSurface(
+    mesh,
+    own,
+    parts,
+    cut && [cut[0], cut[1], cut[2], cut[3] + cut[0] * x + cut[1] * y]
+  );
+  if (x === 0 && y === 0) return surface;
+  for (let i = 0; i < surface.length; i += 3) {
+    surface[i] += x;
+    surface[i + 1] += y;
+  }
+  return surface;
+}
 
 function joined(surfaces: readonly Float32Array[]): Float32Array {
+  if (surfaces.length === 1) return surfaces[0];
   const all = new Float32Array(surfaces.reduce((sum, { length }) => sum + length, 0));
   let at = 0;
   for (const surface of surfaces) {
@@ -28,7 +50,7 @@ interface PartHighlightProps {
   readonly strong?: boolean;
   /** Where it shows, each time that the view draws. */
   readonly onPlace?: (place: ScreenRect) => void;
-  /** What a cut keeps, in the frame of the mesh. */
+  /** What a cut keeps, in the frame of the whole bin. */
   readonly cut: Bound | null;
   /** How far the label plates are out of their sockets. */
   readonly plateSlideMm?: number;
@@ -45,7 +67,10 @@ export function PartHighlight({
   onPlace,
   plateSlideMm = 0,
 }: PartHighlightProps) {
-  const own = useMemo(() => partSurface(bin.mesh, parts, bin.parts, cut), [bin, parts, cut]);
+  const own = useMemo(
+    () => joined(bin.bodies.map((body) => drawnSurface(body, parts, bin.parts, cut))),
+    [bin, parts, cut]
+  );
   // A plate hides the socket that it sits in.
   const plates = useMemo(
     () =>

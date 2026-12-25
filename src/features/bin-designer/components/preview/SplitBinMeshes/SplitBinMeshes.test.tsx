@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type * as Three from 'three';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import type { SplitPieceMeshEntry } from '../../../types';
@@ -57,6 +57,7 @@ function makePieceEntry(overrides: Partial<SplitPieceMeshEntry> = {}): SplitPiec
     depthUnits: 3,
     offsetX: 0,
     offsetY: 0,
+    builtFrom: { ...DEFAULT_BIN_PARAMS, width: 8, depth: 3 },
     mesh: {
       vertices: new Float32Array([0, 0, 0, 1, 1, 1]),
       normals: new Float32Array([0, 0, 1, 0, 0, 1]),
@@ -227,6 +228,20 @@ describe('SplitBinMeshes', () => {
     const { getAllByTestId } = render(<SplitBinMeshes color="#ff0000" wireframe={false} />);
     // One label per piece in exploded mode
     expect(getAllByTestId('drei-text')).toHaveLength(3);
+  });
+
+  it('leaves the old pieces where they are until a resized bin is cut', () => {
+    const builtFrom = { ...DEFAULT_BIN_PARAMS, width: 8, depth: 3 };
+    const splitPieceMeshes = [makePieceEntry({ label: 'left' }), makePieceEntry({ offsetX: 4 })];
+    useDesignerStore.setState({
+      params: builtFrom,
+      ui: { ...DEFAULT_UI_STATE, splitPieceMeshes, splitViewMode: 'exploded' },
+    });
+    const { getAllByTestId } = render(<SplitBinMeshes color="#ff0000" wireframe={false} />);
+    const places = () => getAllByTestId('drei-text').map(({ dataset }) => dataset.position);
+    const before = places();
+    act(() => useDesignerStore.setState({ params: { ...builtFrom, width: 10 } }));
+    expect(places()).toEqual(before);
   });
 
   it('accepts wireframe prop without throwing', () => {

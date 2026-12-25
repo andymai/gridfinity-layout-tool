@@ -664,7 +664,7 @@ function BinPreviewCanvas({
   );
   // Measure and the color tool take clicks on the bin, and a proposed design must
   // not pin the live one.
-  const clicksFree = isBinKind && !isPreview && !measureActive && !toolActive && !showSplitPieces;
+  const clicksFree = isBinKind && !isPreview && !measureActive && !toolActive;
   const pickingParts = modelEditing && clicksFree && !hideChrome;
   const parts = useMemo(() => (modelEditing ? binParts(params) : []), [modelEditing, params]);
   useLetGoOfPart({ pickingParts, isPreview, parts });
@@ -985,6 +985,7 @@ function BinPreviewCanvas({
               {pickingParts && (
                 <PartPicker
                   modelRef={modelRef}
+                  inPieces={showSplitPieces}
                   highlight={highlight}
                   cut={cut?.plane ?? null}
                   plateSlideMm={slideOutMm}
@@ -1029,7 +1030,7 @@ function BinPreviewCanvas({
                   ? { supports: { color: warning, result: supports.result, hasLooseParts } }
                   : {})}
                 {...(!isPreview && isBinKind && !inWorkspace
-                  ? { features: { lightsParts: !showSplitPieces, onEndTool: endTool } }
+                  ? { features: { onEndTool: endTool } }
                   : {})}
               />
             )}
@@ -1203,7 +1204,7 @@ function BinPreviewCanvas({
 
           {pickingParts && (
             <>
-              <PartNameTag handle={tagRef} />
+              <PartNameTag handle={tagRef} inPieces={showSplitPieces} />
               {/* On a phone the two would leave little of the model to see. */}
               <PartToolbar
                 handle={partToolbarRef}

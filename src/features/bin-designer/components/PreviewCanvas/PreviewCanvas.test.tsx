@@ -948,6 +948,7 @@ describe('PreviewCanvas with a bin in pieces', () => {
     depthUnits: 2,
     offsetX: 0,
     offsetY: 0,
+    builtFrom: DEFAULT_BIN_PARAMS,
     mesh: {
       vertices: MESH.vertices,
       normals: MESH.normals,

@@ -17,18 +17,12 @@ export interface SplitPieceBinFrameMesh {
   readonly faceGroups: readonly FaceGroupData[] | null;
 }
 
-interface BinFootprint {
-  readonly width: number;
-  readonly depth: number;
-  readonly gridUnitMm: number;
-  readonly gridUnitMmY?: number;
-}
-
 /** Center of a piece's footprint in the bin's frame (mm). */
-export function splitPieceCenterMm(
-  entry: Pick<SplitPieceMeshEntry, 'widthUnits' | 'depthUnits' | 'offsetX' | 'offsetY'>,
-  bin: BinFootprint
-): { readonly x: number; readonly y: number } {
+export function splitPieceCenterMm(entry: Omit<SplitPieceMeshEntry, 'mesh'>): {
+  readonly x: number;
+  readonly y: number;
+} {
+  const { builtFrom: bin } = entry;
   const pitchX = bin.gridUnitMm;
   const pitchY = bin.gridUnitMmY ?? bin.gridUnitMm;
   const totalW = bin.width * pitchX - GRIDFINITY.TOLERANCE;
@@ -50,11 +44,8 @@ function shiftXY(points: Float32Array | null, dx: number, dy: number): Float32Ar
   return out;
 }
 
-export function splitPieceInBinFrame(
-  entry: SplitPieceMeshEntry,
-  bin: BinFootprint
-): SplitPieceBinFrameMesh {
-  const { x, y } = splitPieceCenterMm(entry, bin);
+export function splitPieceInBinFrame(entry: SplitPieceMeshEntry): SplitPieceBinFrameMesh {
+  const { x, y } = splitPieceCenterMm(entry);
   return {
     vertices: shiftXY(entry.mesh.vertices, x, y),
     normals: entry.mesh.normals,

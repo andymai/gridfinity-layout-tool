@@ -17,8 +17,6 @@ import { FeatureList } from '@/shared/components/preview/features/FeatureList';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 
 interface BinFeatureListProps {
-  /** Off while the bin shows in pieces, which can't light up a part. */
-  readonly lightsParts: boolean;
   /** Measure and Recolor have the clicks on the bin, and a selected part needs them. */
   readonly onEndTool: () => void;
   /** Given where the list covers the settings, to make way once a row leads there. */
@@ -26,7 +24,7 @@ interface BinFeatureListProps {
 }
 
 /** What the bin has, to find it on the model or in the settings, and what it could have. */
-export function BinFeatureList({ lightsParts, onEndTool, onLeave }: BinFeatureListProps) {
+export function BinFeatureList({ onEndTool, onLeave }: BinFeatureListProps) {
   const t = useTranslation();
   const getDisplayed = useGetDisplayed();
   const { params, designId, shapeEditorOpen, selectedKey, setSelected, setHovered } =
@@ -79,7 +77,8 @@ export function BinFeatureList({ lightsParts, onEndTool, onLeave }: BinFeatureLi
       {...(variant.isVariant
         ? { note: t('binDesigner.variants.lockedHere', { name: variant.parentName }) }
         : {})}
-      {...{ lightsParts, selectedKey, onLeave }}
+      lightsParts
+      {...{ selectedKey, onLeave }}
       onSelect={select}
       onHover={setHovered}
       onShowSettings={(id, options) => {

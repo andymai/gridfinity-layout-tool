@@ -17,9 +17,9 @@ import { pickModel } from '@/shared/components/preview/measure/measureModel';
 import type { Aim, Picks } from '@/shared/components/preview/parts/usePickPointer';
 import { usePickPointer } from '@/shared/components/preview/parts/usePickPointer';
 import { FeatureTag } from '@/shared/types/generation';
-import { isBinBody } from '../BinMesh/binBody';
+import { isBinBody, pieceOf } from '../BinMesh/binBody';
 import { partAtSeat, plateSeatOf } from '../LabelPlateMeshes/seatedPlate';
-import type { PickableBin } from './usePickableBin';
+import type { PickableBin, PickableBody } from './usePickableBin';
 
 const BACK_OFF_MM = 0.05;
 
@@ -84,41 +84,52 @@ function partFinder(
   cut: CutPlaneEquation | null,
   isCurrentGrid: () => boolean
 ): PartFinder {
+  const bodyOf = (object: Object3D): PickableBody | undefined =>
+    isBinBody(object) ? bin.bodies.find(({ piece }) => piece === pieceOf(object)) : undefined;
   const partOf = (picked: ModelPick | null): BinPart | null => {
     if (!picked) return null;
     const seat = plateSeatOf(picked.part);
     if (seat) return partAtSeat(seat, bin.parts) ?? null;
-    if (!isBinBody(picked.part)) return null;
-    const part = partAt(bin.parts, picked.hit, tagUnder(picked, bin.mesh));
+    const body = bodyOf(picked.part);
+    if (!body) return null;
+    const part = partAt(bin.parts, picked.hit, tagUnder(picked, body.mesh));
     // Until a new grid is built, the bin on screen has the compartments of the old one.
     return part && isNamedByGrid(part.key) && !isCurrentGrid() ? null : part;
   };
 
-  const edges = cutoutEdges(bin.mesh);
+  const edges = new Map(bin.bodies.map((body) => [body, cutoutEdges(body.mesh)]));
+  const hasEdges = [...edges.values()].some(({ length }) => length > 0);
   const cutoutNear = (
     [model, aim]: readonly [Object3D, Aim],
     [x, y]: readonly [number, number],
     reach: number,
     seen: number
   ): BinPart | null => {
-    const body = shownModel(model).solids.find(isBinBody);
-    if (!body) return null;
-    const toBin = body.matrixWorld.clone().invert();
-    const { geometry } = body;
-    if (!geometry.boundingBox) geometry.computeBoundingBox();
     const { x: nx, y: ny, z: nz } = cut?.normal ?? { x: 0, y: 0, z: 0 };
-    const plane = cut && new Plane(new Vector3(nx, ny, nz), cut.constant).applyMatrix4(toBin);
+    const bodies = shownModel(model).solids.flatMap((solid) => {
+      const body = bodyOf(solid);
+      const own = body && edges.get(body);
+      if (!body || !own?.length) return [];
+      const { geometry, matrixWorld } = solid;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      const toBody = matrixWorld.clone().invert();
+      const plane = cut && new Plane(new Vector3(nx, ny, nz), cut.constant).applyMatrix4(toBody);
+      return [{ own, vertices: body.mesh.vertices, box: geometry.boundingBox, toBody, plane }];
+    });
+    const meetsEdge = (at: readonly [number, number]): boolean =>
+      bodies.some(({ own, vertices, box, toBody, plane }) => {
+        const ray = aim(...at)
+          .clone()
+          .applyMatrix4(toBody);
+        if (box && !ray.intersectsBox(box)) return false;
+        const [from, to] = keptAlong(ray, plane);
+        const edge = raycastTriangles(ray.origin, ray.direction, vertices, own, from);
+        return edge !== null && edge.distance <= Math.min(to, seen + REACH_DEPTH_MM);
+      });
     let picks = 0;
     for (const [dx, dy] of AROUND) {
       const at = [x + dx * reach, y + dy * reach] as const;
-      const ray = aim(...at)
-        .clone()
-        .applyMatrix4(toBin);
-      if (geometry.boundingBox && !ray.intersectsBox(geometry.boundingBox)) continue;
-      const [from, to] = keptAlong(ray, plane);
-      const { origin, direction } = ray;
-      const edge = raycastTriangles(origin, direction, bin.mesh.vertices, edges, from);
-      if (!edge || edge.distance > Math.min(to, seen + REACH_DEPTH_MM)) continue;
+      if (!meetsEdge(at)) continue;
       const part = partOf(pickModel(model, aim(...at), cut));
       if (part?.kind === 'wallCutout') return part;
       picks += 1;
@@ -130,7 +141,7 @@ function partFinder(
   return (model, { clientX: x, clientY: y, pointerType }, aim) => {
     const picked = pickModel(model, aim(x, y), cut);
     const part = partOf(picked);
-    if (edges.length === 0 || !WIDE.has(part?.kind)) return part;
+    if (!hasEdges || !WIDE.has(part?.kind)) return part;
     const reach = pointerType === 'touch' ? TAP_REACH_PX : REACH_PX;
     return cutoutNear([model, aim], [x, y], reach, picked?.hit.distance ?? Infinity) ?? part;
   };

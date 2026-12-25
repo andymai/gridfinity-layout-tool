@@ -148,7 +148,7 @@ export function useSplitPreview(): void {
           // Dropped if a newer edit started or this edit's exact result landed.
           if (token !== genTokenRef.current || token <= finalizedTokenRef.current) return;
           setLiveExactSplit(null);
-          useDesignerStore.getState().setSplitPieceMeshes(toMeshEntries(result));
+          useDesignerStore.getState().setSplitPieceMeshes(toMeshEntries(result, params));
         })
         .catch(() => {
           // Draft failure is non-fatal — the exact path still runs.
@@ -258,7 +258,7 @@ export function useSplitPreview(): void {
       .then((result) => {
         if (token !== genTokenRef.current) return;
         finalizedTokenRef.current = token;
-        useDesignerStore.getState().setSplitPieceMeshes(toMeshEntries(result));
+        useDesignerStore.getState().setSplitPieceMeshes(toMeshEntries(result, params));
         setLiveExactSplit(params);
       })
       .catch(() => {

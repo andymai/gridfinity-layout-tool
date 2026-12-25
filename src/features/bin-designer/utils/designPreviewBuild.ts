@@ -187,7 +187,8 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
         signal,
         release,
         'split'
-      )
+      ),
+      params
     );
   };
 
