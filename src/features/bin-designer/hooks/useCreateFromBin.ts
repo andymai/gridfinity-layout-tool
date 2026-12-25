@@ -183,23 +183,10 @@ export function useCreateFromBin(): void {
       placed.rows === Math.round(urlParams.depth * MASK_CELLS_PER_UNIT)
         ? placed
         : undefined;
-    // The placement's overhang still replaces this one at export, so the two never add up.
-    const reach =
-      source === undefined || source.layerId === STAGING_ID
-        ? null
-        : resolveBinOverhang(source, layoutState.layout);
-    const overhang =
-      source === undefined || reach === null
-        ? undefined
-        : overhangInDesign(reach, shape ? { ...source, halfTurned: false } : source, {
-            width: urlParams.width,
-            depth: urlParams.depth,
-          });
-    const binParams = withSyncedLidHeight({
+    const plainParams = withSyncedLidHeight({
       ...defaults,
       base: { ...defaults.base, ...lattice },
       ...(shape ? { cellMask: shape } : {}),
-      ...(overhang ? { overhang } : {}),
       width: urlParams.width,
       depth: urlParams.depth,
       height: urlParams.height,
@@ -214,6 +201,23 @@ export function useCreateFromBin(): void {
       gridUnitMm: layoutState.layout.gridUnitMm,
       heightUnitMm: layoutState.layout.heightUnitMm,
     });
+    // The placement's overhang still replaces this one at export, so the two never add up.
+    // A draft gets its width from the walls it leans, which are this design's.
+    const reach =
+      source === undefined || source.layerId === STAGING_ID
+        ? null
+        : resolveBinOverhang(source, layoutState.layout, undefined, plainParams);
+    const binParams =
+      source === undefined || reach === null
+        ? plainParams
+        : {
+            ...plainParams,
+            overhang: overhangInDesign(
+              reach,
+              shape ? { ...source, halfTurned: false } : source,
+              plainParams
+            ),
+          };
 
     // Set the dimensions (don't use setParams as it pushes to history)
     // We want a clean slate, not an undo state with default params

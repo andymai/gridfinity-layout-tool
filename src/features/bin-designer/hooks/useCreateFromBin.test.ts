@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { useCreateFromBin } from './useCreateFromBin';
 import { useDesignerStore } from '../store/designer';
@@ -12,6 +12,8 @@ import type { Bin } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import * as DesignerStorage from '../storage/DesignerStorage';
+import { clearDefaultParams, saveDefaultParams } from '../storage/defaultParamsStorage';
+import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import { ok } from '@/core/result';
 import { DEFAULT_FOOT_LATTICE } from '../types/base';
 
@@ -339,6 +341,27 @@ describe('useCreateFromBin', () => {
       await waitFor(() =>
         expect(useDesignerStore.getState().params.overhang).toMatchObject({ left: 5, right: 0 })
       );
+    });
+
+    it('sizes a draft for the walls that the saved default gives the design', async () => {
+      saveDefaultParams({ ...DEFAULT_BIN_PARAMS, extraWallHeightMm: 20 });
+      onTestFinished(clearDefaultParams);
+      const save = vi.spyOn(DesignerStorage, 'saveDesign');
+      onTestFinished(() => save.mockRestore());
+      placeSource({
+        x: gridUnits(0),
+        y: gridUnits(0),
+        extendToMargin: true,
+        marginTaper: { profile: 'draft', bandHeight: 0, enabled: true, angleDeg: 10 },
+      });
+      createFromSource();
+      // The store syncs a draft on its own, so only the saved design shows a wrong width.
+      await waitFor(() => expect(save).toHaveBeenCalled());
+      const params = save.mock.lastCall?.[0].params;
+      if (!params) throw new Error('no params saved');
+      expect(params.extraWallHeightMm).toBe(20);
+      expect(params.overhang?.left).toBeGreaterThan(0);
+      expect(withSyncedWallDraft(params).overhang).toEqual(params.overhang);
     });
 
     it('leaves the overhang off for a staged bin', async () => {
