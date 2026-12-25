@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.599.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.599.0...gridfinity-layout-tool-v4.599.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ui:** keep the accent color in the sidebar, and gray only in the 3D view ([#6525](https://github.com/andymai/gridfinity-layout-tool/issues/6525)) ([c86a138](https://github.com/andymai/gridfinity-layout-tool/commit/c86a138acef58eab3cc14aed8d615c1800a4831b))
+
 ## [4.599.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.598.0...gridfinity-layout-tool-v4.599.0) (2026-12-25)
 
 
