@@ -149,12 +149,13 @@ describe('Snow', () => {
     expect(advance.mock.lastCall?.[1]).toBe(true);
   });
 
-  it('falls again after a rest, in case the device was only busy', () => {
+  it('falls again by itself after a rest, in case the device was only busy', () => {
     start();
     pass(8, 80);
-    fiber.frame?.(null, 0.033);
     expect(pass(5)).toBe(0);
+    fiber.invalidate.mockClear();
     vi.advanceTimersByTime(60_000);
+    expect(fiber.invalidate).toHaveBeenCalledOnce();
     fiber.frame?.(null, 0.033);
     expect(pass(3)).toBeGreaterThan(50);
   });

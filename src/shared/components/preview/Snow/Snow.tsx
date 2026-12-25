@@ -156,7 +156,11 @@ export function Snow({ modelRef, isMobile, settles }: SnowProps) {
     const falls = now >= state.restsUntil && now - state.lastInput < IDLE_MS;
     const goesOn = scene.advance(Math.min(delta, LONGEST_STEP_S), falls);
     clearTimeout(state.timer);
-    if (!goesOn && !state.waits) return;
+    if (!goesOn && !state.waits) {
+      const rest = state.restsUntil - now;
+      if (rest > 0) state.timer = window.setTimeout(invalidate, rest);
+      return;
+    }
     // A busy page is late to run the timer as well, so this counts from now.
     state.due = now + FRAME_MS;
     state.timer = window.setTimeout(invalidate, FRAME_MS);
