@@ -91,6 +91,22 @@ describe('the baseplate situation', () => {
   });
 });
 
+describe('the baseplate starters that fit', () => {
+  it('offers only what the plate lacks', () => {
+    const { situation } = baseplateAdapter;
+    const ids = ['magnets', 'joinPieces', 'eco'] as const;
+    const offered = (): string[] => ids.filter((id) => situation?.fits?.(id));
+    expect(offered()).toEqual(['magnets', 'joinPieces', 'eco']);
+    useLayoutStore.getState().setBaseplateParams({
+      ...DEFAULT_BASEPLATE_PARAMS,
+      magnetHoles: true,
+      connectorNubs: true,
+      ecoPlate: true,
+    });
+    expect(offered()).toEqual([]);
+  });
+});
+
 describe('the baseplate adapter', () => {
   it('finds pieces past the print bed and a plate past the measured drawer', () => {
     useLayoutStore.setState((state) => ({

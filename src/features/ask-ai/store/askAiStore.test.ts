@@ -99,6 +99,27 @@ describe('Ask AI availability', () => {
     expect(useAskAiStore.getState().open).toBe(false);
   });
 
+  it('keeps how the text of the question field started until the field is empty', async () => {
+    const store = useAskAiStore.getState();
+    const origin = () => useAskAiStore.getState().draftOrigin;
+    store.prefill('My bin is too large.', 'warning');
+    store.setDraft('My bin is too large. Split it?');
+    expect(origin()).toEqual({ from: 'warning' });
+    store.setDraft('');
+    store.setDraft('Mine');
+    expect(origin()).toBeNull();
+    store.setDraft('');
+
+    serverDoor(true);
+    await checkAskAiAvailability();
+    useAskAiStore.getState().send({ text: 'Scoop: larger?', part: null }, 'part');
+    const { outgoing, hold } = useAskAiStore.getState();
+    expect(outgoing?.way).toBe('part');
+    if (outgoing) hold(outgoing);
+    expect(origin()).toEqual({ from: 'part' });
+    useAskAiStore.getState().setDraft('');
+  });
+
   it('drops a scan that waits for the question field when Ask AI goes off', async () => {
     serverDoor(true);
     await checkAskAiAvailability();

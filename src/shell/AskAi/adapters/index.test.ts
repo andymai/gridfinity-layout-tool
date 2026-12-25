@@ -3,7 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { SHARED_PREVIEW_ID, STAGING_ID } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
-import { binId, layoutId } from '@/core/types';
+import { binId, gridUnits, heightUnits, layoutId } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { PreparedCall } from '@/agent/client/session';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
@@ -33,6 +33,26 @@ describe('the layout situation', () => {
     heard.mockClear();
     show([]);
     expect(heard).not.toHaveBeenCalled();
+  });
+});
+
+describe('the layout starters that fit', () => {
+  it('offers to fill the drawer only while a cell of the lowest layer is free', () => {
+    const { situation } = renderHook(() => useAskAiAdapter('layout')).result.current;
+    const drawer = { width: gridUnits(2), depth: gridUnits(1), height: heightUnits(12) };
+    const show = (bins: ReturnType<typeof createTestBin>[]): void =>
+      useLayoutStore.setState({ layout: createTestLayout({ drawer, bins }) });
+    const cell = { width: gridUnits(1), depth: gridUnits(1), y: gridUnits(0) };
+    show([createTestBin({ ...cell, x: gridUnits(0) })]);
+    expect(situation?.fits?.('fillRest')).toBe(true);
+    const before = situation?.subject?.();
+    show([
+      createTestBin({ ...cell, x: gridUnits(0) }),
+      createTestBin({ ...cell, x: gridUnits(1), id: binId('b') }),
+    ]);
+    expect(situation?.fits?.('fillRest')).toBe(false);
+    expect(situation?.fits?.('add')).toBe(true);
+    expect(situation?.subject?.()).not.toBe(before);
   });
 });
 
