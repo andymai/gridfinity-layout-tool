@@ -1,0 +1,145 @@
+src/i18n/locales/fr.json
+  s_19c1e8547e0d4e::t_857d1fee787fed 3172
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 3173-3177
+src/shared/components/MagnetFitFields/MagnetFitFields.test.tsx
+  s_19c1e8547e0d4e::t_e087ba357a73bd 44-49
+  s_19c1e8547e0d4e::t_cd94e82280a445 55,57-58,63
+  s_19c1e8547e0d4e::t_66317e5e64e54e 1-43,50-54,56,59-62,64-65
+src/features/bin-designer/components/panel/BaseSection/useBaseSection.ts
+  s_19c1e8547e0d4e::t_970532042ff161 20,94-98,384-394,396,398-400,467-474,476,531,626
+  s_19c1e8547e0d4e::t_857d1fee787fed 76-77,405,407,532
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 56-60
+src/shared/schema/binDesignKeys.ts
+  s_19c1e8547e0d4e::t_80dd7448a2b233 129
+docs/schemas/constraints.md
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 219
+api/_lib/designerValidation.test.ts
+  s_19c1e8547e0d4e::t_7ac59cb7bd91cb 767-780
+src/features/bin-designer/store/helpers.ts
+  s_19c1e8547e0d4e::t_970532042ff161 36-47,56
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 22-23
+src/shared/components/MagnetFitFields/MagnetFitFields.tsx
+  s_19c1e8547e0d4e::t_970532042ff161 1-51,54-85
+  s_19c1e8547e0d4e::t_e087ba357a73bd 52-53
+src/i18n/locales/en.ts
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 293
+  s_19c1e8547e0d4e::t_857d1fee787fed 289-292,294
+src/i18n/locales/ka.json
+  s_19c1e8547e0d4e::t_857d1fee787fed 174-179
+apps/docs/designer/base.md
+  s_19c1e8547e0d4e::t_7ac59cb7bd91cb 17,36-38,40,171,173
+api/_lib/designerLidValidation.ts
+  s_19c1e8547e0d4e::t_80dd7448a2b233 59-64
+src/i18n/locales/it.json
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 3173-3177
+  s_19c1e8547e0d4e::t_857d1fee787fed 3172
+src/i18n/locales/pl.json
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 3299-3303
+  s_19c1e8547e0d4e::t_857d1fee787fed 3298
+src/shared/utils/magnetFit.ts
+  s_19c1e8547e0d4e::t_e087ba357a73bd 52
+  s_19c1e8547e0d4e::t_80dd7448a2b233 1-51,53-74
+src/features/bin-designer/types/lid.ts
+  s_19c1e8547e0d4e::t_80dd7448a2b233 752,754-755
+src/i18n/locales/es.json
+  s_19c1e8547e0d4e::t_857d1fee787fed 3172
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 3173-3177
+src/features/bin-designer/types/base.ts
+  s_19c1e8547e0d4e::t_80dd7448a2b233 499,501-505
+src/core/storage/clearAppData.ts
+  s_19c1e8547e0d4e::t_80dd7448a2b233 43,195
+src/i18n/locales/nl.json
+  s_19c1e8547e0d4e::t_857d1fee787fed 3172
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 3173-3177
+src/i18n/locales/ja.json
+  s_19c1e8547e0d4e::t_857d1fee787fed 3109-3114
+src/features/bin-designer/components/ParameterPanel/ParameterPanel.test.tsx
+  s_19c1e8547e0d4e::t_66317e5e64e54e 439,454,456
+src/i18n/locales/zh-CN.json
+  s_19c1e8547e0d4e::t_857d1fee787fed 3109-3114
+scripts/schema/bounds.test.ts
+  s_19c1e8547e0d4e::t_970532042ff161 44,195
+src/features/bin-designer/utils/untouchedDesign.ts
+  s_19c1e8547e0d4e::t_970532042ff161 4,27-34
+src/shared/components/MagnetFitFields/index.ts
+  s_19c1e8547e0d4e::t_970532042ff161 1
+src/features/bin-designer/constants/gridfinity.ts
+  s_19c1e8547e0d4e::t_857d1fee787fed 214-218
+src/i18n/locales/nb.json
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 3173-3177
+  s_19c1e8547e0d4e::t_857d1fee787fed 3172
+src/features/bin-designer/constants/paramMigrationLid.ts
+  s_19c1e8547e0d4e::t_970532042ff161 3,87
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 88-89
+src/shared/utils/magnetClearanceMemory.ts
+  s_19c1e8547e0d4e::t_970532042ff161 1-6,13-38
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 7-12
+src/i18n/locales/sv.json
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 3173-3177
+  s_19c1e8547e0d4e::t_857d1fee787fed 3172
+src/i18n/locales/uk.json
+  s_19c1e8547e0d4e::t_857d1fee787fed 3298-3303
+docs/schemas/bin-design.md
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 151-152
+src/i18n/locales/pt-BR.json
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 3173-3177
+  s_19c1e8547e0d4e::t_857d1fee787fed 3172
+src/features/bin-designer/constants/index.ts
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 3
+src/shared/utils/magnetClearanceMemory.test.ts
+  s_19c1e8547e0d4e::t_66317e5e64e54e 1-32
+src/features/bin-designer/store/slices/persistenceSlice.test.ts
+  s_19c1e8547e0d4e::t_7ac59cb7bd91cb 2,122-128
+  s_19c1e8547e0d4e::t_55ca022933438c 129-130
+src/features/ask-ai/utils/settingRows.ts
+  s_19c1e8547e0d4e::t_80dd7448a2b233 40
+src/shared/schema/binContentKeys.ts
+  s_19c1e8547e0d4e::t_80dd7448a2b233 148
+src/i18n/locales/de.json
+  s_19c1e8547e0d4e::t_857d1fee787fed 3172
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 3173-3177
+src/features/bin-designer/components/panel/BaseSection/BaseSection.test.tsx
+  s_19c1e8547e0d4e::t_66317e5e64e54e 343,352,363,366-369,375
+src/features/bin-designer/utils/settingsSyncParts.ts
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 19
+  s_19c1e8547e0d4e::t_970532042ff161 286,295-307
+  s_19c1e8547e0d4e::t_857d1fee787fed 333-335
+src/i18n/locales/cs.json
+  s_19c1e8547e0d4e::t_857d1fee787fed 3235-3240
+api/_lib/designerBaseValidation.ts
+  s_19c1e8547e0d4e::t_80dd7448a2b233 58-63
+src/features/bin-designer/components/panel/BaseSection/useBaseSection.test.ts
+  s_19c1e8547e0d4e::t_66317e5e64e54e 26,55,59-60,64,68,70,74,77,79-81,138,142,145-148
+apps/docs/printing/fit-and-tolerances.md
+  s_19c1e8547e0d4e::t_7ac59cb7bd91cb 72
+src/shared/utils/magnetFit.test.ts
+  s_19c1e8547e0d4e::t_80dd7448a2b233 1-73
+public/schema/bin-design.schema.json
+  s_19c1e8547e0d4e::t_970532042ff161 100-105,2261-2266
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 106-107,2267-2268
+src/features/bin-designer/components/panel/BaseSection/BaseSection.tsx
+  s_19c1e8547e0d4e::t_9638b9bb3145bc 27-28
+  s_19c1e8547e0d4e::t_970532042ff161 194-195,200,202-206
+src/features/bin-designer/utils/untouchedDesign.test.ts
+  s_19c1e8547e0d4e::t_66317e5e64e54e 21-28
+src/core/storage/storageKeys.ts
+  s_19c1e8547e0d4e::t_80dd7448a2b233 64-65
+src/i18n/locales/ko.json
+  s_19c1e8547e0d4e::t_857d1fee787fed 3109-3114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7e42bf3d3c6b94bb31f5b501276cf57488bc34e9",
+  "prompts": {},
+  "sessions": {
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
