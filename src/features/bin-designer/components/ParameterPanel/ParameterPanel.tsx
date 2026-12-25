@@ -24,7 +24,10 @@ import {
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { useVariantContext } from '@/features/bin-designer/hooks/useVariantContext';
 import { VariantSection } from '../panel/VariantSection';
-import { VariantLock, VariantLockNote } from '../panel/VariantSection/VariantLock';
+import {
+  VariantLock,
+  VariantLockNote,
+} from '@/features/bin-designer/components/panel/VariantSection/VariantLock';
 import { openParentDesign } from '@/features/bin-designer/utils/openParentDesign';
 import type { DesignOverrides } from '@/features/bin-designer/types';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';

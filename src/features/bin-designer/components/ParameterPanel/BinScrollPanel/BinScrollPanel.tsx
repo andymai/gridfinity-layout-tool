@@ -34,7 +34,7 @@ import {
   AppearanceGroup,
 } from '@/features/bin-designer/components/ParameterPanel/groups';
 import { DesignerPanelFrame, type DesignerPanelFrameKind } from '../DesignerPanelFrame';
-import { PANEL_GROUPS } from '../panelGroups';
+import { PANEL_GROUPS } from '@/features/bin-designer/components/ParameterPanel/panelGroups';
 import { useDesignerHelpJump } from '../useDesignerHelpJump';
 
 const SECTIONS: Readonly<

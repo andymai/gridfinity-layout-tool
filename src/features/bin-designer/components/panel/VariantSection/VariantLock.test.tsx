@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { LockedSection, VariantLock } from './VariantLock';
+import {
+  LockedSection,
+  VariantLock,
+} from '@/features/bin-designer/components/panel/VariantSection/VariantLock';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
