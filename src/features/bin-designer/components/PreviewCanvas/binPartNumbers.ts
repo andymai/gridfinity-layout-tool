@@ -50,8 +50,11 @@ export function binPartNumbers(
         stepMm: 0.2,
         stepped: (by) => nextThickness(mm, by),
         set: (typed) => {
+          const next = nearestThickness(typed);
+          const { params: now, setParam } = getStore();
+          if (next === now.wallThickness) return null;
           trackBinTool('part_number');
-          getStore().setParam('wallThickness', nearestThickness(typed));
+          setParam('wallThickness', next);
           return null;
         },
       },

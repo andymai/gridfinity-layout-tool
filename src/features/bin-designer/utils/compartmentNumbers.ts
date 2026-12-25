@@ -3,15 +3,22 @@ import { err, isErr, ok } from '@/core/result';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
+import { getDrawnCompartmentIds } from '@/features/bin-designer/utils/bentoDraw';
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
-import { compartmentCavityExact } from './compartmentDimensions';
-import type { ResizeAxis } from './compartmentResize';
-import { planCompartmentResize, resizedDividerOverrides } from './compartmentResize';
-import type { CompartmentSizeRefusal } from './compartmentSizePlan';
-import { compartmentSizeBlocker, compartmentSizeTable } from './compartmentSizePlan';
-import { compartmentKey } from './partRegions';
-import type { SizeLock } from './partSize';
-import { partSize } from './partSize';
+import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
+import type { ResizeAxis } from '@/features/bin-designer/utils/compartmentResize';
+import {
+  planCompartmentResize,
+  resizedDividerOverrides,
+} from '@/features/bin-designer/utils/compartmentResize';
+import type { CompartmentSizeRefusal } from '@/features/bin-designer/utils/compartmentSizePlan';
+import {
+  compartmentSizeBlocker,
+  compartmentSizeTable,
+} from '@/features/bin-designer/utils/compartmentSizePlan';
+import { compartmentKey } from '@/features/bin-designer/utils/partRegions';
+import type { SizeLock } from '@/features/bin-designer/utils/partSize';
+import { partSize } from '@/features/bin-designer/utils/partSize';
 
 const { MIN_COMPARTMENT_SIZE } = DESIGNER_CONSTRAINTS;
 const AXES: readonly ResizeAxis[] = ['width', 'depth'];
@@ -29,12 +36,19 @@ interface PlaceInTable {
   readonly rest: number;
 }
 
+/** A Bento board with room to draw in. A table of sizes would make compartments of that room. */
+function hasFreeSpace(config: CompartmentConfig): boolean {
+  const { cells, drawnUnitCells, backgroundIds, mergeBackground } = config;
+  const isBento = mergeBackground === true || !!drawnUnitCells?.length || !!backgroundIds?.length;
+  return isBento && getDrawnCompartmentIds(config).size < new Set(cells).size;
+}
+
 /** Where it is in a full grid, whose sizes go for a whole column or row. */
 function placeInTable(
   params: BinParams,
   id: number
 ): Readonly<Record<ResizeAxis, PlaceInTable>> | null {
-  const table = compartmentSizeTable(params);
+  const table = hasFreeSpace(params.compartments) ? null : compartmentSizeTable(params);
   const at = table?.ids.indexOf(id) ?? -1;
   if (!table || at === -1) return null;
   const place = (list: readonly number[], index: number): PlaceInTable => ({

@@ -1,9 +1,9 @@
 import type { TFunction } from '@/i18n';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
-import { formatCompactMm } from './compartmentDimensions';
-import type { ResizeAxis } from './compartmentResize';
-import type { CompartmentSizeRefusal } from './compartmentSizePlan';
-import type { SizeLock } from './partSize';
+import { formatCompactMm } from '@/features/bin-designer/utils/compartmentDimensions';
+import type { ResizeAxis } from '@/features/bin-designer/utils/compartmentResize';
+import type { CompartmentSizeRefusal } from '@/features/bin-designer/utils/compartmentSizePlan';
+import type { SizeLock } from '@/features/bin-designer/utils/partSize';
 
 const { MIN_COMPARTMENT_SIZE } = DESIGNER_CONSTRAINTS;
 

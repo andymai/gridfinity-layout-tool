@@ -9,10 +9,20 @@ import type { PartNumber } from '@/shared/components/preview/parts/PartNumbers';
 import { PartNumbers } from '@/shared/components/preview/parts/PartNumbers';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
-import type { PlatePart } from '../../utils/plateParts';
-import { PADDING } from '../../utils/plateParts';
-import { PADDING_BUTTON_STEP, PADDING_MAX, PADDING_MIN } from '../PaddingStepper/constants';
-import { isSynced, removePadding, setPadding, showPlateSettings } from './plateActions';
+import type { PlatePart } from '@/features/baseplate/utils/plateParts';
+import { PADDING } from '@/features/baseplate/utils/plateParts';
+import {
+  PADDING_BUTTON_STEP,
+  PADDING_MAX,
+  PADDING_MIN,
+  roundMm,
+} from '@/features/baseplate/components/PaddingStepper/constants';
+import {
+  isSynced,
+  removePadding,
+  setPadding,
+  showPlateSettings,
+} from '@/features/baseplate/components/BaseplatePreview/plateActions';
 import { platePartName } from './platePartName';
 
 interface PlatePartBarProps {
@@ -51,9 +61,10 @@ export function PlatePartBar({ handle, part, away, viewCube }: PlatePartBarProps
             maxMm: PADDING_MAX,
             stepMm: PADDING_BUTTON_STEP,
             set: (typed) => {
+              const next = roundMm(typed);
               // Without any, the part is gone.
-              if (typed <= 0) remove();
-              else setPadding(part, typed);
+              if (next <= 0) remove();
+              else if (next !== plate[PADDING[part.side]]) setPadding(part, next);
               return null;
             },
           },

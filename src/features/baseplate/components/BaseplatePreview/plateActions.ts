@@ -12,7 +12,6 @@ import type { PlatePart } from '../../utils/plateParts';
 import { PADDING } from '../../utils/plateParts';
 import { finishBaseplateParamsDrag, updateBaseplateParams } from '../BaseplatePanel/panelState';
 import { PLATE_CONTROL, paddingControl, sizeControl } from '../BaseplatePanel/plateControls';
-import { roundMm } from '../PaddingStepper/constants';
 
 export const isSynced = ({ layout }: { readonly layout: Layout }): boolean =>
   layout.baseplateParams?.syncWithLayout !== false;
@@ -37,9 +36,9 @@ export function showPlateSettings(part: PlatePart, options: JumpOptions): void {
 
 type PaddingPart = Extract<PlatePart, { kind: 'padding' }>;
 
-export function setPadding({ side }: PaddingPart, typed: number): void {
+export function setPadding({ side }: PaddingPart, next: number): void {
   trackViewToolUsed('baseplate', 'part_number');
-  updateBaseplateParams({ [PADDING[side]]: mm(roundMm(typed)), paddingAnchor: 'custom' });
+  updateBaseplateParams({ [PADDING[side]]: mm(next), paddingAnchor: 'custom' });
 }
 
 export function removePadding({ side }: PaddingPart, message: string, undoLabel: string): void {

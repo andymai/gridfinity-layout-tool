@@ -29,7 +29,7 @@ import { PartBar, PartBarButton } from '@/shared/components/preview/parts/PartBa
 import { PartNumbers } from '@/shared/components/preview/parts/PartNumbers';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useResponsive } from '@/shared/hooks/useResponsive';
-import { binPartNumbers } from './binPartNumbers';
+import { binPartNumbers } from '@/features/bin-designer/components/PreviewCanvas/binPartNumbers';
 
 const panelView = (listsCutouts: boolean): PanelView => ({
   wallCutoutsLinked: useSettingsStore.getState().settings.wallCutoutsLinked,
