@@ -1,0 +1,30 @@
+src/features/generation/worker/generators/cutoutBuilder.test.ts
+  s_19c1e8547e0d4e::t_6406f095afd0db 11,222-255
+  s_19c1e8547e0d4e::t_ad765ff3fd37b4 256
+src/shared/generation/meshPersistence.ts
+  s_19c1e8547e0d4e::t_6406f095afd0db 103-104,213
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_19c1e8547e0d4e::t_1a806a0c41f79f 212-216,367-368,402-404,474,502,513-522
+  s_19c1e8547e0d4e::t_c6abbb030b5066 19,37,469-473,475-487
+  s_19c1e8547e0d4e::t_fec478e6d380f9 500-501,729
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.nestedChamfers.test.ts.snap
+  s_19c1e8547e0d4e::t_ef210cb1e87c0e 5,7
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.solidCutouts.test.ts.snap
+  s_19c1e8547e0d4e::t_61e23e00edf961 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "468822f6db59d8b7117ad95ac2c91f0bcd335451",
+  "prompts": {},
+  "sessions": {
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
