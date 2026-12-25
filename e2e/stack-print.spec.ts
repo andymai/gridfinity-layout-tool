@@ -158,6 +158,9 @@ test('Take apart separates the plates of a stack, only while stacking', async ({
   await expect(takeApart).toHaveCount(0);
 
   await stackSwitch(page).click();
+  await expect(page.getByText(/nothing to stack/i)).toBeVisible();
+  await expect(takeApart).toHaveCount(0);
+  await page.getByRole('button', { name: 'Increase Complete sets' }).click();
   await takeApart.click();
   await expect(page.getByRole('slider', { name: /Separate the print stack/i })).toBeVisible();
 });
