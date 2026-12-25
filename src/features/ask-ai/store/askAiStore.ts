@@ -54,8 +54,6 @@ interface AskAiState {
   readonly outgoing: OutgoingQuestion | null;
   /** The newest question from beside the work that did not go yet, also after it moved to the draft. */
   readonly held: OutgoingQuestion | null;
-  /** The part that the newest question was asked at. */
-  readonly askedAt: AskedPart | null;
   /** Counts the writes to the draft, so a late write can tell that the reader typed since. */
   readonly draftWrites: number;
   /** Counts the requests to focus the question field, such as the shortcut's. */
@@ -71,8 +69,8 @@ interface AskAiState {
   readonly send: (question: OutgoingQuestion, way: AskAiWay) => void;
   /** Puts a question that cannot go now in front of the draft. */
   readonly hold: (question: OutgoingQuestion) => void;
-  /** As a question goes, it keeps its part if it still begins with the part's name. */
-  readonly keepPart: (question: string) => void;
+  /** The part of a question that goes now: that of the held one, if it still begins with its name. */
+  readonly partOf: (question: string) => AskedPart | undefined;
 }
 
 const nameOf = ({ text }: OutgoingQuestion): string => text.slice(0, text.indexOf(':') + 1);
@@ -89,7 +87,6 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   draft: read(DRAFT_KEY),
   outgoing: null,
   held: null,
-  askedAt: null,
   draftWrites: 0,
   setOpen: (open) => {
     const { available, outgoing, hold } = get();
@@ -126,10 +123,9 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
     set({ held: question });
     setDraft(draft.trim() === '' ? question.text : `${question.text}\n${draft}`);
   },
-  keepPart: (question) => {
+  partOf: (question) => {
     const { held } = get();
-    const isHeld = held !== null && question.startsWith(nameOf(held));
-    set({ askedAt: isHeld ? held.part : null });
+    return held?.part && question.startsWith(nameOf(held)) ? held.part : undefined;
   },
 }));
 
@@ -181,7 +177,6 @@ export function resetAskAiAvailability(): void {
     focusTick: 0,
     outgoing: null,
     held: null,
-    askedAt: null,
     scan: null,
   });
 }

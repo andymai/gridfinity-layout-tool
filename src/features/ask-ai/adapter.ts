@@ -70,7 +70,7 @@ export interface AskAiAdapter {
    * The design that the bin designer shows, for read_my_design; null in the other tools.
    * `askedAt` counts in place of the part that is selected now.
    */
-  openDesign(askedAt?: AskedPart | null): OpenDesign | null;
+  openDesign(askedAt?: AskedPart): OpenDesign | null;
   /** What the tool shows that its read names, with no content, for the hint with each question. */
   onScreen?(): OnScreen | undefined;
   /** What the baseplate tool shows, for read_my_baseplate; absent in the other tools. */

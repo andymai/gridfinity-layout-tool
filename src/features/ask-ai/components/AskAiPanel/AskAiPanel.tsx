@@ -217,12 +217,11 @@ export function AskAiPanel({
     }
     setHeld(null);
     setDraft('');
-    useAskAiStore.getState().keepPart(question);
-    const { draftWrites: cleared, held: sent } = useAskAiStore.getState();
+    const { draftWrites: cleared, held: sent, partOf } = useAskAiStore.getState();
     const taken = useAskAiPhoto.getState().take();
     if (taken === null) useAskAiPhoto.setState({ problem: null });
     void chatSession()
-      .ask(question, placeNow(), command, taken?.photo)
+      .ask(question, placeNow(), command, taken?.photo, partOf(question))
       .then((took) => {
         if (took) {
           // What the reader types later is about the part that is selected then.

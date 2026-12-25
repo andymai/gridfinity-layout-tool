@@ -55,6 +55,7 @@ import type { HeldPictures } from './pictures';
 import { readEvents } from './stream';
 import { traceFields } from './askFacts';
 import type {
+  AskedPart,
   AskPhoto,
   CompactEnd,
   Exchange,
@@ -330,6 +331,7 @@ export function createSession(host: SessionHost): Session {
     page: string,
     command?: AskCommand,
     photo?: AskPhoto,
+    askedAt?: AskedPart,
     retried = false
   ): Promise<boolean> {
     const text = question.trim();
@@ -343,6 +345,7 @@ export function createSession(host: SessionHost): Session {
     if (busy() || started !== generation) return false;
     const passed = pass();
     const current = push(text, page, command, photo);
+    if (askedAt) current.askedAt = askedAt;
     if (retried) current.retried = true;
     else if (host.countQuestion) current.askedToday = host.countQuestion();
     const { analytics, locale } = host.settings();
@@ -512,7 +515,7 @@ export function createSession(host: SessionHost): Session {
     if (command === null || state.exchanges.at(-1) !== last || busy()) return;
     if (last.stored) keep(withoutLastTurn(chat()));
     state.exchanges.pop();
-    await ask(last.question, page, command, last.photo, true);
+    await ask(last.question, page, command, last.photo, last.askedAt, true);
   }
 
   function open(next: Conversation): void {

@@ -6,7 +6,6 @@ import { useSettingsStore } from '@/core/store/settings';
 import type { AskAiAdapter } from '../adapter';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts';
-import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 import { useLayoutSwitcher } from '@/shared/hooks/useLayoutSwitcher';
 import { chatSnapshot, photoGone, setChatBridge, subscribeChat } from '../utils/askAiChat';
@@ -93,7 +92,7 @@ export function useChatBridge(
           calls,
           t,
           // A read in the same request is of the tool that the reader asked from.
-          () => adapter?.openDesign(useAskAiStore.getState().askedAt) ?? null,
+          () => adapter?.openDesign(chatSnapshot().exchanges.at(-1)?.askedAt) ?? null,
           tool?.prepareChange === undefined
             ? undefined
             : (call) => tool.prepareChange?.(call) ?? Promise.resolve(null),
