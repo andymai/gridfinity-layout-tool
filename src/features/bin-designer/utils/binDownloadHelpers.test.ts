@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
+  buildBinDownloadPayload,
   buildSinglePiece3MF,
   buildMultiObject3MF,
   buildReportIssueUrl,
@@ -194,6 +195,97 @@ describe('binDownloadHelpers — multi-color export gate', () => {
       expect(plateSlots.length).toBeGreaterThan(0);
       expect(plateSlots.every((s) => s !== 0)).toBe(true);
     });
+  });
+});
+
+describe('buildBinDownloadPayload — parts', () => {
+  const lidParams: BinParams = {
+    ...paramsWithMultiColor(true),
+    lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, separateStackPlate: true },
+    base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
+    featureColors: { ...paramsWithMultiColor(true).featureColors, lid: '#ff0000' },
+  };
+  const context = { modelName: 'box', threeMFPrintSettings: PRINT_SETTINGS };
+  const piece = (label: string) => ({ label, data: new ArrayBuffer(0) });
+
+  beforeEach(() => {
+    export3MFSpy.mockClear();
+    export3MFMultiObjectSpy.mockClear();
+  });
+
+  it('packs only the lid pieces, lid-colored, into a 3MF named for the lid', () => {
+    const { downloadName } = buildBinDownloadPayload(
+      '3mf',
+      { format: 'stl', pieces: [piece('lid'), piece('lid-baseplate')] },
+      lidParams,
+      'box.3mf',
+      context,
+      'lid'
+    );
+
+    expect(downloadName).toBe('box_lid.3mf');
+    const objects = export3MFMultiObjectSpy.mock.calls[0][0] as Array<{
+      name: string;
+      colorConfig?: { triangleMaterialIndices: readonly number[] };
+    }>;
+    expect(objects.map((o) => o.name)).toEqual([
+      expect.stringMatching(/^Lid/),
+      expect.stringMatching(/^Lid Baseplate/),
+    ]);
+    for (const object of objects) {
+      const slots = object.colorConfig?.triangleMaterialIndices ?? [];
+      expect(slots.length).toBeGreaterThan(0);
+      expect(slots.every((s) => s !== 0)).toBe(true);
+    }
+  });
+
+  it('writes a lone lid STL under the lid name', () => {
+    const { blob, downloadName } = buildBinDownloadPayload(
+      'stl',
+      { format: 'stl', pieces: [piece('lid')] },
+      lidParams,
+      'box.stl',
+      null,
+      'lid'
+    );
+
+    expect(downloadName).toBe('box_lid.stl');
+    expect(blob.type).toBe('application/sla');
+  });
+
+  it('leaves the lid out of a bin-only export', () => {
+    const stl = buildBinDownloadPayload(
+      'stl',
+      { format: 'stl', pieces: [piece('bin'), piece('lid'), piece('lid-baseplate')] },
+      lidParams,
+      'box.stl',
+      null,
+      'bin'
+    );
+    expect(stl.downloadName).toBe('box.stl');
+    expect(stl.blob.type).toBe('application/sla');
+
+    const step = buildBinDownloadPayload(
+      'step',
+      { format: 'step', pieces: [piece('bin'), piece('lid')] },
+      lidParams,
+      'box.step',
+      null,
+      'bin'
+    );
+    expect(step.downloadName).toBe('box.step');
+    expect(step.blob.type).toBe('application/step');
+
+    buildBinDownloadPayload(
+      '3mf',
+      { format: 'stl', pieces: [piece('bin'), piece('lid')] },
+      lidParams,
+      'box.3mf',
+      context,
+      'bin'
+    );
+    expect(export3MFSpy).toHaveBeenCalledTimes(1);
+    expect(export3MFMultiObjectSpy).not.toHaveBeenCalled();
   });
 });
 

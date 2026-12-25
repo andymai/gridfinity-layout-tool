@@ -184,6 +184,7 @@ export async function exportCombined(
     bedFit?: { printBed: { widthMm: number; depthMm: number }; nozzleSizeMm: number };
     onProgress?: (progress: number) => void;
     untracked?: boolean;
+    only?: CombinedCompanion;
   }
 ): Promise<CombinedExportResult> {
   const isLatest = ctx.claimExportSlot('combined');
@@ -212,13 +213,13 @@ export async function exportCombined(
   const exportWithRecovery = async (): Promise<CombinedExportResult> => {
     let attempt: CombinedAttempt;
     try {
-      attempt = await request(undefined, options?.onProgress);
+      attempt = await request(options?.only, options?.onProgress);
     } catch (error) {
       if (!canRunAgain(error) || !isLatest()) throw error;
       // The crash reply already replaced the worker, and a second reset would
       // orphan the start of that new worker.
       ctx.holdPreview();
-      attempt = await request(undefined, options?.onProgress);
+      attempt = await request(options?.only, options?.onProgress);
     }
 
     const { unfinished, ...first } = attempt;

@@ -2415,6 +2415,10 @@ const en: Record<string, string> = {
   'binDesigner.downloadJSON': 'Download JSON',
   'binDesigner.downloadDesignJson': 'Download design JSON',
   'binDesigner.export.labelList': 'Export the label list',
+  'binDesigner.export.parts.aria': 'Parts to export',
+  'binDesigner.export.parts.all': 'Bin and lid',
+  'binDesigner.export.parts.bin': 'Bin only',
+  'binDesigner.export.parts.lid': 'Lid only',
   'binDesigner.export.labelListBins_one': 'You get {count} bin in one ZIP file.',
   'binDesigner.export.labelListBins_other': 'You get {count} bins in one ZIP file.',
   'binDesigner.export.labelListPlates_one':

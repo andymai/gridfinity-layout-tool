@@ -12,6 +12,7 @@ import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '../constants/defaults';
 import type { BinParams, ExportFileFormat } from '../types';
 import type { LayoutPrintBed } from '../hooks/useLayoutPrintBed';
 import { binCompanions } from './binParts';
+import type { BinExportParts } from '@/features/bin-designer/utils/binExportParts';
 import { runSplitBinExport } from './splitBinExport';
 import { currentThreeMFPrintSettings } from '@/features/bin-designer/utils/currentThreeMFPrintSettings';
 import { exportWithResilience } from '@/features/bin-designer/utils/exportWithResilience';
@@ -43,7 +44,7 @@ export function wholeBinExport(
   params: BinParams,
   format: ExportFileFormat,
   bed: LayoutPrintBed,
-  { untracked }: ExportJobOptions = {}
+  { untracked, parts = 'all' }: ExportJobOptions & { readonly parts?: BinExportParts } = {}
 ): (onProgress?: (progress: number) => void) => Promise<CombinedExportResult> {
   const nozzle = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
   // Scales a socket bin's pocket to the live nozzle, for this export only.
@@ -54,6 +55,8 @@ export function wholeBinExport(
       bedFit,
       onProgress,
       untracked,
+      ...(parts === 'lid' ? { only: 'lid' as const } : {}),
+      ...(parts === 'bin' && format === 'step' ? { separatePieces: true } : {}),
     });
 }
 

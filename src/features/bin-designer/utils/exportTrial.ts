@@ -7,11 +7,14 @@ import type { LayoutPrintBed } from '../hooks/useLayoutPrintBed';
 import { offersSplit, splitBinExport, wholeBinExport } from './binExportJobs';
 import type { TryBuild } from './findBuildCause';
 import { validateParamsCompartments } from './validation';
+import type { BinExportParts } from '@/features/bin-designer/utils/binExportParts';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 
 export interface FailedExport {
   readonly params: BinParams;
   readonly split: boolean;
   readonly format: ExportFileFormat;
+  readonly parts: BinExportParts;
 }
 
 // An engine that broke or ran out says nothing about one feature, and each
@@ -34,7 +37,11 @@ export function causeSearchFits(error: unknown): boolean {
 export function exportTrial(failed: FailedExport, bed: LayoutPrintBed): TryBuild {
   return async (params, signal) => {
     const stopped = (): boolean => signal.aborted;
-    if (stopped() || isErr(validateParamsCompartments(params))) {
+    if (
+      stopped() ||
+      isErr(validateParamsCompartments(params)) ||
+      (failed.parts === 'lid' && !shouldGenerateLid(params))
+    ) {
       return { built: false, failure: null };
     }
     const split = failed.split && offersSplit(params, bed);
@@ -49,7 +56,10 @@ export function exportTrial(failed: FailedExport, bed: LayoutPrintBed): TryBuild
         stage = 'export';
         await job.companions?.();
       } else {
-        await wholeBinExport(params, failed.format, bed, { untracked: true })();
+        await wholeBinExport(params, failed.format, bed, {
+          untracked: true,
+          parts: failed.parts,
+        })();
       }
       return { built: true };
     } catch (error) {
