@@ -10,10 +10,7 @@ interface HintCardProps {
   readonly onClose: () => void;
 }
 
-/**
- * A one-time hint over the tools of a 3D preview. Under two rows of buttons, a short screen has no
- * room for it.
- */
+/** Under two rows of buttons, a short screen has no room for it. */
 export function HintCard({ children, label, closeLabel, onClose }: HintCardProps) {
   return (
     <div

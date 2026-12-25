@@ -156,6 +156,7 @@ import type { NameTagHandle } from '@/shared/components/preview/parts/NameTag';
 import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
 import type { PickHintHandle } from '@/shared/components/preview/parts/PickHint';
 import { PartHint } from '@/shared/components/preview/parts/PartHint';
+import { useEndPartHintOnSelect } from '@/shared/components/preview/parts/partHintState';
 import { PickHint } from '@/shared/components/preview/parts/PickHint';
 import type { FeatureListHandle } from '@/shared/components/preview/bars/ViewBar';
 import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
@@ -678,6 +679,7 @@ function BinPreviewCanvas({
   const pickingParts = modelEditing && clicksFree && !hideChrome;
   useLetGoOfPart({ pickingParts, isPreview, parts, hiddenParts });
   const partSelected = useDisplayedDesigner((s) => s.ui.selectedPartKey !== null);
+  useEndPartHintOnSelect(pickingParts && partSelected);
   const bottomTaken = (isMobile && cutPanelShown) || (isNarrow && partSelected);
 
   return (

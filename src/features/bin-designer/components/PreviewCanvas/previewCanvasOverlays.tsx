@@ -22,7 +22,6 @@ export function TouchHint({
   next = null,
 }: {
   readonly docked?: boolean;
-  /** Takes the place of this hint once it is over. */
   readonly next?: ReactNode;
   /** They found the controls. The way back shows from here on, and the hint would cover it. */
   readonly viewChanged?: boolean;
