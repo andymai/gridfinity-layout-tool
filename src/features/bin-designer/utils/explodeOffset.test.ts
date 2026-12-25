@@ -22,7 +22,7 @@ describe('explodeOffsetMm', () => {
 });
 
 describe('pieceShifts', () => {
-  const GRID = [0, 1].flatMap((row) => [0, 1, 2].map((col) => ({ col, row })));
+  const GRID = [1, 2].flatMap((row) => [1, 2, 3].map((col) => ({ col, row })));
 
   it('leaves the pieces in place while they are together', () => {
     expect(pieceShifts(GRID, false)).toEqual(GRID.map(() => [0, 0]));
@@ -33,5 +33,18 @@ describe('pieceShifts', () => {
     expect(shifts[0]).toEqual([-EXPLODE_GAP_MM, -EXPLODE_GAP_MM / 2]);
     expect(shifts[4]).toEqual([0, EXPLODE_GAP_MM / 2]);
     expect(pieceShifts([], true)).toEqual([]);
+  });
+
+  it('moves each piece as far as the lid part above it', () => {
+    const lid = [0, 1].map((col) => [explodeOffsetMm(col, 2), explodeOffsetMm(0, 1)]);
+    expect(
+      pieceShifts(
+        [
+          { col: 1, row: 1 },
+          { col: 2, row: 1 },
+        ],
+        true
+      )
+    ).toEqual(lid);
   });
 });

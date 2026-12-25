@@ -89,8 +89,8 @@ describe('SplitBinMeshes', () => {
 
   it('renders a group for each entry in splitPieceMeshes', () => {
     const pieces: SplitPieceMeshEntry[] = [
-      makePieceEntry({ label: 'piece-A', col: 0, row: 0 }),
-      makePieceEntry({ label: 'piece-B', col: 1, row: 0 }),
+      makePieceEntry({ label: 'piece-A', col: 1, row: 1 }),
+      makePieceEntry({ label: 'piece-B', col: 2, row: 1 }),
     ];
 
     useDesignerStore.setState({
@@ -109,7 +109,7 @@ describe('SplitBinMeshes', () => {
   });
 
   it('does not render Text labels in assembled mode', () => {
-    const pieces: SplitPieceMeshEntry[] = [makePieceEntry({ label: 'piece-1x1', col: 0, row: 0 })];
+    const pieces: SplitPieceMeshEntry[] = [makePieceEntry({ label: 'piece-1x1', col: 1, row: 1 })];
 
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, width: 8, depth: 3 },
@@ -126,8 +126,8 @@ describe('SplitBinMeshes', () => {
 
   it('renders Text labels in exploded mode', () => {
     const pieces: SplitPieceMeshEntry[] = [
-      makePieceEntry({ label: 'piece-1x1', col: 0, row: 0 }),
-      makePieceEntry({ label: 'piece-2x1', col: 1, row: 0 }),
+      makePieceEntry({ label: 'piece-1x1', col: 1, row: 1 }),
+      makePieceEntry({ label: 'piece-2x1', col: 2, row: 1 }),
     ];
 
     useDesignerStore.setState({
@@ -147,8 +147,8 @@ describe('SplitBinMeshes', () => {
 
   it('renders label text matching each piece label in exploded mode', () => {
     const pieces: SplitPieceMeshEntry[] = [
-      makePieceEntry({ label: 'top-left', col: 0, row: 0 }),
-      makePieceEntry({ label: 'top-right', col: 1, row: 0 }),
+      makePieceEntry({ label: 'top-left', col: 1, row: 1 }),
+      makePieceEntry({ label: 'top-right', col: 2, row: 1 }),
     ];
 
     useDesignerStore.setState({
@@ -174,8 +174,8 @@ describe('SplitBinMeshes', () => {
       edgeVertices: new Float32Array(0),
     });
     const pieces: SplitPieceMeshEntry[] = [
-      makePieceEntry({ label: 'A', col: 0, row: 0, widthUnits: 3, mesh: span(127.9, 79.5) }),
-      makePieceEntry({ label: 'B', col: 1, row: 0, widthUnits: 2.5, mesh: span(104.6, 79.5) }),
+      makePieceEntry({ label: 'A', col: 1, row: 1, widthUnits: 3, mesh: span(127.9, 79.5) }),
+      makePieceEntry({ label: 'B', col: 2, row: 1, widthUnits: 2.5, mesh: span(104.6, 79.5) }),
     ];
 
     useDesignerStore.setState({
@@ -211,9 +211,9 @@ describe('SplitBinMeshes', () => {
     // by col * EXPLODE_GAP_MM. We verify the component renders without error with
     // distinct col/row values.
     const pieces: SplitPieceMeshEntry[] = [
-      makePieceEntry({ label: 'p-0-0', col: 0, row: 0, offsetX: 0, offsetY: 0 }),
-      makePieceEntry({ label: 'p-1-0', col: 1, row: 0, offsetX: 4, offsetY: 0 }),
-      makePieceEntry({ label: 'p-0-1', col: 0, row: 1, offsetX: 0, offsetY: 3 }),
+      makePieceEntry({ label: 'p-0-0', col: 1, row: 1, offsetX: 0, offsetY: 0 }),
+      makePieceEntry({ label: 'p-1-0', col: 2, row: 1, offsetX: 4, offsetY: 0 }),
+      makePieceEntry({ label: 'p-0-1', col: 1, row: 2, offsetX: 0, offsetY: 3 }),
     ];
 
     useDesignerStore.setState({
@@ -245,7 +245,7 @@ describe('SplitBinMeshes', () => {
   });
 
   it('accepts wireframe prop without throwing', () => {
-    const pieces: SplitPieceMeshEntry[] = [makePieceEntry({ label: 'wire-piece', col: 0, row: 0 })];
+    const pieces: SplitPieceMeshEntry[] = [makePieceEntry({ label: 'wire-piece', col: 1, row: 1 })];
 
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, width: 8, depth: 3 },
@@ -263,7 +263,7 @@ describe('SplitBinMeshes', () => {
   it('reads params from the designer store (gridUnitMm)', () => {
     // Verify that changing gridUnitMm in the store is reflected without error
     const pieces: SplitPieceMeshEntry[] = [
-      makePieceEntry({ label: 'metric-piece', col: 0, row: 0 }),
+      makePieceEntry({ label: 'metric-piece', col: 1, row: 1 }),
     ];
 
     useDesignerStore.setState({
@@ -285,8 +285,8 @@ describe('SplitBinMeshes', () => {
     // Y-pitch positioning math itself is covered by SplitBinMeshes source review
     // and the generator scenario tests, not asserted here.
     const pieces: SplitPieceMeshEntry[] = [
-      makePieceEntry({ label: 'p-0-0', col: 0, row: 0, offsetX: 0, offsetY: 0 }),
-      makePieceEntry({ label: 'p-0-1', col: 0, row: 1, offsetX: 0, offsetY: 3 }),
+      makePieceEntry({ label: 'p-0-0', col: 1, row: 1, offsetX: 0, offsetY: 0 }),
+      makePieceEntry({ label: 'p-0-1', col: 1, row: 2, offsetX: 0, offsetY: 3 }),
     ];
 
     useDesignerStore.setState({
