@@ -199,3 +199,21 @@ describe('beside a menu of the bar at the top, which stands at the end of the pa
     expect(at()).toBe(place);
   });
 });
+
+it('listens for the pointer no more once it is gone', () => {
+  const numbers = <button type="button">Size</button>;
+  const { unmount } = render(<PartBar {...{ handle, numbers }} label="Left padding" />);
+  const button = screen.getByText('Size');
+  const isHeard = (): boolean => {
+    const target = vi.fn(() => button);
+    window.dispatchEvent(
+      Object.defineProperty(new Event('pointermove'), 'target', { get: target })
+    );
+    return target.mock.calls.length > 0;
+  };
+  expect(isHeard()).toBe(false);
+  fireEvent.pointerDown(button);
+  expect(isHeard()).toBe(true);
+  unmount();
+  expect(isHeard()).toBe(false);
+});
