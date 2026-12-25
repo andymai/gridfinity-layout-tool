@@ -1,9 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, onTestFinished } from 'vitest';
 import { resolveExpandToFit } from './expandToFit';
 import type { ExpandPlacement } from './expandToFit';
 import { createTestLayout, createTestBin } from '@/test/testUtils';
 import { STAGING_ID } from '@/core/constants';
-import { binId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
+import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
+import { binId, designId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import type { Bin, BinId, Layout, StoredBaseplateParams } from '@/core/types';
 
 const LAYER = layerId('layer-1');
@@ -498,5 +499,68 @@ describe('resolveExpandToFit: a custom shape', () => {
       x: 2.5,
       overhang: { left: 0, right: 21 },
     });
+  });
+});
+
+describe('resolveExpandToFit: the walls of the neighbors', () => {
+  const grown = { enabled: true, left: 0, right: 0, front: 0, back: 0, feet: false };
+  const expand = (bins: Bin[], l: Layout, plate?: StoredBaseplateParams): ExpandPlacement => {
+    const result = resolveExpandToFit(bins, [bins[0].id], l, plate);
+    if (!result.ok) throw new Error(result.reason);
+    return result.placements[0];
+  };
+
+  it('stops at the walls of a neighbor that is already expanded', () => {
+    const bins = [bin(0, 0, 1, 1), bin(2, 0, 1, 1, { overhang: { ...grown, left: 21 } })];
+    const placed = expand(bins, layout(3, 1, { bins }));
+    expect(bodyX(placed, 1)).toEqual({ start: 0, end: 63 });
+  });
+
+  it('has no slack once an expanded neighbor fills the gap', () => {
+    const bins = [bin(0, 0, 1, 1), bin(1.5, 0, 1, 1, { overhang: { ...grown, left: 21 } })];
+    const result = resolveExpandToFit(bins, [bins[0].id], layout(2.5, 1, { bins }), undefined);
+    expect(result).toEqual({ ok: false, reason: 'no-slack' });
+  });
+
+  it('gives two bins that expand one after the other no shared space', () => {
+    const start = [bin(0, 0, 2, 1), bin(3, 0, 2, 1)];
+    const l = layout(5, 1, { bins: start });
+    const first = expand(start, l);
+    const after = [{ ...start[0], x: gridUnits(first.x), overhang: first.overhang }, start[1]];
+    const second = resolveExpandToFit(after, [start[1].id], { ...l, bins: after }, undefined);
+    expect(second).toEqual({ ok: false, reason: 'no-slack' });
+  });
+
+  it('keeps its corner off a bin that stands diagonally', () => {
+    const bins = [bin(0, 0, 1, 1), bin(1, 1, 0.5, 0.5)];
+    const placed = expand(bins, layout(1.5, 1.5, { bins }));
+    expect(bodyX(placed, 1)).toEqual({ start: 0, end: 63 });
+    expect(placed.y).toBe(0);
+    expect(placed.overhang).toMatchObject({ front: 0, back: 0 });
+  });
+
+  it('stops at the walls that the design of a neighbor gives it, as the neighbor stands', () => {
+    // The design leans out 21 mm to its right, and half a turn puts that side on the left.
+    registerLinkedSlantResolver(() => ({
+      width: 1,
+      depth: 1,
+      overhangMm: { left: 0, right: 21, front: 0, back: 0 },
+    }));
+    onTestFinished(() => registerLinkedSlantResolver(null));
+    const linkedDesignId = designId('d_wide');
+    const bins = [bin(0, 0, 1, 1), bin(2, 0, 1, 1, { linkedDesignId, halfTurned: true })];
+    expect(bodyX(expand(bins, layout(3, 1, { bins })), 1)).toEqual({ start: 0, end: 63 });
+  });
+
+  it('keeps the walls of a custom shape off an expanded bin in its empty cells', () => {
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const nested = bin(1.5, 1, 0.5, 1, { overhang: { ...grown, left: 10 } });
+    const bins = [bin(0, 0, 2, 2, { cellMask }), nested];
+    // At x 0.5 the back arm would end at 63 mm, and the walls of the nested bin start at 53 mm.
+    expect(expand(bins, layout(2.5, 2, { bins })).x).toBe(0);
   });
 });

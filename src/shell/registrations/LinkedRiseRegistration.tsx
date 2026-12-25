@@ -77,7 +77,13 @@ registerLinkedSlantResolver((designId) => {
   const ref = refs().get(designId);
   if (!ref) return undefined;
   // Only a parametric bin is rebuilt with a slant; anything else exports as stored.
-  if (ref.kind !== undefined && ref.kind !== 'bin') return { blocked: true, kind: ref.kind };
+  if (ref.kind !== undefined && ref.kind !== 'bin') {
+    return {
+      blocked: true,
+      kind: ref.kind,
+      ...(ref.overhangMm ? { overhangMm: ref.overhangMm } : {}),
+    };
+  }
   return {
     ...ref.slant,
     width: ref.width,
@@ -87,6 +93,7 @@ registerLinkedSlantResolver((designId) => {
     fractionalEdgeX: ref.fractionalEdgeX,
     fractionalEdgeY: ref.fractionalEdgeY,
     cellMask: ref.cellMask,
+    ...(ref.overhangMm ? { overhangMm: ref.overhangMm } : {}),
   };
 });
 

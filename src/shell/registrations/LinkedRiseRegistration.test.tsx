@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterAll } from 'vitest';
 import { registerLinkedExcessResolver } from '@/shared/utils/collision';
 import { placedSlant, registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
+import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
 import { getRestingStack } from '@/shared/utils/restingStack';
 import { LIP_PROTRUSION_MM } from '@/shared/utils/heightUnits';
 import { act, renderHook } from '@testing-library/react';
@@ -109,6 +110,22 @@ describe('LinkedRiseRegistration', () => {
     expect(placedSlant(bin('leaning'), layout)?.support).toMatchObject({ y: 1, depth: 1 });
     expect(placedSlant({ ...bin('mesh'), slant }, layout)).toBeNull();
     expect(placedSlant({ ...bin('unknown'), slant }, layout)).not.toBeNull();
+  });
+
+  it('gives the layout the overhang of a design, whatever its kind', async () => {
+    await import('@/shell/registrations/LinkedRiseRegistration');
+    const overhangMm = { left: 0, right: 21, front: 0, back: 0 };
+    registry.length = 0;
+    registry.push(
+      { ...designRef('wide'), overhangMm },
+      { ...designRef('holder'), kind: 'assembly', overhangMm },
+      designRef('plain')
+    );
+    subscribers.forEach((cb) => cb());
+
+    expect(linkedDesignFacts(designId('wide'))?.overhangMm).toEqual(overhangMm);
+    expect(linkedDesignFacts(designId('holder'))?.overhangMm).toEqual(overhangMm);
+    expect(linkedDesignFacts(designId('plain'))?.overhangMm).toBeUndefined();
   });
 
   it('wires the designs that turn splitting off into the layout, and follows changes', async () => {
