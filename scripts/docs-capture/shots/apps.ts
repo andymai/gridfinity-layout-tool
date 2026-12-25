@@ -8,6 +8,7 @@ import type { Locator, Page } from '@playwright/test';
 import { layoutFile } from '../fixtures';
 import type { FixtureLayout } from '../fixtures';
 import { label } from '../labels';
+import { union } from '../session';
 import type { DocsSession, Rect } from '../session';
 
 export type Params = Record<string, unknown>;
@@ -120,7 +121,6 @@ export async function partBox(s: DocsSession): Promise<Rect> {
       visible: boolean;
       parent: Obj | null;
       isMesh?: boolean;
-      isScene?: boolean;
       matrixWorld: unknown;
       geometry?: {
         index: { count: number } | null;
@@ -131,23 +131,10 @@ export async function partBox(s: DocsSession): Promise<Rect> {
       traverse(fn: (o: Obj) => void): void;
       updateMatrixWorld(force: boolean): void;
     };
-    const w = window as unknown as { __observed: unknown[]; __docsCamera?: { position: V } };
+    const w = window as unknown as { __docsScene?: Obj; __docsCamera?: { position: V } };
     const camera = w.__docsCamera;
-    if (!camera) throw new Error('the preview never rendered');
-    let scene: Obj | null = null;
-    let most = -1;
-    for (const o of w.__observed as Obj[]) {
-      if (!o.isScene) continue;
-      let n = 0;
-      o.traverse((x) => {
-        if (x.isMesh) n++;
-      });
-      if (n > most) {
-        most = n;
-        scene = o;
-      }
-    }
-    if (!scene) throw new Error('no scene reported by the devtools hook');
+    const scene = w.__docsScene;
+    if (!camera || !scene) throw new Error('the preview never rendered');
     const canvas = document.querySelector('canvas');
     if (!canvas) throw new Error('no canvas');
     const r = canvas.getBoundingClientRect();
@@ -229,4 +216,39 @@ export async function saveLibraryDesign(
     },
     [name, params] as const
   );
+}
+
+/** The bar at the top right of a 3D preview. */
+export const viewBar = (s: DocsSession): Locator =>
+  s.page.getByRole('toolbar', { name: label('previewBar.viewTools') });
+
+type ViewMenuKey = 'previewBar.views' | 'previewBar.display' | 'previewBar.takeApart';
+
+export const viewMenuButton = (s: DocsSession, key: ViewMenuKey): Locator =>
+  viewBar(s).getByRole('button', { name: label(key), exact: true });
+
+/** Off camera: opens a menu of the bar and closes it again, to frame it. */
+export async function viewMenuBox(s: DocsSession, key: ViewMenuKey): Promise<Rect> {
+  const button = viewMenuButton(s, key);
+  await s.ui.preClick(button);
+  await s.ui.warm(30);
+  const box = union(await s.box(button), await s.box(viewMenu(s, key)));
+  // With the mouse: after a key, the button and the menu show focus rings.
+  await s.ui.preClick(button);
+  await s.ui.warm(30);
+  return box;
+}
+
+export const viewMenu = (s: DocsSession, key: ViewMenuKey): Locator =>
+  s.page.getByRole('dialog', { name: label(key), exact: true });
+
+const VIEW_KEYS = { front: '1', side: '2', top: '3', corner: '4' } as const;
+
+/** Off camera: turns a 3D preview with its shortcut, which a focused field would take. */
+export async function turnTo(s: DocsSession, view: keyof typeof VIEW_KEYS): Promise<void> {
+  await s.page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  await s.page.keyboard.press(VIEW_KEYS[view]);
+  await s.ui.warm(40);
 }

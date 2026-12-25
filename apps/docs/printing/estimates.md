@@ -24,13 +24,12 @@ How much filament will a Gridfinity drawer take, how long will it print, and wha
 | Place                                              | What it shows                                                                                                        |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | <Ui k="rightPanel.binList" /> in the layout editor | Filament in meters for each row. The summary shows the time, the cost, the filament and the part of a spool.         |
+| Bin designer and baseplate generator, 3D preview   | The print time and the grams of the model, in a line at the bottom                                                   |
 | Bin designer, export dialog                        | <Ui k="binDesigner.printEstimatesPla" />: filament, weight, time and cost, with the triangle count and the file size |
 | Cutout fit test dialog                             | The cost of the test print and of the whole bin                                                                      |
 | `manifest.txt` in the layout ZIP                   | Grams and time for each bin file, and the total                                                                      |
 | A 3MF file                                         | The time and the grams, stored in the file                                                                           |
 | Community gallery                                  | The time and the filament of a published design                                                                      |
-
-The baseplate generator shows no estimate. Slice the plate to get one.
 
 <Screenshot id="printing-estimates-summary" alt="The summary below the bin list with time, cost, filament and spool use." spec="Layout editor with a 6 by 4 drawer and about ten bins. Right panel, Bin list expanded, scrolled to the summary at the bottom. Crop to the nozzle size row and the summary." />
 

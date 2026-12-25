@@ -173,7 +173,7 @@ export async function openDocsSession(
 ): Promise<DocsSession> {
   const viewport = shot.viewport ?? DESKTOP;
   const storage = {
-    'gridfinity-settings-v1': JSON.stringify({ theme }),
+    'gridfinity-settings-v1': JSON.stringify({ theme, dismissedHints: ['copy-settings'] }),
     ...shot.storage,
   };
   const ui = await openUi(viewport, theme, storage, {
@@ -187,9 +187,24 @@ export async function openDocsSession(
     const w = window as unknown as Record<string, unknown>;
     const observed: unknown[] = [];
     w.__observed = observed;
-    type Renderer = { isWebGLRenderer?: boolean; render(scene: unknown, camera: unknown): void };
+    type Renderer = {
+      isWebGLRenderer?: boolean;
+      render(scene: Parameters<typeof hasPart>[0], camera: unknown): void;
+    };
+    type Drawn = {
+      isMesh?: boolean;
+      geometry?: { index: { count: number } | null; attributes: { position?: { count: number } } };
+    };
+    // The view cube has a scene and a camera of its own, drawn after the model.
+    const hasPart = (scene: { traverse(fn: (o: Drawn) => void): void }): boolean => {
+      let most = 0;
+      scene.traverse(({ isMesh, geometry: g }) => {
+        if (isMesh) most = Math.max(most, g?.index?.count ?? g?.attributes.position?.count ?? 0);
+      });
+      return most >= 600;
+    };
     // Three reports each renderer and scene it makes here. The preview renders
-    // on demand, so each render records its camera for partBox to project with.
+    // on demand, so each render records its scene and camera for partBox.
     w.__THREE_DEVTOOLS__ = {
       dispatchEvent: (e: { detail: unknown }) => {
         observed.push(e.detail);
@@ -197,7 +212,10 @@ export async function openDocsSession(
         if (!r.isWebGLRenderer) return;
         const render = r.render.bind(r);
         r.render = (scene, camera) => {
-          w.__docsCamera = camera;
+          if (hasPart(scene)) {
+            w.__docsCamera = camera;
+            w.__docsScene = scene;
+          }
           render(scene, camera);
         };
       },

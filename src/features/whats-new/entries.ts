@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'edit-on-the-model',
+    date: '2026-12-24',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Click a part of the 3D model to change it' },
+    body: {
+      en: 'In the bin designer and the baseplate generator, rest the mouse on a wall, a divider or the base, and it lights up with its name. Click it to go to its settings. Cut view shows the inside of the model, such as the wall thickness and the magnet holes. The view buttons are now in one bar at the top right of the preview: Take apart separates the lid, the feet or the pieces, and Display has the colors and the compartment sizes. Measure is in the bar at the bottom.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
     id: 'export-several-sizes',
     date: '2026-12-21',
     kind: 'new',

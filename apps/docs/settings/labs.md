@@ -1,6 +1,6 @@
 ---
 title: Labs
-description: 'Try early features in Settings > Labs: bin contents search, parts you select in 3D, a sliding tray and a second 3D engine.'
+description: 'Try early features in Settings > Labs: bin contents search, a sliding tray and a second 3D engine.'
 questions:
   - 'Can I search all 30 of my drawers for the one with my hex keys?'
   - 'My wall pattern export runs out of memory. Try the second 3D engine?'
@@ -54,10 +54,6 @@ Forgot which drawer holds the hex keys? With this feature, you write down what e
 To change the kind, click the swap button (<Ui k="places.kind.change" />) next to the folder. On a computer, the header of the layout editor shows where the open layout is.
 
 See [Organizing layouts](../layouts/organizing-layouts) for folders, and [Keyboard and command palette](./keyboard-and-command-palette) for the palette.
-
-## Edit on the Model
-
-This feature changes the 3D views of bins and baseplates. Click a part of a bin to see its name and go to its settings, and click it again to let go. The controls of the 3D view move into two bars: the one at the top changes how the model looks, and the one at the bottom sets what a click does. The feature still changes often, so buttons can move or get other names.
 
 ## Sliding tray
 

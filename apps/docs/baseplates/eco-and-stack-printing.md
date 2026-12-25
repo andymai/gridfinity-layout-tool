@@ -82,7 +82,7 @@ To separate the plates, put a flat-head screwdriver in each gap and turn it gent
 
 Have two materials? Print the gap in a material that doesn't bond, such as PETG between PLA plates. Make the gap about 0.4 mm first. The <Ui k="baseplate.stackPrint.tips.heading" /> help and [Slicer setup](../printing/slicers#stack-printed-plates) give the slicer settings.
 
-To look between the plates in the preview, drag the <Ui k="baseplate.stackPrint.separate" /> slider.
+To look between the plates in the preview, open <Ui k="previewBar.takeApart" /> and drag the slider under <Ui k="baseplate.stackPrint.enable" />.
 
 ## Control the plate height
 

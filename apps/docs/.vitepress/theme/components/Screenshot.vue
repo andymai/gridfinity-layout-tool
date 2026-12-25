@@ -151,7 +151,9 @@ onBeforeUnmount(() => {
           <rect x="9.5" y="2.5" width="3" height="11" rx="1" />
         </svg>
         <svg v-else viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M4.5 2.8v10.4a.8.8 0 0 0 1.2.7l8.3-5.2a.8.8 0 0 0 0-1.4L5.7 2.1a.8.8 0 0 0-1.2.7Z" />
+          <path
+            d="M4.5 2.8v10.4a.8.8 0 0 0 1.2.7l8.3-5.2a.8.8 0 0 0 0-1.4L5.7 2.1a.8.8 0 0 0-1.2.7Z"
+          />
         </svg>
       </button>
     </div>

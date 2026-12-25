@@ -5,7 +5,7 @@ import type { FixtureLayout } from '../fixtures';
 import { label } from '../labels';
 import { DESKTOP, frameAround, pad, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
-import { designerReady, openDesigner, partBox, setDesign } from './apps';
+import { designerReady, openDesigner, partBox, setDesign, turnTo, viewBar } from './apps';
 import { cellCenter, gridArea } from './layoutEditor';
 import type { Params } from './apps';
 
@@ -124,26 +124,9 @@ const customShape: Shot = {
   },
 };
 
-const VIEWS = {
-  front: ['workshop.view.front', '1'],
-  side: ['workshop.view.side', '2'],
-} as const;
-
-const viewButton = (s: DocsSession, view: keyof typeof VIEWS): Locator => {
-  const [key, shortcut] = VIEWS[view];
-  return s.page.getByRole('button', {
-    name: label('binDesigner.cameraPresetAria', { view: label(key), key: shortcut }),
-  });
-};
-
-async function setView(s: DocsSession, view: keyof typeof VIEWS): Promise<void> {
-  await viewButton(s, view).click({ force: true });
-  await s.ui.warm(90);
-}
-
 async function belowToolbar(s: DocsSession): Promise<Rect> {
   const canvas = await s.box(s.page.locator('canvas').first());
-  const bar = await s.box(viewButton(s, 'front'));
+  const bar = await s.box(viewBar(s));
   const top = bar.y + bar.height + 8;
   return { ...canvas, y: top, height: canvas.y + canvas.height - top };
 }
@@ -279,7 +262,7 @@ const wallPattern: Shot = {
     );
     await s.ui.hideCursor();
     await s.ui.waitBuilt();
-    await setView(s, 'front');
+    await turnTo(s, 'front');
     await holdOnPart(s);
   },
 };
@@ -319,7 +302,7 @@ const slant: Shot = {
     );
     await s.ui.hideCursor();
     await s.ui.waitBuilt();
-    await setView(s, 'side');
+    await turnTo(s, 'side');
     await holdOnPart(s);
   },
 };

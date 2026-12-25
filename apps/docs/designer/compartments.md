@@ -68,9 +68,9 @@ If a size does not fit, a message under the list tells you why, and the bin stay
 
 ## See the size of a compartment
 
-Point at a cell in the grid, or at a compartment in the 3D preview, to see its inside width, depth and height. To keep the size on screen, click the compartment in the 3D preview. To let it go, click it again or press <kbd>Esc</kbd>. <Ui k="binDesigner.compartmentSizes.short" /> in the preview toolbar shows the size of every compartment at once.
+Point at a cell in the grid, or at a compartment in the 3D preview, to see its inside width, depth and height. To keep the size on screen, click the compartment in the 3D preview. To let it go, click it again or press <kbd>Esc</kbd>. To show the size of every compartment at once, open <Ui k="previewBar.display" /> in the preview and turn on <Ui k="previewBar.compartmentSizes" />.
 
-<Screenshot id="designer-compartments-size" alt="Sizes turns on in the preview toolbar. Then the top view of a bin with two compartments shows the width and the depth inside each one." spec="Bin designer, bin 2 x 1 x 3 with two compartments, top view. In close-up, click Sizes in the preview toolbar, then show the bin." />
+<Screenshot id="designer-compartments-size" alt="In Display, Compartment sizes turns on. Then the top view of a bin with two compartments shows the width and the depth inside each one." spec="Bin designer, bin 2 x 1 x 3 with two compartments, top view. In close-up, open Display in the preview and turn on Compartment sizes, then show the bin." />
 
 ## Merge and split compartments
 

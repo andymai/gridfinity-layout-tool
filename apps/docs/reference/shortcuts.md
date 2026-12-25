@@ -123,19 +123,20 @@ These keys work in the <Ui k="drawerShape.penTitle" /> dialog, where you draw a 
 
 ### 3D preview
 
-| Windows and Linux                  | macOS | Action                                                                                                       |
-| ---------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------ |
-| <kbd>1</kbd>                       | Same  | Front view                                                                                                   |
-| <kbd>2</kbd>                       | Same  | Side view                                                                                                    |
-| <kbd>3</kbd>                       | Same  | Top view                                                                                                     |
-| <kbd>4</kbd>                       | Same  | Isometric view                                                                                               |
-| <kbd>R</kbd>                       | Same  | Reset the view                                                                                               |
-| <kbd>W</kbd>                       | Same  | Turn the wireframe view on or off                                                                            |
-| <kbd>X</kbd>                       | Same  | Turn the X-ray view on or off                                                                                |
-| <kbd>S</kbd>                       | Same  | Turn [Cut view](../concepts/preview-and-export#cut-the-model-open) on or off                                 |
-| <kbd>P</kbd>                       | Same  | Change between perspective and orthographic                                                                  |
-| <kbd>Shift</kbd>+drag on the model | Same  | Measure between two points, with a mouse                                                                     |
-| <kbd>Escape</kbd>                  | Same  | Remove the measurement. Press it again to close [Measure](../concepts/preview-and-export#measure-the-model). |
+| Windows and Linux                  | macOS | Action                                                                                                                                                           |
+| ---------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <kbd>1</kbd>                       | Same  | Front view                                                                                                                                                       |
+| <kbd>2</kbd>                       | Same  | Side view                                                                                                                                                        |
+| <kbd>3</kbd>                       | Same  | Top view                                                                                                                                                         |
+| <kbd>4</kbd>                       | Same  | Isometric view                                                                                                                                                   |
+| <kbd>R</kbd>                       | Same  | Reset the view                                                                                                                                                   |
+| <kbd>F</kbd>                       | Same  | Fit the whole model in the view                                                                                                                                  |
+| <kbd>W</kbd>                       | Same  | Show the model as lines, or solid                                                                                                                                |
+| <kbd>X</kbd>                       | Same  | Turn the X-ray view on or off                                                                                                                                    |
+| <kbd>S</kbd>                       | Same  | Turn [Cut view](../concepts/preview-and-export#cut-the-model-open) on or off                                                                                     |
+| <kbd>P</kbd>                       | Same  | Change between perspective and orthographic                                                                                                                      |
+| <kbd>Shift</kbd>+drag on the model | Same  | Measure between two points, with a mouse                                                                                                                         |
+| <kbd>Escape</kbd>                  | Same  | Let go of the selected part. While you measure, remove the measurement, and press it again to close [Measure](../concepts/preview-and-export#measure-the-model). |
 
 ### Cutout editor tools
 
@@ -239,10 +240,12 @@ These keys work in a build that you start with <Ui k="binDesigner.newWorkshop" /
 | ---------------------------- | ----- | --------------------------------------------------------- |
 | <kbd>1</kbd> to <kbd>4</kbd> | Same  | Turn the camera to the front, side, top or isometric view |
 | <kbd>R</kbd>                 | Same  | Show the whole plate from the top, and turn Cut view off  |
-| <kbd>W</kbd>                 | Same  | Show the plate as a mesh of triangles                     |
+| <kbd>F</kbd>                 | Same  | Fit the whole plate in the view                           |
+| <kbd>W</kbd>                 | Same  | Show the plate as lines, or solid                         |
 | <kbd>X</kbd>                 | Same  | Turn the X-ray view on or off                             |
 | <kbd>S</kbd>                 | Same  | Turn Cut view on or off                                   |
 | <kbd>P</kbd>                 | Same  | Change between perspective and orthographic               |
+| <kbd>Escape</kbd>            | Same  | Let go of the selected part, or remove a measurement      |
 
 ## Next steps
 

@@ -24,8 +24,6 @@
     "binDesigner.chooser.explore",
     "binDesigner.colors.deletePalette",
     "binDesigner.colors.eyedropper.enter",
-    "binDesigner.colors.eyedropper.exit",
-    "binDesigner.colors.swap.cancel",
     "binDesigner.compartmentEditor.enableLabelTabs",
     "binDesigner.compartmentEditor.modeDividers",
     "binDesigner.confirmDelete",
@@ -68,8 +66,6 @@
     "binDesigner.layoutSwitch.allDesigns",
     "binDesigner.lid.mateClearance",
     "binDesigner.lid.text.anchor",
-    "binDesigner.measure.exit",
-    "binDesigner.measure.toggleAria",
     "binDesigner.rack.backRail",
     "binDesigner.rack.backRailHeight",
     "binDesigner.rack.finAngle",
@@ -77,7 +73,6 @@
     "binDesigner.rack.finThickness",
     "binDesigner.rack.floorThickness",
     "binDesigner.remixBanner.dismiss",
-    "binDesigner.resetCameraViewKeyboardShortcutR",
     "binDesigner.resetCompartmentLayoutToUniformGrid",
     "binDesigner.retryLoading",
     "binDesigner.settingsSync.titleFrom",
@@ -86,8 +81,6 @@
     "binDesigner.shapeList.hide",
     "binDesigner.shapeList.show",
     "binDesigner.tags.clearFilter",
-    "binDesigner.toggleWireframeModeKeyboardShortcut",
-    "binDesigner.toggleXrayKeyboardShortcut",
     "binDesigner.type.fixedSize",
     "binDesigner.variants.openParent",
     "binDesigner.variants.orphanClear",
@@ -255,10 +248,5 @@
     "workshop.repeat.dy",
     "your2026.empty.sample"
   ],
-  "exempt": {
-    "previewBar.recolor": "Only behind the Edit on the Model Labs flag. Name it on a page when the flag is removed.",
-    "previewBar.swapTwo": "Only behind the Edit on the Model Labs flag. Name it on a page when the flag is removed.",
-    "previewBar.takeApart": "Only behind the Edit on the Model Labs flag. Name it on a page when the flag is removed.",
-    "previewBar.supports": "Only behind the Edit on the Model Labs flag. Name it on a page when the flag is removed."
-  }
+  "exempt": {}
 }

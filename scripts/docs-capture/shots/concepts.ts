@@ -6,7 +6,16 @@ import { FPS } from '../../feature-tips/encode';
 import { label } from '../labels';
 import { DESKTOP, frameAround, pad, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
-import { openBaseplate, openDesigner, partBox, saveLibraryDesign, waitBaseplate } from './apps';
+import {
+  openBaseplate,
+  openDesigner,
+  partBox,
+  saveLibraryDesign,
+  viewMenu,
+  viewMenuBox,
+  viewMenuButton,
+  waitBaseplate,
+} from './apps';
 import { cellCenter, grid, gridArea, openLayouts, previewToggle } from './layoutEditor';
 
 const WINDOW: Rect = { x: 0, y: 0, ...DESKTOP };
@@ -286,31 +295,30 @@ const printBedSplitBin: Shot = {
   async take(s) {
     await openLayouts(s, SMALL_PRINTER);
     await openDesigner(s, 'Long tool tray', { width: 6, depth: 2, height: 3 });
-    const assembled = s.page.getByRole('button', {
-      name: label('binDesigner.splitAssembled'),
-      exact: true,
-    });
-    const exploded = s.page.getByRole('button', {
-      name: label('binDesigner.splitExploded'),
-      exact: true,
-    });
+    const open = viewMenuButton(s, 'previewBar.takeApart');
+    const choice = (key: 'previewBar.together' | 'previewBar.apart'): Locator =>
+      viewMenu(s, 'previewBar.takeApart').getByRole('radio', { name: label(key), exact: true });
     await waitPieces(s);
     const apart = await partBox(s);
-    await s.ui.preClick(assembled);
+    await s.ui.preClick(open);
+    await s.ui.preClick(choice('previewBar.together'));
+    await s.page.keyboard.press('Escape');
     await waitPieces(s);
     const bin = frameAround(union(apart, await partBox(s)), 40, 4 / 3, await preview(s));
-    const toggle = union(await s.box(assembled), await s.box(exploded));
-    const closeUp = frameAround(toggle, 40, 4 / 3, await preview(s));
-    const b = await s.box(exploded);
+    const menu = await viewMenuBox(s, 'previewBar.takeApart');
+    const closeUp = frameAround(menu, 40, 4 / 3, await preview(s));
     await s.ui.park(closeUp.x + closeUp.width * 0.7, closeUp.y + closeUp.height * 0.8);
     await s.take(bin, async () => {
       await s.ui.hold(0.8);
     });
     await s.take(closeUp, async () => {
       await s.ui.hold(0.3);
-      await s.ui.clickAt(b.x + b.width / 2, b.y + b.height / 2);
-      await s.ui.hold(0.2);
+      await s.ui.click(open);
+      await s.ui.hold(0.3);
+      await s.ui.click(choice('previewBar.apart'));
+      await s.ui.hold(0.4);
     });
+    await s.page.keyboard.press('Escape');
     await s.ui.hideCursor();
     await s.take(bin, async () => {
       s.poster();
@@ -1445,40 +1453,72 @@ const previewMeasure: Shot = {
       height: 3,
       compartments: { cols: 2, rows: 1, cells: [0, 1] },
     });
-    const toggle = s.page
-      .getByRole('button', { name: label('binDesigner.measure.toggleAria') })
-      .filter({ visible: true })
-      .first();
+    const tools = s.page.getByRole('toolbar', { name: label('previewBar.tools') });
+    const measure = tools.getByRole('button', {
+      name: label('binDesigner.measure.short'),
+      exact: true,
+    });
     const thickness = s.page.getByRole('button', {
       name: label('binDesigner.measure.modeThickness'),
       exact: true,
     });
+    // Straight to the button: `click` first crosses the model, which lights up its parts.
+    const press = async (button: Locator): Promise<void> => {
+      const b = await s.box(button);
+      await s.ui.clickAt(b.x + b.width / 2, b.y + b.height / 2);
+    };
     const view = await preview(s);
-    // Closer, so the bin fills the frame under the toolbar.
+    // Closer, so the bin fills the frame above the bar.
     const first = await partBox(s);
     await wheelView(s, [first.x + first.width / 2, first.y + first.height / 2], -2);
     await s.ui.warm(120);
     const targets = await measureTargets(s);
     const bin = await partBox(s);
-    // The whole toolbar, and the bar that opens over its middle.
-    const bar = await s.box(toggle.locator('xpath=..'));
+    const bar = await s.box(tools);
     const area = frameAround(union(bin, bar), 16, 4 / 3, view);
     const rest: [number, number] = [area.x + area.width * 0.85, area.y + area.height * 0.85];
     await s.ui.park(...rest);
     await s.take(area, async () => {
       await s.ui.hold(0.4);
-      await s.ui.click(toggle);
+      await press(measure);
       await s.ui.hold(0.5);
       await s.ui.clickAt(...targets.frontTop);
       await s.ui.hold(0.4);
       await s.ui.clickAt(...targets.backTop);
       await s.ui.hold(1.4);
-      await s.ui.click(thickness);
+      await press(thickness);
       await s.ui.hold(0.5);
       await s.ui.clickAt(...targets.frontWall);
       await s.ui.moveTo(...rest);
       s.poster();
       await s.ui.hold(1.8);
+    });
+  },
+};
+
+const previewSelect: Shot = {
+  id: 'concepts-preview-select',
+  kind: 'clip',
+  async take(s) {
+    await openDesigner(s, 'Screw bin', {
+      width: 2,
+      depth: 2,
+      height: 3,
+      compartments: { cols: 2, rows: 1, cells: [0, 1] },
+    });
+    const targets = await measureTargets(s);
+    const bin = await partBox(s);
+    // Below the app header, and wide enough for the whole view bar.
+    const area: Rect = { x: 0, y: 48, width: DESKTOP.width, height: DESKTOP.height - 48 };
+    await s.ui.park(bin.x + bin.width * 0.3, bin.y + bin.height + 90);
+    await s.take(area, async () => {
+      await s.ui.hold(0.6);
+      await s.ui.moveTo(...targets.frontWall);
+      await s.ui.hold(0.7);
+      await s.ui.clickAt(...targets.frontWall);
+      await s.ui.hold(1.2);
+      s.poster();
+      await s.ui.hold(1.6);
     });
   },
 };
@@ -1511,5 +1551,6 @@ export const CONCEPTS: readonly Shot[] = [
   printBedDiagonal,
   multiColorExport,
   basicsMagnetHoles,
+  previewSelect,
   previewMeasure,
 ];

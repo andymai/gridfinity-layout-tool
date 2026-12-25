@@ -1,10 +1,16 @@
-import type { Locator } from '@playwright/test';
 import { WORKBENCH } from '../fixtures';
 import type { FixtureLayout } from '../fixtures';
 import { label } from '../labels';
 import { DESKTOP, frameAround, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
-import { openBaseplate, openDesigner, partBox, waitBaseplate } from './apps';
+import {
+  openBaseplate,
+  openDesigner,
+  partBox,
+  viewMenu,
+  viewMenuButton,
+  waitBaseplate,
+} from './apps';
 import type { Params } from './apps';
 import { cellCenter, openLayouts } from './layoutEditor';
 
@@ -151,10 +157,14 @@ const overview: Shot = {
     }
 
     await openBaseplate(s, { ...WIDE_DRAWER, bins: [], printBedSize: 220 });
-    const exploded: Locator = s.page
-      .getByRole('button', { name: label('baseplate.viewExploded'), exact: true })
-      .first();
-    await exploded.click({ force: true });
+    await s.ui.preClick(viewMenuButton(s, 'previewBar.takeApart'));
+    await s.ui.preClick(
+      viewMenu(s, 'previewBar.takeApart').getByRole('radio', {
+        name: label('previewBar.apart'),
+        exact: true,
+      })
+    );
+    await s.page.keyboard.press('Escape');
     await waitBaseplate(s);
     const plate = await canvas(s);
     const plateShot = frameAround(
