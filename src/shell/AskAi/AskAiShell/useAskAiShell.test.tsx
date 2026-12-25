@@ -270,13 +270,14 @@ describe('useAskAiShell', () => {
   it('leaves a whole question to the panel, with no focus that opens the keyboard of a phone', () => {
     const { focusTick } = useAskAiStore.getState();
     render(<App mode="designer" />);
+    const part = { designId: 'd1', key: 'wall:left' };
     act(() =>
-      useAskAiEntry.getState().ask?.({ way: 'part', text: 'Left wall: Thinner', send: true })
+      useAskAiEntry.getState().ask?.({ way: 'part', text: 'Left wall: Thinner', send: true, part })
     );
     expect(useAskAiStore.getState()).toMatchObject({
       open: true,
       way: 'part',
-      outgoing: 'Left wall: Thinner',
+      outgoing: { text: 'Left wall: Thinner', part },
       focusTick,
     });
   });

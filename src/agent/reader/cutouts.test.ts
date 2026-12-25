@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { formatReadMyCutouts, readMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { CHECK_LIMITS } from '@/agent/contract/checks';
 import type { CutoutScreen } from '@/agent/contract/cutoutScreen';
-import type { DesignScreen } from '@/agent/contract/designScreen';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { binDimensions } from '@/shared/utils/binDimensions';
@@ -116,15 +115,8 @@ describe('readCutouts', () => {
 
   it('names the pockets that are selected on the 3D model, by id', () => {
     const twins = open([pocket('c1'), pocket('c2')]);
-    const screen = (pockets: string[]): DesignScreen => ({
-      build: 'built',
-      failure: null,
-      warnings: [],
-      moreWarnings: 0,
-      selected: { name: 'Pliers', compartments: [], pockets },
-    });
-    const lineOf = (pockets: string[]): string | undefined => {
-      const data = readCutouts({ ...twins, screen: screen(pockets) });
+    const lineOf = (selectedPockets: string[]): string | undefined => {
+      const data = readCutouts({ ...twins, selectedPockets });
       expect(readMyCutoutsData.safeParse(data).success).toBe(true);
       return formatReadMyCutouts(data)
         .split('\n')
@@ -134,6 +126,36 @@ describe('readCutouts', () => {
     expect(lineOf(['c1', 'c2'])).toContain('selected the pockets "c1", "c2" on');
     expect(lineOf([])).toBeUndefined();
     expect(readCutouts(twins)).not.toHaveProperty('selected');
+  });
+
+  it('has every selected pocket in the list, also when the list is cut', () => {
+    const every = Array.from({ length: 240 }, (_, i) => `c${i}`);
+    const many = open(every.map((id) => pocket(id)));
+    const read = (selectedPockets: string[]) => {
+      const data = readCutouts({ ...many, selectedPockets });
+      expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+      return { data, ids: data.cutouts?.pockets.map(({ id }) => id) ?? [] };
+    };
+    const one = read(['c200', 'c239', 'gone']);
+    expect(one.data).toMatchObject({ selected: ['c200', 'c239'] });
+    expect(one.data).not.toHaveProperty('moreSelected');
+    expect(one.ids.slice(0, 3)).toEqual(['c200', 'c239', 'c0']);
+    expect(formatReadMyCutouts(one.data)).toContain(', with the selected ones before the others):');
+
+    const all = read(every);
+    expect(all.data.selected).toEqual(all.ids);
+    expect(all.data.moreSelected).toBe(240 - all.ids.length);
+    expect(formatReadMyCutouts(all.data)).toContain(`and ${240 - all.ids.length} more that`);
+  });
+
+  it('names the copies of a selected repeat one time', () => {
+    const row = {
+      ...pocket('r'),
+      array: { mode: 'grid', cols: 3, rows: 1, pitchX: 12, pitchY: 12 },
+    };
+    const data = readCutouts({ ...open([pocket('c1'), row]), selectedPockets: ['r'] });
+    expect(data.cutouts?.pockets.filter(({ id }) => id === 'r').length).toBeGreaterThan(1);
+    expect(data.selected).toEqual(['r']);
   });
 
   it('says why there is nothing to read', () => {

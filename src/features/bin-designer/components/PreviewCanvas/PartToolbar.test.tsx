@@ -431,12 +431,18 @@ it('hands the part to Ask AI, where Ask AI is on', () => {
     fireEvent.keyDown(field, { key: 'Enter' });
   };
   send('Thicker');
-  expect(ask).toHaveBeenLastCalledWith({ way: 'part', text: 'Left wall: Thicker', send: true });
+  expect(ask).toHaveBeenLastCalledWith({
+    ...{ way: 'part', text: 'Left wall: Thicker', send: true },
+    part: { designId: null, key: 'wall:left' },
+  });
   // A bin has more than one of them.
   select('divider:y:1:0');
   send('Lower');
   const text = 'Divider (Comp 1 ↔ Comp 2): Lower';
-  expect(ask).toHaveBeenLastCalledWith({ way: 'part', text, send: true });
+  expect(ask).toHaveBeenLastCalledWith({
+    ...{ way: 'part', text, send: true },
+    part: { designId: null, key: 'divider:y:1:0' },
+  });
 });
 
 it('leads a linked variant to its parent, and offers no edits', () => {

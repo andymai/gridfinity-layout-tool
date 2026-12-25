@@ -105,10 +105,23 @@ describe('a question about the part', () => {
     expect(onAsk).toHaveBeenCalledWith('Back wall: Thicker');
   });
 
-  it('fits in the question field of Ask AI with the name of the part', () => {
-    show('Scoop');
+  it('can be written anew after it went along to the next part', () => {
+    const next = show('Left wall');
     press('Ask AI');
-    expect(field()).toHaveAttribute('maxlength', String(1000 - 'Scoop: '.length));
+    write('Thicker');
+    next('Back wall');
+    write('');
+    expect(field()).toHaveFocus();
+  });
+
+  it('fits in the question field of Ask AI with any name, so that it can go along', () => {
+    const next = show('Scoop');
+    press('Ask AI');
+    write('x'.repeat(Number(field()?.getAttribute('maxlength'))));
+    next('Divider', 'Divider '.repeat(30));
+    key('Enter');
+    const [question] = onAsk.mock.calls[0] as [string];
+    expect(question.length).toBe(1000);
   });
 });
 

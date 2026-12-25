@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
 import type { AppliedBuild } from '@/agent/contract/designScreen';
+import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
@@ -147,6 +148,17 @@ describe('the chat bridge', () => {
     expect(undoStepOf('toolu_plate')).toBeDefined();
     useHistoryStore.getState().undo();
     expect(useLayoutStore.getState().layout.activeBaseplateId ?? null).toBeNull();
+  });
+
+  it('reads the open design with the part that the question was asked at', async () => {
+    const openDesign = vi.fn(() => null);
+    renderHook(() => useChatBridge({ place: () => 'app/designer', openDesign }));
+    const askedAt = { designId: 'd1', key: 'cutout:a' };
+    useAskAiStore.setState({ askedAt });
+    const calls = [{ id: 'toolu_pockets', name: 'read_my_cutouts', input: {} }];
+    await (held.bridge as ChatBridge).prepareCalls(calls, live);
+    expect(openDesign).toHaveBeenLastCalledWith(askedAt);
+    useAskAiStore.setState({ askedAt: null });
   });
 
   it('counts a change that applies and goes back through an Undo outside its row', async () => {

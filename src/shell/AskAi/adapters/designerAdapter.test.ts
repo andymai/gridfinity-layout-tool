@@ -239,6 +239,13 @@ describe('a pocket that is selected on the 3D model', () => {
       ui: { ...ui, selectedPartKey: 'cutout:right' },
     });
     expect(readCutouts(designerAdapter.openDesign()).selected).toEqual(['right']);
+    // The question was asked at the other one, before the reader selected this one.
+    const askedAt = { designId: null, key: 'cutout:left' };
+    const asked = designerAdapter.openDesign(askedAt);
+    expect(readCutouts(asked).selected).toEqual(['left']);
+    expect(asked?.screen?.selected?.pockets).toEqual(['left']);
+    const elsewhere = designerAdapter.openDesign({ ...askedAt, designId: 'another' });
+    expect(elsewhere?.screen).not.toHaveProperty('selected');
     useDesignerStore.setState({ ui });
     expect(readCutouts(designerAdapter.openDesign())).not.toHaveProperty('selected');
   });

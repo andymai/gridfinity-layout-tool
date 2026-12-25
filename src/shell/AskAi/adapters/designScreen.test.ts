@@ -6,6 +6,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import type { GenerationResult } from '@/features/bin-designer/types/generation';
 import { designScreen, DESIGN_SCREEN_LIMITS } from '@/agent/contract/designScreen';
+import { binParts } from '@/features/bin-designer/utils/partRegions';
 import * as i18n from '@/i18n';
 import en from '@/i18n/locales/en';
 import { designOnScreen, designScreenOf } from './designScreen';
@@ -373,6 +374,19 @@ describe('the selected part', () => {
     });
     expect(selected?.pockets).toEqual(['c'.repeat(64)]);
     expect(selected?.name).toHaveLength(DESIGN_SCREEN_LIMITS.PART_NAME);
+  });
+
+  it('counts the pockets of a large group that it does not name', () => {
+    const { params } = useDesignerStore.getState();
+    const cutouts = Array.from({ length: 12 }, (_, i) => ({
+      ...createDefaultCutout(`c${i}`, 'circle', 5 + i, 5, 4, 4),
+      groupId: 'g',
+    }));
+    const over = { style: 'solid', base: { ...params.base, solid: true }, cutouts } as const;
+    const key = binParts({ ...params, ...over }).find(({ kind }) => kind === 'cutout')?.key ?? '';
+    const selected = withPart(key, over);
+    expect(selected?.pockets).toHaveLength(DESIGN_SCREEN_LIMITS.POCKET_IDS);
+    expect(selected?.morePockets).toBe(4);
   });
 
   it('is left out with nothing selected, or a part that the design has no more', () => {

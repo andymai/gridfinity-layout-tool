@@ -206,18 +206,26 @@ describe('AskAiPanel', () => {
         </StrictMode>
       );
     const field = () => screen.getByRole('textbox', { name: 'Your question' });
+    const PART = { designId: 'd1', key: 'wall:left' };
     const state = () => useAskAiStore.getState();
-    const send = () => act(() => useAskAiStore.setState({ outgoing: QUESTION }));
+    const send = () =>
+      act(() => useAskAiStore.setState({ outgoing: { text: QUESTION, part: PART } }));
 
     it('goes one time as the panel opens', async () => {
       fetchMock.mockResolvedValueOnce(answer());
-      useAskAiStore.setState({ outgoing: QUESTION });
+      useAskAiStore.setState({ outgoing: { text: QUESTION, part: PART } });
       show();
       await screen.findByText('Thinner it is.');
       expect(fetchMock).toHaveBeenCalledOnce();
       expect(bodyOf(0)).toMatchObject({ op: 'ask', question: QUESTION });
       expect(state()).toMatchObject({ outgoing: null, draft: '' });
       expect(field()).toHaveFocus();
+      expect(state()).toMatchObject({ askedAt: PART, held: null });
+      fetchMock.mockResolvedValueOnce(answer());
+      fireEvent.change(field(), { target: { value: `${QUESTION}, please` } });
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(state().askedAt).toBeNull();
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     });
 
     it('goes in an open panel too, and leaves the focus alone on a phone', async () => {
@@ -235,6 +243,23 @@ describe('AskAiPanel', () => {
       expect(field()).toHaveValue(`${QUESTION}\nHow tall?`);
       expect(field()).toHaveFocus();
       expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('keeps its part while it waits, and stays in the field while it is too long to send', () => {
+      show();
+      const begun = 'x'.repeat(990);
+      fireEvent.change(field(), { target: { value: begun } });
+      send();
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(screen.getByRole('alert')).toHaveTextContent('up to 1000 characters');
+      expect(field()).toHaveValue(`${QUESTION}\n${begun}`);
+      expect(fetchMock).not.toHaveBeenCalled();
+      hanging();
+      fireEvent.change(field(), { target: { value: `${QUESTION}, please` } });
+      expect(screen.queryByRole('alert')).toBeNull();
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(state().askedAt).toEqual(PART);
+      act(() => chatSession().stop());
     });
 
     it('waits while an answer runs, a photo is attached or the panel rests', () => {
