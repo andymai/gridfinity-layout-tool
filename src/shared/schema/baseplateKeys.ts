@@ -2,6 +2,7 @@
 export const BASEPLATE_PARAMS_KEYS = [
   'magnetHoles',
   'magnetDiameter',
+  'magnetClearance',
   'magnetDepth',
   'magnetCrushRibs',
   'magnetChamfer',

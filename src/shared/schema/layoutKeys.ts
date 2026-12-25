@@ -169,6 +169,7 @@ export type _ScrewHolesKeys = Assert<
 export const MOUNT_MAGNETS_KEYS = [
   'enabled',
   'diameter',
+  'clearance',
   'depth',
   'perPiece',
   'chamfer',

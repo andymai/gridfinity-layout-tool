@@ -1,6 +1,6 @@
 /** Migration of persisted lid settings: attachment, retention magnet, tray, grip, hinge, slide, tray bottom. */
 
-import { MAGNET_CLEARANCE_MAX_MM } from '@/shared/utils/magnetFit';
+import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 import type { TrayBottomConfig } from '../types/base';
 import { DEFAULT_TRAY_BOTTOM } from '../types/base';
 import {

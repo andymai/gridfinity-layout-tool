@@ -364,6 +364,15 @@ describe('magnet press-fit options', () => {
     }
   });
 
+  it('keeps a magnet clearance from 0 to 1 and refuses others', () => {
+    const kept = validate({ ...validParams, magnetClearance: 0.35 });
+    expect(kept.valid).toBe(true);
+    if (kept.valid) expect(kept.payload.params.magnetClearance).toBe(0.35);
+    for (const magnetClearance of [-0.1, 1.1, '0.5']) {
+      expect(validate({ ...validParams, magnetClearance }).valid).toBe(false);
+    }
+  });
+
   it('rejects a non-boolean', () => {
     for (const key of ['magnetCrushRibs', 'magnetChamfer']) {
       const result = validate({ ...validParams, [key]: 'yes' });

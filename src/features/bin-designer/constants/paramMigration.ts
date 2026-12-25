@@ -63,7 +63,7 @@ import {
   DEFAULT_FLOOR_PATTERN_CONFIG,
   VALID_HANDLE_SHAPES,
 } from './defaults';
-import { MAGNET_CLEARANCE_MAX_MM } from '@/shared/utils/magnetFit';
+import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 import { clampNumber, withCutoutSpacing } from './paramMigrationHelpers';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
 import {

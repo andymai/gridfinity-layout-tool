@@ -66,11 +66,15 @@ const MAX_MOUNT_MAGNETS_PER_PIECE = 64;
 const ALLOWED_MOUNT_MAGNET_KEYS = new Set<string>([
   'enabled',
   'diameter',
+  'clearance',
   'depth',
   'perPiece',
   'chamfer',
   'crushRibs',
 ]);
+
+/** Mirrors `MAGNET_CLEARANCE_MAX_MM` in `src/core/baseplateDefaults.ts`. */
+const isMagnetClearance = (value: unknown): boolean => isNumber(value) && inRange(value, 0, 1);
 
 const VALID_SCREW_HEAD_STYLES = ['countersink', 'counterbore'] as const;
 const VALID_SCREW_CELL_CORNERS = ['outer', 'inner'] as const;
@@ -101,6 +105,7 @@ const ALLOWED_SCREW_HOLE_KEYS = new Set<string>([
 const ALLOWED_PARAM_KEYS = new Set<string>([
   'magnetHoles',
   'magnetDiameter',
+  'magnetClearance',
   'magnetDepth',
   'magnetCrushRibs',
   'magnetChamfer',
@@ -211,6 +216,7 @@ function isValidMountMagnets(value: unknown): boolean {
   ) {
     return false;
   }
+  if (value.clearance !== undefined && !isMagnetClearance(value.clearance)) return false;
   return (
     (value.chamfer === undefined || isBoolean(value.chamfer)) &&
     (value.crushRibs === undefined || isBoolean(value.crushRibs))
@@ -293,6 +299,9 @@ export function validateBaseplateShare(
   }
   if (!isNumber(params.magnetDiameter) || !inRange(params.magnetDiameter, 0.5, 20)) {
     return validationError('INVALID_PARAMS', 'magnetDiameter must be 0.5-20');
+  }
+  if (params.magnetClearance !== undefined && !isMagnetClearance(params.magnetClearance)) {
+    return validationError('INVALID_PARAMS', 'magnetClearance must be 0-1');
   }
   if (!isNumber(params.magnetDepth) || !inRange(params.magnetDepth, 0.5, 10)) {
     return validationError('INVALID_PARAMS', 'magnetDepth must be 0.5-10');

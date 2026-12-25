@@ -3,10 +3,10 @@ import { useToastStore } from '@/core/store/toast';
 import { useMutations } from '@/shared/contexts';
 import { isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
-import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useBaseplateLibrary } from '@/features/baseplate/hooks/useBaseplateLibrary';
 import { nextBaseplateName } from '@/features/baseplate/utils/baseplateName';
 import { claimSelection } from '@/features/baseplate/utils/selectionClaim';
+import { newPlateParams } from '../utils/newPlateParams';
 
 export interface UseNewBaseplate {
   /**
@@ -51,7 +51,7 @@ export function useNewBaseplate(): UseNewBaseplate {
     const create = async (): Promise<boolean> => {
       const superseded = claimSelection();
       const result = await saveCurrentAsNew(nextBaseplateName(list), {
-        ...DEFAULT_BASEPLATE_PARAMS,
+        ...newPlateParams(),
       });
       if (!isOk(result)) {
         addToast(t('toast.baseplateSaveFailed'), 'error');

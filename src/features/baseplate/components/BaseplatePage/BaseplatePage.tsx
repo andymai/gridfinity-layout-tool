@@ -63,6 +63,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import { ExperimentalKernelBadge } from '@/shared/components/ExperimentalKernelBadge';
 import type { ExportFileFormat } from '@/shared/types/bin';
 import type { ShapeEditorSlot } from '../../types/shapeEditor';
+import { newPlateParams } from '../../utils/newPlateParams';
 
 const BaseplateLibraryModal = lazyWithRetry(() =>
   import('../BaseplateLibraryModal').then(namedExport('BaseplateLibraryModal'))
@@ -130,7 +131,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
     standaloneInitRef.current = true;
     if (hasBaseplateParams) return;
     setBaseplateParams({
-      ...DEFAULT_BASEPLATE_PARAMS,
+      ...newPlateParams(),
       syncWithLayout: false,
       baseplateWidth: gridUnits(4),
       baseplateDepth: gridUnits(4),
