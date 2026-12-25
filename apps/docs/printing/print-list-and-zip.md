@@ -103,7 +103,7 @@ Two bins of one design can need different files. A bin gets a name that ends in 
 
 ### A 3MF export is one project file
 
-With 3MF, the ZIP holds one `.3mf` project file in place of the folders. It holds every part of the layout, placed on build plates of your bed size, with the colors of each part. Each part that you print more than once has the count in its name. The ZIP also holds `manifest.txt`, `print-list.txt`, and the baseplate print guide and assembly map. See [Slicer setup](./slicers#open-a-layout-project-file).
+With 3MF, the ZIP holds one `.3mf` project file in place of the folders. It holds every part of the layout, placed on build plates of your bed size, with the colors of each part. Each part that you print more than once has the count in its name, and the lid, dividers and split pieces of a bin start with the name of the bin. The ZIP also holds `manifest.txt`, `print-list.txt`, and the baseplate print guide and assembly map. See [Slicer setup](./slicers#open-a-layout-project-file).
 
 ### If part of the export fails
 

@@ -47,7 +47,7 @@ import type { LoadedDesign } from './planLayoutBinExport';
 import { planLabelPlateExport } from './planLabelPlateExport';
 import { buildLayoutManifest } from './buildLayoutManifest';
 import type { ManifestLabelGroup } from './buildLayoutManifest';
-import { buildPrintList } from '@/shell/layoutExport/buildPrintList';
+import { buildPrintList, projectObjectPrefix } from '@/shell/layoutExport/buildPrintList';
 import { baseNameOf, combinedFiles, splitFiles } from './layoutExportFiles';
 
 /** The exports that a layout export asks of a bridge. */
@@ -95,12 +95,12 @@ export type LayoutExportResult =
       readonly baseplateError: unknown;
     };
 
-function countedObjects<T extends { readonly name?: string }>(
+function prefixedObjects<T extends { readonly name?: string }>(
   objects: readonly T[],
-  quantity: number
+  binPath: string
 ): T[] {
-  if (quantity <= 1) return [...objects];
-  return objects.map((o) => ({ ...o, name: `${o.name ?? ''} x${quantity}`.trim() }));
+  const prefix = projectObjectPrefix(binPath);
+  return objects.map((o) => ({ ...o, name: `${prefix}${o.name ?? ''}` }));
 }
 
 export async function exportLayoutFiles(request: LayoutExportRequest): Promise<LayoutExportResult> {
@@ -217,14 +217,14 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
       // Each companion is its own print, so they enter the packer as
       // independent parts rather than as one pre-arranged assembly.
       projectParts.addObjects(
-        countedObjects(
+        prefixedObjects(
           buildMultiObject3MFObjects(
             result.pieces,
             result.faceGroups,
             e.params,
             result.lidFaceGroups
           ),
-          e.quantity
+          e.path
         )
       );
     } else {
@@ -249,11 +249,11 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     );
     if (projectMode) {
       projectParts.addObjects(
-        countedObjects(
+        prefixedObjects(
           buildSplit3MFObjects(parts, e.params, {
             extendLipColorAcrossCuts: request.extendLipColorAcrossSplits === true,
           }),
-          e.quantity
+          e.path
         )
       );
     } else {
@@ -419,16 +419,19 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   const shippedParts = binTotal - failedItemPaths.size;
   if (shippedParts === 0 && !bp) return { kind: 'nothing', failedItems: failedItemPaths.size };
 
+  const baseplateParts = bp
+    ? bp.pieces.map((p) => ({
+        path: `baseplate/${p.label ? `${bp.baseNameNoExt}_${p.label}` : bp.baseNameNoExt}${bp.extension}`,
+        data: p.data,
+        copies: p.copies,
+      }))
+    : null;
+
   // Assemble the archive.
   const binaryFiles: ZipBinaryFile[] = [
     ...binFiles,
     ...labelFiles,
-    ...(bp
-      ? bp.pieces.map((p) => ({
-          path: `baseplate/${p.label ? `${bp.baseNameNoExt}_${p.label}` : bp.baseNameNoExt}${bp.extension}`,
-          data: p.data,
-        }))
-      : []),
+    ...(baseplateParts ?? []).map((p) => ({ path: p.path, data: p.data })),
     ...(bp?.assemblyImage ? [{ path: 'baseplate/assembly-map.png', data: bp.assemblyImage }] : []),
   ];
 
@@ -509,7 +512,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     layoutName: layout.name,
     bins: shippedBins,
     labelSheetPaths: manifestLabels.flatMap((group) => group.sheetPaths),
-    baseplatePieceCount: bp ? bp.pieces.length : null,
+    baseplateParts,
     projectFileName: projectPlateCount > 0 ? `${zipBaseName}.3mf` : null,
   });
 

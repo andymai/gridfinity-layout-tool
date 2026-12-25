@@ -346,7 +346,7 @@ describe('useLayoutExport', () => {
 
     expect(success).toBe(true);
     const parts = h.buildLayoutProjectFile.mock.calls[0][0] as ThreeMFObject[];
-    const pieces = parts.filter((p) => p.name === 'A1' || p.name === 'B1');
+    const pieces = parts.filter((p) => / - (A1|B1)$/.test(p.name ?? ''));
     expect(pieces).toHaveLength(2);
     for (const piece of pieces) expect(piece.colorConfig).toBeDefined();
   });

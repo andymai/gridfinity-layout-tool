@@ -92,6 +92,7 @@ interface ExportPiece {
   data: ArrayBuffer;
   /** File-name suffix; empty for a single un-split plate (no suffix). */
   label: string;
+  copies: number;
 }
 
 export interface BaseplateExportPieces {
@@ -270,19 +271,20 @@ export async function buildBaseplateExportPieces(
   // Detached margin rails. They also ship alongside stacked
   // towers — rails never stack, they print flat as separate pieces.
   const railMargins = fullParams.detachMargins ? tiling.margins : [];
+  const railCopies = stackEnabled ? copies : 1;
   const exportRailPieces = async (): Promise<ExportPiece[]> => {
     const out: ExportPiece[] = [];
     for (const m of railMargins) {
       if (format === 'step') {
         const r = await bridge.exportMargin(fullParams, m, 'step');
-        out.push({ data: r.data, label: m.id });
+        out.push({ data: r.data, label: m.id, copies: railCopies });
       } else {
         const r = await bridge.exportMargin(fullParams, m, 'stl');
         if (format === '3mf') {
           const blob = stlTo3MF(r.data, printSettings, { name: `${baseNameNoExt}_${m.id}` });
-          out.push({ data: await blob.arrayBuffer(), label: m.id });
+          out.push({ data: await blob.arrayBuffer(), label: m.id, copies: railCopies });
         } else {
-          out.push({ data: r.data, label: m.id });
+          out.push({ data: r.data, label: m.id, copies: railCopies });
         }
       }
     }
@@ -315,7 +317,9 @@ export async function buildBaseplateExportPieces(
       const blob = stlTo3MF(keyData, printSettings, { name: `${baseNameNoExt}_key` });
       keyData = await blob.arrayBuffer();
     }
-    return [{ data: keyData, label: 'key' }];
+    return [
+      { data: keyData, label: 'key', copies: input.marginsOnly ? keyCount * railCopies : keyCount },
+    ];
   };
   const keyNote =
     keyCount > 0
@@ -427,7 +431,7 @@ export async function buildBaseplateExportPieces(
             : new Blob([buildSTLBuffer(soup.vertices, soup.normals, name)], {
                 type: 'application/sla',
               });
-        pieces.push({ data: await blob.arrayBuffer(), label: tower.label });
+        pieces.push({ data: await blob.arrayBuffer(), label: tower.label, copies: 1 });
       }
     } else {
       for (let i = 0; i < uniqueGroups.length; i++) {
@@ -453,7 +457,7 @@ export async function buildBaseplateExportPieces(
               groupFlip,
               printSettings
             );
-            pieces.push({ data: await blob.arrayBuffer(), label });
+            pieces.push({ data: await blob.arrayBuffer(), label, copies: 1 });
           }
           continue;
         }
@@ -466,11 +470,11 @@ export async function buildBaseplateExportPieces(
               name: `${baseNameNoExt}_${label}`,
               printSettings: buildThreeMFPrintSettings(printSettings),
             });
-            pieces.push({ data: await blob.arrayBuffer(), label });
+            pieces.push({ data: await blob.arrayBuffer(), label, copies: 1 });
           }
         } else {
           for (const idx of group.indices) {
-            pieces.push({ data: stlData, label: tiling.pieces[idx].label });
+            pieces.push({ data: stlData, label: tiling.pieces[idx].label, copies: 1 });
           }
         }
       }
@@ -515,7 +519,7 @@ export async function buildBaseplateExportPieces(
     if (railMargins.length > 0) {
       return {
         pieces: [
-          { data, label: 'body' },
+          { data, label: 'body', copies: 1 },
           ...(await exportConnectorKeyPiece()),
           ...(await exportRailPieces()),
         ],
@@ -524,7 +528,7 @@ export async function buildBaseplateExportPieces(
         extension,
       };
     }
-    return { pieces: [{ data, label: '' }], guideText: '', baseNameNoExt, extension };
+    return { pieces: [{ data, label: '', copies: 1 }], guideText: '', baseNameNoExt, extension };
   }
 
   if (stack && stackEnabled) {
@@ -564,7 +568,7 @@ export async function buildBaseplateExportPieces(
         singleFlip,
         printSettings
       );
-      pieces.push({ data: await blob.arrayBuffer(), label });
+      pieces.push({ data: await blob.arrayBuffer(), label, copies: 1 });
     }
     pieces.push(...(await exportConnectorKeyPiece()));
     pieces.push(...(await exportRailPieces()));
@@ -581,7 +585,7 @@ export async function buildBaseplateExportPieces(
         : stlData;
     return {
       pieces: [
-        { data: bodyData, label: 'body' },
+        { data: bodyData, label: 'body', copies: 1 },
         ...(await exportConnectorKeyPiece()),
         ...(await exportRailPieces()),
       ],
@@ -599,5 +603,5 @@ export async function buildBaseplateExportPieces(
     format === '3mf'
       ? await stlTo3MF(stlData, printSettings, { name: baseNameNoExt }).arrayBuffer()
       : stlData;
-  return { pieces: [{ data, label: '' }], guideText: '', baseNameNoExt, extension };
+  return { pieces: [{ data, label: '', copies: 1 }], guideText: '', baseNameNoExt, extension };
 }

@@ -293,6 +293,55 @@ describe('buildBaseplateExportPieces', () => {
     expect(joined.pieces.map((p) => p.label)).toContain('key');
   });
 
+  it('gives each piece the number of copies to print', async () => {
+    const { exportBaseplate, exportMargin } = makeBridge();
+    const exportConnectorKey = vi.fn(() =>
+      Promise.resolve({ data: stlBuf(), fileName: 'key.stl', format: 'stl' })
+    );
+    const keyed = {
+      exportBaseplate,
+      exportMargin,
+      exportConnectorKey,
+    } as unknown as GenerationBridge;
+    const split = await buildBaseplateExportPieces(
+      keyed,
+      null,
+      input({
+        drawerWidth: 8,
+        drawerDepth: 8,
+        printBedWidthMm: 180,
+        printBedDepthMm: 180,
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          connectorNubs: true,
+          connectorStyle: 'dovetailKey',
+        },
+      })
+    );
+    const key = split.pieces.find((p) => p.label === 'key');
+    expect(key?.copies).toBeGreaterThan(1);
+    expect(split.guideText).toContain(`Print ${key?.copies} copies`);
+    expect(split.pieces.filter((p) => p.label !== 'key').every((p) => p.copies === 1)).toBe(true);
+
+    const { bridge } = makeBridge();
+    const stacked = await buildBaseplateExportPieces(
+      bridge,
+      null,
+      input({
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          paddingLeft: mm(10),
+          detachMargins: true,
+          stackPrint: { enabled: true, gapMm: mm(0.2), copies: 3 },
+        },
+      })
+    );
+    const rails = stacked.pieces.filter((p) => p.label.startsWith('margin-'));
+    expect(rails.length).toBeGreaterThan(0);
+    expect(rails.every((p) => p.copies === 3)).toBe(true);
+    expect(stacked.pieces.find((p) => p.label === 'body')?.copies).toBe(1);
+  });
+
   it('keeps the print count of the strips for a stack of plates', async () => {
     const { bridge } = makeBridge();
     const result = await buildBaseplateExportPieces(

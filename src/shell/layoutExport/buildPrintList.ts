@@ -1,12 +1,21 @@
 import type { ManifestBinEntry } from '@/shell/layoutExport/buildLayoutManifest';
 import { baseNameOf } from '@/shell/layoutExport/layoutExportFiles';
 
+export interface PrintListBaseplatePart {
+  readonly path: string;
+  readonly copies: number;
+}
+
 export interface PrintListInput {
   readonly layoutName: string;
   readonly bins: readonly ManifestBinEntry[];
   readonly labelSheetPaths: readonly string[];
-  readonly baseplatePieceCount: number | null;
+  readonly baseplateParts: readonly PrintListBaseplatePart[] | null;
   readonly projectFileName: string | null;
+}
+
+export function projectObjectPrefix(binPath: string): string {
+  return `${baseNameOf(binPath)} - `;
 }
 
 function withoutExtension(path: string): string {
@@ -17,20 +26,40 @@ function withoutExtension(path: string): string {
 
 function binLine(bin: ManifestBinEntry, inProject: boolean): string {
   const split = bin.splitPieces !== undefined && bin.splitPieces > 1 ? bin.splitPieces : null;
-  const name = inProject ? baseNameOf(bin.path) : bin.path;
-  const what =
-    split === null
-      ? name
-      : inProject
-        ? `each piece of ${name} (${split} pieces)`
-        : `each piece in ${withoutExtension(bin.path)}/ (${split} pieces)`;
-  const companions =
-    bin.companions && bin.companions.length > 0 ? ` (with ${bin.companions.join(', ')})` : '';
+  const companionNames = bin.companions ?? [];
+  const hasCompanions = companionNames.length > 0;
+  const pieces = split === null ? '' : ` (${split} pieces)`;
+  const companions = hasCompanions ? ` (with ${companionNames.join(', ')})` : '';
+  let what: string;
+  if (inProject) {
+    what =
+      split === null && !hasCompanions
+        ? baseNameOf(bin.path)
+        : `each object named "${projectObjectPrefix(bin.path)}…"${pieces}`;
+  } else {
+    what = split === null ? bin.path : `each piece in ${withoutExtension(bin.path)}/${pieces}`;
+  }
   return `  ${bin.quantity}x  ${what}${companions}`;
 }
 
+function baseplateLines(parts: readonly PrintListBaseplatePart[], inProject: boolean): string[] {
+  const name = (path: string): string => (inProject ? baseNameOf(path) : path);
+  const repeated = parts.filter((p) => p.copies > 1);
+  const once = parts.length - repeated.length;
+  const lines = repeated.map((p) => `  ${p.copies}x  ${name(p.path)}`);
+  if (once === 0) return lines;
+  if (parts.length === 1) return ['  1x  the baseplate'];
+  const each = repeated.length > 0 ? 'each other' : 'each';
+  lines.push(
+    inProject
+      ? `  1x  ${each} baseplate piece (${once} ${once === 1 ? 'piece' : 'pieces'})`
+      : `  1x  ${each} piece in baseplate/ (${once} ${once === 1 ? 'piece' : 'pieces'})`
+  );
+  return lines;
+}
+
 export function buildPrintList(input: PrintListInput): string {
-  const { layoutName, bins, labelSheetPaths, baseplatePieceCount, projectFileName } = input;
+  const { layoutName, bins, labelSheetPaths, baseplateParts, projectFileName } = input;
   const inProject = projectFileName !== null;
   const lines: string[] = [`Print list: ${layoutName}`, ''];
   lines.push(
@@ -44,15 +73,7 @@ export function buildPrintList(input: PrintListInput): string {
   const items = [
     ...sorted.map((bin) => binLine(bin, inProject)),
     ...labelSheetPaths.map((path) => `  1x  ${inProject ? baseNameOf(path) : path}`),
-    ...(baseplatePieceCount !== null && baseplatePieceCount > 0
-      ? [
-          baseplatePieceCount === 1
-            ? '  1x  the baseplate'
-            : inProject
-              ? `  1x  each baseplate piece (${baseplatePieceCount} pieces)`
-              : `  1x  each piece in baseplate/ (${baseplatePieceCount} pieces)`,
-        ]
-      : []),
+    ...(baseplateParts ? baseplateLines(baseplateParts, inProject) : []),
   ];
   if (items.length === 0) {
     lines.push('  Nothing to print.');

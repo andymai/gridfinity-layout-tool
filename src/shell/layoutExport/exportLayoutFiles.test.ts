@@ -207,8 +207,10 @@ describe('exportLayoutFiles', () => {
     const project = unzipSync(files['desk.3mf']);
     const model = strFromU8(project['3D/3dmodel.model']);
     const names = [...model.matchAll(/<object [^>]*name="([^"]*)"/g)].map((m) => m[1]);
-    expect(names.filter((n) => n.endsWith(' x2'))).toHaveLength(2);
-    expect(strFromU8(files['print-list.txt'])).toContain('2x  Box_1x1x6 x2 (with lid)');
+    expect(names.filter((n) => n.startsWith('Box_1x1x6 x2 - '))).toHaveLength(2);
+    expect(strFromU8(files['print-list.txt'])).toContain(
+      '2x  each object named "Box_1x1x6 x2 - …" (with lid)'
+    );
   });
 
   it('gives nothing when no part and no baseplate come out', async () => {
