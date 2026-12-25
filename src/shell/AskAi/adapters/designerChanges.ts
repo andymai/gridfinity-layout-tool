@@ -158,6 +158,8 @@ function prepareNow(
   prepared: PreparedDesign;
   pockets: Extract<Pockets.PreparedPockets, { kind: 'preview' }> | null;
   packed?: PackedSize;
+  /** The pack names the cutout fill, as a change of it does. */
+  fills?: boolean;
 } {
   const open = openBin();
   let prepared = prepareDesignChanges(open?.params ?? null, input, DESIGN_RULES);
@@ -167,6 +169,7 @@ function prepareNow(
   const pack = asked.success ? asked.data.pack : undefined;
   let pockets: Pockets.PreparedPockets;
   let packed: PackedSize | undefined;
+  let fills = false;
   if (asked.success && pack !== undefined) {
     const result = preparePackOn(
       callId,
@@ -177,7 +180,7 @@ function prepareNow(
       DESIGN_RULES
     );
     if ('refused' in result) return { open, prepared: result.refused, pockets: null };
-    ({ prepared, pockets, packed } = result);
+    ({ prepared, pockets, packed, fills } = result);
   } else if (list !== null) {
     pockets = Pockets.preparePocketsOn(
       callId,
@@ -196,7 +199,7 @@ function prepareNow(
     params: pockets.params,
     patch: { ...prepared.patch, ...pockets.patch },
   };
-  return { open, prepared: merged, pockets, ...(packed ? { packed } : {}) };
+  return { open, prepared: merged, pockets, fills, ...(packed ? { packed } : {}) };
 }
 
 const nothingMoves = (prepared: PreparedDesign, pockets: { rows: readonly unknown[] } | null) =>
@@ -389,7 +392,7 @@ export async function applyDesignCall(
   watchBuild = false
 ): Promise<ProposeDesignChangesData> {
   const data = call.data as DesignCallData;
-  const { open, prepared, pockets, packed } = prepareNow(call.id, data.input);
+  const { open, prepared, pockets, packed, fills } = prepareNow(call.id, data.input);
   if (prepared.kind === 'refused') return prepared.data;
   if (!sameJson(data.packed ?? null, packed ?? null)) {
     return refusal(
@@ -477,7 +480,7 @@ export async function applyDesignCall(
     design: data,
     patch: prepared.patch,
     shown: prepared.params,
-    keepFill: namesFill,
+    keepFill: namesFill || fills === true,
     planned,
     result: counts,
   });

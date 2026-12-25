@@ -1,8 +1,8 @@
 import { OWN_CALL_HEADS } from '@/agent/contract';
 import type { PackOption, ProposeDesignChangesData, RoomChange } from '@/agent/contract';
-import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
+import { PACK_HEAD, layOut, prepareCutoutChanges, preparePack } from '@/agent/reader/cutoutChanges';
 import type { CutoutRules } from '@/agent/reader/cutoutChanges';
-import type { PocketRow, PreparedCutouts } from '@/agent/reader/cutoutPrepared';
+import type { PocketRow, PreparedCutouts, RefusedCutouts } from '@/agent/reader/cutoutPrepared';
 import type { DesignRules } from '@/agent/changes/designChanges';
 import { clearGhostPockets, showGhostPockets } from '@/features/bin-designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
@@ -37,21 +37,71 @@ export function pocketRulesOf(design: DesignRules): CutoutRules {
 const rulesFor = (callId: string, design: DesignRules): CutoutRules =>
   pocketIds.rulesFor(callId, pocketRulesOf(design));
 
-const PACK = 'fit.1';
-
 /** Forgets the ids of a call that Apply wrote, so a new call starts fresh. */
 export function forgetPocketIds(callId: string): void {
   pocketIds.forget(callId);
 }
 
-export type PreparedPockets =
-  | Extract<PreparedCutouts, { kind: 'preview' }>
-  | {
-      readonly kind: 'refused';
-      readonly data: ProposeDesignChangesData;
-      /** The settings that would make room for the pockets. */
-      readonly room?: readonly RoomChange[];
+export interface PocketsRefused {
+  readonly kind: 'refused';
+  readonly data: ProposeDesignChangesData;
+  /** The settings that would make room for the pockets. */
+  readonly room?: readonly RoomChange[];
+}
+
+export type PreparedPockets = Extract<PreparedCutouts, { kind: 'preview' }> | PocketsRefused;
+
+/** Why the changes do not run on this design, before any of them does. */
+function pocketsProblem(
+  params: Settings,
+  pockets: readonly unknown[],
+  packs: boolean
+): PocketsRefused | null {
+  const own = pockets
+    .map((change) => (change as { path?: unknown } | null)?.path)
+    .find((path): path is string => typeof path === 'string' && OWN_CALL.test(path));
+  if (own !== undefined) {
+    return {
+      kind: 'refused',
+      data: refusal(
+        pocketPath(own),
+        'Arrange, fit, applyFix and smooth go in their own propose_cutout_changes call, after the design change.'
+      ),
     };
+  }
+  if ((params as { base?: { solid?: unknown } }).base?.solid) return null;
+  return {
+    kind: 'refused',
+    data: refusal(
+      packs ? 'pack' : 'pockets',
+      'The design is not a solid bin after these settings, so its floor cuts no pockets. Set style to solid in the same set.'
+    ),
+  };
+}
+
+function asRefused(prepared: RefusedCutouts): PocketsRefused {
+  const { path, reason, room } = prepared.data as {
+    path: string | null;
+    reason: string;
+    room?: readonly RoomChange[];
+  };
+  const where = path === PACK_HEAD ? 'pack' : path === null ? 'pockets' : pocketPath(path);
+  return { kind: 'refused', data: refusal(where, reason), ...(room ? { room } : {}) };
+}
+
+/** The design with the pocket changes made, for a pack to measure; see `layOut`. */
+export function layPocketsOut(
+  callId: string,
+  params: Settings,
+  pockets: readonly unknown[],
+  summary: string,
+  design: DesignRules
+): { readonly kind: 'laid'; readonly params: Settings } | PocketsRefused {
+  const problem = pocketsProblem(params, pockets, true);
+  if (problem !== null) return problem;
+  const laid = layOut(params, { summary, set: pockets }, rulesFor(callId, design));
+  return laid.kind === 'laid' ? laid : asRefused(laid);
+}
 
 /**
  * A design change's pockets, run on the design as its settings leave it, so a
@@ -67,42 +117,14 @@ export function preparePocketsOn(
   design: DesignRules,
   pack?: PackOption
 ): PreparedPockets {
-  const own = pockets
-    .map((change) => (change as { path?: unknown } | null)?.path)
-    .find((path): path is string => typeof path === 'string' && OWN_CALL.test(path));
-  if (own !== undefined) {
-    return {
-      kind: 'refused',
-      data: refusal(
-        pocketPath(own),
-        'Arrange, fit, applyFix and smooth go in their own propose_cutout_changes call, after the design change.'
-      ),
-    };
-  }
-  if (!(params as { base?: { solid?: unknown } }).base?.solid) {
-    return {
-      kind: 'refused',
-      data: refusal(
-        pack ? 'pack' : 'pockets',
-        'The design is not a solid bin after these settings, so its floor cuts no pockets. Set style to solid in the same set.'
-      ),
-    };
-  }
-  const prepared = prepareCutoutChanges(
-    params,
-    { summary, set: pack ? [...pockets, { path: PACK, value: pack }] : pockets },
-    rulesFor(callId, design)
-  );
-  if (prepared.kind === 'refused') {
-    const { path, reason, room } = prepared.data as {
-      path: string | null;
-      reason: string;
-      room?: readonly RoomChange[];
-    };
-    const where = path === PACK ? 'pack' : path === null ? 'pockets' : pocketPath(path);
-    return { kind: 'refused', data: refusal(where, reason), ...(room ? { room } : {}) };
-  }
-  return prepared;
+  const problem = pocketsProblem(params, pockets, pack !== undefined);
+  if (problem !== null) return problem;
+  const input = { summary, set: pockets };
+  const rules = rulesFor(callId, design);
+  const prepared = pack
+    ? preparePack(params, input, pack, rules)
+    : prepareCutoutChanges(params, input, rules);
+  return prepared.kind === 'refused' ? asRefused(prepared) : prepared;
 }
 
 let stopGhosts: (() => void) | null = null;

@@ -29,11 +29,13 @@ export type PreparedCutouts =
     }
   | { readonly kind: 'refused'; readonly data: ProposeCutoutChangesData };
 
+export type RefusedCutouts = Extract<PreparedCutouts, { kind: 'refused' }>;
+
 export const refused = (
   path: string | null,
   reason: string,
   room?: readonly RoomChange[]
-): PreparedCutouts => ({
+): RefusedCutouts => ({
   kind: 'refused',
   // The server takes a reason of 400 characters at most, and a zod message can list each unknown key.
   data: {
