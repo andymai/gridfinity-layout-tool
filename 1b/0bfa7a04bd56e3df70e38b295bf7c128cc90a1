@@ -1,0 +1,117 @@
+src/features/bin-designer/components/panel/LidSection/LidSection.tsx
+  s_19c1e8547e0d4e::t_266c62eb93b849 42,229-232
+src/features/generation/worker/generators/lidRetentionMagnets.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 50,62
+src/shared/utils/lidCompatibility.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 45-46,656-659,661
+src/features/generation/worker/generators/binGenerator.scenario.floorText.test.ts
+  s_19c1e8547e0d4e::t_959fc0c17c144e 386,393
+src/features/generation/worker/generators/lidMagnetSeating.scenario.test.ts
+  s_19c1e8547e0d4e::t_c4721e17b32d5f 55-58
+  s_19c1e8547e0d4e::t_033edc0f3f7062 54
+src/features/generation/worker/generators/__kernel-tests__/lidSeating.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 566,573
+src/features/bin-designer/types/lid.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 158-169,176,186-187,725-726,1406,1940,1961-1964
+src/features/bin-designer/components/panel/LidSection/LidAdvancedFields.test.tsx
+  s_19c1e8547e0d4e::t_959fc0c17c144e 8,70,76-77,91-92,94,97-101,104-105,107-110
+src/features/bin-designer/components/panel/LidSection/useLidSection.helpers.test.ts
+  s_19c1e8547e0d4e::t_959fc0c17c144e 83,89,92
+src/features/bin-designer/store/slices/persistenceSlice.test.ts
+  s_19c1e8547e0d4e::t_959fc0c17c144e 149-157
+src/features/generation/worker/generators/pipeline/stages/lidRetentionStage.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 82,85
+src/features/bin-designer/constants/paramMigrationLid.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 73-75,77-80,84-88,91,94,96-97,264
+src/features/bin-designer/components/panel/LidSection/useLidSection.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 53-54,300-302,744,894
+public/schema/bin-design.schema.json
+  s_19c1e8547e0d4e::t_266c62eb93b849 2268
+src/features/bin-designer/components/panel/LidSection/useLidSection.helpers.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 15,43-45
+src/features/bin-designer/types/base.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 3,160
+src/features/bin-designer/types/index.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 202
+api/_lib/communityStore.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 723-748
+apps/docs/designer/stacking.md
+  s_19c1e8547e0d4e::t_266c62eb93b849 84
+src/features/generation/worker/generators/floorPatterns.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 156
+src/shared/utils/lidInputs.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 199,582
+src/shared/utils/lidCutoutPlan.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 350,386
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_19c1e8547e0d4e::t_959fc0c17c144e 1465-1479,1486-1491
+src/features/generation/worker/generators/retentionMagnetGeometry.test.ts
+  s_19c1e8547e0d4e::t_959fc0c17c144e 29-44,50,63,69,92,189
+src/features/generation/worker/generators/nestingFloor.geometry.test.ts
+  s_19c1e8547e0d4e::t_498f5dbdede864 31
+  s_19c1e8547e0d4e::t_959fc0c17c144e 37-38,161-162,191-192,251,253,312
+  s_19c1e8547e0d4e::t_4399e418175732 53,202
+src/features/generation/worker/generators/floorTextLayout.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 116,126
+apps/docs/designer/lids.md
+  s_19c1e8547e0d4e::t_44934d49c12b29 45-48,50-51
+  s_19c1e8547e0d4e::t_266c62eb93b849 20,49,57-59
+src/features/generation/worker/generators/retentionMagnetPadMerge.test.ts
+  s_19c1e8547e0d4e::t_498f5dbdede864 62,70,83,88
+src/shared/utils/insideWallObstacles.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 377,387
+src/features/bin-designer/components/panel/LidSection/LidAdvancedFields.tsx
+  s_19c1e8547e0d4e::t_266c62eb93b849 10-11,184,186-190
+src/shared/utils/magnetFit.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 73-84
+src/features/bin-designer/components/panel/BaseSection/useBaseSection.ts
+  s_19c1e8547e0d4e::t_44934d49c12b29 75,462-464
+apps/docs/printing/fit-and-tolerances.md
+  s_19c1e8547e0d4e::t_44934d49c12b29 71
+src/features/generation/worker/generators/lidFill.scenario.test.ts
+  s_19c1e8547e0d4e::t_959fc0c17c144e 224,231
+src/features/generation/worker/generators/printEstimates.base.scenario.test.ts
+  s_19c1e8547e0d4e::t_6749664188a652 366
+src/agent/contract/designReader.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 532
+src/shared/types/bin.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 236
+api/_lib/communityStore.test.ts
+  s_19c1e8547e0d4e::t_c4721e17b32d5f 42,702-724
+  s_19c1e8547e0d4e::t_067b938b338358 725
+src/agent/tools/baseplateSetup.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 21
+src/features/whats-new/latest.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 17
+src/features/whats-new/entries.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 17-26
+  s_19c1e8547e0d4e::t_579d65e6e3a74c 16
+src/features/generation/worker/generators/trayBottomStage.geometry.test.ts
+  s_19c1e8547e0d4e::t_959fc0c17c144e 70-71
+src/features/bin-designer/store/helpers.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 23,40,45-65
+src/features/generation/worker/generators/lidGenerator.scenario.overhangMagnets.test.ts
+  s_19c1e8547e0d4e::t_498f5dbdede864 26
+  s_19c1e8547e0d4e::t_c4721e17b32d5f 50,96,140
+src/features/bin-designer/utils/printTrayMagnets.ts
+  s_19c1e8547e0d4e::t_266c62eb93b849 31,45
+src/features/bin-designer/components/panel/LidSection/LidSection.test.tsx
+  s_19c1e8547e0d4e::t_959fc0c17c144e 390,396-400,404
+  s_19c1e8547e0d4e::t_c4721e17b32d5f 212,214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1b0bfa7a04bd56e3df70e38b295bf7c128cc90a1",
+  "prompts": {},
+  "sessions": {
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
