@@ -16,6 +16,7 @@ import {
   drawRoundedRectangle,
   box,
   cylinder,
+  cone,
   unwrap,
   translate,
   fillet,
@@ -33,6 +34,7 @@ import {
   transformCopy,
   setShapeOrigin,
   fuse,
+  fuseAll,
   isValid,
   getSolids,
 } from 'brepjs';
@@ -207,6 +209,10 @@ function ellipsePoints(rx: number, ry: number): { x: number; y: number }[] {
   });
 }
 
+function isRound(w: number, d: number): boolean {
+  return Math.abs(w - d) < 0.02;
+}
+
 /** Closed fine-polygon approximation of an ellipse (semi-axes rx, ry), centered at origin. */
 function ellipsePolygonDrawing(rx: number, ry: number): Drawing {
   return pathWire(ellipsePoints(rx, ry));
@@ -357,6 +363,7 @@ function applyCutoutLean(shape: Shape3D, leanDeg: number, mouthZ: number): Shape
  */
 interface EntrySections extends LeanedEntrySections {
   readonly at: (fraction: number, z: number) => Sketch;
+  readonly radius?: (fraction: number) => number;
 }
 
 /**
@@ -390,6 +397,9 @@ function profileSections(
     at: (fraction, z) => cutoutProfileDrawing(grown(fraction, 1)).sketchOnPlane('XY', z) as Sketch,
     rimReach: p.d / 2 + flare,
     rimHalfWidth: p.w / 2 + flare,
+    ...(p.shape === 'circle' && isRound(p.w, p.d)
+      ? { radius: (fraction: number) => p.w / 2 + fraction * flare }
+      : {}),
   };
 }
 
@@ -454,6 +464,30 @@ function trapezoidSections(
   };
 }
 
+/** OCCT rejects a cone whose two radii are nearly equal. */
+const CYLINDER_TOLERANCE = 1e-6;
+
+/**
+ * A round solid about Z from its wall, `[radius, z]` from the bottom up. Stacked
+ * rather than revolved: the Manifold kernel gives a revolved solid the bounds of
+ * its flat profile, and the cuts skip a tool whose bounds miss the bin.
+ */
+function turnedSolid(wall: readonly [number, number][]): Shape3D {
+  return withScope((scope) => {
+    const bands = wall.slice(1).map(([top, topZ], i) => {
+      const [bottom, bottomZ] = wall[i];
+      const at: [number, number, number] = [0, 0, bottomZ];
+      const height = topZ - bottomZ;
+      return Math.abs(top - bottom) < CYLINDER_TOLERANCE
+        ? cylinder(bottom, height, { at })
+        : cone(bottom, top, height, { at });
+    });
+    if (bands.length === 1) return bands[0];
+    bands.forEach((band) => scope.register(band));
+    return unwrap(fuseAll(bands));
+  });
+}
+
 /**
  * An entry edge as a ruled loft: the wall outline from `bottomZ`, then the
  * edge's stations (see `entryEdgeStations`) flaring outward over `flare` mm
@@ -466,6 +500,9 @@ function trapezoidSections(
  * A `topZ` past the mouth (a sunk mouth, or a leaned tool's extension) carries
  * the rim straight on up as a last section, so the edge stays at the mouth
  * while the rest stays clear.
+ *
+ * A circle is turned instead: its sections are fine polygons, whose loft has a
+ * face for each side and makes every boolean with it many times slower.
  */
 function loftEntry(
   sections: EntrySections,
@@ -476,6 +513,16 @@ function loftEntry(
   bottomZ?: number
 ): Shape3D {
   const footZ = mouthZ - flare;
+  const { radius } = sections;
+  if (radius) {
+    const wall = entryEdgeStations(profile).map(({ grow, rise }): [number, number] => [
+      radius(grow),
+      footZ + rise * flare,
+    ]);
+    if (bottomZ !== undefined) wall.unshift([radius(0), bottomZ]);
+    if (topZ > mouthZ) wall.push([radius(1), topZ]);
+    return turnedSolid(wall);
+  }
   const edge = entryEdgeStations(profile).map(({ grow, rise }) =>
     sections.at(grow, footZ + rise * flare)
   );
@@ -682,7 +729,7 @@ function buildUnrotatedCutoutShape(
       // True circle → smooth cylinder. Ellipse (rx≠ry) → polygon prism: a
       // `drawEllipse` extrude produces an invalid solid that the boolean drops,
       // so the cut silently no-ops (see ELLIPSE_SEGMENTS).
-      return Math.abs(rx - ry) < 0.01
+      return isRound(w, d)
         ? cylinder(rx, fullDepth)
         : sketch(ellipsePolygonDrawing(rx, ry), 'XY').extrude(fullDepth);
     }

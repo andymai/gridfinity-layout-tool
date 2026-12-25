@@ -8,7 +8,7 @@
  * degenerate single-face sliver there, which exports as a non-manifold STL edge.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
-import { box, getBounds, measureVolume } from 'brepjs';
+import { box, faceGeomType, getBounds, getFaces, measureVolume } from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import { isOk } from '@/core/result';
 import { findBottomEdges, buildCutoutCuts, labelCenterInFootprint } from './cutoutBuilder';
@@ -17,6 +17,7 @@ import { loadTestFonts } from '@/test/loadTestFonts';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import { cutToolDepth, planCutoutCuts, unitCopies } from '@/shared/utils/cutoutCutPlan';
 import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
+import { entryEdgeStations } from '@/shared/utils/cutoutFit';
 import { MIXED_CUTOUTS } from '@/test/mixedCutouts';
 
 beforeAll(async () => {
@@ -217,5 +218,86 @@ describe('buildCutoutCuts follows the shared cut plan', () => {
     const vol = measureVolume(cutTools[cutTools.length - 1]);
     if (!isOk(vol)) throw new Error('measureVolume failed');
     expect(vol.value).toBeCloseTo((20 * 20 - 6 * 6) * 5, 0);
+  });
+});
+
+describe('round pocket with an entry edge', () => {
+  const roundFaces = (over: Partial<Cutout>): string[] => {
+    const params = meshCutoutParams({
+      shape: 'circle',
+      meshId: undefined,
+      width: 18,
+      depth: 18,
+      label: '',
+      engraveLabel: false,
+      chamferWidth: 0.8,
+      ...over,
+    });
+    const { cutTools, fuseTools } = buildCutoutCuts(params, 80, 80, 35);
+    try {
+      expect(cutTools).toHaveLength(1);
+      return getFaces(cutTools[0]).map((face) => faceGeomType(face));
+    } finally {
+      for (const tool of [...cutTools, ...fuseTools]) tool.delete();
+    }
+  };
+
+  // A polygon in place of the circle has a face for each side, and thirty such
+  // pockets run a build past its time limit on a slow device.
+  it('has one curved face for each band of a chamfer', () => {
+    const faces = roundFaces({});
+    expect(faces.filter((type) => type === 'CONE')).toHaveLength(1);
+    expect(faces.filter((type) => type === 'CYLINDRE').length).toBeGreaterThan(0);
+    expect(faces.length).toBeLessThanOrEqual(5);
+  });
+
+  it('has one cone for each step of a round', () => {
+    const faces = roundFaces({ entryProfile: 'round' });
+    const steps = entryEdgeStations('round').length - 1;
+    expect(faces.filter((type) => type === 'CONE')).toHaveLength(steps);
+    expect(faces.length).toBeLessThanOrEqual(steps + 4);
+  });
+
+  // The last step of a round and the straight wall above a sunk mouth have radii
+  // that differ by a rounding error at some sizes.
+  it.each([2, 6, 10, 18])('builds a %d mm round sunk into a tray', (size) => {
+    const base = meshCutoutParams({ meshId: undefined, label: '', engraveLabel: false });
+    const [template] = base.cutouts;
+    const params: BinParams = {
+      ...base,
+      cutouts: [
+        {
+          ...template,
+          id: 'tray',
+          shape: 'rectangle',
+          x: 10,
+          y: 10,
+          width: 50,
+          depth: 50,
+          cutDepth: 5,
+        },
+        {
+          ...template,
+          id: 'hole',
+          shape: 'circle',
+          x: 30,
+          y: 30,
+          width: size,
+          depth: size,
+          cutDepth: 12,
+          chamferWidth: 0.8,
+          entryProfile: 'round',
+        },
+      ],
+    };
+    const { cutTools, fuseTools } = buildCutoutCuts(params, 80, 80, 35);
+    try {
+      expect(cutTools).toHaveLength(2);
+      const hole = getBounds(cutTools[1]);
+      expect(hole.xMax - hole.xMin).toBeCloseTo(size + 1.6, 1);
+      expect(hole.zMax).toBeGreaterThanOrEqual(35);
+    } finally {
+      for (const tool of [...cutTools, ...fuseTools]) tool.delete();
+    }
   });
 });
