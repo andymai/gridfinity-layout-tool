@@ -422,6 +422,8 @@ it('hands the part to Ask AI, where Ask AI is on', () => {
   show();
   select('wall:left');
   expect(button('Ask AI')).toBeNull();
+  const session = 7;
+  act(() => useDesignerStore.setState({ designSession: session }));
   const ask = vi.fn();
   act(() => useAskAiEntry.setState({ ask }));
   const send = (words: string): void => {
@@ -433,7 +435,7 @@ it('hands the part to Ask AI, where Ask AI is on', () => {
   send('Thicker');
   expect(ask).toHaveBeenLastCalledWith({
     ...{ way: 'part', text: 'Left wall: Thicker', send: true },
-    part: { designId: null, key: 'wall:left' },
+    part: { session, key: 'wall:left' },
   });
   // A bin has more than one of them.
   select('divider:y:1:0');
@@ -441,7 +443,7 @@ it('hands the part to Ask AI, where Ask AI is on', () => {
   const text = 'Divider (Comp 1 ↔ Comp 2): Lower';
   expect(ask).toHaveBeenLastCalledWith({
     ...{ way: 'part', text, send: true },
-    part: { designId: null, key: 'divider:y:1:0' },
+    part: { session, key: 'divider:y:1:0' },
   });
 });
 

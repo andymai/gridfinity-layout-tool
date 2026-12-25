@@ -226,7 +226,7 @@ describe('the board of the open design', () => {
 
 describe('a pocket that is selected on the 3D model', () => {
   it('is told apart from its twin in the read of the pockets', () => {
-    const { params, ui } = useDesignerStore.getState();
+    const { params, ui, designSession } = useDesignerStore.getState();
     const twin = (id: string, x: number) => createDefaultCutout(id, 'circle', x, 5, 8, 8);
     useDesignerStore.setState({
       itemKind: 'bin',
@@ -240,12 +240,13 @@ describe('a pocket that is selected on the 3D model', () => {
     });
     expect(readCutouts(designerAdapter.openDesign()).selected).toEqual(['right']);
     // The question was asked at the other one, before the reader selected this one.
-    const askedAt = { designId: null, key: 'cutout:left' };
+    const askedAt = { session: designSession, key: 'cutout:left' };
     const asked = designerAdapter.openDesign(askedAt);
     expect(readCutouts(asked).selected).toEqual(['left']);
     expect(asked?.screen?.selected?.pockets).toEqual(['left']);
-    const elsewhere = designerAdapter.openDesign({ ...askedAt, designId: 'another' });
-    expect(elsewhere?.screen).not.toHaveProperty('selected');
+    // Another design that is not saved either, with a pocket of the same id.
+    useDesignerStore.setState({ designSession: designSession + 1 });
+    expect(designerAdapter.openDesign(askedAt)?.screen).not.toHaveProperty('selected');
     useDesignerStore.setState({ ui });
     expect(readCutouts(designerAdapter.openDesign())).not.toHaveProperty('selected');
   });

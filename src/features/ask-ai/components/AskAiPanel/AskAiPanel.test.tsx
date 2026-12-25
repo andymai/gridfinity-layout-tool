@@ -206,7 +206,7 @@ describe('AskAiPanel', () => {
         </StrictMode>
       );
     const field = () => screen.getByRole('textbox', { name: 'Your question' });
-    const PART = { designId: 'd1', key: 'wall:left' };
+    const PART = { session: 1, key: 'wall:left' };
     const state = () => useAskAiStore.getState();
     const send = () =>
       act(() => useAskAiStore.setState({ outgoing: { text: QUESTION, part: PART } }));

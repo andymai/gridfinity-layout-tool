@@ -153,7 +153,7 @@ describe('the chat bridge', () => {
   it('reads the open design with the part that the question was asked at', async () => {
     const openDesign = vi.fn(() => null);
     renderHook(() => useChatBridge({ place: () => 'app/designer', openDesign }));
-    const askedAt = { designId: 'd1', key: 'cutout:a' };
+    const askedAt = { session: 1, key: 'cutout:a' };
     useAskAiStore.setState({ askedAt });
     const calls = [{ id: 'toolu_pockets', name: 'read_my_cutouts', input: {} }];
     await (held.bridge as ChatBridge).prepareCalls(calls, live);

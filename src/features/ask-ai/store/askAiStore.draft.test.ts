@@ -48,7 +48,7 @@ describe('the unsent question', () => {
   it('keeps the part it was asked at, for as long as it begins with the name', async () => {
     const { useAskAiStore } = await import('./askAiStore');
     const state = () => useAskAiStore.getState();
-    const part = { designId: 'd1', key: 'cutout:a' };
+    const part = { session: 1, key: 'cutout:a' };
     state().hold({ text: 'Circle ⌀8: Deeper', part });
     state().keepPart('Circle ⌀8: Deeper, and wider');
     expect(state().askedAt).toEqual(part);
