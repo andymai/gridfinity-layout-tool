@@ -394,6 +394,104 @@ describe('useDesignerStore', () => {
     });
   });
 
+  describe('the build of a transaction', () => {
+    const { getState } = useDesignerStore;
+    const epoch = () => getState().generation.epoch;
+
+    it('covers the last step, and not only the first', () => {
+      getState().startTransaction();
+      getState().setParam('width', 3);
+      const first = epoch();
+      getState().setParam('width', 4);
+      getState().setParam('width', 5);
+      expect(epoch(), 'no build for each step of a drag').toBe(first);
+      getState().commitTransaction();
+      expect(epoch()).toBe(first + 1);
+      expect(getState().history.past).toHaveLength(1);
+    });
+
+    it('does not start twice for a single step', () => {
+      const before = epoch();
+      getState().startTransaction();
+      getState().setParam('width', 5);
+      getState().commitTransaction();
+      expect(epoch()).toBe(before + 1);
+    });
+
+    it('waits for a change of the geometry', () => {
+      const before = epoch();
+      getState().startTransaction();
+      getState().setSplitToFitBed(false);
+      getState().commitTransaction();
+      expect(epoch(), 'an export setting is no geometry').toBe(before);
+
+      getState().startTransaction();
+      getState().setSplitToFitBed(true);
+      getState().setParam('width', 5);
+      getState().commitTransaction();
+      expect(epoch()).toBe(before + 1);
+    });
+
+    it('waits for the outer one', () => {
+      getState().startTransaction();
+      getState().startTransaction();
+      getState().setParam('width', 4);
+      getState().setParam('width', 5);
+      const inside = epoch();
+      getState().commitTransaction();
+      expect(epoch()).toBe(inside);
+      getState().commitTransaction();
+      expect(epoch()).toBe(inside + 1);
+    });
+
+    it('never keeps the mesh of the first step for the last', () => {
+      const mesh = {
+        vertices: new Float32Array(9),
+        normals: new Float32Array(9),
+        indices: new Uint32Array(3),
+        edgeVertices: new Float32Array(0),
+        error: null,
+        timingMs: 1,
+      };
+      getState().startTransaction();
+      getState().setParam('width', 4);
+      getState().setGenerationResult(mesh);
+      getState().setParam('width', 5);
+      getState().commitTransaction();
+      getState().setParam('height', 9);
+      const before = epoch();
+      getState().undo();
+      expect(epoch(), 'nothing cached, so it builds').toBe(before + 1);
+    });
+
+    it('never redoes the mesh of an earlier step after an undo in the middle', () => {
+      const mesh = {
+        vertices: new Float32Array(9),
+        normals: new Float32Array(9),
+        indices: new Uint32Array(3),
+        edgeVertices: new Float32Array(0),
+        error: null,
+        timingMs: 1,
+      };
+      getState().startTransaction();
+      getState().setParam('width', 4);
+      getState().setParam('width', 5);
+      getState().setGenerationResult(mesh);
+      getState().undo();
+      expect(getState().history.future[0]).toMatchObject({ params: { width: 5 }, mesh: null });
+    });
+
+    it('ends when another design opens', () => {
+      getState().startTransaction();
+      getState().newDesign();
+      const before = epoch();
+      getState().setParam('width', 4);
+      getState().setParam('width', 5);
+      expect(epoch()).toBe(before + 2);
+      expect(getState().history.past).toHaveLength(2);
+    });
+  });
+
   describe('generation actions', () => {
     it('should set generation status', () => {
       useDesignerStore.getState().setGenerationStatus('generating');

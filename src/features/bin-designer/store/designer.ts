@@ -55,6 +55,7 @@ export const useDesignerStore = create<DesignerState>()(
       wasmStatus: 'unloaded',
       ui: { ...DEFAULT_UI_STATE },
       transactionDepth: 0,
+      transactionSteps: 0,
 
       // Persistence state
       currentDesignId: null as string | null,

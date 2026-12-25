@@ -181,7 +181,7 @@ describe('design preview', () => {
 
   it('builds the proposal in the live request shape and writes nothing to the design', async () => {
     const before = useDesignerStore.getState();
-    const cacheBefore = getPendingMeshCache();
+    const cacheBefore = getPendingMeshCache(useDesignerStore.getState());
     const designerWrites = vi.fn();
     const stop = useDesignerStore.subscribe(designerWrites);
 
@@ -204,7 +204,10 @@ describe('design preview', () => {
       'no store write: no autosave, no history, no mesh'
     ).not.toHaveBeenCalled();
     expect(useDesignerStore.getState()).toBe(before);
-    expect(getPendingMeshCache(), 'the undo mesh cache is untouched').toBe(cacheBefore);
+    expect(
+      getPendingMeshCache(useDesignerStore.getState()),
+      'the undo mesh cache is untouched'
+    ).toBe(cacheBefore);
     expect(preview()).toBeNull();
   });
 

@@ -22,7 +22,7 @@ import { registerDesign } from '@/features/bin-designer/store/customBinRegistry'
 import { useLayoutStore } from '@/core/store/layout';
 import { useMutations } from '@/shared/contexts';
 import { claimDesignOrigin } from '@/core/store/designOrigin';
-import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
+import { defaultsForNewDesign, setPendingMeshCache } from '@/features/bin-designer/store/helpers';
 import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { hasDetachableFeet } from '@/features/bin-designer/types/base';
 import { computeMatchedFootLattice } from '@/shared/utils/fractionalEdge';
@@ -213,12 +213,14 @@ export function useCreateFromBin(): void {
       designSession: state.designSession + 1,
       saveStatus: 'saving',
       history: { past: [], future: [] }, // Clear history for fresh start
+      transactionDepth: 0,
       // The shape editor of the previous design must not stay open on these
       // params. `loadDesign` and history restore normalise the same way.
       ui: { ...state.ui, shapeEditorOpen: false, depthPromptIds: [], bodyTypeMemory: null },
     }));
 
     // Trigger mesh regeneration
+    setPendingMeshCache(null);
     useDesignerStore.setState((state) => ({
       generation: { ...state.generation, epoch: state.generation.epoch + 1 },
     }));

@@ -454,6 +454,31 @@ describe('useCreateFromBin', () => {
     });
   });
 
+  it('leaves the open undo step and the model of the previous design behind', async () => {
+    useDesignerStore.getState().startTransaction();
+    useDesignerStore.getState().setGenerationResult({
+      vertices: new Float32Array(9),
+      normals: new Float32Array(9),
+      indices: new Uint32Array(3),
+      edgeVertices: new Float32Array(0),
+      error: null,
+      timingMs: 1,
+    });
+    setUrlParams({
+      createFrom: 'bin',
+      linkBin: 'bin-123',
+      name: 'Fresh Bin',
+      width: '2',
+      depth: '3',
+      height: '4',
+    });
+    renderHook(() => useCreateFromBin());
+    await waitFor(() => expect(useDesignerStore.getState().params.width).toBe(2));
+
+    useDesignerStore.getState().setParam('width', 4);
+    expect(useDesignerStore.getState().history.past).toMatchObject([{ mesh: null }]);
+  });
+
   it('keeps a name with percent signs and other URL characters as written', async () => {
     setUrlParams({
       createFrom: 'bin',
