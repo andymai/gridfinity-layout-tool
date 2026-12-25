@@ -4,6 +4,7 @@ export function explodeOffsetMm(index: number, count: number): number {
   return (index - (count - 1) / 2) * EXPLODE_GAP_MM;
 }
 
+/** Both are counted from 1, as in the piece's label. */
 interface PiecePlace {
   readonly col: number;
   readonly row: number;
@@ -15,7 +16,10 @@ export function pieceShifts(
   apart: boolean
 ): readonly (readonly [x: number, y: number])[] {
   if (!apart) return pieces.map(() => [0, 0]);
-  const cols = Math.max(0, ...pieces.map(({ col }) => col)) + 1;
-  const rows = Math.max(0, ...pieces.map(({ row }) => row)) + 1;
-  return pieces.map(({ col, row }) => [explodeOffsetMm(col, cols), explodeOffsetMm(row, rows)]);
+  const cols = Math.max(0, ...pieces.map(({ col }) => col));
+  const rows = Math.max(0, ...pieces.map(({ row }) => row));
+  return pieces.map(({ col, row }) => [
+    explodeOffsetMm(col - 1, cols),
+    explodeOffsetMm(row - 1, rows),
+  ]);
 }

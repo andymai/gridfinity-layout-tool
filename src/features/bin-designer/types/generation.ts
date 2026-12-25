@@ -161,7 +161,9 @@ export interface HistoryEntry {
 /** Mesh data for a single split bin piece, used for Three.js rendering */
 export interface SplitPieceMeshEntry {
   readonly label: string;
+  /** Counted from 1, as in the label. */
   readonly col: number;
+  /** Counted from 1, as in the label. */
   readonly row: number;
   readonly widthUnits: number;
   readonly depthUnits: number;
