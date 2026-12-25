@@ -289,6 +289,8 @@ import {
 
 describe('PreviewCanvas', () => {
   beforeEach(() => {
+    // The hint is a second status message.
+    useSettingsStore.getState().updateSetting('dismissedHints', ['model-parts']);
     useDesignerStore.setState({
       params: DEFAULT_BIN_PARAMS,
       wasmStatus: 'unloaded',
@@ -794,8 +796,8 @@ describe('PreviewCanvas', () => {
         const { ui } = useDesignerStore.getState();
         onTestFinished(() => {
           useDesignerStore.setState({ ui });
-          useSettingsStore.getState().updateSetting('dismissedHints', []);
         });
+        useSettingsStore.getState().updateSetting('dismissedHints', []);
         const hint = () => screen.queryByText('Click a part to edit it.');
         const cutouts = [createDefaultCutout('a', 'rectangle', 5, 5, 20, 10)];
         const base = { ...DEFAULT_BIN_PARAMS.base, solid: true };
@@ -843,6 +845,7 @@ describe('PreviewCanvas', () => {
       });
 
       it('never shows the touch hint with Reset view, which it would cover on a small phone', () => {
+        useSettingsStore.getState().updateSetting('dismissedHints', []);
         const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(320);
         const touch = vi
           .spyOn(window, 'matchMedia')
@@ -871,7 +874,6 @@ describe('PreviewCanvas', () => {
       ] as const)('says that a bin is being built beside the Cut view panel on %s', (_, side) => {
         const size = vi.spyOn(window, side, 'get').mockReturnValue(390);
         renderWithMesh(DEFAULT_BIN_PARAMS);
-        useSettingsStore.getState().updateSetting('dismissedHints', ['model-parts']);
         const building = () => screen.queryByRole('status');
         act(() => useDesignerStore.getState().setGenerationStatus('generating'));
         expect(building()).toBeInTheDocument();
