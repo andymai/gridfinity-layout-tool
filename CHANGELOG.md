@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.600.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.600.0...gridfinity-layout-tool-v4.600.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bin-designer:** let the flakes come back after a busy moment ([#6533](https://github.com/andymai/gridfinity-layout-tool/issues/6533)) ([d522be5](https://github.com/andymai/gridfinity-layout-tool/commit/d522be5a734344c0bc04c0116617fb4c502dd0a0))
+
 ## [4.600.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.599.1...gridfinity-layout-tool-v4.600.0) (2026-12-25)
 
 
