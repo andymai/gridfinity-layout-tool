@@ -1,5 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { DESIGNER_HELP_SURFACES, groupForControl, jumpToDesignerControl } from './settingsManifest';
+import {
+  DESIGNER_HELP_SURFACES,
+  groupForControl,
+  jumpToDesignerControl,
+} from '@/features/bin-designer/settingsManifest';
 
 describe('groupForControl', () => {
   it('files the top rim in Top', () => {
