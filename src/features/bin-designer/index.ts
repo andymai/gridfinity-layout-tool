@@ -60,6 +60,7 @@ export {
   writeDesignParams,
   saveDesign,
 } from './storage';
+export { writeOverDesign } from './designWriteApi';
 export { ensureSlantRowDesign } from './utils/slantRowDesign';
 
 // Concrete DesignStorePort. Exposed for `shared/storage/` to register with the

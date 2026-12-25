@@ -6923,6 +6923,11 @@ const en: Record<string, string> = {
     'The bin kept its size: "{name}" can be at most {max} grid units on a side and {area} square units in all.',
   'designLinking.toast.resizePastPatternLimit':
     'The bin kept its size: "{name}" has a pattern or custom shape, which needs {max} grid units or less on each axis.',
+  'designLinking.toast.marginCopied':
+    'The extended bins now use their own copy of "{name}", so the original stays as it is.',
+  'designLinking.toast.marginCopiedSeveral':
+    'The extended bins now use their own copies of their designs, so the originals stay as they are.',
+  'designLinking.marginCopyName': '{name} (drawer edge)',
   'designLinking.toast.edgeMatched': 'Matched half-unit edge to the layout',
   'designLinking.toast.cascadedResize_one': 'Updated design and {count} linked bin',
   'designLinking.toast.cascadedResize_other': 'Updated design and {count} linked bins',

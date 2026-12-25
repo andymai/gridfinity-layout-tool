@@ -24,7 +24,7 @@ graph TB
 ## Data Model
 
 - **One-to-many**: Multiple bins can link to one design via `bin.linkedDesignId`
-- **Sync scope**: Only dimensions (width, depth, height)
+- **Sync scope**: Dimensions (width, depth, height), and the drawer margin into the design
 - **Ownership**: Layout owns the bin, Designer owns the design
 
 ## Key Flows
@@ -78,15 +78,13 @@ rectangles tiling a uniform grid.
   at the BOTTOM; SVG's y grows downward. `compartmentRects` is split out from
   the component so that flip has its own test, since a mirrored preview is
   invisible on a symmetric layout.
-- **Two bins minimum, enforced in `planMergedBin`.** One bin would emit a
-  single-compartment copy of itself, and a UI-only guard leaves every entry
-  point free to skip it.
+- **Two bins minimum, enforced in `planMergedBin`.** A UI-only guard leaves every entry point free to skip it.
 
 ## Gotchas
 
 1. **Sync checks fit** — bins that no longer fit after dimension change are unlinked with notification
-2. **A rotated design still fits** (#3040) — the fit test is `dimensionsFitAllowingRotation`, not `dimensionsMatch`: a bin whose footprint is the design's transpose is a match, because `isTurnedPlacement` in the isometric preview already draws that mesh turned 90°. Compare strictly here and swapping a design's width/depth reports every linked bin as mismatched, then offers to unlink the ones the rotated footprint can't be resized into. `compareDimensions.matched` follows the same rule; its `differences` stay per-axis because they drive the dialog read-out.
+2. **A rotated design still fits** (#3040) — the fit test is `dimensionsFitAllowingRotation`, not `dimensionsMatch`: a bin whose footprint is the design's transpose is a match, because `isTurnedPlacement` draws that mesh turned 90°. A strict comparison reports every linked bin as mismatched after a width/depth swap. `compareDimensions.matched` follows the same rule; its `differences` stay per-axis because they drive the dialog read-out.
 3. **Declining a sync has to be remembered** (#3040) — `useDesignSavedListener` re-reconciles every linked design on **mount**, so a prompt the user cancelled re-opens on every return from the designer. Cancel records `designId → syncDeclineKey(dims)` in the linking store and the reconciliation skips that pair; the key includes the dimensions, so a further edit asks again. Session-scoped, deliberately not persisted.
 4. **A size-locked bin opts out of the cascade** (#3229) — both listeners route their sync candidates through `partitionSyncableByLock` before eligibility. A locked bin is excluded from the auto-sync _and_ from the confirmation dialog, and the toast reports how many kept their size; offering it in the dialog would only stage a write `bin.update` rejects. Its export still prints the design's size, so `useDesignSizeMatch` puts the difference in the inspector with a resize that keeps the lock. A handle rest (`pairRole: 'rest'`) has its own size and stays out of every size sync (`sizedByLinkedDesign`).
-5. **Registry is lightweight** — `CustomBinRegistry` in localStorage holds refs, full designs in IndexedDB
+5. **Extend into drawer margin writes the design** — `useDesignMargins` follows local edits only, never an opened layout, another tab or a shared room. `marginLedger` keeps the overhang that the margin replaced. A design with other users stays as it is: the extended bins link to a copy, through a `cascade` command so one Undo takes back both.
 6. **Linkable kinds** — `LinkDesignDialog` admits parametric bins AND `importedMesh` designs (footprint read via `designFootprint()` from the bin-designer barrel, since non-bin kinds have no `params`); tool racks stay excluded. Never filter candidates with `params !== undefined` — that silently drops imported bins. Imported entries render with a kind badge; they are resize-inert (`useBinResizedListener` early-returns on paramsless designs — the mesh is immutable).

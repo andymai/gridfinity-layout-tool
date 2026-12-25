@@ -15,6 +15,7 @@ import { DesignerUpdatedDialog } from '../Dialogs/DesignerUpdatedDialog';
 import {
   useDesignSavedListener,
   useBinResizedListener,
+  useDesignMargins,
   useKnifeRestPairing,
   useNewDesignFromDraw,
 } from '@/features/design-linking/hooks';
@@ -23,6 +24,7 @@ export function DesignLinkingDialogs() {
   // Auto-sync listeners (design→bins and bin→design cascade)
   useDesignSavedListener();
   useBinResizedListener();
+  useDesignMargins();
   useKnifeRestPairing();
   useNewDesignFromDraw();
 
