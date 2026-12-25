@@ -1,14 +1,19 @@
 import { isErr } from '@/core/result';
 import type { DesignId, LayoutId, OverhangConfig } from '@/core/types';
 import { listDesigns, loadDesign, writeOverDesign } from '@/features/bin-designer';
-import { lentMargin, marginCopies, noteLentMargin } from '@/shared/utils/marginLedger';
+import {
+  forgetGoneDesigns,
+  lentMargin,
+  marginCopies,
+  noteLentMargin,
+} from '@/shared/utils/marginLedger';
 import type { LentMargin } from '@/shared/utils/marginLedger';
 import { sameJson, stableJson } from '@/shared/utils/stableJson';
-import { marginsKey, movedDesigns } from '../domain/marginWants';
+import { movedDesigns } from '../domain/marginWants';
 import type { MarginWant, MarginWants } from '../domain/marginWants';
 import { extendedInAnotherLayout, usedInAnotherLayout } from './designUsers';
 import { moveToCopies } from './marginCopies';
-import { heldBy, liveWants, stillWanted } from './marginTask';
+import { heldBy, stillWanted } from './marginTask';
 import type { BinDesign, MarginTask } from './marginTask';
 
 const NO_OVERHANG: OverhangConfig = { left: 0, right: 0, front: 0, back: 0, feet: false };
@@ -45,19 +50,22 @@ const extendedOf = (wants: readonly MarginWant[]): OverhangConfig[] => [
   ).values(),
 ];
 
+/** `moved`: the margins whose bins went to a copy just before. */
 async function writeOverhang(
   task: MarginTask,
   overhang: OverhangConfig,
-  lent: LentMargin | null
+  lent: LentMargin | null,
+  moved: readonly OverhangConfig[]
 ): Promise<boolean> {
-  const { design, layoutId } = task;
-  if (liveWants(layoutId, design.id) === null) return false;
+  const { design } = task;
+  if (!stillWanted(task, moved)) return false;
   const noted = lentMargin(design.id);
   // The note goes first: once the design changed, its old overhang is only in the note.
   if (lent !== null && !noteLentMargin(design.id, lent)) return false;
   const written = await writeOverDesign(design, { ...design.params, overhang });
-  if (written === null) {
-    if (lent !== null) noteLentMargin(design.id, noted);
+  if (written !== 'written') {
+    // A stuck write left the margin in the design, so its note stays.
+    if (lent !== null && written === 'unwritten') noteLentMargin(design.id, noted);
     return false;
   }
   if (lent === null) noteLentMargin(design.id, null);
@@ -81,6 +89,7 @@ async function followDesign(task: MarginTask, before: readonly MarginWant[]): Pr
 
   const listed = await listDesigns();
   if (isErr(listed)) return outcome(false);
+  forgetGoneDesigns(new Set(listed.value.map(({ id }) => id)));
   const hasVariants = listed.value.some((other) => other.variantOf === design.id);
   const alone = margins.length > 0 && wants.every((want) => want.overhang !== null);
   if (!alone && owed !== null) {
@@ -98,7 +107,7 @@ async function followDesign(task: MarginTask, before: readonly MarginWant[]): Pr
     if (copied && (await moveToCopies(task, margins, previous, listed.value)) === null) {
       return outcome(false);
     }
-    return outcome(await writeOverhang(task, owed.previous, null), copied);
+    return outcome(await writeOverhang(task, owed.previous, null, margins), copied);
   }
 
   const wanted = alone ? (margins.find(fits) ?? margins[0]) : null;
@@ -117,7 +126,7 @@ async function followDesign(task: MarginTask, before: readonly MarginWant[]): Pr
     const noted = lent !== null || noteLentMargin(design.id, { written: keeper, previous: own });
     return outcome(noted, copied);
   }
-  return outcome(await writeOverhang(task, keeper, { written: keeper, previous }), copied);
+  return outcome(await writeOverhang(task, keeper, { written: keeper, previous }, toCopy), copied);
 }
 
 /**
@@ -147,7 +156,6 @@ export async function followMargin(
     const task: MarginTask = {
       design,
       wants: heldBy(design, wants),
-      key: marginsKey(wants),
       layoutId,
       nameCopy,
     };

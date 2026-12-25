@@ -62,6 +62,7 @@ export function createCoreActions(setLocal: SetLocal, set: ImmerSet) {
       setLocal((state) => {
         state.layout.activeBaseplateId = designId;
         state.layout.baseplateParams = params;
+        state.plateLoads += 1;
       });
     },
 

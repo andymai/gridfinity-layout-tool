@@ -7,6 +7,8 @@ export interface LayoutState {
   layout: Layout;
   activeLayoutId: LayoutId | null; // ID of the layout in the library (null for unsaved)
   lastEditSource: EditSource; // Tracks whether last change was local, remote, or initial load
+  /** Counts the plates that a load put in the layout: stored as local edits, but not made by the person. */
+  plateLoads: number;
 
   importLayout: (layout: Layout, layoutId?: LayoutId, source?: EditSource) => void;
 

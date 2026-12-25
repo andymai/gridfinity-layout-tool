@@ -87,10 +87,13 @@ async function copyFor(
     logger.warn('Copying a design for the drawer margin failed', { error: saved.error });
     return null;
   }
-  registerDesign(saved.value);
+  const registered = registerDesign(saved.value);
   const copy: Copy = { margin, id: saved.value.id, isNew: true };
   const lent = margin === null ? null : { written: margin, previous };
-  if (!noteMarginCopy(copy.id, { of: original, plain: margin === null }, lent)) {
+  if (
+    isErr(registered) ||
+    !noteMarginCopy(copy.id, { of: original, plain: margin === null }, lent)
+  ) {
     await dropCopies([copy]);
     return null;
   }

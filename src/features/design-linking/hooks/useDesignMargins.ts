@@ -25,6 +25,7 @@ function watchFromFirstEdit(translate: () => TFunction): () => void {
       first = null;
       return;
     }
+    if (state.plateLoads !== previous.plateLoads) return;
     if (first === null && !linksDesigns(layout) && !linksDesigns(previous.layout)) return;
     first ??= { layoutId: activeLayoutId, before: previous.layout };
     if (loading) return;

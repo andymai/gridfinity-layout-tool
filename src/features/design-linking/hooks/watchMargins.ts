@@ -126,6 +126,11 @@ export function watchMargins(translate: () => TFunction, first: FirstEdit | null
       reset();
       return;
     }
+    if (state.plateLoads !== previous.plateLoads) {
+      // With no edit still to follow, the loaded plate is what the next edit starts from.
+      if (followed && movedDesigns(followed, marginWants(previous.layout)).length === 0) reset();
+      return;
+    }
     followed ??= marginWants(previous.layout);
     retries = 0;
     schedule(QUIET_MS);

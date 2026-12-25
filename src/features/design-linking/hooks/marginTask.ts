@@ -2,6 +2,7 @@ import { useLayoutStore } from '@/core/store';
 import type { DesignId, LayoutId } from '@/core/types';
 import { migrateParams } from '@/features/bin-designer';
 import type { BinParams, SavedDesign } from '@/features/bin-designer';
+import { sameJson } from '@/shared/utils/stableJson';
 import { marginWants, marginsKey } from '../domain/marginWants';
 import type { MarginWant } from '../domain/marginWants';
 
@@ -12,8 +13,6 @@ export interface MarginTask {
   readonly design: BinDesign;
   /** As the design stores them, see {@link heldBy}. */
   readonly wants: readonly MarginWant[];
-  /** Names what the bins wanted when the task started. */
-  readonly key: string;
   readonly layoutId: LayoutId;
   readonly nameCopy: (name: string) => string;
 }
@@ -24,9 +23,15 @@ export function liveWants(layoutId: LayoutId, id: DesignId): readonly MarginWant
   return activeLayoutId === layoutId ? (marginWants(layout).get(id) ?? []) : null;
 }
 
-export function stillWanted({ design, key, layoutId }: MarginTask): boolean {
+/** `moved`: the margins whose bins this task linked to a copy, so they left the design. */
+export function stillWanted(
+  { design, wants, layoutId }: MarginTask,
+  moved: readonly MarginWant['overhang'][] = []
+): boolean {
   const live = liveWants(layoutId, design.id);
-  return live !== null && marginsKey(live) === key;
+  if (live === null) return false;
+  const left = wants.filter(({ overhang }) => !moved.some((margin) => sameJson(margin, overhang)));
+  return marginsKey(heldBy(design, live)) === marginsKey(left);
 }
 
 /**

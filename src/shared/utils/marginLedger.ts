@@ -3,7 +3,7 @@ import { isOk } from '@/core/result';
 import { loadFromLocalStorage, saveToLocalStorage } from '@/core/storage/backends/localStorage';
 
 const LEDGER_KEY = 'gridfinity-design-margins-v1';
-/** The oldest go first. A design without an entry goes back to no overhang. */
+/** A full ledger takes no new design: an entry that goes takes the old overhang of its design with it. */
 const MAX_ENTRIES = 500;
 
 /** An overhang that the drawer margin wrote into a design, and the one that it replaced. */
@@ -37,11 +37,16 @@ function write(id: DesignId, note: (old: Note) => Note): boolean {
   const ledger = read();
   const { [id]: _old, ...rest } = ledger;
   const next = note(noteOf(ledger, id));
-  const entries = Object.entries(rest).slice(1 - MAX_ENTRIES);
   const kept = next.lent !== undefined || next.copy !== undefined;
-  return isOk(
-    saveToLocalStorage(LEDGER_KEY, Object.fromEntries(kept ? [...entries, [id, next]] : entries))
-  );
+  if (kept && Object.keys(rest).length >= MAX_ENTRIES) return false;
+  return isOk(saveToLocalStorage(LEDGER_KEY, kept ? { ...rest, [id]: next } : rest));
+}
+
+/** Makes room in a full ledger only, because Undo can bring a deleted design back. */
+export function forgetGoneDesigns(saved: ReadonlySet<string>): void {
+  const entries = Object.entries(read());
+  if (entries.length < MAX_ENTRIES) return;
+  saveToLocalStorage(LEDGER_KEY, Object.fromEntries(entries.filter(([id]) => saved.has(id))));
 }
 
 export const lentMargin = (id: DesignId): LentMargin | null => noteOf(read(), id).lent ?? null;
