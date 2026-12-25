@@ -1,0 +1,38 @@
+src/shared/utils/expandToFit.ts
+  s_8b91d2dc8d6915::t_07d629ade5e07a 27-29,129-135,137-148,156-182,209,322-324,330-371,408-417
+src/shared/utils/placedBody.ts
+  s_8b91d2dc8d6915::t_07d629ade5e07a 1-60
+src/shared/utils/placementTurn.ts
+  s_8b91d2dc8d6915::t_07d629ade5e07a 111-120
+src/shell/registrations/LinkedRiseRegistration.test.tsx
+  s_8b91d2dc8d6915::t_9a4fd0621ea491 115,117,129-130
+  s_8b91d2dc8d6915::t_589a62e1b1b579 4,116,118-128
+src/shell/registrations/LinkedRiseRegistration.tsx
+  s_8b91d2dc8d6915::t_07d629ade5e07a 80-86,96
+src/shared/utils/expandToFit.test.ts
+  s_8b91d2dc8d6915::t_9a4fd0621ea491 536-538
+  s_8b91d2dc8d6915::t_07d629ade5e07a 1,6-7,539-551
+  s_8b91d2dc8d6915::t_ed6de564106a77 526-527
+  s_8b91d2dc8d6915::t_b7d99a44e1bbf1 504-525,528-535,552-565
+  s_8b91d2dc8d6915::t_ac87f9f7a63836 566
+src/shared/utils/linkedDesignFacts.ts
+  s_8b91d2dc8d6915::t_07d629ade5e07a 1-7,21-22
+apps/docs/layouts/placing-bins.md
+  s_8b91d2dc8d6915::t_2f472f84b8be69 147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4659e9e62f4d3e1ffc07148d06e312d450509e45",
+  "prompts": {},
+  "sessions": {
+    "s_8b91d2dc8d6915": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0ab296c2-50b5-4065-96b2-1aa001d7e821",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
