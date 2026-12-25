@@ -1,5 +1,31 @@
 # Changelog
 
+## [4.598.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.597.0...gridfinity-layout-tool-v4.598.0) (2026-12-25)
+
+
+### Features
+
+* **bin-designer:** give a design made from a layout bin its overhang ([#6512](https://github.com/andymai/gridfinity-layout-tool/issues/6512)) ([f8acc70](https://github.com/andymai/gridfinity-layout-tool/commit/f8acc705f818be9962e8719e28f8bc2c7ce1df73))
+* **bin-designer:** keep the last good bin on screen when a build fails ([#6500](https://github.com/andymai/gridfinity-layout-tool/issues/6500)) ([ccfdfc6](https://github.com/andymai/gridfinity-layout-tool/commit/ccfdfc6938ff34debe04cd1b82ef8dd6b7604030))
+* **bin-designer:** select the lid, feet, tray and handle rest in the 3D view ([#6515](https://github.com/andymai/gridfinity-layout-tool/issues/6515)) ([152360f](https://github.com/andymai/gridfinity-layout-tool/commit/152360f9b7d727fa322e3fa84888ba92282a001f))
+* **bin-designer:** select the parts of a bin that prints in pieces ([#6514](https://github.com/andymai/gridfinity-layout-tool/issues/6514)) ([ec3f53a](https://github.com/andymai/gridfinity-layout-tool/commit/ec3f53a9a239b8e7d0cace5986677e2790b449f3))
+* **preview:** say why a click on a slanted bin or a stack selects nothing ([#6518](https://github.com/andymai/gridfinity-layout-tool/issues/6518)) ([a9c9aff](https://github.com/andymai/gridfinity-layout-tool/commit/a9c9aff892bab2912f69b6781ec041f3bc603dd3))
+
+
+### Bug Fixes
+
+* **baseplate:** say why a split with no matching plates doesn't stack ([#6505](https://github.com/andymai/gridfinity-layout-tool/issues/6505)) ([adda05a](https://github.com/andymai/gridfinity-layout-tool/commit/adda05a4fe85f3b1835460e8163ded2c569df23b))
+* **bin-designer:** keep a view picked before the preview has loaded ([#6510](https://github.com/andymai/gridfinity-layout-tool/issues/6510)) ([c44f21b](https://github.com/andymai/gridfinity-layout-tool/commit/c44f21bb65a52b21b83d61ba1297d8c4ea2d4432))
+* **layout:** let a bin with a custom shape grow into the drawer margin and with Expand to fit ([#6511](https://github.com/andymai/gridfinity-layout-tool/issues/6511)) ([c12f6d8](https://github.com/andymai/gridfinity-layout-tool/commit/c12f6d867340484e84a91ffde4e01ce4a43c5eae))
+* **layout:** stop Expand to fit at the walls of a neighbor ([#6517](https://github.com/andymai/gridfinity-layout-tool/issues/6517)) ([5b5cb22](https://github.com/andymai/gridfinity-layout-tool/commit/5b5cb22e777b56bc7f624530a41c1b9be39795eb))
+* **preview:** keep the phone hint off Reset view, and menus on the screen ([#6513](https://github.com/andymai/gridfinity-layout-tool/issues/6513)) ([17f4c2b](https://github.com/andymai/gridfinity-layout-tool/commit/17f4c2b7f43d66a71c3a486460ea272afb9f7c7b))
+* **workshop:** build a part where the drag ends ([#6503](https://github.com/andymai/gridfinity-layout-tool/issues/6503)) ([3faf3dc](https://github.com/andymai/gridfinity-layout-tool/commit/3faf3dc10cffbe9b3b5d2fcc1db7c25544f8364d))
+
+
+### Performance
+
+* **startup:** load the settings catalog with Settings and Ask AI ([#6508](https://github.com/andymai/gridfinity-layout-tool/issues/6508)) ([1652d52](https://github.com/andymai/gridfinity-layout-tool/commit/1652d520a4116e5563ff017aa3f344d5136bac18))
+
 ## [4.597.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.596.0...gridfinity-layout-tool-v4.597.0) (2026-12-24)
 
 
