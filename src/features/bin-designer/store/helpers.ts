@@ -20,6 +20,9 @@ import type {
 } from '../types';
 import { groupArrayConfig } from '@/shared/utils/cutoutArray';
 import { BIN_MAGNET_HOLE_LIMITS, DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '../constants';
+import { splitMagnetHole } from '@/shared/utils/magnetFit';
+import { isNestingBase } from '../types/base';
+import { LID_MAGNET_HOLE_LIMITS } from '../types/lid';
 import { holeWithRememberedClearance } from '@/shared/utils/magnetClearanceMemory';
 import { loadDefaultParams } from '../storage/defaultParamsStorage';
 import { evictIfNeeded } from './meshCacheManager';
@@ -34,7 +37,22 @@ import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 
 function withRememberedClearance(params: BinParams): BinParams {
-  const { base } = params;
+  const { base, lid } = params;
+  if (isNestingBase(base)) {
+    const { diameter, clearance } = lid.retentionMagnet;
+    const next = holeWithRememberedClearance(diameter, clearance, LID_MAGNET_HOLE_LIMITS);
+    if (next === null) return params;
+    const retentionMagnet = {
+      ...lid.retentionMagnet,
+      diameter: next.hole,
+      clearance: splitMagnetHole(next.hole, next.clearance).clearance,
+    };
+    return {
+      ...params,
+      lid: { ...lid, retentionMagnet },
+      base: { ...base, trayBottom: base.trayBottom && { ...base.trayBottom, retentionMagnet } },
+    };
+  }
   const next = holeWithRememberedClearance(
     base.magnetDiameter,
     base.magnetClearance,

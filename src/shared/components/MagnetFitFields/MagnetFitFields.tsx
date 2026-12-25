@@ -8,6 +8,7 @@ import {
   clearanceRange,
   diameterBetweenRibs,
   joinMagnetFit,
+  MAGNET_CLEARANCE_MAX_MM,
   RIBBED_CLEARANCE_MIN_MM,
   splitMagnetHole,
   withClearance,
@@ -49,7 +50,8 @@ export function MagnetFitFields({
         value={fit.magnet}
         onChange={(magnet) => onChange(joinMagnetFit(withMagnet(fit, magnet, limits)))}
         onCommit={onCommit}
-        min={limits.min}
+        // Fixed ends, so that the thumb stays still while the clearance moves.
+        min={limits.min - MAGNET_CLEARANCE_MAX_MM}
         max={limits.max}
         step={MAGNET_DIAMETER_STEP_MM}
         unit="mm"
