@@ -146,6 +146,28 @@ describe('persistenceSlice.loadDesign — UI derivation from params', () => {
     localStorage.clear();
   });
 
+  it('newDesign keeps the magnet size of a raised tray apart from the lid', () => {
+    const retentionMagnet = { ...DEFAULT_TRAY_BOTTOM.retentionMagnet, diameter: 8.5, depth: 3 };
+    saveDefaultParams({
+      ...DEFAULT_BIN_PARAMS,
+      base: {
+        ...DEFAULT_BIN_PARAMS.base,
+        style: 'lid',
+        trayBottom: { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic', retentionMagnet },
+      },
+    });
+    saveMagnetClearance(0.3);
+    useDesignerStore.getState().newDesign();
+    const { lid, base } = useDesignerStore.getState().params;
+    expect(lid.retentionMagnet).toMatchObject({ diameter: 6.3, clearance: 0.3 });
+    expect(base.trayBottom?.retentionMagnet).toMatchObject({
+      diameter: 8.3,
+      clearance: 0.3,
+      depth: 3,
+    });
+    localStorage.clear();
+  });
+
   it('newDesign gives a lid that is still off the remembered clearance', () => {
     saveMagnetClearance(0.2);
     useDesignerStore.getState().newDesign();

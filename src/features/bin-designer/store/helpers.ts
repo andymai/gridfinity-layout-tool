@@ -22,6 +22,7 @@ import { groupArrayConfig } from '@/shared/utils/cutoutArray';
 import { BIN_MAGNET_HOLE_LIMITS, DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '../constants';
 import { explicitMagnetHole } from '@/shared/utils/magnetFit';
 import { LID_MAGNET_HOLE_LIMITS } from '../types/lid';
+import type { LidMagnetConfig } from '../types/lid';
 import { holeWithRememberedClearance } from '@/shared/utils/magnetClearanceMemory';
 import { loadDefaultParams } from '../storage/defaultParamsStorage';
 import { evictIfNeeded } from './meshCacheManager';
@@ -35,32 +36,39 @@ import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 
+function withRetentionClearance(magnet: LidMagnetConfig): LidMagnetConfig {
+  const next = holeWithRememberedClearance(
+    magnet.diameter,
+    magnet.clearance,
+    LID_MAGNET_HOLE_LIMITS
+  );
+  return next === null ? magnet : { ...magnet, ...explicitMagnetHole(next) };
+}
+
 function withRememberedClearance(params: BinParams): BinParams {
   const { base, lid } = params;
+  const { trayBottom } = base;
   const mounting = holeWithRememberedClearance(
     base.magnetDiameter,
     base.magnetClearance,
     BIN_MAGNET_HOLE_LIMITS
   );
-  const retention = holeWithRememberedClearance(
-    lid.retentionMagnet.diameter,
-    lid.retentionMagnet.clearance,
-    LID_MAGNET_HOLE_LIMITS
-  );
-  const retentionMagnet =
-    retention === null
-      ? lid.retentionMagnet
-      : { ...lid.retentionMagnet, ...explicitMagnetHole(retention) };
   return {
     ...params,
-    lid: { ...lid, retentionMagnet },
+    lid: { ...lid, retentionMagnet: withRetentionClearance(lid.retentionMagnet) },
     base: {
       ...base,
-      ...(mounting === null
-        ? {}
-        : { magnetDiameter: mounting.hole, magnetClearance: mounting.clearance }),
-      ...(retention !== null &&
-        base.trayBottom !== undefined && { trayBottom: { ...base.trayBottom, retentionMagnet } }),
+      ...(mounting !== null && {
+        magnetDiameter: mounting.hole,
+        magnetClearance: mounting.clearance,
+      }),
+      // A raised tray has a magnet size of its own, apart from the lid's.
+      ...(trayBottom && {
+        trayBottom: {
+          ...trayBottom,
+          retentionMagnet: withRetentionClearance(trayBottom.retentionMagnet),
+        },
+      }),
     },
   };
 }
