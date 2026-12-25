@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { designId } from '@/core/types';
 import type { OverhangConfig } from '@/core/types';
 import {
+  forgetGoneDesigns,
   forgetMargin,
   lentMargin,
   marginCopies,
@@ -25,13 +26,26 @@ describe('marginLedger', () => {
     expect(lentMargin(tray)).toBeNull();
   });
 
-  it('drops the oldest notes past the limit, and a new note makes a design the newest', () => {
-    noteLentMargin(tray, lent);
-    noteLentMargin(designId('old'), lent);
+  it('takes no new note at the limit, and gives up none that a design needs', () => {
     noteLentMargin(tray, lent);
     for (let n = 0; n < 499; n += 1) noteLentMargin(designId(`d${n}`), lent);
-    expect(lentMargin(designId('old'))).toBeNull();
+    expect(noteLentMargin(designId('late'), lent)).toBe(false);
+    expect(noteLentMargin(designId('late'), null)).toBe(true);
+    expect(noteLentMargin(designId('d0'), { ...lent, written: side(9) })).toBe(true);
     expect(lentMargin(tray)).toEqual(lent);
+  });
+
+  it('makes room at the limit from designs that are gone, and only then', () => {
+    noteLentMargin(tray, lent);
+    noteLentMargin(designId('gone'), lent);
+    forgetGoneDesigns(new Set([tray]));
+    // Undo can still bring it back.
+    expect(lentMargin(designId('gone'))).toEqual(lent);
+    for (let n = 0; n < 498; n += 1) noteLentMargin(designId(`d${n}`), lent);
+    forgetGoneDesigns(new Set([tray]));
+    expect(noteLentMargin(designId('late'), lent)).toBe(true);
+    expect(lentMargin(tray)).toEqual(lent);
+    expect(lentMargin(designId('gone'))).toBeNull();
   });
 
   it('reads damaged storage as no notes', () => {

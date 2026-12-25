@@ -21,7 +21,7 @@ import * as designerStorage from '@/features/bin-designer/storage/DesignerStorag
 import { createVariant } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
-import { noteLentMargin } from '@/shared/utils/marginLedger';
+import { lentMargin, noteLentMargin } from '@/shared/utils/marginLedger';
 import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { marginWants } from '../domain/marginWants';
 import type { MarginWants } from '../domain/marginWants';
@@ -511,6 +511,19 @@ describe('with no room for the note of the old overhang', () => {
   });
 });
 
+it('leaves no copy behind when the list of designs has no room for it', async () => {
+  const tray = await design('Tray');
+  open(layoutOf([bin('a', 0, tray.id), bin('c', 3, tray.id)]));
+  const { setItem } = Storage.prototype;
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+    if (key.startsWith('gridfinity-custom-bins')) throw new Error('full');
+    setItem.call(this, key, value);
+  });
+  expect(await after(() => extend('a'))).toMatchObject({ copied: [], waiting: [tray.id] });
+  expect(linkOf('a')).toBe(tray.id);
+  expect(expectOk(await listDesigns())).toHaveLength(1);
+});
+
 describe('while something else changes', () => {
   it('waits for an open design with an edit that is not stored', async () => {
     const tray = await design('Tray');
@@ -547,6 +560,36 @@ describe('while something else changes', () => {
     read.mockRestore();
     open(layoutOf([bin('a', 0, designId('gone'))]));
     expect((await after(() => extend('a'))).waiting).toEqual([]);
+  });
+
+  it('writes nothing once a change from elsewhere takes the margin away', async () => {
+    const tray = await design('Tray');
+    const off = layoutOf([bin('a', 0, tray.id)]);
+    open(off);
+    const { listDesigns: list } = designerStorage;
+    vi.spyOn(designerStorage, 'listDesigns').mockImplementationOnce(async () => {
+      const listed = await list();
+      useLayoutStore.getState().importLayout(off, HERE, 'remote');
+      return listed;
+    });
+    expect((await after(() => extend('a'))).waiting).toEqual([tray.id]);
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 0 });
+  });
+
+  it('keeps the note of the old overhang when a write cannot be taken back', async () => {
+    const tray = await design('Tray', { overhang: { left: 3, right: 0, front: 0, back: 0 } });
+    useDesignerStore.setState({ currentDesignId: tray.id, params: tray.params });
+    open(layoutOf([bin('a', 0, tray.id)]));
+    const { replaceDesignParams } = designerStorage;
+    vi.spyOn(designerStorage, 'replaceDesignParams')
+      .mockImplementationOnce(async (...args) => {
+        const written = await replaceDesignParams(...args);
+        useDesignerStore.setState((state) => ({ params: { ...state.params, height: 5 } }));
+        return written;
+      })
+      .mockResolvedValueOnce(err(storageUnavailable('indexedDB', new Error('busy'))));
+    expect((await after(() => extend('a'))).waiting).toEqual([tray.id]);
+    expect(lentMargin(tray.id)?.previous).toMatchObject({ left: 3 });
   });
 
   it('writes and copies nothing for a layout that closed', async () => {

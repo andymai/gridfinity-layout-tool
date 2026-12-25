@@ -171,6 +171,29 @@ describe('useDesignMargins', () => {
     expect(await leftOf(tray.id)).toBe(0);
   });
 
+  it('changes no design when a newer plate loads with the layout', async () => {
+    const tray = await design('Tray');
+    open([bin('a', 0, tray.id, { extendToMargin: true })]);
+    renderHook(() => useDesignMargins());
+    const plate = (left: number) => {
+      const { baseplateParams } = useLayoutStore.getState().layout;
+      if (!baseplateParams) throw new Error('no baseplate');
+      return { ...baseplateParams, paddingLeft: mm(left) };
+    };
+    const load = (left: number): void =>
+      act(() => useLayoutStore.getState().setActiveBaseplateLocal(null, plate(left)));
+    load(11);
+    await settle();
+    expect(await leftOf(tray.id)).toBe(0);
+    act(() => {
+      commandBus.dispatch(createCommand('layout.setBaseplateParams', { params: plate(12) }));
+    });
+    await waitFor(async () => expect(await leftOf(tray.id)).toBe(12));
+    load(15);
+    await settle();
+    expect(await leftOf(tray.id)).toBe(12);
+  });
+
   it('changes no design in a shared room', async () => {
     const tray = await design('Tray');
     open([bin('a', 0, tray.id), bin('c', 3, tray.id)]);

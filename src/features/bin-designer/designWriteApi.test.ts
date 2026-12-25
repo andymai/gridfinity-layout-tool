@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { err, storageUnavailable } from '@/core/result';
 import { expectOk } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
 import { isEditedInDesigner, writeOverDesign } from './designWriteApi';
+import * as designerStorage from './storage/DesignerStorage';
 import { loadDesign, saveDesign } from './storage/DesignerStorage';
 import { useDesignerStore } from './store/designer';
 import type { SavedDesign } from './types';
@@ -18,19 +20,22 @@ const tray = async (): Promise<SavedDesign> =>
     })
   );
 
-beforeEach(() => useDesignerStore.setState(useDesignerStore.getInitialState()));
+beforeEach(() => {
+  vi.restoreAllMocks();
+  useDesignerStore.setState(useDesignerStore.getInitialState());
+});
 
 describe('writeOverDesign', () => {
   it('writes the settings over the design', async () => {
     const design = await tray();
-    expect((await writeOverDesign(design, wide))?.width).toBe(3);
+    expect(await writeOverDesign(design, wide)).toBe('written');
     expect(expectOk(await loadDesign(design.id)).params?.width).toBe(3);
   });
 
   it('writes nothing over a design that changed since the read', async () => {
     const design = await tray();
     await writeOverDesign(design, { ...DEFAULT_BIN_PARAMS, width: 4 });
-    expect(await writeOverDesign(design, wide)).toBeNull();
+    expect(await writeOverDesign(design, wide)).toBe('unwritten');
     expect(expectOk(await loadDesign(design.id)).params?.width).toBe(4);
   });
 
@@ -40,8 +45,22 @@ describe('writeOverDesign', () => {
       currentDesignId: design.id,
       params: { ...DEFAULT_BIN_PARAMS, depth: 4 },
     });
-    expect(await writeOverDesign(design, wide)).toBeNull();
+    expect(await writeOverDesign(design, wide)).toBe('unwritten');
     expect(expectOk(await loadDesign(design.id)).params?.width).toBe(DEFAULT_BIN_PARAMS.width);
+  });
+
+  it('says so when the write landed under a new edit and cannot be taken back', async () => {
+    const design = await tray();
+    useDesignerStore.setState({ currentDesignId: design.id, params: DEFAULT_BIN_PARAMS });
+    const { replaceDesignParams } = designerStorage;
+    vi.spyOn(designerStorage, 'replaceDesignParams')
+      .mockImplementationOnce(async (...args) => {
+        const written = await replaceDesignParams(...args);
+        useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, depth: 4 } });
+        return written;
+      })
+      .mockResolvedValueOnce(err(storageUnavailable('indexedDB', new Error('busy'))));
+    expect(await writeOverDesign(design, wide)).toBe('stuck');
   });
 
   it('writes nothing over an edit that starts while the write looks up the open design', async () => {
