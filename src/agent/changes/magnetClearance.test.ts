@@ -18,6 +18,8 @@ describe('loneClearance', () => {
     expect(loneClearance([{ path: 'magnetClearance', value: 0.3 }, hole], plate)).toBeNull();
     expect(loneClearance([{ path: 'magnetClearance', value: 0.5 }], plate)).toBeNull();
     expect(loneClearance([{ path: 'magnetClearance', value: null }], plate)).toBeNull();
+    const twice = [0.3, 0.5].map((value) => ({ path: 'magnetClearance', value }));
+    expect(loneClearance(twice, plate)).toBeNull();
     const whole = { path: 'mountMagnets', value: { diameter: 6 } };
     expect(loneClearance([whole, { path: 'mountMagnets.clearance', value: 0 }], plate)).toBeNull();
   });
