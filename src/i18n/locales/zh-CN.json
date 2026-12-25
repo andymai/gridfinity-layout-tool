@@ -6509,6 +6509,7 @@
   "askAi.plan.openHint": "它会以预览形式打开。保存后即可保留为新布局。",
   "askAi.plan.opened": "正在查看方案“{name}”",
   "askAi.plan.failed": "无法打开此方案。",
+  "askAi.update.needed": "Ask AI 需要更新版本的应用才能执行此操作。请重新加载以更新。",
   "askAi.plan.replace.title": "替换已编辑的方案？",
   "askAi.plan.replace.message": "打开的方案有未保存的更改。新方案将替换它，这些更改会丢失。",
   "askAi.plan.replace.confirm": "替换",

@@ -6509,6 +6509,7 @@
   "askAi.plan.openHint": "プレビューとして開きます。新しいレイアウトとして残すには保存してください。",
   "askAi.plan.opened": "プラン「{name}」を表示中",
   "askAi.plan.failed": "このプランを開けませんでした。",
+  "askAi.update.needed": "この操作には新しいバージョンのアプリが必要です。再読み込みして更新してください。",
   "askAi.plan.replace.title": "編集したプランを置き換えますか？",
   "askAi.plan.replace.message": "開いているプランには保存されていない変更があります。新しいプランに置き換えると、その変更は失われます。",
   "askAi.plan.replace.confirm": "置き換える",

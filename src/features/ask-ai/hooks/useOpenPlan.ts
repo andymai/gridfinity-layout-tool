@@ -5,13 +5,14 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { layoutRevision } from '@/core/cqrs';
 import { isErr } from '@/core/result';
 import { leaveOpenLayout, useLayoutStore } from '@/core/store';
-import { clearCloudShareFromURL } from '@/core/storage';
+import { PLAN_LINK_NEEDS_UPDATE, clearCloudShareFromURL } from '@/core/storage';
 import { isPlanPreview, useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
 import { ConfirmDialog } from '@/design-system';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { useTranslation } from '@/i18n';
 import { useAskAiPrefs } from '../store/askAiPrefs';
+import { offerUpdate } from '../utils/offerUpdate';
 
 const PLAN_HASH = '#plan=';
 
@@ -62,11 +63,12 @@ export function useOpenPlan(): OpenPlan {
       const at = plan.link.indexOf(PLAN_HASH);
       if (at < 0) return false;
       const { importPlanLink } = await import('@/core/storage/planLinkImport');
-      const { layout, unlinked, noLipBins } = await importPlanLink(
+      const { layout, errors, unlinked, noLipBins } = await importPlanLink(
         plan.link.slice(at + PLAN_HASH.length)
       );
       if (layout === null) {
-        addToast(t('askAi.plan.failed'), 'error');
+        if (errors.includes(PLAN_LINK_NEEDS_UPDATE)) offerUpdate(t);
+        else addToast(t('askAi.plan.failed'), 'error');
         return false;
       }
       if (openPlanEdited() && !(await confirmReplace())) return false;

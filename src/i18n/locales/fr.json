@@ -6723,6 +6723,7 @@
   "askAi.plan.openHint": "Il s'ouvre en aperçu. Enregistrez-le pour le garder comme nouveau layout.",
   "askAi.plan.opened": "Consultation du plan « {name} »",
   "askAi.plan.failed": "Ce plan n'a pas pu s'ouvrir.",
+  "askAi.update.needed": "Ask AI a besoin d'une version plus récente de l'application pour cela. Rechargez pour la mettre à jour.",
   "askAi.plan.replace.title": "Remplacer le plan modifié ?",
   "askAi.plan.replace.message": "Le plan ouvert contient des modifications non enregistrées. Le nouveau plan le remplace, et ces modifications sont perdues.",
   "askAi.plan.replace.confirm": "Remplacer",

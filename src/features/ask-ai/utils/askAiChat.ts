@@ -164,6 +164,7 @@ export function chatSession(): Session {
     kept: (conversation) => void keep(conversation),
     dropped: trackAskAiHistoryDropped,
     lost: (error) => captureException(error, { source: 'ask_ai_turn_lost' }),
+    applyFailed: (error) => captureException(error, { source: 'ask_ai_apply_change' }),
     settings: () => bridge?.settings() ?? { analytics: false, locale: 'en' },
     countQuestion: () => countAskAiQuestion(),
     onScreen: () => bridge?.onScreen?.(),

@@ -277,16 +277,19 @@ function designElsewhere(call: BrowserCall): PreparedCall {
   };
 }
 
+const prepareFailed = (call: BrowserCall, error: unknown): void =>
+  captureException(error instanceof Error ? error : new Error(String(error)), {
+    source: 'ask_ai_prepare_change',
+    tool: call.name,
+  });
+
 /**
  * A design change that the bin designer threw on. Only the designer's adapter
  * prepares design calls, so "open Bins" would send the reader to the screen they
  * are on; and the catch is the only place that sees the error.
  */
 function designFailed(call: BrowserCall, error: unknown): PreparedCall {
-  captureException(error instanceof Error ? error : new Error(String(error)), {
-    source: 'ask_ai_prepare_change',
-    tool: call.name,
-  });
+  prepareFailed(call, error);
   const settled: ProposeDesignChangesData = {
     outcome: 'refused',
     path: null,
@@ -360,8 +363,12 @@ async function prepareCall(
   };
   if (call.name === PROPOSE_BASEPLATE_CHANGES) return prepareBaseplateCall(call, checkBaseplate);
   if (call.name === PROPOSE_APPEARANCE_CHANGES) return prepareAppearanceCall(call);
-  if (call.name === RENAME_ITEM) return prepareRenameCall(call, t).catch(() => unavailable);
-  if (call.name === MANAGE_ITEM) return prepareManageCall(call, t).catch(() => unavailable);
+  const broken = (error: unknown): PreparedCall => {
+    prepareFailed(call, error);
+    return unavailable;
+  };
+  if (call.name === RENAME_ITEM) return prepareRenameCall(call, t).catch(broken);
+  if (call.name === MANAGE_ITEM) return prepareManageCall(call, t).catch(broken);
   if (call.name === OPEN_EXPORT) {
     // A tool with no export code answers at once.
     if (prepareChange === undefined) {
@@ -435,7 +442,7 @@ async function prepareCall(
     return (await read.catch(() => null)) ?? unavailable;
   }
   const name = call.name;
-  if (!isReaderTool(name) && !isDesignReaderTool(name)) return unavailable;
+  if (!isReaderTool(name) && !isDesignReaderTool(name)) return { ...unavailable, outdated: true };
   try {
     const run: Result<unknown, unknown> = isReaderTool(name)
       ? await runReaderTool({ ...source, screen: layoutScreen }, name, call.input)

@@ -6723,6 +6723,7 @@
   "askAi.plan.openHint": "Si apre come anteprima. Salvalo per tenerlo come nuovo layout.",
   "askAi.plan.opened": "Visualizzazione del piano «{name}»",
   "askAi.plan.failed": "Non è stato possibile aprire questo piano.",
+  "askAi.update.needed": "Per questo Ask AI ha bisogno di una versione più recente dell'app. Ricarica per aggiornarla.",
   "askAi.plan.replace.title": "Sostituire il piano modificato?",
   "askAi.plan.replace.message": "Il piano aperto ha modifiche non salvate. Il nuovo piano lo sostituisce e quelle modifiche vanno perse.",
   "askAi.plan.replace.confirm": "Sostituisci",

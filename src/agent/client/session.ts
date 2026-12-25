@@ -40,6 +40,7 @@ import {
   photoField,
   poster,
   isCall,
+  isDecided,
   keptTurn,
   passRequests,
   restoredExchanges,
@@ -225,7 +226,7 @@ export function createSession(host: SessionHost): Session {
     request.calls = prepared;
     request.state = 'asking';
     changed();
-    if (prepared.length > 0 && prepared.every((call) => call.settled !== undefined)) {
+    if (prepared.length > 0 && prepared.every(isDecided)) {
       void answerRequest(current, {});
     }
   }
@@ -416,7 +417,7 @@ export function createSession(host: SessionHost): Session {
       target.id,
       request.calls,
       await Promise.all(
-        request.calls.map((call) => resultOf(call, answer, host.apply, abort.signal))
+        request.calls.map((call) => resultOf(call, answer, host, abort.signal))
       )
     );
     markAnswered(target, request.calls, results, host.declinedLabel);

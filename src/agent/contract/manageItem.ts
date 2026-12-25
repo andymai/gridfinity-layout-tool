@@ -83,7 +83,7 @@ export type ManageItemData = z.infer<typeof manageItemData>;
 export const MANAGE_ITEM_DECLINED =
   'The reader chose not to do this, so nothing changed. Do not propose it again in this answer.';
 export const MANAGE_ITEM_UNAVAILABLE =
-  'The app could not read the saved items on this device. Nothing changed. Tell the reader to do it in the layout manager, in Saved designs or in the baseplate library.';
+  'The app could not do this. Nothing changed. An app that was open since before an update does not have this step yet, so tell the reader to reload the page and ask again, or to do it in the layout manager, in Saved designs or in the baseplate library.';
 
 const WORDS = { layout: 'layout', design: 'bin design', baseplate: 'baseplate' } as const;
 

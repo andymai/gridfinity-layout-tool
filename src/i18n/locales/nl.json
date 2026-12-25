@@ -6723,6 +6723,7 @@
   "askAi.plan.openHint": "Het opent als voorbeeld. Sla het op om het als nieuwe layout te bewaren.",
   "askAi.plan.opened": "Je bekijkt het plan “{name}”",
   "askAi.plan.failed": "Dit plan kon niet worden geopend.",
+  "askAi.update.needed": "Ask AI heeft hiervoor een nieuwere versie van de app nodig. Laad opnieuw om bij te werken.",
   "askAi.plan.replace.title": "Het bewerkte plan vervangen?",
   "askAi.plan.replace.message": "Het open plan heeft wijzigingen die niet zijn opgeslagen. Het nieuwe plan vervangt het, en die wijzigingen gaan verloren.",
   "askAi.plan.replace.confirm": "Vervangen",

@@ -160,7 +160,15 @@ export type AskAiChangeReason = 'mixed' | 'several' | 'app_error' | 'rejected' |
  */
 export function trackAskAiChange(change: {
   readonly tool: string;
-  readonly outcome: 'shown' | 'applied' | 'declined' | 'refused' | 'unavailable' | 'undone';
+  readonly outcome:
+    | 'shown'
+    | 'applied'
+    | 'declined'
+    | 'refused'
+    | 'unavailable'
+    | 'outdated'
+    | 'failed'
+    | 'undone';
   readonly reason: AskAiChangeReason | null;
 }): void {
   const { tool, outcome, reason } = change;

@@ -1,0 +1,23 @@
+import { usePWAUpdateStore } from '@/core/store/pwaUpdate';
+import { useToastStore } from '@/core/store/toast';
+import type { TFunction } from '@/i18n';
+import { recoverStaleBundle } from '@/shared/pwa/staleRecovery';
+
+// With no update ready, a plain reload would serve the same old version from the
+// service worker's cache.
+function updateApp(): void {
+  const { applyUpdate } = usePWAUpdateStore.getState();
+  if (applyUpdate !== null) applyUpdate();
+  else void recoverStaleBundle('ask_ai_outdated', { force: true });
+}
+
+/** Offers the reload that brings a tab from before a release up to the server's version. */
+export function offerUpdate(t: TFunction): void {
+  useToastStore.getState().addToast({
+    key: 'ask-ai-update',
+    type: 'info',
+    message: t('askAi.update.needed'),
+    duration: 0,
+    action: { label: t('pwaUpdate.reload'), onClick: updateApp },
+  });
+}
