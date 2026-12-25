@@ -1,0 +1,339 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/shared/analytics/posthog', () => ({
+  trackDesignCreated: () => {},
+  trackEvent: () => {},
+}));
+import { commandBus, createCommand } from '@/core/cqrs';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { isOk } from '@/core/result';
+import { useLayoutStore, useLibraryStore } from '@/core/store';
+import * as storage from '@/core/storage';
+import { binId, designId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
+import type { Bin, DesignId, Layout, OverhangConfig } from '@/core/types';
+import { listDesigns, loadDesign, registerDesign, saveDesign } from '@/features/bin-designer';
+import type { BinParams, SavedDesign } from '@/features/bin-designer';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { closeDesignerDb } from '@/features/bin-designer/storage/designerDb';
+import { createVariant } from '@/features/bin-designer/storage/DesignerStorage';
+import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
+import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
+import { marginWants } from '../domain/marginWants';
+import type { MarginWants } from '../domain/marginWants';
+import { followMargin } from './followMargin';
+
+const HERE = layoutId('here');
+const OTHER = layoutId('other');
+const nameCopy = (name: string): string => `${name} (drawer edge)`;
+
+const bin = (id: string, x: number, design: DesignId, over: Partial<Bin> = {}): Bin =>
+  createTestBin({
+    id: binId(id),
+    x: gridUnits(x),
+    y: gridUnits(1),
+    width: gridUnits(2),
+    depth: gridUnits(2),
+    height: heightUnits(3),
+    linkedDesignId: design,
+    ...over,
+  });
+
+const layoutOf = (bins: Bin[], padding = 8): Layout =>
+  createTestLayout({
+    drawer: { width: gridUnits(8), depth: gridUnits(4), height: heightUnits(12) },
+    baseplateParams: {
+      magnetHoles: false,
+      magnetDiameter: mm(6),
+      magnetDepth: mm(2),
+      paddingLeft: mm(padding),
+      paddingRight: mm(padding),
+      paddingFront: mm(0),
+      paddingBack: mm(0),
+    },
+    bins,
+  });
+
+async function design(name: string, over: Partial<BinParams> = {}): Promise<SavedDesign> {
+  const saved = expectOk(
+    await saveDesign({
+      name,
+      params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3, ...over },
+      thumbnail: null,
+      exportFileNameConfig: null,
+    })
+  );
+  registerDesign(saved);
+  return saved;
+}
+
+const overhangOf = async (id: DesignId): Promise<OverhangConfig | undefined> =>
+  expectOk(await loadDesign(id)).params?.overhang;
+const linkOf = (id: string): DesignId | undefined =>
+  useLayoutStore.getState().layout.bins.find((b) => b.id === id)?.linkedDesignId;
+const open = (layout: Layout): void => useLayoutStore.getState().importLayout(layout, HERE, 'init');
+const wantsNow = (): MarginWants => marginWants(useLayoutStore.getState().layout);
+
+/** Makes `edit` on the open layout, as the person does, and lets the designs follow. */
+async function after(edit: () => void) {
+  const before = wantsNow();
+  edit();
+  return followMargin(before, wantsNow(), HERE, nameCopy);
+}
+const update = (id: string, updates: Record<string, unknown>): void => {
+  const done = commandBus.dispatch(createCommand('bin.update', { id: binId(id), updates }));
+  if (!isOk(done)) throw new Error(`bin ${id} was not updated`);
+};
+const extend = (id: string, on = true): void => update(id, { extendToMargin: on });
+const pad = (left: number): void => {
+  const { layout } = useLayoutStore.getState();
+  if (!layout.baseplateParams) throw new Error('no baseplate');
+  commandBus.dispatch(
+    createCommand('layout.setBaseplateParams', {
+      params: { ...layout.baseplateParams, paddingLeft: mm(left) },
+    })
+  );
+};
+
+const deleteDb = (name: string): Promise<void> =>
+  new Promise((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(name);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(new Error(`could not delete ${name}`));
+  });
+
+beforeEach(async () => {
+  vi.restoreAllMocks();
+  resetAllStores();
+  localStorage.clear();
+  useHistoryStore.getState().clear();
+  useDesignerStore.setState(useDesignerStore.getInitialState());
+  closeDesignerDb();
+  await deleteDb('gridfinity-designer-v1');
+  registerLinkedSlantResolver(() => ({ width: 2, depth: 2, height: 3 }));
+});
+afterEach(() => registerLinkedSlantResolver(null));
+
+describe('a design that one bin uses', () => {
+  it('takes the margin, follows the padding, and gets its overhang back', async () => {
+    const tray = await design('Tray', {
+      overhang: { left: 0, right: 2, front: 0, back: 0, feet: false },
+    });
+    open(layoutOf([bin('a', 0, tray.id)]));
+
+    await after(() => extend('a'));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 8, right: 0 });
+    await after(() => pad(11));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 11, right: 0 });
+    await after(() => extend('a', false));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 0, right: 2 });
+    expect(linkOf('a')).toBe(tray.id);
+  });
+
+  it('takes the margin when an extended bin links to it', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id, { linkedDesignId: undefined, extendToMargin: true })]));
+    await after(() => update('a', { linkedDesignId: tray.id }));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 8 });
+  });
+
+  it('goes back to no overhang when the design was made for the extended bin', async () => {
+    const made = await design('Made', {
+      overhang: { enabled: true, left: 8, right: 0, front: 0, back: 0, feet: false },
+    });
+    open(layoutOf([bin('a', 0, made.id, { extendToMargin: true })]));
+    await after(() => extend('a', false));
+    expect(await overhangOf(made.id)).toMatchObject({ left: 0, right: 0 });
+  });
+
+  it('gets its overhang back when its bin leaves the layout, and takes the margin on Undo', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id)]));
+    await after(() => extend('a'));
+    await after(() => {
+      commandBus.dispatch(createCommand('bin.delete', { id: binId('a') }));
+    });
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 0 });
+    await after(() => useHistoryStore.getState().undo());
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 8 });
+  });
+
+  it('gets its overhang back in a layout where nothing extends', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id)]));
+    await after(() => extend('a'));
+    open(layoutOf([bin('m', 3, tray.id, { linkedDesignId: undefined })]));
+    await after(() => update('m', { linkedDesignId: tray.id }));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 0 });
+  });
+
+  it('keeps an overhang that was set by hand and already matched the margin', async () => {
+    const byHand = { enabled: true, left: 8, right: 0, front: 0, back: 0, feet: false };
+    const tray = await design('Tray', { overhang: byHand });
+    open(layoutOf([bin('a', 0, tray.id)]));
+    await after(() => extend('a'));
+    await after(() => extend('a', false));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 8 });
+  });
+
+  it('goes back to no overhang when a new design was linked to the extended bin', async () => {
+    open(layoutOf([bin('a', 0, designId('none'), { linkedDesignId: undefined })]));
+    await after(() => extend('a'));
+    const made = await design('Made', {
+      overhang: { enabled: true, left: 8, right: 0, front: 0, back: 0, feet: false },
+    });
+    await after(() => update('a', { linkedDesignId: made.id }));
+    await after(() => extend('a', false));
+    expect(await overhangOf(made.id)).toMatchObject({ left: 0 });
+  });
+
+  it('keeps an overhang that was set by hand after the margin wrote its own', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id)]));
+    await after(() => extend('a'));
+    const params = expectOk(await loadDesign(tray.id)).params;
+    if (!params) throw new Error('no params');
+    const byHand = { left: 0, right: 0, front: 5, back: 0, feet: false };
+    expectOk(await saveDesign({ ...tray, params: { ...params, overhang: byHand } }));
+    await after(() => extend('a', false));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 0, front: 5 });
+  });
+});
+
+describe('a design that other bins use', () => {
+  it('stays as it is, and the extended bins share one copy', async () => {
+    const tray = await design('Tray');
+    open(
+      layoutOf([
+        bin('a', 0, tray.id, { y: gridUnits(0) }),
+        bin('b', 0, tray.id, { y: gridUnits(2) }),
+        bin('c', 3, tray.id),
+      ])
+    );
+    const outcome = await after(() => {
+      extend('a');
+      extend('b');
+    });
+    expect(outcome.copied).toEqual(['Tray']);
+    expect(linkOf('a')).not.toBe(tray.id);
+    expect(linkOf('b')).toBe(linkOf('a'));
+    expect(linkOf('c')).toBe(tray.id);
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 0 });
+    const copy = expectOk(await loadDesign(linkOf('a') as DesignId));
+    expect(copy.name).toBe('Tray (drawer edge)');
+    expect(copy.params?.overhang).toMatchObject({ left: 8 });
+  });
+
+  it('goes back with one Undo, and the next extend uses the same copy', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id), bin('c', 3, tray.id)]));
+    await after(() => extend('a'));
+    const copy = linkOf('a');
+    await after(() => useHistoryStore.getState().undo());
+    expect(linkOf('a')).toBe(tray.id);
+    expect(useHistoryStore.getState().past).toHaveLength(0);
+
+    await after(() => extend('a'));
+    expect(linkOf('a')).toBe(copy);
+    expect(expectOk(await listDesigns())).toHaveLength(2);
+  });
+
+  it('never moves a bin to an unrelated design that has the same settings', async () => {
+    const tray = await design('Tray');
+    const other = await design('Other');
+    open(
+      layoutOf([
+        bin('a', 0, tray.id, { y: gridUnits(0) }),
+        bin('o', 0, other.id, { y: gridUnits(2) }),
+        bin('c', 3, tray.id),
+      ])
+    );
+    await after(() => extend('o'));
+    expect(await overhangOf(other.id)).toMatchObject({ left: 8 });
+    await after(() => extend('a'));
+    expect(linkOf('a')).not.toBe(other.id);
+    expect(expectOk(await loadDesign(linkOf('a') as DesignId)).name).toBe('Tray (drawer edge)');
+  });
+
+  it('numbers a second copy, also when it is made from the first', async () => {
+    const tray = await design('Tray');
+    open(
+      layoutOf([
+        bin('a', 0, tray.id, { y: gridUnits(0) }),
+        bin('b', 0, tray.id, { y: gridUnits(2) }),
+        bin('c', 3, tray.id),
+      ])
+    );
+    await after(() => {
+      extend('a');
+      extend('b');
+    });
+    await after(() => update('b', { x: gridUnits(6) }));
+    const names = expectOk(await listDesigns()).map((saved) => saved.name);
+    expect(names.sort()).toEqual(['Tray', 'Tray (drawer edge)', 'Tray (drawer edge) 2']);
+    expect(linkOf('b')).not.toBe(linkOf('a'));
+  });
+
+  it('gets its overhang back when a second bin takes it away from the edge', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id), bin('c', 3, tray.id, { linkedDesignId: undefined })]));
+    await after(() => extend('a'));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 8 });
+    await after(() => update('c', { linkedDesignId: tray.id }));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 0 });
+    expect(linkOf('a')).not.toBe(tray.id);
+    expect(linkOf('c')).toBe(tray.id);
+  });
+
+  it('copies a design that another layout links', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id)]));
+    const { library } = useLibraryStore.getState();
+    useLibraryStore.setState({
+      library: {
+        ...library,
+        entries: [{ id: OTHER, name: 'Other', createdAt: 1, modifiedAt: 1 } as never],
+      },
+    });
+    vi.spyOn(storage, 'loadLayoutAsync').mockResolvedValue(layoutOf([bin('z', 3, tray.id)]));
+    await after(() => extend('a'));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 0 });
+    expect(linkOf('a')).not.toBe(tray.id);
+  });
+
+  it('copies a design with variants, which would all take the margin', async () => {
+    const tray = await design('Tray');
+    expectOk(await createVariant(tray.id, 'Variant', {}));
+    open(layoutOf([bin('a', 0, tray.id)]));
+    await after(() => extend('a'));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 0 });
+    expect(linkOf('a')).not.toBe(tray.id);
+  });
+});
+
+describe('while something else changes', () => {
+  it('waits for an open design with an edit that is not stored', async () => {
+    const tray = await design('Tray');
+    useDesignerStore.setState({
+      currentDesignId: tray.id,
+      params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 5 },
+    });
+    open(layoutOf([bin('a', 0, tray.id)]));
+    const outcome = await after(() => extend('a'));
+    expect(outcome.waiting).toEqual([tray.id]);
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 0 });
+  });
+
+  it('writes and copies nothing for a layout that closed', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id), bin('c', 3, tray.id)]));
+    const before = wantsNow();
+    extend('a');
+    const wanted = wantsNow();
+    useLayoutStore.getState().importLayout(layoutOf([]), OTHER, 'init');
+    await followMargin(before, wanted, HERE, nameCopy);
+    expect(expectOk(await listDesigns())).toHaveLength(1);
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 0 });
+  });
+});

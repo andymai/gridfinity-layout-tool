@@ -7,8 +7,9 @@ import { useLayoutStore } from '@/core/store/layout';
 import { createDefaultLayout } from '@/core/constants';
 import { createTestBin } from '@/test/testUtils';
 import { binId, designId, gridUnits, mm } from '@/core/types';
-import type { Bin, StoredBaseplateParams } from '@/core/types';
+import type { Bin, OverhangConfig, StoredBaseplateParams } from '@/core/types';
 import type { CellMask } from '@/shared/utils/cellMask';
+import { overhangInDesign } from '@/shared/utils/placementTurn';
 
 const DESIGN = designId('design-1');
 const BIN = binId('bin-1');
@@ -125,6 +126,33 @@ describe('usePlacementOverhang', () => {
     });
     const { result } = renderHook(() => usePlacementOverhang());
     expect(result.current?.sides).toEqual([{ side: 'left', mm: 4.5 }]);
+  });
+
+  describe('once the design has the overhang of the bin', () => {
+    const own = (overhang: OverhangConfig, size = { width: 1, depth: 1 }): void =>
+      act(() =>
+        useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, ...size, overhang } })
+      );
+
+    it('is null until an edit in the designer sets them apart', () => {
+      own({ left: 4.5, right: 0, front: 3, back: 0 });
+      const { result } = renderHook(() => usePlacementOverhang());
+      expect(result.current).toBeNull();
+      own({ left: 6, right: 0, front: 3, back: 0 });
+      expect(result.current?.sides).toHaveLength(2);
+    });
+
+    it('compares a turned bin in the frame of the design', () => {
+      setLayout([cornerBin({ width: gridUnits(2), depth: gridUnits(1) })], { paddingLeft: mm(5) });
+      const placed = { width: gridUnits(2), depth: gridUnits(1), halfTurned: undefined };
+      const size = { width: 1, depth: 2 };
+      const drawer = { left: 5, right: 0, front: 0, back: 0 };
+      own(overhangInDesign(drawer, placed, size), size);
+      const { result } = renderHook(() => usePlacementOverhang());
+      expect(result.current).toBeNull();
+      own(drawer, size);
+      expect(result.current?.sides).toEqual([{ side: 'left', mm: 5 }]);
+    });
   });
 
   it('follows a live padding edit in the layout', () => {
