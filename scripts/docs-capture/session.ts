@@ -173,7 +173,10 @@ export async function openDocsSession(
 ): Promise<DocsSession> {
   const viewport = shot.viewport ?? DESKTOP;
   const storage = {
-    'gridfinity-settings-v1': JSON.stringify({ theme, dismissedHints: ['copy-settings'] }),
+    'gridfinity-settings-v1': JSON.stringify({
+      theme,
+      dismissedHints: ['copy-settings', 'model-parts'],
+    }),
     ...shot.storage,
   };
   const ui = await openUi(viewport, theme, storage, {

@@ -537,7 +537,7 @@ async function captureManifestDesigner(
     await page.addInitScript(() => {
       window.localStorage.setItem(
         'gridfinity-settings-v1',
-        JSON.stringify({ theme: 'dark', dismissedHints: ['designer-touch'] })
+        JSON.stringify({ theme: 'dark', dismissedHints: ['designer-touch', 'model-parts'] })
       );
       window.localStorage.setItem('gridfinity-designer-quickstart-seen', 'true');
       window.localStorage.setItem('gridfinity-designer-planner-bridge-seen', 'true');

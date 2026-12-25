@@ -59,7 +59,6 @@
     "binDesigner.cutouts.transform.rotate180",
     "binDesigner.designs.hideBranches",
     "binDesigner.designs.showBranches",
-    "binDesigner.dismissTouchHints",
     "binDesigner.export.error.report",
     "binDesigner.exportBinAsStl",
     "binDesigner.floor.text.anchor",

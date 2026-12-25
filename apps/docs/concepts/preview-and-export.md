@@ -125,7 +125,7 @@ Point at the model to see the name of the part under the pointer, for example <U
 
 To let go of a part, click it again or press <kbd>Escape</kbd>.
 
-<Screenshot id="concepts-preview-select" alt="The pointer rests on the front wall of a bin, which lights up in blue with its name. A click selects it: a toolbar with Edit opens beside it, and the settings panel shows the wall settings." spec="Clip. Bin designer, desktop, bin 2 × 2 × 3 with two compartments. Point at the front wall, then click it. Show the settings panel and the preview." />
+<Screenshot id="concepts-preview-select" alt="The pointer rests on the front wall of a bin, which lights up in blue with its name. A click selects it: a toolbar with Edit and the wall thickness opens beside it, and the settings panel shows the wall settings." spec="Clip. Bin designer, desktop, bin 2 × 2 × 3 with two compartments. Point at the front wall, then click it. Show the settings panel and the preview." />
 
 It works the other way too: rest the mouse on a setting, and its part lights up on the model.
 
