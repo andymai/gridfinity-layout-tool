@@ -5,6 +5,7 @@ import {
   OPEN_LAYOUT_ID,
   PLAN_PREVIEW_ID,
   SCREW_BIN,
+  SIX_ROOM_BIN,
   SPOON_BIN,
   THREE_SIZES,
   TOOL_PLAN,
@@ -271,6 +272,39 @@ describe('the drawer of three bin sizes', () => {
       name: 'Bin 2x2',
       open: false,
     });
+  });
+});
+
+describe('the bin with a selected compartment', () => {
+  it('is selected in DS11 under the name and the id that the app has for it', async () => {
+    const code = await appCode();
+    const { designScreenOf } = await import('@/shell/AskAi/adapters/designScreen');
+    const { useDesignerStore } = await import('@/features/bin-designer/store');
+    const { params, ui, ...rest } = useDesignerStore.getState();
+    const settings = SIX_ROOM_BIN.settings as Partial<typeof params>;
+    const live = designScreenOf(
+      {
+        ...rest,
+        params: { ...params, ...settings },
+        ui: { ...ui, selectedPartKey: 'compartment:0' },
+      },
+      0.4
+    );
+    const read = code.readDesign(SIX_ROOM_BIN, null);
+    expect(read.screen?.selected).toEqual(live.selected);
+    const question = GOLDEN.find(({ id }) => id === 'DS11')?.turns[0];
+    expect(question?.startsWith(`${live.selected?.name}: `)).toBe(true);
+  });
+
+  it('gets 60 mm in the first column, as the design tool sizes it', async () => {
+    const code = await appCode();
+    const prepared = code.prepareDesign(SIX_ROOM_BIN, {
+      summary: 'Make the front left compartment 60 mm wide',
+      target: 'open',
+      set: [],
+      compartmentSizes: { columns: [60, null, null], rows: [null, null] },
+    });
+    expect(prepared.kind).toBe('preview');
   });
 });
 

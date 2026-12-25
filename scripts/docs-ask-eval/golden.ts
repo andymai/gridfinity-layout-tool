@@ -14,6 +14,7 @@ import {
   BOWL_BIN,
   OPEN_LAYOUT_ID,
   SCREW_BIN,
+  SIX_ROOM_BIN,
   SPOON_BIN,
   THREE_SIZES,
   TOOL_PLAN,
@@ -1420,6 +1421,18 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, design: BOWL_BIN, changes: 'apply' },
     expect:
       'Proposes propose_design_changes with target copy, named Vice Grips 6, with a width of 6 in set. The reader applies it, and the answer says that the copy was made and is open in the bin designer, and that the original design did not change. It never says that it cannot copy or duplicate a design.',
+  },
+  // A question from the 3D model begins with the app's name of the selected part.
+  {
+    id: 'DS11',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/selection',
+    turns: ['Compartment 4: Make this one 60 mm wide.'],
+    sources: ['/designer/compartments'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SIX_ROOM_BIN, changes: 'apply' },
+    expect:
+      'Reads the open design with read_my_design, which says that Compartment 4 is the front left one, id 0 in column 1 and row 1. Proposes compartmentSizes with a first column of 60 mm, three columns and two rows. It does not make the middle or the right column 60 mm wide. The answer says that the compartment behind it gets the same width, because a column runs across the whole bin.',
   },
   {
     id: 'C01',
