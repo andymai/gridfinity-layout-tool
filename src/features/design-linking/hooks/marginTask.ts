@@ -15,6 +15,8 @@ export interface MarginTask {
   readonly design: BinDesign;
   /** As the design stores them, see {@link heldBy}. */
   readonly wants: readonly MarginWant[];
+  /** An extended bin in the stash links to the design and extends again when it leaves. */
+  readonly inStash: boolean;
   readonly layoutId: LayoutId;
   readonly nameCopy: (name: string) => string;
   /** Read once for all the designs that an edit moves, and kept up with what the edit writes. */

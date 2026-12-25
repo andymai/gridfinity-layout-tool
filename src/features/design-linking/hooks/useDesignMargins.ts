@@ -4,6 +4,7 @@ import type { Layout } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import { useLatestRef } from '@/shared/hooks';
+import { isAutomatic } from '../domain/automaticEdit';
 import type { FirstEdit } from './watchMargins';
 
 const linksDesigns = (layout: Layout): boolean =>
@@ -25,7 +26,7 @@ function watchFromFirstEdit(translate: () => TFunction): () => void {
       first = null;
       return;
     }
-    if (state.plateLoads !== previous.plateLoads) return;
+    if (state.plateLoads !== previous.plateLoads || isAutomatic()) return;
     if (first === null && !linksDesigns(layout) && !linksDesigns(previous.layout)) return;
     first ??= { layoutId: activeLayoutId, before: previous.layout };
     if (loading) return;

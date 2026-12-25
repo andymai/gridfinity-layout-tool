@@ -338,6 +338,25 @@ describe('a design that other bins use', () => {
     expect(linkOf('s')).toBe(tray.id);
   });
 
+  it('stays as it is for an extended bin in the stash, when another bin extends on the other side', async () => {
+    const tray = await design('Tray');
+    open(layoutOf([bin('a', 0, tray.id)]));
+    await after(() => extend('a'));
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 8, right: 0 });
+    await after(() =>
+      open(
+        layoutOf([
+          bin('a', 0, tray.id, { layerId: STAGING_ID, extendToMargin: true }),
+          bin('b', 6, tray.id, { extendToMargin: true }),
+        ])
+      )
+    );
+    expect(await overhangOf(tray.id)).toMatchObject({ left: 8, right: 0 });
+    expect(linkOf('a')).toBe(tray.id);
+    expect(linkOf('b')).not.toBe(tray.id);
+    expect(await overhangOf(linkOf('b') as DesignId)).toMatchObject({ left: 0, right: 8 });
+  });
+
   it('keeps the margin while its extended bin is in the stash, and gets its overhang back when the bin is deleted there', async () => {
     const tray = await design('Tray', { overhang: { left: 3, right: 0, front: 0, back: 0 } });
     open(layoutOf([bin('a', 0, tray.id)]));

@@ -16,6 +16,7 @@ import { closeDesignerDb } from '@/features/bin-designer/storage/designerDb';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
 import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
+import { asAutomatic } from '../domain/automaticEdit';
 import { useDesignMargins } from './useDesignMargins';
 
 const HERE = layoutId('here');
@@ -192,6 +193,19 @@ describe('useDesignMargins', () => {
     load(15);
     await settle();
     expect(await leftOf(tray.id)).toBe(12);
+  });
+
+  it('changes no design when the app itself edits a bin, before and after an edit of the person', async () => {
+    const tray = await design('Tray');
+    const other = await design('Other');
+    open([bin('a', 0, tray.id), bin('c', 0, other.id, { y: gridUnits(3), depth: gridUnits(1) })]);
+    renderHook(() => useDesignMargins());
+    asAutomatic(() => extend('a'));
+    await settle();
+    expect(await leftOf(tray.id)).toBe(0);
+    extend('c');
+    await waitFor(async () => expect(await leftOf(other.id)).toBe(8));
+    expect(await leftOf(tray.id)).toBe(0);
   });
 
   it('changes no design in a shared room', async () => {

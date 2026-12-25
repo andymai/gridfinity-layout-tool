@@ -5,6 +5,7 @@ import type { DesignId, Layout, LayoutId } from '@/core/types';
 import type { TFunction } from '@/i18n';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { getCollabMode } from '@/shared/hooks/useCollabMode';
+import { isAutomatic } from '../domain/automaticEdit';
 import { marginWants, movedDesigns } from '../domain/marginWants';
 import type { MarginWants } from '../domain/marginWants';
 import { followMargin } from './followMargin';
@@ -126,8 +127,8 @@ export function watchMargins(translate: () => TFunction, first: FirstEdit | null
       reset();
       return;
     }
-    if (state.plateLoads !== previous.plateLoads) {
-      // With no edit still to follow, the loaded plate is what the next edit starts from.
+    if (state.plateLoads !== previous.plateLoads || isAutomatic()) {
+      // With no edit still to follow, this layout is what the next edit starts from.
       if (followed && movedDesigns(followed, marginWants(previous.layout)).length === 0) reset();
       return;
     }

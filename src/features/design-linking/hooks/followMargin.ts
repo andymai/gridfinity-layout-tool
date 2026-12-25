@@ -127,6 +127,7 @@ async function followDesign(task: MarginTask, before: readonly MarginWant[]): Pr
 
   const wanted = alone ? (margins.find(fits) ?? margins[0]) : null;
   const isShared = async (): Promise<boolean> =>
+    task.inStash ||
     design.variantOf !== undefined ||
     hasVariants ||
     (await usedInAnotherLayout(design.id, layoutId));
@@ -178,10 +179,12 @@ export async function followMargin(
     const { params } = loaded.value;
     if (params === undefined) continue;
     const design = { ...loaded.value, params };
-    const wants = withoutStashed(wanted.get(id));
+    const listed = wanted.get(id) ?? [];
+    const wants = withoutStashed(listed);
     const task: MarginTask = {
       design,
       wants: heldBy(design, wants),
+      inStash: listed.length > wants.length,
       layoutId,
       nameCopy,
       library,

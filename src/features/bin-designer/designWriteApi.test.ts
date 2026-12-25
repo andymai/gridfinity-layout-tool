@@ -6,6 +6,7 @@ import { DEFAULT_BIN_PARAMS } from './constants/defaults';
 import { isEditedInDesigner, writeOverDesign } from './designWriteApi';
 import * as designerStorage from './storage/DesignerStorage';
 import { loadDesign, saveDesign } from './storage/DesignerStorage';
+import { DESIGNS_STORE, getDb } from './storage/designerDb';
 import { useDesignerStore } from './store/designer';
 import type { SavedDesign } from './types';
 
@@ -37,6 +38,24 @@ describe('writeOverDesign', () => {
     await writeOverDesign(design, { ...DEFAULT_BIN_PARAMS, width: 4 });
     expect(await writeOverDesign(design, wide)).toBe('unwritten');
     expect(expectOk(await loadDesign(design.id)).params?.width).toBe(4);
+  });
+
+  it('writes nothing over a save of another tab that lands during the write', async () => {
+    const design = await tray();
+    const db = await getDb();
+    let theirs: Promise<unknown> | undefined;
+    // The last check before the write, so this save is in no queue of this tab.
+    const stays = (): boolean => {
+      theirs ??= db.put(DESIGNS_STORE, {
+        ...design,
+        params: { ...DEFAULT_BIN_PARAMS, width: 5 },
+        updatedAt: new Date(Date.parse(design.updatedAt) + 1).toISOString(),
+      });
+      return true;
+    };
+    expect(await writeOverDesign(design, wide, stays)).toBe('unwritten');
+    await theirs;
+    expect(expectOk(await loadDesign(design.id)).params?.width).toBe(5);
   });
 
   it('writes nothing under an edit in the open editor that is not stored yet', async () => {
