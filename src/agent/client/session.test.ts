@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AskCommand, OnScreen } from '@/agent/contract';
+import type { Conversation } from '@/agent/client/history';
 import { createSession, isWorking } from './session';
 import type {
   BrowserCall,
@@ -452,6 +453,24 @@ describe('createSession', () => {
     await session.retry('/');
     expect(countQuestion).toHaveBeenCalledTimes(2);
     expect(state.exchanges.at(-1)?.askedToday).toBeUndefined();
+  });
+
+  it('keeps the part of a question with it for a Retry, and gives it to no other chat', async () => {
+    const asked = () => state.exchanges.at(-1)?.askedAt;
+    const askedAt = { session: 1, key: 'cutout:a' };
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
+    await session.ask('How tall is it?', '/');
+    const other = JSON.parse(storage.getItem(KEY) ?? '{}') as Conversation;
+    session.newChat();
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Deeper.'));
+    await session.ask('Circle: Deeper', '/', undefined, undefined, askedAt);
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Deeper again.'));
+    await session.retry('/');
+    expect(asked()).toEqual(askedAt);
+    session.open(other);
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Second.'));
+    await session.retry('/');
+    expect(asked()).toBeUndefined();
   });
 
   it('retries the last question without its stored turn, and starts a new chat', async () => {

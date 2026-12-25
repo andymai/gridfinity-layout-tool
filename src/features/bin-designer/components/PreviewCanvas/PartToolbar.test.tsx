@@ -422,10 +422,29 @@ it('hands the part to Ask AI, where Ask AI is on', () => {
   show();
   select('wall:left');
   expect(button('Ask AI')).toBeNull();
+  const session = 7;
+  act(() => useDesignerStore.setState({ designSession: session }));
   const ask = vi.fn();
   act(() => useAskAiEntry.setState({ ask }));
-  press('Ask AI');
-  expect(ask).toHaveBeenCalledWith({ way: 'part', about: 'Left wall' });
+  const send = (words: string): void => {
+    press('Ask AI');
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: words } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+  };
+  send('Thicker');
+  expect(ask).toHaveBeenLastCalledWith({
+    ...{ way: 'part', text: 'Left wall: Thicker', send: true },
+    part: { session, key: 'wall:left' },
+  });
+  // A bin has more than one of them.
+  select('divider:y:1:0');
+  send('Lower');
+  const text = 'Divider (Comp 1 ↔ Comp 2): Lower';
+  expect(ask).toHaveBeenLastCalledWith({
+    ...{ way: 'part', text, send: true },
+    part: { session, key: 'divider:y:1:0' },
+  });
 });
 
 it('leads a linked variant to its parent, and offers no edits', () => {

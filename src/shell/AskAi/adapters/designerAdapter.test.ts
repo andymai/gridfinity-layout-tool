@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readCutouts } from '@/agent/reader/cutouts';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { hostBuilds } from '@/features/bin-designer/utils/buildHost';
@@ -220,6 +221,34 @@ describe('the board of the open design', () => {
     expect(designerAdapter.openDesign()?.board).toMatchObject({ solid: false });
     useDesignerStore.setState({ params: { ...params, base: { ...params.base, solid: true } } });
     expect(designerAdapter.openDesign()?.board).toMatchObject({ solid: true });
+  });
+});
+
+describe('a pocket that is selected on the 3D model', () => {
+  it('is told apart from its twin in the read of the pockets', () => {
+    const { params, ui, designSession } = useDesignerStore.getState();
+    const twin = (id: string, x: number) => createDefaultCutout(id, 'circle', x, 5, 8, 8);
+    useDesignerStore.setState({
+      itemKind: 'bin',
+      params: {
+        ...params,
+        style: 'solid',
+        base: { ...params.base, solid: true },
+        cutouts: [twin('left', 5), twin('right', 20)],
+      },
+      ui: { ...ui, selectedPartKey: 'cutout:right' },
+    });
+    expect(readCutouts(designerAdapter.openDesign()).selected).toEqual(['right']);
+    // The question was asked at the other one, before the reader selected this one.
+    const askedAt = { session: designSession, key: 'cutout:left' };
+    const asked = designerAdapter.openDesign(askedAt);
+    expect(readCutouts(asked).selected).toEqual(['left']);
+    expect(asked?.screen?.selected?.pockets).toEqual(['left']);
+    // Another design that is not saved either, with a pocket of the same id.
+    useDesignerStore.setState({ designSession: designSession + 1 });
+    expect(designerAdapter.openDesign(askedAt)?.screen).not.toHaveProperty('selected');
+    useDesignerStore.setState({ ui });
+    expect(readCutouts(designerAdapter.openDesign())).not.toHaveProperty('selected');
   });
 });
 

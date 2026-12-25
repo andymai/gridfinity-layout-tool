@@ -19,7 +19,7 @@ import { offerUndo } from '@/features/bin-designer/utils/offerUndo';
 import { openParentDesign } from '@/features/bin-designer/utils/openParentDesign';
 import type { PanelView } from '@/features/bin-designer/utils/partActions';
 import { partControl, partRemoval } from '@/features/bin-designer/utils/partActions';
-import { partName } from '@/features/bin-designer/utils/partName';
+import { askedPartName, partName } from '@/features/bin-designer/utils/partName';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
 import { useSettingsStore } from '@/core/store/settings';
 import { useTranslation } from '@/i18n';
@@ -57,16 +57,18 @@ export function PartToolbar({
   readonly viewCube?: boolean;
 }) {
   const t = useTranslation();
-  const { selectedKey, params, designId, boardShows, board, bentoOpen } = useDisplayedDesigner(
-    useShallow((s) => ({
-      selectedKey: s.ui.selectedPartKey,
-      params: s.params,
-      designId: s.currentDesignId,
-      boardShows: cutoutEditorShows(s),
-      board: s.ui.cutoutTarget,
-      bentoOpen: s.ui.bentoWorkspaceOpen,
-    }))
-  );
+  const { selectedKey, params, designId, session, boardShows, board, bentoOpen } =
+    useDisplayedDesigner(
+      useShallow((s) => ({
+        selectedKey: s.ui.selectedPartKey,
+        params: s.params,
+        designId: s.currentDesignId,
+        session: s.designSession,
+        boardShows: cutoutEditorShows(s),
+        board: s.ui.cutoutTarget,
+        bentoOpen: s.ui.bentoWorkspaceOpen,
+      }))
+    );
   // The full-size editors take the place of the panel, and only a wide page has room for them.
   const { isDesktop } = useResponsive();
   const inWorkspace = isDesktop && (boardShows || bentoOpen);
@@ -172,7 +174,15 @@ export function PartToolbar({
     <PartBar
       {...shared}
       onEdit={canEdit ? onEdit : undefined}
-      onAsk={ask ? () => ask({ way: 'part', about: label }) : undefined}
+      onAsk={
+        ask
+          ? (text) => {
+              trackBinTool('part_ask');
+              ask({ way: 'part', text, send: true, part: { session, key: part.key } });
+            }
+          : undefined
+      }
+      asksAs={askedPartName(part, params, t)}
       onRemove={remove ? onRemove : undefined}
       numbers={numbers.length > 0 && <PartNumbers key={part.key} numbers={numbers} />}
     />

@@ -101,6 +101,12 @@ export type NoticeCode =
   /** The server could not use the chat's earlier messages, so the answer starts a new chat. */
   | 'earlierDropped';
 
+/** As `AskedPart` of askAiEntry.ts. The module boundaries let neither import the other. */
+export interface AskedPart {
+  readonly session: number;
+  readonly key: string;
+}
+
 export interface Exchange {
   readonly id: number;
   readonly question: string;
@@ -110,6 +116,8 @@ export interface Exchange {
   readonly command?: AskCommand;
   /** The photo that it carries, in this page only, so a resume and Retry send it again. */
   readonly photo?: AskPhoto;
+  /** The part of the model that it was asked at, in this page only, so Retry is about the same part. */
+  askedAt?: AskedPart;
   /** Its turn had a photo that a reload did not keep, so Retry cannot ask it the same way. */
   readonly photoGone?: true;
   text: string;
@@ -239,9 +247,16 @@ export interface Session {
   restore(): void;
   /**
    * A command from the app panel's menu rides with its question and comes back signed in the turn. A photo goes with it too.
+   * `askedAt` stays with the exchange, for the host's reads.
    * False when no exchange took the question: an empty one, one while another runs, or one that Stop or New chat ended during its compaction.
    */
-  ask(question: string, page: string, command?: AskCommand, photo?: AskPhoto): Promise<boolean>;
+  ask(
+    question: string,
+    page: string,
+    command?: AskCommand,
+    photo?: AskPhoto,
+    askedAt?: AskedPart
+  ): Promise<boolean>;
   answerRequest(target: Exchange, answer: RequestAnswer): Promise<void>;
   stop(): void;
   /**

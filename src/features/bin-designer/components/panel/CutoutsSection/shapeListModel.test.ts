@@ -174,6 +174,12 @@ describe('derivedLabel', () => {
     });
   });
 
+  it('gives a polygon the side count that is built', () => {
+    expect(derivedLabel(cutout({ shape: 'polygon', sides: 40, width: 10 })).values.sides).toBe(
+      '12'
+    );
+  });
+
   it('defaults a polygon with no side count to six', () => {
     expect(derivedLabel(cutout({ shape: 'polygon', width: 10 })).values.sides).toBe('6');
   });

@@ -242,6 +242,10 @@ export const readMyCutoutsData = z
     screen: cutoutScreen.optional(),
     // Absent for a bin that neither stands raised shapes nor stores any.
     raised: raisedShapesData.optional(),
+    /** The pockets that are selected on the 3D model, by id. All of them are in the list. */
+    selected: z.array(z.string().max(64)).max(CUTOUT_READER_LIMITS.POCKETS).optional(),
+    /** How many more are selected, for which the list has no room. */
+    moreSelected: z.number().int().min(0).max(100_000).optional(),
   })
   .strict();
 export type ReadMyCutoutsData = z.infer<typeof readMyCutoutsData>;
@@ -411,10 +415,21 @@ export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
   ];
   if (cut.total === 0) lines.push('The floor has no pockets.');
   else {
-    const shown = cut.pockets.length < cut.total ? ` (the first ${cut.pockets.length})` : '';
+    const order = data.selected?.length ? ', with the selected ones before the others' : '';
+    const shown =
+      cut.pockets.length < cut.total ? ` (the first ${cut.pockets.length}${order})` : '';
     lines.push(`${plural(cut.total)}${shown}:`, ...cut.pockets.map(formatPocketLine));
   }
   lines.push(...formatRaisedShapes(data.raised));
+  if (data.selected?.length) {
+    const what = data.selected.length === 1 ? 'the pocket' : 'the pockets';
+    const more = data.moreSelected
+      ? ` and ${data.moreSelected} more that the list has no room for`
+      : '';
+    lines.push(
+      `The reader selected ${what} ${data.selected.map(quote).join(', ')}${more} on the 3D model. A question that begins with the name of a pocket and a colon was asked at the selection, also when other pockets have the same name.`
+    );
+  }
   if (data.screen) lines.push(...formatCutoutScreen(data.screen));
   return lines.join('\n');
 }

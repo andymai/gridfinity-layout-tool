@@ -385,6 +385,17 @@ function withinBudget(data: ReadMyCutoutsData): ReadMyCutoutsData {
   return fitted;
 }
 
+/** `wanted` are the selected ids that the floor has. The copies of a repeat share one id. */
+function selectedIn(
+  listed: readonly PocketSummary[],
+  wanted: ReadonlySet<string>
+): Pick<ReadMyCutoutsData, 'selected' | 'moreSelected'> {
+  if (wanted.size === 0) return {};
+  const selected = [...new Set(listed.map(({ id }) => id))].filter((id) => wanted.has(id));
+  const moreSelected = wanted.size - selected.length;
+  return { selected, ...(moreSelected > 0 && { moreSelected }) };
+}
+
 /** The pockets on the floor of the design open in the bin designer, for read_my_cutouts. */
 export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
   if (open === null) return { cutouts: null, missing: 'notOpen' };
@@ -392,6 +403,7 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
     return { cutouts: null, missing: 'notBin' };
   }
   const params = open.params as BinParams;
+  const { board } = open;
   const raised = readRaisedShapes(params, isCutout);
   const withRaised = raised === undefined ? {} : { raised };
   // The pockets of a bin that is not solid stay stored, but the print has none.
@@ -410,20 +422,33 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
     fillMm = null;
     pockets = cutouts.map((cutout) => pocketOf(cutout, stored(cutout, null, tapered)));
   }
-  return withinBudget({
+  const ids = new Set(pockets.map(({ id }) => id));
+  const selected = new Set(
+    open.selectedPockets?.map((id) => id.slice(0, 64)).filter((id) => ids.has(id))
+  );
+  const listWith = (listed: readonly PocketSummary[]): ReadMyCutoutsData => ({
     cutouts: {
       design: open.name.slice(0, 64),
       floorMm: {
-        width: bounded(open.board.width, 0, 10_000),
-        depth: bounded(open.board.depth, 0, 10_000),
+        width: bounded(board.width, 0, 10_000),
+        depth: bounded(board.depth, 0, 10_000),
       },
       fillMm: fillMm === null ? null : bounded(fillMm, 0, 10_000),
-      shapedFloor: open.board.shaped,
+      shapedFloor: board.shaped,
       total: count(pockets.length),
-      pockets: pockets.slice(0, CUTOUT_READER_LIMITS.POCKETS),
+      pockets: listed.slice(0, CUTOUT_READER_LIMITS.POCKETS),
     },
     missing: null,
     ...(open.pocketScreen === undefined ? {} : { screen: open.pocketScreen }),
+    ...selectedIn(listed.slice(0, CUTOUT_READER_LIMITS.POCKETS), selected),
     ...withRaised,
   });
+  const whole = withinBudget(listWith(pockets));
+  if (selected.size === 0 || whole.cutouts?.pockets.length === pockets.length) return whole;
+  const [first, rest] = [true, false].map((is) =>
+    pockets.filter(({ id }) => selected.has(id) === is)
+  );
+  const fitted = withinBudget(listWith([...first, ...rest]));
+  // The budget can take pockets away again.
+  return { ...fitted, ...selectedIn(fitted.cutouts?.pockets ?? [], selected) };
 }

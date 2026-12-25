@@ -56,6 +56,28 @@ function cutoutName(ids: readonly string[], params: BinParams, t: TFunction): st
   return first.name?.trim() || t(key, values);
 }
 
+/** What it is, without the texts that someone wrote in the design. */
+function plainCutoutName(ids: readonly string[], params: BinParams, t: TFunction): string {
+  const first = params.cutouts.find(({ id }) => ids.includes(id));
+  if (first?.shape === 'text' && first.groupId === null) return t('binDesigner.cutouts.addText');
+  const cutouts = params.cutouts.map((cutout) => ({ ...cutout, name: undefined }));
+  return cutoutName(
+    ids,
+    { ...params, cutouts, cutoutGroupNames: undefined, cutoutToolSets: undefined },
+    t
+  );
+}
+
+/**
+ * Its name in a question to Ask AI, which reads a question as the reader's own words. A design from
+ * someone else can have any text as a name, so the names in it stay out.
+ */
+export function askedPartName(part: BinPart, params: BinParams, t: TFunction): string {
+  if (part.kind === 'cutout') return plainCutoutName(part.ids, params, t);
+  const name = partName(part, params, t);
+  return part.kind === 'divider' ? `${name} (${listedPartName(part, params, t)})` : name;
+}
+
 /** Its name in a list with others of its kind, where "Divider" says too little. */
 export function listedPartName(part: BinPart, params: BinParams, t: TFunction): string {
   if (part.kind !== 'divider') return partName(part, params, t);

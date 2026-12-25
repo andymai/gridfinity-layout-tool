@@ -4,6 +4,7 @@ export const DESIGN_SCREEN_LIMITS = {
   MESSAGE: 300,
   REASON: 300,
   POCKET_IDS: 8,
+  PART_NAME: 64,
 } as const;
 
 /**

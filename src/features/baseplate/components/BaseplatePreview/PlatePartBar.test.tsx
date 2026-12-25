@@ -130,7 +130,10 @@ it('asks about the part by its name, where Ask AI is on', () => {
   useAskAiEntry.setState({ ask });
   show(LEFT);
   press('Ask AI');
-  expect(ask).toHaveBeenCalledWith({ way: 'part', about: 'Left padding' });
+  const field = screen.getByRole('textbox', { name: 'Your question' });
+  fireEvent.change(field, { target: { value: 'Why?' } });
+  fireEvent.keyDown(field, { key: 'Enter' });
+  expect(ask).toHaveBeenCalledWith({ way: 'part', text: 'Left padding: Why?', send: true });
 });
 
 describe('Remove', () => {

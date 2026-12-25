@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useLabsStore } from '@/core/store';
+import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import type { GenerationResult } from '@/features/bin-designer/types/generation';
 import { designScreen, DESIGN_SCREEN_LIMITS } from '@/agent/contract/designScreen';
+import { binParts } from '@/features/bin-designer/utils/partRegions';
 import * as i18n from '@/i18n';
 import en from '@/i18n/locales/en';
 import { designOnScreen, designScreenOf } from './designScreen';
@@ -330,5 +332,65 @@ describe('the locked list', () => {
     const screen = designScreenOf(built({}), NOZZLE);
     expect(screen.locked?.[0]?.reason).toHaveLength(DESIGN_SCREEN_LIMITS.REASON);
     expect(designScreen.safeParse(screen).success).toBe(true);
+  });
+});
+
+describe('the selected part', () => {
+  const withPart = (selectedPartKey: string | null, over: Partial<ScreenState['params']> = {}) => {
+    const { params, ui } = useDesignerStore.getState();
+    const compartments = { ...params.compartments, cols: 3, rows: 2, cells: [0, 1, 1, 2, 3, 4] };
+    const screen = designScreenOf(
+      built({}, { params: { ...params, compartments, ...over }, ui: { ...ui, selectedPartKey } }),
+      NOZZLE
+    );
+    expect(designScreen.safeParse(screen).success).toBe(true);
+    return screen.selected;
+  };
+
+  it('has the name that the app shows, and the id that the settings have', () => {
+    expect(withPart('compartment:1')).toEqual({
+      name: 'Compartment 5',
+      compartments: [{ id: 1, columns: [2, 3], rows: [1, 1] }],
+      pockets: [],
+    });
+    expect(withPart('divider:y:1:0')).toEqual({
+      name: 'Divider',
+      compartments: [
+        { id: 0, columns: [1, 1], rows: [1, 1] },
+        { id: 1, columns: [2, 3], rows: [1, 1] },
+      ],
+      pockets: [],
+    });
+    expect(withPart('wall:front')).toEqual({ name: 'Front wall', compartments: [], pockets: [] });
+  });
+
+  it('has the pockets as read_my_cutouts names them', () => {
+    const cutout = createDefaultCutout('c'.repeat(80), 'rectangle', 5, 5, 10, 10);
+    const { params } = useDesignerStore.getState();
+    const selected = withPart(`cutout:${cutout.id}`, {
+      style: 'solid',
+      base: { ...params.base, solid: true },
+      cutouts: [{ ...cutout, name: 'n'.repeat(80) }],
+    });
+    expect(selected?.pockets).toEqual(['c'.repeat(64)]);
+    expect(selected?.name).toHaveLength(DESIGN_SCREEN_LIMITS.PART_NAME);
+  });
+
+  it('counts the pockets of a large group that it does not name', () => {
+    const { params } = useDesignerStore.getState();
+    const cutouts = Array.from({ length: 12 }, (_, i) => ({
+      ...createDefaultCutout(`c${i}`, 'circle', 5 + i, 5, 4, 4),
+      groupId: 'g',
+    }));
+    const over = { style: 'solid', base: { ...params.base, solid: true }, cutouts } as const;
+    const key = binParts({ ...params, ...over }).find(({ kind }) => kind === 'cutout')?.key ?? '';
+    const selected = withPart(key, over);
+    expect(selected?.pockets).toHaveLength(DESIGN_SCREEN_LIMITS.POCKET_IDS);
+    expect(selected?.morePockets).toBe(4);
+  });
+
+  it('is left out with nothing selected, or a part that the design has no more', () => {
+    expect(withPart(null)).toBeUndefined();
+    expect(withPart('compartment:9')).toBeUndefined();
   });
 });

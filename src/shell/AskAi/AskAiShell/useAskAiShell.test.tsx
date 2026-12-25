@@ -267,19 +267,19 @@ describe('useAskAiShell', () => {
     expect(ask()).toBeNull();
   });
 
-  it('puts the part that a question is about in front of what the reader has begun', () => {
-    const ask = () => useAskAiEntry.getState().ask;
-    const draft = () => useAskAiStore.getState().draft;
+  it('leaves a whole question to the panel, with no focus that opens the keyboard of a phone', () => {
+    const { focusTick } = useAskAiStore.getState();
     render(<App mode="designer" />);
-    act(() => ask()?.({ way: 'part', about: 'Left wall' }));
-    expect(draft()).toBe('Left wall: ');
-    act(() => ask()?.({ way: 'part', about: 'Finger scoop' }));
-    expect(draft()).toBe('Finger scoop: ');
-    act(() => useAskAiStore.getState().setDraft('Can it be thinner?'));
-    act(() => ask()?.({ way: 'part', about: 'Left wall' }));
-    expect(draft()).toBe('Left wall: Can it be thinner?');
-    act(() => ask()?.({ way: 'part', about: 'Right wall' }));
-    expect(draft()).toBe('Right wall: Can it be thinner?');
+    const part = { session: 1, key: 'wall:left' };
+    act(() =>
+      useAskAiEntry.getState().ask?.({ way: 'part', text: 'Left wall: Thinner', send: true, part })
+    );
+    expect(useAskAiStore.getState()).toMatchObject({
+      open: true,
+      way: 'part',
+      outgoing: { text: 'Left wall: Thinner', part },
+      focusTick,
+    });
   });
 
   it('leaves a scan for the question field in the same step as its question, and opens', () => {

@@ -1,6 +1,7 @@
 import { createRef } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import type { PartBarHandle } from './PartBar';
 import { PartBar } from './PartBar';
 
@@ -16,8 +17,112 @@ it('has a button for each thing that can be done', () => {
   // Hide only changes the view, so it stands apart from Remove.
   const names = ['Edit', 'Hide', 'Ask AI', 'Remove'];
   expect(screen.getAllByRole('button').map((el) => el.textContent)).toEqual(names);
-  for (const name of names) fireEvent.click(screen.getByRole('button', { name }));
-  for (const press of [onEdit, onHide, onAsk, onRemove]) expect(press).toHaveBeenCalledOnce();
+  for (const name of ['Edit', 'Hide', 'Remove']) {
+    fireEvent.click(screen.getByRole('button', { name }));
+  }
+  for (const press of [onEdit, onHide, onRemove]) expect(press).toHaveBeenCalledOnce();
+});
+
+describe('a question about the part', () => {
+  const onAsk = vi.fn();
+  const field = () => screen.queryByRole('textbox', { name: 'Your question' });
+  const press = (name: string): void => {
+    fireEvent.click(screen.getByRole('button', { name }));
+  };
+  const write = (value: string): void => {
+    fireEvent.change(field() ?? document.body, { target: { value } });
+  };
+  const key = (name: string, more = {}): boolean =>
+    fireEvent.keyDown(field() ?? document.body, { key: name, ...more });
+  const view = (label: string, asksAs?: string) => (
+    <PartBar {...{ handle, label, asksAs, onAsk }} onEdit={vi.fn()} numbers={<i>sizes</i>} />
+  );
+  const show = (...of: Parameters<typeof view>) => {
+    const { rerender } = render(view(...of));
+    act(() => handle.current?.moveTo({ left: 100, right: 300, top: 200, bottom: 300 }));
+    return (...next: Parameters<typeof view>) => rerender(view(...next));
+  };
+  beforeEach(() => {
+    onAsk.mockReset();
+    useAskAiEntry.setState({ begun: '' });
+  });
+
+  it('is typed in a field that takes the place of the rest, and goes with the name of the part', () => {
+    show('Divider', 'Divider (Comp 1 ↔ Comp 2)');
+    press('Ask AI');
+    expect(field()).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(screen.queryByText('sizes')).toBeNull();
+    write('  Make it lower ');
+    key('Enter');
+    expect(onAsk.mock.calls).toEqual([['Divider (Comp 1 ↔ Comp 2): Make it lower']]);
+    expect(field()).toBeNull();
+    expect(screen.getByText('sizes')).toBeVisible();
+    press('Ask AI');
+    expect(field()).toHaveValue('');
+  });
+
+  it('goes with Send too, but not empty, nor with a key that is part of the writing', () => {
+    show('Scoop');
+    press('Ask AI');
+    write('  ');
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+    key('Enter');
+    write('Why?');
+    key('Enter', { shiftKey: true });
+    key('Enter', { isComposing: true });
+    expect(onAsk).not.toHaveBeenCalled();
+    press('Send');
+    expect(onAsk).toHaveBeenCalledWith('Scoop: Why?');
+  });
+
+  it('stays unsent for later when the field closes, which leaves the part selected', () => {
+    show('Scoop');
+    const onKey = vi.fn();
+    window.addEventListener('keydown', onKey);
+    press('Ask AI');
+    write('Wider');
+    key('Escape');
+    window.removeEventListener('keydown', onKey);
+    expect(onKey).not.toHaveBeenCalled();
+    expect(field()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ask AI' })).toHaveFocus();
+    press('Ask AI');
+    expect(field()).toHaveValue('Wider');
+    press('Close');
+    expect(field()).toBeNull();
+  });
+
+  it('goes along to the next part once it has words', () => {
+    const next = show('Left wall');
+    press('Ask AI');
+    next('Right wall');
+    expect(field()).toBeNull();
+    press('Ask AI');
+    write('Thicker');
+    next('Back wall');
+    key('Enter');
+    expect(onAsk).toHaveBeenCalledWith('Back wall: Thicker');
+  });
+
+  it('can be written anew after it went along to the next part', () => {
+    const next = show('Left wall');
+    press('Ask AI');
+    write('Thicker');
+    next('Back wall');
+    write('');
+    expect(field()).toHaveFocus();
+  });
+
+  it('fits in the question field of Ask AI with any name, so that it can go along', () => {
+    const next = show('Scoop');
+    press('Ask AI');
+    write('x'.repeat(Number(field()?.getAttribute('maxlength'))));
+    next('Divider', 'Divider '.repeat(30));
+    key('Enter');
+    const [question] = onAsk.mock.calls[0] as [string];
+    expect(question.length).toBe(1000);
+  });
 });
 
 it('stays off a panel at the right of the view', () => {

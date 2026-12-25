@@ -59,6 +59,8 @@ export interface OpenDesign {
     readonly solid: boolean;
   };
   readonly screen?: DesignScreen;
+  /** The ids of all pockets that are selected on the 3D model. */
+  readonly selectedPockets?: readonly string[];
   /** Only while the cutout editor shows the floor. */
   readonly pocketScreen?: CutoutScreen;
   /** The Find the cause search on this design, for find_build_cause; absent where nothing builds. */

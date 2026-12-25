@@ -149,6 +149,16 @@ describe('the chat bridge', () => {
     expect(useLayoutStore.getState().layout.activeBaseplateId ?? null).toBeNull();
   });
 
+  it('reads the open design with the part that the question was asked at', async () => {
+    const openDesign = vi.fn(() => null);
+    renderHook(() => useChatBridge({ place: () => 'app/designer', openDesign }));
+    const askedAt = { session: 1, key: 'cutout:a' };
+    held.chat = { earlier: [], exchanges: [{ askedAt }] };
+    const calls = [{ id: 'toolu_pockets', name: 'read_my_cutouts', input: {} }];
+    await (held.bridge as ChatBridge).prepareCalls(calls, live);
+    expect(openDesign).toHaveBeenLastCalledWith(askedAt);
+  });
+
   it('counts a change that applies and goes back through an Undo outside its row', async () => {
     vi.mocked(trackEvent).mockClear();
     renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));

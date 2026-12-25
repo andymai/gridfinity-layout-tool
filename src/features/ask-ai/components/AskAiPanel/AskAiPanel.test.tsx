@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store';
@@ -58,7 +59,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
   act(() => chatSession().newChat());
-  useAskAiStore.setState({ draft: '', resting: false, rest: null });
+  useAskAiStore.setState({ draft: '', outgoing: null, resting: false, rest: null });
   localStorage.removeItem('gridfinity:ask-ai-photos');
   useAskAiPrefs.setState({ photosAllowed: false, readsAlways: false, readsChat: false });
   useAskAiPhoto.getState().remove();
@@ -179,6 +180,110 @@ describe('AskAiPanel', () => {
     act(() => useAskAiPhoto.setState({ preparing: false }));
     act(() => useAskAiStore.setState({ resting: true }));
     expect(group()).toBeNull();
+  });
+
+  describe('a question from beside the work', () => {
+    const QUESTION = 'Left wall: Thinner';
+    const answer = () =>
+      sse([
+        ['message', { content: [{ type: 'text', text: 'Thinner it is.' }] }],
+        [
+          'done',
+          {
+            turn: {
+              question: QUESTION,
+              page: 'app/designer',
+              locale: 'en',
+              signature: 'b'.repeat(64),
+            },
+          },
+        ],
+      ]);
+    const show = (variant: 'docked' | 'sheet' = 'docked') =>
+      render(
+        <StrictMode>
+          <AskAiPanel variant={variant} mode="designer" onClose={() => undefined} />
+        </StrictMode>
+      );
+    const field = () => screen.getByRole('textbox', { name: 'Your question' });
+    const PART = { session: 1, key: 'wall:left' };
+    const asked = () => chatSnapshot().exchanges.at(-1)?.askedAt;
+    const state = () => useAskAiStore.getState();
+    const send = () =>
+      act(() => useAskAiStore.setState({ outgoing: { text: QUESTION, part: PART } }));
+
+    it('goes one time as the panel opens', async () => {
+      fetchMock.mockResolvedValueOnce(answer());
+      useAskAiStore.setState({ outgoing: { text: QUESTION, part: PART } });
+      show();
+      await screen.findByText('Thinner it is.');
+      expect(fetchMock).toHaveBeenCalledOnce();
+      expect(bodyOf(0)).toMatchObject({ op: 'ask', question: QUESTION });
+      expect(state()).toMatchObject({ outgoing: null, draft: '' });
+      expect(field()).toHaveFocus();
+      expect(asked()).toEqual(PART);
+      expect(state().held).toBeNull();
+      fetchMock.mockResolvedValueOnce(answer());
+      fireEvent.change(field(), { target: { value: `${QUESTION}, please` } });
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(asked()).toBeUndefined();
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    });
+
+    it('goes in an open panel too, and leaves the focus alone on a phone', async () => {
+      show('sheet');
+      fetchMock.mockResolvedValueOnce(answer());
+      send();
+      await screen.findByText('Thinner it is.');
+      expect(field()).not.toHaveFocus();
+    });
+
+    it('waits in front of what the reader has begun', () => {
+      show();
+      fireEvent.change(field(), { target: { value: 'How tall?' } });
+      send();
+      expect(field()).toHaveValue(`${QUESTION}\nHow tall?`);
+      expect(field()).toHaveFocus();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('keeps its part while it waits, and stays in the field while it is too long to send', () => {
+      show();
+      const begun = 'x'.repeat(990);
+      fireEvent.change(field(), { target: { value: begun } });
+      send();
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(screen.getByRole('alert')).toHaveTextContent('up to 1000 characters');
+      expect(field()).toHaveValue(`${QUESTION}\n${begun}`);
+      expect(fetchMock).not.toHaveBeenCalled();
+      hanging();
+      fireEvent.change(field(), { target: { value: `${QUESTION}, please` } });
+      expect(screen.queryByRole('alert')).toBeNull();
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(asked()).toEqual(PART);
+      act(() => chatSession().stop());
+    });
+
+    it('waits while an answer runs, a photo is attached or the panel rests', () => {
+      show();
+      const waits = (): void => {
+        send();
+        expect(state()).toMatchObject({ outgoing: null, draft: QUESTION });
+        act(() => state().setDraft(''));
+      };
+      act(() => useAskAiPhoto.setState({ photo: { data: '/9j/AAAA', width: 64, height: 48 } }));
+      waits();
+      act(() => useAskAiPhoto.setState({ photo: null }));
+      act(() => useAskAiStore.setState({ resting: true }));
+      waits();
+      act(() => useAskAiStore.setState({ resting: false }));
+      expect(fetchMock).not.toHaveBeenCalled();
+      hanging();
+      act(() => void chatSession().ask('First?', 'app/designer'));
+      waits();
+      expect(fetchMock).toHaveBeenCalledOnce();
+      act(() => chatSession().stop());
+    });
   });
 
   it('offers starter questions in an empty chat', () => {

@@ -16,12 +16,24 @@ export type AskAiWay =
 // The command lives in the Ask AI feature, which code out here cannot import.
 export const ASK_AI_CHECK = '/check';
 
+/** As the server takes it. */
+export const ASK_AI_QUESTION_MAX = 1000;
+
+/** The part of the bin designer's model that a question was asked at. */
+export interface AskedPart {
+  /** The `designSession` of its design. An unsaved design has no id. */
+  readonly session: number;
+  readonly key: string;
+}
+
 export interface AskAiRequest {
   readonly way: AskAiWay;
   /** Text for the question field. The maker sends it. */
   readonly text?: string;
-  /** What the question is about, such as a part of the bin. It goes in front of the question that the reader has begun. */
-  readonly about?: string;
+  /** The text is a whole question, so it goes at once. It waits in the field if something else is there. */
+  readonly send?: boolean;
+  /** The part that the question is about, because another one can be selected when the design is read. */
+  readonly part?: AskedPart;
   /** A scan for the question: its photo goes in the question field, and its trace is the one that Ask AI reads. */
   readonly scan?: ReviewedScan;
 }
@@ -29,6 +41,8 @@ export interface AskAiRequest {
 interface AskAiEntryState {
   /** Opens Ask AI. It is null while Ask AI does not show, so each way in hides with it. */
   readonly ask: ((request: AskAiRequest) => void) | null;
+  /** A question about a part, typed beside it and not sent. A click beside the model closes its field. */
+  readonly begun: string;
 }
 
 /**
@@ -36,4 +50,4 @@ interface AskAiEntryState {
  * the command palette, the header menu, Help, a warning's link and the scan
  * review. The shell sets the opener.
  */
-export const useAskAiEntry = create<AskAiEntryState>()(() => ({ ask: null }));
+export const useAskAiEntry = create<AskAiEntryState>()(() => ({ ask: null, begun: '' }));

@@ -36,6 +36,8 @@ export interface AppDesign {
   readonly id: string;
   readonly name: string;
   readonly settings: Readonly<Record<string, unknown>>;
+  /** What the bin designer shows about it. */
+  readonly screen?: MyDesignData['screen'];
 }
 
 interface AppCode {
@@ -396,6 +398,7 @@ export function appCode(): Promise<AppCode> {
       id: design.id,
       name: design.name,
       params: params(design),
+      screen: design.screen,
     });
     return {
       buildPlanLayout: plan.buildPlanLayout,
@@ -630,6 +633,30 @@ export const SCREW_BIN: AppDesign = {
   id: 'screw-bin',
   name: 'Screw bin',
   settings: { width: 2, depth: 1, height: 6, label: { enabled: true } },
+};
+
+/** Its front left compartment is selected, which the app calls Compartment 4. */
+export const SIX_ROOM_BIN: AppDesign = {
+  id: 'six-room-bin',
+  name: 'Cable bin',
+  settings: {
+    width: 3,
+    depth: 2,
+    height: 6,
+    compartments: { cols: 3, rows: 2, thickness: 1.2, cells: [0, 1, 2, 3, 4, 5] },
+  },
+  screen: {
+    build: 'built',
+    failure: null,
+    warnings: [],
+    moreWarnings: 0,
+    locked: [],
+    selected: {
+      name: 'Compartment 4',
+      compartments: [{ id: 0, columns: [1, 1], rows: [1, 1] }],
+      pockets: [],
+    },
+  },
 };
 
 // changePockets refuses any change on a bin that is not solid.

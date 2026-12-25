@@ -9,6 +9,7 @@ import { useSelectionStore } from '@/core/store/selection';
 import { useSettingsStore } from '@/core/store/settings';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/askAiEntry';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import type { OpenTool } from '../../hooks/useAskAiChat';
@@ -17,6 +18,7 @@ import { useChangePreview } from '../../hooks/useChangePreview';
 import { useChatHistory } from '../../hooks/useChatHistory';
 import { useChatScroll } from '../../hooks/useChatScroll';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
+import { useOutgoingQuestion } from '@/features/ask-ai/hooks/useOutgoingQuestion';
 import { useRest } from '../../hooks/useRest';
 import { useSituation } from '../../hooks/useSituation';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
@@ -179,17 +181,21 @@ export function AskAiPanel({
   const history = useChatHistory({
     show: showChat,
     working,
-    // On a phone, focus would raise the keyboard over half of the sheet.
-    afterClose: () => variant !== 'sheet' && input.current?.focus(),
+    afterClose: focusField,
   });
 
   // A tap owns no part of the composer, so the replies wait while it holds the reader's own words or photo.
   const composerFree =
     draft.trim() === '' && attached.photo === null && !attached.preparing && held === null;
-  function reply(text: string): void {
-    ask(text);
+  // On a phone, focus would raise the keyboard over half of the sheet.
+  function focusField(): void {
     if (variant !== 'sheet') input.current?.focus();
   }
+  function reply(text: string): void {
+    ask(text);
+    focusField();
+  }
+  useOutgoingQuestion(composerFree && !working && !resting, reply, focusField);
 
   function ask(question: string, command?: AskCommand): void {
     // A newer question passes a /check that still waits for its findings.
@@ -211,13 +217,17 @@ export function AskAiPanel({
     }
     setHeld(null);
     setDraft('');
-    const cleared = useAskAiStore.getState().draftWrites;
+    const { draftWrites: cleared, held: sent, partOf } = useAskAiStore.getState();
     const taken = useAskAiPhoto.getState().take();
     if (taken === null) useAskAiPhoto.setState({ problem: null });
     void chatSession()
-      .ask(question, placeNow(), command, taken?.photo)
+      .ask(question, placeNow(), command, taken?.photo, partOf(question))
       .then((took) => {
-        if (took) return;
+        if (took) {
+          // What the reader types later is about the part that is selected then.
+          if (useAskAiStore.getState().held === sent) useAskAiStore.setState({ held: null });
+          return;
+        }
         // Stop or New chat during a compaction ends a question before any exchange
         // holds it, so it goes back unless the reader typed or picked since.
         if (useAskAiStore.getState().draftWrites === cleared) setDraft(question);
@@ -246,6 +256,10 @@ export function AskAiPanel({
       setHeld(null);
     }
     setCommandError(null);
+    if (question.trim().length > ASK_AI_QUESTION_MAX) {
+      setCommandError(t('askAi.questionTooLong', { max: ASK_AI_QUESTION_MAX }));
+      return;
+    }
     const typed = parseCommand(question);
     if (typed === null) {
       ask(question);

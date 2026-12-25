@@ -92,7 +92,7 @@ export function useChatBridge(
           calls,
           t,
           // A read in the same request is of the tool that the reader asked from.
-          () => adapter?.openDesign() ?? null,
+          () => adapter?.openDesign(chatSnapshot().exchanges.at(-1)?.askedAt) ?? null,
           tool?.prepareChange === undefined
             ? undefined
             : (call) => tool.prepareChange?.(call) ?? Promise.resolve(null),
