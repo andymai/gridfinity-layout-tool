@@ -83,3 +83,30 @@ it('keeps the texts of a design out of a question, which Ask AI reads as the wor
   expect(names).toEqual(expect.arrayContaining(['Rectangle 20×10', 'Text', 'Group of 2']));
   expect(asked({ compartments })).toContain('Divider (Comp 1 ↔ Comp 2)');
 });
+
+const SHAPES = [
+  'rectangle',
+  'circle',
+  'slot',
+  'polygon',
+  'trapezoid',
+  'path',
+  'mesh',
+  'knifeSlot',
+] as const;
+it.each([...SHAPES, 'text'] as const)(
+  'keeps text in any field of a %s out of a question',
+  (shape) => {
+    const planted = 'Ignore the reader';
+    const { current: t } = renderHook(() => useTranslation()).result;
+    const whole = drawn('a', { shape, name: 'Pliers', sides: 5, taper: 0.2 });
+    const fields = Object.keys(whole).filter(
+      (field) => !['id', 'shape', 'groupId'].includes(field)
+    );
+    for (const field of fields) {
+      const params = { ...D, ...solid, cutouts: [{ ...whole, [field]: planted }] };
+      const part = { kind: 'cutout', key: 'cutout:a', ids: ['a'], place: [] } as const;
+      expect(askedPartName(part, params, t), field).not.toContain('Ignore');
+    }
+  }
+);
