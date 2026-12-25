@@ -8,7 +8,7 @@
  * degenerate single-face sliver there, which exports as a non-manifold STL edge.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
-import { box, getBounds, measureVolume } from 'brepjs';
+import { box, faceGeomType, getBounds, getFaces, measureVolume } from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import { isOk } from '@/core/result';
 import { findBottomEdges, buildCutoutCuts, labelCenterInFootprint } from './cutoutBuilder';
@@ -217,5 +217,40 @@ describe('buildCutoutCuts follows the shared cut plan', () => {
     const vol = measureVolume(cutTools[cutTools.length - 1]);
     if (!isOk(vol)) throw new Error('measureVolume failed');
     expect(vol.value).toBeCloseTo((20 * 20 - 6 * 6) * 5, 0);
+  });
+});
+
+describe('round pocket with an entry edge', () => {
+  const roundFaces = (over: Partial<Cutout>): string[] => {
+    const params = meshCutoutParams({
+      shape: 'circle',
+      meshId: undefined,
+      width: 18,
+      depth: 18,
+      label: '',
+      engraveLabel: false,
+      chamferWidth: 0.8,
+      ...over,
+    });
+    const { cutTools, fuseTools } = buildCutoutCuts(params, 80, 80, 35);
+    try {
+      expect(cutTools).toHaveLength(1);
+      return getFaces(cutTools[0]).map((face) => faceGeomType(face));
+    } finally {
+      for (const tool of [...cutTools, ...fuseTools]) tool.delete();
+    }
+  };
+
+  // A polygon in place of the circle has a face for each side, and thirty such
+  // pockets run a build past its time limit on a slow device.
+  it('has one curved face for each band of a chamfer', () => {
+    const faces = roundFaces({});
+    expect(faces.filter((type) => type === 'CONE')).toHaveLength(1);
+    expect(faces.filter((type) => type === 'CYLINDRE').length).toBeGreaterThan(0);
+    expect(faces.length).toBeLessThanOrEqual(5);
+  });
+
+  it('has one curved face for each step of a round', () => {
+    expect(roundFaces({ entryProfile: 'round' }).length).toBeLessThanOrEqual(10);
   });
 });
