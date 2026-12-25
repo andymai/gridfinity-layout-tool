@@ -419,8 +419,12 @@ describe('WallCutoutsSection', () => {
       });
       render(<WallCutoutsSection />);
 
-      const [front, back] = screen.getAllByRole('button', {
-        name: en['binDesigner.wallCutouts.openSide'],
+      const openSide = en['binDesigner.wallCutouts.openSide'];
+      const front = screen.getByRole('button', {
+        name: `${openSide} ${en['binDesigner.wallCutouts.front']}`,
+      });
+      const back = screen.getByRole('button', {
+        name: `${openSide} ${en['binDesigner.wallCutouts.back']}`,
       });
       fireEvent.click(front);
 

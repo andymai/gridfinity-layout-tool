@@ -7,7 +7,7 @@
  * handle section via panel/shared so the two panels read identically.
  */
 
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from '@/i18n';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 import { Button } from '@/design-system';
@@ -321,14 +321,23 @@ function SizeControls({
   );
 }
 
-function OpenSideButton({ open, onClick }: { open: boolean; onClick: () => void }) {
+interface OpenSideButtonProps {
+  open: boolean;
+  onClick: () => void;
+  sideLabelId?: string;
+}
+
+function OpenSideButton({ open, onClick, sideLabelId }: OpenSideButtonProps) {
   const t = useTranslation();
+  const id = useId();
   return (
     <Button
+      id={id}
       type="button"
       variant="secondary"
       onClick={onClick}
       aria-pressed={open}
+      aria-labelledby={sideLabelId ? `${id} ${sideLabelId}` : undefined}
       className={`rounded-md border border-stroke-subtle px-2 py-1 text-xs font-medium transition-colors ${
         open
           ? 'bg-accent/10 text-accent hover:bg-accent/10'
@@ -407,6 +416,7 @@ export function WallCutoutsSection() {
     interiorFollowsPaths,
   } = state;
 
+  const sideLabelIdPrefix = useId();
   const sharedSide = activeSides.length > 0 ? activeSides[0] : undefined;
 
   const sideStates: SideState[] = SIDE_ORDER.map((side) => ({
@@ -511,12 +521,16 @@ export function WallCutoutsSection() {
                 SIDE_ORDER.filter((side) => walls[side].enabled).map((side) => (
                   <CutoutTarget key={side} side={side}>
                     <div className="flex items-center justify-between gap-2">
-                      <label className="block text-xs font-medium text-content-secondary">
+                      <label
+                        id={`${sideLabelIdPrefix}-${side}`}
+                        className="block text-xs font-medium text-content-secondary"
+                      >
                         {t(`binDesigner.wallCutouts.${side}`)}
                       </label>
                       <OpenSideButton
                         open={openSides.includes(side)}
                         onClick={() => handlers.openSide(side)}
+                        sideLabelId={`${sideLabelIdPrefix}-${side}`}
                       />
                     </div>
                     <SizeControls
