@@ -17,6 +17,7 @@ sources:
   - src/shared/components/preview/measure/MeasureOverlay/MeasureOverlay.tsx
   - src/shared/components/preview/measure/MeasureTool/MeasureTool.tsx
   - src/shared/components/preview/cutView/
+  - src/shared/components/preview/Snow/
   - src/shared/components/preview/previewKeys.ts
   - src/features/baseplate/components/BaseplatePreview/useBaseplateViewState.ts
   - src/shared/components/preview/measure/measure3d.ts
@@ -102,6 +103,17 @@ Open <Ui k="common.color" /> and pick a color under <Ui k="previewBackground.tit
 <Ui k="previewBackground.theme" /> follows the light or dark theme. Any other color stays the same in both themes. The labels and the grid lines change to dark or light, so that you can read them on the color.
 
 The bin designer and the baseplate generator use the same background. You can also set it on the <Ui k="settings.tabs.appearance" /> tab of Settings. The color stays on this device. Library thumbnails, the images that you publish and the thumbnail in a 3MF file keep the theme background.
+
+### Turn the snow off
+
+From December 1 to January 15, it snows in the 3D preview of the bin designer. Leave a design alone, and snow collects on the floor of the bin, on the rim and on the ground round it. Change a setting and the snow on the bin clears.
+
+- To turn the snow off or on, click <Ui k="previewSnow.title" />, the snowflake in the toolbar. The Layout Tool remembers your choice in this browser.
+- The snow starts turned off if your device asks for less motion.
+- Settled snow goes away while you measure, cut the model open, use the color tools, or look at the wireframe or X-ray view. It also stays away while [Edit on the Model](../settings/labs) is on in Labs.
+- On a slow device, the flakes stop and the settled snow stays.
+
+The snow is only in the preview. It is never in an export or in the picture of a saved design.
 
 ### Cut the model open
 

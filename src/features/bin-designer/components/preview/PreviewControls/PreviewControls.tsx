@@ -31,7 +31,9 @@ import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorCho
 import { TOOLBAR_OFF, TOOLBAR_ON, TOOLBAR_SCROLL } from '@/shared/components/preview/toolbarStyles';
 import { usePreviewBackgroundSwatch } from '@/shared/components/preview/usePreviewBackgroundSwatch';
 import { usePreviewColorMenu } from '@/shared/components/preview/usePreviewColorMenu';
+import type { SnowControl } from '@/shared/components/preview/Snow';
 import { SizesToggle } from './SizesToggle';
+import { SnowToggle } from './SnowToggle';
 import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import type { CameraPreset } from '@/shared/utils/cameraPresets';
 
@@ -73,6 +75,8 @@ interface PreviewControlsProps {
   onMeasureToggle?: () => void;
   /** The design canvas offers Show all sizes; a proposed design's preview does not. */
   showSizesToggle?: boolean;
+  /** Absent out of season, and on a proposed design's preview. */
+  snow?: SnowControl;
 }
 
 const PRESETS: Array<{ key: CameraPreset; labelKey: string; shortcut: string }> = [
@@ -117,11 +121,15 @@ export function PreviewControls({
   measureActive,
   onMeasureToggle,
   showSizesToggle = false,
+  snow,
 }: PreviewControlsProps) {
   const t = useTranslation();
   // The room that the labels take depends on the language and on which buttons
   // show, so the bar is measured. Without room for them it is icons with tooltips.
-  const barContent = [t('common.reset'), needsSplit, projection, backgroundOnly].join('|');
+  const barContent = [
+    ...[t('common.reset'), needsSplit, projection, backgroundOnly],
+    snow !== undefined,
+  ].join('|');
   const { part: barRef, form } = useHeaderFit(2, barContent);
   const labelClass = form === 0 ? 'inline' : 'hidden';
   // The only switch between the two toolbars. A CSS breakpoint on top of it would
@@ -374,6 +382,7 @@ export function PreviewControls({
                   </Button>
                 </>
               )}
+              {snow && <SnowToggle snow={snow} compact={false} />}
             </div>
           </div>
 
@@ -419,6 +428,8 @@ export function PreviewControls({
         )}
         {/* Scrolls sideways: a narrow phone cannot fit every control in the row. */}
         <div className="flex max-w-full items-center rounded-lg bg-surface-elevated/80 shadow-sm backdrop-blur overflow-x-auto [scrollbar-width:none]">
+          {/* First, because the end of the row can be out of sight. */}
+          {snow && <SnowToggle snow={snow} compact />}
           {/* Camera presets */}
           {PRESETS.map(({ key, labelKey, shortcut }) => {
             const label = t(labelKey);
