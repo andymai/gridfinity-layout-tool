@@ -277,6 +277,25 @@ describe('the conversation store', () => {
     expect(loadConversation(storage, KEY, () => 'new').earlier).toEqual([]);
   });
 
+  it('shows the explanation of a /check once when a new question passed its fix', () => {
+    const passed = {
+      ...turn('/check'),
+      command: { name: 'check' as const, mode: 'layout' as const, findings: [] },
+      messages: [
+        [
+          { type: 'tool_use', id: 'toolu_c', name: 'propose_changes', input: {} },
+          { type: 'text', text: 'Two bins overlap.' },
+        ],
+      ],
+    };
+    const chat = { sessionId: 'id', turns: [passed] };
+    const once = [{ lead: 'Two bins overlap.', text: '' }];
+    expect(restoredExchanges(chat, () => 1).exchanges).toMatchObject(once);
+    expect(restarted(chat).earlier).toMatchObject(once);
+    const plain = { ...chat, turns: [{ ...passed, command: undefined }] };
+    expect(restarted(plain).earlier).toMatchObject([{ text: 'Two bins overlap.' }]);
+  });
+
   it('marks condensed answers that came after shared data, so they keep linking only to this site', () => {
     const shared = { ...turn('A?'), results: [{ callId: 'c', status: 'shared', data: {} }] };
     const chat = { sessionId: 'id', turns: [turn('Z?'), shared, turn('B?')] };
