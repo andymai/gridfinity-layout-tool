@@ -1,0 +1,55 @@
+apps/docs/concepts/preview-and-export.md
+  s_5dc26f4f007d08::t_52eb2bbf0d3477 111-112,115
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_5dc26f4f007d08::t_63800b073502a2 932-938
+src/shared/components/preview/Snow/Snow.test.tsx
+  s_5dc26f4f007d08::t_e9a3f2759f9ee8 21,75-77,124
+src/shared/components/preview/Snow/Snow.tsx
+  s_5dc26f4f007d08::t_6b2d80e6185181 16,38-41,82,87,89-90,92,185-188
+src/shared/components/preview/Snow/dents.test.ts
+  s_5dc26f4f007d08::t_33b1a6f2c22699 1-68
+src/shared/components/preview/Snow/dents.ts
+  s_5dc26f4f007d08::t_709ab4706e3230 1-88
+src/shared/components/preview/Snow/heightGrid.ts
+  s_5dc26f4f007d08::t_034aee19822c45 20-22,35-37
+src/shared/components/preview/Snow/layerMarks.test.ts
+  s_5dc26f4f007d08::t_b32b52011443d3 15
+src/shared/components/preview/Snow/snowCover.test.ts
+  s_5dc26f4f007d08::t_739d9db5e9e8c1 18,75-94
+src/shared/components/preview/Snow/snowCover.ts
+  s_5dc26f4f007d08::t_6a51f4695d3a5e 3,15-16,39-48,51-52,60-66,118-152,154,162-163,172-173
+src/shared/components/preview/Snow/snowField.ts
+  s_5dc26f4f007d08::t_1f33ffeed8966e 2-13,343
+src/shared/components/preview/Snow/snowField.worker.ts
+  s_5dc26f4f007d08::t_397305ea2e1d67 6
+src/shared/components/preview/Snow/snowScene.test.ts
+  s_5dc26f4f007d08::t_46755a38a9f766 24
+src/shared/components/preview/Snow/snowScene.ts
+  s_5dc26f4f007d08::t_77b6ce6c4d8664 17,19,120,170,180-190,220-221,234,238,256,302-307,310,334
+src/shared/components/preview/Snow/snowShaders.ts
+  s_5dc26f4f007d08::t_0c39647792509d 62-63,68,73-74,77,82,92,116,118-120,219-261
+src/shared/components/preview/Snow/snowballs.test.ts
+  s_5dc26f4f007d08::t_f18caf87ad86ae 1-106
+src/shared/components/preview/Snow/snowballs.ts
+  s_5dc26f4f007d08::t_52d2bbe1a2f581 1-206
+src/shared/components/preview/Snow/useSnowball.test.tsx
+  s_5dc26f4f007d08::t_e402dfa541254e 1-147
+src/shared/components/preview/Snow/useSnowball.ts
+  s_5dc26f4f007d08::t_55bfa185d62a24 1-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fe7bf52635fe323c1b2c5af9da9252f8f73e24f6",
+  "prompts": {},
+  "sessions": {
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
