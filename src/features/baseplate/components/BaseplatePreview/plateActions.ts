@@ -4,6 +4,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import type { Layout } from '@/core/types';
 import { mm } from '@/core/types';
 import { revealControl } from '@/design-system/showMe';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import type { JumpOptions } from '@/shared/help/helpJumpDispatcher';
 import { HELP_TARGET_ATTR, jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { offerUndo } from '@/shared/utils/offerUndo';
@@ -33,11 +34,14 @@ export function showPlateSettings(part: PlatePart, options: JumpOptions): void {
   showPlateControl(controlOf(part), options);
 }
 
-export function removePadding(
-  { side }: Extract<PlatePart, { kind: 'padding' }>,
-  message: string,
-  undoLabel: string
-): void {
+type PaddingPart = Extract<PlatePart, { kind: 'padding' }>;
+
+export function setPadding({ side }: PaddingPart, next: number): void {
+  trackViewToolUsed('baseplate', 'part_number');
+  updateBaseplateParams({ [PADDING[side]]: mm(next), paddingAnchor: 'custom' });
+}
+
+export function removePadding({ side }: PaddingPart, message: string, undoLabel: string): void {
   updateBaseplateParams({ [PADDING[side]]: mm(0), paddingAnchor: 'custom' });
   offerPlateUndo(message, undoLabel);
 }

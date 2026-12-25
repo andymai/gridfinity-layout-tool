@@ -2395,6 +2395,7 @@ const en: Record<string, string> = {
   'binDesigner.part.remove': 'Remove',
   'binDesigner.part.removed': 'Removed: {name}',
   'binDesigner.part.hidden': 'Hidden from view: {name}',
+  'binDesigner.part.allWalls': 'Thickness, all walls (mm)',
   'binDesigner.part.slantedHint': "Parts of a slanted bin can't be selected.",
   'binDesigner.features.on': 'On',
   'binDesigner.features.off': 'Off',

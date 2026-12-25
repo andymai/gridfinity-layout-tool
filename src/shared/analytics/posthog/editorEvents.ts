@@ -17,6 +17,8 @@ export type ViewTool =
   | 'select_part'
   /** A click on a model whose parts can't be selected. */
   | 'pick_hint'
+  /** A size set in the toolbar of the selected part. */
+  | 'part_number'
   | 'view_cube'
   | 'wireframe'
   | 'xray'

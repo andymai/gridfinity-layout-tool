@@ -11,7 +11,12 @@ import { boundOf } from '@/shared/components/preview/parts/clippedSurface';
 import { isLoosePart } from '@/features/bin-designer/utils/looseParts';
 import { partsOfSettings } from '@/features/bin-designer/utils/partActions';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
-import { isNamedByGrid, isSameGrid } from '@/features/bin-designer/utils/partRegions';
+import {
+  isCompartmentKey,
+  isNamedByGrid,
+  isSameGrid,
+  isSamePlan,
+} from '@/features/bin-designer/utils/partRegions';
 import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
 import { CompartmentPicker } from '../CompartmentPicker';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
@@ -106,7 +111,9 @@ export function PartPicker({
     if (ui.hoveredPartKey !== null && isNamedByGrid(ui.hoveredPartKey)) setHovered(null);
     // One that was selected along with its grid means a part of the new one.
     const isOld = selectedKey === before.selectedKey;
-    if (isOld && selectedKey !== null && isNamedByGrid(selectedKey)) setSelected(null);
+    if (!isOld || selectedKey === null || !isNamedByGrid(selectedKey)) return;
+    if (isCompartmentKey(selectedKey) && isSamePlan(before, last.current)) return;
+    setSelected(null);
   }, [cols, cells, selectedKey, getDisplayed, setHovered, setSelected]);
   // A pin holds for one list of cells only, so a new list needs a new one.
   useEffect(() => {

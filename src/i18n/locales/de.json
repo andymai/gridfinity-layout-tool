@@ -1458,6 +1458,7 @@
   "binDesigner.part.remove": "Entfernen",
   "binDesigner.part.removed": "Entfernt: {name}",
   "binDesigner.part.hidden": "In der Ansicht ausgeblendet: {name}",
+  "binDesigner.part.allWalls": "Stärke aller Wände (mm)",
   "binDesigner.part.slantedHint": "Teile eines schrägen Bins lassen sich nicht auswählen.",
   "binDesigner.features.on": "An",
   "binDesigner.features.off": "Aus",

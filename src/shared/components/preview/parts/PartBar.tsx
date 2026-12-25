@@ -1,4 +1,4 @@
-import { useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Button } from '@/design-system';
 import { EyeOffIcon, PencilIcon, TrashIcon } from '@/design-system/Icon';
@@ -72,6 +72,8 @@ interface PartBarProps {
   readonly onRemove?: () => void;
   /** What stands after the name, before the buttons. */
   readonly children?: ReactNode;
+  /** Its sizes, on a row of their own. */
+  readonly numbers?: ReactNode;
 }
 
 /** The name of the selected part and what can be done with it, beside it in the 3D view. */
@@ -85,17 +87,20 @@ export function PartBar({
   onAsk,
   onRemove,
   children,
+  numbers,
 }: PartBarProps) {
   const t = useTranslation();
   const bar = useRef<HTMLDivElement>(null);
   const lastPlace = useRef<ScreenRect | null>(null);
   const isPressed = useRef(false);
+  const held = useRef<AbortController | null>(null);
+  useEffect(() => () => held.current?.abort(), []);
 
   const move = (place: ScreenRect): void => {
     lastPlace.current = place;
     const el = bar.current;
     const view = el?.parentElement;
-    if (!el || !view || isPressed.current) return;
+    if (!el || !view || isPressed.current || held.current) return;
     const own = { width: el.offsetWidth, height: el.offsetHeight };
     const size = { width: view.clientWidth, height: view.clientHeight };
     const spot = placeBeside(place, own, size, {
@@ -130,6 +135,22 @@ export function PartBar({
     window.addEventListener('blur', letGo);
   };
 
+  // A new size moves the part, and the next press has to find its button where it was.
+  const holdHere = (): void => {
+    if (held.current) return;
+    const hold = new AbortController();
+    held.current = hold;
+    const letGo = ({ target }: PointerEvent): void => {
+      if (target instanceof Node && bar.current?.contains(target)) return;
+      hold.abort();
+      held.current = null;
+      moveAgain();
+    };
+    const options = { capture: true, signal: hold.signal };
+    window.addEventListener('pointermove', letGo, options);
+    window.addEventListener('pointerdown', letGo, options);
+  };
+
   return (
     <div
       ref={bar}
@@ -138,40 +159,43 @@ export function PartBar({
       onMouseDownCapture={holdStill}
       aria-label={label}
       style={{ visibility: 'hidden' }}
-      className="absolute left-0 top-0 z-30 flex w-max max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-2 overflow-clip rounded-lg border border-stroke-subtle bg-surface-elevated p-1 shadow-lg"
+      className="absolute left-0 top-0 z-30 w-max max-w-[calc(100%-1rem)] overflow-clip rounded-lg border border-stroke-subtle bg-surface-elevated p-1 shadow-lg"
     >
-      <span className="flex min-w-0 items-center gap-0.5 pl-2">
-        <span className="truncate text-label font-semibold text-content">{label}</span>
-        {children}
-      </span>
-      {(onEdit || onHide || onAsk || onRemove) && (
-        // On a row of its own, the line before it is outside of the bar and gets clipped.
-        <span className="relative flex flex-wrap items-center gap-0.5 before:absolute before:-left-[5px] before:h-4 before:w-px before:bg-stroke-subtle">
-          {onEdit && (
-            <PartBarButton icon={<PencilIcon size="xs" />} onClick={onEdit}>
-              {t('binDesigner.part.edit')}
-            </PartBarButton>
-          )}
-          {onHide && (
-            <PartBarButton icon={<EyeOffIcon size="xs" />} onClick={onHide}>
-              {t('previewBar.hide')}
-            </PartBarButton>
-          )}
-          {onAsk && (
-            <PartBarButton icon={<AskAiIcon />} onClick={onAsk}>
-              {t('askAi.title')}
-            </PartBarButton>
-          )}
-          {onRemove && (
-            <>
-              {(onEdit || onHide || onAsk) && <span aria-hidden="true" className={LINE} />}
-              <PartBarButton icon={<TrashIcon size="xs" />} onClick={onRemove}>
-                {t('binDesigner.part.remove')}
-              </PartBarButton>
-            </>
-          )}
+      <div className="flex flex-wrap items-center gap-x-2">
+        <span className="flex min-w-0 items-center gap-0.5 pl-2">
+          <span className="truncate text-label font-semibold text-content">{label}</span>
+          {children}
         </span>
-      )}
+        {(onEdit || onHide || onAsk || onRemove) && (
+          // On a row of its own, the line before it is outside of the bar and gets clipped.
+          <span className="relative flex flex-wrap items-center gap-0.5 before:absolute before:-left-[5px] before:h-4 before:w-px before:bg-stroke-subtle">
+            {onEdit && (
+              <PartBarButton icon={<PencilIcon size="xs" />} onClick={onEdit}>
+                {t('binDesigner.part.edit')}
+              </PartBarButton>
+            )}
+            {onHide && (
+              <PartBarButton icon={<EyeOffIcon size="xs" />} onClick={onHide}>
+                {t('previewBar.hide')}
+              </PartBarButton>
+            )}
+            {onAsk && (
+              <PartBarButton icon={<AskAiIcon />} onClick={onAsk}>
+                {t('askAi.title')}
+              </PartBarButton>
+            )}
+            {onRemove && (
+              <>
+                {(onEdit || onHide || onAsk) && <span aria-hidden="true" className={LINE} />}
+                <PartBarButton icon={<TrashIcon size="xs" />} onClick={onRemove}>
+                  {t('binDesigner.part.remove')}
+                </PartBarButton>
+              </>
+            )}
+          </span>
+        )}
+      </div>
+      {numbers && <div onPointerDownCapture={holdHere}>{numbers}</div>}
     </div>
   );
 }

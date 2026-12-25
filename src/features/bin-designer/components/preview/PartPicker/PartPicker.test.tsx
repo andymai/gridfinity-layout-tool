@@ -418,6 +418,16 @@ describe('a new grid of compartments', () => {
   const select = (key: string): void =>
     act(() => useDesignerStore.getState().setSelectedPartKey(key));
 
+  it('keeps a compartment that only got another size, on a finer grid', () => {
+    build(grid(2, 1, [0, 1]));
+    show();
+    select('compartment:1');
+    act(() => useDesignerStore.setState({ params: grid(5, 1, [0, 0, 1, 1, 1]) }));
+    expect(ui().selectedPartKey).toBe('compartment:1');
+    act(() => useDesignerStore.setState({ params: grid(3, 1, [0, 1, 2]) }));
+    expect(ui().selectedPartKey).toBeNull();
+  });
+
   it('lets go of a compartment or divider, whose name now means another one', () => {
     build(grid(3, 1, [0, 1, 2]));
     show();

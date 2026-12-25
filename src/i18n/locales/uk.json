@@ -1520,6 +1520,7 @@
   "binDesigner.part.remove": "Прибрати",
   "binDesigner.part.removed": "Прибрано: {name}",
   "binDesigner.part.hidden": "Приховано у вигляді: {name}",
+  "binDesigner.part.allWalls": "Товщина всіх стінок (мм)",
   "binDesigner.part.slantedHint": "Частини нахиленого біна не можна вибрати.",
   "binDesigner.features.on": "Увімкнено",
   "binDesigner.features.off": "Вимкнено",

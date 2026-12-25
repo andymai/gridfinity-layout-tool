@@ -9,6 +9,7 @@ import { mm } from '@/core/types';
 import type * as Dispatcher from '@/shared/help/helpJumpDispatcher';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
+import { setMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { resetAllStores } from '@/test/testUtils';
 import { selectedPart, useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { PlatePart } from '../../utils/plateParts';
@@ -50,12 +51,58 @@ beforeEach(() => {
 
 it.each([
   [GRID, 'Grid', '168 × 126 mm'],
-  [LEFT, 'Left padding', '15 mm'],
   [PIECE, 'Piece B2', '210 × 168 mm'],
 ])('says what the part is and its size', (part, name, size) => {
   show(part);
   expect(screen.getByRole('toolbar')).toHaveAccessibleName(name);
   expect(screen.getByRole('toolbar')).toHaveTextContent(size);
+});
+
+describe('the size of the padding', () => {
+  const field = () => screen.getByRole('spinbutton', { name: 'Padding (mm)' });
+  const type = (text: string): void => {
+    fireEvent.change(field(), { target: { value: text } });
+    fireEvent.keyDown(field(), { key: 'Enter' });
+  };
+
+  it('can be typed, and the other sides stay', () => {
+    const before = params();
+    show(LEFT);
+    expect(field()).toHaveValue(15);
+    type('8.3');
+    expect(params()).toEqual({ ...before, paddingLeft: 8.3, paddingAnchor: 'custom' });
+    press('Increase Padding (mm)');
+    expect(params()?.paddingLeft).toBe(8.5);
+  });
+
+  it.each(['0', '0.001'])('takes the part away at %s, with a way back', (typed) => {
+    show(LEFT);
+    type(typed);
+    expect(params()?.paddingLeft).toBe(0);
+    expect(selectedPart(useBaseplatePageStore.getState())).toBeNull();
+    expect(toasts()).toMatchObject([
+      { message: 'Removed: Left padding', action: { label: 'Undo' } },
+    ]);
+  });
+
+  it('is no edit when it comes out as it was', () => {
+    const before = params();
+    show(LEFT);
+    type('15.001');
+    expect(params()).toBe(before);
+  });
+
+  it('shows once, and also in the unit that someone measures in', () => {
+    show(LEFT);
+    expect(screen.getByRole('toolbar')).not.toHaveTextContent('15 mm');
+    act(() => setMeasureUnit('cm'));
+    expect(screen.getByRole('toolbar')).toHaveTextContent('1.5 cm');
+  });
+
+  it('is only for padding', () => {
+    show(GRID);
+    expect(screen.queryByRole('spinbutton')).toBeNull();
+  });
 });
 
 describe('Edit', () => {

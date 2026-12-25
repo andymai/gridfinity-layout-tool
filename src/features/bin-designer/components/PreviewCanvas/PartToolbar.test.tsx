@@ -81,6 +81,85 @@ it('waits for its place before it shows', () => {
   expect(bar()).toBeVisible();
 });
 
+describe('the sizes of the part', () => {
+  const fields = () =>
+    screen.queryAllByRole('spinbutton').map((el) => el.getAttribute('aria-label'));
+  const type = (name: string, text: string): void => {
+    const field = screen.getByRole('spinbutton', { name });
+    fireEvent.change(field, { target: { value: text } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+  };
+  const thickness = () => store().params.wallThickness;
+  const WALLS = 'Thickness, all walls (mm)';
+
+  it('are the thickness of the walls, in the sizes that there are', () => {
+    show();
+    select('wall:front');
+    expect(fields()).toEqual([WALLS]);
+    for (const [typed, taken] of [
+      ['1.7', 1.8],
+      ['1', 1.2],
+      ['9', 2.6],
+    ] as const) {
+      type(WALLS, typed);
+      expect(thickness()).toBe(taken);
+    }
+    press(`Decrease ${WALLS}`);
+    expect(thickness()).toBe(2.4);
+    press(`Increase ${WALLS}`);
+    expect(thickness()).toBe(2.6);
+    expect(button(`Increase ${WALLS}`)).toBeDisabled();
+  });
+
+  it('are no edit when the thickness comes out as it was, so Redo stays', () => {
+    show();
+    select('wall:front');
+    type(WALLS, '1.8');
+    act(() => store().undo());
+    const { history } = store();
+    type(WALLS, '1');
+    expect(thickness()).toBe(1.2);
+    expect(store().history).toBe(history);
+  });
+
+  it('are the width and depth of a compartment, with the reason where one is locked', () => {
+    show();
+    select('compartment:0');
+    expect(fields()).toEqual(['Width (mm)']);
+    type('Width (mm)', '30');
+    expect(screen.getByRole('spinbutton', { name: 'Width (mm)' })).toHaveValue(30);
+    fireEvent.click(screen.getByRole('button', { name: /^Depth \(mm\): / }));
+    expect(screen.getByRole('status')).toHaveTextContent("The depth can't change here.");
+  });
+
+  it('are not there for a part without one', () => {
+    show();
+    select('scoop');
+    expect(fields()).toEqual([]);
+    useDesignerStore.setState({
+      params: { ...PARAMS, style: 'solid', base: { ...PARAMS.base, solid: true } },
+    });
+    select('wall:front');
+    expect(bar()).toBeVisible();
+    expect(fields()).toEqual([]);
+  });
+
+  it('are not there in a linked design, or beside a full-size editor', () => {
+    variant.isVariant = true;
+    const { unmount } = show();
+    select('wall:front');
+    expect(bar()).toBeVisible();
+    expect(fields()).toEqual([]);
+    unmount();
+    variant.isVariant = false;
+    openBoard('solid');
+    show();
+    select('wall:front');
+    expect(bar()).toBeVisible();
+    expect(fields()).toEqual([]);
+  });
+});
+
 describe('the settings of the part', () => {
   it('come into view on a selection, and leave the keyboard where it is', () => {
     show();

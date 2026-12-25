@@ -16,24 +16,20 @@ import {
   compartmentSizeBlocker,
   compartmentSizeTable,
 } from '@/features/bin-designer/utils/compartmentSizePlan';
-import type { CompartmentSizeRefusal } from '@/features/bin-designer/utils/compartmentSizePlan';
-import { formatCompactMm } from '@/features/bin-designer/utils/compartmentDimensions';
 import type { SizeAxis as Axis } from '@/features/bin-designer/search/controlAvailability';
 import {
   EXACT_SIZES_TARGET,
   exactSizeTarget,
 } from '@/features/bin-designer/search/controlAvailability';
 import { useTranslation } from '@/i18n';
-import type { TFunction } from '@/i18n';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 import type { HelpJumpEventDetail } from '@/shared/help/helpJumpDispatcher';
 import { HELP_JUMP_ANY_EVENT } from '@/shared/help/helpJumpDispatcher';
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { getCompartmentReadingOrder } from '@/shared/utils/compartmentGrid';
-import type { ResizeAxis } from '@/features/bin-designer/utils/compartmentResize';
-import type { SizeLock } from '@/features/bin-designer/utils/partSize';
 import { partSize } from '@/features/bin-designer/utils/partSize';
+import { lockedNote, refusalText } from '@/features/bin-designer/utils/sizeNotes';
 import { flushSync } from 'react-dom';
 import { BentoCompartmentSizeControls } from '../BentoWorkspace/BentoCompartmentSizeControls';
 import { FieldLabel, Hint } from '../panel/shared';
@@ -60,21 +56,6 @@ const AXES = {
   },
 } as const satisfies Record<Axis, Record<string, string>>;
 
-const LOCKED_NOTES: Readonly<Record<SizeLock, Readonly<Record<ResizeAxis, string>>>> = {
-  noNeighbor: {
-    width: 'binDesigner.exactSizes.widthLocked',
-    depth: 'binDesigner.exactSizes.depthLocked',
-  },
-  labelTabs: {
-    width: 'binDesigner.exactSizes.labelTabs',
-    depth: 'binDesigner.exactSizes.labelTabs',
-  },
-  dividers: {
-    width: 'binDesigner.exactSizes.widthHeld',
-    depth: 'binDesigner.exactSizes.depthHeld',
-  },
-};
-
 const SIZE_AXES = ['columns', 'rows'] as const satisfies readonly Axis[];
 
 const restIn = (chosen: number | null, count: number): number =>
@@ -82,32 +63,6 @@ const restIn = (chosen: number | null, count: number): number =>
 
 const sizeValue = (mm: number): string => String(Number(mm.toFixed(2)));
 const identity = (list: readonly unknown[]): number[] => list.map((_, i) => i);
-
-function refusalText(refusal: CompartmentSizeRefusal, maxMm: number | null, t: TFunction): string {
-  switch (refusal.kind) {
-    case 'noInside':
-      return t('binDesigner.exactSizes.noInside');
-    case 'tapered':
-      return t('binDesigner.exactSizes.tapered');
-    case 'noRoom':
-      return maxMm === null || maxMm < MIN_COMPARTMENT_SIZE
-        ? t('binDesigner.exactSizes.noRoom', { min: MIN_COMPARTMENT_SIZE })
-        : t('binDesigner.exactSizes.tooLarge', { max: formatCompactMm(maxMm) });
-    case 'tooSmall':
-      return t('binDesigner.exactSizes.tooSmall', { min: MIN_COMPARTMENT_SIZE });
-    case 'gridLimit':
-      return t('binDesigner.exactSizes.gridLimit');
-    case 'labelTabs':
-      return t('binDesigner.exactSizes.labelTabs');
-    case 'spanCaptions':
-      return t('binDesigner.exactSizes.spanCaptions');
-    case 'notDivided':
-    case 'noList':
-    case 'captions':
-    case 'notBuilt':
-      return t('binDesigner.exactSizes.notBuilt');
-  }
-}
 
 interface SizeFieldProps {
   readonly mm: number;
@@ -421,7 +376,7 @@ export function CompartmentExactSizes() {
               interior={dividedInterior(params)}
               walls={selected.walls}
               axes={selected.axes}
-              lockedNote={(axis) => t(LOCKED_NOTES[selected.locks[axis]][axis])}
+              lockedNote={(axis) => lockedNote(selected.locks[axis], axis, t)}
             />
           </div>
         ) : (

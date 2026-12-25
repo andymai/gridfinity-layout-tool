@@ -1427,6 +1427,7 @@
   "binDesigner.part.remove": "제거",
   "binDesigner.part.removed": "제거됨: {name}",
   "binDesigner.part.hidden": "보기에서 숨김: {name}",
+  "binDesigner.part.allWalls": "모든 벽 두께 (mm)",
   "binDesigner.part.slantedHint": "경사 수납통의 부분은 선택할 수 없습니다.",
   "binDesigner.features.on": "켬",
   "binDesigner.features.off": "끔",
