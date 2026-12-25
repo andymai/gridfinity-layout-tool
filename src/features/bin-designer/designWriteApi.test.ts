@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { expectOk } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
-import { writeOverDesign } from './designWriteApi';
+import { isEditedInDesigner, writeOverDesign } from './designWriteApi';
 import { loadDesign, saveDesign } from './storage/DesignerStorage';
 import { useDesignerStore } from './store/designer';
 import type { SavedDesign } from './types';
@@ -42,5 +42,31 @@ describe('writeOverDesign', () => {
     });
     expect(await writeOverDesign(design, wide)).toBeNull();
     expect(expectOk(await loadDesign(design.id)).params?.width).toBe(DEFAULT_BIN_PARAMS.width);
+  });
+
+  it('writes nothing over an edit that starts while the write looks up the open design', async () => {
+    const [design, other] = [await tray(), await tray()];
+    useDesignerStore.setState({ currentDesignId: other.id, params: DEFAULT_BIN_PARAMS });
+    // Loaded now, so the call below reaches its first storage read at once.
+    const { asBin, writeParams } = await import('./utils/writeOverDesign');
+    const target = asBin(design);
+    if (target === null) throw new Error('not a bin');
+    const writing = writeParams(target, wide);
+    const edited = { ...DEFAULT_BIN_PARAMS, depth: 4 };
+    useDesignerStore.setState({ currentDesignId: design.id, params: edited });
+    expect(await writing).toBe('unwritten');
+    expect(useDesignerStore.getState().params.depth).toBe(4);
+    expect(expectOk(await loadDesign(design.id)).params?.width).toBe(DEFAULT_BIN_PARAMS.width);
+  });
+});
+
+describe('isEditedInDesigner', () => {
+  it('is true only while the open editor holds an edit of this design that is not stored', async () => {
+    const [design, other] = [await tray(), await tray()];
+    useDesignerStore.setState({ currentDesignId: design.id, params: DEFAULT_BIN_PARAMS });
+    expect(await isEditedInDesigner(design)).toBe(false);
+    useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, depth: 4 } });
+    expect(await isEditedInDesigner(design)).toBe(true);
+    expect(await isEditedInDesigner(other)).toBe(false);
   });
 });

@@ -72,7 +72,12 @@ describe('marginWants', () => {
     expect(wantsOf([bin('a', 0, { overhang: own })])).toEqual([null]);
   });
 
-  it('leaves out the stash, a companion rest, an unlinked bin and an imported model', () => {
+  it('counts a stashed bin that does not extend as one that prints from the design', () => {
+    const stashed = bin('s', 0, { layerId: STAGING_ID, extendToMargin: undefined });
+    expect(wantsOf([bin('a', 0), stashed])).toMatchObject([{ left: 8 }, null]);
+  });
+
+  it('leaves out a stashed bin that extends again later, a companion rest, an unlinked bin and an imported model', () => {
     const bins = [
       bin('stash', 0, { layerId: STAGING_ID }),
       bin('rest', 0, { pairRole: 'rest' }),
@@ -84,6 +89,13 @@ describe('marginWants', () => {
 
   it('wants nothing past the overhang that a design can hold', () => {
     expect(wantsOf([bin('a', 0)], 60)).toEqual([null]);
+  });
+
+  it('tells a margin that is too wide from no margin', () => {
+    const at = (bins: Bin[], left?: number) => marginWants(layoutOf(bins, left));
+    const plain = bin('a', 0, { extendToMargin: undefined });
+    expect(at([bin('a', 0)], 60).get(TRAY)).toMatchObject([{ tooWide: true }]);
+    expect(movedDesigns(at([plain], 60), at([bin('a', 0)], 60))).toEqual([TRAY]);
   });
 });
 

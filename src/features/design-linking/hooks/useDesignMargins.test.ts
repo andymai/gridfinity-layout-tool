@@ -84,6 +84,7 @@ const deleteDb = (name: string): Promise<void> =>
 
 beforeEach(async () => {
   resetAllStores();
+  useLibraryStore.setState((state) => ({ library: { ...state.library, entries: [] } }));
   localStorage.clear();
   useDesignerStore.setState(useDesignerStore.getInitialState());
   closeDesignerDb();
@@ -123,6 +124,25 @@ describe('useDesignMargins', () => {
     extend('a');
     await waitFor(() => expect(toasts()).toHaveLength(1));
     expect(toasts()[0]).toContain('own copy of "Tray"');
+    expect(await leftOf(tray.id)).toBe(0);
+  });
+
+  it('says so when a design cannot hold the margin', async () => {
+    const tray = await design('Tray');
+    open([bin('a', 0, tray.id)]);
+    renderHook(() => useDesignMargins());
+    act(() => {
+      const { baseplateParams } = useLayoutStore.getState().layout;
+      if (!baseplateParams) throw new Error('no baseplate');
+      commandBus.dispatch(
+        createCommand('layout.setBaseplateParams', {
+          params: { ...baseplateParams, paddingLeft: mm(50) },
+        })
+      );
+    });
+    extend('a');
+    await waitFor(() => expect(toasts()).toHaveLength(1));
+    expect(toasts()[0]).toContain('wider than 42 mm');
     expect(await leftOf(tray.id)).toBe(0);
   });
 

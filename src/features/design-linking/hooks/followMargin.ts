@@ -15,8 +15,8 @@ import {
 } from '@/features/bin-designer';
 import type { BinParams, SavedDesign } from '@/features/bin-designer';
 import { sameJson, stableJson } from '@/shared/utils/stableJson';
-import { lentMargin, noteLentMargin } from '../domain/marginLedger';
-import type { LentMargin } from '../domain/marginLedger';
+import { lentMargin, noteLentMargin } from '@/shared/utils/marginLedger';
+import type { LentMargin } from '@/shared/utils/marginLedger';
 import { marginWants, marginsKey, movedDesigns } from '../domain/marginWants';
 import type { MarginWant, MarginWants } from '../domain/marginWants';
 
