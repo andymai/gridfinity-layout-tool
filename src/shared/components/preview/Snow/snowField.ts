@@ -1,5 +1,5 @@
 import type { Grid, HeightGrid } from './heightGrid';
-import { cellAt, EMPTY, heightGrid, noise, spreadDistance, xOf, yOf } from './heightGrid';
+import { cellAt, EMPTY, heightGrid, noise, smooth, spreadDistance, xOf, yOf } from './heightGrid';
 import type { SnowHeights } from './snowCover';
 import { LIGHT } from './snowLight';
 
@@ -50,7 +50,8 @@ const STEP = 1.2;
 /** Higher than the lamp, so that the shadow of a wall leaves room for light. */
 const LAMP_LIFT = 1.45;
 
-interface Sheet extends Grid {
+interface Sheet {
+  readonly grid: Grid;
   readonly laid: Uint8Array;
   /** The open cell that snow tucked into a wall belongs to. */
   readonly source: Uint32Array;
@@ -62,14 +63,12 @@ interface Sheet extends Grid {
   readonly lamp: Float32Array;
 }
 
-const smooth = (t: number): number => t * t * (3 - 2 * t);
 const besides = (nx: number): readonly number[] => [1, -1, nx, -nx];
 
-function sheetOn(grid: Grid): Sheet {
-  const n = grid.nx * grid.ny;
-  const { cell, nx, ny, ox, oy } = grid;
+function sheetOn({ cell, nx, ny, ox, oy }: Grid): Sheet {
+  const n = nx * ny;
   return {
-    ...{ cell, nx, ny, ox, oy },
+    grid: { cell, nx, ny, ox, oy },
     laid: new Uint8Array(n),
     source: Uint32Array.from({ length: n }, (_, k) => k),
     base: new Float32Array(n),
@@ -176,7 +175,8 @@ function skyAt(
 }
 
 /** Averages each laid cell with its laid neighbours. */
-function soften(values: Float32Array, { laid, nx }: Sheet, times: number, own = 1): void {
+function soften(values: Float32Array, { laid, grid }: Sheet, times: number, own = 1): void {
+  const { nx } = grid;
   for (let pass = 0; pass < times; pass++) {
     const from = values.slice();
     for (let k = nx; k < values.length - nx; k++) {
@@ -194,9 +194,9 @@ function soften(values: Float32Array, { laid, nx }: Sheet, times: number, own = 
 }
 
 /** The drifts on floors and other wide surfaces. */
-function driftsOn(grid: HeightGrid, found: Surfaces): { sheet: Sheet; floorZ: number } {
+function driftsOn(grid: HeightGrid): { sheet: Sheet; floorZ: number } {
   const { top, cell, nx } = grid;
-  const { region, toWall, toDrop, wallHeight, reach } = found;
+  const { region, toWall, toDrop, wallHeight, reach } = surfacesOf(grid);
   const sheet = sheetOn(grid);
   const { laid, source, base, depth, late, near, sky, lamp } = sheet;
   let floorZ = Infinity;
@@ -292,7 +292,7 @@ function groundRound(model: HeightGrid): Sheet {
   spreadDistance(outside, grid, () => true);
   spreadDistance(inside, grid, () => true);
   for (let k = 0; k < n; k++) {
-    /** From where the snow starts, under the edge of the body. */
+    // From where the snow starts, under the edge of the body.
     const from = outside[k] - inside[k] + BLOWN_UNDER_MM;
     if (from <= 0 || from > GROUND_REACH_MM) continue;
     const x = xOf(grid, k);
@@ -319,25 +319,26 @@ function groundRound(model: HeightGrid): Sheet {
   return sheet;
 }
 
-const heightsOf =
-  ({ cell, nx, ny, ox, oy, depth, late, source }: Sheet, top: Float32Array, loose: number) =>
-  (cells: Uint32Array): SnowHeights => ({
-    grid: { cell, nx, ny, ox, oy },
-    top: top.slice(),
-    // Snow that is tucked into a wall is out of reach.
-    depth: depth.map((d, k) => (source[k] === k ? d : 0)),
-    late: late.slice(),
-    melted: new Float32Array(depth.length),
-    ...{ cells, loose },
-  });
+type SheetHeights = Omit<SnowHeights, 'cells'>;
+
+const heightsOf = (
+  { grid, depth, late, source }: Sheet,
+  top: Float32Array,
+  loose: number
+): SheetHeights => ({
+  grid,
+  top,
+  // Snow that is tucked into a wall is out of reach.
+  depth: depth.map((d, k) => (source[k] === k ? d : 0)),
+  late,
+  melted: new Float32Array(depth.length),
+  loose,
+});
 
 /** The laid cells of a sheet as triangles. */
-function layerOf(
-  sheet: Sheet,
-  heightsFrom: ((cells: Uint32Array) => SnowHeights) | null = null
-): SnowLayer {
-  const { laid, source, base, depth, late, near, sky, lamp } = sheet;
-  const { cell, nx } = sheet;
+function layerOf(sheet: Sheet, heights: SheetHeights | null): SnowLayer {
+  const { grid, laid, source, base, depth, late, near, sky, lamp } = sheet;
+  const { cell, nx } = grid;
   const place = new Int32Array(laid.length).fill(-1);
   const kept: number[] = [];
   for (let k = 0; k < laid.length; k++) if (laid[k]) place[k] = kept.push(k) - 1;
@@ -348,7 +349,7 @@ function layerOf(
   const across = (values: Float32Array, a: number, b: number): number =>
     laid[a] && laid[b] ? (values[b] - values[a]) / (2 * cell) : 0;
   kept.forEach((k, i) => {
-    position.set([xOf(sheet, k), yOf(sheet, k), base[k]], i * 3);
+    position.set([xOf(grid, k), yOf(grid, k), base[k]], i * 3);
     light.set([sky[k], lamp[k]], i * 2);
     const addedX = (depth[k + 1] - depth[k - 1]) / (2 * cell);
     const addedY = (depth[k + nx] - depth[k - nx]) / (2 * cell);
@@ -360,12 +361,14 @@ function layerOf(
   });
   const pick = (values: Float32Array): Float32Array => Float32Array.from(kept, (k) => values[k]);
   return {
-    ...{ position, slope, light },
+    position,
     index: Uint32Array.from(index),
-    heights: heightsFrom?.(Uint32Array.from(kept, (k) => source[k])) ?? null,
+    slope,
+    light,
     depth: pick(depth),
     late: pick(late),
     near: pick(near),
+    heights: heights && { ...heights, cells: Uint32Array.from(kept, (k) => source[k]) },
   };
 }
 
@@ -377,12 +380,12 @@ export function buildSnowField(positions: Float32Array): SnowField | null {
   const wide = heightGrid(positions, DRIFT_CELL_MM);
   const narrow = heightGrid(positions, CAP_CELL_MM);
   if (!wide || !narrow) return null;
-  const { sheet, floorZ } = driftsOn(wide, surfacesOf(wide));
+  const { sheet: drifts, floorZ } = driftsOn(wide);
   const caps = capsOn(narrow, floorZ);
   const layers = [
-    layerOf(sheet, heightsOf(sheet, wide.top, 1)),
+    layerOf(drifts, heightsOf(drifts, wide.top, 1)),
     layerOf(caps, heightsOf(caps, narrow.top, RIM_LOOSE)),
-    layerOf(groundRound(wide)),
+    layerOf(groundRound(wide), null),
   ];
   return {
     layers: layers.filter(({ index }) => index.length > 0),

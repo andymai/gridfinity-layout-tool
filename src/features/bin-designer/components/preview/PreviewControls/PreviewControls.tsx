@@ -75,8 +75,8 @@ interface PreviewControlsProps {
   onMeasureToggle?: () => void;
   /** The design canvas offers Show all sizes; a proposed design's preview does not. */
   showSizesToggle?: boolean;
-  /** Absent out of season, and on a proposed design's preview. */
-  snow?: SnowControl;
+  /** Null out of season, and on a proposed design's preview. */
+  snow?: SnowControl | null;
 }
 
 const PRESETS: Array<{ key: CameraPreset; labelKey: string; shortcut: string }> = [
@@ -121,15 +121,12 @@ export function PreviewControls({
   measureActive,
   onMeasureToggle,
   showSizesToggle = false,
-  snow,
+  snow = null,
 }: PreviewControlsProps) {
   const t = useTranslation();
   // The room that the labels take depends on the language and on which buttons
   // show, so the bar is measured. Without room for them it is icons with tooltips.
-  const barContent = [
-    ...[t('common.reset'), needsSplit, projection, backgroundOnly],
-    snow !== undefined,
-  ].join('|');
+  const barContent = [t('common.reset'), needsSplit, projection, backgroundOnly, !!snow].join('|');
   const { part: barRef, form } = useHeaderFit(2, barContent);
   const labelClass = form === 0 ? 'inline' : 'hidden';
   // The only switch between the two toolbars. A CSS breakpoint on top of it would

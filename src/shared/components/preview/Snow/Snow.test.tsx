@@ -140,6 +140,16 @@ describe('Snow', () => {
     expect(pass(5, 80)).toBe(0);
   });
 
+  it('falls again after a rest, in case the device was only busy', () => {
+    start();
+    pass(8, 80);
+    fiber.frame?.(null, 0.033);
+    expect(pass(5)).toBe(0);
+    vi.advanceTimersByTime(60_000);
+    fiber.frame?.(null, 0.033);
+    expect(pass(3)).toBeGreaterThan(50);
+  });
+
   describe('a turn of the view', () => {
     const controls = Object.assign(new EventDispatcher<{ start: object; end: object }>(), {
       target: new Vector3(),

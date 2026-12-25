@@ -111,6 +111,8 @@ export function spreadDistance(
   }
 }
 
+export const smooth = (t: number): number => t * t * (3 - 2 * t);
+
 function hash(a: number, b: number): number {
   const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return s - Math.floor(s);
@@ -120,10 +122,8 @@ function hash(a: number, b: number): number {
 export function noise(x: number, y: number): number {
   const i = Math.floor(x);
   const j = Math.floor(y);
-  const f = x - i;
-  const g = y - j;
-  const s = f * f * (3 - 2 * f);
-  const t = g * g * (3 - 2 * g);
+  const s = smooth(x - i);
+  const t = smooth(y - j);
   const near = hash(i, j) * (1 - s) + hash(i + 1, j) * s;
   const far = hash(i, j + 1) * (1 - s) + hash(i + 1, j + 1) * s;
   return near * (1 - t) + far * t;

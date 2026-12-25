@@ -14,7 +14,7 @@ import {
 } from 'three';
 import type { IUniform, Object3D } from 'three';
 import { VIEW_AID } from '../cutView/viewAids';
-import { LayerMarks } from './layerMarks';
+import { approach, LayerMarks } from './layerMarks';
 import type { SnowCover } from './snowCover';
 import type { SnowField, SnowLayer } from './snowField';
 import { NEAR_RIM } from './snowField';
@@ -41,7 +41,6 @@ const SETTLE_SECONDS = 50;
 const QUIET_SECONDS = 1.6;
 /** How much still falls right after an edit. */
 const CALM = 0.15;
-/** How far flakes fall beside the model, and over it. */
 /** Settled snow lifts off in the first moment of a shake, and is back by the end. */
 const LIFT_SECONDS = 0.5;
 /** The part of the snow on the floors that stays down. */
@@ -53,14 +52,22 @@ const NEXT_SHAKE_SECONDS = 2.6;
 /** With less snow than this there is nothing to throw up. */
 const LEAST_FILL = 0.12;
 const LEAST_DEPTH_MM = 0.5;
+/** How far flakes fall beside the model, and over it. */
 const ROOM_BESIDE_MM = 190;
 const ROOM_ABOVE_MM = 165;
 
 const uniform = <T>(value: T): IUniform<T> => ({ value });
 /** The shaders write what the screen shows, so a color takes its channels as they are. */
 const paint = (color: Color, hex: number): Color => color.setHex(hex, LinearSRGBColorSpace);
-const near = (value: number, target: number, step: number): number =>
-  value < target ? Math.min(target, value + step) : Math.max(target, value - step);
+
+const flakeMaterial = (vertexShader: string, uniforms: Record<string, IUniform>): ShaderMaterial =>
+  new ShaderMaterial({
+    vertexShader,
+    fragmentShader: FLAKE_FRAGMENT,
+    transparent: true,
+    depthWrite: false,
+    uniforms,
+  });
 
 function untouchable<T extends Object3D>(object: T, order: number): T {
   object.raycast = () => undefined;
@@ -111,7 +118,6 @@ export class SnowScene {
   private readonly flakeCount: number;
   private readonly random: () => number;
   private readonly fill = uniform(0);
-  /** From 0 to 1, how much of the settled snow a shake leaves lying. */
   private readonly lying = uniform(1);
   private readonly tint = uniform(new Color());
   private readonly tones = {
@@ -145,23 +151,17 @@ export class SnowScene {
   private readonly falling: Points<BufferGeometry, ShaderMaterial>;
   private readonly age = uniform(SHAKE_SECONDS);
   private readonly rim = uniform(0);
-  private readonly shakenMaterial = new ShaderMaterial({
-    vertexShader: SHAKEN_VERTEX,
-    fragmentShader: FLAKE_FRAGMENT,
-    transparent: true,
-    depthWrite: false,
-    uniforms: {
-      uAge: this.age,
-      uRim: this.rim,
-      uPixels: this.flake.uPixels,
-      uCenter: this.flake.uCenter,
-      uColor: this.flake.uColor,
-    },
+  private readonly shakenMaterial = flakeMaterial(SHAKEN_VERTEX, {
+    uAge: this.age,
+    uRim: this.rim,
+    uPixels: this.flake.uPixels,
+    uCenter: this.flake.uCenter,
+    uColor: this.flake.uColor,
   });
   private shaken: Points | null = null;
   private lyingBefore = 1;
+  /** From 1 to 0, how hard a shake still blows the falling flakes back up. */
   private stir = 0;
-  private bare = false;
   private readonly cover: SnowCover;
   private marks: LayerMarks[] = [];
   private sheets: Mesh[] = [];
@@ -171,13 +171,7 @@ export class SnowScene {
     this.cover = cover;
     this.flakeCount = flakeCount;
     this.random = random;
-    const material = new ShaderMaterial({
-      vertexShader: FLAKE_VERTEX,
-      fragmentShader: FLAKE_FRAGMENT,
-      transparent: true,
-      depthWrite: false,
-      uniforms: this.flake,
-    });
+    const material = flakeMaterial(FLAKE_VERTEX, this.flake);
     this.falling = untouchable(new Points(flakes(flakeCount, random), material), FALLING_ORDER);
     this.group.add(this.falling);
     Object.assign(this.group.userData, VIEW_AID);
@@ -198,6 +192,11 @@ export class SnowScene {
 
   /** The model changed: the snow on it goes, and it hardly snows for a moment. */
   clear(): void {
+    this.dropSettled();
+    this.quiet = QUIET_SECONDS;
+  }
+
+  private dropSettled(): void {
     for (const sheet of this.sheets) {
       this.group.remove(sheet);
       sheet.geometry.dispose();
@@ -207,11 +206,10 @@ export class SnowScene {
     this.cover.lay([]);
     this.endShake();
     this.fill.value = 0;
-    this.quiet = QUIET_SECONDS;
   }
 
   settleOn({ layers, half, center, floorZ }: SnowField, topZ: number): void {
-    this.clear();
+    this.dropSettled();
     this.cover.lay(layers.flatMap(({ heights }) => heights ?? []));
     this.sheets = layers.map((layer) => {
       const sheet = new Mesh(sheetOf(layer), this.settled);
@@ -236,7 +234,6 @@ export class SnowScene {
   }
 
   showSettled(visible: boolean): void {
-    this.bare = !visible;
     this.cover.hidden = !visible;
     for (const sheet of this.sheets) sheet.visible = visible;
     if (this.shaken) this.shaken.visible = visible && this.age.value < SHAKE_SECONDS;
@@ -244,7 +241,7 @@ export class SnowScene {
 
   /** Throws up the snow on the floors, which then comes down again, as in a snow globe. */
   shake(): void {
-    if (!this.shaken || this.bare || this.age.value < NEXT_SHAKE_SECONDS) return;
+    if (!this.shaken || this.cover.hidden || this.age.value < NEXT_SHAKE_SECONDS) return;
     if (this.fill.value < LEAST_FILL) return;
     this.lyingBefore = this.lying.value;
     this.age.value = 0;
@@ -274,7 +271,11 @@ export class SnowScene {
     const { marks } = this.cover;
     const last = marks.at(-1);
     if (last) this.tint.value.setStyle(last.color, LinearSRGBColorSpace);
-    return this.marks.filter((layer) => layer.advance(this.cover, seconds)).length > 0;
+    let isMoving = false;
+    for (const layer of this.marks) {
+      if (layer.advance(this.cover, seconds)) isMoving = true;
+    }
+    return isMoving;
   }
 
   /** False once nothing would change on the next call. */
@@ -288,9 +289,10 @@ export class SnowScene {
   private advanceSnow(seconds: number, falls: boolean): boolean {
     this.quiet = Math.max(0, this.quiet - seconds);
     const { uTime, uFalling } = this.flake;
-    const target = falls ? (this.quiet > 0 ? CALM : 1) : 0;
-    uFalling.value = near(uFalling.value, target, seconds * (target < uFalling.value ? 3 : 0.5));
-    // A shake blows the falling flakes back up for a moment.
+    const strength = this.quiet > 0 ? CALM : 1;
+    const target = falls ? strength : 0;
+    const speed = target < uFalling.value ? 3 : 0.5;
+    uFalling.value = approach(uFalling.value, target, seconds * speed);
     this.stir *= Math.exp(-0.9 * seconds);
     uTime.value += seconds * (1 - 2.6 * this.stir);
     this.falling.visible = uFalling.value > 0;

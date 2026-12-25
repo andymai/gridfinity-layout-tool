@@ -9,7 +9,7 @@ type Choice = 'on' | 'off';
 const listeners = new Set<() => void>();
 /** Undefined until storage is read. Null while the user made no choice. */
 let cached: Choice | null | undefined;
-/** Storage did not take the last choice, so only `cached` has it. */
+/** Storage did not take the last choice (private mode, a full quota), so only `cached` has it. */
 let isUnsaved = false;
 
 function read(): Choice | null {
@@ -48,14 +48,13 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-export function setSnow(on: boolean): void {
+function setSnow(on: boolean): void {
   cached = on ? 'on' : 'off';
   try {
     localStorage.setItem(KEY, cached);
     isUnsaved = false;
   } catch {
     isUnsaved = true;
-    // Private mode or a full quota: the choice still holds for this session.
   }
   notify();
 }
