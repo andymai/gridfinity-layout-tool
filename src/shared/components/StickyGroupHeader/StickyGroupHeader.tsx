@@ -67,6 +67,7 @@ const PLACED_ROOT_CLASS =
 const PLACED_BAR_CLASS =
   'tall-sections:top-[calc(var(--bar-height)*var(--before))] tall-sections:bottom-[calc(var(--bar-height)*var(--after))]';
 
+// No transition of the rows: `useOpensInView` measures the section at its full height.
 const PLACED_BODY_CLASS =
   'transition-opacity duration-200 tall-sections:**:scroll-mb-(--stuck-below)';
 
@@ -117,9 +118,8 @@ function useBarHeight(barRef: RefObject<HTMLElement | null>) {
 }
 
 /**
- * A section that opens shows its start, and as much of the rest as there is room
- * for. The section that folds in the same step can be a long one above it, and
- * what comes before the first section can leave little room below.
+ * Shows the start of a section that opens, and as much of the rest as fits. The
+ * section that folds in the same step can be a long one above it.
  */
 function useOpensInView(opened: boolean, markerRef: RefObject<HTMLElement | null>) {
   const barRef = useRef<HTMLDivElement>(null);
@@ -189,7 +189,6 @@ interface StickyGroupHeaderBaseProps {
   place?: { readonly index: number; readonly count: number };
   /** Buttons for the group (add, sort, manage), beside the header rather than inside its toggle. */
   actions?: ReactNode;
-  /** Adds a link to this group's docs section, below its settings. */
   docsSection?: DocsSection;
   /** A feature tip for the group, outside the toggle. */
   tip?: ReactNode;

@@ -1,6 +1,6 @@
 /**
- * The bin designer's settings as one list. It owns which sections are open, so a
- * help deep-link can open one before the dispatcher scrolls to its target.
+ * The bin designer's settings as one list. With one section open, the store holds
+ * which one: the cutout editor unmounts this panel, and the phone scan sets it.
  */
 
 import type { ComponentType, ReactNode } from 'react';
@@ -72,18 +72,13 @@ export function BinScrollPanel({
 
   const current = useDesignerStore((s) => s.ui.activeCategory);
   const setCurrent = useDesignerStore((s) => s.setActiveCategory);
-  const [folded, setFolded] = useState<ReadonlySet<PanelGroup>>(new Set());
+  const [folded, setFolded] = useState<readonly PanelGroup[]>([]);
   const setSection = useCallback(
     (id: PanelGroup, open: boolean) => {
-      if (open || oneAtATime) setCurrent(open ? id : null);
+      if (open) setCurrent(id);
+      else if (oneAtATime) setCurrent(null);
       if (oneAtATime) return;
-      setFolded((was) => {
-        if (was.has(id) !== open) return was;
-        const next = new Set(was);
-        if (open) next.delete(id);
-        else next.add(id);
-        return next;
-      });
+      setFolded((was) => (open ? was.filter((other) => other !== id) : [...was, id]));
     },
     [oneAtATime, setCurrent]
   );
@@ -99,7 +94,7 @@ export function BinScrollPanel({
         title={t(labelKey)}
         docsSection={docs}
         place={oneAtATime ? { index, count: PANEL_GROUPS.length } : undefined}
-        expanded={oneAtATime ? current === id : !folded.has(id)}
+        expanded={oneAtATime ? current === id : !folded.includes(id)}
         onExpandedChange={(open) => setSection(id, open)}
         modifiedLabel={modified[id] ? t('binDesigner.group.modified') : undefined}
       >
@@ -130,6 +125,7 @@ export function BinScrollPanel({
         >
           {header}
           {lockNote}
+          {/* The headings stick inside this box only, clear of the header and the footer. */}
           <div>{sections}</div>
           <LockedSection locked={locked}>
             <SetDefaultFooter />

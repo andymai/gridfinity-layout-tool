@@ -265,8 +265,6 @@ function BinParameterPanel({ frame }: { readonly frame: DesignerPanelFrameKind }
     </>
   );
 
-  // One view switch, shared by all layouts. It rides inline in the top row next
-  // to the search field so no empty band opens up between them.
   const viewModes = [
     {
       mode: 'one' as const,
@@ -309,8 +307,6 @@ function BinParameterPanel({ frame }: { readonly frame: DesignerPanelFrameKind }
     </div>
   );
 
-  // The next propagation rewrites a variant's params. Each view locks its sections
-  // as a whole, not control by control, so that a new control can't be forgotten.
   // Also locked while resolving, or an edit could land before the IndexedDB read returns.
   const lock = {
     locked: variant.isVariant || variant.isLoading,

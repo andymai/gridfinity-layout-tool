@@ -30,7 +30,6 @@ export function VariantLockNote({ parentName, onOpenParent }: VariantLockNotePro
   );
 }
 
-/** Locks what a section holds, and leaves its heading to open and fold it. */
 export function LockedSection({
   locked,
   children,
