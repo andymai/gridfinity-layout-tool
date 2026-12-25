@@ -272,7 +272,7 @@ export function formatChangeFindings(data: ChangeChecks): string {
   }
   if (data.findings === undefined) return '';
   if (data.findings.length === 0) {
-    return " The app's checks ran on the applied state and found nothing.";
+    return " The app's checks ran on the applied state and found nothing. The card shows that, so leave it out of the answer, unless the reader asked about a problem that is now gone.";
   }
   const lines = data.findings.map(
     (finding) => `${formatCheckFinding(finding)}${finding.added ? ' [added by this change]' : ''}`

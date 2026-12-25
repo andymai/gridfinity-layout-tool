@@ -43,8 +43,12 @@ describe('formatChangeFindings', () => {
     expect(text).toContain('"M3 screws"');
   });
 
-  it('says that the checks found nothing for an empty list', () => {
-    expect(formatChangeFindings({ findings: [] })).toContain('found nothing');
+  it('says that the checks found nothing for an empty list, and keeps that out of the answer', () => {
+    const clean = formatChangeFindings({ findings: [] });
+    expect(clean).toContain('found nothing');
+    expect(clean).toContain('leave it out of the answer');
+    expect(formatChangeFindings({ findings: [stash] })).not.toContain('leave it out');
+    expect(formatChangeFindings({ checksFailed: true })).not.toContain('leave it out');
   });
 
   it('says that the checks did not run, and never reads a failed run as clean', () => {
