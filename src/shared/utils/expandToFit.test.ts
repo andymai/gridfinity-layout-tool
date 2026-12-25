@@ -1,6 +1,6 @@
 import { describe, it, expect, onTestFinished } from 'vitest';
 import { resolveExpandToFit } from './expandToFit';
-import type { ExpandPlacement } from './expandToFit';
+import type { ExpandPlacement, ExpandResult } from './expandToFit';
 import { createTestLayout, createTestBin } from '@/test/testUtils';
 import { STAGING_ID } from '@/core/constants';
 import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
@@ -550,6 +550,32 @@ describe('resolveExpandToFit: the walls of the neighbors', () => {
     const linkedDesignId = designId('d_wide');
     const bins = [bin(0, 0, 1, 1), bin(2, 0, 1, 1, { linkedDesignId, halfTurned: true })];
     expect(bodyX(expand(bins, layout(3, 1, { bins })), 1)).toEqual({ start: 0, end: 63 });
+  });
+
+  it('refuses to close a gap in the selection that the walls of a neighbor reach into', () => {
+    const row = [bin(0, 0, 1, 1), bin(2, 0, 1, 1)];
+    const ids = row.map((b) => b.id);
+    const run = (front: number): ExpandResult => {
+      const bins = [...row, bin(1, 1, 1, 1, { overhang: { ...grown, front } })];
+      return resolveExpandToFit(bins, ids, layout(3, 2, { bins }), undefined);
+    };
+    expect(run(0).ok).toBe(true);
+    expect(run(10)).toEqual({ ok: false, reason: 'no-grid-alignment' });
+  });
+
+  it('keeps the parts of a turned holder clear, whatever overhang its placement has', () => {
+    // The parts stand 21 mm out of the back, which a quarter turn puts on the left.
+    registerLinkedSlantResolver(() => ({
+      kind: 'assembly',
+      blocked: true,
+      width: 2,
+      depth: 1,
+      overhangMm: { left: 0, right: 0, front: 0, back: 21 },
+    }));
+    onTestFinished(() => registerLinkedSlantResolver(null));
+    const holder = { linkedDesignId: designId('d_holder'), overhang: { ...grown, left: 10 } };
+    const bins = [bin(0, 0, 1, 2), bin(2, 0, 1, 2, holder)];
+    expect(bodyX(expand(bins, layout(3, 2, { bins })), 1)).toEqual({ start: 0, end: 63 });
   });
 
   it('keeps the walls of a custom shape off an expanded bin in its empty cells', () => {

@@ -124,7 +124,7 @@ describe('LinkedRiseRegistration', () => {
     subscribers.forEach((cb) => cb());
 
     expect(linkedDesignFacts(designId('wide'))?.overhangMm).toEqual(overhangMm);
-    expect(linkedDesignFacts(designId('holder'))?.overhangMm).toEqual(overhangMm);
+    expect(linkedDesignFacts(designId('holder'))).toMatchObject({ width: 1, depth: 1, overhangMm });
     expect(linkedDesignFacts(designId('plain'))?.overhangMm).toBeUndefined();
   });
 

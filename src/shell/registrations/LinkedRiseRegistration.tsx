@@ -81,6 +81,8 @@ registerLinkedSlantResolver((designId) => {
     return {
       blocked: true,
       kind: ref.kind,
+      width: ref.width,
+      depth: ref.depth,
       ...(ref.overhangMm ? { overhangMm: ref.overhangMm } : {}),
     };
   }

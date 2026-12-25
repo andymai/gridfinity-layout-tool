@@ -38,11 +38,16 @@ export function grownRects(
   }));
 }
 
-/** How far a placed bin prints past its footprint: the placement's overhang, else its design's. */
+/**
+ * How far a placed bin prints past its footprint: the placement's overhang, else
+ * its design's. Only a parametric bin is rebuilt with a placement's overhang;
+ * any other kind exports as stored.
+ */
 function placedSides(bin: Bin, layout: Layout): MarginSides {
   const facts =
     bin.linkedDesignId === undefined ? undefined : linkedDesignFacts(bin.linkedDesignId);
-  const placement = resolveBinOverhang(bin, layout, facts?.kind);
+  const asStored = facts?.kind !== undefined && facts.kind !== 'bin';
+  const placement = asStored ? null : resolveBinOverhang(bin, layout, facts?.kind);
   if (placement !== null || facts?.overhangMm === undefined) {
     return resolveOverhang(placement ?? undefined);
   }

@@ -153,6 +153,9 @@ function hitsNeighbour(
   });
 }
 
+const NO_SIDES = { left: 0, right: 0, front: 0, back: 0 };
+const NO_CELLS: ReadonlySet<string> = new Set();
+
 interface MmSpan {
   readonly start: number;
   readonly end: number;
@@ -392,6 +395,21 @@ export function resolveExpandToFit(
       return { ok: false, reason: 'no-grid-alignment' };
     }
     const centre = { x: originX, y: originY };
+    // The spans clear what stands around the selection, not what reaches into a
+    // gap inside it. A neighbour that the bin already meets does not count.
+    if (!isShapedFootprint(b)) {
+      const standing = grownRects(b, NO_SIDES, pitchX, pitchY);
+      const meets = (n: BodyRect): boolean => standing.some((r) => bodiesOverlap(r, n));
+      const onTaken = hitsNeighbour(standing, occupied, [], pitchX, pitchY);
+      const hits = hitsNeighbour(
+        [{ x0: sx.start, x1: sx.end, y0: sy.start, y1: sy.end }],
+        onTaken ? NO_CELLS : occupied,
+        neighbours.filter((n) => !meets(n)),
+        pitchX,
+        pitchY
+      );
+      if (hits) return { ok: false, reason: 'no-grid-alignment' };
+    }
     // Another bin can stand in the cells that a custom shape leaves empty.
     if (isShapedFootprint(b)) {
       const xs = legalOrigins(sx, b.width, pitchX);
