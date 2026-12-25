@@ -45,6 +45,10 @@ function clockInit(fixedEpoch: number | null): void {
   };
   performance.now = () => now;
   Date.now = () => epoch + now;
+  globalThis.Date = new Proxy(Date, {
+    construct: (real, args, target) =>
+      Reflect.construct(real, args.length ? args : [real.now()], target) as Date,
+  });
   let queue = new Map<number, FrameRequestCallback>();
   let nextId = 1;
   window.requestAnimationFrame = (cb) => {
@@ -182,7 +186,7 @@ export interface UiOptions {
   deviceScaleFactor?: number;
   /** Image px per CSS px in each frame. Defaults to filling FRAME_PX.width. */
   outputScale?: number;
-  /** A fixed start for Date.now, so dates on screen stay the same between takes. */
+  /** A fixed start for the page's clock, so dates and seasons stay the same between takes. */
   epoch?: number;
 }
 

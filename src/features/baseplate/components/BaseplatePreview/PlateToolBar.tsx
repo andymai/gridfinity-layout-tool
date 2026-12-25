@@ -59,7 +59,7 @@ export function PlateToolBar({ measure, onMeasure, canPick, partSelected }: Plat
 
   return (
     <ToolBar tools={tools} isMobile={isMobile} givesWay={partSelected}>
-      {measuring ? <PlateMeasureOverlay docked store={measure} /> : null}
+      {measuring ? <PlateMeasureOverlay store={measure} /> : null}
     </ToolBar>
   );
 }

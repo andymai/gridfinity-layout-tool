@@ -54,3 +54,20 @@ export interface BaseplatePageStoreModule {
     };
   };
 }
+
+export interface CanvasViewsModule {
+  visibleCanvasView(): {
+    read(): Record<string, unknown>;
+    write(view: Record<string, unknown>): void;
+  } | null;
+}
+
+export interface HingeLidPlanModule {
+  planHingeLid(params: Record<string, unknown>): {
+    geometry: { stopAngleDeg: number } | null;
+  };
+}
+
+export interface ApartOffsetsModule {
+  PART_OFFSET_MAX: number;
+}

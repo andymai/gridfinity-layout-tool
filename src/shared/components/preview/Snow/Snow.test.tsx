@@ -73,7 +73,7 @@ function pass(seconds: number, lateMs = 0): number {
 function start(settles = true) {
   const modelRef = modelOf();
   const view = render(
-    <Snow modelRef={modelRef} isMobile={false} settles={settles} throws viewCube={false} />
+    <Snow modelRef={modelRef} isMobile={false} settles={settles} viewCube={false} />
   );
   fiber.frame?.(null, 0.033);
   return { ...view, modelRef };
@@ -121,7 +121,7 @@ describe('Snow', () => {
     const { rerender, modelRef } = start(false);
     expect(pass(3)).toBeGreaterThan(50);
     expect(showSettled).toHaveBeenLastCalledWith(false);
-    rerender(<Snow modelRef={modelRef} isMobile={false} settles throws viewCube={false} />);
+    rerender(<Snow modelRef={modelRef} isMobile={false} settles viewCube={false} />);
     pass(1);
     expect(showSettled).toHaveBeenLastCalledWith(true);
     expect(settled.on).toHaveBeenCalledOnce();

@@ -3,7 +3,16 @@ import { label } from '../labels';
 import { DESKTOP, frameAround, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
 import { WORKBENCH } from '../fixtures';
-import { openDesigner, partBox, setDesign } from './apps';
+import {
+  openApartSlider,
+  openDesigner,
+  partBox,
+  setDesign,
+  turnTo,
+  viewMenu,
+  viewMenuBox,
+  viewMenuButton,
+} from './apps';
 import type { Params } from './apps';
 import { cellCenter, openLayouts } from './layoutEditor';
 
@@ -402,20 +411,19 @@ const compartmentSize: Shot = {
   kind: 'clip',
   async take(s) {
     await openDesigner(s, 'Bits and pieces', SIZE_BIN);
-    await s.ui.preClick(
-      s.page.getByRole('button', {
-        name: label('binDesigner.cameraPresetAria', { view: label('workshop.view.top'), key: '3' }),
-      })
-    );
-    await s.ui.warm(40);
-    const sizes = s.page
-      .getByRole('button', { name: label('binDesigner.compartmentSizes.toggleAria') })
-      .first();
-    await closeUp(s, await s.box(sizes), async () => {
+    await turnTo(s, 'top');
+    const display = viewMenuButton(s, 'previewBar.display');
+    const sizes = viewMenu(s, 'previewBar.display').getByRole('switch', {
+      name: label('previewBar.compartmentSizes'),
+    });
+    await closeUp(s, await viewMenuBox(s, 'previewBar.display'), async () => {
+      await s.ui.hold(0.4);
+      await s.ui.click(display);
       await s.ui.hold(0.4);
       await s.ui.click(sizes);
       await s.ui.hold(0.5);
     });
+    await s.page.keyboard.press('Escape');
     await cutToPart(s, 2.4);
   },
 };
@@ -499,15 +507,7 @@ const wallText: Shot = {
     await s.until(text(s, 'binDesigner.type.sharedLook'));
     await scrollPanel(s, front, frontY);
     await s.take(frame, () => s.ui.hold(0.5));
-    await s.ui.preClick(
-      s.page.getByRole('button', {
-        name: label('binDesigner.cameraPresetAria', {
-          view: label('workshop.view.front'),
-          key: '1',
-        }),
-      })
-    );
-    await s.ui.warm(40);
+    await turnTo(s, 'front');
     await cutToPart(s);
   },
 };
@@ -851,39 +851,25 @@ const detachableFeet: Shot = {
     // A little below the default view, so the feet show as they drop.
     await orbit(s, -70);
     await s.ui.warm(90);
-    const slider = s.page.getByRole('slider', {
-      name: label('binDesigner.preview.feetDetachSlider'),
-    });
-    const track = await s.box(slider.locator('..'));
+    const { slider, menu, at } = await openApartSlider(s, 'binDesigner.preview.feetDetachSlider');
     // Off camera, drop the feet once to frame the part at its tallest.
     await slider.focus();
     const ends: Rect[] = [];
-    for (const key of ['Home', 'End']) {
+    for (const key of ['End', 'Home']) {
       await s.page.keyboard.press(key);
       await s.ui.warm(30);
       ends.push(await partBox(s));
     }
-    // The track is inverted, so which key attaches the feet is read, not assumed.
-    if ((await slider.getAttribute('aria-valuenow')) !== '0') {
-      await s.page.keyboard.press('Home');
-      await s.ui.warm(30);
-    }
-    if ((await slider.getAttribute('aria-valuenow')) !== '0')
-      throw new Error('the feet do not go back on the bin');
-    await slider.blur();
     const canvas = await s.box(s.page.locator('canvas').first());
-    const frame = frameAround(
-      union(...ends, await s.box(slider.locator('../..'))),
-      24,
-      4 / 3,
-      canvas
-    );
-    const x = track.x + track.width / 2;
-    await s.ui.park(x - 50, track.y - 40);
+    const frame = frameAround(union(...ends, menu), 24, 4 / 3, canvas);
+    const [left, y] = at(0);
+    // Any lower, and the bar at the bottom of the preview covers a foot.
+    const [right] = at(0.6);
+    await s.ui.park(left, y + 60);
     await s.take(frame, async () => {
       await s.ui.hold(0.5);
-      await s.ui.drag([x, track.y + 3], [x, track.y + track.height - 3], 36);
-      await s.ui.moveTo(x - 70, track.y + track.height + 60);
+      await s.ui.drag([left, y], [right, y], 36);
+      await s.ui.moveTo(right - 20, y + 80);
       s.poster();
       await s.ui.hold(2);
     });
@@ -1590,12 +1576,7 @@ const floorText: Shot = {
     await s.until(text(s, 'binDesigner.type.sharedLook'));
     await scrollPanel(s, box(), boxY);
     await s.take(frame, () => s.ui.hold(0.5));
-    await s.ui.preClick(
-      s.page.getByRole('button', {
-        name: label('binDesigner.cameraPresetAria', { view: label('workshop.view.top'), key: '3' }),
-      })
-    );
-    await s.ui.warm(40);
+    await turnTo(s, 'top');
     await cutToPart(s);
   },
 };
@@ -1629,12 +1610,7 @@ const captionStyle: Shot = {
       await clickThrough(s, [row, emboss], 0.6);
       await s.ui.hold(0.6);
     });
-    await s.ui.preClick(
-      s.page.getByRole('button', {
-        name: label('binDesigner.cameraPresetAria', { view: label('workshop.view.top'), key: '3' }),
-      })
-    );
-    await s.ui.warm(40);
+    await turnTo(s, 'top');
     await cutToPart(s);
   },
 };

@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { useLabsStore } from '@/core/store/labs';
 import { useLayoutStore } from '@/core/store/layout';
 import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { resetAllStores } from '@/test/testUtils';
@@ -75,19 +74,12 @@ describe('the mouse on a setting', () => {
   afterEach(() => vi.useRealTimers());
 
   it('lights the part that it is for, and nothing once it leaves', () => {
-    useLabsStore.getState().enableFeature('model_editing');
     render(<BaseplatePanel />);
     restOn(screen.getByRole('spinbutton', { name: 'Left' }));
     expect(lit()).toEqual(['padding:left']);
     restOn(screen.getByRole('spinbutton', { name: 'Width (u)' }));
     expect(lit()).toEqual(['grid']);
     restOn(screen.getByRole('button', { name: 'Reset to defaults' }));
-    expect(lit()).toEqual([]);
-  });
-
-  it('lights nothing without the Labs flag', () => {
-    render(<BaseplatePanel />);
-    restOn(screen.getByRole('spinbutton', { name: 'Left' }));
     expect(lit()).toEqual([]);
   });
 

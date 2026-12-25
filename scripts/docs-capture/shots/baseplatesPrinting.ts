@@ -6,7 +6,15 @@ import { cornerCutVertices } from '../../../src/shared/utils/cornerCutOutline';
 import { FPS } from '../../feature-tips/encode';
 import { DESKTOP, frameAround, pad, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
-import { baseplateReady, openDesigner, partBox, saveLibraryDesign, waitBaseplate } from './apps';
+import {
+  baseplateReady,
+  openApartSlider,
+  openDesigner,
+  partBox,
+  saveLibraryDesign,
+  turnTo,
+  waitBaseplate,
+} from './apps';
 import type { Params } from './apps';
 import { grid, openLayouts } from './layoutEditor';
 
@@ -83,8 +91,6 @@ async function setPlate(s: DocsSession, patch: Params): Promise<void> {
 
 const panel = (s: DocsSession): Promise<Rect> => s.box(s.page.locator('aside').first());
 const canvas = (s: DocsSession): Promise<Rect> => s.box(s.page.locator('canvas').first());
-const view = (s: DocsSession, key: 'baseplate.isoView' | 'baseplate.topView'): Locator =>
-  s.page.getByRole('button', { name: label(key), exact: true });
 const toggle = (s: DocsSession, name: string): Locator =>
   s.page.getByRole('switch', { name, exact: true });
 
@@ -151,6 +157,8 @@ async function beforeAfter(
     await act();
   });
   await s.ui.hideCursor();
+  // Off the plate and off the settings, which both light up a part under the mouse.
+  await s.page.mouse.move(0, 0);
   await waitBaseplate(s);
   await s.take(plate, async () => {
     s.poster();
@@ -221,18 +229,18 @@ const stackSection: Shot = {
       async () => {
         await s.ui.hold(0.4);
         await s.ui.click(stack);
+        await s.ui.hold(1.2);
+        // Each piece of a 2x2 split rounds a different corner, so no two are alike.
+        await s.ui.click(toggle(s, label('baseplate.stackPrint.mixedSizes.label')));
         await s.ui.hold(1.6);
       },
       CLIP_WIDTH / closeUp.width
     );
     await s.ui.hideCursor();
     await waitBaseplate(s);
-    await s.ui.preClick(view(s, 'baseplate.isoView'));
+    await turnTo(s, 'corner');
     await s.ui.warm(30);
-    const slider = s.page.getByRole('slider', {
-      name: label('baseplate.stackPrint.separationSlider'),
-    });
-    const track = slider.locator('..');
+    const { slider, menu, at } = await openApartSlider(s, 'baseplate.stackPrint.separationSlider');
     // Off camera, pull the tower apart once to frame it at its tallest.
     await slider.focus();
     await s.page.keyboard.press('End');
@@ -241,18 +249,14 @@ const stackSection: Shot = {
     await s.page.keyboard.press('Home');
     await s.ui.warm(20);
     const together = await partBox(s);
-    const area = frameAround(
-      union(apart, together, await s.box(track.locator('..'))),
-      24,
-      4 / 3,
-      await canvas(s)
-    );
-    const t = await s.box(track);
-    const x = t.x + t.width / 2;
-    await s.ui.park(x - 60, t.y + t.height + 40);
+    const area = frameAround(union(apart, together, menu), 24, 4 / 3, await canvas(s));
+    const [left, y] = at(0);
+    const [right] = at(1);
+    await s.ui.park(left, y + 60);
     await s.take(area, async () => {
       await s.ui.hold(0.6);
-      await s.ui.drag([x, t.y + t.height - 2], [x, t.y + 4], 40);
+      await s.ui.drag([left, y], [right, y], 40);
+      await s.ui.moveTo(right - 20, y + 80);
       s.poster();
       await s.ui.hold(2);
     });
@@ -272,7 +276,7 @@ const magnetsBaseSection: Shot = {
   kind: 'clip',
   async take(s) {
     await openPlate(s, VAN, { screwHoles: SCREWS });
-    await s.ui.preClick(view(s, 'baseplate.isoView'));
+    await turnTo(s, 'corner');
     await s.ui.warm(30);
     const magnets = toggle(s, label('baseplate.magnetHoles'));
     const m = await s.box(magnets);
@@ -293,7 +297,7 @@ const magnetsScrewSettings: Shot = {
   async take(s) {
     await openPlate(s, VAN);
     // From the top, each countersink reads as a ring where four pockets meet.
-    await s.ui.preClick(view(s, 'baseplate.topView'));
+    await turnTo(s, 'top');
     await s.ui.warm(30);
     const screws = toggle(s, label('baseplate.screwHoles.label'));
     // Mid panel, so the settings it opens have room below it.
@@ -346,7 +350,7 @@ const shapedPlate: Shot = {
         },
       }
     );
-    await s.ui.preClick(view(s, 'baseplate.isoView'));
+    await turnTo(s, 'corner');
     await s.ui.warm(30);
     const wholeCells = toggle(s, label('baseplate.wholeCellsOnly'));
     const closeUp = await panelCloseUp(s, wholeCells, 181);
@@ -800,7 +804,7 @@ const connectors: Shot = {
   kind: 'clip',
   async take(s) {
     await openPlate(s, { ...KITCHEN, printBedSize: 180 });
-    await s.ui.preClick(view(s, 'baseplate.isoView'));
+    await turnTo(s, 'corner');
     await s.ui.warm(30);
     // Close enough that one tongue and its groove fill the frame.
     const seam = await zoomToCentre(s, 28);
@@ -848,7 +852,7 @@ const ecoPlate: Shot = {
   kind: 'clip',
   async take(s) {
     await openPlate(s, VAN);
-    await s.ui.preClick(view(s, 'baseplate.isoView'));
+    await turnTo(s, 'corner');
     await s.ui.warm(30);
     const eco = toggle(s, label('baseplate.ecoPlate'));
     const t = await s.box(eco);
@@ -868,7 +872,7 @@ const stackCopies: Shot = {
   kind: 'clip',
   async take(s) {
     await openPlate(s, VAN);
-    await s.ui.preClick(view(s, 'baseplate.isoView'));
+    await turnTo(s, 'corner');
     await s.ui.warm(30);
     const stack = toggle(s, label('baseplate.stackPrint.enable'));
     const copies = (dir: 'increaseAria' | 'decreaseAria'): Locator =>
@@ -1538,7 +1542,7 @@ const shapedSplit: Shot = {
         },
       }
     );
-    await s.ui.preClick(view(s, 'baseplate.isoView'));
+    await turnTo(s, 'corner');
     await s.ui.warm(60);
     await waitBaseplate(s);
     await s.still(await plateFrame(s), 1.5);
@@ -1557,7 +1561,7 @@ const detachMargins: Shot = {
   kind: 'clip',
   async take(s) {
     await openPlate(s, { ...DESK, printBedSize: 180 }, { ...WIDE_MARGINS, connectorNubs: true });
-    await s.ui.preClick(view(s, 'baseplate.isoView'));
+    await turnTo(s, 'corner');
     await s.ui.warm(30);
     const detach = toggle(s, label('baseplate.detachMargins'));
     await s.ui.preReveal(detach);

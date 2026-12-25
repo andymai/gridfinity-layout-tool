@@ -5,7 +5,6 @@ import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { viewDirection, type CameraDirection } from '@/shared/utils/cameraPresets';
 import { DEFAULT_CUT } from '@/shared/components/preview/cutView/cutPlacement';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
-import { useLabsStore } from '@/core/store/labs';
 import { resetAllStores } from '@/test/testUtils';
 import type { PlateCut } from '../../utils/plateCut';
 import { useBaseplateViewState } from './useBaseplateViewState';
@@ -249,8 +248,7 @@ describe('useBaseplateViewState', () => {
     expect(result.current.isStartingView).toBe(false);
   });
 
-  it('draws the plate one way at a time, for the bars', () => {
-    act(() => useLabsStore.getState().enableFeature('model_editing'));
+  it('draws the plate one way at a time', () => {
     const { result } = renderView(cameraAt(0, -20, 600));
     act(() => result.current.toggleXray());
     act(() => result.current.toggleWireframe());
@@ -259,13 +257,6 @@ describe('useBaseplateViewState', () => {
     expect(result.current).toMatchObject({ xray: true, wireframe: false });
     act(() => result.current.setLook('solid'));
     expect(result.current).toMatchObject({ xray: false, wireframe: false });
-  });
-
-  it('still combines the two in the old toolbar', () => {
-    const { result } = renderView(cameraAt(0, -20, 600));
-    act(() => result.current.toggleXray());
-    act(() => result.current.toggleWireframe());
-    expect(result.current).toMatchObject({ xray: true, wireframe: true });
   });
 
   it('counts each tool as a baseplate tool', () => {

@@ -8,8 +8,6 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import type { ReactNode } from 'react';
-import { IconButton } from '@/design-system';
-import { cn } from '@/design-system/cn';
 import { useSettingsStore } from '@/core/store/settings';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
@@ -17,11 +15,9 @@ import { useTranslation } from '@/i18n';
 import { HintCard } from '@/shared/components/preview/bars/HintCard';
 
 export function TouchHint({
-  docked = false,
   viewChanged = false,
   next = null,
 }: {
-  readonly docked?: boolean;
   readonly next?: ReactNode;
   /** They found the controls. The way back shows from here on, and the hint would cover it. */
   readonly viewChanged?: boolean;
@@ -48,59 +44,21 @@ export function TouchHint({
   if (!visible) return next;
   if (viewChanged) return null;
 
-  if (docked) {
-    const gestures = ['dragToOrbit', 'pinchToZoom', 'doubleTapToReset'] as const;
-    return (
-      <HintCard
-        label={t('binDesigner.touchGestureHints')}
-        closeLabel={t('binDesigner.dismissTouchHints')}
-        onClose={dismiss}
-      >
-        <span className="flex flex-wrap gap-x-3">
-          {gestures.map((gesture) => (
-            <span key={gesture} className="whitespace-nowrap">
-              {t(`binDesigner.${gesture}`)}
-            </span>
-          ))}
-        </span>
-      </HintCard>
-    );
-  }
-
+  const gestures = ['dragToOrbit', 'pinchToZoom', 'doubleTapToReset'] as const;
   return (
-    <div
-      className="absolute inset-x-0 bottom-3 flex justify-center"
-      role="status"
-      aria-label={t('binDesigner.touchGestureHints')}
+    <HintCard
+      label={t('binDesigner.touchGestureHints')}
+      closeLabel={t('binDesigner.dismissTouchHints')}
+      onClose={dismiss}
     >
-      <div
-        data-dark-surface=""
-        className="flex items-center gap-3 rounded-full bg-black/70 px-4 py-2 text-label text-white shadow-lg backdrop-blur-sm"
-      >
-        <span>{t('binDesigner.dragToOrbit')}</span>
-        <span className="h-3 w-px bg-white/30" />
-        <span>{t('binDesigner.pinchToZoom')}</span>
-        <span className="h-3 w-px bg-white/30" />
-        <span>{t('binDesigner.doubleTapToReset')}</span>
-        <IconButton
-          variant="ghost"
-          touchTarget={false}
-          onClick={dismiss}
-          className="ml-1 rounded-full p-2 hover:bg-white/20 min-w-[36px] min-h-[36px]"
-          aria-label={t('binDesigner.dismissTouchHints')}
-        >
-          <svg
-            className="h-3.5 w-3.5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 12 12"
-            aria-hidden="true"
-          >
-            <path d="M3 3l6 6M9 3l-6 6" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-        </IconButton>
-      </div>
-    </div>
+      <span className="flex flex-wrap gap-x-3">
+        {gestures.map((gesture) => (
+          <span key={gesture} className="whitespace-nowrap">
+            {t(`binDesigner.${gesture}`)}
+          </span>
+        ))}
+      </span>
+    </HintCard>
   );
 }
 
@@ -109,9 +67,9 @@ const LOADING_MESSAGE_COUNT = 12;
 
 /**
  * Nostalgic loading indicator that cycles through SimCity-style messages.
- * Shows at the bottom center of the 3D preview during mesh regeneration.
+ * Shows at the bottom left of the 3D preview during mesh regeneration.
  */
-export function GeneratingIndicator({ docked = false }: { readonly docked?: boolean }) {
+export function GeneratingIndicator() {
   const t = useTranslation();
   const prefersReducedMotion = usePrefersReducedMotion();
   const reduceMotionSetting = useSettingsStore((s) => s.settings.reduceMotion);
@@ -137,23 +95,10 @@ export function GeneratingIndicator({ docked = false }: { readonly docked?: bool
   }, [reduceMotion]);
 
   return (
-    <div
-      className={docked ? undefined : 'absolute inset-x-0 bottom-4 flex justify-center'}
-      role="status"
-      aria-live="polite"
-    >
-      <div
-        className={
-          docked
-            ? 'flex items-center gap-2 rounded-md bg-surface-elevated/80 px-2 py-1 text-label'
-            : 'flex items-center gap-2.5 rounded-lg border border-stroke-subtle bg-surface-elevated/95 px-4 py-2 font-mono text-xs shadow-lg backdrop-blur-sm'
-        }
-      >
+    <div role="status" aria-live="polite">
+      <div className="flex items-center gap-2 rounded-md bg-surface-elevated/80 px-2 py-1 text-label">
         <svg
-          className={cn(
-            'shrink-0 animate-spin motion-reduce:animate-none',
-            docked ? 'h-3 w-3 text-content-secondary' : 'h-4 w-4 text-accent'
-          )}
+          className="h-3 w-3 shrink-0 animate-spin text-content-secondary motion-reduce:animate-none"
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"

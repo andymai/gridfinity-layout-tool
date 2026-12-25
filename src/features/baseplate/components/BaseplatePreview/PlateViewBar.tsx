@@ -11,8 +11,10 @@ import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorCho
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { PlateFeatureList } from './PlateFeatureList';
-import { STACK_SEPARATION_MAX } from './StackSeparationSlider';
 import type { BaseplateViewState } from './useBaseplateViewState';
+
+/** How far the plates of a stack go from each other in the view, in mm. */
+const STACK_SEPARATION_MAX = 60;
 
 interface PlateViewBarProps {
   readonly view: BaseplateViewState;

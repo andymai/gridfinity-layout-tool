@@ -35,8 +35,6 @@ interface SnowProps {
   readonly isMobile: boolean;
   /** Off while a tool or another look needs the bare model, which hides the snow on it. */
   readonly settles: boolean;
-  /** Whether a drag on settled snow throws it. Off where a drag has to turn the view. */
-  readonly throws: boolean;
   /** The cube is in its corner, and drags there are its own. */
   readonly viewCube: boolean;
 }
@@ -79,7 +77,7 @@ export function SnowCoverScope({ children }: { readonly children: ReactNode }) {
   return <SnowCoverContext value={cover}>{children}</SnowCoverContext>;
 }
 
-export function Snow({ modelRef, isMobile, settles, throws, viewCube }: SnowProps) {
+export function Snow({ modelRef, isMobile, settles, viewCube }: SnowProps) {
   const { invalidate, gl } = useThree();
   const { labelColor } = usePreviewColors();
   const tone = labelColor === THREE_COLORS.dark.labelColor ? 'dark' : 'light';
@@ -89,7 +87,7 @@ export function Snow({ modelRef, isMobile, settles, throws, viewCube }: SnowProp
     () => new SnowScene(isMobile ? FLAKES.phone : FLAKES.desktop, cover),
     [isMobile, cover]
   );
-  useSnowball({ balls: scene.balls, cover, modelRef, enabled: throws && settles, viewCube });
+  useSnowball({ balls: scene.balls, cover, modelRef, enabled: settles, viewCube });
   const isShaken = useShake();
   const run = useRef({
     timer: 0,

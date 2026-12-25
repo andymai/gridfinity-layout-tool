@@ -400,8 +400,11 @@ async function captureBaseplate(
     // default top-down exploded view.
     const magnetSwitch = page.getByRole('switch', { name: 'Magnet holes', exact: true });
     if ((await magnetSwitch.count()) > 0) await magnetSwitch.click();
-    await page.getByRole('button', { name: 'Assembled' }).click();
-    await page.getByRole('button', { name: /Iso/ }).click();
+    await page.getByRole('button', { name: 'Take apart', exact: true }).click();
+    await page.getByRole('radio', { name: 'Together', exact: true }).click();
+    await page.getByRole('button', { name: 'Views', exact: true }).click();
+    await page.getByRole('button', { name: /^Corner/ }).click();
+    await page.keyboard.press('Escape');
     // Baseplate preview generates via the worker; give it time to draw.
     await page.waitForTimeout(15000);
     await page.waitForFunction(() => !document.body.innerText.includes('Refining'), undefined, {
@@ -534,7 +537,7 @@ async function captureManifestDesigner(
     await page.addInitScript(() => {
       window.localStorage.setItem(
         'gridfinity-settings-v1',
-        JSON.stringify({ theme: 'dark', dismissedHints: ['designer-touch'] })
+        JSON.stringify({ theme: 'dark', dismissedHints: ['designer-touch', 'model-parts'] })
       );
       window.localStorage.setItem('gridfinity-designer-quickstart-seen', 'true');
       window.localStorage.setItem('gridfinity-designer-planner-bridge-seen', 'true');

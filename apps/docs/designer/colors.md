@@ -87,12 +87,12 @@ When flat letters have the same color as their surface, the panel warns you that
 
 ## Work faster with the color tools
 
-| Tool                                         | Where                                          | What it does                                                                                                         |
-| -------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Eyedropper                                   | The pipette button                             | Click any part in the 3D preview to change its color. Press <kbd>Esc</kbd> to stop.                                  |
-| <Ui k="binDesigner.colors.matchAllToBody" /> | The <Ui k="binDesigner.colors.actions" /> menu | Sets the lip, label tab, base, scoop and divider zones to the body color. The text, lid and accent band colors stay. |
-| <Ui k="binDesigner.colors.swap.enter" />     | The same menu                                  | Pick one zone and then a second zone to swap their colors.                                                           |
-| <Ui k="binDesigner.colors.suggest" />        | The sparkle button in a color picker           | Offers colors that go with the body color.                                                                           |
+| Tool                                         | Where                                                          | What it does                                                                                                                                                |
+| -------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <Ui k="previewBar.recolor" />                | The pipette button, or the bar at the bottom of the 3D preview | Click any part in the 3D preview to change its color. <Ui k="previewBar.swapTwo" /> in the bar swaps the colors of two parts. Press <kbd>Esc</kbd> to stop. |
+| <Ui k="binDesigner.colors.matchAllToBody" /> | The <Ui k="binDesigner.colors.actions" /> menu                 | Sets the lip, label tab, base, scoop and divider zones to the body color. The text, lid and accent band colors stay.                                        |
+| <Ui k="binDesigner.colors.swap.enter" />     | The same menu                                                  | Pick one zone and then a second zone to swap their colors.                                                                                                  |
+| <Ui k="binDesigner.colors.suggest" />        | The sparkle button in a color picker                           | Offers colors that go with the body color.                                                                                                                  |
 
 The color picker also has <Ui k="binDesigner.colors.presets" /> of common filament colors, the colors <Ui k="binDesigner.colors.usedInDesign" />, a hex field and <Ui k="binDesigner.colors.resetToDefault" />.
 

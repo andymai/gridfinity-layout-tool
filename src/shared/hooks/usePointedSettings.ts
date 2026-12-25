@@ -1,7 +1,6 @@
 import type { HTMLAttributes, PointerEvent } from 'react';
 import { useCallback, useEffect, useRef } from 'react';
 import { HELP_TARGET_ATTR } from '@/shared/help/helpJumpDispatcher';
-import { useFeatureFlag } from './useFeatureFlag';
 import { useLatestRef } from './useLatestRef';
 
 /** So that a pointer on its way across the panel lights up nothing. */
@@ -26,7 +25,6 @@ type PointerHandlers = Pick<HTMLAttributes<HTMLElement>, 'onPointerOver' | 'onPo
  * the control out to its section. Goes on the element round the panel.
  */
 export function usePointedSettings(onPoint: (path: readonly string[]) => void): PointerHandlers {
-  const isOn = useFeatureFlag('model_editing');
   const point = useLatestRef(onPoint);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const next = useRef('');
@@ -45,9 +43,8 @@ export function usePointedSettings(onPoint: (path: readonly string[]) => void): 
     next.current = '';
     say(NOWHERE);
   }, [say]);
-  useEffect(() => leave, [leave, isOn]);
+  useEffect(() => leave, [leave]);
 
-  if (!isOn) return {};
   return {
     onPointerOver: ({ target, currentTarget, pointerType }: PointerEvent): void => {
       if (pointerType === 'touch') return;

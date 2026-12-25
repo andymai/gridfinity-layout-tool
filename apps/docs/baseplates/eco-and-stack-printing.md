@@ -42,7 +42,7 @@ Split pieces and detached margins keep the eco plate setting. With <Ui k="basepl
 
 By default, pieces with the same shape stack together, up to the number that the drawer needs. A stack that is taller than the build height splits into more files.
 
-<Screenshot id="baseplates-stack-section" alt="Vertical stack is turned on, and its settings open with a gap of 0.2 mm and a message that counts the plates and print files. In the preview, the Separate slider then pulls the tower of four plates apart." spec="Baseplate generator, 12 by 8 plate on a 256 mm bed, so that it splits into four identical pieces. Turn on Vertical stack in a close-up of the panel. Then, in the iso preview, drag the Separate slider to the top." />
+<Screenshot id="baseplates-stack-section" alt="Vertical stack is turned on, and a message says that no two of the plates have the same shape. Stack plates of different sizes is turned on, and the message then counts four plates in one print file. In the preview, the slider under Take apart then pulls the tower apart." spec="Baseplate generator, 12 by 8 plate on a 256 mm bed, so that it splits into four pieces that each round a different corner. Turn on Vertical stack and Stack plates of different sizes in a close-up of the panel. Then, in the corner view, open Take apart and drag the slider to Apart." />
 
 ### Print more than one set
 
@@ -82,7 +82,7 @@ To separate the plates, put a flat-head screwdriver in each gap and turn it gent
 
 Have two materials? Print the gap in a material that doesn't bond, such as PETG between PLA plates. Make the gap about 0.4 mm first. The <Ui k="baseplate.stackPrint.tips.heading" /> help and [Slicer setup](../printing/slicers#stack-printed-plates) give the slicer settings.
 
-To look between the plates in the preview, drag the <Ui k="baseplate.stackPrint.separate" /> slider.
+To look between the plates in the preview, open <Ui k="previewBar.takeApart" /> and drag the slider under <Ui k="baseplate.stackPrint.enable" />.
 
 ## Control the plate height
 

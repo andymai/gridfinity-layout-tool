@@ -25,6 +25,6 @@ it('draws and shows one measurement', () => {
   });
   expect(screen.getByRole('status')).toHaveTextContent('2');
   expect(screen.getByText('42 mm')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Exit the measuring tool' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
   expect(store.actions.now().active).toBe(false);
 });

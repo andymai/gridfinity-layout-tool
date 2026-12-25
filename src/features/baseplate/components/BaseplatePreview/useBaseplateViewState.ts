@@ -10,7 +10,6 @@ import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
 import { useTurnEvents } from '@/shared/components/preview/useTurnEvents';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
-import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 import type { CameraDirection, CameraPreset, CameraView } from '@/shared/utils/cameraPresets';
 import { sphereFramingDistance } from '@/shared/utils/cameraPresets';
@@ -186,18 +185,16 @@ export function useBaseplateViewState({
     if (controlsRef.current) setOrbitTarget(controlsRef.current.target.toArray());
     setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
   }, [controlsRef]);
-  // The bars offer one look at a time, so there the keys do too.
-  const oneLook = useFeatureFlag('model_editing');
   const toggleXray = useCallback(() => {
     trackViewToolUsed('baseplate', 'xray');
     setXray((on) => !on);
-    if (oneLook) setWireframe(false);
-  }, [oneLook]);
+    setWireframe(false);
+  }, []);
   const toggleWireframe = useCallback(() => {
     trackViewToolUsed('baseplate', 'wireframe');
     setWireframe((on) => !on);
-    if (oneLook) setXray(false);
-  }, [oneLook]);
+    setXray(false);
+  }, []);
   const setLook = useCallback((look: ModelLook) => {
     if (look !== 'solid') trackViewToolUsed('baseplate', look === 'lines' ? 'wireframe' : 'xray');
     setWireframe(look === 'lines');

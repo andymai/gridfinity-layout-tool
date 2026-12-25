@@ -470,14 +470,6 @@ export const SETTINGS_CATALOG = [
     about: 'what each bin holds, found in any layout from the command palette',
   },
   {
-    path: 'labs.model_editing',
-    kind: 'labsFeature',
-    feature: 'model_editing',
-    tab: 'labs',
-    previewable: false,
-    about: 'parts of a bin named and selected in the 3D view of the bin designer',
-  },
-  {
     path: 'halfGridMode',
     kind: 'halfGridMode',
     tab: 'layout',

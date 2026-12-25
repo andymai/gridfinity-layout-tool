@@ -8,6 +8,7 @@ import type { Locator, Page } from '@playwright/test';
 import { layoutFile } from '../fixtures';
 import type { FixtureLayout } from '../fixtures';
 import { label } from '../labels';
+import { union } from '../session';
 import type { DocsSession, Rect } from '../session';
 
 export type Params = Record<string, unknown>;
@@ -120,7 +121,6 @@ export async function partBox(s: DocsSession): Promise<Rect> {
       visible: boolean;
       parent: Obj | null;
       isMesh?: boolean;
-      isScene?: boolean;
       matrixWorld: unknown;
       geometry?: {
         index: { count: number } | null;
@@ -131,23 +131,10 @@ export async function partBox(s: DocsSession): Promise<Rect> {
       traverse(fn: (o: Obj) => void): void;
       updateMatrixWorld(force: boolean): void;
     };
-    const w = window as unknown as { __observed: unknown[]; __docsCamera?: { position: V } };
+    const w = window as unknown as { __docsScene?: Obj; __docsCamera?: { position: V } };
     const camera = w.__docsCamera;
-    if (!camera) throw new Error('the preview never rendered');
-    let scene: Obj | null = null;
-    let most = -1;
-    for (const o of w.__observed as Obj[]) {
-      if (!o.isScene) continue;
-      let n = 0;
-      o.traverse((x) => {
-        if (x.isMesh) n++;
-      });
-      if (n > most) {
-        most = n;
-        scene = o;
-      }
-    }
-    if (!scene) throw new Error('no scene reported by the devtools hook');
+    const scene = w.__docsScene;
+    if (!camera || !scene) throw new Error('the preview never rendered');
     const canvas = document.querySelector('canvas');
     if (!canvas) throw new Error('no canvas');
     const r = canvas.getBoundingClientRect();
@@ -229,4 +216,83 @@ export async function saveLibraryDesign(
     },
     [name, params] as const
   );
+}
+
+/** The bar at the top right of a 3D preview. */
+export const viewBar = (s: DocsSession): Locator =>
+  s.page.getByRole('toolbar', { name: label('previewBar.viewTools') });
+
+type ViewMenuKey = 'previewBar.views' | 'previewBar.display' | 'previewBar.takeApart';
+
+export const viewMenuButton = (s: DocsSession, key: ViewMenuKey): Locator =>
+  viewBar(s).getByRole('button', { name: label(key), exact: true });
+
+/** Off camera: opens a menu of the bar and returns its box once it is under its button. */
+async function openViewMenu(s: DocsSession, key: ViewMenuKey): Promise<Rect> {
+  const button = viewMenuButton(s, key);
+  const menu = viewMenu(s, key);
+  await s.ui.preClick(button);
+  const { y } = await s.box(button);
+  // A menu starts in the top left corner of the page. It moves when React runs
+  // its effects, which takes real time and not steps of the clock.
+  const end = Date.now() + 8000;
+  while ((await s.box(menu)).y < y) {
+    if (Date.now() > end) throw new Error(`the menu ${key} did not move under its button`);
+    await s.ui.warm(2);
+    await s.page.waitForTimeout(20);
+  }
+  await s.ui.warm(20);
+  return s.box(menu);
+}
+
+/** Off camera: opens a menu of the bar and closes it again, to frame it. */
+export async function viewMenuBox(s: DocsSession, key: ViewMenuKey): Promise<Rect> {
+  const button = viewMenuButton(s, key);
+  const menu = await openViewMenu(s, key);
+  const box = union(await s.box(button), menu);
+  // With the mouse: after a key, the button and the menu show focus rings.
+  await s.ui.preClick(button);
+  await s.ui.warm(30);
+  return box;
+}
+
+export const viewMenu = (s: DocsSession, key: ViewMenuKey): Locator =>
+  s.page.getByRole('dialog', { name: label(key), exact: true });
+
+export interface ApartSlider {
+  readonly slider: Locator;
+  /** The open menu. */
+  readonly menu: Rect;
+  /** A point on the track, from 0 at its left end to 1 at its right end. */
+  readonly at: (share: number) => [number, number];
+}
+
+/** Off camera: opens Take apart, and finds one of its sliders there. */
+export async function openApartSlider(
+  s: DocsSession,
+  key:
+    | 'baseplate.stackPrint.separationSlider'
+    | 'binDesigner.preview.feetDetachSlider'
+    | 'binDesigner.preview.lidExplodeSlider'
+): Promise<ApartSlider> {
+  const menu = await openViewMenu(s, 'previewBar.takeApart');
+  const slider = viewMenu(s, 'previewBar.takeApart').getByRole('slider', { name: label(key) });
+  const track = await s.box(slider);
+  // Half a pixel in, so a press at either end still lands on the track.
+  const at = (share: number): [number, number] => [
+    track.x + 0.5 + share * (track.width - 1),
+    track.y + track.height / 2,
+  ];
+  return { slider, menu, at };
+}
+
+const VIEW_KEYS = { front: '1', side: '2', top: '3', corner: '4' } as const;
+
+/** Off camera: turns a 3D preview with its shortcut, which a focused field would take. */
+export async function turnTo(s: DocsSession, view: keyof typeof VIEW_KEYS): Promise<void> {
+  await s.page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  await s.page.keyboard.press(VIEW_KEYS[view]);
+  await s.ui.warm(40);
 }

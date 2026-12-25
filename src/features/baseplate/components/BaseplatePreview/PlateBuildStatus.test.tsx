@@ -5,6 +5,6 @@ import { PlateBuildStatus } from './PlateBuildStatus';
 it('says how long a build takes once it is not quick', () => {
   const { rerender } = render(<PlateBuildStatus text="Building" elapsedSec={2} />);
   expect(screen.getByRole('status')).toHaveTextContent(/^Building$/);
-  rerender(<PlateBuildStatus docked text="Building" elapsedSec={14} />);
+  rerender(<PlateBuildStatus text="Building" elapsedSec={14} />);
   expect(screen.getByRole('status')).toHaveTextContent(/^Building.*14/);
 });

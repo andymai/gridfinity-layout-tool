@@ -100,7 +100,6 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     'labs.show_generation_perf': false,
     'labs.sliding_tray': false,
     'labs.places': false,
-    'labs.model_editing': false,
     halfGridMode: false,
     ...spaceMouseCatalogValues({ enabled: false, settings: SPACE_MOUSE_DEFAULTS }),
   };

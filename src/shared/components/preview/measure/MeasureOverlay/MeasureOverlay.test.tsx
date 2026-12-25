@@ -102,7 +102,7 @@ describe('MeasureOverlay', () => {
     store.actions.setActive(true);
     render(<Overlay />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'binDesigner.measure.exit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'common.done' }));
 
     expect(measure().active).toBe(false);
   });
