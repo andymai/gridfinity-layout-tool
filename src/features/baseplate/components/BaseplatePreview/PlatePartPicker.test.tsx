@@ -7,6 +7,8 @@ import { mm } from '@/core/types';
 import type * as Dispatcher from '@/shared/help/helpJumpDispatcher';
 import type * as Parts from '@/shared/components/preview/parts/PartTint';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
+import type * as EditorEvents from '@/shared/analytics/posthog/editorEvents';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { resetAllStores } from '@/test/testUtils';
 import type { PieceMeshEntry } from '../../store/baseplatePageStore';
 import { hoveredPart, selectedPart, useBaseplatePageStore } from '../../store/baseplatePageStore';
@@ -34,6 +36,11 @@ vi.mock('@/shared/help/helpJumpDispatcher', async (original) => ({
 
 type Tint = typeof Parts.PartTint;
 const tinted = vi.hoisted(() => vi.fn<(props: Parameters<Tint>[0]) => void>());
+vi.mock('@/shared/analytics/posthog/editorEvents', async (original) => ({
+  ...(await original<typeof EditorEvents>()),
+  trackViewToolUsed: vi.fn(),
+}));
+
 vi.mock('@/shared/components/preview/parts/PartTint', async (original) => {
   const { PartTint } = await original<typeof Parts>();
   return {
@@ -91,6 +98,7 @@ beforeEach(() => {
   resetAllStores();
   useBaseplatePageStore.setState(useBaseplatePageStore.getInitialState(), true);
   jump.mockClear();
+  vi.mocked(trackViewToolUsed).mockClear();
   vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
     run(0);
     return 0;
@@ -125,6 +133,7 @@ describe('a plate in one piece', () => {
     click(-94, 0);
     expect(picked()[1]).toBeNull();
     expect(jump).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(trackViewToolUsed).mock.calls).toEqual([['baseplate', 'select_part']]);
   });
 
   it('finds nothing where the cut has taken the plate away', () => {

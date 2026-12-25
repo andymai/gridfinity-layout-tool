@@ -22,6 +22,8 @@ import { livePin } from '@/features/bin-designer/utils/compartmentDimensions';
 import { claimKeys } from '@/features/bin-designer/utils/keyClaims';
 import { FeatureTag } from '@/shared/types/generation';
 import { binDimensions } from '@/shared/utils/binDimensions';
+import type * as EditorEvents from '@/shared/analytics/posthog/editorEvents';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { resetAllStores } from '@/test/testUtils';
 import { DEFAULT_WALL_LABEL_SLOTS } from '@/shared/utils/wallLabelSlotPlan';
 import type { LabelPlateMeshData } from '@/shared/types/generation';
@@ -53,6 +55,10 @@ const scene = {
   scene: new Scene(),
 };
 vi.mock('@react-three/fiber', () => ({ useThree: () => scene, useFrame: () => {} }));
+vi.mock('@/shared/analytics/posthog/editorEvents', async (original) => ({
+  ...(await original<typeof EditorEvents>()),
+  trackViewToolUsed: vi.fn(),
+}));
 vi.mock('../CompartmentPicker', () => ({ CompartmentPicker: () => <i data-testid="sizes" /> }));
 
 const model = new Group();
@@ -129,6 +135,7 @@ beforeEach(() => {
     return 0;
   });
   onPoint.mockClear();
+  vi.mocked(trackViewToolUsed).mockClear();
   scene.camera = camera;
   build();
 });
@@ -347,6 +354,14 @@ describe('what the panel lights up', () => {
 });
 
 describe('selecting a part', () => {
+  it('counts a click that selects, and not one that lets go', () => {
+    show();
+    click(MIDDLE);
+    expect(vi.mocked(trackViewToolUsed).mock.calls).toEqual([['designer', 'select_part']]);
+    click(MIDDLE);
+    expect(trackViewToolUsed).toHaveBeenCalledOnce();
+  });
+
   it('takes a click, and a second click or one beside the bin lets go', () => {
     show();
     click(MIDDLE);

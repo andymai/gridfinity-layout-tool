@@ -3,6 +3,7 @@ import type { RefObject } from 'react';
 import type { Object3D, Ray } from 'three';
 import { Plane, Vector3 } from 'three';
 import { useGetDisplayed } from '@/features/bin-designer/store/displayedDesign';
+import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { isNamedByGrid, isSameGrid, partAt } from '@/features/bin-designer/utils/partRegions';
@@ -168,7 +169,10 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
         if (ui.hoveredPartKey !== key) setHoveredPartKey(key);
       },
       selected: () => getDisplayed().ui.selectedPartKey,
-      select: (key) => getDisplayed().setSelectedPartKey(key),
+      select: (key) => {
+        if (key !== null) trackBinTool('select_part');
+        getDisplayed().setSelectedPartKey(key);
+      },
     }),
     [getDisplayed]
   );
