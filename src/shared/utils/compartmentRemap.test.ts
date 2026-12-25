@@ -26,6 +26,7 @@ const DATA: Partial<CompartmentConfig> = {
   compartmentColors: ['#111111', '#222222', '#333333'],
   compartmentColorScopes: ['floor', 'floorAndWalls', 'floor'],
   floorRaises: [4, 5, 6],
+  labelTabsOff: [true, null, true],
   dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: 2, offsetEnd: 2 }],
   drawnUnitCells: [0, 1],
   backgroundIds: [2],
@@ -159,6 +160,7 @@ describe('renumberCompartments', () => {
       compartmentColors: ['#222222', '#333333'],
       compartmentColorScopes: ['floorAndWalls', 'floor'],
       floorRaises: [5, 6],
+      labelTabsOff: [null, true],
       dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: 3, offsetEnd: 3 }],
       backgroundIds: [1],
     });
@@ -172,8 +174,10 @@ describe('renumberCompartments', () => {
       compartmentColors: ['', 5, '#333333'],
       compartmentColorScopes: ['ceiling', 'floor', 1],
       floorRaises: ['4', -1, 6],
+      labelTabsOff: ['true', false, true],
     } as unknown as CompartmentConfig;
     const { config } = renumberCompartments(imported, [...SETTINGS.cells]);
+    expect(config.labelTabsOff).toEqual([null, null, true]);
     expect(config.labelPlateWidths).toEqual([null, 24, null]);
     expect(config.labelIcons).toEqual([null, 'nut', null]);
     expect(config.compartmentColors).toEqual([null, null, '#333333']);

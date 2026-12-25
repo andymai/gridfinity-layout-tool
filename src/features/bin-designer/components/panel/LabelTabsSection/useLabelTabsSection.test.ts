@@ -43,6 +43,31 @@ describe('useLabelTabsSection', () => {
     expect(useDesignerStore.getState().params.label.enabled).toBe(true);
   });
 
+  it('marks the text row of a compartment whose tab is off, and turns it back on', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
+        compartments: {
+          ...DEFAULT_BIN_PARAMS.compartments,
+          cols: 2,
+          rows: 1,
+          cells: [0, 1],
+          labelTabsOff: [null, true],
+        },
+      },
+    });
+    const { result } = renderHook(() => useLabelTabsSection());
+    const tabOff = (id: number): boolean | undefined =>
+      result.current.state.textRows.find((r) => r.index === id)?.tabOff;
+    expect(tabOff(0)).toBeUndefined();
+    expect(tabOff(1)).toBe(true);
+
+    act(() => result.current.handlers.setCompartmentLabelTab(1, true));
+    expect(useDesignerStore.getState().params.compartments.labelTabsOff).toBeUndefined();
+    expect(tabOff(1)).toBeUndefined();
+  });
+
   it('disabledReason set when style is slotted', () => {
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, style: 'slotted' },

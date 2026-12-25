@@ -1,6 +1,10 @@
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { defineScenario } from '../__kernel-tests__/scenarioTypes';
 import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
+import { meshVolume } from '../__kernel-tests__/meshAssertions';
+import { expect } from 'vitest';
+
+const TWO_ACROSS = { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2 };
 
 export const labelTabs: ScenarioCase[] = [
   defineScenario('label tabs', '2\u00d72 label disabled', {
@@ -147,6 +151,29 @@ export const labelTabs: ScenarioCase[] = [
         edges: 'both',
         lip: true,
         lipHeight: 1,
+      },
+    },
+  }),
+  defineScenario('label tabs', '2×1 label tab off on one compartment', {
+    params: {
+      width: 2,
+      depth: 1,
+      compartments: { ...TWO_ACROSS, labelTabsOff: [null, true] },
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, support: 'solid', alignment: 'left' },
+    },
+    assert: 'structural',
+    compareWith: {
+      params: {
+        width: 2,
+        depth: 1,
+        compartments: TWO_ACROSS,
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, support: 'solid', alignment: 'left' },
+      },
+      assert: (oneTab, twoTabs) => {
+        const removed = meshVolume(twoTabs) - meshVolume(oneTab);
+        const depth = DEFAULT_BIN_PARAMS.label.depth;
+        expect(removed).toBeGreaterThan(0);
+        expect(removed).toBeLessThan(42 * depth * depth);
       },
     },
   }),

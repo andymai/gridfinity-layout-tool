@@ -25,6 +25,37 @@ function renderList(overrides: Partial<Parameters<typeof LabelTextList>[0]> = {}
   return props;
 }
 
+describe('LabelTextList — tab per compartment', () => {
+  it('shows a tab switch on each row and reports the change', () => {
+    const onTabToggle = vi.fn();
+    renderList({ onTabToggle });
+    const second = screen.getByRole('button', { name: 'Label tab on compartment 2' });
+    expect(second).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(second);
+    expect(onTabToggle).toHaveBeenCalledWith(1, false);
+  });
+
+  it('drops the caption field of a compartment without a tab, and leaves it out of the blanks', () => {
+    const list = rows('SCREWS', '', '');
+    const props = renderList({
+      rows: [list[0], { ...list[1], tabOff: true }, list[2]],
+      onTabToggle: vi.fn(),
+    });
+    expect(screen.queryByLabelText('Engraved text for compartment 2')).not.toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'Label tab on compartment 2' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggle);
+    expect(props.onTabToggle).toHaveBeenCalledWith(1, true);
+    expect(screen.getByText('1 tab will print blank')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 filled')).toBeInTheDocument();
+  });
+
+  it('shows no switch without a handler', () => {
+    renderList();
+    expect(screen.queryByRole('button', { name: /Label tab on/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('LabelTextList', () => {
   it('renders every row, including the filled ones', () => {
     renderList();

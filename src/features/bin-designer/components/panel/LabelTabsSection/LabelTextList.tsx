@@ -36,6 +36,7 @@ export interface LabelTextRowModel {
   /** The tab is too short for one line at the smallest size, however short the caption. */
   readonly tooShort?: boolean;
   readonly fitsDeeper?: boolean;
+  readonly tabOff?: boolean;
   /** The swappable plate this compartment hosts. Absent in text mode, and on
    *  row captions, whose full-width plate has no per-compartment size. */
   readonly plate?: {
@@ -64,6 +65,7 @@ interface LabelTextListProps {
   readonly onPickOnGrid?: () => void;
   readonly onPlateWidthChange?: (index: number, widthU: number | null) => void;
   readonly onPlateIconChange?: (index: number, icon: LabelPlateIconId | null) => void;
+  readonly onTabToggle?: (index: number, on: boolean) => void;
   /** The name of the one placed bin linked to this design, offered as a starting
    *  caption. Absent unless that mapping is unambiguous. */
   readonly suggestedName?: string;
@@ -120,6 +122,7 @@ export function LabelTextList({
   onPickOnGrid,
   onPlateWidthChange,
   onPlateIconChange,
+  onTabToggle,
   suggestedName,
   onApplySuggestedName,
   layoutLabelFillsBlank = false,
@@ -134,9 +137,10 @@ export function LabelTextList({
   // pure noise there.
   const showNumbers = rows.length > 1;
 
-  const blankCount = useMemo(() => rows.filter((r) => !r.value.trim()).length, [rows]);
+  const tabbedRows = useMemo(() => rows.filter((r) => r.tabOff !== true), [rows]);
+  const blankCount = useMemo(() => tabbedRows.filter((r) => !r.value.trim()).length, [tabbedRows]);
   const overflowCount = useMemo(() => rows.filter((r) => r.overflows).length, [rows]);
-  const filledCount = rows.length - blankCount;
+  const filledCount = tabbedRows.length - blankCount;
 
   const focusRow = useCallback(
     (index: number) => {
@@ -157,22 +161,26 @@ export function LabelTextList({
 
   const navigate = useCallback(
     (from: number, direction: 'next' | 'prev') => {
-      const at = rows.findIndex((r) => r.index === from);
+      const at = tabbedRows.findIndex((r) => r.index === from);
       if (at === -1) return;
       // Clamp instead of wrapping: running off the last row back to the first
       // reads as a glitch when ripping down a long list with Enter.
-      const next = Math.min(rows.length - 1, Math.max(0, at + (direction === 'next' ? 1 : -1)));
-      focusRow(rows[next].index);
+      const next = Math.min(
+        tabbedRows.length - 1,
+        Math.max(0, at + (direction === 'next' ? 1 : -1))
+      );
+      focusRow(tabbedRows[next].index);
     },
-    [rows, focusRow]
+    [tabbedRows, focusRow]
   );
 
   const jumpToNextBlank = useCallback(() => {
-    const from = focus === null ? -1 : rows.findIndex((r) => r.index === focus.index);
+    const from = focus === null ? -1 : tabbedRows.findIndex((r) => r.index === focus.index);
     const blank =
-      rows.find((r, i) => i > from && !r.value.trim()) ?? rows.find((r) => !r.value.trim());
+      tabbedRows.find((r, i) => i > from && !r.value.trim()) ??
+      tabbedRows.find((r) => !r.value.trim());
     if (blank) focusRow(blank.index);
-  }, [rows, focus, focusRow]);
+  }, [tabbedRows, focus, focusRow]);
 
   if (rows.length === 0) return null;
 
@@ -183,7 +191,7 @@ export function LabelTextList({
           {t('binDesigner.labelText')}
         </span>
         <span className="text-xs tabular-nums text-content-tertiary">
-          {t('binDesigner.labelTextFilled', { filled: filledCount, total: rows.length })}
+          {t('binDesigner.labelTextFilled', { filled: filledCount, total: tabbedRows.length })}
         </span>
       </div>
 
@@ -253,53 +261,85 @@ export function LabelTextList({
                     {row.displayNumber}
                   </span>
                 )}
-                <div className={`min-w-0 flex-1 ${filled && !row.overflows ? 'opacity-70' : ''}`}>
-                  <CompartmentTextInput
-                    multiline
-                    minRows={1}
-                    placeholderRows={layoutLabelFillsBlank && row.index === rows[0]?.index ? 2 : 1}
-                    committedValue={row.value}
-                    compartmentId={row.index}
-                    onCommit={onCommit}
-                    onNavigate={(direction) => navigate(row.index, direction)}
-                    focusToken={focus?.index === row.index ? focus.token : undefined}
-                    invalid={row.overflows}
-                    describedBy={row.overflows ? messageId : undefined}
-                    placeholder={
-                      row.index === rows[0]?.index
-                        ? t(
-                            layoutLabelFillsBlank
-                              ? 'binDesigner.labelTextLayoutLabelPlaceholder'
-                              : 'binDesigner.tabEngravedTextPlaceholder'
-                          )
-                        : ''
-                    }
-                    ariaLabel={
-                      spanning
-                        ? t('binDesigner.rowEngravedTextAriaLabel', { n: row.displayNumber })
-                        : t('binDesigner.tabEngravedTextAriaLabel', { n: row.displayNumber })
-                    }
-                  />
-                </div>
-                {/* Out of the tab order so Tab keeps stepping input to input,
+                {onTabToggle && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    touchTarget={false}
+                    aria-pressed={row.tabOff !== true}
+                    aria-label={t('binDesigner.labelTabOnCompartment', { n: row.displayNumber })}
+                    onClick={() => onTabToggle(row.index, row.tabOff === true)}
+                    className={`h-auto shrink-0 rounded border px-1.5 py-0.5 text-micro font-medium ${
+                      row.tabOff === true
+                        ? 'border-stroke-subtle text-content-tertiary hover:bg-surface-hover'
+                        : 'border-accent text-accent hover:bg-surface-hover'
+                    }`}
+                  >
+                    {t(
+                      row.tabOff === true
+                        ? 'binDesigner.labelTabOffRow'
+                        : 'binDesigner.labelTabOnRow'
+                    )}
+                  </Button>
+                )}
+                {row.tabOff === true ? (
+                  <span className="min-w-0 flex-1" />
+                ) : (
+                  <>
+                    <div
+                      className={`min-w-0 flex-1 ${filled && !row.overflows ? 'opacity-70' : ''}`}
+                    >
+                      <CompartmentTextInput
+                        multiline
+                        minRows={1}
+                        placeholderRows={
+                          layoutLabelFillsBlank && row.index === rows[0]?.index ? 2 : 1
+                        }
+                        committedValue={row.value}
+                        compartmentId={row.index}
+                        onCommit={onCommit}
+                        onNavigate={(direction) => navigate(row.index, direction)}
+                        focusToken={focus?.index === row.index ? focus.token : undefined}
+                        invalid={row.overflows}
+                        describedBy={row.overflows ? messageId : undefined}
+                        placeholder={
+                          row.index === rows[0]?.index
+                            ? t(
+                                layoutLabelFillsBlank
+                                  ? 'binDesigner.labelTextLayoutLabelPlaceholder'
+                                  : 'binDesigner.tabEngravedTextPlaceholder'
+                              )
+                            : ''
+                        }
+                        ariaLabel={
+                          spanning
+                            ? t('binDesigner.rowEngravedTextAriaLabel', { n: row.displayNumber })
+                            : t('binDesigner.tabEngravedTextAriaLabel', { n: row.displayNumber })
+                        }
+                      />
+                    </div>
+                    {/* Out of the tab order so Tab keeps stepping input to input,
                     which is the fast path for filling a long list. */}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  touchTarget={false}
-                  tabIndex={-1}
-                  disabled={!filled}
-                  onClick={() => onCommit(row.index, '')}
-                  aria-label={t('binDesigner.labelTextClearRow', { n: row.displayNumber })}
-                  className={`shrink-0 px-1 hover:bg-transparent ${
-                    filled ? 'text-content-tertiary hover:text-content' : 'invisible'
-                  }`}
-                >
-                  <XIcon size="xs" />
-                </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      touchTarget={false}
+                      tabIndex={-1}
+                      disabled={!filled}
+                      onClick={() => onCommit(row.index, '')}
+                      aria-label={t('binDesigner.labelTextClearRow', { n: row.displayNumber })}
+                      className={`shrink-0 px-1 hover:bg-transparent ${
+                        filled ? 'text-content-tertiary hover:text-content' : 'invisible'
+                      }`}
+                    >
+                      <XIcon size="xs" />
+                    </Button>
+                  </>
+                )}
               </div>
-              {row.plate && onPlateWidthChange && onPlateIconChange && (
+              {row.tabOff !== true && row.plate && onPlateWidthChange && onPlateIconChange && (
                 <div
                   className={`flex items-center gap-2 ${showNumbers ? 'pl-8' : ''} ${
                     isMobile ? 'flex-wrap' : ''

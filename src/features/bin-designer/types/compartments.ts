@@ -107,6 +107,12 @@ export interface CompartmentConfig {
    */
   readonly floorRaises?: (number | null)[];
   /**
+   * Per-compartment label tab switch, indexed by compartment ID after
+   * `normalizeIds`. `true` means that compartment gets no tab; missing / null
+   * entries keep it. Absent when every tab is on (fingerprint rule above).
+   */
+  readonly labelTabsOff?: (boolean | null)[];
+  /**
    * Optional per-divider tilt overrides. Each entry shifts the endpoints of
    * one interior divider away from its axis-aligned grid position, producing
    * an angled (tapered) divider — useful for wedge-shaped compartments

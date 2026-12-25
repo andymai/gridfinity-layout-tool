@@ -29,6 +29,7 @@ import { blankCaptionSlot } from '@/shared/utils/placedCaption';
 import { getCompartmentBounds, getCompartmentReadingOrder } from '../../../utils/compartments';
 import type { LabelSocketStyle } from '@/shared/constants/labelPlates';
 import type { LabelTextOverflow } from '@/shared/types/generation';
+import type { LabelTextRowModel } from '@/features/bin-designer/components/panel/LabelTabsSection/LabelTextList';
 import type {
   LabelTabAlignment,
   LabelTabEdges,
@@ -66,6 +67,7 @@ export function useLabelTabsSection() {
     setCompartmentLabelMode,
     setCompartmentPlateWidth,
     setCompartmentPlateIcon,
+    setCompartmentLabelTab,
     setLabelTabTextStyle,
     params,
   } = useDesignerStore(
@@ -88,6 +90,7 @@ export function useLabelTabsSection() {
       setCompartmentLabelMode: s.setCompartmentLabelMode,
       setCompartmentPlateWidth: s.setCompartmentPlateWidth,
       setCompartmentPlateIcon: s.setCompartmentPlateIcon,
+      setCompartmentLabelTab: s.setCompartmentLabelTab,
       setLabelTabTextStyle: s.setLabelTabTextStyle,
       params: s.params,
     }))
@@ -654,7 +657,7 @@ export function useLabelTabsSection() {
   // Text and plate hardware were two lists over the same compartments, in
   // different places, so row 3 meant a different thing depending on which one
   // you were looking at.
-  const textRows = useMemo(() => {
+  const textRows = useMemo((): readonly LabelTextRowModel[] => {
     if (spanning) {
       return rowTextRows.map((r) => ({
         index: r.row,
@@ -664,12 +667,14 @@ export function useLabelTabsSection() {
       }));
     }
     const plateById = new Map(plateWidthRows.map((p) => [p.id, p]));
+    const tabsOff = compartments.labelTabsOff ?? [];
     return compartmentTextRows.map((r) => {
       const plate = plateById.get(r.id);
       return {
         index: r.id,
         displayNumber: r.displayNumber,
         value: r.value,
+        ...(tabsOff[r.id] === true ? { tabOff: true } : {}),
         ...rowOverflow(r.id),
         ...(plate
           ? {
@@ -683,7 +688,14 @@ export function useLabelTabsSection() {
           : {}),
       };
     });
-  }, [spanning, rowTextRows, compartmentTextRows, rowOverflow, plateWidthRows]);
+  }, [
+    spanning,
+    rowTextRows,
+    compartmentTextRows,
+    rowOverflow,
+    plateWidthRows,
+    compartments.labelTabsOff,
+  ]);
 
   const commitText = spanning ? setLabelRowText : setCompartmentText;
 
@@ -838,6 +850,7 @@ export function useLabelTabsSection() {
       setRemovalHole,
       setCompartmentPlateWidth,
       setCompartmentPlateIcon,
+      setCompartmentLabelTab,
       autoFixDimensions,
       setCompartmentText,
       commitText,

@@ -154,6 +154,7 @@ const PERTURBATIONS: Record<string, unknown> = {
   'dividerPieces.height': 12,
   'compartments.dividerHeight': 12,
   'compartments.floorRaises': [6],
+  'compartments.labelTabsOff': [true],
   'wallPattern.pattern': 'grid',
   'floorPattern.pattern': 'grid',
   'lid.attachment': 'magnets',
