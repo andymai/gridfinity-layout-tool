@@ -1,7 +1,12 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ParameterPanel } from './ParameterPanel';
 import { saveViewMode } from './binViewModeStorage';
+import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
+import { partControl } from '@/features/bin-designer/utils/partActions';
+import { binParts } from '@/features/bin-designer/utils/partRegions';
+import { helpTargetSelector } from '@/shared/help/helpJumpDispatcher';
+import type { BinParams } from '@/shared/types/bin';
 import { useDesignerStore } from '../../store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE, DESIGNER_CONSTRAINTS } from '../../constants';
 
@@ -56,6 +61,42 @@ describe('ParameterPanel', () => {
       render(<ParameterPanel />);
       expect(open()).toEqual(['Shape']);
     });
+  });
+
+  describe('the settings of a part of the model', () => {
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true, feet: 'detachable' },
+      compartments: { cols: 2, rows: 1, thickness: 1.2, cells: [0, 1] },
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
+      scoop: { ...DEFAULT_BIN_PARAMS.scoop, enabled: true },
+      handles: { ...DEFAULT_BIN_PARAMS.handles, enabled: true },
+      walls: { ...DEFAULT_BIN_PARAMS.walls, enabled: true },
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+    };
+    const parts = new Map(binParts(params).map((part) => [part.kind, part]));
+    const view = { wallCutoutsLinked: true, listsCutouts: false };
+
+    it.each([...parts])(
+      'show after a click on the %s, and are more than a switch',
+      async (_, part) => {
+        Element.prototype.scrollIntoView = vi.fn();
+        saveViewMode('one');
+        useDesignerStore.setState({ params });
+        render(<ParameterPanel />);
+        const { controlId, target } = partControl(part, view);
+        jumpToDesignerControl(controlId, target, { focus: false, opensFolds: false });
+        await waitFor(() => {
+          const place = document.querySelector(helpTargetSelector(target ?? controlId));
+          const shown = [...(place?.querySelectorAll('input, button') ?? [])].filter(
+            (control) =>
+              !control.closest('[aria-hidden="true"], [inert]') &&
+              !control.matches('[role="switch"], [aria-expanded], [aria-haspopup]')
+          );
+          expect(shown.length).toBeGreaterThan(0);
+        });
+      }
+    );
   });
 
   it('drops the community card icon in a narrow panel so the hint keeps one line', () => {

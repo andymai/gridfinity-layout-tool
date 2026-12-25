@@ -41,8 +41,14 @@ describe('StickyGroupHeader', () => {
     fireEvent.keyDown(heading, { key: 'Enter' });
     expect(heading).not.toHaveAttribute('data-pointed');
 
+    // A press that starts a scroll does not focus the heading, so no blur follows it.
     fireEvent.pointerDown(heading);
-    fireEvent.blur(heading);
+    fireEvent.pointerCancel(heading);
+    const fromKeyboard = vi.spyOn(heading, 'matches').mockReturnValue(false);
+    fireEvent.focus(heading);
+    expect(heading).toHaveAttribute('data-pointed');
+    fromKeyboard.mockReturnValue(true);
+    fireEvent.focus(heading);
     expect(heading).not.toHaveAttribute('data-pointed');
   });
 

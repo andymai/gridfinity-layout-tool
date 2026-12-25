@@ -28,7 +28,7 @@ describe('BinScrollPanel', () => {
     );
   });
 
-  it('links every group header to its docs page', () => {
+  it('ends every group with a link to its docs page', () => {
     const { container } = render(<BinScrollPanel frame="plain" />);
     const bands = Array.from(container.querySelectorAll('[data-variant="band"]'));
     for (const band of bands) {
@@ -218,6 +218,31 @@ describe('BinScrollPanel', () => {
         );
       });
       expect(open(container)).toEqual(['binDesigner.group.text']);
+    });
+
+    it('is on Interior after a phone scan, where the question about the tool waits', () => {
+      const { container } = render(<BinScrollPanel frame="plain" oneAtATime />);
+      act(() => useDesignerStore.getState().openPhoneScan('whats_new'));
+      expect(open(container)).toEqual(['binDesigner.group.interior']);
+    });
+
+    it('comes back to the same section after the cutout editor had its place', () => {
+      const first = render(<BinScrollPanel frame="plain" oneAtATime />);
+      fireEvent.click(headings(first.container)[2]);
+      first.unmount();
+      const { container } = render(<BinScrollPanel frame="plain" oneAtATime />);
+      expect(open(container)).toEqual(['binDesigner.group.interior']);
+    });
+
+    it('leaves the sections of the other view as they were', () => {
+      const { container, rerender } = render(<BinScrollPanel frame="plain" />);
+      fireEvent.click(headings(container)[3]);
+      rerender(<BinScrollPanel frame="plain" oneAtATime />);
+      fireEvent.click(headings(container)[0]);
+      expect(open(container)).toEqual([]);
+      rerender(<BinScrollPanel frame="plain" />);
+      expect(open(container)).toHaveLength(5);
+      expect(headings(container)[0]).toHaveAttribute('aria-expanded', 'true');
     });
   });
 

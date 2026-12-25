@@ -294,50 +294,112 @@ test.describe('Bin designer with one section open', () => {
   async function look(page: Page) {
     return panel(page).evaluate((aside) => {
       const bars = [...aside.querySelectorAll('[data-variant="band"] h2')].map((h) => {
-        const { top, bottom } = (h.parentElement ?? h).getBoundingClientRect();
-        return { top, bottom, open: h.querySelector('[aria-expanded="true"]') !== null };
+        const bar = h.parentElement ?? h;
+        const { top, bottom, left, width } = bar.getBoundingClientRect();
+        const covered = [0.1, 0.3, 0.5, 0.7, 0.9].some((x) =>
+          [top + 6, bottom - 5].some((y) => {
+            const at = document.elementFromPoint(left + width * x, y);
+            return at !== null && !bar.contains(at);
+          })
+        );
+        return { top, bottom, covered, open: h.querySelector('[aria-expanded="true"]') !== null };
       });
       const list = aside.querySelector('[data-variant="band"]')?.closest('.overflow-y-auto');
       const { top, bottom } = (list ?? aside).getBoundingClientRect();
+      const inView = bars.filter((bar) => bar.top >= top - 1 && bar.bottom <= bottom + 1);
       const at = bars.findIndex((bar) => bar.open);
-      const focused = document.activeElement?.getBoundingClientRect();
+      const focused = document.activeElement;
+      const box = focused?.getBoundingClientRect();
       return {
         open: bars.flatMap((bar, i) => (bar.open ? [i] : [])),
-        headingsInView: bars.filter((bar) => bar.top >= top - 1 && bar.bottom <= bottom + 1).length,
+        headingsInView: inView.length,
+        headingsCovered: inView.filter((bar) => bar.covered).length,
         overlaps: bars.some((bar, i) => i > 0 && bar.top < bars[i - 1].bottom - 1),
-        focusedInView:
-          focused !== undefined &&
-          focused.top >= (bars[at]?.bottom ?? top) - 1 &&
-          focused.bottom <= (bars[at + 1]?.top ?? bottom) + 1,
+        focus: {
+          inSection: Boolean(list?.contains(focused)) && !focused?.closest('h2'),
+          name: focused?.getAttribute('aria-label') ?? focused?.textContent ?? '',
+          shows:
+            box !== undefined &&
+            box.top >= (bars[at]?.bottom ?? top) - 1 &&
+            box.bottom <= Math.min(bars[at + 1]?.top ?? bottom, bottom) + 1,
+        },
       };
     });
   }
 
-  for (const height of [1000, 680]) {
-    test(`keeps every heading on screen in a window ${height} px high`, async ({ page }) => {
+  /** Goes through the open section with the keyboard, and names what a heading hides. */
+  async function hiddenOnTheWay(page: Page, key: 'Tab' | 'Shift+Tab') {
+    const hidden: string[] = [];
+    for (let stops = 0; ; stops++) {
+      await page.keyboard.press(key);
+      const { focus } = await look(page);
+      if (!focus.inSection) return { hidden, any: stops > 0 };
+      if (!focus.shows) hidden.push(focus.name);
+    }
+  }
+
+  for (const [height, headingsInView] of [
+    [1000, 6],
+    [680, 6],
+    // Too short for all of the headings, so they scroll with the list.
+    [520, null],
+  ] as const) {
+    test(`shows each setting that the keyboard goes to, in a window ${height} px high`, async ({
+      page,
+    }) => {
       test.setTimeout(180_000);
       await page.setViewportSize({ width: 1440, height });
       await openDesigner(page, 'one', 320);
-      expect(await look(page)).toMatchObject({ open: [0], headingsInView: 6, overlaps: false });
+      const expectHeadings = async (index: number): Promise<void> => {
+        const seen = await look(page);
+        expect(seen).toMatchObject({ open: [index], headingsCovered: 0, overlaps: false });
+        if (headingsInView) expect(seen.headingsInView).toBe(headingsInView);
+        else expect(seen.headingsInView).toBeLessThan(6);
+      };
+      await expectHeadings(0);
       const headings = panel(page).locator('[data-variant="band"] h2 button');
       for (const index of [2, 5, 0, 3]) {
         await headings.nth(index).click();
         await settle(page);
-        expect(await look(page)).toMatchObject({
-          open: [index],
-          headingsInView: 6,
-          overlaps: false,
-        });
+        await expectHeadings(index);
         await headings.nth(index).focus();
-        await page.keyboard.press('Tab');
-        expect((await look(page)).focusedInView, `first control of ${index}`).toBe(true);
-        if (index === 5) continue;
-        await headings.nth(index + 1).focus();
-        await page.keyboard.press('Shift+Tab');
-        expect((await look(page)).focusedInView, `last control of ${index}`).toBe(true);
+        for (const key of ['Tab', 'Shift+Tab'] as const) {
+          expect(await hiddenOnTheWay(page, key), `${key} in ${index}`).toEqual({
+            hidden: [],
+            any: true,
+          });
+        }
       }
     });
   }
+
+  test('keeps the clicks on a heading that the compartment grid scrolls under', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1440, height: 680 });
+    await openDesigner(page, 'one', 320);
+    await panel(page).locator('[data-variant="band"] h2 button').nth(2).click();
+    for (const more of ['Increase Columns', 'Increase Rows']) {
+      await panel(page).getByRole('button', { name: more }).click();
+    }
+    await settle(page);
+    const grid = panel(page).getByRole('application');
+    const list = panel(page)
+      .locator('.overflow-y-auto')
+      .filter({ has: page.getByRole('application') });
+    const { y, height } = (await grid.boundingBox()) ?? { y: 0, height: 0 };
+    const from = await list.evaluate((el) => el.getBoundingClientRect().top);
+    const covered: number[] = [];
+    for (let top = y - from - 120; top < y - from + height; top += 6) {
+      await list.evaluate((el, to) => {
+        el.scrollTop = to;
+      }, top);
+      const { headingsCovered } = await look(page);
+      if (headingsCovered > 0) covered.push(Math.round(top));
+    }
+    expect(covered).toEqual([]);
+  });
 });
 
 function expectKnownFaults(prefix: string, found: ReadonlySet<string>): void {
