@@ -1,9 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { useLayoutStore } from '@/core/store';
+import { err, layoutInvalidOperation } from '@/core/result';
+import { useLayoutStore, useToastStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { Bin } from '@/core/types';
+import { MutationsContext, useMutations } from '@/shared/contexts/MutationsContext';
+import type { Mutations } from '@/shared/contexts/MutationsContext';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useExtendToMargin } from './useExtendToMargin';
 
@@ -55,6 +60,24 @@ describe('useExtendToMargin', () => {
     expect(useHistoryStore.getState().past).toHaveLength(1);
     act(() => useHistoryStore.getState().undo());
     expect(extended()).toEqual([]);
+  });
+
+  it('says so when a bin refuses the change, and changes the others', () => {
+    const real = renderHook(() => useMutations()).result.current;
+    const updateBin: Mutations['updateBin'] = (id, updates) =>
+      id === 'left'
+        ? err(layoutInvalidOperation('bin.update', 'no room'))
+        : real.updateBin(id, updates);
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(MutationsContext.Provider, { value: { ...real, updateBin } }, children);
+    const { result } = renderHook(() => useExtendToMargin(), { wrapper });
+    let taken = true;
+    act(() => {
+      taken = result.current.setExtended(result.current.edgeBins, true);
+    });
+    expect(taken).toBe(false);
+    expect(extended()).toEqual(['right']);
+    expect(useToastStore.getState().toasts).toHaveLength(1);
   });
 
   it('turns the margin off again', () => {

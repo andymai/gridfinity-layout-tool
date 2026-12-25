@@ -2,7 +2,10 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ExtendToMarginToggle } from './ExtendToMarginToggle';
-import { createTestBin } from '@/test/testUtils';
+import { err, layoutInvalidOperation, ok } from '@/core/result';
+import type { LayoutError, Result } from '@/core/result';
+import { useToastStore } from '@/core/store';
+import { createTestBin, resetAllStores } from '@/test/testUtils';
 import { liveTextInDisabledTone } from '@/test/textTone';
 import { designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { Bin, Drawer, StoredBaseplateParams } from '@/core/types';
@@ -11,7 +14,7 @@ import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBin
 import { upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
 import type { CustomBinRef } from '@/features/bin-designer/store/customBinRegistry';
 
-const updateBin = vi.fn();
+const updateBin = vi.fn((): Result<void, LayoutError> => ok(undefined));
 vi.mock('@/shared/contexts/MutationsContext', () => ({
   useMutations: () => ({ updateBin }),
 }));
@@ -62,6 +65,7 @@ function registerDesign(kind: CustomBinRef['kind']): void {
 describe('ExtendToMarginToggle', () => {
   beforeEach(() => {
     updateBin.mockClear();
+    resetAllStores();
     localStorage.clear();
     resetCustomBinsCache();
   });
@@ -102,6 +106,38 @@ describe('ExtendToMarginToggle', () => {
     expect(updateBin).toHaveBeenCalledWith(bin.id, { extendToMargin: true });
     expect(screen.getByText(/fills the baseplate/i)).toBeDefined();
     expect(liveTextInDisabledTone(container)).toEqual([]);
+  });
+
+  describe('on a bin with an expanded footprint, which the export builds instead', () => {
+    const overhang = { left: 4, right: 0, front: 0, back: 0 };
+    const show = (over: Partial<Bin>): Bin => {
+      const bin = edgeBin({ overhang, ...over });
+      render(
+        <ExtendToMarginToggle bin={bin} layout={inLayout(baseplate({ paddingLeft: mm(3) }))} />
+      );
+      return bin;
+    };
+
+    it('does not turn on, and says what to reset', () => {
+      show({ linkedDesignId: undefined });
+      expect(screen.getByRole('switch', { name: /extend into drawer margin/i })).toBeDisabled();
+      expect(screen.getByText(/reset the expanded footprint/i)).toBeInTheDocument();
+    });
+
+    it('still turns off a margin from before', () => {
+      const bin = show({ extendToMargin: true });
+      fireEvent.click(screen.getByRole('switch', { name: /extend into drawer margin/i }));
+      expect(updateBin).toHaveBeenCalledWith(bin.id, { extendToMargin: false });
+    });
+  });
+
+  it('says why the bin could not change', () => {
+    updateBin.mockReturnValueOnce(err(layoutInvalidOperation('bin.update', 'no room')));
+    render(
+      <ExtendToMarginToggle bin={edgeBin()} layout={inLayout(baseplate({ paddingLeft: mm(3) }))} />
+    );
+    fireEvent.click(screen.getByRole('switch', { name: /extend into drawer margin/i }));
+    expect(useToastStore.getState().toasts).toHaveLength(1);
   });
 
   it.each(['importedMesh', 'assembly'] as const)(

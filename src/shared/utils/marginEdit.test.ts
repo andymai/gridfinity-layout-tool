@@ -67,6 +67,27 @@ describe('marginControls', () => {
   });
 });
 
+describe('a taper that outlives its padding', () => {
+  const tapered = edgeBin({
+    linkedDesignId: undefined,
+    extendToMargin: true,
+    marginTaper: { profile: 'chamfer', bandHeight: 6, flare: 4, enabled: true },
+  });
+
+  it('stays in reach on a bin with no design, so it can turn off', () => {
+    expect(marginControls(tapered, layout(0), true)?.padded).toBe(false);
+    expect(patched(tapered, layout(0), { taper: { enabled: false } })).toMatchObject({
+      extendToMargin: false,
+      marginTaper: { enabled: false },
+    });
+    const off = edgeBin({
+      linkedDesignId: undefined,
+      marginTaper: { profile: 'chamfer', bandHeight: 6, flare: 4, enabled: false },
+    });
+    expect(marginControls(off, layout(0), true)).toBeNull();
+  });
+});
+
 describe('marginExtendableBins', () => {
   const mesh = designId('mesh');
   const kinds = new Map([[mesh, 'importedMesh' as const]]);
