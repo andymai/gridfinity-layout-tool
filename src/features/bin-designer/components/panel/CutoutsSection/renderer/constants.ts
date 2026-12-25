@@ -2,8 +2,6 @@
  * Constants for the WebGL cutout renderer.
  */
 
-import { SCENE_HIGHLIGHT } from '@/shared/utils/sceneHighlight';
-
 /** Render order layers (higher = drawn later = on top) */
 export const RENDER_ORDER = {
   BACKGROUND: 0,
@@ -65,23 +63,24 @@ export const ZOOM_STEP = 1.25;
 /** Fraction of canvas to leave as padding around the bin when fitting to view */
 export const FIT_PADDING = 0.08;
 
-export const ACCENT_COLOR_HEX = SCENE_HIGHLIGHT;
-export const HANDLE_COLOR = '#60a5fa';
+/** The app's default accent. The 3D view marks a selection in blue instead. */
+export const ACCENT_COLOR_HEX = '#f59e0b';
+export const HANDLE_COLOR = '#fbbf24';
 /** Off-board warning frame — red to stay distinct from the selection. */
 export const OFF_BOARD_COLOR = '#ef4444'; // --color-error
 /**
  * Pocket check frame: orange and drawn dashed, so it reads apart from both the
- * solid blue selection and the solid red off-board frame.
+ * solid amber selection and the solid red off-board frame.
  */
 export const ISSUE_COLOR = '#fb923c';
 
 /** A split pocket's dividing line: distinct from the warning frames and the selection. */
 export const SPLIT_COLOR = '#c026d3';
-export const SPLIT_COLOR_ON_PINK = '#facc15';
+export const SPLIT_COLOR_ON_PINK = '#38bdf8';
 /**
  * Taper band — slate rather than a warning colour. Nothing is wrong when it
  * shows; it marks where a deep cutout gets trimmed, and it must not compete
- * with the blue selection or the red off-board frame.
+ * with the amber selection or the red off-board frame.
  */
 export const TAPER_BAND_COLOR = '#94a3b8';
 /**

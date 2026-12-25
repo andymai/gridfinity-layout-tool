@@ -1,4 +1,4 @@
-/** Marks what is selected, being edited or proposed on a model, in 3D and in 2D. */
+/** Marks what is selected, being edited or proposed on a model in 3D. */
 export const SCENE_HIGHLIGHT = '#3b82f6';
 export const SCENE_HIGHLIGHT_ON_BLUE = '#f59e0b';
 
@@ -17,11 +17,6 @@ export function hasHueBetween(hexColor: string, from: number, to: number): boole
   const hue = hueOf(hexColor);
   if (hue === null) return false;
   return from < to ? hue > from && hue < to : hue > from || hue < to;
-}
-
-/** Whether the scene highlight would disappear against a model of this color. */
-export function isHighlightLost(modelColor: string): boolean {
-  return hasHueBetween(modelColor, 185, 250);
 }
 
 interface SceneMark {
