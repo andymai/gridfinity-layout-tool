@@ -20,7 +20,11 @@ interface PlateViewBarProps {
   /** Too large for the print bed, so it prints in pieces. Not for a stack of them. */
   readonly isSplit: boolean;
   /** Absent without a stack on screen. */
-  readonly stack?: { readonly mm: number; readonly onSeparate: (mm: number) => void };
+  readonly stack?: {
+    readonly mm: number;
+    readonly onSeparate: (mm: number) => void;
+    readonly towers: readonly { readonly copies: number }[];
+  };
   /** Absent while the plate shows settings that are not its own. */
   readonly features?: Omit<Parameters<typeof PlateFeatureList>[0], 'onLeave'>;
 }
@@ -41,7 +45,7 @@ export function PlateViewBar({
   const setSplit = useBaseplatePageStore((s) => s.setSplitViewMode);
 
   const apart: ApartControl = {
-    parts: stack
+    parts: stack?.towers.some((tower) => tower.copies > 1)
       ? [
           {
             id: 'stack',

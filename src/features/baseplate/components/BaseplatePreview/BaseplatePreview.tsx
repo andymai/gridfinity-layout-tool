@@ -677,8 +677,14 @@ function BaseplatePreviewView({
                     cutPanelShown={cutPanelShown}
                     onCutPress={pressCutButton}
                     isSplit={isSplit && !stackEnabled}
-                    {...(stackEnabled && hasAnyMesh
-                      ? { stack: { mm: separationMm, onSeparate: separateStack } }
+                    {...(stackEnabled && stackBounds
+                      ? {
+                          stack: {
+                            mm: separationMm,
+                            onSeparate: separateStack,
+                            towers: stackBounds.prints,
+                          },
+                        }
                       : {})}
                     {...(previewing
                       ? {}

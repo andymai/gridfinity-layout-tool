@@ -1046,7 +1046,7 @@ function BinPreviewCanvas({
                   !isPreview &&
                   !partSelected &&
                   !toolInUse &&
-                  !cutPanelShown && <TouchHint docked turned={activePreset === null} />
+                  !cutPanelShown && <TouchHint docked viewChanged={!view.isStartingView} />
                 }
                 tools={
                   !isPreview &&
