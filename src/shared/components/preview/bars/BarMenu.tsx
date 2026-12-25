@@ -123,7 +123,7 @@ function Card({ label, button, onClose, children }: ShellProps) {
       placement="bottom-end"
       offset={10}
       aria-label={label}
-      className="max-h-[calc(100dvh-7rem)] w-64 overflow-y-auto p-3"
+      className="max-h-[calc(100dvh-8rem)] w-64 overflow-y-auto p-3"
     >
       <Body button={button} onClose={onClose} atRight>
         {children}

@@ -16,11 +16,11 @@ import { useTranslation } from '@/i18n';
 
 export function TouchHint({
   docked = false,
-  turned = false,
+  viewChanged = false,
 }: {
   readonly docked?: boolean;
-  /** The view was turned by hand, so there is nothing left to say. */
-  readonly turned?: boolean;
+  /** They found the controls. The way back shows from here on, and the hint would cover it. */
+  readonly viewChanged?: boolean;
 }) {
   const t = useTranslation();
   const { isTouchDevice, isDesktop } = useResponsive();
@@ -36,12 +36,12 @@ export function TouchHint({
     updateSetting('dismissedHints', [...settings.dismissedHints, 'designer-touch']);
   }, []);
 
-  // A preset turns the view back, and the hint must not come back with it.
+  // Reset view undoes the change, and the hint must not come back with it.
   useEffect(() => {
-    if (turned && visible) dismiss();
-  }, [turned, visible, dismiss]);
+    if (viewChanged && visible) dismiss();
+  }, [viewChanged, visible, dismiss]);
 
-  if (!visible || turned) return null;
+  if (!visible || viewChanged) return null;
 
   return (
     <div
