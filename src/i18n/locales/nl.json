@@ -2756,6 +2756,7 @@
   "binDesigner.wallCutouts.spanUnitAria": "Overspanning-eenheid",
   "binDesigner.wallCutouts.heightUnitAria": "Hoogte-eenheid",
   "binDesigner.wallCutouts.independent": "Onafhankelijk",
+  "binDesigner.wallCutouts.openSide": "Open zijde",
   "binDesigner.wallCutouts.interior": "Binnenwanden",
   "binDesigner.wallCutouts.interiorPathHint": "Elke opening loopt recht door de scheidingswanden op haar pad.",
   "binDesigner.wallCutouts.left": "Links",
