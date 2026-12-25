@@ -93,15 +93,14 @@ describe('ExtendToMarginToggle', () => {
     expect(updateBin).toHaveBeenCalledWith(bin.id, { extendToMargin: true });
   });
 
-  it('disables the toggle and hints to link a design when unlinked', () => {
+  it('extends a bin with no design in one click', () => {
+    const bin = edgeBin({ linkedDesignId: undefined });
     const { container } = render(
-      <ExtendToMarginToggle
-        bin={edgeBin({ linkedDesignId: undefined })}
-        layout={inLayout(baseplate({ paddingLeft: mm(3) }))}
-      />
+      <ExtendToMarginToggle bin={bin} layout={inLayout(baseplate({ paddingLeft: mm(3) }))} />
     );
-    expect(screen.getByRole('switch', { name: /extend into drawer margin/i })).toBeDisabled();
-    expect(screen.getByText(/link a design/i)).toBeDefined();
+    fireEvent.click(screen.getByRole('switch', { name: /extend into drawer margin/i }));
+    expect(updateBin).toHaveBeenCalledWith(bin.id, { extendToMargin: true });
+    expect(screen.getByText(/fills the baseplate/i)).toBeDefined();
     expect(liveTextInDisabledTone(container)).toEqual([]);
   });
 
