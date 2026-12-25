@@ -19,6 +19,7 @@ export type ViewTool =
   | 'pick_hint'
   /** A size set in the toolbar of the selected part. */
   | 'part_number'
+  | 'part_ask'
   | 'view_cube'
   | 'wireframe'
   | 'xray'

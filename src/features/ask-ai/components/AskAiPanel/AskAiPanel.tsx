@@ -17,6 +17,7 @@ import { useChangePreview } from '../../hooks/useChangePreview';
 import { useChatHistory } from '../../hooks/useChatHistory';
 import { useChatScroll } from '../../hooks/useChatScroll';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
+import { useOutgoingQuestion } from '../../hooks/useOutgoingQuestion';
 import { useRest } from '../../hooks/useRest';
 import { useSituation } from '../../hooks/useSituation';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
@@ -179,17 +180,21 @@ export function AskAiPanel({
   const history = useChatHistory({
     show: showChat,
     working,
-    // On a phone, focus would raise the keyboard over half of the sheet.
-    afterClose: () => variant !== 'sheet' && input.current?.focus(),
+    afterClose: focusField,
   });
 
   // A tap owns no part of the composer, so the replies wait while it holds the reader's own words or photo.
   const composerFree =
     draft.trim() === '' && attached.photo === null && !attached.preparing && held === null;
-  function reply(text: string): void {
-    ask(text);
+  // On a phone, focus would raise the keyboard over half of the sheet.
+  function focusField(): void {
     if (variant !== 'sheet') input.current?.focus();
   }
+  function reply(text: string): void {
+    ask(text);
+    focusField();
+  }
+  useOutgoingQuestion(composerFree && !working && !resting, reply, focusField);
 
   function ask(question: string, command?: AskCommand): void {
     // A newer question passes a /check that still waits for its findings.

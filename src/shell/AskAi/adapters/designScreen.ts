@@ -1,15 +1,24 @@
 import { DESIGN_SCREEN_LIMITS } from '@/agent/contract/designScreenLimits';
 import { useLabsStore } from '@/core/store';
-import type { DesignScreen, DesignWarning, LockedControlData } from '@/agent/contract/designScreen';
+import type {
+  DesignScreen,
+  DesignWarning,
+  LockedControlData,
+  SelectedPart,
+} from '@/agent/contract/designScreen';
 import type { OnScreen } from '@/agent/contract/onScreen';
 import { isEffectiveTile } from '@/features/bin-designer/types/base';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import { controlLocks, missingSlideTray } from '@/features/bin-designer/utils/controlLocks';
+import { partName } from '@/features/bin-designer/utils/partName';
+import type { BinPart } from '@/features/bin-designer/utils/partRegions';
+import { binParts } from '@/features/bin-designer/utils/partRegions';
 import { getEnglishText } from '@/i18n';
+import { getCompartmentBounds } from '@/shared/utils/compartmentGrid';
 import { minPrintableStemMm } from '@/shared/utils/typePlan';
 
 type ScreenState = Pick<DesignerState, 'params' | 'generation' | 'wasmStatus' | 'ui'>;
-type BuildScreen = Omit<DesignScreen, 'locked'>;
+type BuildScreen = Omit<DesignScreen, 'locked' | 'selected'>;
 
 const clip = (text: string, max: number): string =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;
@@ -110,9 +119,38 @@ function lockedControls(state: ScreenState, nozzleSizeMm: number): LockedControl
     .map(({ control, reason }) => ({ control, reason: clip(reason, DESIGN_SCREEN_LIMITS.REASON) }));
 }
 
-/** What the bin designer shows about the open design: the preview's state and the panel's locks. */
+function compartmentIds(part: BinPart): readonly number[] {
+  if (part.kind === 'compartment') return [part.id];
+  return part.kind === 'divider' ? part.between : [];
+}
+
+function selectedPart({ params, ui }: Pick<ScreenState, 'params' | 'ui'>): SelectedPart | null {
+  if (ui.selectedPartKey === null) return null;
+  const part = binParts(params).find(({ key }) => key === ui.selectedPartKey);
+  if (!part) return null;
+  return {
+    name: clip(partName(part, params, getEnglishText), DESIGN_SCREEN_LIMITS.PART_NAME),
+    compartments: compartmentIds(part).flatMap((id) => {
+      const bounds = getCompartmentBounds(params.compartments, id);
+      if (!bounds) return [];
+      const { minCol, maxCol, minRow, maxRow } = bounds;
+      return [{ id, columns: [minCol + 1, maxCol + 1], rows: [minRow + 1, maxRow + 1] }];
+    }),
+    pockets:
+      part.kind === 'cutout'
+        ? part.ids.slice(0, DESIGN_SCREEN_LIMITS.POCKET_IDS).map((id) => id.slice(0, 64))
+        : [],
+  };
+}
+
+/** What the bin designer shows about the open design: the preview's state, the panel's locks and the selected part. */
 export function designScreenOf(state: ScreenState, nozzleSizeMm: number): DesignScreen {
-  return { ...buildScreenOf(state, nozzleSizeMm), locked: lockedControls(state, nozzleSizeMm) };
+  const selected = selectedPart(state);
+  return {
+    ...buildScreenOf(state, nozzleSizeMm),
+    locked: lockedControls(state, nozzleSizeMm),
+    ...(selected && { selected }),
+  };
 }
 
 // Gaps of the preview alone: the plate cap, and a file that the export waits for.

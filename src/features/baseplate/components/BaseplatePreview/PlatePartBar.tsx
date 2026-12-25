@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLayoutStore } from '@/core/store/layout';
 import { useTranslation } from '@/i18n';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
 import { PartBar } from '@/shared/components/preview/parts/PartBar';
@@ -75,7 +76,14 @@ export function PlatePartBar({ handle, part, away, viewCube }: PlatePartBarProps
     <PartBar
       {...{ handle, label, away, viewCube }}
       onEdit={() => showPlateSettings(part, { focus: true })}
-      onAsk={ask ? () => ask({ way: 'part', about: label }) : undefined}
+      onAsk={
+        ask
+          ? (text) => {
+              trackViewToolUsed('baseplate', 'part_ask');
+              ask({ way: 'part', text, send: true });
+            }
+          : undefined
+      }
       onRemove={part.kind === 'padding' ? remove : undefined}
       numbers={numbers.length > 0 && <PartNumbers key={part.key} numbers={numbers} />}
     >

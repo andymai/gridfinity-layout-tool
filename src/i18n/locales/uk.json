@@ -3205,6 +3205,7 @@
   "previewBar.apart": "Окремо",
   "previewBar.hide": "Сховати",
   "previewBar.show": "Показати",
+  "previewBar.askPlaceholder": "Поставте запитання або опишіть зміну",
   "previewBar.viewOnly": "Змінює лише вигляд, а не файли для друку.",
   "previewBar.resetView": "Скинути вигляд",
   "previewBar.recolor": "Перефарбувати",

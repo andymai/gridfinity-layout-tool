@@ -5957,6 +5957,7 @@
   "previewBar.apart": "ცალ-ცალკე",
   "previewBar.hide": "დამალვა",
   "previewBar.show": "ჩვენება",
+  "previewBar.askPlaceholder": "დასვით კითხვა ან აღწერეთ ცვლილება",
   "previewBar.viewOnly": "ცვლის მხოლოდ ხედს და არა საბეჭდ ფაილებს.",
   "previewBar.resetView": "ხედის საწყისზე დაბრუნება",
   "previewBar.recolor": "გადაღებვა",

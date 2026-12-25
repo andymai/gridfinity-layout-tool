@@ -19,7 +19,7 @@ import { offerUndo } from '@/features/bin-designer/utils/offerUndo';
 import { openParentDesign } from '@/features/bin-designer/utils/openParentDesign';
 import type { PanelView } from '@/features/bin-designer/utils/partActions';
 import { partControl, partRemoval } from '@/features/bin-designer/utils/partActions';
-import { partName } from '@/features/bin-designer/utils/partName';
+import { listedPartName, partName } from '@/features/bin-designer/utils/partName';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
 import { useSettingsStore } from '@/core/store/settings';
 import { useTranslation } from '@/i18n';
@@ -172,7 +172,15 @@ export function PartToolbar({
     <PartBar
       {...shared}
       onEdit={canEdit ? onEdit : undefined}
-      onAsk={ask ? () => ask({ way: 'part', about: label }) : undefined}
+      onAsk={
+        ask
+          ? (text) => {
+              trackBinTool('part_ask');
+              ask({ way: 'part', text, send: true });
+            }
+          : undefined
+      }
+      asksAs={part.kind === 'divider' ? `${label} (${listedPartName(part, params, t)})` : label}
       onRemove={remove ? onRemove : undefined}
       numbers={numbers.length > 0 && <PartNumbers key={part.key} numbers={numbers} />}
     />

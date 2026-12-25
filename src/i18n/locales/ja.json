@@ -3019,6 +3019,7 @@
   "previewBar.apart": "離す",
   "previewBar.hide": "非表示",
   "previewBar.show": "表示",
+  "previewBar.askPlaceholder": "質問するか、変更したい内容を入力",
   "previewBar.viewOnly": "変わるのは表示だけで、印刷ファイルは変わりません。",
   "previewBar.resetView": "ビューをリセット",
   "previewBar.recolor": "色を変更",

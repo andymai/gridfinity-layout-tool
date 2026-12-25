@@ -3019,6 +3019,7 @@
   "previewBar.apart": "分开",
   "previewBar.hide": "隐藏",
   "previewBar.show": "显示",
+  "previewBar.askPlaceholder": "提问，或描述要做的更改",
   "previewBar.viewOnly": "只改变视图，不影响打印文件。",
   "previewBar.resetView": "重置视图",
   "previewBar.recolor": "改颜色",

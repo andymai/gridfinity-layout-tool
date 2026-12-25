@@ -3019,6 +3019,7 @@
   "previewBar.apart": "떼기",
   "previewBar.hide": "숨기기",
   "previewBar.show": "표시",
+  "previewBar.askPlaceholder": "질문하거나 바꿀 내용을 적어 주세요",
   "previewBar.viewOnly": "보기만 바뀌고 출력 파일은 바뀌지 않습니다.",
   "previewBar.resetView": "보기 초기화",
   "previewBar.recolor": "색 바꾸기",

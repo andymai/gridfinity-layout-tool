@@ -3081,6 +3081,7 @@
   "previewBar.apart": "Separadas",
   "previewBar.hide": "Ocultar",
   "previewBar.show": "Mostrar",
+  "previewBar.askPlaceholder": "Faça uma pergunta ou descreva uma mudança",
   "previewBar.viewOnly": "Muda só a vista, não seus arquivos de impressão.",
   "previewBar.resetView": "Redefinir vista",
   "previewBar.recolor": "Recolorir",

@@ -7585,6 +7585,7 @@ const en: Record<string, string> = {
   'previewBar.apart': 'Apart',
   'previewBar.hide': 'Hide',
   'previewBar.show': 'Show',
+  'previewBar.askPlaceholder': 'Ask a question or describe a change',
   'previewBar.viewOnly': 'Only changes the view, not your print files.',
   'previewBar.estimate': 'About {time} to print · {weight} g',
   'previewBar.estimateWithoutLid': 'About {time} to print · {weight} g, without the lid',

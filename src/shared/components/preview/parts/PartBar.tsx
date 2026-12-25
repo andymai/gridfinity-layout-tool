@@ -1,11 +1,14 @@
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { Button } from '@/design-system';
-import { EyeOffIcon, PencilIcon, TrashIcon } from '@/design-system/Icon';
+import { EyeOffIcon, PencilIcon, TrashIcon, XIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { AskAiIcon } from '../bars/AskAiIcon';
 import { viewCubeRoom } from '../ViewCube/viewCubePlace';
 import { openMenuBoxes, useOpenMenus } from './openMenus';
+import { PartAsk } from './PartAsk';
 import type { ScreenRect } from './placeBeside';
 import { placeBeside, topOf } from './placeBeside';
 
@@ -35,15 +38,20 @@ const BUTTON =
 
 const LINE = 'mx-0.5 h-4 w-px bg-stroke-subtle';
 
+/** As the question field of Ask AI. */
+const QUESTION_MAX = 1000;
+
 interface PartBarButtonProps {
+  readonly ref?: RefObject<HTMLButtonElement | null>;
   readonly icon?: ReactNode;
   readonly onClick: () => void;
   readonly children: ReactNode;
 }
 
-export function PartBarButton({ icon, onClick, children }: PartBarButtonProps) {
+export function PartBarButton({ ref, icon, onClick, children }: PartBarButtonProps) {
   return (
     <Button
+      ref={ref}
       variant="ghost"
       size="sm"
       touchTarget={false}
@@ -68,7 +76,10 @@ interface PartBarProps {
   readonly onEdit?: () => void;
   /** Takes it out of the view only. */
   readonly onHide?: () => void;
-  readonly onAsk?: () => void;
+  /** Takes a whole question, which begins with the name in `asksAs`. */
+  readonly onAsk?: (question: string) => void;
+  /** The name of the part in a question, where `label` says too little. */
+  readonly asksAs?: string;
   readonly onRemove?: () => void;
   /** What stands after the name, before the buttons. */
   readonly children?: ReactNode;
@@ -85,6 +96,7 @@ export function PartBar({
   onEdit,
   onHide,
   onAsk,
+  asksAs = label,
   onRemove,
   children,
   numbers,
@@ -95,6 +107,11 @@ export function PartBar({
   const isPressed = useRef(false);
   const held = useRef<AbortController | null>(null);
   useEffect(() => () => held.current?.abort(), []);
+  const askButton = useRef<HTMLButtonElement>(null);
+  const [askingOf, setAskingOf] = useState<string | null>(null);
+  const hasBegun = useAskAiEntry((s) => s.begun.trim() !== '');
+  // With words in it, the field goes along to the next part.
+  const isAsking = onAsk !== undefined && askingOf !== null && (askingOf === label || hasBegun);
 
   const move = (place: ScreenRect): void => {
     lastPlace.current = place;
@@ -151,6 +168,13 @@ export function PartBar({
     window.addEventListener('pointerdown', letGo, options);
   };
 
+  // At once, because a phone opens its keyboard only for a focus inside the press.
+  const openQuestion = (): void => flushSync(() => setAskingOf(label));
+  const closeQuestion = (): void => {
+    flushSync(() => setAskingOf(null));
+    askButton.current?.focus();
+  };
+
   return (
     <div
       ref={bar}
@@ -166,7 +190,20 @@ export function PartBar({
           <span className="truncate text-label font-semibold text-content">{label}</span>
           {children}
         </span>
-        {(onEdit || onHide || onAsk || onRemove) && (
+        {isAsking && (
+          <Button
+            iconOnly
+            variant="ghost"
+            size="sm"
+            touchTarget={false}
+            aria-label={t('common.close')}
+            className="ml-auto h-7 w-7 rounded-md p-0 text-content-tertiary pointer-coarse:h-11 pointer-coarse:w-11"
+            onClick={closeQuestion}
+          >
+            <XIcon size="xs" />
+          </Button>
+        )}
+        {!isAsking && (onEdit || onHide || onAsk || onRemove) && (
           // On a row of its own, the line before it is outside of the bar and gets clipped.
           <span className="relative flex flex-wrap items-center gap-0.5 before:absolute before:-left-[5px] before:h-4 before:w-px before:bg-stroke-subtle">
             {onEdit && (
@@ -180,7 +217,7 @@ export function PartBar({
               </PartBarButton>
             )}
             {onAsk && (
-              <PartBarButton icon={<AskAiIcon />} onClick={onAsk}>
+              <PartBarButton ref={askButton} icon={<AskAiIcon />} onClick={openQuestion}>
                 {t('askAi.title')}
               </PartBarButton>
             )}
@@ -195,7 +232,17 @@ export function PartBar({
           </span>
         )}
       </div>
-      {numbers && <div onPointerDownCapture={holdHere}>{numbers}</div>}
+      {isAsking && (
+        <PartAsk
+          maxLength={QUESTION_MAX - asksAs.length - 2}
+          onSend={(words) => {
+            setAskingOf(null);
+            onAsk(`${asksAs}: ${words}`);
+          }}
+          onClose={closeQuestion}
+        />
+      )}
+      {numbers && !isAsking && <div onPointerDownCapture={holdHere}>{numbers}</div>}
     </div>
   );
 }

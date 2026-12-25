@@ -9,7 +9,6 @@ import { ASK_AI_ENDPOINT } from '../constants';
 
 // The unsent question, kept per tab like the chat, so that closing the panel keeps it.
 const DRAFT_KEY = 'gridfinity:ask-ai-draft';
-const LEAD_KEY = 'gridfinity:ask-ai-draft-lead';
 
 function read(key: string): string {
   if (typeof window === 'undefined') return '';
@@ -45,8 +44,8 @@ interface AskAiState {
   readonly open: boolean;
   readonly way: AskAiWay;
   readonly draft: string;
-  /** What the last question about a part of the design began with. */
-  readonly lead: string;
+  /** A question from beside the work. Only the panel can tell whether it can go now. */
+  readonly outgoing: string | null;
   /** Counts the writes to the draft, so a late write can tell that the reader typed since. */
   readonly draftWrites: number;
   /** Counts the requests to focus the question field, such as the shortcut's. */
@@ -58,8 +57,10 @@ interface AskAiState {
   readonly focusQuestion: (way?: AskAiWay) => void;
   readonly toggle: () => void;
   readonly setDraft: (draft: string) => void;
-  /** Puts a part of the design in front of the draft, in place of the last one. */
-  readonly askAbout: (part: string) => void;
+  /** Opens Ask AI, which sends the question if it can. */
+  readonly send: (question: string, way: AskAiWay) => void;
+  /** Puts a question that cannot go now in front of the draft. */
+  readonly hold: (question: string) => void;
 }
 
 export const useAskAiStore = create<AskAiState>()((set, get) => ({
@@ -72,9 +73,16 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   focusTick: 0,
   scan: null,
   draft: read(DRAFT_KEY),
-  lead: read(LEAD_KEY),
+  outgoing: null,
   draftWrites: 0,
-  setOpen: (open) => set({ open: open && get().available }),
+  setOpen: (open) => {
+    const { available, outgoing, hold } = get();
+    set({ open: open && available });
+    if (open || outgoing === null) return;
+    // It must not go by itself when Ask AI opens again.
+    set({ outgoing: null });
+    hold(outgoing);
+  },
   toggle: () => {
     if (!get().open) set({ way: 'button' });
     get().setOpen(!get().open);
@@ -87,12 +95,12 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
     keep(DRAFT_KEY, draft);
     set({ draft, draftWrites: get().draftWrites + 1 });
   },
-  askAbout: (part) => {
-    const { draft, lead: last, setDraft } = get();
-    const lead = `${part}: `;
-    keep(LEAD_KEY, lead);
-    set({ lead });
-    setDraft(lead + (draft.startsWith(last) ? draft.slice(last.length) : draft));
+  send: (question, way) => {
+    if (get().available) set({ outgoing: question, open: true, way });
+  },
+  hold: (question) => {
+    const { draft, setDraft } = get();
+    setDraft(draft.trim() === '' ? question : `${question}\n${draft}`);
   },
 }));
 
@@ -103,9 +111,8 @@ function follow(): void {
   const { door, available } = useAskAiStore.getState();
   const shown = door && useSettingsStore.getState().settings.showAskAi;
   if (shown === available) return;
-  useAskAiStore.setState(
-    shown ? { available: true } : { available: false, open: false, scan: null }
-  );
+  if (!shown) useAskAiStore.getState().setOpen(false);
+  useAskAiStore.setState(shown ? { available: true } : { available: false, scan: null });
 }
 
 /** Asks the server once for each page load whether Ask AI in the app is on. */
@@ -143,6 +150,7 @@ export function resetAskAiAvailability(): void {
     open: false,
     way: 'button',
     focusTick: 0,
+    outgoing: null,
     scan: null,
   });
 }

@@ -3081,6 +3081,7 @@
   "previewBar.apart": "Los",
   "previewBar.hide": "Verbergen",
   "previewBar.show": "Tonen",
+  "previewBar.askPlaceholder": "Stel een vraag of beschrijf een wijziging",
   "previewBar.viewOnly": "Verandert alleen de weergave, niet je printbestanden.",
   "previewBar.resetView": "Weergave resetten",
   "previewBar.recolor": "Kleuren wijzigen",

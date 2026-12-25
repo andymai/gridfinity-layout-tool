@@ -3143,6 +3143,7 @@
   "previewBar.apart": "Od sebe",
   "previewBar.hide": "Skrýt",
   "previewBar.show": "Zobrazit",
+  "previewBar.askPlaceholder": "Zeptej se nebo popiš změnu",
   "previewBar.viewOnly": "Mění jen pohled, ne tiskové soubory.",
   "previewBar.resetView": "Obnovit pohled",
   "previewBar.recolor": "Přebarvit",
