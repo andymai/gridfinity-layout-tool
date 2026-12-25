@@ -28,10 +28,14 @@ export function computeSplitInputs(
 }
 
 /** Convert a worker SplitPreviewResult into the store's mesh-entry shape. */
-export function toMeshEntries(result: SplitPreviewResult): SplitPieceMeshEntry[] {
+export function toMeshEntries(
+  result: SplitPreviewResult,
+  builtFrom: BinParams
+): SplitPieceMeshEntry[] {
   return result.pieces.map(
     ({ vertices, normals, indices, edgeVertices, faceGroups, ...metadata }) => ({
       ...metadata,
+      builtFrom,
       mesh: { vertices, normals, indices, edgeVertices, faceGroups },
     })
   );

@@ -75,17 +75,16 @@ export function usePickableBin(inPieces: boolean): PickableBin | null {
   // The nozzle decides how deep a label slot is, and whether there is room for it.
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const asBuilt = withSocketNozzle(params, nozzleSizeMm);
-  // The pieces are cut after the whole bin is built, so each has a design of its own.
   const wholeFrom = useBuiltFrom(mesh, asBuilt, building);
-  const piecesFrom = useBuiltFrom(pieces, asBuilt, building);
-  const from = inPieces ? piecesFrom : wholeFrom;
+  // The pieces are cut after the whole bin is built.
+  const from = inPieces ? (pieces.at(0)?.builtFrom ?? null) : wholeFrom;
 
   const bodies = useMemo(() => {
     if (!from) return [];
     if (!inPieces) return mesh ? bodyOf(mesh, null, IN_PLACE) : [];
     const shifts = pieceShifts(pieces, apart);
     return pieces.flatMap((entry, i) =>
-      bodyOf(splitPieceInBinFrame(entry, from), entry.label, shifts[i])
+      bodyOf(splitPieceInBinFrame(entry), entry.label, shifts[i])
     );
   }, [from, inPieces, mesh, pieces, apart]);
   const parts = useMemo(() => (from ? binParts(from) : []), [from]);

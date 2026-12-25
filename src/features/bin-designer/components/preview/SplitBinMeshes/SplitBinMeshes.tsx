@@ -156,20 +156,20 @@ export function SplitBinMeshes({
     }))
   );
 
-  const { width, depth, gridUnitMm, gridUnitMmY } = params;
   const totalH = params.height * params.heightUnitMm;
   const isExploded = splitViewMode === 'exploded';
   const { readout } = useMeasureUnit();
 
-  const pieces = useMemo(() => {
-    const bin = { width, depth, gridUnitMm, gridUnitMmY };
-    return splitPieceMeshes.map((entry) => ({
-      entry,
-      center: splitPieceCenterMm(entry, bin),
-      mesh: splitPieceInBinFrame(entry, bin),
-      footprint: pieceFootprintMm(entry.mesh.vertices),
-    }));
-  }, [splitPieceMeshes, width, depth, gridUnitMm, gridUnitMmY]);
+  const pieces = useMemo(
+    () =>
+      splitPieceMeshes.map((entry) => ({
+        entry,
+        center: splitPieceCenterMm(entry),
+        mesh: splitPieceInBinFrame(entry),
+        footprint: pieceFootprintMm(entry.mesh.vertices),
+      })),
+    [splitPieceMeshes]
+  );
 
   // Measured over every piece at once: a piece measured alone puts the lip's
   // center inside itself and paints all four lip corners on each piece.

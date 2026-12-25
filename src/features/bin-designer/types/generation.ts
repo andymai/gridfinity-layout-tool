@@ -169,6 +169,8 @@ export interface SplitPieceMeshEntry {
   readonly offsetX: number;
   /** Y offset in grid units from bin origin (bottom edge) */
   readonly offsetY: number;
+  /** An edit changes the design at once, and these pieces stay until it is cut again. */
+  readonly builtFrom: BinParams;
   /** Centred on the piece's own footprint, not on the bin. */
   readonly mesh: {
     readonly vertices: Float32Array | null;
