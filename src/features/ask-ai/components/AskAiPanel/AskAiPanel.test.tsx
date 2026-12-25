@@ -207,6 +207,7 @@ describe('AskAiPanel', () => {
       );
     const field = () => screen.getByRole('textbox', { name: 'Your question' });
     const PART = { session: 1, key: 'wall:left' };
+    const asked = () => chatSnapshot().exchanges.at(-1)?.askedAt;
     const state = () => useAskAiStore.getState();
     const send = () =>
       act(() => useAskAiStore.setState({ outgoing: { text: QUESTION, part: PART } }));
@@ -220,11 +221,12 @@ describe('AskAiPanel', () => {
       expect(bodyOf(0)).toMatchObject({ op: 'ask', question: QUESTION });
       expect(state()).toMatchObject({ outgoing: null, draft: '' });
       expect(field()).toHaveFocus();
-      expect(state()).toMatchObject({ askedAt: PART, held: null });
+      expect(asked()).toEqual(PART);
+      expect(state().held).toBeNull();
       fetchMock.mockResolvedValueOnce(answer());
       fireEvent.change(field(), { target: { value: `${QUESTION}, please` } });
       fireEvent.keyDown(field(), { key: 'Enter' });
-      expect(state().askedAt).toBeNull();
+      expect(asked()).toBeUndefined();
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     });
 
@@ -258,7 +260,7 @@ describe('AskAiPanel', () => {
       fireEvent.change(field(), { target: { value: `${QUESTION}, please` } });
       expect(screen.queryByRole('alert')).toBeNull();
       fireEvent.keyDown(field(), { key: 'Enter' });
-      expect(state().askedAt).toEqual(PART);
+      expect(asked()).toEqual(PART);
       act(() => chatSession().stop());
     });
 

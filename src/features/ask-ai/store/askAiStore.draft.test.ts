@@ -50,10 +50,8 @@ describe('the unsent question', () => {
     const state = () => useAskAiStore.getState();
     const part = { session: 1, key: 'cutout:a' };
     state().hold({ text: 'Circle ⌀8: Deeper', part });
-    state().keepPart('Circle ⌀8: Deeper, and wider');
-    expect(state().askedAt).toEqual(part);
-    state().keepPart('How tall is it?');
-    expect(state().askedAt).toBeNull();
+    expect(state().partOf('Circle ⌀8: Deeper, and wider')).toEqual(part);
+    expect(state().partOf('How tall is it?')).toBeUndefined();
   });
 
   it('leaves no request for the focus to the next panel', async () => {
