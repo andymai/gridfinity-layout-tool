@@ -828,6 +828,74 @@ describe('ExportDialog', () => {
     });
   });
 
+  describe('choosing the parts of a bin with a lid', () => {
+    const withLid = {
+      ...DEFAULT_BIN_PARAMS,
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+      base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
+    };
+
+    beforeEach(() => {
+      mockDownloadBin.mockResolvedValue(true);
+      mockDownloadSplit.mockResolvedValue(true);
+    });
+
+    it('offers no parts choice for a bin without a lid', () => {
+      render(<ExportDialog />);
+      expect(screen.queryByRole('radiogroup', { name: 'Parts to export' })).toBeNull();
+    });
+
+    it('exports the lid alone, whole even when the bin would split', async () => {
+      mockSplitState = { ...mockSplitState, needsSplit: true, splitPieceCount: 4 };
+      setupStore({ params: withLid });
+      render(<ExportDialog />);
+
+      fireEvent.click(screen.getByRole('radio', { name: 'Lid only' }));
+      expect(screen.queryByLabelText(/split into pieces/i)).toBeNull();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /download stl/i }));
+      });
+
+      expect(mockDownloadBin).toHaveBeenCalledWith(
+        'stl',
+        expect.anything(),
+        'Untitled Bin',
+        expect.objectContaining({ parts: 'lid', labelList: false })
+      );
+      expect(mockDownloadSplit).not.toHaveBeenCalled();
+    });
+
+    it('leaves the lid out of a bin-only export, split or whole', async () => {
+      setupStore({ params: withLid });
+      const { unmount } = render(<ExportDialog />);
+      fireEvent.click(screen.getByRole('radio', { name: 'Bin only' }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /download stl/i }));
+      });
+      expect(mockDownloadBin).toHaveBeenCalledWith(
+        'stl',
+        expect.anything(),
+        'Untitled Bin',
+        expect.objectContaining({ parts: 'bin' })
+      );
+      unmount();
+
+      mockSplitState = { ...mockSplitState, needsSplit: true, splitPieceCount: 4 };
+      setupStore({ params: withLid });
+      render(<ExportDialog />);
+      fireEvent.click(screen.getByRole('radio', { name: 'Bin only' }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /download split stl/i }));
+      });
+      expect(mockDownloadSplit).toHaveBeenCalledWith(
+        'stl',
+        expect.anything(),
+        'Untitled Bin',
+        'bin'
+      );
+    });
+  });
+
   describe('bin that fits the bed only lying diagonally', () => {
     beforeEach(() => {
       mockSplitState = { ...mockSplitState, fitsDiagonally: true, splitPieceCount: 2 };

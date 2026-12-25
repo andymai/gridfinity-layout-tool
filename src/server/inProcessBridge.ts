@@ -37,6 +37,7 @@ export function inProcessBridge(ensureFonts: EnsureFonts): LayoutExportBridge {
         angularTolerance: options?.angularTolerance,
         separatePieces: options?.separatePieces,
         bedFit: options?.bedFit,
+        only: options?.only,
       });
     },
     exportSplitBin: async (params, cutPlanesX, cutPlanesY, options) => {

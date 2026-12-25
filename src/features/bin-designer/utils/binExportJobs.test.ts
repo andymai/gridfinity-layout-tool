@@ -63,6 +63,29 @@ describe('binExportJobs', () => {
     });
   });
 
+  it('builds the lid alone when only the lid is asked for', async () => {
+    await wholeBinExport(wide, '3mf', BED, { parts: 'lid' })();
+
+    expect(mocks.exportCombined).toHaveBeenCalledWith(
+      withSocketNozzle(wide, 0.6),
+      'stl',
+      expect.objectContaining({ only: 'lid' })
+    );
+  });
+
+  it('asks for separate STEP pieces when the bin is exported without its lid', async () => {
+    await wholeBinExport(wide, 'step', BED, { parts: 'bin' })();
+    await wholeBinExport(wide, 'stl', BED, { parts: 'bin' })();
+
+    expect(mocks.exportCombined).toHaveBeenNthCalledWith(
+      1,
+      expect.anything(),
+      'step',
+      expect.objectContaining({ separatePieces: true })
+    );
+    expect(mocks.exportCombined.mock.calls[1][2]).not.toHaveProperty('only');
+  });
+
   it('cuts a split export for the bed of the layout, with the live nozzle', async () => {
     const cuts = binSplitCuts(
       wide,

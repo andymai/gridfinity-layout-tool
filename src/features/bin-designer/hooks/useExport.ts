@@ -54,6 +54,8 @@ import {
   wholeBinExport,
 } from '@/features/bin-designer/utils/binExportJobs';
 import { hasLabelList } from '@/features/bin-designer/utils/labelListExport';
+import { selectBinParts } from '@/features/bin-designer/utils/binExportParts';
+import type { BinExportParts } from '@/features/bin-designer/utils/binExportParts';
 import { causeSearchFits, exportTrial } from '@/features/bin-designer/utils/exportTrial';
 import type { FailedExport } from '@/features/bin-designer/utils/exportTrial';
 import type { TryBuild } from '@/features/bin-designer/utils/findBuildCause';
@@ -123,7 +125,8 @@ interface UseExportReturn {
   readonly downloadSplit: (
     format: ExportFileFormat,
     config: ExportFileNameConfig,
-    designName?: string
+    designName?: string,
+    parts?: Exclude<BinExportParts, 'lid'>
   ) => Promise<boolean>;
   readonly cancelExport: () => void;
   /** Set while the worker refused the last export of the settings that are live now. */
@@ -141,6 +144,7 @@ export interface ExportCauseSearch {
 export interface BinExportOptions {
   readonly labelList?: boolean;
   readonly split?: boolean;
+  readonly parts?: BinExportParts;
 }
 
 interface QueuedExport {
@@ -233,7 +237,12 @@ export function useExport(): UseExportReturn {
         queued.options
       );
     } else {
-      void downloadSplitRef.current?.(queued.format, queued.config, queued.designName);
+      void downloadSplitRef.current?.(
+        queued.format,
+        queued.config,
+        queued.designName,
+        queued.options?.parts === 'bin' ? 'bin' : 'all'
+      );
     }
   }, [engineReady]);
 
@@ -440,7 +449,13 @@ export function useExport(): UseExportReturn {
           offerPlannerBridge();
           return true;
         }
-        const exportBin = wholeBinExport(params, format, { printBedSize, printBedDepth });
+        const parts = options?.parts ?? 'all';
+        const exportBin = wholeBinExport(
+          params,
+          format,
+          { printBedSize, printBedDepth },
+          { parts }
+        );
         const exportResult = await exportWithResilience(
           () => {
             // Reset per attempt so a resilience retry restarts the bar at 0
@@ -474,7 +489,8 @@ export function useExport(): UseExportReturn {
           exportResult.result,
           params,
           fileName,
-          threeMFContext
+          threeMFContext,
+          parts
         );
         void deliverExport(blob, downloadName);
 
@@ -534,12 +550,19 @@ export function useExport(): UseExportReturn {
     async (
       format: ExportFileFormat,
       config: ExportFileNameConfig,
-      designName?: string
+      designName?: string,
+      parts: Exclude<BinExportParts, 'lid'> = 'all'
     ): Promise<boolean> => {
       if (blockedByDesignPreview()) return false;
       primeExportFolder();
       if (!engineReady || !getActiveBridge()) {
-        pendingExportRef.current = { kind: 'split', format, config, designName };
+        pendingExportRef.current = {
+          kind: 'split',
+          format,
+          config,
+          designName,
+          options: { parts },
+        };
         return false;
       }
 
@@ -582,7 +605,7 @@ export function useExport(): UseExportReturn {
           });
           retryCount = splitAttempts.retryCount + combined.retryCount;
           restartCount = splitAttempts.restartCount + combined.restartCount;
-          for (const piece of combined.result.pieces) {
+          for (const piece of selectBinParts(combined.result.pieces, parts)) {
             if (piece.label !== 'bin') {
               companionPieces.push({ data: piece.data, label: piece.label });
             }
@@ -634,7 +657,7 @@ export function useExport(): UseExportReturn {
           err,
           format,
           () => {
-            void downloadSplitRef.current?.(format, config, designName);
+            void downloadSplitRef.current?.(format, config, designName, parts);
           },
           performance.now() - startTime,
           retryCount,
