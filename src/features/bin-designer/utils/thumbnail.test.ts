@@ -13,6 +13,7 @@ import {
   LineBasicMaterial,
   InstancedBufferGeometry,
   BufferAttribute,
+  Color,
 } from 'three';
 import { LineMaterial, LineSegments2, LineSegmentsGeometry } from 'three-stdlib';
 import type { WebGLRenderer } from 'three';
@@ -30,7 +31,12 @@ import {
 } from './thumbnail';
 import type { BinFramingDimensions } from './thumbnail';
 import { useSettingsStore } from '@/core/store';
-import { IN_PICTURES, inPicturesAt, VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
+import {
+  edgesInPictures,
+  IN_PICTURES,
+  inPicturesAt,
+  VIEW_AID,
+} from '@/shared/components/preview/cutView/viewAids';
 import { isPreviewCaptureThemeOnly } from '@/shared/components/preview/usePreviewColors';
 
 describe('thumbnail', () => {
@@ -405,6 +411,23 @@ describe('captures on a custom preview background', () => {
   });
 });
 
+interface Positions {
+  readonly count: number;
+  readonly min: readonly number[];
+}
+
+interface GlbJson {
+  readonly meshes: { primitives: { attributes: { POSITION: number } }[] }[];
+  readonly accessors: Positions[];
+  readonly materials: { pbrMetallicRoughness: { baseColorFactor?: number[] } }[];
+}
+
+function glbJson(base64: string): GlbJson {
+  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+  const jsonLength = new DataView(bytes.buffer).getUint32(12, true);
+  return JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jsonLength))) as GlbJson;
+}
+
 describe('exportCommunityGlb', () => {
   afterEach(() => {
     clearPreviewCanvas();
@@ -434,6 +457,30 @@ describe('exportCommunityGlb', () => {
     setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
 
     await expect(exportCommunityGlb()).resolves.toBeNull();
+  });
+
+  it('takes the edges of the model in their own colors, and no other lines', async () => {
+    const scene = new Scene();
+    const box = new BoxGeometry(1, 1, 1);
+    scene.add(new Mesh(box, new MeshStandardMaterial()));
+    const onScreen = new LineBasicMaterial({ color: '#ff0000' });
+    for (const userData of [
+      edgesInPictures('#000000'),
+      edgesInPictures('#6b7484'),
+      edgesInPictures('#000000'),
+      {},
+    ]) {
+      const lines = new LineSegments(new EdgesGeometry(box), onScreen);
+      lines.userData = userData;
+      scene.add(lines);
+    }
+    setPreviewContext({} as WebGLRenderer, scene, new PerspectiveCamera(45));
+
+    const { materials } = glbJson((await exportCommunityGlb()) ?? '');
+    const colors = materials.flatMap(({ pbrMetallicRoughness: { baseColorFactor } }) =>
+      baseColorFactor ? [`#${new Color().fromArray(baseColorFactor).getHexString()}`] : []
+    );
+    expect(colors).toEqual(['#000000', '#6b7484']);
   });
 
   describe('annotation overlays', () => {
@@ -467,22 +514,8 @@ describe('exportCommunityGlb', () => {
       return new Mesh(geometry, new MeshStandardMaterial({ color: 0xffffff }));
     }
 
-    /** Vertex counts per exported primitive, read out of the GLB's JSON chunk. */
-    interface Positions {
-      readonly count: number;
-      readonly min: readonly number[];
-    }
     function positionsOf(base64: string): Positions[] {
-      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-      const view = new DataView(bytes.buffer);
-      const jsonLength = view.getUint32(12, true);
-      const json: unknown = JSON.parse(
-        new TextDecoder().decode(bytes.subarray(20, 20 + jsonLength))
-      );
-      const { meshes, accessors } = json as {
-        meshes: { primitives: { attributes: { POSITION: number } }[] }[];
-        accessors: Positions[];
-      };
+      const { meshes, accessors } = glbJson(base64);
       return meshes.flatMap((mesh) =>
         mesh.primitives.map((prim) => accessors[prim.attributes.POSITION])
       );

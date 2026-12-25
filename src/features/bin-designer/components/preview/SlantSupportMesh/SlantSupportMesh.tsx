@@ -5,13 +5,14 @@
  * needs no placement of its own.
  */
 
-import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { planSlantSupport } from '@/shared/utils/slantPlan';
+import { liftOf } from '@/shared/components/preview/modelLook';
+import { useModelEdges } from '@/shared/components/preview/useModelEdges';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 
@@ -49,9 +50,11 @@ export function SlantSupportMesh({
     edgeVertices: supportMesh?.edgeVertices ?? null,
   });
 
+  const edges = useModelEdges(color, xray);
   const matProps = useMemo(
     () => ({
       color,
+      emissive: liftOf(color),
       roughness: 0.45,
       metalness: 0,
       wireframe,
@@ -78,11 +81,11 @@ export function SlantSupportMesh({
       {edgesGeometry && (
         <lineSegments
           visible={!wireframe}
-          userData={IN_PICTURES}
+          userData={edges.userData}
           geometry={edgesGeometry}
           renderOrder={1}
         >
-          <lineBasicMaterial color="#000000" depthTest={true} transparent opacity={0.5} />
+          <lineBasicMaterial color={edges.color} depthTest={true} transparent opacity={0.5} />
         </lineSegments>
       )}
     </group>

@@ -698,8 +698,13 @@ async function installBridge({
       // A curved face carries a feature edge per facet seam; at card size those
       // pack into a black patch, so clips draw the edges faint.
       const edges: [Material, number, boolean][] = [];
+      // Plate edges set their own opacity on each draw.
+      const lines: [{ onBeforeRender: unknown }, unknown][] = [];
       s.traverse((o) => {
         if (!isLines(o) || o.renderOrder !== 1) return;
+        const line: { onBeforeRender: unknown } = o;
+        lines.push([line, line.onBeforeRender]);
+        line.onBeforeRender = () => {};
         for (const m of materialsOf(o)) {
           edges.push([m, m.opacity, m.transparent]);
           m.transparent = true;
@@ -724,6 +729,7 @@ async function installBridge({
         material.color?.setHex(hex);
         if (glow !== null) material.emissive?.setHex(glow);
       }
+      for (const [line, onBeforeRender] of lines) line.onBeforeRender = onBeforeRender;
       for (const [material, opacity, transparent] of edges) {
         material.opacity = opacity;
         material.transparent = transparent;

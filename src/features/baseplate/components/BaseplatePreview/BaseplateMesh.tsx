@@ -1,15 +1,12 @@
 import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
+import { glowOf } from '@/shared/components/preview/modelLook';
 import { useRef, useEffect, useMemo, useState } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
 import type * as THREE from 'three';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
-import {
-  MESH_MATERIAL_PROPS,
-  EDGE_MATERIAL_PROPS,
-  PREVIEW_EMISSIVE_INTENSITY,
-  desaturateColor,
-} from './materialProps';
+import { MESH_MATERIAL_PROPS, PREVIEW_EMISSIVE_INTENSITY, desaturateColor } from './materialProps';
+import { PlateEdges } from './PlateEdges';
 import { useMeshGeometry } from './useMeshGeometry';
 import { FADING_OUT } from '@/shared/components/preview/cutView/viewAids';
 import { easeOutCubic } from '@/shared/utils/easing';
@@ -154,7 +151,7 @@ export function BaseplateMesh({
             <meshStandardMaterial
               {...MESH_MATERIAL_PROPS}
               color={fadeSnapshot.oldColor}
-              emissive={fadeSnapshot.oldColor}
+              emissive={glowOf(fadeSnapshot.oldColor, fadeSnapshot.oldEmissiveIntensity)}
               emissiveIntensity={fadeSnapshot.oldEmissiveIntensity}
               flatShading={!fadeSnapshot.oldNormals}
               wireframe={wireframe}
@@ -164,9 +161,13 @@ export function BaseplateMesh({
             />
           </mesh>
           {!wireframe && fadeSnapshot.oldEdges && (
-            <lineSegments geometry={fadeSnapshot.oldEdges} position={[0, 0, 0.1]} renderOrder={1}>
-              <lineBasicMaterial {...EDGE_MATERIAL_PROPS} transparent opacity={1 - fadeOpacity} />
-            </lineSegments>
+            <PlateEdges
+              geometry={fadeSnapshot.oldEdges}
+              modelColor={fadeSnapshot.oldColor}
+              xray={xray}
+              opacity={1 - fadeOpacity}
+              position={[0, 0, 0.1]}
+            />
           )}
         </>
       )}
@@ -176,7 +177,7 @@ export function BaseplateMesh({
         <meshStandardMaterial
           {...MESH_MATERIAL_PROPS}
           color={displayColor}
-          emissive={displayColor}
+          emissive={glowOf(displayColor, emissiveIntensity)}
           emissiveIntensity={emissiveIntensity}
           flatShading={!hasPrecomputedNormals}
           wireframe={wireframe}
@@ -186,19 +187,15 @@ export function BaseplateMesh({
         />
       </mesh>
       {edgesGeometry && (
-        <lineSegments
+        <PlateEdges
           visible={!wireframe}
           userData={IN_PICTURES}
           geometry={edgesGeometry}
+          modelColor={displayColor}
+          xray={xray}
+          opacity={isFading ? fadeOpacity : 1}
           position={[0, 0, 0.1]}
-          renderOrder={1}
-        >
-          <lineBasicMaterial
-            {...EDGE_MATERIAL_PROPS}
-            transparent={isFading}
-            opacity={isFading ? fadeOpacity : 1}
-          />
-        </lineSegments>
+        />
       )}
     </>
   );

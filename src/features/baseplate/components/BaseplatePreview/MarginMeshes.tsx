@@ -1,10 +1,12 @@
 import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
+import { glowOf } from '@/shared/components/preview/modelLook';
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { MarginMeshEntry } from '../../store/baseplatePageStore';
-import { MESH_MATERIAL_PROPS, EDGE_MATERIAL_PROPS } from './materialProps';
+import { MESH_MATERIAL_PROPS } from './materialProps';
+import { PlateEdges } from './PlateEdges';
 import { useMeshGeometry } from './useMeshGeometry';
 import { railPosition } from './railPosition';
 import type { StackFieldSize } from './railPosition';
@@ -49,7 +51,7 @@ function MarginRailMesh({
         <meshStandardMaterial
           {...MESH_MATERIAL_PROPS}
           color={color}
-          emissive={color}
+          emissive={glowOf(color, MESH_MATERIAL_PROPS.emissiveIntensity)}
           flatShading={!hasPrecomputedNormals}
           wireframe={wireframe}
           transparent={xray}
@@ -58,14 +60,13 @@ function MarginRailMesh({
         />
       </mesh>
       {edgesGeometry && (
-        <lineSegments
+        <PlateEdges
           visible={!wireframe}
           userData={IN_PICTURES}
           geometry={edgesGeometry}
-          renderOrder={1}
-        >
-          <lineBasicMaterial {...EDGE_MATERIAL_PROPS} />
-        </lineSegments>
+          modelColor={color}
+          xray={xray}
+        />
       )}
     </group>
   );

@@ -11,20 +11,18 @@
  *   centroid quadrant relative to the lip's outer bbox center.
  */
 
-import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { LineBasicMaterial } from 'three';
 import { useThree, useFrame } from '@react-three/fiber';
 import { Detailed } from '@react-three/drei';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useShallow } from 'zustand/react/shallow';
+import { useModelEdges } from '@/shared/components/preview/useModelEdges';
 import { useCoarseGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { useZoneColoredMesh } from '@/features/bin-designer/hooks/useZoneColoredMesh';
 import type { ZoneClickHandler } from '@/features/bin-designer/hooks/useZoneColoredMesh';
 import { BIN_BODY } from './binBody';
 import { nextEdgeFade } from './edgeFade';
-
-const EDGE_COLOR = '#000000';
 
 /** Edge-overlay fade-in duration after a Manifold draft (edges popping in at
  * full strength is the most jarring part of the draft→exact swap). */
@@ -67,18 +65,20 @@ export function BinMesh({ wireframe, color, xray = false, onZoneClick }: BinMesh
   // Drafts ship clean dihedral crease edges from the worker (see
   // creaseEdges.ts), so they render directly instead of being recomputed on
   // the main thread every draft tick.
-  const { geometry, edgesGeometry, materials, singleMatProps, meshProps } = useZoneColoredMesh({
-    vertices,
-    normals,
-    indices,
-    edgeVertices,
-    faceGroups,
-    wireframe,
-    xray,
-    color,
-    onZoneClick,
-  });
+  const { geometry, edgesGeometry, materials, singleMatProps, bodyColor, meshProps } =
+    useZoneColoredMesh({
+      vertices,
+      normals,
+      indices,
+      edgeVertices,
+      faceGroups,
+      wireframe,
+      xray,
+      color,
+      onZoneClick,
+    });
 
+  const edges = useModelEdges(bodyColor, xray);
   const coarseGeometry = useCoarseGeometry(coarseLOD);
 
   // Fade the edge overlay in whenever it (re)appears, and gently fade on the
@@ -166,11 +166,11 @@ export function BinMesh({ wireframe, color, xray = false, onZoneClick }: BinMesh
       {edgesGeometry && (
         <lineSegments
           visible={!wireframe}
-          userData={IN_PICTURES}
+          userData={edges.userData}
           geometry={edgesGeometry}
           renderOrder={1}
         >
-          <lineBasicMaterial ref={edgeMatRef} color={EDGE_COLOR} depthTest={true} />
+          <lineBasicMaterial ref={edgeMatRef} color={edges.color} depthTest={true} />
         </lineSegments>
       )}
     </group>
