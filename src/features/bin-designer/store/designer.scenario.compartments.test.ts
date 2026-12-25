@@ -1067,3 +1067,54 @@ describe('setCompartmentFloorRaise', () => {
     expect(useDesignerStore.getState().params.compartments.floorRaises).toEqual([null, 7]);
   });
 });
+
+describe('setCompartmentLabelTab', () => {
+  beforeEach(() => {
+    useDesignerStore.setState(useDesignerStore.getInitialState());
+  });
+
+  it('turns one tab off and back on, leaving no field when every tab is on', () => {
+    const { setCompartmentGrid, setCompartmentLabelTab } = useDesignerStore.getState();
+    setCompartmentGrid(3, 1);
+    setCompartmentLabelTab(1, false);
+    expect(useDesignerStore.getState().params.compartments.labelTabsOff).toEqual([null, true]);
+    setCompartmentLabelTab(1, true);
+    expect(useDesignerStore.getState().params.compartments.labelTabsOff).toBeUndefined();
+  });
+
+  it('pushes no history entry for an unchanged value', () => {
+    const { setCompartmentGrid, setCompartmentLabelTab } = useDesignerStore.getState();
+    setCompartmentGrid(2, 1);
+    const before = useDesignerStore.getState().history.past.length;
+    setCompartmentLabelTab(0, true);
+    expect(useDesignerStore.getState().history.past).toHaveLength(before);
+  });
+
+  it('follows the compartment through a merge and a split, as its text does', () => {
+    const { setCompartmentGrid, setCompartmentLabelTab, setCompartmentText, mergeCells } =
+      useDesignerStore.getState();
+    setCompartmentGrid(3, 1);
+    setCompartmentText(2, 'TOOL');
+    setCompartmentLabelTab(2, false);
+    mergeCells([0, 1]);
+    let { compartments } = useDesignerStore.getState().params;
+    expect(compartments.cells).toEqual([0, 0, 1]);
+    expect(compartments.compartmentTexts).toEqual(['', 'TOOL']);
+    expect(compartments.labelTabsOff).toEqual([null, true]);
+
+    useDesignerStore.getState().splitCompartment(0);
+    compartments = useDesignerStore.getState().params.compartments;
+    expect(compartments.cells).toEqual([0, 1, 2]);
+    expect(compartments.compartmentTexts?.[2]).toBe('TOOL');
+    expect(compartments.labelTabsOff).toEqual([null, null, true]);
+  });
+
+  it('keeps the setting through a reload', () => {
+    const { setCompartmentGrid, setCompartmentLabelTab } = useDesignerStore.getState();
+    setCompartmentGrid(2, 1);
+    setCompartmentLabelTab(0, false);
+    const { params } = useDesignerStore.getState();
+    const reloaded = migrateParams(JSON.parse(JSON.stringify(params)) as BinParams);
+    expect(reloaded.compartments.labelTabsOff).toEqual([true]);
+  });
+});

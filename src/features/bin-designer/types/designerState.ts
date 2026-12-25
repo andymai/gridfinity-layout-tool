@@ -266,6 +266,7 @@ export interface DesignerState {
   /** Shadow-box colour for one compartment; null clears it. */
   setCompartmentColor: (compartmentId: number, color: string | null) => void;
   setCompartmentFloorRaise: (compartmentId: number, raiseMm: number | null) => void;
+  setCompartmentLabelTab: (compartmentId: number, on: boolean) => void;
   /** Which surfaces that compartment's colour paints; colours an uncoloured
    *  compartment with the default in the same undo step. */
   setCompartmentColorScope: (compartmentId: number, scope: CompartmentColorScope) => void;

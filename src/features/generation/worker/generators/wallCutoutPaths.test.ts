@@ -6,9 +6,12 @@ import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { LIP_SMALL_TAPER } from './generatorConstants';
 import { planInteriorFillets } from './interiorFilletPlan';
 import { deriveDimensions } from './pipeline/context';
+import { openWallSides } from '@/features/bin-designer/utils/openSide';
+import { safeCutoutCornerRadii } from '@/shared/utils/wallCutoutPosition';
 import {
   cutoutFrame,
   planDividerPathCuts,
+  planOuterCutoutTools,
   wallCutoutPathsActive,
   type CutoutFrame,
   type DividerPathCut,
@@ -75,6 +78,29 @@ const cutAt = (
     (c) =>
       c.outer.side === side && Math.abs(c.segment.x - x) < 1e-6 && Math.abs(c.segment.y - y) < 1e-6
   );
+
+describe('an open side', () => {
+  it('cuts the whole inner span from the rim down to the floor, square at every corner', () => {
+    const plain = bin({});
+    const params = { ...plain, walls: openWallSides(plain.walls, ['front']) };
+    const { wallHeight, collarHeight, hasLip } = FRAME;
+    const [tool] = planOuterCutoutTools(params, INNER_W, INNER_D, wallHeight, collarHeight, hasLip);
+
+    expect(tool.side).toBe('front');
+    expect(tool.cutWidth).toBeCloseTo(INNER_W, 9);
+    expect(tool.position.x).toBeCloseTo(0, 9);
+    expect(tool.topZ - tool.cutHeight).toBeLessThanOrEqual(resolveBinFloorMm(params) + 1e-9);
+    expect(tool.overshoot).toBeGreaterThan(0);
+    const safe = safeCutoutCornerRadii(
+      tool.radii,
+      tool.cutWidth,
+      tool.cutHeight,
+      tool.overshoot,
+      tool.cornerSlack
+    );
+    expect(safe).toEqual({ topLeft: 0, topRight: 0, bottomLeft: 0, bottomRight: 0 });
+  });
+});
 
 describe('wallCutoutPathsActive', () => {
   it('needs the interior toggle and an outer side', () => {

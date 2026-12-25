@@ -45,7 +45,9 @@ import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
 import { hasMeshImprints } from '@/shared/generation/meshAsset';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
-import { Checkbox } from '@/design-system';
+import { Checkbox, SegmentedControl } from '@/design-system';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
+import type { BinExportParts } from '@/features/bin-designer/utils/binExportParts';
 import { withLabelListLine } from '@/shared/utils/labelList';
 import { designLabelPlates } from '@/shared/utils/labelSocketPlan';
 import { trackExportOpened } from '@/shared/analytics/posthog';
@@ -62,6 +64,8 @@ import type { ExportFileFormat } from '@/features/bin-designer/types';
 /** File extension display for each format (split ZIP overrides STL) */
 /** Longer than the routine 3s export toast: this one carries an action. */
 const PUBLISH_NUDGE_DURATION_MS = 10000;
+
+const EXPORT_PARTS: readonly BinExportParts[] = ['all', 'bin', 'lid'];
 
 const FORMAT_EXTENSIONS: Record<ExportFileFormat, string> = {
   stl: '.stl',
@@ -131,6 +135,7 @@ export function ExportDialog() {
   const [justExported, setJustExported] = useState(false);
   const [severalSizes, setSeveralSizes] = useState(false);
   const [exportList, setExportList] = useState(true);
+  const [chosenParts, setChosenParts] = useState<BinExportParts>('all');
   // With plates, the dialog finishes only once both files are taken, so the
   // first download never takes away the button for the other.
   const taken = useRef({ bin: false, plates: false });
@@ -156,6 +161,7 @@ export function ExportDialog() {
     taken.current = { bin: false, plates: false };
     setJustExported(false);
     setSeveralSizes(false);
+    setChosenParts('all');
     setExportDialogOpen(false);
   }, [setExportDialogOpen]);
 
@@ -204,12 +210,16 @@ export function ExportDialog() {
         : 0,
     [listPlates, params, printSettings.nozzleSizeMm]
   );
-  // With the design's switch off nothing is cut, so a diagonal fit is a reminder.
-  const offerSplit = params.splitToFitBed !== false && (needsSplit || fitsDiagonally);
+  const offerParts = !listExport && shouldGenerateLid(params);
+  const parts: BinExportParts = offerParts ? chosenParts : 'all';
+  const offerSplit =
+    parts !== 'lid' && params.splitToFitBed !== false && (needsSplit || fitsDiagonally);
   const useSplitExport = offerSplit && splitEnabled;
   // The search builds the export that failed, which another choice here would not send.
   const findCauseTrial =
-    findCause?.format === activeFormat && findCause.split === useSplitExport
+    findCause?.format === activeFormat &&
+    findCause.split === useSplitExport &&
+    findCause.parts === parts
       ? findCause.trial
       : null;
   // A slanted bin can't be split, so this one is a reminder with no choice to offer.
@@ -278,11 +288,15 @@ export function ExportDialog() {
     [params, activeFormat, exportFileNameConfig, designName]
   );
 
-  // STL + dividers = ZIP; split export = ZIP; otherwise format extension
-  const displayExtension =
-    listExport || useSplitExport || (activeFormat === 'stl' && hasDividers)
+  const extension =
+    listExport ||
+    useSplitExport ||
+    (parts === 'lid'
+      ? activeFormat !== '3mf' && params.lid.separateStackPlate
+      : activeFormat === 'stl' && hasDividers)
       ? '.zip'
       : FORMAT_EXTENSIONS[activeFormat];
+  const displayExtension = parts === 'lid' ? `_lid${extension}` : extension;
 
   // Build estimates array for the shared dialog
   const fileSizeLabel = getFileSizeLabel(activeFormat, triangleCount);
@@ -372,10 +386,13 @@ export function ExportDialog() {
           ...(useSplitExport ? { split: true } : {}),
         })
       : useSplitExport
-        ? await downloadSplit(activeFormat, exportFileNameConfig, designName)
-        : params.labelList
+        ? parts === 'bin'
+          ? await downloadSplit(activeFormat, exportFileNameConfig, designName, 'bin')
+          : await downloadSplit(activeFormat, exportFileNameConfig, designName)
+        : parts !== 'all' || params.labelList
           ? await downloadBin(activeFormat, exportFileNameConfig, designName, {
               labelList: false,
+              ...(parts !== 'all' ? { parts } : {}),
             })
           : await downloadBin(activeFormat, exportFileNameConfig, designName);
 
@@ -415,6 +432,7 @@ export function ExportDialog() {
     plates.length,
     finishExport,
     shakeForExport,
+    parts,
     t,
   ]);
 
@@ -503,8 +521,20 @@ export function ExportDialog() {
               : null
       }
       extras={
-        showHandoff || hingePins.length > 0 || findCauseTrial || listLines > 0 ? (
+        offerParts || showHandoff || hingePins.length > 0 || findCauseTrial || listLines > 0 ? (
           <>
+            {offerParts && (
+              <SegmentedControl
+                value={chosenParts}
+                onChange={setChosenParts}
+                options={EXPORT_PARTS.map((value) => ({
+                  value,
+                  label: t(`binDesigner.export.parts.${value}`),
+                }))}
+                aria-label={t('binDesigner.export.parts.aria')}
+                size="sm"
+              />
+            )}
             {listLines > 0 && (
               <div className="space-y-1">
                 <Checkbox

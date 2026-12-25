@@ -4,7 +4,7 @@ import type { CheckFinding } from '@/agent/contract';
 import { err, ok } from '@/core/result';
 import { CheckUnavailable } from '../adapter';
 import type { AskAiAdapter } from '../adapter';
-import { checkErrorKey, freshCheck } from './askCheck';
+import { checkErrorKey, cleanAnswerKey, freshCheck } from './askCheck';
 
 const finding: CheckFinding = { code: 'plateOverDrawer', severity: 'problem', mm: 12 };
 const adapterWith = (check: AskAiAdapter['check']): AskAiAdapter => ({
@@ -38,6 +38,24 @@ describe('freshCheck', () => {
     expect(await freshCheck(found([finding]), 'baseplate', () => false)).toEqual(err('passed'));
     const offline = adapterWith(() => Promise.reject(new Error('offline')));
     expect(await freshCheck(offline, 'baseplate', () => false)).toEqual(err('passed'));
+  });
+});
+
+describe('cleanAnswerKey', () => {
+  const clean = { name: 'check' as const, mode: 'designer' as const, findings: [] };
+
+  it('names the answer of each tool when its checks find nothing', () => {
+    expect(cleanAnswerKey(clean, found([]))).toBe('askAi.check.clean.designer');
+    expect(cleanAnswerKey({ ...clean, mode: 'layout' }, found([]))).toBe(
+      'askAi.check.clean.layout'
+    );
+  });
+
+  it('leaves a finding, another command and a problem on screen to Ask AI', () => {
+    expect(cleanAnswerKey({ ...clean, findings: [finding] }, found([finding]))).toBeNull();
+    expect(cleanAnswerKey({ name: 'arrange' }, found([]))).toBeNull();
+    const broken: AskAiAdapter = { ...found([]), onScreen: () => 'failedBuild' };
+    expect(cleanAnswerKey(clean, broken)).toBeNull();
   });
 });
 

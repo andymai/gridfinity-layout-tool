@@ -42,6 +42,37 @@ describe('LabelTabsSection', () => {
     expect(useDesignerStore.getState().params.compartments.compartmentTexts).toEqual(['SCREWS']);
   });
 
+  it('keeps the tab switch on a sole compartment whose tab is off, so it can come back', () => {
+    useDesignerStore.setState((s) => ({
+      params: {
+        ...s.params,
+        compartments: {
+          ...s.params.compartments,
+          cols: 1,
+          rows: 1,
+          cells: [0],
+          labelTabsOff: [true],
+        },
+      },
+    }));
+    render(<LabelTabsSection />);
+    const toggle = screen.getByRole('button', { name: /Label tab on compartment/ });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggle);
+    expect(useDesignerStore.getState().params.compartments.labelTabsOff).toBeUndefined();
+  });
+
+  it('shows no tab switch on a sole compartment that keeps its tab', () => {
+    useDesignerStore.setState((s) => ({
+      params: {
+        ...s.params,
+        compartments: { ...s.params.compartments, cols: 1, rows: 1, cells: [0] },
+      },
+    }));
+    render(<LabelTabsSection />);
+    expect(screen.queryByRole('button', { name: /Label tab on compartment/ })).toBeNull();
+  });
+
   it('names the tab height when the shelf sits above the ceiling', () => {
     useDesignerStore.setState((s) => ({
       params: { ...s.params, label: { ...s.params.label, edges: 'back', depth: 10, height: 15.8 } },

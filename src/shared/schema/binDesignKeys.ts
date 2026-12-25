@@ -176,6 +176,7 @@ export const COMPARTMENT_CONFIG_KEYS = [
   'compartmentColors',
   'compartmentColorScopes',
   'floorRaises',
+  'labelTabsOff',
   'dividerOverrides',
   'drawnUnitCells',
   'stash',

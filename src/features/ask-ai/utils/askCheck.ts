@@ -33,6 +33,22 @@ export async function freshCheck(
   return ok({ name: 'check', mode, findings: found.value.slice(0, CHECK_LIMITS.FINDINGS) });
 }
 
+const CLEAN_ANSWERS: Readonly<Record<AskAiMode, string>> = {
+  layout: 'askAi.check.clean.layout',
+  designer: 'askAi.check.clean.designer',
+  baseplate: 'askAi.check.clean.baseplate',
+};
+
+/**
+ * The key of the answer that the app gives itself when the checks find nothing, or null when
+ * Ask AI must answer. The checks do not cover a failed build or a warning of the preview, so
+ * with one on screen the answer would be a false all-clear.
+ */
+export function cleanAnswerKey(command: AskCommand, adapter: AskAiAdapter | null): string | null {
+  if (command.name !== 'check' || command.findings.length > 0) return null;
+  return adapter?.onScreen?.() === undefined ? CLEAN_ANSWERS[command.mode] : null;
+}
+
 export const checkErrorKey = (
   refusal: Exclude<CheckRefusal, 'passed'>
 ): 'askAi.command.checkNothing' | 'askAi.command.checkFailed' =>

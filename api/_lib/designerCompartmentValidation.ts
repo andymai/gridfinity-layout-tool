@@ -260,6 +260,20 @@ export function validateCompartments(compartments: unknown): string | null {
       }
     }
   }
+  if (compartments.labelTabsOff !== undefined) {
+    if (!Array.isArray(compartments.labelTabsOff)) {
+      return 'compartments.labelTabsOff must be an array';
+    }
+    if (compartments.labelTabsOff.length > expectedLength) {
+      return `compartments.labelTabsOff length must not exceed cols × rows (${expectedLength})`;
+    }
+    for (let i = 0; i < compartments.labelTabsOff.length; i++) {
+      const off = compartments.labelTabsOff[i] as unknown;
+      if (off !== null && typeof off !== 'boolean') {
+        return `compartments.labelTabsOff[${i}] must be null or a boolean`;
+      }
+    }
+  }
   // Optional per-compartment paint scope, parallel to the colours above.
   if (compartments.compartmentColorScopes !== undefined) {
     if (!Array.isArray(compartments.compartmentColorScopes)) {

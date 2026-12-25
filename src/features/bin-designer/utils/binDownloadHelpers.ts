@@ -38,6 +38,8 @@ import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { FORMAT_MIME_TYPES } from '@/shared/generation/exportUtils';
 import type { BinParams, ExportFileFormat } from '@/features/bin-designer/types';
 import type { CombinedExportResult } from '@/shared/generation/bridge';
+import { isLidPiece, selectBinParts } from '@/features/bin-designer/utils/binExportParts';
+import type { BinExportParts } from '@/features/bin-designer/utils/binExportParts';
 
 /**
  * Convert a single STL piece into a 3MF Blob. Throws on malformed STL input
@@ -118,14 +120,13 @@ export function buildSinglePiece3MFObject(
 /** A divider, whole or one of the `-part-N` pieces a long divider is cut into for the bed. */
 const DIVIDER_LABEL = /^divider-(horizontal|vertical)(-part-\d+)?$/;
 
-const LID_LABEL = /^lid(-baseplate)?(-part-\d+)?$/;
 const SLIDE_TRAY_LABEL = /^slide-tray(-part-\d+)?$/;
 const KNIFE_REST_LABEL = /^knife-rest(-part-\d+)?$/;
 
 /** Map ancillary piece label → the ColorZone whose color paints the piece. */
 function pieceZone(label: string): ColorZone | null {
   // The glue-on baseplate is part of the lid assembly, so it takes the lid color.
-  if (LID_LABEL.test(label)) return 'lid';
+  if (isLidPiece(label)) return 'lid';
   if (DIVIDER_LABEL.test(label)) return 'dividers';
   // The feet are the bin's base, printed separately, so they take the Base
   // colour rather than falling through to the default material. The knife
@@ -143,7 +144,7 @@ function isSideLaidOutPiece(label: string): boolean {
   // own origin, would sit inside the bin's floor band; the handle rest is
   // exported centred on itself, so it would land inside the block.
   return (
-    LID_LABEL.test(label) ||
+    isLidPiece(label) ||
     SLIDE_TRAY_LABEL.test(label) ||
     label === 'feet' ||
     KNIFE_REST_LABEL.test(label) ||
@@ -412,11 +413,17 @@ export function buildMultiObject3MFObjects(
  */
 export function buildBinDownloadPayload(
   format: ExportFileFormat,
-  result: CombinedExportResult,
+  exported: CombinedExportResult,
   params: BinParams,
   fileName: string,
-  threeMFContext: { modelName: string; threeMFPrintSettings: ThreeMFPrintSettings } | null
+  threeMFContext: { modelName: string; threeMFPrintSettings: ThreeMFPrintSettings } | null,
+  parts: BinExportParts = 'all'
 ): { blob: Blob; downloadName: string } {
+  if (parts === 'lid') {
+    return buildLidDownloadPayload(format, exported, params, fileName, threeMFContext);
+  }
+  const result =
+    parts === 'all' ? exported : { ...exported, pieces: selectBinParts(exported.pieces, parts) };
   if (format === '3mf') {
     if (!threeMFContext) throw new Error('3MF context required for 3MF export');
     if (result.pieces.length === 1) {
@@ -441,26 +448,74 @@ export function buildBinDownloadPayload(
     return { blob, downloadName: fileName };
   }
 
-  if (format === 'step') {
-    const blob = new Blob([result.pieces[0].data], { type: FORMAT_MIME_TYPES.step });
-    return { blob, downloadName: fileName };
-  }
+  return meshFilesPayload(format, result.pieces, fileName);
+}
 
-  // STL
-  if (result.pieces.length === 1) {
-    const blob = new Blob([result.pieces[0].data], { type: FORMAT_MIME_TYPES.stl });
+function meshFilesPayload(
+  format: 'stl' | 'step',
+  pieces: CombinedExportResult['pieces'],
+  fileName: string
+): { blob: Blob; downloadName: string } {
+  if (pieces.length === 1) {
+    const blob = new Blob([pieces[0].data], { type: FORMAT_MIME_TYPES[format] });
     return { blob, downloadName: fileName };
   }
-  const baseName = fileName.replace(/\.stl$/, '');
+  const extension = `.${format}`;
+  const baseName = fileName.endsWith(extension) ? fileName.slice(0, -extension.length) : fileName;
   const zip = packagePiecesAsZip(
-    result.pieces.map((p: { data: ArrayBuffer; label: string }) => ({
-      data: p.data,
-      label: p.label,
-    })),
+    pieces.map(({ data, label }) => ({ data, label })),
     baseName,
-    '.stl'
+    extension
   );
   return { blob: zip, downloadName: `${baseName}.zip` };
+}
+
+function buildLidDownloadPayload(
+  format: ExportFileFormat,
+  result: CombinedExportResult,
+  params: BinParams,
+  fileName: string,
+  threeMFContext: { modelName: string; threeMFPrintSettings: ThreeMFPrintSettings } | null
+): { blob: Blob; downloadName: string } {
+  const pieces = selectBinParts(result.pieces, 'lid');
+  if (pieces.length === 0) throw new Error('The design has no lid to export');
+  const dot = fileName.lastIndexOf('.');
+  const lidFileName =
+    dot > 0 ? `${fileName.slice(0, dot)}_lid${fileName.slice(dot)}` : `${fileName}_lid`;
+  if (format !== '3mf') return meshFilesPayload(format, pieces, lidFileName);
+
+  if (!threeMFContext) throw new Error('3MF context required for 3MF export');
+  const multiColor = isMultiColorDesign(params);
+  const objects: ThreeMFObject[] = [];
+  let anchor: FlatBBox | null = null;
+  let cursorX = 0;
+  for (const piece of pieces) {
+    const parseResult = parseSTLBinary(piece.data);
+    if (isErr(parseResult)) throw new Error(getUserMessage(parseResult.error));
+    let { vertices, normals } = parseResult.value;
+    if (anchor === null) {
+      anchor = flatBBox(vertices);
+      cursorX = anchor.maxX;
+    } else {
+      const laid = layoutPieceRightOf(vertices, normals, anchor, cursorX);
+      vertices = laid.vertices;
+      normals = laid.normals;
+      cursorX = laid.nextCursorX;
+    }
+    objects.push({
+      vertices,
+      normals,
+      name: formatPieceDisplayName(piece.label, params),
+      colorConfig: multiColor
+        ? companionColorConfig(piece.label, vertices, params, result.lidFaceGroups)
+        : undefined,
+    });
+  }
+  const blob = export3MFMultiObject(objects, {
+    name: threeMFContext.modelName,
+    printSettings: threeMFContext.threeMFPrintSettings,
+  });
+  return { blob, downloadName: lidFileName };
 }
 
 /** What a split export hands the 3MF packaging: the bin's pieces plus its companions. */

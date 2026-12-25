@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { lastSent } from '@/agent/client/session';
 import type { PreparedCall } from '@/agent/client/session';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { HistoryEntry } from '@/core/cqrs/undo/historyStore';
@@ -93,7 +94,7 @@ export function useChatBridge(
           calls,
           t,
           // A read in the same request is of the tool that the reader asked from.
-          () => adapter?.openDesign(chatSnapshot().exchanges.at(-1)?.askedAt) ?? null,
+          () => adapter?.openDesign(lastSent(chatSnapshot().exchanges)?.askedAt) ?? null,
           tool?.prepareChange === undefined
             ? undefined
             : (call) => tool.prepareChange?.(call) ?? Promise.resolve(null),

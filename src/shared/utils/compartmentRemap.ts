@@ -33,6 +33,7 @@ const NAMES_COMPARTMENTS = {
   compartmentColors: 'slots',
   compartmentColorScopes: 'slots',
   floorRaises: 'slots',
+  labelTabsOff: 'slots',
   dividerOverrides: 'ids',
   drawnUnitCells: 'ids',
   backgroundIds: 'ids',
@@ -240,7 +241,7 @@ export function divideEvenly(
 ): CompartmentConfig {
   const { cells, backgroundIds, drawnUnitCells, floorRaises } = compartments;
   const { compartmentColors, compartmentColorScopes } = compartments;
-  const { labelPlateWidths, labelIcons } = compartments;
+  const { labelPlateWidths, labelIcons, labelTabsOff } = compartments;
   const ids = Array.from({ length: cols * rows }, (_, id) => id);
   const onAll = <T>(slots: readonly T[]): T[] => ids.map(() => slots[0]);
   const wasDrawn = cells.length > 1 ? !backgroundIds?.length : Boolean(drawnUnitCells?.length);
@@ -249,6 +250,7 @@ export function divideEvenly(
     ...(labelPlateWidths && { labelPlateWidths }),
     ...(labelIcons && { labelIcons }),
     ...(floorRaises && { floorRaises: onAll(floorRaises) }),
+    ...(labelTabsOff && { labelTabsOff: onAll(labelTabsOff) }),
     ...(compartmentColors && { compartmentColors: onAll(compartmentColors) }),
     ...(compartmentColorScopes && { compartmentColorScopes: onAll(compartmentColorScopes) }),
     ...(wasDrawn && { drawnUnitCells: ids }),
@@ -350,6 +352,7 @@ const isIcon = (value: unknown): value is string => typeof value === 'string';
 const isColor = (value: unknown): value is string => isIcon(value) && value !== '';
 const isColorScope = (value: unknown): value is CompartmentColorScope =>
   value === 'floor' || value === 'floorAndWalls';
+const isTabOff = (value: unknown): value is true => value === true;
 
 /** What `config` says of each compartment by slot, under the new ids of `remap`. */
 function remapSlotFields(
@@ -364,6 +367,7 @@ function remapSlotFields(
     compartmentColors: remapSlots(config.compartmentColors, remap, isColor),
     compartmentColorScopes: remapSlots(config.compartmentColorScopes, remap, isColorScope),
     floorRaises: remapSlots(config.floorRaises, remap, isRaise),
+    labelTabsOff: remapSlots(config.labelTabsOff, remap, isTabOff),
   };
 }
 

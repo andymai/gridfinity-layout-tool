@@ -2424,6 +2424,10 @@ const en: Record<string, string> = {
   'binDesigner.downloadJSON': 'Download JSON',
   'binDesigner.downloadDesignJson': 'Download design JSON',
   'binDesigner.export.labelList': 'Export the label list',
+  'binDesigner.export.parts.aria': 'Parts to export',
+  'binDesigner.export.parts.all': 'Bin and lid',
+  'binDesigner.export.parts.bin': 'Bin only',
+  'binDesigner.export.parts.lid': 'Lid only',
   'binDesigner.export.labelListBins_one': 'You get {count} bin in one ZIP file.',
   'binDesigner.export.labelListBins_other': 'You get {count} bins in one ZIP file.',
   'binDesigner.export.labelListPlates_one':
@@ -2702,6 +2706,9 @@ const en: Record<string, string> = {
   'binDesigner.labelTextBlankCount_other': '{count} tabs will print blank',
   'binDesigner.labelTextNextBlank': 'Next blank',
   'binDesigner.labelTextClearRow': 'Clear label text for {n}',
+  'binDesigner.labelTabOnCompartment': 'Label tab on compartment {n}',
+  'binDesigner.labelTabOffRow': 'No tab',
+  'binDesigner.labelTabOnRow': 'Tab',
   'binDesigner.labelTextClearAll': 'Clear all',
   'binDesigner.labelTextTooLong': 'Too long to print at a legible size.',
   'binDesigner.labelTextTooShort': 'Too short for the smallest text size.',
@@ -4864,6 +4871,7 @@ const en: Record<string, string> = {
     'Each opening carries straight through the dividers in its path.',
   'binDesigner.wallCutouts.linked': 'Linked',
   'binDesigner.wallCutouts.independent': 'Independent',
+  'binDesigner.wallCutouts.openSide': 'Open side',
   'binDesigner.wallCutouts.summary': '{sides}: {span} × {height}',
   'binDesigner.wallCutouts.shape.uShape': 'U-shape',
   'binDesigner.wallCutouts.shape.scoop': 'Scoop',
@@ -7797,6 +7805,12 @@ const en: Record<string, string> = {
     'The checks could not run. Make sure that you are online, then try /check again.',
   'askAi.command.checkNothing':
     'There is nothing to check here. Open one of your own layouts or bins, then try /check again.',
+  'askAi.check.clean.layout':
+    'No problems found in this layout. The checks looked at bins that overlap, leave the drawer or are too tall, the print bed, the stash, slanted and stacked bins, and linked designs. They check the fit in the drawer only if you set its measured size.',
+  'askAi.check.clean.designer':
+    'No problems found in this bin. The checks looked at its sizes, features that rule each other out, the lid, the print bed and, in a solid bin, the pockets in the floor.',
+  'askAi.check.clean.baseplate':
+    'No problems found in this baseplate. The checks looked at the print bed, the padding, the vertical stack, the connectors and the underside magnets. They check the fit in the drawer only if you set its measured size.',
   'askAi.command.unknown': 'There is no /{name} command here. Type / to see the commands.',
   'askAi.questionTooLong': 'A question can have up to {max} characters. Make it shorter.',
   'askAi.problem.binBuild': 'My bin fails to build. What do I change to fix it?',

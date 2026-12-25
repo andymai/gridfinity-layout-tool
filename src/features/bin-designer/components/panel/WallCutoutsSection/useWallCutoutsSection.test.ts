@@ -658,4 +658,64 @@ describe('useWallCutoutsSection', () => {
       expect(result.current.state.showDensityHint).toBe(false);
     });
   });
+
+  describe('openSide', () => {
+    const withSides = (): void => {
+      const { walls } = DEFAULT_BIN_PARAMS;
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          walls: {
+            ...walls,
+            enabled: true,
+            shape: 'scoop',
+            front: { ...walls.front, enabled: true, width: 40, depth: 30 },
+            back: { ...walls.back, enabled: true, width: 50, depth: 20 },
+            interior: { ...walls.interior, enabled: true, width: 60, depth: 40 },
+          },
+        },
+      });
+    };
+
+    it('opens only the chosen side when the sides are independent', () => {
+      withSides();
+      useSettingsStore.getState().updateSetting('wallCutoutsLinked', false);
+      const { result } = renderHook(() => useWallCutoutsSection());
+
+      act(() => result.current.handlers.openSide('front'));
+
+      const walls = useDesignerStore.getState().params.walls;
+      expect(result.current.state.openSides).toEqual(['front']);
+      expect(walls.shape).toBe('u-shape');
+      expect(walls.front).toMatchObject({ width: 100, depth: 100 });
+      expect(walls.back).toMatchObject({ width: 50, depth: 20 });
+    });
+
+    it('opens every linked outer side in one undo step and leaves the dividers', () => {
+      withSides();
+      useSettingsStore.getState().updateSetting('wallCutoutsLinked', true);
+      const before = useDesignerStore.getState().history.past.length;
+      const { result } = renderHook(() => useWallCutoutsSection());
+
+      act(() => result.current.handlers.openSide('front'));
+
+      const state = useDesignerStore.getState();
+      expect(state.history.past.length).toBe(before + 1);
+      expect(state.params.walls.front).toMatchObject({ width: 100, depth: 100 });
+      expect(state.params.walls.back).toMatchObject({ width: 100, depth: 100 });
+      expect(state.params.walls.interior).toMatchObject({ width: 60, depth: 40 });
+    });
+
+    it('writes nothing when the side is already open', () => {
+      withSides();
+      useSettingsStore.getState().updateSetting('wallCutoutsLinked', false);
+      const { result } = renderHook(() => useWallCutoutsSection());
+      act(() => result.current.handlers.openSide('front'));
+      const after = useDesignerStore.getState().history.past.length;
+
+      act(() => result.current.handlers.openSide('front'));
+
+      expect(useDesignerStore.getState().history.past.length).toBe(after);
+    });
+  });
 });

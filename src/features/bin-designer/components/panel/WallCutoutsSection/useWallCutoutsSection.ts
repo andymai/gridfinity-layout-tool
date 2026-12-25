@@ -21,9 +21,15 @@ import type {
 import { DISABLED_WALL_CUTOUT } from '@/features/bin-designer/constants/defaults';
 import { MAX_CUTOUT_CORNER_RADIUS, wallCutoutPathsActive } from '@/shared/utils/wallCutoutPosition';
 import { labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
+import {
+  isOpenSide,
+  openWallSides,
+  type OuterWallSide,
+} from '@/features/bin-designer/utils/openSide';
 import type { SectionMeta } from '../types';
 
 const ALL_SIDES: readonly WallSide[] = ['front', 'back', 'left', 'right', 'interior'];
+const OUTER_SIDES: readonly OuterWallSide[] = ['front', 'back', 'left', 'right'];
 const STEP = 5;
 /** Stepper granularity for the two corner radii, in mm. */
 const CORNER_STEP = 0.5;
@@ -139,6 +145,17 @@ export function useWallCutoutsSection() {
     [applySideUpdate]
   );
 
+  const openSides = useMemo(() => OUTER_SIDES.filter((side) => isOpenSide(walls, side)), [walls]);
+
+  const openSide = useCallback(
+    (side: OuterWallSide) => {
+      const targets = linked ? OUTER_SIDES.filter((s) => s === side || walls[s].enabled) : [side];
+      if (targets.every((s) => isOpenSide(walls, s))) return;
+      updateWalls(openWallSides(walls, targets));
+    },
+    [walls, linked, updateWalls]
+  );
+
   const toggleLinked = useCallback(() => {
     updateSetting('wallCutoutsLinked', !linked);
   }, [updateSetting, linked]);
@@ -241,6 +258,7 @@ export function useWallCutoutsSection() {
     state: {
       walls,
       activeSides,
+      openSides,
       linked,
       blocksLid,
       showDensityHint,
@@ -259,6 +277,7 @@ export function useWallCutoutsSection() {
       setSideCornerBottom,
       toggleLinked,
       setShape,
+      openSide,
     },
     meta,
     t,

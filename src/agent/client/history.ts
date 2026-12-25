@@ -54,6 +54,8 @@ export interface EarlierTurn {
   /** Where the reader asked it, as the page value sent with it. */
   readonly page?: string;
   readonly text: string;
+  /** The explanation of a `/check` above its fix card. */
+  readonly lead?: string;
   readonly plans?: Readonly<Record<string, PlanView>>;
   /** The chat held the reader's data by this answer, so it links only to this site. */
   readonly personal?: true;
@@ -169,6 +171,7 @@ function isEarlier(value: unknown): value is EarlierTurn {
     typeof value.question === 'string' &&
     (value.page === undefined || typeof value.page === 'string') &&
     typeof value.text === 'string' &&
+    (value.lead === undefined || typeof value.lead === 'string') &&
     (value.plans === undefined || isRecord(value.plans)) &&
     (value.personal === undefined || value.personal === true)
   );
@@ -293,6 +296,7 @@ function earlierTurns(conversation: Conversation, gone: readonly StoredTurn[]): 
         question: turn.question,
         page: turn.page,
         text: answerText(turn),
+        ...checkLead(turn.command, turn.messages),
         ...(turn.plans && Object.keys(turn.plans).length > 0 ? { plans: turn.plans } : {}),
         ...(shared ? { personal: true as const } : {}),
       };
@@ -386,6 +390,34 @@ function itemNames({ name, more }: Record<string, unknown>): unknown {
     .join(', ');
 }
 
+/** What a message says next to its calls, when it proposes a change. */
+function changeLead(content: unknown): string {
+  const blocks = contentBlocks(content);
+  if (!blocks.some((block) => block.type === 'tool_use' && CHANGE_TOOLS.has(block.name))) return '';
+  return blocks
+    .flatMap((block) =>
+      block.type === 'text' && typeof block.text === 'string' ? [block.text] : []
+    )
+    .join('')
+    .trim();
+}
+
+const isCheck = (command: StoredTurn['command']): boolean =>
+  isRecord(command) && command.name === 'check';
+
+/**
+ * The explanation that a `/check` gave with its fix. A model that sends a refused change again can
+ * write a new line with it, so the first one counts.
+ */
+export function checkLead(
+  command: StoredTurn['command'],
+  messages: readonly unknown[]
+): { readonly lead?: string } {
+  if (!isCheck(command)) return {};
+  const lead = messages.map(changeLead).find((text) => text !== '');
+  return lead === undefined ? {} : { lead };
+}
+
 /** The change sets that a stored turn proposed, so a reload can show what became of each. */
 export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): StoredChange[] {
   const results = (turn.results ?? []).filter(isRecord);
@@ -422,7 +454,9 @@ export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): Sto
 }
 
 export function answerText(turn: StoredTurn): string {
-  return messageText(turn.messages.at(-1));
+  const last = turn.messages.at(-1);
+  // The card of a passed fix was the last word, and {@link checkLead} has what stood with it.
+  return isCheck(turn.command) && changeLead(last) !== '' ? '' : messageText(last);
 }
 
 export function hasToolCall(content: unknown): boolean {

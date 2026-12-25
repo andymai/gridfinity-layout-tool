@@ -29,6 +29,7 @@ import { blankCaptionSlot } from '@/shared/utils/placedCaption';
 import { getCompartmentBounds, getCompartmentReadingOrder } from '../../../utils/compartments';
 import type { LabelSocketStyle } from '@/shared/constants/labelPlates';
 import type { LabelTextOverflow } from '@/shared/types/generation';
+import type { LabelTextRowModel } from '@/features/bin-designer/components/panel/LabelTabsSection/LabelTextList';
 import type {
   LabelTabAlignment,
   LabelTabEdges,
@@ -66,6 +67,7 @@ export function useLabelTabsSection() {
     setCompartmentLabelMode,
     setCompartmentPlateWidth,
     setCompartmentPlateIcon,
+    setCompartmentLabelTab,
     setLabelTabTextStyle,
     params,
   } = useDesignerStore(
@@ -88,6 +90,7 @@ export function useLabelTabsSection() {
       setCompartmentLabelMode: s.setCompartmentLabelMode,
       setCompartmentPlateWidth: s.setCompartmentPlateWidth,
       setCompartmentPlateIcon: s.setCompartmentPlateIcon,
+      setCompartmentLabelTab: s.setCompartmentLabelTab,
       setLabelTabTextStyle: s.setLabelTabTextStyle,
       params: s.params,
     }))
@@ -361,6 +364,13 @@ export function useLabelTabsSection() {
     Math.min(DESIGNER_CONSTRAINTS.MAX_LABEL_TAB_INSET, Math.floor(insetRoom))
   );
 
+  const isSocketMode = (label.mode ?? 'text') === 'socket';
+
+  const socketPlan = useMemo(() => labelSocketPlan(params, nozzleSizeMm), [params, nozzleSizeMm]);
+
+  const rowsForced = isSocketMode && socketPlan.spanningWidthU !== null;
+  const spanning = label.span === true || rowsForced;
+
   // Detect ALL conditions that cause a tab to be silently dropped by the
   // geometry layer. Computes the worst-case compartment depths so the
   // Auto-fix button (below) and the inline warning fire for any of:
@@ -372,6 +382,7 @@ export function useLabelTabsSection() {
   // priority order: inset → depth → height → edges.
   const compartmentDepths = useMemo(() => {
     const { rows, cols, cells } = compartments;
+    const tabsOff = spanning ? [] : (compartments.labelTabsOff ?? []);
     const cellD = innerD / rows;
     const seen = new Set<number>();
     let minAny = Infinity;
@@ -381,6 +392,7 @@ export function useLabelTabsSection() {
         const cellId = cells[row * cols + col];
         if (seen.has(cellId)) continue;
         seen.add(cellId);
+        if (tabsOff[cellId] === true) continue;
         const bounds = getCompartmentBounds(compartments, cellId);
         if (!bounds) continue;
         const compartmentDepth = (bounds.maxRow - bounds.minRow + 1) * cellD;
@@ -398,7 +410,7 @@ export function useLabelTabsSection() {
       }
     }
     return { minAny, minBothAnchored };
-  }, [compartments, innerD]);
+  }, [compartments, innerD, spanning]);
 
   const tabsTooDeep = useMemo(() => {
     const inset = label.inset ?? 0;
@@ -523,15 +535,6 @@ export function useLabelTabsSection() {
     updateLabel,
   ]);
 
-  const isSocketMode = (label.mode ?? 'text') === 'socket';
-
-  const socketPlan = useMemo(() => labelSocketPlan(params, nozzleSizeMm), [params, nozzleSizeMm]);
-
-  // No compartment is wide enough for a plate, so every row takes one
-  // full-width plate whatever the per-compartment/per-row choice says.
-  const rowsForced = isSocketMode && socketPlan.spanningWidthU !== null;
-  const spanning = label.span === true || rowsForced;
-
   const plateWidthRows = useMemo(() => {
     if (!isSocketMode || socketPlan.spanningWidthU !== null) return [];
     const planById = new Map(socketPlan.compartments.map((p) => [p.compartmentId, p]));
@@ -654,7 +657,7 @@ export function useLabelTabsSection() {
   // Text and plate hardware were two lists over the same compartments, in
   // different places, so row 3 meant a different thing depending on which one
   // you were looking at.
-  const textRows = useMemo(() => {
+  const textRows = useMemo((): readonly LabelTextRowModel[] => {
     if (spanning) {
       return rowTextRows.map((r) => ({
         index: r.row,
@@ -664,12 +667,14 @@ export function useLabelTabsSection() {
       }));
     }
     const plateById = new Map(plateWidthRows.map((p) => [p.id, p]));
+    const tabsOff = compartments.labelTabsOff ?? [];
     return compartmentTextRows.map((r) => {
       const plate = plateById.get(r.id);
       return {
         index: r.id,
         displayNumber: r.displayNumber,
         value: r.value,
+        ...(tabsOff[r.id] === true ? { tabOff: true } : {}),
         ...rowOverflow(r.id),
         ...(plate
           ? {
@@ -683,7 +688,14 @@ export function useLabelTabsSection() {
           : {}),
       };
     });
-  }, [spanning, rowTextRows, compartmentTextRows, rowOverflow, plateWidthRows]);
+  }, [
+    spanning,
+    rowTextRows,
+    compartmentTextRows,
+    rowOverflow,
+    plateWidthRows,
+    compartments.labelTabsOff,
+  ]);
 
   const commitText = spanning ? setLabelRowText : setCompartmentText;
 
@@ -838,6 +850,7 @@ export function useLabelTabsSection() {
       setRemovalHole,
       setCompartmentPlateWidth,
       setCompartmentPlateIcon,
+      setCompartmentLabelTab,
       autoFixDimensions,
       setCompartmentText,
       commitText,
