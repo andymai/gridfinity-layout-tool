@@ -1,6 +1,6 @@
 import { MathUtils, Ray, Vector3 } from 'three';
 import type { Grid } from './heightGrid';
-import { cellAt, EMPTY, xOf, yOf } from './heightGrid';
+import { cellAt, DRIFT_CELL_MM, EMPTY, xOf, yOf } from './heightGrid';
 
 /** A sheet of snow as heights, so that a ray can meet it. */
 export interface SnowHeights {
@@ -12,6 +12,8 @@ export interface SnowHeights {
   readonly late: Float32Array;
   /** From 0 to 1, how much of it a part has melted. */
   readonly melted: Float32Array;
+  /** How much of it is missing in a hole. Below 0 on a mound. */
+  readonly lack: Float32Array;
   /** The cell that the snow of each drawn point belongs to. */
   readonly cells: Uint32Array;
   /** From 0 to 1, how much a shake takes along. */
@@ -34,14 +36,33 @@ export interface Reached {
   readonly distance: number;
 }
 
+/** Snow that a hand can take. */
+export interface Scoop {
+  /** On top of the snow. */
+  readonly at: Vector3;
+  /** How far along the ray that is. */
+  readonly distance: number;
+  /** How much coarser the snow is than on a small model. */
+  readonly scale: number;
+}
+
 /** Less snow than this still shows what it lies on. */
 const HIDES_MM = 0.4;
+/** It takes this much to make a ball. */
+const SCOOP_MM = 0.8;
 const MOST_STEPS = 4000;
 const DOWN = new Vector3(0, 0, -1);
 
 /** How much of the snow has come where it comes this late. The shader has the same sum. */
 const arrived = (fill: number, late: number): number =>
   MathUtils.smoothstep(fill, late * 0.4, late * 0.4 + 0.6);
+
+interface Met {
+  readonly snow: SnowHeights;
+  readonly k: number;
+  readonly distance: number;
+  readonly highest: number;
+}
 
 interface Sheet {
   readonly snow: SnowHeights;
@@ -94,8 +115,43 @@ export class SnowCover {
 
   /** Null where the ray meets the model first, or no snow at all. */
   through(ray: Ray): Reached | null {
+    const met = this.nearest(ray);
+    if (!met) return null;
+    const { snow, k, distance, highest } = met;
+    // The middle of the cell is on what holds the snow, however thin that is.
+    const over = new Vector3(xOf(snow.grid, k), yOf(snow.grid, k), highest + 1);
+    return { ray: new Ray(over, DOWN.clone()), distance };
+  }
+
+  /** The snow on a floor that the ray meets, where there is enough for a ball. */
+  scoop(ray: Ray): Scoop | null {
+    const met = this.nearest(ray);
+    if (!met || met.snow.loose < 1) return null;
+    const { snow, k, distance } = met;
+    const deep = this.deepAt(snow, k);
+    if (deep < SCOOP_MM) return null;
+    const at = new Vector3(xOf(snow.grid, k), yOf(snow.grid, k), snow.top[k] + deep);
+    return { at, distance, scale: snow.grid.cell / DRIFT_CELL_MM };
+  }
+
+  /** The top of the snow, of the model or of the ground there. */
+  surfaceAt(x: number, y: number): number {
+    let highest = 0;
+    for (const { snow } of this.sheets) {
+      const k = cellAt(snow.grid, x, y);
+      if (k >= 0) highest = Math.max(highest, snow.top[k] + this.deepAt(snow, k));
+    }
+    return highest;
+  }
+
+  private deepAt({ depth, late, melted, lack, loose }: SnowHeights, k: number): number {
+    const lying = 1 - loose * (1 - this.lying);
+    return depth[k] * arrived(this.fill, late[k]) * lying * (1 - melted[k]) * (1 - lack[k]);
+  }
+
+  private nearest(ray: Ray): Met | null {
     if (this.hidden || ray.direction.z >= 0) return null;
-    let nearest: Reached | null = null;
+    let nearest: Met | null = null;
     for (const sheet of this.sheets) {
       const reached = this.meet(ray, sheet);
       if (reached && reached.distance < (nearest?.distance ?? Infinity)) nearest = reached;
@@ -103,9 +159,8 @@ export class SnowCover {
     return nearest;
   }
 
-  private meet({ origin, direction }: Ray, { snow, highest, lowest }: Sheet): Reached | null {
-    const { grid, top, depth, late, melted, loose } = snow;
-    const lying = 1 - loose * (1 - this.lying);
+  private meet({ origin, direction }: Ray, { snow, highest, lowest }: Sheet): Met | null {
+    const { grid, top } = snow;
     const step = grid.cell / 2;
     const at = new Vector3();
     let distance = Math.max(0, (highest - origin.z) / direction.z);
@@ -114,12 +169,8 @@ export class SnowCover {
       if (at.z < lowest) return null;
       const k = cellAt(grid, at.x, at.y);
       if (k < 0 || top[k] === EMPTY) continue;
-      const deep = depth[k] * arrived(this.fill, late[k]) * lying * (1 - melted[k]);
-      if (deep > HIDES_MM && at.z <= top[k] + deep) {
-        // The middle of the cell is on what holds the snow, however thin that is.
-        at.set(xOf(grid, k), yOf(grid, k), highest + 1);
-        return { ray: new Ray(at, DOWN.clone()), distance };
-      }
+      const deep = this.deepAt(snow, k);
+      if (deep > HIDES_MM && at.z <= top[k] + deep) return { snow, k, distance, highest };
       if (at.z <= top[k]) return null;
     }
     return null;

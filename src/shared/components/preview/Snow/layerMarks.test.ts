@@ -12,6 +12,7 @@ const heightsOf = (): SnowHeights => ({
   depth: new Float32Array(15).fill(2),
   late: new Float32Array(15),
   melted: new Float32Array(15),
+  lack: new Float32Array(15),
   cells: Uint32Array.of(6, 8, 6),
   loose: 1,
 });

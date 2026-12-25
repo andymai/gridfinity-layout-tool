@@ -15,6 +15,7 @@ const FLOOR: SnowHeights = {
   depth: cells((k) => (isFloor(k) ? 4 : 0)),
   late: cells(() => 0),
   melted: cells(() => 0),
+  lack: cells(() => 0),
   cells: new Uint32Array(0),
   loose: 1,
 };
@@ -69,6 +70,26 @@ describe('SnowCover', () => {
     cover.hidden = false;
     cover.lay([]);
     expect(cover.through(DOWN)).toBeNull();
+  });
+
+  it('gives snow for a ball from a floor, where there is enough of it', () => {
+    const from = new Vector3(5, 10, 50);
+    expect(cover.scoop(DOWN)?.at.toArray()).toEqual([5, 10, 10]);
+    expect(cover.scoop(DOWN)?.distance).toBeCloseTo(from.z - 10, -1);
+    // The cells here are twice the size of the finest ones.
+    expect(cover.scoop(DOWN)?.scale).toBe(2);
+    cover.lay([{ ...FLOOR, lack: cells(() => 0.85) }]);
+    expect(cover.scoop(DOWN)).toBeNull();
+    cover.lay([{ ...FLOOR, loose: 0.4 }]);
+    expect(cover.scoop(DOWN)).toBeNull();
+  });
+
+  it('knows the top of the snow, of a wall and of the ground', () => {
+    expect(cover.surfaceAt(5, 10)).toBe(10);
+    expect(cover.surfaceAt(0, 10)).toBe(20);
+    expect(cover.surfaceAt(-40, 10)).toBe(0);
+    cover.lay([{ ...FLOOR, lack: cells(() => 0.5) }]);
+    expect(cover.surfaceAt(5, 10)).toBe(8);
   });
 
   it('is out of the way as far as a part has melted it', () => {

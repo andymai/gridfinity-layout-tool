@@ -18,7 +18,7 @@ type Frame = (state: unknown, delta: number) => void;
 const fiber = vi.hoisted(() => ({
   frame: null as Frame | null,
   invalidate: vi.fn(),
-  canvas: { height: 800 },
+  canvas: Object.assign(document.createElement('canvas'), { height: 800 }),
   camera: null as unknown,
   controls: null as unknown,
 }));
@@ -72,7 +72,9 @@ function pass(seconds: number, lateMs = 0): number {
 
 function start(settles = true) {
   const modelRef = modelOf();
-  const view = render(<Snow modelRef={modelRef} isMobile={false} settles={settles} />);
+  const view = render(
+    <Snow modelRef={modelRef} isMobile={false} settles={settles} throws viewCube={false} />
+  );
   fiber.frame?.(null, 0.033);
   return { ...view, modelRef };
 }
@@ -119,7 +121,7 @@ describe('Snow', () => {
     const { rerender, modelRef } = start(false);
     expect(pass(3)).toBeGreaterThan(50);
     expect(showSettled).toHaveBeenLastCalledWith(false);
-    rerender(<Snow modelRef={modelRef} isMobile={false} settles />);
+    rerender(<Snow modelRef={modelRef} isMobile={false} settles throws viewCube={false} />);
     pass(1);
     expect(showSettled).toHaveBeenLastCalledWith(true);
     expect(settled.on).toHaveBeenCalledOnce();

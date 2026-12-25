@@ -17,6 +17,9 @@ export interface HeightGrid extends Grid {
 
 export const EMPTY = -1e6;
 
+/** The finest grid for the snow on floors. */
+export const DRIFT_CELL_MM = 0.5;
+
 const FLAT_AREA = 1e-6;
 /** A triangle edge that two triangles share must not leave a gap between them. */
 const EDGE_SLACK = 1e-5;
@@ -28,6 +31,9 @@ export const cellAt = ({ cell, nx, ny, ox, oy }: Grid, x: number, y: number): nu
   const j = Math.round((y - oy) / cell);
   return i < 0 || j < 0 || i >= nx || j >= ny ? -1 : j * nx + i;
 };
+
+/** The steps from a cell to the four beside it. */
+export const besides = (nx: number): readonly number[] => [1, -1, nx, -nx];
 
 export const xOf = ({ cell, nx, ox }: Grid, k: number): number => ox + (k % nx) * cell;
 export const yOf = ({ cell, nx, oy }: Grid, k: number): number => oy + Math.floor(k / nx) * cell;

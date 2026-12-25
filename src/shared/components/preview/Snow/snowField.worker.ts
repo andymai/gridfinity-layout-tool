@@ -3,7 +3,7 @@ import { buildSnowField } from './snowField';
 
 const buffersOf = ({ heights, ...drawn }: SnowLayer): ArrayBuffer[] => {
   const solid = heights
-    ? [heights.top, heights.depth, heights.late, heights.melted, heights.cells]
+    ? [heights.top, heights.depth, heights.late, heights.melted, heights.lack, heights.cells]
     : [];
   return [...Object.values(drawn), ...solid].map(({ buffer }) => buffer as ArrayBuffer);
 };
