@@ -4,6 +4,7 @@ import { err, storageUnavailable } from '@/core/result';
 import { expectOk } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
 import { isEditedInDesigner, writeOverDesign } from './designWriteApi';
+import { settleDesignSaves } from './hooks/designSaveGate';
 import * as designerStorage from './storage/DesignerStorage';
 import { loadDesign, saveDesign } from './storage/DesignerStorage';
 import { DESIGNS_STORE, getDb } from './storage/designerDb';
@@ -56,6 +57,20 @@ describe('writeOverDesign', () => {
     expect(await writeOverDesign(design, wide, stays)).toBe('unwritten');
     await theirs;
     expect(expectOk(await loadDesign(design.id)).params?.width).toBe(5);
+  });
+
+  it('holds back a design that opens during the write, until the write is stored', async () => {
+    const design = await tray();
+    const { replaceDesignParams } = designerStorage;
+    let opened: ReturnType<typeof loadDesign> | undefined;
+    vi.spyOn(designerStorage, 'replaceDesignParams').mockImplementationOnce(async (...args) => {
+      opened = settleDesignSaves().then(() => loadDesign(design.id));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return replaceDesignParams(...args);
+    });
+    expect(await writeOverDesign(design, wide)).toBe('written');
+    if (opened === undefined) throw new Error('no write');
+    expect(expectOk(await opened).params?.width).toBe(3);
   });
 
   it('writes nothing under an edit in the open editor that is not stored yet', async () => {

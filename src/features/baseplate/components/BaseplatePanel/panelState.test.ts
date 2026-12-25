@@ -195,6 +195,21 @@ describe('slider drags', () => {
     expect(params().magnetDepth).toBe(before);
   });
 
+  it('ends at a link that comes from another person, so Undo keeps it', () => {
+    const placed = createTestBin({ id: binId('edge'), linkedDesignId: designId('tray') });
+    const { layout } = useLayoutStore.getState();
+    useLayoutStore.setState({ layout: { ...layout, bins: [placed] } });
+    previewBaseplateParam('magnetDepth', mm(3));
+    const { layout: during, activeLayoutId, importLayout } = useLayoutStore.getState();
+    const theirs = { ...placed, linkedDesignId: designId('theirs') };
+    importLayout({ ...during, bins: [theirs] }, activeLayoutId ?? undefined, 'remote');
+    previewBaseplateParam('magnetDepth', mm(3.5));
+    finishBaseplateParamsDrag();
+    undo();
+    expect(useLayoutStore.getState().layout.bins[0].linkedDesignId).toBe('theirs');
+    expect(params().magnetDepth).toBe(3);
+  });
+
   it('reports baseplate activation from a drag frame', () => {
     previewBaseplateParam('magnetDepth', mm(3));
 
