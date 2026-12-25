@@ -26,6 +26,7 @@ interface SocketSides {
   readonly maxX: number;
   readonly leftCutMm3: number;
   readonly rightCutMm3: number;
+  readonly mirroredDiffMm3: number;
   readonly sideAreaMm2: number;
 }
 
@@ -61,6 +62,7 @@ function measureSocket(mesh: MeshData, params: BinParams): SocketSides {
 
   let leftCutMm3 = 0;
   let rightCutMm3 = 0;
+  let mirroredDiffMm3 = 0;
   let columns = 0;
   for (let x = PITCH_MM / 2; x < innerW / 2; x += PITCH_MM) {
     for (let y = yNear - 0.5 + PITCH_MM / 2; y < yFar + 0.5; y += PITCH_MM) {
@@ -69,11 +71,21 @@ function measureSocket(mesh: MeshData, params: BinParams): SocketSides {
         const top = columnCrossings(mesh, px, y).at(-1) ?? shelfTopZ;
         return Math.max(0, shelfTopZ - top);
       };
-      leftCutMm3 += cutAt(-x) * PITCH_MM * PITCH_MM;
-      rightCutMm3 += cutAt(x) * PITCH_MM * PITCH_MM;
+      const left = cutAt(-x);
+      const right = cutAt(x);
+      leftCutMm3 += left * PITCH_MM * PITCH_MM;
+      rightCutMm3 += right * PITCH_MM * PITCH_MM;
+      mirroredDiffMm3 += Math.abs(left - right) * PITCH_MM * PITCH_MM;
     }
   }
-  return { minX, maxX, leftCutMm3, rightCutMm3, sideAreaMm2: columns * PITCH_MM * PITCH_MM };
+  return {
+    minX,
+    maxX,
+    leftCutMm3,
+    rightCutMm3,
+    mirroredDiffMm3,
+    sideAreaMm2: columns * PITCH_MM * PITCH_MM,
+  };
 }
 
 describe('label sockets symmetry', () => {
@@ -104,6 +116,7 @@ describe('label sockets symmetry', () => {
           Math.abs(sides.leftCutMm3 - sides.rightCutMm3) / sides.sideAreaMm2,
           label
         ).toBeLessThanOrEqual(TOLERANCE_MM);
+        expect(sides.mirroredDiffMm3 / sides.sideAreaMm2, label).toBeLessThanOrEqual(TOLERANCE_MM);
       }
     }
   });
