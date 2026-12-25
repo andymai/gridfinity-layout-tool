@@ -10,6 +10,7 @@ import { binId, designId, gridUnits } from '@/core/types';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import { useDesignerStore } from '@/features/bin-designer';
 import type { Cutout } from '@/features/bin-designer/types';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES, applyDesignCall, designOwner, prepareDesignCall } from './designerChanges';
@@ -57,6 +58,11 @@ function open(width: number, depth: number, cutouts: Cutout[]): void {
   });
   useDesignerStore.setState({ history: { past: [], future: [] } });
 }
+
+const wrenches = (index: number, sizes: string[]) => ({
+  path: `toolSet.${index}`,
+  value: { family: 'combinationWrench', units: 'metric', sizes },
+});
 
 const pastFloor = (): readonly string[] =>
   cutoutRules(DESIGN_RULES).offFloor(params() as unknown as Record<string, unknown>).ids;
@@ -133,11 +139,7 @@ describe('a design change that packs the pockets', () => {
 
   it('packs a tool set that the same card adds, whose finger channel cuts through its pockets', async () => {
     open(8, 6, []);
-    const wrenches = {
-      path: 'toolSet.1',
-      value: { family: 'combinationWrench', units: 'metric', sizes: ['8', '10'] },
-    };
-    const card = await prepared(call({ pockets: [wrenches] }));
+    const card = await prepared(call({ pockets: [wrenches(1, ['8', '10'])] }));
     expect(card.settled).toBeUndefined();
     expect(await apply(card)).toMatchObject({ outcome: 'applied' });
     expect(params().width * params().depth).toBeLessThan(48);
@@ -215,5 +217,136 @@ describe('a design change that packs the pockets', () => {
     useDesignerStore.getState().setParams({ cutouts: [pocket('a', 5, 5)] });
     expect(await apply(card)).toMatchObject({ outcome: 'refused' });
     expect(params()).toMatchObject({ width: 4, depth: 3 });
+  });
+
+  it('writes the deeper fill that a new tool set needs, as the card shows it', async () => {
+    open(8, 6, []);
+    useDesignerStore.getState().setParams({
+      height: 2,
+      cutoutConfig: { ...params().cutoutConfig, fillReference: 'floor', topOffset: 0 },
+    });
+    const card = await prepared(call({ pockets: [wrenches(1, ['8', '19'])] }));
+    expect(card.settled).toBeUndefined();
+    const rows = (card.data as DesignCallData).changes;
+    const height = rows.find(({ path }) => path === 'height')?.to;
+    expect(height).toBeGreaterThan(2);
+    expect(await apply(card)).toMatchObject({ outcome: 'applied' });
+    expect(params().height).toBe(height);
+    expect(params().cutoutConfig.topOffset).toBe(0);
+  });
+
+  it('takes as many pocket changes and settings beside the pack as without it', async () => {
+    open(4, 3, [pocket('a', 5, 5), pocket('b', 120, 80)]);
+    const moves = Array.from({ length: 40 }, (_, index) => ({ path: 'a.x', value: 5 + index }));
+    const moved = await prepared(call({ pockets: moves }));
+    expect(moved.settled).toBeUndefined();
+    expect(sizeRows(moved)).toEqual([
+      ['width', 4, 1],
+      ['depth', 3, 2],
+    ]);
+
+    const heights = Array.from({ length: 40 }, (_, index) => ({
+      path: 'height',
+      value: index % 2 === 0 ? 7 : 8,
+    }));
+    const sized = await prepared(call({ set: heights }));
+    expect(sized.settled).toBeUndefined();
+    expect(sizeRows(sized)).toEqual([
+      ['width', 4, 1],
+      ['depth', 3, 2],
+    ]);
+  });
+
+  it('makes room for each of several tool sets', async () => {
+    open(1, 1, []);
+    const card = await prepared(
+      call({
+        pockets: [
+          wrenches(1, ['8']),
+          wrenches(2, ['10', '11']),
+          wrenches(3, ['12', '13', '14']),
+          wrenches(4, ['15', '16', '17', '18']),
+          wrenches(5, ['19', '21', '22', '24']),
+        ],
+      })
+    );
+    expect(card.settled).toBeUndefined();
+    expect(await apply(card)).toMatchObject({ outcome: 'applied' });
+    expect(pastFloor()).toEqual([]);
+    // Each set alone goes beside the last one, which makes a row over 24 units long.
+    expect(Math.max(params().width, params().depth)).toBeLessThanOrEqual(12);
+  });
+
+  it('packs two new tool sets into the bin that holds them, and not beside each other', async () => {
+    open(1, 1, []);
+    const card = await prepared(call({ pockets: [wrenches(1, ['8']), wrenches(2, ['10', '11'])] }));
+    expect(card.settled).toBeUndefined();
+    expect(await apply(card)).toMatchObject({ outcome: 'applied' });
+    expect(params()).toMatchObject({ width: 5, depth: 2 });
+    expect(pastFloor()).toEqual([]);
+  });
+
+  it('grows a narrow bin whose pockets would make a column longer than any bin', async () => {
+    open(
+      1,
+      1,
+      Array.from({ length: 60 }, (_, index) => pocket(`p${index}`, 2, 2, 36))
+    );
+    const card = await prepared(call());
+    expect(card.settled).toBeUndefined();
+    expect(await apply(card)).toMatchObject({ outcome: 'applied' });
+    expect(Math.max(params().width, params().depth)).toBeLessThanOrEqual(12);
+    expect(pastFloor()).toEqual([]);
+  });
+
+  it('grows for one long tool, and for a group as long as one', async () => {
+    open(1, 1, [{ ...pocket('level', 2, 2), width: 610, depth: 8 }]);
+    expect(await apply(await prepared(call()))).toMatchObject({ outcome: 'applied' });
+    expect(params()).toMatchObject({ width: 15, depth: 1 });
+
+    const ends = [pocket('left', 2, 2, 8), pocket('right', 602, 2, 8)];
+    open(
+      1,
+      1,
+      ends.map((end) => ({ ...end, groupId: 'g1' }))
+    );
+    expect(await apply(await prepared(call()))).toMatchObject({ outcome: 'applied' });
+    expect(params()).toMatchObject({ width: 15, depth: 1 });
+  });
+
+  it('keeps a size whose wall would come too close to a locked pocket', async () => {
+    // At 2 units wide, the rounded corner of the wall leaves 0.9 mm beside the locked pocket.
+    const { innerW } = cutoutInterior({ ...params(), width: 2, depth: 1 });
+    open(4, 1, [{ ...pocket('a', innerW - 20.5, 0.5), locked: true }, pocket('b', 120, 8)]);
+    const card = await prepared(call());
+    if (card.settled === undefined) await apply(card);
+    expect(params().width).toBeGreaterThan(2);
+    const thin = cutoutRules(DESIGN_RULES)
+      .issues(params() as unknown as Record<string, unknown>)
+      .filter(({ kind }) => kind === 'wall');
+    expect(thin).toEqual([]);
+  });
+
+  it('leaves no locked pocket past the floor', async () => {
+    open(1, 1, [{ ...pocket('a', 50, 5), locked: true }, pocket('b', 5, 5)]);
+    const card = await prepared(call());
+    expect(card.settled).toBeUndefined();
+    expect(await apply(card)).toMatchObject({ outcome: 'applied' });
+    expect(pastFloor()).toEqual([]);
+    expect(params().width).toBe(2);
+
+    open(1, 1, [{ ...pocket('a', -30, 5), locked: true }, pocket('b', 5, 5)]);
+    expect((await prepared(call())).settled).toMatchObject({
+      outcome: 'refused',
+      path: 'pack',
+      reason: expect.stringMatching(/"a".*locked/),
+    });
+
+    // Many pockets past a small floor do not crowd the one that no floor holds out of the reason.
+    const many = Array.from({ length: 60 }, (_, index) => pocket(`p${index}`, 5, 5, 30));
+    open(1, 1, [{ ...pocket('a', -30, 5), locked: true }, ...many]);
+    expect((await prepared(call())).settled).toMatchObject({
+      reason: expect.stringMatching(/^The pack leaves "a" past the floor.*locked/),
+    });
   });
 });
