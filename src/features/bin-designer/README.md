@@ -33,6 +33,10 @@ graph TB
   /designer landers (desktop/tablet only). Dismissed by "Got it", Escape, or the first edit;
   state in `hooks/useDesignerFirstRun.ts`. `hooks/usePlannerBridge.ts` shows the one-time
   post-export toast pointing at the layout editor.
+- `utils/binExportParts.ts` — the export dialog's bin / lid / both choice, shown only when
+  `shouldGenerateLid`. Lid only is never split and names the file `_lid`; bin only drops the
+  lid pieces and keeps the other parts, so a STEP with more than one part comes as a ZIP of
+  separate files.
 - **Cutout editor targets** (#3542) — one editor serves the bin's floor, the lid's plate and
   the raised shapes. `ui.cutoutTarget` (`'bin' | 'lid' | 'raised'`) lives while the editor is
   open; every `cutoutSlice` action resolves its array through `cutoutOwner`, which returns the

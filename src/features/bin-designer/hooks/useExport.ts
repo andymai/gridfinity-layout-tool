@@ -138,6 +138,7 @@ export interface ExportCauseSearch {
   readonly trial: TryBuild;
   readonly format: ExportFileFormat;
   readonly split: boolean;
+  readonly parts: BinExportParts;
 }
 
 /** Args of the most recent export click — replayed when the engine becomes ready. */
@@ -287,11 +288,12 @@ export function useExport(): UseExportReturn {
       durationMs: number,
       retryCount: number,
       restartCount: number,
-      isSplit: boolean
+      isSplit: boolean,
+      parts: BinExportParts
     ) => {
       const error = err instanceof Error ? err : new Error(String(err));
       const errorCode = getErrorCode(error) ?? 'UNKNOWN';
-      if (causeSearchFits(err)) setFailedExport({ params, split: isSplit, format });
+      if (causeSearchFits(err)) setFailedExport({ params, split: isSplit, format, parts });
 
       trackBinExportFailure({
         ...buildExportTelemetry(format, durationMs, retryCount, restartCount, isSplit),
@@ -516,7 +518,8 @@ export function useExport(): UseExportReturn {
           performance.now() - startTime,
           retryCount,
           restartCount,
-          options?.split === true
+          options?.split === true,
+          options?.parts ?? 'all'
         );
         return false;
       } finally {
@@ -662,7 +665,8 @@ export function useExport(): UseExportReturn {
           performance.now() - startTime,
           retryCount,
           restartCount,
-          true
+          true,
+          parts
         );
         return false;
       } finally {
@@ -697,6 +701,7 @@ export function useExport(): UseExportReturn {
             trial: exportTrial(failedExport, { printBedSize, printBedDepth }),
             format: failedExport.format,
             split: failedExport.split,
+            parts: failedExport.parts,
           }
         : null,
     [failedExport, params, printBedSize, printBedDepth]

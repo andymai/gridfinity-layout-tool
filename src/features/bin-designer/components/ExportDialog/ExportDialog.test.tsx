@@ -334,7 +334,7 @@ describe('ExportDialog', () => {
     unmount();
 
     const trial = vi.fn<TryBuild>().mockResolvedValue({ built: true });
-    mockFindCause = { trial, format: 'stl', split: false };
+    mockFindCause = { trial, format: 'stl', split: false, parts: 'all' };
     render(<ExportDialog />);
     expect(screen.getByText('The export of this bin failed.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Find the cause' }));
@@ -347,12 +347,12 @@ describe('ExportDialog', () => {
 
   it('hides the cause search while the dialog would send another export', () => {
     const trial = vi.fn<TryBuild>();
-    mockFindCause = { trial, format: 'step', split: false };
+    mockFindCause = { trial, format: 'step', split: false, parts: 'all' };
     const { unmount } = render(<ExportDialog />);
     expect(screen.queryByText('The export of this bin failed.')).toBeNull();
     unmount();
 
-    mockFindCause = { trial, format: 'stl', split: true };
+    mockFindCause = { trial, format: 'stl', split: true, parts: 'all' };
     render(<ExportDialog />);
     expect(screen.queryByText('The export of this bin failed.')).toBeNull();
   });
@@ -863,6 +863,30 @@ describe('ExportDialog', () => {
         expect.objectContaining({ parts: 'lid', labelList: false })
       );
       expect(mockDownloadSplit).not.toHaveBeenCalled();
+    });
+
+    it('keeps the lid suffix out of the name the user edits', () => {
+      setupStore({ params: withLid });
+      render(<ExportDialog />);
+      fireEvent.click(screen.getByRole('radio', { name: 'Lid only' }));
+
+      expect(screen.getByText('_lid.stl')).toBeInTheDocument();
+      fireEvent.click(screen.getByText('Custom'));
+
+      const config = useDesignerStore.getState().exportFileNameConfig;
+      expect(config.customName).not.toContain('_lid');
+      expect(screen.getByText('_lid.stl')).toBeInTheDocument();
+    });
+
+    it('offers the cause search only for the parts whose export failed', () => {
+      const trial = vi.fn<TryBuild>();
+      mockFindCause = { trial, format: 'stl', split: false, parts: 'lid' };
+      setupStore({ params: withLid });
+      render(<ExportDialog />);
+      expect(screen.queryByText('The export of this bin failed.')).toBeNull();
+
+      fireEvent.click(screen.getByRole('radio', { name: 'Lid only' }));
+      expect(screen.getByText('The export of this bin failed.')).toBeInTheDocument();
     });
 
     it('leaves the lid out of a bin-only export, split or whole', async () => {

@@ -217,7 +217,9 @@ export function ExportDialog() {
   const useSplitExport = offerSplit && splitEnabled;
   // The search builds the export that failed, which another choice here would not send.
   const findCauseTrial =
-    findCause?.format === activeFormat && findCause.split === useSplitExport
+    findCause?.format === activeFormat &&
+    findCause.split === useSplitExport &&
+    findCause.parts === parts
       ? findCause.trial
       : null;
   // A slanted bin can't be split, so this one is a reminder with no choice to offer.
@@ -281,12 +283,12 @@ export function ExportDialog() {
     return states;
   }, [isMultiColor, hasImprints, t]);
 
-  const fileName = useMemo(() => {
-    const name = generateFileName(params, activeFormat, exportFileNameConfig, designName);
-    return parts === 'lid' ? name.replace(/(\.[^.]+)$/, '_lid$1') : name;
-  }, [params, activeFormat, exportFileNameConfig, designName, parts]);
+  const fileName = useMemo(
+    () => generateFileName(params, activeFormat, exportFileNameConfig, designName),
+    [params, activeFormat, exportFileNameConfig, designName]
+  );
 
-  const displayExtension =
+  const extension =
     listExport ||
     useSplitExport ||
     (parts === 'lid'
@@ -294,6 +296,7 @@ export function ExportDialog() {
       : activeFormat === 'stl' && hasDividers)
       ? '.zip'
       : FORMAT_EXTENSIONS[activeFormat];
+  const displayExtension = parts === 'lid' ? `_lid${extension}` : extension;
 
   // Build estimates array for the shared dialog
   const fileSizeLabel = getFileSizeLabel(activeFormat, triangleCount);

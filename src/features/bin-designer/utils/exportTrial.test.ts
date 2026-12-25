@@ -38,7 +38,10 @@ const wideWithLid: BinParams = {
 };
 
 function trial(params: BinParams, split: boolean, format: 'stl' | 'step' | '3mf' = 'stl') {
-  return exportTrial({ params, split, format }, BED)(params, new AbortController().signal);
+  return exportTrial({ params, split, format, parts: 'all' }, BED)(
+    params,
+    new AbortController().signal
+  );
 }
 
 describe('causeSearchFits', () => {
@@ -93,6 +96,35 @@ describe('exportTrial', () => {
       'step',
       expect.anything()
     );
+  });
+
+  it('builds only the lid after a lid-only export failed', async () => {
+    const withLid: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+      base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
+    };
+    const lidTrial = exportTrial(
+      { params: withLid, split: false, format: 'stl', parts: 'lid' },
+      BED
+    );
+
+    await expect(lidTrial(withLid, new AbortController().signal)).resolves.toEqual({
+      built: true,
+    });
+    expect(mocks.exportCombined).toHaveBeenCalledWith(
+      expect.anything(),
+      'stl',
+      expect.objectContaining({ only: 'lid' })
+    );
+
+    mocks.exportCombined.mockClear();
+    const noLid: BinParams = { ...withLid, lid: { ...withLid.lid, enabled: false } };
+    await expect(lidTrial(noLid, new AbortController().signal)).resolves.toEqual({
+      built: false,
+      failure: null,
+    });
+    expect(mocks.exportCombined).not.toHaveBeenCalled();
   });
 
   it('counts a refusal as not built, with no retry', async () => {
@@ -168,7 +200,7 @@ describe('exportTrial', () => {
     mocks.exportCombined.mockRejectedValue(error);
 
     await expect(
-      exportTrial({ params: tall, split: true, format: 'stl' }, BED)(
+      exportTrial({ params: tall, split: true, format: 'stl', parts: 'all' }, BED)(
         leaning,
         new AbortController().signal
       )
@@ -185,7 +217,7 @@ describe('exportTrial', () => {
     });
 
     await expect(
-      exportTrial({ params: wideWithLid, split: true, format: 'stl' }, BED)(
+      exportTrial({ params: wideWithLid, split: true, format: 'stl', parts: 'all' }, BED)(
         wideWithLid,
         stop.signal
       )
@@ -219,7 +251,7 @@ describe('exportTrial', () => {
     const stopped = new AbortController();
     stopped.abort();
     await expect(
-      exportTrial({ params: DEFAULT_BIN_PARAMS, split: false, format: 'stl' }, BED)(
+      exportTrial({ params: DEFAULT_BIN_PARAMS, split: false, format: 'stl', parts: 'all' }, BED)(
         DEFAULT_BIN_PARAMS,
         stopped.signal
       )
