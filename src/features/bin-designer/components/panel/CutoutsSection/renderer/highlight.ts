@@ -1,11 +1,6 @@
 import * as THREE from 'three';
 import { usePreviewColor } from '@/features/bin-designer/hooks/usePreviewColor';
-import {
-  hasHueBetween,
-  isHighlightLost,
-  SCENE_HIGHLIGHT_ON_BLUE,
-  sceneHighlight,
-} from '@/shared/utils/sceneHighlight';
+import { hasHueBetween, SCENE_HIGHLIGHT, sceneHighlight } from '@/shared/utils/sceneHighlight';
 import { ACCENT_COLOR_HEX, HANDLE_COLOR, SPLIT_COLOR, SPLIT_COLOR_ON_PINK } from './constants';
 
 interface HighlightColors {
@@ -17,18 +12,18 @@ interface HighlightColors {
 export const HIGHLIGHT: HighlightColors = {
   accent: new THREE.Color(ACCENT_COLOR_HEX),
   handle: new THREE.Color(HANDLE_COLOR),
-  handleBorder: new THREE.Color('#1d4ed8'),
+  handleBorder: new THREE.Color('#b45309'),
 };
 
-const HIGHLIGHT_ON_BLUE: HighlightColors = {
-  accent: new THREE.Color(SCENE_HIGHLIGHT_ON_BLUE),
-  handle: new THREE.Color('#fbbf24'),
-  handleBorder: new THREE.Color('#b45309'),
+const HIGHLIGHT_ON_AMBER: HighlightColors = {
+  accent: new THREE.Color(SCENE_HIGHLIGHT),
+  handle: new THREE.Color('#60a5fa'),
+  handleBorder: new THREE.Color('#1d4ed8'),
 };
 
 /** The same instances every time, so a memo can depend on them. */
 export function highlightFor(binColor: string): HighlightColors {
-  return isHighlightLost(binColor) ? HIGHLIGHT_ON_BLUE : HIGHLIGHT;
+  return hasHueBetween(binColor, 15, 65) ? HIGHLIGHT_ON_AMBER : HIGHLIGHT;
 }
 
 export function useHighlight(): HighlightColors {
