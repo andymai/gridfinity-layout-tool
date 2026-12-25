@@ -68,6 +68,8 @@ export function lazyAdapter(load: () => Promise<AskAiAdapter>, place: string): A
         };
       },
       get: () => loaded?.situation?.get() ?? 'default',
+      subject: () => loaded?.situation?.subject?.(),
+      fits: (id) => loaded?.situation?.fits?.(id) ?? true,
     },
     check: async () => {
       await ready();

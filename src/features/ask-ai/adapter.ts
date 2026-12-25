@@ -8,6 +8,7 @@ import type {
   OnScreen,
   PlateSplit,
 } from '@/agent/contract';
+import type { StarterId } from '@/agent/contract/askFacts';
 import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
 import type { AppliedBuild } from '@/agent/contract/designScreen';
 import type { LayoutShot } from '@/agent/contract/layoutPicture';
@@ -34,7 +35,7 @@ export class CheckUnavailable extends Error {
 
 /**
  * How the tool stands, as far as the starters of a new chat go. `other` is a
- * tool with nothing that Ask AI can check, so no starter runs /check there.
+ * tool with nothing that Ask AI can check or change.
  */
 export type AskAiSituation =
   | 'default'
@@ -50,6 +51,10 @@ export type LayoutChangeCheck = (proposed: Layout, live: Layout) => ChangeChecks
 export interface SituationSource {
   readonly subscribe: (listener: () => void) => () => void;
   readonly get: () => AskAiSituation;
+  /** The work that the checks run on: another object after each edit. */
+  readonly subject?: () => unknown;
+  /** False for a starter whose change this work has already, or cannot take. */
+  readonly fits?: (id: StarterId) => boolean;
 }
 
 /**
