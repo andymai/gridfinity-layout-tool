@@ -1,5 +1,13 @@
 import { act, render } from '@testing-library/react';
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three';
+import {
+  BoxGeometry,
+  EventDispatcher,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  Vector3,
+} from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Snow } from './Snow';
 import type { SnowField } from './snowField';
@@ -10,9 +18,15 @@ const fiber = vi.hoisted(() => ({
   frame: null as Frame | null,
   invalidate: vi.fn(),
   canvas: { height: 800 },
+  camera: null as unknown,
+  controls: null as unknown,
 }));
 vi.mock('@react-three/fiber', () => ({
-  useThree: () => ({ invalidate: fiber.invalidate, gl: { domElement: fiber.canvas } }),
+  useThree: (pick?: (state: unknown) => unknown) => {
+    const { invalidate, canvas, camera, controls } = fiber;
+    const state = { invalidate, gl: { domElement: canvas }, camera, controls };
+    return pick ? pick(state) : state;
+  },
   useFrame: (frame: Frame) => {
     fiber.frame = frame;
   },
@@ -119,6 +133,50 @@ describe('Snow', () => {
     start();
     pass(8, 80);
     expect(pass(5, 80)).toBe(0);
+  });
+
+  describe('a turn of the view', () => {
+    const controls = Object.assign(new EventDispatcher<{ start: object; end: object }>(), {
+      target: new Vector3(),
+    });
+    const camera = new PerspectiveCamera();
+    beforeEach(() => {
+      camera.position.set(100, 0, 50);
+      Object.assign(fiber, { camera, controls });
+    });
+    afterEach(() => {
+      Object.assign(fiber, { camera: null, controls: null });
+    });
+    const turn = (radPerFrame: number, frames = 8, seconds = 0.033): void => {
+      const up = new Vector3(0, 0, 1);
+      for (let i = 0; i < frames; i++) {
+        camera.position.applyAxisAngle(up, radPerFrame);
+        fiber.frame?.(null, seconds);
+      }
+    };
+
+    it('is not taken for a shake because the frames are slow', () => {
+      const shake = vi.spyOn(SnowScene.prototype, 'shake');
+      start();
+      controls.dispatchEvent({ type: 'start' });
+      turn(0.5, 8, 0.25);
+      expect(shake).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a fast drag', true, 0.25, 1],
+      ['a slow drag', true, 0.05, 0],
+      ['a fast turn that nobody holds, such as a preset,', false, 0.25, 0],
+    ])('%s shakes the snow: held %s, %s rad a frame', (_, held, radPerFrame, times) => {
+      const shake = vi.spyOn(SnowScene.prototype, 'shake');
+      start();
+      if (held) controls.dispatchEvent({ type: 'start' });
+      turn(radPerFrame);
+      expect(shake).toHaveBeenCalledTimes(times);
+      controls.dispatchEvent({ type: 'end' });
+      turn(0.25);
+      expect(shake).toHaveBeenCalledTimes(times);
+    });
   });
 
   it('stops falling when the page is too busy to run its timers', () => {

@@ -1,4 +1,4 @@
-import type { Mesh, Object3D } from 'three';
+import type { BufferGeometry, Mesh, Object3D, ShaderMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { isViewAid } from '../cutView/viewAids';
 import type { SnowField, SnowLayer } from './snowField';
@@ -47,6 +47,73 @@ describe('SnowScene', () => {
     expect(sheets(scene)[0].visible).toBe(false);
     scene.showSettled(true);
     expect(sheets(scene)[0].visible).toBe(true);
+  });
+
+  describe('shake', () => {
+    const DEEP: SnowField = { ...FIELD, layers: [{ ...LAYER, depth: Float32Array.of(2, 2, 2) }] };
+    const inTheAir = (scene: SnowScene): boolean =>
+      scene.group.children.some((child) => 'isPoints' in child && child.visible);
+    const settledFor = (seconds: number, field = DEEP): SnowScene => {
+      const scene = new SnowScene(4);
+      scene.settleOn(field, 21);
+      run(scene, seconds, false);
+      return scene;
+    };
+
+    it('throws snow up, and it comes to rest again', () => {
+      const scene = settledFor(200);
+      expect(scene.advance(0.1, false)).toBe(false);
+      scene.shake();
+      expect(inTheAir(scene)).toBe(true);
+      run(scene, 200, false);
+      expect(inTheAir(scene)).toBe(false);
+      expect(scene.advance(0.1, false)).toBe(false);
+    });
+
+    it('does nothing before snow lies there, on a thin dusting, or on a bare model', () => {
+      const early = settledFor(1);
+      early.shake();
+      expect(inTheAir(early)).toBe(false);
+      const thin = settledFor(200, FIELD);
+      thin.shake();
+      expect(inTheAir(thin)).toBe(false);
+      const bare = settledFor(200);
+      bare.showSettled(false);
+      bare.shake();
+      expect(inTheAir(bare)).toBe(false);
+    });
+
+    it('keeps all of the snow through several shakes', () => {
+      const scene = settledFor(200);
+      for (let i = 0; i < 4; i++) {
+        scene.shake();
+        run(scene, 3, false);
+      }
+      // Full again, it has nothing more to settle once the last shake is over.
+      expect(run(scene, 200, false)).toBeLessThan(6);
+    });
+
+    it('takes up from what lies there when another one follows', () => {
+      const scene = settledFor(200);
+      const [sheet] = sheets(scene) as readonly Mesh<BufferGeometry, ShaderMaterial>[];
+      const lying = (): number => sheet.material.uniforms.uLying.value as number;
+      scene.shake();
+      run(scene, 3, false);
+      const before = lying();
+      expect(before).toBeLessThan(0.6);
+      scene.shake();
+      scene.advance(0.033, false);
+      expect(lying()).toBeLessThanOrEqual(before);
+      run(scene, 200, false);
+      expect(lying()).toBe(1);
+    });
+
+    it('ends when the model changes', () => {
+      const scene = settledFor(200);
+      scene.shake();
+      scene.clear();
+      expect(inTheAir(scene)).toBe(false);
+    });
   });
 
   it('comes to rest once nothing falls and all has settled', () => {

@@ -106,7 +106,7 @@ The bin designer and the baseplate generator use the same background. You can al
 
 ### Turn the snow off
 
-From December 1 to January 15, it snows in the 3D preview of the bin designer. Leave a design alone, and snow collects on the floor of the bin, on the rim and on the ground round it. Change a setting and the snow on the bin clears.
+From December 1 to January 15, it snows in the 3D preview of the bin designer. Leave a design alone, and snow collects on the floor of the bin, on the rim and on the ground round it. Change a setting and the snow on the bin clears. Drag the view round fast, and the settled snow flies up and comes down again, as in a snow globe.
 
 - To turn the snow off or on, click <Ui k="previewSnow.title" />, the snowflake in the toolbar. The Layout Tool remembers your choice in this browser.
 - The snow starts turned off if your device asks for less motion.

@@ -56,12 +56,14 @@ export const SETTLED_VERTEX = /* glsl */ `
 attribute float aDepth, aLate, aNear;
 attribute vec4 aSlope;
 attribute vec2 aLight;
-uniform float uFill;
+uniform float uFill, uLying;
 varying vec3 vPlace, vUp;
 varying float vDepth, vFull, vNear;
 varying vec2 vLight;
 void main() {
   float f = smoothstep(aLate * .4, aLate * .4 + .6, uFill);
+  // A shake throws up the snow on the floors, and only thins out the rest.
+  f *= aNear < 50. ? uLying : mix(1., uLying, .4);
   vDepth = aDepth * f;
   vPlace = vec3(position.xy, position.z + vDepth + .02);
   vUp = vec3(-(aSlope.xy + aSlope.zw * f), 1.);
@@ -152,6 +154,36 @@ void main() {
   vAlpha *= smoothstep(0., 8., z) * (1. - smoothstep(high * .8, high, z));
   // A flake over the model stops at its floor.
   if (all(lessThan(abs(xy), uHalf)) && z < uFloor) vAlpha = 0.;
+}`;
+
+/** Snow that was shaken up: it rises, turns round with the bin, and comes down where it was. */
+export const SHAKEN_VERTEX = /* glsl */ `
+attribute vec4 aSeed;
+uniform float uAge, uPixels, uRim;
+uniform vec2 uCenter;
+varying float vAlpha;
+varying vec2 vTurn;
+void main() {
+  float rise = 1. - exp(-3.6 * uAge);
+  float z = (8. + 44. * aSeed.x * aSeed.x) * rise;
+  z -= (6. + 10. * aSeed.y) * uAge * smoothstep(.2, 1.4, uAge);
+  // A tall bin lifts all of that to its rim, and lets it down again in time.
+  z += max(0., uRim - position.z - 19.) * (rise - smoothstep(1.8, 5., uAge));
+  float w = (.8 + 1.6 * aSeed.z) * (1. - exp(-.9 * uAge));
+  vec2 from = position.xy - uCenter;
+  // Below the rim the walls are in the way, so it only moves sideways above them.
+  float clear = position.z + z - uRim;
+  vec2 xy = mix(from, mat2(cos(w), sin(w), -sin(w), cos(w)) * from, smoothstep(0., 11., clear));
+  vec2 sway = vec2(sin(uAge * 2. + aSeed.w * 20.), cos(uAge * 1.6 + aSeed.x * 20.));
+  xy += uCenter + sway * min(5., max(clear, 0.) * .25);
+  vec4 clip = projectionMatrix * modelViewMatrix * vec4(xy, position.z + z, 1.);
+  gl_Position = clip;
+  float least = uPixels / 450.;
+  float size = (.45 + .6 * aSeed.w * aSeed.w) * 1.5 * projectionMatrix[1][1] * uPixels / clip.w;
+  gl_PointSize = clamp(size, 1.5 * least, 8. * least);
+  vTurn = vec2(aSeed.w * 40. + uAge * (aSeed.x - .5) * 6.,
+    .5 + .5 * abs(sin(uAge * (1.4 + aSeed.y * 3.2) + aSeed.z * 20.)));
+  vAlpha = smoothstep(-.5, 2., z) * (1. - smoothstep(4.5, 6., uAge));
 }`;
 
 export const FLAKE_FRAGMENT = /* glsl */ `

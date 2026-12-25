@@ -20,7 +20,7 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     featured: true,
     title: { en: 'It snows on your bins until January 15' },
     body: {
-      en: 'Leave a design alone in the bin designer, and snow piles up on its floor, on its rim and round its feet. Change a setting and the bin is clean again. The snow is only in the preview, so your files and prints stay dry. The snowflake button above the preview turns it off and on.',
+      en: 'Leave a design alone in the bin designer, and snow piles up on its floor, on its rim and round its feet. Drag the view round fast to shake it like a snow globe, or change a setting and the bin is clean again. The snow is only in the preview, so your files and prints stay dry. The snowflake button above the preview turns it off and on.',
     },
     action: { kind: 'openTool', tool: 'designer' },
   },
