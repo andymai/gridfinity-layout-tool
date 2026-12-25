@@ -700,7 +700,7 @@ export function communityContentHash(content: CommunityContentHashInput): string
     // Serialized under the legacy 'params' key on purpose: every stored
     // content hash — publish idempotency and moderation tombstones — was
     // minted with it, and a tombstone must keep matching its content forever.
-    params: content.content,
+    params: withTightLidMagnets(content.content),
     name: content.name,
     description: content.description,
     category: content.category,
@@ -730,7 +730,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /**
  * Loading a stored design turns a 6 mm lid or nesting magnet hole into 6.5 mm
  * with 0.5 mm of clearance (`migrateRetentionMagnet`). Both hash as the first,
- * so a loaded copy still matches the design and the hashes published before.
+ * so a loaded copy still matches the design and the hashes stored before it,
+ * moderation tombstones included.
  */
 function withTightLidMagnets(params: Record<string, unknown>): Record<string, unknown> {
   const tight = (owner: Record<string, unknown>): Record<string, unknown> => {

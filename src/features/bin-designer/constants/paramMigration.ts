@@ -63,6 +63,7 @@ import {
   DEFAULT_FLOOR_PATTERN_CONFIG,
   VALID_HANDLE_SHAPES,
 } from './defaults';
+import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 import { clampNumber, withCutoutSpacing } from './paramMigrationHelpers';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
 import {
@@ -220,6 +221,14 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
 
   // Migrate legacy base.solid=true → style='solid'
   const mergedBase = { ...DEFAULT_BIN_PARAMS.base, ...(params.base ?? {}) };
+  if (mergedBase.magnetClearance !== undefined) {
+    mergedBase.magnetClearance = clampNumber(
+      mergedBase.magnetClearance,
+      0,
+      MAGNET_CLEARANCE_MAX_MM,
+      0
+    );
+  }
   // Backfilled ONLY for a design that actually uses the lid base. `params` is
   // hashed wholesale by `communityParamsFingerprint`, so backfilling this
   // unconditionally would shift every existing design's fingerprint and break

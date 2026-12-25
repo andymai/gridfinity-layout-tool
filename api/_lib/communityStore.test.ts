@@ -671,6 +671,13 @@ describe('communityContentHash', () => {
     expect(communityContentHash({ ...content, content: { width: 3 } })).not.toBe(base);
   });
 
+  it('keeps matching a moderated design after loading it widens its lid magnets', () => {
+    const lidded = (retentionMagnet: object): string =>
+      communityContentHash({ ...content, content: { lid: { enabled: true, retentionMagnet } } });
+    expect(lidded({ diameter: 6.5, clearance: 0.5 })).toBe(lidded({ diameter: 6 }));
+    expect(lidded({ diameter: 6.5 })).not.toBe(lidded({ diameter: 6 }));
+  });
+
   it('changes with authorName so a name-correction retry does not alias (A8)', () => {
     expect(communityContentHash({ ...content, authorName: 'Different' })).not.toBe(
       communityContentHash(content)
