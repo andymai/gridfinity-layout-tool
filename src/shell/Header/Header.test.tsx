@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Header } from '@/shell/Header';
 import { useLayoutStore } from '@/core/store';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -38,10 +38,12 @@ vi.mock('@/features/layout-library/components/LayoutQuickSwitch', () => ({
   ),
 }));
 
+const printModal = vi.hoisted(() => ({ fails: false }));
 // Mock the PrintModal to avoid deep component tree
 vi.mock('@/features/print-export/components/PrintModal', () => ({
-  PrintModal: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
-    isOpen ? (
+  PrintModal: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
+    if (printModal.fails) throw new Error('Failed to fetch dynamically imported module');
+    return isOpen ? (
       <div
         data-testid="print-modal"
         role="button"
@@ -53,7 +55,8 @@ vi.mock('@/features/print-export/components/PrintModal', () => ({
       >
         Print Modal
       </div>
-    ) : null,
+    ) : null;
+  },
 }));
 
 // Mock the LayoutExportDialog — the real one pulls the 3D kernel
@@ -166,6 +169,24 @@ describe('Header', () => {
 
       expect(screen.getByLabelText('Open layout manager')).toBeInTheDocument();
     });
+  });
+
+  it('stays up when the print dialog cannot load, and offers a reload once it is opened', async () => {
+    printModal.fails = true;
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => {
+      printModal.fails = false;
+      logged.mockRestore();
+    });
+    render(<Header {...defaultProps} />);
+    await waitFor(() => expect(logged).toHaveBeenCalled());
+    expect(screen.getByLabelText('Open layout manager')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    act(() => useViewStore.getState().setPrintModalOpen(true));
+    expect(await screen.findByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(useViewStore.getState().printModalOpen).toBe(false);
   });
 
   describe('layout name editing', () => {
