@@ -27,7 +27,7 @@ import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { resetAllStores } from '@/test/testUtils';
 import { DEFAULT_WALL_LABEL_SLOTS } from '@/shared/utils/wallLabelSlotPlan';
 import type { LabelPlateMeshData } from '@/shared/types/generation';
-import { BIN_BODY } from '../BinMesh/binBody';
+import { BIN_BODY, binPiece } from '../BinMesh/binBody';
 import { seatedPose } from '../LabelPlateMeshes/platePoses';
 import { seatedPlate } from '../LabelPlateMeshes/seatedPlate';
 import { PartPicker } from './PartPicker';
@@ -114,10 +114,11 @@ function click(at: readonly [number, number], init?: PointerEventInit): void {
 const escape = (): boolean =>
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
 const ui = () => useDesignerStore.getState().ui;
-const show = (viewCube = false, cut: CutPlaneEquation | null = null) =>
+const show = (viewCube = false, cut: CutPlaneEquation | null = null, inPieces = false) =>
   render(
     <PartPicker
       modelRef={modelRef}
+      inPieces={inPieces}
       highlight="#3b82f6"
       cut={cut}
       plateSlideMm={0}
@@ -175,7 +176,7 @@ describe('a label plate', () => {
   it('is lit up with it, unless it is not on screen', () => {
     build({ ...DEFAULT_BIN_PARAMS, height: 6, wallLabelSlots: SLOTS });
     addPlate({ standing: true, slideZ: 1 });
-    const lit = () => renderHook(() => usePickableBin()).result.current?.plates.length;
+    const lit = () => renderHook(() => usePickableBin(false)).result.current?.plates.length;
     expect(lit()).toBe(1);
     act(() => useDesignerStore.getState().setShowLabelPlates(false));
     expect(lit()).toBe(0);
@@ -506,7 +507,7 @@ it('waits for the build that is running when a tool gives the pointer back', () 
     useDesignerStore.getState().setParam('height', 9);
     useDesignerStore.getState().setGenerationStatus('generating');
   });
-  const { result } = renderHook(() => usePickableBin());
+  const { result } = renderHook(() => usePickableBin(false));
   expect(result.current).toBeNull();
   act(() => build(useDesignerStore.getState().params));
   expect(result.current).not.toBeNull();
@@ -520,7 +521,7 @@ it('has no label slots where the nozzle leaves no room for them', () => {
   };
   const slots = () => {
     act(() => build(params));
-    const { result, unmount } = renderHook(() => usePickableBin());
+    const { result, unmount } = renderHook(() => usePickableBin(false));
     const found = result.current?.parts.some(({ kind }) => kind === 'labelSlot');
     unmount();
     return found;
@@ -532,10 +533,99 @@ it('has no label slots where the nozzle leaves no room for them', () => {
 });
 
 it('keeps the parts of the design that the mesh on screen was built from', () => {
-  const { result } = renderHook(() => usePickableBin());
+  const { result } = renderHook(() => usePickableBin(false));
   const before = result.current;
   act(() => useDesignerStore.getState().setParam('height', 9));
   expect(result.current).toBe(before);
   act(() => build(useDesignerStore.getState().params));
   expect(result.current).not.toBe(before);
+});
+
+describe('a bin in pieces', () => {
+  const WIDE: BinParams = { ...DEFAULT_BIN_PARAMS, width: 4, depth: 2 };
+  const HALVES = ['A', 'B'] as const;
+
+  /** Two halves, side by side as blocks, each in a frame of its own. */
+  function cutInTwo(params: BinParams, mode: 'assembled' | 'exploded', tag?: number): void {
+    build(params);
+    model.clear();
+    const { outerW, outerD, totalH } = binDimensions(params);
+    const half = new BoxGeometry(outerW / 2, outerD, totalH).translate(0, 0, totalH / 2);
+    const vertices = half.toNonIndexed().getAttribute('position').array as Float32Array;
+    const indices = Uint32Array.from({ length: vertices.length / 3 }, (_, i) => i);
+    const splitPieceMeshes = HALVES.map((label, col) => ({
+      ...{ label, col, row: 0, widthUnits: params.width / 2, depthUnits: params.depth },
+      ...{ offsetX: (col * params.width) / 2, offsetY: 0 },
+      mesh: {
+        ...{ vertices, indices, normals: null, edgeVertices: null },
+        ...(tag === undefined ? {} : { faceGroups: [{ start: 0, count: indices.length, tag }] }),
+      },
+    }));
+    const apart = mode === 'exploded' ? 5 : 0;
+    HALVES.forEach((label, col) => {
+      const side = col * 2 - 1;
+      const drawn = new Mesh(half.clone().translate((side * outerW) / 4, 0, 0));
+      drawn.userData = binPiece(label);
+      drawn.position.x = side * apart;
+      drawn.updateMatrixWorld();
+      model.add(drawn);
+    });
+    act(() =>
+      useDesignerStore.setState((s) => ({
+        ui: { ...s.ui, splitPieceMeshes, splitViewMode: mode },
+      }))
+    );
+  }
+  const tinted = (): number[] => {
+    const { result } = renderHook(() => usePickableBin(true));
+    return result.current?.bodies.map(({ shift }) => shift[0]) ?? [];
+  };
+
+  it.each(['assembled', 'exploded'] as const)(
+    'has the parts of the whole bin on every piece, %s',
+    (mode) => {
+      cutInTwo(WIDE, mode);
+      show(false, null, true);
+      for (const x of [340, 460]) {
+        click([x, MIDDLE[1]]);
+        expect(ui().selectedPartKey, `${x} px`).toBe('wall:front');
+        click([x, MIDDLE[1]]);
+        expect(ui().selectedPartKey).toBeNull();
+      }
+      expect(tinted()).toEqual(mode === 'exploded' ? [-5, 5] : [0, 0]);
+    }
+  );
+
+  it('has nothing between two that are apart', () => {
+    cutInTwo(WIDE, 'exploded');
+    show(false, null, true);
+    pointer('pointermove', MIDDLE);
+    expect(ui().hoveredPartKey).toBeNull();
+  });
+
+  it('reads the tags of the piece under the pointer', () => {
+    const handles = { ...WIDE.handles, enabled: true };
+    cutInTwo({ ...WIDE, handles }, 'assembled', FeatureTag.HANDLE);
+    show(false, null, true);
+    pointer('pointermove', [460, MIDDLE[1]]);
+    expect(ui().hoveredPartKey).toBe('handle');
+  });
+
+  it('keeps the design that the whole bin was built from, once it fits in one piece again', () => {
+    cutInTwo(WIDE, 'assembled');
+    const { result, rerender } = renderHook(({ cut }) => usePickableBin(cut), {
+      initialProps: { cut: true },
+    });
+    act(() => useDesignerStore.getState().setParam('width', 2));
+    rerender({ cut: false });
+    expect(result.current?.params.width).toBe(4);
+    act(() => build(useDesignerStore.getState().params));
+    expect(result.current?.params.width).toBe(2);
+  });
+
+  it('offers no compartment sizes, which are drawn on the whole bin', () => {
+    const base = { ...WIDE.base, stackingLip: false };
+    cutInTwo({ ...WIDE, base, slant: { angleDeg: 15, side: 'back' } }, 'assembled');
+    expect(show(false, null, true).queryByTestId('sizes')).toBeNull();
+  });
 });

@@ -23,7 +23,8 @@ const mesh = {
 function wall() {
   const parts = binParts(DEFAULT_BIN_PARAMS);
   const own = parts.filter(({ key }) => key === 'wall:front');
-  const bin = { mesh, parts, params: DEFAULT_BIN_PARAMS, plates: [] };
+  const bodies = [{ piece: null, mesh, shift: [0, 0] as const }];
+  const bin = { bodies, parts, params: DEFAULT_BIN_PARAMS, plates: [] };
   return { bin, parts: own, color: '#3b82f6', cut: null };
 }
 
@@ -57,4 +58,24 @@ it('is outlined once it is selected', () => {
   expect(container.querySelector('linesegments')).toBeNull();
   rerender(<PartHighlight {...wall()} selected />);
   expect(container.querySelector('linesegments')).not.toBeNull();
+});
+
+it('spans the pieces that it runs through, each where it is drawn', () => {
+  const camera = new OrthographicCamera(-100, 100, 50, -50, 1, 500);
+  camera.up.set(0, 0, 1);
+  camera.position.set(0, -200, 13);
+  camera.lookAt(0, 0, 13);
+  camera.updateMatrixWorld(true);
+  const { bin, ...shared } = wall();
+  const bodies = [-5, 5].map((x, i) => ({ piece: String(i), mesh, shift: [x, 0] as const }));
+  const onPlace = vi.fn();
+  // Keeps what lies to the left of 12, which is 7 in the frame of the second piece.
+  const cut = [-1, 0, 0, 12] as const;
+  render(
+    <PartHighlight {...shared} bin={{ ...bin, bodies }} cut={cut} selected onPlace={onPlace} />
+  );
+  drawn.frame({ camera, size: { width: 800, height: 400 } });
+  const [place] = onPlace.mock.calls[0];
+  expect(place.left).toBeCloseTo(400 - 15 * 4);
+  expect(place.right).toBeCloseTo(400 + 12 * 4);
 });

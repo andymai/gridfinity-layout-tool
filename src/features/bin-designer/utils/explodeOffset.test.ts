@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { EXPLODE_GAP_MM, explodeOffsetMm } from '@/features/bin-designer/utils/explodeOffset';
+import {
+  EXPLODE_GAP_MM,
+  explodeOffsetMm,
+  pieceShifts,
+} from '@/features/bin-designer/utils/explodeOffset';
 
 describe('explodeOffsetMm', () => {
   it('spreads two pieces to -5 mm and +5 mm', () => {
@@ -14,5 +18,20 @@ describe('explodeOffsetMm', () => {
 
   it('centres an odd count on the middle piece', () => {
     expect([0, 1, 2].map((i) => explodeOffsetMm(i, 3))).toEqual([-10, 0, 10]);
+  });
+});
+
+describe('pieceShifts', () => {
+  const GRID = [0, 1].flatMap((row) => [0, 1, 2].map((col) => ({ col, row })));
+
+  it('leaves the pieces in place while they are together', () => {
+    expect(pieceShifts(GRID, false)).toEqual(GRID.map(() => [0, 0]));
+  });
+
+  it('moves them apart about the middle of the bin', () => {
+    const shifts = pieceShifts(GRID, true);
+    expect(shifts[0]).toEqual([-EXPLODE_GAP_MM, -EXPLODE_GAP_MM / 2]);
+    expect(shifts[4]).toEqual([0, EXPLODE_GAP_MM / 2]);
+    expect(pieceShifts([], true)).toEqual([]);
   });
 });

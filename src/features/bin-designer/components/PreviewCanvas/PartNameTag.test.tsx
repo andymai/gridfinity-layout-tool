@@ -26,7 +26,7 @@ const hover = (key: string | null): void =>
 
 function show() {
   const handle = createRef<NameTagHandle>();
-  const { container } = render(<PartNameTag handle={handle} />);
+  const { container } = render(<PartNameTag handle={handle} inPieces={false} />);
   const tag = container.firstElementChild as HTMLElement;
   return { handle, tag };
 }

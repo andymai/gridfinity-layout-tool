@@ -41,7 +41,7 @@ const onLeave = vi.fn();
 const show = (over: Partial<Parameters<typeof BinFeatureList>[0]> = {}) => {
   onEndTool.mockClear();
   onLeave.mockClear();
-  return render(<BinFeatureList lightsParts onEndTool={onEndTool} onLeave={onLeave} {...over} />);
+  return render(<BinFeatureList onEndTool={onEndTool} onLeave={onLeave} {...over} />);
 };
 const section = (name: string) => within(screen.getByRole('region', { name }));
 const row = (name: string | RegExp) => section('On').getByRole('button', { name });
@@ -80,14 +80,10 @@ it('begins with the feature of the selected part open', () => {
 });
 
 it('leads to the settings of a feature that has no part to light', () => {
-  const { unmount } = show();
+  show();
   fireEvent.click(row(/^Interior fillet/));
   expect(jump).toHaveBeenLastCalledWith('bd-interior-fillet', undefined, { focus: true });
   expect(onLeave).toHaveBeenCalledOnce();
-  unmount();
-  show({ lightsParts: false });
-  fireEvent.click(row('Finger scoop'));
-  expect(jump).toHaveBeenLastCalledWith('bd-scoop', undefined, { focus: true });
   expect(selected()).toBeNull();
 });
 
