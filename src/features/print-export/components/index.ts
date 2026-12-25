@@ -1,7 +1,4 @@
-// Barrel export for print-export components
-export { PrintLayout } from './PrintLayout';
-export { PrintBin } from './PrintBin';
+// PrintModal and what only it shows stay out: the panels import from here at startup, and one
+// static path to the dialog puts it back in the startup JS that Header's lazy import keeps it out of.
 export { PrintListEmpty } from './PrintListEmpty';
 export { PrintListSummary } from './PrintListSummary';
-export { PrintModal } from './PrintModal';
-export { SortOrderConfig } from './SortOrderConfig';
