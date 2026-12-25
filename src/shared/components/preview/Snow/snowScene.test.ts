@@ -1,4 +1,4 @@
-import type { Mesh, Object3D } from 'three';
+import type { BufferGeometry, Mesh, Object3D, ShaderMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { isViewAid } from '../cutView/viewAids';
 import type { SnowField, SnowLayer } from './snowField';
@@ -91,6 +91,21 @@ describe('SnowScene', () => {
       }
       // Full again, it has nothing more to settle once the last shake is over.
       expect(run(scene, 200, false)).toBeLessThan(6);
+    });
+
+    it('takes up from what lies there when another one follows', () => {
+      const scene = settledFor(200);
+      const [sheet] = sheets(scene) as readonly Mesh<BufferGeometry, ShaderMaterial>[];
+      const lying = (): number => sheet.material.uniforms.uLying.value as number;
+      scene.shake();
+      run(scene, 3, false);
+      const before = lying();
+      expect(before).toBeLessThan(0.6);
+      scene.shake();
+      scene.advance(0.033, false);
+      expect(lying()).toBeLessThanOrEqual(before);
+      run(scene, 200, false);
+      expect(lying()).toBe(1);
     });
 
     it('ends when the model changes', () => {

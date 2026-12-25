@@ -56,12 +56,14 @@ export const SETTLED_VERTEX = /* glsl */ `
 attribute float aDepth, aLate, aNear;
 attribute vec4 aSlope;
 attribute vec2 aLight;
-uniform float uFill;
+uniform float uFill, uLying;
 varying vec3 vPlace, vUp;
 varying float vDepth, vFull, vNear;
 varying vec2 vLight;
 void main() {
   float f = smoothstep(aLate * .4, aLate * .4 + .6, uFill);
+  // A shake throws up the snow on the floors, and only thins out the rest.
+  f *= aNear < 50. ? uLying : mix(1., uLying, .4);
   vDepth = aDepth * f;
   vPlace = vec3(position.xy, position.z + vDepth + .02);
   vUp = vec3(-(aSlope.xy + aSlope.zw * f), 1.);
@@ -162,10 +164,11 @@ uniform vec2 uCenter;
 varying float vAlpha;
 varying vec2 vTurn;
 void main() {
-  // A tall bin throws it higher, so it still comes out over the rim, and faster down.
-  float taller = max(0., uRim - position.z - 19.);
-  float up = (8. + 44. * aSeed.x * aSeed.x + taller) * (1. - exp(-3.6 * uAge));
-  float z = up - (6. + 10. * aSeed.y + taller * .3) * uAge * smoothstep(.2, 1.4, uAge);
+  float rise = 1. - exp(-3.6 * uAge);
+  float z = (8. + 44. * aSeed.x * aSeed.x) * rise;
+  z -= (6. + 10. * aSeed.y) * uAge * smoothstep(.2, 1.4, uAge);
+  // A tall bin lifts all of that to its rim, and lets it down again in time.
+  z += max(0., uRim - position.z - 19.) * (rise - smoothstep(1.8, 5., uAge));
   float w = (.8 + 1.6 * aSeed.z) * (1. - exp(-.9 * uAge));
   vec2 from = position.xy - uCenter;
   // Below the rim the walls are in the way, so it only moves sideways above them.

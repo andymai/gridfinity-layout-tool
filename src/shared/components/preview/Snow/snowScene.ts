@@ -42,8 +42,8 @@ const CALM = 0.15;
 /** How far flakes fall beside the model, and over it. */
 /** Settled snow lifts off in the first moment of a shake, and is back by the end. */
 const LIFT_SECONDS = 0.5;
-/** The part that stays down, so the ground and the rim never go bare at once. */
-const STAYS = 0.25;
+/** The part of the snow on the floors that stays down. */
+const STAYS = 0.12;
 const BACK_FROM_SECONDS = 1.6;
 const SHAKE_SECONDS = 6;
 /** A shake during another one would throw up snow that is still in the air. */
@@ -109,6 +109,8 @@ export class SnowScene {
   private readonly flakeCount: number;
   private readonly random: () => number;
   private readonly fill = uniform(0);
+  /** From 0 to 1, how much of the settled snow a shake leaves lying. */
+  private readonly lying = uniform(1);
   private readonly tones = {
     uLit: uniform(new Color()),
     uMid: uniform(new Color()),
@@ -119,7 +121,12 @@ export class SnowScene {
     fragmentShader: SETTLED_FRAGMENT,
     side: DoubleSide,
     transparent: true,
-    uniforms: { ...this.tones, uFill: this.fill, uInk: uniform(paint(new Color(), INK)) },
+    uniforms: {
+      ...this.tones,
+      uFill: this.fill,
+      uLying: this.lying,
+      uInk: uniform(paint(new Color(), INK)),
+    },
   });
   private readonly flake = {
     uTime: uniform(40),
@@ -148,7 +155,7 @@ export class SnowScene {
     },
   });
   private shaken: Points | null = null;
-  private fillBefore = 0;
+  private lyingBefore = 1;
   private stir = 0;
   private bare = false;
   private sheets: Mesh[] = [];
@@ -224,9 +231,8 @@ export class SnowScene {
   /** Throws up the snow on the floors, which then comes down again, as in a snow globe. */
   shake(): void {
     if (!this.shaken || this.bare || this.age.value < NEXT_SHAKE_SECONDS) return;
-    const lying = Math.max(this.fill.value, this.age.value < SHAKE_SECONDS ? this.fillBefore : 0);
-    if (lying < LEAST_FILL) return;
-    this.fillBefore = lying;
+    if (this.fill.value < LEAST_FILL) return;
+    this.lyingBefore = this.lying.value;
     this.age.value = 0;
     this.stir = 1;
     this.shaken.visible = true;
@@ -234,6 +240,7 @@ export class SnowScene {
 
   private endShake(): void {
     this.age.value = SHAKE_SECONDS;
+    this.lying.value = 1;
     if (!this.shaken) return;
     this.group.remove(this.shaken);
     this.shaken.geometry.dispose();
@@ -243,9 +250,9 @@ export class SnowScene {
   private advanceShake(seconds: number): void {
     const age = Math.min(SHAKE_SECONDS, this.age.value + seconds);
     this.age.value = age;
-    const lies = MathUtils.smoothstep(age, BACK_FROM_SECONDS, SHAKE_SECONDS);
-    const left = 1 - MathUtils.smoothstep(age, 0, LIFT_SECONDS);
-    this.fill.value = this.fillBefore * MathUtils.lerp(STAYS, 1, Math.max(left, lies));
+    const lifted = MathUtils.smoothstep(age, 0, LIFT_SECONDS);
+    const landed = MathUtils.smoothstep(age, BACK_FROM_SECONDS, SHAKE_SECONDS);
+    this.lying.value = MathUtils.lerp(MathUtils.lerp(this.lyingBefore, STAYS, lifted), 1, landed);
     if (this.shaken && age === SHAKE_SECONDS) this.shaken.visible = false;
   }
 
