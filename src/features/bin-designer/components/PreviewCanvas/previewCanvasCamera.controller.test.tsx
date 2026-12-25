@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, renderHook } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import type { Camera } from 'three';
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
@@ -18,12 +18,7 @@ vi.mock('@react-three/fiber', () => ({
   },
 }));
 
-import {
-  CameraController,
-  CAMERA_FOV,
-  framingDistance,
-  usePresetTransition,
-} from './previewCanvasCamera';
+import { CameraController, CAMERA_FOV, framingDistance } from './previewCanvasCamera';
 import { binFramingBox } from './previewFraming';
 
 function controls(): OrbitControlsType {
@@ -73,19 +68,13 @@ describe('CameraController', () => {
       [-1, 0, 0],
       [-1, 0],
     ],
-  ] as const)('opens on %s when that was picked before there was a camera', (view, [x, y]) => {
-    const controlsRef: { current: OrbitControlsType | null } = { current: null };
-    const invalidateRef = { current: null };
-    const { result } = renderHook(() =>
-      usePresetTransition(controlsRef, invalidateRef, 2, 2, 3, 42, 7)
-    );
-    result.current.moveToView(view);
+  ] as const)('opens on %s when that was picked before there was a camera', (early, [x, y]) => {
     const orbit = controls();
-    controlsRef.current = orbit;
     render(
       <CameraController
-        {...{ controlsRef, invalidateRef }}
-        earlyViewRef={result.current.earlyViewRef}
+        controlsRef={{ current: orbit }}
+        invalidateRef={{ current: null }}
+        earlyViewRef={{ current: early }}
         projection="perspective"
         width={2}
         depth={2}
@@ -97,8 +86,9 @@ describe('CameraController', () => {
     const eye = camera.position.clone().sub(orbit.target);
     expect(eye.length()).toBeCloseTo(framed);
     const level = Math.hypot(eye.x, eye.y);
-    expect(eye.x / framed).toBeCloseTo((x * level) / framed, 2);
-    expect(eye.y / framed).toBeCloseTo((y * level) / framed, view === 'top' ? 0 : 2);
+    expect(eye.x).toBeCloseTo(x * level);
+    if (early === 'top') expect(level).toBeLessThan(framed / 5);
+    else expect(eye.y).toBeCloseTo(y * level);
   });
 
   it('keeps an inherited off-centre target, and recentres once the bin moves', () => {

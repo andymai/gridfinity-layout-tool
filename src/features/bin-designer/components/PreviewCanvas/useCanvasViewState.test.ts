@@ -195,6 +195,37 @@ describe('canvas view handoff', () => {
     expect(canvasView('preview')?.read(), 'before its own scene is up').toMatchObject(opened);
   });
 
+  it('has the next scene open on a view that is picked while there is none', () => {
+    const live = renderView('live', 100, null);
+    unmounts.push(live.unmount);
+    const early = live.result.current.earlyViewRef;
+    expect(early.current).toBeNull();
+    act(() => live.result.current.setCameraPreset('front'));
+    expect(early.current).toBe('front');
+    act(() => live.result.current.turnToSide([-1, 0, 0]));
+    expect(early.current).toEqual([-1, 0, 0]);
+  });
+
+  it('forgets an early view for any newer one', () => {
+    const live = renderView('live', 100, null);
+    const { current: view } = live.result;
+    const camera = new PerspectiveCamera();
+    camera.position.set(30, -40, 60);
+    const preview = renderView('preview', 100, controlsFor(camera));
+    unmounts.push(live.unmount, preview.unmount);
+    act(() => view.setCameraPreset('front'));
+    act(() => copyPreviewViewToLive());
+    expect(view.earlyViewRef.current, 'one that is handed back').toBeNull();
+    act(() => view.setCameraPreset('front'));
+    act(() => view.leaveView());
+    expect(view.earlyViewRef.current, 'a turn by hand').toBeNull();
+
+    const shown = renderView('live', 100, controlsFor(new PerspectiveCamera()));
+    unmounts.push(shown.unmount);
+    act(() => shown.result.current.setCameraPreset('front'));
+    expect(shown.result.current.earlyViewRef.current, 'one that the camera went to').toBeNull();
+  });
+
   it('hands back a view that is about the design it was taken from', () => {
     const live = renderView('live', 100, null);
     const controls = controlsFor(new PerspectiveCamera());
