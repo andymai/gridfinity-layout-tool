@@ -6,9 +6,9 @@
  * extend its walls into that margin. The per-bin flag is stored on the Bin; the
  * actual overhang is derived live from the current padding at render/export
  * (see `@/shared/utils/drawerMargin`). The control appears only when the bin
- * abuts a padded edge; it requires a linked design (only linked bins generate
- * geometry), so it's disabled with a hint until one is linked, and stays
- * disabled for an imported mesh or an assembly, which print as stored.
+ * abuts a padded edge. A bin with no design extends too, and a design made for
+ * it starts with the overhang. It is disabled for an imported mesh or an
+ * assembly, which print as stored.
  *
  * The taper angles the wall outward from the padding-wide base up to the rim so
  * the bin reaches into a drawer's curved sides; the per-side reach is derived
@@ -64,7 +64,6 @@ export function ExtendToMarginToggle({
   );
   if (controls === null) return null;
   const { padded, extendable, maxBand, leanLimit } = controls;
-  const linked = linkedId !== undefined;
   const showTaper = canTaper(controls, bin.extendToMargin);
   if (!padded && !showTaper) return null;
   const marginTaper = bin.marginTaper;
@@ -103,11 +102,9 @@ export function ExtendToMarginToggle({
             onChange={() => updateBin(bin.id, { extendToMargin: bin.extendToMargin !== true })}
           />
           <p className="mt-1 px-2 text-micro leading-snug text-content-tertiary">
-            {!linked
-              ? t('inspector.extendToMargin.needsLink')
-              : extendable
-                ? t('inspector.extendToMargin.hint')
-                : t('inspector.extendToMargin.fixedShape')}
+            {extendable
+              ? t('inspector.extendToMargin.hint')
+              : t('inspector.extendToMargin.fixedShape')}
           </p>
         </>
       )}

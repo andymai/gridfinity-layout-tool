@@ -1,11 +1,14 @@
-import type { Bin } from '@/core/types';
+import { STAGING_ID } from '@/core/constants';
+import type { Bin, DesignId } from '@/core/types';
 import { err, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
+import type { ItemKind } from '@/shared/types/item';
 import { isShapedFootprint } from './binShape';
 import {
   binCanExtendToMargin,
   binTouchesDrawerEdge,
+  designKindExtendsToMargin,
   explicitBinOverhang,
   placedTaperWallMm,
 } from './drawerMargin';
@@ -21,7 +24,7 @@ export const MAX_FLARE_MM = DESIGNER_CONSTRAINTS.MAX_TAPER;
 export interface MarginControls {
   /** The bin abuts a padded drawer edge, so Extend into drawer margin shows. */
   readonly padded: boolean;
-  /** The bin links to a design that can grow into the margin: a parametric bin. */
+  /** False only for a bin whose design prints as stored, such as an imported mesh. */
   readonly extendable: boolean;
   /** A custom shape fills the margin with straight walls, so it takes no taper. */
   readonly shaped: boolean;
@@ -38,8 +41,10 @@ export function marginControls(
 ): MarginControls | null {
   const padded = binCanExtendToMargin(bin, layout.drawer, layout.baseplateParams);
   if (!padded && !binTouchesDrawerEdge(bin, layout.drawer)) return null;
-  const extendable = bin.linkedDesignId !== undefined && designExtends;
-  if (!padded && !extendable) return null;
+  const linked = bin.linkedDesignId !== undefined;
+  const extendable = !linked || designExtends;
+  // A taper on a bare edge stays with linked bins, or each plain bin at an edge would offer one.
+  if (!padded && !(linked && designExtends)) return null;
   const wallMm = placedTaperWallMm(bin, layout);
   return {
     padded,
@@ -139,10 +144,16 @@ export const SHAPED_BIN_TAPER =
 export const turnsTaperOff = (taper: Partial<MarginTaper>): boolean =>
   taper.enabled === false && Object.keys(taper).every((key) => key === 'enabled');
 
-const designProblem = (bin: Bin): string =>
+const STORED_SHAPE =
+  'The bin links to an imported model or an assembly, which prints as stored, so it cannot extend.';
+const NO_PADDING =
+  'The baseplate has no padding on the drawer edges that this bin touches, so there is no margin to fill.';
+
+/** Why a bin at a drawer edge has no margin controls. */
+const edgeProblem = (bin: Bin): string =>
   bin.linkedDesignId === undefined
-    ? 'Extend into drawer margin and its taper need a bin that links to a saved bin design: link one first with set.design.'
-    : 'The bin links to an imported model or an assembly, which prints as stored, so it cannot extend.';
+    ? `${NO_PADDING} A taper there needs a bin that links to a saved bin design: link one first with set.design.`
+    : STORED_SHAPE;
 
 export interface MarginEdit {
   readonly extendToMargin?: boolean;
@@ -181,17 +192,17 @@ export function marginPatch(
   if (controls === null) {
     return err(
       binTouchesDrawerEdge(bin, layout.drawer)
-        ? designProblem(bin)
+        ? edgeProblem(bin)
         : 'This bin is not against a drawer edge with a margin that it can grow into. A bin extends only on the edges of the drawer that it touches.'
     );
   }
   const patch: Partial<Pick<Bin, 'extendToMargin' | 'marginTaper'>> = {};
   let flag = bin.extendToMargin;
   if (edit.extendToMargin !== undefined) {
-    if (edit.extendToMargin && !controls.extendable) return err(designProblem(bin));
+    if (edit.extendToMargin && !controls.extendable) return err(STORED_SHAPE);
     if (edit.extendToMargin && !controls.padded) {
       return err(
-        'The baseplate has no padding on the drawer edges that this bin touches, so there is no margin to fill. A taper (marginTaper with enabled true) can still lean the wall out over the edge.'
+        `${NO_PADDING} A taper (marginTaper with enabled true) can still lean the wall out over the edge.`
       );
     }
     flag = edit.extendToMargin;
@@ -204,7 +215,7 @@ export function marginPatch(
       return err(
         controls.extendable
           ? 'On a padded edge the taper needs extendToMargin true: set it in the same update.'
-          : designProblem(bin)
+          : STORED_SHAPE
       );
     }
     const taper = mergeTaper(bin.marginTaper, edit.taper, controls);
@@ -233,4 +244,22 @@ export function marginShows(bin: Bin, layout: OverhangLayout): boolean {
     taper !== undefined &&
     (taper.profile === 'draft' ? (taper.angleDeg ?? 0) > 0 : (taper.flare ?? 0) > 0);
   return leans && binTouchesDrawerEdge(bin, layout.drawer);
+}
+
+/** The bins that Extend into drawer margin works on: the export builds a margin for each one. */
+export function marginExtendableBins(
+  bins: readonly Bin[],
+  layout: OverhangLayout,
+  kinds: ReadonlyMap<DesignId, ItemKind>
+): Bin[] {
+  return bins.filter(
+    (bin) =>
+      bin.layerId !== STAGING_ID &&
+      bin.pairRole !== 'rest' &&
+      explicitBinOverhang(bin) === null &&
+      designKindExtendsToMargin(
+        bin.linkedDesignId === undefined ? undefined : kinds.get(bin.linkedDesignId)
+      ) &&
+      binCanExtendToMargin(bin, layout.drawer, layout.baseplateParams)
+  );
 }

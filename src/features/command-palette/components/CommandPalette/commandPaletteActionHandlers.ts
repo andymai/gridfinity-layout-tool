@@ -41,6 +41,7 @@ import { turnBin } from '@/shared/utils/turnBin';
 import { useAlignBins } from '@/shared/hooks/useAlignBins';
 import { useSelectionActions } from '@/shared/hooks/useSelectionActions';
 import { useExpandToFit } from '@/shared/hooks/useExpandToFit';
+import { useExtendToMargin } from '@/shared/hooks/useExtendToMargin';
 import { useRestoreFromStash } from '@/shared/hooks/useRestoreFromStash';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { useScanLaunch } from '@/shared/hooks/useScanLaunch';
@@ -154,6 +155,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
   const { alignBins } = useAlignBins();
   const { rotateAll, matchHeight } = useSelectionActions();
   const { expandToFit, canExpand } = useExpandToFit();
+  const { edgeBins, setExtended } = useExtendToMargin();
   const restoreFromStash = useRestoreFromStash();
 
   return useMemo(() => {
@@ -303,6 +305,12 @@ export function useActionHandlers(): Record<string, ActionHandler> {
       'match-height': hasMultipleBins ? () => matchHeight() : null,
       // Available for a single bin too — it absorbs the gap around itself.
       'expand-to-fit': canExpand ? () => expandToFit() : null,
+      'extend-edge-bins': edgeBins.some((bin) => bin.extendToMargin !== true)
+        ? () => {
+            setExtended(edgeBins, true);
+            addToast({ message: t('toast.edgeBinsExtended'), type: 'success', duration: 2000 });
+          }
+        : null,
     };
 
     const invertedIds = (() => {
@@ -531,6 +539,8 @@ export function useActionHandlers(): Record<string, ActionHandler> {
     matchHeight,
     expandToFit,
     canExpand,
+    edgeBins,
+    setExtended,
     addToast,
     t,
     isDesignerRoute,

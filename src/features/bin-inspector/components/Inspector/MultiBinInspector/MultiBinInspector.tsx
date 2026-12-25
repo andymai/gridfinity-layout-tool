@@ -10,6 +10,8 @@ import { useTranslation } from '@/i18n';
 import { formatHeightUnits } from '@/shared/utils/heightUnits';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
+import { ExtendAllEdgeBins } from '../ExtendAllEdgeBins';
+import { ExtendSelectionToggle } from '../ExtendSelectionToggle';
 
 // Lazy, matching SingleBinInspector's linked-design section: the dialog pulls
 // in the whole merge planner and most selections never open it.
@@ -255,6 +257,9 @@ export function MultiBinInspector({ inspector, variant, onClose }: MultiBinInspe
             />
           </div>
         )}
+
+        <ExtendSelectionToggle selected={selectedBins} variant={variant} />
+        <ExtendAllEdgeBins selected={selectedBins} variant={variant} />
 
         {/* Custom Properties - Set same property on all bins */}
         <div>

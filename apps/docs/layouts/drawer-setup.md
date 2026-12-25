@@ -104,7 +104,9 @@ Want to use that space? A bin that touches a padded edge can grow its walls out 
 1. Select a bin that touches an edge of the grid.
 2. In the inspector, turn on <Ui k="inspector.extendToMargin" />.
 
-This works only for a bin that uses a saved design. A bin without one shows <Ui k="inspector.extendToMargin.needsLink" /> under the toggle. Imported bins and Workshop designs keep their saved shape, so they can't extend. A bin with a custom shape extends, but it takes no <Ui k="inspector.taper" />.
+To extend several bins, select them and turn on the same toggle. To extend every bin at a padded edge, select one of them and click <Ui k="inspector.extendToMargin.all" />.
+
+The bin doesn't need a saved design. A design that you make for it later starts with the wider walls. Imported bins and Workshop designs keep their saved shape, so they can't extend. A bin with a custom shape extends, but it takes no <Ui k="inspector.taper" />.
 
 With the toggle on, <Ui k="inspector.taper" /> angles the walls out from the base to the rim. Use it in a drawer with curved sides. Pick <Ui k="inspector.taper.chamfer" /> or <Ui k="inspector.taper.fillet" /> for the profile. Then set the <Ui k="inspector.taper.height" /> and the <Ui k="inspector.taper.flare" />.
 
