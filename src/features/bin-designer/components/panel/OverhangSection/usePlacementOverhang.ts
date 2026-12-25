@@ -10,10 +10,12 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
+import type { OverhangConfig } from '@/core/types';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
+import { bodyOverhang } from '@/shared/utils/bodyShape';
 import { explicitBinOverhang, resolveBinOverhang } from '@/shared/utils/drawerMargin';
-import { resolveOverhang } from '@/shared/utils/overhang';
+import type { ResolvedOverhang } from '@/shared/utils/overhang';
 import { overhangInDesign } from '@/shared/utils/placementTurn';
 import { sameJson } from '@/shared/utils/stableJson';
 import type { OverhangSide } from './useOverhangSection';
@@ -28,10 +30,11 @@ const SIDE_ORDER: readonly OverhangSide[] = ['left', 'right', 'front', 'back'];
 
 export function usePlacementOverhang(): PlacementOverhang | null {
   const { placementBinIdFromUrl } = useDesignerRouting();
-  const { currentDesignId, own, width, depth } = useDesignerStore(
+  const { currentDesignId, own, cellMask, width, depth } = useDesignerStore(
     useShallow((s) => ({
       currentDesignId: s.currentDesignId,
       own: s.params.overhang,
+      cellMask: s.params.cellMask,
       width: s.params.width,
       depth: s.params.depth,
     }))
@@ -60,7 +63,9 @@ export function usePlacementOverhang(): PlacementOverhang | null {
     });
     if (!overhang) return null;
     const inDesign = overhangInDesign(overhang, bin, { width, depth });
-    if (sameJson(resolveOverhang(inDesign), resolveOverhang(own))) return null;
+    const printed = (of: OverhangConfig | undefined): ResolvedOverhang =>
+      bodyOverhang({ overhang: of, cellMask });
+    if (sameJson(printed(inDesign), printed(own))) return null;
     const sides = SIDE_ORDER.map((side) => ({ side, mm: Math.max(0, overhang[side]) })).filter(
       (s) => s.mm > 0
     );
@@ -70,6 +75,7 @@ export function usePlacementOverhang(): PlacementOverhang | null {
     placementBinIdFromUrl,
     currentDesignId,
     own,
+    cellMask,
     width,
     depth,
     bins,

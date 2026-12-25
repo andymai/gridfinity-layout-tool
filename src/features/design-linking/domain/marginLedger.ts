@@ -24,11 +24,14 @@ export function lentMargin(id: DesignId): LentMargin | null {
   return Object.hasOwn(ledger, id) ? ledger[id] : null;
 }
 
-export function noteLentMargin(id: DesignId, lent: LentMargin | null): void {
+/** False: the note was not stored, so a design that takes the margin could not get its own back. */
+export function noteLentMargin(id: DesignId, lent: LentMargin | null): boolean {
   const { [id]: _old, ...rest } = read();
   const entries = Object.entries(rest).slice(1 - MAX_ENTRIES);
-  saveToLocalStorage(
-    LEDGER_KEY,
-    Object.fromEntries(lent === null ? entries : [...entries, [id, lent]])
+  return isOk(
+    saveToLocalStorage(
+      LEDGER_KEY,
+      Object.fromEntries(lent === null ? entries : [...entries, [id, lent]])
+    )
   );
 }

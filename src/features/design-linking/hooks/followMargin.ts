@@ -25,7 +25,7 @@ const logger = createLogger('followMargin');
 const NO_OVERHANG: OverhangConfig = { left: 0, right: 0, front: 0, back: 0, feet: false };
 
 export interface MarginOutcome {
-  /** The names of the designs whose extended bins moved to a copy. */
+  /** The names of the designs whose bins moved to a copy. */
   readonly copied: readonly string[];
   /** Designs that changed meanwhile, here or in the open editor, so they need another try. */
   readonly waiting: readonly DesignId[];
@@ -71,12 +71,29 @@ async function linksOf(entry: LayoutEntry): Promise<ReadonlySet<DesignId>> {
   return links;
 }
 
-async function usedInAnotherLayout(id: DesignId, layoutId: LayoutId): Promise<boolean> {
+async function inAnotherLayout(
+  id: DesignId,
+  layoutId: LayoutId,
+  matches: (entry: LayoutEntry) => boolean | Promise<boolean>
+): Promise<boolean> {
   for (const entry of useLibraryStore.getState().library.entries) {
-    if (entry.id !== layoutId && (await linksOf(entry)).has(id)) return true;
+    if (entry.id !== layoutId && (await linksOf(entry)).has(id) && (await matches(entry))) {
+      return true;
+    }
   }
   return false;
 }
+
+const usedInAnotherLayout = (id: DesignId, layoutId: LayoutId): Promise<boolean> =>
+  inAnotherLayout(id, layoutId, () => true);
+
+/** A copy of a layout extends the same designs, so what is lent here can be lent there too. */
+const extendedInAnotherLayout = (id: DesignId, layoutId: LayoutId): Promise<boolean> =>
+  inAnotherLayout(id, layoutId, async (entry) => {
+    const layout = await loadLayoutAsync(entry.id);
+    const wants = layout ? marginWants(layout).get(id) : undefined;
+    return (wants ?? []).some((want) => want.overhang !== null);
+  });
 
 /** The overhang that the margin wrote into this design, while the design still has it. */
 function lentTo(design: BinDesign, before: readonly MarginWant[]): LentMargin | null {
@@ -98,11 +115,16 @@ const extendedOf = (wants: readonly MarginWant[]): OverhangConfig[] => [
 
 const withoutNumber = (name: string): string => name.replace(/ \d+$/, '');
 
+const isEdgeName = (name: string, nameCopy: (name: string) => string): boolean =>
+  withoutNumber(name).endsWith(nameCopy(''));
+
 /** The name for a copy of a design, which can be such a copy itself. */
-function copyNameOf(name: string, nameCopy: (name: string) => string): string {
-  const unnumbered = withoutNumber(name);
-  return unnumbered.endsWith(nameCopy('')) ? unnumbered : nameCopy(name);
-}
+const copyNameOf = (name: string, nameCopy: (name: string) => string): string =>
+  isEdgeName(name, nameCopy) ? withoutNumber(name) : nameCopy(name);
+
+/** The name for a copy without the margin: the original's, for a design that is a copy itself. */
+const plainNameOf = (name: string, nameCopy: (name: string) => string): string =>
+  isEdgeName(name, nameCopy) ? withoutNumber(name).slice(0, -nameCopy('').length) : name;
 
 function freeName(name: string, taken: ReadonlySet<string>): string {
   if (!taken.has(name)) return name;
@@ -111,34 +133,39 @@ function freeName(name: string, taken: ReadonlySet<string>): string {
   return `${name} ${next}`;
 }
 
+/** The margin that a copy is for. Null: the copy is for the bins that need none. */
+type CopyMargin = MarginWant['overhang'];
+
 interface Copy {
-  readonly overhang: OverhangConfig;
+  readonly margin: CopyMargin;
   readonly id: DesignId;
   readonly isNew: boolean;
 }
 
 /**
- * An earlier copy with these params that no bin here uses without the margin, or a new one. A
- * design that only happens to match is another project of the person, so its name must match too.
+ * A design with these params that every bin here uses with the same margin, or a new one. A design
+ * that only happens to match is another project of the person, so its name must match too.
  */
 async function copyFor(
   { design, layoutId, nameCopy }: Task,
-  overhang: OverhangConfig,
+  margin: CopyMargin,
   previous: OverhangConfig,
   library: readonly SavedDesign[],
   taken: Set<string>
 ): Promise<Copy | null> {
-  const params: BinParams = { ...design.params, overhang };
-  const copyName = copyNameOf(design.name, nameCopy);
+  const params: BinParams = { ...design.params, overhang: margin ?? previous };
+  const copyName = (margin === null ? plainNameOf : copyNameOf)(design.name, nameCopy);
   const match = library.find(
     (other) =>
       other.id !== design.id &&
       other.variantOf === undefined &&
-      withoutNumber(other.name) === copyName &&
+      (other.name === copyName || withoutNumber(other.name) === copyName) &&
       sameJson(other.params, params) &&
-      !(liveWants(layoutId, other.id) ?? []).some((want) => want.overhang === null)
+      (liveWants(layoutId, other.id) ?? []).every(
+        (want) => (want.overhang === null) === (margin === null)
+      )
   );
-  if (match !== undefined) return { overhang, id: match.id, isNew: false };
+  if (match !== undefined) return { margin, id: match.id, isNew: false };
   const name = freeName(copyName, taken);
   const saved = await saveDesign({
     name,
@@ -152,10 +179,14 @@ async function copyFor(
     logger.warn('Copying a design for the drawer margin failed', { error: saved.error });
     return null;
   }
-  taken.add(name);
   registerDesign(saved.value);
-  noteLentMargin(saved.value.id, { written: overhang, previous });
-  return { overhang, id: saved.value.id, isNew: true };
+  const copy: Copy = { margin, id: saved.value.id, isNew: true };
+  if (margin !== null && !noteLentMargin(copy.id, { written: margin, previous })) {
+    await dropCopies([copy]);
+    return null;
+  }
+  taken.add(name);
+  return copy;
 }
 
 async function dropCopies(copies: readonly Copy[]): Promise<void> {
@@ -166,25 +197,28 @@ async function dropCopies(copies: readonly Copy[]): Promise<void> {
   }
 }
 
-/** Links the bins that want each margin to its copy. False, with no copy kept: the bins changed. */
+/**
+ * Links the bins that want each margin to its copy. Null, with no copy kept: the bins changed, or
+ * a copy could not be stored.
+ */
 async function moveToCopies(
   task: Task,
-  margins: readonly OverhangConfig[],
+  margins: readonly CopyMargin[],
   previous: OverhangConfig,
   library: readonly SavedDesign[]
-): Promise<boolean> {
+): Promise<readonly Copy[] | null> {
   const taken = new Set(library.map((design) => design.name));
   const copies: Copy[] = [];
-  for (const overhang of margins) {
-    const copy = await copyFor(task, overhang, previous, library, taken);
+  for (const margin of margins) {
+    const copy = await copyFor(task, margin, previous, library, taken);
     if (copy !== null) copies.push(copy);
   }
   if (copies.length < margins.length || !stillWanted(task)) {
     await dropCopies(copies);
-    return false;
+    return null;
   }
   for (const { binId, overhang } of liveWants(task.layoutId, task.design.id) ?? []) {
-    const copy = copies.find((made) => sameJson(made.overhang, overhang));
+    const copy = copies.find((made) => sameJson(made.margin, overhang));
     if (copy === undefined) continue;
     // A cascade adds no undo step, so one Undo takes back the click and this link.
     commandBus.dispatch(
@@ -195,7 +229,7 @@ async function moveToCopies(
       )
     );
   }
-  return true;
+  return copies;
 }
 
 async function writeOverhang(
@@ -205,22 +239,20 @@ async function writeOverhang(
 ): Promise<boolean> {
   const { design, layoutId } = task;
   if (liveWants(layoutId, design.id) === null) return false;
+  const noted = lentMargin(design.id);
+  // The note goes first: once the design changed, its old overhang is only in the note.
+  if (lent !== null && !noteLentMargin(design.id, lent)) return false;
   const written = await writeOverDesign(design, { ...design.params, overhang });
-  if (written === null) return false;
-  noteLentMargin(design.id, lent);
+  if (written === null) {
+    if (lent !== null) noteLentMargin(design.id, noted);
+    return false;
+  }
+  if (lent === null) noteLentMargin(design.id, null);
   return true;
 }
 
-/**
- * Whether a design with no bin left here still needs its margin. A copy is there for the edge, and
- * the next extend looks for it. Another layout that shares the design wants the same margin.
- */
-const keepsMargin = async ({ design, layoutId, nameCopy }: Task): Promise<boolean> =>
-  withoutNumber(design.name) === copyNameOf(design.name, nameCopy) ||
-  (await usedInAnotherLayout(design.id, layoutId));
-
 async function followDesign(task: Task, before: readonly MarginWant[]): Promise<Followed> {
-  const { design, wants, layoutId } = task;
+  const { design, wants, layoutId, nameCopy } = task;
   const own = design.params.overhang ?? NO_OVERHANG;
   const lent = lentTo(design, before);
   const previous = lent?.previous ?? own;
@@ -228,14 +260,27 @@ async function followDesign(task: Task, before: readonly MarginWant[]): Promise<
   const fits = (overhang: OverhangConfig): boolean => sameJson(overhang, own);
   const outcome = (written: boolean, copied = false): Followed => ({ copied, waiting: !written });
 
-  if (margins.length === 0) {
-    if (lent === null || (wants.length === 0 && (await keepsMargin(task)))) return outcome(true);
+  if (margins.length === 0 && lent === null) return outcome(true);
+  // With no bin left here, a copy keeps its margin: the next extend looks for it.
+  if (wants.length === 0 && isEdgeName(design.name, nameCopy)) return outcome(true);
+  const alone = margins.length > 0 && wants.every((want) => want.overhang !== null);
+  const keepsMargin =
+    !alone && lent !== null && (await extendedInAnotherLayout(design.id, layoutId));
+  if (wants.length === 0 && keepsMargin) return outcome(true);
+  if (margins.length === 0 && lent !== null && !keepsMargin) {
     return outcome(await writeOverhang(task, lent.previous, null));
   }
 
   const listed = await listDesigns();
   if (isErr(listed)) return outcome(false);
-  const alone = wants.every((want) => want.overhang !== null);
+  if (keepsMargin) {
+    const away = [null, ...margins.filter((overhang) => !fits(overhang))];
+    const copies = await moveToCopies(task, away, previous, listed.value);
+    return outcome(
+      copies !== null,
+      copies?.some((copy) => copy.isNew || copy.margin !== null)
+    );
+  }
   const wanted = alone ? (margins.find(fits) ?? margins[0]) : null;
   const isShared = async (): Promise<boolean> =>
     design.variantOf !== undefined ||
@@ -248,18 +293,20 @@ async function followDesign(task: Task, before: readonly MarginWant[]): Promise<
     (overhang) => overhang !== keeper && (returned !== null || !fits(overhang))
   );
   const copied = toCopy.length > 0;
-  if (copied && !(await moveToCopies(task, toCopy, previous, listed.value))) return outcome(false);
+  if (copied && (await moveToCopies(task, toCopy, previous, listed.value)) === null) {
+    return outcome(false);
+  }
   if (returned !== null) return outcome(await writeOverhang(task, returned.previous, null), copied);
   if (keeper === null) return outcome(true, copied);
   if (fits(keeper)) {
     // A design made for an extended bin starts with the margin. Any other one had it by hand.
-    if (lent === null) {
+    const noted =
+      lent !== null ||
       noteLentMargin(design.id, {
         written: keeper,
         previous: before.length === 0 ? NO_OVERHANG : own,
       });
-    }
-    return outcome(true, copied);
+    return outcome(noted, copied);
   }
   return outcome(await writeOverhang(task, keeper, { written: keeper, previous }), copied);
 }
@@ -267,7 +314,7 @@ async function followDesign(task: Task, before: readonly MarginWant[]): Promise<
 /**
  * Brings the designs up to the drawer margin that their bins want in the open layout, so a design
  * prints the same from the bin designer as from the layout. A design that other bins, another
- * layout or a variant also uses stays as it is, and the extended bins link to a copy.
+ * layout or a variant also uses stays as it is, and the bins here that differ link to a copy.
  */
 export async function followMargin(
   before: MarginWants,
