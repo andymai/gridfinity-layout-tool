@@ -1,0 +1,21 @@
+src/shared/components/preview/Snow/Snow.test.tsx
+  s_5dc26f4f007d08::t_30ffab58a140e3 152,156,158
+src/shared/components/preview/Snow/Snow.tsx
+  s_5dc26f4f007d08::t_12dfd75efacb07 159-163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f966366c537d968195458bc8068d261d8aafaa46",
+  "prompts": {},
+  "sessions": {
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
