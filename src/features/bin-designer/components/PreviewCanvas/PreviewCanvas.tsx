@@ -166,7 +166,7 @@ import { IconButton } from '@/design-system';
 import { useSwapZoneWithToast } from '../../hooks/useSwapZoneWithToast';
 import { savePreviewColor, usePreviewColor } from '../../hooks/usePreviewColor';
 import { trackBinSplitView, trackBinTool } from '@/features/bin-designer/utils/binEvents';
-import { Snow, useSnow } from '@/shared/components/preview/Snow';
+import { Snow, SnowCoverScope, useSnow } from '@/shared/components/preview/Snow';
 import { PreviewBackgroundScope } from '@/shared/components/preview/usePreviewColors';
 
 interface PreviewCanvasProps {
@@ -245,7 +245,13 @@ export function PreviewCanvas(props: PreviewCanvasProps = {}) {
   const itemKind = useDisplayedDesigner((s) => s.itemKind);
   return (
     <PreviewBackgroundScope value>
-      {itemKind === 'assembly' ? <WorkshopCanvas /> : <BinPreviewCanvas {...props} />}
+      {itemKind === 'assembly' ? (
+        <WorkshopCanvas />
+      ) : (
+        <SnowCoverScope>
+          <BinPreviewCanvas {...props} />
+        </SnowCoverScope>
+      )}
     </PreviewBackgroundScope>
   );
 }
@@ -686,14 +692,7 @@ function BinPreviewCanvas({
   const seasonalSnow = useSnow();
   const snow = isPreview || hideChrome ? null : seasonalSnow;
   const settles =
-    !wireframe &&
-    !xray &&
-    !cut &&
-    !toolInUse &&
-    !isMeasured &&
-    !checksSupports &&
-    !piecesApart &&
-    !pickingParts;
+    !wireframe && !xray && !cut && !toolInUse && !isMeasured && !checksSupports && !piecesApart;
   const bottomTaken = (isMobile && cutPanelShown) || (isNarrow && partSelected);
 
   return (

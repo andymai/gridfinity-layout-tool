@@ -8,6 +8,7 @@ import {
   Group,
   Mesh,
   PerspectiveCamera,
+  Ray,
   Raycaster,
   Scene,
   Vector3,
@@ -32,6 +33,9 @@ import { BIN_BODY, binPiece } from '../BinMesh/binBody';
 import { loosePart } from '../loosePart';
 import { seatedPose } from '../LabelPlateMeshes/platePoses';
 import { seatedPlate } from '../LabelPlateMeshes/seatedPlate';
+import type { SnowCover } from '@/shared/components/preview/Snow/snowCover';
+import { SnowCoverScope } from '@/shared/components/preview/Snow';
+import { useSnowCover } from '@/shared/components/preview/Snow/snowCoverContext';
 import { PartPicker } from './PartPicker';
 import { usePickableBin } from './usePickableBin';
 
@@ -746,5 +750,59 @@ describe('a slanted bin, which has no parts to select', () => {
     model.add(extra);
     click([x, y]);
     expect(onUnpickable).toHaveBeenCalledOnce();
+  });
+});
+
+describe('snow on the bin', () => {
+  let cover: SnowCover | null = null;
+  function ReadCover() {
+    cover = useSnowCover();
+    return null;
+  }
+  const inSnow = () =>
+    render(
+      <SnowCoverScope>
+        <ReadCover />
+        <PartPicker
+          modelRef={modelRef}
+          inPieces={false}
+          highlight="#3b82f6"
+          cut={null}
+          plateSlideMm={0}
+          viewCube={false}
+          onPoint={onPoint}
+          onUnpickable={onUnpickable}
+          onPlace={vi.fn()}
+        />
+      </SnowCoverScope>
+    );
+
+  it('names what lies under the snow, not what is behind it', () => {
+    inSnow();
+    pointer('pointermove', MIDDLE);
+    expect(ui().hoveredPartKey).not.toBeNull();
+    // Straight down beside the bin, where there is no part.
+    const ray = new Ray(new Vector3(500, 0, 100), new Vector3(0, 0, -1));
+    if (cover) vi.spyOn(cover, 'through').mockReturnValue({ ray, distance: 10 });
+    pointer('pointermove', MIDDLE);
+    expect(ui().hoveredPartKey).toBeNull();
+  });
+
+  it('leaves a part in front of the snow alone', () => {
+    inSnow();
+    const ray = new Ray(new Vector3(500, 0, 100), new Vector3(0, 0, -1));
+    if (cover) vi.spyOn(cover, 'through').mockReturnValue({ ray, distance: 1e4 });
+    pointer('pointermove', MIDDLE);
+    expect(ui().hoveredPartKey).toBe('wall:front');
+  });
+
+  it('is tinted for a part under the pointer, and melts for a selected one', () => {
+    inSnow();
+    pointer('pointermove', MIDDLE);
+    expect(cover?.marks.map(({ melts }) => melts)).toEqual([false]);
+    click(MIDDLE);
+    expect(cover?.marks.map(({ melts }) => melts)).toEqual([true]);
+    act(() => void escape());
+    expect(cover?.marks.every(({ melts }) => !melts)).toBe(true);
   });
 });

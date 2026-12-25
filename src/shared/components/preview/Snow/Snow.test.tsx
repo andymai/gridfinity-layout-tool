@@ -39,7 +39,12 @@ vi.mock('./settleSnow', () => ({
   },
 }));
 
-const FIELD: SnowField = { layers: [], half: [5, 5], center: [0, 0], floorZ: 0 };
+const FIELD: SnowField = {
+  layers: [],
+  half: [5, 5],
+  center: [0, 0],
+  floorZ: 0,
+};
 
 function modelOf(): { readonly current: Group } {
   const model = new Group();

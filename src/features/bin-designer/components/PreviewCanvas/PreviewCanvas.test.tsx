@@ -90,6 +90,7 @@ vi.mock('@/shared/webgl/WebGLContextLossGuard', () => ({ WebGLContextLossGuard: 
 const winter = vi.hoisted(() => ({ snow: null as { on: boolean; toggle: () => void } | null }));
 vi.mock('@/shared/components/preview/Snow', () => ({
   useSnow: () => winter.snow,
+  SnowCoverScope: ({ children }: { children: ReactNode }) => <>{children}</>,
   Snow: ({ settles }: { settles: boolean }) => (
     <div data-testid="snow" data-settles={String(settles)} />
   ),
@@ -1237,12 +1238,11 @@ describe('PreviewCanvas snow', () => {
   const button = () => screen.queryAllByRole('button', { name: 'Snow' })[0];
   const settles = () => screen.getByTestId('snow').dataset.settles;
 
-  it.each([false, true])('has its button and settles with model editing %s', (editing) => {
+  it.each([false, true])('has its button and settles, with model editing %s', (editing) => {
     if (editing) useLabsStore.getState().enableFeature('model_editing');
     onTestFinished(() => void useLabsStore.getState().disableFeature('model_editing'));
     render(<PreviewCanvas />);
-    // Settled snow would hide the parts that a click selects.
-    expect(settles()).toBe(String(!editing));
+    expect(settles()).toBe('true');
     fireEvent.click(button());
     expect(winter.snow?.toggle).toHaveBeenCalledOnce();
   });

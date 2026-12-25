@@ -2,7 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { settleSnow } from './settleSnow';
 import type { SnowField } from './snowField';
 
-const FIELD: SnowField = { layers: [], half: [1, 1], center: [0, 0], floorZ: 0 };
+const FIELD: SnowField = {
+  layers: [],
+  half: [1, 1],
+  center: [0, 0],
+  floorZ: 0,
+};
 
 class FakeWorker {
   static last: FakeWorker;
