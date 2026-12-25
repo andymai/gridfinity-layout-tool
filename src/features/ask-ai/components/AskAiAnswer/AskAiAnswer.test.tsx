@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import type { Exchange } from '@/agent/client/session';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { createTestLayout } from '@/test/testUtils';
@@ -104,6 +104,15 @@ describe('AskAiAnswer', () => {
     expect(
       screen.getByText(/Two bins overlap/).compareDocumentPosition(screen.getByText('Moved it.'))
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('copies an explanation that is the whole answer', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    render(<AskAiAnswer {...props} exchange={exchange({ lead: 'Two bins overlap.', text: '' })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('Two bins overlap.'));
+    Reflect.deleteProperty(navigator, 'clipboard');
   });
 
   it('offers no Retry and no thumbs on an answer that the app gave itself', () => {

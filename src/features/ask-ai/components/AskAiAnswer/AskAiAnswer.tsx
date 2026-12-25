@@ -293,7 +293,7 @@ export function AskAiAnswer({
 
       {!live && exchange.status !== 'asking' && (
         <div className="-mt-1.5 -ml-1.5 flex items-center gap-0.5 text-xs empty:hidden">
-          {exchange.text && (
+          {(exchange.lead || exchange.text) && (
             <IconButton
               size="sm"
               touchTarget={touch}
