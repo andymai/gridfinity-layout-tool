@@ -243,7 +243,6 @@ export function TraceCanvas({
         {overlay}
         <svg
           className="pointer-events-none absolute inset-0 h-full w-full"
-          data-drawing=""
           viewBox={`0 0 ${width} ${height}`}
           preserveAspectRatio="none"
           fill="none"

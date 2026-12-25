@@ -190,18 +190,20 @@ export function ColorToolOverlay({ onClosePicker, banner = true }: ColorToolOver
             style={{ left: pickerOverlay.x, top: pickerOverlay.y }}
           />
           <Popover anchorRef={anchorRef} isOpen onClose={onClosePicker} placement="bottom-start">
-            <ColorPicker
-              zone={pickerOverlay.zone}
-              zoneLabel={t(zoneTranslationKey(pickerOverlay.zone))}
-              color={getZoneColor(featureColors, pickerOverlay.zone)}
-              defaultColor={defaultForZone(pickerOverlay.zone)}
-              otherColors={otherColors}
-              bodyColor={featureColors.body}
-              recentColors={[] as readonly string[]}
-              onChange={handlePickerChange}
-              onGestureStart={startTransaction}
-              onGestureEnd={commitTransaction}
-            />
+            <div data-chrome="quiet">
+              <ColorPicker
+                zone={pickerOverlay.zone}
+                zoneLabel={t(zoneTranslationKey(pickerOverlay.zone))}
+                color={getZoneColor(featureColors, pickerOverlay.zone)}
+                defaultColor={defaultForZone(pickerOverlay.zone)}
+                otherColors={otherColors}
+                bodyColor={featureColors.body}
+                recentColors={[] as readonly string[]}
+                onChange={handlePickerChange}
+                onGestureStart={startTransaction}
+                onGestureEnd={commitTransaction}
+              />
+            </div>
           </Popover>
         </>
       )}
