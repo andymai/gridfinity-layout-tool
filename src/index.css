@@ -4,6 +4,13 @@
 /* Exclude .claude/ config directory from Tailwind's class detection */
 @source not "../.claude";
 
+/* A list of sections with the height to keep all their headings on screen. */
+@custom-variant tall-sections {
+  @container sections (min-height: 30rem) {
+    @slot;
+  }
+}
+
 /* Extend Tailwind with CSS variable mappings using semantic naming */
 @theme {
   /* Font families - include fallback fonts with size-adjust for CLS prevention */
@@ -1273,9 +1280,8 @@ input[type='range']:hover::-moz-range-thumb {
   animation: gallery-pulse 2s ease-in-out 3;
 }
 
-/* Where a jump lands: the setting lights up, holds while the eye arrives, and
-   fades. A shadow and not a background, so it also shows on a control that has
-   a fill of its own. `helpJumpDispatcher.ts` adds the class and takes it off. */
+/* A shadow and not a background, so it also shows on a control that has a fill of
+   its own. `helpJumpDispatcher.ts` takes the class off after the same time. */
 @keyframes help-target-tint {
   from,
   to {

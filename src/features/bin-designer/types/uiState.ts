@@ -105,7 +105,8 @@ export interface SettingsSyncOpened {
 }
 
 export interface DesignerUIState {
-  readonly activeCategory: DesignerCategory;
+  /** The rail's page, or the section that is open where only one can be. Null with none open. */
+  readonly activeCategory: DesignerCategory | null;
   /** Current contextual selection; plain UI state, never history-tracked. */
   readonly selection: DesignerSelection;
   /**

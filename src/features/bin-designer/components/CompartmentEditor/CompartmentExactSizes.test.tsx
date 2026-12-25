@@ -8,10 +8,7 @@ import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmen
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { compartmentSizeTable } from '@/features/bin-designer/utils/compartmentSizePlan';
 import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
-import {
-  EXACT_SIZES_TARGET,
-  exactSizeTarget,
-} from '@/features/bin-designer/search/controlAvailability';
+import { EXACT_SIZES_TARGET } from '@/features/bin-designer/search/controlAvailability';
 import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { CompartmentExactSizes } from './CompartmentExactSizes';
 
@@ -213,35 +210,6 @@ describe('CompartmentExactSizes', () => {
     await waitFor(() =>
       expect(document.activeElement).toHaveTextContent(/^Merged or tilted compartments/)
     );
-  });
-
-  it('is jumped to at one size, which then no longer takes the rest', async () => {
-    Element.prototype.scrollIntoView = vi.fn();
-    useDesignerStore.setState({
-      params: { ...DEFAULT_BIN_PARAMS, width: 5, compartments: grid(3) },
-    });
-    render(<CompartmentExactSizes />);
-    const before = compartments();
-    const jump = (index: number, focus = true) =>
-      act(() => {
-        const controlId = exactSizeTarget('columns', index);
-        void jumpToHelpTarget({ surface: 'binDesigner', controlId }, { focus });
-      });
-    // Only to look at: the last column still takes the rest.
-    jump(2, false);
-    expect(screen.queryByRole('spinbutton', { name: 'Column 3 width (mm)' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Exact sizes' })).toHaveAttribute(
-      'aria-expanded',
-      'true'
-    );
-    jump(1);
-    await waitFor(() => expect(column(2)).toHaveFocus());
-    jump(2);
-    await waitFor(() => expect(column(3)).toHaveFocus());
-    expect(screen.queryByRole('spinbutton', { name: 'Column 2 width (mm)' })).toBeNull();
-    expect(compartments()).toBe(before);
-    type(column(3), '30');
-    expect(widths()[2]).toBeCloseTo(30, 2);
   });
 
   describe('with merged compartments and a part selected in the 3D view', () => {

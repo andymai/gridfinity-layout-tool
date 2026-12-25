@@ -56,10 +56,10 @@ Read `src/features/bin-designer/README.md` first — it covers the store/worker/
 
 ### Panel shell contracts
 
-The panel shows the six groups of `PANEL_GROUPS` in two views, picked by a
-persisted toggle: `BinScrollPanel` (one scroll of collapsible groups) and
-`BinPanelShell` (a rail, one page per group). Both render the same
-`groups/*Group` components inside `DesignerPanelFrame`. `settingsManifest.ts`
+The panel shows the six groups of `PANEL_GROUPS` in three views, picked by a
+persisted switch: `BinScrollPanel` (one list, with one group open by default or
+all of them) and `BinPanelShell` (a rail, one page per group). All render the
+same `groups/*Group` components inside `DesignerPanelFrame`. `settingsManifest.ts`
 maps every `data-help-target` controlId to its group: a control that moves
 must update its entry, or help deep links (`useDesignerHelpJump`) open the
 wrong group. `jumpToDesignerControl(controlId)` is the one way to send the

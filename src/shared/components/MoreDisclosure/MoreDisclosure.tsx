@@ -24,7 +24,7 @@ import {
 import { useTranslation } from '@/i18n';
 import {
   HELP_JUMP_ANY_EVENT,
-  HELP_TARGET_ATTR,
+  helpTargetSelector,
   type HelpJumpEventDetail,
 } from '@/shared/help/helpJumpDispatcher';
 
@@ -79,8 +79,7 @@ export function MoreDisclosure({
     const handler = (e: Event) => {
       const detail = (e as CustomEvent<HelpJumpEventDetail | undefined>).detail;
       if (!detail?.controlId || !contentRef.current) return;
-      const selector = `[${HELP_TARGET_ATTR}="${CSS.escape(detail.controlId)}"]`;
-      const target = document.querySelector(selector);
+      const target = document.querySelector(helpTargetSelector(detail.controlId));
       // Open when the jump lands inside this disclosure OR on a marker that
       // wraps it (a section-level target whose controls are the fold).
       const wraps = detail.opensFolds !== false && target?.contains(contentRef.current);

@@ -1,13 +1,22 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ParameterPanel } from './ParameterPanel';
 import { saveViewMode } from './binViewModeStorage';
+import { saveLastCategory } from '@/features/bin-designer/components/BinPanelShell/railPrefsStorage';
+import { BinFeatureList } from '@/features/bin-designer/components/PreviewCanvas/BinFeatureList';
+import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
+import { partControl } from '@/features/bin-designer/utils/partActions';
+import { binParts } from '@/features/bin-designer/utils/partRegions';
+import { helpTargetSelector } from '@/shared/help/helpJumpDispatcher';
+import type { BinParams } from '@/shared/types/bin';
 import { useDesignerStore } from '../../store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE, DESIGNER_CONSTRAINTS } from '../../constants';
 
 describe('ParameterPanel', () => {
   beforeEach(() => {
     localStorage.clear();
+    // Most tests set a control in a section that is folded in the default view.
+    saveViewMode('scroll');
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS },
       ui: {
@@ -22,11 +31,98 @@ describe('ParameterPanel', () => {
     });
   });
 
-  it('defaults to the single-scroll layout, not the rail', () => {
-    render(<ParameterPanel />);
+  describe('views', () => {
+    const button = (name: string) => screen.getByRole('button', { name });
+    const open = () =>
+      ['Shape', 'Top', 'Interior', 'Base', 'Text', 'Appearance'].filter(
+        (name) => button(name).getAttribute('aria-expanded') === 'true'
+      );
 
-    expect(screen.queryByRole('tab', { name: 'Shape' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Appearance' })).toBeInTheDocument();
+    it.each([null, 'grid'])('opens one section at a time with the view stored as %s', (stored) => {
+      localStorage.clear();
+      if (stored) localStorage.setItem('gridfinity-designer-view-mode-v1', stored);
+      render(<ParameterPanel />);
+      expect(open()).toEqual(['Shape']);
+      expect(button('One section open')).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('opens all sections on request, and remembers it', () => {
+      localStorage.clear();
+      const first = render(<ParameterPanel />);
+      fireEvent.click(button('All sections open'));
+      expect(open()).toHaveLength(6);
+      first.unmount();
+
+      render(<ParameterPanel />);
+      expect(open()).toHaveLength(6);
+      fireEvent.click(button('One section open'));
+      expect(open()).toEqual(['Shape']);
+    });
+
+    it('goes to the page of the open section, not to the page of an earlier visit', () => {
+      saveViewMode('one');
+      saveLastCategory('base');
+      render(<ParameterPanel />);
+      fireEvent.click(button('Interior'));
+      fireEvent.click(button('Compact sections'));
+      expect(screen.getByRole('tab', { name: 'Interior' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+      fireEvent.click(button('One section open'));
+      expect(open()).toEqual(['Interior']);
+    });
+  });
+
+  describe('the settings of a part of the model', () => {
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true, feet: 'detachable' },
+      compartments: { cols: 2, rows: 1, thickness: 1.2, cells: [0, 1] },
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
+      scoop: { ...DEFAULT_BIN_PARAMS.scoop, enabled: true },
+      handles: { ...DEFAULT_BIN_PARAMS.handles, enabled: true },
+      walls: { ...DEFAULT_BIN_PARAMS.walls, enabled: true },
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+    };
+    const parts = new Map(binParts(params).map((part) => [part.kind, part]));
+    const view = { wallCutoutsLinked: true, listsCutouts: false };
+    const settingsAt = (control: string) =>
+      [
+        ...(document
+          .querySelector(helpTargetSelector(control))
+          ?.querySelectorAll('input, button') ?? []),
+      ].filter(
+        (setting) =>
+          !setting.closest('[aria-hidden="true"], [inert]') &&
+          !setting.matches('[role="switch"], [aria-expanded], [aria-haspopup]')
+      );
+
+    it.each([...parts])(
+      'show after a click on the %s, and are more than a switch',
+      async (_, part) => {
+        Element.prototype.scrollIntoView = vi.fn();
+        saveViewMode('one');
+        useDesignerStore.setState({ params });
+        render(<ParameterPanel />);
+        const { controlId, target } = partControl(part, view);
+        jumpToDesignerControl(controlId, target, { focus: false, opensFolds: false });
+        await waitFor(() => expect(settingsAt(target ?? controlId)).not.toHaveLength(0));
+      }
+    );
+
+    it('show for an added scoop, also with the model above the panel as on a phone', async () => {
+      Element.prototype.scrollIntoView = vi.fn();
+      saveViewMode('one');
+      render(
+        <>
+          <BinFeatureList onEndTool={vi.fn()} onLeave={null} />
+          <ParameterPanel />
+        </>
+      );
+      fireEvent.click(screen.getByRole('button', { name: /^(Add )?Finger scoop/ }));
+      await waitFor(() => expect(settingsAt('bd-scoop')).not.toHaveLength(0));
+    });
   });
 
   it('drops the community card icon in a narrow panel so the hint keeps one line', () => {

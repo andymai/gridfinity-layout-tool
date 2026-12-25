@@ -58,6 +58,7 @@ describe('designerPlace', () => {
       expect(designerPlace(state({ activeCategory: group }))).toBe(`app/designer/${group}`);
     }
     expect(designerPlace(state({ activeCategory: 'selection' }))).toBe('app/designer/selection');
+    expect(designerPlace(state({ activeCategory: null }))).toBe('app/designer');
   });
 
   it('names the settings section below the desktop width, where the editor does not show', () => {

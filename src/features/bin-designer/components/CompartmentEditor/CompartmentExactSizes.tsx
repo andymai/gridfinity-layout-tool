@@ -4,7 +4,7 @@
  * fills the bin.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Button, IconButton, Input } from '@/design-system';
 import { PlusIcon, XIcon } from '@/design-system/Icon';
@@ -24,13 +24,10 @@ import {
 import { useTranslation } from '@/i18n';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
-import type { HelpJumpEventDetail } from '@/shared/help/helpJumpDispatcher';
-import { HELP_JUMP_ANY_EVENT } from '@/shared/help/helpJumpDispatcher';
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { getCompartmentReadingOrder } from '@/shared/utils/compartmentGrid';
 import { partSize } from '@/features/bin-designer/utils/partSize';
 import { lockedNote, refusalText } from '@/features/bin-designer/utils/sizeNotes';
-import { flushSync } from 'react-dom';
 import { BentoCompartmentSizeControls } from '../BentoWorkspace/BentoCompartmentSizeControls';
 import { FieldLabel, Hint } from '../panel/shared';
 
@@ -55,8 +52,6 @@ const AXES = {
     remove: 'binDesigner.exactSizes.removeRow',
   },
 } as const satisfies Record<Axis, Record<string, string>>;
-
-const SIZE_AXES = ['columns', 'rows'] as const satisfies readonly Axis[];
 
 const restIn = (chosen: number | null, count: number): number =>
   chosen !== null && chosen < count ? chosen : count - 1;
@@ -172,25 +167,6 @@ export function CompartmentExactSizes() {
     () => (blocker === null && !table ? partSize(params, selectedPartKey) : null),
     [params, blocker, table, selectedPartKey]
   );
-  // The size that takes the rest has no field. To type one, its neighbor takes over.
-  useEffect(() => {
-    if (!table) return;
-    const onJump = (event: Event): void => {
-      const { controlId, focus } = (event as CustomEvent<HelpJumpEventDetail>).detail;
-      if (!focus) return;
-      for (const axis of SIZE_AXES) {
-        const count = table[axis].length;
-        const index = table[axis].findIndex((_, i) => exactSizeTarget(axis, i) === controlId);
-        if (index === -1) continue;
-        if (count < 2 || restIn(chosenRest[axis], count) !== index) continue;
-        const next = index + 1 < count ? index + 1 : index - 1;
-        // The jump looks for the field as soon as this returns.
-        flushSync(() => setChosenRest((prev) => ({ ...prev, [axis]: next })));
-      }
-    };
-    window.addEventListener(HELP_JUMP_ANY_EVENT, onJump);
-    return () => window.removeEventListener(HELP_JUMP_ANY_EVENT, onJump);
-  }, [table, chosenRest]);
 
   if (blocker?.refusal.kind === 'notDivided') return null;
 

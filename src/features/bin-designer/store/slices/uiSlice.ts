@@ -37,7 +37,7 @@ type Set = (fn: (state: Draft<DesignerState>) => void) => void;
 
 export function createUISlice(set: Set) {
   return {
-    setActiveCategory: (category: DesignerCategory) => {
+    setActiveCategory: (category: DesignerCategory | null) => {
       set((state) => {
         state.ui.activeCategory = category;
         // A manual rail move away from the Selection page is a deselect: the

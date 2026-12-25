@@ -7,6 +7,9 @@ import type { DocsSession, Rect, Shot } from '../session';
 import { designerReady, openBaseplate, openDesigner, partBox, waitBaseplate } from './apps';
 import { cellCenter, grid, gridArea, openLayouts, previewToggle } from './layoutEditor';
 
+/** What a new visitor sees. */
+const ONE_SECTION_OPEN = { 'gridfinity-designer-view-mode-v1': 'one' };
+
 const WINDOW: Rect = { x: 0, y: 0, ...DESKTOP };
 /** Below the app header. */
 const WORKSPACE: Rect = { x: 0, y: 48, width: DESKTOP.width, height: DESKTOP.height - 48 };
@@ -132,6 +135,7 @@ const binList: Shot = {
 const firstBinDesigner: Shot = {
   id: 'getting-started-first-bin-designer',
   kind: 'still',
+  storage: ONE_SECTION_OPEN,
   async take(s) {
     await openDesigner(s, 'Screw bin', {});
     await s.still(WINDOW);
@@ -645,6 +649,7 @@ const SCREW_BIN = {
 const firstBinName: Shot = {
   id: 'getting-started-first-bin-name',
   kind: 'clip',
+  storage: ONE_SECTION_OPEN,
   async take(s) {
     // The name a new design gets.
     await openDesigner(s, 'Untitled Bin', {});
@@ -994,6 +999,7 @@ const tourPhone: Shot = {
 const tourDesigner: Shot = {
   id: 'getting-started-workspace-tour-designer',
   kind: 'still',
+  storage: ONE_SECTION_OPEN,
   async take(s) {
     await openDesigner(s, 'Screw bin', SCREW_BIN);
     const groups = ['shape', 'top', 'interior', 'base', 'text', 'appearance'] as const;
