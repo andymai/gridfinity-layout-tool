@@ -124,10 +124,25 @@ function compartmentIds(part: BinPart): readonly number[] {
   return part.kind === 'divider' ? part.between : [];
 }
 
-function selectedPart({ params, ui }: Pick<ScreenState, 'params' | 'ui'>): SelectedPart | null {
-  if (ui.selectedPartKey === null) return null;
-  const part = binParts(params).find(({ key }) => key === ui.selectedPartKey);
+type Selection = Pick<ScreenState, 'params' | 'ui'>;
+
+const partOf = ({ params, ui }: Selection): BinPart | undefined =>
+  ui.selectedPartKey === null
+    ? undefined
+    : binParts(params).find(({ key }) => key === ui.selectedPartKey);
+
+/** The ids of all pockets that are selected, for read_my_cutouts. */
+export function selectedPocketsOf(state: Selection): readonly string[] {
+  const part = partOf(state);
+  return part?.kind === 'cutout' ? part.ids : [];
+}
+
+function selectedPart(state: Selection): SelectedPart | null {
+  const part = partOf(state);
   if (!part) return null;
+  const { params } = state;
+  const pockets = selectedPocketsOf(state);
+  const morePockets = pockets.length - DESIGN_SCREEN_LIMITS.POCKET_IDS;
   return {
     name: clip(partName(part, params, getEnglishText), DESIGN_SCREEN_LIMITS.PART_NAME),
     compartments: compartmentIds(part).flatMap((id) => {
@@ -136,10 +151,8 @@ function selectedPart({ params, ui }: Pick<ScreenState, 'params' | 'ui'>): Selec
       const { minCol, maxCol, minRow, maxRow } = bounds;
       return [{ id, columns: [minCol + 1, maxCol + 1], rows: [minRow + 1, maxRow + 1] }];
     }),
-    pockets:
-      part.kind === 'cutout'
-        ? part.ids.slice(0, DESIGN_SCREEN_LIMITS.POCKET_IDS).map((id) => id.slice(0, 64))
-        : [],
+    pockets: pockets.slice(0, DESIGN_SCREEN_LIMITS.POCKET_IDS).map((id) => id.slice(0, 64)),
+    ...(morePockets > 0 && { morePockets }),
   };
 }
 

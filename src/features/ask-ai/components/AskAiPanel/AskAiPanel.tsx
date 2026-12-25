@@ -9,6 +9,7 @@ import { useSelectionStore } from '@/core/store/selection';
 import { useSettingsStore } from '@/core/store/settings';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/askAiEntry';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import type { OpenTool } from '../../hooks/useAskAiChat';
@@ -216,13 +217,18 @@ export function AskAiPanel({
     }
     setHeld(null);
     setDraft('');
-    const cleared = useAskAiStore.getState().draftWrites;
+    useAskAiStore.getState().keepPart(question);
+    const { draftWrites: cleared, held: sent } = useAskAiStore.getState();
     const taken = useAskAiPhoto.getState().take();
     if (taken === null) useAskAiPhoto.setState({ problem: null });
     void chatSession()
       .ask(question, placeNow(), command, taken?.photo)
       .then((took) => {
-        if (took) return;
+        if (took) {
+          // What the reader types later is about the part that is selected then.
+          if (useAskAiStore.getState().held === sent) useAskAiStore.setState({ held: null });
+          return;
+        }
         // Stop or New chat during a compaction ends a question before any exchange
         // holds it, so it goes back unless the reader typed or picked since.
         if (useAskAiStore.getState().draftWrites === cleared) setDraft(question);
@@ -251,6 +257,10 @@ export function AskAiPanel({
       setHeld(null);
     }
     setCommandError(null);
+    if (question.trim().length > ASK_AI_QUESTION_MAX) {
+      setCommandError(t('askAi.questionTooLong', { max: ASK_AI_QUESTION_MAX }));
+      return;
+    }
     const typed = parseCommand(question);
     if (typed === null) {
       ask(question);

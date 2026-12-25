@@ -3,7 +3,7 @@ import { restOf } from '@/agent/client/rest';
 import type { Rest } from '@/agent/client/sessionTypes';
 import { useSettingsStore } from '@/core/store/settings';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
-import type { AskAiWay } from '@/shared/askAi/askAiEntry';
+import type { AskAiWay, AskedPart } from '@/shared/askAi/askAiEntry';
 import type { ReviewedScan } from '@/shared/scanReview/reviewedScan';
 import { ASK_AI_ENDPOINT } from '../constants';
 
@@ -29,6 +29,12 @@ function keep(key: string, text: string): void {
   }
 }
 
+/** A question from beside the work. It begins with the name of a part and a colon. */
+export interface OutgoingQuestion {
+  readonly text: string;
+  readonly part: AskedPart | null;
+}
+
 interface AskAiState {
   /** The server's app door is open for this reader. */
   readonly door: boolean;
@@ -45,7 +51,11 @@ interface AskAiState {
   readonly way: AskAiWay;
   readonly draft: string;
   /** A question from beside the work. Only the panel can tell whether it can go now. */
-  readonly outgoing: string | null;
+  readonly outgoing: OutgoingQuestion | null;
+  /** The newest question from beside the work that did not go yet, also after it moved to the draft. */
+  readonly held: OutgoingQuestion | null;
+  /** The part that the newest question was asked at. */
+  readonly askedAt: AskedPart | null;
   /** Counts the writes to the draft, so a late write can tell that the reader typed since. */
   readonly draftWrites: number;
   /** Counts the requests to focus the question field, such as the shortcut's. */
@@ -58,10 +68,14 @@ interface AskAiState {
   readonly toggle: () => void;
   readonly setDraft: (draft: string) => void;
   /** Opens Ask AI, which sends the question if it can. */
-  readonly send: (question: string, way: AskAiWay) => void;
+  readonly send: (question: OutgoingQuestion, way: AskAiWay) => void;
   /** Puts a question that cannot go now in front of the draft. */
-  readonly hold: (question: string) => void;
+  readonly hold: (question: OutgoingQuestion) => void;
+  /** As a question goes, it keeps its part if it still begins with the part's name. */
+  readonly keepPart: (question: string) => void;
 }
+
+const nameOf = ({ text }: OutgoingQuestion): string => text.slice(0, text.indexOf(':') + 1);
 
 export const useAskAiStore = create<AskAiState>()((set, get) => ({
   door: false,
@@ -74,11 +88,16 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   scan: null,
   draft: read(DRAFT_KEY),
   outgoing: null,
+  held: null,
+  askedAt: null,
   draftWrites: 0,
   setOpen: (open) => {
     const { available, outgoing, hold } = get();
     set({ open: open && available });
-    if (open || outgoing === null) return;
+    if (open) return;
+    // A request to focus the field is over, or the next panel would take it as its own.
+    set({ focusTick: 0 });
+    if (outgoing === null) return;
     // It must not go by itself when Ask AI opens again.
     set({ outgoing: null });
     hold(outgoing);
@@ -96,11 +115,21 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
     set({ draft, draftWrites: get().draftWrites + 1 });
   },
   send: (question, way) => {
-    if (get().available) set({ outgoing: question, open: true, way });
+    const { available, outgoing, hold } = get();
+    if (!available) return;
+    // The panel can still be loading with the one before.
+    if (outgoing !== null) hold(outgoing);
+    set({ outgoing: question, open: true, way });
   },
   hold: (question) => {
     const { draft, setDraft } = get();
-    setDraft(draft.trim() === '' ? question : `${question}\n${draft}`);
+    set({ held: question });
+    setDraft(draft.trim() === '' ? question.text : `${question.text}\n${draft}`);
+  },
+  keepPart: (question) => {
+    const { held } = get();
+    const isHeld = held !== null && question.startsWith(nameOf(held));
+    set({ askedAt: isHeld ? held.part : null });
   },
 }));
 
@@ -151,6 +180,8 @@ export function resetAskAiAvailability(): void {
     way: 'button',
     focusTick: 0,
     outgoing: null,
+    held: null,
+    askedAt: null,
     scan: null,
   });
 }

@@ -7818,6 +7818,7 @@ const en: Record<string, string> = {
   'askAi.command.checkNothing':
     'There is nothing to check here. Open one of your own layouts or bins, then try /check again.',
   'askAi.command.unknown': 'There is no /{name} command here. Type / to see the commands.',
+  'askAi.questionTooLong': 'A question can have up to {max} characters. Make it shorter.',
   'askAi.problem.binBuild': 'My bin fails to build. What do I change to fix it?',
   'askAi.problem.binBuildError':
     'My bin fails to build with this error: {error}. What do I change to fix it?',

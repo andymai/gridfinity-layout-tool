@@ -1,4 +1,5 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import type { AskedPart } from '@/shared/askAi/askAiEntry';
 import type { Mutations } from '@/shared/contexts';
 import type {
   ChangeChecks,
@@ -65,8 +66,11 @@ export interface AskAiAdapter {
   settled?(): Promise<void>;
   /** The page value for the part of the tool on screen now, which the server words. */
   place(): string;
-  /** The design that the bin designer shows, for read_my_design; null in the other tools. */
-  openDesign(): OpenDesign | null;
+  /**
+   * The design that the bin designer shows, for read_my_design; null in the other tools.
+   * `askedAt` counts in place of the part that is selected now.
+   */
+  openDesign(askedAt?: AskedPart | null): OpenDesign | null;
   /** What the tool shows that its read names, with no content, for the hint with each question. */
   onScreen?(): OnScreen | undefined;
   /** What the baseplate tool shows, for read_my_baseplate; absent in the other tools. */

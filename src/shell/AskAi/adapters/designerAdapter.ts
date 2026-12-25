@@ -11,8 +11,9 @@ import {
 } from '@/features/bin-designer/utils/designerStartup';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { useSettingsStore } from '@/core/store/settings';
+import type { AskedPart } from '@/shared/askAi/askAiEntry';
 import { cutoutOnScreen, cutoutScreenOf } from './cutoutScreen';
-import { designOnScreen, designScreenOf } from './designScreen';
+import { designOnScreen, designScreenOf, selectedPocketsOf } from './designScreen';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type * as AppliedBuild from './appliedBuild';
 import type * as CutoutChanges from './cutoutChanges';
@@ -114,6 +115,12 @@ registerDesignOnScreen({
   },
 });
 
+/** The state with the part that a question was asked at in place of the one that is selected now. */
+function withPartOf({ designId, key }: AskedPart, state: DesignerState): DesignerState {
+  const isOther = designId !== null && designId !== state.currentDesignId;
+  return { ...state, ui: { ...state.ui, selectedPartKey: isOther ? null : key } };
+}
+
 export const designerAdapter: AskAiAdapter = {
   place: () => designerPlace(useDesignerStore.getState()),
   settled: designerSettled,
@@ -168,8 +175,9 @@ export const designerAdapter: AskAiAdapter = {
       return state.params;
     });
   },
-  openDesign: () => {
-    const state = useDesignerStore.getState();
+  openDesign: (askedAt) => {
+    const live = useDesignerStore.getState();
+    const state = askedAt ? withPartOf(askedAt, live) : live;
     if (state.itemKind !== 'bin') {
       return {
         id: state.currentDesignId,
@@ -192,6 +200,7 @@ export const designerAdapter: AskAiAdapter = {
         solid: state.params.base.solid,
       },
       screen: designScreenOf(state, nozzleSizeMm()),
+      selectedPockets: selectedPocketsOf(state),
       pocketScreen: cutoutScreenOf(state.params, designerPlace(state)),
       findCause: async (signal) => (await import('./buildCauseRead')).readBuildCause(signal),
       seePreview: async (view) => (await import('./previewShot')).takePreviewShot(view),

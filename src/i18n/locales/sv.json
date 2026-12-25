@@ -6347,6 +6347,7 @@
   "askAi.command.checkFailed": "Kontrollerna kunde inte köras. Kontrollera att du är online och försök med /check igen.",
   "askAi.command.checkNothing": "Här finns inget att kontrollera. Öppna en av dina layouter eller ett av dina fack och försök med /check igen.",
   "askAi.command.unknown": "Det finns inget /{name}-kommando här. Skriv / för att se kommandona.",
+  "askAi.questionTooLong": "En fråga kan ha högst {max} tecken. Gör den kortare.",
   "askAi.problem.binBuild": "Mitt fack går inte att generera. Vad ska jag ändra för att lösa det?",
   "askAi.problem.binBuildError": "Mitt fack går inte att generera, med det här felet: {error}. Vad ska jag ändra för att lösa det?",
   "askAi.problem.plateBuild": "Min bottenplatta går inte att generera. Vad ska jag ändra för att lösa det?",

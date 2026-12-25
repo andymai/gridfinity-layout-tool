@@ -141,10 +141,10 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
   useEffect(() => {
     if (!tool || !available) return;
     useAskAiEntry.setState({
-      ask: ({ way, text, send, scan }) => {
+      ask: ({ way, text, send, part, scan }) => {
         const store = useAskAiStore.getState();
         if (send && text) {
-          store.send(text, way);
+          store.send({ text, part: part ?? null }, way);
           return;
         }
         if (text) store.setDraft(text);

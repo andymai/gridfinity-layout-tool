@@ -176,7 +176,7 @@ export function PartToolbar({
         ask
           ? (text) => {
               trackBinTool('part_ask');
-              ask({ way: 'part', text, send: true });
+              ask({ way: 'part', text, send: true, part: { designId, key: part.key } });
             }
           : undefined
       }

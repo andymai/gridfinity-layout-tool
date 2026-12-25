@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { Button } from '@/design-system';
 import { EyeOffIcon, PencilIcon, TrashIcon, XIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
-import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
+import { ASK_AI_QUESTION_MAX, useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { AskAiIcon } from '../bars/AskAiIcon';
 import { viewCubeRoom } from '../ViewCube/viewCubePlace';
 import { openMenuBoxes, useOpenMenus } from './openMenus';
@@ -38,8 +38,8 @@ const BUTTON =
 
 const LINE = 'mx-0.5 h-4 w-px bg-stroke-subtle';
 
-/** As the question field of Ask AI. */
-const QUESTION_MAX = 1000;
+/** Fits every name that the app gives. The room for the words stays the same for each part, because they go along to the next one. */
+const NAME_MAX = 90;
 
 interface PartBarButtonProps {
   readonly ref?: RefObject<HTMLButtonElement | null>;
@@ -112,6 +112,7 @@ export function PartBar({
   const hasBegun = useAskAiEntry((s) => s.begun.trim() !== '');
   // With words in it, the field goes along to the next part.
   const isAsking = onAsk !== undefined && askingOf !== null && (askingOf === label || hasBegun);
+  if (isAsking && askingOf !== label) setAskingOf(label);
 
   const move = (place: ScreenRect): void => {
     lastPlace.current = place;
@@ -234,10 +235,10 @@ export function PartBar({
       </div>
       {isAsking && (
         <PartAsk
-          maxLength={QUESTION_MAX - asksAs.length - 2}
+          maxLength={ASK_AI_QUESTION_MAX - NAME_MAX - 2}
           onSend={(words) => {
             setAskingOf(null);
-            onAsk(`${asksAs}: ${words}`);
+            onAsk(`${asksAs.slice(0, NAME_MAX)}: ${words}`);
           }}
           onClose={closeQuestion}
         />

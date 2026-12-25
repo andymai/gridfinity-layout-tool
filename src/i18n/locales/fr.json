@@ -6347,6 +6347,7 @@
   "askAi.command.checkFailed": "Les vérifications n'ont pas pu s'exécuter. Vérifiez que vous êtes en ligne, puis réessayez /check.",
   "askAi.command.checkNothing": "Il n'y a rien à vérifier ici. Ouvrez un de vos layouts ou de vos bins, puis réessayez /check.",
   "askAi.command.unknown": "Il n'y a pas de commande /{name} ici. Tapez / pour voir les commandes.",
+  "askAi.questionTooLong": "Une question peut contenir jusqu'à {max} caractères. Raccourcissez-la.",
   "askAi.problem.binBuild": "Mon bin ne se génère pas. Que dois-je changer pour corriger cela ?",
   "askAi.problem.binBuildError": "Mon bin ne se génère pas, avec cette erreur : {error}. Que dois-je changer pour corriger cela ?",
   "askAi.problem.plateBuild": "Ma plaque de base ne se génère pas. Que dois-je changer pour corriger cela ?",

@@ -31,9 +31,9 @@ export function lazyAdapter(load: () => Promise<AskAiAdapter>, place: string): A
       if (loaded === null) void ready();
       return loaded?.place() ?? place;
     },
-    openDesign: () => {
+    openDesign: (askedAt) => {
       if (loaded === null) void ready();
-      return loaded?.openDesign() ?? null;
+      return loaded?.openDesign(askedAt) ?? null;
     },
     onScreen: () => loaded?.onScreen?.(),
     baseplateScreen: () => loaded?.baseplateScreen?.() ?? null,

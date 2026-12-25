@@ -13,9 +13,9 @@ export function useOutgoingQuestion(
     // From the store, because a second run of the effect must not send it again.
     const { outgoing, hold } = useAskAiStore.getState();
     if (waiting === null || outgoing === null) return;
-    useAskAiStore.setState({ outgoing: null });
+    useAskAiStore.setState({ outgoing: null, held: outgoing });
     if (isFree && !chatSession().busy()) {
-      send(outgoing);
+      send(outgoing.text);
       return;
     }
     hold(outgoing);

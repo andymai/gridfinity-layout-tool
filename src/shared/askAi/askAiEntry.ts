@@ -16,12 +16,24 @@ export type AskAiWay =
 // The command lives in the Ask AI feature, which code out here cannot import.
 export const ASK_AI_CHECK = '/check';
 
+/** As the server takes it. */
+export const ASK_AI_QUESTION_MAX = 1000;
+
+/** The part of the bin designer's model that a question was asked at. */
+export interface AskedPart {
+  /** Null for a design that was not saved yet. */
+  readonly designId: string | null;
+  readonly key: string;
+}
+
 export interface AskAiRequest {
   readonly way: AskAiWay;
   /** Text for the question field. The maker sends it. */
   readonly text?: string;
   /** The text is a whole question, so it goes at once. It waits in the field if something else is there. */
   readonly send?: boolean;
+  /** The part that the question is about, because another one can be selected when the design is read. */
+  readonly part?: AskedPart;
   /** A scan for the question: its photo goes in the question field, and its trace is the one that Ask AI reads. */
   readonly scan?: ReviewedScan;
 }

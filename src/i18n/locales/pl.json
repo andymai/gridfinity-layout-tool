@@ -6747,6 +6747,7 @@
   "askAi.command.checkFailed": "Nie udało się uruchomić sprawdzeń. Upewnij się, że masz połączenie, i spróbuj /check ponownie.",
   "askAi.command.checkNothing": "Tu nie ma czego sprawdzać. Otwórz jeden ze swoich układów lub binów i spróbuj /check ponownie.",
   "askAi.command.unknown": "Nie ma tu polecenia /{name}. Wpisz /, aby zobaczyć polecenia.",
+  "askAi.questionTooLong": "Pytanie może mieć maksymalnie {max} znaków. Skróć je.",
   "askAi.problem.binBuild": "Mój bin nie daje się wygenerować. Co zmienić, żeby to naprawić?",
   "askAi.problem.binBuildError": "Mój bin nie daje się wygenerować i zgłasza ten błąd: {error}. Co zmienić, żeby to naprawić?",
   "askAi.problem.plateBuild": "Moja płyta bazowa nie daje się wygenerować. Co zmienić, żeby to naprawić?",
