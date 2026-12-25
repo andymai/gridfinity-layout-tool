@@ -772,6 +772,7 @@ function BinPreviewCanvas({
                 heightUnitMm={params.heightUnitMm}
                 initialView={cameraInitialView}
                 stopFramingRef={stopFramingRef}
+                earlyViewRef={moves.earlyViewRef}
                 framingBox={framingBox}
               />
 

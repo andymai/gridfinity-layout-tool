@@ -44,7 +44,7 @@ import {
   scaleCameraPose,
 } from './previewCanvasCamera';
 
-interface CanvasViewStateArgs extends Omit<CanvasMoves, 'turnToView'> {
+interface CanvasViewStateArgs extends Omit<CanvasMoves, 'turnToView' | 'earlyViewRef'> {
   readonly role: CanvasRole;
   readonly controlsRef: React.RefObject<OrbitControlsType | null>;
   readonly invalidateRef: React.RefObject<(() => void) | null>;
