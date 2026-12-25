@@ -68,6 +68,36 @@ describe('useLabelTabsSection', () => {
     expect(tabOff(1)).toBeUndefined();
   });
 
+  it('measures only the compartments that keep a tab when checking for collisions', () => {
+    const withTabsOff = (labelTabsOff: (boolean | null)[] | undefined) =>
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          height: 8,
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, edges: 'both', depth: 22 },
+          compartments: {
+            ...DEFAULT_BIN_PARAMS.compartments,
+            cols: 2,
+            rows: 2,
+            cells: [0, 1, 0, 2],
+            ...(labelTabsOff ? { labelTabsOff } : {}),
+          },
+        },
+      });
+
+    withTabsOff(undefined);
+    const before = renderHook(() => useLabelTabsSection());
+    expect(before.result.current.state.tabsTooDeep).toBe(true);
+    before.unmount();
+
+    withTabsOff([null, true, true]);
+    const { result } = renderHook(() => useLabelTabsSection());
+    expect(result.current.state.tabsTooDeep).toBe(false);
+    act(() => result.current.handlers.autoFixDimensions());
+    expect(useDesignerStore.getState().params.label.depth).toBe(22);
+    expect(useDesignerStore.getState().params.label.edges).toBe('both');
+  });
+
   it('disabledReason set when style is slotted', () => {
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, style: 'slotted' },

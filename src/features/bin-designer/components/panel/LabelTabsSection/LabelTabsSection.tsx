@@ -124,7 +124,10 @@ export function LabelTabsSection() {
       onPlateWidthChange={handlers.setCompartmentPlateWidth}
       onPlateIconChange={handlers.setCompartmentPlateIcon}
       onTabToggle={
-        state.spanning || state.textRows.length < 2 ? undefined : handlers.setCompartmentLabelTab
+        state.spanning ||
+        (state.textRows.length < 2 && !state.textRows.some((r) => r.tabOff === true))
+          ? undefined
+          : handlers.setCompartmentLabelTab
       }
       suggestedName={state.binNameSuggestion?.name}
       onApplySuggestedName={handlers.applyBinNameSuggestion}

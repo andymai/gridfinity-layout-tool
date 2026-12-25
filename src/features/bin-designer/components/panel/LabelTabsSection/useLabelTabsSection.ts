@@ -364,6 +364,15 @@ export function useLabelTabsSection() {
     Math.min(DESIGNER_CONSTRAINTS.MAX_LABEL_TAB_INSET, Math.floor(insetRoom))
   );
 
+  const isSocketMode = (label.mode ?? 'text') === 'socket';
+
+  const socketPlan = useMemo(() => labelSocketPlan(params, nozzleSizeMm), [params, nozzleSizeMm]);
+
+  // No compartment is wide enough for a plate, so every row takes one
+  // full-width plate whatever the per-compartment/per-row choice says.
+  const rowsForced = isSocketMode && socketPlan.spanningWidthU !== null;
+  const spanning = label.span === true || rowsForced;
+
   // Detect ALL conditions that cause a tab to be silently dropped by the
   // geometry layer. Computes the worst-case compartment depths so the
   // Auto-fix button (below) and the inline warning fire for any of:
@@ -375,6 +384,7 @@ export function useLabelTabsSection() {
   // priority order: inset → depth → height → edges.
   const compartmentDepths = useMemo(() => {
     const { rows, cols, cells } = compartments;
+    const tabsOff = spanning ? [] : (compartments.labelTabsOff ?? []);
     const cellD = innerD / rows;
     const seen = new Set<number>();
     let minAny = Infinity;
@@ -384,6 +394,7 @@ export function useLabelTabsSection() {
         const cellId = cells[row * cols + col];
         if (seen.has(cellId)) continue;
         seen.add(cellId);
+        if (tabsOff[cellId] === true) continue;
         const bounds = getCompartmentBounds(compartments, cellId);
         if (!bounds) continue;
         const compartmentDepth = (bounds.maxRow - bounds.minRow + 1) * cellD;
@@ -401,7 +412,7 @@ export function useLabelTabsSection() {
       }
     }
     return { minAny, minBothAnchored };
-  }, [compartments, innerD]);
+  }, [compartments, innerD, spanning]);
 
   const tabsTooDeep = useMemo(() => {
     const inset = label.inset ?? 0;
@@ -525,15 +536,6 @@ export function useLabelTabsSection() {
     defaultShelfTopMm,
     updateLabel,
   ]);
-
-  const isSocketMode = (label.mode ?? 'text') === 'socket';
-
-  const socketPlan = useMemo(() => labelSocketPlan(params, nozzleSizeMm), [params, nozzleSizeMm]);
-
-  // No compartment is wide enough for a plate, so every row takes one
-  // full-width plate whatever the per-compartment/per-row choice says.
-  const rowsForced = isSocketMode && socketPlan.spanningWidthU !== null;
-  const spanning = label.span === true || rowsForced;
 
   const plateWidthRows = useMemo(() => {
     if (!isSocketMode || socketPlan.spanningWidthU !== null) return [];
