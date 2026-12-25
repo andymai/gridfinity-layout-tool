@@ -5,8 +5,27 @@ import { mm } from '@/core/types';
 import type { Layout } from '@/core/types';
 import { setGridUnitMmY } from './setGridUnitMmY';
 import { makeLayout, makeLayoutWithOutline } from './_testHelpers';
+import { makeBin } from '@/core/cqrs/v2/domain/bin/_testHelpers';
 
 describe('v2 layout.setGridUnitMmY', () => {
+  it('apply() clears printed marks when the depth pitch changes, and keeps them otherwise', () => {
+    const layout = makeLayout({ bins: [makeBin('bin_1', { printed: true })] });
+    const run = (value: number | null): Layout => {
+      const result = setGridUnitMmY.handle({ mm: value }, { aggregate: layout });
+      if (!isOk(result)) throw new Error('handle failed');
+      return produce(layout, (draft) => {
+        setGridUnitMmY.apply(
+          { type: 'layout.gridUnitMmYSet', payload: result.value.event.payload },
+          draft
+        );
+      });
+    };
+
+    expect(run(30).bins[0].printed).toBeUndefined();
+    expect(run(42).bins[0].printed).toBe(true);
+    expect(run(null).bins[0].printed).toBe(true);
+  });
+
   it('clamps a concrete value to [1, 200]', () => {
     const layout = makeLayout();
     const result = setGridUnitMmY.handle({ mm: 9999 }, { aggregate: layout });

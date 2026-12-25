@@ -52,7 +52,7 @@ A drawer can take many prints over days. Mark each bin when it comes off the pri
 
 A printed bin shows a green check in its corner on the grid. Once a bin is printed, the summary shows how many bins are still to print.
 
-A change to the height, the size or the linked design of a bin takes its mark off, because the bin you printed no longer matches. So does a change to its walls: an expansion into the space around it, a slant, or walls that reach into the drawer margin. A move or a quarter turn keeps the mark. So does a change to the inside of its linked design, such as its dividers, so mark that bin again yourself after a reprint. A duplicate of a printed bin starts without the mark.
+A change to the height, the size or the linked design of a bin takes its mark off, because the bin you printed no longer matches. So does a change to its walls: an expansion into the space around it, a slant, or walls that reach into the drawer margin. A change to the layout's grid size, height unit or low-profile base takes the mark off every bin. A move, a quarter turn, or an expansion that leaves the walls as they were keeps the mark. So does a change to the inside of its linked design, such as its dividers, so mark that bin again yourself after a reprint. A duplicate of a printed bin starts without the mark.
 
 ## Print a paper copy
 

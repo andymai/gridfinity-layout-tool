@@ -12,6 +12,7 @@ import { clamp } from '@/shared/utils/math';
 import { mm } from '@/core/types';
 import { GRID_PITCH_MM_MAX, gridPitchFloors } from '@/shared/utils/drawerOutline';
 import { defineCommand } from '../../defineCommand';
+import { withoutPrintedMarks } from '@/core/cqrs/v2/domain/bin/printedMark';
 import { layoutSetGridUnitMmYSchema } from '@/core/cqrs/validation/schemas';
 
 export const setGridUnitMmY = defineCommand({
@@ -43,6 +44,9 @@ export const setGridUnitMmY = defineCommand({
     });
   },
   apply: (event, draft) => {
+    const before = event.payload.previousMmY ?? draft.gridUnitMm;
+    const after = event.payload.mm ?? draft.gridUnitMm;
+    if (before !== after) draft.bins = withoutPrintedMarks(draft.bins);
     draft.gridUnitMmY = event.payload.mm === null ? undefined : mm(event.payload.mm);
   },
 });

@@ -13,6 +13,7 @@ import { STAGING_ID } from '@/core/constants';
 import { produce } from 'immer';
 import type { DomainEvent } from '../events';
 import { applyChangeSetEvents } from '../changeSet/simulate';
+import { overhangOutdatesPrint, withoutPrintedMarks } from '@/core/cqrs/v2/domain/bin/printedMark';
 
 /**
  * Apply a single domain event to a layout, producing a new layout.
@@ -91,7 +92,9 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       const byId = new Map(event.payload.placements.map((p) => [p.id, p]));
       next.bins = next.bins.map((b) => {
         const p = byId.get(b.id);
-        return p ? { ...b, x: p.x, y: p.y, overhang: p.overhang, printed: undefined } : b;
+        if (!p) return b;
+        const printed = overhangOutdatesPrint(b.overhang, p.overhang) ? undefined : b.printed;
+        return { ...b, x: p.x, y: p.y, overhang: p.overhang, printed };
       });
       break;
     }
@@ -197,23 +200,36 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       break;
 
     case 'layout.gridUnitMmSet':
+      if (event.payload.mm !== event.payload.previousMm) {
+        next.bins = withoutPrintedMarks(next.bins);
+      }
       next.gridUnitMm = mm(event.payload.mm);
       break;
 
-    case 'layout.gridUnitMmYSet':
+    case 'layout.gridUnitMmYSet': {
+      const before = event.payload.previousMmY ?? next.gridUnitMm;
+      const after = event.payload.mm ?? next.gridUnitMm;
+      if (before !== after) next.bins = withoutPrintedMarks(next.bins);
       next.gridUnitMmY = event.payload.mm === null ? undefined : mm(event.payload.mm);
       break;
+    }
 
     case 'layout.magnetAnchorSet':
       next.magnetAnchor = event.payload.anchor;
       break;
 
     case 'layout.lowProfileBaseSet':
+      if (event.payload.enabled !== event.payload.previousEnabled) {
+        next.bins = withoutPrintedMarks(next.bins);
+      }
       if (event.payload.enabled) next.lowProfileBase = true;
       else delete next.lowProfileBase;
       break;
 
     case 'layout.heightUnitMmSet':
+      if (event.payload.mm !== event.payload.previousMm) {
+        next.bins = withoutPrintedMarks(next.bins);
+      }
       next.heightUnitMm = mm(event.payload.mm);
       break;
 

@@ -4,6 +4,7 @@ import { isOk } from '@/core/result';
 import type { Layout } from '@/core/types';
 import { setLowProfileBase } from './setLowProfileBase';
 import { makeLayout } from './_testHelpers';
+import { makeBin } from '@/core/cqrs/v2/domain/bin/_testHelpers';
 
 function applyEnabled(layout: Layout, enabled: boolean): Layout {
   const result = setLowProfileBase.handle({ enabled }, { aggregate: layout });
@@ -38,5 +39,11 @@ describe('v2 layout.setLowProfileBase', () => {
     const low = applyEnabled(makeLayout(), true);
     const standard = applyEnabled(low, false);
     expect('lowProfileBase' in standard).toBe(false);
+  });
+
+  it('clears printed marks when the base changes, and keeps them otherwise', () => {
+    const layout = makeLayout({ bins: [makeBin('bin_1', { printed: true })] });
+    expect(applyEnabled(layout, true).bins[0].printed).toBeUndefined();
+    expect(applyEnabled(layout, false).bins[0].printed).toBe(true);
   });
 });

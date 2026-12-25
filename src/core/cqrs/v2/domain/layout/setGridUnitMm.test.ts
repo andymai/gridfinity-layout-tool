@@ -2,8 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { produce } from 'immer';
 import { isOk } from '@/core/result';
 import { mm } from '@/core/types';
+import type { Layout } from '@/core/types';
 import { setGridUnitMm } from './setGridUnitMm';
 import { makeLayout, makeLayoutWithOutline } from './_testHelpers';
+import { makeBin } from '@/core/cqrs/v2/domain/bin/_testHelpers';
 
 describe('v2 layout.setGridUnitMm', () => {
   it('clamps to [1, 200]', () => {
@@ -32,6 +34,23 @@ describe('v2 layout.setGridUnitMm', () => {
       );
     });
     expect(applied.gridUnitMm).toBe(mm(50));
+  });
+
+  it('apply() clears printed marks when the pitch changes, and keeps them otherwise', () => {
+    const layout = makeLayout({ bins: [makeBin('bin_1', { printed: true })] });
+    const run = (value: number): Layout => {
+      const result = setGridUnitMm.handle({ mm: value }, { aggregate: layout });
+      if (!isOk(result)) throw new Error('handle failed');
+      return produce(layout, (draft) => {
+        setGridUnitMm.apply(
+          { type: 'layout.gridUnitMmSet', payload: result.value.event.payload },
+          draft
+        );
+      });
+    };
+
+    expect(run(50).bins[0].printed).toBeUndefined();
+    expect(run(42).bins[0].printed).toBe(true);
   });
 
   it('floors the pitch so a custom outline stays inside the extent (#3149)', () => {
