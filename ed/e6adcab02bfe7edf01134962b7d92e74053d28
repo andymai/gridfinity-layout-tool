@@ -1,0 +1,61 @@
+apps/docs/concepts/preview-and-export.md
+  s_5dc26f4f007d08::t_d3be49712dd65f 113
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.test.tsx
+  s_5dc26f4f007d08::t_8334347522f558 92,1240,1244
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_5dc26f4f007d08::t_cea23a53ea9bf6 169,248-254,692
+src/features/bin-designer/components/preview/PartPicker/PartPicker.test.tsx
+  s_5dc26f4f007d08::t_c1406ed0eaa9bf 11,36-38,755-800
+src/features/bin-designer/components/preview/PartPicker/usePartPointer.ts
+  s_5dc26f4f007d08::t_44257681af9332 21-22,93,153-156,160,194,198,201
+src/shared/components/preview/Snow/Snow.test.tsx
+  s_5dc26f4f007d08::t_9b5cbea828d81c 42-49
+src/shared/components/preview/Snow/Snow.tsx
+  s_5dc26f4f007d08::t_5a33fb383dbdef 1-2,11-12,67-72,78-82
+src/shared/components/preview/Snow/heightGrid.ts
+  s_5dc26f4f007d08::t_66ebcbf96cd0a0 36
+src/shared/components/preview/Snow/index.ts
+  s_5dc26f4f007d08::t_9356809cb1ef07 1
+src/shared/components/preview/Snow/layerMarks.test.ts
+  s_5dc26f4f007d08::t_8978a8c5ddf730 1-66
+src/shared/components/preview/Snow/layerMarks.ts
+  s_5dc26f4f007d08::t_7c4306ef573669 1-65
+src/shared/components/preview/Snow/settleSnow.test.ts
+  s_5dc26f4f007d08::t_d89df03abc5562 5-12
+src/shared/components/preview/Snow/snowCover.test.ts
+  s_5dc26f4f007d08::t_0e8b2fc4de9091 1-91
+src/shared/components/preview/Snow/snowCover.ts
+  s_5dc26f4f007d08::t_17ab01e58954af 1-125
+src/shared/components/preview/Snow/snowCoverContext.ts
+  s_5dc26f4f007d08::t_f9e6cc69c0288f 1-17
+src/shared/components/preview/Snow/snowField.test.ts
+  s_5dc26f4f007d08::t_e187338c94f7c8 86
+src/shared/components/preview/Snow/snowField.ts
+  s_5dc26f4f007d08::t_97682d92485d82 3,19-21,26,55-56,74,201,228,323-325,350-351,367-372,374-380
+src/shared/components/preview/Snow/snowField.worker.ts
+  s_5dc26f4f007d08::t_63817bce7db861 1,4-16,20
+src/shared/components/preview/Snow/snowScene.test.ts
+  s_5dc26f4f007d08::t_aa34be6d9da4a5 4,6,9,18-31,46,50,60,73,121,130
+src/shared/components/preview/Snow/snowScene.ts
+  s_5dc26f4f007d08::t_5380f8fc94e6d6 17-18,116,127-132,162-163,167-168,203-204,210,212-217,235,268-274,277-282
+src/shared/components/preview/Snow/snowShaders.ts
+  s_5dc26f4f007d08::t_a550fce03cbdc9 59-60,65,67,74,80,84,122
+src/shared/components/preview/parts/PartTint.tsx
+  s_5dc26f4f007d08::t_a7a4a8364b49a4 15,112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ede6adcab02bfe7edf01134962b7d92e74053d28",
+  "prompts": {},
+  "sessions": {
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
