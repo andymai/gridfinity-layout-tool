@@ -194,6 +194,47 @@ describe('labelTabFootprints', () => {
   });
 });
 
+describe('a compartment with its tab turned off', () => {
+  const dims = { innerW: 123.1, innerD: 81.1, interiorHeight: 36.3 };
+  const threeAcross = (labelTabsOff?: (boolean | null)[]): BinParams =>
+    withLabel(
+      {},
+      {
+        width: 3,
+        depth: 2,
+        compartments: {
+          ...DEFAULT_BIN_PARAMS.compartments,
+          cols: 3,
+          rows: 1,
+          cells: [0, 1, 2],
+          ...(labelTabsOff ? { labelTabsOff } : {}),
+        },
+      }
+    );
+  const slotIds = (p: BinParams): number[] =>
+    (
+      planLabelTabLayout(p, dims.innerW, dims.innerD, dims.interiorHeight, p.wallThickness)
+        ?.plannedRows ?? []
+    ).flatMap((r) => r.slots.map((s) => s.cellId));
+
+  it('keeps a tab on every compartment of a design without the setting', () => {
+    expect(slotIds(threeAcross())).toEqual([0, 1, 2]);
+  });
+
+  it('plans no tab for that compartment and keeps the others', () => {
+    expect(slotIds(threeAcross([null, true]))).toEqual([0, 2]);
+    expect(
+      labelTabFootprints(
+        threeAcross([null, true]),
+        dims.innerW,
+        dims.innerD,
+        dims.interiorHeight,
+        DEFAULT_BIN_PARAMS.wallThickness
+      )
+    ).toHaveLength(2);
+  });
+});
+
 describe('alignment and spanning tabs', () => {
   const dims = { innerW: 123.1, innerD: 81.1, interiorHeight: 36.3 };
   const build = (p: BinParams) =>

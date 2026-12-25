@@ -106,6 +106,7 @@ export interface CompartmentConfig {
    * Mutable element type mirrors sibling arrays (Immer `Draft` requirement).
    */
   readonly floorRaises?: (number | null)[];
+  readonly labelTabsOff?: (boolean | null)[];
   /**
    * Optional per-divider tilt overrides. Each entry shifts the endpoints of
    * one interior divider away from its axis-aligned grid position, producing

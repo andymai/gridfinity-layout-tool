@@ -289,6 +289,20 @@ export function createCompartmentActions(set: Set, get: Get) {
       });
     },
 
+    setCompartmentLabelTab: (compartmentId: number, on: boolean) => {
+      const { params } = get();
+      const prev = params.compartments.labelTabsOff ?? [];
+      if ((prev[compartmentId] === true) === !on) return;
+
+      set((state) => {
+        pushHistoryEntry(state);
+        state.params.compartments = {
+          ...state.params.compartments,
+          labelTabsOff: withSlot(prev, compartmentId, on ? null : true),
+        };
+      });
+    },
+
     setCompartmentColorScope: (compartmentId: number, scope: CompartmentColorScope) => {
       const { params } = get();
       const prev = params.compartments.compartmentColorScopes ?? [];

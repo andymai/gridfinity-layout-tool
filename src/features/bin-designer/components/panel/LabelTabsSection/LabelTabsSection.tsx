@@ -123,6 +123,12 @@ export function LabelTabsSection() {
       onPickOnGrid={state.spanning ? undefined : handlers.pickLabelOnGrid}
       onPlateWidthChange={handlers.setCompartmentPlateWidth}
       onPlateIconChange={handlers.setCompartmentPlateIcon}
+      onTabToggle={
+        state.spanning ||
+        (state.textRows.length < 2 && !state.textRows.some((r) => r.tabOff === true))
+          ? undefined
+          : handlers.setCompartmentLabelTab
+      }
       suggestedName={state.binNameSuggestion?.name}
       onApplySuggestedName={handlers.applyBinNameSuggestion}
       layoutLabelFillsBlank={state.layoutLabelFillsBlank}

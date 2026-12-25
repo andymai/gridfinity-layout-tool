@@ -719,6 +719,7 @@ export const labelTabsFeature: FeatureBuilder = {
         // `stableSerialize` (not `.join(sep)`) avoids the collision where
         // e.g. `['ab','c']` and `['a','bc']` produce the same key.
         stableSerialize(params.compartments.compartmentTexts ?? []),
+        stableSerialize(params.compartments.labelTabsOff ?? []),
         stableSerialize(params.compartments.dividerOverrides ?? []),
         stableSerialize(params.textDefaults),
         params.base.stackingLip ? quantize(lipInnerReachMm(params)) : 0,

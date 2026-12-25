@@ -43,6 +43,61 @@ describe('useLabelTabsSection', () => {
     expect(useDesignerStore.getState().params.label.enabled).toBe(true);
   });
 
+  it('marks the text row of a compartment whose tab is off, and turns it back on', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
+        compartments: {
+          ...DEFAULT_BIN_PARAMS.compartments,
+          cols: 2,
+          rows: 1,
+          cells: [0, 1],
+          labelTabsOff: [null, true],
+        },
+      },
+    });
+    const { result } = renderHook(() => useLabelTabsSection());
+    const tabOff = (id: number): boolean | undefined =>
+      result.current.state.textRows.find((r) => r.index === id)?.tabOff;
+    expect(tabOff(0)).toBeUndefined();
+    expect(tabOff(1)).toBe(true);
+
+    act(() => result.current.handlers.setCompartmentLabelTab(1, true));
+    expect(useDesignerStore.getState().params.compartments.labelTabsOff).toBeUndefined();
+    expect(tabOff(1)).toBeUndefined();
+  });
+
+  it('measures only the compartments that keep a tab when checking for collisions', () => {
+    const withTabsOff = (labelTabsOff: (boolean | null)[] | undefined) =>
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          height: 8,
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, edges: 'both', depth: 22 },
+          compartments: {
+            ...DEFAULT_BIN_PARAMS.compartments,
+            cols: 2,
+            rows: 2,
+            cells: [0, 1, 0, 2],
+            ...(labelTabsOff ? { labelTabsOff } : {}),
+          },
+        },
+      });
+
+    withTabsOff(undefined);
+    const before = renderHook(() => useLabelTabsSection());
+    expect(before.result.current.state.tabsTooDeep).toBe(true);
+    before.unmount();
+
+    withTabsOff([null, true, true]);
+    const { result } = renderHook(() => useLabelTabsSection());
+    expect(result.current.state.tabsTooDeep).toBe(false);
+    act(() => result.current.handlers.autoFixDimensions());
+    expect(useDesignerStore.getState().params.label.depth).toBe(22);
+    expect(useDesignerStore.getState().params.label.edges).toBe('both');
+  });
+
   it('disabledReason set when style is slotted', () => {
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, style: 'slotted' },

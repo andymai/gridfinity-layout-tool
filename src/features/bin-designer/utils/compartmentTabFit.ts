@@ -219,6 +219,7 @@ export function compartmentTabEligible(
   anchor: TabAnchorSide,
   fit: LabelTabFit
 ): boolean {
+  if (config.labelTabsOff?.[compartmentId] === true) return false;
   const bounds = getCompartmentBounds(config, compartmentId);
   if (!bounds) return false;
 

@@ -33,6 +33,8 @@ A **label tab** is a small ledge along the top of a compartment wall. Print a ca
 
 Each row in the list matches a compartment number on the grid. Not sure which row is which? Click <Ui k="binDesigner.labelTextPickOnGrid" />, then click the compartment. Press <kbd>Enter</kbd> to jump to the next row. A blank row prints a bare ledge, which still takes a paper label.
 
+Don't want a tab on every compartment? Click <Ui k="binDesigner.labelTabOnRow" /> at the start of a row to leave that compartment without one. It then reads <Ui k="binDesigner.labelTabOffRow" />. Click it again to bring the tab back. The setting stays with the compartment when you merge or split compartments.
+
 You can also type a caption right on the compartment grid. Above the grid, select <Ui k="binDesigner.compartmentEditor.modeLabels" />, then click a compartment. [Set up the compartment grid](./compartments#set-up-the-compartment-grid) explains the grid.
 
 A tab needs compartment walls to hang from. That's why the section shows only for the <Ui k="binDesigner.interior.standard.title" /> and <Ui k="binDesigner.interior.bento.title" /> interiors. A custom-shape bin or a very shallow bin can't carry a tab.

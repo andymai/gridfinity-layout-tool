@@ -246,6 +246,7 @@ export const LIST_FIELDS: ReadonlySet<string> = new Set([
     'compartmentColors',
     'compartmentColorScopes',
     'floorRaises',
+    'labelTabsOff',
     'drawnUnitCells',
     'stash',
     'backgroundIds',

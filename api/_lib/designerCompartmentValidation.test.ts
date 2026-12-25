@@ -863,6 +863,27 @@ describe('validateCompartments', () => {
   });
 });
 
+describe('validateCompartments — label tabs off', () => {
+  const base = () => ({ cols: 2, rows: 1, thickness: 1.2, cells: [0, 1] });
+
+  it('accepts boolean and null entries', () => {
+    expect(validateCompartments({ ...base(), labelTabsOff: [null, true] })).toBeNull();
+    expect(validateCompartments({ ...base(), labelTabsOff: [false, true] })).toBeNull();
+  });
+
+  it('rejects any other entry, a non-array, and a list longer than the grid', () => {
+    expect(validateCompartments({ ...base(), labelTabsOff: ['yes'] })).toBe(
+      'compartments.labelTabsOff[0] must be null or a boolean'
+    );
+    expect(validateCompartments({ ...base(), labelTabsOff: true })).toBe(
+      'compartments.labelTabsOff must be an array'
+    );
+    expect(validateCompartments({ ...base(), labelTabsOff: [true, true, true] })).toContain(
+      'must not exceed cols × rows'
+    );
+  });
+});
+
 describe('validateCompartments — shadow-box colours', () => {
   const base = () => ({ cols: 2, rows: 1, thickness: 1.2, cells: [0, 1] });
 
