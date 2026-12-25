@@ -9,6 +9,8 @@ import {
 } from '@/features/bin-designer/store/displayedDesign';
 import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import { binFeatures } from '@/features/bin-designer/utils/binFeatures';
+import { setPartHidden } from '@/features/bin-designer/utils/hidePart';
+import { isLoosePart } from '@/features/bin-designer/utils/looseParts';
 import { offerUndo } from '@/features/bin-designer/utils/offerUndo';
 import { listedPartName } from '@/features/bin-designer/utils/partName';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
@@ -51,6 +53,7 @@ export function BinFeatureList({ onEndTool, onLeave }: BinFeatureListProps) {
 
   const select = (key: string | null): void => {
     if (key !== null) onEndTool();
+    if (key !== null && isLoosePart(key)) setPartHidden(getDisplayed(), key, false);
     setSelected(key);
   };
   const add = (id: string): readonly BinPart[] | null => {

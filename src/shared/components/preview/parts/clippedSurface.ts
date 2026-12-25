@@ -72,3 +72,14 @@ export function clippedSurface(mesh: SurfaceMesh, place: Place): Float32Array {
   clipInto(out, mesh, place);
   return Float32Array.from(out);
 }
+
+export function joinSurfaces(surfaces: readonly Float32Array[]): Float32Array {
+  if (surfaces.length === 1) return surfaces[0];
+  const all = new Float32Array(surfaces.reduce((sum, { length }) => sum + length, 0));
+  let at = 0;
+  for (const surface of surfaces) {
+    all.set(surface, at);
+    at += surface.length;
+  }
+  return all;
+}

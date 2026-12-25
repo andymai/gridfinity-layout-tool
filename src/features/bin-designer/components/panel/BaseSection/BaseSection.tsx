@@ -20,6 +20,7 @@
  * Disabled reasons are computed by the constraint engine via useBaseSection.
  */
 
+import { DETACHABLE_FEET_TARGET } from '@/features/bin-designer/search/controlAvailability';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
 import { Button, SegmentedControl, SliderInput } from '@/design-system';
@@ -309,34 +310,36 @@ export function BaseSection() {
               through the toggle. The foot LATTICE stays live: the detachable
               plan consumes it, and the half lattice is the only layout that
               seats a half-offset detachable bin. */}
-          <FeatureToggle
-            label={t('binDesigner.detachableFeet')}
-            checked={state.hasDetachableFeet}
-            onChange={handlers.toggleDetachableFeet}
-            disabledReason={handlers.detachableFeetDisabledReason}
-            badge={<FeatureTip tip="detachableFeet" feature={t('binDesigner.detachableFeet')} />}
-            valueSummary={t('binDesigner.detachableFeet.summary', {
-              count: state.detachableFootCount,
-              diameter: state.pinDiameter,
-            })}
-            primaryControls={detachableNote && <Hint>{detachableNote}</Hint>}
-          >
-            <FieldLabel info={t('binDesigner.detachableFeet.pinHint')}>
-              {t('binDesigner.detachableFeet.pinSize')}
-            </FieldLabel>
-            <SegmentedControl
-              aria-label={t('binDesigner.detachableFeet.pinSize')}
-              activeStyle="accent"
-              fullWidth
-              size="sm"
-              value={String(state.pinDiameter)}
-              onChange={(value) => handlers.setPinDiameter(Number(value))}
-              options={DETACHABLE_PIN_DIAMETERS_MM.map((diameter) => ({
-                value: String(diameter),
-                label: `\u00f8${diameter}mm`,
-              }))}
-            />
-          </FeatureToggle>
+          <div data-help-target={DETACHABLE_FEET_TARGET}>
+            <FeatureToggle
+              label={t('binDesigner.detachableFeet')}
+              checked={state.hasDetachableFeet}
+              onChange={handlers.toggleDetachableFeet}
+              disabledReason={handlers.detachableFeetDisabledReason}
+              badge={<FeatureTip tip="detachableFeet" feature={t('binDesigner.detachableFeet')} />}
+              valueSummary={t('binDesigner.detachableFeet.summary', {
+                count: state.detachableFootCount,
+                diameter: state.pinDiameter,
+              })}
+              primaryControls={detachableNote && <Hint>{detachableNote}</Hint>}
+            >
+              <FieldLabel info={t('binDesigner.detachableFeet.pinHint')}>
+                {t('binDesigner.detachableFeet.pinSize')}
+              </FieldLabel>
+              <SegmentedControl
+                aria-label={t('binDesigner.detachableFeet.pinSize')}
+                activeStyle="accent"
+                fullWidth
+                size="sm"
+                value={String(state.pinDiameter)}
+                onChange={(value) => handlers.setPinDiameter(Number(value))}
+                options={DETACHABLE_PIN_DIAMETERS_MM.map((diameter) => ({
+                  value: String(diameter),
+                  label: `\u00f8${diameter}mm`,
+                }))}
+              />
+            </FeatureToggle>
+          </div>
 
           <FeatureToggle
             label={t('binDesigner.halfSockets')}

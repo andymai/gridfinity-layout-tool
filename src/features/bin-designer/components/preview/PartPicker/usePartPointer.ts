@@ -19,6 +19,7 @@ import { usePickPointer } from '@/shared/components/preview/parts/usePickPointer
 import { FeatureTag } from '@/shared/types/generation';
 import { isBinBody, pieceOf } from '../BinMesh/binBody';
 import { partAtSeat, plateSeatOf } from '../LabelPlateMeshes/seatedPlate';
+import { loosePartOf } from '../loosePart';
 import type { PickableBin, PickableBody } from './usePickableBin';
 
 const BACK_OFF_MM = 0.05;
@@ -90,6 +91,8 @@ function partFinder(
     if (!picked) return null;
     const seat = plateSeatOf(picked.part);
     if (seat) return partAtSeat(seat, bin.parts) ?? null;
+    const loose = loosePartOf(picked.part);
+    if (loose) return bin.parts.find(({ kind }) => kind === loose) ?? null;
     const body = bodyOf(picked.part);
     if (!body) return null;
     const part = partAt(bin.parts, picked.hit, tagUnder(picked, body.mesh));

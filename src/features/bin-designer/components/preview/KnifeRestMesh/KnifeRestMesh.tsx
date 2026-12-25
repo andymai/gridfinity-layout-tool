@@ -18,6 +18,9 @@ import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDes
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { knifeRestGroupPosition } from './knifeRestPlacement';
+import { loosePart } from '../loosePart';
+
+const REST = loosePart('rest');
 
 /** Solid enough to read as its own printed part, matching the other companions. */
 const BASE_OPACITY = 0.92;
@@ -89,7 +92,7 @@ export function KnifeRestMesh({
 
   return (
     <group position={position}>
-      <mesh geometry={geometry}>
+      <mesh geometry={geometry} userData={REST}>
         <meshStandardMaterial {...matProps} />
       </mesh>
       {edgesGeometry && (

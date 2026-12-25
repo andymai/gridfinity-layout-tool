@@ -12,6 +12,9 @@ import { isSlideLid } from '@/features/bin-designer/types';
 import { parentGroups, unitSelectionIds } from '@/features/bin-designer/utils/cutoutHierarchy';
 import { useCutoutSelection } from '@/features/bin-designer/store/cutoutSelection';
 import { cutoutEditorShows } from '@/features/bin-designer/utils/cutoutEditorShows';
+import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
+import { offerShow, setPartHidden } from '@/features/bin-designer/utils/hidePart';
+import { isLoosePart } from '@/features/bin-designer/utils/looseParts';
 import { offerUndo } from '@/features/bin-designer/utils/offerUndo';
 import { openParentDesign } from '@/features/bin-designer/utils/openParentDesign';
 import type { PanelView } from '@/features/bin-designer/utils/partActions';
@@ -133,7 +136,18 @@ export function PartToolbar({
     );
   };
 
-  const shared = { handle, label, away, viewCube };
+  const { kind } = part;
+  const onHide = isLoosePart(kind)
+    ? (): void => {
+        trackBinTool('hide_part');
+        const store = getDisplayed();
+        setPartHidden(store, kind, true);
+        store.setSelectedPartKey(null);
+        offerShow(kind, t('binDesigner.part.hidden', { name: label }), t('previewBar.show'));
+      }
+    : undefined;
+
+  const shared = { handle, label, away, viewCube, onHide };
   if (variant.isVariant) {
     return (
       <PartBar {...shared}>

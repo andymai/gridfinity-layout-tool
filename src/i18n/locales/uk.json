@@ -1518,6 +1518,7 @@
   "binDesigner.part.edit": "Редагувати",
   "binDesigner.part.remove": "Прибрати",
   "binDesigner.part.removed": "Прибрано: {name}",
+  "binDesigner.part.hidden": "Приховано у вигляді: {name}",
   "binDesigner.features.on": "Увімкнено",
   "binDesigner.features.off": "Вимкнено",
   "binDesigner.features.add": "Додати {name}",

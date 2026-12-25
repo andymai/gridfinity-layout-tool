@@ -1487,6 +1487,7 @@
   "binDesigner.part.edit": "Upravit",
   "binDesigner.part.remove": "Odebrat",
   "binDesigner.part.removed": "Odebráno: {name}",
+  "binDesigner.part.hidden": "Skryto z pohledu: {name}",
   "binDesigner.features.on": "Zapnuto",
   "binDesigner.features.off": "Vypnuto",
   "binDesigner.features.add": "Přidat {name}",

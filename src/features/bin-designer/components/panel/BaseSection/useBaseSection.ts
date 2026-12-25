@@ -62,25 +62,16 @@ import {
 import { deriveBodyType } from './bodyType';
 import { useBodyTypeSwitch } from './useBodyTypeSwitch';
 import { finalizeBaseParams } from './finalizeBaseParams';
+import {
+  omitDetachableFeet,
+  turnOffFeet,
+  turnOnFeature,
+} from '@/features/bin-designer/utils/turnOn';
 import { useHoleOptions } from './useHoleOptions';
 import { MAGNET_DIAMETER_STEP_MM, snapMagnetDiameter } from '@/shared/utils/magnetDiameter';
 
 /** Two slicers differ by more than a smaller saving. */
 const MIN_SAVING_PERCENT = 3;
-
-/**
- * Strip the detachable-feet fields entirely.
- *
- * Omitting them from the constraint engine's patch is not enough: `mergeParams`
- * deep-merges `base`, so a key it never mentions simply survives. The fields
- * have to be absent rather than defaulted, because `params` is hashed wholesale
- * for the community fingerprint and a bin that ends up back where it started
- * must carry no trace of the visit.
- */
-function omitDetachableFeet(base: BinParams['base']): BinParams['base'] {
-  const { feet: _feet, feetPinDiameter: _pin, ...rest } = base;
-  return rest;
-}
 
 /** Narrow a picker selection to the subset the floor supports. */
 function isFloorPatternType(pattern: WallPatternType): pattern is FloorPatternType {
@@ -497,13 +488,10 @@ export function useBaseSection() {
 
   const toggleDetachableFeet = useCallback(() => {
     if (!hasDetachableFeet && !detachableFeetStatus.available) return;
-    const enabled = !hasDetachableFeet;
-    const { params: resolved } = resolveConstraints(params, {
-      feature: 'base.detachableFeet',
-      enabled,
-    });
-    commit(enabled ? resolved : { ...resolved, base: omitDetachableFeet(resolved.base) });
-  }, [params, hasDetachableFeet, detachableFeetStatus.available, commit]);
+    const store = useDesignerStore.getState();
+    if (hasDetachableFeet) turnOffFeet(store);
+    else turnOnFeature(store, 'base.detachableFeet');
+  }, [hasDetachableFeet, detachableFeetStatus.available]);
 
   const setPinDiameter = useCallback(
     (diameter: number) => {

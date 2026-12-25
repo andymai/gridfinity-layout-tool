@@ -1,6 +1,48 @@
 import { Button, SegmentedControl, Slider } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import type { ApartControl } from './apartControl';
+import type { ApartControl, LoosePart } from './apartControl';
+
+function PartRow({ name, slide, hide }: LoosePart) {
+  const t = useTranslation();
+  const shown = slide && (slide.unit === '°' ? `${slide.value}°` : `${slide.value} ${slide.unit}`);
+  return (
+    <div>
+      <div className="flex items-center gap-2 text-xs font-medium text-content-secondary">
+        <span className="min-w-0 flex-1">{name}</span>
+        {slide && !hide?.hidden && <span className="tabular-nums text-content">{shown}</span>}
+        {hide && (
+          <Button
+            variant="secondary"
+            size="sm"
+            touchTarget={false}
+            className="h-6 shrink-0 px-2 text-label pointer-coarse:min-h-[44px] pointer-coarse:px-3"
+            aria-label={`${name}: ${t(hide.hidden ? 'previewBar.show' : 'previewBar.hide')}`}
+            onClick={() => hide.onChange(!hide.hidden)}
+          >
+            {t(hide.hidden ? 'previewBar.show' : 'previewBar.hide')}
+          </Button>
+        )}
+      </div>
+      {slide && !hide?.hidden && (
+        <>
+          <Slider
+            className="-mx-2.5"
+            value={slide.value}
+            onChange={slide.onChange}
+            min={0}
+            max={slide.max}
+            aria-label={slide.action}
+            aria-valuetext={shown}
+          />
+          <div className="flex justify-between text-label text-content-tertiary">
+            <span>{slide.together}</span>
+            <span>{slide.apart}</span>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 export function ApartMenu({ apart: { pieces, parts } }: { readonly apart: ApartControl }) {
   const t = useTranslation();
@@ -22,46 +64,9 @@ export function ApartMenu({ apart: { pieces, parts } }: { readonly apart: ApartC
           />
         </div>
       )}
-      {parts.map(({ id, name, value, max, unit, together, apart, action, onChange, hide }) => {
-        const shown = unit === '°' ? `${value}°` : `${value} ${unit}`;
-        return (
-          <div key={id}>
-            <div className="flex items-center gap-2 text-xs font-medium text-content-secondary">
-              <span className="min-w-0 flex-1">{name}</span>
-              {!hide?.hidden && <span className="tabular-nums text-content">{shown}</span>}
-              {hide && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  touchTarget={false}
-                  className="h-6 shrink-0 px-2 text-label pointer-coarse:min-h-[44px] pointer-coarse:px-3"
-                  aria-label={`${name}: ${t(hide.hidden ? 'previewBar.show' : 'previewBar.hide')}`}
-                  onClick={() => hide.onChange(!hide.hidden)}
-                >
-                  {t(hide.hidden ? 'previewBar.show' : 'previewBar.hide')}
-                </Button>
-              )}
-            </div>
-            {!hide?.hidden && (
-              <>
-                <Slider
-                  className="-mx-2.5"
-                  value={value}
-                  onChange={onChange}
-                  min={0}
-                  max={max}
-                  aria-label={action}
-                  aria-valuetext={shown}
-                />
-                <div className="flex justify-between text-label text-content-tertiary">
-                  <span>{together}</span>
-                  <span>{apart}</span>
-                </div>
-              </>
-            )}
-          </div>
-        );
-      })}
+      {parts.map((part) => (
+        <PartRow key={part.id} {...part} />
+      ))}
       <p className="text-label font-normal text-content-tertiary">{t('previewBar.viewOnly')}</p>
     </>
   );

@@ -166,11 +166,13 @@ const ENTRIES: readonly Entry[] = [
   {
     name: 'binDesigner.slideTray.title',
     controlId: 'bd-slide-tray',
+    kinds: ['tray'],
     isOn: ({ slide }, { hasTraySettings }) => slide.enabled && hasTraySettings,
   },
   {
     name: 'binDesigner.knifeRest.title',
     controlId: 'bd-knife-rest',
+    kinds: ['rest'],
     isOn: ({ knifeRest }) => knifeRest?.enabled === true,
   },
   {
@@ -198,6 +200,7 @@ const ENTRIES: readonly Entry[] = [
   {
     name: 'binDesigner.detachableFeet',
     controlId: 'bd-base',
+    kinds: ['feet'],
     isOn: ({ base }) => hasDetachableFeet(base),
     offer: {
       lock: 'base.feet',
@@ -208,6 +211,7 @@ const ENTRIES: readonly Entry[] = [
   {
     name: 'binDesigner.lid.enable',
     controlId: 'bd-lid',
+    kinds: ['lid'],
     isOn: ({ lid }) => lid.enabled,
     offer: { lock: 'lid.enabled', add: turnOnLid },
   },

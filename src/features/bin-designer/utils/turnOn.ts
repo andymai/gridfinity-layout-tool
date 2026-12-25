@@ -1,5 +1,6 @@
 /** The switches that do more than set a flag. The panel and the list in the 3D view share them. */
 
+import type { BinParams } from '@/features/bin-designer/types';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import { finalizeBaseParams } from '@/features/bin-designer/components/panel/BaseSection/finalizeBaseParams';
 import { isMagnetStyle } from '@/features/bin-designer/types/base';
@@ -17,6 +18,28 @@ const OUTER_SIDES = ['front', 'back', 'left', 'right'] as const;
 export function turnOnFeature(store: DesignerState, feature: FeatureKey): void {
   const { params } = resolveConstraints(store.params, { feature, enabled: true });
   store.setParams(finalizeBaseParams(params));
+}
+
+/**
+ * Strip the detachable-feet fields entirely.
+ *
+ * Omitting them from the constraint engine's patch is not enough: `mergeParams`
+ * deep-merges `base`, so a key it never mentions simply survives. The fields
+ * have to be absent rather than defaulted, because `params` is hashed wholesale
+ * for the community fingerprint and a bin that ends up back where it started
+ * must carry no trace of the visit.
+ */
+export function omitDetachableFeet(base: BinParams['base']): BinParams['base'] {
+  const { feet: _feet, feetPinDiameter: _pin, ...rest } = base;
+  return rest;
+}
+
+export function turnOffFeet({ params, setParams }: DesignerState): void {
+  const { params: resolved } = resolveConstraints(params, {
+    feature: 'base.detachableFeet',
+    enabled: false,
+  });
+  setParams(finalizeBaseParams({ ...resolved, base: omitDetachableFeet(resolved.base) }));
 }
 
 export function turnOnDividers({ params, setParam }: DesignerState): void {

@@ -47,6 +47,8 @@ export type { MinusIconProps } from './icons/Minus';
 export { SearchIcon } from './icons/Search';
 export type { SearchIconProps } from './icons/Search';
 
+export { EyeOffIcon } from './icons/EyeOff';
+export type { EyeOffIconProps } from './icons/EyeOff';
 export { TrashIcon } from './icons/Trash';
 export type { TrashIconProps } from './icons/Trash';
 

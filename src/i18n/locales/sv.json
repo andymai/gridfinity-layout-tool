@@ -1456,6 +1456,7 @@
   "binDesigner.part.edit": "Redigera",
   "binDesigner.part.remove": "Ta bort",
   "binDesigner.part.removed": "Borttaget: {name}",
+  "binDesigner.part.hidden": "Dold i vyn: {name}",
   "binDesigner.features.on": "På",
   "binDesigner.features.off": "Av",
   "binDesigner.features.add": "Lägg till {name}",

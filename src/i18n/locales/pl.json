@@ -1518,6 +1518,7 @@
   "binDesigner.part.edit": "Edytuj",
   "binDesigner.part.remove": "Usuń",
   "binDesigner.part.removed": "Usunięto: {name}",
+  "binDesigner.part.hidden": "Ukryto w widoku: {name}",
   "binDesigner.features.on": "Włączone",
   "binDesigner.features.off": "Wyłączone",
   "binDesigner.features.add": "Dodaj {name}",

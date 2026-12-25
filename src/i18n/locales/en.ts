@@ -2394,6 +2394,7 @@ const en: Record<string, string> = {
   'binDesigner.part.edit': 'Edit',
   'binDesigner.part.remove': 'Remove',
   'binDesigner.part.removed': 'Removed: {name}',
+  'binDesigner.part.hidden': 'Hidden from view: {name}',
   'binDesigner.features.on': 'On',
   'binDesigner.features.off': 'Off',
   'binDesigner.features.add': 'Add {name}',

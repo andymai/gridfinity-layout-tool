@@ -17,6 +17,9 @@ import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDes
 import { getZoneColor } from '@/features/bin-designer/types/featureColors';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
+import { loosePart } from '../loosePart';
+
+const FEET = loosePart('feet');
 
 /** Solid enough to read as its own printed part, matching the other companions. */
 const BASE_OPACITY = 0.92;
@@ -82,7 +85,7 @@ export function DetachableFeetMesh({
 
   return (
     <group position={[0, 0, PREVIEW_Z_OFFSET - offsetMm]}>
-      <mesh geometry={geometry}>
+      <mesh geometry={geometry} userData={FEET}>
         <meshStandardMaterial {...matProps} />
       </mesh>
       {edgesGeometry && (

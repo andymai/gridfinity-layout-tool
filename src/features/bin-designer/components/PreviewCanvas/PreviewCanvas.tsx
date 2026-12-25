@@ -580,8 +580,10 @@ function BinPreviewCanvas({
   const supports = useSupportAreas(checksSupports);
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const hasLooseParts = checksSupports && printsLooseParts(params, nozzleSizeMm);
+  const parts = useMemo(() => (modelEditing ? binParts(params) : []), [modelEditing, params]);
+  const hasTray = parts.some(({ kind }) => kind === 'tray');
   const hiddenParts = useHiddenParts({
-    canHide: { lid: showLidSlider, feet: showFeetSlider, rest: showRestSlider },
+    canHide: { lid: showLidSlider, feet: showFeetSlider, tray: hasTray, rest: showRestSlider },
     barsShown,
     isPreview,
   });
@@ -666,8 +668,7 @@ function BinPreviewCanvas({
   // not pin the live one.
   const clicksFree = isBinKind && !isPreview && !measureActive && !toolActive;
   const pickingParts = modelEditing && clicksFree && !hideChrome;
-  const parts = useMemo(() => (modelEditing ? binParts(params) : []), [modelEditing, params]);
-  useLetGoOfPart({ pickingParts, isPreview, parts });
+  useLetGoOfPart({ pickingParts, isPreview, parts, hiddenParts });
   const partSelected = useDisplayedDesigner((s) => s.ui.selectedPartKey !== null);
   const bottomTaken = (isMobile && cutPanelShown) || (isNarrow && partSelected);
 
@@ -825,13 +826,15 @@ function BinPreviewCanvas({
                 params.slide produced a mesh). Shown in place because the
                 mechanism is the point, and how far it stands proud of the rim
                 is only obvious when you can see it sitting there. */}
-                <SlideTrayMesh
-                  color={previewColor}
-                  lidOffsetMm={slideOutMm}
-                  pictureOffsetMm={pictureSlideOutMm}
-                  wireframe={wireframe}
-                  xray={xray}
-                />
+                <group visible={!hiddenParts.includes('tray')} userData={IN_PICTURES}>
+                  <SlideTrayMesh
+                    color={previewColor}
+                    lidOffsetMm={slideOutMm}
+                    pictureOffsetMm={pictureSlideOutMm}
+                    wireframe={wireframe}
+                    xray={xray}
+                  />
+                </group>
                 <group visible={!hiddenParts.includes('feet')} userData={IN_PICTURES}>
                   <DetachableFeetMesh
                     color={previewColor}
@@ -1022,6 +1025,7 @@ function BinPreviewCanvas({
                 isPreview={isPreview}
                 hasLid={showLidSlider}
                 hingeStopDeg={hingeStopDeg}
+                hasTray={hasTray}
                 hasLooseFeet={showFeetSlider}
                 hasLooseRest={showRestSlider}
                 isSplit={needsSplit}

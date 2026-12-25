@@ -1425,6 +1425,7 @@
   "binDesigner.part.edit": "编辑",
   "binDesigner.part.remove": "移除",
   "binDesigner.part.removed": "已移除：{name}",
+  "binDesigner.part.hidden": "已在视图中隐藏：{name}",
   "binDesigner.features.on": "开启",
   "binDesigner.features.off": "关闭",
   "binDesigner.features.add": "添加{name}",
