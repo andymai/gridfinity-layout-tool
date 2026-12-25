@@ -17,7 +17,7 @@ import { useChangePreview } from '../../hooks/useChangePreview';
 import { useChatHistory } from '../../hooks/useChatHistory';
 import { useChatScroll } from '../../hooks/useChatScroll';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
-import { useOutgoingQuestion } from '../../hooks/useOutgoingQuestion';
+import { useOutgoingQuestion } from '@/features/ask-ai/hooks/useOutgoingQuestion';
 import { useRest } from '../../hooks/useRest';
 import { useSituation } from '../../hooks/useSituation';
 import { useAskAiPhoto } from '../../store/askAiPhoto';

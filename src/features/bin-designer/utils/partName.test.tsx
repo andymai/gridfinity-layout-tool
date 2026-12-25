@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { useTranslation } from '@/i18n';
 import type { BinParams, Cutout } from '@/shared/types/bin';
-import { askedPartName, listedPartName, partName } from './partName';
+import { askedPartName, listedPartName, partName } from '@/features/bin-designer/utils/partName';
 import { binParts } from './partRegions';
 
 const D = DEFAULT_BIN_PARAMS;

@@ -8,7 +8,7 @@ import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { AskAiIcon } from '../bars/AskAiIcon';
 import { viewCubeRoom } from '../ViewCube/viewCubePlace';
 import { openMenuBoxes, useOpenMenus } from './openMenus';
-import { PartAsk } from './PartAsk';
+import { PartAsk } from '@/shared/components/preview/parts/PartAsk';
 import type { ScreenRect } from './placeBeside';
 import { placeBeside, topOf } from './placeBeside';
 

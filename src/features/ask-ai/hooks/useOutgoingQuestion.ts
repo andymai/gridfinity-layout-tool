@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { useAskAiStore } from '../store/askAiStore';
-import { chatSession } from '../utils/askAiChat';
+import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import { chatSession } from '@/features/ask-ai/utils/askAiChat';
 
 /** Sends a question that was asked beside the work, or keeps it in the question field while another one is there. */
 export function useOutgoingQuestion(
