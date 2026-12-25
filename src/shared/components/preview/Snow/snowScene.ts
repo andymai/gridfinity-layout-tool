@@ -204,18 +204,19 @@ export class SnowScene {
     }
     this.sheets = [];
     this.marks = [];
-    this.cover.lay(null);
+    this.cover.lay([]);
     this.endShake();
     this.fill.value = 0;
     this.quiet = QUIET_SECONDS;
   }
 
-  settleOn({ layers, floor, half, center, floorZ }: SnowField, topZ: number): void {
+  settleOn({ layers, half, center, floorZ }: SnowField, topZ: number): void {
     this.clear();
-    this.cover.lay(floor);
+    this.cover.lay(layers.flatMap(({ heights }) => heights ?? []));
     this.sheets = layers.map((layer) => {
       const sheet = new Mesh(sheetOf(layer), this.settled);
-      if (layer.cells) this.marks.push(new LayerMarks(sheet.geometry, layer));
+      const { heights, position } = layer;
+      if (heights) this.marks.push(new LayerMarks(sheet.geometry, heights, position));
       return untouchable(sheet, SETTLED_ORDER);
     });
     this.group.add(...this.sheets);

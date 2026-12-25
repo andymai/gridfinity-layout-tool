@@ -2,18 +2,21 @@ import { Ray, Vector3 } from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Grid } from './heightGrid';
 import { SnowCover } from './snowCover';
-import type { SnowMark } from './snowCover';
+import type { SnowHeights, SnowMark } from './snowCover';
 
 /** A floor at 6 mm from x 1 to 19, between walls that end at 20 mm. */
 const GRID: Grid = { cell: 1, nx: 21, ny: 21, ox: 0, oy: 0 };
 const isFloor = (k: number): boolean => k % 21 > 0 && k % 21 < 20;
 const cells = (value: (k: number) => number): Float32Array =>
   Float32Array.from({ length: 21 * 21 }, (_, k) => value(k));
-const FLOOR = {
+const FLOOR: SnowHeights = {
   grid: GRID,
   top: cells((k) => (isFloor(k) ? 6 : 20)),
   depth: cells((k) => (isFloor(k) ? 4 : 0)),
   late: cells(() => 0),
+  melted: cells(() => 0),
+  cells: new Uint32Array(0),
+  loose: 1,
 };
 const square = (x0: number, x1: number, z: number): Float32Array =>
   Float32Array.of(x0, 0, z, x1, 0, z, x1, 20, z, x0, 0, z, x1, 20, z, x0, 20, z);
@@ -31,7 +34,7 @@ describe('SnowCover', () => {
   let cover: SnowCover;
   beforeEach(() => {
     cover = new SnowCover();
-    cover.lay(FLOOR);
+    cover.lay([FLOOR]);
     Object.assign(cover, { fill: 1, hidden: false });
   });
 
@@ -64,23 +67,33 @@ describe('SnowCover', () => {
     cover.hidden = true;
     expect(cover.through(DOWN)).toBeNull();
     cover.hidden = false;
-    cover.lay(null);
+    cover.lay([]);
     expect(cover.through(DOWN)).toBeNull();
   });
 
-  it('is out of the way where a part melted it, until its mark goes', () => {
-    const beside = rayTo(new Vector3(15, 10, 50), new Vector3(15, 10, 0));
-    const release = cover.mark({}, mark({}));
-    expect(cover.through(DOWN)).toBeNull();
-    expect(cover.through(beside)).not.toBeNull();
-    release();
+  it('is out of the way as far as a part has melted it', () => {
+    const melted = cells(() => 0.5);
+    cover.lay([{ ...FLOOR, melted }]);
     expect(cover.through(DOWN)).not.toBeNull();
+    melted.fill(0.95);
+    expect(cover.through(DOWN)).toBeNull();
   });
 
-  it('stays where a part is only tinted, or at another height', () => {
-    cover.mark({}, mark({ melts: false }));
-    cover.mark({}, mark({ surface: square(0, 10, 12) }));
-    expect(cover.through(DOWN)).not.toBeNull();
+  it('meets the cap on a divider before the floor behind it', () => {
+    // On a wall at x 10 that is one cell thin and 20 mm high.
+    const onWall = (k: number): boolean => k % 21 === 10;
+    const cap: SnowHeights = {
+      ...FLOOR,
+      top: cells((k) => (onWall(k) ? 20 : 6)),
+      depth: cells((k) => (onWall(k) ? 1 : 0)),
+      loose: 0.4,
+    };
+    const floor = { ...FLOOR, top: cap.top, depth: cells((k) => (onWall(k) ? 0 : 4)) };
+    cover.lay([floor, cap]);
+    const reached = cover.through(rayTo(new Vector3(0, 10, 40), new Vector3(10, 10, 20.7)));
+    expect(reached?.ray.origin.x).toBe(10);
+    cover.lying = 0.12;
+    expect(cover.through(rayTo(new Vector3(0, 10, 40), new Vector3(10, 10, 20.3)))).not.toBeNull();
   });
 
   it('has one mark for each owner', () => {

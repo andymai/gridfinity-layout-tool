@@ -83,12 +83,23 @@ describe('buildSnowField', () => {
   });
 
   it('writes only finite numbers, and triangles of points that exist', () => {
-    for (const { index, near, grid: _grid, cells: _cells, ...rest } of field.layers) {
+    for (const { index, near, heights: _heights, ...rest } of field.layers) {
       expect(Math.max(...Array.from(index.slice(0, 5000)))).toBeLessThan(near.length);
       for (const values of [near, ...Object.values(rest)]) {
         expect(values.every(Number.isFinite)).toBe(true);
       }
     }
+  });
+
+  it('has the snow on the floor and on the rim as heights, and not the ground', () => {
+    const tops = field.layers.map(({ heights }) => {
+      if (!heights) return null;
+      const { top, depth } = heights;
+      return Math.min(...top.filter((_, k) => depth[k] > 0));
+    });
+    expect(tops[0]).toBeCloseTo(6);
+    expect(tops[1]).toBeCloseTo(21);
+    expect(tops[2]).toBeNull();
   });
 
   it('keeps ground bare below a part that hangs over it', () => {

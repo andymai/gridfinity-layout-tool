@@ -788,6 +788,14 @@ describe('snow on the bin', () => {
     expect(ui().hoveredPartKey).toBeNull();
   });
 
+  it('leaves a part in front of the snow alone', () => {
+    inSnow();
+    const ray = new Ray(new Vector3(500, 0, 100), new Vector3(0, 0, -1));
+    if (cover) vi.spyOn(cover, 'through').mockReturnValue({ ray, distance: 1e4 });
+    pointer('pointermove', MIDDLE);
+    expect(ui().hoveredPartKey).toBe('wall:front');
+  });
+
   it('is tinted for a part under the pointer, and melts for a selected one', () => {
     inSnow();
     pointer('pointermove', MIDDLE);

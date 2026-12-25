@@ -150,14 +150,15 @@ function partFinder(
   };
 
   return (model, { clientX: x, clientY: y, pointerType }, aim) => {
+    const picked = pickModel(model, aim(x, y), cut);
+    const seen = picked?.hit.distance ?? Infinity;
     // Snow hides the foot of a wall, so a pointer on it means what the snow lies on.
     const reached = snow?.through(aim(x, y));
-    const picked = pickModel(model, reached?.ray ?? aim(x, y), cut);
-    const seen = reached ?? picked?.hit;
+    if (reached && reached.distance < seen) return partOf(pickModel(model, reached.ray, cut));
     const part = partOf(picked);
     if (!hasEdges || !WIDE.has(part?.kind)) return part;
     const reach = pointerType === 'touch' ? TAP_REACH_PX : REACH_PX;
-    return cutoutNear([model, aim], [x, y], reach, seen?.distance ?? Infinity) ?? part;
+    return cutoutNear([model, aim], [x, y], reach, seen) ?? part;
   };
 }
 

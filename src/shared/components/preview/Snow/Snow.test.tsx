@@ -39,10 +39,8 @@ vi.mock('./settleSnow', () => ({
   },
 }));
 
-const NONE = new Float32Array(0);
 const FIELD: SnowField = {
   layers: [],
-  floor: { grid: { cell: 1, nx: 0, ny: 0, ox: 0, oy: 0 }, top: NONE, depth: NONE, late: NONE },
   half: [5, 5],
   center: [0, 0],
   floorZ: 0,

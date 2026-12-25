@@ -1,6 +1,6 @@
 import type { Grid, HeightGrid } from './heightGrid';
 import { cellAt, EMPTY, heightGrid, noise, spreadDistance, xOf, yOf } from './heightGrid';
-import type { FloorSnow } from './snowCover';
+import type { SnowHeights } from './snowCover';
 import { LIGHT } from './snowLight';
 
 /** One sheet of snow, ready to draw. Heights are of its underside, in mm. */
@@ -16,14 +16,12 @@ export interface SnowLayer {
   readonly late: Float32Array;
   /** The distance to the wall beside it, in mm, or one of the marks below. */
   readonly near: Float32Array;
-  readonly grid: Grid;
-  /** The cell that the snow of each point belongs to. Null on the ground, which is no part. */
-  readonly cells: Uint32Array | null;
+  /** Null on the ground, which is no part. */
+  readonly heights: SnowHeights | null;
 }
 
 export interface SnowField {
   readonly layers: readonly SnowLayer[];
-  readonly floor: FloorSnow;
   readonly half: readonly [x: number, y: number];
   readonly center: readonly [x: number, y: number];
   /** The lowest floor inside the outline of the model. */
@@ -34,6 +32,8 @@ export interface SnowField {
 export const NEAR_GROUND = 99;
 /** On top of a rim or a divider. */
 export const NEAR_RIM = 50;
+/** How much of the snow on a rim a shake takes along. */
+export const RIM_LOOSE = 0.4;
 
 const DRIFT_CELL_MM = 0.5;
 const CAP_CELL_MM = 0.2;
@@ -319,10 +319,25 @@ function groundRound(model: HeightGrid): Sheet {
   return sheet;
 }
 
+const heightsOf =
+  ({ cell, nx, ny, ox, oy, depth, late, source }: Sheet, top: Float32Array, loose: number) =>
+  (cells: Uint32Array): SnowHeights => ({
+    grid: { cell, nx, ny, ox, oy },
+    top: top.slice(),
+    // Snow that is tucked into a wall is out of reach.
+    depth: depth.map((d, k) => (source[k] === k ? d : 0)),
+    late: late.slice(),
+    melted: new Float32Array(depth.length),
+    ...{ cells, loose },
+  });
+
 /** The laid cells of a sheet as triangles. */
-function layerOf(sheet: Sheet, isOnModel: boolean): SnowLayer {
+function layerOf(
+  sheet: Sheet,
+  heightsFrom: ((cells: Uint32Array) => SnowHeights) | null = null
+): SnowLayer {
   const { laid, source, base, depth, late, near, sky, lamp } = sheet;
-  const { cell, nx, ny, ox, oy } = sheet;
+  const { cell, nx } = sheet;
   const place = new Int32Array(laid.length).fill(-1);
   const kept: number[] = [];
   for (let k = 0; k < laid.length; k++) if (laid[k]) place[k] = kept.push(k) - 1;
@@ -347,8 +362,7 @@ function layerOf(sheet: Sheet, isOnModel: boolean): SnowLayer {
   return {
     ...{ position, slope, light },
     index: Uint32Array.from(index),
-    grid: { cell, nx, ny, ox, oy },
-    cells: isOnModel ? Uint32Array.from(kept, (k) => source[k]) : null,
+    heights: heightsFrom?.(Uint32Array.from(kept, (k) => source[k])) ?? null,
     depth: pick(depth),
     late: pick(late),
     near: pick(near),
@@ -364,20 +378,13 @@ export function buildSnowField(positions: Float32Array): SnowField | null {
   const narrow = heightGrid(positions, CAP_CELL_MM);
   if (!wide || !narrow) return null;
   const { sheet, floorZ } = driftsOn(wide, surfacesOf(wide));
+  const caps = capsOn(narrow, floorZ);
   const layers = [
-    layerOf(sheet, true),
-    layerOf(capsOn(narrow, floorZ), true),
-    layerOf(groundRound(wide), false),
+    layerOf(sheet, heightsOf(sheet, wide.top, 1)),
+    layerOf(caps, heightsOf(caps, narrow.top, RIM_LOOSE)),
+    layerOf(groundRound(wide)),
   ];
-  const { cell, nx, ny, ox, oy, top } = wide;
   return {
-    floor: {
-      grid: { cell, nx, ny, ox, oy },
-      top,
-      // Snow that is tucked into a wall is out of reach.
-      depth: sheet.depth.map((depth, k) => (sheet.source[k] === k ? depth : 0)),
-      late: sheet.late,
-    },
     layers: layers.filter(({ index }) => index.length > 0),
     half: wide.half,
     center: wide.center,

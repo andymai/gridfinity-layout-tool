@@ -15,17 +15,18 @@ const LAYER: SnowLayer = {
   depth: new Float32Array(3),
   late: new Float32Array(3),
   near: new Float32Array(3),
-  grid: GRID,
-  cells: Uint32Array.of(0, 1, 2),
-};
-const FIELD: SnowField = {
-  layers: [LAYER],
-  floor: {
+  heights: {
     grid: GRID,
     top: new Float32Array(3),
     depth: new Float32Array(3),
     late: new Float32Array(3),
+    melted: new Float32Array(3),
+    cells: Uint32Array.of(0, 1, 2),
+    loose: 1,
   },
+};
+const FIELD: SnowField = {
+  layers: [LAYER],
   half: [21, 21],
   center: [0, 0],
   floorZ: 6,

@@ -1,3 +1,4 @@
+import { RIM_LOOSE } from './snowField';
 import { LIGHT } from './snowLight';
 
 const GRAIN = /* glsl */ `
@@ -66,7 +67,7 @@ varying float vTint;
 void main() {
   float f = smoothstep(aLate * .4, aLate * .4 + .6, uFill) * (1. - aMark.y);
   // A shake throws up the snow on the floors, and only thins out the rest.
-  f *= aNear < 50. ? uLying : mix(1., uLying, .4);
+  f *= aNear < 50. ? uLying : mix(1., uLying, ${RIM_LOOSE});
   vDepth = aDepth * f;
   vPlace = vec3(position.xy, position.z + vDepth + .02);
   vUp = vec3(-(aSlope.xy + aSlope.zw * f), 1.);

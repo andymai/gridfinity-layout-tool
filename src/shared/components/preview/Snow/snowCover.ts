@@ -1,15 +1,21 @@
 import { Ray, Vector3 } from 'three';
 import type { Grid } from './heightGrid';
-import { cellAt, drawHeights, EMPTY } from './heightGrid';
+import { cellAt, drawHeights, EMPTY, xOf, yOf } from './heightGrid';
 
-/** The snow on the floors as heights, so that a ray can meet it. */
-export interface FloorSnow {
+/** A sheet of snow as heights, so that a ray can meet it. */
+export interface SnowHeights {
   readonly grid: Grid;
   /** The highest surface of the model in each cell. */
   readonly top: Float32Array;
   /** Of all the snow that comes, 0 where none does. */
   readonly depth: Float32Array;
   readonly late: Float32Array;
+  /** From 0 to 1, how much of it a part has melted. */
+  readonly melted: Float32Array;
+  /** The cell that the snow of each drawn point belongs to. */
+  readonly cells: Uint32Array;
+  /** From 0 to 1, how much a shake takes along. */
+  readonly loose: number;
 }
 
 /** What a part under the snow does to it: tint it, or melt it. */
@@ -64,11 +70,12 @@ export class SnowCover {
   hidden = true;
   /** Goes up with each change of the marks. */
   version = 0;
-  private snow: FloorSnow | null = null;
-  private highest = 0;
+  private sheets: readonly {
+    readonly snow: SnowHeights;
+    readonly from: number;
+    readonly to: number;
+  }[] = [];
   private readonly marked = new Map<object, SnowMark>();
-  private melted: { readonly version: number; readonly at: (cell: number) => boolean } | null =
-    null;
 
   get marks(): readonly SnowMark[] {
     return [...this.marked.values()];
@@ -83,45 +90,52 @@ export class SnowCover {
     };
   }
 
-  lay(snow: FloorSnow | null): void {
-    this.snow = snow;
-    this.melted = null;
-    this.highest = 0;
-    snow?.top.forEach((top, k) => {
-      this.highest = Math.max(this.highest, top + snow.depth[k]);
+  lay(sheets: readonly SnowHeights[]): void {
+    this.sheets = sheets.map((snow) => {
+      let from = 0;
+      let to = Infinity;
+      snow.depth.forEach((depth, k) => {
+        if (depth === 0) return;
+        from = Math.max(from, snow.top[k] + depth);
+        to = Math.min(to, snow.top[k]);
+      });
+      return { snow, from, to };
     });
   }
 
   /** Null where the ray meets the model first, or no snow at all. */
-  through({ origin, direction }: Ray): Reached | null {
-    const { snow, highest } = this;
-    if (!snow || this.hidden || direction.z >= 0) return null;
-    const { grid, top, depth, late } = snow;
-    const isMelted = this.meltedCells(snow);
+  through(ray: Ray): Reached | null {
+    if (this.hidden || ray.direction.z >= 0) return null;
+    let nearest: Reached | null = null;
+    for (const sheet of this.sheets) {
+      const reached = this.meet(ray, sheet);
+      if (reached && reached.distance < (nearest?.distance ?? Infinity)) nearest = reached;
+    }
+    return nearest;
+  }
+
+  private meet(
+    { origin, direction }: Ray,
+    { snow, from, to }: { readonly snow: SnowHeights; readonly from: number; readonly to: number }
+  ): Reached | null {
+    const { grid, top, depth, late, melted, loose } = snow;
+    const lying = 1 - loose * (1 - this.lying);
     const step = grid.cell / 2;
     const at = new Vector3();
-    let distance = Math.max(0, (highest - origin.z) / direction.z);
+    let distance = Math.max(0, (from - origin.z) / direction.z);
     for (let i = 0; i < MOST_STEPS; i++, distance += step) {
       at.copy(direction).multiplyScalar(distance).add(origin);
-      if (at.z < 0) return null;
+      if (at.z < to) return null;
       const k = cellAt(grid, at.x, at.y);
       if (k < 0 || top[k] === EMPTY) continue;
-      const deep = isMelted(k) ? 0 : depth[k] * arrived(this.fill, late[k]) * this.lying;
+      const deep = depth[k] * arrived(this.fill, late[k]) * lying * (1 - melted[k]);
       if (deep > HIDES_MM && at.z <= top[k] + deep) {
-        return { ray: new Ray(at.setZ(highest + 1), DOWN.clone()), distance };
+        // The middle of the cell is on what holds the snow, however thin that is.
+        at.set(xOf(grid, k), yOf(grid, k), from + 1);
+        return { ray: new Ray(at, DOWN.clone()), distance };
       }
       if (at.z <= top[k]) return null;
     }
     return null;
-  }
-
-  private meltedCells({ grid, top }: FloorSnow): (cell: number) => boolean {
-    if (this.melted?.version !== this.version) {
-      const masks = this.marks
-        .filter(({ melts }) => melts)
-        .map((mark) => cellsUnder(mark, grid, (cell) => top[cell]));
-      this.melted = { version: this.version, at: (cell) => masks.some((mask) => mask(cell)) };
-    }
-    return this.melted.at;
   }
 }
