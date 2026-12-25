@@ -6,7 +6,7 @@ import { useTranslation } from '@/i18n';
 import { AskAiIcon } from '../bars/AskAiIcon';
 import { viewCubeRoom } from '../ViewCube/viewCubePlace';
 import { openMenuBoxes, useOpenMenus } from './openMenus';
-import { endPartHint } from '@/shared/components/preview/parts/PartHint';
+import { endPartHint } from '@/shared/components/preview/parts/partHintState';
 import type { ScreenRect } from './placeBeside';
 import { placeBeside, topOf } from './placeBeside';
 
