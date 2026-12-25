@@ -7,9 +7,9 @@ import { useStarters } from './useStarters';
 
 const overlap: CheckFinding = { code: 'binsOverlap', severity: 'problem', count: 2 };
 
-function tool(check: AskAiAdapter['check']) {
+function tool(check: AskAiAdapter['check'], isLoaded = true) {
   const listeners = new Set<() => void>();
-  let subject: object = {};
+  let subject: object | undefined = isLoaded ? {} : undefined;
   const unfit = new Set<string>();
   const adapter: AskAiAdapter = {
     place: () => 'app/layout',
@@ -30,7 +30,7 @@ function tool(check: AskAiAdapter['check']) {
       subject = {};
       for (const listener of listeners) listener();
     });
-  return { adapter, edit, unfit };
+  return { adapter, edit, load: edit, unfit };
 }
 
 const pass = (ms: number): Promise<void> =>
@@ -44,22 +44,41 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('useStarters', () => {
-  it('runs the checks once the work is still, and again after an edit', async () => {
+  it('runs the checks at once in a new chat, before a late fix can move a row under the pointer', async () => {
+    const check = vi.fn(() => Promise.resolve([overlap]));
+    const { adapter } = tool(check);
+    const { result } = renderHook(() => useStarters('layout', adapter));
+    await pass(0);
+    expect(check).toHaveBeenCalledOnce();
+    expect(ids(result)).toEqual(['fix', 'fillRest']);
+  });
+
+  it('runs the checks again after an edit, once the work is still', async () => {
     const check = vi.fn(() => Promise.resolve([overlap]));
     const { adapter, edit } = tool(check);
     const { result } = renderHook(() => useStarters('layout', adapter));
-    expect(ids(result)).toEqual(['fillRest', 'add']);
-    await pass(300);
-    edit();
-    await pass(300);
-    expect(check).not.toHaveBeenCalled();
-    await pass(700);
-    expect(check).toHaveBeenCalledOnce();
-    expect(ids(result)).toEqual(['fix', 'fillRest']);
+    await pass(0);
     check.mockResolvedValue([]);
     edit();
-    await pass(1000);
+    await pass(300);
+    edit();
+    await pass(600);
+    expect(check).toHaveBeenCalledOnce();
+    await pass(400);
+    expect(check).toHaveBeenCalledTimes(2);
     expect(ids(result)).toEqual(['fillRest', 'add']);
+  });
+
+  it('waits for a tool that still loads, then checks it at once', async () => {
+    const check = vi.fn(() => Promise.resolve([overlap]));
+    const { adapter, load } = tool(check, false);
+    const { result } = renderHook(() => useStarters('layout', adapter));
+    await pass(1000);
+    expect(check).not.toHaveBeenCalled();
+    load();
+    await pass(0);
+    expect(check).toHaveBeenCalledOnce();
+    expect(ids(result)[0]).toBe('fix');
   });
 
   it('offers no fix when the checks fail or the tool has none', async () => {

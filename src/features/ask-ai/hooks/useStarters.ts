@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { STARTER_IDS } from '@/agent/contract/askFacts';
 import type { AskAiAdapter, SituationSource } from '../adapter';
 import type { AskAiMode } from '../utils/askAiMode';
@@ -20,8 +20,13 @@ export function useStarters(mode: AskAiMode, adapter: AskAiAdapter | null): Star
     STARTER_IDS.filter((id) => source.fits?.(id) === false).join(' ')
   );
   const [found, setFound] = useState<{ adapter: AskAiAdapter; fixes: Fixes | null } | null>(null);
+  const checked = useRef<AskAiAdapter | null>(null);
   useEffect(() => {
-    if (!adapter?.check) return;
+    // A tool that still loads has no work to check yet.
+    if (!adapter?.check || (adapter.situation?.subject && subject === undefined)) return;
+    // A fix that comes late moves the other rows, and a click then asks the wrong one.
+    const wait = checked.current === adapter ? STILL_MS : 0;
+    checked.current = adapter;
     let live = true;
     const keep = (fixes: Fixes | null): void => {
       if (live) setFound({ adapter, fixes });
@@ -31,7 +36,7 @@ export function useStarters(mode: AskAiMode, adapter: AskAiAdapter | null): Star
         (findings) => keep(fixesOf(findings)),
         () => keep(null)
       );
-    }, STILL_MS);
+    }, wait);
     return () => {
       live = false;
       window.clearTimeout(timer);
