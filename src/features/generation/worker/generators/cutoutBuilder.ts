@@ -209,7 +209,6 @@ function ellipsePoints(rx: number, ry: number): { x: number; y: number }[] {
   });
 }
 
-/** Whether a circle shape's box makes it a true circle, not an ellipse. */
 function isRound(w: number, d: number): boolean {
   return Math.abs(w - d) < 0.02;
 }
@@ -364,7 +363,6 @@ function applyCutoutLean(shape: Shape3D, leanDeg: number, mouthZ: number): Shape
  */
 interface EntrySections extends LeanedEntrySections {
   readonly at: (fraction: number, z: number) => Sketch;
-  /** Set for a true circle, which {@link loftEntry} turns about the axis. */
   readonly radius?: (fraction: number) => number;
 }
 
@@ -466,6 +464,9 @@ function trapezoidSections(
   };
 }
 
+/** OCCT rejects a cone whose two radii are nearly equal. */
+const CYLINDER_TOLERANCE = 1e-6;
+
 /**
  * A round solid about Z from its wall, `[radius, z]` from the bottom up. Stacked
  * rather than revolved: the Manifold kernel gives a revolved solid the bounds of
@@ -477,7 +478,9 @@ function turnedSolid(wall: readonly [number, number][]): Shape3D {
       const [bottom, bottomZ] = wall[i];
       const at: [number, number, number] = [0, 0, bottomZ];
       const height = topZ - bottomZ;
-      return bottom === top ? cylinder(bottom, height, { at }) : cone(bottom, top, height, { at });
+      return Math.abs(top - bottom) < CYLINDER_TOLERANCE
+        ? cylinder(bottom, height, { at })
+        : cone(bottom, top, height, { at });
     });
     if (bands.length === 1) return bands[0];
     bands.forEach((band) => scope.register(band));

@@ -17,6 +17,7 @@ import { loadTestFonts } from '@/test/loadTestFonts';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import { cutToolDepth, planCutoutCuts, unitCopies } from '@/shared/utils/cutoutCutPlan';
 import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
+import { entryEdgeStations } from '@/shared/utils/cutoutFit';
 import { MIXED_CUTOUTS } from '@/test/mixedCutouts';
 
 beforeAll(async () => {
@@ -250,7 +251,53 @@ describe('round pocket with an entry edge', () => {
     expect(faces.length).toBeLessThanOrEqual(5);
   });
 
-  it('has one curved face for each step of a round', () => {
-    expect(roundFaces({ entryProfile: 'round' }).length).toBeLessThanOrEqual(10);
+  it('has one cone for each step of a round', () => {
+    const faces = roundFaces({ entryProfile: 'round' });
+    const steps = entryEdgeStations('round').length - 1;
+    expect(faces.filter((type) => type === 'CONE')).toHaveLength(steps);
+    expect(faces.length).toBeLessThanOrEqual(steps + 4);
+  });
+
+  // The last step of a round and the straight wall above a sunk mouth have radii
+  // that differ by a rounding error at some sizes.
+  it.each([2, 6, 10, 18])('builds a %d mm round sunk into a tray', (size) => {
+    const base = meshCutoutParams({ meshId: undefined, label: '', engraveLabel: false });
+    const [template] = base.cutouts;
+    const params: BinParams = {
+      ...base,
+      cutouts: [
+        {
+          ...template,
+          id: 'tray',
+          shape: 'rectangle',
+          x: 10,
+          y: 10,
+          width: 50,
+          depth: 50,
+          cutDepth: 5,
+        },
+        {
+          ...template,
+          id: 'hole',
+          shape: 'circle',
+          x: 30,
+          y: 30,
+          width: size,
+          depth: size,
+          cutDepth: 12,
+          chamferWidth: 0.8,
+          entryProfile: 'round',
+        },
+      ],
+    };
+    const { cutTools, fuseTools } = buildCutoutCuts(params, 80, 80, 35);
+    try {
+      expect(cutTools).toHaveLength(2);
+      const hole = getBounds(cutTools[1]);
+      expect(hole.xMax - hole.xMin).toBeCloseTo(size + 1.6, 1);
+      expect(hole.zMax).toBeGreaterThanOrEqual(35);
+    } finally {
+      for (const tool of [...cutTools, ...fuseTools]) tool.delete();
+    }
   });
 });
