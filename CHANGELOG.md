@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.603.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.603.0...gridfinity-layout-tool-v4.603.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bin-designer:** mark a selection on the cutout board in the accent color again ([#6543](https://github.com/andymai/gridfinity-layout-tool/issues/6543)) ([c031fd3](https://github.com/andymai/gridfinity-layout-tool/commit/c031fd35627837aeab855391e0496d000cb9be6a))
+
 ## [4.603.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.602.0...gridfinity-layout-tool-v4.603.0) (2026-12-25)
 
 
