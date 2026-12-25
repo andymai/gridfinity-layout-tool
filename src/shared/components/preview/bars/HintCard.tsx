@@ -10,13 +10,16 @@ interface HintCardProps {
   readonly onClose: () => void;
 }
 
-/** A one-time hint over the tools of a 3D preview. */
+/**
+ * A one-time hint over the tools of a 3D preview. Under two rows of buttons, a short screen has no
+ * room for it.
+ */
 export function HintCard({ children, label, closeLabel, onClose }: HintCardProps) {
   return (
     <div
       role="status"
       aria-label={label}
-      className="pointer-events-auto flex items-center gap-1 rounded-lg border border-stroke-subtle bg-surface-elevated p-1 pl-3 text-label text-content shadow-lg"
+      className="pointer-events-auto flex items-center gap-1 rounded-lg border border-stroke-subtle bg-surface-elevated p-1 pl-3 text-label text-content shadow-lg [@media(max-height:600px)]:[:has([data-second-row])_&]:hidden"
     >
       {children}
       <Button
