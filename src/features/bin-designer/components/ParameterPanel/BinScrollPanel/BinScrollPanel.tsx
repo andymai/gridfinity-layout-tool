@@ -1,12 +1,6 @@
 /**
- * The bin designer's settings as one list: sections read down the part the way
- * it is built: Shape, then Top (rim and lid), Interior (inside), Base
- * (underneath), Text, Appearance. It opens one section at a time or all of them.
- * The sibling BinPanelShell shows the same sections as rail pages; a persisted
- * switch picks between the views.
- *
- * The list owns which sections are open, so a help deep-link can force the owning
- * section open before the dispatcher scrolls and pulses its target.
+ * The bin designer's settings as one list. It owns which sections are open, so a
+ * help deep-link can open one before the dispatcher scrolls to its target.
  */
 
 import type { ComponentType, ReactNode } from 'react';
@@ -50,7 +44,6 @@ const SECTIONS: Readonly<
 
 export interface BinScrollPanelProps {
   readonly frame: DesignerPanelFrameKind;
-  /** Opens one section at a time and folds the others. */
   readonly oneAtATime?: boolean;
   /** Pinned at the very top: the search field + view-toggle row. */
   readonly searchBar?: ReactNode;
@@ -80,7 +73,10 @@ export function BinScrollPanel({
   const [current, setCurrent] = useState<PanelGroup | null>('shape');
   const [folded, setFolded] = useState<ReadonlySet<PanelGroup>>(new Set());
   const setSection = useCallback((id: PanelGroup, open: boolean) => {
-    setCurrent((was) => (open ? id : was === id ? null : was));
+    setCurrent((was) => {
+      if (open) return id;
+      return was === id ? null : was;
+    });
     setFolded((was) => {
       if (was.has(id) !== open) return was;
       const next = new Set(was);

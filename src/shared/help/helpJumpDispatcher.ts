@@ -9,6 +9,7 @@
  */
 
 import { motionReduced } from '@/shared/utils/motionReduced';
+import { scrollParent } from '@/shared/utils/scrollParent';
 import type { HelpRoute, HelpTarget } from './helpEntry';
 
 const PULSE_CLASS = 'help-target-pulse';
@@ -22,6 +23,10 @@ export const HELP_TARGET_ATTR = 'data-help-target';
 export const HELP_FOCUS_ATTR = 'data-help-focus';
 // A focusable beside a control that is never the control, such as an info dot.
 export const HELP_ASIDE_ATTR = 'data-help-aside';
+
+export function helpTargetSelector(controlId: string): string {
+  return `[${HELP_TARGET_ATTR}="${CSS.escape(controlId)}"]`;
+}
 
 /**
  * Fired alongside every surface event so disclosure components can open
@@ -202,21 +207,18 @@ export async function jumpToHelpTarget(
     })
   );
 
-  const selector = `[${HELP_TARGET_ATTR}="${CSS.escape(target.controlId)}"]`;
-  const element = await waitForElement(selector);
+  const element = await waitForElement(helpTargetSelector(target.controlId));
   if (!element || signal?.aborted) return false;
   if (!passesOver?.()) pointAt(element, focus ? undefined : null);
   return true;
 }
 
 function viewOf(element: HTMLElement): { readonly top: number; readonly bottom: number } {
-  const page = { top: 0, bottom: window.innerHeight };
-  for (let node = element.parentElement; node; node = node.parentElement) {
-    if (!/(auto|scroll)/.test(getComputedStyle(node).overflowY)) continue;
-    const { top, bottom } = node.getBoundingClientRect();
-    return { top: Math.max(top, page.top), bottom: Math.min(bottom, page.bottom) };
-  }
-  return page;
+  const panel = scrollParent(element)?.getBoundingClientRect();
+  return {
+    top: Math.max(panel?.top ?? 0, 0),
+    bottom: Math.min(panel?.bottom ?? window.innerHeight, window.innerHeight),
+  };
 }
 
 /** Where to scroll to, or null for a control that shows already. */

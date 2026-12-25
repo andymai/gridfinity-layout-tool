@@ -189,17 +189,15 @@ export async function openDocsSession(
     const w = window as unknown as Record<string, unknown>;
     const observed: unknown[] = [];
     w.__observed = observed;
-    type Renderer = {
-      isWebGLRenderer?: boolean;
-      render(scene: Parameters<typeof isModel>[0], camera: unknown): void;
-    };
     type Drawn = {
       isMesh?: boolean;
       geometry?: { index: { count: number } | null; attributes: { position?: { count: number } } };
     };
+    type Scene = { traverse(visit: (object: Drawn) => void): void };
+    type Renderer = { isWebGLRenderer?: boolean; render(scene: Scene, camera: unknown): void };
     // The view cube is drawn after the model, by a camera of its own, and is all boxes.
     const BOX_INDICES = 36;
-    const isModel = (scene: { traverse(fn: (o: Drawn) => void): void }): boolean => {
+    const isModel = (scene: Scene): boolean => {
       let most = 0;
       scene.traverse(({ isMesh, geometry: g }) => {
         if (isMesh) most = Math.max(most, g?.index?.count ?? g?.attributes.position?.count ?? 0);

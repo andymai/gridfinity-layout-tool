@@ -31,6 +31,7 @@ import { cn } from '@/design-system/cn';
 import { ChevronDownIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
 import { motionReduced } from '@/shared/utils/motionReduced';
+import { scrollParent } from '@/shared/utils/scrollParent';
 import { docsSectionHref } from '@/shared/constants/docsSections';
 import type { DocsSection } from '@/shared/constants/docsSections';
 
@@ -41,8 +42,8 @@ import type { DocsSection } from '@/shared/constants/docsSections';
  */
 export type StickyGroupHeaderVariant = 'default' | 'band';
 
-// `--bar-height` starts as the height of a bar with one line, for a panel that is
-// collapsed at first and has no bar to measure.
+// `--bar-height` is that of a bar with one line until the bar shows, because the
+// panel can start collapsed.
 const ROOT_CLASS: Record<StickyGroupHeaderVariant, string> = {
   default: 'border-b border-stroke-subtle [--bar-height:calc(var(--space-panel)*1.5+1rem+1px)]',
   band: '[--bar-height:calc(var(--space-panel)*1.25+1.25rem)]',
@@ -53,17 +54,10 @@ const BAR_CLASS: Record<StickyGroupHeaderVariant, string> = {
   band: 'bg-surface-secondary shadow-[0_-1px_0_0_var(--color-stroke)]',
 };
 
-// The rule of a band is a shadow of its bar. A border on the group would be
-// under the bar above it, which is opaque, and a border on the bar would add to
-// the height that the places of the stuck bars count on.
+// A shadow and not a border: on the group it would be under the opaque bar above,
+// and on the bar it would add to the height that the places of the bars count on.
 const EDGED_BAND_CLASS =
   'shadow-[0_-1px_0_0_var(--color-stroke),0_1px_0_0_var(--color-stroke-subtle)]';
-
-/** Its place in a list that opens one section at a time. */
-export interface SectionPlace {
-  readonly index: number;
-  readonly count: number;
-}
 
 // Without a box of its own a section can't hold its bar back, so the bar sticks
 // in the whole list: under the bars before it, and over the bars after it.
@@ -72,8 +66,8 @@ const PLACED_ROOT_CLASS =
 const PLACED_BAR_CLASS =
   'tall-sections:top-[calc(var(--bar-height)*var(--before))] tall-sections:bottom-[calc(var(--bar-height)*var(--after))]';
 
-// What the keyboard or a jump goes to stops clear of the bars. The bars show
-// already, so the margins are for what a section holds and not for the scroller.
+// Margins on what a section holds, and no padding on the scroller, which would
+// also scroll for a bar that shows already.
 const PLACED_BODY_CLASS =
   'transition-opacity duration-200 tall-sections:**:scroll-mt-(--stuck-heading) tall-sections:**:scroll-mb-(--stuck-below)';
 
@@ -84,13 +78,6 @@ const BODY_CLASS: Record<StickyGroupHeaderVariant, string | undefined> = {
   default: undefined,
   band: 'pb-[calc(var(--space-panel)*0.5)]',
 };
-
-function scrollParent(el: HTMLElement): HTMLElement | null {
-  for (let node = el.parentElement; node; node = node.parentElement) {
-    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node;
-  }
-  return null;
-}
 
 // A band sits on the panel's own surface, so once it sticks over scrolled
 // content it needs an edge. A marker at the top of the group leaves the scroll
@@ -142,13 +129,14 @@ function useOpensInView(opened: boolean, markerRef: RefObject<HTMLElement | null
     const opens = opened && !wasOpened.current;
     wasOpened.current = opened;
     const bar = barRef.current;
-    const body = bar?.nextElementSibling;
-    const scroller = bar && scrollParent(bar);
-    if (!opens || !body || !scroller || !markerRef.current) return;
+    const marker = markerRef.current;
+    if (!opens || !bar || !marker) return;
+    const body = bar.nextElementSibling;
+    const scroller = scrollParent(bar);
+    if (!body || !scroller) return;
     const view = scroller.getBoundingClientRect();
     const { top, bottom } = getComputedStyle(bar);
-    const toItsPlace =
-      markerRef.current.getBoundingClientRect().top - view.top - (parseFloat(top) || 0);
+    const toItsPlace = marker.getBoundingClientRect().top - view.top - (parseFloat(top) || 0);
     const cutOff = body.getBoundingClientRect().bottom - view.bottom + (parseFloat(bottom) || 0);
     const by = Math.min(toItsPlace, Math.max(cutOff, 0));
     if (by === 0) return;
@@ -197,7 +185,8 @@ interface StickyGroupHeaderBaseProps {
    *  the dot itself is aria-hidden and would otherwise be visual-only. */
   modifiedLabel?: string;
   variant?: StickyGroupHeaderVariant;
-  place?: SectionPlace;
+  /** Its place in a list that opens one section at a time. */
+  place?: { readonly index: number; readonly count: number };
   /** Buttons for the group (add, sort, manage), beside the header rather than inside its toggle. */
   actions?: ReactNode;
   /** Adds a link to this group's docs section, below its settings. */

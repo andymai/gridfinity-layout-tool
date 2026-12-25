@@ -10,7 +10,7 @@
 
 import type { PanelGroup } from '@/features/bin-designer/components/ParameterPanel/groupModified';
 import type { JumpOptions } from '@/shared/help/helpJumpDispatcher';
-import { HELP_TARGET_ATTR, jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
+import { helpTargetSelector, jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 
 export interface DesignerSettingEntry {
   readonly controlId: string;
@@ -99,8 +99,7 @@ export function jumpToDesignerControl(
   options?: JumpOptions
 ): void {
   const shows = (): boolean =>
-    target !== undefined &&
-    document.querySelector(`[${HELP_TARGET_ATTR}="${CSS.escape(target)}"]`) !== null;
+    target !== undefined && document.querySelector(helpTargetSelector(target)) !== null;
   void jumpToHelpTarget(
     { surface: 'binDesigner', controlId },
     { ...options, passesOver: shows }
