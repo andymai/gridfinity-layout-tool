@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '@/core/store/settings';
-import { PartBar } from '@/shared/components/preview/parts/PartBar';
 import { PartHint } from '@/shared/components/preview/parts/PartHint';
+import { useEndPartHintOnSelect } from '@/shared/components/preview/parts/partHintState';
 import { resetAllStores } from '@/test/testUtils';
 
 const device = vi.hoisted(() => ({ isTouchDevice: false }));
@@ -37,10 +37,11 @@ it('is over for good once it is closed', () => {
 it('is over for good with the first part that is selected', () => {
   useSettingsStore.getState().updateSetting('dismissedHints', ['paint-mode']);
   render(<PartHint />);
-  const handle = { current: null };
-  const { unmount } = render(<PartBar handle={handle} label="Front wall" />);
+  const { rerender } = renderHook((isSelected) => useEndPartHintOnSelect(isSelected), {
+    initialProps: false,
+  });
+  expect(screen.getByRole('status')).toBeInTheDocument();
+  for (const isSelected of [true, false, true]) rerender(isSelected);
   expect(screen.queryByRole('status')).toBeNull();
-  unmount();
-  render(<PartBar handle={handle} label="Back wall" />);
   expect(ended()).toEqual(['paint-mode', 'model-parts']);
 });

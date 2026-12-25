@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { describe, it, expect, afterEach, beforeEach, onTestFinished, vi } from 'vitest';
 import { act, cleanup, render, screen, fireEvent, within } from '@testing-library/react';
 import { useSettingsStore } from '@/core/store/settings';
+import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { useDesignerStore } from '../../store';
 import { useLabsStore } from '@/core/store/labs';
 import { useToastStore } from '@/core/store/toast';
@@ -846,6 +847,28 @@ describe('PreviewCanvas', () => {
         expect(screen.queryByLabelText('Change preview color')).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Take apart' }));
         expect(screen.getByRole('slider', { name: 'Lid open/close' })).toBeInTheDocument();
+      });
+
+      it('says that parts can be clicked until one is, also a cutout with its editor open', () => {
+        const { ui } = useDesignerStore.getState();
+        onTestFinished(() => {
+          useDesignerStore.setState({ ui });
+          useSettingsStore.getState().updateSetting('dismissedHints', []);
+        });
+        const hint = () => screen.queryByText('Click a part to edit it.');
+        const cutouts = [createDefaultCutout('a', 'rectangle', 5, 5, 20, 10)];
+        const base = { ...DEFAULT_BIN_PARAMS.base, solid: true };
+        renderWithMesh({ ...DEFAULT_BIN_PARAMS, style: 'solid', base, cutouts });
+        expect(hint()).toBeInTheDocument();
+        const select = (selectedPartKey: string | null): void =>
+          act(() =>
+            useDesignerStore.setState(({ ui }) => ({
+              ui: { ...ui, cutoutEditorOpen: true, selectedPartKey },
+            }))
+          );
+        select('cutout:a');
+        select(null);
+        expect(hint()).toBeNull();
       });
 
       it('gives the bottom of a phone to the Cut view panel until that is done', () => {
