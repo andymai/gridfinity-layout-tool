@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
 import type { Bound } from '@/shared/components/preview/parts/clippedSurface';
 import { boundOf } from '@/shared/components/preview/parts/clippedSurface';
@@ -87,7 +88,9 @@ export function PlatePartPicker({
       select: (key) => {
         const part = partOf(key);
         store().setSelectedPart(part?.key ?? null);
-        if (part) showPlateSettings(part, { focus: false, opensPanel: false });
+        if (!part) return;
+        trackViewToolUsed('baseplate', 'select_part');
+        showPlateSettings(part, { focus: false, opensPanel: false });
       },
     };
   }, [parts]);

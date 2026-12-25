@@ -14,6 +14,7 @@ export type ViewTool =
   | 'camera_preset'
   | 'reset'
   | 'fit_view'
+  | 'select_part'
   | 'view_cube'
   | 'wireframe'
   | 'xray'
