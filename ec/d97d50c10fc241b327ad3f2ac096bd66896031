@@ -1,0 +1,32 @@
+src/features/bin-designer/components/panel/BaseSection/useBaseSection.ts
+  s_19c1e8547e0d4e::t_0f3bca81cf1c66 46,526
+src/features/bin-designer/types/lid.ts
+  s_19c1e8547e0d4e::t_0f3bca81cf1c66 712-715
+src/shared/components/MagnetFitFields/MagnetFitFields.test.tsx
+  s_19c1e8547e0d4e::t_0f3bca81cf1c66 44-49
+src/features/bin-designer/types/index.ts
+  s_19c1e8547e0d4e::t_59da2f4d65551d 186
+src/shared/components/MagnetFitFields/MagnetFitFields.tsx
+  s_19c1e8547e0d4e::t_0f3bca81cf1c66 11,53-54
+src/features/bin-designer/store/slices/persistenceSlice.test.ts
+  s_19c1e8547e0d4e::t_0f3bca81cf1c66 132-134,140-148
+  s_19c1e8547e0d4e::t_59da2f4d65551d 6,135-139
+src/features/bin-designer/store/helpers.ts
+  s_19c1e8547e0d4e::t_0f3bca81cf1c66 23-25,40-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ecd97d50c10fc241b327ad3f2ac096bd66896031",
+  "prompts": {},
+  "sessions": {
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
