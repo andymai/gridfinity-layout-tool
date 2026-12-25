@@ -78,6 +78,7 @@ import { PreviewBottom } from '@/shared/components/preview/bars/PreviewBottom';
 import type { NameTagHandle } from '@/shared/components/preview/parts/NameTag';
 import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
 import type { PickHintHandle } from '@/shared/components/preview/parts/PickHint';
+import { PartHint } from '@/shared/components/preview/parts/PartHint';
 import { PickHint } from '@/shared/components/preview/parts/PickHint';
 import type { FeatureListHandle } from '@/shared/components/preview/bars/ViewBar';
 import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
@@ -735,7 +736,12 @@ function BaseplatePreviewView({
                         )}
                       </>
                     }
-                    notice={<MissingDetailNotice />}
+                    notice={
+                      <>
+                        <MissingDetailNotice />
+                        {pickingParts && !barPart && !cutPanelShown && <PartHint />}
+                      </>
+                    }
                     tools={
                       !(onePanel && cutPanelShown) && (
                         <PlateToolBar

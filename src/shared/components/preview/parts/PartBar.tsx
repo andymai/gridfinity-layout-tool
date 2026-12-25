@@ -6,6 +6,7 @@ import { useTranslation } from '@/i18n';
 import { AskAiIcon } from '../bars/AskAiIcon';
 import { viewCubeRoom } from '../ViewCube/viewCubePlace';
 import { openMenuBoxes, useOpenMenus } from './openMenus';
+import { endPartHint } from '@/shared/components/preview/parts/PartHint';
 import type { ScreenRect } from './placeBeside';
 import { placeBeside, topOf } from './placeBeside';
 
@@ -95,6 +96,7 @@ export function PartBar({
   const isPressed = useRef(false);
   const held = useRef<AbortController | null>(null);
   useEffect(() => () => held.current?.abort(), []);
+  useEffect(endPartHint, []);
 
   const move = (place: ScreenRect): void => {
     lastPlace.current = place;

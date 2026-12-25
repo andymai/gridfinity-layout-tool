@@ -3209,6 +3209,8 @@
   "previewBar.resetView": "Zresetuj widok",
   "previewBar.recolor": "Zmień kolory",
   "previewBar.swapTwo": "Zamień dwa kolory",
+  "previewBar.clickPart": "Kliknij część, aby ją edytować.",
+  "previewBar.tapPart": "Dotknij części, aby ją edytować.",
   "previewBackground.title": "Tło",
   "previewBackground.options": "Kolory tła",
   "previewBackground.theme": "Domyślne dla motywu",

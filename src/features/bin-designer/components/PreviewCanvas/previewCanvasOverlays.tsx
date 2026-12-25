@@ -7,18 +7,23 @@
  */
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import type { ReactNode } from 'react';
 import { IconButton } from '@/design-system';
 import { cn } from '@/design-system/cn';
 import { useSettingsStore } from '@/core/store/settings';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { useTranslation } from '@/i18n';
+import { HintCard } from '@/shared/components/preview/bars/HintCard';
 
 export function TouchHint({
   docked = false,
   viewChanged = false,
+  next = null,
 }: {
   readonly docked?: boolean;
+  /** Takes the place of this hint once it is over. */
+  readonly next?: ReactNode;
   /** They found the controls. The way back shows from here on, and the hint would cover it. */
   readonly viewChanged?: boolean;
 }) {
@@ -41,11 +46,31 @@ export function TouchHint({
     if (viewChanged && visible) dismiss();
   }, [viewChanged, visible, dismiss]);
 
-  if (!visible || viewChanged) return null;
+  if (!visible) return next;
+  if (viewChanged) return null;
+
+  if (docked) {
+    const gestures = ['dragToOrbit', 'pinchToZoom', 'doubleTapToReset'] as const;
+    return (
+      <HintCard
+        label={t('binDesigner.touchGestureHints')}
+        closeLabel={t('binDesigner.dismissTouchHints')}
+        onClose={dismiss}
+      >
+        <span className="flex flex-wrap gap-x-3">
+          {gestures.map((gesture) => (
+            <span key={gesture} className="whitespace-nowrap">
+              {t(`binDesigner.${gesture}`)}
+            </span>
+          ))}
+        </span>
+      </HintCard>
+    );
+  }
 
   return (
     <div
-      className={docked ? 'pointer-events-auto' : 'absolute inset-x-0 bottom-3 flex justify-center'}
+      className="absolute inset-x-0 bottom-3 flex justify-center"
       role="status"
       aria-label={t('binDesigner.touchGestureHints')}
     >

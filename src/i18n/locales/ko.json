@@ -3023,6 +3023,8 @@
   "previewBar.resetView": "보기 초기화",
   "previewBar.recolor": "색 바꾸기",
   "previewBar.swapTwo": "두 색 교환",
+  "previewBar.clickPart": "부분을 클릭하면 편집할 수 있습니다.",
+  "previewBar.tapPart": "부분을 탭하면 편집할 수 있습니다.",
   "previewBackground.title": "배경",
   "previewBackground.options": "배경 색상",
   "previewBackground.theme": "테마 기본값",

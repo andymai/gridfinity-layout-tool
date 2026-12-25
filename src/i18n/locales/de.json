@@ -3085,6 +3085,8 @@
   "previewBar.resetView": "Ansicht zurücksetzen",
   "previewBar.recolor": "Umfärben",
   "previewBar.swapTwo": "Zwei Farben tauschen",
+  "previewBar.clickPart": "Klicke auf ein Teil, um es zu bearbeiten.",
+  "previewBar.tapPart": "Tippe auf ein Teil, um es zu bearbeiten.",
   "previewBackground.title": "Hintergrund",
   "previewBackground.options": "Hintergrundfarben",
   "previewBackground.theme": "Design-Standard",

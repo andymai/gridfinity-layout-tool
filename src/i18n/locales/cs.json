@@ -3147,6 +3147,8 @@
   "previewBar.resetView": "Obnovit pohled",
   "previewBar.recolor": "Přebarvit",
   "previewBar.swapTwo": "Prohodit dvě barvy",
+  "previewBar.clickPart": "Kliknutím na část ji upravíte.",
+  "previewBar.tapPart": "Klepnutím na část ji upravíte.",
   "previewBackground.title": "Pozadí",
   "previewBackground.options": "Barvy pozadí",
   "previewBackground.theme": "Výchozí podle motivu",

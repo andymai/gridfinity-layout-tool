@@ -155,6 +155,7 @@ import { useLetGoOfPart } from './useLetGoOfPart';
 import type { NameTagHandle } from '@/shared/components/preview/parts/NameTag';
 import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
 import type { PickHintHandle } from '@/shared/components/preview/parts/PickHint';
+import { PartHint } from '@/shared/components/preview/parts/PartHint';
 import { PickHint } from '@/shared/components/preview/parts/PickHint';
 import type { FeatureListHandle } from '@/shared/components/preview/bars/ViewBar';
 import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
@@ -1059,7 +1060,13 @@ function BinPreviewCanvas({
                   !isPreview &&
                   !partSelected &&
                   !toolInUse &&
-                  !cutPanelShown && <TouchHint docked viewChanged={!view.isStartingView} />
+                  !cutPanelShown && (
+                    <TouchHint
+                      docked
+                      viewChanged={!view.isStartingView}
+                      next={pickingParts && parts.length > 0 && <PartHint />}
+                    />
+                  )
                 }
                 tools={
                   !isPreview &&
