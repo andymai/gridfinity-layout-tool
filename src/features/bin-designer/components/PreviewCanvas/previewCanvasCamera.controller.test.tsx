@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, renderHook } from '@testing-library/react';
 import type { Camera } from 'three';
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
@@ -18,7 +18,12 @@ vi.mock('@react-three/fiber', () => ({
   },
 }));
 
-import { CameraController, CAMERA_FOV, framingDistance } from './previewCanvasCamera';
+import {
+  CameraController,
+  CAMERA_FOV,
+  framingDistance,
+  usePresetTransition,
+} from './previewCanvasCamera';
 import { binFramingBox } from './previewFraming';
 
 function controls(): OrbitControlsType {
@@ -59,6 +64,41 @@ describe('CameraController', () => {
     const orbit = controls();
     renderController(orbit, 3);
     expect(orbit.target.toArray()).toEqual([0, 0, 10.5]);
+  });
+
+  it.each([
+    ['front', [0, -1]],
+    ['top', [0, 0]],
+    [
+      [-1, 0, 0],
+      [-1, 0],
+    ],
+  ] as const)('opens on %s when that was picked before there was a camera', (view, [x, y]) => {
+    const controlsRef: { current: OrbitControlsType | null } = { current: null };
+    const invalidateRef = { current: null };
+    const { result } = renderHook(() =>
+      usePresetTransition(controlsRef, invalidateRef, 2, 2, 3, 42, 7)
+    );
+    result.current.moveToView(view);
+    const orbit = controls();
+    controlsRef.current = orbit;
+    render(
+      <CameraController
+        {...{ controlsRef, invalidateRef }}
+        earlyViewRef={result.current.earlyViewRef}
+        projection="perspective"
+        width={2}
+        depth={2}
+        height={3}
+        gridUnitMm={42}
+        heightUnitMm={7}
+      />
+    );
+    const eye = camera.position.clone().sub(orbit.target);
+    expect(eye.length()).toBeCloseTo(framed);
+    const level = Math.hypot(eye.x, eye.y);
+    expect(eye.x / framed).toBeCloseTo((x * level) / framed, 2);
+    expect(eye.y / framed).toBeCloseTo((y * level) / framed, view === 'top' ? 0 : 2);
   });
 
   it('keeps an inherited off-centre target, and recentres once the bin moves', () => {
