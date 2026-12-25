@@ -6,7 +6,7 @@
  * SplitBaseplateMeshes pattern from the baseplate feature.
  */
 
-import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
+import { useModelEdges } from '@/shared/components/preview/useModelEdges';
 import { useMemo } from 'react';
 import { Text } from '@react-three/drei';
 import { useShallow } from 'zustand/react/shallow';
@@ -33,9 +33,6 @@ const PIECE_Z_OFFSET = 0.1;
 
 /** Vertical gap between bin top and floating piece label (mm) */
 const LABEL_OFFSET_MM = 3;
-
-/** Edge line color (matches BinMesh) */
-const EDGE_COLOR = '#000000';
 
 interface PieceMeshProps {
   readonly entry: SplitPieceMeshEntry;
@@ -71,14 +68,17 @@ function PieceMesh({
 }: PieceMeshProps) {
   const colors = usePreviewColors();
 
-  const { geometry, edgesGeometry, materials, singleMatProps, meshProps } = useZoneColoredMesh({
-    ...mesh,
-    frame,
-    wireframe,
-    xray,
-    color,
-    onZoneClick,
-  });
+  const { geometry, edgesGeometry, materials, singleMatProps, bodyColor, meshProps } =
+    useZoneColoredMesh({
+      ...mesh,
+      frame,
+      wireframe,
+      xray,
+      color,
+      onZoneClick,
+    });
+
+  const edges = useModelEdges(bodyColor, xray);
 
   if (!geometry) return null;
 
@@ -105,11 +105,11 @@ function PieceMesh({
       {edgesGeometry && (
         <lineSegments
           visible={!wireframe}
-          userData={IN_PICTURES}
+          userData={edges.userData}
           geometry={edgesGeometry}
           renderOrder={1}
         >
-          <lineBasicMaterial color={EDGE_COLOR} />
+          <lineBasicMaterial color={edges.color} />
         </lineSegments>
       )}
       {isExploded && (

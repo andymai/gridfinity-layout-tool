@@ -24,6 +24,7 @@ import {
   inPicturesAt,
   MODEL_PART,
 } from '@/shared/components/preview/cutView/viewAids';
+import { liftOf } from '@/shared/components/preview/modelLook';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { FeatureTag } from '@/shared/types/generation';
 import type { LabelPlateMeshData } from '@/shared/types/generation';
@@ -148,6 +149,7 @@ export function LabelPlateMeshes({
     () =>
       new THREE.MeshStandardMaterial({
         color: plateHex,
+        emissive: liftOf(plateHex),
         roughness: 0.6,
         metalness: 0.05,
         wireframe,
@@ -159,6 +161,7 @@ export function LabelPlateMeshes({
       twoTone
         ? new THREE.MeshStandardMaterial({
             color: textHex,
+            emissive: liftOf(textHex),
             roughness: 0.6,
             metalness: 0.05,
             wireframe,

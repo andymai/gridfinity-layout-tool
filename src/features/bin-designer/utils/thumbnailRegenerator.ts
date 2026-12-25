@@ -15,6 +15,7 @@ import type { BinParams } from '@/features/bin-designer/types';
 import { LID_FIT_CLEARANCE, resolveLidCavityExtraMm } from '@/features/bin-designer/types';
 import { ISOMETRIC_DIRECTION, calculateIdealDistance } from './cameraFraming';
 import { FILL_LIGHT, KEY_LIGHT, SKY_LIGHT } from '@/shared/components/preview/previewLights';
+import { edgeColorOn, glowOf } from '@/shared/components/preview/modelLook';
 import { THREE_COLORS } from '@/shared/hooks/useThreeColors';
 import {
   binLipTopWorldZ,
@@ -290,7 +291,7 @@ async function renderThumbnail(
       roughness: 0.45,
       metalness: 0,
       side: THREE.DoubleSide,
-      emissive: new THREE.Color(color),
+      emissive: glowOf(color, 0.08),
       emissiveIntensity: 0.08,
       flatShading: false,
       polygonOffset: true,
@@ -303,7 +304,7 @@ async function renderThumbnail(
     scene.add(mesh);
 
     // Edge lines from pre-computed BREP topology
-    const edgeMaterial = new THREE.LineBasicMaterial({ color: '#000000' });
+    const edgeMaterial = new THREE.LineBasicMaterial({ color: edgeColorOn(color) });
     if (edgesGeometry) {
       const edges = new THREE.LineSegments(edgesGeometry, edgeMaterial);
       edges.position.set(0, 0, 0.1);
@@ -361,7 +362,7 @@ async function renderThumbnail(
         roughness: 0.45,
         metalness: 0,
         side: THREE.DoubleSide,
-        emissive: new THREE.Color(color),
+        emissive: glowOf(color, 0.08),
         emissiveIntensity: 0.08,
         flatShading: false,
         polygonOffset: true,

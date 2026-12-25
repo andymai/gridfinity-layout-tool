@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
+import { useSettingsStore } from '@/core/store/settings';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import {
   DEFAULT_BIN_PARAMS,
@@ -102,6 +103,18 @@ describe('LidMesh color (#1654)', () => {
 
   const lidMaterialColor = (container: HTMLElement): string | null | undefined =>
     container.querySelector('meshStandardMaterial')?.getAttribute('color');
+
+  it('draws light edges on a black lid, and black ones on a light lid', () => {
+    seedLidMesh();
+    const edges = (color: string, xray = false) =>
+      render(<LidMesh color={color} lidOffsetMm={0} xray={xray} />)
+        .container.querySelector('lineBasicMaterial')
+        ?.getAttribute('color');
+    expect(edges('#1f2937')).toBe('#6b7484');
+    expect(edges('#cccccc')).toBe('#000000');
+    useSettingsStore.getState().updateSetting('theme', 'light');
+    expect(edges('#1f2937', true)).toBe('#000000');
+  });
 
   it('paints the lid with the lid zone color when multi-color is enabled', () => {
     useDesignerStore.setState({

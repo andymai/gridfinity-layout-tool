@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.603.2](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.603.1...gridfinity-layout-tool-v4.603.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **generation:** build round pockets with a chamfer or rounded edge much faster ([#6544](https://github.com/andymai/gridfinity-layout-tool/issues/6544)) ([4e7fd68](https://github.com/andymai/gridfinity-layout-tool/commit/4e7fd68934f9ddcdaa0b41478cfb4a191a78f7f3))
+* **grid-editor:** make cell edges stronger than half-unit lines ([#6546](https://github.com/andymai/gridfinity-layout-tool/issues/6546)) ([23dd98b](https://github.com/andymai/gridfinity-layout-tool/commit/23dd98bc5910b17b3b5a81f8bee025b99a6594b5))
+* **preview:** make black models and small baseplates readable on a dark backdrop ([#6547](https://github.com/andymai/gridfinity-layout-tool/issues/6547)) ([92e9c03](https://github.com/andymai/gridfinity-layout-tool/commit/92e9c03e0286f0ec9c03ee95d3cdb12cb15216f6))
+
 ## [4.603.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.603.0...gridfinity-layout-tool-v4.603.1) (2026-12-25)
 
 

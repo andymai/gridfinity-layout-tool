@@ -28,12 +28,6 @@ export const MESH_MATERIAL_PROPS = {
  */
 export const PREVIEW_EMISSIVE_INTENSITY = 0.02;
 
-/** Edge wireframe material settings shared across all mesh renderers. */
-export const EDGE_MATERIAL_PROPS = {
-  color: '#000000',
-  depthTest: true,
-} as const;
-
 /**
  * Pull a hex color toward neutral gray by `amount` (0 = original, 1 = full
  * gray). Used to telegraph "preview / unfinished" on the direct-mesh slab

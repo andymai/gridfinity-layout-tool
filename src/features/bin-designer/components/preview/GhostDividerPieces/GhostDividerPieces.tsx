@@ -22,6 +22,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { usePreviewColor } from '@/features/bin-designer/hooks/usePreviewColor';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import { glowOf } from '@/shared/components/preview/modelLook';
 import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import {
   calculateSlotPositions,
@@ -518,7 +519,7 @@ export function GhostDividerPieces({
       roughness: 0.45,
       metalness: 0,
       side: THREE.DoubleSide,
-      emissive: new THREE.Color(previewColor),
+      emissive: glowOf(previewColor, 0.08),
       emissiveIntensity: 0.08,
       flatShading: true,
     });
