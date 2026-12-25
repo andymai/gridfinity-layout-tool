@@ -1,5 +1,6 @@
 import type { Grid, HeightGrid } from './heightGrid';
 import { cellAt, EMPTY, heightGrid, noise, spreadDistance, xOf, yOf } from './heightGrid';
+import type { FloorSnow } from './snowCover';
 import { LIGHT } from './snowLight';
 
 /** One sheet of snow, ready to draw. Heights are of its underside, in mm. */
@@ -15,10 +16,14 @@ export interface SnowLayer {
   readonly late: Float32Array;
   /** The distance to the wall beside it, in mm, or one of the marks below. */
   readonly near: Float32Array;
+  readonly grid: Grid;
+  /** The cell that the snow of each point belongs to. Null on the ground, which is no part. */
+  readonly cells: Uint32Array | null;
 }
 
 export interface SnowField {
   readonly layers: readonly SnowLayer[];
+  readonly floor: FloorSnow;
   readonly half: readonly [x: number, y: number];
   readonly center: readonly [x: number, y: number];
   /** The lowest floor inside the outline of the model. */
@@ -47,6 +52,8 @@ const LAMP_LIFT = 1.45;
 
 interface Sheet extends Grid {
   readonly laid: Uint8Array;
+  /** The open cell that snow tucked into a wall belongs to. */
+  readonly source: Uint32Array;
   readonly base: Float32Array;
   readonly depth: Float32Array;
   readonly late: Float32Array;
@@ -64,6 +71,7 @@ function sheetOn(grid: Grid): Sheet {
   return {
     ...{ cell, nx, ny, ox, oy },
     laid: new Uint8Array(n),
+    source: Uint32Array.from({ length: n }, (_, k) => k),
     base: new Float32Array(n),
     depth: new Float32Array(n),
     late: new Float32Array(n),
@@ -190,7 +198,7 @@ function driftsOn(grid: HeightGrid, found: Surfaces): { sheet: Sheet; floorZ: nu
   const { top, cell, nx } = grid;
   const { region, toWall, toDrop, wallHeight, reach } = found;
   const sheet = sheetOn(grid);
-  const { laid, base, depth, late, near, sky, lamp } = sheet;
+  const { laid, source, base, depth, late, near, sky, lamp } = sheet;
   let floorZ = Infinity;
   for (let k = 0; k < top.length; k++) {
     const id = region[k];
@@ -217,7 +225,7 @@ function driftsOn(grid: HeightGrid, found: Surfaces): { sheet: Sheet; floorZ: nu
     }
     for (const [k, from] of add) {
       laid[k] = 1;
-      for (const values of [base, depth, late]) values[k] = values[from];
+      for (const values of [base, depth, late, source]) values[k] = values[from];
     }
   }
   const wallOver = (x: number, y: number): number => {
@@ -312,8 +320,9 @@ function groundRound(model: HeightGrid): Sheet {
 }
 
 /** The laid cells of a sheet as triangles. */
-function layerOf(sheet: Sheet): SnowLayer {
-  const { laid, base, depth, late, near, sky, lamp, nx, cell } = sheet;
+function layerOf(sheet: Sheet, isOnModel: boolean): SnowLayer {
+  const { laid, source, base, depth, late, near, sky, lamp } = sheet;
+  const { cell, nx, ny, ox, oy } = sheet;
   const place = new Int32Array(laid.length).fill(-1);
   const kept: number[] = [];
   for (let k = 0; k < laid.length; k++) if (laid[k]) place[k] = kept.push(k) - 1;
@@ -338,6 +347,8 @@ function layerOf(sheet: Sheet): SnowLayer {
   return {
     ...{ position, slope, light },
     index: Uint32Array.from(index),
+    grid: { cell, nx, ny, ox, oy },
+    cells: isOnModel ? Uint32Array.from(kept, (k) => source[k]) : null,
     depth: pick(depth),
     late: pick(late),
     near: pick(near),
@@ -353,8 +364,20 @@ export function buildSnowField(positions: Float32Array): SnowField | null {
   const narrow = heightGrid(positions, CAP_CELL_MM);
   if (!wide || !narrow) return null;
   const { sheet, floorZ } = driftsOn(wide, surfacesOf(wide));
-  const layers = [sheet, capsOn(narrow, floorZ), groundRound(wide)].map(layerOf);
+  const layers = [
+    layerOf(sheet, true),
+    layerOf(capsOn(narrow, floorZ), true),
+    layerOf(groundRound(wide), false),
+  ];
+  const { cell, nx, ny, ox, oy, top } = wide;
   return {
+    floor: {
+      grid: { cell, nx, ny, ox, oy },
+      top,
+      // Snow that is tucked into a wall is out of reach.
+      depth: sheet.depth.map((depth, k) => (sheet.source[k] === k ? depth : 0)),
+      late: sheet.late,
+    },
     layers: layers.filter(({ index }) => index.length > 0),
     half: wide.half,
     center: wide.center,

@@ -14,6 +14,8 @@ import {
 } from 'three';
 import type { IUniform, Object3D } from 'three';
 import { VIEW_AID } from '../cutView/viewAids';
+import { LayerMarks } from './layerMarks';
+import type { SnowCover } from './snowCover';
 import type { SnowField, SnowLayer } from './snowField';
 import { NEAR_RIM } from './snowField';
 import {
@@ -111,6 +113,7 @@ export class SnowScene {
   private readonly fill = uniform(0);
   /** From 0 to 1, how much of the settled snow a shake leaves lying. */
   private readonly lying = uniform(1);
+  private readonly tint = uniform(new Color());
   private readonly tones = {
     uLit: uniform(new Color()),
     uMid: uniform(new Color()),
@@ -125,6 +128,7 @@ export class SnowScene {
       ...this.tones,
       uFill: this.fill,
       uLying: this.lying,
+      uTint: this.tint,
       uInk: uniform(paint(new Color(), INK)),
     },
   });
@@ -158,10 +162,13 @@ export class SnowScene {
   private lyingBefore = 1;
   private stir = 0;
   private bare = false;
+  private readonly cover: SnowCover;
+  private marks: LayerMarks[] = [];
   private sheets: Mesh[] = [];
   private quiet = 0;
 
-  constructor(flakeCount: number, random: () => number = Math.random) {
+  constructor(flakeCount: number, cover: SnowCover, random: () => number = Math.random) {
+    this.cover = cover;
     this.flakeCount = flakeCount;
     this.random = random;
     const material = new ShaderMaterial({
@@ -196,16 +203,21 @@ export class SnowScene {
       sheet.geometry.dispose();
     }
     this.sheets = [];
+    this.marks = [];
+    this.cover.lay(null);
     this.endShake();
     this.fill.value = 0;
     this.quiet = QUIET_SECONDS;
   }
 
-  settleOn({ layers, half, center, floorZ }: SnowField, topZ: number): void {
+  settleOn({ layers, floor, half, center, floorZ }: SnowField, topZ: number): void {
     this.clear();
-    this.sheets = layers.map((layer) =>
-      untouchable(new Mesh(sheetOf(layer), this.settled), SETTLED_ORDER)
-    );
+    this.cover.lay(floor);
+    this.sheets = layers.map((layer) => {
+      const sheet = new Mesh(sheetOf(layer), this.settled);
+      if (layer.cells) this.marks.push(new LayerMarks(sheet.geometry, layer));
+      return untouchable(sheet, SETTLED_ORDER);
+    });
     this.group.add(...this.sheets);
     const places = placesIn(layers, this.flakeCount, this.random);
     if (places) {
@@ -224,6 +236,7 @@ export class SnowScene {
 
   showSettled(visible: boolean): void {
     this.bare = !visible;
+    this.cover.hidden = !visible;
     for (const sheet of this.sheets) sheet.visible = visible;
     if (this.shaken) this.shaken.visible = visible && this.age.value < SHAKE_SECONDS;
   }
@@ -256,8 +269,22 @@ export class SnowScene {
     if (this.shaken && age === SHAKE_SECONDS) this.shaken.visible = false;
   }
 
+  private advanceMarks(seconds: number): boolean {
+    const { marks } = this.cover;
+    const last = marks.at(-1);
+    if (last) this.tint.value.setStyle(last.color, LinearSRGBColorSpace);
+    return this.marks.filter((layer) => layer.advance(this.cover, seconds)).length > 0;
+  }
+
   /** False once nothing would change on the next call. */
   advance(seconds: number, falls: boolean): boolean {
+    const goesOn = this.advanceSnow(seconds, falls);
+    this.cover.fill = this.fill.value;
+    this.cover.lying = this.lying.value;
+    return this.advanceMarks(seconds) || goesOn;
+  }
+
+  private advanceSnow(seconds: number, falls: boolean): boolean {
     this.quiet = Math.max(0, this.quiet - seconds);
     const { uTime, uFalling } = this.flake;
     const target = falls ? (this.quiet > 0 ? CALM : 1) : 0;

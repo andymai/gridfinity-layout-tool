@@ -83,7 +83,7 @@ describe('buildSnowField', () => {
   });
 
   it('writes only finite numbers, and triangles of points that exist', () => {
-    for (const { index, near, ...rest } of field.layers) {
+    for (const { index, near, grid: _grid, cells: _cells, ...rest } of field.layers) {
       expect(Math.max(...Array.from(index.slice(0, 5000)))).toBeLessThan(near.length);
       for (const values of [near, ...Object.values(rest)]) {
         expect(values.every(Number.isFinite)).toBe(true);

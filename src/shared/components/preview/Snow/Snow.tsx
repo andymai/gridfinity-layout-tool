@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
-import type { RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import type { Mesh, Object3D } from 'three';
@@ -8,6 +8,8 @@ import { shownModel } from '../cutView/shownModel';
 import { isPartOfViewAid, isFadingOut } from '../cutView/viewAids';
 import { usePreviewColors } from '../usePreviewColors';
 import { settleSnow } from './settleSnow';
+import { SnowCover } from './snowCover';
+import { SnowCoverContext, useSnowCover } from './snowCoverContext';
 import { SnowScene } from './snowScene';
 import { useShake } from './useShake';
 
@@ -62,11 +64,21 @@ function trianglesOf(solids: readonly Mesh[]): [Float32Array<ArrayBuffer>, numbe
   return [positions, topZ];
 }
 
+/** Joins the snow of a preview with the parts that lie under it. */
+export function SnowCoverScope({ children }: { readonly children: ReactNode }) {
+  const [cover] = useState(() => new SnowCover());
+  return <SnowCoverContext value={cover}>{children}</SnowCoverContext>;
+}
+
 export function Snow({ modelRef, isMobile, settles }: SnowProps) {
   const { invalidate, gl } = useThree();
   const { labelColor } = usePreviewColors();
   const tone = labelColor === THREE_COLORS.dark.labelColor ? 'dark' : 'light';
-  const scene = useMemo(() => new SnowScene(isMobile ? FLAKES.phone : FLAKES.desktop), [isMobile]);
+  const shared = useSnowCover();
+  const scene = useMemo(
+    () => new SnowScene(isMobile ? FLAKES.phone : FLAKES.desktop, shared ?? new SnowCover()),
+    [isMobile, shared]
+  );
   const isShaken = useShake();
   const run = useRef({
     timer: 0,

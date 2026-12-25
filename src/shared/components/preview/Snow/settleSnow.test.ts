@@ -2,7 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { settleSnow } from './settleSnow';
 import type { SnowField } from './snowField';
 
-const FIELD: SnowField = { layers: [], half: [1, 1], center: [0, 0], floorZ: 0 };
+const NONE = new Float32Array(0);
+const FIELD: SnowField = {
+  layers: [],
+  floor: { grid: { cell: 1, nx: 0, ny: 0, ox: 0, oy: 0 }, top: NONE, depth: NONE, late: NONE },
+  half: [1, 1],
+  center: [0, 0],
+  floorZ: 0,
+};
 
 class FakeWorker {
   static last: FakeWorker;

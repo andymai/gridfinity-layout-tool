@@ -18,6 +18,8 @@ import type { ModelPick } from '@/shared/components/preview/measure/measureModel
 import { pickModel } from '@/shared/components/preview/measure/measureModel';
 import type { Aim, Picks } from '@/shared/components/preview/parts/usePickPointer';
 import { usePickPointer } from '@/shared/components/preview/parts/usePickPointer';
+import type { SnowCover } from '@/shared/components/preview/Snow/snowCover';
+import { useSnowCover } from '@/shared/components/preview/Snow/snowCoverContext';
 import { FeatureTag } from '@/shared/types/generation';
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { resolveSlant } from '@/shared/utils/slantPlan';
@@ -88,6 +90,7 @@ type PartFinder = (model: Object3D, e: PointerEvent, aim: Aim) => BinPart | null
 function partFinder(
   bin: PickableBin,
   cut: CutPlaneEquation | null,
+  snow: SnowCover | null,
   isCurrentGrid: () => boolean
 ): PartFinder {
   const bodyOf = (object: Object3D): PickableBody | undefined =>
@@ -147,11 +150,14 @@ function partFinder(
   };
 
   return (model, { clientX: x, clientY: y, pointerType }, aim) => {
-    const picked = pickModel(model, aim(x, y), cut);
+    // Snow hides the foot of a wall, so a pointer on it means what the snow lies on.
+    const reached = snow?.through(aim(x, y));
+    const picked = pickModel(model, reached?.ray ?? aim(x, y), cut);
+    const seen = reached ?? picked?.hit;
     const part = partOf(picked);
     if (!hasEdges || !WIDE.has(part?.kind)) return part;
     const reach = pointerType === 'touch' ? TAP_REACH_PX : REACH_PX;
-    return cutoutNear([model, aim], [x, y], reach, picked?.hit.distance ?? Infinity) ?? part;
+    return cutoutNear([model, aim], [x, y], reach, seen?.distance ?? Infinity) ?? part;
   };
 }
 
@@ -185,13 +191,14 @@ export function usePartPointer({
   onUnpickable,
 }: PartPointerInput): void {
   const getDisplayed = useGetDisplayed();
+  const snow = useSnowCover();
   const find = useMemo(
     () =>
       bin &&
-      partFinder(bin, cut, () =>
+      partFinder(bin, cut, snow, () =>
         isSameGrid(bin.params.compartments, getDisplayed().params.compartments)
       ),
-    [bin, cut, getDisplayed]
+    [bin, cut, snow, getDisplayed]
   );
   const keyAt = useCallback(
     (e: PointerEvent, aim: Aim): string | null => {
