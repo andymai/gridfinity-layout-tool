@@ -34,7 +34,8 @@ function Selection({ ids }: { ids: string[] }) {
   );
 }
 
-const toggle = (): HTMLElement => screen.getByRole('switch', { name: /extend into drawer margin/i });
+const toggle = (): HTMLElement =>
+  screen.getByRole('switch', { name: /extend into drawer margin/i });
 
 beforeEach(() => {
   resetAllStores();
