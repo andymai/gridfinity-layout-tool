@@ -72,6 +72,49 @@ describe('AskAiAnswer', () => {
     expect(screen.queryByText('Tracing the tools in your photo')).not.toBeInTheDocument();
   });
 
+  it('keeps the explanation of a /check above the card of its fix and the answer after it', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const fix = {
+      id: 'c',
+      title: 'Move the spare bin',
+      kind: 'change' as const,
+      preview: null,
+      data: {},
+      unavailable: false,
+    };
+    const request = {
+      pending: {},
+      messages: [],
+      calls: [fix],
+      state: 'asking' as const,
+    };
+    const lead = 'Two bins overlap. See [the grid](/docs/layouts/placing-bins).';
+    const { rerender } = render(
+      <AskAiAnswer {...props} exchange={exchange({ lead, text: '', status: 'asking', request })} />
+    );
+    const apply = screen.getByRole('button', { name: 'Apply' });
+    expect(screen.getByText(/Two bins overlap/).compareDocumentPosition(apply)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'the grid' }));
+    expect(open).toHaveBeenCalledWith('/docs/layouts/placing-bins', '_blank', 'noopener');
+    open.mockRestore();
+
+    rerender(<AskAiAnswer {...props} exchange={exchange({ lead, text: 'Moved it.' })} />);
+    expect(
+      screen.getByText(/Two bins overlap/).compareDocumentPosition(screen.getByText('Moved it.'))
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('offers no Retry and no thumbs on an answer that the app gave itself', () => {
+    render(
+      <AskAiAnswer {...props} exchange={exchange({ local: true, traceId: null, steps: [] })} />
+    );
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Good answer' })).not.toBeInTheDocument();
+  });
+
   it('turns a label with a target into a button that shows it', () => {
     const onShowMe = vi.fn();
     render(

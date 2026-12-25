@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/core/store/settings';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -9,7 +9,10 @@ import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useAskAiStore } from '../../store/askAiStore';
 import { chatSession, chatSnapshot } from '../../utils/askAiChat';
 import type { CheckFinding } from '@/agent/contract';
+import type * as analyticsEvents from '@/shared/analytics/posthog/events';
+import { trackAskAiCheckClean } from '@/shared/analytics/posthog/events';
 import { CheckUnavailable } from '../../adapter';
+import type { AskAiAdapter } from '../../adapter';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
 import type { AskAiMode } from '../../utils/askAiMode';
@@ -39,6 +42,10 @@ const input = {
 const call = { type: 'tool_use', id: 'toolu_c', name: 'propose_changes', input };
 // The title of a chat is one more request, and these tests count the requests.
 vi.mock('../../utils/chatTitle', () => ({ nameChat: () => Promise.resolve() }));
+vi.mock('@/shared/analytics/posthog/events', async (original) => ({
+  ...(await original<typeof analyticsEvents>()),
+  trackAskAiCheckClean: vi.fn(),
+}));
 
 const fetchMock = vi.fn<typeof fetch>();
 // A request that streams until Stop aborts it.
@@ -55,6 +62,7 @@ const bodyOf = (n: number): Record<string, unknown> =>
 beforeEach(() => {
   resetAllStores();
   sessionStorage.clear();
+  vi.mocked(trackAskAiCheckClean).mockClear();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
@@ -579,6 +587,60 @@ describe('AskAiPanel', () => {
     });
   });
 
+  describe('a /check that finds nothing', () => {
+    const clean = 'No problems found in this bin.';
+    const checkBin = (
+      extra: Partial<AskAiAdapter> = {},
+      check: () => Promise<CheckFinding[]> = () => Promise.resolve([])
+    ): HTMLElement => {
+      const adapter = { place: () => 'app/designer', openDesign: () => null, check, ...extra };
+      render(
+        <AskAiPanel variant="docked" mode="designer" onClose={() => undefined} adapter={adapter} />
+      );
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fireEvent.change(field, { target: { value: '/check' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      return field;
+    };
+
+    it('answers in the app: no request, no question of the day, and a count with no text', async () => {
+      const field = checkBin();
+      expect(await screen.findByText(new RegExp(clean))).toHaveTextContent('The checks looked at');
+      expect(screen.getAllByText('/check').length).toBeGreaterThan(0);
+      expect(field).toHaveValue('');
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(trackAskAiCheckClean).toHaveBeenCalledExactlyOnceWith('designer');
+      expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    });
+
+    it('asks Ask AI when the tool shows a failed build or a warning, or a photo goes with it', async () => {
+      hanging();
+      checkBin({ onScreen: () => 'failedBuild' });
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      expect(bodyOf(0)).toMatchObject({ command: { name: 'check', findings: [] } });
+      act(() => chatSession().newChat());
+      await waitFor(() => expect(chatSession().busy()).toBe(false));
+      cleanup();
+      hanging();
+      useAskAiPrefs.setState({ photosAllowed: true });
+      useAskAiPhoto.setState({ photo: { data: '/9j/AAAA', width: 64, height: 48 } });
+      checkBin();
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      expect(screen.queryByText(new RegExp(clean))).not.toBeInTheDocument();
+      expect(trackAskAiCheckClean).not.toHaveBeenCalled();
+      act(() => chatSession().newChat());
+    });
+
+    it('keeps the command in the field while a card of the chat sends its answer', async () => {
+      const busy = vi.spyOn(chatSession(), 'answerHere').mockReturnValue(false);
+      const field = checkBin();
+      await waitFor(() => expect(busy).toHaveBeenCalledOnce());
+      expect(field).toHaveValue('/check');
+      expect(trackAskAiCheckClean).not.toHaveBeenCalled();
+      busy.mockRestore();
+    });
+  });
+
   it('drops a check that ends after New chat, and sends nothing', async () => {
     let finish: (findings: CheckFinding[]) => void = () => undefined;
     const adapter = {
@@ -685,10 +747,11 @@ describe('AskAiPanel', () => {
     }
 
     it('runs the checks again, so the findings are of the tool as it is now', async () => {
+      const now: CheckFinding = { ...stale, mm: 4 };
       const check = vi
         .fn<() => Promise<CheckFinding[]>>()
         .mockResolvedValueOnce([stale])
-        .mockResolvedValueOnce([]);
+        .mockResolvedValueOnce([now]);
       await checked(check);
       reply();
       fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -696,8 +759,20 @@ describe('AskAiPanel', () => {
       expect(check).toHaveBeenCalledTimes(2);
       expect(bodyOf(1)).toMatchObject({
         question: '/check',
-        command: { name: 'check', mode: 'baseplate', findings: [] },
+        command: { name: 'check', mode: 'baseplate', findings: [now] },
       });
+    });
+
+    it('answers in the app when the checks find nothing now, and keeps the earlier answer', async () => {
+      const check = vi
+        .fn<() => Promise<CheckFinding[]>>()
+        .mockResolvedValueOnce([stale])
+        .mockResolvedValueOnce([]);
+      await checked(check);
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(await screen.findByText(/No problems found in this baseplate/)).toBeInTheDocument();
+      expect(screen.getByText('The plate is too big.')).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
     it('asks nothing and says so when the checks cannot run now', async () => {
@@ -717,7 +792,7 @@ describe('AskAiPanel', () => {
         .fn<() => Promise<CheckFinding[]>>()
         .mockResolvedValueOnce([stale])
         .mockRejectedValueOnce(new Error('offline'))
-        .mockResolvedValueOnce([]);
+        .mockResolvedValueOnce([stale]);
       await checked(check);
       fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
       await screen.findByRole('alert');
@@ -725,7 +800,7 @@ describe('AskAiPanel', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
       expect(screen.queryByRole('alert')).toBeNull();
-      expect(bodyOf(1)).toMatchObject({ command: { name: 'check', findings: [] } });
+      expect(bodyOf(1)).toMatchObject({ command: { name: 'check', findings: [stale] } });
     });
   });
 

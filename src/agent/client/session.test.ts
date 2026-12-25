@@ -455,6 +455,56 @@ describe('createSession', () => {
     expect(state.exchanges.at(-1)?.askedToday).toBeUndefined();
   });
 
+  it('shows an answer of the app itself, which no request carries and no reload keeps', async () => {
+    const countQuestion = vi.fn(() => 1);
+    session = start({ countQuestion, settings: () => ({ analytics: true, locale: 'en' }) });
+    expect(session.answerHere('  /check  ', 'app/layout', 'No problems found.')).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(countQuestion).not.toHaveBeenCalled();
+    expect(state.exchanges).toMatchObject([
+      {
+        question: '/check',
+        text: 'No problems found.',
+        status: 'done',
+        local: true,
+        stored: false,
+      },
+    ]);
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('Q?', 'app/layout');
+    // The trace counts an answer with no kept turn as a lost one, and this one never had a turn.
+    expect(bodyOf(0)).toMatchObject({ turns: [], client: { shown: 0, stored: 0 } });
+    state.exchanges = [];
+    session.restore();
+    expect(state.exchanges.map((e) => e.question)).toEqual(['Q?']);
+  });
+
+  it('keeps Retry on the last question to the server when the app answers after it', async () => {
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
+    await session.ask('Q?', '/');
+    session.answerHere('/check', '/', 'No problems found.');
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Again.'));
+    await session.retry('/');
+    expect(bodyOf(1)).toMatchObject({ question: 'Q?', turns: [] });
+    expect(state.exchanges.map((e) => e.text)).toEqual(['No problems found.', 'Again.']);
+  });
+
+  it('leaves a card that waits for the reader open, and gives no answer while another runs', async () => {
+    fetchMock.mockResolvedValueOnce(pending());
+    void session.ask('Mine?', '/');
+    await asking();
+    expect(session.answerHere('/check', '/', 'No problems found.')).toBe(true);
+    expect(state.exchanges[0].status).toBe('asking');
+    let finish: (response: Response) => void = () => undefined;
+    fetchMock.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const answered = session.answerRequest(state.exchanges[0], { reads: true });
+    expect(session.answerHere('/check', '/', 'No problems found.')).toBe(false);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    finish(answer());
+    await answered;
+    expect(state.exchanges.map((e) => e.text)).toEqual(['Your Desk layout.', 'No problems found.']);
+  });
+
   it('keeps the part of a question with it for a Retry, and gives it to no other chat', async () => {
     const asked = () => state.exchanges.at(-1)?.askedAt;
     const askedAt = { session: 1, key: 'cutout:a' };
@@ -1652,6 +1702,89 @@ describe('the app door', () => {
     if (first) await session.answerRequest(first, { changes: true });
     expect(bodyOf(1).results).toEqual([{ callId: 'toolu_c', status: 'failed' }]);
     expect(applyFailed).toHaveBeenCalledExactlyOnceWith(broke);
+  });
+
+  describe('the explanation of a /check that offers a fix', () => {
+    const check: AskCommand = {
+      name: 'check',
+      mode: 'layout',
+      findings: [{ code: 'binsOverlap', severity: 'problem', count: 2 }],
+    };
+    const fix = (name = 'propose_changes', text = 'Two bins overlap.'): Response =>
+      sse([
+        ['text', { text }],
+        [
+          'message',
+          {
+            content: [
+              { type: 'text', text },
+              { type: 'tool_use', id: 'toolu_c', name, input: {} },
+            ],
+          },
+        ],
+        ['pending', { calls: [{ id: 'toolu_c', name, input: {} }], pending: { n: 1 } }],
+      ]);
+    const card = (extra: Partial<PreparedCall> = {}): void => {
+      prepareCalls = (calls) =>
+        Promise.resolve(
+          calls.map(({ id }) => ({
+            id,
+            title: 'Move a bin',
+            kind: 'change' as const,
+            preview: null,
+            data: {},
+            unavailable: false,
+            ...extra,
+          }))
+        );
+    };
+
+    it('stays with the answer after the card, and through a reload', async () => {
+      card();
+      fetchMock.mockResolvedValueOnce(fix());
+      void session.ask('/check', 'app/layout', check);
+      await asking();
+      expect(state.exchanges[0]).toMatchObject({ lead: 'Two bins overlap.', text: '' });
+      const turn = { question: '/check', page: 'app/layout', command: check, signature: 'a' };
+      fetchMock.mockResolvedValueOnce(
+        sse([
+          ['message', { content: [{ type: 'text', text: 'Moved it.' }] }],
+          ['done', { turn }],
+        ])
+      );
+      await session.answerRequest(state.exchanges[0], {});
+      const settled = { lead: 'Two bins overlap.', text: 'Moved it.', request: null };
+      expect(state.exchanges[0]).toMatchObject(settled);
+      state.exchanges = [];
+      session.restore();
+      expect(state.exchanges).toMatchObject([settled]);
+    });
+
+    it('is the text of the first call, not of a call that the model sends again', async () => {
+      card({ unavailable: true });
+      fetchMock.mockResolvedValueOnce(fix());
+      void session.ask('/check', 'app/layout', check);
+      await asking();
+      card();
+      fetchMock.mockResolvedValueOnce(fix('propose_changes', 'Trying again.'));
+      void session.answerRequest(state.exchanges[0], {});
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      await asking();
+      expect(state.exchanges[0].lead).toBe('Two bins overlap.');
+    });
+
+    it('shows with a change of /check only, not with a read or another question', async () => {
+      card({ kind: undefined });
+      fetchMock.mockResolvedValueOnce(fix('read_my_layout'));
+      void session.ask('/check', 'app/layout', check);
+      await asking();
+      expect(state.exchanges[0].lead).toBeUndefined();
+      card();
+      fetchMock.mockResolvedValueOnce(fix());
+      void session.ask('Move it.', 'app/layout');
+      await asking();
+      expect(state.exchanges.at(-1)?.lead).toBeUndefined();
+    });
   });
 
   it('takes a separate yes for the reads of a request that also proposes changes', async () => {

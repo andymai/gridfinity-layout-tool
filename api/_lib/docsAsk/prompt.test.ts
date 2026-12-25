@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { APPEARANCE_SETTINGS } from '../../../src/agent/contract/appearanceChanges';
+import type { CheckFinding } from '../../../src/agent/contract/checks';
 import type { AskCorpus } from './corpus.js';
 import { DISCUSSIONS_URL, SYSTEM_PROMPT, contextMessage } from './prompt.js';
 
@@ -581,6 +582,25 @@ describe('contextMessage on the app door', () => {
     expect(smoothed).toContain('smooth.<n>');
     expect(smoothed).toContain('in a later call');
     expect(contextMessage(corpus, 'app/designer', 'en', 'app')).not.toContain('/smooth');
+  });
+
+  it('explains the findings of /check in short and offers the fix on a card in the same answer', () => {
+    const rules = (mode: 'layout' | 'designer' | 'baseplate', findings: CheckFinding[]): string =>
+      contextMessage(corpus, `app/${mode}`, 'en', 'app', { name: 'check', mode, findings }).split(
+        'The reader used the /check command'
+      )[1];
+    const overlap = rules('layout', [{ code: 'binsOverlap', severity: 'problem', count: 2 }]);
+    expect(overlap).toContain('one short line');
+    expect(overlap).toContain('propose_changes');
+    expect(overlap).toContain('in the same message as that call');
+    expect(overlap).not.toContain('Change nothing unless the reader asks');
+    expect(rules('designer', [{ code: 'sizeOutOfRange', severity: 'problem' }])).toContain(
+      'propose_design_changes'
+    );
+    expect(rules('baseplate', [{ code: 'plateOverDrawer', severity: 'problem' }])).toContain(
+      'propose_baseplate_changes'
+    );
+    expect(rules('layout', [])).not.toContain('propose_changes');
   });
 
   it('points pocket findings of /check to the fixes of the pocket tool', () => {
