@@ -70,21 +70,23 @@ export function BinScrollPanel({
   const modified = useDesignerStore(useShallow((s) => modifiedGroups(s.params)));
   const locked = Boolean(lockNote);
 
-  const [current, setCurrent] = useState<PanelGroup | null>('shape');
+  const current = useDesignerStore((s) => s.ui.activeCategory);
+  const setCurrent = useDesignerStore((s) => s.setActiveCategory);
   const [folded, setFolded] = useState<ReadonlySet<PanelGroup>>(new Set());
-  const setSection = useCallback((id: PanelGroup, open: boolean) => {
-    setCurrent((was) => {
-      if (open) return id;
-      return was === id ? null : was;
-    });
-    setFolded((was) => {
-      if (was.has(id) !== open) return was;
-      const next = new Set(was);
-      if (open) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
+  const setSection = useCallback(
+    (id: PanelGroup, open: boolean) => {
+      if (open || oneAtATime) setCurrent(open ? id : null);
+      if (oneAtATime) return;
+      setFolded((was) => {
+        if (was.has(id) !== open) return was;
+        const next = new Set(was);
+        if (open) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+    },
+    [oneAtATime, setCurrent]
+  );
   const openSection = useCallback((id: PanelGroup) => setSection(id, true), [setSection]);
   useDesignerHelpJump(openSection);
 

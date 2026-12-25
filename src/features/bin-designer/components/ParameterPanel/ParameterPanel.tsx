@@ -309,12 +309,9 @@ function BinParameterPanel({ frame }: { readonly frame: DesignerPanelFrameKind }
     </div>
   );
 
-  // Every section edits the PARENT's params for a variant. `inert` via one
-  // VariantLock gate rather than a `disabled` prop on each control: a variant's
-  // params is a materialized cache the next propagation rewrites, and one gate
-  // is the only version of this guard that cannot be forgotten when a section is
-  // added. Also locked WHILE RESOLVING — staying editable until the IndexedDB
-  // read returns leaves exactly the window the guard closes.
+  // The next propagation rewrites a variant's params. Each view locks its sections
+  // as a whole, not control by control, so that a new control can't be forgotten.
+  // Also locked while resolving, or an edit could land before the IndexedDB read returns.
   const lock = {
     locked: variant.isVariant || variant.isLoading,
     parentName: variant.parentName,

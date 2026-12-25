@@ -499,7 +499,7 @@ export interface DesignerState {
   clearPerfHistory: () => void;
 
   // UI actions
-  setActiveCategory: (category: DesignerCategory) => void;
+  setActiveCategory: (category: DesignerCategory | null) => void;
   /** Point the Selection page at something; auto-switches the rail and stores the return slot. */
   select: (selection: NonNullable<DesignerSelection>) => void;
   /** Drop the selection and restore the category the auto-switch left. */

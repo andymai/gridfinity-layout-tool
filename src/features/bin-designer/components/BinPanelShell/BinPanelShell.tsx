@@ -73,7 +73,7 @@ export function BinPanelShell({
   dock,
 }: BinPanelShellProps) {
   const t = useTranslation();
-  const activeCategory = useDesignerStore((s) => s.ui.activeCategory);
+  const activeCategory = useDesignerStore((s) => s.ui.activeCategory ?? 'shape');
   const setActiveCategory = useDesignerStore((s) => s.setActiveCategory);
 
   // Hydrate the last-used category once, before first paint.
