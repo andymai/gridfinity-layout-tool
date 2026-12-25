@@ -11,8 +11,9 @@
  */
 
 import type { Cutout, CutoutShape, GroupOp } from '@/features/bin-designer/types';
-import { DEFAULT_GROUP_OP } from '@/features/bin-designer/types';
+import { DEFAULT_GROUP_OP, DEFAULT_POLYGON_SIDES } from '@/features/bin-designer/types';
 import { groupTag, unitKey } from '@/features/bin-designer/utils/cutoutHierarchy';
+import { clampPolygonSides } from '@/shared/utils/cutoutPolygon';
 import { fingerBottom } from '@/shared/utils/fingerAccess';
 import { trapezoidEnds } from '@/shared/utils/cutoutTrapezoid';
 
@@ -225,8 +226,10 @@ export function derivedLabel(cutout: Cutout): DerivedLabel {
   switch (cutout.shape) {
     case 'circle':
       return { key, values: { d: mm(cutout.width) } };
-    case 'polygon':
-      return { key, values: { sides: String(cutout.sides ?? 6), w: mm(cutout.width) } };
+    case 'polygon': {
+      const sides = clampPolygonSides(cutout.sides ?? DEFAULT_POLYGON_SIDES);
+      return { key, values: { sides: String(sides), w: mm(cutout.width) } };
+    }
     case 'trapezoid': {
       const { top, bottom } = trapezoidEnds(cutout);
       return { key, values: { top: mm(top), bottom: mm(bottom), d: mm(cutout.depth) } };
