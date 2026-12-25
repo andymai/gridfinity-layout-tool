@@ -31,6 +31,31 @@ describe('SYSTEM_PROMPT', () => {
 });
 
 describe('the voice of an answer', () => {
+  it('sounds like a person in the app, and does not report the Apply or clean checks', () => {
+    const app = contextMessage(corpus, 'app/baseplate', 'en', 'app');
+    expect(app).toContain('They are never words to copy.');
+    expect(app).toContain('never write that they applied the change');
+    expect(app).toContain('leave that out of the answer to the change');
+    expect(app).toContain('Give each caution one time in a chat');
+    expect(app).toContain('do not start bullets with a bold label');
+    expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('How to sound:');
+  });
+
+  it('puts the guidance of a command after the voice, so a clean /check still says so', () => {
+    const app = contextMessage(corpus, 'app/baseplate', 'en', 'app', {
+      name: 'check',
+      mode: 'baseplate',
+      findings: [],
+    });
+    expect(app.indexOf('How to sound:')).toBeLessThan(app.indexOf('They found nothing. Say so'));
+  });
+
+  it('still names the problems of a change and a check that did not run', () => {
+    const app = contextMessage(corpus, 'app/baseplate', 'en', 'app');
+    expect(app).toContain('name the problems that the change added');
+    expect(app).toContain('When it says that the checks did not run, say so.');
+  });
+
   it('speaks about the app, and says what it cannot confirm after the answer, not first', () => {
     expect(SYSTEM_PROMPT).not.toContain('say that the docs do not cover it');
     expect(SYSTEM_PROMPT).toContain(
