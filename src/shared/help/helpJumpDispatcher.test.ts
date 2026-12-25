@@ -261,7 +261,7 @@ describe('helpJumpDispatcher', () => {
     it.each([
       ['is under the heading', 130, 80, 'center'],
       ['is cut off at the end', 560, 80, 'center'],
-      ['is taller than the panel and starts near its end', 500, 900, 'start'],
+      ['is taller than the panel and starts halfway down it', 300, 900, 'start'],
       ['is taller than the panel and starts above it', -300, 900, 'start'],
     ])('scrolls it for a control that %s', async (_, top, height, block) => {
       expect(await scrollFor(top, height)).toMatchObject({ block });

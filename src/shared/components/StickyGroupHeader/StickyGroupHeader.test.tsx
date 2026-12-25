@@ -279,6 +279,34 @@ describe('StickyGroupHeader', () => {
     expect(variants).toEqual(['default', 'band']);
   });
 
+  it('gives its height to what has to stay clear of it, also when its summary wraps', () => {
+    let height = 41;
+    let resize = (): void => {};
+    class Sizes extends ResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        super(callback);
+        resize = () => callback([], this);
+      }
+    }
+    vi.stubGlobal('ResizeObserver', Sizes);
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => new DOMRect(0, 0, 280, height));
+    const { container } = render(
+      <StickyGroupHeader title="Base" summary="Magnets · Screws · Lightweight">
+        <div>content</div>
+      </StickyGroupHeader>
+    );
+    const root = container.querySelector<HTMLElement>('[data-variant]');
+    resize();
+    expect(root?.style.getPropertyValue('--stuck-heading')).toBe('41px');
+    height = 61;
+    resize();
+    expect(root?.style.getPropertyValue('--stuck-heading')).toBe('61px');
+    rect.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
   describe('band edge while stuck', () => {
     afterEach(() => {
       vi.unstubAllGlobals();
