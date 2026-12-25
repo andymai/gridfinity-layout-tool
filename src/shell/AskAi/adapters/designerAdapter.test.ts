@@ -357,6 +357,32 @@ describe('the designer starters that fit', () => {
     expect(offered({ ...solid, cutouts: [pocket, cut] })).not.toContain('fingerAccess');
     useDesignerStore.setState({ params: first });
   });
+
+  it('offers no change that the panel locks for this bin', () => {
+    const { situation } = designerAdapter;
+    const first = useDesignerStore.getState().params;
+    const offered = (over: Partial<BinParams>): string[] => {
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, ...over } });
+      return (['scoop', 'compartments', 'labelTab'] as const).filter((id) => situation?.fits?.(id));
+    };
+    expect(offered({})).toEqual(['scoop', 'compartments', 'labelTab']);
+    expect(offered({ height: 1 })).not.toContain('labelTab');
+    const cellMask = { cols: 4, rows: 4, cells: [...Array<0 | 1>(15).fill(1), 0 as const] };
+    expect(offered({ width: 2, depth: 2, cellMask })).toEqual([]);
+    useDesignerStore.setState({ params: first });
+  });
+
+  it('gives new work to check after the print bed changes', () => {
+    const { situation } = designerAdapter;
+    const heard = vi.fn();
+    const stop = situation?.subscribe(heard);
+    const before = situation?.subject?.();
+    expect(situation?.subject?.()).toBe(before);
+    useLayoutStore.setState(({ layout }) => ({ layout: { ...layout, printBedSize: mm(120) } }));
+    expect(heard).toHaveBeenCalled();
+    expect(situation?.subject?.()).not.toBe(before);
+    stop?.();
+  });
 });
 
 describe('the designer situation', () => {

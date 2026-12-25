@@ -23,9 +23,10 @@ import {
   useBaseplatePageStore,
 } from '@/features/baseplate/store/baseplatePageStore';
 import { computeBaseplateTiling } from '@/features/baseplate/utils/splitPlanner';
-import { plateWarnings } from '@/features/baseplate/utils/plateWarnings';
+import { plateWarnings, stackPrintActive } from '@/features/baseplate/utils/plateWarnings';
 import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
 import { baseplateOnScreen, baseplateScreenOf, plateWarningFinding } from './baseplateScreen';
+import { followStores, subjectOf } from './situationSource';
 
 // A plate within this much of the drawer fits; the panel rounds to tenths too.
 const FIT_SLACK_MM = 0.05;
@@ -117,15 +118,15 @@ function baseplateScreen(): BaseplateScreen | null {
   }
 }
 
-/** Whether a starter's change is still open for this plate. */
 function baseplateFits(id: StarterId): boolean {
   const plate = useLayoutStore.getState().layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
   // A vertical stack prints with no magnet holes, and as an eco plate only with mixed sizes.
-  const stacks = plate.stackPrint?.enabled === true;
+  const { format } = useBaseplatePageStore.getState().exportFileNameConfig;
+  const stacks = stackPrintActive(plate, format);
   if (id === 'magnets') return !plate.magnetHoles && !stacks;
   if (id === 'joinPieces') return plate.connectorNubs !== true;
   if (id !== 'eco') return true;
-  return plate.ecoPlate !== true && (!stacks || plate.stackPrint.mixedSizes === true);
+  return plate.ecoPlate !== true && (!stacks || plate.stackPrint?.mixedSizes === true);
 }
 
 function baseplateSituation(): AskAiSituation {
@@ -140,12 +141,13 @@ function baseplateSituation(): AskAiSituation {
 export const baseplateAdapter: AskAiAdapter = {
   place: () => 'app/baseplate',
   situation: {
-    subscribe: (listener) => {
-      const stops = [useLayoutStore.subscribe(listener), useBaseplatePageStore.subscribe(listener)];
-      return () => stops.forEach((stop) => stop());
-    },
+    subscribe: followStores(useLayoutStore, useBaseplatePageStore, useSettingsStore),
     get: baseplateSituation,
-    subject: () => useLayoutStore.getState().layout,
+    subject: subjectOf(() => {
+      const { nozzleSizeMm, maxPrintHeightMm } = useSettingsStore.getState().settings.printSettings;
+      const { format } = useBaseplatePageStore.getState().exportFileNameConfig;
+      return [useLayoutStore.getState().layout, nozzleSizeMm, maxPrintHeightMm, format];
+    }),
     fits: baseplateFits,
   },
   openDesign: () => null,

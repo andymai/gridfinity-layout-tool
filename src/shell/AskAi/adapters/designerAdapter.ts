@@ -5,7 +5,14 @@ import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
+import {
+  customShapeGate,
+  firstDividerLock,
+  labelTabsLock,
+  scoopLock,
+} from '@/features/bin-designer/utils/controlLocks';
 import { cutoutEditorShows } from '@/features/bin-designer/utils/cutoutEditorShows';
+import { getEnglishText } from '@/i18n';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
 import {
   designerStartupOver,
@@ -14,10 +21,12 @@ import {
 import { getFeatureStatus } from '@/shared/constraints';
 import type { FeatureKey } from '@/shared/constraints';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { useLayoutStore } from '@/core/store';
 import { useSettingsStore } from '@/core/store/settings';
 import type { AskedPart } from '@/shared/askAi/askAiEntry';
 import { cutoutOnScreen, cutoutScreenOf } from './cutoutScreen';
 import { designOnScreen, designScreenOf, selectedPocketsOf } from './designScreen';
+import { followStores, subjectOf } from './situationSource';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type * as AppliedBuild from './appliedBuild';
 import type * as CutoutChanges from './cutoutChanges';
@@ -67,20 +76,19 @@ export function designerPlace(
   return ui.activeCategory ? `app/designer/${ui.activeCategory}` : 'app/designer';
 }
 
-/** Whether a starter's change is still open for this bin: not made yet, and allowed by its style. */
 function designerFits(id: StarterId, params: BinParams): boolean {
-  const canAdd = (feature: FeatureKey): boolean => {
-    const { enabled, available } = getFeatureStatus(params, feature);
-    return available && !enabled;
-  };
+  // The constraint engine knows no custom shape and no height, so the panel's own locks decide.
+  const canAdd = (feature: FeatureKey, lock: string | undefined): boolean =>
+    lock === undefined && !getFeatureStatus(params, feature).enabled;
+  const shape = customShapeGate(params, getEnglishText);
   const isCut = ({ finger }: Cutout): boolean => finger !== undefined;
   switch (id) {
     case 'scoop':
-      return canAdd('scoop');
+      return canAdd('scoop', shape ?? scoopLock(params, getEnglishText));
     case 'compartments':
-      return canAdd('compartments');
+      return canAdd('compartments', shape ?? firstDividerLock(params, getEnglishText));
     case 'labelTab':
-      return canAdd('label');
+      return canAdd('label', shape ?? labelTabsLock(params, getEnglishText));
     case 'toolSet':
       return params.base.solid && params.cutouts.length === 0;
     case 'fingerAccess':
@@ -154,9 +162,12 @@ export const designerAdapter: AskAiAdapter = {
   place: () => designerPlace(useDesignerStore.getState()),
   settled: designerSettled,
   situation: {
-    subscribe: (listener) => useDesignerStore.subscribe(listener),
+    subscribe: followStores(useDesignerStore, useLayoutStore),
     get: designerSituation,
-    subject: () => useDesignerStore.getState().params,
+    subject: subjectOf(() => {
+      const { printBedSize, printBedDepth } = useLayoutStore.getState().layout;
+      return [useDesignerStore.getState().params, printBedSize, printBedDepth];
+    }),
     fits: (id) => designerFits(id, useDesignerStore.getState().params),
   },
   prepareChange: async (call) =>

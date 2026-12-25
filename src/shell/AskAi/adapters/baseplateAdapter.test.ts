@@ -105,6 +105,43 @@ describe('the baseplate starters that fit', () => {
     });
     expect(offered()).toEqual([]);
   });
+
+  it('offers magnets and an eco plate for a STEP file, which never stacks', () => {
+    const { situation } = baseplateAdapter;
+    const first = useBaseplatePageStore.getState().exportFileNameConfig;
+    useLayoutStore.getState().setBaseplateParams({
+      ...DEFAULT_BASEPLATE_PARAMS,
+      stackPrint: { enabled: true, gapMm: mm(0.2) },
+    });
+    const offered = (): string[] =>
+      (['magnets', 'eco'] as const).filter((id) => situation?.fits?.(id));
+    expect(offered()).toEqual([]);
+    useBaseplatePageStore.setState({ exportFileNameConfig: { ...first, format: 'step' } });
+    expect(offered()).toEqual(['magnets', 'eco']);
+    useBaseplatePageStore.setState({ exportFileNameConfig: first });
+  });
+
+  it('gives new work to check after a print setting or the file format changes', () => {
+    const { situation } = baseplateAdapter;
+    const first = useBaseplatePageStore.getState().exportFileNameConfig;
+    const heard = vi.fn();
+    const stop = situation?.subscribe(heard);
+    const before = situation?.subject?.();
+    expect(situation?.subject?.()).toBe(before);
+    useSettingsStore.setState(({ settings }) => ({
+      settings: {
+        ...settings,
+        printSettings: { ...settings.printSettings, nozzleSizeMm: 0.8 },
+      },
+    }));
+    expect(heard).toHaveBeenCalled();
+    const nozzle = situation?.subject?.();
+    expect(nozzle).not.toBe(before);
+    useBaseplatePageStore.setState({ exportFileNameConfig: { ...first, format: 'step' } });
+    expect(situation?.subject?.()).not.toBe(nozzle);
+    useBaseplatePageStore.setState({ exportFileNameConfig: first });
+    stop?.();
+  });
 });
 
 describe('the baseplate adapter', () => {

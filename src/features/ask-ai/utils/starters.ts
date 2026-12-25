@@ -97,7 +97,7 @@ const OFFERS: Readonly<
 > = {
   layout: {
     default: { requests: ['fix', 'fillRest', 'add'], docs: ['margin', 'printBed'] },
-    empty: { requests: ['fill', 'add'], docs: ['drawerFit', 'printBed'] },
+    empty: { requests: ['fix', 'fill', 'add'], docs: ['drawerFit', 'printBed'] },
     stash: { requests: ['stash', 'fix', 'add'], docs: ['margin', 'printBed'] },
     other: { requests: ['plan'], docs: ['drawerFit', 'printBed'] },
   },

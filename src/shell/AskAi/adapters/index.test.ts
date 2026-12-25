@@ -63,6 +63,59 @@ describe('the layout starters that fit', () => {
   });
 });
 
+describe('the room for a fill', () => {
+  const cell = { y: gridUnits(0), width: gridUnits(1), depth: gridUnits(1) };
+  const roomIn = (
+    width: number,
+    depth: number,
+    bins: ReturnType<typeof createTestBin>[]
+  ): boolean | undefined => {
+    const { situation } = renderHook(() => useAskAiAdapter('layout')).result.current;
+    const drawer = { width: gridUnits(width), depth: gridUnits(depth), height: heightUnits(12) };
+    useLayoutStore.setState({ layout: createTestLayout({ drawer, bins }) });
+    return situation?.fits?.('fillRest');
+  };
+
+  it('finds the room beside a bin that stands on a half cell', () => {
+    expect(roomIn(2.5, 1, [createTestBin({ ...cell, x: gridUnits(0.5) })])).toBe(true);
+    const half = { ...cell, width: gridUnits(0.5) };
+    const full = [
+      createTestBin({ ...half, x: gridUnits(0) }),
+      createTestBin({ ...cell, x: gridUnits(0.5), id: binId('b') }),
+    ];
+    expect(roomIn(1.5, 1, full)).toBe(false);
+  });
+
+  it('counts no cell that the end support of a slanted bin holds', () => {
+    const slanted = createTestBin({
+      ...cell,
+      x: gridUnits(0),
+      width: gridUnits(4),
+      height: heightUnits(6),
+      slant: { side: 'back', angleDeg: 45, endSupport: true },
+    });
+    const { slant: _slant, ...upright } = slanted;
+    expect(roomIn(4, 2, [upright])).toBe(true);
+    expect(roomIn(4, 2, [slanted])).toBe(false);
+  });
+
+  it('tells a new chat when half-grid mode makes room', () => {
+    expect(roomIn(2.5, 1, [createTestBin({ ...cell, x: gridUnits(0), width: gridUnits(2) })])).toBe(
+      false
+    );
+    const { situation } = renderHook(() => useAskAiAdapter('layout')).result.current;
+    const heard = vi.fn();
+    const stop = situation?.subscribe(heard);
+    useHalfGridModeStore.setState({ halfGridMode: true });
+    expect(heard).toHaveBeenCalled();
+    expect(situation?.fits?.('fillRest')).toBe(true);
+    stop?.();
+    heard.mockClear();
+    useHalfGridModeStore.setState({ halfGridMode: false });
+    expect(heard).not.toHaveBeenCalled();
+  });
+});
+
 describe('useAskAiAdapter', () => {
   it('gives the layout and baseplate adapters at once, and loads the designer one', async () => {
     const { result, rerender } = renderHook(({ mode }) => useAskAiAdapter(mode), {

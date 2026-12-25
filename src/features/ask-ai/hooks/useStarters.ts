@@ -10,7 +10,6 @@ const NONE: SituationSource = { subscribe: () => () => undefined, get: () => 'de
 // A drag or a slider writes many times a second, and the checks of a full bin take a while.
 const STILL_MS = 800;
 
-/** The starters that fit the work on screen, with a fix once its checks find something to fix. */
 export function useStarters(mode: AskAiMode, adapter: AskAiAdapter | null): StarterSet {
   const source = adapter?.situation ?? NONE;
   const situation = useSituation(adapter);

@@ -36,6 +36,8 @@ describe('startersFor', () => {
     const fixes = fixesOf([warning('binsOverlap')]);
     expect(shown('layout', 'default', NONE, fixes).requests).toEqual(['fix', 'fillRest']);
     expect(shown('layout', 'stash', NONE, fixes).requests).toEqual(['stash', 'fix']);
+    // The grid of an empty layout can already be larger than the measured drawer.
+    expect(shown('layout', 'empty', NONE, fixes).requests).toEqual(['fix', 'fill']);
     expect(shown('designer', 'failed', NONE, fixes).requests).toEqual(['fixBin']);
   });
 
