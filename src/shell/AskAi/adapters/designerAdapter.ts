@@ -116,8 +116,8 @@ registerDesignOnScreen({
 });
 
 /** The state with the part that a question was asked at in place of the one that is selected now. */
-function withPartOf({ designId, key }: AskedPart, state: DesignerState): DesignerState {
-  const isOther = designId !== null && designId !== state.currentDesignId;
+function withPartOf({ session, key }: AskedPart, state: DesignerState): DesignerState {
+  const isOther = session !== state.designSession;
   return { ...state, ui: { ...state.ui, selectedPartKey: isOther ? null : key } };
 }
 

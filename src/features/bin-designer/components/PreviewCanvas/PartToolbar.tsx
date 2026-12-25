@@ -57,16 +57,18 @@ export function PartToolbar({
   readonly viewCube?: boolean;
 }) {
   const t = useTranslation();
-  const { selectedKey, params, designId, boardShows, board, bentoOpen } = useDisplayedDesigner(
-    useShallow((s) => ({
-      selectedKey: s.ui.selectedPartKey,
-      params: s.params,
-      designId: s.currentDesignId,
-      boardShows: cutoutEditorShows(s),
-      board: s.ui.cutoutTarget,
-      bentoOpen: s.ui.bentoWorkspaceOpen,
-    }))
-  );
+  const { selectedKey, params, designId, session, boardShows, board, bentoOpen } =
+    useDisplayedDesigner(
+      useShallow((s) => ({
+        selectedKey: s.ui.selectedPartKey,
+        params: s.params,
+        designId: s.currentDesignId,
+        session: s.designSession,
+        boardShows: cutoutEditorShows(s),
+        board: s.ui.cutoutTarget,
+        bentoOpen: s.ui.bentoWorkspaceOpen,
+      }))
+    );
   // The full-size editors take the place of the panel, and only a wide page has room for them.
   const { isDesktop } = useResponsive();
   const inWorkspace = isDesktop && (boardShows || bentoOpen);
@@ -176,7 +178,7 @@ export function PartToolbar({
         ask
           ? (text) => {
               trackBinTool('part_ask');
-              ask({ way: 'part', text, send: true, part: { designId, key: part.key } });
+              ask({ way: 'part', text, send: true, part: { session, key: part.key } });
             }
           : undefined
       }

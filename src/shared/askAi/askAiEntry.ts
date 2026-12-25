@@ -21,8 +21,8 @@ export const ASK_AI_QUESTION_MAX = 1000;
 
 /** The part of the bin designer's model that a question was asked at. */
 export interface AskedPart {
-  /** Null for a design that was not saved yet. */
-  readonly designId: string | null;
+  /** The `designSession` of its design. An unsaved design has no id. */
+  readonly session: number;
   readonly key: string;
 }
 
