@@ -39,6 +39,7 @@ import {
 import { LID_RAIL_SIDES, LID_ATTACHMENTS } from '@/features/bin-designer/types';
 import type { useTranslation } from '@/i18n';
 import { formatMagnetDiameter } from '@/shared/utils/magnetDiameter';
+import { splitMagnetHole } from '@/shared/utils/magnetFit';
 import { FeatureToggle } from '../FeatureToggle';
 import { FeatureTip } from '../../FeatureTip';
 import { useLidSection, LID_TOP_SURFACES } from './useLidSection';
@@ -225,7 +226,10 @@ export function LidSection() {
                 }
               >
                 {t('binDesigner.lid.retentionMagnetHint', {
-                  diameter: formatMagnetDiameter(state.retentionMagnetDiameter),
+                  diameter: formatMagnetDiameter(
+                    splitMagnetHole(state.retentionMagnetDiameter, state.retentionMagnetClearance)
+                      .magnet
+                  ),
                   depth: state.retentionMagnetDepth.toFixed(1),
                 })}
               </Hint>

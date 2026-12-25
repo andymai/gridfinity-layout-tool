@@ -196,6 +196,7 @@ export interface LidInputs {
    */
   readonly retentionMagnetSide: LidRailSide | null;
   readonly retentionMagnetDiameter: number;
+  readonly retentionMagnetClearance: number | undefined;
   readonly retentionMagnetDepth: number;
   /** Extra magnets per long edge; 0 = the classic four-corner lid. */
   readonly retentionMagnetEdgeMagnets: number;
@@ -578,6 +579,7 @@ export function resolveLidInputs(params: BinParams): LidInputs {
     floorAtBed: false,
     retentionMagnetSide,
     retentionMagnetDiameter: params.lid.retentionMagnet.diameter,
+    retentionMagnetClearance: params.lid.retentionMagnet.clearance,
     retentionMagnetDepth: params.lid.retentionMagnet.depth,
     retentionMagnetEdgeMagnets: params.lid.retentionMagnet.edgeMagnets,
     tray: {

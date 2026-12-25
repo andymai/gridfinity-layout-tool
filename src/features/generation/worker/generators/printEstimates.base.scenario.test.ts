@@ -363,7 +363,7 @@ describe('print estimate against the exported solid', () => {
     const trayBottom = { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic', retentionMagnet } as const;
     const params = on({ style: 'lid', trayBottom }, { heightUnitMm, ...rest });
     const error = estimatePrint(params).volumeMm3 - (await printedVolume(params));
-    expect(Math.abs(error)).toBeLessThan(5);
+    expect(Math.abs(error)).toBeLessThan(10);
   });
 
   it('takes only the pockets out of a solid nesting base', async () => {

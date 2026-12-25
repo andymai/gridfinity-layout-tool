@@ -1895,7 +1895,6 @@
   "binDesigner.lid.retentionMagnetDepth": "Magnettiefe",
   "binDesigner.lid.retentionMagnetDepthAria": "Rückhaltemagnet-Tiefe in Millimetern",
   "binDesigner.lid.retentionMagnetDiameter": "Magnetdurchmesser",
-  "binDesigner.lid.retentionMagnetDiameterAria": "Rückhaltemagnet-Durchmesser in Millimetern",
   "binDesigner.lid.retentionMagnetHint": "Drücke in jede Ecke von Behälter und Deckel einen ⌀{diameter} × {depth} mm Magneten.",
   "binDesigner.lid.retentionMagnetHintDetail": "Klebe die hinteren Magnete umgekehrt zu den vorderen ein, im Behälter und im Deckel. Jeder Magnet im Deckel muss den Magneten im Behälter darunter anziehen, damit der Deckel nur in einer Richtung schließt.",
   "binDesigner.lid.section.attaches": "Befestigungsart",

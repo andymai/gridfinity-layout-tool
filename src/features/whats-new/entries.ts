@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'magnet-clearance',
+    date: '2026-12-25',
+    kind: 'improved',
+    featured: true,
+    title: { en: 'Type the size of your magnet, and the hole gets the room it needs' },
+    body: {
+      en: 'Magnet settings now have two values: Magnet diameter is the real size of your magnet, and Clearance is the extra width of the hole. The line below them shows the hole that you print. Magnet holes in lids and nesting bins had no room for a 6 mm magnet, so they are now 6.5 mm wide, in your saved designs too. The magnets stay in the same place, so a new lid still fits a bin that you printed before. If you want the tight hole back, set Clearance to 0. Your other bins and baseplates print the same as before.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
     id: 'edit-on-the-model',
     date: '2026-12-25',
     kind: 'new',

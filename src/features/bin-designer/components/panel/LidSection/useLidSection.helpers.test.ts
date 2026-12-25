@@ -80,16 +80,16 @@ describe('lidValueSummary', () => {
     );
   });
 
-  it('gives a 6.45mm magnetic lid its two decimals', () => {
+  it('names the magnet of a magnetic lid, not its hole, with two decimals', () => {
     const withParams: ReturnType<typeof useTranslation> = (key: string, params) =>
       `${key} ${JSON.stringify(params)}`;
     const lid = {
       ...DEFAULT_LID_CONFIG,
       attachment: 'magnetic' as const,
-      retentionMagnet: { ...DEFAULT_LID_CONFIG.retentionMagnet, diameter: 6.45 },
+      retentionMagnet: { ...DEFAULT_LID_CONFIG.retentionMagnet, diameter: 6.85 },
     };
     expect(lidValueSummary(lid, withParams)).toBe(
-      'binDesigner.lid.summaryMagnetic {"diameter":"6.45","depth":"2.0"}'
+      'binDesigner.lid.summaryMagnetic {"diameter":"6.35","depth":"2.0"}'
     );
   });
 

@@ -52,6 +52,11 @@ describe('a magnetic lid seats on its bin with the magnets a seat gap apart', ()
       { retentionMagnet: { diameter: 8, depth: 3, edgeMagnets: 0 } },
     ],
     [
+      'widest clearance',
+      {},
+      { retentionMagnet: { diameter: 7, clearance: 1, depth: 2, edgeMagnets: 0 } },
+    ],
+    [
       'edge magnets on a large footprint',
       { width: 4, depth: 3 },
       { retentionMagnet: { diameter: 6, depth: 2, edgeMagnets: 1 } },

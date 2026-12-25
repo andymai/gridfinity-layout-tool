@@ -12,6 +12,7 @@ import { pathCutoutCut } from '@/shared/utils/pathCutoutOutline';
 import { planNestedOpenings, type NestedOpening } from '@/shared/utils/nestedCutoutOpenings';
 import { hasTaper, resolveOverhang } from '@/shared/utils/overhang';
 import { formatMagnetDiameter } from '@/shared/utils/magnetDiameter';
+import { splitMagnetHole } from '@/shared/utils/magnetFit';
 import type { LidInputs } from '@/shared/utils/lidInputs';
 import { lidRails } from '@/shared/utils/lidRailPlan';
 import type { useTranslation } from '@/i18n';
@@ -39,7 +40,9 @@ export function lidValueSummary(lid: LidConfig, t: ReturnType<typeof useTranslat
   if (isSlideLid(lid)) return t('binDesigner.lid.summarySlide');
   if (lid.attachment === 'magnetic') {
     return t('binDesigner.lid.summaryMagnetic', {
-      diameter: formatMagnetDiameter(lid.retentionMagnet.diameter),
+      diameter: formatMagnetDiameter(
+        splitMagnetHole(lid.retentionMagnet.diameter, lid.retentionMagnet.clearance).magnet
+      ),
       depth: lid.retentionMagnet.depth.toFixed(1),
     });
   }

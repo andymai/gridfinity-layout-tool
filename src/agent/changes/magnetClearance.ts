@@ -22,7 +22,8 @@ export function loneClearance(
   set: readonly { readonly path: string; readonly value?: unknown }[],
   before: unknown
 ): { readonly path: string; readonly reason: string } | null {
-  for (const { path, value } of set) {
+  const last = new Map(set.map(({ path, value }) => [path, value]));
+  for (const [path, value] of last) {
     const holePath = HOLE_OF[path];
     if (holePath === undefined || typeof value !== 'number') continue;
     if (set.some((other) => holePath === other.path || holePath.startsWith(`${other.path}.`))) {
@@ -36,7 +37,7 @@ export function loneClearance(
     const next = Math.round((fit.magnet + value) * 100) / 100;
     return {
       path,
-      reason: `${holePath} is the hole: the magnet plus its clearance. A new clearance alone does not change the hole, so set ${holePath} in the same change: ${next} for the ${fit.magnet} mm magnet that it holds now.`,
+      reason: `${holePath} is the hole: the magnet plus its clearance. A new clearance alone does not change the hole, so set ${holePath} in the same change: ${next} for the ${fit.magnet} mm magnet that it holds now. If that is past the limit of the hole, use a smaller clearance.`,
     };
   }
   return null;

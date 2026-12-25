@@ -70,22 +70,31 @@ export function migrateAttachment(raw: unknown, migratedRails: LidClickRails): L
   return anyRail ? 'clickRails' : 'friction';
 }
 
+/** The default hole when lid magnets had no clearance: as wide as the magnet itself. */
+const TIGHT_LID_MAGNET_HOLE_MM = 6;
+
 /**
- * Clamp the dedicated lid-retention magnet dims. Legacy-absent → factory
- * default; out-of-range → clamped so a hand-edited share can't feed a magnet
- * larger than the corner boss can house into the worker.
+ * Clamp the dedicated lid-retention magnet dims. Out-of-range → clamped so a
+ * hand-edited share can't feed a magnet larger than the corner boss can house
+ * into the worker. A hole at the tight default gets the clearance it never had.
+ * A stored clearance, 0 included, means that someone chose the fit.
  */
 export function migrateRetentionMagnet(raw: unknown): LidMagnetConfig {
   const obj = (raw && typeof raw === 'object' ? raw : {}) as Partial<LidMagnetConfig>;
+  const factory = DEFAULT_LID_CONFIG.retentionMagnet;
+  const takesDefault =
+    obj.clearance === undefined &&
+    (obj.diameter === undefined || obj.diameter === TIGHT_LID_MAGNET_HOLE_MM);
+  const { diameter, clearance } = takesDefault ? factory : obj;
   return {
     diameter: clampNumber(
-      obj.diameter,
+      diameter,
       LID_MAGNET_DIAMETER_MIN_MM,
       LID_MAGNET_DIAMETER_MAX_MM,
-      DEFAULT_LID_CONFIG.retentionMagnet.diameter
+      factory.diameter
     ),
-    ...(obj.clearance !== undefined && {
-      clearance: clampNumber(obj.clearance, 0, MAGNET_CLEARANCE_MAX_MM, 0),
+    ...(clearance !== undefined && {
+      clearance: clampNumber(clearance, 0, MAGNET_CLEARANCE_MAX_MM, 0),
     }),
     depth: clampNumber(
       obj.depth,
@@ -252,6 +261,6 @@ export function migrateTrayBottom(stored: Partial<TrayBottomConfig> | undefined)
     ...(rest.attachment === undefined ? {} : { attachment: trayAttachmentOf(rest.attachment) }),
     ...(floorAtBed === true ? { floorAtBed: true } : {}),
     clickRails: { ...DEFAULT_TRAY_BOTTOM.clickRails, ...stored?.clickRails },
-    retentionMagnet: { ...DEFAULT_TRAY_BOTTOM.retentionMagnet, ...stored?.retentionMagnet },
+    retentionMagnet: migrateRetentionMagnet(stored?.retentionMagnet),
   };
 }

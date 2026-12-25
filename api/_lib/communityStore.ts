@@ -700,7 +700,7 @@ export function communityContentHash(content: CommunityContentHashInput): string
     // Serialized under the legacy 'params' key on purpose: every stored
     // content hash — publish idempotency and moderation tombstones — was
     // minted with it, and a tombstone must keep matching its content forever.
-    params: content.content,
+    params: withTightLidMagnets(content.content),
     name: content.name,
     description: content.description,
     category: content.category,
@@ -720,5 +720,31 @@ export function communityContentHash(content: CommunityContentHashInput): string
  * so it matches the same funnel the example-hash generator uses.
  */
 export function communityParamsFingerprint(params: Record<string, unknown>): string {
-  return createHash('sha256').update(stableStringify(params)).digest('hex').slice(0, 32);
+  const canonical = stableStringify(withTightLidMagnets(params));
+  return createHash('sha256').update(canonical).digest('hex').slice(0, 32);
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * Loading a stored design turns a 6 mm lid or nesting magnet hole into 6.5 mm
+ * with 0.5 mm of clearance (`migrateRetentionMagnet`). Both hash as the first,
+ * so a loaded copy still matches the design and the hashes stored before it,
+ * moderation tombstones included.
+ */
+function withTightLidMagnets(params: Record<string, unknown>): Record<string, unknown> {
+  const tight = (owner: Record<string, unknown>): Record<string, unknown> => {
+    const magnet = owner.retentionMagnet;
+    if (!isRecord(magnet) || magnet.diameter !== 6.5 || magnet.clearance !== 0.5) return owner;
+    const { clearance: _clearance, ...rest } = magnet;
+    return { ...owner, retentionMagnet: { ...rest, diameter: 6 } };
+  };
+  const { lid, base } = params;
+  return {
+    ...params,
+    ...(isRecord(lid) && { lid: tight(lid) }),
+    ...(isRecord(base) &&
+      isRecord(base.trayBottom) && { base: { ...base, trayBottom: tight(base.trayBottom) } }),
+  };
 }

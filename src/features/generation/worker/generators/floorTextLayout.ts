@@ -113,7 +113,7 @@ function screwBoreRects(params: BinParams, dim: BinDimensions): WallRect[] {
  */
 function lidPadRects(params: BinParams, dim: BinDimensions): WallRect[] {
   if (!usesRetentionMagnets(params) || !shouldGenerateLid(params)) return [];
-  const { diameter, edgeMagnets } = params.lid.retentionMagnet;
+  const { diameter, clearance, edgeMagnets } = params.lid.retentionMagnet;
   const boss = retentionBossRadius(diameter);
   const expansion = hasOverhang(dim.overhang) ? overhangExpansion(dim.overhang) : null;
   const positions = retentionMagnetPlacementsFor(
@@ -123,7 +123,7 @@ function lidPadRects(params: BinParams, dim: BinDimensions): WallRect[] {
       params.depth,
       dim.gridUnitMmX,
       dim.gridUnitMmY,
-      retentionMagnetInset(diameter),
+      retentionMagnetInset(diameter, clearance),
       edgeMagnets,
       boss,
       expansion

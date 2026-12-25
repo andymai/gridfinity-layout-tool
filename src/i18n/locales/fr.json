@@ -1895,7 +1895,6 @@
   "binDesigner.lid.retentionMagnetDepth": "Profondeur de l'aimant",
   "binDesigner.lid.retentionMagnetDepthAria": "Profondeur de l'aimant de maintien en millimètres",
   "binDesigner.lid.retentionMagnetDiameter": "Diamètre de l'aimant",
-  "binDesigner.lid.retentionMagnetDiameterAria": "Diamètre de l'aimant de maintien en millimètres",
   "binDesigner.lid.retentionMagnetHint": "Insérez un aimant de ⌀{diameter} × {depth} mm dans chaque coin du bac et du couvercle.",
   "binDesigner.lid.retentionMagnetHintDetail": "Collez les aimants arrière dans le sens inverse des aimants avant, dans le bac et dans le couvercle. Chaque aimant du couvercle doit attirer l’aimant du bac situé en dessous : le couvercle ne se ferme alors que dans un sens.",
   "binDesigner.lid.section.attaches": "Mode de fixation",

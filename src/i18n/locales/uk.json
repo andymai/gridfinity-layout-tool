@@ -1977,7 +1977,6 @@
   "binDesigner.lid.retentionMagnetDepth": "Глибина магніту",
   "binDesigner.lid.retentionMagnetDepthAria": "Глибина утримувального магніту в міліметрах",
   "binDesigner.lid.retentionMagnetDiameter": "Діаметр магніту",
-  "binDesigner.lid.retentionMagnetDiameterAria": "Діаметр утримувального магніту в міліметрах",
   "binDesigner.lid.retentionMagnetHint": "Вставте магніт ⌀{diameter} × {depth} мм у кожен кут контейнера та кришки.",
   "binDesigner.lid.retentionMagnetHintDetail": "Приклейте задні магніти протилежно до передніх, у контейнері та в кришці. Кожен магніт кришки має притягуватися до магніту контейнера під ним, тож кришка закриватиметься лише в один бік.",
   "binDesigner.lid.section.attaches": "Спосіб кріплення",

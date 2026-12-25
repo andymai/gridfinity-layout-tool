@@ -374,7 +374,7 @@ function retentionPadFilter(params: BinParams): ((x: number, y: number) => boole
 function magnetPadObstacles(params: BinParams, side: WallTextSide): WallRect[] {
   const padded = retentionPadFilter(params);
   if (!padded) return [];
-  const { diameter, edgeMagnets } = params.lid.retentionMagnet;
+  const { diameter, clearance, edgeMagnets } = params.lid.retentionMagnet;
   const bossR = retentionBossRadius(diameter);
   const overhang = resolveOverhang(params.overhang);
   const expansion = hasOverhang(overhang) ? overhangExpansion(overhang) : null;
@@ -384,7 +384,7 @@ function magnetPadObstacles(params: BinParams, side: WallTextSide): WallRect[] {
     params.depth,
     params.gridUnitMm,
     params.gridUnitMmY ?? params.gridUnitMm,
-    retentionMagnetInset(diameter),
+    retentionMagnetInset(diameter, clearance),
     edgeMagnets,
     bossR,
     expansion ? { ...expansion, offsetX: 0, offsetY: 0 } : null

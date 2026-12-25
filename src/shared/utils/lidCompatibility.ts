@@ -42,7 +42,8 @@ import {
   hasLidGrip,
   isHingeLid,
   LID_CLICK_RAIL_BAND_BELOW_WALL_TOP,
-  LID_MAGNET_LIP_CLEARANCE,
+  retentionBossRadius,
+  retentionMagnetInset,
   isSlideLid,
   resolveLidCavityExtraMm,
   resolveLidSlide,
@@ -165,15 +166,6 @@ const TALL_LID_LEVERAGE_WARN_MM = 10;
  * constant across the feature boundary — the two must stay in sync by hand.
  */
 const MAGNET_POST_MIN_FLOOR = 0.6;
-
-/**
- * Local mirror of the worker's `LID_MAGNET_BOSS_WALL` (1.0), used with
- * {@link LID_MAGNET_LIP_CLEARANCE} to reject bins too small to place the four
- * corner magnets. Duplicated as a literal to avoid importing a worker-side
- * geometry constant across the feature boundary — keep in sync by hand with
- * `retentionMagnetGeometry.ts` / `lidConstants.ts`.
- */
-const MAGNET_BOSS_WALL = 1.0;
 
 /**
  * Interior wall height available for handle holes (mm). Mirrors the
@@ -661,16 +653,12 @@ export function checkLidCompatibility(params: BinParams): readonly LidCompatibil
     if (isPolygon) {
       issues.push({ id: 'magnetsPolygonUnsupported', severity: 'warning' });
     } else {
-      const diameter = params.lid.retentionMagnet.diameter;
-      // XY bounds: the four corner gusset pads are inset from each edge by
-      // `LID_MAGNET_LIP_CLEARANCE + bossRadius` and each extends inward by a further
-      // `bossRadius`, so opposite pads only stay apart when each half-extent >=
-      // inset + bossRadius = LID_MAGNET_LIP_CLEARANCE + 2*bossRadius
-      // = LID_MAGNET_LIP_CLEARANCE + diameter + 2*MAGNET_BOSS_WALL (bossRadius =
-      // diameter/2 + MAGNET_BOSS_WALL). A smaller bin would merge the pads at
-      // the centre, so block it — the design can't place four clean corners.
+      const { diameter, clearance } = params.lid.retentionMagnet;
+      // The four corner pads sit one inset from each edge and reach one boss
+      // radius further inward, so on a smaller bin opposite pads would merge at
+      // the centre. Block it: the design can't place four clean corners.
       const gridUnitMmY = params.gridUnitMmY ?? params.gridUnitMm;
-      const minHalfMm = LID_MAGNET_LIP_CLEARANCE + diameter + 2 * MAGNET_BOSS_WALL;
+      const minHalfMm = retentionMagnetInset(diameter, clearance) + retentionBossRadius(diameter);
       const tooSmall =
         (params.width * params.gridUnitMm) / 2 < minHalfMm ||
         (params.depth * gridUnitMmY) / 2 < minHalfMm;

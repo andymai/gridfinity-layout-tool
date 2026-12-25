@@ -383,14 +383,14 @@ describe('floor text placement', () => {
       lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, attachment: 'magnetic' },
     });
     const { layout, dim } = layoutOf(params);
-    const { diameter, edgeMagnets } = params.lid.retentionMagnet;
+    const { diameter, clearance, edgeMagnets } = params.lid.retentionMagnet;
     const boss = retentionBossRadius(diameter);
     const pads = retentionMagnetPositions(
       params.width,
       params.depth,
       dim.gridUnitMmX,
       dim.gridUnitMmY,
-      retentionMagnetInset(diameter),
+      retentionMagnetInset(diameter, clearance),
       edgeMagnets,
       boss
     );

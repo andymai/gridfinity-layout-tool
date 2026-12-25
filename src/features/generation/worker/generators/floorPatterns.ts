@@ -153,7 +153,7 @@ function attachmentKeepOuts(params: BinParams, dim: BinDimensions): WorldKeepOut
       inputs.cellsY,
       inputs.gridUnitMm,
       inputs.gridUnitMmY,
-      retentionMagnetInset(inputs.retentionMagnetDiameter),
+      retentionMagnetInset(inputs.retentionMagnetDiameter, inputs.retentionMagnetClearance),
       inputs.retentionMagnetEdgeMagnets,
       radius,
       {

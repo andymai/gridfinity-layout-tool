@@ -199,6 +199,7 @@ export {
   LID_TRAY_DIMENSION_STEP_MM,
   LID_MAGNET_LIP_CLEARANCE,
   LID_MAGNET_BOSS_WALL,
+  retentionBossGap,
   retentionBossRadius,
   retentionMagnetInset,
   MAX_LID_CUTOUTS,

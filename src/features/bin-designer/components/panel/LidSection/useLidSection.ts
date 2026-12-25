@@ -19,8 +19,6 @@ import {
   attachmentTakesFill,
   resolveLidMateRelief,
   resolveLidTrayBreakdown,
-  LID_MAGNET_DIAMETER_MIN_MM,
-  LID_MAGNET_DIAMETER_MAX_MM,
   LID_MAGNET_DEPTH_MIN_MM,
   LID_MAGNET_DEPTH_MAX_MM,
   LID_MAGNET_DEPTH_STEP_MM,
@@ -52,7 +50,8 @@ import {
 import { planHingeLid, hingePinLengths } from '@/shared/utils/hingeLidPlan';
 import { matchingTrayParams } from '@/features/bin-designer/utils/matchingTray';
 import { paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
-import { MAGNET_DIAMETER_STEP_MM, snapMagnetDiameter } from '@/shared/utils/magnetDiameter';
+import { explicitMagnetHole } from '@/shared/utils/magnetFit';
+import type { MagnetHole } from '@/shared/utils/magnetFit';
 import { MAX_LID_CUTOUTS } from '@/features/bin-designer/types';
 import { checkLidCompatibility, computeDisabledRails } from '@/shared/utils/lidCompatibility';
 import type { LidCompatibilityId } from '@/shared/utils/lidCompatibility';
@@ -298,17 +297,9 @@ export function useLidSection() {
     [lid.stackableTop, lid.stackLipOnly, lid.tray, lid.grip, updateLid]
   );
 
-  // The field keeps typed text until its value changes, so a snap back to the
-  // stored diameter needs a new syncKey before the field shows it.
-  const [diameterResyncs, setDiameterResyncs] = useState(0);
-  const setRetentionMagnetDiameter = useCallback(
-    (diameter: number) => {
-      const clamped = Math.min(
-        LID_MAGNET_DIAMETER_MAX_MM,
-        Math.max(LID_MAGNET_DIAMETER_MIN_MM, snapMagnetDiameter(diameter))
-      );
-      if (clamped !== diameter) setDiameterResyncs((n) => n + 1);
-      updateLid({ retentionMagnet: { ...lid.retentionMagnet, diameter: clamped } });
+  const setRetentionMagnetHole = useCallback(
+    (hole: MagnetHole) => {
+      updateLid({ retentionMagnet: { ...lid.retentionMagnet, ...explicitMagnetHole(hole) } });
     },
     [lid.retentionMagnet, updateLid]
   );
@@ -750,13 +741,12 @@ export function useLidSection() {
       magnetDepth: base.magnetDepth,
       // Dedicated retention-magnet dims + bounds (magnetic mode).
       retentionMagnetDiameter: lid.retentionMagnet.diameter,
+      retentionMagnetClearance: lid.retentionMagnet.clearance,
+      // The base's setting ribs every magnet hole of the design.
+      retentionMagnetCrushRibs: base.magnetCrushRibs === true,
       retentionMagnetDepth: lid.retentionMagnet.depth,
-      retentionMagnetDiameterMin: LID_MAGNET_DIAMETER_MIN_MM,
-      retentionMagnetDiameterMax: LID_MAGNET_DIAMETER_MAX_MM,
       retentionMagnetDepthMin: LID_MAGNET_DEPTH_MIN_MM,
       retentionMagnetDepthMax: LID_MAGNET_DEPTH_MAX_MM,
-      retentionMagnetDiameterStep: MAGNET_DIAMETER_STEP_MM,
-      retentionMagnetDiameterSyncKey: diameterResyncs,
       retentionMagnetDepthStep: LID_MAGNET_DEPTH_STEP_MM,
       // Edge magnets per long edge — anti-sag reinforcement for big lids.
       retentionMagnetEdgeMagnets: lid.retentionMagnet.edgeMagnets,
@@ -903,7 +893,7 @@ export function useLidSection() {
       setGripHeight,
       toggleGripBinDip,
       setTopThickness,
-      setRetentionMagnetDiameter,
+      setRetentionMagnetHole,
       setRetentionMagnetDepth,
       setRetentionMagnetEdgeMagnets,
       setTrayDepth,

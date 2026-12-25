@@ -155,16 +155,25 @@ export const LID_MAGNET_LIP_CLEARANCE = 3.5;
  *  lip-side edge and the magnet mating stay put. */
 export const LID_MAGNET_BOSS_WALL = 1.0;
 
-/** Radial material kept around the magnet in its post/boss (mm). */
-export function retentionBossRadius(magnetDiameter: number): number {
-  return magnetDiameter / 2 + LID_MAGNET_BOSS_WALL;
+/** Radial material kept around the magnet hole in its post/boss (mm). */
+export function retentionBossRadius(holeDiameter: number): number {
+  return holeDiameter / 2 + LID_MAGNET_BOSS_WALL;
+}
+
+/**
+ * Gap (mm) from the nominal footprint edge to the boss. The clearance widens
+ * the boss into the gap, because moving the magnet instead would put a new lid
+ * off the magnets of a bin that is already printed.
+ */
+export function retentionBossGap(clearance: number | undefined): number {
+  return LID_MAGNET_LIP_CLEARANCE - (clearance ?? 0) / 2;
 }
 
 /**
  * Distance (mm) from the nominal footprint edge to the magnet centre.
  *
  * Set so the lid's boss (radius {@link retentionBossRadius}) sits fully INBOARD
- * of the bin's stacking lip: `inset - bossRadius = LID_MAGNET_LIP_CLEARANCE`, so
+ * of the bin's stacking lip: `inset - bossRadius` is {@link retentionBossGap}, so
  * the boss can hang into the mouth without fouling the lip as the lid seats. The
  * bin's corner gusset then reaches back OUT to the interior walls to anchor
  * itself. Both parts use this same inset so their magnets stay coaxial.
@@ -174,8 +183,8 @@ export function retentionBossRadius(magnetDiameter: number): number {
  * footprint. The lid cutout window is the one that forced the move — the editor
  * draws each boss as a keep-out, and it cannot import the worker.
  */
-export function retentionMagnetInset(magnetDiameter: number): number {
-  return LID_MAGNET_LIP_CLEARANCE + retentionBossRadius(magnetDiameter);
+export function retentionMagnetInset(holeDiameter: number, clearance: number | undefined): number {
+  return retentionBossGap(clearance) + retentionBossRadius(holeDiameter);
 }
 
 /**
@@ -713,7 +722,8 @@ export const LID_MAGNET_HOLE_LIMITS = {
   min: LID_MAGNET_DIAMETER_MIN_MM,
   max: LID_MAGNET_DIAMETER_MAX_MM,
 };
-export const LID_MAGNET_DIAMETER_DEFAULT_MM = 6;
+export const LID_MAGNET_DIAMETER_DEFAULT_MM = 6.5;
+export const LID_MAGNET_CLEARANCE_DEFAULT_MM = 0.5;
 export const LID_MAGNET_DEPTH_MIN_MM = 1;
 export const LID_MAGNET_DEPTH_MAX_MM = 6;
 export const LID_MAGNET_DEPTH_DEFAULT_MM = 2;
@@ -1393,6 +1403,7 @@ export const DEFAULT_LID_CONFIG: LidConfig = {
   topThicknessMm: LID_TOP_THICKNESS_BASE,
   retentionMagnet: {
     diameter: LID_MAGNET_DIAMETER_DEFAULT_MM,
+    clearance: LID_MAGNET_CLEARANCE_DEFAULT_MM,
     depth: LID_MAGNET_DEPTH_DEFAULT_MM,
     edgeMagnets: LID_MAGNET_EDGE_COUNT_DEFAULT,
   },
@@ -1926,7 +1937,7 @@ interface GripDepthBudget {
  * - `trayWall` — a tray recess is inset from the outer face by `tray.wallMm`,
  *   and a scallop cutting the plate edge would open the tray's side.
  * - `edgeMagnet` — a magnetic lid's mid-span edge bosses sit
- *   {@link LID_MAGNET_LIP_CLEARANCE} inboard of the footprint edge, which is
+ *   {@link retentionBossGap} inboard of the footprint edge, which is
  *   exactly where a centered relief cuts. Corner bosses are not a factor: a
  *   relief never reaches a corner.
  */
@@ -1947,7 +1958,10 @@ export function resolveLidGripDepth(params: LidGeometrySource): LidGripDepthPlan
     budgets.push({ limit: params.lid.tray.wallMm - LID_GRIP_MIN_WALL_MM, by: 'trayWall' });
   }
   if (params.lid.attachment === 'magnetic' && params.lid.retentionMagnet.edgeMagnets > 0) {
-    budgets.push({ limit: LID_MAGNET_LIP_CLEARANCE - LID_GRIP_MIN_WALL_MM, by: 'edgeMagnet' });
+    budgets.push({
+      limit: retentionBossGap(params.lid.retentionMagnet.clearance) - LID_GRIP_MIN_WALL_MM,
+      by: 'edgeMagnet',
+    });
   }
 
   const tightest = budgets.reduce((a, b) => (b.limit < a.limit ? b : a));

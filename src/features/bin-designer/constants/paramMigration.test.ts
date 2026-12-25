@@ -1462,6 +1462,21 @@ describe('migrateParams', () => {
     expect(JSON.stringify(lid(undefined))).not.toContain('fill');
   });
 
+  it.each([
+    ['widens a hole at the old tight default', { diameter: 6 }, { diameter: 6.5, clearance: 0.5 }],
+    ['keeps a tight hole that someone chose', { diameter: 6, clearance: 0 }, undefined],
+    ['keeps every other size', { diameter: 6.45 }, undefined],
+  ])('%s, in a lid and in a nesting base', (_name, stored, expected) => {
+    const magnet = { ...stored, depth: 3, edgeMagnets: 1 };
+    const { lid, base } = migrateParams({
+      lid: { enabled: true, attachment: 'magnetic', retentionMagnet: magnet },
+      base: { style: 'lid', trayBottom: { retentionMagnet: magnet } },
+    } as never);
+    const wanted = { ...magnet, ...expected };
+    expect(lid.retentionMagnet).toEqual(wanted);
+    expect(base.trayBottom?.retentionMagnet).toEqual(wanted);
+  });
+
   it('clamps the clearance of the base magnets, and keeps an absent one absent', () => {
     const clearanceOf = (base: object): number | undefined =>
       migrateParams({ base } as never).base.magnetClearance;
@@ -1476,7 +1491,12 @@ describe('migrateParams', () => {
       lid: { enabled: true, clickRails: { front: true, back: true, left: true, right: true } },
     } as never);
     expect(withRails.lid.attachment).toBe('clickRails');
-    expect(withRails.lid.retentionMagnet).toEqual({ diameter: 6, depth: 2, edgeMagnets: 0 });
+    expect(withRails.lid.retentionMagnet).toEqual({
+      diameter: 6.5,
+      clearance: 0.5,
+      depth: 2,
+      edgeMagnets: 0,
+    });
     expect(withRails.lid.tray).toEqual({ enabled: false, depthMm: 4, wallMm: 2 });
 
     // Legacy lid with all rails off → friction.

@@ -23,6 +23,7 @@ import type { BinParams } from '@/features/bin-designer/types';
 
 const OVERHANG_MM = 9;
 const MAGNET_DIAMETER = 6;
+const MAGNET_CLEARANCE = 0;
 
 function makeParams(overhang: Partial<BinParams['overhang']> = {}): BinParams {
   return {
@@ -46,6 +47,7 @@ function makeParams(overhang: Partial<BinParams['overhang']> = {}): BinParams {
       retentionMagnet: {
         ...DEFAULT_BIN_PARAMS.lid.retentionMagnet,
         diameter: MAGNET_DIAMETER,
+        clearance: MAGNET_CLEARANCE,
         depth: 2,
         edgeMagnets: 0,
       },
@@ -91,7 +93,7 @@ describe('magnetic lid with asymmetric overhang (#3048)', () => {
       params.depth,
       params.gridUnitMm,
       params.gridUnitMm,
-      retentionMagnetInset(MAGNET_DIAMETER),
+      retentionMagnetInset(MAGNET_DIAMETER, MAGNET_CLEARANCE),
       0,
       bossRadius,
       {
@@ -135,7 +137,7 @@ describe('magnetic lid with asymmetric overhang (#3048)', () => {
     const { retentionMagnetPositions } = await import('./retentionMagnetGeometry');
     const params = makeParams({ left: OVERHANG_MM });
     const inputs = resolveLidInputs(params);
-    const inset = retentionMagnetInset(MAGNET_DIAMETER);
+    const inset = retentionMagnetInset(MAGNET_DIAMETER, MAGNET_CLEARANCE);
     const expected = retentionMagnetPositions(
       params.width,
       params.depth,

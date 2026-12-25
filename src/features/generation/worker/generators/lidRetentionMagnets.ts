@@ -47,6 +47,7 @@ export function addLidRetentionMagnets(
     gridUnitMm,
     gridUnitMmY,
     retentionMagnetDiameter,
+    retentionMagnetClearance,
     retentionMagnetDepth,
     retentionMagnetEdgeMagnets,
     topThickness,
@@ -58,7 +59,7 @@ export function addLidRetentionMagnets(
 
   const magnetRadius = retentionMagnetDiameter / 2;
   const bossRadius = retentionBossRadius(retentionMagnetDiameter);
-  const inset = retentionMagnetInset(retentionMagnetDiameter);
+  const inset = retentionMagnetInset(retentionMagnetDiameter, retentionMagnetClearance);
   // Same placement as the bin pads (edge magnets included), so every lid boss
   // lands coaxial with its mating bin post — overhang expansion included, since
   // both sides inset from the same overhang-shifted footprint.

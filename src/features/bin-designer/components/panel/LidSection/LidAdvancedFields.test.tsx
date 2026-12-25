@@ -5,6 +5,7 @@ import { useLidSection } from './useLidSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { resetAllStores } from '@/test/testUtils';
+import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 
 function Harness() {
   const { state, handlers, t } = useLidSection();
@@ -66,21 +67,17 @@ describe('LidAdvancedFields', () => {
   it('shows the magnet fields only for a magnetic lid', () => {
     const { unmount } = render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: /fine tuning/i }));
-    expect(screen.queryByLabelText('Retention magnet diameter in millimeters')).toBeNull();
+    expect(screen.queryByRole('slider', { name: 'Magnet diameter' })).toBeNull();
     unmount();
 
     seed({ attachment: 'magnetic' });
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: /fine tuning/i }));
-    expect(screen.getByLabelText('Retention magnet diameter in millimeters')).toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: 'Magnet diameter' })).toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: 'Clearance' })).toBeInTheDocument();
   });
 
   describe('retention magnet diameter', () => {
-    const magnet = (diameter: number) => ({
-      ...DEFAULT_BIN_PARAMS.lid.retentionMagnet,
-      diameter,
-    });
-
     afterEach(() => {
       vi.clearAllTimers();
       vi.useRealTimers();
@@ -91,46 +88,35 @@ describe('LidAdvancedFields', () => {
       fireEvent.click(screen.getByRole('button', { name: /fine tuning/i }));
     }
 
-    it('keeps a typed 6.45mm and shows it with both decimals', () => {
+    const slide = (name: string, value: string): boolean =>
+      fireEvent.change(screen.getByRole('slider', { name }), { target: { value } });
+
+    it('adds the clearance to the magnet', () => {
       seed({ attachment: 'magnetic' });
       openMagnetFields();
-      const field = screen.getByLabelText('Retention magnet diameter in millimeters');
-      fireEvent.change(field, { target: { value: '6.45' } });
-      fireEvent.blur(field);
-      expect(useDesignerStore.getState().params.lid.retentionMagnet.diameter).toBe(6.45);
-      expect(field).toHaveValue(6.45);
-    });
-
-    it('snaps a typed diameter between the 0.05mm steps, as the slider controls do', () => {
-      seed({ attachment: 'magnetic' });
-      openMagnetFields();
-      const field = screen.getByLabelText('Retention magnet diameter in millimeters');
-      fireEvent.change(field, { target: { value: '6.43' } });
-      fireEvent.blur(field);
-      expect(useDesignerStore.getState().params.lid.retentionMagnet.diameter).toBe(6.45);
-    });
-
-    it('shows the snapped diameter when it equals the stored one', () => {
-      seed({ attachment: 'magnetic', retentionMagnet: magnet(6.45) });
-      openMagnetFields();
-      const field = screen.getByLabelText('Retention magnet diameter in millimeters');
-      fireEvent.change(field, { target: { value: '6.43' } });
-      fireEvent.blur(field);
-      expect(useDesignerStore.getState().params.lid.retentionMagnet.diameter).toBe(6.45);
-      expect(field).toHaveValue(6.45);
-    });
-
-    it('steps the diameter by 0.05mm without float noise', () => {
-      vi.useFakeTimers();
-      seed({ attachment: 'magnetic', retentionMagnet: magnet(6.1) });
-      openMagnetFields();
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Increase Retention magnet diameter in millimeters' })
-      );
-      act(() => {
-        vi.runOnlyPendingTimers();
+      slide('Magnet diameter', '8');
+      expect(useDesignerStore.getState().params.lid.retentionMagnet).toMatchObject({
+        diameter: 8.5,
+        clearance: 0.5,
       });
-      expect(useDesignerStore.getState().params.lid.retentionMagnet.diameter).toBe(6.15);
+    });
+
+    it('shows the width between the ribs that the base sets for every magnet hole', () => {
+      seed({ attachment: 'magnetic' });
+      const { params, updateBase } = useDesignerStore.getState();
+      expect(params.base.magnetCrushRibs).not.toBe(true);
+      updateBase({ magnetCrushRibs: true });
+      openMagnetFields();
+      expect(screen.getByText('Hole: 6.5mm, 5.9mm between the ribs')).toBeInTheDocument();
+    });
+
+    it('stores a clearance of 0, which a reload must not widen again', () => {
+      seed({ attachment: 'magnetic' });
+      openMagnetFields();
+      slide('Clearance', '0');
+      const { params } = useDesignerStore.getState();
+      expect(params.lid.retentionMagnet).toMatchObject({ diameter: 6, clearance: 0 });
+      expect(migrateParams(params).lid.retentionMagnet).toEqual(params.lid.retentionMagnet);
     });
 
     it('keeps the 0.5mm step on the depth', () => {

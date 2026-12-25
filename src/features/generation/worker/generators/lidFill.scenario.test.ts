@@ -221,14 +221,14 @@ function expectNoClash(bin: MeshData, lid: MeshData, params: BinParams): void {
  * — on the axis the pocket is hollow.
  */
 function bossFaceZ(lid: MeshData, p: BinParams): number {
-  const { diameter, edgeMagnets } = p.lid.retentionMagnet;
+  const { diameter, clearance, edgeMagnets } = p.lid.retentionMagnet;
   const bossR = retentionBossRadius(diameter);
   const [first] = retentionMagnetPositions(
     p.width,
     p.depth,
     p.gridUnitMm,
     p.gridUnitMmY ?? p.gridUnitMm,
-    retentionMagnetInset(diameter),
+    retentionMagnetInset(diameter, clearance),
     edgeMagnets,
     bossR
   );

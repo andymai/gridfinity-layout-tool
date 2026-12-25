@@ -28,10 +28,13 @@ import { insertCutsFeature } from './insertBuilder';
 import { isOk } from '@/core/result';
 import { FeatureTag } from './featureTags';
 import type { BinParams } from '@/shared/types/bin';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { binInteriorDimensions } from '@/shared/utils/interiorDimensions';
 import { buildSTLBufferFromIndexed } from '@/shared/generation/export';
 import { makeUniformLipCells } from '@/features/bin-designer/types/featureColors';
 import { buildSinglePiece3MFObject } from '@/features/bin-designer/utils/binDownloadHelpers';
+
+const MAGNET = DEFAULT_BIN_PARAMS.lid.retentionMagnet;
 
 let generateBin: GenerateBinFn;
 beforeAll(async () => {
@@ -47,7 +50,7 @@ function paramsFor(depth = 2) {
       ...p.lid,
       enabled: true,
       attachment: 'magnetic' as const,
-      retentionMagnet: { diameter: 6, depth, edgeMagnets: 0 },
+      retentionMagnet: { ...MAGNET, depth },
     },
     base: {
       ...p.base,
@@ -155,8 +158,8 @@ describe('nesting body', () => {
       const p = { ...paramsFor(depth), width: 2, depth: 2 };
       const mesh = generateBin(p, undefined, true);
       assertWatertight(mesh, 'tangent corner supports');
-      const r = retentionBossRadius(6);
-      const c = 42 - retentionMagnetInset(6);
+      const r = retentionBossRadius(MAGNET.diameter);
+      const c = 42 - retentionMagnetInset(MAGNET.diameter, MAGNET.clearance);
       for (const sx of [-1, 1])
         for (const sy of [-1, 1]) {
           const x = sx * c;
@@ -185,8 +188,8 @@ describe('nesting body', () => {
     (forExport) => {
       const p = { ...paramsFor(), width: 2, depth: 2 };
       const mesh = generateBin(p, undefined, forExport);
-      const center = 42 - retentionMagnetInset(6);
-      const bossRadius = retentionBossRadius(6);
+      const center = 42 - retentionMagnetInset(MAGNET.diameter, MAGNET.clearance);
+      const bossRadius = retentionBossRadius(MAGNET.diameter);
       // The pocket is the only circle on the bed face. A coplanar boss seam
       // should not be exported as another circular edge around it.
       let seamVertices = 0;
@@ -196,7 +199,7 @@ describe('nesting body', () => {
           seamVertices++;
       }
       expect(seamVertices).toBe(0);
-      for (const radius of [3.2, bossRadius - 0.2, bossRadius + 0.2]) {
+      for (const radius of [MAGNET.diameter / 2 + 0.2, bossRadius - 0.2, bossRadius + 0.2]) {
         const spans = verticalSolidSpans(mesh, center - radius, center + 0.1);
         expect(spans[0][0]).toBeCloseTo(0, 4);
       }
@@ -245,9 +248,9 @@ describe('nesting body', () => {
       2,
       42,
       42,
-      retentionMagnetInset(6),
+      retentionMagnetInset(MAGNET.diameter, MAGNET.clearance),
       2,
-      retentionBossRadius(6)
+      retentionBossRadius(MAGNET.diameter)
     );
     expect(positions.length).toBeGreaterThan(4);
     for (const { x, y } of positions) {
@@ -306,7 +309,7 @@ describe('nesting body', () => {
         expect(spans[0][1]).toBeCloseTo(dim.floorThickness, 4);
       }
     }
-    const inset = retentionMagnetInset(6);
+    const inset = retentionMagnetInset(MAGNET.diameter, MAGNET.clearance);
     for (const sx of [-1, 1])
       for (const sy of [-1, 1]) {
         const spans = verticalSolidSpans(mesh, sx * (126 - inset) + 0.1, sy * (105 - inset) + 0.1);

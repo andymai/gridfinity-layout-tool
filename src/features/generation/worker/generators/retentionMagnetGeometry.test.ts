@@ -26,13 +26,28 @@ describe('retentionBossRadius', () => {
 
 describe('retentionMagnetInset', () => {
   it('keeps the boss clear of the lip (lip clearance + boss radius)', () => {
-    expect(retentionMagnetInset(6)).toBe(LID_MAGNET_LIP_CLEARANCE + retentionBossRadius(6));
+    expect(retentionMagnetInset(6, 0)).toBe(LID_MAGNET_LIP_CLEARANCE + retentionBossRadius(6));
+  });
+
+  it('keeps the magnet in place when its clearance changes', () => {
+    for (const clearance of [0.05, 0.5, 1]) {
+      expect(retentionMagnetInset(6 + clearance, clearance)).toBeCloseTo(
+        retentionMagnetInset(6, 0),
+        9
+      );
+    }
+  });
+
+  it('keeps the place of a stored hole that names no clearance', () => {
+    expect(retentionMagnetInset(6.5, undefined)).toBe(
+      LID_MAGNET_LIP_CLEARANCE + retentionBossRadius(6.5)
+    );
   });
 });
 
 describe('retentionMagnetPositions', () => {
   it('places four symmetric corners inset from the nominal corner', () => {
-    const inset = retentionMagnetInset(6);
+    const inset = retentionMagnetInset(6, 0);
     const positions = retentionMagnetPositions(2, 2, 42, 42, inset);
     expect(positions).toHaveLength(4);
     const x = 42 - inset; // halfW (2*42/2 = 42) - inset
@@ -45,13 +60,13 @@ describe('retentionMagnetPositions', () => {
   });
 
   it('defaults to only the four corners (no edge magnets)', () => {
-    const positions = retentionMagnetPositions(6, 6, 42, 42, retentionMagnetInset(6));
+    const positions = retentionMagnetPositions(6, 6, 42, 42, retentionMagnetInset(6, 0));
     expect(positions).toHaveLength(4);
     expect(positions.every((p) => p.anchor === 'corner')).toBe(true);
   });
 
   it('keeps the magnet boss well inside the footprint (drawer-safe)', () => {
-    const inset = retentionMagnetInset(6);
+    const inset = retentionMagnetInset(6, 0);
     const { x } = retentionMagnetPositions(2, 2, 42, 42, inset)[1];
     // Boss outer edge (x + bossRadius) must stay inside the nominal half-width.
     expect(x + retentionBossRadius(6)).toBeLessThan(42);
@@ -74,7 +89,7 @@ describe('retentionMagnetPositions', () => {
 });
 
 describe('retentionMagnetPositions edge magnets (#2844)', () => {
-  const inset = retentionMagnetInset(6);
+  const inset = retentionMagnetInset(6, 0);
   const bossR = retentionBossRadius(6);
 
   it('adds edge magnets on both axes of a large square lid', () => {
@@ -171,7 +186,7 @@ describe('usesMagneticLid', () => {
 
 describe('retentionMagnetPositions with overhang (#3048)', () => {
   // The repro design: 1.5 x 4.5 bin, 9mm of overhang on the left only.
-  const INSET = retentionMagnetInset(6);
+  const INSET = retentionMagnetInset(6, 0);
   const BOSS_R = retentionBossRadius(6);
   const GRID = 42;
   const EXPANSION = { addW: 9, addD: 0, offsetX: -4.5, offsetY: 0 };
