@@ -1,7 +1,7 @@
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { defineScenario } from '../__kernel-tests__/scenarioTypes';
 import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
-import { meshVolume } from '../__kernel-tests__/meshAssertions';
+import { meshVolume } from '@/features/generation/worker/generators/__kernel-tests__/meshAssertions';
 import { expect } from 'vitest';
 
 const TWO_ACROSS = { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2 };

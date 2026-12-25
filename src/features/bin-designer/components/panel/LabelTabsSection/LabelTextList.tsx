@@ -294,7 +294,7 @@ export function LabelTextList({
                         multiline
                         minRows={1}
                         placeholderRows={
-                          layoutLabelFillsBlank && row.index === rows[0]?.index ? 2 : 1
+                          layoutLabelFillsBlank && row.index === tabbedRows[0]?.index ? 2 : 1
                         }
                         committedValue={row.value}
                         compartmentId={row.index}
@@ -304,7 +304,7 @@ export function LabelTextList({
                         invalid={row.overflows}
                         describedBy={row.overflows ? messageId : undefined}
                         placeholder={
-                          row.index === rows[0]?.index
+                          row.index === tabbedRows[0]?.index
                             ? t(
                                 layoutLabelFillsBlank
                                   ? 'binDesigner.labelTextLayoutLabelPlaceholder'
