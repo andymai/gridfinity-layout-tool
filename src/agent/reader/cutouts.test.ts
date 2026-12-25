@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatReadMyCutouts, readMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { CHECK_LIMITS } from '@/agent/contract/checks';
 import type { CutoutScreen } from '@/agent/contract/cutoutScreen';
+import type { DesignScreen } from '@/agent/contract/designScreen';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { binDimensions } from '@/shared/utils/binDimensions';
@@ -111,6 +112,28 @@ describe('readCutouts', () => {
     expect(data.screen).toEqual(screen);
     expect(data.cutouts?.pockets.length).toBeLessThan(100);
     expect(readCutouts(open(many))).not.toHaveProperty('screen');
+  });
+
+  it('names the pockets that are selected on the 3D model, by id', () => {
+    const twins = open([pocket('c1'), pocket('c2')]);
+    const screen = (pockets: string[]): DesignScreen => ({
+      build: 'built',
+      failure: null,
+      warnings: [],
+      moreWarnings: 0,
+      selected: { name: 'Pliers', compartments: [], pockets },
+    });
+    const lineOf = (pockets: string[]): string | undefined => {
+      const data = readCutouts({ ...twins, screen: screen(pockets) });
+      expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+      return formatReadMyCutouts(data)
+        .split('\n')
+        .find((line) => line.startsWith('The reader selected'));
+    };
+    expect(lineOf(['c2'])).toContain('selected the pocket "c2" on the 3D model');
+    expect(lineOf(['c1', 'c2'])).toContain('selected the pockets "c1", "c2" on');
+    expect(lineOf([])).toBeUndefined();
+    expect(readCutouts(twins)).not.toHaveProperty('selected');
   });
 
   it('says why there is nothing to read', () => {
