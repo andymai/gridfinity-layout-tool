@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { CheckFinding } from '@/agent/contract';
+import { STARTER_IDS } from '@/agent/contract/askFacts';
 import type { AskAiSituation } from '../adapter';
 import type { AskAiMode } from './askAiMode';
 import { DOCS_LINKS, fixesOf, startersFor } from './starters';
@@ -51,7 +52,22 @@ describe('startersFor', () => {
   it('offers no change of the work where there is none that Ask AI can change', () => {
     expect(shown('layout', 'other').requests).toEqual(['plan']);
     expect(shown('designer', 'other').requests).toEqual(['newBin']);
-    expect(shown('baseplate', 'other')).toEqual({ requests: [], docs: ['split', 'magnets'] });
+    expect(shown('baseplate', 'other')).toEqual({
+      requests: [],
+      docs: ['split', 'magnets', 'join'],
+    });
+  });
+
+  it('keeps three rows when the work has every change already', () => {
+    const all = new Set<string>(STARTER_IDS);
+    const usual = [
+      ['designer', 'default'],
+      ['baseplate', 'default'],
+      ['baseplate', 'split'],
+    ] as const;
+    for (const [mode, situation] of usual) {
+      expect(startersFor(mode, situation, all, null).docs).toHaveLength(3);
+    }
   });
 
   it("falls back to the tool's usual set for a situation of another tool", () => {

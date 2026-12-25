@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { SHARED_PREVIEW_ID, STAGING_ID } from '@/core/constants';
-import { useLayoutStore } from '@/core/store';
+import { useHalfGridModeStore, useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { binId, gridUnits, heightUnits, layoutId } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
@@ -53,6 +53,13 @@ describe('the layout starters that fit', () => {
     expect(situation?.fits?.('fillRest')).toBe(false);
     expect(situation?.fits?.('add')).toBe(true);
     expect(situation?.subject?.()).not.toBe(before);
+    const gap = [createTestBin({ ...cell, x: gridUnits(0), width: gridUnits(1.5) })];
+    show(gap);
+    expect(situation?.fits?.('fillRest')).toBe(false);
+    // The app turns the mode on for a bin of a half unit, and a fill then takes half cells too.
+    useHalfGridModeStore.setState({ halfGridMode: true });
+    expect(situation?.fits?.('fillRest')).toBe(true);
+    useHalfGridModeStore.setState({ halfGridMode: false });
   });
 });
 

@@ -104,7 +104,7 @@ const OFFERS: Readonly<
   designer: {
     default: {
       requests: ['fix', 'scoop', 'compartments', 'labelTab', 'toolSet'],
-      docs: ['trace', 'specialBins'],
+      docs: ['trace', 'specialBins', 'arrange'],
     },
     pockets: {
       requests: ['fix', 'fingerAccess', 'spacePockets', 'looserFit'],
@@ -114,10 +114,13 @@ const OFFERS: Readonly<
     other: { requests: ['newBin'], docs: ['trace', 'specialBins'] },
   },
   baseplate: {
-    default: { requests: ['fix', 'magnets', 'eco'], docs: ['split', 'magnets'] },
-    split: { requests: ['fix', 'joinPieces', 'magnets', 'eco'], docs: ['split', 'join'] },
+    default: { requests: ['fix', 'magnets', 'eco'], docs: ['split', 'magnets', 'join'] },
+    split: {
+      requests: ['fix', 'joinPieces', 'magnets', 'eco'],
+      docs: ['split', 'join', 'magnets'],
+    },
     failed: { requests: ['fixPlate'], docs: ['plateBuild', 'split'] },
-    other: { requests: [], docs: ['split', 'magnets'] },
+    other: { requests: [], docs: ['split', 'magnets', 'join'] },
   },
 };
 
