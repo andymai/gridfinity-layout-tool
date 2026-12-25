@@ -540,7 +540,7 @@ describe('resolveExpandToFit: the walls of the neighbors', () => {
   });
 
   it('stops at the walls that the design of a neighbor gives it, as the neighbor stands', () => {
-    // The design leans out 21 mm to its right, and half a turn puts that side on the left.
+    // Half a turn puts the right of the design on the left.
     registerLinkedSlantResolver(() => ({
       width: 1,
       depth: 1,
@@ -564,7 +564,7 @@ describe('resolveExpandToFit: the walls of the neighbors', () => {
   });
 
   it('keeps the parts of a turned holder clear, whatever overhang its placement has', () => {
-    // The parts stand 21 mm out of the back, which a quarter turn puts on the left.
+    // A quarter turn puts the back of the design on the left.
     registerLinkedSlantResolver(() => ({
       kind: 'assembly',
       blocked: true,

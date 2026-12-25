@@ -55,7 +55,6 @@ function placedSides(bin: Bin, layout: Layout): MarginSides {
   return overhangInPlacement(facts.overhangMm, bin, { width, depth });
 }
 
-/** The outside of a placed bin's walls, as the export prints them. */
 export function placedBodyRects(bin: Bin, layout: Layout): BodyRect[] {
   return grownRects(bin, placedSides(bin, layout), layout.gridUnitMm, effectiveGridUnitMmY(layout));
 }
