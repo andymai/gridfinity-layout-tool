@@ -10,6 +10,7 @@ import {
   designerPanelGroupOf,
   type DesignerPanelGroup,
 } from '@/shared/utils/designerPanelGroup';
+import { isMagnetHolePath } from '@/agent/changes/magnetClearance';
 
 /** The kinds of baseplate setting that the change card groups by, in its order. */
 export const SETTING_GROUPS = [
@@ -117,6 +118,13 @@ export function settingLabel(path: string, t: TFunction): string {
   return pathLabel(label === own ? named(key) : label, rest);
 }
 
+/** The panel shows the magnet and its clearance, so the stored hole is named as a hole. */
+function changedValue(path: string, value: unknown, t: TFunction): string {
+  return typeof value === 'number' && isMagnetHolePath(path)
+    ? t('common.magnetFit.hole', { hole: value })
+    : settingValue(value, t);
+}
+
 function groupRows(
   changes: readonly SettingDiff[],
   order: readonly string[],
@@ -124,7 +132,7 @@ function groupRows(
   label: (path: string) => string,
   heading: (group: string) => string,
   t: TFunction,
-  shown: (path: string, value: unknown) => string = (_path, value) => settingValue(value, t)
+  shown: (path: string, value: unknown) => string = (path, value) => changedValue(path, value, t)
 ): SettingRowGroup[] {
   const byGroup = new Map<string, SettingRow[]>();
   for (const change of changes) {
@@ -265,7 +273,7 @@ const CARD_TITLES: ReadonlyMap<unknown, string> = new Map([
 
 function designValue(path: string, value: unknown, t: TFunction): string {
   const title = path === 'compartments.interiorCard' ? CARD_TITLES.get(value) : undefined;
-  return title === undefined ? settingValue(value, t) : t(title);
+  return title === undefined ? changedValue(path, value, t) : t(title);
 }
 
 /** A design setting by the panel's label, in the reader's language, or by its key in plain words. */

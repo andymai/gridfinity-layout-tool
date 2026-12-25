@@ -57,7 +57,7 @@ export function MagnetFitFields({
         onChange={(magnet) => change(withMagnet(fit, magnet, limits))}
         onCommit={onCommit}
         // Fixed ends, so that the thumb stays still while the clearance moves.
-        min={limits.min - MAGNET_CLEARANCE_MAX_MM}
+        min={Math.max(MAGNET_DIAMETER_STEP_MM, limits.min - MAGNET_CLEARANCE_MAX_MM)}
         max={limits.max}
         step={MAGNET_DIAMETER_STEP_MM}
         unit="mm"

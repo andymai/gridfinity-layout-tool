@@ -71,3 +71,12 @@ describe('limits', () => {
 it('takes 0.6 mm off the hole between crush ribs', () => {
   expect(diameterBetweenRibs(6.5)).toBe(5.9);
 });
+
+describe('the smallest baseplate hole', () => {
+  it('keeps a magnet in it at the widest clearance', () => {
+    const smallest = withMagnet({ magnet: 6, clearance: 1 }, 0, { min: 1, max: 20 });
+    expect(smallest.magnet).toBeGreaterThan(0);
+    const { hole, clearance } = joinMagnetFit(smallest);
+    expect(splitMagnetHole(hole, clearance)).toEqual(smallest);
+  });
+});
