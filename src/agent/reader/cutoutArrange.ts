@@ -482,6 +482,26 @@ export function placedProblem(
   });
 }
 
+const setsOf = (params: Settings): string[] => Object.keys(params.cutoutToolSets ?? {});
+
+/**
+ * Whether a check is between two parts of a set that the changes add. The finger channel of a set
+ * cuts through its pockets on purpose, and an op moves the set as one piece.
+ */
+function insideNewSet(open: Settings, after: Settings): (issue: PlaceIssue) => boolean {
+  const had = new Set(setsOf(open));
+  const added = new Set(setsOf(after).filter((id) => !had.has(id)));
+  const setOf = new Map(
+    cutoutsOf(after)
+      .filter((c) => c.toolSetPart !== undefined)
+      .map((c) => [c.id, c.parentGroups?.find((id) => added.has(id))])
+  );
+  return ({ ids }) => {
+    const set = setOf.get(ids[0]);
+    return set !== undefined && ids.length > 1 && ids.every((id) => setOf.get(id) === set);
+  };
+}
+
 /** The arranged pockets stand, with the least plastic that an arrange gap under the plastic that prints well leaves. */
 export type Arranged = { readonly thinMm: number | null };
 
@@ -502,7 +522,10 @@ export function arrangeProblem(
   const changed = changedBy(open, after, run.moved);
   const floored = pastFloor(after, changed, rules, replay, ARRANGED);
   if (floored !== null) return floored;
-  const added = addedIssues(rules.issues(open), rules.issues(after), changed);
+  const isOwn = insideNewSet(open, after);
+  const added = addedIssues(rules.issues(open), rules.issues(after), changed).filter(
+    (issue) => !isOwn(issue)
+  );
   const nozzle = rules.nozzleMm();
   const least = nozzle === null ? null : Math.round(NOZZLE_LINES * nozzle * 100) / 100;
   const asked = (issue: PlaceIssue): boolean => {
