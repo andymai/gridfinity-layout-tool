@@ -56,6 +56,12 @@ function validateRetentionMagnet(magnet: unknown, path: string): string | null {
   if (isNumber(magnet.diameter) && !inRange(magnet.diameter, 3, 15)) {
     return `${path}.diameter must be 3-15`;
   }
+  if (
+    magnet.clearance !== undefined &&
+    (!isNumber(magnet.clearance) || !inRange(magnet.clearance, 0, 1))
+  ) {
+    return `${path}.clearance must be 0-1`;
+  }
   if (isNumber(magnet.depth) && !inRange(magnet.depth, 1, 6)) {
     return `${path}.depth must be 1-6`;
   }

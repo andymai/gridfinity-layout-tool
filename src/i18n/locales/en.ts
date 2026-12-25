@@ -286,6 +286,12 @@ const en: Record<string, string> = {
   'common.schemaDocsLink': 'File format reference',
   'common.magnetDiameterInfo':
     'Hole diameter: magnet diameter plus 0.5mm. A standard 6mm magnet needs 6.5mm.',
+  'common.magnetFit.clearance': 'Clearance',
+  'common.magnetFit.clearanceInfo': 'Extra width so the magnet goes in. 0.5mm suits most printers.',
+  'common.magnetFit.hole': 'Hole: {hole}mm',
+  'common.magnetFit.holeRibs': 'Hole: {hole}mm, {ribs}mm between the ribs',
+  'common.magnetFit.ribsTight': 'Too tight for crush ribs. Set the clearance to {min}mm or more.',
+  'common.magnetFit.summary': 'ø{diameter} × {depth}mm magnet',
   'common.customize': 'Customize',
   'common.aboutLabel': 'About {label}',
   'common.copy': 'Copy',
@@ -5142,7 +5148,6 @@ const en: Record<string, string> = {
   'binDesigner.base.magnetHoles': 'Magnet holes',
   'binDesigner.base.magnetDiameter': 'Magnet diameter',
   'binDesigner.base.magnetDepth': 'Magnet depth',
-  'binDesigner.base.magnetSummary': 'ø{diameter}mm × {depth}mm deep',
   'binDesigner.base.magnetCrushRibs': 'Crush ribs',
   'binDesigner.base.magnetCrushRibsHint':
     'Eight ridges inside each hole crush as the magnet presses in, so it holds without glue or a tight tolerance.',

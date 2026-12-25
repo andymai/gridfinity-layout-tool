@@ -436,7 +436,7 @@ describe('ParameterPanel', () => {
       expect(screen.getByRole('slider', { name: 'Screw diameter' })).toBeInTheDocument();
     });
 
-    it('magnet diameter slider updates magnetDiameter directly', () => {
+    it('magnet diameter slider keeps the clearance in the stored hole', () => {
       useDesignerStore.setState({
         params: {
           ...DEFAULT_BIN_PARAMS,
@@ -451,9 +451,9 @@ describe('ParameterPanel', () => {
       fireEvent.click(customizeBtn);
 
       const diameterSlider = screen.getByRole('slider', { name: 'Magnet diameter' });
-      fireEvent.change(diameterSlider, { target: { value: '6.5' } });
+      fireEvent.change(diameterSlider, { target: { value: '8' } });
 
-      expect(useDesignerStore.getState().params.base.magnetDiameter).toBe(6.5);
+      expect(useDesignerStore.getState().params.base.magnetDiameter).toBe(8.5);
     });
 
     it('magnet depth slider updates magnetDepth', () => {

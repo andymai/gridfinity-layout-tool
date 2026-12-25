@@ -126,6 +126,7 @@ export const BASE_CONFIG_KEYS = [
   'style',
   'lowProfile',
   'magnetDiameter',
+  'magnetClearance',
   'magnetDepth',
   'magnetCrushRibs',
   'magnetChamfer',

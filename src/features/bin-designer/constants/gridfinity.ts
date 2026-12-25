@@ -211,6 +211,11 @@ export const DESIGNER_CONSTRAINTS = {
   MAX_HANDLE_COUNT: 3,
 } as const;
 
+export const BIN_MAGNET_HOLE_LIMITS = {
+  min: DESIGNER_CONSTRAINTS.MIN_MAGNET_DIAMETER,
+  max: DESIGNER_CONSTRAINTS.MAX_MAGNET_DIAMETER,
+};
+
 /**
  * Lowest height (in height units) a bin may be built at.
  *

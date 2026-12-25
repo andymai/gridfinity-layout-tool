@@ -340,7 +340,7 @@ describe('BaseSection magnet press-fit options', () => {
   it('plays a clip of the crush ribs, with their explanation under it', async () => {
     const user = userEvent.setup();
     render(<BaseSection />);
-    await user.click(customizeNextTo('ø6.5mm × 2mm deep'));
+    await user.click(customizeNextTo('ø6 × 2mm magnet'));
     await user.click(screen.getByRole('button', { name: 'Watch a clip: Crush ribs' }));
     expect(screen.getByText(en['binDesigner.featureTip.magnetCrushRibs'])).toBeInTheDocument();
     expect(screen.getByText(en['binDesigner.base.magnetCrushRibsHint'])).toBeInTheDocument();
@@ -349,7 +349,7 @@ describe('BaseSection magnet press-fit options', () => {
   it('stores crush ribs as present-or-absent, never false', async () => {
     const user = userEvent.setup();
     render(<BaseSection />);
-    await user.click(customizeNextTo('ø6.5mm × 2mm deep'));
+    await user.click(customizeNextTo('ø6 × 2mm magnet'));
     const ribs = screen.getByRole('switch', { name: 'Crush ribs' });
     expect(ribs).not.toBeChecked();
 
@@ -360,33 +360,19 @@ describe('BaseSection magnet press-fit options', () => {
     expect(useDesignerStore.getState().params.base).not.toHaveProperty('magnetCrushRibs');
   });
 
-  it('says that the magnet diameter is the hole size, with the default as the example', async () => {
+  it('shows the magnet, its clearance and the hole that they make', async () => {
     const user = userEvent.setup();
     render(<BaseSection />);
-    await user.click(customizeNextTo('ø6.5mm × 2mm deep'));
-    const hint = en['common.magnetDiameterInfo'];
-    expect(hint).toContain(`${DEFAULT_BIN_PARAMS.base.magnetDiameter}mm`);
-    expect(screen.getByRole('slider', { name: 'Magnet diameter' })).toHaveAccessibleDescription(
-      hint
-    );
-  });
-
-  it('keeps a typed magnet diameter of 6.45mm', async () => {
-    const user = userEvent.setup();
-    render(<BaseSection />);
-    await user.click(customizeNextTo('ø6.5mm × 2mm deep'));
-    await user.click(screen.getByRole('button', { name: 'Magnet diameter: 6.5 mm' }));
-    const input = screen.getByRole('textbox', { name: 'Magnet diameter' });
-    await user.clear(input);
-    await user.type(input, '6.45{Enter}');
-    expect(useDesignerStore.getState().params.base.magnetDiameter).toBe(6.45);
-    expect(screen.getByRole('button', { name: 'Magnet diameter: 6.45 mm' })).toBeInTheDocument();
+    await user.click(customizeNextTo('ø6 × 2mm magnet'));
+    expect(screen.getByRole('button', { name: 'Magnet diameter: 6 mm' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clearance: 0.5 mm' })).toBeInTheDocument();
+    expect(screen.getByText('Hole: 6.5mm')).toBeInTheDocument();
   });
 
   it('offers the chamfer, and explains why a lightweight base cannot take it', async () => {
     const user = userEvent.setup();
     render(<BaseSection />);
-    await user.click(customizeNextTo('ø6.5mm × 2mm deep'));
+    await user.click(customizeNextTo('ø6 × 2mm magnet'));
     const chamfer = screen.getByRole('switch', { name: 'Chamfered mouth' });
     expect(chamfer).toBeEnabled();
     await user.click(chamfer);

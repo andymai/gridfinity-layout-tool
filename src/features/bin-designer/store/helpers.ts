@@ -19,7 +19,11 @@ import type {
   HistoryEntry,
 } from '../types';
 import { groupArrayConfig } from '@/shared/utils/cutoutArray';
-import { DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '../constants';
+import { BIN_MAGNET_HOLE_LIMITS, DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '../constants';
+import { splitMagnetHole } from '@/shared/utils/magnetFit';
+import { isNestingBase } from '../types/base';
+import { LID_MAGNET_HOLE_LIMITS } from '../types/lid';
+import { holeWithRememberedClearance } from '@/shared/utils/magnetClearanceMemory';
 import { loadDefaultParams } from '../storage/defaultParamsStorage';
 import { evictIfNeeded } from './meshCacheManager';
 import { isFractional } from '@/core/constants';
@@ -32,6 +36,33 @@ import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 
+function withRememberedClearance(params: BinParams): BinParams {
+  const { base, lid } = params;
+  if (isNestingBase(base)) {
+    const { diameter, clearance } = lid.retentionMagnet;
+    const next = holeWithRememberedClearance(diameter, clearance, LID_MAGNET_HOLE_LIMITS);
+    if (next === null) return params;
+    const retentionMagnet = {
+      ...lid.retentionMagnet,
+      diameter: next.hole,
+      clearance: splitMagnetHole(next.hole, next.clearance).clearance,
+    };
+    return {
+      ...params,
+      lid: { ...lid, retentionMagnet },
+      base: { ...base, trayBottom: base.trayBottom && { ...base.trayBottom, retentionMagnet } },
+    };
+  }
+  const next = holeWithRememberedClearance(
+    base.magnetDiameter,
+    base.magnetClearance,
+    BIN_MAGNET_HOLE_LIMITS
+  );
+  return next === null
+    ? params
+    : { ...params, base: { ...base, magnetDiameter: next.hole, magnetClearance: next.clearance } };
+}
+
 /**
  * The user's saved "default for new bins", or the factory defaults.
  *
@@ -40,7 +71,7 @@ import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
  * wants. Half sockets on every new bin come from a saved default instead.
  */
 export function defaultsForNewDesign(): BinParams {
-  return loadDefaultParams() ?? DEFAULT_BIN_PARAMS;
+  return withRememberedClearance(loadDefaultParams() ?? DEFAULT_BIN_PARAMS);
 }
 
 /**

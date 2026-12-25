@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { saveMagnetClearance } from '@/shared/utils/magnetClearanceMemory';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { DEFAULT_TRAY_BOTTOM } from '@/features/bin-designer/types/base';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import {
   saveDefaultParams,
@@ -116,6 +118,32 @@ describe('persistenceSlice.loadDesign — UI derivation from params', () => {
     useDesignerStore.getState().newDesign();
     expect(useDesignerStore.getState().ui.halfGridMode).toBe(false);
     expect(useDesignerStore.getState().ui.shapeEditorOpen).toBe(false);
+  });
+
+  it('newDesign starts from the clearance that a person last set', () => {
+    saveMagnetClearance(0.3);
+    useDesignerStore.getState().newDesign();
+    expect(useDesignerStore.getState().params.base.magnetDiameter).toBe(6.3);
+    localStorage.clear();
+    useDesignerStore.getState().newDesign();
+    expect(useDesignerStore.getState().params.base.magnetDiameter).toBe(6.5);
+  });
+
+  it('newDesign gives the magnets of a saved Nesting default the remembered clearance', () => {
+    saveDefaultParams({
+      ...DEFAULT_BIN_PARAMS,
+      base: {
+        ...DEFAULT_BIN_PARAMS.base,
+        style: 'lid',
+        trayBottom: { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true },
+      },
+    });
+    saveMagnetClearance(0.3);
+    useDesignerStore.getState().newDesign();
+    const { lid, base } = useDesignerStore.getState().params;
+    expect(lid.retentionMagnet).toMatchObject({ diameter: 6.3, clearance: 0.3 });
+    expect(base.trayBottom?.retentionMagnet).toMatchObject({ diameter: 6.3, clearance: 0.3 });
+    localStorage.clear();
   });
 
   it('newDesign coerces a malformed kind to bin rather than crashing (#4032)', () => {

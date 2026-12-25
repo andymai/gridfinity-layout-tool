@@ -496,7 +496,13 @@ export interface BaseConfig {
    * Inert on a socketless base.
    */
   readonly lowProfile?: boolean;
+  /** The hole, not the magnet: `magnetClearance` is already in it. */
   readonly magnetDiameter: number;
+  /**
+   * The part of `magnetDiameter` that is clearance (mm). It changes no geometry.
+   * Absent means that `splitMagnetHole` finds it from the hole.
+   */
+  readonly magnetClearance?: number;
   readonly magnetDepth: number;
   /**
    * Crush ribs inside every magnet hole drilled to this spec (bin socket,

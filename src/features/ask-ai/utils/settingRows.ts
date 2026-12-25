@@ -37,6 +37,7 @@ const GROUP_OF: Readonly<Record<string, SettingGroup>> = {
   detachMarginConnector: 'padding',
   magnetHoles: 'magnets',
   magnetDiameter: 'magnets',
+  magnetClearance: 'magnets',
   magnetDepth: 'magnets',
   magnetCrushRibs: 'magnets',
   magnetChamfer: 'magnets',

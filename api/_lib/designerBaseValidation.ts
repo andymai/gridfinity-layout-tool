@@ -55,6 +55,12 @@ export function validateBase(base: unknown): string | null {
   if (!isNumber(base.magnetDiameter) || !inRange(base.magnetDiameter, 1, 20)) {
     return 'base.magnetDiameter must be 1-20';
   }
+  if (
+    base.magnetClearance !== undefined &&
+    (!isNumber(base.magnetClearance) || !inRange(base.magnetClearance, 0, 1))
+  ) {
+    return 'base.magnetClearance must be 0-1';
+  }
   if (!isNumber(base.magnetDepth) || !inRange(base.magnetDepth, 0.5, 10)) {
     return 'base.magnetDepth must be 0.5-10';
   }

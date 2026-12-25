@@ -709,6 +709,10 @@ export function hingeOppositeSide(side: LidRailSide): LidRailSide {
  */
 export const LID_MAGNET_DIAMETER_MIN_MM = 3;
 export const LID_MAGNET_DIAMETER_MAX_MM = 15;
+export const LID_MAGNET_HOLE_LIMITS = {
+  min: LID_MAGNET_DIAMETER_MIN_MM,
+  max: LID_MAGNET_DIAMETER_MAX_MM,
+};
 export const LID_MAGNET_DIAMETER_DEFAULT_MM = 6;
 export const LID_MAGNET_DEPTH_MIN_MM = 1;
 export const LID_MAGNET_DEPTH_MAX_MM = 6;
@@ -749,7 +753,10 @@ export const LID_TRAY_DIMENSION_STEP_MM = 0.5;
 
 /** Dedicated lid-retention magnet dimensions (mm). See {@link LidAttachment}. */
 export interface LidMagnetConfig {
+  /** The hole, not the magnet: `clearance` is already in it. */
   readonly diameter: number;
+  /** The part of `diameter` that is clearance (mm). It changes no geometry. */
+  readonly clearance?: number;
   readonly depth: number;
   /**
    * Extra magnets placed along each long edge, between the corners (issue

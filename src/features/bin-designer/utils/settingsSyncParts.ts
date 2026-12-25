@@ -16,6 +16,7 @@ import { getCompartmentCount, getCompartmentIds } from '@/shared/utils/compartme
 import type { DesignerPanelGroup } from '@/shared/utils/designerPanelGroup';
 import { overhangEnabled } from '@/shared/utils/overhang';
 import { resolvePullTab } from '@/shared/utils/pullTabPlan';
+import { joinMagnetFit, splitMagnetHole } from '@/shared/utils/magnetFit';
 import { sameJson, stableJson } from '@/shared/utils/stableJson';
 import { resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import {
@@ -282,6 +283,7 @@ export const writeScrews = (target: BinParams, source: BinParams): BinParams =>
 
 export const MAGNET_KEYS = [
   'base.magnetDiameter',
+  'base.magnetClearance',
   'base.magnetDepth',
   'base.magnetCrushRibs',
   'base.magnetChamfer',
@@ -290,10 +292,19 @@ export const MAGNET_KEYS = [
 export const magnetsOn = (params: BinParams): boolean => hasMountingMagnets(params.base);
 
 /** A nesting body takes its magnets from the lid's, so that the pair always meets. */
-const magnetSize = ({ base, lid }: BinParams): { diameter: number; depth: number } =>
-  isNestingBase(base)
-    ? { diameter: lid.retentionMagnet.diameter, depth: lid.retentionMagnet.depth }
-    : { diameter: base.magnetDiameter, depth: base.magnetDepth };
+const magnetSize = ({
+  base,
+  lid,
+}: BinParams): { diameter: number; clearance: number; depth: number } => {
+  const { diameter, clearance, depth } = isNestingBase(base)
+    ? lid.retentionMagnet
+    : {
+        diameter: base.magnetDiameter,
+        clearance: base.magnetClearance,
+        depth: base.magnetDepth,
+      };
+  return { diameter, clearance: splitMagnetHole(diameter, clearance).clearance, depth };
+};
 
 export const readMagnets = (params: BinParams): unknown => {
   if (!magnetsOn(params)) return false;
@@ -319,6 +330,9 @@ export function writeMagnets(target: BinParams, source: BinParams): BinParams {
     return isNestingBase(source.base)
       ? setBase(next, {
           magnetDiameter: magnetSize(source).diameter,
+          magnetClearance: joinMagnetFit(
+            splitMagnetHole(magnetSize(source).diameter, magnetSize(source).clearance)
+          ).clearance,
           magnetDepth: magnetSize(source).depth,
         })
       : copyKeys(next, source, MAGNET_KEYS);

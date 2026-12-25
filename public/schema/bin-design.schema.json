@@ -97,7 +97,14 @@
             "minimum": "DESIGNER_CONSTRAINTS.MIN_MAGNET_DIAMETER",
             "maximum": "DESIGNER_CONSTRAINTS.MAX_MAGNET_DIAMETER"
           },
-          "description": "Magnet hole diameter in mm."
+          "description": "Magnet HOLE diameter in mm: the magnet plus its clearance. A 6 mm magnet with the usual 0.5 mm of clearance is 6.5."
+        },
+        "magnetClearance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-constant": { "maximum": "MAGNET_CLEARANCE_MAX_MM" },
+          "description": "The part of `magnetDiameter` in mm that is clearance: the magnet itself is `magnetDiameter` minus this. Only `magnetDiameter` sizes the hole, so set both. Absent means that the magnet is the largest whole mm that fits."
         },
         "magnetDepth": {
           "type": "number",
@@ -2251,7 +2258,14 @@
             "minimum": "LID_MAGNET_DIAMETER_MIN_MM",
             "maximum": "LID_MAGNET_DIAMETER_MAX_MM"
           },
-          "description": "Magnet diameter in mm."
+          "description": "Magnet HOLE diameter in mm: the magnet plus its clearance. A 6 mm magnet with the usual 0.5 mm of clearance is 6.5."
+        },
+        "clearance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-constant": { "maximum": "MAGNET_CLEARANCE_MAX_MM" },
+          "description": "The part of `diameter` in mm that is clearance: the magnet itself is `diameter` minus this. Only `diameter` sizes the hole, so set both. Absent means that the magnet is the largest whole mm that fits."
         },
         "depth": {
           "type": "number",

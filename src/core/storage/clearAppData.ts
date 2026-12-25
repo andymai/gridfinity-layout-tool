@@ -40,6 +40,7 @@ import {
   COMMUNITY_MILESTONES_STORAGE_KEY,
   OWNED_SHARES_STORAGE_KEY,
   DEFAULT_PARAMS_STORAGE_KEY,
+  MAGNET_CLEARANCE_STORAGE_KEY,
 } from './storageKeys';
 import { clearSharedWithMe } from './SharedWithMeService';
 import { beginDataClear, clearChatSession, endDataClear, takeTurnToClear } from './dataCleared';
@@ -191,6 +192,7 @@ const PERSONAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
   COMMUNITY_MILESTONES_STORAGE_KEY,
   OWNED_SHARES_STORAGE_KEY,
   DEFAULT_PARAMS_STORAGE_KEY,
+  MAGNET_CLEARANCE_STORAGE_KEY,
 ]);
 
 /** Removes what a person typed, published or looked at, outside of any layout or design. */

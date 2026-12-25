@@ -18,6 +18,14 @@ describe('isUntouchedDefault', () => {
     ).toBe(true);
   });
 
+  it('ignores the remembered magnet clearance until the bin has magnets', () => {
+    const base = { ...DEFAULT_BIN_PARAMS.base, magnetDiameter: 6.3 };
+    expect(isUntouchedDefault({ ...DEFAULT_BIN_PARAMS, base })).toBe(true);
+    expect(isUntouchedDefault({ ...DEFAULT_BIN_PARAMS, base: { ...base, style: 'magnet' } })).toBe(
+      false
+    );
+  });
+
   it('sees an edit to the part', () => {
     expect(isUntouchedDefault({ ...DEFAULT_BIN_PARAMS, height: 6 })).toBe(false);
     expect(
