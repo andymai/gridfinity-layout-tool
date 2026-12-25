@@ -1,0 +1,29 @@
+src/features/bin-designer/constants/paramMigration.ts
+  s_19c1e8547e0d4e::t_bdb351979f31b3 66,224-231
+src/shared/components/MagnetFitFields/MagnetFitFields.tsx
+  s_19c1e8547e0d4e::t_bdb351979f31b3 17,44-49,57,71
+api/_lib/communityStore.ts
+  s_19c1e8547e0d4e::t_bdb351979f31b3 703,733-734
+src/shared/components/MagnetFitFields/MagnetFitFields.test.tsx
+  s_19c1e8547e0d4e::t_bdb351979f31b3 56-61
+api/_lib/communityStore.test.ts
+  s_19c1e8547e0d4e::t_5806f7e846d6cf 674-680
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_19c1e8547e0d4e::t_08c7bcc2b5b89c 1480-1487
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0c6a0c80d6ee8d454a7da6824f3b980ff65b92f3",
+  "prompts": {},
+  "sessions": {
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
