@@ -103,10 +103,11 @@ export function PartToolbar({
       });
     }
     const waiting = new AbortController();
-    const { controlId, target } = partControl(selected, now, panelView(!isDesktop));
+    const { controlId, target } = partControl(selected, panelView(!isDesktop));
     jumpToDesignerControl(controlId, target, {
       focus: false,
       opensPanel: false,
+      opensFolds: false,
       signal: waiting.signal,
     });
     return () => waiting.abort();
@@ -126,8 +127,8 @@ export function PartToolbar({
       getDisplayed().setCutoutEditorOpen(true);
       return;
     }
-    const { controlId, target } = partControl(part, params, panelView(!isDesktop));
-    jumpToDesignerControl(controlId, target);
+    const { controlId, target } = partControl(part, panelView(!isDesktop));
+    jumpToDesignerControl(controlId, target, { opensFolds: false });
   };
   const onRemove = (): void => {
     if (!remove) return;

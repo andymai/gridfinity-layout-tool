@@ -27,6 +27,25 @@ describe('StickyGroupHeader', () => {
     expect(badge).not.toHaveClass('text-info');
   });
 
+  it('draws its focus ring for the keyboard, and not for a key after a click', () => {
+    render(
+      <StickyGroupHeader title="Shape">
+        <div>content</div>
+      </StickyGroupHeader>
+    );
+    const heading = screen.getByRole('button', { name: 'Shape' });
+    expect(heading).toHaveClass('data-pointed:outline-none!');
+    fireEvent.pointerDown(heading);
+    fireEvent.keyDown(heading, { key: '3' });
+    expect(heading).toHaveAttribute('data-pointed');
+    fireEvent.keyDown(heading, { key: 'Enter' });
+    expect(heading).not.toHaveAttribute('data-pointed');
+
+    fireEvent.pointerDown(heading);
+    fireEvent.blur(heading);
+    expect(heading).not.toHaveAttribute('data-pointed');
+  });
+
   it('collapses and expands on click', () => {
     render(
       <StickyGroupHeader title="Shape" defaultExpanded>
@@ -258,6 +277,38 @@ describe('StickyGroupHeader', () => {
       el.getAttribute('data-variant')
     );
     expect(variants).toEqual(['default', 'band']);
+  });
+
+  it('gives its height to what has to stay clear of it, also when its summary wraps', () => {
+    let height = 41;
+    let resize = (): void => {};
+    class Sizes extends ResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        super(callback);
+        resize = () => callback([], this);
+      }
+    }
+    vi.stubGlobal('ResizeObserver', Sizes);
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => new DOMRect(0, 0, 280, height));
+    const { container } = render(
+      <StickyGroupHeader title="Base" summary="Magnets · Screws · Lightweight">
+        <div>content</div>
+      </StickyGroupHeader>
+    );
+    const root = container.querySelector<HTMLElement>('[data-variant]');
+    resize();
+    expect(root?.style.getPropertyValue('--stuck-heading')).toBe('41px');
+    height = 61;
+    resize();
+    expect(root?.style.getPropertyValue('--stuck-heading')).toBe('61px');
+    // Behind the rail of a collapsed panel. A jump that opens it scrolls before the next measure.
+    height = 0;
+    resize();
+    expect(root?.style.getPropertyValue('--stuck-heading')).toBe('61px');
+    rect.mockRestore();
+    vi.unstubAllGlobals();
   });
 
   describe('band edge while stuck', () => {

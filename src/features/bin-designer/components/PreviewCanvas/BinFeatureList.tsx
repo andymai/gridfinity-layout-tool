@@ -86,7 +86,7 @@ export function BinFeatureList({ onEndTool, onLeave }: BinFeatureListProps) {
       onHover={setHovered}
       onShowSettings={(id, options) => {
         const row = [...on, ...off].find((feature) => feature.id === id);
-        if (row) jumpToDesignerControl(row.controlId, undefined, options);
+        if (row) jumpToDesignerControl(row.controlId, undefined, { ...options, opensFolds: false });
       }}
       onAdd={add}
     />

@@ -10,7 +10,7 @@
 
 import type { PanelGroup } from '@/features/bin-designer/components/ParameterPanel/groupModified';
 import type { JumpOptions } from '@/shared/help/helpJumpDispatcher';
-import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
+import { HELP_TARGET_ATTR, jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 
 export interface DesignerSettingEntry {
   readonly controlId: string;
@@ -91,14 +91,20 @@ export function redirectRetiredJump(controlId: string): boolean {
 /**
  * Jump the panel to a designer control: opens its group (the panel listens for
  * the dispatched event), opens enclosing disclosures, then scrolls and pulses
- * the marker. A `target` inside it is then scrolled to and pulsed as well.
+ * the marker. A `target` inside it takes the scroll and the pulse instead.
  */
 export function jumpToDesignerControl(
   controlId: string,
   target?: string,
   options?: JumpOptions
 ): void {
-  void jumpToHelpTarget({ surface: 'binDesigner', controlId }, options).then((landed) => {
+  const shows = (): boolean =>
+    target !== undefined &&
+    document.querySelector(`[${HELP_TARGET_ATTR}="${CSS.escape(target)}"]`) !== null;
+  void jumpToHelpTarget(
+    { surface: 'binDesigner', controlId },
+    { ...options, passesOver: shows }
+  ).then((landed) => {
     if (landed && target)
       void jumpToHelpTarget({ surface: 'binDesigner', controlId: target }, options);
   });

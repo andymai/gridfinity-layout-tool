@@ -82,7 +82,10 @@ it('begins with the feature of the selected part open', () => {
 it('leads to the settings of a feature that has no part to light', () => {
   show();
   fireEvent.click(row(/^Interior fillet/));
-  expect(jump).toHaveBeenLastCalledWith('bd-interior-fillet', undefined, { focus: true });
+  expect(jump).toHaveBeenLastCalledWith('bd-interior-fillet', undefined, {
+    focus: true,
+    opensFolds: false,
+  });
   expect(onLeave).toHaveBeenCalledOnce();
   expect(selected()).toBeNull();
 });

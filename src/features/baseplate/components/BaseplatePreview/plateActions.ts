@@ -27,7 +27,7 @@ export function showPlateControl(controlId: string, options: JumpOptions): void 
   // Behind the rail of its panel it is hidden, and to reveal it brings the panel back.
   const opens = options.opensPanel !== false || !control?.closest('[hidden]');
   if (control && opens) revealControl(control);
-  void jumpToHelpTarget({ surface: 'baseplate', controlId }, options);
+  void jumpToHelpTarget({ surface: 'baseplate', controlId }, { ...options, opensFolds: false });
 }
 
 export function showPlateSettings(part: PlatePart, options: JumpOptions): void {

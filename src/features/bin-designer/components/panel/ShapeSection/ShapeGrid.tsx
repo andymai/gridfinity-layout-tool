@@ -355,6 +355,7 @@ function ShapeCell({
     <Button
       type="button"
       variant="ghost"
+      data-bin-cell=""
       role="gridcell"
       aria-rowindex={ariaRowIndex}
       aria-colindex={ariaColIndex}

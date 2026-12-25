@@ -8,7 +8,8 @@
  * retain quick-glance context regardless of state.
  */
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import type { FocusEvent, KeyboardEvent, PointerEvent, ReactNode, RefObject } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   Button,
   focusRing,
@@ -36,9 +37,11 @@ export type StickyGroupHeaderVariant = 'default' | 'band';
 // A band's top rule pulls up one pixel onto the edge above it, so a stack of
 // collapsed bands shows a single line between each, not the bar's bottom
 // border and the next rule side by side.
+// `--stuck-heading` starts as the height of a bar with one line, for a panel that
+// is collapsed at first and has no bar to measure.
 const ROOT_CLASS: Record<StickyGroupHeaderVariant, string> = {
-  default: 'border-b border-stroke-subtle',
-  band: '-mt-px border-t border-stroke',
+  default: 'border-b border-stroke-subtle [--stuck-heading:calc(var(--space-panel)*1.5+1rem+1px)]',
+  band: '-mt-px border-t border-stroke [--stuck-heading:calc(var(--space-panel)*1.25+1.25rem)]',
 };
 
 const BAR_CLASS: Record<StickyGroupHeaderVariant, string> = {
@@ -82,6 +85,38 @@ function useStuck(enabled: boolean) {
   }, [enabled]);
   return { markerRef, stuck };
 }
+
+/** A jump stops clear of the bar, which gets taller when a long summary wraps. */
+function useBarHeight(barRef: RefObject<HTMLElement | null>) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const observer = new ResizeObserver(() => {
+      const { height } = bar.getBoundingClientRect();
+      if (height > 0) rootRef.current?.style.setProperty('--stuck-heading', `${height}px`);
+    });
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [barRef]);
+  return rootRef;
+}
+
+/**
+ * After a click, the next key brings out the focus ring, although a view key such
+ * as `3` is not for the heading. Its mark holds until the keyboard uses the heading.
+ */
+const pointed = {
+  onPointerDown: ({ currentTarget }: PointerEvent<HTMLElement>): void => {
+    currentTarget.toggleAttribute('data-pointed', true);
+  },
+  onKeyDown: ({ key, currentTarget }: KeyboardEvent<HTMLElement>): void => {
+    if (key === 'Enter' || key === ' ') currentTarget.removeAttribute('data-pointed');
+  },
+  onBlur: ({ currentTarget }: FocusEvent<HTMLElement>): void => {
+    currentTarget.removeAttribute('data-pointed');
+  },
+};
 
 const BUTTON_CLASS: Record<StickyGroupHeaderVariant, string> = {
   default: 'px-(--space-panel) py-[calc(var(--space-panel)*0.75)] hover:bg-surface-hover/50',
@@ -148,7 +183,8 @@ export function StickyGroupHeader({
   const [hasToggled, setHasToggled] = useState(false);
   const contentId = useId();
   const { markerRef, stuck } = useStuck(variant === 'band');
-  const rootRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const rootRef = useBarHeight(barRef);
   useRevealWithin(rootRef, () => {
     if (expanded) return;
     setHasToggled(true);
@@ -159,6 +195,7 @@ export function StickyGroupHeader({
     <div ref={rootRef} className={ROOT_CLASS[variant]} data-variant={variant}>
       {variant === 'band' && <div ref={markerRef} aria-hidden="true" />}
       <div
+        ref={barRef}
         {...showLabelProps(title, 'group')}
         data-stuck={stuck || undefined}
         className={cn(
@@ -175,9 +212,10 @@ export function StickyGroupHeader({
             variant="ghost"
             touchTarget={false}
             className={cn(
-              'flex min-w-0 flex-1 flex-wrap items-center justify-start gap-2 rounded-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset',
+              'flex min-w-0 flex-1 flex-wrap items-center justify-start gap-2 rounded-none transition-colors focus-visible:rounded-lg focus-visible:outline-offset-[-4px]! data-pointed:outline-none!',
               BUTTON_CLASS[variant]
             )}
+            {...pointed}
             onClick={() => {
               setHasToggled(true);
               setExpanded(!expanded);

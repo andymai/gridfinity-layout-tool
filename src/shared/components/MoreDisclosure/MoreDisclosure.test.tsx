@@ -90,6 +90,33 @@ describe('MoreDisclosure', () => {
     expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it.each([
+    [undefined, 'true'],
+    [false, 'false'],
+  ])('with opensFolds %s, a jump to the section around it leaves it at %s', (opensFolds, open) => {
+    render(
+      <div data-help-target="bd-section">
+        <MoreDisclosure>
+          <input aria-label="Depth" />
+        </MoreDisclosure>
+      </div>
+    );
+    const detail = { controlId: 'bd-section', opensFolds };
+    fireEvent(window, new CustomEvent('help-jump:any', { detail }));
+    expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', open);
+  });
+
+  it('opens for a control inside it, also for a jump that opens no other folds', () => {
+    render(
+      <MoreDisclosure>
+        <input aria-label="Depth" data-help-target="bd-test-depth" />
+      </MoreDisclosure>
+    );
+    const detail = { controlId: 'bd-test-depth', opensFolds: false };
+    fireEvent(window, new CustomEvent('help-jump:any', { detail }));
+    expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('follows a parent that controls it, and asks the parent to change', () => {
     const onOpenChange = vi.fn();
     const { rerender } = render(

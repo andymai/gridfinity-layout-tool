@@ -8,6 +8,7 @@ import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { DEFAULT_WALL_LABEL_SLOTS, resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import { resetAllStores } from '@/test/testUtils';
 import {
+  COMPARTMENTS_TARGET,
   DETACHABLE_FEET_TARGET,
   EXACT_SIZES_TARGET,
   cutoutTarget,
@@ -59,13 +60,13 @@ const EVERYTHING: BinParams = {
 it('leads from each part to a section that the panel has', () => {
   const sections = DESIGNER_SETTINGS.map(({ controlId }) => controlId);
   for (const part of binParts(EVERYTHING)) {
-    expect(sections).toContain(partControl(part, EVERYTHING, VIEW).controlId);
+    expect(sections).toContain(partControl(part, VIEW).controlId);
   }
 });
 
 it('leads from a wall cutout to its own size, or to the one for all of them', () => {
   const left = partOf(EVERYTHING, 'wallCutout:left');
-  const targetIn = (view: PanelView) => partControl(left, EVERYTHING, view).target;
+  const targetIn = (view: PanelView) => partControl(left, view).target;
   expect(targetIn({ ...VIEW, wallCutoutsLinked: false })).toBe(wallCutoutTarget('left'));
   expect(targetIn({ ...VIEW, wallCutoutsLinked: true })).toBe(wallCutoutTarget('linked'));
 });
@@ -84,30 +85,16 @@ const board = (...cutouts: Cutout[]): BinParams => ({
 
 it('leads from a cutout to its place in the list, where the panel has one', () => {
   const params = board(drawn('a'), drawn('b'));
-  const targetIn = (view: PanelView) => partControl(partOf(params, 'cutout:b'), params, view);
+  const targetIn = (view: PanelView) => partControl(partOf(params, 'cutout:b'), view);
   expect(targetIn(VIEW)).toEqual({ controlId: 'bd-interior', target: undefined });
   expect(targetIn({ ...VIEW, listsCutouts: true }).target).toBe(cutoutTarget('b'));
 });
 
-it('leads from a divider or a compartment to the size that belongs to it', () => {
-  const sizeOf = (params: BinParams, key: string): string | undefined =>
-    partControl(partOf(params, key), params, VIEW).target;
-  const tiles = grid(3, 2, [0, 1, 2, 3, 4, 5]);
-  expect(sizeOf(tiles, 'divider:y:2:0')).toBe(exactSizeTarget('columns', 1));
-  expect(sizeOf(tiles, 'divider:x:1:2')).toBe(exactSizeTarget('rows', 0));
-  expect(sizeOf(tiles, 'compartment:5')).toBe(exactSizeTarget('columns', 2));
-  expect(sizeOf(grid(1, 2, [0, 1]), 'compartment:1')).toBe(exactSizeTarget('rows', 1));
-  const wide = grid(4, 1, [0, 0, 0, 1]);
-  expect(sizeOf(wide, 'divider:y:3:0')).toBe(exactSizeTarget('columns', 0));
-  expect(sizeOf(grid(2, 2, [0, 0, 1, 2]), 'compartment:0')).toBe(EXACT_SIZES_TARGET);
-  // Walls that taper leave a compartment without one size, and a note says so.
-  const taper = { enabled: true, profile: 'chamfer', bandHeight: 10 } as const;
-  const flare = { left: 0, right: 8, front: 0, back: 0 };
-  const tapered = {
-    ...grid(2, 1, [0, 1]),
-    overhang: { enabled: true, ...flare, taper: { ...taper, ...flare } },
-  };
-  expect(sizeOf(tapered, 'divider:y:1:0')).toBe(EXACT_SIZES_TARGET);
+it.each(['divider:y:1:0', 'compartment:1'])('leads from %s to the grid of compartments', (key) => {
+  expect(partControl(partOf(EVERYTHING, key), VIEW)).toEqual({
+    controlId: 'bd-interior',
+    target: COMPARTMENTS_TARGET,
+  });
 });
 
 describe('taking a part away', () => {
@@ -297,7 +284,7 @@ describe('a part that is printed apart from the bin', () => {
     ['rest', 'bd-knife-rest', undefined],
   ])('leads from the %s to its settings, and those light it', (key, controlId, target) => {
     const part = partOf(WITH[key], key);
-    expect(partControl(part, WITH[key], VIEW)).toEqual({ controlId, target });
+    expect(partControl(part, VIEW)).toEqual({ controlId, target });
     const path = target ? [target, controlId] : [controlId];
     const lit = partsOfSettings(path, binParts(WITH[key]), WITH[key]);
     expect(lit.map((other) => other.key)).toContain(key);
@@ -322,7 +309,7 @@ describe('the parts that a place in the panel is for', () => {
 
   it('has each part in the section that Edit leads to, but the room between dividers', () => {
     for (const part of binParts(EVERYTHING)) {
-      const { controlId } = partControl(part, EVERYTHING, VIEW);
+      const { controlId } = partControl(part, VIEW);
       const has = keysOf(EVERYTHING, controlId).includes(part.key);
       expect([part.key, has]).toEqual([part.key, part.kind !== 'compartment']);
     }

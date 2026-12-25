@@ -131,7 +131,7 @@ describe('a row with a part on the plate', () => {
     fireEvent.click(row('Grid'));
     expect(jump).toHaveBeenLastCalledWith(
       { surface: 'baseplate', controlId: 'bp-sync' },
-      { focus: true }
+      { focus: true, opensFolds: false }
     );
     expect(selectedPart(page())).toBeNull();
   });
@@ -150,7 +150,10 @@ describe('Add', () => {
     const before = params();
     add(name);
     expect(params()).toMatchObject(change);
-    expect(jump).toHaveBeenLastCalledWith({ surface: 'baseplate', controlId }, { focus: false });
+    expect(jump).toHaveBeenLastCalledWith(
+      { surface: 'baseplate', controlId },
+      { focus: false, opensFolds: false }
+    );
     expect(row(name)).toHaveFocus();
     const [toast] = useToastStore.getState().toasts;
     expect(toast.message).toBe(`Added: ${name}`);
