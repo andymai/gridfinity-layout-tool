@@ -4,6 +4,7 @@ import { DESKTOP, frameAround, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
 import { WORKBENCH } from '../fixtures';
 import {
+  openApartSlider,
   openDesigner,
   partBox,
   setDesign,
@@ -850,11 +851,7 @@ const detachableFeet: Shot = {
     // A little below the default view, so the feet show as they drop.
     await orbit(s, -70);
     await s.ui.warm(90);
-    await s.ui.preClick(viewMenuButton(s, 'previewBar.takeApart'));
-    const menu = viewMenu(s, 'previewBar.takeApart');
-    const slider = menu.getByRole('slider', {
-      name: label('binDesigner.preview.feetDetachSlider'),
-    });
+    const { slider, menu, at } = await openApartSlider(s, 'binDesigner.preview.feetDetachSlider');
     // Off camera, drop the feet once to frame the part at its tallest.
     await slider.focus();
     const ends: Rect[] = [];
@@ -864,14 +861,14 @@ const detachableFeet: Shot = {
       ends.push(await partBox(s));
     }
     const canvas = await s.box(s.page.locator('canvas').first());
-    const frame = frameAround(union(...ends, await s.box(menu)), 24, 4 / 3, canvas);
-    const track = await s.box(slider);
-    const y = track.y + track.height / 2;
-    await s.ui.park(track.x + 10, y + 60);
+    const frame = frameAround(union(...ends, menu), 24, 4 / 3, canvas);
+    const [left, y] = at(0);
+    const [right] = at(1);
+    await s.ui.park(left, y + 60);
     await s.take(frame, async () => {
       await s.ui.hold(0.5);
-      await s.ui.drag([track.x + 10, y], [track.x + track.width - 10, y], 36);
-      await s.ui.moveTo(track.x + track.width - 30, y + 80);
+      await s.ui.drag([left, y], [right, y], 36);
+      await s.ui.moveTo(right - 20, y + 80);
       s.poster();
       await s.ui.hold(2);
     });

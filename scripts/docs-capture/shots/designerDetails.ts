@@ -5,7 +5,15 @@ import type { FixtureLayout } from '../fixtures';
 import { label } from '../labels';
 import { DESKTOP, frameAround, pad, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
-import { designerReady, openDesigner, partBox, setDesign, turnTo, viewBar } from './apps';
+import {
+  designerReady,
+  openApartSlider,
+  openDesigner,
+  partBox,
+  setDesign,
+  turnTo,
+  viewBar,
+} from './apps';
 import { cellCenter, gridArea } from './layoutEditor';
 import type { Params } from './apps';
 
@@ -1004,24 +1012,6 @@ const lidTopSurface: Shot = {
   },
 };
 
-async function lidSlider(s: DocsSession): Promise<{ track: Rect; thumbY: number }> {
-  const input = s.page.getByRole('slider', {
-    name: label('binDesigner.preview.lidExplodeSlider'),
-  });
-  return input.evaluate((el) => {
-    const i = el as HTMLInputElement;
-    let track = i.parentElement;
-    while (track && track.getBoundingClientRect().height < 100) track = track.parentElement;
-    if (!track) throw new Error('no slider track');
-    const r = track.getBoundingClientRect();
-    const f = (Number(i.value) - Number(i.min)) / (Number(i.max) - Number(i.min));
-    return {
-      track: { x: r.x, y: r.y, width: r.width, height: r.height },
-      thumbY: r.bottom - f * r.height,
-    };
-  });
-}
-
 const lidSliding: Shot = {
   id: 'designer-lids-sliding',
   kind: 'clip',
@@ -1041,25 +1031,21 @@ const lidSliding: Shot = {
     await s.ui.hideCursor();
     await s.ui.waitBuilt();
     const canvas = await s.box(s.page.locator('canvas').first());
-    const { track, thumbY } = await lidSlider(s);
-    const view = frameAround(union(await partBox(s), track), 24, 4 / 3, canvas);
-    const x = track.x + track.width / 2;
-    await s.ui.park(x - 60, thumbY + 40);
+    const { slider, menu, at } = await openApartSlider(s, 'binDesigner.preview.lidExplodeSlider');
+    const view = frameAround(union(await partBox(s), menu), 24, 4 / 3, canvas);
+    const share = async (): Promise<number> =>
+      Number(await slider.inputValue()) / Number(await slider.getAttribute('max'));
+    const open = at(await share());
+    const shut = at(0);
+    await s.ui.park(open[0], open[1] + 60);
     await s.take(view, async () => {
       await s.ui.hold(0.6);
       // Closed, then back out to where it started, which is the part that `view` frames.
-      // The track maps 0 to 80 mm onto its height, so only the last 0.8 px reads 0:
-      // the close drag ends below the track (pointer capture clamps it to 0), and
-      // the return press lands inside that last strip.
-      const bottom = track.y + track.height;
-      await s.ui.drag([x, thumbY], [x, bottom + 8], 20);
-      const closed = await s.page
-        .getByRole('slider', { name: label('binDesigner.preview.lidExplodeSlider') })
-        .inputValue();
-      if (closed !== '0') throw new Error(`the lid slider stopped at ${closed}, not closed`);
+      await s.ui.drag(open, shut, 20);
+      if ((await share()) !== 0) throw new Error('the lid slider stopped before it was closed');
       await s.ui.hold(0.5);
-      await s.ui.drag([x, bottom - 0.4], [x, thumbY], 20);
-      await s.ui.moveTo(x - 60, thumbY + 40);
+      await s.ui.drag(shut, open, 20);
+      await s.ui.moveTo(open[0], open[1] + 60);
       s.poster();
       await s.ui.hold(1.6);
     });

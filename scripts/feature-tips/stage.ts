@@ -23,11 +23,14 @@ import type {
 } from 'three';
 import type { BinParams } from '../../src/features/bin-designer/types';
 import type {
+  ApartOffsetsModule,
   BaseplateDefaultsModule,
   BaseplatePageStoreModule,
   BaseplatePanelStateModule,
+  CanvasViewsModule,
   DefaultsModule,
   DesignerStoreModule,
+  HingeLidPlanModule,
   ThemeColorsModule,
 } from './appModules';
 
@@ -82,11 +85,10 @@ export interface Stage {
   page: Page;
   setParams(overrides: ParamOverrides): Promise<void>;
   /**
-   * Drives the preview's first explode slider: the lid's (mm for a capping or
-   * sliding lid, degrees for a hinged one), or on a lidless bin the
-   * detachable feet's (mm dropped).
+   * Opens the lid (mm for a capping or sliding lid, degrees for a hinged one),
+   * or on a lidless bin drops the detachable feet (mm).
    */
-  setLidOffset(value: number): Promise<number>;
+  setLidOffset(value: number): Promise<void>;
   lidOffsetMax(): Promise<number>;
   bounds(): Promise<Bounds>;
   /** Frames `bounds` from the camera's angles so every point fits and the whole is centred. */
@@ -206,6 +208,9 @@ export async function openBaseplateStage(
         const slider = page.getByRole('slider', {
           name: 'Separate the print stack to inspect it',
         });
+        if ((await slider.count()) === 0) {
+          await page.getByRole('button', { name: 'Take apart', exact: true }).click();
+        }
         const target = Math.round(mm);
         const now = Number(await slider.getAttribute('aria-valuenow'));
         const key = target > now ? 'ArrowUp' : 'ArrowDown';
@@ -332,12 +337,8 @@ async function setUpStage(
       await page.evaluate(() => (window as unknown as Bridge).__tip.settle(6));
     },
     async setLidOffset(value) {
-      const applied = await page.evaluate(
-        (v) => (window as unknown as Bridge).__tip.setLidOffset(v),
-        value
-      );
+      await page.evaluate((v) => (window as unknown as Bridge).__tip.setLidOffset(v), value);
       await page.evaluate(() => (window as unknown as Bridge).__tip.settle(3));
-      return applied;
     },
     lidOffsetMax: () => page.evaluate(() => (window as unknown as Bridge).__tip.lidOffsetMax()),
     ...view,
@@ -418,8 +419,8 @@ type Tintable = Material & {
 interface Bridge {
   __tip: {
     settle(frames: number): Promise<void>;
-    setLidOffset(value: number): number;
-    lidOffsetMax(): number;
+    setLidOffset(value: number): Promise<void>;
+    lidOffsetMax(): Promise<number>;
     bounds(plateLift: number | null): Bounds;
     fit(camera: Camera, bounds: Bounds): View;
     render(view: View, tint: string | null, plateLift: number | null): Record<Theme, string>;
@@ -444,6 +445,7 @@ async function installBridge({
     typeof o === 'object' && o !== null && (o as Record<string, unknown>)[key] === true;
   const isMesh = (o: Object3D): o is Mesh => flag(o, 'isMesh');
   const isLines = (o: Object3D): o is LineSegments => flag(o, 'isLineSegments');
+  const isScene = (o: Object3D): o is Scene => flag(o, 'isScene');
   const isHemisphere = (o: Object3D): o is HemisphereLight => flag(o, 'isHemisphereLight');
   const isPerspective = (c: ThreeCamera): c is PerspectiveCamera => flag(c, 'isPerspectiveCamera');
   const materialsOf = (o: Mesh | LineSegments): Material[] =>
@@ -452,41 +454,24 @@ async function installBridge({
   const renderer = w.__observed.filter((o): o is WebGLRenderer => flag(o, 'isWebGLRenderer')).pop();
   if (!renderer) throw new Error('no renderer reported by the devtools hook');
   // Read the camera off a render call: the canvas only exposes the renderer.
-  const seen: { camera: ThreeCamera | null } = { camera: null };
+  // The view cube has a scene of its own, drawn through an orthographic camera.
+  const seen: { model: { scene: Scene; camera: PerspectiveCamera } | null } = { model: null };
   const original = renderer.render.bind(renderer);
   renderer.render = (s: Object3D, c: ThreeCamera) => {
-    seen.camera = c;
+    if (isScene(s) && isPerspective(c)) seen.model = { scene: s, camera: c };
     original(s, c);
   };
   // The canvas renders on demand, so nudge it until one render reveals the camera.
-  for (let i = 0; i < 60 && !seen.camera; i++) {
+  for (let i = 0; i < 60 && !seen.model; i++) {
     window.dispatchEvent(new Event('resize'));
     await new Promise((r) => requestAnimationFrame(r));
   }
   renderer.render = original;
-  const camera = seen.camera;
-  if (!camera) throw new Error('preview never rendered');
-  if (!isPerspective(camera)) throw new Error('the preview camera is not a perspective camera');
+  if (!seen.model) throw new Error('the preview never rendered in perspective');
+  const { scene: model, camera } = seen.model;
   const vec = (x = 0, y = 0, z = 0): Vector3 => camera.position.clone().set(x, y, z);
 
-  const scene = (): Scene => {
-    let best: Scene | null = null;
-    let most = -1;
-    for (const o of w.__observed) {
-      if (!flag(o, 'isScene')) continue;
-      const candidate = o as Scene;
-      let meshes = 0;
-      candidate.traverse((x) => {
-        if (isMesh(x)) meshes++;
-      });
-      if (meshes > most) {
-        most = meshes;
-        best = candidate;
-      }
-    }
-    if (!best) throw new Error('no scene reported by the devtools hook');
-    return best;
-  };
+  const scene = (): Scene => model;
 
   // Everything that isn't the part: the gradient backdrop and the ghost overlays.
   // A baseplate scene adds a floor grid shader and flat hover planes.
@@ -537,14 +522,6 @@ async function installBridge({
       for (const plate of plates) plate.position.z -= lift;
       for (const o of hidden) o.visible = true;
     }
-  };
-
-  const lidInput = (): HTMLInputElement => {
-    const input = document.querySelector<HTMLInputElement>(
-      '#dev-thumbnail-route input[type="range"]'
-    );
-    if (!input) throw new Error('no explode slider: is a lid or detachable feet built?');
-    return input;
   };
 
   const onSurface = (src: HTMLCanvasElement, color: string): string => {
@@ -606,14 +583,24 @@ async function installBridge({
         };
         requestAnimationFrame(tick);
       }),
-    setLidOffset(value: number): number {
-      const input = lidInput();
-      Reflect.set(HTMLInputElement.prototype, 'value', String(value), input);
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      return Number(input.value);
+    async setLidOffset(value: number): Promise<void> {
+      const views = (await import(
+        '/src/features/bin-designer/components/PreviewCanvas/canvasViews.ts' satisfies string
+      )) as CanvasViewsModule;
+      const view = views.visibleCanvasView();
+      if (!view) throw new Error('the preview is not open');
+      view.write({ ...view.read(), pose: null, lidOffsetMm: value, feetOffsetMm: value });
     },
-    lidOffsetMax(): number {
-      return Number(lidInput().max);
+    async lidOffsetMax(): Promise<number> {
+      const [hinge, { PART_OFFSET_MAX }, { useDesignerStore }] = (await Promise.all([
+        import('/src/shared/utils/hingeLidPlan.ts' satisfies string),
+        import(
+          '/src/features/bin-designer/components/PreviewCanvas/apartOffsets.ts' satisfies string
+        ),
+        import('/src/features/bin-designer/store/designer.ts' satisfies string),
+      ])) as [HingeLidPlanModule, ApartOffsetsModule, DesignerStoreModule];
+      const { params } = useDesignerStore.getState();
+      return hinge.planHingeLid(params).geometry?.stopAngleDeg ?? PART_OFFSET_MAX;
     },
     bounds(plateLift: number | null): Bounds {
       const s = scene();

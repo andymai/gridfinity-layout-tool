@@ -189,19 +189,20 @@ export async function openDocsSession(
     w.__observed = observed;
     type Renderer = {
       isWebGLRenderer?: boolean;
-      render(scene: Parameters<typeof hasPart>[0], camera: unknown): void;
+      render(scene: Parameters<typeof isModel>[0], camera: unknown): void;
     };
     type Drawn = {
       isMesh?: boolean;
       geometry?: { index: { count: number } | null; attributes: { position?: { count: number } } };
     };
-    // The view cube has a scene and a camera of its own, drawn after the model.
-    const hasPart = (scene: { traverse(fn: (o: Drawn) => void): void }): boolean => {
+    // The view cube is drawn after the model, by a camera of its own, and is all boxes.
+    const BOX_INDICES = 36;
+    const isModel = (scene: { traverse(fn: (o: Drawn) => void): void }): boolean => {
       let most = 0;
       scene.traverse(({ isMesh, geometry: g }) => {
         if (isMesh) most = Math.max(most, g?.index?.count ?? g?.attributes.position?.count ?? 0);
       });
-      return most >= 600;
+      return most > BOX_INDICES;
     };
     // Three reports each renderer and scene it makes here. The preview renders
     // on demand, so each render records its scene and camera for partBox.
@@ -212,7 +213,7 @@ export async function openDocsSession(
         if (!r.isWebGLRenderer) return;
         const render = r.render.bind(r);
         r.render = (scene, camera) => {
-          if (hasPart(scene)) {
+          if (isModel(scene)) {
             w.__docsCamera = camera;
             w.__docsScene = scene;
           }

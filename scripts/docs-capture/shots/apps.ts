@@ -242,6 +242,34 @@ export async function viewMenuBox(s: DocsSession, key: ViewMenuKey): Promise<Rec
 export const viewMenu = (s: DocsSession, key: ViewMenuKey): Locator =>
   s.page.getByRole('dialog', { name: label(key), exact: true });
 
+export interface ApartSlider {
+  readonly slider: Locator;
+  /** The open menu. */
+  readonly menu: Rect;
+  /** A point on the track, from 0 at its left end to 1 at its right end. */
+  readonly at: (share: number) => [number, number];
+}
+
+/** Off camera: opens Take apart, and finds one of its sliders there. */
+export async function openApartSlider(
+  s: DocsSession,
+  key:
+    | 'baseplate.stackPrint.separationSlider'
+    | 'binDesigner.preview.feetDetachSlider'
+    | 'binDesigner.preview.lidExplodeSlider'
+): Promise<ApartSlider> {
+  await s.ui.preClick(viewMenuButton(s, 'previewBar.takeApart'));
+  const menu = viewMenu(s, 'previewBar.takeApart');
+  const slider = menu.getByRole('slider', { name: label(key) });
+  const track = await s.box(slider);
+  // Half a pixel in, so a press at either end still lands on the track.
+  const at = (share: number): [number, number] => [
+    track.x + 0.5 + share * (track.width - 1),
+    track.y + track.height / 2,
+  ];
+  return { slider, menu: await s.box(menu), at };
+}
+
 const VIEW_KEYS = { front: '1', side: '2', top: '3', corner: '4' } as const;
 
 /** Off camera: turns a 3D preview with its shortcut, which a focused field would take. */
