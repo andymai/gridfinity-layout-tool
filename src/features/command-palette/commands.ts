@@ -223,6 +223,12 @@ export const COMMAND_DEFINITIONS: CommandDefinition[] = [
     category: 'edit',
     keywords: ['expand', 'fit', 'fill', 'grow', 'stretch', 'gap', 'overhang'],
   },
+  {
+    id: 'extend-edge-bins',
+    labelKey: 'commandPalette.extendEdgeBins',
+    category: 'edit',
+    keywords: ['extend', 'margin', 'padding', 'edge', 'drawer', 'fill', 'overhang'],
+  },
 
   {
     id: 'add-layer',

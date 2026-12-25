@@ -20,6 +20,7 @@ import { BinLabelField } from '../BinLabelField';
 import { CustomPropertiesEditor } from '../CustomPropertiesEditor';
 import { BinItemsEditor } from '../BinItemsEditor';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
+import { ExtendAllEdgeBins } from '../ExtendAllEdgeBins';
 import { ExtendToMarginToggle } from '../ExtendToMarginToggle';
 import { ExpandedFootprint } from '../ExpandedFootprint';
 import { BinSlantSection } from '../BinSlantSection';
@@ -435,8 +436,8 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
           <LinkedDesignSection bin={bin} variant={variant} />
         </Suspense>
 
-        {/* Extend into drawer margin (Labs) — only when the bin abuts a padded edge */}
         <ExtendToMarginToggle bin={bin} layout={layout} variant={variant} />
+        <ExtendAllEdgeBins selected={[bin]} variant={variant} />
 
         {/* Explicit per-placement overhang, when the bin carries one */}
         <ExpandedFootprint bin={bin} layout={layout} />

@@ -83,7 +83,7 @@ const margin = {
   extendToMargin: z
     .boolean()
     .describe(
-      "Extend into drawer margin, as the bin inspector's switch: the bin's walls grow over the baseplate padding on each drawer edge that it touches. Needs a bin that links to a saved bin design, against an edge with padding."
+      "Extend into drawer margin, as the bin inspector's switch: the bin's walls grow over the baseplate padding on each drawer edge that it touches. Needs a bin against an edge with padding. A bin with no design can take it too."
     ),
   marginTaper: z
     .object({

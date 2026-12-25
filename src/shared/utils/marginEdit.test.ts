@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { designId, gridUnits, heightUnits, mm } from '@/core/types';
+import { STAGING_ID } from '@/core/constants';
+import { binId, designId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import type { Bin, StoredBaseplateParams } from '@/core/types';
 import { isErr, isOk } from '@/core/result';
 import { createTestBin } from '@/test/testUtils';
 import type { OverhangLayout } from './drawerMargin';
-import { MAX_FLARE_MM, marginControls, marginPatch } from './marginEdit';
+import { MAX_FLARE_MM, marginControls, marginExtendableBins, marginPatch } from './marginEdit';
 
 const padding = (left: number): StoredBaseplateParams => ({
   magnetHoles: false,
@@ -58,6 +59,58 @@ describe('marginControls', () => {
     expect(controls).toMatchObject({ padded: true, extendable: true, maxBand: 42 });
     expect(controls?.leanLimit).toBeGreaterThan(0);
   });
+
+  it('extends a bin with no design on a padded edge, and offers it nothing on a bare one', () => {
+    const unlinked = edgeBin({ linkedDesignId: undefined });
+    expect(marginControls(unlinked, layout(5), false)).toMatchObject({ extendable: true });
+    expect(marginControls(unlinked, layout(0), false)).toBeNull();
+  });
+});
+
+describe('a taper that outlives its padding', () => {
+  const tapered = edgeBin({
+    linkedDesignId: undefined,
+    extendToMargin: true,
+    marginTaper: { profile: 'chamfer', bandHeight: 6, flare: 4, enabled: true },
+  });
+
+  it('stays in reach on a bin with no design, so it can turn off', () => {
+    expect(marginControls(tapered, layout(0), true)?.padded).toBe(false);
+    expect(patched(tapered, layout(0), { taper: { enabled: false } })).toMatchObject({
+      extendToMargin: false,
+      marginTaper: { enabled: false },
+    });
+    const off = edgeBin({
+      linkedDesignId: undefined,
+      marginTaper: { profile: 'chamfer', bandHeight: 6, flare: 4, enabled: false },
+    });
+    expect(marginControls(off, layout(0), true)).toBeNull();
+  });
+});
+
+describe('marginExtendableBins', () => {
+  const mesh = designId('mesh');
+  const kinds = new Map([[mesh, 'importedMesh' as const]]);
+  const ids = (...bins: Bin[]): string[] =>
+    marginExtendableBins(bins, layout(5), kinds).map((bin) => bin.id);
+
+  it('takes the bins on a padded edge, with a design or without', () => {
+    const linked = edgeBin({ id: binId('linked') });
+    const plain = edgeBin({ id: binId('plain'), linkedDesignId: undefined });
+    const inner = edgeBin({ id: binId('inner'), x: gridUnits(2) });
+    expect(ids(linked, plain, inner)).toEqual(['linked', 'plain']);
+  });
+
+  it('leaves out a bin that prints as stored, in the stash, as a rest or with an expanded footprint', () => {
+    expect(
+      ids(
+        edgeBin({ linkedDesignId: mesh }),
+        edgeBin({ layerId: layerId(STAGING_ID) }),
+        edgeBin({ pairRole: 'rest' }),
+        edgeBin({ overhang: { left: 3, right: 0, front: 0, back: 0 } })
+      )
+    ).toEqual([]);
+  });
 });
 
 describe('marginPatch', () => {
@@ -67,10 +120,12 @@ describe('marginPatch', () => {
     });
   });
 
-  it('refuses a bin with no design, and a design that prints as stored', () => {
-    expect(
-      refusal(edgeBin({ linkedDesignId: undefined }), layout(5), { extendToMargin: true })
-    ).toContain('set.design');
+  it('takes a bin with no design, and refuses a design that prints as stored', () => {
+    const unlinked = edgeBin({ linkedDesignId: undefined });
+    expect(patched(unlinked, layout(5), { extendToMargin: true })).toEqual({
+      extendToMargin: true,
+    });
+    expect(refusal(unlinked, layout(0), { extendToMargin: true })).toContain('no padding');
     expect(refusal(edgeBin(), layout(5), { extendToMargin: true }, false)).toContain(
       'prints as stored'
     );
@@ -138,19 +193,19 @@ describe('marginPatch', () => {
     );
   });
 
-  it('turns off a taper with no design, and refuses its other fields there', () => {
+  it('tapers a bin with no design once it extends', () => {
     const unlinked = edgeBin({ linkedDesignId: undefined });
-    expect(refusal(unlinked, layout(5), { taper: { enabled: false, flare: 12 } })).toContain(
-      'set.design'
+    expect(refusal(unlinked, layout(5), { taper: { enabled: true } })).toContain(
+      'extendToMargin true'
     );
-    expect(patched(unlinked, layout(5), { taper: { enabled: false } })).toMatchObject({
-      marginTaper: { enabled: false },
-    });
+    expect(
+      patched(unlinked, layout(5), { extendToMargin: true, taper: { enabled: true, flare: 4 } })
+    ).toMatchObject({ extendToMargin: true, marginTaper: { enabled: true, flare: 4 } });
   });
 
   it('checks a margin that stays on against the bin after the update', () => {
-    const unlinked = edgeBin({ linkedDesignId: undefined, extendToMargin: true });
-    expect(refusal(unlinked, layout(5), { extendToMargin: true })).toContain('set.design');
+    const inner = edgeBin({ x: gridUnits(2), extendToMargin: true });
+    expect(refusal(inner, layout(5), { extendToMargin: true })).toContain('not against');
   });
 
   it('extends a shaped bin, and refuses it a taper', () => {

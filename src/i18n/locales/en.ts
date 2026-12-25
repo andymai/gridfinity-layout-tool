@@ -753,7 +753,11 @@ const en: Record<string, string> = {
   'inspector.extendToMargin': 'Extend into drawer margin',
   'inspector.extendToMargin.hint':
     "Fills the baseplate's drawer-fit margin on every drawer edge it touches.",
-  'inspector.extendToMargin.needsLink': 'Link a design to extend into the margin.',
+  'inspector.extendToMargin.all': 'Extend all edge bins',
+  'inspector.extendToMargin.someSelected':
+    'Only the selected bins that touch a drawer edge with a margin extend.',
+  'inspector.extendToMargin.expanded':
+    'Reset the expanded footprint below to extend this bin into the margin.',
   'inspector.extendToMargin.fixedShape':
     "Imported bins and Workshop designs keep their saved shape, so they can't extend.",
   'inspector.taper': 'Taper walls',
@@ -2074,6 +2078,7 @@ const en: Record<string, string> = {
   'toast.expandToFitComplete_one': 'Expanded {count} bin to fit',
   'toast.expandToFitComplete_other': 'Expanded {count} bins to fit',
   'toast.expandToFitNoSlack': 'Nothing to fill — the selection already meets its neighbours',
+  'toast.edgeBinsExtended': 'The edge bins extend into the drawer margin.',
   'toast.expandToFitRagged': 'Select bins forming a row, a column, or a full grid on one layer',
   'toast.expandToFitTooMuchSlack':
     'Too much empty space — each bin would need to overhang more than 21mm. Use larger bins, or select more of them.',
@@ -6102,6 +6107,7 @@ const en: Record<string, string> = {
   'commandPalette.rotateAll': 'Rotate all selected',
   'commandPalette.matchHeight': 'Match height to tallest',
   'commandPalette.expandToFit': 'Expand to fit',
+  'commandPalette.extendEdgeBins': 'Extend edge bins into drawer margin',
 
   // Layer commands
   'commandPalette.addLayer': 'Add layer',

@@ -62,7 +62,9 @@ export function marginUpdates(
     ...(width !== undefined || depth !== undefined ? { overhang: undefined } : {}),
   };
   const link = bin.linkedDesignId;
-  const extendable = link !== undefined && designKindExtendsToMargin(linkedDesignFacts(link)?.kind);
+  const extendable = designKindExtendsToMargin(
+    link === undefined ? undefined : linkedDesignFacts(link)?.kind
+  );
   return marginPatch(bin, layout, extendable, edit);
 }
 

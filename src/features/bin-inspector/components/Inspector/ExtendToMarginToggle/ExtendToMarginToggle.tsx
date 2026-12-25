@@ -6,9 +6,9 @@
  * extend its walls into that margin. The per-bin flag is stored on the Bin; the
  * actual overhang is derived live from the current padding at render/export
  * (see `@/shared/utils/drawerMargin`). The control appears only when the bin
- * abuts a padded edge; it requires a linked design (only linked bins generate
- * geometry), so it's disabled with a hint until one is linked, and stays
- * disabled for an imported mesh or an assembly, which print as stored.
+ * abuts a padded edge. A bin with no design extends too, and a design made for
+ * it starts with the overhang. It is disabled for an imported mesh or an
+ * assembly, which print as stored.
  *
  * The taper angles the wall outward from the padding-wide base up to the rim so
  * the bin reaches into a drawer's curved sides; the per-side reach is derived
@@ -24,7 +24,7 @@ import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import type { SegmentedControlOption } from '@/design-system';
 import { useMutations } from '@/shared/contexts/MutationsContext';
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
-import { designKindExtendsToMargin } from '@/shared/utils/drawerMargin';
+import { explicitBinOverhang, designKindExtendsToMargin } from '@/shared/utils/drawerMargin';
 import type { OverhangLayout } from '@/shared/utils/drawerMargin';
 import {
   MAX_FLARE_MM,
@@ -39,7 +39,9 @@ import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { useTranslation } from '@/i18n';
 import { LabelInfo } from '@/shared/components/InfoDot';
 import type { Bin } from '@/core/types';
+import { isErr } from '@/core/result';
 import type { Result, LayoutError } from '@/core/result';
+import { showErrorToast } from '@/shared/hooks/useResultToast';
 
 interface ExtendToMarginToggleProps {
   bin: Bin;
@@ -64,8 +66,9 @@ export function ExtendToMarginToggle({
   );
   if (controls === null) return null;
   const { padded, extendable, maxBand, leanLimit } = controls;
-  const linked = linkedId !== undefined;
-  const showTaper = canTaper(controls, bin.extendToMargin);
+  // The export builds an expanded footprint in place of the margin, so only turning off makes sense.
+  const expanded = explicitBinOverhang(bin) !== null;
+  const showTaper = canTaper(controls, bin.extendToMargin) && (!expanded || taperOn(bin, controls));
   if (!padded && !showTaper) return null;
   const marginTaper = bin.marginTaper;
   const isTaperOn = marginTaper !== undefined && taperOn(bin, controls);
@@ -99,15 +102,18 @@ export function ExtendToMarginToggle({
             variant={variant}
             label={t('inspector.extendToMargin')}
             checked={extendable && bin.extendToMargin === true}
-            disabled={!extendable}
-            onChange={() => updateBin(bin.id, { extendToMargin: bin.extendToMargin !== true })}
+            disabled={!extendable || (expanded && bin.extendToMargin !== true)}
+            onChange={() => {
+              const updated = updateBin(bin.id, { extendToMargin: bin.extendToMargin !== true });
+              if (isErr(updated)) showErrorToast(updated.error);
+            }}
           />
           <p className="mt-1 px-2 text-micro leading-snug text-content-tertiary">
-            {!linked
-              ? t('inspector.extendToMargin.needsLink')
-              : extendable
-                ? t('inspector.extendToMargin.hint')
-                : t('inspector.extendToMargin.fixedShape')}
+            {!extendable
+              ? t('inspector.extendToMargin.fixedShape')
+              : expanded
+                ? t('inspector.extendToMargin.expanded')
+                : t('inspector.extendToMargin.hint')}
           </p>
         </>
       )}

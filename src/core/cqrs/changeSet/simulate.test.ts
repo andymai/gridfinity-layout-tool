@@ -908,13 +908,17 @@ describe('a link from a bin to a design', () => {
       });
     });
 
-    it('refuses a bin with no design, and a design that prints as stored', () => {
+    it('takes a bin with no design, and refuses a design that prints as stored', () => {
       const unlinked: ChangeOp = {
         op: 'updateBin',
         bin: { id: 'b' },
         set: { extendToMargin: true },
       };
-      expect(reasonOf(run(padded(6), [unlinked]))).toContain('set.design');
+      const result = run(padded(6), [unlinked]);
+      if (!isOk(result)) throw new Error('refused the margin');
+      expect(result.value.layout.bins.find((bin) => bin.id === 'b')).toMatchObject({
+        extendToMargin: true,
+      });
       expect(reasonOf(run(padded(6), [link('mesh', { extendToMargin: true })]))).toContain(
         'prints as stored'
       );
