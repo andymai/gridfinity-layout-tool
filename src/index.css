@@ -4,6 +4,13 @@
 /* Exclude .claude/ config directory from Tailwind's class detection */
 @source not "../.claude";
 
+/* A list of sections with the height to keep all their headings on screen. */
+@custom-variant tall-sections {
+  @container sections (min-height: 30rem) {
+    @slot;
+  }
+}
+
 /* Extend Tailwind with CSS variable mappings using semantic naming */
 @theme {
   /* Font families - include fallback fonts with size-adjust for CLS prevention */

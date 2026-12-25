@@ -1,8 +1,8 @@
 /**
  * Parameter panel for the bin designer.
  *
- * A persisted view toggle picks the layout: `BinScrollPanel` (the default) lays
- * the sections out as one top-to-bottom scroll of collapsible groups, while
+ * A persisted view switch picks the layout: `BinScrollPanel` lays the sections
+ * out as one list, with one of them open (the default) or all of them, while
  * `BinPanelShell` puts each group on its own rail page. Both render the same
  * group components and share the community card, variant controls, and dock.
  *
@@ -24,7 +24,7 @@ import {
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { useVariantContext } from '@/features/bin-designer/hooks/useVariantContext';
 import { VariantSection } from '../panel/VariantSection';
-import { VariantLock } from '../panel/VariantSection/VariantLock';
+import { VariantLock, VariantLockNote } from '../panel/VariantSection/VariantLock';
 import { openParentDesign } from '@/features/bin-designer/utils/openParentDesign';
 import type { DesignOverrides } from '@/features/bin-designer/types';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
@@ -61,6 +61,7 @@ import { ToolRackParameterPanel } from '../panel/ToolRackSection/ToolRackParamet
 import { ImportedMeshPanel } from '../panel/ImportedMeshSection/ImportedMeshPanel';
 import { WorkshopPanel } from '../Workshop/WorkshopPanel/WorkshopPanel';
 import { useHelpJumpReady } from '@/shared/help/useHelpJumpReady';
+import { trackPanelView } from '@/shared/analytics/posthog/editorEvents';
 
 export interface ParameterPanelProps {
   readonly frame?: DesignerPanelFrameKind;
@@ -113,10 +114,11 @@ function BinParameterPanel({ frame }: { readonly frame: DesignerPanelFrameKind }
   const addToast = useToastStore((s) => s.addToast);
 
   const [viewMode, setViewMode] = useState<BinPanelViewMode>(loadViewMode);
-  const selectViewMode = useCallback((mode: BinPanelViewMode) => {
+  const selectViewMode = (mode: BinPanelViewMode): void => {
+    trackPanelView(viewMode, mode);
     setViewMode(mode);
     saveViewMode(mode);
-  }, []);
+  };
 
   // Every variant action rewrites the design's params in storage, so the open
   // design is reloaded from there rather than patched in place: the store would
@@ -260,9 +262,14 @@ function BinParameterPanel({ frame }: { readonly frame: DesignerPanelFrameKind }
     </>
   );
 
-  // One view switch, shared by both layouts. It rides inline in the top row next
+  // One view switch, shared by all layouts. It rides inline in the top row next
   // to the search field so no empty band opens up between them.
   const viewModes = [
+    {
+      mode: 'one' as const,
+      paths: ICON_PATHS.oneSection,
+      label: t('binDesigner.panel.viewAsOne'),
+    },
     { mode: 'scroll' as const, paths: ICON_PATHS.menu, label: t('binDesigner.panel.viewAsScroll') },
     {
       mode: 'rail' as const,
@@ -305,16 +312,11 @@ function BinParameterPanel({ frame }: { readonly frame: DesignerPanelFrameKind }
   // is the only version of this guard that cannot be forgotten when a section is
   // added. Also locked WHILE RESOLVING — staying editable until the IndexedDB
   // read returns leaves exactly the window the guard closes.
-  const wrapEditable = (content: React.ReactNode, fill: boolean) => (
-    <VariantLock
-      locked={variant.isVariant || variant.isLoading}
-      parentName={variant.parentName}
-      onOpenParent={variant.parentId ? () => void openParentDesign(variant.parentId) : undefined}
-      fill={fill}
-    >
-      {content}
-    </VariantLock>
-  );
+  const lock = {
+    locked: variant.isVariant || variant.isLoading,
+    parentName: variant.parentName,
+    onOpenParent: variant.parentId ? () => void openParentDesign(variant.parentId) : undefined,
+  };
 
   // Search field and view toggle on one row, sharing a single divider.
   const topBar = (
@@ -324,13 +326,14 @@ function BinParameterPanel({ frame }: { readonly frame: DesignerPanelFrameKind }
     </div>
   );
 
-  if (viewMode === 'scroll') {
+  if (viewMode !== 'rail') {
     return (
       <BinScrollPanel
         frame={frame}
+        oneAtATime={viewMode === 'one'}
         searchBar={topBar}
         header={communityAndVariant}
-        wrapContent={(content) => wrapEditable(content, false)}
+        lockNote={lock.locked && <VariantLockNote {...lock} />}
         footer={<AttributionFooter />}
         dock={<UserDock />}
       />
@@ -360,7 +363,7 @@ function BinParameterPanel({ frame }: { readonly frame: DesignerPanelFrameKind }
         ),
       }}
       pageFooter={<AttributionFooter />}
-      wrapPages={(pages) => wrapEditable(pages, true)}
+      wrapPages={(pages) => <VariantLock {...lock}>{pages}</VariantLock>}
       summaries={{
         shape: shapeSummary,
         top: topSummary,

@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'one-section-open',
+    date: '2026-12-25',
+    kind: 'improved',
+    featured: true,
+    title: { en: 'Bin settings open one section at a time' },
+    body: {
+      en: 'In the bin designer, the settings now open one section at a time. On a computer all six headings stay on screen, so each section is one click away. To have all sections open again, click the second of the three icons next to Search settings. The app remembers your choice.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
     id: 'preview-snow',
     date: '2026-12-25',
     kind: 'new',

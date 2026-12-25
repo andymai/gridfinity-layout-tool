@@ -61,6 +61,11 @@ export function trackSplitView(surface: EditorSurface, from: SplitView, to: Spli
   if (from !== to) trackViewToolUsed(surface, `split_${to}`);
 }
 
+/** A new visitor starts with `one`, so a switch away from it is the answer. */
+export function trackPanelView(from: string, to: string): void {
+  if (from !== to && mayRecord()) trackEvent('designer_panel_view', { from, to });
+}
+
 const SIZE_RUN_IDLE_MS = 5000;
 
 interface SizeRun {
