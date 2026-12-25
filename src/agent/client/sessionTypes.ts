@@ -1,4 +1,5 @@
 import type { AskCommand, FeedbackDetail, OnScreen, PlanView } from '@/agent/contract';
+import type { AskOrigin } from '@/agent/contract/askFacts';
 import type { Conversation, Decided, RenameTally } from './history';
 
 export type StepKind = 'read' | 'search' | 'check' | 'plan' | 'yours' | 'change';
@@ -126,6 +127,8 @@ export interface Exchange {
   readonly photo?: AskPhoto;
   /** The part of the model that it was asked at, in this page only, so Retry is about the same part. */
   askedAt?: AskedPart;
+  /** How it started, in this page only, for its trace. */
+  origin?: AskOrigin;
   /** Its turn had a photo that a reload did not keep, so Retry cannot ask it the same way. */
   readonly photoGone?: true;
   text: string;
@@ -269,7 +272,8 @@ export interface Session {
     page: string,
     command?: AskCommand,
     photo?: AskPhoto,
-    askedAt?: AskedPart
+    askedAt?: AskedPart,
+    origin?: AskOrigin
   ): Promise<boolean>;
   /**
    * Shows a question with an answer that the app gives itself. No request goes out. A card that

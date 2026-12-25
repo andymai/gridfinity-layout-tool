@@ -1,3 +1,4 @@
+import type { AskOrigin } from '@/agent/contract/askFacts';
 import { askCommand } from '@/agent/contract/commands';
 import type { AskCommand } from '@/agent/contract/commands';
 import { feedbackDetail, type FeedbackDetail } from '@/agent/contract/feedback';
@@ -18,6 +19,7 @@ import type {
   BrowserCall,
   CallResult,
   AskPhoto,
+  AskedPart,
   Door,
   Exchange,
   NoticeCode,
@@ -78,6 +80,19 @@ export const STREAM_NOTICES: ReadonlySet<string> = new Set([
   'resting',
   'tooLong',
 ]);
+
+export function noteStart(
+  target: Exchange,
+  askedAt: AskedPart | undefined,
+  origin: AskOrigin | undefined,
+  /** The number of this question today, where the host counts. */
+  count: 'retried' | number | undefined
+): void {
+  if (askedAt) target.askedAt = askedAt;
+  if (origin) target.origin = origin;
+  if (count === 'retried') target.retried = true;
+  else if (count !== undefined) target.askedToday = count;
+}
 
 export function noteRest(state: Pick<SessionState, 'resting' | 'rest'>, body: unknown): void {
   const rest = restOf(body);

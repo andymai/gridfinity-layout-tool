@@ -562,6 +562,17 @@ describe('createSession', () => {
     expect(bodyOf(3).client).toEqual({ load: client.load, shown: 2, stored: 2 });
   });
 
+  it('says how a question started, also when Retry asks it again', async () => {
+    session = start({ settings: () => ({ analytics: true, locale: 'en' }) });
+    const origin = { from: 'suggestion', starter: 'scoop' } as const;
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
+    await session.ask('Add a scoop.', '/', undefined, undefined, undefined, origin);
+    expect(bodyOf(0).client).toMatchObject(origin);
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Again.'));
+    await session.retry('/');
+    expect(bodyOf(1).client).toMatchObject({ ...origin, retry: true });
+  });
+
   it('counts an answer on screen whose turn the panel did not keep', async () => {
     session = start({ settings: () => ({ analytics: true, locale: 'en' }) });
     fetchMock.mockResolvedValueOnce(

@@ -21,6 +21,7 @@ import {
   withoutLastTurn,
   type Conversation,
 } from './history';
+import type { AskOrigin } from '@/agent/contract/askFacts';
 import type { AskCommand } from '@/agent/contract/commands';
 import type { FeedbackDetail } from '@/agent/contract/feedback';
 import {
@@ -35,6 +36,7 @@ import {
   failed,
   feedbackToSend,
   noteRest,
+  noteStart,
   photoField,
   poster,
   isCall,
@@ -324,6 +326,7 @@ export function createSession(host: SessionHost): Session {
     command?: AskCommand,
     photo?: AskPhoto,
     askedAt?: AskedPart,
+    origin?: AskOrigin,
     retried = false
   ): Promise<boolean> {
     const text = question.trim();
@@ -337,9 +340,7 @@ export function createSession(host: SessionHost): Session {
     if (busy() || started !== generation) return false;
     const passed = pass();
     const current = push(text, page, command, photo);
-    if (askedAt) current.askedAt = askedAt;
-    if (retried) current.retried = true;
-    else if (host.countQuestion) current.askedToday = host.countQuestion();
+    noteStart(current, askedAt, origin, retried ? 'retried' : host.countQuestion?.());
     const { analytics, locale } = host.settings();
     const before = chat();
     current.personal = askShares(before, state.exchanges, command, photo);
@@ -512,7 +513,7 @@ export function createSession(host: SessionHost): Session {
     if (command === null || lastSent(state.exchanges) !== last || busy()) return;
     if (last.stored) keep(withoutLastTurn(chat()));
     state.exchanges.splice(state.exchanges.indexOf(last), 1);
-    await ask(last.question, page, command, last.photo, last.askedAt, true);
+    await ask(last.question, page, command, last.photo, last.askedAt, last.origin, true);
   }
 
   function open(next: Conversation): void {

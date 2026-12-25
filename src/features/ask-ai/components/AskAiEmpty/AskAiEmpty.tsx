@@ -1,16 +1,20 @@
-import { Button } from '@/design-system';
+import type { StarterId } from '@/agent/contract/askFacts';
+import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import type { AskAiSituation } from '../../adapter';
+import { trackAskAiDocsOpened } from '@/shared/analytics/posthog/events';
+import type { AskAiAdapter } from '../../adapter';
+import { useStarters } from '../../hooks/useStarters';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import type { AskAiMode } from '../../utils/askAiMode';
+import { DOCS_LINKS } from '../../utils/starters';
 
 export interface AskAiEmptyProps {
   /** The tool on screen, which picks the heading and the starters. */
   readonly mode: AskAiMode;
-  /** How the tool stands, which picks the starters that fit it. */
-  readonly situation?: AskAiSituation;
-  /** Asks a starter: its question in the reader's language, or the command that it runs. */
-  readonly onStart: (question: string) => void;
+  /** Says how the tool stands and what its checks find, which picks the starters that fit it. */
+  readonly adapter?: AskAiAdapter | null;
+  /** Asks a starter: its request in the reader's language, with its command in front if it has one. */
+  readonly onStart: (question: string, starter: StarterId) => void;
   readonly disabled?: boolean;
 }
 
@@ -22,82 +26,55 @@ const STROKE = {
   strokeLinejoin: 'round',
 } as const;
 
-interface Starter {
-  readonly key: string;
-  readonly paths: readonly string[];
-  /** What the starter sends in place of its text: a command, with the text as its words or alone. */
-  readonly send?: (text: string) => string;
-}
-
 const PLUS_BOX = ['M2.5 2.5h11v11h-11z', 'M8 5.5v5M5.5 8h5'];
-const SEARCH = ['M7 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'M10 10l3.5 3.5'];
-const PRINTER = ['M4.5 6V2.5h7V6', 'M2.5 6h11v5h-11z', 'M4.5 9.5h7v4h-7z'];
-const SCOOP = ['M2.5 4.5v6a3 3 0 0 0 3 3h5a3 3 0 0 0 3-3v-6', 'M2.5 4.5h11'];
 const GRID = ['M2.5 2.5h11v11h-11z', 'M8 2.5v11M2.5 8h11'];
-const MAGNET = ['M4 2.5v5.5a4 4 0 0 0 8 0V2.5', 'M4 5h2.5M9.5 5H12'];
-
-const CHECK = ['M3 8.5l3 3 7-7'];
-const RULER = ['M2.5 10.5l8-8 3 3-8 8z', 'M5.5 7.5l1.5 1.5M7.5 5.5l1.5 1.5'];
-const TRAY = ['M2.5 9.5v4h11v-4', 'M8 2.5v7M5.5 7l2.5 2.5L10.5 7'];
-const CAMERA = ['M2.5 5h2.5l1-1.5h4l1 1.5h2.5v7.5h-11z', 'M8 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'];
 const ALERT = ['M8 2.6l5.9 10.3H2.1z', 'M8 6.7v2.8', 'M8 11.4v.1'];
+const SPACING = ['M2.5 3v10M13.5 3v10', 'M6 6h4v4H6z'];
+const WRENCH = [
+  'M10.5 2.8a3 3 0 0 0-3.7 3.9L2.8 10.7l2.5 2.5 4-4a3 3 0 0 0 3.9-3.7l-2 2-1.9-.6-.6-1.9z',
+];
+const BOOK = [
+  'M8 4.2C6.6 3.2 4.7 2.8 2.5 3v9.5c2.2-.2 4.1.2 5.5 1.2 1.4-1 3.3-1.4 5.5-1.2V3c-2.2-.2-4.1.2-5.5 1.2z',
+  'M8 4.2v9.5',
+];
+const OUT = ['M6 3H3v10h10v-3', 'M9 3h4v4M13 3L7.5 8.5'];
 
-const runCheck = (): string => '/check';
-
-const ADD: Starter = { key: 'askAi.starter.add', paths: PLUS_BOX };
-const ROOM: Starter = { key: 'askAi.starter.room', paths: SEARCH };
-const PRINT_BED: Starter = { key: 'askAi.starter.printBed', paths: PRINTER };
-const DRAWER_FIT: Starter = { key: 'askAi.starter.drawerFit', paths: RULER };
-const LAYOUT_CHECK: Starter = { key: 'askAi.starter.check', paths: CHECK, send: runCheck };
-const TALL: Starter = { key: 'askAi.starter.designer.tall', paths: PRINTER };
-const SCOOP_HOW: Starter = { key: 'askAi.starter.designer.scoop', paths: SCOOP };
-const TRACE: Starter = { key: 'askAi.starter.designer.trace', paths: CAMERA };
-const BIN_CHECK: Starter = {
-  key: 'askAi.starter.designer.review',
-  paths: CHECK,
-  send: runCheck,
+const ICONS: Readonly<Record<StarterId, readonly string[]>> = {
+  fix: ALERT,
+  fixBin: ALERT,
+  fixPlate: ALERT,
+  fill: GRID,
+  fillRest: GRID,
+  add: PLUS_BOX,
+  stash: ['M2.5 9.5v4h11v-4', 'M8 2.5v7M5.5 7l2.5 2.5L10.5 7'],
+  plan: GRID,
+  scoop: ['M2.5 4.5v6a3 3 0 0 0 3 3h5a3 3 0 0 0 3-3v-6', 'M2.5 4.5h11'],
+  compartments: ['M2.5 3.5h11v9h-11z', 'M6.2 3.5v9M9.8 3.5v9'],
+  labelTab: ['M2.5 4h7l4 4-4 4h-7z', 'M5.5 8h2'],
+  toolSet: WRENCH,
+  newBin: PLUS_BOX,
+  fingerAccess: ['M4 13.5V7a4 4 0 0 1 8 0v6.5', 'M6.5 7.5a1.5 1.5 0 0 1 3 0'],
+  spacePockets: SPACING,
+  looserFit: SPACING,
+  joinPieces: ['M2.5 3.5h5v9h-5z', 'M7.5 6.5h2a1.5 1.5 0 0 1 0 3h-2', 'M10 3.5h3.5v9H10'],
+  magnets: ['M4 2.5v5.5a4 4 0 0 0 8 0V2.5', 'M4 5h2.5M9.5 5H12'],
+  eco: ['M3 13c0-6 4-9.5 10-10 .3 6-3 9.5-8 9', 'M3 13.5L8.5 7.5'],
 };
-const SPLIT: Starter = { key: 'askAi.starter.baseplate.split', paths: GRID };
-const MAGNETS: Starter = { key: 'askAi.starter.baseplate.magnets', paths: MAGNET };
-const JOIN: Starter = { key: 'askAi.starter.baseplate.join', paths: GRID };
 
-// Each tool's starters for each way that it can stand, with the glyph of what
-// each does. A set holds one starter for when something is wrong. A starter
-// for the tool's own checks runs /check: free text could report a clean
-// result that the checks do not give. So a tool with nothing to check
-// (`other`) gets no such starter. The one for /arrange keeps its text, which
-// tells the command what arrangement to make.
-const STARTERS: Record<
-  AskAiMode,
-  { readonly default: readonly Starter[] } & Partial<Record<AskAiSituation, readonly Starter[]>>
-> = {
-  layout: {
-    default: [ADD, ROOM, LAYOUT_CHECK],
-    other: [ROOM, PRINT_BED, DRAWER_FIT],
-    empty: [{ key: 'askAi.starter.fill', paths: PLUS_BOX }, PRINT_BED, DRAWER_FIT],
-    stash: [{ key: 'askAi.starter.stash', paths: TRAY }, ROOM, LAYOUT_CHECK],
-  },
-  designer: {
-    default: [TALL, SCOOP_HOW, BIN_CHECK],
-    other: [TALL, SCOOP_HOW, TRACE],
-    pockets: [
-      { key: 'askAi.starter.designer.arrange', paths: GRID, send: (text) => `/arrange ${text}` },
-      TRACE,
-      BIN_CHECK,
-    ],
-    failed: [{ key: 'askAi.problem.binBuild', paths: ALERT }, BIN_CHECK, TALL],
-  },
-  baseplate: {
-    default: [
-      SPLIT,
-      MAGNETS,
-      { key: 'askAi.starter.baseplate.fits', paths: CHECK, send: runCheck },
-    ],
-    other: [SPLIT, MAGNETS, JOIN],
-    split: [JOIN, MAGNETS, { key: 'askAi.starter.baseplate.check', paths: CHECK, send: runCheck }],
-    failed: [{ key: 'askAi.problem.plateBuild', paths: ALERT }, SPLIT, MAGNETS],
-  },
-};
+const TILE =
+  'inline-flex h-7 w-7 flex-none items-center justify-center rounded-[7px] bg-surface-elevated text-accent';
+const ROW =
+  'h-auto min-h-12 justify-start gap-3 rounded-[10px] border-stroke-subtle bg-surface/50 px-3 py-2.5 text-left font-medium whitespace-normal text-content';
+
+function Icon({ paths, className }: { paths: readonly string[]; className: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} {...STROKE} aria-hidden="true">
+      {paths.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
 
 const TITLES: Record<AskAiMode, string> = {
   layout: 'askAi.empty.layout.title',
@@ -111,10 +88,10 @@ const BODIES: Record<AskAiMode, string> = {
   baseplate: 'askAi.empty.baseplate.body',
 };
 
-/** A new chat: what Ask AI does here, and three questions to start from. */
-export function AskAiEmpty({ mode, situation = 'default', onStart, disabled }: AskAiEmptyProps) {
+/** A new chat: what Ask AI does here, changes to ask it for, and a page of the docs. */
+export function AskAiEmpty({ mode, adapter = null, onStart, disabled }: AskAiEmptyProps) {
   const t = useTranslation();
-  const starters = STARTERS[mode][situation] ?? STARTERS[mode].default;
+  const { requests, docs } = useStarters(mode, adapter);
   const readsAlways = useAskAiPrefs((s) => s.readsAlways);
   return (
     <div className="flex flex-col pt-6">
@@ -132,24 +109,43 @@ export function AskAiEmpty({ mode, situation = 'default', onStart, disabled }: A
         {t('askAi.try')}
       </p>
       <ul className="mt-2 flex flex-col gap-2">
-        {starters.map(({ key, paths, send }) => (
-          <li key={key}>
-            <Button
-              variant="secondary"
-              fullWidth
-              disabled={disabled}
-              className="h-auto min-h-12 justify-start gap-3 rounded-[10px] border-stroke-subtle bg-surface/50 px-3 py-2.5 text-left font-medium whitespace-normal text-content"
-              onClick={() => onStart(send ? send(t(key)) : t(key))}
+        {requests.map(({ id, key, count, command }) => {
+          const text = t(key, count === undefined ? undefined : { count });
+          return (
+            <li key={id}>
+              <Button
+                variant="secondary"
+                fullWidth
+                disabled={disabled}
+                className={ROW}
+                onClick={() => onStart(command ? `${command} ${text}` : text, id)}
+              >
+                <span className={TILE}>
+                  <Icon paths={ICONS[id]} className="h-3.5 w-3.5" />
+                </span>
+                {text}
+              </Button>
+            </li>
+          );
+        })}
+        {docs.map((id) => (
+          <li key={id}>
+            <a
+              className={cn(
+                ROW,
+                'flex w-full items-center border text-sm transition-colors hover:bg-surface-hover'
+              )}
+              href={DOCS_LINKS[id].href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackAskAiDocsOpened(id, mode)}
             >
-              <span className="inline-flex h-7 w-7 flex-none items-center justify-center rounded-[7px] bg-surface-elevated text-accent">
-                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" {...STROKE} aria-hidden="true">
-                  {paths.map((d) => (
-                    <path key={d} d={d} />
-                  ))}
-                </svg>
+              <span className={TILE}>
+                <Icon paths={BOOK} className="h-3.5 w-3.5" />
               </span>
-              {t(key)}
-            </Button>
+              <span className="min-w-0 flex-1">{t(DOCS_LINKS[id].key)}</span>
+              <Icon paths={OUT} className="h-3.5 w-3.5 flex-none text-content-tertiary" />
+            </a>
           </li>
         ))}
       </ul>

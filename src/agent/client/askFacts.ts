@@ -28,6 +28,7 @@ export function traceFields(
       ...(target.retried ? { retry: true as const } : {}),
       shown: earlier.filter((item) => item.status === 'done').length,
       stored: earlier.filter((item) => item.stored).length,
+      ...target.origin,
     },
   };
 }

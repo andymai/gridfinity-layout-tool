@@ -169,6 +169,8 @@ export function sendAskTrace(trace: AskTrace): void {
           docs_ask_retry: client.retry === true,
           docs_ask_answers_shown: client.shown,
           docs_ask_answers_stored: client.stored,
+          ...(client.from === undefined ? {} : { docs_ask_from: client.from }),
+          ...(client.starter === undefined ? {} : { docs_ask_starter: client.starter }),
         }),
   };
   if (trace.waitsFor !== undefined) {

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { STARTER_IDS } from '@/agent/contract/askFacts';
 import { readCutouts } from '@/agent/reader/cutouts';
+import type { BinParams } from '@/features/bin-designer/types';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { hostBuilds } from '@/features/bin-designer/utils/buildHost';
@@ -311,6 +313,75 @@ describe('the designer check', () => {
     expect(findings?.filter((f) => f.code.startsWith('pocket'))).toEqual([
       { code: 'pocketsTooMany', severity: 'warning' },
     ]);
+  });
+});
+
+describe('the designer starters that fit', () => {
+  it('offers only what the bin lacks and its style can take', () => {
+    const { situation } = designerAdapter;
+    const first = useDesignerStore.getState().params;
+    const plain = DEFAULT_BIN_PARAMS;
+    const offered = (params: BinParams): string[] => {
+      useDesignerStore.setState({ params });
+      return STARTER_IDS.filter((id) => situation?.fits?.(id) !== false);
+    };
+    const own = ['scoop', 'compartments', 'labelTab', 'toolSet'];
+    const ofBin = (params: BinParams): string[] => offered(params).filter((id) => own.includes(id));
+    expect(ofBin(plain)).toEqual(['scoop', 'compartments', 'labelTab']);
+    expect(ofBin({ ...plain, scoop: { ...plain.scoop, enabled: true } })).not.toContain('scoop');
+    expect(ofBin({ ...plain, label: { ...plain.label, enabled: true } })).not.toContain('labelTab');
+    expect(
+      ofBin({ ...plain, compartments: { ...plain.compartments, cols: 2, cells: [0, 1] } })
+    ).not.toContain('compartments');
+    const solid = { ...plain, style: 'solid' as const, base: { ...plain.base, solid: true } };
+    expect(ofBin(solid)).toContain('toolSet');
+    expect(ofBin(solid)).not.toContain('scoop');
+    const pocket = {
+      id: 'a',
+      shape: 'slot' as const,
+      x: 10,
+      y: 10,
+      width: 20,
+      depth: 20,
+      cutDepth: 5,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+    };
+    expect(offered({ ...solid, cutouts: [pocket] })).toContain('fingerAccess');
+    expect(offered({ ...solid, cutouts: [pocket] })).not.toContain('spacePockets');
+    const three = ['a', 'b', 'c'].map((id) => ({ ...pocket, id }));
+    expect(offered({ ...solid, cutouts: three })).toContain('spacePockets');
+    const cut = { ...pocket, id: 'f', finger: { bottom: 'curved' as const } };
+    expect(offered({ ...solid, cutouts: [pocket, cut] })).not.toContain('fingerAccess');
+    useDesignerStore.setState({ params: first });
+  });
+
+  it('offers no change that the panel locks for this bin', () => {
+    const { situation } = designerAdapter;
+    const first = useDesignerStore.getState().params;
+    const offered = (over: Partial<BinParams>): string[] => {
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, ...over } });
+      return (['scoop', 'compartments', 'labelTab'] as const).filter((id) => situation?.fits?.(id));
+    };
+    expect(offered({})).toEqual(['scoop', 'compartments', 'labelTab']);
+    expect(offered({ height: 1 })).not.toContain('labelTab');
+    const cellMask = { cols: 4, rows: 4, cells: [...Array<0 | 1>(15).fill(1), 0 as const] };
+    expect(offered({ width: 2, depth: 2, cellMask })).toEqual([]);
+    useDesignerStore.setState({ params: first });
+  });
+
+  it('gives new work to check after the print bed changes', () => {
+    const { situation } = designerAdapter;
+    const heard = vi.fn();
+    const stop = situation?.subscribe(heard);
+    const before = situation?.subject?.();
+    expect(situation?.subject?.()).toBe(before);
+    useLayoutStore.setState(({ layout }) => ({ layout: { ...layout, printBedSize: mm(120) } }));
+    expect(heard).toHaveBeenCalled();
+    expect(situation?.subject?.()).not.toBe(before);
+    stop?.();
   });
 });
 

@@ -52,7 +52,11 @@ Each of these puts its text in Ask AI's question field, and you send it. A quest
 
 Type your question, then press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line. A question holds up to 1,000 characters.
 
-A new chat shows questions under <Ui k="askAi.try" />. They fit the tool and the state of your work, and one of them is for a problem. Click one to send it.
+A new chat shows suggestions under <Ui k="askAi.try" />. They fit the tool and the state of your work:
+
+- **A change.** Click it to send it, and Ask AI prepares the change for you to review.
+- **A fix.** When the app's own checks find problems in the open layout, bin or baseplate, one suggestion offers to fix them. It says how many there are.
+- **A page of these docs.** It has an arrow at its end. It opens in a new tab and uses none of your questions.
 
 While Ask AI works, it shows each step, such as a search of these docs or a read of your layout. Click <Ui k="askAi.stop" /> to stop an answer.
 
