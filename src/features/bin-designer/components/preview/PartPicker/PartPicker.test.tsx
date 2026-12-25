@@ -597,9 +597,9 @@ describe('a bin in pieces', () => {
     const half = new BoxGeometry(outerW / 2, outerD, totalH).translate(0, 0, totalH / 2);
     const vertices = half.toNonIndexed().getAttribute('position').array as Float32Array;
     const indices = Uint32Array.from({ length: vertices.length / 3 }, (_, i) => i);
-    const splitPieceMeshes = HALVES.map((label, col) => ({
-      ...{ label, col, row: 0, widthUnits: params.width / 2, depthUnits: params.depth },
-      ...{ offsetX: (col * params.width) / 2, offsetY: 0, builtFrom: params },
+    const splitPieceMeshes = HALVES.map((label, i) => ({
+      ...{ label, col: i + 1, row: 1, widthUnits: params.width / 2, depthUnits: params.depth },
+      ...{ offsetX: (i * params.width) / 2, offsetY: 0, builtFrom: params },
       mesh: {
         ...{ vertices, indices, normals: null, edgeVertices: null },
         ...(tag === undefined ? {} : { faceGroups: [{ start: 0, count: indices.length, tag }] }),

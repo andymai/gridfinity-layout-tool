@@ -108,6 +108,7 @@ describe('custom shapes that leave a planned piece empty', () => {
       cellMask: maskWithout(20, 20, (col, row) => col >= 10 && row >= 10),
     };
     const result = getGenerateSplitPreview()(params, [0], [0], DEFAULT_SPLIT_CONNECTOR_CONFIG);
-    expect(result.pieces.map((p) => p.label).sort()).toEqual(['A1', 'A2', 'B1']);
+    const places = result.pieces.map(({ label, col, row }) => `${label} ${col},${row}`);
+    expect(places.sort()).toEqual(['A1 1,1', 'A2 1,2', 'B1 2,1']);
   }, 120_000);
 });
