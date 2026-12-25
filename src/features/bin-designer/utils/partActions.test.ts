@@ -8,6 +8,7 @@ import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { DEFAULT_WALL_LABEL_SLOTS, resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import { resetAllStores } from '@/test/testUtils';
 import {
+  DETACHABLE_FEET_TARGET,
   EXACT_SIZES_TARGET,
   cutoutTarget,
   exactSizeTarget,
@@ -270,6 +271,48 @@ describe('taking a part away', () => {
     ]);
     const below = remove(moved(grid(2, 2, [0, 1, 2, 3]), 0, 2), 'divider:y:1:0');
     expect(below?.compartments.dividerOverrides).toHaveLength(1);
+  });
+});
+
+describe('a part that is printed apart from the bin', () => {
+  const chef = {
+    ...{ bladeLengthMm: 205, heelHeightMm: 47, spineThicknessMm: 2.3 },
+    ...{ handleWidthMm: 23, handleHeightMm: 23, openEnd: 'end' as const },
+  };
+  const knife = drawn('k', { shape: 'knifeSlot', x: 20, y: 16, width: 215, depth: 3.8 });
+  const WITH: Readonly<Record<string, BinParams>> = {
+    lid: { ...D, lid: { ...D.lid, enabled: true } },
+    feet: { ...D, base: { ...D.base, feet: 'detachable', feetPinDiameter: 6 } },
+    tray: { ...D, width: 3, depth: 3, height: 8, slide: { ...D.slide, enabled: true } },
+    rest: {
+      ...board({ ...knife, cutDepth: 51, knife: chef }),
+      ...{ width: 6, depth: 1, height: 8, knifeRest: { enabled: true, gapMm: 12 } },
+    },
+  };
+
+  it.each([
+    ['lid', 'bd-lid', undefined],
+    ['feet', 'bd-base', DETACHABLE_FEET_TARGET],
+    ['tray', 'bd-slide-tray', undefined],
+    ['rest', 'bd-knife-rest', undefined],
+  ])('leads from the %s to its settings, and those light it', (key, controlId, target) => {
+    const part = partOf(WITH[key], key);
+    expect(partControl(part, WITH[key], VIEW)).toEqual({ controlId, target });
+    const path = target ? [target, controlId] : [controlId];
+    const lit = partsOfSettings(path, binParts(WITH[key]), WITH[key]);
+    expect(lit.map((other) => other.key)).toContain(key);
+  });
+
+  it('is turned off, with its own settings kept', () => {
+    expect(remove(WITH.lid, 'lid')?.lid).toEqual(D.lid);
+    expect(remove(WITH.tray, 'tray')?.slide).toEqual(D.slide);
+    expect(remove(WITH.rest, 'rest')?.knifeRest).toEqual({ enabled: false, gapMm: 12 });
+  });
+
+  it('leaves no trace of detachable feet', () => {
+    const { base } = remove(WITH.feet, 'feet') ?? D;
+    expect(base).not.toHaveProperty('feet');
+    expect(base).not.toHaveProperty('feetPinDiameter');
   });
 });
 

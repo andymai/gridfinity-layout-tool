@@ -242,7 +242,41 @@ describe('a cutout that was drawn', () => {
   });
 });
 
+describe('Hide', () => {
+  it('takes a lid out of the view, keeps it in the design and offers it back', async () => {
+    act(() => store().setParam('lid', { ...PARAMS.lid, enabled: true }));
+    show();
+    select('lid');
+    press('Hide');
+    expect(store().ui.hiddenParts).toEqual(['lid']);
+    expect(store().ui.selectedPartKey).toBeNull();
+    expect(store().params.lid.enabled).toBe(true);
+    const [toast] = useToastStore.getState().toasts;
+    expect(toast).toMatchObject({
+      message: 'Hidden from view: Lid',
+      action: { label: 'Show' },
+    });
+    await act(async () => toast.action?.onClick());
+    expect(store().ui.hiddenParts).toEqual([]);
+  });
+
+  it('is not there for a part of the bin itself', () => {
+    show();
+    select('scoop');
+    expect(button('Hide')).toBeNull();
+  });
+});
+
 describe('Remove', () => {
+  it('turns a lid off', () => {
+    act(() => store().setParam('lid', { ...PARAMS.lid, enabled: true }));
+    show();
+    select('lid');
+    press('Remove');
+    expect(store().params.lid.enabled).toBe(false);
+    expect(store().ui.hiddenParts).toEqual([]);
+  });
+
   it('takes the part away, lets go of it and offers a way back', async () => {
     show();
     select('scoop');

@@ -4,7 +4,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { resetAllStores } from '@/test/testUtils';
 import { useHiddenParts } from './useHiddenParts';
 
-const ALL = { lid: true, feet: true, rest: true };
+const ALL = { lid: true, feet: true, tray: true, rest: true };
 const show = (isPreview = false) =>
   renderHook((canHide: typeof ALL) => useHiddenParts({ canHide, barsShown: true, isPreview }), {
     initialProps: ALL,
@@ -25,7 +25,7 @@ it('shows a part again that left the design and came back', () => {
 });
 
 it('leaves the view of the design alone while a proposal is on screen', () => {
-  show(true).rerender({ lid: false, feet: false, rest: false });
+  show(true).rerender({ lid: false, feet: false, tray: false, rest: false });
   expect(useDesignerStore.getState().ui.hiddenParts).toEqual(['lid', 'feet']);
 });
 

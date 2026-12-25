@@ -7,13 +7,15 @@ import { ApartMenu } from './ApartMenu';
 const lid = (unit: string, onChange = vi.fn()): LoosePart => ({
   id: 'lid',
   name: 'Lid',
-  value: 30,
-  max: 90,
-  unit,
-  together: 'Closed',
-  apart: 'Open',
-  action: 'Lift the lid',
-  onChange,
+  slide: {
+    value: 30,
+    max: 90,
+    unit,
+    together: 'Closed',
+    apart: 'Open',
+    action: 'Lift the lid',
+    onChange,
+  },
 });
 
 describe('ApartMenu', () => {
@@ -44,6 +46,15 @@ describe('ApartMenu', () => {
     expect(screen.queryByRole('slider')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Lid: Show' }));
     expect(onHide).toHaveBeenLastCalledWith(false);
+  });
+
+  it('has no slider for a part that moves along with another', () => {
+    const onHide = vi.fn();
+    const tray = { id: 'tray', name: 'Tray', hide: { hidden: false, onChange: onHide } };
+    render(<ApartMenu apart={{ parts: [lid('mm'), tray] }} />);
+    expect(screen.getAllByRole('slider')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Tray: Hide' }));
+    expect(onHide).toHaveBeenCalledWith(true);
   });
 
   it('spreads the pieces of a split model', () => {

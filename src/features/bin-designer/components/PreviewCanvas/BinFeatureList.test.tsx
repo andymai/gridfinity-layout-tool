@@ -126,3 +126,14 @@ it('leaves nothing lit behind', () => {
   unmount();
   expect(store().ui.hoveredPartKey).toBeNull();
 });
+
+it('brings a hidden part back into view once it is chosen', () => {
+  act(() => {
+    store().updateLid({ enabled: true });
+    store().setHiddenParts(['lid', 'feet']);
+  });
+  show();
+  fireEvent.click(row('Lid'));
+  expect(selected()).toBe('lid');
+  expect(store().ui.hiddenParts).toEqual(['feet']);
+});

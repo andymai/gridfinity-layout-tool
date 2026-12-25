@@ -28,6 +28,7 @@ import { resetAllStores } from '@/test/testUtils';
 import { DEFAULT_WALL_LABEL_SLOTS } from '@/shared/utils/wallLabelSlotPlan';
 import type { LabelPlateMeshData } from '@/shared/types/generation';
 import { BIN_BODY, binPiece } from '../BinMesh/binBody';
+import { loosePart } from '../loosePart';
 import { seatedPose } from '../LabelPlateMeshes/platePoses';
 import { seatedPlate } from '../LabelPlateMeshes/seatedPlate';
 import { PartPicker } from './PartPicker';
@@ -539,6 +540,35 @@ it('keeps the parts of the design that the mesh on screen was built from', () =>
   expect(result.current).toBe(before);
   act(() => build(useDesignerStore.getState().params));
   expect(result.current).not.toBe(before);
+});
+
+describe('a part that is printed apart', () => {
+  const D = DEFAULT_BIN_PARAMS;
+  const WITH_LID: BinParams = { ...D, lid: { ...D.lid, enabled: true } };
+  /** In front of the bin, so that it is what the pointer meets. */
+  function addLid(): void {
+    const lid = new Mesh(new BoxGeometry(60, 4, 30).translate(0, -60, 12));
+    model.add(Object.assign(lid, { userData: loosePart('lid') }));
+    lid.updateMatrixWorld();
+  }
+
+  it('is the one that its mesh was marked with', () => {
+    build(WITH_LID);
+    addLid();
+    show();
+    pointer('pointermove', MIDDLE);
+    expect(ui().hoveredPartKey).toBe('lid');
+    click(MIDDLE);
+    expect(ui().selectedPartKey).toBe('lid');
+  });
+
+  it('has nothing once the design no longer has it', () => {
+    build();
+    addLid();
+    show();
+    pointer('pointermove', MIDDLE);
+    expect(ui().hoveredPartKey).toBeNull();
+  });
 });
 
 describe('a bin in pieces', () => {

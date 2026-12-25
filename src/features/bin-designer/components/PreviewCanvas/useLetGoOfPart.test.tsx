@@ -11,12 +11,19 @@ beforeEach(() => {
   act(() => useDesignerStore.getState().setSelectedPartKey('lip'));
 });
 const LIP: Parts = [{ key: 'lip' }];
-const show = (picking: boolean, isPreview = false) =>
-  renderHook(
-    ({ on, parts }: { readonly on: boolean; readonly parts: Parts }) =>
-      useLetGoOfPart({ pickingParts: on, isPreview, parts }),
-    { initialProps: { on: picking, parts: LIP } }
+interface Shown {
+  readonly on: boolean;
+  readonly parts: Parts;
+  readonly hiddenParts?: readonly string[];
+}
+const show = (picking: boolean, isPreview = false) => {
+  const initialProps: Shown = { on: picking, parts: LIP };
+  return renderHook(
+    ({ on, parts, hiddenParts = [] }: Shown) =>
+      useLetGoOfPart({ pickingParts: on, isPreview, parts, hiddenParts }),
+    { initialProps }
   );
+};
 
 it('lets go of the part when a tool takes the clicks', () => {
   const { rerender } = show(true);
@@ -39,6 +46,14 @@ it('lets go of a part that the design no longer has', () => {
   expect(selected()).toBeNull();
   // The model on screen can still show what was just taken away.
   act(() => useDesignerStore.getState().setSelectedPartKey('lip'));
+  expect(selected()).toBeNull();
+});
+
+it('lets go of a part that is taken out of the view', () => {
+  const { rerender } = show(true);
+  rerender({ on: true, parts: LIP, hiddenParts: ['feet'] });
+  expect(selected()).toBe('lip');
+  rerender({ on: true, parts: LIP, hiddenParts: ['lip'] });
   expect(selected()).toBeNull();
 });
 

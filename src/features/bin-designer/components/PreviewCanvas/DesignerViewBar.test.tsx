@@ -41,6 +41,7 @@ const show = (over: Partial<Props> = {}) =>
       hingeStopDeg={null}
       hasLooseFeet={false}
       hasLooseRest={false}
+      hasTray={false}
       isSplit={false}
       offersSizes
       {...over}
@@ -85,9 +86,19 @@ describe('DesignerViewBar', () => {
     expect(useDesignerStore.getState().ui.hiddenParts).toEqual(['feet']);
   });
 
+  it('hides a tray, which moves along with the lid', () => {
+    show({ hasLid: true, hasTray: true });
+    const menu = open('Take apart');
+    expect(menu.getAllByRole('slider')).toHaveLength(1);
+    fireEvent.click(menu.getByRole('button', { name: 'Sliding tray: Hide' }));
+    expect(useDesignerStore.getState().ui.hiddenParts).toEqual(['tray']);
+  });
+
   it('hides nothing in a proposed design', () => {
-    show({ hasLid: true, isPreview: true });
-    expect(open('Take apart').queryByRole('button', { name: 'Lid: Hide' })).toBeNull();
+    show({ hasLid: true, hasTray: true, isPreview: true });
+    const menu = open('Take apart');
+    expect(menu.queryByRole('button', { name: 'Lid: Hide' })).toBeNull();
+    expect(menu.queryByText('Sliding tray')).toBeNull();
   });
 
   it('opens a hinged lid by its angle, up to its stop', () => {
