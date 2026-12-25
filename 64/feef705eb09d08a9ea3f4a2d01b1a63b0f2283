@@ -1,0 +1,29 @@
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.test.tsx
+  s_5dc26f4f007d08::t_ff76bb8534481c 10,1256-1269
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_5dc26f4f007d08::t_56d3610ffe5b23 540-541,689-696
+src/shared/components/preview/Snow/Snow.test.tsx
+  s_5dc26f4f007d08::t_4559ab86129de9 124-137
+src/shared/components/preview/Snow/Snow.tsx
+  s_5dc26f4f007d08::t_5fba490d7d7512 132-134
+src/shared/components/preview/Snow/snowSetting.test.tsx
+  s_5dc26f4f007d08::t_57b0f6d9783b0d 45-58
+src/shared/components/preview/Snow/snowSetting.ts
+  s_5dc26f4f007d08::t_fd63eb0d422d5a 12-13,33,42,55,57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "64feef705eb09d08a9ea3f4a2d01b1a63b0f2283",
+  "prompts": {},
+  "sessions": {
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
