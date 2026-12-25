@@ -114,15 +114,34 @@ The preview has [keyboard shortcuts](../reference/shortcuts#bin-designer) for th
 Point at the model to see the name of the part under the pointer, for example <Ui k="binDesigner.part.wall.front" /> or <Ui k="binDesigner.part.divider" />. Click to select the part:
 
 - The settings panel goes to the settings of the part.
-- A small toolbar opens beside the part. <Ui k="binDesigner.part.edit" /> goes to the settings again. <Ui k="askAi.title" /> opens Ask AI with the name of the part in your question. <Ui k="binDesigner.part.remove" /> takes the part off the model, and you can undo that.
+- A small toolbar opens beside the part.
 
-<Ui k="binDesigner.part.remove" /> shows only for a part that the model can do without. To let go of a part, click it again or press <kbd>Escape</kbd>.
+| Button                             | What it does                                                                                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <Ui k="binDesigner.part.edit" />   | Goes to the settings of the part again.                                                                                                                                   |
+| <Ui k="previewBar.hide" />         | Takes a loose part, such as a lid or detachable feet, out of the view. Your print files keep it. To see it again, open <Ui k="previewBar.takeApart" />.                   |
+| <Ui k="askAi.title" />             | Opens a field for a question or a change. Press <kbd>Enter</kbd> to send it. The answer opens in [Ask AI](../getting-started/ask-ai), which knows the part that you mean. |
+| <Ui k="binDesigner.part.remove" /> | Takes the part off the model. You can undo that. The button shows only for a part that the model can do without.                                                          |
+
+To let go of a part, click it again or press <kbd>Escape</kbd>.
 
 <Screenshot id="concepts-preview-select" alt="The pointer rests on the front wall of a bin, which lights up in blue with its name. A click selects it: a toolbar with Edit opens beside it, and the settings panel shows the wall settings." spec="Clip. Bin designer, desktop, bin 2 × 2 × 3 with two compartments. Point at the front wall, then click it. Show the settings panel and the preview." />
 
 It works the other way too: rest the mouse on a setting, and its part lights up on the model.
 
-You can't select the parts of a slanted bin, or of a bin that prints in pieces. A lid, detachable feet and a sliding tray can't be selected either. You find their settings in <Ui k="binDesigner.cutoutEditor.binFeatures" />.
+In a bin that prints in pieces, a part lights up on every piece that has some of it.
+
+You can't select the parts of a slanted bin, or of plates in a stack. A click on one shows a message with a button for the list of features, where you find the settings.
+
+### Change a size on the model
+
+The toolbar of some parts has a field for the main size. Type a size, or click − or +:
+
+| Part                       | Size in the toolbar                                                                                                                |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| A wall of a hollow bin     | <Ui k="binDesigner.part.allWalls" />. All walls of the bin have the same thickness, so they change together.                       |
+| A compartment              | Its inside width and depth. The compartment next to it takes the rest. A lock marks a size that can't change. Click it to see why. |
+| The padding of a baseplate | The <Ui k="baseplate.padding" /> on that side.                                                                                     |
 
 ### Change the background
 
