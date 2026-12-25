@@ -810,9 +810,9 @@ describe('evaluateStackPrint', () => {
     expect(evaluateStackPrint([g('plate', 1)], 48, 5, 250)).toEqual({ kind: 'singlePlate' });
   });
 
-  it('flags an all-unique split (no repeated plate) as nothing to stack', () => {
+  it('tells a split with no two plates alike from a single plate', () => {
     expect(evaluateStackPrint([g('A', 1), g('B', 1)], 48, 5, 250)).toEqual({
-      kind: 'singlePlate',
+      kind: 'noMatchingPlates',
     });
   });
 

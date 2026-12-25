@@ -103,6 +103,7 @@ describe('the wording of the baseplate panel warnings', () => {
         ...(mm === undefined ? {} : { mm }),
       });
     expect(stack('singlePlate')).toContain('there is nothing to stack');
+    expect(stack('noMatchingPlates')).toContain('stackPrint.mixedSizes');
     expect(stack('incompatibleFootprints')).toContain('each plate prints as its own file');
     expect(stack('buildHeightCapped', 250)).toContain('the 250 mm build height');
     expect(stack('plateTooTall', 120)).toContain('taller than the 120 mm build height');

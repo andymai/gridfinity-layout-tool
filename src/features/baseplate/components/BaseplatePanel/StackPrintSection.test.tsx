@@ -113,6 +113,21 @@ describe('StackPrintSection', () => {
     expect(screen.getByText(/nothing to stack/i)).toBeInTheDocument();
   });
 
+  it('names the setting that stacks a split whose plates all differ', () => {
+    splitStackedPlate({});
+    const { unmount } = render(<StackPrintSection stackPrint={enabled} onChange={vi.fn()} />);
+    expect(screen.getByText(/Turn on Stack plates of different sizes/)).toBeInTheDocument();
+    expect(screen.queryByText(/is one plate/)).not.toBeInTheDocument();
+    unmount();
+
+    const mixed = { ...enabled, mixedSizes: true };
+    useLayoutStore
+      .getState()
+      .setBaseplateParams({ ...DEFAULT_BASEPLATE_PARAMS, stackPrint: mixed });
+    render(<StackPrintSection stackPrint={mixed} onChange={vi.fn()} />);
+    expect(screen.getByText('2 plates stacked into 1 print file.')).toBeInTheDocument();
+  });
+
   it('shows no warning when stacking is disabled', () => {
     render(<StackPrintSection stackPrint={undefined} onChange={vi.fn()} />);
     expect(screen.queryByText(/nothing to stack/i)).not.toBeInTheDocument();
