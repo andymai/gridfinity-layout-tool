@@ -129,58 +129,6 @@ vi.mock('three', async (importOriginal) => {
     return { array };
   }
 
-  function Vector3(x = 0, y = 0, z = 0) {
-    return {
-      x,
-      y,
-      z,
-      normalize: function () {
-        return this;
-      },
-      multiplyScalar: function () {
-        return this;
-      },
-      add: function () {
-        return this;
-      },
-      clone: function () {
-        return {
-          x,
-          y,
-          z,
-          sub: () => ({ x: 0, y: 0, z: 0 }),
-          normalize: () => ({ x: 0, y: 0, z: 1 }),
-        };
-      },
-      copy: function () {
-        return this;
-      },
-      sub: function () {
-        return this;
-      },
-      set: function () {
-        return this;
-      },
-      setFromSpherical: function () {
-        return this;
-      },
-      lerpVectors: function () {
-        return this;
-      },
-    };
-  }
-
-  function Spherical(_r = 0, _phi = 0, _theta = 0) {
-    return {
-      radius: _r,
-      phi: _phi,
-      theta: _theta,
-      setFromVector3: function () {
-        return this;
-      },
-    };
-  }
-
   function Color(hex?: string) {
     return {
       r: 0.8,
@@ -236,8 +184,6 @@ vi.mock('three', async (importOriginal) => {
   return {
     ...actual,
     Vector2,
-    Vector3,
-    Spherical,
     BufferGeometry,
     BufferAttribute,
     Float32BufferAttribute,

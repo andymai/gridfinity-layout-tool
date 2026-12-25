@@ -61,6 +61,36 @@ describe('CameraController', () => {
     expect(orbit.target.toArray()).toEqual([0, 0, 10.5]);
   });
 
+  it.each([
+    ['front', [0, -1]],
+    ['top', [0, 0]],
+    [
+      [-1, 0, 0],
+      [-1, 0],
+    ],
+  ] as const)('opens on %s when that was picked before there was a camera', (early, [x, y]) => {
+    const orbit = controls();
+    render(
+      <CameraController
+        controlsRef={{ current: orbit }}
+        invalidateRef={{ current: null }}
+        earlyViewRef={{ current: early }}
+        projection="perspective"
+        width={2}
+        depth={2}
+        height={3}
+        gridUnitMm={42}
+        heightUnitMm={7}
+      />
+    );
+    const eye = camera.position.clone().sub(orbit.target);
+    expect(eye.length()).toBeCloseTo(framed);
+    const level = Math.hypot(eye.x, eye.y);
+    expect(eye.x).toBeCloseTo(x * level);
+    if (early === 'top') expect(level).toBeLessThan(framed / 5);
+    else expect(eye.y).toBeCloseTo(y * level);
+  });
+
   it('keeps an inherited off-centre target, and recentres once the bin moves', () => {
     const orbit = controls();
     const view = {

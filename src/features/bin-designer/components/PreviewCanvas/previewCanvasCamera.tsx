@@ -18,12 +18,7 @@ import {
   orthoZoomToDistance,
   viewDistance,
 } from '@/shared/utils/cameraProjection';
-import {
-  CAMERA_PRESETS,
-  ORBIT_LIMITS,
-  sphereFramingDistance,
-  viewDirection,
-} from '@/shared/utils/cameraPresets';
+import { ORBIT_LIMITS, sphereFramingDistance, viewDirection } from '@/shared/utils/cameraPresets';
 import type { CameraDirection, CameraView } from '@/shared/utils/cameraPresets';
 import { easeOutCubic } from '@/shared/utils/easing';
 import { shortWay, turntableAngles, turntableOffset } from '@/shared/utils/turntable';
@@ -148,6 +143,7 @@ export function CameraController({
   heightUnitMm,
   initialView,
   stopFramingRef,
+  earlyViewRef,
   framingBox,
 }: {
   controlsRef: React.RefObject<OrbitControlsType | null>;
@@ -171,6 +167,8 @@ export function CameraController({
    * on toward a framing computed before it.
    */
   stopFramingRef?: React.RefObject<(() => void) | null>;
+  /** Picked while there was no camera to move. It wins over `initialView`. */
+  earlyViewRef?: React.RefObject<CameraView | null>;
   framingBox?: FramingBox;
 }) {
   const { camera, invalidate, size } = useThree();
@@ -241,7 +239,8 @@ export function CameraController({
       return;
     }
 
-    if (cameraChanged && initialView) {
+    const earlyView = earlyViewRef?.current;
+    if (cameraChanged && initialView && !earlyView) {
       posAnimRef.current = null;
       zoomAnimRef.current = null;
       applyCameraPose(camera, controlsRef.current, initialView.pose, size.height);
@@ -251,11 +250,12 @@ export function CameraController({
     } else if (cameraChanged) {
       // First framing of this camera (initial mount, or R3F replacing its
       // transient default with the real makeDefault camera). Frame to the
-      // ideal isometric distance so the bin fits the viewport at any size.
+      // ideal distance so the bin fits the viewport at any size.
       posAnimRef.current = null;
       zoomAnimRef.current = null;
-      const direction = new Vector3(...CAMERA_PRESETS.isometric).normalize();
-      camera.position.copy(direction.multiplyScalar(idealDistance).add(binCenter));
+      camera.position.copy(
+        eyeOf(earlyView ?? 'isometric', { center: binCenter, distance: idealDistance })
+      );
       camera.up.set(0, 0, 1);
       camera.lookAt(binCenter);
       if (camera instanceof OrthographicCamera && size.height > 0) {
@@ -308,6 +308,7 @@ export function CameraController({
     projection,
     invalidate,
     initialView,
+    earlyViewRef,
   ]);
 
   // Update target when bin center changes. An inherited view keeps its own
@@ -380,6 +381,14 @@ interface Frame {
   readonly distance: number;
 }
 
+/** Where the camera stands. The controls hold a top view back from straight down. */
+function eyeOf(view: CameraView, { center, distance }: Frame): Vector3 {
+  const eye = turntableAngles(...viewDirection(view));
+  eye.radius = distance;
+  eye.phi = MathUtils.clamp(eye.phi, ORBIT_LIMITS.minPolarAngle, ORBIT_LIMITS.maxPolarAngle);
+  return turntableOffset(eye).add(center);
+}
+
 export interface CanvasMoves {
   /** Turns to a view of the whole bin, or of all that is in `shown`. */
   readonly moveToView: (view: CameraView, shown?: Box3) => void;
@@ -425,13 +434,7 @@ export function usePresetTransition(
 
   const landing = useCallback(() => {
     const end = destination();
-    if (!end) return null;
-    const { center, distance } = end.frame;
-    const eye = turntableAngles(...viewDirection(end.view));
-    eye.radius = distance;
-    // The controls hold a top view back from straight down.
-    eye.phi = MathUtils.clamp(eye.phi, ORBIT_LIMITS.minPolarAngle, ORBIT_LIMITS.maxPolarAngle);
-    return turntableOffset(eye).add(center);
+    return end && eyeOf(end.view, end.frame);
   }, [destination]);
 
   const move = useCallback(
