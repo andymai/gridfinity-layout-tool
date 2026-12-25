@@ -101,6 +101,15 @@ describe('LidAdvancedFields', () => {
       });
     });
 
+    it('shows the width between the ribs that the base sets for every magnet hole', () => {
+      seed({ attachment: 'magnetic' });
+      const { params, updateBase } = useDesignerStore.getState();
+      expect(params.base.magnetCrushRibs).not.toBe(true);
+      updateBase({ magnetCrushRibs: true });
+      openMagnetFields();
+      expect(screen.getByText('Hole: 6.5mm, 5.9mm between the ribs')).toBeInTheDocument();
+    });
+
     it('stores a clearance of 0, which a reload must not widen again', () => {
       seed({ attachment: 'magnetic' });
       openMagnetFields();

@@ -742,6 +742,8 @@ export function useLidSection() {
       // Dedicated retention-magnet dims + bounds (magnetic mode).
       retentionMagnetDiameter: lid.retentionMagnet.diameter,
       retentionMagnetClearance: lid.retentionMagnet.clearance,
+      // The base's setting ribs every magnet hole of the design.
+      retentionMagnetCrushRibs: base.magnetCrushRibs === true,
       retentionMagnetDepth: lid.retentionMagnet.depth,
       retentionMagnetDepthMin: LID_MAGNET_DEPTH_MIN_MM,
       retentionMagnetDepthMax: LID_MAGNET_DEPTH_MAX_MM,

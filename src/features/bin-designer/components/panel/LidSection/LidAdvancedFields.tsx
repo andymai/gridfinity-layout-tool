@@ -186,7 +186,7 @@ export function LidAdvancedFields({
               hole={state.retentionMagnetDiameter}
               clearance={state.retentionMagnetClearance}
               limits={LID_MAGNET_HOLE_LIMITS}
-              crushRibs={false}
+              crushRibs={state.retentionMagnetCrushRibs}
               onChange={handlers.setRetentionMagnetHole}
             />
             <StepperField
