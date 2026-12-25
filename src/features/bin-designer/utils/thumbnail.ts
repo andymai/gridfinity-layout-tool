@@ -34,6 +34,7 @@ import type { CameraDirection } from './cameraFraming';
 import { bytesToBase64 } from '@/shared/generation/meshAsset';
 import {
   isInPictures,
+  pictureEdgeColor,
   traverseModel,
   withPicturePlaces,
   withWholeModel,
@@ -225,9 +226,6 @@ function isInstancedGeometry(geo: BufferGeometry): boolean {
   return 'isInstancedBufferGeometry' in geo && geo.isInstancedBufferGeometry === true;
 }
 
-/** Black edge lines, matching BinMesh's `EDGE_COLOR` in the 2D preview. */
-const EXPORT_EDGE_COLOR = 0x000000;
-
 /**
  * `BufferGeometry.getAttribute` is typed non-null upstream but returns
  * `undefined` when the attribute is absent. Re-widen so the runtime guard the
@@ -241,7 +239,7 @@ function positionVertexCount(geo: BufferGeometry): number {
 }
 
 /**
- * Toggle the preview's black edge overlay, for marketing captures only.
+ * Toggle the preview's edge overlay, for marketing captures only.
  *
  * The outline pass is what makes the preview read as a CAD viewport, which is
  * right in the designer and wrong in a search-result thumbnail. Returns the
@@ -382,7 +380,7 @@ export async function exportPreviewGlb(): Promise<ArrayBuffer | null> {
   if (!scene) return null;
 
   const geometries: BufferGeometry[] = [];
-  const edgeGeometries: BufferGeometry[] = [];
+  const edgesByColor = new Map<string, BufferGeometry[]>();
   const bake = (obj: Object3D): void => {
     if (!obj.visible && !isInPictures(obj)) return;
     // Selection chrome (rotation ring, resize handles) marks itself with
@@ -390,13 +388,15 @@ export async function exportPreviewGlb(): Promise<ArrayBuffer | null> {
     if (obj.renderOrder >= 2) return;
 
     // Precomputed BREP edge lines — baked so the live 3D preview shows the same
-    // black outlines as the 2D thumbnail. Position only; black material below.
+    // outlines as the 2D thumbnail. Lines without a color only annotate the view.
     if (isLineSegments(obj)) {
+      const color = pictureEdgeColor(obj);
+      if (!color) return;
       const edge = obj.geometry.clone();
       edge.applyMatrix4(obj.matrixWorld);
       const stripped = new BufferGeometry();
       stripped.setAttribute('position', edge.getAttribute('position'));
-      edgeGeometries.push(stripped);
+      edgesByColor.set(color, [...(edgesByColor.get(color) ?? []), stripped]);
       return;
     }
 
@@ -454,14 +454,9 @@ export async function exportPreviewGlb(): Promise<ArrayBuffer | null> {
     )
   );
 
-  const edges =
-    edgeGeometries.length === 0
-      ? null
-      : edgeGeometries.length === 1
-        ? edgeGeometries[0]
-        : merge(edgeGeometries);
-  if (edges) {
-    group.add(new LineSegments(edges, new LineBasicMaterial({ color: EXPORT_EDGE_COLOR })));
+  for (const [color, parts] of edgesByColor) {
+    const edges = parts.length === 1 ? parts[0] : merge(parts);
+    if (edges) group.add(new LineSegments(edges, new LineBasicMaterial({ color })));
   }
 
   const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');

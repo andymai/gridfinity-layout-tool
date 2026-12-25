@@ -13,12 +13,14 @@
  * the bin, which is only obvious when you can see it sitting there.
  */
 
-import { IN_PICTURES, inPicturesAt } from '@/shared/components/preview/cutView/viewAids';
+import { inPicturesAt } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
+import { liftOf } from '@/shared/components/preview/modelLook';
+import { useModelEdges } from '@/shared/components/preview/useModelEdges';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { baseFloorZ } from '@/shared/utils/binDimensions';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
@@ -69,9 +71,11 @@ export function SlideTrayMesh({
     edgeVertices: slideTrayMesh?.edgeVertices ?? null,
   });
 
+  const edges = useModelEdges(color, xray);
   const matProps = useMemo(
     () => ({
       color,
+      emissive: liftOf(color),
       roughness: 0.45,
       metalness: 0,
       wireframe,
@@ -104,11 +108,11 @@ export function SlideTrayMesh({
       {edgesGeometry && (
         <lineSegments
           visible={!wireframe}
-          userData={IN_PICTURES}
+          userData={edges.userData}
           geometry={edgesGeometry}
           renderOrder={1}
         >
-          <lineBasicMaterial color="#000000" depthTest={true} transparent opacity={0.5} />
+          <lineBasicMaterial color={edges.color} depthTest={true} transparent opacity={0.5} />
         </lineSegments>
       )}
     </group>

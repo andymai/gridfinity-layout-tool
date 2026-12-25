@@ -14,6 +14,8 @@ vi.mock('three', () => ({
   DoubleSide: 2,
 }));
 
+vi.mock('./PlateEdges', () => ({ PlateEdges: () => null }));
+
 // Mock react-three/fiber
 vi.mock('@react-three/fiber', () => ({
   useThree: () => ({ invalidate: vi.fn() }),
@@ -66,8 +68,6 @@ describe('SplitBaseplateMeshes', () => {
     const materialProps = await import('./materialProps');
     expect(materialProps.MESH_MATERIAL_PROPS).toBeDefined();
     expect(materialProps.MESH_MATERIAL_PROPS.roughness).toBe(0.45);
-    expect(materialProps.EDGE_MATERIAL_PROPS).toBeDefined();
-    expect(materialProps.EDGE_MATERIAL_PROPS.color).toBe('#000000');
   });
 
   it('reads filament color from settings store instead of hardcoded constant', async () => {

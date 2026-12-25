@@ -4,13 +4,15 @@
  */
 
 import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
+import { glowOf } from '@/shared/components/preview/modelLook';
 import { useEffect, useMemo } from 'react';
 import { Text } from '@react-three/drei';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
 import { useSettingsStore } from '@/core/store/settings';
 import type { StackPrintParams } from '@/core/types';
 import { STACK_PRINT_DEFAULT_COPIES } from '@/core/types';
-import { MESH_MATERIAL_PROPS, EDGE_MATERIAL_PROPS } from './materialProps';
+import { MESH_MATERIAL_PROPS } from './materialProps';
+import { PlateEdges } from './PlateEdges';
 import { useMeshGeometry } from './useMeshGeometry';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { useShownPlateParams } from '../../hooks/useShownPlateParams';
@@ -210,7 +212,7 @@ export function StackedBaseplateMeshes({
         <meshStandardMaterial
           {...MESH_MATERIAL_PROPS}
           color={color}
-          emissive={color}
+          emissive={glowOf(color, MESH_MATERIAL_PROPS.emissiveIntensity)}
           flatShading={!plateGeo.hasPrecomputedNormals}
           wireframe={wireframe}
           transparent={xray}
@@ -219,14 +221,13 @@ export function StackedBaseplateMeshes({
         />
       </mesh>
       {plateGeo.edgesGeometry && (
-        <lineSegments
+        <PlateEdges
           visible={!wireframe}
           userData={IN_PICTURES}
           geometry={plateGeo.edgesGeometry}
-          renderOrder={1}
-        >
-          <lineBasicMaterial {...EDGE_MATERIAL_PROPS} />
-        </lineSegments>
+          modelColor={color}
+          xray={xray}
+        />
       )}
       {meshResult.towerLayouts.map((layout, idx) => {
         const entry = plan.at(idx);
