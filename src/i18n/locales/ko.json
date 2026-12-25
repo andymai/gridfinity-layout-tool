@@ -6510,6 +6510,7 @@
   "askAi.plan.opened": "계획 “{name}” 보는 중",
   "askAi.plan.failed": "이 계획을 열 수 없습니다.",
   "askAi.update.needed": "이 작업에는 더 새로운 버전의 앱이 필요합니다. 새로고침하여 업데이트하세요.",
+  "askAi.update.unsaved": "이 레이아웃에는 저장되지 않은 변경 사항이 있으며, 새로고침하면 사라집니다. 먼저 저장하거나 그대로 새로고침하세요.",
   "askAi.plan.replace.title": "편집한 계획을 바꿀까요?",
   "askAi.plan.replace.message": "열린 계획에 저장되지 않은 변경 사항이 있습니다. 새 계획이 이를 대체하며, 변경 사항은 사라집니다.",
   "askAi.plan.replace.confirm": "바꾸기",

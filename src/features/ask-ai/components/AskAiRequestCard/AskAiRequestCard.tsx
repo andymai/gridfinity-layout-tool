@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { isDecided } from '@/agent/client/exchange';
 import type { PreparedCall, ReaderRequest, RequestAnswer } from '@/agent/client/session';
 import { useLayoutStore } from '@/core/store';
 import { Button, cn } from '@/design-system';
@@ -84,13 +85,9 @@ export function AskAiRequestCard({
   const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
   const record = useAskAiDecisions((s) => s.record);
   // A read that the app answered at once, such as the trace of a sent photo, is not the reader's to allow.
-  const reads = request.calls.filter(
-    (call) => call.kind !== 'change' && call.settled === undefined
-  );
+  const reads = request.calls.filter((call) => call.kind !== 'change' && !isDecided(call));
   // A change that the app answered at once goes back with the reads; the reader decides nothing.
-  const changes = request.calls.filter(
-    (call) => call.kind === 'change' && call.settled === undefined
-  );
+  const changes = request.calls.filter((call) => call.kind === 'change' && !isDecided(call));
   const readable = reads.some((call) => !call.unavailable);
   const change = changeState(changes);
   const changeTool = changes[0] ? toolOf(changes[0]) : null;
@@ -148,7 +145,7 @@ export function AskAiRequestCard({
   useEffect(() => {
     if (silent || !asking) return;
     for (const call of request.calls) {
-      if (call.kind === 'change' && call.settled === undefined) changeShown(call.id);
+      if (call.kind === 'change' && !isDecided(call)) changeShown(call.id);
     }
   }, [silent, asking, request.calls]);
 

@@ -33,7 +33,10 @@ export type Door = 'docs' | 'app';
 /** What the browser sends back for one call. */
 export type CallResult =
   | { readonly callId: string; readonly status: 'shared'; readonly data: unknown }
-  | { readonly callId: string; readonly status: 'declined' | 'unavailable' | 'outdated' | 'failed' };
+  | {
+      readonly callId: string;
+      readonly status: 'declined' | 'unavailable' | 'outdated' | 'failed';
+    };
 
 /** A browser call as the server asked for it. */
 export interface BrowserCall {

@@ -6724,6 +6724,7 @@
   "askAi.plan.opened": "Visualizando o plano “{name}”",
   "askAi.plan.failed": "Não foi possível abrir este plano.",
   "askAi.update.needed": "O Ask AI precisa de uma versão mais nova do app para isso. Recarregue para atualizar.",
+  "askAi.update.unsaved": "Este layout tem alterações não salvas, que se perdem ao recarregar. Salve primeiro ou recarregue mesmo assim.",
   "askAi.plan.replace.title": "Substituir o plano editado?",
   "askAi.plan.replace.message": "O plano aberto tem alterações não salvas. O novo plano o substitui, e essas alterações serão perdidas.",
   "askAi.plan.replace.confirm": "Substituir",

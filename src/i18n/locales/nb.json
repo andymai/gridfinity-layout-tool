@@ -6724,6 +6724,7 @@
   "askAi.plan.opened": "Viser planen «{name}»",
   "askAi.plan.failed": "Denne planen kunne ikke åpnes.",
   "askAi.update.needed": "Ask AI trenger en nyere versjon av appen til dette. Last inn på nytt for å oppdatere.",
+  "askAi.update.unsaved": "Dette oppsettet har endringer som ikke er lagret, og de går tapt ved ny innlasting. Lagre det først, eller last inn likevel.",
   "askAi.plan.replace.title": "Erstatte den endrede planen?",
   "askAi.plan.replace.message": "Den åpne planen har endringer som ikke er lagret. Den nye planen erstatter den, og endringene går tapt.",
   "askAi.plan.replace.confirm": "Erstatt",

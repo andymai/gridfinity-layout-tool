@@ -6724,6 +6724,7 @@
   "askAi.plan.opened": "Visualizzazione del piano «{name}»",
   "askAi.plan.failed": "Non è stato possibile aprire questo piano.",
   "askAi.update.needed": "Per questo Ask AI ha bisogno di una versione più recente dell'app. Ricarica per aggiornarla.",
+  "askAi.update.unsaved": "Questo layout ha modifiche non salvate, che si perdono ricaricando. Salvalo prima o ricarica comunque.",
   "askAi.plan.replace.title": "Sostituire il piano modificato?",
   "askAi.plan.replace.message": "Il piano aperto ha modifiche non salvate. Il nuovo piano lo sostituisce e quelle modifiche vanno perse.",
   "askAi.plan.replace.confirm": "Sostituisci",

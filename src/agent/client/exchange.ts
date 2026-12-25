@@ -358,6 +358,13 @@ export function markAnswered(
   if (changes.some((data) => wroteChange(data))) target.appliedHere = true;
 }
 
+export const resultsOf = (
+  calls: readonly PreparedCall[],
+  answer: RequestAnswer,
+  host: Pick<SessionHost, 'apply' | 'applyFailed'>,
+  signal: AbortSignal
+): Promise<CallResult[]> => Promise.all(calls.map((call) => resultOf(call, answer, host, signal)));
+
 /** The steps of a request once the browser answered it: each call done, a declined one with the host's label. */
 export function answeredSteps(
   steps: readonly Step[],

@@ -2,7 +2,6 @@ import { createElement, useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { PlanView } from '@/agent/contract';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
-import { layoutRevision } from '@/core/cqrs';
 import { isErr } from '@/core/result';
 import { leaveOpenLayout, useLayoutStore } from '@/core/store';
 import { PLAN_LINK_NEEDS_UPDATE, clearCloudShareFromURL } from '@/core/storage';
@@ -13,6 +12,7 @@ import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { useTranslation } from '@/i18n';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { offerUpdate } from '../utils/offerUpdate';
+import { previewEdited } from '../utils/previewEdits';
 
 const PLAN_HASH = '#plan=';
 
@@ -21,15 +21,8 @@ export interface OpenPlan {
   readonly replaceDialog: ReactNode;
 }
 
-function openPlanEdited(): boolean {
-  const { activeLayoutId, layout } = useLayoutStore.getState();
-  if (!isPlanPreview(activeLayoutId)) return false;
-  const opened = useSharedPreviewStore.getState().sharedPreview?.layout;
-  return (
-    opened !== undefined &&
-    (layout.name !== opened.name || layoutRevision(layout) !== layoutRevision(opened))
-  );
-}
+const openPlanEdited = (): boolean =>
+  isPlanPreview(useLayoutStore.getState().activeLayoutId) && previewEdited();
 
 /**
  * Opens a plan in the editor as a shared preview, as its `#plan=` link does

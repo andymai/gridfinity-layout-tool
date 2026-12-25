@@ -44,7 +44,7 @@ import {
   keptTurn,
   passRequests,
   restoredExchanges,
-  resultOf,
+  resultsOf,
   sendable,
   settleSteps,
   statusOf,
@@ -416,9 +416,7 @@ export function createSession(host: SessionHost): Session {
       pictures,
       target.id,
       request.calls,
-      await Promise.all(
-        request.calls.map((call) => resultOf(call, answer, host, abort.signal))
-      )
+      await resultsOf(request.calls, answer, host, abort.signal)
     );
     markAnswered(target, request.calls, results, host.declinedLabel);
     host.answered?.(request.calls, results);
