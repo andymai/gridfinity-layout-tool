@@ -303,6 +303,10 @@ describe('StickyGroupHeader', () => {
     height = 61;
     resize();
     expect(root?.style.getPropertyValue('--stuck-heading')).toBe('61px');
+    // Behind the rail of a collapsed panel. A jump that opens it scrolls before the next measure.
+    height = 0;
+    resize();
+    expect(root?.style.getPropertyValue('--stuck-heading')).toBe('61px');
     rect.mockRestore();
     vi.unstubAllGlobals();
   });
