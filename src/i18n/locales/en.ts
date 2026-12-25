@@ -5816,6 +5816,8 @@ const en: Record<string, string> = {
     "Snap clips can't be vertically stacked, so these plates print with no connectors. Turn off Vertical stack to get the clips back, or pick another connector.",
   'baseplate.stackPrint.warning.singlePlate':
     'This baseplate is one plate, so there is nothing to stack. Raise Complete sets to stack copies of it.',
+  'baseplate.stackPrint.warning.noMatchingPlates':
+    'No two of these plates have the same shape, so none of them stack. Turn on Stack plates of different sizes, or raise Complete sets to stack copies.',
   'baseplate.stackPrint.warning.incompatibleFootprints':
     'None of these plates can rest safely on another with the current margins and outlines, so each one prints as its own file. Different margins or a larger print bed can help.',
   'baseplate.stackPrint.warning.buildHeightCapped':

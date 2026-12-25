@@ -86,6 +86,8 @@ function stackWarning(
       return null;
     case 'singlePlate':
       return t('baseplate.stackPrint.warning.singlePlate');
+    case 'noMatchingPlates':
+      return t('baseplate.stackPrint.warning.noMatchingPlates');
     case 'incompatibleFootprints':
       return t('baseplate.stackPrint.warning.incompatibleFootprints');
     case 'buildHeightCapped':

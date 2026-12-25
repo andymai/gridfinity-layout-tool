@@ -380,6 +380,7 @@
   "baseplate.stackPrint.warning.plateTooTall": "En enskild platta är högre än din bygghöjd på {maxHeight}mm och kan därför inte skrivas ut. Höj bygghöjdsgränsen i utskriftsinställningarna.",
   "baseplate.stackPrint.warning.snapClipStripped": "Snap clips kan inte staplas vertikalt, så de här plattorna skrivs ut utan kopplingar. Stäng av Vertikal stapel för att få tillbaka clipsen, eller välj en annan koppling.",
   "baseplate.stackPrint.warning.singlePlate": "Den här bottenplattan är en enda platta, så det finns inget att stapla. Öka Kompletta set för att stapla kopior av den.",
+  "baseplate.stackPrint.warning.noMatchingPlates": "Inga två av de här plattorna har samma form, så ingen av dem staplas. Slå på Stapla plattor i olika storlekar, eller öka Kompletta set för att stapla kopior.",
   "baseplate.syncWithLayout": "Synka med layout",
   "baseplate.editShapeNeedsSync": "Slå på Synka med layout för att redigera formen.",
   "baseplate.title": "Bottenplatta",

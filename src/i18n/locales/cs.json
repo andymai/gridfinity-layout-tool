@@ -387,6 +387,7 @@
   "baseplate.stackPrint.warning.plateTooTall": "Jedna deska je vyšší než tvá výška tisku {maxHeight} mm, takže se nevytiskne. Zvyš limit výšky tisku v nastavení tisku.",
   "baseplate.stackPrint.warning.snapClipStripped": "Zaklapávací klipy nelze svisle stohovat, takže se tyto desky tisknou bez spojek. Vypněte Svislý stoh, aby se klipy vrátily, nebo zvolte jiný spojovací prvek.",
   "baseplate.stackPrint.warning.singlePlate": "Tato základní deska je jen jedna deska, takže není co stohovat. Zvyš Úplné sady a stohuj její kopie.",
+  "baseplate.stackPrint.warning.noMatchingPlates": "Žádné dvě z těchto desek nemají stejný tvar, takže se žádná nestohuje. Zapni Stohovat desky různých velikostí, nebo zvyš Úplné sady a stohuj kopie.",
   "baseplate.syncWithLayout": "Synchronizovat s rozvržením",
   "baseplate.editShapeNeedsSync": "Pro úpravu tvaru zapněte Synchronizovat s rozvržením.",
   "baseplate.title": "Základní deska",

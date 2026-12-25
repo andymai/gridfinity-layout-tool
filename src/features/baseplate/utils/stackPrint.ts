@@ -59,8 +59,10 @@ export type StackPrintStatus =
   | { readonly kind: 'ok' }
   /** A single plate is taller than the printer's build height — unprintable. */
   | { readonly kind: 'plateTooTall' }
-  /** No repeated plate to stack (single unsplit plate, or an all-unique split). */
+  /** One unsplit plate, once. */
   | { readonly kind: 'singlePlate' }
+  /** A split whose plates all differ, such as four that each round another corner. */
+  | { readonly kind: 'noMatchingPlates' }
   /** Mixed tiles have no supported pair with the current shapes and margins. */
   | { readonly kind: 'incompatibleFootprints' }
   /** Build height (at this gap) fits only one plate per tower. */
@@ -68,8 +70,8 @@ export type StackPrintStatus =
 
 /**
  * Classify a stack-print job. `plateTooTall` wins first (a plate that overflows
- * the build height can't print at all); then `singlePlate` when no group holds
- * two identical plates to combine; then `buildHeightCapped` when the height only
+ * the build height can't print at all); then `singlePlate` or `noMatchingPlates`
+ * when no group holds two identical plates to combine; then `buildHeightCapped` when the height only
  * fits one plate per tower. Otherwise stacking produces a real tower.
  */
 export function evaluateStackPrint(
@@ -86,7 +88,7 @@ export function evaluateStackPrint(
     return { kind: 'plateTooTall' };
   }
   const maxQuantity = groups.reduce((m, g) => Math.max(m, Math.floor(g.quantity)), 0);
-  if (maxQuantity <= 1) return { kind: 'singlePlate' };
+  if (maxQuantity <= 1) return { kind: groups.length > 1 ? 'noMatchingPlates' : 'singlePlate' };
   const effectiveCap = Number.isFinite(cap) ? Math.max(1, Math.floor(cap)) : 1;
   if (effectiveCap <= 1) return { kind: 'buildHeightCapped' };
   return { kind: 'ok' };

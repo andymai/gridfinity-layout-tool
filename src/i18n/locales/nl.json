@@ -380,6 +380,7 @@
   "baseplate.stackPrint.warning.plateTooTall": "Eén plaat is hoger dan je bouwhoogte van {maxHeight}mm en kan dus niet worden geprint. Verhoog de bouwhoogtelimiet in de printinstellingen.",
   "baseplate.stackPrint.warning.snapClipStripped": "Snap clips kunnen niet verticaal worden gestapeld, dus deze platen worden zonder connectors geprint. Zet Verticale stapel uit om de clips terug te krijgen, of kies een andere connector.",
   "baseplate.stackPrint.warning.singlePlate": "Deze basisplaat bestaat uit één plaat, dus er valt niets te stapelen. Verhoog Volledige sets om kopieën te stapelen.",
+  "baseplate.stackPrint.warning.noMatchingPlates": "Geen twee van deze platen hebben dezelfde vorm, dus er wordt niets gestapeld. Zet Platen van verschillende formaten stapelen aan of verhoog Volledige sets om kopieën te stapelen.",
   "baseplate.syncWithLayout": "Synchroniseer met lay-out",
   "baseplate.editShapeNeedsSync": "Zet Synchroniseer met lay-out aan om de vorm te bewerken.",
   "baseplate.title": "Basisplaat",

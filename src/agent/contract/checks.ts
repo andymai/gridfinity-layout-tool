@@ -143,7 +143,9 @@ function formatStackPrintBlocked(finding: CheckFinding): string {
     finding.mm === undefined ? 'the build height' : `the ${finding.mm} mm build height`;
   switch (finding.key) {
     case 'singlePlate':
-      return 'Vertical stack (stackPrint) is on, but no two plates of the baseplate are the same, so there is nothing to stack. More complete sets (stackPrint.copies) stack copies of them.';
+      return 'Vertical stack (stackPrint) is on, but the baseplate is one plate, so there is nothing to stack. More complete sets (stackPrint.copies) stack copies of it.';
+    case 'noMatchingPlates':
+      return 'Vertical stack (stackPrint) is on, but no two plates of the baseplate have the same shape, so none of them stack. Stack plates of different sizes (stackPrint.mixedSizes) can stack plates that differ, and more complete sets (stackPrint.copies) stack copies of each.';
     case 'incompatibleFootprints':
       return 'Vertical stack (stackPrint) is on, but no plate can rest safely on another with the current margins and outlines, so each plate prints as its own file.';
     case 'buildHeightCapped':

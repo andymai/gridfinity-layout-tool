@@ -72,13 +72,13 @@ describe('useStackPrintStatus', () => {
     expect(result.current.status).toEqual({ kind: 'ok' });
   });
 
-  it('reports singlePlate when a split has only unique pieces', () => {
+  it('reports noMatchingPlates when a split has only unique pieces', () => {
     // Different depths → different fingerprints → each quantity 1, nothing to stack.
     useBaseplatePageStore
       .getState()
       .setTiling(tiling([piece('A1', { depthUnits: 2 }), piece('B1', { depthUnits: 3 })]));
     const { result } = renderHook(() => useStackPrintStatus(0.2));
-    expect(result.current.status).toEqual({ kind: 'singlePlate' });
+    expect(result.current.status).toEqual({ kind: 'noMatchingPlates' });
   });
 
   it('counts detached margin rails so the file readout includes them (#2641)', () => {
@@ -144,7 +144,7 @@ describe('useStackPrintStatus', () => {
         ])
       );
     const { result } = renderHook(() => useStackPrintStatus(0.2));
-    expect(result.current.status).toEqual({ kind: 'singlePlate' });
+    expect(result.current.status).toEqual({ kind: 'noMatchingPlates' });
   });
 
   it('clears singlePlate and reports the plan when copies ≥ 2 on an unsplit drawer', () => {
