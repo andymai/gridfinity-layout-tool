@@ -386,6 +386,20 @@ function itemNames({ name, more }: Record<string, unknown>): unknown {
     .join(', ');
 }
 
+/** What a message says before its first call, when it proposes a change. */
+export function changeLead(content: unknown): string {
+  const blocks = contentBlocks(content);
+  const call = blocks.findIndex((block) => block.type === 'tool_use');
+  if (!blocks.some((block) => block.type === 'tool_use' && CHANGE_TOOLS.has(block.name))) return '';
+  return blocks
+    .slice(0, call)
+    .flatMap((block) =>
+      block.type === 'text' && typeof block.text === 'string' ? [block.text] : []
+    )
+    .join('')
+    .trim();
+}
+
 /** The change sets that a stored turn proposed, so a reload can show what became of each. */
 export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): StoredChange[] {
   const results = (turn.results ?? []).filter(isRecord);

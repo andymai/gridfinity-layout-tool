@@ -150,6 +150,11 @@ export function trackAskAiHistoryDropped(dropped: number): void {
   trackEvent('ask_ai_history_dropped', { dropped });
 }
 
+/** A /check that found nothing, which the app answered with no model call. */
+export function trackAskAiCheckClean(tool: 'layout' | 'designer' | 'baseplate'): void {
+  trackEvent('ask_ai_check_clean', { tool });
+}
+
 export type AskAiChangeReason = 'mixed' | 'several' | 'app_error' | 'rejected' | 'stale';
 
 /**

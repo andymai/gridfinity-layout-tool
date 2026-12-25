@@ -2,13 +2,14 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Conversation } from '@/agent/client/history';
 import type { ShowMe } from '@/agent/client/render';
 import type { AskCommand } from '@/agent/contract';
-import { isWorking } from '@/agent/client/session';
+import { isWorking, lastSent } from '@/agent/client/session';
 import type { PlanView } from '@/agent/contract';
 import { useInteractionStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { useSettingsStore } from '@/core/store/settings';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { trackAskAiCheckClean } from '@/shared/analytics/posthog/events';
 import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/askAiEntry';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
@@ -25,7 +26,7 @@ import { useAskAiPhoto } from '../../store/askAiPhoto';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { useAskAiStore } from '../../store/askAiStore';
 import { chatSession, liveExchange, rateExchange } from '../../utils/askAiChat';
-import { checkErrorKey, freshCheck } from '../../utils/askCheck';
+import { checkErrorKey, cleanAnswerKey, freshCheck } from '../../utils/askCheck';
 import { modeOf, pageFor } from '../../utils/askAiMode';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiAnswer } from '../AskAiAnswer';
@@ -105,6 +106,7 @@ export function AskAiPanel({
   // Stop also ends a compaction, which holds the chat until it ends.
   const working = chat.exchanges.some(isWorking) || chat.compacting;
   const last = chat.exchanges.at(-1);
+  const answered = lastSent(chat.exchanges);
   const started = chat.exchanges.length > 0 || chat.earlier.length > 0;
   const [showEarlier, setShowEarlier] = useState(false);
   const earlierId = useId();
@@ -235,6 +237,20 @@ export function AskAiPanel({
       });
   }
 
+  /** Answers a check that found nothing in the app. False: Ask AI must answer it. */
+  function answerClean(question: string, command: AskCommand): boolean {
+    const key = cleanAnswerKey(command, adapter);
+    const { photo, preparing } = useAskAiPhoto.getState();
+    if (key === null || photo !== null || preparing) return false;
+    if (!chatSession().answerHere(question, placeNow(), t(key))) {
+      setDraft(question);
+      return true;
+    }
+    setHelpOpen(false);
+    trackAskAiCheckClean(mode);
+    return true;
+  }
+
   async function condense(focus?: string, typed?: string): Promise<void> {
     setCommandError(null);
     const cleared = useAskAiStore.getState().draftWrites;
@@ -297,7 +313,10 @@ export function AskAiPanel({
         setDraft('');
         const token = ++checkToken.current;
         void freshCheck(adapter, mode, () => token === checkToken.current).then((checked) => {
-          if (checked.ok) return ask(typed, checked.value);
+          if (checked.ok) {
+            if (!answerClean(typed, checked.value)) ask(typed, checked.value);
+            return;
+          }
           if (checked.error === 'passed') return;
           // A failed check asks nothing: no findings would read as a clean result.
           setDraft(typed);
@@ -309,13 +328,13 @@ export function AskAiPanel({
   }
 
   // A check asked again runs again: the tool can change after its first answer.
-  function retry(): void {
+  function retry(question: string): void {
     setCommandError(null);
     const token = ++checkToken.current;
     const refresh = async (command: AskCommand): Promise<AskCommand | null> => {
       if (command.name !== 'check') return command;
       const checked = await freshCheck(adapter, mode, () => token === checkToken.current);
-      if (checked.ok) return checked.value;
+      if (checked.ok) return answerClean(question, checked.value) ? null : checked.value;
       if (checked.error !== 'passed') setCommandError(t(checkErrorKey(checked.error)));
       return null;
     };
@@ -463,13 +482,13 @@ export function AskAiPanel({
               {t('askAi.condensing')}
             </p>
           )}
-          {chat.exchanges.map((exchange, i) => (
+          {chat.exchanges.map((exchange) => (
             <AskAiAnswer
               key={exchange.id}
               exchange={exchange}
               showMode={mixedModes}
               toolMode={mode}
-              last={i === chat.exchanges.length - 1}
+              last={exchange === answered}
               touch={variant === 'sheet'}
               onReply={composerFree && !resting ? reply : undefined}
               replyDisabled={working}
@@ -480,7 +499,7 @@ export function AskAiPanel({
                 const live = liveExchange(exchange.id);
                 if (live) void chatSession().answerRequest(live, answer);
               }}
-              onRetry={resting ? undefined : retry}
+              onRetry={resting ? undefined : () => retry(exchange.question)}
               canRate={canRate}
               onFeedback={(value, detail) => rateExchange(exchange.id, value, detail)}
               onOpenPlan={(plan) => void open(plan)}

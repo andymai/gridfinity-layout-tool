@@ -129,6 +129,8 @@ export interface Exchange {
   /** Its turn had a photo that a reload did not keep, so Retry cannot ask it the same way. */
   readonly photoGone?: true;
   text: string;
+  /** What a /check found, as the model says it with the fix that it offers. */
+  lead?: string;
   thinking: string;
   steps: Step[];
   /** The plans that the answer draws, by handle. */
@@ -145,6 +147,8 @@ export interface Exchange {
   appliedHere?: true;
   /** Retry sent it again, which its trace records. */
   retried?: true;
+  /** The app gave the answer itself, so the server has no turn of it and a reload drops it. */
+  readonly local?: true;
   /** The questions of this UTC day on this device, this one included, when the host counts them. */
   askedToday?: number;
   traceId: string | null;
@@ -267,6 +271,11 @@ export interface Session {
     photo?: AskPhoto,
     askedAt?: AskedPart
   ): Promise<boolean>;
+  /**
+   * Shows a question with an answer that the app gives itself. No request goes out. A card that
+   * waits for the reader stays open. False while an answer runs.
+   */
+  answerHere(question: string, page: string, text: string): boolean;
   answerRequest(target: Exchange, answer: RequestAnswer): Promise<void>;
   stop(): void;
   /**
