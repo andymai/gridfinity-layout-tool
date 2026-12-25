@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { ExportDialog } from '@/features/bin-designer/components/ExportDialog';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
@@ -12,6 +12,7 @@ import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
 import { makeUniformLipCells } from '@/features/bin-designer/types/featureColors';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '@/features/bin-designer/utils/fileNaming';
 import { ok } from '@/core/result';
+import { onShakeSnow } from '@/shared/components/preview/Snow/shakeSnow';
 import type * as ToastStore from '@/core/store/toast';
 import type * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import type * as SharedExportDialog from '@/shared/components/ExportDialog';
@@ -157,6 +158,52 @@ describe('ExportDialog', () => {
     mockPlates = [];
     mockFindCause = null;
     setupStore();
+  });
+
+  describe('the snow in the preview', () => {
+    const shaken = vi.fn();
+    let stop = (): void => undefined;
+    beforeEach(() => {
+      mockShouldPromptSupport = false;
+      mockDownloadBin.mockResolvedValue(true);
+      mockLoadDesign.mockResolvedValue(ok({ publishedId: 'Pub123456789' }));
+      stop = onShakeSnow(shaken);
+    });
+    afterEach(() => stop());
+    const download = (): void => {
+      fireEvent.click(screen.getByRole('button', { name: /download stl/i }));
+    };
+
+    it('is shaken once the dialog no longer covers it', async () => {
+      mockShouldPromptSupport = true;
+      render(<ExportDialog />);
+      await act(async () => download());
+      expect(shaken).not.toHaveBeenCalled();
+      act(() => useDesignerStore.getState().setExportDialogOpen(false));
+      expect(shaken).toHaveBeenCalledOnce();
+      act(() => useDesignerStore.getState().setExportDialogOpen(true));
+      act(() => useDesignerStore.getState().setExportDialogOpen(false));
+      expect(shaken).toHaveBeenCalledOnce();
+    });
+
+    it('is shaken by an export that ends after the dialog closed', async () => {
+      let settle = (_ok: boolean): void => undefined;
+      mockDownloadBin.mockReturnValueOnce(new Promise<boolean>((resolve) => (settle = resolve)));
+      render(<ExportDialog />);
+      download();
+      act(() => useDesignerStore.getState().setExportDialogOpen(false));
+      expect(shaken).not.toHaveBeenCalled();
+      await act(async () => settle(true));
+      expect(shaken).toHaveBeenCalledOnce();
+    });
+
+    it('stays as it is after an export that failed', async () => {
+      mockDownloadBin.mockResolvedValue(false);
+      render(<ExportDialog />);
+      await act(async () => download());
+      act(() => useDesignerStore.getState().setExportDialogOpen(false));
+      expect(shaken).not.toHaveBeenCalled();
+    });
   });
 
   it.each([

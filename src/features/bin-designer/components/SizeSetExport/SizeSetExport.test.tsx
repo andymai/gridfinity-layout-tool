@@ -22,6 +22,7 @@ function show(
 ) {
   const run = vi.fn(async (_request: BatchRequest) => result);
   const onClose = vi.fn();
+  const onExported = vi.fn();
   const view = (choice: SizeChoice, onChoiceChange: (next: SizeChoice) => void) => (
     <Dialog.Root open onClose={vi.fn()}>
       <SizeSetExport
@@ -32,6 +33,7 @@ function show(
         run={{ progress: null, start: run, cancel: vi.fn() }}
         previewActive={previewActive}
         onChoiceChange={onChoiceChange}
+        onExported={onExported}
         onClose={onClose}
       />
     </Dialog.Root>
@@ -43,7 +45,7 @@ function show(
       rerender(view(choice, change));
     })
   );
-  return { start: run, onClose };
+  return { start: run, onClose, onExported };
 }
 
 const download = async (): Promise<void> => {
@@ -65,7 +67,7 @@ describe('SizeSetExport', () => {
   });
 
   it('exports every size that is on, each with its size in the name', async () => {
-    const { start, onClose } = show();
+    const { start, onClose, onExported } = show();
     fireEvent.click(screen.getByRole('button', { name: '3 × 1' }));
     expect(screen.getByText('7 bins')).toBeInTheDocument();
     await download();
@@ -73,15 +75,17 @@ describe('SizeSetExport', () => {
     expect(request.jobs.map(({ fileStem }) => fileStem)).toContain('Spice rack_3x1x3');
     expect(request.jobs).toHaveLength(7);
     expect(request.baseName).toMatch(/^Spice rack-sizes-\d{4}-\d{2}-\d{2}$/);
+    expect(onExported).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledOnce();
     expect(useToastStore.getState().toasts.at(-1)?.message).toBe('Exported 7 bins');
   });
 
   it('names the sizes that failed and stays open', async () => {
     const failed = [{ id: '1×1×3u', name: '1×1×3u', error: new Error('kernel') }];
-    const { onClose } = show(DEFAULT_BIN_PARAMS, { ...done, failed });
+    const { onClose, onExported } = show(DEFAULT_BIN_PARAMS, { ...done, failed });
     await download();
     expect(screen.getByText('1 size could not be built: 1×1×3u')).toBeInTheDocument();
+    expect(onExported).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
 

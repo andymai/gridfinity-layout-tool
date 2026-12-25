@@ -8,6 +8,7 @@ import { shownModel } from '../cutView/shownModel';
 import { isPartOfViewAid, isFadingOut } from '../cutView/viewAids';
 import { usePreviewColors } from '../usePreviewColors';
 import { settleSnow } from './settleSnow';
+import { onShakeSnow } from './shakeSnow';
 import { SnowCover } from './snowCover';
 import { SnowCoverContext, useSnowCover } from './snowCoverContext';
 import { SnowScene } from './snowScene';
@@ -93,6 +94,7 @@ export function Snow({ modelRef, isMobile, settles }: SnowProps) {
     sign: '',
     changedAt: 0,
     waits: false,
+    shakeAsked: false,
     stop: (): void => undefined,
   });
 
@@ -119,6 +121,15 @@ export function Snow({ modelRef, isMobile, settles }: SnowProps) {
       scene.dispose();
     };
   }, [scene, invalidate]);
+
+  useEffect(
+    () =>
+      onShakeSnow(() => {
+        run.current.shakeAsked = true;
+        invalidate();
+      }),
+    [invalidate]
+  );
 
   useFrame((_, delta) => {
     const state = run.current;
@@ -151,7 +162,10 @@ export function Snow({ modelRef, isMobile, settles }: SnowProps) {
         invalidate();
       });
     }
-    if (isShaken(delta)) scene.shake();
+    // A device that cannot keep up only gets the shakes that its user makes.
+    const asked = state.shakeAsked && now >= state.restsUntil;
+    state.shakeAsked = false;
+    if (isShaken(delta) || asked) scene.shake();
     scene.setPixels(gl.domElement.height);
     const falls = now >= state.restsUntil && now - state.lastInput < IDLE_MS;
     const goesOn = scene.advance(Math.min(delta, LONGEST_STEP_S), falls);
