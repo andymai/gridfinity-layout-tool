@@ -133,12 +133,13 @@ describe('editorEvents', () => {
   });
 
   it('sends nothing that was done while analytics was off', async () => {
-    const { trackSizeEdit, trackViewToolUsed } = await load();
+    const { trackPanelView, trackSizeEdit, trackViewToolUsed } = await load();
     const setAnalytics = await analyticsSwitch();
     trackSizeEdit('designer', 'width', 'in_field');
     setAnalytics(false);
     trackSizeEdit('designer', 'depth', 'in_field');
     trackViewToolUsed('designer', 'xray');
+    trackPanelView('one', 'scroll');
     setAnalytics(true);
     vi.advanceTimersByTime(5000);
     expect(sent).not.toHaveBeenCalled();
@@ -153,12 +154,5 @@ describe('editorEvents', () => {
     expect(sent).not.toHaveBeenCalled();
     trackPanelView('one', 'scroll');
     expect(sent).toHaveBeenCalledWith('designer_panel_view', { from: 'one', to: 'scroll' });
-  });
-
-  it('sends no view with analytics off', async () => {
-    const { trackPanelView } = await load();
-    (await analyticsSwitch())(false);
-    trackPanelView('one', 'scroll');
-    expect(sent).not.toHaveBeenCalled();
   });
 });

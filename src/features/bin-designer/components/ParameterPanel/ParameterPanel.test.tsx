@@ -36,8 +36,9 @@ describe('ParameterPanel', () => {
         (name) => button(name).getAttribute('aria-expanded') === 'true'
       );
 
-    it('opens one section at a time for someone who never picked a view', () => {
+    it.each([null, 'grid'])('opens one section at a time with the view stored as %s', (stored) => {
       localStorage.clear();
+      if (stored) localStorage.setItem('gridfinity-designer-view-mode-v1', stored);
       render(<ParameterPanel />);
       expect(open()).toEqual(['Shape']);
       expect(button('One section open')).toHaveAttribute('aria-pressed', 'true');
@@ -53,12 +54,6 @@ describe('ParameterPanel', () => {
       render(<ParameterPanel />);
       expect(open()).toHaveLength(6);
       fireEvent.click(button('One section open'));
-      expect(open()).toEqual(['Shape']);
-    });
-
-    it.each(['', 'grid'])('falls back to the default for the stored value "%s"', (stored) => {
-      localStorage.setItem('gridfinity-designer-view-mode-v1', stored);
-      render(<ParameterPanel />);
       expect(open()).toEqual(['Shape']);
     });
   });

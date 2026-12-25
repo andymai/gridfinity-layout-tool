@@ -41,7 +41,6 @@ describe('StickyGroupHeader', () => {
     fireEvent.keyDown(heading, { key: 'Enter' });
     expect(heading).not.toHaveAttribute('data-pointed');
 
-    // A press that starts a scroll does not focus the heading, so no blur follows it.
     fireEvent.pointerDown(heading);
     fireEvent.pointerCancel(heading);
     const fromKeyboard = vi.spyOn(heading, 'matches').mockReturnValue(false);
@@ -383,7 +382,6 @@ describe('StickyGroupHeader', () => {
       expect(await findClassesWithoutCss(own)).toEqual([]);
     });
 
-    /** Opens a section in a list from 0 to 500, with 40 for the bars above it and 80 for those below. */
     const openAt = (top: number, height: number, still = false) => {
       document.documentElement.dataset.reduceMotion = String(still);
       const { rerender, container } = render(section(false));

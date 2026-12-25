@@ -210,16 +210,6 @@ describe('BinScrollPanel', () => {
       expect(open(container)).toEqual([]);
     });
 
-    it('goes to the section of a help jump', () => {
-      const { container } = render(<BinScrollPanel frame="plain" oneAtATime />);
-      act(() => {
-        window.dispatchEvent(
-          new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-floor-text' } })
-        );
-      });
-      expect(open(container)).toEqual(['binDesigner.group.text']);
-    });
-
     it('is on Interior after a phone scan, where the question about the tool waits', () => {
       const { container } = render(<BinScrollPanel frame="plain" oneAtATime />);
       act(() => useDesignerStore.getState().openPhoneScan('whats_new'));

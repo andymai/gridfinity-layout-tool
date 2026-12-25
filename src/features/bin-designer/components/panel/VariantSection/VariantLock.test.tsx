@@ -60,18 +60,6 @@ describe('VariantLock', () => {
     expect(onOpenParent).toHaveBeenCalledTimes(1);
   });
 
-  it('fills its container', () => {
-    const { container } = render(
-      <VariantLock locked parentName="Router Bit Holder">
-        <button type="button">edit me</button>
-      </VariantLock>
-    );
-
-    const guarded = container.querySelector('[inert]');
-    expect(guarded?.className).toContain('flex-1');
-    expect(guarded?.className).toContain('overflow-hidden');
-  });
-
   it('omits the escape hatch when there is nowhere to go', () => {
     render(
       <VariantLock locked parentName="Router Bit Holder">

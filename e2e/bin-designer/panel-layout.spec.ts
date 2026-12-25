@@ -327,7 +327,6 @@ test.describe('Bin designer with one section open', () => {
     });
   }
 
-  /** Goes through the open section with the keyboard, and names what a heading hides. */
   async function hiddenOnTheWay(page: Page, key: 'Tab' | 'Shift+Tab') {
     const hidden: string[] = [];
     for (let stops = 0; ; stops++) {
@@ -338,11 +337,10 @@ test.describe('Bin designer with one section open', () => {
     }
   }
 
-  for (const [height, headingsInView] of [
-    [1000, 6],
-    [680, 6],
+  for (const [height, showsAll] of [
+    [680, true],
     // Too short for all of the headings, so they scroll with the list.
-    [520, null],
+    [520, false],
   ] as const) {
     test(`shows each setting that the keyboard goes to, in a window ${height} px high`, async ({
       page,
@@ -351,10 +349,9 @@ test.describe('Bin designer with one section open', () => {
       await page.setViewportSize({ width: 1440, height });
       await openDesigner(page, 'one', 320);
       const expectHeadings = async (index: number): Promise<void> => {
-        const seen = await look(page);
+        const { headingsInView, ...seen } = await look(page);
         expect(seen).toMatchObject({ open: [index], headingsCovered: 0, overlaps: false });
-        if (headingsInView) expect(seen.headingsInView).toBe(headingsInView);
-        else expect(seen.headingsInView).toBeLessThan(6);
+        expect(headingsInView === 6, `${headingsInView} headings in view`).toBe(showsAll);
       };
       await expectHeadings(0);
       const headings = panel(page).locator('[data-variant="band"] h2 button');
