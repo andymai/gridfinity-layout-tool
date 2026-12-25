@@ -1,0 +1,78 @@
+docs/schemas/constraints.md
+  s_19c1e8547e0d4e::t_e070aee3638613 219
+docs/schemas/layout.md
+  s_19c1e8547e0d4e::t_e070aee3638613 340-341,462-470
+src/shared/schema/layoutKeys.ts
+  s_19c1e8547e0d4e::t_8c589b357199dc 172
+src/features/baseplate/components/BaseplatePage/BaseplatePage.tsx
+  s_19c1e8547e0d4e::t_8c589b357199dc 66,134
+src/core/constants.test.ts
+  s_19c1e8547e0d4e::t_94d999dcb2ed47 496,544
+src/core/types/baseplate.ts
+  s_19c1e8547e0d4e::t_921c423c715f0e 162,164-165,182,184-185
+src/core/baseplateDefaults.ts
+  s_19c1e8547e0d4e::t_921c423c715f0e 150-152,200-202,404-406
+src/features/bin-designer/constants/paramMigrationLid.ts
+  s_19c1e8547e0d4e::t_8c589b357199dc 3
+src/core/cqrs/validation/schemas.ts
+  s_19c1e8547e0d4e::t_8c589b357199dc 70
+  s_19c1e8547e0d4e::t_921c423c715f0e 375,379,465
+src/features/baseplate/components/BaseplatePanel/BaseSection.tsx
+  s_19c1e8547e0d4e::t_8c589b357199dc 49,68-73,90,171-175,177,224,378,380,382-386,620,622-626
+api/_lib/baseplateValidation.ts
+  s_19c1e8547e0d4e::t_8c589b357199dc 69,76-78,108,219,303-304
+  s_19c1e8547e0d4e::t_42e1863b37da90 305
+apps/docs/getting-started/first-baseplate.md
+  s_19c1e8547e0d4e::t_8c589b357199dc 52-55
+public/schema/layout.schema.json
+  s_19c1e8547e0d4e::t_8c589b357199dc 742-749,1120-1127
+apps/docs/baseplates/magnets-and-screws.md
+  s_19c1e8547e0d4e::t_8c589b357199dc 20,42-44,48,50,94-95,99,153,155,157
+scripts/doc-budget.json
+  s_19c1e8547e0d4e::t_94d999dcb2ed47 40
+src/shared/utils/magnetFit.ts
+  s_19c1e8547e0d4e::t_921c423c715f0e 6
+src/shared/utils/magnetClearanceMemory.ts
+  s_19c1e8547e0d4e::t_8c589b357199dc 3
+  s_19c1e8547e0d4e::t_e070aee3638613 8
+api/_lib/baseplateValidation.test.ts
+  s_19c1e8547e0d4e::t_8c589b357199dc 367-375
+src/features/baseplate/components/BaseplatePanel/panelState.ts
+  s_19c1e8547e0d4e::t_8c589b357199dc 26,33
+src/features/baseplate/hooks/useNewBaseplate.ts
+  s_19c1e8547e0d4e::t_8c589b357199dc 9,54
+src/shared/schema/baseplateKeys.ts
+  s_19c1e8547e0d4e::t_921c423c715f0e 5
+src/features/baseplate/components/BaseplatePanel/BaseplatePanel.tsx
+  s_19c1e8547e0d4e::t_8c589b357199dc 45,74
+scripts/schema/bounds.test.ts
+  s_19c1e8547e0d4e::t_8c589b357199dc 44
+src/features/baseplate/components/BaseplatePanel/BaseSection.test.tsx
+  s_19c1e8547e0d4e::t_94d999dcb2ed47 414
+  s_19c1e8547e0d4e::t_8c589b357199dc 11-12,527,533-541,614,617,620,622-625,628-635
+src/features/baseplate/utils/plateSwitches.ts
+  s_19c1e8547e0d4e::t_8c589b357199dc 5,26
+  s_19c1e8547e0d4e::t_e070aee3638613 1
+apps/docs/printing/fit-and-tolerances.md
+  s_19c1e8547e0d4e::t_e070aee3638613 65-77
+src/features/baseplate/utils/newPlateParams.ts
+  s_19c1e8547e0d4e::t_8c589b357199dc 1-62
+src/features/baseplate/utils/newPlateParams.test.ts
+  s_19c1e8547e0d4e::t_cd2e001bbed401 1-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f1773aa08a9d028213ec7319ce8e9837710637e8",
+  "prompts": {},
+  "sessions": {
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
