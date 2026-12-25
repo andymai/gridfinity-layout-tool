@@ -1001,6 +1001,24 @@ const designPocketsSubject: HostileSubject = {
   run: designSubject.run,
 };
 
+// A pack runs again at each size that it tries, on pockets that the same change adds.
+const packSubject: HostileSubject = {
+  ...designPocketsSubject,
+  name: `${PROPOSE_DESIGN_CHANGES} (with a pack)`,
+  // The pack places the pocket, so a small negative place is no harm.
+  numbers: designPocketsSubject.numbers.map((field) =>
+    field.path === 'p1.x' || field.path === 'p1.y' ? { ...field, signed: true } : field
+  ),
+  input: (edits, extra = {}) => ({
+    summary: 'Pack it',
+    target: 'open',
+    set: [],
+    pockets: edits,
+    pack: {},
+    ...extra,
+  }),
+};
+
 beforeAll(async () => {
   // The first call loads the designer's code and storage, which no case should pay for.
   await openDesign();
@@ -1718,3 +1736,4 @@ describeHostileProposals(copySubject);
 describeHostileProposals(cutoutSubject);
 describeHostileProposals(raisedSubject);
 describeHostileProposals(designPocketsSubject);
+describeHostileProposals(packSubject);

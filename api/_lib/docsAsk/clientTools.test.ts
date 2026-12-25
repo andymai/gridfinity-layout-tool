@@ -280,7 +280,7 @@ describe('the design and baseplate reads, for the app door only', () => {
     expect(clientToolsFor('app').has('read_my_design')).toBe(true);
   });
 
-  it('gives a refused arrangement the two-card way to make room, and a refused pocket one card', () => {
+  it('gives a refused pack or pocket one card that makes room, and another arrangement two', () => {
     const refused = {
       outcome: 'refused',
       path: 'fit.1',
@@ -296,8 +296,14 @@ describe('the design and baseplate reads, for the app door only', () => {
         { summary: 'Pack', set },
         { callId: 'c', status: 'shared', data: refused }
       )?.content;
-    expect(words([{ path: 'fit.1', value: {} }])).toContain('So the room takes two cards');
-    expect(words([{ path: 'fit.1', value: {} }])).not.toContain('one card');
+    const line = { path: 'align.1', value: { ids: ['a', 'b'], mode: 'left' } };
+    expect(words([line])).toContain('So the room takes two cards');
+    expect(words([line])).not.toContain('one card');
+    const pack = { path: 'fit.1', value: {} };
+    expect(words([pack])).toContain('with target "open", set [] and pack {}');
+    expect(words([pack])).not.toContain('two cards');
+    expect(words([{ path: 'new.1', value: {} }, pack])).toContain('the other changes in pockets');
+    expect(words([line, pack])).toContain('So the room takes two cards');
     expect(words([{ path: 'new.1', value: {} }])).toContain(
       'so the reader applies both from one card'
     );
