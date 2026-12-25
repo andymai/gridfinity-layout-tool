@@ -111,7 +111,7 @@ From December 1 to January 15, it snows in the 3D preview of the bin designer. L
 - To turn the snow off or on, click <Ui k="previewSnow.title" />, the snowflake in the toolbar. The Layout Tool remembers your choice in this browser.
 - The snow starts turned off if your device asks for less motion.
 - Settled snow goes away while you measure, cut the model open, use the color tools, or look at the wireframe or X-ray view. With [Edit on the Model](../settings/labs) on in Labs, the snow on a part melts while that part is selected.
-- On a slow device, the flakes stop and the settled snow stays.
+- On a slow device, the flakes stop for a minute or longer. The settled snow stays.
 
 The snow is only in the preview. It is never in an export or in the picture of a saved design.
 
