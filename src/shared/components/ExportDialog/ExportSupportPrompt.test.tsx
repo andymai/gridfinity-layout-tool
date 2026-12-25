@@ -204,9 +204,12 @@ describe('ExportSupportPrompt and supporters', () => {
     render(<ExportSupportPrompt fileName="x.stl" onDone={vi.fn()} source="bin_designer_export" />);
     expect(screen.queryByText('header.supportOnKofi')).toBeNull();
     expect(await screen.findByText('header.supportOnKofi')).toBeInTheDocument();
-    expect(trackEvent).toHaveBeenCalledWith('export_support_prompt_shown', {
-      source: 'bin_designer_export',
-      export_count: 0,
-    });
+    // The effect that records the ask can run after the text is in the page.
+    await waitFor(() =>
+      expect(trackEvent).toHaveBeenCalledWith('export_support_prompt_shown', {
+        source: 'bin_designer_export',
+        export_count: 0,
+      })
+    );
   });
 });
