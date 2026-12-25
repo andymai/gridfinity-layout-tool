@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Conversation } from '@/agent/client/history';
 import type { ShowMe } from '@/agent/client/render';
+import type { Exchange } from '@/agent/client/session';
 import type { AskCommand } from '@/agent/contract';
 import { isWorking, lastSent } from '@/agent/client/session';
 import type { PlanView } from '@/agent/contract';
@@ -238,10 +239,9 @@ export function AskAiPanel({
   }
 
   /** Answers a check that found nothing in the app. False: Ask AI must answer it. */
-  function answerClean(question: string, command: AskCommand): boolean {
+  function answerClean(question: string, command: AskCommand, withPhoto: boolean): boolean {
     const key = cleanAnswerKey(command, adapter);
-    const { photo, preparing } = useAskAiPhoto.getState();
-    if (key === null || photo !== null || preparing) return false;
+    if (key === null || withPhoto) return false;
     if (!chatSession().answerHere(question, placeNow(), t(key))) {
       setDraft(question);
       return true;
@@ -314,7 +314,9 @@ export function AskAiPanel({
         const token = ++checkToken.current;
         void freshCheck(adapter, mode, () => token === checkToken.current).then((checked) => {
           if (checked.ok) {
-            if (!answerClean(typed, checked.value)) ask(typed, checked.value);
+            const { photo, preparing } = useAskAiPhoto.getState();
+            const withPhoto = photo !== null || preparing;
+            if (!answerClean(typed, checked.value, withPhoto)) ask(typed, checked.value);
             return;
           }
           if (checked.error === 'passed') return;
@@ -328,13 +330,15 @@ export function AskAiPanel({
   }
 
   // A check asked again runs again: the tool can change after its first answer.
-  function retry(question: string): void {
+  function retry({ question, photo }: Exchange): void {
     setCommandError(null);
     const token = ++checkToken.current;
     const refresh = async (command: AskCommand): Promise<AskCommand | null> => {
       if (command.name !== 'check') return command;
       const checked = await freshCheck(adapter, mode, () => token === checkToken.current);
-      if (checked.ok) return answerClean(question, checked.value) ? null : checked.value;
+      if (checked.ok) {
+        return answerClean(question, checked.value, photo !== undefined) ? null : checked.value;
+      }
       if (checked.error !== 'passed') setCommandError(t(checkErrorKey(checked.error)));
       return null;
     };
@@ -499,7 +503,7 @@ export function AskAiPanel({
                 const live = liveExchange(exchange.id);
                 if (live) void chatSession().answerRequest(live, answer);
               }}
-              onRetry={resting ? undefined : () => retry(exchange.question)}
+              onRetry={resting ? undefined : () => retry(exchange)}
               canRate={canRate}
               onFeedback={(value, detail) => rateExchange(exchange.id, value, detail)}
               onOpenPlan={(plan) => void open(plan)}

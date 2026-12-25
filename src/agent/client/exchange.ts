@@ -5,7 +5,7 @@ import {
   answerText,
   appliedChanges,
   changeCalls,
-  changeLead,
+  checkLead,
   changedLayout,
   hasToolCall,
   isPlanView,
@@ -161,19 +161,6 @@ export function isCall(value: unknown): value is BrowserCall {
 /** Whether a call goes back whatever the reader does, so it needs no answer. */
 export const isDecided = (call: PreparedCall): boolean =>
   call.settled !== undefined || call.outdated === true;
-
-/**
- * What a /check found, from the message that first offered its fix. A later message can only
- * narrate a call that the model sends again.
- */
-function checkLead(
-  command: AskCommand | undefined,
-  messages: readonly unknown[]
-): { readonly lead?: string } {
-  if (command?.name !== 'check') return {};
-  const lead = messages.map(changeLead).find((text) => text !== '');
-  return lead === undefined ? {} : { lead };
-}
 
 /** The last question that went to the server, which is the one that Retry asks again. */
 export const lastSent = (exchanges: readonly Exchange[]): Exchange | undefined =>
@@ -339,6 +326,7 @@ export function restoredExchanges(
   const earlier = (chat.earlier ?? []).map((turn) => ({
     ...exchange(nextId(), turn.question, turn.page ?? ''),
     text: turn.text,
+    ...(turn.lead === undefined ? {} : { lead: turn.lead }),
     plans: { ...turn.plans },
     personal: turn.personal === true,
     status: 'done' as const,

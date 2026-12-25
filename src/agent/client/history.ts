@@ -54,6 +54,8 @@ export interface EarlierTurn {
   /** Where the reader asked it, as the page value sent with it. */
   readonly page?: string;
   readonly text: string;
+  /** The explanation of a `/check` above its fix card. */
+  readonly lead?: string;
   readonly plans?: Readonly<Record<string, PlanView>>;
   /** The chat held the reader's data by this answer, so it links only to this site. */
   readonly personal?: true;
@@ -169,6 +171,7 @@ function isEarlier(value: unknown): value is EarlierTurn {
     typeof value.question === 'string' &&
     (value.page === undefined || typeof value.page === 'string') &&
     typeof value.text === 'string' &&
+    (value.lead === undefined || typeof value.lead === 'string') &&
     (value.plans === undefined || isRecord(value.plans)) &&
     (value.personal === undefined || value.personal === true)
   );
@@ -293,6 +296,7 @@ function earlierTurns(conversation: Conversation, gone: readonly StoredTurn[]): 
         question: turn.question,
         page: turn.page,
         text: answerText(turn),
+        ...checkLead(turn.command, turn.messages),
         ...(turn.plans && Object.keys(turn.plans).length > 0 ? { plans: turn.plans } : {}),
         ...(shared ? { personal: true as const } : {}),
       };
@@ -386,18 +390,29 @@ function itemNames({ name, more }: Record<string, unknown>): unknown {
     .join(', ');
 }
 
-/** What a message says before its first call, when it proposes a change. */
-export function changeLead(content: unknown): string {
+/** What a message says next to its calls, when it proposes a change. */
+function changeLead(content: unknown): string {
   const blocks = contentBlocks(content);
-  const call = blocks.findIndex((block) => block.type === 'tool_use');
   if (!blocks.some((block) => block.type === 'tool_use' && CHANGE_TOOLS.has(block.name))) return '';
   return blocks
-    .slice(0, call)
     .flatMap((block) =>
       block.type === 'text' && typeof block.text === 'string' ? [block.text] : []
     )
     .join('')
     .trim();
+}
+
+/**
+ * The explanation that a `/check` gave with its fix. A model that sends a refused change again can
+ * write a new line with it, so the first one counts.
+ */
+export function checkLead(
+  command: StoredTurn['command'],
+  messages: readonly unknown[]
+): { readonly lead?: string } {
+  if (!isRecord(command) || command.name !== 'check') return {};
+  const lead = messages.map(changeLead).find((text) => text !== '');
+  return lead === undefined ? {} : { lead };
 }
 
 /** The change sets that a stored turn proposed, so a reload can show what became of each. */
