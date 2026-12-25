@@ -24,7 +24,8 @@ import {
   splitPieceInBinFrame,
 } from '@/features/bin-designer/utils/splitPieceFrame';
 import type { SplitPieceBinFrameMesh } from '@/features/bin-designer/utils/splitPieceFrame';
-import { explodeOffsetMm } from '@/features/bin-designer/utils/explodeOffset';
+import { pieceShifts } from '@/features/bin-designer/utils/explodeOffset';
+import { binPiece } from '../BinMesh/binBody';
 import type { SplitPieceMeshEntry } from '../../../types';
 
 /** Small Z offset so split pieces render above the grid floor */
@@ -81,12 +82,19 @@ function PieceMesh({
 
   if (!geometry) return null;
 
+  const userData = binPiece(entry.label);
   // Same keyed multi↔single swap as BinMesh: reusing one <mesh> lets R3F's
   // prop diff clobber the zone materials.
   const pieceMesh = materials ? (
-    <mesh key="multi-color" geometry={geometry} material={materials} {...meshProps} />
+    <mesh
+      key="multi-color"
+      userData={userData}
+      geometry={geometry}
+      material={materials}
+      {...meshProps}
+    />
   ) : (
-    <mesh key="single-color" geometry={geometry} {...meshProps}>
+    <mesh key="single-color" userData={userData} geometry={geometry} {...meshProps}>
       <meshStandardMaterial {...singleMatProps} />
     </mesh>
   );
@@ -181,23 +189,17 @@ export function SplitBinMeshes({
     [merged, featureColors]
   );
 
-  // Compute max col/row for centering the explosion offsets
-  const maxCol = useMemo(
-    () => splitPieceMeshes.reduce((m, e) => Math.max(m, e.col), 0),
-    [splitPieceMeshes]
-  );
-  const maxRow = useMemo(
-    () => splitPieceMeshes.reduce((m, e) => Math.max(m, e.row), 0),
-    [splitPieceMeshes]
+  const shifts = useMemo(
+    () => pieceShifts(splitPieceMeshes, isExploded),
+    [splitPieceMeshes, isExploded]
   );
 
   const labelZ = totalH + LABEL_OFFSET_MM;
 
   return (
     <>
-      {pieces.map(({ entry, center, mesh, footprint }) => {
-        const explodeX = isExploded ? explodeOffsetMm(entry.col, maxCol + 1) : 0;
-        const explodeY = isExploded ? explodeOffsetMm(entry.row, maxRow + 1) : 0;
+      {pieces.map(({ entry, center, mesh, footprint }, i) => {
+        const [explodeX, explodeY] = shifts[i];
 
         return (
           <PieceMesh

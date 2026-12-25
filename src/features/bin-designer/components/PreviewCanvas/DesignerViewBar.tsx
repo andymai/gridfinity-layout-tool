@@ -34,7 +34,7 @@ interface DesignerViewBarProps {
   /** Absent for what cannot be checked for supports. */
   readonly supports?: Omit<SupportsControl, 'on' | 'onToggle'>;
   /** Absent for what is not a bin, and beside an editor that has a list of its own. */
-  readonly features?: Pick<Parameters<typeof BinFeatureList>[0], 'lightsParts' | 'onEndTool'>;
+  readonly features?: Pick<Parameters<typeof BinFeatureList>[0], 'onEndTool'>;
 }
 
 export function DesignerViewBar({
