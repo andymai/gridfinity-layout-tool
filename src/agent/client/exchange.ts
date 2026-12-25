@@ -133,20 +133,6 @@ export function dropRequest(target: Exchange): void {
   );
 }
 
-/**
- * Ends each request that waits for the reader, for a new question. It gives
- * the last one, whose envelope the question carries for the server to close.
- */
-export function passRequests(exchanges: readonly Exchange[]): PassedRequest | null {
-  let passed: PassedRequest | null = null;
-  for (const earlier of exchanges) {
-    if (earlier.status !== 'asking') continue;
-    if (earlier.request) passed = { target: earlier, request: earlier.request };
-    dropRequest(earlier);
-  }
-  return passed;
-}
-
 export async function failed(
   state: Pick<SessionState, 'resting' | 'rest'>,
   target: Exchange,

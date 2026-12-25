@@ -8141,6 +8141,11 @@ const en: Record<string, string> = {
     'The grid shows the changes of one layer at a time. It shows a new layer only after you apply the change.',
   'askAi.change.designerOnly':
     'These changes are for the bin designer. Switch to {tool} to apply them.',
+  'askAi.passed.review': 'Review again',
+  'askAi.passed.openLayout': 'To review it, open its layout.',
+  'askAi.passed.openDesign': 'To review it, open its design in {tool}.',
+  'askAi.passed.refused': 'It no longer fits: {reason}',
+  'askAi.passed.failed': 'The app could not apply this change. Try again.',
   'askAi.change.openDesigner': 'Open the design in {tool}, then ask again.',
   'askAi.change.previewingDesign': 'The bin designer shows these changes until you choose.',
   'askAi.change.building': 'The bin designer builds the preview.',

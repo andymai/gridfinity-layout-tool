@@ -37,6 +37,7 @@ import type { ProposeDesignChangesData } from '@/agent/contract';
 import type { ChangeCallData } from '../utils/browserCalls';
 import { previewChanges } from '../utils/changePreview';
 import { decisionRows } from '../utils/decisionRows';
+import { passedElsewhere } from '../utils/passedTarget';
 
 /** The chat as it is now. Each change gives a new snapshot. */
 export function useAskAiChat(): ChatSnapshot {
@@ -255,6 +256,7 @@ export function useChatBridge(
         return result;
       },
       answered: callsAnswered,
+      stillFor: ({ data }) => passedElsewhere(data, mode ?? null) === null,
       declinedLabel: (call) =>
         isExportCall(call) || isCopySettingsCall(call)
           ? t('askAi.step.notOpened')

@@ -13,7 +13,14 @@ const isChangeTool = (name: string): name is ChangeTool =>
   (CHANGE_TOOLS as readonly string[]).includes(name);
 
 /** The change calls that wait for an answer. */
-const waiting = new Map<string, { readonly tool: ChangeTool; shown: boolean }>();
+interface Waiting {
+  readonly tool: ChangeTool;
+  shown: boolean;
+  /** The reader passed its card, then reviewed it again. */
+  readonly again?: true;
+}
+const waiting = new Map<string, Waiting>();
+const seen = new Set<string>();
 /**
  * The applied changes that an Undo can still revert, each with the layout that
  * its step restores. The decision rows drop theirs long before the history does.
@@ -45,22 +52,26 @@ export function callsPrepared(
   for (const { id, name } of calls) {
     const call = byId.get(id);
     if (call === undefined || !isChangeTool(name)) continue;
+    const again = seen.has(id) ? { again: true as const } : {};
+    seen.add(id);
     // Final already, and the reader can leave the read beside it unanswered.
     if (isRefused(call.settled)) {
       const reason = reasonOf(name, call, call.settled);
-      trackAskAiChange({ tool: name, outcome: 'refused', reason });
+      trackAskAiChange({ tool: name, outcome: 'refused', reason, ...again });
     } else {
-      waiting.set(id, { tool: name, shown: false });
+      waiting.set(id, { tool: name, shown: false, ...again });
     }
   }
 }
+
+const againOf = ({ again }: Waiting): { again?: true } => (again ? { again } : {});
 
 /** Counts a card once, when it is on screen: a closed panel still prepares its calls. */
 export function changeShown(callId: string): void {
   const call = waiting.get(callId);
   if (call === undefined || call.shown) return;
   call.shown = true;
-  trackAskAiChange({ tool: call.tool, outcome: 'shown', reason: null });
+  trackAskAiChange({ tool: call.tool, outcome: 'shown', reason: null, ...againOf(call) });
 }
 
 export function callsAnswered(
@@ -69,17 +80,19 @@ export function callsAnswered(
 ): void {
   const asked = new Map(calls.map((call) => [call.id, call]));
   for (const result of results) {
-    const tool = waiting.get(result.callId)?.tool;
+    const waited = waiting.get(result.callId);
     const call = asked.get(result.callId);
-    if (tool === undefined || call === undefined) continue;
+    if (waited === undefined || call === undefined) continue;
+    const { tool } = waited;
+    const again = againOf(waited);
     waiting.delete(result.callId);
     if (result.status !== 'shared') {
-      trackAskAiChange({ tool, outcome: result.status, reason: null });
+      trackAskAiChange({ tool, outcome: result.status, reason: null, ...again });
     } else if (isRefused(result.data)) {
       const reason = reasonOf(tool, call, result.data);
-      trackAskAiChange({ tool, outcome: 'refused', reason });
+      trackAskAiChange({ tool, outcome: 'refused', reason, ...again });
     } else {
-      trackAskAiChange({ tool, outcome: 'applied', reason: null });
+      trackAskAiChange({ tool, outcome: 'applied', reason: null, ...again });
       // These open a window, which no Undo takes back.
       if (tool === OPEN_EXPORT || tool === OPEN_COPY_SETTINGS) continue;
       applied.set(result.callId, { tool, step: undoStepOf(result.callId) });

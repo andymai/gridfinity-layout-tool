@@ -1,0 +1,80 @@
+import { useCallback, useSyncExternalStore } from 'react';
+import type { PassedChange } from '@/agent/client/session';
+import { useLayoutStore } from '@/core/store';
+import { useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { Button } from '@/design-system';
+import { useTranslation } from '@/i18n';
+import { subscribeDesignOnScreen } from '../../adapter';
+import type { AskAiMode } from '../../utils/askAiMode';
+import { PREPARE_FAILED } from '../../utils/changeRefusals';
+import { passedElsewhere } from '../../utils/passedTarget';
+
+export interface AskAiPassedChangeProps {
+  readonly change: PassedChange;
+  readonly toolMode: AskAiMode | null;
+  readonly onReview: () => void;
+  readonly disabled?: boolean;
+}
+
+function subscribe(listener: () => void): () => void {
+  const stops = [
+    useLayoutStore.subscribe(listener),
+    useSharedPreviewStore.subscribe(listener),
+    subscribeDesignOnScreen(listener),
+  ];
+  return () => stops.forEach((stop) => stop());
+}
+
+/** A change card that a new question passed, as a row that brings the card back. */
+export function AskAiPassedChange({
+  change: { call, title, data, problem },
+  toolMode,
+  onReview,
+  disabled = false,
+}: AskAiPassedChangeProps) {
+  const t = useTranslation();
+  const elsewhere = useSyncExternalStore(
+    subscribe,
+    useCallback(() => passedElsewhere(data, toolMode), [data, toolMode])
+  );
+  const window = call.name === 'open_export' || call.name === 'open_copy_settings';
+  const label = window ? t('askAi.step.notOpened') : t('askAi.step.notApplied');
+  const note =
+    elsewhere === 'layout'
+      ? t('askAi.passed.openLayout')
+      : elsewhere === 'design'
+        ? t('askAi.passed.openDesign', { tool: t('toolSwitcher.binDesigner') })
+        : problem === undefined
+          ? null
+          : // This reason tells the model what to say.
+            problem === null || problem === PREPARE_FAILED
+            ? t('askAi.passed.failed')
+            : t('askAi.passed.refused', { reason: problem });
+  return (
+    <section
+      aria-label={label}
+      className="flex animate-fade-in-up items-center gap-3 rounded-xl border border-stroke-subtle bg-surface/50 py-2.5 pr-2.5 pl-3"
+    >
+      <div className="min-w-0 flex-1">
+        <p className="text-micro font-semibold tracking-wide text-content-tertiary uppercase">
+          {label}
+        </p>
+        <p className="mt-0.5 truncate text-sm font-medium text-content">
+          {title || t('askAi.change.title')}
+        </p>
+        {note !== null && (
+          <p className="mt-0.5 text-xs text-content-secondary [overflow-wrap:anywhere]">{note}</p>
+        )}
+      </div>
+      <Button
+        size="sm"
+        variant="secondary"
+        className="h-8 flex-none px-3"
+        disabled={disabled || elsewhere !== null}
+        onClick={onReview}
+      >
+        {t('askAi.passed.review')}
+      </Button>
+    </section>
+  );
+}

@@ -124,6 +124,8 @@ export interface ClientTool {
   /** What the model reads when the reader says no, for a tool whose no is not a refusal to share. */
   readonly declined?: string;
   readonly unavailable?: string;
+  /** What the model reads when the reader asked a new question instead of answering. */
+  readonly skipped?: string;
   /** The data that an earlier, compact turn keeps; it must still pass `output`. Absent: all of it. */
   compact?(data: unknown): unknown;
 }
@@ -312,7 +314,7 @@ const APP_READS: readonly (readonly [string, ClientTool])[] = [
   ],
 ];
 
-export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
+const APP_TOOLS: ClientTools = new Map<string, ClientTool>([
   ...CLIENT_TOOLS,
   ...APP_READS,
   [
@@ -422,6 +424,16 @@ export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
   ],
 ]);
 
+const CHANGE_SKIPPED_CONTENT =
+  'The reader asked a new question instead of answering this card, so nothing was applied then. The new question can answer it, for example with a correction. The card stays in the chat, where the reader can review it again and apply it later, and this chat does not say so when they do. Read the item again before you say what it holds, or before you propose this change again.';
+
+export const APP_CLIENT_TOOLS: ClientTools = new Map(
+  [...APP_TOOLS].map(([name, tool]) => [
+    name,
+    tool.kind === 'change' ? { ...tool, skipped: CHANGE_SKIPPED_CONTENT } : tool,
+  ])
+);
+
 /** The browser tools of a door. A call to a tool outside its door's map never runs. */
 export const clientToolsFor = (door: Door): ClientTools =>
   door === 'app' ? APP_CLIENT_TOOLS : CLIENT_TOOLS;
@@ -508,7 +520,8 @@ export function clientRun(
 ): ToolRun | null {
   const label = tool.label(input);
   if (picture !== undefined && result.status !== 'shared') return null;
-  if (result.status === 'skipped') return { isError: false, label, content: SKIPPED_CONTENT };
+  if (result.status === 'skipped')
+    return { isError: false, label, content: tool.skipped ?? SKIPPED_CONTENT };
   if (result.status === 'declined')
     return { isError: false, label, content: tool.declined ?? DECLINED_CONTENT };
   if (result.status === 'outdated') return { isError: true, label, content: OUTDATED_CONTENT };

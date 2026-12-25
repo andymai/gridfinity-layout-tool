@@ -1,4 +1,4 @@
-import { isLive, sendable } from './exchange';
+import { isLive, photoField, sendable } from './exchange';
 import { isSummary, isTurn, sizeOf } from './history';
 import type { ChatSize, Condensed, Conversation } from './history';
 import type { Exchange, SessionState } from './sessionTypes';
@@ -16,11 +16,29 @@ export const AUTO_COMPACT_TURNS = 40;
 export const MAX_FOCUS_CHARS = 200;
 
 /** The chat's summary as the server signed it, for a request body. */
-export function summaryField(chat: Conversation): Record<string, unknown> {
+function summaryField(chat: Conversation): Record<string, unknown> {
   if (!chat.summary) return {};
   const { text, tokens, signature } = chat.summary;
   return { summary: { text, ...(tokens === undefined ? {} : { tokens }), signature } };
 }
+
+/** The chat as each request about it sends it. */
+export const chatFields = (chat: Conversation) => ({
+  sessionId: chat.sessionId,
+  ...summaryField(chat),
+  turns: sendable(chat.turns),
+});
+
+/** A question with the chat before it, as the ask request sends them. */
+export const askFields = (chat: Conversation, asked: Exchange, locale: string) => ({
+  op: 'ask',
+  ...chatFields(chat),
+  question: asked.question,
+  page: asked.page,
+  locale,
+  ...(asked.command === undefined ? {} : { command: asked.command }),
+  ...photoField(asked.photo),
+});
 
 const encoder = new TextEncoder();
 

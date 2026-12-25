@@ -15,6 +15,7 @@ import { AskAiCostLine } from '../AskAiCostLine';
 import { AskAiDecisionRow } from '../AskAiDecisionRow';
 import { AskAiFeedback } from '../AskAiFeedback';
 import { AskAiGlyph } from '../AskAiGlyph';
+import { AskAiPassedChange } from '../AskAiPassedChange';
 import { AskAiReplies } from '../AskAiReplies';
 import { AskAiRequestCard } from '../AskAiRequestCard';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
@@ -27,6 +28,10 @@ export interface AskAiAnswerProps {
   readonly showMe?: ShowMe;
   readonly onShowMe: (label: string) => void;
   readonly onAnswer: (answer: RequestAnswer) => void;
+  /** Brings back the card of a change that a new question passed. */
+  readonly onReview?: () => void;
+  /** An answer runs, or another card waits. */
+  readonly reviewDisabled?: boolean;
   /** Absent while a new try cannot work, such as while Ask AI rests. */
   readonly onRetry?: () => void;
   /** A thumb, or with a detail: why the thumb went down. Resolves true when the server took it. */
@@ -69,6 +74,8 @@ export function AskAiAnswer({
   showMe,
   onShowMe,
   onAnswer,
+  onReview,
+  reviewDisabled = false,
   onRetry,
   onFeedback,
   canRate = true,
@@ -236,6 +243,15 @@ export function AskAiAnswer({
             />
           ))}
 
+      {exchange.passed && request === null && onReview && (
+        <AskAiPassedChange
+          change={exchange.passed}
+          toolMode={toolMode}
+          onReview={onReview}
+          disabled={reviewDisabled}
+        />
+      )}
+
       {live && !exchange.text && (
         <p className="animate-pulse text-sm text-content-secondary motion-reduce:animate-none">
           {exchange.steps.some((step) => step.state === 'running')
@@ -264,7 +280,7 @@ export function AskAiAnswer({
         />
       )}
 
-      {exchange.status === 'stopped' && (
+      {exchange.status === 'stopped' && exchange.passed === undefined && (
         <p className="text-xs text-content-secondary">{t('askAi.notice.stopped')}</p>
       )}
       {notice && (
