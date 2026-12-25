@@ -47,6 +47,7 @@ import type { LoadedDesign } from './planLayoutBinExport';
 import { planLabelPlateExport } from './planLabelPlateExport';
 import { buildLayoutManifest } from './buildLayoutManifest';
 import type { ManifestLabelGroup } from './buildLayoutManifest';
+import { buildPrintList } from '@/shell/layoutExport/buildPrintList';
 import { baseNameOf, combinedFiles, splitFiles } from './layoutExportFiles';
 
 /** The exports that a layout export asks of a bridge. */
@@ -93,6 +94,14 @@ export type LayoutExportResult =
       /** Why the baseplate is missing, when it failed. */
       readonly baseplateError: unknown;
     };
+
+function countedObjects<T extends { readonly name?: string }>(
+  objects: readonly T[],
+  quantity: number
+): T[] {
+  if (quantity <= 1) return [...objects];
+  return objects.map((o) => ({ ...o, name: `${o.name ?? ''} x${quantity}`.trim() }));
+}
 
 export async function exportLayoutFiles(request: LayoutExportRequest): Promise<LayoutExportResult> {
   const {
@@ -208,7 +217,15 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
       // Each companion is its own print, so they enter the packer as
       // independent parts rather than as one pre-arranged assembly.
       projectParts.addObjects(
-        buildMultiObject3MFObjects(result.pieces, result.faceGroups, e.params, result.lidFaceGroups)
+        countedObjects(
+          buildMultiObject3MFObjects(
+            result.pieces,
+            result.faceGroups,
+            e.params,
+            result.lidFaceGroups
+          ),
+          e.quantity
+        )
       );
     } else {
       binFiles.push(...(await combinedFiles(result, partFormat, e.path, e.params)));
@@ -232,9 +249,12 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     );
     if (projectMode) {
       projectParts.addObjects(
-        buildSplit3MFObjects(parts, e.params, {
-          extendLipColorAcrossCuts: request.extendLipColorAcrossSplits === true,
-        })
+        countedObjects(
+          buildSplit3MFObjects(parts, e.params, {
+            extendLipColorAcrossCuts: request.extendLipColorAcrossSplits === true,
+          }),
+          e.quantity
+        )
       );
     } else {
       binFiles.push(...files);
@@ -459,10 +479,11 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     }
   }
 
+  const shippedBins = plan.manifestBins.filter((b) => !failedItemPaths.has(b.path));
   const manifest = buildLayoutManifest({
     layoutName: layout.name,
     format,
-    bins: plan.manifestBins.filter((b) => !failedItemPaths.has(b.path)),
+    bins: shippedBins,
     baseplate: bp
       ? {
           pieceCount: bp.pieces.length,
@@ -484,7 +505,18 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     totals: adjustedTotals,
   });
 
-  const textFiles: ZipTextFile[] = [{ name: 'manifest.txt', content: manifest }];
+  const printList = buildPrintList({
+    layoutName: layout.name,
+    bins: shippedBins,
+    labelSheetPaths: manifestLabels.flatMap((group) => group.sheetPaths),
+    baseplatePieceCount: bp ? bp.pieces.length : null,
+    projectFileName: projectPlateCount > 0 ? `${zipBaseName}.3mf` : null,
+  });
+
+  const textFiles: ZipTextFile[] = [
+    { name: 'manifest.txt', content: manifest },
+    { name: 'print-list.txt', content: printList },
+  ];
   if (bp?.guideText) {
     textFiles.push({ name: 'baseplate/print-guide.txt', content: bp.guideText });
   }

@@ -15,6 +15,15 @@ function oneTriangleStl(): ArrayBuffer {
   return buf;
 }
 
+function triangleStl(): ArrayBuffer {
+  const buf = new ArrayBuffer(84 + 50);
+  const view = new DataView(buf);
+  view.setUint32(80, 1, true);
+  const coords = [0, 0, 0, 10, 0, 0, 0, 10, 0];
+  coords.forEach((c, i) => view.setFloat32(84 + 12 + i * 4, c, true));
+  return buf;
+}
+
 const stl = async () => ({ data: oneTriangleStl(), fileName: 'x.stl', format: 'stl' as const });
 
 function bridge(overrides: Partial<Record<keyof LayoutExportBridge, unknown>> = {}) {
@@ -139,6 +148,67 @@ describe('exportLayoutFiles', () => {
       names.filter((name) => name.startsWith('baseplate/') && name.endsWith('.stl'))
     ).toHaveLength(4);
     expect([...phases]).toEqual(['bins', 'baseplate']);
+  });
+
+  it('puts the count in the file name and a print list in the ZIP', async () => {
+    const id = designId('d1');
+    const files = await zipFiles(
+      await exportLayoutFiles(
+        request(id, {
+          layout: createTestLayout({
+            name: 'Desk',
+            bins: [
+              createTestBin({ linkedDesignId: id }),
+              createTestBin({ linkedDesignId: id, x: gridUnits(1) }),
+            ],
+          }),
+        })
+      )
+    );
+    expect(Object.keys(files)).toContain('bins/Box_1x1x6 x2.stl');
+    const printList = strFromU8(files['print-list.txt']);
+    expect(printList).toContain('2x  bins/Box_1x1x6 x2.stl');
+    expect(printList).toContain('each piece in baseplate/ (4 pieces)');
+  });
+
+  it('puts the count in the names of the lid and body objects of a project file', async () => {
+    const id = designId('d1');
+    const base = request(id);
+    const design = base.loaded[0].design;
+    if (!design?.params) throw new Error('No design');
+    const lidded = {
+      ...design,
+      params: { ...design.params, lid: { ...design.params.lid, enabled: true } },
+    };
+    const exportCombined = vi.fn(async () => ({
+      pieces: [
+        { label: 'bin', data: triangleStl(), fileName: 'bin.stl' },
+        { label: 'lid', data: triangleStl(), fileName: 'lid.stl' },
+      ],
+      format: 'stl' as const,
+    }));
+    const files = await zipFiles(
+      await exportLayoutFiles({
+        ...base,
+        format: '3mf',
+        fileNameConfig: { style: 'descriptive', customName: '', format: '3mf' },
+        loaded: [{ id, design: lidded }],
+        layout: createTestLayout({
+          name: 'Desk',
+          bins: [
+            createTestBin({ linkedDesignId: id }),
+            createTestBin({ linkedDesignId: id, x: gridUnits(1) }),
+          ],
+        }),
+        bridge: bridge({ exportCombined }),
+      })
+    );
+    expect(exportCombined).toHaveBeenCalledOnce();
+    const project = unzipSync(files['desk.3mf']);
+    const model = strFromU8(project['3D/3dmodel.model']);
+    const names = [...model.matchAll(/<object [^>]*name="([^"]*)"/g)].map((m) => m[1]);
+    expect(names.filter((n) => n.endsWith(' x2'))).toHaveLength(2);
+    expect(strFromU8(files['print-list.txt'])).toContain('2x  Box_1x1x6 x2 (with lid)');
   });
 
   it('gives nothing when no part and no baseplate come out', async () => {
