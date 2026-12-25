@@ -37,7 +37,8 @@ const BRUSH_CURSOR = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org
 /**
  * The midline of a whole cell is where a half-unit bin edge snaps: the gap
  * between two half-unit bins is centred on it, as the gap between cells is.
- * Dashed, so it never reads as the solid gap between two whole cells.
+ * Dashed, and fainter than the `--grid-line-cell` gap between whole cells: a
+ * midline read as a cell edge puts the drawer's half column on the wrong side.
  */
 const MIDLINE = {
   across: {
@@ -326,6 +327,7 @@ export function GridCanvas({
           gridTemplateRows,
           gap: `${gap}px`,
           padding: `${gap}px`,
+          ...(halfGridMode && { backgroundColor: 'var(--grid-line-cell)' }),
         }}
       >
         {/* Grid cells */}

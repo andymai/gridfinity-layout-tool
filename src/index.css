@@ -273,7 +273,8 @@
   --grid-bg: #1e1e24;
   --grid-cell: #2a2a36;
   --grid-cell-hover: #2d2d38;
-  --grid-line-half: rgba(255, 255, 255, 0.15);
+  --grid-line-cell: rgba(255, 255, 255, 0.26);
+  --grid-line-half: rgba(255, 255, 255, 0.1);
 
   /* Staging Colors */
   --staging-bg: #1a1a1f;
