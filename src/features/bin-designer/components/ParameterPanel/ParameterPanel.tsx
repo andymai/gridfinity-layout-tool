@@ -34,6 +34,7 @@ import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { useIntentPrefetch } from '@/shared/hooks/useIntentPrefetch';
 import { warmChunk } from '@/shared/utils/chunkWarmers';
 import { BinPanelShell } from '../BinPanelShell';
+import { saveLastCategory } from '@/features/bin-designer/components/BinPanelShell/railPrefsStorage';
 import { CopySettingsMenu } from '../CopySettingsMenu';
 import { BinScrollPanel } from './BinScrollPanel';
 import { DesignerPanelFrame, type DesignerPanelFrameKind } from './DesignerPanelFrame';
@@ -118,6 +119,9 @@ function BinParameterPanel({ frame }: { readonly frame: DesignerPanelFrameKind }
 
   const [viewMode, setViewMode] = useState<BinPanelViewMode>(loadViewMode);
   const selectViewMode = (mode: BinPanelViewMode): void => {
+    // The rail starts at its saved page.
+    const { activeCategory } = useDesignerStore.getState().ui;
+    if (viewMode === 'one' && mode === 'rail' && activeCategory) saveLastCategory(activeCategory);
     trackPanelView(viewMode, mode);
     setViewMode(mode);
     saveViewMode(mode);
