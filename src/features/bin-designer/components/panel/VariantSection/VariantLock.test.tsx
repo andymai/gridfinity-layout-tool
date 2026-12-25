@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { VariantLock } from './VariantLock';
+import { LockedSection, VariantLock } from './VariantLock';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -57,23 +57,9 @@ describe('VariantLock', () => {
     expect(onOpenParent).toHaveBeenCalledTimes(1);
   });
 
-  // The panel sits inside a scrolling column; claiming the height and hiding
-  // the overflow there would clip the sections and make them unreachable.
-  it('does not claim height or clip overflow unless it fills its container', () => {
+  it('fills its container', () => {
     const { container } = render(
       <VariantLock locked parentName="Router Bit Holder">
-        <button type="button">edit me</button>
-      </VariantLock>
-    );
-
-    const guarded = container.querySelector('[inert]');
-    expect(guarded?.className).not.toContain('overflow-hidden');
-    expect(guarded?.className).not.toContain('flex-1');
-  });
-
-  it('fills its container when asked to', () => {
-    const { container } = render(
-      <VariantLock locked fill parentName="Router Bit Holder">
         <button type="button">edit me</button>
       </VariantLock>
     );
@@ -91,5 +77,24 @@ describe('VariantLock', () => {
     );
 
     expect(screen.queryByText('binDesigner.variants.openParent')).toBeNull();
+  });
+});
+
+describe('LockedSection', () => {
+  it('keeps its content mounted when the lock comes and goes', () => {
+    const { rerender } = render(
+      <LockedSection locked>
+        <input aria-label="Width" />
+      </LockedSection>
+    );
+    const field = screen.getByLabelText('Width');
+    expect(field.closest('[inert]')?.className).toContain('opacity-55');
+    rerender(
+      <LockedSection locked={false}>
+        <input aria-label="Width" />
+      </LockedSection>
+    );
+    expect(screen.getByLabelText('Width')).toBe(field);
+    expect(field.closest('[inert]')).toBeNull();
   });
 });

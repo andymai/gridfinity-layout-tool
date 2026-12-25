@@ -1,8 +1,26 @@
 import type { Page, Locator } from '@playwright/test';
-import { expect } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
 
-// Re-export test and expect from Playwright
-export { test, expect } from '@playwright/test';
+/**
+ * The bin designer opens one section of its settings at a time. A spec sets
+ * controls in any of them, so it starts with all of them open, unless it picks a
+ * view itself.
+ */
+const test = base.extend({
+  page: async ({ page }, provide) => {
+    await page.addInitScript(() => {
+      const key = 'gridfinity-designer-view-mode-v1';
+      try {
+        if (localStorage.getItem(key) === null) localStorage.setItem(key, 'scroll');
+      } catch {
+        return;
+      }
+    });
+    await provide(page);
+  },
+});
+
+export { test, expect };
 
 // Re-export test utilities for convenience
 export {

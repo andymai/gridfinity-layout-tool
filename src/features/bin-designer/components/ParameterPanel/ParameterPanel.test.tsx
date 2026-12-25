@@ -8,6 +8,8 @@ import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE, DESIGNER_CONSTRAINTS } from '../.
 describe('ParameterPanel', () => {
   beforeEach(() => {
     localStorage.clear();
+    // Most tests set a control in a section that is folded in the default view.
+    saveViewMode('scroll');
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS },
       ui: {
@@ -22,11 +24,41 @@ describe('ParameterPanel', () => {
     });
   });
 
-  it('defaults to the single-scroll layout, not the rail', () => {
-    render(<ParameterPanel />);
+  describe('views', () => {
+    const open = () =>
+      ['Shape', 'Top', 'Interior', 'Base', 'Text', 'Appearance'].filter(
+        (name) => screen.getByRole('button', { name }).getAttribute('aria-expanded') === 'true'
+      );
+    const view = (name: string) => screen.getByRole('button', { name });
 
-    expect(screen.queryByRole('tab', { name: 'Shape' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Appearance' })).toBeInTheDocument();
+    it('opens one section at a time for someone who never picked a view', () => {
+      localStorage.clear();
+      render(<ParameterPanel />);
+      expect(open()).toEqual(['Shape']);
+      expect(view('One section open')).toHaveAttribute('aria-pressed', 'true');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Base' }));
+      expect(open()).toEqual(['Base']);
+    });
+
+    it('opens all sections on request, and remembers it', () => {
+      localStorage.clear();
+      const first = render(<ParameterPanel />);
+      fireEvent.click(view('All sections open'));
+      expect(open()).toHaveLength(6);
+      first.unmount();
+
+      render(<ParameterPanel />);
+      expect(open()).toHaveLength(6);
+      fireEvent.click(view('One section open'));
+      expect(open()).toEqual(['Shape']);
+    });
+
+    it.each(['', 'grid'])('falls back to the default for the stored value "%s"', (stored) => {
+      localStorage.setItem('gridfinity-designer-view-mode-v1', stored);
+      render(<ParameterPanel />);
+      expect(open()).toEqual(['Shape']);
+    });
   });
 
   it('drops the community card icon in a narrow panel so the hint keeps one line', () => {

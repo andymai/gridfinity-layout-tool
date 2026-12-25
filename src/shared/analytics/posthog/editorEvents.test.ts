@@ -146,4 +146,19 @@ describe('editorEvents', () => {
     trackViewToolUsed('designer', 'xray');
     expect(sent).toHaveBeenCalledTimes(1);
   });
+
+  it('sends each switch between the views of the settings, and no click on the same view', async () => {
+    const { trackPanelView } = await load();
+    trackPanelView('one', 'one');
+    expect(sent).not.toHaveBeenCalled();
+    trackPanelView('one', 'scroll');
+    expect(sent).toHaveBeenCalledWith('designer_panel_view', { from: 'one', to: 'scroll' });
+  });
+
+  it('sends no view with analytics off', async () => {
+    const { trackPanelView } = await load();
+    (await analyticsSwitch())(false);
+    trackPanelView('one', 'scroll');
+    expect(sent).not.toHaveBeenCalled();
+  });
 });

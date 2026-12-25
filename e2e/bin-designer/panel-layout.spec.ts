@@ -290,6 +290,58 @@ test.describe('Bin designer panel layout', () => {
   }
 });
 
+test.describe('Bin designer with one section open', () => {
+  /** The gap that the headings leave for the open section, and what is out of place. */
+  async function look(page: Page) {
+    return panel(page).evaluate((aside) => {
+      const bars = [...aside.querySelectorAll('[data-variant="band"] h2')].map((h) => {
+        const { top, bottom } = (h.parentElement ?? h).getBoundingClientRect();
+        return { top, bottom, open: h.querySelector('[aria-expanded="true"]') !== null };
+      });
+      const list = aside.querySelector('[data-variant="band"]')?.closest('.overflow-y-auto');
+      const { top, bottom } = (list ?? aside).getBoundingClientRect();
+      const at = bars.findIndex((bar) => bar.open);
+      const focused = document.activeElement?.getBoundingClientRect();
+      return {
+        open: bars.flatMap((bar, i) => (bar.open ? [i] : [])),
+        headingsInView: bars.filter((bar) => bar.top >= top - 1 && bar.bottom <= bottom + 1).length,
+        overlaps: bars.some((bar, i) => i > 0 && bar.top < bars[i - 1].bottom - 1),
+        focusedInView:
+          focused !== undefined &&
+          focused.top >= (bars[at]?.bottom ?? top) - 1 &&
+          focused.bottom <= (bars[at + 1]?.top ?? bottom) + 1,
+      };
+    });
+  }
+
+  for (const height of [1000, 680]) {
+    test(`keeps every heading on screen in a window ${height} px high`, async ({ page }) => {
+      test.setTimeout(180_000);
+      await page.setViewportSize({ width: 1440, height });
+      await openDesigner(page, 'one', 320);
+      expect(await look(page)).toMatchObject({ open: [0], headingsInView: 6, overlaps: false });
+      const headings = panel(page).locator('[data-variant="band"] h2 button');
+      for (const index of [2, 5, 0, 3]) {
+        await headings.nth(index).click();
+        await settle(page);
+        expect(await look(page)).toMatchObject({
+          open: [index],
+          headingsInView: 6,
+          overlaps: false,
+        });
+        // The first control after the heading shows, and so does the last one.
+        await headings.nth(index).focus();
+        await page.keyboard.press('Tab');
+        expect((await look(page)).focusedInView, `first control of ${index}`).toBe(true);
+        await headings.nth((index + 1) % 6).focus();
+        if (index === 5) continue;
+        await page.keyboard.press('Shift+Tab');
+        expect((await look(page)).focusedInView, `last control of ${index}`).toBe(true);
+      }
+    });
+  }
+});
+
 function expectKnownFaults(prefix: string, found: ReadonlySet<string>): void {
   const known = KNOWN_LAYOUT_FAULTS.filter((fault) => fault.startsWith(`${prefix} `));
   expect({

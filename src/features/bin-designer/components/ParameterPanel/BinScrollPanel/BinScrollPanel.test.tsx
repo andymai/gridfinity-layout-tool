@@ -192,4 +192,47 @@ describe('BinScrollPanel', () => {
     fireEvent.pointerOver(walls, { pointerType: 'mouse' });
     await waitFor(() => expect(pointed()).toEqual(['bd-walls']));
   });
+
+  describe('with one section open at a time', () => {
+    const headings = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll<HTMLButtonElement>('h2 button'));
+    const open = (container: HTMLElement) =>
+      headings(container)
+        .filter((h) => h.getAttribute('aria-expanded') === 'true')
+        .map((h) => h.textContent);
+
+    it('starts with the shape, and folds the open section for another one', () => {
+      const { container } = render(<BinScrollPanel frame="plain" oneAtATime />);
+      expect(open(container)).toEqual(['binDesigner.group.shape']);
+      fireEvent.click(headings(container)[3]);
+      expect(open(container)).toEqual(['binDesigner.group.base']);
+      fireEvent.click(headings(container)[3]);
+      expect(open(container)).toEqual([]);
+    });
+
+    it('goes to the section of a help jump', () => {
+      const { container } = render(<BinScrollPanel frame="plain" oneAtATime />);
+      act(() => {
+        window.dispatchEvent(
+          new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-floor-text' } })
+        );
+      });
+      expect(open(container)).toEqual(['binDesigner.group.text']);
+    });
+  });
+
+  it('locks what the sections hold, and leaves the headings and their docs links free', () => {
+    const { container } = render(
+      <BinScrollPanel frame="plain" oneAtATime lockNote={<p>From the parent</p>} />
+    );
+    const width = container.querySelector('[data-help-target="bd-dimensions"]');
+    expect(width?.closest('.opacity-55')).toHaveAttribute('inert');
+    const interior = container.querySelectorAll<HTMLButtonElement>('h2 button')[2];
+    expect(interior.closest('[inert]')).toBeNull();
+    fireEvent.click(interior);
+    expect(interior).toHaveAttribute('aria-expanded', 'true');
+    const docs = container.querySelector('a[href="/docs/designer/compartments"]');
+    expect(docs).not.toBeNull();
+    expect(docs?.closest('[inert]')).toBeNull();
+  });
 });
