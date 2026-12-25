@@ -397,6 +397,7 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
   // The pockets of a bin that is not solid stay stored, but the print has none.
   if (!open.board.solid) return withinBudget({ cutouts: null, missing: 'notSolid', ...withRaised });
   const cutouts = listOf(params.cutouts).filter(isCutout);
+  const selected = open.screen?.selected?.pockets ?? [];
   let pockets: PocketSummary[];
   let fillMm: number | null;
   const tapered = taperedWalls(params);
@@ -424,6 +425,7 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
     },
     missing: null,
     ...(open.pocketScreen === undefined ? {} : { screen: open.pocketScreen }),
+    ...(selected.length > 0 && { selected: [...selected] }),
     ...withRaised,
   });
 }
