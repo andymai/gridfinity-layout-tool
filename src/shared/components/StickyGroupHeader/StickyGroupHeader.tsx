@@ -37,9 +37,11 @@ export type StickyGroupHeaderVariant = 'default' | 'band';
 // A band's top rule pulls up one pixel onto the edge above it, so a stack of
 // collapsed bands shows a single line between each, not the bar's bottom
 // border and the next rule side by side.
+// `--stuck-heading` starts as the height of a bar with one line, for a panel that
+// is collapsed at first and has no bar to measure.
 const ROOT_CLASS: Record<StickyGroupHeaderVariant, string> = {
-  default: 'border-b border-stroke-subtle',
-  band: '-mt-px border-t border-stroke',
+  default: 'border-b border-stroke-subtle [--stuck-heading:calc(var(--space-panel)*1.5+1rem+1px)]',
+  band: '-mt-px border-t border-stroke [--stuck-heading:calc(var(--space-panel)*1.25+1.25rem)]',
 };
 
 const BAR_CLASS: Record<StickyGroupHeaderVariant, string> = {
@@ -92,7 +94,7 @@ function useBarHeight(barRef: RefObject<HTMLElement | null>) {
     if (!bar) return;
     const observer = new ResizeObserver(() => {
       const { height } = bar.getBoundingClientRect();
-      rootRef.current?.style.setProperty('--stuck-heading', `${height}px`);
+      if (height > 0) rootRef.current?.style.setProperty('--stuck-heading', `${height}px`);
     });
     observer.observe(bar);
     return () => observer.disconnect();
