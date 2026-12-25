@@ -9,6 +9,7 @@ import { proposeBaseplateChangesInput } from '@/agent/contract';
 import type { ProposeBaseplateChangesData } from '@/agent/contract';
 import { issueRefusal, pathFits, valueAt, withValueAt } from '@/agent/changes/settingsPatch';
 import type { SettingDiff } from '@/agent/changes/settingsPatch';
+import { loneClearance } from '@/agent/changes/magnetClearance';
 
 // The most items a list in the baseplate settings may hold, such as split columns.
 const MAX_LIST_ITEMS = 100;
@@ -206,6 +207,8 @@ export function prepareBaseplateChanges(
     }
     params = withValueAt(params, change.path, change.value);
   }
+  const lone = loneClearance(parsed.data.set, stored);
+  if (lone !== null) return refused(lone.path, lone.reason);
   const checked = getCommandSchema('layout.setBaseplateParams')?.safeParse({ params });
   if (checked && !checked.success) {
     const issue = checked.error.issues[0];

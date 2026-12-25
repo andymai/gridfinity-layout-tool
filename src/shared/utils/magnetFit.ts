@@ -5,7 +5,7 @@
 
 import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 import { MAGNET_CRUSH_RIB_DEPTH_MM } from '@/shared/generation/magnetHoleStyle';
-import { snapMagnetDiameter } from './magnetDiameter';
+import { MAGNET_DIAMETER_STEP_MM, snapMagnetDiameter } from './magnetDiameter';
 import { clamp } from './math';
 
 /** Below this, crush ribs take more of the hole than a pressed magnet can crush. */
@@ -48,7 +48,8 @@ export function joinMagnetFit({ magnet, clearance }: MagnetFit): MagnetHole {
 }
 
 const magnetRange = (clearance: number, hole: HoleLimits): HoleLimits => ({
-  min: hundredths(hole.min - clearance),
+  // A clearance as wide as the hole leaves no magnet, and does not split back.
+  min: Math.max(MAGNET_DIAMETER_STEP_MM, hundredths(hole.min - clearance)),
   max: hundredths(hole.max - clearance),
 });
 

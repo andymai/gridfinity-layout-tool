@@ -9,13 +9,13 @@
  * sections can't drift apart on how "shaped" or "stacked" is decided.
  */
 
+import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { batch, batchFrom, captureUndoStart, commandBus, createCommand } from '@/core/cqrs';
 import type { UndoStart } from '@/core/cqrs';
 import { isErr } from '@/core/result';
 import { useLayoutStore } from '@/core/store/layout';
 import { isPreviewShowing, useBaseplatePageStore } from '../../store/baseplatePageStore';
-import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { StoredBaseplateParams, DrawerOutline, FractionalEdge, Layout } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { drawerFrameExtent } from '@/shared/utils/outlineFrame';
@@ -161,7 +161,7 @@ export function useBaseplatePanelDerived(): BaseplatePanelDerived {
     drawerGridShiftY,
     gridUnitMm,
     gridUnitMmY,
-    baseplateParams: storedParams,
+    storedParams,
   } = useLayoutStore(
     useShallow((state) => ({
       drawerWidth: state.layout.drawer.width,
@@ -173,12 +173,13 @@ export function useBaseplatePanelDerived(): BaseplatePanelDerived {
       drawerGridShiftY: state.layout.drawer.gridShiftY,
       gridUnitMm: state.layout.gridUnitMm,
       gridUnitMmY: effectiveGridUnitMmY(state.layout),
-      baseplateParams: state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
+      storedParams: state.layout.baseplateParams,
     }))
   );
   // The panel shows and edits the layout's own settings, even while the plate
   // shows a preview: its edits derive whole patches from these values.
-  const baseplateParams = storedParams;
+  const [firstPlate] = useState(newPlateParams);
+  const baseplateParams = storedParams ?? firstPlate;
   const exportFormat = useBaseplatePageStore((s) => s.exportFileNameConfig.format);
 
   const synced = baseplateParams.syncWithLayout !== false;

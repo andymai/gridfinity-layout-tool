@@ -4,6 +4,7 @@ import { proposeDesignChangesInput } from '@/agent/contract';
 import type { CompartmentSizesInput, ProposeDesignChangesData } from '@/agent/contract';
 import { issueRefusal, pathFits, valueAt, withValueAt } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
+import { loneClearance } from '@/agent/changes/magnetClearance';
 
 type Settings = Record<string, unknown>;
 
@@ -458,6 +459,8 @@ function prepare(
     }
     params = withValueAt(params, change.path, change.value);
   }
+  const lone = loneClearance(set, base);
+  if (lone !== null) return refused(lone.path, lone.reason);
   let cleaned: Settings;
   try {
     // The intent stays the raw settings, so a named value that a control overwrites is refused.

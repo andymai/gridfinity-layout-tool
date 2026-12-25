@@ -29,6 +29,18 @@ describe('baseplateRows', () => {
     expect(groups[3].rows[0]).toMatchObject({ label: 'Mystery key' });
   });
 
+  it('names a stored magnet size as the hole that it is', () => {
+    const filled = (key: string, params?: Record<string, string | number>): string =>
+      t(key).replace('{hole}', String(params?.hole));
+    const hole = (path: string) => ({ path, from: 6.5, to: 8.5 });
+    const rows = [
+      ...baseplateRows([hole('magnetDiameter')], filled),
+      ...designRows([hole('base.magnetDiameter')], filled),
+    ].flatMap((group) => group.rows);
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(row).toMatchObject({ from: 'Hole: 6.5mm', to: 'Hole: 8.5mm' });
+  });
+
   it('names a setting that the panel does not label in plain words, with no raw key', () => {
     const labels = baseplateRows(
       [

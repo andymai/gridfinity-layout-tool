@@ -45,6 +45,7 @@ import {
   updateBaseplateParams as updateParams,
   useBaseplatePanelDerived,
 } from './panelState';
+import { newPlateParams } from '../../utils/newPlateParams';
 
 /** How the drawer-fit padding margin is filled. */
 type MarginFillMode = 'solid' | 'tile' | 'halfGrid';
@@ -88,7 +89,7 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
 
   const handleSyncToggle = useCallback((checked: boolean) => {
     const layoutState = useLayoutStore.getState().layout;
-    const current = layoutState.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
+    const current = layoutState.baseplateParams ?? newPlateParams();
     if (checked) {
       replaceBaseplateParams({ ...current, syncWithLayout: true });
     } else {
@@ -261,7 +262,7 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
       const halfPadDepth = Math.floor((remainderDepth / 2) * 100) / 100;
 
       const layoutState = useLayoutStore.getState().layout;
-      const current = layoutState.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
+      const current = layoutState.baseplateParams ?? newPlateParams();
       // One undo step takes back the size and the half-grid mode it turned on.
       // An open slider drag closes first, so this batch's start excludes it.
       finishBaseplateParamsDrag();
@@ -319,7 +320,7 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
         }
         if (checked) return;
         const layoutState = useLayoutStore.getState().layout;
-        const current = layoutState.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
+        const current = layoutState.baseplateParams ?? newPlateParams();
         if (current.syncWithLayout !== false) return;
         const width = current.baseplateWidth ?? layoutState.drawer.width;
         const depth = current.baseplateDepth ?? layoutState.drawer.depth;

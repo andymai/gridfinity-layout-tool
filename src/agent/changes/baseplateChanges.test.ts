@@ -11,6 +11,15 @@ const run = (set: { path: string; value: unknown }[]) =>
   prepareBaseplateChanges(stored, { summary: 'Change the plate', set });
 
 describe('prepareBaseplateChanges', () => {
+  it('refuses a clearance that leaves the magnet hole as it is', () => {
+    const clearance = { path: 'magnetClearance', value: 0.3 };
+    expect(run([clearance])).toMatchObject({ kind: 'refused', data: { path: 'magnetClearance' } });
+    expect(run([clearance, { path: 'magnetDiameter', value: 6.3 }])).toMatchObject({
+      kind: 'preview',
+      params: { magnetDiameter: 6.3, magnetClearance: 0.3 },
+    });
+  });
+
   it('sets each path on the settings as they are, and lists what moves', () => {
     const prepared = run([
       { path: 'paddingLeft', value: 5 },

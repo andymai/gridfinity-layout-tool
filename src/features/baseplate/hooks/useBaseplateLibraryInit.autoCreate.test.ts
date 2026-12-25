@@ -15,6 +15,8 @@ import { isOk } from '@/core/result';
 import { resetAllStores, createTestLayout } from '@/test/testUtils';
 import { listDesigns, closeBaseplateDb } from '@/features/baseplate/storage/BaseplateStorage';
 import { useBaseplateLibraryInit } from './useBaseplateLibraryInit';
+import { saveMagnetClearance } from '@/shared/utils/magnetClearanceMemory';
+import { MAGNET_CLEARANCE_STORAGE_KEY } from '@/core/storage/storageKeys';
 
 async function clearDb(): Promise<void> {
   closeBaseplateDb();
@@ -50,6 +52,15 @@ describe('useBaseplateLibraryInit — autoCreate', () => {
     // Unmount before the next clearDb, or the hook's connection blocks it.
     mounted.splice(0).forEach((unmount) => unmount());
     closeBaseplateDb();
+  });
+
+  it('creates the first design with the remembered magnet clearance', async () => {
+    saveMagnetClearance(0.2);
+    mount({ autoCreate: true });
+    await waitFor(() => {
+      expect(useLayoutStore.getState().layout.baseplateParams?.magnetDiameter).toBe(6.2);
+    });
+    localStorage.removeItem(MAGNET_CLEARANCE_STORAGE_KEY);
   });
 
   it('creates a default design when the layout has no baseplate at all', async () => {

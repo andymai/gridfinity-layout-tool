@@ -40,11 +40,11 @@ import {
 } from '@/features/baseplate/storage/BaseplateStorage';
 import { loadRegistry, upsertRegistryEntry } from '@/features/baseplate/store/baseplateRegistry';
 import { announceBaseplateSplit } from '@/features/baseplate/store/baseplateSplits';
-import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { nextBaseplateName } from '@/features/baseplate/utils/baseplateName';
 import { designOwner, ownedCopyName } from '@/features/baseplate/utils/designOwnership';
 import { findDesignUsers, ownedCopyTarget } from '@/features/baseplate/utils/designUsers';
 import { sameJson } from '@/shared/utils/stableJson';
+import { newPlateParams } from '../utils/newPlateParams';
 
 export interface UseBaseplateLibraryInitOptions {
   /** Create a default design when the layout has no baseplate at all. /baseplate only. */
@@ -112,7 +112,7 @@ export function useBaseplateLibraryInit(options?: UseBaseplateLibraryInitOptions
         // Auto-seed uses the layout's own params; auto-create falls back to the
         // defaults. Never adopt another design here — baseplateParams live on
         // the Layout, so adopting would overwrite settings this layout has.
-        const seedParams: StoredBaseplateParams = params ?? DEFAULT_BASEPLATE_PARAMS;
+        const seedParams: StoredBaseplateParams = params ?? newPlateParams();
         const saved = await saveDesign({
           name: nextBaseplateName(loadRegistry()),
           params: seedParams,
