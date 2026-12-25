@@ -220,7 +220,7 @@ The drawer height stops at the top of the tallest stack, so no bin can end up ab
 
 The toggle shows only when the layout has a margin and the bin touches a padded edge. Set <Ui k="baseplate.padding" /> in the baseplate generator first. Then move the bin against that edge.
 
-Is the toggle there but gray? Read the line under it. A bin needs a saved design before it can extend, and imported bins and Workshop designs can't extend at all.
+Is the toggle there but gray? Read the line under it. Imported bins and Workshop designs can't extend. A bin with an <Ui k="inspector.expandedFootprint" /> can extend once you click <Ui k="common.reset" /> there.
 
 ### Apply shape stays gray in the Draw drawer shape editor
 
