@@ -1,0 +1,215 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSession } from './session';
+import type { BrowserCall, PreparedCall, Session, SessionHost, SessionState } from './session';
+
+const sse = (events: [string, unknown][]): Response =>
+  new Response(events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join(''), {
+    headers: { 'content-type': 'text/event-stream' },
+  });
+const wall = (id: string): BrowserCall => ({
+  id,
+  name: 'propose_design_changes',
+  input: { summary: 'Thicker walls', target: 'open', set: [{ path: 'wall', value: 2 }] },
+});
+const read: BrowserCall = { id: 'toolu_read', name: 'read_my_design', input: {} };
+const asks = (...calls: BrowserCall[]): Response =>
+  sse([
+    ['start', { traceId: '00000000-0000-4000-8000-000000000001' }],
+    ['message', { content: calls.map((call) => ({ type: 'tool_use', ...call })) }],
+    ...calls.map((call): [string, unknown] => [
+      'step',
+      { id: call.id, kind: 'change', state: 'waiting', label: 'Preparing' },
+    ]),
+    ['pending', { calls, pending: { n: 1 } }],
+  ]);
+const answer = (): Response =>
+  sse([
+    ['message', { content: [{ type: 'text', text: 'Sure.' }] }],
+    ['done', { turn: { question: 'Q', page: '/', locale: 'en', signature: 'a'.repeat(64) } }],
+  ]);
+
+const fetchMock = vi.fn<typeof fetch>();
+const apply = vi.fn<NonNullable<SessionHost['apply']>>();
+const answered = vi.fn<NonNullable<SessionHost['answered']>>();
+let state: SessionState;
+let session: Session;
+let prepared: (call: BrowserCall) => Partial<PreparedCall>;
+let prepareCalls: ReturnType<typeof vi.fn<SessionHost['prepareCalls']>>;
+let stillFor: boolean;
+
+const REFUSED = { outcome: 'refused', path: null, reason: 'The wall is too thick.' };
+const first = () => state.exchanges[0];
+const asking = (at: number): Promise<void> =>
+  vi.waitFor(() => expect(state.exchanges[at].request?.state).toBe('asking'));
+
+async function passACard(...calls: BrowserCall[]): Promise<void> {
+  fetchMock.mockResolvedValueOnce(asks(...calls));
+  await session.ask('Thicker walls?', '/');
+  await asking(0);
+  fetchMock.mockResolvedValueOnce(answer());
+  await session.ask('What is a scoop?', '/');
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubGlobal('fetch', fetchMock);
+  state = { resting: false, fill: null, compacting: false, earlier: [], exchanges: [] };
+  stillFor = true;
+  prepared = () => ({});
+  apply.mockResolvedValue({ outcome: 'applied', changed: 1 });
+  prepareCalls = vi.fn<SessionHost['prepareCalls']>((calls) =>
+    Promise.resolve(
+      calls.map((call) => ({
+        id: call.id,
+        kind: call.name === read.name ? ('read' as const) : ('change' as const),
+        title: 'Thicker walls',
+        preview: null,
+        data: { designId: 'design-1' },
+        unavailable: false,
+        ...prepared(call),
+      }))
+    )
+  );
+  session = createSession({
+    state,
+    changed: () => undefined,
+    endpoint: '/api/docs-ask',
+    storageKey: 'test:review',
+    storage: () => null,
+    settings: () => ({ analytics: false, locale: 'en' }),
+    prepareCalls,
+    apply,
+    answered,
+    stillFor: () => stillFor,
+    declinedLabel: () => 'Not applied',
+    newId: () => 'session-0001',
+  });
+});
+
+describe('a change card that the reader passed with a new question', () => {
+  it('stays on its answer, with the call as the model sent it', async () => {
+    await passACard(wall('toolu_a'));
+    expect(first()).toMatchObject({
+      status: 'stopped',
+      request: null,
+      passed: { call: wall('toolu_a'), title: 'Thicker walls', data: { designId: 'design-1' } },
+      // The app prepared it, so its step did not fail.
+      steps: [{ id: 'toolu_a', state: 'done' }],
+    });
+  });
+
+  it('applies after a second review, with no request to the server', async () => {
+    await passACard(wall('toolu_a'));
+    const sent = fetchMock.mock.calls.length;
+    await session.review(first());
+    expect(prepareCalls).toHaveBeenLastCalledWith([wall('toolu_a')], expect.anything());
+    expect(first().request).toMatchObject({ state: 'asking', calls: [{ id: 'toolu_a' }] });
+    expect(session.busy()).toBe(false);
+    await session.answerRequest(first(), { changes: true });
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(answered).toHaveBeenLastCalledWith(
+      [expect.objectContaining({ id: 'toolu_a' })],
+      [expect.objectContaining({ callId: 'toolu_a', status: 'shared' })]
+    );
+    expect(first()).toMatchObject({ request: null, applied: true, passed: null });
+    expect(first().steps).toMatchObject([{ id: 'toolu_a', state: 'done' }]);
+    expect(fetchMock.mock.calls).toHaveLength(sent);
+    expect(session.busy()).toBe(false);
+  });
+
+  it('is gone after the reader says no to it', async () => {
+    await passACard(wall('toolu_a'));
+    await session.review(first());
+    await session.answerRequest(first(), { changes: false });
+    expect(apply).not.toHaveBeenCalled();
+    expect(first()).toMatchObject({ request: null, passed: null });
+    expect(first().steps).toMatchObject([{ label: 'Not applied' }]);
+  });
+
+  it('says why when the change no longer fits, and can be reviewed once more', async () => {
+    await passACard(wall('toolu_a'));
+    prepared = () => ({ data: null, settled: REFUSED });
+    await session.review(first());
+    expect(first()).toMatchObject({ request: null, passed: { problem: 'The wall is too thick.' } });
+    expect(answered).toHaveBeenCalledTimes(1);
+    prepared = () => ({});
+    await session.review(first());
+    expect(first().request?.state).toBe('asking');
+  });
+
+  it('says why when Apply refuses it, and says so when Apply fails', async () => {
+    await passACard(wall('toolu_a'));
+    await session.review(first());
+    apply.mockResolvedValueOnce(REFUSED);
+    await session.answerRequest(first(), { changes: true });
+    expect(first()).toMatchObject({
+      request: null,
+      applied: false,
+      passed: { problem: 'The wall is too thick.' },
+    });
+    await session.review(first());
+    apply.mockRejectedValueOnce(new Error('disk full'));
+    await session.answerRequest(first(), { changes: true });
+    expect(first()).toMatchObject({ request: null, passed: { problem: null } });
+  });
+
+  it('waits in its row when the app cannot prepare it, or shows other work by then', async () => {
+    await passACard(wall('toolu_a'));
+    prepared = () => ({ unavailable: true });
+    await session.review(first());
+    expect(first()).toMatchObject({ request: null, passed: { problem: null } });
+    prepareCalls.mockRejectedValueOnce(new Error('no chunk'));
+    await session.review(first());
+    expect(first()).toMatchObject({ request: null, passed: { problem: null } });
+    prepared = () => ({});
+    stillFor = false;
+    await session.review(first());
+    expect(first().request).toBeNull();
+    expect(first().passed).not.toHaveProperty('problem');
+  });
+
+  it('goes back to its row at a new question, which carries no envelope of it', async () => {
+    await passACard(wall('toolu_a'));
+    await session.review(first());
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('And a label?', '/');
+    const body = JSON.parse(fetchMock.mock.lastCall?.[1]?.body as string) as object;
+    expect(body).not.toHaveProperty('passed');
+    expect(first().request).toBeNull();
+    expect(first().passed?.call).toEqual(wall('toolu_a'));
+  });
+
+  it('opens one card at a time', async () => {
+    await passACard(wall('toolu_a'));
+    fetchMock.mockResolvedValueOnce(asks(wall('toolu_b')));
+    await session.ask('Thinner walls?', '/');
+    await asking(2);
+    await session.review(first());
+    expect(first().request).toBeNull();
+    expect(prepareCalls).toHaveBeenCalledTimes(2);
+  });
+
+  it('goes back to its row when Stop ends the preparation', async () => {
+    await passACard(wall('toolu_a'));
+    let ready: (calls: PreparedCall[]) => void = () => undefined;
+    prepareCalls.mockImplementationOnce(() => new Promise((resolve) => (ready = resolve)));
+    const review = session.review(first());
+    expect(first().request?.state).toBe('loading');
+    expect(session.busy()).toBe(true);
+    session.stop();
+    ready([]);
+    await review;
+    expect(first().request).toBeNull();
+    expect(first().passed).not.toHaveProperty('problem');
+    expect(session.busy()).toBe(false);
+  });
+});
+
+describe('a passed request that leaves no card', () => {
+  it('is a read, or a change that the app refused beside one', async () => {
+    prepared = (call) => (call.name === read.name ? {} : { settled: REFUSED });
+    await passACard(read, wall('toolu_a'));
+    expect(first()).toMatchObject({ status: 'stopped', request: null });
+    expect(first().passed).toBeUndefined();
+  });
+});
