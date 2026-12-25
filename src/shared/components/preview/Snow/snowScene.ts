@@ -5,6 +5,7 @@ import {
   DoubleSide,
   Group,
   LinearSRGBColorSpace,
+  MathUtils,
   Mesh,
   Points,
   ShaderMaterial,
@@ -14,7 +15,14 @@ import {
 import type { IUniform, Object3D } from 'three';
 import { VIEW_AID } from '../cutView/viewAids';
 import type { SnowField, SnowLayer } from './snowField';
-import { FLAKE_FRAGMENT, FLAKE_VERTEX, SETTLED_FRAGMENT, SETTLED_VERTEX } from './snowShaders';
+import { NEAR_RIM } from './snowField';
+import {
+  FLAKE_FRAGMENT,
+  FLAKE_VERTEX,
+  SETTLED_FRAGMENT,
+  SETTLED_VERTEX,
+  SHAKEN_VERTEX,
+} from './snowShaders';
 
 const TONES = {
   dark: { flake: 0xf3f6fb, lit: 0xf6f8fb, mid: 0xcdd3de, deep: 0x8f99ad },
@@ -32,6 +40,17 @@ const QUIET_SECONDS = 1.6;
 /** How much still falls right after an edit. */
 const CALM = 0.15;
 /** How far flakes fall beside the model, and over it. */
+/** Settled snow lifts off in the first moment of a shake, and is back by the end. */
+const LIFT_SECONDS = 0.5;
+/** The part that stays down, so the ground and the rim never go bare at once. */
+const STAYS = 0.25;
+const BACK_FROM_SECONDS = 1.6;
+const SHAKE_SECONDS = 6;
+/** A shake during another one would throw up snow that is still in the air. */
+const NEXT_SHAKE_SECONDS = 2.6;
+/** With less snow than this there is nothing to throw up. */
+const LEAST_FILL = 0.12;
+const LEAST_DEPTH_MM = 0.5;
 const ROOM_BESIDE_MM = 190;
 const ROOM_ABOVE_MM = 165;
 
@@ -48,10 +67,10 @@ function untouchable<T extends Object3D>(object: T, order: number): T {
   return object;
 }
 
-function flakes(count: number, random: () => number): BufferGeometry {
+function flakes(count: number, random: () => number, from?: Float32Array): BufferGeometry {
   const geometry = new BufferGeometry();
   const seeds = Float32Array.from({ length: count * 4 }, random);
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(count * 3), 3));
+  geometry.setAttribute('position', new BufferAttribute(from ?? new Float32Array(count * 3), 3));
   geometry.setAttribute('aSeed', new BufferAttribute(seeds, 4));
   return geometry;
 }
@@ -68,8 +87,27 @@ function sheetOf({ position, index, slope, light, depth, late, near }: SnowLayer
   return geometry;
 }
 
+/** Random places on the snow that lies on floors, or null without any. */
+function placesIn(
+  layers: readonly SnowLayer[],
+  count: number,
+  random: () => number
+): Float32Array | null {
+  const places = layers.flatMap(({ position, depth, near }) =>
+    Array.from(depth.keys())
+      .filter((i) => near[i] < NEAR_RIM && depth[i] > LEAST_DEPTH_MM)
+      .map((i) => [position[i * 3], position[i * 3 + 1], position[i * 3 + 2] + 1] as const)
+  );
+  if (places.length === 0) return null;
+  const at = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) at.set(places[Math.floor(random() * places.length)], i * 3);
+  return at;
+}
+
 export class SnowScene {
   readonly group = new Group();
+  private readonly flakeCount: number;
+  private readonly random: () => number;
   private readonly fill = uniform(0);
   private readonly tones = {
     uLit: uniform(new Color()),
@@ -94,10 +132,29 @@ export class SnowScene {
     uColor: uniform(new Color()),
   };
   private readonly falling: Points<BufferGeometry, ShaderMaterial>;
+  private readonly age = uniform(SHAKE_SECONDS);
+  private readonly shakenMaterial = new ShaderMaterial({
+    vertexShader: SHAKEN_VERTEX,
+    fragmentShader: FLAKE_FRAGMENT,
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uAge: this.age,
+      uPixels: this.flake.uPixels,
+      uCenter: this.flake.uCenter,
+      uColor: this.flake.uColor,
+    },
+  });
+  private shaken: Points | null = null;
+  private fillBefore = 0;
+  private stir = 0;
+  private bare = false;
   private sheets: Mesh[] = [];
   private quiet = 0;
 
   constructor(flakeCount: number, random: () => number = Math.random) {
+    this.flakeCount = flakeCount;
+    this.random = random;
     const material = new ShaderMaterial({
       vertexShader: FLAKE_VERTEX,
       fragmentShader: FLAKE_FRAGMENT,
@@ -130,6 +187,7 @@ export class SnowScene {
       sheet.geometry.dispose();
     }
     this.sheets = [];
+    this.endShake();
     this.fill.value = 0;
     this.quiet = QUIET_SECONDS;
   }
@@ -140,6 +198,13 @@ export class SnowScene {
       untouchable(new Mesh(sheetOf(layer), this.settled), SETTLED_ORDER)
     );
     this.group.add(...this.sheets);
+    const places = placesIn(layers, this.flakeCount, this.random);
+    if (places) {
+      const points = new Points(flakes(this.flakeCount, this.random, places), this.shakenMaterial);
+      this.shaken = untouchable(points, FALLING_ORDER);
+      this.shaken.visible = false;
+      this.group.add(this.shaken);
+    }
     this.flake.uHalf.value.set(...half);
     this.flake.uCenter.value.set(...center);
     this.flake.uFloor.value = floorZ;
@@ -148,7 +213,37 @@ export class SnowScene {
   }
 
   showSettled(visible: boolean): void {
+    this.bare = !visible;
     for (const sheet of this.sheets) sheet.visible = visible;
+    if (this.shaken) this.shaken.visible = visible && this.age.value < SHAKE_SECONDS;
+  }
+
+  /** Throws up the snow on the floors, which then comes down again, as in a snow globe. */
+  shake(): void {
+    if (!this.shaken || this.bare || this.age.value < NEXT_SHAKE_SECONDS) return;
+    const lying = Math.max(this.fill.value, this.age.value < SHAKE_SECONDS ? this.fillBefore : 0);
+    if (lying < LEAST_FILL) return;
+    this.fillBefore = lying;
+    this.age.value = 0;
+    this.stir = 1;
+    this.shaken.visible = true;
+  }
+
+  private endShake(): void {
+    this.age.value = SHAKE_SECONDS;
+    if (!this.shaken) return;
+    this.group.remove(this.shaken);
+    this.shaken.geometry.dispose();
+    this.shaken = null;
+  }
+
+  private advanceShake(seconds: number): void {
+    const age = Math.min(SHAKE_SECONDS, this.age.value + seconds);
+    this.age.value = age;
+    const lies = MathUtils.smoothstep(age, BACK_FROM_SECONDS, SHAKE_SECONDS);
+    const left = 1 - MathUtils.smoothstep(age, 0, LIFT_SECONDS);
+    this.fill.value = this.fillBefore * MathUtils.lerp(STAYS, 1, Math.max(left, lies));
+    if (this.shaken && age === SHAKE_SECONDS) this.shaken.visible = false;
   }
 
   /** False once nothing would change on the next call. */
@@ -157,8 +252,14 @@ export class SnowScene {
     const { uTime, uFalling } = this.flake;
     const target = falls ? (this.quiet > 0 ? CALM : 1) : 0;
     uFalling.value = near(uFalling.value, target, seconds * (target < uFalling.value ? 3 : 0.5));
-    uTime.value += seconds;
+    // A shake blows the falling flakes back up for a moment.
+    this.stir *= Math.exp(-0.9 * seconds);
+    uTime.value += seconds * (1 - 2.6 * this.stir);
     this.falling.visible = uFalling.value > 0;
+    if (this.age.value < SHAKE_SECONDS) {
+      this.advanceShake(seconds);
+      return true;
+    }
     const settles = this.sheets.length > 0 && this.fill.value < 1;
     if (settles) this.fill.value = Math.min(1, this.fill.value + seconds / SETTLE_SECONDS);
     return this.falling.visible || falls || settles;
@@ -169,5 +270,6 @@ export class SnowScene {
     this.falling.geometry.dispose();
     this.falling.material.dispose();
     this.settled.dispose();
+    this.shakenMaterial.dispose();
   }
 }

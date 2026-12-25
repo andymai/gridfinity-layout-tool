@@ -9,6 +9,7 @@ import { isPartOfViewAid, isFadingOut } from '../cutView/viewAids';
 import { usePreviewColors } from '../usePreviewColors';
 import { settleSnow } from './settleSnow';
 import { SnowScene } from './snowScene';
+import { useShake } from './useShake';
 
 const FRAME_MS = 33;
 /** After a pause, time goes on from where it stopped. */
@@ -66,6 +67,7 @@ export function Snow({ modelRef, isMobile, settles }: SnowProps) {
   const { labelColor } = usePreviewColors();
   const tone = labelColor === THREE_COLORS.dark.labelColor ? 'dark' : 'light';
   const scene = useMemo(() => new SnowScene(isMobile ? FLAKES.phone : FLAKES.desktop), [isMobile]);
+  const isShaken = useShake();
   const run = useRef({
     timer: 0,
     due: 0,
@@ -124,6 +126,7 @@ export function Snow({ modelRef, isMobile, settles }: SnowProps) {
         invalidate();
       });
     }
+    if (isShaken(Math.min(delta, LONGEST_STEP_S))) scene.shake();
     scene.setPixels(gl.domElement.height);
     const falls = state.late < LATE_FRAMES && now - state.lastInput < IDLE_MS;
     const goesOn = scene.advance(Math.min(delta, LONGEST_STEP_S), falls);
