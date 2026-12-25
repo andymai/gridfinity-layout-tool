@@ -136,8 +136,8 @@ export function FeatureToggle({
           className={`relative inline-flex h-7 w-12 items-center justify-start rounded-full px-0 py-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${switchTone}`}
         >
           <span
-            className={`inline-block h-5 w-5 transform rounded-full shadow-sm transition-transform ${
-              checked ? 'translate-x-6 bg-accent-knob' : 'translate-x-0.5 bg-white'
+            className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+              checked ? 'translate-x-6' : 'translate-x-0.5'
             }`}
           />
         </Button>

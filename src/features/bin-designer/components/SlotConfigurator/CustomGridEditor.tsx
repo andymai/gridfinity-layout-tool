@@ -177,7 +177,7 @@ export function CustomGridEditor() {
 
       {/* Grid + seat-hint overlay */}
       <div className="flex justify-center py-1">
-        <div className="relative" style={{ width: boxW, height: boxH }} data-drawing="">
+        <div className="relative" style={{ width: boxW, height: boxH }}>
           <div
             className="grid h-full w-full gap-px rounded border border-stroke-subtle bg-stroke-subtle"
             style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
@@ -193,7 +193,6 @@ export function CustomGridEditor() {
               return (
                 <div
                   key={i}
-                  data-bin-cell=""
                   role="button"
                   tabIndex={0}
                   aria-pressed={selected}
@@ -205,7 +204,7 @@ export function CustomGridEditor() {
                     }
                   }}
                   aria-label={t('binDesigner.customGrid.cellAria', { col, row })}
-                  className={`cursor-pointer transition-opacity ${selected ? 'shadow-[inset_0_0_0_2px_var(--color-accent),inset_0_0_0_4px_white]' : ''}`}
+                  className={`cursor-pointer transition-opacity ${selected ? 'ring-2 ring-accent ring-inset' : ''}`}
                   style={{
                     backgroundColor: CELL_COLORS[compartmentId % CELL_COLORS.length],
                     opacity: selected ? 1 : 0.55,

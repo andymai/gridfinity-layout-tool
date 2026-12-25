@@ -292,7 +292,6 @@ export function HeaderSupportLinks({
   const kofiButton = (
     <Button
       variant="primary"
-      data-brand
       onClick={handleKofiClick}
       className="px-3 h-8 text-sm leading-none flex items-center gap-1.5"
       style={{ color: '#fff', textShadow: '0 1px 1px rgba(34, 34, 34, 0.15)' }}

@@ -154,7 +154,6 @@ function ToastItem({ toast, position, onRemove }: ToastItemProps) {
         ${style.bg} ${style.border} text-on-dark
         ${animationClass}
       `}
-      data-dark-surface=""
       role={toast.type === 'error' ? 'alert' : 'status'}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}

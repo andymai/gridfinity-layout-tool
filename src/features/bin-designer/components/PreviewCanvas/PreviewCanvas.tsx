@@ -685,6 +685,7 @@ function BinPreviewCanvas({
   return (
     <div
       ref={previewRef}
+      data-chrome="quiet"
       className={`@container relative h-full w-full touch-manipulation ${
         toolActive ? '[&_canvas]:cursor-crosshair' : ''
       }`}

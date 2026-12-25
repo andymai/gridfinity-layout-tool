@@ -141,10 +141,7 @@ export function SplitViewStrip({
           their intersections — whichever renders last wins, so half of one
           axis's controls become unreachable. The lines still get drawn across
           the map, as a non-interactive overlay. */}
-      <div
-        className="grid grid-cols-[0.75rem_1fr] grid-rows-[0.75rem_1fr] gap-0.5 px-4 pb-2"
-        data-drawing=""
-      >
+      <div className="grid grid-cols-[0.75rem_1fr] grid-rows-[0.75rem_1fr] gap-0.5 px-4 pb-2">
         <div aria-hidden="true" />
 
         <div className="relative h-3" style={mapBoxStyle}>

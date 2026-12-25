@@ -47,7 +47,7 @@ export function LipGridDiagram({ lip, hovered, onHover }: LipGridDiagramProps) {
               aria-hidden="true"
               onPointerEnter={() => onHover(zone)}
               onPointerLeave={() => onHover(null)}
-              className={`transition-[box-shadow] ${isHovered ? 'shadow-[inset_0_0_0_1px_black,inset_0_0_0_2px_white]' : ''}`}
+              className={`transition-[box-shadow] ${isHovered ? 'ring-1 ring-inset ring-accent' : ''}`}
               style={{ backgroundColor: lip.cells[zone] }}
             />
           );

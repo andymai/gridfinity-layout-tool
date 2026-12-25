@@ -457,6 +457,7 @@ function BaseplatePreviewView({
   return (
     <div
       ref={previewRef}
+      data-chrome="quiet"
       className="relative h-full w-full touch-manipulation"
       role="group"
       aria-label={t('baseplate.title')}
