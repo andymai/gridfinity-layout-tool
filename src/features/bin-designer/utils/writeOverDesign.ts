@@ -46,13 +46,17 @@ export type Written = BinParams | 'unwritten' | 'stuck';
  * Writes `params` over the design as it was read, and moves the open editor
  * with it, also when it shows a variant of the design. When the editor changed
  * while the write waited, its next autosave would put the old settings back,
- * so the write is taken back.
+ * so the write is taken back. `stays` runs right before the write, and false stops it.
  */
-export async function writeParams(design: BinDesign, params: BinParams): Promise<Written> {
+export async function writeParams(
+  design: BinDesign,
+  params: BinParams,
+  stays?: () => boolean
+): Promise<Written> {
   const before = useDesignerStore.getState();
   const variant = await openVariantOf(design.id);
   if (editorIsAhead(design) || (variant !== null && editorIsAhead(variant))) return 'unwritten';
-  const written = await replaceDesignParams(design.id, design.params, params);
+  const written = await replaceDesignParams(design.id, design.params, params, stays);
   if (isErr(written) || written.value === null) return 'unwritten';
   const { saved, variants } = written.value;
   const editor = useDesignerStore.getState();

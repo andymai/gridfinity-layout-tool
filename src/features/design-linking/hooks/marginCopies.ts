@@ -17,7 +17,7 @@ import { forgetMargin, marginCopies, noteMarginCopy } from '@/shared/utils/margi
 import { sameJson } from '@/shared/utils/stableJson';
 import type { MarginWant } from '../domain/marginWants';
 import { heldBy, liveWants, stillWanted } from './marginTask';
-import type { MarginTask } from './marginTask';
+import type { Library, MarginTask } from './marginTask';
 
 const logger = createLogger('marginCopies');
 
@@ -46,7 +46,7 @@ export type CopyMargin = MarginWant['overhang'];
 
 export interface Copy {
   readonly margin: CopyMargin;
-  readonly id: DesignId;
+  readonly design: SavedDesign;
   readonly isNew: boolean;
 }
 
@@ -58,14 +58,14 @@ async function copyFor(
   { design, layoutId, nameCopy }: MarginTask,
   margin: CopyMargin,
   previous: OverhangConfig,
-  library: readonly SavedDesign[],
-  taken: Set<string>
+  library: Library
 ): Promise<Copy | null> {
   const copies = marginCopies();
   const originalOf = (id: DesignId): DesignId => copies.get(id)?.of ?? id;
   const original = originalOf(design.id);
   const params: BinParams = { ...design.params, overhang: margin ?? previous };
-  const match = library.find(
+  const saves = [...library.values()];
+  const match = saves.find(
     (other) =>
       other.id !== design.id &&
       originalOf(other.id) === original &&
@@ -74,7 +74,8 @@ async function copyFor(
         (want) => (want.overhang === null) === (margin === null)
       )
   );
-  if (match !== undefined) return { margin, id: match.id, isNew: false };
+  if (match !== undefined) return { margin, design: match, isNew: false };
+  const taken = new Set(saves.map(({ name }) => name));
   const name = freeName((margin === null ? plainNameOf : copyNameOf)(design.name, nameCopy), taken);
   const saved = await saveDesign({
     name,
@@ -89,25 +90,34 @@ async function copyFor(
     return null;
   }
   const registered = registerDesign(saved.value);
-  const copy: Copy = { margin, id: saved.value.id, isNew: true };
+  const copy: Copy = { margin, design: saved.value, isNew: true };
   const lent = margin === null ? null : { written: margin, previous };
   if (
     isErr(registered) ||
-    !noteMarginCopy(copy.id, { of: original, plain: margin === null }, lent)
+    !noteMarginCopy(copy.design.id, { of: original, plain: margin === null }, lent)
   ) {
-    await dropCopies([copy]);
+    await dropCopies([copy], library);
     return null;
   }
-  taken.add(name);
+  library.set(saved.value.id, saved.value);
   return copy;
 }
 
-async function dropCopies(copies: readonly Copy[]): Promise<void> {
-  for (const { id, isNew } of copies) {
+async function dropCopies(copies: readonly Copy[], library: Library): Promise<void> {
+  for (const { design, isNew } of copies) {
     if (!isNew) continue;
+    const { id } = design;
+    library.delete(id);
     forgetMargin(id);
     if (isOk(await deleteDesign(id))) removeRegistryEntry(id);
   }
+}
+
+/** Whether a design is not as it was read: saved since, or open with an edit that is not stored. */
+async function hasMoved(design: SavedDesign): Promise<boolean> {
+  const stored = await loadDesign(design.id);
+  if (!isOk(stored) || !sameJson(stored.value.params, design.params)) return true;
+  return isEditedInDesigner(design);
 }
 
 // A cascade adds no undo step, so one Undo takes back the click and this link.
@@ -125,35 +135,32 @@ export async function moveToCopies(
   task: MarginTask,
   margins: readonly CopyMargin[],
   previous: OverhangConfig,
-  library: readonly SavedDesign[]
+  library: Library
 ): Promise<readonly Copy[] | null> {
   const { design, layoutId } = task;
   if (await isEditedInDesigner(design)) return null;
-  const taken = new Set(library.map(({ name }) => name));
   const copies: Copy[] = [];
   for (const margin of margins) {
-    const copy = await copyFor(task, margin, previous, library, taken);
+    const copy = await copyFor(task, margin, previous, library);
     if (copy !== null) copies.push(copy);
   }
-  // Another tab can save the design while the copies are made of what was read.
-  const stored = await loadDesign(design.id);
-  const edited =
-    !isOk(stored) ||
-    !sameJson(stored.value.params, design.params) ||
-    (await isEditedInDesigner(design));
-  if (copies.length < margins.length || edited || !stillWanted(task)) {
-    await dropCopies(copies);
+  // Another tab can save the design while it is copied, and the person can edit the copy of last time.
+  let moved = await hasMoved(design);
+  for (const copy of copies) moved ||= !copy.isNew && (await hasMoved(copy.design));
+  if (copies.length < margins.length || moved || !stillWanted(task)) {
+    await dropCopies(copies, library);
     return null;
   }
   const { bins } = useLayoutStore.getState().layout;
   for (const { binId, overhang } of heldBy(design, liveWants(layoutId, design.id) ?? [])) {
     const copy = copies.find((made) => sameJson(made.margin, overhang));
     if (copy === undefined) continue;
-    link(binId, copy.id);
+    link(binId, copy.design.id);
     // The rest of a knife block prints from the block's design.
     const block = bins.find((bin) => bin.id === binId);
     const rest = block && pairPartner(block, bins);
-    if (rest?.pairRole === 'rest' && rest.linkedDesignId === design.id) link(rest.id, copy.id);
+    if (rest?.pairRole === 'rest' && rest.linkedDesignId === design.id)
+      link(rest.id, copy.design.id);
   }
   return copies;
 }

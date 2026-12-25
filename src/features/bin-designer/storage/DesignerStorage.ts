@@ -598,11 +598,12 @@ export interface ReplacedParams {
 export async function replaceDesignParams(
   id: DesignId,
   expected: BinParams,
-  params: BinParams
+  params: BinParams,
+  stays: () => boolean = () => true
 ): Promise<Result<ReplacedParams | null, StorageError>> {
   const check = { moved: false };
   const saved = await updateInSaveOrder(id, (current) => {
-    if (!isBinDesign(current) || !sameJson(current.params, expected)) {
+    if (!isBinDesign(current) || !sameJson(current.params, expected) || !stays()) {
       check.moved = true;
       return null;
     }

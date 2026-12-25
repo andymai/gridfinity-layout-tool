@@ -17,6 +17,8 @@ export interface MarginWant {
   readonly overhang: OverhangConfig | null;
   /** The bin takes a margin that no design can store, so the design keeps its own overhang. */
   readonly tooWide?: true;
+  /** The bin extends again when it leaves the stash, so until then it asks for no change. */
+  readonly stashed?: true;
 }
 
 /** What the bins of a layout want from each design that they link to. */
@@ -33,11 +35,9 @@ export function marginWants(layout: Layout): MarginWants {
   for (const bin of layout.bins) {
     const id = bin.linkedDesignId;
     if (id === undefined || bin.pairRole === 'rest') continue;
-    const stashed = bin.layerId === STAGING_ID;
-    // It extends again when it leaves the stash, so its design keeps what it has until then.
-    if (stashed && bin.extendToMargin === true) continue;
     const facts = linkedDesignFacts(id);
     if (facts === undefined || !designKindExtendsToMargin(facts.kind)) continue;
+    const stashed = bin.layerId === STAGING_ID;
     const reach =
       stashed || explicitBinOverhang(bin) !== null
         ? null
@@ -48,6 +48,7 @@ export function marginWants(layout: Layout): MarginWants {
       binId: bin.id,
       overhang: reach === null || tooWide ? null : overhangInDesign(reach, bin, size),
       ...(tooWide ? { tooWide } : {}),
+      ...(stashed && bin.extendToMargin === true ? { stashed } : {}),
     };
     const listed = wants.get(id);
     if (listed) listed.push(want);
@@ -56,19 +57,32 @@ export function marginWants(layout: Layout): MarginWants {
   return wants;
 }
 
+export const withoutStashed = (wants: readonly MarginWant[] = []): readonly MarginWant[] =>
+  wants.filter((want) => want.stashed !== true);
+
 /** The different margins that a design's bins want, without how many bins want each. */
 export const marginsKey = (wants: readonly MarginWant[] | undefined): string =>
-  [...new Set((wants ?? []).map((want) => (want.tooWide ? 'wide' : stableJson(want.overhang))))]
+  [
+    ...new Set(
+      withoutStashed(wants).map((want) => (want.tooWide ? 'wide' : stableJson(want.overhang)))
+    ),
+  ]
     .sort()
     .join('|');
 
 /** The designs whose bins want another margin than before, or whose last extended bin left. */
 export function movedDesigns(before: MarginWants, after: MarginWants): DesignId[] {
   const left = [...before]
-    .filter(([id, wants]) => !after.has(id) && wants.some((want) => want.overhang !== null))
+    .filter(
+      ([id, wants]) =>
+        !after.has(id) && wants.some((want) => want.overhang !== null || want.stashed === true)
+    )
     .map(([id]) => id);
-  return [
-    ...[...after.keys()].filter((id) => marginsKey(before.get(id)) !== marginsKey(after.get(id))),
-    ...left,
-  ];
+  const changed = [...after]
+    .filter(
+      ([id, wants]) =>
+        withoutStashed(wants).length > 0 && marginsKey(before.get(id)) !== marginsKey(wants)
+    )
+    .map(([id]) => id);
+  return [...changed, ...left];
 }

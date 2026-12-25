@@ -9,12 +9,12 @@ import {
 } from '@/shared/utils/marginLedger';
 import type { LentMargin } from '@/shared/utils/marginLedger';
 import { sameJson, stableJson } from '@/shared/utils/stableJson';
-import { movedDesigns } from '../domain/marginWants';
+import { movedDesigns, withoutStashed } from '../domain/marginWants';
 import type { MarginWant, MarginWants } from '../domain/marginWants';
 import { extendedInAnotherLayout, usedInAnotherLayout } from './designUsers';
 import { moveToCopies } from './marginCopies';
-import { heldBy, stillWanted } from './marginTask';
-import type { BinDesign, MarginTask } from './marginTask';
+import { asHeld, heldBy, stillWanted } from './marginTask';
+import type { BinDesign, Library, MarginTask } from './marginTask';
 
 const NO_OVERHANG: OverhangConfig = { left: 0, right: 0, front: 0, back: 0, feet: false };
 
@@ -36,7 +36,9 @@ interface Followed {
 function lentTo(design: BinDesign, before: readonly MarginWant[]): LentMargin | null {
   const own = design.params.overhang;
   const noted = lentMargin(design.id);
-  if (noted !== null && sameJson(own, noted.written)) return noted;
+  if (noted !== null && own !== undefined && sameJson(own, asHeld(design, noted.written))) {
+    return { written: own, previous: noted.previous };
+  }
   // A design made before these notes, or on another device, has none.
   const made = before.some((want) => want.overhang !== null && sameJson(own, want.overhang));
   return made && own !== undefined ? { written: own, previous: NO_OVERHANG } : null;
@@ -62,13 +64,15 @@ async function writeOverhang(
   const noted = lentMargin(design.id);
   // The note goes first: once the design changed, its old overhang is only in the note.
   if (lent !== null && !noteLentMargin(design.id, lent)) return false;
-  const written = await writeOverDesign(design, { ...design.params, overhang });
+  const params = { ...design.params, overhang };
+  const written = await writeOverDesign(design, params, () => stillWanted(task, moved));
   if (written !== 'written') {
     // A stuck write left the margin in the design, so its note stays.
     if (lent !== null && written === 'unwritten') noteLentMargin(design.id, noted);
     return false;
   }
   if (lent === null) noteLentMargin(design.id, null);
+  (await task.library())?.set(design.id, { ...design, params });
   return true;
 }
 
@@ -87,16 +91,17 @@ async function followDesign(task: MarginTask, before: readonly MarginWant[]): Pr
   // With no bin left here, a copy keeps its margin: the next extend looks for it.
   if (wants.length === 0 && marginCopies().get(design.id)?.plain === false) return outcome(true);
 
-  const listed = await listDesigns();
-  if (isErr(listed)) return outcome(false);
-  forgetGoneDesigns(new Set(listed.value.map(({ id }) => id)));
-  const hasVariants = listed.value.some((other) => other.variantOf === design.id);
+  const library = await task.library();
+  if (library === null) return outcome(false);
+  const hasVariants = [...library.values()].some((other) => other.variantOf === design.id);
   const alone = margins.length > 0 && wants.every((want) => want.overhang !== null);
   if (!alone && owed !== null) {
-    if (hasVariants || (await extendedInAnotherLayout(design.id, layoutId))) {
+    // The next save of a variant's original would put the inherited margin back.
+    const isTied = hasVariants || design.variantOf !== undefined;
+    if (isTied || (await extendedInAnotherLayout(design.id, layoutId))) {
       if (wants.length === 0) return outcome(true);
       const away = [null, ...margins.filter((overhang) => !fits(overhang))];
-      const copies = await moveToCopies(task, away, previous, listed.value);
+      const copies = await moveToCopies(task, away, previous, library);
       return outcome(
         copies !== null,
         copies?.some((copy) => copy.isNew || copy.margin !== null)
@@ -104,7 +109,7 @@ async function followDesign(task: MarginTask, before: readonly MarginWant[]): Pr
     }
     // The bins that need no margin must not print with the one that this design was lent.
     const copied = margins.length > 0;
-    if (copied && (await moveToCopies(task, margins, previous, listed.value)) === null) {
+    if (copied && (await moveToCopies(task, margins, previous, library)) === null) {
       return outcome(false);
     }
     return outcome(await writeOverhang(task, owed.previous, null, margins), copied);
@@ -118,7 +123,7 @@ async function followDesign(task: MarginTask, before: readonly MarginWant[]): Pr
   const keeper = wanted !== null && (fits(wanted) || !(await isShared())) ? wanted : null;
   const toCopy = margins.filter((overhang) => overhang !== keeper && !fits(overhang));
   const copied = toCopy.length > 0;
-  if (copied && (await moveToCopies(task, toCopy, previous, listed.value)) === null) {
+  if (copied && (await moveToCopies(task, toCopy, previous, library)) === null) {
     return outcome(false);
   }
   if (keeper === null) return outcome(true, copied);
@@ -127,6 +132,14 @@ async function followDesign(task: MarginTask, before: readonly MarginWant[]): Pr
     return outcome(noted, copied);
   }
   return outcome(await writeOverhang(task, keeper, { written: keeper, previous }, toCopy), copied);
+}
+
+async function readLibrary(): Promise<Library | null> {
+  const listed = await listDesigns();
+  if (isErr(listed)) return null;
+  const library: Library = new Map(listed.value.map((design) => [design.id, design]));
+  forgetGoneDesigns(new Set(library.keys()));
+  return library;
 }
 
 /**
@@ -143,6 +156,8 @@ export async function followMargin(
   const copied: string[] = [];
   const waiting: DesignId[] = [];
   let tooWide = false;
+  let read: Promise<Library | null> | undefined;
+  const library = (): Promise<Library | null> => (read ??= readLibrary());
   for (const id of movedDesigns(before, wanted)) {
     const loaded = await loadDesign(id);
     if (isErr(loaded)) {
@@ -152,12 +167,13 @@ export async function followMargin(
     const { params } = loaded.value;
     if (params === undefined) continue;
     const design = { ...loaded.value, params };
-    const wants = wanted.get(id) ?? [];
+    const wants = withoutStashed(wanted.get(id));
     const task: MarginTask = {
       design,
       wants: heldBy(design, wants),
       layoutId,
       nameCopy,
+      library,
     };
     if (!stillWanted(task)) {
       waiting.push(id);

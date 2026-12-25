@@ -77,9 +77,8 @@ describe('marginWants', () => {
     expect(wantsOf([bin('a', 0), stashed])).toMatchObject([{ left: 8 }, null]);
   });
 
-  it('leaves out a stashed bin that extends again later, a companion rest, an unlinked bin and an imported model', () => {
+  it('leaves out a companion rest, an unlinked bin and an imported model', () => {
     const bins = [
-      bin('stash', 0, { layerId: STAGING_ID }),
       bin('rest', 0, { pairRole: 'rest' }),
       bin('plain', 0, { linkedDesignId: undefined }),
       bin('model', 0, { linkedDesignId: designId('mesh') }),
@@ -118,5 +117,14 @@ describe('movedDesigns', () => {
   it('names a design whose last extended bin left the layout, and no other that left', () => {
     expect(movedDesigns(at([bin('a', 0)]), at([]))).toEqual([TRAY]);
     expect(movedDesigns(at([bin('a', 0, { extendToMargin: undefined })]), at([]))).toEqual([]);
+  });
+
+  it('leaves out a design while its extended bin is in the stash, until the bin leaves the layout', () => {
+    const stashed = at([bin('a', 0, { layerId: STAGING_ID })]);
+    expect(movedDesigns(at([bin('a', 0)]), stashed)).toEqual([]);
+    expect(movedDesigns(stashed, at([bin('a', 0)]))).toEqual([TRAY]);
+    expect(movedDesigns(stashed, at([]))).toEqual([TRAY]);
+    const off = bin('a', 0, { layerId: STAGING_ID, extendToMargin: undefined });
+    expect(movedDesigns(stashed, at([off]))).toEqual([TRAY]);
   });
 });

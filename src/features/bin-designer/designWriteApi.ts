@@ -8,12 +8,13 @@ import type { BinParams, SavedDesign } from './types';
  */
 export async function writeOverDesign(
   design: SavedDesign,
-  params: BinParams
+  params: BinParams,
+  stays?: () => boolean
 ): Promise<'written' | 'unwritten' | 'stuck'> {
   const { asBin, editorIsAhead, writeParams } = await import('./utils/writeOverDesign');
   const target = asBin(design);
   if (target === null || editorIsAhead(target)) return 'unwritten';
-  const written = await writeParams(target, params);
+  const written = await writeParams(target, params, stays);
   return typeof written === 'string' ? written : 'written';
 }
 
