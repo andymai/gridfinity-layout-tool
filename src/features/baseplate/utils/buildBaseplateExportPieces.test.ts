@@ -342,6 +342,72 @@ describe('buildBaseplateExportPieces', () => {
     expect(stacked.pieces.find((p) => p.label === 'body')?.copies).toBe(1);
   });
 
+  it('prints the connector keys once per stacked plate', async () => {
+    const { exportBaseplate, exportMargin } = makeBridge();
+    const exportConnectorKey = vi.fn(() =>
+      Promise.resolve({ data: stlBuf(), fileName: 'key.stl', format: 'stl' })
+    );
+    const keyed = {
+      exportBaseplate,
+      exportMargin,
+      exportConnectorKey,
+    } as unknown as GenerationBridge;
+    const keyedParams = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      connectorNubs: true,
+      connectorStyle: 'dovetailKey' as const,
+    };
+    const splitInput = input({
+      drawerWidth: 8,
+      drawerDepth: 8,
+      printBedWidthMm: 180,
+      printBedDepthMm: 180,
+      baseplateParams: keyedParams,
+    });
+    const flat = await buildBaseplateExportPieces(keyed, null, splitInput);
+    const perPlate = flat.pieces.find((p) => p.label === 'key')?.copies ?? 0;
+    expect(perPlate).toBeGreaterThan(0);
+
+    const stackedSplit = await buildBaseplateExportPieces(keyed, null, {
+      ...splitInput,
+      baseplateParams: {
+        ...keyedParams,
+        stackPrint: { enabled: true, gapMm: mm(0.2), copies: 3 },
+      },
+    });
+    const splitKey = stackedSplit.pieces.find((p) => p.label === 'key');
+    expect(splitKey?.copies).toBe(perPlate * 3);
+    expect(stackedSplit.guideText).toContain(`Print ${perPlate * 3} copies`);
+
+    const railedParams = {
+      ...keyedParams,
+      paddingLeft: mm(10),
+      paddingRight: mm(10),
+      detachMargins: true,
+      detachMarginConnector: true,
+    };
+    const flatBody = await buildBaseplateExportPieces(
+      keyed,
+      null,
+      input({ baseplateParams: railedParams })
+    );
+    const bodyPerPlate = flatBody.pieces.find((p) => p.label === 'key')?.copies ?? 0;
+    expect(bodyPerPlate).toBeGreaterThan(0);
+
+    const stackedBody = await buildBaseplateExportPieces(
+      keyed,
+      null,
+      input({
+        baseplateParams: {
+          ...railedParams,
+          stackPrint: { enabled: true, gapMm: mm(0.2), copies: 3 },
+        },
+      })
+    );
+    expect(stackedBody.pieces.find((p) => p.label === 'key')?.copies).toBe(bodyPerPlate * 3);
+    expect(stackedBody.guideText).toContain(`Print ${bodyPerPlate * 3} copies`);
+  });
+
   it('keeps the print count of the strips for a stack of plates', async () => {
     const { bridge } = makeBridge();
     const result = await buildBaseplateExportPieces(

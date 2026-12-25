@@ -271,20 +271,20 @@ export async function buildBaseplateExportPieces(
   // Detached margin rails. They also ship alongside stacked
   // towers — rails never stack, they print flat as separate pieces.
   const railMargins = fullParams.detachMargins ? tiling.margins : [];
-  const railCopies = stackEnabled ? copies : 1;
+  const plateCopies = stackEnabled ? copies : 1;
   const exportRailPieces = async (): Promise<ExportPiece[]> => {
     const out: ExportPiece[] = [];
     for (const m of railMargins) {
       if (format === 'step') {
         const r = await bridge.exportMargin(fullParams, m, 'step');
-        out.push({ data: r.data, label: m.id, copies: railCopies });
+        out.push({ data: r.data, label: m.id, copies: plateCopies });
       } else {
         const r = await bridge.exportMargin(fullParams, m, 'stl');
         if (format === '3mf') {
           const blob = stlTo3MF(r.data, printSettings, { name: `${baseNameNoExt}_${m.id}` });
-          out.push({ data: await blob.arrayBuffer(), label: m.id, copies: railCopies });
+          out.push({ data: await blob.arrayBuffer(), label: m.id, copies: plateCopies });
         } else {
-          out.push({ data: r.data, label: m.id, copies: railCopies });
+          out.push({ data: r.data, label: m.id, copies: plateCopies });
         }
       }
     }
@@ -317,9 +317,7 @@ export async function buildBaseplateExportPieces(
       const blob = stlTo3MF(keyData, printSettings, { name: `${baseNameNoExt}_key` });
       keyData = await blob.arrayBuffer();
     }
-    return [
-      { data: keyData, label: 'key', copies: input.marginsOnly ? keyCount * railCopies : keyCount },
-    ];
+    return [{ data: keyData, label: 'key', copies: keyCount * plateCopies }];
   };
   const keyNote =
     keyCount > 0
@@ -328,6 +326,10 @@ export async function buildBaseplateExportPieces(
           params: fullParams,
         }
       : undefined;
+  const stackedKeyNote = keyNote && {
+    ...keyNote,
+    key: { ...keyNote.key, count: keyCount * plateCopies },
+  };
 
   if (input.marginsOnly) {
     if (railMargins.length === 0) throw new Error('This baseplate has no detached margins');
@@ -490,7 +492,7 @@ export async function buildBaseplateExportPieces(
       parentParams: fullParams,
       fileExtension: extension,
       baseFileName: baseNameNoExt,
-      connectorKey: keyNote?.key,
+      connectorKey: stackedKeyNote?.key,
       margins: marginGuideInfo.length > 0 ? marginGuideInfo : undefined,
       stackPrint: stackEnabled ? stack : undefined,
       stackCap,
@@ -546,7 +548,8 @@ export async function buildBaseplateExportPieces(
     const multiTower = towers.length > 1;
 
     let guideText = '';
-    if (hasRails) guideText = generateStackPrintNote(stack, marginGuideInfo, copies, keyNote);
+    if (hasRails)
+      guideText = generateStackPrintNote(stack, marginGuideInfo, copies, stackedKeyNote);
     else if (multiTower) guideText = generateStackPrintNote(stack);
 
     const pieces: ExportPiece[] = [];
