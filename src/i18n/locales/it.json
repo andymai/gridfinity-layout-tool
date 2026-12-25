@@ -3793,6 +3793,7 @@
   "designLinking.toast.dimensionsMatch": "Le dimensioni corrispondono già",
   "designLinking.toast.marginCopied": "Alcuni bin di questo layout usano ora una propria copia di \"{name}\", quindi l'originale resta com'è.",
   "designLinking.toast.marginCopiedSeveral": "Alcuni bin di questo layout usano ora copie proprie dei design, quindi gli originali restano come sono.",
+  "designLinking.toast.marginTooWide": "Il margine del cassetto supera {max} mm, il massimo che un design può salvare. Il design mantiene la propria sporgenza e l’esportazione del layout riempie comunque il margine.",
   "designLinking.marginCopyName": "{name} (bordo del cassetto)",
   "designLinking.toast.edgeMatched": "Bordo a mezza unità adattato alla disposizione",
   "designLinking.toast.exportFailed": "Esportazione del design del bin non riuscita",

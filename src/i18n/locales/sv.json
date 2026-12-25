@@ -3793,6 +3793,7 @@
   "designLinking.toast.dimensionsMatch": "Måtten matchar redan",
   "designLinking.toast.marginCopied": "Fack i den här layouten använder nu en egen kopia av \"{name}\", så originalet är oförändrat.",
   "designLinking.toast.marginCopiedSeveral": "Fack i den här layouten använder nu egna kopior av sina designer, så originalen är oförändrade.",
+  "designLinking.toast.marginTooWide": "Lådmarginalen är bredare än {max} mm, det mesta som en design kan spara. Designen behåller sitt eget överhäng, och en export av layouten fyller ändå marginalen.",
   "designLinking.marginCopyName": "{name} (lådkant)",
   "designLinking.toast.edgeMatched": "Halvenhetskant anpassad till layouten",
   "designLinking.toast.exportFailed": "Det gick inte att exportera fackdesignen",

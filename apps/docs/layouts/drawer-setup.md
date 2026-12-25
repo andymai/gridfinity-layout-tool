@@ -106,7 +106,7 @@ Want to use that space? A bin that touches a padded edge can grow its walls out 
 
 To extend several bins, select them and turn on the same toggle. To extend every bin at a padded edge, select one of them and click <Ui k="inspector.extendToMargin.all" />.
 
-The bin doesn't need a saved design. A design that you make for it later starts with the wider walls. If the bin has a design, the design gets the wider walls too, so it prints the same from the bin designer. It follows the padding when you change it, and it gets its own walls back when you turn the toggle off. When other bins use the same design, the extended bins move to a copy, and the original stays as it is.
+The bin doesn't need a saved design. A design that you make for it later starts with the wider walls. If the bin has a design, the design gets the wider walls too, so it prints the same from the bin designer. It follows the padding when you change it, and it gets its own walls back when you turn the toggle off. When other bins use the same design, the extended bins move to a copy, and the original stays as it is. A design can store up to 42 mm on each side. When the margin is wider, only an export of the layout fills it.
 
 Imported bins and Workshop designs keep their saved shape, so they can't extend. A bin with a custom shape extends, but it takes no <Ui k="inspector.taper" />.
 

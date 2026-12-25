@@ -3793,6 +3793,7 @@
   "designLinking.toast.dimensionsMatch": "Abmessungen stimmen bereits überein",
   "designLinking.toast.marginCopied": "Bins in diesem Layout nutzen jetzt eine eigene Kopie von „{name}“, das Original bleibt unverändert.",
   "designLinking.toast.marginCopiedSeveral": "Bins in diesem Layout nutzen jetzt eigene Kopien ihrer Designs, die Originale bleiben unverändert.",
+  "designLinking.toast.marginTooWide": "Der Schubladenrand ist breiter als {max} mm, mehr kann ein Design nicht speichern. Das Design behält seinen eigenen Überstand, und ein Export des Layouts füllt den Rand trotzdem.",
   "designLinking.marginCopyName": "{name} (Schubladenrand)",
   "designLinking.toast.edgeMatched": "Halbeinheit-Kante an Layout angepasst",
   "designLinking.toast.exportFailed": "Bin-Design konnte nicht exportiert werden",

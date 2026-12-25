@@ -4,6 +4,7 @@ import type { Layout } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import { useLatestRef } from '@/shared/hooks';
+import type { FirstEdit } from './watchMargins';
 
 const linksDesigns = (layout: Layout): boolean =>
   layout.bins.some((bin) => bin.linkedDesignId !== undefined);
@@ -11,35 +12,42 @@ const linksDesigns = (layout: Layout): boolean =>
 /** Most visits link no design, so the watcher loads at the first own edit of a layout that does. */
 function watchFromFirstEdit(translate: () => TFunction): () => void {
   let gone = false;
-  const listen = (): (() => void) => {
-    const stop = useLayoutStore.subscribe((state, previous) => {
-      const { activeLayoutId, layout, lastEditSource } = state;
-      if (layout === previous.layout || activeLayoutId !== previous.activeLayoutId) return;
-      if (lastEditSource !== 'local') return;
-      if (!linksDesigns(layout) && !linksDesigns(previous.layout)) return;
-      stop();
-      import('./watchMargins').then(
-        ({ watchMargins }) => {
-          if (gone) return;
-          stopWatching = watchMargins(translate, {
-            layoutId: activeLayoutId,
-            before: previous.layout,
-          });
-        },
-        () => {
-          if (!gone) stopWatching = listen();
-        }
-      );
-    });
-    return stop;
-  };
-  let stopWatching = listen();
+  let loading = false;
+  let first: FirstEdit | null = null;
+  const stopListening = useLayoutStore.subscribe((state, previous) => {
+    const { activeLayoutId, layout, lastEditSource } = state;
+    if (activeLayoutId !== previous.activeLayoutId) {
+      first = null;
+      return;
+    }
+    if (layout === previous.layout) return;
+    if (lastEditSource !== 'local') {
+      first = null;
+      return;
+    }
+    if (first === null && !linksDesigns(layout) && !linksDesigns(previous.layout)) return;
+    first ??= { layoutId: activeLayoutId, before: previous.layout };
+    if (loading) return;
+    loading = true;
+    import('./watchMargins').then(
+      ({ watchMargins }) => {
+        if (gone) return;
+        stopListening();
+        stop = watchMargins(translate, first);
+      },
+      () => {
+        loading = false;
+      }
+    );
+  });
+  let stop = stopListening;
   return () => {
     gone = true;
-    stopWatching();
+    stop();
   };
 }
 
+/** Mount it once, outside the routes: the baseplate page also changes the margin. */
 export function useDesignMargins(): void {
   const t = useTranslation();
   const tRef = useLatestRef(t);

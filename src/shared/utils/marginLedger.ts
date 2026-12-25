@@ -12,26 +12,53 @@ export interface LentMargin {
   readonly previous: OverhangConfig;
 }
 
-type Ledger = Record<string, LentMargin>;
+/** A design that was copied from `of`: for bins that take a margin, or plain for bins that take none. */
+export interface MarginCopy {
+  readonly of: DesignId;
+  readonly plain: boolean;
+}
+
+interface Note {
+  readonly lent?: LentMargin;
+  readonly copy?: MarginCopy;
+}
+
+type Ledger = Record<string, Note>;
 
 function read(): Ledger {
   const stored = loadFromLocalStorage<Ledger>(LEDGER_KEY);
   return isOk(stored) ? (stored.value ?? {}) : {};
 }
 
-export function lentMargin(id: DesignId): LentMargin | null {
-  const ledger = read();
-  return Object.hasOwn(ledger, id) ? ledger[id] : null;
-}
+const noteOf = (ledger: Ledger, id: DesignId): Note =>
+  Object.hasOwn(ledger, id) ? ledger[id] : {};
 
-/** False: the note was not stored, so a design that takes the margin could not get its own back. */
-export function noteLentMargin(id: DesignId, lent: LentMargin | null): boolean {
-  const { [id]: _old, ...rest } = read();
+function write(id: DesignId, note: (old: Note) => Note): boolean {
+  const ledger = read();
+  const { [id]: _old, ...rest } = ledger;
+  const next = note(noteOf(ledger, id));
   const entries = Object.entries(rest).slice(1 - MAX_ENTRIES);
+  const kept = next.lent !== undefined || next.copy !== undefined;
   return isOk(
-    saveToLocalStorage(
-      LEDGER_KEY,
-      Object.fromEntries(lent === null ? entries : [...entries, [id, lent]])
-    )
+    saveToLocalStorage(LEDGER_KEY, Object.fromEntries(kept ? [...entries, [id, next]] : entries))
   );
 }
+
+export const lentMargin = (id: DesignId): LentMargin | null => noteOf(read(), id).lent ?? null;
+
+/** False: the note was not stored, so a design that takes the margin could not get its own back. */
+export const noteLentMargin = (id: DesignId, lent: LentMargin | null): boolean =>
+  write(id, ({ copy }) => ({ copy, ...(lent === null ? {} : { lent }) }));
+
+/** The copies that this device made, by their design id. */
+export const marginCopies = (): ReadonlyMap<string, MarginCopy> =>
+  new Map(
+    Object.entries(read()).flatMap(([id, { copy }]) =>
+      copy === undefined ? [] : [[id, copy] as const]
+    )
+  );
+
+export const noteMarginCopy = (id: DesignId, copy: MarginCopy, lent: LentMargin | null): boolean =>
+  write(id, () => ({ copy, ...(lent === null ? {} : { lent }) }));
+
+export const forgetMargin = (id: DesignId): boolean => write(id, () => ({}));

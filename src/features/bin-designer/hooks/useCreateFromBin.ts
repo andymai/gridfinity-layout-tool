@@ -17,6 +17,7 @@ import { useTranslation } from '@/i18n';
 import { isFractional, STAGING_ID } from '@/core/constants';
 import { isOk } from '@/core/result';
 import { binId } from '@/core/types';
+import type { OverhangConfig } from '@/core/types';
 import { saveDesign, setActiveDesignId } from '@/features/bin-designer/storage/DesignerStorage';
 import { registerDesign } from '@/features/bin-designer/store/customBinRegistry';
 import { useLayoutStore } from '@/core/store/layout';
@@ -28,8 +29,11 @@ import { hasDetachableFeet } from '@/features/bin-designer/types/base';
 import { computeMatchedFootLattice } from '@/shared/utils/fractionalEdge';
 import { placedCellMask } from '@/shared/utils/binShape';
 import { MASK_CELLS_PER_UNIT } from '@/shared/utils/cellMask';
-import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
+import { explicitBinOverhang, resolveBinOverhang } from '@/shared/utils/drawerMargin';
+import { noteLentMargin } from '@/shared/utils/marginLedger';
 import { overhangInDesign } from '@/shared/utils/placementTurn';
+
+const NO_OVERHANG: OverhangConfig = { left: 0, right: 0, front: 0, back: 0 };
 
 interface CreateFromBinParams {
   createFrom: 'bin';
@@ -253,6 +257,11 @@ export function useCreateFromBin(): void {
       if (isOk(result)) {
         const design = result.value;
 
+        // Without this note, the overhang would read as one that the person set by hand.
+        if (reach !== null && source !== undefined && explicitBinOverhang(source) === null) {
+          const { overhang: previous = NO_OVERHANG } = plainParams;
+          noteLentMargin(design.id, { written: binParams.overhang ?? previous, previous });
+        }
         claimDesignOrigin(binId(urlParams.linkBin), design.id);
         // Set currentDesignId so auto-save works for subsequent changes
         useDesignerStore.getState().setCurrentDesignId(design.id);

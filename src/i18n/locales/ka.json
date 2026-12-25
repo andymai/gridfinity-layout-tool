@@ -5437,6 +5437,7 @@
   "designLinking.toast.resizePastPatternLimit": "ყუთმა ზომა შეინარჩუნა: „{name}“-ს აქვს ნიმუში ან მორგებული ფორმა, რომელსაც თითო ღერძზე {max} ბადის ერთეული ან ნაკლები სჭირდება.",
   "designLinking.toast.marginCopied": "ამ განლაგების ყუთები ახლა „{name}“-ის საკუთარ ასლს იყენებს, ამიტომ ორიგინალი უცვლელი რჩება.",
   "designLinking.toast.marginCopiedSeveral": "ამ განლაგების ყუთები ახლა დიზაინების საკუთარ ასლებს იყენებს, ამიტომ ორიგინალები უცვლელი რჩება.",
+  "designLinking.toast.marginTooWide": "უჯრის ნაპირი {max} მმ-ზე განიერია, დიზაინი კი მეტს ვერ ინახავს. დიზაინს საკუთარი გადმონაშვერი რჩება, განლაგების ექსპორტი კი ნაპირს მაინც ავსებს.",
   "designLinking.marginCopyName": "{name} (უჯრის კიდე)",
   "designLinking.toast.edgeMatched": "ნახევარი ერთეულის კიდე განლაგებას შეუსაბამდა",
   "designLinking.toast.cascadedResize_one": "განახლდა დიზაინი და {count} დაკავშირებული ყუთი",

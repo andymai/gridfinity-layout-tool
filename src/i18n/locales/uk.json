@@ -3969,6 +3969,7 @@
   "designLinking.toast.dimensionsMatch": "Розміри вже збігаються",
   "designLinking.toast.marginCopied": "Біни в цій розкладці тепер використовують власну копію дизайну «{name}», тож оригінал не змінюється.",
   "designLinking.toast.marginCopiedSeveral": "Біни в цій розкладці тепер використовують власні копії дизайнів, тож оригінали не змінюються.",
+  "designLinking.toast.marginTooWide": "Поле шухляди ширше за {max} мм, а більше дизайн зберегти не може. Дизайн зберігає власний виступ, а експорт розкладки все одно заповнює поле.",
   "designLinking.marginCopyName": "{name} (край шухляди)",
   "designLinking.toast.edgeMatched": "Півсекційний край підлаштовано під розкладку",
   "designLinking.toast.exportFailed": "Не вдалося експортувати дизайн біна",

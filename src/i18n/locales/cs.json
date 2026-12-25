@@ -3881,6 +3881,7 @@
   "designLinking.toast.dimensionsMatch": "Rozměry už odpovídají",
   "designLinking.toast.marginCopied": "Biny v tomto rozvržení teď používají vlastní kopii návrhu „{name}“, takže originál zůstává beze změny.",
   "designLinking.toast.marginCopiedSeveral": "Biny v tomto rozvržení teď používají vlastní kopie svých návrhů, takže originály zůstávají beze změny.",
+  "designLinking.toast.marginTooWide": "Okraj zásuvky je širší než {max} mm, což je nejvíc, co se dá uložit v návrhu. Návrh si ponechá vlastní přesah a export rozvržení okraj i tak vyplní.",
   "designLinking.marginCopyName": "{name} (okraj zásuvky)",
   "designLinking.toast.edgeMatched": "Poloviční hrana sladěna s rozvržením",
   "designLinking.toast.exportFailed": "Export návrhu binu selhal",

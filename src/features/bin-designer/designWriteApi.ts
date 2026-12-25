@@ -16,3 +16,10 @@ export async function writeOverDesign(
   if (written === 'unwritten') return null;
   return written === 'stuck' ? params : written;
 }
+
+/** Whether the open editor holds an edit of this design that storage does not have yet. */
+export async function isEditedInDesigner(design: SavedDesign): Promise<boolean> {
+  const { asBin, editorIsAhead } = await import('./utils/writeOverDesign');
+  const target = asBin(design);
+  return target !== null && editorIsAhead(target);
+}

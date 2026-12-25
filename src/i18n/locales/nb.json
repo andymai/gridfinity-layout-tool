@@ -3793,6 +3793,7 @@
   "designLinking.toast.dimensionsMatch": "Dimensjonene samsvarer allerede",
   "designLinking.toast.marginCopied": "Bins i denne layouten bruker nå sin egen kopi av «{name}», så originalen er uendret.",
   "designLinking.toast.marginCopiedSeveral": "Bins i denne layouten bruker nå egne kopier av designene sine, så originalene er uendret.",
+  "designLinking.toast.marginTooWide": "Skuffemargen er bredere enn {max} mm, som er det meste et design kan lagre. Designet beholder sitt eget overheng, og en eksport av oppsettet fyller fortsatt margen.",
   "designLinking.marginCopyName": "{name} (skuffkant)",
   "designLinking.toast.edgeMatched": "Halvenhetskant tilpasset oppsettet",
   "designLinking.toast.exportFailed": "Eksport av bin-design mislyktes",

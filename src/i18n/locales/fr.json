@@ -3793,6 +3793,7 @@
   "designLinking.toast.dimensionsMatch": "Les dimensions correspondent déjà",
   "designLinking.toast.marginCopied": "Des bins de ce layout utilisent maintenant leur propre copie de « {name} » ; l'original ne change pas.",
   "designLinking.toast.marginCopiedSeveral": "Des bins de ce layout utilisent maintenant leurs propres copies des designs ; les originaux ne changent pas.",
+  "designLinking.toast.marginTooWide": "La marge du tiroir dépasse {max} mm, le maximum qu’un design peut enregistrer. Le design garde son propre débord, et l’export de la disposition remplit quand même la marge.",
   "designLinking.marginCopyName": "{name} (bord du tiroir)",
   "designLinking.toast.edgeMatched": "Bord demi-unité aligné sur la disposition",
   "designLinking.toast.exportFailed": "Échec de l'export du design",

@@ -49,9 +49,9 @@ export type Written = BinParams | 'unwritten' | 'stuck';
  * so the write is taken back.
  */
 export async function writeParams(design: BinDesign, params: BinParams): Promise<Written> {
-  const variant = await openVariantOf(design.id);
-  if (variant !== null && editorIsAhead(variant)) return 'unwritten';
   const before = useDesignerStore.getState();
+  const variant = await openVariantOf(design.id);
+  if (editorIsAhead(design) || (variant !== null && editorIsAhead(variant))) return 'unwritten';
   const written = await replaceDesignParams(design.id, design.params, params);
   if (isErr(written) || written.value === null) return 'unwritten';
   const { saved, variants } = written.value;

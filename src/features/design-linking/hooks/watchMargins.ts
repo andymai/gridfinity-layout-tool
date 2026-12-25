@@ -3,6 +3,7 @@ import { isRealLayoutId } from '@/core/constants';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import type { DesignId, Layout, LayoutId } from '@/core/types';
 import type { TFunction } from '@/i18n';
+import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { getCollabMode } from '@/shared/hooks/useCollabMode';
 import { marginWants, movedDesigns } from '../domain/marginWants';
 import type { MarginWants } from '../domain/marginWants';
@@ -23,8 +24,8 @@ function withoutWaiting(
   return next;
 }
 
-/** The edit that this module loaded for, which its own subscription is too late to see. */
-interface FirstEdit {
+/** The first edit of the open layout, which came before this module's own subscription. */
+export interface FirstEdit {
   readonly layoutId: LayoutId | null;
   readonly before: Layout;
 }
@@ -39,7 +40,7 @@ const isOwnEdit = ({ lastEditSource, activeLayoutId }: LayoutState): boolean =>
  * is, or each tab and device would write the same designs, and opening an old layout would change
  * its designs.
  */
-export function watchMargins(translate: () => TFunction, first: FirstEdit): () => void {
+export function watchMargins(translate: () => TFunction, first: FirstEdit | null): () => void {
   let followed: MarginWants | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running = false;
@@ -87,6 +88,15 @@ export function watchMargins(translate: () => TFunction, first: FirstEdit): () =
       );
       waiting = outcome.waiting;
       tell(outcome.copied);
+      if (outcome.tooWide) {
+        useToastStore.getState().addToast({
+          message: translate()('designLinking.toast.marginTooWide', {
+            max: DESIGNER_CONSTRAINTS.MAX_OVERHANG,
+          }),
+          type: 'info',
+          duration: 6000,
+        });
+      }
     } catch (error) {
       captureException(error instanceof Error ? error : new Error(String(error)), {
         source: 'design_margin',
@@ -121,7 +131,7 @@ export function watchMargins(translate: () => TFunction, first: FirstEdit): () =
     schedule(QUIET_MS);
   });
   const now = useLayoutStore.getState();
-  if (now.activeLayoutId === first.layoutId && isOwnEdit(now)) {
+  if (first !== null && now.activeLayoutId === first.layoutId && isOwnEdit(now)) {
     followed = marginWants(first.before);
     schedule(QUIET_MS);
   }

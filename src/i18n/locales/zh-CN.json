@@ -3705,6 +3705,7 @@
   "designLinking.toast.dimensionsMatch": "尺寸已一致",
   "designLinking.toast.marginCopied": "此布局中的收纳盒现在使用“{name}”的独立副本，原设计保持不变。",
   "designLinking.toast.marginCopiedSeveral": "此布局中的收纳盒现在使用各自设计的独立副本，原设计保持不变。",
+  "designLinking.toast.marginTooWide": "抽屉留边超过 {max} mm，这是设计能保存的上限。设计保留自己的外伸，导出布局时仍会填满留边。",
   "designLinking.marginCopyName": "{name}（抽屉边缘）",
   "designLinking.toast.edgeMatched": "已将半单位边匹配到布局",
   "designLinking.toast.exportFailed": "导出收纳盒设计失败",
