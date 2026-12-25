@@ -44,7 +44,8 @@ interface DesignerViewBarProps {
   /** Absent for what is not a bin, and beside an editor that has a list of its own. */
   readonly features?: Pick<Parameters<typeof BinFeatureList>[0], 'onEndTool'>;
   readonly listHandle?: RefObject<FeatureListHandle | null>;
-  readonly snow?: SnowControl;
+  /** Null out of season. */
+  readonly snow?: SnowControl | null;
 }
 
 export function DesignerViewBar({
@@ -153,7 +154,7 @@ export function DesignerViewBar({
     <ViewBar
       isMobile={isMobile}
       showKeys={!isTouchDevice}
-      {...(snow ? { snow } : {})}
+      snow={snow}
       {...(view.isStartingView ? {} : { onReset: view.resetView })}
       views={{
         active: view.activePreset,

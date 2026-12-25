@@ -40,8 +40,8 @@ interface ViewBarProps {
     readonly list: (close: () => void) => ReactNode;
     readonly handle?: RefObject<FeatureListHandle | null>;
   };
-  /** Absent out of season, and where it never snows. */
-  readonly snow?: SnowControl;
+  /** Null out of season, and absent where it never snows. */
+  readonly snow?: SnowControl | null;
   /** Absent while the view is the one that the page opens with. */
   readonly onReset?: () => void;
   readonly isMobile: boolean;
@@ -56,7 +56,7 @@ export function ViewBar({
   display,
   apart,
   features,
-  snow,
+  snow = null,
   onReset,
   isMobile,
   showKeys,
@@ -73,8 +73,12 @@ export function ViewBar({
   const steps = canMove + 1;
   const [bar, step] = useBarFit(
     [
-      ...[t('previewBar.views'), isMobile, hasApart, features?.label],
-      ...[onReset !== undefined, snow !== undefined],
+      t('previewBar.views'),
+      isMobile,
+      hasApart,
+      features?.label,
+      onReset !== undefined,
+      snow !== null,
     ].join('|'),
     steps
   );

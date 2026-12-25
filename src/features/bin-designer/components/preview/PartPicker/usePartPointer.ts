@@ -114,7 +114,7 @@ function partFinder(
     [model, aim]: readonly [Object3D, Aim],
     [x, y]: readonly [number, number],
     reach: number,
-    seen: number
+    within: number
   ): BinPart | null => {
     const { x: nx, y: ny, z: nz } = cut?.normal ?? { x: 0, y: 0, z: 0 };
     const bodies = shownModel(model).solids.flatMap((solid) => {
@@ -135,7 +135,7 @@ function partFinder(
         if (box && !ray.intersectsBox(box)) return false;
         const [from, to] = keptAlong(ray, plane);
         const edge = raycastTriangles(ray.origin, ray.direction, vertices, own, from);
-        return edge !== null && edge.distance <= Math.min(to, seen + REACH_DEPTH_MM);
+        return edge !== null && edge.distance <= Math.min(to, within);
       });
     let picks = 0;
     for (const [dx, dy] of AROUND) {
@@ -152,13 +152,15 @@ function partFinder(
   return (model, { clientX: x, clientY: y, pointerType }, aim) => {
     const picked = pickModel(model, aim(x, y), cut);
     const seen = picked?.hit.distance ?? Infinity;
-    // Snow hides the foot of a wall, so a pointer on it means what the snow lies on.
     const reached = snow?.through(aim(x, y));
-    if (reached && reached.distance < seen) return partOf(pickModel(model, reached.ray, cut));
-    const part = partOf(picked);
+    const onSnow = reached && reached.distance < seen ? reached : null;
+    // Snow hides the foot of a wall, so a pointer on it means what the snow lies on.
+    const part = partOf(onSnow ? pickModel(model, onSnow.ray, cut) : picked);
     if (!hasEdges || !WIDE.has(part?.kind)) return part;
     const reach = pointerType === 'touch' ? TAP_REACH_PX : REACH_PX;
-    return cutoutNear([model, aim], [x, y], reach, seen) ?? part;
+    return (
+      cutoutNear([model, aim], [x, y], reach, onSnow?.distance ?? seen + REACH_DEPTH_MM) ?? part
+    );
   };
 }
 

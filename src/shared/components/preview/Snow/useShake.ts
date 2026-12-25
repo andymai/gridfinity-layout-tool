@@ -17,7 +17,8 @@ export function useShake(): (seconds: number) => boolean {
     if (!controls) return;
     const state = turn.current;
     const start = (): void => {
-      Object.assign(state, { held: true, fastFor: 0 });
+      state.held = true;
+      state.fastFor = 0;
       state.from.subVectors(camera.position, controls.target);
     };
     const end = (): void => {

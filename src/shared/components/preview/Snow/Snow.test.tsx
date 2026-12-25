@@ -140,6 +140,26 @@ describe('Snow', () => {
     expect(pass(5, 80)).toBe(0);
   });
 
+  it('rests no longer while the snow on the model still settles', () => {
+    const advance = vi.spyOn(SnowScene.prototype, 'advance').mockReturnValue(true);
+    start();
+    pass(8, 80);
+    expect(advance.mock.lastCall?.[1]).toBe(false);
+    pass(59, 80);
+    expect(advance.mock.lastCall?.[1]).toBe(true);
+  });
+
+  it('falls again by itself after a rest, in case the device was only busy', () => {
+    start();
+    pass(8, 80);
+    expect(pass(5)).toBe(0);
+    fiber.invalidate.mockClear();
+    vi.advanceTimersByTime(60_000);
+    expect(fiber.invalidate).toHaveBeenCalledOnce();
+    fiber.frame?.(null, 0.033);
+    expect(pass(3)).toBeGreaterThan(50);
+  });
+
   describe('a turn of the view', () => {
     const controls = Object.assign(new EventDispatcher<{ start: object; end: object }>(), {
       target: new Vector3(),

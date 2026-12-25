@@ -14,7 +14,7 @@ import { SnowScene } from './snowScene';
 import { useShake } from './useShake';
 
 const FRAME_MS = 33;
-/** After a pause, time goes on from where it stopped. */
+/** So that time goes on from where it stopped after a pause. */
 const LONGEST_STEP_S = 0.1;
 /** Snow that nobody watches is work for nothing. */
 const IDLE_MS = 120_000;
@@ -23,6 +23,9 @@ const STILL_MS = 1200;
 /** A frame that is later than this, again and again, means that the device cannot keep up. */
 const LATE_MS = 50;
 const LATE_FRAMES = 40;
+/** It could also be a busy moment, so it snows again after a rest. Each rest is longer. */
+const REST_MS = 60_000;
+const REST_GROWS = 4;
 const FLAKES = { desktop: 1000, phone: 450 } as const;
 
 interface SnowProps {
@@ -84,6 +87,8 @@ export function Snow({ modelRef, isMobile, settles }: SnowProps) {
     timer: 0,
     due: 0,
     late: 0,
+    restMs: REST_MS,
+    restsUntil: 0,
     lastInput: 0,
     sign: '',
     changedAt: 0,
@@ -118,17 +123,25 @@ export function Snow({ modelRef, isMobile, settles }: SnowProps) {
   useFrame((_, delta) => {
     const state = run.current;
     const now = performance.now();
-    if (state.due > 0) {
+    // While the flakes rest, late frames say nothing about them.
+    if (state.due > 0 && now >= state.restsUntil) {
       const late = now - state.due > LATE_MS;
       state.late = late ? state.late + 1 : Math.max(0, state.late - 1);
-      state.due = 0;
+      if (state.late >= LATE_FRAMES) {
+        state.late = 0;
+        state.restsUntil = now + state.restMs;
+        state.restMs *= REST_GROWS;
+      }
     }
+    state.due = 0;
     scene.showSettled(settles);
     const solids = solidsOf(modelRef.current);
     const sign = signOf(solids);
     if (sign !== state.sign) {
       state.stop();
-      Object.assign(state, { sign, changedAt: now, waits: sign !== '' });
+      state.sign = sign;
+      state.changedAt = now;
+      state.waits = sign !== '';
       scene.clear();
     } else if (state.waits && now - state.changedAt > STILL_MS) {
       state.waits = false;
@@ -140,10 +153,14 @@ export function Snow({ modelRef, isMobile, settles }: SnowProps) {
     }
     if (isShaken(delta)) scene.shake();
     scene.setPixels(gl.domElement.height);
-    const falls = state.late < LATE_FRAMES && now - state.lastInput < IDLE_MS;
+    const falls = now >= state.restsUntil && now - state.lastInput < IDLE_MS;
     const goesOn = scene.advance(Math.min(delta, LONGEST_STEP_S), falls);
     clearTimeout(state.timer);
-    if (!goesOn && !state.waits) return;
+    if (!goesOn && !state.waits) {
+      const rest = state.restsUntil - now;
+      if (rest > 0) state.timer = window.setTimeout(invalidate, rest);
+      return;
+    }
     // A busy page is late to run the timer as well, so this counts from now.
     state.due = now + FRAME_MS;
     state.timer = window.setTimeout(invalidate, FRAME_MS);

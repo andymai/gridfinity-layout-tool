@@ -1052,7 +1052,7 @@ function BinPreviewCanvas({
                 cutPanelShown={cutPanelShown}
                 onCutPress={pressCutButton}
                 isPreview={isPreview}
-                {...(snow ? { snow } : {})}
+                snow={snow}
                 hasLid={showLidSlider}
                 hingeStopDeg={hingeStopDeg}
                 hasTray={hasTray}
@@ -1199,7 +1199,7 @@ function BinPreviewCanvas({
               onSplitViewModeChange={changeSplitView}
               hideColorPicker={isPreview}
               backgroundOnly={showColors}
-              {...(snow ? { snow } : {})}
+              snow={snow}
               {...(isPreview
                 ? {}
                 : {
