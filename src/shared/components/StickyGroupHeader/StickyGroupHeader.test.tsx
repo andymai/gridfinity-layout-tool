@@ -27,6 +27,25 @@ describe('StickyGroupHeader', () => {
     expect(badge).not.toHaveClass('text-info');
   });
 
+  it('draws its focus ring for the keyboard, and not for a key after a click', () => {
+    render(
+      <StickyGroupHeader title="Shape">
+        <div>content</div>
+      </StickyGroupHeader>
+    );
+    const heading = screen.getByRole('button', { name: 'Shape' });
+    expect(heading).toHaveClass('data-pointed:outline-none!');
+    fireEvent.pointerDown(heading);
+    fireEvent.keyDown(heading, { key: '3' });
+    expect(heading).toHaveAttribute('data-pointed');
+    fireEvent.keyDown(heading, { key: 'Enter' });
+    expect(heading).not.toHaveAttribute('data-pointed');
+
+    fireEvent.pointerDown(heading);
+    fireEvent.blur(heading);
+    expect(heading).not.toHaveAttribute('data-pointed');
+  });
+
   it('collapses and expands on click', () => {
     render(
       <StickyGroupHeader title="Shape" defaultExpanded>

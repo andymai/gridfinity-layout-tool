@@ -113,7 +113,10 @@ describe('Edit', () => {
   ])('goes to the setting of the part, with the keyboard', (part, controlId) => {
     show(part);
     press('Edit');
-    expect(jump).toHaveBeenCalledWith({ surface: 'baseplate', controlId }, { focus: true });
+    expect(jump).toHaveBeenCalledWith(
+      { surface: 'baseplate', controlId },
+      { focus: true, opensFolds: false }
+    );
   });
 
   it('goes to the sync switch while the size follows the layout, and the bar says so', () => {
