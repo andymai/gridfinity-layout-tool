@@ -44,7 +44,7 @@ import {
   scaleCameraPose,
 } from './previewCanvasCamera';
 
-interface CanvasViewStateArgs extends Omit<CanvasMoves, 'turnToView' | 'earlyViewRef'> {
+interface CanvasViewStateArgs extends Omit<CanvasMoves, 'turnToView'> {
   readonly role: CanvasRole;
   readonly controlsRef: React.RefObject<OrbitControlsType | null>;
   readonly invalidateRef: React.RefObject<(() => void) | null>;
@@ -120,10 +120,16 @@ export function useCanvasViewState({
   // spacing nobody chose.
   const [restOffsetMm, setRestOffsetMm] = useState<number>(initialView?.restOffsetMm ?? 0);
   const [atStart, setAtStart] = useState(initialView?.atStart ?? true);
-  const nameView = useCallback((view: CameraView) => {
-    setActivePreset(typeof view === 'string' ? view : null);
-    setAtStart(false);
-  }, []);
+  // The controls are up before the scene is, so it can have to open on a view.
+  const earlyViewRef = useRef<CameraView | null>(null);
+  const nameView = useCallback(
+    (view: CameraView) => {
+      earlyViewRef.current = controlsRef.current ? null : view;
+      setActivePreset(typeof view === 'string' ? view : null);
+      setAtStart(false);
+    },
+    [controlsRef]
+  );
   const showView = useCallback(
     (view: CameraView) => {
       moveToView(view);
@@ -235,6 +241,7 @@ export function useCanvasViewState({
     setRestOffsetMm(mm);
   }, []);
   const leaveView = useCallback(() => {
+    earlyViewRef.current = null;
     setActivePreset(null);
     setAtStart(false);
   }, []);
@@ -326,6 +333,7 @@ export function useCanvasViewState({
         setCutView(view.cutView);
         const controls = controlsRef.current;
         if (!view.pose) return;
+        earlyViewRef.current = null;
         if (!controls) {
           setOpeningView(view);
           return;
@@ -356,6 +364,7 @@ export function useCanvasViewState({
   }, [role, controlsRef, comparesRef, framingTargetRef, invalidateRef, setCutView, stopFramingRef]);
 
   return {
+    earlyViewRef,
     openingView,
     setOpeningView,
     wireframe,

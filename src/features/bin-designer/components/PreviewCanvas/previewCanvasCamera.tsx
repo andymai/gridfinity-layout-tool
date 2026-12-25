@@ -167,7 +167,8 @@ export function CameraController({
    * on toward a framing computed before it.
    */
   stopFramingRef?: React.RefObject<(() => void) | null>;
-  earlyViewRef?: CanvasMoves['earlyViewRef'];
+  /** Picked while there was no camera to move. It wins over `initialView`. */
+  earlyViewRef?: React.RefObject<CameraView | null>;
   framingBox?: FramingBox;
 }) {
   const { camera, invalidate, size } = useThree();
@@ -389,8 +390,6 @@ function eyeOf(view: CameraView, { center, distance }: Frame): Vector3 {
 }
 
 export interface CanvasMoves {
-  /** Picked while the scene had no camera yet, so the scene opens on it. */
-  readonly earlyViewRef: React.RefObject<CameraView | null>;
   /** Turns to a view of the whole bin, or of all that is in `shown`. */
   readonly moveToView: (view: CameraView, shown?: Box3) => void;
   /** Turns around what the camera looks at, from as close by. */
@@ -509,11 +508,9 @@ export function usePresetTransition(
     []
   );
 
-  const earlyViewRef = useRef<CameraView | null>(null);
   const moveToView = useCallback(
     (view: CameraView, shown?: Box3) => {
       const controls = controlsRef.current;
-      earlyViewRef.current = controls ? null : view;
       if (controls) move(controls, view, wholeFrame(controls, shown));
     },
     [controlsRef, move, wholeFrame]
@@ -542,5 +539,5 @@ export function usePresetTransition(
     [controlsRef, destination, move, wholeFrame]
   );
 
-  return { earlyViewRef, moveToView, turnToView, zoomToFit, heading, landing };
+  return { moveToView, turnToView, zoomToFit, heading, landing };
 }
