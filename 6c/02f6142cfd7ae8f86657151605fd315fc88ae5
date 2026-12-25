@@ -1,0 +1,16 @@
+src/agent/changes/magnetClearance.test.ts
+  h_b755e1950659f4 21-22
+src/agent/changes/magnetClearance.ts
+  h_b755e1950659f4 25-26,40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6c02f6142cfd7ae8f86657151605fd315fc88ae5",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
