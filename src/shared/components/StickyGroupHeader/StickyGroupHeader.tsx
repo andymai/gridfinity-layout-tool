@@ -8,7 +8,7 @@
  * retain quick-glance context regardless of state.
  */
 
-import type { FocusEvent, KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import type { FocusEvent, KeyboardEvent, PointerEvent, ReactNode, RefObject } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   Button,
@@ -38,8 +38,8 @@ export type StickyGroupHeaderVariant = 'default' | 'band';
 // collapsed bands shows a single line between each, not the bar's bottom
 // border and the next rule side by side.
 const ROOT_CLASS: Record<StickyGroupHeaderVariant, string> = {
-  default: 'border-b border-stroke-subtle [--stuck-heading:calc(var(--space-panel)*1.5+1rem+1px)]',
-  band: '-mt-px border-t border-stroke [--stuck-heading:calc(var(--space-panel)*1.25+1.25rem)]',
+  default: 'border-b border-stroke-subtle',
+  band: '-mt-px border-t border-stroke',
 };
 
 const BAR_CLASS: Record<StickyGroupHeaderVariant, string> = {
@@ -82,6 +82,22 @@ function useStuck(enabled: boolean) {
     return () => observer.disconnect();
   }, [enabled]);
   return { markerRef, stuck };
+}
+
+/** A jump stops clear of the bar, which gets taller when a long summary wraps. */
+function useBarHeight(barRef: RefObject<HTMLElement | null>) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const observer = new ResizeObserver(() => {
+      const { height } = bar.getBoundingClientRect();
+      rootRef.current?.style.setProperty('--stuck-heading', `${height}px`);
+    });
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [barRef]);
+  return rootRef;
 }
 
 /**
@@ -165,7 +181,8 @@ export function StickyGroupHeader({
   const [hasToggled, setHasToggled] = useState(false);
   const contentId = useId();
   const { markerRef, stuck } = useStuck(variant === 'band');
-  const rootRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const rootRef = useBarHeight(barRef);
   useRevealWithin(rootRef, () => {
     if (expanded) return;
     setHasToggled(true);
@@ -176,6 +193,7 @@ export function StickyGroupHeader({
     <div ref={rootRef} className={ROOT_CLASS[variant]} data-variant={variant}>
       {variant === 'band' && <div ref={markerRef} aria-hidden="true" />}
       <div
+        ref={barRef}
         {...showLabelProps(title, 'group')}
         data-stuck={stuck || undefined}
         className={cn(

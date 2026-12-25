@@ -222,13 +222,13 @@ function viewOf(element: HTMLElement): { readonly top: number; readonly bottom: 
 function scrollBlock(element: HTMLElement): 'start' | 'center' | null {
   const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(element);
   const view = viewOf(element);
-  // Half a pixel, because a panel can stop between two.
+  // Half a pixel each way, because a panel can stop between two.
   const top = view.top + (parseFloat(scrollMarginTop) || 0) - 0.5;
   const bottom = view.bottom - (parseFloat(scrollMarginBottom) || 0) + 0.5;
   const box = element.getBoundingClientRect();
   if (box.height === 0) return 'center';
   if (box.height <= bottom - top) return box.top >= top && box.bottom <= bottom ? null : 'center';
-  return box.top >= top && box.top <= (top + bottom) / 2 ? null : 'start';
+  return box.top >= top && box.top <= top + 1 ? null : 'start';
 }
 
 /** `focus` is null where the keyboard has to stay where it is. */
