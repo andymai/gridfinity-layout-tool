@@ -33,6 +33,14 @@ describe('TouchHint', () => {
     expect(useSettingsStore.getState().settings.dismissedHints).toContain('designer-touch');
   });
 
+  it('makes room for the next hint only once it is over', () => {
+    render(<TouchHint docked next={<p>Next</p>} />);
+    expect(screen.queryByText('Next')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /dismiss/i }));
+    expect(screen.getByText('Next')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('is done once the view has changed, and stays away', () => {
     const { rerender } = render(<TouchHint docked />);
     rerender(<TouchHint docked viewChanged />);
