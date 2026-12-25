@@ -12,6 +12,7 @@ import {
 import type { Camera } from 'three';
 import { HOVERED_BIT, SELECTED_BIT, WARNED_BIT } from '../cutView/stencilBits';
 import { VIEW_AID } from '../cutView/viewAids';
+import { useSnowMark } from '../Snow/snowCoverContext';
 import type { ScreenRect } from './placeBeside';
 
 const HOVER_OPACITY = 0.22;
@@ -108,6 +109,7 @@ export function PartTint({
   const surface = useMemo(() => geometryOf(corners), [corners]);
   const outline = useMemo(() => lines && geometryOf(lines), [lines]);
 
+  useSnowMark({ surface: corners, liftMm, color, melts: selected || warns });
   useEffect(() => {
     invalidate();
     return () => {

@@ -1,14 +1,16 @@
 /** Persist the bin designer's panel view mode across sessions (best-effort). */
 
-export type BinPanelViewMode = 'scroll' | 'rail';
+/** One section open at a time, all of them in one list, or a page for each. */
+export type BinPanelViewMode = 'one' | 'scroll' | 'rail';
 
 const VIEW_MODE_KEY = 'gridfinity-designer-view-mode-v1';
 
 export function loadViewMode(): BinPanelViewMode {
   try {
-    return localStorage.getItem(VIEW_MODE_KEY) === 'rail' ? 'rail' : 'scroll';
+    const saved = localStorage.getItem(VIEW_MODE_KEY);
+    return saved === 'scroll' || saved === 'rail' ? saved : 'one';
   } catch {
-    return 'scroll';
+    return 'one';
   }
 }
 

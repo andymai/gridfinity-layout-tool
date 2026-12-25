@@ -82,7 +82,10 @@ it('begins with the feature of the selected part open', () => {
 it('leads to the settings of a feature that has no part to light', () => {
   show();
   fireEvent.click(row(/^Interior fillet/));
-  expect(jump).toHaveBeenLastCalledWith('bd-interior-fillet', undefined, { focus: true });
+  expect(jump).toHaveBeenLastCalledWith('bd-interior-fillet', undefined, {
+    focus: true,
+    opensFolds: false,
+  });
   expect(onLeave).toHaveBeenCalledOnce();
   expect(selected()).toBeNull();
 });
@@ -98,6 +101,13 @@ it('adds a feature, takes the keyboard to its new row and offers a way back', ()
   expect(toast.message).toBe('Added: Handles');
   act(() => toast.action?.onClick());
   expect(store().params.handles).toEqual(before.handles);
+});
+
+it('takes the keyboard to an added feature that has no part to select', () => {
+  useDesignerStore.setState({ params: { ...PARAMS, interiorFilletMm: 0 } });
+  show();
+  fireEvent.click(section('Off').getByRole('button', { name: 'Add Interior fillet' }));
+  expect(row('Interior fillet')).toHaveFocus();
 });
 
 it('says why a feature can not be added, without a button for it', () => {

@@ -290,6 +290,115 @@ test.describe('Bin designer panel layout', () => {
   }
 });
 
+test.describe('Bin designer with one section open', () => {
+  async function look(page: Page) {
+    return panel(page).evaluate((aside) => {
+      const bars = [...aside.querySelectorAll('[data-variant="band"] h2')].map((h) => {
+        const bar = h.parentElement ?? h;
+        const { top, bottom, left, width } = bar.getBoundingClientRect();
+        const covered = [0.1, 0.3, 0.5, 0.7, 0.9].some((x) =>
+          [top + 6, bottom - 5].some((y) => {
+            const at = document.elementFromPoint(left + width * x, y);
+            return at !== null && !bar.contains(at);
+          })
+        );
+        return { top, bottom, covered, open: h.querySelector('[aria-expanded="true"]') !== null };
+      });
+      const list = aside.querySelector('[data-variant="band"]')?.closest('.overflow-y-auto');
+      const { top, bottom } = (list ?? aside).getBoundingClientRect();
+      const inView = bars.filter((bar) => bar.top >= top - 1 && bar.bottom <= bottom + 1);
+      const at = bars.findIndex((bar) => bar.open);
+      const focused = document.activeElement;
+      const box = focused?.getBoundingClientRect();
+      return {
+        open: bars.flatMap((bar, i) => (bar.open ? [i] : [])),
+        headingsInView: inView.length,
+        headingsCovered: inView.filter((bar) => bar.covered).length,
+        overlaps: bars.some((bar, i) => i > 0 && bar.top < bars[i - 1].bottom - 1),
+        focus: {
+          inSection: Boolean(list?.contains(focused)) && !focused?.closest('h2'),
+          name: focused?.getAttribute('aria-label') ?? focused?.textContent ?? '',
+          shows:
+            box !== undefined &&
+            box.top >= (bars[at]?.bottom ?? top) - 1 &&
+            box.bottom <= Math.min(bars[at + 1]?.top ?? bottom, bottom) + 1,
+        },
+      };
+    });
+  }
+
+  async function hiddenOnTheWay(page: Page, key: 'Tab' | 'Shift+Tab') {
+    const hidden: string[] = [];
+    for (let stops = 0; ; stops++) {
+      await page.keyboard.press(key);
+      const { focus } = await look(page);
+      if (!focus.inSection) return { hidden, any: stops > 0 };
+      if (!focus.shows) hidden.push(focus.name);
+    }
+  }
+
+  for (const [height, showsAll] of [
+    [680, true],
+    // Too short for all of the headings, so they scroll with the list.
+    [520, false],
+  ] as const) {
+    test(`shows each setting that the keyboard goes to, in a window ${height} px high`, async ({
+      page,
+    }) => {
+      test.setTimeout(180_000);
+      await page.setViewportSize({ width: 1440, height });
+      await openDesigner(page, 'one', 320);
+      const expectHeadings = async (index: number): Promise<void> => {
+        const { headingsInView, ...seen } = await look(page);
+        expect(seen).toMatchObject({ open: [index], headingsCovered: 0, overlaps: false });
+        expect(headingsInView === 6, `${headingsInView} headings in view`).toBe(showsAll);
+      };
+      await expectHeadings(0);
+      const headings = panel(page).locator('[data-variant="band"] h2 button');
+      for (const index of [2, 5, 0, 3]) {
+        await headings.nth(index).click();
+        await settle(page);
+        await expectHeadings(index);
+        await headings.nth(index).focus();
+        for (const key of ['Tab', 'Shift+Tab'] as const) {
+          expect(await hiddenOnTheWay(page, key), `${key} in ${index}`).toEqual({
+            hidden: [],
+            any: true,
+          });
+        }
+      }
+    });
+  }
+
+  test('keeps the clicks on a heading that the compartment grid scrolls under', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1440, height: 680 });
+    await openDesigner(page, 'one', 320);
+    await panel(page).locator('[data-variant="band"] h2 button').nth(2).click();
+    for (const more of ['Increase Columns', 'Increase Rows']) {
+      await panel(page).getByRole('button', { name: more }).click();
+    }
+    await settle(page);
+    const grid = panel(page).getByRole('application');
+    const list = panel(page)
+      .locator('.overflow-y-auto')
+      .filter({ has: page.getByRole('application') });
+    const { y, height } = (await grid.boundingBox()) ?? { y: 0, height: 0 };
+    const from = await list.evaluate((el) => el.getBoundingClientRect().top);
+    const covered: number[] = [];
+    for (let top = y - from - 120; top < y - from + height; top += 6) {
+      await list.evaluate((el, to) => {
+        el.scrollTop = to;
+      }, top);
+      const { headingsCovered } = await look(page);
+      if (headingsCovered > 0) covered.push(Math.round(top));
+    }
+    expect(covered).toEqual([]);
+  });
+});
+
 function expectKnownFaults(prefix: string, found: ReadonlySet<string>): void {
   const known = KNOWN_LAYOUT_FAULTS.filter((fault) => fault.startsWith(`${prefix} `));
   expect({

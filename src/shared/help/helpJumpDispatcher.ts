@@ -8,10 +8,12 @@
  * it does not import feature stores, keeping coupling unidirectional.
  */
 
+import { motionReduced } from '@/shared/utils/motionReduced';
+import { scrollParent } from '@/shared/utils/scrollParent';
 import type { HelpRoute, HelpTarget } from './helpEntry';
 
 const PULSE_CLASS = 'help-target-pulse';
-const PULSE_DURATION_MS = 1500;
+const PULSE_DURATION_MS = 1600;
 const DEFAULT_TIMEOUT_MS = 2000;
 
 export const HELP_JUMP_EVENT_PREFIX = 'help-jump:';
@@ -21,6 +23,10 @@ export const HELP_TARGET_ATTR = 'data-help-target';
 export const HELP_FOCUS_ATTR = 'data-help-focus';
 // A focusable beside a control that is never the control, such as an info dot.
 export const HELP_ASIDE_ATTR = 'data-help-aside';
+
+export function helpTargetSelector(controlId: string): string {
+  return `[${HELP_TARGET_ATTR}="${CSS.escape(controlId)}"]`;
+}
 
 /**
  * Fired alongside every surface event so disclosure components can open
@@ -34,6 +40,7 @@ export interface HelpJumpEventDetail {
   /** Whether the keyboard goes to the control. */
   focus?: boolean;
   opensPanel?: boolean;
+  opensFolds?: boolean;
 }
 
 function helpJumpEvent(surface: string, detail: HelpJumpEventDetail): CustomEvent {
@@ -174,6 +181,10 @@ export interface JumpOptions {
   readonly focus?: boolean;
   /** False only follows along: settings that gave their place to a dock stay behind their rail. */
   readonly opensPanel?: boolean;
+  /** False opens only the folds around the control, and leaves those inside a section closed. */
+  readonly opensFolds?: boolean;
+  /** Asked once the control shows. True opens the way to it and points at nothing. */
+  readonly passesOver?: () => boolean;
   /** Drops a jump that is still waiting for its control. */
   readonly signal?: AbortSignal;
 }
@@ -185,22 +196,42 @@ export interface JumpOptions {
  */
 export async function jumpToHelpTarget(
   target: HelpTarget,
-  { focus = true, opensPanel = true, signal }: JumpOptions = {}
+  { focus = true, opensPanel = true, opensFolds = true, passesOver, signal }: JumpOptions = {}
 ): Promise<boolean> {
   if (typeof window === 'undefined') return false;
 
   window.dispatchEvent(helpJumpEvent(target.surface, { controlId: target.controlId }));
   window.dispatchEvent(
     new CustomEvent(HELP_JUMP_ANY_EVENT, {
-      detail: { controlId: target.controlId, focus, opensPanel },
+      detail: { controlId: target.controlId, focus, opensPanel, opensFolds },
     })
   );
 
-  const selector = `[${HELP_TARGET_ATTR}="${CSS.escape(target.controlId)}"]`;
-  const element = await waitForElement(selector);
+  const element = await waitForElement(helpTargetSelector(target.controlId));
   if (!element || signal?.aborted) return false;
-  pointAt(element, focus ? undefined : null);
+  if (!passesOver?.()) pointAt(element, focus ? undefined : null);
   return true;
+}
+
+function viewOf(element: HTMLElement): { readonly top: number; readonly bottom: number } {
+  const panel = scrollParent(element)?.getBoundingClientRect();
+  return {
+    top: Math.max(panel?.top ?? 0, 0),
+    bottom: Math.min(panel?.bottom ?? window.innerHeight, window.innerHeight),
+  };
+}
+
+/** Where to scroll to, or null for a control that shows already. */
+function scrollBlock(element: HTMLElement): 'start' | 'center' | null {
+  const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(element);
+  const view = viewOf(element);
+  // Half a pixel each way, because a panel can stop between two.
+  const top = view.top + (parseFloat(scrollMarginTop) || 0) - 0.5;
+  const bottom = view.bottom - (parseFloat(scrollMarginBottom) || 0) + 0.5;
+  const box = element.getBoundingClientRect();
+  if (box.height === 0) return 'center';
+  if (box.height <= bottom - top) return box.top >= top && box.bottom <= bottom ? null : 'center';
+  return box.top >= top && box.top <= top + 1 ? null : 'start';
 }
 
 /** `focus` is null where the keyboard has to stay where it is. */
@@ -208,17 +239,14 @@ export function pointAt(
   element: HTMLElement,
   focus: HTMLElement | null = findFocusTarget(element)
 ): void {
-  // The app's own Reduce motion sets an attribute, and CSS can't stop a scroll from here.
-  const still =
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    document.documentElement.dataset.reduceMotion === 'true';
-  element.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
-  focus?.focus({ preventScroll: true });
-
   element.classList.remove(PULSE_CLASS);
   // Force reflow so the animation re-triggers on rapid successive jumps.
   void element.offsetWidth;
+  // Ahead of the scroll, which its margins keep clear of the stuck headings.
   element.classList.add(PULSE_CLASS);
+  const block = scrollBlock(element);
+  if (block) element.scrollIntoView({ block, behavior: motionReduced() ? 'auto' : 'smooth' });
+  focus?.focus({ preventScroll: true });
   window.setTimeout(() => element.classList.remove(PULSE_CLASS), PULSE_DURATION_MS);
 }
 

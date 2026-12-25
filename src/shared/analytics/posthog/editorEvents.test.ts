@@ -133,17 +133,26 @@ describe('editorEvents', () => {
   });
 
   it('sends nothing that was done while analytics was off', async () => {
-    const { trackSizeEdit, trackViewToolUsed } = await load();
+    const { trackPanelView, trackSizeEdit, trackViewToolUsed } = await load();
     const setAnalytics = await analyticsSwitch();
     trackSizeEdit('designer', 'width', 'in_field');
     setAnalytics(false);
     trackSizeEdit('designer', 'depth', 'in_field');
     trackViewToolUsed('designer', 'xray');
+    trackPanelView('one', 'scroll');
     setAnalytics(true);
     vi.advanceTimersByTime(5000);
     expect(sent).not.toHaveBeenCalled();
 
     trackViewToolUsed('designer', 'xray');
     expect(sent).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends each switch between the views of the settings, and no click on the same view', async () => {
+    const { trackPanelView } = await load();
+    trackPanelView('one', 'one');
+    expect(sent).not.toHaveBeenCalled();
+    trackPanelView('one', 'scroll');
+    expect(sent).toHaveBeenCalledWith('designer_panel_view', { from: 'one', to: 'scroll' });
   });
 });

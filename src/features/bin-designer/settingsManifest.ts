@@ -1,16 +1,17 @@
 /**
  * The one table mapping designer controls to their panel group.
  *
- * Both views read it: a help deep link opens the owning group (the rail's page,
- * the scroll view's collapsed group) before the dispatcher scrolls to the
+ * Every view reads it: a help deep link opens the owning group (the rail's page
+ * or the list's section) before the dispatcher scrolls to the
  * control, and search names the group of each result. controlIds are the
  * `data-help-target` markers set by PanelSection and individual sections; a
  * control that moves to another group must move here too.
  */
 
 import type { PanelGroup } from '@/features/bin-designer/components/ParameterPanel/groupModified';
+import { DETACHABLE_FEET_TARGET } from '@/features/bin-designer/search/controlAvailability';
 import type { JumpOptions } from '@/shared/help/helpJumpDispatcher';
-import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
+import { helpTargetSelector, jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 
 export interface DesignerSettingEntry {
   readonly controlId: string;
@@ -88,18 +89,27 @@ export function redirectRetiredJump(controlId: string): boolean {
   return true;
 }
 
+/** All of their settings are in a fold, so a jump opens it even if it leaves other folds shut. */
+const SETTINGS_IN_FOLD: ReadonlySet<string> = new Set(['bd-scoop', DETACHABLE_FEET_TARGET]);
+
 /**
  * Jump the panel to a designer control: opens its group (the panel listens for
  * the dispatched event), opens enclosing disclosures, then scrolls and pulses
- * the marker. A `target` inside it is then scrolled to and pulsed as well.
+ * the marker. A `target` inside it takes the scroll and the pulse instead.
  */
 export function jumpToDesignerControl(
   controlId: string,
   target?: string,
   options?: JumpOptions
 ): void {
-  void jumpToHelpTarget({ surface: 'binDesigner', controlId }, options).then((landed) => {
-    if (landed && target)
-      void jumpToHelpTarget({ surface: 'binDesigner', controlId: target }, options);
+  const shows = (): boolean =>
+    target !== undefined && document.querySelector(helpTargetSelector(target)) !== null;
+  const jump = (to: string, how?: JumpOptions): Promise<boolean> =>
+    jumpToHelpTarget(
+      { surface: 'binDesigner', controlId: to },
+      SETTINGS_IN_FOLD.has(to) ? { ...how, opensFolds: true } : how
+    );
+  void jump(controlId, { ...options, passesOver: shows }).then((landed) => {
+    if (landed && target) void jump(target, options);
   });
 }

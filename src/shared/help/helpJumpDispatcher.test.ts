@@ -231,6 +231,43 @@ describe('helpJumpDispatcher', () => {
     await expect(late).resolves.toBe(false);
   });
 
+  describe('in a panel that scrolls', () => {
+    const place = (el: HTMLElement, top: number, height: number): void => {
+      el.getBoundingClientRect = () => new DOMRect(0, top, 300, height);
+    };
+    /** A panel from 100 to 600, with 40 of it under a stuck heading. */
+    const scrollFor = async (top: number, height: number) => {
+      const panel = document.createElement('div');
+      panel.style.overflowY = 'auto';
+      place(panel, 100, 500);
+      const section = document.createElement('div');
+      section.setAttribute(HELP_TARGET_ATTR, 'section');
+      section.style.scrollMarginTop = '40px';
+      place(section, top, height);
+      panel.append(section);
+      document.body.append(panel);
+      await jumpToHelpTarget({ surface: 'panel', controlId: 'section' }, { focus: false });
+      expect(section).toHaveClass('help-target-pulse');
+      return vi.mocked(section.scrollIntoView).mock.lastCall?.[0];
+    };
+
+    it.each([
+      ['shows', 140, 460],
+      ['is taller than the panel and starts at its top', 140, 900],
+    ])('leaves it still for a control that %s', async (_, top, height) => {
+      expect(await scrollFor(top, height)).toBeUndefined();
+    });
+
+    it.each([
+      ['is under the heading', 130, 80, 'center'],
+      ['is cut off at the end', 560, 80, 'center'],
+      ['is taller than the panel and starts halfway down it', 300, 900, 'start'],
+      ['is taller than the panel and starts above it', -300, 900, 'start'],
+    ])('scrolls it for a control that %s', async (_, top, height, block) => {
+      expect(await scrollFor(top, height)).toMatchObject({ block });
+    });
+  });
+
   it('returns false when the target never appears within timeout', async () => {
     vi.useFakeTimers();
     const promise = jumpToHelpTarget({ surface: 'never', controlId: 'missing' });

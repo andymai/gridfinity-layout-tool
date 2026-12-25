@@ -100,9 +100,13 @@ export function FeatureList({
     }
   };
   const add = ({ id }: Listed): void => {
-    const parts = onAdd(id);
-    if (!parts) return;
+    // First, because `onAdd` can render the new row before it returns.
     addedId.current = id;
+    const parts = onAdd(id);
+    if (!parts) {
+      addedId.current = null;
+      return;
+    }
     if (parts.length > 1) setOpenId(id);
     onShowSettings(id, { focus: false });
     if (lightsParts && parts.length === 1) onSelect(parts[0].key);

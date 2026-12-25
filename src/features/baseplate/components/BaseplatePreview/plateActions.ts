@@ -6,7 +6,7 @@ import { mm } from '@/core/types';
 import { revealControl } from '@/design-system/showMe';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import type { JumpOptions } from '@/shared/help/helpJumpDispatcher';
-import { HELP_TARGET_ATTR, jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
+import { helpTargetSelector, jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { offerUndo } from '@/shared/utils/offerUndo';
 import type { PlatePart } from '../../utils/plateParts';
 import { PADDING } from '../../utils/plateParts';
@@ -23,11 +23,11 @@ function controlOf(part: PlatePart): string {
 }
 
 export function showPlateControl(controlId: string, options: JumpOptions): void {
-  const control = document.querySelector(`[${HELP_TARGET_ATTR}="${CSS.escape(controlId)}"]`);
+  const control = document.querySelector(helpTargetSelector(controlId));
   // Behind the rail of its panel it is hidden, and to reveal it brings the panel back.
   const opens = options.opensPanel !== false || !control?.closest('[hidden]');
   if (control && opens) revealControl(control);
-  void jumpToHelpTarget({ surface: 'baseplate', controlId }, options);
+  void jumpToHelpTarget({ surface: 'baseplate', controlId }, { ...options, opensFolds: false });
 }
 
 export function showPlateSettings(part: PlatePart, options: JumpOptions): void {

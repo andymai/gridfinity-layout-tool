@@ -155,6 +155,7 @@ import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
 import type { ColorZone } from '@/features/bin-designer/types/featureColors';
 import { useSwapZoneWithToast } from '../../hooks/useSwapZoneWithToast';
 import { usePreviewColor } from '../../hooks/usePreviewColor';
+import { Snow, SnowCoverScope, useSnow } from '@/shared/components/preview/Snow';
 import { PreviewBackgroundScope } from '@/shared/components/preview/usePreviewColors';
 
 interface PreviewCanvasProps {
@@ -233,7 +234,13 @@ export function PreviewCanvas(props: PreviewCanvasProps = {}) {
   const itemKind = useDisplayedDesigner((s) => s.itemKind);
   return (
     <PreviewBackgroundScope value>
-      {itemKind === 'assembly' ? <WorkshopCanvas /> : <BinPreviewCanvas {...props} />}
+      {itemKind === 'assembly' ? (
+        <WorkshopCanvas />
+      ) : (
+        <SnowCoverScope>
+          <BinPreviewCanvas {...props} />
+        </SnowCoverScope>
+      )}
     </PreviewBackgroundScope>
   );
 }
@@ -518,6 +525,8 @@ function BinPreviewCanvas({
   const statusAnnouncement = getStatusAnnouncement(wasmStatus, generationStatus, hasMesh, t);
 
   const measureActive = useDisplayedDesigner((s) => s.ui.measure.active);
+  // Shift and drag measures without the tool.
+  const isMeasured = useDisplayedDesigner((s) => s.ui.measure.points.length > 0);
   const setMeasureActive = useDisplayedDesigner((s) => s.setMeasureActive);
   const undo = useDisplayedDesigner((s) => s.undo);
   const redo = useDisplayedDesigner((s) => s.redo);
@@ -643,11 +652,16 @@ function BinPreviewCanvas({
   useLetGoOfPart({ pickingParts, isPreview, parts, hiddenParts });
   const partSelected = useDisplayedDesigner((s) => s.ui.selectedPartKey !== null);
   useEndPartHintOnSelect(pickingParts && partSelected);
+  const seasonalSnow = useSnow();
+  const snow = isPreview || hideChrome ? null : seasonalSnow;
+  const settles =
+    !wireframe && !xray && !cut && !toolInUse && !isMeasured && !checksSupports && !piecesApart;
   const bottomTaken = (isMobile && cutPanelShown) || (isNarrow && partSelected);
 
   return (
     <div
       ref={previewRef}
+      data-chrome="quiet"
       className={`@container relative h-full w-full touch-manipulation ${
         toolActive ? '[&_canvas]:cursor-crosshair' : ''
       }`}
@@ -877,6 +891,10 @@ function BinPreviewCanvas({
               {/* Split lines for oversized bins — hidden when pieces are shown */}
               {!showSplitPieces && <BinSplitLines />}
 
+              {snow?.on && !proposalShown && (
+                <Snow modelRef={modelRef} isMobile={isMobile} settles={settles} />
+              )}
+
               {/* Footprint grid */}
               {!hideChrome && (
                 <FootprintGrid
@@ -996,6 +1014,7 @@ function BinPreviewCanvas({
                 cutPanelShown={cutPanelShown}
                 onCutPress={pressCutButton}
                 isPreview={isPreview}
+                snow={snow}
                 hasLid={showLidSlider}
                 hingeStopDeg={hingeStopDeg}
                 hasTray={hasTray}

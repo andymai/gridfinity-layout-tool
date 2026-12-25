@@ -206,7 +206,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     const showMark = isChecked || indeterminate;
     const markIcon = showMark ? (
       <svg
-        className={cn('absolute inset-0 m-auto text-accent-knob', iconClass)}
+        className={cn('absolute inset-0 m-auto text-white', iconClass)}
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"

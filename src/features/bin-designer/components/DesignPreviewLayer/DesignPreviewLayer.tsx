@@ -63,6 +63,7 @@ export function DesignPreviewLayer() {
         reduceMotion ? '' : 'transition-opacity ease-out'
       } ${leaving ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
       style={reduceMotion ? undefined : { transitionDuration: `${DESIGN_PREVIEW_LEAVE_MS}ms` }}
+      data-chrome="quiet"
       data-testid="design-preview-layer"
     >
       <PreviewLayerCanvas initial={session} />

@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { flushSync } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '@/core/store/settings';
 import { useVariantContext } from '@/features/bin-designer/hooks/useVariantContext';
@@ -59,7 +60,8 @@ export function BinFeatureList({ onEndTool, onLeave }: BinFeatureListProps) {
   const add = (id: string): readonly BinPart[] | null => {
     const feature = off.find((row) => row.id === id);
     if (!feature) return null;
-    feature.add(getDisplayed());
+    // The jump to its settings follows in this task, and needs them on the page.
+    flushSync(() => feature.add(getDisplayed()));
     const added = binFeatures(getDisplayed().params, t, facts).on.find((row) => row.id === id);
     // Undo would take back the edit before this one.
     if (!added) return null;
@@ -86,7 +88,8 @@ export function BinFeatureList({ onEndTool, onLeave }: BinFeatureListProps) {
       onHover={setHovered}
       onShowSettings={(id, options) => {
         const row = [...on, ...off].find((feature) => feature.id === id);
-        if (row) jumpToDesignerControl(row.controlId, undefined, options);
+        if (row)
+          jumpToDesignerControl(row.controlId, row.target, { ...options, opensFolds: false });
       }}
       onAdd={add}
     />

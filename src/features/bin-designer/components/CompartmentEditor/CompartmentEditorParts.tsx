@@ -215,7 +215,7 @@ export function GridCell({
         <span
           className="pointer-events-none absolute inset-0 flex items-center justify-center text-micro font-bold tabular-nums transition-opacity duration-100"
           style={{
-            color: isSelected ? 'var(--color-on-accent)' : 'var(--color-content)',
+            color: isSelected ? 'var(--color-on-accent)' : 'var(--color-accent)',
             opacity: showDimensionLabel ? 1 : 0,
           }}
         >

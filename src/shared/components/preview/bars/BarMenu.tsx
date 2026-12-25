@@ -108,7 +108,13 @@ function Body({
     if (relatedTarget !== button.current) onClose();
   };
   return (
-    <div ref={body} data-at-right={atRight ? '' : undefined} className="space-y-3" onBlur={onBlur}>
+    <div
+      ref={body}
+      data-chrome="quiet"
+      data-at-right={atRight ? '' : undefined}
+      className="space-y-3"
+      onBlur={onBlur}
+    >
       {children}
     </div>
   );

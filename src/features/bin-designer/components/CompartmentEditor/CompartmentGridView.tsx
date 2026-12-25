@@ -13,7 +13,6 @@ import { useTranslation } from '@/i18n';
 import { GridCell, GhostPreview } from './CompartmentEditorParts';
 import { DividerHitTargets } from './DividerHitTargets';
 import { CompartmentSizeOverlay } from './CompartmentSizeOverlay';
-import { drawingTone } from '@/features/bin-designer/hooks/usePreviewColor';
 import type { CompartmentGridApi } from './useCompartmentGrid';
 import type { CSSProperties } from 'react';
 
@@ -74,11 +73,11 @@ export function CompartmentGridView({
   } = grid;
 
   return (
+    // `isolate` keeps the dividers' raised hit targets under the panel's stuck headings.
     <div
       ref={gridRef}
-      className={`relative select-none overflow-hidden rounded-lg border-2 border-stroke-subtle bg-surface-elevated p-2 ${className}`}
+      className={`relative isolate select-none overflow-hidden rounded-lg border-2 border-stroke-subtle bg-surface-elevated p-2 ${className}`}
       style={{ aspectRatio, ...style }}
-      data-drawing={drawingTone(previewColor)}
       role="application"
       aria-label={t('binDesigner.compartmentGridAria', { cols, rows })}
       aria-describedby={describedById}

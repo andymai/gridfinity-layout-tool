@@ -1,5 +1,56 @@
 # Changelog
 
+## [4.601.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.600.1...gridfinity-layout-tool-v4.601.0) (2026-12-25)
+
+
+### Features
+
+* **bin-designer:** shake the snow when an export is done ([#6538](https://github.com/andymai/gridfinity-layout-tool/issues/6538)) ([2464dd2](https://github.com/andymai/gridfinity-layout-tool/commit/2464dd2f794af576c953ffd9df719eb371622368))
+
+## [4.600.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.600.0...gridfinity-layout-tool-v4.600.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bin-designer:** let the flakes come back after a busy moment ([#6533](https://github.com/andymai/gridfinity-layout-tool/issues/6533)) ([d522be5](https://github.com/andymai/gridfinity-layout-tool/commit/d522be5a734344c0bc04c0116617fb4c502dd0a0))
+
+## [4.600.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.599.1...gridfinity-layout-tool-v4.600.0) (2026-12-25)
+
+
+### Features
+
+* **bin-designer:** let it snow in the 3D preview until January 15 ([#6526](https://github.com/andymai/gridfinity-layout-tool/issues/6526)) ([eca2196](https://github.com/andymai/gridfinity-layout-tool/commit/eca2196c33e026284dd1d51ee080030a7b804496))
+* **bin-designer:** pick the parts of a snowed-in bin ([#6531](https://github.com/andymai/gridfinity-layout-tool/issues/6531)) ([973d92c](https://github.com/andymai/gridfinity-layout-tool/commit/973d92c71ba224b246a8f251514c4caf604a3d44))
+* **bin-designer:** shake the settled snow with a fast turn of the view ([#6529](https://github.com/andymai/gridfinity-layout-tool/issues/6529)) ([c653eda](https://github.com/andymai/gridfinity-layout-tool/commit/c653eda472864a2dcc430b143e5342d1963122e0))
+* **designer:** open one section of the bin settings at a time ([#6530](https://github.com/andymai/gridfinity-layout-tool/issues/6530)) ([83d3546](https://github.com/andymai/gridfinity-layout-tool/commit/83d3546623594a45049b4d135370165d668e1e97))
+
+
+### Bug Fixes
+
+* **generation:** make the swappable label socket symmetric left to right ([#6532](https://github.com/andymai/gridfinity-layout-tool/issues/6532)) ([ceff31d](https://github.com/andymai/gridfinity-layout-tool/commit/ceff31d485e6b5a49abd250f136b56e5db60e6c7))
+* **ui:** land a click on the main settings of a part, with a soft highlight ([#6528](https://github.com/andymai/gridfinity-layout-tool/issues/6528)) ([034f4b2](https://github.com/andymai/gridfinity-layout-tool/commit/034f4b208c407c151787a6074542bc514bffca39))
+
+## [4.599.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.599.0...gridfinity-layout-tool-v4.599.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ui:** keep the accent color in the sidebar, and gray only in the 3D view ([#6525](https://github.com/andymai/gridfinity-layout-tool/issues/6525)) ([c86a138](https://github.com/andymai/gridfinity-layout-tool/commit/c86a138acef58eab3cc14aed8d615c1800a4831b))
+
+## [4.599.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.598.0...gridfinity-layout-tool-v4.599.0) (2026-12-25)
+
+
+### Features
+
+* **ask-ai:** ask about a part of the model where it is selected ([#6521](https://github.com/andymai/gridfinity-layout-tool/issues/6521)) ([89f82c6](https://github.com/andymai/gridfinity-layout-tool/commit/89f82c697f02c79e46aa2d464c3825074255d458))
+* **preview:** say one time that parts of the model can be clicked ([#6522](https://github.com/andymai/gridfinity-layout-tool/issues/6522)) ([35ea894](https://github.com/andymai/gridfinity-layout-tool/commit/35ea894341c3c517992a9670639cc4a77dee9de8))
+* **preview:** set a part's main size in its toolbar ([#6519](https://github.com/andymai/gridfinity-layout-tool/issues/6519)) ([9308bd2](https://github.com/andymai/gridfinity-layout-tool/commit/9308bd26d01e52d1b0448dcf697a4cf4fee30981))
+
+
+### Bug Fixes
+
+* **preview:** keep the lid above its bin when the pieces are apart ([#6523](https://github.com/andymai/gridfinity-layout-tool/issues/6523)) ([674ea4f](https://github.com/andymai/gridfinity-layout-tool/commit/674ea4f6891cd376273aab3b9a200f69222b8d21))
+
 ## [4.598.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.597.0...gridfinity-layout-tool-v4.598.0) (2026-12-25)
 
 

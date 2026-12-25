@@ -27,6 +27,30 @@ describe('StickyGroupHeader', () => {
     expect(badge).not.toHaveClass('text-info');
   });
 
+  it('draws its focus ring for the keyboard, and not for a key after a click', () => {
+    render(
+      <StickyGroupHeader title="Shape">
+        <div>content</div>
+      </StickyGroupHeader>
+    );
+    const heading = screen.getByRole('button', { name: 'Shape' });
+    expect(heading).toHaveClass('data-pointed:outline-none!');
+    fireEvent.pointerDown(heading);
+    fireEvent.keyDown(heading, { key: '3' });
+    expect(heading).toHaveAttribute('data-pointed');
+    fireEvent.keyDown(heading, { key: 'Enter' });
+    expect(heading).not.toHaveAttribute('data-pointed');
+
+    fireEvent.pointerDown(heading);
+    fireEvent.pointerCancel(heading);
+    const fromKeyboard = vi.spyOn(heading, 'matches').mockReturnValue(false);
+    fireEvent.focus(heading);
+    expect(heading).toHaveAttribute('data-pointed');
+    fromKeyboard.mockReturnValue(true);
+    fireEvent.focus(heading);
+    expect(heading).not.toHaveAttribute('data-pointed');
+  });
+
   it('collapses and expands on click', () => {
     render(
       <StickyGroupHeader title="Shape" defaultExpanded>
@@ -162,7 +186,7 @@ describe('StickyGroupHeader', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('links to its docs section in a new tab, outside the toggle', () => {
+  it('links to its docs section in a new tab, below its content', () => {
     render(
       <StickyGroupHeader title="Layers" docsSection="layoutLayers">
         <div>content</div>
@@ -172,32 +196,14 @@ describe('StickyGroupHeader', () => {
     const link = screen.getByRole('link', { name: 'Open the docs for Layers' });
     expect(link).toHaveAttribute('href', '/docs/layouts/layers');
     expect(link).toHaveAttribute('target', '_blank');
-    expect(link.closest('button')).toBeNull();
+    const follows = screen.getByText('content').compareDocumentPosition(link);
+    expect(follows).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it('shows its tip outside the toggle, before the docs link', () => {
+  it('shows its tip on hover or focus where a pointer can hover, and keeps its actions in view', async () => {
     render(
       <StickyGroupHeader
         title="Layers"
-        docsSection="layoutLayers"
-        tip={<button type="button">Watch a clip</button>}
-      >
-        <div>content</div>
-      </StickyGroupHeader>
-    );
-
-    const tip = screen.getByRole('button', { name: 'Watch a clip' });
-    expect(screen.getByRole('button', { name: /Layers/ })).not.toContainElement(tip);
-    expect(
-      tip.compareDocumentPosition(screen.getByRole('link', { name: 'Open the docs for Layers' }))
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-
-  it('shows its tip and docs link on hover or focus where a pointer can hover, and keeps its actions in view', async () => {
-    render(
-      <StickyGroupHeader
-        title="Layers"
-        docsSection="layoutLayers"
         tip={<button type="button">Watch a clip</button>}
         actions={<button type="button">Add layer</button>}
       >
@@ -206,10 +212,9 @@ describe('StickyGroupHeader', () => {
     );
 
     const tip = screen.getByRole('button', { name: 'Watch a clip' });
-    const docs = screen.getByRole('link', { name: 'Open the docs for Layers' });
+    expect(screen.getByRole('button', { name: /Layers/ })).not.toContainElement(tip);
     const help = tip.parentElement;
     if (!help) throw new Error('help group not found');
-    expect(help).toContainElement(docs);
     expect(help).toHaveClass(
       '[@media(hover:hover)]:opacity-0',
       'group-hover/header:opacity-100',
@@ -258,6 +263,38 @@ describe('StickyGroupHeader', () => {
       el.getAttribute('data-variant')
     );
     expect(variants).toEqual(['default', 'band']);
+  });
+
+  it('gives its height to what has to stay clear of it, also when its summary wraps', () => {
+    let height = 41;
+    let resize = (): void => {};
+    class Sizes extends ResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        super(callback);
+        resize = () => callback([], this);
+      }
+    }
+    vi.stubGlobal('ResizeObserver', Sizes);
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => new DOMRect(0, 0, 280, height));
+    const { container } = render(
+      <StickyGroupHeader title="Base" summary="Magnets · Screws · Lightweight">
+        <div>content</div>
+      </StickyGroupHeader>
+    );
+    const root = container.querySelector<HTMLElement>('[data-variant]');
+    resize();
+    expect(root?.style.getPropertyValue('--bar-height')).toBe('41px');
+    height = 61;
+    resize();
+    expect(root?.style.getPropertyValue('--bar-height')).toBe('61px');
+    // Behind the rail of a collapsed panel. A jump that opens it scrolls before the next measure.
+    height = 0;
+    resize();
+    expect(root?.style.getPropertyValue('--bar-height')).toBe('61px');
+    rect.mockRestore();
+    vi.unstubAllGlobals();
   });
 
   describe('band edge while stuck', () => {
@@ -315,6 +352,67 @@ describe('StickyGroupHeader', () => {
       expect(screen.getByRole('heading', { name: 'Lid' }).parentElement).not.toHaveAttribute(
         'data-stuck'
       );
+    });
+  });
+
+  describe('in a list that opens one section at a time', () => {
+    const place = { index: 1, count: 6 };
+    const section = (expanded: boolean) => (
+      <div data-testid="list" style={{ overflowY: 'auto' }}>
+        <StickyGroupHeader
+          variant="band"
+          title="Top"
+          place={place}
+          expanded={expanded}
+          onExpandedChange={vi.fn()}
+        >
+          <p>content</p>
+        </StickyGroupHeader>
+      </div>
+    );
+
+    it('has a place among the headings, with styles for all of it', async () => {
+      const { container } = render(section(true));
+      const root = container.querySelector('[data-variant="band"]');
+      if (!root) throw new Error('no section');
+      expect(root).toHaveStyle({ '--before': '1', '--after': '4' });
+      const classes = [root, ...root.children].flatMap((el) => [...el.classList]);
+      expect(classes.filter((name) => name.startsWith('tall-sections:')).length).toBeGreaterThan(4);
+      const own = classes.filter((name) => !name.startsWith('group/'));
+      expect(await findClassesWithoutCss(own)).toEqual([]);
+    });
+
+    const openAt = (top: number, height: number, still = false) => {
+      document.documentElement.dataset.reduceMotion = String(still);
+      const { rerender, container } = render(section(false));
+      const list = screen.getByTestId('list');
+      const scrollBy = vi.fn();
+      list.scrollBy = scrollBy;
+      const [marker, bar, body] = container.querySelector('[data-variant="band"]')?.children ?? [];
+      if (!(bar instanceof HTMLElement)) throw new Error('no bar');
+      Object.assign(bar.style, { top: '40px', bottom: '80px' });
+      list.getBoundingClientRect = () => new DOMRect(0, 0, 300, 500);
+      marker.getBoundingClientRect = () => new DOMRect(0, top, 300, 0);
+      body.getBoundingClientRect = () => new DOMRect(0, top + 40, 300, height);
+      rerender(section(true));
+      delete document.documentElement.dataset.reduceMotion;
+      return scrollBy;
+    };
+
+    it.each([
+      ['jumps back to its start when that is above the bars', -400, 200, -440, 'instant'],
+      ['moves up to its place when it is longer than the room', 240, 900, 200, 'smooth'],
+      ['moves up only by what is cut off', 240, 200, 60, 'smooth'],
+    ])('%s', (_, top, height, by, behavior) => {
+      expect(openAt(top, height).mock.calls).toEqual([[{ top: by, behavior }]]);
+    });
+
+    it('stays where it is when all of it shows', () => {
+      expect(openAt(240, 100)).not.toHaveBeenCalled();
+    });
+
+    it('moves at once with Reduce motion on', () => {
+      expect(openAt(240, 200, true)).toHaveBeenCalledWith({ top: 60, behavior: 'instant' });
     });
   });
 });

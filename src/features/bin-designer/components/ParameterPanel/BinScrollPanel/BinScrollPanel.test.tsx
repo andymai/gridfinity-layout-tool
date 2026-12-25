@@ -27,7 +27,7 @@ describe('BinScrollPanel', () => {
     );
   });
 
-  it('links every group header to its docs page', () => {
+  it('ends every group with a link to its docs page', () => {
     const { container } = render(<BinScrollPanel frame="plain" />);
     const bands = Array.from(container.querySelectorAll('[data-variant="band"]'));
     for (const band of bands) {
@@ -186,5 +186,63 @@ describe('BinScrollPanel', () => {
     if (!walls) throw new Error('no walls');
     fireEvent.pointerOver(walls, { pointerType: 'mouse' });
     await waitFor(() => expect(pointed()).toEqual(['bd-walls']));
+  });
+
+  describe('with one section open at a time', () => {
+    const headings = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll<HTMLButtonElement>('h2 button'));
+    const open = (container: HTMLElement) =>
+      headings(container)
+        .filter((h) => h.getAttribute('aria-expanded') === 'true')
+        .map((h) => h.textContent);
+
+    it('starts with the shape, and folds the open section for another one', () => {
+      const { container } = render(<BinScrollPanel frame="plain" oneAtATime />);
+      expect(open(container)).toEqual(['binDesigner.group.shape']);
+      fireEvent.click(headings(container)[3]);
+      expect(open(container)).toEqual(['binDesigner.group.base']);
+      fireEvent.click(headings(container)[3]);
+      expect(open(container)).toEqual([]);
+    });
+
+    it('is on Interior after a phone scan, where the question about the tool waits', () => {
+      const { container } = render(<BinScrollPanel frame="plain" oneAtATime />);
+      act(() => useDesignerStore.getState().openPhoneScan('whats_new'));
+      expect(open(container)).toEqual(['binDesigner.group.interior']);
+    });
+
+    it('comes back to the same section after the cutout editor had its place', () => {
+      const first = render(<BinScrollPanel frame="plain" oneAtATime />);
+      fireEvent.click(headings(first.container)[2]);
+      first.unmount();
+      const { container } = render(<BinScrollPanel frame="plain" oneAtATime />);
+      expect(open(container)).toEqual(['binDesigner.group.interior']);
+    });
+
+    it('leaves the sections of the other view as they were', () => {
+      const { container, rerender } = render(<BinScrollPanel frame="plain" />);
+      fireEvent.click(headings(container)[3]);
+      rerender(<BinScrollPanel frame="plain" oneAtATime />);
+      fireEvent.click(headings(container)[0]);
+      expect(open(container)).toEqual([]);
+      rerender(<BinScrollPanel frame="plain" />);
+      expect(open(container)).toHaveLength(5);
+      expect(headings(container)[0]).toHaveAttribute('aria-expanded', 'true');
+    });
+  });
+
+  it('locks what the sections hold, and leaves the headings and their docs links free', () => {
+    const { container } = render(
+      <BinScrollPanel frame="plain" oneAtATime lockNote={<p>From the parent</p>} />
+    );
+    const width = container.querySelector('[data-help-target="bd-dimensions"]');
+    expect(width?.closest('.opacity-55')).toHaveAttribute('inert');
+    const interior = container.querySelectorAll<HTMLButtonElement>('h2 button')[2];
+    expect(interior.closest('[inert]')).toBeNull();
+    fireEvent.click(interior);
+    expect(interior).toHaveAttribute('aria-expanded', 'true');
+    const docs = container.querySelector('a[href="/docs/designer/compartments"]');
+    expect(docs).not.toBeNull();
+    expect(docs?.closest('[inert]')).toBeNull();
   });
 });

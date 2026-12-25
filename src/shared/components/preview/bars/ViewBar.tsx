@@ -8,8 +8,10 @@ import {
   IconDisplay,
   IconFeatures,
   IconReset,
+  IconSnow,
   IconViews,
 } from '@/shared/components/preview/previewIcons';
+import type { SnowControl } from '@/shared/components/preview/Snow';
 import { cn } from '@/design-system/cn';
 import type { ApartControl } from './apartControl';
 import { canTakeApart } from './apartControl';
@@ -38,6 +40,8 @@ interface ViewBarProps {
     readonly list: (close: () => void) => ReactNode;
     readonly handle?: RefObject<FeatureListHandle | null>;
   };
+  /** Null out of season, and absent where it never snows. */
+  readonly snow?: SnowControl | null;
   /** Absent while the view is the one that the page opens with. */
   readonly onReset?: () => void;
   readonly isMobile: boolean;
@@ -52,6 +56,7 @@ export function ViewBar({
   display,
   apart,
   features,
+  snow = null,
   onReset,
   isMobile,
   showKeys,
@@ -67,7 +72,14 @@ export function ViewBar({
   const canMove = isMobile ? [onReset, features].filter(Boolean).length : 0;
   const steps = canMove + 1;
   const [bar, step] = useBarFit(
-    [t('previewBar.views'), isMobile, hasApart, features?.label, onReset !== undefined].join('|'),
+    [
+      t('previewBar.views'),
+      isMobile,
+      hasApart,
+      features?.label,
+      onReset !== undefined,
+      snow !== null,
+    ].join('|'),
     steps
   );
   const labeled: BarForm = isMobile ? 'stacked' : 'inline';
@@ -141,6 +153,17 @@ export function ViewBar({
           <BarMenu {...menu} icon={<IconApart />} label={t('previewBar.takeApart')}>
             <ApartMenu apart={apart} />
           </BarMenu>
+        )}
+        {snow && (
+          <BarButton
+            form={isMobile ? form : 'icon'}
+            icon={<IconSnow />}
+            label={t('previewSnow.title')}
+            tooltip={t(snow.on ? 'previewSnow.turnOff' : 'previewSnow.turnOn')}
+            tone={snow.on ? 'view' : 'off'}
+            pressed={snow.on}
+            onClick={snow.toggle}
+          />
         )}
         {features && !featuresBelow && (
           <>

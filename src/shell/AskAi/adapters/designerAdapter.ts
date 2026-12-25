@@ -60,7 +60,7 @@ export function designerPlace(
       ? 'app/designer/cutouts'
       : `app/designer/cutouts/${ui.cutoutTarget}`;
   }
-  return `app/designer/${ui.activeCategory}`;
+  return ui.activeCategory ? `app/designer/${ui.activeCategory}` : 'app/designer';
 }
 
 function designerSituation(): AskAiSituation {

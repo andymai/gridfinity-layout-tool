@@ -265,3 +265,17 @@ export function IconSelect() {
     </svg>
   );
 }
+
+export function IconSnow() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M8 1.5v13M2.4 4.75l11.2 6.5M13.6 4.75L2.4 11.25M6.5 2.6L8 4l1.5-1.4M6.5 13.4L8 12l1.5 1.4"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

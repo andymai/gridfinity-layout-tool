@@ -14,6 +14,7 @@ import '@/shared/webgl/configureTroikaText';
 import { Badge, Button, Dialog } from '@/design-system';
 import { FeatureToggle } from '../FeatureToggle';
 import { ExportDialog } from '@/shared/components/ExportDialog';
+import { shakeSnow } from '@/shared/components/preview/Snow/shakeSnow';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { useToastStore } from '@/core/store/toast';
 import { useDesignerStore } from '@/features/bin-designer/store';
@@ -73,6 +74,7 @@ export function LabelPlatesControls() {
       if (!succeeded) return;
       useToastStore.getState().addToast(t('binDesigner.plates.exportComplete'), 'success', 3000);
       setExportOpen(false);
+      shakeSnow();
     });
   }, [downloadPlates, activeFormat, baseName, t]);
 

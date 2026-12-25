@@ -149,9 +149,9 @@ Do most of your bins use the same base, lip or lid? Save those settings as your 
 2. Scroll to the bottom of the bin designer panel, below the <Ui k="binDesigner.group.appearance" /> group.
 3. Click <Ui k="binDesigner.setAsDefault" />.
 
-<Ui k="binDesigner.customDefaultActive" /> then shows below the button. In the <Ui k="binDesigner.panel.viewAsRail" /> view, the button is at the bottom of the <Ui k="binDesigner.group.appearance" /> page. The rail has one page for each group of the scroll view. The <Ui k="binDesigner.moreOptions" /> menu of <Ui k="binDesigner.savedDesigns" /> has the same command. It saves the settings of the design that is open.
+<Ui k="binDesigner.customDefaultActive" /> then shows below the button. In the <Ui k="binDesigner.panel.viewAsRail" /> view, the button is at the bottom of the <Ui k="binDesigner.group.appearance" /> page. The rail has one page for each group of the list. The <Ui k="binDesigner.moreOptions" /> menu of <Ui k="binDesigner.savedDesigns" /> has the same command. It saves the settings of the design that is open.
 
-<Screenshot id="designer-save-and-reuse-set-default" alt="The bottom of the bin designer panel. Below the closed Appearance group is the Set as default for new bins button, with the note Custom default active under it." spec="Bin designer, desktop, Single scroll view, bin 2 × 2 × 3 with magnet holes. Close the Appearance group, click Set as default for new bins, and scroll the panel to the bottom. Crop to the Appearance heading, the button and the Custom default active note." />
+<Screenshot id="designer-save-and-reuse-set-default" alt="The bottom of the bin designer panel. Below the closed Appearance group is the Set as default for new bins button, with the note Custom default active under it." spec="Bin designer, desktop, All sections open view, bin 2 × 2 × 3 with magnet holes. Close the Appearance group, click Set as default for new bins, and scroll the panel to the bottom. Crop to the Appearance heading, the button and the Custom default active note." />
 
 The default keeps the size and almost all the settings of the bin. It doesn't keep the parts that belong to one design. A new bin gets the factory value for each of them:
 

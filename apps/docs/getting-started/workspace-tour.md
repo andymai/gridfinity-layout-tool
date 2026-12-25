@@ -96,7 +96,7 @@ Prefer the keyboard? The command palette finds and runs any command in the layou
 
 Click <Ui k="header.help" /> in the header, or press <kbd>?</kbd> or <kbd>/</kbd>. The help window has two tabs: <Ui k="help.shortcuts" /> and <Ui k="help.tipsInfo" />. <Ui k="help.readDocs" />, at the right of the search field, opens these docs in a new tab.
 
-Many group headings in the side panels also have a question mark button. It opens the docs page for that group in a new tab. With a mouse, the button shows when the pointer is on the heading.
+At the end of many groups in the side panels, a link opens the docs page for that group in a new tab.
 
 Can't find a control? Type in the search field at the top of the window. The search finds shortcuts and features for the tool that you have open. A result for a control has a <Ui k="help.goTo" /> button, which takes you straight to it. In the layout editor, if no result matches, click <Ui k="help.openCommandPaletteWithQuery" />.
 
@@ -128,7 +128,15 @@ The panel also starts with a <Ui k="binDesigner.settingsSync.action" /> button. 
 | <Ui k="binDesigner.group.text" />       | Wall, lid and floor text, and the shared look of all text                             |
 | <Ui k="binDesigner.group.appearance" /> | Wall patterns and colors                                                              |
 
-This is the <Ui k="binDesigner.panel.viewAsScroll" /> view, the default, and every bin designer page in these docs uses it. A switch next to the search field at the top of the panel also offers <Ui k="binDesigner.panel.viewAsRail" />, a more compact view of the same settings.
+One group is open at a time. Click a heading to open its group, and the group that was open closes. When you search for a setting, its group opens for you.
+
+A switch next to the search field at the top of the panel changes the view:
+
+- <Ui k="binDesigner.panel.viewAsOne" /> is the default.
+- <Ui k="binDesigner.panel.viewAsScroll" /> shows all groups in one long list. You can still close each one. Most pictures in these docs use it.
+- <Ui k="binDesigner.panel.viewAsRail" /> has a column of icons, with a page for each group.
+
+The app remembers your choice.
 
 <Screenshot id="getting-started-workspace-tour-designer" alt="The bin designer header with the tool switcher, the design name and its buttons, above the settings panel with the Shape, Top, Interior, Base, Text and Appearance groups closed." spec="Bin designer, desktop 1440 px, a 3 x 2 x 4 design. Close all six groups. Crop to the header up to Version history and the panel down to the Appearance group." />
 

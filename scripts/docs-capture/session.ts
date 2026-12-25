@@ -177,6 +177,8 @@ export async function openDocsSession(
       theme,
       dismissedHints: ['copy-settings', 'model-parts'],
     }),
+    // Shots show settings of any section, so all of them start open.
+    'gridfinity-designer-view-mode-v1': 'scroll',
     ...shot.storage,
   };
   const ui = await openUi(viewport, theme, storage, {

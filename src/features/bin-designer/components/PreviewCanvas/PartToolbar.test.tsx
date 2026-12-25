@@ -167,7 +167,7 @@ describe('the settings of the part', () => {
     expect(jump).toHaveBeenCalledWith(
       'bd-scoop',
       undefined,
-      expect.objectContaining({ focus: false, opensPanel: false })
+      expect.objectContaining({ focus: false, opensPanel: false, opensFolds: false })
     );
   });
 
@@ -207,7 +207,7 @@ describe('the settings of the part', () => {
     select('wall:front');
     jump.mockClear();
     press('Edit');
-    expect(jump).toHaveBeenCalledWith('bd-walls', undefined);
+    expect(jump).toHaveBeenCalledWith('bd-walls', undefined, { opensFolds: false });
   });
 
   it('are out of reach while a full-size editor has the place of the panel', () => {
@@ -303,7 +303,7 @@ describe('a cutout that was drawn', () => {
     select('cutout:a');
     expect(jump).toHaveBeenLastCalledWith('bd-interior', 'bd-cutout-a', expect.anything());
     press('Edit');
-    expect(jump).toHaveBeenLastCalledWith('bd-interior', 'bd-cutout-a');
+    expect(jump).toHaveBeenLastCalledWith('bd-interior', 'bd-cutout-a', { opensFolds: false });
     expect(store().ui.cutoutEditorOpen).toBe(false);
   });
 
