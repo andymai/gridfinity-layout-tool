@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PutCommandOptions } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 const mocks = vi.hoisted(() => ({
@@ -253,6 +254,24 @@ function webpBase64(width = 800, height = 600): string {
   return Buffer.concat([header, Buffer.from('WEBP', 'latin1'), payload]).toString('base64');
 }
 
+/** Refuses a taken path and adds the suffix, as the real store does. Gives the stored URLs. */
+function useBlobStore(): Set<string> {
+  const stored = new Set<string>();
+  let puts = 0;
+  mocks.put.mockImplementation(async (path: string, _body: Buffer, options: PutCommandOptions) => {
+    puts += 1;
+    const name = options.addRandomSuffix ? path.replace('.webp', `-r${puts}.webp`) : path;
+    const url = `https://blob.example/${name}`;
+    if (stored.has(url)) throw new Error('This blob already exists');
+    stored.add(url);
+    return { url };
+  });
+  mocks.del.mockImplementation(async (urls: string[]) => {
+    for (const url of urls) stored.delete(url);
+  });
+  return stored;
+}
+
 function validPrintBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     authorName: 'Casey',
@@ -433,6 +452,54 @@ describe('PUT (create)', () => {
     expect(mocks.del).toHaveBeenCalledWith([expect.stringContaining('community/prints/')]);
     spy.mockRestore();
   });
+
+  it('leaves no photo behind when one upload fails, and takes the same request again', async () => {
+    const stored = useBlobStore();
+    const upload = mocks.put.getMockImplementation();
+    const landed: string[] = [];
+    let calls = 0;
+    mocks.put.mockImplementation(async (...args: unknown[]) => {
+      calls += 1;
+      if (calls === 2) throw new Error('blob store down');
+      // The third one lands after the failure.
+      if (calls === 3) await new Promise((resolve) => setTimeout(resolve, 5));
+      const blob = (await upload?.(...args)) as { url: string };
+      landed.push(blob.url);
+      return blob;
+    });
+    const request = {
+      method: 'PUT',
+      body: validPrintBody({ photos: [webpBase64(), webpBase64(400, 400), webpBase64(500, 500)] }),
+    };
+
+    const failed = await handle(request);
+
+    expect(failed._status).toBe(500);
+    expect(landed).toHaveLength(2);
+    expect(mocks.del).toHaveBeenCalledWith(landed);
+    expect(stored.size).toBe(0);
+    expect(redis.hashes.has(communityPrintKey(DESIGN_ID, authorIdFor(USER_ID)))).toBe(false);
+
+    const retried = await handle(request);
+
+    expect(retried._status).toBe(201);
+    const { photos } = (retried._body as { print: { photos: string[] } }).print;
+    expect(photos).toHaveLength(3);
+    expect(photos).toEqual([...stored]);
+  });
+
+  it('takes the same request again when the photos of a failed one could not be deleted', async () => {
+    const stored = useBlobStore();
+    mocks.del.mockRejectedValue(new Error('blob store down'));
+    const spy = vi.spyOn(redis, 'hset').mockRejectedValueOnce(new Error('redis down'));
+    const request = { method: 'PUT', body: validPrintBody({ photos: [webpBase64()] }) };
+
+    expect((await handle(request))._status).toBe(500);
+    expect(stored.size).toBe(1);
+
+    expect((await handle(request))._status).toBe(201);
+    spy.mockRestore();
+  });
 });
 
 describe('PUT (edit)', () => {
@@ -572,6 +639,25 @@ describe('PUT (edit)', () => {
     // other without checking.
     expect(body.print.photoThumbs).toEqual(['']);
     expect(mocks.put).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives each photo its own copy when only some of a batch have one', async () => {
+    const res = await handle({
+      method: 'PUT',
+      body: validPrintBody({
+        photos: [
+          { photo: webpBase64(1200, 900), thumb: webpBase64(400, 300) },
+          webpBase64(1000, 800),
+          { photo: webpBase64(900, 700), thumb: webpBase64(300, 200) },
+        ],
+      }),
+    });
+
+    const { print } = res._body as { print: { photos: string[]; photoThumbs: string[] } };
+    const endings = (urls: string[]) =>
+      urls.map((url) => url.match(/-1-\d(-t)?\.webp$/)?.[0] ?? '');
+    expect(endings(print.photos)).toEqual(['-1-0.webp', '-1-1.webp', '-1-2.webp']);
+    expect(endings(print.photoThumbs)).toEqual(['-1-0-t.webp', '', '-1-2-t.webp']);
   });
 
   it('keeps each copy with its own photo across a reorder-plus-add edit', async () => {
@@ -802,6 +888,25 @@ describe('DELETE', () => {
     expect(redis.sets.get(communityPrintedKey(USER_ID))?.has(DESIGN_ID)).toBe(false);
     expect(redis.hashes.get(communityDesignKey(DESIGN_ID))?.get('prints')).toBe('0');
     expect(mocks.del).toHaveBeenCalledWith([expect.stringContaining('community/prints/')]);
+  });
+
+  it('gives a new post after a delete new photo addresses', async () => {
+    useBlobStore();
+    const request = {
+      method: 'PUT',
+      body: validPrintBody({
+        photos: [{ photo: webpBase64(1200, 900), thumb: webpBase64(400, 300) }],
+      }),
+    };
+    type Posted = { print: { photos: string[]; photoThumbs: string[] } };
+    const first = (await handle(request))._body as Posted;
+
+    expect((await handle({ method: 'DELETE' }))._status).toBe(200);
+    const second = (await handle(request))._body as Posted;
+
+    // The CDN can still hold the old picture under the old address.
+    expect(second.print.photos[0]).not.toBe(first.print.photos[0]);
+    expect(second.print.photoThumbs[0]).not.toBe(first.print.photoThumbs[0]);
   });
 
   it('drops the design cover when the promoted photo is deleted with the print', async () => {
