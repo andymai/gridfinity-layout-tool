@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import {
   createDefaultCutout,
   defaultPlaceSize,
@@ -11,9 +11,12 @@ import {
   cloneCutoutsWithGroups,
   copyOffset,
 } from './cutoutHelpers';
+import { pointToRings } from './ringDistance';
 import type { Cutout, CutoutArrayConfig, PathPoint } from '@/features/bin-designer/types';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
 import { polygonBoxFromAcrossFlats } from '@/shared/utils/cutoutPolygon';
+
+vi.mock('./ringDistance', { spy: true });
 
 describe('createDefaultCutout', () => {
   it('seeds a default hexagon side count for polygons', () => {
@@ -553,5 +556,33 @@ describe('copyOffset', () => {
   ])('does not hide on %s', (_name, original, other) => {
     const there = { ...original, id: 'there', x: 12, y: 12, ...other };
     expect(copyOffset([original], by(2), [original, there], 100, 100)).toEqual(by(-2));
+  });
+
+  describe('with a detailed outline that fills the board', () => {
+    const POINTS = 400;
+    const outline = Array.from({ length: POINTS }, (_, i) => {
+      const angle = (2 * Math.PI * i) / POINTS;
+      return corner(50 + 50 * Math.cos(angle), 50 + 50 * Math.sin(angle));
+    });
+    const traced: Cutout = {
+      ...createDefaultCutout('id', 'path', 0, 0, 100, 100),
+      path: outline,
+    };
+
+    beforeEach(() => {
+      vi.mocked(pointToRings).mockClear();
+    });
+
+    it('finds no room without a look at the outline of the shape itself', () => {
+      expect(copyOffset([traced], by(2), [traced], 100, 100)).toBeNull();
+      expect(pointToRings).not.toHaveBeenCalled();
+    });
+
+    it('compares it with an equal shape one time, not for each step', () => {
+      const twin = { ...traced, id: 'twin' };
+      expect(copyOffset([traced], by(2), [twin], 100.4, 100.4)).toBeNull();
+      expect(vi.mocked(pointToRings).mock.calls.length).toBeGreaterThan(0);
+      expect(vi.mocked(pointToRings).mock.calls.length).toBeLessThanOrEqual(2 * (POINTS + 1));
+    });
   });
 });
