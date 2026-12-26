@@ -101,7 +101,8 @@
   },
   "startupBudget": {
     "gzipKb": 600,
-    "files": 8
+    "files": 8,
+    "localeGzipKb": 125
   },
   "requestBudget": {
     "jsFiles": 223,

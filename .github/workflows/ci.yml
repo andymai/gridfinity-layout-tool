@@ -448,6 +448,7 @@ jobs:
           e2e/categories.spec.ts
           e2e/create-layout.spec.ts
           e2e/drag-bins.spec.ts
+          e2e/first-load-text.spec.ts
           e2e/layers.spec.ts
           e2e/layout-library.spec.ts
           e2e/print-list.spec.ts
