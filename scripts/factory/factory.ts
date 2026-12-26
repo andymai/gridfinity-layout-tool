@@ -109,7 +109,7 @@ import {
 const WORKER_WORKFLOW = 'factory-worker.yml';
 const INTAKE_WORKFLOW = 'factory-intake.yml';
 // A run's Actions cache scope is its ref. On this ref, nothing the agent job
-// writes reaches the caches that main, CI, and the self-hosted runners restore.
+// writes reaches the caches that main and CI restore.
 const RUNNER_REF = 'factory/runner';
 const MAX_FAILED_JOBS = 4;
 
