@@ -60,7 +60,9 @@ function marginTotal({ cells, pitchMm, start, end, drawerMm, freedMm }: Axis): n
 const isEven = ({ start, end }: Axis, total: number): boolean =>
   Math.abs(start - end) <= SPLIT_STEP_MM + EPS && Math.abs(start + end - total) < SPLIT_STEP_MM / 2;
 
-const wholeCells = (cells: number): number => (cells < 1 ? cells : Math.floor(cells));
+// A drawer can hold another part of a cell, but a bin shifts in half steps only.
+const wholeCells = (cells: number): number =>
+  cells > 1 && cells % 1 === 0.5 ? Math.floor(cells) : cells;
 
 function centered(
   grid: PlateGrid,
