@@ -319,6 +319,93 @@ describe('useResponsive', () => {
     });
   });
 
+  describe('useResponsive media query subscription', () => {
+    function setMatchMedia(value: unknown): void {
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value,
+      });
+    }
+
+    it('subscribes and unsubscribes through addEventListener on a modern MediaQueryList', () => {
+      const add = vi.fn();
+      const remove = vi.fn();
+      const legacyAdd = vi.fn();
+      setMatchMedia((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: add,
+        removeEventListener: remove,
+        addListener: legacyAdd,
+        removeListener: vi.fn(),
+      }));
+
+      const { unmount } = renderHook(() => useResponsive());
+      expect(add).toHaveBeenCalledTimes(5);
+      expect(legacyAdd).not.toHaveBeenCalled();
+      const handler: unknown = add.mock.calls[0]?.[1];
+      unmount();
+      expect(remove).toHaveBeenCalledTimes(5);
+      expect(remove).toHaveBeenCalledWith('change', handler);
+    });
+
+    it('falls back to addListener and removeListener on a legacy MediaQueryList', () => {
+      Object.defineProperty(window, 'innerWidth', { value: 1200, configurable: true });
+      const listeners = new Set<() => void>();
+      const addListener = vi.fn((cb: () => void) => listeners.add(cb));
+      const removeListener = vi.fn((cb: () => void) => listeners.delete(cb));
+      setMatchMedia((query: string) => ({
+        matches: false,
+        media: query,
+        addListener,
+        removeListener,
+      }));
+
+      const { result, unmount } = renderHook(() => useResponsive());
+      expect(result.current.layoutMode).toBe('desktop');
+      expect(addListener).toHaveBeenCalledTimes(5);
+
+      act(() => {
+        Object.defineProperty(window, 'innerWidth', { value: 600, configurable: true });
+        listeners.forEach((cb) => cb());
+      });
+      expect(result.current.layoutMode).toBe('mobile');
+
+      unmount();
+      expect(removeListener).toHaveBeenCalledTimes(5);
+      expect(listeners.size).toBe(0);
+    });
+
+    it('renders without throwing when the query has no listener methods', () => {
+      Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true });
+      setMatchMedia((query: string) => ({ matches: false, media: query }));
+
+      const { result, unmount } = renderHook(() => useResponsive());
+      expect(result.current.layoutMode).toBe('tablet');
+      expect(() => unmount()).not.toThrow();
+    });
+
+    it('renders without throwing when matchMedia returns a non-object', () => {
+      setMatchMedia(() => undefined);
+
+      const { result, unmount } = renderHook(() => useResponsive());
+      expect(result.current.layoutMode).toBe('desktop');
+      expect(result.current.isTouchDevice).toBe(false);
+      expect(() => unmount()).not.toThrow();
+    });
+
+    it('renders without throwing when matchMedia is missing', () => {
+      Object.defineProperty(window, 'innerWidth', { value: 600, configurable: true });
+      setMatchMedia(undefined);
+
+      const { result, unmount } = renderHook(() => useResponsive());
+      expect(result.current.layoutMode).toBe('mobile');
+      expect(result.current.isTouchDevice).toBe(false);
+      expect(() => unmount()).not.toThrow();
+    });
+  });
+
   describe('breakpoint edge cases', () => {
     it('handles exact mobile boundary (767px)', () => {
       Object.defineProperty(window, 'innerWidth', { value: 767, configurable: true });
