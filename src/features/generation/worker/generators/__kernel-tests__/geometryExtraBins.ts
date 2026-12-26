@@ -51,7 +51,6 @@ const ROW_OF_THREE: CutoutArrayConfig = {
   startAngle: 0,
   rotateToCenter: false,
 };
-/** A single hole, a joined pair, a repeat and two captions. */
 const LID_CUTOUTS = [
   makeCutout({ id: 'slot', x: 8, y: 6, width: 30, depth: 10 }),
   makeCutout({ id: 'bar', x: 8, y: 50, width: 20, depth: 10, groupId: 'pair' }),
@@ -183,7 +182,6 @@ const square = (x0: number, y0: number, x1: number, y1: number): PathPoint[] => 
 /** One pocket or one group, in mm from the corner of its cell. */
 type CaptionCell = readonly Partial<Cutout>[];
 
-/** Moves a caption from the middle of its pocket. */
 const at = (x: number, y: number): Partial<Cutout> => ({ textOffset: { x, y } });
 const steppedAt = (cutDepth: number): Partial<Cutout> => ({
   split: { a: { x: 0, y: -10 }, b: { x: 0, y: 10 }, cutDepth },
@@ -191,7 +189,6 @@ const steppedAt = (cutDepth: number): Partial<Cutout> => ({
 const STEPPED_ACROSS: Partial<Cutout> = {
   split: { a: { x: 10, y: -8 }, b: { x: -8, y: 10 }, cutDepth: 3 },
 };
-/** The step cuts off one corner of the letter. */
 const steppedAtCorner = (x: number, y: number): Partial<Cutout> => ({
   label: 'H',
   split: { a: { x, y: 0 }, b: { x: 0, y }, cutDepth: 3 },
@@ -259,7 +256,6 @@ const CAPTION_CELLS: Readonly<Record<string, readonly CaptionCell[]>> = {
     // Only on the side that has no floor for text.
     [{ cutDepth: PAST_THE_FLOOR, ...steppedAt(5), ...at(-7, 0) }],
     [{ cutDepth: PAST_THE_FLOOR, ...steppedAt(PAST_THE_FLOOR - 1) }],
-    // On the fill beside the pocket.
     [{ x: 12, ...steppedAt(3), ...at(-17, 0) }],
   ],
   // A caption that is wider than its pocket shows on the fill beside it. Each letter
@@ -307,7 +303,6 @@ const CAPTION_CELLS: Readonly<Record<string, readonly CaptionCell[]>> = {
     [{ shape: 'polygon', ...at(9, 0) }],
     // With no usable outline the pocket is the whole box.
     [{ shape: 'path', path: [], ...at(10.5, 6.5) }],
-    // On the fill beside the pocket.
     [{ y: 8, ...at(0, -12) }],
     [{ shape: 'path', path: [], x: 12, ...at(-17, 0) }],
     [{ shape: 'path', path: [], y: 8, ...at(0, -12) }],

@@ -243,7 +243,6 @@ const CASES: readonly GeometryCase[] = [
 
 // ─── Run ─────────────────────────────────────────────────────────────────────
 
-/** The cases of this shard with the parts that the filter keeps. */
 function selectCases(): GeometryCase[] {
   const [index, total] = SHARD.split('/').map(Number);
   if (!(Number.isInteger(index) && Number.isInteger(total) && index >= 1 && index <= total)) {

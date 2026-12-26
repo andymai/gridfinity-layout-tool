@@ -9,9 +9,7 @@ interface Measurements {
   readonly volume: number;
   readonly bbox: readonly number[];
   readonly triangles: number;
-  /** Triangles per feature tag. */
   readonly tags?: Record<string, number>;
-  /** Separate closed surfaces in the mesh. */
   readonly shells: number;
   readonly boundaryEdges: number;
   readonly vertexHash: string;
@@ -46,7 +44,6 @@ function tagTriangles(groups: NonNullable<MeshData['faceGroups']>): Record<strin
   return Object.fromEntries([...totals].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
-/** Each vertex, rounded to 1e-4 mm. */
 function roundedPoints({ vertices }: MeshData): string[] {
   const points: string[] = [];
   for (let i = 0; i < vertices.length; i += 3) {
@@ -57,7 +54,6 @@ function roundedPoints({ vertices }: MeshData): string[] {
   return points;
 }
 
-/** The three points of each triangle, in an order that ignores the winding. */
 function pointTriples({ indices }: MeshData, points: readonly string[]): string[] {
   const triples: string[] = [];
   for (let i = 0; i < indices.length; i += 3) {
@@ -75,7 +71,6 @@ function hashUnordered(items: readonly string[]): string {
     .slice(0, 16);
 }
 
-/** Groups of triangles that share no point with another group. */
 function countShells({ indices }: MeshData, points: readonly string[]): number {
   const firstWithPoint = new Map<string, number>();
   const parent = points.map((point, i) => {

@@ -46,7 +46,6 @@ export interface ParityFile {
 }
 
 export interface Comparison {
-  /** The report, with its verdict as the last part. */
   readonly lines: readonly string[];
   readonly problems: readonly string[];
 }
@@ -126,7 +125,6 @@ export function compareKernels(ref: ParityFile, cmp: ParityFile): Comparison {
   return { lines, problems };
 }
 
-/** Every column that differs, as `column old → new`. */
 function strictDifferences(r: ParityRow, c: ParityRow): string[] {
   const issues: string[] = [];
   for (const column of new Set([...Object.keys(r), ...Object.keys(c)])) {
@@ -195,7 +193,6 @@ export function compareStrict(ref: ParityFile, cmp: ParityFile): Comparison {
   };
 }
 
-/** Join the shard files of one side. Throws when they cannot be one full run. */
 export function mergeShards(files: readonly ParityFile[]): ParityFile {
   for (const column of ['kernel', 'commit'] as const) {
     const values = [...new Set(files.map((f) => f[column] ?? 'unknown'))];
@@ -219,7 +216,6 @@ export function mergeShards(files: readonly ParityFile[]): ParityFile {
   return { kernel: files[0]?.kernel ?? '', commit: files[0]?.commit, rows };
 }
 
-/** The files of each side, or null when the arguments make no sense. */
 export function parseArgs(
   args: readonly string[]
 ): { strict: boolean; ref: string[]; cmp: string[] } | null {
