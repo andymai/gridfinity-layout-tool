@@ -26,8 +26,6 @@ import {
   COMMUNITY_PRINT_FIT_VERDICTS,
   COMMUNITY_PRINT_MATERIALS,
 } from './communityPrintValidation.js';
-import { readCommunityDesignBlob, writeCommunityDesignBlob } from './communityStore.js';
-import { logger } from './logger.js';
 
 /** Mirrors CommunityPrintStatus in `src/shared/types/communityPrint.ts`. */
 export type CommunityPrintStatus = 'live' | 'hidden' | 'removed';
@@ -437,16 +435,4 @@ export async function clearCommunityCoverIfFromPhotos(
     coverPhotoUrl: '',
     coverPhotoThumbUrl: '',
   });
-  const record = await readCommunityDesignBlob(designId);
-  if (record !== null) {
-    await writeCommunityDesignBlob(
-      { ...record, coverPhotoUrl: '' },
-      { allowOverwrite: true }
-    ).catch((err: unknown) => {
-      logger.warn('Community cover: clear-on-moderation blob mirror failed', {
-        designId,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    });
-  }
 }

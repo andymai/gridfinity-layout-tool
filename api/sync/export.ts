@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Zip, ZipDeflate, strToU8 } from 'fflate';
+import type { Redis } from 'ioredis';
 import { serverError } from '../_lib/shared.js';
 import { logger } from '../_lib/logger.js';
 import { getJson } from '../_lib/blobStore.js';
@@ -11,7 +12,12 @@ import {
 } from '../_lib/userIndex.js';
 import { readCommunityDesignBlob } from '../_lib/communityStore.js';
 import { listHeldMeshes, type HeldMesh } from '../_lib/meshIndex.js';
-import { communityPublishedKey, SYNC_ITEM_KINDS, syncItemBlobPath } from '../_lib/redisKeys.js';
+import {
+  communityDesignKey,
+  communityPublishedKey,
+  SYNC_ITEM_KINDS,
+  syncItemBlobPath,
+} from '../_lib/redisKeys.js';
 import { requireSyncContext } from './_lib/requireSyncContext.js';
 
 /**
@@ -77,7 +83,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         ...live.map(([kind, index]) =>
           streamEnvelopes(addFile, session.userId, kind, Object.keys(index))
         ),
-        streamCommunityRecords(addFile, communityIds),
+        streamCommunityRecords(addFile, redis, communityIds),
         streamMeshFiles(addFile, meshes),
       ]);
     });
@@ -187,13 +193,22 @@ async function streamMeshFiles(
   await Promise.all(Array.from({ length: MESH_FETCHES_AT_ONCE }, work));
 }
 
-async function streamCommunityRecords(addFile: AddFile, ids: string[]): Promise<void> {
+async function streamCommunityRecords(
+  addFile: AddFile,
+  redis: Redis,
+  ids: string[]
+): Promise<void> {
   // Missing blobs (published-set/blob race) are skipped rather than failing the export.
-  const records = await Promise.all(ids.map((id) => readCommunityDesignBlob(id)));
+  const [records, covers] = await Promise.all([
+    Promise.all(ids.map((id) => readCommunityDesignBlob(id))),
+    Promise.all(ids.map((id) => redis.hget(communityDesignKey(id), 'coverPhotoUrl'))),
+  ]);
   for (let i = 0; i < ids.length; i++) {
     const record = records[i];
     if (record) {
-      addFile(`community/${ids[i]}.json`, strToU8(JSON.stringify(record, null, 2)));
+      // Only the card holds the current cover; an old record can name a removed photo.
+      const current = { ...record, coverPhotoUrl: covers[i] ?? undefined };
+      addFile(`community/${ids[i]}.json`, strToU8(JSON.stringify(current, null, 2)));
     }
   }
 }

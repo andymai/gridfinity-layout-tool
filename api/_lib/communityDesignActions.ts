@@ -24,7 +24,6 @@ import {
   recordModerationTombstone,
   setCommunityDesignStatus,
   toggleCommunityLike,
-  writeCommunityDesignBlob,
 } from './communityStore.js';
 import { parseReportBody } from './communityValidation.js';
 import { readCommunityPrints } from './communityPrintStore.js';
@@ -138,21 +137,6 @@ async function handleSetCoverAction(
     coverPhotoUrl: photoUrl ?? '',
     coverPhotoThumbUrl,
   });
-
-  // Mirror onto the record blob so a detail fetch and the card agree; the hash
-  // is the one the gallery reads, so a blob failure must not fail the action.
-  const record = await readCommunityDesignBlob(id);
-  if (record !== null) {
-    await writeCommunityDesignBlob(
-      { ...record, coverPhotoUrl: photoUrl ?? '' },
-      { allowOverwrite: true }
-    ).catch((err: unknown) => {
-      logger.warn('Community cover: record blob mirror failed', {
-        id,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    });
-  }
 
   return res.status(200).json({ coverPhotoUrl: photoUrl ?? '' });
 }
