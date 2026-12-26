@@ -11,6 +11,7 @@ import { useDesignSavedListener } from './useDesignSavedListener';
 import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
 import { useBinPulseStore } from '@/core/store/binPulse';
+import { isAutomatic } from '../domain/automaticEdit';
 import { useLinkingStore } from '../store';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import * as MutationsContext from '@/shared/contexts/MutationsContext';
@@ -624,6 +625,18 @@ describe('useDesignSavedListener', () => {
       });
 
       expect(shapes()).toEqual([L]);
+    });
+
+    it('marks the new shape as an edit of the app, not of the person', () => {
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
+      const marks: boolean[] = [];
+      const stop = useLayoutStore.subscribe(() => marks.push(isAutomatic()));
+      listen(design({ cellMask: L }));
+      stop();
+      expect(shapes()).toEqual([L]);
+      expect(marks.length).toBeGreaterThan(0);
+      expect(marks.every(Boolean)).toBe(true);
+      expect(isAutomatic()).toBe(false);
     });
   });
 });

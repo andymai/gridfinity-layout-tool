@@ -96,6 +96,7 @@ import { usePrefetchChunks } from '@/shell/hooks/usePrefetchChunks';
 import { useCommunityDigestCheck } from '@/shell/hooks/useCommunityDigestCheck';
 import { usePlacesFindResults } from '@/shell/hooks/usePlacesFindResults';
 import { useBinDeepLink } from '@/features/places/hooks/useBinDeepLink';
+import { useDesignMargins } from '@/features/design-linking/hooks/useDesignMargins';
 
 let hasRenderedInitialLayout = false;
 
@@ -244,6 +245,7 @@ export default function App() {
       !shouldShowDrawTutorial,
   });
   useStorageMigration();
+  useDesignMargins();
   useSnapshotAutoSave();
   useLocalStorageCleanup();
   useMeshFileMaintenance();

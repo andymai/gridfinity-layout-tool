@@ -102,7 +102,7 @@
     "files": 8
   },
   "requestBudget": {
-    "jsFiles": 222,
+    "jsFiles": 223,
     "lazyLoadFiles": 30,
     "precacheFiles": 50
   },
