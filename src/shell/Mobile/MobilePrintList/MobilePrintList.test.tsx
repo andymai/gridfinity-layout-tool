@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MobilePrintList } from './MobilePrintList';
 import { createTestBin, resetAllStores } from '@/test/testUtils';
 import { useLayoutStore } from '@/core/store';
@@ -63,5 +63,26 @@ describe('MobilePrintList', () => {
 
     expect(screen.getByText('Exceeds print size, prints in one piece')).toBeInTheDocument();
     expect(screen.queryByText('Split')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { grid: 'a square grid', gridUnitMmY: undefined, size: '84×126' },
+    { grid: 'a grid that is not square', gridUnitMmY: mm(21), size: '84×63' },
+  ])('copies the true sizes of $grid', ({ gridUnitMmY, size }) => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    const { layout } = useLayoutStore.getState();
+    const bin = createTestBin({
+      width: gridUnits(2),
+      depth: gridUnits(3),
+      layerId: layout.layers[0].id,
+      category: layout.categories[0].id,
+    });
+    useLayoutStore.setState({ layout: { ...layout, gridUnitMmY, bins: [bin] } });
+    render(<MobilePrintList />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining(`\t2×3\t${size}\t`));
   });
 });

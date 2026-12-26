@@ -2,8 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { PrintLayout } from './PrintLayout';
 import { resetAllStores, createTestLayout, createTestBin } from '@/test/testUtils';
-import { binId, layerId, categoryId, gridUnits, heightUnits } from '@/core/types';
+import { binId, layerId, categoryId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { PrintViewSettings } from '@/core/store/settings';
+import type * as PrintLayoutUtils from '@/features/print-export/utils/printLayout';
 
 // Mock child components
 vi.mock('../PrintBin', () => ({
@@ -20,13 +21,12 @@ vi.mock('../PrintBin', () => ({
 }));
 
 // Mock utility functions
-vi.mock('@/features/print-export/utils/printLayout', () => ({
+vi.mock('@/features/print-export/utils/printLayout', async (importOriginal) => ({
   getVisibleBinsForPrint: (bins: unknown[], _layerIds: string[]) => bins,
   getVisibleLayers: (layers: unknown[], layerIds: string[]) =>
     (layers as { id: string; name: string }[]).filter((l) => layerIds.includes(l.id)),
   getUsedCategories: (bins: unknown[], categories: unknown[]) => categories,
-  formatDrawerDimensions: (drawer: { width: number; depth: number }, gridUnitMm: number) =>
-    `${drawer.width}u × ${drawer.depth}u (${drawer.width * gridUnitMm}mm × ${drawer.depth * gridUnitMm}mm)`,
+  formatDrawerDimensions: (await importOriginal<typeof PrintLayoutUtils>()).formatDrawerDimensions,
   formatPrintDate: () => '2024-01-15',
   sortBinsForPrint: (bins: unknown[]) => bins,
 }));
@@ -180,6 +180,24 @@ describe('PrintLayout', () => {
     );
 
     expect(screen.getByText(/print.drawer/)).toBeInTheDocument();
+  });
+
+  it.each([
+    { grid: 'a square grid', gridUnitMmY: undefined, text: '10x8 (420x336 mm)' },
+    { grid: 'a grid that is not square', gridUnitMmY: mm(21), text: '10x8 (420x168 mm)' },
+  ])('prints the true drawer size on $grid', ({ gridUnitMmY, text }) => {
+    render(
+      <PrintLayout
+        layout={createTestLayout({
+          gridUnitMmY,
+          bins: [createTestBin({ id: binId('bin-1'), layerId: layerId('layer1') })],
+        })}
+        selectedLayerIds={[layerId('layer1')]}
+        settings={defaultSettings}
+      />
+    );
+
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it('shows date when showDate is true', () => {

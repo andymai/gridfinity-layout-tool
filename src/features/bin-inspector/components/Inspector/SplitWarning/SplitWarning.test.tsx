@@ -13,6 +13,7 @@ describe('SplitWarning', () => {
     binDepth: 2,
     maxGridUnits: { width: 6, depth: 6 },
     gridUnitMm: 42,
+    gridUnitMmY: 42,
     printBedSize: 256,
     printBedDepth: 256,
   };
@@ -221,6 +222,39 @@ describe('SplitWarning', () => {
     ).toBeInTheDocument();
   });
 
+  describe('on a grid that is not square', () => {
+    const shallowProps = {
+      ...defaultProps,
+      gridUnitMmY: 21,
+      binWidth: 8,
+      binDepth: 4,
+      maxGridUnits: { width: 6, depth: 12 },
+    };
+
+    it('states the depth at its own pitch, here and to Ask AI', () => {
+      const ask = vi.fn();
+      useAskAiEntry.setState({ ask });
+      render(<SplitWarning {...shallowProps} />);
+
+      expect(
+        screen.getByText("336×84mm doesn't fit your 256×256mm print bed, so it prints in pieces.")
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Ask AI' }));
+      expect(ask).toHaveBeenCalledWith({
+        way: 'warning',
+        text: 'My bin is 336 × 84 mm and my print bed is 256 × 256 mm. What are my options to print it?',
+      });
+    });
+
+    it('draws the bin and the largest piece at the depth pitch', () => {
+      const { container } = render(<SplitWarning {...shallowProps} />);
+
+      // The 256 mm bed spans 56 px, so 84 mm is 18.375 px and 252 mm is 55.125 px.
+      expect(container.querySelector('.bg-warning\\/30')).toHaveStyle({ height: '18.375px' });
+      expect(container.querySelector('.bg-success\\/10')).toHaveStyle({ height: '55.125px' });
+    });
+  });
+
   describe('compact mode', () => {
     const oversizedProps = {
       ...defaultProps,
@@ -276,6 +310,7 @@ describe('SplitWarning', () => {
         <SplitWarning
           {...defaultProps}
           gridUnitMm={50}
+          gridUnitMmY={50}
           maxGridUnits={{ width: 5, depth: 5 }}
           binWidth={6}
           binDepth={3}

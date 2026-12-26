@@ -5,7 +5,7 @@ import type { UseBinInspectorReturn } from '@/features/bin-inspector';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useHalfGridModeStore, useLabsStore } from '@/core/store';
 import { STAGING_ID } from '@/core/constants';
-import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { binId, categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import type { Category, Layer } from '@/core/types';
 
 // Mock the DeferredNumberInput component to simplify testing
@@ -264,6 +264,30 @@ describe('SingleBinInspector', () => {
 
       // 2 * 42 = 84mm, 3 * 42 = 126mm, 4 * 7 = 28mm
       expect(screen.getByText(/84 × 126 × 28 mm/)).toBeInTheDocument();
+    });
+
+    describe('on a grid that is not square', () => {
+      const layout = { ...mockLayout, gridUnitMmY: mm(21) };
+
+      it('gives the depth its own pitch', () => {
+        render(
+          <SingleBinInspector inspector={createMockInspector({ layout })} variant="desktop" />
+        );
+
+        expect(screen.getByText(/84 × 63 × 28 mm/)).toBeInTheDocument();
+      });
+
+      it('passes that pitch to the split warning', () => {
+        const bin = { ...mockBin, width: gridUnits(8) };
+        render(
+          <SingleBinInspector
+            inspector={createMockInspector({ layout, bin, selectedBins: [bin] })}
+            variant="desktop"
+          />
+        );
+
+        expect(screen.getByText(/^336×63mm doesn't fit/)).toBeInTheDocument();
+      });
     });
 
     it('renders height control in mm with the unit equivalent', () => {
