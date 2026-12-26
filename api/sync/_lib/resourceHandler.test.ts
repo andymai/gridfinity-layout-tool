@@ -411,6 +411,35 @@ describe('PUT — equal-ms tiebreaker', () => {
   );
 });
 
+// Each writer stores the body first and the entry a moment later.
+describe('PUT between the body and the entry of a newer save', () => {
+  // Both directions, since the hash of one of the two values is the higher.
+  it.each([
+    ['one', 'two'],
+    ['two', 'one'],
+  ])('refuses a repeat of the save before it (%s, then %s)', async (value, newer) => {
+    const { putJson } = await import('../../_lib/blobStore');
+    const put = async (body: string, modifiedAt: number): Promise<MockRes> => {
+      const res = makeRes();
+      await handler(putReq({ value: body, modifiedAt }), res as unknown as VercelResponse);
+      return res;
+    };
+    await put(value, 1000);
+    const replies: MockRes[] = [];
+    vi.mocked(putJson).mockImplementationOnce(async (path, stored) => {
+      blobStore.set(path, stored);
+      replies.push(await put(value, 1000));
+      return {} as Awaited<ReturnType<typeof putJson>>;
+    });
+    expect((await put(newer, 2000))._status).toBe(200);
+
+    const current = { value: newer, modifiedAt: 2000, schemaVersion: 1 };
+    expect(replies.map((res) => res._status)).toEqual([409]);
+    expect(replies[0]._body).toMatchObject({ stored: current });
+    expect([...blobStore.values()]).toEqual([current]);
+  });
+});
+
 describe('a body with another tag than the blob', () => {
   const MINUTE = 60_000;
   const asRes = (res: MockRes) => res as unknown as VercelResponse;
@@ -469,23 +498,44 @@ describe('a body with another tag than the blob', () => {
     });
   });
 
-  // 'v2' is the repeat of the stored save. 'late' would lose against it, and
-  // no 409 can say so without the current body.
+  // The body from before the entry's time says nothing about a tie. One with the
+  // same time does: the hash of 'v2' is higher than the hash of 'v1'.
   it.each([
-    ['v2', envelope('v1', 1000)],
-    ['v2', envelope('v1', 2000)],
-    ['other', envelope('v1', 1000)],
-    ['late', envelope('v1', 2000)],
-  ])('stores a tie, and never lets the old body decide it (upload of %s)', async (value, body) => {
+    ['v2', 'the version before', envelope('v1', 1000)],
+    ['other', 'the version before', envelope('v1', 1000)],
+    ['v2', 'a body that it beats', envelope('v1', 2000)],
+  ])('stores a tie (upload of %s, the CDN has %s)', async (value, _name, body) => {
     await serveInstead(body, 0);
 
     const res = await send(putReq({ value, modifiedAt: 2000 }));
     expect(res._status).toBe(200);
+    expect(res._headers).not.toHaveProperty('X-Sync-Stale');
     expect(res._body).toEqual({
       envelope: envelope(value, 2000),
       indexEntry: { modifiedAt: 2000, sizeBytes: value.length },
     });
     expect([...blobStore.values()]).toEqual([envelope(value, 2000)]);
+  });
+
+  // The upload was stored, and then something else was. That can be a newer save
+  // whose entry is still to come, so a second write could go over it.
+  it('answers a repeat of the save that the CDN has with 200, and writes nothing', async () => {
+    await serveInstead(envelope('v1', 2000), 0);
+
+    const res = await send(putReq({ value: 'v1', modifiedAt: 2000 }));
+    expect(res._status).toBe(200);
+    expect(res._body).toMatchObject({ envelope: envelope('v1', 2000) });
+    expect([...blobStore.values()]).toEqual([envelope('v2', 2000)]);
+  });
+
+  it('refuses an upload that loses a tie against the save that the CDN has', async () => {
+    await serveInstead(envelope('v1', 2000), 0);
+
+    const res = await send(putReq({ value: 'late', modifiedAt: 2000 }));
+    expect(res._status).toBe(409);
+    expect(res._headers['X-Sync-Stale']).toBe('1');
+    expect(res._body).toMatchObject({ stored: envelope('v1', 2000) });
+    expect([...blobStore.values()]).toEqual([envelope('v2', 2000)]);
   });
 
   // A CDN reply can have no tag at all. A mark on every one of them would make

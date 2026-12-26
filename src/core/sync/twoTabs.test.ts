@@ -41,6 +41,8 @@ const replies: string[] = [];
 const net = {
   /** How long an upload takes to reach the server. */
   uplinkMs: 0,
+  /** How long the blob store takes to answer the server after it has stored a body. */
+  storeReplyMs: 0,
   cdnSendsTag: true,
   /** The client before `X-Sync-Stale` differs from this one only in that it does not read the mark. */
   clientReadsMark: true,
@@ -62,6 +64,9 @@ vi.mock('@vercel/blob', async (importOriginal) => {
       const held = cdn.get(path);
       if (held) held.until = Math.min(held.until, Date.now() + CDN_MS);
       blobs.set(path, { body, etag: tags.next(body), uploadedAt: Date.now() });
+      if (net.storeReplyMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, net.storeReplyMs));
+      }
       return { url: `https://blob/${path}` };
     },
     head: async (path: string) => {
@@ -278,7 +283,7 @@ beforeEach(() => {
   cdn.clear();
   replies.length = 0;
   tags.next = digestTag;
-  Object.assign(net, { uplinkMs: 0, cdnSendsTag: true, clientReadsMark: true });
+  Object.assign(net, { uplinkMs: 0, storeReplyMs: 0, cdnSendsTag: true, clientReadsMark: true });
   vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) =>
     input.startsWith(BLOB_ORIGIN)
       ? readThroughCdn(input.slice(BLOB_ORIGIN.length))
@@ -322,6 +327,63 @@ describe('two tabs that upload the same save', () => {
       expect(onServer().name).toBe('Garage shelf');
     }
   );
+});
+
+// The server stores the body of a save first, and its index entry a moment later.
+describe('a repeated upload that arrives between the body and the entry of a newer save', () => {
+  /** The last tab repeats the save of its device while the other device uploads a newer one. */
+  async function repeatInBetween(tabCount: number, name: string, otherPulledIt: boolean) {
+    const device = newDevice();
+    const tabs = await openTabs(device, tabCount);
+    const other = newDevice();
+    const [otherTab] = await openTabs(other, 1);
+    edit(device, { name });
+    for (const tab of tabs.slice(0, -1)) {
+      tab.report();
+      await pass(300);
+    }
+    if (otherPulledIt) await otherTab.pull();
+    else other.saved = device.saved;
+    expect(other.saved?.payload.name).toBe(name);
+
+    net.storeReplyMs = 2_000;
+    edit(other, { name: 'Shelf' });
+    otherTab.report();
+    await pass(300);
+    net.storeReplyMs = 0;
+    expect(onServer().name).toBe('Shelf');
+    replies.length = 0;
+    tabs[tabCount - 1].report();
+    await pass(300);
+    const [reply] = replies;
+    await pass(3_000);
+    expect(replies).toEqual([reply, 'PUT 200']);
+    // The CDN can still have the older save at the first poll.
+    for (let poll = 0; poll < 2; poll++) {
+      await pass(45_000);
+      await tabs[0].pull();
+    }
+    return { reply, saved: device.saved?.payload.name };
+  }
+
+  // The hash of 'Garage' is higher than the hash of 'Shelf', and that of 'Desk' is lower.
+  it.each(['Garage', 'Desk'])(
+    'leaves the newer save when the other device pulled %s first',
+    async (name) => {
+      const { reply, saved } = await repeatInBetween(2, name, true);
+      expect(reply).toBe('PUT 200');
+      expect(onServer().name).toBe('Shelf');
+      expect(saved).toBe('Shelf');
+    }
+  );
+
+  // No upload reads the body, so the CDN has none and serves the newer one.
+  it.each(['Garage', 'Desk'])('leaves the newer save when it is the third of %s', async (name) => {
+    const { reply, saved } = await repeatInBetween(3, name, false);
+    expect(reply).toBe('PUT 409');
+    expect(onServer().name).toBe('Shelf');
+    expect(saved).toBe('Shelf');
+  });
 });
 
 describe('a device that is opened soon after another one saved', () => {
