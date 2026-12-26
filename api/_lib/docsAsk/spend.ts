@@ -15,7 +15,16 @@ interface Prices {
 }
 
 const PRICES: Readonly<Record<string, Prices>> = {
+  'claude-opus-5-6': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5, cacheWriteHour: 8 },
   'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5, cacheWriteHour: 8 },
+  'claude-sonnet-5-6': {
+    input: 2,
+    output: 10,
+    cacheRead: 0.1,
+    cacheWrite: 2.5,
+    cacheWriteHour: 4,
+  },
+  // An answer that Sonnet 5.6 declines falls back to this model.
   'claude-sonnet-5-5': {
     input: 2,
     output: 10,
@@ -23,7 +32,7 @@ const PRICES: Readonly<Record<string, Prices>> = {
     cacheWrite: 2.5,
     cacheWriteHour: 4,
   },
-  // A refusal of Sonnet 5.5 falls back to this model.
+  // A summary that Sonnet 5.6 declines can fall back to this model or to Sonnet 5.5.
   'claude-sonnet-5': { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5, cacheWriteHour: 4 },
   'claude-haiku-5-5': {
     input: 0.1,

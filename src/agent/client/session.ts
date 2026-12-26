@@ -252,6 +252,7 @@ export function createSession(host: SessionHost): Session {
           current.notice = 'earlierDropped';
         }
       } else if (event === 'thinking' && typeof payload.text === 'string') {
+        if (payload.text === '') continue;
         if (roundEnded && current.thinking) current.thinking += '\n\n';
         roundEnded = false;
         current.thinking += payload.text;

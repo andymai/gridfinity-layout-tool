@@ -7,7 +7,7 @@ import { costUsd } from '../../api/_lib/docsAsk/spend.js';
 import { GROUP_RULES } from './golden';
 import type { GoldenCase } from './golden';
 
-export const JUDGE_MODEL = 'claude-opus-5-5';
+export const JUDGE_MODEL = 'claude-opus-5-6';
 
 export const verdictSchema = z.object({
   verdict: z.enum(['pass', 'partial', 'fail']),
@@ -66,7 +66,7 @@ export async function judge(
       ? ` In this language the app keeps these labels in English: ${keptEnglish.join(', ')}.`
       : '';
   const reader = golden.locale ? ` The reader's app is in ${golden.locale}.${kept}` : '';
-  const response = await client.messages.parse({
+  const response = await client.messages.create({
     model,
     max_tokens: 4000,
     thinking: { type: 'adaptive' },
@@ -79,7 +79,12 @@ export async function judge(
       },
     ],
   });
-  const verdict = response.parsed_output;
-  if (!verdict) throw new Error(`Judge gave no verdict for ${golden.id}`);
+  // A reply that stops early, such as on `schema_enforcement_failed`, can hold
+  // JSON that is cut off or does not match the schema.
+  if (response.stop_reason !== 'end_turn') {
+    throw new Error(`Judge gave no verdict for ${golden.id}: ${response.stop_reason ?? 'no stop'}`);
+  }
+  const text = response.content.findLast((block) => block.type === 'text')?.text ?? '';
+  const verdict = verdictSchema.parse(JSON.parse(text));
   return { verdict, costUsd: costUsd(response.model, response.usage) };
 }
