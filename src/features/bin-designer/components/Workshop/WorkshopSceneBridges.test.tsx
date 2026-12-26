@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import type { Box3 } from 'three';
 import { Group, OrthographicCamera, Vector3 } from 'three';
@@ -107,5 +107,20 @@ describe('FrameSelectionBridge', () => {
     const shown = renderFrame([part('pin', 0, 1)]);
     fireEvent.keyDown(window, { key: 'f' });
     expect(shown().size?.length()).toBeCloseTo(20);
+  });
+
+  it('stays still when F is pressed in a field, on a picker, or was used elsewhere', () => {
+    renderFrame([part('pin', 0)]);
+    render(
+      <>
+        <input />
+        <button type="button" role="radio" aria-checked="true" />
+        <button type="button" onKeyDown={(e) => e.preventDefault()} />
+      </>
+    );
+    for (const role of ['textbox', 'radio', 'button']) {
+      fireEvent.keyDown(screen.getByRole(role), { key: 'f' });
+    }
+    expect(zoomToFit).not.toHaveBeenCalled();
   });
 });

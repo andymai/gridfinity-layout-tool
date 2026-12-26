@@ -25,7 +25,6 @@ import { defaultCutterProfile } from '@/shared/items/assembly/descriptor';
 import { partFootprint } from '@/shared/types/assemblyPlacement';
 import {
   alignSnap,
-  FINE_SNAP_MM,
   parentLocalToWorld,
   resolvePlacedParts,
   snapAngleDeg,
@@ -33,6 +32,7 @@ import {
   worldToParentLocal,
   type PlacedPart,
 } from './workshopPlacement';
+import { useWorkshopKeyboard } from './useWorkshopKeyboard';
 
 export interface HoverSurface {
   readonly parentId: string | null;
@@ -212,120 +212,10 @@ export function useWorkshopInteraction(
     return { x: cx, y: cy, topZ, radius, headingDeg: anchor?.rotZDeg ?? 0 };
   }, [placedById, selectedId, topLevelSelected]);
 
-  /** Arrow-key direction in the ground plane, snapped to the world axis the
-   *  camera is most nearly facing, so "up" always moves away from the viewer. */
-  const cameraForward = useCallback((): { x: number; y: number } => {
-    const three = getThree();
-    const camera = three.camera;
-    const controls = three.controls as { target?: { x: number; y: number } } | null;
-    const tx = controls?.target?.x ?? 0;
-    const ty = controls?.target?.y ?? 0;
-    const fx = tx - camera.position.x;
-    const fy = ty - camera.position.y;
-    if (Math.abs(fx) >= Math.abs(fy)) return { x: Math.sign(fx) || 1, y: 0 };
-    return { x: 0, y: Math.sign(fy) || 1 };
-  }, [getThree]);
-
   // Ctrl+V reads the hover through a ref so the keydown listener doesn't
   // re-subscribe on every pointer move.
   const hoverRef = useRef<{ x: number; y: number } | null>(null);
-
-  useEffect(() => {
-    const down = (e: KeyboardEvent): void => {
-      if (e.key === 'Alt') setFineSnap(true);
-      if (e.key === 'Escape') {
-        const store = useDesignerStore.getState();
-        if (store.ui.workshopPendingPartType) {
-          store.setWorkshopPendingPartType(null);
-          invalidate();
-          return;
-        }
-      }
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
-      ) {
-        return;
-      }
-      const store = useDesignerStore.getState();
-      const selection = store.ui.selectedAssemblyPartIds;
-
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
-        const currentStructure = store.structure;
-        if (currentStructure?.kind !== 'assembly') return;
-        e.preventDefault();
-        // Whole tree, not just roots — children tint too; group operations
-        // reduce to top-level members themselves.
-        store.setSelectedAssemblyPartIds(collectAssemblyIds(currentStructure.parts));
-        invalidate();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
-        if (selection.length === 0) return;
-        e.preventDefault();
-        store.copyAssemblyParts(selection);
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
-        if (store.ui.workshopClipboardCount === 0) return;
-        e.preventDefault();
-        // Paste under the pointer when it rests on a surface; beside the
-        // source otherwise.
-        store.pasteAssemblyParts(hoverRef.current ?? undefined);
-        invalidate();
-        return;
-      }
-      if (e.key === 'Escape' && selection.length > 0) {
-        store.setSelectedAssemblyPartId(null);
-        invalidate();
-        return;
-      }
-      if (selection.length === 0) return;
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        store.removeAssemblyParts(selection);
-        invalidate();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
-        e.preventDefault();
-        store.duplicateAssemblyParts(selection);
-        invalidate();
-        return;
-      }
-      if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        store.rotateAssemblyPartsWorld(selection, 90);
-        invalidate();
-        return;
-      }
-      if (e.key.startsWith('Arrow')) {
-        e.preventDefault();
-        const step = e.altKey ? FINE_SNAP_MM : store.ui.workshopSnapMm;
-        const forward = cameraForward();
-        // Screen-right is the ground forward rotated -90° (Z-up, CCW+).
-        const right = { x: forward.y, y: -forward.x };
-        const dir =
-          e.key === 'ArrowUp'
-            ? forward
-            : e.key === 'ArrowDown'
-              ? { x: -forward.x, y: -forward.y }
-              : e.key === 'ArrowRight'
-                ? right
-                : { x: -right.x, y: -right.y };
-        store.nudgeAssemblyPartsWorld(selection, dir.x * step, dir.y * step);
-        invalidate();
-      }
-    };
-    const up = (e: KeyboardEvent): void => {
-      if (e.key === 'Alt') setFineSnap(false);
-    };
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-    };
-  }, [cameraForward, invalidate]);
+  useWorkshopKeyboard({ hoverRef, setFineSnap });
 
   const endDrag = useCallback((): void => {
     if (dragTransactionRef.current) {

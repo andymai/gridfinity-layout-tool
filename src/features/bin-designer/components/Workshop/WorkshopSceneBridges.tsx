@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { partFootprint } from '@/shared/types/assemblyPlacement';
+import { focusOwnsKeys } from '../panel/CutoutsSection/handlers/keyboardHandler';
 import { storeToScene, type PlacedPart } from './workshopPlacement';
 
 /** Screen-space rectangle in canvas-relative CSS pixels. */
@@ -138,13 +139,7 @@ export function FrameSelectionBridge({
     const down = (e: KeyboardEvent): void => {
       if (e.key !== 'f' && e.key !== 'F') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
-      ) {
-        return;
-      }
+      if (e.defaultPrevented || focusOwnsKeys(e.target)) return;
       e.preventDefault();
       frame();
     };
