@@ -241,6 +241,34 @@ describe('run', () => {
     expect(run(dir, 'staged').ok).toBe(true);
   });
 
+  it('judges the record that is staged, not the one on disk', () => {
+    const dir = repo();
+    write(dir, 'src/b.ts', SILENT);
+    git(dir, 'add', '.');
+    run(dir, 'update');
+    expect(run(dir, 'staged').ok).toBe(false);
+
+    git(dir, 'add', '.');
+    expect(run(dir, 'staged').ok).toBe(true);
+  });
+
+  it('refuses a lower record without the code that it was made from', () => {
+    const dir = repo();
+    write(dir, 'src/a.ts', 'f();\n');
+    run(dir, 'update');
+    git(dir, 'add', 'scripts');
+    expect(run(dir, 'staged').ok).toBe(false);
+  });
+
+  it('refuses a new catch at the old path of a moved file', () => {
+    const dir = repo();
+    git(dir, 'mv', 'src/a.ts', 'src/b.ts');
+    git(dir, 'commit', '-qm', 'move it');
+    write(dir, 'src/a.ts', SILENT);
+    git(dir, 'add', '.');
+    expect(run(dir, 'staged').ok).toBe(false);
+  });
+
   it('passes a renamed file', () => {
     const dir = repo();
     git(dir, 'mv', 'src/a.ts', 'src/b.ts');

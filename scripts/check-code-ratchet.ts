@@ -23,6 +23,7 @@ import ts from 'typescript';
 
 const RECORD = 'scripts/code-ratchet.json';
 const UPDATE_COMMAND = 'pnpm run check:code-ratchet --update';
+const PASSED = '✅ No new silent catches or `as unknown as` casts.';
 
 const KINDS = ['silentCatch', 'doubleCast'] as const;
 export type Kind = (typeof KINDS)[number];
@@ -86,7 +87,6 @@ function hasOwnComment(node: ts.Node, sourceFile: ts.SourceFile): boolean {
   return node.getChildren(sourceFile).some((child) => hasOwnComment(child, sourceFile));
 }
 
-/** The `unknown` in `x as unknown as T`, or null for any other node. */
 function castThroughUnknown(node: ts.Node): ts.Node | null {
   if (!ts.isAsExpression(node)) return null;
   let inner = node.expression;
@@ -155,12 +155,6 @@ function countsOf(tree: ReadonlyMap<string, Sites>): Counts {
   return { silentCatch: forKind('silentCatch'), doubleCast: forKind('doubleCast') };
 }
 
-function recordOf(recorded: Counts, files: ReadonlySet<string>): Counts {
-  const forKind = (kind: Kind): Counts[Kind] =>
-    Object.fromEntries(Object.entries(recorded[kind]).filter(([file]) => files.has(file)));
-  return { silentCatch: forKind('silentCatch'), doubleCast: forKind('doubleCast') };
-}
-
 function describeGrowth({ kind, recorded, found, above }: Growth): string {
   const files = above.map(
     ({ file, recorded: allowed, lines }) =>
@@ -191,15 +185,14 @@ export function run(
 
   // A commit takes the index, so a file with unstaged edits is read from there.
   const unstaged = new Set(mode === 'staged' ? list('diff', '--name-only') : []);
-  const scan = (files: readonly string[]): Map<string, Sites> => {
-    const tree = new Map<string, Sites>();
-    for (const file of files) {
-      const path = join(root, file);
-      if (unstaged.has(file)) tree.set(file, findSites(file, git('show', `:${file}`)));
-      else if (existsSync(path)) tree.set(file, findSites(file, readFileSync(path, 'utf8')));
-    }
-    return tree;
-  };
+  const read = (file: string): string =>
+    unstaged.has(file) ? git('show', `:${file}`) : readFileSync(join(root, file), 'utf8');
+  const scan = (files: readonly string[]): Map<string, Sites> =>
+    new Map(
+      files
+        .filter((file) => unstaged.has(file) || existsSync(join(root, file)))
+        .map((file) => [file, findSites(file, read(file))])
+    );
 
   if (mode === 'update') {
     const counts = countsOf(scan(tracked()));
@@ -208,38 +201,28 @@ export function run(
     return { ok: true, report: `✅ Recorded ${totals}.` };
   }
 
-  const recorded = JSON.parse(readFileSync(join(root, RECORD), 'utf8')) as Counts;
-  let comparison: Comparison;
+  const recorded = JSON.parse(read(RECORD)) as Counts;
   if (mode === 'staged') {
-    // Without --no-renames, git leaves the old path of a renamed file out.
-    const files = list('diff', '--cached', '--name-only', '--no-renames').filter(isCounted);
-    const inCommit = new Set(files);
-    comparison = compare(recordOf(recorded, inCommit), scan(files));
-    if (comparison.grown.length > 0) {
-      // An earlier commit can have taken out what this one adds, and only the
-      // whole tree shows that.
-      const whole = compare(recorded, scan(tracked()));
-      const grown = whole.grown
-        .map((g) => ({ ...g, above: g.above.filter(({ file }) => inCommit.has(file)) }))
-        .filter((g) => g.above.length > 0);
-      comparison = { grown, lower: [] };
-    }
-  } else {
-    comparison = compare(recorded, scan(tracked()));
+    const staged = list('diff', '--cached', '--name-only');
+    const tree = scan(staged.filter(isCounted));
+    const hasSites = ([file, sites]: [string, Sites]): boolean =>
+      KINDS.some((kind) => sites[kind].length > 0 || recorded[kind][file] !== undefined);
+    // Most commits stop here. Any other needs the whole tree: a file that is
+    // within its record can still add to a total that a move has used up.
+    if (!staged.includes(RECORD) && ![...tree].some(hasSites)) return { ok: true, report: PASSED };
   }
 
-  const lines = comparison.grown.map(describeGrowth);
-  for (const { kind, recorded: before, found } of comparison.lower) {
-    const where = mode === 'staged' ? ' in the staged files' : '';
-    lines.push(`ℹ️  Fewer ${LABEL[kind]}${where}: ${found} now, ${before} recorded.`);
+  const { grown, lower } = compare(recorded, scan(tracked()));
+  const lines = grown.map(describeGrowth);
+  for (const { kind, recorded: before, found } of lower) {
+    lines.push(`ℹ️  Fewer ${LABEL[kind]}: ${found} now, ${before} recorded.`);
     lines.push(`   \`${UPDATE_COMMAND}\` records the lower count.`);
   }
-  const ok = comparison.grown.length === 0;
-  if (ok) lines.push('✅ No new silent catches or `as unknown as` casts.');
+  const ok = grown.length === 0;
+  if (ok) lines.push(PASSED);
   return { ok, report: lines.join('\n') };
 }
 
-// Only run as a CLI; the test suite imports the helpers above.
 if (process.argv[1]?.endsWith('check-code-ratchet.ts')) {
   const args = new Set(process.argv.slice(2));
   const mode = args.has('--update') ? 'update' : args.has('--staged') ? 'staged' : 'all';
