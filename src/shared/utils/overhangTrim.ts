@@ -5,14 +5,22 @@ import type { Result } from '@/core/result';
 import type { Bin, BinId, Layout, OverhangConfig } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { Mutations } from '@/shared/contexts';
-import { explicitBinOverhang } from './drawerMargin';
+import { builtBinOverhang, resolveBinOverhang } from './drawerMargin';
 import { placedSlant, slantConflicts } from './placedSlant';
 
 const EPS_MM = 1e-6;
 
+const SIDES = ['left', 'right', 'front', 'back'] as const;
+
 type PlateLayout = Pick<
   Layout,
-  'bins' | 'drawer' | 'baseplateParams' | 'gridUnitMm' | 'gridUnitMmY'
+  | 'bins'
+  | 'drawer'
+  | 'baseplateParams'
+  | 'gridUnitMm'
+  | 'gridUnitMmY'
+  | 'heightUnitMm'
+  | 'lowProfileBase'
 >;
 
 interface TrimmedOverhang {
@@ -22,10 +30,7 @@ interface TrimmedOverhang {
 }
 
 /** How far a bin can reach on each side before it passes the padded plate, in mm. */
-function roomAround(
-  bin: Bin,
-  layout: PlateLayout
-): Record<'left' | 'right' | 'front' | 'back', number> {
+function roomAround(bin: Bin, layout: PlateLayout): Record<(typeof SIDES)[number], number> {
   const { drawer, baseplateParams: plate, gridUnitMm } = layout;
   const pitchY = effectiveGridUnitMmY(layout);
   return {
@@ -36,25 +41,28 @@ function roomAround(
   };
 }
 
-/** The own overhang of each placed bin that reaches past the padded plate, cut back to its edge. */
+/** The own overhang of each placed bin that prints past the padded plate, cut back to its edge. */
 export function trimmedOverhangs(layout: PlateLayout): TrimmedOverhang[] {
   return layout.bins.flatMap((bin) => {
-    const own = bin.layerId === STAGING_ID ? null : explicitBinOverhang(bin);
-    if (own === null) return [];
+    const own = bin.layerId === STAGING_ID ? null : builtBinOverhang(bin, layout);
+    const reach = own && resolveBinOverhang(bin, layout);
+    if (!own || !reach) return [];
     const room = roomAround(bin, layout);
-    const cut = (side: keyof typeof room): number =>
-      own[side] > room[side] + EPS_MM ? Math.max(0, room[side]) : own[side];
+    // A custom shape prints less than its rim, so the cut is what passes the edge and not the room.
+    const cut = (side: keyof typeof room): number => {
+      const past = reach[side] - Math.max(0, room[side]);
+      return past > EPS_MM ? Math.max(0, own[side] - past) : own[side];
+    };
     const sides = {
       left: cut('left'),
       right: cut('right'),
       front: cut('front'),
       back: cut('back'),
     };
-    if ((['left', 'right', 'front', 'back'] as const).every((side) => sides[side] === own[side])) {
-      return [];
-    }
+    if (SIDES.every((side) => sides[side] === own[side])) return [];
     const overhang = { ...own, ...sides };
-    return [{ id: bin.id, overhang: explicitBinOverhang({ overhang }) }];
+    const keeps = resolveBinOverhang({ ...bin, overhang, extendToMargin: false }, layout) !== null;
+    return [{ id: bin.id, overhang: keeps ? overhang : null }];
   });
 }
 

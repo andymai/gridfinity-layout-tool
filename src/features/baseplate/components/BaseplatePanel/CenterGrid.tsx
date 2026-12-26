@@ -16,7 +16,7 @@ import {
 import type { CenteredGrid } from '@/shared/utils/centerGrid';
 import { fitBinsToPlate } from '@/shared/utils/overhangTrim';
 import { shortNameList, stashedBinNames } from '@/shared/utils/stashedBins';
-import { finishBaseplateParamsDrag, updateBaseplateParams } from './panelState';
+import { endPreview, finishBaseplateParamsDrag, updateBaseplateParams } from './panelState';
 
 interface CenterGridProps {
   readonly baseplateParams: StoredBaseplateParams;
@@ -59,6 +59,7 @@ export function CenterGrid({ baseplateParams }: CenterGridProps) {
   const apply = (to: CenteredGrid): void => {
     const changes = to.width !== grid.width || to.depth !== grid.depth || !sameMargins(grid, to);
     let stashed: readonly string[] = [];
+    endPreview();
     if (changes) {
       const writes = gridWrites(layout, baseplateParams, to);
       const { params, drawer } = writes;

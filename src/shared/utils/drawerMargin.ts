@@ -275,6 +275,18 @@ export function explicitBinOverhang(bin: Pick<OverhangSource, 'overhang'>): Over
   return o;
 }
 
+/** The same with its draft at the height of the wall, which is the rim that prints. */
+export function builtBinOverhang(
+  bin: Pick<OverhangSource, 'overhang' | 'linkedDesignId' | 'height'>,
+  layout: Pick<OverhangLayout, 'heightUnitMm' | 'lowProfileBase'>,
+  wall?: DraftWallInputs
+): OverhangConfig | null {
+  const own = explicitBinOverhang(bin);
+  return (
+    own && withSyncedWallDraft({ ...(wall ?? placedWall(bin, layout)), overhang: own }).overhang
+  );
+}
+
 /** A custom shape grows by the width at the base, with straight walls and no feet, as `bodyOverhang` builds it. */
 function overhangOnShape(overhang: OverhangConfig | null): OverhangConfig | null {
   if (!overhang) return null;
@@ -311,10 +323,8 @@ export function resolveBinOverhang(
   linkedKind?: ItemKind,
   wall?: DraftWallInputs
 ): OverhangConfig | null {
-  const explicit = explicitBinOverhang(bin);
-  const overhang = explicit
-    ? withSyncedWallDraft({ ...(wall ?? placedWall(bin, layout)), overhang: explicit }).overhang
-    : resolveBinMarginOverhang(bin, layout, linkedKind, wall);
+  const overhang =
+    builtBinOverhang(bin, layout, wall) ?? resolveBinMarginOverhang(bin, layout, linkedKind, wall);
   return isShapedFootprint(bin) ? overhangOnShape(overhang) : overhang;
 }
 
