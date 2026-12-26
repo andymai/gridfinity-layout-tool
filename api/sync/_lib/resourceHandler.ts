@@ -197,7 +197,13 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
         // 409 a write that could have fixed the gap.
         if (stored !== null) {
           const order = compareForTiebreaker(tiebreakerCandidate, config.storedComparable(stored));
-          if (order <= 0) {
+          if (order === 0) {
+            // Two tabs of one browser each send every save. The client reads a
+            // 409 as an edit from another device and replaces its local copy.
+            res.status(200).json({ envelope: stored, indexEntry: existing });
+            return;
+          }
+          if (order < 0) {
             sendJson(res, 409, {
               error: 'A newer version already exists.',
               code: ErrorCode.VALIDATION_ERROR,
