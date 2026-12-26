@@ -1,0 +1,26 @@
+src/shared/components/preview/measure/MeasureTool/MeasureTool.test.tsx
+  s_16e4c3aefa66e5::t_930dc5217ea7f7 354
+  s_16e4c3aefa66e5::t_99dbbf0745adbc 294,361,365,452
+src/shared/components/LanguageSelector/LanguageSelector.tsx
+  s_16e4c3aefa66e5::t_99dbbf0745adbc 74
+src/shared/components/preview/measure/MeasureTool/MeasureTool.tsx
+  s_16e4c3aefa66e5::t_99dbbf0745adbc 272,284,298
+src/shared/components/LanguageSelector/LanguageSelector.test.tsx
+  s_16e4c3aefa66e5::t_930dc5217ea7f7 47-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cfdc625a6edde2e762fcc697991631c945c6b790",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
