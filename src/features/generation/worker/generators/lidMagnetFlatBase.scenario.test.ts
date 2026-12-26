@@ -16,6 +16,7 @@ import { magnetSeatGap, worstSeatInterference } from './__kernel-tests__/lidSeat
 import { retentionMagnetInset } from './retentionMagnetGeometry';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { checkLidCompatibility } from '@/shared/utils/lidCompatibility';
+import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import {
   DEFAULT_TRAY_BOTTOM,
   LID_FIT_CLEARANCE,
@@ -147,6 +148,21 @@ describe('a magnetic lid on a low bin without a socket', () => {
     },
     300_000
   );
+
+  // A thick wall brings a thick floor, and a deep pocket may sink into it.
+  it('leaves at least a stock floor under a pocket that sinks into a thick floor', () => {
+    const params = lowBin(FLAT, 5.5, { wallThickness: 2.4 });
+    expect(checkLidCompatibility(params)).toEqual([]);
+    const bin = getGenerateBin()(params, undefined, true);
+    assertWatertight(bin, 'flat base, 1u, 2.4 mm walls, 5.5 mm magnet');
+    for (const [x, y] of magnetAxes()) {
+      const under = verticalSolidSpans(bin, x, y);
+      expect(under).toHaveLength(1);
+      const [bottom, pocketFloor] = under[0];
+      expect(pocketFloor).toBeLessThan(resolveBinFloorMm(params));
+      expect(pocketFloor - bottom).toBeGreaterThan(resolveBinFloorMm(lowBin(FLAT, 5.5)));
+    }
+  }, 120_000);
 
   it('builds no lid and no pads for a magnet that is deeper than the pocket', async () => {
     const { generateLid } = await import('./lidOrchestrator');
