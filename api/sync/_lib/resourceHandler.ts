@@ -27,7 +27,7 @@ import {
 import { logger } from '../../_lib/logger.js';
 import { checkRateLimit, getRedis } from '../../_lib/rateLimit.js';
 import { requireSession } from '../../_lib/session.js';
-import { deleteBlob, getTaggedJson, putJson } from '../../_lib/blobStore.js';
+import { deleteBlob, getTaggedJson, holdsJson, putJson } from '../../_lib/blobStore.js';
 import { syncItemBlobPath, type SyncItemKind } from '../../_lib/redisKeys.js';
 import { getEntry, tombstone, upsertEntry, type IndexEntry } from '../../_lib/userIndex.js';
 import { checkQuota } from '../../_lib/quota.js';
@@ -169,6 +169,8 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     }
     const envelope = await readStored(userId, id);
     if (envelope === 'stale') {
+      // The device keeps its own copy until its next pull, and an edit before
+      // that goes over every save that it did not get.
       answerStale(res);
       return;
     }
@@ -232,12 +234,18 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
         return;
       }
       if (existing.modifiedAt === modifiedAt) {
+        // Each open tab repeats every save. A read of the body here would keep
+        // that body in the CDN, and other devices would get it after the next save.
+        if (await holdsJson(blobPath(userId, id), envelope)) {
+          res.status(200).json({ envelope, indexEntry: existing });
+          return;
+        }
         // Equal-ms tie: deterministic tiebreaker so concurrent devices converge.
         const stored = await readStored(userId, id, STALE_TIE_MAX_AGE_MS);
         if (stored === 'stale') {
-          // The index is always current, so an entry with this time and size is
-          // taken for this upload. Each open tab repeats every save, and a 503
-          // would show an error for a save that is already here.
+          // The tag did not tell. The index is always current, so an entry with
+          // this time and size is taken for this upload: a 503 would show an
+          // error for a save that is already here.
           if (existing.sizeBytes === sizeBytes) {
             res.status(200).json({ envelope, indexEntry: existing });
             return;

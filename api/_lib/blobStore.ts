@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { put, head, del, list, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import type { PutBlobResult, HeadBlobResult } from '@vercel/blob';
 
@@ -109,6 +110,18 @@ export async function getTaggedJson<T>(path: string): Promise<TaggedJson<T> | nu
     tagMatches: read.tagMatches,
     uploadedAt: read.info.uploadedAt.getTime(),
   };
+}
+
+/**
+ * Whether the blob is what {@link putJson} writes for `value`. It reads the tag
+ * only, because a read of the body leaves it in the CDN, which then serves it
+ * for up to a minute after the next overwrite. The tag is the MD5 of the body,
+ * but nothing documents that, so false can also mean that the tag does not tell.
+ */
+export async function holdsJson(path: string, value: unknown): Promise<boolean> {
+  const info = await headBlob(path);
+  if (info === null) return false;
+  return info.etag === `"${createHash('md5').update(JSON.stringify(value)).digest('hex')}"`;
 }
 
 /** A JSON blob with the tag of the blob that the body came from. */
