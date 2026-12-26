@@ -13,7 +13,11 @@ import { STAGING_ID } from '@/core/constants';
 import { produce } from 'immer';
 import type { DomainEvent } from '../events';
 import { applyChangeSetEvents } from '../changeSet/simulate';
-import { overhangOutdatesPrint, withoutPrintedMarks } from '@/core/cqrs/v2/domain/bin/printedMark';
+import {
+  overhangOutdatesPrint,
+  withoutMarksOutdatedByPadding,
+  withoutPrintedMarks,
+} from '@/core/cqrs/v2/domain/bin/printedMark';
 
 /**
  * Apply a single domain event to a layout, producing a new layout.
@@ -234,6 +238,12 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       break;
 
     case 'layout.baseplateParamsSet': {
+      next.bins = withoutMarksOutdatedByPadding(
+        next.bins,
+        next.drawer,
+        next.baseplateParams,
+        event.payload.params
+      );
       next.baseplateParams = event.payload.params;
       // Mirror setBaseplateParams.apply(): padding moves the perimeter frame
       //, so the event may carry a displacement cascade. Absent on
@@ -249,6 +259,12 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
 
     case 'layout.activeBaseplateSet': {
       next.activeBaseplateId = event.payload.designId;
+      next.bins = withoutMarksOutdatedByPadding(
+        next.bins,
+        next.drawer,
+        next.baseplateParams,
+        event.payload.params
+      );
       next.baseplateParams = event.payload.params;
       const displaced = new Set(event.payload.displacedBinIds ?? []);
       if (displaced.size > 0) {

@@ -18,6 +18,7 @@ import {
   layerId as toLayerId,
   categoryId as toCategoryId,
   designId as toDesignId,
+  effectiveGridUnitMmY,
   gridUnits,
   heightUnits,
 } from '@/core/types';
@@ -87,9 +88,13 @@ export function violatesLock(
   );
 }
 
-function outdatesPrint(existing: Bin, changes: Partial<Bin>): boolean {
+function outdatesPrint(existing: Bin, changes: Partial<Bin>, squareGrid: boolean): boolean {
   const next: Bin = { ...existing, ...changes };
-  const footprint = (bin: Bin): string => [bin.width, bin.depth].sort((a, b) => a - b).join('x');
+  // With another pitch in Y, a turned bin has another size in mm.
+  const footprint = (bin: Bin): string => {
+    const sides = [bin.width, bin.depth];
+    return (squareGrid ? sides.sort((a, b) => a - b) : sides).join('x');
+  };
   const walls = (bin: Bin): string =>
     JSON.stringify([
       bin.overhang,
@@ -198,7 +203,12 @@ export const updateBin = defineCommand({
       return err(layoutInvalidOperation('updateBin', `Bin ${id} is size-locked`));
     }
 
-    if (existing.printed === true && !('printed' in changes) && outdatesPrint(existing, changes)) {
+    const squareGrid = effectiveGridUnitMmY(ctx.aggregate) === ctx.aggregate.gridUnitMm;
+    if (
+      existing.printed === true &&
+      !('printed' in changes) &&
+      outdatesPrint(existing, changes, squareGrid)
+    ) {
       changes.printed = undefined;
     }
 

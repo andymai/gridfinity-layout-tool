@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { produce } from 'immer';
 import { isOk } from '@/core/result';
 import { STAGING_ID } from '@/core/constants';
-import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import { updateBin } from './updateBin';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { makeLayout, makeBin } from './_testHelpers';
@@ -647,6 +647,19 @@ describe('v2 bin.update', () => {
       const bin = makeBin('bin_1', { printed: true, width: gridUnits(2), depth: gridUnits(1) });
       const payload = changesFor(bin, { width: 1, depth: 2 });
       expect('printed' in payload.changes).toBe(false);
+    });
+
+    it('clears the mark on a quarter turn when the pitch differs in Y', () => {
+      const bin = makeBin('bin_1', { printed: true, width: gridUnits(2), depth: gridUnits(1) });
+      const layout = { ...makeLayout({ bins: [bin] }), gridUnitMmY: mm(50) };
+      const result = updateBin.handle(
+        { id: bin.id, updates: { width: 1, depth: 2 } },
+        { aggregate: layout }
+      );
+      if (!isOk(result)) throw new Error('update refused');
+      const { changes } = result.value.event.payload;
+      expect('printed' in changes).toBe(true);
+      expect(changes.printed).toBeUndefined();
     });
 
     it('keeps the mark through a move, a relabel and a re-send of the same size', () => {

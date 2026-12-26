@@ -1,4 +1,5 @@
-import type { Bin, OverhangConfig } from '@/core/types';
+import type { Bin, Layout, OverhangConfig, StoredBaseplateParams } from '@/core/types';
+import { binMarginSides, explicitBinOverhang } from '@/shared/utils/drawerMargin';
 
 const SIDE_EPS_MM = 1e-6;
 
@@ -25,4 +26,29 @@ export function overhangOutdatesPrint(
 
 export function withoutPrintedMarks<T extends Pick<Bin, 'printed'>>(bins: readonly T[]): T[] {
   return bins.map((bin) => (bin.printed === true ? { ...bin, printed: undefined } : bin));
+}
+
+/**
+ * Clears the mark of each bin whose walls a new padding moves. It reads the
+ * layout alone, not the linked design, so a replay gives the same marks.
+ */
+export function withoutMarksOutdatedByPadding<T extends Bin>(
+  bins: readonly T[],
+  drawer: Layout['drawer'],
+  before: StoredBaseplateParams | undefined,
+  after: StoredBaseplateParams | undefined
+): T[] {
+  const reach = (bin: Bin, params: StoredBaseplateParams | undefined): string => {
+    const { left, right, front, back } = binMarginSides(bin, drawer, params);
+    const reaches = left + right + front + back > SIDE_EPS_MM;
+    return JSON.stringify([left, right, front, back, reaches && params?.overTile === true]);
+  };
+  return bins.map((bin) =>
+    bin.printed === true &&
+    bin.extendToMargin === true &&
+    explicitBinOverhang(bin) === null &&
+    reach(bin, before) !== reach(bin, after)
+      ? { ...bin, printed: undefined }
+      : bin
+  );
 }
