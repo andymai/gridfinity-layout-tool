@@ -5,8 +5,8 @@
  * shaping the stored envelope — stays in each resource's `buildPut`.
  *
  * The skeleton owns the LWW semantics: 409 when the remote is newer, the
- * deterministic equal-ms tiebreaker (skipped when the blob is missing so a
- * candidate write can repair index/blob divergence), tombstone protection
+ * deterministic equal-ms tiebreaker (skipped when the blob is missing or older
+ * than its index entry, so the candidate write goes through), tombstone protection
  * (410 when a stale edit would resurrect a newer deletion), quota, and the
  * blob+index write pair.
  */
@@ -194,10 +194,18 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
         // Blob missing while index entry exists = divergence (deleted blob,
         // failed prior write, etc.). Let the candidate repair it instead of
         // running a tiebreaker against `undefined`, which would arbitrarily
-        // 409 a write that could have fixed the gap.
-        if (stored !== null) {
+        // 409 a write that could have fixed the gap. A body older than the
+        // entry counts as missing: the CDN can serve the previous one for a
+        // minute after an overwrite, and a 409 would put it back on the client.
+        if (stored !== null && stored.modifiedAt >= existing.modifiedAt) {
           const order = compareForTiebreaker(tiebreakerCandidate, config.storedComparable(stored));
-          if (order <= 0) {
+          if (order === 0) {
+            // Two tabs of one browser each send every save. The client reads a
+            // 409 as an edit from another device and replaces its local copy.
+            res.status(200).json({ envelope: stored, indexEntry: existing });
+            return;
+          }
+          if (order < 0) {
             sendJson(res, 409, {
               error: 'A newer version already exists.',
               code: ErrorCode.VALIDATION_ERROR,

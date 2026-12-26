@@ -22,6 +22,22 @@ describe('canonicalPayloadHash', () => {
     expect(canonicalPayloadHash(NaN)).toBe(canonicalPayloadHash(null));
     expect(canonicalPayloadHash(Infinity)).toBe(canonicalPayloadHash(null));
   });
+
+  it('matches the JSON round trip of a payload with undefined values', () => {
+    const payload = {
+      a: undefined,
+      b: 1,
+      bins: [{ id: 'x', locked: undefined, size: { w: 2, h: undefined } }, undefined],
+      z: undefined,
+    };
+    expect(canonicalPayloadHash(payload)).toBe(
+      canonicalPayloadHash(JSON.parse(JSON.stringify(payload)))
+    );
+  });
+
+  it('tells a null value from a missing one', () => {
+    expect(canonicalPayloadHash({ a: null })).not.toBe(canonicalPayloadHash({}));
+  });
 });
 
 describe('compareForTiebreaker', () => {

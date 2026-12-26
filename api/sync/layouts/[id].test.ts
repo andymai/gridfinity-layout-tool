@@ -37,7 +37,7 @@ vi.mock('../../_lib/session', () => ({
 
 vi.mock('../../_lib/blobStore', () => ({
   putJson: vi.fn(async (path: string, value: unknown) => {
-    blobStore.set(path, value);
+    blobStore.set(path, JSON.parse(JSON.stringify(value)));
     return { url: `https://blob/${path}` };
   }),
   getJson: vi.fn(async (path: string) => blobStore.get(path) ?? null),
@@ -100,6 +100,19 @@ const VALID_LAYOUT = {
   printBedSize: 256,
   gridUnitMm: 42,
   heightUnitMm: 7,
+};
+
+const PLAIN_BIN = {
+  id: 'bin-1',
+  layerId: 'layer-1',
+  x: 0,
+  y: 0,
+  width: 2,
+  depth: 1,
+  height: 2,
+  category: 'cat-1',
+  label: '',
+  notes: '',
 };
 
 beforeEach(() => {
@@ -415,18 +428,28 @@ describe('PUT — LWW + tombstone', () => {
     expect(statuses).toEqual([200, 409]);
   });
 
-  it('equal-ms LWW: identical payloads return 409 (no unnecessary write)', async () => {
+  // The validator writes a key for every optional field, and the stored copy has none of them.
+  it('equal-ms LWW: identical payloads return 200 without a second write', async () => {
     const { default: handler } = await import('./[id]');
+    const { putJson } = await import('../../_lib/blobStore');
+    const layout = { ...VALID_LAYOUT, bins: [PLAIN_BIN] };
+    const first = makeRes();
     await handler(
-      makeReq({ method: 'PUT', body: { layout: VALID_LAYOUT, modifiedAt: 1000 } }),
-      makeRes() as unknown as VercelResponse
+      makeReq({ method: 'PUT', body: { layout, modifiedAt: 1000 } }),
+      first as unknown as VercelResponse
     );
+    expect(putJson).toHaveBeenCalledTimes(1);
+    expect(mockRedis.pipeline).toHaveBeenCalledTimes(1);
+
     const res = makeRes();
     await handler(
-      makeReq({ method: 'PUT', body: { layout: VALID_LAYOUT, modifiedAt: 1000 } }),
+      makeReq({ method: 'PUT', body: { layout, modifiedAt: 1000 } }),
       res as unknown as VercelResponse
     );
-    expect(res._status).toBe(409);
+    expect(res._status).toBe(200);
+    expect(JSON.stringify(res._body)).toBe(JSON.stringify(first._body));
+    expect(putJson).toHaveBeenCalledTimes(1);
+    expect(mockRedis.pipeline).toHaveBeenCalledTimes(1);
   });
 
   it('rejects 400 when modifiedAt is missing or non-numeric', async () => {
