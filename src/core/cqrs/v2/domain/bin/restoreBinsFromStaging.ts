@@ -16,6 +16,7 @@ import { getRestingStack, newViolations, resolveRestingStack } from '@/shared/ut
 import type { Bin, Layout } from '@/core/types';
 import { binId as toBinId, layerId as toLayerId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
+import { moveOutdatesPrint } from '@/core/cqrs/v2/domain/bin/printedMark';
 import { binRestoreFromStagingSchema } from '@/core/cqrs/validation/schemas';
 import { cellKeys } from '@/shared/utils/restingStack';
 
@@ -140,8 +141,10 @@ export const restoreBinsFromStaging = defineCommand({
     const ids = new Set(event.payload.moves.map((m) => m.id));
     for (const bin of draft.bins) {
       if (!ids.has(bin.id)) continue;
+      const before = { ...bin };
       bin.layerId = event.payload.layerId;
       if (bin.overhang !== undefined) bin.overhang = undefined;
+      if (bin.printed === true && moveOutdatesPrint(before, bin, draft)) bin.printed = undefined;
     }
   },
 });

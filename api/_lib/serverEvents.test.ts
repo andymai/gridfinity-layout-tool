@@ -289,3 +289,35 @@ describe('recordSyncCommit', () => {
     expect(() => recordSyncCommit('designs', 'put')).not.toThrow();
   });
 });
+
+describe('deliverServerEvent', () => {
+  const fetchMock = vi.fn<typeof fetch>();
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('tells whether PostHog took the event', async () => {
+    const { deliverServerEvent } = await load(PRODUCTION);
+    fetchMock.mockResolvedValueOnce(new Response(null));
+    await expect(deliverServerEvent('report', 'chat-1', { kind: 'problem' })).resolves.toBe(true);
+    expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({
+      api_key: 'phc_test',
+      event: 'report',
+      properties: { distinct_id: 'chat-1', $process_person_profile: false, kind: 'problem' },
+    });
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
+    await expect(deliverServerEvent('report', 'chat-1', {})).resolves.toBe(false);
+    fetchMock.mockRejectedValueOnce(new TypeError('offline'));
+    await expect(deliverServerEvent('report', 'chat-1', {})).resolves.toBe(false);
+  });
+
+  it('sends nothing outside production, and says so', async () => {
+    const { deliverServerEvent } = await load({ ...PRODUCTION, VERCEL_ENV: 'preview' });
+    await expect(deliverServerEvent('report', 'chat-1', {})).resolves.toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

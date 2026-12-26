@@ -58,6 +58,8 @@ describe('readPhotoOutlinesInput', () => {
     expect(passes({ tool: 'the pliers', longMm: 250 })).toBe(false);
     expect(passes({ tool: 't3' })).toBe(false);
     expect(passes({ tool: 't3', longMm: 250, shortMm: 40 })).toBe(false);
+    expect(passes({ tool: 'longest', longMm: 250 })).toBe(true);
+    expect(passes({ tool: 'shortest', longMm: 250 })).toBe(false);
   });
 });
 
@@ -130,6 +132,7 @@ describe('readPhotoOutlinesData', () => {
   it('holds the tool and the length of a given scale, and only of a given scale', () => {
     expect(passes(withScale({ kind: 'given', tool: 't1', longMm: 160 }))).toBe(true);
     expect(passes(withScale({ kind: 'given' }))).toBe(false);
+    expect(passes(withScale({ kind: 'given', tool: 'longest', longMm: 160 }))).toBe(false);
     expect(passes(withScale({ kind: 'given', tool: 't1' }))).toBe(false);
     expect(passes(withScale({ kind: 'card', tool: 't1', longMm: 160 }))).toBe(false);
   });
@@ -200,6 +203,7 @@ describe('formatReadPhotoOutlines', () => {
     expect(text).toContain(
       'To get mm, ask the reader for the real length of one tool, and read the outlines again with known: that outline id and that length.'
     );
+    expect(text).toContain('Ask for that length one time only in this chat');
     expect(text).toContain('- t1: 668 x 217 px. In the photo:');
     expect(text).not.toContain(' mm (');
   });
@@ -214,13 +218,22 @@ describe('formatReadPhotoOutlines', () => {
 
   it('asks for each outline id with its tool in the answer, which a later question needs', () => {
     expect(formatReadPhotoOutlines(traced())).toContain(
-      'name each outline id with its tool, such as "t1, the scraper": a later question does not see the photo.'
+      'name each outline id with its tool, such as "t1, the scraper": a later question sees the photo only after a call to see_photo.'
     );
   });
 
   it('names an outline over almost all of the photo as the surface, and no smaller one', () => {
-    const line = (box: PhotoTool['box']): string =>
-      formatReadPhotoOutlines(traced(PAPER, [{ ...pliers, box }])).split('\n')[3];
+    const line = (box: PhotoTool['box'], sides?: [number, number]): string => {
+      const data = traced(PAPER, [{ ...pliers, box }]);
+      const { widthPx = 0, heightPx = 0 } = data.photo ?? {};
+      const [wide, high] = [
+        ((box[2] - box[0]) / 100) * widthPx,
+        ((box[3] - box[1]) / 100) * heightPx,
+      ];
+      const [longPx, shortPx] = sides ?? [Math.max(wide, high), Math.min(wide, high)];
+      const tools = [{ ...pliers, box, longPx: Math.round(longPx), shortPx: Math.round(shortPx) }];
+      return formatReadPhotoOutlines(traced(PAPER, tools)).split('\n')[3];
+    };
 
     expect(line([5.7, 3.3, 92.4, 92.8])).toContain(
       'It covers almost all of the photo, so it is probably the surface under the tools and not a tool.'
@@ -228,9 +241,11 @@ describe('formatReadPhotoOutlines', () => {
     expect(line([10, 10, 90, 90])).toContain('probably the surface');
     expect(line([10, 10, 89.9, 95])).not.toContain('probably the surface');
     expect(line([2, 40, 98, 60])).not.toContain('probably the surface');
+    // A thin tool from corner to corner has the same place in the photo as a surface.
+    expect(line([5, 5, 95, 95], [1300, 40])).not.toContain('probably the surface');
   });
 
-  it('says when it shows only the largest tools, and when an outline stops at the paper', () => {
+  it('says when it leaves outlines out, and when an outline stops at the paper', () => {
     const text = formatReadPhotoOutlines(
       traced(
         PAPER,
@@ -242,7 +257,7 @@ describe('formatReadPhotoOutlines', () => {
       )
     );
 
-    expect(text).toContain('15 outlines (the 2 largest), each with');
+    expect(text).toContain('15 outlines (2 shown), each with');
     expect(text).toContain('the outline stops there and the size is too small');
     expect(text).toContain('3 holes.');
     expect(formatReadPhotoOutlines(traced(PAPER, [pliers]))).toContain('1 outline, each');
@@ -523,7 +538,7 @@ describe('a length that the reader gave, in a read', () => {
     const lines = formatReadPhotoOutlines(keyed).split('\n');
 
     expect(lines[1]).toBe(
-      'The mm sizes use the length that the reader gave for t1: 160 mm on its long side. Each other outline is scaled by the same mm per px. In the answer, name t1 as the outline that you scaled by, and give the new size of each tool.'
+      'The mm sizes use the length that the reader gave for t1: 160 mm on its long side. Each other outline is scaled by the same ratio. In the answer, name t1 as the outline that you scaled by, and give the new size of each tool.'
     );
     expect(lines[3]).toBe(
       '- t1: 160.2 x 52.1 mm (668 x 217 px). In the photo: left 12%, top 40%, right 58%, bottom 62%.'

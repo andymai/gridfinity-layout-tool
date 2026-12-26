@@ -31,7 +31,7 @@ describe('useAttachedPhoto', () => {
     useAskAiPhoto.getState().remove();
     useAskAiStore.setState({ scan: null });
     vi.mocked(readyPhoto).mockReset().mockResolvedValue(scanned);
-    vi.mocked(keepScanTrace).mockReset();
+    vi.mocked(keepScanTrace).mockReset().mockReturnValue(true);
   });
 
   it('takes a scan that waits as the field first shows, so its question never shows alone', () => {
@@ -40,7 +40,7 @@ describe('useAttachedPhoto', () => {
 
     const { result } = renderHook(() => useAttachedPhoto());
 
-    expect(result.current).toEqual({ photo: null, preparing: true, problem: null });
+    expect(result.current).toMatchObject({ photo: null, preparing: true, problem: null });
     expect(useAskAiStore.getState().scan).toBeNull();
     expect(readyPhoto).toHaveBeenCalledExactlyOnceWith(scan.file);
   });
@@ -51,7 +51,7 @@ describe('useAttachedPhoto', () => {
 
     await vi.waitFor(() => expect(result.current.photo).toBe(scanned));
 
-    expect(result.current.preparing).toBe(false);
+    expect(result.current).toMatchObject({ preparing: false, scaled: true });
     expect(keepScanTrace).toHaveBeenCalledWith(scanned, scene, { width: 1280, height: 960 });
   });
 
@@ -87,7 +87,13 @@ describe('useAttachedPhoto', () => {
       await Promise.resolve();
     });
 
-    expect(result.current).toEqual({ photo: picked, preparing: false, problem: null });
+    expect(result.current).toEqual({
+      photo: picked,
+      preparing: false,
+      length: '',
+      scaled: false,
+      problem: null,
+    });
     expect(keepScanTrace).not.toHaveBeenCalled();
   });
 });

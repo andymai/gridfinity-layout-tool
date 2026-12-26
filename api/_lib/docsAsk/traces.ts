@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import type { AskFacts, FeedbackDetail, OnScreen, PhotoScaleFacts } from '../agent/index.js';
-import { captureServerEvent } from '../serverEvents.js';
+import type {
+  AskFacts,
+  FeedbackDetail,
+  OnScreen,
+  PhotoScaleFacts,
+  Report,
+} from '../agent/index.js';
+import { SEND_REPORT } from '../agent/index.js';
+import { captureServerEvent, deliverServerEvent } from '../serverEvents.js';
 
 export interface ToolCall {
   readonly name: string;
@@ -70,8 +77,12 @@ const send = captureServerEvent;
 const ID_TOOLS = new Set(['read_my_layout', 'read_my_design']);
 const ID_KEYS = new Set(['layoutId', 'designId']);
 
-function withoutIds(call: ToolCall): unknown {
+// The trace leaves while the card still asks, and only the reader's click may send the text.
+const DRAFT = '(the draft of a report)';
+
+function tracedInput(call: ToolCall): unknown {
   const { input } = call;
+  if (call.name === SEND_REPORT) return DRAFT;
   if (typeof input !== 'object' || input === null || Array.isArray(input)) return input;
   const all = ID_TOOLS.has(call.name);
   return Object.fromEntries(
@@ -79,16 +90,21 @@ function withoutIds(call: ToolCall): unknown {
   );
 }
 
+// The model can write the draft out beside its call.
+const tracedText = (g: Generation | undefined, text: string): string =>
+  text !== '' && g?.toolCalls.some((call) => call.name === SEND_REPORT) ? DRAFT : text;
+
 function outputChoices(g: Generation): unknown[] {
   if (g.toolCalls.length === 0) return [{ role: 'assistant', content: g.text }];
+  const text = tracedText(g, g.text);
   const calls = g.toolCalls.map((call) => ({
     type: 'function',
-    function: { name: call.name, arguments: withoutIds(call) },
+    function: { name: call.name, arguments: tracedInput(call) },
   }));
   return [
     {
       role: 'assistant',
-      content: [...(g.text === '' ? [] : [{ type: 'text', text: g.text }]), ...calls],
+      content: [...(text === '' ? [] : [{ type: 'text', text }]), ...calls],
     },
   ];
 }
@@ -194,7 +210,7 @@ export function sendAskTrace(trace: AskTrace): void {
     $ai_span_name: 'docs-ask',
     $ai_input_state: { question: trace.question, page: trace.page, locale: trace.locale },
     $ai_output_state: {
-      answer: trace.answer,
+      answer: tracedText(trace.generations.at(-1), trace.answer),
       ...(unread.length > 0 ? { toolResults: unread } : {}),
     },
     $ai_latency: (earlier?.seconds ?? 0) + trace.latencySeconds,
@@ -282,4 +298,18 @@ export function sendAskFeedback(
     });
   }
   if (detail.note) send('$ai_feedback', sessionId, { ...trace, $ai_feedback_text: detail.note });
+}
+
+/** `docs_ask_report` tells a report from the note of a thumbs down. Resolves true once it arrived. */
+export function sendAskReport(
+  sessionId: string,
+  traceId: string,
+  { kind, text }: Report
+): Promise<boolean> {
+  return deliverServerEvent('$ai_feedback', sessionId, {
+    $ai_trace_id: traceId,
+    $ai_session_id: sessionId,
+    $ai_feedback_text: text,
+    docs_ask_report: kind,
+  });
 }

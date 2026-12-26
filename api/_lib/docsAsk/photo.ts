@@ -84,7 +84,7 @@ export const MAX_PHOTO_TOKENS = photoTokens({
 
 /** What a later turn reads in place of the photo, which went to the model with its own question only. */
 export const photoNoteText = (size: { readonly width: number; readonly height: number }): string =>
-  `[The reader sent a photo, ${size.width} × ${size.height} px, with this question. The model saw it only while it answered this question.]`;
+  `[The reader sent a photo, ${size.width} × ${size.height} px, with this question. The model saw it only while it answered this question. see_photo shows the newest photo of the chat again.]`;
 
 // The model sees a photo with its own question only. Later turns read its note.
 export function questionContent(

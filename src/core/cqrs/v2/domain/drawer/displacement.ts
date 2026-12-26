@@ -81,26 +81,18 @@ export const binsLosingSupport = (before: Layout, after: Layout): BinId[] =>
     .map((bin) => bin.id);
 
 export const shiftedBins = (bins: readonly Bin[], shift: BinShift | undefined): readonly Bin[] =>
-  shift === undefined
-    ? bins
-    : bins.map((bin) =>
-        bin.layerId === STAGING_ID
-          ? bin
-          : { ...bin, x: gridUnits(bin.x + shift.x), y: gridUnits(bin.y + shift.y) }
-      );
+  settledBins(bins, [], shift);
 
-export function settleBins(
-  bins: Bin[],
+/** The bins after a drawer update: the displaced ones in the stash, the other placed ones shifted. */
+export function settledBins<T extends Bin>(
+  bins: readonly T[],
   displacedBinIds: readonly BinId[],
   shift: BinShift | undefined
-): void {
+): T[] {
   const displaced = new Set(displacedBinIds);
-  for (const bin of bins) {
-    if (displaced.has(bin.id)) {
-      bin.layerId = STAGING_ID;
-    } else if (shift !== undefined && bin.layerId !== STAGING_ID) {
-      bin.x = gridUnits(bin.x + shift.x);
-      bin.y = gridUnits(bin.y + shift.y);
-    }
-  }
+  return bins.map((bin) => {
+    if (displaced.has(bin.id)) return { ...bin, layerId: STAGING_ID };
+    if (shift === undefined || bin.layerId === STAGING_ID) return bin;
+    return { ...bin, x: gridUnits(bin.x + shift.x), y: gridUnits(bin.y + shift.y) };
+  });
 }

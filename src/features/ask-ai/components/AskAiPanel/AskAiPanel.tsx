@@ -6,6 +6,7 @@ import type { AskCommand } from '@/agent/contract';
 import type { AskFrom, AskOrigin, StarterId } from '@/agent/contract/askFacts';
 import { isWorking, lastSent } from '@/agent/client/session';
 import type { PlanView } from '@/agent/contract';
+import { isErr } from '@/core/result';
 import { useInteractionStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { useSettingsStore } from '@/core/store/settings';
@@ -30,6 +31,7 @@ import { chatSession, liveExchange, rateExchange } from '../../utils/askAiChat';
 import { checkErrorKey, cleanAnswerKey, freshCheck } from '../../utils/askCheck';
 import { modeOf, pageFor } from '../../utils/askAiMode';
 import type { AskAiMode } from '../../utils/askAiMode';
+import { withPhotoLength } from '../../utils/photoLength';
 import { AskAiAnswer } from '../AskAiAnswer';
 import { AskAiComposer } from '../AskAiComposer';
 import { AskAiEmpty } from '../AskAiEmpty';
@@ -94,6 +96,7 @@ export function AskAiPanel({
   const draft = useAskAiStore((s) => s.draft);
   const setDraft = useAskAiStore((s) => s.setDraft);
   const input = useRef<HTMLTextAreaElement>(null);
+  const lengthField = useRef<HTMLInputElement>(null);
   // A /check that waits for its findings sends them only if nothing ended it meanwhile.
   const checkToken = useRef(0);
   useEffect(() => {
@@ -209,6 +212,13 @@ export function AskAiPanel({
       return;
     }
     const photo = useAskAiPhoto.getState().photo;
+    const asked = withPhotoLength(question, useAskAiPhoto.getState(), t);
+    if (isErr(asked)) {
+      setDraft(question, origin);
+      setCommandError(asked.error);
+      if (asked.error === null) lengthField.current?.focus();
+      return;
+    }
     // Send on the card submits the text again, so a /check runs on the tool as it is then.
     if (photo !== null && !useAskAiPrefs.getState().photosAllowed) {
       // A /check or a menu pick took the question out of the field: it waits there again.
@@ -223,7 +233,7 @@ export function AskAiPanel({
     const taken = useAskAiPhoto.getState().take();
     if (taken === null) useAskAiPhoto.setState({ problem: null });
     void chatSession()
-      .ask(question, placeNow(), command, taken?.photo, partOf(question), origin)
+      .ask(asked.value, placeNow(), command, taken?.photo, partOf(question), origin)
       .then((took) => {
         if (took) {
           // What the reader types later is about the part that is selected then.
@@ -595,6 +605,16 @@ export function AskAiPanel({
             }
             photo={attached.photo}
             photoPreparing={attached.preparing}
+            photoLength={attached.length}
+            photoLengthRef={lengthField}
+            onPhotoLength={
+              attached.scaled
+                ? undefined
+                : (length) => {
+                    setCommandError(null);
+                    useAskAiPhoto.getState().setLength(length);
+                  }
+            }
             onAttachPhoto={(file) => void useAskAiPhoto.getState().attach(file)}
             onRemovePhoto={() => {
               setHeld(null);

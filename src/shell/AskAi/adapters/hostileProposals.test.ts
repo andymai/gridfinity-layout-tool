@@ -9,6 +9,10 @@ import {
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
   RENAME_ITEM,
+  CREATE_BIN_DESIGNS,
+  createBinDesignsData,
+  SEND_REPORT,
+  sendReportData,
   MANAGE_ITEM,
   manageItemData,
   SETTINGS_CATALOG,
@@ -45,6 +49,9 @@ import {
 } from '@/features/ask-ai/utils/appearanceCalls';
 import { applyBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
 import { applyChange, prepareCalls } from '@/features/ask-ai/utils/browserCalls';
+import { registerBinDesignMaker } from '@/features/ask-ai/adapter';
+import { applyBinDesignsCall } from '@/features/ask-ai/utils/binDesignCalls';
+import { applyReportCall } from '@/features/ask-ai/utils/reportCalls';
 import { applyRenameCall } from '@/features/ask-ai/utils/renameCalls';
 import type { ManageActions } from '@/features/ask-ai/utils/manageCalls';
 import { applyDeleteCall } from '@/features/ask-ai/utils/deleteCalls';
@@ -72,6 +79,7 @@ import {
   resetAllStores,
 } from '@/test/testUtils';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
+import { binDesignMaker } from '../../layoutExport/binDesignMaker';
 import { baseplateAdapter } from './baseplateAdapter';
 import { endLayoutPreview, showLayoutPreview } from './layoutPreview';
 import { applyDesignCall, prepareDesignCall, previewDesignCall } from './designerChanges';
@@ -1233,6 +1241,89 @@ const deleteSubject: HostileSubject = {
   writes: () => counts.writes + renameWrites,
 };
 
+const binDesignsSubject: HostileSubject = {
+  ...manageSubject,
+  tool: CREATE_BIN_DESIGNS,
+  output: createBinDesignsData,
+  valid: [],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>(
+      (input, edit) => put(input, edit.path.split('.'), edit.value),
+      {}
+    ) as object),
+    ...extra,
+  }),
+  scalars: [],
+  texts: [],
+  otherTargets: [{ layoutId: 'garage' }, { designId: 'd2' }],
+  reset: () => {
+    resetAllStores();
+    registerBinDesignMaker(() => Promise.resolve(binDesignMaker));
+    openLayout(createTestLayout({ bins: [createTestBin()] }));
+    resetCounts();
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        preview: () => undefined,
+        apply: (card, mutations) => applyBinDesignsCall(card, mutations, t),
+      },
+      beforeApply
+    ),
+  retarget: () => useLayoutStore.setState({ activeLayoutId: layoutId('garage') }),
+};
+
+describe('create_bin_designs in the panel', () => {
+  it('makes a design for the bin and links it, with one undo step', async () => {
+    await binDesignsSubject.reset();
+    const steps = useHistoryStore.getState().past.length;
+    const [run] = await binDesignsSubject.run([{ name: CREATE_BIN_DESIGNS, input: {} }]);
+    expect(run.applied).toEqual({ outcome: 'applied', designs: 1, bins: 1, left: 0 });
+    expect(useLayoutStore.getState().layout.bins[0].linkedDesignId).toBeTruthy();
+    expect(useHistoryStore.getState().past).toHaveLength(steps + 1);
+  });
+});
+
+const reportSubject: HostileSubject = {
+  ...manageSubject,
+  tool: SEND_REPORT,
+  output: sendReportData,
+  valid: [{ path: 'text', value: 'A bin will not move.' }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      kind: 'problem',
+      text: 'The export has no bins.',
+    }) as object),
+    ...extra,
+  }),
+  scalars: ['kind', 'text'],
+  texts: ['text'],
+  otherTargets: [{ sessionId: 'another-chat' }, { traceId: 'another-trace' }],
+  reset: () => {
+    resetAllStores();
+    useSettingsStore.setState(({ settings }) => ({
+      settings: { ...settings, analyticsEnabled: true },
+    }));
+    openLayout(createTestLayout());
+    resetCounts();
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        preview: () => undefined,
+        apply: (card) =>
+          applyReportCall(card, () => {
+            counts.writes += 1;
+            return Promise.resolve('sent');
+          }),
+      },
+      beforeApply
+    ),
+  retarget: undefined,
+};
+
 let exportOpens = 0;
 let stopExportWatch: (() => void) | null = null;
 
@@ -1718,6 +1809,8 @@ describeHostileProposals(baseplateExportSubject);
 describeHostileProposals(renameSubject);
 describeHostileProposals(manageSubject);
 describeHostileProposals(deleteSubject);
+describeHostileProposals(binDesignsSubject);
+describeHostileProposals(reportSubject);
 describeHostileProposals(exportSubject);
 describeHostileProposals(sizesSubject);
 describeHostileProposals(designsSubject);

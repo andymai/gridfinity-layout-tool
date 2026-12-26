@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RESULT_LIMIT, sendAskFeedback, sendAskTrace, sendCompactionTrace } from './traces.js';
+import {
+  RESULT_LIMIT,
+  sendAskFeedback,
+  sendAskReport,
+  sendAskTrace,
+  sendCompactionTrace,
+} from './traces.js';
 import type { AskTrace } from './traces.js';
 
 vi.mock('@vercel/functions', () => ({ waitUntil: (promise: Promise<unknown>) => promise }));
@@ -104,6 +110,20 @@ describe('Ask AI traces', () => {
 
     expect(hinted?.docs_ask_on_screen).toBe('failedBuild');
     expect(plain).not.toHaveProperty('docs_ask_on_screen');
+  });
+
+  it('puts a report on the trace, apart from the notes of a thumbs down', async () => {
+    const report = { kind: 'request' as const, text: 'Mark a bin as printed.' };
+    await expect(sendAskReport('chat-1', 'trace-1', report)).resolves.toBe(true);
+    expect(bodies.map((body) => body.event)).toEqual(['$ai_feedback']);
+    expect(bodies[0]?.properties).toMatchObject({
+      distinct_id: 'chat-1',
+      $process_person_profile: false,
+      $ai_trace_id: 'trace-1',
+      $ai_session_id: 'chat-1',
+      $ai_feedback_text: 'Mark a bin as printed.',
+      docs_ask_report: 'request',
+    });
   });
 
   it('puts the reason and the note of a thumbs down on the trace, and never as a second vote', () => {
@@ -415,6 +435,43 @@ describe('Ask AI traces', () => {
         ],
       },
     ]);
+  });
+
+  // The card promises that nothing goes out before Send, and this trace leaves while the card waits.
+  it("keeps a report's text out of the trace, in any shape that the model gives it", () => {
+    const round = trace.generations[0];
+    const inputs = [
+      { kind: 'problem', text: 'Draft one' },
+      { kind: 'Draft two', body: { text: 'Draft three' } },
+      ['Draft four'],
+      'Draft five',
+    ];
+    sendAskTrace({
+      ...trace,
+      door: 'app',
+      waitsFor: ['send_report'],
+      generations: [
+        { ...round, text: '', toolCalls: inputs.map((input) => ({ name: 'send_report', input })) },
+      ],
+    });
+    expect(bodies.map((body) => body.event)).toEqual(['$ai_generation', '$ai_span']);
+    expect(JSON.stringify(bodies)).not.toContain('Draft');
+    expect(bodies[0]?.properties.docs_ask_tool_calls).toEqual(inputs.map(() => 'send_report'));
+  });
+
+  it('keeps out what the model wrote beside a draft, also when the turn ends on it', () => {
+    const drafting = {
+      ...trace.generations[0],
+      text: 'I will send: Draft one',
+      toolCalls: [{ name: 'send_report', input: { kind: 'problem', text: 'Draft one' } }],
+    };
+    const before = { ...trace.generations[0], text: 'First answer' };
+    const asked = { ...trace, door: 'app' as const, generations: [before, drafting] };
+    sendAskTrace({ ...asked, waitsFor: ['send_report'] });
+    sendAskTrace({ ...asked, answer: 'I will send: Draft one', error: 'truncated' });
+    expect(JSON.stringify(bodies)).not.toContain('Draft one');
+    expect(JSON.stringify(bodies[0])).toContain('First answer');
+    expect(bodies.at(-1)?.event).toBe('$ai_trace');
   });
 
   it('marks the trace and each of its generations when staff mode answered', () => {

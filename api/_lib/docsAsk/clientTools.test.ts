@@ -258,7 +258,7 @@ describe('the design and baseplate reads, for the app door only', () => {
   it('keeps the docs door as it was and lists the reads last on the app door', () => {
     expect(names('docs')).not.toContain('read_my_design');
     expect(names('docs')).not.toContain('read_my_baseplate');
-    expect(names('app').slice(-17)).toEqual([
+    expect(names('app').slice(-20)).toEqual([
       'propose_changes',
       'list_my_designs',
       'read_my_design',
@@ -272,10 +272,13 @@ describe('the design and baseplate reads, for the app door only', () => {
       'propose_appearance_changes',
       'rename_item',
       'manage_item',
+      'create_bin_designs',
+      'send_report',
       'open_export',
       'open_copy_settings',
       'see_preview',
       'see_layout',
+      'see_photo',
     ]);
     expect(names('docs')).not.toContain('propose_appearance_changes');
     expect(clientToolsFor('app').get('propose_appearance_changes')?.kind).toBe('change');
@@ -284,6 +287,7 @@ describe('the design and baseplate reads, for the app door only', () => {
     expect(clientToolsFor('docs').has('find_build_cause')).toBe(false);
     expect(clientToolsFor('app').get('find_build_cause')?.kind).toBe('yours');
     expect(clientToolsFor('docs').has('read_photo_outlines')).toBe(false);
+    expect(clientToolsFor('docs').has('see_photo')).toBe(false);
     expect(names('docs')).not.toContain('propose_cutout_changes');
     expect(clientToolsFor('docs').has('propose_cutout_changes')).toBe(false);
     expect(clientToolsFor('app').get('propose_cutout_changes')?.kind).toBe('change');
@@ -759,6 +763,36 @@ describe('manage_item, the saved items of this device', () => {
   });
 });
 
+describe('create_bin_designs, the plain designs that the bins of the open layout lack', () => {
+  const applied = { outcome: 'applied', designs: 5, bins: 12, left: 0 };
+  const words = (result: Record<string, unknown>): string | undefined => {
+    const tool = clientToolsFor('app').get('create_bin_designs');
+    if (!tool) throw new Error('no create_bin_designs');
+    return clientRun(tool, {}, clientResultSchema.parse({ callId: 'c', ...result }))?.content;
+  };
+
+  it('is a change of the app door only, with no input', () => {
+    expect(clientToolsFor('docs').has('create_bin_designs')).toBe(false);
+    expect(clientToolsFor('app').get('create_bin_designs')?.kind).toBe('change');
+    const listed = toolDefinitions({ version: 'test', map: '', pages: {} }, true, 'app').find(
+      (tool) => 'name' in tool && tool.name === 'create_bin_designs'
+    );
+    expect(listed).toMatchObject({ input_schema: { properties: {}, additionalProperties: false } });
+  });
+
+  it('says what the bins link to now, and which bins still have no design', () => {
+    expect(words({ status: 'shared', data: applied })).toContain(
+      '12 bins of the open layout link to 5 plain designs now'
+    );
+    expect(words({ status: 'shared', data: applied })).not.toContain('no design');
+    expect(words({ status: 'shared', data: { ...applied, left: 2 } })).toContain(
+      '2 bins still link to no design'
+    );
+    expect(words({ status: 'shared', data: { ...applied, bins: -1 } })).toBeUndefined();
+    expect(words({ status: 'declined' })).toContain('nothing changed');
+  });
+});
+
 describe('open_export, the export window of the open design', () => {
   const corpus = { version: 'test', map: '', pages: {} };
   const input = { kind: 'design', format: '3mf' };
@@ -909,5 +943,54 @@ describe('open_copy_settings, the Copy settings window of the bin designer', () 
     expect(text({ outcome: 'refused', reason: 'No design changes.' })).toContain(
       'The app refused to open the Copy settings window: "No design changes."'
     );
+  });
+});
+
+describe('send_report, the words of the reader for the developers', () => {
+  const input = { kind: 'problem', text: 'The export has no bins.' };
+  const words = (result: Record<string, unknown>): string | undefined => {
+    const tool = clientToolsFor('app').get('send_report');
+    if (!tool) throw new Error('no send_report');
+    return clientRun(tool, input, clientResultSchema.parse({ callId: 'c', ...result }))?.content;
+  };
+
+  it('is a change of the app door only, whose input holds the kind and the text alone', () => {
+    expect(clientToolsFor('docs').has('send_report')).toBe(false);
+    expect(clientToolsFor('app').get('send_report')?.kind).toBe('change');
+    const listed = toolDefinitions({ version: 'test', map: '', pages: {} }, true, 'app').find(
+      (tool) => 'name' in tool && tool.name === 'send_report'
+    );
+    expect(listed).toMatchObject({
+      input_schema: {
+        properties: { kind: { enum: ['problem', 'request'] }, text: { type: 'string' } },
+        required: ['kind', 'text'],
+        additionalProperties: false,
+      },
+    });
+    // A message goes into the trace, and the reader can still decline the card.
+    expect(listed).toMatchObject({
+      description: expect.stringContaining('never repeat it in a message') as unknown,
+    });
+  });
+
+  it('says that it was sent only when it was, and promises no reply', () => {
+    const sent = words({ status: 'shared', data: { outcome: 'sent' } });
+    expect(sent).toContain('The reader sent the report');
+    expect(sent).toContain('cannot reply');
+    for (const result of [
+      { status: 'declined' },
+      { status: 'unavailable' },
+      { status: 'shared', data: { outcome: 'refused', reason: 'It did not arrive.' } },
+    ]) {
+      expect(words(result)).toMatch(/nothing was sent/i);
+      expect(words(result)).not.toContain('The reader sent the report');
+    }
+  });
+
+  it('claims neither that a report arrived nor that it did not when no answer came', () => {
+    const unsure = words({ status: 'shared', data: { outcome: 'unconfirmed' } });
+    expect(unsure).toContain('could not confirm');
+    expect(unsure).not.toMatch(/nothing was sent|The reader sent the report/i);
+    expect(unsure).toContain('only when the reader asks');
   });
 });

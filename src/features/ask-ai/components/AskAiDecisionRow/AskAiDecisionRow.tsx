@@ -50,12 +50,21 @@ export function AskAiDecisionRow({
   const locale = useCurrentLocale();
   const own = useAskAiDecisions((s) => s.decisions[callId] as Decision | undefined);
   const storedExport = stored?.decided === 'opened' || stored?.decided === 'notOpened';
+  const storedUnsure = stored?.decided === 'unconfirmed';
+  const storedReport = storedUnsure || stored?.decided === 'sent' || stored?.decided === 'notSent';
   const decision: Decision | undefined =
     own ??
     (stored && {
       outcome:
-        stored.decided === 'declined' || stored.decided === 'notOpened' ? 'declined' : 'applied',
+        storedUnsure ||
+        stored.decided === 'declined' ||
+        stored.decided === 'notOpened' ||
+        stored.decided === 'notSent'
+          ? 'declined'
+          : 'applied',
       ...(storedExport ? { tool: 'export' as const } : {}),
+      ...(storedReport ? { tool: 'report' as const } : {}),
+      ...(storedUnsure ? { unconfirmed: true as const } : {}),
       // A declined export sent no name to the chat, so its stored row has none.
       summary:
         stored.summary !== ''
@@ -96,8 +105,17 @@ export function AskAiDecisionRow({
   if (!decision) return null;
   const applied = decision.outcome === 'applied';
   const exported = decision.tool === 'export';
-  const notDone = exported ? t('askAi.step.notOpened') : t('askAi.step.notApplied');
-  const done = exported ? t('askAi.decision.opened') : t('askAi.decision.applied');
+  const reported = decision.tool === 'report';
+  const notDone = reported
+    ? t(decision.unconfirmed ? 'askAi.report.unconfirmed' : 'askAi.report.notSent')
+    : exported
+      ? t('askAi.step.notOpened')
+      : t('askAi.step.notApplied');
+  const done = reported
+    ? t('askAi.report.sent')
+    : exported
+      ? t('askAi.decision.opened')
+      : t('askAi.decision.applied');
   const label = !applied ? notDone : decision.created === true ? t('askAi.decision.created') : done;
   const rows = applied && decision.rows?.groups.length ? decision.rows : undefined;
   const rowLinks = rows && rows.tool === toolMode && rowsOnScreen ? links : undefined;

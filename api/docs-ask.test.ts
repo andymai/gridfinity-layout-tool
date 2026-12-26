@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
   getRedis: vi.fn(),
   sendAskFeedback: vi.fn(),
+  sendAskReport: vi.fn(),
 }));
 
 vi.mock('./_lib/rateLimit.js', () => ({
@@ -19,6 +20,7 @@ vi.mock('./_lib/rateLimit.js', () => ({
 
 vi.mock('./_lib/docsAsk/traces.js', () => ({
   sendAskFeedback: mocks.sendAskFeedback,
+  sendAskReport: mocks.sendAskReport,
   sendAskTrace: vi.fn(),
 }));
 
@@ -221,6 +223,44 @@ describe('docs-ask', () => {
       expect((await handle('POST', bad))._status).toBe(400);
     }
     expect(mocks.sendAskFeedback).toHaveBeenCalledTimes(3);
+  });
+
+  it('puts a report that the reader sent on its trace, from the app door only', async () => {
+    vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+    const report = {
+      op: 'report',
+      door: 'app',
+      sessionId: 'abc12345-tab',
+      traceId: '3f2b8c1e-5d4a-4c3b-9a2e-1f0e9d8c7b6a',
+      analytics: true,
+      kind: 'problem',
+      text: '  The export\u0000 has no bins.  ',
+    };
+    for (const bad of [
+      { ...report, door: 'docs' },
+      { ...report, analytics: false },
+      { ...report, analytics: undefined },
+      { ...report, kind: 'praise' },
+      { ...report, text: '   ' },
+      { ...report, text: 'x'.repeat(1001) },
+      { ...report, traceId: 'trace' },
+    ]) {
+      expect((await handle('POST', bad))._status).toBe(400);
+    }
+    expect(mocks.sendAskReport).not.toHaveBeenCalled();
+    mocks.sendAskReport.mockResolvedValueOnce(true);
+    expect((await handle('POST', report))._status).toBe(204);
+    expect(mocks.checkRateLimit).toHaveBeenLastCalledWith('203.0.113.1', 'docs.feedback');
+    expect(mocks.sendAskReport.mock.calls).toEqual([
+      [report.sessionId, report.traceId, { kind: 'problem', text: 'The export has no bins.' }],
+    ]);
+    mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 60 });
+    expect((await handle('POST', report))._status).toBe(429);
+    expect(mocks.sendAskReport).toHaveBeenCalledTimes(1);
+
+    mocks.checkRateLimit.mockResolvedValue({ allowed: true });
+    mocks.sendAskReport.mockResolvedValueOnce(false);
+    expect((await handle('POST', report))._status).toBe(503);
   });
 
   it('gives the app door its own switch, cap and limit', async () => {

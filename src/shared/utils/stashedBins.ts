@@ -1,6 +1,6 @@
 import { produce } from 'immer';
 import { STAGING_ID } from '@/core/constants';
-import { settleBins } from '@/core/cqrs/v2/domain/drawer/displacement';
+import { settledBins } from '@/core/cqrs/v2/domain/drawer/displacement';
 import { resolveDrawerUpdate } from '@/core/cqrs/v2/domain/drawer/updateDrawer';
 import { updateBin } from '@/core/cqrs/v2/domain/bin/updateBin';
 import { isErr, ok } from '@/core/result';
@@ -17,7 +17,7 @@ function planned(layout: Layout, { params, drawer }: GridWrites): Layout {
     const { changes, displacedBinIds } = resolveDrawerUpdate(after, drawer);
     after = produce(after, (draft) => {
       Object.assign(draft.drawer, changes);
-      settleBins(draft.bins, displacedBinIds, drawer.shiftBins);
+      draft.bins = settledBins(draft.bins, displacedBinIds, drawer.shiftBins);
     });
   }
   trimOverhangs(after, (id, updates) => {

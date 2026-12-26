@@ -159,11 +159,13 @@ export {
 } from './cutoutReader';
 export type { MyCutoutsData, PocketSummary, ReadMyCutoutsData } from './cutoutReader';
 export {
+  LONGEST_TOOL,
   PHOTO_OUTLINE_LIMITS,
   PHOTO_SCALES,
   READ_PHOTO_OUTLINES,
   formatReadPhotoOutlines,
   photoScaleFacts,
+  coversPhoto,
   photoScaleWrong,
   readPhotoOutlinesData,
   readPhotoOutlinesInput,
@@ -277,6 +279,24 @@ export {
 } from './manageItem';
 export type { DeletedItem, ManageAction, ManageItemData, ManagedKind } from './manageItem';
 export {
+  CREATE_BIN_DESIGNS,
+  CREATE_BIN_DESIGNS_DECLINED,
+  CREATE_BIN_DESIGNS_UNAVAILABLE,
+  createBinDesignsData,
+  createBinDesignsInput,
+  formatCreateBinDesigns,
+} from './binDesigns';
+export type { CreateBinDesignsData } from './binDesigns';
+export {
+  SEND_REPORT,
+  SEND_REPORT_DECLINED,
+  SEND_REPORT_UNAVAILABLE,
+  formatSendReport,
+  sendReportData,
+  sendReportInput,
+} from './sendReport';
+export type { Report, SendReportData } from './sendReport';
+export {
   EXPORT_FORMATS,
   OPEN_EXPORT,
   OPEN_EXPORT_DECLINED,
@@ -308,6 +328,14 @@ export {
   seePreviewInput,
 } from './previewPicture';
 export type { PreviewShot, SeePreviewData, ShownPreview } from './previewPicture';
+export {
+  SEE_PHOTO,
+  SEE_PHOTO_UNAVAILABLE,
+  formatSeePhoto,
+  seePhotoData,
+  seePhotoInput,
+} from './photoPicture';
+export type { SeePhotoData } from './photoPicture';
 export {
   SEE_LAYOUT,
   SEE_LAYOUT_DECLINED,

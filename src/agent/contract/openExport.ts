@@ -127,7 +127,7 @@ function openedText(
       const left =
         skipped === 0
           ? ''
-          : ` ${skipped} bins link to no saved design, so the ZIP leaves them out.`;
+          : ` ${skipped} bins link to no saved design, so the ZIP leaves them out. The button Create the missing designs in the window makes a plain design for each size and links them.`;
       return `The reader opened the export window of the layout ${name} with ${format} set. Its ZIP holds the print files of the saved designs that its ${data.bins ?? 0} linked bins use, and the baseplate.${left}`;
     }
     case 'baseplate':

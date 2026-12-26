@@ -45,7 +45,14 @@ describe('useAskAiPrefs', () => {
     useAskAiPrefs.getState().allowPhotos();
     useAskAiPrefs.getState().newChat();
     expect(useAskAiPrefs.getState().photosAllowed).toBe(true);
-    expect(localStorage.getItem('gridfinity:ask-ai-photos')).toBe('1');
+    expect(localStorage.getItem('gridfinity:ask-ai-photos-chat')).toBe('1');
+  });
+
+  it('asks again after a yes to the notice that sent a photo with one question only', async () => {
+    localStorage.setItem('gridfinity:ask-ai-photos', '1');
+    vi.resetModules();
+    const fresh = await import('./askAiPrefs');
+    expect(fresh.useAskAiPrefs.getState().photosAllowed).toBe(false);
   });
 
   it('keeps no choice after a full data clear, which the reload would bring back', async () => {

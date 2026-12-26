@@ -215,12 +215,15 @@ describe('outlinesOf', () => {
 
 describe('pocketOutlines', () => {
   it('gives each tool of the read its outline, under the id of the read and in the unit of the scene', () => {
-    const outlines = pocketOutlines(scene([tool(160, 52), tool(20, 30, box(700, 50, 60, 40))]));
+    const outlines = pocketOutlines(
+      scene([tool(160, 52), tool(20, 30, box(700, 50, 60, 40))]),
+      FRAME
+    );
 
     expect([...outlines.keys()]).toEqual(['t1', 't2']);
     expect(outlines.get('t1')).toMatchObject({ units: 'mm', long: 160 });
     expect(outlines.get('t2')).toMatchObject({ units: 'mm', long: 30 });
-    expect(pocketOutlines(scene([tool(400, 100)], null)).get('t1')).toMatchObject({
+    expect(pocketOutlines(scene([tool(400, 100)], null), FRAME).get('t1')).toMatchObject({
       units: 'px',
       long: 400,
     });
@@ -231,13 +234,13 @@ describe('pocketOutlines', () => {
     const found = scene([speck, tool(160, 52)]);
 
     expect(outlinesOf(found, FRAME).photo?.tools.map((listed) => listed.id)).toEqual(['t1']);
-    expect([...pocketOutlines(found).entries()]).toMatchObject([['t1', { long: 160 }]]);
+    expect([...pocketOutlines(found, FRAME).entries()]).toMatchObject([['t1', { long: 160 }]]);
   });
 
   it('keeps no outline past the tools that the read shows', () => {
     const many = Array.from({ length: PHOTO_OUTLINE_LIMITS.TOOLS + 3 }, () => tool(160, 52));
 
-    expect(pocketOutlines(scene(many)).size).toBe(PHOTO_OUTLINE_LIMITS.TOOLS);
+    expect(pocketOutlines(scene(many), FRAME).size).toBe(PHOTO_OUTLINE_LIMITS.TOOLS);
   });
 });
 
@@ -422,6 +425,61 @@ describe('readPhotoOutlines', () => {
       expect(readPhotoOutlinesData.safeParse(data).success).toBe(true);
     });
 
+    it('keeps the straightened outlines of a scale that the given length agrees with', async () => {
+      vi.mocked(traceAll).mockResolvedValue(ok({ scene: two, canRefine: false }));
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 't1', longMm: 168 });
+
+      expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't1', longMm: 168 });
+      // By the pixels, t1 would be 42 mm wide and t2 12.6 mm.
+      expect(data.photo?.tools.map(({ longMm, shortMm }) => [longMm, shortMm])).toEqual([
+        [168, 54.6],
+        [42, 12.6],
+      ]);
+      const pocket = photoOutline(`${data.photo?.key}.t1`);
+      const ys = pocket?.points.map(([, y]) => y) ?? [];
+      expect(pocket?.long).toBeCloseTo(168);
+      expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(54.6);
+    });
+
+    it('takes the longest tool by its real size when the camera made a nearer one look longer', async () => {
+      const far = tool(160, 52, box(100, 20, 300, 60));
+      const near = tool(120, 30, box(100, 300, 400, 90));
+      vi.mocked(traceAll).mockResolvedValue(ok({ scene: scene([near, far]), canRefine: false }));
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 'longest', longMm: 162 });
+
+      expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't2', longMm: 162 });
+    });
+
+    it('leaves a scale that the read calls wrong out of the given sizes', async () => {
+      const corners = box(0, 0, 1000, 400) as [Point, Point, Point, Point];
+      const card: SceneReference = { kind: 'card', card: { corners, fitness: 0.95 } };
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([tool(160, 52)], card), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 't1', longMm: 168 });
+
+      expect(data.photo?.tools[0]).toMatchObject({ longMm: 168, shortMm: 42 });
+    });
+
+    it('gives an id to each long tool past the list by area, not to the longest alone', async () => {
+      const sockets = Array.from({ length: 14 }, (_, i) => tool(30, 30, box(60 * i, 10, 50, 50)));
+      const ruler = tool(200, 3, box(50, 300, 800, 12));
+      const probe = tool(150, 3, box(50, 400, 600, 10));
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([...sockets, ruler, probe], null), canRefine: false })
+      );
+      const sent = photo();
+
+      const first = await readPhotoOutlines(sent, undefined, { tool: 'longest', longMm: 300 });
+      const right = await readPhotoOutlines(sent, undefined, { tool: 't12', longMm: 150 });
+
+      expect(first.photo?.scale).toMatchObject({ tool: 't11' });
+      expect(right.photo?.tools.at(-1)).toMatchObject({ id: 't12', longPx: 600, longMm: 150 });
+    });
+
     it('gives each pocket the shape of the scaled sizes, and leaves the outlines of the photo', async () => {
       vi.mocked(traceAll).mockResolvedValue(ok({ scene: two, canRefine: false }));
       const sent = photo();
@@ -464,6 +522,97 @@ describe('readPhotoOutlines', () => {
       expect(text).not.toContain('That scale is wrong');
       expect(text).toContain('- t2: 100 x 33.3 mm (60 x 20 px).');
       expect(text).toContain('These sizes use the length that the reader gave');
+    });
+
+    it('finds the longest tool itself, and names the outline that it scaled by', async () => {
+      const [short, long] = [
+        tool(40, 12, box(600, 100, 100, 30)),
+        tool(160, 52, box(100, 200, 400, 100)),
+      ];
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([short, long], null), canRefine: false })
+      );
+      const sent = photo();
+
+      const data = await readPhotoOutlines(sent, undefined, { tool: 'longest', longMm: 200 });
+
+      expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't2', longMm: 200 });
+      expect(data.photo?.tools.map(({ longMm }) => longMm)).toEqual([50, 200]);
+      expect(readPhotoOutlinesData.safeParse(data).success).toBe(true);
+      // The id of the same outline gives the same pocket shapes.
+      const named = await readPhotoOutlines(sent, undefined, { tool: 't2', longMm: 200 });
+      expect(named).toEqual(data);
+    });
+
+    it('keeps a long thin tool that the list by area would leave out', async () => {
+      const sockets = Array.from({ length: 14 }, (_, i) => tool(30, 30, box(60 * i, 10, 50, 50)));
+      const ruler = tool(200, 3, box(50, 300, 800, 12));
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([...sockets, ruler], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 'longest', longMm: 300 });
+
+      expect(data.photo?.found).toBe(15);
+      expect(data.photo?.tools).toHaveLength(12);
+      expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't12', longMm: 300 });
+      expect(photoOutline(`${data.photo?.key}.t12`)?.long).toBeCloseTo(300, 0);
+      expect(data.photo?.tools[0].longMm).toBeCloseTo(18.8, 0);
+    });
+
+    it('keeps the longest tool past the edge of a surface that has little area', async () => {
+      const sockets = Array.from({ length: 13 }, (_, i) => tool(30, 30, box(60 * i, 10, 50, 50)));
+      const ruler = tool(200, 3, box(50, 300, 800, 12));
+      const edge = tool(1000, 500, box(0, 0, 1000, 500));
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([...sockets, ruler, edge], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 'longest', longMm: 300 });
+
+      expect(data.photo?.tools).toHaveLength(12);
+      expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't12', longMm: 300 });
+      expect(photoOutline(`${data.photo?.key}.t12`)?.long).toBeCloseTo(300, 0);
+    });
+
+    it('does not take the surface under the tools for the longest tool', async () => {
+      const surface = tool(1000, 500, box(0, 0, 1000, 500));
+      const pliers = tool(40, 12, box(600, 100, 200, 60));
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([surface, pliers], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 'longest', longMm: 180 });
+
+      expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't2', longMm: 180 });
+    });
+
+    it('scales by a thin tool that lies from corner to corner of the photo', async () => {
+      const ruler = tool(200, 3, [
+        { x: 50, y: 25 },
+        { x: 60, y: 20 },
+        { x: 950, y: 475 },
+        { x: 940, y: 480 },
+      ]);
+      const socket = tool(30, 30, box(700, 50, 60, 60));
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([ruler, socket], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 'longest', longMm: 300 });
+
+      expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't1', longMm: 300 });
+    });
+
+    it('finds no tool when only the surface has an outline, since a new read shows the same', async () => {
+      const surface = tool(1000, 500, box(0, 0, 1000, 500));
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([surface], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 'longest', longMm: 180 });
+
+      expect(data).toEqual({ photo: null, missing: 'noTool' });
     });
 
     it('fails with its reason for an id that the photo does not hold', async () => {
@@ -740,6 +889,15 @@ describe('readPhotoOutlines', () => {
 
       expect(formatReadPhotoOutlines(data)).toContain('the largest outline measures under 10 mm');
       expect(photoOutline(`${data.photo?.key}.t1`)).toMatchObject({ units: 'px', long: 400 });
+    });
+
+    it('tells whether the photo has a scale now', () => {
+      expect(keepScanTrace(photo(), reviewed, FRAME)).toBe(true);
+      const unscaled = { ...scene([tool(400, 100)], null), units: 'px' as const };
+      expect(keepScanTrace(photo(), unscaled, FRAME)).toBe(false);
+      // No tool in a bin is this small, so the scale of the scan is wrong.
+      expect(keepScanTrace(photo(), scene([tool(8, 2)]), FRAME)).toBe(false);
+      expect(keepScanTrace(photo(), scene([]), FRAME)).toBe(false);
     });
 
     it('names the outlines of the scan under a key of their own', async () => {

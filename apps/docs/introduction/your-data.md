@@ -29,6 +29,7 @@ sources:
   - src/shared/support/kofiAsk.ts
   - src/features/ask-ai/utils/chatHistory.ts
   - src/features/ask-ai/utils/chatTitle.ts
+  - src/features/ask-ai/utils/photoRead.ts
   - src/features/ask-ai/utils/photoTrace.ts
   - src/features/ask-ai/utils/photoServerTrace.ts
   - api/_lib/docsAsk/title.ts
@@ -192,7 +193,7 @@ When you click <Ui k="askAi.export.open" /> on an export card, Ask AI gets the n
 
 The `/check` command runs the app's own checks of the tool on screen and sends what they find with your question. When they find nothing, the app answers without Ask AI and sends no question. The question still goes to Ask AI when you add a photo to it, or when the tool shows a failed build or a warning that the checks don't cover. A finding can name up to five of your bins, pockets or baseplate pieces.
 
-In the app, you can send a photo with a question. First, this browser makes the photo smaller, to at most 1568 pixels on its long edge, and removes the data that can tell where and when it was taken. The server sends the photo to Anthropic with that question only. The chat keeps the photo's size and its hash (a short code that identifies the photo), not the photo, so later questions do not send it again. The tab shows the photo in the chat until you reload the page, start a **New chat**, open another chat or close the tab. The Layout Tool saves no copy. Before the first photo in this browser, Ask AI shows the photo and asks you, and **Send photos to Ask AI** lasts in this browser. After a photo, the answers in that chat link only to this site.
+In the app, you can send a photo with a question. First, this browser makes the photo smaller, to at most 1568 pixels on its long edge, and removes the data that can tell where and when it was taken. The server sends the photo to Anthropic with that question. When a later question in the same chat is about the photo, Ask AI can ask for your newest photo again. The browser then sends it at up to 1024 pixels on its long edge, and does not ask you again. The chat keeps the photo's size and its hash (a short code that identifies the photo), not the photo. The tab shows the photo in the chat until you reload the page, start a **New chat**, open another chat or close the tab. The Layout Tool saves no copy. Before the first photo in this browser, Ask AI shows the photo and asks you, and **Send photos to Ask AI** lasts in this browser. If you agreed before a later question could send a photo again, Ask AI asks you one more time. After a photo, the answers in that chat link only to this site.
 
 Ask AI can measure the tools in a photo that you sent. This browser makes the trace, and Ask AI does not ask you again, because you chose to send the photo. With <Ui k="settings.serverTrace" /> set to <Ui k="settings.serverTraceAsk" /> or <Ui k="settings.serverTraceNever" />, the trace sends the photo nowhere. With <Ui k="settings.serverTraceAlways" />, our GPU server traces the photo too, as [Tool photos](#tool-photos) explains. The server gets a copy of the file that you picked, at up to 4096 pixels on its long edge and without its hidden data. For that copy, the tab holds the file in memory while it shows the photo in the chat.
 
@@ -223,6 +224,8 @@ To limit cost, the server counts the questions that each maker asks in the app i
 If <Ui k="settings.helpImprove" /> is on, the server also sends each question and its answer to PostHog, to check the quality of the answers. With them go the docs page or the tool, your language and a random chat ID. A second random ID marks the page load, and a new one comes with each reload. It says whether a question had a photo, whether you asked it again with Retry, and which tools Ask AI used. It also says how the question started: typed, or from a suggestion, a quick reply, or a link or button in the app. For a suggestion, it says which one. It also counts the earlier answers on screen, and how many of them the chat kept.
 
 The server also sends what Ask AI gave each tool, such as a page to read or the changes that it proposes. For a calculator, a plan or a search of these docs, it also sends the result, such as the grid that fits a drawer size or the bins of a plan. The server takes the ID of a layout or a design out of each tool input. It doesn't send the photo or a copy of what Ask AI read, but an answer or a tool input can quote it.
+
+When you click <Ui k="askAi.report.send" /> on a report card, the text on the card goes to PostHog with the ID of the answer that wrote it and the random chat ID. It goes only when you click. With <Ui k="settings.helpImprove" /> off, Ask AI can't send a report.
 
 The thumbs under an answer go to PostHog too. After a thumbs down, the app asks what was wrong. The reason that you choose and the note that you write go to PostHog with that answer. With the switch off, Ask AI sends no questions, answers, tool inputs or thumbs to PostHog, and the app shows no thumbs. A Global Privacy Control or Do Not Track signal starts the switch off.
 

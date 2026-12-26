@@ -9,19 +9,19 @@ import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 import { useLayoutSwitcher } from '@/shared/hooks/useLayoutSwitcher';
-import { chatSnapshot, photoGone, setChatBridge, subscribeChat } from '../utils/askAiChat';
+import {
+  chatSnapshot,
+  photoGone,
+  sendReport,
+  setChatBridge,
+  subscribeChat,
+} from '../utils/askAiChat';
 import type { ChatSnapshot } from '../utils/askAiChat';
 import { callsAnswered, callsPrepared } from '../utils/changeOutcomes';
 import { offerUpdate } from '../utils/offerUpdate';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
-import {
-  applyChange,
-  newestPhoto,
-  openLayout,
-  prepareCalls,
-  toolToOpen,
-} from '../utils/browserCalls';
+import { applyChange, openLayout, prepareCalls, toolToOpen } from '../utils/browserCalls';
 import type { AskAiMode } from '../utils/askAiMode';
 import { applyBaseplateCall, isBaseplateCall } from '../utils/baseplateCalls';
 import { applyAppearanceCall, isAppearanceCall } from '../utils/appearanceCalls';
@@ -29,11 +29,14 @@ import { isDesignCall } from '../utils/designCalls';
 import { applyRenameCall, isRenameCall, renameDecision } from '../utils/renameCalls';
 import { applyDeleteCall, deleteDecision, isDeleteCall } from '../utils/deleteCalls';
 import { applyManageCall, isManageCall, manageUndoes } from '../utils/manageCalls';
+import { applyBinDesignsCall, isBinDesignsCall } from '../utils/binDesignCalls';
+import { applyReportCall, isReportCall, reportData } from '../utils/reportCalls';
 import { isExportCall } from '../utils/exportCalls';
 import { isCopySettingsCall } from '../utils/copySettingsCalls';
 import type { OpenExportData } from '@/agent/contract/openExport';
 import type { OpenCopySettingsData } from '@/agent/contract/openCopySettings';
 import type { ProposeDesignChangesData } from '@/agent/contract';
+import { newestPhoto } from '../utils/askAiPhoto';
 import type { ChangeCallData } from '../utils/browserCalls';
 import { previewChanges } from '../utils/changePreview';
 import { decisionRows } from '../utils/decisionRows';
@@ -218,6 +221,33 @@ export function useChatBridge(
           }
           return result;
         }
+        if (isBinDesignsCall(call)) {
+          const madeStep = watchUndoStep();
+          // The designs that no bin took go after the links, and the reader can edit meanwhile.
+          let step: HistoryEntry | undefined;
+          const result = await applyBinDesignsCall(call, mutations, t, signal, () => {
+            step = madeStep();
+          });
+          if (result.outcome === 'applied') {
+            useAskAiPrefs.getState().markApplied();
+            useAskAiDecisions
+              .getState()
+              .record(call.id, { outcome: 'applied', summary: call.title }, step);
+          }
+          return result;
+        }
+        if (isReportCall(call)) {
+          const result = await applyReportCall(call, (id, report) =>
+            sendReport(id, report, signal)
+          );
+          useAskAiDecisions.getState().record(call.id, {
+            outcome: result.outcome === 'sent' ? 'applied' : 'declined',
+            summary: reportData(call)?.text ?? call.title,
+            tool: 'report',
+            ...(result.outcome === 'unconfirmed' ? { unconfirmed: true } : {}),
+          });
+          return result;
+        }
         if (isBaseplateCall(call)) {
           await adapter?.ready?.();
           signal.throwIfAborted();
@@ -267,9 +297,11 @@ export function useChatBridge(
       declinedLabel: (call) =>
         isExportCall(call) || isCopySettingsCall(call)
           ? t('askAi.step.notOpened')
-          : call.kind === 'change'
-            ? t('askAi.step.notApplied')
-            : t('askAi.step.notShared'),
+          : isReportCall(call)
+            ? t('askAi.report.notSent')
+            : call.kind === 'change'
+              ? t('askAi.step.notApplied')
+              : t('askAi.step.notShared'),
     });
   }, [t, locale, mutations, adapter, mode, openTool, layouts]);
 }

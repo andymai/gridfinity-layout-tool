@@ -60,7 +60,7 @@ vi.mock('@/features/print-export/components/PrintModal', () => ({
 }));
 
 // Mock the LayoutExportDialog — the real one pulls the 3D kernel
-vi.mock('@/shell/layoutExport/LayoutExportDialog', () => ({
+vi.mock('@/shell/layoutExport', () => ({
   LayoutExportDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
     open ? (
       <div

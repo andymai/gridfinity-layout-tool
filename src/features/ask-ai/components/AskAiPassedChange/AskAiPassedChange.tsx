@@ -45,7 +45,9 @@ export function AskAiPassedChange({
     ? t('askAi.passed.partly')
     : window
       ? t('askAi.step.notOpened')
-      : t('askAi.step.notApplied');
+      : call.name === 'send_report'
+        ? t('askAi.report.notSent')
+        : t('askAi.step.notApplied');
   const note = isPartly
     ? t('askAi.passed.saved')
     : elsewhere === 'layout'

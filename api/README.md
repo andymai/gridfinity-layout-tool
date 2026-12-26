@@ -51,6 +51,7 @@ graph TB
 | `/api/docs-ask`                 | POST           | 20/hour    | `{ op: 'ask' }` streams an answer as server-sent events          |
 | `/api/docs-ask`                 | POST           | 20/hour    | `{ op: 'compact' }` condenses a chat into a signed summary       |
 | `/api/docs-ask`                 | POST           | 60/hour    | `{ op: 'feedback' }` sends a thumb, or its reason and note       |
+| `/api/docs-ask`                 | POST           | 60/hour    | `{ op: 'report' }` sends a report that the reader approved       |
 | `/api/docs-ask`                 | POST           | 30/hour    | `{ op: 'title' }` names a chat from its first signed turn        |
 | `/api/docs-ask`                 | POST           | none       | `{ op: 'resume' }` goes on with a turn after a browser tool      |
 | `/api/mcp`                      | POST           | 600/hour   | Public MCP server: compute tools for outside agents              |

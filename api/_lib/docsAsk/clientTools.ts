@@ -21,6 +21,16 @@ import {
   RENAME_ITEM_UNAVAILABLE,
   formatRenameItem,
   renameItemData,
+  CREATE_BIN_DESIGNS,
+  CREATE_BIN_DESIGNS_DECLINED,
+  CREATE_BIN_DESIGNS_UNAVAILABLE,
+  createBinDesignsData,
+  formatCreateBinDesigns,
+  SEND_REPORT,
+  SEND_REPORT_DECLINED,
+  SEND_REPORT_UNAVAILABLE,
+  formatSendReport,
+  sendReportData,
   MANAGE_ITEM,
   MANAGE_ITEM_DECLINED,
   MANAGE_ITEM_UNAVAILABLE,
@@ -41,6 +51,10 @@ import {
   SEE_PREVIEW_UNAVAILABLE,
   formatSeePreview,
   seePreviewData,
+  SEE_PHOTO,
+  SEE_PHOTO_UNAVAILABLE,
+  formatSeePhoto,
+  seePhotoData,
   SEE_LAYOUT,
   SEE_LAYOUT_DECLINED,
   SEE_LAYOUT_UNAVAILABLE,
@@ -95,11 +109,14 @@ import type {
   AppReadMyLayoutData,
   ReadPhotoOutlinesData,
   RenameItemData,
+  CreateBinDesignsData,
+  SendReportData,
   ManageItemData,
   OpenExportData,
   OpenCopySettingsData,
   SeePreviewData,
   SeeLayoutData,
+  SeePhotoData,
 } from '../agent/index.js';
 import { picturesMatch } from './picture.js';
 import type { PictureNote } from './picture.js';
@@ -313,6 +330,21 @@ const APP_READS: readonly (readonly [string, ClientTool])[] = [
       unavailable: SEE_LAYOUT_UNAVAILABLE,
     },
   ],
+  [
+    SEE_PHOTO,
+    {
+      kind: 'yours',
+      label: () => 'Looking at your photo again',
+      step: { key: 'seePhoto' },
+      output: seePhotoData,
+      format: (data, _input, sent = false) => formatSeePhoto(data as SeePhotoData, sent),
+      picture: (data) => {
+        const seen = data as SeePhotoData;
+        return seen.outcome === 'shown' ? seen : null;
+      },
+      unavailable: SEE_PHOTO_UNAVAILABLE,
+    },
+  ],
 ];
 
 const APP_TOOLS: ClientTools = new Map<string, ClientTool>([
@@ -398,6 +430,30 @@ const APP_TOOLS: ClientTools = new Map<string, ClientTool>([
       format: (data) => formatManageItem(data as ManageItemData),
       declined: MANAGE_ITEM_DECLINED,
       unavailable: MANAGE_ITEM_UNAVAILABLE,
+    },
+  ],
+  [
+    CREATE_BIN_DESIGNS,
+    {
+      kind: 'change',
+      label: () => 'Preparing designs for your bins',
+      step: { key: 'createBinDesigns' },
+      output: createBinDesignsData,
+      format: (data) => formatCreateBinDesigns(data as CreateBinDesignsData),
+      declined: CREATE_BIN_DESIGNS_DECLINED,
+      unavailable: CREATE_BIN_DESIGNS_UNAVAILABLE,
+    },
+  ],
+  [
+    SEND_REPORT,
+    {
+      kind: 'change',
+      label: () => 'Writing a report',
+      step: { key: 'sendReport' },
+      output: sendReportData,
+      format: (data) => formatSendReport(data as SendReportData),
+      declined: SEND_REPORT_DECLINED,
+      unavailable: SEND_REPORT_UNAVAILABLE,
     },
   ],
   [

@@ -131,22 +131,6 @@ export function binTouchesDrawerEdge(bin: BinRect, drawer: DrawerSize): boolean 
   return Object.values(abuttingEdges(bin, drawer)).some(Boolean);
 }
 
-/**
- * The drawer edges that a bin's own taper widens it on, padded or not. A custom
- * shape keeps straight walls. It reads no linked design, so a draft counts by its lean.
- */
-export function taperedEdges(
-  bin: BinRect & Pick<OverhangSource, 'marginTaper'>,
-  drawer: DrawerSize
-): readonly string[] {
-  const taper = bin.marginTaper;
-  if (taper?.enabled !== true || isShapedFootprint(bin)) return [];
-  const width =
-    taper.profile === 'draft' ? clampDraftAngle(taper.angleDeg ?? 0) : (taper.flare ?? 0);
-  if (width <= EPS) return [];
-  return Object.entries(abuttingEdges(bin, drawer)).flatMap(([side, abuts]) => (abuts ? side : []));
-}
-
 /** The wall a placed bin's draft leans over: its linked design's, built in the layout's units. */
 function placedWall(
   bin: Pick<OverhangSource, 'linkedDesignId' | 'height'>,

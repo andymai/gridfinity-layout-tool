@@ -161,10 +161,12 @@ export interface Exchange {
   /** The turn holds the reader's own data, so its answer may link only to this site. */
   personal: boolean;
   notice: NoticeCode | null;
-  /** The reader applied changes in this exchange, so asking its question again could repeat them. */
+  /** The reader applied changes or sent a report in this exchange, so asking its question again could repeat them. */
   applied: boolean;
   /** Apply wrote a change from it in this page. A restored exchange never has it. */
   appliedHere?: true;
+  /** A report went out from it in this page, or may have. A restored exchange never has it. */
+  reported?: true;
   /** Retry sent it again, which its trace records. */
   retried?: true;
   /** The app gave the answer itself, so the server has no turn of it and a reload drops it. */

@@ -6,7 +6,8 @@ import { isAppDataCleared } from '@/core/storage/dataCleared';
 const ALWAYS_KEY = 'gridfinity:ask-ai-reads-always';
 const CHAT_KEY = 'gridfinity:ask-ai-reads-chat';
 const APPLIED_KEY = 'gridfinity:ask-ai-applied-once';
-const PHOTOS_KEY = 'gridfinity:ask-ai-photos';
+// A yes under 'gridfinity:ask-ai-photos' was to a notice that sent a photo with one question only.
+const PHOTOS_KEY = 'gridfinity:ask-ai-photos-chat';
 const PLAN_OPENED_KEY = 'gridfinity:ask-ai-plan-opened-once';
 
 function read(store: () => Storage, key: string): boolean {
@@ -37,7 +38,7 @@ interface AskAiPrefs {
   readonly readsChat: boolean;
   /** The reader applied a change once, so the change card no longer explains Apply. */
   readonly appliedOnce: boolean;
-  /** The reader agreed once, on this device, that photos go to Ask AI with their questions. */
+  /** The reader agreed once, on this device, that photos go to Ask AI with the questions of their chat. */
   readonly photosAllowed: boolean;
   /** The reader opened a plan once, so the plan card no longer explains the preview. */
   readonly openedPlanOnce: boolean;

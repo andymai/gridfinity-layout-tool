@@ -28,12 +28,15 @@ import {
   readMyLayoutInput,
   readMySettingsInput,
   renameItemsInput,
+  createBinDesignsInput,
+  sendReportInput,
   manageItemInput,
   RENAMES_MAX,
   openExportInput,
   openCopySettingsInput,
   seePreviewInput,
   seeLayoutInput,
+  seePhotoInput,
   runBinSizeFor,
   runDrawerFit,
   runPlanLayout,
@@ -200,7 +203,7 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
   {
     name: 'read_photo_outlines',
     description:
-      "Measure the tools in the photo that the reader sent in this chat. The app traces the photo in the reader's browser, or on its GPU server when the reader's setting allows that, and returns each outline that it finds: the long and the short side, and where the outline lies in the photo. The sizes are in mm when the photo shows something that gives a scale: a sheet of paper under the tools, a bank card next to them or the app's calibration sheet. Use it before you size a pocket for a tool in a photo. The read also gives each outline a trace id, and propose_cutout_changes cuts a pocket with the outline of that id. Give known when the reader gives the real size of one tool, or when a read says that its scale is wrong: the outline id of that tool and its real long side in mm. The read then scales every outline of the photo by that length, for this read only. In the answer, name the outline that you used and give the new size of each tool.",
+      "Measure the tools in the photo that the reader sent in this chat. The app traces the photo in the reader's browser, or on its GPU server when the reader's setting allows that, and returns each outline that it finds: the long and the short side, and where the outline lies in the photo. The sizes are in mm when the photo shows something that gives a scale: a sheet of paper under the tools, a bank card next to them or the app's calibration sheet. Use it before you size a pocket for a tool in a photo. The read also gives each outline a trace id, and propose_cutout_changes cuts a pocket with the outline of that id. Give known when the reader gives the real size of one tool, or when a read says that its scale is wrong: the outline id of that tool, or longest for the longest tool, and its real long side in mm. The read then scales every outline of the photo by that length, for this read only. In the answer, name the outline that you used and give the new size of each tool.",
     input_schema: inputSchema(readPhotoOutlinesInput),
   },
   {
@@ -237,6 +240,18 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     input_schema: inputSchema(manageItemInput),
   },
   {
+    name: 'create_bin_designs',
+    description:
+      "Make a saved bin design for each bin of the open layout that links to none, and link the bins to them, so that the layout exports with every bin. Bins of the same width, depth and height share one plain, upright design with the reader's default settings. A bin with a custom shape, or one that extends into the drawer margin, gets a design with that shape. It takes no input: the app finds the bins. The card lists the size of each design and how many bins get it, and the reader applies it from any tool. One Undo removes the links, and the designs stay in the library. Bins that link to a design do not change. The app refuses a layout whose bins all link to a design, and one in a shared room. Use it when the reader wants to print or export a layout whose bins have no design, or asks for designs for all of its bins. For one design with settings that the reader describes, call propose_design_changes with target new instead.",
+    input_schema: inputSchema(createBinDesignsInput),
+  },
+  {
+    name: 'send_report',
+    description:
+      "Send the developers of the app a report in the reader's name: a problem with the app, or something that it lacks. The card shows the exact text, so never repeat it in a message, and nothing goes out until the reader presses Send report. The developers read it next to this chat. It is not public, and they cannot reply. Write it as the reader would, in the language of the reader, in a few plain sentences: for a problem, what they did, what happened and what they expected; for a request, what they want to do and what stops them now. Use only what the reader said and what you saw in this chat, and guess no cause. Leave out personal details, and the names and labels in their work unless the report needs one. One report for each call. The app refuses it while the reader does not share chats with the developers.",
+    input_schema: inputSchema(sendReportInput),
+  },
+  {
     name: 'open_export',
     description:
       "Open an export window, with the file format and the split set from this chat. kind design gives the print file of the bin design that is open in the bin designer, and labelPlates the design's swappable label plates. kind layout gives one ZIP of the open layout, and baseplate the baseplate of the open layout; the app opens the layout planner or the baseplate page for them. kind designs gives one download with the print files of several saved designs: give their ids from list_my_designs in designIds, and the app opens the bin designer for it. kind design with sizes exports the open design at each size of the ranges, as the Several sizes view of the export window does: each size keeps every setting of the design, a size that is the same bin as another size after a quarter turn starts off, and a size that cannot hold the design is left out. The card shows what it exports, the format and the split, and the reader opens the window from it. Nothing downloads until the reader presses the download button in the window. The app refuses a format that the design cannot export: a design in more than one color takes 3MF only, and pockets from mesh files rule out STEP. It also refuses a split when the bin or the plate fits the reader's print bed, labelPlates when the design has no label plates, a layout with no bin that links to a saved design, a range past the designer's limits, ranges of more than 5000 sizes, and an id that the device does not hold. Use it when the reader asks to export, download or print the open design, the design in several sizes, several saved designs, the layout or the baseplate.",
@@ -257,6 +272,12 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     name: 'see_layout',
     description: `See the grid of the layout that is open in the layout planner, as a picture of what the reader sees now: the bins in their colors with their labels, at the reader's zoom. Use it when the reader asks how the layout looks, or about something that they see on the grid and a read does not settle. The picture shows what the grid draws; take positions and sizes from read_my_layout. It counts toward the same 2 pictures each question as see_preview. ${ASKS_FIRST}`,
     input_schema: inputSchema(seeLayoutInput),
+  },
+  {
+    name: 'see_photo',
+    description:
+      'See the newest photo of this chat again. A photo comes to you with its own question only, so call this when a later question is about what the photo shows, such as another tool in it, and your earlier answers do not settle it. Do not call it when the photo came with this question: you see it already. The picture gives no sizes; take them from read_photo_outlines, which also works in a later question. It counts toward the same 2 pictures each question as see_preview. The reader agreed to it when they sent the photo, so the app does not ask them.',
+    input_schema: inputSchema(seePhotoInput),
   },
 ];
 

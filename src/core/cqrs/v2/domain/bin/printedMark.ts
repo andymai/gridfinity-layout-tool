@@ -1,84 +1,85 @@
-import { STAGING_ID } from '@/core/constants';
-import type { Bin, BinId, Layout, OverhangConfig, StoredBaseplateParams } from '@/core/types';
-import { binMarginSides, explicitBinOverhang, taperedEdges } from '@/shared/utils/drawerMargin';
+import type { Bin, Layout, WallTaperSides } from '@/core/types';
+import { SLANT_SIDES } from '@/core/types';
+import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
+import { hasOverhang, resolveOverhang } from '@/shared/utils/overhang';
+import type { ResolvedOverhang } from '@/shared/utils/overhang';
+import { overhangInDesign } from '@/shared/utils/placementTurn';
+import type { DraftWallInputs } from '@/shared/utils/wallDraft';
 
 const SIDE_EPS_MM = 1e-6;
-
-function overhangSides(o: OverhangConfig | undefined): readonly number[] {
-  if (!o) return [0, 0, 0, 0];
-  const sides = [o.left, o.right, o.front, o.back];
-  const enabled = o.enabled ?? sides.some((s) => s !== 0);
-  return enabled ? sides : [0, 0, 0, 0];
-}
-
-export function overhangOutdatesPrint(
-  before: OverhangConfig | undefined,
-  after: OverhangConfig | undefined
-): boolean {
-  const a = overhangSides(before);
-  const b = overhangSides(after);
-  if (a.some((side, i) => Math.abs(side - b[i]) > SIDE_EPS_MM)) return true;
-  return (
-    (before?.feet === true) !== (after?.feet === true) ||
-    (before?.customShape === true) !== (after?.customShape === true) ||
-    JSON.stringify(before?.taper ?? null) !== JSON.stringify(after?.taper ?? null)
-  );
-}
 
 export function withoutPrintedMarks<T extends Pick<Bin, 'printed'>>(bins: readonly T[]): T[] {
   return bins.map((bin) => (bin.printed === true ? { ...bin, printed: undefined } : bin));
 }
 
-const followsMargin = (bin: Bin): boolean =>
-  bin.printed === true && bin.extendToMargin === true && explicitBinOverhang(bin) === null;
+/** What decides how far a bin that extends to the margin reaches. */
+export type MarginFrame = Pick<Layout, 'drawer' | 'baseplateParams'>;
 
-function marginReach(
-  bin: Bin,
-  drawer: Layout['drawer'],
-  params: StoredBaseplateParams | undefined
-): string {
-  const { left, right, front, back } = binMarginSides(bin, drawer, params);
-  const reaches = left + right + front + back > SIDE_EPS_MM;
-  const feet = reaches && params?.overTile === true;
-  return JSON.stringify([left, right, front, back, feet, taperedEdges(bin, drawer)]);
+// Any fixed wall serves: it only scales a draft's flare, on both sides of a
+// comparison. Without it the resolver reads the design registry, which a
+// replay does not have.
+const FIXED_WALL: DraftWallInputs = {
+  height: 3,
+  heightUnitMm: 7,
+  base: { style: 'standard', tile: false },
+};
+
+/**
+ * A draft resolves to a chamfer, and the two can match at the fixed wall only,
+ * so `draft` keeps them apart.
+ */
+type PrintedOverhang = ResolvedOverhang & { readonly draft: boolean };
+
+/** The overhang that the bin prints with, turned as the part faces. Null when its walls stay on its cells. */
+export function printedOverhang(bin: Bin, frame: MarginFrame): PrintedOverhang | null {
+  const placed = resolveBinOverhang(
+    bin,
+    { ...frame, heightUnitMm: FIXED_WALL.heightUnitMm },
+    undefined,
+    FIXED_WALL
+  );
+  if (!placed) return null;
+  const overhang = resolveOverhang(overhangInDesign(placed, bin, bin));
+  if (!hasOverhang(overhang)) return null;
+  return { ...overhang, draft: overhang.taper !== null && placed.taper?.profile === 'draft' };
+}
+
+function sameOverhang(a: PrintedOverhang | null, b: PrintedOverhang | null): boolean {
+  if (!a || !b) return a === b;
+  const sameSides = (p: WallTaperSides, q: WallTaperSides): boolean =>
+    SLANT_SIDES.every((side) => Math.abs(p[side] - q[side]) <= SIDE_EPS_MM);
+  if (!sameSides(a, b) || a.feet !== b.feet || a.draft !== b.draft) return false;
+  if (!a.taper || !b.taper) return a.taper === b.taper;
+  return (
+    a.taper.profile === b.taper.profile &&
+    a.taper.bandHeight === b.taper.bandHeight &&
+    sameSides(a.taper, b.taper)
+  );
 }
 
 /**
- * Clears the mark of each bin whose walls a new padding moves. It reads the
- * layout alone, not the linked design, so a replay gives the same marks.
+ * Whether a move, or a new frame around the bin, changes its walls. It reads
+ * the layout alone, not the linked design, so a replay gives the same marks.
  */
-export function withoutMarksOutdatedByPadding<T extends Bin>(
+export function moveOutdatesPrint(
+  before: Bin,
+  after: Bin,
+  frameBefore: MarginFrame,
+  frameAfter: MarginFrame = frameBefore
+): boolean {
+  return !sameOverhang(printedOverhang(before, frameBefore), printedOverhang(after, frameAfter));
+}
+
+/** `settled` holds the same bins in the same order, where the change puts them. */
+export function withoutMarksOutdatedByFrame<T extends Bin>(
   bins: readonly T[],
-  drawer: Layout['drawer'],
-  before: StoredBaseplateParams | undefined,
-  after: StoredBaseplateParams | undefined
+  before: MarginFrame,
+  after: MarginFrame,
+  settled: readonly T[] = bins
 ): T[] {
-  return bins.map((bin) =>
-    followsMargin(bin) && marginReach(bin, drawer, before) !== marginReach(bin, drawer, after)
+  return settled.map((bin, i) =>
+    bin.printed === true && moveOutdatesPrint(bins[i], bin, before, after)
       ? { ...bin, printed: undefined }
       : bin
   );
-}
-
-type PlacedBins = Pick<Layout, 'bins' | 'drawer' | 'baseplateParams'>;
-
-/** Take it before a resize, for {@link clearMarksOutdatedByResize} after it. */
-export const printedReaches = ({
-  bins,
-  drawer,
-  baseplateParams,
-}: PlacedBins): ReadonlyMap<BinId, string> =>
-  new Map(
-    bins.filter(followsMargin).map((bin) => [bin.id, marginReach(bin, drawer, baseplateParams)])
-  );
-
-export function clearMarksOutdatedByResize(
-  { bins, drawer, baseplateParams }: PlacedBins,
-  before: ReadonlyMap<BinId, string>
-): void {
-  for (const bin of bins) {
-    const reach = before.get(bin.id);
-    if (reach === undefined || bin.layerId === STAGING_ID) continue;
-    if (marginReach(bin, drawer, baseplateParams) !== reach) bin.printed = undefined;
-  }
 }

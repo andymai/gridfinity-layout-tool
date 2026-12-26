@@ -16,7 +16,8 @@ type Did =
   | 'settings'
   | 'design'
   | 'baseplate'
-  | 'photo';
+  | 'photo'
+  | 'seen';
 
 const DONE: Record<Exclude<Did, 'docs'>, string> = {
   check: 'askAi.did.check',
@@ -26,6 +27,7 @@ const DONE: Record<Exclude<Did, 'docs'>, string> = {
   design: 'askAi.did.design',
   baseplate: 'askAi.did.baseplate',
   photo: 'askAi.did.photo',
+  seen: 'askAi.did.seen',
   change: 'askAi.did.change',
 };
 
@@ -39,6 +41,7 @@ const YOURS: Readonly<Record<string, Did>> = {
   seePreview: 'design',
   readBaseplate: 'baseplate',
   readPhotoOutlines: 'photo',
+  seePhoto: 'seen',
 };
 
 function didOf(step: Step): Did {

@@ -101,6 +101,13 @@ describe('transcriptOf', () => {
   });
 });
 
+describe('SUMMARY_PROMPT', () => {
+  it('keeps the length of a photo, and that Ask AI asked for it', () => {
+    expect(SUMMARY_PROMPT).toContain('each photo that the reader sent');
+    expect(SUMMARY_PROMPT).toContain('whether Ask AI asked for one');
+  });
+});
+
 describe('writeSummary', () => {
   // A stream that counts its input first, as the API does, and can fail at any point.
   type FailAt = 'start' | 'middle' | 'final';

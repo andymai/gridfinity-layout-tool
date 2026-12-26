@@ -26,13 +26,22 @@ describe('attachScan', () => {
   it('puts the photo of the scan in the composer, with the trace of the scan kept for it first', async () => {
     vi.mocked(keepScanTrace).mockImplementation(() => {
       expect(useAskAiPhoto.getState().photo).toBeNull();
+      return true;
     });
 
     await attachScan(scan);
 
     expect(readyPhoto).toHaveBeenCalledWith(file);
     expect(keepScanTrace).toHaveBeenCalledWith(photo, scene, { width: 1280, height: 960 });
-    expect(useAskAiPhoto.getState().photo).toBe(photo);
+    expect(useAskAiPhoto.getState()).toMatchObject({ photo, scaled: true });
+  });
+
+  it('leaves the photo without a scale when the trace of the scan has none', async () => {
+    vi.mocked(keepScanTrace).mockReturnValue(false);
+
+    await attachScan({ ...scan, scene: { ...scene, units: 'px' } });
+
+    expect(useAskAiPhoto.getState()).toMatchObject({ photo, scaled: false });
   });
 
   it('keeps no trace for a photo that cannot go', async () => {
@@ -51,6 +60,6 @@ describe('attachScan', () => {
 
     await attachScan(scan);
 
-    expect(useAskAiPhoto.getState()).toMatchObject({ photo, preparing: false });
+    expect(useAskAiPhoto.getState()).toMatchObject({ photo, preparing: false, scaled: false });
   });
 });
