@@ -73,6 +73,7 @@ const KEYS: Readonly<Record<Exclude<StarterId, 'fix'>, string>> = {
   labelTab: 'askAi.starter.designer.labelTab',
   toolSet: 'askAi.starter.designer.toolSet',
   newBin: 'askAi.starter.designer.newBin',
+  pack: 'askAi.starter.designer.pack',
   fingerAccess: 'askAi.starter.designer.fingerAccess',
   spacePockets: 'askAi.starter.designer.spacePockets',
   looserFit: 'askAi.starter.designer.looserFit',
@@ -107,7 +108,7 @@ const OFFERS: Readonly<
       docs: ['trace', 'specialBins', 'arrange'],
     },
     pockets: {
-      requests: ['fix', 'fingerAccess', 'spacePockets', 'looserFit'],
+      requests: ['fix', 'pack', 'fingerAccess', 'spacePockets', 'looserFit'],
       docs: ['trace', 'arrange'],
     },
     failed: { requests: ['fixBin'], docs: ['binBuild', 'specialBins'] },

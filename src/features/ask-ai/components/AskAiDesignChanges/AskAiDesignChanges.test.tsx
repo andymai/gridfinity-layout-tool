@@ -33,6 +33,7 @@ registerDesignOnScreen({
     return () => owner.listeners.delete(listener);
   },
   shows: (design) => design.designId === owner.openId,
+  inSession: () => false,
 });
 
 const PLAN: DesignPlan = { resize: 2, locked: 1, unlink: 0, variantBins: 3, collab: false };
