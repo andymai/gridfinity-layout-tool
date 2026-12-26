@@ -120,6 +120,23 @@ describe('useStarters', () => {
     expect(ids(result)).toEqual(['fix', 'pack']);
   });
 
+  it('takes the pack away on an edit, until the search of the new work ends', async () => {
+    const { adapter, edit } = tool(() => Promise.resolve([overlap]));
+    const packsSmaller = vi.fn(() => Promise.resolve(true));
+    const pockets: AskAiAdapter = {
+      ...adapter,
+      packsSmaller,
+      situation: { ...adapter.situation, get: () => 'pockets' } as AskAiAdapter['situation'],
+    };
+    const { result } = renderHook(() => useStarters('designer', pockets));
+    await pass(0);
+    expect(ids(result)).toEqual(['fix', 'pack']);
+    edit();
+    expect(ids(result)).toEqual(['fix', 'fingerAccess']);
+    await pass(1000);
+    expect(ids(result)).toEqual(['fix', 'pack']);
+  });
+
   it('offers no pack when the search finds none or fails, and keeps the fix', async () => {
     const { adapter, edit } = tool(() => Promise.resolve([overlap]));
     const packsSmaller = vi.fn(() => Promise.resolve(false));

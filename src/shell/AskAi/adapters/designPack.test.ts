@@ -174,6 +174,18 @@ describe('a design change that packs the pockets', () => {
     await expect(packsSmaller()).resolves.toBe(false);
   });
 
+  it('is found also while the build of the bin has failed, as a later build brings no new work', async () => {
+    open(4, 3, [pocket('a', 5, 5), pocket('b', 120, 80)]);
+    const { generation } = useDesignerStore.getState();
+    useDesignerStore.setState({
+      wasmStatus: 'ready',
+      generation: { ...generation, status: 'error' },
+    });
+    expect(designerAdapter.situation?.get()).toBe('failed');
+    await expect(designerAdapter.packsSmaller?.()).resolves.toBe(true);
+    useDesignerStore.setState({ generation });
+  });
+
   it('is not suggested for a variant, whose parent sets its size', async () => {
     const parent = expectOk(
       await saveDesign({

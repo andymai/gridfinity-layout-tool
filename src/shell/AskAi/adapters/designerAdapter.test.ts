@@ -386,6 +386,15 @@ describe('the designer starters that fit', () => {
 });
 
 describe('the designer situation', () => {
+  it('gives new work after half bins go on or off, which change the sizes a pack may use', () => {
+    const { situation } = designerAdapter;
+    const { ui } = useDesignerStore.getState();
+    const before = situation?.subject?.();
+    useDesignerStore.setState({ ui: { ...ui, halfGridMode: !ui.halfGridMode } });
+    expect(situation?.subject?.()).not.toBe(before);
+    useDesignerStore.setState({ ui });
+  });
+
   it('names a bin with pockets, a build that failed, and an item with no checks', () => {
     const { situation } = designerAdapter;
     // The shared reset leaves the designer store as the test before left it.
