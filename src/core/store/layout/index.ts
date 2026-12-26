@@ -53,6 +53,7 @@ export const useLayoutStore = create<LayoutState>()(
       layout: PLACEHOLDER_LAYOUT,
       activeLayoutId: null,
       lastEditSource: null,
+      plateLoads: 0,
 
       ...createCoreActions(setLocal, set),
     };

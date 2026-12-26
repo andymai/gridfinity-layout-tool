@@ -293,7 +293,11 @@ describe('Ask AI traces', () => {
     sendAskTrace({ ...trace, chat: { sent: 0, dropped: 0, client } });
     sendAskTrace({
       ...trace,
-      chat: { sent: 0, dropped: 0, client: { ...client, retry: true } },
+      chat: {
+        sent: 0,
+        dropped: 0,
+        client: { ...client, retry: true, from: 'suggestion', starter: 'scoop' },
+      },
       waitsFor: ['read_my_layout'],
     });
     const [, finished, , waiting] = bodies;
@@ -303,7 +307,12 @@ describe('Ask AI traces', () => {
       docs_ask_answers_shown: 3,
       docs_ask_answers_stored: 0,
     });
-    expect(waiting?.properties).toMatchObject({ docs_ask_retry: true });
+    expect(finished?.properties).not.toHaveProperty('docs_ask_from');
+    expect(waiting?.properties).toMatchObject({
+      docs_ask_retry: true,
+      docs_ask_from: 'suggestion',
+      docs_ask_starter: 'scoop',
+    });
     bodies.length = 0;
     sendAskTrace(trace);
     expect(bodies.at(-1)?.properties).not.toHaveProperty('docs_ask_page_load');

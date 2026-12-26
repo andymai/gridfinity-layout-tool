@@ -1,6 +1,7 @@
 import { addedFindings } from '@/agent/changes/findingDiff';
 import { CHECK_LIMITS, OPEN_EXPORT } from '@/agent/contract';
 import type { CheckFinding, MemberedFinding } from '@/agent/contract';
+import type { StarterId } from '@/agent/contract/askFacts';
 import { mm } from '@/core/types';
 import type { Layout } from '@/core/types';
 import { summarizeBaseplate } from '@/agent/reader/designs';
@@ -22,9 +23,10 @@ import {
   useBaseplatePageStore,
 } from '@/features/baseplate/store/baseplatePageStore';
 import { computeBaseplateTiling } from '@/features/baseplate/utils/splitPlanner';
-import { plateWarnings } from '@/features/baseplate/utils/plateWarnings';
+import { plateWarnings, stackPrintActive } from '@/features/baseplate/utils/plateWarnings';
 import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
 import { baseplateOnScreen, baseplateScreenOf, plateWarningFinding } from './baseplateScreen';
+import { followStores, subjectOf } from './situationSource';
 
 // A plate within this much of the drawer fits; the panel rounds to tenths too.
 const FIT_SLACK_MM = 0.05;
@@ -116,6 +118,17 @@ function baseplateScreen(): BaseplateScreen | null {
   }
 }
 
+function baseplateFits(id: StarterId): boolean {
+  const plate = useLayoutStore.getState().layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
+  // A vertical stack prints with no magnet holes, and as an eco plate only with mixed sizes.
+  const { format } = useBaseplatePageStore.getState().exportFileNameConfig;
+  const stacks = stackPrintActive(plate, format);
+  if (id === 'magnets') return !plate.magnetHoles && !stacks;
+  if (id === 'joinPieces') return plate.connectorNubs !== true;
+  if (id !== 'eco') return true;
+  return plate.ecoPlate !== true && (!stacks || plate.stackPrint?.mixedSizes === true);
+}
+
 function baseplateSituation(): AskAiSituation {
   if (!isRealLayoutId(useLayoutStore.getState().activeLayoutId)) return 'other';
   const { wasmStatus, generation, tiling } = useBaseplatePageStore.getState();
@@ -128,11 +141,14 @@ function baseplateSituation(): AskAiSituation {
 export const baseplateAdapter: AskAiAdapter = {
   place: () => 'app/baseplate',
   situation: {
-    subscribe: (listener) => {
-      const stops = [useLayoutStore.subscribe(listener), useBaseplatePageStore.subscribe(listener)];
-      return () => stops.forEach((stop) => stop());
-    },
+    subscribe: followStores(useLayoutStore, useBaseplatePageStore, useSettingsStore),
     get: baseplateSituation,
+    subject: subjectOf(() => {
+      const { nozzleSizeMm, maxPrintHeightMm } = useSettingsStore.getState().settings.printSettings;
+      const { format } = useBaseplatePageStore.getState().exportFileNameConfig;
+      return [useLayoutStore.getState().layout, nozzleSizeMm, maxPrintHeightMm, format];
+    }),
+    fits: baseplateFits,
   },
   openDesign: () => null,
   baseplateScreen,

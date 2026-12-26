@@ -2,12 +2,13 @@ import {
   AUTO_COMPACT_FILL,
   AUTO_COMPACT_TURNS,
   MAX_FOCUS_CHARS,
+  askFields,
   canCondense,
+  chatFields,
   chatFill,
   reportedSize,
   condensedOf,
   moveEarlier,
-  summaryField,
 } from './condense';
 import {
   condensed,
@@ -21,6 +22,7 @@ import {
   withoutLastTurn,
   type Conversation,
 } from './history';
+import type { AskOrigin } from '@/agent/contract/askFacts';
 import type { AskCommand } from '@/agent/contract/commands';
 import type { FeedbackDetail } from '@/agent/contract/feedback';
 import {
@@ -35,6 +37,7 @@ import {
   failed,
   feedbackToSend,
   noteRest,
+  noteStart,
   photoField,
   poster,
   isCall,
@@ -44,10 +47,8 @@ import {
   localExchange,
   noteEvent,
   noteMessage,
-  passRequests,
   restoredExchanges,
   resultsOf,
-  sendable,
   settleSteps,
   statusOf,
   unavailableCall,
@@ -57,6 +58,7 @@ import { picturesField, takePictures } from './pictures';
 import type { HeldPictures } from './pictures';
 import { readEvents } from './stream';
 import { traceFields } from './askFacts';
+import { createReviews, passRequests } from './review';
 import type {
   AskedPart,
   AskPhoto,
@@ -160,9 +162,7 @@ export function createSession(host: SessionHost): Session {
       const response = await post(
         {
           op: 'compact',
-          sessionId: before.sessionId,
-          ...summaryField(before),
-          turns: sendable(before.turns),
+          ...chatFields(before),
           ...(wanted ? { focus: wanted } : {}),
           analytics,
         },
@@ -324,6 +324,7 @@ export function createSession(host: SessionHost): Session {
     command?: AskCommand,
     photo?: AskPhoto,
     askedAt?: AskedPart,
+    origin?: AskOrigin,
     retried = false
   ): Promise<boolean> {
     const text = question.trim();
@@ -337,9 +338,7 @@ export function createSession(host: SessionHost): Session {
     if (busy() || started !== generation) return false;
     const passed = pass();
     const current = push(text, page, command, photo);
-    if (askedAt) current.askedAt = askedAt;
-    if (retried) current.retried = true;
-    else if (host.countQuestion) current.askedToday = host.countQuestion();
+    noteStart(current, askedAt, origin, retried ? 'retried' : host.countQuestion?.());
     const { analytics, locale } = host.settings();
     const before = chat();
     current.personal = askShares(before, state.exchanges, command, photo);
@@ -350,15 +349,7 @@ export function createSession(host: SessionHost): Session {
       const now = chat();
       return post(
         {
-          op: 'ask',
-          sessionId: now.sessionId,
-          question: text,
-          page,
-          locale,
-          ...summaryField(now),
-          turns: sendable(now.turns),
-          ...(command === undefined ? {} : { command }),
-          ...photoField(photo),
+          ...askFields(now, current, locale),
           // JSON drops it when undefined. A Retry asks again, so it reads the screen as it is then.
           onScreen,
           // Condensing moves the head that the envelope signed.
@@ -399,8 +390,17 @@ export function createSession(host: SessionHost): Session {
     return true;
   }
 
+  const { review, answerReview } = createReviews({
+    host,
+    changed,
+    busy,
+    claim: () => (controller = new AbortController()).signal,
+    settle,
+  });
+
   async function answerRequest(target: Exchange, answer: RequestAnswer): Promise<void> {
     const request = target.request;
+    if (request?.review) return answerReview(target, answer);
     if (request?.state !== 'asking' || target.status !== 'asking' || !inChat(target)) return;
     if (controller) {
       queued = { target, answer };
@@ -432,13 +432,11 @@ export function createSession(host: SessionHost): Session {
       const response = await post(
         {
           op: 'resume',
-          sessionId: before.sessionId,
+          ...chatFields(before),
           pending: sent.pending,
           ...photoField(target.photo),
           ...picturesField(pictures.get(target.id)),
           results: sent.results,
-          ...summaryField(before),
-          turns: sendable(before.turns),
           ...traced(analytics, target),
         },
         abort.signal
@@ -512,7 +510,7 @@ export function createSession(host: SessionHost): Session {
     if (command === null || lastSent(state.exchanges) !== last || busy()) return;
     if (last.stored) keep(withoutLastTurn(chat()));
     state.exchanges.splice(state.exchanges.indexOf(last), 1);
-    await ask(last.question, page, command, last.photo, last.askedAt, true);
+    await ask(last.question, page, command, last.photo, last.askedAt, last.origin, true);
   }
 
   function open(next: Conversation): void {
@@ -547,6 +545,7 @@ export function createSession(host: SessionHost): Session {
     ask,
     answerHere,
     answerRequest,
+    review,
     stop,
     retry,
     newChat,

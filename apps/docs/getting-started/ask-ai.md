@@ -52,7 +52,12 @@ Each of these puts its text in Ask AI's question field, and you send it. A quest
 
 Type your question, then press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line. A question holds up to 1,000 characters.
 
-A new chat shows questions under <Ui k="askAi.try" />. They fit the tool and the state of your work, and one of them is for a problem. Click one to send it.
+A new chat shows suggestions under <Ui k="askAi.try" />. They fit the tool and the state of your work:
+
+- **A change.** Click it to send it, and Ask AI prepares the change for you to review.
+- **A smaller bin.** When the pockets of the open design fit in a smaller bin, one suggestion offers to pack them into the smallest one. The app looks for that size first, so you see it only when there is one.
+- **A fix.** When the app's own checks find problems in the open layout, bin or baseplate, one suggestion offers to fix them. It says how many there are.
+- **A page of these docs.** It has an arrow at its end. It opens in a new tab and uses none of your questions.
 
 While Ask AI works, it shows each step, such as a search of these docs or a read of your layout. Click <Ui k="askAi.stop" /> to stop an answer.
 
@@ -119,13 +124,15 @@ While a card waits for your answer, the tool shows the change:
 - **New, copy and open.** The card names the layout, the bin design or the baseplate. The app saves what is open before it opens another item. An open plan or shared layout that is not in your library closes without a save, and the card says so. A copy goes into your library, and what is open stays open. When another layout uses the baseplate that you pick, your layout gets a copy of its own. In a shaped drawer, the card also says how many bins the baseplate moves to the stash. Only a change of baseplate has <Ui k="common.undo" /> on its card. To go back to an item that was open before, open it again.
 - **Delete.** The card lists each layout and bin design with its size and last change, 20 at most. The saved history of each item goes too. Ask AI does not delete the open layout, the open design, a design that bins in a saved layout use, or a design that has linked variants. To put the items back, click <Ui k="common.undo" /> on the card. You can do that until you close or reload the app. When you are signed in, sync also deletes the items on your other devices, and Undo brings them back there. To delete a baseplate, use the baseplate library.
 
+When you send a new question while a card waits, the card closes and leaves a row in the chat. Click <Ui k="askAi.passed.review" /> to bring the card back. The app prepares the change again on your work as it is now, and says so when the change no longer fits. A review doesn't count toward your daily limit of questions. A change to a layout or a design needs that layout or design open. The row goes away when you reload the page.
+
 On a computer or a tablet, each setting on a design card or a baseplate card can be a link while its tool is open. Click it, and the app shows you its control. After you apply the change, its row keeps the list of settings.
 
 <Screenshot id="getting-started-ask-ai-design" alt="The bin designer with a Preview badge on the 3D view. The view shows a taller bin with a label tab, and the Proposed change card lists the height and the label tab." spec="Bin designer, desktop 1440 x 900 px, a 2 x 1 bin of 6 units named Marker bin, Ask AI open. Ask for a taller bin with a label tab. Crop from the right edge of the side panel to the right edge of the window, below the header." />
 
 In the bin designer, a <Ui k="binDesigner.preview.proposedBadge" /> badge on the 3D view marks a change that waits for your answer. After you apply a change in the bin designer, Ask AI waits for the 3D preview of the changed bin, for up to one minute. Then it tells you whether the bin built and what the preview warns about, such as a label caption that does not print.
 
-When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocket on one card.
+When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocket on one card. It does the same when you ask for the smallest bin: one card packs the pockets and changes the size of the bin, and one Undo takes both back.
 
 ## Export a design
 
@@ -159,16 +166,16 @@ Type `/` at the start of a question to see the commands of the tool on screen. Y
 
 <Screenshot id="getting-started-ask-ai-commands" alt="The question field of Ask AI with a slash typed. A menu above it lists the commands new, compact, history, help, plan and check, each with a short description." spec="Layout editor, desktop 1440 px, Ask AI open. Type a slash in the question field. Crop to the lower part of the Ask AI column, with the command menu." />
 
-| Command             | Where         | What it does                                                                |
-| ------------------- | ------------- | --------------------------------------------------------------------------- |
-| `/new`              | Each tool     | Starts a new chat.                                                          |
-| `/compact [focus]`  | Each tool     | Condenses the earlier messages. Add what the summary must keep.             |
-| `/history`          | Each tool     | Shows your saved chats.                                                     |
-| `/help`             | Each tool     | Shows what Ask AI can do in this tool.                                      |
-| `/check`            | Each tool     | Runs the checks of the tool, explains what they find and offers a fix.      |
-| `/plan WxD [items]` | Layout editor | Plans a drawer and gives it as a preview.                                   |
-| `/arrange`          | Bin designer  | Packs and lines up the pockets, and finds the smallest bin that holds them. |
-| `/smooth`           | Bin designer  | Cleans up traced outlines. The cleanup never makes an outline tighter.      |
+| Command             | Where         | What it does                                                           |
+| ------------------- | ------------- | ---------------------------------------------------------------------- |
+| `/new`              | Each tool     | Starts a new chat.                                                     |
+| `/compact [focus]`  | Each tool     | Condenses the earlier messages. Add what the summary must keep.        |
+| `/history`          | Each tool     | Shows your saved chats.                                                |
+| `/help`             | Each tool     | Shows what Ask AI can do in this tool.                                 |
+| `/check`            | Each tool     | Runs the checks of the tool, explains what they find and offers a fix. |
+| `/plan WxD [items]` | Layout editor | Plans a drawer and gives it as a preview.                              |
+| `/arrange`          | Bin designer  | Packs the pockets and gives the bin the smallest size that holds them. |
+| `/smooth`           | Bin designer  | Cleans up traced outlines. The cleanup never makes an outline tighter. |
 
 `/check` uses the app's own checks, so it finds the same problems as the warnings of the tool. In the layout editor, it also lists each bin larger than the print bed, and a grid larger than the measured drawer. It lists each bin with a warning in the right panel, also when you do not select it. <Ui k="askAi.retry" /> under a `/check` answer runs the checks again, so after a fix it reads the tool as it is now.
 

@@ -574,28 +574,18 @@ export const CUTOUT_CHANGES_DECLINED =
 export const CUTOUT_CHANGES_UNAVAILABLE =
   'The app could not prepare these changes: no bin design is open in the bin designer. Open the design with manage_item, and propose the changes after the reader applies that.';
 
-const OWN_CALL_PATH = new RegExp(`^(${OWN_CALL_HEADS.join('|')})\\.`);
-
-/** Whether a propose_cutout_changes call holds an op that propose_design_changes refuses in pockets. */
-export function holdsOwnCallOps(input: unknown): boolean {
-  const set = (input as { set?: unknown } | null)?.set;
-  return (
-    Array.isArray(set) &&
-    set.some((change: unknown) => {
-      const path = (change as { path?: unknown } | null)?.path;
-      return typeof path === 'string' && OWN_CALL_PATH.test(path);
-    })
-  );
-}
-
 export function formatProposeCutoutChanges(
   data: ProposeCutoutChangesData,
   summary: string,
   board: CutoutBoard = 'floor',
-  ownCallOps = false
+  ownCallOps = false,
+  packCall: string | null = null
 ): string {
   if (data.outcome === 'refused') {
     const where = data.path === null ? 'the changes' : `the change to ${JSON.stringify(data.path)}`;
+    if (data.room !== undefined && packCall !== null) {
+      return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. ${packCall}`;
+    }
     if (data.room !== undefined && ownCallOps) {
       return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. These changes hold an arrange, align, distribute, center, fit, flip, applyFix or smooth op, which cannot go in the pockets of propose_design_changes. So the room takes two cards: call propose_design_changes with target "open" and set ${JSON.stringify(data.room)} alone, and when the reader applies it, call propose_cutout_changes again with the same changes. Tell the reader that a second card follows.`;
     }

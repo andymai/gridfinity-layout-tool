@@ -232,6 +232,7 @@ describe('the Applied row of a design change', () => {
   registerDesignOnScreen({
     subscribe: () => () => undefined,
     shows: (ref) => ref.designId === design.openId,
+    inSession: () => false,
   });
   const decision = {
     outcome: 'applied' as const,

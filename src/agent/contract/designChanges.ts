@@ -64,6 +64,15 @@ const compartmentSizesInput = z
   .strict();
 export type CompartmentSizesInput = z.infer<typeof compartmentSizesInput>;
 
+export const packOption = z.object({ turn: z.boolean().optional() }).strict();
+export type PackOption = z.infer<typeof packOption>;
+
+const units = z.number().positive().max(1000);
+const footprint = z.object({ width: units, depth: units }).strict();
+/** The bin before and after a pack, in grid units. */
+const packedSize = z.object({ from: footprint, to: footprint }).strict();
+export type PackedSize = z.infer<typeof packedSize>;
+
 const moreDesign = z
   .object({
     name: designName.describe('The name of this design.'),
@@ -98,7 +107,7 @@ export const proposeDesignChangesInput = z
       .array(designSetting)
       .max(MAX_SETTING_CHANGES)
       .describe(
-        'The settings to change, in order. A later change sees the earlier ones. Empty only with compartmentSizes, or with target copy for a copy as it is.'
+        'The settings to change, in order. A later change sees the earlier ones. Empty only with compartmentSizes or pack, or with target copy for a copy as it is.'
       ),
     compartmentSizes: compartmentSizesInput
       .optional()
@@ -112,6 +121,11 @@ export const proposeDesignChangesInput = z
       .optional()
       .describe(
         `Pocket changes on the floor, in the form that propose_cutout_changes takes ("new.<n>", "<id>.<field>", "<id>" with null, "toolSet.<n>"), run on the design after the settings. Use it when the pockets need the settings first, such as a pocket in a bin that set turns into Custom cutouts (style solid), or a tool set that needs the bin bigger: the reader sees one card and applies both with one Undo. The ${OWN_CALL_HEADS.join(', ')} ops go in their own propose_cutout_changes call. With more, the pockets go on the first design only. ${KNIFE_SLOT_TEXT}`
+      ),
+    pack: packOption
+      .optional()
+      .describe(
+        'Packs every pocket and sets the bin to the smallest width and depth that hold them, larger or smaller than now, in this one card: use it when the reader wants the smallest bin, or when the pockets do not fit the floor. The app works out the size, so leave width and depth out of set. It runs last, after set and pockets, on a solid bin without a custom footprint. turn false keeps each pocket at its rotation. With more, it goes to the first design only.'
       ),
     more: z
       .array(moreDesign)
@@ -127,7 +141,17 @@ export const proposeDesignChangesInput = z
     if (input.target === 'copy' && input.name === undefined) {
       ctx.addIssue({ code: 'custom', path: ['name'], message: 'A copy needs a name.' });
     }
-    if (input.target !== 'copy' && input.set.length === 0 && input.compartmentSizes === undefined) {
+    const sized = input.set.findIndex(({ path }) => path === 'width' || path === 'depth');
+    if (input.pack !== undefined && sized !== -1) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['set', sized],
+        message: 'pack works out the width and the depth, so leave them out of set.',
+      });
+    }
+    const isEmpty =
+      input.set.length === 0 && input.compartmentSizes === undefined && input.pack === undefined;
+    if (input.target !== 'copy' && isEmpty) {
       ctx.addIssue({
         code: 'custom',
         path: ['set'],
@@ -175,6 +199,7 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       unlinked: count,
       /** The pockets that the same Apply added, changed and removed, when the call had pockets. */
       pockets: z.object({ added: count, changed: count, removed: count }).strict().optional(),
+      packed: packedSize.optional(),
       ...designApplied,
     })
     .strict(),
@@ -198,6 +223,15 @@ export const DESIGN_CHANGES_DECLINED =
 export const DESIGN_CHANGES_UNAVAILABLE =
   'The app could not prepare these design changes: no bin design is open in the bin designer. Open the design with manage_item and propose the changes after the reader applies that, or propose a new design.';
 
+function formatPacked(packed: PackedSize | undefined): string {
+  if (packed === undefined) return '';
+  const size = ({ width, depth }: PackedSize['from']): string => `${width} x ${depth}`;
+  const [from, to] = [size(packed.from), size(packed.to)];
+  return from === to
+    ? ` It packed every pocket, and the bin kept its size of ${to} grid units.`
+    : ` It packed every pocket, and the bin went from ${from} to ${to} grid units.`;
+}
+
 export function formatProposeDesignChanges(
   data: ProposeDesignChangesData,
   summary: string
@@ -219,7 +253,7 @@ export function formatProposeDesignChanges(
   const pockets =
     data.pockets === undefined
       ? ''
-      : ` The same Apply added ${data.pockets.added}, changed ${data.pockets.changed} and removed ${data.pockets.removed} pockets.`;
+      : ` The same Apply added ${data.pockets.added}, changed ${data.pockets.changed} and removed ${data.pockets.removed} pockets.${formatPacked(data.packed)}`;
   const opens = (it: string): string =>
     designOpened(data.build)
       ? `the bin designer opened ${it}`

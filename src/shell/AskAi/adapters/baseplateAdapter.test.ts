@@ -91,6 +91,59 @@ describe('the baseplate situation', () => {
   });
 });
 
+describe('the baseplate starters that fit', () => {
+  it('offers only what the plate lacks', () => {
+    const { situation } = baseplateAdapter;
+    const ids = ['magnets', 'joinPieces', 'eco'] as const;
+    const offered = (): string[] => ids.filter((id) => situation?.fits?.(id));
+    expect(offered()).toEqual(['magnets', 'joinPieces', 'eco']);
+    useLayoutStore.getState().setBaseplateParams({
+      ...DEFAULT_BASEPLATE_PARAMS,
+      magnetHoles: true,
+      connectorNubs: true,
+      ecoPlate: true,
+    });
+    expect(offered()).toEqual([]);
+  });
+
+  it('offers magnets and an eco plate for a STEP file, which never stacks', () => {
+    const { situation } = baseplateAdapter;
+    const first = useBaseplatePageStore.getState().exportFileNameConfig;
+    useLayoutStore.getState().setBaseplateParams({
+      ...DEFAULT_BASEPLATE_PARAMS,
+      stackPrint: { enabled: true, gapMm: mm(0.2) },
+    });
+    const offered = (): string[] =>
+      (['magnets', 'eco'] as const).filter((id) => situation?.fits?.(id));
+    expect(offered()).toEqual([]);
+    useBaseplatePageStore.setState({ exportFileNameConfig: { ...first, format: 'step' } });
+    expect(offered()).toEqual(['magnets', 'eco']);
+    useBaseplatePageStore.setState({ exportFileNameConfig: first });
+  });
+
+  it('gives new work to check after a print setting or the file format changes', () => {
+    const { situation } = baseplateAdapter;
+    const first = useBaseplatePageStore.getState().exportFileNameConfig;
+    const heard = vi.fn();
+    const stop = situation?.subscribe(heard);
+    const before = situation?.subject?.();
+    expect(situation?.subject?.()).toBe(before);
+    useSettingsStore.setState(({ settings }) => ({
+      settings: {
+        ...settings,
+        printSettings: { ...settings.printSettings, nozzleSizeMm: 0.8 },
+      },
+    }));
+    expect(heard).toHaveBeenCalled();
+    const nozzle = situation?.subject?.();
+    expect(nozzle).not.toBe(before);
+    useBaseplatePageStore.setState({ exportFileNameConfig: { ...first, format: 'step' } });
+    expect(situation?.subject?.()).not.toBe(nozzle);
+    useBaseplatePageStore.setState({ exportFileNameConfig: first });
+    stop?.();
+  });
+});
+
 describe('the baseplate adapter', () => {
   it('finds pieces past the print bed and a plate past the measured drawer', () => {
     useLayoutStore.setState((state) => ({

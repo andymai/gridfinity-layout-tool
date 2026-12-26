@@ -1,3 +1,4 @@
+import type { AskOrigin } from '@/agent/contract/askFacts';
 import { askCommand } from '@/agent/contract/commands';
 import type { AskCommand } from '@/agent/contract/commands';
 import { feedbackDetail, type FeedbackDetail } from '@/agent/contract/feedback';
@@ -18,6 +19,7 @@ import type {
   BrowserCall,
   CallResult,
   AskPhoto,
+  AskedPart,
   Door,
   Exchange,
   NoticeCode,
@@ -79,6 +81,19 @@ export const STREAM_NOTICES: ReadonlySet<string> = new Set([
   'tooLong',
 ]);
 
+export function noteStart(
+  target: Exchange,
+  askedAt: AskedPart | undefined,
+  origin: AskOrigin | undefined,
+  /** The number of this question today, where the host counts. */
+  count: 'retried' | number | undefined
+): void {
+  if (askedAt) target.askedAt = askedAt;
+  if (origin) target.origin = origin;
+  if (count === 'retried') target.retried = true;
+  else if (count !== undefined) target.askedToday = count;
+}
+
 export function noteRest(state: Pick<SessionState, 'resting' | 'rest'>, body: unknown): void {
   const rest = restOf(body);
   if (rest === null) return;
@@ -104,6 +119,11 @@ export function dropLoading(exchanges: readonly Exchange[]): PassedRequest | nul
   let held: PassedRequest | null = null;
   for (const target of exchanges) {
     if (target.request?.state !== 'loading') continue;
+    if (target.request.review) {
+      // A review has no envelope, and its change goes back to its row.
+      target.request = null;
+      continue;
+    }
     held = { target, request: target.request };
     dropRequest(target);
   }
@@ -116,20 +136,6 @@ export function dropRequest(target: Exchange): void {
   target.steps = target.steps.map((step) =>
     step.state === 'waiting' ? { ...step, state: 'error' } : step
   );
-}
-
-/**
- * Ends each request that waits for the reader, for a new question. It gives
- * the last one, whose envelope the question carries for the server to close.
- */
-export function passRequests(exchanges: readonly Exchange[]): PassedRequest | null {
-  let passed: PassedRequest | null = null;
-  for (const earlier of exchanges) {
-    if (earlier.status !== 'asking') continue;
-    if (earlier.request) passed = { target: earlier, request: earlier.request };
-    dropRequest(earlier);
-  }
-  return passed;
 }
 
 export async function failed(

@@ -165,6 +165,8 @@ const rules: CutoutRules = {
         }
       : { outcome: 'none' },
   smallestBin: () => ({ width: 3, depth: 1 }),
+  packSizes: () => [],
+  packSide: () => 1,
   issues: () => [],
   // The cleanup takes only the path pocket g1, and finds no outline at a simplify of 2.
   // At 1.95 its search stops at the work limit.

@@ -60,6 +60,8 @@ export {
   writeDesignParams,
   saveDesign,
 } from './storage';
+export { isEditedInDesigner, writeOverDesign } from './designWriteApi';
+export { migrateParams } from './constants/paramMigration';
 export { ensureSlantRowDesign } from './utils/slantRowDesign';
 
 // Concrete DesignStorePort. Exposed for `shared/storage/` to register with the

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import type { LayoutScreen } from '@/agent/contract/layoutScreen';
 import { STAGING_ID, isRealLayoutId } from '@/core/constants';
-import { useLayoutStore } from '@/core/store';
+import { useHalfGridModeStore, useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import {
   CheckUnavailable,
@@ -12,7 +12,9 @@ import {
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { lazyAdapter } from './lazyAdapter';
+import { hasRoom } from './layoutRoom';
 import { lazyCalls } from './lazyCalls';
+import { followStores } from './situationSource';
 import type * as LayoutChecks from './layoutCheck';
 
 function layoutSituation(): AskAiSituation {
@@ -81,8 +83,10 @@ const layoutAdapter: AskAiAdapter = {
   // Inside the call when the ghosts show: Apply writes the layout in its next line.
   clearPreview: () => layoutPreview.callIfStarted((module) => module.endLayoutPreview()),
   situation: {
-    subscribe: (listener) => useLayoutStore.subscribe(listener),
+    subscribe: followStores(useLayoutStore, useHalfGridModeStore),
     get: layoutSituation,
+    subject: () => useLayoutStore.getState().layout,
+    fits: (id) => id !== 'fillRest' || hasRoom(useLayoutStore.getState().layout),
   },
 };
 

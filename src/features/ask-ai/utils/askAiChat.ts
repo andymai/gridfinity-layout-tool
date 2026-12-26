@@ -5,6 +5,7 @@ import type {
   BrowserCall,
   CallResult,
   Exchange,
+  PassedChange,
   PreparedCall,
   Session,
   SessionState,
@@ -31,6 +32,7 @@ export interface ChatBridge {
   prepareCalls(calls: readonly BrowserCall[], signal: AbortSignal): Promise<PreparedCall[]>;
   apply(call: PreparedCall, signal: AbortSignal): Promise<unknown>;
   answered?(calls: readonly PreparedCall[], results: readonly CallResult[]): void;
+  stillFor?(change: PassedChange): boolean;
   declinedLabel(call: PreparedCall): string;
 }
 
@@ -173,6 +175,7 @@ export function chatSession(): Session {
     apply: (call, signal) =>
       bridge ? bridge.apply(call, signal) : Promise.reject(new Error('Ask AI is not open')),
     answered: (calls, results) => bridge?.answered?.(calls, results),
+    stillFor: (change) => bridge?.stillFor?.(change) ?? true,
     declinedLabel: (call) => bridge?.declinedLabel(call) ?? '',
     newId: generateUUID,
   });

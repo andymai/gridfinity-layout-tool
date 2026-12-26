@@ -3,6 +3,7 @@ import type { Conversation } from '@/agent/client/history';
 import type { ShowMe } from '@/agent/client/render';
 import type { Exchange } from '@/agent/client/session';
 import type { AskCommand } from '@/agent/contract';
+import type { AskFrom, AskOrigin, StarterId } from '@/agent/contract/askFacts';
 import { isWorking, lastSent } from '@/agent/client/session';
 import type { PlanView } from '@/agent/contract';
 import { useInteractionStore } from '@/core/store';
@@ -22,7 +23,6 @@ import { useChatScroll } from '../../hooks/useChatScroll';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
 import { useOutgoingQuestion } from '@/features/ask-ai/hooks/useOutgoingQuestion';
 import { useRest } from '../../hooks/useRest';
-import { useSituation } from '../../hooks/useSituation';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { useAskAiStore } from '../../store/askAiStore';
@@ -82,7 +82,6 @@ export function AskAiPanel({
 }: AskAiPanelProps) {
   const t = useTranslation();
   useChatBridge(adapter, mode, openTool);
-  const situation = useSituation(adapter);
   // A thumb goes to the developer only with this setting on.
   const canRate = useSettingsStore((state) => state.settings.analyticsEnabled);
   const chat = useAskAiChat();
@@ -194,26 +193,26 @@ export function AskAiPanel({
   function focusField(): void {
     if (variant !== 'sheet') input.current?.focus();
   }
-  function reply(text: string): void {
-    ask(text);
+  function reply(text: string, from: AskFrom = 'reply'): void {
+    ask(text, { from });
     focusField();
   }
   useOutgoingQuestion(composerFree && !working && !resting, reply, focusField);
 
-  function ask(question: string, command?: AskCommand): void {
+  function ask(question: string, origin: AskOrigin, command?: AskCommand): void {
     // A newer question passes a /check that still waits for its findings.
     checkToken.current++;
     setHelpOpen(false);
     if (chatSession().busy()) return;
     if (useAskAiPhoto.getState().preparing) {
-      setDraft(question);
+      setDraft(question, origin);
       return;
     }
     const photo = useAskAiPhoto.getState().photo;
     // Send on the card submits the text again, so a /check runs on the tool as it is then.
     if (photo !== null && !useAskAiPrefs.getState().photosAllowed) {
       // A /check or a menu pick took the question out of the field: it waits there again.
-      setDraft(question);
+      setDraft(question, origin);
       setHeld(question);
       useInteractionStore.getState().announceToScreenReader(t('askAi.photo.title'));
       return;
@@ -224,7 +223,7 @@ export function AskAiPanel({
     const taken = useAskAiPhoto.getState().take();
     if (taken === null) useAskAiPhoto.setState({ problem: null });
     void chatSession()
-      .ask(question, placeNow(), command, taken?.photo, partOf(question))
+      .ask(question, placeNow(), command, taken?.photo, partOf(question), origin)
       .then((took) => {
         if (took) {
           // What the reader types later is about the part that is selected then.
@@ -233,21 +232,26 @@ export function AskAiPanel({
         }
         // Stop or New chat during a compaction ends a question before any exchange
         // holds it, so it goes back unless the reader typed or picked since.
-        if (useAskAiStore.getState().draftWrites === cleared) setDraft(question);
+        if (useAskAiStore.getState().draftWrites === cleared) setDraft(question, origin);
         if (taken !== null) useAskAiPhoto.getState().giveBack(taken);
       });
   }
 
   /** Answers a check that found nothing in the app. False: Ask AI must answer it. */
-  function answerClean(question: string, command: AskCommand, withPhoto: boolean): boolean {
+  function answerClean(
+    question: string,
+    origin: AskOrigin,
+    command: AskCommand,
+    withPhoto: boolean
+  ): boolean {
     const key = cleanAnswerKey(command, adapter);
     if (key === null || withPhoto) return false;
     if (!chatSession().answerHere(question, placeNow(), t(key))) {
-      setDraft(question);
+      setDraft(question, origin);
       return true;
     }
     setHelpOpen(false);
-    trackAskAiCheckClean(mode);
+    trackAskAiCheckClean(mode, origin.from);
     return true;
   }
 
@@ -260,11 +264,14 @@ export function AskAiPanel({
     if (typed !== undefined && useAskAiStore.getState().draftWrites === cleared) setDraft(typed);
   }
 
-  function submit(question: string = draft, allowPhotos = false): void {
+  function submit(question: string = draft, allowPhotos = false, starter?: StarterId): void {
     if (!question.trim() || chatSession().busy()) return;
+    const origin: AskOrigin = starter
+      ? { from: 'suggestion', starter }
+      : (useAskAiStore.getState().draftOrigin ?? { from: 'typed' });
     // A photo that is still being made ready would miss its question, which a menu pick took from the field.
     if (useAskAiPhoto.getState().preparing) {
-      setDraft(question);
+      setDraft(question, origin);
       return;
     }
     if (allowPhotos) {
@@ -278,7 +285,7 @@ export function AskAiPanel({
     }
     const typed = parseCommand(question);
     if (typed === null) {
-      ask(question);
+      ask(question, origin);
       return;
     }
     const command = ASK_AI_COMMANDS.find(
@@ -308,7 +315,7 @@ export function AskAiPanel({
         void condense(focus || undefined, question.trim());
         return true;
       },
-      ask,
+      ask: (typed, task) => ask(typed, origin, task),
       check: (typed) => {
         setDraft('');
         const token = ++checkToken.current;
@@ -316,12 +323,14 @@ export function AskAiPanel({
           if (checked.ok) {
             const { photo, preparing } = useAskAiPhoto.getState();
             const withPhoto = photo !== null || preparing;
-            if (!answerClean(typed, checked.value, withPhoto)) ask(typed, checked.value);
+            if (!answerClean(typed, origin, checked.value, withPhoto)) {
+              ask(typed, origin, checked.value);
+            }
             return;
           }
           if (checked.error === 'passed') return;
           // A failed check asks nothing: no findings would read as a clean result.
-          setDraft(typed);
+          setDraft(typed, origin);
           setCommandError(t(checkErrorKey(checked.error)));
         });
       },
@@ -330,14 +339,16 @@ export function AskAiPanel({
   }
 
   // A check asked again runs again: the tool can change after its first answer.
-  function retry({ question, photo }: Exchange): void {
+  function retry({ question, photo, origin = { from: 'typed' } }: Exchange): void {
     setCommandError(null);
     const token = ++checkToken.current;
     const refresh = async (command: AskCommand): Promise<AskCommand | null> => {
       if (command.name !== 'check') return command;
       const checked = await freshCheck(adapter, mode, () => token === checkToken.current);
       if (checked.ok) {
-        return answerClean(question, checked.value, photo !== undefined) ? null : checked.value;
+        return answerClean(question, origin, checked.value, photo !== undefined)
+          ? null
+          : checked.value;
       }
       if (checked.error !== 'passed') setCommandError(t(checkErrorKey(checked.error)));
       return null;
@@ -437,9 +448,9 @@ export function AskAiPanel({
           {!started && !helpOpen && (
             <AskAiEmpty
               mode={mode}
-              situation={situation}
+              adapter={adapter}
               disabled={resting}
-              onStart={(question) => submit(question)}
+              onStart={(question, starter) => submit(question, false, starter)}
             />
           )}
           {chat.earlier.length > 0 && (
@@ -503,6 +514,11 @@ export function AskAiPanel({
                 const live = liveExchange(exchange.id);
                 if (live) void chatSession().answerRequest(live, answer);
               }}
+              onReview={() => {
+                const live = liveExchange(exchange.id);
+                if (live) void chatSession().review(live);
+              }}
+              reviewDisabled={working || chat.exchanges.some(({ request }) => request !== null)}
               onRetry={resting ? undefined : () => retry(exchange)}
               canRate={canRate}
               onFeedback={(value, detail) => rateExchange(exchange.id, value, detail)}

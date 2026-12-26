@@ -294,6 +294,30 @@ describe('AskAiPanel', () => {
     });
   });
 
+  it('says how a question started, which an edit of the ready text keeps', async () => {
+    useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, analyticsEnabled: true } });
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(sse([['message', { content: [{ type: 'text', text: 'Like this.' }] }]]))
+    );
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    act(() => useAskAiStore.getState().prefill('My bin is too large.', 'warning'));
+    fireEvent.change(field, { target: { value: 'My bin is too large. Split it?' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await waitFor(() => expect(bodyOf(0)).toMatchObject({ client: { from: 'warning' } }));
+    await waitFor(() => expect(chatSession().busy()).toBe(false));
+    fireEvent.change(field, { target: { value: 'And then?' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await waitFor(() => expect(bodyOf(1)).toMatchObject({ client: { from: 'typed' } }));
+    await waitFor(() => expect(chatSession().busy()).toBe(false));
+    act(() =>
+      useAskAiStore.setState({
+        outgoing: { text: 'Scoop: make it larger.', part: null, way: 'part' },
+      })
+    );
+    await waitFor(() => expect(bodyOf(2)).toMatchObject({ client: { from: 'part' } }));
+  });
+
   it('offers starter questions in an empty chat', () => {
     render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
     expect(screen.getByText('Add a 1 × 1 bin for M3 screws to this layout.')).toBeInTheDocument();
@@ -486,8 +510,9 @@ describe('AskAiPanel', () => {
     expect(bodyOf(0)).toMatchObject({ page: 'app/designer/interior' });
   });
 
-  it("fits the starters to the tool's situation, and runs its checks from the check starter", async () => {
-    const finding: CheckFinding = { code: 'binsInStash', severity: 'problem', count: 2 };
+  it("fits the starters to the tool's situation, and runs its checks from the fix starter", async () => {
+    useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, analyticsEnabled: true } });
+    const finding: CheckFinding = { code: 'binsOverlap', severity: 'problem', count: 2 };
     const adapter = {
       place: () => 'app/layout',
       openDesign: () => null,
@@ -498,16 +523,19 @@ describe('AskAiPanel', () => {
       <AskAiPanel variant="docked" mode="layout" onClose={() => undefined} adapter={adapter} />
     );
     fetchMock.mockResolvedValueOnce(
-      sse([['message', { content: [{ type: 'text', text: 'Two bins are in the stash.' }] }]])
+      sse([['message', { content: [{ type: 'text', text: 'Two bins overlap.' }] }]])
     );
     expect(
       screen.getByRole('button', { name: 'Find room on the grid for the bins in my stash.' })
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Check this layout for problems.' }));
-    await screen.findAllByText('/check');
-    expect(adapter.check).toHaveBeenCalledOnce();
+    const fix = 'Fix 1 problem in this layout.';
+    fireEvent.click(await screen.findByRole('button', { name: fix }, { timeout: 3000 }));
+    await screen.findAllByText(`/check ${fix}`);
+    // The click checks again, because the work can change after the starter shows.
+    expect(adapter.check).toHaveBeenCalledTimes(2);
     expect(bodyOf(0)).toMatchObject({
-      question: '/check',
+      question: `/check ${fix}`,
+      client: { from: 'suggestion', starter: 'fix' },
       command: { name: 'check', mode: 'layout', findings: [finding] },
     });
   });
@@ -609,7 +637,7 @@ describe('AskAiPanel', () => {
       expect(screen.getAllByText('/check').length).toBeGreaterThan(0);
       expect(field).toHaveValue('');
       expect(fetchMock).not.toHaveBeenCalled();
-      expect(trackAskAiCheckClean).toHaveBeenCalledExactlyOnceWith('designer');
+      expect(trackAskAiCheckClean).toHaveBeenCalledExactlyOnceWith('designer', 'typed');
       expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
     });
 
@@ -965,10 +993,8 @@ describe('AskAiPanel', () => {
       count,
       names: [],
     });
-    const check = vi
-      .fn()
-      .mockResolvedValueOnce([finding(1)])
-      .mockResolvedValueOnce([finding(2)]);
+    let over = 1;
+    const check = () => Promise.resolve([finding(over)]);
     const adapter = { place: () => 'app/baseplate', openDesign: () => null, check };
     useAskAiPhoto.setState({ photo: { data: '/9j/AAAA', width: 64, height: 48 } });
     render(
@@ -980,9 +1006,9 @@ describe('AskAiPanel', () => {
     const send = await screen.findByRole('button', { name: 'Send photos to Ask AI' });
     // The question waits in the field, so a card that goes without a send loses nothing.
     expect(field).toHaveValue('/check');
+    over = 2;
     fireEvent.click(send);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-    expect(check).toHaveBeenCalledTimes(2);
     expect(bodyOf(0)).toMatchObject({ command: { findings: [finding(2)] }, photo: {} });
   });
 
@@ -1374,7 +1400,7 @@ describe('AskAiPanel', () => {
     expect(block).toHaveTextContent('Each maker can ask 15 questions a day.');
     expect(block).toHaveTextContent(/You can ask again at \d/);
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.getByText('Where is there room for another 2 × 2 bin?')).toBeDisabled();
+    expect(screen.getByText('Fill the empty space in this drawer with bins.')).toBeDisabled();
   });
 
   it('takes questions again when the time of the rest is past', () => {
@@ -1391,7 +1417,7 @@ describe('AskAiPanel', () => {
   it('says that Ask AI rests, where to look now and who pays, and takes no question', async () => {
     fetchMock.mockResolvedValueOnce(new Response('{"code":"RESTING"}', { status: 429 }));
     render(<AskAiPanel variant="overlay" mode="layout" onClose={() => undefined} />);
-    fireEvent.click(screen.getByText('Where is there room for another 2 × 2 bin?'));
+    fireEvent.click(screen.getByText('Fill the empty space in this drawer with bins.'));
     const block = await screen.findByRole('status');
     expect(block).toHaveTextContent("Ask AI used today's share of its monthly budget.");
     expect(within(block).getByRole('link', { name: 'Search the docs' })).toBeInTheDocument();
