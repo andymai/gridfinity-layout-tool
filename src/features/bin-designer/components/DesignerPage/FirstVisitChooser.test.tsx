@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Dialog } from '@/design-system';
+import { LanguageSelector } from '@/shared/components/LanguageSelector';
 import { FirstVisitChooser } from '@/features/bin-designer/components/DesignerPage/FirstVisitChooser';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel/CutPanel';
 import type { CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
@@ -135,6 +136,23 @@ describe('FirstVisitChooser', () => {
 
     fireEvent.keyDown(screen.getByRole('button', { name: 'Done' }), { key: 'Escape' });
     expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
+    expect(onChoose).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onChoose).toHaveBeenCalledExactlyOnceWith('dismissed');
+  });
+
+  it('leaves Escape to the open language menu, then takes the next one', () => {
+    const onChoose = vi.fn();
+    render(
+      <>
+        <FirstVisitChooser onChoose={onChoose} />
+        <LanguageSelector />
+      </>
+    );
+    fireEvent.click(screen.getByRole('button', { expanded: false }));
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(onChoose).not.toHaveBeenCalled();
 
     fireEvent.keyDown(document.body, { key: 'Escape' });
