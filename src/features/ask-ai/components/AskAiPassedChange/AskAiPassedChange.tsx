@@ -29,7 +29,7 @@ function subscribe(listener: () => void): () => void {
 
 /** A change card that a new question passed, as a row that brings the card back. */
 export function AskAiPassedChange({
-  change: { call, title, data, problem, partly = false },
+  change: { call, title, data, problem, partly: isPartly },
   toolMode,
   onReview,
   disabled = false,
@@ -41,12 +41,12 @@ export function AskAiPassedChange({
     useCallback(() => passedElsewhere(data, toolMode), [data, toolMode])
   );
   const window = call.name === 'open_export' || call.name === 'open_copy_settings';
-  const label = partly
+  const label = isPartly
     ? t('askAi.passed.partly')
     : window
       ? t('askAi.step.notOpened')
       : t('askAi.step.notApplied');
-  const note = partly
+  const note = isPartly
     ? t('askAi.passed.saved')
     : elsewhere === 'layout'
       ? t('askAi.passed.openLayout')
@@ -74,7 +74,7 @@ export function AskAiPassedChange({
           <p className="mt-0.5 text-xs text-content-secondary [overflow-wrap:anywhere]">{note}</p>
         )}
       </div>
-      {!partly && (
+      {!isPartly && (
         <Button
           size="sm"
           variant="secondary"
