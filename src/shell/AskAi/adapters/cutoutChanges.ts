@@ -231,8 +231,11 @@ const sameRows = (
 /** With `watchBuild`, `waitForAppliedBuild` must take the build after it. */
 export async function applyCutoutCall(
   call: PreparedCall,
-  watchBuild = false
+  watchBuild = false,
+  signal?: AbortSignal
 ): Promise<ProposeCutoutChangesData> {
+  // From here to the write nothing waits, so a Stop before this line changes nothing.
+  signal?.throwIfAborted();
   const data = call.data as DesignCallData;
   const open = openBin();
   if (open === null || !sameDesign(open, data)) {

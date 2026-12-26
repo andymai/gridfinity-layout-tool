@@ -55,6 +55,7 @@ Type your question, then press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kb
 A new chat shows suggestions under <Ui k="askAi.try" />. They fit the tool and the state of your work:
 
 - **A change.** Click it to send it, and Ask AI prepares the change for you to review.
+- **A smaller bin.** When the pockets of the open design fit in a smaller bin, one suggestion offers to pack them into the smallest one. The app looks for that size first, so you see it only when there is one.
 - **A fix.** When the app's own checks find problems in the open layout, bin or baseplate, one suggestion offers to fix them. It says how many there are.
 - **A page of these docs.** It has an arrow at its end. It opens in a new tab and uses none of your questions.
 
@@ -122,6 +123,8 @@ While a card waits for your answer, the tool shows the change:
 - **Rename.** The card has one row for each item: a layout or a bin design, its <Ui k="askAi.rename.from" /> and its <Ui k="askAi.rename.to" />. After you apply it, the library and the open editor show the new names, and sync takes them to your other devices. Apply stops at an item when its name does not save or when you stop Ask AI. It also stops when the item gets another name while the card is open. That item and the items after it keep their old names, and the row that replaces the card names them. To restore the old names, click <Ui k="common.undo" /> on its card while each item still has its new name.
 - **New, copy and open.** The card names the layout, the bin design or the baseplate. The app saves what is open before it opens another item. An open plan or shared layout that is not in your library closes without a save, and the card says so. A copy goes into your library, and what is open stays open. When another layout uses the baseplate that you pick, your layout gets a copy of its own. In a shaped drawer, the card also says how many bins the baseplate moves to the stash. Only a change of baseplate has <Ui k="common.undo" /> on its card. To go back to an item that was open before, open it again.
 - **Delete.** The card lists each layout and bin design with its size and last change, 20 at most. The saved history of each item goes too. Ask AI does not delete the open layout, the open design, a design that bins in a saved layout use, or a design that has linked variants. To put the items back, click <Ui k="common.undo" /> on the card. You can do that until you close or reload the app. When you are signed in, sync also deletes the items on your other devices, and Undo brings them back there. To delete a baseplate, use the baseplate library.
+
+When you send a new question while a card waits, the card closes and leaves a row in the chat. Click <Ui k="askAi.passed.review" /> to bring the card back. The app prepares the change again on your work as it is now, and says so when the change no longer fits. A review doesn't count toward your daily limit of questions. A change to a layout or a design needs that layout or design open. The row goes away when you reload the page.
 
 On a computer or a tablet, each setting on a design card or a baseplate card can be a link while its tool is open. Click it, and the app shows you its control. After you apply the change, its row keeps the list of settings.
 

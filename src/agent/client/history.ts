@@ -308,7 +308,7 @@ export function withoutLastTurn(conversation: Conversation): Conversation {
   return { ...conversation, turns: conversation.turns.slice(0, -1) };
 }
 
-function contentBlocks(content: unknown): Record<string, unknown>[] {
+export function contentBlocks(content: unknown): Record<string, unknown>[] {
   return Array.isArray(content) ? content.filter(isRecord) : [];
 }
 

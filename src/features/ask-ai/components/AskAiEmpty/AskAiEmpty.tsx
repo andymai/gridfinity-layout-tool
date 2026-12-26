@@ -53,6 +53,7 @@ const ICONS: Readonly<Record<StarterId, readonly string[]>> = {
   labelTab: ['M2.5 4h7l4 4-4 4h-7z', 'M5.5 8h2'],
   toolSet: WRENCH,
   newBin: PLUS_BOX,
+  pack: ['M2.5 5.5h8v8h-8z', 'M13.5 2.5l-3 3M10.5 3v2.5H13'],
   fingerAccess: ['M4 13.5V7a4 4 0 0 1 8 0v6.5', 'M6.5 7.5a1.5 1.5 0 0 1 3 0'],
   spacePockets: SPACING,
   looserFit: SPACING,

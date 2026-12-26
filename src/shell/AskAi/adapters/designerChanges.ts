@@ -53,10 +53,12 @@ import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
 import { cutoutWallHeightMm } from '@/shared/utils/cutoutFill';
 import { sameJson } from '@/shared/utils/stableJson';
+import { copiesOf } from '@/features/bin-designer/utils/cutoutArrangeRules';
 import { designRules, FILL_PATHS } from '@/features/bin-designer/utils/designRules';
 import { compartmentSizeText } from '@/features/bin-designer/utils/compartmentSizePlan';
 import { preparePackOn } from './designPack';
 import * as Pockets from './designPockets';
+import { holdPocketOutlines } from './pocketFindings';
 
 // Not getCollabMode: a second importer keeps it in the startup chunk.
 function sharedLive(): boolean {
@@ -204,6 +206,38 @@ function prepareNow(
 
 const nothingMoves = (prepared: PreparedDesign, pockets: { rows: readonly unknown[] } | null) =>
   prepared.kind === 'preview' && prepared.changes.length === 0 && (pockets?.rows.length ?? 0) === 0;
+
+const PACK_ONLY = { summary: 'Pack the pockets', target: 'open', set: [], pack: {} };
+
+// The search runs with no click and on the main thread, so its work has a limit.
+const MAX_SEARCH_WORK = 20_000;
+// What one start costs before it packs a pocket, counted in pockets.
+const START_WORK = 10;
+
+/** A locked pocket can make every start give one bin, so the search then ends on none of them early. */
+function packSearchFits({ params, ui }: ReturnType<typeof useDesignerStore.getState>): boolean {
+  const starts = params.width * params.depth * (ui.halfGridMode ? 4 : 1);
+  return starts * (START_WORK + copiesOf(params.cutouts, true).length) <= MAX_SEARCH_WORK;
+}
+
+/**
+ * Whether the card of a pack would shrink the open bin. False also for a bin
+ * whose search would block the page. The card itself has no such limit.
+ */
+export async function packsSmaller(): Promise<boolean> {
+  if ((await variantsOf(useDesignerStore.getState().currentDesignId)).variant) return false;
+  const release = await holdPocketOutlines(useDesignerStore.getState().params);
+  try {
+    const state = useDesignerStore.getState();
+    if (state.itemKind !== 'bin' || !packSearchFits(state)) return false;
+    const { packed } = prepareNow('pack-starter', PACK_ONLY);
+    if (packed === undefined) return false;
+    const { from, to } = packed;
+    return to.width * to.depth < from.width * from.depth;
+  } finally {
+    release();
+  }
+}
 
 /** Prepares a design change on the design open in the bin designer, for its card. */
 export async function prepareDesignCall(
@@ -389,8 +423,11 @@ function resizeLinked(
 export async function applyDesignCall(
   call: PreparedCall,
   mutations: Mutations,
-  watchBuild = false
+  watchBuild = false,
+  signal?: AbortSignal
 ): Promise<ProposeDesignChangesData> {
+  // From here to a write in the open design nothing waits, so a Stop before this line changes nothing.
+  signal?.throwIfAborted();
   const data = call.data as DesignCallData;
   const { open, prepared, pockets, packed, fills } = prepareNow(call.id, data.input);
   if (prepared.kind === 'refused') return prepared.data;
@@ -456,7 +493,8 @@ export async function applyDesignCall(
     clearDesignCallPreview();
     const made = await createDesign(
       [{ name: prepared.name ?? 'Untitled', params: prepared.params }, ...(prepared.more ?? [])],
-      copy ? data : null
+      copy ? data : null,
+      signal
     );
     Pockets.forgetPocketIds(call.id);
     if (made.outcome !== 'applied') return made;
