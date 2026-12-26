@@ -131,6 +131,8 @@ export function DragPreview() {
               (() => {
                 // Smart rotation: match Bin.tsx logic - rotate if significantly taller than wide
                 const shouldRotate = bin.depth > bin.width * 1.5;
+                // Turned, the label's width runs along the bin's depth.
+                const drawnDepthRatio = (bin.depth * cellSizeY) / (bin.width * cellSize);
                 return (
                   <div
                     className="text-center pointer-events-none select-none text-xs truncate px-1"
@@ -138,7 +140,7 @@ export function DragPreview() {
                       color: textColor,
                       opacity: 0.85,
                       transform: shouldRotate ? 'rotate(-90deg)' : 'none',
-                      width: shouldRotate ? `${(bin.depth / bin.width) * 90}%` : 'auto',
+                      width: shouldRotate ? `${drawnDepthRatio * 90}%` : 'auto',
                       ...(shape && {
                         position: 'absolute',
                         left: `${shape.content.left + shape.content.width / 2}%`,
