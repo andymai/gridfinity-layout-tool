@@ -171,7 +171,12 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       if ('gridShiftY' in event.payload.changes && event.payload.changes.gridShiftY === undefined) {
         delete next.drawer.gridShiftY;
       }
-      settleBins(next.bins, event.payload.displacedBinIds ?? [], event.payload.shiftBins);
+      settleBins(
+        next.bins,
+        event.payload.displacedBinIds ?? [],
+        event.payload.shiftBins,
+        event.payload.droppedOverhangIds
+      );
       break;
 
     case 'drawer.outlineSet': {
