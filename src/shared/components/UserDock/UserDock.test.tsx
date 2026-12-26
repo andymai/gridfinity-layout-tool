@@ -78,6 +78,18 @@ describe('UserDock', () => {
     expect(screen.getByRole('link', { name: /github/i })).toBeTruthy();
   });
 
+  it('closes on Escape and marks the key as handled, so nothing behind it closes too', () => {
+    setSession('anonymous');
+    render(<UserDock />);
+    const trigger = screen.getByRole('button', { name: /open account menu/i });
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    const passedOn = fireEvent.keyDown(trigger, { key: 'Escape' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(passedOn).toBe(false);
+  });
+
   it('shows "Ready when you are" when the library is empty', () => {
     setSession('anonymous');
     setLayoutCount(0);
