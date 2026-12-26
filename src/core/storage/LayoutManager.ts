@@ -43,7 +43,7 @@ import {
   storageNewerCopy,
 } from '@/core/result';
 import { classifyStorageError } from './errorUtils';
-import { findLibraryEntry, updateLibraryEntryAtIndex, withStoredEntries } from './libraryUtils';
+import { findLibraryEntry, updateLibraryEntryAtIndex } from './libraryUtils';
 import { notifyLibraryChanged } from './librarySync';
 import { getLayoutStorageKey, loadLayoutResult } from './LayoutService';
 import { layoutCopyName } from '@/core/layoutNames';
@@ -147,6 +147,33 @@ async function saveLayoutInternal(
 ): Promise<Result<void, StorageError>> {
   const key = getLayoutStorageKey(layoutId);
   return backend.saveAsync(key, layout);
+}
+
+/**
+ * `library` with the entries of the other layouts brought up to `stored`: an
+ * entry that another tab saved later stays as stored, and an entry that only
+ * storage holds stays in the index. A save then never moves another layout
+ * back to an older save, which would let a stale copy of that layout pass the
+ * check in {@link saveLayoutAndLibrary}.
+ *
+ * @param savedId - The layout whose entry in `library` is the one to keep
+ */
+function withStoredEntries(
+  library: LayoutLibrary,
+  stored: LayoutLibrary | null,
+  savedId?: string
+): LayoutLibrary {
+  if (!stored) return library;
+  const storedById = new Map(stored.entries.map((entry) => [entry.id, entry]));
+  const entries = library.entries.map((entry) => {
+    const storedEntry = storedById.get(entry.id);
+    return entry.id !== savedId && storedEntry && storedEntry.modifiedAt > entry.modifiedAt
+      ? storedEntry
+      : entry;
+  });
+  const known = new Set(library.entries.map((entry) => entry.id));
+  const onlyStored = stored.entries.filter((entry) => !known.has(entry.id));
+  return { ...library, entries: [...entries, ...onlyStored] };
 }
 
 /**

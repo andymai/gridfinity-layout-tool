@@ -39,7 +39,6 @@ import {
   storageCorrupted,
   storageUnavailable,
 } from '@/core/result';
-import { withStoredEntries } from './libraryUtils';
 import { notifyLibraryChanged } from './librarySync';
 import { LAYOUT_KEY_PREFIX, LEGACY_STORAGE_KEY, LIBRARY_STORAGE_KEY } from './storageKeys';
 
@@ -344,22 +343,49 @@ async function updateStoredLibrary(
 }
 
 /**
- * Adds `library` to the stored index, or resolves to null when that fails. The
- * result keeps the active entry of `library`, which describes the copy that this
+ * The stored index with the active layout of `library` as the active one. The
+ * other parts of `library` do not count, because they can come from an old index
+ * in localStorage that still lists deleted layouts.
+ */
+function withActiveLayoutOf(library: LayoutLibrary, stored: LayoutLibrary | null): LayoutLibrary {
+  if (!stored) return library;
+  const { activeLayoutId } = library;
+  const isActive = (entry: LayoutEntry): boolean => entry.id === activeLayoutId;
+  return {
+    ...stored,
+    activeLayoutId,
+    entries: stored.entries.some(isActive)
+      ? stored.entries
+      : [...stored.entries, ...library.entries.filter(isActive)],
+  };
+}
+
+/**
+ * `index` with the active entry of `opened`, which describes the copy that this
  * page has read. With the time of a later save of another tab, the next save here
  * would pass the check for a newer copy and undo that save.
  */
-async function mergeIntoStored(library: LayoutLibrary): Promise<LayoutLibrary | null> {
-  const written = await updateStoredLibrary((stored) => withStoredEntries(library, stored));
-  return isOk(written) ? withStoredEntries(library, written.value, library.activeLayoutId) : null;
+function withEntryOf(opened: LayoutLibrary, index: LayoutLibrary): LayoutLibrary {
+  const own = opened.entries.find((entry) => entry.id === opened.activeLayoutId);
+  if (!own) return index;
+  return { ...index, entries: index.entries.map((entry) => (entry.id === own.id ? own : entry)) };
 }
 
-function removeLocalLibrary(): void {
-  try {
-    window.localStorage.removeItem(LIBRARY_STORAGE_KEY);
-  } catch {
-    // Best-effort cleanup
+/**
+ * Moves the index in localStorage to the database, unless the database has one.
+ * Resolves to the index that the database then holds, or to null when it is closed.
+ */
+async function migrateLocalLibrary(local: LayoutLibrary): Promise<LayoutLibrary | null> {
+  const written = await updateStoredLibrary((stored) => stored ?? local);
+  if (isErr(written)) return null;
+  if (written.value === local) {
+    try {
+      window.localStorage.removeItem(LIBRARY_STORAGE_KEY);
+    } catch {
+      // Best-effort cleanup
+    }
   }
+  return written.value;
 }
 
 function loadLegacyLayout(): Layout | null {
@@ -532,20 +558,8 @@ export async function initializeLayoutLibrary(): Promise<{
   // Try IndexedDB first (primary), then localStorage fallback, then legacy migration
   const idbLibrary = await loadLibraryAsync();
   const localLibrary = idbLibrary ? null : loadLibrary();
-  let library = idbLibrary ?? localLibrary ?? (await migrateFromLegacyStorage());
-
-  // If library came from localStorage (not IDB), migrate it to IndexedDB now.
-  // Best-effort: the localStorage copy remains as fallback when the write fails.
-  if (localLibrary) {
-    const written = await updateStoredLibrary((stored) => stored ?? localLibrary);
-    if (isOk(written)) {
-      library = written.value;
-      if (library === localLibrary) {
-        // Migration succeeded — remove stale localStorage copy to prevent future fallback reads
-        removeLocalLibrary();
-      }
-    }
-  }
+  const migrated = localLibrary && (await migrateLocalLibrary(localLibrary));
+  let library = idbLibrary ?? migrated ?? localLibrary ?? (await migrateFromLegacyStorage());
 
   if (!library) {
     const layoutId = generateLayoutId();
@@ -558,6 +572,15 @@ export async function initializeLayoutLibrary(): Promise<{
   // Load active layout from IndexedDB, then localStorage fallback
   let activeLayout = await loadLayoutAsync(library.activeLayoutId);
 
+  if (localLibrary && !migrated) {
+    // The database was closed for the first try, and can be open by now.
+    const held = await migrateLocalLibrary(localLibrary);
+    if (held && held !== localLibrary) {
+      library = held;
+      activeLayout = await loadLayoutAsync(library.activeLayoutId);
+    }
+  }
+
   if (!activeLayout) {
     console.warn(`Active layout ${library.activeLayoutId} not found, attempting recovery`);
 
@@ -565,7 +588,8 @@ export async function initializeLayoutLibrary(): Promise<{
       activeLayout = await loadLayoutAsync(entry.id);
       if (activeLayout) {
         const opened: LayoutLibrary = { ...library, activeLayoutId: entry.id };
-        library = (await mergeIntoStored(opened)) ?? opened;
+        const written = await updateStoredLibrary((stored) => withActiveLayoutOf(opened, stored));
+        library = isOk(written) ? withEntryOf(opened, written.value) : opened;
         break;
       }
     }
@@ -594,15 +618,8 @@ export async function initializeLayoutLibrary(): Promise<{
         entries: [...library.entries, createLibraryEntry(layoutId, recoveredLayout)],
       };
       library = await persistNewLayoutAsync(layoutId, recoveredLayout, (stored) =>
-        withStoredEntries(recovered, stored)
+        withActiveLayoutOf(recovered, stored)
       );
-    }
-  } else if (library === localLibrary) {
-    // The write above can have failed on a database that is open by now.
-    const merged = await mergeIntoStored(localLibrary);
-    if (merged) {
-      library = merged;
-      removeLocalLibrary();
     }
   }
 
