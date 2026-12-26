@@ -1,4 +1,4 @@
-import type { AskPhoto } from '@/agent/client/session';
+import type { AskPhoto, Exchange } from '@/agent/client/session';
 import { downscalePhoto } from '@/shared/photo';
 
 // String.fromCharCode takes the bytes as arguments, and an engine caps how many.
@@ -22,6 +22,15 @@ const originals = new WeakMap<AskPhoto, Blob>();
 
 /** The file as the reader picked it, which the page keeps in memory for a trace at its full size. */
 export const originalOf = (photo: AskPhoto): Blob | undefined => originals.get(photo);
+
+/** By id, since a condensed chat keeps the question of a waiting change behind newer ones. */
+export function newestPhoto(exchanges: readonly Exchange[]): AskPhoto | null {
+  let newest: Exchange | undefined;
+  for (const exchange of exchanges) {
+    if (exchange.photo !== undefined && exchange.id > (newest?.id ?? -1)) newest = exchange;
+  }
+  return newest?.photo ?? null;
+}
 
 /** A picked or pasted file, scaled and stripped of its metadata on this device, or why it cannot go. */
 export async function readyPhoto(file: Blob): Promise<AskPhoto | 'unreadable' | 'tooLarge'> {

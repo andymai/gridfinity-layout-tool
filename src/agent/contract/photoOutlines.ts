@@ -223,7 +223,7 @@ function scaleLine(found: PhotoScale): string {
       const named = found.tool ?? 'one outline';
       const length =
         found.longMm === undefined ? '' : `: ${tenth(found.longMm)} mm on its long side`;
-      return `The mm sizes use the length that the reader gave for ${named}${length}. Each other outline is scaled by the same mm per px. In the answer, name ${named} as the outline that you scaled by, and give the new size of each tool.`;
+      return `The mm sizes use the length that the reader gave for ${named}${length}. Each other outline is scaled by the same ratio. In the answer, name ${named} as the outline that you scaled by, and give the new size of each tool.`;
     }
   }
 }
@@ -359,7 +359,7 @@ export function formatReadPhotoOutlines(data: ReadPhotoOutlinesData): string {
   }
   const traced = data.photo;
   const { scale: found, tools, found: count, widthPx, heightPx, key } = traced;
-  const shown = tools.length < count ? ` (the ${tools.length} largest)` : '';
+  const shown = tools.length < count ? ` (${tools.length} shown)` : '';
   const problem = scaleProblem(data.photo);
   const wrong = problem !== null;
   return [

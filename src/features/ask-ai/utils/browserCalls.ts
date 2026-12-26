@@ -34,7 +34,7 @@ import type {
   AppReadMyLayoutData,
   ReaderToolName,
 } from '@/agent/contract';
-import type { AskPhoto, BrowserCall, Exchange, PreparedCall } from '@/agent/client/session';
+import type { AskPhoto, BrowserCall, PreparedCall } from '@/agent/client/session';
 import { appliedChanges, prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { runDesignReaderTool } from '@/agent/reader/designs';
@@ -337,9 +337,6 @@ export function toolToOpen(calls: readonly BrowserCall[]): AskAiMode | null {
   const changes = calls.filter((call) => CHANGES.has(call.name));
   return changes.length === 1 ? toolOfChange(changes[0]) : null;
 }
-
-export const newestPhoto = (exchanges: readonly Exchange[]): AskPhoto | null =>
-  exchanges.findLast((exchange) => exchange.photo !== undefined)?.photo ?? null;
 
 async function prepareCall(
   call: BrowserCall,

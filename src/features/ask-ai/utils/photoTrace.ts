@@ -100,13 +100,16 @@ function sizedShapes(scene: SceneTrace): Sized[] {
   });
 }
 
+// More than one, since a ruler can be longer than the thin tool whose length the reader gave.
+const LONG_PLACES = 3;
+
 /**
- * The shapes that get an id. The tracer sorts them by area, so the last place
- * goes to the longest tool of the rest: a known length can be that of a thin tool.
+ * The shapes that get an id. The tracer sorts them by area, so the last places
+ * go to the longest tools of the rest: a known length can be that of a thin tool.
  */
 function shownShapes(sized: readonly Sized[], frame: TraceFrame): readonly Sized[] {
-  const last = PHOTO_OUTLINE_LIMITS.TOOLS - 1;
-  if (sized.length <= last) return sized;
+  if (sized.length <= PHOTO_OUTLINE_LIMITS.TOOLS) return sized;
+  const byArea = PHOTO_OUTLINE_LIMITS.TOOLS - LONG_PLACES;
   // A later read knows the size of the photo in whole pixels only, and it must pick the same shapes.
   const [width, height] = [Math.round(frame.width), Math.round(frame.height)];
   const isSurface = ({ shape, pixels }: Sized): boolean =>
@@ -118,12 +121,18 @@ function shownShapes(sized: readonly Sized[], frame: TraceFrame): readonly Sized
       },
       { widthPx: width, heightPx: height }
     );
-  const rest = sized.slice(last);
-  const tools = rest.filter((one) => !isSurface(one));
-  const longest = (tools.length > 0 ? tools : rest).reduce((top, one) =>
-    one.pixels.long > top.pixels.long ? one : top
+  const rest = sized.slice(byArea).map((one) => ({ one, surface: isSurface(one) }));
+  const long = new Set(
+    [...rest]
+      .sort(
+        (a, b) => Number(a.surface) - Number(b.surface) || b.one.pixels.long - a.one.pixels.long
+      )
+      .slice(0, LONG_PLACES)
   );
-  return [...sized.slice(0, last), longest];
+  return [
+    ...sized.slice(0, byArea),
+    ...rest.filter((entry) => long.has(entry)).map(({ one }) => one),
+  ];
 }
 
 const idOf = (index: number): string => `t${index + 1}`;
@@ -145,19 +154,6 @@ function outlinesBy(
 
 export function pocketOutlines(scene: SceneTrace, frame: TraceFrame): Map<string, TracedOutline> {
   return outlinesBy(scene, frame, (shape) => shape.outputPoints, scene.units);
-}
-
-function givenOutlines(
-  scene: SceneTrace,
-  frame: TraceFrame,
-  mmPerPx: number
-): Map<string, TracedOutline> {
-  return outlinesBy(
-    scene,
-    frame,
-    (shape) => shape.imagePoints.map(({ x, y }) => ({ x: x * mmPerPx, y: y * mmPerPx })),
-    'mm'
-  );
 }
 
 export function outlinesOf(
@@ -304,25 +300,66 @@ const traces = new WeakMap<AskPhoto, Reading>();
 
 type FoundPhoto = NonNullable<ReadPhotoOutlinesData['photo']>;
 
-function knownTool(traced: FoundPhoto, id: string): PhotoTool | undefined {
-  if (id !== LONGEST_TOOL) return traced.tools.find((one) => one.id === id && one.longPx > 0);
+function knownTool(
+  traced: FoundPhoto,
+  id: string,
+  side: 'longMm' | 'longPx'
+): PhotoTool | undefined {
+  const lengthOf = (one: PhotoTool): number => one[side] ?? 0;
+  if (id !== LONGEST_TOOL) return traced.tools.find((one) => one.id === id && lengthOf(one) > 0);
   return traced.tools
-    .filter((one) => one.longPx > 0 && !coversPhoto(one, traced))
-    .sort((a, b) => b.longPx - a.longPx)
+    .filter((one) => lengthOf(one) > 0 && !coversPhoto(one, traced))
+    .sort((a, b) => lengthOf(b) - lengthOf(a))
     .at(0);
+}
+
+const scaledPoints = (points: readonly Point[], by: number): Point[] =>
+  points.map(({ x, y }) => ({ x: x * by, y: y * by }));
+
+interface GivenScale {
+  readonly named: PhotoTool;
+  readonly sizeOf: (one: PhotoTool) => { readonly long: number; readonly short: number };
+  readonly pointsOf: (shape: SceneShape) => Point[];
+}
+
+const SCALE_AGREES = 0.1;
+
+/**
+ * The photo's own scale also undoes the slant of the camera, so its sizes stay when the given
+ * length agrees with them. A false find, such as a card that is none, warps them instead, so a
+ * length that disagrees scales the pixels.
+ */
+function givenScale(traced: FoundPhoto, { tool, longMm }: KnownLength): GivenScale | undefined {
+  const straight = photoScaleWrong(traced) ? undefined : knownTool(traced, tool, 'longMm');
+  const ratio = longMm / (straight?.longMm ?? 0);
+  if (straight !== undefined && Math.abs(ratio - 1) <= SCALE_AGREES) {
+    return {
+      named: straight,
+      sizeOf: (one) => ({ long: (one.longMm ?? 0) * ratio, short: (one.shortMm ?? 0) * ratio }),
+      pointsOf: ({ outputPoints }) => scaledPoints(outputPoints, ratio),
+    };
+  }
+  const named = knownTool(traced, tool, 'longPx');
+  if (named === undefined) return undefined;
+  const mmPerPx = longMm / named.longPx;
+  return {
+    named,
+    sizeOf: ({ longPx, shortPx }) => ({ long: longPx * mmPerPx, short: shortPx * mmPerPx }),
+    pointsOf: ({ imagePoints }) => scaledPoints(imagePoints, mmPerPx),
+  };
 }
 
 function scaledBy({ data, scene }: Traced, known: KnownLength): ReadPhotoOutlinesData {
   const traced = data.photo;
   if (traced === null) return data;
-  const named = knownTool(traced, known.tool);
-  if (named === undefined) {
+  const given = givenScale(traced, known);
+  if (given === undefined) {
     if (known.tool !== LONGEST_TOOL) return UNKNOWN_TOOL;
     return data.server === undefined ? NO_TOOL : { ...NO_TOOL, server: data.server };
   }
-  const mmPerPx = known.longMm / named.longPx;
+  const { named, sizeOf, pointsOf } = given;
   const frame = { width: traced.widthPx, height: traced.heightPx };
-  const outlines = scene === null ? new Map() : givenOutlines(scene, frame, mmPerPx);
+  const outlines = scene === null ? new Map() : outlinesBy(scene, frame, pointsOf, 'mm');
   const { key: _photoKey, ...rest } = traced;
   const key =
     traced.key === undefined || outlines.size === 0
@@ -335,11 +372,10 @@ function scaledBy({ data, scene }: Traced, known: KnownLength): ReadPhotoOutline
       ...rest,
       ...(key === undefined ? {} : { key }),
       scale: { kind: 'given', tool: named.id, longMm: known.longMm },
-      tools: traced.tools.map((one) => ({
-        ...one,
-        longMm: withinMm(one.longPx * mmPerPx),
-        shortMm: withinMm(one.shortPx * mmPerPx),
-      })),
+      tools: traced.tools.map((one) => {
+        const { long, short } = sizeOf(one);
+        return { ...one, longMm: withinMm(long), shortMm: withinMm(short) };
+      }),
     },
   });
   return scaled.success ? scaled.data : FAILED;
