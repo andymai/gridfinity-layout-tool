@@ -36,15 +36,6 @@ export function useResponsive(): ResponsiveState {
   const resizeTimeoutRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
-    // Media queries for breakpoints - these fire only when crossing thresholds
-    const mobileQuery = window.matchMedia(`(max-width: ${BREAKPOINTS.MD - 1}px)`);
-    const tabletQuery = window.matchMedia(
-      `(min-width: ${BREAKPOINTS.MD}px) and (max-width: ${BREAKPOINTS.LG - 1}px)`
-    );
-    const desktopQuery = window.matchMedia(`(min-width: ${BREAKPOINTS.LG}px)`);
-    const touchQuery = window.matchMedia('(pointer: coarse)');
-    const landscapeQuery = window.matchMedia('(orientation: landscape)');
-
     // Immediate update for breakpoint changes (these are already efficient)
     const updateState = () => {
       setState(getResponsiveState());
@@ -61,12 +52,13 @@ export function useResponsive(): ResponsiveState {
       }, RESIZE_DEBOUNCE_MS);
     };
 
-    // Listen for changes - matchMedia handlers fire immediately (efficient)
-    mobileQuery.addEventListener('change', updateState);
-    tabletQuery.addEventListener('change', updateState);
-    desktopQuery.addEventListener('change', updateState);
-    touchQuery.addEventListener('change', updateState);
-    landscapeQuery.addEventListener('change', updateState);
+    const unsubscribes = [
+      `(max-width: ${BREAKPOINTS.MD - 1}px)`,
+      `(min-width: ${BREAKPOINTS.MD}px) and (max-width: ${BREAKPOINTS.LG - 1}px)`,
+      `(min-width: ${BREAKPOINTS.LG}px)`,
+      '(pointer: coarse)',
+      '(orientation: landscape)',
+    ].map((query) => subscribeToMediaQuery(query, updateState));
 
     // Debounce resize events for viewport dimension updates
     window.addEventListener('resize', debouncedResizeHandler);
@@ -74,11 +66,7 @@ export function useResponsive(): ResponsiveState {
     updateState();
 
     return () => {
-      mobileQuery.removeEventListener('change', updateState);
-      tabletQuery.removeEventListener('change', updateState);
-      desktopQuery.removeEventListener('change', updateState);
-      touchQuery.removeEventListener('change', updateState);
-      landscapeQuery.removeEventListener('change', updateState);
+      unsubscribes.forEach((unsubscribe) => unsubscribe());
       window.removeEventListener('resize', debouncedResizeHandler);
       if (resizeTimeoutRef.current) {
         clearTimeout(resizeTimeoutRef.current);
@@ -88,6 +76,56 @@ export function useResponsive(): ResponsiveState {
 
   return state;
 }
+
+interface MediaQueryLike {
+  matches?: boolean;
+  addEventListener?: (type: 'change', listener: () => void) => void;
+  removeEventListener?: (type: 'change', listener: () => void) => void;
+  addListener?: (listener: () => void) => void;
+  removeListener?: (listener: () => void) => void;
+}
+
+function isMediaQueryLike(value: unknown): value is MediaQueryLike {
+  return typeof value === 'object' && value !== null;
+}
+
+function queryMedia(query: string): MediaQueryLike | undefined {
+  if (typeof window.matchMedia !== 'function') return undefined;
+  try {
+    const result: unknown = window.matchMedia(query);
+    return isMediaQueryLike(result) ? result : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function subscribeToMediaQuery(query: string, onChange: () => void): () => void {
+  const mql = queryMedia(query);
+  if (!mql) return noop;
+  try {
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', onChange);
+      return () => {
+        if (typeof mql.removeEventListener === 'function') {
+          mql.removeEventListener('change', onChange);
+        }
+      };
+    }
+    if (typeof mql.addListener === 'function') {
+      mql.addListener(onChange);
+      return () => {
+        if (typeof mql.removeListener === 'function') {
+          mql.removeListener(onChange);
+        }
+      };
+    }
+  } catch {
+    return noop;
+  }
+  return noop;
+}
+
+function noop(): void {}
 
 /**
  * Get current responsive state from window.
@@ -112,7 +150,7 @@ function getResponsiveState(): ResponsiveState {
   const isMobile = width < BREAKPOINTS.MD;
   const isTablet = width >= BREAKPOINTS.MD && width < BREAKPOINTS.LG;
   const isDesktop = width >= BREAKPOINTS.LG;
-  const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+  const isTouchDevice = queryMedia('(pointer: coarse)')?.matches === true;
   const isLandscape = width > height;
 
   let layoutMode: LayoutMode = 'desktop';

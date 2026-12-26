@@ -319,6 +319,77 @@ describe('useResponsive', () => {
     });
   });
 
+  describe('non-standard matchMedia', () => {
+    it('useResponsive falls back when the media query has no addEventListener', () => {
+      Object.defineProperty(window, 'innerWidth', { value: 600, configurable: true });
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: (query: string) => ({ matches: false, media: query }),
+      });
+
+      const { result, unmount } = renderHook(() => useResponsive());
+
+      expect(result.current.layoutMode).toBe('mobile');
+      expect(result.current.isMobile).toBe(true);
+      expect(() => unmount()).not.toThrow();
+    });
+
+    it('useResponsive uses addListener on legacy media query objects', () => {
+      const addListener = vi.fn();
+      const removeListener = vi.fn();
+      Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true });
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: (query: string) => ({ matches: false, media: query, addListener, removeListener }),
+      });
+
+      const { result, unmount } = renderHook(() => useResponsive());
+
+      expect(result.current.layoutMode).toBe('tablet');
+      expect(addListener).toHaveBeenCalledTimes(5);
+      const handler: unknown = addListener.mock.calls[0]?.[0];
+      expect(typeof handler).toBe('function');
+
+      unmount();
+
+      expect(removeListener).toHaveBeenCalledTimes(5);
+      expect(removeListener).toHaveBeenCalledWith(handler);
+    });
+
+    it('useResponsive survives a missing matchMedia', () => {
+      Object.defineProperty(window, 'innerWidth', { value: 1200, configurable: true });
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: undefined,
+      });
+
+      const { result, unmount } = renderHook(() => useResponsive());
+
+      expect(result.current.layoutMode).toBe('desktop');
+      expect(result.current.isTouchDevice).toBe(false);
+      expect(() => unmount()).not.toThrow();
+    });
+
+    it('falls back to the width when matchMedia throws', () => {
+      Object.defineProperty(window, 'innerWidth', { value: 600, configurable: true });
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: () => {
+          throw new Error('blocked');
+        },
+      });
+
+      const { result, unmount } = renderHook(() => useResponsive());
+
+      expect(result.current.layoutMode).toBe('mobile');
+      expect(() => unmount()).not.toThrow();
+    });
+  });
+
   describe('breakpoint edge cases', () => {
     it('handles exact mobile boundary (767px)', () => {
       Object.defineProperty(window, 'innerWidth', { value: 767, configurable: true });
