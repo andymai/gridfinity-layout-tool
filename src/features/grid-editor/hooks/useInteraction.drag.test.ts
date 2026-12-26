@@ -432,6 +432,16 @@ describe('moves within one frame', () => {
     });
     return { handlers: result.current, unmount };
   };
+  // The stash starts its drag through the store, not through this hook.
+  const startDragFromStash = (binId: BinId) =>
+    act(() =>
+      useInteractionStore.getState().setInteraction({
+        type: 'stagingDrag',
+        binId,
+        currentCoord: null,
+        valid: false,
+      })
+    );
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
@@ -472,14 +482,7 @@ describe('moves within one frame', () => {
     expect(placed()).toMatchObject({ x: 0, width: 4 });
 
     const stashed = addAt(0, STAGING_ID);
-    act(() =>
-      useInteractionStore.getState().setInteraction({
-        type: 'stagingDrag',
-        binId: stashed,
-        currentCoord: null,
-        valid: false,
-      })
-    );
+    startDragFromStash(stashed);
     for (const x of [5, 6, 7]) fire('pointermove', x);
     fire('pointerup', 7);
     expect(placed(stashed)).toMatchObject({ x: 7, y: 0 });
@@ -582,6 +585,55 @@ describe('moves within one frame', () => {
 
     expect(placed()).toMatchObject({ x: 0, width: 3 });
   });
+
+  describe.each([
+    ['before the next frame', () => undefined],
+    ['after the next frame', nextFrame],
+  ])(
+    'a move that waits while another interaction replaces the drag, released %s',
+    (_when, wait) => {
+      it('does not resize the bin', () => {
+        const { handlers } = startDragAtOrigin();
+        for (const x of [1, 2, 3]) fire('pointermove', x);
+
+        act(() => handlers.startResize(bin, 'e'));
+        const resize = useInteractionStore.getState().interaction;
+        wait();
+        expect(useInteractionStore.getState().interaction).toBe(resize);
+
+        fire('pointerup', 3);
+        expect(placed()).toMatchObject({ x: 0, y: 0, width: 1, depth: 1 });
+      });
+
+      it('does not drop a bin from the stash on the grid', () => {
+        const stashed = addAt(0, STAGING_ID);
+        startDragAtOrigin(1);
+        for (const x of [1, 2, 3]) fire('pointermove', x);
+
+        startDragFromStash(stashed);
+        wait();
+        fire('pointerup', 6, 0, { isPrimary: false, pointerId: 2 });
+
+        expect(placed(stashed)?.layerId).toBe(STAGING_ID);
+        expect(placed()).toMatchObject({ x: 0, y: 0 });
+      });
+
+      it('does not move the bin of a second drag', () => {
+        const other = addAt(6);
+        const { handlers } = startDragAtOrigin();
+        for (const x of [1, 2, 3]) fire('pointermove', x);
+
+        act(() =>
+          handlers.startDrag(other, 6 * CELL + CELL / 2, (GRID_ROWS - 1) * CELL + CELL / 2)
+        );
+        wait();
+        fire('pointerup', 6);
+
+        expect(placed(other)).toMatchObject({ x: 6, y: 0 });
+        expect(placed()).toMatchObject({ x: 0, y: 0 });
+      });
+    }
+  );
 
   it('cancels a draw that replaced a drag when a second finger lands', () => {
     const { handlers } = startDragAtOrigin(1);
