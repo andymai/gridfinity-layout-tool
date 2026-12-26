@@ -16,6 +16,7 @@ import {
   computePreview,
   isUntouchedStartingLayout,
   loadLayoutAsync,
+  loadLibraryAsync,
   saveLayoutAsync,
   saveLibrary,
 } from '@/core/storage';
@@ -179,8 +180,16 @@ export const layoutAdapter: LayoutAdapter = {
   // One queue turn covers the read of the local copy through the store
   // refresh. A local write in between could delete or overwrite the remote
   // data that the entry describes.
-  applyRemote(item: SyncableItem<Layout>): Promise<void> {
+  applyRemote(item: SyncableItem<Layout>, onKeptLocal?: () => void): Promise<void> {
     return queueLibraryWrite(async (library) => {
+      // Another tab can have stored a save that this tab has not read yet.
+      const stored = (await loadLibraryAsync()) ?? library;
+      const isNewer = (held: LayoutLibrary): boolean =>
+        (findEntry(held, item.id)?.modifiedAt ?? 0) > item.modifiedAt;
+      if (isNewer(library) || isNewer(stored)) {
+        onKeptLocal?.();
+        return;
+      }
       // Restored before normalizing: the outline is clipped to an extent the
       // measured drawer widens, so clipping first would cut it to the grid.
       let incoming = item.payload;

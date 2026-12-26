@@ -396,19 +396,23 @@ async function handleConflict(
   if (stored && typeof stored.modifiedAt === 'number') {
     const payload = stored[PAYLOAD_KEY[kind]];
     if (payload !== undefined) {
-      const write = adapter.applyRemote({
+      const copy = {
         id: entry.id,
         payload,
         modifiedAt: stored.modifiedAt,
         ...(typeof stored.schemaVersion === 'number'
           ? { schemaVersion: stored.schemaVersion }
           : {}),
+      };
+      const kept = { local: false };
+      const write = adapter.applyRemote(copy, () => {
+        kept.local = true;
       });
       conflictWrites = Promise.all([conflictWrites, write.catch(() => undefined)]).then(
         () => undefined
       );
       await write;
-      emitEngineEvent(s, { type: 'remote-replaced-local', kind, id: entry.id });
+      if (!kept.local) emitEngineEvent(s, { type: 'remote-replaced-local', kind, id: entry.id });
     }
   }
   await outboxMarkSuccess(entry, entry.modifiedAt);
