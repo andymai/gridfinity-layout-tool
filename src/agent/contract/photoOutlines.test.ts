@@ -245,7 +245,7 @@ describe('formatReadPhotoOutlines', () => {
     expect(line([5, 5, 95, 95], [1300, 40])).not.toContain('probably the surface');
   });
 
-  it('says when it shows only the largest tools, and when an outline stops at the paper', () => {
+  it('says when it leaves outlines out, and when an outline stops at the paper', () => {
     const text = formatReadPhotoOutlines(
       traced(
         PAPER,
@@ -257,7 +257,7 @@ describe('formatReadPhotoOutlines', () => {
       )
     );
 
-    expect(text).toContain('15 outlines (the 2 largest), each with');
+    expect(text).toContain('15 outlines (2 shown), each with');
     expect(text).toContain('the outline stops there and the size is too small');
     expect(text).toContain('3 holes.');
     expect(formatReadPhotoOutlines(traced(PAPER, [pliers]))).toContain('1 outline, each');
@@ -538,7 +538,7 @@ describe('a length that the reader gave, in a read', () => {
     const lines = formatReadPhotoOutlines(keyed).split('\n');
 
     expect(lines[1]).toBe(
-      'The mm sizes use the length that the reader gave for t1: 160 mm on its long side. Each other outline is scaled by the same mm per px. In the answer, name t1 as the outline that you scaled by, and give the new size of each tool.'
+      'The mm sizes use the length that the reader gave for t1: 160 mm on its long side. Each other outline is scaled by the same ratio. In the answer, name t1 as the outline that you scaled by, and give the new size of each tool.'
     );
     expect(lines[3]).toBe(
       '- t1: 160.2 x 52.1 mm (668 x 217 px). In the photo: left 12%, top 40%, right 58%, bottom 62%.'

@@ -811,12 +811,14 @@ describe('the read of the tools in a photo', () => {
   });
 
   it('takes the newest photo of the chat, also from a question behind the divider', () => {
-    const asked = (sent?: typeof photo): Exchange => ({ photo: sent }) as Exchange;
+    const asked = (id: number, sent?: typeof photo): Exchange => ({ id, photo: sent }) as Exchange;
     const older = { ...photo, width: 320 };
 
-    expect(newestPhoto([asked(older), asked(photo), asked()])).toBe(photo);
-    expect(newestPhoto([asked(older), asked()])).toBe(older);
-    expect(newestPhoto([asked()])).toBeNull();
+    expect(newestPhoto([asked(1, older), asked(2, photo), asked(3)])).toBe(photo);
+    expect(newestPhoto([asked(1, older), asked(2)])).toBe(older);
+    // A condensed chat keeps the question of a waiting change after the divider, behind newer ones.
+    expect(newestPhoto([asked(2, photo), asked(1, older), asked(3)])).toBe(photo);
+    expect(newestPhoto([asked(1)])).toBeNull();
     expect(newestPhoto([])).toBeNull();
   });
 });
