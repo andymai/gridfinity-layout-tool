@@ -11,6 +11,11 @@ import type { BinDesignMaker } from '../adapter';
 import { applyBinDesignsCall, binDesignsData, prepareBinDesignsCall } from './binDesignCalls';
 
 vi.mock('@/shared/analytics/posthog/trackEvent', () => ({ trackEvent: vi.fn() }));
+const collab = vi.hoisted(() => ({ isCollaborative: false }));
+vi.mock(import('@/shared/hooks/useCollabMode'), async (original) => ({
+  ...(await original()),
+  getCollabMode: () => ({ ...collab, canEdit: true, shareId: null }),
+}));
 
 const t = (key: string): string => key;
 const mutations = { updateBin: vi.fn() };
@@ -33,6 +38,7 @@ const apply = async (card: PreparedCall, signal?: AbortSignal): Promise<unknown>
 
 beforeEach(() => {
   vi.resetAllMocks();
+  collab.isCollaborative = false;
   resetAllStores();
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
   maker.plan.mockReturnValue({ designs: SIZES, left: 0 });
@@ -41,6 +47,22 @@ beforeEach(() => {
 });
 afterEach(() => {
   registerBinDesignMaker(null);
+});
+
+describe('in a shared room', () => {
+  const refused = { outcome: 'refused', reason: expect.stringContaining('shared room') };
+
+  it('refuses at once, since the other members do not get the designs', async () => {
+    collab.isCollaborative = true;
+    expect((await prepare()).settled).toMatchObject(refused);
+  });
+
+  it('refuses at Apply when the reader joined a room after the card showed', async () => {
+    const card = await prepare();
+    collab.isCollaborative = true;
+    expect(await apply(card)).toMatchObject(refused);
+    expect(maker.create).not.toHaveBeenCalled();
+  });
 });
 
 describe('prepareBinDesignsCall', () => {
