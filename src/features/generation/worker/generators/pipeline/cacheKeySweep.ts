@@ -97,6 +97,7 @@ const PERTURBATIONS: Record<string, unknown> = {
   'slotConfig.partialStyle': 'partial',
   'slotConfig.layout': 'edge',
   'dividerPieces.height': 12,
+  'cutoutConfig.fillReference': 'floor',
   'compartments.dividerHeight': 12,
   'compartments.floorRaises': [6],
   'compartments.labelTabsOff': [true],
@@ -226,8 +227,16 @@ export function settle(params: BinParams): BinParams {
 
 // ─── Recording proxy ─────────────────────────────────────────────────────────
 
-/** Deep read-recording proxy: collects every property path the callee touches. */
-export function recordingProxy<T extends object>(target: T, sink: Set<string>, prefix = ''): T {
+/**
+ * Deep read-recording proxy: collects every property path the callee touches.
+ * `absent` collects those that had no value, which `leafPaths` cannot list.
+ */
+export function recordingProxy<T extends object>(
+  target: T,
+  sink: Set<string>,
+  prefix = '',
+  absent?: Set<string>
+): T {
   return new Proxy(target, {
     get(obj, prop, receiver): unknown {
       if (typeof prop === 'symbol') return Reflect.get(obj, prop, receiver);
@@ -237,8 +246,9 @@ export function recordingProxy<T extends object>(target: T, sink: Set<string>, p
       const isIndex = Array.isArray(obj) && /^\d+$/.test(prop);
       const path = isIndex ? prefix : prefix ? `${prefix}.${prop}` : prop;
       if (!isIndex) sink.add(path);
+      if (!isIndex && value === undefined) absent?.add(path);
       return value !== null && typeof value === 'object'
-        ? recordingProxy(value, sink, isIndex ? prefix : path)
+        ? recordingProxy(value, sink, path, absent)
         : value;
     },
   });
@@ -339,6 +349,7 @@ const EDITS_PER_WARM_UP = 4;
  * Builds each edit of `base` cold, then again on caches warmed by `base`.
  * `stale` lists the edits that came back different. `moved` lists the paths
  * whose cold build differs from `base`: the sweep is blind to all the others.
+ * An edit that settles back onto `base` is not built.
  */
 export function sweepWarmAgainstCold<T>({
   base,
@@ -349,9 +360,11 @@ export function sweepWarmAgainstCold<T>({
 }: CacheSubject<T>): { readonly stale: string[]; readonly moved: string[] } {
   clearCaches();
   const unedited = measure(build(base));
+  const settledBase = JSON.stringify(settleParams(base));
 
   const movers = edits.flatMap(({ path, next }) => {
     const params = settleParams(setAt(base, path, next) as T);
+    if (JSON.stringify(params) === settledBase) return [];
     clearCaches();
     const cold = measure(build(params));
     return sameMesh(cold, unedited) ? [] : [{ path, next, params, cold }];

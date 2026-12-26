@@ -12,14 +12,24 @@
  *
  *   pnpm exec vitest run --project=generators-heavy wholeBinCacheKeys
  *
- * Not judged here: a setting that changes nothing on these bins, a key segment
- * that repeats another one, the wall cutouts in the rim fillet part of the shell
- * key, and the parts that only a lightweight bin reads (its divider footings,
- * fractional edge and magnet anchor).
+ * Not judged here:
+ *  - a setting that changes nothing on these bins, and a key segment that repeats
+ *    another one;
+ *  - what only a lightweight bin cuts into its shell: its magnet and screw pads,
+ *    their anchor, and its divider footings;
+ *  - in the rim fillet part of the shell key, each setting of the scoop, of the
+ *    wall cutouts and of the label tab. Only the switch of each is moved.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import type { BinParams } from '@/shared/types/bin';
+import type {
+  BinParams,
+  CompartmentConfig,
+  CutoutConfig,
+  OverhangConfig,
+  PullTabConfig,
+  WallTaperConfig,
+} from '@/shared/types/bin';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { getGenerateBin, initBrepjs } from '../__kernel-tests__/wasmInit';
 import { clearAllCaches } from '../shapeCache';
@@ -34,7 +44,10 @@ import {
 import { createInitialContext, deriveDimensions } from './context';
 import { shellStage } from './stages/shellStage';
 
-/** Optional settings that the shell and the socket never read, or that swap in another build. */
+/**
+ * Optional settings that these bins leave out. One sweep adds a `cellMask`. The
+ * shell and the socket do not read the others here, except to rule out a pull tab.
+ */
 type NotSwept =
   | 'nozzleSizeMm'
   | 'raisedShapes'
@@ -52,13 +65,45 @@ type NotSwept =
   | 'slant'
   | 'cellMask';
 
+/** Per-compartment texts, colors, label plates and tabs, and what only the editor reads. */
+type NotSweptCompartments =
+  | 'compartmentTexts'
+  | 'compartmentColors'
+  | 'compartmentColorScopes'
+  | 'labelPlateWidths'
+  | 'labelIcons'
+  | 'labelTabsOff'
+  | 'drawnUnitCells'
+  | 'stash'
+  | 'mergeBackground'
+  | 'backgroundIds';
+
 /**
- * `Required`, because the sweep cannot see an absent setting: a new optional
- * one is a type error here until it has a value below or a line in `NotSwept`.
+ * `Required`, because the sweep cannot move an absent setting: a new optional
+ * one of the bin, or of a group named here, is a type error until it has a value
+ * below or is left out by name. The other groups keep their optional settings,
+ * and `ABSENT_BY_DESIGN` guards those when the test runs.
  */
 type SweptBin = Required<Omit<BinParams, NotSwept>> & {
   readonly base: Required<Omit<BinParams['base'], 'trayBottom'>>;
+  readonly compartments: Required<Omit<CompartmentConfig, NotSweptCompartments>>;
+  readonly cutoutConfig: Required<Omit<CutoutConfig, 'spacing'>>;
+  readonly overhang: Required<Omit<OverhangConfig, 'taper'>> & {
+    readonly taper?: Required<Omit<WallTaperConfig, 'angleDeg'>>;
+  };
+  readonly pullTab: Required<Omit<PullTabConfig, 'walls' | 'centerAxis'>>;
 };
+
+/** Settings that the shell stage may find absent on a bin. Any other one fails the test. */
+const ABSENT_BY_DESIGN: readonly string[] = [
+  // Swept, but only some of the bins have a value for it.
+  'cellMask',
+  'overhang.taper',
+  'pullTab.walls',
+  // Read only to find out whether a pull tab can stand on the walls.
+  'surfaceText',
+  'wallLabelSlots',
+];
 
 /** One compartment: a baked-in grid would move the shell key on most edits, and hide a gap. */
 const PLAIN: SweptBin = {
@@ -72,6 +117,13 @@ const PLAIN: SweptBin = {
   fractionalEdgeManualY: false,
   extraWallHeightMm: 0,
   interiorFilletMm: 0,
+  compartments: {
+    ...DEFAULT_BIN_PARAMS.compartments,
+    dividerHeight: 'auto',
+    dividerOverrides: [],
+    floorRaises: [],
+  },
+  cutoutConfig: { topOffset: 0, fillReference: 'rim' },
   pullTab: DEFAULT_PULL_TAB,
   overhang: {
     enabled: true,
@@ -102,15 +154,43 @@ const PLAIN: SweptBin = {
   },
 };
 
+const TWO_COMPARTMENTS: SweptBin['compartments'] = {
+  ...PLAIN.compartments,
+  cols: 2,
+  cells: [0, 1],
+  dividerOverrides: [
+    { compartmentA: 0, compartmentB: 1, offsetStart: 0, offsetEnd: 2, rakeDeg: 0 },
+  ],
+};
+
 /** The pitch is over 42 mm because `magnetAnchor` does nothing at or below it. */
 const OVERHANG: SweptBin = {
   ...PLAIN,
   width: 1.5,
   gridUnitMm: 50,
   gridUnitMmY: 46,
-  compartments: { ...PLAIN.compartments, cols: 2, cells: [0, 1] },
+  compartments: TWO_COMPARTMENTS,
   base: { ...PLAIN.base, style: 'magnet_and_screw' },
   overhang: { ...PLAIN.overhang, left: 9, right: 3, back: 2, feet: true },
+};
+
+/** Each edit takes one tab away, so that only the inset of that wall moves the key. */
+const FOUR_TABS: SweptBin = {
+  ...PLAIN,
+  width: 1,
+  pullTab: {
+    ...DEFAULT_PULL_TAB,
+    enabled: true,
+    recessDepth: 0,
+    walls: ['front', 'back', 'left', 'right'],
+  },
+};
+
+/** Of the solid feet, only low ones cut their layout into the shell. */
+const LOW_FEET: SweptBin = {
+  ...OVERHANG,
+  compartments: PLAIN.compartments,
+  base: { ...PLAIN.base, stackingLip: false, lowProfile: true },
 };
 
 /** Small and without a lip, because every loft of a tapered wall is slow. */
@@ -136,6 +216,7 @@ const TAPERED: SweptBin = {
   },
 };
 
+/** The label tab is off, but its lip makes it cut into the fillet once it is on. */
 const RIM: SweptBin = {
   ...PLAIN,
   width: 1,
@@ -143,7 +224,62 @@ const RIM: SweptBin = {
   wallThickness: 2,
   interiorFilletMm: 2,
   base: { ...PLAIN.base, stackingLip: false, rimFillet: true },
+  compartments: { ...PLAIN.compartments, floorRaises: [4] },
+  label: { ...PLAIN.label, lip: true },
   pullTab: { ...DEFAULT_PULL_TAB, enabled: true, width: 25 },
+};
+
+/** A tab thinner than the wall does not grow the wall, so only the rim part of the key holds it. */
+const RIM_THIN_TAB: SweptBin = {
+  ...RIM,
+  pullTab: { ...RIM.pullTab, thickness: 1.5, widthMode: 'percent', widthPercent: 60 },
+};
+
+/**
+ * No pull tab, because a wall cutout removes it, which moves the key. The low
+ * divider is a wall of its own, so only the rim part of the key holds the grid.
+ * The cutout is off, but deep enough to cut into the fillet once it is on.
+ */
+const RIM_DIVIDED: SweptBin = {
+  ...RIM,
+  pullTab: DEFAULT_PULL_TAB,
+  compartments: { ...TWO_COMPARTMENTS, dividerHeight: 8 },
+  walls: { ...PLAIN.walls, left: { ...PLAIN.walls.left, depth: 100 } },
+};
+
+/** Flat, because only a flat floor grows with the groove under the dividers. */
+const RIM_SLOTTED: SweptBin = {
+  ...RIM,
+  style: 'slotted',
+  interiorFilletMm: 6,
+  base: { ...RIM.base, style: 'flat' },
+  pullTab: DEFAULT_PULL_TAB,
+};
+
+/** The shelf hangs below the rim, so the shell cuts the divider down to it. */
+const SPANNING_LABEL: SweptBin = {
+  ...PLAIN,
+  width: 1,
+  height: 4,
+  compartments: { ...PLAIN.compartments, cols: 2, cells: [0, 1] },
+  label: {
+    ...PLAIN.label,
+    enabled: true,
+    span: true,
+    height: 14,
+    mode: 'text',
+    lip: false,
+    rowTexts: [],
+    followsExtraWallHeight: false,
+  },
+};
+
+const SOLID: SweptBin = {
+  ...PLAIN,
+  width: 1,
+  style: 'solid',
+  base: { ...PLAIN.base, solid: true },
+  cutoutConfig: { ...PLAIN.cutoutConfig, topOffset: 2 },
 };
 
 interface Fixture {
@@ -190,6 +326,18 @@ const FIXTURES: readonly Fixture[] = [
     ],
   },
   {
+    name: 'pull tabs on four walls',
+    params: FOUR_TABS,
+    only: [],
+    extra: [
+      { path: 'pullTab.walls', next: ['back', 'left', 'right'] },
+      { path: 'pullTab.walls', next: ['front', 'left', 'right'] },
+      { path: 'pullTab.walls', next: ['front', 'back', 'right'] },
+      { path: 'pullTab.walls', next: ['front', 'back', 'left'] },
+    ],
+    mustMove: ['pullTab.walls'],
+  },
+  {
     name: 'overhang with magnets',
     params: OVERHANG,
     only: [
@@ -204,11 +352,14 @@ const FIXTURES: readonly Fixture[] = [
       'base',
       'overhang',
     ],
+    extra: [{ path: 'compartments.dividerHeight', next: 5 }],
     mustMove: [
       'fractionalEdgeX',
       'magnetAnchor',
       'compartments.cells',
       'compartments.thickness',
+      'compartments.dividerHeight',
+      'compartments.dividerOverrides',
       'base.magnetDiameter',
       'base.magnetDepth',
       'base.screwDiameter',
@@ -217,6 +368,12 @@ const FIXTURES: readonly Fixture[] = [
       'base.cornerHolesOnly',
       'overhang.feet',
     ],
+  },
+  {
+    name: 'overhang with low feet',
+    params: LOW_FEET,
+    only: ['fractionalEdgeX', 'base.halfSockets', 'base.footLatticeY', 'overhang.feet'],
+    mustMove: ['fractionalEdgeX', 'base.halfSockets', 'base.footLatticeY', 'overhang.feet'],
   },
   {
     name: 'overhang with a wall taper',
@@ -239,10 +396,9 @@ const FIXTURES: readonly Fixture[] = [
       'style',
       'wallThickness',
       'interiorFilletMm',
-      'compartments',
+      'compartments.floorRaises',
       'pullTab',
       'scoop.enabled',
-      'walls.enabled',
       'label.enabled',
       'base.stackingLip',
       'base.rimFillet',
@@ -251,8 +407,9 @@ const FIXTURES: readonly Fixture[] = [
     extra: [{ path: 'pullTab.walls', next: ['back', 'left'] }],
     mustMove: [
       'interiorFilletMm',
+      'compartments.floorRaises',
       'scoop.enabled',
-      'walls.enabled',
+      'label.enabled',
       'base.rimFillet',
       'base.rimFilletRadius',
       'pullTab.enabled',
@@ -264,16 +421,52 @@ const FIXTURES: readonly Fixture[] = [
       'pullTab.rootRadius',
     ],
   },
+  {
+    name: 'rim fillet with a thin pull tab',
+    params: RIM_THIN_TAB,
+    only: ['pullTab.wall', 'pullTab.widthPercent'],
+    extra: [{ path: 'pullTab.walls', next: ['back'] }],
+    mustMove: ['pullTab.wall', 'pullTab.walls', 'pullTab.widthPercent'],
+  },
+  {
+    name: 'rim fillet with a divider',
+    params: RIM_DIVIDED,
+    only: ['compartments', 'walls.enabled'],
+    mustMove: [
+      'compartments.thickness',
+      'compartments.cells',
+      'compartments.dividerHeight',
+      'compartments.dividerOverrides',
+      'walls.enabled',
+    ],
+  },
+  {
+    name: 'rim fillet with removable dividers',
+    params: RIM_SLOTTED,
+    only: ['dividerPieces.floorGroove'],
+    extra: [{ path: 'dividerPieces.height', next: 5 }],
+    mustMove: ['dividerPieces.floorGroove', 'dividerPieces.height'],
+  },
+  {
+    name: 'label shelf over a divider',
+    params: SPANNING_LABEL,
+    only: ['label.enabled', 'label.span', 'label.depth', 'label.height'],
+    mustMove: ['label.enabled', 'label.span', 'label.depth', 'label.height'],
+  },
+  {
+    name: 'solid with a lowered fill',
+    params: SOLID,
+    only: ['cutoutConfig'],
+    mustMove: ['cutoutConfig.topOffset'],
+  },
 ];
 
-/**
- * Leaves the shell stage can read. Every top-level leaf counts, because a guard
- * can hide the read of one on this bin.
- */
-function shellLeaves(params: BinParams): string[] {
+/** The settings the shell stage reads on a bin, and those of them the bin leaves out. */
+function shellReads(params: BinParams): { read: string[]; absent: string[] } {
   clearAllCaches();
   const read = new Set<string>();
-  const recorded = recordingProxy(params, read);
+  const absent = new Set<string>();
+  const recorded = recordingProxy(params, read, '', absent);
   const { solid, deferredSolid } = shellStage.execute({
     ...createInitialContext(params),
     params: recorded,
@@ -281,7 +474,15 @@ function shellLeaves(params: BinParams): string[] {
   });
   solid?.delete();
   deferredSolid?.delete();
-  return leafPaths(params).filter((leaf) => !leaf.includes('.') || isUnder(leaf, [...read]));
+  return { read: [...read], absent: [...absent] };
+}
+
+/**
+ * Leaves the shell stage can read. Every top-level leaf counts, because a guard
+ * can hide the read of one on this bin.
+ */
+function shellLeaves(params: BinParams, read: readonly string[]): string[] {
+  return leafPaths(params).filter((leaf) => !leaf.includes('.') || isUnder(leaf, read));
 }
 
 function isUnder(leaf: string, paths: readonly string[]): boolean {
@@ -296,9 +497,15 @@ describe('shell and socket cache keys', () => {
   it.each(FIXTURES)(
     'separate every setting that moves the bin: $name',
     ({ params, only, extra = [], mustMove }) => {
+      const { read, absent } = shellReads(params);
+      expect(
+        absent.filter((path) => !ABSENT_BY_DESIGN.includes(path)),
+        'The shell stage reads a setting that this bin leaves out, so the sweep cannot move it. Give the bin a value, or name the setting in ABSENT_BY_DESIGN.'
+      ).toEqual([]);
+
       const leaves = only
         ? leafPaths(params).filter((leaf) => isUnder(leaf, only))
-        : shellLeaves(params);
+        : shellLeaves(params, read);
       const { edits, undeclared } = leafEdits(params, leaves);
       expect(undeclared, 'Give each an alternative value in PERTURBATIONS.').toEqual([]);
 
@@ -318,4 +525,9 @@ describe('shell and socket cache keys', () => {
     },
     240_000
   );
+
+  it('reports a setting that the shell stage reads and the bin leaves out', () => {
+    const { floorRaises: _floorRaises, ...compartments } = RIM.compartments;
+    expect(shellReads({ ...RIM, compartments }).absent).toContain('compartments.floorRaises');
+  });
 });

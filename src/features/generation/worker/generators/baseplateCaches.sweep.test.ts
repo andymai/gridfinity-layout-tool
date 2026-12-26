@@ -32,14 +32,22 @@ type NotSwept =
   | 'stackPrint';
 
 /**
- * `Required`, because the sweep cannot see an absent setting: a new optional
- * one is a type error here until it has a value below or a line in `NotSwept`.
- *
+ * `Required`, because the sweep cannot move an absent setting: a new optional
+ * one, of the plate or of these groups, is a type error until it has a value
+ * below or a line in `NotSwept`.
+ */
+type SweptPlate = Required<Omit<ResolvedBaseplateParams, NotSwept>> & {
+  readonly [Group in 'edges' | 'outlineOverhang' | 'screwHoles']: Required<
+    NonNullable<ResolvedBaseplateParams[Group]>
+  >;
+};
+
+/**
  * The left margin holds a half cell and a clipped one, and the right one stays
  * solid. The screws are off, because the key holds their positions: with a screw
  * in the floor, a new width moves the key even when the key omits the width.
  */
-const PLATE: Required<Omit<ResolvedBaseplateParams, NotSwept>> = {
+const PLATE: SweptPlate = {
   width: 1.5,
   depth: 1.5,
   gridUnitMm: 42,
