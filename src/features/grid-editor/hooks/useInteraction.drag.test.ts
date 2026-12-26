@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useInteraction } from '@/features/grid-editor/hooks/useInteraction';
 import { useLayoutStore } from '@/core/store/layout';
@@ -386,6 +386,225 @@ describe('drag pointer events', () => {
     expect(useInteractionStore.getState().dropTarget).toBeNull();
     // Bin should NOT be deleted
     expect(useLayoutStore.getState().layout.bins.find((b) => b.id === binId)).toBeDefined();
+  });
+});
+
+describe('moves within one frame', () => {
+  const CELL = 33;
+  const GRID_ROWS = 8;
+  let bin: BinId;
+
+  const fire = (type: string, x: number, y = 0, init: PointerEventInit = {}) =>
+    act(() => {
+      document.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          isPrimary: true,
+          pointerId: 1,
+          clientX: x * CELL + CELL / 2,
+          clientY: (GRID_ROWS - 1 - y) * CELL + CELL / 2,
+          ...init,
+        })
+      );
+    });
+  const nextFrame = () => act(() => vi.advanceTimersToNextFrame());
+  const placed = (id: BinId = bin) =>
+    useLayoutStore.getState().layout.bins.find((b) => b.id === id);
+  const addAt = (x: number, layerId = useLayoutStore.getState().layout.layers[0].id) =>
+    getBinId(
+      layoutCommands.addBin({
+        layerId,
+        x: gridUnits(x),
+        y: gridUnits(0),
+        width: gridUnits(1),
+        depth: gridUnits(1),
+        height: heightUnits(3),
+        category: useLayoutStore.getState().layout.categories[0].id,
+        label: '',
+        notes: '',
+      })
+    );
+  const gridRef = createMockGridRef();
+  const startDragAtOrigin = (pointerId?: number) => {
+    const { result, unmount } = renderHook(() => useInteraction(gridRef));
+    act(() => {
+      result.current.startDrag(bin, CELL / 2, (GRID_ROWS - 1) * CELL + CELL / 2, pointerId);
+    });
+    return { handlers: result.current, unmount };
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    setupStores();
+    const { layout } = useLayoutStore.getState();
+    useLayoutStore.setState({
+      layout: { ...layout, drawer: { ...layout.drawer, depth: gridUnits(GRID_ROWS) } },
+    });
+    bin = addAt(0);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('drops a fast drag on the last cell, though no frame came before the release', () => {
+    startDragAtOrigin();
+
+    for (const x of [1, 2, 3, 4]) fire('pointermove', x);
+    fire('pointerup', 4);
+
+    expect(placed()).toMatchObject({ x: 4, y: 0 });
+    expect(useInteractionStore.getState().interaction).toBeNull();
+
+    nextFrame();
+    expect(placed()).toMatchObject({ x: 4, y: 0 });
+    expect(useInteractionStore.getState().interaction).toBeNull();
+  });
+
+  it('takes the last move of a fast resize and of a fast drag from the stash', () => {
+    const { handlers } = startDragAtOrigin();
+    fire('pointerup', 0);
+
+    act(() => handlers.startResize(bin, 'e'));
+    for (const x of [1, 2, 3]) fire('pointermove', x);
+    fire('pointerup', 3);
+    expect(placed()).toMatchObject({ x: 0, width: 4 });
+
+    const stashed = addAt(0, STAGING_ID);
+    act(() =>
+      useInteractionStore.getState().setInteraction({
+        type: 'stagingDrag',
+        binId: stashed,
+        currentCoord: null,
+        valid: false,
+      })
+    );
+    for (const x of [5, 6, 7]) fire('pointermove', x);
+    fire('pointerup', 7);
+    expect(placed(stashed)).toMatchObject({ x: 7, y: 0 });
+    expect(placed(stashed)?.layerId).not.toBe(STAGING_ID);
+  });
+
+  it('processes ten moves in one frame at most twice before the release', () => {
+    startDragAtOrigin();
+    let updates = 0;
+    const unsubscribe = useInteractionStore.subscribe(() => updates++);
+
+    for (let i = 0; i < 10; i++) fire('pointermove', 1 + (i % 5));
+    nextFrame();
+
+    unsubscribe();
+    expect(updates).toBeGreaterThan(0);
+    expect(updates).toBeLessThanOrEqual(2);
+    expect(useInteractionStore.getState().interaction).toMatchObject({ currentCoord: { x: 5 } });
+  });
+
+  it('attaches four pointer listeners for a whole drag, and removes them at its end', () => {
+    const all = ['pointercancel', 'pointerdown', 'pointermove', 'pointerup'];
+    const spies = (method: 'addEventListener' | 'removeEventListener') => [
+      vi.spyOn(document, method),
+      vi.spyOn(window, method),
+    ];
+    const pointerCalls = (on: ReturnType<typeof spies>) =>
+      on
+        .flatMap((spy) => spy.mock.calls.map(([type]) => type))
+        .filter((type) => type.startsWith('pointer'))
+        .sort();
+    const added = spies('addEventListener');
+    const removed = spies('removeEventListener');
+
+    startDragAtOrigin();
+    for (const x of [1, 2, 3, 4, 5]) {
+      fire('pointermove', x);
+      nextFrame();
+    }
+    expect(pointerCalls(added)).toEqual(all);
+    expect(pointerCalls(removed)).toEqual([]);
+
+    fire('pointerup', 5);
+    expect(pointerCalls(added)).toEqual(all);
+    expect(pointerCalls(removed)).toEqual(all);
+  });
+
+  // The floating preview has a document listener of its own, which it adds after
+  // this hook's. If a move is processed first, the preview is painted a frame late.
+  it('processes a move after the document listeners, also those added later', () => {
+    startDragAtOrigin();
+    const before: unknown[] = [];
+    const later = () => {
+      const { interaction } = useInteractionStore.getState();
+      before.push(interaction?.type === 'drag' ? interaction.currentCoord.x : null);
+    };
+    document.addEventListener('pointermove', later);
+
+    fire('pointermove', 1);
+    document.removeEventListener('pointermove', later);
+
+    expect(before).toEqual([0]);
+    expect(useInteractionStore.getState().interaction).toMatchObject({ currentCoord: { x: 1 } });
+  });
+
+  it.each([
+    ['Escape', () => act(() => useInteractionStore.getState().setInteraction(null))],
+    ['a pointer cancel', () => fire('pointercancel', 3)],
+  ])('forgets the waiting move after %s, also for the next drag', (_name, stop) => {
+    const { handlers } = startDragAtOrigin();
+    for (const x of [1, 2, 3]) fire('pointermove', x);
+    stop();
+    expect(useInteractionStore.getState().interaction).toBeNull();
+
+    act(() => handlers.startDrag(bin, CELL / 2, (GRID_ROWS - 1) * CELL + CELL / 2));
+    nextFrame();
+    expect(useInteractionStore.getState().interaction).toMatchObject({
+      currentCoord: { x: 0, y: 0 },
+    });
+    fire('pointerup', 3);
+    expect(placed()).toMatchObject({ x: 0, y: 0 });
+  });
+
+  it('forgets the waiting move after an unmount', () => {
+    const { unmount } = startDragAtOrigin();
+    for (const x of [1, 2, 3]) fire('pointermove', x);
+    unmount();
+    nextFrame();
+    expect(useInteractionStore.getState().interaction).toMatchObject({ currentCoord: { x: 1 } });
+  });
+
+  it('gives the moves and the release to the mode that is active now', () => {
+    const { handlers } = startDragAtOrigin();
+    fire('pointermove', 1);
+    nextFrame();
+
+    act(() => handlers.startResize(bin, 'e'));
+    for (const x of [1, 2]) fire('pointermove', x);
+    fire('pointerup', 2);
+
+    expect(placed()).toMatchObject({ x: 0, width: 3 });
+  });
+
+  it('cancels a draw that replaced a drag when a second finger lands', () => {
+    const { handlers } = startDragAtOrigin(1);
+    act(() => handlers.startDraw({ x: gridUnits(2), y: gridUnits(2) }, 1));
+
+    fire('pointerdown', 4, 4, { isPrimary: false, pointerId: 2 });
+
+    expect(useInteractionStore.getState().interaction).toBeNull();
+  });
+
+  // While the body holds the capture, the grid gets no pointermove, and its
+  // handler is what sends this user's cursor to collaborators.
+  it('releases the pointer capture at the first move', () => {
+    const release = vi.spyOn(document.body, 'releasePointerCapture');
+    startDragAtOrigin(1);
+    expect(release).not.toHaveBeenCalled();
+
+    fire('pointermove', 1);
+    expect(release.mock.calls).toEqual([[1]]);
+
+    for (const x of [2, 3]) fire('pointermove', x);
+    fire('pointerup', 3);
+    expect(release).toHaveBeenCalledTimes(1);
   });
 });
 
