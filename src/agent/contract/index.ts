@@ -142,6 +142,8 @@ export {
 } from './designChanges';
 export type {
   CompartmentSizesInput,
+  PackOption,
+  PackedSize,
   ProposeDesignChangesData,
   ProposeDesignChangesInput,
 } from './designChanges';
@@ -216,7 +218,6 @@ export {
   arrangeOps,
   SIZED_POCKET_SHAPES,
   formatProposeCutoutChanges,
-  holdsOwnCallOps,
   KNIFE_HANDLE_SIDES,
   KNIFE_SLOT_TEXT,
   KNIFE_PRESET_IDS,
@@ -362,3 +363,4 @@ export { designBinData, designBinInput } from './designBin';
 export type { DesignBinData, DesignBinInput } from './designBin';
 export { FEEDBACK_NOTE_MAX, FEEDBACK_REASONS, feedbackDetail } from './feedback';
 export type { FeedbackDetail, FeedbackReason } from './feedback';
+export { holdsOwnCallOps, packCallFor } from './ownCallOps';

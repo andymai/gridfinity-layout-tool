@@ -1392,6 +1392,62 @@ describe('a tool set', () => {
     }
   );
 
+  it.each(['fit.1', 'arrange.1'])('takes %s in the same call as the new set', (path) => {
+    useDesignerStore
+      .getState()
+      .setParams({ width: 6, depth: 6, height: 8, cutouts: [], cutoutToolSets: undefined });
+    const run = (more: { path: string; value: unknown }[]) =>
+      prepareCutoutChanges(
+        params(),
+        {
+          summary: 'Add wrenches',
+          set: [
+            {
+              path: 'toolSet.1',
+              value: { family: 'combinationWrench', units: 'metric', sizes: spec.sizes },
+            },
+            ...more,
+          ],
+        },
+        cutoutRules(DESIGN_RULES)
+      );
+    const moved = run([{ path, value: {} }]);
+    if (moved.kind !== 'preview') throw new Error(JSON.stringify(moved));
+    const alone = run([]);
+    if (alone.kind !== 'preview') throw new Error(JSON.stringify(alone));
+    const rules = cutoutRules(DESIGN_RULES);
+    expect(rules.issues(moved.params)).toHaveLength(rules.issues(alone.params).length);
+  });
+
+  it('still refuses an arrangement that runs other pockets into each other beside a new set', () => {
+    const block = { rotation: 0, cornerRadius: 0, label: '', groupId: null, cutDepth: 5 };
+    useDesignerStore.getState().setParams({
+      width: 6,
+      depth: 6,
+      height: 8,
+      cutouts: [
+        { ...block, id: 'low', shape: 'rectangle', x: 5, y: 5, width: 12, depth: 12 },
+        { ...block, id: 'high', shape: 'rectangle', x: 5, y: 30, width: 12, depth: 12 },
+      ],
+    });
+    const wrenches = { family: 'combinationWrench', units: 'metric', sizes: spec.sizes };
+    const refused = prepareCutoutChanges(
+      params(),
+      {
+        summary: 'Line up',
+        set: [
+          { path: 'toolSet.1', value: wrenches },
+          { path: 'align.1', value: { ids: ['low', 'high'], mode: 'bottom' } },
+        ],
+      },
+      cutoutRules(DESIGN_RULES)
+    );
+    expect(refused).toMatchObject({
+      kind: 'refused',
+      data: { path: 'align.1', reason: expect.stringContaining('run into each other') },
+    });
+  });
+
   it('says when the fill keeps its height from the floor', () => {
     const config = useDesignerStore.getState().params.cutoutConfig;
     useDesignerStore.getState().setParams({ cutoutConfig: { ...config, fillReference: 'floor' } });
