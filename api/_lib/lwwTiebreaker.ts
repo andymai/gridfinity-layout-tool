@@ -45,12 +45,17 @@ function hashInto(h: ReturnType<typeof createHash>, value: unknown): void {
     return;
   }
   if (typeof value === 'object') {
-    const keys = Object.keys(value).sort();
+    // As JSON.stringify does: a stored payload has lost its undefined keys, and
+    // must hash like the validated payload it was written from.
+    const fields = value as Record<string, unknown>;
+    const keys = Object.keys(fields)
+      .filter((key) => fields[key] !== undefined)
+      .sort();
     h.update('{');
     for (let i = 0; i < keys.length; i++) {
       if (i > 0) h.update(',');
       h.update(JSON.stringify(keys[i]) + ':');
-      hashInto(h, (value as Record<string, unknown>)[keys[i]]);
+      hashInto(h, fields[keys[i]]);
     }
     h.update('}');
     return;
