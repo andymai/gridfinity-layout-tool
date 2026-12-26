@@ -61,6 +61,16 @@ describe('plan_layout', () => {
     expect(grid('docs')).toBeUndefined();
   });
 
+  it('lists see_photo, with no input, at the app door only, and says what it is not for', () => {
+    const look = (door: 'docs' | 'app') =>
+      toolDefinitions(corpus, true, door).find(
+        (tool) => 'name' in tool && tool.name === 'see_photo'
+      ) as { description: string; input_schema: { properties?: object } } | undefined;
+    expect(look('app')?.input_schema.properties ?? {}).toEqual({});
+    expect(look('app')?.description).toContain('Do not call it when the photo came with this');
+    expect(look('docs')).toBeUndefined();
+  });
+
   // Only the app door reads designs, so only its plan bins can name one.
   it('takes a design on a plan bin at the app door only', () => {
     const binFields = (door: 'docs' | 'app'): string[] => {

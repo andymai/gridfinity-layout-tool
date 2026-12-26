@@ -15,13 +15,7 @@ import { callsAnswered, callsPrepared } from '../utils/changeOutcomes';
 import { offerUpdate } from '../utils/offerUpdate';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
-import {
-  applyChange,
-  newestPhoto,
-  openLayout,
-  prepareCalls,
-  toolToOpen,
-} from '../utils/browserCalls';
+import { applyChange, openLayout, prepareCalls, toolToOpen } from '../utils/browserCalls';
 import type { AskAiMode } from '../utils/askAiMode';
 import { applyBaseplateCall, isBaseplateCall } from '../utils/baseplateCalls';
 import { applyAppearanceCall, isAppearanceCall } from '../utils/appearanceCalls';
@@ -35,6 +29,7 @@ import { isCopySettingsCall } from '../utils/copySettingsCalls';
 import type { OpenExportData } from '@/agent/contract/openExport';
 import type { OpenCopySettingsData } from '@/agent/contract/openCopySettings';
 import type { ProposeDesignChangesData } from '@/agent/contract';
+import { newestPhoto } from '../utils/askAiPhoto';
 import type { ChangeCallData } from '../utils/browserCalls';
 import { previewChanges } from '../utils/changePreview';
 import { decisionRows } from '../utils/decisionRows';

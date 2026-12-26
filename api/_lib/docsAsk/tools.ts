@@ -35,6 +35,7 @@ import {
   openCopySettingsInput,
   seePreviewInput,
   seeLayoutInput,
+  seePhotoInput,
   runBinSizeFor,
   runDrawerFit,
   runPlanLayout,
@@ -201,7 +202,7 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
   {
     name: 'read_photo_outlines',
     description:
-      "Measure the tools in the photo that the reader sent in this chat. The app traces the photo in the reader's browser, or on its GPU server when the reader's setting allows that, and returns each outline that it finds: the long and the short side, and where the outline lies in the photo. The sizes are in mm when the photo shows something that gives a scale: a sheet of paper under the tools, a bank card next to them or the app's calibration sheet. Use it before you size a pocket for a tool in a photo. The read also gives each outline a trace id, and propose_cutout_changes cuts a pocket with the outline of that id. Give known when the reader gives the real size of one tool, or when a read says that its scale is wrong: the outline id of that tool and its real long side in mm. The read then scales every outline of the photo by that length, for this read only. In the answer, name the outline that you used and give the new size of each tool.",
+      "Measure the tools in the photo that the reader sent in this chat. The app traces the photo in the reader's browser, or on its GPU server when the reader's setting allows that, and returns each outline that it finds: the long and the short side, and where the outline lies in the photo. The sizes are in mm when the photo shows something that gives a scale: a sheet of paper under the tools, a bank card next to them or the app's calibration sheet. Use it before you size a pocket for a tool in a photo. The read also gives each outline a trace id, and propose_cutout_changes cuts a pocket with the outline of that id. Give known when the reader gives the real size of one tool, or when a read says that its scale is wrong: the outline id of that tool, or longest for the longest tool, and its real long side in mm. The read then scales every outline of the photo by that length, for this read only. In the answer, name the outline that you used and give the new size of each tool.",
     input_schema: inputSchema(readPhotoOutlinesInput),
   },
   {
@@ -264,6 +265,12 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     name: 'see_layout',
     description: `See the grid of the layout that is open in the layout planner, as a picture of what the reader sees now: the bins in their colors with their labels, at the reader's zoom. Use it when the reader asks how the layout looks, or about something that they see on the grid and a read does not settle. The picture shows what the grid draws; take positions and sizes from read_my_layout. It counts toward the same 2 pictures each question as see_preview. ${ASKS_FIRST}`,
     input_schema: inputSchema(seeLayoutInput),
+  },
+  {
+    name: 'see_photo',
+    description:
+      'See the newest photo of this chat again. A photo comes to you with its own question only, so call this when a later question is about what the photo shows, such as another tool in it, and your earlier answers do not settle it. Do not call it when the photo came with this question: you see it already. The picture gives no sizes; take them from read_photo_outlines, which also works in a later question. It counts toward the same 2 pictures each question as see_preview. The reader agreed to it when they sent the photo, so the app does not ask them.',
+    input_schema: inputSchema(seePhotoInput),
   },
 ];
 

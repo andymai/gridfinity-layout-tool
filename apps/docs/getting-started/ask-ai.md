@@ -186,7 +186,9 @@ When the checks find something, Ask AI explains each finding in a short line, an
 
 Click <Ui k="askAi.photo.add" /> beside the question field to send a photo of your tools with a question. You can also paste a photo. Ask AI measures each tool in the photo, on this device. If you picked <Ui k="settings.serverTraceAlways" /> for <Ui k="settings.serverTrace" /> in Settings, our GPU server traces the photo too, and its outlines are usually sharper.
 
-Put a plain sheet of A4 or US Letter paper under the tools, and take the photo from straight above. Then the sizes are in millimeters. With nothing for scale, Ask AI asks you for the length of one tool.
+Put a plain sheet of A4 or US Letter paper under the tools, and take the photo from straight above. Then the sizes are in millimeters. With no paper, measure the longest tool and type its length in <Ui k="askAi.photo.length" />, below the photo. The field is optional. With nothing for scale and no length, Ask AI asks you for it.
+
+A later question can be about the same photo, such as another tool in it. Ask AI then looks at your newest photo again. After you reload the page, send the photo again.
 
 In the bin designer, Ask AI can cut a pocket with the outline of a tool from the photo. The card shows the size of the pocket before you apply it. Check each size on the real tool before you print. The pocket starts with a small clearance around the outline, as a scanned outline does. The outlines stay in this tab, so send the photo again after you reload the page.
 

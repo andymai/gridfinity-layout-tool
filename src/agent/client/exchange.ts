@@ -411,6 +411,13 @@ export const resultsOf = (
   signal: AbortSignal
 ): Promise<CallResult[]> => Promise.all(calls.map((call) => resultOf(call, answer, host, signal)));
 
+const NO_PICTURE: readonly unknown[] = ['noPhoto', 'failed', 'limit'];
+
+function gaveNoPicture(result: CallResult): boolean {
+  if (result.status !== 'shared') return false;
+  return NO_PICTURE.includes((result.data as { outcome?: unknown } | null)?.outcome);
+}
+
 /** The steps of a request once the browser answered it: each call done, a declined one with the host's label. */
 export function answeredSteps(
   steps: readonly Step[],
@@ -421,9 +428,11 @@ export function answeredSteps(
   const declined = new Set(
     results.filter((result) => result.status === 'declined').map((result) => result.callId)
   );
+  const empty = new Set(results.filter(gaveNoPicture).map((result) => result.callId));
   return steps.map((step) => {
     const call = asked.get(step.id);
     if (call === undefined) return step;
+    if (empty.has(step.id)) return { ...step, state: 'error' };
     if (!declined.has(step.id)) return { ...step, state: 'done' };
     // The host's label replaces the server's, key and values with it.
     const { key: _key, vars: _vars, ...rest } = step;

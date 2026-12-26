@@ -41,6 +41,6 @@ describe('a photo from the panel', () => {
   it('prices a photo by its pixels, as the API does, and words its note from its size', () => {
     expect(photoTokens({ width: 1568, height: 1176 })).toBe(Math.ceil((1568 * 1176) / 750));
     expect(MAX_PHOTO_TOKENS).toBe(Math.ceil((1568 * 1568) / 750));
-    expect(photoNoteText({ width: 640, height: 480 })).toMatch(/photo, 640 × 480 px/);
+    expect(photoNoteText({ width: 640, height: 480 })).toMatch(/photo, 640 × 480 px.*see_photo/);
   });
 });

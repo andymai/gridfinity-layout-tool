@@ -19,6 +19,12 @@ export function isLengthUnit(value: unknown): value is LengthUnit {
   return value === 'mm' || value === 'cm' || value === 'in';
 }
 
+/** A typed number with a decimal point or a decimal comma, or NaN. */
+export function parseTypedNumber(text: string): number {
+  const typed = text.trim();
+  return typed === '' ? Number.NaN : Number(typed.replace(',', '.'));
+}
+
 export function toMm(value: number, unit: LengthUnit): number {
   return value * MM_PER_UNIT[unit];
 }

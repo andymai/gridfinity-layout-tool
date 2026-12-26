@@ -15,22 +15,34 @@ import type { Exchange } from '@/agent/client/session';
 import type { ChangeFinding, ReadPhotoOutlinesData } from '@/agent/contract';
 import { registerPlateSplit } from '../adapter';
 import type { LayoutChangeCheck } from '../adapter';
-import { applyChange, newestPhoto, prepareCalls, toolToOpen } from './browserCalls';
+import { newestPhoto } from './askAiPhoto';
+import { applyChange, prepareCalls, toolToOpen } from './browserCalls';
 import type { ChangeCallData } from './browserCalls';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { formatFindBuildCause } from '@/agent/contract/buildCause';
 import { formatSeePreview } from '@/agent/contract/previewPicture';
+import { PICTURE_MAX_BYTES, PICTURE_MAX_EDGE_PX } from '@/agent/contract/previewPicture';
 import type { PreviewShot, PreviewView } from '@/agent/contract/previewPicture';
 import { formatSeeLayout } from '@/agent/contract/layoutPicture';
 import type { LayoutShot } from '@/agent/contract/layoutPicture';
 import type { FindBuildCauseData } from '@/agent/contract/buildCause';
 import type { OpenDesign } from '@/agent/reader/designs';
 import type { BrowserCall } from '@/agent/client/session';
+import { downscalePhoto } from '@/shared/photo';
+import { originalOf } from './askAiPhoto';
 import { readPhotoOutlines } from './photoTrace';
 import { PREPARE_FAILED } from './changeRefusals';
 import type * as EventsErrors from '@/shared/analytics/posthog/eventsErrors';
 
 vi.mock('./photoTrace', () => ({ readPhotoOutlines: vi.fn() }));
+vi.mock(import('./askAiPhoto'), async (original) => ({
+  ...(await original()),
+  originalOf: vi.fn(),
+}));
+vi.mock(import('@/shared/photo'), async (original) => ({
+  ...(await original()),
+  downscalePhoto: vi.fn(),
+}));
 const captured = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/analytics/posthog/eventsErrors', async (importOriginal) => ({
   ...(await importOriginal<typeof EventsErrors>()),
@@ -800,12 +812,14 @@ describe('the read of the tools in a photo', () => {
   });
 
   it('takes the newest photo of the chat, also from a question behind the divider', () => {
-    const asked = (sent?: typeof photo): Exchange => ({ photo: sent }) as Exchange;
+    const asked = (id: number, sent?: typeof photo): Exchange => ({ id, photo: sent }) as Exchange;
     const older = { ...photo, width: 320 };
 
-    expect(newestPhoto([asked(older), asked(photo), asked()])).toBe(photo);
-    expect(newestPhoto([asked(older), asked()])).toBe(older);
-    expect(newestPhoto([asked()])).toBeNull();
+    expect(newestPhoto([asked(1, older), asked(2, photo), asked(3)])).toBe(photo);
+    expect(newestPhoto([asked(1, older), asked(2)])).toBe(older);
+    // A condensed chat keeps the question of a waiting change after the divider, behind newer ones.
+    expect(newestPhoto([asked(2, photo), asked(1, older), asked(3)])).toBe(photo);
+    expect(newestPhoto([asked(1)])).toBeNull();
     expect(newestPhoto([])).toBeNull();
   });
 });
@@ -1033,6 +1047,100 @@ describe('the preview picture', () => {
     expect(take).not.toHaveBeenCalled();
     const failed = open(() => Promise.reject(new Error('lost context')));
     expect((await prepareCalls([look], t, failed))[0]).toMatchObject({ unavailable: true });
+  });
+});
+
+describe('the photo of the chat, seen again', () => {
+  // The page keeps the picture of each photo, so each test has a photo of its own.
+  let photo = { data: '/9j/', width: 1568, height: 1176 };
+  const look = (input: unknown = {}, sent: typeof photo | null = photo) =>
+    prepareCalls([{ id: 'l', name: 'see_photo', input }], t, undefined, undefined, () => sent);
+  const file = new Blob(['photo'], { type: 'image/jpeg' });
+
+  beforeEach(() => {
+    photo = { ...photo };
+    vi.mocked(originalOf).mockReturnValue(file);
+    vi.mocked(downscalePhoto)
+      .mockReset()
+      .mockResolvedValue(
+        ok({
+          bytes: new Uint8Array([255, 216, 255]),
+          size: 3,
+          sha256: 'b'.repeat(64),
+          width: 1024,
+          height: 768,
+          quality: 0.9,
+        })
+      );
+  });
+
+  it('sends the newest photo at the size of a picture, with no question to the reader', async () => {
+    const [call] = await look();
+    const data = { outcome: 'shown', sha256: 'b'.repeat(64), width: 1024, height: 768 };
+    expect(call).toEqual({
+      id: 'l',
+      title: '',
+      preview: null,
+      data,
+      unavailable: false,
+      settled: data,
+      picture: '/9j/',
+    });
+    expect(downscalePhoto).toHaveBeenCalledWith(file, {
+      maxEdge: PICTURE_MAX_EDGE_PX,
+      maxBytes: PICTURE_MAX_BYTES,
+    });
+  });
+
+  it('says so when the page holds no photo, and sends no picture', async () => {
+    const [call] = await look({}, null);
+    expect(call).toMatchObject({ settled: { outcome: 'noPhoto' }, unavailable: false });
+    expect(call).not.toHaveProperty('picture');
+  });
+
+  it('fails with no question to the reader for a call that takes input, and when the browser cannot make the picture', async () => {
+    const failed = { settled: { outcome: 'failed' }, unavailable: false };
+    expect((await look({ zoom: 2 }))[0]).toMatchObject(failed);
+    vi.mocked(downscalePhoto).mockResolvedValue(err({ code: 'UNREADABLE' }));
+    expect((await look())[0]).toMatchObject(failed);
+    vi.mocked(downscalePhoto).mockRejectedValue(new Error('decoder'));
+    expect((await look())[0]).toMatchObject(failed);
+    vi.mocked(originalOf).mockReturnValue(undefined);
+    expect((await look())[0]).toMatchObject(failed);
+  });
+
+  it.each<[string, () => void]>([
+    ['is gone', () => vi.mocked(originalOf).mockReturnValue(undefined)],
+    [
+      'does not open',
+      () => vi.mocked(downscalePhoto).mockResolvedValueOnce(err({ code: 'UNREADABLE' })),
+    ],
+    [
+      'stops the decoder',
+      () => vi.mocked(downscalePhoto).mockRejectedValueOnce(new Error('decoder')),
+    ],
+  ])('shows the photo as sent when the picked file %s', async (_what, lose) => {
+    lose();
+    expect((await look())[0]).toMatchObject({ settled: { outcome: 'shown' }, picture: '/9j/' });
+    const sent = vi.mocked(downscalePhoto).mock.lastCall?.[0];
+    expect(sent).not.toBe(file);
+    expect(new Uint8Array((await sent?.arrayBuffer()) ?? [])).toEqual(
+      new Uint8Array([255, 216, 255])
+    );
+  });
+
+  it('makes the picture of a photo once, and again only after it failed', async () => {
+    vi.mocked(downscalePhoto)
+      .mockRejectedValueOnce(new Error('memory'))
+      .mockRejectedValueOnce(new Error('memory'));
+    await look();
+    const [first] = await look();
+    const [second] = await look();
+    expect(first).toMatchObject({ settled: { outcome: 'shown' }, picture: '/9j/' });
+    expect(second).toEqual(first);
+    expect(downscalePhoto).toHaveBeenCalledTimes(3);
+    await look({}, { ...photo });
+    expect(downscalePhoto).toHaveBeenCalledTimes(4);
   });
 });
 

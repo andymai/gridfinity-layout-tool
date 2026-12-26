@@ -15,11 +15,19 @@ export const PHOTO_OUTLINE_LIMITS = {
 
 const toolId = z.string().regex(/^t\d{1,2}$/);
 
+/** The outline with the longest side, for a reader who gives a length before any read named the outlines. */
+export const LONGEST_TOOL = 'longest';
+
 export const readPhotoOutlinesInput = z
   .object({
     known: z
       .object({
-        tool: toolId.describe('The id of an outline from an earlier read, such as t3.'),
+        tool: z
+          .string()
+          .regex(/^(?:t\d{1,2}|longest)$/)
+          .describe(
+            'The id of an outline from an earlier read, such as t3, or longest for the outline with the longest side.'
+          ),
         longMm: z
           .number()
           .min(1)
@@ -215,7 +223,7 @@ function scaleLine(found: PhotoScale): string {
       const named = found.tool ?? 'one outline';
       const length =
         found.longMm === undefined ? '' : `: ${tenth(found.longMm)} mm on its long side`;
-      return `The mm sizes use the length that the reader gave for ${named}${length}. Each other outline is scaled by the same mm per px. In the answer, name ${named} as the outline that you scaled by, and give the new size of each tool.`;
+      return `The mm sizes use the length that the reader gave for ${named}${length}. Each other outline is scaled by the same ratio. In the answer, name ${named} as the outline that you scaled by, and give the new size of each tool.`;
     }
   }
 }
@@ -248,7 +256,7 @@ function scaleProblem(traced: TracedPhoto | null): ScaleProblem | null {
   // A turned card fills less of the photo than the box around it.
   const covered = area ?? (found === undefined ? 0 : spans(found).reduce((a, b) => (a * b) / 100));
   if (kind === 'card' && covered > MOST_CARD_AREA) return 'wideCard';
-  // The read lists the largest outlines by area, so a long thin tool past them can be the longest.
+  // An open tab with an older app lists the largest outlines by area only, so the longest tool can be missing.
   if (traced.found > traced.tools.length) return null;
   const longest = Math.max(...traced.tools.map((one) => one.longMm ?? Number.POSITIVE_INFINITY));
   return longest < LEAST_TOOL_MM ? 'tooSmall' : null;
@@ -297,14 +305,24 @@ export function photoScaleFacts(data: ReadPhotoOutlinesData): PhotoScaleFacts | 
   };
 }
 
-function toolLine(found: PhotoTool, wrong: boolean): string {
+/**
+ * An outline over almost all of the photo is probably the surface under the tools. A thin tool
+ * from corner to corner has the same box, so the sides of the outline count too.
+ */
+export const coversPhoto = (
+  { box: found, longPx, shortPx }: Pick<PhotoTool, 'box' | 'longPx' | 'shortPx'>,
+  { widthPx, heightPx }: Pick<TracedPhoto, 'widthPx' | 'heightPx'>
+): boolean =>
+  spans(found).every((side) => side >= WIDE_SPAN) && longPx * shortPx >= (widthPx * heightPx) / 2;
+
+function toolLine(found: PhotoTool, traced: TracedPhoto, wrong: boolean): string {
   const pixels = `${found.longPx} x ${found.shortPx} px`;
   const over = !wrong && overPocket(found);
   const sides =
     wrong || over || found.longMm === undefined || found.shortMm === undefined
       ? pixels
       : `${tenth(found.longMm)} x ${tenth(found.shortMm)} mm (${pixels})`;
-  const background = spans(found.box).every((side) => side >= WIDE_SPAN)
+  const background = coversPhoto(found, traced)
     ? ' It covers almost all of the photo, so it is probably the surface under the tools and not a tool.'
     : '';
   const holes = found.holes > 0 ? ` ${found.holes} ${found.holes === 1 ? 'hole' : 'holes'}.` : '';
@@ -339,21 +357,22 @@ export function formatReadPhotoOutlines(data: ReadPhotoOutlinesData): string {
   if (data.photo === null) {
     return [frame, MISSING[data.missing ?? 'failed'], ...serverLine(data)].join('\n');
   }
-  const { scale: found, tools, found: count, widthPx, heightPx, key } = data.photo;
-  const shown = tools.length < count ? ` (the ${tools.length} largest)` : '';
+  const traced = data.photo;
+  const { scale: found, tools, found: count, widthPx, heightPx, key } = traced;
+  const shown = tools.length < count ? ` (${tools.length} shown)` : '';
   const problem = scaleProblem(data.photo);
   const wrong = problem !== null;
   return [
     frame,
     ...serverLine(data),
     found === null
-      ? `The photo shows nothing that gives a scale, so the sizes are in pixels of the photo as traced (${widthPx} x ${heightPx} px). To get mm, ${NO_SCALE_WAY}. That holds for a photo from straight above. A sheet of paper under the tools gives the scale in a new photo. ${RULER_WAY}`
+      ? `The photo shows nothing that gives a scale, so the sizes are in pixels of the photo as traced (${widthPx} x ${heightPx} px). To get mm, ${NO_SCALE_WAY}. That holds for a photo from straight above. Ask for that length one time only in this chat: when the reader does not know it, a sheet of paper under the tools gives the scale in a new photo. ${RULER_WAY}`
       : problem !== null
         ? wrongScaleLine(found, problem, widthPx, heightPx)
         : scaleLine(found),
     `${count} ${count === 1 ? 'outline' : 'outlines'}${shown}, each with the long and the short side of the tool as it lies:`,
-    ...tools.map((one) => toolLine(one, wrong)),
-    'Match each outline to a tool that you see in the photo, by its place. An outline that covers only a part of a tool, or its shadow, or the surface, is a wrong trace: say so, and do not size a pocket from it. A thick tool reads a little larger than it is, because the camera sees its sides. The sizes come from one photo, so tell the reader to check them against the real tool before a print. In the answer, name each outline id with its tool, such as "t1, the scraper": a later question does not see the photo.',
+    ...tools.map((one) => toolLine(one, traced, wrong)),
+    'Match each outline to a tool that you see in the photo, by its place. An outline that covers only a part of a tool, or its shadow, or the surface, is a wrong trace: say so, and do not size a pocket from it. A thick tool reads a little larger than it is, because the camera sees its sides. The sizes come from one photo, so tell the reader to check them against the real tool before a print. In the answer, name each outline id with its tool, such as "t1, the scraper": a later question sees the photo only after a call to see_photo.',
     ...(key === undefined ? [] : [pocketLine(key, pocketScale(found, wrong))]),
   ].join('\n');
 }

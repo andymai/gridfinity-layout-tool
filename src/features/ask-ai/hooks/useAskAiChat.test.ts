@@ -384,7 +384,7 @@ describe('the chat bridge', () => {
   it('traces the newest photo that the chat holds, also one behind the divider', async () => {
     const photo = { data: '/9j/', width: 640, height: 480 };
     const older = { ...photo, width: 320 };
-    const asked = (sent?: typeof photo): Exchange => ({ photo: sent }) as Exchange;
+    const asked = (id: number, sent?: typeof photo): Exchange => ({ id, photo: sent }) as Exchange;
     const chat = (earlier: Exchange[], exchanges: Exchange[]): unknown => ({ earlier, exchanges });
     const adapter = { place: () => 'app/designer/cutouts', openDesign: () => null };
     renderHook(() => useChatBridge(adapter));
@@ -404,11 +404,11 @@ describe('the chat bridge', () => {
       return Promise.resolve({ photo: null, missing: 'noTool' });
     });
 
-    held.chat = chat([asked(older)], [asked(photo), asked()]);
+    held.chat = chat([asked(1, older)], [asked(2, photo), asked(3)]);
     await read();
-    held.chat = chat([asked(older)], [asked()]);
+    held.chat = chat([asked(1, older)], [asked(2)]);
     await read();
-    held.chat = chat([], [asked()]);
+    held.chat = chat([], [asked(1)]);
     await read();
 
     const calls = vi.mocked(readPhotoOutlines).mock.calls;
