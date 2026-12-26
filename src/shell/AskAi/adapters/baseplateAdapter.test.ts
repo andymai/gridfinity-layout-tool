@@ -1,8 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { useShallow } from 'zustand/shallow';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { commandBus } from '@/core/cqrs';
+import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import type { DrawerOutline, StoredBaseplateParams } from '@/core/types';
+import { applyBaseplateCall, prepareBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
+import { selectGenerationTriggers } from '@/features/baseplate/hooks/generationTriggers';
+import { useEndPreviewOnRestore } from '@/features/baseplate/hooks/useEndPreviewOnRestore';
+import { useShownPlateParams } from '@/features/baseplate/hooks/useShownPlateParams';
 import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
 import type { BaseplateTiling } from '@/features/baseplate/types/tiling';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
@@ -445,6 +453,41 @@ describe('the baseplate adapter', () => {
       previewResizesDrawer: false,
     });
   });
+
+  it.each([true, false])(
+    'builds the plate once for a card that resizes the drawer, and draws no other plate (synced: %s)',
+    async (syncWithLayout) => {
+      useLayoutStore.setState(({ layout }) => ({
+        layout: {
+          ...layout,
+          drawer: { ...layout.drawer, width: gridUnits(4.5) },
+          baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, syncWithLayout },
+        },
+      }));
+      const set = [{ path: 'syncWithLayout', value: true }];
+      const card = prepareBaseplateCall({
+        id: 'c',
+        name: 'propose_baseplate_changes',
+        input: { summary: 'Center', center: 'wholeCells', ...(syncWithLayout ? {} : { set }) },
+      });
+      baseplateAdapter.preview?.(card);
+      const widths = new Set<number>();
+      const builds = new Set<object>();
+      const { unmount } = renderHook(() => {
+        useEndPreviewOnRestore();
+        const preview = useBaseplatePageStore((state) => state.previewParams);
+        builds.add(useLayoutStore(useShallow((state) => selectGenerationTriggers(state, preview))));
+        widths.add(useShownPlateParams().width);
+      });
+      expect(builds.size).toBe(1);
+      await act(() => applyBaseplateCall(card, createCqrsMutations(commandBus)));
+      act(() => baseplateAdapter.clearPreview?.());
+      expect(useLayoutStore.getState().layout.drawer.width).toBe(4);
+      expect([...widths]).toEqual([4]);
+      expect(builds.size).toBe(2);
+      unmount();
+    }
+  );
 
   it('previews a grid shift with the plate settings, and ends both', () => {
     useLayoutStore.setState((state) => ({
