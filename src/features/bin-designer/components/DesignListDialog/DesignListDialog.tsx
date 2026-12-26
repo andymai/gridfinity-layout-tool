@@ -188,10 +188,25 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     };
   }, [open, loadAttempt]);
 
-  const handleRetryLoad = useCallback(() => {
+  // The dialog holds the focus during a retry, because the read replaces the
+  // button that had it and the focus would fall out of the dialog.
+  const retryButtonRef = useRef<HTMLButtonElement>(null);
+  const retryFocusRef = useRef<HTMLElement | null>(null);
+  const handleRetryLoad = useCallback((e: ReactMouseEvent<HTMLButtonElement>) => {
+    retryFocusRef.current = e.currentTarget.closest<HTMLElement>('[role="dialog"]');
+    retryFocusRef.current?.focus();
     setLoading(true);
     setLoadAttempt((n) => n + 1);
   }, []);
+  useEffect(() => {
+    const dialog = retryFocusRef.current;
+    if (loading || !dialog) return;
+    retryFocusRef.current = null;
+    if (document.activeElement !== dialog) return;
+    const target =
+      retryButtonRef.current ?? dialog.querySelector<HTMLElement>('[role="option"][tabindex="0"]');
+    target?.focus();
+  }, [loading]);
 
   // Lazily regenerate thumbnails for designs that are missing or outdated
   const handleThumbnailUpdated = useCallback((id: string, thumbnail: string) => {
@@ -711,7 +726,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
               tint="error"
               title={t('designLinking.tray.loadFailed')}
               actions={
-                <Button variant="secondary" onClick={handleRetryLoad}>
+                <Button ref={retryButtonRef} variant="secondary" onClick={handleRetryLoad}>
                   {t('error.tryAgain')}
                 </Button>
               }
