@@ -332,6 +332,7 @@ const CHANGE_TOOLS: ReadonlySet<unknown> = new Set([
   'propose_cutout_changes',
   'rename_item',
   'manage_item',
+  'create_bin_designs',
   'open_export',
   'open_copy_settings',
 ]);

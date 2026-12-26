@@ -401,6 +401,13 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'app/layout', 'en', 'docs')).not.toContain('manage_item');
   });
 
+  it('makes the missing designs before the export of a layout, in the app only', () => {
+    expect(contextMessage(corpus, 'app/layout', 'en', 'app')).toContain(
+      'call create_bin_designs, which makes a plain design for each size of bin that links to none'
+    );
+    expect(contextMessage(corpus, 'app/layout', 'en', 'docs')).not.toContain('create_bin_designs');
+  });
+
   it('names open_export for the export of the open design, in the app only', () => {
     const rules = contextMessage(corpus, 'app/designer/size', 'en', 'app');
     expect(rules).toContain(

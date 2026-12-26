@@ -28,6 +28,7 @@ import {
   readMyLayoutInput,
   readMySettingsInput,
   renameItemsInput,
+  createBinDesignsInput,
   manageItemInput,
   RENAMES_MAX,
   openExportInput,
@@ -236,6 +237,12 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     description:
       "Start, copy, open or delete the reader's saved items on this device. action new starts an empty saved layout and opens it. action duplicate copies a saved layout, bin design or baseplate into the library, and opens nothing. action open opens a saved layout in the layout editor or a saved design in the bin designer, or makes the open layout use a saved baseplate. list_my_layouts gives the id of each layout, list_my_designs of each design, and read_my_baseplate of each saved baseplate. The card names the item, and the reader applies it from any tool. The app saves the open item first. action delete deletes saved layouts and bin designs, with their history: put every item of the request in one call, with more for the others, 20 at most. The card lists the name, the size and the last change of each. The app refuses the open layout, the open design, a design that a bin of a saved layout uses, and a design that has linked variants. Only a change of baseplate and a delete have an Undo on their card, and the Undo of a delete ends when the reader closes or reloads the app. For a new bin design, or for a copy of the open design with changes, call propose_design_changes instead, and for a drawer planned from its contents plan_layout. It deletes no baseplate. Propose a delete only for items that the reader named or described, never as a cleanup of your own idea. Use this tool only when the reader asks for the new item, the copy, the delete or the other item, or when a change that they ask for is for a saved item that is not open.",
     input_schema: inputSchema(manageItemInput),
+  },
+  {
+    name: 'create_bin_designs',
+    description:
+      "Make a saved bin design for each bin of the open layout that links to none, and link the bins to them, so that the layout exports with every bin. Bins of the same width, depth and height share one plain, upright design with the reader's default settings. A bin with a custom shape, or one that extends into the drawer margin, gets a design with that shape. It takes no input: the app finds the bins. The card lists the size of each design and how many bins get it, and the reader applies it from any tool. One Undo removes the links, and the designs stay in the library. Bins that link to a design do not change. The app refuses a layout whose bins all link to a design, and one in a shared room. Use it when the reader wants to print or export a layout whose bins have no design, or asks for designs for all of its bins. For one design with settings that the reader describes, call propose_design_changes with target new instead.",
+    input_schema: inputSchema(createBinDesignsInput),
   },
   {
     name: 'open_export',

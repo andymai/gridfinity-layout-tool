@@ -17,6 +17,7 @@ import { exportElsewhereNote, exportToolOf, isExportCall } from '../../utils/exp
 import { isCopySettingsCall } from '../../utils/copySettingsCalls';
 import { isRenameCall } from '../../utils/renameCalls';
 import { isDeleteCall } from '../../utils/deleteCalls';
+import { isBinDesignsCall } from '../../utils/binDesignCalls';
 import { isManageCall, manageUndoes } from '../../utils/manageCalls';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
@@ -27,6 +28,7 @@ import { AskAiSettingChanges } from '../AskAiSettingChanges';
 import { AskAiAppearanceChanges } from '../AskAiAppearanceChanges';
 import { AskAiDeleteItems } from '../AskAiDeleteItems';
 import { AskAiRenameItem } from '../AskAiRenameItem';
+import { AskAiBinDesigns } from '../AskAiBinDesigns';
 import { AskAiManageItem } from '../AskAiManageItem';
 import { AskAiExportCard } from '../AskAiExportCard';
 import { AskAiCopySettingsCard } from '../AskAiCopySettingsCard';
@@ -97,12 +99,16 @@ export function AskAiRequestCard({
     (isAppearanceCall(changes[0]) ||
       isRenameCall(changes[0]) ||
       isManageCall(changes[0]) ||
+      isBinDesignsCall(changes[0]) ||
       isDeleteCall(changes[0]));
   const inTool = anyTool || changeTool === toolMode;
   // An export or copy card opens a window: it changes nothing, so it names no Apply and no Undo.
   const copying = changes.length > 0 && isCopySettingsCall(changes[0]);
   const exporting = copying || (changes.length > 0 && isExportCall(changes[0]));
-  const undoes = !exporting && !changes.some((call) => isManageCall(call) && !manageUndoes(call));
+  // The missing designs stay after an Undo, and their card says so.
+  const undoes =
+    !exporting &&
+    !changes.some((call) => isBinDesignsCall(call) || (isManageCall(call) && !manageUndoes(call)));
   // A design change checks its design again at Apply, which refuses it for another design.
   const applicable =
     inTool &&
@@ -229,6 +235,8 @@ export function AskAiRequestCard({
           <AskAiDeleteItems key={call.id} call={call} />
         ) : isManageCall(call) ? (
           <AskAiManageItem key={call.id} call={call} />
+        ) : isBinDesignsCall(call) ? (
+          <AskAiBinDesigns key={call.id} call={call} />
         ) : isCopySettingsCall(call) ? (
           <AskAiCopySettingsCard key={call.id} call={call} />
         ) : isExportCall(call) ? (

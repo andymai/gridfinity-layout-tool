@@ -2,17 +2,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
 import type { AppliedBuild } from '@/agent/contract/designScreen';
+import { commandBus } from '@/core/cqrs';
+import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { ok } from '@/core/result';
-import { baseplateDesignId, layoutId } from '@/core/types';
+import { baseplateDesignId, designId, layoutId } from '@/core/types';
 import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
-import { createTestLayout, createTestLibrary, resetAllStores, expectOk } from '@/test/testUtils';
+import {
+  createTestBin,
+  createTestLayout,
+  createTestLibrary,
+  resetAllStores,
+  expectOk,
+} from '@/test/testUtils';
 import type { ChatBridge, ChatSnapshot } from '../utils/askAiChat';
 import type * as AskAiChat from '../utils/askAiChat';
 import { createLayoutEntry } from '@/core/storage';
-import { changeOwnerOf, registerItemManager } from '../adapter';
+import { changeOwnerOf, registerBinDesignMaker, registerItemManager } from '../adapter';
 import { undoStepOf, useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { readPhotoOutlines } from '../utils/photoTrace';
@@ -83,6 +91,55 @@ const managed = async (id: string, input: unknown): Promise<unknown> => {
 };
 
 describe('the chat bridge', () => {
+  describe('with a card that makes designs', () => {
+    const applied = async (afterLinks: () => void): Promise<void> => {
+      registerBinDesignMaker(() =>
+        Promise.resolve({
+          plan: () => ({
+            designs: [{ width: 1, depth: 1, height: 3, bins: 1 }],
+            left: 0,
+            key: 'plan',
+          }),
+          create: async ({ updateBin }, _nameEdge, options) => {
+            const [bin] = useLayoutStore.getState().layout.bins;
+            updateBin(bin.id, { linkedDesignId: designId('plain') });
+            options?.onLinked?.();
+            await Promise.resolve();
+            afterLinks();
+            return { kind: 'linked', designs: 1, bins: 1, left: 0 };
+          },
+        })
+      );
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [createTestBin()] }) });
+      renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));
+      const bridge = held.bridge as ChatBridge;
+      const call = { id: 'toolu_designs', name: 'create_bin_designs', input: {} };
+      const [card] = await bridge.prepareCalls([call], live);
+      const result = await bridge.apply(card, live);
+      registerBinDesignMaker(null);
+      expect(result).toMatchObject({ outcome: 'applied', bins: 1 });
+    };
+
+    it('links the bins, with a row whose Undo removes the links', async () => {
+      await applied(() => {});
+      expect(useAskAiDecisions.getState().decisions.toolu_designs).toEqual({
+        outcome: 'applied',
+        summary: 'Create the missing designs',
+      });
+      expect(undoStepOf('toolu_designs')).toBe(useHistoryStore.getState().past.at(-1)?.layout);
+    });
+
+    it('does not take an edit made during the cleanup for its Undo step', async () => {
+      await applied(() => {
+        const [bin] = useLayoutStore.getState().layout.bins;
+        createCqrsMutations(commandBus).updateBin(bin.id, { label: 'Screws' });
+      });
+      const [links, edit] = useHistoryStore.getState().past.slice(-2);
+      expect(edit.layout.bins[0].linkedDesignId).toBe('plain');
+      expect(undoStepOf('toolu_designs')).toBe(links.layout);
+    });
+  });
+
   it('starts a new layout as the app does, with a row that has no Undo', async () => {
     useLibraryStore.setState({ library: createTestLibrary(layoutId('desk')) });
     const before = useLibraryStore.getState().library.entries.length;

@@ -23,6 +23,7 @@ import { followMargin } from '@/features/design-linking/hooks/followMargin';
 import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
 import { lentMargin } from '@/shared/utils/marginLedger';
 import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
+import type { MakeOptions } from '@/features/ask-ai/adapter';
 import { createBinDesigns } from './createBinDesigns';
 
 const HERE = layoutId('here');
@@ -54,7 +55,8 @@ const linkOf = (id: string): DesignId | undefined =>
 const saved = async (): Promise<SavedDesign[]> => expectOk(await designerStorage.listDesigns());
 const wants = (): MarginWants => marginWants(useLayoutStore.getState().layout);
 const names = async (): Promise<string[]> => (await saved()).map(({ name }) => name).sort();
-const run = () => createBinDesigns(createCqrsMutations(commandBus), nameEdge);
+const run = (options?: MakeOptions) =>
+  createBinDesigns(createCqrsMutations(commandBus), nameEdge, options);
 const update = (id: string, updates: Record<string, unknown>): void => {
   expectOk(commandBus.dispatch(createCommand('bin.update', { id: binId(id), updates })));
 };
@@ -339,5 +341,60 @@ describe('createBinDesigns', () => {
     open([bin('low', 1, { height: heightUnits(0.5) })]);
     expect(await run()).toEqual({ kind: 'none', left: 1 });
     expect(await saved()).toEqual([]);
+  });
+
+  it('links nothing and keeps no design when Stop comes during the save', async () => {
+    open([bin('a', 0), bin('b', 2, { width: gridUnits(2) })]);
+    const stop = new AbortController();
+    duringSave(() => stop.abort());
+    await expect(run({ signal: stop.signal })).rejects.toThrow();
+    expect(await saved()).toEqual([]);
+    expect([linkOf('a'), linkOf('b')]).toEqual([undefined, undefined]);
+  });
+
+  describe('for a card that showed the plan', () => {
+    const wide = (): Bin => bin('wide', 2, { width: gridUnits(2) });
+
+    it('asks after the last save whether the plan still holds, and keeps nothing when it does not', async () => {
+      open([bin('a', 1), wide()]);
+      const isCurrent = vi.fn(() => useLayoutStore.getState().layout.bins.length === 2);
+      duringSave(() =>
+        useLayoutStore
+          .getState()
+          .importLayout({ ...useLayoutStore.getState().layout, bins: [bin('a', 1)] }, HERE, 'init')
+      );
+      expect(await run({ isCurrent })).toEqual({ kind: 'none', left: 0 });
+      expect(isCurrent).toHaveBeenCalledOnce();
+      expect(linkOf('a')).toBeUndefined();
+      expect(await saved()).toEqual([]);
+    });
+
+    it('links no bin when one of the designs changed in another tab', async () => {
+      open([bin('a', 1), wide()]);
+      const save = designerStorage.saveDesign;
+      duringSave((made) => save({ ...made, params: { ...made.params, scoop: true } } as never));
+      expect(await run({ isCurrent: () => true })).toEqual({ kind: 'none', left: 0 });
+      expect([linkOf('a'), linkOf('wide')]).toEqual([undefined, undefined]);
+    });
+
+    it('tells when the links are made, before it deletes the designs that no bin took', async () => {
+      open([bin('a', 1), wide()]);
+      duringSave(() => update('wide', { width: gridUnits(3) }));
+      const remove = vi.spyOn(designerStorage, 'deleteDesign');
+      const onLinked = vi.fn(() => {
+        expect(linkOf('a')).toBeDefined();
+        expect(remove).not.toHaveBeenCalled();
+      });
+      expect(await run({ onLinked })).toMatchObject({ kind: 'linked', bins: 1 });
+      expect(onLinked).toHaveBeenCalledOnce();
+      expect(remove).toHaveBeenCalledOnce();
+    });
+
+    it('tells nothing when no bin took a design', async () => {
+      open([bin('a', 1)]);
+      const onLinked = vi.fn();
+      await run({ isCurrent: () => false, onLinked });
+      expect(onLinked).not.toHaveBeenCalled();
+    });
   });
 });

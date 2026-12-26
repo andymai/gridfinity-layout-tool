@@ -279,6 +279,15 @@ export {
 } from './manageItem';
 export type { DeletedItem, ManageAction, ManageItemData, ManagedKind } from './manageItem';
 export {
+  CREATE_BIN_DESIGNS,
+  CREATE_BIN_DESIGNS_DECLINED,
+  CREATE_BIN_DESIGNS_UNAVAILABLE,
+  createBinDesignsData,
+  createBinDesignsInput,
+  formatCreateBinDesigns,
+} from './binDesigns';
+export type { CreateBinDesignsData } from './binDesigns';
+export {
   EXPORT_FORMATS,
   OPEN_EXPORT,
   OPEN_EXPORT_DECLINED,
