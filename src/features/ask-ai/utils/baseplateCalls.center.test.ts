@@ -8,6 +8,7 @@ import { useLayoutStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import type { Bin, Drawer, StoredBaseplateParams } from '@/core/types';
 import type { PreparedCall } from '@/agent/client/session';
+import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import {
   applyBaseplateCall,
@@ -101,6 +102,28 @@ describe('a card that centers the grid', () => {
     expect(useHistoryStore.getState().past).toHaveLength(steps + 1);
   });
 
+  it('fits the bins to the base that the same card sets', async () => {
+    // A low-profile base makes the wall taller, and a taller wall leans out further.
+    const none = { left: 0, right: 0, front: 0, back: 0 };
+    const angleDeg = { ...none, left: 2 };
+    const taper = { profile: 'draft' as const, bandHeight: 0, ...none, angleDeg };
+    const drafted = { ...bin('Pens', 0, 0.5), height: heightUnits(6) };
+    useLayoutStore.setState(({ layout }) => ({
+      layout: { ...layout, bins: [{ ...drafted, overhang: { ...none, left: 12, taper } }] },
+    }));
+    const steps = useHistoryStore.getState().past.length;
+    const both = call('equalMargins');
+    const set = [{ path: 'lowProfileBase', value: true }];
+    await applyBaseplateCall(
+      prepareBaseplateCall({ ...both, input: { ...both.input, set } }),
+      mutations()
+    );
+    expect(live().lowProfileBase).toBe(true);
+    expect(live().baseplateParams?.paddingLeft).toBe(6);
+    expect(resolveBinOverhang(live().bins[0], live())?.left).toBeCloseTo(6, 6);
+    expect(useHistoryStore.getState().past).toHaveLength(steps + 1);
+  });
+
   describe('with a bin that its overhang keeps upright', () => {
     const held = (x: number): Bin => ({
       ...bin('Knife', x, 1),
@@ -128,6 +151,16 @@ describe('a card that centers the grid', () => {
       expect(warned(card)).toEqual(['Knife']);
       expect(await applyBaseplateCall(card, mutations())).toEqual({ outcome: 'applied' });
       expect(placeOf('Knife')).toMatchObject({ stashed: true });
+    });
+
+    it('leaves it out of the whole-cell offer when the equal margins stash it already', async () => {
+      edit({}, { paddingBack: mm(8) }, 0);
+      const result = await applyBaseplateCall(
+        prepareBaseplateCall(call('equalMargins')),
+        mutations()
+      );
+      expect(placeOf('Knife')).toMatchObject({ stashed: true });
+      expect(result).toMatchObject({ wholeCells: { width: 4, stashed: 0 } });
     });
 
     it('names it when only the old margin kept it upright', async () => {

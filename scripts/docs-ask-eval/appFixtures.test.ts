@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import {
   BOWL_BIN,
@@ -15,6 +16,7 @@ import {
   createdDesigns,
   openedLayout,
 } from './appFixtures';
+import type { AppLayout } from './appFixtures';
 import { GOLDEN } from './golden';
 
 describe('the shaped workbench', () => {
@@ -86,12 +88,47 @@ describe('the centering of the grid', () => {
       prepared.params,
       prepared.shift,
       prepared.lowProfileBase,
-      prepared.drawer
+      { drawer: prepared.drawer ?? null }
     );
     const summary = code.summarizeLayout(applied);
     expect(summary.grid).toMatchObject({ width: 4, depth: 3 });
     expect(summary.bins.map((bin) => bin.label)).toEqual(['Tray']);
     expect(summary.stashed.map((bin) => bin.label)).toEqual(['Pens']);
+  });
+
+  it('fits the bins to equal margins, and counts the offer from there, as the panel does', async () => {
+    const code = await appCode();
+    const built = code.buildPlanLayout({
+      title: 'Desk drawer',
+      grid: { width: 4.5, depth: 3, height: 6 },
+      bins: [{ label: 'Knife', width: 1, depth: 1, height: 6 }],
+    });
+    if (!built.ok || !built.value) throw new Error('the drawer does not build');
+    const plain = built.value.layout as unknown as {
+      drawer: object;
+      bins: readonly object[];
+    };
+    // Only the overhang keeps it upright, and its support has no room at the edge of the drawer.
+    const held = {
+      x: 0,
+      y: 0,
+      slant: { angleDeg: 45, side: 'left', endSupport: true },
+      overhang: { enabled: true, left: 21, right: 0, front: 0, back: 0 },
+    };
+    const layout = {
+      ...plain,
+      drawer: { ...plain.drawer, fractionalEdgeX: 'start' },
+      baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, paddingBack: 8 },
+      bins: plain.bins.map((bin) => ({ ...bin, ...held })),
+    } as unknown as AppLayout;
+    const input = { summary: 'Equal margins', center: 'equalMargins' };
+    const prepared = code.prepareBaseplate(layout, input);
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared.data));
+    expect(prepared.wholeCells).toMatchObject({ width: 4, stashed: 0 });
+    const applied = code.withBaseplate(layout, prepared.params, undefined, undefined, {
+      drawer: null,
+    });
+    expect(code.summarizeLayout(applied).stashed.map((bin) => bin.label)).toEqual(['Knife']);
   });
 });
 
