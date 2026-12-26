@@ -150,7 +150,9 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
           ? null
           : totalCount === 0
             ? t('layoutExport.noBins')
-            : t('layoutExport.noLinkedBins')
+            : canCreate
+              ? t('layoutExport.noLinkedBinsCreate')
+              : t('layoutExport.noLinkedBins')
       }
       exported={exportedFileName !== null}
       successContent={

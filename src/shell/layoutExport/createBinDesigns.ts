@@ -6,6 +6,7 @@ import type { BinParams } from '@/shared/types/bin';
 import {
   deleteDesign,
   listDesigns,
+  loadDesign,
   migrateParams,
   registerDesign,
   removeRegistryEntry,
@@ -14,6 +15,7 @@ import {
 import type { SavedDesign } from '@/features/bin-designer';
 import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
 import type { Mutations } from '@/shared/contexts';
+import { getCollabMode } from '@/shared/hooks/useCollabMode';
 import { forgetMargin, noteLentMargin } from '@/shared/utils/marginLedger';
 import type { LentMargin } from '@/shared/utils/marginLedger';
 import { sizeName } from '@/shared/utils/sizeName';
@@ -34,6 +36,9 @@ export type BinDesignsOutcome =
   | { readonly kind: 'failed' }
   /** No bin got a design: none can be made, or the layout changed meanwhile. */
   | { readonly kind: 'none'; readonly left: number };
+
+/** A room sends the links of its bins to the other members, but not the designs. */
+const inSharedRoom = (): boolean => getCollabMode().isCollaborative;
 
 const isNumbered = (name: string, base: string): boolean =>
   name === base || (name.startsWith(`${base} `) && /^\d+$/.test(name.slice(base.length + 1)));
@@ -67,18 +72,39 @@ async function earlierDesign(
     for (const design of library) {
       if (design.variantOf !== undefined || !isNumbered(design.name, base)) continue;
       if (!sameJson(design.params, stored)) continue;
-      // From the chunk that has it already: a static import would split it into a file of its own.
-      const { usedInAnotherLayout } = await import('@/features/design-linking/hooks/watchMargins');
-      if (!(await usedInAnotherLayout(design.id, layoutId))) return { design, lent: held };
+      if (!(await usedElsewhere(design.id, layoutId))) return { design, lent: held };
     }
   }
   return null;
 }
 
-async function drop(ids: Iterable<DesignId>): Promise<void> {
-  for (const id of ids) {
-    forgetMargin(id);
-    if (isOk(await deleteDesign(id))) removeRegistryEntry(id);
+// From the chunk that has it already: a static import would split it into a file of its own.
+const usedElsewhere = async (id: DesignId, layoutId: LayoutId): Promise<boolean> =>
+  (await import('@/features/design-linking/hooks/watchMargins')).usedInAnotherLayout(id, layoutId);
+
+/** The parts of a design that a person can edit. The app draws the picture on its own. */
+const edited = (design: SavedDesign): Partial<SavedDesign> => ({
+  ...design,
+  params: migrateParams(design.params ?? {}),
+  thumbnail: null,
+  thumbnailVersion: undefined,
+  updatedAt: undefined,
+});
+
+/** Whether anyone changed the design since this run made it, or put it in a layout. */
+async function isTaken(made: SavedDesign, startedIn: LayoutId): Promise<boolean> {
+  const stored = await loadDesign(made.id);
+  if (isErr(stored) || !sameJson(edited(stored.value), edited(made))) return true;
+  const { activeLayoutId } = useLayoutStore.getState();
+  if (await usedElsewhere(made.id, activeLayoutId ?? startedIn)) return true;
+  return useLayoutStore.getState().layout.bins.some((bin) => bin.linkedDesignId === made.id);
+}
+
+async function drop(designs: Iterable<SavedDesign>, startedIn: LayoutId): Promise<void> {
+  for (const design of designs) {
+    if (await isTaken(design, startedIn)) continue;
+    forgetMargin(design.id);
+    if (isOk(await deleteDesign(design.id))) removeRegistryEntry(design.id);
   }
 }
 
@@ -93,14 +119,15 @@ export async function createBinDesigns(
   const { activeLayoutId, layout } = useLayoutStore.getState();
   const defaults = defaultsForNewDesign();
   const { groups, left } = planBinDesigns(layout, defaults);
-  if (groups.length === 0 || activeLayoutId === null) return { kind: 'none', left };
+  if (groups.length === 0 || activeLayoutId === null || inSharedRoom())
+    return { kind: 'none', left };
   const listed = await listDesigns();
   if (isErr(listed)) return { kind: 'failed' };
   const library = listed.value;
   const taken = new Set(library.map(({ name }) => name));
   const designs = new Map<string, DesignId>();
   const chosen = new Map<DesignId, BinParams>();
-  const made = new Set<DesignId>();
+  const made: SavedDesign[] = [];
   for (const group of groups) {
     const plain = sizeName(group.params);
     const base = group.lent === null ? plain : nameEdge(plain);
@@ -117,13 +144,13 @@ export async function createBinDesigns(
         exportFileNameConfig: null,
       });
       if (isOk(saved)) {
-        made.add(saved.value.id);
+        made.push(saved.value);
         taken.add(name);
         if (isOk(registerDesign(saved.value))) found = { design: saved.value, lent: group.lent };
       }
     }
     if (found === null) {
-      await drop(made);
+      await drop(made, activeLayoutId);
       return { kind: 'failed' };
     }
     // Without this note, the overhang would read as one that the person set by hand.
@@ -135,7 +162,7 @@ export async function createBinDesigns(
   // Another tab can change or delete a design while the later ones are saved.
   const relisted = await listDesigns();
   if (isErr(relisted)) {
-    await drop(made);
+    await drop(made, activeLayoutId);
     return { kind: 'failed' };
   }
   const stored = new Map(relisted.value.map(({ id, params }) => [id, params]));
@@ -143,7 +170,9 @@ export async function createBinDesigns(
   // The person can edit the layout, or open another one, while the designs are saved.
   const now = useLayoutStore.getState();
   const wanted =
-    now.activeLayoutId === activeLayoutId ? planBinDesigns(now.layout, defaults) : null;
+    now.activeLayoutId === activeLayoutId && !inSharedRoom()
+      ? planBinDesigns(now.layout, defaults)
+      : null;
   const used = new Set<DesignId>();
   let bins = 0;
   batch(() => {
@@ -161,7 +190,10 @@ export async function createBinDesigns(
       }
     }
   });
-  await drop([...made].filter((id) => !used.has(id)));
+  await drop(
+    made.filter(({ id }) => !used.has(id)),
+    activeLayoutId
+  );
   const stillLeft = wanted?.left ?? 0;
   return used.size === 0
     ? { kind: 'none', left: stillLeft }

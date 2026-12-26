@@ -595,6 +595,8 @@ const en: Record<string, string> = {
   'layoutExport.skippedNotice':
     'Bins not linked to a saved design are skipped ({skipped} of {total}).',
   'layoutExport.noLinkedBins':
+    "No bins here are linked to a saved design yet, so there's no geometry to export. Open a bin and choose a design to link it.",
+  'layoutExport.noLinkedBinsCreate':
     "No bins here are linked to a saved design yet, so there's no geometry to export. Create the missing designs, or open a bin and choose one.",
   'layoutExport.createDesigns': 'Create the missing designs',
   'layoutExport.createDesignsHint': 'Bins of the same size share one plain design.',

@@ -71,7 +71,7 @@ Only a bin that is linked to a saved design has a 3D shape. The export skips all
 
 ### Create the missing designs
 
-When bins have no linked design, the dialog shows <Ui k="layoutExport.createDesigns" />. One click makes the designs, saves them to your library and links the bins to them.
+When bins have no linked design, the dialog shows <Ui k="layoutExport.createDesigns" />. One click makes the designs, saves them to your library and links the bins to them. While you edit a shared layout together, the button does not show, because the others would not get the designs.
 
 - Bins of the same width, depth and height share one plain design. Its name is its size, and its settings are your defaults for new bins.
 - A bin with a custom shape gets a design with that shape, and a bin that extends into the drawer margin gets one with that overhang.

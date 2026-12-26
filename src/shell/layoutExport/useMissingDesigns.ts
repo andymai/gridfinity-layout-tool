@@ -5,6 +5,7 @@ import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
 import { useTranslation } from '@/i18n';
 import { captureException, trackEvent } from '@/shared/analytics/posthog';
 import { useMutations } from '@/shared/contexts';
+import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { createBinDesigns } from './createBinDesigns';
 import type { BinDesignsOutcome } from './createBinDesigns';
 import { lacksDesigns } from './planBinDesigns';
@@ -21,9 +22,10 @@ export function useMissingDesigns(open: boolean): MissingDesigns {
   const mutations = useMutations();
   const [isCreating, setIsCreating] = useState(false);
   const layout = useLayoutStore((s) => s.layout);
+  const { isCollaborative } = useCollabMode();
   const canCreate = useMemo(
-    () => open && lacksDesigns(layout, defaultsForNewDesign()),
-    [open, layout]
+    () => open && !isCollaborative && lacksDesigns(layout, defaultsForNewDesign()),
+    [open, isCollaborative, layout]
   );
 
   const createMissing = useCallback(async (): Promise<void> => {
