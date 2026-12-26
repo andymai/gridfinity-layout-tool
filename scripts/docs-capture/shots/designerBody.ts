@@ -622,7 +622,9 @@ const socketList: Shot = {
     await openDesigner(s, 'M3 and M4 screws', SOCKET_BIN);
     const tabs = text(s, 'binDesigner.labelTabs');
     await scrollPanel(s, tabs, 150);
-    const socket = s.page.getByRole('group', { name: label('binDesigner.socketStyle') }).first();
+    const socket = s.page
+      .getByRole('radiogroup', { name: label('binDesigner.socketStyle') })
+      .first();
     const area = union(
       await s.box(tabs),
       await s.box(toggle(s, 'binDesigner.labelTabs')),

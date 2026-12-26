@@ -3,8 +3,7 @@
 import { FieldLabel } from '../shared';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 import { FeatureToggle } from '../FeatureToggle';
-import { getSegmentClass, SEGMENT_GROUP_CLASS } from '@/shared/components/segmentedControlClasses';
-import { Button, Stepper, InfoIcon } from '@/design-system';
+import { Button, Stepper, InfoIcon, SegmentedControl } from '@/design-system';
 import { DESIGNER_CONSTRAINTS } from '../../../constants';
 import type { LabelTabSupport } from '../../../types';
 import type { useLabelTabsSection } from './useLabelTabsSection';
@@ -46,25 +45,16 @@ export function LabelTabShapeControls({
         {/* Support */}
         <div>
           <FieldLabel>{t('binDesigner.tabSupport')}</FieldLabel>
-          <div
-            role="group"
+          <SegmentedControl
             aria-label={t('binDesigner.tabSupport')}
-            className={SEGMENT_GROUP_CLASS}
-          >
-            {SUPPORT_OPTIONS.map((option) => (
-              <Button
-                key={option}
-                type="button"
-                variant="ghost"
-                touchTarget={false}
-                onClick={() => handlers.setTabSupport(option)}
-                aria-pressed={state.label.support === option}
-                className={`flex-1 ${getSegmentClass(state.label.support === option)}`}
-              >
-                {t(`binDesigner.tabSupport.${option}`)}
-              </Button>
-            ))}
-          </div>
+            fullWidth
+            value={state.label.support}
+            onChange={handlers.setTabSupport}
+            options={SUPPORT_OPTIONS.map((option) => ({
+              value: option,
+              label: t(`binDesigner.tabSupport.${option}`),
+            }))}
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
