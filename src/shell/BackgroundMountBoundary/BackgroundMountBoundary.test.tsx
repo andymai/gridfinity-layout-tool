@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { captureException } from '@/shared/analytics/posthog';
 import { recoverStaleBundle } from '@/shared/pwa/staleRecovery';
-import { BackgroundMountBoundary } from './BackgroundMountBoundary';
+import { lazyWithRetry } from '@/shared/utils/lazyWithRetry';
+import { BackgroundMountBoundary, DialogMountBoundary } from './BackgroundMountBoundary';
 import type * as StaleRecovery from '@/shared/pwa/staleRecovery';
 
 vi.mock('@/shared/analytics/posthog', () => ({
@@ -86,5 +87,59 @@ describe('BackgroundMountBoundary', () => {
       </BackgroundMountBoundary>
     );
     expect(recoverStaleBundle).not.toHaveBeenCalled();
+  });
+});
+
+describe('DialogMountBoundary', () => {
+  const heading = { name: 'Something went wrong' };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  function renderFailed(props: { isOpen?: boolean; onClose?: () => void }) {
+    const mount = (isOpen = props.isOpen) => (
+      <DialogMountBoundary mountName="HelpModal" isOpen={isOpen} onClose={props.onClose}>
+        <ThrowingChild shouldThrow={true} />
+      </DialogMountBoundary>
+    );
+    const { rerender } = render(mount());
+    return { setOpen: (isOpen: boolean) => rerender(mount(isOpen)) };
+  }
+
+  it('shows the loading state until the dialog arrives', () => {
+    const Pending = lazyWithRetry(() => new Promise<never>(() => {}));
+    render(
+      <DialogMountBoundary mountName="HelpModal" loading={<p>loading</p>}>
+        <Pending />
+      </DialogMountBoundary>
+    );
+    expect(screen.getByText('loading')).toBeInTheDocument();
+  });
+
+  it('starts a stale-bundle recovery by itself, and one past the guard from Reload', () => {
+    const onClose = vi.fn();
+    renderFailed({ onClose });
+    expect(recoverStaleBundle).toHaveBeenCalledExactlyOnceWith('background_mount_chunk_load');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(recoverStaleBundle).toHaveBeenLastCalledWith('dialog_chunk_load:HelpModal', {
+      force: true,
+    });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the message of a dialog that is always mounted for when it is open', () => {
+    const { setOpen } = renderFailed({ isOpen: false, onClose: vi.fn() });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    setOpen(true);
+    expect(screen.getByRole('dialog', heading)).toBeInTheDocument();
+  });
+
+  it('hides the message on Cancel for a part that nothing can close', () => {
+    renderFailed({});
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog', heading)).not.toBeInTheDocument();
   });
 });

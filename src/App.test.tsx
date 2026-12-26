@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from './App';
+import type * as LazyComponents from './App.lazyComponents';
+import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
+import { useCommunityPublishStore } from '@/core/store/communityPublish';
+import { useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { useViewStore } from '@/core/store/view';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useLayoutConflictStore } from '@/core/store/layoutConflict';
 import { useLayoutStore } from '@/core/store/layout';
@@ -13,7 +18,35 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { createTestBin, createTestLayout, expectOk } from '@/test/testUtils';
 import { BREAKPOINTS } from '@/core/constants';
 import { useLinkingStore } from '@/features/design-linking/store';
+import { captureException } from '@/shared/analytics/posthog';
 import en from '@/i18n/locales/en';
+
+const chunks = vi.hoisted(() => ({
+  missing: '',
+  load: () =>
+    Promise.reject(new Error('Failed to fetch dynamically imported module: /assets/x.js')),
+}));
+vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  recoverStaleBundle: vi.fn().mockResolvedValue(false),
+}));
+vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  captureException: vi.fn(),
+}));
+vi.mock('./App.lazyComponents', async (importOriginal) => {
+  const { routePage, ...components } = await importOriginal<typeof LazyComponents>();
+  const { createElement } = await import('react');
+  const { lazyWithRetry } = await import('@/shared/utils/lazyWithRetry');
+  const withMissingChunk = Object.entries(components).map(([name, Component]) => {
+    const Missing = lazyWithRetry<typeof Component>(chunks.load, 0);
+    return [
+      name,
+      (props: object) => createElement(name === chunks.missing ? Missing : Component, props),
+    ];
+  });
+  return { routePage, ...Object.fromEntries(withMissingChunk) };
+});
 
 const originalWidth = window.innerWidth;
 
@@ -169,4 +202,96 @@ describe('App drawer margin', () => {
       { timeout: 15_000 }
     );
   }, 30_000);
+});
+
+describe('App with a chunk that does not load', () => {
+  // These are the whole screen, so the root boundary is the right place for their failure.
+  const SCREENS = [
+    'DesignerRoute',
+    'BaseplateRoute',
+    'LabelsPage',
+    'SupportersPage',
+    'Your2026Page',
+    'ConnectPage',
+    'CommunityPage',
+    'DevThumbnailRoute',
+    'MobileLayout',
+    'CollabProvider',
+  ];
+  const BACKGROUND = [
+    'LazySyncSessionMount',
+    'DesignLinkingDialogs',
+    'BaseplateLibraryInitMount',
+    'SharedLayoutImporter',
+  ];
+  const OPENED: Readonly<Record<string, () => void>> = {
+    DesignGalleryModal: () => useBinExampleGalleryStore.getState().open(),
+    WhatsNewModal: () => useViewStore.getState().setWhatsNewOpen(true),
+    LabelsDialog: () => useViewStore.getState().setLabelsOpen(true),
+    CommunityPublishDialog: () => useCommunityPublishStore.setState({ isOpen: true }),
+    CommandPalette: () =>
+      window.dispatchEvent(new CustomEvent('open-command-palette', { detail: {} })),
+    HelpModal: () => window.dispatchEvent(new CustomEvent('open-help-modal')),
+    SharedLayoutBanner: () =>
+      useSharedPreviewStore.getState().setSharedLayoutPreview(createTestLayout()),
+  };
+
+  beforeEach(() => {
+    vi.mocked(captureException).mockClear();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    chunks.missing = '';
+    setViewportWidth(originalWidth);
+    useSharedPreviewStore.getState().clearSharedLayoutPreview();
+    window.history.replaceState(null, '', '/');
+    vi.restoreAllMocks();
+  });
+
+  it('has a case here for every lazy part of the app', async () => {
+    const { routePage: _, ...components } = await import('./App.lazyComponents');
+    expect([...SCREENS, ...BACKGROUND, ...Object.keys(OPENED)].sort()).toEqual(
+      Object.keys(components).sort()
+    );
+  });
+
+  it.each(BACKGROUND)(
+    'shows the grid and no message without %s',
+    async (name) => {
+      window.history.replaceState(null, '', '/#share=x');
+      chunks.missing = name;
+      render(<App />);
+      await waitFor(() =>
+        expect(captureException).toHaveBeenCalledWith(
+          expect.any(Error),
+          expect.objectContaining({ boundary: 'background-mount' })
+        )
+      );
+      expect(screen.getByRole('application')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: en['errorBoundary.heading'] })).toBeNull();
+    },
+    30_000
+  );
+
+  it.each([
+    ...Object.entries(OPENED).map(([name, open]) => [name, 'desktop', BREAKPOINTS.LG, open]),
+    ['SharedLayoutBanner', 'tablet', BREAKPOINTS.MD, OPENED.SharedLayoutBanner],
+  ] as [string, string, number, () => void][])(
+    'offers a reload over the grid when someone opens %s on %s, until they close it',
+    async (name, _shell, width, open) => {
+      setViewportWidth(width);
+      chunks.missing = name;
+      render(<App />);
+      act(open);
+      const message = await screen.findByRole('dialog', { name: en['errorBoundary.heading'] });
+      expect(within(message).getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+
+      fireEvent.click(within(message).getByRole('button', { name: 'Cancel' }));
+      expect(message).not.toBeInTheDocument();
+      expect(screen.getByRole('application')).toBeInTheDocument();
+    },
+    30_000
+  );
 });
