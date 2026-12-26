@@ -1,0 +1,140 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { STAGING_ID } from '@/core/constants';
+import { commandBus } from '@/core/cqrs';
+import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { useLayoutStore } from '@/core/store';
+import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
+import type { Bin } from '@/core/types';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import {
+  applyBaseplateCall,
+  currentBaseplateChange,
+  prepareBaseplateCall,
+  stashedByChange,
+} from './baseplateCalls';
+import type { BaseplateCallData, BaseplateCheck } from './baseplateCalls';
+
+const call = (center: string) => ({
+  id: 'toolu_c',
+  name: 'propose_baseplate_changes',
+  input: { summary: 'Center the grid', center },
+});
+const mutations = () => createCqrsMutations(commandBus);
+const live = () => useLayoutStore.getState().layout;
+const bin = (id: string, x: number, width: number): Bin =>
+  createTestBin({
+    id: binId(id),
+    label: id,
+    x: gridUnits(x),
+    y: gridUnits(0),
+    width: gridUnits(width),
+    depth: gridUnits(1),
+  });
+const placeOf = (id: string) => {
+  const found = live().bins.find((one) => one.id === id);
+  return found && { x: found.x, stashed: found.layerId === STAGING_ID };
+};
+
+beforeEach(() => {
+  resetAllStores();
+  useHistoryStore.getState().clear();
+  useLayoutStore.setState({
+    layout: createTestLayout({
+      drawer: {
+        width: gridUnits(4.5),
+        depth: gridUnits(3),
+        height: heightUnits(6),
+        fractionalEdgeX: 'start',
+      },
+      baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(12), paddingBack: mm(8) },
+      bins: [bin('Pens', 0, 0.5), bin('Tape', 0.5, 2)],
+    }),
+    activeLayoutId: layoutId('desk'),
+  });
+});
+
+describe('a card that centers the grid', () => {
+  it('evens the margins, and gives the whole-cell grid with the result', async () => {
+    const card = prepareBaseplateCall(call('equalMargins'));
+    expect(card.settled).toBeUndefined();
+    const result = await applyBaseplateCall(card, mutations());
+    expect(result).toEqual({
+      outcome: 'applied',
+      wholeCells: { width: 4, depth: 3, sideMm: 16.5, endMm: 4, stashed: 1 },
+    });
+    expect(live().baseplateParams).toMatchObject({ paddingLeft: 6, paddingRight: 6 });
+    expect(live().drawer.width).toBe(4.5);
+    expect(placeOf('Pens')).toEqual({ x: 0, stashed: false });
+  });
+
+  it('names the bins that leave, and drops the half cell with one undo step', async () => {
+    const before = live();
+    const card = prepareBaseplateCall(call('wholeCells'));
+    const now = currentBaseplateChange(card);
+    expect(now && stashedByChange(now)).toEqual(['Pens']);
+    const steps = useHistoryStore.getState().past.length;
+    expect(await applyBaseplateCall(card, mutations())).toEqual({ outcome: 'applied' });
+    expect(live().drawer).toMatchObject({ width: 4, depth: 3 });
+    expect(live().baseplateParams).toMatchObject({ paddingLeft: 16.5, paddingRight: 16.5 });
+    expect(live().baseplateParams?.syncWithLayout).toBe(before.baseplateParams?.syncWithLayout);
+    expect(placeOf('Pens')).toMatchObject({ stashed: true });
+    expect(placeOf('Tape')).toEqual({ x: 0, stashed: false });
+    expect(useHistoryStore.getState().past).toHaveLength(steps + 1);
+    useHistoryStore.getState().undo();
+    expect(live().drawer).toEqual(before.drawer);
+    expect(live().bins).toEqual(before.bins);
+    expect(live().baseplateParams).toEqual(before.baseplateParams);
+  });
+
+  it('checks each side of the change at its own size', async () => {
+    const check = vi.fn<BaseplateCheck>(() => ({ findings: [] }));
+    const card = prepareBaseplateCall(call('wholeCells'), check);
+    expect((card.data as BaseplateCallData).findings).toEqual([]);
+    expect(check.mock.calls[0][0].params).toMatchObject({
+      syncWithLayout: false,
+      baseplateWidth: 4,
+      baseplateDepth: 3,
+    });
+    check.mockClear();
+    await applyBaseplateCall(card, mutations(), check);
+    // The drawer has its new size by now, so the plate from before brings its own.
+    expect(check.mock.calls[0][1].params).toMatchObject({
+      syncWithLayout: false,
+      baseplateWidth: 4.5,
+      baseplateDepth: 3,
+      fractionalEdgeX: 'start',
+      paddingLeft: 12,
+    });
+  });
+
+  it('centers again on the settings as they are at Apply', async () => {
+    const card = prepareBaseplateCall(call('equalMargins'));
+    useLayoutStore.setState(({ layout }) => ({
+      layout: {
+        ...layout,
+        baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(20) },
+      },
+    }));
+    expect(await applyBaseplateCall(card, mutations())).toMatchObject({ outcome: 'applied' });
+    expect(live().baseplateParams).toMatchObject({ paddingLeft: 10, paddingRight: 10 });
+  });
+
+  it('undoes the margins when the drawer does not take the size', async () => {
+    const card = prepareBaseplateCall(call('wholeCells'));
+    const before = live();
+    const result = await applyBaseplateCall(card, { ...mutations(), updateDrawer: () => undefined });
+    expect(result).toMatchObject({ outcome: 'refused' });
+    expect(live().baseplateParams).toEqual(before.baseplateParams);
+    expect(live().drawer).toEqual(before.drawer);
+  });
+
+  it('refuses at once a grid that is centered already', async () => {
+    await applyBaseplateCall(prepareBaseplateCall(call('equalMargins')), mutations());
+    expect(prepareBaseplateCall(call('equalMargins')).settled).toMatchObject({
+      outcome: 'refused',
+      path: 'center',
+    });
+  });
+});

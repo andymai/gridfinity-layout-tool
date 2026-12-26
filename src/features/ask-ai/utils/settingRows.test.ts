@@ -41,6 +41,27 @@ describe('baseplateRows', () => {
     for (const row of rows) expect(row).toMatchObject({ from: 'Hole: 6.5mm', to: 'Hole: 8.5mm' });
   });
 
+  it('names the drawer size and the padding anchor that a centering moves', () => {
+    const rows = baseplateRows(
+      [
+        { path: 'paddingAnchor', from: 'custom', to: 'c' },
+        { path: 'drawerWidth', from: 4.5, to: 4 },
+        { path: 'drawerDepth', from: 3.5, to: 3 },
+      ],
+      t
+    );
+    expect(rows.map(({ group }) => group)).toEqual(['padding', 'shape']);
+    expect(rows[0].rows[0]).toMatchObject({
+      label: 'Padding anchor',
+      from: 'Custom',
+      to: 'Center bins',
+    });
+    expect(rows[1].rows.map(({ label, from, to }) => [label, from, to])).toEqual([
+      ['Drawer width in grid units', '4.5', '4'],
+      ['Drawer depth in grid units', '3.5', '3'],
+    ]);
+  });
+
   it('names a setting that the panel does not label in plain words, with no raw key', () => {
     const labels = baseplateRows(
       [

@@ -413,6 +413,35 @@ describe('the baseplate adapter', () => {
     expect(useBaseplatePageStore.getState().previewParams).toBeNull();
   });
 
+  it('previews a grid without its half cell at its new size, while the drawer keeps its own', () => {
+    useLayoutStore.setState(({ layout }) => ({
+      layout: {
+        ...layout,
+        drawer: { ...layout.drawer, width: gridUnits(4.5) },
+        baseplateParams: DEFAULT_BASEPLATE_PARAMS,
+      },
+    }));
+    baseplateAdapter.preview?.({
+      id: 'c',
+      kind: 'change',
+      title: 'Center',
+      preview: null,
+      data: {
+        tool: 'baseplate',
+        input: { summary: 'Center', center: 'wholeCells' },
+        layoutId: 'desk',
+        changes: [],
+        params: null,
+      },
+      unavailable: false,
+    });
+    const { previewParams } = useBaseplatePageStore.getState();
+    expect(previewParams).toMatchObject({ syncWithLayout: false, baseplateWidth: 4 });
+    expect(useLayoutStore.getState().layout.drawer.width).toBe(4.5);
+    baseplateAdapter.clearPreview?.();
+    expect(useBaseplatePageStore.getState().previewParams).toBeNull();
+  });
+
   it('previews a grid shift with the plate settings, and ends both', () => {
     useLayoutStore.setState((state) => ({
       layout: { ...state.layout, drawer: { ...state.layout.drawer, outline: L_SHAPE } },
