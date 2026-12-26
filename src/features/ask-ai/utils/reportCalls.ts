@@ -15,12 +15,16 @@ export const reportData = (call: PreparedCall): ReportCallData | null => {
 
 export const isReportCall = (call: PreparedCall): boolean => reportData(call) !== null;
 
+// An answer after a tool result links only to this site, so name a control and not the forum.
+const BY_HAND =
+  'or click Feedback in the header of the app, which opens the issue tracker. On a narrow screen, it is in the More links menu.';
+
 // The privacy page promises that Ask AI sends PostHog nothing with this setting off.
 const NOT_SHARING = refusedReport(
-  'The setting Help improve suggestions is off in Settings, so Ask AI sends nothing to the developers. The reader can turn it on and ask again, or write in the Q&A forum.'
+  `The setting Help improve suggestions is off in Settings, so Ask AI sends nothing to the developers. The reader can turn it on and ask again, ${BY_HAND}`
 );
 const NOT_ARRIVED = refusedReport(
-  'The report did not arrive: the server did not take it. The reader can try again later, or write in the Q&A forum.'
+  `The report did not arrive: the server did not take it. The reader can try again later, ${BY_HAND}`
 );
 
 const isSharing = (): boolean => useSettingsStore.getState().settings.analyticsEnabled;

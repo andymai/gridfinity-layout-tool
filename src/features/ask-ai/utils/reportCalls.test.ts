@@ -56,6 +56,15 @@ describe('a report to the developers', () => {
     });
   });
 
+  // An answer after a refusal links only to this site, so a link to the forum would show as text.
+  it('names the button of the app that takes a report by hand', async () => {
+    const byHand = expect.stringContaining('Feedback in the header') as unknown;
+    send.mockResolvedValue(false);
+    expect(await apply(prepare())).toMatchObject({ reason: byHand });
+    share(false);
+    expect(prepare().settled).toMatchObject({ reason: byHand });
+  });
+
   it('sends nothing when the reader stopped sharing after the card showed', async () => {
     const card = prepare();
     share(false);
