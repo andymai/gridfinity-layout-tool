@@ -27,7 +27,7 @@ import type { BinId, Drawer, GridUnits, Layout, MeasuredDrawerMm } from '@/core/
 import { effectiveGridUnitMmY, gridUnits, heightUnits, mm } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
 import { drawerUpdateSchema } from '@/core/cqrs/validation/schemas';
-import type { BinShift } from '../../../events/drawerEvents';
+import type { BinShift } from '@/core/cqrs/events/drawerEvents';
 import { computeDisplacedBins, settleBins, shiftedBins } from './displacement';
 
 function clampMeasuredMm(measured: MeasuredDrawerMm): MeasuredDrawerMm {

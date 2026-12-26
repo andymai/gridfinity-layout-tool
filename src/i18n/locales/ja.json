@@ -177,7 +177,7 @@
   "baseplate.fitPaddingToDrawer": "余白を引き出しに合わせる",
   "baseplate.centerGrid": "グリッドを中央に配置",
   "baseplate.centerGrid.margins": "グリッドは中央にあります。余白: 左右 {x} {unit}、前後 {y} {unit}。",
-  "baseplate.centerGrid.halfCell": "ハーフセルがあるため、まだ中央からずれて見えます。完全なセルだけにすると、グリッドは {width} × {depth}、余白は左右 {x} {unit}、前後 {y} {unit} になります。",
+  "baseplate.centerGrid.halfCell": "ハーフセルで中央からずれて見えます。完全なセル: {width} × {depth}、余白 {x} / {y} {unit}。",
   "baseplate.centerGrid.stash_other": "{count}個のビンが収まらなくなり、ステージングに移動します: {names}",
   "baseplate.centerGrid.wholeCells": "完全なセルを使う",
   "baseplate.increasePadding": "{label}を増やす",

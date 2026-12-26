@@ -177,7 +177,7 @@
   "baseplate.fitPaddingToDrawer": "按抽屉调整留边",
   "baseplate.centerGrid": "将网格居中",
   "baseplate.centerGrid.margins": "网格已居中。留边：左右各 {x} {unit}，前后各 {y} {unit}。",
-  "baseplate.centerGrid.halfCell": "由于有半个单元，网格看起来仍然偏离中心。改用完整单元后，网格为 {width} × {depth}，左右留边各 {x} {unit}，前后留边各 {y} {unit}。",
+  "baseplate.centerGrid.halfCell": "半个单元看起来偏离中心。完整单元：{width} × {depth}，留边 {x} / {y} {unit}。",
   "baseplate.centerGrid.stash_other": "{count} 个收纳盒放不下，将移入暂存区：{names}",
   "baseplate.centerGrid.wholeCells": "使用完整单元",
   "baseplate.increasePadding": "增加 {label}",

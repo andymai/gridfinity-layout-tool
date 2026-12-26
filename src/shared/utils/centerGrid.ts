@@ -62,7 +62,11 @@ const isEven = ({ start, end }: Axis, total: number): boolean =>
 
 const wholeCells = (cells: number): number => (cells < 1 ? cells : Math.floor(cells));
 
-function centered(grid: PlateGrid, width: number, depth: number): CenteredGrid {
+function centered(
+  grid: PlateGrid,
+  width: number,
+  depth: number
+): CenteredGrid & Pick<AnchoredPaddings, 'clamped'> {
   const x: Axis = {
     cells: width,
     pitchMm: grid.gridUnitMm,
@@ -90,19 +94,26 @@ function centered(grid: PlateGrid, width: number, depth: number): CenteredGrid {
     paddingRight: evenX ? mm(x.end) : split.paddingRight,
     paddingFront: evenY ? mm(y.start) : split.paddingFront,
     paddingBack: evenY ? mm(y.end) : split.paddingBack,
+    clamped: split.clamped,
   };
 }
 
 /** The same cells with equal margins on opposite sides, inside the measured drawer. */
 export function centerGrid(grid: PlateGrid): CenteredGrid {
-  return centered(grid, grid.width, grid.depth);
+  const { clamped: _clamped, ...to } = centered(grid, grid.width, grid.depth);
+  return to;
 }
 
-/** The grid without its half cells, whose room goes to the margins. Null when it has none to drop. */
+/**
+ * The grid without its half cells, whose room goes to the margins. Null when it has none to drop,
+ * and when the margins cannot take the room, since the plate would shrink.
+ */
 export function centerWholeCells(grid: PlateGrid): CenteredGrid | null {
   const width = wholeCells(grid.width);
   const depth = wholeCells(grid.depth);
-  return width === grid.width && depth === grid.depth ? null : centered(grid, width, depth);
+  if (width === grid.width && depth === grid.depth) return null;
+  const { clamped, ...to } = centered(grid, width, depth);
+  return clamped ? null : to;
 }
 
 export const sameMargins = (a: Margins, b: Margins): boolean =>

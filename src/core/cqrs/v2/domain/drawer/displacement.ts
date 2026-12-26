@@ -60,7 +60,6 @@ export function computeDisplacedBins(
     .map((b) => b.id);
 }
 
-/** The bins as a shift leaves them: placed ones move, stashed ones keep their place. */
 export const shiftedBins = (bins: readonly Bin[], shift: BinShift | undefined): readonly Bin[] =>
   shift === undefined
     ? bins
@@ -70,7 +69,6 @@ export const shiftedBins = (bins: readonly Bin[], shift: BinShift | undefined): 
           : { ...bin, x: gridUnits(bin.x + shift.x), y: gridUnits(bin.y + shift.y) }
       );
 
-/** Writes a drawer update to the bins: the displaced ones go to the stash as they were, the others shift. */
 export function settleBins(
   bins: Bin[],
   displacedBinIds: readonly BinId[],

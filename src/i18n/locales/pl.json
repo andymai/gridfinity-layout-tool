@@ -189,7 +189,7 @@
   "baseplate.fitPaddingToDrawer": "Dopasuj margines do szuflady",
   "baseplate.centerGrid": "Wyśrodkuj siatkę",
   "baseplate.centerGrid.margins": "Siatka jest wyśrodkowana. Marginesy: {x} {unit} z lewej i prawej, {y} {unit} z przodu i z tyłu.",
-  "baseplate.centerGrid.halfCell": "Przez pół komórki nadal wygląda na przesuniętą. Z całymi komórkami siatka ma wymiary {width} × {depth}, z marginesami {x} {unit} z lewej i prawej oraz {y} {unit} z przodu i z tyłu.",
+  "baseplate.centerGrid.halfCell": "Pół komórki wygląda na przesunięte. Całe komórki: {width} × {depth}, marginesy {x} / {y} {unit}.",
   "baseplate.centerGrid.stash_one": "{count} bin już się nie mieści i trafi do Stash: {names}",
   "baseplate.centerGrid.stash_few": "{count} biny już się nie mieszczą i trafią do Stash: {names}",
   "baseplate.centerGrid.stash_many": "{count} binów już się nie mieści i trafi do Stash: {names}",

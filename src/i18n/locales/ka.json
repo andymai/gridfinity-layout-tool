@@ -4445,7 +4445,7 @@
   "baseplate.fitPaddingToDrawer": "შევსების მორგება უჯრაზე",
   "baseplate.centerGrid": "ბადის ცენტრში განთავსება",
   "baseplate.centerGrid.margins": "ბადე ცენტრშია. ველები: {x} {unit} მარცხნივ და მარჯვნივ, {y} {unit} წინ და უკან.",
-  "baseplate.centerGrid.halfCell": "ნახევარი უჯრედის გამო ის მაინც ცენტრიდან გადახრილი ჩანს. მთლიანი უჯრედებით ბადე იქნება {width} × {depth}, ველებით {x} {unit} მარცხნივ და მარჯვნივ და {y} {unit} წინ და უკან.",
+  "baseplate.centerGrid.halfCell": "ნახევარი უჯრედი ცენტრიდან გადახრილი ჩანს. მთლიანი უჯრედები: {width} × {depth}, ველები {x} / {y} {unit}.",
   "baseplate.centerGrid.stash_one": "{count} ყუთი ვეღარ ეტევა და გადავა დროებით საცავში: {names}",
   "baseplate.centerGrid.stash_other": "{count} ყუთი ვეღარ ეტევა და გადავა დროებით საცავში: {names}",
   "baseplate.centerGrid.wholeCells": "მთლიანი უჯრედების გამოყენება",

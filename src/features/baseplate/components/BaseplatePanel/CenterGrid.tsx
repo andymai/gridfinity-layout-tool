@@ -14,21 +14,24 @@ import {
   plateGridOf,
   sameMargins,
 } from '@/shared/utils/centerGrid';
-import type { CenteredGrid, PlateGrid } from '@/shared/utils/centerGrid';
+import type { CenteredGrid } from '@/shared/utils/centerGrid';
 import { finishBaseplateParamsDrag, updateBaseplateParams } from './panelState';
 
 const MAX_NAMES = 5;
 
-const gridKey = (layoutId: string | null, grid: Omit<PlateGrid, 'gridUnitMm' | 'gridUnitMmY'>) =>
-  [
-    layoutId,
-    grid.width,
-    grid.depth,
-    grid.paddingLeft,
-    grid.paddingRight,
-    grid.paddingFront,
-    grid.paddingBack,
-  ].join();
+interface CenterGridProps {
+  readonly baseplateParams: StoredBaseplateParams;
+}
+
+/** The parts of the layout that the note and the offer are about. */
+type CenteredState = Pick<Layout, 'drawer' | 'baseplateParams' | 'gridUnitMm' | 'gridUnitMmY'>;
+
+// Each edit makes a new object, so the same references mean no edit since the click.
+const isUnedited = (layout: Layout, since: CenteredState): boolean =>
+  layout.drawer === since.drawer &&
+  layout.baseplateParams === since.baseplateParams &&
+  layout.gridUnitMm === since.gridUnitMm &&
+  layout.gridUnitMmY === since.gridUnitMmY;
 
 function stashedNames(layout: Layout, params: StoredBaseplateParams, to: CenteredGrid): string[] {
   const { drawer } = gridWrites(layout, params, to);
@@ -46,21 +49,15 @@ const shortList = (names: readonly string[]): string =>
  * Centers the grid with equal margins. A grid that ends in a half cell still
  * looks off-center then, so the button also offers the grid without it.
  */
-export function CenterGrid({
-  baseplateParams,
-}: {
-  readonly baseplateParams: StoredBaseplateParams;
-}) {
+export function CenterGrid({ baseplateParams }: CenterGridProps) {
   const t = useTranslation();
   const { symbol, readoutValue } = useMeasureUnit();
   const { updateDrawer } = useMutations();
   const layout = useLayoutStore((s) => s.layout);
-  const layoutId = useLayoutStore((s) => s.activeLayoutId);
-  // The grid that the last click left, so the note and the offer end with any other edit.
-  const [centeredKey, setCenteredKey] = useState<string | null>(null);
+  const [centered, setCentered] = useState<CenteredState | null>(null);
 
   const grid = plateGridOf(layout, baseplateParams);
-  const shown = grid !== null && centeredKey === gridKey(layoutId, grid);
+  const shown = grid !== null && centered !== null && isUnedited(layout, centered);
   const whole = shown ? centerWholeCells(grid) : null;
   const names = whole === null ? [] : stashedNames(layout, baseplateParams, whole);
   if (grid === null) return null;
@@ -75,7 +72,7 @@ export function CenterGrid({
         if (drawer !== null) updateDrawer(drawer);
       });
     }
-    setCenteredKey(gridKey(layoutId, to));
+    setCentered(useLayoutStore.getState().layout);
   };
 
   return (

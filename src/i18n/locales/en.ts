@@ -5594,7 +5594,7 @@ const en: Record<string, string> = {
   'baseplate.centerGrid.margins':
     'The grid is centered. Margins: {x} {unit} left and right, {y} {unit} front and back.',
   'baseplate.centerGrid.halfCell':
-    'The half cell still makes it look off-center. With whole cells, the grid is {width} × {depth}, with margins of {x} {unit} left and right and {y} {unit} front and back.',
+    'The half cell looks off-center. Whole cells: {width} × {depth}, margins {x} / {y} {unit}.',
   'baseplate.centerGrid.stash_one': '{count} bin no longer fits and moves to the stash: {names}',
   'baseplate.centerGrid.stash_other': '{count} bins no longer fit and move to the stash: {names}',
   'baseplate.centerGrid.wholeCells': 'Use whole cells',

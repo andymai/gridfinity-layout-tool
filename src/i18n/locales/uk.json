@@ -189,7 +189,7 @@
   "baseplate.fitPaddingToDrawer": "Підігнати відступи під шухляду",
   "baseplate.centerGrid": "Центрувати сітку",
   "baseplate.centerGrid.margins": "Сітку відцентровано. Відступи: {x} {unit} зліва і справа, {y} {unit} спереду і ззаду.",
-  "baseplate.centerGrid.halfCell": "Через половину комірки вона все одно здається зміщеною. Із цілими комірками сітка матиме розмір {width} × {depth} з відступами {x} {unit} зліва і справа та {y} {unit} спереду і ззаду.",
+  "baseplate.centerGrid.halfCell": "Половина комірки здається зміщеною. Цілі комірки: {width} × {depth}, відступи {x} / {y} {unit}.",
   "baseplate.centerGrid.stash_one": "{count} бін більше не вміщується і потрапить в архів: {names}",
   "baseplate.centerGrid.stash_few": "{count} біни більше не вміщуються і потраплять в архів: {names}",
   "baseplate.centerGrid.stash_many": "{count} бінів більше не вміщується і потрапить в архів: {names}",

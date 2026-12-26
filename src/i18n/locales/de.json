@@ -181,7 +181,7 @@
   "baseplate.fitPaddingToDrawer": "Polsterung an Schublade anpassen",
   "baseplate.centerGrid": "Raster zentrieren",
   "baseplate.centerGrid.margins": "Das Raster ist zentriert. Ränder: {x} {unit} links und rechts, {y} {unit} vorne und hinten.",
-  "baseplate.centerGrid.halfCell": "Durch die halbe Zelle wirkt es trotzdem nicht mittig. Mit ganzen Zellen ist das Raster {width} × {depth} groß, mit Rändern von {x} {unit} links und rechts und {y} {unit} vorne und hinten.",
+  "baseplate.centerGrid.halfCell": "Die halbe Zelle wirkt nicht mittig. Ganze Zellen: {width} × {depth}, Ränder {x} / {y} {unit}.",
   "baseplate.centerGrid.stash_one": "{count} Bin passt nicht mehr und kommt in den Stash: {names}",
   "baseplate.centerGrid.stash_other": "{count} Bins passen nicht mehr und kommen in den Stash: {names}",
   "baseplate.centerGrid.wholeCells": "Ganze Zellen verwenden",

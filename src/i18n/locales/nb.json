@@ -181,7 +181,7 @@
   "baseplate.fitPaddingToDrawer": "Tilpass polstring til skuffen",
   "baseplate.centerGrid": "Sentrer rutenettet",
   "baseplate.centerGrid.margins": "Rutenettet er sentrert. Marger: {x} {unit} til venstre og høyre, {y} {unit} foran og bak.",
-  "baseplate.centerGrid.halfCell": "Den halve cellen gjør at det fortsatt ser skjevt ut. Med hele celler blir rutenettet {width} × {depth}, med marger på {x} {unit} til venstre og høyre og {y} {unit} foran og bak.",
+  "baseplate.centerGrid.halfCell": "Den halve cellen ser skjev ut. Hele celler: {width} × {depth}, marger {x} / {y} {unit}.",
   "baseplate.centerGrid.stash_one": "{count} bin får ikke plass lenger og flyttes til stash: {names}",
   "baseplate.centerGrid.stash_other": "{count} bins får ikke plass lenger og flyttes til stash: {names}",
   "baseplate.centerGrid.wholeCells": "Bruk hele celler",

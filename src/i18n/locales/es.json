@@ -181,7 +181,7 @@
   "baseplate.fitPaddingToDrawer": "Ajustar relleno al cajón",
   "baseplate.centerGrid": "Centrar la cuadrícula",
   "baseplate.centerGrid.margins": "La cuadrícula está centrada. Márgenes: {x} {unit} a izquierda y derecha, {y} {unit} delante y detrás.",
-  "baseplate.centerGrid.halfCell": "La media celda hace que siga pareciendo descentrada. Con celdas completas, la cuadrícula es de {width} × {depth}, con márgenes de {x} {unit} a izquierda y derecha y {y} {unit} delante y detrás.",
+  "baseplate.centerGrid.halfCell": "La media celda se ve descentrada. Celdas completas: {width} × {depth}, márgenes {x} / {y} {unit}.",
   "baseplate.centerGrid.stash_one": "{count} bin ya no cabe y pasa a la reserva: {names}",
   "baseplate.centerGrid.stash_other": "{count} bins ya no caben y pasan a la reserva: {names}",
   "baseplate.centerGrid.wholeCells": "Usar celdas completas",

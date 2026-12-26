@@ -181,7 +181,7 @@
   "baseplate.fitPaddingToDrawer": "Adatta il margine al cassetto",
   "baseplate.centerGrid": "Centra la griglia",
   "baseplate.centerGrid.margins": "La griglia è centrata. Margini: {x} {unit} a sinistra e a destra, {y} {unit} davanti e dietro.",
-  "baseplate.centerGrid.halfCell": "La mezza cella la fa sembrare ancora decentrata. Con celle intere la griglia è {width} × {depth}, con margini di {x} {unit} a sinistra e a destra e {y} {unit} davanti e dietro.",
+  "baseplate.centerGrid.halfCell": "La mezza cella sembra decentrata. Celle intere: {width} × {depth}, margini {x} / {y} {unit}.",
   "baseplate.centerGrid.stash_one": "{count} bin non ci sta più e passa nell'area di sosta: {names}",
   "baseplate.centerGrid.stash_other": "{count} bin non ci stanno più e passano nell'area di sosta: {names}",
   "baseplate.centerGrid.wholeCells": "Usa celle intere",

@@ -13,7 +13,7 @@ import { STAGING_ID } from '@/core/constants';
 import { produce } from 'immer';
 import type { DomainEvent } from '../events';
 import { applyChangeSetEvents } from '../changeSet/simulate';
-import { settleBins } from '../v2/domain/drawer/displacement';
+import { settleBins } from '@/core/cqrs/v2/domain/drawer/displacement';
 
 /**
  * Apply a single domain event to a layout, producing a new layout.

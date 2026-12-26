@@ -181,7 +181,7 @@
   "baseplate.fitPaddingToDrawer": "Vulling aan lade aanpassen",
   "baseplate.centerGrid": "Raster centreren",
   "baseplate.centerGrid.margins": "Het raster is gecentreerd. Marges: {x} {unit} links en rechts, {y} {unit} voor en achter.",
-  "baseplate.centerGrid.halfCell": "Door de halve cel lijkt het nog steeds niet in het midden te liggen. Met hele cellen is het raster {width} × {depth}, met marges van {x} {unit} links en rechts en {y} {unit} voor en achter.",
+  "baseplate.centerGrid.halfCell": "De halve cel lijkt niet in het midden. Hele cellen: {width} × {depth}, marges {x} / {y} {unit}.",
   "baseplate.centerGrid.stash_one": "{count} bin past niet meer en gaat naar de stash: {names}",
   "baseplate.centerGrid.stash_other": "{count} bins passen niet meer en gaan naar de stash: {names}",
   "baseplate.centerGrid.wholeCells": "Hele cellen gebruiken",

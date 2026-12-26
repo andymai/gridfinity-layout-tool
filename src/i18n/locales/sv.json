@@ -181,7 +181,7 @@
   "baseplate.fitPaddingToDrawer": "Anpassa utfyllnad till lådan",
   "baseplate.centerGrid": "Centrera rutnätet",
   "baseplate.centerGrid.margins": "Rutnätet är centrerat. Marginaler: {x} {unit} till vänster och höger, {y} {unit} fram och bak.",
-  "baseplate.centerGrid.halfCell": "Den halva cellen gör att det ändå ser ut att ligga snett. Med hela celler blir rutnätet {width} × {depth}, med marginaler på {x} {unit} till vänster och höger och {y} {unit} fram och bak.",
+  "baseplate.centerGrid.halfCell": "Den halva cellen ser sned ut. Hela celler: {width} × {depth}, marginaler {x} / {y} {unit}.",
   "baseplate.centerGrid.stash_one": "{count} fack får inte plats längre och flyttas till stash: {names}",
   "baseplate.centerGrid.stash_other": "{count} fack får inte plats längre och flyttas till stash: {names}",
   "baseplate.centerGrid.wholeCells": "Använd hela celler",
