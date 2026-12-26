@@ -209,6 +209,8 @@ export class GenerationBridge {
         if (isUnsupportedWasmError(firstError)) throw firstError;
 
         return this.tryInit().catch((retryError: unknown) => {
+          // Joined with the first error, it can read as one that a new start fixes.
+          if (isUnsupportedWasmError(retryError)) throw retryError;
           const message = retryError instanceof Error ? retryError.message : String(retryError);
           const firstMessage =
             firstError instanceof Error ? firstError.message : String(firstError);
@@ -390,9 +392,9 @@ export class GenerationBridge {
     fileName: string,
     rotation?: MeshImportRotation
   ): Promise<MeshImportOutcome> {
-    if (this.isDestroyed || !this.worker) {
-      return Promise.reject(new Error('Bridge not initialized'));
-    }
+    if (this.isDestroyed) return Promise.reject(new Error('Bridge not initialized'));
+    // Both starts of the last worker failed.
+    if (!this.worker) return this.init().then(() => this.importMesh(buffer, fileName, rotation));
     const requestId = `import-${++this.importSeq}`;
     return new Promise((resolve, reject) => {
       this.pendingImports.set(requestId, { resolve, reject });

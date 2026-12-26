@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { GenerationBridge } from './GenerationBridge';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { unwrap } from '@/core/result';
+import { isUnsupportedWasmError } from '@/shared/generation/wasmLoadError';
 import { encodeMeshData } from '@/shared/generation/meshAsset';
 import type { MeshAsset, MeshAssetRef } from '@/shared/generation/meshAsset';
 import { meshAssetFile } from '@/shared/generation/meshRefs';
@@ -51,8 +52,8 @@ class MockWorker {
       // Simulates a worker that loads but hangs inside WASM init: no INIT_READY,
       // no error event, nothing.
       if (stallInit) return;
-      if (initErrorMessage !== null) {
-        const error = initErrorMessage;
+      const error = initErrors.shift() ?? initErrorMessage;
+      if (error !== null) {
         setTimeout(() => {
           this.simulateResponse({ type: 'ERROR', requestId: 'init', error });
         }, 0);
@@ -99,6 +100,8 @@ let stallInit = false;
 let initDelayMs = 0;
 /** When set, MockWorker answers INIT with an ERROR carrying this message. */
 let initErrorMessage: string | null = null;
+/** One error for each of the next starts, ahead of {@link initErrorMessage}. */
+let initErrors: string[] = [];
 /** Workers the bridge has constructed — the retry count, observed from outside. */
 let workersCreated = 0;
 let allWorkers: MockWorker[] = [];
@@ -130,6 +133,7 @@ describe('GenerationBridge', () => {
     stallInit = false;
     initDelayMs = 0;
     initErrorMessage = null;
+    initErrors = [];
     workersCreated = 0;
     allWorkers = [];
     bridge = new GenerationBridge();
@@ -1958,6 +1962,38 @@ describe('GenerationBridge', () => {
       await expect(retry).resolves.toMatchObject({ mesh: { triangleCount: 7 } });
       expect(workersCreated).toBe(4);
       expect(liveWorkers()).toEqual([last]);
+    });
+
+    it('imports a mesh on a new worker when both starts of the last one failed', async () => {
+      await start();
+      initErrors = ['Failed to fetch', 'Failed to fetch'];
+      bridge.hardResetWorker();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(liveWorkers()).toEqual([]);
+
+      const outcome = bridge.importMesh(new ArrayBuffer(4), 'part.stl');
+      await vi.advanceTimersByTimeAsync(10);
+      const worker = getWorker();
+      expect(worker.terminated).toBe(false);
+      const { payload } = onlyRequest(worker, 'IMPORT_MESH');
+      worker.simulateResponse({
+        type: 'IMPORT_MESH_ERROR',
+        requestId: payload.requestId,
+        reason: 'parse_failed',
+        error: 'broken',
+      });
+      await expect(outcome).resolves.toMatchObject({ ok: false });
+    });
+
+    it('starts no more workers in a browser that only the second start finds unsupported', async () => {
+      initErrors = ['Failed to fetch', 'wasm validation error: invalid opcode 253'];
+      const ready = bridge.init().catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(isUnsupportedWasmError(await ready)).toBe(true);
+      expect(workersCreated).toBe(2);
+
+      await expect(bridge.init()).rejects.toThrow('invalid opcode 253');
+      expect(workersCreated).toBe(2);
     });
 
     it('ends two resets 1 s apart with one live worker, ready after one start', async () => {
