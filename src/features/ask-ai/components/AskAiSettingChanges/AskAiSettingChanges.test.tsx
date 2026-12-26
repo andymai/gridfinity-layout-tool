@@ -1,9 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { PreparedCall } from '@/agent/client/session';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLayoutStore } from '@/core/store';
-import { binId, gridUnits, heightUnits, layoutId } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, layoutId } from '@/core/types';
+import { notifyLinkedExcessChanged, registerLinkedExcessResolver } from '@/shared/utils/collision';
+import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { BaseplateCallData } from '../../utils/baseplateCalls';
 import { AskAiSettingChanges, AskAiSettingGroups } from './AskAiSettingChanges';
@@ -65,6 +67,55 @@ describe('AskAiSettingChanges', () => {
     expect(screen.getByText('Drawer width in grid units')).toBeInTheDocument();
     expect(
       screen.getByText('1 bin no longer fits and moves to the stash: Pens')
+    ).toBeInTheDocument();
+  });
+
+  it('names a bin whose linked design gets a slant while the card waits', () => {
+    let angleDeg = 0;
+    registerLinkedExcessResolver(
+      () => 0,
+      () => angleDeg
+    );
+    registerLinkedSlantResolver(() => ({
+      width: 1,
+      depth: 1,
+      height: 7,
+      flatBase: false,
+      ...(angleDeg > 0 ? { config: { angleDeg, side: 'left', endSupport: true } } : {}),
+    }));
+    onTestFinished(() => {
+      registerLinkedExcessResolver(null);
+      registerLinkedSlantResolver(null);
+    });
+    const at = (label: string, x: number) =>
+      createTestBin({
+        id: binId(label),
+        label,
+        x: gridUnits(x),
+        y: gridUnits(0),
+        width: gridUnits(1),
+        depth: gridUnits(1),
+        height: heightUnits(7),
+      });
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        bins: [at('Pens', 0), { ...at('Clips', 2), linkedDesignId: designId('clips') }],
+        baseplateParams: DEFAULT_BASEPLATE_PARAMS,
+      }),
+      activeLayoutId: layoutId('desk'),
+    });
+    const input = { summary: 'Low', set: [{ path: 'lowProfileBase', value: true }] };
+    const data = { tool: 'baseplate', layoutId: 'desk', input, changes: [], params: null };
+    render(<AskAiSettingChanges call={{ ...call(), data }} previewing />);
+    expect(screen.queryByText(/moves to the stash/)).not.toBeInTheDocument();
+
+    act(() => {
+      angleDeg = 43;
+      notifyLinkedExcessChanged();
+    });
+
+    expect(
+      screen.getByText('1 bin no longer fits and moves to the stash: Clips')
     ).toBeInTheDocument();
   });
 

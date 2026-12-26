@@ -74,16 +74,36 @@ export function trimmedOverhangs(layout: PlateLayout): TrimmedOverhang[] {
   });
 }
 
-type ZoneOf = (bin: Bin) => ReturnType<typeof slantZone>;
+type Zone = ReturnType<typeof slantZone>;
+type ZoneOf = (bin: Bin) => Zone;
 
 /** Every leaning bin asks for the zones of all the others, so each is worked out once. */
 function zonesOn(layout: Layout): ZoneOf {
-  const known = new Map<Bin, ReturnType<ZoneOf>>();
+  const known = new Map<Bin, Zone>();
   return (bin) => {
     const zone = known.get(bin) ?? slantZone(bin, layout);
     known.set(bin, zone);
     return zone;
   };
+}
+
+/** Measured from the bin itself, since a new grid can move all bins alike. */
+function takesSameRoom(a: Zone, b: Zone): boolean {
+  const [fromA] = a.rects;
+  const [fromB] = b.rects;
+  return (
+    a.slanted === b.slanted &&
+    a.rects.length === b.rects.length &&
+    a.rects.every((rect, i) => {
+      const other = b.rects[i];
+      return (
+        rect.x - fromA.x === other.x - fromB.x &&
+        rect.y - fromA.y === other.y - fromB.y &&
+        rect.width === other.width &&
+        rect.depth === other.depth
+      );
+    })
+  );
 }
 
 const conflictsOf = (bin: Bin, layout: Layout, zoneOf: ZoneOf): SlantConflict[] =>
@@ -101,18 +121,26 @@ export function stashBinsWithoutRoom(
   { moveBinToStaging }: Pick<BinWrites, 'moveBinToStaging'>
 ): void {
   const zoneBefore = zonesOn(before);
-  // Nothing but the stash changes from here on, and it changes no zone.
-  const zoneNow = zonesOn(now());
-  for (const was of before.bins) {
-    const layout = now();
-    const bin = layout.bins.find((one) => one.id === was.id);
-    if (bin === undefined || bin.layerId === STAGING_ID || !zoneNow(bin).slanted) continue;
+  // Nothing but the stash changes from here on. It changes no zone, and a bin only on its own turn.
+  const written = now();
+  const zoneNow = zonesOn(written);
+  const binNow = new Map(written.bins.map((bin) => [bin.id, bin]));
+
+  const meetsAnother = (was: Bin, bin: Bin): boolean => {
+    // Both bins of a pair report their conflict, and the one whose room changed leaves.
+    if (takesSameRoom(zoneBefore(was), zoneNow(bin))) return false;
     const had = conflictsOf(was, before, zoneBefore);
+    return conflictsOf(bin, now(), zoneNow).some(
+      ({ kind, with: other }) => !had.some((old) => old.with.id === other.id && old.kind === kind)
+    );
+  };
+
+  for (const was of before.bins) {
+    const bin = binNow.get(was.id);
+    if (bin === undefined || bin.layerId === STAGING_ID || !zoneNow(bin).slanted) continue;
     const leavesNoRoom =
-      (hasSupportOutside(bin, layout) && !hasSupportOutside(was, before)) ||
-      conflictsOf(bin, layout, zoneNow).some(
-        ({ kind, with: other }) => !had.some((old) => old.with.id === other.id && old.kind === kind)
-      );
+      (hasSupportOutside(bin, written) && !hasSupportOutside(was, before)) ||
+      meetsAnother(was, bin);
     if (leavesNoRoom) moveBinToStaging(bin.id);
   }
 }
