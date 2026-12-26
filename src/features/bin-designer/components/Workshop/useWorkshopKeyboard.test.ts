@@ -160,6 +160,29 @@ describe('keys from a control', () => {
     expect(undoSteps()).toBe(before.undoSteps + 1);
   });
 
+  // These controls let the key through, so only the focus check keeps it from the part.
+  it.each([
+    ['Backspace', 'the X field'],
+    ['Delete', 'the X field'],
+    ['r', 'the X field'],
+    ['ArrowRight', 'the X field'],
+    ['Backspace', 'a picker'],
+    ['Delete', 'a picker'],
+    ['r', 'a picker'],
+  ])('leaves the part alone on %s in %s', (key, control) => {
+    const id = addPart('cradle');
+    renderWorkshop();
+    render(createElement(Inspector, { id }));
+    const focused =
+      control === 'a picker'
+        ? screen.getByRole('radio', { checked: true })
+        : screen.getByRole('spinbutton', { name: 'X' });
+    const before = { parts: assembly().parts, undoSteps: undoSteps() };
+    expect(press(key, {}, focused)).toBe(true);
+    expect(assembly().parts).toEqual(before.parts);
+    expect(undoSteps()).toBe(before.undoSteps);
+  });
+
   it('leaves the part in place when another control has used the arrow', () => {
     const id = addPart('post');
     renderWorkshop();
