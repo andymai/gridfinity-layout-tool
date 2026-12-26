@@ -21,8 +21,8 @@ export interface CenteringContext {
   readonly drawer: GridDrawer;
   readonly gridUnitMm: number;
   readonly gridUnitMmY: number;
-  /** How many bins go to the stash with a centered grid. */
-  readonly stashedBy: (writes: GridWrites) => number;
+  /** How many bins the whole cells send to the stash, after the equal margins that offer them. */
+  readonly stashedBy: (whole: GridWrites, even: GridWrites) => number;
 }
 
 export type PlateCentering =
@@ -79,7 +79,8 @@ function writesFor(
 export function centerPlate(
   params: StoredBaseplateParams,
   center: PlateCenter,
-  context: CenteringContext | undefined
+  context: CenteringContext | undefined,
+  lowProfileBase?: boolean
 ): PlateCentering {
   if (context === undefined) return { ok: false, reason: NO_LAYOUT };
   const grid = plateGridOf(context, params);
@@ -103,7 +104,10 @@ export function centerPlate(
           depth: whole.depth,
           sideMm: whole.paddingLeft,
           endMm: whole.paddingFront,
-          stashed: context.stashedBy(wholeWrites),
+          stashed: context.stashedBy(
+            { ...wholeWrites, lowProfileBase },
+            { ...writes, lowProfileBase }
+          ),
         }
       : undefined;
   const margins = `The margins are equal already: ${roundMm(grid.paddingLeft)} mm left and right, ${roundMm(grid.paddingFront)} mm front and back.`;

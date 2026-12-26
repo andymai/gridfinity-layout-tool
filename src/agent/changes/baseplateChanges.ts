@@ -242,7 +242,8 @@ export function prepareBaseplateChanges(
     );
   }
   const { center } = parsed.data;
-  const centered = center === undefined ? null : centerPlate(cleaned, center, shiftContext);
+  const centered =
+    center === undefined ? null : centerPlate(cleaned, center, shiftContext, lowProfileBase);
   if (centered?.ok === false) return refused('center', centered.reason);
   const final = centered?.params ?? cleaned;
   const moved = centered === null ? paths : [...new Set([...paths, ...CENTERED_PATHS])];

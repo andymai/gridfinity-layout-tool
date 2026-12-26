@@ -11,7 +11,7 @@ import type {
 } from '@/agent/changes/baseplateChanges';
 import { fitBinsToPlate } from '@/shared/utils/overhangTrim';
 import { sameJson } from '@/shared/utils/stableJson';
-import { stashedBinNames } from '@/shared/utils/stashedBins';
+import { stashedBinNames, stashedByWholeCells } from '@/shared/utils/stashedBins';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { STAGING_ID, isRealLayoutId } from '@/core/constants';
 import { batch } from '@/core/cqrs';
@@ -57,7 +57,7 @@ const shiftContextOf = (layout: Layout): DrawerShiftContext => ({
   drawer: layout.drawer,
   gridUnitMm: layout.gridUnitMm,
   gridUnitMmY: effectiveGridUnitMmY(layout),
-  stashedBy: (writes) => stashedBinNames(layout, writes).length,
+  stashedBy: (whole, even) => stashedByWholeCells(layout, whole, even),
 });
 
 export type LowProfileRule = (layout: Layout, params: StoredBaseplateParams) => boolean;
@@ -171,8 +171,8 @@ export function currentBaseplateChange(call: PreparedCall) {
 export function stashedByChange(call: PreparedCall, prepared: PreparedBaseplate): string[] {
   const data = call.data as BaseplateCallData | null;
   if (prepared.kind !== 'preview' || !centersGrid(data?.input)) return [];
-  const { params, drawer = null } = prepared;
-  return stashedBinNames(useLayoutStore.getState().layout, { params, drawer });
+  const { params, drawer = null, lowProfileBase } = prepared;
+  return stashedBinNames(useLayoutStore.getState().layout, { params, drawer, lowProfileBase });
 }
 
 type DrawerUpdate = Parameters<Mutations['updateDrawer']>[0];
@@ -256,6 +256,8 @@ export function applyBaseplateCall(
   const topStep = useHistoryStore.getState().past.at(-1);
   const landed = batch(() => {
     if (writeParams) mutations.setBaseplateParams(prepared.params);
+    // Before the bins are fitted: the base sets how far a wall leans and a support reaches.
+    if (lowProfile !== null) mutations.setLowProfileBase(lowProfile);
     let kept = true;
     if (shift !== null) {
       mutations.updateDrawer(shift);
@@ -265,7 +267,6 @@ export function applyBaseplateCall(
     if (centersGrid(data.input)) {
       fitBinsToPlate(before, () => useLayoutStore.getState().layout, mutations);
     }
-    if (lowProfile !== null) mutations.setLowProfileBase(lowProfile);
     return kept;
   });
   const after = useLayoutStore.getState().layout;

@@ -33,6 +33,8 @@ export interface GridWrites {
     readonly depth: GridUnits;
     readonly shiftBins?: { readonly x: number; readonly y: number };
   } | null;
+  /** Set when the same change switches the base, which moves the walls that lean. */
+  readonly lowProfileBase?: boolean;
 }
 
 const SPLIT_STEP_MM = 0.01;

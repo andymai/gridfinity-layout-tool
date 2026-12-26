@@ -64,7 +64,8 @@ interface AppCode {
     params: unknown,
     shift?: GridShift,
     lowProfileBase?: boolean,
-    resize?: DrawerResize
+    /** Set for a change that centers the grid, which also fits the bins to it. */
+    centered?: { readonly drawer: DrawerResize | null }
   ): AppLayout;
   /** The layout with its drawer cut to a custom shape, as the shape editor saves it. */
   withOutline(layout: AppLayout, vertices: readonly DrawerVertex[]): AppLayout;
@@ -226,15 +227,15 @@ interface DrawerResize {
   readonly shiftBins?: { readonly x: number; readonly y: number };
 }
 
-interface DrawerCode {
-  resolveDrawerUpdate(
-    layout: unknown,
-    resize: DrawerResize
-  ): { changes: Settings; displacedBinIds: readonly string[] };
+interface PlateWrites {
+  readonly params: unknown;
+  readonly drawer: DrawerResize | null;
+  readonly lowProfileBase?: boolean;
 }
 
-interface DisplacementCode {
-  settledBins<T>(bins: T, displaced: readonly string[], shift?: DrawerResize['shiftBins']): T;
+interface CenteringCode {
+  centeredLayout(layout: unknown, writes: PlateWrites): AppLayout;
+  stashedByWholeCells(layout: unknown, whole: PlateWrites, even: PlateWrites): number;
 }
 
 type PreparedBaseplate =
@@ -257,7 +258,7 @@ interface BaseplateCode {
       drawer: unknown;
       gridUnitMm: number;
       gridUnitMmY: number;
-      stashedBy: (writes: { drawer: DrawerResize | null }) => number;
+      stashedBy: (whole: PlateWrites, even: PlateWrites) => number;
     },
     lowProfileContext?: {
       lowProfileBase: boolean | undefined;
@@ -300,10 +301,7 @@ const RAISED = [
 const FINDING_DIFF = 'src/agent/changes/findingDiff.ts';
 const RENAME = 'src/agent/reader/renameItem.ts';
 const BASEPLATE_DOMAIN = 'src/features/baseplate/domain.ts';
-const DRAWER = [
-  'src/core/cqrs/v2/domain/drawer/updateDrawer.ts',
-  'src/core/cqrs/v2/domain/drawer/displacement.ts',
-];
+const CENTERING = 'src/shared/utils/stashedBins.ts';
 const EVAL_NOZZLE_MM = 0.4;
 
 interface DesignCode {
@@ -365,8 +363,7 @@ export function appCode(): Promise<AppCode> {
       raisedChanges,
       raisedRules,
       locks,
-      drawers,
-      displacement,
+      centering,
     ] = (await Promise.all(
       [
         ...SOURCES,
@@ -380,7 +377,7 @@ export function appCode(): Promise<AppCode> {
         RENAME,
         BASEPLATE_DOMAIN,
         ...RAISED,
-        ...DRAWER,
+        CENTERING,
       ].map((file) => import(new URL(file, root).href))
     )) as [
       Pick<AppCode, 'buildPlanLayout'>,
@@ -410,8 +407,7 @@ export function appCode(): Promise<AppCode> {
       RaisedCode,
       RaisedRulesCode,
       LockCode,
-      DrawerCode,
-      DisplacementCode,
+      CenteringCode,
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (
@@ -431,7 +427,6 @@ export function appCode(): Promise<AppCode> {
       gridUnitMm: number;
       gridUnitMmY?: number;
       lowProfileBase?: boolean;
-      bins?: unknown;
     };
     const params = (design: AppDesign): unknown =>
       migration.migrateParams({ ...defaults.DEFAULT_BIN_PARAMS, ...design.settings });
@@ -472,10 +467,7 @@ export function appCode(): Promise<AppCode> {
             drawer: plain.drawer,
             gridUnitMm: plain.gridUnitMm,
             gridUnitMmY: plain.gridUnitMmY ?? plain.gridUnitMm,
-            stashedBy: ({ drawer }) =>
-              drawer === null
-                ? 0
-                : drawers.resolveDrawerUpdate(plain, drawer).displacedBinIds.length,
+            stashedBy: (whole, even) => centering.stashedByWholeCells(plain, whole, even),
           },
           {
             lowProfileBase: plain.lowProfileBase,
@@ -484,7 +476,10 @@ export function appCode(): Promise<AppCode> {
           }
         );
       },
-      withBaseplate: (layout, params, shift, lowProfileBase, resize) => {
+      withBaseplate: (layout, params, shift, lowProfileBase, centered) => {
+        if (centered !== undefined) {
+          return centering.centeredLayout(layout, { params, lowProfileBase, ...centered });
+        }
         const plain = layout as unknown as Plain;
         const drawer =
           shift === undefined
@@ -493,11 +488,6 @@ export function appCode(): Promise<AppCode> {
         const next: Plain = { ...plain, baseplateParams: params, drawer };
         if (lowProfileBase === true) next.lowProfileBase = true;
         if (lowProfileBase === false) delete next.lowProfileBase;
-        if (resize !== undefined) {
-          const update = drawers.resolveDrawerUpdate(next, resize);
-          next.drawer = { ...next.drawer, ...update.changes };
-          next.bins = displacement.settledBins(next.bins, update.displacedBinIds, resize.shiftBins);
-        }
         return next as unknown as AppLayout;
       },
       withOutline: (layout, vertices) => {
