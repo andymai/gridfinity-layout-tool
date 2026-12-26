@@ -28,7 +28,7 @@ import { effectiveGridUnitMmY, gridUnits, heightUnits, mm } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
 import { drawerUpdateSchema } from '@/core/cqrs/validation/schemas';
 import type { BinShift } from '@/core/cqrs/events/drawerEvents';
-import { computeDisplacedBins, overhangsPastPlate, settleBins, shiftedBins } from './displacement';
+import { computeDisplacedBins, settleBins, shiftedBins } from './displacement';
 
 function clampMeasuredMm(measured: MeasuredDrawerMm): MeasuredDrawerMm {
   const clampMm = (v: number): number =>
@@ -51,7 +51,6 @@ function capturePrevious(drawer: Drawer, changes: Partial<Drawer>): Partial<Draw
 export interface DrawerUpdate {
   readonly changes: Partial<Drawer>;
   readonly displacedBinIds: ReadonlyArray<BinId>;
-  readonly droppedOverhangIds: ReadonlyArray<BinId>;
 }
 
 /** The values that an update lands on and the bins that it stashes, so a caller can ask before it sends one. */
@@ -139,9 +138,8 @@ export function resolveDrawerUpdate(
   // Displacement runs against the POST-change frame: fractional-edge and
   // grid-shift updates move the registered frame, so they displace exactly
   // like a resize does.
-  const shifted = shiftedBins(layout.bins, payload.shiftBins);
   const displacedBinIds = computeDisplacedBins(
-    shifted,
+    shiftedBins(layout.bins, payload.shiftBins),
     {
       width: newWidth,
       depth: newDepth,
@@ -156,17 +154,6 @@ export function resolveDrawerUpdate(
     gridUnitMmY
   );
 
-  const resized = newWidth !== drawer.width || newDepth !== drawer.depth;
-  const droppedOverhangIds = resized
-    ? overhangsPastPlate(
-        shifted.filter((bin) => !displacedBinIds.includes(bin.id)),
-        { width: newWidth, depth: newDepth },
-        layout.baseplateParams,
-        layout.gridUnitMm,
-        gridUnitMmY
-      )
-    : [];
-
   // The floor counts only bins still placed after this same update stashes
   // the ones that no longer fit.
   if (payload.height !== undefined) {
@@ -178,7 +165,7 @@ export function resolveDrawerUpdate(
     );
   }
 
-  return { changes, displacedBinIds, droppedOverhangIds };
+  return { changes, displacedBinIds };
 }
 
 export const updateDrawer = defineCommand({
@@ -202,16 +189,12 @@ export const updateDrawer = defineCommand({
           binsDisplacedToStaging: number;
           displacedBinIds: ReadonlyArray<BinId>;
           shiftBins?: BinShift;
-          droppedOverhangIds?: ReadonlyArray<BinId>;
         };
       };
     },
     LayoutError
   > => {
-    const { changes, displacedBinIds, droppedOverhangIds } = resolveDrawerUpdate(
-      ctx.aggregate,
-      payload
-    );
+    const { changes, displacedBinIds } = resolveDrawerUpdate(ctx.aggregate, payload);
     const previous = capturePrevious(ctx.aggregate.drawer, changes);
 
     return ok({
@@ -223,7 +206,6 @@ export const updateDrawer = defineCommand({
           binsDisplacedToStaging: displacedBinIds.length,
           displacedBinIds,
           ...(payload.shiftBins !== undefined ? { shiftBins: payload.shiftBins } : {}),
-          ...(droppedOverhangIds.length > 0 ? { droppedOverhangIds } : {}),
         },
       },
     });
@@ -245,11 +227,6 @@ export const updateDrawer = defineCommand({
     if ('gridShiftY' in event.payload.changes && event.payload.changes.gridShiftY === undefined) {
       delete draft.drawer.gridShiftY;
     }
-    settleBins(
-      draft.bins,
-      event.payload.displacedBinIds,
-      event.payload.shiftBins,
-      event.payload.droppedOverhangIds
-    );
+    settleBins(draft.bins, event.payload.displacedBinIds, event.payload.shiftBins);
   },
 });

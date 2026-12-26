@@ -30,8 +30,6 @@ export type DrawerUpdatedEvent = BaseDomainEvent<
     readonly displacedBinIds?: ReadonlyArray<BinId>;
     /** How far each bin that stays placed moves. */
     readonly shiftBins?: BinShift;
-    /** The bins that lose their explicit overhang, since the plate no longer holds it. */
-    readonly droppedOverhangIds?: ReadonlyArray<BinId>;
   }
 >;
 

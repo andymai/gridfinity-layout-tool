@@ -60,35 +60,6 @@ export function computeDisplacedBins(
     .map((b) => b.id);
 }
 
-const EPS_MM = 1e-6;
-
-/** The placed bins whose explicit overhang reaches past the padded plate. */
-export function overhangsPastPlate(
-  bins: readonly Bin[],
-  { width, depth }: Pick<Drawer, 'width' | 'depth'>,
-  baseplateParams: StoredBaseplateParams | undefined,
-  gridUnitMm: number,
-  gridUnitMmY: number
-): BinId[] {
-  const past = (reach: number, roomMm: number, padding: number | undefined): boolean =>
-    reach > roomMm + Math.max(0, padding ?? 0) + EPS_MM;
-  return bins
-    .filter(({ layerId, overhang, ...bin }) => {
-      if (layerId === STAGING_ID || overhang === undefined || overhang.enabled === false) {
-        return false;
-      }
-      const right = (width - bin.x - bin.width) * gridUnitMm;
-      const back = (depth - bin.y - bin.depth) * gridUnitMmY;
-      return (
-        past(overhang.left, bin.x * gridUnitMm, baseplateParams?.paddingLeft) ||
-        past(overhang.right, right, baseplateParams?.paddingRight) ||
-        past(overhang.front, bin.y * gridUnitMmY, baseplateParams?.paddingFront) ||
-        past(overhang.back, back, baseplateParams?.paddingBack)
-      );
-    })
-    .map((bin) => bin.id);
-}
-
 export const shiftedBins = (bins: readonly Bin[], shift: BinShift | undefined): readonly Bin[] =>
   shift === undefined
     ? bins
@@ -101,13 +72,10 @@ export const shiftedBins = (bins: readonly Bin[], shift: BinShift | undefined): 
 export function settleBins(
   bins: Bin[],
   displacedBinIds: readonly BinId[],
-  shift: BinShift | undefined,
-  droppedOverhangIds: readonly BinId[] = []
+  shift: BinShift | undefined
 ): void {
   const displaced = new Set(displacedBinIds);
-  const dropped = new Set(droppedOverhangIds);
   for (const bin of bins) {
-    if (dropped.has(bin.id)) delete bin.overhang;
     if (displaced.has(bin.id)) {
       bin.layerId = STAGING_ID;
     } else if (shift !== undefined && bin.layerId !== STAGING_ID) {
