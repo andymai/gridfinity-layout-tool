@@ -16,6 +16,7 @@ import {
   computePreview,
   isUntouchedStartingLayout,
   loadLayoutAsync,
+  loadLibraryAsync,
   saveLayoutAsync,
   saveLibrary,
 } from '@/core/storage';
@@ -166,8 +167,10 @@ export const layoutAdapter: LayoutAdapter = {
     return items;
   },
 
+  // The entry is read before the payload. A save between the two reads then
+  // goes out with too early a time, and the push of that save corrects it.
   async get(id: string): Promise<SyncableItem<Layout> | null> {
-    const entry = findEntry(useLibraryStore.getState().library, id);
+    const entry = await latestEntry(useLibraryStore.getState().library, id);
     if (!entry) return null;
     const payload = await loadLayoutAsync(id);
     if (!payload) return null;
@@ -179,8 +182,13 @@ export const layoutAdapter: LayoutAdapter = {
   // One queue turn covers the read of the local copy through the store
   // refresh. A local write in between could delete or overwrite the remote
   // data that the entry describes.
-  applyRemote(item: SyncableItem<Layout>): Promise<void> {
+  applyRemote(item: SyncableItem<Layout>, onKeptLocal?: () => void): Promise<void> {
     return queueLibraryWrite(async (library) => {
+      const held = await latestEntry(library, item.id);
+      if (held && held.modifiedAt > item.modifiedAt && (await hasDocument(item.id))) {
+        onKeptLocal?.();
+        return;
+      }
       // Restored before normalizing: the outline is clipped to an extent the
       // measured drawer widens, so clipping first would cut it to the grid.
       let incoming = item.payload;
@@ -299,6 +307,25 @@ function withPlacement(payload: Layout, entry: LayoutEntry): Layout {
 
 function findEntry(library: LayoutLibrary, id: string): LayoutEntry | null {
   return library.entries.find((e) => e.id === id) ?? null;
+}
+
+/**
+ * The later of the entry in `library` and the stored one: another tab can have
+ * stored a save that this tab has not read yet.
+ */
+async function latestEntry(library: LayoutLibrary, id: string): Promise<LayoutEntry | null> {
+  const own = findEntry(library, id);
+  const stored = findEntry((await loadLibraryAsync()) ?? library, id);
+  return stored && stored.modifiedAt > (own?.modifiedAt ?? 0) ? stored : own;
+}
+
+/**
+ * Whether this device has a copy to keep. An entry can outlive its document,
+ * and `list` leaves such a layout out so that a pull restores it.
+ */
+async function hasDocument(id: string): Promise<boolean> {
+  if (useLayoutStore.getState().activeLayoutId === id) return true;
+  return (await loadLayoutAsync(id)) !== null;
 }
 
 interface EntrySnapshot {

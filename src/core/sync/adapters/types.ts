@@ -100,8 +100,12 @@ export interface SyncAdapter<T = unknown> {
    * (the engine's own subscriber would otherwise echo the write back to
    * the cloud). Implementations must use a per-item flag or similar
    * suppression mechanism.
+   *
+   * A save can land after the caller compared the two copies. The layout
+   * adapter compares them again as it writes: when this device's copy is newer
+   * by then, it writes nothing and calls `onKeptLocal` before it settles.
    */
-  applyRemote(item: SyncableItem<T>): Promise<void>;
+  applyRemote(item: SyncableItem<T>, onKeptLocal?: () => void): Promise<void>;
 
   /**
    * Remove an item locally without firing the change listener. Used by

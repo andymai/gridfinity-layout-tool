@@ -48,6 +48,21 @@ import * as engine from './engine';
 import { __resetForTests as resetPulls, pullNow } from './poller';
 import { useSessionStore } from './session/useSession';
 import { DESIGN_SCHEMA_VERSION, LAYOUT_SCHEMA_VERSION } from './payloadKey';
+import { layoutAdapter } from './adapters/layoutAdapter';
+import { createDefaultLayout } from '@/core/constants';
+import {
+  createLayoutEntry,
+  loadLayoutAsync,
+  loadLibraryAsync,
+  saveLayoutAsync,
+  saveLayoutWithMetadata,
+} from '@/core/storage';
+import { clearAllData } from '@/core/storage/backends/indexedDB';
+import { saveOpenLayout, useLayoutStore, useLibraryStore } from '@/core/store';
+import { layoutId } from '@/core/types';
+import type { Layout, LayoutId } from '@/core/types';
+import { queueCatchUp } from '@/shared/hooks/openLayoutCatchUp';
+import { expectOk, resetAllStores } from '@/test/testUtils';
 
 interface MockAdapter extends SyncAdapter {
   triggerChange: (change: AdapterChange) => void;
@@ -331,7 +346,7 @@ describe('push: 409 conflict', () => {
     layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
     await flush();
 
-    expect(layoutsAdapter.applyRemote).toHaveBeenCalledWith({
+    expect(vi.mocked(layoutsAdapter.applyRemote).mock.calls[0][0]).toEqual({
       id: 'lay-1',
       payload: { v: 99 },
       modifiedAt: 9000,
@@ -340,6 +355,182 @@ describe('push: 409 conflict', () => {
     expect(events).toContainEqual(
       expect.objectContaining({ type: 'remote-replaced-local', kind: 'layouts', id: 'lay-1' })
     );
+    expect(await outboxGetAll()).toEqual([]);
+  });
+
+  it('keeps the entry of a later save that the push did not carry, and sends it again', async () => {
+    const stored = { layout: { v: 99 }, modifiedAt: 2000, schemaVersion: 1 };
+    fetchMock.mockResolvedValueOnce(Response.json({ stored }, { status: 409 }));
+    const stale = { id: 'lay-1', payload: { v: 1 }, modifiedAt: 1000 };
+    vi.mocked(layoutsAdapter.get).mockResolvedValueOnce(stale);
+    vi.mocked(layoutsAdapter.applyRemote).mockImplementationOnce(async (_item, onKeptLocal) =>
+      onKeptLocal?.()
+    );
+    engine.start(adapters);
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 3000 });
+    await flush();
+
+    expect(await outboxGetAll()).toMatchObject([{ id: 'lay-1', modifiedAt: 3000 }]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]), { timeout: 3000 });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body as string).modifiedAt).toBe(3000);
+  });
+});
+
+describe('push: 409 after a later local save, with the real layout adapter and storage', () => {
+  const [FIRST, BETWEEN, LAST] = [1_000_000, 2_000_000, 3_000_000];
+  const named = (name: string): Layout => ({ ...createDefaultLayout(), name });
+  let id: LayoutId;
+  let events: engine.EngineEvent[];
+  /** The server's copy. As on the real server, an older one never replaces it. */
+  let server: { name: string; modifiedAt: number };
+  let answerPuts: () => void;
+
+  const sentBy = (init: RequestInit): typeof server => {
+    const body = JSON.parse(init.body as string);
+    return { name: body.layout.name, modifiedAt: body.modifiedAt };
+  };
+  const puts = (): (typeof server)[] =>
+    fetchMock.mock.calls
+      .filter(([, init]) => init?.method === 'PUT')
+      .map(([, init]) => sentBy(init));
+
+  async function saveAt(name: string, time: number): Promise<void> {
+    vi.setSystemTime(time);
+    useLayoutStore.getState().importLayout(named(name), id, 'init');
+    expectOk(await saveOpenLayout());
+  }
+
+  async function expectEverywhere(name: string, modifiedAt: number, open = name): Promise<void> {
+    expect(useLayoutStore.getState().layout.name).toBe(open);
+    expect((await loadLayoutAsync(id))?.name).toBe(name);
+    const entries = (await loadLibraryAsync())?.entries;
+    expect(entries?.find((entry) => entry.id === id)?.modifiedAt).toBe(modifiedAt);
+  }
+
+  beforeEach(async () => {
+    resetAllStores();
+    await clearAllData();
+    vi.useFakeTimers({ toFake: ['Date'], now: FIRST - 1 });
+    const library = useLibraryStore.getState().library;
+    const created = expectOk(await createLayoutEntry(named('new'), library, { activate: true }));
+    id = layoutId(created.layoutId);
+    useLibraryStore.getState().initLibrary(created.library);
+    server = { name: 'other device', modifiedAt: BETWEEN };
+    const answered = new Promise<void>((resolve) => {
+      answerPuts = resolve;
+    });
+    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+      await answered;
+      const sent = sentBy(init);
+      if (sent.modifiedAt < server.modifiedAt) {
+        const { name, modifiedAt } = server;
+        const stored = { layout: named(name), modifiedAt, schemaVersion: LAYOUT_SCHEMA_VERSION };
+        return Response.json({ stored }, { status: 409 });
+      }
+      server = sent;
+      return new Response(null, { status: 200 });
+    });
+    engine.start({ ...adapters, layouts: layoutAdapter });
+    events = [];
+    engine.onEngineEvent((e) => events.push(e));
+    await saveAt('local-1', FIRST);
+    await vi.waitFor(() => expect(puts()).toHaveLength(1));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    useSessionStore.setState({ status: 'unknown' });
+  });
+
+  it('keeps a save made during the upload, and uploads it next', async () => {
+    await saveAt('local-2', LAST);
+    answerPuts();
+    await vi.waitFor(() => expect(puts()).toHaveLength(2));
+    await flush();
+
+    await expectEverywhere('local-2', LAST);
+    expect(server).toEqual({ name: 'local-2', modifiedAt: LAST });
+    expect(events).toEqual([]);
+    expect(await outboxGetAll()).toEqual([]);
+  });
+
+  it.each([
+    { reads: 'has read', open: 'other tab', caughtUp: ['reloaded', 'current'] },
+    { reads: 'has not read', open: 'other tab', caughtUp: [null, 'reloaded'] },
+    { reads: 'cannot open yet', open: 'unsaved edit', caughtUp: ['conflict', 'conflict'] },
+  ])(
+    'keeps a save of another tab that this tab $reads, and uploads it next',
+    async ({ open, caughtUp: [before, after] }) => {
+      if (open === 'unsaved edit') useLayoutStore.getState().importLayout(named(open), id, 'init');
+      vi.setSystemTime(LAST);
+      const library = useLibraryStore.getState().library;
+      expectOk(await saveLayoutWithMetadata(id, named('other tab'), library));
+      await outboxEnqueue({ kind: 'layouts', id, modifiedAt: LAST, op: 'put' });
+      if (before) expect(await queueCatchUp()).toBe(before);
+      answerPuts();
+
+      await vi.waitFor(() => expect(server).toEqual({ name: 'other tab', modifiedAt: LAST }));
+      expect(puts()[1]).toEqual(server);
+      expect(await queueCatchUp()).toBe(after);
+      await expectEverywhere('other tab', LAST, open);
+      expect(events).toEqual([]);
+      await flush();
+      expect(await outboxGetAll()).toEqual([]);
+    }
+  );
+
+  /** Pulls the server's copy, and runs `meanwhile` while it downloads. */
+  async function pullOlderCopy(meanwhile?: () => Promise<void>): Promise<void> {
+    resetPulls();
+    useSessionStore.setState({ status: 'authenticated' });
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') return new Response(null, { status: 200 });
+      const times = { modifiedAt: BETWEEN, indexUpdatedAt: BETWEEN };
+      if (url === '/api/sync/manifest')
+        return Response.json({ layouts: { [id]: times }, ...times });
+      await meanwhile?.();
+      const envelope = { layout: named('other device'), schemaVersion: LAYOUT_SCHEMA_VERSION };
+      return Response.json({ envelope: { ...envelope, ...times } });
+    });
+    await engine.pullServerChanges();
+    expect(fetchMock.mock.lastCall?.[0]).toBe(`/api/sync/layouts/${id}`);
+  }
+
+  it('keeps a save made while a pull downloads an older copy', async () => {
+    await pullOlderCopy(() => saveAt('local-2', LAST));
+
+    await expectEverywhere('local-2', LAST);
+  });
+
+  describe('with a stored document that cannot be read, under a later library time', () => {
+    beforeEach(async () => {
+      await saveAt('local-2', LAST);
+      expectOk(await saveLayoutAsync(id, {} as Layout));
+      expect(await loadLayoutAsync(id)).toBeNull();
+    });
+
+    it('restores a closed layout from the account', async () => {
+      useLayoutStore.getState().importLayout(named('open'), layoutId('open'), 'init');
+      await pullOlderCopy();
+
+      await expectEverywhere('other device', BETWEEN, 'open');
+    });
+
+    it('keeps the copy in the editor when the layout is open', async () => {
+      await pullOlderCopy();
+
+      expect(useLayoutStore.getState().layout.name).toBe('local-2');
+    });
+  });
+
+  it('still takes a copy that is newer than every local save, and says so', async () => {
+    answerPuts();
+    await vi.waitFor(() => expect(events).toHaveLength(1));
+
+    expect(events[0]).toEqual({ type: 'remote-replaced-local', kind: 'layouts', id });
+    await expectEverywhere('other device', BETWEEN);
     expect(await outboxGetAll()).toEqual([]);
   });
 });
@@ -765,6 +956,29 @@ describe('push: preparePush', () => {
 
       landWrite();
       await stopping;
+    });
+
+    it('reports nothing when the local copy is kept after the stop', async () => {
+      fetchMock.mockImplementation(async () => Response.json(conflictBody, { status: 409 }));
+      let keepLocal = (): void => undefined;
+      designsAdapter.applyRemote = vi.fn<SyncAdapter['applyRemote']>(
+        (_item, onKeptLocal) =>
+          new Promise((resolve) => {
+            keepLocal = () => {
+              onKeptLocal?.();
+              resolve();
+            };
+          })
+      );
+      engine.start(adapters);
+      designsAdapter.triggerChange({ kind: 'put', id: 'des-1', modifiedAt: 4000 });
+      await vi.waitFor(() => expect(designsAdapter.applyRemote).toHaveBeenCalled());
+
+      void engine.stop();
+      keepLocal();
+      await flush();
+
+      expect(useSyncStatusStore.getState().state).toBe('idle');
     });
   });
 
