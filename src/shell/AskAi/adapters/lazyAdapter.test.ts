@@ -147,6 +147,17 @@ describe('lazyAdapter', () => {
     expect(listeners.size).toBe(0);
   });
 
+  it('asks the loaded tool whether a pack gives a smaller bin, and a tool with no pockets says no', async () => {
+    const tool = { place: () => 'app/designer', openDesign: () => null };
+    const packs = lazyAdapter(
+      () => Promise.resolve({ ...tool, packsSmaller: () => Promise.resolve(true) }),
+      'app/designer'
+    );
+    await expect(packs.packsSmaller?.()).resolves.toBe(true);
+    const plain = lazyAdapter(() => Promise.resolve(tool), 'app/baseplate');
+    await expect(plain.packsSmaller?.()).resolves.toBe(false);
+  });
+
   it('fails a check when its code cannot load, instead of finding nothing', async () => {
     const adapter = lazyAdapter(() => Promise.reject(new Error('offline')), 'app/designer');
     await expect(adapter.check?.()).rejects.toThrow();

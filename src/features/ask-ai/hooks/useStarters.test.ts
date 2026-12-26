@@ -101,6 +101,43 @@ describe('useStarters', () => {
     expect(ids(result)).not.toContain('fix');
   });
 
+  it('offers a pack only when the tool found a smaller bin, in the same step as the fix', async () => {
+    let answer: (smaller: boolean) => void = () => undefined;
+    const packsSmaller = vi.fn(() => new Promise<boolean>((resolve) => (answer = resolve)));
+    const { adapter } = tool(() => Promise.resolve([overlap]));
+    const pockets: AskAiAdapter = {
+      ...adapter,
+      packsSmaller,
+      situation: { subscribe: () => () => undefined, get: () => 'pockets', subject: () => adapter },
+    };
+    const { result } = renderHook(() => useStarters('designer', pockets));
+    expect(ids(result)).toEqual(['fingerAccess', 'spacePockets']);
+    await pass(0);
+    // A fix that shows first would move the rows two times.
+    expect(ids(result)).toEqual(['fingerAccess', 'spacePockets']);
+    answer(true);
+    await pass(0);
+    expect(ids(result)).toEqual(['fix', 'pack']);
+  });
+
+  it('offers no pack when the search finds none or fails, and keeps the fix', async () => {
+    const { adapter, edit } = tool(() => Promise.resolve([overlap]));
+    const packsSmaller = vi.fn(() => Promise.resolve(false));
+    const pockets: AskAiAdapter = {
+      ...adapter,
+      packsSmaller,
+      situation: { ...adapter.situation, get: () => 'pockets' } as AskAiAdapter['situation'],
+    };
+    const { result } = renderHook(() => useStarters('designer', pockets));
+    await pass(0);
+    expect(ids(result)).toEqual(['fix', 'fingerAccess']);
+    packsSmaller.mockRejectedValue(new Error('offline'));
+    edit();
+    await pass(1000);
+    expect(packsSmaller).toHaveBeenCalledTimes(2);
+    expect(ids(result)).toEqual(['fix', 'fingerAccess']);
+  });
+
   it('drops a request that the work no longer needs', () => {
     const { adapter, edit, unfit } = tool(() => Promise.resolve([]));
     const { result } = renderHook(() => useStarters('layout', adapter));
