@@ -59,11 +59,11 @@ const update = (id: string, updates: Record<string, unknown>): void => {
   expectOk(commandBus.dispatch(createCommand('bin.update', { id: binId(id), updates })));
 };
 /** Runs `edit` as soon as the first design is saved. */
-const duringSave = (edit: () => void): void => {
+const duringSave = (edit: (made: SavedDesign) => unknown): void => {
   const save = designerStorage.saveDesign;
   vi.spyOn(designerStorage, 'saveDesign').mockImplementationOnce(async (design) => {
     const result = await save(design);
-    edit();
+    await edit(expectOk(result));
     return result;
   });
 };
@@ -246,6 +246,83 @@ describe('createBinDesigns', () => {
     expect(linkOf('tall')).toBeDefined();
     expect([linkOf('a'), linkOf('wide')]).toEqual([undefined, undefined]);
     expect(expectOk(await list()).map(({ id }) => id)).toContain(wide);
+  });
+
+  describe('with a new design that it cannot use', () => {
+    const wide = (): Bin => bin('wide', 2, { width: gridUnits(2) });
+
+    it('keeps one that another tab edited meanwhile', async () => {
+      open([bin('a', 1), wide()]);
+      const save = designerStorage.saveDesign;
+      duringSave((made) => save({ ...made, params: { ...made.params, scoop: true } } as never));
+      expect(await run()).toEqual({ kind: 'linked', designs: 1, bins: 1, left: 0 });
+      expect(linkOf('a')).toBeUndefined();
+      expect(await names()).toEqual(['1×1×3 Bin', '2×1×3 Bin']);
+    });
+
+    it('keeps one that another tab renamed, also when a later design cannot be saved', async () => {
+      open([bin('a', 1), wide()]);
+      duringSave((made) => designerStorage.updateDesignName(made.id, 'Screws'));
+      vi.mocked(designerStorage.saveDesign).mockResolvedValueOnce(
+        err(storageUnavailable('indexedDB'))
+      );
+      expect(await run()).toEqual({ kind: 'failed' });
+      expect(await names()).toEqual(['Screws']);
+      expect(loadRegistry()).toHaveLength(1);
+    });
+
+    it('keeps one that a bin of the open layout links to', async () => {
+      open([bin('a', 1), wide()]);
+      duringSave((made) => update('wide', { linkedDesignId: made.id, width: gridUnits(1) }));
+      vi.mocked(designerStorage.saveDesign).mockResolvedValueOnce(
+        err(storageUnavailable('indexedDB'))
+      );
+      expect(await run()).toEqual({ kind: 'failed' });
+      expect((await saved()).map(({ id }) => id)).toEqual([linkOf('wide')]);
+    });
+
+    it('keeps one that another stored layout links to', async () => {
+      open([bin('a', 1)]);
+      duringSave((made) => {
+        useLibraryStore.setState(({ library }) => ({
+          library: {
+            ...library,
+            entries: [{ id: OTHER, name: 'Other', createdAt: 1, modifiedAt: 2 } as never],
+          },
+        }));
+        vi.spyOn(storage, 'loadLayoutResult').mockResolvedValue(
+          ok(createTestLayout({ bins: [bin('b', 1, { linkedDesignId: made.id })] }))
+        );
+        update('a', { height: heightUnits(6) });
+      });
+      expect(await run()).toEqual({ kind: 'none', left: 0 });
+      expect(await names()).toEqual(['1×1×3 Bin']);
+    });
+
+    it('deletes one that only got its picture meanwhile', async () => {
+      open([bin('a', 1)]);
+      duringSave(async (made) => {
+        await designerStorage.updateDesignThumbnail(made.id, 'data:image/png;base64,AA');
+        update('a', { height: heightUnits(6) });
+      });
+      expect(await run()).toEqual({ kind: 'none', left: 0 });
+      expect(await saved()).toEqual([]);
+    });
+  });
+
+  it('makes nothing for a shared room, whose other members would not get the designs', async () => {
+    open([bin('a', 1)]);
+    useLibraryStore.setState(({ library }) => ({
+      library: {
+        ...library,
+        activeLayoutId: HERE,
+        entries: [
+          { id: HERE, name: 'Here', cloudShare: { id: 'room', permission: 'edit' } } as never,
+        ],
+      },
+    }));
+    expect(await run()).toEqual({ kind: 'none', left: 0 });
+    expect(await saved()).toEqual([]);
   });
 
   it('counts the bins with no possible design as they are after the save', async () => {

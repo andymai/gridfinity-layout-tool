@@ -5,7 +5,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useViewStore } from '@/core/store/view';
 import { createTestLayout, createTestBin, resetAllStores } from '@/test/testUtils';
 import { binId, designId, heightUnits } from '@/core/types';
-import { useToastStore } from '@/core/store';
+import { useLibraryStore, useToastStore } from '@/core/store';
 import type { BinDesignsOutcome } from './createBinDesigns';
 import { LayoutExportDialog } from './LayoutExportDialog';
 
@@ -205,6 +205,25 @@ describe('LayoutExportDialog', () => {
       expect(banner()?.action).toBeDefined();
       act(() => heights(0.5));
       expect(banner()?.action).toBeUndefined();
+    });
+
+    it('does not offer them in a shared room, whose other members would not get them', () => {
+      useLibraryStore.setState(({ library }) => ({
+        library: {
+          ...library,
+          entries: library.entries.map((entry) =>
+            entry.id === library.activeLayoutId
+              ? { ...entry, cloudShare: { id: 'room', permission: 'edit' } as never }
+              : entry
+          ),
+        },
+      }));
+      renderBins(0, 1);
+      expect(banner()).not.toBeNull();
+      expect(banner()?.action).toBeUndefined();
+      expect(lastProps().noMeshWarning).toBe(
+        "No bins here are linked to a saved design yet, so there's no geometry to export. Open a bin and choose a design to link it."
+      );
     });
 
     it('says that nothing changed when they cannot be stored', async () => {
