@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Button, IconButton, XIcon } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
+import { isTextEntryTarget } from '@/shared/utils/formControlTarget';
 
 export type FirstVisitChoice = 'layout' | 'bin' | 'baseplate' | 'explore' | 'dismissed' | 'edited';
 
@@ -69,13 +70,13 @@ export function FirstVisitChooser({ onChoose }: FirstVisitChooserProps) {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onChoose('dismissed');
-      }
+      if (e.key !== 'Escape' || e.defaultPrevented || isTextEntryTarget(e.target)) return;
+      e.preventDefault();
+      onChoose('dismissed');
     };
-    document.addEventListener('keydown', handleKeyDown, true);
-    return () => document.removeEventListener('keydown', handleKeyDown, true);
+    // On the window, to run after the panels over the preview, which listen on the document.
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onChoose]);
 
   return (

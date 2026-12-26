@@ -1,6 +1,12 @@
+import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { Dialog } from '@/design-system';
 import { FirstVisitChooser } from '@/features/bin-designer/components/DesignerPage/FirstVisitChooser';
+import { CutPanel } from '@/shared/components/preview/cutView/CutPanel/CutPanel';
+import type { CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
+import { cutPlane } from '@/shared/components/preview/cutView/cutPlacement';
+import type { ResolvedCut } from '@/shared/components/preview/cutView/useCut';
 
 const CHOICES = [
   ['A drawer layout', 'layout'],
@@ -81,5 +87,69 @@ describe('FirstVisitChooser', () => {
     render(<FirstVisitChooser onChoose={onChoose} />);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onChoose).toHaveBeenCalledExactlyOnceWith('dismissed');
+  });
+
+  it('Escape closes a dialog that is open over the card, and only that dialog', () => {
+    const onChoose = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <>
+        <FirstVisitChooser onChoose={onChoose} />
+        <Dialog.Root open onClose={onClose} aria-label="Designs">
+          <button type="button">A design</button>
+        </Dialog.Root>
+      </>
+    );
+    fireEvent.keyDown(screen.getByRole('button', { name: 'A design' }), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onChoose).not.toHaveBeenCalled();
+  });
+
+  it('leaves Escape to the open Cut view panel, then takes the next one', () => {
+    const onChoose = vi.fn();
+    const placement: CutPlacement = { axis: 'y', offsetMm: null, flipped: false };
+    const cut: ResolvedCut = {
+      placement,
+      offsetMm: 21,
+      centerMm: 21,
+      range: { min: 0, max: 42 },
+      plane: cutPlane(placement, { min: [-21, -21, 0], max: [21, 21, 35] }, 21),
+    };
+    function Preview() {
+      const [cutOpen, setCutOpen] = useState(true);
+      return (
+        <>
+          <FirstVisitChooser onChoose={onChoose} />
+          {cutOpen && (
+            <CutPanel
+              cut={cut}
+              onChange={vi.fn()}
+              onTurnOff={vi.fn()}
+              onDone={() => setCutOpen(false)}
+            />
+          )}
+        </>
+      );
+    }
+    render(<Preview />);
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Done' }), { key: 'Escape' });
+    expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
+    expect(onChoose).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onChoose).toHaveBeenCalledExactlyOnceWith('dismissed');
+  });
+
+  it('leaves Escape to a field that is being typed in', () => {
+    const onChoose = vi.fn();
+    render(
+      <>
+        <FirstVisitChooser onChoose={onChoose} />
+        <input aria-label="Name" />
+      </>
+    );
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Name' }), { key: 'Escape' });
+    expect(onChoose).not.toHaveBeenCalled();
   });
 });
