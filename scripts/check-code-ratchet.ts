@@ -12,9 +12,10 @@
  * holds no total: every branch would change that one line.
  *
  * Usage:
- *   tsx scripts/check-code-ratchet.ts            # every tracked file
- *   tsx scripts/check-code-ratchet.ts --staged   # the files of this commit
- *   tsx scripts/check-code-ratchet.ts --update   # record the counts of the tree
+ *   tsx scripts/check-code-ratchet.ts               # every tracked file
+ *   tsx scripts/check-code-ratchet.ts --base=main   # the same, and name what is new since main
+ *   tsx scripts/check-code-ratchet.ts --staged      # the files of this commit
+ *   tsx scripts/check-code-ratchet.ts --update      # record the counts of the tree
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -43,8 +44,14 @@ const WAY_OUT: Readonly<Record<Kind, string>> = {
     '   and say why in the pull request.',
 };
 
-/** 1-based lines, in file order. */
-export type Sites = Readonly<Record<Kind, readonly number[]>>;
+export interface Site {
+  /** 1-based. */
+  readonly line: number;
+  /** The code of the catch or the cast, without its layout. */
+  readonly text: string;
+}
+/** In file order. */
+export type Sites = Readonly<Record<Kind, readonly Site[]>>;
 export type Counts = Readonly<Record<Kind, Readonly<Partial<Record<string, number>>>>>;
 
 export interface Growth {
@@ -56,6 +63,12 @@ export interface Growth {
     readonly recorded: number;
     readonly lines: readonly number[];
   }[];
+}
+
+/** The files that a commit or a branch changes, as they were and as they are now. */
+interface Change {
+  readonly before: ReadonlyMap<string, Sites>;
+  readonly after: ReadonlyMap<string, Sites>;
 }
 
 export interface Comparison {
@@ -96,14 +109,16 @@ function castThroughUnknown(node: ts.Node): ts.Node | null {
 }
 
 export function findSites(file: string, source: string): Sites {
-  const silentCatch: number[] = [];
-  const doubleCast: number[] = [];
+  const silentCatch: Site[] = [];
+  const doubleCast: Site[] = [];
   // Most files have neither word, and parsing is nearly all of the run time.
   if (!/\bcatch\b|\bunknown\b/.test(source)) return { silentCatch, doubleCast };
 
   const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
-  const lineOf = (node: ts.Node): number =>
-    sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+  const site = (node: ts.Node, at = node): Site => ({
+    line: sourceFile.getLineAndCharacterOfPosition(at.getStart(sourceFile)).line + 1,
+    text: node.getText(sourceFile).replace(/\s+/g, ' '),
+  });
 
   const visit = (node: ts.Node): void => {
     if (
@@ -111,10 +126,10 @@ export function findSites(file: string, source: string): Sites {
       node.variableDeclaration === undefined &&
       !hasOwnComment(node.block, sourceFile)
     ) {
-      silentCatch.push(lineOf(node));
+      silentCatch.push(site(node));
     }
     const cast = castThroughUnknown(node);
-    if (cast !== null) doubleCast.push(lineOf(cast));
+    if (cast !== null) doubleCast.push(site(node, cast));
     ts.forEachChild(node, visit);
   };
   visit(sourceFile);
@@ -133,7 +148,7 @@ export function compare(recorded: Counts, tree: ReadonlyMap<string, Sites>): Com
     let found = 0;
     const above: Growth['above'][number][] = [];
     for (const [file, sites] of tree) {
-      const lines = sites[kind];
+      const lines = sites[kind].map(({ line }) => line);
       const allowed = recorded[kind][file] ?? 0;
       found += lines.length;
       if (lines.length > allowed) above.push({ file, recorded: allowed, lines });
@@ -155,25 +170,70 @@ function countsOf(tree: ReadonlyMap<string, Sites>): Counts {
   return { silentCatch: forKind('silentCatch'), doubleCast: forKind('doubleCast') };
 }
 
-function describeGrowth({ kind, recorded, found, above }: Growth): string {
-  const files = above.map(
-    ({ file, recorded: allowed, lines }) =>
-      `   ${file}: ${lines.length} here, ${allowed} recorded\n` +
-      lines.map((line) => `     ${file}:${line}`).join('\n')
-  );
-  return [
-    `❌ New ${LABEL[kind]}: ${found} now, ${recorded} recorded.`,
-    '',
-    ...files,
-    '',
-    WAY_OUT[kind],
-    '',
-  ].join('\n');
+const sitesOf = (tree: ReadonlyMap<string, Sites>, kind: Kind): Site[] =>
+  [...tree.values()].flatMap((sites) => sites[kind]);
+
+/**
+ * The places where a change has more of the same code than before, both in the
+ * file and in all its files together. The second half leaves out code that only
+ * moved.
+ */
+function addedBy({ before, after }: Change, kind: Kind): string[] {
+  const count = (sites: readonly Site[], text: string): number =>
+    sites.filter((site) => site.text === text).length;
+  const allBefore = sitesOf(before, kind);
+  const allAfter = sitesOf(after, kind);
+
+  return [...after].flatMap(([file, sites]) => {
+    const inFile = before.get(file)?.[kind] ?? [];
+    return sites[kind]
+      .filter(
+        ({ text }) =>
+          count(sites[kind], text) > count(inFile, text) &&
+          count(allAfter, text) > count(allBefore, text)
+      )
+      .map(({ line }) => `${file}:${line}`);
+  });
+}
+
+function describeGrowth({ kind, recorded, found, above }: Growth, change: Change | null): string {
+  const report = [`❌ New ${LABEL[kind]}: ${found} now, ${recorded} recorded.`, ''];
+
+  const added = change ? addedBy(change, kind) : [];
+  if (added.length > 0) {
+    report.push(
+      '   Added or edited in this change (equal code in the same file is listed too):',
+      ...added.map((place) => `     ${place}`),
+      ''
+    );
+  }
+
+  const addedCount = change
+    ? sitesOf(change.after, kind).length - sitesOf(change.before, kind).length
+    : 0;
+  if (addedCount < found - recorded) {
+    report.push(
+      '   Above the record:',
+      ...above.flatMap(({ file, recorded: allowed, lines }) => [
+        `     ${file}: ${lines.length} here, ${allowed} recorded`,
+        ...lines.map((line) => `       ${file}:${line}`),
+      ]),
+      change
+        ? '   The code before this change was above the record already.'
+        : '   This list can hold older code that was moved, and leave out the new code. To name\n' +
+            '   what your branch adds, run `pnpm run check:code-ratchet --base=origin/main`.',
+      ''
+    );
+  }
+
+  report.push(WAY_OUT[kind], '');
+  return report.join('\n');
 }
 
 export function run(
   root: string,
-  mode: 'all' | 'staged' | 'update'
+  mode: 'all' | 'staged' | 'update',
+  base?: string
 ): { readonly ok: boolean; readonly report: string } {
   const git = (...args: string[]): string =>
     execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -212,8 +272,29 @@ export function run(
     if (!staged.includes(RECORD) && ![...tree].some(hasSites)) return { ok: true, report: PASSED };
   }
 
-  const { grown, lower } = compare(recorded, scan(tracked()));
-  const lines = grown.map(describeGrowth);
+  const tree = scan(tracked());
+  const { grown, lower } = compare(recorded, tree);
+
+  const changeSince = (from: string): Change => {
+    // With rename detection the old path of a moved file would be missing.
+    const diff = ['diff', '--no-renames', '--name-only', from];
+    if (mode === 'staged') diff.push('--cached');
+    const changed = new Set(list(...diff));
+    const existed = list(...diff, '--diff-filter=a').filter(isCounted);
+    return {
+      before: new Map(
+        existed.map((file) => [file, findSites(file, git('show', `${from}:${file}`))])
+      ),
+      after: new Map([...tree].filter(([file]) => changed.has(file))),
+    };
+  };
+
+  let change: Change | null = null;
+  if (grown.length > 0) {
+    if (mode === 'staged') change = changeSince('HEAD');
+    else if (base !== undefined) change = changeSince(git('merge-base', base, 'HEAD').trim());
+  }
+  const lines = grown.map((growth) => describeGrowth(growth, change));
   for (const { kind, recorded: before, found } of lower) {
     lines.push(`ℹ️  Fewer ${LABEL[kind]}: ${found} now, ${before} recorded.`);
     lines.push(`   \`${UPDATE_COMMAND}\` records the lower count.`);
@@ -224,9 +305,10 @@ export function run(
 }
 
 if (process.argv[1]?.endsWith('check-code-ratchet.ts')) {
-  const args = new Set(process.argv.slice(2));
-  const mode = args.has('--update') ? 'update' : args.has('--staged') ? 'staged' : 'all';
-  const { ok, report } = run(process.cwd(), mode);
+  const args = process.argv.slice(2);
+  const mode = args.includes('--update') ? 'update' : args.includes('--staged') ? 'staged' : 'all';
+  const base = args.find((arg) => arg.startsWith('--base='))?.slice('--base='.length);
+  const { ok, report } = run(process.cwd(), mode, base);
   if (ok) console.log(report);
   else console.error(report);
   process.exit(ok ? 0 : 1);

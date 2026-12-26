@@ -540,6 +540,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The code ratchet compares with the parent, to name what a change adds.
+          fetch-depth: 2
 
       - name: Setup pnpm + Node and install dependencies
         uses: ./.github/actions/setup-pnpm
@@ -618,7 +621,7 @@ jobs:
       - name: Check silent catches and double casts
         id: code_ratchet
         continue-on-error: true
-        run: pnpm run check:code-ratchet
+        run: pnpm run check:code-ratchet --base=HEAD^
 
       - name: Fail if any check failed or was skipped
         # 'skipped' means a prior non-continue-on-error step (e.g. pnpm install) failed,

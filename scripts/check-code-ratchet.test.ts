@@ -4,11 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { compare, findSites, isCounted, run } from './check-code-ratchet';
-import type { Counts, Sites } from './check-code-ratchet';
+import type { Counts, Site, Sites } from './check-code-ratchet';
 
 const silentLines = (source: string): readonly number[] =>
-  findSites('src/a.ts', source).silentCatch;
-const castLines = (source: string): readonly number[] => findSites('src/a.ts', source).doubleCast;
+  findSites('src/a.ts', source).silentCatch.map(({ line }) => line);
+const castLines = (source: string): readonly number[] =>
+  findSites('src/a.ts', source).doubleCast.map(({ line }) => line);
 
 describe('findSites: silent catches', () => {
   it('reports the line of a catch with no binding and no comment', () => {
@@ -109,14 +110,13 @@ describe('isCounted', () => {
 
 describe('compare', () => {
   const recorded: Counts = { silentCatch: { 'src/a.ts': 3 }, doubleCast: { 'src/a.ts': 1 } };
+  const sites = (count: number): Site[] =>
+    Array.from({ length: count }, (_, i) => ({ line: i + 1, text: '' }));
   const tree = (files: Record<string, readonly [silent: number, casts: number]>) =>
     new Map<string, Sites>(
       Object.entries(files).map(([file, [silent, casts]]) => [
         file,
-        {
-          silentCatch: Array.from({ length: silent }, (_, i) => i + 1),
-          doubleCast: Array.from({ length: casts }, (_, i) => i + 1),
-        },
+        { silentCatch: sites(silent), doubleCast: sites(casts) },
       ])
     );
 
@@ -163,7 +163,8 @@ describe('compare', () => {
 });
 
 describe('run', () => {
-  const SILENT = 'try {\n  f();\n} catch {\n  g();\n}\n';
+  const silent = (body: string): string => `try {\n  f();\n} catch {\n  ${body}\n}\n`;
+  const SILENT = silent('g();');
   const repos: string[] = [];
 
   function git(dir: string, ...args: string[]): void {
@@ -257,7 +258,12 @@ describe('run', () => {
     write(dir, 'src/a.ts', 'f();\n');
     run(dir, 'update');
     git(dir, 'add', 'scripts');
-    expect(run(dir, 'staged').ok).toBe(false);
+
+    const { ok, report } = run(dir, 'staged');
+
+    expect(ok).toBe(false);
+    expect(report).toContain('src/a.ts:3');
+    expect(report).not.toContain('Added or edited');
   });
 
   it('refuses a new catch at the old path of a moved file', () => {
@@ -266,7 +272,160 @@ describe('run', () => {
     git(dir, 'commit', '-qm', 'move it');
     write(dir, 'src/a.ts', SILENT);
     git(dir, 'add', '.');
-    expect(run(dir, 'staged').ok).toBe(false);
+
+    const { ok, report } = run(dir, 'staged');
+
+    expect(ok).toBe(false);
+    expect(report).toContain('src/a.ts:3');
+    expect(report).not.toContain('src/b.ts');
+  });
+
+  it('names the new catch, and not an older one that took the room of a cleanup', () => {
+    const dir = repo();
+    write(dir, 'src/a.ts', silent('// the cache is optional'));
+    git(dir, 'commit', '-qam', 'explain it');
+    write(dir, 'src/b.ts', SILENT);
+    git(dir, 'add', '.');
+    expect(run(dir, 'staged').ok).toBe(true);
+    git(dir, 'commit', '-qm', 'add one');
+    write(dir, 'src/a.ts', silent('// the cache is optional') + SILENT);
+    git(dir, 'add', '.');
+
+    const { ok, report } = run(dir, 'staged');
+
+    expect(ok).toBe(false);
+    expect(report).toContain('src/a.ts:8');
+    expect(report).not.toContain('src/b.ts');
+  });
+
+  it('names the new catch, and not the code that the same commit moves', () => {
+    const dir = repo();
+    git(dir, 'mv', 'src/a.ts', 'src/b.ts');
+    write(dir, 'src/a.ts', silent('h();'));
+    git(dir, 'add', '.');
+
+    const { ok, report } = run(dir, 'staged');
+
+    expect(ok).toBe(false);
+    expect(report).toContain('src/a.ts:3');
+    expect(report).not.toContain('src/b.ts');
+  });
+
+  it('names the new catch when the same commit renames a file', () => {
+    const dir = repo();
+    git(dir, 'mv', 'src/a.ts', 'src/b.ts');
+    write(dir, 'src/c.ts', silent('h();'));
+    git(dir, 'add', '.');
+
+    const { report } = run(dir, 'staged');
+
+    expect(report).toContain('src/c.ts:3');
+    expect(report).not.toContain('src/b.ts');
+  });
+
+  it('tells a new cast from one that the same commit moves', () => {
+    const dir = repo();
+    write(dir, 'src/a.ts', 'const a = b as unknown as Foo;\n');
+    git(dir, 'add', '.');
+    run(dir, 'update');
+    git(dir, 'add', '.');
+    git(dir, 'commit', '-qm', 'record a cast');
+    git(dir, 'mv', 'src/a.ts', 'src/b.ts');
+    write(dir, 'src/a.ts', '\nconst a = c as unknown as Foo;\n');
+    git(dir, 'add', '.');
+
+    const { ok, report } = run(dir, 'staged');
+
+    expect(ok).toBe(false);
+    expect(report).toContain('src/a.ts:2');
+    expect(report).not.toContain('src/b.ts');
+  });
+
+  it('leaves out the old catches of a file, but lists each one that is equal to the new one', () => {
+    const dir = repo();
+    write(dir, 'src/a.ts', silent('h();') + SILENT);
+    git(dir, 'add', '.');
+    const different = run(dir, 'staged').report;
+    expect(different).toContain('src/a.ts:3');
+    expect(different).not.toContain('src/a.ts:8');
+
+    write(dir, 'src/a.ts', SILENT + SILENT);
+    git(dir, 'add', '.');
+    const equal = run(dir, 'staged').report;
+    expect(equal).toContain('src/a.ts:3');
+    expect(equal).toContain('src/a.ts:8');
+  });
+
+  it('names a catch that lost its comment', () => {
+    const dir = repo();
+    write(dir, 'src/b.ts', silent('// the cache is optional'));
+    git(dir, 'add', '.');
+    git(dir, 'commit', '-qm', 'add an explained one');
+    write(dir, 'src/b.ts', silent(''));
+    git(dir, 'add', '.');
+
+    expect(run(dir, 'staged').report).toContain('src/b.ts:3');
+  });
+
+  it('also names the older growth when the commit does not explain all of it', () => {
+    const dir = repo();
+    write(dir, 'src/b.ts', SILENT);
+    git(dir, 'add', '.');
+    git(dir, 'commit', '-qm', 'add one without the hook');
+    write(dir, 'src/c.ts', SILENT);
+    git(dir, 'add', '.');
+
+    const { report } = run(dir, 'staged');
+
+    const [own, older] = report.split('Above the record');
+    expect(own).toContain('src/c.ts:3');
+    expect(own).not.toContain('src/b.ts');
+    expect(older).toContain('src/b.ts:3');
+  });
+
+  it('names what a branch adds when it knows the base, and says how when it does not', () => {
+    const dir = repo();
+    git(dir, 'mv', 'src/a.ts', 'src/b.ts');
+    git(dir, 'commit', '-qm', 'move it');
+    git(dir, 'checkout', '-qb', 'work');
+    write(dir, 'src/a.ts', SILENT);
+    git(dir, 'add', '.');
+    git(dir, 'commit', '-qm', 'add one without the hook');
+    write(dir, 'src/c.ts', 'f();\n');
+    git(dir, 'add', '.');
+    git(dir, 'commit', '-qm', 'add something else');
+
+    const without = run(dir, 'all');
+    expect(without.ok).toBe(false);
+    expect(without.report).toContain('src/b.ts:3');
+    expect(without.report).toContain('--base=origin/main');
+
+    const { ok, report } = run(dir, 'all', 'main');
+    expect(ok).toBe(false);
+    expect(report).toContain('src/a.ts:3');
+    expect(report).not.toContain('src/b.ts');
+  });
+
+  it('does not take what the base branch did since for a change of this one', () => {
+    const dir = repo();
+    write(dir, 'src/b.ts', silent('h();'));
+    git(dir, 'add', '.');
+    run(dir, 'update');
+    git(dir, 'add', '.');
+    git(dir, 'commit', '-qm', 'record one more');
+    git(dir, 'checkout', '-qb', 'work');
+    write(dir, 'src/c.ts', SILENT);
+    git(dir, 'add', '.');
+    git(dir, 'commit', '-qm', 'add one without the hook');
+    git(dir, 'checkout', '-q', 'main');
+    git(dir, 'rm', '-q', 'src/b.ts');
+    git(dir, 'commit', '-qm', 'remove one');
+    git(dir, 'checkout', '-q', 'work');
+
+    const { report } = run(dir, 'all', 'main');
+
+    expect(report).toContain('src/c.ts:3');
+    expect(report).not.toContain('src/b.ts');
   });
 
   it('passes a renamed file', () => {
