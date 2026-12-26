@@ -12,7 +12,9 @@
  */
 
 import type { Bin, BinId, Drawer, StoredBaseplateParams } from '@/core/types';
+import { gridUnits } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
+import type { BinShift } from '@/core/cqrs/events/drawerEvents';
 import { footprintRects } from '@/shared/utils/binShape';
 import { isFootprintInsideOutline } from '@/shared/utils/drawerOutlineGeometry';
 import { drawerFrameOutline } from '@/shared/utils/outlineFrame';
@@ -56,4 +58,31 @@ export function computeDisplacedBins(
       );
     })
     .map((b) => b.id);
+}
+
+/** The bins as a shift leaves them: placed ones move, stashed ones keep their place. */
+export const shiftedBins = (bins: readonly Bin[], shift: BinShift | undefined): readonly Bin[] =>
+  shift === undefined
+    ? bins
+    : bins.map((bin) =>
+        bin.layerId === STAGING_ID
+          ? bin
+          : { ...bin, x: gridUnits(bin.x + shift.x), y: gridUnits(bin.y + shift.y) }
+      );
+
+/** Writes a drawer update to the bins: the displaced ones go to the stash as they were, the others shift. */
+export function settleBins(
+  bins: Bin[],
+  displacedBinIds: readonly BinId[],
+  shift: BinShift | undefined
+): void {
+  const displaced = new Set(displacedBinIds);
+  for (const bin of bins) {
+    if (displaced.has(bin.id)) {
+      bin.layerId = STAGING_ID;
+    } else if (shift !== undefined && bin.layerId !== STAGING_ID) {
+      bin.x = gridUnits(bin.x + shift.x);
+      bin.y = gridUnits(bin.y + shift.y);
+    }
+  }
 }

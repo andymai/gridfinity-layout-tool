@@ -301,6 +301,8 @@ const measuredMmValue = z
   .min(CONSTRAINTS.MEASURED_MM_MIN)
   .max(CONSTRAINTS.MEASURED_MM_MAX);
 
+const binShift = z.number().multipleOf(0.5).min(-1).max(1);
+
 /** drawer.update: UpdateDrawerPayload */
 export const drawerUpdateSchema = z
   .object({
@@ -329,6 +331,7 @@ export const drawerUpdateSchema = z
         height: measuredMmValue.optional(),
       })
       .nullable(),
+    shiftBins: z.object({ x: binShift, y: binShift }),
   })
   .partial();
 

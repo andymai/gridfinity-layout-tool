@@ -13,6 +13,7 @@ import { STAGING_ID } from '@/core/constants';
 import { produce } from 'immer';
 import type { DomainEvent } from '../events';
 import { applyChangeSetEvents } from '../changeSet/simulate';
+import { settleBins } from '../v2/domain/drawer/displacement';
 
 /**
  * Apply a single domain event to a layout, producing a new layout.
@@ -170,6 +171,7 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       if ('gridShiftY' in event.payload.changes && event.payload.changes.gridShiftY === undefined) {
         delete next.drawer.gridShiftY;
       }
+      settleBins(next.bins, event.payload.displacedBinIds ?? [], event.payload.shiftBins);
       break;
 
     case 'drawer.outlineSet': {

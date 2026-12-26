@@ -12,6 +12,11 @@ import type {
   StoredBaseplateParams,
 } from '@/core/types';
 
+export interface BinShift {
+  readonly x: number;
+  readonly y: number;
+}
+
 // `displacedBinIds` records the exact set of bins displaced by a
 // drawer-shrink cascade. Optional only for back-compat with persisted
 // events that carried only the count; replay leaves bins untouched
@@ -23,6 +28,8 @@ export type DrawerUpdatedEvent = BaseDomainEvent<
     readonly previous: Partial<Drawer>;
     readonly binsDisplacedToStaging: number;
     readonly displacedBinIds?: ReadonlyArray<BinId>;
+    /** How far each bin that stays placed moves. */
+    readonly shiftBins?: BinShift;
   }
 >;
 
