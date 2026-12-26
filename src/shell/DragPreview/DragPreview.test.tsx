@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, act } from '@testing-library/react';
+import { render, act, screen } from '@testing-library/react';
 import { DragPreview } from './DragPreview';
 import type { Bin, Category, Layout } from '@/core/types';
 import { binId, categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
@@ -421,6 +421,47 @@ describe('DragPreview', () => {
 
       expect({ left, top }).toEqual({ left: '80px', top: '90px' });
       expect(boxes).toEqual([{ left: '0px', top: '0px', width: '81px', height: '62px' }]);
+    });
+
+    // A rotated label takes 90% of the drawn depth, as a share of the bin's
+    // drawn width, so that it stays between the two ends of the preview.
+    it.each([
+      { size: [3, 5], pitchY: 21, width: '75%' },
+      { size: [2, 4], pitchY: 21, width: '90%' },
+      { size: [3, 5], pitchY: 14, width: '48.75%' },
+      { size: [3, 5], pitchY: undefined, width: '150%' },
+      { size: [2, 4], pitchY: undefined, width: '180%' },
+    ])('fits the label of a $size bin at depth pitch $pitchY', ({ size, pitchY, width }) => {
+      const [cols, rows] = size;
+      mockLayoutState.layout.gridUnitMmY = pitchY === undefined ? undefined : mm(pitchY);
+      mockLayoutState.layout.bins = [
+        makeBin({
+          width: gridUnits(cols),
+          depth: gridUnits(rows),
+          label: 'Precision screwdrivers',
+        }),
+      ];
+
+      drag({ type: 'drag', binIds: ['bin-1'] });
+
+      expect(screen.getByText('Precision screwdrivers')).toHaveStyle({ width });
+    });
+
+    it('fits the label of a custom shape', () => {
+      mockLayoutState.layout.gridUnitMmY = mm(21);
+      mockLayoutState.layout.bins = [
+        makeBin({
+          width: gridUnits(1),
+          depth: gridUnits(2),
+          label: 'Long screwdriver set',
+          cellMask: { cols: 2, rows: 4, cells: [1, 1, 1, 1, 1, 0, 1, 0] },
+        }),
+      ];
+
+      drag({ type: 'drag', binIds: ['bin-1'] });
+
+      expect(screen.getByTestId('bin-shape-fill')).toBeInTheDocument();
+      expect(screen.getByText('Long screwdriver set')).toHaveStyle({ width: '90%' });
     });
 
     it('draws square cells on a square grid', () => {
