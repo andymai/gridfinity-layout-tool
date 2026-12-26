@@ -95,6 +95,7 @@ function safeMatchMedia(query: string): LegacyMediaQueryList | null {
     const result: unknown = window.matchMedia(query);
     return typeof result === 'object' && result !== null ? result : null;
   } catch {
+    // A replaced matchMedia may throw; the caller falls back to innerWidth.
     return null;
   }
 }
@@ -107,6 +108,7 @@ function callSafely(fn: unknown, target: object, args: unknown[]): boolean {
     (fn as (...fnArgs: unknown[]) => unknown).apply(target, args);
     return true;
   } catch {
+    // A broken listener method on a replaced MediaQueryList must not crash the shell.
     return false;
   }
 }
