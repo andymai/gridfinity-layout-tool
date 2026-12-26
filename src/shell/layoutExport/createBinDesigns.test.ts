@@ -1,0 +1,195 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/shared/analytics/posthog', () => ({
+  trackDesignCreated: () => {},
+  trackEvent: () => {},
+}));
+import { commandBus, createCommand } from '@/core/cqrs';
+import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { err, ok, storageUnavailable } from '@/core/result';
+import * as storage from '@/core/storage';
+import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
+import type { Bin, DesignId } from '@/core/types';
+import { closeDesignerDb } from '@/features/bin-designer/storage/designerDb';
+import * as designerStorage from '@/features/bin-designer/storage/DesignerStorage';
+import { loadRegistry } from '@/features/bin-designer';
+import type { SavedDesign } from '@/features/bin-designer';
+import { lentMargin } from '@/shared/utils/marginLedger';
+import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
+import { createBinDesigns } from './createBinDesigns';
+
+const HERE = layoutId('here');
+const OTHER = layoutId('other');
+const nameEdge = (name: string): string => `${name} (drawer edge)`;
+
+const bin = (id: string, x: number, over: Partial<Bin> = {}): Bin =>
+  createTestBin({ id: binId(id), x: gridUnits(x), ...over });
+const open = (bins: Bin[], id = HERE): void =>
+  useLayoutStore.getState().importLayout(
+    createTestLayout({
+      drawer: { width: gridUnits(8), depth: gridUnits(8), height: heightUnits(12) },
+      baseplateParams: {
+        magnetHoles: false,
+        magnetDiameter: mm(6),
+        magnetDepth: mm(2),
+        paddingLeft: mm(5),
+        paddingRight: mm(5),
+        paddingFront: mm(0),
+        paddingBack: mm(0),
+      },
+      bins,
+    }),
+    id,
+    'init'
+  );
+const linkOf = (id: string): DesignId | undefined =>
+  useLayoutStore.getState().layout.bins.find((b) => b.id === id)?.linkedDesignId;
+const saved = async (): Promise<SavedDesign[]> => expectOk(await designerStorage.listDesigns());
+const names = async (): Promise<string[]> => (await saved()).map(({ name }) => name).sort();
+const run = () => createBinDesigns(createCqrsMutations(commandBus), nameEdge);
+const update = (id: string, updates: Record<string, unknown>): void => {
+  expectOk(commandBus.dispatch(createCommand('bin.update', { id: binId(id), updates })));
+};
+/** Runs `edit` as soon as the first design is saved. */
+const duringSave = (edit: () => void): void => {
+  const save = designerStorage.saveDesign;
+  vi.spyOn(designerStorage, 'saveDesign').mockImplementationOnce(async (design) => {
+    const result = await save(design);
+    edit();
+    return result;
+  });
+};
+
+beforeEach(async () => {
+  localStorage.clear();
+  resetAllStores();
+  // The entry of the test library has no stored layout, which counts as one that uses each design.
+  useLibraryStore.setState(({ library }) => ({ library: { ...library, entries: [] } }));
+  await designerStorage.clearDesigns();
+});
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await closeDesignerDb();
+});
+
+describe('createBinDesigns', () => {
+  it('saves one design for each size, and links the bins in one undo step', async () => {
+    open([bin('a', 1), bin('b', 2), bin('wide', 3, { width: gridUnits(2) })]);
+    expect(await run()).toEqual({ kind: 'linked', designs: 2, bins: 3, left: 0 });
+    expect(await names()).toEqual(['1×1×3 Bin', '2×1×3 Bin']);
+    expect(linkOf('a')).toBeDefined();
+    expect(linkOf('b')).toBe(linkOf('a'));
+    expect(linkOf('wide')).not.toBe(linkOf('a'));
+    expect(loadRegistry().map(({ id }) => id)).toContain(linkOf('a'));
+    useHistoryStore.getState().undo();
+    expect([linkOf('a'), linkOf('b'), linkOf('wide')]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('takes the same designs again after an Undo', async () => {
+    open([bin('a', 1), bin('edge', 0, { extendToMargin: true })]);
+    await run();
+    const links = [linkOf('a'), linkOf('edge')];
+    useHistoryStore.getState().undo();
+    expect(await run()).toMatchObject({ kind: 'linked', bins: 2 });
+    expect([linkOf('a'), linkOf('edge')]).toEqual(links);
+    expect(await saved()).toHaveLength(2);
+  });
+
+  it('adds a later bin of a size to the design that the layout has for it', async () => {
+    open([bin('a', 1), bin('b', 2)]);
+    await run();
+    update('b', { linkedDesignId: null });
+    await run();
+    expect(linkOf('b')).toBe(linkOf('a'));
+    expect(await saved()).toHaveLength(1);
+  });
+
+  it('makes a design of its own for a layout, and numbers a name that is taken', async () => {
+    open([bin('a', 1)], OTHER);
+    await run();
+    const first = linkOf('a');
+    const elsewhere = useLayoutStore.getState().layout;
+    useLibraryStore.setState(({ library }) => ({
+      library: {
+        ...library,
+        entries: [{ id: OTHER, name: 'Other', createdAt: 1, modifiedAt: 1 } as never],
+      },
+    }));
+    vi.spyOn(storage, 'loadLayoutResult').mockResolvedValue(ok(elsewhere));
+    open([bin('a', 1)]);
+    await run();
+    expect(linkOf('a')).not.toBe(first);
+    expect(await names()).toEqual(['1×1×3 Bin', '1×1×3 Bin 2']);
+  });
+
+  it('leaves out a design that the person made, though it is the same bin', async () => {
+    open([bin('a', 1)]);
+    await run();
+    const [{ id }] = await saved();
+    expectOk(await designerStorage.updateDesignName(id, 'Screws'));
+    useHistoryStore.getState().undo();
+    await run();
+    expect(linkOf('a')).not.toBe(id);
+  });
+
+  it('notes the margin that a design was given for an extended bin', async () => {
+    open([bin('edge', 0, { extendToMargin: true })]);
+    await run();
+    const id = linkOf('edge');
+    expect(await names()).toEqual(['1×1×3 Bin (drawer edge)']);
+    expect(id && lentMargin(id)).toMatchObject({ written: { left: 5 }, previous: { left: 0 } });
+  });
+
+  it('takes the shape of a bin as it stands', async () => {
+    const cells = [0, 0, 1, 1, ...Array<0 | 1>(12).fill(1)] as (0 | 1)[];
+    const size = { width: gridUnits(2), depth: gridUnits(2) };
+    open([bin('l', 2, { ...size, cellMask: { cols: 4, rows: 4, cells }, halfTurned: true })]);
+    await run();
+    const [l] = useLayoutStore.getState().layout.bins;
+    expect(l.halfTurned).toBe(false);
+    expect(l.cellMask).toEqual((await saved())[0].params?.cellMask);
+  });
+
+  it('keeps nothing when a design cannot be saved', async () => {
+    open([bin('a', 1), bin('wide', 3, { width: gridUnits(2) })]);
+    const save = designerStorage.saveDesign;
+    vi.spyOn(designerStorage, 'saveDesign')
+      .mockImplementationOnce(save)
+      .mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
+    expect(await run()).toEqual({ kind: 'failed' });
+    expect(await saved()).toEqual([]);
+    expect(loadRegistry()).toEqual([]);
+    expect(linkOf('a')).toBeUndefined();
+  });
+
+  it('keeps nothing when another layout opens meanwhile', async () => {
+    open([bin('a', 1)]);
+    duringSave(() => open([bin('a', 1)], OTHER));
+    expect(await run()).toEqual({ kind: 'none', left: 0 });
+    expect(linkOf('a')).toBeUndefined();
+    expect(await saved()).toEqual([]);
+  });
+
+  it('links only the bins that still need the design that was made for them', async () => {
+    open([bin('a', 1), bin('b', 2), bin('wide', 3, { width: gridUnits(2) })]);
+    duringSave(() => {
+      update('b', { height: heightUnits(6) });
+      update('wide', { width: gridUnits(3) });
+    });
+    expect(await run()).toEqual({ kind: 'linked', designs: 1, bins: 1, left: 0 });
+    expect(linkOf('a')).toBeDefined();
+    expect([linkOf('b'), linkOf('wide')]).toEqual([undefined, undefined]);
+    expect(await names()).toEqual(['1×1×3 Bin']);
+  });
+
+  it('does nothing for a layout with no bin to design', async () => {
+    open([]);
+    expect(await run()).toEqual({ kind: 'none', left: 0 });
+    open([bin('low', 1, { height: heightUnits(0.5) })]);
+    expect(await run()).toEqual({ kind: 'none', left: 1 });
+    expect(await saved()).toEqual([]);
+  });
+});
