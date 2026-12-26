@@ -40,7 +40,7 @@ export function useWorkshopKeyboard({ hoverRef, setFineSnap }: WorkshopKeyboardO
         invalidate();
         return;
       }
-      // The camera's R shortcut prevents the default, then leaves the key to a selection.
+      // The camera's R shortcut can run first. It prevents the default, but leaves the key to a selection.
       const isRotateKey = e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey;
       if (focusOwnsKeys(e.target) || (e.defaultPrevented && !isRotateKey)) return;
       const selection = store.ui.selectedAssemblyPartIds;
