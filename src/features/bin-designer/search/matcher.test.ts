@@ -45,4 +45,14 @@ describe('matchRecords', () => {
     expect(results[0].id).toBe('exact');
     expect(results.map((r) => r.id)).toContain('sub');
   });
+
+  it('gives two letters only the records that have them side by side', () => {
+    const records = [rec('gapped', 'Lid text', ['lift']), rec('direct', 'Multi-color')];
+    expect(orderedIds('lt', records)).toEqual(['direct']);
+  });
+
+  it('drops a query whose letters are spread over a long text', () => {
+    const records = [rec('spread', 'Finger recess, raised wall, shoulder, four tabs, middle')];
+    expect(matchRecords('foam', records)).toEqual([]);
+  });
 });

@@ -6043,7 +6043,7 @@
   "spacemouse.driverManaged": "Speed and axis direction are set in the 3Dconnexion control panel.",
   "help.target.binDesigner.pullTab.title": "Zuglasche",
   "help.target.binDesigner.pullTab.description": "Erhöhte Griffe an jeder Wand oder auf der mittleren Trennwand. Laschen haben die gewählte Dicke; Wände wachsen nach innen, die Trennwand wächst zu beiden Seiten.",
-  "help.target.binDesigner.pullTab.keywords": "Zuglasche, Griff, Griffmulde, erhöhte Wand, Übergang, zwei Laschen, vier Laschen, anheben, Mitte, Trennwand",
+  "help.target.binDesigner.pullTab.keywords": "Zuglasche|Griff|Griffmulde|erhöhte Wand|Übergang|zwei Laschen|vier Laschen|anheben|Mitte|Trennwand",
   "binDesigner.walls.text.anchorOutside": "Position des Wandtexts außen",
   "binDesigner.walls.text.anchorInside": "Position des Wandtexts innen",
   "binDesigner.walls.text.faceAria": "Seite des Wandtexts {side}",

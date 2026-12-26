@@ -6043,7 +6043,7 @@
   "spacemouse.driverManaged": "Speed and axis direction are set in the 3Dconnexion control panel.",
   "help.target.binDesigner.pullTab.title": "Treklip",
   "help.target.binDesigner.pullTab.description": "Verhoogde grepen op elke wand of op het middelste tussenschot. Lippen hebben de gekozen dikte; wanden groeien naar binnen en het tussenschot groeit naar beide kanten.",
-  "help.target.binDesigner.pullTab.keywords": "treklip, greep, handvat, vingergroef, verhoogde wand, twee lippen, vier lippen, optillen, midden, tussenschot",
+  "help.target.binDesigner.pullTab.keywords": "treklip|greep|handvat|vingergroef|verhoogde wand|twee lippen|vier lippen|optillen|midden|tussenschot",
   "binDesigner.walls.text.anchorOutside": "Positie van wandtekst buiten",
   "binDesigner.walls.text.anchorInside": "Positie van wandtekst binnen",
   "binDesigner.walls.text.faceAria": "Zijde van wandtekst {side}",

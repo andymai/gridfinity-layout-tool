@@ -3,8 +3,8 @@
  * i18n or React coupling so the golden-set eval can drive it directly.
  *
  * Ranking favors, in order: an exact label, a label prefix, a label word prefix,
- * a label substring, then a subsequence (light typo/gap tolerance), with synonym
- * hits scored below their label equivalents. The label span that matched is
+ * a label substring, then a compact subsequence (light typo/gap tolerance), with
+ * synonym hits scored below their label equivalents. The label span that matched is
  * returned for highlighting; synonym- and subsequence-only hits carry no span.
  * Deliberately not a fuzzy-search dependency: the corpus is ~50 short records, so
  * a readable, tunable function beats an opaque library at the JS-budget edge.
@@ -27,6 +27,11 @@ export interface MatchResult<T> {
   /** Ranges in `label` (end-exclusive) to highlight; empty for synonym-only hits. */
   readonly highlight: readonly HighlightRange[];
 }
+
+/** Almost every record has any two letters in order, so a shorter query has no gapped match. */
+const MIN_GAPPED_LETTERS = 3;
+/** The least part of a gapped match's span that the query's own letters fill. */
+const MIN_COMPACTNESS = 0.25;
 
 const norm = (s: string): string => s.trim().toLowerCase();
 
@@ -60,8 +65,9 @@ function scoreText(needle: string, text: string): number {
   if (text.startsWith(needle)) return 90;
   if (text.split(/\s+/).some((word) => word.startsWith(needle))) return 80;
   if (text.includes(needle)) return 60;
+  if (needle.length < MIN_GAPPED_LETTERS) return 0;
   const compact = subsequenceCompactness(needle, text);
-  return compact > 0 ? 40 * compact : 0;
+  return compact >= MIN_COMPACTNESS ? 40 * compact : 0;
 }
 
 function scoreKeywords(needle: string, keywords: readonly string[]): number {

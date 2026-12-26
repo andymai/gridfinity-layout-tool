@@ -5861,7 +5861,7 @@
   "spacemouse.driverManaged": "Speed and axis direction are set in the 3Dconnexion control panel.",
   "help.target.binDesigner.pullTab.title": "提拉片",
   "help.target.binDesigner.pullTab.description": "在任意侧壁或中间隔板上添加凸起握把。拉片采用所选厚度；侧壁向内加厚，隔板向两侧加厚。",
-  "help.target.binDesigner.pullTab.keywords": "拉片, 握把, 把手, 手指凹槽, 加高壁, 两个拉片, 四个拉片, 提起, 中间, 隔板",
+  "help.target.binDesigner.pullTab.keywords": "拉片|握把|把手|手指凹槽|加高壁|两个拉片|四个拉片|提起|中间|隔板",
   "binDesigner.walls.text.anchorOutside": "外侧壁文字位置",
   "binDesigner.walls.text.anchorInside": "内侧壁文字位置",
   "binDesigner.walls.text.faceAria": "{side} 壁文字所在面",

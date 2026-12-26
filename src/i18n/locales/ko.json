@@ -5861,7 +5861,7 @@
   "spacemouse.driverManaged": "Speed and axis direction are set in the 3Dconnexion control panel.",
   "help.target.binDesigner.pullTab.title": "당김 탭",
   "help.target.binDesigner.pullTab.description": "아무 벽이나 가운데 칸막이에 돌출 손잡이를 만듭니다. 탭은 선택한 두께이며 벽은 안쪽으로, 칸막이는 양쪽으로 두꺼워집니다.",
-  "help.target.binDesigner.pullTab.keywords": "당김 탭, 손잡이, 손가락 홈, 높인 벽, 탭 두 개, 탭 네 개, 들어 올리기, 가운데, 칸막이",
+  "help.target.binDesigner.pullTab.keywords": "당김 탭|손잡이|손가락 홈|높인 벽|탭 두 개|탭 네 개|들어 올리기|가운데|칸막이",
   "binDesigner.walls.text.anchorOutside": "바깥 벽면 문구 위치",
   "binDesigner.walls.text.anchorInside": "안쪽 벽면 문구 위치",
   "binDesigner.walls.text.faceAria": "{side} 벽 텍스트 면",
