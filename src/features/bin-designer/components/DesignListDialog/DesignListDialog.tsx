@@ -15,6 +15,7 @@ import {
   duplicateDesign,
   createVariant,
   saveDesign,
+  updateDesignName,
   updateDesignTags,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { useBinDefaults } from '../../hooks';
@@ -310,7 +311,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
 
   const handleRename = useCallback(
     async (design: SavedDesign, newName: string) => {
-      const saved = await saveDesign({ ...design, name: newName });
+      const saved = await updateDesignName(design.id, newName);
       if (!isOk(saved)) {
         showErrorToast(saved.error);
         return;
