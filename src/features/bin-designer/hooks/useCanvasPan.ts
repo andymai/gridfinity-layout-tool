@@ -5,6 +5,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { focusFromKeyboard } from '@/design-system/focusFromKeyboard';
 
 export interface CanvasPanApi {
   readonly spaceHeld: boolean;
@@ -22,6 +23,9 @@ const focusOwnsSpace = (target: EventTarget | null): boolean =>
   !!target.closest(
     'input, textarea, [contenteditable="true"], [role="switch"], [role="radio"], [data-popover]'
   );
+
+const pressesOnSpace = (target: EventTarget | null): boolean =>
+  target instanceof HTMLButtonElement || target instanceof HTMLSelectElement;
 
 export function useCanvasPan(
   setCameraCenter: React.Dispatch<React.SetStateAction<{ x: number; y: number }>>,
@@ -41,8 +45,18 @@ export function useCanvasPan(
       spaceHeldRef.current = held;
       setSpaceHeld(held);
     };
+    // A click leaves the focus on a tool button, and Space must still pan then.
+    // Only the focus event tells the two apart: the key press itself makes the
+    // browser match `:focus-visible`.
+    let keyboardFocus: EventTarget | null = null;
+    const noteFocus = (target: EventTarget | null): void => {
+      keyboardFocus = target instanceof Element && focusFromKeyboard(target) ? target : null;
+    };
+    noteFocus(document.activeElement);
+    const onFocusIn = (e: FocusEvent): void => noteFocus(e.target);
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.code !== 'Space' || e.repeat || focusOwnsSpace(e.target)) return;
+      if (e.target === keyboardFocus && pressesOnSpace(e.target)) return;
       e.preventDefault();
       setSpace(true);
     };
@@ -51,10 +65,12 @@ export function useCanvasPan(
     };
     // A missed keyup (tab switch mid-hold) must not leave pan mode stuck on.
     const onBlur = (): void => setSpace(false);
+    window.addEventListener('focusin', onFocusIn);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
     return () => {
+      window.removeEventListener('focusin', onFocusIn);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);

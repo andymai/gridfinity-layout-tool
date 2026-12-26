@@ -123,6 +123,48 @@ describe('useCanvasPan', () => {
     toggle.remove();
   });
 
+  it.each(['button', 'select'] as const)(
+    'leaves Space to a %s that the keyboard focused',
+    (tagName) => {
+      const h = mount(1);
+      const control = document.createElement(tagName);
+      document.body.appendChild(control);
+      control.focus();
+      let native = false;
+      act(() => {
+        native = fireEvent.keyDown(control, { code: 'Space' });
+      });
+
+      expect(native).toBe(true);
+      expect(h.api.spaceHeld).toBe(false);
+      control.remove();
+    }
+  );
+
+  it('leaves Space to a button that had the focus before the canvas opened', () => {
+    const button = document.createElement('button');
+    document.body.appendChild(button);
+    button.focus();
+    const h = mount(1);
+
+    expect(fireEvent.keyDown(button, { code: 'Space' })).toBe(true);
+    expect(h.api.spaceHeld).toBe(false);
+    button.remove();
+  });
+
+  it('pans with Space while a clicked button still has the focus', () => {
+    const h = mount(1);
+    const button = document.createElement('button');
+    // A browser does not mark a button that the pointer focused.
+    vi.spyOn(button, 'matches').mockReturnValue(false);
+    document.body.appendChild(button);
+    button.focus();
+
+    expect(fireEvent.keyDown(button, { code: 'Space' })).toBe(false);
+    expect(h.api.spaceHeld).toBe(true);
+    button.remove();
+  });
+
   it('window blur releases a held Space (missed keyup safety)', () => {
     const h = mount(1);
     fireEvent.keyDown(window, { code: 'Space' });
