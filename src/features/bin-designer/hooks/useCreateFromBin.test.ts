@@ -14,6 +14,7 @@ import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import * as DesignerStorage from '../storage/DesignerStorage';
 import { clearDefaultParams, saveDefaultParams } from '../storage/defaultParamsStorage';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
+import { lentMargin } from '@/shared/utils/marginLedger';
 import { ok } from '@/core/result';
 import { DEFAULT_FOOT_LATTICE } from '../types/base';
 
@@ -341,6 +342,24 @@ describe('useCreateFromBin', () => {
       await waitFor(() =>
         expect(useDesignerStore.getState().params.overhang).toMatchObject({ left: 5, right: 0 })
       );
+      // The margin came from the bin, so a bin that stops extending gives a plain design back.
+      await waitFor(() => {
+        const id = useLayoutStore.getState().layout.bins[0].linkedDesignId;
+        expect(id && lentMargin(id)).toMatchObject({
+          written: { left: 5 },
+          previous: { left: 0, right: 0, front: 0, back: 0 },
+        });
+      });
+    });
+
+    it('notes no margin for the overhang that the bin has of its own', async () => {
+      placeSource({ overhang: reach });
+      createFromSource();
+      await waitFor(() => {
+        const id = useLayoutStore.getState().layout.bins[0].linkedDesignId;
+        expect(id).toBeDefined();
+        expect(id && lentMargin(id)).toBeNull();
+      });
     });
 
     it('sizes a draft for the walls that the saved default gives the design', async () => {
