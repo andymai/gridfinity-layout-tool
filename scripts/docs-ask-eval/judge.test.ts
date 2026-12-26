@@ -44,27 +44,38 @@ describe('judge', () => {
     );
     return { create, client: { messages: { create } } as unknown as Anthropic };
   }
+  const PRICE = (1000 * 4 + 200 * 20) / 1_000_000;
   const grade = (client: Anthropic) => judge(client, corpus, golden, [], [], []);
 
   it('grades on Opus 5.6 and prices the call', async () => {
     const { create, client } = replying('end_turn', JSON.stringify(passed));
     const graded = await grade(client);
-    expect(graded.verdict).toEqual(passed);
-    expect(graded.costUsd).toBeCloseTo((1000 * 4 + 200 * 20) / 1_000_000);
+    expect(graded).toEqual({ verdict: passed, error: null, costUsd: expect.closeTo(PRICE) });
     expect(create.mock.calls[0]?.[0]).toMatchObject({ model: 'claude-opus-5-6' });
   });
 
   // A reply that stopped early can hold JSON that parses, so the stop reason decides.
   it.each(['schema_enforcement_failed', 'max_tokens', 'refusal'])(
-    'gives no verdict when the reply stops with %s',
+    'gives no verdict, but the cost, when the reply stops with %s',
     async (stop) => {
       const { client } = replying(stop, JSON.stringify(passed));
-      await expect(grade(client)).rejects.toThrow(`Judge gave no verdict for layers: ${stop}`);
+      expect(await grade(client)).toEqual({
+        verdict: null,
+        error: `Judge gave no verdict for layers: ${stop}`,
+        costUsd: expect.closeTo(PRICE),
+      });
     }
   );
 
-  it('gives no verdict for a reply that does not match the schema', async () => {
-    const { client } = replying('end_turn', '{"verdict":"maybe"}');
-    await expect(grade(client)).rejects.toThrow();
-  });
+  it.each(['{"verdict":"maybe"}', 'The answer passes.'])(
+    'gives no verdict, but the cost, for the reply %s',
+    async (text) => {
+      const { client } = replying('end_turn', text);
+      expect(await grade(client)).toEqual({
+        verdict: null,
+        error: 'Judge gave no verdict for layers: not a verdict',
+        costUsd: expect.closeTo(PRICE),
+      });
+    }
+  );
 });
