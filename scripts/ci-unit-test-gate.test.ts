@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 
 interface Job {
   'runs-on'?: unknown;
+  uses?: string;
+  with?: Record<string, unknown>;
   steps?: { env?: Record<string, string>; run?: string }[];
 }
 
@@ -25,22 +27,45 @@ function job(name: string): Job {
 }
 
 // This repository is public: a pull request from a fork can edit a workflow, and on
-// a self-hosted runner its code would run on a real machine.
+// a self-hosted runner its code would run on a real machine. A runner can have any
+// label, also one like `ubuntu-mini`, so the check names the labels it knows.
+const HOSTED_LABELS: readonly unknown[] = ['ubuntu-latest'];
+// The jobs of a called workflow name their own runner. Read that before you add one.
+const CALLED_WORKFLOWS =
+  /^google\/osv-scanner-action\/\.github\/workflows\/[\w-]+\.yml@[0-9a-f]{40}$/;
+
+function isHosted({ 'runs-on': runsOn, uses, with: inputs = {} }: Job): boolean {
+  if (uses === undefined) return HOSTED_LABELS.includes(runsOn);
+  return CALLED_WORKFLOWS.test(uses) && !Object.keys(inputs).some((key) => /run/i.test(key));
+}
+
 describe('the runners of the workflows', () => {
-  const runners = readdirSync(WORKFLOWS)
+  const jobs = readdirSync(WORKFLOWS)
     .filter((file) => /\.ya?ml$/.test(file))
     .flatMap((file) =>
-      Object.entries(jobsOf(file)).flatMap(([name, { 'runs-on': runsOn }]) =>
-        runsOn === undefined ? [] : [[`${file} ${name}`, runsOn] as const]
-      )
+      Object.entries(jobsOf(file)).map(([name, found]) => [`${file} ${name}`, found] as const)
     );
 
   it('finds the jobs', () => {
-    expect(runners.length).toBeGreaterThan(10);
+    expect(jobs.length).toBeGreaterThan(10);
   });
 
-  it.each(runners)('%s runs on a GitHub-hosted runner', (_, runsOn) => {
-    expect(runsOn).toMatch(/^(ubuntu|macos|windows)-[\w.-]+$/);
+  it.each(jobs)('%s runs on a GitHub-hosted runner', (_, found) => {
+    expect(isHosted(found)).toBe(true);
+  });
+
+  const osv = `google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@${'a'.repeat(40)}`;
+
+  it.each<[string, Job]>([
+    ['a self-hosted label', { 'runs-on': ['self-hosted', 'mini'] }],
+    ['a custom label that looks hosted', { 'runs-on': 'ubuntu-mini' }],
+    ['a label from a variable', { 'runs-on': '${{ vars.RUNNER }}' }],
+    ['no label', {}],
+    ['a workflow of another owner', { uses: 'someone/ci/.github/workflows/build.yml@main' }],
+    ['a called workflow that is not pinned', { uses: osv.replace(/@.*/, '@main') }],
+    ['a runner passed to a called workflow', { uses: osv, with: { 'runs-on': 'mini' } }],
+  ])('refuses %s', (_, found) => {
+    expect(isHosted(found)).toBe(false);
   });
 });
 
