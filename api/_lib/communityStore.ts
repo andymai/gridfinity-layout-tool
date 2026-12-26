@@ -153,9 +153,8 @@ export interface CommunityDesignRecord {
   /** Reserved for post-graduation publisher photos; empty until then. */
   photos: string[];
   /**
-   * A print photo the owner promoted to the card, or '' for the render.
-   * Owner opt-in only, and validated against the design's own live prints:
-   * the gallery grid is the most public surface in the app.
+   * Only old records have it, and it can name a photo that moderation removed.
+   * Read the cover from the card hash instead.
    */
   coverPhotoUrl?: string;
   /**

@@ -141,17 +141,21 @@ async function handleGet(req: VercelRequest, res: VercelResponse, id: string) {
     let authorIsSupporter = false;
     let hiddenReason: CommunityHiddenReason | null = null;
     let hiddenReasonCategory: CommunityReportReason | null = null;
+    let cardCover: string | null = null;
     if (redis) {
       authorIsSupporter = (await resolveSupporterAuthors(redis, [record.authorPublicId])).size > 0;
-      const [likes, remixes, exports, opens, views, storedHiddenReason] = await redis.hmget(
-        communityDesignKey(id),
-        'likes',
-        'remixes',
-        'exports',
-        'opens',
-        'views',
-        'hiddenReason'
-      );
+      const [likes, remixes, exports, opens, views, storedHiddenReason, coverPhotoUrl] =
+        await redis.hmget(
+          communityDesignKey(id),
+          'likes',
+          'remixes',
+          'exports',
+          'opens',
+          'views',
+          'hiddenReason',
+          'coverPhotoUrl'
+        );
+      cardCover = coverPhotoUrl;
       counts = {
         likes: Number(likes ?? 0),
         remixes: Number(remixes ?? 0),
@@ -182,7 +186,9 @@ async function handleGet(req: VercelRequest, res: VercelResponse, id: string) {
     }
 
     return res.status(200).json({
-      design: { ...record, status },
+      // An old record can still name a photo that moderation removed, so the
+      // card's cover replaces it even when the card has none.
+      design: { ...record, coverPhotoUrl: cardCover ?? undefined, status },
       isOwner: owns,
       counts,
       likedByMe,

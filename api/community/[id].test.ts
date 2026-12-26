@@ -375,7 +375,8 @@ describe('community/[id]', () => {
         'exports',
         'opens',
         'views',
-        'hiddenReason'
+        'hiddenReason',
+        'coverPhotoUrl'
       );
       const body = res._body as { counts: unknown; likedByMe: boolean };
       // Opens/views are owner-only stats: an anonymous detail response must
@@ -636,6 +637,80 @@ describe('community/[id]', () => {
       const res = await handle('GET');
       expect(res._status).toBe(500);
       expect((res._body as { code: string }).code).toBe('SERVER_ERROR');
+    });
+  });
+
+  describe('cover photo', () => {
+    const PRINTER = 'a'.repeat(32);
+    const PHOTO = 'https://blob.example/community/prints/new.webp';
+    const OLD_PHOTO = 'https://blob.example/community/prints/old.webp';
+    let card: Map<string, string>;
+
+    const setCover = (photoUrl: string | null) =>
+      handle('POST', { body: { action: 'setCover', photoUrl } });
+
+    /** The design as the client receives it, after JSON drops undefined fields. */
+    async function fetchedDesign(): Promise<Record<string, unknown>> {
+      const res = await handle('GET');
+      expect(res._status).toBe(200);
+      const body = JSON.parse(JSON.stringify(res._body)) as { design: Record<string, unknown> };
+      return body.design;
+    }
+
+    beforeEach(() => {
+      vi.stubEnv('COMMUNITY_PRINTS_ENABLED', 'true');
+      card = new Map([['status', 'live']]);
+      redis.hget = vi.fn(async (_key: string, field: string) => card.get(field) ?? null);
+      redis.hmget = vi.fn(async (_key: string, ...fields: string[]) =>
+        fields.map((field) => card.get(field) ?? null)
+      );
+      redis.hset = vi.fn(async (_key: string, fields: Record<string, string>) => {
+        for (const [field, value] of Object.entries(fields)) card.set(field, value);
+        return 1;
+      });
+      redis.zrange.mockResolvedValue([PRINTER]);
+      printStoreMocks.readCommunityPrints.mockResolvedValue([
+        { status: 'live', photos: [PHOTO], designId: VALID_ID, authorPublicId: PRINTER },
+      ]);
+    });
+
+    it('is on the next fetch although the CDN still serves the older record', async () => {
+      expect((await setCover(PHOTO))._status).toBe(200);
+
+      expect((await fetchedDesign()).coverPhotoUrl).toBe(PHOTO);
+    });
+
+    it('is gone from the next fetch although the record still names it', async () => {
+      card.set('coverPhotoUrl', OLD_PHOTO);
+      mocks.readCommunityDesignBlob.mockResolvedValue(designRecord({ coverPhotoUrl: OLD_PHOTO }));
+
+      expect((await setCover(null))._status).toBe(200);
+
+      expect((await fetchedDesign()).coverPhotoUrl).toBe('');
+    });
+
+    it('is not read from an old record when the card never had one', async () => {
+      mocks.readCommunityDesignBlob.mockResolvedValue(designRecord({ coverPhotoUrl: OLD_PHOTO }));
+
+      expect(await fetchedDesign()).not.toHaveProperty('coverPhotoUrl');
+    });
+
+    it('adds no field to the reply for a design that never had one', async () => {
+      expect(await fetchedDesign()).toEqual(designRecord());
+    });
+
+    it('keeps the new params and files when it changes right after an update', async () => {
+      // The record read stays the one from before the update, as the CDN serves it.
+      expect((await handle('PUT', { body: publishPayload() }))._status).toBe(200);
+      const [updated] = mocks.writeCommunityDesignBlob.mock.calls[0] as [CommunityDesignRecord];
+      expect(updated.meshUrl).not.toBe(designRecord().meshUrl);
+
+      expect((await setCover(PHOTO))._status).toBe(200);
+      expect((await setCover(null))._status).toBe(200);
+
+      const [stored] = mocks.writeCommunityDesignBlob.mock.lastCall as [CommunityDesignRecord];
+      expect(stored).toBe(updated);
+      expect(stored.params).toEqual(publishPayload().params);
     });
   });
 
