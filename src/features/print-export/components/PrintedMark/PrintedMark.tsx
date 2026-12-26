@@ -27,7 +27,7 @@ export function PrintedMark({ printed, total, onToggle }: PrintedMarkProps) {
         onToggle();
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+        if (e.key !== 'Escape') e.stopPropagation();
       }}
     >
       <CheckIcon size="xs" />

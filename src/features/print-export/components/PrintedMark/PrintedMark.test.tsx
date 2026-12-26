@@ -32,13 +32,13 @@ describe('PrintedMark', () => {
     expect(onRowClick).not.toHaveBeenCalled();
   });
 
-  it('lets Escape through to the panel around it', () => {
+  it('lets only Escape through to the panel around it', () => {
     const onKeyDown = vi.fn();
     document.addEventListener('keydown', onKeyDown);
     try {
       render(<PrintedMark printed={0} total={2} onToggle={vi.fn()} />);
       const mark = screen.getByRole('button', { name: 'Mark these bins printed' });
-      fireEvent.keyDown(mark, { key: 'Enter' });
+      for (const key of ['Enter', ' ', 'Delete']) fireEvent.keyDown(mark, { key });
       expect(onKeyDown).not.toHaveBeenCalled();
       fireEvent.keyDown(mark, { key: 'Escape' });
       expect(onKeyDown).toHaveBeenCalledTimes(1);
