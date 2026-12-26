@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { BREAKPOINTS } from '@/core/constants';
+import { onMediaQueryChange } from '@/shared/utils/mediaQueryListener';
 
 export type LayoutMode = 'mobile' | 'tablet' | 'desktop';
 
@@ -62,11 +63,9 @@ export function useResponsive(): ResponsiveState {
     };
 
     // Listen for changes - matchMedia handlers fire immediately (efficient)
-    mobileQuery.addEventListener('change', updateState);
-    tabletQuery.addEventListener('change', updateState);
-    desktopQuery.addEventListener('change', updateState);
-    touchQuery.addEventListener('change', updateState);
-    landscapeQuery.addEventListener('change', updateState);
+    const stopQueries = [mobileQuery, tabletQuery, desktopQuery, touchQuery, landscapeQuery].map(
+      (query) => onMediaQueryChange(query, updateState)
+    );
 
     // Debounce resize events for viewport dimension updates
     window.addEventListener('resize', debouncedResizeHandler);
@@ -74,11 +73,7 @@ export function useResponsive(): ResponsiveState {
     updateState();
 
     return () => {
-      mobileQuery.removeEventListener('change', updateState);
-      tabletQuery.removeEventListener('change', updateState);
-      desktopQuery.removeEventListener('change', updateState);
-      touchQuery.removeEventListener('change', updateState);
-      landscapeQuery.removeEventListener('change', updateState);
+      for (const stop of stopQueries) stop();
       window.removeEventListener('resize', debouncedResizeHandler);
       if (resizeTimeoutRef.current) {
         clearTimeout(resizeTimeoutRef.current);

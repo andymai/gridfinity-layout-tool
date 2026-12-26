@@ -1,14 +1,13 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '@/core/store';
+import { onMediaQueryChange } from '@/shared/utils/mediaQueryListener';
 import { useShownAppearance } from './appearancePreview';
 
 const MQ = '(prefers-color-scheme: light)';
 
 function subscribeToColorScheme(callback: () => void): () => void {
-  const mq = window.matchMedia(MQ);
-  mq.addEventListener('change', callback);
-  return () => mq.removeEventListener('change', callback);
+  return onMediaQueryChange(window.matchMedia(MQ), callback);
 }
 
 function getSystemTheme(): 'light' | 'dark' {
