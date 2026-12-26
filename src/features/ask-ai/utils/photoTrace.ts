@@ -101,6 +101,19 @@ function sizedShapes(scene: SceneTrace): Sized[] {
   });
 }
 
+/**
+ * The shapes that get an id. The tracer sorts them by area, so the last place
+ * goes to the longest of the rest: a known length can be that of a thin tool.
+ */
+function shownShapes(sized: readonly Sized[]): readonly Sized[] {
+  const last = PHOTO_OUTLINE_LIMITS.TOOLS - 1;
+  if (sized.length <= last) return sized;
+  const longest = sized
+    .slice(last)
+    .reduce((top, one) => (one.pixels.long > top.pixels.long ? one : top));
+  return [...sized.slice(0, last), longest];
+}
+
 const idOf = (index: number): string => `t${index + 1}`;
 
 function outlinesBy(
@@ -108,7 +121,7 @@ function outlinesBy(
   pointsOf: (shape: SceneShape) => readonly Point[],
   units: TracedOutline['units']
 ): Map<string, TracedOutline> {
-  const shown = sizedShapes(scene).slice(0, PHOTO_OUTLINE_LIMITS.TOOLS);
+  const shown = shownShapes(sizedShapes(scene));
   return new Map(
     shown.flatMap(({ shape }, index) => {
       const outline = alignedOutline(pointsOf(shape), units);
@@ -142,7 +155,7 @@ export function outlinesOf(
       heightPx: Math.round(frame.height),
       ...(key === undefined ? {} : { key }),
       scale: scaleOf(scene.reference, frame),
-      tools: sized.slice(0, PHOTO_OUTLINE_LIMITS.TOOLS).map(({ shape, pixels, real }, index) => ({
+      tools: shownShapes(sized).map(({ shape, pixels, real }, index) => ({
         id: idOf(index),
         longPx: Math.round(pixels.long),
         shortPx: Math.round(pixels.short),
