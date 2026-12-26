@@ -38,23 +38,24 @@ describe('unfinishedCostUsd', () => {
 });
 
 describe('costUsd', () => {
-  it('prices each kind of token at the Opus 5.5 rate', () => {
+  it.each(['claude-opus-5-6', 'claude-opus-5-5'])('prices each kind of token of %s', (model) => {
     const usage = {
       input_tokens: 1_000_000,
       output_tokens: 1_000_000,
       cache_read_input_tokens: 1_000_000,
       cache_creation_input_tokens: 1_000_000,
     };
-    expect(costUsd('claude-opus-5-5', usage)).toBeCloseTo(4 + 20 + 0.2 + 5);
+    expect(costUsd(model, usage)).toBeCloseTo(4 + 20 + 0.2 + 5);
   });
 
-  it('prices Sonnet 5.5, and the Sonnet 5 that its refusals fall back to, on their own cards', () => {
+  it('prices Sonnet 5.6, and the models that its refusals fall back to, on their own cards', () => {
     const usage = {
       input_tokens: 1_000_000,
       output_tokens: 1_000_000,
       cache_read_input_tokens: 1_000_000,
       cache_creation_input_tokens: 1_000_000,
     };
+    expect(costUsd('claude-sonnet-5-6', usage)).toBeCloseTo(2 + 10 + 0.1 + 2.5);
     expect(costUsd('claude-sonnet-5-5', usage)).toBeCloseTo(2 + 10 + 0.1 + 2.5);
     expect(costUsd('claude-sonnet-5', usage)).toBeCloseTo(2 + 10 + 0.2 + 2.5);
   });
@@ -73,7 +74,7 @@ describe('costUsd', () => {
       cache_creation_input_tokens: 29_000,
       cache_creation: { ephemeral_1h_input_tokens: 27_000, ephemeral_5m_input_tokens: 2_000 },
     };
-    expect(costUsd('claude-sonnet-5-5', usage)).toBeCloseTo(0.113, 6);
+    expect(costUsd('claude-sonnet-5-6', usage)).toBeCloseTo(0.113, 6);
   });
 
   it('charges the 1-hour writes of a long Haiku 5.5 prompt at 1 dollar per million', () => {
@@ -93,10 +94,10 @@ describe('costUsd', () => {
     expect(costUsd('claude-some-fallback', usage)).toBeCloseTo(6.25, 6);
   });
 
-  it('prices an unlisted fallback model above Opus 5.5', () => {
+  it('prices an unlisted fallback model above Opus 5.6', () => {
     const usage = { input_tokens: 1000, output_tokens: 1000 };
     expect(costUsd('claude-some-fallback', usage)).toBeGreaterThan(
-      costUsd('claude-opus-5-5', usage)
+      costUsd('claude-opus-5-6', usage)
     );
   });
 });
