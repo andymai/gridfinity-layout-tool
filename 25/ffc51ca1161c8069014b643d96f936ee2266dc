@@ -1,0 +1,34 @@
+src/features/bin-designer/components/panel/LidSection/useLidSection.ts
+  s_16e4c3aefa66e5::t_ed0357cebc7b4e 48
+  s_16e4c3aefa66e5::t_07ce9253dbad94 120-123,256,635-643,645
+src/shared/generation/meshPersistence.ts
+  s_16e4c3aefa66e5::t_ed0357cebc7b4e 103,214
+src/shared/utils/hingeLidPlan.ts
+  s_16e4c3aefa66e5::t_07ce9253dbad94 81-83,173
+src/features/generation/worker/generators/lidGripDip.scenario.test.ts
+  s_16e4c3aefa66e5::t_2ad98b920ffd0f 32,34,37,313-362
+  s_16e4c3aefa66e5::t_8f9f718f3fe71c 363-364
+src/features/generation/worker/generators/pipeline/stages/lidGripDipStage.ts
+  s_16e4c3aefa66e5::t_07ce9253dbad94 40,79-81
+src/features/bin-designer/components/panel/HingeControls/HingeControls.test.tsx
+  s_16e4c3aefa66e5::t_2ad98b920ffd0f 9,22-26,37,70-99
+  s_16e4c3aefa66e5::t_d6ebe8f0cd00b3 100
+src/features/generation/worker/generators/pipeline/stages/lidHingeStage.ts
+  s_16e4c3aefa66e5::t_07ce9253dbad94 11-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "25ffc51ca1161c8069014b643d96f936ee2266dc",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
