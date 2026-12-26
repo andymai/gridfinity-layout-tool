@@ -373,6 +373,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
       case 'SPLIT_EXPORT_RESULT':
         ctx.resolveExport('split', response.requestId, {
           pieces: response.pieces,
+          labelTextOverflow: response.labelTextOverflow,
         });
         break;
 

@@ -31,6 +31,15 @@ export function plateFitOptions(params: BinParams): LabelPlateBuildOptions {
   };
 }
 
+export function exportLabelTextOverflow(params: BinParams): LabelTextOverflow[] {
+  try {
+    return planLabelTextOverflow(params);
+  } catch {
+    // A failed report must not cost the user the export it comes with.
+    return [];
+  }
+}
+
 export function planLabelTextOverflow(params: BinParams): LabelTextOverflow[] {
   if (!params.label.enabled) return [];
 

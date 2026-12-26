@@ -642,6 +642,28 @@ describe('GenerationBridge', () => {
       expect(result.pieces[0].label).toBe('piece-1x1');
     });
 
+    it('resolves with the labels that do not fit', async () => {
+      const initPromise = bridge.init();
+      await vi.advanceTimersByTimeAsync(10);
+      await initPromise;
+
+      const splitPromise = bridge.exportSplitBin(DEFAULT_BIN_PARAMS, [21], []);
+      await vi.advanceTimersByTimeAsync(0);
+      const msg = getWorker().messages.find(
+        (m) => (m as { type: string }).type === 'EXPORT_SPLIT'
+      ) as { type: string; payload: { requestId: string } };
+
+      const labelTextOverflow = [{ scope: 'compartment' as const, index: 1 }];
+      getWorker().simulateResponse({
+        type: 'SPLIT_EXPORT_RESULT',
+        requestId: msg.payload.requestId,
+        pieces: [{ data: new ArrayBuffer(84), label: 'piece-1x1', col: 1, row: 1 }],
+        labelTextOverflow,
+      });
+
+      expect((await splitPromise).labelTextOverflow).toEqual(labelTextOverflow);
+    });
+
     it('rejects on error', async () => {
       const initPromise = bridge.init();
       await vi.advanceTimersByTimeAsync(10);

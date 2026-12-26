@@ -168,6 +168,47 @@ describe('exportLabelList', () => {
       expect(b.exportCombined).not.toHaveBeenCalled();
     });
 
+    it('names a line whose label does not fit, in the result and the manifest', async () => {
+      const b = bridge({
+        exportSplitBin: vi.fn(async (params: BinParams) => ({
+          pieces: [{ data: oneTriangleStl(), label: 'r1c1', col: 0, row: 0 }],
+          ...(params.compartments.compartmentTexts?.[0] === 'M4'
+            ? { labelTextOverflow: [{ scope: 'compartment' as const, index: 0 }] }
+            : {}),
+        })),
+      });
+      const result = await exportLabelList(request(printed, { bridge: b, split }));
+
+      if (result.kind !== 'zip') throw new Error('No ZIP');
+      expect(result.unfitLines).toEqual([{ index: 1, name: 'M4' }]);
+      const zip = unzipSync(new Uint8Array(await result.zip.arrayBuffer()));
+      expect(strFromU8(zip['manifest.txt'])).toContain('prints blank:\nLine 2: M4\n');
+    });
+
+    it('still names that line when the bin has a lid, which a second export writes', async () => {
+      const b = bridge({
+        exportSplitBin: vi.fn(async () => ({
+          pieces: [{ data: oneTriangleStl(), label: 'r1c1', col: 0, row: 0 }],
+          labelTextOverflow: [{ scope: 'compartment' as const, index: 0 }],
+        })),
+        exportCombined: vi.fn(async () => ({
+          pieces: [{ data: oneTriangleStl(), label: 'lid' }],
+          format: 'stl' as const,
+        })),
+      });
+      const lidded: BinParams = {
+        ...printed,
+        base: { ...printed.base, stackingLip: true },
+        lid: { ...printed.lid, enabled: true },
+        labelList: [['M4']],
+      };
+      const result = await exportLabelList(request(lidded, { bridge: b, split }));
+
+      if (result.kind !== 'zip') throw new Error('No ZIP');
+      expect(await zipNames(result)).toContain('screws_M4/screws_M4_lid.stl');
+      expect(result.unfitLines).toEqual([{ index: 0, name: 'M4' }]);
+    });
+
     it('cuts the one bin of swappable labels and keeps the plates whole', async () => {
       const b = bridge();
       const names = await zipNames(await exportLabelList(request(swappable, { bridge: b, split })));
