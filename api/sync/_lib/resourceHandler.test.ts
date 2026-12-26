@@ -5,7 +5,7 @@
  * mechanics are exercised directly instead of transitively.
  *
  * Mocks happen at: rateLimit (Redis + checkRateLimit), session
- * (requireSession), blobStore (putJson/getJson/deleteBlob) — same style as
+ * (requireSession), blobStore (putJson/getTaggedJson/deleteBlob) — same style as
  * api/sync/layouts/[id].test.ts. userIndex / quota run against the same
  * in-memory Redis, exercising the full state-write path.
  */
@@ -52,7 +52,10 @@ vi.mock('../../_lib/blobStore', () => ({
     blobStore.set(path, JSON.parse(JSON.stringify(value)));
     return { url: `https://blob/${path}` };
   }),
-  getJson: vi.fn(async (path: string) => blobStore.get(path) ?? null),
+  getTaggedJson: vi.fn(async (path: string) => {
+    const value = blobStore.get(path);
+    return value === undefined ? null : { value, tagMatches: true, uploadedAt: Date.now() };
+  }),
   deleteBlob: vi.fn(async (path: string) => {
     blobStore.delete(path);
   }),
@@ -63,10 +66,11 @@ interface MockRes {
   _status: number;
   _body: unknown;
   _ended: boolean;
+  _headers: Record<string, string>;
   status(code: number): MockRes;
   json(body: unknown): MockRes;
   end(): MockRes;
-  setHeader(): MockRes;
+  setHeader(name: string, value: string): MockRes;
 }
 
 function makeRes(): MockRes {
@@ -74,6 +78,7 @@ function makeRes(): MockRes {
     _status: 0,
     _body: null,
     _ended: false,
+    _headers: {},
     status(code) {
       this._status = code;
       return this;
@@ -86,7 +91,8 @@ function makeRes(): MockRes {
       this._ended = true;
       return this;
     },
-    setHeader() {
+    setHeader(name, value) {
+      this._headers[name] = value;
       return this;
     },
   };
@@ -346,15 +352,15 @@ describe('PUT — equal-ms tiebreaker', () => {
     expect(body.envelope.value).toBe('second');
   });
 
-  // The CDN can serve the previous body for a minute after an overwrite. Both
-  // directions, since the hash of one of the two values is the higher.
+  // Two racing writes can leave the previous body under the newer entry for
+  // good. Both directions, since the hash of one of the two values is the higher.
   it.each([
     ['one', 'two'],
     ['two', 'one'],
   ])(
     'accepts a repeat of the stored write when the read returns the body before it (%s, then %s)',
     async (previous, current) => {
-      const { getJson } = await import('../../_lib/blobStore');
+      const { getTaggedJson } = await import('../../_lib/blobStore');
       await handler(
         putReq({ value: previous, modifiedAt: 1000 }),
         makeRes() as unknown as VercelResponse
@@ -365,7 +371,11 @@ describe('PUT — equal-ms tiebreaker', () => {
         makeRes() as unknown as VercelResponse
       );
 
-      vi.mocked(getJson).mockResolvedValueOnce(previousBody);
+      vi.mocked(getTaggedJson).mockResolvedValueOnce({
+        value: previousBody,
+        tagMatches: true,
+        uploadedAt: Date.now(),
+      });
       const res = makeRes();
       await handler(putReq({ value: current, modifiedAt: 2000 }), res as unknown as VercelResponse);
       expect(res._status).toBe(200);
@@ -378,6 +388,123 @@ describe('PUT — equal-ms tiebreaker', () => {
       ]);
     }
   );
+});
+
+describe('a body with another tag than the blob', () => {
+  const MINUTE = 60_000;
+  const asRes = (res: MockRes) => res as unknown as VercelResponse;
+  const envelope = (value: string, modifiedAt: number): FakeEnvelope => ({
+    value,
+    modifiedAt,
+    schemaVersion: 1,
+  });
+
+  /** The store holds `v2` at 2000, and the next read gets `body` instead. */
+  async function serveInstead(body: FakeEnvelope, blobAgeMs: number): Promise<void> {
+    await handler(putReq({ value: 'v2', modifiedAt: 2000 }), asRes(makeRes()));
+    const { getTaggedJson, putJson } = await import('../../_lib/blobStore');
+    vi.mocked(putJson).mockClear();
+    vi.mocked(getTaggedJson).mockResolvedValueOnce({
+      value: body,
+      tagMatches: false,
+      uploadedAt: Date.now() - blobAgeMs,
+    });
+  }
+
+  async function send(req: VercelRequest): Promise<MockRes> {
+    const res = makeRes();
+    await handler(req, asRes(res));
+    return res;
+  }
+
+  it.each([
+    ['the version before', envelope('v1', 1000)],
+    ['another body with the same time', envelope('v1', 2000)],
+  ])('answers a GET with a 503 to retry, not with %s', async (_name, body) => {
+    await serveInstead(body, 4 * MINUTE);
+
+    const res = await send(makeReq({ method: 'GET' }));
+    expect(res._status).toBe(503);
+    expect(res._headers['Retry-After']).toBe('60');
+    expect(res._body).not.toHaveProperty('envelope');
+
+    const retry = await send(makeReq({ method: 'GET' }));
+    expect(retry._status).toBe(200);
+    expect(retry._body).toMatchObject({ envelope: envelope('v2', 2000) });
+  });
+
+  it('refuses an upload older than the entry without the body it read', async () => {
+    await serveInstead(envelope('v1', 1000), 0);
+
+    const res = await send(putReq({ value: 'late', modifiedAt: 1500 }));
+    expect(res._status).toBe(409);
+    expect(res._body).toMatchObject({ stored: null, indexEntry: { modifiedAt: 2000 } });
+  });
+
+  it.each(['v2', 'other', 'v1'])(
+    'answers a tie with a 503 to retry, and writes nothing (upload of %s)',
+    async (value) => {
+      await serveInstead(envelope('v1', 1000), 0);
+
+      const res = await send(putReq({ value, modifiedAt: 2000 }));
+      expect(res._status).toBe(503);
+      expect(res._headers['Retry-After']).toBe('60');
+      const { putJson } = await import('../../_lib/blobStore');
+      expect(putJson).not.toHaveBeenCalled();
+      expect([...blobStore.values()]).toEqual([envelope('v2', 2000)]);
+    }
+  );
+
+  it('accepts the repeat of an upload once the read is current again', async () => {
+    await serveInstead(envelope('v1', 1000), 0);
+    expect((await send(putReq({ value: 'v2', modifiedAt: 2000 })))._status).toBe(503);
+
+    const retry = await send(putReq({ value: 'v2', modifiedAt: 2000 }));
+    expect(retry._status).toBe(200);
+    expect(retry._body).toMatchObject({ envelope: envelope('v2', 2000) });
+  });
+
+  // A CDN reply can have no tag at all, and that must not block the item.
+  describe('of a blob that is 5 minutes old', () => {
+    it('serves the body, and logs it', async () => {
+      const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+      await serveInstead(envelope('v2', 2000), 5 * MINUTE);
+
+      const res = await send(makeReq({ method: 'GET' }));
+      expect(res._status).toBe(200);
+      expect(res._body).toMatchObject({ envelope: envelope('v2', 2000) });
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith('sync/layouts served a body with another tag', {
+        userId: 'user-1',
+        blobAgeMs: expect.any(Number),
+      });
+      warn.mockRestore();
+    });
+
+    it('sends the body with a 409, and lets it decide a tie', async () => {
+      const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+      await serveInstead(envelope('v2', 2000), 5 * MINUTE);
+      const older = await send(putReq({ value: 'late', modifiedAt: 1500 }));
+      expect(older._status).toBe(409);
+      expect(older._body).toMatchObject({ stored: envelope('v2', 2000) });
+
+      await serveInstead(envelope('v2', 2000), 5 * MINUTE);
+      const { putJson } = await import('../../_lib/blobStore');
+      expect((await send(putReq({ value: 'v2', modifiedAt: 2000 })))._status).toBe(200);
+      expect(putJson).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
+  });
+
+  // An old race can leave this state for good, so a 503 here would never end.
+  it('serves a body that is older than the entry when its tag is right', async () => {
+    await handler(putReq({ value: 'v2', modifiedAt: 2000 }), asRes(makeRes()));
+    for (const path of blobStore.keys()) blobStore.set(path, envelope('v1', 1000));
+
+    const res = await send(makeReq({ method: 'GET' }));
+    expect(res._status).toBe(200);
+    expect(res._body).toMatchObject({ envelope: envelope('v1', 1000) });
+  });
 });
 
 describe('DELETE and tombstone protection', () => {

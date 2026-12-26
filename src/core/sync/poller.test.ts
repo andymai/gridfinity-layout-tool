@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { __resetForTests, endPulls, holdPulls, pullFresh, pullNow } from './poller';
+import { pullState } from './pullState';
 import { useSessionStore } from './session/useSession';
 import { useSyncStatusStore } from './status';
 import { __resetForTests as resetFirewallChallenge } from './firewallChallenge';
@@ -749,6 +750,37 @@ describe('envelope fetch failure', () => {
     expect(manifestHeaders(1)['If-Modified-Since']).toBe('1000');
     expect(manifestHeaders(3)['If-Modified-Since']).toBeUndefined();
     expect(third.applied).toBe(1);
+  });
+
+  // The server answers 503 while its CDN still serves the version before.
+  it('keeps version 1 after a 503 for version 2, and applies version 2 on the next pull', async () => {
+    const manifestOf = (modifiedAt: number) =>
+      manifestResponse({
+        layouts: { 'lay-1': { modifiedAt, sizeBytes: 100 } },
+        designs: {},
+        indexUpdatedAt: modifiedAt,
+      });
+    const version = (v: number, modifiedAt: number) =>
+      envelopeResponse(
+        { layout: { v }, modifiedAt, schemaVersion: 1 },
+        { modifiedAt, sizeBytes: 100 }
+      );
+    fetchMock
+      .mockResolvedValueOnce(manifestOf(1000))
+      .mockResolvedValueOnce(version(1, 1000))
+      .mockResolvedValueOnce(manifestOf(2000))
+      .mockResolvedValueOnce(new Response(null, { status: 503, headers: { 'Retry-After': '60' } }))
+      .mockResolvedValueOnce(manifestOf(2000))
+      .mockResolvedValueOnce(version(2, 2000));
+
+    await pullNow(adapters);
+    await pullNow(adapters);
+    expect(layouts.items.get('lay-1')).toMatchObject({ payload: { v: 1 }, modifiedAt: 1000 });
+    expect(pullState.lastIndexUpdatedAt).toBe(0);
+
+    await pullNow(adapters);
+    expect(layouts.items.get('lay-1')).toMatchObject({ payload: { v: 2 }, modifiedAt: 2000 });
+    expect(pullState.lastIndexUpdatedAt).toBe(2000);
   });
 
   it('records a pull only once no download waits for a retry', async () => {
