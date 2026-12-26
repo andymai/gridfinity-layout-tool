@@ -191,6 +191,16 @@ const steppedAt = (cutDepth: number): Partial<Cutout> => ({
 const STEPPED_ACROSS: Partial<Cutout> = {
   split: { a: { x: 10, y: -8 }, b: { x: -8, y: 10 }, cutDepth: 3 },
 };
+/** The step cuts off one corner of the letter. */
+const steppedAtCorner = (x: number, y: number): Partial<Cutout> => ({
+  label: 'H',
+  split: { a: { x, y: 0 }, b: { x: 0, y }, cutDepth: 3 },
+});
+/** The middle of the caption is behind the step, and all of its ink in front of it. */
+const inkInFront = (cutDepth: number): Partial<Cutout> => ({
+  label: '__',
+  split: { a: { x: -10, y: -0.7 }, b: { x: 10, y: -0.7 }, cutDepth },
+});
 const PAST_THE_FLOOR = 50;
 const WEDGE: Partial<Cutout> = {
   shape: 'path',
@@ -217,12 +227,15 @@ const CAPTION_CELLS: Readonly<Record<string, readonly CaptionCell[]>> = {
     // Too tall for the room between the pocket and the back wall.
     [{ textAnchor: 'top', textStyle: { sizeMode: 'fixed', fixedSize: 9 }, ...at(0, -9) }],
     [{ textStyle: { mode: 'through-cut' } }],
+    // No room at all behind the pocket, so the caption is left out.
+    [{ textAnchor: 'top', y: 10 }],
   ],
   'turned captions': [
     [{ shape: 'text', rotation: 30, textStyle: { sizeMode: 'auto', fixedSize: 4 } }],
     [{ textAngle: 45 }],
     // On the floor only when the pocket's own turn counts, in the right direction.
     [{ width: 28, depth: 10, rotation: 30, textAngle: 20, ...at(9.5, -5.5) }],
+    [{ width: 28, depth: 10, rotation: 30, ...at(-9.5, 9.5) }],
     [{ width: 28, rotation: 30, ...steppedAt(3) }],
     [{ width: 28, ...steppedAt(3), ...at(8, 0) }],
     // Taller than the shallow side is deep.
@@ -231,6 +244,23 @@ const CAPTION_CELLS: Readonly<Record<string, readonly CaptionCell[]>> = {
     [{ ...STEPPED_ACROSS, label: 'L' }],
     // The room of a copy is too small for the last caption, which is left out.
     [{ width: 8, array: { ...ROW_OF_THREE, pitchX: 9, labels: ['A1', 'B2', 'WASHER'] } }],
+    // One caption over two pockets of a repeat.
+    [{ x: 12, width: 8, label: 'WASHER', array: { ...ROW_OF_THREE, pitchX: 9 } }],
+    // On the fill only when the pocket's own turn counts, in the right direction.
+    [{ x: 12, y: 8, width: 28, depth: 10, rotation: 30, ...at(-15, 6.5) }],
+  ],
+  'captions on a step': [
+    [steppedAtCorner(2, 2)],
+    [steppedAtCorner(-2, 2)],
+    [steppedAtCorner(-2, -2)],
+    [steppedAtCorner(2, -2)],
+    [inkInFront(3)],
+    [inkInFront(PAST_THE_FLOOR)],
+    // Only on the side that has no floor for text.
+    [{ cutDepth: PAST_THE_FLOOR, ...steppedAt(5), ...at(-7, 0) }],
+    [{ cutDepth: PAST_THE_FLOOR, ...steppedAt(PAST_THE_FLOOR - 1) }],
+    // On the fill beside the pocket.
+    [{ x: 12, ...steppedAt(3), ...at(-17, 0) }],
   ],
   // A caption that is wider than its pocket shows on the fill beside it. Each letter
   // touches the fill, because a raised one over the opening alone would float.
@@ -254,18 +284,33 @@ const CAPTION_CELLS: Readonly<Record<string, readonly CaptionCell[]>> = {
     // Over the strip that the clearance takes from the island.
     [{ ...ISLAND, clearance: 1, ...at(5.5, 0) }],
   ],
-  // Inside the box of the pocket. All but the first are outside its outline.
+  // Inside the box of the pocket, but outside its outline.
   'captions near a corner': [
-    [{ shape: 'slot', ...at(8, 3) }],
     [{ shape: 'slot', ...at(10.5, 6.5) }],
     [{ cornerRadius: 8, ...at(10.5, 6.5) }],
     [{ shape: 'knifeSlot', ...at(10.5, 6.5) }],
-    [{ shape: 'circle', ...at(10.5, 6.5) }],
-    [{ shape: 'polygon', sides: 6, ...at(10.5, 6.5) }],
+    [{ shape: 'circle', ...at(9, 6) }],
+    [{ shape: 'polygon', sides: 3, ...at(9, 0) }],
     [{ shape: 'trapezoid', ...at(11, 7) }],
     [{ ...WEDGE, ...at(10, 6) }],
+  ],
+  // All but the last three are inside the outline.
+  'captions near an edge': [
+    [{ shape: 'slot', ...at(8, 3) }],
+    [at(10.5, 6.5)],
+    [{ cornerRadius: 4, ...at(10.5, 0) }],
+    [{ cornerRadius: 4, ...at(0, 6.5) }],
+    // A radius that is too large for the pocket, by its depth and by its width.
+    [{ cornerRadius: 20, ...at(8.5, 5) }],
+    [{ width: 12, depth: 20, cornerRadius: 20, ...at(4, 7) }],
+    [{ shape: 'circle', ...at(6, 4) }],
+    [{ shape: 'polygon', ...at(9, 0) }],
     // With no usable outline the pocket is the whole box.
     [{ shape: 'path', path: [], ...at(10.5, 6.5) }],
+    // On the fill beside the pocket.
+    [{ y: 8, ...at(0, -12) }],
+    [{ shape: 'path', path: [], x: 12, ...at(-17, 0) }],
+    [{ shape: 'path', path: [], y: 8, ...at(0, -12) }],
   ],
 };
 
