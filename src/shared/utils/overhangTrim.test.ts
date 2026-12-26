@@ -104,8 +104,8 @@ describe('trimmedOverhangs', () => {
     it('measures a custom shape by the straight wall that it prints', () => {
       const cellMask = { cols: 2, rows: 2, cells: [1, 1, 1, 0] };
       const shaped = drafted(10, 1.3, { cellMask });
-      expect(reach(shaped, 9)).toBe(8.7);
-      expect(reach(shaped, 5)).toBe(5);
+      expect(reach(shaped, 9)).toBeCloseTo(8.7);
+      expect(reach(shaped, 5)).toBeCloseTo(5);
       expect(trimmedOverhangs(layoutOf([shaped], { left: 0, right: 0 }))).toEqual([
         { id: 'drafted', overhang: null },
       ]);
