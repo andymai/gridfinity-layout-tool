@@ -51,6 +51,8 @@ function open(width: number, depth: number, cutouts: Cutout[]): void {
     width,
     depth,
     height: 6,
+    gridUnitMm: 42,
+    gridUnitMmY: undefined,
     style: 'solid',
     base: { ...params().base, solid: true },
     cellMask: undefined,
@@ -312,15 +314,48 @@ describe('a design change that packs the pockets', () => {
     );
     expect(await apply(await prepared(call()))).toMatchObject({ outcome: 'applied' });
     expect(params()).toMatchObject({ width: 15, depth: 1 });
+
+    // A container group keeps its members in place too.
+    open(
+      1,
+      1,
+      ends.map((end) => ({ ...end, parentGroups: ['box'] }))
+    );
+    expect(await apply(await prepared(call()))).toMatchObject({ outcome: 'applied' });
+    expect(params()).toMatchObject({ width: 15, depth: 1 });
   });
 
-  it('keeps a size whose wall would come too close to a locked pocket', async () => {
+  it('grows on a grid whose two pitches differ', async () => {
+    open(1, 1, [{ ...pocket('pen', 2, 2), width: 20, depth: 80 }]);
+    useDesignerStore.getState().setParams({ gridUnitMm: 42, gridUnitMmY: 7 });
+    const card = await prepared(call({ pack: { turn: false } }));
+    expect(card.settled).toBeUndefined();
+    expect(await apply(card)).toMatchObject({ outcome: 'applied' });
+    expect(params()).toMatchObject({ width: 1, depth: 13 });
+    expect(pastFloor()).toEqual([]);
+  });
+
+  it('grows as far as a locked pocket stands', async () => {
+    open(1, 1, [{ ...pocket('a', 200, 5), locked: true }, pocket('b', 5, 5)]);
+    const card = await prepared(call());
+    expect(card.settled).toBeUndefined();
+    expect(await apply(card)).toMatchObject({ outcome: 'applied' });
+    expect(params()).toMatchObject({ width: 6, depth: 1 });
+    expect(pastFloor()).toEqual([]);
+  });
+
+  it('takes the next size when the smallest would come too close to a locked pocket', async () => {
     // At 2 units wide, the rounded corner of the wall leaves 0.9 mm beside the locked pocket.
     const { innerW } = cutoutInterior({ ...params(), width: 2, depth: 1 });
-    open(4, 1, [{ ...pocket('a', innerW - 20.5, 0.5), locked: true }, pocket('b', 120, 8)]);
-    const card = await prepared(call());
-    if (card.settled === undefined) await apply(card);
-    expect(params().width).toBeGreaterThan(2);
+    const locked = { ...pocket('a', innerW - 20.5, 0.5), locked: true };
+    for (const width of [4, 1]) {
+      open(width, 1, [locked, pocket('b', 8, 8)]);
+      const card = await prepared(call());
+      expect(card.settled).toBeUndefined();
+      expect(await apply(card)).toMatchObject({ outcome: 'applied' });
+      expect(params()).toMatchObject({ width: 3, depth: 1 });
+      expect(pastFloor()).toEqual([]);
+    }
     const thin = cutoutRules(DESIGN_RULES)
       .issues(params() as unknown as Record<string, unknown>)
       .filter(({ kind }) => kind === 'wall');
