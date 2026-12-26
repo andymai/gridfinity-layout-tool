@@ -12,12 +12,14 @@ import type { LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 const loadLayoutAsyncMock = vi.fn();
 const saveLayoutAsyncMock = vi.fn();
 const saveLibraryMock = vi.fn();
+const loadLibraryAsyncMock = vi.fn();
 const computePreviewMock = vi.fn();
 
 vi.mock('@/core/storage', () => ({
   loadLayoutAsync: (id: string) => loadLayoutAsyncMock(id),
   saveLayoutAsync: (id: string, layout: unknown) => saveLayoutAsyncMock(id, layout),
   saveLibrary: (lib: unknown) => saveLibraryMock(lib),
+  loadLibraryAsync: () => loadLibraryAsyncMock(),
   computePreview: (layout: unknown) => computePreviewMock(layout),
 }));
 
@@ -582,6 +584,37 @@ describe('layoutAdapter while a library write is in flight', () => {
     await Promise.all([held.done, deleted]);
 
     expect(ids()).toEqual(['local-copy']);
+  });
+});
+
+describe('layoutAdapter.applyRemote beside a local save', () => {
+  it.each([
+    ['keeps the local copy when it is newer', 2001, true],
+    ['takes a remote copy with the same time', 2000, false],
+  ])('%s, as it is when the queue reaches the pull', async (_label, savedAt, kept) => {
+    saveLayoutAsyncMock.mockResolvedValue({ ok: true, value: undefined });
+    saveLibraryMock.mockResolvedValue({ ok: true, value: undefined });
+    computePreviewMock.mockReturnValue({ binCount: 0 });
+    const saving = queueLibraryWrite(async () => {
+      await Promise.resolve();
+      setLibrary([entry('lay-1', savedAt, 'Local')]);
+    });
+    const onKeptLocal = vi.fn();
+    await layoutAdapter.applyRemote(
+      {
+        id: 'lay-1',
+        payload: { name: 'Remote', bins: [] } as unknown as Layout,
+        modifiedAt: 2000,
+        schemaVersion: LAYOUT_SCHEMA_VERSION,
+      },
+      onKeptLocal
+    );
+    await saving;
+
+    const [held] = useLibraryStore.getState().library.entries;
+    expect([held.name, held.modifiedAt]).toEqual([kept ? 'Local' : 'Remote', savedAt]);
+    expect(saveLayoutAsyncMock).toHaveBeenCalledTimes(kept ? 0 : 1);
+    expect(onKeptLocal).toHaveBeenCalledTimes(kept ? 1 : 0);
   });
 });
 
