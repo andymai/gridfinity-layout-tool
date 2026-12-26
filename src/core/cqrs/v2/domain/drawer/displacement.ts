@@ -62,19 +62,22 @@ export function computeDisplacedBins(
     .map((b) => b.id);
 }
 
+/** The end support of a slanted bin stands on cells that the drawer does not have. */
+export function hasSupportOutside(bin: Bin, layout: Layout): boolean {
+  const support = placedSlant(bin, layout)?.support ?? null;
+  return support !== null && !insideDrawer(support, layout).valid;
+}
+
 /** The placed bins whose end support stood in the drawer before the change, and does not after it. */
-export function binsLosingSupport(before: Layout, after: Layout): BinId[] {
-  const isOutside = (bin: Bin, layout: Layout): boolean => {
-    const support = placedSlant(bin, layout)?.support ?? null;
-    return support !== null && !insideDrawer(support, layout).valid;
-  };
-  return after.bins
+export const binsLosingSupport = (before: Layout, after: Layout): BinId[] =>
+  after.bins
     .filter(
       (bin, i) =>
-        bin.layerId !== STAGING_ID && isOutside(bin, after) && !isOutside(before.bins[i], before)
+        bin.layerId !== STAGING_ID &&
+        hasSupportOutside(bin, after) &&
+        !hasSupportOutside(before.bins[i], before)
     )
     .map((bin) => bin.id);
-}
 
 export const shiftedBins = (bins: readonly Bin[], shift: BinShift | undefined): readonly Bin[] =>
   shift === undefined
