@@ -2,8 +2,12 @@ import type { PreparedCall } from '@/agent/client/session';
 import { useTranslation } from '@/i18n';
 import { reportData } from '../../utils/reportCalls';
 
-/** The report as it goes out, so that the reader sends no word that they did not see. */
-export function AskAiReport({ call }: { readonly call: PreparedCall }) {
+interface AskAiReportProps {
+  readonly call: PreparedCall;
+}
+
+/** Shows the text as it goes out, so that the reader sends no word that they did not see. */
+export function AskAiReport({ call }: AskAiReportProps) {
   const t = useTranslation();
   const data = reportData(call);
   if (data === null) return null;

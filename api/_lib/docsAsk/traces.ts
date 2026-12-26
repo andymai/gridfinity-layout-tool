@@ -6,7 +6,7 @@ import type {
   PhotoScaleFacts,
   Report,
 } from '../agent/index.js';
-import { captureServerEvent } from '../serverEvents.js';
+import { captureServerEvent, deliverServerEvent } from '../serverEvents.js';
 
 export interface ToolCall {
   readonly name: string;
@@ -290,9 +290,13 @@ export function sendAskFeedback(
   if (detail.note) send('$ai_feedback', sessionId, { ...trace, $ai_feedback_text: detail.note });
 }
 
-/** A report that the reader sent from its card. The kind tells it from the note of a thumbs down. */
-export function sendAskReport(sessionId: string, traceId: string, { kind, text }: Report): void {
-  send('$ai_feedback', sessionId, {
+/** `docs_ask_report` tells a report from the note of a thumbs down. Resolves true once it arrived. */
+export function sendAskReport(
+  sessionId: string,
+  traceId: string,
+  { kind, text }: Report
+): Promise<boolean> {
+  return deliverServerEvent('$ai_feedback', sessionId, {
     $ai_trace_id: traceId,
     $ai_session_id: sessionId,
     $ai_feedback_text: text,

@@ -51,6 +51,8 @@ export async function handleReport(
   const body = reportRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid report');
   const { sessionId, traceId, kind, text } = body.data;
-  sendAskReport(sessionId, traceId, { kind, text });
+  if (!(await sendAskReport(sessionId, traceId, { kind, text }))) {
+    return sendError(res, 503, ErrorCode.SERVICE_UNAVAILABLE, 'The report did not arrive');
+  }
   return res.status(204).end();
 }
