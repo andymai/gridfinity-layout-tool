@@ -616,6 +616,23 @@ describe('v2 bin.update', () => {
       expect(next.bins[0].printed).toBe(true);
     });
 
+    it('compares a draft at the height of the wall that the bin has', () => {
+      // A 2° lean moves the rim of a 6u bin out by 1.3 mm, and that of a lower one by less than 1.
+      const drafted = (left: number, inset: number) => {
+        const none = { left: 0, right: 0, front: 0, back: 0 };
+        const angleDeg = { ...none, left: 2 };
+        const taper = { profile: 'draft' as const, bandHeight: 0, ...none, left: inset, angleDeg };
+        return { enabled: true, ...none, left, taper };
+      };
+      const bin = makeBin('bin_1', {
+        printed: true,
+        height: heightUnits(6),
+        overhang: drafted(1.3, 1.3),
+      });
+      expect('printed' in changesFor(bin, { overhang: drafted(1, 1.3) }).changes).toBe(true);
+      expect('printed' in changesFor(bin, { overhang: drafted(0.5, 1) }).changes).toBe(false);
+    });
+
     it('clears the mark when the bin is resized', () => {
       const payload = changesFor(makeBin('bin_1', { printed: true }), { width: 2 });
       expect('printed' in payload.changes).toBe(true);
