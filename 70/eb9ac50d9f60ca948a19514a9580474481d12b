@@ -1,0 +1,21 @@
+src/core/cqrs/v2/domain/bin/printedMark.test.ts
+  s_aa4b7d0016c241::t_c34111d166ce2d 12,192-211
+src/core/cqrs/v2/domain/bin/printedMark.ts
+  s_aa4b7d0016c241::t_ac384878b541b1 27-32,34,43-44,47,51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "70eb9ac50d9f60ca948a19514a9580474481d12b",
+  "prompts": {},
+  "sessions": {
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
