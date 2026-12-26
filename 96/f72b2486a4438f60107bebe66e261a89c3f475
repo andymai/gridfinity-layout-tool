@@ -1,0 +1,26 @@
+src/features/baseplate/hooks/useShownPlateParams.ts
+  s_16e4c3aefa66e5::t_a464f6eb0e7619 9-13,21-22
+src/features/baseplate/components/BaseplatePreview/PlateEstimateLine.test.tsx
+  s_16e4c3aefa66e5::t_d2e5650f48037f 10,95-98,107,118,121
+  s_16e4c3aefa66e5::t_f299e513d37897 4,99-106,108,110
+  s_16e4c3aefa66e5::t_fa8088af87fdd8 3,5,8,109,111-117,119-120
+  s_16e4c3aefa66e5::t_e8c602e92c0e70 122-123
+src/features/baseplate/components/BaseplatePreview/PlateEstimateLine.tsx
+  s_16e4c3aefa66e5::t_a464f6eb0e7619 11,27-28,49,71-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "96f72b2486a4438f60107bebe66e261a89c3f475",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
