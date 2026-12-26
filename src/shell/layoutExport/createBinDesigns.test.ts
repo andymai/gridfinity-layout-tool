@@ -72,7 +72,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   vi.restoreAllMocks();
-  await closeDesignerDb();
+  closeDesignerDb();
 });
 
 describe('createBinDesigns', () => {

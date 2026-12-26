@@ -137,7 +137,7 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
                     action: {
                       label: t('layoutExport.createDesigns'),
                       hint: t('layoutExport.createDesignsHint'),
-                      onClick: createMissing,
+                      onClick: () => void createMissing(),
                       busy: isCreating,
                     },
                   }
