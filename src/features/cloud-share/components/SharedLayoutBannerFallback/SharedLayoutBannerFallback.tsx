@@ -30,7 +30,7 @@ export function SharedLayoutBannerFallback() {
         <Button
           variant="ghost"
           onClick={() => setConfirming(true)}
-          className="px-3 bg-surface text-content hover:bg-surface-hover"
+          className="shrink-0 whitespace-nowrap px-3 bg-surface text-content hover:bg-surface-hover"
         >
           {t('pwaUpdate.reload')}
         </Button>

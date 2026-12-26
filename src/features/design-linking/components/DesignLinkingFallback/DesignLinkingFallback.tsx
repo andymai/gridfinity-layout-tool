@@ -2,19 +2,35 @@ import { useEffect } from 'react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
-import type { Layout } from '@/core/types';
+import type { Bin, Layout } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { onSyncEvent } from '@/shared/events/syncEventBus';
 import type { BinResizedEvent } from '@/shared/events/syncEventBus';
 import { useLatestRef } from '@/shared/hooks';
 import { reloadApp } from '@/shared/pwa/staleRecovery';
 
-function hadPreviousSize(layout: Layout, { binId, previousDimensions }: BinResizedEvent): boolean {
-  const bin = layout.bins.find((b) => b.id === binId);
-  return (
-    bin?.width === previousDimensions.width &&
-    bin.depth === previousDimensions.depth &&
-    bin.height === previousDimensions.height
+type Size = BinResizedEvent['previousDimensions'];
+
+const hasSize = (bin: Bin | undefined, size: Size): boolean =>
+  bin?.width === size.width && bin.depth === size.depth && bin.height === size.height;
+
+/**
+ * The event names the first bin of its design in the drag, and the layout can
+ * refuse that one and still resize another, so this asks every bin of the design.
+ */
+function resizedInStep(
+  before: Layout,
+  now: Layout,
+  { linkedDesignId, previousDimensions }: BinResizedEvent
+): boolean {
+  return before.bins.some(
+    (bin) =>
+      bin.linkedDesignId === linkedDesignId &&
+      hasSize(bin, previousDimensions) &&
+      !hasSize(
+        now.bins.find((b) => b.id === bin.id),
+        previousDimensions
+      )
   );
 }
 
@@ -24,8 +40,7 @@ function takeBack(events: readonly BinResizedEvent[]): boolean {
   const step = past.at(-1);
   const { layout } = useLayoutStore.getState();
   const resized =
-    step !== undefined &&
-    events.some((event) => hadPreviousSize(step.layout, event) && !hadPreviousSize(layout, event));
+    step !== undefined && events.some((event) => resizedInStep(step.layout, layout, event));
   if (resized) rollBack({ past: past.slice(0, -1), future: [] });
   return resized;
 }

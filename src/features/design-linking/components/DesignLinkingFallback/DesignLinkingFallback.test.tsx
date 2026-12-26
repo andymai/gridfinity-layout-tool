@@ -89,6 +89,36 @@ describe('DesignLinkingFallback', () => {
     expect(toasts()).toHaveLength(1);
   });
 
+  // A drag of several bins sends one event for each design, with its first bin.
+  it('takes back the other bin of a design when the first one could not grow', async () => {
+    const before = show(bin('a', 0, 1, 'tray'), bin('b', 3, 1, 'tray'));
+    await settle(() => {
+      updateBin(binId('b'), { width: gridUnits(2) });
+      announce(before[0], 2);
+    });
+    expect(bins()).toEqual(before);
+    expect(toasts()).toHaveLength(1);
+  });
+
+  it('takes back a drag when only the second design could grow', async () => {
+    const before = show(bin('a', 0, 1, 'tray'), bin('b', 3, 1, 'box'));
+    await settle(() => {
+      updateBin(binId('b'), { width: gridUnits(2) });
+      announce(before[0], 2);
+      announce(before[1], 2);
+    });
+    expect(bins()).toEqual(before);
+  });
+
+  it('leaves an earlier resize alone when the layout refuses the next one', async () => {
+    const [first] = show(bin('a', 0, 1, 'tray'));
+    updateBin(first.id, { width: gridUnits(2), height: heightUnits(4) });
+    const before = bins();
+    await settle(() => announce(before[0], 3));
+    expect(bins()).toEqual(before);
+    expect(toasts()).toHaveLength(0);
+  });
+
   // The inspector sends the event inside its batch, before the undo step exists.
   it('leaves the edits before the resize alone, and no step to bring the resize back', async () => {
     const [first] = show(bin('a', 0, 1, 'tray'));
