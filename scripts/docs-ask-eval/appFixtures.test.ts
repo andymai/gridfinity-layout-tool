@@ -89,8 +89,9 @@ describe('the centering of the grid', () => {
       prepared.drawer
     );
     const summary = code.summarizeLayout(applied);
-    expect(summary.drawer).toMatchObject({ width: 4, depth: 3 });
-    expect(summary.bins.map((bin) => bin.layer)).toEqual([null]);
+    expect(summary.grid).toMatchObject({ width: 4, depth: 3 });
+    expect(summary.bins.map((bin) => bin.label)).toEqual(['Tray']);
+    expect(summary.stashed.map((bin) => bin.label)).toEqual(['Pens']);
   });
 });
 

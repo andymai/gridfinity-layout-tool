@@ -124,7 +124,10 @@ describe('a card that centers the grid', () => {
   it('undoes the margins when the drawer does not take the size', async () => {
     const card = prepareBaseplateCall(call('wholeCells'));
     const before = live();
-    const result = await applyBaseplateCall(card, { ...mutations(), updateDrawer: () => undefined });
+    const result = await applyBaseplateCall(card, {
+      ...mutations(),
+      updateDrawer: () => undefined,
+    });
     expect(result).toMatchObject({ outcome: 'refused' });
     expect(live().baseplateParams).toEqual(before.baseplateParams);
     expect(live().drawer).toEqual(before.drawer);

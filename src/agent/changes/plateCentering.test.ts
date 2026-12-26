@@ -171,4 +171,22 @@ describe('a baseplate change that centers the grid', () => {
     const alone = prepareBaseplateChanges(params(), { summary: 'Center', center: 'equalMargins' });
     expect(alone).toMatchObject({ kind: 'refused', data: { path: 'center' } });
   });
+
+  it('refuses whole cells whose margins would pass the limit, and does not offer them', () => {
+    const wide = params({ paddingLeft: mm(100), paddingRight: mm(99) });
+    const context = open({ width: gridUnits(4.5) });
+    const reason = reasonOf(prepare(wide, { center: 'wholeCells' }, context));
+    expect(reason).toContain('100 mm');
+    expect(reason).toContain('equalMargins');
+    const even = preview(prepare(wide, { center: 'equalMargins' }, context));
+    expect(even.params).toMatchObject({ paddingLeft: 99.5, paddingRight: 99.5 });
+    expect(even.wholeCells).toBeUndefined();
+  });
+
+  it('names the other reason when the half cell is the only cell', () => {
+    const reason = reasonOf(
+      prepare(params(), { center: 'wholeCells' }, open({ width: gridUnits(0.5) }))
+    );
+    expect(reason).toContain('no cell');
+  });
 });
