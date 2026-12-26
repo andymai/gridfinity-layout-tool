@@ -1,0 +1,168 @@
+// @vitest-environment jsdom
+import type * as PostHogJs from 'posthog-js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+type Sent = {
+  event: string;
+  properties: Record<string, unknown>;
+  $set_once?: Record<string, unknown>;
+};
+
+const sent = vi.hoisted(() => [] as Sent[]);
+const TAGS = {
+  utm_source: 'reddit',
+  utm_medium: 'paid',
+  utm_campaign: 'launch',
+  utm_content: 'video',
+  utm_term: 'drawer',
+  rdt_cid: 'click-1',
+};
+const LANDING = new URLSearchParams(TAGS).toString();
+const LAYOUT_ADDRESS = '/l/abc123xyz789/untitled-layout';
+let keys = 0;
+
+// posthog-js itself is real here: which address it reads, and when, is what
+// these tests are about. Every event passes this filter on its way out.
+vi.mock('./errorFilters', () => ({
+  filterExceptionForPosthog: (event: Sent) => {
+    sent.push(event);
+    return event;
+  },
+}));
+
+const address = (): string =>
+  window.location.pathname + window.location.search + window.location.hash;
+
+const event = async (name: string): Promise<Sent> => {
+  await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain(name));
+  return sent.find((e) => e.event === name) as Sent;
+};
+
+/** As the planner does: its routing replaces the address before posthog-js has loaded. */
+const openLayout = (): void => {
+  window.history.replaceState({ layoutId: 'abc123xyz789' }, '', LAYOUT_ADDRESS);
+};
+
+describe('campaign tags of a landing', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    sent.length = 0;
+    localStorage.clear();
+    sessionStorage.clear();
+    vi.stubEnv('DEV', false);
+    // Its own key and instance: posthog-js is a singleton that a module reset keeps.
+    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', `phc_test_${++keys}`);
+    vi.doMock('posthog-js', async (importOriginal) => {
+      const { PostHog } = await importOriginal<typeof PostHogJs>();
+      return { default: new PostHog() };
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('{}')))
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('reach the page view, the person and the session after the planner changed the address', async () => {
+    window.history.replaceState(null, '', `/?tool=layout&${LANDING}`);
+    const { initAnalytics } = await import('./init');
+    initAnalytics();
+    openLayout();
+
+    const pageview = await event('$pageview');
+    expect(pageview.properties).toMatchObject(TAGS);
+    expect(pageview.properties).toMatchObject({
+      $pathname: LAYOUT_ADDRESS,
+      $session_entry_utm_source: 'reddit',
+      $session_entry_utm_campaign: 'launch',
+      $session_entry_rdt_cid: 'click-1',
+    });
+    expect((await event('$identify')).$set_once).toMatchObject({
+      $initial_utm_source: 'reddit',
+      $initial_utm_campaign: 'launch',
+      $initial_rdt_cid: 'click-1',
+    });
+  });
+
+  it('reach utm_captured and the first-touch person values', async () => {
+    window.history.replaceState(null, '', `/?${LANDING}`);
+    const { initAnalytics } = await import('./init');
+    initAnalytics();
+    openLayout();
+
+    expect((await event('utm_captured')).properties).toMatchObject(TAGS);
+    const firstTouch = sent.filter((e) => e.event === '$set').map((e) => e.properties.$set_once);
+    expect(firstTouch).toContainEqual(expect.objectContaining({ utm_source: 'reddit' }));
+  });
+
+  it('are off the address again as soon as posthog-js has started', async () => {
+    window.history.replaceState(null, '', `/?${LANDING}`);
+    const { initAnalytics, whenPosthogReady } = await import('./init');
+    initAnalytics();
+    openLayout();
+
+    await whenPosthogReady();
+
+    expect(address()).toBe(LAYOUT_ADDRESS);
+    expect(window.history.state).toEqual({ layoutId: 'abc123xyz789' });
+  });
+
+  it('leave out every other part of the landing address', async () => {
+    window.history.replaceState(null, '', `/?drawer=private&${LANDING}#section`);
+    const { initAnalytics } = await import('./init');
+    initAnalytics();
+    openLayout();
+
+    await event('utm_captured');
+
+    expect(JSON.stringify(sent)).not.toMatch(/private|section/);
+  });
+
+  it('are not sent when the reader turns analytics off before posthog-js starts', async () => {
+    window.history.replaceState(null, '', `/?${LANDING}`);
+    const { initAnalytics, whenPosthogReady } = await import('./init');
+    const { useSettingsStore } = await import('@/core/store/settings');
+    initAnalytics();
+    openLayout();
+    const { settings } = useSettingsStore.getState();
+    useSettingsStore.setState({ settings: { ...settings, analyticsEnabled: false } });
+
+    await expect(whenPosthogReady()).resolves.toBeNull();
+
+    expect(sent).toEqual([]);
+    expect(address()).toBe(LAYOUT_ADDRESS);
+  });
+
+  it('are off the address when posthog-js fails to start', async () => {
+    vi.doMock('posthog-js', () => ({
+      default: {
+        init: () => {
+          throw new Error('blocked');
+        },
+      },
+    }));
+    window.history.replaceState(null, '', `/?${LANDING}`);
+    const { initAnalytics, whenPosthogReady } = await import('./init');
+    initAnalytics();
+    openLayout();
+
+    await expect(whenPosthogReady()).resolves.toBeNull();
+
+    expect(address()).toBe(LAYOUT_ADDRESS);
+  });
+
+  it('stay as they are on a page that kept them until posthog-js started', async () => {
+    window.history.replaceState(null, '', `/baseplate?size=6&${LANDING}`);
+    const { initAnalytics } = await import('./init');
+    initAnalytics();
+
+    const pageview = await event('$pageview');
+    expect(pageview.properties.$current_url).toContain(`/baseplate?size=6&${LANDING}`);
+    await event('utm_captured');
+    await vi.waitFor(() => expect(address()).toBe('/baseplate?size=6&rdt_cid=click-1'));
+  });
+});

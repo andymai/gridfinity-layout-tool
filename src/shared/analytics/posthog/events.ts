@@ -16,6 +16,7 @@
 
 import type { AskAiWay } from '@/shared/askAi/askAiEntry';
 import { isFirstSession } from './identity';
+import { UTM_KEYS, readCampaignParams } from './campaignParams';
 import { getPosthogInstance } from './init';
 import { trackEvent, getDeviceType } from './trackEvent';
 
@@ -63,34 +64,20 @@ export { trackExportOpened } from '@/shared/analytics/posthog/conversionEvents';
 // UTM PARAMETER TRACKING
 
 /**
- * Parse UTM parameters from the current URL and set them as
- * once-only person properties in PostHog (first-touch attribution).
- * Strips UTM params from the URL after capture to keep it clean.
+ * Set the UTM parameters of the landing address as once-only person properties
+ * in PostHog (first-touch attribution), and take them off the address if they
+ * are still on it.
  */
-export function captureUtmParameters(): void {
+export function captureUtmParameters(campaign = readCampaignParams()): void {
   try {
-    const url = new URL(window.location.href);
-    const utmKeys = [
-      'utm_source',
-      'utm_medium',
-      'utm_campaign',
-      'utm_term',
-      'utm_content',
-    ] as const;
     const params: Record<string, string> = {};
-    let hasUtm = false;
-
-    for (const key of utmKeys) {
-      const value = url.searchParams.get(key);
-      if (value) {
-        params[key] = value;
-        hasUtm = true;
-      }
+    for (const key of UTM_KEYS) {
+      const value = campaign.get(key);
+      if (value) params[key] = value;
     }
 
-    if (!hasUtm) return;
+    if (Object.keys(params).length === 0) return;
 
-    // Set as once-only person properties (first-touch attribution)
     const posthogInstance = getPosthogInstance();
     if (!posthogInstance) return;
 
@@ -100,7 +87,9 @@ export function captureUtmParameters(): void {
     trackEvent('utm_captured', params);
 
     // Clean UTM params from URL to avoid double-counting on refresh
-    for (const key of utmKeys) {
+    const url = new URL(window.location.href);
+    if (!UTM_KEYS.some((key) => url.searchParams.has(key))) return;
+    for (const key of UTM_KEYS) {
       url.searchParams.delete(key);
     }
     // window.history.state is typed as `any` by the DOM lib; widen to `unknown`.
