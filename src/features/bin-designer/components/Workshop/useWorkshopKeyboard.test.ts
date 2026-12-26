@@ -183,6 +183,60 @@ describe('keys from a control', () => {
     expect(undoSteps()).toBe(before.undoSteps);
   });
 
+  // A click leaves the focus on these controls, and they have no use for the chords.
+  describe.each([
+    ['the groove picker', () => screen.getByRole('radio', { checked: true })],
+    [
+      'the Mirror switch',
+      () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Repeat' }));
+        return screen.getByRole('switch', { name: 'Mirror' });
+      },
+    ],
+  ])('with the focus on %s', (_name, findControl) => {
+    function focusControl(): { id: string; control: HTMLElement } {
+      const id = addPart('cradle');
+      renderWorkshop();
+      render(createElement(Inspector, { id }));
+      return { id, control: findControl() };
+    }
+
+    it('copies and pastes the selected part, not an older copy', () => {
+      store().copyAssemblyParts([addPart('post', 60, 60)]);
+      const { control } = focusControl();
+      expect(press('c', { metaKey: true }, control)).toBe(false);
+      expect(press('v', { metaKey: true }, control)).toBe(false);
+      expect(assembly().parts.map((p) => p.type)).toEqual(['post', 'cradle', 'cradle']);
+    });
+
+    it('duplicates the selected part', () => {
+      const { control } = focusControl();
+      expect(press('d', { ctrlKey: true }, control)).toBe(false);
+      expect(assembly().parts.map((p) => p.type)).toEqual(['cradle', 'cradle']);
+    });
+
+    it('selects all parts, not the text of the page', () => {
+      const other = addPart('post', 60, 60);
+      const { id, control } = focusControl();
+      expect(press('a', { metaKey: true }, control)).toBe(false);
+      expect(store().ui.selectedAssemblyPartIds).toEqual([other, id]);
+    });
+  });
+
+  it.each(['a', 'c', 'v', 'd'])('leaves Ctrl+%s in the X field to the browser', (key) => {
+    store().copyAssemblyParts([addPart('post', 60, 60)]);
+    const id = addPart('cradle');
+    renderWorkshop();
+    render(createElement(Inspector, { id }));
+    const { parts } = assembly();
+    const field = screen.getByRole('spinbutton', { name: 'X' });
+    expect(press(key, { ctrlKey: true }, field)).toBe(true);
+    expect(assembly().parts).toEqual(parts);
+    expect(store().ui.selectedAssemblyPartIds).toEqual([id]);
+    store().pasteAssemblyParts();
+    expect(assembly().parts.at(-1)?.type).toBe('post');
+  });
+
   it('leaves the part in place when another control has used the arrow', () => {
     const id = addPart('post');
     renderWorkshop();
