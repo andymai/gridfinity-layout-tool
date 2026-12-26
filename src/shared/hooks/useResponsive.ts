@@ -87,12 +87,8 @@ interface MediaQueryLike {
 
 function readMediaQuery(query: string): MediaQueryLike | null {
   if (typeof window.matchMedia !== 'function') return null;
-  try {
-    const result: unknown = window.matchMedia(query);
-    return typeof result === 'object' && result !== null ? result : null;
-  } catch {
-    return null;
-  }
+  const result: unknown = window.matchMedia(query);
+  return typeof result === 'object' && result !== null ? result : null;
 }
 
 function subscribeToMediaQuery(query: string, listener: () => void): () => void {
