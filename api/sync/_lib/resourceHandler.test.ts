@@ -457,12 +457,16 @@ describe('a body with another tag than the blob', () => {
     expect(next._body).toMatchObject({ envelope: envelope('v2', 2000) });
   });
 
-  it('refuses an upload older than the entry without the body it read', async () => {
+  it('refuses an upload older than the entry with that body, marked as stale', async () => {
     await serveInstead(envelope('v1', 1000), 0);
 
     const res = await send(putReq({ value: 'late', modifiedAt: 1500 }));
     expect(res._status).toBe(409);
-    expect(res._body).toMatchObject({ stored: null, indexEntry: { modifiedAt: 2000 } });
+    expect(res._headers['X-Sync-Stale']).toBe('1');
+    expect(res._body).toMatchObject({
+      stored: envelope('v1', 1000),
+      indexEntry: { modifiedAt: 2000 },
+    });
   });
 
   // 'v2' is the repeat of the stored save. 'late' would lose against it, and
@@ -508,6 +512,7 @@ describe('a body with another tag than the blob', () => {
       await serveInstead(envelope('v2', 2000), 5 * MINUTE);
       const older = await send(putReq({ value: 'late', modifiedAt: 1500 }));
       expect(older._status).toBe(409);
+      expect(older._headers).not.toHaveProperty('X-Sync-Stale');
       expect(older._body).toMatchObject({ stored: envelope('v2', 2000) });
 
       await serveInstead(envelope('v2', 2000), 5 * MINUTE);

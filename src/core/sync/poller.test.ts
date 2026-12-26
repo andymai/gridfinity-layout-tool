@@ -820,6 +820,34 @@ describe('envelope fetch failure', () => {
       expect(layouts.items.get('lay-1')).toMatchObject({ payload: { v: 3 }, modifiedAt: 3000 });
     });
 
+    it('is not written over an edit that lands during the download', async () => {
+      const edited = { id: 'lay-1', payload: { mine: true }, modifiedAt: 2500, schemaVersion: 1 };
+      layouts.items.set('lay-1', { ...edited, payload: { v: 1 }, modifiedAt: 1000 });
+      fetchMock.mockResolvedValueOnce(manifestOf(3000)).mockImplementationOnce(async () => {
+        layouts.items.set('lay-1', edited);
+        return stale(version(2, 2000));
+      });
+
+      expect((await pullNow(adapters)).applied).toBe(0);
+      expect(layouts.items.get('lay-1')).toEqual(edited);
+      expect(pullState.lastIndexUpdatedAt).toBe(0);
+    });
+
+    it('makes no write for an account that signs out while the local copies are read again', async () => {
+      fetchMock
+        .mockResolvedValueOnce(manifestOf(3000))
+        .mockResolvedValueOnce(stale(version(2, 2000)));
+      vi.mocked(layouts.list)
+        .mockResolvedValueOnce([])
+        .mockImplementationOnce(async () => {
+          void endPulls();
+          return [];
+        });
+
+      await pullNow(adapters);
+      expect(layouts.applyRemote).not.toHaveBeenCalled();
+    });
+
     // A layout drops its link to a baseplate that is not on the device.
     it('is stored before the layout that names it when the device does not have it', async () => {
       fetchMock

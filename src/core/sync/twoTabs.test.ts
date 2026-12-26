@@ -38,6 +38,13 @@ const cdn = new Map<string, StoredBlob & { until: number }>();
 const redis = createSyncRedis();
 /** The method and the status of each reply for the folder, in order. */
 const replies: string[] = [];
+const net = {
+  /** How long an upload takes to reach the server. */
+  uplinkMs: 0,
+  cdnSendsTag: true,
+  /** The client before `X-Sync-Stale` differs from this one only in that it does not read the mark. */
+  clientReadsMark: true,
+};
 
 /** The tag that the blob store gives to a body from one upload. */
 const digestTag = (body: string): string => `"${createHash('md5').update(body).digest('hex')}"`;
@@ -80,14 +87,14 @@ vi.mock('../../../api/_lib/session', () => ({
 }));
 
 function readThroughCdn(path: string): Response {
+  const reply = ({ body, etag }: StoredBlob): Response =>
+    new Response(body, { headers: net.cdnSendsTag ? { etag } : {} });
   const held = cdn.get(path);
-  if (held && held.until > Date.now()) {
-    return new Response(held.body, { headers: { etag: held.etag } });
-  }
+  if (held && held.until > Date.now()) return reply(held);
   const blob = blobs.get(path);
   if (!blob) return new Response(null, { status: 404 });
   cdn.set(path, { ...blob, until: Infinity });
-  return new Response(blob.body, { headers: { etag: blob.etag } });
+  return reply(blob);
 }
 
 async function request(url: string, init: RequestInit): Promise<Response> {
@@ -103,6 +110,9 @@ async function request(url: string, init: RequestInit): Promise<Response> {
     setHeader: (name: string, value: string) => (headers.set(name, value), res),
   };
   const method = init.method ?? 'GET';
+  if (method === 'PUT' && net.uplinkMs > 0) {
+    await new Promise((resolve) => setTimeout(resolve, net.uplinkMs));
+  }
   const isManifest = url.endsWith('/manifest');
   await (isManifest ? manifestHandler : folderHandler)(
     {
@@ -115,6 +125,7 @@ async function request(url: string, init: RequestInit): Promise<Response> {
     res as unknown as VercelResponse
   );
   if (!isManifest) replies.push(`${method} ${status}`);
+  if (!net.clientReadsMark) headers.delete('X-Sync-Stale');
   return new Response(sent === null ? null : JSON.stringify(sent), { status, headers });
 }
 
@@ -128,6 +139,8 @@ interface Folder {
 /** The storage of one browser, which its tabs share. */
 interface Device {
   readonly storage: IDBFactory;
+  /** What the layout, design and baseplate adapters do. The folder adapter takes every copy. */
+  readonly keepsNewer: boolean;
   saved: SyncableItem<Folder> | null;
 }
 
@@ -138,7 +151,11 @@ function adapterFor(
   return {
     list: async () => (device.saved ? [device.saved] : []),
     get: async () => device.saved,
-    applyRemote: async (item) => {
+    applyRemote: async (item, onKeptLocal) => {
+      if (device.keepsNewer && device.saved && device.saved.modifiedAt > item.modifiedAt) {
+        onKeptLocal?.();
+        return;
+      }
       device.saved = item;
     },
     applyRemoteDelete: async () => undefined,
@@ -174,7 +191,7 @@ async function openTab(device: Device): Promise<Tab> {
   await outbox.getAll();
   useSessionStore.setState({ status: 'authenticated' });
   const listeners: AdapterChangeListener[] = [];
-  const quiet = adapterFor({ storage: device.storage, saved: null }, () => undefined);
+  const quiet = adapterFor({ ...device, saved: null }, () => undefined);
   const folders = adapterFor(device, (listener) => listeners.push(listener));
   const adapters = {
     layouts: quiet,
@@ -221,8 +238,8 @@ async function pass(ms: number): Promise<void> {
   }
 }
 
-function newDevice(): Device {
-  return { storage: new IDBFactory(), saved: null };
+function newDevice(keepsNewer = false): Device {
+  return { storage: new IDBFactory(), keepsNewer, saved: null };
 }
 
 function edit(device: Device, change: Partial<Folder>): void {
@@ -261,6 +278,7 @@ beforeEach(() => {
   cdn.clear();
   replies.length = 0;
   tags.next = digestTag;
+  Object.assign(net, { uplinkMs: 0, cdnSendsTag: true, clientReadsMark: true });
   vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) =>
     input.startsWith(BLOB_ORIGIN)
       ? readThroughCdn(input.slice(BLOB_ORIGIN.length))
@@ -400,5 +418,102 @@ describe('a device that is opened soon after another one saved', () => {
     }
     expect(lags.length).toBeGreaterThan(4);
     expect(Math.max(...lags)).toBeLessThanOrEqual(CDN_MS + 2 * SAVE_MS);
+  });
+});
+
+describe('an upload that arrives after a newer save, while the CDN is behind', () => {
+  const COLOR = '#336699';
+  const until = (second: number): Promise<void> => pass(START + second * 1_000 - Date.now());
+
+  /** The late device has 'Garage', which is not in the CDN yet. It changes the color only. */
+  async function setUp(keepsNewer: boolean) {
+    const late = newDevice(keepsNewer);
+    const [lateTab] = await openTabs(late, 1);
+    const [reader] = await openTabs(newDevice(), 1);
+    const other = newDevice();
+    const [otherTab] = await openTabs(other, 1);
+    const saveAt = async (second: number, name: string) => {
+      await until(second);
+      edit(other, { name });
+      otherTab.report();
+      await pass(100);
+    };
+    await saveAt(0, 'Garage');
+    late.saved = other.saved;
+    const editLate = async (color: string) => {
+      edit(late, { color });
+      lateTab.report();
+      await pass(500);
+    };
+    /** Starts an upload that takes `uplinkMs`. The other uploads take no time. */
+    const editOnSlowLink = async (uplinkMs: number) => {
+      net.uplinkMs = uplinkMs;
+      await editLate('#111111');
+      net.uplinkMs = 0;
+    };
+    return { late, lateTab, reader, saveAt, editLate, editOnSlowLink };
+  }
+
+  /** The CDN holds 'Garage' until second 70, and the upload is refused at second 65. */
+  async function refusedBeforeTheCdnCatchesUp() {
+    const devices = await setUp(true);
+    await until(2);
+    await devices.reader.pull();
+    await devices.saveAt(10, 'Shelf 1');
+    await until(47);
+    await devices.lateTab.pull();
+    await until(60);
+    await devices.editOnSlowLink(5_000);
+    await devices.saveAt(62, 'Shelf 2');
+    await until(66);
+    expect(replies.at(-1)).toBe('PUT 409');
+    return devices;
+  }
+
+  it('tries again until it gets the current save, and the next edit goes on top', async () => {
+    const { lateTab, editLate } = await refusedBeforeTheCdnCatchesUp();
+    await until(80);
+    await editLate(COLOR);
+    expect(onServer()).toMatchObject({ name: 'Shelf 2', color: COLOR });
+    expect(await lateTab.pending()).toBe(0);
+  });
+
+  it('does the same in a tab that still runs the client before the mark', async () => {
+    net.clientReadsMark = false;
+    const { lateTab, editLate } = await refusedBeforeTheCdnCatchesUp();
+    for (const second of [67, 112, 157]) {
+      await until(second);
+      await lateTab.pull();
+    }
+    await editLate(COLOR);
+    expect(onServer()).toMatchObject({ name: 'Shelf 2', color: COLOR });
+  });
+
+  it.each([
+    ['keeps a newer copy of its own', true],
+    ['takes every copy', false],
+  ])('brings back the save that the CDN has, for an adapter that %s', async (_name, keepsNewer) => {
+    const { late, reader, saveAt, editLate, editOnSlowLink } = await setUp(keepsNewer);
+    await until(5);
+    await editOnSlowLink(32_000);
+    await saveAt(10, 'Shelf 1');
+    await until(20);
+    await reader.pull();
+    await saveAt(30, 'Shelf 2');
+    await until(38);
+    expect(late.saved?.payload.name).toBe('Shelf 1');
+    await editLate(COLOR);
+    expect(onServer()).toMatchObject({ name: 'Shelf 1', color: COLOR });
+  });
+
+  it('brings back the current save when the CDN sends it without a tag', async () => {
+    net.cdnSendsTag = false;
+    const { saveAt, editLate, editOnSlowLink } = await setUp(false);
+    await until(5);
+    await editOnSlowLink(5_000);
+    await saveAt(7, 'Shelf 1');
+    await until(20);
+    await editLate(COLOR);
+    expect(onServer()).toMatchObject({ name: 'Shelf 1', color: COLOR });
   });
 });
