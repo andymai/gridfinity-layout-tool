@@ -441,8 +441,8 @@ describe('a body with another tag than the blob', () => {
     expect(res._body).toMatchObject({ stored: null, indexEntry: { modifiedAt: 2000 } });
   });
 
-  it.each(['v2', 'other', 'v1'])(
-    'answers a tie with a 503 to retry, and writes nothing (upload of %s)',
+  it.each(['other', 'late'])(
+    'answers a tie of another size with a 503 to retry, and writes nothing (upload of %s)',
     async (value) => {
       await serveInstead(envelope('v1', 1000), 0);
 
@@ -455,18 +455,43 @@ describe('a body with another tag than the blob', () => {
     }
   );
 
-  it('accepts the repeat of an upload once the read is current again', async () => {
-    await serveInstead(envelope('v1', 1000), 0);
-    expect((await send(putReq({ value: 'v2', modifiedAt: 2000 })))._status).toBe(503);
+  it.each([
+    ['the version before', envelope('v1', 1000)],
+    ['another body with the same time', envelope('v1', 2000)],
+  ])('answers the repeat of an upload with the success shape over %s', async (_name, body) => {
+    await serveInstead(body, 0);
+    mockRedis.pipeline.mockClear();
+    recordSyncCommit.mockClear();
 
-    const retry = await send(putReq({ value: 'v2', modifiedAt: 2000 }));
-    expect(retry._status).toBe(200);
-    expect(retry._body).toMatchObject({ envelope: envelope('v2', 2000) });
+    const res = await send(putReq({ value: 'v2', modifiedAt: 2000 }));
+    expect(res._status).toBe(200);
+    expect(res._body).toEqual({
+      envelope: envelope('v2', 2000),
+      indexEntry: { modifiedAt: 2000, sizeBytes: 2 },
+    });
+    const { putJson } = await import('../../_lib/blobStore');
+    expect(putJson).not.toHaveBeenCalled();
+    expect(mockRedis.pipeline).not.toHaveBeenCalled();
+    expect(recordSyncCommit).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['wins', 'other', 200, 'other'],
+    ['loses', 'late', 409, 'v2'],
+  ])(
+    'decides a tie once the read is current again (upload that %s)',
+    async (_name, value, status, held) => {
+      await serveInstead(envelope('v1', 1000), 0);
+      expect((await send(putReq({ value, modifiedAt: 2000 })))._status).toBe(503);
+
+      expect((await send(putReq({ value, modifiedAt: 2000 })))._status).toBe(status);
+      expect([...blobStore.values()]).toEqual([envelope(held, 2000)]);
+    }
+  );
 
   // The outbox of a client (src/core/sync/outbox.ts) deletes an upload at its
   // eighth failure, and its waits double from 1 s. With no tag on the body, the
-  // last try must get an answer, or a save stays on its device only.
+  // last try of a single tab must get an answer, or a save stays on its device only.
   it.each([
     ['wins', 'other', 200, 'other'],
     ['loses', 'late', 409, 'v2'],
