@@ -120,10 +120,15 @@ export function useChatBridge(
       apply: async (call: PreparedCall, signal: AbortSignal) => {
         if (isDesignCall(call)) {
           await adapter?.ready?.();
+          signal.throwIfAborted();
           const tool = adapter?.loaded?.() ?? adapter;
           if (tool?.applyChange === undefined) throw new Error('The bin designer is not open.');
           const rows = decisionRows(call, t);
-          const result = (await tool.applyChange(call, mutations)) as ProposeDesignChangesData;
+          const result = (await tool.applyChange(
+            call,
+            mutations,
+            signal
+          )) as ProposeDesignChangesData;
           if (result.outcome !== 'applied') return result;
           useAskAiPrefs.getState().markApplied();
           useAskAiDecisions.getState().record(call.id, {
@@ -139,6 +144,7 @@ export function useChatBridge(
         }
         if (isExportCall(call) || isCopySettingsCall(call)) {
           await adapter?.ready?.();
+          signal.throwIfAborted();
           const tool = adapter?.loaded?.() ?? adapter;
           if (tool?.applyChange === undefined) throw new Error('The bin designer is not open.');
           const result = (await tool.applyChange(call, mutations, signal)) as
@@ -214,6 +220,7 @@ export function useChatBridge(
         }
         if (isBaseplateCall(call)) {
           await adapter?.ready?.();
+          signal.throwIfAborted();
           const tool = adapter?.loaded?.() ?? adapter;
           const rows = decisionRows(call, t);
           const madeStep = watchUndoStep();

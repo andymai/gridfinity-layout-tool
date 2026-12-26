@@ -364,8 +364,11 @@ function resizeLinked(
 export async function applyDesignCall(
   call: PreparedCall,
   mutations: Mutations,
-  watchBuild = false
+  watchBuild = false,
+  signal?: AbortSignal
 ): Promise<ProposeDesignChangesData> {
+  // From here to a write in the open design nothing waits, so a Stop before this line changes nothing.
+  signal?.throwIfAborted();
   const data = call.data as DesignCallData;
   const { open, prepared, pockets } = prepareNow(call.id, data.input);
   if (prepared.kind === 'refused') return prepared.data;
@@ -422,7 +425,8 @@ export async function applyDesignCall(
     clearDesignCallPreview();
     const made = await createDesign(
       [{ name: prepared.name ?? 'Untitled', params: prepared.params }, ...(prepared.more ?? [])],
-      copy ? data : null
+      copy ? data : null,
+      signal
     );
     Pockets.forgetPocketIds(call.id);
     if (made.outcome !== 'applied') return made;

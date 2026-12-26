@@ -114,7 +114,8 @@ export function createReviews({
       target.passed = null;
       markAnswered(target, [call], [result], host.declinedLabel);
     } else {
-      target.passed = { ...passed, problem };
+      // A stopped Apply wrote nothing, so the change waits as before.
+      target.passed = signal.aborted ? passed : { ...passed, problem };
     }
     host.answered?.([call], [result]);
   }

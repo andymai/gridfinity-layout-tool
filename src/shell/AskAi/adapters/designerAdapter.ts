@@ -189,8 +189,8 @@ export const designerAdapter: AskAiAdapter = {
       : isCopy(call.data)
         ? (await loadCopy()).applyCopySettingsCall(call, signal)
         : isPockets(call.data)
-          ? (await loadCutouts()).applyCutoutCall(call, true)
-          : (await loadChanges()).applyDesignCall(call, mutations, true),
+          ? (await loadCutouts()).applyCutoutCall(call, true, signal)
+          : (await loadChanges()).applyDesignCall(call, mutations, true, signal),
   appliedBuild: async (call, signal) => (await loadBuild()).waitForAppliedBuild(call.id, signal),
   preview: (call) => {
     // An export or copy card opens a window at its button and shows nothing before.
