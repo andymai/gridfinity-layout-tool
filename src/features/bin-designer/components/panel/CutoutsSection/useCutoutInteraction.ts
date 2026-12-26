@@ -229,10 +229,15 @@ export function useCutoutInteraction({
 
   // ── Bulk operations ────────────────────────────────────────────────
 
-  /** Select what an edit left behind. Open points belong to the shape that was selected. */
+  /**
+   * Select the copies an edit made, or nothing after a delete. Open points
+   * belong to the shape that was selected. Copies have fresh groups, so an open
+   * group never holds them, and the arrange actions skip what it does not hold.
+   */
   const selectResult = useCallback((ids: ReadonlySet<string>) => {
     setSelection(ids);
     setMode((current) => (current.type === 'vertex-editing' ? { type: 'idle' } : current));
+    if (ids.size > 0) useCutoutSelection.getState().setGroupContext([]);
   }, []);
 
   /** The selection without its locked cutouts, which a delete always keeps. */
@@ -345,6 +350,7 @@ export function useCutoutInteraction({
     cutouts,
     selection,
     setSelection,
+    selectCopies: selectResult,
     onAdd,
     setMode,
     pastDeadZoneRef,

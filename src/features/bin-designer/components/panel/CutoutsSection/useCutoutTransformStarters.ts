@@ -26,6 +26,7 @@ interface UseCutoutTransformStartersOptions {
   readonly cutouts: readonly Cutout[];
   readonly selection: ReadonlySet<string>;
   readonly setSelection: (sel: ReadonlySet<string>) => void;
+  readonly selectCopies: (ids: ReadonlySet<string>) => void;
   readonly onAdd: (cutout: Cutout) => boolean;
   readonly setMode: (mode: InteractionMode) => void;
   readonly pastDeadZoneRef: React.RefObject<boolean>;
@@ -44,6 +45,7 @@ export function useCutoutTransformStarters({
   cutouts,
   selection,
   setSelection,
+  selectCopies,
   onAdd,
   setMode,
   pastDeadZoneRef,
@@ -91,7 +93,7 @@ export function useCutoutTransformStarters({
       let cloneOriginMap: ReadonlyMap<string, string> | null = null;
       if (altKey) {
         const selected = cutouts.filter((c) => effectiveSelection.has(c.id));
-        const clones = addClonedCutouts(selected, onAdd, setSelection, undefined, reportClipped);
+        const clones = addClonedCutouts(selected, onAdd, selectCopies, undefined, reportClipped);
         cloneOriginMap = new Map(clones.map((c) => [c.id, c.originalId]));
         dragSelection = new Set(clones.map((c) => c.id));
       }
@@ -116,7 +118,7 @@ export function useCutoutTransformStarters({
       pastDeadZoneRef.current = false;
       setMode({ type: 'dragging', startX: mmX, startY: mmY, anchorId, offsets });
     },
-    [selection, cutouts, onAdd, setSelection, setMode, pastDeadZoneRef, reportClipped]
+    [selection, cutouts, onAdd, setSelection, selectCopies, setMode, pastDeadZoneRef, reportClipped]
   );
 
   const startLabelDrag = useCallback(

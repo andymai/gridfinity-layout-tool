@@ -457,6 +457,20 @@ describe('useCutoutInteraction', () => {
       expect(mode.offsets.get(mode.anchorId)?.dx).toBe(-5);
     });
 
+    it('leaves the open group on an Alt-drag, and keeps it when no copy is made', () => {
+      const cutouts = [createCutout('a', { groupId: 'g' }), createCutout('b', { groupId: 'g' })];
+      const onAdd = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+      const { result } = renderHook(() => useCutoutInteraction({ ...defaultOpts, cutouts, onAdd }));
+      act(() => useCutoutSelection.getState().requestSelection(['a'], ['g']));
+
+      act(() => result.current.startDrag('a', 15, 15, true));
+      expect(useCutoutSelection.getState().groupContext).toEqual(['g']);
+
+      act(() => useCutoutSelection.getState().requestSelection(['a'], ['g']));
+      act(() => result.current.startDrag('a', 15, 15, true));
+      expect(useCutoutSelection.getState().groupContext).toEqual([]);
+    });
+
     it('anchors on a kept copy when the pressed cutout cannot be copied', () => {
       const cutouts = [createCutout('a', { x: 10 }), createCutout('b', { x: 50 })];
       const onAdd = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);

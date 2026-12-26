@@ -1,12 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
 import type { Cutout } from '@/features/bin-designer/types';
 import { resetAllStores } from '@/test/testUtils';
 import type { CutoutCanvas3DProps } from '../panel/CutoutsSection/renderer';
 import { CutoutWorkspace } from './CutoutWorkspace';
 
-/** The WebGL board: one call for each render, with the props the workspace gave it. */
 const board = vi.hoisted(() => vi.fn<(props: CutoutCanvas3DProps) => void>());
 
 vi.mock('../panel/CutoutsSection/renderer', () => ({
@@ -54,7 +53,7 @@ const select = (...shapeIds: string[]) =>
 const press = (key: string, modifiers: KeyboardEventInit = {}) =>
   act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key, ...modifiers })));
 
-/** A text action of the header; the inspector's own buttons are icons with a longer name. */
+// By its exact name: the icon buttons of the inspector have the same word in a longer one.
 const headerButton = (name: string) => screen.getByRole('button', { name });
 
 const menuItem = (name: string) => {
@@ -73,6 +72,7 @@ beforeEach(() => {
   resetAllStores();
   localStorage.clear();
   useDesignerStore.setState(useDesignerStore.getInitialState());
+  useCutoutSelection.setState(useCutoutSelection.getInitialState());
   board.mockClear();
 });
 
@@ -145,6 +145,22 @@ describe('CutoutWorkspace', () => {
 
       expect(stackedX()).toEqual([20, 0, 40, 22, 2]);
       expect(new Set(cutouts().map((c) => c.zIndex)).size).toBe(5);
+    });
+
+    it('inside an open group leaves the group, so the copy can be centered', () => {
+      openWith([cutout('a', { groupId: 'g' }), cutout('b', { x: 20, groupId: 'g' })]);
+      act(() => boardProps().onDoubleClickCutout('a'));
+      act(() => boardProps().onDoubleClickCutout('a'));
+      expect(useCutoutSelection.getState().groupContext).toEqual(['g']);
+      expect([...boardProps().selection]).toEqual(['a']);
+
+      duplicate();
+      expect(cutouts()[2]).toMatchObject({ x: 2, y: 2 });
+      pickFromMenu('Center in bin');
+
+      const centered = boardProps().binWidth / 2 - 5;
+      expect(cutouts().map((c) => c.x)).toEqual([0, 20, expect.closeTo(centered)]);
+      expect(useCutoutSelection.getState().groupContext).toEqual([]);
     });
   });
 

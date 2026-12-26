@@ -267,7 +267,6 @@ interface WorkspaceHeaderProps {
   readonly onUpdateBatch: (updates: ReadonlyMap<string, Partial<Cutout>>) => void;
   /** Delete the current selection. Absent when every selected shape is locked. */
   readonly onDelete?: () => void;
-  /** Duplicate the current selection. */
   readonly onDuplicate: () => void;
   readonly onGroup: (ids: readonly string[], op?: GroupOp) => void;
   readonly onUngroup: (ids: readonly string[]) => void;
