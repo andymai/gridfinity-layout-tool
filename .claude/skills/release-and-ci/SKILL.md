@@ -36,7 +36,7 @@ The workflow files themselves (`ci.yml`, `release.yml`, `smoke-*.yml`, `vite.con
    ```
    `build:en-locale` is mandatory first — `en.json` is generated and gitignored. A snapshot mismatch fails CI: check the geometry, then update with `-u`. See the **testing** skill for the project layout.
 5. **Build** at "Check bundle size" → bundle-budget recipe below.
-6. **PWA Smoke Test** timeout ("Timed out waiting for Vercel preview") → check the Vercel dashboard for a failed preview build. Previews are opt-in: a `preview/*` branch, or `[preview]` in the head commit message. For real test failures, download the trace artifact, or run locally:
+6. **PWA Smoke Test** timeout ("Timed out waiting for Vercel preview") → check the Vercel dashboard for a failed preview build. Previews are opt-in: a `preview/*` branch, or `[preview]` in the head commit message. For real test failures, download the screenshot artifact, or run locally:
    ```bash
    PLAYWRIGHT_TEST_BASE_URL=<preview-url> pnpm exec playwright test --config=playwright.smoke.config.ts
    ```

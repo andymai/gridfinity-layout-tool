@@ -23,7 +23,9 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL ?? 'http://localhost:4173',
-    trace: 'retain-on-failure',
+    // A trace records every request, and the bypass secret is in the boot URL and
+    // in a header. CI artifacts of a public repository can be downloaded.
+    trace: process.env.VERCEL_BYPASS_SECRET ? 'off' : 'retain-on-failure',
     screenshot: 'only-on-failure',
     actionTimeout: 20_000,
     navigationTimeout: 20_000,
