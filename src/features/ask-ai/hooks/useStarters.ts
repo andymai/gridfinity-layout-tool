@@ -12,10 +12,10 @@ const STILL_MS = 800;
 
 interface Found {
   readonly adapter: AskAiAdapter;
+  readonly subject: unknown;
   readonly fixes: Fixes | null;
   readonly packs: boolean;
 }
-const NOT_FOUND = { fixes: null, packs: false } as const;
 
 export function useStarters(mode: AskAiMode, adapter: AskAiAdapter | null): StarterSet {
   const source = adapter?.situation ?? NONE;
@@ -38,7 +38,7 @@ export function useStarters(mode: AskAiMode, adapter: AskAiAdapter | null): Star
       const fixes = adapter.check?.().then(fixesOf, () => null) ?? null;
       const packs = adapter.packsSmaller?.().catch(() => false) ?? false;
       void Promise.all([fixes, packs]).then(([nowFixes, nowPacks]) => {
-        if (live) setFound({ adapter, fixes: nowFixes, packs: nowPacks });
+        if (live) setFound({ adapter, subject, fixes: nowFixes, packs: nowPacks });
       });
     }, wait);
     return () => {
@@ -46,7 +46,10 @@ export function useStarters(mode: AskAiMode, adapter: AskAiAdapter | null): Star
       window.clearTimeout(timer);
     };
   }, [adapter, subject]);
-  const { fixes, packs } = found !== null && found.adapter === adapter ? found : NOT_FOUND;
+  const here = found !== null && found.adapter === adapter ? found : null;
+  const fixes = here?.fixes ?? null;
+  // A click on a fix runs the checks again; one on a pack goes to the model as it is.
+  const packs = here !== null && here.subject === subject && here.packs;
   return useMemo(() => {
     const without = new Set(unfit.split(' '));
     if (!packs) without.add('pack');
