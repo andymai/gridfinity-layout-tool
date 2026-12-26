@@ -369,6 +369,7 @@
     "commandPalette.askAiQuery",
     "askAi.beta",
     "askAi.send",
+    "askAi.photo.lengthOptional",
     "askAi.change.group.size",
     "askAi.change.group.gridSize",
     "askAi.change.group.gridShift",
