@@ -42,6 +42,7 @@ export interface ParityFile {
   readonly shard?: string;
   /** What `git describe --always --dirty` gave when the run started. */
   readonly commit?: string;
+  readonly filter?: string;
   readonly rows: readonly ParityRow[];
 }
 
@@ -194,7 +195,7 @@ export function compareStrict(ref: ParityFile, cmp: ParityFile): Comparison {
 }
 
 export function mergeShards(files: readonly ParityFile[]): ParityFile {
-  for (const column of ['kernel', 'commit'] as const) {
+  for (const column of ['kernel', 'commit', 'filter'] as const) {
     const values = [...new Set(files.map((f) => f[column] ?? 'unknown'))];
     if (values.length > 1) {
       throw new Error(`the files of one side differ in their ${column}: ${values.join(', ')}`);
@@ -206,12 +207,13 @@ export function mergeShards(files: readonly ParityFile[]): ParityFile {
     if (seen.has(name)) throw new Error(`duplicate row "${name}"`);
     seen.add(name);
   }
-  const shards = new Set(files.flatMap((f) => (f.shard ? [f.shard] : [])));
-  for (const shard of shards) {
-    const total = Number(shard.split('/')[1]);
-    for (let i = 1; i <= total; i++) {
-      if (!shards.has(`${i}/${total}`)) throw new Error(`shard ${i}/${total} is missing`);
-    }
+  const shards = files.map((f) => f.shard ?? '1/1');
+  const total = Number(shards[0]?.split('/')[1]);
+  for (let i = 1; i <= total; i++) {
+    if (!shards.includes(`${i}/${total}`)) throw new Error(`shard ${i}/${total} is missing`);
+  }
+  if (shards.length !== total) {
+    throw new Error(`the files of one side are not one set of shards: ${shards.join(', ')}`);
   }
   return { kernel: files[0]?.kernel ?? '', commit: files[0]?.commit, rows };
 }

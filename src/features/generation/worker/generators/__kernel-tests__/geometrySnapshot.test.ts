@@ -63,7 +63,7 @@ import { clearBaseplateCaches } from '../baseplateCaches';
 import { generateDetachableFeetMesh } from '../detachableFeetOrchestrator';
 import { buildUniqueDividerPieces } from '../dividerBuilder';
 import { generateKnifeRest } from '../knifeRestBuilder';
-import { generateLabelPlates } from '../labelPlateGenerator';
+import { generateLabelPlates, planPlateSeats } from '../labelPlateGenerator';
 import { generateLid, generateStackPlate } from '../lidOrchestrator';
 import { deriveDimensions } from '../pipeline/context';
 import { ALL_SCENARIOS } from '../scenarios';
@@ -79,7 +79,7 @@ import { buildParams } from './scenarioTypes';
 import { getGenerateBaseplate, getGenerateBin, getKernelName, initBrepjs } from './wasmInit';
 
 const OUT = process.env['GEOM_OUT'];
-const FILTER = new RegExp(process.env['GEOM_FILTER'] ?? '', 'i');
+const FILTER = process.env['GEOM_FILTER'] ?? '';
 const SHARD = process.env['GEOM_SHARD'] ?? '1/1';
 
 /** `mode/part`, how to build it, and columns that only this part has. */
@@ -98,11 +98,14 @@ const withoutEdges = (part: Omit<MeshData, 'edgeVertices'>): MeshData => ({
 });
 
 function labelPlates(params: BinParams): BuiltPart {
-  const set = generateLabelPlates(params);
-  if (!set) return null;
+  const planned = planPlateSeats(params, deriveDimensions(params, false)).length;
+  if (planned === 0) return null;
   // It leaves out a plate that fails to build, and those above its limit.
-  if (set.omittedCount > 0) throw new Error(`${set.omittedCount} label plate(s) are not built`);
-  return set.plates.map(withoutEdges);
+  const plates = generateLabelPlates(params)?.plates ?? [];
+  if (plates.length < planned) {
+    throw new Error(`${planned - plates.length} label plate(s) are not built`);
+  }
+  return plates.map(withoutEdges);
 }
 
 function dividerPieces(params: BinParams): BuiltPart {
@@ -251,9 +254,10 @@ function selectCases(): GeometryCase[] {
   if (new Set(CASES.map((c) => c.name)).size !== CASES.length) {
     throw new Error('two geometry cases have the same name');
   }
+  const filter = new RegExp(FILTER, 'i');
   return CASES.map(({ name, parts }) => ({
     name,
-    parts: parts.filter(([part]) => FILTER.test(`${name}/${part}`)),
+    parts: parts.filter(([part]) => filter.test(`${name}/${part}`)),
   }))
     .filter(({ parts }) => parts.length > 0)
     .filter((_, i) => i % total === index - 1);
@@ -282,7 +286,11 @@ describe.skipIf(!OUT)(`geometry snapshot (${getKernelName()}, shard ${SHARD})`, 
     mkdirSync(dirname(OUT), { recursive: true });
     writeFileSync(
       OUT,
-      JSON.stringify({ kernel: getKernelName(), shard: SHARD, commit, rows }, null, 1)
+      JSON.stringify(
+        { kernel: getKernelName(), shard: SHARD, filter: FILTER, commit, rows },
+        null,
+        1
+      )
     );
     console.log(`wrote ${rows.length} rows to ${OUT}`);
   });

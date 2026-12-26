@@ -136,8 +136,22 @@ describe('mergeShards', () => {
   });
 
   it.each([
+    ['a shard twice', ['1/2', '1/2', '2/2']],
+    ['shards of two runs', ['1/2', '2/2', '1/3', '2/3', '3/3']],
+    ['a full run with a shard', [undefined, '1/1']],
+    ['a shard with no total', ['1']],
+  ])('refuses %s', (_, labels) => {
+    const files = labels.map((label, i) => ({
+      ...file({ ...BIN, name: `row ${i}` }),
+      shard: label,
+    }));
+    expect(() => mergeShards(files)).toThrow(/not one set of shards/);
+  });
+
+  it.each([
     ['commit', '0a4446a35', '1b5557b46'],
     ['kernel', 'occt-wasm', 'brepkit'],
+    ['filter', '/lid$', '^baseplate/'],
   ])('refuses shards that differ in their %s', (column, first, second) => {
     const shards = [
       { ...shard('1/2', BIN), [column]: first },
