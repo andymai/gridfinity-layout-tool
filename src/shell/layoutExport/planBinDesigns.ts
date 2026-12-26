@@ -58,7 +58,9 @@ function fitBin(bin: Bin, layout: Layout, defaults: BinParams): ParamsForBin | n
         }
       : {}),
   };
-  for (const from of [defaults, DEFAULT_BIN_PARAMS]) {
+  // A leaning design can put its end support on the next bin, and a link checks no placement.
+  const { slant: _slant, ...upright } = defaults;
+  for (const from of [upright, DEFAULT_BIN_PARAMS]) {
     const fitted = paramsForBin(size, bin, layout, from);
     if (prints(bin, layout, fitted)) return fitted;
   }
