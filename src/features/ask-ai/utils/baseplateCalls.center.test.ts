@@ -88,6 +88,18 @@ describe('a card that centers the grid', () => {
     expect(live().baseplateParams).toEqual(before.baseplateParams);
   });
 
+  it('trims a bin that fills the old margin to the new one, in the same undo step', async () => {
+    const filled = { enabled: true, left: 12, right: 0, front: 0, back: 0 };
+    useLayoutStore.setState(({ layout }) => ({
+      layout: { ...layout, bins: [{ ...bin('Pens', 0, 0.5), overhang: filled }] },
+    }));
+    const steps = useHistoryStore.getState().past.length;
+    await applyBaseplateCall(prepareBaseplateCall(call('equalMargins')), mutations());
+    expect(live().baseplateParams?.paddingLeft).toBe(6);
+    expect(live().bins[0].overhang).toEqual({ ...filled, left: 6 });
+    expect(useHistoryStore.getState().past).toHaveLength(steps + 1);
+  });
+
   it('checks each side of the change at its own size', async () => {
     const check = vi.fn<BaseplateCheck>(() => ({ findings: [] }));
     const card = prepareBaseplateCall(call('wholeCells'), check);
