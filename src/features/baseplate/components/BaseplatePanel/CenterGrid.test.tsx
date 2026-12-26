@@ -7,6 +7,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { binId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { Bin, Drawer, DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
 import { createTestBin, resetAllStores } from '@/test/testUtils';
+import { isPreviewShowing, useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { CenterGrid } from './CenterGrid';
 import { updateBaseplateParams } from './panelState';
 
@@ -252,6 +253,20 @@ describe('CenterGrid', () => {
     expect(layoutNow().bins[0].layerId).toBe(STAGING_ID);
     expect(screen.getByRole('status')).toHaveTextContent('"count":1,"names":"Knife"');
     expect(steps()).toBe(before + 1);
+  });
+
+  it('ends a preview of proposed settings, also when the grid is centered already', () => {
+    seed({}, { paddingLeft: mm(5), paddingRight: mm(5) });
+    render(<Host />);
+    const before = steps();
+    act(() =>
+      useBaseplatePageStore
+        .getState()
+        .setPreview({ ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(9) }, null, null)
+    );
+    center();
+    expect(isPreviewShowing(useBaseplatePageStore.getState())).toBe(false);
+    expect(steps()).toBe(before);
   });
 
   it('resizes only the plate when it does not sync with the layout', () => {

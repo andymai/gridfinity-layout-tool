@@ -5,6 +5,7 @@ import { err, layoutInvalidOperation, ok } from '@/core/result';
 import { binId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import type { Bin, Layout, OverhangConfig } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
+import { resolveBinOverhang } from './drawerMargin';
 import { fitBinsToPlate, trimmedOverhangs } from './overhangTrim';
 
 const NONE: OverhangConfig = { left: 0, right: 0, front: 0, back: 0 };
@@ -69,6 +70,46 @@ describe('trimmedOverhangs', () => {
       createTestBin({ id: binId('plain'), overhang: undefined }),
     ];
     expect(trimmedOverhangs(layoutOf(bins))).toEqual([]);
+  });
+
+  describe('with a draft, whose rim follows the height of the wall', () => {
+    // A 2° lean over the wall of a 6u bin moves the rim out by 1.3 mm.
+    const drafted = (left: number, inset: number, extra = {}): Bin => {
+      const taper = {
+        profile: 'draft' as const,
+        bandHeight: 0,
+        ...{ left: inset, right: 0, front: 0, back: 0 },
+        angleDeg: { left: 2, right: 0, front: 0, back: 0 },
+      };
+      return expanded('drafted', 0, { left, taper }, { height: heightUnits(6), ...extra });
+    };
+    const reach = (bin: Bin, margin: number): number | undefined => {
+      const layout = layoutOf([bin], { left: margin, right: margin });
+      const [trimmed] = trimmedOverhangs(layout);
+      const after = trimmed ? { ...bin, overhang: trimmed.overhang ?? undefined } : bin;
+      return resolveBinOverhang(after, layout)?.left;
+    };
+
+    it('cuts the rim that prints back to the edge, also when the lean is wider than the room', () => {
+      expect(reach(drafted(4, 0), 5)).toBe(5);
+      expect(reach(drafted(8, 0), 4)).toBe(4);
+      expect(reach(drafted(8, 0), 1)).toBe(1);
+      expect(reach(drafted(8, 0), 0)).toBeUndefined();
+    });
+
+    it('leaves a rim that prints inside the margin, whatever width is stored', () => {
+      expect(trimmedOverhangs(layoutOf([drafted(10, 5.3)], { left: 6, right: 6 }))).toEqual([]);
+    });
+
+    it('measures a custom shape by the straight wall that it prints', () => {
+      const cellMask = { cols: 2, rows: 2, cells: [1, 1, 1, 0] };
+      const shaped = drafted(10, 1.3, { cellMask });
+      expect(reach(shaped, 9)).toBe(8.7);
+      expect(reach(shaped, 5)).toBe(5);
+      expect(trimmedOverhangs(layoutOf([shaped], { left: 0, right: 0 }))).toEqual([
+        { id: 'drafted', overhang: null },
+      ]);
+    });
   });
 });
 
