@@ -129,7 +129,7 @@ On a computer or a tablet, each setting on a design card or a baseplate card can
 
 In the bin designer, a <Ui k="binDesigner.preview.proposedBadge" /> badge on the 3D view marks a change that waits for your answer. After you apply a change in the bin designer, Ask AI waits for the 3D preview of the changed bin, for up to one minute. Then it tells you whether the bin built and what the preview warns about, such as a label caption that does not print.
 
-When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocket on one card.
+When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocket on one card. It does the same when you ask for the smallest bin: one card packs the pockets and changes the size of the bin, and one Undo takes both back.
 
 ## Export a design
 
@@ -163,16 +163,16 @@ Type `/` at the start of a question to see the commands of the tool on screen. Y
 
 <Screenshot id="getting-started-ask-ai-commands" alt="The question field of Ask AI with a slash typed. A menu above it lists the commands new, compact, history, help, plan and check, each with a short description." spec="Layout editor, desktop 1440 px, Ask AI open. Type a slash in the question field. Crop to the lower part of the Ask AI column, with the command menu." />
 
-| Command             | Where         | What it does                                                                |
-| ------------------- | ------------- | --------------------------------------------------------------------------- |
-| `/new`              | Each tool     | Starts a new chat.                                                          |
-| `/compact [focus]`  | Each tool     | Condenses the earlier messages. Add what the summary must keep.             |
-| `/history`          | Each tool     | Shows your saved chats.                                                     |
-| `/help`             | Each tool     | Shows what Ask AI can do in this tool.                                      |
-| `/check`            | Each tool     | Runs the checks of the tool, explains what they find and offers a fix.      |
-| `/plan WxD [items]` | Layout editor | Plans a drawer and gives it as a preview.                                   |
-| `/arrange`          | Bin designer  | Packs and lines up the pockets, and finds the smallest bin that holds them. |
-| `/smooth`           | Bin designer  | Cleans up traced outlines. The cleanup never makes an outline tighter.      |
+| Command             | Where         | What it does                                                           |
+| ------------------- | ------------- | ---------------------------------------------------------------------- |
+| `/new`              | Each tool     | Starts a new chat.                                                     |
+| `/compact [focus]`  | Each tool     | Condenses the earlier messages. Add what the summary must keep.        |
+| `/history`          | Each tool     | Shows your saved chats.                                                |
+| `/help`             | Each tool     | Shows what Ask AI can do in this tool.                                 |
+| `/check`            | Each tool     | Runs the checks of the tool, explains what they find and offers a fix. |
+| `/plan WxD [items]` | Layout editor | Plans a drawer and gives it as a preview.                              |
+| `/arrange`          | Bin designer  | Packs the pockets and gives the bin the smallest size that holds them. |
+| `/smooth`           | Bin designer  | Cleans up traced outlines. The cleanup never makes an outline tighter. |
 
 `/check` uses the app's own checks, so it finds the same problems as the warnings of the tool. In the layout editor, it also lists each bin larger than the print bed, and a grid larger than the measured drawer. It lists each bin with a warning in the right panel, also when you do not select it. <Ui k="askAi.retry" /> under a `/check` answer runs the checks again, so after a fix it reads the tool as it is now.
 

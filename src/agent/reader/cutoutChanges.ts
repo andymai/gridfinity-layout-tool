@@ -6,7 +6,7 @@ import {
   newToolSet,
   proposeCutoutChangesInput,
 } from '@/agent/contract';
-import type { BinRoom, PocketOption, RoomChange } from '@/agent/contract';
+import type { BinRoom, PackOption, PocketOption, RoomChange } from '@/agent/contract';
 import { resolveCutoutLeanDeg, type Cutout } from '@/shared/types/bin';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import {
@@ -25,7 +25,12 @@ import { addFingerAccess, isFingerHead, type FingerAccess } from './cutoutFinger
 import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
 import { sidesUpdate } from './cutoutSides';
 import { prepareRaisedChanges, type RaisedRules } from './raisedChanges';
-import { refused, type PocketRow, type PreparedCutouts } from './cutoutPrepared';
+import {
+  refused,
+  type PocketRow,
+  type PreparedCutouts,
+  type RefusedCutouts,
+} from './cutoutPrepared';
 import { isOk } from '@/core/result';
 import { addNewPocket, parseReason, type Grow, type NewPocketRules } from './cutoutNew';
 import {
@@ -358,20 +363,34 @@ function applyChange(
  */
 type Changes = readonly { readonly path: string; readonly value: unknown }[];
 
-/** The changes run on `open` by the editor's steps, and the design as the designer writes it. */
+type Size = { readonly width: number; readonly depth: number };
+
+/** The op that packs every pocket after the changes of a design change. */
+export const PACK_HEAD = 'fit.1';
+/** The editor puts a new set beside the last one, so only the largest floor takes any set of them. */
+const BENCH: Size = {
+  width: CUTOUT_CHANGE_LIMITS.BIN_UNITS.max,
+  depth: CUTOUT_CHANGE_LIMITS.BIN_UNITS.max,
+};
+
+/**
+ * The changes run on `open` by the editor's steps, and the design as the designer writes it.
+ * With a bench, the changes before the pack run on a floor of that size.
+ */
 function runChanges(
   open: Settings,
   set: Changes,
-  rules: CutoutRules
+  rules: CutoutRules,
+  bench?: Size
 ):
-  | { readonly kind: 'refused'; readonly prepared: PreparedCutouts }
+  | { readonly kind: 'refused'; readonly prepared: RefusedCutouts }
   | {
       readonly kind: 'ran';
       readonly after: Settings;
       readonly added: ReadonlyMap<string, string>;
       readonly run: ArrangeRun;
     } {
-  const no = (prepared: PreparedCutouts) => ({ kind: 'refused' as const, prepared });
+  const no = (prepared: RefusedCutouts) => ({ kind: 'refused' as const, prepared });
   const added = new Map<string, string>();
   const run: ArrangeRun = {
     heads: new Set(),
@@ -386,7 +405,11 @@ function runChanges(
   };
   let params = open;
   try {
+    if (bench) params = rules.design.write(open, { ...bench });
     for (const change of set) {
+      if (bench && change.path === PACK_HEAD) {
+        params = rules.design.write(params, { width: open.width, depth: open.depth });
+      }
       const step = applyChange(params, change.path, change.value, rules, added, run);
       if ('reason' in step) return no(refused(step.path, step.reason, step.room));
       params = step.params;
@@ -430,14 +453,62 @@ export function prepareCutoutChanges(
   return prepareOn(open, parsed.data.set, rules, true);
 }
 
+/** Pocket changes that a pack of every pocket follows; `set` can be empty. */
+export interface PackInput {
+  readonly summary: string;
+  readonly set: readonly unknown[];
+}
+
+type PackSet =
+  | { readonly kind: 'set'; readonly set: Changes }
+  | { readonly kind: 'refused'; readonly prepared: RefusedCutouts };
+
+function packSet(input: PackInput): PackSet {
+  if (input.set.length === 0) return { kind: 'set', set: [] };
+  const parsed = proposeCutoutChangesInput.safeParse(input);
+  if (parsed.success) return { kind: 'set', set: parsed.data.set };
+  const { path, reason } = issueRefusal(input, parsed.error.issues.at(0));
+  return { kind: 'refused', prepared: refused(path, reason) };
+}
+
+/**
+ * The design with the changes made on the largest floor, and with its own size. Their places
+ * mean nothing until the pack, which `preparePack` runs at the size that these pockets need.
+ */
+export function layOut(
+  open: Settings,
+  input: PackInput,
+  rules: CutoutRules
+): { readonly kind: 'laid'; readonly params: Settings } | RefusedCutouts {
+  const changes = packSet(input);
+  if (changes.kind === 'refused') return changes.prepared;
+  if (changes.set.length === 0) return { kind: 'laid', params: open };
+  const ran = runChanges(open, changes.set, rules, BENCH);
+  return ran.kind === 'refused' ? ran.prepared : { kind: 'laid', params: ran.after };
+}
+
+/** The changes, made as `layOut` makes them, and a pack of every pocket on the floor of `open`. */
+export function preparePack(
+  open: Settings,
+  input: PackInput,
+  pack: PackOption,
+  rules: CutoutRules
+): PreparedCutouts {
+  const changes = packSet(input);
+  if (changes.kind === 'refused') return changes.prepared;
+  const set = [...changes.set, { path: PACK_HEAD, value: pack }];
+  return prepareOn(open, set, rules, false, BENCH);
+}
+
 /** The changes on `open`; `canReplay` lets a room be tried by preparing them again at its size. */
 function prepareOn(
   open: Settings,
   set: Changes,
   rules: CutoutRules,
-  canReplay: boolean
+  canReplay: boolean,
+  bench?: Size
 ): PreparedCutouts {
-  const ran = runChanges(open, set, rules);
+  const ran = runChanges(open, set, rules, bench);
   if (ran.kind === 'refused') return ran.prepared;
   const { after, added, run } = ran;
   const touched = new Map([...added.entries()].map(([head, id]) => [id, head]));

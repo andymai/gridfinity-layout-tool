@@ -1,5 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { formatProposeDesignChanges, proposeDesignChangesData } from './designChanges';
+import {
+  formatProposeDesignChanges,
+  proposeDesignChangesData,
+  proposeDesignChangesInput,
+} from './designChanges';
+
+describe('a pack', () => {
+  const input = { summary: 'Pack the pockets', target: 'open', set: [], pack: {} };
+
+  it('needs no setting beside it, and takes no size', () => {
+    expect(proposeDesignChangesInput.safeParse(input).success).toBe(true);
+    expect(proposeDesignChangesInput.safeParse({ ...input, pack: undefined }).success).toBe(false);
+    for (const path of ['width', 'depth']) {
+      const sized = { ...input, set: [{ path, value: 3 }] };
+      expect(proposeDesignChangesInput.safeParse(sized).error?.issues[0].path).toEqual(['set', 0]);
+    }
+    for (const pack of [null, true, { turn: 'yes' }, { gap: 1e9 }]) {
+      expect(proposeDesignChangesInput.safeParse({ ...input, pack }).success).toBe(false);
+    }
+  });
+
+  it('tells the model the size before and after, or that the bin kept it', () => {
+    const packed = (to: { width: number; depth: number }): string =>
+      formatProposeDesignChanges(
+        proposeDesignChangesData.parse({
+          outcome: 'applied',
+          created: false,
+          resized: 0,
+          unlinked: 0,
+          pockets: { added: 0, changed: 2, removed: 0 },
+          packed: { from: { width: 4, depth: 3 }, to },
+          findings: [],
+        }),
+        'Pack the pockets'
+      );
+    expect(packed({ width: 1, depth: 2 })).toContain('from 4 x 3 to 1 x 2 grid units');
+    expect(packed({ width: 4, depth: 3 })).toContain('kept its size of 4 x 3 grid units');
+  });
+});
 
 describe('formatProposeDesignChanges', () => {
   const applied = (extra: object): string =>
