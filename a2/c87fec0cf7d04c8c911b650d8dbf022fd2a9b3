@@ -1,0 +1,21 @@
+src/features/bin-designer/utils/binText.test.ts
+  s_16e4c3aefa66e5::t_fb6ada87f2d8e9 89-96,136-150
+src/features/bin-designer/utils/binText.ts
+  s_16e4c3aefa66e5::t_b550f978c70b0e 13,26-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a2c87fec0cf7d04c8c911b650d8dbf022fd2a9b3",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
