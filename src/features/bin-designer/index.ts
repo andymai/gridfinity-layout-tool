@@ -61,6 +61,8 @@ export {
   saveDesign,
 } from './storage';
 export { isEditedInDesigner, writeOverDesign } from './designWriteApi';
+export { countNewlyClipped } from './resizeClipApi';
+export { paramsAtSize } from './utils/paramWrite';
 export { migrateParams } from './constants/paramMigration';
 export { ensureSlantRowDesign } from './utils/slantRowDesign';
 
@@ -77,6 +79,8 @@ export { designStoreAdapter } from './storage/designStoreAdapter';
 export { useBackgroundThumbnailRegen } from './hooks/useBackgroundThumbnailRegen';
 export { useMeshFileMaintenance } from './hooks/useMeshFileMaintenance';
 export { useCustomBins } from './hooks/useCustomBins';
+export { showInDesigner } from './hooks/showInDesigner';
+export { holdUnsavedEdit, queueDesignWrite, takeUnsavedEditOf } from './hooks/designSaveGate';
 export { startTrayPlacement } from './hooks/usePlaceBinInLayout';
 export {
   useDesignThumbnail,
@@ -101,7 +105,11 @@ export { deriveWallSegments } from './utils/compartments';
 // CompartmentConfig from a set of layout bins and must keep the parallel
 // `compartmentTexts` in lockstep with the renumbered cells.
 export { normalizeIdsWithRemap, remapCompartmentTexts } from './utils/compartments';
-export { placedBuildProblem, validateBinParams } from './utils/validation';
+export {
+  placedBuildProblem,
+  validateBinParams,
+  validateParamsCompartments,
+} from './utils/validation';
 export type { PlacedBuildProblem } from './utils/validation';
 // Exposed for shared/hooks/useLabelPlateCounts, which counts the plates that the
 // layout export makes.

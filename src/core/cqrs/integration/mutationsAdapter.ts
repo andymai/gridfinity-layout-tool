@@ -29,6 +29,7 @@ import type { UpdateDrawerPayload } from '../commands/drawerCommands';
 import type { ChangeSet } from '../changeSet/schema';
 import type { CommandBus } from '../bus/commandBus';
 import type { DomainEvent } from '../events';
+import type { GridShiftChange } from '../events/drawerEvents';
 import type { CommandResult } from '../types';
 
 /**
@@ -214,8 +215,8 @@ export function createCqrsMutations(bus: CommandBus): Mutations {
       bus.dispatch(createCommand('layout.setHeightUnitMm', { mm }));
     },
 
-    setBaseplateParams(params: StoredBaseplateParams): void {
-      bus.dispatch(createCommand('layout.setBaseplateParams', { params }));
+    setBaseplateParams(params: StoredBaseplateParams, gridShift?: GridShiftChange): void {
+      bus.dispatch(createCommand('layout.setBaseplateParams', { params, gridShift }));
     },
 
     setActiveBaseplate(designId: BaseplateDesignId | null, params: StoredBaseplateParams): void {

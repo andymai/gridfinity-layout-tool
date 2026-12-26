@@ -14,9 +14,10 @@ import { useTranslation } from '@/i18n';
 
 export function SyncDimensionsDialog() {
   const t = useTranslation();
-  const { pendingSync, hideSyncDialog, declineSyncDialog } = useLinkingStore(
+  const { pendingSync, noticeOpen, hideSyncDialog, declineSyncDialog } = useLinkingStore(
     useShallow((s) => ({
       pendingSync: s.pendingSync,
+      noticeOpen: s.pendingDesignerUpdated !== null,
       hideSyncDialog: s.hideSyncDialog,
       declineSyncDialog: s.declineSyncDialog,
     }))
@@ -43,7 +44,8 @@ export function SyncDimensionsDialog() {
     hideSyncDialog(pendingSync);
   }, [syncing, pendingSync, executeSyncFromDesign, hideSyncDialog]);
 
-  if (!pendingSync) return null;
+  // One resize can open both: the notice about the design, then this for its other bins.
+  if (!pendingSync || noticeOpen) return null;
 
   const { designName, comparison, eligibility, binsHaveVaryingDimensions } = pendingSync;
   const canSyncCount = eligibility.filter((e) => e.canSync).length;

@@ -14,6 +14,7 @@ import { produce } from 'immer';
 import type { DomainEvent } from '../events';
 import { applyChangeSetEvents } from '../changeSet/simulate';
 import { settledBins } from '@/core/cqrs/v2/domain/drawer/displacement';
+import { storeGridShift } from '@/core/cqrs/v2/domain/drawer/gridShift';
 import {
   moveOutdatesPrint,
   withoutMarksOutdatedByFrame,
@@ -185,12 +186,7 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       if ('measuredMm' in event.payload.changes && event.payload.changes.measuredMm === undefined) {
         delete next.drawer.measuredMm;
       }
-      if ('gridShiftX' in event.payload.changes && event.payload.changes.gridShiftX === undefined) {
-        delete next.drawer.gridShiftX;
-      }
-      if ('gridShiftY' in event.payload.changes && event.payload.changes.gridShiftY === undefined) {
-        delete next.drawer.gridShiftY;
-      }
+      storeGridShift(next.drawer, event.payload.changes);
       break;
     }
 
@@ -253,11 +249,13 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       break;
 
     case 'layout.baseplateParamsSet': {
+      const { params, gridShift = {} } = event.payload;
       next.bins = withoutMarksOutdatedByFrame(next.bins, next, {
-        drawer: next.drawer,
-        baseplateParams: event.payload.params,
+        drawer: { ...next.drawer, ...gridShift },
+        baseplateParams: params,
       });
-      next.baseplateParams = event.payload.params;
+      next.baseplateParams = params;
+      storeGridShift(next.drawer, gridShift);
       // Mirror setBaseplateParams.apply(): padding moves the perimeter frame
       //, so the event may carry a displacement cascade. Absent on
       // events that predate the field — bins stay untouched then.

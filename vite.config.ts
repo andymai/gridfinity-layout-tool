@@ -24,6 +24,7 @@ import {
   LLMS_NAVIGATION,
 } from './scripts/contentRoutes';
 import { manifestScreenshotEntries } from './scripts/manifestScreenshots';
+import { addLoadedFiles, precacheEntries } from './scripts/vite-precache';
 import { skewProtectionFetchOptions } from './scripts/skew-protection';
 
 // The prerendered content pages, mirroring the rewrites in vercel.json. They are
@@ -45,13 +46,12 @@ const CONTENT_ROUTE = new RegExp(`^${CONTENT_ROUTE_SOURCE}`);
 const CONTENT_ROUTE_HREF = new RegExp(CONTENT_ROUTE_SOURCE);
 
 // Chunks reachable from the entry by static import, i.e. the ones the app needs
-// to boot, plus the PRECACHED_LAZY_MODULES chunks. Collected from the bundle
-// graph so the precache can hold the boot graph and nothing else: precaching
-// every emitted chunk downloads all ~190 of them on install, including the
-// designer, community and baseplate code that a given visitor may never open,
-// which is the code splitting paid for twice.
-const precachedChunks = new Set<string>();
-const precachedAssets = new Set<string>();
+// to boot, plus the PRECACHED_LAZY_MODULES chunks, and the CSS, images and fonts
+// that they import. Collected from the bundle graph so the precache can hold the
+// boot graph and nothing else: precaching every emitted chunk downloads all ~190
+// of them on install, including the designer, community and baseplate code that a
+// given visitor may never open, which is the code splitting paid for twice.
+const precachedFiles = new Set<string>();
 
 // Surfaces that load on first use, off first paint, yet stay in the precache,
 // so an installed app still opens them offline. The build fails when
@@ -67,25 +67,19 @@ const PRECACHED_LAZY_MODULES = [
   'src/features/design-linking/components/LinkedDesignSection/LinkedDesignSection.tsx',
   'src/features/design-linking/components/Dialogs/MakeBentoDialog/MakeBentoDialog.tsx',
   'src/shell/AskAi/AskAiMount/AskAiMount.tsx',
+  // Without it, an offline visit after an update shows raw keys.
+  'src/i18n/locales/en.json',
 ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url)));
 
 const collectPrecachedChunks = (): PluginOption => ({
   name: 'collect-precached-chunks',
   generateBundle(_options, bundle) {
-    precachedChunks.clear();
-    precachedAssets.clear();
-    const walk = (fileName: string): void => {
-      if (precachedChunks.has(fileName)) return;
-      if (!Object.hasOwn(bundle, fileName)) return;
-      const chunk = bundle[fileName];
-      if (chunk.type !== 'chunk') return;
-      precachedChunks.add(fileName);
-      for (const asset of chunk.viteMetadata?.importedAssets ?? []) precachedAssets.add(asset);
-      for (const imported of chunk.imports) walk(imported);
-    };
+    precachedFiles.clear();
     const chunks = Object.values(bundle).filter((output) => output.type === 'chunk');
-    for (const chunk of chunks) if (chunk.isEntry) walk(chunk.fileName);
-    const boot = new Set(precachedChunks);
+    for (const chunk of chunks) {
+      if (chunk.isEntry) addLoadedFiles(precachedFiles, bundle, chunk.fileName);
+    }
+    const boot = new Set(precachedFiles);
     for (const id of PRECACHED_LAZY_MODULES) {
       const owners = chunks.filter((chunk) => chunk.moduleIds.includes(id));
       if (owners.length === 0) this.error(`${id} is in no chunk. Update PRECACHED_LAZY_MODULES.`);
@@ -93,7 +87,7 @@ const collectPrecachedChunks = (): PluginOption => ({
         if (boot.has(owner.fileName)) {
           this.error(`${id} is in the startup chunk ${owner.fileName}. Find its static importer.`);
         }
-        walk(owner.fileName);
+        addLoadedFiles(precachedFiles, bundle, owner.fileName);
       }
     }
 
@@ -109,7 +103,7 @@ const collectPrecachedChunks = (): PluginOption => ({
       if (chunk.moduleIds.includes(PHONE_SHELL)) walkPhoneShell(chunk.fileName);
     }
     if (phoneShell.size === 0) this.error(`${PHONE_SHELL} is in no chunk. Update PHONE_SHELL.`);
-    const leaked = [...precachedChunks, ...phoneShell].find((file) =>
+    const leaked = [...precachedFiles, ...phoneShell].find((file) =>
       DESIGNER_ONLY_CHUNKS.test(file)
     );
     if (leaked) {
@@ -317,19 +311,11 @@ export default defineConfig({
         // not known until the bundle exists, so the filtering happens here, against
         // the graph collected in generateBundle. A lazy chunk left out is fetched
         // and runtime-cached the first time its route is opened; the tradeoff is
-        // that a route never visited online is not available offline. Images
-        // that code imports (under assets/) follow the same rule, so a lazy
-        // view's pictures load when that view opens.
+        // that a route never visited online is not available offline. CSS, images
+        // and fonts that code imports (under assets/) follow the same rule, so a
+        // lazy view's files load when that view opens.
         manifestTransforms: [
-          (entries) => {
-            const manifest = entries.filter((entry) => {
-              if (/^assets\/.*\.js$/.test(entry.url)) return precachedChunks.has(entry.url);
-              if (/^assets\/.*\.(?:png|svg)$/.test(entry.url))
-                return precachedAssets.has(entry.url);
-              return true;
-            });
-            return { manifest, warnings: [] };
-          },
+          (entries) => ({ manifest: precacheEntries(entries, precachedFiles), warnings: [] }),
         ],
         // Prefix all cache names to prevent conflicts
         cacheId: 'gridfinity-v1',

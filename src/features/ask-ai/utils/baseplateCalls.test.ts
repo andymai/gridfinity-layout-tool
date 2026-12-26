@@ -1,18 +1,26 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { ChangeFinding } from '@/agent/contract';
-import { commandBus } from '@/core/cqrs';
+import { commandBus, connectSelectionPruning, eventBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { computeDisplacedBins } from '@/core/cqrs/v2/domain/drawer/displacement';
+import { computeDisplacedBins, hasSupportOutside } from '@/core/cqrs/v2/domain/drawer/displacement';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { STAGING_ID } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
-import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
+import { useSelectionStore } from '@/core/store/selection';
+import { binId, gridUnits, heightUnits, layerId, layoutId, mm } from '@/core/types';
 import type { DrawerOutline, StoredBaseplateParams } from '@/core/types';
 import { lowProfileConnectorsFit } from '@/features/baseplate/domain';
 import type { Mutations } from '@/shared/contexts';
+import { placedSlant, slantConflicts } from '@/shared/utils/placedSlant';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
-import { applyBaseplateCall, prepareBaseplateCall, registerLowProfileRule } from './baseplateCalls';
+import {
+  applyBaseplateCall,
+  currentBaseplateChange,
+  prepareBaseplateCall,
+  registerLowProfileRule,
+  stashedByChange,
+} from './baseplateCalls';
 import type { BaseplateCallData, BaseplateCheck } from './baseplateCalls';
 
 const call = (set: { path: string; value: unknown }[]) => ({
@@ -146,9 +154,9 @@ describe('baseplate calls', () => {
       const mutations = createCqrsMutations(commandBus);
       return {
         ...mutations,
-        setBaseplateParams: (params) => {
+        setBaseplateParams: (...args) => {
           writes.push('params');
-          mutations.setBaseplateParams(params);
+          mutations.setBaseplateParams(...args);
         },
         updateDrawer: (updates) => {
           writes.push('drawer');
@@ -175,19 +183,26 @@ describe('baseplate calls', () => {
     });
 
     const layout = () => useLayoutStore.getState().layout;
+    const slantedAt = (x: number) =>
+      createTestBin({
+        id: binId('slanted'),
+        x: gridUnits(x),
+        y: gridUnits(0),
+        slant: { angleDeg: 45, side: 'right', endSupport: true },
+      });
     const staged = () =>
       layout()
         .bins.filter((b) => b.layerId === STAGING_ID)
         .map((b) => b.id);
 
-    it('writes the params and then the shift, as one undo step that Undo reverts', async () => {
+    it('writes the params with the shift, as one undo step that Undo reverts', async () => {
       const prepared = prepareBaseplateCall(call(SHIFTED));
       expect((prepared.data as BaseplateCallData).changes).toEqual([
         { path: 'paddingFront', from: 0, to: 10.5 },
         { path: 'gridShiftX', from: 0, to: -44 },
       ]);
       expect(await applyBaseplateCall(prepared, recorded())).toEqual({ outcome: 'applied' });
-      expect(writes).toEqual(['params', 'drawer']);
+      expect(writes).toEqual(['params']);
       expect(layout().baseplateParams?.paddingFront).toBe(10.5);
       expect(layout().drawer.gridShiftX).toBe(-44);
       expect(useHistoryStore.getState().past).toHaveLength(1);
@@ -239,18 +254,109 @@ describe('baseplate calls', () => {
     });
 
     it('stashes a slanted bin that the shift leaves without its support cells', async () => {
-      const slanted = createTestBin({
-        id: binId('slanted'),
-        x: gridUnits(2),
-        y: gridUnits(0),
-        slant: { angleDeg: 45, side: 'right', endSupport: true },
-      });
+      const slanted = slantedAt(1);
       useLayoutStore.setState({ layout: { ...layout(), bins: [slanted] } });
-      const shifted = prepareBaseplateCall(call(SHIFTED));
+      expect(hasSupportOutside(slanted, layout())).toBe(false);
+      const shifted = prepareBaseplateCall(
+        call([
+          { path: 'paddingFront', value: 10.5 },
+          { path: 'gridShiftX', value: 2 },
+        ])
+      );
       expect(await applyBaseplateCall(shifted, recorded())).toEqual({ outcome: 'applied' });
       const { drawer, baseplateParams, gridUnitMm } = layout();
       expect(computeDisplacedBins([slanted], drawer, baseplateParams, gridUnitMm)).toEqual([]);
       expect(staged()).toEqual(['slanted']);
+    });
+
+    it('stashes and names a slanted bin that the padding alone leaves without its support cells', async () => {
+      const slanted = { ...slantedAt(1), label: 'Slanted' };
+      useLayoutStore.setState({ layout: { ...layout(), bins: [slanted] } });
+      expect(hasSupportOutside(slanted, layout())).toBe(false);
+      const prepared = prepareBaseplateCall(call([{ path: 'paddingFront', value: 4 }]));
+      const now = currentBaseplateChange(prepared);
+      if (now?.kind !== 'preview') throw new Error('the change must prepare');
+      expect(stashedByChange(prepared, now)).toEqual(['Slanted']);
+      expect(await applyBaseplateCall(prepared, recorded())).toEqual({ outcome: 'applied' });
+      const { drawer, baseplateParams, gridUnitMm } = layout();
+      expect(computeDisplacedBins([slanted], drawer, baseplateParams, gridUnitMm)).toEqual([]);
+      expect(staged()).toEqual(['slanted']);
+    });
+
+    it('names on the card the bins that Apply stashes for a shift or for padding', async () => {
+      const padded = { path: 'paddingFront', value: 10.5 };
+      for (const changes of [[padded], [padded, { path: 'gridShiftX', value: 2 }]]) {
+        const before = layout();
+        const prepared = prepareBaseplateCall(call(changes));
+        const now = currentBaseplateChange(prepared);
+        if (now?.kind !== 'preview') throw new Error('the change must prepare');
+        const names = stashedByChange(prepared, now);
+        expect(layout()).toBe(before);
+        expect(await applyBaseplateCall(prepared, recorded())).toEqual({ outcome: 'applied' });
+        expect(staged().length).toBeGreaterThan(0);
+        const sizes = before.bins.filter(({ id }) => staged().includes(id));
+        expect(names).toEqual(sizes.map(({ width, depth }) => `${width} × ${depth}`));
+        useLayoutStore.setState({ layout: before });
+      }
+    });
+
+    it.each([
+      ['with a shift', [...SHIFTED, { path: 'lowProfileBase', value: true }]],
+      ['alone', [{ path: 'lowProfileBase', value: true }]],
+    ])(
+      'stashes and names a leaning bin whose support the low base %s makes too long',
+      async (_name, changes) => {
+        const leaning = createTestBin({
+          ...slantedAt(2),
+          label: 'Leaning',
+          height: heightUnits(7),
+          slant: { angleDeg: 43, side: 'left', endSupport: true },
+        });
+        const before = { ...layout(), bins: [bin(0, 0), leaning] };
+        expect(placedSlant(leaning, before)?.support).toMatchObject({ x: 1, width: 1 });
+        expect(placedSlant(leaning, { ...before, lowProfileBase: true })?.support).toMatchObject({
+          x: 0,
+          width: 2,
+        });
+        useLayoutStore.setState({ layout: before });
+        const prepared = prepareBaseplateCall(call(changes));
+        const now = currentBaseplateChange(prepared);
+        if (now?.kind !== 'preview') throw new Error('the change must prepare');
+        expect(stashedByChange(prepared, now)).toEqual(['Leaning']);
+        expect(await applyBaseplateCall(prepared, recorded())).toEqual({ outcome: 'applied' });
+        expect(staged()).toEqual(['slanted']);
+        expect(useHistoryStore.getState().past).toHaveLength(1);
+        useHistoryStore.getState().undo();
+        expect(staged()).toEqual([]);
+      }
+    );
+
+    it('keeps a leaning bin whose support stood on another bin before the change', async () => {
+      const leaning = slantedAt(1);
+      useLayoutStore.setState({ layout: { ...layout(), bins: [leaning, bin(2, 0)] } });
+      expect(slantConflicts(leaning, placedSlant(leaning, layout()), layout())).toHaveLength(1);
+      const prepared = prepareBaseplateCall(call([{ path: 'lowProfileBase', value: true }]));
+      expect(await applyBaseplateCall(prepared, recorded())).toEqual({ outcome: 'applied' });
+      expect(staged()).toEqual([]);
+    });
+
+    it('names no bin that the padding alone would stash and the shift keeps', () => {
+      const prepared = prepareBaseplateCall(call(SHIFTED));
+      const now = currentBaseplateChange(prepared);
+      if (now?.kind !== 'preview') throw new Error('the change must prepare');
+      useLayoutStore.setState({
+        layout: { ...layout(), bins: [{ ...bin(2, 0), label: 'Kept' }] },
+      });
+      expect(stashedByChange(prepared, now)).toEqual([]);
+    });
+
+    it('keeps a slanted bin that had no support cells before the change', async () => {
+      const slanted = slantedAt(2);
+      useLayoutStore.setState({ layout: { ...layout(), bins: [slanted] } });
+      expect(hasSupportOutside(slanted, layout())).toBe(true);
+      await applyBaseplateCall(prepareBaseplateCall(call(SHIFTED)), recorded());
+      expect(layout().drawer.gridShiftX).toBe(-44);
+      expect(layout().bins).toEqual([slanted]);
     });
 
     it('skips a write that changes nothing', async () => {
@@ -282,13 +388,66 @@ describe('baseplate calls', () => {
       expect(useHistoryStore.getState().past).toHaveLength(steps);
     });
 
-    it('undoes the params when the drawer does not take the shift', async () => {
-      const dropped = { ...recorded(), updateDrawer: () => undefined };
-      const result = await applyBaseplateCall(prepareBaseplateCall(call(SHIFTED)), dropped);
-      expect(result).toMatchObject({ outcome: 'refused', path: null });
-      expect(layout().baseplateParams?.paddingFront).toBe(0);
-      expect(staged()).toEqual([]);
-      expect(useHistoryStore.getState().past).toHaveLength(0);
+    it('keeps the selection of a bin that only the new padding alone would stash', async () => {
+      const disconnect = connectSelectionPruning(eventBus);
+      onTestFinished(disconnect);
+      useSelectionStore.setState({ selectedBinIds: [binId('b20')], focusedBinId: binId('b20') });
+      await applyBaseplateCall(prepareBaseplateCall(call(SHIFTED)), recorded());
+      expect(staged()).not.toContain('b20');
+      expect(useSelectionStore.getState()).toMatchObject({
+        selectedBinIds: ['b20'],
+        focusedBinId: 'b20',
+      });
+    });
+
+    it('keeps a stack that was already too tall for the drawer', async () => {
+      const layers = ['low', 'high'].map((id) => ({
+        id: layerId(id),
+        name: id,
+        height: heightUnits(8),
+      }));
+      const bins = layers.map((layer) => ({
+        ...bin(2, 0),
+        id: binId(`on-${layer.id}`),
+        layerId: layer.id,
+        height: layer.height,
+      }));
+      useLayoutStore.setState({ layout: { ...layout(), layers, bins } });
+      const result = await applyBaseplateCall(prepareBaseplateCall(call(SHIFTED)), recorded());
+      expect(result).toEqual({ outcome: 'applied' });
+      expect(layout().bins).toEqual(bins);
+    });
+
+    describe('when the drawer does not take the shift', () => {
+      const dropped = (): Mutations => {
+        const mutations = recorded();
+        return {
+          ...mutations,
+          setBaseplateParams: (params) => mutations.setBaseplateParams(params),
+          updateDrawer: () => undefined,
+        };
+      };
+
+      it('takes the params back too', async () => {
+        const result = await applyBaseplateCall(prepareBaseplateCall(call(SHIFTED)), dropped());
+        expect(result).toMatchObject({ outcome: 'refused', path: null });
+        expect(layout().baseplateParams?.paddingFront).toBe(0);
+        expect(staged()).toEqual([]);
+        expect(useHistoryStore.getState().past).toHaveLength(0);
+      });
+
+      it('offers no Redo of the refused change, and keeps the Redo from before it', async () => {
+        const { setName } = createCqrsMutations(commandBus);
+        setName('Workshop');
+        useHistoryStore.getState().undo();
+        const { past, future } = useHistoryStore.getState();
+        expect(future).toHaveLength(1);
+        await applyBaseplateCall(prepareBaseplateCall(call(SHIFTED)), dropped());
+        expect(useHistoryStore.getState()).toMatchObject({ past, future, canRedo: true });
+        useHistoryStore.getState().redo();
+        expect(layout().name).toBe('Workshop');
+        expect(layout().baseplateParams?.paddingFront).toBe(0);
+      });
     });
   });
 
@@ -315,9 +474,9 @@ describe('baseplate calls', () => {
       const mutations = createCqrsMutations(commandBus);
       return {
         ...mutations,
-        setBaseplateParams: (params) => {
+        setBaseplateParams: (...args) => {
           writes.push('params');
-          mutations.setBaseplateParams(params);
+          mutations.setBaseplateParams(...args);
         },
         updateDrawer: (updates) => {
           writes.push('drawer');
@@ -345,7 +504,7 @@ describe('baseplate calls', () => {
       registerLowProfileRule(null);
     });
 
-    it('writes the params and then the low-profile base, as one undo step that Undo reverts', async () => {
+    it('writes the low-profile base and then the params, as one undo step that Undo reverts', async () => {
       const prepared = prepareBaseplateCall(
         call([
           { path: 'lowProfileBase', value: true },
@@ -357,7 +516,7 @@ describe('baseplate calls', () => {
         { path: 'lowProfileBase', from: false, to: true },
       ]);
       expect(await applyBaseplateCall(prepared, recorded())).toEqual({ outcome: 'applied' });
-      expect(writes).toEqual(['params', 'lowProfileBase']);
+      expect(writes).toEqual(['lowProfileBase', 'params']);
       expect(layout().lowProfileBase).toBe(true);
       expect(layout().baseplateParams?.magnetHoles).toBe(true);
       expect(useHistoryStore.getState().past).toHaveLength(1);

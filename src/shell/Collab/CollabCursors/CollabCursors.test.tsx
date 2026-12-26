@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { CollabCursors } from './CollabCursors';
-import { resetAllStores } from '@/test/testUtils';
-import { gridUnits } from '@/core/types';
+import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { useLayoutStore } from '@/core/store/layout';
+import { gridUnits, heightUnits, mm } from '@/core/types';
 
 // Mock Liveblocks hooks
 vi.mock('@/liveblocks.config', () => ({
@@ -11,8 +12,16 @@ vi.mock('@/liveblocks.config', () => ({
 
 // Mock child components
 vi.mock('../CollabCursor', () => ({
-  CollabCursor: ({ presence }: { presence: { name: string } }) => (
-    <div data-testid="collab-cursor">{presence.name}</div>
+  CollabCursor: ({
+    presence,
+    position,
+  }: {
+    presence: { name: string };
+    position: { x: number; y: number };
+  }) => (
+    <div data-testid="collab-cursor" data-position={`${position.x},${position.y}`}>
+      {presence.name}
+    </div>
   ),
 }));
 
@@ -176,5 +185,44 @@ describe('CollabCursors', () => {
 
     render(<CollabCursors />);
     expect(screen.getByLabelText(/Viewing with 1 others/)).toBeInTheDocument();
+  });
+
+  // A cursor travels as a share of the grid box: 33 px per column and, at a
+  // 21 mm row on a 42 mm grid, 17 px per row, plus the 1 px outer gap.
+  it.each([
+    { pitchY: 21, position: '100,69' },
+    { pitchY: undefined, position: '100,133' },
+  ])('places a remote cursor on the grid at depth pitch $pitchY', ({ pitchY, position }) => {
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        drawer: { width: gridUnits(6), depth: gridUnits(8), height: heightUnits(12) },
+        ...(pitchY !== undefined && { gridUnitMmY: mm(pitchY) }),
+      }),
+    });
+    const cursor = { x: gridUnits(100 / 199), y: gridUnits(0.5) };
+    vi.mocked(useOthers).mockReturnValue([
+      {
+        connectionId: 1,
+        presence: { cursor, name: 'User 1', color: '#ff0000', interaction: { type: 'idle' } },
+      },
+    ]);
+    vi.mocked(useInterpolatedPresence).mockImplementation(
+      (gridWidth, gridHeight) =>
+        new Map([
+          [
+            1,
+            {
+              x: Math.round(cursor.x * gridWidth),
+              y: Math.round(cursor.y * gridHeight),
+              isVisible: true,
+              opacity: 1,
+            },
+          ],
+        ])
+    );
+
+    render(<CollabCursors />);
+
+    expect(screen.getByTestId('collab-cursor')).toHaveAttribute('data-position', position);
   });
 });

@@ -722,6 +722,75 @@ describe('history store', () => {
     });
   });
 
+  describe('rollBack', () => {
+    const { setName } = createCqrsMutations(commandBus);
+    const name = () => useLayoutStore.getState().layout.name;
+    const mark = () => useHistoryStore.getState();
+
+    it('takes back every step since the mark, with the selection and the Redo from before them', () => {
+      useLayoutStore.setState({ layout: createTestLayout({ name: 'First' }) });
+      setName('Second');
+      setName('Third');
+      useHistoryStore.getState().undo();
+      useSelectionStore.setState({ selectedBinIds: [] });
+      const { past, future } = mark();
+      const toasts = useToastStore.getState().toasts.length;
+      const before = mark();
+
+      setName('Failed');
+      setName('Failed again');
+      useHistoryStore.getState().rollBack(before);
+
+      expect(name()).toBe('Second');
+      expect(mark()).toMatchObject({ past, future, canUndo: true, canRedo: true });
+      expect(useToastStore.getState().toasts).toHaveLength(toasts);
+      useHistoryStore.getState().redo();
+      expect(name()).toBe('Third');
+    });
+
+    it('brings back the selection that the first step had', () => {
+      const bin = createTestBin();
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [bin] }) });
+      useSelectionStore.setState({ selectedBinIds: [bin.id] });
+      const before = mark();
+      setName('Failed');
+      useSelectionStore.setState({ selectedBinIds: [] });
+      setName('Failed again');
+      useHistoryStore.getState().rollBack(before);
+      expect(useSelectionStore.getState().selectedBinIds).toEqual([bin.id]);
+    });
+
+    it('brings back the half-grid mode that a later step changed', () => {
+      useHalfGridModeStore.getState().setHalfGridMode(false);
+      const before = mark();
+      setName('Failed');
+      useHistoryStore.getState().push(useLayoutStore.getState().layout, 'bin.add', undefined, {
+        halfGridMode: false,
+      });
+      useHalfGridModeStore.getState().setHalfGridMode(true);
+      useHistoryStore.getState().rollBack(before);
+      expect(useHalfGridModeStore.getState().halfGridMode).toBe(false);
+    });
+
+    it('changes nothing when no step followed the mark', () => {
+      setName('Kept');
+      useHistoryStore.getState().rollBack(mark());
+      expect(name()).toBe('Kept');
+      expect(mark().past).toHaveLength(1);
+    });
+
+    it('takes back a step that pushed the oldest one out of a full stack', () => {
+      useLayoutStore.setState({ layout: createTestLayout({ name: 'Start' }) });
+      for (let i = 1; i <= CONSTRAINTS.UNDO_LIMIT; i++) setName(`Name ${i}`);
+      const before = mark();
+      setName('Failed');
+      expect(mark().past[0]).not.toBe(before.past[0]);
+      useHistoryStore.getState().rollBack(before);
+      expect(name()).toBe(`Name ${CONSTRAINTS.UNDO_LIMIT}`);
+      expect(mark().past).toBe(before.past);
+    });
+  });
+
   describe('the bus it restores through', () => {
     it('sends one restore for an undo and one for a redo, each with its layout and direction', () => {
       const dispatch = vi.fn(commandBus.dispatch);
@@ -754,6 +823,9 @@ describe('history store', () => {
 
       expect(() => unconnected.getState().undo()).toThrow('command bus');
       expect(() => unconnected.getState().redo()).toThrow('command bus');
+      expect(() => unconnected.getState().rollBack({ past: [], future: [] })).toThrow(
+        'command bus'
+      );
       expect(unconnected.getState()).toMatchObject(stacks);
     });
   });

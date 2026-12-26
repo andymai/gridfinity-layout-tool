@@ -41,6 +41,7 @@ export type {
   GridUnitMmSetEvent,
   HeightUnitMmSetEvent,
   BaseplateParamsSetEvent,
+  GridShiftChange,
   ActiveBaseplateSetEvent,
   ChangeSetAppliedEvent,
 } from './drawerEvents';
