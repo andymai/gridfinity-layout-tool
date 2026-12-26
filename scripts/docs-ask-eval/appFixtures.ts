@@ -417,10 +417,13 @@ export function appCode(): Promise<AppCode> {
       (en.default[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) =>
         String(vars?.[name] ?? '')
       );
-    const rules = shared.designRules({
-      defaults: () => ({ ...defaults.DEFAULT_BIN_PARAMS }),
-      t: english,
-    });
+    const rules = {
+      ...shared.designRules({
+        defaults: () => ({ ...defaults.DEFAULT_BIN_PARAMS }),
+        t: english,
+      }),
+      layoutTools: true,
+    };
     type Plain = {
       baseplateParams?: unknown;
       drawer: Readonly<Record<string, unknown>>;

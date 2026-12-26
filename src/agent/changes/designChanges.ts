@@ -68,6 +68,8 @@ export interface DesignRules {
     | { readonly ok: false; readonly path: string; readonly reason: string };
   /** What the setting at `path` holds, or null where any value may go, as in a map of colors. */
   shape(path: string): SettingShape | null;
+  /** The model also has propose_changes and propose_baseplate_changes, so a refusal can name them. */
+  readonly layoutTools?: boolean;
 }
 
 // The cutout editor owns the cutouts and their files; the grid's second pitch
@@ -154,11 +156,11 @@ function panelReason(path: string): string | null {
     : `${panel} is a setting that the designer panel builds, so this tool does not set it.`;
 }
 
-function lockedReason(locked: string): string {
+function lockedReason(locked: string, rules: DesignRules): string {
   if (CUTOUT_PATHS.includes(locked)) {
     return `${locked} belongs to the cutout editor, so this tool keeps it as it is.`;
   }
-  if (locked === 'base.lowProfile') {
+  if (locked === 'base.lowProfile' && rules.layoutTools === true) {
     return `${locked} follows the open layout's Low-profile base, and the designer puts the layout's value back. Set it on the layout instead: propose_changes with the op setLowProfileBase, or propose_baseplate_changes with the path lowProfileBase. It changes each bin of the layout.`;
   }
   if (LAYOUT_PATHS.includes(locked)) {
@@ -435,7 +437,7 @@ function prepare(
     const key = change.path.split('.')[0];
     if (!KEYS.has(key)) return refused(change.path, `${key} is not a bin design setting.`);
     const locked = lockedBy(change.path);
-    if (locked !== undefined) return refused(change.path, lockedReason(locked));
+    if (locked !== undefined) return refused(change.path, lockedReason(locked, rules));
     const panel = panelReason(change.path);
     if (panel !== null) return refused(change.path, panel);
     if (compartmentSizes !== undefined && GRID_PATHS.has(change.path)) {
@@ -504,7 +506,7 @@ function prepare(
   // they are. The write itself may still derive their depths from the height.
   const merged = { ...base, ...patch };
   const touched = LOCKED_PATHS.find((p) => !sameJson(valueAt(base, p), valueAt(merged, p)));
-  if (touched !== undefined) return refused(touched, lockedReason(touched));
+  if (touched !== undefined) return refused(touched, lockedReason(touched, rules));
   // The model's numbers are untrusted: a grid of a hundred million columns must never reach the write.
   const limit = rules.limits(merged);
   if (limit !== null) return refused(limit.path, limit.reason);

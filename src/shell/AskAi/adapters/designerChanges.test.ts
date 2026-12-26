@@ -850,6 +850,15 @@ describe('the design that Apply stores', () => {
     expect(useDesignerStore.getState().params).toBe(before);
   });
 
+  it('names the tools that set the low-profile base, which the panel has', async () => {
+    const card = await prepared(call([{ path: 'base.lowProfile', value: true }]));
+    expect(card.settled).toMatchObject({
+      outcome: 'refused',
+      path: 'base.lowProfile',
+      reason: expect.stringMatching(/propose_changes .*propose_baseplate_changes /),
+    });
+  });
+
   it('refuses, with no undo step, a change that the reader made by hand while the card waited', async () => {
     const card = await prepared(call([{ path: 'height', value: 9 }]));
     useDesignerStore.getState().setParams({ height: 9 });

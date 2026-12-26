@@ -296,6 +296,21 @@ describe('the settings tool', () => {
   });
 });
 
+describe('the design tool', () => {
+  it('refuses the low-profile base with the tools of the panel that set it', async () => {
+    const code = await appCode();
+    const prepared = code.prepareDesign(SCREW_BIN, {
+      summary: 'Low profile',
+      target: 'open',
+      set: [{ path: 'base.lowProfile', value: true }],
+    });
+    expect(prepared).toMatchObject({
+      kind: 'refused',
+      data: { reason: expect.stringMatching(/propose_changes .*propose_baseplate_changes /) },
+    });
+  });
+});
+
 describe('the drawer of three bin sizes', () => {
   it('opens in A16 with bins of 3 sizes, and takes a design for each size in one call', async () => {
     const a16 = GOLDEN.find((golden) => golden.id === 'A16');
