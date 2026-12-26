@@ -622,9 +622,10 @@ export async function initializeLayoutLibrary(): Promise<{
         activeLayoutId: layoutId,
         entries: [...library.entries, createLibraryEntry(layoutId, recoveredLayout)],
       };
-      library = await persistNewLayoutAsync(layoutId, recoveredLayout, (stored) =>
+      const written = await persistNewLayoutAsync(layoutId, recoveredLayout, (stored) =>
         withActiveLayoutOf(recovered, stored)
       );
+      library = withEntryOf(recovered, written);
     }
   }
 
