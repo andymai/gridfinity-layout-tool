@@ -46,18 +46,23 @@ const NO_ROOM =
 /**
  * A synced plate as one with a size of its own. The page and the checks read the size of a synced
  * plate from the live drawer, which has another size before or after a change that resizes it.
+ * A plate that does not sync keeps its own values, and takes only a size that it lacks.
  */
 export const plateOfItsOwn = (
   params: StoredBaseplateParams,
   drawer: Pick<GridDrawer, 'width' | 'depth' | 'fractionalEdgeX' | 'fractionalEdgeY'>
-): StoredBaseplateParams => ({
-  ...params,
-  syncWithLayout: false,
-  baseplateWidth: drawer.width,
-  baseplateDepth: drawer.depth,
-  fractionalEdgeX: drawer.fractionalEdgeX ?? 'end',
-  fractionalEdgeY: drawer.fractionalEdgeY ?? 'end',
-});
+): StoredBaseplateParams => {
+  const own = params.syncWithLayout === false;
+  const edges = own ? params : drawer;
+  return {
+    ...params,
+    syncWithLayout: false,
+    baseplateWidth: (own ? params.baseplateWidth : undefined) ?? drawer.width,
+    baseplateDepth: (own ? params.baseplateDepth : undefined) ?? drawer.depth,
+    fractionalEdgeX: edges.fractionalEdgeX ?? 'end',
+    fractionalEdgeY: edges.fractionalEdgeY ?? 'end',
+  };
+};
 
 /** The writes for a centered grid, or null when the app would not store them as they are. */
 function writesFor(

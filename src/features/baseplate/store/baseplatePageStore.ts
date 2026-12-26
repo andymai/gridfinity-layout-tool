@@ -142,6 +142,8 @@ interface BaseplatePageState {
    */
   previewGridShift: PreviewGridShift | null;
   previewLowProfile: boolean | null;
+  /** The proposal gives the drawer another size, so it holds only for the drawer as it is. */
+  previewResizesDrawer: boolean;
   /**
    * Which settings built the mesh on screen. A build that fails keeps the last
    * mesh, so after a preview the plate can still show it: a thumbnail capture
@@ -183,7 +185,8 @@ interface BaseplatePageState {
   setPreview: (
     params: StoredBaseplateParams | null,
     gridShift: PreviewGridShift | null,
-    lowProfile?: boolean | null
+    lowProfile?: boolean | null,
+    resizesDrawer?: boolean
   ) => void;
   clearPreview: () => void;
 }
@@ -257,6 +260,7 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     previewParams: null,
     previewGridShift: null,
     previewLowProfile: null,
+    previewResizesDrawer: false,
     meshSource: null,
     buildSource: 'live',
     keptFailure: null,
@@ -412,12 +416,22 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
       set({ previewParams: params });
     },
 
-    setPreview: (params, gridShift, lowProfile = null) => {
-      set({ previewParams: params, previewGridShift: gridShift, previewLowProfile: lowProfile });
+    setPreview: (params, gridShift, lowProfile = null, resizesDrawer = false) => {
+      set({
+        previewParams: params,
+        previewGridShift: gridShift,
+        previewLowProfile: lowProfile,
+        previewResizesDrawer: resizesDrawer,
+      });
     },
 
     clearPreview: () => {
-      set({ previewParams: null, previewGridShift: null, previewLowProfile: null });
+      set({
+        previewParams: null,
+        previewGridShift: null,
+        previewLowProfile: null,
+        previewResizesDrawer: false,
+      });
     },
   }))
 );
@@ -425,7 +439,8 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
 export function setBaseplatePreview(
   params: StoredBaseplateParams | null,
   gridShift: PreviewGridShift | null = null,
-  lowProfile: boolean | null = null
+  lowProfile: boolean | null = null,
+  resizesDrawer = false
 ): void {
-  useBaseplatePageStore.getState().setPreview(params, gridShift, lowProfile);
+  useBaseplatePageStore.getState().setPreview(params, gridShift, lowProfile, resizesDrawer);
 }

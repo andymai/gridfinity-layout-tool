@@ -167,7 +167,8 @@ export const baseplateAdapter: AskAiAdapter = {
       setBaseplatePreview(
         prepared.shown ?? prepared.params,
         prepared.shift ?? null,
-        prepared.lowProfileBase ?? null
+        prepared.lowProfileBase ?? null,
+        prepared.drawer !== undefined
       );
     }
   },

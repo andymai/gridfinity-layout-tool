@@ -2,11 +2,13 @@ import { produce } from 'immer';
 import { STAGING_ID } from '@/core/constants';
 import { settledBins } from '@/core/cqrs/v2/domain/drawer/displacement';
 import { resolveDrawerUpdate } from '@/core/cqrs/v2/domain/drawer/updateDrawer';
+import { setBaseplateParams } from '@/core/cqrs/v2/domain/layout/setBaseplateParams';
 import { updateBin } from '@/core/cqrs/v2/domain/bin/updateBin';
 import { isErr, ok } from '@/core/result';
 import type { Layout } from '@/core/types';
 import type { GridWrites } from './centerGrid';
 import { fitBinsToPlate } from './overhangTrim';
+import { sameJson } from './stableJson';
 
 const MAX_NAMES = 5;
 
@@ -15,11 +17,18 @@ export function centeredLayout(
   layout: Layout,
   { params, drawer, lowProfileBase = layout.lowProfileBase }: GridWrites
 ): Layout {
-  let after: Layout = {
-    ...layout,
-    baseplateParams: params,
-    lowProfileBase: lowProfileBase === true ? true : undefined,
-  };
+  let after: Layout = layout;
+  if (!sameJson(layout.baseplateParams, params)) {
+    // In a shaped drawer the settings alone can stash a bin, since they move the grid.
+    const handled = setBaseplateParams.handle({ params }, { aggregate: after });
+    if (!isErr(handled)) {
+      const { payload } = handled.value.event;
+      after = produce(after, (draft) => {
+        setBaseplateParams.apply({ type: setBaseplateParams.emitted, payload }, draft);
+      });
+    }
+  }
+  after = { ...after, lowProfileBase: lowProfileBase === true ? true : undefined };
   if (drawer !== null) {
     const { changes, displacedBinIds } = resolveDrawerUpdate(after, drawer);
     after = produce(after, (draft) => {

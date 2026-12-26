@@ -1,16 +1,12 @@
 import { useEffect } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
-import type { Layout, StoredBaseplateParams } from '@/core/types';
+import type { Layout } from '@/core/types';
 import { sameJson } from '@/shared/utils/stableJson';
 import { isPreviewShowing, useBaseplatePageStore } from '../store/baseplatePageStore';
 
 function liveShift(layout: Layout): { x: number; y: number } {
   return { x: layout.drawer.gridShiftX ?? 0, y: layout.drawer.gridShiftY ?? 0 };
 }
-
-// A plate that syncs is shown with a size of its own while its card gives the drawer another size.
-const showsOtherDrawer = (shown: StoredBaseplateParams | null, layout: Layout): boolean =>
-  shown?.syncWithLayout === false && layout.baseplateParams?.syncWithLayout !== false;
 
 /**
  * Ends a preview of proposed settings or of a proposed grid shift when the
@@ -36,7 +32,7 @@ export function useEndPreviewOnRestore(): void {
         const resized =
           state.layout.drawer.width !== before.layout.drawer.width ||
           state.layout.drawer.depth !== before.layout.drawer.depth;
-        if (resized && showsOtherDrawer(previewParams, state.layout)) {
+        if (resized && page.previewResizesDrawer) {
           page.clearPreview();
           return;
         }
