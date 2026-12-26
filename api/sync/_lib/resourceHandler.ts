@@ -45,6 +45,11 @@ const CDN_CACHE_SECONDS = 60;
  * all, and must not block an item for good.
  */
 const STALE_BODY_MAX_AGE_MS = 5 * 60_000;
+/**
+ * The same for a tie. It must end before the outbox of a client gives up on the
+ * upload and deletes it (`MAX_ATTEMPTS` in src/core/sync/outbox.ts).
+ */
+const STALE_TIE_MAX_AGE_MS = 90_000;
 
 /** Both the poller and the outbox try again after a 5xx. */
 function answerStale(res: VercelResponse): void {
@@ -131,12 +136,16 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     syncItemBlobPath(userId, config.kind, id);
 
   /** `'stale'` while the CDN still serves the body from before an overwrite. */
-  async function readStored(userId: string, id: string): Promise<TEnvelope | 'stale' | null> {
+  async function readStored(
+    userId: string,
+    id: string,
+    staleMaxAgeMs = STALE_BODY_MAX_AGE_MS
+  ): Promise<TEnvelope | 'stale' | null> {
     const read = await getTaggedJson<TEnvelope>(blobPath(userId, id));
     if (read === null) return null;
     if (read.tagMatches) return read.value;
     const blobAgeMs = Date.now() - read.uploadedAt;
-    if (blobAgeMs < STALE_BODY_MAX_AGE_MS) return 'stale';
+    if (blobAgeMs < staleMaxAgeMs) return 'stale';
     logger.warn(`sync/${config.kind} served a body with another tag`, { userId, blobAgeMs });
     return read.value;
   }
@@ -222,7 +231,7 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
       }
       if (existing.modifiedAt === modifiedAt) {
         // Equal-ms tie: deterministic tiebreaker so concurrent devices converge.
-        const stored = await readStored(userId, id);
+        const stored = await readStored(userId, id, STALE_TIE_MAX_AGE_MS);
         if (stored === 'stale') {
           answerStale(res);
           return;

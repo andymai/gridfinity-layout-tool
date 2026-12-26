@@ -464,6 +464,32 @@ describe('a body with another tag than the blob', () => {
     expect(retry._body).toMatchObject({ envelope: envelope('v2', 2000) });
   });
 
+  // The outbox of a client (src/core/sync/outbox.ts) deletes an upload at its
+  // eighth failure, and its waits double from 1 s. With no tag on the body, the
+  // last try must get an answer, or a save stays on its device only.
+  it.each([
+    ['wins', 'other', 200, 'other'],
+    ['loses', 'late', 409, 'v2'],
+  ])(
+    'decides a tie by the last try of the outbox (upload that %s)',
+    async (_name, value, status, held) => {
+      const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+      const lastTryMs = (1 + 2 + 4 + 8 + 16 + 32 + 64) * 1000;
+      // The two clocks can differ by some seconds.
+      await serveInstead(envelope('v2', 2000), lastTryMs - 10_000);
+
+      const res = await send(putReq({ value, modifiedAt: 2000 }));
+      expect(res._status).toBe(status);
+      expect([...blobStore.values()]).toEqual([envelope(held, 2000)]);
+      warn.mockRestore();
+    }
+  );
+
+  it('still answers a tie with a 503 when the CDN had its 60 seconds', async () => {
+    await serveInstead(envelope('v1', 1000), 65_000);
+    expect((await send(putReq({ value: 'other', modifiedAt: 2000 })))._status).toBe(503);
+  });
+
   // A CDN reply can have no tag at all, and that must not block the item.
   describe('of a blob that is 5 minutes old', () => {
     it('serves the body, and logs it', async () => {
