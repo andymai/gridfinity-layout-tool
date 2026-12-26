@@ -6,7 +6,8 @@ import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
-import type { Bin } from '@/core/types';
+import type { Bin, Drawer, StoredBaseplateParams } from '@/core/types';
+import type { PreparedCall } from '@/agent/client/session';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import {
   applyBaseplateCall,
@@ -73,7 +74,7 @@ describe('a card that centers the grid', () => {
     const before = live();
     const card = prepareBaseplateCall(call('wholeCells'));
     const now = currentBaseplateChange(card);
-    expect(now && stashedByChange(now)).toEqual(['Pens']);
+    expect(now && stashedByChange(card, now)).toEqual(['Pens']);
     const steps = useHistoryStore.getState().past.length;
     expect(await applyBaseplateCall(card, mutations())).toEqual({ outcome: 'applied' });
     expect(live().drawer).toMatchObject({ width: 4, depth: 3 });
@@ -98,6 +99,51 @@ describe('a card that centers the grid', () => {
     expect(live().baseplateParams?.paddingLeft).toBe(6);
     expect(live().bins[0].overhang).toEqual({ ...filled, left: 6 });
     expect(useHistoryStore.getState().past).toHaveLength(steps + 1);
+  });
+
+  describe('with a bin that its overhang keeps upright', () => {
+    const held = (x: number): Bin => ({
+      ...bin('Knife', x, 1),
+      height: heightUnits(6),
+      slant: { angleDeg: 45, side: 'left', endSupport: true },
+      overhang: { enabled: true, left: 21, right: 0, front: 0, back: 0 },
+    });
+    const edit = (drawer: Partial<Drawer>, params: Partial<StoredBaseplateParams>, x: number) =>
+      useLayoutStore.setState(({ layout }) => ({
+        layout: {
+          ...layout,
+          drawer: { ...layout.drawer, ...drawer },
+          baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, ...params },
+          bins: [held(x)],
+        },
+      }));
+    const warned = (card: PreparedCall): string[] | null => {
+      const now = currentBaseplateChange(card);
+      return now && stashedByChange(card, now);
+    };
+
+    it('names it when whole cells leave no margin for its overhang', async () => {
+      edit({ measuredMm: { width: mm(168), depth: mm(126) } }, {}, 0.5);
+      const card = prepareBaseplateCall(call('wholeCells'));
+      expect(warned(card)).toEqual(['Knife']);
+      expect(await applyBaseplateCall(card, mutations())).toEqual({ outcome: 'applied' });
+      expect(placeOf('Knife')).toMatchObject({ stashed: true });
+    });
+
+    it('names it when equal margins alone stash it, and not for a change that centers nothing', async () => {
+      edit({ width: gridUnits(4) }, { paddingBack: mm(8) }, 0);
+      const set = [{ path: 'magnetHoles', value: true }];
+      const other = {
+        id: 'toolu_o',
+        name: 'propose_baseplate_changes',
+        input: { summary: 'Magnets', set },
+      };
+      expect(warned(prepareBaseplateCall(other))).toEqual([]);
+      const card = prepareBaseplateCall(call('equalMargins'));
+      expect(warned(card)).toEqual(['Knife']);
+      await applyBaseplateCall(card, mutations());
+      expect(placeOf('Knife')).toMatchObject({ stashed: true });
+    });
   });
 
   it('checks each side of the change at its own size', async () => {
