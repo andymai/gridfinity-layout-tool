@@ -185,7 +185,7 @@ export const layoutAdapter: LayoutAdapter = {
   applyRemote(item: SyncableItem<Layout>, onKeptLocal?: () => void): Promise<void> {
     return queueLibraryWrite(async (library) => {
       const held = await latestEntry(library, item.id);
-      if (held && held.modifiedAt > item.modifiedAt) {
+      if (held && held.modifiedAt > item.modifiedAt && (await hasDocument(item.id))) {
         onKeptLocal?.();
         return;
       }
@@ -317,6 +317,15 @@ async function latestEntry(library: LayoutLibrary, id: string): Promise<LayoutEn
   const own = findEntry(library, id);
   const stored = findEntry((await loadLibraryAsync()) ?? library, id);
   return stored && stored.modifiedAt > (own?.modifiedAt ?? 0) ? stored : own;
+}
+
+/**
+ * Whether this device has a copy to keep. An entry can outlive its document,
+ * and `list` leaves such a layout out so that a pull restores it.
+ */
+async function hasDocument(id: string): Promise<boolean> {
+  if (useLayoutStore.getState().activeLayoutId === id) return true;
+  return (await loadLayoutAsync(id)) !== null;
 }
 
 interface EntrySnapshot {
