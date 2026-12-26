@@ -8,7 +8,7 @@
 
 import { createRoot } from 'react-dom/client';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
-import { LocaleProvider } from '@/i18n/context';
+import { LocaleProvider, preloadLocale } from '@/i18n/context';
 import { detectBrowserLocale } from '@/i18n/detection';
 import { isLocale } from '@/i18n/types';
 import type { Locale } from '@/i18n/types';
@@ -34,14 +34,19 @@ export function runScanBoot(): void {
     return;
   }
 
-  createRoot(rootElement).render(
-    <ErrorBoundary>
-      <LocaleProvider
-        initialLocale={initialLocale}
-        onLocaleChange={(locale) => useSettingsStore.getState().updateSetting('locale', locale)}
-      >
-        <ScanPage token={token} forAssistant={isAssistantScanLink()} />
-      </LocaleProvider>
-    </ErrorBoundary>
-  );
+  // Everything that can throw runs before the wait, where bootScanPage catches it.
+  const root = createRoot(rootElement);
+  const forAssistant = isAssistantScanLink();
+  void preloadLocale(initialLocale).then(() => {
+    root.render(
+      <ErrorBoundary>
+        <LocaleProvider
+          initialLocale={initialLocale}
+          onLocaleChange={(locale) => useSettingsStore.getState().updateSetting('locale', locale)}
+        >
+          <ScanPage token={token} forAssistant={forAssistant} />
+        </LocaleProvider>
+      </ErrorBoundary>
+    );
+  });
 }
