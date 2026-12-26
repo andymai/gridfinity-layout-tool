@@ -78,9 +78,9 @@
  *
  * ── WHAT ACTUALLY BLOCKS A KNUCKLE ───────────────────────────────────────
  *
- * Only an ABSENCE at the rim: a wall cutout, an intruding handle, a knife
- * slot's blade exit, or a grip relief's bin dip. Those take away the material
- * the knuckle welds to.
+ * Only an ABSENCE at the rim: a wall cutout, an intruding handle, or a knife
+ * slot's blade exit. Those take away the material the knuckle welds to. A grip
+ * relief's bin dip would too, so `lidGripDipStage` never dips the hinge wall.
  *
  * Compartment dividers and label tabs deliberately do NOT block, and saying so
  * is not an oversight. Both live inboard of the inner wall face and below the
@@ -170,7 +170,7 @@ export type HingeRejection =
   | 'no-lip'
   /** The wall is shorter than the shortest run that can hold knuckles. */
   | 'wall-too-short'
-  /** Cutouts, handles or a bin dip left no surviving stretch long enough. */
+  /** Cutouts or handles left no surviving stretch long enough. */
   | 'wall-obstructed';
 
 /** One knuckle, and which part owns it. Nominal bands: they tile exactly. */
