@@ -24,10 +24,8 @@ import { useTranslation } from '@/i18n';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import type { SaveStatus } from '@/shared/hooks';
 import type { ShareModalRenderProps } from '@/features/layout-library/components/LayoutManagerModal';
-import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
-import { recoverStaleBundle } from '@/shared/pwa/staleRecovery';
-import { BackgroundMountBoundary } from '@/shell/BackgroundMountBoundary';
+import { DialogMountBoundary } from '@/shell/BackgroundMountBoundary';
 
 // Lazy load modals - only loaded when opened (with retry for chunk load failures)
 const LayoutManagerModal = lazyWithRetry(() =>
@@ -275,23 +273,13 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
           renders a print portal via createPortal that's required for @media print CSS
           rules to work when user presses Cmd+P or Ctrl+P. The modal UI itself is only
           shown when printModalOpen is true. */}
-      <BackgroundMountBoundary
+      <DialogMountBoundary
         mountName="PrintModal"
-        fallback={
-          <ConfirmDialog
-            isOpen={printModalOpen}
-            title={t('errorBoundary.heading')}
-            message={t('errorBoundary.panelDescription')}
-            confirmText={t('pwaUpdate.reload')}
-            onConfirm={() => void recoverStaleBundle('print_modal_chunk_load', { force: true })}
-            onCancel={() => setPrintModalOpen(false)}
-          />
-        }
+        isOpen={printModalOpen}
+        onClose={() => setPrintModalOpen(false)}
       >
-        <Suspense fallback={null}>
-          <PrintModal isOpen={printModalOpen} onClose={() => setPrintModalOpen(false)} />
-        </Suspense>
-      </BackgroundMountBoundary>
+        <PrintModal isOpen={printModalOpen} onClose={() => setPrintModalOpen(false)} />
+      </DialogMountBoundary>
 
       {layoutExportOpen && (
         <Suspense fallback={<LoadingFallback variant="overlay" />}>

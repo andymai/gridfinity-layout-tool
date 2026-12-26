@@ -59,7 +59,7 @@ import { DragPreview } from '@/shell/DragPreview';
 import { ToastContainer } from '@/shared/components/Toast';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
-import { BackgroundMountBoundary } from '@/shell/BackgroundMountBoundary';
+import { BackgroundMountBoundary, DialogMountBoundary } from '@/shell/BackgroundMountBoundary';
 import { BinContextMenuWrapper } from '@/shell/Mobile/BinContextMenuWrapper';
 import { TabletPanelOverlay, TabletPanelTriggers } from '@/shell/Tablet';
 import { MutationsRelay, useAskAiShell } from '@/shell/AskAi';
@@ -265,14 +265,24 @@ export default function App() {
     navigateToDesigner,
   });
 
+  const closeLabels = () => useViewStore.getState().setLabelsOpen(false);
+  const onCommandPaletteOpenChange = (open: boolean) => {
+    setCommandPaletteOpen(open);
+    // Clear the initial query on close so the next ⌘K open
+    // (which bypasses the event listener) doesn't see a stale value.
+    if (!open) setCommandPaletteInitialQuery('');
+  };
+
   const wrapWithMutations = (content: React.ReactNode) => {
     const dialogs = (
       <>
         <MutationsRelay />
         <HalfGridModeBlockedHost />
-        <Suspense fallback={null}>
-          <DesignLinkingDialogs />
-        </Suspense>
+        <BackgroundMountBoundary mountName="DesignLinkingDialogs">
+          <Suspense fallback={null}>
+            <DesignLinkingDialogs />
+          </Suspense>
+        </BackgroundMountBoundary>
         {/* Own Suspense so planner baseplate resolution isn't gated on the
             unrelated design-linking chunk loading, and its own boundary so a
             chunk that never arrives costs the margin resolution rather than
@@ -356,9 +366,9 @@ export default function App() {
         >
           {/* Shared layout banner (shown when viewing unsaved shared layout) */}
           {hasSharedLayoutPreview && (
-            <Suspense fallback={null}>
+            <DialogMountBoundary mountName="SharedLayoutBanner">
               <SharedLayoutBanner />
-            </Suspense>
+            </DialogMountBoundary>
           )}
 
           <Header saveStatus={saveStatus} AskAiButton={askAi.slots.AskAiButton} />
@@ -424,9 +434,9 @@ export default function App() {
         </a>
 
         {hasSharedLayoutPreview && (
-          <Suspense fallback={null}>
+          <DialogMountBoundary mountName="SharedLayoutBanner">
             <SharedLayoutBanner />
-          </Suspense>
+          </DialogMountBoundary>
         )}
 
         <Header saveStatus={saveStatus} AskAiButton={askAi.slots.AskAiButton} />
@@ -504,47 +514,52 @@ export default function App() {
       <LiveRegion />
       <ToastContainer />
       {binExampleGalleryOpen && (
-        <Suspense fallback={null}>
+        <DialogMountBoundary mountName="DesignGalleryModal" onClose={closeBinExampleGallery}>
           <DesignGalleryModal onClose={closeBinExampleGallery} />
-        </Suspense>
+        </DialogMountBoundary>
       )}
       {whatsNewOpen && (
-        <Suspense fallback={null}>
+        <DialogMountBoundary
+          mountName="WhatsNewModal"
+          onClose={() => useViewStore.getState().setWhatsNewOpen(false)}
+        >
           <WhatsNewModal />
-        </Suspense>
+        </DialogMountBoundary>
       )}
       {labelsOpen && (
-        <Suspense fallback={null}>
-          <LabelsDialog
-            open={labelsOpen}
-            onClose={() => useViewStore.getState().setLabelsOpen(false)}
-          />
-        </Suspense>
+        <DialogMountBoundary mountName="LabelsDialog" onClose={closeLabels}>
+          <LabelsDialog open={labelsOpen} onClose={closeLabels} />
+        </DialogMountBoundary>
       )}
       {communityPublishOpen && (
-        <Suspense fallback={null}>
+        <DialogMountBoundary
+          mountName="CommunityPublishDialog"
+          onClose={() => useCommunityPublishStore.getState().close()}
+        >
           <CommunityPublishDialog />
-        </Suspense>
+        </DialogMountBoundary>
       )}
       {!isMobile && commandPaletteOpen && (
-        <Suspense fallback={null}>
+        <DialogMountBoundary
+          mountName="CommandPalette"
+          onClose={() => onCommandPaletteOpenChange(false)}
+        >
           <CommandPalette
             open={commandPaletteOpen}
-            onOpenChange={(open: boolean) => {
-              setCommandPaletteOpen(open);
-              // Clear the initial query on close so the next ⌘K open
-              // (which bypasses the event listener) doesn't see a stale value.
-              if (!open) setCommandPaletteInitialQuery('');
-            }}
+            onOpenChange={onCommandPaletteOpenChange}
             initialQuery={commandPaletteInitialQuery}
             extraResults={placesFindResults}
           />
-        </Suspense>
+        </DialogMountBoundary>
       )}
       {isHelpOpen && (
-        <Suspense fallback={<LoadingFallback variant="overlay" label={t('loading.help')} />}>
+        <DialogMountBoundary
+          mountName="HelpModal"
+          loading={<LoadingFallback variant="overlay" label={t('loading.help')} />}
+          onClose={() => setIsHelpOpen(false)}
+        >
           <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} isTablet={isTablet} />
-        </Suspense>
+        </DialogMountBoundary>
       )}
       <GlobalSettingsModal />
     </>

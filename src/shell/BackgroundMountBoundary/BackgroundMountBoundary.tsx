@@ -1,6 +1,8 @@
-import { Component } from 'react';
+import { Component, Suspense, useState } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
+import { useTranslation } from '@/i18n';
 import { captureException } from '@/shared/analytics/posthog';
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { isChunkLoadError, recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 
 interface Props {
@@ -31,8 +33,8 @@ interface State {
  * recovery: rendering nothing hides it, so the user would never reach the
  * root boundary's Reload action.
  *
- * Only for mounts whose output is `null`, or is until the user opens them, with a
- * `fallback` for that. Anything else that the user is meant to see belongs in
+ * Only for mounts whose output is `null`. A dialog belongs in
+ * {@link DialogMountBoundary}, and anything else that the user is meant to see in
  * {@link PanelErrorBoundary}, which offers a retry.
  */
 export class BackgroundMountBoundary extends Component<Props, State> {
@@ -57,4 +59,50 @@ export class BackgroundMountBoundary extends Component<Props, State> {
   render() {
     return this.state.hasError ? this.props.fallback : this.props.children;
   }
+}
+
+interface DialogMountBoundaryProps {
+  readonly children: ReactNode;
+  readonly mountName: string;
+  /** Shows while the chunk loads. */
+  readonly loading?: ReactNode;
+  /** Only for a dialog that stays mounted while it is closed. */
+  readonly isOpen?: boolean;
+  /** Closes the dialog. Without it, the message closes itself. */
+  readonly onClose?: () => void;
+}
+
+/**
+ * Loads a lazy dialog, and shows a message in its place when that fails. The
+ * message offers a reload and no retry, because `React.lazy` remembers a
+ * rejected import: opening the dialog again fails again.
+ */
+export function DialogMountBoundary({
+  children,
+  mountName,
+  loading = null,
+  isOpen = true,
+  onClose,
+}: DialogMountBoundaryProps) {
+  const t = useTranslation();
+  const [dismissed, setDismissed] = useState(false);
+  return (
+    <BackgroundMountBoundary
+      mountName={mountName}
+      fallback={
+        <ConfirmDialog
+          isOpen={isOpen && !dismissed}
+          title={t('errorBoundary.heading')}
+          message={t('errorBoundary.panelDescription')}
+          confirmText={t('pwaUpdate.reload')}
+          onConfirm={() =>
+            void recoverStaleBundle(`dialog_chunk_load:${mountName}`, { force: true })
+          }
+          onCancel={onClose ?? (() => setDismissed(true))}
+        />
+      }
+    >
+      <Suspense fallback={loading}>{children}</Suspense>
+    </BackgroundMountBoundary>
+  );
 }
