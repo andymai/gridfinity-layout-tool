@@ -21,7 +21,7 @@ type ManifestResponse = Partial<Record<SyncKind, Record<string, IndexEntry>>> & 
   indexUpdatedAt: number;
 };
 
-/** Set by a download that failed for a reason the next pull can expect to pass. */
+/** Set by a download that failed, or got an older copy, in a way the next pull can mend. */
 interface RetryFlag {
   pending: boolean;
 }
@@ -40,6 +40,11 @@ interface ItemFetchResponse {
     schemaVersion: number;
   };
   indexEntry: IndexEntry;
+}
+
+interface FetchedItem extends ItemFetchResponse {
+  /** The server had only the copy from before the save that its index names. */
+  isStale: boolean;
 }
 
 export interface PullResult {
@@ -261,6 +266,10 @@ async function diffKind(
       const fetched = await fetchEnvelope(kind, id);
       if (fetched === 'retry') retry.pending = true;
       if (!fetched || fetched === 'retry' || generation !== pullState.generation) continue;
+      if (fetched.isStale) {
+        retry.pending = true;
+        if (localMtime !== undefined && fetched.envelope.modifiedAt <= localMtime) continue;
+      }
       const payload = fetched.envelope[PAYLOAD_KEY[kind]];
       if (payload === undefined) continue;
       await trackWrite(
@@ -319,10 +328,7 @@ function trackWrite(write: Promise<void>): Promise<void> {
  * a cut-off body), `null` for one it cannot: a 404 is a blob the index lists
  * but storage lacks, and fetching it on every poll would only spend requests.
  */
-async function fetchEnvelope(
-  kind: SyncKind,
-  id: string
-): Promise<ItemFetchResponse | 'retry' | null> {
+async function fetchEnvelope(kind: SyncKind, id: string): Promise<FetchedItem | 'retry' | null> {
   let res: Response;
   try {
     res = await apiFetch(`/api/sync/${kind}/${id}`);
@@ -331,7 +337,8 @@ async function fetchEnvelope(
   }
   if (!res.ok) return res.status === 429 || res.status >= 500 ? 'retry' : null;
   try {
-    return (await res.json()) as ItemFetchResponse;
+    const item = (await res.json()) as ItemFetchResponse;
+    return { ...item, isStale: res.headers.has('X-Sync-Stale') };
   } catch {
     return 'retry';
   }
