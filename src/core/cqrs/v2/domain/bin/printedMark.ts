@@ -1,6 +1,6 @@
 import { STAGING_ID } from '@/core/constants';
 import type { Bin, BinId, Layout, OverhangConfig, StoredBaseplateParams } from '@/core/types';
-import { binMarginSides, explicitBinOverhang } from '@/shared/utils/drawerMargin';
+import { binMarginSides, explicitBinOverhang, taperedEdges } from '@/shared/utils/drawerMargin';
 
 const SIDE_EPS_MM = 1e-6;
 
@@ -39,7 +39,8 @@ function marginReach(
 ): string {
   const { left, right, front, back } = binMarginSides(bin, drawer, params);
   const reaches = left + right + front + back > SIDE_EPS_MM;
-  return JSON.stringify([left, right, front, back, reaches && params?.overTile === true]);
+  const feet = reaches && params?.overTile === true;
+  return JSON.stringify([left, right, front, back, feet, taperedEdges(bin, drawer)]);
 }
 
 /**
