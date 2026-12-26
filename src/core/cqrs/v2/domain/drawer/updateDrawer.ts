@@ -28,7 +28,7 @@ import { effectiveGridUnitMmY, gridUnits, heightUnits, mm } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
 import { drawerUpdateSchema } from '@/core/cqrs/validation/schemas';
 import type { BinShift } from '@/core/cqrs/events/drawerEvents';
-import { computeDisplacedBins, settleBins, shiftedBins } from './displacement';
+import { binsLosingSupport, computeDisplacedBins, settleBins, shiftedBins } from './displacement';
 
 function clampMeasuredMm(measured: MeasuredDrawerMm): MeasuredDrawerMm {
   const clampMm = (v: number): number =>
@@ -138,21 +138,20 @@ export function resolveDrawerUpdate(
   // Displacement runs against the POST-change frame: fractional-edge and
   // grid-shift updates move the registered frame, so they displace exactly
   // like a resize does.
-  const displacedBinIds = computeDisplacedBins(
-    shiftedBins(layout.bins, payload.shiftBins),
-    {
-      width: newWidth,
-      depth: newDepth,
-      outline: outlineBecameRectangle ? undefined : drawer.outline,
-      fractionalEdgeX: changes.fractionalEdgeX ?? drawer.fractionalEdgeX,
-      fractionalEdgeY: changes.fractionalEdgeY ?? drawer.fractionalEdgeY,
-      gridShiftX: 'gridShiftX' in changes ? changes.gridShiftX : drawer.gridShiftX,
-      gridShiftY: 'gridShiftY' in changes ? changes.gridShiftY : drawer.gridShiftY,
-    },
-    layout.baseplateParams,
-    layout.gridUnitMm,
-    gridUnitMmY
-  );
+  const nextDrawer: Drawer = { ...drawer, ...changes };
+  const bins = shiftedBins(layout.bins, payload.shiftBins);
+  const displacedBinIds = [
+    ...new Set([
+      ...computeDisplacedBins(
+        bins,
+        nextDrawer,
+        layout.baseplateParams,
+        layout.gridUnitMm,
+        gridUnitMmY
+      ),
+      ...binsLosingSupport(layout, { ...layout, drawer: nextDrawer, bins: [...bins] }),
+    ]),
+  ];
 
   // The floor counts only bins still placed after this same update stashes
   // the ones that no longer fit.

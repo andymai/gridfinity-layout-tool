@@ -14,8 +14,8 @@ type PlateLayout = Pick<
 
 interface TrimmedOverhang {
   readonly id: BinId;
-  /** Undefined when no side of it is left. */
-  readonly overhang: OverhangConfig | undefined;
+  /** Null, which clears it, when no side of it is left. */
+  readonly overhang: OverhangConfig | null;
 }
 
 /** How far a bin can reach on each side before it passes the padded plate, in mm. */
@@ -51,7 +51,7 @@ export function trimmedOverhangs(layout: PlateLayout): TrimmedOverhang[] {
       return [];
     }
     const overhang = { ...own, ...sides };
-    return [{ id: bin.id, overhang: explicitBinOverhang({ overhang }) ?? undefined }];
+    return [{ id: bin.id, overhang: explicitBinOverhang({ overhang }) }];
   });
 }
 

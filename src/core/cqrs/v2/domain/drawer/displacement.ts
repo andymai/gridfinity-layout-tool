@@ -11,13 +11,15 @@
  * plate loses.
  */
 
-import type { Bin, BinId, Drawer, StoredBaseplateParams } from '@/core/types';
+import type { Bin, BinId, Drawer, Layout, StoredBaseplateParams } from '@/core/types';
 import { gridUnits } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
 import type { BinShift } from '@/core/cqrs/events/drawerEvents';
 import { footprintRects } from '@/shared/utils/binShape';
 import { isFootprintInsideOutline } from '@/shared/utils/drawerOutlineGeometry';
 import { drawerFrameOutline } from '@/shared/utils/outlineFrame';
+import { placedSlant } from '@/shared/utils/placedSlant';
+import { insideDrawer } from '@/shared/utils/validationPlacement';
 
 export function computeDisplacedBins(
   bins: readonly Bin[],
@@ -58,6 +60,20 @@ export function computeDisplacedBins(
       );
     })
     .map((b) => b.id);
+}
+
+/** The placed bins whose end support stood in the drawer before the change, and does not after it. */
+export function binsLosingSupport(before: Layout, after: Layout): BinId[] {
+  const isOutside = (bin: Bin, layout: Layout): boolean => {
+    const support = placedSlant(bin, layout)?.support ?? null;
+    return support !== null && !insideDrawer(support, layout).valid;
+  };
+  return after.bins
+    .filter(
+      (bin, i) =>
+        bin.layerId !== STAGING_ID && isOutside(bin, after) && !isOutside(before.bins[i], before)
+    )
+    .map((bin) => bin.id);
 }
 
 export const shiftedBins = (bins: readonly Bin[], shift: BinShift | undefined): readonly Bin[] =>
