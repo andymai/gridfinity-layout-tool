@@ -45,6 +45,17 @@ export function trackDesignWrite(write: Promise<boolean>): void {
 }
 
 /**
+ * Runs `write` once every write under way has ended, earlier queued ones included,
+ * and makes a design switch wait for it.
+ */
+export function queueDesignWrite(write: () => Promise<boolean>): Promise<boolean> {
+  flushOpenDesign();
+  const queued = Promise.allSettled([...pendingWrites]).then(write);
+  trackDesignWrite(queued);
+  return queued;
+}
+
+/**
  * Keeps an edit whose write failed after the designer closed. The store still
  * shows it, so a reopened designer would otherwise take it for stored and
  * never retry it.
@@ -60,6 +71,11 @@ export function takeUnsavedEdit(): HeldEdit | null {
   const edit = heldEdit;
   heldEdit = null;
   return edit;
+}
+
+/** {@link takeUnsavedEdit}, only when it belongs to `designId`. */
+export function takeUnsavedEditOf(designId: string): HeldEdit | null {
+  return heldEdit?.designId === designId ? takeUnsavedEdit() : null;
 }
 
 /**

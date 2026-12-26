@@ -6985,14 +6985,6 @@ const en: Record<string, string> = {
   'designLinking.toast.refusedShape_other':
     '{count} bins kept their old shape because there was no room',
 
-  // Blocked resize dialog
-  'designLinking.blockedResize.title': 'Design not updated',
-  'designLinking.blockedResize.description':
-    'The bin was resized, but the linked design "{name}" has custom geometry that could be affected. Edit the design manually to update its dimensions.',
-  'designLinking.blockedResize.reasons.inserts': 'Has floor inserts',
-  'designLinking.blockedResize.reasons.cutouts': 'Has cutouts',
-  'designLinking.blockedResize.reasons.compartments': 'Has custom compartment layout',
-
   // Merge bins into one divided insert
   'designLinking.bento.title': 'Merge into a bento',
   'designLinking.bento.description':

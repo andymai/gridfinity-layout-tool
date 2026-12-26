@@ -19,7 +19,7 @@ import type { BinParams } from '../types';
 import { hasMountingMagnets, isEffectiveTile, isScrewStyle } from '../types/base';
 import { rectStraddlesTiltedDivider } from '../utils/compartments';
 import { showsColors } from '../utils/multiColorDesign';
-import { paramsAfterSet, withStoreSyncs } from '../utils/paramWrite';
+import { paramsAtSize } from '../utils/paramWrite';
 import { brokenSettings } from '../utils/settingsSync';
 import type { SyncContext } from '../utils/settingsSyncParts';
 import { SYNC_SETTING_LIST } from '../utils/settingsSyncList';
@@ -229,12 +229,6 @@ function skipsInserts(params: BinParams): boolean[] {
 
 const DEPTH_MM = 0.05;
 
-/** The design as the designer stores it after a change of its size. */
-export const atSize = (
-  params: BinParams,
-  size: Pick<BinParams, 'width' | 'depth' | 'height'>
-): BinParams => withStoreSyncs(paramsAfterSet(params, size));
-
 interface Drawn {
   readonly reach: PocketReach;
   readonly depths: readonly number[];
@@ -292,7 +286,7 @@ export function planSizeSet(
   const sameTurned = looksSameTurned(params);
   const sized = (size: Pick<BinParams, 'width' | 'depth' | 'height'>): BinParams | Unbuilt => {
     if (!inLimits(size)) return { ...size, reason: 'size' };
-    const at = atSize(params, size);
+    const at = paramsAtSize(params, size);
     const reason = unbuiltReason(at, params, drawn, ctx);
     return reason === null ? at : { ...size, reason };
   };
