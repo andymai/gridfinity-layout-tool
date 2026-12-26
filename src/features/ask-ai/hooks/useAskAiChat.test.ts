@@ -164,6 +164,23 @@ describe('the chat bridge', () => {
     expect(useAskAiPrefs.getState().appliedOnce).toBe(false);
   });
 
+  it('leaves a row that says so when a report did not arrive', async () => {
+    useSettingsStore.setState(({ settings }) => ({
+      settings: { ...settings, analyticsEnabled: true },
+    }));
+    held.sendReport.mockResolvedValue(false);
+    renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));
+    const bridge = held.bridge as ChatBridge;
+    const input = { kind: 'problem', text: 'The export has no bins.' };
+    const [card] = await bridge.prepareCalls([{ id: 'toolu_l', name: 'send_report', input }], live);
+    await expect(bridge.apply(card, live)).resolves.toMatchObject({ outcome: 'refused' });
+    expect(useAskAiDecisions.getState().decisions.toolu_l).toEqual({
+      outcome: 'declined',
+      summary: input.text,
+      tool: 'report',
+    });
+  });
+
   it('starts a new layout as the app does, with a row that has no Undo', async () => {
     useLibraryStore.setState({ library: createTestLibrary(layoutId('desk')) });
     const before = useLibraryStore.getState().library.entries.length;

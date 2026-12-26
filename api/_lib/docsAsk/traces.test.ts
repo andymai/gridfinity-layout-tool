@@ -437,6 +437,28 @@ describe('Ask AI traces', () => {
     ]);
   });
 
+  // The card promises that nothing goes out before Send, and this trace leaves while the card waits.
+  it("keeps a report's text out of the trace, in any shape that the model gives it", () => {
+    const round = trace.generations[0];
+    const inputs = [
+      { kind: 'problem', text: 'Draft one' },
+      { kind: 'Draft two', body: { text: 'Draft three' } },
+      ['Draft four'],
+      'Draft five',
+    ];
+    sendAskTrace({
+      ...trace,
+      door: 'app',
+      waitsFor: ['send_report'],
+      generations: [
+        { ...round, text: '', toolCalls: inputs.map((input) => ({ name: 'send_report', input })) },
+      ],
+    });
+    expect(bodies.map((body) => body.event)).toEqual(['$ai_generation', '$ai_span']);
+    expect(JSON.stringify(bodies)).not.toContain('Draft');
+    expect(bodies[0]?.properties.docs_ask_tool_calls).toEqual(inputs.map(() => 'send_report'));
+  });
+
   it('marks the trace and each of its generations when staff mode answered', () => {
     sendAskTrace({ ...trace, door: 'app', staff: true });
     expect(bodies.map((body) => body.event)).toEqual(['$ai_generation', '$ai_trace']);

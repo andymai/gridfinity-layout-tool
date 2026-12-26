@@ -577,7 +577,7 @@ describe('the change sets of a stored turn', () => {
   it('lists a report by its text, as sent or not', () => {
     const input = { kind: 'problem', text: 'The export has no bins.' };
     const messages = [
-      ['toolu_s', 'toolu_n', 'toolu_f'].map((id) => ({
+      ['toolu_s', 'toolu_n', 'toolu_f', 'toolu_o'].map((id) => ({
         type: 'tool_use',
         id,
         name: contract.SEND_REPORT,
@@ -587,12 +587,18 @@ describe('the change sets of a stored turn', () => {
     const results = [
       { callId: 'toolu_s', status: 'shared', data: { outcome: 'sent' } },
       { callId: 'toolu_n', status: 'declined' },
-      { callId: 'toolu_f', status: 'shared', data: { outcome: 'refused', reason: 'No answer.' } },
+      {
+        callId: 'toolu_f',
+        status: 'shared',
+        data: { outcome: 'refused', reason: 'No answer.', tried: true },
+      },
+      { callId: 'toolu_o', status: 'shared', data: { outcome: 'refused', reason: 'Off.' } },
     ];
     expect(changeCalls({ messages, results })).toEqual([
       { id: 'toolu_s', summary: input.text, decided: 'sent' },
       { id: 'toolu_n', summary: input.text, decided: 'notSent' },
-      { id: 'toolu_f', summary: input.text },
+      { id: 'toolu_f', summary: input.text, decided: 'notSent' },
+      { id: 'toolu_o', summary: input.text },
     ]);
   });
 

@@ -50,7 +50,7 @@ describe('a report to the developers', () => {
   // The privacy page says that Ask AI sends PostHog nothing with the setting off.
   it('shows no card while the reader shares nothing, and names the setting', () => {
     share(false);
-    expect(prepare().settled).toMatchObject({
+    expect(prepare().settled).toEqual({
       outcome: 'refused',
       reason: expect.stringContaining('Help improve suggestions') as unknown,
     });
@@ -68,7 +68,7 @@ describe('a report to the developers', () => {
   it('sends nothing when the reader stopped sharing after the card showed', async () => {
     const card = prepare();
     share(false);
-    expect(await apply(card)).toMatchObject({ outcome: 'refused' });
+    expect(await apply(card)).toMatchObject({ outcome: 'refused', tried: true });
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -77,6 +77,7 @@ describe('a report to the developers', () => {
     expect(await apply(prepare())).toMatchObject({
       outcome: 'refused',
       reason: expect.stringContaining('did not arrive') as unknown,
+      tried: true,
     });
   });
 });
