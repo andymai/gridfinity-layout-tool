@@ -978,7 +978,7 @@ describe('send_report, the words of the reader for the developers', () => {
       { status: 'unavailable' },
       { status: 'shared', data: { outcome: 'refused', reason: 'It did not arrive.' } },
     ]) {
-      expect(words(result)).toMatch(/not sent|Nothing was sent|refused this/);
+      expect(words(result)).toMatch(/nothing was sent/i);
       expect(words(result)).not.toContain('The reader sent the report');
     }
   });

@@ -147,6 +147,7 @@ describe('the chat bridge', () => {
       settings: { ...settings, analyticsEnabled: true },
     }));
     held.sendReport.mockResolvedValue(true);
+    useAskAiPrefs.setState({ appliedOnce: false });
     renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));
     const bridge = held.bridge as ChatBridge;
     const input = { kind: 'request', text: 'Mark a bin as printed.' };

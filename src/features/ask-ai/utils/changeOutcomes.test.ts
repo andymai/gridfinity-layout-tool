@@ -104,7 +104,7 @@ describe('change outcomes', () => {
     callsAnswered([call], [shared(call, { outcome: 'sent' })]);
     expect(sent().at(-1)).toEqual({ tool: 'send_report', outcome: 'applied', reason: null });
     changeUndone(call.id);
-    expect(sent().map((event) => event.outcome)).not.toContain('undone');
+    expect(sent()).toHaveLength(2);
     expect(JSON.stringify(sent())).not.toContain('Secret');
   });
 

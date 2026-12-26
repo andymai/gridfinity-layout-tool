@@ -2,13 +2,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PreparedCall } from '@/agent/client/session';
 import { SEND_REPORT, sendReportData } from '@/agent/contract';
+import type { Report } from '@/agent/contract';
 import { useSettingsStore } from '@/core/store/settings';
 import { resetAllStores } from '@/test/testUtils';
 import { applyReportCall, isReportCall, prepareReportCall, reportData } from './reportCalls';
 
 const t = (key: string): string => key;
-const report = { kind: 'request' as const, text: 'Mark a bin as printed.' };
-const send = vi.fn<(callId: string, sent: typeof report) => Promise<boolean>>();
+const report: Report = { kind: 'request', text: 'Mark a bin as printed.' };
+const send = vi.fn<(callId: string, sent: Report) => Promise<boolean>>();
 const prepare = (input: unknown = report): PreparedCall =>
   prepareReportCall({ id: 'toolu_r', name: SEND_REPORT, input }, t);
 const apply = async (card: PreparedCall): Promise<unknown> => {

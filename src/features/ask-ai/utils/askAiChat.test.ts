@@ -134,7 +134,7 @@ describe('a report from the chat', () => {
     await expect(sendReport(call.id, report)).resolves.toBe(true);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('/api/docs-ask');
-    expect(JSON.parse(String(init?.body))).toEqual({
+    expect(JSON.parse(init?.body as string)).toEqual({
       op: 'report',
       door: 'app',
       sessionId: chatSession().chatId(),
