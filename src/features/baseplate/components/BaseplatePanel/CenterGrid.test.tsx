@@ -4,7 +4,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { STAGING_ID } from '@/core/constants';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
-import { binId, gridUnits, mm } from '@/core/types';
+import { binId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { Bin, Drawer, DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
 import { createTestBin, resetAllStores } from '@/test/testUtils';
 import { CenterGrid } from './CenterGrid';
@@ -189,6 +189,39 @@ describe('CenterGrid', () => {
     const [edge] = layoutNow().bins;
     expect(edge.x).toBe(0);
     expect(edge.overhang?.left).toBe(layoutNow().baseplateParams?.paddingLeft);
+  });
+
+  describe('with a bin that its overhang keeps upright', () => {
+    // It leans past the drawer edge as soon as the last side of the overhang goes.
+    const held = (label: string, x: number): Bin => ({
+      ...bin(label, x),
+      height: heightUnits(6),
+      slant: { angleDeg: 45, side: 'left', endSupport: true },
+      overhang: { enabled: true, left: 21, right: 0, front: 0, back: 0 },
+    });
+    const stashedNow = () => layoutNow().bins.filter((b) => b.layerId === STAGING_ID).length;
+
+    it('names it before whole cells stash it, when they leave no margin', () => {
+      const measuredMm = { width: mm(168), depth: mm(336) };
+      seed({ width: gridUnits(4.5), fractionalEdgeX: 'start', measuredMm }, {}, [
+        held('Knife', 0.5),
+      ]);
+      render(<Host />);
+      center();
+      expect(stashedNow()).toBe(0);
+      expect(screen.getByRole('status')).toHaveTextContent('"count":1,"names":"Knife"');
+      act(() => wholeCells()?.click());
+      expect(layoutNow().baseplateParams?.paddingLeft).toBe(0);
+      expect(stashedNow()).toBe(1);
+    });
+
+    it('names it when the button itself stashes it', () => {
+      seed({}, { paddingFront: mm(20) }, [held('Knife', 0)]);
+      render(<Host />);
+      center();
+      expect(stashedNow()).toBe(1);
+      expect(screen.getByRole('status')).toHaveTextContent('"count":1,"names":"Knife"');
+    });
   });
 
   it('resizes only the plate when it does not sync with the layout', () => {
