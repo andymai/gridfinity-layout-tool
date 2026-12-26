@@ -6,6 +6,7 @@
 import type { PostHog } from 'posthog-js';
 import { useSettingsStore } from '@/core/store/settings';
 import { getDisplayMode } from '@/shared/pwa/displayMode';
+import { readCampaignParams, showCampaignParams } from './campaignParams';
 import { getStableUserId, syncAnalyticsDataAcrossWindows } from './identity';
 import { filterExceptionForPosthog } from './errorFilters';
 import { stripUrlFragments, whenLinkContentCleared } from './linkHash';
@@ -59,6 +60,9 @@ export function initAnalytics(): void {
   }
 
   syncAnalyticsDataAcrossWindows();
+  // Before the routes replace the landing address.
+  const campaign = readCampaignParams();
+  let restoreAddress: () => void = () => {};
 
   let markReady: (instance: PostHog | null) => void = () => {};
   readyPromise = new Promise((resolve) => {
@@ -77,6 +81,7 @@ export function initAnalytics(): void {
         markReady(null);
         return;
       }
+      restoreAddress = showCampaignParams(campaign);
       posthog.init(key, {
         // PostHog's managed proxy: a DNS-only CNAME to PostHog's Cloudflare, so
         // captures never reach Vercel. The zone has a wildcard record to Vercel;
@@ -137,6 +142,7 @@ export function initAnalytics(): void {
       // stable ID. Experiment bucketing depends on it: no await before this.
       const userId = getStableUserId();
       posthog.identify(userId);
+      restoreAddress();
       markReady(posthog);
 
       // Set person properties (these persist across sessions)
@@ -152,7 +158,7 @@ export function initAnalytics(): void {
       // the layout context `before_send` attaches once this is set.
       getExceptionContext = getLayoutContext;
       updatePersonProperties();
-      captureUtmParameters();
+      captureUtmParameters(campaign);
       listenForPwaInstall();
       listenForDisplayModeChanges();
       // Not awaited: a failure here must not stop the queued events below.
@@ -167,6 +173,7 @@ export function initAnalytics(): void {
       eventQueue = [];
     })
     .catch(() => {
+      restoreAddress();
       initPromise = null;
       markReady(null);
     });
