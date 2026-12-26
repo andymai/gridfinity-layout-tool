@@ -19,6 +19,7 @@ import { isPreviewShowing, useBaseplatePageStore } from '../../store/baseplatePa
 import type { StoredBaseplateParams, DrawerOutline, FractionalEdge, Layout } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { drawerFrameExtent } from '@/shared/utils/outlineFrame';
+import { sameJson } from '@/shared/utils/stableJson';
 import { hasEffectivePerimeter } from '../../utils/buildFullParams';
 import { plateOutlineKind } from '../../utils/plateWarnings';
 import { trackToolActivated } from '@/shared/analytics/posthog/conversionEvents';
@@ -63,6 +64,20 @@ function commitParams(params: StoredBaseplateParams): void {
  */
 let drag: { start: UndoStart; lastFrame: Layout } | null = null;
 
+const withoutLinks = (layout: Layout): Layout => ({
+  ...layout,
+  bins: layout.bins.map((bin) => ({ ...bin, linkedDesignId: undefined })),
+});
+
+/**
+ * A bin can link to a copy of its design in the middle of a drag, which overtakes nothing. A link
+ * from another person does: Undo to the start of the drag would take it back.
+ */
+const isLastFrame = ({ lastFrame }: { readonly lastFrame: Layout }, layout: Layout): boolean =>
+  lastFrame === layout ||
+  (useLayoutStore.getState().lastEditSource !== 'remote' &&
+    sameJson(withoutLinks(lastFrame), withoutLinks(layout)));
+
 /**
  * Close the open slider drag as one undo step back to the state before it.
  * Pass this as a slider's `onCommit`. Undo calls it first, so an open drag is
@@ -71,7 +86,7 @@ let drag: { start: UndoStart; lastFrame: Layout } | null = null;
 export function finishBaseplateParamsDrag(): void {
   const open = drag;
   drag = null;
-  if (open === null || open.lastFrame !== useLayoutStore.getState().layout) return;
+  if (open === null || !isLastFrame(open, useLayoutStore.getState().layout)) return;
   batchFrom(open.start, () => commitParams(currentParams()));
 }
 
@@ -79,7 +94,10 @@ export function finishBaseplateParamsDrag(): void {
 export function previewBaseplateParams(patch: Partial<StoredBaseplateParams>): void {
   endPreview();
   const { layout } = useLayoutStore.getState();
-  const open = drag?.lastFrame === layout ? drag : { start: captureUndoStart(), lastFrame: layout };
+  const open =
+    drag !== null && isLastFrame(drag, layout)
+      ? drag
+      : { start: captureUndoStart(), lastFrame: layout };
   useLayoutStore.getState().setBaseplateParams({ ...currentParams(), ...patch });
   open.lastFrame = useLayoutStore.getState().layout;
   drag = open;
