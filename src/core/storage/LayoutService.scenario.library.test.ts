@@ -5,6 +5,7 @@ import {
   loadLayoutSync,
   loadLayoutAsync,
   deleteLayoutSync,
+  saveLayoutWithMetadata,
   saveLibrary,
   loadLibrary,
   migrateFromLegacyStorage,
@@ -12,11 +13,19 @@ import {
   getLayoutStorageKey,
 } from '@/core/storage';
 import { createDefaultLayout } from '@/core/constants';
+import { ok } from '@/core/result';
 import type { Layout, LayoutLibrary, LayoutEntry } from '@/core/types';
 import { layoutId, binId, gridUnits, heightUnits } from '@/core/types';
-import { clearAllData as clearIndexedDB, closeDatabase } from '@/core/storage/backends/indexedDB';
-import { resetStorageBackendCache } from '@/core/storage/backend';
-import { _setLibrarySeededThisLoad, wasLibrarySeededThisLoad } from './LayoutService';
+import * as indexedDBBackend from '@/core/storage/backends/indexedDB';
+import * as backend from '@/core/storage/backend';
+import {
+  _setLibrarySeededThisLoad,
+  reconcileLibraryAsync,
+  wasLibrarySeededThisLoad,
+} from './LayoutService';
+
+const { clearAllData: clearIndexedDB, closeDatabase } = indexedDBBackend;
+const { resetStorageBackendCache } = backend;
 
 const LIBRARY_STORAGE_KEY = 'gridfinity-library-v1';
 const LEGACY_STORAGE_KEY = 'gridfinity-layout-v1';
@@ -367,7 +376,7 @@ describe('storage-library', () => {
       localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(legacyLayout));
 
       const indexedDBBackend = await import('@/core/storage/backends/indexedDB');
-      vi.spyOn(indexedDBBackend, 'saveLibraryIndex').mockRejectedValueOnce(
+      vi.spyOn(indexedDBBackend, 'updateLibraryIndex').mockRejectedValueOnce(
         new Error('Library save failed')
       );
 
@@ -436,6 +445,37 @@ describe('storage-library', () => {
       expect(result.activeLayout.name).toBe('Migrated Layout');
     });
 
+    it('moves the index out of localStorage when the first two opens fail', async () => {
+      const library = createTestLibrary(2);
+      library.entries.forEach((entry) => saveLayoutSync(entry.id, createTestLayout(entry.name)));
+      localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(library));
+      closeDatabase();
+      resetStorageBackendCache();
+      const open = vi.spyOn(indexedDB, 'open');
+      for (let i = 0; i < 2; i++) {
+        open.mockImplementationOnce(() => {
+          throw new Error('Internal error opening backing store');
+        });
+      }
+
+      const result = await initializeLayoutLibrary();
+
+      expect(result.library).toEqual(library);
+      expect(await indexedDBBackend.loadLibraryIndex()).toEqual(library);
+      expect(localStorage.getItem(LIBRARY_STORAGE_KEY)).toBeNull();
+    });
+
+    it('migrates from legacy storage over a stored index with no entries', async () => {
+      const empty = { ...createTestLibrary(1), entries: [] };
+      await indexedDBBackend.saveLibraryIndex(empty);
+      localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(createTestLayout('Migrated Layout')));
+
+      const { library, activeLayout } = await initializeLayoutLibrary();
+
+      expect(activeLayout.name).toBe('Migrated Layout');
+      expect(await indexedDBBackend.loadLibraryIndex()).toEqual(library);
+    });
+
     it('creates default library if nothing exists', async () => {
       const result = await initializeLayoutLibrary();
 
@@ -466,7 +506,11 @@ describe('storage-library', () => {
 
       // initializeLayoutLibrary tries to load each layout, fails, and creates a recovered layout
       expect(result.activeLayout.name).toBe('Recovered layout');
-      expect(result.library.entries).toHaveLength(1);
+      expect(result.library.entries.map((entry) => entry.id)).toEqual([
+        'layout-0',
+        'layout-1',
+        result.library.activeLayoutId,
+      ]);
     });
 
     it('saves recovered state to storage', async () => {
@@ -478,6 +522,279 @@ describe('storage-library', () => {
       const loaded = await loadLayoutAsync(activeId);
       expect(loaded).not.toBeNull();
       expect(loaded!.name).toBe('Untitled layout');
+    });
+
+    describe('with three saved layouts, when storage fails at start', () => {
+      const NAMES = ['Kitchen', 'Garage', 'Office'];
+      let saved: LayoutLibrary;
+
+      beforeEach(async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        saved = createTestLibrary(NAMES.length);
+        for (const [i, name] of NAMES.entries()) {
+          saved.entries[i].name = name;
+          const key = getLayoutStorageKey(saved.entries[i].id);
+          await indexedDBBackend.saveLayout(key, createTestLayout(name));
+        }
+        await indexedDBBackend.saveLibraryIndex(saved);
+        closeDatabase();
+        resetStorageBackendCache();
+      });
+
+      /** The next `times` opens of the database fail, and the ones after them succeed. */
+      function failOpens(times: number): void {
+        const open = vi.spyOn(indexedDB, 'open');
+        for (let i = 0; i < times; i++) {
+          open.mockImplementationOnce(() => {
+            throw new Error('Internal error opening backing store');
+          });
+        }
+      }
+
+      function leaveOldIndexInLocalStorage(
+        ids: string[],
+        settings: LayoutLibrary['settings'] = {}
+      ): void {
+        const [entry] = saved.entries;
+        const index: LayoutLibrary = {
+          ...saved,
+          settings,
+          activeLayoutId: layoutId(ids[0]),
+          entries: ids.map((id) => ({ ...entry, id: layoutId(id) })),
+        };
+        localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(index));
+      }
+
+      function leaveLegacyLayout(): void {
+        localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(createTestLayout('Legacy')));
+      }
+
+      it.each([1, 2, 3, 4])('opens the active layout after %i failed opens', async (times) => {
+        failOpens(times);
+
+        const { library, activeLayout } = await initializeLayoutLibrary();
+
+        expect(activeLayout.name).toBe('Kitchen');
+        expect(library).toEqual(saved);
+        expect(await indexedDBBackend.loadLibraryIndex()).toEqual(saved);
+        expect(await indexedDBBackend.getAllLayoutIds()).toHaveLength(NAMES.length);
+        expect(localStorage).toHaveLength(0);
+        expect(wasLibrarySeededThisLoad()).toBe(false);
+      });
+
+      it.each([
+        ['an old index', 1, LIBRARY_STORAGE_KEY, () => leaveOldIndexInLocalStorage(['layout-1'])],
+        ['an old index', 2, LIBRARY_STORAGE_KEY, () => leaveOldIndexInLocalStorage(['layout-1'])],
+        ['an old index', 3, LIBRARY_STORAGE_KEY, () => leaveOldIndexInLocalStorage(['layout-1'])],
+        ['a legacy layout', 1, LEGACY_STORAGE_KEY, leaveLegacyLayout],
+      ])('prefers the stored index to %s after %i failed opens', async (_, times, key, leave) => {
+        leave();
+        const left = localStorage.getItem(key);
+        failOpens(times);
+
+        const { library, activeLayout } = await initializeLayoutLibrary();
+
+        expect(activeLayout.name).toBe('Kitchen');
+        expect(library).toEqual(saved);
+        expect(await indexedDBBackend.loadLibraryIndex()).toEqual(saved);
+        expect(Object.keys(localStorage)).toEqual([key]);
+        expect(localStorage.getItem(key)).toBe(left);
+      });
+
+      it.each([
+        ['nothing', () => undefined],
+        ['an old index', () => leaveOldIndexInLocalStorage(['layout-0'])],
+        ['an index of a missing layout', () => leaveOldIndexInLocalStorage(['gone'])],
+        [
+          'an index that opens another layout',
+          () => leaveOldIndexInLocalStorage(['gone', 'layout-0']),
+        ],
+        ['an index with an orphan', () => leaveOldIndexInLocalStorage(['layout-0', 'gone'])],
+        ['a legacy layout', leaveLegacyLayout],
+      ])(
+        'keeps every entry for any number of failed opens, with %s left over',
+        async (_, leave) => {
+          for (let times = 1; times <= 8; times++) {
+            closeDatabase();
+            resetStorageBackendCache();
+            localStorage.clear();
+            await indexedDBBackend.saveLibraryIndex(saved);
+            closeDatabase();
+            leave();
+            failOpens(times);
+
+            await initializeLayoutLibrary().then(
+              ({ library }) => reconcileLibraryAsync(library),
+              () => undefined
+            );
+
+            vi.mocked(indexedDB.open).mockRestore();
+            const index = await indexedDBBackend.loadLibraryIndex();
+            const ids = index?.entries.map((entry) => entry.id);
+            expect(ids, `after ${times} failed opens`).toEqual(
+              expect.arrayContaining(saved.entries.map((entry) => entry.id))
+            );
+          }
+        }
+      );
+
+      it('opens the stored layout, not an old copy, when the database opens late', async () => {
+        leaveOldIndexInLocalStorage(['layout-0']);
+        saveLayoutSync('layout-0', createTestLayout('Old kitchen'));
+        failOpens(3);
+
+        const { library, activeLayout } = await initializeLayoutLibrary();
+
+        expect(activeLayout.name).toBe('Kitchen');
+        expect(library).toEqual(saved);
+      });
+
+      it.each([
+        [
+          'the connection is lost after the index is read',
+          () => {
+            const read = indexedDBBackend.loadLibraryIndex;
+            vi.spyOn(indexedDBBackend, 'loadLibraryIndex').mockImplementationOnce(async () => {
+              const index = await read();
+              closeDatabase();
+              failOpens(1);
+              return index;
+            });
+          },
+        ],
+        [
+          'the database is closed for the whole start',
+          () => {
+            leaveOldIndexInLocalStorage(['layout-0']);
+            failOpens(4);
+          },
+        ],
+      ])('does not save an old copy over the stored layout when %s', async (_, arrange) => {
+        saveLayoutSync('layout-0', createTestLayout('Old kitchen'));
+        arrange();
+
+        const { library, activeLayout } = await initializeLayoutLibrary();
+        expect(activeLayout.name).toBe('Old kitchen');
+        await indexedDBBackend.deleteLayout(getLayoutStorageKey('layout-2'));
+        const orphan = { ...saved.entries[2], id: layoutId('gone') };
+        await reconcileLibraryAsync({ ...library, entries: [...library.entries, orphan] });
+        const refused = await saveLayoutWithMetadata('layout-0', activeLayout, library);
+
+        expect(refused).toMatchObject({ ok: false, error: { code: 'STORAGE_NEWER_COPY' } });
+        expect((await loadLayoutAsync('layout-0'))?.name).toBe('Kitchen');
+        const index = await indexedDBBackend.loadLibraryIndex();
+        expect(index?.entries).toEqual(expect.arrayContaining(saved.entries.slice(0, 2)));
+      });
+
+      it('adds only the recovered layout when it had to start from an old index', async () => {
+        leaveOldIndexInLocalStorage(['gone'], { authorName: 'Old name' });
+        failOpens(4);
+
+        const { library, activeLayout } = await initializeLayoutLibrary();
+
+        expect(activeLayout.name).toBe('Recovered layout');
+        const index = await indexedDBBackend.loadLibraryIndex();
+        expect(index).toEqual(library);
+        expect(index?.settings).toEqual(saved.settings);
+        expect(index?.entries).toEqual([
+          ...saved.entries,
+          expect.objectContaining({ id: library.activeLayoutId, name: 'Recovered layout' }),
+        ]);
+      });
+
+      it('does not undo a save that another tab makes while the start looks for a layout', async () => {
+        await indexedDBBackend.deleteLayout(getLayoutStorageKey('layout-0'));
+        const read = indexedDBBackend.loadLayout;
+        vi.spyOn(indexedDBBackend, 'loadLayout').mockImplementation(async (key) => {
+          const layout = await read(key);
+          if (layout) {
+            const entries = saved.entries.map((entry) =>
+              entry.id === 'layout-1' ? { ...entry, modifiedAt: entry.modifiedAt + 1000 } : entry
+            );
+            await indexedDBBackend.saveLayout(key, createTestLayout('Saved in the other tab'));
+            await indexedDBBackend.saveLibraryIndex({ ...saved, entries });
+          }
+          return layout;
+        });
+
+        const { library, activeLayout } = await initializeLayoutLibrary();
+        vi.mocked(indexedDBBackend.loadLayout).mockRestore();
+        expect(activeLayout.name).toBe('Garage');
+        const refused = await saveLayoutWithMetadata('layout-1', activeLayout, library);
+
+        expect(refused).toMatchObject({ ok: false, error: { code: 'STORAGE_NEWER_COPY' } });
+        expect((await loadLayoutAsync('layout-1'))?.name).toBe('Saved in the other tab');
+      });
+
+      it('opens the active layout and keeps every entry when only another database fails', async () => {
+        const open = indexedDB.open.bind(indexedDB);
+        vi.spyOn(indexedDB, 'open').mockImplementation((name, version) => {
+          if (name === '__test__') throw new DOMException('No room', 'QuotaExceededError');
+          return open(name, version);
+        });
+
+        const { library, activeLayout } = await initializeLayoutLibrary();
+
+        expect(activeLayout.name).toBe('Kitchen');
+        expect(library).toEqual(saved);
+        expect(await indexedDBBackend.loadLibraryIndex()).toEqual(saved);
+      });
+
+      it('adds the recovered layout to the index when no layout can be read', async () => {
+        const read = vi.spyOn(backend, 'loadAsync').mockResolvedValue(null);
+
+        const { library, activeLayout } = await initializeLayoutLibrary();
+
+        expect(activeLayout.name).toBe('Recovered layout');
+        expect(library.entries.map((entry) => entry.name)).toEqual([...NAMES, 'Recovered layout']);
+        expect(library.activeLayoutId).toBe(library.entries[3].id);
+        expect(await indexedDBBackend.loadLibraryIndex()).toEqual(library);
+
+        read.mockRestore();
+        expect(await reconcileLibraryAsync(library)).toBeNull();
+        expect((await loadLayoutAsync(saved.entries[0].id))?.name).toBe('Kitchen');
+      });
+
+      it('leaves only the recovered layout once the cleanup finds that the others are gone', async () => {
+        for (const { id } of saved.entries) {
+          await indexedDBBackend.deleteLayout(getLayoutStorageKey(id));
+        }
+
+        const { library } = await initializeLayoutLibrary();
+        const cleaned = await reconcileLibraryAsync(library);
+
+        expect(cleaned?.entries.map((entry) => entry.name)).toEqual(['Recovered layout']);
+      });
+
+      it('leaves the index as it is when a layout read is rejected', async () => {
+        vi.spyOn(indexedDBBackend, 'loadLayout').mockRejectedValue(
+          new DOMException('Connection to Indexed Database server lost', 'UnknownError')
+        );
+
+        await expect(initializeLayoutLibrary()).rejects.toThrow('Connection to Indexed Database');
+
+        expect(await indexedDBBackend.loadLibraryIndex()).toEqual(saved);
+      });
+    });
+  });
+
+  describe('in a browser without IndexedDB', () => {
+    beforeEach(() => {
+      vi.stubGlobal('indexedDB', undefined);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('saves and reads layouts in localStorage', async () => {
+      const layout = createTestLayout('Kitchen');
+
+      expect(await backend.getStorageBackend()).toBe('localstorage');
+      expect(await backend.saveAsync('gridfinity-layout-a', layout)).toEqual(ok(undefined));
+
+      expect(localStorage.getItem('gridfinity-layout-a')).toBe(JSON.stringify(layout));
+      expect(await backend.loadAsync('gridfinity-layout-a')).toEqual(layout);
     });
   });
 

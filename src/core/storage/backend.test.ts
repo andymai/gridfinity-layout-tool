@@ -223,6 +223,13 @@ describe('storage backend', () => {
       // Should only be called once due to caching
       expect(indexedDB.isIndexedDBAvailable).toHaveBeenCalledTimes(1);
     });
+
+    it('asks again after a failed check', async () => {
+      vi.mocked(indexedDB.isIndexedDBAvailable).mockResolvedValueOnce(false);
+
+      expect(await backend.getStorageBackend()).toBe('localstorage');
+      expect(await backend.getStorageBackend()).toBe('indexeddb');
+    });
   });
 
   describe('localStorage-only fallback paths', () => {

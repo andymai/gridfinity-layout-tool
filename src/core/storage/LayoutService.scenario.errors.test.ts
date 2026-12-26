@@ -19,6 +19,7 @@ import { gridUnits, heightUnits, layoutId as toLayoutId } from '@/core/types';
 // Mock IndexedDB backend (saveLibrary now fires off to IndexedDB)
 vi.mock('@/core/storage/backends/indexedDB', () => ({
   saveLibraryIndex: vi.fn().mockResolvedValue(undefined),
+  updateLibraryIndex: vi.fn((next: (stored: null) => unknown) => Promise.resolve(next(null))),
   loadLibraryIndex: vi.fn().mockResolvedValue(null),
   saveLayout: vi.fn().mockResolvedValue(undefined),
   saveLayoutAndIndex: vi.fn((key: string, layout: Layout, next: (stored: null) => unknown) => {
@@ -348,7 +349,7 @@ describe('storage error handling', () => {
       const { library } = await initializeLayoutLibrary();
 
       expect(library.activeLayoutId).toBe(layoutId);
-      expect(indexedDBBackend.saveLibraryIndex).not.toHaveBeenCalled();
+      expect(indexedDBBackend.updateLibraryIndex).not.toHaveBeenCalled();
     });
 
     it('loads existing library', async () => {

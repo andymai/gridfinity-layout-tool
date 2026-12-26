@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import type { PostHog } from 'posthog-js';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
+import type * as PosthogInit from '@/shared/analytics/posthog/init';
+import { whenPosthogReady } from '@/shared/analytics/posthog/init';
 import {
   isIndexedDBAvailable,
   openLayoutDatabase,
@@ -24,6 +28,12 @@ import type { Bin, Layout, LayoutLibrary, SharedWithMeEntry } from '@/core/types
 import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId, mm } from '@/core/types';
 import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
+
+vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
+vi.mock('@/shared/analytics/posthog/init', async (importOriginal) => ({
+  ...(await importOriginal<typeof PosthogInit>()),
+  whenPosthogReady: vi.fn(() => Promise.resolve(null)),
+}));
 
 // Test fixtures
 function createTestLayout(overrides: Partial<Layout> = {}): Layout {
@@ -90,9 +100,70 @@ describe('indexedDB backend', () => {
   });
 
   describe('isIndexedDBAvailable', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
     it('returns true when IndexedDB is available', async () => {
       const available = await isIndexedDBAvailable();
       expect(available).toBe(true);
+    });
+
+    it('returns false in a browser without IndexedDB', async () => {
+      vi.stubGlobal('indexedDB', undefined);
+
+      expect(await isIndexedDBAvailable()).toBe(false);
+    });
+
+    it('opens only the layout database, once for callers that ask together', async () => {
+      const open = vi.spyOn(indexedDB, 'open');
+
+      expect(await Promise.all([isIndexedDBAvailable(), isIndexedDBAvailable()])).toEqual([
+        true,
+        true,
+      ]);
+      expect(open.mock.calls.map(([name]) => name)).toEqual(['gridfinity-db']);
+    });
+
+    it('answers while a data clear runs in this tab', async () => {
+      beginDataClear(false);
+
+      const available = await isIndexedDBAvailable();
+
+      _resetAppDataCleared();
+      expect(available).toBe(true);
+    });
+
+    it('reports why the first open failed, and opens again for the next caller', async () => {
+      const cause = new Error('Internal error opening backing store');
+      const failWith = (error: Error) => (): never => {
+        throw error;
+      };
+      vi.spyOn(indexedDB, 'open')
+        .mockImplementationOnce(failWith(cause))
+        .mockImplementationOnce(failWith(new Error('Still not open')));
+      let startPosthog: (instance: PostHog | null) => void = () => undefined;
+      const started = new Promise<PostHog | null>((resolve) => {
+        startPosthog = resolve;
+      });
+      vi.mocked(whenPosthogReady).mockReturnValue(started);
+
+      // The app reads the index first at start, before it asks for the backend.
+      await expect(loadLibraryIndex()).rejects.toBe(cause);
+      expect(await Promise.all([isIndexedDBAvailable(), isIndexedDBAvailable()])).toEqual([
+        false,
+        false,
+      ]);
+      expect(await isIndexedDBAvailable()).toBe(true);
+
+      await vi.waitFor(() => expect(whenPosthogReady).toHaveBeenCalled());
+      expect(captureException).not.toHaveBeenCalled();
+      startPosthog(null);
+      await vi.waitFor(() => expect(captureException).toHaveBeenCalled());
+      expect(vi.mocked(captureException).mock.calls).toEqual([
+        [cause, { source: 'indexeddb', idb_database: 'gridfinity-db', idb_step: 'open' }],
+      ]);
     });
   });
 
