@@ -1,0 +1,172 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { STAGING_ID } from '@/core/constants';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { useLayoutStore } from '@/core/store/layout';
+import { binId, gridUnits, mm } from '@/core/types';
+import type { Bin, Drawer, DrawerOutline, StoredBaseplateParams } from '@/core/types';
+import { createTestBin, resetAllStores } from '@/test/testUtils';
+import { CenterGrid } from './CenterGrid';
+import { updateBaseplateParams } from './panelState';
+
+vi.mock('@/i18n', () => ({
+  useTranslation:
+    () =>
+    (key: string, params?: Record<string, unknown>): string =>
+      params ? `${key} ${JSON.stringify(params)}` : key,
+}));
+
+const OUTLINE: DrawerOutline = {
+  vertices: [
+    { x: mm(0), y: mm(0) },
+    { x: mm(420), y: mm(0) },
+    { x: mm(420), y: mm(200) },
+    { x: mm(200), y: mm(336) },
+    { x: mm(0), y: mm(336) },
+  ],
+};
+
+function seed(
+  drawer: Partial<Drawer>,
+  params: Partial<StoredBaseplateParams> = {},
+  bins: Bin[] = []
+): void {
+  useLayoutStore.setState((state) => ({
+    layout: {
+      ...state.layout,
+      drawer: {
+        ...state.layout.drawer,
+        width: gridUnits(10),
+        depth: gridUnits(8),
+        ...drawer,
+      },
+      baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, ...params },
+      bins,
+    },
+  }));
+}
+
+function Host() {
+  const params = useLayoutStore((s) => s.layout.baseplateParams) ?? DEFAULT_BASEPLATE_PARAMS;
+  return <CenterGrid baseplateParams={params} />;
+}
+
+const layoutNow = () => useLayoutStore.getState().layout;
+const steps = () => useHistoryStore.getState().past.length;
+const center = () => fireEvent.click(screen.getByRole('button', { name: 'baseplate.centerGrid' }));
+const wholeCells = () => screen.queryByRole('button', { name: 'baseplate.centerGrid.wholeCells' });
+const bin = (label: string, x: number, width = 1): Bin =>
+  createTestBin({
+    id: binId(`bin-${label}-${x}`),
+    label,
+    x: gridUnits(x),
+    y: gridUnits(0),
+    width: gridUnits(width),
+    depth: gridUnits(1),
+    layerId: layoutNow().layers[0].id,
+  });
+
+describe('CenterGrid', () => {
+  beforeEach(() => {
+    resetAllStores();
+    useHistoryStore.getState().clearHistory();
+  });
+
+  it('evens the margins in one undo step and says what they are now', () => {
+    seed({}, { paddingLeft: mm(12), paddingRight: mm(4) });
+    render(<Host />);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    center();
+    expect(layoutNow().baseplateParams).toMatchObject({
+      paddingLeft: 8,
+      paddingRight: 8,
+      paddingAnchor: 'c',
+    });
+    expect(steps()).toBe(1);
+    expect(screen.getByRole('status')).toHaveTextContent('"x":"8","y":"0"');
+    expect(wholeCells()).toBeNull();
+  });
+
+  it('makes no undo step when the grid is centered already', () => {
+    seed({}, { paddingLeft: mm(5), paddingRight: mm(5) });
+    render(<Host />);
+    center();
+    expect(steps()).toBe(0);
+    expect(screen.getByRole('status')).toHaveTextContent('baseplate.centerGrid.margins');
+  });
+
+  it('offers whole cells only after the button was used', () => {
+    seed({ width: gridUnits(10.5) });
+    render(<Host />);
+    expect(wholeCells()).toBeNull();
+    center();
+    expect(wholeCells()).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('"width":10,"depth":8,"x":"10.5","y":"0"');
+  });
+
+  it('names the bins that whole cells send to the stash, then sends them in one undo step', () => {
+    seed({ width: gridUnits(10.5) }, {}, [
+      bin('Screws', 9.5),
+      bin('', 8, 1.5),
+      { ...bin('Pens', 9.5, 1), y: gridUnits(3) },
+    ]);
+    render(<Host />);
+    center();
+    expect(screen.getByRole('status')).toHaveTextContent('"count":2,"names":"Screws, Pens"');
+    const before = steps();
+    act(() => wholeCells()?.click());
+    expect(steps()).toBe(before + 1);
+    expect(layoutNow().drawer.width).toBe(10);
+    expect(layoutNow().baseplateParams).toMatchObject({ paddingLeft: 10.5, paddingRight: 10.5 });
+    const stashed = layoutNow().bins.filter((b) => b.layerId === STAGING_ID);
+    expect(stashed.map((b) => b.label)).toEqual(['Screws', 'Pens']);
+    expect(wholeCells()).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('"x":"10.5","y":"0"');
+  });
+
+  it('names a bin with no label by its size', () => {
+    seed({ width: gridUnits(10.5) }, {}, [bin('', 9.5)]);
+    render(<Host />);
+    center();
+    expect(screen.getByRole('status')).toHaveTextContent('"names":"1 × 1"');
+  });
+
+  it('moves the bins with the cells when the half cell is on the left', () => {
+    seed({ width: gridUnits(10.5), fractionalEdgeX: 'start' }, {}, [bin('Near', 0.5)]);
+    render(<Host />);
+    center();
+    act(() => wholeCells()?.click());
+    expect(layoutNow().bins[0]).toMatchObject({ x: 0, layerId: layoutNow().layers[0].id });
+  });
+
+  it('resizes only the plate when it does not sync with the layout', () => {
+    seed(
+      { width: gridUnits(10.5) },
+      { syncWithLayout: false, baseplateWidth: gridUnits(6.5), baseplateDepth: gridUnits(4) },
+      [bin('Screws', 9.5)]
+    );
+    render(<Host />);
+    center();
+    expect(screen.getByRole('status')).not.toHaveTextContent('names');
+    act(() => wholeCells()?.click());
+    expect(layoutNow().drawer.width).toBe(10.5);
+    expect(layoutNow().baseplateParams?.baseplateWidth).toBe(6);
+    expect(layoutNow().bins[0].layerId).not.toBe(STAGING_ID);
+  });
+
+  it('drops the offer after an edit by hand', () => {
+    seed({ width: gridUnits(10.5) });
+    render(<Host />);
+    center();
+    act(() => updateBaseplateParams({ paddingLeft: mm(3) }));
+    expect(wholeCells()).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('shows nothing for a shaped drawer', () => {
+    seed({ outline: OUTLINE });
+    const { container } = render(<Host />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

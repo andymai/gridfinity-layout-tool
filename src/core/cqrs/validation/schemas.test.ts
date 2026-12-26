@@ -506,6 +506,12 @@ describe('drawer.update schema', () => {
     expect(result.success).toBe(true);
   });
 
+  it('accepts a bin shift of up to one cell in half units', () => {
+    expect(z.safeParse(schema, { shiftBins: { x: -0.5, y: 0 } }).success).toBe(true);
+    expect(z.safeParse(schema, { shiftBins: { x: -0.3, y: 0 } }).success).toBe(false);
+    expect(z.safeParse(schema, { shiftBins: { x: 2, y: 0 } }).success).toBe(false);
+  });
+
   it('accepts fractional edge values', () => {
     const result = z.safeParse(schema, {
       fractionalEdgeX: 'start',
