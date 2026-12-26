@@ -1,23 +1,30 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
+import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
 import { useTranslation } from '@/i18n';
 import { captureException, trackEvent } from '@/shared/analytics/posthog';
 import { useMutations } from '@/shared/contexts';
 import { createBinDesigns } from './createBinDesigns';
 import type { BinDesignsOutcome } from './createBinDesigns';
+import { lacksDesigns } from './planBinDesigns';
 
 interface MissingDesigns {
   readonly isCreating: boolean;
-  /** Bins that the last run could make no design for. */
-  readonly left: number;
+  /** Whether a bin has no design and can get one. */
+  readonly canCreate: boolean;
   readonly createMissing: () => Promise<void>;
 }
 
-export function useMissingDesigns(): MissingDesigns {
+export function useMissingDesigns(open: boolean): MissingDesigns {
   const t = useTranslation();
   const mutations = useMutations();
   const [isCreating, setIsCreating] = useState(false);
-  const [left, setLeft] = useState(0);
+  const layout = useLayoutStore((s) => s.layout);
+  const canCreate = useMemo(
+    () => open && lacksDesigns(layout, defaultsForNewDesign()),
+    [open, layout]
+  );
 
   const createMissing = useCallback(async (): Promise<void> => {
     const { addToast } = useToastStore.getState();
@@ -40,9 +47,8 @@ export function useMissingDesigns(): MissingDesigns {
       trackEvent('bin_designs_created', { source: 'layout_export', designs, bins });
       addToast(t('layoutExport.designsLinked', { count: designs }), 'success');
     }
-    setLeft(outcome.left);
     if (outcome.left > 0) addToast(t('layoutExport.designsLeft', { count: outcome.left }), 'info');
   }, [mutations, t]);
 
-  return { isCreating, left, createMissing };
+  return { isCreating, canCreate, createMissing };
 }

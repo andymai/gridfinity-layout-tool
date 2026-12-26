@@ -4,7 +4,7 @@ import type { Bin, Layout, OverhangConfig } from '@/core/types';
 // Deep imports: the bin-designer barrel would pull this lazy code's helpers into the startup chunk.
 import { overhangForBin, paramsForBin } from '@/features/bin-designer/utils/paramsForBin';
 import type { ParamsForBin } from '@/features/bin-designer/utils/paramsForBin';
-import { validateBinParams } from '@/features/bin-designer/utils/validation';
+import { placedBuildProblem, validateBinParams } from '@/features/bin-designer/utils/validation';
 import { DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
 import type { CellMask } from '@/shared/utils/cellMask';
@@ -12,6 +12,7 @@ import { explicitBinOverhang, resolveBinOverhang } from '@/shared/utils/drawerMa
 import { edgeForPosition } from '@/shared/utils/fractionalEdge';
 import type { LentMargin } from '@/shared/utils/marginLedger';
 import { overhangBaseSides, resolveOverhang } from '@/shared/utils/overhang';
+import { placedBinExport } from '@/shared/utils/placedBinExport';
 import { stableJson } from '@/shared/utils/stableJson';
 
 const NO_OVERHANG: OverhangConfig = { left: 0, right: 0, front: 0, back: 0 };
@@ -36,6 +37,13 @@ export interface BinDesignPlan {
 
 type Fitted = Omit<BinDesignGroup, 'key' | 'bins'>;
 
+/** Whether the export makes a file for the bin once it links to the design. */
+function prints(bin: Bin, layout: Layout, { params, shape }: ParamsForBin): boolean {
+  if (!isOk(validateBinParams(params))) return false;
+  const linked = shape ? { ...bin, cellMask: shape, halfTurned: false } : bin;
+  return placedBuildProblem(placedBinExport(linked, params, layout).params) === null;
+}
+
 function fitBin(bin: Bin, layout: Layout, defaults: BinParams): ParamsForBin | null {
   const { drawer } = layout;
   const placed = bin.layerId !== STAGING_ID;
@@ -52,7 +60,7 @@ function fitBin(bin: Bin, layout: Layout, defaults: BinParams): ParamsForBin | n
   };
   for (const from of [defaults, DEFAULT_BIN_PARAMS]) {
     const fitted = paramsForBin(size, bin, layout, from);
-    if (isOk(validateBinParams(fitted.params))) return fitted;
+    if (prints(bin, layout, fitted)) return fitted;
   }
   return null;
 }
@@ -86,6 +94,12 @@ function anywhereKey({ params }: Fitted): string {
   const { footLatticeX: _fx, footLatticeY: _fy, ...foot } = base;
   return stableJson({ ...rest, base: foot });
 }
+
+/** Whether {@link planBinDesigns} has a design to make. */
+export const lacksDesigns = (layout: Layout, defaults: BinParams): boolean =>
+  layout.bins.some(
+    (bin) => bin.linkedDesignId === undefined && designFor(bin, layout, defaults) !== null
+  );
 
 /**
  * One plain design for each size of bin that has none. Bins of one size that would print

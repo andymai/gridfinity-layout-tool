@@ -2,6 +2,7 @@ import { batch } from '@/core/cqrs';
 import { isErr, isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
 import type { DesignId, LayoutId } from '@/core/types';
+import type { BinParams } from '@/shared/types/bin';
 import {
   deleteDesign,
   listDesigns,
@@ -98,6 +99,7 @@ export async function createBinDesigns(
   const library = listed.value;
   const taken = new Set(library.map(({ name }) => name));
   const designs = new Map<string, DesignId>();
+  const chosen = new Map<DesignId, BinParams>();
   const made = new Set<DesignId>();
   for (const group of groups) {
     const plain = sizeName(group.params);
@@ -127,8 +129,17 @@ export async function createBinDesigns(
     // Without this note, the overhang would read as one that the person set by hand.
     if (found.lent !== null) noteLentMargin(found.design.id, found.lent);
     designs.set(group.key, found.design.id);
+    chosen.set(found.design.id, migrateParams(found.design.params ?? group.params));
   }
 
+  // Another tab can change or delete a design while the later ones are saved.
+  const relisted = await listDesigns();
+  if (isErr(relisted)) {
+    await drop(made);
+    return { kind: 'failed' };
+  }
+  const stored = new Map(relisted.value.map(({ id, params }) => [id, params]));
+  const isAsChosen = (id: DesignId): boolean => sameJson(stored.get(id), chosen.get(id));
   // The person can edit the layout, or open another one, while the designs are saved.
   const now = useLayoutStore.getState();
   const wanted =
@@ -138,7 +149,7 @@ export async function createBinDesigns(
   batch(() => {
     for (const { key, shape, bins: live } of wanted?.groups ?? []) {
       const id = designs.get(key);
-      if (id === undefined) continue;
+      if (id === undefined || !isAsChosen(id)) continue;
       for (const bin of live) {
         const linked = updateBin(bin.id, {
           linkedDesignId: id,

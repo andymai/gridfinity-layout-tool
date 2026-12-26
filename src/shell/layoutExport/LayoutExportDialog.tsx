@@ -36,7 +36,7 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
     useShallow((s) => ({ bins: s.layout.bins, layoutName: s.layout.name }))
   );
   const { isExporting, exportProgress, exportLayout } = useLayoutExport();
-  const { isCreating, left, createMissing } = useMissingDesigns();
+  const { isCreating, canCreate, createMissing } = useMissingDesigns(open);
 
   // The window mounts as it opens, so the format of Ask AI's card holds from the first render.
   const presetFormat = useViewStore((s) => s.layoutExportFormat);
@@ -132,7 +132,7 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
         skipped > 0
           ? {
               message: t('layoutExport.skippedNotice', { total: totalCount, skipped }),
-              ...(skipped > left && !isExporting
+              ...(canCreate && !isExporting
                 ? {
                     action: {
                       label: t('layoutExport.createDesigns'),
