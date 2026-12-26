@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import handler, {
   designJsonLd,
@@ -11,6 +13,7 @@ import handler, {
 } from './page.js';
 import type { DesignMeta } from './page.js';
 import type { CommunityCardRecord } from '../_lib/communityStore.js';
+import vercelConfig from '../../vercel.json';
 
 const mocks = vi.hoisted(() => ({
   getRedis: vi.fn(),
@@ -448,9 +451,11 @@ describe('handler', () => {
   }
 
   function createResponse() {
+    const headers: Record<string, string> = {};
     const res = {
       _status: 0,
       _body: '',
+      _headers: headers,
       status(code: number) {
         res._status = code;
         return res;
@@ -459,18 +464,37 @@ describe('handler', () => {
         res._body = body;
         return res;
       },
-      setHeader() {
+      setHeader(name: string, value: string) {
+        headers[name] = value;
         return res;
       },
     };
-    return res as unknown as VercelResponse & { _status: number; _body: string };
+    return res as unknown as VercelResponse & {
+      _status: number;
+      _body: string;
+      _headers: Record<string, string>;
+    };
   }
 
-  async function serve(id: string | undefined) {
+  async function serve(id: string | undefined, handle = handler) {
     const res = createResponse();
     const req = { method: 'GET', query: id === undefined ? {} : { id }, headers: {} };
-    await handler(req as unknown as VercelRequest, res);
+    await handle(req as unknown as VercelRequest, res);
     return res;
+  }
+
+  /** The handler keeps a loaded shell, so a test of the load itself needs a new instance. */
+  async function newInstance(): Promise<typeof handler> {
+    vi.resetModules();
+    return (await import('./page.js')).default;
+  }
+
+  /** Stands in for the function's folder, where includeFiles puts the built shell. */
+  let functionRoot = '';
+
+  function writeShell(): void {
+    mkdirSync(join(functionRoot, 'dist'), { recursive: true });
+    writeFileSync(join(functionRoot, 'dist', 'index.html'), INDEX_HTML);
   }
 
   function jsonLdTypes(html: string): unknown[] {
@@ -481,16 +505,22 @@ describe('handler', () => {
 
   beforeEach(() => {
     vi.stubEnv('VERCEL_PROJECT_PRODUCTION_URL', 'gridfinitylayouttool.com');
+    // What the site's bot protection answers to a request from a function.
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(INDEX_HTML, { status: 200 }))
+      vi.fn(async () => new Response('', { status: 429 }))
     );
+    functionRoot = mkdtempSync(join(tmpdir(), 'community-page-'));
+    vi.spyOn(process, 'cwd').mockReturnValue(functionRoot);
+    writeShell();
     mocks.getRedis.mockReturnValue({});
     mocks.readCommunityCards.mockResolvedValue([card()]);
     mocks.readCommunityDesignBlob.mockResolvedValue({ description: 'Holds hex drivers upright.' });
   });
 
   afterEach(() => {
+    vi.mocked(process.cwd).mockRestore();
+    rmSync(functionRoot, { recursive: true, force: true });
     vi.clearAllMocks();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
@@ -588,5 +618,102 @@ describe('handler', () => {
     const res = await serve(DESIGN_ID);
     expect(res._status).toBe(200);
     expect(res._body).not.toContain('content="noindex');
+  });
+
+  it('reads the shell without a request to the site', async () => {
+    const res = await serve(DESIGN_ID, await newInstance());
+    expect(res._status).toBe(200);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps a good answer at the edge', async () => {
+    const res = await serve(DESIGN_ID);
+    expect(res._headers['Cache-Control']).toBe(
+      'public, s-maxage=600, stale-while-revalidate=86400'
+    );
+    expect(res._headers).not.toHaveProperty('X-Robots-Tag');
+  });
+
+  describe('when the shell cannot be loaded', () => {
+    beforeEach(() => {
+      rmSync(join(functionRoot, 'dist'), { recursive: true });
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      vi.mocked(console.error).mockRestore();
+    });
+
+    it('answers with a page that opens the design in the app', async () => {
+      const res = await serve(DESIGN_ID, await newInstance());
+      const target = `/community/d/${DESIGN_ID}?shell=static`;
+      expect(res._status).toBe(503);
+      expect(res._headers['Content-Type']).toBe('text/html; charset=utf-8');
+      expect(res._body).toContain(`<meta http-equiv="refresh" content="0;url=${target}">`);
+      expect(res._body).toContain(`<a href="${target}">`);
+    });
+
+    it('keeps that page out of caches and out of search', async () => {
+      const res = await serve(DESIGN_ID, await newInstance());
+      expect(res._headers['Cache-Control']).toBe('no-store');
+      expect(res._headers['X-Robots-Tag']).toBe('noindex');
+      expect(res._body).toContain('<meta name="robots" content="noindex">');
+    });
+
+    it('opens the gallery for a malformed or absent id, and does not repeat the id', async () => {
+      const handle = await newInstance();
+      for (const id of ['"><script>alert(1)</script>', undefined]) {
+        const res = await serve(id, handle);
+        expect(res._status).toBe(503);
+        expect(res._body).toContain('<a href="/community">');
+        expect(res._body).not.toContain('<script>');
+      }
+    });
+
+    it('answers the same for a live, a missing and a hidden design', async () => {
+      const handle = await newInstance();
+      const live = await serve(DESIGN_ID, handle);
+      for (const record of [null, card({ status: 'hidden' })]) {
+        mocks.readCommunityCards.mockResolvedValue([record]);
+        const res = await serve(DESIGN_ID, handle);
+        expect(res._status).toBe(live._status);
+        expect(res._body).toBe(live._body);
+      }
+    });
+
+    it('tries again on the next request, then keeps the shell it loaded', async () => {
+      const handle = await newInstance();
+      expect((await serve(DESIGN_ID, handle))._status).toBe(503);
+
+      writeShell();
+      const loaded = await serve(DESIGN_ID, handle);
+      expect(loaded._status).toBe(200);
+      expect(loaded._body).toContain(
+        '<title>Hex Driver Nest by ada — Gridfinity Community</title>'
+      );
+
+      rmSync(join(functionRoot, 'dist'), { recursive: true });
+      expect((await serve(DESIGN_ID, handle))._body).toBe(loaded._body);
+    });
+  });
+});
+
+describe('vercel.json', () => {
+  it('ships the built shell with the function', () => {
+    expect(vercelConfig.functions['api/community/page.ts'].includeFiles).toBe('dist/index.html');
+  });
+
+  it('serves the address that the fallback page opens from the static shell', () => {
+    // Without this rule that address would run the same function again, and the
+    // fallback page would reload itself without end.
+    const rules = vercelConfig.rewrites.filter((r) => r.source.startsWith('/community/d/'));
+    expect(rules).toEqual([
+      {
+        source: '/community/d/:id([a-zA-Z0-9]{12})',
+        missing: [{ type: 'query', key: 'shell' }],
+        destination: '/api/community/page?id=:id',
+      },
+      { source: '/community/d/:id([a-zA-Z0-9]{12})', destination: '/' },
+    ]);
   });
 });
