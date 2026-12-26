@@ -229,9 +229,9 @@ const pendingUpdates = new Map<BaseplateDesignId, Promise<unknown>>();
 /**
  * Read a design and write a change to it after every update queued before it,
  * so updates to one design land in the order they were made. Reading before an
- * earlier update lands writes that update's older fields back: a thumbnail
- * capture would restore the params an edit had just replaced. A `change` that
- * returns null leaves the design as it is.
+ * earlier update lands writes that update's older fields back: a rename would
+ * restore the params an edit had just replaced. A `change` that returns null
+ * leaves the design as it is.
  */
 function updateInOrder(
   id: BaseplateDesignId,
@@ -329,15 +329,28 @@ export function updateDesignParamsIfChanged(
 
 /**
  * Update only the thumbnail for an existing baseplate design.
+ *
+ * The app draws pictures by itself, and they do not sync. With a new
+ * `updatedAt`, sync would keep this copy over a newer one from another device.
+ * With an announcement, it would upload the same content at the same time,
+ * which the server can refuse as a conflict. So this write does neither.
  */
 export function updateDesignThumbnail(
   id: BaseplateDesignId,
   thumbnail: string
 ): Promise<Result<SavedBaseplateDesign, StorageError>> {
-  return updateInOrder(id, (current) => ({
-    ...current,
-    thumbnail,
-  }));
+  return inUpdateOrder(id, async () => {
+    await clearHereEnded();
+    if (!isAppDataCleared()) {
+      await baseplateDb.run(async (db) => {
+        const tx = db.transaction(DESIGNS_STORE, 'readwrite');
+        const stored = (await tx.store.get(id)) as SavedBaseplateDesign | undefined;
+        const drawn = stored && { ...stored, thumbnail, thumbnailVersion: THUMBNAIL_VERSION };
+        await Promise.all([drawn && tx.store.put(drawn), tx.done]);
+      });
+    }
+    return loadDesign(id);
+  });
 }
 
 /**

@@ -814,8 +814,13 @@ export async function detachVariant(
  * planner "Create Design" flow) and we need to update the thumbnail after
  * the first successful mesh generation.
  *
- * The design is read in its save order, so the thumbnail lands on a save
- * queued before it instead of writing back the params that save replaced.
+ * It lands in the design's save order, so no save queued before it writes the
+ * older picture back.
+ *
+ * The app draws pictures by itself, and they do not sync. With a new
+ * `updatedAt`, sync would keep this copy over a newer one from another device.
+ * With an announcement, it would upload the same content at the same time,
+ * which the server can refuse as a conflict. So this write does neither.
  *
  * @param id - The design ID
  * @param thumbnail - The new thumbnail data URL
@@ -825,11 +830,18 @@ export function updateDesignThumbnail(
   id: DesignId,
   thumbnail: string
 ): Promise<Result<SavedDesign, StorageError>> {
-  return updateInSaveOrder(id, (current) => ({
-    ...current,
-    thumbnail,
-    thumbnailState: 'fresh',
-  }));
+  return inSaveOrder(id, async () => {
+    await clearHereEnded();
+    if (!isAppDataCleared()) {
+      await runOnDb(async (db) => {
+        const tx = db.transaction(DESIGNS_STORE, 'readwrite');
+        const stored = (await tx.store.get(id)) as SavedDesign | undefined;
+        const drawn = stored && { ...stored, thumbnail, thumbnailVersion: THUMBNAIL_VERSION };
+        await Promise.all([drawn && tx.store.put(drawn), tx.done]);
+      });
+    }
+    return loadDesign(id);
+  });
 }
 /**
  * Create a new design with default parameters and save it to IndexedDB.
