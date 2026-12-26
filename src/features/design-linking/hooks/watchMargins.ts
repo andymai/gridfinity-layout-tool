@@ -25,6 +25,8 @@ function withoutWaiting(
   return next;
 }
 
+export { usedInAnotherLayout } from './designUsers';
+
 /** The first edit of the open layout, which came before this module's own subscription. */
 export interface FirstEdit {
   readonly layoutId: LayoutId | null;

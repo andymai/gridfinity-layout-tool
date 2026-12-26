@@ -18,6 +18,7 @@ import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin'
 import { getLinkedBins } from '@/features/design-linking';
 import { trackExportOpened } from '@/shared/analytics/posthog';
 import { useLayoutExport } from './useLayoutExport';
+import { useMissingDesigns } from './useMissingDesigns';
 import { layoutZipBaseName } from './layoutExportFiles';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
 import { SplitLipColorOption } from '@/shared/components/SplitLipColorOption';
@@ -35,6 +36,7 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
     useShallow((s) => ({ bins: s.layout.bins, layoutName: s.layout.name }))
   );
   const { isExporting, exportProgress, exportLayout } = useLayoutExport();
+  const { isCreating, canCreate, createMissing } = useMissingDesigns(open);
 
   // The window mounts as it opens, so the format of Ask AI's card holds from the first render.
   const presetFormat = useViewStore((s) => s.layoutExportFormat);
@@ -88,9 +90,10 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
 
   // Don't let the dialog close mid-export — the work would finish and download
   // a file the user appeared to cancel.
+  const isBusy = isExporting || isCreating;
   const handleClose = useCallback(() => {
-    if (!isExporting) closeDialog();
-  }, [isExporting, closeDialog]);
+    if (!isBusy) closeDialog();
+  }, [isBusy, closeDialog]);
 
   const wasOpen = useRef(open);
   useEffect(() => {
@@ -111,7 +114,7 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
       onFileNameConfigChange={setConfig}
       fileName={`${zipBaseName}.zip`}
       displayExtension=".zip"
-      canExport={linkedCount > 0 && !isExporting}
+      canExport={linkedCount > 0 && !isBusy}
       isExporting={isExporting}
       onDownload={handleDownload}
       downloadLabel={t('layoutExport.download')}
@@ -127,7 +130,19 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
       }
       warningBanner={
         skipped > 0
-          ? { message: t('layoutExport.skippedNotice', { total: totalCount, skipped }) }
+          ? {
+              message: t('layoutExport.skippedNotice', { total: totalCount, skipped }),
+              ...(canCreate && !isExporting
+                ? {
+                    action: {
+                      label: t('layoutExport.createDesigns'),
+                      hint: t('layoutExport.createDesignsHint'),
+                      onClick: () => void createMissing(),
+                      busy: isCreating,
+                    },
+                  }
+                : {}),
+            }
           : null
       }
       noMeshWarning={
@@ -135,7 +150,9 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
           ? null
           : totalCount === 0
             ? t('layoutExport.noBins')
-            : t('layoutExport.noLinkedBins')
+            : canCreate
+              ? t('layoutExport.noLinkedBinsCreate')
+              : t('layoutExport.noLinkedBins')
       }
       exported={exportedFileName !== null}
       successContent={

@@ -194,6 +194,19 @@ describe('ExportDialog', () => {
     expect(screen.getByText('Download Dividers')).toBeInTheDocument();
   });
 
+  it('puts the action of a warning in its banner, and runs it once at a time', () => {
+    const onClick = vi.fn();
+    const action = { label: 'Fix it', hint: 'It takes a moment.', onClick };
+    const banner = { message: 'Some parts are missing.', action };
+    const { rerender } = render(<ExportDialog {...defaultProps} warningBanner={banner} />);
+    expect(screen.getByText('It takes a moment.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Fix it' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    const busy = { ...banner, action: { ...action, busy: true } };
+    rerender(<ExportDialog {...defaultProps} warningBanner={busy} />);
+    expect(screen.getByRole('button', { name: 'Fix it' })).toBeDisabled();
+  });
+
   describe('formatStates', () => {
     it('marks disabled formats with aria-disabled and exposes the reason as a tooltip', () => {
       render(

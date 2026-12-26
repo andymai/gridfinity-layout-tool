@@ -596,6 +596,17 @@ const en: Record<string, string> = {
     'Bins not linked to a saved design are skipped ({skipped} of {total}).',
   'layoutExport.noLinkedBins':
     "No bins here are linked to a saved design yet, so there's no geometry to export. Open a bin and choose a design to link it.",
+  'layoutExport.noLinkedBinsCreate':
+    "No bins here are linked to a saved design yet, so there's no geometry to export. Create the missing designs, or open a bin and choose one.",
+  'layoutExport.createDesigns': 'Create the missing designs',
+  'layoutExport.createDesignsHint': 'Bins of the same size share one plain design.',
+  'layoutExport.designsLinked_one': 'Linked the bins to {count} design.',
+  'layoutExport.designsLinked_other': 'Linked the bins to {count} designs.',
+  'layoutExport.designsLeft_one': '{count} bin still has no design. Open it and choose a design.',
+  'layoutExport.designsLeft_other':
+    '{count} bins still have no design. Open each one and choose a design.',
+  'layoutExport.designsFailed':
+    'Could not save the designs on this device, so nothing changed. Try again.',
   'layoutExport.noBins': 'This layout has no bins yet. Draw one on the grid to get started.',
   'layoutExport.engineNotReady': 'The 3D engine is still loading. Try again in a moment.',
   'layoutExport.nothingToExport': 'Nothing could be exported.',
