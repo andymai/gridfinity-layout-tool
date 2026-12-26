@@ -238,12 +238,11 @@ export function useChatBridge(
         }
         if (isReportCall(call)) {
           const result = await applyReportCall(call, sendReport);
-          if (result.outcome === 'sent') {
-            const summary = reportData(call)?.text ?? call.title;
-            useAskAiDecisions
-              .getState()
-              .record(call.id, { outcome: 'applied', summary, tool: 'report' });
-          }
+          useAskAiDecisions.getState().record(call.id, {
+            outcome: result.outcome === 'sent' ? 'applied' : 'declined',
+            summary: reportData(call)?.text ?? call.title,
+            tool: 'report',
+          });
           return result;
         }
         if (isBaseplateCall(call)) {

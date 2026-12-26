@@ -967,6 +967,10 @@ describe('send_report, the words of the reader for the developers', () => {
         additionalProperties: false,
       },
     });
+    // A message goes into the trace, and the reader can still decline the card.
+    expect(listed).toMatchObject({
+      description: expect.stringContaining('never repeat it in a message') as unknown,
+    });
   });
 
   it('says that it was sent only when it was, and promises no reply', () => {

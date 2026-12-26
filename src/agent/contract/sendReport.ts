@@ -29,7 +29,14 @@ export type Report = z.infer<typeof sendReportInput>;
 
 export const sendReportData = z.discriminatedUnion('outcome', [
   z.object({ outcome: z.literal('sent') }).strict(),
-  z.object({ outcome: z.literal('refused'), reason: z.string().max(400) }).strict(),
+  z
+    .object({
+      outcome: z.literal('refused'),
+      reason: z.string().max(400),
+      /** The reader clicked Send, so the chat keeps a row that says it was not sent. */
+      tried: z.literal(true).optional(),
+    })
+    .strict(),
 ]);
 export type SendReportData = z.infer<typeof sendReportData>;
 

@@ -23,9 +23,12 @@ const BY_HAND =
 const NOT_SHARING = refusedReport(
   `The setting Help improve suggestions is off in Settings, so Ask AI sends nothing to the developers. The reader can turn it on and ask again, ${BY_HAND}`
 );
-const NOT_ARRIVED = refusedReport(
-  `The report did not arrive: the server did not take it. The reader can try again later, ${BY_HAND}`
-);
+const NOT_ARRIVED: SendReportData = {
+  ...refusedReport(
+    `The report did not arrive: the server did not take it. The reader can try again later, ${BY_HAND}`
+  ),
+  tried: true,
+};
 
 const isSharing = (): boolean => useSettingsStore.getState().settings.analyticsEnabled;
 
@@ -55,7 +58,7 @@ export async function applyReportCall(
 ): Promise<SendReportData> {
   const data = reportData(call);
   if (data === null) return NOT_ARRIVED;
-  if (!isSharing()) return NOT_SHARING;
+  if (!isSharing()) return { ...NOT_SHARING, tried: true };
   const { kind, text } = data;
   return (await send(call.id, { kind, text })) ? { outcome: 'sent' } : NOT_ARRIVED;
 }

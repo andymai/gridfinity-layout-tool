@@ -2,7 +2,9 @@ import { REPORT_TEXT_MAX, sendReportInput } from '../contract/sendReport';
 import type { Report, SendReportData } from '../contract/sendReport';
 import { problemFields } from './problemFields';
 
-export const refusedReport = (reason: string): SendReportData => ({
+export type RefusedReport = Extract<SendReportData, { readonly outcome: 'refused' }>;
+
+export const refusedReport = (reason: string): RefusedReport => ({
   outcome: 'refused',
   reason: reason.slice(0, 400),
 });

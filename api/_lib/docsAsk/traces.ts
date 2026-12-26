@@ -6,6 +6,7 @@ import type {
   PhotoScaleFacts,
   Report,
 } from '../agent/index.js';
+import { SEND_REPORT } from '../agent/index.js';
 import { captureServerEvent, deliverServerEvent } from '../serverEvents.js';
 
 export interface ToolCall {
@@ -76,8 +77,12 @@ const send = captureServerEvent;
 const ID_TOOLS = new Set(['read_my_layout', 'read_my_design']);
 const ID_KEYS = new Set(['layoutId', 'designId']);
 
-function withoutIds(call: ToolCall): unknown {
+// The trace leaves while the card still asks, and only the reader's click may send the text.
+const DRAFT = '(the draft of a report)';
+
+function tracedInput(call: ToolCall): unknown {
   const { input } = call;
+  if (call.name === SEND_REPORT) return DRAFT;
   if (typeof input !== 'object' || input === null || Array.isArray(input)) return input;
   const all = ID_TOOLS.has(call.name);
   return Object.fromEntries(
@@ -89,7 +94,7 @@ function outputChoices(g: Generation): unknown[] {
   if (g.toolCalls.length === 0) return [{ role: 'assistant', content: g.text }];
   const calls = g.toolCalls.map((call) => ({
     type: 'function',
-    function: { name: call.name, arguments: withoutIds(call) },
+    function: { name: call.name, arguments: tracedInput(call) },
   }));
   return [
     {

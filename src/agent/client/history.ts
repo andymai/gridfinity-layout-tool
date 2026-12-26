@@ -392,7 +392,10 @@ function decidedOf(
   }
   if (result?.status !== 'shared' || !isRecord(result.data)) return undefined;
   if (exported) return result.data.outcome === 'opened' ? 'opened' : undefined;
-  if (reported) return result.data.outcome === 'sent' ? 'sent' : undefined;
+  if (reported) {
+    if (result.data.outcome === 'sent') return 'sent';
+    return result.data.tried === true ? 'notSent' : undefined;
+  }
   if (result.data.outcome !== 'applied') return undefined;
   return result.data.created === true ? 'created' : 'applied';
 }
