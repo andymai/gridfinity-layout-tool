@@ -10,69 +10,23 @@
  *      label fuse cleanly — no boundary/non-manifold edges) and bed-resting, and
  *   3. the piece count matches the selected style (5 pairs, +1 loose for key/clip).
  */
-import { describe, it, expect, beforeAll } from 'vitest';
-import {
-  box,
-  cut,
-  getBounds,
-  intersect,
-  measureVolume,
-  mesh,
-  translate,
-  unwrap,
-  type Shape3D,
-  type ValidSolid,
-} from 'brepjs';
+import { describe, it, expect } from 'vitest';
+import { box, cut, getBounds, mesh, unwrap, type Shape3D, type ValidSolid } from 'brepjs';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { isOk } from '@/core/result';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
 import { GRIDFINITY } from '@/shared/constants/bin';
 import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
-import { loadTestFonts } from '@/test/loadTestFonts';
-import { initBrepjs } from './__kernel-tests__/wasmInit';
+import {
+  COUPONS_PER_TRAY,
+  defaults,
+  setupConnectorSampleKernel,
+  TEST_TIMEOUT_MS,
+  vol,
+} from './__kernel-tests__/connectorSampleHelpers';
 import { buildConnectorSampleTray, exportConnectorSample, LABEL_DEPTH } from './connectorSample';
 
-beforeAll(async () => {
-  await initBrepjs();
-  // Without jetbrains-mono registered, buildTextSolid returns null and coupons
-  // ship textless but still watertight — so the label assertion below would pass
-  // on unlabeled output. Register it the way the worker does at init.
-  await loadTestFonts(['jetbrains-mono']);
-}, 60000);
-
-const defaults = (overrides: Partial<ResolvedBaseplateParams> = {}): ResolvedBaseplateParams => ({
-  width: 2,
-  depth: 2,
-  gridUnitMm: 42,
-  magnetHoles: false,
-  magnetDiameter: 6.5,
-  magnetDepth: 2.4,
-  paddingLeft: 0,
-  paddingRight: 0,
-  paddingFront: 0,
-  paddingBack: 0,
-  fractionalEdgeX: 'end',
-  fractionalEdgeY: 'end',
-  ...overrides,
-});
-
-/**
- * Volume of raised label that has no coupon material under it (mm³): the label
- * layer, lowered 0.3mm, must still lie inside the coupon. Text over a groove or
- * a pocket opening at the seam would block the mating part.
- */
-function unsupportedLabelMm3(piece: Shape3D): number {
-  const b = getBounds(piece);
-  const slab = box(b.xMax - b.xMin + 2, b.yMax - b.yMin + 2, LABEL_DEPTH, {
-    at: [(b.xMin + b.xMax) / 2, (b.yMin + b.yMax) / 2, 0.02 + LABEL_DEPTH / 2],
-  });
-  const layer = unwrap(intersect(piece as ValidSolid, slab));
-  const lowered = translate(layer, [0, 0, -0.3]);
-  const kept = intersect(piece as ValidSolid, lowered);
-  const missing = vol(layer) - (kept.ok ? vol(kept.value) : 0);
-  for (const s of [slab, layer, lowered, ...(kept.ok ? [kept.value] : [])]) s.delete();
-  return missing;
-}
+setupConnectorSampleKernel();
 
 /** Smallest XY gap between a coupon's raised label and the edge of its body (mm). */
 function labelInsetMm(piece: Shape3D): number {
@@ -130,18 +84,7 @@ function analyze(stl: ArrayBuffer) {
   return { triangleCount, nonManifoldEdges, boundaryEdges, minZ, maxZ, hasNaN };
 }
 
-const vol = (s: Parameters<typeof measureVolume>[0]): number => {
-  const r = measureVolume(s);
-  if (!isOk(r)) throw new Error('measureVolume failed');
-  return r.value;
-};
-
-/** Five fit offsets, each a front and back coupon. */
-const COUPONS_PER_TRAY = 10;
-
 describe('connectorSample — fit-sample tray', () => {
-  const TEST_TIMEOUT_MS = 120_000;
-
   it(
     'builds only the selected style row of valid, positive-volume pieces',
     () => {
@@ -177,31 +120,6 @@ describe('connectorSample — fit-sample tray', () => {
           for (const p of pieces) p.delete();
         }
       }
-    },
-    TEST_TIMEOUT_MS
-  );
-
-  it.each(
-    // The default nozzle, and the largest, where the openings reach furthest in.
-    [undefined, 'puzzle', 'dovetailKey', 'snapClip'].flatMap((style) =>
-      [0.4, 1.0].map((nozzle) => [style, nozzle] as const)
-    )
-  )(
-    'keeps every label off the seam openings (%s, %s mm nozzle)',
-    (style, nozzleSizeMm) => {
-      const pieces = buildConnectorSampleTray(
-        defaults({
-          nozzleSizeMm,
-          connectorStyle: style as ResolvedBaseplateParams['connectorStyle'],
-        })
-      );
-      // Two coupons per offset come first; a key or clip tray adds its loose part after them.
-      const coupons = pieces.slice(0, COUPONS_PER_TRAY);
-      const labeled = coupons.filter((p) => getBounds(p).zMax > LABEL_DEPTH / 2).length;
-      const missing = coupons.map((p) => unsupportedLabelMm3(p));
-      for (const p of pieces) p.delete();
-      expect(labeled).toBe(COUPONS_PER_TRAY);
-      for (const v of missing) expect(v).toBeLessThan(0.01);
     },
     TEST_TIMEOUT_MS
   );
