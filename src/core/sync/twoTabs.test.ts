@@ -2,7 +2,8 @@
 /**
  * Open tabs against the real folder and manifest endpoints. Each tab has its
  * own engine and poller, and the tabs of one device share one outbox. The Blob
- * SDK, a CDN that holds a body for 60 seconds, Redis and the session are stand-ins.
+ * SDK, its CDN, Redis and the session are stand-ins. The CDN keeps a body that
+ * was read until 60 seconds after the next overwrite, as the Vercel docs say.
  */
 import { createHash } from 'node:crypto';
 import { IDBFactory } from 'fake-indexeddb';
@@ -51,6 +52,8 @@ vi.mock('@vercel/blob', async (importOriginal) => {
   return {
     ...actual,
     put: async (path: string, body: string) => {
+      const held = cdn.get(path);
+      if (held) held.until = Math.min(held.until, Date.now() + CDN_MS);
       blobs.set(path, { body, etag: tags.next(body), uploadedAt: Date.now() });
       return { url: `https://blob/${path}` };
     },
@@ -83,7 +86,7 @@ function readThroughCdn(path: string): Response {
   }
   const blob = blobs.get(path);
   if (!blob) return new Response(null, { status: 404 });
-  cdn.set(path, { ...blob, until: Date.now() + CDN_MS });
+  cdn.set(path, { ...blob, until: Infinity });
   return new Response(blob.body, { headers: { etag: blob.etag } });
 }
 
@@ -339,7 +342,7 @@ describe('a device that is opened soon after another one saved', () => {
 
   describe('while the CDN holds an older save that a third device read', () => {
     /** The other device pulls 10 seconds after the last of three saves. */
-    async function pullTooSoon(): Promise<{ device: Device; tab: Tab; author: Tab }> {
+    async function pullTooSoon(): Promise<{ device: Device; tab: Tab }> {
       const late = await behind();
       const reader = await openTabs(newDevice(), 1);
       const device = newDevice();
@@ -351,9 +354,9 @@ describe('a device that is opened soon after another one saved', () => {
       }
       replies.length = 0;
       await late.tab.pull();
-      expect(replies).toEqual(['GET 503']);
-      expect(late.device.saved?.payload.name).toBe('Garage');
-      return { ...late, author: tabs[0] };
+      expect(replies).toEqual(['GET 200']);
+      expect(late.device.saved?.payload.name).toBe('Shelf 1');
+      return late;
     }
 
     it('gets the last save with its next pull', async () => {
@@ -363,16 +366,39 @@ describe('a device that is opened soon after another one saved', () => {
       expect(device.saved?.payload.name).toBe('Shelf 3');
     });
 
-    // The price of the 503. The pull leaves the device on its own copy, and an
-    // edit there is later than every save that it did not get.
-    it('puts an edit over all of the saves when it comes before that pull', async () => {
-      const { device, tab, author } = await pullTooSoon();
+    it('puts an edit before that pull on top of that save, and not of its own old copy', async () => {
+      const { device, tab } = await pullTooSoon();
       await pass(25_000);
       edit(device, { color: COLOR });
       tab.report();
       await pass(3_000);
-      expect(onServer()).toMatchObject({ name: 'Garage', color: COLOR });
-      expect([...tab.events, ...author.events]).toEqual([]);
+      expect(onServer()).toMatchObject({ name: 'Shelf 1', color: COLOR });
     });
+  });
+
+  // The reader polls first each time, so the CDN always holds a body that is
+  // already replaced when this device polls.
+  it('stays about a minute behind at most while another device keeps saving', async () => {
+    const { device: other, tab: otherTab } = await behind();
+    const [reader] = await openTabs(newDevice(), 1);
+    const device = newDevice();
+    const tabs = await openTabs(device, 1);
+    const SAVE_MS = 7_000;
+    const lags: number[] = [];
+    for (let second = 0; second < 240; second++) {
+      if (second % 7 === 0) {
+        edit(device, { name: `Save ${second / 7}` });
+        tabs[0].report();
+      }
+      if (second % 7 === 3) await tabs[0].flush();
+      if (second % 45 === 10) await reader.pull();
+      if (second % 45 === 22) {
+        await otherTab.pull();
+        lags.push(Date.now() - (other.saved?.modifiedAt ?? 0));
+      }
+      await pass(1_000);
+    }
+    expect(lags.length).toBeGreaterThan(4);
+    expect(Math.max(...lags)).toBeLessThanOrEqual(CDN_MS + 2 * SAVE_MS);
   });
 });

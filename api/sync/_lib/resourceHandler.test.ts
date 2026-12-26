@@ -441,17 +441,20 @@ describe('a body with another tag than the blob', () => {
   it.each([
     ['the version before', envelope('v1', 1000)],
     ['another body with the same time', envelope('v1', 2000)],
-  ])('answers a GET with a 503 to retry, not with %s', async (_name, body) => {
+  ])('answers a GET with %s, marked as stale', async (_name, body) => {
     await serveInstead(body, 4 * MINUTE);
 
     const res = await send(makeReq({ method: 'GET' }));
-    expect(res._status).toBe(503);
-    expect(res._headers['Retry-After']).toBe('60');
-    expect(res._body).not.toHaveProperty('envelope');
+    expect(res._status).toBe(200);
+    expect(res._headers['X-Sync-Stale']).toBe('1');
+    expect(res._body).toEqual({
+      envelope: body,
+      indexEntry: { modifiedAt: 2000, sizeBytes: 2 },
+    });
 
-    const retry = await send(makeReq({ method: 'GET' }));
-    expect(retry._status).toBe(200);
-    expect(retry._body).toMatchObject({ envelope: envelope('v2', 2000) });
+    const next = await send(makeReq({ method: 'GET' }));
+    expect(next._headers).not.toHaveProperty('X-Sync-Stale');
+    expect(next._body).toMatchObject({ envelope: envelope('v2', 2000) });
   });
 
   it('refuses an upload older than the entry without the body it read', async () => {
@@ -462,88 +465,35 @@ describe('a body with another tag than the blob', () => {
     expect(res._body).toMatchObject({ stored: null, indexEntry: { modifiedAt: 2000 } });
   });
 
-  it.each(['other', 'late'])(
-    'answers a tie of another size with a 503 to retry, and writes nothing (upload of %s)',
-    async (value) => {
-      await serveInstead(envelope('v1', 1000), 0);
-
-      const res = await send(putReq({ value, modifiedAt: 2000 }));
-      expect(res._status).toBe(503);
-      expect(res._headers['Retry-After']).toBe('60');
-      const { putJson } = await import('../../_lib/blobStore');
-      expect(putJson).not.toHaveBeenCalled();
-      expect([...blobStore.values()]).toEqual([envelope('v2', 2000)]);
-    }
-  );
-
+  // 'v2' is the repeat of the stored save. 'late' would lose against it, and
+  // no 409 can say so without the current body.
   it.each([
-    ['the version before', envelope('v1', 1000)],
-    ['another body with the same time', envelope('v1', 2000)],
-  ])('answers the repeat of an upload with the success shape over %s', async (_name, body) => {
+    ['v2', envelope('v1', 1000)],
+    ['v2', envelope('v1', 2000)],
+    ['other', envelope('v1', 1000)],
+    ['late', envelope('v1', 2000)],
+  ])('stores a tie, and never lets the old body decide it (upload of %s)', async (value, body) => {
     await serveInstead(body, 0);
-    mockRedis.pipeline.mockClear();
-    recordSyncCommit.mockClear();
 
-    const res = await send(putReq({ value: 'v2', modifiedAt: 2000 }));
+    const res = await send(putReq({ value, modifiedAt: 2000 }));
     expect(res._status).toBe(200);
     expect(res._body).toEqual({
-      envelope: envelope('v2', 2000),
-      indexEntry: { modifiedAt: 2000, sizeBytes: 2 },
+      envelope: envelope(value, 2000),
+      indexEntry: { modifiedAt: 2000, sizeBytes: value.length },
     });
-    const { putJson } = await import('../../_lib/blobStore');
-    expect(putJson).not.toHaveBeenCalled();
-    expect(mockRedis.pipeline).not.toHaveBeenCalled();
-    expect(recordSyncCommit).not.toHaveBeenCalled();
+    expect([...blobStore.values()]).toEqual([envelope(value, 2000)]);
   });
 
-  it.each([
-    ['wins', 'other', 200, 'other'],
-    ['loses', 'late', 409, 'v2'],
-  ])(
-    'decides a tie once the read is current again (upload that %s)',
-    async (_name, value, status, held) => {
-      await serveInstead(envelope('v1', 1000), 0);
-      expect((await send(putReq({ value, modifiedAt: 2000 })))._status).toBe(503);
-
-      expect((await send(putReq({ value, modifiedAt: 2000 })))._status).toBe(status);
-      expect([...blobStore.values()]).toEqual([envelope(held, 2000)]);
-    }
-  );
-
-  // The outbox of a client (src/core/sync/outbox.ts) deletes an upload at its
-  // eighth failure, and its waits double from 1 s. With no tag on the body, the
-  // last try of a single tab must get an answer, or a save stays on its device only.
-  it.each([
-    ['wins', 'other', 200, 'other'],
-    ['loses', 'late', 409, 'v2'],
-  ])(
-    'decides a tie by the last try of the outbox (upload that %s)',
-    async (_name, value, status, held) => {
-      const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
-      const lastTryMs = (1 + 2 + 4 + 8 + 16 + 32 + 64) * 1000;
-      // The two clocks can differ by some seconds.
-      await serveInstead(envelope('v2', 2000), lastTryMs - 10_000);
-
-      const res = await send(putReq({ value, modifiedAt: 2000 }));
-      expect(res._status).toBe(status);
-      expect([...blobStore.values()]).toEqual([envelope(held, 2000)]);
-      warn.mockRestore();
-    }
-  );
-
-  it('still answers a tie with a 503 when the CDN had its 60 seconds', async () => {
-    await serveInstead(envelope('v1', 1000), 65_000);
-    expect((await send(putReq({ value: 'other', modifiedAt: 2000 })))._status).toBe(503);
-  });
-
-  // A CDN reply can have no tag at all, and that must not block the item.
+  // A CDN reply can have no tag at all. A mark on every one of them would make
+  // each open device read the whole manifest on every poll.
   describe('of a blob that is 5 minutes old', () => {
-    it('serves the body, and logs it', async () => {
+    it('serves the body without the mark, and logs it', async () => {
       const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
       await serveInstead(envelope('v2', 2000), 5 * MINUTE);
 
       const res = await send(makeReq({ method: 'GET' }));
       expect(res._status).toBe(200);
+      expect(res._headers).not.toHaveProperty('X-Sync-Stale');
       expect(res._body).toMatchObject({ envelope: envelope('v2', 2000) });
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledWith('sync/layouts served a body with another tag', {
@@ -568,13 +518,14 @@ describe('a body with another tag than the blob', () => {
     });
   });
 
-  // An old race can leave this state for good, so a 503 here would never end.
+  // An old race can leave this state for good, so a mark here would never end.
   it('serves a body that is older than the entry when its tag is right', async () => {
     await handler(putReq({ value: 'v2', modifiedAt: 2000 }), asRes(makeRes()));
     for (const path of blobStore.keys()) blobStore.set(path, envelope('v1', 1000));
 
     const res = await send(makeReq({ method: 'GET' }));
     expect(res._status).toBe(200);
+    expect(res._headers).not.toHaveProperty('X-Sync-Stale');
     expect(res._body).toMatchObject({ envelope: envelope('v1', 1000) });
   });
 });
