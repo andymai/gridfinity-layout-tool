@@ -119,11 +119,10 @@ export function preparePackOn(
   const from = sizeOf(base.params);
 
   let raised: readonly RoomChange[] = [];
-  let prepared: PreparedDesign = base;
   let laid = layPocketsOut(callId, base.params, pockets, summary, design);
   for (let tries = 0; tries < MAX_HEIGHTS && laid.kind === 'refused' && laid.room; tries++) {
     raised = laid.room.filter((change) => !isSide(change));
-    prepared = prepareDesignChanges(open, input, design, raised);
+    const prepared = prepareDesignChanges(open, input, design, raised);
     if (prepared.kind === 'refused') return { refused: prepared };
     laid = layPocketsOut(callId, prepared.params, pockets, summary, design);
   }
