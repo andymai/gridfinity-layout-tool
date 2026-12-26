@@ -137,6 +137,8 @@ overrides:
   'nanoid@>=3.0.0 <3.3.18': '^3.3.18'
   # 1.2.2 fixes GHSA-68fv-2mgg-jv7q.
   'source-map-js@>=1.0.0 <1.2.2': '^1.2.2'
+  # GHSA-fchq-xxfc-3c5m.
+  'hono@>=4.0.0 <4.13.26': '^4.13.26'
   # 4.7.10 fixes GHSA-8r5x-fm3f-whwj, GHSA-p8wg-vrv2-v86f and
   # GHSA-xw65-4hp5-5hc7. eslint-plugin-boundaries pins 4.7.9 exactly.
   'handlebars@>=4.0.0 <4.7.10': '^4.7.10'
