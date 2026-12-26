@@ -238,6 +238,21 @@ describe('baseplate calls', () => {
       );
     });
 
+    it('stashes a slanted bin that the shift leaves without its support cells', async () => {
+      const slanted = createTestBin({
+        id: binId('slanted'),
+        x: gridUnits(2),
+        y: gridUnits(0),
+        slant: { angleDeg: 45, side: 'right', endSupport: true },
+      });
+      useLayoutStore.setState({ layout: { ...layout(), bins: [slanted] } });
+      const shifted = prepareBaseplateCall(call(SHIFTED));
+      expect(await applyBaseplateCall(shifted, recorded())).toEqual({ outcome: 'applied' });
+      const { drawer, baseplateParams, gridUnitMm } = layout();
+      expect(computeDisplacedBins([slanted], drawer, baseplateParams, gridUnitMm)).toEqual([]);
+      expect(staged()).toEqual(['slanted']);
+    });
+
     it('skips a write that changes nothing', async () => {
       await applyBaseplateCall(
         prepareBaseplateCall(call([{ path: 'gridShiftX', value: -4 }])),

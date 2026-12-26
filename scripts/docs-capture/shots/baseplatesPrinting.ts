@@ -470,7 +470,8 @@ async function paddingFrame(s: DocsSession): Promise<Rect> {
   const front = await s.box(paddingField(s, 'baseplate.paddingFront'));
   const p = await panel(s);
   const top = (heading.y + heading.height + backLabel.y) / 2;
-  const height = front.y + front.height + 10 - top;
+  // The button to center the grid starts a few px lower.
+  const height = front.y + front.height + 5 - top;
   const width = Math.min(p.width, (height * 4) / 3);
   return { x: p.x + (p.width - width) / 2, y: top, width, height };
 }

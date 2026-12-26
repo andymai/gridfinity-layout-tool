@@ -25,6 +25,7 @@ import { SegmentedControl } from '@/design-system';
 import { EditableDimensions } from '@/shared/components/EditableDimensions';
 import { setMeasureUnit, useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { HelpTargetMarker } from '@/shared/help/HelpTargetMarker';
+import { CenterGrid } from './CenterGrid';
 import { MeasuredDrawerOverflow } from './MeasuredDrawerOverflow';
 import { PLATE_CONTROL } from './plateControls';
 import { PaddingSchematic } from './PaddingSchematic';
@@ -494,6 +495,7 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
             updateParam={updateParam}
             updateParams={updateParams}
           />
+          <CenterGrid baseplateParams={baseplateParams} />
           {hasPadding && (
             <div className="border-t border-stroke-subtle pt-3">
               <FeatureToggle

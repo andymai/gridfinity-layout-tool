@@ -11,7 +11,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { STAGING_ID, isRealLayoutId } from '@/core/constants';
 import { batch } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { computeDisplacedBins } from '@/core/cqrs/v2/domain/drawer/displacement';
+import { computeDisplacedBins, hasSupportOutside } from '@/core/cqrs/v2/domain/drawer/displacement';
 import { useLayoutStore } from '@/core/store';
 import { effectiveGridUnitMmY, mm } from '@/core/types';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
@@ -198,7 +198,8 @@ function restoreKeptBins(before: Layout, mutations: Mutations): boolean {
   );
   return after.bins.every((bin) => {
     const was = placed.get(bin.id);
-    if (bin.layerId !== STAGING_ID || was === undefined || displaced.has(bin.id)) return true;
+    if (bin.layerId !== STAGING_ID || was === undefined) return true;
+    if (displaced.has(bin.id) || hasSupportOutside(was, after)) return true;
     return mutations.moveBinFromStaging(bin.id, was.layerId, was.x, was.y).ok;
   });
 }

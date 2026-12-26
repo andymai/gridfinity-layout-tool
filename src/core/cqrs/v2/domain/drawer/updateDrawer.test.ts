@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { produce } from 'immer';
 import { isOk } from '@/core/result';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
-import type { DrawerOutline, Layout } from '@/core/types';
+import type { Bin, DrawerOutline, Layout } from '@/core/types';
 import { binId, gridUnits, heightUnits, mm } from '@/core/types';
 import { normalizeDrawerOutline } from '@/shared/utils/drawerOutline';
-import { updateDrawer } from './updateDrawer';
+import { placedSlant } from '@/shared/utils/placedSlant';
+import { resolveDrawerUpdate, updateDrawer } from './updateDrawer';
 import { makeLayout, makeBin } from './_testHelpers';
 import { applyEvent } from '../../../projection/replay';
 
@@ -45,6 +46,31 @@ describe('v2 drawer.update', () => {
       updateDrawer.apply({ type: 'drawer.updated', payload }, draft);
     });
     expect(after.drawer).toMatchObject({ fractionalEdgeX: 'start', fractionalEdgeY: 'start' });
+  });
+
+  describe('with a slanted bin whose end support stands at the edge', () => {
+    const slanted = (x: number): Bin => ({
+      ...makeBin('slanted', x, 0),
+      slant: { angleDeg: 45, side: 'right', endSupport: true },
+    });
+    const supportWidth = Number(placedSlant(slanted(0), makeLayout())?.support?.width);
+    const atEdge = makeLayout({ bins: [slanted(6 - 1 - supportWidth)] });
+
+    it('stashes the bin when the support loses its cells', () => {
+      expect(supportWidth).toBeGreaterThanOrEqual(0.5);
+      expect(resolveDrawerUpdate(atEdge, { width: 5.5 }).displacedBinIds).toEqual(['slanted']);
+      expect(resolveDrawerUpdate(atEdge, { depth: 3 }).displacedBinIds).toEqual([]);
+    });
+
+    it('counts the shift that the same update gives the bins', () => {
+      const shifted = { width: 5.5, shiftBins: { x: -0.5, y: 0 } };
+      expect(resolveDrawerUpdate(atEdge, shifted).displacedBinIds).toEqual([]);
+    });
+
+    it('leaves a bin whose support stood outside already', () => {
+      const past = makeLayout({ bins: [slanted(4.5)] });
+      expect(resolveDrawerUpdate(past, { width: 5.5 }).displacedBinIds).toEqual([]);
+    });
   });
 
   it('clamps height to the tallest stack, not the sum of layer heights', () => {
@@ -126,6 +152,70 @@ describe('v2 drawer.update', () => {
     expect(applied.drawer.width).toBe(gridUnits(4));
     expect(applied.bins.find((b) => b.id === binId('bin_a'))?.layerId).toBe(STAGING_ID);
     expect(applied.bins.find((b) => b.id === binId('bin_b'))?.layerId).not.toBe(STAGING_ID);
+  });
+});
+
+describe('v2 drawer.update with a bin shift', () => {
+  const halfStart = makeLayout({
+    drawer: {
+      width: gridUnits(6.5),
+      depth: gridUnits(4),
+      height: heightUnits(7),
+      fractionalEdgeX: 'start',
+    },
+    bins: [
+      { ...makeBin('half', 0, 0), width: gridUnits(0.5) },
+      makeBin('near', 0.5, 0),
+      { ...makeBin('far', 5.5, 0), overhang: { left: 0, right: 3, front: 0, back: 0 } },
+      makeBin('stashed', 2.5, 1, STAGING_ID),
+    ],
+  });
+  const update = { width: 6, shiftBins: { x: -0.5, y: 0 } };
+
+  const run = (layout: Layout) => {
+    const result = updateDrawer.handle(update, { aggregate: layout });
+    if (!isOk(result)) throw new Error('handle failed');
+    const { payload } = result.value.event;
+    const after = produce(layout, (draft) => {
+      updateDrawer.apply({ type: 'drawer.updated', payload }, draft);
+    });
+    return { payload, after };
+  };
+  const placeOf = (layout: Layout, id: string) => {
+    const bin = layout.bins.find((b) => b.id === binId(id));
+    return { x: bin?.x, y: bin?.y, layerId: bin?.layerId };
+  };
+
+  it('moves each placed bin with the grid and stashes the ones that leave it', () => {
+    const { payload, after } = run(halfStart);
+    expect(payload.displacedBinIds).toEqual([binId('half')]);
+    expect(after.drawer.width).toBe(6);
+    expect(placeOf(after, 'near')).toEqual({ x: 0, y: 0, layerId: 'layer_1' });
+    expect(placeOf(after, 'far')).toEqual({ x: 5, y: 0, layerId: 'layer_1' });
+    expect(placeOf(after, 'half')).toEqual({ x: 0, y: 0, layerId: STAGING_ID });
+  });
+
+  it('keeps a stashed bin where it was and the overhang of a moved one', () => {
+    const { after } = run(halfStart);
+    expect(placeOf(after, 'stashed')).toEqual({ x: 2.5, y: 1, layerId: STAGING_ID });
+    expect(after.bins.find((b) => b.id === binId('far'))?.overhang).toEqual({
+      left: 0,
+      right: 3,
+      front: 0,
+      back: 0,
+    });
+  });
+
+  it('replays to the same layout', () => {
+    const { payload, after } = run(halfStart);
+    const replayed = applyEvent(halfStart, { type: 'drawer.updated', payload } as never);
+    expect(replayed.bins).toEqual(after.bins);
+    expect(replayed.drawer).toEqual(after.drawer);
+  });
+
+  it('leaves the shift out of the drawer', () => {
+    const { after } = run(halfStart);
+    expect(after.drawer).not.toHaveProperty('shiftBins');
   });
 });
 

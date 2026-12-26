@@ -40,7 +40,7 @@ function noteEdit(): void {
 }
 
 // A hand edit ends a preview of proposed settings, so the plate shows the edit.
-function endPreview(): void {
+export function endPreview(): void {
   if (isPreviewShowing(useBaseplatePageStore.getState())) {
     useBaseplatePageStore.getState().clearPreview();
   }

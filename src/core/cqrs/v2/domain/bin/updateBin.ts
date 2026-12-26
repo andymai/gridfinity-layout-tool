@@ -27,6 +27,7 @@ import { moveOutdatesPrint, printedOverhang } from '@/core/cqrs/v2/domain/bin/pr
 import { binUpdateSchema } from '@/core/cqrs/validation/schemas';
 import { sameCellMask, wellFormedCellMask } from '@/shared/utils/binShape';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
+import { placedWall } from '@/shared/utils/drawerMargin';
 import { linkedCellMask } from '@/shared/utils/linkedDesignFacts';
 
 /**
@@ -104,7 +105,7 @@ function outdatesPrint(existing: Bin, next: Bin, layout: Layout): boolean {
     footprint(next) !== footprint(existing) ||
     next.linkedDesignId !== existing.linkedDesignId ||
     walls(next) !== walls(existing) ||
-    moveOutdatesPrint(existing, next, layout)
+    moveOutdatesPrint(existing, next, layout, layout, placedWall(existing, layout))
   );
 }
 

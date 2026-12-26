@@ -95,9 +95,13 @@ describe('the printed mark when a bin or its edge moves', () => {
       baseplateParams: { ...params, paddingRight: mm(4) },
     });
 
-  function resize(bin: Partial<Bin>, width: number): boolean {
-    const layout = layoutOf(bin);
-    const result = updateDrawer.handle({ width }, { aggregate: layout });
+  function resize(
+    bin: Partial<Bin>,
+    width: number,
+    shiftBins?: { x: number; y: number },
+    layout = layoutOf(bin)
+  ): boolean {
+    const result = updateDrawer.handle({ width, shiftBins }, { aggregate: layout });
     if (!isOk(result)) throw new Error('handle failed');
     const event = { type: 'drawer.updated' as const, payload: result.value.event.payload, meta };
     return printedAfterEvent(updateDrawer, event, layout);
@@ -107,6 +111,22 @@ describe('the printed mark when a bin or its edge moves', () => {
     expect(resize({ x: gridUnits(5) }, 8)).toBe(false);
     expect(resize({ x: gridUnits(0) }, 8)).toBe(true);
     expect(resize({ x: gridUnits(5), extendToMargin: undefined }, 8)).toBe(true);
+  });
+
+  it('compares the bin where the resize shifts it', () => {
+    const wide = (x: number): Layout => {
+      const layout = layoutOf({ x: gridUnits(x) });
+      return { ...layout, drawer: { ...layout.drawer, width: gridUnits(6.5) } };
+    };
+    const shift = { x: -0.5, y: 0 };
+    expect(resize({}, 6, shift, wide(5.5))).toBe(true);
+    expect(resize({}, 6, shift, wide(2.5))).toBe(true);
+    expect(resize({}, 6, shift, wide(0.5))).toBe(false);
+  });
+
+  it('goes when a resize takes the bin off its edge and into the stash', () => {
+    const layout = layoutOf({ x: gridUnits(5) });
+    expect(resize({}, 5, undefined, layout)).toBe(false);
   });
 
   it('goes when the bin comes back from the stash off its edge', () => {

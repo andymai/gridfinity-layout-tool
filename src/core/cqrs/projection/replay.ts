@@ -13,6 +13,7 @@ import { STAGING_ID } from '@/core/constants';
 import { produce } from 'immer';
 import type { DomainEvent } from '../events';
 import { applyChangeSetEvents } from '../changeSet/simulate';
+import { settledBins } from '@/core/cqrs/v2/domain/drawer/displacement';
 import {
   moveOutdatesPrint,
   withoutMarksOutdatedByFrame,
@@ -166,11 +167,14 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       next.categories = next.categories.filter((c) => c.id !== event.payload.category.id);
       break;
 
-    case 'drawer.updated':
-      next.bins = withoutMarksOutdatedByFrame(next.bins, next, {
-        drawer: { ...next.drawer, ...event.payload.changes },
-        baseplateParams: next.baseplateParams,
-      });
+    case 'drawer.updated': {
+      const { changes, displacedBinIds, shiftBins } = event.payload;
+      next.bins = withoutMarksOutdatedByFrame(
+        next.bins,
+        next,
+        { drawer: { ...next.drawer, ...changes }, baseplateParams: next.baseplateParams },
+        settledBins(next.bins, displacedBinIds ?? [], shiftBins)
+      );
       Object.assign(next.drawer, event.payload.changes);
       // Mirror updateDrawer.apply(): a reset-to-rectangle rides as an
       // explicitly-undefined outline; the key must end up absent, not
@@ -188,6 +192,7 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
         delete next.drawer.gridShiftY;
       }
       break;
+    }
 
     case 'drawer.outlineSet': {
       if (event.payload.outline === undefined) {

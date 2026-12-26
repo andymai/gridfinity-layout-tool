@@ -18,7 +18,7 @@
 import type { z } from 'zod';
 import type { Result, LayoutError } from '@/core/result';
 import { ok } from '@/core/result';
-import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
+import { CONSTRAINTS } from '@/core/constants';
 import { clamp } from '@/shared/utils/math';
 import { drawerSizeFloors, isOutlineFullRectangle } from '@/shared/utils/drawerOutline';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
@@ -27,8 +27,9 @@ import type { BinId, Drawer, GridUnits, Layout, MeasuredDrawerMm } from '@/core/
 import { effectiveGridUnitMmY, gridUnits, heightUnits, mm } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
 import { drawerUpdateSchema } from '@/core/cqrs/validation/schemas';
-import { computeDisplacedBins } from './displacement';
+import type { BinShift } from '@/core/cqrs/events/drawerEvents';
 import { withoutMarksOutdatedByFrame } from '@/core/cqrs/v2/domain/bin/printedMark';
+import { binsLosingSupport, computeDisplacedBins, settledBins, shiftedBins } from './displacement';
 
 function clampMeasuredMm(measured: MeasuredDrawerMm): MeasuredDrawerMm {
   const clampMm = (v: number): number =>
@@ -138,21 +139,20 @@ export function resolveDrawerUpdate(
   // Displacement runs against the POST-change frame: fractional-edge and
   // grid-shift updates move the registered frame, so they displace exactly
   // like a resize does.
-  const displacedBinIds = computeDisplacedBins(
-    layout.bins,
-    {
-      width: newWidth,
-      depth: newDepth,
-      outline: outlineBecameRectangle ? undefined : drawer.outline,
-      fractionalEdgeX: changes.fractionalEdgeX ?? drawer.fractionalEdgeX,
-      fractionalEdgeY: changes.fractionalEdgeY ?? drawer.fractionalEdgeY,
-      gridShiftX: 'gridShiftX' in changes ? changes.gridShiftX : drawer.gridShiftX,
-      gridShiftY: 'gridShiftY' in changes ? changes.gridShiftY : drawer.gridShiftY,
-    },
-    layout.baseplateParams,
-    layout.gridUnitMm,
-    gridUnitMmY
-  );
+  const nextDrawer: Drawer = { ...drawer, ...changes };
+  const bins = shiftedBins(layout.bins, payload.shiftBins);
+  const displacedBinIds = [
+    ...new Set([
+      ...computeDisplacedBins(
+        bins,
+        nextDrawer,
+        layout.baseplateParams,
+        layout.gridUnitMm,
+        gridUnitMmY
+      ),
+      ...binsLosingSupport(layout, { ...layout, drawer: nextDrawer, bins: [...bins] }),
+    ]),
+  ];
 
   // The floor counts only bins still placed after this same update stashes
   // the ones that no longer fit.
@@ -188,6 +188,7 @@ export const updateDrawer = defineCommand({
           previous: Partial<Drawer>;
           binsDisplacedToStaging: number;
           displacedBinIds: ReadonlyArray<BinId>;
+          shiftBins?: BinShift;
         };
       };
     },
@@ -204,15 +205,19 @@ export const updateDrawer = defineCommand({
           previous,
           binsDisplacedToStaging: displacedBinIds.length,
           displacedBinIds,
+          ...(payload.shiftBins !== undefined ? { shiftBins: payload.shiftBins } : {}),
         },
       },
     });
   },
   apply: (event, draft) => {
-    draft.bins = withoutMarksOutdatedByFrame(draft.bins, draft, {
-      drawer: { ...draft.drawer, ...event.payload.changes },
-      baseplateParams: draft.baseplateParams,
-    });
+    const { changes, displacedBinIds, shiftBins } = event.payload;
+    draft.bins = withoutMarksOutdatedByFrame(
+      draft.bins,
+      draft,
+      { drawer: { ...draft.drawer, ...changes }, baseplateParams: draft.baseplateParams },
+      settledBins(draft.bins, displacedBinIds, shiftBins)
+    );
     Object.assign(draft.drawer, event.payload.changes);
     // Object.assign keeps an explicitly-undefined outline as a present key;
     // reset-to-rectangle must delete it so downstream `!== undefined` guards
@@ -228,12 +233,6 @@ export const updateDrawer = defineCommand({
     }
     if ('gridShiftY' in event.payload.changes && event.payload.changes.gridShiftY === undefined) {
       delete draft.drawer.gridShiftY;
-    }
-    if (event.payload.displacedBinIds.length > 0) {
-      const idSet = new Set(event.payload.displacedBinIds);
-      for (const bin of draft.bins) {
-        if (idSet.has(bin.id)) bin.layerId = STAGING_ID;
-      }
     }
   },
 });
