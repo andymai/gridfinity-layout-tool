@@ -1,5 +1,31 @@
 # Changelog
 
+## [4.605.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.604.0...gridfinity-layout-tool-v4.605.0) (2026-12-26)
+
+
+### Features
+
+* **ask-ai:** center the grid from one card, with whole cells as an offer ([#6579](https://github.com/andymai/gridfinity-layout-tool/issues/6579)) ([018e769](https://github.com/andymai/gridfinity-layout-tool/commit/018e769adeb6cfd0aad3ce3e52cd1705a2841ee1))
+
+
+### Bug Fixes
+
+* **analytics:** keep campaign tags when an ad opens the planner ([#6609](https://github.com/andymai/gridfinity-layout-tool/issues/6609)) ([ab26e1e](https://github.com/andymai/gridfinity-layout-tool/commit/ab26e1ec35a8e63cd7691225559afae73a5549d4))
+* **bin-designer:** keep newer edits when a design is renamed in My Designs ([#6583](https://github.com/andymai/gridfinity-layout-tool/issues/6583)) ([d726f1d](https://github.com/andymai/gridfinity-layout-tool/commit/d726f1d640eb616e5e236b7950cc21dec872337c))
+* **ci:** keep the preview bypass secret out of uploaded test files ([#6593](https://github.com/andymai/gridfinity-layout-tool/issues/6593)) ([e1f64f7](https://github.com/andymai/gridfinity-layout-tool/commit/e1f64f78cc44e10ac05c3b2af60b12b96fcef810))
+* **ci:** start the test Redis when one registry refuses the image ([#6595](https://github.com/andymai/gridfinity-layout-tool/issues/6595)) ([6e132cd](https://github.com/andymai/gridfinity-layout-tool/commit/6e132cd3662f8752190bda7c25eae858289ee75d))
+* **community:** open a shared design even when the app shell cannot be fetched ([#6591](https://github.com/andymai/gridfinity-layout-tool/issues/6591)) ([0c84ca0](https://github.com/andymai/gridfinity-layout-tool/commit/0c84ca04eb8b9399bedcb1e7320405454648150d))
+* **deps:** move hono to 4.13.27 for an advisory ([#6581](https://github.com/andymai/gridfinity-layout-tool/issues/6581)) ([ea046f8](https://github.com/andymai/gridfinity-layout-tool/commit/ea046f895fce981f8fc7a7c5c0c82a433d90f6a9))
+* **sync:** accept the same upload twice without a conflict ([#6582](https://github.com/andymai/gridfinity-layout-tool/issues/6582)) ([33faaf7](https://github.com/andymai/gridfinity-layout-tool/commit/33faaf7e8a8aa9276d0d4130eb3444858a374bcf))
+* **sync:** never replace a newer design or baseplate with an older copy ([#6594](https://github.com/andymai/gridfinity-layout-tool/issues/6594)) ([ed7babf](https://github.com/andymai/gridfinity-layout-tool/commit/ed7babff4a457237c19f7e7701138c194ed7fb19))
+* **sync:** never replace a newer local copy with an older one ([#6588](https://github.com/andymai/gridfinity-layout-tool/issues/6588)) ([83fdd43](https://github.com/andymai/gridfinity-layout-tool/commit/83fdd431000a685fd0e11fc311faeb0e69552c6e))
+
+
+### Performance
+
+* **ci:** stop restoring old packages in every job ([#6584](https://github.com/andymai/gridfinity-layout-tool/issues/6584)) ([a18d950](https://github.com/andymai/gridfinity-layout-tool/commit/a18d950b9fb70dacf4be40e11445ecf9acfe0f85))
+* **grid:** redraw only the bins that a drag changes ([#6586](https://github.com/andymai/gridfinity-layout-tool/issues/6586)) ([d4d97a4](https://github.com/andymai/gridfinity-layout-tool/commit/d4d97a4f1c3db847f3642cbf361cd1cc3fc03784))
+
 ## [4.604.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.603.2...gridfinity-layout-tool-v4.604.0) (2026-12-26)
 
 
