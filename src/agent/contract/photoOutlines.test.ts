@@ -203,6 +203,7 @@ describe('formatReadPhotoOutlines', () => {
     expect(text).toContain(
       'To get mm, ask the reader for the real length of one tool, and read the outlines again with known: that outline id and that length.'
     );
+    expect(text).toContain('Ask for that length one time only in this chat');
     expect(text).toContain('- t1: 668 x 217 px. In the photo:');
     expect(text).not.toContain(' mm (');
   });

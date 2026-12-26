@@ -502,6 +502,21 @@ describe('readPhotoOutlines', () => {
       expect(data.photo?.tools[0].longMm).toBeCloseTo(18.8, 0);
     });
 
+    it('keeps the longest tool past the edge of a surface that has little area', async () => {
+      const sockets = Array.from({ length: 13 }, (_, i) => tool(30, 30, box(60 * i, 10, 50, 50)));
+      const ruler = tool(200, 3, box(50, 300, 800, 12));
+      const edge = tool(1000, 500, box(0, 0, 1000, 500));
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([...sockets, ruler, edge], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 'longest', longMm: 300 });
+
+      expect(data.photo?.tools).toHaveLength(12);
+      expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't12', longMm: 300 });
+      expect(photoOutline(`${data.photo?.key}.t12`)?.long).toBeCloseTo(300, 0);
+    });
+
     it('does not take the surface under the tools for the longest tool', async () => {
       const surface = tool(1000, 500, box(0, 0, 1000, 500));
       const pliers = tool(40, 12, box(600, 100, 200, 60));

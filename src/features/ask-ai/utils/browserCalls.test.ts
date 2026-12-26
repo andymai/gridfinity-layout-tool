@@ -1098,24 +1098,46 @@ describe('the photo of the chat, seen again', () => {
   it('fails with no question to the reader for a call that takes input, and when the browser cannot make the picture', async () => {
     const failed = { settled: { outcome: 'failed' }, unavailable: false };
     expect((await look({ zoom: 2 }))[0]).toMatchObject(failed);
-    vi.mocked(downscalePhoto).mockResolvedValueOnce(err({ code: 'UNREADABLE' }));
+    vi.mocked(downscalePhoto).mockResolvedValue(err({ code: 'UNREADABLE' }));
     expect((await look())[0]).toMatchObject(failed);
-    vi.mocked(downscalePhoto).mockRejectedValueOnce(new Error('decoder'));
+    vi.mocked(downscalePhoto).mockRejectedValue(new Error('decoder'));
     expect((await look())[0]).toMatchObject(failed);
-    vi.mocked(originalOf).mockReturnValueOnce(undefined);
+    vi.mocked(originalOf).mockReturnValue(undefined);
     expect((await look())[0]).toMatchObject(failed);
   });
 
+  it.each<[string, () => void]>([
+    ['is gone', () => vi.mocked(originalOf).mockReturnValue(undefined)],
+    [
+      'does not open',
+      () => vi.mocked(downscalePhoto).mockResolvedValueOnce(err({ code: 'UNREADABLE' })),
+    ],
+    [
+      'stops the decoder',
+      () => vi.mocked(downscalePhoto).mockRejectedValueOnce(new Error('decoder')),
+    ],
+  ])('shows the photo as sent when the picked file %s', async (_what, lose) => {
+    lose();
+    expect((await look())[0]).toMatchObject({ settled: { outcome: 'shown' }, picture: '/9j/' });
+    const sent = vi.mocked(downscalePhoto).mock.lastCall?.[0];
+    expect(sent).not.toBe(file);
+    expect(new Uint8Array((await sent?.arrayBuffer()) ?? [])).toEqual(
+      new Uint8Array([255, 216, 255])
+    );
+  });
+
   it('makes the picture of a photo once, and again only after it failed', async () => {
-    vi.mocked(downscalePhoto).mockRejectedValueOnce(new Error('memory'));
+    vi.mocked(downscalePhoto)
+      .mockRejectedValueOnce(new Error('memory'))
+      .mockRejectedValueOnce(new Error('memory'));
     await look();
     const [first] = await look();
     const [second] = await look();
     expect(first).toMatchObject({ settled: { outcome: 'shown' }, picture: '/9j/' });
     expect(second).toEqual(first);
-    expect(downscalePhoto).toHaveBeenCalledTimes(2);
-    await look({}, { ...photo });
     expect(downscalePhoto).toHaveBeenCalledTimes(3);
+    await look({}, { ...photo });
+    expect(downscalePhoto).toHaveBeenCalledTimes(4);
   });
 });
 
