@@ -1,5 +1,6 @@
 src/core/storage/LayoutManager.ts
   s_2a5bc8ffe28ab3::t_a9bb9685e7974f 179-186,190-192,195-196,199-202,219,226,237-258,328-334
+  s_16e4c3aefa66e5::t_69c139d98655dd 212-213,231,325-327,335-338
 src/core/storage/index.ts
   s_16e4c3aefa66e5::t_a13a4a947043e6 26
 src/core/sync/adapters/folderAdapter.test.ts
@@ -14,6 +15,8 @@ src/core/sync/adapters/layoutAdapter.test.ts
   s_16e4c3aefa66e5::t_ca365d9469085d 13,19-20,54-56,112,141,264,303,354,408,614
 src/core/sync/adapters/layoutAdapter.ts
   s_16e4c3aefa66e5::t_d4a5ba3ff84cd9 10,21-22,235-248,257-258,268-269,291,293
+src/core/storage/LayoutManager.tabs.test.ts
+  s_16e4c3aefa66e5::t_69c139d98655dd 3-7,228-234
 ---
 {
   "schema_version": "authorship/3.0.0",
