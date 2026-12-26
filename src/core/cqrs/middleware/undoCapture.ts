@@ -171,6 +171,21 @@ export function batch<T>(fn: () => T): T {
   return runBatch(captureUndoStart(), fn);
 }
 
+/**
+ * Runs commands that complete the newest undo step, such as an effect of an edit that
+ * had to wait for storage. They add no step, so one undo takes back the edit and them.
+ */
+export function joinUndoStep<T>(fn: () => T): T {
+  if (isBatching) return fn();
+  resetBatchState();
+  isBatching = true;
+  try {
+    return fn();
+  } finally {
+    resetBatchState();
+  }
+}
+
 /** The state an edit started from, held until the edit becomes one undo step. */
 export interface UndoStart {
   readonly layout: Layout;

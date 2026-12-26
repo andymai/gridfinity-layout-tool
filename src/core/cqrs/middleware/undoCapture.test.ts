@@ -9,6 +9,7 @@ import {
   batch,
   batchFrom,
   captureUndoStart,
+  joinUndoStep,
   _resetUndoCaptureState,
 } from './undoCapture';
 import type { Command } from '../commands';
@@ -414,5 +415,48 @@ describe('batchFrom', () => {
     const { past } = useHistoryStore.getState();
     expect(past).toHaveLength(1);
     expect(past[0]?.layout.name).toBe('Outer start');
+  });
+});
+
+describe('joinUndoStep', () => {
+  beforeEach(() => {
+    resetLayoutStore();
+    resetHistoryStore();
+    _resetUndoCaptureState();
+  });
+
+  it('adds no step, so one undo takes back the edit and what completed it', () => {
+    useLayoutStore.setState({ layout: createTestLayout({ name: 'Start' }) });
+    undoCaptureMiddleware(createTestCommand(), successNext());
+
+    joinUndoStep(() => undoCaptureMiddleware(createTestCommand(), successNext()));
+
+    expect(useLayoutStore.getState().layout.name).toBe('Start++');
+    expect(useHistoryStore.getState().past.map((step) => step.layout.name)).toEqual(['Start']);
+  });
+
+  it('keeps redo, and records the next edit again after an error', () => {
+    useHistoryStore.setState({
+      future: [{ layout: createTestLayout(), commandType: 'bin.add' }],
+      canRedo: true,
+    });
+    expect(() =>
+      joinUndoStep(() => {
+        throw new Error('stop');
+      })
+    ).toThrow('stop');
+    expect(useHistoryStore.getState().canRedo).toBe(true);
+
+    undoCaptureMiddleware(createTestCommand(), successNext());
+    expect(useHistoryStore.getState().past).toHaveLength(1);
+  });
+
+  it('leaves the snapshot of an enclosing batch alone', () => {
+    useLayoutStore.setState({ layout: createTestLayout({ name: 'Start' }) });
+    batch(() => {
+      joinUndoStep(() => undoCaptureMiddleware(createTestCommand(), successNext()));
+      undoCaptureMiddleware(createTestCommand(), successNext());
+    });
+    expect(useHistoryStore.getState().past.map((step) => step.layout.name)).toEqual(['Start']);
   });
 });

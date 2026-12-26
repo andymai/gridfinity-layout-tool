@@ -18,7 +18,7 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { pulseBins } from '@/core/store/binPulse';
 import { isOk } from '@/core/result';
-import { batch } from '@/core/cqrs';
+import { batch, joinUndoStep } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useLatestRef, useLayoutRef } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
@@ -87,7 +87,7 @@ export function useDesignSavedListener(): void {
     if (stale.length === 0) return;
     const updated: BinId[] = [];
     asAutomatic(() =>
-      batch(() => {
+      joinUndoStep(() => {
         for (const { id, shape } of stale) {
           if (isOk(updateBinRef.current(id, { cellMask: shape }))) updated.push(id);
         }
@@ -105,7 +105,7 @@ export function useDesignSavedListener(): void {
   }, [registry, activeLayoutId, layoutRef, updateBinRef, addToastRef, tRef]);
 
   useEffect(() => {
-    function handleDesignSaved(event: Pick<DesignSavedEvent, 'designId' | 'dimensions'>): void {
+    function handleDesignSaved(event: Omit<DesignSavedEvent, 'type'>): void {
       const layout = layoutRef.current;
       const linkedBins = getBinsLinkedToDesign(layout.bins, event.designId);
       if (linkedBins.length === 0) return;
@@ -132,7 +132,8 @@ export function useDesignSavedListener(): void {
       if (allEligible) {
         const syncUpdate = createBinSyncUpdate(event.dimensions);
         const updated: BinId[] = [];
-        batch(() => {
+        const asStep = event.fromResize ? joinUndoStep : batch;
+        asStep(() => {
           for (const bin of resizeOrder(binsNeedingSync, event.dimensions, layout)) {
             if (isOk(updateBinRef.current(bin.id, syncUpdate))) updated.push(bin.id);
           }
