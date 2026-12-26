@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { Cutout } from '@/features/bin-designer/types';
 import { resetAllStores } from '@/test/testUtils';
@@ -57,6 +57,15 @@ const select = (...shapeIds: string[]) =>
 const press = (key: string, modifiers: KeyboardEventInit = {}) =>
   act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key, ...modifiers })));
 
+/** A text action of the header; the inspector's own buttons are icons with a longer name. */
+const headerButton = (name: string) => screen.getByRole('button', { name });
+
+const pickFromMenu = (name: string) => {
+  fireEvent.contextMenu(screen.getByTestId('cutout-canvas'));
+  const menu = within(screen.getByTestId('cutout-context-menu'));
+  fireEvent.click(menu.getByRole('button', { name: new RegExp(`^${name}`) }));
+};
+
 const trio = [cutout('a'), cutout('b', { x: 20 }), cutout('c', { x: 40 })];
 
 beforeEach(() => {
@@ -74,27 +83,112 @@ describe('CutoutWorkspace', () => {
     expect(boardProps().cutouts.map((c) => c.id)).toEqual(['a', 'b', 'c']);
   });
 
-  describe('copies of three shapes', () => {
-    it.each([
-      ['Ctrl+D', () => press('d', { ctrlKey: true })],
-      [
-        'Ctrl+C and Ctrl+V',
-        () => {
-          press('c', { ctrlKey: true });
-          press('v', { ctrlKey: true });
-        },
-      ],
-    ])('take one undo step with %s', (_name, copy) => {
+  it('takes one undo step to paste three shapes', () => {
+    openWith(trio);
+    select('a', 'b', 'c');
+    press('c', { ctrlKey: true });
+    const before = undoSteps();
+
+    press('v', { ctrlKey: true });
+
+    expect(ids()).toHaveLength(6);
+    expect(undoSteps()).toBe(before + 1);
+    press('z', { ctrlKey: true });
+    expect(ids()).toEqual(['a', 'b', 'c']);
+  });
+
+  describe.each([
+    ['the header', () => fireEvent.click(headerButton('Duplicate'))],
+    ['the inspector', () => fireEvent.click(screen.getByLabelText('Duplicate selection'))],
+    ['the menu', () => pickFromMenu('Duplicate')],
+    ['Ctrl+D', () => press('d', { ctrlKey: true })],
+  ])('a duplicate from %s', (_name, duplicate) => {
+    it.each([[['a']], [['a', 'b', 'c']]])('of %j lands 2 mm away in one undo step', (picked) => {
       openWith(trio);
-      select('a', 'b', 'c');
+      select(...picked);
       const before = undoSteps();
 
-      copy();
+      duplicate();
 
-      expect(ids()).toHaveLength(6);
+      const copies = cutouts().slice(3);
+      expect(copies.map(({ x, y }) => ({ x, y }))).toEqual(
+        picked.map((_id, i) => ({ x: i * 20 + 2, y: 2 }))
+      );
+      expect([...boardProps().selection]).toEqual(copies.map((c) => c.id));
       expect(undoSteps()).toBe(before + 1);
       press('z', { ctrlKey: true });
       expect(ids()).toEqual(['a', 'b', 'c']);
     });
+
+    it('repeats the offset of a copy that was moved', () => {
+      openWith([cutout('a')]);
+      select('a');
+      duplicate();
+      const copy = cutouts()[1].id;
+      act(() => store().updateCutout(copy, { x: 30, y: 5 }));
+
+      duplicate();
+
+      expect(cutouts()[2]).toMatchObject({ x: 60, y: 10 });
+    });
+  });
+
+  describe('delete', () => {
+    const locked = cutout('a', { locked: true });
+
+    it.each([
+      ['the header', () => fireEvent.click(headerButton('Delete'))],
+      ['the inspector', () => fireEvent.click(screen.getByLabelText('Delete selection'))],
+      ['the menu', () => pickFromMenu('Delete')],
+      ['the Delete key', () => press('Delete')],
+    ])('from %s keeps a locked shape, and removes it once unlocked', (_name, remove) => {
+      openWith([locked]);
+      select('a');
+      const before = undoSteps();
+
+      remove();
+      expect(ids()).toEqual(['a']);
+      expect(undoSteps()).toBe(before);
+
+      act(() => store().unlockCutouts(['a']));
+      const unlocked = undoSteps();
+      remove();
+      expect(ids()).toEqual([]);
+      expect(undoSteps()).toBe(unlocked + 1);
+    });
+
+    it('is off in the header and the inspector while every selected shape is locked', () => {
+      openWith([locked, cutout('b', { x: 20, locked: true }), cutout('c', { x: 40 })]);
+
+      select('a');
+      expect(headerButton('Delete')).toBeDisabled();
+      expect(screen.getByLabelText('Delete selection')).toBeDisabled();
+      select('a', 'b');
+      expect(screen.getByLabelText('Delete selection')).toBeDisabled();
+
+      select('c');
+      expect(headerButton('Delete')).toBeEnabled();
+      expect(screen.getByLabelText('Delete selection')).toBeEnabled();
+    });
+
+    it.each([
+      ['the inspector', () => fireEvent.click(screen.getByLabelText('Delete selection'))],
+      ['the menu', () => pickFromMenu('Delete')],
+      ['the Delete key', () => press('Delete')],
+    ])(
+      'from %s takes only the unlocked shapes of a selection, in one undo step',
+      (_name, remove) => {
+        openWith([locked, cutout('b', { x: 20 }), cutout('c', { x: 40 })]);
+        select('a', 'b', 'c');
+        const before = undoSteps();
+
+        remove();
+
+        expect(ids()).toEqual(['a']);
+        expect(undoSteps()).toBe(before + 1);
+        press('z', { ctrlKey: true });
+        expect(ids()).toEqual(['a', 'b', 'c']);
+      }
+    );
   });
 });

@@ -219,6 +219,22 @@ describe('useCutoutInteraction', () => {
     });
   });
 
+  describe('canDelete', () => {
+    it('is on while the selection holds a shape that is not locked', () => {
+      const { result } = renderHook(() =>
+        useCutoutInteraction({
+          ...defaultOpts,
+          cutouts: [createCutout('a', { locked: true }), createCutout('b')],
+        })
+      );
+      expect(result.current.canDelete).toBe(false);
+      act(() => result.current.selectCutout('a', false));
+      expect(result.current.canDelete).toBe(false);
+      act(() => result.current.selectCutout('b', true));
+      expect(result.current.canDelete).toBe(true);
+    });
+  });
+
   describe('mode transitions', () => {
     it('can switch to placing mode', () => {
       const { result } = renderHook(() => useCutoutInteraction(defaultOpts));

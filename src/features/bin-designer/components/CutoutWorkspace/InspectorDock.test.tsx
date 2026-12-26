@@ -92,4 +92,10 @@ describe('InspectorDock', () => {
     expect(onDuplicate).toHaveBeenCalledTimes(1);
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
+
+  it('turns Delete off when there is nothing that it may delete', () => {
+    render(<InspectorDock {...baseProps} selection={new Set(['c1'])} onDuplicate={vi.fn()} />);
+    expect(screen.getByLabelText('binDesigner.cutoutEditor.delete')).toBeDisabled();
+    expect(screen.getByLabelText('binDesigner.cutoutEditor.duplicate')).toBeEnabled();
+  });
 });

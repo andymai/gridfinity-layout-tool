@@ -229,13 +229,14 @@ export function useCutoutInteraction({
 
   // ── Bulk operations ────────────────────────────────────────────────
 
+  /** The selection without its locked cutouts, which a delete always keeps. */
+  const deletable = useMemo(
+    () => cutouts.filter((c) => selection.has(c.id) && !c.locked).map((c) => c.id),
+    [cutouts, selection]
+  );
+  const canDelete = deletable.length > 0;
+
   const deleteSelected = useCallback(() => {
-    if (selection.size === 0) return;
-    // Filter out locked cutouts — only delete unlocked ones
-    const deletable = [...selection].filter((id) => {
-      const c = cutouts.find((cut) => cut.id === id);
-      return c && !c.locked;
-    });
     if (deletable.length === 0) return;
     if (onRemoveBatch) {
       onRemoveBatch(deletable);
@@ -245,7 +246,7 @@ export function useCutoutInteraction({
       }
     }
     setSelection(new Set());
-  }, [selection, cutouts, onRemove, onRemoveBatch]);
+  }, [deletable, onRemove, onRemoveBatch]);
 
   const nudgeSelected = useCallback(
     (dx: number, dy: number) => {
@@ -502,6 +503,7 @@ export function useCutoutInteraction({
     deselectAll,
     selectAll,
     deleteSelected,
+    canDelete,
     containerRef,
     preview,
     drawingPreview,
