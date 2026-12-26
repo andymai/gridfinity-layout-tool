@@ -135,23 +135,26 @@ describe('indexedDB backend', () => {
       expect(available).toBe(true);
     });
 
-    it('reports why the open failed, and opens again for the next caller', async () => {
+    it('reports why the first open failed, and opens again for the next caller', async () => {
       const cause = new Error('Internal error opening backing store');
-      const fail = (): never => {
-        throw cause;
+      const failWith = (error: Error) => (): never => {
+        throw error;
       };
-      vi.spyOn(indexedDB, 'open').mockImplementationOnce(fail).mockImplementationOnce(fail);
+      vi.spyOn(indexedDB, 'open')
+        .mockImplementationOnce(failWith(cause))
+        .mockImplementationOnce(failWith(new Error('Still not open')));
       let startPosthog: (instance: PostHog | null) => void = () => undefined;
       const started = new Promise<PostHog | null>((resolve) => {
         startPosthog = resolve;
       });
       vi.mocked(whenPosthogReady).mockReturnValue(started);
 
+      // The app reads the index first at start, before it asks for the backend.
+      await expect(loadLibraryIndex()).rejects.toBe(cause);
       expect(await Promise.all([isIndexedDBAvailable(), isIndexedDBAvailable()])).toEqual([
         false,
         false,
       ]);
-      expect(await isIndexedDBAvailable()).toBe(false);
       expect(await isIndexedDBAvailable()).toBe(true);
 
       await vi.waitFor(() => expect(whenPosthogReady).toHaveBeenCalled());

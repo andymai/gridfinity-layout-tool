@@ -193,10 +193,10 @@ export async function saveLibraryOverStored(
 
 /**
  * Writes a layout and the library that describes it, and resolves to the
- * library it wrote. With IndexedDB, one transaction holds both writes, and it
- * writes nothing when the stored entry for the layout has a `modifiedAt` other
- * than `baseModifiedAt`: another tab saved the layout after this copy was
- * read, and this write would undo it.
+ * library it wrote. One transaction holds both writes, and it writes nothing
+ * when the stored entry for the layout has a `modifiedAt` other than
+ * `baseModifiedAt`: another tab saved the layout after this copy was read, and
+ * this write would undo it.
  */
 async function saveLayoutAndLibrary(
   layoutId: string,
@@ -204,14 +204,14 @@ async function saveLayoutAndLibrary(
   library: LayoutLibrary,
   baseModifiedAt: number
 ): Promise<Result<LayoutLibrary, StorageError>> {
+  const key = getLayoutStorageKey(layoutId);
   if ((await backend.getStorageBackend()) !== 'indexeddb') {
-    const saved = await saveLayoutInternal(layoutId, layout);
-    if (isErr(saved)) return saved;
-    const indexed = await saveLibraryAsync(library);
-    return isErr(indexed) ? indexed : ok(library);
+    // For the case that the write below fails too. It still runs, because it opens
+    // the database again, and an older copy there would hide this one from reads.
+    const kept = backend.saveSync(key, layout);
+    if (isErr(kept)) return kept;
   }
 
-  const key = getLayoutStorageKey(layoutId);
   const written = await tryCatchAsync(
     () =>
       indexedDB.saveLayoutAndIndex(key, layout, (stored) => {

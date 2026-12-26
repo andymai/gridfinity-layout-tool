@@ -119,7 +119,8 @@ export async function deleteAsync(key: string): Promise<void> {
 
 /**
  * Save a layout synchronously to localStorage.
- * Used only during initialization when async is not available.
+ * Used during initialization when async is not available, and for the copy of a
+ * save whose database did not open.
  * Returns Result with StorageError if storage is full.
  */
 export function saveSync(key: string, layout: Layout): Result<void, StorageError> {

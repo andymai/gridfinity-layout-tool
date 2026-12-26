@@ -1,7 +1,13 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { createLayoutEntry, saveLayoutWithMetadata, switchActiveLayout } from './LayoutManager';
-import { loadLayoutAsync, loadLibraryAsync } from './LayoutService';
-import { clearAllData } from './backends/indexedDB';
+import {
+  getLayoutStorageKey,
+  loadLayoutAsync,
+  loadLayoutSync,
+  loadLibraryAsync,
+} from './LayoutService';
+import { resetStorageBackendCache } from './backend';
+import { clearAllData, closeDatabase, loadLayout } from './backends/indexedDB';
 import { createDefaultLayout } from '@/core/constants';
 import { expectErr, expectOk } from '@/test/testUtils';
 import type { Layout, LayoutLibrary } from '@/core/types';
@@ -141,5 +147,63 @@ describe('two tabs that save one layout', () => {
 
     expect(second.entry.modifiedAt).toBeGreaterThan(first.entry.modifiedAt);
     expect((await loadLayoutAsync(id))?.name).toBe('Second');
+  });
+});
+
+describe('a save by a page whose database did not open', () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    await clearAllData();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** The page starts again, and its next `times` opens of the database fail. */
+  function restartWithFailedOpens(times: number): void {
+    closeDatabase();
+    resetStorageBackendCache();
+    const open = vi.spyOn(indexedDB, 'open');
+    for (let i = 0; i < times; i++) {
+      open.mockImplementationOnce(() => {
+        throw new Error('Internal error opening backing store');
+      });
+    }
+  }
+
+  it('is what the next read returns when the database opens again', async () => {
+    const { id, a } = await twoTabsOn('Drawer');
+    restartWithFailedOpens(1);
+
+    expectOk(await saveLayoutWithMetadata(id, { ...a.layout, name: 'Edited' }, a.library));
+
+    expect((await loadLayoutAsync(id))?.name).toBe('Edited');
+    expect((await loadLayout(getLayoutStorageKey(id)))?.name).toBe('Edited');
+  });
+
+  it('does not replace a newer save of another tab when the database opens again', async () => {
+    const { id, a, b } = await twoTabsOn('Drawer');
+    expectOk(await saveLayoutWithMetadata(id, { ...a.layout, name: 'Edited in A' }, a.library));
+    restartWithFailedOpens(1);
+
+    const refused = expectErr(
+      await saveLayoutWithMetadata(id, { ...b.layout, name: 'Edited in B' }, b.library)
+    );
+
+    expect(refused.code).toBe('STORAGE_NEWER_COPY');
+    expect((await loadLayoutAsync(id))?.name).toBe('Edited in A');
+  });
+
+  it('keeps a copy in localStorage and reports the failure when it stays closed', async () => {
+    const { id, a } = await twoTabsOn('Drawer');
+    restartWithFailedOpens(2);
+
+    const failed = expectErr(
+      await saveLayoutWithMetadata(id, { ...a.layout, name: 'Edited' }, a.library)
+    );
+
+    expect(failed.code).toBe('STORAGE_UNAVAILABLE');
+    expect(loadLayoutSync(id)?.name).toBe('Edited');
   });
 });

@@ -85,6 +85,17 @@ async function reportOpenFailure(cause: unknown): Promise<void> {
 }
 
 /**
+ * Open and return the layout database.
+ * Creates the database and object stores if they don't exist.
+ */
+export function openLayoutDatabase(): Promise<IDBPDatabase> {
+  return layoutDb.get().catch((error: unknown) => {
+    void reportOpenFailure(error);
+    throw error;
+  });
+}
+
+/**
  * Whether the layout database opens. A probe of any other database can fail while
  * the layouts are readable.
  */
@@ -94,20 +105,12 @@ export async function isIndexedDBAvailable(): Promise<boolean> {
   }
 
   try {
-    await layoutDb.get();
+    await openLayoutDatabase();
     return true;
-  } catch (error: unknown) {
-    void reportOpenFailure(error);
+  } catch {
+    // `openLayoutDatabase` has reported the cause.
     return false;
   }
-}
-
-/**
- * Open and return the layout database.
- * Creates the database and object stores if they don't exist.
- */
-export function openLayoutDatabase(): Promise<IDBPDatabase> {
-  return layoutDb.get();
 }
 
 /**
