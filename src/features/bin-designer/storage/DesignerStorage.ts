@@ -167,7 +167,8 @@ function inSaveOrder<T>(
  * Read a design and write a change to it in its save order, so the change lands
  * on a save queued before it rather than on the design as it was before that
  * save. Reading outside the queue writes the older fields back. A `change` that
- * returns null leaves the design as it is.
+ * returns null leaves the design as it is, and one that changes nothing that
+ * syncs is no edit: see {@link writeUnsyncedFields}.
  */
 function updateInSaveOrder(
   id: DesignId,
@@ -179,11 +180,53 @@ function updateInSaveOrder(
     if (isErr(loadResult)) return loadResult;
     const next = change(loadResult.value);
     if (next === null) return loadResult;
+    if (!onOvertaken && sameJson(syncedFields(next), syncedFields(loadResult.value))) {
+      return writeUnsyncedFields(id, next);
+    }
     return writeDesign(
       next,
       onOvertaken && { readAt: loadResult.value.updatedAt, tell: onOvertaken }
     );
   });
+}
+
+function syncedFields(design: SaveDesignInput & Partial<SavedDesign>): Partial<SavedDesign> {
+  const {
+    thumbnail: _thumbnail,
+    thumbnailVersion: _thumbnailVersion,
+    thumbnailState: _thumbnailState,
+    exportFileNameConfig: _exportFileNameConfig,
+    ...synced
+  } = design;
+  return synced;
+}
+
+/**
+ * Write the picture and the export name, which do not sync. The app makes some
+ * of these writes by itself. With a new `updatedAt`, sync would keep this copy
+ * over a newer one from another device. With an announcement, it would upload
+ * the same content at the same time, which the server can refuse as a conflict.
+ * So this does neither.
+ */
+async function writeUnsyncedFields(
+  id: DesignId,
+  design: SaveDesignInput
+): Promise<Result<SavedDesign, StorageError>> {
+  await clearHereEnded();
+  if (!isAppDataCleared()) {
+    await runOnDb(async (db) => {
+      const tx = db.transaction(DESIGNS_STORE, 'readwrite');
+      const stored = (await tx.store.get(id)) as SavedDesign | undefined;
+      const next = stored && {
+        ...stored,
+        thumbnail: design.thumbnail ?? null,
+        thumbnailVersion: thumbnailVersionFor(design, stored),
+        exportFileNameConfig: design.exportFileNameConfig ?? null,
+      };
+      await Promise.all([next && tx.store.put(next), tx.done]);
+    });
+  }
+  return loadDesign(id);
 }
 
 function withParams<T extends Pick<SavedDesign, 'name' | 'params'>>(current: T, params: BinParams) {
@@ -809,13 +852,8 @@ export function detachVariant(variantId: DesignId): Promise<Result<SavedDesign, 
  * planner "Create Design" flow) and we need to update the thumbnail after
  * the first successful mesh generation.
  *
- * It lands in the design's save order, so no save queued before it writes the
- * older picture back.
- *
- * The app draws pictures by itself, and they do not sync. With a new
- * `updatedAt`, sync would keep this copy over a newer one from another device.
- * With an announcement, it would upload the same content at the same time,
- * which the server can refuse as a conflict. So this write does neither.
+ * The design is read in its save order, so the thumbnail lands on a save
+ * queued before it instead of writing back the params that save replaced.
  *
  * @param id - The design ID
  * @param thumbnail - The new thumbnail data URL
@@ -825,18 +863,11 @@ export function updateDesignThumbnail(
   id: DesignId,
   thumbnail: string
 ): Promise<Result<SavedDesign, StorageError>> {
-  return inSaveOrder(id, async () => {
-    await clearHereEnded();
-    if (!isAppDataCleared()) {
-      await runOnDb(async (db) => {
-        const tx = db.transaction(DESIGNS_STORE, 'readwrite');
-        const stored = (await tx.store.get(id)) as SavedDesign | undefined;
-        const drawn = stored && { ...stored, thumbnail, thumbnailVersion: THUMBNAIL_VERSION };
-        await Promise.all([drawn && tx.store.put(drawn), tx.done]);
-      });
-    }
-    return loadDesign(id);
-  });
+  return updateInSaveOrder(id, (current) => ({
+    ...current,
+    thumbnail,
+    thumbnailState: 'fresh',
+  }));
 }
 /**
  * Create a new design with default parameters and save it to IndexedDB.
