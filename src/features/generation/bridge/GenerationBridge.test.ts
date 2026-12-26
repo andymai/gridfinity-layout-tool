@@ -1985,6 +1985,30 @@ describe('GenerationBridge', () => {
       await expect(outcome).resolves.toMatchObject({ ok: false });
     });
 
+    it('sends an import only to a worker that is ready, also when a reset replaces it', async () => {
+      await start();
+      initDelayMs = 3_000;
+      bridge.hardResetWorker();
+      const second = getWorker();
+      const outcome = bridge.importMesh(new ArrayBuffer(4), 'part.stl');
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(requests(second, 'IMPORT_MESH')).toEqual([]);
+
+      bridge.hardResetWorker();
+      await vi.advanceTimersByTimeAsync(2_999);
+      const last = getWorker();
+      expect(requests(last, 'IMPORT_MESH')).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      const { payload } = onlyRequest(last, 'IMPORT_MESH');
+      last.simulateResponse({
+        type: 'IMPORT_MESH_ERROR',
+        requestId: payload.requestId,
+        reason: 'parse_failed',
+        error: 'broken',
+      });
+      await expect(outcome).resolves.toMatchObject({ ok: false });
+    });
+
     it('starts no more workers in a browser that only the second start finds unsupported', async () => {
       initErrors = ['Failed to fetch', 'wasm validation error: invalid opcode 253'];
       const ready = bridge.init().catch((e: unknown) => e);

@@ -387,14 +387,19 @@ export class GenerationBridge {
    * Import failures (broken mesh, bad format) resolve as `ok: false`; the
    * promise rejects only on worker-lifecycle failures.
    */
-  importMesh(
+  async importMesh(
     buffer: ArrayBuffer,
     fileName: string,
     rotation?: MeshImportRotation
   ): Promise<MeshImportOutcome> {
-    if (this.isDestroyed) return Promise.reject(new Error('Bridge not initialized'));
-    // Both starts of the last worker failed.
-    if (!this.worker) return this.init().then(() => this.importMesh(buffer, fileName, rotation));
+    // The answers of a worker that is not ready yet are not read. A reset during the
+    // wait starts another worker.
+    let start: Promise<void>;
+    do {
+      if (this.isDestroyed) throw new Error('Bridge not initialized');
+      start = this.init();
+      await start;
+    } while (this.initPromise !== start);
     const requestId = `import-${++this.importSeq}`;
     return new Promise((resolve, reject) => {
       this.pendingImports.set(requestId, { resolve, reject });
