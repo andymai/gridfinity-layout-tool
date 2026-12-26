@@ -147,6 +147,39 @@ describe('CenterGrid', () => {
     expect(layoutNow().bins[0]).toMatchObject({ x: 0, layerId: layoutNow().layers[0].id });
   });
 
+  it('trims a bin that fills the old margin to the new one, in the same undo step', () => {
+    const filled = { enabled: true, left: 20, right: 0, front: 0, back: 0 };
+    seed({}, { paddingLeft: mm(20), paddingRight: mm(0) }, [
+      { ...bin('Edge', 0), overhang: filled, printed: true },
+    ]);
+    render(<Host />);
+    const before = steps();
+
+    center();
+
+    expect(layoutNow().baseplateParams?.paddingLeft).toBe(10);
+    expect(layoutNow().bins[0].overhang).toEqual({ ...filled, left: 10 });
+    expect(layoutNow().bins[0].printed).toBeUndefined();
+    expect(steps()).toBe(before + 1);
+    act(() => useHistoryStore.getState().undo());
+    expect(layoutNow().bins[0].overhang).toEqual(filled);
+    expect(layoutNow().baseplateParams?.paddingLeft).toBe(20);
+  });
+
+  it('trims a bin that whole cells move to the edge', () => {
+    seed({ width: gridUnits(4.5), fractionalEdgeX: 'start' }, {}, [
+      { ...bin('Edge', 0.5), overhang: { enabled: true, left: 21, right: 0, front: 0, back: 0 } },
+    ]);
+    render(<Host />);
+
+    center();
+    fireEvent.click(wholeCells() ?? document.body);
+
+    const [edge] = layoutNow().bins;
+    expect(edge.x).toBe(0);
+    expect(edge.overhang?.left).toBe(layoutNow().baseplateParams?.paddingLeft);
+  });
+
   it('resizes only the plate when it does not sync with the layout', () => {
     seed(
       { width: gridUnits(10.5) },
