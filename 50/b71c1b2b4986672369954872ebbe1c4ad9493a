@@ -1,0 +1,37 @@
+src/core/cqrs/v2/domain/bin/printedMark.test.ts
+  s_aa4b7d0016c241::t_7ddff9a678986e 1-76
+src/core/cqrs/v2/domain/layout/setActiveBaseplate.ts
+  s_aa4b7d0016c241::t_295f405338445e 16,65-70
+src/core/cqrs/v2/domain/bin/updateBin.test.ts
+  s_aa4b7d0016c241::t_295f405338445e 652-664
+  s_aa4b7d0016c241::t_7ddff9a678986e 5
+src/core/cqrs/v2/domain/bin/updateBin.ts
+  s_aa4b7d0016c241::t_295f405338445e 21,91,93-97,206-211
+src/core/cqrs/v2/domain/bin/printedMark.ts
+  s_aa4b7d0016c241::t_295f405338445e 1-2,30-53
+  s_aa4b7d0016c241::t_1452910c28598b 54
+src/core/cqrs/v2/domain/layout/setBaseplateParams.ts
+  s_aa4b7d0016c241::t_295f405338445e 17,85-90
+apps/docs/printing/print-list-and-zip.md
+  s_aa4b7d0016c241::t_295f405338445e 55
+docs/schemas/layout.md
+  s_aa4b7d0016c241::t_7ddff9a678986e 169
+src/core/cqrs/projection/replay.ts
+  s_aa4b7d0016c241::t_295f405338445e 16-20,241-246,262-267
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "50b71c1b2b4986672369954872ebbe1c4ad9493a",
+  "prompts": {},
+  "sessions": {
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
