@@ -9,7 +9,7 @@ import type { BinParams, Cutout } from '@/shared/types/bin';
 import { MeshUnavailableError } from './meshDelivery';
 import { FeatureTag } from '@/shared/types/generation';
 import { KERNEL_CRASHED_REFUSAL } from './types';
-import type { WorkerResponse, MeshResultResponse } from './types';
+import type { ExportErrorCode, WorkerResponse, MeshResultResponse } from './types';
 import type { CombinedExportResult } from './bridgeTypes';
 
 /**
@@ -23,6 +23,8 @@ class MockWorker {
 
   /** Control: respond with a message as if from the worker */
   simulateResponse(data: WorkerResponse): void {
+    // A browser delivers nothing from a terminated worker.
+    if (this.terminated) return;
     const event = { data } as MessageEvent;
     const handlers = this.listeners.get('message') ?? [];
     for (const handler of handlers) {
@@ -98,12 +100,14 @@ let initDelayMs = 0;
 let initErrorMessage: string | null = null;
 /** Workers the bridge has constructed — the retry count, observed from outside. */
 let workersCreated = 0;
+let allWorkers: MockWorker[] = [];
 
 // Mock the Worker constructor globally
 function createMockWorkerClass() {
   return function MockWorkerConstructor() {
     workersCreated++;
     mockWorkerInstance = new MockWorker();
+    allWorkers.push(mockWorkerInstance);
     return mockWorkerInstance as unknown as Worker;
   };
 }
@@ -126,6 +130,7 @@ describe('GenerationBridge', () => {
     initDelayMs = 0;
     initErrorMessage = null;
     workersCreated = 0;
+    allWorkers = [];
     bridge = new GenerationBridge();
     vi.useFakeTimers();
   });
@@ -1777,6 +1782,216 @@ describe('GenerationBridge', () => {
 
       expect(worker.terminated).toBe(false);
       expect(workersCreated).toBe(1);
+    });
+  });
+
+  describe('worker replaced under other work', () => {
+    type Request = { type: string; payload: { requestId: string; params: BinParams } };
+    const EDITED = { ...DEFAULT_BIN_PARAMS, width: 3 };
+
+    const requests = (worker: MockWorker, type: string): Request[] =>
+      (worker.messages as Request[]).filter((m) => m.type === type);
+
+    function onlyRequest(worker: MockWorker, type: string): Request {
+      const found = requests(worker, type);
+      expect(found).toHaveLength(1);
+      return found[0];
+    }
+
+    async function start(): Promise<MockWorker> {
+      const ready = bridge.init();
+      await vi.advanceTimersByTimeAsync(10);
+      await ready;
+      return getWorker();
+    }
+
+    function fail(worker: MockWorker, request: Request, errorCode?: ExportErrorCode): void {
+      worker.simulateResponse({
+        type: 'ERROR',
+        requestId: request.payload.requestId,
+        error: errorCode ? 'Geometry kernel crashed' : 'Geometry kernel not initialized',
+        errorCode,
+      });
+    }
+
+    function answer(worker: MockWorker, request: Request): void {
+      worker.simulateResponse({
+        type: 'MESH_RESULT',
+        requestId: request.payload.requestId,
+        vertices: new Float32Array(0),
+        normals: new Float32Array(0),
+        indices: new Uint32Array(0),
+        edgeVertices: new Float32Array(0),
+        triangleCount: 7,
+        timingMs: 1,
+      });
+    }
+
+    const liveWorkers = (): MockWorker[] => allWorkers.filter((w) => !w.terminated);
+
+    it.each([
+      ['WARM', () => bridge.warmExport(DEFAULT_BIN_PARAMS)],
+      ['EXPORT', () => void bridge.exportBin(DEFAULT_BIN_PARAMS, 'stl').catch(() => {})],
+    ])(
+      'sends a waiting preview to the new worker when a %s crashes the old one',
+      async (type, run) => {
+        const first = await start();
+        run();
+        await vi.advanceTimersByTimeAsync(0);
+        const preview = bridge.generateImmediate(EDITED).catch((e: unknown) => e);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(requests(first, 'GENERATE')).toHaveLength(1);
+
+        fail(first, onlyRequest(first, type), 'OUT_OF_MEMORY');
+        await vi.advanceTimersByTimeAsync(10);
+
+        const second = getWorker();
+        expect(second).not.toBe(first);
+        const again = onlyRequest(second, 'GENERATE');
+        expect(again.payload.params.width).toBe(3);
+        answer(second, again);
+        expect(await preview).toMatchObject({ mesh: { triangleCount: 7 } });
+
+        await vi.advanceTimersByTimeAsync(200_000);
+        expect(workersCreated).toBe(2);
+        expect(second.terminated).toBe(false);
+      }
+    );
+
+    it('sends a preview that is still in its debounce only once', async () => {
+      const first = await start();
+      bridge.warmExport(DEFAULT_BIN_PARAMS);
+      await vi.advanceTimersByTimeAsync(0);
+      void bridge.generate(EDITED).catch(() => {});
+
+      fail(first, onlyRequest(first, 'WARM'), 'KERNEL_CRASHED');
+      await vi.advanceTimersByTimeAsync(2_000);
+
+      expect(requests(getWorker(), 'GENERATE')).toHaveLength(1);
+    });
+
+    it('keeps a preview that an export holds until the export resumes it', async () => {
+      await start();
+      void bridge.generateImmediate(EDITED).catch(() => {});
+      await vi.advanceTimersByTimeAsync(0);
+
+      bridge.resetWorker('next part');
+      bridge.hardResetWorker();
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(requests(getWorker(), 'GENERATE')).toHaveLength(0);
+
+      bridge.resumePreview();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(requests(getWorker(), 'GENERATE')).toHaveLength(1);
+    });
+
+    it('never repeats a preview that crashed the worker itself', async () => {
+      const first = await start();
+      bridge.warmExport(DEFAULT_BIN_PARAMS);
+      await vi.advanceTimersByTimeAsync(0);
+      const preview = bridge.generateImmediate(EDITED).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(0);
+      fail(first, onlyRequest(first, 'WARM'), 'KERNEL_CRASHED');
+      await vi.advanceTimersByTimeAsync(10);
+
+      const second = getWorker();
+      fail(second, onlyRequest(second, 'GENERATE'), 'KERNEL_CRASHED');
+      expect(await preview).toMatchObject({ code: 'KERNEL_CRASHED' });
+      await vi.advanceTimersByTimeAsync(200_000);
+
+      expect(workersCreated).toBe(3);
+      expect(requests(getWorker(), 'GENERATE')).toHaveLength(0);
+    });
+
+    it('never repeats a preview that ran out of time', async () => {
+      await start();
+      const preview = bridge.generateImmediate(EDITED).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(200_000);
+
+      expect(await preview).toMatchObject({ message: expect.stringContaining('timed out') });
+      expect(workersCreated).toBe(2);
+      expect(requests(getWorker(), 'GENERATE')).toHaveLength(0);
+    });
+
+    it('ends two resets 1 s apart with one live worker, ready after one start', async () => {
+      await start();
+      initDelayMs = 3_000;
+      bridge.hardResetWorker();
+      const waiting = vi.fn();
+      void bridge.init().then(waiting);
+      void bridge.generateImmediate(EDITED).catch(() => {});
+      await vi.advanceTimersByTimeAsync(1_000);
+      bridge.hardResetWorker();
+
+      await vi.advanceTimersByTimeAsync(2_999);
+      expect(waiting).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      // A caller that waited on the first start gets the worker that replaced it.
+      expect(waiting).toHaveBeenCalledTimes(1);
+      const last = getWorker();
+      answer(last, onlyRequest(last, 'GENERATE'));
+
+      await vi.advanceTimersByTimeAsync(200_000);
+      expect(workersCreated).toBe(3);
+      expect(liveWorkers()).toEqual([last]);
+      await expect(bridge.init()).resolves.toBeUndefined();
+    });
+
+    it('drops the second try of a start that a reset replaced', async () => {
+      stallInit = true;
+      const waiting = vi.fn();
+      void bridge.init().then(waiting);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(workersCreated).toBe(2);
+
+      stallInit = false;
+      bridge.hardResetWorker();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(waiting).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(200_000);
+      expect(workersCreated).toBe(3);
+      expect(liveWorkers()).toEqual([getWorker()]);
+    });
+
+    it.each(['before', 'after'] as const)(
+      'warms again after a worker refused a warm %s it was ready',
+      async (when) => {
+        initDelayMs = 3_000;
+        const ready = bridge.init();
+        const worker = getWorker();
+        bridge.warmExport(DEFAULT_BIN_PARAMS);
+        await vi.advanceTimersByTimeAsync(when === 'before' ? 0 : 3_000);
+        fail(worker, onlyRequest(worker, 'WARM'));
+        await vi.advanceTimersByTimeAsync(3_000);
+        await ready;
+        expect(workersCreated).toBe(1);
+
+        bridge.warmExport(DEFAULT_BIN_PARAMS);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(requests(worker, 'WARM')).toHaveLength(2);
+      }
+    );
+
+    it('warms again on the worker that replaces one that died in a warm', async () => {
+      const first = await start();
+      bridge.warmExport(DEFAULT_BIN_PARAMS);
+      await vi.advanceTimersByTimeAsync(0);
+      first.simulateError('Out of memory');
+
+      const second = await start();
+      expect(second).not.toBe(first);
+      bridge.warmExport(DEFAULT_BIN_PARAMS);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(requests(second, 'WARM')).toHaveLength(1);
+    });
+
+    it('does not send a warm to a worker that replaced its own', async () => {
+      await start();
+      bridge.warmExport(DEFAULT_BIN_PARAMS);
+      bridge.hardResetWorker();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(requests(getWorker(), 'WARM')).toHaveLength(0);
     });
   });
 
