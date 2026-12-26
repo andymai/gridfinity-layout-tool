@@ -4,7 +4,7 @@
  * --max-usd stops the run at a cap, answers and judge together.
  *
  *   pnpm run build:agent-server && pnpm run docs:build && pnpm run docs:llms
- *   vercel env run -e development -- pnpm run docs:ask-eval -- --model claude-opus-5-5 --effort medium
+ *   vercel env run -e development -- pnpm run docs:ask-eval -- --model claude-opus-5-6 --effort medium
  *
  * --suggestions runs every docs page's starter questions instead of the golden set.
  */
@@ -825,6 +825,16 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
       held -= JUDGE_RESERVE_USD;
     }
     spent += graded.costUsd;
+    if (graded.verdict === null) {
+      return caseResult({
+        checks: null,
+        planProblems: [],
+        citesSource: null,
+        verdict: null,
+        judgeUsd: graded.costUsd,
+        error: graded.error,
+      });
+    }
     return caseResult({
       checks: allChecks,
       planProblems,

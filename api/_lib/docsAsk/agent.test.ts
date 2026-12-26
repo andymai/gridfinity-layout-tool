@@ -76,7 +76,13 @@ const answerRound: Round = {
   stopReason: 'end_turn',
 };
 
-function scripted(rounds: (Round | Error)[]) {
+/** A stream that sends these events and then drops. */
+interface Dropped {
+  readonly events: unknown[];
+  readonly dropped: Error;
+}
+
+function scripted(rounds: (Round | Dropped | Error)[]) {
   const calls: Anthropic.Beta.MessageCreateParamsStreaming[] = [];
   let next = 0;
   const stream = vi.fn((params: Anthropic.Beta.MessageCreateParamsStreaming) => {
@@ -90,6 +96,15 @@ function scripted(rounds: (Round | Error)[]) {
           throw round;
         },
         finalMessage: () => Promise.reject(round),
+      };
+    }
+    if ('dropped' in round) {
+      return {
+        async *[Symbol.asyncIterator]() {
+          yield* round.events;
+          throw round.dropped;
+        },
+        finalMessage: () => Promise.reject(round.dropped),
       };
     }
     return {
@@ -306,7 +321,7 @@ describe('runAgent', () => {
       content: [
         { type: 'thinking', thinking: 'first model', signature: 'sig' },
         declined,
-        { type: 'fallback', from: { model: MODEL }, to: { model: 'claude-sonnet-5' } },
+        { type: 'fallback', from: { model: MODEL }, to: { model: 'claude-sonnet-5-5' } },
         readCall,
       ],
       stopReason: 'tool_use',
@@ -363,7 +378,7 @@ describe('runAgent', () => {
     await runAgent(options(client, []));
     expect(calls[0]).toMatchObject({
       model: MODEL,
-      fallbacks: 'default',
+      fallbacks: [{ model: 'claude-sonnet-5-5' }],
       cache_control: { type: 'ephemeral' },
       thinking: {
         type: 'adaptive',
@@ -433,14 +448,24 @@ describe('runAgent', () => {
     expect(doorEffort('app')).toBe('high');
   });
 
-  it('asks Sonnet 5.5 at medium effort when no caller sets them', async () => {
+  it('asks Sonnet 5.6 at medium effort when no caller sets them', async () => {
     const { client, calls } = scripted([answerRound]);
     await runAgent(options(client, []));
     expect(calls[0]).toMatchObject({
-      model: 'claude-sonnet-5-5',
+      model: 'claude-sonnet-5-6',
       output_config: { effort: 'medium' },
     });
   });
+
+  // The API refuses a request whose list names a model that the asked model may not fall back to.
+  it.each(['claude-opus-5-6', 'claude-sonnet-5-5'])(
+    'leaves the fallback of %s to the API when the eval asks it',
+    async (model) => {
+      const { client, calls } = scripted([answerRound]);
+      await runAgent({ ...options(client, []), model });
+      expect(calls[0]?.fallbacks).toBe('default');
+    }
+  );
 
   it('asks on the model and effort that a caller sets', async () => {
     const { client, calls } = scripted([answerRound]);
@@ -554,6 +579,36 @@ describe('runAgent', () => {
     const { client, calls } = scripted([new Error('socket hang up'), answerRound]);
     expect((await runAgent(options(client, []))).answer).toBe('Layers stack bins.');
     expect(calls).toHaveLength(2);
+  });
+
+  const thinking = (text: string) => ({
+    type: 'content_block_delta',
+    index: 0,
+    delta: { type: 'thinking_delta', thinking: text },
+  });
+
+  // The API sends an empty delta about once a second while the model thinks.
+  it('tries a round again when the stream drops before any thinking has text', async () => {
+    const { client, calls } = scripted([
+      { events: [thinking(''), thinking('')], dropped: new Error('socket hang up') },
+      answerRound,
+    ]);
+    const events: AgentEvent[] = [];
+    expect((await runAgent(options(client, events))).answer).toBe('Layers stack bins.');
+    expect(calls).toHaveLength(2);
+    // The empty ones still go out, so the reader's connection stays open.
+    expect(events.filter((event) => event.type === 'thinking' && event.text === '')).toHaveLength(
+      2
+    );
+  });
+
+  it('does not repeat a round whose thinking the reader has seen', async () => {
+    const { client, calls } = scripted([
+      { events: [thinking('The page says.')], dropped: new Error('socket hang up') },
+      answerRound,
+    ]);
+    await expect(runAgent(options(client, []))).rejects.toThrow('socket hang up');
+    expect(calls).toHaveLength(1);
   });
 
   it('holds money for each try of a round, and rests when the cap refuses the next try', async () => {
