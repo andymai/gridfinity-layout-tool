@@ -13,10 +13,16 @@ import { AskAiLink } from '@/shared/components/AskAiLink';
 // A kernel error can run to a page; the question needs only its start.
 const ERROR_CHARS = 200;
 
+/** The texts that quote an error put their own full stop after it. */
+function withoutFullStop(sentence: string): string {
+  return sentence.replace(/[.。]$/, '');
+}
+
 interface PreviewSkeletonProps {
   wasmStatus: WasmStatus;
   generationStatus: GenerationStatus;
   errorMessage?: string | null;
+  errorCode?: string;
   onRetry?: () => void;
   /** Callback to revert to last known working state (undo) */
   onRevert?: () => void;
@@ -31,6 +37,7 @@ export function PreviewSkeleton({
   wasmStatus,
   generationStatus,
   errorMessage,
+  errorCode,
   onRetry,
   onRevert,
   canRevert = false,
@@ -38,6 +45,7 @@ export function PreviewSkeleton({
   backdrop,
 }: PreviewSkeletonProps) {
   const t = useTranslation();
+  const timedOut = errorCode === 'TIMEOUT';
   const getMessage = () => {
     if (wasmStatus === 'loading') return t('binDesigner.preview.initializingEngine');
     if (wasmStatus === 'unsupported') return t('binDesigner.preview.engineUnsupported');
@@ -51,8 +59,11 @@ export function PreviewSkeleton({
     if (wasmStatus === 'unsupported') return t('binDesigner.preview.engineUnsupportedHelpText');
     if (wasmStatus === 'error') return t('binDesigner.preview.engineLoadHelpText');
     if (generationStatus === 'error') {
+      if (timedOut) return t('binDesigner.preview.generationTimeout');
       return errorMessage
-        ? t('binDesigner.preview.generationHelpTextWithError', { error: errorMessage })
+        ? t('binDesigner.preview.generationHelpTextWithError', {
+            error: withoutFullStop(errorMessage),
+          })
         : t('binDesigner.preview.generationHelpText');
     }
     return null;
@@ -128,8 +139,9 @@ export function PreviewSkeleton({
       )}
     </>
   );
-  const question = errorMessage
-    ? t('askAi.problem.binBuildError', { error: errorMessage.slice(0, ERROR_CHARS) })
+  const reason = timedOut ? t('binDesigner.preview.generationTimeout') : errorMessage;
+  const question = reason
+    ? t('askAi.problem.binBuildError', { error: withoutFullStop(reason).slice(0, ERROR_CHARS) })
     : t('askAi.problem.binBuild');
   const announce = {
     role: 'status',

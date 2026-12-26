@@ -2211,6 +2211,7 @@
   "binDesigner.preview.generationFailed": "Falha na geração",
   "binDesigner.preview.generationHelpText": "A geração da malha encontrou um erro. Tente ajustar parâmetros ou tente novamente.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. Tente ajustar parâmetros ou tente novamente.",
+  "binDesigner.preview.generationTimeout": "Tempo da pré-visualização esgotado: este design pode ser muito complexo. Diminua o bin ou desative o padrão de parede e tente novamente.",
   "binDesigner.preview.lastGoodShown": "Você vê o último bin que funcionou. Sua alteração continua nas configurações.",
   "binDesigner.preview.initializingEngine": "Inicializando motor...",
   "binDesigner.preview.knifeRestApart": "Separados",

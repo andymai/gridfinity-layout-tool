@@ -170,6 +170,17 @@ export class ExportTimeoutError extends Error {
   }
 }
 
+/** A preview build that ran past its budget. The UI shows its own text for the code. */
+export class GenerationTimeoutError extends Error {
+  readonly code: ExportErrorCode = 'TIMEOUT';
+  constructor() {
+    super(
+      'Generation timed out: this design may be too complex. Try reducing grid size or disabling features like magnets, compartments, or wall patterns.'
+    );
+    this.name = 'GenerationTimeoutError';
+  }
+}
+
 /**
  * Rejection of an export because the bridge reset its worker for another
  * cause: a timeout, or another request's crash. Its name stays `Error`, so

@@ -2211,6 +2211,7 @@
   "binDesigner.preview.generationFailed": "Generierung fehlgeschlagen",
   "binDesigner.preview.generationHelpText": "Bei der Mesh-Generierung ist ein Fehler aufgetreten. Parameter anpassen oder erneut versuchen.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. Parameter anpassen oder erneut versuchen.",
+  "binDesigner.preview.generationTimeout": "Zeitüberschreitung bei der Vorschau: Dieses Design ist möglicherweise zu komplex. Verkleinere den Bin oder deaktiviere das Wandmuster und versuche es erneut.",
   "binDesigner.preview.lastGoodShown": "Zu sehen ist der letzte Bin, der funktioniert hat. Deine Änderung steht noch in den Einstellungen.",
   "binDesigner.preview.initializingEngine": "Engine wird initialisiert...",
   "binDesigner.preview.knifeRestApart": "Getrennt",

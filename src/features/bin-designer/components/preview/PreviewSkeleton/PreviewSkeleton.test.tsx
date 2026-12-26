@@ -1,5 +1,6 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import en from '@/i18n/locales/en';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { PreviewSkeleton } from './PreviewSkeleton';
 
@@ -53,6 +54,32 @@ describe('PreviewSkeleton', () => {
   it('shows generation error message', () => {
     render(<PreviewSkeleton wasmStatus="ready" generationStatus="error" />);
     expect(screen.getByText('Generation failed')).toBeInTheDocument();
+  });
+
+  it('gives its own advice for a build that ran out of time', () => {
+    render(
+      <PreviewSkeleton
+        wasmStatus="ready"
+        generationStatus="error"
+        errorMessage="Generation timed out: raw text."
+        errorCode="TIMEOUT"
+      />
+    );
+    expect(screen.queryByText(/raw text/)).not.toBeInTheDocument();
+    expect(screen.getByText(en['binDesigner.preview.generationTimeout'])).toBeInTheDocument();
+  });
+
+  it('ends an error that already ends in a period with one period', () => {
+    render(
+      <PreviewSkeleton
+        wasmStatus="ready"
+        generationStatus="error"
+        errorMessage="The cut left nothing."
+      />
+    );
+    expect(
+      screen.getByText('The cut left nothing. Try adjusting parameters or retry.')
+    ).toBeInTheDocument();
   });
 
   it('says which bin is behind a failure, but not while the next one builds', () => {

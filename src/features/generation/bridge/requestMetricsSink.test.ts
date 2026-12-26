@@ -5,7 +5,7 @@ import type { MetricSample } from '@/shared/analytics/posthog/recordMetric';
 const recordMetric = vi.hoisted(() => vi.fn<(sample: MetricSample) => void>());
 vi.mock('@/shared/analytics/posthog/recordMetric', () => ({ recordMetric }));
 
-import { ExportTimeoutError, WorkerRequestError } from './bridgeTypes';
+import { ExportTimeoutError, GenerationTimeoutError, WorkerRequestError } from './bridgeTypes';
 import { MeshUnavailableError } from './meshDelivery';
 import { classifyFailure, describeRequest, recordDiagnosis, recordRun } from './requestMetricsSink';
 import type { FinishedRun } from './requestMetricsSink';
@@ -69,11 +69,16 @@ describe('recordRun', () => {
     expect(recordMetric.mock.calls.at(-1)?.[0].attributes).not.toHaveProperty('error_code');
   });
 
-  it('names the code of a timeout', () => {
-    recordRun(run({ failed: true, error: new ExportTimeoutError() }));
+  it.each([new ExportTimeoutError(), new GenerationTimeoutError()])(
+    'names the code of $name',
+    (error) => {
+      recordRun(run({ failed: true, error }));
 
-    expect(recordMetric.mock.calls.at(-1)?.[0].attributes).toMatchObject({ error_code: 'TIMEOUT' });
-  });
+      expect(recordMetric.mock.calls.at(-1)?.[0].attributes).toMatchObject({
+        error_code: 'TIMEOUT',
+      });
+    }
+  );
 
   it('records the heap when the worker reported one', () => {
     recordRun(run({ heapBytes: 64 * 1024 * 1024 }));
@@ -179,12 +184,7 @@ describe('classifyFailure', () => {
     [new Error('Generation cancelled'), true, 'cancelled', null],
     [new Error('Export superseded'), false, 'cancelled', null],
     [new ExportTimeoutError(), true, 'timeout', 'timeout'],
-    [
-      new Error('Generation timed out — this design may be too complex.'),
-      true,
-      'timeout',
-      'timeout',
-    ],
+    [new GenerationTimeoutError(), true, 'timeout', 'timeout'],
     [worker('OUT_OF_MEMORY'), true, 'oom', 'oom'],
     [new MeshUnavailableError(), false, 'error', 'mesh_unavailable'],
     [new Error('Worker failed to initialize: x'), false, 'error', 'init'],
