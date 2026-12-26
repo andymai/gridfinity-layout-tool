@@ -38,6 +38,20 @@ Three things are not errors. The assistant's instructions let it link the Q&A fo
 
 List each missing fact in "missing" and each wrong or unsupported claim in "wrong". Keep "note" to one sentence. [[ui:Label]] marks a control name; [[capture:id]] marks a picture.`;
 
+/** The API bills a reply with no usable verdict too, so the cost comes with either result. */
+export type Graded = { readonly costUsd: number } & (
+  | { readonly verdict: Verdict; readonly error: null }
+  | { readonly verdict: null; readonly error: string }
+);
+
+function readVerdict(text: string): Verdict | null {
+  try {
+    return verdictSchema.parse(JSON.parse(text));
+  } catch {
+    return null;
+  }
+}
+
 export async function judge(
   client: Anthropic,
   corpus: AskCorpus,
@@ -46,7 +60,7 @@ export async function judge(
   pages: readonly string[],
   keptEnglish: readonly string[],
   model = JUDGE_MODEL
-): Promise<{ verdict: Verdict; costUsd: number }> {
+): Promise<Graded> {
   const sources = pages
     .map((link) => pageAt(corpus, link))
     .filter((page) => page !== undefined)
@@ -79,12 +93,17 @@ export async function judge(
       },
     ],
   });
+  const cost = costUsd(response.model, response.usage);
+  const failed = (why: string): Graded => ({
+    verdict: null,
+    error: `Judge gave no verdict for ${golden.id}: ${why}`,
+    costUsd: cost,
+  });
   // A reply that stops early, such as on `schema_enforcement_failed`, can hold
   // JSON that is cut off or does not match the schema.
-  if (response.stop_reason !== 'end_turn') {
-    throw new Error(`Judge gave no verdict for ${golden.id}: ${response.stop_reason ?? 'no stop'}`);
-  }
-  const text = response.content.findLast((block) => block.type === 'text')?.text ?? '';
-  const verdict = verdictSchema.parse(JSON.parse(text));
-  return { verdict, costUsd: costUsd(response.model, response.usage) };
+  if (response.stop_reason !== 'end_turn') return failed(response.stop_reason ?? 'no stop');
+  const verdict = readVerdict(
+    response.content.findLast((block) => block.type === 'text')?.text ?? ''
+  );
+  return verdict ? { verdict, error: null, costUsd: cost } : failed('not a verdict');
 }

@@ -825,6 +825,16 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
       held -= JUDGE_RESERVE_USD;
     }
     spent += graded.costUsd;
+    if (graded.verdict === null) {
+      return caseResult({
+        checks: null,
+        planProblems: [],
+        citesSource: null,
+        verdict: null,
+        judgeUsd: graded.costUsd,
+        error: graded.error,
+      });
+    }
     return caseResult({
       checks: allChecks,
       planProblems,
