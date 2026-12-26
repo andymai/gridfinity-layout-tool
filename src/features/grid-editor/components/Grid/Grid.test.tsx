@@ -19,6 +19,7 @@ import type { BinId } from '@/core/types';
 
 const dragParts = vi.hoisted(() => ({ real: false }));
 const binRenders = vi.hoisted((): { ids: BinId[] } => ({ ids: [] }));
+const gridRenders = vi.hoisted(() => ({ count: 0 }));
 
 // Mock all lazy-loaded components
 vi.mock('./IsometricPreview', () => ({
@@ -138,14 +139,18 @@ vi.mock('@/features/grid-editor/hooks', async (importOriginal) => {
       confirmResize: vi.fn(),
       cancelResize: vi.fn(),
     }),
-    useGridZoom: () => ({
-      zoom: 1,
-      canZoomIn: true,
-      canZoomOut: true,
-      zoomIn: vi.fn(),
-      zoomOut: vi.fn(),
-      fitToScreen: vi.fn(),
-    }),
+    // Every render of the Grid calls this hook once.
+    useGridZoom: () => {
+      gridRenders.count++;
+      return {
+        zoom: 1,
+        canZoomIn: true,
+        canZoomOut: true,
+        zoomIn: vi.fn(),
+        zoomOut: vi.fn(),
+        fitToScreen: vi.fn(),
+      };
+    },
     useGridAxisLabels: () => ({
       axisLabelsVisible: true,
       integerWidth: 10,
@@ -495,6 +500,7 @@ describe('Grid', () => {
     });
 
     beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
       dragParts.real = true;
       useLayoutStore.setState({
         layout: createTestLayout({
@@ -515,10 +521,11 @@ describe('Grid', () => {
     });
 
     afterEach(() => {
+      vi.useRealTimers();
       dragParts.real = false;
     });
 
-    it('renders no other bin while the pointer moves, and drops the bin in place', () => {
+    it('renders neither the Grid nor another bin while the pointer moves, and drops the bin in place', () => {
       const { container } = render(<Grid />);
       const bin = container.querySelector(`[data-bin-id="${dragged}"]`);
       if (bin === null) throw new Error('the dragged bin did not render');
@@ -530,13 +537,16 @@ describe('Grid', () => {
       });
 
       binRenders.ids = [];
+      gridRenders.count = 0;
       const steps = [1, 2, 3, 4, 5, 6].map((x) => {
         fireEvent.pointerMove(document, pointerAt(x, 6));
+        act(() => vi.advanceTimersToNextFrame());
         const { interaction } = useInteractionStore.getState();
         return interaction?.type === 'drag' ? interaction.currentCoord : null;
       });
       expect(steps).toEqual([1, 2, 3, 4, 5, 6].map((x) => ({ x, y: 6 })));
       expect(binRenders.ids.filter((id) => id !== dragged).length).toBe(0);
+      expect(gridRenders.count).toBe(0);
 
       fireEvent.pointerUp(document, pointerAt(6, 6));
       expect(useInteractionStore.getState().interaction).toBeNull();
