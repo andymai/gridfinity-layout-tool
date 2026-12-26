@@ -309,14 +309,24 @@ describe('PUT — equal-ms tiebreaker', () => {
     expect(statuses).toEqual([200, 409]);
   });
 
-  it('returns 409 with no write when the second payload is byte-identical (no-op tie)', async () => {
-    await handler(
-      putReq({ value: 'same', modifiedAt: 1000 }),
-      makeRes() as unknown as VercelResponse
-    );
+  it('answers a repeat of the stored write with the success shape, and writes nothing', async () => {
+    const { putJson } = await import('../../_lib/blobStore');
+    const first = makeRes();
+    await handler(putReq({ value: 'same', modifiedAt: 1000 }), first as unknown as VercelResponse);
+    expect(putJson).toHaveBeenCalledTimes(1);
+    expect(mockRedis.pipeline).toHaveBeenCalledTimes(1);
+
     const res = makeRes();
     await handler(putReq({ value: 'same', modifiedAt: 1000 }), res as unknown as VercelResponse);
-    expect(res._status).toBe(409);
+    expect(res._status).toBe(200);
+    expect(res._body).toEqual({
+      envelope: { value: 'same', modifiedAt: 1000, schemaVersion: 1 },
+      indexEntry: { modifiedAt: 1000, sizeBytes: 4 },
+    });
+    expect(res._body).toEqual(first._body);
+    expect(putJson).toHaveBeenCalledTimes(1);
+    expect(mockRedis.pipeline).toHaveBeenCalledTimes(1);
+    expect(recordSyncCommit).toHaveBeenCalledTimes(1);
   });
 
   it('repairs index/blob divergence: a missing blob skips the tiebreaker and lets the candidate write through', async () => {

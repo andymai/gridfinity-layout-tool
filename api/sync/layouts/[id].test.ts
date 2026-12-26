@@ -415,18 +415,26 @@ describe('PUT — LWW + tombstone', () => {
     expect(statuses).toEqual([200, 409]);
   });
 
-  it('equal-ms LWW: identical payloads return 409 (no unnecessary write)', async () => {
+  it('equal-ms LWW: identical payloads return 200 without a second write', async () => {
     const { default: handler } = await import('./[id]');
+    const { putJson } = await import('../../_lib/blobStore');
+    const first = makeRes();
     await handler(
       makeReq({ method: 'PUT', body: { layout: VALID_LAYOUT, modifiedAt: 1000 } }),
-      makeRes() as unknown as VercelResponse
+      first as unknown as VercelResponse
     );
+    expect(putJson).toHaveBeenCalledTimes(1);
+    expect(mockRedis.pipeline).toHaveBeenCalledTimes(1);
+
     const res = makeRes();
     await handler(
       makeReq({ method: 'PUT', body: { layout: VALID_LAYOUT, modifiedAt: 1000 } }),
       res as unknown as VercelResponse
     );
-    expect(res._status).toBe(409);
+    expect(res._status).toBe(200);
+    expect(res._body).toEqual(first._body);
+    expect(putJson).toHaveBeenCalledTimes(1);
+    expect(mockRedis.pipeline).toHaveBeenCalledTimes(1);
   });
 
   it('rejects 400 when modifiedAt is missing or non-numeric', async () => {
