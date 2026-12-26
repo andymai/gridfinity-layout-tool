@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { produce } from 'immer';
 import { isOk } from '@/core/result';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
-import type { DrawerOutline, Layout } from '@/core/types';
+import type { Bin, DrawerOutline, Layout } from '@/core/types';
 import { binId, gridUnits, heightUnits, mm } from '@/core/types';
 import { normalizeDrawerOutline } from '@/shared/utils/drawerOutline';
-import { updateDrawer } from './updateDrawer';
+import { placedSlant } from '@/shared/utils/placedSlant';
+import { resolveDrawerUpdate, updateDrawer } from './updateDrawer';
 import { makeLayout, makeBin } from './_testHelpers';
 import { applyEvent } from '../../../projection/replay';
 
@@ -45,6 +46,31 @@ describe('v2 drawer.update', () => {
       updateDrawer.apply({ type: 'drawer.updated', payload }, draft);
     });
     expect(after.drawer).toMatchObject({ fractionalEdgeX: 'start', fractionalEdgeY: 'start' });
+  });
+
+  describe('with a slanted bin whose end support stands at the edge', () => {
+    const slanted = (x: number): Bin => ({
+      ...makeBin('slanted', x, 0),
+      slant: { angleDeg: 45, side: 'right', endSupport: true },
+    });
+    const supportWidth = Number(placedSlant(slanted(0), makeLayout())?.support?.width);
+    const atEdge = makeLayout({ bins: [slanted(6 - 1 - supportWidth)] });
+
+    it('stashes the bin when the support loses its cells', () => {
+      expect(supportWidth).toBeGreaterThanOrEqual(0.5);
+      expect(resolveDrawerUpdate(atEdge, { width: 5.5 }).displacedBinIds).toEqual(['slanted']);
+      expect(resolveDrawerUpdate(atEdge, { depth: 3 }).displacedBinIds).toEqual([]);
+    });
+
+    it('counts the shift that the same update gives the bins', () => {
+      const shifted = { width: 5.5, shiftBins: { x: -0.5, y: 0 } };
+      expect(resolveDrawerUpdate(atEdge, shifted).displacedBinIds).toEqual([]);
+    });
+
+    it('leaves a bin whose support stood outside already', () => {
+      const past = makeLayout({ bins: [slanted(4.5)] });
+      expect(resolveDrawerUpdate(past, { width: 5.5 }).displacedBinIds).toEqual([]);
+    });
   });
 
   it('clamps height to the tallest stack, not the sum of layer heights', () => {

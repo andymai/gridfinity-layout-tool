@@ -167,6 +167,16 @@ describe('CenterGrid', () => {
     expect(layoutNow().baseplateParams?.paddingLeft).toBe(20);
   });
 
+  it('clears an overhang that keeps no side on the centered plate', () => {
+    seed({}, { paddingFront: mm(20) }, [
+      { ...bin('Edge', 0), overhang: { enabled: true, left: 5, right: 0, front: 0, back: 0 } },
+    ]);
+    render(<Host />);
+    center();
+    expect(layoutNow().baseplateParams).toMatchObject({ paddingFront: 10, paddingBack: 10 });
+    expect(layoutNow().bins[0].overhang).toBeUndefined();
+  });
+
   it('trims a bin that whole cells move to the edge', () => {
     seed({ width: gridUnits(4.5), fractionalEdgeX: 'start' }, {}, [
       { ...bin('Edge', 0.5), overhang: { enabled: true, left: 21, right: 0, front: 0, back: 0 } },

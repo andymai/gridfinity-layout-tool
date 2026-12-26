@@ -49,7 +49,7 @@ describe('trimmedOverhangs', () => {
   it('drops an overhang that keeps no side', () => {
     const left = expanded('left', 0, { left: 20 });
     expect(trimmedOverhangs(layoutOf([left], { left: 0, right: 0 }))).toEqual([
-      { id: 'left', overhang: undefined },
+      { id: 'left', overhang: null },
     ]);
   });
 
