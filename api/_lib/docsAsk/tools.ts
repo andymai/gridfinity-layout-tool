@@ -29,6 +29,7 @@ import {
   readMySettingsInput,
   renameItemsInput,
   createBinDesignsInput,
+  sendReportInput,
   manageItemInput,
   RENAMES_MAX,
   openExportInput,
@@ -243,6 +244,12 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     description:
       "Make a saved bin design for each bin of the open layout that links to none, and link the bins to them, so that the layout exports with every bin. Bins of the same width, depth and height share one plain, upright design with the reader's default settings. A bin with a custom shape, or one that extends into the drawer margin, gets a design with that shape. It takes no input: the app finds the bins. The card lists the size of each design and how many bins get it, and the reader applies it from any tool. One Undo removes the links, and the designs stay in the library. Bins that link to a design do not change. The app refuses a layout whose bins all link to a design, and one in a shared room. Use it when the reader wants to print or export a layout whose bins have no design, or asks for designs for all of its bins. For one design with settings that the reader describes, call propose_design_changes with target new instead.",
     input_schema: inputSchema(createBinDesignsInput),
+  },
+  {
+    name: 'send_report',
+    description:
+      "Send the developers of the app a report in the reader's name: a problem with the app, or something that it lacks. The card shows the exact text, and nothing goes out until the reader presses Send report. The developers read it next to this chat. It is not public, and they cannot reply. Write it as the reader would, in the language of the reader, in a few plain sentences: for a problem, what they did, what happened and what they expected; for a request, what they want to do and what stops them now. Use only what the reader said and what you saw in this chat, and guess no cause. Leave out personal details, and the names and labels in their work unless the report needs one. One report for each call. The app refuses it while the reader does not share chats with the developers.",
+    input_schema: inputSchema(sendReportInput),
   },
   {
     name: 'open_export',

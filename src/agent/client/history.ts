@@ -333,15 +333,24 @@ const CHANGE_TOOLS: ReadonlySet<unknown> = new Set([
   'rename_item',
   'manage_item',
   'create_bin_designs',
+  'send_report',
   'open_export',
   'open_copy_settings',
 ]);
 
 /**
  * What the reader did with a change set. Created: the set made a new design.
- * An export card opens a window or does not, which changes no setting.
+ * An export card opens a window or does not, and a report goes out or does not,
+ * which changes no setting.
  */
-export type Decided = 'applied' | 'created' | 'declined' | 'opened' | 'notOpened';
+export type Decided =
+  | 'applied'
+  | 'created'
+  | 'declined'
+  | 'opened'
+  | 'notOpened'
+  | 'sent'
+  | 'notSent';
 
 /** A rename card of several items, or one whose Apply stopped: the items on it, and the old names that kept them. */
 export interface RenameTally {
@@ -375,11 +384,15 @@ function renameTally(
 
 function decidedOf(
   result: Record<string, unknown> | undefined,
-  exported: boolean
+  exported: boolean,
+  reported: boolean
 ): Decided | undefined {
-  if (result?.status === 'declined') return exported ? 'notOpened' : 'declined';
+  if (result?.status === 'declined') {
+    return exported ? 'notOpened' : reported ? 'notSent' : 'declined';
+  }
   if (result?.status !== 'shared' || !isRecord(result.data)) return undefined;
   if (exported) return result.data.outcome === 'opened' ? 'opened' : undefined;
+  if (reported) return result.data.outcome === 'sent' ? 'sent' : undefined;
   if (result.data.outcome !== 'applied') return undefined;
   return result.data.created === true ? 'created' : 'applied';
 }
@@ -430,6 +443,7 @@ export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): Sto
       const input = isRecord(block.input) ? block.input : undefined;
       const result = results.find((one) => one.callId === id);
       const exported = block.name === 'open_export' || block.name === 'open_copy_settings';
+      const reported = block.name === 'send_report';
       // A window names no change: its row names the design whose window opened.
       // A saved item's row names the item, which the input of an open gives by id only.
       const summary =
@@ -439,8 +453,10 @@ export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): Sto
             : undefined
           : block.name === 'rename_item'
             ? input?.name
-            : input?.summary;
-      const decided = decidedOf(result, exported);
+            : reported
+              ? input?.text
+              : input?.summary;
+      const decided = decidedOf(result, exported, reported);
       const rename = block.name === 'rename_item' ? renameTally(input, result) : undefined;
       return [
         {

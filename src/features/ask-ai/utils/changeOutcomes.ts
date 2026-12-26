@@ -1,5 +1,5 @@
 import type { BrowserCall, CallResult, PreparedCall } from '@/agent/client/sessionTypes';
-import { OPEN_COPY_SETTINGS, OPEN_EXPORT } from '@/agent/contract';
+import { OPEN_COPY_SETTINGS, OPEN_EXPORT, SEND_REPORT } from '@/agent/contract';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { Layout } from '@/core/types';
 import { trackAskAiChange } from '@/shared/analytics/posthog/events';
@@ -93,8 +93,8 @@ export function callsAnswered(
       trackAskAiChange({ tool, outcome: 'refused', reason, ...again });
     } else {
       trackAskAiChange({ tool, outcome: 'applied', reason: null, ...again });
-      // These open a window, which no Undo takes back.
-      if (tool === OPEN_EXPORT || tool === OPEN_COPY_SETTINGS) continue;
+      // No Undo takes back an opened window or a sent report.
+      if (tool === OPEN_EXPORT || tool === OPEN_COPY_SETTINGS || tool === SEND_REPORT) continue;
       applied.set(result.callId, { tool, step: undoStepOf(result.callId) });
     }
     if (undoneEarly.delete(result.callId)) changeUndone(result.callId);

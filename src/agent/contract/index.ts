@@ -288,6 +288,15 @@ export {
 } from './binDesigns';
 export type { CreateBinDesignsData } from './binDesigns';
 export {
+  SEND_REPORT,
+  SEND_REPORT_DECLINED,
+  SEND_REPORT_UNAVAILABLE,
+  formatSendReport,
+  sendReportData,
+  sendReportInput,
+} from './sendReport';
+export type { Report, SendReportData } from './sendReport';
+export {
   EXPORT_FORMATS,
   OPEN_EXPORT,
   OPEN_EXPORT_DECLINED,

@@ -11,7 +11,7 @@ import { resting, roundBudget } from './_lib/docsAsk/budget.js';
 import { clientToolsFor, photoScaleOf, type ClientResult } from './_lib/docsAsk/clientTools.js';
 import { condenseChat, keptTurns } from './_lib/docsAsk/condense.js';
 import { closedTurn } from './_lib/docsAsk/close.js';
-import { handleFeedback } from './_lib/docsAsk/feedback.js';
+import { handleFeedback, handleReport } from './_lib/docsAsk/feedback.js';
 import { signedCopy } from './_lib/docsAsk/copies.js';
 import {
   MAX_CHAT_TURNS,
@@ -543,6 +543,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendError(res, 415, ErrorCode.VALIDATION_ERROR, 'Send JSON');
     }
     if (op === 'feedback') return await handleFeedback(req, res);
+    if (op === 'report') return await handleReport(req, res);
     if (op === 'resume') return await handleResume(req, res, who);
     if (op === 'compact') return await handleCompact(req, res, who);
     if (op === 'title') return await handleTitle(req, res, who.paced);

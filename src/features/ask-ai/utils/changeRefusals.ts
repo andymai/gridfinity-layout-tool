@@ -9,6 +9,7 @@ import {
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
   RENAME_ITEM,
+  SEND_REPORT,
 } from '@/agent/contract';
 import type {
   CreateBinDesignsData,
@@ -21,6 +22,7 @@ import type {
   ProposeCutoutChangesData,
   ProposeDesignChangesData,
   RenameItemData,
+  SendReportData,
 } from '@/agent/contract';
 import { SEVERAL_SETS } from '@/agent/reader/changes';
 import { SEVERAL_BASEPLATE_SETS } from './baseplateCalls';
@@ -99,6 +101,16 @@ const SEVERAL_BIN_DESIGNS: CreateBinDesignsData = {
     'One create_bin_designs call makes every design that the open layout lacks. Call it once.',
 };
 
+const MIXED_REPORTS: SendReportData = {
+  outcome: 'refused',
+  reason:
+    'A report takes a card of its own, with no change in the same request. Propose the change now, and offer the report in a later answer.',
+};
+const SEVERAL_REPORTS: SendReportData = {
+  outcome: 'refused',
+  reason: 'The app sends one report at a time. Put it all in one text, or offer the next later.',
+};
+
 const MIXED_EXPORTS: OpenExportData = {
   outcome: 'refused',
   reason:
@@ -133,6 +145,7 @@ export const CHANGE_TOOLS = [
   RENAME_ITEM,
   MANAGE_ITEM,
   CREATE_BIN_DESIGNS,
+  SEND_REPORT,
   OPEN_EXPORT,
   OPEN_COPY_SETTINGS,
 ] as const;
@@ -149,6 +162,7 @@ export const CHANGE_REFUSALS: Readonly<
   [RENAME_ITEM]: [MIXED_RENAMES, SEVERAL_RENAMES],
   [MANAGE_ITEM]: [MIXED_ITEMS, SEVERAL_ITEMS],
   [CREATE_BIN_DESIGNS]: [MIXED_BIN_DESIGNS, SEVERAL_BIN_DESIGNS],
+  [SEND_REPORT]: [MIXED_REPORTS, SEVERAL_REPORTS],
   [OPEN_EXPORT]: [MIXED_EXPORTS, SEVERAL_EXPORTS],
   [OPEN_COPY_SETTINGS]: [MIXED_COPIES, SEVERAL_COPIES],
 };

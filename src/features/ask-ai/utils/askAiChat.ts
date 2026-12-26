@@ -11,7 +11,8 @@ import type {
   SessionState,
 } from '@/agent/client/session';
 import type { Rest } from '@/agent/client/sessionTypes';
-import type { FeedbackDetail, OnScreen } from '@/agent/contract';
+import type { FeedbackDetail, OnScreen, Report } from '@/agent/contract';
+import { arrived, poster } from '@/agent/client/exchange';
 
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { trackAskAiHistoryDropped } from '@/shared/analytics/posthog/events';
@@ -155,6 +156,9 @@ async function keep(conversation: Conversation): Promise<void> {
 
 let session: Session | null = null;
 
+const chatSettings = (): ReturnType<ChatBridge['settings']> =>
+  bridge?.settings() ?? { analytics: false, locale: 'en' };
+
 export function chatSession(): Session {
   session ??= createSession({
     door: 'app',
@@ -167,7 +171,7 @@ export function chatSession(): Session {
     dropped: trackAskAiHistoryDropped,
     lost: (error) => captureException(error, { source: 'ask_ai_turn_lost' }),
     applyFailed: (error) => captureException(error, { source: 'ask_ai_apply_change' }),
-    settings: () => bridge?.settings() ?? { analytics: false, locale: 'en' },
+    settings: chatSettings,
     countQuestion: () => countAskAiQuestion(),
     onScreen: () => bridge?.onScreen?.(),
     prepareCalls: (calls, signal) =>
@@ -191,4 +195,16 @@ export function liveExchange(id: number): Exchange | undefined {
 export function rateExchange(id: number, value: 1 | -1, detail?: FeedbackDetail): Promise<boolean> {
   const live = liveExchange(id);
   return live ? chatSession().sendFeedback(live, value, detail) : Promise.resolve(false);
+}
+
+/** Resolves true when the server took the report. It goes to the trace of the answer that wrote it. */
+export function sendReport(callId: string, report: Report): Promise<boolean> {
+  const from = state.exchanges.find((exchange) =>
+    exchange.request?.calls.some((call) => call.id === callId)
+  );
+  if (!from?.traceId) return Promise.resolve(false);
+  const { analytics } = chatSettings();
+  const sessionId = chatSession().chatId();
+  const post = poster(ASK_AI_ENDPOINT, 'app');
+  return arrived(post({ op: 'report', sessionId, traceId: from.traceId, analytics, ...report }));
 }

@@ -225,6 +225,8 @@ If <Ui k="settings.helpImprove" /> is on, the server also sends each question an
 
 The server also sends what Ask AI gave each tool, such as a page to read or the changes that it proposes. For a calculator, a plan or a search of these docs, it also sends the result, such as the grid that fits a drawer size or the bins of a plan. The server takes the ID of a layout or a design out of each tool input. It doesn't send the photo or a copy of what Ask AI read, but an answer or a tool input can quote it.
 
+When you click <Ui k="askAi.report.send" /> on a report card, the text on the card goes to PostHog with the ID of the answer that wrote it and the random chat ID. It goes only when you click. With <Ui k="settings.helpImprove" /> off, Ask AI can't send a report.
+
 The thumbs under an answer go to PostHog too. After a thumbs down, the app asks what was wrong. The reason that you choose and the note that you write go to PostHog with that answer. With the switch off, Ask AI sends no questions, answers, tool inputs or thumbs to PostHog, and the app shows no thumbs. A Global Privacy Control or Do Not Track signal starts the switch off.
 
 When an answer fails, the server still writes an error log, as [Server error logs](#server-error-logs) explains. The log holds the error message, not your question or the answer.

@@ -141,6 +141,15 @@ export {
 } from './contract/binDesigns';
 export type { CreateBinDesignsData } from './contract/binDesigns';
 export {
+  SEND_REPORT,
+  SEND_REPORT_DECLINED,
+  SEND_REPORT_UNAVAILABLE,
+  formatSendReport,
+  sendReportData,
+  sendReportInput,
+} from './contract/sendReport';
+export type { Report, SendReportData } from './contract/sendReport';
+export {
   OPEN_EXPORT,
   OPEN_EXPORT_DECLINED,
   OPEN_EXPORT_UNAVAILABLE,

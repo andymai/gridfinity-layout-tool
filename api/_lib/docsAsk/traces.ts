@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import type { AskFacts, FeedbackDetail, OnScreen, PhotoScaleFacts } from '../agent/index.js';
+import type {
+  AskFacts,
+  FeedbackDetail,
+  OnScreen,
+  PhotoScaleFacts,
+  Report,
+} from '../agent/index.js';
 import { captureServerEvent } from '../serverEvents.js';
 
 export interface ToolCall {
@@ -282,4 +288,14 @@ export function sendAskFeedback(
     });
   }
   if (detail.note) send('$ai_feedback', sessionId, { ...trace, $ai_feedback_text: detail.note });
+}
+
+/** A report that the reader sent from its card. The kind tells it from the note of a thumbs down. */
+export function sendAskReport(sessionId: string, traceId: string, { kind, text }: Report): void {
+  send('$ai_feedback', sessionId, {
+    $ai_trace_id: traceId,
+    $ai_session_id: sessionId,
+    $ai_feedback_text: text,
+    docs_ask_report: kind,
+  });
 }

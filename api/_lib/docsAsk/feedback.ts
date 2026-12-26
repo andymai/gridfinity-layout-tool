@@ -2,9 +2,9 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { checkRateLimit, getClientIP } from '../rateLimit.js';
 import { ErrorCode, rateLimited, sendError } from '../shared.js';
 import { z } from 'zod';
-import { FEEDBACK_NOTE_MAX, FEEDBACK_REASONS } from '../agent/index.js';
+import { FEEDBACK_NOTE_MAX, FEEDBACK_REASONS, sendReportInput } from '../agent/index.js';
 import { clean, sessionIdField } from './history.js';
-import { sendAskFeedback } from './traces.js';
+import { sendAskFeedback, sendAskReport } from './traces.js';
 
 export const feedbackRequestSchema = z
   .object({
@@ -29,5 +29,28 @@ export async function handleFeedback(
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid feedback');
   const { analytics, sessionId, traceId, value, reason, note } = body.data;
   if (analytics) sendAskFeedback(sessionId, traceId, value, { reason, note });
+  return res.status(204).end();
+}
+
+const reportRequestSchema = z.object({
+  op: z.literal('report'),
+  door: z.literal('app'),
+  sessionId: sessionIdField,
+  traceId: z.uuid(),
+  // A 204 tells the reader that the report went out, so a body that may not go out is an error.
+  analytics: z.literal(true),
+  ...sendReportInput.shape,
+});
+
+export async function handleReport(
+  req: VercelRequest,
+  res: VercelResponse
+): Promise<VercelResponse> {
+  const limit = await checkRateLimit(getClientIP(req), 'docs.feedback');
+  if (!limit.allowed) return rateLimited(res, limit.retryAfterSeconds);
+  const body = reportRequestSchema.safeParse(req.body);
+  if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid report');
+  const { sessionId, traceId, kind, text } = body.data;
+  sendAskReport(sessionId, traceId, { kind, text });
   return res.status(204).end();
 }
