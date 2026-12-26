@@ -288,11 +288,13 @@ export async function reconcileLibraryAsync(library: LayoutLibrary): Promise<Lay
 
   // Best-effort. The stored index keeps its other entries and their times, which
   // `library` does not have after a start whose database was closed.
-  await updateStoredLibrary((stored) =>
+  const written = await updateStoredLibrary((stored) =>
     stored?.entries.some(isKept) ? withoutOrphans(stored) : cleaned
   );
+  if (isErr(written)) return cleaned;
 
-  return cleaned;
+  // The page takes those entries too: a delete writes the page's list as the index.
+  return withEntryOf(cleaned, withActiveLayoutOf(cleaned, written.value));
 }
 
 /**
