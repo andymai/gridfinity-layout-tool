@@ -1,3 +1,5 @@
+import { onMediaQueryChange } from '@/shared/utils/mediaQueryListener';
+
 const MEDIA_MODES = ['window-controls-overlay', 'standalone', 'minimal-ui', 'fullscreen'] as const;
 
 type MediaDisplayMode = (typeof MEDIA_MODES)[number];
@@ -39,9 +41,8 @@ export function onDisplayModeChange(listener: (mode: DisplayMode) => void): () =
     last = next;
     listener(next);
   };
-  const queries = MEDIA_MODES.map(queryFor);
-  for (const query of queries) query.addEventListener('change', handleChange);
+  const stops = MEDIA_MODES.map((mode) => onMediaQueryChange(queryFor(mode), handleChange));
   return () => {
-    for (const query of queries) query.removeEventListener('change', handleChange);
+    for (const stop of stops) stop();
   };
 }

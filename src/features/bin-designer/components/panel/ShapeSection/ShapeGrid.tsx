@@ -2,6 +2,7 @@ import { useRef, useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import type { KeyboardEvent, PointerEvent, RefObject } from 'react';
 import { Button } from '@/design-system';
 import { MASK_CELLS_PER_UNIT, type CellMask } from '@/shared/utils/cellMask';
+import { onMediaQueryChange } from '@/shared/utils/mediaQueryListener';
 import {
   getPreviewBorderColor,
   usePreviewColor,
@@ -45,12 +46,12 @@ function useGridSpace(frameRef: RefObject<HTMLDivElement | null>): ShapeGridSpac
       );
     };
     measure();
-    pointerQuery.addEventListener('change', measure);
+    const stopPointerQuery = onMediaQueryChange(pointerQuery, measure);
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     observer?.observe(frame);
     if (panel) observer?.observe(panel);
     return () => {
-      pointerQuery.removeEventListener('change', measure);
+      stopPointerQuery();
       observer?.disconnect();
     };
   }, [frameRef]);
