@@ -8,6 +8,9 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { calcMaxGridUnits } from '@/core/constants';
+import { batch } from '@/core/cqrs';
+import { isErr } from '@/core/result';
+import { useMutations } from '@/shared/contexts';
 import { generateEnhancedPrintList } from '@/features/print-export/utils/split';
 import type { PrintSplitFit } from '@/features/print-export/utils/split';
 import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
@@ -59,6 +62,7 @@ export interface UsePrintListReturn {
 
   // Aggregates
   totalBins: number;
+  binsToPrint: number;
   totalPieces: number;
   totalFilament: number;
   totalCost: number;
@@ -82,6 +86,7 @@ export interface UsePrintListReturn {
   setFilamentCostPerKg: (cost: number) => void;
 
   selectBinsByRow: (row: EnhancedPrintRow) => void;
+  togglePrinted: (row: EnhancedPrintRow) => void;
 
   // Categories (for filter UI)
   categories: { id: string; name: string; color: string }[];
@@ -111,6 +116,7 @@ export function usePrintList(): UsePrintListReturn {
   );
 
   const setSelectedBins = useSelectionStore((state) => state.setSelectedBins);
+  const { updateBin } = useMutations();
 
   // Bed capacity in whole grid units, for the per-plate job estimate below.
   // NOT the split limit — that is per bin, because an overhang is charged
@@ -221,16 +227,25 @@ export function usePrintList(): UsePrintListReturn {
     });
   }, [baseRows, labelInfos]);
 
+  const markedRows = useMemo(() => {
+    const printedIds = new Set(layout.bins.filter((b) => b.printed === true).map((b) => b.id));
+    if (printedIds.size === 0) return platedRows;
+    return platedRows.map((row) => ({
+      ...row,
+      printedCount: row.binIds.filter((id) => printedIds.has(id)).length,
+    }));
+  }, [platedRows, layout.bins]);
+
   // Filtered and sorted rows
   const rows = useMemo(
     () =>
       applyFiltersAndSort(
-        platedRows,
+        markedRows,
         filters.hiddenCategoryIds,
         filters.sortKey,
         filters.sortOrder
       ),
-    [platedRows, filters.hiddenCategoryIds, filters.sortKey, filters.sortOrder]
+    [markedRows, filters.hiddenCategoryIds, filters.sortKey, filters.sortOrder]
   );
 
   // Grouped rows (only computed when grouping is enabled)
@@ -242,6 +257,7 @@ export function usePrintList(): UsePrintListReturn {
   // Compute all aggregates in a single memo to reduce memoization overhead
   const aggregates = useMemo(() => {
     const totalBins = rows.reduce((sum, r) => sum + r.binCount, 0);
+    const binsToPrint = totalBins - rows.reduce((sum, r) => sum + (r.printedCount ?? 0), 0);
     const totalPieces = rows.reduce((sum, r) => sum + r.totalPieces, 0);
     const totalFilament = Math.round(rows.reduce((sum, r) => sum + r.filament, 0) * 10) / 10;
     const hasAnySplits = rows.some((r) => r.needsSplit);
@@ -266,6 +282,7 @@ export function usePrintList(): UsePrintListReturn {
 
     return {
       totalBins,
+      binsToPrint,
       totalPieces,
       totalFilament,
       totalCost: calcFilamentCost(totalFilament, config.filamentCostPerKg, config.metersPerKg),
@@ -331,6 +348,20 @@ export function usePrintList(): UsePrintListReturn {
     [setSelectedBins]
   );
 
+  const togglePrinted = useCallback(
+    (row: EnhancedPrintRow) => {
+      const printed = (row.printedCount ?? 0) < row.binCount;
+      const ids = new Set(row.binIds);
+      const changing = layout.bins.filter((b) => ids.has(b.id) && (b.printed === true) !== printed);
+      batch(() => {
+        for (const bin of changing) {
+          if (isErr(updateBin(bin.id, { printed }))) break;
+        }
+      });
+    },
+    [layout.bins, updateBin]
+  );
+
   return {
     rows,
     groupedRows,
@@ -344,6 +375,7 @@ export function usePrintList(): UsePrintListReturn {
     config,
     setFilamentCostPerKg,
     selectBinsByRow,
+    togglePrinted,
     categories: layout.categories,
   };
 }

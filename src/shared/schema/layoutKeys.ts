@@ -89,6 +89,7 @@ export const BIN_KEYS = [
   'halfTurned',
   'cellMask',
   'locked',
+  'printed',
   'pairId',
   'pairRole',
 ] as const;

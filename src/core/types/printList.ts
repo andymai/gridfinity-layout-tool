@@ -49,6 +49,7 @@ export interface EnhancedPrintRow extends PrintRow {
    *  row's layout label does not fill them, so every tab in it prints blank.
    *  Absent when there is text, or no tabs. */
   labelTabsWithoutText?: boolean;
+  printedCount?: number;
 }
 
 export interface PrintListGroup {

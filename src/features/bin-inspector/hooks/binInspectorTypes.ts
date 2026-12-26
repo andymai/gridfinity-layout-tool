@@ -74,6 +74,8 @@ export interface UseBinInspectorReturn {
   toggleLock: () => void;
   /** Apply one lock state to the whole selection (multi-selection). */
   setMultiLock: (locked: boolean) => void;
+  togglePrinted: () => void;
+  setMultiPrinted: (printed: boolean) => void;
 
   deleteConfirmState: ConfirmDeleteState | null;
 

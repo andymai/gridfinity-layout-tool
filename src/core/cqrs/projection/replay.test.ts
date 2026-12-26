@@ -80,6 +80,72 @@ describe('applyEvent', () => {
     expect(result.bins[0].label).toBe('Updated');
   });
 
+  it('keeps the printed mark on bin.expandedToFit when the walls are unchanged', () => {
+    const overhang = { enabled: true, left: 21, right: 21, front: 0, back: 0, feet: false };
+    const layout = makeLayout([makeBin({ printed: true, overhang })]);
+    const event: DomainEvent = {
+      type: 'bin.expandedToFit',
+      payload: {
+        placements: [{ id: binId('bin_1'), x: gridUnits(0.5), y: gridUnits(0), overhang }],
+        previous: [{ id: binId('bin_1'), x: gridUnits(0.5), y: gridUnits(0), overhang }],
+      },
+      meta: baseMeta,
+    };
+
+    expect(applyEvent(layout, event).bins[0].printed).toBe(true);
+  });
+
+  it('clears the printed mark on bin.expandedToFit when the walls grow', () => {
+    const layout = makeLayout([makeBin({ printed: true })]);
+    const event: DomainEvent = {
+      type: 'bin.expandedToFit',
+      payload: {
+        placements: [
+          {
+            id: binId('bin_1'),
+            x: gridUnits(0.5),
+            y: gridUnits(0),
+            overhang: { enabled: true, left: 21, right: 21, front: 0, back: 0 },
+          },
+        ],
+        previous: [{ id: binId('bin_1'), x: gridUnits(0), y: gridUnits(0) }],
+      },
+      meta: baseMeta,
+    };
+
+    expect(applyEvent(layout, event).bins[0].printed).toBeUndefined();
+  });
+
+  it('clears printed marks when a layout unit changes', () => {
+    const layout = makeLayout([makeBin({ printed: true })]);
+    const events: DomainEvent[] = [
+      { type: 'layout.heightUnitMmSet', payload: { mm: 10, previousMm: 7 }, meta: baseMeta },
+      { type: 'layout.gridUnitMmSet', payload: { mm: 40, previousMm: 42 }, meta: baseMeta },
+      { type: 'layout.gridUnitMmYSet', payload: { mm: 40, previousMmY: null }, meta: baseMeta },
+      {
+        type: 'layout.lowProfileBaseSet',
+        payload: { enabled: true, previousEnabled: false },
+        meta: baseMeta,
+      },
+    ];
+
+    for (const event of events) {
+      expect(applyEvent(layout, event).bins[0].printed).toBeUndefined();
+    }
+  });
+
+  it('keeps printed marks when a layout unit is set to its current value', () => {
+    const layout = makeLayout([makeBin({ printed: true })]);
+    const events: DomainEvent[] = [
+      { type: 'layout.heightUnitMmSet', payload: { mm: 7, previousMm: 7 }, meta: baseMeta },
+      { type: 'layout.gridUnitMmYSet', payload: { mm: 42, previousMmY: null }, meta: baseMeta },
+    ];
+
+    for (const event of events) {
+      expect(applyEvent(layout, event).bins[0].printed).toBe(true);
+    }
+  });
+
   it('applies bin.deleted', () => {
     const bin = makeBin();
     const layout = makeLayout([bin]);

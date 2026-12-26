@@ -24,14 +24,9 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useMutations } from '@/shared/contexts';
 import { claimDesignOrigin } from '@/core/store/designOrigin';
 import { defaultsForNewDesign, setPendingMeshCache } from '@/features/bin-designer/store/helpers';
-import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
-import { hasDetachableFeet } from '@/features/bin-designer/types/base';
-import { computeMatchedFootLattice } from '@/shared/utils/fractionalEdge';
-import { placedCellMask } from '@/shared/utils/binShape';
-import { MASK_CELLS_PER_UNIT } from '@/shared/utils/cellMask';
+import { overhangForBin, paramsForBin } from '@/features/bin-designer/utils/paramsForBin';
 import { explicitBinOverhang, resolveBinOverhang } from '@/shared/utils/drawerMargin';
 import { noteLentMargin } from '@/shared/utils/marginLedger';
-import { overhangInDesign } from '@/shared/utils/placementTurn';
 
 const NO_OVERHANG: OverhangConfig = { left: 0, right: 0, front: 0, back: 0 };
 
@@ -159,52 +154,10 @@ export function useCreateFromBin(): void {
     // overhang in particular makes the bin no longer fit the footprint it was
     // created from. `defaultsForNewDesign` is what `newDesign`
     // uses, so a saved "default for new bins" style still applies.
-    //
-    // The half-unit edge arrives on the URL, already resolved from where the
-    // source bin's half cell lands in the drawer. Left as a
-    // non-manual choice so moving the bin later surfaces a mismatch warning.
     const defaults = defaultsForNewDesign();
     const source = layoutState.layout.bins.find((b) => b.id === urlParams.linkBin);
-    const lattice =
-      source === undefined || source.layerId === STAGING_ID
-        ? {}
-        : computeMatchedFootLattice(
-            {
-              width: urlParams.width,
-              depth: urlParams.depth,
-              halfSockets: defaults.base.halfSockets,
-              detachableFeet: hasDetachableFeet(defaults.base),
-            },
-            layoutState.layout.drawer,
-            [{ x: source.x, y: source.y }]
-          );
-    // The design takes the shape as the bin stands, so the linked bin covers the
-    // same cells with no turn.
-    const placed = source === undefined ? undefined : placedCellMask(source);
-    const shape =
-      placed !== undefined &&
-      placed.cols === Math.round(urlParams.width * MASK_CELLS_PER_UNIT) &&
-      placed.rows === Math.round(urlParams.depth * MASK_CELLS_PER_UNIT)
-        ? placed
-        : undefined;
-    const plainParams = withSyncedLidHeight({
-      ...defaults,
-      base: { ...defaults.base, ...lattice },
-      ...(shape ? { cellMask: shape } : {}),
-      width: urlParams.width,
-      depth: urlParams.depth,
-      height: urlParams.height,
-      ...(isFractional(urlParams.width) && urlParams.fractionalEdgeX
-        ? { fractionalEdgeX: urlParams.fractionalEdgeX }
-        : {}),
-      ...(isFractional(urlParams.depth) && urlParams.fractionalEdgeY
-        ? { fractionalEdgeY: urlParams.fractionalEdgeY }
-        : {}),
-      fractionalEdgeManualX: false,
-      fractionalEdgeManualY: false,
-      gridUnitMm: layoutState.layout.gridUnitMm,
-      heightUnitMm: layoutState.layout.heightUnitMm,
-    });
+    const fitted = paramsForBin(urlParams, source, layoutState.layout, defaults);
+    const { params: plainParams, shape } = fitted;
     // The placement's overhang still replaces this one at export, so the two never add up.
     // A draft gets its width from the walls it leans, which are this design's.
     const reach =
@@ -214,14 +167,7 @@ export function useCreateFromBin(): void {
     const binParams =
       source === undefined || reach === null
         ? plainParams
-        : {
-            ...plainParams,
-            overhang: overhangInDesign(
-              reach,
-              shape ? { ...source, halfTurned: false } : source,
-              plainParams
-            ),
-          };
+        : { ...plainParams, overhang: overhangForBin(reach, source, fitted) };
 
     // Set the dimensions (don't use setParams as it pushes to history)
     // We want a clean slate, not an undo state with default params

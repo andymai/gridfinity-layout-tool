@@ -42,6 +42,18 @@ Want the list in a spreadsheet? Click <Ui k="rightPanel.copyForSpreadsheet" /> (
 
 <Screenshot id="printing-print-list" alt="The bin list in the right panel with four rows and the summary below them." spec="Layout editor with a 6 by 4 drawer and about ten bins of three sizes, one bin larger than the print bed. Right panel with the Bin list expanded, the Pcs column visible, and the summary at the bottom. Crop to the right panel." />
 
+## Track what you've printed
+
+A drawer can take many prints over days. Mark each bin when it comes off the printer, and the layout shows what is left.
+
+- In the inspector, click <Ui k="inspector.markPrinted" />. Click it again to take the mark off.
+- With two or more bins selected, click <Ui k="inspector.markAllPrinted" />. When every selected bin is printed, the button reads <Ui k="inspector.unmarkAllPrinted" />.
+- In the bin list, click the check in a row. It shows how many bins of the row are printed, such as 1/3, and marks the rest. When the whole row is printed, the click takes the mark off every bin in it.
+
+A printed bin shows a green check in its corner on the grid. Once a bin is printed, the summary shows how many bins are still to print.
+
+A change to the height, the size or the linked design of a bin takes its mark off, because the bin you printed no longer matches. So does a change to its walls: an expansion into the space around it, a slant, or walls that reach into the drawer margin. A change to the layout's grid size, height unit or low-profile base takes the mark off every bin. A change to the baseplate padding takes it off each bin whose walls reach into that margin. A move, a quarter turn on a square grid, or an expansion that leaves the walls as they were keeps the mark. So does a change to the inside of its linked design, such as its dividers, so mark that bin again yourself after a reprint. A duplicate of a printed bin starts without the mark.
+
 ## Print a paper copy
 
 A paper plan is handy to take to the drawer.
@@ -66,10 +78,21 @@ To print labels for the bins on a label maker, click <Ui k="print.makeLabels" />
 The download icon in the header of the <Ui k="rightPanel.binList" /> opens the same dialog.
 
 ::: warning
-Link each bin to a saved design before you export. Only a linked bin has a 3D shape. The export skips all other bins, and the dialog tells you how many it skips. To link a bin, select it and choose a design. See [Saved designs and linked bins](../concepts/saved-designs).
+Only a bin that is linked to a saved design has a 3D shape. The export skips all other bins, and the dialog tells you how many it skips. Create their designs first, or select a bin and choose a design for it. See [Saved designs and linked bins](../concepts/saved-designs).
 :::
 
-<Screenshot id="printing-print-list-export" alt="The export dialog of the layout editor, under Export layout, with the format, the file name and Download ZIP. A note says that bins not linked to a saved design are skipped, 2 of 12." spec="Layout editor, Workbench sample, ten of its twelve bins linked to saved designs. Click Export in the header. Crop to the dialog." />
+### Create the missing designs
+
+When bins have no linked design, the dialog shows <Ui k="layoutExport.createDesigns" />. One click makes the designs, saves them to your library and links the bins to them. While you edit a shared layout together, the button does not show, because the others would not get the designs.
+
+- Bins of the same width, depth and height share one plain design. Its name is its size, and its settings are your defaults for new bins. A slant in your defaults is left out, because the grid shows these bins upright.
+- A bin with a custom shape gets a design with that shape, and a bin that extends into the drawer margin gets one with that overhang.
+- Bins that have a linked design already do not change.
+- One Undo in the layout editor removes the links. The new designs stay in your library.
+
+To change what a bin prints as, open its design in the bin designer. See [Design your first bin](../getting-started/first-bin).
+
+<Screenshot id="printing-print-list-export" alt="The export dialog of the layout editor, under Export layout, with the format, the file name and Download ZIP. A note says that bins not linked to a saved design are skipped, 2 of 12, above a button that creates the missing designs." spec="Layout editor, Workbench sample, ten of its twelve bins linked to saved designs. Click Export in the header. Crop to the dialog." />
 
 ## What the ZIP holds
 

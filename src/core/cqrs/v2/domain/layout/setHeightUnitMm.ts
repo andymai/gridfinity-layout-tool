@@ -5,6 +5,7 @@ import { HEIGHT_UNIT_MM_MAX, HEIGHT_UNIT_MM_MIN } from '@/shared/utils/drawerOut
 import { clamp } from '@/shared/utils/math';
 import { mm } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
+import { withoutPrintedMarks } from '@/core/cqrs/v2/domain/bin/printedMark';
 import { layoutSetHeightUnitMmSchema } from '@/core/cqrs/validation/schemas';
 
 export const setHeightUnitMm = defineCommand({
@@ -24,6 +25,9 @@ export const setHeightUnitMm = defineCommand({
     });
   },
   apply: (event, draft) => {
+    if (event.payload.mm !== event.payload.previousMm) {
+      draft.bins = withoutPrintedMarks(draft.bins);
+    }
     draft.heightUnitMm = mm(event.payload.mm);
   },
 });

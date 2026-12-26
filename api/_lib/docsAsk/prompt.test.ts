@@ -41,6 +41,14 @@ describe('the voice of an answer', () => {
     expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('How to sound:');
   });
 
+  it('hedges only on what the reader asked or what can spoil the print, and never hides a guess', () => {
+    const app = contextMessage(corpus, 'app/baseplate', 'en', 'app');
+    expect(app).toContain(
+      "Say that you can't confirm something only when the reader asked about it, or when it can spoil their print or their work."
+    );
+    expect(app).toContain('never state a guess as a fact');
+  });
+
   it('puts the guidance of a command after the voice, so a clean /check still says so', () => {
     const app = contextMessage(corpus, 'app/baseplate', 'en', 'app', {
       name: 'check',
@@ -504,6 +512,13 @@ describe('contextMessage on the app door', () => {
   it('keeps app answers short and on the whole chat, and designs around the item', () => {
     const app = contextMessage(corpus, 'app/designer', 'en', 'app');
     expect(app).toContain('at most three short lines');
+    expect(app).toContain(
+      'about 60 words, and it takes the place of the 150 words of the general rules'
+    );
+    expect(SYSTEM_PROMPT).toContain('most answers fit in 150 words');
+    expect(app).toContain(
+      'When you assumed a size, the change added a problem or the app refused something, that is never the part to leave out.'
+    );
     expect(app).toContain("in grid units and in the reader's unit");
     expect(app).toContain("the units of a layout's or a baseplate's grid");
     expect(app).toContain(

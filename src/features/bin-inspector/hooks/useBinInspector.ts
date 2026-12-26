@@ -437,6 +437,25 @@ export function useBinInspector(): UseBinInspectorReturn {
     [selectedBins, updateBin]
   );
 
+  const togglePrinted = useCallback(() => {
+    if (!bin) return;
+    const result = updateBin(bin.id, { printed: bin.printed !== true });
+    if (isErr(result)) addToast(getUserMessage(result.error), 'error');
+  }, [bin, updateBin, addToast]);
+
+  const setMultiPrinted = useCallback(
+    (printed: boolean) => {
+      const changing = selectedBins.filter((b) => (b.printed === true) !== printed);
+      if (changing.length === 0) return;
+      batch(() => {
+        for (const b of changing) {
+          if (isErr(updateBin(b.id, { printed }))) break;
+        }
+      });
+    },
+    [selectedBins, updateBin]
+  );
+
   // Resolve the exact rect a suggested size would apply. Shared by the fit
   // check and the apply so they can never disagree — clearance is reduced to
   // preserve the bin's total vertical footprint, so the fit check must see the
@@ -524,6 +543,8 @@ export function useBinInspector(): UseBinInspectorReturn {
     canApplySuggestedSize,
     toggleLock,
     setMultiLock,
+    togglePrinted,
+    setMultiPrinted,
 
     deleteConfirmState,
 
