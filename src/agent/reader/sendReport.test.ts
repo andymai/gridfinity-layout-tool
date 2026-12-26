@@ -19,7 +19,7 @@ describe('readReport', () => {
     ['a long text', { ...report, text: 'x'.repeat(REPORT_TEXT_MAX + 1) }, 'text'],
     ['another kind', { ...report, kind: 'praise' }, 'kind'],
     ['a field that the reader would not see', { ...report, email: 'a@b.c' }, 'email'],
-    ['no object', null, 'at most'],
+    ['no object', null, 'nothing else'],
   ])('refuses %s, and names the problem', (_name, input, named) => {
     const read = readReport(input);
     expect(read).toMatchObject({ refused: { outcome: 'refused' } });

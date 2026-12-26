@@ -16,7 +16,7 @@ export function readReport(
   if (parsed.success) return { report: parsed.data };
   return {
     refused: refusedReport(
-      `A report takes kind, problem or request, and text of at most ${REPORT_TEXT_MAX} characters, and nothing else.${problemFields(parsed.error)}`
+      `A report takes kind, which is "problem" or "request", and text of 1 to ${REPORT_TEXT_MAX} characters, and nothing else.${problemFields(parsed.error)}`
     ),
   };
 }

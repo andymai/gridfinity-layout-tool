@@ -90,8 +90,13 @@ function tracedInput(call: ToolCall): unknown {
   );
 }
 
+// The model can write the draft out beside its call.
+const tracedText = (g: Generation | undefined, text: string): string =>
+  text !== '' && g?.toolCalls.some((call) => call.name === SEND_REPORT) ? DRAFT : text;
+
 function outputChoices(g: Generation): unknown[] {
   if (g.toolCalls.length === 0) return [{ role: 'assistant', content: g.text }];
+  const text = tracedText(g, g.text);
   const calls = g.toolCalls.map((call) => ({
     type: 'function',
     function: { name: call.name, arguments: tracedInput(call) },
@@ -99,7 +104,7 @@ function outputChoices(g: Generation): unknown[] {
   return [
     {
       role: 'assistant',
-      content: [...(g.text === '' ? [] : [{ type: 'text', text: g.text }]), ...calls],
+      content: [...(text === '' ? [] : [{ type: 'text', text }]), ...calls],
     },
   ];
 }
@@ -205,7 +210,7 @@ export function sendAskTrace(trace: AskTrace): void {
     $ai_span_name: 'docs-ask',
     $ai_input_state: { question: trace.question, page: trace.page, locale: trace.locale },
     $ai_output_state: {
-      answer: trace.answer,
+      answer: tracedText(trace.generations.at(-1), trace.answer),
       ...(unread.length > 0 ? { toolResults: unread } : {}),
     },
     $ai_latency: (earlier?.seconds ?? 0) + trace.latencySeconds,

@@ -3,6 +3,7 @@ import type { Report, SendReportData } from '@/agent/contract';
 import { readReport, refusedReport } from '@/agent/reader/sendReport';
 import { useSettingsStore } from '@/core/store/settings';
 import type { TFunction } from '@/i18n';
+import type { ReportDelivery } from './askAiChat';
 
 export interface ReportCallData extends Report {
   readonly tool: 'report';
@@ -54,11 +55,12 @@ export function prepareReportCall(call: BrowserCall, t: TFunction): PreparedCall
 
 export async function applyReportCall(
   call: PreparedCall,
-  send: (callId: string, report: Report) => Promise<boolean>
+  send: (callId: string, report: Report) => Promise<ReportDelivery>
 ): Promise<SendReportData> {
   const data = reportData(call);
   if (data === null) return NOT_ARRIVED;
   if (!isSharing()) return { ...NOT_SHARING, tried: true };
   const { kind, text } = data;
-  return (await send(call.id, { kind, text })) ? { outcome: 'sent' } : NOT_ARRIVED;
+  const delivery = await send(call.id, { kind, text });
+  return delivery === 'refused' ? NOT_ARRIVED : { outcome: delivery };
 }

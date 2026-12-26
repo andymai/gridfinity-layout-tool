@@ -32,9 +32,14 @@ const undoneEarly = new Set<string>();
 const isRefused = (data: unknown): data is { readonly outcome: 'refused'; reason?: unknown } =>
   typeof data === 'object' && data !== null && 'outcome' in data && data.outcome === 'refused';
 
+const isUnconfirmed = (data: unknown): boolean =>
+  typeof data === 'object' && data !== null && 'outcome' in data && data.outcome === 'unconfirmed';
+
 // The refusal's text can hold names from the layout, so only a code leaves the browser.
 function reasonOf(tool: ChangeTool, call: PreparedCall, data: unknown): AskAiChangeReason {
-  if (call.settled === undefined) return 'stale';
+  if (call.settled === undefined) {
+    return isRefused(data) && 'tried' in data ? 'app_error' : 'stale';
+  }
   const [mixed, several] = CHANGE_REFUSALS[tool];
   if (call.settled === mixed) return 'mixed';
   if (call.settled === several) return 'several';
@@ -91,6 +96,8 @@ export function callsAnswered(
     } else if (isRefused(result.data)) {
       const reason = reasonOf(tool, call, result.data);
       trackAskAiChange({ tool, outcome: 'refused', reason, ...again });
+    } else if (isUnconfirmed(result.data)) {
+      trackAskAiChange({ tool, outcome: 'refused', reason: 'app_error', ...again });
     } else {
       trackAskAiChange({ tool, outcome: 'applied', reason: null, ...again });
       // No Undo takes back an opened window or a sent report.

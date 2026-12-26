@@ -50,11 +50,13 @@ export function AskAiDecisionRow({
   const locale = useCurrentLocale();
   const own = useAskAiDecisions((s) => s.decisions[callId] as Decision | undefined);
   const storedExport = stored?.decided === 'opened' || stored?.decided === 'notOpened';
-  const storedReport = stored?.decided === 'sent' || stored?.decided === 'notSent';
+  const storedUnsure = stored?.decided === 'unconfirmed';
+  const storedReport = storedUnsure || stored?.decided === 'sent' || stored?.decided === 'notSent';
   const decision: Decision | undefined =
     own ??
     (stored && {
       outcome:
+        storedUnsure ||
         stored.decided === 'declined' ||
         stored.decided === 'notOpened' ||
         stored.decided === 'notSent'
@@ -62,6 +64,7 @@ export function AskAiDecisionRow({
           : 'applied',
       ...(storedExport ? { tool: 'export' as const } : {}),
       ...(storedReport ? { tool: 'report' as const } : {}),
+      ...(storedUnsure ? { unconfirmed: true as const } : {}),
       // A declined export sent no name to the chat, so its stored row has none.
       summary:
         stored.summary !== ''
@@ -104,7 +107,7 @@ export function AskAiDecisionRow({
   const exported = decision.tool === 'export';
   const reported = decision.tool === 'report';
   const notDone = reported
-    ? t('askAi.report.notSent')
+    ? t(decision.unconfirmed ? 'askAi.report.unconfirmed' : 'askAi.report.notSent')
     : exported
       ? t('askAi.step.notOpened')
       : t('askAi.step.notApplied');

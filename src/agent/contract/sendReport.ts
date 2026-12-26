@@ -37,6 +37,8 @@ export const sendReportData = z.discriminatedUnion('outcome', [
       tried: z.literal(true).optional(),
     })
     .strict(),
+  /** No clear answer came back: the report may have arrived, so nothing sends it again. */
+  z.object({ outcome: z.literal('unconfirmed') }).strict(),
 ]);
 export type SendReportData = z.infer<typeof sendReportData>;
 
@@ -48,6 +50,9 @@ export const SEND_REPORT_UNAVAILABLE =
 export function formatSendReport(data: SendReportData): string {
   if (data.outcome === 'refused') {
     return `The app refused this: ${JSON.stringify(data.reason)}. Nothing was sent, so never say that it was.`;
+  }
+  if (data.outcome === 'unconfirmed') {
+    return 'The reader clicked Send, but the app could not confirm that the report arrived. Say that in one line. A second report could be a copy of it, so write one only when the reader asks for it.';
   }
   return 'The reader sent the report, and the developers read it next to this chat. They cannot reply to it, so promise no answer, fix or date. Say in one line that it was sent.';
 }

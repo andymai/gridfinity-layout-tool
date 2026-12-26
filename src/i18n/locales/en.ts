@@ -8149,6 +8149,11 @@ const en: Record<string, string> = {
   'askAi.report.dontSend': "Don't send",
   'askAi.report.sent': 'Sent',
   'askAi.report.notSent': 'Not sent',
+  'askAi.report.unconfirmed': 'May not have arrived',
+  'askAi.report.answerRetry':
+    "Ask AI's answer did not arrive. Retry gets the answer without sending the report again.",
+  'askAi.report.answerLost':
+    "Ask AI's answer did not arrive. The row above says what became of your report.",
   'askAi.items.newTitle': 'New layout “{name}”',
   'askAi.items.copyTitle': 'Make a copy of “{name}”',
   'askAi.items.openTitle': 'Open “{name}”',

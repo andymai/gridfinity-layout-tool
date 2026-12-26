@@ -237,11 +237,14 @@ export function useChatBridge(
           return result;
         }
         if (isReportCall(call)) {
-          const result = await applyReportCall(call, sendReport);
+          const result = await applyReportCall(call, (id, report) =>
+            sendReport(id, report, signal)
+          );
           useAskAiDecisions.getState().record(call.id, {
             outcome: result.outcome === 'sent' ? 'applied' : 'declined',
             summary: reportData(call)?.text ?? call.title,
             tool: 'report',
+            ...(result.outcome === 'unconfirmed' ? { unconfirmed: true } : {}),
           });
           return result;
         }

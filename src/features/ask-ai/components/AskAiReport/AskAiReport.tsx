@@ -13,9 +13,15 @@ export function AskAiReport({ call }: AskAiReportProps) {
   if (data === null) return null;
   return (
     <div className="space-y-2 border-t border-stroke-subtle px-3.5 py-3 text-sm">
-      <p className="max-h-60 overflow-auto rounded-md bg-surface p-2.5 [overflow-wrap:anywhere] whitespace-pre-wrap text-content">
+      <div
+        role="region"
+        aria-label={t('askAi.report.eyebrow')}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the keyboard scrolls a long text only while it has the focus
+        tabIndex={0}
+        className="max-h-60 overflow-auto rounded-md bg-surface p-2.5 [overflow-wrap:anywhere] whitespace-pre-wrap text-content"
+      >
         {data.text}
-      </p>
+      </div>
       <p className="text-xs text-content-secondary">{t('askAi.report.note')}</p>
     </div>
   );

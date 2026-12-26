@@ -34,6 +34,8 @@ export interface Decision {
   readonly tool?: 'design' | 'appearance' | 'rename' | 'items' | 'delete' | 'export' | 'report';
   /** The change made a new design, which no Undo takes back. */
   readonly created?: boolean;
+  /** A report that may have arrived. */
+  readonly unconfirmed?: true;
   readonly rows?: DecisionRows;
   /** The items that a rename or a delete card did not get to, after a write failed or Stop. */
   readonly unsaved?: readonly string[];

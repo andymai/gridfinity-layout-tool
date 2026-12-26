@@ -350,7 +350,8 @@ export type Decided =
   | 'opened'
   | 'notOpened'
   | 'sent'
-  | 'notSent';
+  | 'notSent'
+  | 'unconfirmed';
 
 /** A rename card of several items, or one whose Apply stopped: the items on it, and the old names that kept them. */
 export interface RenameTally {
@@ -393,7 +394,8 @@ function decidedOf(
   if (result?.status !== 'shared' || !isRecord(result.data)) return undefined;
   if (exported) return result.data.outcome === 'opened' ? 'opened' : undefined;
   if (reported) {
-    if (result.data.outcome === 'sent') return 'sent';
+    const { outcome } = result.data;
+    if (outcome === 'sent' || outcome === 'unconfirmed') return outcome;
     return result.data.tried === true ? 'notSent' : undefined;
   }
   if (result.data.outcome !== 'applied') return undefined;
@@ -539,9 +541,16 @@ export function wroteChange(data: unknown): boolean {
   return !(data.added === 0 && data.changed === 0 && data.removed === 0);
 }
 
-/** The turn changed the reader's layout, so its question asked again could change it twice. */
+/** A report went out, or may have. */
+export const reportWent = (data: unknown): boolean =>
+  isRecord(data) && (data.outcome === 'sent' || data.outcome === 'unconfirmed');
+
+/** The turn changed the reader's layout or sent a report, so its question asked again could do it twice. */
 export function appliedChanges(turn: Pick<StoredTurn, 'results'>): boolean {
   return (turn.results ?? []).some(
-    (result) => isRecord(result) && result.status === 'shared' && changedLayout(result.data)
+    (result) =>
+      isRecord(result) &&
+      result.status === 'shared' &&
+      (changedLayout(result.data) || reportWent(result.data))
   );
 }

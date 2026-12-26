@@ -12,7 +12,7 @@ import type {
 } from '@/agent/client/session';
 import type { Rest } from '@/agent/client/sessionTypes';
 import type { FeedbackDetail, OnScreen, Report } from '@/agent/contract';
-import { arrived, poster } from '@/agent/client/exchange';
+import { poster } from '@/agent/client/exchange';
 
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { trackAskAiHistoryDropped } from '@/shared/analytics/posthog/events';
@@ -197,14 +197,28 @@ export function rateExchange(id: number, value: 1 | -1, detail?: FeedbackDetail)
   return live ? chatSession().sendFeedback(live, value, detail) : Promise.resolve(false);
 }
 
-/** Resolves true when the server took the report. It goes to the trace of the answer that wrote it. */
-export function sendReport(callId: string, report: Report): Promise<boolean> {
+/** `unconfirmed`: PostHog can take a report and answer too late, so only a 4xx says that it did not go. */
+export type ReportDelivery = 'sent' | 'refused' | 'unconfirmed';
+
+/** Sends a report to the trace of the answer that wrote it. */
+export async function sendReport(
+  callId: string,
+  report: Report,
+  signal: AbortSignal
+): Promise<ReportDelivery> {
   const from = state.exchanges.find((exchange) =>
     exchange.request?.calls.some((call) => call.id === callId)
   );
-  if (!from?.traceId) return Promise.resolve(false);
+  if (!from?.traceId) return 'refused';
   const { analytics } = chatSettings();
   const sessionId = chatSession().chatId();
   const post = poster(ASK_AI_ENDPOINT, 'app');
-  return arrived(post({ op: 'report', sessionId, traceId: from.traceId, analytics, ...report }));
+  try {
+    const body = { op: 'report', sessionId, traceId: from.traceId, analytics, ...report };
+    const { ok, status } = await post(body, signal);
+    if (ok) return 'sent';
+    return status < 500 ? 'refused' : 'unconfirmed';
+  } catch {
+    return 'unconfirmed';
+  }
 }

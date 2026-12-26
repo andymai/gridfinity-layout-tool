@@ -19,6 +19,7 @@ import { AskAiPassedChange } from '../AskAiPassedChange';
 import { AskAiReplies } from '../AskAiReplies';
 import { AskAiRequestCard } from '../AskAiRequestCard';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
+import type { Decision } from '../../store/askAiDecisions';
 
 export interface AskAiAnswerProps {
   readonly exchange: Exchange;
@@ -93,11 +94,19 @@ export function AskAiAnswer({
   const badButton = useRef<HTMLButtonElement>(null);
   const live = isLive(exchange);
   const { request } = exchange;
+  // A failed send leaves a row, and the passed change that brings it back says the same.
+  const passedId = exchange.passed?.call.id;
+  const failedId = useAskAiDecisions((s) =>
+    passedId !== undefined &&
+    (s.decisions[passedId] as Decision | undefined)?.outcome === 'declined'
+      ? passedId
+      : undefined
+  );
   // Apply records its row before its result waits for the build, so the row and its Undo take the card's place then.
   const decided = useAskAiDecisions(
     (s) =>
       request?.state === 'sending' &&
-      request.calls.some((call) => Object.hasOwn(s.decisions, call.id))
+      request.calls.some((call) => call.id !== failedId && Object.hasOwn(s.decisions, call.id))
   );
   const card = decided ? null : request;
   const links = showMe ? { showMe, onShowMe } : undefined;
@@ -108,6 +117,13 @@ export function AskAiAnswer({
     exchange.notice === 'failed' && typeof navigator !== 'undefined' && !navigator.onLine
       ? 'offline'
       : exchange.notice;
+  const onlyReported = exchange.reported === true && exchange.appliedHere !== true;
+  const noticeText =
+    onlyReported && notice === 'appliedRetry'
+      ? t('askAi.report.answerRetry')
+      : onlyReported && notice === 'appliedNoAnswer'
+        ? t('askAi.report.answerLost')
+        : notice && t(`askAi.notice.${notice}`);
   const body = { live, siteLinksOnly: exchange.personal, plans, showMe, onShowMe, onOpenPlan };
   // Only the newest answer takes a reply: an older one asked about a chat that went on.
   const replies = last && exchange.status === 'done' ? answerReplies(exchange.text) : [];
@@ -230,7 +246,7 @@ export function AskAiAnswer({
       {/* While a card asks, it is the live answer; the row it leaves comes after. */}
       {!card &&
         exchange.steps
-          .filter((step) => step.kind === 'change')
+          .filter((step) => step.kind === 'change' && step.id !== failedId)
           .map((step) => (
             <AskAiDecisionRow
               key={step.id}
@@ -293,7 +309,7 @@ export function AskAiAnswer({
             paths={['M8 2.6l5.9 10.3H2.1z', 'M8 6.7v2.8', 'M8 11.4v.1']}
             className="mt-[3px] h-3.5 w-3.5 flex-none stroke-[1.5] text-warning"
           />
-          <p className="min-w-0 flex-1">{t(`askAi.notice.${notice}`)}</p>
+          <p className="min-w-0 flex-1">{noticeText}</p>
           {retryInNotice && (
             <Button
               size="sm"

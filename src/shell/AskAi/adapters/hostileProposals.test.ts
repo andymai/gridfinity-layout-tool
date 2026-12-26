@@ -1316,7 +1316,7 @@ const reportSubject: HostileSubject = {
         apply: (card) =>
           applyReportCall(card, () => {
             counts.writes += 1;
-            return Promise.resolve(true);
+            return Promise.resolve('sent');
           }),
       },
       beforeApply
