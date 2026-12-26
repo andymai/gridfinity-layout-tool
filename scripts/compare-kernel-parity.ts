@@ -17,8 +17,8 @@
  *
  * Volume may differ by 1e-6 (relative) and a bound by 1e-4 mm. Every other
  * column has to be equal, and both sides need the same rows. Time is only
- * reported. The vertex hash and the triangle counts repeat on one machine with
- * one lockfile, not between CPUs, so make both sides on the same machine.
+ * reported. The hashes and the triangle counts repeat on one machine with one
+ * lockfile, not between CPUs, so make both sides on the same machine.
  */
 import { readFileSync } from 'node:fs';
 

@@ -32,12 +32,12 @@ description: Validate and debug bin/baseplate geometry changes — failing binGe
 
 ### Prove that a refactor moves no geometry
 
-The scenario snapshots cannot: they pin the triangle count only. Compare every mesh of the branch with main instead.
+The scenario snapshots cannot: they pin the triangle count only. Compare the branch with main instead: every catalog bin with its lid, label plates, divider pieces and other loose parts, and a list of baseplates.
 
-1. Use two clean worktrees, main at the merge base and the branch, on one machine with one lockfile. The vertex hash does not repeat between CPUs.
+1. Use two clean worktrees, main at the merge base and the branch, on one machine with one lockfile. The hashes do not repeat between CPUs.
 2. In each worktree, run shards `1/4` to `4/4`, at most two at a time: `GEOM_OUT=$DIR/branch-1.json GEOM_SHARD=1/4 pnpm exec vitest run --config vitest.profile.config.ts __kernel-tests__/geometrySnapshot`. For a small area, set `GEOM_FILTER` to a regular expression on the row name `category/name/mode/part`, such as `/lid$` or `^baseplate/`, and leave the shards out.
-3. Compare: `pnpm exec tsx scripts/compare-kernel-parity.ts --strict $DIR/main-*.json --against $DIR/branch-*.json`. It exits 1 on a moved vertex, a changed error, or a row that only one side has. Put the verdict, the row count and both times in the PR.
-4. Read the list of rows that fail to build on both sides: they compare as equal and prove nothing. The header of `geometrySnapshot.test.ts` lists what it does not cover.
+3. Compare: `pnpm exec tsx scripts/compare-kernel-parity.ts --strict $DIR/main-*.json --against $DIR/branch-*.json`. It exits 1 on a moved vertex or triangle, a changed error, or a row that only one side has. Put the verdict, the row count and both times in the PR.
+4. Read the list of rows that fail to build on both sides: they compare as equal and prove nothing. A part that the header of `geometrySnapshot.test.ts` lists as not covered needs its own proof.
 
 ### Triage preview-vs-export divergence
 
