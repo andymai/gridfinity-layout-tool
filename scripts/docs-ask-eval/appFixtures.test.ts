@@ -387,6 +387,48 @@ describe('the drawer of three bin sizes', () => {
   });
 });
 
+describe('a bin linked to a design that the case made', () => {
+  async function linked(size: { width: number; depth: number }, design: object) {
+    const code = await appCode();
+    const built = code.buildPlanLayout({
+      ...WORKBENCH,
+      bins: [{ label: 'Tray', ...size, height: 3, category: 'Tools' }],
+    });
+    if (!built.ok || !built.value) throw new Error('the tray does not build');
+    const { layout } = built.value;
+    const [{ id }] = (layout as unknown as { bins: readonly { id: string }[] }).bins;
+    const designs = createdDesigns('Tray', { ...size, height: 3, ...design });
+    const ops = [{ op: 'updateBin', bin: { id }, set: { design: 'new-design' } }];
+    const prepared = code.prepareChanges(
+      openedLayout(layout, false),
+      { summary: 'Link the tray', ops },
+      designs
+    );
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+    return { code, layout, designs, after: prepared.result.layout };
+  }
+
+  it('takes the custom shape of the design', async () => {
+    const cells = Array.from({ length: 16 }, (_, i) => (i % 4 < 2 || i < 8 ? 1 : 0));
+    const cellMask = { cols: 4, rows: 4, cells };
+    const { after } = await linked({ width: 2, depth: 2 }, { cellMask });
+    expect(after).toMatchObject({ bins: [{ linkedDesignId: 'new-design', cellMask }] });
+  });
+
+  it('is a problem on the print bed when the design prints in one piece', async () => {
+    const { code, layout, designs, after } = await linked(
+      { width: 8, depth: 1 },
+      { splitToFitBed: false }
+    );
+    const overBed = expect.objectContaining({ code: 'binsOverBed', names: ['Tray'] });
+    expect(code.checkLayout(after, designs)).toEqual([overBed]);
+    expect(code.checkLayoutChange(after, layout, designs)).toEqual([
+      expect.objectContaining({ code: 'binsOverBed', added: true }),
+    ]);
+    expect(code.checkLayout(after)).toEqual([expect.objectContaining({ code: 'binsSplitForBed' })]);
+  });
+});
+
 describe('the bin with a selected compartment', () => {
   it('is selected in DS11 under the name and the id that the app has for it', async () => {
     const code = await appCode();

@@ -657,7 +657,7 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
           ? {
               name: 'check' as const,
               mode: 'layout' as const,
-              findings: (await appCode()).checkLayout(app.layout),
+              findings: (await appCode()).checkLayout(app.layout, savedDesigns(app)),
             }
           : undefined;
       let messages = [...prior, ...userTurn(corpus, question, golden.page, locale, door, command)];

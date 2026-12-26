@@ -72,7 +72,7 @@ interface AppCode {
   /** The layout with its drawer cut to a custom shape, as the shape editor saves it. */
   withOutline(layout: AppLayout, vertices: readonly DrawerVertex[]): AppLayout;
   /** The layout's checks, as /check runs them. */
-  checkLayout(layout: AppLayout): CheckFinding[];
+  checkLayout(layout: AppLayout, designs?: readonly AppDesign[]): CheckFinding[];
   checkLayoutChange(
     after: AppLayout,
     before: AppLayout,
@@ -218,17 +218,27 @@ interface Membered {
   readonly finding: CheckFinding;
 }
 
-type LinkedOf = (design: string) => undefined;
+interface RegistryEntry {
+  readonly slant?: object;
+  readonly socketless?: boolean;
+  readonly splitToFitBed?: false;
+  readonly overhangMm?: object;
+}
 
-const noLinkedDesigns: LinkedOf = () => undefined;
+type LinkedOf = (design: string) => { keptWhole: boolean; overhang?: object } | undefined;
 
 interface LayoutCheckCode {
   checkOpenLayout(layout: unknown, linkedOf: LinkedOf): CheckFinding[];
   checkOpenLayoutMembers(layout: unknown, linkedOf: LinkedOf): Membered[];
 }
 
-interface DesignFactsCode {
-  factsOf(settings: Settings): object;
+interface RegistryCode {
+  registryParamsEntry(design: {
+    id: string;
+    name: string;
+    updatedAt: string;
+    params: unknown;
+  }): RegistryEntry | null;
 }
 
 interface LinkedFactsCode {
@@ -317,7 +327,7 @@ const RENAME = 'src/agent/reader/renameItem.ts';
 const BASEPLATE_DOMAIN = 'src/features/baseplate/domain.ts';
 const CENTERING = 'src/shared/utils/stashedBins.ts';
 const LINKED_FACTS = [
-  'src/shell/AskAi/adapters/designPlacement.ts',
+  'src/features/bin-designer/store/customBinRegistry.ts',
   'src/shared/utils/linkedDesignFacts.ts',
 ];
 const EVAL_NOZZLE_MM = 0.4;
@@ -382,7 +392,7 @@ export function appCode(): Promise<AppCode> {
       raisedRules,
       locks,
       centering,
-      placement,
+      registry,
       linkedFacts,
     ] = (await Promise.all(
       [
@@ -429,7 +439,7 @@ export function appCode(): Promise<AppCode> {
       RaisedRulesCode,
       LockCode,
       CenteringCode,
-      DesignFactsCode,
+      RegistryCode,
       LinkedFactsCode,
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
@@ -460,13 +470,34 @@ export function appCode(): Promise<AppCode> {
       screen: design.screen,
     });
     // The resolver is global and the cases run side by side, so it holds only for a synchronous call.
-    const withDesigns = <T>(designs: readonly AppDesign[], run: () => T): T => {
-      const facts = new Map(
-        designs.map((design) => [design.id, placement.factsOf(params(design) as Settings)])
+    const withDesigns = <T>(designs: readonly AppDesign[], run: (linkedOf: LinkedOf) => T): T => {
+      const entries = new Map(
+        designs.map((design) => [
+          design.id,
+          registry.registryParamsEntry({
+            id: design.id,
+            name: design.name,
+            updatedAt: MODIFIED,
+            params: params(design),
+          }),
+        ])
       );
-      linkedFacts.registerLinkedSlantResolver((id) => facts.get(id));
+      linkedFacts.registerLinkedSlantResolver((id) => {
+        const entry = entries.get(id);
+        return entry
+          ? { ...entry, ...entry.slant, flatBase: entry.socketless === true }
+          : undefined;
+      });
       try {
-        return run();
+        return run((id) => {
+          const entry = entries.get(id);
+          if (!entry) return undefined;
+          const { splitToFitBed, overhangMm } = entry;
+          return {
+            keptWhole: splitToFitBed === false,
+            ...(overhangMm ? { overhang: { ...overhangMm, enabled: true } } : {}),
+          };
+        });
       } finally {
         linkedFacts.registerLinkedSlantResolver(null);
       }
@@ -533,12 +564,13 @@ export function appCode(): Promise<AppCode> {
           drawer: { ...plain.drawer, outline: { vertices } },
         } as unknown as AppLayout;
       },
-      checkLayout: (layout) => checks.checkOpenLayout(layout, noLinkedDesigns),
+      checkLayout: (layout, saved = []) =>
+        withDesigns(saved, (linkedOf) => checks.checkOpenLayout(layout, linkedOf)),
       checkLayoutChange: (after, before, saved = []) =>
-        withDesigns(saved, () => {
-          const found = checks.checkOpenLayoutMembers(after, noLinkedDesigns);
+        withDesigns(saved, (linkedOf) => {
+          const found = checks.checkOpenLayoutMembers(after, linkedOf);
           const added = new Set(
-            findingDiff.addedFindings(checks.checkOpenLayoutMembers(before, noLinkedDesigns), found)
+            findingDiff.addedFindings(checks.checkOpenLayoutMembers(before, linkedOf), found)
           );
           return found.map((one) => ({ ...one.finding, added: added.has(one) }));
         }),
