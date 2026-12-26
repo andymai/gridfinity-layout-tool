@@ -115,7 +115,7 @@ function packings(
 
 /** The smallest of {@link packings}. With none, the pockets pack on this bin as it is. */
 function smallestPacking(params: BinParams, turn: boolean | undefined, halfGrid: boolean): Packing {
-  const [best] = packings(params, turn, halfGrid, 1);
+  const best = packings(params, turn, halfGrid, 1).at(0);
   if (best !== undefined) return best;
   const { width, depth } = params;
   const { placements } = packIntoBin(params, halfGrid, { turn: turn ?? true });
