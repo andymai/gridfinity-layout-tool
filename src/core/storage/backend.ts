@@ -36,6 +36,14 @@ export async function getStorageBackend(): Promise<'indexeddb' | 'localstorage'>
 }
 
 /**
+ * Whether the database has opened on this page. Until then, each layout that
+ * {@link loadAsync} returns is the copy in localStorage.
+ */
+export function hasIndexedDBOpened(): boolean {
+  return cachedBackend === 'indexeddb';
+}
+
+/**
  * Reset the cached backend (for testing).
  */
 export function resetStorageBackendCache(): void {
