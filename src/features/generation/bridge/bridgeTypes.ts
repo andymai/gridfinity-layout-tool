@@ -90,6 +90,8 @@ export interface CombinedExportResult {
 /** Result from a successful split export */
 export interface SplitExportResult {
   readonly pieces: readonly SplitExportPiece[];
+  /** Only from a split on one bridge: the pool gives the pieces alone. */
+  readonly labelTextOverflow?: readonly LabelTextOverflow[];
 }
 
 /** Result from a successful fit-test card export. */

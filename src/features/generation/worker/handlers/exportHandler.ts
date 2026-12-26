@@ -17,8 +17,6 @@ import type {
   ExportCombinedMessage,
   CombinedExportPiece,
 } from '../../bridge/types';
-import type { LabelTextOverflow } from '@/features/generation/bridge/types';
-import type { BinParams } from '@/shared/types/bin';
 import { exportBin } from '../generators/binGenerator';
 import { exportCombinedPieces } from '../generators/combinedExport';
 import { exportBaseplate, exportConnectorKey } from '../generators/baseplateGenerator';
@@ -28,7 +26,7 @@ import {
   exportLabelPlates,
   plateTextFits,
 } from '@/features/generation/worker/generators/labelPlateBuilder';
-import { planLabelTextOverflow } from '@/features/generation/worker/generators/labelTextFit';
+import { exportLabelTextOverflow } from '@/features/generation/worker/generators/labelTextFit';
 import { exportLabelFitSample } from '../generators/labelFitSample';
 import { exportDividers } from '../generators/dividerExport';
 import { exportSlideFitSample } from '../generators/slideFitSample';
@@ -290,14 +288,6 @@ export async function handleExportDividers(message: ExportDividersMessage): Prom
  * Combined bin + companions export. Returns labeled pieces for the main thread
  * to package per format; see `exportCombinedPieces`.
  */
-function exportTextOverflow(params: BinParams): LabelTextOverflow[] {
-  try {
-    return planLabelTextOverflow(params);
-  } catch {
-    return [];
-  }
-}
-
 export async function handleExportCombined(message: ExportCombinedMessage): Promise<void> {
   const { payload } = message;
   const { requestId, ...input } = payload;
@@ -311,7 +301,7 @@ export async function handleExportCombined(message: ExportCombinedMessage): Prom
         onProgress: (p) => reportProgress(requestId, 'merge', p),
         canResumeAfter: latchOutOfMemory,
       });
-      const labelTextOverflow = input.only ? [] : exportTextOverflow(input.params);
+      const labelTextOverflow = input.only ? [] : exportLabelTextOverflow(input.params);
       return labelTextOverflow.length > 0 ? { ...result, labelTextOverflow } : result;
     },
     'Combined export failed',

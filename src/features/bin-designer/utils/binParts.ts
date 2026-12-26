@@ -52,7 +52,10 @@ export async function exportSplitParts(
     },
     format,
   });
-  if (binCompanions(params).length === 0) return { binPieces: body.pieces, companionPieces: [] };
+  const { pieces: binPieces, labelTextOverflow } = body;
+  if (binCompanions(params).length === 0) {
+    return { binPieces, companionPieces: [], labelTextOverflow };
+  }
 
   // Without `separatePieces`, a STEP export is one compound with the body in it.
   const combined = await bridge.exportCombined(params, format, {
@@ -60,8 +63,9 @@ export async function exportSplitParts(
     bedFit: { printBed, nozzleSizeMm },
   });
   return {
-    binPieces: body.pieces,
+    binPieces,
     companionPieces: combined.pieces.filter(({ label }) => label !== 'bin'),
     lidFaceGroups: combined.lidFaceGroups,
+    labelTextOverflow,
   };
 }

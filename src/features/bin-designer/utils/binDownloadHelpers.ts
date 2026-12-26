@@ -33,7 +33,7 @@ import {
   extendLipAcrossCutFaces,
   lipColorDiffersFromBody,
 } from '@/features/bin-designer/utils/splitCutFaceLip';
-import type { FaceGroupData } from '@/shared/types/generation';
+import type { FaceGroupData, LabelTextOverflow } from '@/shared/types/generation';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { FORMAT_MIME_TYPES } from '@/shared/generation/exportUtils';
 import type { BinParams, ExportFileFormat } from '@/features/bin-designer/types';
@@ -528,6 +528,7 @@ export interface SplitExportParts {
   /** Lid, dividers and other extras from a combined export, bin excluded. */
   readonly companionPieces: ReadonlyArray<{ readonly data: ArrayBuffer; readonly label: string }>;
   readonly lidFaceGroups?: readonly FaceGroupData[];
+  readonly labelTextOverflow?: readonly LabelTextOverflow[];
 }
 
 export interface SplitExportOptions {

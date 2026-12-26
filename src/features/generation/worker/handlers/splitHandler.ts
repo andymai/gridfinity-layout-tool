@@ -21,6 +21,7 @@ import {
   extractExportTransferBuffers,
   classifyExportError,
 } from './workerContext';
+import { exportLabelTextOverflow } from '../generators/labelTextFit';
 import { prepareMeshImprints } from '../generators/meshImprint';
 import { ensureDesignFonts } from '../wasmInstantiator';
 
@@ -106,7 +107,11 @@ export async function handleSplitExport(message: ExportSplitMessage): Promise<vo
         payload.format
       );
       reportProgress(payload.requestId, 'splitting', 1);
-      return { pieces: result.pieces };
+      const labelTextOverflow = exportLabelTextOverflow(payload.params);
+      return {
+        pieces: result.pieces,
+        ...(labelTextOverflow.length > 0 ? { labelTextOverflow } : {}),
+      };
     },
     'Split export failed',
     extractExportTransferBuffers,

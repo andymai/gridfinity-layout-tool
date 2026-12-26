@@ -201,7 +201,7 @@ async function exportBin(
   return {
     path: `${stem}/`,
     files: pieces.map(({ data, label }) => ({ path: `${stem}/${stem}_${label}${ext}`, data })),
-    overflow: false,
+    overflow: (parts.labelTextOverflow?.length ?? 0) > 0,
   };
 }
 

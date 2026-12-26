@@ -282,6 +282,7 @@ export interface SplitExportResultResponse extends HeapReading {
   readonly type: 'SPLIT_EXPORT_RESULT';
   readonly requestId: string;
   readonly pieces: readonly SplitExportPiece[];
+  readonly labelTextOverflow?: readonly LabelTextOverflow[];
 }
 
 /** A single piece of a fit-test card. A whole card is one piece, label ''. */
