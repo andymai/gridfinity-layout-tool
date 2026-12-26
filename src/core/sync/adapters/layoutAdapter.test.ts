@@ -443,6 +443,18 @@ describe('layoutAdapter.get', () => {
     expect(item?.id).toBe('lay-1');
     expect(item?.modifiedAt).toBe(1000);
   });
+
+  it.each([
+    ['another tab saved later', 'lay-1', 3000, 3000],
+    ['another tab made', 'lay-2', 3000, 3000],
+    ['this tab saved later', 'lay-1', 500, 1000],
+  ])('gives the time of the stored save for a layout that %s', async (_label, id, stored, time) => {
+    const { library } = useLibraryStore.getState();
+    loadLibraryAsyncMock.mockResolvedValueOnce({ ...library, entries: [entry(id, stored)] });
+    loadLayoutAsyncMock.mockResolvedValueOnce(minimalLayout('Stored'));
+    const item = await layoutAdapter.get(id);
+    expect([item?.payload.name, item?.modifiedAt]).toEqual(['Stored', time]);
+  });
 });
 
 describe('layoutAdapter.subscribe', () => {
