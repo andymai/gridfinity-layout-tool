@@ -164,7 +164,12 @@ export const baseplateAdapter: AskAiAdapter = {
     // On the settings as they are now, and only on the card's own layout, as Apply runs it.
     const prepared = currentBaseplateChange(call);
     if (prepared?.kind === 'preview') {
-      setBaseplatePreview(prepared.params, prepared.shift ?? null, prepared.lowProfileBase ?? null);
+      setBaseplatePreview(
+        prepared.shown ?? prepared.params,
+        prepared.shift ?? null,
+        prepared.lowProfileBase ?? null,
+        prepared.drawer !== undefined
+      );
     }
   },
   clearPreview: () => setBaseplatePreview(null),

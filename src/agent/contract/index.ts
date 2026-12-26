@@ -105,9 +105,12 @@ export {
   formatProposeBaseplateChanges,
   proposeBaseplateChangesData,
   proposeBaseplateChangesInput,
+  wholeCellsText,
 } from './baseplateChanges';
 export type {
+  PlateCenter,
   ProposeBaseplateChangesData,
+  WholeCellGrid,
   ProposeBaseplateChangesInput,
   SettingChange,
 } from './baseplateChanges';

@@ -476,13 +476,20 @@ async function baseplateResult(
   if (prepared.kind === 'refused')
     return { callId: call.id, status: 'shared', data: prepared.data };
   if (fixture?.changes !== 'apply') return { callId: call.id, status: 'declined' };
+  const centers = (call.input as { center?: unknown }).center !== undefined;
   app.layout = code.withBaseplate(
     app.layout,
     prepared.params,
     prepared.shift,
-    prepared.lowProfileBase
+    prepared.lowProfileBase,
+    centers ? { drawer: prepared.drawer ?? null } : undefined
   );
-  return { callId: call.id, status: 'shared', data: { outcome: 'applied' } };
+  const { wholeCells } = prepared;
+  return {
+    callId: call.id,
+    status: 'shared',
+    data: { outcome: 'applied', ...(wholeCells === undefined ? {} : { wholeCells }) },
+  };
 }
 
 /**

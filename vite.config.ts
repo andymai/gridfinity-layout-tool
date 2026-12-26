@@ -642,6 +642,13 @@ export default defineConfig({
                 designerChunks(ctx, DESIGNER_CHUNK_RULE).get(id) === chunk ? chunk : null,
               priority: 76 - index * 2,
             })),
+            // What the baseplate page and the Ask AI cards share. Automatic chunking
+            // makes a file of a few bytes for each set of users, and each is a request.
+            {
+              name: 'plate-shared',
+              priority: 60,
+              test: /[\\/]src[\\/]shared[\\/]utils[\\/](?:splitOverrideShape|centerGrid|stashedBins)\.ts$/,
+            },
             // Liveblocks deliberately has NO group. Pinning it to a named chunk made
             // that chunk a static import of the entry, so index.html modulepreloaded
             // 240 kB of collaboration client on every first paint even though nothing

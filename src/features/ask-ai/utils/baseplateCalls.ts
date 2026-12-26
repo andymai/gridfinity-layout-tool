@@ -1,12 +1,17 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { ChangeChecks, ProposeBaseplateChangesData } from '@/agent/contract';
 import { prepareBaseplateChanges } from '@/agent/changes/baseplateChanges';
+import { plateOfItsOwn } from '@/agent/changes/plateCentering';
+import type { DrawerResize } from '@/agent/changes/plateCentering';
 import type {
   DrawerShiftContext,
   LowProfileContext,
+  PreparedBaseplate,
   SettingDiff,
 } from '@/agent/changes/baseplateChanges';
+import { fitBinsToPlate } from '@/shared/utils/overhangTrim';
 import { sameJson } from '@/shared/utils/stableJson';
+import { stashedBinNames, stashedByWholeCells } from '@/shared/utils/stashedBins';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { STAGING_ID, isRealLayoutId } from '@/core/constants';
 import { batch } from '@/core/cqrs';
@@ -52,6 +57,7 @@ const shiftContextOf = (layout: Layout): DrawerShiftContext => ({
   drawer: layout.drawer,
   gridUnitMm: layout.gridUnitMm,
   gridUnitMmY: effectiveGridUnitMmY(layout),
+  stashedBy: (whole, even) => stashedByWholeCells(layout, whole, even),
 });
 
 export type LowProfileRule = (layout: Layout, params: StoredBaseplateParams) => boolean;
@@ -98,6 +104,9 @@ const summaryOf = (input: unknown): string => {
   return typeof summary === 'string' ? summary : '';
 };
 
+const centersGrid = (input: unknown): boolean =>
+  (input as { center?: unknown } | null)?.center !== undefined;
+
 const refusal = (reason: string): ProposeBaseplateChangesData => ({
   outcome: 'refused',
   path: null,
@@ -131,7 +140,7 @@ export function prepareBaseplateCall(call: BrowserCall, check?: BaseplateCheck):
   if (prepared.kind === 'refused') return { ...base, unavailable: false, settled: prepared.data };
   const live = plateOf(open.layout);
   const proposed: BaseplatePlate = {
-    params: prepared.params,
+    params: prepared.shown ?? prepared.params,
     gridShift: prepared.shift ?? live.gridShift,
     lowProfileBase: prepared.lowProfileBase ?? live.lowProfileBase,
   };
@@ -158,6 +167,14 @@ export function currentBaseplateChange(call: PreparedCall) {
   return prepareOn(open.layout, data.input);
 }
 
+/** The names of the bins that a centered grid puts in the stash, on the open layout as it is now. */
+export function stashedByChange(call: PreparedCall, prepared: PreparedBaseplate): string[] {
+  const data = call.data as BaseplateCallData | null;
+  if (prepared.kind !== 'preview' || !centersGrid(data?.input)) return [];
+  const { params, drawer = null, lowProfileBase } = prepared;
+  return stashedBinNames(useLayoutStore.getState().layout, { params, drawer, lowProfileBase });
+}
+
 type DrawerUpdate = Parameters<Mutations['updateDrawer']>[0];
 type GridShift = { readonly x: number; readonly y: number };
 
@@ -177,6 +194,9 @@ function shiftUpdate(layout: Layout, shift: GridShift | undefined): DrawerUpdate
 const shiftStored = (layout: Layout, shift: GridShift): boolean =>
   Math.abs((layout.drawer.gridShiftX ?? 0) - shift.x) <= SHIFT_SLACK_MM &&
   Math.abs((layout.drawer.gridShiftY ?? 0) - shift.y) <= SHIFT_SLACK_MM;
+
+const resizeStored = ({ drawer }: Layout, resize: DrawerResize): boolean =>
+  drawer.width === resize.width && drawer.depth === resize.depth;
 
 /**
  * The params write stashes bins by the new padding on the old shift, which
@@ -229,35 +249,47 @@ export function applyBaseplateCall(
     prepared.lowProfileBase === (before.lowProfileBase === true)
       ? null
       : prepared.lowProfileBase;
-  if (!writeParams && shift === null && lowProfile === null) {
+  const resize = prepared.drawer;
+  if (!writeParams && shift === null && lowProfile === null && resize === undefined) {
     return Promise.resolve(refusal('The settings already have these values. Nothing changed.'));
   }
   const topStep = useHistoryStore.getState().past.at(-1);
   const landed = batch(() => {
     if (writeParams) mutations.setBaseplateParams(prepared.params);
+    // Before the bins are fitted: the base sets how far a wall leans and a support reaches.
+    if (lowProfile !== null) mutations.setLowProfileBase(lowProfile);
     let kept = true;
     if (shift !== null) {
       mutations.updateDrawer(shift);
       kept = restoreKeptBins(before, mutations);
     }
-    if (lowProfile !== null) mutations.setLowProfileBase(lowProfile);
+    if (resize !== undefined) mutations.updateDrawer(resize);
+    if (centersGrid(data.input)) {
+      fitBinsToPlate(before, () => useLayoutStore.getState().layout, mutations);
+    }
     return kept;
   });
   const after = useLayoutStore.getState().layout;
   if (after === before) {
     return Promise.resolve(refusal('The app did not take the changes. Nothing changed.'));
   }
-  if (!landed || (prepared.shift !== undefined && !shiftStored(after, prepared.shift))) {
+  const shifted = landed && (prepared.shift === undefined || shiftStored(after, prepared.shift));
+  if (!shifted || (resize !== undefined && !resizeStored(after, resize))) {
     const history = useHistoryStore.getState();
     if (history.past.at(-1) !== topStep) history.undo();
+    const what = shifted ? 'new size of the drawer' : 'grid shift';
     return Promise.resolve(
-      refusal(
-        'The app did not take the grid shift as given, so it undid the change. Nothing changed.'
-      )
+      refusal(`The app did not take the ${what} as given, so it undid the change. Nothing changed.`)
     );
   }
+  const was = plateOf(before);
   return Promise.resolve({
     outcome: 'applied',
-    ...checksOf(check, plateOf(after), plateOf(before)),
+    ...(prepared.wholeCells === undefined ? {} : { wholeCells: prepared.wholeCells }),
+    ...checksOf(
+      check,
+      plateOf(after),
+      resize === undefined ? was : { ...was, params: plateOfItsOwn(was.params, before.drawer) }
+    ),
   });
 }

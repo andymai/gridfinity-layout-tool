@@ -13,7 +13,9 @@ function liveShift(layout: Layout): { x: number; y: number } {
  * layout's own settings or shift change to anything else, such as an Undo, a
  * Redo, a stepper or an edit that reaches the store by another way. The Apply
  * of the proposal writes the same values, so it keeps the preview until Ask AI
- * ends it.
+ * ends it. A proposal that resizes the drawer is the exception: its preview
+ * ends within the Apply, since the new drawer under it would build the plate
+ * once more.
  */
 export function useEndPreviewOnRestore(): void {
   useEffect(
@@ -28,8 +30,15 @@ export function useEndPreviewOnRestore(): void {
         const shiftMoved = shift.x !== shiftBefore.x || shift.y !== shiftBefore.y;
         const lowProfile = state.layout.lowProfileBase === true;
         const lowProfileMoved = lowProfile !== (before.layout.lowProfileBase === true);
-        if (!paramsMoved && !shiftMoved && !lowProfileMoved) return;
         const { previewParams, previewGridShift, previewLowProfile } = page;
+        const resized =
+          state.layout.drawer.width !== before.layout.drawer.width ||
+          state.layout.drawer.depth !== before.layout.drawer.depth;
+        if (resized && page.previewResizesDrawer) {
+          page.clearPreview();
+          return;
+        }
+        if (!paramsMoved && !shiftMoved && !lowProfileMoved) return;
         const paramsKept = !paramsMoved || (previewParams !== null && sameJson(now, previewParams));
         const shiftKept =
           !shiftMoved ||

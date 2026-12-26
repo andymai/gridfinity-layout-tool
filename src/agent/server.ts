@@ -206,6 +206,7 @@ export {
 } from './contract/baseplateChanges';
 export type {
   ProposeBaseplateChangesData,
+  WholeCellGrid,
   ProposeBaseplateChangesInput,
   SettingChange,
 } from './contract/baseplateChanges';

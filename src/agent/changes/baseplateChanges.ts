@@ -3,13 +3,16 @@ import { getCommandSchema } from '@/core/cqrs/validation/schemas';
 import type { Drawer, StoredBaseplateParams } from '@/core/types';
 import { BASEPLATE_PARAMS_KEYS } from '@/shared/schema/layoutKeys';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
-import { normalizeSplitOverride } from '@/shared/utils/splitOverrideShape';
 import { sameJson } from '@/shared/utils/stableJson';
 import { proposeBaseplateChangesInput } from '@/agent/contract';
-import type { ProposeBaseplateChangesData } from '@/agent/contract';
+import type { ProposeBaseplateChangesData, WholeCellGrid } from '@/agent/contract';
 import { issueRefusal, pathFits, valueAt, withValueAt } from '@/agent/changes/settingsPatch';
 import type { SettingDiff } from '@/agent/changes/settingsPatch';
 import { loneClearance } from '@/agent/changes/magnetClearance';
+import { centerPlate, plateOfItsOwn } from '@/agent/changes/plateCentering';
+import type { CenteringContext, DrawerResize } from '@/agent/changes/plateCentering';
+import { splitFits } from '@/agent/changes/splitFits';
+import type { PlateDrawer } from '@/agent/changes/splitFits';
 
 // The most items a list in the baseplate settings may hold, such as split columns.
 const MAX_LIST_ITEMS = 100;
@@ -19,7 +22,7 @@ export const BASEPLATE_KEYS: readonly (keyof StoredBaseplateParams)[] = BASEPLAT
 
 const KEYS: ReadonlySet<string> = new Set(BASEPLATE_KEYS);
 
-export type { SettingDiff };
+export type { PlateDrawer, SettingDiff };
 
 export type PreparedBaseplate =
   | {
@@ -29,6 +32,11 @@ export type PreparedBaseplate =
       /** The drawer's grid shift after the change, in mm; set only when the change moves it. */
       readonly shift?: { readonly x: number; readonly y: number };
       readonly lowProfileBase?: boolean;
+      /** The size that the drawer takes, when a synced plate drops its half cells. */
+      readonly drawer?: DrawerResize;
+      /** The plate to show and check until Apply, while the drawer keeps its size. */
+      readonly shown?: StoredBaseplateParams;
+      readonly wholeCells?: WholeCellGrid;
     }
   | { readonly kind: 'refused'; readonly data: ProposeBaseplateChangesData };
 
@@ -37,26 +45,12 @@ const refused = (path: string | null, reason: string): PreparedBaseplate => ({
   data: { outcome: 'refused', path, reason: reason.slice(0, 400) },
 });
 
-/** The drawer fields that size a plate synced to its layout. */
-export type PlateDrawer = Pick<Drawer, 'width' | 'depth' | 'fractionalEdgeX' | 'fractionalEdgeY'>;
-
 /**
  * The open layout's drawer, which a grid shift needs: the shift is stored on
  * the drawer, and its limit comes from the drawer's outline frame.
  */
-export interface DrawerShiftContext {
-  readonly drawer: Pick<
-    Drawer,
-    | 'width'
-    | 'depth'
-    | 'outline'
-    | 'fractionalEdgeX'
-    | 'fractionalEdgeY'
-    | 'gridShiftX'
-    | 'gridShiftY'
-  >;
-  readonly gridUnitMm: number;
-  readonly gridUnitMmY: number;
+export interface DrawerShiftContext extends CenteringContext {
+  readonly drawer: CenteringContext['drawer'] & Pick<Drawer, 'gridShiftX' | 'gridShiftY'>;
 }
 
 export interface LowProfileContext {
@@ -129,17 +123,25 @@ function checkShift(
   };
 }
 
-// The generator plans a custom split only when it still describes the plate,
-// and drops it in silence otherwise, so a proposal must fit before it applies.
-function splitFits(params: StoredBaseplateParams, drawer: PlateDrawer): boolean {
-  if (params.splitOverride === undefined) return true;
-  const synced = params.syncWithLayout !== false;
-  const width = synced ? drawer.width : (params.baseplateWidth ?? drawer.width);
-  const depth = synced ? drawer.depth : (params.baseplateDepth ?? drawer.depth);
-  const edgeX = synced ? (drawer.fractionalEdgeX ?? 'end') : (params.fractionalEdgeX ?? 'end');
-  const edgeY = synced ? (drawer.fractionalEdgeY ?? 'end') : (params.fractionalEdgeY ?? 'end');
-  return normalizeSplitOverride(params.splitOverride, width, depth, edgeX, edgeY) !== undefined;
-}
+// What a centering can move besides the settings that the change names.
+const CENTERED_PATHS = [
+  'paddingLeft',
+  'paddingRight',
+  'paddingFront',
+  'paddingBack',
+  'paddingAnchor',
+  'baseplateWidth',
+  'baseplateDepth',
+  'splitOverride',
+];
+
+const drawerDiffs = (drawer: PlateDrawer, to: DrawerResize | null): SettingDiff[] =>
+  to === null
+    ? []
+    : [
+        { path: 'drawerWidth', from: drawer.width, to: to.width },
+        { path: 'drawerDepth', from: drawer.depth, to: to.depth },
+      ].filter((diff) => diff.from !== diff.to);
 
 /**
  * Runs proposed baseplate changes on the settings as they are now: each path
@@ -148,6 +150,7 @@ function splitFits(params: StoredBaseplateParams, drawer: PlateDrawer): boolean 
  * given, so a value out of range is refused instead of quietly changed.
  * `gridShiftX` and `gridShiftY` are the drawer's, so they pass only with
  * `shiftContext`, and come back as `shift` apart from the plate settings.
+ * `center` needs it too, and runs last, on the settings that the changes leave.
  */
 export function prepareBaseplateChanges(
   stored: StoredBaseplateParams,
@@ -161,10 +164,11 @@ export function prepareBaseplateChanges(
     const { path, reason } = issueRefusal(input, parsed.error.issues.at(0));
     return refused(path, reason);
   }
+  const set = parsed.data.set ?? [];
   let params = stored;
   const shift: { x?: number; y?: number } = {};
   let lowProfileBase: boolean | undefined;
-  for (const change of parsed.data.set) {
+  for (const change of set) {
     const key = change.path.split('.')[0];
     if (key === LOW_PROFILE_KEY) {
       if (lowProfileContext === undefined) {
@@ -207,7 +211,7 @@ export function prepareBaseplateChanges(
     }
     params = withValueAt(params, change.path, change.value);
   }
-  const lone = loneClearance(parsed.data.set, stored);
+  const lone = loneClearance(set, stored);
   if (lone !== null) return refused(lone.path, lone.reason);
   const checked = getCommandSchema('layout.setBaseplateParams')?.safeParse({ params });
   if (checked && !checked.success) {
@@ -217,9 +221,7 @@ export function prepareBaseplateChanges(
   }
   const cleaned = migrateBaseplateParams(params);
   const paths = [
-    ...new Set(
-      parsed.data.set.map((change) => change.path).filter((path) => !LAYOUT_KEYS.has(path))
-    ),
+    ...new Set(set.map((change) => change.path).filter((path) => !LAYOUT_KEYS.has(path))),
   ];
   for (const path of paths) {
     // Compared with the settings after every change, since a later change can refine an earlier one.
@@ -239,17 +241,36 @@ export function prepareBaseplateChanges(
       'The columns must add up to the plate width and the rows to its depth, in whole grid cells, with any half cell on its fractional edge.'
     );
   }
-  const changes = paths
-    .map((path) => ({ path, from: valueAt(stored, path), to: valueAt(cleaned, path) }))
-    .filter((diff) => !sameJson(diff.from, diff.to));
-  const lowProfile = checkLowProfile(cleaned, lowProfileContext, lowProfileBase);
+  const { center } = parsed.data;
+  const centered =
+    center === undefined ? null : centerPlate(cleaned, center, shiftContext, lowProfileBase);
+  if (centered?.ok === false) return refused('center', centered.reason);
+  const final = centered?.params ?? cleaned;
+  const moved = centered === null ? paths : [...new Set([...paths, ...CENTERED_PATHS])];
+  const resize = centered?.drawer ?? null;
+  const changes = [
+    ...moved
+      .map((path) => ({ path, from: valueAt(stored, path), to: valueAt(final, path) }))
+      .filter((diff) => !sameJson(diff.from, diff.to)),
+    ...(shiftContext === undefined ? [] : drawerDiffs(shiftContext.drawer, resize)),
+  ];
+  const lowProfile = checkLowProfile(final, lowProfileContext, lowProfileBase);
   if (!lowProfile.ok) return lowProfile.refusal;
   if (shiftContext === undefined || (shift.x === undefined && shift.y === undefined)) {
+    const all = [...changes, ...lowProfile.changes];
+    if (centered !== null && all.length === 0) return refused('center', centered.already);
     return {
       kind: 'preview',
-      params: cleaned,
-      changes: [...changes, ...lowProfile.changes],
+      params: final,
+      changes: all,
       ...lowProfile.field,
+      ...(shiftContext !== undefined && resize !== null
+        ? {
+            drawer: resize,
+            shown: plateOfItsOwn(final, { ...shiftContext.drawer, ...resize }),
+          }
+        : {}),
+      ...(centered?.wholeCells === undefined ? {} : { wholeCells: centered.wholeCells }),
     };
   }
   // Checked on the settings after the change, since padding and sync in the same change move the limit.

@@ -4,7 +4,8 @@ import type { PreparedCall } from '@/agent/client/session';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useLayoutStore } from '@/core/store';
-import { currentBaseplateChange } from '../../utils/baseplateCalls';
+import { shortNameList } from '@/shared/utils/stashedBins';
+import { currentBaseplateChange, stashedByChange } from '../../utils/baseplateCalls';
 import type { BaseplateCallData } from '../../utils/baseplateCalls';
 import { findingRows } from '../../utils/findingRows';
 import { baseplateRows } from '../../utils/settingRows';
@@ -143,10 +144,12 @@ export function AskAiSettingChanges({
   const live = useLayoutStore((s) => s.layout.baseplateParams);
   const drawer = useLayoutStore((s) => s.layout.drawer);
   const lowProfileBase = useLayoutStore((s) => s.layout.lowProfileBase);
-  const { now, groups, eachBin } = useMemo(() => {
+  const bins = useLayoutStore((s) => s.layout.bins);
+  const { now, groups, eachBin, stashed } = useMemo(() => {
     void live;
     void drawer;
     void lowProfileBase;
+    void bins;
     const current = currentBaseplateChange(call);
     const sent = (call.data as BaseplateCallData | null)?.changes ?? [];
     const changes = current?.kind === 'preview' ? current.changes : sent;
@@ -154,13 +157,22 @@ export function AskAiSettingChanges({
       now: current,
       groups: baseplateRows(changes, t),
       eachBin: changes.some((change) => change.path === 'lowProfileBase' && change.to === true),
+      stashed: current === null ? [] : stashedByChange(call, current),
     };
-  }, [call, live, drawer, lowProfileBase, t]);
+  }, [call, live, drawer, lowProfileBase, bins, t]);
   return (
     <div className="space-y-2.5 border-t border-stroke-subtle px-3.5 py-3">
       <AskAiSettingGroups groups={groups} links={links} />
       {eachBin && (
         <p className="text-xs text-content-secondary">{t('baseplate.lowProfileBaseDetail')}</p>
+      )}
+      {stashed.length > 0 && (
+        <p className="text-xs text-warning">
+          {t('baseplate.centerGrid.stash', {
+            count: stashed.length,
+            names: shortNameList(stashed),
+          })}
+        </p>
       )}
       <PlateFindings data={call.data as BaseplateCallData | null} />
       {now?.kind === 'refused' && now.data.outcome === 'refused' && (

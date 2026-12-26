@@ -15,6 +15,7 @@ import type {
   ReadMyBaseplateData,
   PlanLayoutInput,
   ProposeBaseplateChangesData,
+  WholeCellGrid,
   ProposeAppearanceChangesData,
   ProposeChangesData,
   ProposeCutoutChangesData,
@@ -62,7 +63,9 @@ interface AppCode {
     layout: AppLayout,
     params: unknown,
     shift?: GridShift,
-    lowProfileBase?: boolean
+    lowProfileBase?: boolean,
+    /** Set for a change that centers the grid, which also fits the bins to it. */
+    centered?: { readonly drawer: DrawerResize | null }
   ): AppLayout;
   /** The layout with its drawer cut to a custom shape, as the shape editor saves it. */
   withOutline(layout: AppLayout, vertices: readonly DrawerVertex[]): AppLayout;
@@ -218,8 +221,32 @@ interface LayoutCheckCode {
   checkOpenLayoutMembers(layout: unknown, linkedOf: LinkedOf): Membered[];
 }
 
+interface DrawerResize {
+  readonly width: number;
+  readonly depth: number;
+  readonly shiftBins?: { readonly x: number; readonly y: number };
+}
+
+interface PlateWrites {
+  readonly params: unknown;
+  readonly drawer: DrawerResize | null;
+  readonly lowProfileBase?: boolean;
+}
+
+interface CenteringCode {
+  centeredLayout(layout: unknown, writes: PlateWrites): AppLayout;
+  stashedByWholeCells(layout: unknown, whole: PlateWrites, even: PlateWrites): number;
+}
+
 type PreparedBaseplate =
-  | { kind: 'preview'; params: unknown; shift?: GridShift; lowProfileBase?: boolean }
+  | {
+      kind: 'preview';
+      params: unknown;
+      shift?: GridShift;
+      lowProfileBase?: boolean;
+      drawer?: DrawerResize;
+      wholeCells?: WholeCellGrid;
+    }
   | { kind: 'refused'; data: ProposeBaseplateChangesData };
 
 interface BaseplateCode {
@@ -227,7 +254,12 @@ interface BaseplateCode {
     stored: unknown,
     input: unknown,
     drawer?: unknown,
-    shiftContext?: { drawer: unknown; gridUnitMm: number; gridUnitMmY: number },
+    shiftContext?: {
+      drawer: unknown;
+      gridUnitMm: number;
+      gridUnitMmY: number;
+      stashedBy: (whole: PlateWrites, even: PlateWrites) => number;
+    },
     lowProfileContext?: {
       lowProfileBase: boolean | undefined;
       snapClipFits: (params: unknown) => boolean;
@@ -269,6 +301,7 @@ const RAISED = [
 const FINDING_DIFF = 'src/agent/changes/findingDiff.ts';
 const RENAME = 'src/agent/reader/renameItem.ts';
 const BASEPLATE_DOMAIN = 'src/features/baseplate/domain.ts';
+const CENTERING = 'src/shared/utils/stashedBins.ts';
 const EVAL_NOZZLE_MM = 0.4;
 
 interface DesignCode {
@@ -330,6 +363,7 @@ export function appCode(): Promise<AppCode> {
       raisedChanges,
       raisedRules,
       locks,
+      centering,
     ] = (await Promise.all(
       [
         ...SOURCES,
@@ -343,6 +377,7 @@ export function appCode(): Promise<AppCode> {
         RENAME,
         BASEPLATE_DOMAIN,
         ...RAISED,
+        CENTERING,
       ].map((file) => import(new URL(file, root).href))
     )) as [
       Pick<AppCode, 'buildPlanLayout'>,
@@ -372,6 +407,7 @@ export function appCode(): Promise<AppCode> {
       RaisedCode,
       RaisedRulesCode,
       LockCode,
+      CenteringCode,
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (
@@ -431,6 +467,7 @@ export function appCode(): Promise<AppCode> {
             drawer: plain.drawer,
             gridUnitMm: plain.gridUnitMm,
             gridUnitMmY: plain.gridUnitMmY ?? plain.gridUnitMm,
+            stashedBy: (whole, even) => centering.stashedByWholeCells(plain, whole, even),
           },
           {
             lowProfileBase: plain.lowProfileBase,
@@ -439,7 +476,10 @@ export function appCode(): Promise<AppCode> {
           }
         );
       },
-      withBaseplate: (layout, params, shift, lowProfileBase) => {
+      withBaseplate: (layout, params, shift, lowProfileBase, centered) => {
+        if (centered !== undefined) {
+          return centering.centeredLayout(layout, { params, lowProfileBase, ...centered });
+        }
         const plain = layout as unknown as Plain;
         const drawer =
           shift === undefined

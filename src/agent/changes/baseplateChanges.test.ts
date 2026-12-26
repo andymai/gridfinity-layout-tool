@@ -159,6 +159,7 @@ describe('prepareBaseplateChanges', () => {
       },
       gridUnitMm: 20,
       gridUnitMmY: 20,
+      stashedBy: () => 0,
     });
     const shift = (
       set: { path: string; value: unknown }[],

@@ -58,6 +58,13 @@ describe('the setting tool text that the model reads', () => {
     expect(unnamed(baseplate, ['gridShiftX', 'gridShiftY'])).toEqual([]);
     expect(baseplate).toContain('a positive gridShiftX moves it to the right');
     expect(baseplate).toContain('a positive gridShiftY to the back');
+  });
+
+  it('leaves the math of a centered grid to the app', () => {
+    const baseplate = toolText(appTool('propose_baseplate_changes'));
+    expect(baseplate).toContain('give center equalMargins');
+    expect(baseplate).toContain('give center wholeCells only when');
+    expect(baseplate).toContain('Only center wholeCells changes');
     expect(baseplate).toContain('need a drawer with a custom shape');
   });
 

@@ -3,8 +3,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { PreparedCall } from '@/agent/client/session';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLayoutStore } from '@/core/store';
-import { layoutId } from '@/core/types';
-import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { binId, gridUnits, heightUnits, layoutId } from '@/core/types';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { BaseplateCallData } from '../../utils/baseplateCalls';
 import { AskAiSettingChanges, AskAiSettingGroups } from './AskAiSettingChanges';
 
@@ -36,6 +36,35 @@ describe('AskAiSettingChanges', () => {
     expect(screen.getByText('On')).toBeInTheDocument();
     expect(
       screen.getByText('The baseplate shows these changes until you choose.')
+    ).toBeInTheDocument();
+  });
+
+  it('names the bins that a smaller grid puts in the stash', () => {
+    const drawer = { width: gridUnits(4.5), depth: gridUnits(3), height: heightUnits(6) };
+    const bins = [
+      createTestBin({
+        id: binId('p'),
+        label: 'Pens',
+        x: gridUnits(4),
+        y: gridUnits(0),
+        width: gridUnits(0.5),
+        depth: gridUnits(1),
+      }),
+    ];
+    useLayoutStore.setState({
+      layout: createTestLayout({ drawer, bins, baseplateParams: DEFAULT_BASEPLATE_PARAMS }),
+      activeLayoutId: layoutId('desk'),
+    });
+    const data = { tool: 'baseplate', layoutId: 'desk', changes: [], params: null };
+    render(
+      <AskAiSettingChanges
+        call={{ ...call(), data: { ...data, input: { summary: 'Center', center: 'wholeCells' } } }}
+        previewing
+      />
+    );
+    expect(screen.getByText('Drawer width in grid units')).toBeInTheDocument();
+    expect(
+      screen.getByText('1 bin no longer fits and moves to the stash: Pens')
     ).toBeInTheDocument();
   });
 

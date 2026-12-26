@@ -295,6 +295,7 @@ export type {
   SeeLayoutData,
   SeePhotoData,
   ProposeBaseplateChangesData,
+  WholeCellGrid,
   ProposeBaseplateChangesInput,
   ProposeChangesData,
   ProposeChangesInput,

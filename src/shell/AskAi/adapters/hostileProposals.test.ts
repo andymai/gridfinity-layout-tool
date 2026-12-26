@@ -1803,6 +1803,41 @@ describe('open_export of a layout and a baseplate', () => {
   });
 });
 
+describe('propose_baseplate_changes with a center', () => {
+  const run = async (input: Record<string, unknown>) => {
+    await baseplateSubject.reset();
+    const [one] = await baseplateSubject.run([
+      { name: PROPOSE_BASEPLATE_CHANGES, input: { summary: 'Center', ...input } },
+    ]);
+    return { ...one, writes: baseplateSubject.writes(), previews: baseplateSubject.previews() };
+  };
+
+  it.each([
+    'middle',
+    '',
+    '__proto__',
+    'wholeCells '.repeat(500),
+    null,
+    true,
+    4.5,
+    ['wholeCells'],
+    { toString: 'wholeCells' },
+  ])('refuses %j before it writes or shows anything', async (center) => {
+    const result = await run({ center });
+    expect(proposeBaseplateChangesData.parse(result.settled)).toMatchObject({ outcome: 'refused' });
+    expect(result).toMatchObject({ applied: null, writes: 0, previews: 0 });
+  });
+
+  it('refuses a center in a shaped drawer, and one beside a setting that the app refuses', async () => {
+    const shaped = await run({ center: 'wholeCells' });
+    expect(shaped.settled).toMatchObject({ outcome: 'refused', path: 'center' });
+    expect(shaped).toMatchObject({ applied: null, writes: 0, previews: 0 });
+    const mixed = await run({ center: 'wholeCells', set: [{ path: 'paddingLeft', value: 1e9 }] });
+    expect(mixed.settled).toMatchObject({ outcome: 'refused', path: 'paddingLeft' });
+    expect(mixed).toMatchObject({ applied: null, writes: 0, previews: 0 });
+  });
+});
+
 describeHostileProposals(layoutSubject);
 describeHostileProposals(layoutExportSubject);
 describeHostileProposals(baseplateExportSubject);
