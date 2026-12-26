@@ -1,0 +1,31 @@
+import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract';
+import { err, ok } from '@/core/result';
+import type { Result } from '@/core/result';
+import type { TFunction } from '@/i18n';
+import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/askAiEntry';
+import { parseTypedNumber } from '@/shared/utils/lengthUnit';
+
+const MIN_MM = 1;
+const MAX_MM = CUTOUT_CHANGE_LIMITS.SIZE_MM;
+
+/** The typed length of a tool in mm: undefined for an empty field, null for a length that no tool has. */
+export function photoLengthMm(text: string): number | null | undefined {
+  if (text.trim() === '') return undefined;
+  const mm = parseTypedNumber(text);
+  return mm >= MIN_MM && mm <= MAX_MM ? mm : null;
+}
+
+/** The question with the length that goes with its photo, or why the two cannot go, in the reader's language. */
+export function withPhotoLength(
+  question: string,
+  { photo, length }: { readonly photo: unknown; readonly length: string },
+  t: TFunction
+): Result<string, string> {
+  const mm = photo === null ? undefined : photoLengthMm(length);
+  if (mm === undefined) return ok(question);
+  if (mm === null) return err(t('askAi.photo.lengthInvalid', { min: MIN_MM, max: MAX_MM }));
+  const asked = `${question.trim()}\n\n${t('askAi.photo.lengthLine', { length: String(mm) })}`;
+  return asked.length > ASK_AI_QUESTION_MAX
+    ? err(t('askAi.questionTooLong', { max: ASK_AI_QUESTION_MAX }))
+    : ok(asked);
+}

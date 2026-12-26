@@ -41,6 +41,10 @@ import {
   SEE_PREVIEW_UNAVAILABLE,
   formatSeePreview,
   seePreviewData,
+  SEE_PHOTO,
+  SEE_PHOTO_UNAVAILABLE,
+  formatSeePhoto,
+  seePhotoData,
   SEE_LAYOUT,
   SEE_LAYOUT_DECLINED,
   SEE_LAYOUT_UNAVAILABLE,
@@ -100,6 +104,7 @@ import type {
   OpenCopySettingsData,
   SeePreviewData,
   SeeLayoutData,
+  SeePhotoData,
 } from '../agent/index.js';
 import { picturesMatch } from './picture.js';
 import type { PictureNote } from './picture.js';
@@ -309,6 +314,21 @@ const APP_READS: readonly (readonly [string, ClientTool])[] = [
       },
       declined: SEE_LAYOUT_DECLINED,
       unavailable: SEE_LAYOUT_UNAVAILABLE,
+    },
+  ],
+  [
+    SEE_PHOTO,
+    {
+      kind: 'yours',
+      label: () => 'Looking at your photo again',
+      step: { key: 'seePhoto' },
+      output: seePhotoData,
+      format: (data, _input, sent = false) => formatSeePhoto(data as SeePhotoData, sent),
+      picture: (data) => {
+        const seen = data as SeePhotoData;
+        return seen.outcome === 'shown' ? seen : null;
+      },
+      unavailable: SEE_PHOTO_UNAVAILABLE,
     },
   ],
 ];

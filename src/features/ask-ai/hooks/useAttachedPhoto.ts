@@ -8,6 +8,8 @@ import { attachScan } from '../utils/attachScan';
 interface AttachedPhoto {
   readonly photo: AskPhoto | null;
   readonly preparing: boolean;
+  readonly length: string;
+  readonly scan: boolean;
   readonly problem: 'unreadable' | 'tooLarge' | null;
 }
 
@@ -22,6 +24,12 @@ export function useAttachedPhoto(): AttachedPhoto {
     void attachScan(scan);
   }, [waiting]);
   return useAskAiPhoto(
-    useShallow((s) => ({ photo: s.photo, preparing: s.preparing, problem: s.problem }))
+    useShallow(({ photo, preparing, length, scan, problem }) => ({
+      photo,
+      preparing,
+      length,
+      scan,
+      problem,
+    }))
   );
 }

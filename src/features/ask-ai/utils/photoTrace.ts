@@ -1,5 +1,11 @@
 import type { AskPhoto } from '@/agent/client/session';
-import { PHOTO_OUTLINE_LIMITS, photoScaleWrong, readPhotoOutlinesData } from '@/agent/contract';
+import {
+  LONGEST_TOOL,
+  PHOTO_OUTLINE_LIMITS,
+  coversPhoto,
+  photoScaleWrong,
+  readPhotoOutlinesData,
+} from '@/agent/contract';
 import type { KnownLength, PhotoScale, PhotoTool, ReadPhotoOutlinesData } from '@/agent/contract';
 import type { TracedOutline } from '@/agent/reader/cutoutNew';
 import { alignedOutline } from '@/agent/changes/pocketOutline';
@@ -260,10 +266,18 @@ interface Reading {
 // The model can read the outlines again in a later round, and the trace is slow.
 const traces = new WeakMap<AskPhoto, Reading>();
 
+function knownTool(tools: readonly PhotoTool[], id: string): PhotoTool | undefined {
+  if (id !== LONGEST_TOOL) return tools.find((one) => one.id === id && one.longPx > 0);
+  return tools
+    .filter((one) => one.longPx > 0 && !coversPhoto(one))
+    .sort((a, b) => b.longPx - a.longPx)
+    .at(0);
+}
+
 function scaledBy({ data, scene }: Traced, known: KnownLength): ReadPhotoOutlinesData {
   const traced = data.photo;
   if (traced === null) return data;
-  const named = traced.tools.find((one) => one.id === known.tool && one.longPx > 0);
+  const named = knownTool(traced.tools, known.tool);
   if (named === undefined) return UNKNOWN_TOOL;
   const mmPerPx = known.longMm / named.longPx;
   const outlines = scene === null ? new Map() : givenOutlines(scene, mmPerPx);
@@ -271,14 +285,14 @@ function scaledBy({ data, scene }: Traced, known: KnownLength): ReadPhotoOutline
   const key =
     traced.key === undefined || outlines.size === 0
       ? undefined
-      : photoKey(`${traced.key}:given:${known.tool}:${known.longMm}`);
+      : photoKey(`${traced.key}:given:${named.id}:${known.longMm}`);
   if (key !== undefined) keepPhotoOutlines(key, outlines);
   const scaled = readPhotoOutlinesData.safeParse({
     ...data,
     photo: {
       ...rest,
       ...(key === undefined ? {} : { key }),
-      scale: { kind: 'given', tool: known.tool, longMm: known.longMm },
+      scale: { kind: 'given', tool: named.id, longMm: known.longMm },
       tools: traced.tools.map((one) => ({
         ...one,
         longMm: withinMm(one.longPx * mmPerPx),

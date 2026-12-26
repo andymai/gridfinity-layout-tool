@@ -5,6 +5,7 @@ import { Button, IconButton, Popover, ProgressBar, Textarea, cn } from '@/design
 import { useTranslation } from '@/i18n';
 import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/askAiEntry';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
+import { AskAiAttachedPhoto } from '../AskAiAttachedPhoto';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 
 /** A command that the menu offers while the reader types after a slash. */
@@ -42,6 +43,10 @@ export interface AskAiComposerProps {
   /** Takes a picked or pasted image. Without it, the composer takes no photos. */
   readonly onAttachPhoto?: (file: File) => void;
   readonly onRemovePhoto?: () => void;
+  /** The length of the longest tool in the photo, as the reader typed it. */
+  readonly photoLength?: string;
+  /** Without it, the composer asks for no length. */
+  readonly onPhotoLength?: (text: string) => void;
 }
 
 const ONE_ADDRESS = /^\s*(?:https?|data|blob|file):\S*\s*$/i;
@@ -136,6 +141,8 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
       photoPreparing = false,
       onAttachPhoto,
       onRemovePhoto,
+      photoLength = '',
+      onPhotoLength,
     },
     ref
   ) {
@@ -329,40 +336,12 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
           </ul>
         )}
         {(photo !== null || photoPreparing) && (
-          <div className="mb-2 flex animate-fade-in items-center gap-2.5 rounded-xl border border-stroke-subtle bg-surface p-1.5 pr-2 text-xs text-content-secondary">
-            {photo !== null && !photoPreparing ? (
-              <img
-                src={`data:image/jpeg;base64,${photo.data}`}
-                alt={t('askAi.photo.alt')}
-                className="h-10 w-10 flex-none rounded-lg object-cover"
-              />
-            ) : (
-              <span
-                aria-hidden="true"
-                className="h-10 w-10 flex-none animate-pulse rounded-lg bg-surface-elevated motion-reduce:animate-none"
-              />
-            )}
-            <span className="min-w-0 flex-1 truncate">
-              {photo !== null && !photoPreparing
-                ? t('askAi.photo.size', {
-                    width: String(photo.width),
-                    height: String(photo.height),
-                  })
-                : t('askAi.photo.preparing')}
-            </span>
-            {onRemovePhoto && (
-              <IconButton
-                type="button"
-                size="sm"
-                aria-label={t('askAi.photo.remove')}
-                title={t('askAi.photo.remove')}
-                className="h-7 w-7 flex-none text-content-tertiary"
-                onClick={onRemovePhoto}
-              >
-                <Glyph paths={['M4.5 4.5l7 7M11.5 4.5l-7 7']} className="h-3.5 w-3.5" />
-              </IconButton>
-            )}
-          </div>
+          <AskAiAttachedPhoto
+            photo={photoPreparing ? null : photo}
+            length={photoLength}
+            onLength={onPhotoLength}
+            onRemove={onRemovePhoto}
+          />
         )}
         <div
           data-focus-ring

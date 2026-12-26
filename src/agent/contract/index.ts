@@ -159,11 +159,13 @@ export {
 } from './cutoutReader';
 export type { MyCutoutsData, PocketSummary, ReadMyCutoutsData } from './cutoutReader';
 export {
+  LONGEST_TOOL,
   PHOTO_OUTLINE_LIMITS,
   PHOTO_SCALES,
   READ_PHOTO_OUTLINES,
   formatReadPhotoOutlines,
   photoScaleFacts,
+  coversPhoto,
   photoScaleWrong,
   readPhotoOutlinesData,
   readPhotoOutlinesInput,
@@ -308,6 +310,14 @@ export {
   seePreviewInput,
 } from './previewPicture';
 export type { PreviewShot, SeePreviewData, ShownPreview } from './previewPicture';
+export {
+  SEE_PHOTO,
+  SEE_PHOTO_UNAVAILABLE,
+  formatSeePhoto,
+  seePhotoData,
+  seePhotoInput,
+} from './photoPicture';
+export type { SeePhotoData } from './photoPicture';
 export {
   SEE_LAYOUT,
   SEE_LAYOUT_DECLINED,
