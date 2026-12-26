@@ -1057,16 +1057,18 @@ describe('the photo of the chat, seen again', () => {
   beforeEach(() => {
     photo = { ...photo };
     vi.mocked(originalOf).mockReturnValue(file);
-    vi.mocked(downscalePhoto).mockReset().mockResolvedValue(
-      ok({
-        bytes: new Uint8Array([255, 216, 255]),
-        size: 3,
-        sha256: 'b'.repeat(64),
-        width: 1024,
-        height: 768,
-        quality: 0.9,
-      })
-    );
+    vi.mocked(downscalePhoto)
+      .mockReset()
+      .mockResolvedValue(
+        ok({
+          bytes: new Uint8Array([255, 216, 255]),
+          size: 3,
+          sha256: 'b'.repeat(64),
+          width: 1024,
+          height: 768,
+          quality: 0.9,
+        })
+      );
   });
 
   it('sends the newest photo at the size of a picture, with no question to the reader', async () => {
