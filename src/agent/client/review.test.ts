@@ -117,6 +117,19 @@ describe('a change card that the reader passed with a new question', () => {
     expect(session.busy()).toBe(false);
   });
 
+  it('offers no second Apply after one that saved some of its designs', async () => {
+    const made = [{ name: 'Tray', designId: 'tray' }];
+    apply.mockResolvedValue({ ...REFUSED, reason: 'The device is full.', made });
+    await passACard(wall('toolu_a'));
+    await session.review(first());
+    await session.answerRequest(first(), { changes: true });
+    expect(first()).toMatchObject({ request: null, passed: { partly: true } });
+    const calls = prepareCalls.mock.calls.length;
+    await session.review(first());
+    expect(prepareCalls.mock.calls).toHaveLength(calls);
+    expect(first().request).toBeNull();
+  });
+
   it('is gone after the reader says no to it', async () => {
     await passACard(wall('toolu_a'));
     await session.review(first());

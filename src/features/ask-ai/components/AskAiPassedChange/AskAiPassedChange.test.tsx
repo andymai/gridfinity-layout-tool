@@ -67,6 +67,20 @@ describe('AskAiPassedChange', () => {
     expect(screen.getByText('The app could not apply this change. Try again.')).toBeInTheDocument();
   });
 
+  it('points to the library, with no way back, after a part of it was saved', () => {
+    render(
+      <AskAiPassedChange
+        change={change({ problem: 'The device is full.', partly: true })}
+        toolMode="layout"
+        onReview={onReview}
+      />
+    );
+    expect(screen.getByText('Partly applied')).toBeInTheDocument();
+    expect(screen.getByText(/designs that saved are in your library/)).toBeInTheDocument();
+    expect(screen.queryByText('Not applied')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('gives a finger a target of 44 px', () => {
     render(<AskAiPassedChange change={change()} toolMode="layout" onReview={onReview} touch />);
     expect(button()).toHaveClass('min-h-[44px]', 'pointer-coarse:min-h-[44px]');
