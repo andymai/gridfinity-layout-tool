@@ -2195,7 +2195,10 @@ const cardFrontTab: Shot = {
       .first();
     await placement.click();
     await s.ui.warm(10);
-    const edges = s.page.getByRole('group', { name: label('binDesigner.tabEdges'), exact: true });
+    const edges = s.page.getByRole('radiogroup', {
+      name: label('binDesigner.tabEdges'),
+      exact: true,
+    });
     const top = (await s.box(tabs)).y - 14;
     const bottom = (await s.box(edges)).y + (await s.box(edges)).height + 14;
     const height = bottom - top;

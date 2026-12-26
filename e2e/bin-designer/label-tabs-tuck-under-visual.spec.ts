@@ -40,33 +40,27 @@ test.describe('Label tabs — tuck-under ledges (#1898)', () => {
     await expect(canvas).toBeVisible({ timeout: 120_000 });
     await waitForGenerationComplete(page);
 
-    // -- Enable Label Tabs + expand the Customize panel --
+    // -- Enable Label Tabs + open the folds of its controls --
     const labelTabsSwitch = page.getByRole('switch', { name: /label tabs/i });
     await expect(labelTabsSwitch).toBeVisible({ timeout: 15_000 });
     await labelTabsSwitch.scrollIntoViewIfNeeded();
     await labelTabsSwitch.click();
     await waitForGenerationComplete(page);
 
-    // FeatureToggle keeps detail controls behind a Customize button.
-    // Scope to the Label-tabs FeatureToggle wrapper by going up from the
-    // switch (switch → flex row → FeatureToggle outer div) so we don't
-    // accidentally hit another section's Customize button.
-    const labelTabsWrapper = labelTabsSwitch.locator('xpath=ancestor::div[2]');
-    const customizeBtn = labelTabsWrapper.getByRole('button', { name: 'Customize', exact: true });
-    await customizeBtn.scrollIntoViewIfNeeded();
-    await customizeBtn.click();
-    const labelTabsRegion = page.getByRole('region', { name: /label tabs settings/i });
-    await expect(labelTabsRegion).toHaveAttribute('aria-hidden', 'false', { timeout: 5000 });
+    // The tab controls sit in two folds that start closed.
+    const placementFold = page.getByRole('button', { name: 'Placement', exact: true });
+    const shapeFold = page.getByRole('button', { name: /^tab shape/i });
+    for (const fold of [placementFold, shapeFold]) {
+      await fold.click();
+      await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    }
 
     // -- Default state: back edge selected, alignment HIDDEN at width=100% --
-    const edgesGroup = page.getByRole('group', { name: /tab edges/i });
+    const edgesGroup = page.getByRole('radiogroup', { name: /tab edges/i });
     await expect(edgesGroup).toBeVisible();
-    await expect(edgesGroup.getByRole('button', { name: 'Back' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    await expect(edgesGroup.getByRole('radio', { name: 'Back' })).toBeChecked();
     // Alignment control should NOT be present at 100% width (default)
-    await expect(page.getByRole('group', { name: /tab alignment/i })).toHaveCount(0);
+    await expect(page.getByRole('radiogroup', { name: /tab alignment/i })).toHaveCount(0);
 
     await page.screenshot({
       path: '/tmp/label-tabs-1-default-back-only.png',
@@ -80,7 +74,7 @@ test.describe('Label tabs — tuck-under ledges (#1898)', () => {
     await widthDec.click();
     await widthDec.click();
     // Alignment control should now appear (width < 100%)
-    await expect(page.getByRole('group', { name: /tab alignment/i })).toBeVisible({
+    await expect(page.getByRole('radiogroup', { name: /tab alignment/i })).toBeVisible({
       timeout: 5000,
     });
     await waitForGenerationComplete(page);
@@ -94,12 +88,12 @@ test.describe('Label tabs — tuck-under ledges (#1898)', () => {
     await widthInc.click();
     await widthInc.click();
     await widthInc.click();
-    await expect(page.getByRole('group', { name: /tab alignment/i })).toHaveCount(0);
+    await expect(page.getByRole('radiogroup', { name: /tab alignment/i })).toHaveCount(0);
 
     // -- Switch to 'both' edges --
-    const bothBtn = page.getByRole('button', { name: 'Both', exact: true });
-    await bothBtn.click();
-    await expect(bothBtn).toHaveAttribute('aria-pressed', 'true');
+    const bothOption = edgesGroup.getByRole('radio', { name: 'Both' });
+    await bothOption.click();
+    await expect(bothOption).toBeChecked();
     await waitForGenerationComplete(page);
     await page.screenshot({
       path: '/tmp/label-tabs-3-edges-both.png',
@@ -129,10 +123,10 @@ test.describe('Label tabs — tuck-under ledges (#1898)', () => {
     //    spinbutton inputs directly (faster than a click-loop). With
     //    edges='both' on the default 2u×2u 1-row bin (cellD ≈ 81mm),
     //    2·40 + 2·15 = 110 > 81 fires the collision guard.
-    const depthInput = labelTabsRegion.getByRole('spinbutton', { name: /tab depth/i });
+    const depthInput = page.getByRole('spinbutton', { name: /tab depth/i });
     await depthInput.fill('40');
     await depthInput.press('Enter');
-    const insetInput = labelTabsRegion.getByRole('spinbutton', { name: /tab inset/i });
+    const insetInput = page.getByRole('spinbutton', { name: /tab inset/i });
     await insetInput.fill('15');
     await insetInput.press('Enter');
     await waitForGenerationComplete(page);

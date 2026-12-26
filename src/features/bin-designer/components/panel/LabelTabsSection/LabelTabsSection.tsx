@@ -11,7 +11,6 @@ import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 import { useCallback, useState } from 'react';
 import { FeatureToggle } from '../FeatureToggle';
 import { FeatureTip } from '../../FeatureTip';
-import { getSegmentClass, SEGMENT_GROUP_CLASS } from '@/shared/components/segmentedControlClasses';
 import { Button, Stepper, InfoIcon, SegmentedControl } from '@/design-system';
 import { DESIGNER_CONSTRAINTS } from '../../../constants';
 import type { LabelTabAlignment, LabelTabEdges } from '../../../types';
@@ -202,28 +201,16 @@ export function LabelTabsSection() {
                     />
                   </LabelInfo>
                 </span>
-                <div
-                  role="group"
+                <SegmentedControl
                   aria-label={t('binDesigner.socketStyle')}
-                  className={SEGMENT_GROUP_CLASS}
-                >
-                  {SOCKET_STYLE_OPTIONS.map((option) => {
-                    const current = state.label.socketStyle ?? 'clickIn';
-                    return (
-                      <Button
-                        key={option}
-                        type="button"
-                        variant="ghost"
-                        touchTarget={false}
-                        onClick={() => handlers.setSocketStyle(option)}
-                        aria-pressed={current === option}
-                        className={`flex-1 ${getSegmentClass(current === option)}`}
-                      >
-                        {t(`binDesigner.socketStyle.${option}`)}
-                      </Button>
-                    );
-                  })}
-                </div>
+                  fullWidth
+                  value={state.label.socketStyle ?? 'clickIn'}
+                  onChange={handlers.setSocketStyle}
+                  options={SOCKET_STYLE_OPTIONS.map((option) => ({
+                    value: option,
+                    label: t(`binDesigner.socketStyle.${option}`),
+                  }))}
+                />
               </div>
               {(state.label.socketStyle ?? 'clickIn') === 'clickIn' && (
                 <FeatureToggle
@@ -319,28 +306,16 @@ export function LabelTabsSection() {
             <div className="space-y-3">
               <div>
                 <FieldLabel>{t('binDesigner.tabEdges')}</FieldLabel>
-                <div
-                  role="group"
+                <SegmentedControl
                   aria-label={t('binDesigner.tabEdges')}
-                  className={SEGMENT_GROUP_CLASS}
-                >
-                  {EDGES_OPTIONS.map((option) => {
-                    const current = state.label.edges ?? 'back';
-                    return (
-                      <Button
-                        key={option}
-                        type="button"
-                        variant="ghost"
-                        touchTarget={false}
-                        onClick={() => handlers.setTabEdges(option)}
-                        aria-pressed={current === option}
-                        className={`flex-1 ${getSegmentClass(current === option)}`}
-                      >
-                        {t(`binDesigner.tabEdges.${option}`)}
-                      </Button>
-                    );
-                  })}
-                </div>
+                  fullWidth
+                  value={state.label.edges ?? 'back'}
+                  onChange={handlers.setTabEdges}
+                  options={EDGES_OPTIONS.map((option) => ({
+                    value: option,
+                    label: t(`binDesigner.tabEdges.${option}`),
+                  }))}
+                />
                 {state.tabsTooDeep && (
                   <div className="mt-1 flex items-start gap-2 text-xs text-warning">
                     <InfoIcon size="xs" className="mt-0.5 shrink-0" />
@@ -374,25 +349,16 @@ export function LabelTabsSection() {
                       <InfoIcon size="xs" className="text-content-tertiary" />
                     </span>
                   </span>
-                  <div
-                    role="group"
+                  <SegmentedControl
                     aria-label={t('binDesigner.tabAlignment')}
-                    className={SEGMENT_GROUP_CLASS}
-                  >
-                    {ALIGNMENT_OPTIONS.map((option) => (
-                      <Button
-                        key={option}
-                        type="button"
-                        variant="ghost"
-                        touchTarget={false}
-                        onClick={() => handlers.setTabAlignment(option)}
-                        aria-pressed={state.label.alignment === option}
-                        className={`flex-1 ${getSegmentClass(state.label.alignment === option)}`}
-                      >
-                        {t(`binDesigner.alignment.${option}`)}
-                      </Button>
-                    ))}
-                  </div>
+                    fullWidth
+                    value={state.label.alignment}
+                    onChange={handlers.setTabAlignment}
+                    options={ALIGNMENT_OPTIONS.map((option) => ({
+                      value: option,
+                      label: t(`binDesigner.alignment.${option}`),
+                    }))}
+                  />
                 </div>
               )}
             </div>
