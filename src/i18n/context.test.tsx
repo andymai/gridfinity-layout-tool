@@ -13,6 +13,8 @@ import {
   useFormatting,
   getStaticTranslation,
   getEnglishText,
+  preloadLocale,
+  PRELOAD_LIMIT_MS,
   _setLoadedEn,
   _resetActiveTranslations,
 } from '@/i18n/context';
@@ -335,6 +337,118 @@ describe('LocaleProvider readiness', () => {
       expect(result.current.isReady).toBe(true);
     });
     expect(result.current.t('toast.layoutCreated')).toBe('Neues Layout erstellt');
+  });
+});
+
+describe('preloadLocale', () => {
+  beforeEach(() => {
+    _setLoadedEn(null);
+    _resetActiveTranslations();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.doUnmock('@/i18n/locales/de.json');
+    vi.doUnmock('@/i18n/locales/fr.json');
+    _resetActiveTranslations();
+    _setLoadedEn(en);
+  });
+
+  /** Mounts a provider and records the text of every render, the first one included. */
+  function renderSave(locale: 'en' | 'de' | 'fr') {
+    const renders: string[] = [];
+    const { result } = renderHook(
+      () => {
+        const context = useLocale();
+        renders.push(context.t('common.save'));
+        return context;
+      },
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <LocaleProvider initialLocale={locale}>{children}</LocaleProvider>
+        ),
+      }
+    );
+    return { renders, result };
+  }
+
+  it.each([
+    ['en', 'Save'],
+    ['de', 'Speichern'],
+  ] as const)(
+    'gives the first render the %s strings, and loads nothing again',
+    async (locale, save) => {
+      await preloadLocale(locale);
+      expect(getStaticTranslation('common.save')).toBe(save);
+      expect(getEnglishText('common.save')).toBe('Save');
+
+      const { renders, result } = renderSave(locale);
+      expect(result.current.isReady).toBe(true);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      expect(renders).toEqual([save]);
+    }
+  );
+
+  it('leaves the provider to load a locale that is not the preloaded one', async () => {
+    await preloadLocale('en');
+
+    const { result } = renderSave('de');
+    expect(result.current.isReady).toBe(false);
+    await waitFor(() => expect(result.current.t('common.save')).toBe('Speichern'));
+  });
+
+  it('still switches the language after a preload', async () => {
+    await preloadLocale('en');
+    const { result } = renderSave('en');
+
+    act(() => result.current.setLocale('de'));
+    await waitFor(() => expect(result.current.t('common.save')).toBe('Speichern'));
+    act(() => result.current.setLocale('en'));
+    await waitFor(() => expect(result.current.t('common.save')).toBe('Save'));
+  });
+
+  it('resolves when the import is rejected, and the app renders without the strings', async () => {
+    vi.doMock('@/i18n/locales/de.json', () => {
+      throw new Error('Failed to load');
+    });
+
+    await expect(preloadLocale('de')).resolves.toBeUndefined();
+
+    const { renders, result } = renderSave('de');
+    expect(renders).toEqual(['common.save']);
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    expect(result.current.t('common.loading')).toBe('Loading...');
+  });
+
+  it('stops waiting for a slow locale, and drops the strings if they come later', async () => {
+    let answer: (module: { default: Record<string, string> }) => void = () => {};
+    vi.doMock(
+      '@/i18n/locales/fr.json',
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+    );
+    vi.useFakeTimers();
+    let settled = false;
+    const wait = preloadLocale('fr').then(() => {
+      settled = true;
+    });
+
+    await vi.advanceTimersByTimeAsync(PRELOAD_LIMIT_MS - 1);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await wait;
+    vi.useRealTimers();
+
+    // A language that the user picks meanwhile must not be replaced.
+    const { result } = renderSave('de');
+    await waitFor(() => expect(result.current.t('common.save')).toBe('Speichern'));
+    answer({ default: { 'common.save': 'Enregistrer' } });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(getStaticTranslation('common.save')).toBe('Speichern');
   });
 });
 

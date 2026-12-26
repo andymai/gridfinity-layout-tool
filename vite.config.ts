@@ -118,6 +118,37 @@ const collectPrecachedChunks = (): PluginOption => ({
   },
 });
 
+const ENGLISH_TEXT = fileURLToPath(new URL('./src/i18n/locales/en.json', import.meta.url));
+
+// The first paint waits for the English text (preloadLocale), and every locale
+// falls back to it. The browser would otherwise find the file only after it runs
+// the startup code. Low priority keeps it behind that code.
+const preloadEnglishText = (): PluginOption => ({
+  name: 'preload-english-text',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(_html, { bundle }) {
+      const chunk = Object.values(bundle ?? {}).find(
+        (output) => output.type === 'chunk' && output.moduleIds.includes(ENGLISH_TEXT)
+      );
+      if (!chunk) throw new Error(`${ENGLISH_TEXT} is in no chunk. Update ENGLISH_TEXT.`);
+      return [
+        {
+          tag: 'link',
+          attrs: {
+            rel: 'modulepreload',
+            fetchpriority: 'low',
+            crossorigin: true,
+            href: `/${chunk.fileName}`,
+          },
+          injectTo: 'head',
+        },
+      ];
+    },
+  },
+});
+
 const APP_ENTRY = fileURLToPath(new URL('./index.html', import.meta.url));
 const PHONE_SHELL = fileURLToPath(new URL('./src/shell/layouts/MobileLayout.tsx', import.meta.url));
 const THREE_STACK =
@@ -180,6 +211,7 @@ export default defineConfig({
     contentRoutesPlugin(),
     mediapipeAssetsPlugin(),
     minifyJsonAssets(),
+    preloadEnglishText(),
     collectPrecachedChunks(),
     workerOnlyPackages(),
     posthogSourcemaps(),
