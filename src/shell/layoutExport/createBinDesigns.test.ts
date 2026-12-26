@@ -17,6 +17,10 @@ import { closeDesignerDb } from '@/features/bin-designer/storage/designerDb';
 import * as designerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import { loadRegistry } from '@/features/bin-designer';
 import type { SavedDesign } from '@/features/bin-designer';
+import { marginWants } from '@/features/design-linking/domain/marginWants';
+import type { MarginWants } from '@/features/design-linking/domain/marginWants';
+import { followMargin } from '@/features/design-linking/hooks/followMargin';
+import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
 import { lentMargin } from '@/shared/utils/marginLedger';
 import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { createBinDesigns } from './createBinDesigns';
@@ -48,6 +52,7 @@ const open = (bins: Bin[], id = HERE): void =>
 const linkOf = (id: string): DesignId | undefined =>
   useLayoutStore.getState().layout.bins.find((b) => b.id === id)?.linkedDesignId;
 const saved = async (): Promise<SavedDesign[]> => expectOk(await designerStorage.listDesigns());
+const wants = (): MarginWants => marginWants(useLayoutStore.getState().layout);
 const names = async (): Promise<string[]> => (await saved()).map(({ name }) => name).sort();
 const run = () => createBinDesigns(createCqrsMutations(commandBus), nameEdge);
 const update = (id: string, updates: Record<string, unknown>): void => {
@@ -72,6 +77,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   vi.restoreAllMocks();
+  registerLinkedSlantResolver(null);
   closeDesignerDb();
 });
 
@@ -96,6 +102,39 @@ describe('createBinDesigns', () => {
     expect(await run()).toMatchObject({ kind: 'linked', bins: 2 });
     expect([linkOf('a'), linkOf('edge')]).toEqual(links);
     expect(await saved()).toHaveLength(2);
+  });
+
+  it('takes them again after the designs gave the drawer margin back', async () => {
+    const reach = async (): Promise<unknown[]> =>
+      (await saved())
+        .map(({ params }) => [params?.overhang?.left ?? 0, params?.overhang?.right ?? 0])
+        .sort();
+    const lent = [
+      [0, 5],
+      [5, 0],
+    ];
+    open([
+      bin('west', 0, { extendToMargin: true }),
+      bin('mid', 3),
+      bin('east', 7, { extendToMargin: true }),
+    ]);
+    registerLinkedSlantResolver(() => ({ width: 1, depth: 1, height: 3 }));
+    const before = wants();
+    await run();
+    const ids = ['west', 'mid', 'east'];
+    const links = ids.map(linkOf);
+    expect(await reach()).toEqual([[0, 0], ...lent]);
+    const linked = wants();
+    useHistoryStore.getState().undo();
+    await followMargin(linked, wants(), HERE, nameEdge);
+    expect((await reach()).flat()).toEqual([0, 0, 0, 0, 0, 0]);
+
+    expect(await run()).toMatchObject({ kind: 'linked', designs: 3, bins: 3 });
+    expect(await saved()).toHaveLength(3);
+    expect(new Set(ids.map(linkOf))).toEqual(new Set(links));
+    await followMargin(before, wants(), HERE, nameEdge);
+    expect(await reach()).toEqual([[0, 0], ...lent]);
+    expect(await saved()).toHaveLength(3);
   });
 
   it('adds a later bin of a size to the design that the layout has for it', async () => {
@@ -183,6 +222,14 @@ describe('createBinDesigns', () => {
     expect(linkOf('a')).toBeDefined();
     expect([linkOf('b'), linkOf('wide')]).toEqual([undefined, undefined]);
     expect(await names()).toEqual(['1×1×3 Bin']);
+  });
+
+  it('counts the bins with no possible design as they are after the save', async () => {
+    open([bin('a', 1), bin('low', 2, { height: heightUnits(0.5) })]);
+    duringSave(() => update('low', { height: heightUnits(6) }));
+    // The bin can have a design now, so the button for it has to stay.
+    expect(await run()).toEqual({ kind: 'linked', designs: 1, bins: 1, left: 0 });
+    expect(linkOf('low')).toBeUndefined();
   });
 
   it('does nothing for a layout with no bin to design', async () => {
