@@ -169,8 +169,8 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     }
     const envelope = await readStored(userId, id);
     if (envelope === 'stale') {
-      // The device keeps its own copy until its next pull, and an edit before
-      // that goes over every save that it did not get.
+      // The device keeps its own copy until a later pull gets the body, and an
+      // edit before that goes over every save that it did not get.
       answerStale(res);
       return;
     }
