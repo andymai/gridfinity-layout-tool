@@ -9,7 +9,7 @@ import { applyEvent } from '@/core/cqrs/projection/replay';
 import { updateDrawer } from '../drawer/updateDrawer';
 import { setActiveBaseplate } from '../layout/setActiveBaseplate';
 import { setBaseplateParams } from '../layout/setBaseplateParams';
-import { moveOutdatesPrint } from './printedMark';
+import { moveOutdatesPrint, printedOverhang } from './printedMark';
 import { moveBinFromStaging } from './moveBinFromStaging';
 import { restoreBinsFromStaging } from './restoreBinsFromStaging';
 import { makeBin, makeLayout } from './_testHelpers';
@@ -187,6 +187,26 @@ describe('moveOutdatesPrint', () => {
       false
     );
     expect(moveOutdatesPrint(shaped, away, from)).toBe(true);
+  });
+
+  it('tells a draft from a chamfer that matches it at one wall height only', () => {
+    const frame = { drawer, baseplateParams: params };
+    const draft = bin({
+      marginTaper: { profile: 'draft', bandHeight: 0, enabled: true, angleDeg: 10 },
+    });
+    const twin = printedOverhang(draft, frame)?.taper;
+    if (!twin) throw new Error('no taper');
+    const chamfer = bin({
+      marginTaper: {
+        profile: 'chamfer',
+        bandHeight: twin.bandHeight,
+        enabled: true,
+        flare: twin.left,
+      },
+    });
+    expect(printedOverhang(chamfer, frame)?.taper).toEqual(twin);
+    expect(moveOutdatesPrint(chamfer, draft, frame)).toBe(true);
+    expect(moveOutdatesPrint(draft, { ...draft }, frame)).toBe(false);
   });
 
   it('compares an expansion with the margin that gives the same walls', () => {

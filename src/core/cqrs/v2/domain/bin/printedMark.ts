@@ -24,8 +24,14 @@ const FIXED_WALL: DraftWallInputs = {
   base: { style: 'standard', tile: false },
 };
 
+/**
+ * A draft resolves to a chamfer, and the two can match at the fixed wall only,
+ * so `draft` keeps them apart.
+ */
+type PrintedOverhang = ResolvedOverhang & { readonly draft: boolean };
+
 /** The overhang that the bin prints with, turned as the part faces. Null when its walls stay on its cells. */
-export function printedOverhang(bin: Bin, frame: MarginFrame): ResolvedOverhang | null {
+export function printedOverhang(bin: Bin, frame: MarginFrame): PrintedOverhang | null {
   const placed = resolveBinOverhang(
     bin,
     { ...frame, heightUnitMm: FIXED_WALL.heightUnitMm },
@@ -34,14 +40,15 @@ export function printedOverhang(bin: Bin, frame: MarginFrame): ResolvedOverhang 
   );
   if (!placed) return null;
   const overhang = resolveOverhang(overhangInDesign(placed, bin, bin));
-  return hasOverhang(overhang) ? overhang : null;
+  if (!hasOverhang(overhang)) return null;
+  return { ...overhang, draft: overhang.taper !== null && placed.taper?.profile === 'draft' };
 }
 
-function sameOverhang(a: ResolvedOverhang | null, b: ResolvedOverhang | null): boolean {
+function sameOverhang(a: PrintedOverhang | null, b: PrintedOverhang | null): boolean {
   if (!a || !b) return a === b;
   const sameSides = (p: WallTaperSides, q: WallTaperSides): boolean =>
     SLANT_SIDES.every((side) => Math.abs(p[side] - q[side]) <= SIDE_EPS_MM);
-  if (!sameSides(a, b) || a.feet !== b.feet) return false;
+  if (!sameSides(a, b) || a.feet !== b.feet || a.draft !== b.draft) return false;
   if (!a.taper || !b.taper) return a.taper === b.taper;
   return (
     a.taper.profile === b.taper.profile &&
