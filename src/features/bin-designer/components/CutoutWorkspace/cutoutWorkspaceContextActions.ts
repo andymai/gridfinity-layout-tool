@@ -33,6 +33,8 @@ interface BuildContextActionsArgs {
   copySelected: () => void;
   duplicateSelected: () => void;
   deleteSelected: () => void;
+  /** False when every selected shape is locked. */
+  canDelete: boolean;
   exportSelectedAsSvg: () => void;
   pasteFromClipboard: () => void;
   selectAll: () => void;
@@ -71,6 +73,7 @@ export function buildCutoutContextActions(args: BuildContextActionsArgs): Contex
     copySelected,
     duplicateSelected,
     deleteSelected,
+    canDelete,
     exportSelectedAsSvg,
     pasteFromClipboard,
     selectAll,
@@ -116,6 +119,7 @@ export function buildCutoutContextActions(args: BuildContextActionsArgs): Contex
     actions.push({
       label: t('common.delete'),
       onClick: deleteSelected,
+      disabled: !canDelete,
       danger: true,
       dividerAfter: true,
       shortcut: { keys: 'Del' },

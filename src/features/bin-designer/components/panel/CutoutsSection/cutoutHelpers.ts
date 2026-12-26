@@ -1,9 +1,10 @@
 /**
  * Pure helpers for cutout interaction: cloning with group-id remapping,
- * paste-position clamping, and default cutout construction.
+ * the offset of a copy, and default cutout construction.
  */
 
 import type { Cutout, CutoutShape } from '@/features/bin-designer/types';
+import { stackBottomToTop } from '@/features/bin-designer/store/slices/cutoutSliceHelpers';
 import {
   remapGroupChain,
   unitTag,
@@ -23,7 +24,7 @@ import { DEFAULT_KNIFE_PRESET } from './knifeSlotPresets';
 import { knifeSlotCutout, knifeSlotSize } from '@/features/bin-designer/utils/knifeSlotCutout';
 import { translatePathPoints } from './pathGeometry';
 import { applyPathTransform, mapPathRings } from '@/features/bin-designer/utils/pathTransforms';
-import { boardPositionRange, clampToBoardAxis } from './geometryCore';
+import { constrainGroupDrag } from './geometry';
 // Re-exported: the implementation moved to `shared/` so the variant resolver can
 // reach it, and every existing caller keeps importing it from here.
 export { resizeAroundCenter } from '@/shared/utils/cutoutResize';
@@ -35,6 +36,7 @@ import {
   DEFAULT_SLOT_DEPTH,
   DEFAULT_TRAPEZOID_WIDTH,
   DEFAULT_TRAPEZOID_DEPTH,
+  PASTE_OFFSET,
 } from './cutoutInteractionTypes';
 import { generateUUID } from '@/shared/utils/uuid';
 
@@ -82,29 +84,60 @@ export function applyCutoutPreview(cutout: Cutout, patch: Partial<Cutout>): Cuto
   return { ...cutout, ...patch, ...applyPathTransform(cutout, patch) };
 }
 
-/** Clamp a position so the cutout stays within bin bounds (both lower and upper). */
-export function clampedOffset(
-  original: Cutout,
-  offset: number,
-  binWidth: number,
-  binDepth: number
-): { x: number; y: number } {
-  return clampedDelta(original, offset, offset, binWidth, binDepth);
+/** An offset between a shape and its copy (mm). */
+export interface CopyStep {
+  readonly dx: number;
+  readonly dy: number;
 }
 
-/** Per-axis form, for the step-and-repeat chain's arbitrary offset. */
-export function clampedDelta(
-  original: Cutout,
-  dx: number,
-  dy: number,
+/** Two equal shapes closer than this (mm) on both axes look like one. */
+const HIDDEN_WITHIN = 0.5;
+
+function sameOutline(a: Cutout, b: Cutout): boolean {
+  return (
+    a.shape === b.shape && a.width === b.width && a.depth === b.depth && a.rotation === b.rotation
+  );
+}
+
+/**
+ * The one offset that every copy of a selection moves by. A clamp per shape
+ * would stop only the shape at the wall, and the copy of a group would be
+ * smaller than the group.
+ *
+ * At a wall, `step` can shrink until a copy hides on an equal shape. The copies
+ * then go to the nearest free step on the diagonal, down and left first. Null
+ * when no step is free.
+ */
+export function copyOffset(
+  originals: readonly Cutout[],
+  step: CopyStep,
+  cutouts: readonly Cutout[],
   binWidth: number,
   binDepth: number
-): { x: number; y: number } {
-  const range = boardPositionRange(original, binWidth, binDepth);
-  return {
-    x: clampToBoardAxis(original.x + dx, range.minX, range.maxX),
-    y: clampToBoardAxis(original.y + dy, range.minY, range.maxY),
+): CopyStep | null {
+  // A chain can repeat a step this small on purpose.
+  const hiddenWithin = Math.min(HIDDEN_WITHIN, Math.hypot(step.dx, step.dy) / 2);
+  const freeStep = (dx: number, dy: number): CopyStep | null => {
+    const offset = constrainGroupDrag(originals, dx, dy, binWidth, binDepth);
+    const hidden = originals.some((original) =>
+      cutouts.some(
+        (c) =>
+          Math.abs(original.x + offset.dx - c.x) < hiddenWithin &&
+          Math.abs(original.y + offset.dy - c.y) < hiddenWithin &&
+          sameOutline(original, c)
+      )
+    );
+    return hidden ? null : offset;
   };
+
+  const asked = freeStep(step.dx, step.dy);
+  if (asked) return asked;
+  const reach = Math.max(binWidth, binDepth);
+  for (let far = PASTE_OFFSET; far <= reach; far += PASTE_OFFSET) {
+    const free = freeStep(-far, -far) ?? freeStep(far, far);
+    if (free) return free;
+  }
+  return null;
 }
 
 /**
@@ -114,6 +147,10 @@ export function clampedDelta(
  * its cap refuses the tail of the batch, and selecting ids that were never added
  * leaves the editor holding a selection of shapes that do not exist — which the
  * step-and-repeat chain then measures its next offset against.
+ *
+ * The clones go to `onAdd` bottom to top and without a layer, so the store
+ * stacks them above everything in the order of their sources. On the layer of
+ * its source, a clone that overlaps it could not be pressed.
  */
 export function addClonedCutouts(
   originals: readonly Cutout[],
@@ -122,10 +159,8 @@ export function addClonedCutouts(
   offsetFn?: (original: Cutout) => { x: number; y: number },
   onClipped?: (landed: number, requested: number) => void
 ): readonly ClonedCutout[] {
-  const landed = cloneCutoutsWithGroups(originals, offsetFn).filter((clone) => {
-    const { originalId: _, ...cutout } = clone;
-    return onAdd(cutout);
-  });
+  const clones = cloneCutoutsWithGroups(stackBottomToTop(originals), offsetFn);
+  const landed = clones.filter(({ originalId: _id, zIndex: _layer, ...cutout }) => onAdd(cutout));
   setSelection(new Set(landed.map((c) => c.id)));
   // A cap refusal that only clears the selection reads as the command doing
   // nothing — the same silent truncation the SVG import already reports.

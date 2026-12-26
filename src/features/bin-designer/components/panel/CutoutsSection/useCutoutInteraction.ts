@@ -46,6 +46,7 @@ export function useCutoutInteraction({
   onRemove,
   onAdd,
   onAddRefused,
+  transaction,
   onGroup,
   onUngroup,
   onMakeRepeat,
@@ -228,13 +229,25 @@ export function useCutoutInteraction({
 
   // ── Bulk operations ────────────────────────────────────────────────
 
+  /**
+   * Select the copies an edit made, or nothing after a delete. Open points
+   * belong to the shape that was selected. Copies have fresh groups, so an open
+   * group never holds them, and the arrange actions skip what it does not hold.
+   */
+  const selectResult = useCallback((ids: ReadonlySet<string>) => {
+    setSelection(ids);
+    setMode((current) => (current.type === 'vertex-editing' ? { type: 'idle' } : current));
+    if (ids.size > 0) useCutoutSelection.getState().setGroupContext([]);
+  }, []);
+
+  /** The selection without its locked cutouts, which a delete always keeps. */
+  const deletable = useMemo(
+    () => cutouts.filter((c) => selection.has(c.id) && !c.locked).map((c) => c.id),
+    [cutouts, selection]
+  );
+  const canDelete = deletable.length > 0;
+
   const deleteSelected = useCallback(() => {
-    if (selection.size === 0) return;
-    // Filter out locked cutouts — only delete unlocked ones
-    const deletable = [...selection].filter((id) => {
-      const c = cutouts.find((cut) => cut.id === id);
-      return c && !c.locked;
-    });
     if (deletable.length === 0) return;
     if (onRemoveBatch) {
       onRemoveBatch(deletable);
@@ -243,8 +256,8 @@ export function useCutoutInteraction({
         onRemove(id);
       }
     }
-    setSelection(new Set());
-  }, [selection, cutouts, onRemove, onRemoveBatch]);
+    selectResult(new Set());
+  }, [deletable, onRemove, onRemoveBatch, selectResult]);
 
   const nudgeSelected = useCallback(
     (dx: number, dy: number) => {
@@ -278,8 +291,9 @@ export function useCutoutInteraction({
   const { clipboard, copySelected, pasteFromClipboard, duplicateSelected } = useCutoutClipboard({
     cutouts,
     selection,
-    setSelection,
+    setSelection: selectResult,
     onAdd,
+    transaction,
     binWidth,
     binDepth,
     cellMask,
@@ -336,6 +350,7 @@ export function useCutoutInteraction({
     cutouts,
     selection,
     setSelection,
+    selectCopies: selectResult,
     onAdd,
     setMode,
     pastDeadZoneRef,
@@ -500,6 +515,7 @@ export function useCutoutInteraction({
     deselectAll,
     selectAll,
     deleteSelected,
+    canDelete,
     containerRef,
     preview,
     drawingPreview,

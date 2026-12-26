@@ -9,7 +9,7 @@ import {
   flattenCutoutGroupArray,
   applyCutoutPreview,
   cloneCutoutsWithGroups,
-  clampedOffset,
+  copyOffset,
 } from './cutoutHelpers';
 import type { Cutout, CutoutArrayConfig } from '@/features/bin-designer/types';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
@@ -480,20 +480,36 @@ describe('createDefaultCutout — text element', () => {
   });
 });
 
-describe('clampedOffset', () => {
+describe('copyOffset', () => {
+  const by = (mm: number) => ({ dx: mm, dy: mm });
+
   it('keeps the offset of a turned copy that sits against the wall', () => {
     const original = createDefaultCutout('id', 'rectangle', 45, -25, 10, 60);
     const turned = { ...original, rotation: 90 };
-    expect(clampedOffset(turned, 5, 100, 100)).toEqual({ x: 50, y: -20 });
+    expect(copyOffset([turned], by(5), [turned], 100, 100)).toEqual(by(5));
   });
 
   it('lets a turned circle copy reach the wall', () => {
     const circle = { ...createDefaultCutout('id', 'circle', 75, 40, 20, 20), rotation: 45 };
-    expect(clampedOffset(circle, 2, 100, 100).x).toBeCloseTo(77, 9);
+    expect(copyOffset([circle], by(2), [circle], 100, 100)?.dx).toBeCloseTo(2, 9);
   });
 
   it('still stops an unturned copy at the far wall', () => {
     const original = createDefaultCutout('id', 'rectangle', 85, 85, 10, 10);
-    expect(clampedOffset(original, 10, 100, 100)).toEqual({ x: 90, y: 90 });
+    expect(copyOffset([original], by(10), [original], 100, 100)).toEqual(by(5));
+  });
+
+  it('turns back when the wall leaves only a sliver, and keeps a small step that was asked for', () => {
+    const original = createDefaultCutout('id', 'rectangle', 89.9, 89.9, 10, 10);
+    expect(copyOffset([original], by(2), [original], 100, 100)).toEqual(by(-2));
+    expect(copyOffset([original], by(-0.2), [original], 100, 100)).toEqual(by(-0.2));
+  });
+
+  it('takes the place of another shape only when the two look different', () => {
+    const original = createDefaultCutout('id', 'rectangle', 10, 10, 10, 10);
+    const there = { ...original, id: 'there', x: 12, y: 12 };
+    const round = { ...there, shape: 'circle' as const };
+    expect(copyOffset([original], by(2), [original, there], 100, 100)).toEqual(by(-2));
+    expect(copyOffset([original], by(2), [original, round], 100, 100)).toEqual(by(2));
   });
 });

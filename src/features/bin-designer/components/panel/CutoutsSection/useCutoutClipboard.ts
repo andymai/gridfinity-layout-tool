@@ -12,13 +12,19 @@ import type { CellMask } from '@/shared/utils/cellMask';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import type { MaskCellSize } from './maskFit';
 import { useShallow } from 'zustand/react/shallow';
-import { clippedNotice } from '@/features/bin-designer/utils/clippedNotice';
+import { clippedNotice, offShapeNotice } from '@/features/bin-designer/utils/clippedNotice';
 import { useToastStore } from '@/core/store/toast';
 import { useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { remainingCutoutCapacity, useDesignerStore } from '@/features/bin-designer/store';
 import { cutoutFitsInMask } from './maskFit';
-import { addClonedCutouts, clampedOffset, clampedDelta, applyCutoutPreview } from './cutoutHelpers';
+import {
+  addClonedCutouts,
+  applyCutoutPreview,
+  copyOffset,
+  type ClonedCutout,
+  type CopyStep,
+} from './cutoutHelpers';
 import { PASTE_OFFSET } from './cutoutInteractionTypes';
 import { trackEvent } from '@/shared/analytics/posthog';
 
@@ -54,6 +60,8 @@ interface UseCutoutClipboardOptions {
   readonly selection: ReadonlySet<string>;
   readonly setSelection: (sel: ReadonlySet<string>) => void;
   readonly onAdd: (cutout: Cutout) => boolean;
+  /** Omitted, each copy is its own undo step. */
+  readonly transaction?: { readonly start: () => void; readonly commit: () => void };
   readonly binWidth: number;
   readonly binDepth: number;
   readonly cellMask?: CellMask;
@@ -74,6 +82,7 @@ export function useCutoutClipboard({
   selection,
   setSelection,
   onAdd,
+  transaction,
   binWidth,
   binDepth,
   cellMask,
@@ -93,6 +102,76 @@ export function useCutoutClipboard({
     },
     [addToast, t]
   );
+
+  const startTransaction = transaction?.start;
+  const commitTransaction = transaction?.commit;
+  const addClones = useCallback(
+    (originals: readonly Cutout[], step: CopyStep): readonly ClonedCutout[] => {
+      const report = (message: string): void =>
+        addToast({ message, type: 'error', key: 'cutout-copies-no-room' });
+      const offset = copyOffset(originals, step, cutouts, binWidth, binDepth);
+      if (!offset) {
+        report(t('toast.copyNoRoom'));
+        return [];
+      }
+      const place = (original: Cutout): { x: number; y: number } => ({
+        x: original.x + offset.dx,
+        y: original.y + offset.dy,
+      });
+      const fitting =
+        cellMask && maskCellSize
+          ? originals.filter((original) =>
+              cutoutFitsInMask(
+                // The copy as it lands, a path's points and islands moved with its box.
+                applyCutoutPreview(original, place(original)),
+                cellMask,
+                maskCellSize,
+                meshAssets
+              )
+            )
+          : originals;
+      const reportOffShape = (): void =>
+        report(offShapeNotice(t, fitting.length, originals.length));
+      if (fitting.length === 0) {
+        reportOffShape();
+        return [];
+      }
+
+      // A full board stores no copy, and a transaction would still spend an
+      // undo step on it and clear redo.
+      const { ui, params } = useDesignerStore.getState();
+      const hasRoom = remainingCutoutCapacity(ui.cutoutTarget, params) > 0;
+      if (hasRoom) startTransaction?.();
+      try {
+        const clones = addClonedCutouts(fitting, onAdd, setSelection, place, (landed) =>
+          reportClipped(landed, originals.length)
+        );
+        copyToolSetsForClones(clones.map((c) => [c.originalId, c.id] as const));
+        // One notice for one command: a full board has already reported its count.
+        if (clones.length === fitting.length && fitting.length < originals.length) reportOffShape();
+        return clones;
+      } finally {
+        if (hasRoom) commitTransaction?.();
+      }
+    },
+    [
+      onAdd,
+      setSelection,
+      reportClipped,
+      copyToolSetsForClones,
+      startTransaction,
+      commitTransaction,
+      cutouts,
+      binWidth,
+      binDepth,
+      cellMask,
+      maskCellSize,
+      meshAssets,
+      addToast,
+      t,
+    ]
+  );
+
   const [clipboard, setClipboard] = useState<readonly Cutout[]>([]);
   const pasteCountRef = useRef(0);
   const stepChainRef = useRef<StepChain | undefined>(undefined);
@@ -121,44 +200,9 @@ export function useCutoutClipboard({
     pasteCountRef.current += 1;
     const offset = PASTE_OFFSET * pasteCountRef.current;
 
-    // Polygon bins: drop originals whose offset clone would overhang the mask.
-    // User can re-paste at a different location rather than losing the clipboard.
-    const placeable =
-      cellMask && maskCellSize
-        ? clipboard.filter((orig) => {
-            const pos = clampedOffset(orig, offset, binWidth, binDepth);
-            // The copy as it lands, a path's points and islands moved with its box.
-            return cutoutFitsInMask(
-              applyCutoutPreview(orig, pos),
-              cellMask,
-              maskCellSize,
-              meshAssets
-            );
-          })
-        : clipboard;
-    if (placeable.length === 0) return true;
-
-    const pasted = addClonedCutouts(
-      placeable,
-      onAdd,
-      setSelection,
-      (original) => clampedOffset(original, offset, binWidth, binDepth),
-      reportClipped
-    );
-    copyToolSetsForClones(pasted.map((c) => [c.originalId, c.id] as const));
+    addClones(clipboard, { dx: offset, dy: offset });
     return true;
-  }, [
-    copyToolSetsForClones,
-    clipboard,
-    onAdd,
-    setSelection,
-    binWidth,
-    binDepth,
-    cellMask,
-    maskCellSize,
-    meshAssets,
-    reportClipped,
-  ]);
+  }, [clipboard, addClones]);
 
   const duplicateSelected = useCallback(() => {
     const selected = cutouts.filter((c) => selection.has(c.id));
@@ -187,42 +231,19 @@ export function useCutoutClipboard({
     }
     const runLength = chained ? chain.runLength + 1 : 1;
 
-    const placeable =
-      cellMask && maskCellSize
-        ? selected.filter((orig) => {
-            const pos = clampedDelta(orig, dx, dy, binWidth, binDepth);
-            // The copy as it lands, a path's points and islands moved with its box.
-            return cutoutFitsInMask(
-              applyCutoutPreview(orig, pos),
-              cellMask,
-              maskCellSize,
-              meshAssets
-            );
-          })
-        : selected;
-    if (placeable.length === 0) return;
-
-    const clones = addClonedCutouts(
-      placeable,
-      onAdd,
-      setSelection,
-      (original) => clampedDelta(original, dx, dy, binWidth, binDepth),
-      reportClipped
-    );
-    copyToolSetsForClones(clones.map((c) => [c.originalId, c.id] as const));
-
+    const clones = addClones(selected, { dx, dy });
     const anchorClone = clones.at(0);
-    const anchorSource = anchorClone
-      ? placeable.find((c) => c.id === anchorClone.originalId)
-      : undefined;
-    stepChainRef.current = anchorClone &&
-      anchorSource && {
-        anchorId: anchorClone.id,
-        anchorOrigin: { x: anchorSource.x, y: anchorSource.y },
-        cloneIds: clones.map((c) => c.id),
-        runLength,
-        stepLength,
-      };
+    // Nothing landed, so the chain still describes the last copy that did.
+    if (!anchorClone) return;
+
+    const anchorSource = selected.find((c) => c.id === anchorClone.originalId);
+    stepChainRef.current = anchorSource && {
+      anchorId: anchorClone.id,
+      anchorOrigin: { x: anchorSource.x, y: anchorSource.y },
+      cloneIds: clones.map((c) => c.id),
+      runLength,
+      stepLength,
+    };
 
     if (stepLength > 1) trackEvent('cutout_step_repeat_used', { chain_length: stepLength });
 
@@ -236,23 +257,7 @@ export function useCutoutClipboard({
       trackEvent('cutout_repeat_hint_shown', { run_length: runLength });
       addToast({ message: t('binDesigner.cutouts.repeat.hint'), type: 'info', duration: 8000 });
     }
-  }, [
-    copyToolSetsForClones,
-    cutouts,
-    selection,
-    onAdd,
-    setSelection,
-    binWidth,
-    binDepth,
-    cellMask,
-    maskCellSize,
-    meshAssets,
-    dismissedHints,
-    updateSettings,
-    addToast,
-    t,
-    reportClipped,
-  ]);
+  }, [cutouts, selection, addClones, dismissedHints, updateSettings, addToast, t]);
 
   return { clipboard, copySelected, pasteFromClipboard, duplicateSelected };
 }

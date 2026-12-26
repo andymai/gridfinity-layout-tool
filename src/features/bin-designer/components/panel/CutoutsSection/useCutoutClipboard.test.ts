@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type { Cutout } from '@/features/bin-designer/types';
@@ -34,7 +35,7 @@ function cutout(overrides: Partial<Cutout> = {}): Cutout {
 function harness(
   initial: Cutout[],
   capacity = Infinity,
-  mask?: Pick<Parameters<typeof useCutoutClipboard>[0], 'cellMask' | 'maskCellSize'> & {
+  board?: Pick<Parameters<typeof useCutoutClipboard>[0], 'cellMask' | 'maskCellSize'> & {
     readonly binWidth: number;
     readonly binDepth: number;
   }
@@ -58,10 +59,10 @@ function harness(
           cutouts = [...cutouts, c];
           return true;
         },
-        binWidth: mask?.binWidth ?? 500,
-        binDepth: mask?.binDepth ?? 500,
-        cellMask: mask?.cellMask,
-        maskCellSize: mask?.maskCellSize,
+        binWidth: board?.binWidth ?? 500,
+        binDepth: board?.binDepth ?? 500,
+        cellMask: board?.cellMask,
+        maskCellSize: board?.maskCellSize,
       }),
     { initialProps: { cutouts, selection } }
   );
@@ -71,6 +72,11 @@ function harness(
     selection: () => selection,
     duplicate: () => {
       act(() => rendered.result.current.duplicateSelected());
+      rendered.rerender({ cutouts, selection });
+    },
+    copy: () => act(() => rendered.result.current.copySelected()),
+    paste: () => {
+      act(() => void rendered.result.current.pasteFromClipboard());
       rendered.rerender({ cutouts, selection });
     },
     /** Simulate the user dragging the current selection somewhere. */
@@ -155,6 +161,120 @@ describe('step and repeat', () => {
   });
 });
 
+describe('a copy at a wall', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useToastStore.setState({ toasts: [] });
+  });
+
+  const board = { binWidth: 81.1, binDepth: 81.1 };
+  type Board = ReturnType<typeof harness>;
+  const doors: [string, (h: Board) => void][] = [
+    ['a duplicate', (h) => h.duplicate()],
+    ['a paste', (h) => h.paste()],
+  ];
+  const messages = () => useToastStore.getState().toasts.map((toast) => toast.message);
+  const span = (shapes: readonly Cutout[]) =>
+    Math.max(...shapes.map((c) => c.x + c.width)) - Math.min(...shapes.map((c) => c.x));
+
+  it.each(doors)('%s of a group flush with the wall keeps its size', (_name, add) => {
+    const h = harness(
+      [
+        cutout({ id: 'handle', groupId: 'g', x: 25.1, y: 24, width: 44, depth: 8 }),
+        cutout({ id: 'head', groupId: 'g', x: 67.1, y: 18, width: 14, depth: 20 }),
+      ],
+      Infinity,
+      board
+    );
+    h.copy();
+
+    add(h);
+
+    expect(h.added).toHaveLength(2);
+    expect(span(h.added)).toBeCloseTo(56, 9);
+    expect(h.added.map((c) => c.y)).toEqual([26, 20]);
+  });
+
+  it('keeps the size of a group when step and repeat reaches the wall', () => {
+    const h = harness(
+      [
+        cutout({ id: 'left', groupId: 'g', x: 1, y: 10 }),
+        cutout({ id: 'right', groupId: 'g', x: 11, y: 10 }),
+      ],
+      Infinity,
+      board
+    );
+
+    h.duplicate();
+    h.moveSelection(25, -2);
+    h.duplicate();
+    h.duplicate();
+
+    const copies = [0, 2, 4].map((i) => h.added.slice(i, i + 2));
+    expect(copies.map(span)).toEqual([20, 20, 20].map((mm) => expect.closeTo(mm, 9)));
+    expect(copies[2][0]).toMatchObject({ x: expect.closeTo(61.1, 9), y: 10 });
+  });
+
+  it.each(doors)('%s in the corner goes the other way', (_name, add) => {
+    const h = harness([cutout({ x: 71.1, y: 71.1 })], Infinity, board);
+    h.copy();
+
+    add(h);
+    add(h);
+
+    const places = h.added.map((c) => c.x);
+    expect(places).toEqual([expect.closeTo(69.1, 9), expect.closeTo(67.1, 9)]);
+    expect(h.added.map((c) => c.y)).toEqual(places);
+  });
+
+  it.each(doors)('%s never hides under or over a copy that is there', (_name, add) => {
+    const h = harness([cutout({ x: 66, y: 66 })], Infinity, board);
+    h.copy();
+
+    for (let i = 0; i < 12; i++) add(h);
+
+    const places = [66, ...h.added.map((c) => c.x)].sort((a, b) => a - b);
+    expect(places).toHaveLength(13);
+    for (const [i, x] of places.slice(1).entries()) expect(x - places[i]).toBeGreaterThan(0.5);
+  });
+
+  it('pastes a shape in the corner where it was once the original is gone', () => {
+    const onAdd = vi.fn(() => true);
+    const { result, rerender } = renderHook(
+      (props: { cutouts: Cutout[] }) =>
+        useCutoutClipboard({
+          cutouts: props.cutouts,
+          selection: new Set(['a']),
+          setSelection: () => {},
+          onAdd,
+          ...board,
+        }),
+      { initialProps: { cutouts: [cutout({ x: 71.1, y: 71.1 })] } }
+    );
+    act(() => result.current.copySelected());
+    rerender({ cutouts: [] });
+
+    act(() => void result.current.pasteFromClipboard());
+
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ x: 71.1, y: 71.1 }));
+  });
+
+  it.each(doors)('%s of a shape that fills the board adds nothing and says so', (_name, add) => {
+    const h = harness([cutout({ width: 81.1, depth: 81.1 })], Infinity, board);
+    h.copy();
+    useToastStore.setState({ toasts: [] });
+
+    add(h);
+    add(h);
+
+    expect(h.added).toHaveLength(0);
+    expect([...h.selection()]).toEqual(['a']);
+    expect(messages()).toEqual([
+      'No room for a copy here. Move or resize a shape, then try again.',
+    ]);
+  });
+});
+
 describe('a target at its cap', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -203,7 +323,15 @@ describe('the clip notice', () => {
 });
 
 describe('a masked board', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useToastStore.setState({ toasts: [] });
+  });
+  const errors = () =>
+    useToastStore
+      .getState()
+      .toasts.filter((toast) => toast.type === 'error')
+      .map((toast) => toast.message);
 
   // Three 20mm cells, the last one cut away.
   const mask = {
@@ -240,5 +368,144 @@ describe('a masked board', () => {
     h.duplicate();
 
     expect(h.added).toHaveLength(before);
+  });
+
+  // The right edge of `edge` touches the missing cell, so a copy 2mm on is over it.
+  const edge = cutout({ id: 'edge', x: 30, y: 4 });
+  const inside = cutout({ id: 'inside', x: 4, y: 4 });
+  type Board = ReturnType<typeof harness>;
+  const doors: [string, (h: Board) => void][] = [
+    ['a duplicate', (h) => h.duplicate()],
+    ['a paste', (h) => h.paste()],
+  ];
+
+  it.each(doors)('%s with no room says so and keeps the selection', (_name, add) => {
+    const h = harness([edge], Infinity, mask);
+    h.copy();
+
+    add(h);
+    add(h);
+
+    expect(h.added).toHaveLength(0);
+    expect([...h.selection()]).toEqual(['edge']);
+    expect(errors()).toEqual(['No room for a copy here. It would land outside the bin shape.']);
+  });
+
+  it.each(doors)('%s that drops one shape of two says how many it added', (_name, add) => {
+    const h = harness([inside, edge], Infinity, mask);
+    h.copy();
+
+    add(h);
+
+    expect(h.added.map((c) => c.x)).toEqual([6]);
+    expect(errors()).toEqual(['Added 1 of 2 copies. The rest would land outside the bin shape.']);
+  });
+
+  it('counts every shape once when the cap drops copies too', () => {
+    const h = harness([inside, cutout({ id: 'other', x: 15, y: 4 }), edge], 1, mask);
+
+    h.duplicate();
+
+    expect(errors()).toEqual([expect.stringContaining('Added 1 of 3 shapes.')]);
+  });
+
+  it('says nothing when every copy fits', () => {
+    const h = harness([inside], Infinity, mask);
+
+    h.duplicate();
+
+    expect(h.added).toHaveLength(1);
+    expect(errors()).toEqual([]);
+  });
+});
+
+describe('undo steps', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useDesignerStore.setState(useDesignerStore.getInitialState());
+  });
+
+  const store = () => useDesignerStore.getState();
+  const steps = () => store().history.past.length;
+  const NONE: readonly Cutout[] = [];
+  const trio = ['a', 'b', 'c'].map((id, i) => cutout({ id, x: i * 20 }));
+
+  /** The hook on the real store, with every shape of `board` selected. */
+  const onStore = (board: () => readonly Cutout[]) =>
+    renderHook(() => {
+      const addCutout = useDesignerStore((s) => s.addCutout);
+      const start = useDesignerStore((s) => s.startTransaction);
+      const commit = useDesignerStore((s) => s.commitTransaction);
+      const cutouts = useDesignerStore(board);
+      const [selection, setSelection] = useState<ReadonlySet<string>>(
+        () => new Set(cutouts.map((c) => c.id))
+      );
+      return useCutoutClipboard({
+        cutouts,
+        selection,
+        setSelection,
+        onAdd: addCutout,
+        transaction: { start, commit },
+        binWidth: 500,
+        binDepth: 500,
+      });
+    });
+
+  it('takes one step to duplicate three shapes', () => {
+    for (const c of trio) store().addCutout(c);
+    const before = steps();
+    const { result } = onStore(() => store().params.cutouts);
+
+    act(() => result.current.duplicateSelected());
+
+    expect(store().params.cutouts).toHaveLength(6);
+    expect(steps()).toBe(before + 1);
+    act(() => store().undo());
+    expect(store().params.cutouts.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('takes one step to paste three shapes', () => {
+    for (const c of trio) store().addCutout(c);
+    const before = steps();
+    const { result } = onStore(() => store().params.cutouts);
+
+    act(() => result.current.copySelected());
+    act(() => void result.current.pasteFromClipboard());
+
+    expect(store().params.cutouts).toHaveLength(6);
+    expect(steps()).toBe(before + 1);
+    act(() => store().undo());
+    expect(store().params.cutouts.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('gives each pasted copy its own layer on top, in the order of its sources', () => {
+    for (const [i, zIndex] of [1, 0, 0].entries()) store().addCutout({ ...trio[i], zIndex });
+    const { result } = onStore(() => store().params.cutouts);
+
+    act(() => result.current.copySelected());
+    act(() => void result.current.pasteFromClipboard());
+
+    const copies = store().params.cutouts.slice(3);
+    expect(copies.map((c) => [c.x - PASTE_OFFSET, c.zIndex])).toEqual([
+      [20, 2],
+      [40, 3],
+      [0, 4],
+    ]);
+  });
+
+  it('takes no step and keeps redo when the board is full', () => {
+    store().setCutoutEditorOpen(true, 'raised');
+    for (let i = 0; i < MAX_RAISED_SHAPES; i++) store().addCutout(cutout({ id: `r${i}` }));
+    store().updateCutout('r0', { x: 30 });
+    store().undo();
+    const before = steps();
+    const { result } = onStore(() => store().params.raisedShapes ?? NONE);
+
+    act(() => result.current.duplicateSelected());
+    act(() => result.current.copySelected());
+    act(() => void result.current.pasteFromClipboard());
+
+    expect(steps()).toBe(before);
+    expect(store().history.future).toHaveLength(1);
   });
 });
