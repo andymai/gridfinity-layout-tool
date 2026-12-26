@@ -47,7 +47,8 @@ function getMediaQueryList(query: string): MediaQueryLike | null {
   try {
     const mql: unknown = window.matchMedia(query);
     return typeof mql === 'object' && mql !== null ? mql : null;
-  } catch {
+  } catch (error) {
+    console.warn(`matchMedia failed for ${query}:`, error);
     return null;
   }
 }
