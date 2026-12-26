@@ -1,15 +1,15 @@
-import { Component, Suspense, useState } from 'react';
+import { Component, Suspense } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
 import { useTranslation } from '@/i18n';
 import { captureException } from '@/shared/analytics/posthog';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
-import { isChunkLoadError, recoverStaleBundle } from '@/shared/pwa/staleRecovery';
+import { isChunkLoadError, recoverStaleBundle, reloadApp } from '@/shared/pwa/staleRecovery';
 
 interface Props {
   children: ReactNode;
   /** Which mount this guards, for telemetry. */
   readonly mountName: string;
-  /** Stands in for a mount that the user can open, once it failed. */
+  /** Stands in for the mount once it failed. */
   readonly fallback?: ReactNode;
 }
 
@@ -28,12 +28,13 @@ interface State {
  *
  * Renders nothing on failure, matching what these mounts render when they
  * work, so the app degrades by losing that one side effect rather than
- * crashing. Still reports, under its own `boundary` tag so it stays
+ * crashing. A `fallback` covers a side effect that must not go missing
+ * unnoticed. Still reports, under its own `boundary` tag so it stays
  * distinguishable from a real root crash. A chunk miss also starts a stale-bundle
  * recovery: rendering nothing hides it, so the user would never reach the
  * root boundary's Reload action.
  *
- * Only for mounts whose output is `null`. A dialog belongs in
+ * Without a `fallback`, only for mounts whose output is `null`. A dialog belongs in
  * {@link DialogMountBoundary}, and anything else that the user is meant to see in
  * {@link PanelErrorBoundary}, which offers a retry.
  */
@@ -68,8 +69,7 @@ interface DialogMountBoundaryProps {
   readonly loading?: ReactNode;
   /** Only for a dialog that stays mounted while it is closed. */
   readonly isOpen?: boolean;
-  /** Closes the dialog. Without it, the message closes itself. */
-  readonly onClose?: () => void;
+  readonly onClose: () => void;
 }
 
 /**
@@ -85,20 +85,17 @@ export function DialogMountBoundary({
   onClose,
 }: DialogMountBoundaryProps) {
   const t = useTranslation();
-  const [dismissed, setDismissed] = useState(false);
   return (
     <BackgroundMountBoundary
       mountName={mountName}
       fallback={
         <ConfirmDialog
-          isOpen={isOpen && !dismissed}
+          isOpen={isOpen}
           title={t('errorBoundary.heading')}
           message={t('errorBoundary.panelDescription')}
           confirmText={t('pwaUpdate.reload')}
-          onConfirm={() =>
-            void recoverStaleBundle(`dialog_chunk_load:${mountName}`, { force: true })
-          }
-          onCancel={onClose ?? (() => setDismissed(true))}
+          onConfirm={() => reloadApp(`dialog_chunk_load:${mountName}`)}
+          onCancel={onClose}
         />
       }
     >

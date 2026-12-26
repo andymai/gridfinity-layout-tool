@@ -122,7 +122,8 @@ interface RecoverOptions {
    * `navigator.onLine` check. A person clicking "reload" can't loop the way an
    * automatic retry can, and an offline reload failing visibly is the outcome
    * they asked for. Used by the ErrorBoundary's chunk-load "Reload" action,
-   * where the automatic guard is typically already spent.
+   * where the automatic guard is typically already spent. While the app still
+   * works, use {@link reloadApp}.
    */
   readonly force?: boolean;
 }
@@ -172,6 +173,15 @@ export async function recoverStaleBundle(
     recoveryInFlight = false;
   }, RELOAD_GRACE_MS);
   return true;
+}
+
+/**
+ * The Reload button of a message over an app that still works. Offline, only the
+ * service worker can serve the app again, so nothing it holds is dropped.
+ */
+export function reloadApp(reason: string): void {
+  if (navigator.onLine) void recoverStaleBundle(reason, { force: true });
+  else window.location.reload();
 }
 
 export function __resetForTests(): void {

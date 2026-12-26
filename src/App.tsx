@@ -98,6 +98,8 @@ import { useCommunityDigestCheck } from '@/shell/hooks/useCommunityDigestCheck';
 import { usePlacesFindResults } from '@/shell/hooks/usePlacesFindResults';
 import { useBinDeepLink } from '@/features/places/hooks/useBinDeepLink';
 import { useDesignMargins } from '@/features/design-linking/hooks/useDesignMargins';
+import { DesignLinkingFallback } from '@/features/design-linking/components/DesignLinkingFallback';
+import { SharedLayoutBannerFallback } from '@/features/cloud-share/components/SharedLayoutBannerFallback';
 
 let hasRenderedInitialLayout = false;
 
@@ -278,7 +280,10 @@ export default function App() {
       <>
         <MutationsRelay />
         <HalfGridModeBlockedHost />
-        <BackgroundMountBoundary mountName="DesignLinkingDialogs">
+        <BackgroundMountBoundary
+          mountName="DesignLinkingDialogs"
+          fallback={<DesignLinkingFallback />}
+        >
           <Suspense fallback={null}>
             <DesignLinkingDialogs />
           </Suspense>
@@ -311,6 +316,17 @@ export default function App() {
       </LocalMutationsProvider>
     );
   };
+
+  const sharedLayoutBanner = hasSharedLayoutPreview && (
+    <BackgroundMountBoundary
+      mountName="SharedLayoutBanner"
+      fallback={<SharedLayoutBannerFallback />}
+    >
+      <Suspense fallback={null}>
+        <SharedLayoutBanner />
+      </Suspense>
+    </BackgroundMountBoundary>
+  );
 
   const routeContent = (() => {
     if (isDevThumbnailRoute) {
@@ -364,12 +380,7 @@ export default function App() {
         <div
           className={`h-screen flex flex-col overflow-hidden bg-surface text-content ${entranceClass}`}
         >
-          {/* Shared layout banner (shown when viewing unsaved shared layout) */}
-          {hasSharedLayoutPreview && (
-            <DialogMountBoundary mountName="SharedLayoutBanner">
-              <SharedLayoutBanner />
-            </DialogMountBoundary>
-          )}
+          {sharedLayoutBanner}
 
           <Header saveStatus={saveStatus} AskAiButton={askAi.slots.AskAiButton} />
 
@@ -433,11 +444,7 @@ export default function App() {
           {t('app.skipToGridEditor')}
         </a>
 
-        {hasSharedLayoutPreview && (
-          <DialogMountBoundary mountName="SharedLayoutBanner">
-            <SharedLayoutBanner />
-          </DialogMountBoundary>
-        )}
+        {sharedLayoutBanner}
 
         <Header saveStatus={saveStatus} AskAiButton={askAi.slots.AskAiButton} />
 
