@@ -64,10 +64,11 @@ export const setBaseplateParams = defineCommand({
     // like a resize. A rectangle drawer has no frame, so this is a no-op.
     const layout = ctx.aggregate;
     // One write for both: the params on the old shift can stash a bin that the new shift keeps.
+    const { gridShiftX, gridShiftY } = payload.gridShift ?? {};
     const shifted =
       payload.gridShift === undefined
         ? undefined
-        : resolveDrawerUpdate(layout, payload.gridShift, params);
+        : resolveDrawerUpdate(layout, { gridShiftX, gridShiftY }, params);
     const displacedBinIds =
       shifted?.displacedBinIds ??
       (layout.drawer.outline !== undefined

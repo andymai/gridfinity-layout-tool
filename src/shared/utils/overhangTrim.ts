@@ -74,15 +74,16 @@ export function trimmedOverhangs(layout: PlateLayout): TrimmedOverhang[] {
 }
 
 /**
- * The new margins no longer hold the bin upright, and its slant has no room. The
- * placement check takes this for a problem that the bin had, as it reads the new margins alone.
+ * The new plate leaves no room for the slant of the bin: its end support moves
+ * outside, or the margins no longer hold the bin upright. The placement check takes
+ * this for a problem that the bin had, as it reads the new plate alone.
  */
 function leansWithoutRoom(was: Bin, before: Layout, now: Layout): boolean {
   const bin = now.bins.find((one) => one.id === was.id);
   if (bin === undefined || bin.layerId === STAGING_ID) return false;
+  if (hasSupportOutside(bin, now) && !hasSupportOutside(was, before)) return true;
   const slant = placedSlant(was, before) === null ? placedSlant(bin, now) : null;
   if (slant === null) return false;
-  if (hasSupportOutside(bin, now)) return true;
   const had = slantConflicts(was, null, before);
   return slantConflicts(bin, slant, now).some(
     (conflict) => !had.some((old) => old.with.id === conflict.with.id && old.kind === conflict.kind)

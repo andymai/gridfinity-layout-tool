@@ -147,6 +147,16 @@ describe('v2 layout.setBaseplateParams', () => {
       expect(stashed(live)).toEqual([]);
     });
 
+    it('takes only the shift from an update that has more', () => {
+      const plain = shaped();
+      const layout = { ...plain, drawer: { ...plain.drawer, outline: undefined } };
+      const wider = { gridShiftX: 0, width: 2 };
+      const { live, payload } = run(layout, { params: baseParams, gridShift: wider });
+      expect(live.drawer.width).toBe(4);
+      expect(stashed(live)).toEqual([]);
+      expect(payload.gridShift).not.toHaveProperty('width');
+    });
+
     it('limits the shift by the new params, not by the old ones', () => {
       const far = { gridShiftX: -44 };
       const old = run(shaped(), { params: baseParams, gridShift: far }).live.drawer.gridShiftX;

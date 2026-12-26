@@ -760,6 +760,18 @@ describe('history store', () => {
       expect(useSelectionStore.getState().selectedBinIds).toEqual([bin.id]);
     });
 
+    it('brings back the half-grid mode that a later step changed', () => {
+      useHalfGridModeStore.getState().setHalfGridMode(false);
+      const before = mark();
+      setName('Failed');
+      useHistoryStore.getState().push(useLayoutStore.getState().layout, 'bin.add', undefined, {
+        halfGridMode: false,
+      });
+      useHalfGridModeStore.getState().setHalfGridMode(true);
+      useHistoryStore.getState().rollBack(before);
+      expect(useHalfGridModeStore.getState().halfGridMode).toBe(false);
+    });
+
     it('changes nothing when no step followed the mark', () => {
       setName('Kept');
       useHistoryStore.getState().rollBack(mark());

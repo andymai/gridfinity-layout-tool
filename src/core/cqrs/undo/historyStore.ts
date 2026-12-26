@@ -206,15 +206,17 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   },
 
   rollBack: ({ past, future }) => {
-    const first = get().past.find((entry) => !past.includes(entry));
-    if (first === undefined) return;
+    const steps = get().past.filter((entry) => !past.includes(entry));
+    if (steps.length === 0) return;
+    const [first] = steps;
     const restore = restorer();
     set({ past, future, canUndo: past.length > 0, canRedo: future.length > 0 });
     restore({
       layout: first.layout,
       direction: 'undo',
       selection: first.selection,
-      halfGridMode: first.halfGridMode,
+      // Only a step that changed the mode has it.
+      halfGridMode: steps.find((step) => step.halfGridMode !== undefined)?.halfGridMode,
     });
   },
 
