@@ -82,10 +82,7 @@ export interface OverhangLayout {
  * `front` = -Y (bottom), `back` = +Y (top). Fractional edges don't change which
  * physical side the padding sits on, so the mapping is direct.
  */
-export function abuttingEdges(
-  bin: BinRect,
-  drawer: DrawerSize
-): Record<keyof MarginSides, boolean> {
+function abuttingEdges(bin: BinRect, drawer: DrawerSize): Record<keyof MarginSides, boolean> {
   const rects = footprintRects(bin);
   return {
     left: rects.some((r) => r.x <= EPS),

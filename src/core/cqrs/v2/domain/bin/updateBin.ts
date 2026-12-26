@@ -23,7 +23,7 @@ import {
   heightUnits,
 } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-import { marginReach, moveOutdatesPrint } from '@/core/cqrs/v2/domain/bin/printedMark';
+import { moveOutdatesPrint, printedOverhang } from '@/core/cqrs/v2/domain/bin/printedMark';
 import { binUpdateSchema } from '@/core/cqrs/validation/schemas';
 import { sameCellMask, wellFormedCellMask } from '@/shared/utils/binShape';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
@@ -90,16 +90,15 @@ export function violatesLock(
 }
 
 function outdatesPrint(existing: Bin, next: Bin, layout: Layout): boolean {
-  // With another pitch in Y, a turned bin has another size in mm. A bin that
-  // reaches into the margin does not turn its walls with it.
+  // With another pitch in Y, a turned bin has another size in mm. A bin with
+  // an overhang does not turn its walls with it.
   const turnsWhole =
-    effectiveGridUnitMmY(layout) === layout.gridUnitMm && marginReach(next, layout) === null;
+    effectiveGridUnitMmY(layout) === layout.gridUnitMm && printedOverhang(next, layout) === null;
   const footprint = (bin: Bin): string => {
     const sides = [bin.width, bin.depth];
     return (turnsWhole ? sides.sort((a, b) => a - b) : sides).join('x');
   };
-  const walls = (bin: Bin): string =>
-    JSON.stringify([bin.slant, bin.extendToMargin === true, bin.marginTaper, bin.cellMask]);
+  const walls = (bin: Bin): string => JSON.stringify([bin.slant, bin.cellMask]);
   return (
     next.height !== existing.height ||
     footprint(next) !== footprint(existing) ||

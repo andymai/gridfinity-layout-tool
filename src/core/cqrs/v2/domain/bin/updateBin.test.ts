@@ -674,12 +674,21 @@ describe('v2 bin.update', () => {
       const updates = [
         { overhang: { left: 0, right: 7, front: 0, back: 0 } },
         { slant: { angleDeg: 30, side: 'back' } },
-        { extendToMargin: true },
-        { marginTaper: { profile: 'draft', bandHeight: 0, angleDeg: 3 } },
+        {
+          extendToMargin: true,
+          marginTaper: { profile: 'draft', bandHeight: 0, angleDeg: 3, enabled: true },
+        },
       ];
       for (const update of updates) {
         expect('printed' in changesFor(bin, update).changes).toBe(true);
       }
+    });
+
+    it('keeps the mark when a margin setting moves no wall', () => {
+      const bin = makeBin('bin_1', { printed: true, width: gridUnits(2) });
+      const taper = { profile: 'chamfer', bandHeight: 10, enabled: true, flare: 2 };
+      expect('printed' in changesFor(bin, { extendToMargin: true }).changes).toBe(false);
+      expect('printed' in changesFor(bin, { marginTaper: taper }).changes).toBe(false);
     });
 
     it('clears the mark when the cell shape changes', () => {

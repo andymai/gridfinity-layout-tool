@@ -9,6 +9,7 @@ import { applyEvent } from '@/core/cqrs/projection/replay';
 import { updateDrawer } from '../drawer/updateDrawer';
 import { setActiveBaseplate } from '../layout/setActiveBaseplate';
 import { setBaseplateParams } from '../layout/setBaseplateParams';
+import { moveOutdatesPrint } from './printedMark';
 import { moveBinFromStaging } from './moveBinFromStaging';
 import { restoreBinsFromStaging } from './restoreBinsFromStaging';
 import { makeBin, makeLayout } from './_testHelpers';
@@ -162,5 +163,37 @@ describe('the printed mark when a bin or its edge moves', () => {
     expect(leaves({ ...taper, profile: 'chamfer', flare: 0 })).toBe(false);
     expect(leaves({ ...taper, profile: 'draft', angleDeg: 3 })).toBe(true);
     expect(leaves({ ...taper, profile: 'draft', angleDeg: 0 })).toBe(false);
+  });
+});
+
+describe('moveOutdatesPrint', () => {
+  const { drawer } = makeLayout({});
+  const bin = (extra: Partial<Bin>): Bin => makeBin('bin_1', { extendToMargin: true, ...extra });
+
+  it('ignores a flare and feet on a custom shape, which prints with neither', () => {
+    const shaped = bin({
+      width: gridUnits(2),
+      depth: gridUnits(2),
+      cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+      marginTaper: { profile: 'chamfer', bandHeight: 10, enabled: true, flare: 2 },
+    });
+    const padded = { ...params, paddingLeft: mm(4) };
+    const away = { ...shaped, x: gridUnits(3), y: gridUnits(3) };
+    const overTile = { ...padded, overTile: true };
+    const frame = { drawer, baseplateParams: { ...params, paddingLeft: mm(0) } };
+    expect(moveOutdatesPrint(shaped, away, frame)).toBe(false);
+    const from = { drawer, baseplateParams: padded };
+    expect(moveOutdatesPrint(shaped, shaped, from, { drawer, baseplateParams: overTile })).toBe(
+      false
+    );
+    expect(moveOutdatesPrint(shaped, away, from)).toBe(true);
+  });
+
+  it('compares an expansion with the margin that gives the same walls', () => {
+    const frame = { drawer, baseplateParams: { ...params, paddingLeft: mm(4), overTile: false } };
+    const expanded = (left: number): Bin =>
+      bin({ overhang: { left, right: 0, front: 0, back: 0 } });
+    expect(moveOutdatesPrint(expanded(4), bin({}), frame)).toBe(false);
+    expect(moveOutdatesPrint(expanded(5), bin({}), frame)).toBe(true);
   });
 });
