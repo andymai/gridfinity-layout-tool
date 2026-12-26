@@ -46,8 +46,10 @@ const CDN_CACHE_SECONDS = 60;
  */
 const STALE_BODY_MAX_AGE_MS = 5 * 60_000;
 /**
- * The same for a tie. It must end before the outbox of a client gives up on the
- * upload and deletes it (`MAX_ATTEMPTS` in src/core/sync/outbox.ts).
+ * The same for a tie. It is shorter than the retries of a client with one open
+ * tab, which deletes the upload after them (`MAX_ATTEMPTS` in
+ * src/core/sync/outbox.ts). Several tabs share the attempts and can use them up
+ * sooner.
  */
 const STALE_TIE_MAX_AGE_MS = 90_000;
 
@@ -233,6 +235,13 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
         // Equal-ms tie: deterministic tiebreaker so concurrent devices converge.
         const stored = await readStored(userId, id, STALE_TIE_MAX_AGE_MS);
         if (stored === 'stale') {
+          // The index is always current, so an entry with this time and size is
+          // taken for this upload. Each open tab repeats every save, and a 503
+          // would show an error for a save that is already here.
+          if (existing.sizeBytes === sizeBytes) {
+            res.status(200).json({ envelope, indexEntry: existing });
+            return;
+          }
           answerStale(res);
           return;
         }

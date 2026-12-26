@@ -118,7 +118,7 @@ One item per group in `SETTINGS_IDS` (`api/_lib/settingsSyncValidation.ts`), gat
 Every write supplies a `modifiedAt` (ms epoch) representing the client's view of when the change happened. The server compares against the existing entry:
 
 - **Existing live, server `modifiedAt` newer** — `409 Conflict` with the stored envelope. Client should replace local. On a tie, the higher payload hash wins; identical payloads get `200`.
-- **CDN still serves the body from before an overwrite** — a GET or a tie gets `503`, and a `409` has `stored: null`.
+- **CDN still serves the body from before an overwrite** — a GET, or a tie of another size, gets `503`, and a `409` has `stored: null`.
 - **Existing tombstone, `deletedAt` ≥ request `modifiedAt`** — `410 Gone`. The local edit predates the deletion; client must re-edit (bumping `modifiedAt`) to resurrect.
 - **No existing OR tombstone with `deletedAt` < request `modifiedAt`** — write succeeds (resurrection clears the tombstone).
 - **Mesh refs** — a design or version may name a mesh file by hash (see `/api/meshes/[hash]`) instead of carrying it inline. After the LWW gates, a ref the account does not hold, or any ref while `MESH_STORE_ENABLED` is off, gets `424` with code `MESH_MISSING` and the hashes in `missing`. The client uploads them and retries, so this is not a `409`.
