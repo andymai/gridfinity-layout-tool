@@ -15,6 +15,7 @@ import {
   sameMargins,
 } from '@/shared/utils/centerGrid';
 import type { CenteredGrid } from '@/shared/utils/centerGrid';
+import { trimOverhangs } from '@/shared/utils/overhangTrim';
 import { finishBaseplateParamsDrag, updateBaseplateParams } from './panelState';
 
 const MAX_NAMES = 5;
@@ -52,7 +53,7 @@ const shortList = (names: readonly string[]): string =>
 export function CenterGrid({ baseplateParams }: CenterGridProps) {
   const t = useTranslation();
   const { symbol, readoutValue } = useMeasureUnit();
-  const { updateDrawer } = useMutations();
+  const { updateDrawer, updateBin } = useMutations();
   const layout = useLayoutStore((s) => s.layout);
   const [centered, setCentered] = useState<CenteredState | null>(null);
 
@@ -70,6 +71,7 @@ export function CenterGrid({ baseplateParams }: CenterGridProps) {
       batch(() => {
         updateBaseplateParams(params);
         if (drawer !== null) updateDrawer(drawer);
+        trimOverhangs(useLayoutStore.getState().layout, updateBin);
       });
     }
     setCentered(useLayoutStore.getState().layout);

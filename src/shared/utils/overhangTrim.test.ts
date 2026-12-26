@@ -25,7 +25,7 @@ function layoutOf(bins: Bin[], margins = { left: 10, right: 10 }): Layout {
   const layout = createTestLayout({ bins });
   return {
     ...layout,
-    gridUnitMm: 42,
+    gridUnitMm: mm(42),
     drawer: { ...layout.drawer, width: gridUnits(4), depth: gridUnits(4) },
     baseplateParams: {
       ...DEFAULT_BASEPLATE_PARAMS,

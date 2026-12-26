@@ -68,7 +68,7 @@ The nine buttons in the middle move the grid inside the total margin. <Ui k="bas
 
 <Screenshot id="baseplates-basics-margins" alt="A plate with 8 mm of margin left and right and 6 mm back and front. A click on the front-left anchor button sets the left and front margins to 0, the right margin to 16 mm and the back margin to 12 mm. The grid then sits in the front-left corner of the plate." spec="Baseplate generator, layout with a 5 by 4 drawer, padding 8 mm left and right and 6 mm back and front. The plate in top view, then a close-up of the padding steppers where the front-left anchor button is clicked, then the plate again." />
 
-Is the grid off-center in the drawer? Click <Ui k="baseplate.centerGrid" />. It makes opposite margins equal and keeps the size of the plate. If the plate has no margins and you entered the measured drawer size, it fills the drawer instead.
+Is the grid off-center in the drawer? Click <Ui k="baseplate.centerGrid" />. It makes opposite margins equal and keeps the size of the plate. If the plate has no margins and you entered the measured drawer size, it fills the drawer instead. A bin that you expanded into a margin that gets smaller is trimmed to fit.
 
 A grid that ends in a half cell still looks off-center, because one side has a smaller cell. The panel then shows the size and the margins that the grid gets without the half cell, and the bins that no longer fit. Click <Ui k="baseplate.centerGrid.wholeCells" /> to use that grid. If the plate syncs with your layout, the layout gets the new size too, and the listed bins move to the stash. One Undo brings all of it back.
 

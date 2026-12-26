@@ -15,6 +15,7 @@ vi.mock('@/i18n', () => ({
     () =>
     (key: string, params?: Record<string, unknown>): string =>
       params ? `${key} ${JSON.stringify(params)}` : key,
+  getStaticTranslation: (key: string): string => key,
 }));
 
 const OUTLINE: DrawerOutline = {
