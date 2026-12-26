@@ -22,6 +22,9 @@ const test = base.extend({
 
 export { test, expect };
 
+/** CI runs the built app and a local run the dev server: `webServer` in the Playwright config. */
+export const BUILT_APP = Boolean(process.env.CI);
+
 // Re-export test utilities for convenience
 export {
   clearAllStorage,
@@ -104,7 +107,8 @@ interface SeedApp {
  * Place bins on the bottom layer at exact cells through the app's own
  * commands, where drawing them would depend on pixel coordinates. It imports
  * the app's modules by their `/src/` path, which only the Vite dev server
- * serves. Returns the new bin ids in the order given.
+ * serves, so a test that CI runs skips on {@link BUILT_APP}. Returns the new bin
+ * ids in the order given.
  */
 export async function seedBins(page: Page, bins: readonly SeedBin[]): Promise<string[]> {
   return page.evaluate(async (specs) => {

@@ -5,6 +5,7 @@ import {
   drawBinOnGrid,
   getSidebar,
   getInspector,
+  getPrintList,
   waitForBinCount,
   waitForBinSelected,
   clearAllStorage,
@@ -16,7 +17,7 @@ test.describe('Print List', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await clearAllStorage(page);
-    await page.reload();
+    await page.goto('/');
     await waitForAppReady(page);
   });
 
@@ -47,13 +48,7 @@ test.describe('Print List', () => {
     // Create a bin
     await drawBinOnGrid(page, 50, 50, 100, 100);
 
-    // Bin List section should show the bin
-    const binList = page.getByRole('heading', { name: /bin list/i });
-    await expect(binList).toBeVisible();
-
-    // Should see "1" badge indicating bin count
-    const binBadge = binList.locator('..').locator('.badge');
-    await expect(binBadge).toHaveText('1');
+    await expect(page.getByRole('heading', { name: 'Bin list 1', exact: true })).toBeVisible();
   });
 
   test('groups identical bins together', async ({ page }) => {
@@ -98,10 +93,7 @@ test.describe('Print List', () => {
     // Create a bin so bin list has content
     await drawBinOnGrid(page, 50, 50, 100, 100);
 
-    // Find Bin List header button (contains the heading)
-    const binListButton = page.locator('button').filter({
-      has: page.getByRole('heading', { name: /bin list/i }),
-    });
+    const binListButton = page.getByRole('heading', { name: /bin list/i }).getByRole('button');
     await expect(binListButton).toBeVisible();
 
     // Initially expanded - check aria-expanded attribute
@@ -130,7 +122,7 @@ test.describe('Print List', () => {
     await copyButton.click();
 
     // Button shows checkmark (success icon) after copy - look for the success-colored SVG
-    const successIcon = copyButton.locator('svg.text-\\[var\\(--color-success\\)\\]');
+    const successIcon = copyButton.locator('svg.text-success');
     await expect(successIcon).toBeVisible();
   });
 
@@ -164,8 +156,7 @@ test.describe('Print List', () => {
       await waitForBinCount(page, 0);
 
       // Print list should be empty (stashed bins excluded)
-      const emptyIndicator = page.getByText(/0 bin/i);
-      await expect(emptyIndicator.first()).toBeVisible();
+      await expect(getPrintList(page).getByText('No bins to print', { exact: true })).toBeVisible();
     }
   });
 

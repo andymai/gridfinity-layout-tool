@@ -69,6 +69,18 @@ jobs:
       - name: Build docs
         run: pnpm run docs:build
 
+      # For the `browser-core` job. The docs and the source maps are most of the
+      # weight, and its tests open neither.
+      - name: Upload the built app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: |
+            dist/
+            !dist/docs/**
+            !dist/**/*.map
+          retention-days: 1
+
   # PRs: core shards only. The heavy brepjs/OpenCascade WASM generator tests
   #   (their own `generators` project) run in `test-generators` or
   #   `test-selfhosted`, whichever pool `route` picks. Vitest shards by hashing
@@ -380,6 +392,53 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: panel-layout-traces
+          path: test-results/
+          retention-days: 7
+
+  # The planner's core specs, on the app that `build` made. Not a required check:
+  # to add a spec, first see it pass on the built app (`CI=1`).
+  browser-core:
+    name: Core browser tests
+    needs: [build]
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm + Node and install dependencies
+        uses: ./.github/actions/setup-pnpm
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Download the built app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run the core specs
+        run: >-
+          pnpm exec playwright test --project=chromium --workers=4
+          e2e/add-bins.spec.ts
+          e2e/categories.spec.ts
+          e2e/create-layout.spec.ts
+          e2e/drag-bins.spec.ts
+          e2e/layers.spec.ts
+          e2e/layout-library.spec.ts
+          e2e/print-list.spec.ts
+          e2e/resize-bins.spec.ts
+          e2e/staging.spec.ts
+          e2e/undo-redo.spec.ts
+
+      - name: Upload traces on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-core-traces
           path: test-results/
           retention-days: 7
 

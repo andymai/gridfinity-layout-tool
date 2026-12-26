@@ -20,6 +20,23 @@ graph TB
 | `test-utils.ts`        | Storage isolation (`clearAllStorage`), auto-save polling, deterministic bin selection |
 | `playwright.config.ts` | 6 browser projects, parallel execution, 0 retries                                     |
 
+## What CI Runs
+
+CI runs the specs in this table, in Chromium only. A spec that is not in the table runs only by hand, and so do the other browsers in the matrix below.
+
+| Check                                        | Specs                                                        | App                          |
+| -------------------------------------------- | ------------------------------------------------------------ | ---------------------------- |
+| Core browser tests (`ci.yml`, not required)  | The planner's core specs. The `browser-core` job lists them. | The build of the `build` job |
+| Panel layout (`ci.yml`, required)            | `bin-designer/panel-layout.spec.ts`                          | Its own build                |
+| `smoke-preview.yml`, `smoke-postpromote.yml` | `smoke/`                                                     | The deployed site            |
+
+With `CI` set, Playwright serves the built app, and without it the dev server. The built app has no `/src/` modules, so a test in a core spec that uses `seedBins`, `readBins` or `readStoredLayout` starts with `test.skip(BUILT_APP, reason)` and runs only by hand. To run a spec as CI does:
+
+```bash
+pnpm run build
+CI=1 pnpm run test:e2e e2e/staging.spec.ts --project=chromium
+```
+
 ## Browser Matrix
 
 | Project       | Device          | Viewport |
@@ -38,7 +55,7 @@ test.describe('Feature', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await clearAllStorage(page);
-    await page.reload();
+    await page.goto('/'); // not reload(): see gotcha 9
     await waitForAppReady(page);
   });
 
@@ -83,3 +100,4 @@ const bin = await drawBinOnGrid(page, 50, 50, 100, 100);
 6. **3D canvas slow** — takes ~10s to load; use `waitForCanvas(page, 10000)` timeout
 7. **0 retries policy** — flakes are root-caused, not masked; `retries: 0` in config
 8. **Mouse steps matter** — use `{ steps: 5 }` for drag operations; too few = unreliable movement
+9. **Clear, then `goto('/')`** — the address holds the id of the open layout. After a clear, `reload()` asks the server for that id as a shared layout, and its loading overlay can take the first click

@@ -16,8 +16,11 @@ import {
   getActiveDialog,
   seedBins,
   readBins,
+  BUILT_APP,
 } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
+
+const NEEDS_DEV_SERVER = 'seedBins loads /src/ modules, which the built app does not serve';
 
 async function centerOf(bin: Locator): Promise<{ x: number; y: number }> {
   const box = await bin.boundingBox();
@@ -50,7 +53,7 @@ test.describe('Interaction Handler Freshness (Regression)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await clearAllStorage(page);
-    await page.reload();
+    await page.goto('/');
     await waitForAppReady(page);
   });
 
@@ -158,7 +161,7 @@ test.describe('Drag Bins Flow', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await clearAllStorage(page);
-    await page.reload();
+    await page.goto('/');
     await waitForAppReady(page);
 
     // Create a bin first by drawing
@@ -326,6 +329,7 @@ test.describe('Drag Bins Flow', () => {
   });
 
   test('Alt+drag works with multiple selected bins', async ({ page, viewport }) => {
+    test.skip(BUILT_APP, NEEDS_DEV_SERVER);
     test.skip((viewport?.width ?? 0) < 900, 'desktop pointer and keyboard flow');
     const bounds = await getGridBounds(page);
     const [secondId] = await seedBins(page, [{ x: 6, y: 0, width: 1, depth: 1, label: 'Second' }]);
@@ -335,7 +339,7 @@ test.describe('Drag Bins Flow', () => {
     const secondBin = page.locator(`[data-bin-id="${secondId}"]`);
     await firstBin.click();
     await waitForSelectionCount(page, 1);
-    await secondBin.click({ modifiers: ['Control'] });
+    await secondBin.click({ modifiers: ['ControlOrMeta'] });
     await waitForSelectionCount(page, 2);
 
     const start = await firstBin.boundingBox();
@@ -388,7 +392,7 @@ test.describe('Bin Swap with Shift+drag', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await clearAllStorage(page);
-    await page.reload();
+    await page.goto('/');
     await waitForAppReady(page);
   });
 
@@ -405,6 +409,7 @@ test.describe('Bin Swap with Shift+drag', () => {
   });
 
   test('can swap two same-sized bins with Shift+drag', async ({ page, viewport }) => {
+    test.skip(BUILT_APP, NEEDS_DEV_SERVER);
     test.skip((viewport?.width ?? 0) < 900, 'desktop pointer and keyboard flow');
     const [a, b] = await seedBins(page, [
       { x: 0, y: 0, width: 2, depth: 2, label: 'A' },
@@ -425,6 +430,7 @@ test.describe('Bin Swap with Shift+drag', () => {
   });
 
   test('swaps a 2×3 with a 3×2 by turning it, and says so', async ({ page, viewport }) => {
+    test.skip(BUILT_APP, NEEDS_DEV_SERVER);
     test.skip((viewport?.width ?? 0) < 900, 'desktop pointer and keyboard flow');
     const [a, b] = await seedBins(page, [
       { x: 0, y: 0, width: 2, depth: 3, label: 'A' },

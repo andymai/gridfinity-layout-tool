@@ -18,21 +18,15 @@ import {
   waitForAutoSave,
 } from './fixtures';
 
-/**
- * Helper to check stash bin count badge
- */
-function getStashBinCount(page: Page) {
-  // The bin count badge is a span with "1 bin" or "N bins" text inside the stash header area
-  return getStash(page)
-    .locator('span.text-xs')
-    .filter({ hasText: /^\d+ bins?$/ });
+function getStashTab(page: Page) {
+  return getStash(page).getByRole('tab', { name: /^Stash/ });
 }
 
 test.describe('Staging Area (Stash)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await clearAllStorage(page);
-    await page.reload();
+    await page.goto('/');
     await waitForAppReady(page);
   });
 
@@ -72,7 +66,7 @@ test.describe('Staging Area (Stash)', () => {
 
     // Stash should now be visible with the bin
     await waitForStashVisible(page);
-    await expect(getStashBinCount(page)).toHaveText('1 bin');
+    await expect(getStashTab(page)).toHaveAccessibleName('Stash 1');
   });
 
   test('stash shows bin count', async ({ page }) => {
@@ -90,7 +84,7 @@ test.describe('Staging Area (Stash)', () => {
     await waitForStagingBinCount(page, 1);
 
     // Verify count shows 1 bin
-    await expect(getStashBinCount(page)).toHaveText('1 bin');
+    await expect(getStashTab(page)).toHaveAccessibleName('Stash 1');
 
     // Move second bin to stash
     await bins.first().click();
@@ -99,7 +93,7 @@ test.describe('Staging Area (Stash)', () => {
     await waitForStagingBinCount(page, 2);
 
     // Verify count shows 2 bins
-    await expect(getStashBinCount(page)).toHaveText('2 bins');
+    await expect(getStashTab(page)).toHaveAccessibleName('Stash 2');
   });
 
   test('stashed bins display with correct dimensions', async ({ page }) => {
@@ -174,7 +168,7 @@ test.describe('Staging Area (Stash)', () => {
 
     // Stash should still be visible with the bin
     await expect(stashContainer).toBeVisible();
-    await expect(getStashBinCount(page)).toHaveText('1 bin');
+    await expect(getStashTab(page)).toHaveAccessibleName('Stash 1');
   });
 
   test('dragging from stash starts stagingDrag interaction', async ({ page }) => {
@@ -317,7 +311,7 @@ test.describe('Staging Area (Stash)', () => {
       // Stash should now be collapsed (grid hidden, header still visible)
       await expect(toggleButton).toHaveAttribute('aria-expanded', 'false');
       // Bin count badge should still be visible in header
-      await expect(getStashBinCount(page)).toHaveText('1 bin');
+      await expect(getStashTab(page)).toHaveAccessibleName('Stash 1');
       // The collapsible container should have opacity-0 class (visually hidden)
       const collapsibleContent = stashContainer.locator('.overflow-hidden');
       await expect(collapsibleContent).toHaveClass(/opacity-0/);
@@ -374,7 +368,7 @@ test.describe('Staging Area (Stash)', () => {
       await expect(collapsibleContent).toHaveClass(/opacity-0/);
 
       // Bin count should still be visible
-      await expect(getStashBinCount(page)).toHaveText('1 bin');
+      await expect(getStashTab(page)).toHaveAccessibleName('Stash 1');
     });
 
     test('stash auto-expands when dragging from grid', async ({ page }) => {

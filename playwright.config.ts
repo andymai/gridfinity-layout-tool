@@ -19,6 +19,9 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
+        // The page does not start before the Google Fonts stylesheet answers, so
+        // one slow answer fails a test. This makes the lookup fail at once.
+        launchOptions: { args: ['--host-resolver-rules=MAP fonts.googleapis.com ~NOTFOUND'] },
       },
     },
     {
