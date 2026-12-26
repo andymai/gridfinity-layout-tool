@@ -20,10 +20,10 @@ import { remainingCutoutCapacity, useDesignerStore } from '@/features/bin-design
 import { cutoutFitsInMask } from './maskFit';
 import {
   addClonedCutouts,
-  clampedOffset,
-  clampedDelta,
   applyCutoutPreview,
+  copyOffset,
   type ClonedCutout,
+  type CopyStep,
 } from './cutoutHelpers';
 import { PASTE_OFFSET } from './cutoutInteractionTypes';
 import { trackEvent } from '@/shared/analytics/posthog';
@@ -106,10 +106,18 @@ export function useCutoutClipboard({
   const startTransaction = transaction?.start;
   const commitTransaction = transaction?.commit;
   const addClones = useCallback(
-    (
-      originals: readonly Cutout[],
-      place: (original: Cutout) => { x: number; y: number }
-    ): readonly ClonedCutout[] => {
+    (originals: readonly Cutout[], step: CopyStep): readonly ClonedCutout[] => {
+      const report = (message: string): void =>
+        addToast({ message, type: 'error', key: 'cutout-copies-no-room' });
+      const offset = copyOffset(originals, step, cutouts, binWidth, binDepth);
+      if (!offset) {
+        report(t('toast.copyNoRoom'));
+        return [];
+      }
+      const place = (original: Cutout): { x: number; y: number } => ({
+        x: original.x + offset.dx,
+        y: original.y + offset.dy,
+      });
       const fitting =
         cellMask && maskCellSize
           ? originals.filter((original) =>
@@ -123,11 +131,7 @@ export function useCutoutClipboard({
             )
           : originals;
       const reportOffShape = (): void =>
-        addToast({
-          message: offShapeNotice(t, fitting.length, originals.length),
-          type: 'error',
-          key: 'cutout-copies-off-shape',
-        });
+        report(offShapeNotice(t, fitting.length, originals.length));
       if (fitting.length === 0) {
         reportOffShape();
         return [];
@@ -157,6 +161,9 @@ export function useCutoutClipboard({
       copyToolSetsForClones,
       startTransaction,
       commitTransaction,
+      cutouts,
+      binWidth,
+      binDepth,
       cellMask,
       maskCellSize,
       meshAssets,
@@ -193,9 +200,9 @@ export function useCutoutClipboard({
     pasteCountRef.current += 1;
     const offset = PASTE_OFFSET * pasteCountRef.current;
 
-    addClones(clipboard, (original) => clampedOffset(original, offset, binWidth, binDepth));
+    addClones(clipboard, { dx: offset, dy: offset });
     return true;
-  }, [clipboard, addClones, binWidth, binDepth]);
+  }, [clipboard, addClones]);
 
   const duplicateSelected = useCallback(() => {
     const selected = cutouts.filter((c) => selection.has(c.id));
@@ -224,9 +231,7 @@ export function useCutoutClipboard({
     }
     const runLength = chained ? chain.runLength + 1 : 1;
 
-    const clones = addClones(selected, (original) =>
-      clampedDelta(original, dx, dy, binWidth, binDepth)
-    );
+    const clones = addClones(selected, { dx, dy });
     const anchorClone = clones.at(0);
     // Nothing landed, so the chain still describes the last copy that did.
     if (!anchorClone) return;
@@ -252,17 +257,7 @@ export function useCutoutClipboard({
       trackEvent('cutout_repeat_hint_shown', { run_length: runLength });
       addToast({ message: t('binDesigner.cutouts.repeat.hint'), type: 'info', duration: 8000 });
     }
-  }, [
-    cutouts,
-    selection,
-    addClones,
-    binWidth,
-    binDepth,
-    dismissedHints,
-    updateSettings,
-    addToast,
-    t,
-  ]);
+  }, [cutouts, selection, addClones, dismissedHints, updateSettings, addToast, t]);
 
   return { clipboard, copySelected, pasteFromClipboard, duplicateSelected };
 }

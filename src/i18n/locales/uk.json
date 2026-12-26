@@ -5867,6 +5867,7 @@
   "toast.clearComplete_many": "Очищено {count} бінів із шару",
   "toast.clearComplete_other": "Очищено {count} бінів із шару",
   "toast.customPropertySet": "Встановлено «{key}» для {count} бінів",
+  "toast.copyNoRoom": "Тут немає місця для копії. Перемістіть фігуру або змініть її розмір і спробуйте ще раз.",
   "toast.copyOffShape": "Тут немає місця для копії. Вона опинилася б за межами форми біна.",
   "toast.copiesOffShape": "Додано {added} з {requested} копій. Решта опинилася б за межами форми біна.",
   "toast.cutoutsClipped": "Додано {added} з {requested} фігур. Кришка вміщує щонайбільше {max}.",

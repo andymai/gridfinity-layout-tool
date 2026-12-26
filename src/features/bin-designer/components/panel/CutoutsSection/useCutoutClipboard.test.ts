@@ -35,7 +35,7 @@ function cutout(overrides: Partial<Cutout> = {}): Cutout {
 function harness(
   initial: Cutout[],
   capacity = Infinity,
-  mask?: Pick<Parameters<typeof useCutoutClipboard>[0], 'cellMask' | 'maskCellSize'> & {
+  board?: Pick<Parameters<typeof useCutoutClipboard>[0], 'cellMask' | 'maskCellSize'> & {
     readonly binWidth: number;
     readonly binDepth: number;
   }
@@ -59,10 +59,10 @@ function harness(
           cutouts = [...cutouts, c];
           return true;
         },
-        binWidth: mask?.binWidth ?? 500,
-        binDepth: mask?.binDepth ?? 500,
-        cellMask: mask?.cellMask,
-        maskCellSize: mask?.maskCellSize,
+        binWidth: board?.binWidth ?? 500,
+        binDepth: board?.binDepth ?? 500,
+        cellMask: board?.cellMask,
+        maskCellSize: board?.maskCellSize,
       }),
     { initialProps: { cutouts, selection } }
   );
@@ -158,6 +158,120 @@ describe('step and repeat', () => {
     // Both originals were selected the whole time, so this was never a
     // single-shape chain; the offset stays the plain nudge.
     expect(h.added).toHaveLength(4);
+  });
+});
+
+describe('a copy at a wall', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useToastStore.setState({ toasts: [] });
+  });
+
+  const board = { binWidth: 81.1, binDepth: 81.1 };
+  type Board = ReturnType<typeof harness>;
+  const doors: [string, (h: Board) => void][] = [
+    ['a duplicate', (h) => h.duplicate()],
+    ['a paste', (h) => h.paste()],
+  ];
+  const messages = () => useToastStore.getState().toasts.map((toast) => toast.message);
+  const span = (shapes: readonly Cutout[]) =>
+    Math.max(...shapes.map((c) => c.x + c.width)) - Math.min(...shapes.map((c) => c.x));
+
+  it.each(doors)('%s of a group flush with the wall keeps its size', (_name, add) => {
+    const h = harness(
+      [
+        cutout({ id: 'handle', groupId: 'g', x: 25.1, y: 24, width: 44, depth: 8 }),
+        cutout({ id: 'head', groupId: 'g', x: 67.1, y: 18, width: 14, depth: 20 }),
+      ],
+      Infinity,
+      board
+    );
+    h.copy();
+
+    add(h);
+
+    expect(h.added).toHaveLength(2);
+    expect(span(h.added)).toBeCloseTo(56, 9);
+    expect(h.added.map((c) => c.y)).toEqual([26, 20]);
+  });
+
+  it('keeps the size of a group when step and repeat reaches the wall', () => {
+    const h = harness(
+      [
+        cutout({ id: 'left', groupId: 'g', x: 1, y: 10 }),
+        cutout({ id: 'right', groupId: 'g', x: 11, y: 10 }),
+      ],
+      Infinity,
+      board
+    );
+
+    h.duplicate();
+    h.moveSelection(25, -2);
+    h.duplicate();
+    h.duplicate();
+
+    const copies = [0, 2, 4].map((i) => h.added.slice(i, i + 2));
+    expect(copies.map(span)).toEqual([20, 20, 20].map((mm) => expect.closeTo(mm, 9)));
+    expect(copies[2][0]).toMatchObject({ x: expect.closeTo(61.1, 9), y: 10 });
+  });
+
+  it.each(doors)('%s in the corner goes the other way', (_name, add) => {
+    const h = harness([cutout({ x: 71.1, y: 71.1 })], Infinity, board);
+    h.copy();
+
+    add(h);
+    add(h);
+
+    const places = h.added.map((c) => c.x);
+    expect(places).toEqual([expect.closeTo(69.1, 9), expect.closeTo(67.1, 9)]);
+    expect(h.added.map((c) => c.y)).toEqual(places);
+  });
+
+  it.each(doors)('%s never hides under or over a copy that is there', (_name, add) => {
+    const h = harness([cutout({ x: 66, y: 66 })], Infinity, board);
+    h.copy();
+
+    for (let i = 0; i < 12; i++) add(h);
+
+    const places = [66, ...h.added.map((c) => c.x)].sort((a, b) => a - b);
+    expect(places).toHaveLength(13);
+    for (const [i, x] of places.slice(1).entries()) expect(x - places[i]).toBeGreaterThan(0.5);
+  });
+
+  it('pastes a shape in the corner where it was once the original is gone', () => {
+    const onAdd = vi.fn(() => true);
+    const { result, rerender } = renderHook(
+      (props: { cutouts: Cutout[] }) =>
+        useCutoutClipboard({
+          cutouts: props.cutouts,
+          selection: new Set(['a']),
+          setSelection: () => {},
+          onAdd,
+          ...board,
+        }),
+      { initialProps: { cutouts: [cutout({ x: 71.1, y: 71.1 })] } }
+    );
+    act(() => result.current.copySelected());
+    rerender({ cutouts: [] });
+
+    act(() => void result.current.pasteFromClipboard());
+
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ x: 71.1, y: 71.1 }));
+  });
+
+  it.each(doors)('%s of a shape that fills the board adds nothing and says so', (_name, add) => {
+    const h = harness([cutout({ width: 81.1, depth: 81.1 })], Infinity, board);
+    h.copy();
+    useToastStore.setState({ toasts: [] });
+
+    add(h);
+    add(h);
+
+    expect(h.added).toHaveLength(0);
+    expect([...h.selection()]).toEqual(['a']);
+    expect(messages()).toEqual([
+      'No room for a copy here. Move or resize a shape, then try again.',
+    ]);
   });
 });
 

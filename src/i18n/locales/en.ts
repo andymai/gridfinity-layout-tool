@@ -1816,6 +1816,7 @@ const en: Record<string, string> = {
     "An imported STL used here is missing from this device, so it can't be shared or exported.",
   'toast.svgImport.success_one': 'Imported {count} shape from SVG',
   'toast.svgImport.success_other': 'Imported {count} shapes from SVG',
+  'toast.copyNoRoom': 'No room for a copy here. Move or resize a shape, then try again.',
   'toast.copyOffShape': 'No room for a copy here. It would land outside the bin shape.',
   'toast.copiesOffShape':
     'Added {added} of {requested} copies. The rest would land outside the bin shape.',

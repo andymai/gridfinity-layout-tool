@@ -148,6 +148,36 @@ describe('CutoutWorkspace', () => {
       expect(new Set(cutouts().map((c) => c.zIndex)).size).toBe(5);
     });
 
+    it('of a group flush with the wall keeps the size of the group', () => {
+      store().setParams({ width: 2, depth: 2 });
+      openWith([
+        cutout('handle', { groupId: 'g', x: 25.1, y: 24, width: 44, depth: 8 }),
+        cutout('head', { groupId: 'g', x: 67.1, y: 18, width: 14, depth: 20 }),
+      ]);
+      expect(boardProps().binWidth).toBeCloseTo(81.1);
+      select('handle');
+
+      duplicate();
+
+      const [handle, head] = cutouts().slice(2);
+      expect(head.x - handle.x).toBeCloseTo(42, 9);
+      expect([handle.y, head.y]).toEqual([26, 20]);
+    });
+
+    it('in the corner of the board always shows, also after more clicks', () => {
+      store().setParams({ width: 2, depth: 2 });
+      openWith([cutout('a', { x: 71.1, y: 71.1 })]);
+      select('a');
+
+      duplicate();
+      duplicate();
+      duplicate();
+
+      expect(cutouts().map((c) => c.x)).toEqual(
+        [71.1, 69.1, 67.1, 65.1].map((x) => expect.closeTo(x, 9))
+      );
+    });
+
     it('checks an imported STL by its outline on a custom bin shape', () => {
       const at = (x: number, y: number) => ({ x, y });
       const outlines = [[at(0, 0), at(60, 0), at(60, 30), at(30, 30), at(30, 60), at(0, 60)]];

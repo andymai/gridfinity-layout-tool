@@ -5559,6 +5559,7 @@
   "toast.clearComplete_one": "Rensade {count} fack från lagret",
   "toast.clearComplete_other": "Rensade {count} fack från lagret",
   "toast.customPropertySet": "Satte \"{key}\" på {count} fack",
+  "toast.copyNoRoom": "Det finns inte plats för en kopia här. Flytta en form eller ändra dess storlek och försök igen.",
   "toast.copyOffShape": "Det finns inte plats för en kopia här. Den skulle hamna utanför bin-formen.",
   "toast.copiesOffShape": "Lade till {added} av {requested} kopior. Resten skulle hamna utanför bin-formen.",
   "toast.cutoutsClipped": "Lade till {added} av {requested} former. Ett lock rymmer högst {max}.",
