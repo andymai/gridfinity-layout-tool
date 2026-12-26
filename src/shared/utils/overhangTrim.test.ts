@@ -197,6 +197,25 @@ describe('fitBinsToPlate', () => {
       expect(moveBinToStaging.mock.calls).toEqual(toStash);
     });
 
+    it('stashes a bin that leaned there before, when the low base moves its support onto a bin', () => {
+      const long = createTestBin({
+        ...leaning('left', 2),
+        height: heightUnits(7),
+        extendToMargin: undefined,
+        slant: { angleDeg: 43, side: 'left', endSupport: true },
+      });
+      const under = { ...neighbor, x: gridUnits(0) };
+      const before = layoutOf([long, under], { left: 0, right: 0 });
+      const moveBinToStaging = done();
+      const writes = { updateBin: done(), moveBinToStaging };
+      fitBinsToPlate(before, () => ({ ...before, lowProfileBase: true }), writes);
+      expect(moveBinToStaging.mock.calls).toEqual(toStash);
+      const low: Layout = { ...before, lowProfileBase: true };
+      moveBinToStaging.mockClear();
+      fitBinsToPlate(low, () => ({ ...low }), writes);
+      expect(moveBinToStaging).not.toHaveBeenCalled();
+    });
+
     it('leaves a bin that leaned there before', () => {
       expect(stashed([leaning('left')], { left: 0, right: 20 })).toEqual([]);
     });

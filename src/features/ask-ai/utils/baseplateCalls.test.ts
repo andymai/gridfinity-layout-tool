@@ -12,6 +12,7 @@ import { binId, gridUnits, heightUnits, layerId, layoutId, mm } from '@/core/typ
 import type { DrawerOutline, StoredBaseplateParams } from '@/core/types';
 import { lowProfileConnectorsFit } from '@/features/baseplate/domain';
 import type { Mutations } from '@/shared/contexts';
+import { placedSlant, slantConflicts } from '@/shared/utils/placedSlant';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import {
   applyBaseplateCall,
@@ -283,6 +284,46 @@ describe('baseplate calls', () => {
         expect(names).toEqual(sizes.map(({ width, depth }) => `${width} × ${depth}`));
         useLayoutStore.setState({ layout: before });
       }
+    });
+
+    it.each([
+      ['with a shift', [...SHIFTED, { path: 'lowProfileBase', value: true }]],
+      ['alone', [{ path: 'lowProfileBase', value: true }]],
+    ])(
+      'stashes and names a leaning bin whose support the low base %s makes too long',
+      async (_name, changes) => {
+        const leaning = createTestBin({
+          ...slantedAt(2),
+          label: 'Leaning',
+          height: heightUnits(7),
+          slant: { angleDeg: 43, side: 'left', endSupport: true },
+        });
+        const before = { ...layout(), bins: [bin(0, 0), leaning] };
+        expect(placedSlant(leaning, before)?.support).toMatchObject({ x: 1, width: 1 });
+        expect(placedSlant(leaning, { ...before, lowProfileBase: true })?.support).toMatchObject({
+          x: 0,
+          width: 2,
+        });
+        useLayoutStore.setState({ layout: before });
+        const prepared = prepareBaseplateCall(call(changes));
+        const now = currentBaseplateChange(prepared);
+        if (now?.kind !== 'preview') throw new Error('the change must prepare');
+        expect(stashedByChange(prepared, now)).toEqual(['Leaning']);
+        expect(await applyBaseplateCall(prepared, recorded())).toEqual({ outcome: 'applied' });
+        expect(staged()).toEqual(['slanted']);
+        expect(useHistoryStore.getState().past).toHaveLength(1);
+        useHistoryStore.getState().undo();
+        expect(staged()).toEqual([]);
+      }
+    );
+
+    it('keeps a leaning bin whose support stood on another bin before the change', async () => {
+      const leaning = slantedAt(1);
+      useLayoutStore.setState({ layout: { ...layout(), bins: [leaning, bin(2, 0)] } });
+      expect(slantConflicts(leaning, placedSlant(leaning, layout()), layout())).toHaveLength(1);
+      const prepared = prepareBaseplateCall(call([{ path: 'lowProfileBase', value: true }]));
+      expect(await applyBaseplateCall(prepared, recorded())).toEqual({ outcome: 'applied' });
+      expect(staged()).toEqual([]);
     });
 
     it('names no bin that the padding alone would stash and the shift keeps', () => {
