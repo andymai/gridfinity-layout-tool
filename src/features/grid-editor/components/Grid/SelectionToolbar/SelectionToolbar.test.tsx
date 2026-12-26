@@ -43,8 +43,15 @@ const mockCategories: Category[] = [
 
 const mockLayers: Layer[] = [{ id: layerId('layer2'), name: 'Layer 2', height: heightUnits(3) }];
 
+const canvas = document.createElement('div');
+
+function placeAt(el: Element, top: number, bottom: number, left: number, right: number): void {
+  el.getBoundingClientRect = () => new DOMRect(left, top, right - left, bottom - top);
+}
+
 const defaultProps = {
   selectedBinIds,
+  canvasRef: { current: canvas },
   onAlign: vi.fn(),
   onSetCategory: vi.fn(),
   onRotateAll: vi.fn(),
@@ -63,23 +70,14 @@ describe('SelectionToolbar', () => {
     for (const id of selectedBinIds) {
       const el = document.createElement('div');
       el.setAttribute('data-bin-id', id);
-      el.getBoundingClientRect = () => ({
-        top: 100,
-        bottom: 150,
-        left: 200,
-        right: 300,
-        width: 100,
-        height: 50,
-        x: 200,
-        y: 100,
-        toJSON: () => ({}),
-      });
+      placeAt(el, 300, 350, 400, 500);
       document.body.appendChild(el);
     }
+    placeAt(canvas, 100, 700, 0, 1000);
   });
 
   afterEach(() => {
-    for (const el of document.querySelectorAll('[data-bin-id]')) el.remove();
+    for (const el of document.querySelectorAll('body > [data-bin-id]')) el.remove();
   });
 
   it('renders toolbar with bin count', () => {
@@ -93,6 +91,54 @@ describe('SelectionToolbar', () => {
     const toolbar = screen.getByRole('toolbar');
     expect(toolbar).toHaveClass('animate-scale-in', '-translate-x-1/2');
     expect(toolbar.style.transform).toBe('');
+  });
+
+  const placed = (): string[] => {
+    const { top, left } = screen.getByRole('toolbar').style;
+    return [top, left];
+  };
+
+  function scrollBinsTo(top: number, left: number): void {
+    for (const el of document.querySelectorAll('[data-bin-id]')) {
+      placeAt(el, top, top + 50, left, left + 100);
+    }
+    fireEvent.scroll(canvas);
+  }
+
+  it('follows the bins when the grid scrolls', () => {
+    render(<SelectionToolbar {...defaultProps} />);
+    expect(placed()).toEqual(['256px', '450px']);
+    scrollBinsTo(220, 460);
+    expect(placed()).toEqual(['176px', '510px']);
+  });
+
+  it('follows bins that move in the same render', () => {
+    function Zoomed({ top }: { top: number }) {
+      return (
+        <>
+          <div
+            data-bin-id="zoomed"
+            data-top={top}
+            ref={(el) => {
+              if (!el) return;
+              el.getBoundingClientRect = () => new DOMRect(400, Number(el.dataset.top), 100, 50);
+            }}
+          />
+          <SelectionToolbar {...defaultProps} selectedBinIds={[binId('zoomed')]} />
+        </>
+      );
+    }
+    const { rerender } = render(<Zoomed top={300} />);
+    rerender(<Zoomed top={400} />);
+    expect(placed()).toEqual(['356px', '450px']);
+  });
+
+  it('stays at the edge of the grid when the bins scroll out of view', () => {
+    render(<SelectionToolbar {...defaultProps} />);
+    scrollBinsTo(-500, 400);
+    expect(placed()[0]).toBe('80px');
+    scrollBinsTo(1200, 400);
+    expect(placed()[0]).toBe('656px');
   });
 
   it('renders 4 alignment buttons', () => {
