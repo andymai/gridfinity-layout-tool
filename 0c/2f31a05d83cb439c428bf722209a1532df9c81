@@ -1,0 +1,31 @@
+scripts/docs-ask-eval/appFixtures.test.ts
+  s_16e4c3aefa66e5::t_c077001a7d3ec2 299-313
+scripts/docs-ask-eval/appFixtures.ts
+  s_16e4c3aefa66e5::t_3d908aa928bca8 420-426
+src/agent/changes/designChanges.test.ts
+  s_16e4c3aefa66e5::t_f24f0cc381316d 401-405
+src/agent/changes/designChanges.ts
+  s_16e4c3aefa66e5::t_bfd0a624a9abb8 71-72,159,163,440,509
+src/agent/tools/designBin.test.ts
+  s_16e4c3aefa66e5::t_a301e572f74cc3 611-621
+src/shell/AskAi/adapters/designerChanges.test.ts
+  s_16e4c3aefa66e5::t_d43c2ba9b5f01b 853-861
+src/shell/AskAi/adapters/designerChanges.ts
+  s_16e4c3aefa66e5::t_2ddddc7ce6ff0f 71-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0c2f31a05d83cb439c428bf722209a1532df9c81",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
