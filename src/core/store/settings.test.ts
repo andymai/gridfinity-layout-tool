@@ -258,8 +258,8 @@ describe('settings store', () => {
     /** A tab: its own copy of the modules, so its own settings and stamp in memory. */
     async function openTab() {
       vi.resetModules();
-      const { useSettingsStore: store } = await import('./settings');
-      const synced = await import('./syncedSettings');
+      const { useSettingsStore: store } = await import('@/core/store/settings');
+      const synced = await import('@/core/store/syncedSettings');
       return { store, synced, ...store.getState() };
     }
 
@@ -395,6 +395,81 @@ describe('settings store', () => {
         splitMode: 'gridLines',
         defaultPrintBedSize: DEFAULT_SETTINGS.defaultPrintBedSize,
       });
+    });
+
+    describe('when the stored settings cannot be read', () => {
+      const damages: [string, () => void][] = [
+        ['are gone', () => localStorage.removeItem(SETTINGS_STORAGE_KEY)],
+        [
+          'are cut off',
+          () => {
+            const text = localStorageMock.mock._store[SETTINGS_STORAGE_KEY];
+            localStorage.setItem(SETTINGS_STORAGE_KEY, text.slice(0, text.length / 2));
+          },
+        ],
+        [
+          'fail to load',
+          () => {
+            const works = localStorageMock.mock.getItem;
+            localStorageMock.mock.getItem = vi.fn((key: string) => {
+              if (key === SETTINGS_STORAGE_KEY) throw new Error('SecurityError');
+              return works(key);
+            });
+          },
+        ],
+      ];
+
+      async function openTabWithOwnSettings() {
+        const tab = await openTab();
+        tab.updateSettings({
+          theme: 'light',
+          exportUrl: 'https://printer.example/upload',
+          defaultCategories: [{ id: categoryId('cat-1'), name: 'Tools', color: '#FF0000' }],
+          savedColorPalettes: [
+            {
+              id: 'palette-1',
+              name: 'Workshop',
+              createdAt: '2026-01-01T00:00:00.000Z',
+              colors: {
+                body: '#111111',
+                lip: { corners: 1, bands: 1, cells: { '0-0': '#222222' } },
+                labelTab: '#333333',
+                base: '#444444',
+                scoop: '#555555',
+                dividers: '#666666',
+              },
+            },
+          ],
+        });
+        return tab;
+      }
+
+      it.each(damages)(
+        'stores everything this tab holds after an edit: they %s',
+        async (_, damage) => {
+          const tab = await openTabWithOwnSettings();
+          const before = stored();
+
+          damage();
+          expect(tab.updateSetting('reduceMotion', true).ok).toBe(true);
+
+          expect(stored()).toEqual({ ...before, reduceMotion: true });
+        }
+      );
+
+      it.each(damages)(
+        'stores everything this tab holds after a sync pull: they %s',
+        async (_, damage) => {
+          const tab = await openTabWithOwnSettings();
+          const before = stored();
+
+          damage();
+          expect(tab.applySyncedSettings({ splitMode: 'gridLines' }, 5000).ok).toBe(true);
+
+          expect(stored()).toEqual({ ...before, splitMode: 'gridLines' });
+          expect(storedStamp()).toBe(5000);
+        }
+      );
     });
 
     it('clears the values that the other tab saved on a full reset', async () => {
