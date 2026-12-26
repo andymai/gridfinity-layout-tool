@@ -5,7 +5,7 @@ import { RightPanel } from '@/shell/RightPanel';
 import { use3DPreviewKeyboard } from '@/shared/hooks/use3DPreviewKeyboard';
 import { useLayoutStore, useViewStore, useSettingsStore } from '@/core/store';
 import type { EnhancedPrintRow } from '@/core/types';
-import { binId, categoryId, designId, gridUnits, heightUnits } from '@/core/types';
+import { binId, categoryId, designId, gridUnits, heightUnits, mm } from '@/core/types';
 import { resetAllStores, createTestBin, createTestLayout } from '@/test/testUtils';
 import { STAGING_ID } from '@/core/constants';
 import { liveTextInDisabledTone } from '@/test/textTone';
@@ -88,10 +88,13 @@ vi.mock('@/shared/components/ConfirmDialog', () => ({
 }));
 
 // Mock storage utilities
-const mockExportPrintListTSV = vi.fn(() => 'Size\tHeight\tQty\n2×2\t3\t1');
+const mockExportPrintListTSV = vi.fn<typeof Storage.exportPrintListTSV>(
+  () => 'Size\tHeight\tQty\n2×2\t3\t1'
+);
 vi.mock('@/core/storage', async (orig) => ({
   ...(await orig<typeof Storage>()),
-  exportPrintListTSV: () => mockExportPrintListTSV(),
+  exportPrintListTSV: (...args: Parameters<typeof Storage.exportPrintListTSV>) =>
+    mockExportPrintListTSV(...args),
   copyToClipboard: (text: string) => navigator.clipboard.writeText(text).then(() => true),
 }));
 
@@ -679,6 +682,23 @@ describe('RightPanel', () => {
 
       expect(mockExportPrintListTSV).toHaveBeenCalled();
       expect(mockWriteText).toHaveBeenCalledWith('Size\tHeight\tQty\n2×2\t3\t1');
+    });
+
+    it.each([
+      { grid: 'a square grid', gridUnitMmY: undefined, depthPitch: 42 },
+      { grid: 'a grid that is not square', gridUnitMmY: mm(21), depthPitch: 21 },
+    ])('copies with the depth pitch of $grid', ({ gridUnitMmY, depthPitch }) => {
+      const layout = { ...mockLayout, gridUnitMmY };
+      mockUseBinInspector.mockReturnValue(createMockInspector({ layout }));
+      render(<RightPanel />);
+
+      fireEvent.click(screen.getByLabelText('Copy the list for a spreadsheet'));
+
+      expect(mockExportPrintListTSV).toHaveBeenCalledWith(mockPrintListReturn.rows, {
+        gridUnitMm: 42,
+        gridUnitMmY: depthPitch,
+        categories: mockLayout.categories,
+      });
     });
 
     it('shows checkmark feedback after copy', async () => {

@@ -82,10 +82,9 @@ jobs:
           retention-days: 1
 
   # PRs: core shards only. The heavy brepjs/OpenCascade WASM generator tests
-  #   (their own `generators` project) run in `test-generators` or
-  #   `test-selfhosted`, whichever pool `route` picks. Vitest shards by hashing
-  #   the file path, not by duration, so mixed in with core they would cluster
-  #   onto one shard and dominate wall time.
+  #   (their own `generators` project) run in `test-generators`. Vitest shards
+  #   by hashing the file path, not by duration, so mixed in with core they
+  #   would cluster onto one shard and dominate wall time.
   # Main: Full test suite (all projects) with coverage thresholds, eight shards.
   test:
     name: Unit Tests (${{ matrix.name }})
@@ -94,10 +93,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Core shards are wide where the self-hosted generators pool is narrow.
-        # These are independent cloud runners, so a shard costs only its own
-        # setup; the mini's runners all share one host, which is why widening
-        # helps here and hurts there.
         include: >-
           ${{ github.event_name != 'pull_request'
           && fromJSON('[{"name":"full 1/8","shard":"1/8","idx":"1"},{"name":"full 2/8","shard":"2/8","idx":"2"},{"name":"full 3/8","shard":"3/8","idx":"3"},{"name":"full 4/8","shard":"4/8","idx":"4"},{"name":"full 5/8","shard":"5/8","idx":"5"},{"name":"full 6/8","shard":"6/8","idx":"6"},{"name":"full 7/8","shard":"7/8","idx":"7"},{"name":"full 8/8","shard":"8/8","idx":"8"}]')
@@ -162,57 +157,8 @@ jobs:
           path: coverage/
           retention-days: 5
 
-  # Picks the pool for this PR's generator shards: `self` when the mini's
-  # `gflt-ci` runners have room for both `test-selfhosted` shards, `cloud` when
-  # other runs already hold or wait for them. A second PR then overflows to the
-  # cloud instead of queueing behind the first. The kill switch
-  # (`vars.SELF_HOSTED_CI` not `true`), a fork PR and a failed job count all
-  # give `cloud`. The decision and its counts go to the job summary.
-  #
-  # `vars.SELF_HOSTED_RUNNERS` is the pool size (default 2). Keep it equal to
-  # the registered runners, and re-derive THE INVARIANT below when either moves.
-  #
-  # Two runs that route in the same few seconds can both see room and both pick
-  # the mini; the later one queues for the runners. A failed-jobs-only re-run
-  # keeps the first answer, because `route` succeeded and is not re-run. To
-  # move a run off a dead mini, set the kill switch and re-run all jobs.
-  route:
-    name: Route generators
-    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      target: ${{ steps.route.outputs.target }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: |
-            /.nvmrc
-            /scripts/route-generators.ts
-            /scripts/route-generators.core.ts
-          sparse-checkout-cone-mode: false
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-
-      - name: Pick the runner pool
-        id: route
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          SELF_HOSTED_CI: ${{ vars.SELF_HOSTED_CI }}
-          SELF_HOSTED_RUNNERS: ${{ vars.SELF_HOSTED_RUNNERS }}
-          # The size of the test-selfhosted matrix.
-          SELF_HOSTED_SHARDS: '2'
-          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          HEAD_REF: ${{ github.head_ref }}
-        run: node scripts/route-generators.ts
-
-  # The cloud pool for a PR's generator shards. Main runs the generators inside
-  # the full-suite shards of `test` instead.
+  # A PR's generator shards. Main runs the generators inside the full-suite
+  # shards of `test` instead.
   #
   # Six shards because this group is CPU-bound. A shard is bounded below by BOTH
   # its longest single file and its own CPU ÷ workers (4 on a standard runner).
@@ -221,8 +167,7 @@ jobs:
   # (checkout + install + WASM init) eats the gain.
   test-generators:
     name: Unit Tests (generators ${{ matrix.shard }})
-    needs: [route]
-    if: ${{ needs.route.outputs.target == 'cloud' && !startsWith(github.head_ref, 'release-please--') }}
+    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -243,88 +188,6 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: pnpm vitest run --project=generators --shard="$SHARD"
-
-  # The generators workload, on the self-hosted Mac mini (M4 Pro, 10 performance
-  # cores). It and `test-generators` are the two pools for a PR's generator
-  # shards, and `route` picks one per run.
-  #
-  # Measured against the cloud shards on the same commits: 450s -> 224s before the
-  # kumiko files were split (#3223), 331s -> 196s after. Snapshot parity with the
-  # x64 baselines was confirmed across two runs before cutting over — the WASM
-  # occt-wasm kernel tessellates identically on arm64.
-  #
-  # PRs only. Pushes to main keep the full cloud suite with coverage, so releases
-  # never depend on the mini being up.
-  #
-  # Two shards, not six. The 6-way split above is sized for six independent
-  # 4-core cloud runners; on one machine that split would pay checkout + install
-  # + WASM init six times over and leave each shard ~1.7 cores. Two shards at
-  # five workers each keeps the performance cores saturated while leaving the
-  # efficiency cores for interactive use and for halcyon's three runners, which
-  # share this host.
-  #
-  # THE INVARIANT: `gflt-ci runners x maxWorkers <= 10 performance cores`. Every
-  # runner in the pool is a process on this one mini, so a shard scheduled
-  # anywhere lands here and the host's worst case is that product, NOT one run's
-  # matrix. The pool is deliberately two for this reason. It was briefly four,
-  # which left 2x5 correct only for a lone PR: a second one in flight made it
-  # twenty workers on ten cores, and #3537 is the shape that takes, a per-test
-  # timeout firing on a different test each attempt.
-  #
-  # Registering a third runner silently breaks that product and reopens #3537.
-  # Re-derive it before changing either side, and note that the fix is NOT more
-  # shards: `--shard` splits the file set, so it shortens a job without making
-  # any single test faster, and raising the count to match a bigger pool only
-  # multiplies the workers on the host. That was measured, not assumed, on
-  # 4x3 (run 31960552340): the slowest shard went 250s -> 355s, because four
-  # concurrent `pnpm install`s contend on one disk (16-49s -> a uniform ~68s)
-  # and hash sharding balances worse at 4-way than 2-way (1.05x -> 1.45x
-  # spread). A smaller pool is both faster per PR and bounded; two queued PRs
-  # finish in ~500s against ~710s for the same work split four ways.
-  #
-  # `vars.SELF_HOSTED_CI` is the kill switch: unset it in repo settings and
-  # `route` sends every new run to the cloud, no code change needed. The
-  # head_repo comparison is the security boundary — a fork PR must never execute
-  # on self-hosted hardware, where it would run as a real user on a real machine
-  # with a persistent workspace. The `daiku/` check keeps the factory worker's
-  # agent code off it for the same reason. Both stay here as well as in
-  # `route`, because the route script comes from the PR under test.
-  test-selfhosted:
-    name: Unit Tests SH (${{ matrix.name }})
-    needs: [route]
-    if: >-
-      ${{ needs.route.outputs.target == 'self'
-      && !startsWith(github.head_ref, 'release-please--')
-      && github.event_name == 'pull_request'
-      && github.event.pull_request.head.repo.full_name == github.repository
-      && !startsWith(github.head_ref, 'daiku/') }}
-    runs-on: [self-hosted, gflt-ci]
-    # A wedged WASM kernel would otherwise hold a runner indefinitely, and the
-    # pool is two, so every PR behind it waits on the one that is left.
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: generators 1/2
-            shard: 1/2
-          - name: generators 2/2
-            shard: 2/2
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup pnpm + Node and install dependencies
-        uses: ./.github/actions/setup-pnpm
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Generate artifacts
-        run: pnpm run build:en-locale
-
-      - name: Run generators tests
-        env:
-          SHARD: ${{ matrix.shard }}
-        run: pnpm vitest run --project=generators --shard="$SHARD" --maxWorkers=5
 
   # Tests that need a real Redis. The rate limiter runs as a Lua script, and a
   # mocked ioredis can only assert the command was issued — it cannot execute
@@ -448,6 +311,7 @@ jobs:
           e2e/categories.spec.ts
           e2e/create-layout.spec.ts
           e2e/drag-bins.spec.ts
+          e2e/first-load-text.spec.ts
           e2e/layers.spec.ts
           e2e/layout-library.spec.ts
           e2e/print-list.spec.ts
@@ -508,7 +372,7 @@ jobs:
 
   test-gate:
     name: Unit Tests Complete
-    needs: [route, test, test-generators, test-selfhosted, integration, test-merge, trace-service]
+    needs: [test, test-generators, integration, test-merge, trace-service]
     if: ${{ always() && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     steps:
@@ -516,11 +380,8 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           TRACE_RESULT: ${{ needs.trace-service.result }}
-          ROUTE_RESULT: ${{ needs.route.result }}
-          ROUTE_TARGET: ${{ needs.route.outputs.target }}
           TEST_RESULT: ${{ needs.test.result }}
-          CLOUD_GENERATORS_RESULT: ${{ needs.test-generators.result }}
-          SELFHOSTED_RESULT: ${{ needs.test-selfhosted.result }}
+          GENERATORS_RESULT: ${{ needs.test-generators.result }}
           INTEGRATION_RESULT: ${{ needs.integration.result }}
           MERGE_RESULT: ${{ needs.test-merge.result }}
           REF: ${{ github.ref }}
@@ -556,40 +417,15 @@ jobs:
             esac
           fi
 
-          # Exactly one pool must run the generator shards, and it must be the
-          # one `route` picked. A `skipped` result proves nothing by itself: a
-          # pool that never ran is how a PR goes green with no generator tests.
-          # Main runs them inside the full-suite shards of `test`, so both PR
-          # pools skip there.
+          # A `skipped` result on a PR is how it would go green with no generator
+          # tests. Main runs them inside the full-suite shards of `test`.
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            case "$ROUTE_RESULT/$ROUTE_TARGET" in
-              success/self)
-                ran="$SELFHOSTED_RESULT"
-                idle="$CLOUD_GENERATORS_RESULT"
-                ;;
-              success/cloud)
-                ran="$CLOUD_GENERATORS_RESULT"
-                idle="$SELFHOSTED_RESULT"
-                ;;
-              *)
-                echo "Route gave no runner pool (result: $ROUTE_RESULT, target: '$ROUTE_TARGET')"
-                exit 1
-                ;;
-            esac
-            if [ "$ran" != "success" ]; then
-              echo "Generator shards on the $ROUTE_TARGET pool did not pass (result: $ran)"
-              if [ "$ROUTE_TARGET" = "self" ]; then
-                echo "If the Mac mini is down, set the SELF_HOSTED_CI repo variable to"
-                echo "false and re-run all jobs: route then picks the cloud pool."
-              fi
+            if [ "$GENERATORS_RESULT" != "success" ]; then
+              echo "Generator shards did not all pass (result: $GENERATORS_RESULT)"
               exit 1
             fi
-            if [ "$idle" != "skipped" ]; then
-              echo "The pool that route did not pick ran anyway (result: $idle)"
-              exit 1
-            fi
-          elif [ "$SELFHOSTED_RESULT" != "skipped" ] || [ "$CLOUD_GENERATORS_RESULT" != "skipped" ]; then
-            echo "A PR-only generator pool ran outside a pull request (self-hosted: $SELFHOSTED_RESULT, cloud: $CLOUD_GENERATORS_RESULT)"
+          elif [ "$GENERATORS_RESULT" != "skipped" ]; then
+            echo "The PR-only generator shards ran outside a pull request (result: $GENERATORS_RESULT)"
             exit 1
           fi
           echo "All unit-test shards and integration tests passed."

@@ -2,8 +2,9 @@
  * Locale context and translation hook.
  *
  * Provides the translation function `t()` to all components via React context.
- * English translations are bundled inline (zero latency). Other locales are
- * lazy-loaded on demand via dynamic imports.
+ * Each locale, English included, is its own chunk. {@link preloadLocale} loads
+ * the first one before React mounts, and LocaleProvider loads the others on
+ * demand.
  *
  * @example
  * ```tsx
@@ -200,10 +201,6 @@ function isTranslations(value: unknown): value is Translations {
   return typeof value === 'object' && value !== null;
 }
 
-/**
- * Lazy-load locale modules. Vite splits these into separate chunks.
- * Only called for non-English locales.
- */
 const localeLoaders: Record<Locale, () => Promise<{ default: Translations }>> = {
   en: () => import('./locales/en.json'),
   de: () => import('./locales/de.json'),
@@ -223,6 +220,50 @@ const localeLoaders: Record<Locale, () => Promise<{ default: Translations }>> = 
   ka: () => import('./locales/ka.json'),
 };
 
+async function loadStrings(target: Locale): Promise<Translations> {
+  const [module, enModule] = await Promise.all([
+    localeLoaders[target](),
+    _loadedEn ? Promise.resolve(null) : localeLoaders.en(),
+  ]);
+  if (enModule && isTranslations(enModule.default)) {
+    _loadedEn = enModule.default;
+  }
+  if (!isTranslations(module.default)) {
+    throw new Error(`Locale ${target} has no strings`);
+  }
+  return module.default;
+}
+
+export const PRELOAD_LIMIT_MS = 3000;
+
+/**
+ * Loads the first locale before React mounts, so that no render shows raw keys.
+ * It never rejects. After a failure, or after {@link PRELOAD_LIMIT_MS}, the app
+ * mounts without the strings and LocaleProvider loads them itself.
+ */
+export async function preloadLocale(locale: Locale): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), PRELOAD_LIMIT_MS);
+  });
+  // The race drops strings that come after the limit: by then LocaleProvider
+  // owns `_active`, and the user can have picked another language.
+  const strings = await Promise.race([loadStrings(locale).catch(() => null), limit]);
+  clearTimeout(timer);
+  if (!strings) return;
+  _active = strings;
+  _activeLocale = locale;
+}
+
+interface LoadedStrings {
+  readonly locale: Locale;
+  readonly strings: Translations;
+}
+
+function activeStrings(locale: Locale): LoadedStrings | null {
+  return _active && _activeLocale === locale ? { locale, strings: _active } : null;
+}
+
 interface LocaleProviderProps {
   children: ReactNode;
   /** Initial locale (from settings or detection) */
@@ -233,47 +274,36 @@ interface LocaleProviderProps {
 
 export function LocaleProvider({ children, initialLocale, onLocaleChange }: LocaleProviderProps) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const [preloaded] = useState(() => activeStrings(initialLocale));
   // The strings and the locale they belong to change together, so plural rules
   // always match the strings they pick from.
-  const [loaded, setLoaded] = useState<{ locale: Locale; strings: Translations }>({
-    locale: 'en',
-    strings: fallback,
-  });
+  const [loaded, setLoaded] = useState<LoadedStrings>(
+    preloaded ?? { locale: 'en', strings: fallback }
+  );
   // Start with isLoading=false so the first render shows children immediately
-  // (avoids a fullscreen spinner that causes CLS). The initial locale load
-  // happens in the background; fallback translations cover the brief gap.
+  // (avoids a fullscreen spinner that causes CLS). Without preloaded strings the
+  // initial locale load happens in the background, on fallback translations.
   const [isLoading, setIsLoading] = useState(false);
   const latestLocaleRef = useRef<Locale>(initialLocale);
   // Track whether the initial locale has loaded (suppresses loading spinner
   // for the first mount — only explicit locale switches show the spinner).
   // Uses state (not ref) because it's read during render for conditional UI.
-  const [hasLoadedInitial, setHasLoadedInitial] = useState(false);
+  const [hasLoadedInitial, setHasLoadedInitial] = useState(preloaded !== null);
 
   const loadLocale = useCallback(async (target: Locale, isInitial = false) => {
     latestLocaleRef.current = target;
 
-    const loader = localeLoaders[target];
     // Only show loading spinner for explicit locale switches, not the initial load.
     // The initial load renders children with fallback translations to avoid CLS.
     if (!isInitial) {
       setIsLoading(true);
     }
     try {
-      // For non-English, also ensure English is loaded (for fallback keys)
-      const [module, enModule] = await Promise.all([
-        loader(),
-        _loadedEn ? Promise.resolve(null) : localeLoaders.en(),
-      ]);
-      if (enModule && isTranslations(enModule.default)) {
-        _loadedEn = enModule.default;
-      }
-      if (!isTranslations(module.default)) {
-        throw new Error(`Locale ${target} has no strings`);
-      }
+      const strings = await loadStrings(target);
       if (latestLocaleRef.current === target) {
-        _active = module.default;
+        _active = strings;
         _activeLocale = target;
-        setLoaded({ locale: target, strings: module.default });
+        setLoaded({ locale: target, strings });
         setIsLoading(false);
         setHasLoadedInitial(true);
       }
@@ -289,12 +319,12 @@ export function LocaleProvider({ children, initialLocale, onLocaleChange }: Loca
     }
   }, []);
 
-  // Load initial locale on mount (all locales including English are lazy-loaded)
   useEffect(() => {
+    if (preloaded?.locale === initialLocale) return;
     // Schedule for next microtask to avoid sync setState during effect
     // (React Compiler flags sync state updates in effects as problematic)
     void Promise.resolve().then(() => loadLocale(initialLocale, true));
-  }, [initialLocale, loadLocale]);
+  }, [initialLocale, loadLocale, preloaded]);
 
   const setLocale = useCallback(
     (newLocale: Locale) => {

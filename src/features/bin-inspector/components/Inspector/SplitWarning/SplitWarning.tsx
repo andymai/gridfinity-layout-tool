@@ -7,6 +7,7 @@ interface SplitWarningProps {
   binDepth: number;
   maxGridUnits: BedCapacity;
   gridUnitMm: number;
+  gridUnitMmY: number;
   printBedSize: number;
   printBedDepth: number;
   /** How far the body reaches past the footprint across each axis, in mm. */
@@ -25,6 +26,7 @@ function PrintBedIndicator({
   binDepthMm,
   maxUnits,
   gridUnitMm,
+  gridUnitMmY,
   printBedWidth,
   printBedDepth,
 }: {
@@ -32,6 +34,7 @@ function PrintBedIndicator({
   binDepthMm: number;
   maxUnits: { width: number; depth: number };
   gridUnitMm: number;
+  gridUnitMmY: number;
   printBedWidth: number;
   printBedDepth: number;
 }) {
@@ -50,7 +53,7 @@ function PrintBedIndicator({
 
   // Max printable area
   const maxWidthMm = maxUnits.width * gridUnitMm;
-  const maxDepthMm = maxUnits.depth * gridUnitMm;
+  const maxDepthMm = maxUnits.depth * gridUnitMmY;
 
   const isAsymmetric = printBedWidth !== printBedDepth;
   const bedLabel = isAsymmetric ? `${printBedWidth}×${printBedDepth}mm` : `${printBedWidth}mm`;
@@ -117,6 +120,7 @@ export function SplitWarning({
   binDepth,
   maxGridUnits,
   gridUnitMm,
+  gridUnitMmY,
   printBedSize,
   printBedDepth,
   overhangMm,
@@ -126,7 +130,7 @@ export function SplitWarning({
   // A lean is a computed length, so it carries more decimals than a reader wants.
   const tenths = (sizeMm: number): number => Math.round(sizeMm * 10) / 10;
   const partWidthMm = tenths(binWidth * gridUnitMm + (overhangMm?.width ?? 0));
-  const partDepthMm = tenths(binDepth * gridUnitMm + (overhangMm?.depth ?? 0));
+  const partDepthMm = tenths(binDepth * gridUnitMmY + (overhangMm?.depth ?? 0));
   const { keptWhole, slanted } = maxGridUnits;
   const needsSplit = binWidth > maxGridUnits.width || binDepth > maxGridUnits.depth;
   const pieces = maxGridUnits.pieces
@@ -191,6 +195,7 @@ export function SplitWarning({
         binDepthMm={partDepthMm}
         maxUnits={keptWhole ?? maxGridUnits}
         gridUnitMm={gridUnitMm}
+        gridUnitMmY={gridUnitMmY}
         printBedWidth={printBedSize}
         printBedDepth={printBedDepth}
       />

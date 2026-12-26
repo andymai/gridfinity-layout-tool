@@ -65,7 +65,7 @@ interface InspectorDockProps {
   readonly board?: BoardSettings;
   /** Duplicate the current selection. */
   readonly onDuplicate?: () => void;
-  /** Delete the current selection. */
+  /** Delete the current selection. Absent when every selected shape is locked. */
   readonly onDelete?: () => void;
   /** Shape-list tab. Omitted in contexts without one. */
   readonly shapeList?: ReactNode;

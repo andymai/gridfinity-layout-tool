@@ -255,6 +255,7 @@ describe('storage', () => {
     // Default meta for tests (required for new column format)
     const defaultMeta = {
       gridUnitMm: 42,
+      gridUnitMmY: 42,
       categories: [{ id: 'cat1', name: 'Tools' }],
     };
 
@@ -349,6 +350,7 @@ describe('storage', () => {
       const rows = [{ size: '2×3', height: 3, binCount: 1, categoryIds: ['cat1'] }];
       const tsv = exportPrintListTSV(rows, {
         gridUnitMm: 50,
+        gridUnitMmY: 50,
         categories: [{ id: 'cat1', name: 'Tools' }],
       });
       const lines = tsv.split('\n');
@@ -360,6 +362,7 @@ describe('storage', () => {
       const rows = [{ size: '1×1', height: 3, binCount: 1, categoryIds: ['cat1'] }];
       const tsv = exportPrintListTSV(rows, {
         gridUnitMm: 42,
+        gridUnitMmY: 42,
         categories: [{ id: 'cat1', name: 'Tools\twith\ttabs' }],
       });
       const lines = tsv.split('\n');

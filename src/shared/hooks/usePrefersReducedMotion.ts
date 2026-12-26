@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { onMediaQueryChange } from '@/shared/utils/mediaQueryListener';
 
 const QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -18,8 +19,7 @@ export function usePrefersReducedMotion(): boolean {
     const handler = (event: MediaQueryListEvent) => {
       setPrefersReducedMotion(event.matches);
     };
-    mql.addEventListener('change', handler);
-    return () => mql.removeEventListener('change', handler);
+    return onMediaQueryChange(mql, handler);
   }, []);
 
   return prefersReducedMotion;

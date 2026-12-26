@@ -421,15 +421,16 @@ function escapeTSVValue(value: string): string {
  */
 export interface PrintListTSVMeta {
   gridUnitMm: number;
+  gridUnitMmY: number;
   categories: Array<{ id: string; name: string }>;
 }
 
 /**
  * Calculate size in mm from grid units.
  */
-function calculateSizeMm(size: string, gridUnitMm: number): string {
+function calculateSizeMm(size: string, gridUnitMm: number, gridUnitMmY: number): string {
   const [w, d] = size.split('×').map(Number);
-  return `${Math.round(w * gridUnitMm)}×${Math.round(d * gridUnitMm)}`;
+  return `${Math.round(w * gridUnitMm)}×${Math.round(d * gridUnitMmY)}`;
 }
 
 /**
@@ -468,7 +469,7 @@ export function exportPrintListTSV(
   const categoryMap = new Map(meta?.categories.map((c) => [c.id, c.name]) ?? []);
 
   const lines = rows.map((r) => {
-    const sizeMm = meta ? calculateSizeMm(r.size, meta.gridUnitMm) : '';
+    const sizeMm = meta ? calculateSizeMm(r.size, meta.gridUnitMm, meta.gridUnitMmY) : '';
     const categoryName = r.categoryIds?.[0]
       ? escapeTSVValue(categoryMap.get(r.categoryIds[0]) || 'Uncategorized')
       : '';

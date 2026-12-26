@@ -1816,6 +1816,10 @@ const en: Record<string, string> = {
     "An imported STL used here is missing from this device, so it can't be shared or exported.",
   'toast.svgImport.success_one': 'Imported {count} shape from SVG',
   'toast.svgImport.success_other': 'Imported {count} shapes from SVG',
+  'toast.copyNoRoom': 'No room for a copy here. Move or resize a shape, then try again.',
+  'toast.copyOffShape': 'No room for a copy here. It would land outside the bin shape.',
+  'toast.copiesOffShape':
+    'Added {added} of {requested} copies. The rest would land outside the bin shape.',
   'toast.cutoutsClipped': 'Added {added} of {requested} shapes. A lid holds at most {max}.',
   'toast.flattenNoRoom': 'Not enough room to flatten this repeat. A lid holds at most {max}.',
   'toast.raisedClipped':
@@ -6980,14 +6984,6 @@ const en: Record<string, string> = {
     '{count} bin kept its old shape because there was no room',
   'designLinking.toast.refusedShape_other':
     '{count} bins kept their old shape because there was no room',
-
-  // Blocked resize dialog
-  'designLinking.blockedResize.title': 'Design not updated',
-  'designLinking.blockedResize.description':
-    'The bin was resized, but the linked design "{name}" has custom geometry that could be affected. Edit the design manually to update its dimensions.',
-  'designLinking.blockedResize.reasons.inserts': 'Has floor inserts',
-  'designLinking.blockedResize.reasons.cutouts': 'Has cutouts',
-  'designLinking.blockedResize.reasons.compartments': 'Has custom compartment layout',
 
   // Merge bins into one divided insert
   'designLinking.bento.title': 'Merge into a bento',

@@ -8,6 +8,7 @@ import {
   copyToClipboard,
   downloadLayoutAsFile,
   exportLayoutJSONWithDesigns,
+  exportPrintListTSV,
   restoreEmbeddedDesigns,
   restoreSharedDesigns,
 } from '@/core/storage';
@@ -457,6 +458,19 @@ describe('storage-share', () => {
   });
 
   // === Result-Based Functions ===
+
+  describe('exportPrintListTSV', () => {
+    it('gives the depth its own pitch on a grid that is not square', () => {
+      const tsv = exportPrintListTSV(
+        [{ size: '2×3', height: 3, binCount: 1, categoryIds: ['cat-1'] }],
+        { gridUnitMm: 42, gridUnitMmY: 21, categories: [{ id: 'cat-1', name: 'Red' }] }
+      );
+
+      expect(tsv).toBe(
+        'Qty\tSize\tSize(mm)\tHeight\tCategory\tLabel\tNotes\n1\t2×3\t84×63\t3u\tRed\t\t'
+      );
+    });
+  });
 
   // === Linked Design Export/Import ===
 

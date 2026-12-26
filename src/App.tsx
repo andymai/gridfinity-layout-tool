@@ -5,6 +5,7 @@ import { useProposalReviewRoute } from '@/shell/AskAi/useProposalReviewRoute';
 import { HalfGridModeBlockedHost, LayoutConflictHost } from '@/shell/Modals';
 import {
   queueLibraryWrite,
+  withOpenEntry,
   useLayoutStore,
   useLibraryStore,
   useSelectionStore,
@@ -183,7 +184,7 @@ export default function App() {
   useEffect(() => {
     void queueLibraryWrite(async (library) => {
       const cleaned = await reconcileLibraryAsync(library);
-      if (cleaned) useLibraryStore.getState().setLibrary(cleaned);
+      if (cleaned) useLibraryStore.getState().setLibrary(withOpenEntry(cleaned));
     }).catch(() => {});
   }, []);
 

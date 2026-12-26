@@ -219,6 +219,22 @@ describe('useCutoutInteraction', () => {
     });
   });
 
+  describe('canDelete', () => {
+    it('is on while the selection holds a shape that is not locked', () => {
+      const { result } = renderHook(() =>
+        useCutoutInteraction({
+          ...defaultOpts,
+          cutouts: [createCutout('a', { locked: true }), createCutout('b')],
+        })
+      );
+      expect(result.current.canDelete).toBe(false);
+      act(() => result.current.selectCutout('a', false));
+      expect(result.current.canDelete).toBe(false);
+      act(() => result.current.selectCutout('b', true));
+      expect(result.current.canDelete).toBe(true);
+    });
+  });
+
   describe('mode transitions', () => {
     it('can switch to placing mode', () => {
       const { result } = renderHook(() => useCutoutInteraction(defaultOpts));
@@ -439,6 +455,20 @@ describe('useCutoutInteraction', () => {
       if (mode.type !== 'dragging') return;
       expect(['a', 'b']).not.toContain(mode.anchorId);
       expect(mode.offsets.get(mode.anchorId)?.dx).toBe(-5);
+    });
+
+    it('leaves the open group on an Alt-drag, and keeps it when no copy is made', () => {
+      const cutouts = [createCutout('a', { groupId: 'g' }), createCutout('b', { groupId: 'g' })];
+      const onAdd = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+      const { result } = renderHook(() => useCutoutInteraction({ ...defaultOpts, cutouts, onAdd }));
+      act(() => useCutoutSelection.getState().requestSelection(['a'], ['g']));
+
+      act(() => result.current.startDrag('a', 15, 15, true));
+      expect(useCutoutSelection.getState().groupContext).toEqual(['g']);
+
+      act(() => useCutoutSelection.getState().requestSelection(['a'], ['g']));
+      act(() => result.current.startDrag('a', 15, 15, true));
+      expect(useCutoutSelection.getState().groupContext).toEqual([]);
     });
 
     it('anchors on a kept copy when the pressed cutout cannot be copied', () => {
@@ -821,6 +851,33 @@ describe('useCutoutInteraction', () => {
           groupId: null,
         })
       );
+    });
+
+    it('puts the copies of one Ctrl+D or Ctrl+V in one transaction', () => {
+      const calls: string[] = [];
+      const { result } = renderHook(() =>
+        useCutoutInteraction({
+          ...defaultOpts,
+          onAdd: () => {
+            calls.push('add');
+            return true;
+          },
+          transaction: { start: () => calls.push('start'), commit: () => calls.push('commit') },
+        })
+      );
+      const press = (key: string) =>
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true }));
+        });
+      act(() => result.current.selectAll());
+      press('c');
+
+      press('d');
+      expect(calls).toEqual(['start', 'add', 'add', 'add', 'commit']);
+
+      calls.length = 0;
+      press('v');
+      expect(calls).toEqual(['start', 'add', 'add', 'add', 'commit']);
     });
 
     it('Paste selects newly created cutouts', () => {

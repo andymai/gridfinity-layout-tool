@@ -1,9 +1,10 @@
 // Vercel bills each request, and a deploy renames most files, so the file
-// counts of the build set the cost of a visit and of an update.
+// counts of the build set the cost of a visit and of an update. The precache has
+// a lower limit too: an offline visit needs each file that index.html loads.
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { startupFiles } from './check-startup-budget';
+import { preloadedFiles } from './check-startup-budget';
 
 export interface RequestBudget {
   readonly jsFiles: number;
@@ -30,6 +31,8 @@ export interface Measured {
 const STATIC_IMPORT = /(?:from|import)\s*["'`]\.\/([^"'`]+\.js)["'`]/g;
 const LAZY_IMPORT = /import\(\s*["'`]\.\/([^"'`]+\.js)["'`]\s*\)/g;
 const PRECACHE_ENTRY = /\{url:"([^"]+)",revision:(?:null|"[^"]*")\}/g;
+const PAGE_FILE =
+  /<(?:script|link)\b[^>]*\s(?:src|href)\s*=\s*["']\/((?:assets|fonts)\/[^"']+)["']/gi;
 
 function captures(text: string, pattern: RegExp): string[] {
   const found = new Set<string>();
@@ -45,6 +48,14 @@ export function chunkImports(code: string): ChunkImports {
 
 export function precacheFiles(serviceWorker: string): string[] {
   return captures(serviceWorker, PRECACHE_ENTRY);
+}
+
+function pageFiles(html: string): string[] {
+  return captures(html, PAGE_FILE);
+}
+
+export function filesMissingOffline(html: string, precache: readonly string[]): string[] {
+  return pageFiles(html).filter((file) => !precache.includes(file));
 }
 
 function staticGraph(
@@ -102,18 +113,24 @@ function main(): void {
     if (!file.endsWith('.js')) continue;
     chunks.set(file, chunkImports(fs.readFileSync(path.join(assets, file), 'utf8')));
   }
-  const startup = startupFiles(fs.readFileSync(path.join(dist, 'index.html'), 'utf8')).map((file) =>
-    path.basename(file)
-  );
+  const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const startup = preloadedFiles(html).map((file) => path.basename(file));
+  const precache = precacheFiles(fs.readFileSync(path.join(dist, 'sw.js'), 'utf8'));
   const measured: Measured = {
     jsFiles: chunks.size,
     lazyLoad: largestLazyLoad(chunks, startup),
-    precacheFiles: precacheFiles(fs.readFileSync(path.join(dist, 'sw.js'), 'utf8')).length,
+    precacheFiles: precache.length,
   };
-  // The app always has lazy surfaces and a precache, so a zero means a parser
-  // no longer reads the build output, and the limits would pass on nothing.
-  if (measured.lazyLoad.files === 0 || measured.precacheFiles === 0) {
-    throw new Error('check-request-budget: found no lazy import or no precache entry in dist');
+  // The app always has lazy surfaces, a precache and startup files, so a zero means
+  // a parser no longer reads the build output, and the checks would pass on nothing.
+  if (
+    measured.lazyLoad.files === 0 ||
+    measured.precacheFiles === 0 ||
+    pageFiles(html).length === 0
+  ) {
+    throw new Error(
+      'check-request-budget: found no lazy import, no precache entry or no startup file in dist'
+    );
   }
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
     requestBudget: RequestBudget;
@@ -130,9 +147,18 @@ function main(): void {
     console.error(
       '  Each file is a billed request. Check the chunk groups in vite.config.ts, or raise "requestBudget" in package.json when the files are worth it.'
     );
-    process.exit(1);
+    process.exitCode = 1;
+  } else {
+    console.log(`✓ Requests: ${summary}`);
   }
-  console.log(`✓ Requests: ${summary}`);
+  const missing = filesMissingOffline(html, precache);
+  if (missing.length > 0) {
+    console.error(`✗ Offline: the service worker precache does not hold ${missing.join(', ')}`);
+    console.error(
+      '  index.html loads each of these, so an offline visit after an update breaks without them. Check PRECACHED_LAZY_MODULES in vite.config.ts and scripts/vite-precache.ts.'
+    );
+    process.exitCode = 1;
+  }
 }
 
 if (process.argv[1]?.endsWith('check-request-budget.ts')) main();

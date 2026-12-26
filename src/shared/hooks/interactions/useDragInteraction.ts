@@ -9,12 +9,13 @@ import { capturePointer } from './interaction';
 import { findBinById, findBinsByIds } from '@/shared/utils/entity';
 import { placeCopies } from '@/shared/utils/binCopy';
 import { expandPairIds } from '@/shared/utils/binPairs';
-import { STAGING_ID, getBaseCellSize } from '@/core/constants';
+import { STAGING_ID, getBaseCellSize, getCellSizeY } from '@/core/constants';
 import { isOk } from '@/core/result';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { useTranslation } from '@/i18n';
 import type { InteractionContext, ModeHandlers, DragStartArgs } from './types';
 import { groupMoveLands, moveOrder, swapLands, swapUpdates } from './moveOrder';
+import { effectiveGridUnitMmY } from '@/core/types';
 import type {
   BinId,
   Coord,
@@ -102,12 +103,13 @@ export function useDragInteraction(context: InteractionContext): ModeHandlers<Dr
         const zoom = useViewStore.getState().zoom;
         const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1280;
         const cellSize = Math.round(getBaseCellSize(viewportWidth) * zoom);
+        const cellSizeY = getCellSizeY(cellSize, layout.gridUnitMm, effectiveGridUnitMmY(layout));
         const gap = 1;
 
         // Calculate the pixel position of the bin's visual top-left corner
         // Note: Y is inverted - bin.y is from bottom, but visual top is at drawer.depth - bin.y - bin.depth
         const binVisualLeft = gap + bin.x * (cellSize + gap);
-        const binVisualTop = gap + (layout.drawer.depth - bin.y - bin.depth) * (cellSize + gap);
+        const binVisualTop = gap + (layout.drawer.depth - bin.y - bin.depth) * (cellSizeY + gap);
 
         // Calculate click position relative to grid
         const clickRelX = clientX - rect.left;

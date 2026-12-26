@@ -9,14 +9,14 @@ import type {
   PreparedBaseplate,
   SettingDiff,
 } from '@/agent/changes/baseplateChanges';
-import { fitBinsToPlate } from '@/shared/utils/overhangTrim';
+import { fitBinsToPlate, stashBinsWithoutRoom } from '@/shared/utils/overhangTrim';
 import { sameJson } from '@/shared/utils/stableJson';
-import { stashedBinNames, stashedByWholeCells } from '@/shared/utils/stashedBins';
+import { stashedBinNames, stashedByPlate, stashedByWholeCells } from '@/shared/utils/stashedBins';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { STAGING_ID, isRealLayoutId } from '@/core/constants';
+import { isRealLayoutId } from '@/core/constants';
 import { batch } from '@/core/cqrs';
+import type { GridShiftChange } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { computeDisplacedBins, hasSupportOutside } from '@/core/cqrs/v2/domain/drawer/displacement';
 import { useLayoutStore } from '@/core/store';
 import { effectiveGridUnitMmY, mm } from '@/core/types';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
@@ -167,24 +167,27 @@ export function currentBaseplateChange(call: PreparedCall) {
   return prepareOn(open.layout, data.input);
 }
 
-/** The names of the bins that a centered grid puts in the stash, on the open layout as it is now. */
+/** The names of the bins that the change puts in the stash, on the open layout as it is now. */
 export function stashedByChange(call: PreparedCall, prepared: PreparedBaseplate): string[] {
   const data = call.data as BaseplateCallData | null;
-  if (prepared.kind !== 'preview' || !centersGrid(data?.input)) return [];
-  const { params, drawer = null, lowProfileBase } = prepared;
-  return stashedBinNames(useLayoutStore.getState().layout, { params, drawer, lowProfileBase });
+  if (prepared.kind !== 'preview') return [];
+  const { layout } = useLayoutStore.getState();
+  const { params, drawer = null, lowProfileBase, shift } = prepared;
+  const writes = { params, drawer, lowProfileBase };
+  return centersGrid(data?.input)
+    ? stashedBinNames(layout, writes)
+    : stashedByPlate(layout, { ...writes, gridShift: shiftUpdate(layout, shift) ?? undefined });
 }
 
-type DrawerUpdate = Parameters<Mutations['updateDrawer']>[0];
 type GridShift = { readonly x: number; readonly y: number };
 
 // drawer.update clamps to a limit that prepare checked with a 1e-9 slack.
 const SHIFT_SLACK_MM = 1e-6;
 
-function shiftUpdate(layout: Layout, shift: GridShift | undefined): DrawerUpdate | null {
+function shiftUpdate(layout: Layout, shift: GridShift | undefined): GridShiftChange | null {
   if (shift === undefined) return null;
   const { gridShiftX = 0, gridShiftY = 0 } = layout.drawer;
-  const update: DrawerUpdate = {
+  const update: GridShiftChange = {
     ...(shift.x === gridShiftX ? {} : { gridShiftX: mm(shift.x) }),
     ...(shift.y === gridShiftY ? {} : { gridShiftY: mm(shift.y) }),
   };
@@ -199,36 +202,9 @@ const resizeStored = ({ drawer }: Layout, resize: DrawerResize): boolean =>
   drawer.width === resize.width && drawer.depth === resize.depth;
 
 /**
- * The params write stashes bins by the new padding on the old shift, which
- * can drop a bin that the new shift keeps. Puts such bins back where they were.
- */
-function restoreKeptBins(before: Layout, mutations: Mutations): boolean {
-  const after = useLayoutStore.getState().layout;
-  const displaced = new Set(
-    computeDisplacedBins(
-      before.bins,
-      after.drawer,
-      after.baseplateParams,
-      after.gridUnitMm,
-      effectiveGridUnitMmY(after)
-    )
-  );
-  const placed = new Map(
-    before.bins.filter((bin) => bin.layerId !== STAGING_ID).map((bin) => [bin.id, bin])
-  );
-  return after.bins.every((bin) => {
-    const was = placed.get(bin.id);
-    if (bin.layerId !== STAGING_ID || was === undefined) return true;
-    if (displaced.has(bin.id) || hasSupportOutside(was, after)) return true;
-    return mutations.moveBinFromStaging(bin.id, was.layerId, was.x, was.y).ok;
-  });
-}
-
-/**
  * Applies baseplate changes that the reader approved, as one Undo step. The
  * changes run again on the settings as they are now, so an edit since the
- * card showed cannot slip past the checks. The params go first, so the shift
- * clamp of drawer.update sees the new padding.
+ * card showed cannot slip past the checks.
  */
 export function applyBaseplateCall(
   call: PreparedCall,
@@ -253,30 +229,23 @@ export function applyBaseplateCall(
   if (!writeParams && shift === null && lowProfile === null && resize === undefined) {
     return Promise.resolve(refusal('The settings already have these values. Nothing changed.'));
   }
-  const topStep = useHistoryStore.getState().past.at(-1);
-  const landed = batch(() => {
-    if (writeParams) mutations.setBaseplateParams(prepared.params);
-    // Before the bins are fitted: the base sets how far a wall leans and a support reaches.
+  const history = useHistoryStore.getState();
+  batch(() => {
+    // First: the base sets how far a wall leans and a support reaches, which decides the bins that stay.
     if (lowProfile !== null) mutations.setLowProfileBase(lowProfile);
-    let kept = true;
-    if (shift !== null) {
-      mutations.updateDrawer(shift);
-      kept = restoreKeptBins(before, mutations);
-    }
+    if (writeParams) mutations.setBaseplateParams(prepared.params, shift ?? undefined);
+    else if (shift !== null) mutations.updateDrawer(shift);
     if (resize !== undefined) mutations.updateDrawer(resize);
-    if (centersGrid(data.input)) {
-      fitBinsToPlate(before, () => useLayoutStore.getState().layout, mutations);
-    }
-    return kept;
+    const settle = centersGrid(data.input) ? fitBinsToPlate : stashBinsWithoutRoom;
+    settle(before, () => useLayoutStore.getState().layout, mutations);
   });
   const after = useLayoutStore.getState().layout;
   if (after === before) {
     return Promise.resolve(refusal('The app did not take the changes. Nothing changed.'));
   }
-  const shifted = landed && (prepared.shift === undefined || shiftStored(after, prepared.shift));
+  const shifted = prepared.shift === undefined || shiftStored(after, prepared.shift);
   if (!shifted || (resize !== undefined && !resizeStored(after, resize))) {
-    const history = useHistoryStore.getState();
-    if (history.past.at(-1) !== topStep) history.undo();
+    history.rollBack(history);
     const what = shifted ? 'new size of the drawer' : 'grid shift';
     return Promise.resolve(
       refusal(`The app did not take the ${what} as given, so it undid the change. Nothing changed.`)

@@ -2,11 +2,15 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App.tsx';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
-import { LocaleProvider } from '@/i18n/context.tsx';
+import { LocaleProvider, preloadLocale } from '@/i18n/context.tsx';
 import { detectBrowserLocale } from '@/i18n/detection.ts';
 import { isLocale } from '@/i18n/types.ts';
 import { useSettingsStore } from '@/core/store/settings.ts';
-import { initAnalytics, listenForPwaInstallAvailability } from '@/shared/analytics/posthog';
+import {
+  initAnalytics,
+  listenForCspViolations,
+  listenForPwaInstallAvailability,
+} from '@/shared/analytics/posthog';
 import { captureInstallPrompt } from '@/shared/pwa/installPrompt';
 import { getMlTelemetry } from '@/shared/analytics/useMLTracking';
 import { useLayoutStore } from '@/core/store/layout';
@@ -71,6 +75,7 @@ if (isSmokeMode()) {
   const firstVisit = isFirstVisit();
   // Initialize Posthog analytics (no-op in dev)
   initAnalytics();
+  listenForCspViolations();
   applyDefaultLanding(firstVisit);
   listenForPwaInstallAvailability();
   captureInstallPrompt();
@@ -111,6 +116,7 @@ if (isSmokeMode()) {
   }
 
   const initialLocale = resolveInitialLocale();
+  const textLoaded = preloadLocale(initialLocale);
 
   // Set initial lang attribute on <html>
   document.documentElement.lang = initialLocale === 'pt-BR' ? 'pt' : initialLocale;
@@ -125,8 +131,9 @@ if (isSmokeMode()) {
     throw new Error('Root element not found');
   }
 
-  // Hydrate stores from IndexedDB before mounting React so the first paint
-  // renders the real app layout — no Suspense spinner, no CLS.
+  // Hydrate stores from IndexedDB, and load the text, before mounting React so
+  // the first paint renders the real app layout — no Suspense spinner, no CLS,
+  // no raw translation keys.
   let initError: Error | undefined;
 
   const hydrated = finishPendingWipe(syncAdapters, stopFollowing)
@@ -164,7 +171,7 @@ if (isSmokeMode()) {
       initError = e instanceof Error ? e : new Error(String(e));
     });
 
-  void hydrated.then(() => {
+  void Promise.all([hydrated, textLoaded]).then(() => {
     // Note: StrictMode disabled due to react-three-fiber WebGL context issues
     // R3F's Canvas doesn't handle StrictMode's double-mount cycle well
     createRoot(rootElement).render(

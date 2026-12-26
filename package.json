@@ -1,7 +1,7 @@
 {
   "name": "gridfinity-layout-tool",
   "private": true,
-  "version": "4.605.0",
+  "version": "4.606.0",
   "description": "A web app for designing and planning Gridfinity drawer organizer layouts",
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -101,12 +101,13 @@
   },
   "startupBudget": {
     "gzipKb": 600,
-    "files": 8
+    "files": 8,
+    "localeGzipKb": 125
   },
   "requestBudget": {
     "jsFiles": 223,
     "lazyLoadFiles": 30,
-    "precacheFiles": 50
+    "precacheFiles": 40
   },
   "size-limit": [
     {

@@ -123,6 +123,7 @@ export type {
   GridUnitMmSetEvent,
   HeightUnitMmSetEvent,
   BaseplateParamsSetEvent,
+  GridShiftChange,
   ActiveBaseplateSetEvent,
   DrawerEvent,
   // Library events

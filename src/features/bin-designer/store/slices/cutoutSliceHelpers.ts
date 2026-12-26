@@ -280,8 +280,7 @@ export function zOrderAffectsGeometry(state: Draft<DesignerState>): boolean {
  * `renderOrder`, leaving the tie to be broken by raycast traversal order on one
  * side and object id on the other — which can disagree.
  *
- * An explicit `zIndex` on the incoming cutout is honoured (paste/duplicate
- * carry their own ordering).
+ * An explicit `zIndex` on the incoming cutout is honoured.
  */
 export function withTopZIndex(state: Draft<DesignerState>, cutout: Cutout): Cutout {
   if (cutout.zIndex !== undefined) return cutout;
