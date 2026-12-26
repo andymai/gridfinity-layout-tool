@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -25,5 +25,13 @@ describe('CI command invocations', () => {
       text.split('\n').filter((l) => /pnpm run [a-z:0-9_-]+ -- /.test(l))
     );
     expect(offenders).toEqual([]);
+  });
+
+  // Playwright runs the paths that it finds and stays silent about the others,
+  // so a renamed spec would stop running with a green job.
+  it('names only browser specs that exist', () => {
+    const specs = workflows.flatMap((text) => text.match(/\be2e\/[\w/-]+\.spec\.ts\b/g) ?? []);
+    expect(specs).toContain('e2e/drag-bins.spec.ts');
+    expect(specs.filter((spec) => !existsSync(join(ROOT, spec)))).toEqual([]);
   });
 });
