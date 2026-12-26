@@ -207,6 +207,27 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
 
     const toasts = () => useToastStore.getState().toasts;
 
+    it.each([
+      ['the designer holds', true],
+      ['the designer does not hold', false],
+    ])('says when compartments get too small in a design that %s', async (_what, held) => {
+      const cells = Array.from({ length: 8 }, (_, i) => i);
+      const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 8, rows: 1, cells };
+      const params = { ...DEFAULT_BIN_PARAMS, ...SIZE, compartments };
+      expectOk(await DesignerStorage.updateDesignParams(id, params));
+      if (held) useDesignerStore.setState({ currentDesignId: id });
+      const leave = openLayoutPage();
+      resize(NARROW);
+      const notice = () => useLinkingStore.getState().pendingDesignerUpdated;
+      await waitFor(() =>
+        held
+          ? expect(notice()?.compartmentsTooSmall).toBe(true)
+          : expect(toasts()[0]?.message).toContain('The compartments are too small')
+      );
+      expect(await storedWidth()).toBe(1);
+      leave();
+    });
+
     it('resizes a design with compartments and a cutout', async () => {
       const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] };
       expectOk(await DesignerStorage.updateDesignParams(id, { ...cut, compartments }));

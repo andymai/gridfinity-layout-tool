@@ -73,6 +73,7 @@ describe('useBinResizedListener', () => {
         designId: DESIGN,
         designName: 'Drawer Bin',
         clippedCutouts: 0,
+        compartmentsTooSmall: false,
       })
     );
     unmount();

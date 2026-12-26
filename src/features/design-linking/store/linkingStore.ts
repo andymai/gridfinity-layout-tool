@@ -11,6 +11,7 @@ import type {
   PendingDeleteWarningState,
   PendingLinkDesignState,
   PendingDesignerUpdatedState,
+  ResizeEffects,
   DimensionComparison,
   SyncEligibility,
   BinId,
@@ -78,7 +79,7 @@ interface LinkingStoreState {
     binId: BinId,
     designId: DesignId,
     designName: string,
-    clippedCutouts: number
+    effects: ResizeEffects
   ) => void;
   hideDesignerUpdatedDialog: () => void;
 }
@@ -162,9 +163,9 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
     }),
   hideLinkDesignDialog: () => set({ pendingLinkDesign: null }),
 
-  showDesignerUpdatedDialog: (binId, designId, designName, clippedCutouts) =>
+  showDesignerUpdatedDialog: (binId, designId, designName, effects) =>
     set({
-      pendingDesignerUpdated: { binId, designId, designName, clippedCutouts },
+      pendingDesignerUpdated: { binId, designId, designName, ...effects },
     }),
   hideDesignerUpdatedDialog: () => set({ pendingDesignerUpdated: null }),
 }));

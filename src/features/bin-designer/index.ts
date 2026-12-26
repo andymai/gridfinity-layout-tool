@@ -105,7 +105,11 @@ export { deriveWallSegments } from './utils/compartments';
 // CompartmentConfig from a set of layout bins and must keep the parallel
 // `compartmentTexts` in lockstep with the renumbered cells.
 export { normalizeIdsWithRemap, remapCompartmentTexts } from './utils/compartments';
-export { placedBuildProblem, validateBinParams } from './utils/validation';
+export {
+  placedBuildProblem,
+  validateBinParams,
+  validateParamsCompartments,
+} from './utils/validation';
 export type { PlacedBuildProblem } from './utils/validation';
 // Exposed for shared/hooks/useLabelPlateCounts, which counts the plates that the
 // layout export makes.

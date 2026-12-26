@@ -59,7 +59,7 @@ describe('SyncDimensionsDialog with prompts for several designs', () => {
   it('waits until the notice about the design is closed', () => {
     useLinkingStore
       .getState()
-      .showDesignerUpdatedDialog(binId('resized'), designId('parent'), 'parent', 0);
+      .showDesignerUpdatedDialog(binId('resized'), designId('parent'), 'parent', {});
     ask('parent');
     render(<SyncDimensionsDialog />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

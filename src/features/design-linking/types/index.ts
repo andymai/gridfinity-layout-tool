@@ -105,16 +105,22 @@ export interface PendingDeleteWarningState {
   readonly onCancel: () => void;
 }
 
+/** What a new size does to the inside of a design */
+export interface ResizeEffects {
+  /** Cutouts that the new size cuts off at the edge */
+  readonly clippedCutouts?: number;
+  /** The new size leaves no compartment grid that can be built */
+  readonly compartmentsTooSmall?: boolean;
+}
+
 /** State for the designer-updated notification dialog */
-export interface PendingDesignerUpdatedState {
+export interface PendingDesignerUpdatedState extends ResizeEffects {
   /** Layout bin whose resize updated the design */
   readonly binId: BinId;
   /** Design that was updated */
   readonly designId: DesignId;
   /** Design name for display */
   readonly designName: string;
-  /** Cutouts that the new size cuts off at the edge */
-  readonly clippedCutouts?: number;
 }
 
 /** State for the link existing design dialog */

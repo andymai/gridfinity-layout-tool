@@ -60,7 +60,7 @@ When you go back to the layout, each bin that changed glows once. For a new size
 
 Sometimes a bin can't take the new size, because it no longer fits the drawer or it hits another bin. Then <Ui k="designLinking.syncDialog.title" /> opens and tells you how many bins it must unlink. Select <Ui k="designLinking.syncDialog.sync" /> to continue. When one change reaches more than one design, such as a parent and its variants, the dialog opens for each design in turn.
 
-Cutouts keep their size and their place when the bin gets a new size, and compartments stretch or shrink with it. If a smaller bin cuts off part of a cutout, a message tells you how many are affected. Select <Ui k="designLinking.inspector.editDesign" /> to move them, or make the bin larger again.
+Cutouts keep their size and their place when the bin gets a new size, and compartments stretch or shrink with it. If a smaller bin cuts off part of a cutout, or leaves compartments under 5 mm, a message tells you. Select <Ui k="designLinking.inspector.editDesign" /> to change the design, or make the bin larger again.
 
 ::: tip
 Want one bin to keep its size while its design changes? Turn on <Ui k="inspector.lockSize" /> for that bin. The Layout Tool then doesn't resize it when its design changes. The bin still prints at the size of its design, so the inspector shows the two sizes under <Ui k="designLinking.inspector.linkedDesign" />.

@@ -26,6 +26,7 @@ import {
   queueDesignWrite,
   showInDesigner,
   takeUnsavedEditOf,
+  validateParamsCompartments,
   registerDesign,
   DESIGNER_CONSTRAINTS,
   useCustomBins,
@@ -42,6 +43,7 @@ import { emitSyncEvent, onSyncEvent } from '../events';
 import type { BinResizedEvent } from '../events';
 import { useLinkingStore } from '../store';
 import { saveImportedFootprint } from './importedFootprint';
+import { resizeWarnings } from '../domain/resizeWarnings';
 import { useBinLinking } from './useBinLinking';
 import {
   getBinsLinkedToDesign,
@@ -251,6 +253,8 @@ export function useBinResizedListener(): void {
       const newParams = paramsAtSize(base, newDimensions);
       // Only the notice waits for it: its code can load slowly.
       const counting = countNewlyClipped(base, newParams);
+      const compartmentsTooSmall =
+        isErr(validateParamsCompartments(newParams)) && isOk(validateParamsCompartments(base));
       const updateResult = await writeDesignParams(
         linkedDesignId,
         newParams,
@@ -295,20 +299,19 @@ export function useBinResizedListener(): void {
       const inDesigner = showInDesigner(saved, shownBefore);
 
       const announceUpdate = async (toast: UpdateToast | null): Promise<void> => {
-        const clipped = await counting;
+        const effects = { clippedCutouts: await counting, compartmentsTooSmall };
         if (inDesigner && !left) {
-          showDesignerUpdatedDialogRef.current(binId, linkedDesignId, saved.name, clipped);
+          showDesignerUpdatedDialogRef.current(binId, linkedDesignId, saved.name, effects);
         }
         if (toast === null) return;
+        const warnings = resizeWarnings(effects, tRef.current);
         addToastRef.current(
-          clipped === 0 || inDesigner
+          warnings.length === 0 || inDesigner
             ? toast
             : {
                 message: tRef.current('designLinking.toast.withExceptions', {
                   result: toast.message,
-                  exceptions: tRef.current('binDesigner.cutoutEditor.offBoardWarning', {
-                    count: clipped,
-                  }),
+                  exceptions: warnings.join('. '),
                 }),
                 type: 'info',
                 duration: 8000,
@@ -395,9 +398,9 @@ export function useBinResizedListener(): void {
               }
         );
       } else {
-        const tellsClipped = (await counting) > 0 && !inDesigner;
+        const tells = !inDesigner && (compartmentsTooSmall || (await counting) > 0);
         await announceUpdate(
-          tellsClipped
+          tells
             ? {
                 message: tRef.current('designLinking.toast.designUpdated', { name: saved.name }),
                 type: 'success',

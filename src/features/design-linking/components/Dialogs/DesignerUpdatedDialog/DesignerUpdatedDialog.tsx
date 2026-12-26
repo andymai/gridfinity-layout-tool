@@ -10,6 +10,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { Alert, AlertTriangleIcon, Dialog, Button, InfoIcon } from '@/design-system';
 import { useLinkingStore } from '../../../store';
 import { useBinLinking } from '../../../hooks';
+import { resizeWarnings } from '../../../domain/resizeWarnings';
 import { useTranslation } from '@/i18n';
 
 export function DesignerUpdatedDialog() {
@@ -28,7 +29,7 @@ export function DesignerUpdatedDialog() {
     editLinkedDesign(pendingDesignerUpdated.designId, pendingDesignerUpdated.binId);
   }, [pendingDesignerUpdated, hideDesignerUpdatedDialog, editLinkedDesign]);
 
-  const clipped = pendingDesignerUpdated?.clippedCutouts ?? 0;
+  const warnings = resizeWarnings(pendingDesignerUpdated ?? {}, t);
 
   return (
     <Dialog.Root
@@ -45,11 +46,16 @@ export function DesignerUpdatedDialog() {
             name: pendingDesignerUpdated?.designName ?? '',
           })}
         </p>
-        {clipped > 0 && (
-          <Alert intent="warning" icon={<AlertTriangleIcon size="sm" />} className="mt-3">
-            {t('binDesigner.cutoutEditor.offBoardWarning', { count: clipped })}
+        {warnings.map((warning) => (
+          <Alert
+            key={warning}
+            intent="warning"
+            icon={<AlertTriangleIcon size="sm" />}
+            className="mt-3"
+          >
+            {warning}
           </Alert>
-        )}
+        ))}
       </Dialog.Body>
       <Dialog.Footer>
         <Button variant="ghost" onClick={hideDesignerUpdatedDialog}>
