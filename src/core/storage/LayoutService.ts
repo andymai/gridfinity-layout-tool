@@ -521,7 +521,9 @@ export async function initializeLayoutLibrary(): Promise<{
 
       activeLayout = recoveredLayout;
       library.activeLayoutId = layoutId;
-      library.entries = [createLibraryEntry(layoutId, recoveredLayout)];
+      // A layout that cannot be read now can still be in storage.
+      // reconcileLibraryAsync removes the entries that have no layout.
+      library.entries = [...library.entries, createLibraryEntry(layoutId, recoveredLayout)];
       await persistNewLayoutAsync(layoutId, recoveredLayout, library);
     }
   }

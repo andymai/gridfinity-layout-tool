@@ -15,24 +15,23 @@ import type { Layout } from '@/core/types';
 import type { Result, StorageError } from '@/core/result';
 import { ok, isErr, isOk } from '@/core/result';
 
-// Cache the backend determination for async operations
-let cachedBackend: 'indexeddb' | 'localstorage' | null = null;
+let cachedBackend: 'indexeddb' | null = null;
 
 /**
  * Determine which storage backend to use for async operations.
- * Result is cached for the session.
+ * Only a success is cached for the session: an open that fails once can succeed
+ * on the next call, and the layouts are in IndexedDB.
  */
 export async function getStorageBackend(): Promise<'indexeddb' | 'localstorage'> {
   if (cachedBackend) {
     return cachedBackend;
   }
 
-  if (await indexedDB.isIndexedDBAvailable()) {
-    cachedBackend = 'indexeddb';
-  } else {
-    cachedBackend = 'localstorage';
+  if (!(await indexedDB.isIndexedDBAvailable())) {
+    return 'localstorage';
   }
 
+  cachedBackend = 'indexeddb';
   return cachedBackend;
 }
 

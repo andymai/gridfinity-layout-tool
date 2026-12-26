@@ -12,7 +12,7 @@
  *   - 'shared-with-me': Shared layout entries (key: 'entries')
  */
 
-import { openDB, type IDBPDatabase } from 'idb';
+import type { IDBPDatabase } from 'idb';
 import { compressLayout, decompressLayout } from '@/shared/utils';
 import type { Layout, LayoutLibrary, CompressedSnapshot, SharedWithMeEntry } from '@/core/types';
 import { LAYOUTS_STORE, LAYOUT_DB_NAME, LIBRARY_INDEX_KEY, LIBRARY_STORE } from '../storageKeys';
@@ -57,8 +57,36 @@ const layoutDb = createDbAccessor({
   },
 });
 
+let openFailureReported = false;
+
 /**
- * Check if IndexedDB is available in the current environment.
+ * Once for each page load, because every save and load opens again after a failure.
+ * The imports are dynamic because the analytics modules pull stores into their
+ * graph, which storage must not depend on statically. A report before PostHog has
+ * started is dropped, and the app opens the database earlier than that.
+ */
+async function reportOpenFailure(cause: unknown): Promise<void> {
+  if (openFailureReported) return;
+  openFailureReported = true;
+  try {
+    const [{ whenPosthogReady }, { captureException }] = await Promise.all([
+      import('@/shared/analytics/posthog/init'),
+      import('@/shared/analytics/posthog/eventsErrors'),
+    ]);
+    await whenPosthogReady();
+    captureException(cause instanceof Error ? cause : new Error(String(cause)), {
+      source: 'indexeddb',
+      idb_database: DB_NAME,
+      idb_step: 'open',
+    });
+  } catch {
+    // Storage must work without analytics.
+  }
+}
+
+/**
+ * Whether the layout database opens. A probe of any other database can fail while
+ * the layouts are readable.
  */
 export async function isIndexedDBAvailable(): Promise<boolean> {
   if (typeof indexedDB === 'undefined') {
@@ -66,13 +94,10 @@ export async function isIndexedDBAvailable(): Promise<boolean> {
   }
 
   try {
-    // Try to open a test database to verify IndexedDB is working
-    const testDb = await openDB('__test__', 1);
-    testDb.close();
-    // Clean up test database
-    indexedDB.deleteDatabase('__test__');
+    await layoutDb.get();
     return true;
-  } catch {
+  } catch (error: unknown) {
+    void reportOpenFailure(error);
     return false;
   }
 }
