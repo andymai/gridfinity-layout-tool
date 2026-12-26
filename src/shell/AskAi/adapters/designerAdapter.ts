@@ -150,6 +150,10 @@ registerDesignOnScreen({
       ? state.currentDesignId === design.designId
       : state.currentDesignId === null && state.designSession === design.session;
   },
+  inSession: (session) => {
+    const { itemKind, designSession } = useDesignerStore.getState();
+    return itemKind === 'bin' && designSession === session;
+  },
 });
 
 /** The state with the part that a question was asked at in place of the one that is selected now. */
@@ -185,8 +189,8 @@ export const designerAdapter: AskAiAdapter = {
       : isCopy(call.data)
         ? (await loadCopy()).applyCopySettingsCall(call, signal)
         : isPockets(call.data)
-          ? (await loadCutouts()).applyCutoutCall(call, true)
-          : (await loadChanges()).applyDesignCall(call, mutations, true),
+          ? (await loadCutouts()).applyCutoutCall(call, true, signal)
+          : (await loadChanges()).applyDesignCall(call, mutations, true, signal),
   appliedBuild: async (call, signal) => (await loadBuild()).waitForAppliedBuild(call.id, signal),
   preview: (call) => {
     // An export or copy card opens a window at its button and shows nothing before.

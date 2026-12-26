@@ -18,6 +18,7 @@ describe('useDesignShown', () => {
           return () => listeners.delete(listener);
         },
         shows: (ref) => ref.designId === open,
+        inSession: () => false,
       })
     );
     expect(result.current).toBe(true);

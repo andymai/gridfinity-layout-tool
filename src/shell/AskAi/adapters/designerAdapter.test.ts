@@ -13,7 +13,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { createDefaultEnvelope } from '@/shared/items/defaultEnvelope';
 import type { ImportedMeshStructure, ItemEnvelope } from '@/shared/types/item';
 import { resetAllStores } from '@/test/testUtils';
-import { CheckUnavailable, designShown } from '@/features/ask-ai/adapter';
+import { CheckUnavailable, designOrItsSave, designShown } from '@/features/ask-ai/adapter';
 import { designerAdapter, designerPlace } from './designerAdapter';
 import { markWritten } from './appliedBuild';
 import { checkDesignFindings } from './designCheck';
@@ -670,6 +670,16 @@ describe('the design on screen', () => {
     useDesignerStore.setState({ currentDesignId: null });
     expect(designShown({ designId: null, session: session + 1 })).toBe(true);
     expect(designShown({ designId: null, session })).toBe(false);
+  });
+
+  it('is still the unsaved design after its first save, until another design opens', () => {
+    const { designSession: session } = useDesignerStore.getState();
+    useDesignerStore.setState({ currentDesignId: 'd1' });
+    expect(designShown({ designId: null, session })).toBe(false);
+    expect(designOrItsSave({ designId: null, session })).toBe(true);
+    expect(designOrItsSave({ designId: 'd2', session })).toBe(false);
+    useDesignerStore.setState({ currentDesignId: 'd2', designSession: session + 1 });
+    expect(designOrItsSave({ designId: null, session })).toBe(false);
   });
 });
 

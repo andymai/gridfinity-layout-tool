@@ -514,6 +514,11 @@ export function AskAiPanel({
                 const live = liveExchange(exchange.id);
                 if (live) void chatSession().answerRequest(live, answer);
               }}
+              onReview={() => {
+                const live = liveExchange(exchange.id);
+                if (live) void chatSession().review(live);
+              }}
+              reviewDisabled={working || chat.exchanges.some(({ request }) => request !== null)}
               onRetry={resting ? undefined : () => retry(exchange)}
               canRate={canRate}
               onFeedback={(value, detail) => rateExchange(exchange.id, value, detail)}

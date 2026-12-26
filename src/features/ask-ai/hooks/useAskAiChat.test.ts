@@ -297,6 +297,24 @@ describe('the chat bridge', () => {
     expect(appliedBuild).not.toHaveBeenCalled();
   });
 
+  it('writes nothing when Stop comes while the tool loads', async () => {
+    const stop = new AbortController();
+    const applyChange = vi.fn();
+    const adapter = {
+      place: () => 'app/designer',
+      openDesign: () => null,
+      ready: () => Promise.resolve(stop.abort()),
+      applyChange,
+    };
+    renderHook(() => useChatBridge(adapter));
+    for (const tool of ['design', 'export', 'baseplate']) {
+      const call = { ...addBin, id: `toolu_${tool}`, data: { tool, input: {} } };
+      await expect((held.bridge as ChatBridge).apply(call, stop.signal)).rejects.toThrow();
+    }
+    expect(applyChange).not.toHaveBeenCalled();
+    expect(useAskAiDecisions.getState().decisions.toolu_baseplate).toBeUndefined();
+  });
+
   it('opens the export window through the designer, with a row that marks no Apply', async () => {
     const opened = {
       outcome: 'opened',

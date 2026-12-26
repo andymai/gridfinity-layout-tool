@@ -1,4 +1,4 @@
-import { isLive, sendable } from './exchange';
+import { isLive, photoField, sendable } from './exchange';
 import { isSummary, isTurn, sizeOf } from './history';
 import type { ChatSize, Condensed, Conversation } from './history';
 import type { Exchange, SessionState } from './sessionTypes';
@@ -16,11 +16,29 @@ export const AUTO_COMPACT_TURNS = 40;
 export const MAX_FOCUS_CHARS = 200;
 
 /** The chat's summary as the server signed it, for a request body. */
-export function summaryField(chat: Conversation): Record<string, unknown> {
+function summaryField(chat: Conversation): Record<string, unknown> {
   if (!chat.summary) return {};
   const { text, tokens, signature } = chat.summary;
   return { summary: { text, ...(tokens === undefined ? {} : { tokens }), signature } };
 }
+
+/** The chat as each request about it sends it. */
+export const chatFields = (chat: Conversation) => ({
+  sessionId: chat.sessionId,
+  ...summaryField(chat),
+  turns: sendable(chat.turns),
+});
+
+/** A question with the chat before it, as the ask request sends them. */
+export const askFields = (chat: Conversation, asked: Exchange, locale: string) => ({
+  op: 'ask',
+  ...chatFields(chat),
+  question: asked.question,
+  page: asked.page,
+  locale,
+  ...(asked.command === undefined ? {} : { command: asked.command }),
+  ...photoField(asked.photo),
+});
 
 const encoder = new TextEncoder();
 
@@ -53,7 +71,8 @@ export function condensedOf(body: unknown): Condensed | null {
 /**
  * The exchanges that the summary now stands for, which move behind the
  * divider, and the rest. A live exchange, or a request that waits for the
- * reader, stays in the chat.
+ * reader, stays in the chat. So does a passed change, whose turn no longer
+ * counts among the kept ones.
  */
 export function splitEarlier(
   exchanges: readonly Exchange[],
@@ -64,8 +83,11 @@ export function splitEarlier(
   let condensedSoFar = 0;
   for (const item of exchanges) {
     if (condensedSoFar < count && !isLive(item) && item.status !== 'asking') {
-      moved.push(item);
       if (item.stored) condensedSoFar++;
+      if (item.passed) {
+        item.stored = false;
+        live.push(item);
+      } else moved.push(item);
     } else {
       live.push(item);
     }

@@ -4,6 +4,7 @@ import {
   CLIENT_TOOLS,
   FAILED_CONTENT,
   OUTDATED_CONTENT,
+  SKIPPED_CONTENT,
   UNAVAILABLE_CONTENT,
   clientResultSchema,
   clientRun,
@@ -53,6 +54,21 @@ function tool(name: string) {
   if (!found) throw new Error(`no ${name}`);
   return found;
 }
+
+describe('a call that the reader passed with a new question', () => {
+  it('tells the model that a change in the app can still apply later, and a read cannot', () => {
+    const skipped = { callId: 'c', status: 'skipped' } as const;
+    const content = (tools: typeof CLIENT_TOOLS, name: string) => {
+      const found = tools.get(name);
+      return found && clientRun(found, {}, skipped)?.content;
+    };
+    expect(content(APP_CLIENT_TOOLS, 'read_my_layout')).toBe(SKIPPED_CONTENT);
+    expect(content(CLIENT_TOOLS, 'propose_changes')).toBe(SKIPPED_CONTENT);
+    for (const name of ['propose_changes', 'propose_design_changes', 'manage_item']) {
+      expect(content(APP_CLIENT_TOOLS, name)).toContain('can review it again and apply it later');
+    }
+  });
+});
 
 describe('the browser read tools', () => {
   it('writes the reader data as quoted data under a frame line', () => {

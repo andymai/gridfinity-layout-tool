@@ -45,7 +45,8 @@ export interface NewDesign {
 
 export async function createDesign(
   designs: readonly NewDesign[],
-  source: DesignCallData | null
+  source: DesignCallData | null,
+  signal?: AbortSignal
 ): Promise<ProposeDesignChangesData> {
   const designer = isDesignerPath();
   const stays = (): boolean =>
@@ -58,6 +59,8 @@ export async function createDesign(
   if (!stays()) return MOVED;
   const kept = await keptOf(source);
   if (!stays()) return MOVED;
+  // The last check: a card with more designs makes all of them, also when Stop comes between two.
+  signal?.throwIfAborted();
   const made: { name: string; designId: string }[] = [];
   for (const design of designs) {
     const saved = await saveDesign({
