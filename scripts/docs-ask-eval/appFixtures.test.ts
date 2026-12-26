@@ -341,6 +341,50 @@ describe('the drawer of three bin sizes', () => {
       open: false,
     });
   });
+
+  it('links the bins of A16 to the designs that the case made, and to no other id', async () => {
+    const code = await appCode();
+    const built = code.buildPlanLayout(THREE_SIZES);
+    if (!built.ok || !built.value) throw new Error('the craft drawer does not build');
+    const { layout } = built.value;
+    const bins = (layout as unknown as { bins: readonly { id: string; label: string }[] }).bins;
+    const idOf = (label: string) => bins.find((bin) => bin.label === label)?.id;
+    const designs = createdDesigns('Bin 1x1', { width: 1, depth: 1, height: 6 }, [
+      { name: 'Bin 2x2', params: { width: 2, depth: 2, height: 6 } },
+    ]);
+    const link = (label: string, design: string, saved = designs) =>
+      code.prepareChanges(
+        openedLayout(layout, false),
+        {
+          summary: 'Link the bins',
+          ops: [{ op: 'updateBin', bin: { id: idOf(label) }, set: { design, height: 6 } }],
+        },
+        saved
+      );
+
+    const linked = link('Scissors', 'new-design-2');
+    if (linked.kind !== 'preview') throw new Error(JSON.stringify(linked));
+    const after = linked.result.layout;
+    expect(after).toMatchObject({
+      bins: expect.arrayContaining([
+        expect.objectContaining({ label: 'Scissors', linkedDesignId: 'new-design-2', height: 6 }),
+      ]),
+    });
+    expect(code.checkLayoutChange(after, layout, designs)).toEqual([]);
+    expect(link('Beads', 'new-design').kind).toBe('preview');
+
+    const refusal = (reason: string) => ({
+      kind: 'refused',
+      data: { reason: expect.stringContaining(reason) },
+    });
+    expect(link('Scissors', 'new-design')).toMatchObject(refusal('The design is 1 x 1 x 6'));
+    expect(link('Scissors', 'new-design-9')).toMatchObject(refusal('No saved design has the id'));
+    // A case that runs beside this one must not see its designs.
+    const other = createdDesigns('Other', { width: 5, depth: 1, height: 3 });
+    expect(link('Scissors', 'new-design-2', other)).toMatchObject(
+      refusal('No saved design has the id')
+    );
+  });
 });
 
 describe('the bin with a selected compartment', () => {

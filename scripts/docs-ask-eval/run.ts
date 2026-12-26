@@ -444,8 +444,7 @@ async function renameResult(
     fixture?.unsavedPlan === true
       ? []
       : [{ id: OPEN_LAYOUT_ID, name: code.summarizeLayout(app.layout).name }];
-  const saved = [...(app.design === undefined ? [] : [app.design]), ...(app.others ?? [])];
-  const designs = saved.map(({ id, name }) => ({ id, name }));
+  const designs = savedDesigns(app).map(({ id, name }) => ({ id, name }));
   const prepared = code.prepareRename({ layouts, designs }, call.input);
   if (prepared.kind === 'refused')
     return { callId: call.id, status: 'shared', data: prepared.data };
@@ -507,7 +506,8 @@ async function proposalResult(
   const code = await appCode();
   const prepared = code.prepareChanges(
     openedLayout(app.layout, fixture?.unsavedPlan === true),
-    call.input
+    call.input,
+    savedDesigns(app)
   );
   if (prepared.kind === 'unavailable') return { callId: call.id, status: 'unavailable' };
   if (prepared.kind === 'refused')
@@ -515,7 +515,7 @@ async function proposalResult(
   if (fixture?.changes !== 'apply') return { callId: call.id, status: 'declined' };
   // The docs panel hands the set to the app and never hears whether it applied.
   if (door === 'docs') return { callId: call.id, status: 'shared', data: { outcome: 'opened' } };
-  const findings = code.checkLayoutChange(prepared.result.layout, app.layout);
+  const findings = code.checkLayoutChange(prepared.result.layout, app.layout, savedDesigns(app));
   app.layout = prepared.result.layout;
   return {
     callId: call.id,
@@ -545,6 +545,9 @@ interface OpenApp {
   others?: AppDesign[];
   settings: AppSettings;
 }
+
+const savedDesigns = ({ design, others = [] }: OpenApp): AppDesign[] =>
+  design === undefined ? others : [design, ...others];
 
 async function openLayout(golden: GoldenCase): Promise<OpenApp | null> {
   const plan = golden.reader?.open;

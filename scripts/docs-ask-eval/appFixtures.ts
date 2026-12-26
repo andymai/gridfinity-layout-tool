@@ -52,9 +52,11 @@ interface AppCode {
     others?: readonly AppDesign[]
   ): MyDesignsData;
   readBaseplate(layout: AppLayout | null): ReadMyBaseplateData;
+  /** `designs` are the saved designs that a change can link a bin to. */
   prepareChanges(
     open: { id: string; layout: AppLayout; plan?: true } | null,
-    input: unknown
+    input: unknown,
+    designs?: readonly AppDesign[]
   ): Prepared;
   appliedChanges(refs: Record<string, string>): ProposeChangesData;
   /** Baseplate changes on the layout's settings, as the panel runs them, and the layout after Apply. */
@@ -71,7 +73,11 @@ interface AppCode {
   withOutline(layout: AppLayout, vertices: readonly DrawerVertex[]): AppLayout;
   /** The layout's checks, as /check runs them. */
   checkLayout(layout: AppLayout): CheckFinding[];
-  checkLayoutChange(after: AppLayout, before: AppLayout): ChangeFinding[];
+  checkLayoutChange(
+    after: AppLayout,
+    before: AppLayout,
+    designs?: readonly AppDesign[]
+  ): ChangeFinding[];
   withOverlap(layout: AppLayout, overlap: BinOverlap): AppLayout;
   /** Design changes on the open design, or a new one, with the bin designer's own checks. */
   prepareDesign(design: AppDesign | null, input: unknown): PreparedDesign;
@@ -221,6 +227,14 @@ interface LayoutCheckCode {
   checkOpenLayoutMembers(layout: unknown, linkedOf: LinkedOf): Membered[];
 }
 
+interface DesignFactsCode {
+  factsOf(settings: Settings): object;
+}
+
+interface LinkedFactsCode {
+  registerLinkedSlantResolver(resolver: ((design: string) => object | undefined) | null): void;
+}
+
 interface DrawerResize {
   readonly width: number;
   readonly depth: number;
@@ -302,6 +316,10 @@ const FINDING_DIFF = 'src/agent/changes/findingDiff.ts';
 const RENAME = 'src/agent/reader/renameItem.ts';
 const BASEPLATE_DOMAIN = 'src/features/baseplate/domain.ts';
 const CENTERING = 'src/shared/utils/stashedBins.ts';
+const LINKED_FACTS = [
+  'src/shell/AskAi/adapters/designPlacement.ts',
+  'src/shared/utils/linkedDesignFacts.ts',
+];
 const EVAL_NOZZLE_MM = 0.4;
 
 interface DesignCode {
@@ -364,6 +382,8 @@ export function appCode(): Promise<AppCode> {
       raisedRules,
       locks,
       centering,
+      placement,
+      linkedFacts,
     ] = (await Promise.all(
       [
         ...SOURCES,
@@ -378,6 +398,7 @@ export function appCode(): Promise<AppCode> {
         BASEPLATE_DOMAIN,
         ...RAISED,
         CENTERING,
+        ...LINKED_FACTS,
       ].map((file) => import(new URL(file, root).href))
     )) as [
       Pick<AppCode, 'buildPlanLayout'>,
@@ -408,6 +429,8 @@ export function appCode(): Promise<AppCode> {
       RaisedRulesCode,
       LockCode,
       CenteringCode,
+      DesignFactsCode,
+      LinkedFactsCode,
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (
@@ -436,6 +459,18 @@ export function appCode(): Promise<AppCode> {
       params: params(design),
       screen: design.screen,
     });
+    // The resolver is global and the cases run side by side, so it holds only for a synchronous call.
+    const withDesigns = <T>(designs: readonly AppDesign[], run: () => T): T => {
+      const facts = new Map(
+        designs.map((design) => [design.id, placement.factsOf(params(design) as Settings)])
+      );
+      linkedFacts.registerLinkedSlantResolver((id) => facts.get(id));
+      try {
+        return run();
+      } finally {
+        linkedFacts.registerLinkedSlantResolver(null);
+      }
+    };
     return {
       buildPlanLayout: plan.buildPlanLayout,
       summarizeLayout: readers.summarizeLayout,
@@ -455,7 +490,8 @@ export function appCode(): Promise<AppCode> {
       readBaseplate: (layout) => ({
         baseplate: layout === null ? null : designs.summarizeBaseplate(layout),
       }),
-      prepareChanges: changes.prepareChanges,
+      prepareChanges: (layout, input, saved = []) =>
+        withDesigns(saved, () => changes.prepareChanges(layout, input)),
       appliedChanges: changes.appliedChanges,
       prepareBaseplate: (layout, input) => {
         const plain = layout as unknown as Plain;
@@ -498,13 +534,14 @@ export function appCode(): Promise<AppCode> {
         } as unknown as AppLayout;
       },
       checkLayout: (layout) => checks.checkOpenLayout(layout, noLinkedDesigns),
-      checkLayoutChange: (after, before) => {
-        const found = checks.checkOpenLayoutMembers(after, noLinkedDesigns);
-        const added = new Set(
-          findingDiff.addedFindings(checks.checkOpenLayoutMembers(before, noLinkedDesigns), found)
-        );
-        return found.map((one) => ({ ...one.finding, added: added.has(one) }));
-      },
+      checkLayoutChange: (after, before, saved = []) =>
+        withDesigns(saved, () => {
+          const found = checks.checkOpenLayoutMembers(after, noLinkedDesigns);
+          const added = new Set(
+            findingDiff.addedFindings(checks.checkOpenLayoutMembers(before, noLinkedDesigns), found)
+          );
+          return found.map((one) => ({ ...one.finding, added: added.has(one) }));
+        }),
       withOverlap: (layout, overlap) => {
         type Placed = { label: string; x: number; y: number; layerId: string };
         const plain = layout as unknown as { bins: readonly Placed[] };
