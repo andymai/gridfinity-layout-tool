@@ -78,12 +78,6 @@ export function CenterGrid({
     setCenteredKey(gridKey(layoutId, to));
   };
 
-  const margins = (to: PlateGrid | CenteredGrid) => ({
-    x: readoutValue(to.paddingLeft),
-    y: readoutValue(to.paddingFront),
-    unit: symbol,
-  });
-
   return (
     <div className="space-y-1.5">
       <Button
@@ -96,13 +90,23 @@ export function CenterGrid({
         {t('baseplate.centerGrid')}
       </Button>
       <div role="status" className="space-y-1.5 text-label leading-relaxed text-content-secondary">
-        {shown && <p>{t('baseplate.centerGrid.margins', margins(grid))}</p>}
+        {shown && (
+          <p>
+            {t('baseplate.centerGrid.margins', {
+              x: readoutValue(grid.paddingLeft),
+              y: readoutValue(grid.paddingFront),
+              unit: symbol,
+            })}
+          </p>
+        )}
         {whole !== null && (
           <p>
             {t('baseplate.centerGrid.halfCell', {
               width: whole.width,
               depth: whole.depth,
-              ...margins(whole),
+              x: readoutValue(whole.paddingLeft),
+              y: readoutValue(whole.paddingFront),
+              unit: symbol,
             })}
           </p>
         )}
