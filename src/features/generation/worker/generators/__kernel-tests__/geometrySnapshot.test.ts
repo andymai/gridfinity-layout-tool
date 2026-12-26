@@ -16,14 +16,21 @@
  * `category/name/mode/part`: `^baseplate/`, `/lid$` or `cutout|label|pocket`.
  * Use the same filter and shards on both sides.
  *
- * Not covered: normals, winding, edge lines and where a part rests; export
- * formats; the Manifold draft and the direct mesh; split bins; warm caches; and
- * the export profile of detachable feet. The stack plate, the slide tray and
- * the feet have one mesh, so they have a preview row only.
+ * Covered: the parts that `binCase` and `plateCase` list. The stack plate, the
+ * slide tray, the feet and the label plates have a preview row only, and the
+ * divider pieces, which have no preview mesh, an export row only.
+ *
+ * Not covered:
+ * - normals, winding, edge lines and where a part rests;
+ * - export files, and the export profile of detachable feet;
+ * - the Manifold draft, the direct mesh and warm caches;
+ * - bins and parts that are split for the print bed;
+ * - detached margin rails, loose dovetail keys, assemblies, tool racks, fit
+ *   samples and the fit test.
  */
-import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { mesh } from 'brepjs';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { mm } from '@/core/types';
 import type { ScrewHoleParams } from '@/core/types/baseplate';
@@ -31,22 +38,27 @@ import type { MeshData } from '@/features/generation/bridge/types';
 import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { screwPadThicknessMm } from '@/shared/generation/screwHolePlan';
-import { isWasmTrap } from '@/shared/generation/wasmTrap';
 import { BASEPLATE_CONNECTOR_STYLES } from '@/shared/types/bin';
 import type { BaseplateEdges, BinParams, ResolvedBaseplateParams } from '@/shared/types/bin';
+import { dividerInterior } from '@/shared/utils/slotMath';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import { loadTestFonts } from '@/test/loadTestFonts';
 import { clearBaseplateCaches } from '../baseplateCaches';
 import { generateDetachableFeetMesh } from '../detachableFeetOrchestrator';
-import { FeatureTag } from '../featureTags';
+import { buildUniqueDividerPieces } from '../dividerBuilder';
 import { generateKnifeRest } from '../knifeRestBuilder';
+import { generateLabelPlates } from '../labelPlateGenerator';
 import { generateLid, generateStackPlate } from '../lidOrchestrator';
+import { deriveDimensions } from '../pipeline/context';
 import { ALL_SCENARIOS } from '../scenarios';
 import { knifeBlock } from '../scenarios/knifeBlock';
 import { clearAllCaches, getLastExportShellCount, setLastExportShellCount } from '../shapeCache';
 import { generateSlantSupport } from '../slantSupportBuilder';
 import { generateSlideTray } from '../slideOrchestrator';
-import { boundingBox, hasNoNaNOrInfinity, meshTopologyStats, meshVolume } from './meshAssertions';
+import { toIndexedMeshData } from '../utils';
+import { EXPORT_ANGULAR_TOLERANCE_RAD, EXPORT_TOLERANCE } from '../utils/tolerances';
+import { createRowRecorder } from './geometryRows';
+import type { BuiltPart, GeometryRow, RowRecorder } from './geometryRows';
 import { buildParams } from './scenarioTypes';
 import { getGenerateBaseplate, getGenerateBin, getKernelName, initBrepjs } from './wasmInit';
 
@@ -54,26 +66,8 @@ const OUT = process.env['GEOM_OUT'];
 const FILTER = new RegExp(process.env['GEOM_FILTER'] ?? '', 'i');
 const SHARD = process.env['GEOM_SHARD'] ?? '1/1';
 
-interface Row {
-  readonly name: string;
-  readonly ok: boolean;
-  readonly ms: number;
-  readonly error?: string;
-  readonly volume?: number;
-  readonly bbox?: readonly number[];
-  readonly triangles?: number;
-  readonly vertexHash?: string;
-  /** Triangles per feature tag. */
-  readonly tags?: Record<string, number>;
-  /** Separate closed surfaces in the mesh. */
-  readonly shells?: number;
-  /** Shells of the solid before an export drops all but the outer one. */
-  readonly solidShells?: number | null;
-  readonly boundaryEdges?: number;
-}
-
-/** `mode/part`, and its mesh, or null when the design has no such part. */
-type Part = readonly [name: string, build: () => MeshData | null];
+/** `mode/part`, how to build it, and columns that only this part has. */
+type Part = readonly [name: string, build: () => BuiltPart, extra?: () => Partial<GeometryRow>];
 
 interface GeometryCase {
   readonly name: string;
@@ -82,12 +76,45 @@ interface GeometryCase {
 
 // ─── Rows ────────────────────────────────────────────────────────────────────
 
+const withoutEdges = (part: Omit<MeshData, 'edgeVertices'>): MeshData => ({
+  ...part,
+  edgeVertices: new Float32Array(),
+});
+
+function labelPlates(params: BinParams): BuiltPart {
+  const set = generateLabelPlates(params);
+  if (!set) return null;
+  // It leaves out a plate that fails to build, and those above its limit.
+  if (set.omittedCount > 0) throw new Error(`${set.omittedCount} label plate(s) are not built`);
+  return set.plates.map(withoutEdges);
+}
+
+function dividerPieces(params: BinParams): BuiltPart {
+  const { innerW, innerD } = dividerInterior(params);
+  const { wallHeight } = deriveDimensions(params, true);
+  const { stackingLip } = params.base;
+  const pieces = buildUniqueDividerPieces(params, innerW, innerD, wallHeight, stackingLip);
+  return pieces.map(({ shape }) => {
+    try {
+      return toIndexedMeshData(
+        mesh(shape, { tolerance: EXPORT_TOLERANCE, angularTolerance: EXPORT_ANGULAR_TOLERANCE_RAD })
+      );
+    } finally {
+      shape.delete();
+    }
+  });
+}
+
 function binCase(name: string, params: BinParams): GeometryCase {
   return {
     name,
     parts: [
       ['preview/bin', () => getGenerateBin()(params, undefined, false)],
-      ['export/bin', () => getGenerateBin()(params, undefined, true)],
+      [
+        'export/bin',
+        () => getGenerateBin()(params, undefined, true),
+        () => ({ solidShells: getLastExportShellCount() }),
+      ],
       ['preview/lid', () => generateLid(params, undefined, false)],
       ['export/lid', () => generateLid(params, undefined, true)],
       ['preview/stack-plate', () => generateStackPlate(params)],
@@ -97,6 +124,8 @@ function binCase(name: string, params: BinParams): GeometryCase {
       ['export/knife-rest', () => generateKnifeRest(params, undefined, true)],
       ['preview/slant-support', () => generateSlantSupport(params, undefined, false)],
       ['export/slant-support', () => generateSlantSupport(params, undefined, true)],
+      ['preview/label-plate', () => labelPlates(params)],
+      ['export/divider', () => dividerPieces(params)],
     ],
   };
 }
@@ -240,7 +269,7 @@ function plateCase(name: string, params: ResolvedBaseplateParams): GeometryCase 
     getGenerateBaseplate()(params, () => {}, forExport);
   const clip = (): MeshData | null => {
     const key = build(false).connectorKeyMesh;
-    return key ? { ...key, edgeVertices: new Float32Array() } : null;
+    return key ? withoutEdges(key) : null;
   };
   return {
     name,
@@ -257,72 +286,6 @@ const CASES: readonly GeometryCase[] = [
   ...EXTRA_BINS.map(([name, params]) => binCase(`extra bins/${name}`, params)),
   ...PLATES.map(([name, over]) => plateCase(`baseplate/${name}`, { ...PLATE, ...over })),
 ];
-
-// ─── Columns ─────────────────────────────────────────────────────────────────
-
-const TAG_NAMES = new Map<number, string>(
-  Object.entries(FeatureTag).map(([name, tag]) => [tag, name])
-);
-
-function tagTriangles(groups: NonNullable<MeshData['faceGroups']>): Record<string, number> {
-  const totals = new Map<string, number>();
-  for (const { tag, count } of groups) {
-    const name = TAG_NAMES.get(tag) ?? String(tag);
-    totals.set(name, (totals.get(name) ?? 0) + count / 3);
-  }
-  return Object.fromEntries([...totals].sort(([a], [b]) => (a < b ? -1 : 1)));
-}
-
-/** Each vertex, rounded to 1e-4 mm. */
-function roundedPoints({ vertices }: MeshData): string[] {
-  const points: string[] = [];
-  for (let i = 0; i < vertices.length; i += 3) {
-    points.push(
-      `${Math.round(vertices[i] * 1e4)},${Math.round(vertices[i + 1] * 1e4)},${Math.round(vertices[i + 2] * 1e4)}`
-    );
-  }
-  return points;
-}
-
-/** Groups of triangles that share no point with another group. */
-function countShells({ indices }: MeshData, points: readonly string[]): number {
-  const firstWithPoint = new Map<string, number>();
-  const parent = points.map((point, i) => {
-    const first = firstWithPoint.get(point) ?? i;
-    firstWithPoint.set(point, first);
-    return first;
-  });
-  const root = (i: number): number => {
-    let at = i;
-    while (parent[at] !== at) {
-      parent[at] = parent[parent[at]];
-      at = parent[at];
-    }
-    return at;
-  };
-  for (let i = 0; i < indices.length; i += 3) {
-    const a = root(indices[i]);
-    parent[root(indices[i + 1])] = a;
-    parent[root(indices[i + 2])] = a;
-  }
-  return new Set(Array.from(indices, root)).size;
-}
-
-function measure(mesh: MeshData): Partial<Row> {
-  if (mesh.triangleCount === 0) throw new Error('the mesh is empty');
-  if (!hasNoNaNOrInfinity(mesh.vertices)) throw new Error('the mesh has a NaN or infinite vertex');
-  const box = boundingBox(mesh.vertices);
-  const points = roundedPoints(mesh);
-  return {
-    volume: meshVolume(mesh),
-    bbox: [box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ],
-    triangles: mesh.triangleCount,
-    ...(mesh.faceGroups ? { tags: tagTriangles(mesh.faceGroups) } : {}),
-    shells: countShells(mesh, points),
-    boundaryEdges: meshTopologyStats(mesh).boundaryEdges,
-    vertexHash: createHash('sha256').update(points.sort().join('\n')).digest('hex').slice(0, 16),
-  };
-}
 
 // ─── Run ─────────────────────────────────────────────────────────────────────
 
@@ -344,34 +307,7 @@ function selectCases(): GeometryCase[] {
 }
 
 describe.skipIf(!OUT)(`geometry snapshot (${getKernelName()}, shard ${SHARD})`, () => {
-  const rows: Row[] = [];
-  let trapped = false;
-
-  function record(name: string, build: () => MeshData | null): void {
-    // Per row, so that neither the order nor the shard can change a result.
-    clearAllCaches();
-    clearBaseplateCaches();
-    setLastExportShellCount(null);
-    const start = performance.now();
-    let ms: number | undefined;
-    const elapsed = (): number => Math.round(performance.now() - start);
-    try {
-      const mesh = build();
-      ms = elapsed();
-      if (!mesh) return;
-      const solidShells = name.endsWith('/export/bin')
-        ? { solidShells: getLastExportShellCount() }
-        : {};
-      rows.push({ name, ok: true, ms, ...measure(mesh), ...solidShells });
-    } catch (e) {
-      if (isWasmTrap(e)) {
-        trapped = true;
-        throw e;
-      }
-      const error = e instanceof Error ? e.message : String(e);
-      rows.push({ name, ok: false, ms: ms ?? elapsed(), error });
-    }
-  }
+  let recorder: RowRecorder | undefined;
 
   beforeAll(async () => {
     // A run that dies must not leave the file of an older run to compare with.
@@ -379,12 +315,16 @@ describe.skipIf(!OUT)(`geometry snapshot (${getKernelName()}, shard ${SHARD})`, 
     await initBrepjs();
     // Without its font a caption is left out with no error, on both sides.
     await loadTestFonts();
+    recorder = createRowRecorder(() => {
+      clearAllCaches();
+      clearBaseplateCaches();
+      setLastExportShellCount(null);
+    });
   }, 120_000);
 
   afterAll(() => {
-    // After a trap each later row fails the same way on both sides, which would
-    // compare as equal, so such a run gives no file.
-    if (!OUT || trapped) return;
+    const rows = recorder?.rows();
+    if (!OUT || !rows) return;
     mkdirSync(dirname(OUT), { recursive: true });
     writeFileSync(OUT, JSON.stringify({ kernel: getKernelName(), shard: SHARD, rows }, null, 1));
     console.log(`wrote ${rows.length} rows to ${OUT}`);
@@ -392,8 +332,8 @@ describe.skipIf(!OUT)(`geometry snapshot (${getKernelName()}, shard ${SHARD})`, 
 
   for (const { name, parts } of selectCases()) {
     it(name, (ctx) => {
-      ctx.skip(trapped, 'an earlier row trapped the kernel');
-      for (const [part, build] of parts) record(`${name}/${part}`, build);
+      ctx.skip(!recorder?.rows(), 'an earlier row stopped the run');
+      for (const [part, ...build] of parts) recorder?.record(`${name}/${part}`, ...build);
     });
   }
 });
