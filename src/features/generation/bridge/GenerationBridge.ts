@@ -185,7 +185,8 @@ export class GenerationBridge {
    * browser has already told us it cannot compile the binary.
    *
    * A start that a reset replaces settles with the newer start, and leaves
-   * that one's worker alone.
+   * that one's worker alone. After a start that failed, the next call starts
+   * again: the bridge can outlive the network error that stopped it.
    */
   init(): Promise<void> {
     if (this.destroyed) {
@@ -215,8 +216,14 @@ export class GenerationBridge {
         });
       })
       .catch((error: unknown) => {
-        if (this.destroyed || this.startCount === start) throw error;
-        return this.init();
+        if (this.destroyed) throw error;
+        if (this.startCount !== start) return this.init();
+        this.worker?.terminate();
+        this.worker = null;
+        // Kept for a browser that cannot run the kernel, where a new start only
+        // downloads it again.
+        if (!isUnsupportedWasmError(error)) this.initPromise = null;
+        throw error;
       });
 
     return this.initPromise;
