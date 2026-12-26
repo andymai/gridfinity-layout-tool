@@ -3,7 +3,8 @@
  *
  * When the design list dialog is open, scans loaded designs for those with
  * `thumbnail === null` or `thumbnailVersion < THUMBNAIL_VERSION`, and regenerates
- * them one at a time using an offscreen Three.js renderer.
+ * them one at a time using an offscreen Three.js renderer. A build in the editor
+ * cancels a render, so a design skipped for one goes back to the end of the queue.
  *
  * Updates IndexedDB and the local designs array as each thumbnail completes.
  */
@@ -12,6 +13,7 @@ import { abandon } from '@/shared/utils/abandon';
 import { useEffect, useRef } from 'react';
 import type { SavedDesign } from '../types';
 import { THUMBNAIL_VERSION } from '../types';
+import { editorBuilding, untilEditorIdle } from '../utils/editorIdle';
 import { regenerateThumbnail } from '../utils/thumbnailRegenerator';
 import { updateDesignThumbnail } from '../storage/DesignerStorage';
 import { registerDesign } from '../store/customBinRegistry';
@@ -52,17 +54,24 @@ export function useThumbnailRegeneration(
     abortRef.current = controller;
 
     void (async () => {
-      for (const design of needsRegen) {
+      const queue = [...needsRegen];
+      for (let design = queue.shift(); design; design = queue.shift()) {
         if (controller.signal.aborted) break;
         // Non-bin kinds have no flat `params`; skip thumbnailing for now.
         if (!design.params) continue;
+        if (!(await untilEditorIdle(controller.signal))) {
+          queue.push(design);
+          continue;
+        }
 
         const thumbnail = await regenerateThumbnail(design.params, {
           signal: controller.signal,
         });
 
         if (!thumbnail) {
-          // Generation failed — skip but don't mark as processed so it can retry
+          // An editor build that started meanwhile cancelled this render.
+          if (editorBuilding()) queue.push(design);
+          // Any other failure: skip but don't mark as processed so it can retry
           continue;
         }
 

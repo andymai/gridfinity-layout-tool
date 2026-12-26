@@ -326,6 +326,27 @@ describe('useBackgroundThumbnailRegen', () => {
     expect(DesignerStorage.updateDesignThumbnail).toHaveBeenCalledTimes(1);
   });
 
+  it('draws a design again once the editor build that cancelled its picture ends', async () => {
+    const editor = (status: 'idle' | 'generating'): void =>
+      useDesignerStore.setState({ generation: { ...DEFAULT_GENERATION_STATE, status } });
+    vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(ok([makeDesign({ id: 'd1' })]));
+    vi.mocked(regenerateThumbnail).mockImplementationOnce(() => {
+      editor('generating');
+      setTimeout(() => editor('idle'), 0);
+      return Promise.resolve(null);
+    });
+
+    renderHook(() => useBackgroundThumbnailRegen());
+
+    await waitFor(() => {
+      expect(trackEvent).toHaveBeenCalled();
+    });
+    expect(trackEvent).toHaveBeenCalledWith(
+      'bin_designer_bg_thumbnail_regen',
+      expect.objectContaining({ designs_total: 1, designs_regenerated: 1, designs_failed: 0 })
+    );
+  });
+
   it('says why when the pass cannot start, instead of ending silently', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(ok([makeDesign({ id: 'd1' })]));

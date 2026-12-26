@@ -2,11 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { ok } from '@/core/result';
 import { designId } from '@/core/types';
-import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
+import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE } from '../constants/defaults';
 import { THUMBNAIL_VERSION } from '../types';
 import type { SavedDesign } from '../types';
 import { regenerateThumbnail } from '../utils/thumbnailRegenerator';
 import { updateDesignThumbnail } from '../storage/DesignerStorage';
+import { useDesignerStore } from '../store';
 import { loadRegistry } from '../store/customBinRegistry';
 import { useThumbnailRegeneration } from './useThumbnailRegeneration';
 
@@ -24,11 +25,47 @@ const listed: SavedDesign = {
   updatedAt: '2026-10-18T00:00:00.000Z',
 };
 
+const setEditor = (status: 'idle' | 'generating'): void =>
+  useDesignerStore.setState({ generation: { ...DEFAULT_GENERATION_STATE, status } });
+
 describe('useThumbnailRegeneration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    setEditor('idle');
+    vi.mocked(regenerateThumbnail).mockReset();
     vi.mocked(regenerateThumbnail).mockResolvedValue('data:image/webp;base64,FAKE');
+    vi.mocked(updateDesignThumbnail).mockResolvedValue(ok(listed));
+  });
+
+  it('draws a design again once the editor build that cancelled its picture ends', async () => {
+    vi.mocked(regenerateThumbnail).mockImplementationOnce(() => {
+      setEditor('generating');
+      return Promise.resolve(null);
+    });
+    const onUpdated = vi.fn();
+    renderHook(() => useThumbnailRegeneration([listed], onUpdated));
+    await waitFor(() => expect(regenerateThumbnail).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(regenerateThumbnail).toHaveBeenCalledTimes(1);
+
+    setEditor('idle');
+    await waitFor(() => {
+      expect(onUpdated).toHaveBeenCalledWith('d1', 'data:image/webp;base64,FAKE');
+    });
+    expect(regenerateThumbnail).toHaveBeenCalledTimes(2);
+  });
+
+  it('goes on to the next design after a picture that fails with the editor idle', async () => {
+    vi.mocked(regenerateThumbnail).mockResolvedValueOnce(null);
+    const onUpdated = vi.fn();
+    const next = { ...listed, id: designId('d2') };
+    const designs = [listed, next];
+    renderHook(() => useThumbnailRegeneration(designs, onUpdated));
+    await waitFor(() => {
+      expect(onUpdated).toHaveBeenCalledWith('d2', 'data:image/webp;base64,FAKE');
+    });
+    expect(regenerateThumbnail).toHaveBeenCalledTimes(2);
   });
 
   // A save or sync pull can land while the thumbnail renders; the write keeps

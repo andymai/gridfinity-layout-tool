@@ -13,7 +13,8 @@
  *    (and have a `lastSyncedAt`). Anonymous / signed-out users start immediately.
  *  - **Live work**: the shared bridge is single-flight. Whenever the designer's
  *    `generationStatus === 'generating'`, the next thumbnail tick yields and
- *    resumes when status clears.
+ *    resumes when status clears. A live build that starts during a render
+ *    cancels it, and that design goes back to the end of the queue.
  *  - **Tab hidden**: paused. `requestIdleCallback` already deprioritises hidden
  *    tabs, but the explicit gate avoids weird half-stalled batches.
  *  - **Bridge lifecycle**: acquired once for the whole batch, released at end,
@@ -173,7 +174,8 @@ async function runBatch(
   // Acquire the bridge once for the whole batch; release in finally.
   await bridgeManager.acquire();
   try {
-    for (const design of designs) {
+    const queue = [...designs];
+    for (let design = queue.shift(); design; design = queue.shift()) {
       if (signal.aborted) break;
       // Non-bin kinds have no flat `params`; skip thumbnailing for now.
       if (!design.params) continue;
@@ -196,7 +198,8 @@ async function runBatch(
       // mid-batch unmount — no extra abort check needed.
       const thumbnail = await regenerateThumbnail(design.params, { signal, color });
       if (!thumbnail) {
-        failed += 1;
+        if (readGates().generating) queue.push(design);
+        else failed += 1;
         continue;
       }
 
