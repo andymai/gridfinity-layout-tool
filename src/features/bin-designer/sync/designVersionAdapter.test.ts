@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: () => {} }));
 
@@ -42,6 +42,10 @@ describe('designVersionAdapter', () => {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(new Error(req.error?.message ?? 'delete failed'));
     });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   describe('list and get', () => {
@@ -196,6 +200,42 @@ describe('designVersionAdapter', () => {
       });
 
       expect(expectOk(await listDesignVersions(DESIGN))[0].origin).toBe('manual');
+    });
+
+    it('fails when the version cannot be stored', async () => {
+      const id = '11111111-2222-3333-4444-bbbbbbbbbbbb';
+      vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+        throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+      });
+
+      await expect(
+        designVersionAdapter.applyRemote({
+          id,
+          modifiedAt: Date.now(),
+          payload: {
+            designId: DESIGN,
+            name: 'pulled',
+            content: { name: 'x', params: DEFAULT_BIN_PARAMS },
+            createdAt: new Date().toISOString(),
+            origin: 'manual',
+          },
+        })
+      ).rejects.toMatchObject({
+        message: expect.stringContaining(id),
+        cause: { code: 'STORAGE_UNAVAILABLE' },
+      });
+    });
+
+    it('fails when the version cannot be removed', async () => {
+      const saved = await seedVersion();
+      vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(() => {
+        throw new DOMException('read only', 'ReadOnlyError');
+      });
+
+      await expect(designVersionAdapter.applyRemoteDelete(saved.id)).rejects.toMatchObject({
+        message: expect.stringContaining(saved.id),
+        cause: { code: 'STORAGE_UNAVAILABLE' },
+      });
     });
 
     it('removes a version the cloud says is gone', async () => {

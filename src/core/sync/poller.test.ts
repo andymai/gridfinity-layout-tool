@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { __resetForTests, endPulls, holdPulls, pullFresh, pullNow } from './poller';
 import { pullState } from './pullState';
 import { useSessionStore } from './session/useSession';
 import { useSyncStatusStore } from './status';
 import { __resetForTests as resetFirewallChallenge } from './firewallChallenge';
+import { syncPersistError } from './adapters/persistError';
+import { getAll as outboxGetAll } from './outbox';
+import { storageCorrupted, storageQuotaExceeded, storageUnavailable } from '@/core/result';
+import type { StorageError } from '@/core/result';
 import type {
   SyncAdapter,
   SyncAdapters,
@@ -906,6 +910,248 @@ describe('envelope fetch failure', () => {
 
     expect(manifestHeaders(2)['If-Modified-Since']).toBe('1000');
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('a failure on this device', () => {
+  const PAYLOAD_KEYS: Record<string, string> = {
+    baseplates: 'baseplate',
+    layouts: 'layout',
+    designs: 'design',
+    cutoutItems: 'cutoutItem',
+    settings: 'settings',
+  };
+
+  /** Lists each id, saved at 1000, and serves every item it lists. */
+  function serve(ids: Record<string, readonly string[]>): void {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/sync/manifest') {
+        const kinds = Object.entries(ids).map(([kind, list]) => [
+          kind,
+          Object.fromEntries(list.map((id) => [id, { modifiedAt: 1000, sizeBytes: 100 }])),
+        ]);
+        return manifestResponse({
+          ...(Object.fromEntries(kinds) as Record<string, unknown>),
+          indexUpdatedAt: 1000,
+        });
+      }
+      const [, , , kind, id] = url.split('/');
+      return envelopeResponse(
+        { [PAYLOAD_KEYS[kind]]: { id }, modifiedAt: 1000, schemaVersion: 1 },
+        { modifiedAt: 1000, sizeBytes: 100 }
+      );
+    });
+  }
+
+  /** `errorFor` gives the error of an id that cannot be stored. */
+  function failWrites(adapter: MockAdapter, errorFor: (id: string) => Error | undefined): void {
+    vi.mocked(adapter.applyRemote).mockImplementation(async (item) => {
+      const error = errorFor(item.id);
+      if (error) throw error;
+      adapter.items.set(item.id, item);
+    });
+  }
+
+  const downloads = (kind: string) =>
+    fetchMock.mock.calls
+      .map(([url]) => String(url))
+      .filter((url) => url.startsWith(`/api/sync/${kind}/`));
+  const manifestHeaders = () =>
+    (
+      fetchMock.mock.calls.filter(([url]) => url === '/api/sync/manifest').at(-1)?.[1] as
+        | RequestInit
+        | undefined
+    )?.headers;
+  const status = () => useSyncStatusStore.getState();
+  const persistError = (error: StorageError) => syncPersistError('saveDesign', 'x', error);
+  const badItem = () => new TypeError('bad item');
+
+  function expectFailedPull(result: Awaited<ReturnType<typeof pullNow>>, message: string): void {
+    expect(result).toEqual({ status: 'error' });
+    expect(status().state).toBe('error');
+    expect(status().lastError).toBe(message);
+    expect(status().lastPulledAt).toBeUndefined();
+    expect(pullState.lastIndexUpdatedAt).toBe(0);
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    fetchMock.mockReset();
+  });
+
+  it('applies the next item and the next kinds after one that cannot be stored', async () => {
+    serve({ baseplates: ['bad', 'good'], layouts: ['lay-1'], designs: ['des-1'] });
+    failWrites(baseplates, (id) => (id === 'bad' ? badItem() : undefined));
+
+    expectFailedPull(await pullNow(adapters), 'pull: bad item');
+    expect([...baseplates.items.keys()]).toEqual(['good']);
+    expect([...layouts.items.keys()]).toEqual(['lay-1']);
+    expect([...designs.items.keys()]).toEqual(['des-1']);
+  });
+
+  it('gets the item, and clears the error, once it can be stored', async () => {
+    serve({ layouts: ['lay-1'] });
+    failWrites(layouts, () => badItem());
+    await pullNow(adapters);
+
+    failWrites(layouts, () => undefined);
+    expect(await pullNow(adapters)).toMatchObject({ status: 'applied', applied: 1 });
+    expect(manifestHeaders()).not.toHaveProperty('If-Modified-Since');
+    expect(status()).toMatchObject({ state: 'idle', lastError: undefined });
+    expect(status().lastPulledAt).toBeTypeOf('number');
+    expect(pullState.lastIndexUpdatedAt).toBe(1000);
+  });
+
+  it('applies the next delete after one that fails', async () => {
+    for (const id of ['a', 'b']) layouts.items.set(id, { id, payload: {}, modifiedAt: 100 });
+    const gone = { modifiedAt: 1000, sizeBytes: 0, deletedAt: 1000 };
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({ layouts: { a: gone, b: gone }, indexUpdatedAt: 1000 })
+    );
+    vi.mocked(layouts.applyRemoteDelete).mockRejectedValueOnce(badItem());
+
+    expectFailedPull(await pullNow(adapters), 'pull: bad item');
+    expect([...layouts.items.keys()]).toEqual(['a']);
+  });
+
+  it('skips only the kind whose local items cannot be read', async () => {
+    serve({ baseplates: ['bp-1'], layouts: ['lay-1'], designs: ['des-1'] });
+    vi.mocked(layouts.list).mockRejectedValueOnce(new Error('read failed'));
+
+    expectFailedPull(await pullNow(adapters), 'pull: read failed');
+    expect(downloads('layouts')).toEqual([]);
+    expect([...baseplates.items.keys()]).toEqual(['bp-1']);
+    expect([...designs.items.keys()]).toEqual(['des-1']);
+  });
+
+  it('names the first failure, once for each pull', async () => {
+    serve({ layouts: ['lay-1', 'lay-2'], designs: ['des-1'] });
+    failWrites(layouts, (id) => new Error(`no ${id}`));
+    failWrites(designs, (id) => new Error(`no ${id}`));
+
+    expectFailedPull(await pullNow(adapters), 'pull: no lay-1');
+    expect(console.warn).toHaveBeenCalledTimes(1);
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ kind: 'layouts', id: 'lay-1' })
+    );
+  });
+
+  it('asks again after a manifest that was cut off', async () => {
+    serve({ layouts: [] });
+    await pullNow(adapters);
+    fetchMock.mockResolvedValueOnce(new Response('{"layouts":{"lay-1"', { status: 200 }));
+
+    expect(await pullNow(adapters)).toEqual({ status: 'offline' });
+    expect(status().state).toBe('offline');
+    expect(layouts.list).toHaveBeenCalledTimes(1);
+
+    serve({ layouts: ['lay-1'] });
+    expect(await pullNow(adapters)).toMatchObject({ status: 'applied', applied: 1 });
+    expect(manifestHeaders()).toHaveProperty('If-Modified-Since', '1000');
+  });
+
+  describe('the cost of going on', () => {
+    it.each([
+      ['a full disk', persistError(storageQuotaExceeded())],
+      ['storage that is not available', persistError(storageUnavailable('indexedDB'))],
+      [
+        'a write that the browser refuses',
+        persistError(storageUnavailable('indexedDB', new DOMException('closing', 'AbortError'))),
+      ],
+      ['a full disk with no storage code', new Error('The quota has been exceeded.')],
+    ])('stops the kind at once for %s', async (_name, error) => {
+      serve({ layouts: ['a', 'b', 'c'], designs: ['des-1'] });
+      failWrites(layouts, () => error);
+
+      expect(await pullNow(adapters)).toEqual({ status: 'error' });
+      expect(downloads('layouts')).toEqual(['/api/sync/layouts/a']);
+      expect([...designs.items.keys()]).toEqual(['des-1']);
+    });
+
+    // The design store reports an error in the item as storage that is not available.
+    it.each([
+      ['a corrupted item', persistError(storageCorrupted('a'))],
+      [
+        'an item that the store cannot read',
+        persistError(storageUnavailable('indexedDB', badItem())),
+      ],
+    ])('goes on with the kind after %s', async (_name, error) => {
+      serve({ designs: ['a', 'b'] });
+      failWrites(designs, (id) => (id === 'a' ? error : undefined));
+
+      expect(await pullNow(adapters)).toEqual({ status: 'error' });
+      expect([...designs.items.keys()]).toEqual(['b']);
+    });
+
+    it('stops the kind after three failures in a row', async () => {
+      serve({ layouts: ['a', 'b', 'c', 'd', 'e'], designs: ['des-1'] });
+      failWrites(layouts, () => badItem());
+
+      expect(await pullNow(adapters)).toEqual({ status: 'error' });
+      expect(downloads('layouts')).toHaveLength(3);
+      expect([...designs.items.keys()]).toEqual(['des-1']);
+    });
+
+    it('counts only the failures since the last item that was stored', async () => {
+      serve({ layouts: ['bad-1', 'bad-2', 'good-1', 'bad-3', 'bad-4', 'good-2'] });
+      failWrites(layouts, (id) => (id.startsWith('bad') ? badItem() : undefined));
+
+      await pullNow(adapters);
+      expect([...layouts.items.keys()]).toEqual(['good-1', 'good-2']);
+    });
+  });
+
+  it('writes nothing more, and reports nothing, for an account that signs out during a failure', async () => {
+    serve({ baseplates: ['bp-1', 'bp-2'], layouts: ['lay-1'], designs: ['des-1'] });
+    vi.mocked(baseplates.applyRemote).mockImplementationOnce(async () => {
+      void endPulls();
+      throw badItem();
+    });
+
+    expect(await pullNow(adapters)).toEqual({ status: 'offline' });
+    expect(baseplates.applyRemote).toHaveBeenCalledTimes(1);
+    expect(layouts.applyRemote).not.toHaveBeenCalled();
+    expect(designs.applyRemote).not.toHaveBeenCalled();
+    expect(status().state).not.toBe('error');
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  describe('in a gated kind', () => {
+    let items: MockAdapter;
+    let settings: MockAdapter;
+
+    beforeEach(() => {
+      items = makeMockAdapter();
+      settings = makeMockAdapter();
+      adapters = {
+        ...adapters,
+        cutoutItems: items as unknown as SyncAdapters['cutoutItems'],
+        settings: settings as unknown as SyncAdapters['settings'],
+      };
+      serve({ cutoutItems: ['clib-1'], settings: ['print'] });
+    });
+
+    it('pulls nothing of a kind whose waiting changes cannot be read', async () => {
+      vi.mocked(outboxGetAll).mockRejectedValueOnce(new Error('outbox read failed'));
+
+      expectFailedPull(await pullNow(adapters), 'pull: outbox read failed');
+      expect(items.applyRemote).not.toHaveBeenCalled();
+      expect([...settings.items.keys()]).toEqual(['print']);
+    });
+
+    it('goes on when a local item cannot be queued', async () => {
+      items.items.set('clib-local', { id: 'clib-local', payload: {}, modifiedAt: 100 });
+      enqueueMock.mockRejectedValueOnce(new Error('outbox write failed'));
+
+      expectFailedPull(await pullNow(adapters), 'pull: outbox write failed');
+      expect(items.items.has('clib-1')).toBe(true);
+      expect([...settings.items.keys()]).toEqual(['print']);
+    });
   });
 });
 
