@@ -291,7 +291,7 @@ describe('MeasureTool', () => {
     pointer('pointerdown', 400, 300, { shiftKey: true });
     pointer('pointermove', 430, 320, { shiftKey: true });
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
     pointer('pointermove', 460, 340, { shiftKey: true });
     expect(measure().points).toHaveLength(0);
@@ -351,16 +351,18 @@ describe('MeasureTool', () => {
   });
 
   it('clears a tool-less measurement on Escape', () => {
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
     seedMesh();
     render(<Tool modelRef={modelRef} />);
     pointer('pointerdown', 400, 300, { shiftKey: true });
     expect(measure().points).toHaveLength(1);
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      document.dispatchEvent(escape);
     });
 
     expect(measure().points).toHaveLength(0);
+    expect(escape.defaultPrevented).toBe(true);
   });
 
   it('measures thickness from the clicked face, not from a crease edge behind it', () => {
@@ -447,7 +449,7 @@ describe('MeasureTool', () => {
     pointer('pointerdown', 400, 300, { shiftKey: true });
     const used = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
     used.preventDefault();
-    act(() => void window.dispatchEvent(used));
+    act(() => void document.dispatchEvent(used));
     expect(measure().points).toHaveLength(1);
   });
 });

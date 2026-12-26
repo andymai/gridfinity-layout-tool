@@ -269,6 +269,7 @@ export function MeasureTool({
       if (e.key !== 'Escape' || e.defaultPrevented || isTextEntryTarget(e.target)) return;
       const live = actions.now();
       if (!live.active && live.points.length === 0) return;
+      e.preventDefault();
       // First Escape drops the measurement, a second exits the tool, so an
       // accidental pick does not cost the mode.
       if (live.points.length > 0) actions.clear();
@@ -280,7 +281,7 @@ export function MeasureTool({
     el.addEventListener('pointermove', onPointerMove);
     el.addEventListener('pointerleave', onPointerLeave);
     window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown);
     return () => {
       if (hoverFrameRef.current !== 0) {
         cancelAnimationFrame(hoverFrameRef.current);
@@ -294,7 +295,7 @@ export function MeasureTool({
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDown);
     };
   }, [gl, controls, pickPoint, commit, invalidate, actions]);
 
