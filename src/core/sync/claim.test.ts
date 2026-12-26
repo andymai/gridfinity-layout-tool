@@ -547,6 +547,47 @@ describe('runClaim — diff quadrants', () => {
     expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a', 5000);
   });
 
+  it('sends a save that is newer than the delete that it lands during', async () => {
+    layouts.items.set('a', { id: 'a', payload: { v: 'old' }, modifiedAt: 1000 });
+    vi.mocked(layouts.applyRemoteDelete).mockImplementationOnce(async () => {
+      layouts.items.set('a', { id: 'a', payload: { v: 'saved now' }, modifiedAt: 9000 });
+    });
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        layouts: { a: { modifiedAt: 5000, sizeBytes: 0, deletedAt: 5000 } },
+        designs: {},
+        indexUpdatedAt: 5000,
+      })
+    );
+
+    const result = (await runClaim(ctx())) as ClaimResult & { status: 'merged' };
+
+    expect(enqueueMock).toHaveBeenCalledWith({
+      kind: 'layouts',
+      id: 'a',
+      modifiedAt: 9000,
+      op: 'put',
+    });
+    expect(result.pushed).toBe(1);
+    expect(result.pulled).toBe(0);
+  });
+
+  it('sends nothing for a layout that stays open after its delete with no newer save', async () => {
+    layouts.items.set('a', { id: 'a', payload: { v: 'old' }, modifiedAt: 1000 });
+    vi.mocked(layouts.applyRemoteDelete).mockResolvedValueOnce(undefined);
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        layouts: { a: { modifiedAt: 5000, sizeBytes: 0, deletedAt: 5000 } },
+        designs: {},
+        indexUpdatedAt: 5000,
+      })
+    );
+
+    await runClaim(ctx());
+
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
   it('brings the new layout before it deletes the one that it replaces', async () => {
     layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
     fetchMock
