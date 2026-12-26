@@ -57,7 +57,7 @@ const shiftContextOf = (layout: Layout): DrawerShiftContext => ({
   drawer: layout.drawer,
   gridUnitMm: layout.gridUnitMm,
   gridUnitMmY: effectiveGridUnitMmY(layout),
-  stashedBy: (resize) => stashedBinNames(layout, resize).length,
+  stashedBy: (writes) => stashedBinNames(layout, writes).length,
 });
 
 export type LowProfileRule = (layout: Layout, params: StoredBaseplateParams) => boolean;
@@ -167,11 +167,13 @@ export function currentBaseplateChange(call: PreparedCall) {
   return prepareOn(open.layout, data.input);
 }
 
-/** The names of the bins that the change puts in the stash, on the open layout as it is now. */
-export const stashedByChange = (prepared: PreparedBaseplate): string[] =>
-  prepared.kind === 'preview' && prepared.drawer !== undefined
-    ? stashedBinNames(useLayoutStore.getState().layout, prepared.drawer)
-    : [];
+/** The names of the bins that a centered grid puts in the stash, on the open layout as it is now. */
+export function stashedByChange(call: PreparedCall, prepared: PreparedBaseplate): string[] {
+  const data = call.data as BaseplateCallData | null;
+  if (prepared.kind !== 'preview' || !centersGrid(data?.input)) return [];
+  const { params, drawer = null } = prepared;
+  return stashedBinNames(useLayoutStore.getState().layout, { params, drawer });
+}
 
 type DrawerUpdate = Parameters<Mutations['updateDrawer']>[0];
 type GridShift = { readonly x: number; readonly y: number };

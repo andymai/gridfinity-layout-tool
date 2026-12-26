@@ -257,7 +257,7 @@ interface BaseplateCode {
       drawer: unknown;
       gridUnitMm: number;
       gridUnitMmY: number;
-      stashedBy: (resize: DrawerResize) => number;
+      stashedBy: (writes: { drawer: DrawerResize | null }) => number;
     },
     lowProfileContext?: {
       lowProfileBase: boolean | undefined;
@@ -472,8 +472,10 @@ export function appCode(): Promise<AppCode> {
             drawer: plain.drawer,
             gridUnitMm: plain.gridUnitMm,
             gridUnitMmY: plain.gridUnitMmY ?? plain.gridUnitMm,
-            stashedBy: (resize) =>
-              drawers.resolveDrawerUpdate(plain, resize).displacedBinIds.length,
+            stashedBy: ({ drawer }) =>
+              drawer === null
+                ? 0
+                : drawers.resolveDrawerUpdate(plain, drawer).displacedBinIds.length,
           },
           {
             lowProfileBase: plain.lowProfileBase,

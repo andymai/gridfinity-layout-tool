@@ -21,8 +21,8 @@ export interface CenteringContext {
   readonly drawer: GridDrawer;
   readonly gridUnitMm: number;
   readonly gridUnitMmY: number;
-  /** How many bins go to the stash when the drawer takes the size. */
-  readonly stashedBy: (resize: DrawerResize) => number;
+  /** How many bins go to the stash with a centered grid. */
+  readonly stashedBy: (writes: GridWrites) => number;
 }
 
 export type PlateCentering =
@@ -103,7 +103,7 @@ export function centerPlate(
           depth: whole.depth,
           sideMm: whole.paddingLeft,
           endMm: whole.paddingFront,
-          stashed: wholeWrites.drawer === null ? 0 : context.stashedBy(wholeWrites.drawer),
+          stashed: context.stashedBy(wholeWrites),
         }
       : undefined;
   const margins = `The margins are equal already: ${roundMm(grid.paddingLeft)} mm left and right, ${roundMm(grid.paddingFront)} mm front and back.`;

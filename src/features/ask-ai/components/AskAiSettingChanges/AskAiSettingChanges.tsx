@@ -157,7 +157,7 @@ export function AskAiSettingChanges({
       now: current,
       groups: baseplateRows(changes, t),
       eachBin: changes.some((change) => change.path === 'lowProfileBase' && change.to === true),
-      stashed: current === null ? [] : stashedByChange(current),
+      stashed: current === null ? [] : stashedByChange(call, current),
     };
   }, [call, live, drawer, lowProfileBase, bins, t]);
   return (
