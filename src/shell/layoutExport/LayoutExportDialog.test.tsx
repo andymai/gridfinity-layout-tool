@@ -4,7 +4,7 @@ import { render, act, screen } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store/layout';
 import { useViewStore } from '@/core/store/view';
 import { createTestLayout, createTestBin, resetAllStores } from '@/test/testUtils';
-import { binId, designId } from '@/core/types';
+import { binId, designId, heightUnits } from '@/core/types';
 import { useToastStore } from '@/core/store';
 import type { BinDesignsOutcome } from './createBinDesigns';
 import { LayoutExportDialog } from './LayoutExportDialog';
@@ -174,12 +174,36 @@ describe('LayoutExportDialog', () => {
       expect(lastProps().canExport).toBe(true);
     });
 
+    const heights = (...units: number[]): void =>
+      useLayoutStore.setState({
+        layout: createTestLayout({
+          bins: units.map((height, i) =>
+            createTestBin({ id: binId(`h${i}`), height: heightUnits(height) })
+          ),
+        }),
+      });
+
     it('counts the bins that stay without one, and does not offer them again', async () => {
-      createBinDesigns.mockResolvedValue({ kind: 'none', left: 2 });
-      renderBins(1, 2);
+      createBinDesigns.mockImplementation(() => {
+        heights(0.5, 0.5);
+        return Promise.resolve({ kind: 'none', left: 2 });
+      });
+      heights(3, 0.5);
+      render(<LayoutExportDialog open onClose={vi.fn()} />);
       await create();
       expect(toasts()).toEqual(['2 bins still have no design. Open each one and choose a design.']);
-      expect(banner()).toMatchObject({ message: expect.stringContaining('(2 of 3)') as string });
+      expect(banner()).toMatchObject({ message: expect.stringContaining('(2 of 2)') as string });
+      expect(banner()?.action).toBeUndefined();
+    });
+
+    it('offers them only while a bin can have one, as the layout is now', () => {
+      heights(0.5);
+      render(<LayoutExportDialog open onClose={vi.fn()} />);
+      expect(banner()).not.toBeNull();
+      expect(banner()?.action).toBeUndefined();
+      act(() => heights(3));
+      expect(banner()?.action).toBeDefined();
+      act(() => heights(0.5));
       expect(banner()?.action).toBeUndefined();
     });
 

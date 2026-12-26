@@ -73,6 +73,16 @@ describe('planBinDesigns', () => {
     expect(fresh.params.gridUnitMmY).toBeUndefined();
   });
 
+  it('makes no design that the export would leave out, as it does for a bin too low for its floor', () => {
+    const low = { heightUnitMm: mm(1) };
+    const bins = [bin('low', 1, 0, sized(1, 1, 2)), bin('high', 2, 0, sized(1, 1, 21))];
+    const { groups, left } = planBinDesigns(layoutOf(bins, low), DEFAULT_BIN_PARAMS);
+    expect(groups.map((g) => g.bins.map((b) => b.id))).toEqual([['high']]);
+    expect(left).toBe(1);
+    // The same bin at the usual height unit is a bin that prints.
+    expect(plan([bin('low', 1, 0, sized(1, 1, 2))]).left).toBe(0);
+  });
+
   it('leaves alone each bin that has a design', () => {
     expect(idsOf([bin('a', 1, 0, { linkedDesignId: designId('d') }), bin('b', 2, 0)])).toEqual([
       ['b'],

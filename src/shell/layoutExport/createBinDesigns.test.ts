@@ -224,6 +224,30 @@ describe('createBinDesigns', () => {
     expect(await names()).toEqual(['1×1×3 Bin']);
   });
 
+  it('links no bin to a design that another tab deleted or changed meanwhile', async () => {
+    open([bin('a', 1), bin('wide', 2, { width: gridUnits(2) })]);
+    await run();
+    const [a, wide] = [linkOf('a'), linkOf('wide')];
+    if (a === undefined || wide === undefined) throw new Error('not linked');
+    useHistoryStore.getState().undo();
+    useLayoutStore.setState(({ layout }) => ({
+      layout: { ...layout, bins: [...layout.bins, bin('tall', 5, { height: heightUnits(6) })] },
+    }));
+    const other = expectOk(await designerStorage.loadDesign(wide));
+    const list = designerStorage.listDesigns;
+    const save = designerStorage.saveDesign;
+    vi.spyOn(designerStorage, 'saveDesign').mockImplementationOnce(async (design) => {
+      const result = await save(design);
+      await designerStorage.deleteDesign(a);
+      await save({ ...other, params: { ...other.params, width: 3 } } as typeof other);
+      return result;
+    });
+    expect(await run()).toEqual({ kind: 'linked', designs: 1, bins: 1, left: 0 });
+    expect(linkOf('tall')).toBeDefined();
+    expect([linkOf('a'), linkOf('wide')]).toEqual([undefined, undefined]);
+    expect(expectOk(await list()).map(({ id }) => id)).toContain(wide);
+  });
+
   it('counts the bins with no possible design as they are after the save', async () => {
     open([bin('a', 1), bin('low', 2, { height: heightUnits(0.5) })]);
     duringSave(() => update('low', { height: heightUnits(6) }));
