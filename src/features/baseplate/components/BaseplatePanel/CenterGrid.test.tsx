@@ -237,6 +237,23 @@ describe('CenterGrid', () => {
     });
   });
 
+  it('stashes a bin that only the margin kept upright, when centering takes the margin', () => {
+    const knife: Bin = {
+      ...bin('Knife', 0),
+      height: heightUnits(6),
+      extendToMargin: true,
+      slant: { angleDeg: 45, side: 'left', endSupport: true },
+    };
+    seed({ measuredMm: { width: mm(420), depth: mm(336) } }, { paddingLeft: mm(20) }, [knife]);
+    render(<Host />);
+    const before = steps();
+    center();
+    expect(layoutNow().baseplateParams?.paddingLeft).toBe(0);
+    expect(layoutNow().bins[0].layerId).toBe(STAGING_ID);
+    expect(screen.getByRole('status')).toHaveTextContent('"count":1,"names":"Knife"');
+    expect(steps()).toBe(before + 1);
+  });
+
   it('resizes only the plate when it does not sync with the layout', () => {
     seed(
       { width: gridUnits(10.5) },

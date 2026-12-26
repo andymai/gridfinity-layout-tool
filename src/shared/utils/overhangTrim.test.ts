@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { STAGING_ID } from '@/core/constants';
 import { err, layoutInvalidOperation, ok } from '@/core/result';
-import { binId, gridUnits, layerId, mm } from '@/core/types';
+import { binId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import type { Bin, Layout, OverhangConfig } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
-import { trimOverhangs, trimmedOverhangs } from './overhangTrim';
+import { fitBinsToPlate, trimmedOverhangs } from './overhangTrim';
 
 const NONE: OverhangConfig = { left: 0, right: 0, front: 0, back: 0 };
 const expanded = (id: string, x: number, overhang: Partial<OverhangConfig>, extra = {}): Bin =>
@@ -72,12 +72,12 @@ describe('trimmedOverhangs', () => {
   });
 });
 
-describe('trimOverhangs', () => {
+describe('fitBinsToPlate', () => {
   const layout = layoutOf([expanded('left', 0, { left: 20 }), expanded('right', 3, { right: 18 })]);
 
   it('updates only the bins that reach past the plate', () => {
     const updateBin = vi.fn(() => ok(undefined));
-    trimOverhangs(layout, updateBin);
+    fitBinsToPlate(layout, () => layout, updateBin);
     expect(updateBin.mock.calls).toEqual([
       ['left', { overhang: { ...NONE, enabled: true, left: 10 } }],
       ['right', { overhang: { ...NONE, enabled: true, right: 10 } }],
@@ -89,8 +89,52 @@ describe('trimOverhangs', () => {
       .fn()
       .mockReturnValueOnce(err(layoutInvalidOperation('updateBin', 'collision')))
       .mockReturnValue(ok(undefined));
-    trimOverhangs(layout, updateBin);
+    fitBinsToPlate(layout, () => layout, updateBin);
     expect(updateBin).toHaveBeenNthCalledWith(2, 'left', { layerId: STAGING_ID });
     expect(updateBin).toHaveBeenCalledTimes(3);
+  });
+
+  describe('with a bin that the margin held upright', () => {
+    const leaning = (side: 'left' | 'right', x = 0): Bin =>
+      createTestBin({
+        id: binId('leaning'),
+        x: gridUnits(x),
+        y: gridUnits(0),
+        width: gridUnits(1),
+        depth: gridUnits(1),
+        height: heightUnits(6),
+        layerId: layerId('l1'),
+        extendToMargin: true,
+        slant: { angleDeg: 45, side, endSupport: true },
+      });
+    const neighbor = createTestBin({
+      id: binId('neighbor'),
+      x: gridUnits(1),
+      y: gridUnits(0),
+      width: gridUnits(1),
+      depth: gridUnits(1),
+      layerId: layerId('l1'),
+    });
+    const stashed = (bins: Bin[], from: { left: number; right: number }): unknown[][] => {
+      const updateBin = vi.fn(() => ok(undefined));
+      const after = layoutOf(bins, { left: 0, right: 0 });
+      fitBinsToPlate(layoutOf(bins, from), () => after, updateBin);
+      return updateBin.mock.calls;
+    };
+    const held = { left: 20, right: 0 };
+    const toStash = [['leaning', { layerId: STAGING_ID }]];
+
+    it('stashes it when its end support lands outside the drawer', () => {
+      expect(stashed([leaning('left')], held)).toEqual(toStash);
+    });
+
+    it('stashes it when its end support lands on another bin', () => {
+      expect(stashed([leaning('right'), neighbor], held)).toEqual(toStash);
+      expect(stashed([leaning('right')], held)).toEqual([]);
+    });
+
+    it('leaves a bin that leaned there before', () => {
+      expect(stashed([leaning('left')], { left: 0, right: 20 })).toEqual([]);
+    });
   });
 });
