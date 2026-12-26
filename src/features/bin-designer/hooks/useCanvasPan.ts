@@ -54,6 +54,10 @@ export function useCanvasPan(
     };
     noteFocus(document.activeElement);
     const onFocusIn = (e: FocusEvent): void => noteFocus(e.target);
+    // No focus event follows a click on the button that has the focus already.
+    const onPress = (): void => {
+      keyboardFocus = null;
+    };
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.code !== 'Space' || e.repeat || focusOwnsSpace(e.target)) return;
       if (e.target === keyboardFocus && pressesOnSpace(e.target)) return;
@@ -66,11 +70,13 @@ export function useCanvasPan(
     // A missed keyup (tab switch mid-hold) must not leave pan mode stuck on.
     const onBlur = (): void => setSpace(false);
     window.addEventListener('focusin', onFocusIn);
+    window.addEventListener('pointerdown', onPress, true);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('focusin', onFocusIn);
+      window.removeEventListener('pointerdown', onPress, true);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);

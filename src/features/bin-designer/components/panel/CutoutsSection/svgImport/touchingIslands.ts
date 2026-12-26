@@ -8,8 +8,8 @@
  */
 
 import polygonClipping, { type MultiPolygon, type Ring } from 'polygon-clipping';
-import type { PathPoint } from '@/features/bin-designer/types';
-import { cleanOutline, NO_CLEANUP } from '@/shared/outlineCleanup';
+import { MIN_PATH_POINTS, type PathPoint } from '@/features/bin-designer/types';
+import { fitRing } from '@/shared/outlineCleanup';
 import { EdgeGrid, outlinesComeWithin, polylineCrosses } from '@/shared/utils/outlineSegments';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { pointInPolygon, polygonArea } from '@/shared/utils/polygon';
@@ -24,8 +24,9 @@ interface Pt {
  * size: the rounding of the file, and two flattenings of one curve.
  */
 const CONTACT_SHARE = 1e-4;
-/** The size a region is fitted with curves at, where the fit strays by 0.02 at most. */
+/** The size a region is fitted with curves at, and how far the fit may stray there. */
 const FIT_SIZE = 100;
+const FIT_TOLERANCE = 0.02;
 /**
  * Points that all the booleans of one path may take in. A path is input from
  * anyone, and each ring can touch every other.
@@ -106,7 +107,9 @@ function welded(rings: readonly (readonly Pt[])[], gap: number): Pt[][] {
         const contact = contactOf(v, own, gap);
         if (!contact || 'corner' in contact) continue;
         const { edge, along } = contact;
-        added.set(edge, [...(added.get(edge) ?? []), { v, along }]);
+        const onEdge = added.get(edge);
+        if (onEdge) onEdge.push({ v, along });
+        else added.set(edge, [{ v, along }]);
       }
     });
     return own.ring.flatMap((p, i) => [
@@ -152,33 +155,41 @@ const corner = ({ x, y }: Pt): PathPoint => ({
   symmetric: false,
 });
 
-function asPocket(rings: readonly Pt[][], curves: boolean): NotchedPocket {
-  const [outline, ...holes] = rings;
-  if (curves) {
-    const xs = outline.map((p) => p.x);
-    const ys = outline.map((p) => p.y);
-    const x0 = Math.min(...xs);
-    const y0 = Math.min(...ys);
-    const scale = FIT_SIZE / Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0);
-    const enlarged = (ring: readonly Pt[]): Pt[] =>
-      ring.map((p) => ({ x: (p.x - x0) * scale, y: (p.y - y0) * scale }));
-    const fitted = cleanOutline(
-      { outline: enlarged(outline), holes: holes.map(enlarged) },
-      { ...NO_CLEANUP, curves: true }
-    );
-    if (fitted) {
-      const back = (path: readonly PathPoint[]): PathPoint[] =>
-        path.map((p) => ({
-          ...p,
-          x: p.x / scale + x0,
-          y: p.y / scale + y0,
-          handleIn: p.handleIn && { dx: p.handleIn.dx / scale, dy: p.handleIn.dy / scale },
-          handleOut: p.handleOut && { dx: p.handleOut.dx / scale, dy: p.handleOut.dy / scale },
-        }));
-      return { path: back(fitted.path), holes: fitted.holes.map(back) };
-    }
+const crosses = (path: readonly PathPoint[]): boolean =>
+  polylineCrosses(flattenPath(path, FIT_TOLERANCE));
+
+/** `ring` as curves, or as its own points where no fit this close keeps from crossing itself. */
+function fittedRing(ring: readonly Pt[]): PathPoint[] {
+  for (const loopFree of [false, true]) {
+    const path = fitRing(ring, {
+      tolerance: FIT_TOLERANCE,
+      curves: true,
+      axisAngle: null,
+      window: 1,
+      loopFree,
+    });
+    if (path.length >= MIN_PATH_POINTS && !crosses(path)) return path;
   }
-  return { path: outline.map(corner), holes: holes.map((hole) => hole.map(corner)) };
+  return ring.map(corner);
+}
+
+function asPocket(rings: readonly Pt[][], curves: boolean): NotchedPocket {
+  const [outline] = rings;
+  const xs = outline.map((p) => p.x);
+  const ys = outline.map((p) => p.y);
+  const x0 = Math.min(...xs);
+  const y0 = Math.min(...ys);
+  const scale = FIT_SIZE / Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0);
+  const fitted = (ring: readonly Pt[]): PathPoint[] =>
+    fittedRing(ring.map((p) => ({ x: (p.x - x0) * scale, y: (p.y - y0) * scale }))).map((p) => ({
+      ...p,
+      x: p.x / scale + x0,
+      y: p.y / scale + y0,
+      handleIn: p.handleIn && { dx: p.handleIn.dx / scale, dy: p.handleIn.dy / scale },
+      handleOut: p.handleOut && { dx: p.handleOut.dx / scale, dy: p.handleOut.dy / scale },
+    }));
+  const [path, ...holes] = rings.map((ring) => (curves ? fitted(ring) : ring.map(corner)));
+  return { path, holes };
 }
 
 interface Notched {

@@ -152,6 +152,18 @@ describe('useCanvasPan', () => {
     button.remove();
   });
 
+  it('pans with Space after a click on the button that the keyboard focused', () => {
+    const h = mount(1);
+    const button = document.createElement('button');
+    document.body.appendChild(button);
+    button.focus();
+    fireEvent.pointerDown(button);
+
+    expect(fireEvent.keyDown(button, { code: 'Space' })).toBe(false);
+    expect(h.api.spaceHeld).toBe(true);
+    button.remove();
+  });
+
   it('pans with Space while a clicked button still has the focus', () => {
     const h = mount(1);
     const button = document.createElement('button');

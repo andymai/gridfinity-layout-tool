@@ -51,19 +51,25 @@ function computePosition(
   let minY = Infinity;
 
   for (const id of selectedBinIds) {
-    const el = document.querySelector(`[data-bin-id="${CSS.escape(id)}"]`);
+    const el = document.querySelector<HTMLElement>(`[data-bin-id="${CSS.escape(id)}"]`);
     if (!el) continue;
+    // A bin grows into place around its centre when it is selected, so its
+    // rect is still small here. Its offset size is the one it ends up with.
     const rect = el.getBoundingClientRect();
-    minX = Math.min(minX, rect.left);
-    maxX = Math.max(maxX, rect.right);
-    minY = Math.min(minY, rect.top);
+    const midX = rect.left + rect.width / 2;
+    const midY = rect.top + rect.height / 2;
+    minX = Math.min(minX, midX - el.offsetWidth / 2);
+    maxX = Math.max(maxX, midX + el.offsetWidth / 2);
+    minY = Math.min(minY, midY - el.offsetHeight / 2);
   }
 
   if (minX === Infinity || !canvas) return null;
 
   // Bins that scroll out of view must not take the toolbar over the header or the stash.
   const canvasRect = canvas.getBoundingClientRect();
-  const highest = canvasRect.top + CANVAS_PADDING - TOOLBAR_OFFSET;
+  // Only the first row, before any scroll, has it stand over the canvas edge.
+  const scrolled = minY < canvasRect.top + CANVAS_PADDING - 1;
+  const highest = scrolled ? canvasRect.top : -Infinity;
   const lowest = canvasRect.bottom - TOOLBAR_OFFSET;
   const centerX = (minX + maxX) / 2;
   const halfWidth = TOOLBAR_WIDTH_ESTIMATE / 2;

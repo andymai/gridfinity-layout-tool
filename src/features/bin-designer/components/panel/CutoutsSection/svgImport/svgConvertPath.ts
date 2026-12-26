@@ -21,7 +21,7 @@ import { transformPoint, type Matrix } from '@/shared/utils/svg';
 import { drawCommands, type DrawCommand } from '@/shared/utils/svg/drawCommands';
 import { MAX_SVG_SHAPES, type ViewBox } from './types';
 import { makeCornerPoint, pathPointsToSpec } from './svgConvertShapes';
-import { flattenPath } from '@/shared/utils/pathGeometryBezier';
+import { DEFAULT_FLATTEN_TOLERANCE, flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { outlinesTouch } from '@/shared/utils/outlineSegments';
 import { arcToCubicBeziers } from './svgArcToBezier';
 import { contactGap, ringContacts, type RingContacts } from './touchingIslands';
@@ -104,6 +104,8 @@ function nestContours(
   const gap = contactGap(
     Math.max(0, ...boxes.map((b) => Math.max(b.maxX - b.minX, b.maxY - b.minY)))
   );
+  // A ring's box can miss the top of a curve by what its flattening leaves out.
+  const slack = gap + DEFAULT_FLATTEN_TOLERANCE;
   const compared = new Map<number, boolean>();
   const touch = (i: number, j: number): boolean => {
     const key = i * specs.length + j;
@@ -124,7 +126,7 @@ function nestContours(
       signs,
       (i, j) =>
         area[j] > area[i] &&
-        boxWithin(boxes[i], boxes[j], gap) &&
+        boxWithin(boxes[i], boxes[j], slack) &&
         rings[i].length > 0 &&
         (touch(i, j) ? within(i, j) : pointInPolygon(rings[i][0], rings[j])),
       notch,

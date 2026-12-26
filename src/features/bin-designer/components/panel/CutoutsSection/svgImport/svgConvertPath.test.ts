@@ -304,6 +304,22 @@ describe('convertPath subpaths and fill rules', () => {
       expect(specs?.[0].path).toHaveLength(8);
     });
 
+    it('takes the notch where a corner meets the top of a curve', () => {
+      const curve = 'M 0 10 Q 10 20 20 15 L 20 0 H 0 Z';
+      const tooth = 'M 12 14 L 13.3333333333 16.6666666667 L 14 14 Z';
+      const [whole] = cutArea(curve);
+      expect(cutArea(`${curve} ${tooth}`)).toEqual([expect.closeTo(whole - 8 / 3, 1)]);
+    });
+
+    it('keeps the shape of an edge with too many curves to fit again', () => {
+      const teeth = Array.from({ length: 150 }, (_, i) => `q 0.15 ${i % 2 ? -4 : -2} 0.3 0 h 0.1`);
+      const comb = `M 0 10 ${teeth.join(' ')} V 40 H 0 Z`;
+      const [whole] = cutArea(comb);
+      const [notched, ...rest] = cutArea(`${comb} M 0 20 H 10 V 30 H 0 Z`);
+      expect(rest).toEqual([]);
+      expect(Math.abs(whole - 100 - notched)).toBeLessThan(0.5);
+    });
+
     it('cuts two pockets when it runs from edge to edge', () => {
       expect(cutArea(`${OUTLINE} M 0 5 H 20 V 15 H 0 Z`)).toEqual([
         expect.closeTo(100, 6),

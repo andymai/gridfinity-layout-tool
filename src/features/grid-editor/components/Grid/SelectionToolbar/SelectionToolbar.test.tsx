@@ -47,6 +47,8 @@ const canvas = document.createElement('div');
 
 function placeAt(el: Element, top: number, bottom: number, left: number, right: number): void {
   el.getBoundingClientRect = () => new DOMRect(left, top, right - left, bottom - top);
+  Object.defineProperty(el, 'offsetWidth', { configurable: true, value: right - left });
+  Object.defineProperty(el, 'offsetHeight', { configurable: true, value: bottom - top });
 }
 
 const defaultProps = {
@@ -121,7 +123,8 @@ describe('SelectionToolbar', () => {
             data-top={top}
             ref={(el) => {
               if (!el) return;
-              el.getBoundingClientRect = () => new DOMRect(400, Number(el.dataset.top), 100, 50);
+              const y = Number(el.dataset.top);
+              placeAt(el, y, y + 50, 400, 500);
             }}
           />
           <SelectionToolbar {...defaultProps} selectedBinIds={[binId('zoomed')]} />
@@ -136,9 +139,23 @@ describe('SelectionToolbar', () => {
   it('stays at the edge of the grid when the bins scroll out of view', () => {
     render(<SelectionToolbar {...defaultProps} />);
     scrollBinsTo(-500, 400);
-    expect(placed()[0]).toBe('80px');
+    expect(placed()[0]).toBe('100px');
     scrollBinsTo(1200, 400);
     expect(placed()[0]).toBe('656px');
+  });
+
+  it('stands over the edge of the grid for the first row, so that it covers no bin', () => {
+    render(<SelectionToolbar {...defaultProps} />);
+    scrollBinsTo(124, 400);
+    expect(placed()[0]).toBe('80px');
+  });
+
+  it('stands where the bins end up while they still grow into place', () => {
+    for (const el of document.querySelectorAll('[data-bin-id]')) {
+      el.getBoundingClientRect = () => new DOMRect(405, 302.5, 90, 45);
+    }
+    render(<SelectionToolbar {...defaultProps} />);
+    expect(placed()).toEqual(['256px', '450px']);
   });
 
   it('renders 4 alignment buttons', () => {
