@@ -105,7 +105,10 @@ export function AskAiRequestCard({
   // An export or copy card opens a window: it changes nothing, so it names no Apply and no Undo.
   const copying = changes.length > 0 && isCopySettingsCall(changes[0]);
   const exporting = copying || (changes.length > 0 && isExportCall(changes[0]));
-  const undoes = !exporting && !changes.some((call) => isManageCall(call) && !manageUndoes(call));
+  // The missing designs stay after an Undo, and their card says so.
+  const undoes =
+    !exporting &&
+    !changes.some((call) => isBinDesignsCall(call) || (isManageCall(call) && !manageUndoes(call)));
   // A design change checks its design again at Apply, which refuses it for another design.
   const applicable =
     inTool &&

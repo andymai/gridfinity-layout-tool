@@ -27,6 +27,7 @@ describe('AskAiBinDesigns', () => {
     );
     const rows = screen.getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual(['2×3×63 bins', '1.5×1×61 bin']);
+    expect(screen.getByText('Bins of the same size share one plain design.')).toBeInTheDocument();
     expect(screen.getByText(/designs stay in your library/)).toBeInTheDocument();
     expect(screen.queryByText(/still has no design|still have no design/)).toBeNull();
   });

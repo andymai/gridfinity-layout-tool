@@ -8,6 +8,7 @@ export function AskAiBinDesigns({ call }: { readonly call: PreparedCall }) {
   if (data === null) return null;
   return (
     <div className="space-y-2 border-t border-stroke-subtle px-3.5 py-3 text-sm">
+      <p className="text-xs text-content-secondary">{t('layoutExport.createDesignsHint')}</p>
       <ul className="max-h-60 space-y-1 overflow-auto">
         {data.designs.map(({ width, depth, height, bins }, index) => (
           // Two designs can have one size, such as one at the drawer edge, and the list never moves.

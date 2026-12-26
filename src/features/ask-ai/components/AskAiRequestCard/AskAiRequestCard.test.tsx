@@ -611,6 +611,33 @@ describe('AskAiRequestCard', () => {
     expect(screen.getByText('One Undo reverts all of it.')).toBeInTheDocument();
   });
 
+  it('takes the missing designs from any tool, and promises no full Undo for them', () => {
+    const designs = [{ width: 2, depth: 3, height: 6, bins: 3 }];
+    const change = request([
+      {
+        id: 'c',
+        kind: 'change',
+        title: 'Create the missing designs',
+        preview: null,
+        data: { tool: 'binDesigns', input: {}, layoutId: 'desk', designs, left: 0 },
+        unavailable: false,
+      },
+    ]);
+    const { unmount } = render(
+      <AskAiRequestCard request={change} onAnswer={vi.fn()} toolMode="designer" />
+    );
+    expect(screen.getByText('2×3×6')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
+    expect(screen.getByText(/The designs stay in your library/)).toBeInTheDocument();
+    expect(screen.queryByText(/One Undo/)).toBeNull();
+    unmount();
+    useAskAiPrefs.getState().markApplied();
+    useLayoutStore.setState({ activeLayoutId: layoutId('garage') });
+    render(<AskAiRequestCard request={change} onAnswer={vi.fn()} toolMode="layout" />);
+    expect(screen.queryByText(/One Undo/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  });
+
   it('says when a change no longer fits, from the layout as it is now', () => {
     const onAnswer = vi.fn();
     const input = {
