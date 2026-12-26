@@ -4,7 +4,8 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { unwrap } from '@/core/result';
 import { encodeMeshData } from '@/shared/generation/meshAsset';
 import type { MeshAsset, MeshAssetRef } from '@/shared/generation/meshAsset';
-import { __resetMeshStoreForTests } from '@/shared/generation/meshStore';
+import { meshAssetFile } from '@/shared/generation/meshRefs';
+import { __resetMeshStoreForTests, putMeshFile } from '@/shared/generation/meshStore';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import { MeshUnavailableError } from './meshDelivery';
 import { FeatureTag } from '@/shared/types/generation';
@@ -269,6 +270,7 @@ describe('GenerationBridge', () => {
       expect(workersCreated).toBe(1);
       // No retry means no wrapping, so the original message reaches telemetry intact.
       await expect(bridge.init()).rejects.not.toThrow(/first attempt/);
+      expect(workersCreated).toBe(1);
     });
   });
 
@@ -1648,6 +1650,26 @@ describe('GenerationBridge', () => {
       await again;
     });
 
+    it('counts a mesh file that arrives before a reset sends the preview again', async () => {
+      const file = await meshAssetFile(await makeAsset());
+      if (!file) throw new Error('the asset did not encode');
+      const params = { ...DEFAULT_BIN_PARAMS, cutouts: [cutout], meshAssets: { m1: file.ref } };
+
+      const preview = bridge.generateImmediate(params);
+      await vi.waitFor(() => expect(ofType('GENERATE')).toHaveLength(1));
+      expect(ofType('GENERATE')[0].payload?.params.cutouts).toEqual([]);
+
+      await putMeshFile(file.bytes);
+      bridge.hardResetWorker();
+      await vi.waitFor(() => expect(ofType('GENERATE')).toHaveLength(1));
+      expect(ofType('GENERATE')[0].payload?.params.cutouts).toEqual([cutout]);
+      answer(ofType('GENERATE')[0]);
+
+      const result = await preview;
+      expect(result.meshesPending).toBeUndefined();
+      expect(result.pendingCutouts).toBeUndefined();
+    });
+
     it('refuses to export a design whose mesh file is missing', async () => {
       const params = { ...DEFAULT_BIN_PARAMS, cutouts: [cutout], meshAssets: { m1: missing } };
       await expect(bridge.exportBin(params, 'stl')).rejects.toBeInstanceOf(MeshUnavailableError);
@@ -1911,6 +1933,31 @@ describe('GenerationBridge', () => {
       expect(await preview).toMatchObject({ message: expect.stringContaining('timed out') });
       expect(workersCreated).toBe(2);
       expect(requests(getWorker(), 'GENERATE')).toHaveLength(0);
+    });
+
+    it('starts again for the next preview when both starts of a new worker failed', async () => {
+      const first = await start();
+      bridge.warmExport(DEFAULT_BIN_PARAMS);
+      await vi.advanceTimersByTimeAsync(0);
+      const preview = bridge.generateImmediate(EDITED).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(0);
+
+      initErrorMessage = 'Kernel init failed: Failed to fetch';
+      fail(first, onlyRequest(first, 'WARM'), 'KERNEL_CRASHED');
+      await vi.advanceTimersByTimeAsync(10);
+      expect(await preview).toMatchObject({ message: expect.stringContaining('Failed to fetch') });
+      await vi.advanceTimersByTimeAsync(200_000);
+      expect(workersCreated).toBe(3);
+      expect(liveWorkers()).toEqual([]);
+
+      initErrorMessage = null;
+      const retry = bridge.generateImmediate(EDITED);
+      await vi.advanceTimersByTimeAsync(10);
+      const last = getWorker();
+      answer(last, onlyRequest(last, 'GENERATE'));
+      await expect(retry).resolves.toMatchObject({ mesh: { triangleCount: 7 } });
+      expect(workersCreated).toBe(4);
+      expect(liveWorkers()).toEqual([last]);
     });
 
     it('ends two resets 1 s apart with one live worker, ready after one start', async () => {
