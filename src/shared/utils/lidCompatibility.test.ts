@@ -1093,7 +1093,7 @@ describe('checkLidCompatibility — magnetic attachment (#2694)', () => {
       const at = (depth: number): LidCompatibilitySeverity | undefined =>
         verdict({ height: 1, base }, depth);
       expect([2, 2.4, 3, 5.5].map(at)).toEqual([undefined, undefined, undefined, undefined]);
-      // The generator can only cut 5.19 mm here, so the magnet would hold the lid up.
+      // This one stands out of the pocket that the generator can cut, and holds the lid up.
       expect(at(6)).toBe('blocker');
     });
 
@@ -1101,7 +1101,7 @@ describe('checkLidCompatibility — magnetic attachment (#2694)', () => {
       const at = (depth: number): LidCompatibilitySeverity | undefined =>
         verdict({ height: 2, heightUnitMm: 3.5, base: FLAT }, depth);
       expect([2, 3, 3.84].map(at)).toEqual([undefined, undefined, undefined]);
-      // A deep magnet hangs lower under a short lid, so this one gets only 3.83 mm.
+      // Each step deeper also lowers the pad, so this one no longer fits.
       expect(at(3.86)).toBe('blocker');
     });
 
