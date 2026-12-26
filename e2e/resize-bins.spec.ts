@@ -110,7 +110,6 @@ test.describe('Resize Bins Flow', () => {
       await labelInput.fill('My Bin');
       await labelInput.press('Tab');
 
-      // The label takes the place of the size in the inspector's heading
       await expect(inspector.getByRole('heading', { name: 'My Bin', exact: true })).toBeVisible();
     }
   });

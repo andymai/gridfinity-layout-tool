@@ -22,7 +22,7 @@ graph TB
 
 ## What CI Runs
 
-CI runs these specs, in Chromium only. All other specs, and the other browsers in the matrix below, run only by hand.
+CI runs the specs in this table, in Chromium only. A spec that is not in the table runs only by hand, and so do the other browsers in the matrix below.
 
 | Check                                        | Specs                                                        | App                          |
 | -------------------------------------------- | ------------------------------------------------------------ | ---------------------------- |

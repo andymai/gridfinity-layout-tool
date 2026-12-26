@@ -18,9 +18,6 @@ import {
   waitForAutoSave,
 } from './fixtures';
 
-/**
- * The stash tab: its name ends with the number of stashed bins.
- */
 function getStashTab(page: Page) {
   return getStash(page).getByRole('tab', { name: /^Stash/ });
 }

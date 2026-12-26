@@ -48,7 +48,6 @@ test.describe('Print List', () => {
     // Create a bin
     await drawBinOnGrid(page, 50, 50, 100, 100);
 
-    // The heading of the Bin list ends with the number of bins
     await expect(page.getByRole('heading', { name: 'Bin list 1', exact: true })).toBeVisible();
   });
 
@@ -94,7 +93,6 @@ test.describe('Print List', () => {
     // Create a bin so bin list has content
     await drawBinOnGrid(page, 50, 50, 100, 100);
 
-    // The heading of the Bin list holds the button that collapses it
     const binListButton = page.getByRole('heading', { name: /bin list/i }).getByRole('button');
     await expect(binListButton).toBeVisible();
 

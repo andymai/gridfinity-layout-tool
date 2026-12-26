@@ -422,7 +422,7 @@ jobs:
 
       - name: Run the core specs
         run: >-
-          pnpm exec playwright test --project=chromium
+          pnpm exec playwright test --project=chromium --workers=4
           e2e/add-bins.spec.ts
           e2e/categories.spec.ts
           e2e/create-layout.spec.ts
