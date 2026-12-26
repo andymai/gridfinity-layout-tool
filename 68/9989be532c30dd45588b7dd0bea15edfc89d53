@@ -1,0 +1,23 @@
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/svgConvertPath.test.ts
+  s_16e4c3aefa66e5::t_285b86417b5745 1-2,350-412
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/svgConvertPath.ts
+  s_16e4c3aefa66e5::t_42bf610c8a4e8c 27,80-85,107-117,120-150,188-193,198
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/touchingIslands.ts
+  s_16e4c3aefa66e5::t_220ddaed67c74e 15,29-33,55-59,62,90,94,101,106,112,119-139,184-247,249-252,254-286
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "689989be532c30dd45588b7dd0bea15edfc89d53",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
