@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { STAGING_ID } from '@/core/constants';
+import { connectSelectionPruning, eventBus } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { useSelectionStore } from '@/core/store/selection';
 import { useLayoutStore } from '@/core/store/layout';
 import { binId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { Bin, Drawer, DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
@@ -253,6 +255,27 @@ describe('CenterGrid', () => {
     expect(layoutNow().bins[0].layerId).toBe(STAGING_ID);
     expect(screen.getByRole('status')).toHaveTextContent('"count":1,"names":"Knife"');
     expect(steps()).toBe(before + 1);
+  });
+
+  it('takes a bin that it stashes out of the selection, as a resize does', () => {
+    const disconnect = connectSelectionPruning(eventBus);
+    const knife: Bin = {
+      ...bin('Knife', 0),
+      height: heightUnits(6),
+      extendToMargin: true,
+      slant: { angleDeg: 45, side: 'left', endSupport: true },
+    };
+    const other = bin('Tape', 4);
+    seed({ measuredMm: { width: mm(420), depth: mm(336) } }, { paddingLeft: mm(20) }, [
+      knife,
+      other,
+    ]);
+    useSelectionStore.getState().setSelectedBins([knife.id, other.id]);
+    render(<Host />);
+    center();
+    disconnect();
+    expect(layoutNow().bins[0].layerId).toBe(STAGING_ID);
+    expect(useSelectionStore.getState().selectedBinIds).toEqual([other.id]);
   });
 
   it('ends a preview of proposed settings, also when the grid is centered already', () => {

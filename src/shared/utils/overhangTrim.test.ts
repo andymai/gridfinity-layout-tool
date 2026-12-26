@@ -116,9 +116,11 @@ describe('trimmedOverhangs', () => {
 describe('fitBinsToPlate', () => {
   const layout = layoutOf([expanded('left', 0, { left: 20 }), expanded('right', 3, { right: 18 })]);
 
+  const done = () => vi.fn(() => ok(undefined));
+
   it('updates only the bins that reach past the plate', () => {
-    const updateBin = vi.fn(() => ok(undefined));
-    fitBinsToPlate(layout, () => layout, updateBin);
+    const updateBin = done();
+    fitBinsToPlate(layout, () => layout, { updateBin, moveBinToStaging: done() });
     expect(updateBin.mock.calls).toEqual([
       ['left', { overhang: { ...NONE, enabled: true, left: 10 } }],
       ['right', { overhang: { ...NONE, enabled: true, right: 10 } }],
@@ -130,9 +132,10 @@ describe('fitBinsToPlate', () => {
       .fn()
       .mockReturnValueOnce(err(layoutInvalidOperation('updateBin', 'collision')))
       .mockReturnValue(ok(undefined));
-    fitBinsToPlate(layout, () => layout, updateBin);
-    expect(updateBin).toHaveBeenNthCalledWith(2, 'left', { layerId: STAGING_ID });
-    expect(updateBin).toHaveBeenCalledTimes(3);
+    const moveBinToStaging = done();
+    fitBinsToPlate(layout, () => layout, { updateBin, moveBinToStaging });
+    expect(moveBinToStaging.mock.calls).toEqual([['left']]);
+    expect(updateBin).toHaveBeenCalledTimes(2);
   });
 
   describe('with a bin that the margin held upright', () => {
@@ -157,13 +160,13 @@ describe('fitBinsToPlate', () => {
       layerId: layerId('l1'),
     });
     const stashed = (bins: Bin[], from: { left: number; right: number }): unknown[][] => {
-      const updateBin = vi.fn(() => ok(undefined));
+      const moveBinToStaging = done();
       const after = layoutOf(bins, { left: 0, right: 0 });
-      fitBinsToPlate(layoutOf(bins, from), () => after, updateBin);
-      return updateBin.mock.calls;
+      fitBinsToPlate(layoutOf(bins, from), () => after, { updateBin: done(), moveBinToStaging });
+      return moveBinToStaging.mock.calls;
     };
     const held = { left: 20, right: 0 };
-    const toStash = [['leaning', { layerId: STAGING_ID }]];
+    const toStash = [['leaning']];
 
     it('stashes it when its end support lands outside the drawer', () => {
       expect(stashed([leaning('left')], held)).toEqual(toStash);
