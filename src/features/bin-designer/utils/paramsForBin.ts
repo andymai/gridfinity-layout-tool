@@ -1,6 +1,7 @@
 import { isFractional, STAGING_ID } from '@/core/constants';
 import type { Bin, Layout, OverhangConfig } from '@/core/types';
 import { hasDetachableFeet } from '@/features/bin-designer/types/base';
+import { withLayoutUnits } from '@/shared/generation/layoutUnits';
 import type { BinParams } from '@/shared/types/bin';
 import { placedCellMask } from '@/shared/utils/binShape';
 import { MASK_CELLS_PER_UNIT } from '@/shared/utils/cellMask';
@@ -57,7 +58,7 @@ export function paramsForBin(
           layout.drawer,
           [{ x: source.x, y: source.y }]
         );
-  const params = withSyncedLidHeight({
+  const sized = withSyncedLidHeight({
     ...defaults,
     base: { ...defaults.base, ...lattice },
     ...(shape ? { cellMask: shape } : {}),
@@ -69,10 +70,8 @@ export function paramsForBin(
     // Not manual, so moving the bin later surfaces a mismatch warning.
     fractionalEdgeManualX: false,
     fractionalEdgeManualY: false,
-    gridUnitMm: layout.gridUnitMm,
-    heightUnitMm: layout.heightUnitMm,
   });
-  return { params, shape };
+  return { params: withLayoutUnits(sized, layout), shape };
 }
 
 /** A placed bin's overhang in the frame of the design that {@link paramsForBin} gives it. */
