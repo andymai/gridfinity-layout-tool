@@ -291,7 +291,7 @@ describe('MeasureTool', () => {
     pointer('pointerdown', 400, 300, { shiftKey: true });
     pointer('pointermove', 430, 320, { shiftKey: true });
     act(() => {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
     pointer('pointermove', 460, 340, { shiftKey: true });
     expect(measure().points).toHaveLength(0);
@@ -358,7 +358,7 @@ describe('MeasureTool', () => {
     expect(measure().points).toHaveLength(1);
 
     act(() => {
-      document.dispatchEvent(escape);
+      window.dispatchEvent(escape);
     });
 
     expect(measure().points).toHaveLength(0);
@@ -449,7 +449,7 @@ describe('MeasureTool', () => {
     pointer('pointerdown', 400, 300, { shiftKey: true });
     const used = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
     used.preventDefault();
-    act(() => void document.dispatchEvent(used));
+    act(() => void window.dispatchEvent(used));
     expect(measure().points).toHaveLength(1);
   });
 });

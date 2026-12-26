@@ -74,9 +74,17 @@ export function FirstVisitChooser({ onChoose }: FirstVisitChooserProps) {
       e.preventDefault();
       onChoose('dismissed');
     };
-    // On the window, to run after the panels over the preview, which listen on the document.
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    // The panels over the preview listen on the document, and its tools on the window. A tool
+    // can open after the card, so each key first moves the card to the end of the window's list.
+    const goLast = () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.addEventListener('keydown', handleKeyDown);
+    };
+    window.addEventListener('keydown', goLast, true);
+    return () => {
+      window.removeEventListener('keydown', goLast, true);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [onChoose]);
 
   return (

@@ -281,7 +281,7 @@ export function MeasureTool({
     el.addEventListener('pointermove', onPointerMove);
     el.addEventListener('pointerleave', onPointerLeave);
     window.addEventListener('pointerup', onPointerUp);
-    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
     return () => {
       if (hoverFrameRef.current !== 0) {
         cancelAnimationFrame(hoverFrameRef.current);
@@ -295,7 +295,7 @@ export function MeasureTool({
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('pointerup', onPointerUp);
-      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown);
     };
   }, [gl, controls, pickPoint, commit, invalidate, actions]);
 

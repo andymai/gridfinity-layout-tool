@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, onTestFinished, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Dialog } from '@/design-system';
 import { LanguageSelector } from '@/shared/components/LanguageSelector';
@@ -153,6 +153,27 @@ describe('FirstVisitChooser', () => {
     fireEvent.click(screen.getByRole('button', { expanded: false }));
     fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onChoose).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onChoose).toHaveBeenCalledExactlyOnceWith('dismissed');
+  });
+
+  it('leaves Escape to a tool on the window that opened after it, on every press', () => {
+    const onChoose = vi.fn();
+    render(<FirstVisitChooser onChoose={onChoose} />);
+    let steps = 2;
+    const tool = (e: KeyboardEvent) => {
+      if (steps === 0 || e.defaultPrevented) return;
+      steps -= 1;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', tool);
+    onTestFinished(() => window.removeEventListener('keydown', tool));
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(steps).toBe(0);
     expect(onChoose).not.toHaveBeenCalled();
 
     fireEvent.keyDown(document.body, { key: 'Escape' });
