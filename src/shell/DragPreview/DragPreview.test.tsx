@@ -1,13 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { DragPreview } from './DragPreview';
-import type { Bin, Category } from '@/core/types';
-import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
+import type { Bin, Category, Layout } from '@/core/types';
+import { binId, categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 
 // Mock state - use explicit type instead of importing Interaction
 let mockInteractionState: { interaction: { type: string; [key: string]: unknown } | null };
 let mockViewState: { zoom: number };
-let mockLayoutState: { layout: { bins: Bin[]; categories: Category[] } };
+let mockLayoutState: {
+  layout: Pick<Layout, 'bins' | 'categories' | 'gridUnitMm' | 'gridUnitMmY'>;
+};
 
 vi.mock('@/core/store', () => ({
   useInteractionStore: vi.fn((selector: unknown) => {
@@ -29,7 +31,8 @@ vi.mock('@/shared/hooks', () => ({
   useResponsive: () => ({ viewportWidth: 1024 }),
 }));
 
-vi.mock('@/core/constants', () => ({
+vi.mock('@/core/constants', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getBaseCellSize: () => 40,
   DEFAULT_CATEGORY_COLOR: '#808080',
 }));
@@ -73,7 +76,7 @@ describe('DragPreview', () => {
   beforeEach(() => {
     mockInteractionState = { interaction: null };
     mockViewState = { zoom: 1 };
-    mockLayoutState = { layout: { bins: [], categories: [] } };
+    mockLayoutState = { layout: { bins: [], categories: [], gridUnitMm: mm(42) } };
   });
 
   afterEach(() => {
@@ -362,6 +365,72 @@ describe('DragPreview', () => {
 
       rerender(<DragPreview />);
       expect(container.firstChild).toBeNull();
+    });
+  });
+
+  // With 40 px cells across, a 21 mm row on a 42 mm grid is 20 px deep.
+  describe('grid that is not square', () => {
+    beforeEach(() => {
+      mockLayoutState.layout.categories = [makeCategory()];
+      mockLayoutState.layout.bins = [
+        makeBin({ id: binId('back'), y: gridUnits(3), width: gridUnits(2), depth: gridUnits(3) }),
+        makeBin({ id: binId('front'), x: gridUnits(2), y: gridUnits(1), depth: gridUnits(1) }),
+      ];
+    });
+
+    function drag(interaction: { type: string; [key: string]: unknown }) {
+      mockInteractionState.interaction = interaction;
+      const { container } = render(<DragPreview />);
+      act(() => {
+        dispatchPointerMove(100, 100);
+      });
+      const root = container.firstElementChild as HTMLElement;
+      const boxes = [...container.querySelectorAll<HTMLElement>('.absolute.flex')].map(
+        ({ style: { left, top, width, height } }) => ({ left, top, width, height })
+      );
+      return { left: root.style.left, top: root.style.top, boxes };
+    }
+
+    it('gives each bin the depth it has on the grid', () => {
+      mockLayoutState.layout.gridUnitMmY = mm(21);
+
+      const { boxes } = drag({ type: 'drag', binIds: ['back', 'front'] });
+
+      expect(boxes).toEqual([
+        { left: '0px', top: '0px', width: '81px', height: '62px' },
+        { left: '82px', top: '84px', width: '81px', height: '20px' },
+      ]);
+    });
+
+    it('keeps the grab point under the pointer', () => {
+      mockLayoutState.layout.gridUnitMmY = mm(21);
+
+      const { left, top } = drag({
+        type: 'drag',
+        binIds: ['back'],
+        clickOffset: { x: 30, y: 15 },
+      });
+
+      expect({ left, top }).toEqual({ left: '70px', top: '85px' });
+    });
+
+    it('holds a bin from the stash by the middle of its back left cell', () => {
+      mockLayoutState.layout.gridUnitMmY = mm(21);
+
+      const { left, top, boxes } = drag({ type: 'stagingDrag', binId: 'back' });
+
+      expect({ left, top }).toEqual({ left: '80px', top: '90px' });
+      expect(boxes).toEqual([{ left: '0px', top: '0px', width: '81px', height: '62px' }]);
+    });
+
+    it('draws square cells on a square grid', () => {
+      const { left, top, boxes } = drag({ type: 'drag', binIds: ['back', 'front'] });
+
+      expect({ left, top }).toEqual({ left: '80px', top: '80px' });
+      expect(boxes).toEqual([
+        { left: '0px', top: '0px', width: '81px', height: '122px' },
+        { left: '82px', top: '164px', width: '81px', height: '40px' },
+      ]);
     });
   });
 
