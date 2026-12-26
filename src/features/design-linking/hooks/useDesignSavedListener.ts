@@ -18,7 +18,7 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { pulseBins } from '@/core/store/binPulse';
 import { isOk } from '@/core/result';
-import { batch, currentUndoStep, joinUndoStep } from '@/core/cqrs';
+import { batch, joinUndoStep } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useLatestRef, useLayoutRef } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
@@ -36,7 +36,6 @@ import {
   extractBinDimensions,
   compareDimensions,
   createBinSyncUpdate,
-  dimensionsFitAllowingRotation,
   planSiblingCascade,
   resizeOrder,
   stepOfSize,
@@ -98,10 +97,8 @@ export function useDesignSavedListener(): void {
       const shape = wellFormedCellMask(ref.cellMask) ?? null;
       if (sameCellMask(wellFormedCellMask(bin.cellMask), shape)) return [];
       const resized = old !== undefined && old.size !== now?.size;
-      const step = resized
-        ? (stepOfSize(ref.id, ref.width, ref.depth) ?? currentUndoStep())
-        : undefined;
-      return [{ id: bin.id, shape, resized, step }];
+      const step = resized ? stepOfSize(ref.id, ref.width, ref.depth) : undefined;
+      return [{ id: bin.id, shape, step }];
     });
     if (stale.length === 0) return;
     const updated: BinId[] = [];
@@ -111,12 +108,10 @@ export function useDesignSavedListener(): void {
       }
     };
     asAutomatic(() => {
-      // The bins just took the new size, and that step is not complete without the shape.
-      const resized = stale.filter((bin) => bin.resized);
-      for (const step of new Set(resized.map((bin) => bin.step))) {
-        joinUndoStep(step, () => reshape(resized.filter((bin) => bin.step === step)));
+      // A bin that just took the new size has a step that is not complete without the shape.
+      for (const step of new Set(stale.map((bin) => bin.step))) {
+        joinUndoStep(step, () => reshape(stale.filter((bin) => bin.step === step)));
       }
-      batch(() => reshape(stale.filter(({ resized }) => !resized)));
     });
     // No toast: this pass also runs when the startup refresh fills in masks.
     pulseBins(updated);
@@ -133,11 +128,8 @@ export function useDesignSavedListener(): void {
     function handleDesignSaved(event: Omit<DesignSavedEvent, 'type'>): void {
       const layout = layoutRef.current;
       const { fromResize } = event;
-      const restoredFrom = fromResize?.restoredFrom;
-      const linkedBins = getBinsLinkedToDesign(layout.bins, event.designId).filter(
-        (bin) =>
-          !restoredFrom || dimensionsFitAllowingRotation(extractBinDimensions(bin), restoredFrom)
-      );
+      if (fromResize?.restored) return;
+      const linkedBins = getBinsLinkedToDesign(layout.bins, event.designId);
       if (linkedBins.length === 0) return;
 
       const {
@@ -147,7 +139,7 @@ export function useDesignSavedListener(): void {
         allEligible,
       } = planSiblingCascade(linkedBins, event.dimensions, layout);
       if (binsNeedingSync.length === 0) {
-        if (lockedBins.length > 0 && !restoredFrom) {
+        if (lockedBins.length > 0) {
           addToastRef.current({
             message: tRef.current('designLinking.toast.syncSkippedLocked', {
               count: lockedBins.length,
@@ -169,7 +161,6 @@ export function useDesignSavedListener(): void {
         };
         if (fromResize) joinUndoStep(fromResize.step, resizeAll);
         else batch(resizeAll);
-        if (restoredFrom) return;
         pulseBins(updated);
         const refused = binsNeedingSync.length - updated.length;
         const name =
@@ -213,8 +204,6 @@ export function useDesignSavedListener(): void {
         );
         return;
       }
-
-      if (restoredFrom) return;
 
       // Some bins can't fit -- show the sync dialog, unless the user already
       // declined this exact design + dimensions. Without the guard the

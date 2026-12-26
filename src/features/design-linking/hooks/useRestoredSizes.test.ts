@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { commandBus, createCqrsMutations } from '@/core/cqrs';
+import { batch, commandBus, createCqrsMutations } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { binId, gridUnits, heightUnits } from '@/core/types';
@@ -172,6 +172,32 @@ describe('undo and redo of a linked bin resize', () => {
 
     undo();
 
+    expect(bin().cellMask).toBeUndefined();
+    expect(bin().x).toBe(3);
+    leave();
+  });
+
+  it('leaves an unrelated move alone when a design grows under a bin of that size', async () => {
+    await open({}, [{}]);
+    act(() => {
+      const { layout } = useLayoutStore.getState();
+      useLayoutStore.setState({
+        layout: { ...layout, bins: [{ ...layout.bins[0], width: gridUnits(3) }] },
+      });
+    });
+    expectOk(createCqrsMutations(commandBus).updateBin(FIRST, { x: gridUnits(3) }));
+    const cellMask = lShape(6, 4);
+    const design = expectOk(await loadDesign(id));
+    act(() =>
+      registerDesign({
+        ...design,
+        params: { ...DEFAULT_BIN_PARAMS, ...design.params, width: 3, cellMask },
+      })
+    );
+    const bin = () => useLayoutStore.getState().layout.bins[0];
+    await waitFor(() => expect(bin().cellMask).toEqual(cellMask));
+
+    undo();
     expect(bin().cellMask).toBeUndefined();
     expect(bin().x).toBe(3);
     leave();
@@ -387,6 +413,87 @@ describe('undo and redo of a linked bin resize', () => {
     undo();
     expect(sizes()).toEqual(['2x2', '2x2']);
     await stored();
+    expect(sizes()).toEqual(['2x2', '2x2']);
+    leave();
+  });
+
+  // It can stand there because its bin was left out when the design last changed.
+  it.each(['bin design', 'imported model'])(
+    'leaves another bin of a %s alone that already had the new size',
+    async (kind) => {
+      if (kind === 'bin design') await open({}, [{}, {}]);
+      else {
+        const envelope = createDefaultEnvelope(DEFAULT_BIN_PARAMS.featureColors);
+        await openWith(
+          {
+            kind: 'importedMesh',
+            envelope: { ...envelope, width: 2, depth: 2 },
+            structure: { ...importedMeshDescriptor.defaults(), heightUnits: 3 },
+          },
+          [{}, {}]
+        );
+      }
+      const width = async (): Promise<number | undefined> => {
+        await settleDesignSaves();
+        const design = expectOk(await loadDesign(id));
+        return design.params?.width ?? design.envelope?.width;
+      };
+      act(() => {
+        const { layout } = useLayoutStore.getState();
+        const [first, second] = layout.bins;
+        useLayoutStore.setState({
+          layout: { ...layout, bins: [first, { ...second, width: gridUnits(3) }] },
+        });
+      });
+      resize(FIRST, { width: 3 });
+      await waitFor(async () => expect(await width()).toBe(3));
+
+      undo();
+      await waitFor(async () => expect(await width()).toBe(2));
+      await new Promise((done) => setTimeout(done, 20));
+      expect(sizes()).toEqual(['2x2', '3x2']);
+      leave();
+    }
+  );
+
+  it('gives a variant its old size back when it was resized together with its parent', async () => {
+    await open({}, [{}, {}]);
+    const variant = expectOk(await createVariant(id, 'Pens, tall', {}));
+    registerDesign(variant);
+    act(() => {
+      const { layout } = useLayoutStore.getState();
+      const [first, second] = layout.bins;
+      useLayoutStore.setState({
+        layout: { ...layout, bins: [first, { ...second, linkedDesignId: variant.id }] },
+      });
+    });
+    const variantWidth = async (): Promise<number | undefined> => {
+      await settleDesignSaves();
+      return expectOk(await loadDesign(variant.id)).params?.width;
+    };
+    const { layout } = useLayoutStore.getState();
+    batch(() => {
+      for (const bin of layout.bins) {
+        expectOk(createCqrsMutations(commandBus).updateBin(bin.id, { width: gridUnits(3) }));
+      }
+    });
+    for (const [bin, linkedDesignId] of [
+      [FIRST, id],
+      [binId('bin-1'), variant.id],
+    ] as const) {
+      emitSyncEvent({
+        type: 'bin-resized',
+        binId: bin,
+        linkedDesignId,
+        newDimensions: { width: 3, depth: 2, height: 3 },
+        previousDimensions: { width: 2, depth: 2, height: 3 },
+      });
+    }
+    await waitFor(async () => expect(await variantWidth()).toBe(3));
+
+    undo();
+    expect((await stored()).width).toBe(2);
+    expect(await variantWidth()).toBe(2);
     expect(sizes()).toEqual(['2x2', '2x2']);
     leave();
   });

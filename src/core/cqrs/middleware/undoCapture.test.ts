@@ -445,6 +445,15 @@ describe('joinUndoStep', () => {
     expect(useHistoryStore.getState().past.map((step) => step.layout.name)).toEqual(['Start']);
   });
 
+  it('is a step of its own when there is none to join', () => {
+    useLayoutStore.setState({ layout: createTestLayout({ name: 'Start' }) });
+
+    joinUndoStep(undefined, () => undoCaptureMiddleware(createTestCommand(), successNext()));
+
+    expect(useLayoutStore.getState().layout.name).toBe('Start+');
+    expect(useHistoryStore.getState().past.map((step) => step.layout.name)).toEqual(['Start']);
+  });
+
   it('keeps redo, and records the next edit again after an error', () => {
     useHistoryStore.setState({
       future: [{ layout: createTestLayout(), commandType: 'bin.add' }],

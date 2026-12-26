@@ -39,7 +39,10 @@ export function noteStored(step: number, id: DesignId, from: BinParams, to: BinP
   const inStep = resizes.get(step);
   const resize = inStep?.get(id);
   if (!inStep || !resize) return;
-  inStep.set(id, { ...resize, stored: { from: resize.stored?.from ?? from, to } });
+  const before = resize.stored?.from ?? from;
+  // A variant can get the size from its parent in the same step, and then the undo of the parent takes it back.
+  const stored = isSameValue(before, to) ? undefined : { from: before, to };
+  inStep.set(id, { ...resize, stored });
 }
 
 /** For a size that the design did not take, so undo has nothing to take back. */

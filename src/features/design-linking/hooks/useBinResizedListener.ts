@@ -171,12 +171,7 @@ export function useBinResizedListener(): void {
           type: 'design-saved',
           designId: id,
           dimensions: saved.value.footprint,
-          fromResize: {
-            step: last.step,
-            ...(last.restored && designBefore
-              ? { restoredFrom: { ...designBefore, height: event.previousDimensions.height } }
-              : {}),
-          },
+          fromResize: { step: last.step, restored: last.restored !== undefined },
         });
         if (last.restored) return;
         addToastRef.current({
@@ -363,13 +358,7 @@ export function useBinResizedListener(): void {
       };
       const announceVariants = (): void => {
         for (const variant of variants) {
-          const old = registryRef.current.find((r) => r.id === variant.id);
-          announceSavedDesign(variant, {
-            step,
-            ...(restored && old
-              ? { restoredFrom: { width: old.width, depth: old.depth, height: old.height } }
-              : {}),
-          });
+          announceSavedDesign(variant, { step, restored: restored !== undefined });
         }
       };
 
@@ -407,6 +396,7 @@ export function useBinResizedListener(): void {
         return true;
       }
       replacedResize.current.delete(linkedDesignId);
+      if (restored) return true;
 
       const announceUpdate = async (toast: UpdateToast | null): Promise<void> => {
         const effects = { clippedCutouts: await counting, compartmentsTooSmall };
@@ -442,31 +432,10 @@ export function useBinResizedListener(): void {
         eligibility,
         allEligible,
       } = planSiblingCascade(
-        getBinsLinkedToDesign(layout.bins, linkedDesignId).filter(
-          (b) =>
-            b.id !== binId &&
-            // The undo step moved the others itself, but for a size that they took after it.
-            (!restored || dimensionsFitAllowingRotation(extractBinDimensions(b), base))
-        ),
+        getBinsLinkedToDesign(layout.bins, linkedDesignId).filter((b) => b.id !== binId),
         newDimensions,
         layout
       );
-
-      const resizeSiblings = (): number => {
-        const syncUpdate = createBinSyncUpdate(newDimensions);
-        let refused = 0;
-        joinUndoStep(step, () => {
-          for (const bin of resizeOrder(siblingBins, newDimensions, layout)) {
-            if (!isOk(updateBinRef.current(bin.id, syncUpdate))) refused += 1;
-          }
-        });
-        return refused;
-      };
-
-      if (restored) {
-        if (allEligible) resizeSiblings();
-        return true;
-      }
 
       if (siblingBins.length === 0) {
         if (inDesigner && lockedSiblings.length === 0) {
@@ -489,7 +458,13 @@ export function useBinResizedListener(): void {
       }
 
       if (allEligible) {
-        const refused = resizeSiblings();
+        const syncUpdate = createBinSyncUpdate(newDimensions);
+        let refused = 0;
+        joinUndoStep(step, () => {
+          for (const bin of resizeOrder(siblingBins, newDimensions, layout)) {
+            if (!isOk(updateBinRef.current(bin.id, syncUpdate))) refused += 1;
+          }
+        });
         await announceUpdate(
           refused > 0
             ? {
