@@ -130,6 +130,19 @@ describe('a card that centers the grid', () => {
       expect(placeOf('Knife')).toMatchObject({ stashed: true });
     });
 
+    it('names it when only the old margin kept it upright', async () => {
+      const drawer = { width: gridUnits(4), measuredMm: { width: mm(168), depth: mm(126) } };
+      edit(drawer, { paddingLeft: mm(20) }, 0);
+      useLayoutStore.setState(({ layout }) => ({
+        layout: { ...layout, bins: [{ ...held(0), overhang: undefined, extendToMargin: true }] },
+      }));
+      const card = prepareBaseplateCall(call('equalMargins'));
+      expect(warned(card)).toEqual(['Knife']);
+      expect(await applyBaseplateCall(card, mutations())).toEqual({ outcome: 'applied' });
+      expect(live().baseplateParams?.paddingLeft).toBe(0);
+      expect(placeOf('Knife')).toMatchObject({ stashed: true });
+    });
+
     it('names it when equal margins alone stash it, and not for a change that centers nothing', async () => {
       edit({ width: gridUnits(4) }, { paddingBack: mm(8) }, 0);
       const set = [{ path: 'magnetHoles', value: true }];

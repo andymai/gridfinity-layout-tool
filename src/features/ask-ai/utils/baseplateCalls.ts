@@ -9,7 +9,7 @@ import type {
   PreparedBaseplate,
   SettingDiff,
 } from '@/agent/changes/baseplateChanges';
-import { trimOverhangs } from '@/shared/utils/overhangTrim';
+import { fitBinsToPlate } from '@/shared/utils/overhangTrim';
 import { sameJson } from '@/shared/utils/stableJson';
 import { stashedBinNames } from '@/shared/utils/stashedBins';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
@@ -263,7 +263,7 @@ export function applyBaseplateCall(
     }
     if (resize !== undefined) mutations.updateDrawer(resize);
     if (centersGrid(data.input)) {
-      trimOverhangs(useLayoutStore.getState().layout, mutations.updateBin);
+      fitBinsToPlate(before, () => useLayoutStore.getState().layout, mutations);
     }
     if (lowProfile !== null) mutations.setLowProfileBase(lowProfile);
     return kept;
