@@ -6,7 +6,11 @@ import { LocaleProvider, preloadLocale } from '@/i18n/context.tsx';
 import { detectBrowserLocale } from '@/i18n/detection.ts';
 import { isLocale } from '@/i18n/types.ts';
 import { useSettingsStore } from '@/core/store/settings.ts';
-import { initAnalytics, listenForPwaInstallAvailability } from '@/shared/analytics/posthog';
+import {
+  initAnalytics,
+  listenForCspViolations,
+  listenForPwaInstallAvailability,
+} from '@/shared/analytics/posthog';
 import { captureInstallPrompt } from '@/shared/pwa/installPrompt';
 import { getMlTelemetry } from '@/shared/analytics/useMLTracking';
 import { useLayoutStore } from '@/core/store/layout';
@@ -71,6 +75,7 @@ if (isSmokeMode()) {
   const firstVisit = isFirstVisit();
   // Initialize Posthog analytics (no-op in dev)
   initAnalytics();
+  listenForCspViolations();
   applyDefaultLanding(firstVisit);
   listenForPwaInstallAvailability();
   captureInstallPrompt();
