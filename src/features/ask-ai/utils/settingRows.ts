@@ -2,6 +2,7 @@ import type { SettingDiff } from '@/agent/changes/baseplateChanges';
 import { sameJson } from '@/shared/utils/stableJson';
 import { CATALOG_PLACES, SETTINGS_CATALOG } from '@/agent/contract';
 import type { SettingsCatalogEntry } from '@/agent/contract';
+import { PADDING_ANCHOR_VALUES } from '@/core/baseplateDefaults';
 import { featureText, getFeature } from '@/core/labs';
 import type { TFunction } from '@/i18n';
 import { PREVIEW_BACKGROUND_PRESETS } from '@/shared/utils/previewBackground';
@@ -62,12 +63,16 @@ const GROUP_OF: Readonly<Record<string, SettingGroup>> = {
   fractionalEdgeY: 'shape',
   gridShiftX: 'shape',
   gridShiftY: 'shape',
+  drawerWidth: 'shape',
+  drawerDepth: 'shape',
 };
 
 // The drawer's settings that a baseplate change carries, under the labels of their own steppers.
 const DRAWER_LABELS: Readonly<Partial<Record<string, string>>> = {
   gridShiftX: 'drawerShape.gridAlignment.shiftX',
   gridShiftY: 'drawerShape.gridAlignment.shiftY',
+  drawerWidth: 'sidebar.drawerWidthAria',
+  drawerDepth: 'sidebar.drawerDepthAria',
 };
 
 export interface SettingRow {
@@ -160,7 +165,11 @@ export function baseplateRows(changes: readonly SettingDiff[], t: TFunction): Se
     (change) => GROUP_OF[change.path.split('.')[0]] ?? 'plate',
     (path) => settingLabel(path, t),
     (group) => t(`askAi.setting.group.${group}`),
-    t
+    t,
+    (path, value) =>
+      path === 'paddingAnchor' && typeof value === 'string' && PADDING_ANCHOR_VALUES.has(value)
+        ? t(`baseplate.paddingAnchor.${value}`)
+        : changedValue(path, value, t)
   );
 }
 

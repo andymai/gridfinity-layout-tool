@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONSTRAINTS } from '@/core/constants';
 import { changeChecks, formatChangeFindings } from './checks';
 import { isBoundedJson } from './designReader';
 
@@ -35,6 +36,9 @@ export type SettingChange = z.infer<typeof settingChange>;
 
 export const MAX_SETTING_CHANGES = 40;
 
+const PLATE_CENTERS = ['equalMargins', 'wholeCells'] as const;
+export type PlateCenter = (typeof PLATE_CENTERS)[number];
+
 export const proposeBaseplateChangesInput = z
   .object({
     summary: z
@@ -47,16 +51,48 @@ export const proposeBaseplateChangesInput = z
       ),
     set: z
       .array(settingChange)
-      .min(1)
       .max(30)
-      .describe('The settings to change, in order. A later change sees the earlier ones.'),
+      .optional()
+      .describe(
+        'The settings to change, in order. A later change sees the earlier ones. Leave it out when center is the whole change.'
+      ),
+    center: z
+      .enum(PLATE_CENTERS)
+      .optional()
+      .describe(
+        'Centers the grid after the changes in set. equalMargins makes the margins on opposite sides equal and keeps the size of the plate. wholeCells also drops the half cells and gives their room to the margins.'
+      ),
+  })
+  .strict()
+  .refine(({ set, center }) => center !== undefined || (set !== undefined && set.length > 0), {
+    message: 'set: give at least one setting, or give center.',
+  });
+export type ProposeBaseplateChangesInput = z.infer<typeof proposeBaseplateChangesInput>;
+
+const cells = z.number().positive().max(CONSTRAINTS.GRID_MAX);
+const marginMm = z.number().min(0).max(100);
+
+const wholeCellGrid = z
+  .object({
+    width: cells,
+    depth: cells,
+    sideMm: marginMm,
+    endMm: marginMm,
+    stashed: z.number().int().min(0).max(100_000),
   })
   .strict();
-export type ProposeBaseplateChangesInput = z.infer<typeof proposeBaseplateChangesInput>;
+/** The grid that center wholeCells would give, for a grid that keeps a half cell. */
+export type WholeCellGrid = z.infer<typeof wholeCellGrid>;
 
 /** What the browser sends back for baseplate changes that the reader saw. */
 export const proposeBaseplateChangesData = z.discriminatedUnion('outcome', [
-  z.object({ outcome: z.literal('applied'), ...changeChecks }).strict(),
+  z
+    .object({
+      outcome: z.literal('applied'),
+      wholeCells: wholeCellGrid.optional(),
+      ...changeChecks,
+    })
+    .strict(),
   z
     .object({
       outcome: z.literal('refused'),
@@ -73,6 +109,12 @@ export const BASEPLATE_CHANGES_DECLINED =
 export const BASEPLATE_CHANGES_UNAVAILABLE =
   'The app could not prepare these baseplate changes: the reader has no layout of their own open, for example a plan or a shared layout on screen. Nothing changed. Such a layout takes changes after the reader saves it to their layouts.';
 
+export function wholeCellsText({ width, depth, sideMm, endMm, stashed }: WholeCellGrid): string {
+  const stash =
+    stashed === 0 ? '' : `, and ${stashed} ${stashed === 1 ? 'bin goes' : 'bins go'} to the stash`;
+  return `The grid ends in a half cell, so it can still look off-center. Without the half cell it is ${width} × ${depth}, with ${sideMm} mm left and right and ${endMm} mm front and back${stash}. Offer that to the reader: center wholeCells.`;
+}
+
 export function formatProposeBaseplateChanges(
   data: ProposeBaseplateChangesData,
   summary: string
@@ -81,5 +123,5 @@ export function formatProposeBaseplateChanges(
     const where = data.path === null ? 'the changes' : `the change to ${JSON.stringify(data.path)}`;
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_baseplate_changes again, or tell the reader what stops them.`;
   }
-  return `The reader applied the baseplate changes (${JSON.stringify(summary)}). One Undo in the app reverts all of them.${formatChangeFindings(data)}`;
+  return `The reader applied the baseplate changes (${JSON.stringify(summary)}). One Undo in the app reverts all of them.${data.wholeCells === undefined ? '' : ` The margins of the grid are equal now. ${wholeCellsText(data.wholeCells)}`}${formatChangeFindings(data)}`;
 }

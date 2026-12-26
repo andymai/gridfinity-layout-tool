@@ -15,6 +15,7 @@ import type {
   ReadMyBaseplateData,
   PlanLayoutInput,
   ProposeBaseplateChangesData,
+  WholeCellGrid,
   ProposeAppearanceChangesData,
   ProposeChangesData,
   ProposeCutoutChangesData,
@@ -62,7 +63,8 @@ interface AppCode {
     layout: AppLayout,
     params: unknown,
     shift?: GridShift,
-    lowProfileBase?: boolean
+    lowProfileBase?: boolean,
+    resize?: DrawerResize
   ): AppLayout;
   /** The layout with its drawer cut to a custom shape, as the shape editor saves it. */
   withOutline(layout: AppLayout, vertices: readonly DrawerVertex[]): AppLayout;
@@ -218,8 +220,32 @@ interface LayoutCheckCode {
   checkOpenLayoutMembers(layout: unknown, linkedOf: LinkedOf): Membered[];
 }
 
+interface DrawerResize {
+  readonly width: number;
+  readonly depth: number;
+  readonly shiftBins?: { readonly x: number; readonly y: number };
+}
+
+interface DrawerCode {
+  resolveDrawerUpdate(
+    layout: unknown,
+    resize: DrawerResize
+  ): { changes: Settings; displacedBinIds: readonly string[] };
+}
+
+interface DisplacementCode {
+  settleBins(bins: unknown, displaced: readonly string[], shift?: DrawerResize['shiftBins']): void;
+}
+
 type PreparedBaseplate =
-  | { kind: 'preview'; params: unknown; shift?: GridShift; lowProfileBase?: boolean }
+  | {
+      kind: 'preview';
+      params: unknown;
+      shift?: GridShift;
+      lowProfileBase?: boolean;
+      drawer?: DrawerResize;
+      wholeCells?: WholeCellGrid;
+    }
   | { kind: 'refused'; data: ProposeBaseplateChangesData };
 
 interface BaseplateCode {
@@ -227,7 +253,12 @@ interface BaseplateCode {
     stored: unknown,
     input: unknown,
     drawer?: unknown,
-    shiftContext?: { drawer: unknown; gridUnitMm: number; gridUnitMmY: number },
+    shiftContext?: {
+      drawer: unknown;
+      gridUnitMm: number;
+      gridUnitMmY: number;
+      stashedBy: (resize: DrawerResize) => number;
+    },
     lowProfileContext?: {
       lowProfileBase: boolean | undefined;
       snapClipFits: (params: unknown) => boolean;
@@ -269,6 +300,10 @@ const RAISED = [
 const FINDING_DIFF = 'src/agent/changes/findingDiff.ts';
 const RENAME = 'src/agent/reader/renameItem.ts';
 const BASEPLATE_DOMAIN = 'src/features/baseplate/domain.ts';
+const DRAWER = [
+  'src/core/cqrs/v2/domain/drawer/updateDrawer.ts',
+  'src/core/cqrs/v2/domain/drawer/displacement.ts',
+];
 const EVAL_NOZZLE_MM = 0.4;
 
 interface DesignCode {
@@ -330,6 +365,8 @@ export function appCode(): Promise<AppCode> {
       raisedChanges,
       raisedRules,
       locks,
+      drawers,
+      displacement,
     ] = (await Promise.all(
       [
         ...SOURCES,
@@ -343,6 +380,7 @@ export function appCode(): Promise<AppCode> {
         RENAME,
         BASEPLATE_DOMAIN,
         ...RAISED,
+        ...DRAWER,
       ].map((file) => import(new URL(file, root).href))
     )) as [
       Pick<AppCode, 'buildPlanLayout'>,
@@ -372,6 +410,8 @@ export function appCode(): Promise<AppCode> {
       RaisedCode,
       RaisedRulesCode,
       LockCode,
+      DrawerCode,
+      DisplacementCode,
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (
@@ -391,6 +431,7 @@ export function appCode(): Promise<AppCode> {
       gridUnitMm: number;
       gridUnitMmY?: number;
       lowProfileBase?: boolean;
+      bins?: unknown;
     };
     const params = (design: AppDesign): unknown =>
       migration.migrateParams({ ...defaults.DEFAULT_BIN_PARAMS, ...design.settings });
@@ -431,6 +472,8 @@ export function appCode(): Promise<AppCode> {
             drawer: plain.drawer,
             gridUnitMm: plain.gridUnitMm,
             gridUnitMmY: plain.gridUnitMmY ?? plain.gridUnitMm,
+            stashedBy: (resize) =>
+              drawers.resolveDrawerUpdate(plain, resize).displacedBinIds.length,
           },
           {
             lowProfileBase: plain.lowProfileBase,
@@ -439,7 +482,7 @@ export function appCode(): Promise<AppCode> {
           }
         );
       },
-      withBaseplate: (layout, params, shift, lowProfileBase) => {
+      withBaseplate: (layout, params, shift, lowProfileBase, resize) => {
         const plain = layout as unknown as Plain;
         const drawer =
           shift === undefined
@@ -448,6 +491,12 @@ export function appCode(): Promise<AppCode> {
         const next: Plain = { ...plain, baseplateParams: params, drawer };
         if (lowProfileBase === true) next.lowProfileBase = true;
         if (lowProfileBase === false) delete next.lowProfileBase;
+        if (resize !== undefined) {
+          const update = drawers.resolveDrawerUpdate(next, resize);
+          next.drawer = { ...next.drawer, ...update.changes };
+          next.bins = structuredClone(next.bins);
+          displacement.settleBins(next.bins, update.displacedBinIds, resize.shiftBins);
+        }
         return next as unknown as AppLayout;
       },
       withOutline: (layout, vertices) => {

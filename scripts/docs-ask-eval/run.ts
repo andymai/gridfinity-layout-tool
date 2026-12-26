@@ -480,9 +480,15 @@ async function baseplateResult(
     app.layout,
     prepared.params,
     prepared.shift,
-    prepared.lowProfileBase
+    prepared.lowProfileBase,
+    prepared.drawer
   );
-  return { callId: call.id, status: 'shared', data: { outcome: 'applied' } };
+  const { wholeCells } = prepared;
+  return {
+    callId: call.id,
+    status: 'shared',
+    data: { outcome: 'applied', ...(wholeCells === undefined ? {} : { wholeCells }) },
+  };
 }
 
 /**

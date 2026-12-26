@@ -1,5 +1,5 @@
-import { effectiveGridUnitMmY, gridUnits, mm } from '@/core/types';
-import type { GridUnits, Layout, StoredBaseplateParams } from '@/core/types';
+import { gridUnits, mm } from '@/core/types';
+import type { Drawer, GridUnits, StoredBaseplateParams } from '@/core/types';
 import { distributePaddings } from './computeAnchoredPaddings';
 import type { AnchoredPaddings } from './computeAnchoredPaddings';
 
@@ -124,7 +124,16 @@ export const sameMargins = (a: Margins, b: Margins): boolean =>
   a.paddingFront === b.paddingFront &&
   a.paddingBack === b.paddingBack;
 
-type GridLayout = Pick<Layout, 'drawer' | 'gridUnitMm' | 'gridUnitMmY'>;
+export type GridDrawer = Pick<
+  Drawer,
+  'width' | 'depth' | 'outline' | 'measuredMm' | 'fractionalEdgeX' | 'fractionalEdgeY'
+>;
+
+interface GridLayout {
+  readonly drawer: GridDrawer;
+  readonly gridUnitMm: number;
+  readonly gridUnitMmY?: number;
+}
 
 /**
  * The grid that the plate prints. Null for a synced plate in a shaped drawer:
@@ -138,7 +147,7 @@ export function plateGridOf(layout: GridLayout, params: StoredBaseplateParams): 
     width: synced ? drawer.width : (params.baseplateWidth ?? drawer.width),
     depth: synced ? drawer.depth : (params.baseplateDepth ?? drawer.depth),
     gridUnitMm: layout.gridUnitMm,
-    gridUnitMmY: effectiveGridUnitMmY(layout),
+    gridUnitMmY: layout.gridUnitMmY ?? layout.gridUnitMm,
     paddingLeft: params.paddingLeft,
     paddingRight: params.paddingRight,
     paddingFront: params.paddingFront,
