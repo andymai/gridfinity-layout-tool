@@ -1,5 +1,6 @@
 import { produce } from 'immer';
 import { STAGING_ID } from '@/core/constants';
+import type { GridShiftChange } from '@/core/cqrs/events/drawerEvents';
 import { settledBins } from '@/core/cqrs/v2/domain/drawer/displacement';
 import { resolveDrawerUpdate } from '@/core/cqrs/v2/domain/drawer/updateDrawer';
 import { setBaseplateParams } from '@/core/cqrs/v2/domain/layout/setBaseplateParams';
@@ -12,15 +13,18 @@ import { sameJson } from './stableJson';
 
 const MAX_NAMES = 5;
 
-/** The layout after a centered grid and its trims, which run the checks of the real commands. */
-export function centeredLayout(
+/** `gridShift` is set when the same change moves the grid in a drawer with a custom shape. */
+type PlateWrites = GridWrites & { readonly gridShift?: GridShiftChange };
+
+/** The layout after new plate settings, which run the checks of the real commands. */
+function writtenLayout(
   layout: Layout,
-  { params, drawer, lowProfileBase = layout.lowProfileBase }: GridWrites
+  { params, drawer, lowProfileBase = layout.lowProfileBase, gridShift }: PlateWrites
 ): Layout {
-  let after: Layout = layout;
-  if (!sameJson(layout.baseplateParams, params)) {
+  let after: Layout = { ...layout, lowProfileBase: lowProfileBase === true ? true : undefined };
+  if (gridShift !== undefined || !sameJson(layout.baseplateParams, params)) {
     // In a shaped drawer the settings alone can stash a bin, since they move the grid.
-    const handled = setBaseplateParams.handle({ params }, { aggregate: after });
+    const handled = setBaseplateParams.handle({ params, gridShift }, { aggregate: after });
     if (!isErr(handled)) {
       const { payload } = handled.value.event;
       after = produce(after, (draft) => {
@@ -28,7 +32,6 @@ export function centeredLayout(
       });
     }
   }
-  after = { ...after, lowProfileBase: lowProfileBase === true ? true : undefined };
   if (drawer !== null) {
     const { changes, displacedBinIds } = resolveDrawerUpdate(after, drawer);
     after = produce(after, (draft) => {
@@ -36,6 +39,12 @@ export function centeredLayout(
       draft.bins = settledBins(draft.bins, displacedBinIds, drawer.shiftBins);
     });
   }
+  return after;
+}
+
+/** The layout after a centered grid and its trims. */
+export function centeredLayout(layout: Layout, writes: GridWrites): Layout {
+  let after = writtenLayout(layout, writes);
   fitBinsToPlate(layout, () => after, {
     updateBin: (id, updates) => {
       const handled = updateBin.handle({ id, updates }, { aggregate: after });
@@ -54,13 +63,18 @@ export function centeredLayout(
   return after;
 }
 
-/** The bins that a centered grid sends to the stash, by label or by size. */
-export function stashedBinNames(layout: Layout, writes: GridWrites): string[] {
-  const { bins } = centeredLayout(layout, writes);
-  return layout.bins
+const namesOfStashed = (before: Layout, { bins }: Layout): string[] =>
+  before.bins
     .filter((bin, i) => bin.layerId !== STAGING_ID && bins[i].layerId === STAGING_ID)
     .map((bin) => bin.label.trim() || `${bin.width} × ${bin.depth}`);
-}
+
+/** The bins that a centered grid sends to the stash, by label or by size. */
+export const stashedBinNames = (layout: Layout, writes: GridWrites): string[] =>
+  namesOfStashed(layout, centeredLayout(layout, writes));
+
+/** The bins that new plate settings send to the stash with no centered grid, which trims no bin. */
+export const stashedByPlate = (layout: Layout, writes: PlateWrites): string[] =>
+  namesOfStashed(layout, writtenLayout(layout, writes));
 
 /** How many more bins go to the stash when whole cells follow equal margins. */
 export const stashedByWholeCells = (layout: Layout, whole: GridWrites, even: GridWrites): number =>

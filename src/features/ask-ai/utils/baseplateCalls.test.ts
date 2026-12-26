@@ -13,7 +13,13 @@ import type { DrawerOutline, StoredBaseplateParams } from '@/core/types';
 import { lowProfileConnectorsFit } from '@/features/baseplate/domain';
 import type { Mutations } from '@/shared/contexts';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
-import { applyBaseplateCall, prepareBaseplateCall, registerLowProfileRule } from './baseplateCalls';
+import {
+  applyBaseplateCall,
+  currentBaseplateChange,
+  prepareBaseplateCall,
+  registerLowProfileRule,
+  stashedByChange,
+} from './baseplateCalls';
 import type { BaseplateCallData, BaseplateCheck } from './baseplateCalls';
 
 const call = (set: { path: string; value: unknown }[]) => ({
@@ -260,6 +266,33 @@ describe('baseplate calls', () => {
       const { drawer, baseplateParams, gridUnitMm } = layout();
       expect(computeDisplacedBins([slanted], drawer, baseplateParams, gridUnitMm)).toEqual([]);
       expect(staged()).toEqual(['slanted']);
+    });
+
+    it('names on the card the bins that Apply stashes for a shift or for padding', async () => {
+      const padded = { path: 'paddingFront', value: 10.5 };
+      for (const changes of [[padded], [padded, { path: 'gridShiftX', value: 2 }]]) {
+        const before = layout();
+        const prepared = prepareBaseplateCall(call(changes));
+        const now = currentBaseplateChange(prepared);
+        if (now?.kind !== 'preview') throw new Error('the change must prepare');
+        const names = stashedByChange(prepared, now);
+        expect(layout()).toBe(before);
+        expect(await applyBaseplateCall(prepared, recorded())).toEqual({ outcome: 'applied' });
+        expect(staged().length).toBeGreaterThan(0);
+        const sizes = before.bins.filter(({ id }) => staged().includes(id));
+        expect(names).toEqual(sizes.map(({ width, depth }) => `${width} × ${depth}`));
+        useLayoutStore.setState({ layout: before });
+      }
+    });
+
+    it('names no bin that the padding alone would stash and the shift keeps', () => {
+      const prepared = prepareBaseplateCall(call(SHIFTED));
+      const now = currentBaseplateChange(prepared);
+      if (now?.kind !== 'preview') throw new Error('the change must prepare');
+      useLayoutStore.setState({
+        layout: { ...layout(), bins: [{ ...bin(2, 0), label: 'Kept' }] },
+      });
+      expect(stashedByChange(prepared, now)).toEqual([]);
     });
 
     it('keeps a slanted bin that had no support cells before the change', async () => {

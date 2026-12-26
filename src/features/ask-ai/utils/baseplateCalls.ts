@@ -11,7 +11,7 @@ import type {
 } from '@/agent/changes/baseplateChanges';
 import { fitBinsToPlate } from '@/shared/utils/overhangTrim';
 import { sameJson } from '@/shared/utils/stableJson';
-import { stashedBinNames, stashedByWholeCells } from '@/shared/utils/stashedBins';
+import { stashedBinNames, stashedByPlate, stashedByWholeCells } from '@/shared/utils/stashedBins';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { isRealLayoutId } from '@/core/constants';
 import { batch } from '@/core/cqrs';
@@ -167,12 +167,16 @@ export function currentBaseplateChange(call: PreparedCall) {
   return prepareOn(open.layout, data.input);
 }
 
-/** The names of the bins that a centered grid puts in the stash, on the open layout as it is now. */
+/** The names of the bins that the change puts in the stash, on the open layout as it is now. */
 export function stashedByChange(call: PreparedCall, prepared: PreparedBaseplate): string[] {
   const data = call.data as BaseplateCallData | null;
-  if (prepared.kind !== 'preview' || !centersGrid(data?.input)) return [];
-  const { params, drawer = null, lowProfileBase } = prepared;
-  return stashedBinNames(useLayoutStore.getState().layout, { params, drawer, lowProfileBase });
+  if (prepared.kind !== 'preview') return [];
+  const { layout } = useLayoutStore.getState();
+  const { params, drawer = null, lowProfileBase, shift } = prepared;
+  const writes = { params, drawer, lowProfileBase };
+  return centersGrid(data?.input)
+    ? stashedBinNames(layout, writes)
+    : stashedByPlate(layout, { ...writes, gridShift: shiftUpdate(layout, shift) ?? undefined });
 }
 
 type GridShift = { readonly x: number; readonly y: number };
