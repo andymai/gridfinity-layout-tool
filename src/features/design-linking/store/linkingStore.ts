@@ -74,9 +74,12 @@ interface LinkingStoreState {
   hideLinkDesignDialog: () => void;
 
   // Designer-updated dialog actions
-  showDesignerUpdatedDialog: (binId: BinId, designId: DesignId, designName: string) => void;
-  /** Add the count to the open notice of `designId`; a notice that closed stays closed. */
-  noteClippedCutouts: (designId: DesignId, clippedCutouts: number) => void;
+  showDesignerUpdatedDialog: (
+    binId: BinId,
+    designId: DesignId,
+    designName: string,
+    clippedCutouts: number
+  ) => void;
   hideDesignerUpdatedDialog: () => void;
 }
 
@@ -159,15 +162,9 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
     }),
   hideLinkDesignDialog: () => set({ pendingLinkDesign: null }),
 
-  showDesignerUpdatedDialog: (binId, designId, designName) =>
+  showDesignerUpdatedDialog: (binId, designId, designName, clippedCutouts) =>
     set({
-      pendingDesignerUpdated: { binId, designId, designName },
+      pendingDesignerUpdated: { binId, designId, designName, clippedCutouts },
     }),
-  noteClippedCutouts: (designId, clippedCutouts) =>
-    set((state) =>
-      state.pendingDesignerUpdated?.designId === designId
-        ? { pendingDesignerUpdated: { ...state.pendingDesignerUpdated, clippedCutouts } }
-        : state
-    ),
   hideDesignerUpdatedDialog: () => set({ pendingDesignerUpdated: null }),
 }));

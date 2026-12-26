@@ -2,9 +2,9 @@
  * Listener for bin-resized events -- cascades dimension changes to linked designs and sibling bins.
  *
  * When a layout bin with a linked design is resized, this hook:
- * 1. Updates the design dimensions in IndexedDB + registry. Cutouts keep their
- *    place in mm, as in the designer, and the notice counts those that the new
- *    size cuts off
+ * 1. Updates the design dimensions in IndexedDB + registry, then in the designer
+ *    if it holds the design. Cutouts keep their place in mm, as in the designer,
+ *    and the notice counts those that the new size cuts off
  * 2. Cascades the new dimensions to all other bins linked to the same design
  *    -- if some can't fit, shows the SyncDimensionsDialog
  *
@@ -14,7 +14,6 @@
 import { useEffect, useRef } from 'react';
 import { useToastStore } from '@/core/store';
 import type { ToastType } from '@/core/store/toast';
-import { nameAfterResize } from '@/shared/utils/sizeName';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useLatestRef, useLayoutRef } from '@/shared/hooks';
@@ -22,13 +21,16 @@ import type { BinParams } from '@/features/bin-designer';
 import {
   announceSavedDesign,
   countNewlyClipped,
+  holdUnsavedEdit,
   paramsAtSize,
+  queueDesignWrite,
+  showInDesigner,
+  takeUnsavedEditOf,
   registerDesign,
   DESIGNER_CONSTRAINTS,
   useCustomBins,
   useDesignerStore,
   loadDesign,
-  saveClosedDesigner,
   writeDesignParams,
 } from '@/features/bin-designer';
 import { isErr, isOk } from '@/core/result';
@@ -64,7 +66,6 @@ export function useBinResizedListener(): void {
   const addToast = useToastStore((s) => s.addToast);
   const showSyncDialog = useLinkingStore((s) => s.showSyncDialog);
   const showDesignerUpdatedDialog = useLinkingStore((s) => s.showDesignerUpdatedDialog);
-  const noteClippedCutouts = useLinkingStore((s) => s.noteClippedCutouts);
   const { editLinkedDesign } = useBinLinking();
   const registry = useCustomBins();
 
@@ -74,18 +75,22 @@ export function useBinResizedListener(): void {
   const addToastRef = useLatestRef(addToast);
   const showSyncDialogRef = useLatestRef(showSyncDialog);
   const showDesignerUpdatedDialogRef = useLatestRef(showDesignerUpdatedDialog);
-  const noteClippedCutoutsRef = useLatestRef(noteClippedCutouts);
   const editLinkedDesignRef = useLatestRef(editLinkedDesign);
   const registryRef = useLatestRef(registry);
 
-  // Guard against concurrent processing of the same design
+  // For imported models, whose newest resize wins
   const inFlightDesigns = useRef(new Set<string>());
   const pendingImported = useRef(new Map<string, BinResizedEvent>());
 
   useEffect(() => {
-    return onSyncEvent<BinResizedEvent>('bin-resized', (event) => {
+    let left = false;
+    const off = onSyncEvent<BinResizedEvent>('bin-resized', (event) => {
       void handleBinResized(event);
     });
+    return () => {
+      left = true;
+      off();
+    };
 
     // A resize that lands while its design saves is kept, newest only, and
     // saved after it; announcing each save in turn would size the bin back to
@@ -139,16 +144,21 @@ export function useBinResizedListener(): void {
     }
 
     async function handleBinResized(event: BinResizedEvent): Promise<void> {
-      const { binId, linkedDesignId, newDimensions } = event;
+      const { linkedDesignId } = event;
 
       const ref = registryRef.current.find((r) => r.id === linkedDesignId);
       if (ref?.kind === 'importedMesh') {
         await resizeImported(event, ref.name);
         return;
       }
+      // Read now, since an edit can come while the write waits for its turn.
+      const { params: shownBefore } = useDesignerStore.getState();
+      await queueDesignWrite(() => resizeDesign(event, shownBefore));
+    }
 
-      // Skip if already processing this design (prevents concurrent IDB writes)
-      if (inFlightDesigns.current.has(linkedDesignId)) return;
+    /** False when an edit of the design is still not in storage. */
+    async function resizeDesign(event: BinResizedEvent, shownBefore: BinParams): Promise<boolean> {
+      const { binId, linkedDesignId, newDimensions } = event;
 
       const refusedBySupport = (): boolean => {
         const blocker = resizeBlockedBySupport(layoutRef.current, linkedDesignId, newDimensions);
@@ -209,218 +219,207 @@ export function useBinResizedListener(): void {
         return true;
       };
 
-      // The designer's store keeps its design after the page closes, and opens
-      // on it again without a read. So the new size goes into that store, as one
-      // step of its undo history, and the save sizes the siblings through
-      // `design-saved`.
-      if (useDesignerStore.getState().currentDesignId === linkedDesignId) {
-        const openName =
-          registryRef.current.find((r) => r.id === linkedDesignId)?.name ?? linkedDesignId;
-        const { params: before, setParams } = useDesignerStore.getState();
-        if (refusedByLimits(before, openName)) return;
-        if (refusedBySupport()) return;
-        setParams({
-          width: newDimensions.width,
-          depth: newDimensions.depth,
-          height: newDimensions.height,
-        });
+      // An edit that storage refused when the designer closed is newer than the
+      // stored design, so the size goes onto it, as in the designer's own retry.
+      const unsaved = takeUnsavedEditOf(linkedDesignId);
+      const keepUnsaved = (): boolean => {
+        if (unsaved) holdUnsavedEdit(unsaved);
+        return unsaved === null;
+      };
 
-        const listed = registryRef.current.find((r) => r.id === linkedDesignId);
-        const designName = listed
-          ? nameAfterResize(listed.name, listed, newDimensions)
-          : linkedDesignId;
-        showDesignerUpdatedDialogRef.current(binId, linkedDesignId, designName);
-        void countNewlyClipped(before, useDesignerStore.getState().params).then((clipped) => {
-          if (clipped > 0) noteClippedCutoutsRef.current(linkedDesignId, clipped);
+      // Load the full design from IndexedDB
+      const designResult = await loadDesign(linkedDesignId);
+      if (isErr(designResult)) {
+        addToastRef.current({
+          message: tRef.current('designLinking.toast.failedToLoad'),
+          type: 'error',
+          duration: 3000,
         });
-        if (!(await saveClosedDesigner(before))) {
-          addToastRef.current({
-            message: tRef.current('designLinking.toast.designUpdateFailed'),
-            type: 'error',
-            duration: 3000,
-          });
-        }
-        return;
+        // An edit of a deleted design has nowhere to go.
+        return designResult.error.code === 'STORAGE_NOT_FOUND' || keepUnsaved();
       }
 
-      inFlightDesigns.current.add(linkedDesignId);
+      const design = designResult.value;
+      // Only bin designs link to layout bins (non-bin items have no `params`).
+      if (!design.params) return keepUnsaved();
+      const base = unsaved?.params ?? design.params;
+      const designName =
+        registryRef.current.find((r) => r.id === linkedDesignId)?.name ?? design.name;
 
-      try {
-        // Load the full design from IndexedDB
-        const designResult = await loadDesign(linkedDesignId);
-        if (isErr(designResult)) {
-          addToastRef.current({
-            message: tRef.current('designLinking.toast.failedToLoad'),
-            type: 'error',
-            duration: 3000,
-          });
-          return;
-        }
+      if (refusedByLimits(base, designName) || refusedBySupport()) return keepUnsaved();
 
-        const design = designResult.value;
-        // Only bin designs link to layout bins (non-bin items have no `params`).
-        if (!design.params) return;
-        const designName =
-          registryRef.current.find((r) => r.id === linkedDesignId)?.name ?? design.name;
+      const newParams = paramsAtSize(base, newDimensions);
+      // Only the notice waits for it: its code can load slowly.
+      const counting = countNewlyClipped(base, newParams);
+      const updateResult = await writeDesignParams(
+        linkedDesignId,
+        newParams,
+        undefined,
+        unsaved?.config
+      );
+      if (isErr(updateResult)) {
+        addToastRef.current({
+          message: tRef.current('designLinking.toast.designUpdateFailed'),
+          type: 'error',
+          duration: 3000,
+        });
+        return keepUnsaved();
+      }
+      const { saved, variants } = updateResult.value;
 
-        if (refusedByLimits(design.params, designName)) return;
-
-        // Update design dimensions in IndexedDB.
-        // Writes directly to IDB, bypassing the designer store,
-        // so useAutoSave won't fire and we avoid a reentrancy loop.
-        const newParams = paramsAtSize(design.params, newDimensions);
-        const clipped = await countNewlyClipped(design.params, newParams);
-        const announceUpdate = (toast: UpdateToast): void => {
-          addToastRef.current(
-            clipped === 0
-              ? toast
-              : {
-                  message: tRef.current('designLinking.toast.withExceptions', {
-                    result: toast.message,
-                    exceptions: tRef.current('binDesigner.cutoutEditor.offBoardWarning', {
-                      count: clipped,
-                    }),
-                  }),
-                  type: 'info',
-                  duration: 8000,
-                  action: {
-                    label: tRef.current('designLinking.inspector.editDesign'),
-                    onClick: () => editLinkedDesignRef.current(linkedDesignId, binId),
-                  },
-                }
-          );
-        };
-
-        if (refusedBySupport()) return;
-        const updateResult = await writeDesignParams(linkedDesignId, newParams);
-        if (isErr(updateResult)) {
+      // Placement reads supports from the registry, which still holds the
+      // old size, so the layout may have changed while the design saved.
+      // Checked again in the same step as the registry write, nothing can
+      // slip between them.
+      if (refusedBySupport()) {
+        const restored = await writeDesignParams(linkedDesignId, base);
+        if (isErr(restored)) {
+          // The new size is what is stored, so the registry has to say so:
+          // the layout then reserves the support the export will print, and
+          // flags the bin it now covers.
+          registerDesign(saved);
+          for (const variant of variants) announceSavedDesign(variant);
+          showInDesigner(saved, shownBefore);
           addToastRef.current({
             message: tRef.current('designLinking.toast.designUpdateFailed'),
             type: 'error',
             duration: 3000,
           });
-          return;
         }
+        return true;
+      }
+      // No await from here until the other bins have the size: a bin that is not yet on
+      // the registry's new footprint does not get the design's new shape.
+      registerDesign(saved);
+      for (const variant of variants) announceSavedDesign(variant);
+      const inDesigner = showInDesigner(saved, shownBefore);
 
-        // Placement reads supports from the registry, which still holds the
-        // old size, so the layout may have changed while the design saved.
-        // Checked again in the same step as the registry write, nothing can
-        // slip between them.
-        if (refusedBySupport()) {
-          const restored = await writeDesignParams(linkedDesignId, design.params);
-          if (isErr(restored)) {
-            // The new size is what is stored, so the registry has to say so:
-            // the layout then reserves the support the export will print, and
-            // flags the bin it now covers.
-            registerDesign(updateResult.value.saved);
-            for (const variant of updateResult.value.variants) announceSavedDesign(variant);
-            addToastRef.current({
-              message: tRef.current('designLinking.toast.designUpdateFailed'),
-              type: 'error',
-              duration: 3000,
-            });
-          }
-          return;
+      const announceUpdate = async (toast: UpdateToast | null): Promise<void> => {
+        const clipped = await counting;
+        if (inDesigner && !left) {
+          showDesignerUpdatedDialogRef.current(binId, linkedDesignId, saved.name, clipped);
         }
-        registerDesign(updateResult.value.saved);
-        for (const variant of updateResult.value.variants) announceSavedDesign(variant);
-
-        // Cascade to sibling bins (other bins linked to the same design)
-        const layout = layoutRef.current;
-        const {
-          syncable: siblingBins,
-          locked: lockedSiblings,
-          eligibility,
-          allEligible,
-        } = planSiblingCascade(
-          getBinsLinkedToDesign(layout.bins, linkedDesignId).filter((b) => b.id !== binId),
-          newDimensions,
-          layout
+        if (toast === null) return;
+        addToastRef.current(
+          clipped === 0 || inDesigner
+            ? toast
+            : {
+                message: tRef.current('designLinking.toast.withExceptions', {
+                  result: toast.message,
+                  exceptions: tRef.current('binDesigner.cutoutEditor.offBoardWarning', {
+                    count: clipped,
+                  }),
+                }),
+                type: 'info',
+                duration: 8000,
+                action: {
+                  label: tRef.current('designLinking.inspector.editDesign'),
+                  onClick: () => editLinkedDesignRef.current(linkedDesignId, binId),
+                },
+              }
         );
+      };
 
-        if (siblingBins.length === 0) {
-          announceUpdate({
-            message:
-              lockedSiblings.length > 0
-                ? tRef.current('designLinking.toast.syncSkippedLocked', {
-                    count: lockedSiblings.length,
-                  })
-                : tRef.current('designLinking.toast.designUpdated', {
-                    name: updateResult.value.saved.name,
-                  }),
-            type: lockedSiblings.length > 0 ? 'info' : 'success',
-            duration: lockedSiblings.length > 0 ? 3000 : 2000,
-          });
-          return;
+      // Cascade to sibling bins (other bins linked to the same design)
+      const layout = layoutRef.current;
+      const {
+        syncable: siblingBins,
+        locked: lockedSiblings,
+        eligibility,
+        allEligible,
+      } = planSiblingCascade(
+        getBinsLinkedToDesign(layout.bins, linkedDesignId).filter((b) => b.id !== binId),
+        newDimensions,
+        layout
+      );
+
+      if (siblingBins.length === 0) {
+        if (inDesigner && lockedSiblings.length === 0) {
+          await announceUpdate(null);
+          return true;
         }
+        await announceUpdate({
+          message:
+            lockedSiblings.length > 0
+              ? tRef.current('designLinking.toast.syncSkippedLocked', {
+                  count: lockedSiblings.length,
+                })
+              : tRef.current('designLinking.toast.designUpdated', {
+                  name: saved.name,
+                }),
+          type: lockedSiblings.length > 0 ? 'info' : 'success',
+          duration: lockedSiblings.length > 0 ? 3000 : 2000,
+        });
+        return true;
+      }
 
-        if (allEligible) {
-          const syncUpdate = createBinSyncUpdate(newDimensions);
-          let refused = 0;
-          batch(() => {
-            for (const bin of resizeOrder(siblingBins, newDimensions, layout)) {
-              if (!isOk(updateBinRef.current(bin.id, syncUpdate))) refused += 1;
-            }
-          });
+      if (allEligible) {
+        const syncUpdate = createBinSyncUpdate(newDimensions);
+        let refused = 0;
+        batch(() => {
+          for (const bin of resizeOrder(siblingBins, newDimensions, layout)) {
+            if (!isOk(updateBinRef.current(bin.id, syncUpdate))) refused += 1;
+          }
+        });
 
-          announceUpdate(
-            refused > 0
-              ? {
-                  message: tRef.current('designLinking.toast.withExceptions', {
-                    result: tRef.current('designLinking.toast.cascadedResize', {
-                      count: siblingBins.length - refused,
-                    }),
-                    exceptions: tRef.current('designLinking.toast.refusedNoRoom', {
-                      count: refused,
-                    }),
+        await announceUpdate(
+          refused > 0
+            ? {
+                message: tRef.current('designLinking.toast.withExceptions', {
+                  result: tRef.current('designLinking.toast.cascadedResize', {
+                    count: siblingBins.length - refused,
                   }),
-                  type: 'info',
-                  duration: 4000,
-                }
-              : {
-                  message:
-                    lockedSiblings.length > 0
-                      ? tRef.current('designLinking.toast.withExceptions', {
-                          result: tRef.current('designLinking.toast.cascadedResize', {
-                            count: siblingBins.length,
-                          }),
-                          exceptions: tRef.current('designLinking.toast.syncSkippedLocked', {
-                            count: lockedSiblings.length,
-                          }),
-                        })
-                      : tRef.current('designLinking.toast.cascadedResize', {
+                  exceptions: tRef.current('designLinking.toast.refusedNoRoom', {
+                    count: refused,
+                  }),
+                }),
+                type: 'info',
+                duration: 4000,
+              }
+            : {
+                message:
+                  lockedSiblings.length > 0
+                    ? tRef.current('designLinking.toast.withExceptions', {
+                        result: tRef.current('designLinking.toast.cascadedResize', {
                           count: siblingBins.length,
                         }),
-                  type: 'success',
-                  duration: 2000,
-                }
-          );
-        } else {
-          if (clipped > 0) {
-            announceUpdate({
-              message: tRef.current('designLinking.toast.designUpdated', {
-                name: updateResult.value.saved.name,
-              }),
-              type: 'success',
-              duration: 2000,
-            });
-          }
-          // Some siblings can't fit -- show sync dialog
-          const comparison = compareDimensions(newDimensions, extractBinDimensions(siblingBins[0]));
-          const siblingIds = siblingBins.map((b) => b.id);
+                        exceptions: tRef.current('designLinking.toast.syncSkippedLocked', {
+                          count: lockedSiblings.length,
+                        }),
+                      })
+                    : tRef.current('designLinking.toast.cascadedResize', {
+                        count: siblingBins.length,
+                      }),
+                type: 'success',
+                duration: 2000,
+              }
+        );
+      } else {
+        const tellsClipped = (await counting) > 0 && !inDesigner;
+        await announceUpdate(
+          tellsClipped
+            ? {
+                message: tRef.current('designLinking.toast.designUpdated', { name: saved.name }),
+                type: 'success',
+                duration: 2000,
+              }
+            : null
+        );
+        // The layout asks again when it opens.
+        if (left) return true;
+        const comparison = compareDimensions(newDimensions, extractBinDimensions(siblingBins[0]));
+        const siblingIds = siblingBins.map((b) => b.id);
 
-          showSyncDialogRef.current(
-            siblingIds,
-            linkedDesignId,
-            updateResult.value.saved.name,
-            comparison,
-            eligibility,
-            false
-          );
-        }
-      } finally {
-        inFlightDesigns.current.delete(linkedDesignId);
+        showSyncDialogRef.current(
+          siblingIds,
+          linkedDesignId,
+          saved.name,
+          comparison,
+          eligibility,
+          false
+        );
       }
+      return true;
     }
   }, [
     layoutRef,
@@ -429,7 +428,6 @@ export function useBinResizedListener(): void {
     addToastRef,
     showSyncDialogRef,
     showDesignerUpdatedDialogRef,
-    noteClippedCutoutsRef,
     editLinkedDesignRef,
     registryRef,
   ]);

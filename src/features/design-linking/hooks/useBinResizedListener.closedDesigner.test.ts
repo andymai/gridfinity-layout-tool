@@ -4,12 +4,16 @@ import { commandBus, createCqrsMutations } from '@/core/cqrs';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { binId, gridUnits, heightUnits } from '@/core/types';
 import type { DesignId } from '@/core/types';
-import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import {
+  DEFAULT_BIN_PARAMS,
+  DEFAULT_FLOOR_PATTERN_CONFIG,
+} from '@/features/bin-designer/constants';
 import {
   _resetDesignSaveGate,
   holdUnsavedEdit,
   settleDesignSaves,
   takeUnsavedEdit,
+  trackDesignWrite,
 } from '@/features/bin-designer/hooks/designSaveGate';
 import { loadDesign, saveDesign } from '@/features/bin-designer/storage';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
@@ -116,6 +120,7 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
     resize({ ...SIZE, width: 4 }, WIDER);
     await waitFor(() => expect(widths()).toEqual([4, 4]));
     expect(await storedWidth()).toBe(4);
+    await waitFor(() => expect(useDesignerStore.getState().designName).toBe('4×2×3 Bin'));
     leave();
   });
 
@@ -171,7 +176,6 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
     const close = openLayoutPage();
     expect(expectOk(await loadDesign(id)).params).toMatchObject({ ...WIDER, cutouts: [cutout] });
     expect(widths()).toEqual([3, 3]);
-    expect(useLinkingStore.getState().pendingDesignerUpdated?.clippedCutouts).toBeUndefined();
     close();
   });
 
@@ -258,9 +262,9 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
     leave();
   });
 
-  it('says so when the design cannot be stored, and leaves the edit for the designer', async () => {
+  it('says so when the design cannot be stored, and leaves nothing unsaved', async () => {
     const write = vi
-      .spyOn(DesignerStorage, 'replaceDesignParams')
+      .spyOn(DesignerStorage, 'writeDesignParams')
       .mockResolvedValue(err(storageUnavailable('indexedDB', new Error('closed'))));
     const leave = openLayoutPage();
     resize(WIDER);
@@ -268,7 +272,80 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
       expect(useToastStore.getState().toasts.map((toast) => toast.type)).toEqual(['error'])
     );
     write.mockRestore();
-    expect(takeUnsavedEdit()).toMatchObject({ designId: id, params: WIDER });
+    expect(useDesignerStore.getState().params).toMatchObject(SIZE);
+    expect(useLinkingStore.getState().pendingDesignerUpdated).toBeNull();
+    expect(takeUnsavedEdit()).toBeNull();
+    expect(await settleDesignSaves()).toBe(true);
+    leave();
+  });
+
+  it('waits for the save of a designer that just closed, and keeps its edit when that failed', async () => {
+    useDesignerStore.getState().setParams({ wallThickness: 2.4 });
+    const { params, exportFileNameConfig: config } = useDesignerStore.getState();
+    let fail = (): void => undefined;
+    const closing = new Promise<void>((resolve) => {
+      fail = resolve;
+    }).then(() => {
+      holdUnsavedEdit({ designId: id, params, config });
+      return false;
+    });
+    trackDesignWrite(closing);
+    const leave = openLayoutPage();
+    resize(WIDER);
+    fail();
+    await waitFor(async () => expect(await storedWidth()).toBe(3));
+    expect(expectOk(await loadDesign(id)).params?.wallThickness).toBe(2.4);
+    leave();
+  });
+
+  it('keeps an unsaved edit of another design for the designer', async () => {
+    const { params, exportFileNameConfig: config } = useDesignerStore.getState();
+    holdUnsavedEdit({ designId: 'other', params, config });
+    const leave = openLayoutPage();
+    resize(WIDER);
+    await waitFor(async () => expect(await storedWidth()).toBe(3));
+    expect(takeUnsavedEdit()?.designId).toBe('other');
+    leave();
+  });
+
+  it('holds the new size to the limit of a pattern that another tab turned on', async () => {
+    const floorPattern = { ...DEFAULT_FLOOR_PATTERN_CONFIG, enabled: true };
+    const patterned = { ...DEFAULT_BIN_PARAMS, ...SIZE, floorPattern };
+    expectOk(await DesignerStorage.updateDesignParams(id, patterned));
+    const leave = openLayoutPage();
+    resize({ ...SIZE, width: 17 });
+    await waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+    expect(await storedWidth()).toBe(2);
+    expect(widths()).toEqual([2, 2]);
+    leave();
+  });
+
+  it('lets the person go on when the design is gone', async () => {
+    expectOk(await DesignerStorage.deleteDesign(id));
+    const leave = openLayoutPage();
+    resize(WIDER);
+    await waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+    expect(await settleDesignSaves()).toBe(true);
+    leave();
+  });
+
+  it('drops an unsaved edit of a design that is gone', async () => {
+    const { params, exportFileNameConfig: config } = useDesignerStore.getState();
+    holdUnsavedEdit({ designId: id, params, config });
+    expectOk(await DesignerStorage.deleteDesign(id));
+    const leave = openLayoutPage();
+    resize(WIDER);
+    expect(await settleDesignSaves()).toBe(true);
+    expect(takeUnsavedEdit()).toBeNull();
+    leave();
+  });
+
+  it('gives an edit made while the size was stored the new size too', async () => {
+    const leave = openLayoutPage();
+    resize(WIDER);
+    useDesignerStore.getState().setParams({ wallThickness: 2.4 });
+    await settleDesignSaves();
+    expect(useDesignerStore.getState().params).toMatchObject({ ...WIDER, wallThickness: 2.4 });
     leave();
   });
 });

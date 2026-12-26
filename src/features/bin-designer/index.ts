@@ -79,7 +79,8 @@ export { designStoreAdapter } from './storage/designStoreAdapter';
 export { useBackgroundThumbnailRegen } from './hooks/useBackgroundThumbnailRegen';
 export { useMeshFileMaintenance } from './hooks/useMeshFileMaintenance';
 export { useCustomBins } from './hooks/useCustomBins';
-export { saveClosedDesigner } from './hooks/saveClosedDesigner';
+export { showInDesigner } from './hooks/showInDesigner';
+export { holdUnsavedEdit, queueDesignWrite, takeUnsavedEditOf } from './hooks/designSaveGate';
 export { startTrayPlacement } from './hooks/usePlaceBinInLayout';
 export {
   useDesignThumbnail,
