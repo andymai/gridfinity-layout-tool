@@ -648,6 +648,60 @@ describe('storage-library', () => {
         expect(index?.entries).toEqual(saved.entries.slice(0, 2));
       });
 
+      it('takes an old index out of localStorage once a later write has added it', async () => {
+        leaveOldIndexInLocalStorage(['layout-0', 'gone']);
+        failOpens(2);
+
+        const { library } = await initializeLayoutLibrary();
+
+        const ids = ['layout-0', 'gone', 'layout-1', 'layout-2'];
+        expect(library.entries.map((entry) => entry.id)).toEqual(ids);
+        expect(localStorage).toHaveLength(0);
+      });
+
+      it.each([
+        [
+          'finds another layout to open',
+          'layout-1',
+          () => indexedDBBackend.deleteLayout(getLayoutStorageKey('layout-0')),
+        ],
+        [
+          'writes an old index late',
+          'layout-0',
+          (): Promise<void> => {
+            leaveOldIndexInLocalStorage(['layout-0']);
+            closeDatabase();
+            failOpens(2);
+            return Promise.resolve();
+          },
+        ],
+      ])(
+        'does not undo a save that another tab makes while the start %s',
+        async (_, id, arrange) => {
+          await arrange();
+          const read = indexedDBBackend.loadLayout;
+          vi.spyOn(indexedDBBackend, 'loadLayout').mockImplementation(async (key) => {
+            const layout = await read(key);
+            if (layout) {
+              const entries = saved.entries.map((entry) =>
+                entry.id === id ? { ...entry, modifiedAt: entry.modifiedAt + 1000 } : entry
+              );
+              await indexedDBBackend.saveLayout(key, createTestLayout('Saved in the other tab'));
+              await indexedDBBackend.saveLibraryIndex({ ...saved, entries });
+            }
+            return layout;
+          });
+
+          const { library, activeLayout } = await initializeLayoutLibrary();
+          vi.mocked(indexedDBBackend.loadLayout).mockRestore();
+          expect(library.activeLayoutId).toBe(id);
+          const refused = await saveLayoutWithMetadata(id, activeLayout, library);
+
+          expect(refused).toMatchObject({ ok: false, error: { code: 'STORAGE_NEWER_COPY' } });
+          expect((await loadLayoutAsync(id))?.name).toBe('Saved in the other tab');
+        }
+      );
+
       it('opens the active layout and keeps every entry when only another database fails', async () => {
         const open = indexedDB.open.bind(indexedDB);
         vi.spyOn(indexedDB, 'open').mockImplementation((name, version) => {

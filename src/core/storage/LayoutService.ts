@@ -343,6 +343,25 @@ async function updateStoredLibrary(
   return written;
 }
 
+/**
+ * Adds `library` to the stored index, or resolves to null when that fails. The
+ * result keeps the active entry of `library`, which describes the copy that this
+ * page has read. With the time of a later save of another tab, the next save here
+ * would pass the check for a newer copy and undo that save.
+ */
+async function mergeIntoStored(library: LayoutLibrary): Promise<LayoutLibrary | null> {
+  const written = await updateStoredLibrary((stored) => withStoredEntries(library, stored));
+  return isOk(written) ? withStoredEntries(library, written.value, library.activeLayoutId) : null;
+}
+
+function removeLocalLibrary(): void {
+  try {
+    window.localStorage.removeItem(LIBRARY_STORAGE_KEY);
+  } catch {
+    // Best-effort cleanup
+  }
+}
+
 function loadLegacyLayout(): Layout | null {
   const data = backend.loadSync(LEGACY_STORAGE_KEY);
   return validateLoadedData('legacy', data, true);
@@ -523,11 +542,7 @@ export async function initializeLayoutLibrary(): Promise<{
       library = written.value;
       if (library === localLibrary) {
         // Migration succeeded — remove stale localStorage copy to prevent future fallback reads
-        try {
-          window.localStorage.removeItem(LIBRARY_STORAGE_KEY);
-        } catch {
-          // Best-effort cleanup
-        }
+        removeLocalLibrary();
       }
     }
   }
@@ -550,8 +565,7 @@ export async function initializeLayoutLibrary(): Promise<{
       activeLayout = await loadLayoutAsync(entry.id);
       if (activeLayout) {
         const opened: LayoutLibrary = { ...library, activeLayoutId: entry.id };
-        const written = await updateStoredLibrary((stored) => withStoredEntries(opened, stored));
-        library = isOk(written) ? written.value : opened;
+        library = (await mergeIntoStored(opened)) ?? opened;
         break;
       }
     }
@@ -585,8 +599,11 @@ export async function initializeLayoutLibrary(): Promise<{
     }
   } else if (library === localLibrary) {
     // The write above can have failed on a database that is open by now.
-    const written = await updateStoredLibrary((stored) => withStoredEntries(localLibrary, stored));
-    if (isOk(written)) library = written.value;
+    const merged = await mergeIntoStored(localLibrary);
+    if (merged) {
+      library = merged;
+      removeLocalLibrary();
+    }
   }
 
   return {
