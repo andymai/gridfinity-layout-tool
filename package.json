@@ -85,6 +85,8 @@
     "quality": "pnpm run typecheck && pnpm run lint && pnpm run knip",
     "test:profile": "pnpm run build:en-locale && tsx scripts/profile-tests.ts",
     "check:doc-drift": "tsx scripts/check-doc-drift.ts",
+    "check:code-ratchet": "tsx scripts/check-code-ratchet.ts",
+    "check:code-ratchet:staged": "tsx scripts/check-code-ratchet.ts --staged",
     "check:user-docs": "tsx scripts/check-user-docs.ts",
     "check:user-docs:staged": "tsx scripts/check-user-docs.ts --staged",
     "check:user-docs:pr": "tsx scripts/check-user-docs.ts --pr",
