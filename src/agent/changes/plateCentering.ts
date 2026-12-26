@@ -13,7 +13,7 @@ import {
 import type { CenteredGrid, GridDrawer, GridWrites } from '@/shared/utils/centerGrid';
 import { roundMm } from '@/shared/utils/computeAnchoredPaddings';
 import { sameJson } from '@/shared/utils/stableJson';
-import { splitFits } from './plateSplit';
+import { splitFits } from './splitFits';
 
 export type DrawerResize = NonNullable<GridWrites['drawer']>;
 

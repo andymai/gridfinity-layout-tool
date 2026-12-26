@@ -161,7 +161,7 @@ describe('a baseplate change that centers the grid', () => {
     const outline = {
       vertices: [corner(0, 0), corner(168, 0), corner(168, 126), corner(60, 126), corner(0, 60)],
     };
-    const context = open({ outline } as never);
+    const context = open({ outline });
     expect(reasonOf(prepare(params(), { center: 'equalMargins' }, context))).toContain(
       'gridShiftX'
     );

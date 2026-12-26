@@ -11,8 +11,8 @@ import type { SettingDiff } from '@/agent/changes/settingsPatch';
 import { loneClearance } from '@/agent/changes/magnetClearance';
 import { centerPlate, plateOfItsOwn } from '@/agent/changes/plateCentering';
 import type { CenteringContext, DrawerResize } from '@/agent/changes/plateCentering';
-import { splitFits } from '@/agent/changes/plateSplit';
-import type { PlateDrawer } from '@/agent/changes/plateSplit';
+import { splitFits } from '@/agent/changes/splitFits';
+import type { PlateDrawer } from '@/agent/changes/splitFits';
 
 // The most items a list in the baseplate settings may hold, such as split columns.
 const MAX_LIST_ITEMS = 100;
