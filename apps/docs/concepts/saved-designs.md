@@ -60,7 +60,7 @@ When you go back to the layout, each bin that changed glows once. For a new size
 
 Sometimes a bin can't take the new size, because it no longer fits the drawer or it hits another bin. Then <Ui k="designLinking.syncDialog.title" /> opens and tells you how many bins it must unlink. Select <Ui k="designLinking.syncDialog.sync" /> to continue. When one change reaches more than one design, such as a parent and its variants, the dialog opens for each design in turn.
 
-Some designs can't follow a resize from the layout, for example a design with cutouts or custom compartments. The Layout Tool then leaves the design as it is, and a dialog tells you why.
+Cutouts keep their size and their place when the bin gets a new size, and compartments stretch or shrink with it. If a smaller bin cuts off part of a cutout, a message tells you how many are affected. Select <Ui k="designLinking.inspector.editDesign" /> to move them, or make the bin larger again.
 
 ::: tip
 Want one bin to keep its size while its design changes? Turn on <Ui k="inspector.lockSize" /> for that bin. The Layout Tool then doesn't resize it when its design changes. The bin still prints at the size of its design, so the inspector shows the two sizes under <Ui k="designLinking.inspector.linkedDesign" />.
@@ -108,10 +108,6 @@ A linked bin takes the new size only where it has room, and a message tells you 
 A bin that kept its old size still prints at the size of its design. Select the bin, and the inspector shows the size of the bin and the size of its design under <Ui k="designLinking.inspector.linkedDesign" />. Select **Resize to** and the size of the design. If the inspector says that there is no room, make room around the bin first.
 
 A bin with <Ui k="inspector.lockSize" /> on keeps its size too. That's what the lock is for. **Resize to** keeps the lock on.
-
-### The design didn't change when you resized a bin
-
-<Ui k="designLinking.blockedResize.title" /> means the design has cutouts, floor inserts or a custom compartment layout. A new size could break those parts, so the Layout Tool leaves the design as it is. Open the design in the bin designer, and change its size there. The dialog names the parts that stopped the resize.
 
 ### The list of designs to link is empty
 

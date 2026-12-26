@@ -61,6 +61,8 @@ export {
   saveDesign,
 } from './storage';
 export { isEditedInDesigner, writeOverDesign } from './designWriteApi';
+export { countNewlyClipped } from './resizeClipApi';
+export { paramsAtSize } from './utils/paramWrite';
 export { migrateParams } from './constants/paramMigration';
 export { ensureSlantRowDesign } from './utils/slantRowDesign';
 

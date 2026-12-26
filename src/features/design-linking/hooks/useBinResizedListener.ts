@@ -2,10 +2,10 @@
  * Listener for bin-resized events -- cascades dimension changes to linked designs and sibling bins.
  *
  * When a layout bin with a linked design is resized, this hook:
- * 1. Checks if the design has complex geometry (inserts, cutouts, custom compartments)
- *    -- if so, shows a BlockedResizeDialog and skips the design update
- * 2. Updates the design dimensions in IndexedDB + registry
- * 3. Cascades the new dimensions to all other bins linked to the same design
+ * 1. Updates the design dimensions in IndexedDB + registry. Cutouts keep their
+ *    place in mm, as in the designer, and the notice counts those that the new
+ *    size cuts off
+ * 2. Cascades the new dimensions to all other bins linked to the same design
  *    -- if some can't fit, shows the SyncDimensionsDialog
  *
  * Mount once at app level (in DesignLinkingDialogs).
@@ -13,6 +13,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useToastStore } from '@/core/store';
+import type { ToastType } from '@/core/store/toast';
 import { nameAfterResize } from '@/shared/utils/sizeName';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
@@ -20,6 +21,8 @@ import { useLatestRef, useLayoutRef } from '@/shared/hooks';
 import type { BinParams } from '@/features/bin-designer';
 import {
   announceSavedDesign,
+  countNewlyClipped,
+  paramsAtSize,
   registerDesign,
   DESIGNER_CONSTRAINTS,
   useCustomBins,
@@ -37,9 +40,8 @@ import { emitSyncEvent, onSyncEvent } from '../events';
 import type { BinResizedEvent } from '../events';
 import { useLinkingStore } from '../store';
 import { saveImportedFootprint } from './importedFootprint';
+import { useBinLinking } from './useBinLinking';
 import {
-  hasComplexGeometry,
-  getComplexityReasons,
   getBinsLinkedToDesign,
   compareDimensions,
   extractBinDimensions,
@@ -50,13 +52,20 @@ import {
   resizeOrder,
 } from '../domain';
 
+interface UpdateToast {
+  readonly message: string;
+  readonly type: ToastType;
+  readonly duration: number;
+}
+
 export function useBinResizedListener(): void {
   const t = useTranslation();
   const { updateBin } = useMutations();
   const addToast = useToastStore((s) => s.addToast);
   const showSyncDialog = useLinkingStore((s) => s.showSyncDialog);
-  const showBlockedResizeDialog = useLinkingStore((s) => s.showBlockedResizeDialog);
   const showDesignerUpdatedDialog = useLinkingStore((s) => s.showDesignerUpdatedDialog);
+  const noteClippedCutouts = useLinkingStore((s) => s.noteClippedCutouts);
+  const { editLinkedDesign } = useBinLinking();
   const registry = useCustomBins();
 
   const layoutRef = useLayoutRef();
@@ -64,8 +73,9 @@ export function useBinResizedListener(): void {
   const updateBinRef = useLatestRef(updateBin);
   const addToastRef = useLatestRef(addToast);
   const showSyncDialogRef = useLatestRef(showSyncDialog);
-  const showBlockedResizeDialogRef = useLatestRef(showBlockedResizeDialog);
   const showDesignerUpdatedDialogRef = useLatestRef(showDesignerUpdatedDialog);
+  const noteClippedCutoutsRef = useLatestRef(noteClippedCutouts);
+  const editLinkedDesignRef = useLatestRef(editLinkedDesign);
   const registryRef = useLatestRef(registry);
 
   // Guard against concurrent processing of the same design
@@ -199,13 +209,6 @@ export function useBinResizedListener(): void {
         return true;
       };
 
-      const refusedByGeometry = (params: BinParams, name: string): boolean => {
-        if (!hasComplexGeometry(params)) return false;
-        const reasons = getComplexityReasons(params);
-        showBlockedResizeDialogRef.current(binId, linkedDesignId, name, reasons);
-        return true;
-      };
-
       // The designer's store keeps its design after the page closes, and opens
       // on it again without a read. So the new size goes into that store, as one
       // step of its undo history, and the save sizes the siblings through
@@ -215,7 +218,6 @@ export function useBinResizedListener(): void {
           registryRef.current.find((r) => r.id === linkedDesignId)?.name ?? linkedDesignId;
         const { params: before, setParams } = useDesignerStore.getState();
         if (refusedByLimits(before, openName)) return;
-        if (refusedByGeometry(before, openName)) return;
         if (refusedBySupport()) return;
         setParams({
           width: newDimensions.width,
@@ -228,7 +230,10 @@ export function useBinResizedListener(): void {
           ? nameAfterResize(listed.name, listed, newDimensions)
           : linkedDesignId;
         showDesignerUpdatedDialogRef.current(binId, linkedDesignId, designName);
-        if (!(await saveClosedDesigner(before, (params) => !hasComplexGeometry(params)))) {
+        void countNewlyClipped(before, useDesignerStore.getState().params).then((clipped) => {
+          if (clipped > 0) noteClippedCutoutsRef.current(linkedDesignId, clipped);
+        });
+        if (!(await saveClosedDesigner(before))) {
           addToastRef.current({
             message: tRef.current('designLinking.toast.designUpdateFailed'),
             type: 'error',
@@ -260,16 +265,30 @@ export function useBinResizedListener(): void {
 
         if (refusedByLimits(design.params, designName)) return;
 
-        if (refusedByGeometry(design.params, designName)) return;
-
         // Update design dimensions in IndexedDB.
         // Writes directly to IDB, bypassing the designer store,
         // so useAutoSave won't fire and we avoid a reentrancy loop.
-        const newParams = {
-          ...design.params,
-          width: newDimensions.width,
-          depth: newDimensions.depth,
-          height: newDimensions.height,
+        const newParams = paramsAtSize(design.params, newDimensions);
+        const clipped = await countNewlyClipped(design.params, newParams);
+        const announceUpdate = (toast: UpdateToast): void => {
+          addToastRef.current(
+            clipped === 0
+              ? toast
+              : {
+                  message: tRef.current('designLinking.toast.withExceptions', {
+                    result: toast.message,
+                    exceptions: tRef.current('binDesigner.cutoutEditor.offBoardWarning', {
+                      count: clipped,
+                    }),
+                  }),
+                  type: 'info',
+                  duration: 8000,
+                  action: {
+                    label: tRef.current('designLinking.inspector.editDesign'),
+                    onClick: () => editLinkedDesignRef.current(linkedDesignId, binId),
+                  },
+                }
+          );
         };
 
         if (refusedBySupport()) return;
@@ -320,7 +339,7 @@ export function useBinResizedListener(): void {
         );
 
         if (siblingBins.length === 0) {
-          addToastRef.current({
+          announceUpdate({
             message:
               lockedSiblings.length > 0
                 ? tRef.current('designLinking.toast.syncSkippedLocked', {
@@ -344,7 +363,7 @@ export function useBinResizedListener(): void {
             }
           });
 
-          addToastRef.current(
+          announceUpdate(
             refused > 0
               ? {
                   message: tRef.current('designLinking.toast.withExceptions', {
@@ -377,6 +396,15 @@ export function useBinResizedListener(): void {
                 }
           );
         } else {
+          if (clipped > 0) {
+            announceUpdate({
+              message: tRef.current('designLinking.toast.designUpdated', {
+                name: updateResult.value.saved.name,
+              }),
+              type: 'success',
+              duration: 2000,
+            });
+          }
           // Some siblings can't fit -- show sync dialog
           const comparison = compareDimensions(newDimensions, extractBinDimensions(siblingBins[0]));
           const siblingIds = siblingBins.map((b) => b.id);
@@ -400,8 +428,9 @@ export function useBinResizedListener(): void {
     updateBinRef,
     addToastRef,
     showSyncDialogRef,
-    showBlockedResizeDialogRef,
     showDesignerUpdatedDialogRef,
+    noteClippedCutoutsRef,
+    editLinkedDesignRef,
     registryRef,
   ]);
 }

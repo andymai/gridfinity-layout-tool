@@ -39,18 +39,6 @@ export interface DimensionComparison {
 /** Direction of dimension sync */
 export type SyncDirection = 'design-to-bin' | 'bin-to-design';
 
-/** Reasons a design has complex geometry (used in BlockedResizeDialog) */
-import type { ComplexityReason } from '../domain/complexGeometry';
-export type { ComplexityReason };
-
-/** State for the blocked resize dialog */
-export interface PendingBlockedResizeState {
-  readonly binId: BinId;
-  readonly designId: DesignId;
-  readonly designName: string;
-  readonly reasons: ComplexityReason[];
-}
-
 /** Result of sync eligibility check for a bin */
 export interface SyncEligibility {
   /** Bin ID */
@@ -125,6 +113,8 @@ export interface PendingDesignerUpdatedState {
   readonly designId: DesignId;
   /** Design name for display */
   readonly designName: string;
+  /** Cutouts that the new size cuts off at the edge */
+  readonly clippedCutouts?: number;
 }
 
 /** State for the link existing design dialog */

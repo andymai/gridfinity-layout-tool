@@ -19,6 +19,8 @@ import * as MutationsContext from '@/shared/contexts/MutationsContext';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import type { Cutout } from '@/shared/types/bin';
+import type { CellMask } from '@/shared/utils/cellMask';
+import type { SavedDesign } from '@/features/bin-designer/types';
 import { useLinkingStore } from '../store';
 import { useBinResizedListener } from './useBinResizedListener';
 import { useDesignSavedListener } from './useDesignSavedListener';
@@ -44,7 +46,6 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
     _resetDesignSaveGate();
     useLinkingStore.setState({
       pendingDesignerUpdated: null,
-      pendingBlockedResize: null,
       pendingSync: null,
     });
     vi.mocked(MutationsContext.useMutations).mockReturnValue(createCqrsMutations(commandBus));
@@ -154,36 +155,96 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
     label: '',
   };
 
-  it('leaves a design with a cutout as it is, and says why', async () => {
-    const cut = { ...DEFAULT_BIN_PARAMS, ...SIZE, cutouts: [cutout] };
-    useDesignerStore
-      .getState()
-      .loadDesign(expectOk(await DesignerStorage.updateDesignParams(id, cut)));
-    const { params } = useDesignerStore.getState();
+  const cut = { ...DEFAULT_BIN_PARAMS, ...SIZE, cutouts: [cutout] };
+  const NARROW = { ...SIZE, width: 1 };
+
+  async function storeCut(): Promise<SavedDesign> {
+    return expectOk(await DesignerStorage.updateDesignParams(id, cut));
+  }
+
+  it('keeps the new size of a design with a cutout after a visit to the designer', async () => {
+    useDesignerStore.getState().loadDesign(await storeCut());
     const leave = openLayoutPage();
-    resize({ ...SIZE, width: 1 });
+    resize(WIDER);
+    leave();
     await settleDesignSaves();
-    expect(useLinkingStore.getState().pendingBlockedResize).toMatchObject({
-      designId: id,
-      reasons: ['cutouts'],
-    });
-    expect(useLinkingStore.getState().pendingDesignerUpdated).toBeNull();
-    expect(useDesignerStore.getState().params).toBe(params);
-    expect(await storedWidth()).toBe(2);
+    const close = openLayoutPage();
+    expect(expectOk(await loadDesign(id)).params).toMatchObject({ ...WIDER, cutouts: [cutout] });
+    expect(widths()).toEqual([3, 3]);
+    expect(useLinkingStore.getState().pendingDesignerUpdated?.clippedCutouts).toBeUndefined();
+    close();
+  });
+
+  it('says in the notice how many cutouts a smaller size clips, and keeps them as drawn', async () => {
+    useDesignerStore.getState().loadDesign(await storeCut());
+    const leave = openLayoutPage();
+    resize(NARROW);
+    await waitFor(() =>
+      expect(useLinkingStore.getState().pendingDesignerUpdated?.clippedCutouts).toBe(1)
+    );
+    await settleDesignSaves();
+    expect(expectOk(await loadDesign(id)).params).toMatchObject({ ...NARROW, cutouts: [cutout] });
     leave();
   });
 
-  it('puts no new size on a newer save that has a cutout', async () => {
-    const newer = { ...DEFAULT_BIN_PARAMS, ...SIZE, cutouts: [cutout] };
-    expectOk(await DesignerStorage.updateDesignParams(id, newer));
+  it('gives a newer save with a cutout the new size too', async () => {
+    await storeCut();
     const leave = openLayoutPage();
-    resize({ ...SIZE, width: 1 });
-    await waitFor(() =>
-      expect(useToastStore.getState().toasts.map((toast) => toast.type)).toEqual(['error'])
-    );
-    expect(await storedWidth()).toBe(2);
-    expect(useDesignerStore.getState().params).toMatchObject({ ...SIZE, cutouts: [cutout] });
+    resize(WIDER);
+    await settleDesignSaves();
+    expect(expectOk(await loadDesign(id)).params).toMatchObject({ ...WIDER, cutouts: [cutout] });
     leave();
+  });
+
+  describe('when the designer holds another design', () => {
+    beforeEach(() => {
+      useDesignerStore.setState({ currentDesignId: null });
+    });
+
+    const toasts = () => useToastStore.getState().toasts;
+
+    it('resizes a design with compartments and a cutout', async () => {
+      const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] };
+      expectOk(await DesignerStorage.updateDesignParams(id, { ...cut, compartments }));
+      const leave = openLayoutPage();
+      resize(WIDER);
+      await waitFor(() => expect(widths()).toEqual([3, 3]));
+      expect(expectOk(await loadDesign(id)).params).toMatchObject({
+        ...WIDER,
+        cutouts: [cutout],
+        compartments: { cells: [0, 1] },
+      });
+      expect(toasts()).toMatchObject([{ type: 'success' }]);
+      expect(toasts()[0].action).toBeUndefined();
+      leave();
+    });
+
+    it('grows a custom shape with the bin, in the design and in the layout', async () => {
+      const cells: CellMask['cells'] = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0];
+      const cellMask: CellMask = { cols: 4, rows: 4, cells };
+      const shaped = { ...DEFAULT_BIN_PARAMS, ...SIZE, cellMask };
+      registerDesign(expectOk(await DesignerStorage.updateDesignParams(id, shaped)));
+      const leave = openLayoutPage();
+      resize(WIDER);
+      const shapes = () => useLayoutStore.getState().layout.bins.map((bin) => bin.cellMask?.cols);
+      await waitFor(() => expect(shapes()).toEqual([6, 6]));
+      expect(expectOk(await loadDesign(id)).params?.cellMask?.cols).toBe(6);
+      leave();
+    });
+
+    it('says when a smaller size clips a cutout, and opens the design from there', async () => {
+      await storeCut();
+      const leave = openLayoutPage();
+      resize(NARROW);
+      await waitFor(() => expect(toasts()).toHaveLength(1));
+      expect(await storedWidth()).toBe(1);
+      expect(toasts()[0].message).toBe('Updated design and 1 linked bin. 1 cutout will be clipped');
+      expect(toasts()[0].action?.label).toBe('Edit design');
+      void toasts()[0].action?.onClick();
+      expect(window.location.search).toContain(id);
+      window.history.replaceState(null, '', '/');
+      leave();
+    });
   });
 
   it('keeps an edit that the designer could not store before', async () => {

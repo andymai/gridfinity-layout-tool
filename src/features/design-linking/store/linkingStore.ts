@@ -10,14 +10,12 @@ import type {
   PendingSyncState,
   PendingDeleteWarningState,
   PendingLinkDesignState,
-  PendingBlockedResizeState,
   PendingDesignerUpdatedState,
   DimensionComparison,
   SyncEligibility,
   BinId,
   DesignId,
 } from '../types';
-import type { ComplexityReason } from '../domain/complexGeometry';
 import { syncDeclineKey } from '../domain/linkingRules';
 
 interface LinkingStoreState {
@@ -31,7 +29,6 @@ interface LinkingStoreState {
   queuedSyncs: PendingSyncState[];
   pendingDeleteWarning: PendingDeleteWarningState | null;
   pendingLinkDesign: PendingLinkDesignState | null;
-  pendingBlockedResize: PendingBlockedResizeState | null;
   pendingDesignerUpdated: PendingDesignerUpdatedState | null;
 
   /**
@@ -76,17 +73,10 @@ interface LinkingStoreState {
   showLinkDesignDialog: (binId: BinId, width: number, depth: number, height: number) => void;
   hideLinkDesignDialog: () => void;
 
-  // Blocked resize dialog actions
-  showBlockedResizeDialog: (
-    binId: BinId,
-    designId: DesignId,
-    designName: string,
-    reasons: ComplexityReason[]
-  ) => void;
-  hideBlockedResizeDialog: () => void;
-
   // Designer-updated dialog actions
   showDesignerUpdatedDialog: (binId: BinId, designId: DesignId, designName: string) => void;
+  /** Add the count to the open notice of `designId`; a notice that closed stays closed. */
+  noteClippedCutouts: (designId: DesignId, clippedCutouts: number) => void;
   hideDesignerUpdatedDialog: () => void;
 }
 
@@ -106,7 +96,6 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
   queuedSyncs: [],
   pendingDeleteWarning: null,
   pendingLinkDesign: null,
-  pendingBlockedResize: null,
   pendingDesignerUpdated: null,
   declinedSyncs: {},
 
@@ -170,20 +159,15 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
     }),
   hideLinkDesignDialog: () => set({ pendingLinkDesign: null }),
 
-  showBlockedResizeDialog: (binId, designId, designName, reasons) =>
-    set({
-      pendingBlockedResize: {
-        binId,
-        designId,
-        designName,
-        reasons,
-      },
-    }),
-  hideBlockedResizeDialog: () => set({ pendingBlockedResize: null }),
-
   showDesignerUpdatedDialog: (binId, designId, designName) =>
     set({
       pendingDesignerUpdated: { binId, designId, designName },
     }),
+  noteClippedCutouts: (designId, clippedCutouts) =>
+    set((state) =>
+      state.pendingDesignerUpdated?.designId === designId
+        ? { pendingDesignerUpdated: { ...state.pendingDesignerUpdated, clippedCutouts } }
+        : state
+    ),
   hideDesignerUpdatedDialog: () => set({ pendingDesignerUpdated: null }),
 }));

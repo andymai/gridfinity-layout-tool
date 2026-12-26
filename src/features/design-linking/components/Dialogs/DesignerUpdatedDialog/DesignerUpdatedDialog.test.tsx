@@ -41,6 +41,20 @@ describe('DesignerUpdatedDialog', () => {
     expect(screen.getByText(/My Custom Bin/)).toBeInTheDocument();
   });
 
+  it('says how many cutouts the new size clips', () => {
+    useLinkingStore.setState({
+      pendingDesignerUpdated: {
+        binId: binId('bin-1'),
+        designId: designId('design-1'),
+        designName: 'My Custom Bin',
+        clippedCutouts: 2,
+      },
+    });
+
+    render(<DesignerUpdatedDialog />);
+    expect(screen.getByText('2 cutouts will be clipped')).toBeInTheDocument();
+  });
+
   it('hides dialog on dismiss', () => {
     useLinkingStore.setState({
       pendingDesignerUpdated: {
