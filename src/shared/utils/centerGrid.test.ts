@@ -100,6 +100,14 @@ describe('centerWholeCells', () => {
     ).toMatchObject({ width: 10, paddingLeft: 15.5, paddingRight: 15.5 });
   });
 
+  it('keeps a part of a cell that is not a half, since the bins move in half steps only', () => {
+    expect(centerWholeCells(grid({ width: 4.25 }))).toBeNull();
+    expect(centerWholeCells(grid({ width: 4.25, depth: 3.5 }))).toMatchObject({
+      width: 4.25,
+      depth: 3,
+    });
+  });
+
   it('is null when the freed room does not fit in the margins', () => {
     const wide = grid({ width: 4.5, paddingLeft: 100, paddingRight: 100 });
     expect(centerWholeCells(wide)).toBeNull();
