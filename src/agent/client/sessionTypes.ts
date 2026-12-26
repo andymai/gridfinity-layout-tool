@@ -1,4 +1,5 @@
 import type { AskCommand, FeedbackDetail, OnScreen, PlanView } from '@/agent/contract';
+import type { AskOrigin } from '@/agent/contract/askFacts';
 import type { Conversation, Decided, RenameTally } from './history';
 
 export type StepKind = 'read' | 'search' | 'check' | 'plan' | 'yours' | 'change';
@@ -86,6 +87,21 @@ export interface ReaderRequest {
   readonly messages: readonly unknown[];
   calls: PreparedCall[];
   state: 'loading' | 'asking' | 'sending';
+  /** The card of a {@link PassedChange}, which no request to the server follows. */
+  readonly review?: true;
+}
+
+/** A change whose card a new question passed. The reader can review it again, in this page only. */
+export interface PassedChange {
+  /** As the server asked for it, so a review prepares it on the work as it is then. */
+  readonly call: BrowserCall;
+  readonly title: string;
+  /** What its card held, which names the layout or the design that it is for. */
+  readonly data: unknown;
+  /** Why the last review could not apply it, in the words of the app; null when it failed. */
+  readonly problem?: string | null;
+  /** The last Apply saved some of its designs before it stopped, so a second one would double them. */
+  readonly partly?: true;
 }
 
 /** Why an answer stopped or failed. Each panel words it in its own language. */
@@ -126,6 +142,8 @@ export interface Exchange {
   readonly photo?: AskPhoto;
   /** The part of the model that it was asked at, in this page only, so Retry is about the same part. */
   askedAt?: AskedPart;
+  /** How it started, in this page only, for its trace. */
+  origin?: AskOrigin;
   /** Its turn had a photo that a reload did not keep, so Retry cannot ask it the same way. */
   readonly photoGone?: true;
   text: string;
@@ -138,6 +156,8 @@ export interface Exchange {
   /** asking: the turn waits for the reader to allow a read of their data. */
   status: 'waiting' | 'streaming' | 'asking' | 'done' | 'stopped' | 'error';
   request: ReaderRequest | null;
+  /** Null once the reader decided on it in a review. */
+  passed?: PassedChange | null;
   /** The turn holds the reader's own data, so its answer may link only to this site. */
   personal: boolean;
   notice: NoticeCode | null;
@@ -229,6 +249,8 @@ export interface SessionHost {
   readonly applyFailed?: (error: Error) => void;
   /** Called once for each answered request, with what each call sends back. */
   readonly answered?: (calls: readonly PreparedCall[], results: readonly CallResult[]) => void;
+  /** Whether the app still shows the layout or the design that a passed change is for. */
+  readonly stillFor?: (change: PassedChange) => boolean;
   /** The step label of a call that the reader did not allow. */
   readonly declinedLabel: (call: PreparedCall) => string;
   readonly newId: () => string;
@@ -269,7 +291,8 @@ export interface Session {
     page: string,
     command?: AskCommand,
     photo?: AskPhoto,
-    askedAt?: AskedPart
+    askedAt?: AskedPart,
+    origin?: AskOrigin
   ): Promise<boolean>;
   /**
    * Shows a question with an answer that the app gives itself. No request goes out. A card that
@@ -277,6 +300,8 @@ export interface Session {
    */
   answerHere(question: string, page: string, text: string): boolean;
   answerRequest(target: Exchange, answer: RequestAnswer): Promise<void>;
+  /** Prepares a passed change again and shows its card. Nothing while an answer runs or a card waits. */
+  review(target: Exchange): Promise<void>;
   stop(): void;
   /**
    * Asks the last question again, or goes on with its unanswered request.

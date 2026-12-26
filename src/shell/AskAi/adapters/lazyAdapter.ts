@@ -68,12 +68,18 @@ export function lazyAdapter(load: () => Promise<AskAiAdapter>, place: string): A
         };
       },
       get: () => loaded?.situation?.get() ?? 'default',
+      subject: () => loaded?.situation?.subject?.(),
+      fits: (id) => loaded?.situation?.fits?.(id) ?? true,
     },
     check: async () => {
       await ready();
       // No code, no checks: an empty list would read as a clean result.
       if (loaded === null) throw new Error('The checks did not load.');
       return (await loaded.check?.()) ?? [];
+    },
+    packsSmaller: async () => {
+      await ready();
+      return (await loaded?.packsSmaller?.()) ?? false;
     },
   };
 }

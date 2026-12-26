@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { restOf } from '@/agent/client/rest';
+import type { AskOrigin } from '@/agent/contract/askFacts';
 import type { Rest } from '@/agent/client/sessionTypes';
 import { useSettingsStore } from '@/core/store/settings';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
@@ -33,6 +34,7 @@ function keep(key: string, text: string): void {
 export interface OutgoingQuestion {
   readonly text: string;
   readonly part: AskedPart | null;
+  readonly way?: AskAiWay;
 }
 
 interface AskAiState {
@@ -50,6 +52,8 @@ interface AskAiState {
   readonly open: boolean;
   readonly way: AskAiWay;
   readonly draft: string;
+  /** How the draft started, when the reader did not type it. An edit keeps it; an empty field ends it. */
+  readonly draftOrigin: AskOrigin | null;
   /** A question from beside the work. Only the panel can tell whether it can go now. */
   readonly outgoing: OutgoingQuestion | null;
   /** The newest question from beside the work that did not go yet, also after it moved to the draft. */
@@ -64,7 +68,9 @@ interface AskAiState {
   /** Opens Ask AI and puts the cursor in its question field. */
   readonly focusQuestion: (way?: AskAiWay) => void;
   readonly toggle: () => void;
-  readonly setDraft: (draft: string) => void;
+  readonly setDraft: (draft: string, origin?: AskOrigin) => void;
+  /** Puts ready text in the question field, which the reader can change before they send it. */
+  readonly prefill: (text: string, way: AskAiWay) => void;
   /** Opens Ask AI, which sends the question if it can. */
   readonly send: (question: OutgoingQuestion, way: AskAiWay) => void;
   /** Puts a question that cannot go now in front of the draft. */
@@ -85,6 +91,7 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   focusTick: 0,
   scan: null,
   draft: read(DRAFT_KEY),
+  draftOrigin: null,
   outgoing: null,
   held: null,
   draftWrites: 0,
@@ -107,21 +114,30 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
     if (!get().available) return;
     set({ open: true, way, focusTick: get().focusTick + 1 });
   },
-  setDraft: (draft) => {
+  setDraft: (draft, origin) => {
     keep(DRAFT_KEY, draft);
-    set({ draft, draftWrites: get().draftWrites + 1 });
+    const { draftWrites, draftOrigin } = get();
+    set({
+      draft,
+      draftWrites: draftWrites + 1,
+      draftOrigin: draft.trim() === '' ? null : (origin ?? draftOrigin),
+    });
   },
+  prefill: (text, way) => get().setDraft(text, { from: way }),
   send: (question, way) => {
     const { available, outgoing, hold } = get();
     if (!available) return;
     // The panel can still be loading with the one before.
     if (outgoing !== null) hold(outgoing);
-    set({ outgoing: question, open: true, way });
+    set({ outgoing: { ...question, way }, open: true, way });
   },
   hold: (question) => {
     const { draft, setDraft } = get();
     set({ held: question });
-    setDraft(draft.trim() === '' ? question.text : `${question.text}\n${draft}`);
+    setDraft(
+      draft.trim() === '' ? question.text : `${question.text}\n${draft}`,
+      question.way && { from: question.way }
+    );
   },
   partOf: (question) => {
     const { held } = get();

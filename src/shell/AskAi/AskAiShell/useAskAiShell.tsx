@@ -147,7 +147,7 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
           store.send({ text, part: part ?? null }, way);
           return;
         }
-        if (text) store.setDraft(text);
+        if (text) store.prefill(text, way);
         useAskAiStore.setState({ scan: scan ?? null });
         store.focusQuestion(way);
       },

@@ -460,17 +460,17 @@ describe('contextMessage on the app door', () => {
     expect(missing).toEqual([]);
   });
 
-  it('guides /arrange to one arrangement through the pocket tool, and the shrink to the design tool', () => {
+  it('guides /arrange to one card that packs and resizes, and to the pocket tool for a bin that keeps its size', () => {
     const arranged = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', {
       name: 'arrange',
     });
     expect(arranged).toContain('The reader used the /arrange command');
     expect(arranged).toContain('read_my_cutouts');
+    expect(arranged).toContain('propose_design_changes once with target open, set [] and pack {}');
     expect(arranged).toContain('fit.1');
-    expect(arranged).toContain('propose_design_changes');
     expect(arranged).toContain('When the result says that the bin is already the smallest');
     expect(arranged).toContain('does not say that, claim no size');
-    expect(arranged).toContain('A fit keeps the pitch of each repeat');
+    expect(arranged).toContain('A pack or a fit keeps the pitch of each repeat');
     expect(arranged).toContain('or a smaller radius for a radial repeat');
     expect(contextMessage(corpus, 'app/designer', 'en', 'app')).not.toContain('/arrange');
   });

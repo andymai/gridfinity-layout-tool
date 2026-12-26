@@ -151,8 +151,19 @@ export function trackAskAiHistoryDropped(dropped: number): void {
 }
 
 /** A /check that found nothing, which the app answered with no model call. */
-export function trackAskAiCheckClean(tool: 'layout' | 'designer' | 'baseplate'): void {
-  trackEvent('ask_ai_check_clean', { tool });
+export function trackAskAiCheckClean(
+  tool: 'layout' | 'designer' | 'baseplate',
+  from: string
+): void {
+  trackEvent('ask_ai_check_clean', { tool, from });
+}
+
+/** A page of the docs that a new chat offered, which the reader opened in place of a question. */
+export function trackAskAiDocsOpened(
+  link: string,
+  tool: 'layout' | 'designer' | 'baseplate'
+): void {
+  trackEvent('ask_ai_docs_opened', { link, tool });
 }
 
 export type AskAiChangeReason = 'mixed' | 'several' | 'app_error' | 'rejected' | 'stale';
@@ -175,9 +186,11 @@ export function trackAskAiChange(change: {
     | 'failed'
     | 'undone';
   readonly reason: AskAiChangeReason | null;
+  /** The reader sent a new question while the card waited, then reviewed it again. */
+  readonly again?: true;
 }): void {
-  const { tool, outcome, reason } = change;
-  trackEvent('ask_ai_change', { tool, outcome, reason });
+  const { tool, outcome, reason, again } = change;
+  trackEvent('ask_ai_change', { tool, outcome, reason, ...(again ? { again } : {}) });
 }
 
 // HELP MODAL TRACKING

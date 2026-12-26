@@ -282,6 +282,13 @@ describe('askRequestSchema', () => {
     const read = (value: unknown) => askRequestSchema.safeParse({ ...ask, client: value });
     expect(read(client).data?.client).toEqual(client);
     expect(read({ ...client, retry: true }).data?.client).toEqual({ ...client, retry: true });
+    const begun = { ...client, from: 'suggestion', starter: 'scoop' };
+    expect(read(begun).data?.client).toEqual(begun);
+    // An app newer than the server keeps its other facts.
+    expect(read({ ...begun, starter: 'notYetKnown' }).data?.client).toEqual({
+      ...client,
+      from: 'suggestion',
+    });
     for (const bad of [
       { ...client, stored: -1 },
       { ...client, load: 'x' },

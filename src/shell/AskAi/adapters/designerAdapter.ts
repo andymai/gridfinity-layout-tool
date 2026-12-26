@@ -1,19 +1,32 @@
+import type { StarterId } from '@/agent/contract/askFacts';
 import { BREAKPOINTS } from '@/core/constants';
 import { CheckUnavailable, registerDesignOnScreen } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
+import {
+  customShapeGate,
+  firstDividerLock,
+  labelTabsLock,
+  scoopLock,
+} from '@/features/bin-designer/utils/controlLocks';
 import { cutoutEditorShows } from '@/features/bin-designer/utils/cutoutEditorShows';
+import { getEnglishText } from '@/i18n';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
 import {
   designerStartupOver,
   onDesignerStartupEnd,
 } from '@/features/bin-designer/utils/designerStartup';
+import { getFeatureStatus } from '@/shared/constraints';
+import type { FeatureKey } from '@/shared/constraints';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { useLayoutStore } from '@/core/store';
 import { useSettingsStore } from '@/core/store/settings';
 import type { AskedPart } from '@/shared/askAi/askAiEntry';
 import { cutoutOnScreen, cutoutScreenOf } from './cutoutScreen';
 import { designOnScreen, designScreenOf, selectedPocketsOf } from './designScreen';
+import { followStores, subjectOf } from './situationSource';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type * as AppliedBuild from './appliedBuild';
 import type * as CutoutChanges from './cutoutChanges';
@@ -63,14 +76,43 @@ export function designerPlace(
   return ui.activeCategory ? `app/designer/${ui.activeCategory}` : 'app/designer';
 }
 
+function designerFits(id: StarterId, params: BinParams): boolean {
+  // The constraint engine knows no custom shape and no height, so the panel's own locks decide.
+  const canAdd = (feature: FeatureKey, lock: string | undefined): boolean =>
+    lock === undefined && !getFeatureStatus(params, feature).enabled;
+  const shape = customShapeGate(params, getEnglishText);
+  const isCut = ({ finger }: Cutout): boolean => finger !== undefined;
+  switch (id) {
+    case 'scoop':
+      return canAdd('scoop', shape ?? scoopLock(params, getEnglishText));
+    case 'compartments':
+      return canAdd('compartments', shape ?? firstDividerLock(params, getEnglishText));
+    case 'labelTab':
+      return canAdd('label', shape ?? labelTabsLock(params, getEnglishText));
+    case 'toolSet':
+      return params.base.solid && params.cutouts.length === 0;
+    case 'fingerAccess':
+      return !params.cutouts.some(isCut);
+    case 'spacePockets':
+      return params.cutouts.filter((cutout) => !isCut(cutout)).length > 2;
+    default:
+      return true;
+  }
+}
+
+function hasPockets(): boolean {
+  const { itemKind, params } = useDesignerStore.getState();
+  return itemKind === 'bin' && params.base.solid && params.cutouts.length > 0;
+}
+
 function designerSituation(): AskAiSituation {
-  const { itemKind, params, generation, wasmStatus } = useDesignerStore.getState();
+  const { itemKind, generation, wasmStatus } = useDesignerStore.getState();
   if (itemKind !== 'bin') return 'other';
   // An engine that did not load fails each bin, so no setting of this bin is the cause.
   const engineDown =
     wasmStatus === 'loading' || wasmStatus === 'unsupported' || wasmStatus === 'error';
   if (generation.status === 'error' && !engineDown) return 'failed';
-  return params.base.solid && params.cutouts.length > 0 ? 'pockets' : 'default';
+  return hasPockets() ? 'pockets' : 'default';
 }
 
 const NEVER_STARTED_MS = 20_000;
@@ -113,6 +155,10 @@ registerDesignOnScreen({
       ? state.currentDesignId === design.designId
       : state.currentDesignId === null && state.designSession === design.session;
   },
+  inSession: (session) => {
+    const { itemKind, designSession } = useDesignerStore.getState();
+    return itemKind === 'bin' && designSession === session;
+  },
 });
 
 /** The state with the part that a question was asked at in place of the one that is selected now. */
@@ -125,8 +171,14 @@ export const designerAdapter: AskAiAdapter = {
   place: () => designerPlace(useDesignerStore.getState()),
   settled: designerSettled,
   situation: {
-    subscribe: (listener) => useDesignerStore.subscribe(listener),
+    subscribe: followStores(useDesignerStore, useLayoutStore),
     get: designerSituation,
+    subject: subjectOf(() => {
+      const { printBedSize, printBedDepth } = useLayoutStore.getState().layout;
+      const { params, ui } = useDesignerStore.getState();
+      return [params, ui.halfGridMode, printBedSize, printBedDepth];
+    }),
+    fits: (id) => designerFits(id, useDesignerStore.getState().params),
   },
   prepareChange: async (call) =>
     call.name === OPEN_EXPORT
@@ -143,8 +195,8 @@ export const designerAdapter: AskAiAdapter = {
       : isCopy(call.data)
         ? (await loadCopy()).applyCopySettingsCall(call, signal)
         : isPockets(call.data)
-          ? (await loadCutouts()).applyCutoutCall(call, true)
-          : (await loadChanges()).applyDesignCall(call, mutations, true),
+          ? (await loadCutouts()).applyCutoutCall(call, true, signal)
+          : (await loadChanges()).applyDesignCall(call, mutations, true, signal),
   appliedBuild: async (call, signal) => (await loadBuild()).waitForAppliedBuild(call.id, signal),
   preview: (call) => {
     // An export or copy card opens a window at its button and shows nothing before.
@@ -175,6 +227,7 @@ export const designerAdapter: AskAiAdapter = {
       return state.params;
     });
   },
+  packsSmaller: async () => hasPockets() && (await loadChanges()).packsSmaller(),
   openDesign: (askedAt) => {
     const live = useDesignerStore.getState();
     const state = askedAt ? withPartOf(askedAt, live) : live;

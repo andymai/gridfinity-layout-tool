@@ -191,6 +191,13 @@ describe('pocket changes on the open design', () => {
     useDesignerStore.setState({ currentDesignId: 'd2' });
     expect(await applyCutoutCall(card)).toMatchObject({ outcome: 'refused' });
   });
+
+  it('moves no pocket when Stop comes before the write', async () => {
+    const card = await prepared(call([{ path: 'p1.x', value: 6 }]));
+    const before = useDesignerStore.getState().params;
+    await expect(applyCutoutCall(card, true, AbortSignal.abort())).rejects.toThrow();
+    expect(useDesignerStore.getState().params).toBe(before);
+  });
 });
 
 describe('the checks of a pocket change', () => {

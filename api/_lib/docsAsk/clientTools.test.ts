@@ -4,6 +4,7 @@ import {
   CLIENT_TOOLS,
   FAILED_CONTENT,
   OUTDATED_CONTENT,
+  SKIPPED_CONTENT,
   UNAVAILABLE_CONTENT,
   clientResultSchema,
   clientRun,
@@ -53,6 +54,21 @@ function tool(name: string) {
   if (!found) throw new Error(`no ${name}`);
   return found;
 }
+
+describe('a call that the reader passed with a new question', () => {
+  it('tells the model that a change in the app can still apply later, and a read cannot', () => {
+    const skipped = { callId: 'c', status: 'skipped' } as const;
+    const content = (tools: typeof CLIENT_TOOLS, name: string) => {
+      const found = tools.get(name);
+      return found && clientRun(found, {}, skipped)?.content;
+    };
+    expect(content(APP_CLIENT_TOOLS, 'read_my_layout')).toBe(SKIPPED_CONTENT);
+    expect(content(CLIENT_TOOLS, 'propose_changes')).toBe(SKIPPED_CONTENT);
+    for (const name of ['propose_changes', 'propose_design_changes', 'manage_item']) {
+      expect(content(APP_CLIENT_TOOLS, name)).toContain('can review it again and apply it later');
+    }
+  });
+});
 
 describe('the browser read tools', () => {
   it('writes the reader data as quoted data under a frame line', () => {
@@ -280,7 +296,7 @@ describe('the design and baseplate reads, for the app door only', () => {
     expect(clientToolsFor('app').has('read_my_design')).toBe(true);
   });
 
-  it('gives a refused arrangement the two-card way to make room, and a refused pocket one card', () => {
+  it('gives a refused pack or pocket one card that makes room, and another arrangement two', () => {
     const refused = {
       outcome: 'refused',
       path: 'fit.1',
@@ -296,8 +312,14 @@ describe('the design and baseplate reads, for the app door only', () => {
         { summary: 'Pack', set },
         { callId: 'c', status: 'shared', data: refused }
       )?.content;
-    expect(words([{ path: 'fit.1', value: {} }])).toContain('So the room takes two cards');
-    expect(words([{ path: 'fit.1', value: {} }])).not.toContain('one card');
+    const line = { path: 'align.1', value: { ids: ['a', 'b'], mode: 'left' } };
+    expect(words([line])).toContain('So the room takes two cards');
+    expect(words([line])).not.toContain('one card');
+    const pack = { path: 'fit.1', value: {} };
+    expect(words([pack])).toContain('with target "open", set [] and pack {}');
+    expect(words([pack])).not.toContain('two cards');
+    expect(words([{ path: 'new.1', value: {} }, pack])).toContain('the other changes in pockets');
+    expect(words([line, pack])).toContain('So the room takes two cards');
     expect(words([{ path: 'new.1', value: {} }])).toContain(
       'so the reader applies both from one card'
     );

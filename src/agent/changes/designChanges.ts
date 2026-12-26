@@ -1,7 +1,7 @@
 import { BIN_PARAMS_KEYS } from '@/shared/schema/binDesignKeys';
 import { sameJson } from '@/shared/utils/stableJson';
 import { proposeDesignChangesInput } from '@/agent/contract';
-import type { CompartmentSizesInput, ProposeDesignChangesData } from '@/agent/contract';
+import type { CompartmentSizesInput, ProposeDesignChangesData, RoomChange } from '@/agent/contract';
 import { issueRefusal, pathFits, valueAt, withValueAt } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
 import { loneClearance } from '@/agent/changes/magnetClearance';
@@ -332,13 +332,15 @@ function overwrittenReason(
  * a value of the kind the setting holds, the designer's migration must keep
  * each value as given, and the designer's own checks must pass. The result is
  * the design as the designer would store it, with every setting that moves.
+ * `sizes` are the app's own, written after the input's settings and not counted in its limit.
  */
 export function prepareDesignChanges(
   open: Settings | null,
   input: unknown,
-  rules: DesignRules
+  rules: DesignRules,
+  sizes: readonly RoomChange[] = []
 ): PreparedDesign {
-  const first = prepare(open, input, rules, true);
+  const first = prepare(open, input, rules, true, sizes);
   if (first.kind !== 'preview') return first;
   const parsed = proposeDesignChangesInput.safeParse(input);
   if (!parsed.success || parsed.data.more === undefined) return first;
@@ -399,7 +401,8 @@ function prepare(
   open: Settings | null,
   input: unknown,
   rules: DesignRules,
-  probeLater: boolean
+  probeLater: boolean,
+  sizes: readonly RoomChange[] = []
 ): PreparedDesign {
   const parsed = proposeDesignChangesInput.safeParse(input);
   if (!parsed.success) {
@@ -419,7 +422,7 @@ function prepare(
   const captionChange = parsed.data.set.findLast(isCaptions);
   // null takes every caption off, and no change of them moves the old ones.
   const captions = captionChange === undefined ? undefined : (captionChange.value ?? []);
-  const set = parsed.data.set.filter((change) => !isCaptions(change));
+  const set = [...parsed.data.set.filter((change) => !isCaptions(change)), ...sizes];
   if (captions !== undefined && !isTextList(captions)) {
     return refused(TEXTS_PATH, 'This is a list of texts, one for each compartment.');
   }

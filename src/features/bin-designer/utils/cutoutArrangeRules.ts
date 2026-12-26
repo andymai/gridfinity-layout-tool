@@ -5,6 +5,8 @@ import {
   cutoutPatternBounds,
   expandSelectionToGroups,
   toArrangeUnits,
+  unitDepth,
+  unitWidth,
 } from '../components/panel/CutoutsSection/cutoutGroups';
 import type { Bounds } from '../components/panel/CutoutsSection/geometryCore';
 import { applyCutoutPreview } from '../components/panel/CutoutsSection/cutoutHelpers';
@@ -69,40 +71,68 @@ function standsIn(params: BinParams, size: Size, placed: Placed): boolean {
   return !copiesOf(cutouts, true).some((copy) => isCutoutOffBoard(copy.cutout, board));
 }
 
+interface Packing {
+  readonly size: Size;
+  readonly placements: Placed;
+}
+
+const area = (size: Size): number => size.width * size.depth;
+
 /**
- * The smallest bin, no larger than this one on either side, that the editor's
- * packing holds every pocket in. The packing makes its rows as wide as the
- * floor, and turns a shape only where it fits the floor it starts from, so
- * each width and depth that this bin allows gets a try, smallest first.
- * With none smaller, the pockets pack on this bin as it is.
+ * The `count` smallest bins, no larger than this one on either side, that the
+ * editor's packing holds every pocket in. The packing makes its rows as wide as
+ * the floor, and turns a shape only where it fits the floor it starts from, so
+ * each width and depth that this bin allows gets a try.
  */
-function smallestPacking(
+function packings(
   params: BinParams,
   turn: boolean | undefined,
-  halfGrid: boolean
-): { readonly size: Size; readonly placements: Placed } {
+  halfGrid: boolean,
+  count: number
+): readonly Packing[] {
   const step = halfGrid ? DESIGNER_CONSTRAINTS.MIN_DIMENSION : 1;
-  const start = step;
-  const pack = (width: number, depth: number) =>
-    packIntoBin({ ...params, width, depth }, halfGrid, { turn: turn ?? true });
-  let best: { readonly size: Size; readonly placements: Placed } | null = null;
-  const area = (size: Size): number => size.width * size.depth;
-  for (let width = start; width <= params.width + 1e-9; width += step) {
-    for (let depth = start; depth <= params.depth + 1e-9; depth += step) {
-      if (best !== null && width * depth >= area(best.size)) break;
-      const packing = pack(width, depth);
-      const size = packing.size ?? { width, depth };
+  let best: readonly Packing[] = [];
+  const isFull = (cells: number): boolean =>
+    best.length === count && cells >= area(best[count - 1].size);
+  for (let width = step; width <= params.width + 1e-9; width += step) {
+    for (let depth = step; depth <= params.depth + 1e-9; depth += step) {
+      if (isFull(width * depth)) break;
+      const { size: grown, placements } = packIntoBin({ ...params, width, depth }, halfGrid, {
+        turn: turn ?? true,
+      });
+      const size = grown ?? { width, depth };
       if (size.width > params.width + 1e-9 || size.depth > params.depth + 1e-9) continue;
-      if (!standsIn(params, size, packing.placements)) continue;
       // A deeper start can turn shapes and pack them tighter, so the search goes on.
-      if (best === null || area(size) < area(best.size)) {
-        best = { size, placements: packing.placements };
-      }
+      if (isFull(area(size))) continue;
+      if (best.some((b) => b.size.width === size.width && b.size.depth === size.depth)) continue;
+      if (!standsIn(params, size, placements)) continue;
+      const at = best.findIndex((b) => area(b.size) > area(size));
+      best = best.toSpliced(at < 0 ? best.length : at, 0, { size, placements }).slice(0, count);
     }
   }
-  if (best !== null) return best;
-  const here = { width: params.width, depth: params.depth };
-  return { size: here, placements: pack(here.width, here.depth).placements };
+  return best;
+}
+
+/** The smallest of {@link packings}. With none, the pockets pack on this bin as it is. */
+function smallestPacking(params: BinParams, turn: boolean | undefined, halfGrid: boolean): Packing {
+  const best = packings(params, turn, halfGrid, 1).at(0);
+  if (best !== undefined) return best;
+  const { width, depth } = params;
+  const { placements } = packIntoBin(params, halfGrid, { turn: turn ?? true });
+  return { size: { width, depth }, placements };
+}
+
+/** The sides that the units of a pack need at least: what a locked one reaches, and the length of each other. */
+function packSide(params: BinParams): number {
+  const { gridUnitMm: x, gridUnitMmY: y = x } = params;
+  const units = toArrangeUnits(params.cutouts);
+  const cells = units.reduce((sum, unit) => sum + (unitWidth(unit) * unitDepth(unit)) / (x * y), 0);
+  const reach = units.map((unit) =>
+    unit.locked
+      ? Math.max(unit.bounds.maxX / x, unit.bounds.maxY / y)
+      : Math.max(unitWidth(unit), unitDepth(unit)) / Math.min(x, y)
+  );
+  return Math.ceil(Math.max(1, Math.sqrt(cells), ...reach));
 }
 
 /** Where one arrange tool moves the pockets, as its control in the workspace header does. */
@@ -315,6 +345,16 @@ export function arrangeRules(
         ? null
         : smallestPacking(design, op.turn, halfGridMode()).size;
     },
+    packSizes: (params, op, count) => {
+      const design = params as unknown as BinParams;
+      const halfGrid = halfGridMode();
+      // The search tries each smaller floor, which takes seconds for many pockets that none holds.
+      const { placements: whole } = packIntoBin(design, halfGrid, { turn: op.turn ?? true });
+      return standsIn(design, design, whole)
+        ? packings(design, op.turn, halfGrid, count).map(({ size }) => size)
+        : [];
+    },
+    packSide: (params) => packSide(params as unknown as BinParams),
     members: (params, ids) => targetsOf(params as unknown as BinParams, ids),
     units: (params, ids) =>
       toArrangeUnits(targetsOf(params as unknown as BinParams, ids), []).length,

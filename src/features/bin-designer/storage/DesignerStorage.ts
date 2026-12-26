@@ -6,6 +6,7 @@
  * parameters, thumbnails, and timestamps.
  */
 
+import type { IDBPDatabase } from 'idb';
 import type { DesignId } from '@/core/types';
 import { designId } from '@/core/types';
 import type { Result, StorageError } from '@/core/result';
@@ -150,13 +151,18 @@ function inSaveOrder(
  */
 function updateInSaveOrder(
   id: DesignId,
-  change: (current: SavedDesign) => SaveDesignInput | null
+  change: (current: SavedDesign) => SaveDesignInput | null,
+  onOvertaken?: () => void
 ): Promise<Result<SavedDesign, StorageError>> {
   return inSaveOrder(id, async () => {
     const loadResult = await loadDesign(id);
     if (isErr(loadResult)) return loadResult;
     const next = change(loadResult.value);
-    return next === null ? loadResult : writeDesign(next);
+    if (next === null) return loadResult;
+    return writeDesign(
+      next,
+      onOvertaken && { readAt: loadResult.value.updatedAt, tell: onOvertaken }
+    );
   });
 }
 
@@ -167,7 +173,31 @@ function withParams<T extends Pick<SavedDesign, 'name' | 'params'>>(current: T, 
   return { ...current, name, params };
 }
 
-async function writeDesign(design: SaveDesignInput): Promise<Result<SavedDesign, StorageError>> {
+/** Stops a write when another tab, whose saves are in no queue here, saved the design after `readAt`. */
+interface OvertakenGuard {
+  readonly readAt: string;
+  readonly tell: () => void;
+}
+
+/** One transaction, so no save of another tab lands between the check and the write. */
+async function putUnlessOvertaken(
+  db: IDBPDatabase,
+  design: SavedDesign,
+  { readAt, tell }: OvertakenGuard
+): Promise<boolean> {
+  const tx = db.transaction(DESIGNS_STORE, 'readwrite');
+  const stored = (await tx.store.get(design.id)) as SavedDesign | undefined;
+  const isOvertaken = stored?.updatedAt !== readAt;
+  if (!isOvertaken) await tx.store.put(design);
+  await tx.done;
+  if (isOvertaken) tell();
+  return !isOvertaken;
+}
+
+async function writeDesign(
+  design: SaveDesignInput,
+  guard?: OvertakenGuard
+): Promise<Result<SavedDesign, StorageError>> {
   try {
     const db = await getDb();
     const now = new Date().toISOString();
@@ -245,7 +275,11 @@ async function writeDesign(design: SaveDesignInput): Promise<Result<SavedDesign,
 
     await clearHereEnded();
     if (isAppDataCleared()) return ok(savedDesign);
-    await db.put(DESIGNS_STORE, savedDesign);
+    if (guard) {
+      if (!(await putUnlessOvertaken(db, savedDesign, guard))) return ok(existing ?? savedDesign);
+    } else {
+      await db.put(DESIGNS_STORE, savedDesign);
+    }
     // Count the design only when no record existed — `design.id` can be supplied
     // for a design that was never stored (import, restore), so presence of an id
     // is not the same question. Autosave re-enters here on every keystroke and
@@ -598,16 +632,23 @@ export interface ReplacedParams {
 export async function replaceDesignParams(
   id: DesignId,
   expected: BinParams,
-  params: BinParams
+  params: BinParams,
+  stays: () => boolean = () => true
 ): Promise<Result<ReplacedParams | null, StorageError>> {
   const check = { moved: false };
-  const saved = await updateInSaveOrder(id, (current) => {
-    if (!isBinDesign(current) || !sameJson(current.params, expected)) {
+  const saved = await updateInSaveOrder(
+    id,
+    (current) => {
+      if (!isBinDesign(current) || !sameJson(current.params, expected) || !stays()) {
+        check.moved = true;
+        return null;
+      }
+      return { ...withParams(current, params), thumbnailState: 'outdated' };
+    },
+    () => {
       check.moved = true;
-      return null;
     }
-    return { ...withParams(current, params), thumbnailState: 'outdated' };
-  });
+  );
   if (isErr(saved)) return saved;
   if (check.moved) return ok(null);
   const variants = await propagateToVariants(id, params).catch((): SavedDesign[] => []);

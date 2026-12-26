@@ -1,6 +1,6 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { PROPOSE_DESIGN_CHANGES, proposeDesignChangesInput } from '@/agent/contract';
-import type { ProposeDesignChangesData } from '@/agent/contract';
+import type { PackedSize, ProposeDesignChangesData } from '@/agent/contract';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import {
   identityOf,
@@ -53,9 +53,12 @@ import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
 import { cutoutWallHeightMm } from '@/shared/utils/cutoutFill';
 import { sameJson } from '@/shared/utils/stableJson';
+import { copiesOf } from '@/features/bin-designer/utils/cutoutArrangeRules';
 import { designRules, FILL_PATHS } from '@/features/bin-designer/utils/designRules';
 import { compartmentSizeText } from '@/features/bin-designer/utils/compartmentSizePlan';
+import { preparePackOn } from './designPack';
 import * as Pockets from './designPockets';
+import { holdPocketOutlines } from './pocketFindings';
 
 // Not getCollabMode: a second importer keeps it in the startup chunk.
 function sharedLive(): boolean {
@@ -156,18 +159,41 @@ function prepareNow(
   open: ReturnType<typeof openBin>;
   prepared: PreparedDesign;
   pockets: Extract<Pockets.PreparedPockets, { kind: 'preview' }> | null;
+  packed?: PackedSize;
+  /** The pack names the cutout fill, as a change of it does. */
+  fills?: boolean;
 } {
   const open = openBin();
-  const prepared = prepareDesignChanges(open?.params ?? null, input, DESIGN_RULES);
+  let prepared = prepareDesignChanges(open?.params ?? null, input, DESIGN_RULES);
+  if (prepared.kind !== 'preview') return { open, prepared, pockets: null };
   const list = Pockets.pocketsOf(input);
-  if (prepared.kind !== 'preview' || list === null) return { open, prepared, pockets: null };
-  const pockets = Pockets.preparePocketsOn(
-    callId,
-    prepared.params,
-    list,
-    summaryOf(input),
-    DESIGN_RULES
-  );
+  const asked = proposeDesignChangesInput.safeParse(input);
+  const pack = asked.success ? asked.data.pack : undefined;
+  let pockets: Pockets.PreparedPockets;
+  let packed: PackedSize | undefined;
+  let fills = false;
+  if (asked.success && pack !== undefined) {
+    const result = preparePackOn(
+      callId,
+      open?.params ?? null,
+      asked.data,
+      pack,
+      prepared,
+      DESIGN_RULES
+    );
+    if ('refused' in result) return { open, prepared: result.refused, pockets: null };
+    ({ prepared, pockets, packed, fills } = result);
+  } else if (list !== null) {
+    pockets = Pockets.preparePocketsOn(
+      callId,
+      prepared.params,
+      list,
+      summaryOf(input),
+      DESIGN_RULES
+    );
+  } else {
+    return { open, prepared, pockets: null };
+  }
   if (pockets.kind === 'refused') return { open, prepared: pockets, pockets: null };
   // One write: the pocket patch is whole top-level values on top of the settings.
   const merged = {
@@ -175,11 +201,43 @@ function prepareNow(
     params: pockets.params,
     patch: { ...prepared.patch, ...pockets.patch },
   };
-  return { open, prepared: merged, pockets };
+  return { open, prepared: merged, pockets, fills, ...(packed ? { packed } : {}) };
 }
 
 const nothingMoves = (prepared: PreparedDesign, pockets: { rows: readonly unknown[] } | null) =>
   prepared.kind === 'preview' && prepared.changes.length === 0 && (pockets?.rows.length ?? 0) === 0;
+
+const PACK_ONLY = { summary: 'Pack the pockets', target: 'open', set: [], pack: {} };
+
+// The search runs with no click and on the main thread, so its work has a limit.
+const MAX_SEARCH_WORK = 20_000;
+// What one start costs before it packs a pocket, counted in pockets.
+const START_WORK = 10;
+
+/** A locked pocket can make every start give one bin, so the search then ends on none of them early. */
+function packSearchFits({ params, ui }: ReturnType<typeof useDesignerStore.getState>): boolean {
+  const starts = params.width * params.depth * (ui.halfGridMode ? 4 : 1);
+  return starts * (START_WORK + copiesOf(params.cutouts, true).length) <= MAX_SEARCH_WORK;
+}
+
+/**
+ * Whether the card of a pack would shrink the open bin. False also for a bin
+ * whose search would block the page. The card itself has no such limit.
+ */
+export async function packsSmaller(): Promise<boolean> {
+  if ((await variantsOf(useDesignerStore.getState().currentDesignId)).variant) return false;
+  const release = await holdPocketOutlines(useDesignerStore.getState().params);
+  try {
+    const state = useDesignerStore.getState();
+    if (state.itemKind !== 'bin' || !packSearchFits(state)) return false;
+    const { packed } = prepareNow('pack-starter', PACK_ONLY);
+    if (packed === undefined) return false;
+    const { from, to } = packed;
+    return to.width * to.depth < from.width * from.depth;
+  } finally {
+    release();
+  }
+}
 
 /** Prepares a design change on the design open in the bin designer, for its card. */
 export async function prepareDesignCall(
@@ -234,7 +292,7 @@ export async function prepareDesignCall(
       ),
     };
   }
-  const { open, prepared, pockets } = prepareNow(call.id, call.input);
+  const { open, prepared, pockets, packed } = prepareNow(call.id, call.input);
   if (prepared.kind === 'refused') {
     return { ...base, data: null, unavailable: false, settled: prepared.data };
   }
@@ -279,6 +337,7 @@ export async function prepareDesignCall(
     changes: prepared.changes,
     sizes: sizesOf(call.input, prepared.params),
     ...(pockets ? { pocketChanges: pockets.changes } : {}),
+    ...(packed ? { packed } : {}),
     plan,
     ...(prepared.more
       ? { more: prepared.more.map(({ name, changes }) => ({ name, changes })) }
@@ -316,7 +375,7 @@ export function previewDesignCall(call: PreparedCall): void {
   if (data?.tool !== 'design') return;
   // A card that Apply took can show again before its answer comes. Its pockets now
   // have new ids, so a preview would ghost them again.
-  if (Pockets.pocketsOf(data.input) !== null && undos.has(call.id)) return;
+  if (data.pocketChanges !== undefined && undos.has(call.id)) return;
   const { open, prepared, pockets } = prepareNow(call.id, data.input);
   if (prepared.kind !== 'preview') return;
   if (data.target !== 'new' && !sameDesign(open, data)) return;
@@ -364,11 +423,20 @@ function resizeLinked(
 export async function applyDesignCall(
   call: PreparedCall,
   mutations: Mutations,
-  watchBuild = false
+  watchBuild = false,
+  signal?: AbortSignal
 ): Promise<ProposeDesignChangesData> {
+  // From here to a write in the open design nothing waits, so a Stop before this line changes nothing.
+  signal?.throwIfAborted();
   const data = call.data as DesignCallData;
-  const { open, prepared, pockets } = prepareNow(call.id, data.input);
+  const { open, prepared, pockets, packed, fills } = prepareNow(call.id, data.input);
   if (prepared.kind === 'refused') return prepared.data;
+  if (!sameJson(data.packed ?? null, packed ?? null)) {
+    return refusal(
+      'pack',
+      'The bin changed since the card showed its packed size, so nothing changed. Propose the change again to show the new size.'
+    );
+  }
   if (pockets && !sameJson(data.pocketChanges ?? [], pockets.changes)) {
     return refusal(
       'pockets',
@@ -381,7 +449,10 @@ export async function applyDesignCall(
       'The bin changed since the card showed these compartment sizes, so they would come out at other sizes, and nothing changed. Propose the change again to show the new sizes.'
     );
   }
-  const counts = pockets ? { pockets: Pockets.pocketCounts(pockets.rows) } : {};
+  const counts = {
+    ...(pockets ? { pockets: Pockets.pocketCounts(pockets.rows) } : {}),
+    ...(packed ? { packed } : {}),
+  };
   const copy = data.target === 'copy';
   if (data.target !== 'new' && (open === null || !sameDesign(open, data))) {
     return refusal(null, 'Nothing changed: the reader opened another design before applying.');
@@ -422,7 +493,8 @@ export async function applyDesignCall(
     clearDesignCallPreview();
     const made = await createDesign(
       [{ name: prepared.name ?? 'Untitled', params: prepared.params }, ...(prepared.more ?? [])],
-      copy ? data : null
+      copy ? data : null,
+      signal
     );
     Pockets.forgetPocketIds(call.id);
     if (made.outcome !== 'applied') return made;
@@ -446,7 +518,7 @@ export async function applyDesignCall(
     design: data,
     patch: prepared.patch,
     shown: prepared.params,
-    keepFill: namesFill,
+    keepFill: namesFill || fills === true,
     planned,
     result: counts,
   });

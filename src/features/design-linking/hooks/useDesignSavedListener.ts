@@ -26,6 +26,7 @@ import { useCustomBins } from '@/features/bin-designer';
 import type { BinCellMask, BinId, LayoutId } from '@/core/types';
 import { sameCellMask, wellFormedCellMask } from '@/shared/utils/binShape';
 import { hasDesignFootprint } from '@/shared/utils/placementTurn';
+import { asAutomatic } from '../domain/automaticEdit';
 import { onSyncEvent } from '../events';
 import type { DesignSavedEvent } from '../events';
 import { useLinkingStore } from '../store';
@@ -85,11 +86,13 @@ export function useDesignSavedListener(): void {
     });
     if (stale.length === 0) return;
     const updated: BinId[] = [];
-    batch(() => {
-      for (const { id, shape } of stale) {
-        if (isOk(updateBinRef.current(id, { cellMask: shape }))) updated.push(id);
-      }
-    });
+    asAutomatic(() =>
+      batch(() => {
+        for (const { id, shape } of stale) {
+          if (isOk(updateBinRef.current(id, { cellMask: shape }))) updated.push(id);
+        }
+      })
+    );
     // No toast: this pass also runs when the startup refresh fills in masks.
     pulseBins(updated);
     const refused = stale.length - updated.length;

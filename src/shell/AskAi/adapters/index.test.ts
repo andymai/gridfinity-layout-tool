@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { SHARED_PREVIEW_ID, STAGING_ID } from '@/core/constants';
-import { useLayoutStore } from '@/core/store';
+import { useHalfGridModeStore, useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
-import { binId, layoutId } from '@/core/types';
+import { binId, gridUnits, heightUnits, layoutId } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { PreparedCall } from '@/agent/client/session';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
@@ -32,6 +32,86 @@ describe('the layout situation', () => {
     stop?.();
     heard.mockClear();
     show([]);
+    expect(heard).not.toHaveBeenCalled();
+  });
+});
+
+describe('the layout starters that fit', () => {
+  it('offers to fill the drawer only while a cell of the lowest layer is free', () => {
+    const { situation } = renderHook(() => useAskAiAdapter('layout')).result.current;
+    const drawer = { width: gridUnits(2), depth: gridUnits(1), height: heightUnits(12) };
+    const show = (bins: ReturnType<typeof createTestBin>[]): void =>
+      useLayoutStore.setState({ layout: createTestLayout({ drawer, bins }) });
+    const cell = { width: gridUnits(1), depth: gridUnits(1), y: gridUnits(0) };
+    show([createTestBin({ ...cell, x: gridUnits(0) })]);
+    expect(situation?.fits?.('fillRest')).toBe(true);
+    const before = situation?.subject?.();
+    show([
+      createTestBin({ ...cell, x: gridUnits(0) }),
+      createTestBin({ ...cell, x: gridUnits(1), id: binId('b') }),
+    ]);
+    expect(situation?.fits?.('fillRest')).toBe(false);
+    expect(situation?.fits?.('add')).toBe(true);
+    expect(situation?.subject?.()).not.toBe(before);
+    const gap = [createTestBin({ ...cell, x: gridUnits(0), width: gridUnits(1.5) })];
+    show(gap);
+    expect(situation?.fits?.('fillRest')).toBe(false);
+    // The app turns the mode on for a bin of a half unit, and a fill then takes half cells too.
+    useHalfGridModeStore.setState({ halfGridMode: true });
+    expect(situation?.fits?.('fillRest')).toBe(true);
+    useHalfGridModeStore.setState({ halfGridMode: false });
+  });
+});
+
+describe('the room for a fill', () => {
+  const cell = { y: gridUnits(0), width: gridUnits(1), depth: gridUnits(1) };
+  const roomIn = (
+    width: number,
+    depth: number,
+    bins: ReturnType<typeof createTestBin>[]
+  ): boolean | undefined => {
+    const { situation } = renderHook(() => useAskAiAdapter('layout')).result.current;
+    const drawer = { width: gridUnits(width), depth: gridUnits(depth), height: heightUnits(12) };
+    useLayoutStore.setState({ layout: createTestLayout({ drawer, bins }) });
+    return situation?.fits?.('fillRest');
+  };
+
+  it('finds the room beside a bin that stands on a half cell', () => {
+    expect(roomIn(2.5, 1, [createTestBin({ ...cell, x: gridUnits(0.5) })])).toBe(true);
+    const half = { ...cell, width: gridUnits(0.5) };
+    const full = [
+      createTestBin({ ...half, x: gridUnits(0) }),
+      createTestBin({ ...cell, x: gridUnits(0.5), id: binId('b') }),
+    ];
+    expect(roomIn(1.5, 1, full)).toBe(false);
+  });
+
+  it('counts no cell that the end support of a slanted bin holds', () => {
+    const slanted = createTestBin({
+      ...cell,
+      x: gridUnits(0),
+      width: gridUnits(4),
+      height: heightUnits(6),
+      slant: { side: 'back', angleDeg: 45, endSupport: true },
+    });
+    const { slant: _slant, ...upright } = slanted;
+    expect(roomIn(4, 2, [upright])).toBe(true);
+    expect(roomIn(4, 2, [slanted])).toBe(false);
+  });
+
+  it('tells a new chat when half-grid mode makes room', () => {
+    expect(roomIn(2.5, 1, [createTestBin({ ...cell, x: gridUnits(0), width: gridUnits(2) })])).toBe(
+      false
+    );
+    const { situation } = renderHook(() => useAskAiAdapter('layout')).result.current;
+    const heard = vi.fn();
+    const stop = situation?.subscribe(heard);
+    useHalfGridModeStore.setState({ halfGridMode: true });
+    expect(heard).toHaveBeenCalled();
+    expect(situation?.fits?.('fillRest')).toBe(true);
+    stop?.();
+    heard.mockClear();
+    useHalfGridModeStore.setState({ halfGridMode: false });
     expect(heard).not.toHaveBeenCalled();
   });
 });
