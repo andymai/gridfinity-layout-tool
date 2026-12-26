@@ -13,7 +13,7 @@ import { STAGING_ID } from '@/core/constants';
 import { defineCommand } from '../../defineCommand';
 import { layoutSetActiveBaseplateSchema } from '@/core/cqrs/validation/schemas';
 import { computeDisplacedBins } from '../drawer/displacement';
-import { withoutMarksOutdatedByPadding } from '@/core/cqrs/v2/domain/bin/printedMark';
+import { withoutMarksOutdatedByFrame } from '@/core/cqrs/v2/domain/bin/printedMark';
 import type { ActiveBaseplateSetEvent } from '../../../events/drawerEvents';
 
 export const setActiveBaseplate = defineCommand({
@@ -62,11 +62,10 @@ export const setActiveBaseplate = defineCommand({
   },
   apply: (event, draft) => {
     draft.activeBaseplateId = event.payload.designId;
-    draft.bins = withoutMarksOutdatedByPadding(
+    draft.bins = withoutMarksOutdatedByFrame(
       draft.bins,
-      draft.drawer,
-      draft.baseplateParams,
-      event.payload.params
+      { drawer: draft.drawer, baseplateParams: draft.baseplateParams },
+      { drawer: draft.drawer, baseplateParams: event.payload.params }
     );
     draft.baseplateParams = event.payload.params;
     const displaced = event.payload.displacedBinIds ?? [];

@@ -689,14 +689,39 @@ describe('v2 bin.update', () => {
       expect(payload.changes.printed).toBeUndefined();
     });
 
-    it('keeps the mark when a move drops an explicit overhang', () => {
+    it('clears the mark when a move drops the overhang that the print has', () => {
       const bin = makeBin('bin_1', {
         printed: true,
         overhang: { left: 0, right: 7, front: 0, back: 0 },
       });
-      const payload = changesFor(bin, { x: 2 });
-      expect('overhang' in payload.changes).toBe(true);
-      expect('printed' in payload.changes).toBe(false);
+      expect('printed' in changesFor(bin, { x: 2 }).changes).toBe(true);
+      expect('printed' in changesFor(bin, { x: 0 }).changes).toBe(true);
+      const plain = { ...bin, overhang: { left: 0, right: 0, front: 0, back: 0 } };
+      expect('printed' in changesFor(plain, { x: 2 }).changes).toBe(false);
+    });
+
+    it('clears the mark when a bin that fills the margin leaves its edge or turns', () => {
+      const bin = makeBin('bin_1', { printed: true, extendToMargin: true, width: gridUnits(2) });
+      const layout = makeLayout({
+        bins: [bin],
+        baseplateParams: {
+          magnetHoles: false,
+          magnetDiameter: mm(6),
+          magnetDepth: mm(2),
+          paddingLeft: mm(3),
+          paddingRight: mm(0),
+          paddingFront: mm(0),
+          paddingBack: mm(0),
+        },
+      });
+      const clears = (updates: Record<string, unknown>): boolean => {
+        const result = updateBin.handle({ id: bin.id, updates }, { aggregate: layout });
+        if (!isOk(result)) throw new Error('update refused');
+        return 'printed' in result.value.event.payload.changes;
+      };
+      expect(clears({ x: 1 })).toBe(true);
+      expect(clears({ width: 1, depth: 2 })).toBe(true);
+      expect(clears({ y: 1 })).toBe(false);
     });
 
     it('keeps the mark when the same wall settings are sent again', () => {

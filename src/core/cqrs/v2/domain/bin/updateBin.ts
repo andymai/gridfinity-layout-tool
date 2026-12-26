@@ -23,6 +23,7 @@ import {
   heightUnits,
 } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
+import { marginReach, moveOutdatesPrint } from './printedMark';
 import { binUpdateSchema } from '@/core/cqrs/validation/schemas';
 import { sameCellMask, wellFormedCellMask } from '@/shared/utils/binShape';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
@@ -88,26 +89,23 @@ export function violatesLock(
   );
 }
 
-function outdatesPrint(existing: Bin, changes: Partial<Bin>, squareGrid: boolean): boolean {
-  const next: Bin = { ...existing, ...changes };
-  // With another pitch in Y, a turned bin has another size in mm.
+function outdatesPrint(existing: Bin, next: Bin, layout: Layout): boolean {
+  // With another pitch in Y, a turned bin has another size in mm. A bin that
+  // reaches into the margin does not turn its walls with it.
+  const turnsWhole =
+    effectiveGridUnitMmY(layout) === layout.gridUnitMm && marginReach(next, layout) === null;
   const footprint = (bin: Bin): string => {
     const sides = [bin.width, bin.depth];
-    return (squareGrid ? sides.sort((a, b) => a - b) : sides).join('x');
+    return (turnsWhole ? sides.sort((a, b) => a - b) : sides).join('x');
   };
   const walls = (bin: Bin): string =>
-    JSON.stringify([
-      bin.overhang,
-      bin.slant,
-      bin.extendToMargin === true,
-      bin.marginTaper,
-      bin.cellMask,
-    ]);
+    JSON.stringify([bin.slant, bin.extendToMargin === true, bin.marginTaper, bin.cellMask]);
   return (
     next.height !== existing.height ||
     footprint(next) !== footprint(existing) ||
     next.linkedDesignId !== existing.linkedDesignId ||
-    walls(next) !== walls(existing)
+    walls(next) !== walls(existing) ||
+    moveOutdatesPrint(existing, next, layout)
   );
 }
 
@@ -203,15 +201,6 @@ export const updateBin = defineCommand({
       return err(layoutInvalidOperation('updateBin', `Bin ${id} is size-locked`));
     }
 
-    const squareGrid = effectiveGridUnitMmY(ctx.aggregate) === ctx.aggregate.gridUnitMm;
-    if (
-      existing.printed === true &&
-      !('printed' in changes) &&
-      outdatesPrint(existing, changes, squareGrid)
-    ) {
-      changes.printed = undefined;
-    }
-
     const spatial =
       changes.x !== undefined ||
       changes.y !== undefined ||
@@ -233,6 +222,14 @@ export const updateBin = defineCommand({
     if (shape !== undefined) changes.cellMask = shape ?? undefined;
 
     const merged: Bin = { ...existing, ...changes };
+
+    if (
+      existing.printed === true &&
+      !('printed' in changes) &&
+      outdatesPrint(existing, merged, ctx.aggregate)
+    ) {
+      changes.printed = undefined;
+    }
 
     // A new height or clearance moves every bin resting on this one, and a
     // change to the slant, or to the overhang or taper that keeps a bin

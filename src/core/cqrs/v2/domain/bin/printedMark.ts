@@ -1,5 +1,5 @@
-import type { Bin, Layout, OverhangConfig, StoredBaseplateParams } from '@/core/types';
-import { binMarginSides, explicitBinOverhang } from '@/shared/utils/drawerMargin';
+import type { Bin, Layout, OverhangConfig } from '@/core/types';
+import { abuttingEdges, binMarginSides, explicitBinOverhang } from '@/shared/utils/drawerMargin';
 
 const SIDE_EPS_MM = 1e-6;
 
@@ -28,26 +28,46 @@ export function withoutPrintedMarks<T extends Pick<Bin, 'printed'>>(bins: readon
   return bins.map((bin) => (bin.printed === true ? { ...bin, printed: undefined } : bin));
 }
 
+/** What decides how far a bin that extends to the margin reaches. */
+export type MarginFrame = Pick<Layout, 'drawer' | 'baseplateParams'>;
+
+/** The margin that the bin's walls reach into, or null when they stay on its cells. */
+export function marginReach(bin: Bin, { drawer, baseplateParams }: MarginFrame): string | null {
+  if (bin.extendToMargin !== true || explicitBinOverhang(bin) !== null) return null;
+  const { left, right, front, back } = binMarginSides(bin, drawer, baseplateParams);
+  const edges = abuttingEdges(bin, drawer);
+  const flares = bin.marginTaper?.enabled === true && Object.values(edges).some(Boolean);
+  if (!flares && left + right + front + back <= SIDE_EPS_MM) return null;
+  return JSON.stringify([
+    [left, right, front, back],
+    baseplateParams?.overTile === true,
+    flares && [edges.left, edges.right, edges.front, edges.back],
+  ]);
+}
+
 /**
- * Clears the mark of each bin whose walls a new padding moves. It reads the
- * layout alone, not the linked design, so a replay gives the same marks.
+ * Whether a move, or a new frame around the bin, changes its walls. It reads
+ * the layout alone, not the linked design, so a replay gives the same marks.
  */
-export function withoutMarksOutdatedByPadding<T extends Bin>(
+export function moveOutdatesPrint(
+  before: Bin,
+  after: Bin,
+  frameBefore: MarginFrame,
+  frameAfter: MarginFrame = frameBefore
+): boolean {
+  return (
+    overhangOutdatesPrint(before.overhang, after.overhang) ||
+    marginReach(before, frameBefore) !== marginReach(after, frameAfter)
+  );
+}
+
+export function withoutMarksOutdatedByFrame<T extends Bin>(
   bins: readonly T[],
-  drawer: Layout['drawer'],
-  before: StoredBaseplateParams | undefined,
-  after: StoredBaseplateParams | undefined
+  before: MarginFrame,
+  after: MarginFrame
 ): T[] {
-  const reach = (bin: Bin, params: StoredBaseplateParams | undefined): string => {
-    const { left, right, front, back } = binMarginSides(bin, drawer, params);
-    const reaches = left + right + front + back > SIDE_EPS_MM;
-    return JSON.stringify([left, right, front, back, reaches && params?.overTile === true]);
-  };
   return bins.map((bin) =>
-    bin.printed === true &&
-    bin.extendToMargin === true &&
-    explicitBinOverhang(bin) === null &&
-    reach(bin, before) !== reach(bin, after)
+    bin.printed === true && moveOutdatesPrint(bin, bin, before, after)
       ? { ...bin, printed: undefined }
       : bin
   );

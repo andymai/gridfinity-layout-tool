@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { produce } from 'immer';
+import { STAGING_ID } from '@/core/constants';
 import { isOk } from '@/core/result';
 import type { Bin, Layout, StoredBaseplateParams } from '@/core/types';
 import { gridUnits, mm } from '@/core/types';
 import type { DomainEvent } from '@/core/cqrs/events';
 import { applyEvent } from '@/core/cqrs/projection/replay';
+import { updateDrawer } from '../drawer/updateDrawer';
 import { setActiveBaseplate } from '../layout/setActiveBaseplate';
 import { setBaseplateParams } from '../layout/setBaseplateParams';
+import { moveBinFromStaging } from './moveBinFromStaging';
+import { restoreBinsFromStaging } from './restoreBinsFromStaging';
 import { makeBin, makeLayout } from './_testHelpers';
 
 const params = {
@@ -72,5 +76,84 @@ describe('the printed mark when the baseplate padding changes', () => {
 
   it('stays when the change leaves the padding as it was', () => {
     expect(printedAfter({}, { magnetDepth: mm(3) })).toBe(true);
+  });
+});
+
+describe('the printed mark when a bin or its edge moves', () => {
+  type Command = { apply: (event: never, draft: Layout) => void };
+
+  function printedAfterEvent(command: Command, event: DomainEvent, layout: Layout): boolean {
+    const live = produce(layout, (draft) => command.apply(event as never, draft as Layout));
+    const replayed = applyEvent(layout, event);
+    expect(replayed.bins[0].printed === true).toBe(live.bins[0].printed === true);
+    return live.bins[0].printed === true;
+  }
+  const layoutOf = (bin: Partial<Bin>): Layout =>
+    makeLayout({
+      bins: [makeBin('bin_1', { printed: true, extendToMargin: true, ...bin })],
+      baseplateParams: { ...params, paddingRight: mm(4) },
+    });
+
+  function resize(bin: Partial<Bin>, width: number): boolean {
+    const layout = layoutOf(bin);
+    const result = updateDrawer.handle({ width }, { aggregate: layout });
+    if (!isOk(result)) throw new Error('handle failed');
+    const event = { type: 'drawer.updated' as const, payload: result.value.event.payload, meta };
+    return printedAfterEvent(updateDrawer, event, layout);
+  }
+
+  it('goes when a resize takes the drawer edge away from the bin', () => {
+    expect(resize({ x: gridUnits(5) }, 8)).toBe(false);
+    expect(resize({ x: gridUnits(0) }, 8)).toBe(true);
+    expect(resize({ x: gridUnits(5), extendToMargin: undefined }, 8)).toBe(true);
+  });
+
+  it('goes when the bin comes back from the stash off its edge', () => {
+    const back = (x: number): boolean => {
+      const layout = layoutOf({ layerId: STAGING_ID });
+      const result = moveBinFromStaging.handle(
+        { id: 'bin_1', layerId: 'layer_1', x, y: 0 },
+        { aggregate: layout }
+      );
+      if (!isOk(result)) throw new Error('handle failed');
+      const event = {
+        type: 'bin.movedFromStaging' as const,
+        payload: result.value.event.payload,
+        meta,
+      };
+      return printedAfterEvent(moveBinFromStaging, event, layout);
+    };
+    expect(back(2)).toBe(false);
+    expect(back(0)).toBe(true);
+  });
+
+  it('goes when the stash return drops the overhang that the print has', () => {
+    const restore = (overhang: Bin['overhang']): boolean => {
+      const layout = layoutOf({ layerId: STAGING_ID, extendToMargin: undefined, overhang });
+      const result = restoreBinsFromStaging.handle(
+        { ids: ['bin_1'], layerId: 'layer_1' },
+        { aggregate: layout }
+      );
+      if (!isOk(result)) throw new Error('handle failed');
+      const event = {
+        type: 'bin.restoredFromStaging' as const,
+        payload: result.value.event.payload,
+        meta,
+      };
+      return printedAfterEvent(restoreBinsFromStaging, event, layout);
+    };
+    expect(restore({ left: 0, right: 7, front: 0, back: 0 })).toBe(false);
+    expect(restore(undefined)).toBe(true);
+  });
+
+  it('goes when a flared bin leaves an edge that has no padding', () => {
+    const flared = {
+      marginTaper: { profile: 'straight', bandHeight: 10, enabled: true, flare: 2 },
+    } as unknown as Partial<Bin>;
+    const layout = { ...layoutOf({ ...flared, x: gridUnits(5) }), baseplateParams: params };
+    const result = updateDrawer.handle({ width: 8 }, { aggregate: layout });
+    if (!isOk(result)) throw new Error('handle failed');
+    const event = { type: 'drawer.updated' as const, payload: result.value.event.payload, meta };
+    expect(printedAfterEvent(updateDrawer, event, layout)).toBe(false);
   });
 });

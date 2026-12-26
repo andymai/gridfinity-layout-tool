@@ -14,8 +14,8 @@ import { produce } from 'immer';
 import type { DomainEvent } from '../events';
 import { applyChangeSetEvents } from '../changeSet/simulate';
 import {
-  overhangOutdatesPrint,
-  withoutMarksOutdatedByPadding,
+  moveOutdatesPrint,
+  withoutMarksOutdatedByFrame,
   withoutPrintedMarks,
 } from '@/core/cqrs/v2/domain/bin/printedMark';
 
@@ -66,15 +66,20 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
     case 'bin.restoredFromStaging': {
       const ids = new Set(event.payload.moves.map((m) => m.id));
       const { layerId } = event.payload;
-      next.bins = next.bins.map((b) =>
-        ids.has(b.id) ? { ...b, layerId, overhang: undefined } : b
-      );
+      next.bins = next.bins.map((b) => {
+        if (!ids.has(b.id)) return b;
+        const restored = { ...b, layerId, overhang: undefined };
+        return moveOutdatesPrint(b, restored, next)
+          ? { ...restored, printed: undefined }
+          : restored;
+      });
       break;
     }
 
     case 'bin.movedFromStaging': {
       const bin = next.bins.find((b) => b.id === event.payload.id);
       if (bin) {
+        const before = { ...bin };
         bin.layerId = event.payload.layerId;
         bin.x = gridUnits(event.payload.x);
         bin.y = gridUnits(event.payload.y);
@@ -84,6 +89,7 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
           bin.height = heightUnits(event.payload.height);
         }
         if (event.payload.previousOverhang !== undefined) bin.overhang = undefined;
+        if (bin.printed === true && moveOutdatesPrint(before, bin, next)) bin.printed = undefined;
       }
       break;
     }
@@ -97,8 +103,8 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       next.bins = next.bins.map((b) => {
         const p = byId.get(b.id);
         if (!p) return b;
-        const printed = overhangOutdatesPrint(b.overhang, p.overhang) ? undefined : b.printed;
-        return { ...b, x: p.x, y: p.y, overhang: p.overhang, printed };
+        const moved = { ...b, x: p.x, y: p.y, overhang: p.overhang };
+        return moveOutdatesPrint(b, moved, next) ? { ...moved, printed: undefined } : moved;
       });
       break;
     }
@@ -161,6 +167,10 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       break;
 
     case 'drawer.updated':
+      next.bins = withoutMarksOutdatedByFrame(next.bins, next, {
+        drawer: { ...next.drawer, ...event.payload.changes },
+        baseplateParams: next.baseplateParams,
+      });
       Object.assign(next.drawer, event.payload.changes);
       // Mirror updateDrawer.apply(): a reset-to-rectangle rides as an
       // explicitly-undefined outline; the key must end up absent, not
@@ -238,12 +248,10 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       break;
 
     case 'layout.baseplateParamsSet': {
-      next.bins = withoutMarksOutdatedByPadding(
-        next.bins,
-        next.drawer,
-        next.baseplateParams,
-        event.payload.params
-      );
+      next.bins = withoutMarksOutdatedByFrame(next.bins, next, {
+        drawer: next.drawer,
+        baseplateParams: event.payload.params,
+      });
       next.baseplateParams = event.payload.params;
       // Mirror setBaseplateParams.apply(): padding moves the perimeter frame
       //, so the event may carry a displacement cascade. Absent on
@@ -259,12 +267,10 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
 
     case 'layout.activeBaseplateSet': {
       next.activeBaseplateId = event.payload.designId;
-      next.bins = withoutMarksOutdatedByPadding(
-        next.bins,
-        next.drawer,
-        next.baseplateParams,
-        event.payload.params
-      );
+      next.bins = withoutMarksOutdatedByFrame(next.bins, next, {
+        drawer: next.drawer,
+        baseplateParams: event.payload.params,
+      });
       next.baseplateParams = event.payload.params;
       const displaced = new Set(event.payload.displacedBinIds ?? []);
       if (displaced.size > 0) {

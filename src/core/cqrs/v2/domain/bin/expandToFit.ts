@@ -21,7 +21,7 @@ import type { BinId, GridUnits, OverhangConfig } from '@/core/types';
 import { binId as toBinId, gridUnits } from '@/core/types';
 import { resolveExpandToFit } from '@/shared/utils/expandToFit';
 import { defineCommand } from '../../defineCommand';
-import { overhangOutdatesPrint } from '@/core/cqrs/v2/domain/bin/printedMark';
+import { moveOutdatesPrint } from '@/core/cqrs/v2/domain/bin/printedMark';
 import { binExpandToFitSchema } from '@/core/cqrs/validation/schemas';
 
 export interface ExpandedPlacement {
@@ -99,12 +99,11 @@ export const expandToFit = defineCommand({
     for (const p of event.payload.placements) {
       const bin = draft.bins.find((b) => b.id === p.id);
       if (!bin) continue;
-      if (bin.printed === true && overhangOutdatesPrint(bin.overhang, p.overhang)) {
-        bin.printed = undefined;
-      }
+      const before = { ...bin };
       bin.x = p.x;
       bin.y = p.y;
       bin.overhang = p.overhang;
+      if (bin.printed === true && moveOutdatesPrint(before, bin, draft)) bin.printed = undefined;
     }
   },
 });
