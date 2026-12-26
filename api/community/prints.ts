@@ -11,9 +11,11 @@
  * and blob pipeline.
  */
 
-import { del, put } from '@vercel/blob';
+import { del } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
+import { putAllOrNone } from '../_lib/blobStore.js';
+import type { BlobUpload } from '../_lib/blobStore.js';
 import { logger } from '../_lib/logger.js';
 import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
 import { readOptionalSession, requireSession } from '../_lib/session.js';
@@ -313,34 +315,29 @@ async function handleUpsert(
 
   const now = Date.now();
   const newPhotos = payload.photos.filter((photo) => photo.kind === 'new');
-  // Only an upload advances the revision. Blob paths are (rev, index) and
-  // upload at `allowOverwrite: false`, so every batch needs a rev of its own or
-  // an edit that adds one photo while keeping another would target the kept
-  // photo's path and collide. A settings-only edit uploads nothing, so it holds
-  // the revision steady instead of churning it.
+  // Only an upload advances the revision, which numbers the photo batches in
+  // their blob paths. It does not keep two uploads apart: a retry after a
+  // failure and a new post after a delete compute the same revision again. The
+  // random suffix does that.
   const previousRev = existing?.rev ?? 0;
   const rev = newPhotos.length > 0 ? previousRev + 1 : Math.max(previousRev, 1);
 
-  const uploadWebp = (path: string, base64: string): Promise<{ url: string }> =>
-    put(path, Buffer.from(base64, 'base64'), {
-      access: 'public',
-      contentType: 'image/webp',
-      addRandomSuffix: false,
-      allowOverwrite: false,
-    });
+  const webpUpload = (path: string, base64: string): BlobUpload => ({
+    path,
+    body: Buffer.from(base64, 'base64'),
+    contentType: 'image/webp',
+    addRandomSuffix: true,
+  });
 
-  const uploaded = await Promise.all(
-    newPhotos.map(async (photo, index) => {
-      const full = await uploadWebp(
+  const uploadedUrls = await putAllOrNone(
+    newPhotos.flatMap(({ base64, thumbBase64 }, index) => {
+      const photo = webpUpload(
         communityPrintPhotoBlobPath(designId, authorPublicId, rev, index),
-        photo.base64
+        base64
       );
-      if (photo.thumbBase64 === null) return { url: full.url, thumbUrl: '' };
-      const thumb = await uploadWebp(
-        communityPrintThumbBlobPath(designId, authorPublicId, rev, index),
-        photo.thumbBase64
-      );
-      return { url: full.url, thumbUrl: thumb.url };
+      if (thumbBase64 === null) return [photo];
+      const thumbPath = communityPrintThumbBlobPath(designId, authorPublicId, rev, index);
+      return [photo, webpUpload(thumbPath, thumbBase64)];
     })
   );
 
@@ -353,9 +350,14 @@ async function handleUpsert(
   // record; '' where there is none, which is every photo uploaded before this
   // field existed.
   const existingThumbs = existing?.photoThumbs ?? [];
-  let uploadIndex = 0;
+  let urlIndex = 0;
   const rebuilt = payload.photos.map((photo) => {
-    if (photo.kind === 'new') return uploaded[uploadIndex++];
+    if (photo.kind === 'new') {
+      return {
+        url: uploadedUrls[urlIndex++],
+        thumbUrl: photo.thumbBase64 === null ? '' : uploadedUrls[urlIndex++],
+      };
+    }
     const previousIndex = existingPhotos.indexOf(photo.url);
     return { url: photo.url, thumbUrl: existingThumbs[previousIndex] ?? '' };
   });
@@ -403,15 +405,10 @@ async function handleUpsert(
     }
     await redis.sadd(communityPrintedKey(session.userId), designId);
   } catch (writeErr) {
-    // The photos are already at public, predictable paths; without this the
-    // failed edit strands CDN assets no record references.
-    if (uploaded.length > 0) {
-      // Both sizes: each upload wrote up to two blobs, and rolling back only
-      // the photo would strand its copy at a public path no record names.
-      const orphans = uploaded.flatMap((blob) =>
-        blob.thumbUrl === '' ? [blob.url] : [blob.url, blob.thumbUrl]
-      );
-      await del(orphans).catch((delErr: unknown) => {
+    // The photos are already at public paths; without this the failed edit
+    // strands CDN assets no record references.
+    if (uploadedUrls.length > 0) {
+      await del(uploadedUrls).catch((delErr: unknown) => {
         logger.error('Rollback failed: orphan print photos left after write failure', {
           designId,
           error: delErr instanceof Error ? delErr.message : String(delErr),

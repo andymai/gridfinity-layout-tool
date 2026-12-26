@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { put, head, del, list, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import type { PutBlobResult, HeadBlobResult } from '@vercel/blob';
+import { logger } from './logger.js';
 
 /**
  * Thin, typed wrapper around `@vercel/blob` for JSON payloads.
@@ -218,6 +219,43 @@ export async function putContentAddressed(
     if (raced) return raced.url;
     throw error;
   }
+}
+
+export interface BlobUpload {
+  readonly path: string;
+  readonly body: Buffer;
+  readonly contentType: string;
+  /** Default: false. A path that a retry can compute again needs it. */
+  readonly addRandomSuffix?: boolean;
+}
+
+/**
+ * Upload every file and return the URLs in the order of `uploads`. When one
+ * fails, the files that landed are deleted before the failure is thrown. The
+ * delete waits for every upload to settle, because one that is still on its way
+ * would land after it.
+ */
+export async function putAllOrNone(uploads: readonly BlobUpload[]): Promise<string[]> {
+  const results = await Promise.allSettled(
+    uploads.map(({ path, body, contentType, addRandomSuffix = false }) =>
+      put(path, body, { access: 'public', contentType, addRandomSuffix, allowOverwrite: false })
+    )
+  );
+  const urls = results.flatMap((result) =>
+    result.status === 'fulfilled' ? [result.value.url] : []
+  );
+  const failed = results.find((result) => result.status === 'rejected');
+  if (failed === undefined) return urls;
+
+  if (urls.length > 0) {
+    await del(urls).catch((delErr: unknown) => {
+      logger.error('Rollback failed: orphan blobs left after a failed upload', {
+        files: urls.length,
+        error: delErr instanceof Error ? delErr.message : String(delErr),
+      });
+    });
+  }
+  throw failed.reason;
 }
 
 /** The URL of a blob whose path starts with `prefix`, or null when there is none. */

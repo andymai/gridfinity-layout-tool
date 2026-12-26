@@ -1,7 +1,8 @@
 /** POST /api/community: publish a design, resolving lineage and refusing exact duplicates. */
 import { randomUUID } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { del, put } from '@vercel/blob';
+import { del } from '@vercel/blob';
+import { putAllOrNone } from './blobStore.js';
 import {
   cardFromRecord,
   communityDesignUrl,
@@ -328,28 +329,19 @@ export async function handlePublish(req: VercelRequest, res: VercelResponse): Pr
 
       const id = generateCommunityDesignId();
       const now = Date.now();
-      const [thumbBlobs, meshBlob] = await Promise.all([
-        Promise.all(
-          payload.thumbnails.map((thumbnail, angle) =>
-            put(
-              communityThumbBlobPath(id, FIRST_REVISION, angle),
-              Buffer.from(thumbnail, 'base64'),
-              {
-                access: 'public',
-                contentType: 'image/webp',
-                addRandomSuffix: false,
-                allowOverwrite: false,
-              }
-            )
-          )
-        ),
-        put(communityMeshBlobPath(id, FIRST_REVISION), Buffer.from(payload.glb, 'base64'), {
-          access: 'public',
+      const uploadedAssets = await putAllOrNone([
+        {
+          path: communityMeshBlobPath(id, FIRST_REVISION),
+          body: Buffer.from(payload.glb, 'base64'),
           contentType: 'model/gltf-binary',
-          addRandomSuffix: false,
-          allowOverwrite: false,
-        }),
+        },
+        ...payload.thumbnails.map((thumbnail, angle) => ({
+          path: communityThumbBlobPath(id, FIRST_REVISION, angle),
+          body: Buffer.from(thumbnail, 'base64'),
+          contentType: 'image/webp',
+        })),
       ]);
+      const [meshUrl, ...thumbnails] = uploadedAssets;
 
       const record: CommunityDesignRecord = {
         id,
@@ -368,8 +360,8 @@ export async function handlePublish(req: VercelRequest, res: VercelResponse): Pr
             ? deriveAssemblyMetrics(payload.envelope ?? {}, payload.heightUnits ?? 1)
             : deriveCommunityMetrics(payload.params ?? {}),
         lineage,
-        thumbnails: thumbBlobs.map((blob) => blob.url),
-        meshUrl: meshBlob.url,
+        thumbnails,
+        meshUrl,
         photos: [],
         featured: false,
         createdAt: now,
@@ -401,7 +393,6 @@ export async function handlePublish(req: VercelRequest, res: VercelResponse): Pr
         // The thumbnails and GLB were already uploaded to public, predictable
         // paths; without this cleanup a failed publish would strand CDN assets
         // that no record references and no purge can enumerate.
-        const uploadedAssets = [...thumbBlobs.map((blob) => blob.url), meshBlob.url];
         await del(uploadedAssets).catch((delErr: unknown) => {
           logger.error('Rollback failed: orphan community assets left after publish failure', {
             id,
