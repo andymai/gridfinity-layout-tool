@@ -4,8 +4,12 @@ import type { RefObject } from 'react';
 import { useThree } from '@react-three/fiber';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { collectAssemblyIds } from '@/features/bin-designer/utils/assemblyTree';
+import { isTextEntryTarget } from '@/shared/utils/formControlTarget';
 import { focusOwnsKeys } from '../panel/CutoutsSection/handlers/keyboardHandler';
 import { FINE_SNAP_MM } from './workshopPlacement';
+
+/** Select all, copy, paste and duplicate, each with Ctrl or Cmd. */
+const PART_CHORD_KEYS: ReadonlySet<string> = new Set('acvd');
 
 interface WorkshopKeyboardOptions {
   /** Where the pointer rests on a surface, in the store frame (mm). */
@@ -42,7 +46,10 @@ export function useWorkshopKeyboard({ hoverRef, setFineSnap }: WorkshopKeyboardO
       }
       // The camera's R shortcut can run first. It prevents the default, but leaves the key to a selection.
       const isRotateKey = e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey;
-      if (focusOwnsKeys(e.target) || (e.defaultPrevented && !isRotateKey)) return;
+      if (e.defaultPrevented && !isRotateKey) return;
+      // A clicked picker or switch keeps the focus but has no use for a chord, so only a text field stops one.
+      const isPartChord = (e.ctrlKey || e.metaKey) && PART_CHORD_KEYS.has(e.key.toLowerCase());
+      if (isPartChord ? isTextEntryTarget(e.target) : focusOwnsKeys(e.target)) return;
       const selection = store.ui.selectedAssemblyPartIds;
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
