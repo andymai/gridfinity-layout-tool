@@ -3,7 +3,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { startupFiles } from './check-startup-budget';
+import { preloadedFiles } from './check-startup-budget';
 
 export interface RequestBudget {
   readonly jsFiles: number;
@@ -102,8 +102,8 @@ function main(): void {
     if (!file.endsWith('.js')) continue;
     chunks.set(file, chunkImports(fs.readFileSync(path.join(assets, file), 'utf8')));
   }
-  const startup = startupFiles(fs.readFileSync(path.join(dist, 'index.html'), 'utf8')).map((file) =>
-    path.basename(file)
+  const startup = preloadedFiles(fs.readFileSync(path.join(dist, 'index.html'), 'utf8')).map(
+    (file) => path.basename(file)
   );
   const measured: Measured = {
     jsFiles: chunks.size,
