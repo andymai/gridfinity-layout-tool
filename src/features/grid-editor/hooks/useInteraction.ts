@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
 import type { RefObject } from 'react';
-import type { BinId, Coord, ResizeHandle } from '@/core/types';
+import type { BinId, Coord, Interaction, ResizeHandle } from '@/core/types';
 import { useLayoutStore, useSelectionStore, useInteractionStore } from '@/core/store';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
@@ -227,7 +227,9 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
 
     const getInteraction = () => useInteractionStore.getState().interaction;
 
-    let waitingMove: { coords: Coord; clamped: Coord } | null = null;
+    // `from` ties the move to its interaction: another one can take over within
+    // the frame without a null in between, and must not get this move.
+    let waitingMove: { coords: Coord; clamped: Coord; from: Interaction } | null = null;
 
     const releaseCapture = () => {
       if (!capturedPointerRef.current) return;
@@ -265,8 +267,8 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
     const processWaitingMove = () => {
       const move = waitingMove;
       waitingMove = null;
-      if (!move) return;
-      const type = getInteraction()?.type;
+      if (!move || getInteraction() !== move.from) return;
+      const { type } = move.from;
       if (type === 'drag') {
         dragModeRef.current.handleMove(move.coords, move.clamped);
       } else if (type === 'resize') {
@@ -298,7 +300,7 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
         drawModeRef.current.handleMove(coords, clamped);
       } else {
         // Drag, resize, stagingDrag involve heavy validation - throttle to RAF
-        waitingMove = { coords, clamped };
+        waitingMove = { coords, clamped, from: interaction };
         processHeavyMove();
       }
 
