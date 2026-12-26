@@ -32,13 +32,13 @@ description: Validate and debug bin/baseplate geometry changes — failing binGe
 
 ### Prove that a refactor moves no geometry
 
-Scenario snapshots pin only the triangle count. Compare the branch with main instead: every catalog bin with its lid, label plates and other loose parts, and a list of baseplates.
+Scenario snapshots pin only the triangle count. Compare the branch with main instead: bins, their loose parts and baseplates.
 
 1. Use two clean worktrees, main at the merge base and the branch, on one machine with one lockfile. The hashes do not repeat between CPUs.
 2. Start with an empty `$DIR`. In each worktree, run shards `1/4` to `4/4`, at most two at a time: `GEOM_OUT=$DIR/branch-1.json GEOM_SHARD=1/4 pnpm exec vitest run --config vitest.profile.config.ts __kernel-tests__/geometrySnapshot`. Each run must exit 0. For a small area, set `GEOM_FILTER` to a regular expression on the row name `category/name/mode/part`, such as `/lid$` or `^baseplate/`, and leave the shards out.
 3. Compare: `pnpm exec tsx scripts/compare-kernel-parity.ts --strict $DIR/main-*.json --against $DIR/branch-*.json`. It exits 1 on a moved vertex or triangle, a changed error, or a row that only one side has. Check the two commits that it prints, and put the report in the PR.
-4. A row where only `tags` differ can be noise, because a face is known by its memory address. Build that row alone on both sides with `GEOM_FILTER`, and judge that result.
-5. Read the list of rows that fail to build on both sides: they compare as equal and prove nothing. A part that the header of `geometrySnapshot.test.ts` lists as not covered needs its own proof.
+4. A row where only `tags` differ can be noise, because a face is known by its memory address. Build it alone on both sides with `GEOM_FILTER`.
+5. 0 differences prove nothing for a row that fails to build on both sides, or for code that no row reaches. The header of `geometrySnapshot.test.ts` lists known gaps and the coverage flags that find others. Such code needs its own proof.
 
 ### Triage preview-vs-export divergence
 

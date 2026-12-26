@@ -26,12 +26,21 @@
  * divider pieces, which have no preview mesh, an export row only.
  *
  * Not covered:
+ * - pockets cut by an imported mesh;
+ * - icons on label plates, and patterns and windows in divider pieces;
  * - normals, winding, edge lines and where a part rests;
  * - export files, and the export profile of detachable feet;
  * - the Manifold draft, the direct mesh and warm caches;
  * - bins and parts that are split for the print bed;
  * - detached margin rails, loose dovetail keys, assemblies, tool racks, fit
  *   samples and the fit test.
+ *
+ * The list has the known gaps only. A line that no design reaches gives 0
+ * differences however it changes, so look for each line that you changed in the
+ * uncovered lines of a run with these flags:
+ *
+ *   --coverage.enabled --coverage.reporter=text \
+ *     --coverage.include=src/features/generation/worker/generators/lidFill.ts
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -39,15 +48,12 @@ import { dirname } from 'node:path';
 import { getKernel, mesh } from 'brepjs';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { mm } from '@/core/types';
-import type { ScrewHoleParams } from '@/core/types/baseplate';
+import type { MountMagnetParams, ScrewHoleParams } from '@/core/types/baseplate';
 import type { MeshData } from '@/features/generation/bridge/types';
-import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
-import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { screwPadThicknessMm } from '@/shared/generation/screwHolePlan';
-import { BASEPLATE_CONNECTOR_STYLES } from '@/shared/types/bin';
+import { BASEPLATE_CONNECTOR_STYLES, TEXT_FONT_FAMILIES } from '@/shared/types/bin';
 import type { BaseplateEdges, BinParams, ResolvedBaseplateParams } from '@/shared/types/bin';
 import { dividerInterior } from '@/shared/utils/slotMath';
-import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import { loadTestFonts } from '@/test/loadTestFonts';
 import { clearBaseplateCaches } from '../baseplateCaches';
 import { generateDetachableFeetMesh } from '../detachableFeetOrchestrator';
@@ -57,12 +63,12 @@ import { generateLabelPlates } from '../labelPlateGenerator';
 import { generateLid, generateStackPlate } from '../lidOrchestrator';
 import { deriveDimensions } from '../pipeline/context';
 import { ALL_SCENARIOS } from '../scenarios';
-import { knifeBlock } from '../scenarios/knifeBlock';
 import { clearAllCaches, getLastExportShellCount, setLastExportShellCount } from '../shapeCache';
 import { generateSlantSupport } from '../slantSupportBuilder';
 import { generateSlideTray } from '../slideOrchestrator';
 import { toIndexedMeshData } from '../utils';
 import { EXPORT_ANGULAR_TOLERANCE_RAD, EXPORT_TOLERANCE } from '../utils/tolerances';
+import { EXTRA_BINS } from './geometryExtraBins';
 import { createRowRecorder, watchTraps } from './geometryRows';
 import type { BuiltPart, GeometryRow, RowRecorder } from './geometryRows';
 import { buildParams } from './scenarioTypes';
@@ -136,75 +142,6 @@ function binCase(name: string, params: BinParams): GeometryCase {
   };
 }
 
-const lid = (over: Partial<BinParams['lid']>): BinParams['lid'] => ({
-  ...DEFAULT_BIN_PARAMS.lid,
-  enabled: true,
-  ...over,
-});
-
-const NO_SIDES = { left: 0, right: 0, front: 0, back: 0 };
-
-/** The parts and body shapes that no catalog scenario has. */
-const EXTRA_BINS: ReadonlyArray<readonly [string, BinParams]> = [
-  [
-    'click lid with a stack plate',
-    buildParams({
-      width: 3,
-      lid: lid({ attachment: 'clickRails', stackableTop: true, separateStackPlate: true }),
-    }),
-  ],
-  ['magnetic lid', buildParams({ width: 2, depth: 2, lid: lid({ attachment: 'magnetic' }) })],
-  [
-    'magnetic lid on a flat base',
-    buildParams({
-      width: 2,
-      depth: 2,
-      base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat' },
-      lid: lid({ attachment: 'magnetic' }),
-    }),
-  ],
-  [
-    'hinged lid',
-    buildParams({
-      width: 3,
-      depth: 2,
-      height: 6,
-      lid: lid({ attachment: 'hinge', relieveInterior: true, hinge: DEFAULT_LID_HINGE_CONFIG }),
-    }),
-  ],
-  ['knife rest', buildParams({ ...knifeBlock[1].params, knifeRest: { enabled: true } })],
-  [
-    'slanted with an end support',
-    buildParams({
-      width: 1,
-      depth: 2,
-      height: 6,
-      base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false },
-      slant: { angleDeg: 45, side: 'back', endSupport: true },
-    }),
-  ],
-  [
-    'drafted wall',
-    withSyncedWallDraft(
-      buildParams({
-        width: 2,
-        depth: 2,
-        overhang: {
-          ...NO_SIDES,
-          enabled: true,
-          taper: {
-            ...NO_SIDES,
-            enabled: true,
-            profile: 'draft',
-            bandHeight: 0,
-            angleDeg: { ...NO_SIDES, right: 8 },
-          },
-        },
-      })
-    ),
-  ],
-];
-
 const PLATE: ResolvedBaseplateParams = {
   width: 3,
   depth: 2,
@@ -221,6 +158,7 @@ const PLATE: ResolvedBaseplateParams = {
   lightweight: true,
 };
 const SCREWS: ScrewHoleParams = { enabled: true, diameter: mm(3.4), headStyle: 'countersink' };
+const MOUNT_MAGNETS: MountMagnetParams = { enabled: true, diameter: mm(6.5), depth: mm(2.5) };
 const MARGINS = { paddingLeft: 12, paddingRight: 5, paddingFront: 9 };
 const ALL_JOINED: BaseplateEdges = { left: 'join', right: 'join', front: 'join', back: 'join' };
 const CORNER_PIECE: BaseplateEdges = { ...ALL_JOINED, left: 'exterior', front: 'exterior' };
@@ -240,7 +178,13 @@ const PLATES: ReadonlyArray<readonly [string, Partial<ResolvedBaseplateParams>]>
   ['half cells', { width: 2.5, depth: 1.5, fractionalEdgeX: 'start' }],
   ['low profile', { lowProfileBase: true }],
   ['magnets', { magnetHoles: true }],
+  [
+    'magnets in clipped cells',
+    { magnetHoles: true, overTile: true, paddingLeft: 25, paddingBack: 25 },
+  ],
   ['magnets on a full floor', { magnetHoles: true, lightweight: false }],
+  ['mount magnets', { mountMagnets: MOUNT_MAGNETS }],
+  ['stacked with a fit tag', { stackSeamTrimMm: 0.2, fitCheckTag: { text: 'A1', side: 'back' } }],
   ['eco', { ecoPlate: true }],
   ['eco with magnets', { ecoPlate: true, magnetHoles: true }],
   [
@@ -321,7 +265,7 @@ describe.skipIf(!OUT)(`geometry snapshot (${getKernelName()}, shard ${SHARD})`, 
     commit = execFileSync('git', describeHead, { encoding: 'utf8' }).trim();
     await initBrepjs();
     // Without its font a caption is left out with no error, on both sides.
-    await loadTestFonts();
+    await loadTestFonts(TEXT_FONT_FAMILIES);
     recorder = createRowRecorder(() => {
       clearAllCaches();
       clearBaseplateCaches();
