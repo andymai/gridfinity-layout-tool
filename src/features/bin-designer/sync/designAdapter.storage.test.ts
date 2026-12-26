@@ -1,6 +1,6 @@
 // Real storage: IndexedDB (fake-indexeddb) and the localStorage registry, with
 // no mock between the sync adapter and them.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: vi.fn() }));
 
@@ -15,6 +15,7 @@ import {
 } from '@/features/bin-designer/store/tagAppearance';
 import {
   closeDesignerDb,
+  detachVariant,
   getActiveDesignId,
   loadDesign,
   setActiveDesignId,
@@ -223,6 +224,58 @@ describe('designAdapter.applyRemote beside a save on this device', () => {
       stop();
     }
   );
+
+  describe('when the design is a variant', () => {
+    const pullLinked = (modifiedAt: number, variantOf?: string): Promise<void> =>
+      designAdapter.applyRemote({
+        id,
+        payload: { name: 'remote', params: DEFAULT_BIN_PARAMS, ...(variantOf && { variantOf }) },
+        modifiedAt,
+      });
+    const steps = async (count: number): Promise<void> => {
+      for (let step = 0; step < count; step++) await new Promise((done) => setImmediate(done));
+    };
+    let changes: AdapterChange[];
+    let stop: () => void;
+
+    beforeEach(async () => {
+      await pullLinked(1000, 'parent');
+      changes = [];
+      stop = designAdapter.subscribe((change) => changes.push(change));
+    });
+    afterEach(() => stop());
+
+    it.each([0, 1, 2, 3, 4, 5, 6])(
+      'keeps and queues a save made %i steps into a pull that detaches it',
+      async (delay) => {
+        const pulling = pullLinked(2000);
+        await steps(delay);
+        const savedAt = await save('saved here');
+        await pulling;
+
+        expect(await held()).toEqual(['saved here', savedAt]);
+        expect(expectOk(await loadDesign(id)).variantOf).toBeUndefined();
+        expect(changes).toEqual([{ kind: 'put', id, modifiedAt: savedAt }]);
+      }
+    );
+
+    it.each([-3, -2, -1, 0, 1, 2, 3])(
+      'keeps and queues a detach that is %i steps ahead of a pull',
+      async (lead) => {
+        const early = lead < 0 ? pullLinked(2000, 'parent') : null;
+        await steps(-lead - 1);
+        const detaching = detachVariant(id);
+        await steps(lead);
+        await (early ?? pullLinked(2000, 'parent'));
+        const detachedAt = Date.parse(expectOk(await detaching).updatedAt);
+
+        const stored = expectOk(await loadDesign(id));
+        expect(stored.variantOf).toBeUndefined();
+        expect(Date.parse(stored.updatedAt)).toBe(detachedAt);
+        expect(changes).toEqual([{ kind: 'put', id, modifiedAt: detachedAt }]);
+      }
+    );
+  });
 
   it.each([
     ['has no params', {}],
