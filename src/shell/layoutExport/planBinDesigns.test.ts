@@ -3,6 +3,7 @@ import { STAGING_ID } from '@/core/constants';
 import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { withLayoutUnits } from '@/shared/generation/layoutUnits';
 import type { BinParams } from '@/shared/types/bin';
 import { createTestBin, createTestKnifePair, createTestLayout } from '@/test/testUtils';
 import { planBinDesigns } from './planBinDesigns';
@@ -53,6 +54,23 @@ describe('planBinDesigns', () => {
     expect(groups[2].params).toMatchObject({ width: 2, depth: 1, height: 3 });
     expect(groups.every((g) => g.lent === null && g.shape === undefined)).toBe(true);
     expect(left).toBe(0);
+  });
+
+  it('gives a design the units of the layout, so it prints the same from the bin designer', () => {
+    const layout = layoutOf([bin('a', 1, 0, sized(2, 1))], {
+      gridUnitMm: mm(60),
+      gridUnitMmY: mm(50),
+      heightUnitMm: mm(5),
+      magnetAnchor: 'edge',
+      lowProfileBase: true,
+    });
+    const [{ params }] = planBinDesigns(layout, DEFAULT_BIN_PARAMS).groups;
+    expect(params).toMatchObject({ gridUnitMm: 60, gridUnitMmY: 50, heightUnitMm: 5 });
+    expect(withLayoutUnits(params, layout)).toBe(params);
+
+    const square = layoutOf([bin('a', 1, 0)]);
+    const [fresh] = planBinDesigns(square, { ...DEFAULT_BIN_PARAMS, gridUnitMmY: 50 }).groups;
+    expect(fresh.params.gridUnitMmY).toBeUndefined();
   });
 
   it('leaves alone each bin that has a design', () => {
