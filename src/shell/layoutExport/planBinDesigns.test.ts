@@ -83,6 +83,19 @@ describe('planBinDesigns', () => {
     expect(plan([bin('low', 1, 0, sized(1, 1, 2))]).left).toBe(0);
   });
 
+  it('gives an upright design where the default of the person leans, as the grid shows the bins', () => {
+    const slant = { angleDeg: 15, side: 'right', endSupport: true } as const;
+    const { groups, left } = plan([bin('a', 1, 0), bin('b', 2, 0)], {
+      ...DEFAULT_BIN_PARAMS,
+      wallThickness: 1.6,
+      slant,
+    });
+    expect(groups).toHaveLength(1);
+    expect(groups[0].params).toMatchObject({ wallThickness: 1.6 });
+    expect(groups[0].params.slant).toBeUndefined();
+    expect(left).toBe(0);
+  });
+
   it('leaves alone each bin that has a design', () => {
     expect(idsOf([bin('a', 1, 0, { linkedDesignId: designId('d') }), bin('b', 2, 0)])).toEqual([
       ['b'],
