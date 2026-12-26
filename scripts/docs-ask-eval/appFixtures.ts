@@ -234,7 +234,7 @@ interface DrawerCode {
 }
 
 interface DisplacementCode {
-  settleBins(bins: unknown, displaced: readonly string[], shift?: DrawerResize['shiftBins']): void;
+  settledBins<T>(bins: T, displaced: readonly string[], shift?: DrawerResize['shiftBins']): T;
 }
 
 type PreparedBaseplate =
@@ -496,8 +496,7 @@ export function appCode(): Promise<AppCode> {
         if (resize !== undefined) {
           const update = drawers.resolveDrawerUpdate(next, resize);
           next.drawer = { ...next.drawer, ...update.changes };
-          next.bins = structuredClone(next.bins);
-          displacement.settleBins(next.bins, update.displacedBinIds, resize.shiftBins);
+          next.bins = displacement.settledBins(next.bins, update.displacedBinIds, resize.shiftBins);
         }
         return next as unknown as AppLayout;
       },
