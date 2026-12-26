@@ -84,7 +84,7 @@ export function centerPlate(
   if (context === undefined) return { ok: false, reason: NO_LAYOUT };
   const grid = plateGridOf(context, params);
   if (grid === null) return { ok: false, reason: SHAPED };
-  const halfCell = !Number.isInteger(grid.width) || !Number.isInteger(grid.depth);
+  const halfCell = grid.width % 1 === 0.5 || grid.depth % 1 === 0.5;
   const whole = centerWholeCells(grid);
   const wholeWrites = whole && writesFor(context, params, whole);
   if (center === 'wholeCells' && whole !== null && wholeWrites !== null) {

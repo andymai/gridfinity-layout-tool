@@ -154,6 +154,8 @@ describe('a baseplate change that centers the grid', () => {
     expect(half).toContain('wholeCells');
     expect(half.length).toBeLessThan(400);
     expect(reasonOf(prepare(even, { center: 'wholeCells' }))).toContain('no half cell');
+    const quarter = open({ width: gridUnits(4.25), fractionalEdgeX: 'start' });
+    expect(reasonOf(prepare(even, { center: 'wholeCells' }, quarter))).toContain('no half cell');
   });
 
   it('points a shaped drawer to its grid shift', () => {
