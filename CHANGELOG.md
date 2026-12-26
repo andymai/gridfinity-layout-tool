@@ -1,5 +1,44 @@
 # Changelog
 
+## [4.604.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.603.2...gridfinity-layout-tool-v4.604.0) (2026-12-26)
+
+
+### Features
+
+* **ask-ai:** answer a clean /check in the app, and offer a fix with the findings ([#6562](https://github.com/andymai/gridfinity-layout-tool/issues/6562)) ([4990152](https://github.com/andymai/gridfinity-layout-tool/commit/499015235beb85061ecc4a92b6dd0a0e6d6e9699))
+* **ask-ai:** create the missing designs of a layout from one card ([#6576](https://github.com/andymai/gridfinity-layout-tool/issues/6576)) ([bec6b6d](https://github.com/andymai/gridfinity-layout-tool/commit/bec6b6d2d0d0661b016c07f3eaebcc9bc0612833))
+* **ask-ai:** keep a change card usable after a new question ([#6571](https://github.com/andymai/gridfinity-layout-tool/issues/6571)) ([8721ccb](https://github.com/andymai/gridfinity-layout-tool/commit/8721ccb688b58d3ca7e2545c803ecaf87c0a3315))
+* **ask-ai:** look at a photo again in a later question, and take the length of the longest tool ([#6574](https://github.com/andymai/gridfinity-layout-tool/issues/6574)) ([39376ec](https://github.com/andymai/gridfinity-layout-tool/commit/39376eca5466be0aaf9c386fb12f053310bbc517))
+* **ask-ai:** pack the pockets and resize the bin in one card ([#6570](https://github.com/andymai/gridfinity-layout-tool/issues/6570)) ([ae0f6b7](https://github.com/andymai/gridfinity-layout-tool/commit/ae0f6b7b1f664c9a5b2c7fffab8a520ada5cf0e5))
+* **ask-ai:** send the developers a report from a card ([#6578](https://github.com/andymai/gridfinity-layout-tool/issues/6578)) ([72a057f](https://github.com/andymai/gridfinity-layout-tool/commit/72a057f55de25da2ab83e5a9e95997450c0a4a08))
+* **ask-ai:** suggest changes and fixes that fit the work, and link how-tos to the docs ([#6568](https://github.com/andymai/gridfinity-layout-tool/issues/6568)) ([f21f90f](https://github.com/andymai/gridfinity-layout-tool/commit/f21f90f386f24c02b86b880668fe5cbf2015cc1f))
+* **ask-ai:** suggest the smallest bin for the pockets when there is one ([#6573](https://github.com/andymai/gridfinity-layout-tool/issues/6573)) ([b28a591](https://github.com/andymai/gridfinity-layout-tool/commit/b28a5915892d458a35a4c32a01e5bc8122eadfa0))
+* **baseplate:** center the grid with one button and offer whole cells ([#6575](https://github.com/andymai/gridfinity-layout-tool/issues/6575)) ([c4ec7ce](https://github.com/andymai/gridfinity-layout-tool/commit/c4ec7cee8eac9d54f0783e7f1dbffe3bf338d278))
+* **baseplate:** set the magnet size and its clearance apart ([#6550](https://github.com/andymai/gridfinity-layout-tool/issues/6550)) ([4958f8c](https://github.com/andymai/gridfinity-layout-tool/commit/4958f8c10a2c8809d6ac2327e373bbb1da9d2579))
+* **bin-designer:** give lid and nesting magnets room in their holes ([#6551](https://github.com/andymai/gridfinity-layout-tool/issues/6551)) ([b3a0786](https://github.com/andymai/gridfinity-layout-tool/commit/b3a078614d4b9feb4c3d9c285f985695a0fa2b0d))
+* **bin-designer:** set the magnet size and its clearance apart ([#6549](https://github.com/andymai/gridfinity-layout-tool/issues/6549)) ([3a581e1](https://github.com/andymai/gridfinity-layout-tool/commit/3a581e14a75e0365fca54f1824cbf54e92f803ba))
+* **bin-inspector:** extend any edge bin into the drawer margin in one click ([#6553](https://github.com/andymai/gridfinity-layout-tool/issues/6553)) ([c2d7eb6](https://github.com/andymai/gridfinity-layout-tool/commit/c2d7eb6871c4bc48ceb7710ea4cc4627224bb2a8))
+* **design-linking:** write the drawer margin into the linked design ([#6559](https://github.com/andymai/gridfinity-layout-tool/issues/6559)) ([ce4a423](https://github.com/andymai/gridfinity-layout-tool/commit/ce4a423d9a6326591e17caa92e5692535e1cd006))
+* **designer:** label tabs on only some compartments ([#6565](https://github.com/andymai/gridfinity-layout-tool/issues/6565)) ([3182a15](https://github.com/andymai/gridfinity-layout-tool/commit/3182a15c19ede77e1d36d62ef2cde7de95eab6cc))
+* **designer:** open one side of a bin completely ([#6561](https://github.com/andymai/gridfinity-layout-tool/issues/6561)) ([9ef36b1](https://github.com/andymai/gridfinity-layout-tool/commit/9ef36b1dc90de95163513725caba8c2800488716))
+* **export:** export only the lid of a bin ([#6564](https://github.com/andymai/gridfinity-layout-tool/issues/6564)) ([c9d80de](https://github.com/andymai/gridfinity-layout-tool/commit/c9d80de69c60b52c3cc42c3bb3374800dfa25010))
+* **export:** include how many copies of each bin to print ([#6560](https://github.com/andymai/gridfinity-layout-tool/issues/6560)) ([cb26351](https://github.com/andymai/gridfinity-layout-tool/commit/cb263517c298eda551af8ef5a96254f872a868d0))
+* **layout-export:** create the missing designs from the export window ([#6572](https://github.com/andymai/gridfinity-layout-tool/issues/6572)) ([f0a96b0](https://github.com/andymai/gridfinity-layout-tool/commit/f0a96b0f78993dc3e3ca4cad5fe9993257b1636c))
+* **layout:** mark a bin as printed ([#6566](https://github.com/andymai/gridfinity-layout-tool/issues/6566)) ([2275300](https://github.com/andymai/gridfinity-layout-tool/commit/227530076381f3bb7709e9461f38ac92e4ae1334))
+
+
+### Bug Fixes
+
+* **ask-ai:** answer in a natural voice after a change ([#6567](https://github.com/andymai/gridfinity-layout-tool/issues/6567)) ([a829a85](https://github.com/andymai/gridfinity-layout-tool/commit/a829a85f7b9abc64072f43f4513ee266d87395e8))
+* **ask-ai:** keep answers in the app short ([#6569](https://github.com/andymai/gridfinity-layout-tool/issues/6569)) ([cc01951](https://github.com/andymai/gridfinity-layout-tool/commit/cc01951cf7c18efa6457bbda8a33b414ed382637))
+* **ask-ai:** offer a reload when the app is older than the server ([#6552](https://github.com/andymai/gridfinity-layout-tool/issues/6552)) ([515b461](https://github.com/andymai/gridfinity-layout-tool/commit/515b461cc89ba4015fb3ce1d3871e278ce6edefd))
+* **layout:** clear the printed mark when a move changes the bin's walls ([#6577](https://github.com/andymai/gridfinity-layout-tool/issues/6577)) ([42ca2af](https://github.com/andymai/gridfinity-layout-tool/commit/42ca2af0d89cfc907d3452697cabdf193d183ec6))
+
+
+### Performance
+
+* **build:** keep the print dialog out of the startup JS ([#6563](https://github.com/andymai/gridfinity-layout-tool/issues/6563)) ([da7d466](https://github.com/andymai/gridfinity-layout-tool/commit/da7d466af2baf367252103e7beb7525476a8e521))
+
 ## [4.603.2](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.603.1...gridfinity-layout-tool-v4.603.2) (2026-12-25)
 
 
