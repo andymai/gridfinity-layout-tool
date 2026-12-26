@@ -131,7 +131,7 @@ export interface RowRecorder {
   rows(): readonly GeometryRow[] | null;
 }
 
-/** `reset` runs before each part, so that no row depends on an earlier one. */
+/** `reset` runs before each part, so that no row reuses the shapes of another. */
 export function createRowRecorder(reset: () => void): RowRecorder {
   const rows: GeometryRow[] = [];
   let intact = true;

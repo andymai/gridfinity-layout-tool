@@ -16,6 +16,10 @@
  * `category/name/mode/part`: `^baseplate/`, `/lid$` or `cutout|label|pocket`.
  * Use the same filter and shards on both sides.
  *
+ * A row where only `tags` differ can be noise: brepjs knows a face by its memory
+ * address, so what the kernel built before can change the tag of a few faces.
+ * Build such a row alone on both sides, and judge that result.
+ *
  * Covered: the parts that `binCase` and `plateCase` list. The stack plate, the
  * slide tray, the feet and the label plates have a preview row only, and the
  * divider pieces, which have no preview mesh, an export row only.
