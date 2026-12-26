@@ -19,7 +19,7 @@ import { MAX_CUTOUT_HOLES } from '@/features/bin-designer/types';
 import type { ParsedCutoutSpec } from './types';
 import { transformPoint, type Matrix } from '@/shared/utils/svg';
 import { drawCommands, type DrawCommand } from '@/shared/utils/svg/drawCommands';
-import { MAX_SVG_SHAPES, type ViewBox } from './types';
+import { MAX_NESTED_SUBPATHS, type ViewBox } from './types';
 import { makeCornerPoint, pathPointsToSpec } from './svgConvertShapes';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { outlinesTouch } from '@/shared/utils/outlineSegments';
@@ -90,8 +90,7 @@ function nestContours(
   specs: readonly ParsedCutoutSpec[],
   rule: 'nonzero' | 'evenodd'
 ): ParsedCutoutSpec[] {
-  // Past the import's own shape limit nesting is wasted work: the file is refused anyway.
-  if (specs.length > MAX_SVG_SHAPES) return [...specs];
+  if (specs.length > MAX_NESTED_SUBPATHS) return [...specs];
   const rings = specs.map((s) => flattenPath(s.path ?? []));
   // An open or self-overlapping curve can enclose no net area; it still counts one way.
   const signs = rings.map((r) => (signedArea(r) < 0 ? -1 : 1));
@@ -106,16 +105,22 @@ function nestContours(
     rings[i].length > 0 &&
     !outlinesTouch(rings[i], rings[j]) &&
     pointInPolygon(rings[i][0], rings[j]);
-  const ancestors = new Map<number, number[]>();
-  for (const i of order)
-    ancestors.set(
-      i,
-      order.filter((j) => j !== i && inside(i, j))
-    );
+  const ancestors = new Map<number, ReadonlySet<number>>();
+  for (const [at, i] of order.entries()) {
+    const around = new Set<number>();
+    // From the smallest up: what is around a ring is also around every ring
+    // inside it, so deep nesting costs one edge test per ring and not one per pair.
+    for (const j of order.slice(0, at).reverse()) {
+      if (around.has(j) || !inside(i, j)) continue;
+      around.add(j);
+      for (const outer of ancestors.get(j) ?? []) around.add(outer);
+    }
+    ancestors.set(i, around);
+  }
   const filled = (w: number): boolean => (rule === 'evenodd' ? w % 2 !== 0 : w !== 0);
   const role = new Map<number, 'pocket' | 'island'>();
   for (const i of order) {
-    const anc = ancestors.get(i) ?? [];
+    const anc = [...(ancestors.get(i) ?? [])];
     const outside = rule === 'evenodd' ? anc.length : anc.reduce((w, j) => w + signs[j], 0);
     const within = rule === 'evenodd' ? anc.length + 1 : outside + signs[i];
     const fin = filled(within);
@@ -130,7 +135,7 @@ function nestContours(
       if (role.get(j) !== 'pocket') continue;
       const held = holesOf.get(j) ?? [];
       // Already inside one of this pocket's islands, so the pocket leaves it alone.
-      if (held.some((h) => inside(i, h))) continue;
+      if (held.some((h) => ancestors.get(i)?.has(h))) continue;
       holesOf.set(j, [...held, i]);
     }
   }
