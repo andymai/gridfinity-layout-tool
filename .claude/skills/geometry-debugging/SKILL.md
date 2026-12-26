@@ -30,6 +30,15 @@ description: Validate and debug bin/baseplate geometry changes — failing binGe
 3. Add coverage in `src/features/generation/worker/generators/scenarios/<domain>.ts` via `defineScenario` (export from `scenarios/index.ts`). Spread nested defaults: `{ base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true } }` — `buildParams` merges shallowly. `binGenerator.scenarioCoverage.test.ts` fails if a scenarios module lacks a matching test file.
 4. Only after confirming the change is intended, update snapshots for the touched domain only: `pnpm run test:run src/features/generation/worker/generators/binGenerator.scenario.<domain> -u` (filter first, `-u` last — see the geometry-generation skill's argument-order warning). Inspect the `.snap` diff in `__snapshots__/` for orphaned keys if you renamed a category.
 
+### Prove that a refactor moves no geometry
+
+The scenario snapshots cannot: they pin the triangle count only. Compare every mesh of the branch with main instead.
+
+1. Use two clean worktrees, main at the merge base and the branch, on one machine with one lockfile. The vertex hash does not repeat between CPUs.
+2. In each worktree, run shards `1/4` to `4/4`, at most two at a time: `GEOM_OUT=$DIR/branch-1.json GEOM_SHARD=1/4 pnpm exec vitest run --config vitest.profile.config.ts __kernel-tests__/geometrySnapshot`. For a small area, set `GEOM_FILTER` to a regular expression on the row name `category/name/mode/part`, such as `/lid$` or `^baseplate/`, and leave the shards out.
+3. Compare: `pnpm exec tsx scripts/compare-kernel-parity.ts --strict $DIR/main-*.json --against $DIR/branch-*.json`. It exits 1 on a moved vertex, a changed error, or a row that only one side has. Put the verdict, the row count and both times in the PR.
+4. Read the list of rows that fail to build on both sides: they compare as equal and prove nothing. The header of `geometrySnapshot.test.ts` lists what it does not cover.
+
 ### Triage preview-vs-export divergence
 
 1. Identify which of the three meshes is wrong. Export wrong / preview fine → OCCT pipeline or export path; instant draft wrong → `binDirectMesh.ts` (check `canBinUseDirectMesh` — an allowlist gap makes drafts silently omit features); draft-that-appears-after-a-moment wrong → Manifold kernel path.
