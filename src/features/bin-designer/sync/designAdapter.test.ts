@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { ok, err, storageNotFound, storageUnavailable } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
+import { ok, err, isOk, storageNotFound, storageUnavailable } from '@/core/result';
 import { designId } from '@/core/types';
 import type { SavedDesign, BinParams } from '@/features/bin-designer/types';
 import type { AdapterChange } from '@/core/sync/adapters/types';
@@ -8,14 +9,16 @@ const listDesignsMock = vi.fn();
 const loadDesignMock = vi.fn();
 const saveDesignMock = vi.fn();
 const deleteDesignMock = vi.fn();
-const detachVariantMock = vi.fn();
 
 vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({
   listDesigns: () => listDesignsMock(),
   loadDesign: (id: string) => loadDesignMock(id),
-  saveDesign: (input: unknown) => saveDesignMock(input),
+  savePulledDesign: async (id: string, merge: (stored: SavedDesign | null) => unknown) => {
+    const stored: Result<SavedDesign, StorageError> = await loadDesignMock(id);
+    const pulled = merge(isOk(stored) ? stored.value : null);
+    return pulled === null ? ok(null) : saveDesignMock(pulled);
+  },
   deleteDesign: (id: string) => deleteDesignMock(id),
-  detachVariant: (id: string) => detachVariantMock(id),
 }));
 
 import { designAdapter } from './designAdapter';
@@ -141,7 +144,7 @@ describe('designAdapter.applyRemote — copies the server stored before schema 2
     await designAdapter.applyRemote({
       id: 'd1',
       payload: samplePayload('Renamed'),
-      modifiedAt: 2,
+      modifiedAt: Date.parse('2026-10-02T00:00:00.000Z'),
       schemaVersion,
     });
     return saveDesignMock.mock.calls[0]?.[0] as SavedDesign;
@@ -401,7 +404,8 @@ describe('designAdapter assembly kind', () => {
         params: { ...DEFAULT_BIN_PARAMS, slant },
       })
     );
-    await designAdapter.applyRemote({ id: 'd1', payload: samplePayload(), modifiedAt: 1 });
+    const modifiedAt = Date.parse('2026-04-01T00:00:00.000Z');
+    await designAdapter.applyRemote({ id: 'd1', payload: samplePayload(), modifiedAt });
     const entry = loadRegistry().find((r) => r.id === 'd1');
     expect(entry?.slant).toEqual({ config: slant });
     expect(entry?.name).toBe('D');
@@ -426,7 +430,8 @@ describe('designAdapter assembly kind', () => {
         params: { ...DEFAULT_BIN_PARAMS, splitToFitBed: false },
       })
     );
-    await designAdapter.applyRemote({ id: 'd1', payload: samplePayload(), modifiedAt: 1 });
+    const modifiedAt = Date.parse('2026-04-01T00:00:00.000Z');
+    await designAdapter.applyRemote({ id: 'd1', payload: samplePayload(), modifiedAt });
     expect(loadRegistry().find((r) => r.id === 'd1')?.splitToFitBed).toBe(false);
   });
 
@@ -985,10 +990,7 @@ describe('variant link clearing', () => {
 
   it('detaches locally when the remote payload has dropped the link', async () => {
     loadDesignMock.mockResolvedValue(ok(variant()));
-    saveDesignMock.mockResolvedValue(ok(variant()));
-    detachVariantMock.mockResolvedValue(
-      ok(savedDesign('design-variant', '2026-08-02T00:00:00.000Z'))
-    );
+    saveDesignMock.mockResolvedValue(ok(savedDesign('design-variant', '2026-08-02T00:00:00.000Z')));
 
     await designAdapter.applyRemote({
       id: 'design-variant',
@@ -996,20 +998,9 @@ describe('variant link clearing', () => {
       payload: samplePayload('detached elsewhere'),
     });
 
-    expect(detachVariantMock).toHaveBeenCalledWith('design-variant');
-  });
-
-  it('does not detach a design that was never a variant', async () => {
-    loadDesignMock.mockResolvedValue(ok(savedDesign('plain', '2026-08-01T00:00:00.000Z')));
-    saveDesignMock.mockResolvedValue(ok(savedDesign('plain', '2026-08-02T00:00:00.000Z')));
-
-    await designAdapter.applyRemote({
-      id: 'plain',
-      modifiedAt: Date.parse('2026-08-02T00:00:00.000Z'),
-      payload: samplePayload('renamed'),
-    });
-
-    expect(detachVariantMock).not.toHaveBeenCalled();
+    const [written] = saveDesignMock.mock.calls[0] as [Partial<SavedDesign>];
+    expect(written).not.toHaveProperty('variantOf');
+    expect(written).not.toHaveProperty('overrides');
   });
 
   // The server drops an empty overrides object, so an absent key on a payload
@@ -1024,7 +1015,8 @@ describe('variant link clearing', () => {
       payload: { ...samplePayload('released'), variantOf: 'design-parent' },
     });
 
-    expect(saveDesignMock).toHaveBeenCalledWith(expect.objectContaining({ overrides: {} }));
-    expect(detachVariantMock).not.toHaveBeenCalled();
+    expect(saveDesignMock).toHaveBeenCalledWith(
+      expect.objectContaining({ variantOf: 'design-parent', overrides: {} })
+    );
   });
 });

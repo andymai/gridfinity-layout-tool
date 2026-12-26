@@ -101,9 +101,10 @@ export interface SyncAdapter<T = unknown> {
    * the cloud). Implementations must use a per-item flag or similar
    * suppression mechanism.
    *
-   * A save can land after the caller compared the two copies. The layout
-   * adapter compares them again as it writes: when this device's copy is newer
-   * by then, it writes nothing and calls `onKeptLocal` before it settles.
+   * A save can land after the caller compared the two copies. The layout,
+   * design and baseplate adapters compare them again as they write: when this
+   * device's copy is newer by then, they write nothing and call `onKeptLocal`
+   * before they settle.
    */
   applyRemote(item: SyncableItem<T>, onKeptLocal?: () => void): Promise<void>;
 

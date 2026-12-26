@@ -1,11 +1,12 @@
 // Real storage: IndexedDB (fake-indexeddb) and the localStorage registry, with
 // no mock between the sync adapter and them.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: vi.fn() }));
 
 import { designId } from '@/core/types';
 import { isOk } from '@/core/result';
+import type { AdapterChange } from '@/core/sync/adapters/types';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import {
@@ -14,15 +15,18 @@ import {
 } from '@/features/bin-designer/store/tagAppearance';
 import {
   closeDesignerDb,
+  detachVariant,
   getActiveDesignId,
   loadDesign,
   setActiveDesignId,
+  updateDesignName,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import {
   DESIGNS_STORE,
   DESIGN_VERSIONS_STORE,
   getDb,
 } from '@/features/bin-designer/storage/designerDb';
+import { expectOk } from '@/test/testUtils';
 import { designAdapter } from './designAdapter';
 
 function deleteDb(name: string): Promise<void> {
@@ -158,5 +162,130 @@ describe('designAdapter.applyRemote with real storage', () => {
     const stored = await loadDesign(designId('remote-variant'));
     expect(isOk(stored) && stored.value.variantOf).toBeUndefined();
     expect((await designAdapter.get('remote-variant'))?.modifiedAt).toBe(pulledAt);
+  });
+});
+
+describe('designAdapter.applyRemote beside a save on this device', () => {
+  const id = designId('d1');
+  const pull = (name: string, modifiedAt: number, onKeptLocal?: () => void): Promise<void> =>
+    designAdapter.applyRemote(
+      { id, payload: { name, params: DEFAULT_BIN_PARAMS }, modifiedAt },
+      onKeptLocal
+    );
+  const save = async (name: string): Promise<number> =>
+    Date.parse(expectOk(await updateDesignName(id, name)).updatedAt);
+  const held = async (): Promise<unknown[]> => {
+    const item = await designAdapter.get(id);
+    return [item?.payload.name, item?.modifiedAt];
+  };
+
+  it('keeps out a copy older than the save, and says so', async () => {
+    await pull('first', 1000);
+    const savedAt = await save('saved here');
+    const onKeptLocal = vi.fn();
+
+    await pull('remote', savedAt - 1, onKeptLocal);
+
+    expect(await held()).toEqual(['saved here', savedAt]);
+    expect(onKeptLocal).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['a newer copy', 1],
+    ['a copy with the same time', 0],
+  ])('takes %s', async (_label, later) => {
+    await pull('first', 1000);
+    const pulledAt = (await save('saved here')) + later;
+    const onKeptLocal = vi.fn();
+
+    await pull('remote', pulledAt, onKeptLocal);
+
+    expect(await held()).toEqual(['remote', pulledAt]);
+    expect(onKeptLocal).not.toHaveBeenCalled();
+  });
+
+  // A step is one turn of the event loop, so the pull meets the save at each
+  // stage of its write. With -1 the save starts as the pull reads.
+  it.each([-1, 0, 1, 2, 3])(
+    'keeps and queues a save that is %i steps ahead of the pull',
+    async (lead) => {
+      await pull('first', 1000);
+      const changes: AdapterChange[] = [];
+      const stop = designAdapter.subscribe((change) => changes.push(change));
+
+      const early = lead < 0 ? pull('remote', 2000) : null;
+      const saving = save('saved here');
+      for (let step = 0; step < lead; step++) await new Promise((done) => setImmediate(done));
+      await (early ?? pull('remote', 2000));
+      const savedAt = await saving;
+
+      expect(await held()).toEqual(['saved here', savedAt]);
+      expect(changes).toEqual([{ kind: 'put', id, modifiedAt: savedAt }]);
+      stop();
+    }
+  );
+
+  describe('when the design is a variant', () => {
+    const pullLinked = (modifiedAt: number, variantOf?: string): Promise<void> =>
+      designAdapter.applyRemote({
+        id,
+        payload: { name: 'remote', params: DEFAULT_BIN_PARAMS, ...(variantOf && { variantOf }) },
+        modifiedAt,
+      });
+    const steps = async (count: number): Promise<void> => {
+      for (let step = 0; step < count; step++) await new Promise((done) => setImmediate(done));
+    };
+    let changes: AdapterChange[];
+    let stop: () => void;
+
+    beforeEach(async () => {
+      await pullLinked(1000, 'parent');
+      changes = [];
+      stop = designAdapter.subscribe((change) => changes.push(change));
+    });
+    afterEach(() => stop());
+
+    it.each([0, 1, 2, 3, 4, 5, 6])(
+      'keeps and queues a save made %i steps into a pull that detaches it',
+      async (delay) => {
+        const pulling = pullLinked(2000);
+        await steps(delay);
+        const savedAt = await save('saved here');
+        await pulling;
+
+        expect(await held()).toEqual(['saved here', savedAt]);
+        expect(expectOk(await loadDesign(id)).variantOf).toBeUndefined();
+        expect(changes).toEqual([{ kind: 'put', id, modifiedAt: savedAt }]);
+      }
+    );
+
+    it.each([-3, -2, -1, 0, 1, 2, 3])(
+      'keeps and queues a detach that is %i steps ahead of a pull',
+      async (lead) => {
+        const early = lead < 0 ? pullLinked(2000, 'parent') : null;
+        await steps(-lead - 1);
+        const detaching = detachVariant(id);
+        await steps(lead);
+        await (early ?? pullLinked(2000, 'parent'));
+        const detachedAt = Date.parse(expectOk(await detaching).updatedAt);
+
+        const stored = expectOk(await loadDesign(id));
+        expect(stored.variantOf).toBeUndefined();
+        expect(Date.parse(stored.updatedAt)).toBe(detachedAt);
+        expect(changes).toEqual([{ kind: 'put', id, modifiedAt: detachedAt }]);
+      }
+    );
+  });
+
+  it.each([
+    ['has no params', {}],
+    ['has a kind and no content', { kind: 'assembly' }],
+  ])('restores a design whose stored row %s, whatever its time', async (_label, row) => {
+    const db = await getDb();
+    await db.put(DESIGNS_STORE, { id, name: 'broken', updatedAt: '2099-01-01', ...row });
+
+    await pull('remote', 2000);
+
+    expect(await held()).toEqual(['remote', 2000]);
   });
 });

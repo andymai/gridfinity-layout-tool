@@ -18,6 +18,7 @@ import {
   ok,
   err,
   isErr,
+  isOk,
   storageNotFound,
   storageUnavailable,
   storageCorrupted,
@@ -230,20 +231,74 @@ const pendingUpdates = new Map<BaseplateDesignId, Promise<unknown>>();
  * so updates to one design land in the order they were made. Reading before an
  * earlier update lands writes that update's older fields back: a thumbnail
  * capture would restore the params an edit had just replaced. A `change` that
- * returns null leaves the design as it is.
+ * returns null leaves the design as it is, and one that changes nothing that
+ * syncs is no edit: see {@link writePicture}.
  */
 function updateInOrder(
   id: BaseplateDesignId,
   change: (current: SavedBaseplateDesign) => SaveDesignInput | null
 ): Promise<Result<SavedBaseplateDesign, StorageError>> {
+  return inUpdateOrder(id, async () => {
+    const loadResult = await loadDesign(id);
+    if (isErr(loadResult)) return loadResult;
+    const { name, params, thumbnail } = loadResult.value;
+    const next = change(loadResult.value);
+    if (next === null) return loadResult;
+    if (next.name !== name || !sameJson(next.params, params)) return saveDesign(next);
+    return next.thumbnail === thumbnail ? loadResult : writePicture(id, next.thumbnail);
+  });
+}
+
+/**
+ * Write the picture, which does not sync. The app draws pictures, and saves a
+ * plate's own settings back, by itself. With a new `updatedAt`, sync would keep
+ * this copy over a newer one from another device. With an announcement, it
+ * would upload the same content at the same time, which the server can refuse
+ * as a conflict. So this does neither.
+ */
+async function writePicture(
+  id: BaseplateDesignId,
+  thumbnail: string | null
+): Promise<Result<SavedBaseplateDesign, StorageError>> {
+  await clearHereEnded();
+  if (!isAppDataCleared()) {
+    await baseplateDb.run(async (db) => {
+      const tx = db.transaction(DESIGNS_STORE, 'readwrite');
+      const stored = (await tx.store.get(id)) as SavedBaseplateDesign | undefined;
+      const thumbnailVersion = thumbnail ? THUMBNAIL_VERSION : undefined;
+      const next = stored && { ...stored, thumbnail, thumbnailVersion };
+      await Promise.all([next && tx.store.put(next), tx.done]);
+    });
+  }
+  return loadDesign(id);
+}
+
+/**
+ * Write a copy that sync pulled, after every update queued before it. `merge`
+ * gets the design as those updates left it, or null when none can be read, and
+ * no later update lands between that read and the write. When `merge` returns
+ * null, nothing is written and the result holds null.
+ */
+export function savePulledDesign(
+  id: BaseplateDesignId,
+  merge: (stored: SavedBaseplateDesign | null) => SaveDesignInput | null
+): Promise<Result<SavedBaseplateDesign | null, StorageError>> {
+  return inUpdateOrder<SavedBaseplateDesign | null>(id, async () => {
+    const stored = await loadDesign(id);
+    const pulled = merge(isOk(stored) ? stored.value : null);
+    return pulled === null ? ok(null) : saveDesign(pulled);
+  });
+}
+
+function inUpdateOrder<T>(
+  id: BaseplateDesignId,
+  write: () => Promise<Result<T, StorageError>>
+): Promise<Result<T, StorageError>> {
   // A rejection would leave the entry queued and surface as unhandled, so a
   // throw comes back as a storage error.
-  const run = async (): Promise<Result<SavedBaseplateDesign, StorageError>> => {
+  const run = async (): Promise<Result<T, StorageError>> => {
     try {
-      const loadResult = await loadDesign(id);
-      if (isErr(loadResult)) return loadResult;
-      const next = change(loadResult.value);
-      return next === null ? loadResult : await saveDesign(next);
+      return await write();
     } catch (e) {
       return err(storageUnavailable('indexedDB', e));
     }

@@ -34,9 +34,11 @@ import {
   updateVariantOverrides,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
+import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '../utils/fileNaming';
 import { THUMBNAIL_VERSION } from '../types';
 import type { BinParams, SavedDesign } from '../types';
 import { getDb } from '@/features/bin-designer/storage/designerDb';
+import { subscribe } from '@/features/bin-designer/sync/designerEvents';
 import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import { useToastStore } from '@/core/store/toast';
 import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
@@ -823,6 +825,80 @@ describe('DesignerStorage', () => {
       );
 
       expect(value.thumbnailVersion).toBe(THUMBNAIL_VERSION);
+    });
+
+    it.each([
+      ['a new picture', (id: DesignId) => updateDesignThumbnail(id, 'data:image/png;base64,new')],
+      [
+        'another export name',
+        (id: DesignId) =>
+          updateDesignParams(id, DEFAULT_BIN_PARAMS, undefined, {
+            ...DEFAULT_EXPORT_FILE_NAME_CONFIG,
+            format: '3mf' as const,
+          }),
+      ],
+      ['its own name', (id: DesignId) => updateDesignName(id, 'Thumb Test')],
+    ])('takes %s as no edit: it keeps the time and announces nothing', async (_label, write) => {
+      const { id, updatedAt } = expectOk(await createNewDesign('Thumb Test'));
+      await new Promise((r) => setTimeout(r, 5));
+      const announced = vi.fn();
+      const stop = subscribe(announced);
+
+      expectOk(await write(id));
+      stop();
+
+      expect(expectOk(await loadDesign(id)).updatedAt).toBe(updatedAt);
+      expect(announced).not.toHaveBeenCalled();
+    });
+
+    it('stores an export name that is saved with unchanged params', async () => {
+      const { id } = expectOk(await createNewDesign('Named'));
+      const config = { ...DEFAULT_EXPORT_FILE_NAME_CONFIG, format: '3mf' as const };
+
+      expectOk(await updateDesignParams(id, DEFAULT_BIN_PARAMS, 'data:image/png;base64,n', config));
+
+      expect(expectOk(await loadDesign(id))).toMatchObject({
+        exportFileNameConfig: config,
+        thumbnail: 'data:image/png;base64,n',
+        thumbnailVersion: THUMBNAIL_VERSION,
+      });
+    });
+
+    // A step is one turn of the event loop. Another tab has its own queue, so
+    // its save can land at any stage of this write.
+    it.each([0, 1, 2, 3, 4])(
+      'leaves a save of another tab that lands %i steps into a regenerated thumbnail',
+      async (steps) => {
+        const before = expectOk(await createNewDesign('Old'));
+        const db = await getDb();
+
+        const drawing = updateDesignThumbnail(before.id, 'data:image/png;base64,new');
+        for (let step = 0; step < steps; step++) await new Promise((done) => setImmediate(done));
+        await db.put('designs', { ...before, name: 'New', updatedAt: '2099-01-01' });
+        expectOk(await drawing);
+
+        expect(expectOk(await loadDesign(before.id))).toMatchObject({
+          name: 'New',
+          updatedAt: '2099-01-01',
+        });
+      }
+    );
+
+    it('leaves an export name that another tab saves while a thumbnail is written', async () => {
+      const before = expectOk(await createNewDesign('Bin'));
+      const exportFileNameConfig = { ...DEFAULT_EXPORT_FILE_NAME_CONFIG, format: '3mf' as const };
+      const db = await getDb();
+
+      const drawing = updateDesignThumbnail(before.id, 'data:image/png;base64,new');
+      // Turns of the microtask queue: the design is being read, not yet written.
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+      await db.put('designs', { ...before, exportFileNameConfig });
+      expectOk(await drawing);
+
+      expect(expectOk(await loadDesign(before.id))).toMatchObject({
+        exportFileNameConfig,
+        thumbnail: 'data:image/png;base64,new',
+      });
     });
 
     it('stamps a thumbnail passed with the params as current', async () => {

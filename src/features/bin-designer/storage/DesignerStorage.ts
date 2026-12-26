@@ -73,7 +73,10 @@ type SaveDesignInput = Omit<SavedDesign, 'id' | 'createdAt' | 'updatedAt'> & {
    * so a rename cannot vouch for an image that predates the params.
    */
   thumbnailState?: 'fresh' | 'outdated';
-  /** Set only by a sync pull: the remote `modifiedAt` to keep as `updatedAt`. */
+  /**
+   * Set only by a sync pull: the remote `modifiedAt` to keep as `updatedAt`.
+   * An omitted variant link then means that the other device detached it.
+   */
   remoteModifiedAt?: number;
 };
 
@@ -122,13 +125,30 @@ export function saveDesign(design: SaveDesignInput): Promise<Result<SavedDesign,
   return inSaveOrder(id, () => writeDesign(design));
 }
 
-function inSaveOrder(
+/**
+ * Write a copy that sync pulled, in the design's save order. `merge` gets the
+ * design as the saves before the pull left it, or null when none can be read,
+ * and no save of this tab lands between that read and the write. When `merge`
+ * returns null, nothing is written and the result holds null.
+ */
+export function savePulledDesign(
   id: DesignId,
-  write: () => Promise<Result<SavedDesign, StorageError>>
-): Promise<Result<SavedDesign, StorageError>> {
+  merge: (stored: SavedDesign | null) => SaveDesignInput | null
+): Promise<Result<SavedDesign | null, StorageError>> {
+  return inSaveOrder<SavedDesign | null>(id, async () => {
+    const stored = await loadDesign(id);
+    const pulled = merge(isOk(stored) ? stored.value : null);
+    return pulled === null ? ok(null) : writeDesign(pulled);
+  });
+}
+
+function inSaveOrder<T>(
+  id: DesignId,
+  write: () => Promise<Result<T, StorageError>>
+): Promise<Result<T, StorageError>> {
   // A rejection here would leave the entry queued and surface as unhandled, so
   // a throw (bad override data in a change) comes back as a storage error.
-  const run = async (): Promise<Result<SavedDesign, StorageError>> => {
+  const run = async (): Promise<Result<T, StorageError>> => {
     try {
       return await write();
     } catch (e) {
@@ -147,7 +167,8 @@ function inSaveOrder(
  * Read a design and write a change to it in its save order, so the change lands
  * on a save queued before it rather than on the design as it was before that
  * save. Reading outside the queue writes the older fields back. A `change` that
- * returns null leaves the design as it is.
+ * returns null leaves the design as it is, and one that changes nothing that
+ * syncs is no edit: see {@link writeUnsyncedFields}.
  */
 function updateInSaveOrder(
   id: DesignId,
@@ -157,13 +178,56 @@ function updateInSaveOrder(
   return inSaveOrder(id, async () => {
     const loadResult = await loadDesign(id);
     if (isErr(loadResult)) return loadResult;
-    const next = change(loadResult.value);
+    const current = loadResult.value;
+    const next = change(current);
     if (next === null) return loadResult;
-    return writeDesign(
-      next,
-      onOvertaken && { readAt: loadResult.value.updatedAt, tell: onOvertaken }
-    );
+    if (!onOvertaken && sameJson(syncedFields(next), syncedFields(current))) {
+      return writeUnsyncedFields(current, next);
+    }
+    return writeDesign(next, onOvertaken && { readAt: current.updatedAt, tell: onOvertaken });
   });
+}
+
+function syncedFields(design: SaveDesignInput & Partial<SavedDesign>): Partial<SavedDesign> {
+  const {
+    thumbnail: _thumbnail,
+    thumbnailVersion: _thumbnailVersion,
+    thumbnailState: _thumbnailState,
+    exportFileNameConfig: _exportFileNameConfig,
+    ...synced
+  } = design;
+  return synced;
+}
+
+/**
+ * Write the picture and the export name, which do not sync. The app makes some
+ * of these writes by itself. With a new `updatedAt`, sync would keep this copy
+ * over a newer one from another device. With an announcement, it would upload
+ * the same content at the same time, which the server can refuse as a conflict.
+ * So this does neither. Another tab can save after `current` was read, so only
+ * the fields that differ from it are written.
+ */
+async function writeUnsyncedFields(
+  current: SavedDesign,
+  design: SaveDesignInput
+): Promise<Result<SavedDesign, StorageError>> {
+  const { id } = current;
+  const { thumbnail, exportFileNameConfig } = design;
+  await clearHereEnded();
+  if (!isAppDataCleared()) {
+    await runOnDb(async (db) => {
+      const tx = db.transaction(DESIGNS_STORE, 'readwrite');
+      const stored = (await tx.store.get(id)) as SavedDesign | undefined;
+      const next = stored && {
+        ...stored,
+        ...(thumbnail !== current.thumbnail ? { thumbnail } : {}),
+        ...(exportFileNameConfig !== current.exportFileNameConfig ? { exportFileNameConfig } : {}),
+        thumbnailVersion: thumbnailVersionFor(design, stored),
+      };
+      await Promise.all([next && tx.store.put(next), tx.done]);
+    });
+  }
+  return loadDesign(id);
 }
 
 function withParams<T extends Pick<SavedDesign, 'name' | 'params'>>(current: T, params: BinParams) {
@@ -230,8 +294,9 @@ async function writeDesign(
     const parentVersionName = design.parentVersionName ?? existing?.parentVersionName;
     // Same reason as the branch link: written at creation and on override edits,
     // omitted by every autosave in between.
-    const variantOf = design.variantOf ?? existing?.variantOf;
-    const overrides = design.overrides ?? existing?.overrides;
+    const linked = design.remoteModifiedAt === undefined ? existing : undefined;
+    const variantOf = design.variantOf ?? linked?.variantOf;
+    const overrides = design.overrides ?? linked?.overrides;
 
     const kind = design.kind ?? 'bin';
     // Reject incomplete writes up front so a malformed call can't persist a
@@ -763,31 +828,22 @@ export async function updateVariantOverrides(
  * parent. `parentDesignId` is left in place, so it still reads as part of the
  * family; only the live link goes.
  */
-export async function detachVariant(
-  variantId: DesignId,
-  /** Set only by a sync pull: the remote `modifiedAt` to keep as `updatedAt`. */
-  remoteModifiedAt?: number
-): Promise<Result<SavedDesign, StorageError>> {
-  const loaded = await loadDesign(variantId);
-  if (isErr(loaded)) return loaded;
+export function detachVariant(variantId: DesignId): Promise<Result<SavedDesign, StorageError>> {
+  return inSaveOrder(variantId, async () => {
+    const loaded = await loadDesign(variantId);
+    if (isErr(loaded)) return loaded;
 
-  try {
     const db = await getDb();
     const { variantOf: _variantOf, overrides: _overrides, ...rest } = loaded.value;
     // Written through the store directly: `saveDesign` falls back to the STORED
     // value for both fields, so passing them as undefined would restore them.
-    const detached: SavedDesign = {
-      ...rest,
-      updatedAt: storedTime(remoteModifiedAt, isoStampAfter(loaded.value.updatedAt)),
-    };
+    const detached: SavedDesign = { ...rest, updatedAt: isoStampAfter(loaded.value.updatedAt) };
     await clearHereEnded();
     if (isAppDataCleared()) return ok(detached);
     await db.put(DESIGNS_STORE, detached);
     emitDesignerEvent({ type: 'put', id: detached.id, updatedAt: detached.updatedAt });
     return ok(detached);
-  } catch (e) {
-    return err(storageUnavailable('indexedDB', e));
-  }
+  });
 }
 
 /**
