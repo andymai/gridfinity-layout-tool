@@ -15,7 +15,7 @@ import { useLayoutStore } from '@/core/store';
 import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type * as BinDesignChecks from '@/features/bin-designer/utils/binDesignChecks';
 import type * as BinDesigner from '@/features/bin-designer';
-import { loadDesign, saveDesign, useDesignerStore } from '@/features/bin-designer';
+import { listDesigns, loadDesign, saveDesign, useDesignerStore } from '@/features/bin-designer';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
@@ -343,6 +343,34 @@ describe('applyDesignCall', () => {
     expect(formatProposeDesignChanges(made, 'Spice tray')).toContain(
       `with the id ${JSON.stringify(opened)}`
     );
+  });
+});
+
+describe('a Stop during Apply', () => {
+  it('changes nothing when it comes before the write', async () => {
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    const before = useDesignerStore.getState().params;
+    const mutations = createCqrsMutations(commandBus);
+    await expect(applyDesignCall(card, mutations, true, AbortSignal.abort())).rejects.toThrow();
+    expect(useDesignerStore.getState().params).toBe(before);
+  });
+
+  it('makes no design when it comes while the open edits save', async () => {
+    window.history.pushState({}, '', '/');
+    const card = await prepared(
+      call([{ path: 'width', value: 3 }], { target: 'new', name: 'Spice tray' })
+    );
+    const saved = async (): Promise<number> => {
+      const designs = await listDesigns();
+      return isOk(designs) ? designs.value.length : -1;
+    };
+    const before = await saved();
+    const stop = new AbortController();
+    gate.onSettle = () => stop.abort();
+    const mutations = createCqrsMutations(commandBus);
+    await expect(applyDesignCall(card, mutations, true, stop.signal)).rejects.toThrow();
+    expect(await saved()).toBe(before);
+    expect(window.location.pathname).toBe('/');
   });
 });
 

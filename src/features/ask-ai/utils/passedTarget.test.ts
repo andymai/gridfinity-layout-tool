@@ -33,6 +33,14 @@ describe('passedElsewhere', () => {
   it('takes a new design, a setting and a saved item from any tool', () => {
     for (const data of [
       { ...change, target: 'new', designId: null, session: null },
+      // The card shown again names the design that is open then as its second choice.
+      {
+        ...change,
+        target: 'new',
+        designId: null,
+        session: null,
+        into: { ...change, name: 'Tray' },
+      },
       { tool: 'appearance', input: {} },
       { tool: 'items', input: {} },
       { tool: 'export', designId: null, session: null },

@@ -204,6 +204,29 @@ describe('a change card that the reader passed with a new question', () => {
     expect(session.busy()).toBe(false);
   });
 
+  it('goes back to its row when Stop ends an Apply, unless the change went in', async () => {
+    await passACard(wall('toolu_a'));
+    const stopDuring = async (result: Promise<unknown>): Promise<void> => {
+      await session.review(first());
+      apply.mockImplementationOnce(() => {
+        session.stop();
+        return result;
+      });
+      await session.answerRequest(first(), { changes: true });
+      expect(first().request).toBeNull();
+      expect(session.busy()).toBe(false);
+    };
+    await stopDuring(Promise.resolve(REFUSED));
+    expect(first().passed?.call).toEqual(wall('toolu_a'));
+    expect(first().passed).not.toHaveProperty('problem');
+    const stopped = Promise.reject(new DOMException('Stopped', 'AbortError'));
+    stopped.catch(() => undefined);
+    await stopDuring(stopped);
+    expect(first().passed).not.toHaveProperty('problem');
+    await stopDuring(Promise.resolve({ outcome: 'applied', changed: 1 }));
+    expect(first()).toMatchObject({ passed: null, appliedHere: true });
+  });
+
   it('leaves the next question free after Stop, also when the preparation never ends', async () => {
     await passACard(wall('toolu_a'));
     prepareCalls.mockImplementationOnce(() => new Promise(() => undefined));
