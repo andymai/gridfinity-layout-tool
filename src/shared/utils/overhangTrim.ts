@@ -5,6 +5,7 @@ import type { Result } from '@/core/result';
 import type { Bin, BinId, Layout, OverhangConfig } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { Mutations } from '@/shared/contexts';
+import { footprintsOverlap } from './collision';
 import { builtBinOverhang, resolveBinOverhang } from './drawerMargin';
 import { placedSlant, slantConflicts, slantZone } from './placedSlant';
 import type { SlantConflict } from './placedSlant';
@@ -126,12 +127,20 @@ export function stashBinsWithoutRoom(
   const zoneNow = zonesOn(written);
   const binNow = new Map(written.bins.map((bin) => [bin.id, bin]));
 
+  const supportReaches = (bin: Bin, other: Bin): boolean =>
+    zoneNow(bin)
+      .rects.slice(1)
+      .some((support) => zoneNow(other).rects.some((rect) => footprintsOverlap(support, rect)));
+
   const meetsAnother = (was: Bin, bin: Bin): boolean => {
-    // Both bins of a pair report their conflict, and the one whose room changed leaves.
+    // Both bins of a pair report their conflict. The one that leaves is the one whose room
+    // changed and, on one layer, whose own support reaches the other.
     if (takesSameRoom(zoneBefore(was), zoneNow(bin))) return false;
     const had = conflictsOf(was, before, zoneBefore);
     return conflictsOf(bin, now(), zoneNow).some(
-      ({ kind, with: other }) => !had.some((old) => old.with.id === other.id && old.kind === kind)
+      ({ kind, with: other }) =>
+        !had.some((old) => old.with.id === other.id && old.kind === kind) &&
+        (kind === 'stacked' || supportReaches(bin, other))
     );
   };
 

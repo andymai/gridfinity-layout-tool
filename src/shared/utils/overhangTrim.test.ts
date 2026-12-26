@@ -216,6 +216,33 @@ describe('fitBinsToPlate', () => {
       expect(moveBinToStaging).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['first', false],
+      ['last', true],
+    ])(
+      'stashes the bin whose own support reaches the other, when both grow and it is %s',
+      (_place, last) => {
+        const lean = (id: string, x: number): Bin =>
+          createTestBin({
+            ...leaning('left', x),
+            id: binId(id),
+            height: heightUnits(7),
+            extendToMargin: undefined,
+            slant: { angleDeg: 43, side: 'left', endSupport: true },
+          });
+        const bins = [lean('reaching', 4), lean('reached', 2)];
+        const plate = layoutOf(last ? bins.reverse() : bins, { left: 0, right: 0 });
+        const before: Layout = {
+          ...plate,
+          drawer: { ...plate.drawer, width: gridUnits(6), depth: gridUnits(1) },
+        };
+        const after: Layout = { ...before, lowProfileBase: true };
+        const moveBinToStaging = done();
+        fitBinsToPlate(before, () => after, { updateBin: done(), moveBinToStaging });
+        expect(moveBinToStaging.mock.calls).toEqual([['reaching']]);
+      }
+    );
+
     it('leaves a bin that leaned there before', () => {
       expect(stashed([leaning('left')], { left: 0, right: 20 })).toEqual([]);
     });
