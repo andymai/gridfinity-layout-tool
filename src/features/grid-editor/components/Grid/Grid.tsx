@@ -74,9 +74,9 @@ export function Grid({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Interaction store - paint mode
-  const { interaction, paintSize, setPaintSize } = useInteractionStore(
+  const { isInteracting, paintSize, setPaintSize } = useInteractionStore(
     useShallow((state) => ({
-      interaction: state.interaction,
+      isInteracting: state.interaction !== null,
       paintSize: state.paintSize,
       setPaintSize: state.setPaintSize,
     }))
@@ -440,7 +440,7 @@ export function Grid({
 
                   {/* Empty state overlay */}
                   {isEmpty &&
-                    !interaction &&
+                    !isInteracting &&
                     !placing &&
                     drawer.width * cellSize > 200 &&
                     drawer.depth * cellSize > 150 && (
