@@ -1048,14 +1048,16 @@ describe('the preview picture', () => {
 });
 
 describe('the photo of the chat, seen again', () => {
-  const photo = { data: '/9j/', width: 1568, height: 1176 };
+  // The page keeps the picture of each photo, so each test has a photo of its own.
+  let photo = { data: '/9j/', width: 1568, height: 1176 };
   const look = (input: unknown = {}, sent: typeof photo | null = photo) =>
     prepareCalls([{ id: 'l', name: 'see_photo', input }], t, undefined, undefined, () => sent);
   const file = new Blob(['photo'], { type: 'image/jpeg' });
 
   beforeEach(() => {
+    photo = { ...photo };
     vi.mocked(originalOf).mockReturnValue(file);
-    vi.mocked(downscalePhoto).mockResolvedValue(
+    vi.mocked(downscalePhoto).mockReset().mockResolvedValue(
       ok({
         bytes: new Uint8Array([255, 216, 255]),
         size: 3,
@@ -1091,12 +1093,27 @@ describe('the photo of the chat, seen again', () => {
     expect(call).not.toHaveProperty('picture');
   });
 
-  it('is unavailable for a call that takes input, and when the browser cannot make the picture', async () => {
-    expect((await look({ zoom: 2 }))[0]).toMatchObject({ unavailable: true });
+  it('fails with no question to the reader for a call that takes input, and when the browser cannot make the picture', async () => {
+    const failed = { settled: { outcome: 'failed' }, unavailable: false };
+    expect((await look({ zoom: 2 }))[0]).toMatchObject(failed);
     vi.mocked(downscalePhoto).mockResolvedValueOnce(err({ code: 'UNREADABLE' }));
-    expect((await look())[0]).toMatchObject({ unavailable: true });
+    expect((await look())[0]).toMatchObject(failed);
     vi.mocked(downscalePhoto).mockRejectedValueOnce(new Error('decoder'));
-    expect((await look())[0]).toMatchObject({ unavailable: true });
+    expect((await look())[0]).toMatchObject(failed);
+    vi.mocked(originalOf).mockReturnValueOnce(undefined);
+    expect((await look())[0]).toMatchObject(failed);
+  });
+
+  it('makes the picture of a photo once, and again only after it failed', async () => {
+    vi.mocked(downscalePhoto).mockRejectedValueOnce(new Error('memory'));
+    await look();
+    const [first] = await look();
+    const [second] = await look();
+    expect(first).toMatchObject({ settled: { outcome: 'shown' }, picture: '/9j/' });
+    expect(second).toEqual(first);
+    expect(downscalePhoto).toHaveBeenCalledTimes(2);
+    await look({}, { ...photo });
+    expect(downscalePhoto).toHaveBeenCalledTimes(3);
   });
 });
 

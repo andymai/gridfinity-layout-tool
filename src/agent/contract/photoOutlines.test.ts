@@ -222,8 +222,17 @@ describe('formatReadPhotoOutlines', () => {
   });
 
   it('names an outline over almost all of the photo as the surface, and no smaller one', () => {
-    const line = (box: PhotoTool['box']): string =>
-      formatReadPhotoOutlines(traced(PAPER, [{ ...pliers, box }])).split('\n')[3];
+    const line = (box: PhotoTool['box'], sides?: [number, number]): string => {
+      const data = traced(PAPER, [{ ...pliers, box }]);
+      const { widthPx = 0, heightPx = 0 } = data.photo ?? {};
+      const [wide, high] = [
+        ((box[2] - box[0]) / 100) * widthPx,
+        ((box[3] - box[1]) / 100) * heightPx,
+      ];
+      const [longPx, shortPx] = sides ?? [Math.max(wide, high), Math.min(wide, high)];
+      const tools = [{ ...pliers, box, longPx: Math.round(longPx), shortPx: Math.round(shortPx) }];
+      return formatReadPhotoOutlines(traced(PAPER, tools)).split('\n')[3];
+    };
 
     expect(line([5.7, 3.3, 92.4, 92.8])).toContain(
       'It covers almost all of the photo, so it is probably the surface under the tools and not a tool.'
@@ -231,6 +240,8 @@ describe('formatReadPhotoOutlines', () => {
     expect(line([10, 10, 90, 90])).toContain('probably the surface');
     expect(line([10, 10, 89.9, 95])).not.toContain('probably the surface');
     expect(line([2, 40, 98, 60])).not.toContain('probably the surface');
+    // A thin tool from corner to corner has the same place in the photo as a surface.
+    expect(line([5, 5, 95, 95], [1300, 40])).not.toContain('probably the surface');
   });
 
   it('says when it shows only the largest tools, and when an outline stops at the paper', () => {

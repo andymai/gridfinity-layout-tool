@@ -514,7 +514,24 @@ describe('readPhotoOutlines', () => {
       expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't2', longMm: 180 });
     });
 
-    it('fails with its reason when only the surface has an outline', async () => {
+    it('scales by a thin tool that lies from corner to corner of the photo', async () => {
+      const ruler = tool(200, 3, [
+        { x: 50, y: 25 },
+        { x: 60, y: 20 },
+        { x: 950, y: 475 },
+        { x: 940, y: 480 },
+      ]);
+      const socket = tool(30, 30, box(700, 50, 60, 60));
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([ruler, socket], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 'longest', longMm: 300 });
+
+      expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't1', longMm: 300 });
+    });
+
+    it('finds no tool when only the surface has an outline, since a new read shows the same', async () => {
       const surface = tool(1000, 500, box(0, 0, 1000, 500));
       vi.mocked(traceAll).mockResolvedValue(
         ok({ scene: scene([surface], null), canRefine: false })
@@ -522,7 +539,7 @@ describe('readPhotoOutlines', () => {
 
       const data = await readPhotoOutlines(photo(), undefined, { tool: 'longest', longMm: 180 });
 
-      expect(data).toEqual({ photo: null, missing: 'unknownTool' });
+      expect(data).toEqual({ photo: null, missing: 'noTool' });
     });
 
     it('fails with its reason for an id that the photo does not hold', async () => {
@@ -799,6 +816,15 @@ describe('readPhotoOutlines', () => {
 
       expect(formatReadPhotoOutlines(data)).toContain('the largest outline measures under 10 mm');
       expect(photoOutline(`${data.photo?.key}.t1`)).toMatchObject({ units: 'px', long: 400 });
+    });
+
+    it('tells whether the photo has a scale now', () => {
+      expect(keepScanTrace(photo(), reviewed, FRAME)).toBe(true);
+      const unscaled = { ...scene([tool(400, 100)], null), units: 'px' as const };
+      expect(keepScanTrace(photo(), unscaled, FRAME)).toBe(false);
+      // No tool in a bin is this small, so the scale of the scan is wrong.
+      expect(keepScanTrace(photo(), scene([tool(8, 2)]), FRAME)).toBe(false);
+      expect(keepScanTrace(photo(), scene([]), FRAME)).toBe(false);
     });
 
     it('names the outlines of the scan under a key of their own', async () => {

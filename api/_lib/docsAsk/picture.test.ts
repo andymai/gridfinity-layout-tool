@@ -220,5 +220,7 @@ describe('the photo of the chat, seen again', () => {
     expect(clientRun(look, {}, none)?.content).toContain('send the photo again');
     const limit = { ...seen, data: { outcome: 'limit' } };
     expect(clientRun(look, {}, limit)?.content).toMatch(/at most 2 pictures/);
+    const failed = { ...seen, data: { outcome: 'failed' } };
+    expect(clientRun(look, {}, failed)?.content).toContain('Do not guess what it shows');
   });
 });

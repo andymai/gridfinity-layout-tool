@@ -21,8 +21,10 @@ describe('AskAiAttachedPhoto', () => {
     expect(lengthField()).not.toHaveAttribute('aria-invalid', 'true');
     rerender(<AskAiAttachedPhoto photo={photo} length="long" onLength={vi.fn()} />);
     expect(lengthField()).toHaveAttribute('aria-invalid', 'true');
+    expect(lengthField()).toHaveAccessibleDescription(/from 1 to 1000/);
     rerender(<AskAiAttachedPhoto photo={photo} length="152,4" onLength={vi.fn()} />);
     expect(lengthField()).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByText(/from 1 to 1000/)).toBeNull();
   });
 
   it('asks for no length while a photo is made ready, or where the host takes none', () => {

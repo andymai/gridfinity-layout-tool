@@ -996,19 +996,20 @@ describe('AskAiPanel', () => {
       const field = ready(length);
       expect(fetchMock).not.toHaveBeenCalled();
       expect(field).toHaveValue('Cut a pocket for each tool.');
-      expect(screen.getByRole('alert')).toHaveTextContent('from 1 to 1000');
+      const lengthField = screen.getByRole('textbox', { name: /^Length of the longest tool/ });
+      expect(lengthField).toHaveFocus();
+      expect(lengthField).toHaveAccessibleDescription(/from 1 to 1000/);
+      expect(screen.getAllByText(/from 1 to 1000/)).toHaveLength(1);
       expect(useAskAiPhoto.getState()).toMatchObject({ photo, length });
-      fireEvent.change(screen.getByRole('textbox', { name: /^Length of the longest tool/ }), {
-        target: { value: '150' },
-      });
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      fireEvent.change(lengthField, { target: { value: '150' } });
+      expect(screen.queryByText(/from 1 to 1000/)).not.toBeInTheDocument();
     });
 
     it('counts toward the length that a question may have', () => {
       const field = ready('152.4', 'x'.repeat(990));
       expect(fetchMock).not.toHaveBeenCalled();
       expect(field).toHaveValue('x'.repeat(990));
-      expect(screen.getByRole('alert')).toHaveTextContent('1000');
+      expect(screen.getByRole('alert')).toHaveTextContent(String(1000 - line.length - 2));
     });
 
     it('goes back to its field when the session does not take the question', async () => {
