@@ -15,7 +15,7 @@ test.describe('Resize Bins Flow', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await clearAllStorage(page);
-    await page.reload();
+    await page.goto('/');
     await waitForAppReady(page);
 
     // Create a bin to work with
@@ -51,7 +51,9 @@ test.describe('Resize Bins Flow', () => {
 
     // Should see height controls in inspector
     const inspector = getInspector(page);
-    await expect(inspector.getByText(/height/i)).toBeVisible({ timeout: 3000 });
+    await expect(inspector.getByRole('spinbutton', { name: 'Bin height' })).toBeVisible({
+      timeout: 3000,
+    });
   });
 
   test('can change bin height with controls', async ({ page }) => {
@@ -108,8 +110,8 @@ test.describe('Resize Bins Flow', () => {
       await labelInput.fill('My Bin');
       await labelInput.press('Tab');
 
-      // Label should be shown
-      await expect(inspector.getByText('My Bin')).toBeVisible();
+      // The label takes the place of the size in the inspector's heading
+      await expect(inspector.getByRole('heading', { name: 'My Bin', exact: true })).toBeVisible();
     }
   });
 

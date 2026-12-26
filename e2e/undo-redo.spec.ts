@@ -20,7 +20,7 @@ test.describe('Undo/Redo Flow', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await clearAllStorage(page);
-    await page.reload();
+    await page.goto('/');
     await waitForAppReady(page);
   });
 
