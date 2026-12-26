@@ -31,7 +31,6 @@ export type WorkerMessage =
   | GenerateSplitPreviewMessage
   | GenerateSplitPreviewRangeMessage
   | CancelMessage
-  | CleanupMessage
   | ExportMessage
   | ExportItemMessage
   | ExportBaseplateMessage
@@ -117,11 +116,6 @@ export interface WarmMessage {
 export interface CancelMessage {
   readonly type: 'CANCEL';
   readonly requestId: string;
-}
-
-/** Request pre-termination disposal of all WASM shape caches. */
-export interface CleanupMessage {
-  readonly type: 'CLEANUP';
 }
 
 export interface GeneratePayload {
