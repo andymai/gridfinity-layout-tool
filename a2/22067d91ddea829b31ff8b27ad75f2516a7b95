@@ -1,0 +1,21 @@
+src/features/bin-designer/hooks/useCanvasPan.ts
+  s_16e4c3aefa66e5::t_3a007b3c1a2146 57-58,71,77
+src/features/bin-designer/hooks/useCanvasPan.test.ts
+  s_16e4c3aefa66e5::t_3a007b3c1a2146 155-166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a222067d91ddea829b31ff8b27ad75f2516a7b95",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
