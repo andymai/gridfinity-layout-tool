@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { ClipboardEvent, KeyboardEvent } from 'react';
+import type { ClipboardEvent, KeyboardEvent, Ref } from 'react';
 import type { AskPhoto } from '@/agent/client/session';
 import { Button, IconButton, Popover, ProgressBar, Textarea, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
@@ -45,6 +45,7 @@ export interface AskAiComposerProps {
   readonly onRemovePhoto?: () => void;
   /** The length of the longest tool in the photo, as the reader typed it. */
   readonly photoLength?: string;
+  readonly photoLengthRef?: Ref<HTMLInputElement>;
   /** Without it, the composer asks for no length. */
   readonly onPhotoLength?: (text: string) => void;
 }
@@ -142,6 +143,7 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
       onAttachPhoto,
       onRemovePhoto,
       photoLength = '',
+      photoLengthRef,
       onPhotoLength,
     },
     ref
@@ -340,6 +342,7 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
             photo={photoPreparing ? null : photo}
             length={photoLength}
             onLength={onPhotoLength}
+            lengthRef={photoLengthRef}
             onRemove={onRemovePhoto}
           />
         )}

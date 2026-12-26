@@ -1,8 +1,9 @@
 import { useId } from 'react';
+import type { Ref } from 'react';
 import type { AskPhoto } from '@/agent/client/session';
 import { IconButton, Input } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { photoLengthMm } from '../../utils/photoLength';
+import { photoLengthProblem } from '../../utils/photoLength';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 
 export interface AskAiAttachedPhotoProps {
@@ -12,13 +13,22 @@ export interface AskAiAttachedPhotoProps {
   readonly length: string;
   /** Without it, the photo needs no length, as the photo of a scan. */
   readonly onLength?: (text: string) => void;
+  readonly lengthRef?: Ref<HTMLInputElement>;
   readonly onRemove?: () => void;
 }
 
 /** The photo for the next question, in the composer. */
-export function AskAiAttachedPhoto({ photo, length, onLength, onRemove }: AskAiAttachedPhotoProps) {
+export function AskAiAttachedPhoto({
+  photo,
+  length,
+  onLength,
+  lengthRef,
+  onRemove,
+}: AskAiAttachedPhotoProps) {
   const t = useTranslation();
   const lengthId = useId();
+  const problemId = useId();
+  const problem = photoLengthProblem(length, t);
   return (
     <div className="mb-2 animate-fade-in rounded-xl border border-stroke-subtle bg-surface p-1.5 pr-2 text-xs text-content-secondary">
       <div className="flex items-center gap-2.5">
@@ -53,22 +63,31 @@ export function AskAiAttachedPhoto({ photo, length, onLength, onRemove }: AskAiA
         )}
       </div>
       {photo !== null && onLength && (
-        <div className="mt-1.5 flex items-center gap-2.5 pl-0.5">
-          <label htmlFor={lengthId} className="min-w-0 flex-1">
-            {t('askAi.photo.length')}
-          </label>
-          <Input
-            id={lengthId}
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            size="sm"
-            className="w-24 flex-none"
-            placeholder={t('askAi.photo.lengthOptional')}
-            value={length}
-            error={photoLengthMm(length) === null}
-            onChange={(event) => onLength(event.target.value)}
-          />
+        <div className="mt-1.5 pl-0.5">
+          <div className="flex items-center gap-2.5">
+            <label htmlFor={lengthId} className="min-w-0 flex-1">
+              {t('askAi.photo.length')}
+            </label>
+            <Input
+              id={lengthId}
+              ref={lengthRef}
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              size="sm"
+              className="w-24 flex-none"
+              placeholder={t('askAi.photo.lengthOptional')}
+              value={length}
+              error={problem !== null}
+              aria-describedby={problem === null ? undefined : problemId}
+              onChange={(event) => onLength(event.target.value)}
+            />
+          </div>
+          {problem !== null && (
+            <p id={problemId} className="mt-1 text-warning">
+              {problem}
+            </p>
+          )}
         </div>
       )}
     </div>

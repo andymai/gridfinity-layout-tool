@@ -14,12 +14,15 @@ interface AskAiPhotoState {
   readonly preparing: boolean;
   /** The length of the longest tool in the photo, as the reader typed it. */
   readonly length: string;
-  /** The photo of a scan, whose review gave it a scale. */
-  readonly scan: boolean;
+  /** The photo has a scale already, from the review of its scan. */
+  readonly scaled: boolean;
   /** Why the last file that the reader picked cannot go. */
   readonly problem: 'unreadable' | 'tooLarge' | null;
-  /** `ready` hears the photo before the composer shows it, and only for a pick that is still the newest. */
-  readonly attach: (file: Blob, ready?: (photo: AskPhoto) => Promise<void>) => Promise<void>;
+  /**
+   * `ready` hears the photo before the composer shows it, and only for a pick that is still the
+   * newest. It gives whether the photo has a scale.
+   */
+  readonly attach: (file: Blob, ready?: (photo: AskPhoto) => Promise<boolean>) => Promise<void>;
   readonly remove: () => void;
   readonly setLength: (length: string) => void;
   /** Takes the photo out of the composer for a question, with the pick it was. */
@@ -35,7 +38,7 @@ export const useAskAiPhoto = create<AskAiPhotoState>()((set, get) => ({
   photo: null,
   preparing: false,
   length: '',
-  scan: false,
+  scaled: false,
   problem: null,
   attach: async (file, ready) => {
     const pick = ++picks;
@@ -47,8 +50,8 @@ export const useAskAiPhoto = create<AskAiPhotoState>()((set, get) => ({
       return;
     }
     // The photo goes on with no extra when the extra fails.
-    await ready?.(photo).catch(() => undefined);
-    if (pick === picks) set({ preparing: false, photo, length: '', scan: ready !== undefined });
+    const scaled = (await ready?.(photo).catch(() => false)) ?? false;
+    if (pick === picks) set({ preparing: false, photo, length: '', scaled });
   },
   remove: () => {
     picks++;

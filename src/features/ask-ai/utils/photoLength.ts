@@ -15,17 +15,26 @@ export function photoLengthMm(text: string): number | null | undefined {
   return mm >= MIN_MM && mm <= MAX_MM ? mm : null;
 }
 
-/** The question with the length that goes with its photo, or why the two cannot go, in the reader's language. */
+/** What is wrong with the typed length, in the reader's language. */
+export const photoLengthProblem = (text: string, t: TFunction): string | null =>
+  photoLengthMm(text) === null
+    ? t('askAi.photo.lengthInvalid', { min: MIN_MM, max: MAX_MM })
+    : null;
+
+/**
+ * The question with the length that goes with its photo, or why the two cannot go, in the reader's
+ * language. The error is null when the length itself is wrong, which its own field explains.
+ */
 export function withPhotoLength(
   question: string,
   { photo, length }: { readonly photo: unknown; readonly length: string },
   t: TFunction
-): Result<string, string> {
+): Result<string, string | null> {
   const mm = photo === null ? undefined : photoLengthMm(length);
   if (mm === undefined) return ok(question);
-  if (mm === null) return err(t('askAi.photo.lengthInvalid', { min: MIN_MM, max: MAX_MM }));
-  const asked = `${question.trim()}\n\n${t('askAi.photo.lengthLine', { length: String(mm) })}`;
-  return asked.length > ASK_AI_QUESTION_MAX
-    ? err(t('askAi.questionTooLong', { max: ASK_AI_QUESTION_MAX }))
-    : ok(asked);
+  if (mm === null) return err(null);
+  const line = `\n\n${t('askAi.photo.lengthLine', { length: String(mm) })}`;
+  const asked = question.trim();
+  const max = ASK_AI_QUESTION_MAX - line.length;
+  return asked.length > max ? err(t('askAi.questionTooLong', { max })) : ok(asked + line);
 }

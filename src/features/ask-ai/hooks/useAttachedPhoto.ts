@@ -9,7 +9,7 @@ interface AttachedPhoto {
   readonly photo: AskPhoto | null;
   readonly preparing: boolean;
   readonly length: string;
-  readonly scan: boolean;
+  readonly scaled: boolean;
   readonly problem: 'unreadable' | 'tooLarge' | null;
 }
 
@@ -24,11 +24,11 @@ export function useAttachedPhoto(): AttachedPhoto {
     void attachScan(scan);
   }, [waiting]);
   return useAskAiPhoto(
-    useShallow(({ photo, preparing, length, scan, problem }) => ({
+    useShallow(({ photo, preparing, length, scaled, problem }) => ({
       photo,
       preparing,
       length,
-      scan,
+      scaled,
       problem,
     }))
   );

@@ -47,24 +47,46 @@ interface PhotoLook {
   readonly picture?: string;
 }
 
-async function lookAt(photo: AskPhoto): Promise<PhotoLook | null> {
+const FAILED: PhotoLook = { data: { outcome: 'failed' } };
+
+async function lookAt(photo: AskPhoto): Promise<PhotoLook> {
   const original = originalOf(photo);
   const small = original && (await downscalePhoto(original, PICTURE_LIMITS));
-  if (!small?.ok) return null;
+  if (!small?.ok) return FAILED;
   const { bytes, sha256, width, height } = small.value;
   return { data: { outcome: 'shown', sha256, width, height }, picture: toBase64(bytes) };
 }
 
-/** see_photo: the yes to photos covers the later questions of their chat, so no card asks again. */
+// Each look starts from the file at its full size, which is slow to decode on a phone.
+const looks = new WeakMap<AskPhoto, Promise<PhotoLook>>();
+
+function lookOnce(photo: AskPhoto): Promise<PhotoLook> {
+  const kept = looks.get(photo);
+  if (kept !== undefined) return kept;
+  const started = lookAt(photo)
+    .catch(() => FAILED)
+    .then((look) => {
+      if (look === FAILED) looks.delete(photo);
+      return look;
+    });
+  looks.set(photo, started);
+  return started;
+}
+
+async function lookFor(call: BrowserCall, photo: AskPhoto | null): Promise<PhotoLook> {
+  if (!seePhotoInput.safeParse(call.input).success) return FAILED;
+  return photo === null ? { data: { outcome: 'noPhoto' } } : lookOnce(photo);
+}
+
+/**
+ * see_photo: the yes to photos covers the later questions of their chat, so no card asks again. A
+ * failure goes back with no card too.
+ */
 export async function preparePhotoLook(
   call: BrowserCall,
   photo: AskPhoto | null
-): Promise<PreparedCall | null> {
-  if (!seePhotoInput.safeParse(call.input).success) return null;
-  const look: PhotoLook | null =
-    photo === null ? { data: { outcome: 'noPhoto' } } : await lookAt(photo);
-  if (look === null) return null;
-  const { data, picture } = look;
+): Promise<PreparedCall> {
+  const { data, picture } = await lookFor(call, photo);
   return {
     id: call.id,
     title: '',

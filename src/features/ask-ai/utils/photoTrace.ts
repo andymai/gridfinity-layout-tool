@@ -279,10 +279,12 @@ interface Reading {
 // The model can read the outlines again in a later round, and the trace is slow.
 const traces = new WeakMap<AskPhoto, Reading>();
 
-function knownTool(tools: readonly PhotoTool[], id: string): PhotoTool | undefined {
-  if (id !== LONGEST_TOOL) return tools.find((one) => one.id === id && one.longPx > 0);
-  return tools
-    .filter((one) => one.longPx > 0 && !coversPhoto(one))
+type FoundPhoto = NonNullable<ReadPhotoOutlinesData['photo']>;
+
+function knownTool(traced: FoundPhoto, id: string): PhotoTool | undefined {
+  if (id !== LONGEST_TOOL) return traced.tools.find((one) => one.id === id && one.longPx > 0);
+  return traced.tools
+    .filter((one) => one.longPx > 0 && !coversPhoto(one, traced))
     .sort((a, b) => b.longPx - a.longPx)
     .at(0);
 }
@@ -290,8 +292,11 @@ function knownTool(tools: readonly PhotoTool[], id: string): PhotoTool | undefin
 function scaledBy({ data, scene }: Traced, known: KnownLength): ReadPhotoOutlinesData {
   const traced = data.photo;
   if (traced === null) return data;
-  const named = knownTool(traced.tools, known.tool);
-  if (named === undefined) return UNKNOWN_TOOL;
+  const named = knownTool(traced, known.tool);
+  if (named === undefined) {
+    if (known.tool !== LONGEST_TOOL) return UNKNOWN_TOOL;
+    return data.server === undefined ? NO_TOOL : { ...NO_TOOL, server: data.server };
+  }
   const mmPerPx = known.longMm / named.longPx;
   const outlines = scene === null ? new Map() : givenOutlines(scene, mmPerPx);
   const { key: _photoKey, ...rest } = traced;
@@ -360,9 +365,10 @@ export async function readPhotoOutlines(
 
 /**
  * Gives the photo of a scan the trace that the reader left in the scan review, so no tracer runs
- * for it. A scan with no tool to keep leaves the photo to the tracers.
+ * for it. A scan with no tool to keep leaves the photo to the tracers. Returns whether the photo
+ * now has a scale that a read trusts.
  */
-export function keepScanTrace(photo: AskPhoto, scene: SceneTrace, frame: TraceFrame): void {
+export function keepScanTrace(photo: AskPhoto, scene: SceneTrace, frame: TraceFrame): boolean {
   const outlines = pocketOutlines(scene);
   // Two reviews of one photo can keep other tools, and a card names its outlines by this key.
   const kept = scene.shapes
@@ -372,11 +378,12 @@ export function keepScanTrace(photo: AskPhoto, scene: SceneTrace, frame: TraceFr
     .join('|');
   const key = outlines.size > 0 ? photoKey(`${photo.data}:scan:${kept}`) : undefined;
   const data = outlinesOf(scene, frame, key);
-  if (data.photo === null) return;
+  if (data.photo === null) return false;
   const traced = Promise.resolve({
     data: { ...data, reviewed: true as const },
     outlines: keptOutlines(data, scene, outlines),
     scene,
   });
   traces.set(photo, { answer: 'reviewed', traced });
+  return data.photo.scale !== null && !photoScaleWrong(data.photo);
 }

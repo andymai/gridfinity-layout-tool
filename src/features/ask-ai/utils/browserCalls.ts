@@ -423,9 +423,7 @@ async function prepareCall(
   if (call.name === READ_PHOTO_OUTLINES) {
     return (await preparePhotoRead(call, photo(), gone, signal).catch(() => null)) ?? unavailable;
   }
-  if (call.name === SEE_PHOTO) {
-    return (await preparePhotoLook(call, photo()).catch(() => null)) ?? unavailable;
-  }
+  if (call.name === SEE_PHOTO) return preparePhotoLook(call, photo());
   if (call.name === FIND_BUILD_CAUSE) {
     // A chunk that does not load makes this one call unavailable, not its batch.
     const read = import('./causeRead').then(({ prepareCauseRead }) =>

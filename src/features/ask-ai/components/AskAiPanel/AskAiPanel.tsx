@@ -96,6 +96,7 @@ export function AskAiPanel({
   const draft = useAskAiStore((s) => s.draft);
   const setDraft = useAskAiStore((s) => s.setDraft);
   const input = useRef<HTMLTextAreaElement>(null);
+  const lengthField = useRef<HTMLInputElement>(null);
   // A /check that waits for its findings sends them only if nothing ended it meanwhile.
   const checkToken = useRef(0);
   useEffect(() => {
@@ -215,6 +216,7 @@ export function AskAiPanel({
     if (isErr(asked)) {
       setDraft(question, origin);
       setCommandError(asked.error);
+      if (asked.error === null) lengthField.current?.focus();
       return;
     }
     // Send on the card submits the text again, so a /check runs on the tool as it is then.
@@ -599,8 +601,9 @@ export function AskAiPanel({
             photo={attached.photo}
             photoPreparing={attached.preparing}
             photoLength={attached.length}
+            photoLengthRef={lengthField}
             onPhotoLength={
-              attached.scan
+              attached.scaled
                 ? undefined
                 : (length) => {
                     setCommandError(null);

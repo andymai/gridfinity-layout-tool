@@ -305,18 +305,24 @@ export function photoScaleFacts(data: ReadPhotoOutlinesData): PhotoScaleFacts | 
   };
 }
 
-/** An outline over almost all of the photo is probably the surface under the tools. */
-export const coversPhoto = ({ box: found }: PhotoTool): boolean =>
-  spans(found).every((side) => side >= WIDE_SPAN);
+/**
+ * An outline over almost all of the photo is probably the surface under the tools. A thin tool
+ * from corner to corner has the same box, so the sides of the outline count too.
+ */
+export const coversPhoto = (
+  { box: found, longPx, shortPx }: PhotoTool,
+  { widthPx, heightPx }: Pick<TracedPhoto, 'widthPx' | 'heightPx'>
+): boolean =>
+  spans(found).every((side) => side >= WIDE_SPAN) && longPx * shortPx >= (widthPx * heightPx) / 2;
 
-function toolLine(found: PhotoTool, wrong: boolean): string {
+function toolLine(found: PhotoTool, traced: TracedPhoto, wrong: boolean): string {
   const pixels = `${found.longPx} x ${found.shortPx} px`;
   const over = !wrong && overPocket(found);
   const sides =
     wrong || over || found.longMm === undefined || found.shortMm === undefined
       ? pixels
       : `${tenth(found.longMm)} x ${tenth(found.shortMm)} mm (${pixels})`;
-  const background = coversPhoto(found)
+  const background = coversPhoto(found, traced)
     ? ' It covers almost all of the photo, so it is probably the surface under the tools and not a tool.'
     : '';
   const holes = found.holes > 0 ? ` ${found.holes} ${found.holes === 1 ? 'hole' : 'holes'}.` : '';
@@ -351,7 +357,8 @@ export function formatReadPhotoOutlines(data: ReadPhotoOutlinesData): string {
   if (data.photo === null) {
     return [frame, MISSING[data.missing ?? 'failed'], ...serverLine(data)].join('\n');
   }
-  const { scale: found, tools, found: count, widthPx, heightPx, key } = data.photo;
+  const traced = data.photo;
+  const { scale: found, tools, found: count, widthPx, heightPx, key } = traced;
   const shown = tools.length < count ? ` (the ${tools.length} largest)` : '';
   const problem = scaleProblem(data.photo);
   const wrong = problem !== null;
@@ -364,7 +371,7 @@ export function formatReadPhotoOutlines(data: ReadPhotoOutlinesData): string {
         ? wrongScaleLine(found, problem, widthPx, heightPx)
         : scaleLine(found),
     `${count} ${count === 1 ? 'outline' : 'outlines'}${shown}, each with the long and the short side of the tool as it lies:`,
-    ...tools.map((one) => toolLine(one, wrong)),
+    ...tools.map((one) => toolLine(one, traced, wrong)),
     'Match each outline to a tool that you see in the photo, by its place. An outline that covers only a part of a tool, or its shadow, or the surface, is a wrong trace: say so, and do not size a pocket from it. A thick tool reads a little larger than it is, because the camera sees its sides. The sizes come from one photo, so tell the reader to check them against the real tool before a print. In the answer, name each outline id with its tool, such as "t1, the scraper": a later question sees the photo only after a call to see_photo.',
     ...(key === undefined ? [] : [pocketLine(key, pocketScale(found, wrong))]),
   ].join('\n');
