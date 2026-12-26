@@ -76,7 +76,7 @@ describe('AskAiPassedChange', () => {
       />
     );
     expect(screen.getByText('Partly applied')).toBeInTheDocument();
-    expect(screen.getByText(/designs that saved are in your library/)).toBeInTheDocument();
+    expect(screen.getByText(/saved designs are in your library/)).toBeInTheDocument();
     expect(screen.queryByText('Not applied')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });
