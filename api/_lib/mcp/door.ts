@@ -75,8 +75,8 @@ export function refuse(
 // cap. The SDK's work scales with the parsed message, so that is what counts:
 // padding that parses away costs nothing past this point.
 
-// One JSON body for each request: a function has no stream to hold open, and
-// the tools send no progress.
+// One JSON body for each request, unless a tool sends a message before its
+// result: then the answer is an event stream that holds both.
 const mcp = createMcpHandler(
   (ctx) => {
     const account = accountOf(ctx.authInfo);
@@ -85,7 +85,6 @@ const mcp = createMcpHandler(
     ).then((server) => trackServer(server, TOOL_NAMES, account ? 'account' : 'public'));
   },
   {
-    responseMode: 'json',
     onerror: (error) => logger.error('MCP request rejected', { error: error.message }),
   }
 );
