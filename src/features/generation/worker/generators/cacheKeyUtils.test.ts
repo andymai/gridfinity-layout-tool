@@ -172,6 +172,17 @@ describe('buildCacheKey', () => {
     expect(buildCacheKey('v1', 'a', 'b', 'c')).toBe('v1|a|b|c');
   });
 
+  it.each<[string, string[], string[]]>([
+    ['a delimiter in a segment', ['v1', 'a|b', 'c'], ['v1', 'a', 'b', 'c']],
+    ['a delimiter that moves between segments', ['v1', 'a|b', 'c'], ['v1', 'a', 'b|c']],
+    ['a key that leads another key', ['v1|a', 'b'], ['v1', 'a', 'b']],
+    ['a backslash before a delimiter', ['v1', 'a\\', 'b'], ['v1', 'a|b']],
+  ])('tells %s apart', (_title, [version, ...segments], [otherVersion, ...otherSegments]) => {
+    expect(buildCacheKey(version, ...segments)).not.toBe(
+      buildCacheKey(otherVersion, ...otherSegments)
+    );
+  });
+
   it('quantizes number segments', () => {
     expect(buildCacheKey('v1', 0.1 + 0.2)).toBe('v1|0.3');
   });
