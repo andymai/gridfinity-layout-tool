@@ -55,7 +55,7 @@ describe('DesignListDialog', () => {
     vi.mocked(DesignerStorage.duplicateDesign).mockResolvedValue(
       ok({ ...mockDesigns[0], id: designId('design-3'), name: 'Copy of Tool Holder' })
     );
-    vi.mocked(DesignerStorage.saveDesign).mockResolvedValue(
+    vi.mocked(DesignerStorage.updateDesignName).mockResolvedValue(
       ok({ ...mockDesigns[0], name: 'Renamed' })
     );
   });
@@ -408,7 +408,7 @@ describe('DesignListDialog', () => {
 
     it('keeps the old name everywhere when the design cannot be saved', async () => {
       const DesignerStorage = await import('@/features/bin-designer/storage/DesignerStorage');
-      vi.mocked(DesignerStorage.saveDesign).mockResolvedValueOnce(
+      vi.mocked(DesignerStorage.updateDesignName).mockResolvedValueOnce(
         err(storageUnavailable('indexedDB'))
       );
 
