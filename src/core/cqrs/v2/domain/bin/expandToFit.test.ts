@@ -168,6 +168,48 @@ describe('v2 bin.expandToFit', () => {
     }
   });
 
+  it('apply() clears the printed mark of each bin it grows', () => {
+    const { layout } = threeAcrossSeven();
+    const marked = produce(layout, (draft) => {
+      for (const b of draft.bins) b.printed = true;
+    });
+
+    const result = expandToFit.handle({ ids: ids(marked.bins) }, { aggregate: marked });
+    if (!isOk(result)) throw new Error('handle failed');
+
+    const applied = produce(marked, (draft) => {
+      expandToFit.apply({ type: 'bin.expandedToFit', payload: result.value.event.payload }, draft);
+    });
+    for (const bin of applied.bins) expect(bin.printed).toBeUndefined();
+  });
+
+  it('keeps the printed mark when a repeat expansion leaves the walls unchanged', () => {
+    const bin = makeBin('bin_solo');
+    const layout = makeLayout({
+      drawer: { width: gridUnits(2), depth: gridUnits(1), height: makeLayout().drawer.height },
+      bins: [bin],
+    });
+    const run = (current: Layout): Layout => {
+      const result = expandToFit.handle({ ids: [bin.id] }, { aggregate: current });
+      if (!isOk(result)) throw new Error('handle failed');
+      return produce(current, (draft) => {
+        expandToFit.apply(
+          { type: 'bin.expandedToFit', payload: result.value.event.payload },
+          draft
+        );
+      });
+    };
+
+    const once = run(layout);
+    const marked = produce(once, (draft) => {
+      draft.bins[0].printed = true;
+    });
+    const twice = run(marked);
+
+    expect(twice.bins[0].overhang).toEqual(once.bins[0].overhang);
+    expect(twice.bins[0].printed).toBe(true);
+  });
+
   it('expands a lone bin into the space around it', () => {
     // 1u bin in a 2u-square drawer: it should claim the whole thing.
     const bin = makeBin('bin_solo');

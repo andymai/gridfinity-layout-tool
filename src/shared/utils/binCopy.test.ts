@@ -32,6 +32,10 @@ describe('binCopyFields', () => {
     expect(binCopyFields({ ...source, locked: true })).toEqual(fields);
   });
 
+  it('leaves the printed mark behind, since the copy is not printed yet', () => {
+    expect(binCopyFields(createTestBin({ printed: true }))).not.toHaveProperty('printed');
+  });
+
   it('leaves the design off a lone handle rest, which would read as a block', () => {
     expect(binCopyFields(block)).toMatchObject({ linkedDesignId: 'knives' });
     const copy = binCopyFields(rest);

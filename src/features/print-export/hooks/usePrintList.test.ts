@@ -24,6 +24,8 @@ import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBins';
 import { upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
 import { layoutCommands } from '@/test/layoutCommands';
+import { resetAllStores } from '@/test/testUtils';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 // The shell composition root feeds the registry's split switches to the layout.
 import '@/shell/registrations/LinkedRiseRegistration';
 
@@ -420,6 +422,65 @@ describe('usePrintList', () => {
 
         expect(setSelectedBinsMock).toHaveBeenCalledWith(row.binIds);
       }
+    });
+  });
+
+  describe('printed mark', () => {
+    beforeEach(() => {
+      resetAllStores();
+      const twin = { width: gridUnits(1), depth: gridUnits(1) };
+      useLayoutStore.setState({
+        layout: createTestLayout([
+          createTestBin({ id: binId('done'), ...twin, printed: true }),
+          createTestBin({ id: binId('todo'), ...twin, x: gridUnits(1) }),
+          createTestBin({
+            id: binId('big'),
+            width: gridUnits(2),
+            depth: gridUnits(2),
+            x: gridUnits(2),
+          }),
+        ]),
+      });
+    });
+
+    const printedOf = (id: string): boolean | undefined =>
+      useLayoutStore.getState().layout.bins.find((b) => b.id === binId(id))?.printed;
+
+    it('counts the printed bins of each row and the bins still to print', () => {
+      const { result } = renderHook(() => usePrintList());
+
+      const twins = result.current.rows.find((r) => r.binIds.includes(binId('done')));
+      expect(twins?.printedCount).toBe(1);
+      expect(result.current.totalBins).toBe(3);
+      expect(result.current.binsToPrint).toBe(2);
+    });
+
+    it('marks a part-printed row printed, then unmarks it, as one undo step each', () => {
+      useHistoryStore.getState().clear();
+      const { result } = renderHook(() => usePrintList());
+      const row = () => {
+        const found = result.current.rows.find((r) => r.binIds.includes(binId('done')));
+        if (!found) throw new Error('row missing');
+        return found;
+      };
+
+      act(() => result.current.togglePrinted(row()));
+      expect(printedOf('done')).toBe(true);
+      expect(printedOf('todo')).toBe(true);
+      expect(printedOf('big')).toBeUndefined();
+      expect(result.current.binsToPrint).toBe(1);
+
+      act(() => result.current.togglePrinted(row()));
+      expect(printedOf('done')).toBe(false);
+      expect(printedOf('todo')).toBe(false);
+      expect(result.current.binsToPrint).toBe(3);
+      expect(useHistoryStore.getState().past).toHaveLength(2);
+
+      act(() => {
+        useHistoryStore.getState().undo();
+      });
+      expect(printedOf('done')).toBe(true);
+      expect(printedOf('todo')).toBe(true);
     });
   });
 

@@ -5,6 +5,7 @@ import { useTranslation } from '@/i18n';
 
 interface PrintListSummaryProps {
   totalBins: number;
+  binsToPrint?: number;
   totalPieces: number;
   totalFilament: number;
   totalCost: number;
@@ -45,6 +46,7 @@ function getSpoolColor(percentage: number): string {
  */
 export function PrintListSummary({
   totalBins,
+  binsToPrint = totalBins,
   totalPieces,
   totalFilament,
   totalCost,
@@ -72,6 +74,13 @@ export function PrintListSummary({
         title={t('print.summary.labelPlatesTooltip', { breakdown: labelPlateWidthSummary })}
       >
         {t('print.summary.labelPlates', { count: totalLabelPlates })}
+      </div>
+    ) : null;
+
+  const toPrintLine =
+    binsToPrint < totalBins ? (
+      <div className="text-xs text-content tabular-nums pt-2 border-t border-stroke-subtle">
+        {t('print.summary.toPrint', { count: binsToPrint })}
       </div>
     ) : null;
 
@@ -141,6 +150,7 @@ export function PrintListSummary({
             )}
           </div>
         </div>
+        {toPrintLine}
         {labelPlatesLine}
       </div>
     );
@@ -215,6 +225,7 @@ export function PrintListSummary({
           )}
         </div>
       </div>
+      {toPrintLine && <div className="mt-2">{toPrintLine}</div>}
       {labelPlatesLine && <div className="mt-2">{labelPlatesLine}</div>}
     </div>
   );

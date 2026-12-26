@@ -50,6 +50,7 @@ interface BinShape extends BinFitFields {
   items?: BinItemShape[];
   linkedDesignId?: string;
   locked?: boolean;
+  printed?: boolean;
   pairId?: string;
   pairRole?: 'block' | 'rest';
   slant?: SlantShape;
@@ -319,6 +320,7 @@ export function validateShareLayout(data: unknown, jsonSize: number): Validation
       // The size lock is authoring intent, so a shared drawer arrives with the
       // same bins frozen the sender froze.
       locked: bin.locked === true ? true : undefined,
+      printed: bin.printed === true ? true : undefined,
       // Pairing travels too, or a shared knife block arrives divorced from its
       // rest and every pair-expanding operation stops working on it.
       pairId: typeof bin.pairId === 'string' ? sanitizeString(bin.pairId, 64) : undefined,

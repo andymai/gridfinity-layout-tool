@@ -871,6 +871,25 @@ describe('salvageImport', () => {
     }
   });
 
+  it('keeps a printed mark through a salvage and drops a malformed one', () => {
+    const layout = createTestLayout();
+    const printed = createTestBin({
+      id: binId('printed'),
+      width: gridUnits(2),
+      depth: gridUnits(2),
+      printed: true,
+    });
+    const malformed = {
+      ...createTestBin({ id: binId('malformed'), x: gridUnits(4), y: gridUnits(0) }),
+      printed: 'yes',
+    };
+    const collides = createTestBin({ id: binId('collides'), x: gridUnits(1), y: gridUnits(1) });
+    const result = salvageImport({ ...layout, bins: [printed, malformed, collides] });
+    if (!result.valid) throw new Error('expected the salvage to succeed');
+    expect(result.layout.bins.find((b) => b.id === 'printed')?.printed).toBe(true);
+    expect(result.layout.bins.find((b) => b.id === 'malformed')).not.toHaveProperty('printed');
+  });
+
   it('drops a salvaged bin’s malformed overhang taper and keeps the overhang', () => {
     const layout = createTestLayout();
     const overhang = { left: 0, right: 7, front: 0, back: 0 };

@@ -90,6 +90,8 @@ describe('SingleBinInspector', () => {
     canApplySuggestedSize: vi.fn(),
     toggleLock: vi.fn(),
     setMultiLock: vi.fn(),
+    togglePrinted: vi.fn(),
+    setMultiPrinted: vi.fn(),
     confirmDelete: vi.fn(),
     cancelDelete: vi.fn(),
     deleteConfirmState: null,
@@ -100,6 +102,31 @@ describe('SingleBinInspector', () => {
   beforeEach(() => {
     resetAllStores();
     vi.clearAllMocks();
+  });
+
+  describe('printed mark', () => {
+    it('offers to mark an unprinted bin printed', () => {
+      const inspector = createMockInspector();
+      render(<SingleBinInspector inspector={inspector} variant="desktop" />);
+      const button = screen.getByRole('button', { name: 'Mark printed' });
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(button);
+      expect(inspector.togglePrinted).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows a printed bin as printed', () => {
+      const bin = { ...mockBin, printed: true };
+      render(
+        <SingleBinInspector
+          inspector={createMockInspector({ bin, selectedBins: [bin] })}
+          variant="desktop"
+        />
+      );
+      expect(screen.getByRole('button', { name: 'Printed' })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      );
+    });
   });
 
   describe('find STL', () => {

@@ -26,6 +26,7 @@ interface TestBin {
   customProperties?: Record<string, string>;
   linkedDesignId?: string;
   locked?: boolean;
+  printed?: unknown;
   clearanceHeight?: unknown;
   items?: unknown;
   extendToMargin?: unknown;
@@ -1130,6 +1131,32 @@ describe('size lock', () => {
     expect(result.valid).toBe(true);
     if (result.valid) {
       expect(result.layout.bins[0].locked).toBeUndefined();
+    }
+  });
+});
+
+describe('printed mark', () => {
+  it('carries a printed bin through sanitization, so cloud sync keeps it', () => {
+    const layout = createValidLayout();
+    layout.bins[0].printed = true;
+
+    const result = validateShareLayout(layout, 1000);
+
+    expect(result.valid).toBe(true);
+    if (result.valid) {
+      expect(result.layout.bins[0].printed).toBe(true);
+    }
+  });
+
+  it('drops a non-boolean mark rather than rejecting the layout', () => {
+    const layout = createValidLayout();
+    layout.bins[0].printed = 'yes';
+
+    const result = validateShareLayout(layout, 1000);
+
+    expect(result.valid).toBe(true);
+    if (result.valid) {
+      expect(result.layout.bins[0].printed).toBeUndefined();
     }
   });
 });

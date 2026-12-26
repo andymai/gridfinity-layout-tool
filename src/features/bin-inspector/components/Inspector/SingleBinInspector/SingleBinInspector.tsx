@@ -2,7 +2,13 @@ import { Suspense } from 'react';
 import { CONSTRAINTS, DEFAULT_CATEGORY_COLOR, STAGING_ID } from '@/core/constants';
 import { mm, mmToHeightUnits, roundHeightUnits } from '@/core/types';
 import { Button, IconButton, Select, Stepper, XIcon } from '@/design-system';
-import { ArrowLeftRightIcon, LockIcon, LockOpenIcon, RulerIcon } from '@/design-system/Icon';
+import {
+  ArrowLeftRightIcon,
+  CheckIcon,
+  LockIcon,
+  LockOpenIcon,
+  RulerIcon,
+} from '@/design-system/Icon';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { getBinLocationContext, isBinLocked } from '@/shared/utils/binLocation';
 import { getUnevenlySupported } from '@/shared/utils/restingStack';
@@ -72,6 +78,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
     applySuggestedSize,
     canApplySuggestedSize,
     toggleLock,
+    togglePrinted,
     existingPropertyKeys,
   } = inspector;
 
@@ -95,6 +102,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
   const locationContext = getBinLocationContext(bin);
   const canMoveToStaging = locationContext.canMoveToStash;
   const locked = isBinLocked(bin);
+  const printed = bin.printed === true;
 
   // Format dimensions - show decimal if fractional (half-bin mode)
   const formatDim = (val: number) => (val % 1 === 0 ? val.toString() : val.toFixed(1));
@@ -224,18 +232,32 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
               {formatMmValue(bin.height * layout.heightUnitMm)} mm
             </span>
           </div>
-          <Button
-            variant={locked ? 'secondary' : 'ghost'}
-            size="sm"
-            type="button"
-            onClick={toggleLock}
-            aria-pressed={locked}
-            title={t('inspector.lockSizeTooltip')}
-            className={isMobile ? 'h-9' : ''}
-          >
-            {locked ? <LockIcon size="xs" /> : <LockOpenIcon size="xs" />}
-            {locked ? t('inspector.unlockSize') : t('inspector.lockSize')}
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              variant={printed ? 'secondary' : 'ghost'}
+              size="sm"
+              type="button"
+              onClick={togglePrinted}
+              aria-pressed={printed}
+              title={t('inspector.printedTooltip')}
+              className={`${isMobile ? 'h-9' : ''} ${printed ? 'text-success' : ''}`}
+            >
+              <CheckIcon size="xs" />
+              {printed ? t('inspector.printed') : t('inspector.markPrinted')}
+            </Button>
+            <Button
+              variant={locked ? 'secondary' : 'ghost'}
+              size="sm"
+              type="button"
+              onClick={toggleLock}
+              aria-pressed={locked}
+              title={t('inspector.lockSizeTooltip')}
+              className={isMobile ? 'h-9' : ''}
+            >
+              {locked ? <LockIcon size="xs" /> : <LockOpenIcon size="xs" />}
+              {locked ? t('inspector.unlockSize') : t('inspector.lockSize')}
+            </Button>
+          </div>
         </div>
 
         {locked && (
