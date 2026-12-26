@@ -70,7 +70,7 @@ const bin = (label: string, x: number, width = 1): Bin =>
 describe('CenterGrid', () => {
   beforeEach(() => {
     resetAllStores();
-    useHistoryStore.getState().clearHistory();
+    useHistoryStore.getState().clear();
   });
 
   it('evens the margins in one undo step and says what they are now', () => {
