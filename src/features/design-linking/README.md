@@ -67,7 +67,7 @@ rectangles tiling a uniform grid.
   `compartmentBuilder.scenario.polygonGap.test.ts` locks the limitation in.
 - **Cell size is the GCD of every bin edge on that axis, both edges.** Using
   only each bin's near edge collapses the grid whenever a narrow bin shares an
-  origin with a wide one. The coarsest workable grid is what keeps ordinary
+  origin with a wide one. The coarsest grid keeps ordinary
   layouts under `MAX_COMPARTMENT_GRID` (12).
 - **Single layer only.** `bin.height` is measured from the layer's own base
   plane, so `max(height)` across layers would be meaningless.
@@ -76,15 +76,15 @@ rectangles tiling a uniform grid.
   desktop and the multi-bin context menu on mobile.
 - **The preview's vertical axis is flipped.** `cells` is row-major with row 0
   at the BOTTOM; SVG's y grows downward. `compartmentRects` is split out from
-  the component so that flip has its own test, since a mirrored preview is
-  invisible on a symmetric layout.
-- **Two bins minimum, enforced in `planMergedBin`.** A UI-only guard leaves every entry point free to skip it.
+  the component so that flip has its own test.
+- **Two bins minimum, enforced in `planMergedBin`**, not in the UI.
 
 ## Gotchas
 
 1. **Sync checks fit** — bins that no longer fit after dimension change are unlinked with notification
-2. **A rotated design still fits** (#3040) — the fit test is `dimensionsFitAllowingRotation`, not `dimensionsMatch`: a bin whose footprint is the design's transpose is a match, because `isTurnedPlacement` draws that mesh turned 90°. A strict comparison reports every linked bin as mismatched after a width/depth swap. `compareDimensions.matched` follows the same rule; its `differences` stay per-axis because they drive the dialog read-out.
-3. **Declining a sync has to be remembered** (#3040) — `useDesignSavedListener` re-reconciles every linked design on **mount**, so a prompt the user cancelled re-opens on every return from the designer. Cancel records `designId → syncDeclineKey(dims)` in the linking store and the reconciliation skips that pair; the key includes the dimensions, so a further edit asks again. Session-scoped, deliberately not persisted.
-4. **A size-locked bin opts out of the cascade** (#3229) — both listeners route their sync candidates through `partitionSyncableByLock` before eligibility. A locked bin is excluded from the auto-sync _and_ from the confirmation dialog, and the toast reports how many kept their size; offering it in the dialog would only stage a write `bin.update` rejects. Its export still prints the design's size, so `useDesignSizeMatch` puts the difference in the inspector with a resize that keeps the lock. A handle rest (`pairRole: 'rest'`) has its own size and stays out of every size sync (`sizedByLinkedDesign`).
+2. **A rotated design still fits** (#3040) — the fit test is `dimensionsFitAllowingRotation`, not `dimensionsMatch`: a transposed footprint is a match, because `isTurnedPlacement` draws that mesh turned 90°. `compareDimensions.matched` follows the same rule; its `differences` stay per-axis for the dialog read-out.
+3. **Declining a sync has to be remembered** (#3040) — `useDesignSavedListener` re-reconciles every linked design on **mount**, so a cancelled prompt would re-open on every return from the designer. Cancel records `designId → syncDeclineKey(dims)` in the linking store, and the reconciliation skips that pair until the dimensions change. Never persisted.
+4. **A size-locked bin opts out of the cascade** (#3229) — both listeners route their sync candidates through `partitionSyncableByLock` before eligibility. A locked bin stays out of the auto-sync _and_ the dialog, since `bin.update` rejects the write, and the toast reports how many kept their size. Its export still prints the design's size, so `useDesignSizeMatch` puts the difference in the inspector with a resize that keeps the lock. A handle rest (`pairRole: 'rest'`) has its own size and stays out of every size sync (`sizedByLinkedDesign`).
 5. **Extend into drawer margin writes the design** — `useDesignMargins` (in `App.tsx`: the baseplate page edits the margin too) follows local edits only. `marginLedger` keeps the replaced overhang and each copy's origin. A design with other users stays as it is: bins that differ link to a copy, through a `cascade` command so one Undo takes back both.
-6. **Linkable kinds** — `LinkDesignDialog` admits parametric bins AND `importedMesh` designs (footprint read via `designFootprint()` from the bin-designer barrel, since non-bin kinds have no `params`); tool racks stay excluded. Never filter candidates with `params !== undefined` — that silently drops imported bins. Imported entries render with a kind badge; they are resize-inert (`useBinResizedListener` early-returns on paramsless designs — the mesh is immutable).
+6. **Linkable kinds** — `LinkDesignDialog` admits parametric bins AND `importedMesh` designs (footprint read via `designFootprint()` from the bin-designer barrel, since non-bin kinds have no `params`); tool racks stay excluded. Never filter candidates with `params !== undefined` — that silently drops imported bins. Imported entries render with a kind badge. A resize stores a new footprint (`saveImportedFootprint`); the mesh is immutable.
+7. **A resize always reaches the design** — `useBinResizedListener` writes through `paramsAtSize`, as the designer's size fields do. Cutouts keep their mm, so a small size can clip them: the notice counts them (`countNewlyClipped`) and never refuses. Autosave runs only on the designer page, so a design that the closed designer holds is stored by `saveClosedDesigner`. `SyncDimensionsDialog` waits while `pendingDesignerUpdated` is open.
