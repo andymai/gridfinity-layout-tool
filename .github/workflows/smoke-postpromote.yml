@@ -116,14 +116,16 @@ jobs:
           - Failed deployment ID: $DEPLOY_ID
           - CI run: $RUN_URL
 
-          Investigate the smoke trace artifact, fix forward, and re-deploy.
+          Investigate the CI run log and the screenshot artifact, fix forward, and re-deploy.
           EOF
           )"
 
-      - name: Upload trace on failure
+      # Screenshots only: Playwright's other files quote the failed URL, which can
+      # hold the bypass secret, and anyone can download these artifacts.
+      - name: Upload screenshots on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: smoke-postpromote-trace
-          path: test-results/
+          name: smoke-postpromote-screenshots
+          path: test-results/**/*.png
           retention-days: 30
