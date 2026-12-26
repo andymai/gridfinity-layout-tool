@@ -1,3 +1,4 @@
+import type { SyncKind } from './adapters/types';
 import type { PullResult } from './poller';
 import { resetServedKinds } from './servedKinds';
 
@@ -17,12 +18,21 @@ export const pullState: {
   writing: Promise<unknown>;
   /** Set while a sign-out wipe runs; no pull starts. */
   held: boolean;
+  /** Newly served gated kinds whose local items a pull has not queued yet. */
+  readonly unqueued: Set<SyncKind>;
+  /**
+   * By id, the layout version that waits for a baseplate that this device does
+   * not have, so that a pull need not download the layout to learn that again.
+   */
+  readonly waitingLayouts: Map<string, { modifiedAt: number; baseplate: string }>;
 } = {
   lastIndexUpdatedAt: 0,
   inFlight: null,
   generation: 0,
   writing: Promise.resolve(),
   held: false,
+  unqueued: new Set(),
+  waitingLayouts: new Map(),
 };
 
 // Reset on sign-out: without this the next user's first poll would send
@@ -33,5 +43,7 @@ export function resetPullState(): void {
   pullState.lastIndexUpdatedAt = 0;
   pullState.inFlight = null;
   pullState.generation++;
+  pullState.unqueued.clear();
+  pullState.waitingLayouts.clear();
   resetServedKinds();
 }

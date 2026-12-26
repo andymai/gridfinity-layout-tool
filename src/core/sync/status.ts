@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
+import type { SyncKind } from './adapters/types';
 
 /**
  * High-level sync state for the UI.
@@ -16,6 +17,15 @@ import { immer } from 'zustand/middleware/immer';
  */
 export type SyncState = 'idle' | 'syncing' | 'offline' | 'error';
 
+/**
+ * A pull or a sign-in merge that this device could not finish. Kept as data,
+ * so that the Account tab can say it in the maker's language.
+ */
+export interface DeviceFailure {
+  readonly kind: SyncKind;
+  readonly isDeviceFull: boolean;
+}
+
 export interface SyncStatus {
   state: SyncState;
   /** Last successful manifest pull or successful push. */
@@ -24,8 +34,8 @@ export interface SyncStatus {
   lastPulledAt?: number;
   /** How many entries the outbox is currently holding. */
   pendingCount: number;
-  /** Most recent error message; cleared on next successful sync. */
-  lastError?: string;
+  /** Most recent error; cleared on next successful sync. */
+  lastError?: string | DeviceFailure;
 }
 
 interface SyncStatusActions {
@@ -39,10 +49,11 @@ interface SyncStatusActions {
   /** Engine reports a network failure (timeout, offline, 5xx). */
   reportOffline: (message?: string) => void;
   /**
-   * Engine reports a non-network failure (quota, give-up, schema mismatch).
+   * Engine reports a non-network failure (quota, give-up, schema mismatch,
+   * storage on this device).
    * Distinct from offline so the UI can show different copy.
    */
-  reportError: (message: string) => void;
+  reportError: (error: string | DeviceFailure) => void;
   /** Outbox count changed (called by the drainer / on enqueue). */
   setPendingCount: (count: number) => void;
   /** Drop everything — used on sign-out. */
@@ -71,10 +82,10 @@ export const useSyncStatusStore = create<SyncStatus & SyncStatusActions>()(
         draft.state = 'offline';
         draft.lastError = message;
       }),
-    reportError: (message) =>
+    reportError: (error) =>
       set((draft) => {
         draft.state = 'error';
-        draft.lastError = message;
+        draft.lastError = error;
       }),
     setPendingCount: (count) =>
       set((draft) => {

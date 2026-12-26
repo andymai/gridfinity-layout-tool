@@ -2,10 +2,19 @@ import { PAYLOAD_KEY } from './payloadKey';
 import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
 import { enqueue as outboxEnqueue } from './outbox';
-import { isKindServed, noteServedKinds } from './servedKinds';
+import { GATED_KINDS, UNGATED_PULL_ORDER, isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
+import {
+  MAX_FAILURES_IN_A_ROW,
+  awaitedBaseplate,
+  countFailure,
+  openGaps,
+  reportLocalFailure,
+} from './localFailure';
+import type { Gaps } from './localFailure';
 import { createLogger } from '@/core/logger';
+import { extractErrorMessage } from '@/core/storage/errorUtils';
 import { ClearRefusedError } from '@/core/storage/dataCleared';
 import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
 import { runWipe } from './wipeLocal';
@@ -180,8 +189,8 @@ async function execute(ctx: ClaimContext, guard: ClaimGuard): Promise<ClaimResul
 
 async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<ClaimResult> {
   // Keyed by kind rather than one binding per kind: every step below iterates
-  // this, so adding a SyncKind cannot silently skip the claim.
-  const kinds = Object.keys(ctx.adapters) as SyncKind[];
+  // this, and `payloadKey.test.ts` checks that it holds each SyncKind.
+  const kinds: readonly SyncKind[] = [...UNGATED_PULL_ORDER, ...GATED_KINDS];
   const local = {} as Record<SyncKind, SyncableItem[]>;
   for (const kind of kinds) local[kind] = await ctx.adapters[kind].list();
 
@@ -232,6 +241,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
 
   let pulled = 0;
   let pushed = 0;
+  const gaps = openGaps(manifest.baseplates);
   noteServedKinds(manifest);
   for (const kind of kinds) {
     // A gated kind the manifest leaves out is switched off on the server: the
@@ -243,7 +253,8 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       kind,
       local[kind],
       manifest[kind] ?? {},
-      guard
+      guard,
+      gaps
     );
     pulled += counts.pulled;
     pushed += counts.pushed;
@@ -251,6 +262,10 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
 
   guard.check();
   persistLastSignedInUserId(ctx.userId);
+  if (gaps.failure) {
+    reportLocalFailure(gaps.failure);
+    return { status: 'error', message: extractErrorMessage(gaps.failure.error) };
+  }
   // Not a complete pull: the merge can skip a download that failed. The
   // poller's next complete pull records it.
   useSyncStatusStore.getState().succeed();
@@ -271,84 +286,98 @@ interface MergeCounts {
   pushed: number;
 }
 
+/**
+ * An item that this device cannot store or queue is noted in `gaps`, and the
+ * rest goes on. A later pull brings what is not stored here.
+ */
 async function mergeKind(
   adapter: SyncAdapter,
   kind: SyncKind,
   local: SyncableItem[],
   remote: Record<string, IndexEntry>,
-  guard: ClaimGuard
+  guard: ClaimGuard,
+  gaps: Gaps
 ): Promise<MergeCounts> {
   const localById = new Map<string, SyncableItem>();
   for (const item of local) localById.set(item.id, item);
 
   let pulled = 0;
   let pushed = 0;
+  let failuresInARow = 0;
+
+  const noteFailure = (id: string, error: unknown): void => {
+    // Also a write that was running at the cancel: the claim ends as cancelled.
+    if (guard.cancelled) throw error;
+    gaps.failure ??= { kind, id, error };
+  };
+
+  const push = async (item: SyncableItem): Promise<void> => {
+    try {
+      await guard.write(() =>
+        outboxEnqueue({ kind, id: item.id, modifiedAt: item.modifiedAt, op: 'put' })
+      );
+      pushed++;
+    } catch (error: unknown) {
+      noteFailure(item.id, error);
+    }
+  };
+
+  const pull = async (id: string, write: () => Promise<boolean>): Promise<void> => {
+    if (failuresInARow >= MAX_FAILURES_IN_A_ROW) return;
+    try {
+      if (!(await write())) return;
+      pulled++;
+      failuresInARow = 0;
+      if (kind === 'baseplates') gaps.missingBaseplates.delete(id);
+    } catch (error: unknown) {
+      noteFailure(id, error);
+      failuresInARow = countFailure(failuresInARow, error);
+    }
+  };
+
+  const download = async (id: string): Promise<boolean> => {
+    const fetched = await fetchEnvelope(kind, id);
+    const payload = fetched && envelopePayload(kind, fetched);
+    if (!fetched || payload === undefined) return false;
+    if (awaitedBaseplate(kind, payload, gaps) !== undefined) return false;
+    await guard.write(() =>
+      adapter.applyRemote({
+        id,
+        payload,
+        modifiedAt: fetched.envelope.modifiedAt,
+        schemaVersion: fetched.envelope.schemaVersion,
+      })
+    );
+    return true;
+  };
 
   for (const [id, entry] of deletesLast(remote)) {
     const localItem = localById.get(id);
 
     if (entry.deletedAt !== undefined) {
       if (localItem && localItem.modifiedAt < entry.deletedAt) {
-        await guard.write(() => adapter.applyRemoteDelete(id));
-        pulled++;
+        await pull(id, async () => {
+          await guard.write(() => adapter.applyRemoteDelete(id));
+          return true;
+        });
       } else if (localItem) {
         // Local edit is newer than a remote tombstone — the user
         // deleted on another device and then re-edited here.
         // Resurrect it by pushing; without this, the only-local loop
         // below skips the push (because the id is in `remote`) and
         // the local edit never reaches cloud.
-        await guard.write(() =>
-          outboxEnqueue({ kind, id, modifiedAt: localItem.modifiedAt, op: 'put' })
-        );
-        pushed++;
+        await push(localItem);
       }
       continue;
     }
 
-    if (!localItem) {
-      const fetched = await fetchEnvelope(kind, id);
-      if (fetched) {
-        const payload = envelopePayload(kind, fetched);
-        if (payload !== undefined) {
-          await guard.write(() =>
-            adapter.applyRemote({
-              id,
-              payload,
-              modifiedAt: fetched.envelope.modifiedAt,
-              schemaVersion: fetched.envelope.schemaVersion,
-            })
-          );
-          pulled++;
-        }
-      }
+    if (!localItem || localItem.modifiedAt < entry.modifiedAt) {
+      await pull(id, () => download(id));
       continue;
     }
 
-    if (localItem.modifiedAt < entry.modifiedAt) {
-      const fetched = await fetchEnvelope(kind, id);
-      if (fetched) {
-        const payload = envelopePayload(kind, fetched);
-        if (payload !== undefined) {
-          await guard.write(() =>
-            adapter.applyRemote({
-              id,
-              payload,
-              modifiedAt: fetched.envelope.modifiedAt,
-              schemaVersion: fetched.envelope.schemaVersion,
-            })
-          );
-          pulled++;
-        }
-      }
-      continue;
-    }
-
-    if (localItem.modifiedAt > entry.modifiedAt) {
-      await guard.write(() =>
-        outboxEnqueue({ kind, id, modifiedAt: localItem.modifiedAt, op: 'put' })
-      );
-      pushed++;
-    }
+    if (kind === 'baseplates') gaps.missingBaseplates.delete(id);
+    if (localItem.modifiedAt > entry.modifiedAt) await push(localItem);
   }
 
   const accountHasOthers = Object.values(remote).some((entry) => entry.deletedAt === undefined);
@@ -357,10 +386,7 @@ async function mergeKind(
     // be falsely treated as present via Object.prototype.
     if (Object.hasOwn(remote, item.id)) continue;
     if (accountHasOthers && adapter.isUntouched?.(item)) continue;
-    await guard.write(() =>
-      outboxEnqueue({ kind, id: item.id, modifiedAt: item.modifiedAt, op: 'put' })
-    );
-    pushed++;
+    await push(item);
   }
 
   return { pulled, pushed };

@@ -413,6 +413,9 @@ const en: Record<string, string> = {
   'account.sync.pendingChanges_one': '{count} pending change',
   'account.sync.pendingChanges_other': '{count} pending changes',
   'account.sync.errorPrefix': 'Last error: {message}',
+  'account.sync.incomplete': 'This device could not sync everything ({kind}). It will try again.',
+  'account.sync.deviceFull':
+    'This device is out of storage space, so it could not sync everything ({kind}). Free up space.',
   'account.sync.relativeJustNow': 'just now',
   'account.sync.relativeSeconds': '{count}s ago',
   'account.sync.relativeMinutes': '{count}m ago',

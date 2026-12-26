@@ -5,17 +5,23 @@ import { apiFetch } from './apiFetch';
 import { firewallChallenged, isFirewallChallenge } from './firewallChallenge';
 import { useSessionStore } from './session/useSession';
 import { useSyncStatusStore } from './status';
-import { GATED_KINDS, isKindServed, noteServedKinds, servedGatedKinds } from './servedKinds';
+import {
+  GATED_KINDS,
+  UNGATED_PULL_ORDER,
+  isKindServed,
+  noteServedKinds,
+  servedGatedKinds,
+} from './servedKinds';
 import { enqueue as outboxEnqueue, getAll as outboxGetAll } from './outbox';
-import { createLogger } from '@/core/logger';
-import { extractErrorMessage, isStorageQuotaError } from '@/core/storage/errorUtils';
-import type { StorageError } from '@/core/result';
+import {
+  MAX_FAILURES_IN_A_ROW,
+  awaitedBaseplate,
+  countFailure,
+  openGaps,
+  reportLocalFailure,
+} from './localFailure';
+import type { Gaps, LocalFailure } from './localFailure';
 import type { SyncAdapter, SyncAdapters, SyncKind } from './adapters/types';
-
-const log = createLogger('SyncPull');
-
-/** A device that can store nothing must not download every missing item on each poll. */
-const MAX_FAILURES_IN_A_ROW = 3;
 
 interface IndexEntry {
   modifiedAt: number;
@@ -29,21 +35,12 @@ type ManifestResponse = Partial<Record<SyncKind, Record<string, IndexEntry>>> & 
   indexUpdatedAt: number;
 };
 
-interface RetryFlag {
+interface RetryFlag extends Gaps {
   /**
    * Set by a download that failed, or got an older copy, in a way the next pull
-   * can mend, and by every {@link LocalFailure}.
+   * can mend, by every {@link LocalFailure}, and by a layout that must wait.
    */
   pending: boolean;
-  /** The first one of the pull. */
-  failure?: LocalFailure;
-}
-
-/** An item that this device could not store, or a kind that it could not read. */
-interface LocalFailure {
-  kind: SyncKind;
-  id?: string;
-  error: unknown;
 }
 
 interface ItemFetchResponse {
@@ -125,19 +122,6 @@ export function __resetForTests(): void {
   pullState.writing = Promise.resolve();
 }
 
-/**
- * What an item names lands before it. A layout names a baseplate design, and
- * the init hook drops that pointer if the design is not local yet. It names its
- * folder too. A version is only reachable through its design.
- */
-export const UNGATED_PULL_ORDER = [
-  'baseplates',
-  'folders',
-  'layouts',
-  'designs',
-  'designVersions',
-] as const satisfies readonly SyncKind[];
-
 async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<PullResult> {
   if (useSessionStore.getState().status !== 'authenticated') {
     return { status: 'unauthorized' };
@@ -197,7 +181,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
     return { status: 'offline' };
   }
 
-  const retry: RetryFlag = { pending: false };
+  const retry: RetryFlag = { pending: false, ...openGaps(manifest.baseplates) };
   let applied = 0;
   for (const kind of UNGATED_PULL_ORDER) {
     try {
@@ -215,7 +199,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   // A gated kind syncs only while the manifest lists it.
   // A pull ended by a reset must not restore the ended session's served kinds.
   if (capturedGeneration !== pullState.generation) return { status: 'offline' };
-  const newlyServed = noteServedKinds(manifest);
+  for (const kind of noteServedKinds(manifest)) pullState.unqueued.add(kind);
   let skippedHeld = false;
   for (const kind of GATED_KINDS) {
     if (!isKindServed(kind)) continue;
@@ -228,8 +212,9 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
       );
       if (Object.keys(remote).some((id) => held.has(id))) skippedHeld = true;
       applied += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, held);
-      if (newlyServed.includes(kind)) {
+      if (pullState.unqueued.has(kind)) {
         await queueUnsynced(adapters[kind], kind, remote, capturedGeneration);
+        if (capturedGeneration === pullState.generation) pullState.unqueued.delete(kind);
       }
     } catch (error: unknown) {
       noteFailure(retry, { kind, error });
@@ -256,9 +241,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   if (retry.pending) pullState.lastIndexUpdatedAt = 0;
   else if (!skippedHeld) pullState.lastIndexUpdatedAt = manifest.indexUpdatedAt;
   if (retry.failure) {
-    const { kind, id, error } = retry.failure;
-    log.warn('A pull left something out', { kind, id, error: String(error) });
-    useSyncStatusStore.getState().reportError(`pull: ${extractErrorMessage(error)}`);
+    reportLocalFailure(retry.failure);
     return { status: 'error' };
   }
   // A download still to retry leaves the device short of the account's items.
@@ -272,20 +255,6 @@ function noteFailure(retry: RetryFlag, failure: LocalFailure): void {
 }
 
 /**
- * Whether storage itself refused, so that the next item would fail the same
- * way. The design store also answers "unavailable" for an item that made it
- * throw, and that error is then the cause.
- */
-function isStorageRefusal(error: unknown): boolean {
-  if (isStorageQuotaError(error)) return true;
-  const stored = (error instanceof Error ? error.cause : undefined) as
-    | Partial<StorageError>
-    | undefined;
-  if (stored?.code !== 'STORAGE_UNAVAILABLE') return false;
-  return !(stored.cause instanceof Error) || stored.cause instanceof DOMException;
-}
-
-/**
  * For each remote entry, decide what to apply locally:
  *   - tombstone with `deletedAt > local.modifiedAt` → applyRemoteDelete
  *   - live entry with `modifiedAt > local.modifiedAt` → fetch + applyRemote
@@ -293,8 +262,8 @@ function isStorageRefusal(error: unknown): boolean {
  *
  * Locals not in the manifest aren't our problem — push handles those.
  * A pull whose account's pulls have ended stops before its next write.
- * An item that cannot be stored is noted in `retry`. Rejects only when the
- * local items cannot be read.
+ * An item that cannot be stored is noted in `retry`, and so is a layout that
+ * must wait for its baseplate. Rejects only when the local items cannot be read.
  */
 async function diffKind(
   adapter: SyncAdapter,
@@ -326,37 +295,71 @@ async function diffKind(
       }
 
       if (localMtime === undefined || localMtime < entry.modifiedAt) {
-        const fetched = await fetchEnvelope(kind, id);
-        if (fetched === 'retry') retry.pending = true;
-        if (!fetched || fetched === 'retry' || generation !== pullState.generation) continue;
-        if (fetched.isStale) {
-          retry.pending = true;
-          // Listed again: an edit can land during the download, and not every
-          // adapter compares the times as it writes.
-          const held = (await adapter.list()).find((item) => item.id === id);
-          if (held && fetched.envelope.modifiedAt <= held.modifiedAt) continue;
-          if (generation !== pullState.generation) continue;
+        const outcome = await pullItem(adapter, kind, id, entry, generation, retry);
+        if (outcome === 'later') continue;
+        if (outcome === 'applied') {
+          applied++;
+          failuresInARow = 0;
         }
-        const payload = fetched.envelope[PAYLOAD_KEY[kind]];
-        if (payload === undefined) continue;
-        await trackWrite(
-          adapter.applyRemote({
-            id,
-            payload,
-            modifiedAt: fetched.envelope.modifiedAt,
-            schemaVersion: fetched.envelope.schemaVersion,
-          })
-        );
-        applied++;
-        failuresInARow = 0;
       }
+      if (kind === 'baseplates') retry.missingBaseplates.delete(id);
     } catch (error: unknown) {
       noteFailure(retry, { kind, id, error });
-      failuresInARow++;
-      if (isStorageRefusal(error) || failuresInARow >= MAX_FAILURES_IN_A_ROW) break;
+      failuresInARow = countFailure(failuresInARow, error);
     }
+    if (failuresInARow >= MAX_FAILURES_IN_A_ROW) break;
   }
   return applied;
+}
+
+/** `'later'` is an item that this pull could not bring and the next one can. */
+async function pullItem(
+  adapter: SyncAdapter,
+  kind: SyncKind,
+  id: string,
+  entry: IndexEntry,
+  generation: number,
+  retry: RetryFlag
+): Promise<'applied' | 'unchanged' | 'later'> {
+  const waiting = kind === 'layouts' ? pullState.waitingLayouts.get(id) : undefined;
+  if (waiting?.modifiedAt === entry.modifiedAt && retry.missingBaseplates.has(waiting.baseplate)) {
+    retry.pending = true;
+    return 'later';
+  }
+  const fetched = await fetchEnvelope(kind, id);
+  if (fetched === 'retry') {
+    retry.pending = true;
+    return 'later';
+  }
+  if (!fetched || generation !== pullState.generation) return 'unchanged';
+  if (fetched.isStale) {
+    retry.pending = true;
+    // Listed again: an edit can land during the download, and not every
+    // adapter compares the times as it writes.
+    const held = (await adapter.list()).find((item) => item.id === id);
+    if (held && fetched.envelope.modifiedAt <= held.modifiedAt) return 'unchanged';
+    if (generation !== pullState.generation) return 'unchanged';
+  }
+  const payload = fetched.envelope[PAYLOAD_KEY[kind]];
+  if (payload === undefined) return 'unchanged';
+  const baseplate = awaitedBaseplate(kind, payload, retry);
+  if (baseplate !== undefined) {
+    retry.pending = true;
+    // An older copy can name another baseplate than the version that the index lists.
+    if (!fetched.isStale) {
+      pullState.waitingLayouts.set(id, { modifiedAt: entry.modifiedAt, baseplate });
+    }
+    return 'later';
+  }
+  await trackWrite(
+    adapter.applyRemote({
+      id,
+      payload,
+      modifiedAt: fetched.envelope.modifiedAt,
+      schemaVersion: fetched.envelope.schemaVersion,
+    })
+  );
+  return 'applied';
 }
 
 /**
