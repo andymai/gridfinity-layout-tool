@@ -213,6 +213,13 @@ describe('AskAiDecisionRow', () => {
     record('toolu_q', { outcome: 'declined', summary, tool: 'report' });
     rerender(<AskAiDecisionRow callId="toolu_q" />);
     expect(screen.getByRole('region', { name: 'Not sent' })).toHaveTextContent(summary);
+
+    const unsure = 'May not have arrived';
+    record('toolu_u', { outcome: 'declined', summary, tool: 'report', unconfirmed: true });
+    rerender(<AskAiDecisionRow callId="toolu_u" />);
+    expect(screen.getByRole('region', { name: unsure })).toHaveTextContent(summary);
+    rerender(<AskAiDecisionRow callId="toolu_v" stored={{ decided: 'unconfirmed', summary }} />);
+    expect(screen.getByRole('region', { name: unsure })).toHaveTextContent(summary);
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   });
 

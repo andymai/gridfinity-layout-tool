@@ -6,10 +6,11 @@ import type { Report } from '@/agent/contract';
 import { useSettingsStore } from '@/core/store/settings';
 import { resetAllStores } from '@/test/testUtils';
 import { applyReportCall, isReportCall, prepareReportCall, reportData } from './reportCalls';
+import type { ReportDelivery } from './askAiChat';
 
 const t = (key: string): string => key;
 const report: Report = { kind: 'request', text: 'Mark a bin as printed.' };
-const send = vi.fn<(callId: string, sent: Report) => Promise<boolean>>();
+const send = vi.fn<(callId: string, sent: Report) => Promise<ReportDelivery>>();
 const prepare = (input: unknown = report): PreparedCall =>
   prepareReportCall({ id: 'toolu_r', name: SEND_REPORT, input }, t);
 const apply = async (card: PreparedCall): Promise<unknown> => {
@@ -22,7 +23,7 @@ const share = (analyticsEnabled: boolean): void =>
 
 beforeEach(() => {
   resetAllStores();
-  send.mockReset().mockResolvedValue(true);
+  send.mockReset().mockResolvedValue('sent');
   share(true);
 });
 
@@ -59,7 +60,7 @@ describe('a report to the developers', () => {
   // An answer after a refusal links only to this site, so a link to the forum would show as text.
   it('names the button of the app that takes a report by hand', async () => {
     const byHand = expect.stringContaining('Feedback in the header') as unknown;
-    send.mockResolvedValue(false);
+    send.mockResolvedValue('refused');
     expect(await apply(prepare())).toMatchObject({ reason: byHand });
     share(false);
     expect(prepare().settled).toMatchObject({ reason: byHand });
@@ -72,8 +73,13 @@ describe('a report to the developers', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it('claims nothing about a report that got no clear answer', async () => {
+    send.mockResolvedValue('unconfirmed');
+    expect(await apply(prepare())).toEqual({ outcome: 'unconfirmed' });
+  });
+
   it('never says sent for a report that did not arrive', async () => {
-    send.mockResolvedValue(false);
+    send.mockResolvedValue('refused');
     expect(await apply(prepare())).toMatchObject({
       outcome: 'refused',
       reason: expect.stringContaining('did not arrive') as unknown,

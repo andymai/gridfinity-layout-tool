@@ -2008,6 +2008,27 @@ describe('the app door', () => {
     });
   });
 
+  it.each(['sent', 'unconfirmed'])(
+    'gets only the answer on Retry after a report that is %s, and writes no second one',
+    async (outcome) => {
+      const apply = vi.fn(() => Promise.resolve({ outcome }));
+      prepareCalls = () => Promise.resolve(preview());
+      session = start({ door: 'app', apply });
+      fetchMock.mockResolvedValueOnce(proposal());
+      await session.ask('Tell them that it froze', 'app/layout');
+      await asking();
+      fetchMock.mockResolvedValueOnce(new Response('{}', { status: 503 }));
+      const current = state.exchanges[0];
+      if (current) await session.answerRequest(current, { changes: true });
+      expect(state.exchanges[0]).toMatchObject({ reported: true, notice: 'appliedRetry' });
+      expect(state.exchanges[0]?.appliedHere).toBeUndefined();
+      fetchMock.mockResolvedValueOnce(answer());
+      await session.retry('app/layout');
+      expect(bodyOf(2)).toMatchObject({ op: 'resume', results: [{ data: { outcome } }] });
+      expect(apply).toHaveBeenCalledOnce();
+    }
+  );
+
   it('keeps a restored turn that applied changes from asking its question again', async () => {
     const turn = (question: string, data: unknown) => ({
       question,

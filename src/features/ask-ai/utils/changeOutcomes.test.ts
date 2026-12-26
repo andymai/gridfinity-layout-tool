@@ -108,6 +108,15 @@ describe('change outcomes', () => {
     expect(JSON.stringify(sent())).not.toContain('Secret');
   });
 
+  it.each([{ outcome: 'unconfirmed' }, { outcome: 'refused', reason: 'x', tried: true }])(
+    'counts a report that failed after Send as an app error: %o',
+    (data) => {
+      const call = propose('send_report');
+      callsAnswered([call], [shared(call, data)]);
+      expect(sent().at(-1)).toMatchObject({ outcome: 'refused', reason: 'app_error' });
+    }
+  );
+
   it.each([
     ['mixed', CHANGE_REFUSALS[PROPOSE_CHANGES][0]],
     ['several', CHANGE_REFUSALS[PROPOSE_CHANGES][1]],

@@ -986,4 +986,11 @@ describe('send_report, the words of the reader for the developers', () => {
       expect(words(result)).not.toContain('The reader sent the report');
     }
   });
+
+  it('claims neither that a report arrived nor that it did not when no answer came', () => {
+    const unsure = words({ status: 'shared', data: { outcome: 'unconfirmed' } });
+    expect(unsure).toContain('could not confirm');
+    expect(unsure).not.toMatch(/nothing was sent|The reader sent the report/i);
+    expect(unsure).toContain('only when the reader asks');
+  });
 });

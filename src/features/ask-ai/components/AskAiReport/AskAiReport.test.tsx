@@ -20,6 +20,15 @@ describe('AskAiReport', () => {
     expect(screen.getByText(/It is not public/)).toBeInTheDocument();
   });
 
+  it('takes the focus, so that the keyboard can scroll a long text', () => {
+    const text = 'It froze. '.repeat(90).trim();
+    render(<AskAiReport call={card({ tool: 'report', kind: 'problem', text })} />);
+    const area = screen.getByRole('region', { name: 'Report' });
+    expect(area).toHaveTextContent(text);
+    area.focus();
+    expect(area).toHaveFocus();
+  });
+
   it('shows the text as text, never as markup', () => {
     const text = '<img src=x onerror=alert(1)> [link](https://example.com)';
     const { container } = render(

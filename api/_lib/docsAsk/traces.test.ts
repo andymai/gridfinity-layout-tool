@@ -459,6 +459,21 @@ describe('Ask AI traces', () => {
     expect(bodies[0]?.properties.docs_ask_tool_calls).toEqual(inputs.map(() => 'send_report'));
   });
 
+  it('keeps out what the model wrote beside a draft, also when the turn ends on it', () => {
+    const drafting = {
+      ...trace.generations[0],
+      text: 'I will send: Draft one',
+      toolCalls: [{ name: 'send_report', input: { kind: 'problem', text: 'Draft one' } }],
+    };
+    const before = { ...trace.generations[0], text: 'First answer' };
+    const asked = { ...trace, door: 'app' as const, generations: [before, drafting] };
+    sendAskTrace({ ...asked, waitsFor: ['send_report'] });
+    sendAskTrace({ ...asked, answer: 'I will send: Draft one', error: 'truncated' });
+    expect(JSON.stringify(bodies)).not.toContain('Draft one');
+    expect(JSON.stringify(bodies[0])).toContain('First answer');
+    expect(bodies.at(-1)?.event).toBe('$ai_trace');
+  });
+
   it('marks the trace and each of its generations when staff mode answered', () => {
     sendAskTrace({ ...trace, door: 'app', staff: true });
     expect(bodies.map((body) => body.event)).toEqual(['$ai_generation', '$ai_trace']);

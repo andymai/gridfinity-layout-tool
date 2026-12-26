@@ -440,6 +440,47 @@ describe('AskAiAnswer', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
 
+  it('names no change after a report whose answer failed', () => {
+    const failed = exchange({ status: 'error', applied: true, reported: true, text: '' });
+    const { rerender } = render(
+      <AskAiAnswer {...props} exchange={{ ...failed, notice: 'appliedRetry' }} />
+    );
+    expect(screen.queryByText(/applied the changes/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    rerender(<AskAiAnswer {...props} exchange={{ ...failed, notice: 'appliedNoAnswer' }} />);
+    expect(screen.queryByText(/applied the changes/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    rerender(
+      <AskAiAnswer
+        {...props}
+        exchange={{ ...failed, appliedHere: true, notice: 'appliedNoAnswer' }}
+      />
+    );
+    expect(screen.getByText(/applied the changes/)).toBeInTheDocument();
+  });
+
+  it('shows one row for a reviewed report that failed, the one that can bring it back', () => {
+    const call = { id: 'toolu_rep', name: 'send_report', input: {} };
+    useAskAiDecisions
+      .getState()
+      .record(call.id, { outcome: 'declined', summary: 'It froze.', tool: 'report' });
+    const step = { id: call.id, kind: 'change', state: 'done', label: 'Report', key: 'x' } as const;
+    const passed = {
+      call,
+      title: 'Tell the developers',
+      data: null,
+      problem: 'It did not arrive.',
+    };
+    const answered = exchange({ steps: [step], passed });
+    const { rerender } = render(<AskAiAnswer {...props} exchange={answered} onReview={vi.fn()} />);
+    expect(screen.getAllByRole('region', { name: 'Not sent' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Review again' })).toBeInTheDocument();
+    rerender(
+      <AskAiAnswer {...props} exchange={{ ...answered, passed: null }} onReview={vi.fn()} />
+    );
+    expect(screen.getByRole('region', { name: 'Not sent' })).toHaveTextContent('It froze.');
+  });
+
   it('offers the replies of the newest finished answer, and sends the one tapped', () => {
     const onReply = vi.fn();
     const asked = exchange({

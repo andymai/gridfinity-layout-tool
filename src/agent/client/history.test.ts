@@ -577,7 +577,7 @@ describe('the change sets of a stored turn', () => {
   it('lists a report by its text, as sent or not', () => {
     const input = { kind: 'problem', text: 'The export has no bins.' };
     const messages = [
-      ['toolu_s', 'toolu_n', 'toolu_f', 'toolu_o'].map((id) => ({
+      ['toolu_s', 'toolu_n', 'toolu_f', 'toolu_o', 'toolu_u'].map((id) => ({
         type: 'tool_use',
         id,
         name: contract.SEND_REPORT,
@@ -593,12 +593,14 @@ describe('the change sets of a stored turn', () => {
         data: { outcome: 'refused', reason: 'No answer.', tried: true },
       },
       { callId: 'toolu_o', status: 'shared', data: { outcome: 'refused', reason: 'Off.' } },
+      { callId: 'toolu_u', status: 'shared', data: { outcome: 'unconfirmed' } },
     ];
     expect(changeCalls({ messages, results })).toEqual([
       { id: 'toolu_s', summary: input.text, decided: 'sent' },
       { id: 'toolu_n', summary: input.text, decided: 'notSent' },
       { id: 'toolu_f', summary: input.text, decided: 'notSent' },
       { id: 'toolu_o', summary: input.text },
+      { id: 'toolu_u', summary: input.text, decided: 'unconfirmed' },
     ]);
   });
 
@@ -656,5 +658,9 @@ describe('a change to the layout', () => {
     });
     expect(appliedChanges(turn(opened))).toBe(false);
     expect(appliedChanges(turn({ outcome: 'applied', added: {} }))).toBe(true);
+    // Its question asked again could write the same report again.
+    expect(appliedChanges(turn({ outcome: 'sent' }))).toBe(true);
+    expect(appliedChanges(turn({ outcome: 'unconfirmed' }))).toBe(true);
+    expect(appliedChanges(turn({ outcome: 'refused', reason: 'x', tried: true }))).toBe(false);
   });
 });

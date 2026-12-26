@@ -27,4 +27,14 @@ describe('readReport', () => {
     expect(sendReportData.safeParse(read.refused).success).toBe(true);
     expect(JSON.stringify(read.refused)).toContain(named);
   });
+
+  it('says what a report takes, with both bounds of its text', () => {
+    expect(readReport({})).toMatchObject({
+      refused: {
+        reason: expect.stringContaining(
+          `kind, which is "problem" or "request", and text of 1 to ${REPORT_TEXT_MAX} characters`
+        ) as unknown,
+      },
+    });
+  });
 });

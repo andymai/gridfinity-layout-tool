@@ -17,7 +17,7 @@ import {
   resetAllStores,
   expectOk,
 } from '@/test/testUtils';
-import type { ChatBridge, ChatSnapshot } from '../utils/askAiChat';
+import type { ChatBridge, ChatSnapshot, ReportDelivery } from '../utils/askAiChat';
 import type * as AskAiChat from '../utils/askAiChat';
 import { createLayoutEntry } from '@/core/storage';
 import { changeOwnerOf, registerBinDesignMaker, registerItemManager } from '../adapter';
@@ -30,7 +30,7 @@ const held = vi.hoisted(() => ({
   bridge: null as unknown,
   chat: null as unknown,
   gone: new Map<unknown, AbortController>(),
-  sendReport: vi.fn<() => Promise<boolean>>(),
+  sendReport: vi.fn<() => Promise<ReportDelivery>>(),
 }));
 // One signal for each photo, as the chat gives for a photo that it holds.
 const goneFor = (photo: unknown): AbortSignal => {
@@ -146,7 +146,7 @@ describe('the chat bridge', () => {
     useSettingsStore.setState(({ settings }) => ({
       settings: { ...settings, analyticsEnabled: true },
     }));
-    held.sendReport.mockResolvedValue(true);
+    held.sendReport.mockResolvedValue('sent');
     useAskAiPrefs.setState({ appliedOnce: false });
     renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));
     const bridge = held.bridge as ChatBridge;
@@ -155,7 +155,7 @@ describe('the chat bridge', () => {
     expect(held.sendReport).not.toHaveBeenCalled();
     expect(bridge.declinedLabel(card)).toBe('Not sent');
     await expect(bridge.apply(card, live)).resolves.toEqual({ outcome: 'sent' });
-    expect(held.sendReport).toHaveBeenCalledWith('toolu_r', input);
+    expect(held.sendReport).toHaveBeenCalledWith('toolu_r', input, live);
     expect(useAskAiDecisions.getState().decisions.toolu_r).toEqual({
       outcome: 'applied',
       summary: input.text,
@@ -168,17 +168,18 @@ describe('the chat bridge', () => {
     useSettingsStore.setState(({ settings }) => ({
       settings: { ...settings, analyticsEnabled: true },
     }));
-    held.sendReport.mockResolvedValue(false);
+    held.sendReport.mockResolvedValueOnce('refused').mockResolvedValueOnce('unconfirmed');
     renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));
     const bridge = held.bridge as ChatBridge;
     const input = { kind: 'problem', text: 'The export has no bins.' };
     const [card] = await bridge.prepareCalls([{ id: 'toolu_l', name: 'send_report', input }], live);
     await expect(bridge.apply(card, live)).resolves.toMatchObject({ outcome: 'refused' });
-    expect(useAskAiDecisions.getState().decisions.toolu_l).toEqual({
-      outcome: 'declined',
-      summary: input.text,
-      tool: 'report',
+    const row = { outcome: 'declined', summary: input.text, tool: 'report' };
+    expect(useAskAiDecisions.getState().decisions.toolu_l).toEqual(row);
+    await expect(bridge.apply({ ...card, id: 'toolu_m' }, live)).resolves.toEqual({
+      outcome: 'unconfirmed',
     });
+    expect(useAskAiDecisions.getState().decisions.toolu_m).toEqual({ ...row, unconfirmed: true });
   });
 
   it('starts a new layout as the app does, with a row that has no Undo', async () => {
