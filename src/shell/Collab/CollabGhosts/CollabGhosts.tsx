@@ -14,10 +14,11 @@
 
 import { useOthers } from '@/liveblocks.config';
 import { useViewStore, useLayoutStore } from '@/core/store';
-import { getBaseCellSize } from '@/core/constants';
+import { getBaseCellSize, getCellSizeY } from '@/core/constants';
 import { useResponsive } from '@/shared/hooks';
 import { safePresenceColor } from '@/shared/utils/guestNames';
 import type { InteractionHint } from '@/liveblocks.config';
+import { effectiveGridUnitMmY } from '@/core/types';
 import type { Bin } from '@/core/types';
 
 interface CollabGhostsProps {
@@ -33,10 +34,13 @@ export function CollabGhosts({ className }: CollabGhostsProps) {
   const others = useOthers();
   const zoom = useViewStore((state) => state.zoom);
   const drawer = useLayoutStore((state) => state.layout.drawer);
+  const gridUnitMm = useLayoutStore((state) => state.layout.gridUnitMm);
+  const gridUnitMmY = useLayoutStore((state) => effectiveGridUnitMmY(state.layout));
   const bins = useLayoutStore((state) => state.layout.bins);
   const { viewportWidth } = useResponsive();
 
   const cellSize = Math.round(getBaseCellSize(viewportWidth) * zoom);
+  const cellSizeY = getCellSizeY(cellSize, gridUnitMm, gridUnitMmY);
   const gap = 1; // 1px gap between cells
 
   // Filter to users with active (non-idle) interactions
@@ -56,7 +60,7 @@ export function CollabGhosts({ className }: CollabGhostsProps) {
   const fractionalWidthPart = drawer.width - Math.floor(drawer.width);
   const fractionalDepthPart = drawer.depth - Math.floor(drawer.depth);
   const fractionalCellWidth = fractionalWidthPart * (cellSize + gap) - gap;
-  const fractionalCellHeight = fractionalDepthPart * (cellSize + gap) - gap;
+  const fractionalCellHeight = fractionalDepthPart * (cellSizeY + gap) - gap;
   const integerDepth = Math.floor(drawer.depth);
   const visualDepth = drawer.depth;
 
@@ -78,7 +82,7 @@ export function CollabGhosts({ className }: CollabGhostsProps) {
 
     if (hasFractionalDepth && fractionalEdgeY === 'start') {
       if (binTopGridY <= fractionalDepthPart) {
-        const fractionalRowCssTop = gap + integerDepth * (cellSize + gap);
+        const fractionalRowCssTop = gap + integerDepth * (cellSizeY + gap);
         const offsetFromTop =
           ((fractionalDepthPart - binTopGridY) / fractionalDepthPart) * fractionalCellHeight;
         return fractionalRowCssTop + offsetFromTop;
@@ -87,7 +91,7 @@ export function CollabGhosts({ className }: CollabGhostsProps) {
       const wholeRows = Math.floor(integerY);
       const fractionalPart = integerY - wholeRows;
       const cssTop =
-        gap + (integerDepth - 1 - wholeRows) * (cellSize + gap) + (1 - fractionalPart) * cellSize;
+        gap + (integerDepth - 1 - wholeRows) * (cellSizeY + gap) + (1 - fractionalPart) * cellSizeY;
       return cssTop;
     }
 
@@ -97,11 +101,11 @@ export function CollabGhosts({ className }: CollabGhostsProps) {
         return gap + (topY / fractionalDepthPart) * fractionalCellHeight;
       }
       const integerTopY = topY - fractionalDepthPart;
-      return gap + fractionalCellHeight + gap + integerTopY * (cellSize + gap);
+      return gap + fractionalCellHeight + gap + integerTopY * (cellSizeY + gap);
     }
 
     const topY = visualDepth - binTopGridY;
-    return gap + topY * (cellSize + gap);
+    return gap + topY * (cellSizeY + gap);
   };
 
   const calcPixelWidth = (x: number, width: number): number => {
@@ -143,7 +147,7 @@ export function CollabGhosts({ className }: CollabGhostsProps) {
 
   const calcPixelHeight = (y: number, depth: number): number => {
     if (!hasFractionalDepth) {
-      return depth * cellSize + Math.max(0, depth - 1) * gap;
+      return depth * cellSizeY + Math.max(0, depth - 1) * gap;
     }
 
     const binEndY = y + depth;
@@ -158,7 +162,7 @@ export function CollabGhosts({ className }: CollabGhostsProps) {
       }
       if (inInteger > 0) {
         if (inFractional > 0) pixelHeight += gap;
-        pixelHeight += inInteger * cellSize + Math.max(0, Math.floor(inInteger + 0.001) - 1) * gap;
+        pixelHeight += inInteger * cellSizeY + Math.max(0, Math.floor(inInteger + 0.001) - 1) * gap;
       }
       return pixelHeight;
     } else {
@@ -167,7 +171,7 @@ export function CollabGhosts({ className }: CollabGhostsProps) {
 
       let pixelHeight = 0;
       if (inInteger > 0) {
-        pixelHeight += inInteger * cellSize + Math.max(0, Math.floor(inInteger + 0.001) - 1) * gap;
+        pixelHeight += inInteger * cellSizeY + Math.max(0, Math.floor(inInteger + 0.001) - 1) * gap;
       }
       if (inFractional > 0) {
         if (inInteger > 0) pixelHeight += gap;

@@ -14,7 +14,8 @@
 import { useMemo } from 'react';
 import { useOthers } from '@/liveblocks.config';
 import { useLayoutStore, useViewStore } from '@/core/store';
-import { getBaseCellSize, STAGING_ID } from '@/core/constants';
+import { getBaseCellSize, getCellSizeY, STAGING_ID } from '@/core/constants';
+import { effectiveGridUnitMmY } from '@/core/types';
 import { useResponsive } from '@/shared/hooks';
 import { safePresenceColor } from '@/shared/utils/guestNames';
 
@@ -49,10 +50,13 @@ export function CollabSelectionRings({ className }: CollabSelectionRingsProps) {
   const others = useOthers();
   const bins = useLayoutStore((state) => state.layout.bins);
   const drawer = useLayoutStore((state) => state.layout.drawer);
+  const gridUnitMm = useLayoutStore((state) => state.layout.gridUnitMm);
+  const gridUnitMmY = useLayoutStore((state) => effectiveGridUnitMmY(state.layout));
   const zoom = useViewStore((state) => state.zoom);
   const { viewportWidth } = useResponsive();
 
   const cellSize = Math.round(getBaseCellSize(viewportWidth) * zoom);
+  const cellSizeY = getCellSizeY(cellSize, gridUnitMm, gridUnitMmY);
   const gap = 1;
 
   // Calculate grid dimensions
@@ -110,7 +114,7 @@ export function CollabSelectionRings({ className }: CollabSelectionRingsProps) {
       style={{
         display: 'grid',
         gridTemplateColumns: `repeat(${integerWidth}, ${cellSize}px)`,
-        gridTemplateRows: `repeat(${integerDepth}, ${cellSize}px)`,
+        gridTemplateRows: `repeat(${integerDepth}, ${cellSizeY}px)`,
         gap: `${gap}px`,
         padding: `${gap}px`,
       }}

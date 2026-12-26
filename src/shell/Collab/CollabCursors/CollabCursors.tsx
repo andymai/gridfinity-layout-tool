@@ -12,7 +12,8 @@
 
 import { useOthers } from '@/liveblocks.config';
 import { useViewStore, useLayoutStore } from '@/core/store';
-import { getBaseCellSize } from '@/core/constants';
+import { getBaseCellSize, getCellSizeY } from '@/core/constants';
+import { effectiveGridUnitMmY } from '@/core/types';
 import { useResponsive } from '@/shared/hooks';
 import { useInterpolatedPresence } from '@/shared/hooks/useInterpolatedPresence';
 import { useTranslation } from '@/i18n';
@@ -42,14 +43,17 @@ export function CollabCursors({ className }: CollabCursorsProps) {
   const others = useOthers();
   const zoom = useViewStore((state) => state.zoom);
   const drawer = useLayoutStore((state) => state.layout.drawer);
+  const gridUnitMm = useLayoutStore((state) => state.layout.gridUnitMm);
+  const gridUnitMmY = useLayoutStore((state) => effectiveGridUnitMmY(state.layout));
   const { viewportWidth } = useResponsive();
 
   const cellSize = Math.round(getBaseCellSize(viewportWidth) * zoom);
+  const cellSizeY = getCellSizeY(cellSize, gridUnitMm, gridUnitMmY);
   const gap = 1; // 1px gap between cells
 
   // Calculate total grid dimensions for converting normalized coords to pixels
   const gridWidth = drawer.width * (cellSize + gap) + gap;
-  const gridHeight = drawer.depth * (cellSize + gap) + gap;
+  const gridHeight = drawer.depth * (cellSizeY + gap) + gap;
 
   // Get interpolated cursor positions (60fps smooth)
   const interpolatedPositions = useInterpolatedPresence(gridWidth, gridHeight);
