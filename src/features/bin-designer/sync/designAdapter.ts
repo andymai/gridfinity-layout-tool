@@ -19,7 +19,7 @@ import {
   detachVariant,
   listDesigns,
   loadDesign,
-  saveDesign,
+  savePulledDesign,
   setActiveDesignId,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { isBinDesign, isSyncableDesign } from '@/features/bin-designer/utils/designKind';
@@ -328,17 +328,20 @@ export const designAdapter: DesignAdapter = {
     await removeUnreferencedMeshFiles(await referencedMeshHashes());
   },
 
-  async applyRemote(item: SyncableItem<DesignSyncPayload>): Promise<void> {
+  async applyRemote(
+    item: SyncableItem<DesignSyncPayload>,
+    onKeptLocal?: () => void
+  ): Promise<void> {
     const session = meshCloudSession();
-    suppressed.add(item.id);
-    try {
-      // Read existing first to preserve local-only fields (thumbnail,
-      // exportFileNameConfig) on update.
-      const existing = await loadDesign(designId(item.id));
-      const base = isOk(existing) ? existing.value : null;
+    const merge: Parameters<typeof savePulledDesign>[1] = (base) => {
+      // A row that `list` leaves out is not a copy to keep: a pull restores it.
+      if (base && isSyncableDesign(base) && toMs(base.updatedAt) > item.modifiedAt) {
+        onKeptLocal?.();
+        return null;
+      }
       const pulled = unwrap(item.payload);
       const pulledParts = pulled.invalid ? null : pulledContent(pulled);
-      if (!pulledParts) return;
+      if (!pulledParts) return null;
       const content = keepStrippedOverhang(pulledParts, base, item.schemaVersion ?? 1);
       const {
         name: remoteName,
@@ -346,7 +349,7 @@ export const designAdapter: DesignAdapter = {
         publishedId: remotePublishedId,
         lineage: remoteLineage,
       } = pulled;
-      // LWW: engine only calls applyRemote when remote is newer, so a
+      // LWW: an older remote has returned above, so a
       // remote rename must win. Local name is only a fallback for legacy
       // payloads with no name; the literal covers a legacy fresh-device pull.
       const name = remoteName ?? base?.name ?? 'Synced design';
@@ -363,8 +366,8 @@ export const designAdapter: DesignAdapter = {
       //
       // The VARIANT pair is different: it is current state, and detaching
       // clears both. Falling back to the local value would make a detach
-      // unsyncable, so remote wins outright — the engine only calls this when
-      // remote is newer. `overrides` defaults to `{}` rather than `undefined`
+      // unsyncable, so remote wins outright — an older remote has returned
+      // above. `overrides` defaults to `{}` rather than `undefined`
       // so releasing every claim also crosses the wire (the server drops an
       // empty object, which would otherwise read as "keep what you have").
       const variantOf = remote.variantOf ? designId(remote.variantOf) : undefined;
@@ -378,7 +381,10 @@ export const designAdapter: DesignAdapter = {
           ? { variantOf, overrides: (remote.overrides as SavedDesign['overrides']) ?? {} }
           : {}),
       };
-      const result = await saveDesign({
+      // Not earlier: a save that lands ahead of this turn is no echo, and it
+      // must still be queued.
+      suppressed.add(item.id);
+      return {
         id: designId(item.id),
         name,
         ...content,
@@ -389,10 +395,14 @@ export const designAdapter: DesignAdapter = {
         lineage,
         ...branch,
         remoteModifiedAt: item.modifiedAt,
-      });
+      };
+    };
+    try {
+      const result = await savePulledDesign(designId(item.id), merge);
       if (!isOk(result)) {
         throw syncPersistError('saveDesign', item.id, result.error);
       }
+      if (result.value === null) return;
       void fetchMeshFiles(holderMeshHashes(result.value), session);
       // saveDesign never registers, and the startup pass that backfills
       // entries runs once per page load, so a Workshop design pulled
@@ -402,11 +412,10 @@ export const designAdapter: DesignAdapter = {
       // Stored params can predate current fields, so they migrate first.
       const { params } = result.value;
       registerDesign(params ? { ...result.value, params: migrateParams(params) } : result.value);
-      // `saveDesign` falls back to the STORED value for both variant fields, so
-      // it cannot clear them; `detachVariant` writes through the store for
-      // exactly that reason. Runs after the save so it keeps what was just
-      // written.
-      if (!variantOf && base?.variantOf) {
+      // The save falls back to the STORED value for both variant fields, so it
+      // cannot clear them; `detachVariant` writes through the store for exactly
+      // that reason. Runs after the save so it keeps what was just written.
+      if (!item.payload.variantOf && result.value.variantOf) {
         await detachVariant(designId(item.id), item.modifiedAt);
       }
     } finally {

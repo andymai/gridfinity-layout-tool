@@ -18,6 +18,7 @@ import {
   ok,
   err,
   isErr,
+  isOk,
   storageNotFound,
   storageUnavailable,
   storageCorrupted,
@@ -236,14 +237,40 @@ function updateInOrder(
   id: BaseplateDesignId,
   change: (current: SavedBaseplateDesign) => SaveDesignInput | null
 ): Promise<Result<SavedBaseplateDesign, StorageError>> {
+  return inUpdateOrder(id, async () => {
+    const loadResult = await loadDesign(id);
+    if (isErr(loadResult)) return loadResult;
+    const next = change(loadResult.value);
+    return next === null ? loadResult : saveDesign(next);
+  });
+}
+
+/**
+ * Write a copy that sync pulled, after every update queued before it. `merge`
+ * gets the design as those updates left it, or null when none can be read, and
+ * no later update lands between that read and the write. When `merge` returns
+ * null, nothing is written and the result holds null.
+ */
+export function savePulledDesign(
+  id: BaseplateDesignId,
+  merge: (stored: SavedBaseplateDesign | null) => SaveDesignInput | null
+): Promise<Result<SavedBaseplateDesign | null, StorageError>> {
+  return inUpdateOrder<SavedBaseplateDesign | null>(id, async () => {
+    const stored = await loadDesign(id);
+    const pulled = merge(isOk(stored) ? stored.value : null);
+    return pulled === null ? ok(null) : saveDesign(pulled);
+  });
+}
+
+function inUpdateOrder<T>(
+  id: BaseplateDesignId,
+  write: () => Promise<Result<T, StorageError>>
+): Promise<Result<T, StorageError>> {
   // A rejection would leave the entry queued and surface as unhandled, so a
   // throw comes back as a storage error.
-  const run = async (): Promise<Result<SavedBaseplateDesign, StorageError>> => {
+  const run = async (): Promise<Result<T, StorageError>> => {
     try {
-      const loadResult = await loadDesign(id);
-      if (isErr(loadResult)) return loadResult;
-      const next = change(loadResult.value);
-      return next === null ? loadResult : await saveDesign(next);
+      return await write();
     } catch (e) {
       return err(storageUnavailable('indexedDB', e));
     }

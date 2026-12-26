@@ -122,13 +122,30 @@ export function saveDesign(design: SaveDesignInput): Promise<Result<SavedDesign,
   return inSaveOrder(id, () => writeDesign(design));
 }
 
-function inSaveOrder(
+/**
+ * Write a copy that sync pulled, in the design's save order. `merge` gets the
+ * design as the saves before the pull left it, or null when none can be read,
+ * and no save of this tab lands between that read and the write. When `merge`
+ * returns null, nothing is written and the result holds null.
+ */
+export function savePulledDesign(
   id: DesignId,
-  write: () => Promise<Result<SavedDesign, StorageError>>
-): Promise<Result<SavedDesign, StorageError>> {
+  merge: (stored: SavedDesign | null) => SaveDesignInput | null
+): Promise<Result<SavedDesign | null, StorageError>> {
+  return inSaveOrder<SavedDesign | null>(id, async () => {
+    const stored = await loadDesign(id);
+    const pulled = merge(isOk(stored) ? stored.value : null);
+    return pulled === null ? ok(null) : writeDesign(pulled);
+  });
+}
+
+function inSaveOrder<T>(
+  id: DesignId,
+  write: () => Promise<Result<T, StorageError>>
+): Promise<Result<T, StorageError>> {
   // A rejection here would leave the entry queued and surface as unhandled, so
   // a throw (bad override data in a change) comes back as a storage error.
-  const run = async (): Promise<Result<SavedDesign, StorageError>> => {
+  const run = async (): Promise<Result<T, StorageError>> => {
     try {
       return await write();
     } catch (e) {

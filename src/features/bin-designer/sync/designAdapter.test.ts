@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { ok, err, storageNotFound, storageUnavailable } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
+import { ok, err, isOk, storageNotFound, storageUnavailable } from '@/core/result';
 import { designId } from '@/core/types';
 import type { SavedDesign, BinParams } from '@/features/bin-designer/types';
 import type { AdapterChange } from '@/core/sync/adapters/types';
@@ -13,7 +14,11 @@ const detachVariantMock = vi.fn();
 vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({
   listDesigns: () => listDesignsMock(),
   loadDesign: (id: string) => loadDesignMock(id),
-  saveDesign: (input: unknown) => saveDesignMock(input),
+  savePulledDesign: async (id: string, merge: (stored: SavedDesign | null) => unknown) => {
+    const stored: Result<SavedDesign, StorageError> = await loadDesignMock(id);
+    const pulled = merge(isOk(stored) ? stored.value : null);
+    return pulled === null ? ok(null) : saveDesignMock(pulled);
+  },
   deleteDesign: (id: string) => deleteDesignMock(id),
   detachVariant: (id: string) => detachVariantMock(id),
 }));
@@ -141,7 +146,7 @@ describe('designAdapter.applyRemote — copies the server stored before schema 2
     await designAdapter.applyRemote({
       id: 'd1',
       payload: samplePayload('Renamed'),
-      modifiedAt: 2,
+      modifiedAt: Date.parse('2026-10-02T00:00:00.000Z'),
       schemaVersion,
     });
     return saveDesignMock.mock.calls[0]?.[0] as SavedDesign;
@@ -401,7 +406,8 @@ describe('designAdapter assembly kind', () => {
         params: { ...DEFAULT_BIN_PARAMS, slant },
       })
     );
-    await designAdapter.applyRemote({ id: 'd1', payload: samplePayload(), modifiedAt: 1 });
+    const modifiedAt = Date.parse('2026-04-01T00:00:00.000Z');
+    await designAdapter.applyRemote({ id: 'd1', payload: samplePayload(), modifiedAt });
     const entry = loadRegistry().find((r) => r.id === 'd1');
     expect(entry?.slant).toEqual({ config: slant });
     expect(entry?.name).toBe('D');
@@ -426,7 +432,8 @@ describe('designAdapter assembly kind', () => {
         params: { ...DEFAULT_BIN_PARAMS, splitToFitBed: false },
       })
     );
-    await designAdapter.applyRemote({ id: 'd1', payload: samplePayload(), modifiedAt: 1 });
+    const modifiedAt = Date.parse('2026-04-01T00:00:00.000Z');
+    await designAdapter.applyRemote({ id: 'd1', payload: samplePayload(), modifiedAt });
     expect(loadRegistry().find((r) => r.id === 'd1')?.splitToFitBed).toBe(false);
   });
 

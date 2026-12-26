@@ -13,7 +13,7 @@ import {
   deleteDesign,
   listDesigns,
   loadDesign,
-  saveDesign,
+  savePulledDesign,
   setActiveDesignId,
 } from '@/features/baseplate/storage/BaseplateStorage';
 import {
@@ -116,29 +116,36 @@ export const baseplateAdapter: BaseplateAdapter = {
     };
   },
 
-  async applyRemote(item: SyncableItem<BaseplatePayload>): Promise<void> {
-    suppressed.add(item.id);
+  async applyRemote(item: SyncableItem<BaseplatePayload>, onKeptLocal?: () => void): Promise<void> {
+    const id = baseplateDesignId(item.id);
+    const unwrapped = unwrap(item.payload);
+    if (unwrapped === null) return;
     try {
-      const unwrapped = unwrap(item.payload);
-      if (unwrapped === null) return;
-      // Read existing first to preserve local-only fields (thumbnail) on update.
-      const existing = await loadDesign(baseplateDesignId(item.id));
-      const base = isOk(existing) ? existing.value : null;
-      const { name: remoteName, params } = unwrapped;
-      // LWW: engine only calls applyRemote when remote is newer, so a
-      // remote rename must win. Local name is only a fallback for legacy
-      // payloads with no name; the literal covers a legacy fresh-device pull.
-      const name = remoteName ?? base?.name ?? 'Synced baseplate';
-      const result = await saveDesign({
-        id: baseplateDesignId(item.id),
-        name,
-        params,
-        thumbnail: base?.thumbnail ?? null,
-        remoteModifiedAt: item.modifiedAt,
+      const result = await savePulledDesign(id, (base) => {
+        if (base && toMs(base.updatedAt) > item.modifiedAt) {
+          onKeptLocal?.();
+          return null;
+        }
+        // Not earlier: a save that lands ahead of this turn is no echo, and it
+        // must still be queued.
+        suppressed.add(item.id);
+        const { name: remoteName, params } = unwrapped;
+        // LWW: an older remote has returned above, so a remote rename must win.
+        // Local name is only a fallback for legacy payloads with no name; the
+        // literal covers a legacy fresh-device pull.
+        const name = remoteName ?? base?.name ?? 'Synced baseplate';
+        return {
+          id,
+          name,
+          params,
+          thumbnail: base?.thumbnail ?? null,
+          remoteModifiedAt: item.modifiedAt,
+        };
       });
       if (!isOk(result)) {
         throw syncPersistError('saveDesign', item.id, result.error);
       }
+      if (result.value === null) return;
       // Keep the selector's registry in step with the write we just made to
       // IndexedDB. Done here (not in the shared sync-boot component) so the
       // engine's per-id apply sequencing rules out a delete-after-put race.

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { ok, err, storageNotFound, storageUnavailable } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
+import { ok, err, isOk, storageNotFound, storageUnavailable } from '@/core/result';
 import { baseplateDesignId } from '@/core/types';
 import type { StoredBaseplateParams } from '@/core/types';
 import type { SavedBaseplateDesign } from '@/features/baseplate/types/library';
@@ -15,7 +16,11 @@ const removeRegistryEntryMock = vi.fn();
 vi.mock('@/features/baseplate/storage/BaseplateStorage', () => ({
   listDesigns: () => listDesignsMock(),
   loadDesign: (id: string) => loadDesignMock(id),
-  saveDesign: (input: unknown) => saveDesignMock(input),
+  savePulledDesign: async (id: string, merge: (stored: SavedBaseplateDesign | null) => unknown) => {
+    const stored: Result<SavedBaseplateDesign, StorageError> = await loadDesignMock(id);
+    const pulled = merge(isOk(stored) ? stored.value : null);
+    return pulled === null ? ok(null) : saveDesignMock(pulled);
+  },
   deleteDesign: (id: string) => deleteDesignMock(id),
 }));
 
