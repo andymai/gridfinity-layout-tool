@@ -320,6 +320,16 @@ describe('convertPath subpaths and fill rules', () => {
       expect(Math.abs(whole - 100 - notched)).toBeLessThan(0.5);
     });
 
+    it('keeps an island that stands just clear of a curve, also beside a notch', () => {
+      const disc = 'M 100 50 A 50 50 0 0 1 0 50 A 50 50 0 0 1 100 50 Z';
+      const clear = 'M 99.739324 54.898754 L 85 60 V 50 Z';
+      const notch = 'M 50 50 L 14.644661 14.644661 A 50 50 0 0 0 14.644661 85.355339 Z';
+      const [spec, ...rest] =
+        convertPath(withRule(`${disc} ${clear} ${notch}`, 'evenodd'), IDENTITY, VIEW_BOX) ?? [];
+      expect(rest).toEqual([]);
+      expect(spec.holes?.some((hole) => Math.abs(areaOf(hole) - 73.697) < 0.01)).toBe(true);
+    });
+
     it('cuts two pockets when it runs from edge to edge', () => {
       expect(cutArea(`${OUTLINE} M 0 5 H 20 V 15 H 0 Z`)).toEqual([
         expect.closeTo(100, 6),

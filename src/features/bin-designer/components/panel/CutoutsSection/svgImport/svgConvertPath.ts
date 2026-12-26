@@ -192,12 +192,9 @@ function nestRings(
     const islands = holesOf.get(i) ?? [];
     const notched = notch(i, islands);
     if (!notched) return [withIslands(spec, pathsOf(islands))];
-    const clear = pathsOf(notched.clear);
-    return notched.pieces.flatMap(({ path, holes }) => {
+    return notched.flatMap(({ path, holes, clear }) => {
       const piece = pathPointsToSpec(path);
-      if (!piece) return [];
-      const ring = flattenPath(path);
-      return [withIslands(piece, [...clear.filter((h) => pointInPolygon(h[0], ring)), ...holes])];
+      return piece ? [withIslands(piece, [...pathsOf(clear), ...holes])] : [];
     });
   });
 }

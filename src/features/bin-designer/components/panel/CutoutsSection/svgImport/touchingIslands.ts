@@ -145,6 +145,8 @@ function clearlyCross(a: GriddedRing, b: GriddedRing, gap: number): boolean {
 interface NotchedPocket {
   readonly path: PathPoint[];
   readonly holes: PathPoint[][];
+  /** The islands of this pocket that stand clear of its edge, which stay islands. */
+  readonly clear: number[];
 }
 
 const corner = ({ x, y }: Pt): PathPoint => ({
@@ -173,7 +175,7 @@ function fittedRing(ring: readonly Pt[]): PathPoint[] {
   return ring.map(corner);
 }
 
-function asPocket(rings: readonly Pt[][], curves: boolean): NotchedPocket {
+function asPocket(rings: readonly Pt[][], curves: boolean): Pick<NotchedPocket, 'path' | 'holes'> {
   const [outline] = rings;
   const xs = outline.map((p) => p.x);
   const ys = outline.map((p) => p.y);
@@ -192,17 +194,11 @@ function asPocket(rings: readonly Pt[][], curves: boolean): NotchedPocket {
   return { path, holes };
 }
 
-interface Notched {
-  readonly pieces: NotchedPocket[];
-  /** The islands that stand clear of the edge, which stay islands. */
-  readonly clear: number[];
-}
-
 export interface RingContacts {
   /** Whether ring `i`, which touches ring `j`, still lies inside it, and is not the same ring again. */
   readonly liesWithin: (i: number, j: number) => boolean;
   /** What the islands leave of an outline, or null when none of them touches its edge. */
-  readonly notch: (outline: number, islands: readonly number[]) => Notched | null;
+  readonly notch: (outline: number, islands: readonly number[]) => NotchedPocket[] | null;
   /** Whether an answer is missing, so that no answer about these rings is safe to use. */
   readonly gaveUp: () => boolean;
 }
@@ -289,10 +285,11 @@ export function ringContacts(paths: readonly (readonly PathPoint[])[], gap: numb
       const left = without(outline, touching);
       if (!left) return null;
       const curves = [outline, ...touching].some((i) => curved(paths[i]));
-      return {
-        pieces: left.map((piece) => asPocket(piece.map(fromRing), curves)),
-        clear: [...clear],
-      };
+      return left.map((piece) => {
+        const rings = piece.map(fromRing);
+        const within = [...clear].filter((i) => pointInPolygon(lay(i).ring[0], rings[0]));
+        return { ...asPocket(rings, curves), clear: within };
+      });
     },
     gaveUp: () => failed,
   };
