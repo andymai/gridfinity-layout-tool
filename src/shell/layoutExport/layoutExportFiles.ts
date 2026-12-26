@@ -6,6 +6,7 @@ import type {
 import type { ZipBinaryFile } from '@/shared/generation/zipExport';
 import type { ExportFileFormat } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
+import { BIN_PIECE_LABEL } from '@/shared/generation/exportUtils';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 // Deep imports (not the barrel): this code only runs inside the lazy
 // layout-export chunk, and the bin-designer barrel is eagerly loaded by App.
@@ -50,7 +51,7 @@ export async function combinedFiles(
   if (format === 'stl') {
     const baseNoExt = basePath.replace(/\.[^.]+$/, '');
     return result.pieces.map((p) => ({
-      path: p.label === 'bin' ? `${baseNoExt}.stl` : `${baseNoExt}_${p.label}.stl`,
+      path: p.label === BIN_PIECE_LABEL ? `${baseNoExt}.stl` : `${baseNoExt}_${p.label}.stl`,
       data: p.data,
     }));
   }

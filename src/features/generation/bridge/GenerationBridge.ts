@@ -87,7 +87,7 @@ import {
   exportFitTest as exportFitTestImpl,
 } from './bridgeExports';
 import type { KernelName } from './types';
-import type { CombinedCompanion } from '@/features/generation/bridge/messages';
+import type { ExportCombinedPayload } from '@/features/generation/bridge/messages';
 import { RequestMetrics } from './requestMetrics';
 import type { WorkerResetReason } from '@/shared/generation/generationMetrics';
 
@@ -594,7 +594,7 @@ export class GenerationBridge {
       bedFit?: { printBed: { widthMm: number; depthMm: number }; nozzleSizeMm: number };
       onProgress?: (progress: number) => void;
       untracked?: boolean;
-      only?: CombinedCompanion;
+      only?: ExportCombinedPayload['only'];
     }
   ): Promise<CombinedExportResult> {
     return exportCombinedImpl(this, params, format, options);

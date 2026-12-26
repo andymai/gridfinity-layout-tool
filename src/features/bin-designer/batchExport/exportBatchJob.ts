@@ -2,6 +2,7 @@ import { getUserMessage, isErr } from '@/core/result';
 import { buildSTLBufferFromIndexed } from '@/shared/generation/export';
 import type { ExportFormat, GenerationBridge } from '@/shared/generation/bridge';
 import type { ThreeMFObject, ThreeMFPrintSettings } from '@/shared/generation/export';
+import { BIN_PIECE_LABEL } from '@/shared/generation/exportUtils';
 import { decodeMeshData } from '@/shared/generation/meshAsset';
 import { resolveMeshAsset } from '@/shared/generation/meshRefs';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
@@ -46,7 +47,7 @@ const filesOnly = (files: JobResult['files']): JobResult => ({ files, parts: [] 
 function folder(stem: string, format: ExportFileFormat, pieces: readonly Piece[]): JobResult {
   return filesOnly(
     pieces.map(({ data, label }) => ({
-      path: `${stem}/${label === 'bin' ? stem : `${stem}_${label}`}.${format}`,
+      path: `${stem}/${label === BIN_PIECE_LABEL ? stem : `${stem}_${label}`}.${format}`,
       data,
     }))
   );
