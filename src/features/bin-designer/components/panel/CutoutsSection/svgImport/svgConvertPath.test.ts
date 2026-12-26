@@ -3,7 +3,9 @@ import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import { convertPath } from './svgConvertPath';
 import { IDENTITY, type Matrix } from '@/shared/utils/svg';
 import type { ViewBox } from './types';
-import { MAX_CUTOUT_HOLES } from '@/features/bin-designer/types';
+import { MAX_CUTOUT_HOLES, type PathPoint } from '@/features/bin-designer/types';
+import { flattenPath } from '@/shared/utils/pathGeometryBezier';
+import { polygonArea } from '@/shared/utils/polygon';
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -264,5 +266,85 @@ describe('convertPath subpaths and fill rules', () => {
     const specs = convertPath(withRule(d, 'evenodd'), IDENTITY, VIEW_BOX);
     expect(specs).toHaveLength(2);
     expect(specs?.filter((s) => s.holes)).toHaveLength(1);
+  });
+
+  describe('with an inner subpath that touches the outline', () => {
+    const areaOf = (path: readonly PathPoint[] = []) => polygonArea(flattenPath(path, 0.001));
+    const cutArea = (d: string, rule = 'evenodd'): number[] =>
+      (convertPath(withRule(d, rule), IDENTITY, VIEW_BOX) ?? [])
+        .map((s) => areaOf(s.path) - (s.holes ?? []).reduce((sum, h) => sum + areaOf(h), 0))
+        .sort((a, b) => b - a);
+
+    const OUTLINE = 'M 0 0 H 20 V 20 H 0 Z';
+    const ON_EDGE = 'M 0 5 H 10 V 15 H 0 Z';
+
+    it('takes a notch out of the outline', () => {
+      const specs = convertPath(withRule(`${OUTLINE} ${ON_EDGE}`, 'evenodd'), IDENTITY, VIEW_BOX);
+      expect(specs).toHaveLength(1);
+      expect(specs?.[0].holes).toBeUndefined();
+      expect(specs?.[0].path).toHaveLength(8);
+      expect(cutArea(`${OUTLINE} ${ON_EDGE}`)).toEqual([expect.closeTo(300, 6)]);
+    });
+
+    it('takes the notch by winding under nonzero', () => {
+      const against = 'M 0 5 V 15 H 10 V 5 Z';
+      expect(cutArea(`${OUTLINE} ${against}`, 'nonzero')).toEqual([expect.closeTo(300, 6)]);
+      expect(cutArea(`${OUTLINE} ${ON_EDGE}`, 'nonzero')).toHaveLength(2);
+    });
+
+    it.each([
+      ['past', 'M -0.001 5 H 10 V 15 H -0.001 Z'],
+      ['short of', 'M 0.001 5 H 10 V 15 H 0.001 Z'],
+      ['across', 'M -0.001 5 H 10 V 15 H 0.001 Z'],
+    ])('takes the notch when rounding leaves its edge %s the outline', (_, rounded) => {
+      const specs = convertPath(withRule(`${OUTLINE} ${rounded}`, 'evenodd'), IDENTITY, VIEW_BOX);
+      expect(specs).toHaveLength(1);
+      expect(specs?.[0].holes).toBeUndefined();
+      expect(specs?.[0].path).toHaveLength(8);
+    });
+
+    it('cuts two pockets when it runs from edge to edge', () => {
+      expect(cutArea(`${OUTLINE} M 0 5 H 20 V 15 H 0 Z`)).toEqual([
+        expect.closeTo(100, 6),
+        expect.closeTo(100, 6),
+      ]);
+    });
+
+    it('keeps the islands that stand clear, each in the pocket around it', () => {
+      const across = 'M 0 5 H 20 V 15 H 0 Z';
+      const specs = convertPath(
+        withRule(`${OUTLINE} ${across} M 8 1 H 12 V 4 H 8 Z M 2 16 H 4 V 18 H 2 Z`, 'evenodd'),
+        IDENTITY,
+        VIEW_BOX
+      );
+      expect(specs?.map((s) => s.holes?.length)).toEqual([1, 1]);
+      expect(cutArea(`${OUTLINE} ${ON_EDGE} M 14 8 H 17 V 12 H 14 Z`)).toEqual([
+        expect.closeTo(288, 6),
+      ]);
+    });
+
+    it('takes two islands that touch each other out as one', () => {
+      expect(cutArea(`${OUTLINE} ${ON_EDGE} M 10 8 H 15 V 12 H 10 Z`)).toEqual([
+        expect.closeTo(280, 6),
+      ]);
+    });
+
+    it('cuts a shape again inside the notch', () => {
+      expect(cutArea(`${OUTLINE} ${ON_EDGE} M 0 8 H 4 V 12 H 0 Z`)).toEqual([
+        expect.closeTo(300, 6),
+        expect.closeTo(16, 6),
+      ]);
+    });
+
+    it('follows a curve that both subpaths run along, and keeps it a curve', () => {
+      const disc = 'M 50 10 A 40 40 0 0 1 50 90 A 40 40 0 0 1 50 10 Z';
+      const slice = 'M 50 50 L 78.284271 21.715729 A 40 40 0 0 1 78.284271 78.284271 Z';
+      const [area, ...rest] = cutArea(`${disc} ${slice}`);
+      expect(area / (Math.PI * 1600 * 0.75)).toBeCloseTo(1, 3);
+      expect(rest).toEqual([]);
+      const [spec] = convertPath(withRule(`${disc} ${slice}`, 'evenodd'), IDENTITY, VIEW_BOX) ?? [];
+      expect(spec.path?.some((p) => p.handleOut !== null)).toBe(true);
+      expect(spec.path?.length).toBeLessThan(20);
+    });
   });
 });

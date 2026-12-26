@@ -24,6 +24,7 @@ import { makeCornerPoint, pathPointsToSpec } from './svgConvertShapes';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { outlinesTouch } from '@/shared/utils/outlineSegments';
 import { arcToCubicBeziers } from './svgArcToBezier';
+import { contactGap, liesWithin, notchPocket } from './touchingIslands';
 import { pointInPolygon, polygonArea, signedArea } from '@/shared/utils/polygon';
 
 export function convertPath(
@@ -74,7 +75,9 @@ function fillRuleOf(el: Element): 'nonzero' | 'evenodd' {
  * One element's sub-paths as the fill rule paints them.
  *
  * A sub-path counts as inside another only when its whole ring is; two that
- * cross are separate pockets, as they always were. The fill just inside a
+ * cross are separate pockets, as they always were. One that touches the ring
+ * around it is still inside, and as an island it notches that ring's edge
+ * instead of standing in it (see {@link notchPocket}). The fill just inside a
  * ring is the winding of every ring around it plus its own, and just outside
  * the same without its own: a ring with fill inside and none outside is a
  * pocket's outline, the reverse an island. A ring with fill on both sides is
@@ -98,20 +101,31 @@ function nestContours(
   const area = rings.map(polygonArea);
   const boxes = rings.map(boundsOf);
   const order = specs.map((_, i) => i).sort((a, b) => area[b] - area[a]);
-  // Inside when no edges meet and one point is in: right for a concave outline
+  const gap = contactGap(
+    Math.max(0, ...boxes.map((b) => Math.max(b.maxX - b.minX, b.maxY - b.minY)))
+  );
+  // When no edges meet, inside when one point is: right for a concave outline
   // too, and near linear per pair, since the edge test runs on a grid.
   const inside = (i: number, j: number): boolean =>
     area[j] > area[i] &&
-    boxWithin(boxes[i], boxes[j]) &&
+    boxWithin(boxes[i], boxes[j], gap) &&
     rings[i].length > 0 &&
-    !outlinesTouch(rings[i], rings[j]) &&
-    pointInPolygon(rings[i][0], rings[j]);
+    (outlinesTouch(rings[i], rings[j])
+      ? liesWithin(specs[i].path ?? [], specs[j].path ?? [], gap)
+      : pointInPolygon(rings[i][0], rings[j]));
   const ancestors = new Map<number, number[]>();
-  for (const i of order)
+  order.forEach((i, at) => {
+    const around = new Set<number>();
+    // From the closest in size: what is around a ring that holds this one holds this one too.
+    for (const j of order.slice(0, at).reverse()) {
+      if (around.has(j) || !inside(i, j)) continue;
+      for (const k of [j, ...(ancestors.get(j) ?? [])]) around.add(k);
+    }
     ancestors.set(
       i,
-      order.filter((j) => j !== i && inside(i, j))
+      order.filter((j) => around.has(j))
     );
+  });
   const filled = (w: number): boolean => (rule === 'evenodd' ? w % 2 !== 0 : w !== 0);
   const role = new Map<number, 'pocket' | 'island'>();
   for (const i of order) {
@@ -130,18 +144,30 @@ function nestContours(
       if (role.get(j) !== 'pocket') continue;
       const held = holesOf.get(j) ?? [];
       // Already inside one of this pocket's islands, so the pocket leaves it alone.
-      if (held.some((h) => inside(i, h))) continue;
+      if (held.some((h) => ancestors.get(i)?.includes(h))) continue;
       holesOf.set(j, [...held, i]);
     }
   }
   return specs.flatMap((spec, i) => {
     if (role.get(i) !== 'pocket') return [];
-    const holes = (holesOf.get(i) ?? [])
-      .slice(0, MAX_CUTOUT_HOLES)
+    const islands = (holesOf.get(i) ?? [])
       .map((h) => specs[h].path)
       .filter((path): path is PathPoint[] => path !== undefined);
-    return [holes.length > 0 ? { ...spec, holes } : spec];
+    const notched = notchPocket(spec.path ?? [], islands, gap);
+    if (!notched) return [withIslands(spec, islands)];
+    return notched.pieces.flatMap(({ path, holes }) => {
+      const piece = pathPointsToSpec(path);
+      if (!piece) return [];
+      const ring = flattenPath(path);
+      return [
+        withIslands(piece, [...notched.clear.filter((h) => pointInPolygon(h[0], ring)), ...holes]),
+      ];
+    });
   });
+}
+
+function withIslands(spec: ParsedCutoutSpec, islands: readonly PathPoint[][]): ParsedCutoutSpec {
+  return islands.length > 0 ? { ...spec, holes: islands.slice(0, MAX_CUTOUT_HOLES) } : spec;
 }
 
 function boundsOf(ring: readonly { x: number; y: number }[]) {
@@ -155,8 +181,17 @@ function boundsOf(ring: readonly { x: number; y: number }[]) {
   };
 }
 
-function boxWithin(a: ReturnType<typeof boundsOf>, b: ReturnType<typeof boundsOf>): boolean {
-  return a.minX >= b.minX && a.minY >= b.minY && a.maxX <= b.maxX && a.maxY <= b.maxY;
+function boxWithin(
+  a: ReturnType<typeof boundsOf>,
+  b: ReturnType<typeof boundsOf>,
+  gap: number
+): boolean {
+  return (
+    a.minX >= b.minX - gap &&
+    a.minY >= b.minY - gap &&
+    a.maxX <= b.maxX + gap &&
+    a.maxY <= b.maxY + gap
+  );
 }
 
 /** Split path commands into separate contours (each starting with M). */
