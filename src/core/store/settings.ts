@@ -16,6 +16,7 @@ import {
   touchSyncedSettings,
   withSyncedSettings,
   type IncomingSyncedSettings,
+  type SyncedSettings,
 } from './syncedSettings';
 
 // Re-export types and constants for existing consumers
@@ -44,6 +45,10 @@ export { normalizeSortOrder } from './settings.normalize';
 function restoreDefault<K extends keyof UserSettings>(target: UserSettings, key: K): void {
   const value = DEFAULT_SETTINGS[key];
   target[key] = Array.isArray(value) ? (value.slice() as UserSettings[K]) : value;
+}
+
+function syncedKeys(settings: UserSettings): (keyof SyncedSettings)[] {
+  return Object.keys(pickSyncedSettings(settings)) as (keyof SyncedSettings)[];
 }
 
 interface SettingsState {
@@ -100,14 +105,32 @@ export function onSettingsWrite(listener: SettingsWriteListener): () => void {
 }
 
 export const useSettingsStore = create<SettingsState>()((set, get) => {
+  /** Settings this tab changed but has not stored, because a save can fail. */
+  const unsaved = new Set<keyof UserSettings>();
+
   /**
-   * Every local write goes through here. It takes newer synced settings that
-   * another tab saved first, since the write saves every setting this tab
-   * holds; stamps an edit to them; and saves the stamp only along with them.
+   * Store this tab's values of `keys` and of every setting still unsaved. The
+   * rest stay as stored: another tab may have changed them since this one loaded.
+   */
+  const save = (keys: readonly (keyof UserSettings)[]): Result<void, StorageError> => {
+    const { settings } = get();
+    for (const key of keys) unsaved.add(key);
+    const changed = Object.fromEntries(
+      [...unsaved].map((key) => [key, settings[key]])
+    ) as Partial<UserSettings>;
+    const saved = saveSettings({ ...loadSettings(), ...changed });
+    if (isOk(saved)) unsaved.clear();
+    return saved;
+  };
+
+  /**
+   * Every local write goes through here, with the keys that it sets. It takes
+   * newer synced settings that another tab saved first, since an edit stamps
+   * them as one group; and saves the stamp only along with them.
    */
   const commit = (
     update: (current: UserSettings) => UserSettings,
-    keys: readonly (keyof UserSettings)[] = []
+    keys: readonly (keyof UserSettings)[]
   ): Result<void, StorageError> => {
     adoptSavedSyncedSettings();
     const current = get().settings;
@@ -115,7 +138,9 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
     set({ settings: newSettings });
     for (const listener of [...writeListeners]) listener(keys);
     if (!sameSyncedSettings(current, newSettings)) touchSyncedSettings();
-    const saved = saveSettings(newSettings);
+    // The stamp saved below covers the whole group, so a newer one takes all of it along.
+    const newerGroup = syncedSettingsModifiedAt() > savedSyncedSettingsModifiedAt();
+    const saved = save(newerGroup ? [...keys, ...syncedKeys(newSettings)] : keys);
     // A stamp kept in this tab by a failed save goes out with the next one that works.
     if (isOk(saved)) saveSyncedSettingsModifiedAt();
     return saved;
@@ -142,7 +167,8 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
     resetSettings: () =>
       commit(
         () => structuredClone(DEFAULT_SETTINGS),
-        Object.keys(DEFAULT_SETTINGS) as (keyof UserSettings)[]
+        // The stored keys too: one without a default, such as the bed depth, has to go.
+        Object.keys({ ...loadSettings(), ...DEFAULT_SETTINGS }) as (keyof UserSettings)[]
       ),
 
     resetSettingKeys: (keys) =>
@@ -156,16 +182,19 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
 
     saveCategoriesAsDefaults: (categories) => {
       // Deep copy categories to avoid reference issues
-      return commit((current) => ({
-        ...current,
-        defaultCategories: categories.length > 0 ? categories.map((c) => ({ ...c })) : null,
-      }));
+      return commit(
+        (current) => ({
+          ...current,
+          defaultCategories: categories.length > 0 ? categories.map((c) => ({ ...c })) : null,
+        }),
+        ['defaultCategories']
+      );
     },
 
     applySyncedSettings: (incoming, modifiedAt) => {
       const newSettings = withSyncedSettings(get().settings, incoming);
       set({ settings: newSettings });
-      const saved = saveSettings(newSettings);
+      const saved = save(syncedKeys(newSettings));
       // Only once the settings are saved: a stamp saved over older settings
       // would make this device read as current and never take the copy again.
       if (isOk(saved)) setSyncedSettingsModifiedAt(modifiedAt);
