@@ -269,6 +269,20 @@ describe('baseplate calls', () => {
       expect(staged()).toEqual(['slanted']);
     });
 
+    it('stashes and names a slanted bin that the padding alone leaves without its support cells', async () => {
+      const slanted = { ...slantedAt(1), label: 'Slanted' };
+      useLayoutStore.setState({ layout: { ...layout(), bins: [slanted] } });
+      expect(hasSupportOutside(slanted, layout())).toBe(false);
+      const prepared = prepareBaseplateCall(call([{ path: 'paddingFront', value: 4 }]));
+      const now = currentBaseplateChange(prepared);
+      if (now?.kind !== 'preview') throw new Error('the change must prepare');
+      expect(stashedByChange(prepared, now)).toEqual(['Slanted']);
+      expect(await applyBaseplateCall(prepared, recorded())).toEqual({ outcome: 'applied' });
+      const { drawer, baseplateParams, gridUnitMm } = layout();
+      expect(computeDisplacedBins([slanted], drawer, baseplateParams, gridUnitMm)).toEqual([]);
+      expect(staged()).toEqual(['slanted']);
+    });
+
     it('names on the card the bins that Apply stashes for a shift or for padding', async () => {
       const padded = { path: 'paddingFront', value: 10.5 };
       for (const changes of [[padded], [padded, { path: 'gridShiftX', value: 2 }]]) {
