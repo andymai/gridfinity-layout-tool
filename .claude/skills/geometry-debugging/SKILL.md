@@ -38,7 +38,7 @@ Scenario snapshots pin only the triangle count. Compare the branch with main ins
 2. Start with an empty `$DIR`. In each worktree, run shards `1/4` to `4/4`, at most two at a time: `GEOM_OUT=$DIR/branch-1.json GEOM_SHARD=1/4 pnpm exec vitest run --config vitest.profile.config.ts __kernel-tests__/geometrySnapshot`. Each run must exit 0. For a small area, set `GEOM_FILTER` to a regular expression on the row name `category/name/mode/part`, such as `/lid$` or `^baseplate/`, and leave the shards out.
 3. Compare: `pnpm exec tsx scripts/compare-kernel-parity.ts --strict $DIR/main-*.json --against $DIR/branch-*.json`. It exits 1 on a moved vertex or triangle, a changed error, or a row that only one side has. Check the two commits that it prints, and put the report in the PR.
 4. A row where only `tags` differ can be noise, because a face is known by its memory address. Build it alone on both sides with `GEOM_FILTER`.
-5. 0 differences prove nothing for a row that fails to build on both sides, or for code that no row reaches. The header of `geometrySnapshot.test.ts` lists known gaps and the coverage flags that find others. Such code needs its own proof.
+5. 0 differences prove nothing for a row that fails to build on both sides, or for code that no row depends on. The header of `geometrySnapshot.test.ts` lists known gaps and two checks that find others. Such code needs its own proof.
 
 ### Triage preview-vs-export divergence
 

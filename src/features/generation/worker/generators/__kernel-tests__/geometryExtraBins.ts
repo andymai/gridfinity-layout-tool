@@ -14,6 +14,7 @@ import type {
   PathPoint,
   SurfaceTextConfig,
   TextMode,
+  TextQuarterTurn,
 } from '@/shared/types/bin';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import { knifeBlock } from '../scenarios/knifeBlock';
@@ -32,8 +33,11 @@ function lidBin(name: string, lid: Partial<LidConfig>, over: Partial<BinParams> 
   ];
 }
 
-const lidText = (mode: TextMode): { surfaceText: SurfaceTextConfig } => ({
-  surfaceText: { lidText: 'SCREWS', lidStyle: { mode } },
+const lidText = (
+  mode: TextMode,
+  lidTextRotation: TextQuarterTurn = 0
+): { surfaceText: SurfaceTextConfig } => ({
+  surfaceText: { lidText: 'SCREWS', lidStyle: { mode }, lidTextRotation },
 });
 
 const ROW_OF_THREE: CutoutArrayConfig = {
@@ -47,7 +51,7 @@ const ROW_OF_THREE: CutoutArrayConfig = {
   startAngle: 0,
   rotateToCenter: false,
 };
-/** A single hole, a joined pair, a repeat and a caption. */
+/** A single hole, a joined pair, a repeat and two captions. */
 const LID_CUTOUTS = [
   makeCutout({ id: 'slot', x: 8, y: 6, width: 30, depth: 10 }),
   makeCutout({ id: 'bar', x: 8, y: 50, width: 20, depth: 10, groupId: 'pair' }),
@@ -71,6 +75,17 @@ const LID_CUTOUTS = [
     label: 'BITS',
     engraveLabel: true,
   }),
+  makeCutout({
+    id: 'turned',
+    shape: 'text',
+    x: 10,
+    y: 21,
+    width: 20,
+    depth: 12,
+    rotation: 30,
+    label: 'NO',
+    engraveLabel: true,
+  }),
 ];
 const L_SHAPE: Partial<BinParams> = {
   width: 2,
@@ -91,9 +106,9 @@ const LID_BINS: readonly ExtraBin[] = [
     })
   ),
   lidBin(
-    'tray lid with raised text',
+    'tray lid with raised text on its side',
     { attachment: 'friction', tray: { ...LID.tray, enabled: true } },
-    lidText('emboss')
+    lidText('emboss', 90)
   ),
   lidBin(
     'filled lid with cutouts and flat text',
@@ -158,52 +173,145 @@ const corner = (x: number, y: number): PathPoint => ({
   handleOut: null,
   symmetric: false,
 });
+const square = (x0: number, y0: number, x1: number, y1: number): PathPoint[] => [
+  corner(x0, y0),
+  corner(x1, y0),
+  corner(x1, y1),
+  corner(x0, y1),
+];
 
-/** A caption on the floor of each kind of pocket, then one beside a pocket and one alone. */
-const captionBin = (mode: TextMode): ExtraBin => {
-  const pocket = (id: string, x: number, y: number, over: Partial<Cutout>): Cutout =>
-    makeCutout({
-      id,
-      x,
-      y,
-      width: 24,
-      depth: 20,
-      label: 'M3',
-      engraveLabel: true,
-      textAnchor: 'center',
-      ...over,
-    });
-  const split = { a: { x: 0, y: -10 }, b: { x: 0, y: 10 }, cutDepth: 3 };
-  const wedge = [corner(86, 48), corner(110, 48), corner(98, 68)];
+/** One pocket or one group, in mm from the corner of its cell. */
+type CaptionCell = readonly Partial<Cutout>[];
+
+/** Moves a caption from the middle of its pocket. */
+const at = (x: number, y: number): Partial<Cutout> => ({ textOffset: { x, y } });
+const steppedAt = (cutDepth: number): Partial<Cutout> => ({
+  split: { a: { x: 0, y: -10 }, b: { x: 0, y: 10 }, cutDepth },
+});
+const STEPPED_ACROSS: Partial<Cutout> = {
+  split: { a: { x: 10, y: -8 }, b: { x: -8, y: 10 }, cutDepth: 3 },
+};
+const PAST_THE_FLOOR = 50;
+const WEDGE: Partial<Cutout> = {
+  shape: 'path',
+  path: [corner(0, 0), corner(24, 0), corner(12, 16)],
+};
+const ISLAND: Partial<Cutout> = {
+  shape: 'path',
+  path: square(0, 0, 24, 16),
+  holes: [square(6, 2, 18, 14)],
+};
+
+/** The last four cells of a full bin have the back wall behind them. */
+const CAPTION_CELLS: Readonly<Record<string, readonly CaptionCell[]>> = {
+  'pocket captions': [
+    [{}],
+    [{ cutDepth: 8, ...steppedAt(3) }],
+    [{ shape: 'circle' }],
+    [{ shape: 'polygon', sides: 6 }],
+    [{ shape: 'trapezoid' }],
+    [{ shape: 'slot' }],
+    [WEDGE],
+    [{ shape: 'text' }],
+    [{ textAnchor: 'top' }],
+    // Too tall for the room between the pocket and the back wall.
+    [{ textAnchor: 'top', textStyle: { sizeMode: 'fixed', fixedSize: 9 }, ...at(0, -9) }],
+    [{ textStyle: { mode: 'through-cut' } }],
+  ],
+  'turned captions': [
+    [{ shape: 'text', rotation: 30, textStyle: { sizeMode: 'auto', fixedSize: 4 } }],
+    [{ textAngle: 45 }],
+    // On the floor only when the pocket's own turn counts, in the right direction.
+    [{ width: 28, depth: 10, rotation: 30, textAngle: 20, ...at(9.5, -5.5) }],
+    [{ width: 28, rotation: 30, ...steppedAt(3) }],
+    [{ width: 28, ...steppedAt(3), ...at(8, 0) }],
+    // Taller than the shallow side is deep.
+    [{ ...steppedAt(1), textStyle: { depth: 1.5 } }],
+    // The step crosses the box of the letter, but no stroke of it.
+    [{ ...STEPPED_ACROSS, label: 'L' }],
+    // The room of a copy is too small for the last caption, which is left out.
+    [{ width: 8, array: { ...ROW_OF_THREE, pitchX: 9, labels: ['A1', 'B2', 'WASHER'] } }],
+  ],
+  // A caption that is wider than its pocket shows on the fill beside it. Each letter
+  // touches the fill, because a raised one over the opening alone would float.
+  'captions over special floors': [
+    [{ x: 10, width: 4, depthMode: 'through', label: 'WASHER' }],
+    [{ depthMode: 'through', ...at(0, 11) }],
+    [{ cutDepth: PAST_THE_FLOOR }],
+    [{ cutDepth: PAST_THE_FLOOR, ...steppedAt(5), ...at(-2, 0) }],
+    [{ ...steppedAt(PAST_THE_FLOOR), ...at(-2, 0) }],
+    [{ x: 10, width: 4, leanDeg: 20, label: 'WASHER' }],
+    [{ x: 10, width: 4, cradle: true, label: 'WASHER' }],
+    [
+      { groupId: 'ring', groupOp: 'subtract', engraveLabel: false },
+      { groupId: 'ring', groupOp: 'subtract', shape: 'circle', x: 6, y: 2, width: 12, zIndex: 1 },
+    ],
+    [
+      { groupId: 'joined', groupOp: 'union' },
+      { groupId: 'joined', groupOp: 'union', x: 18, y: 4, width: 12, engraveLabel: false },
+    ],
+    [ISLAND],
+    // Over the strip that the clearance takes from the island.
+    [{ ...ISLAND, clearance: 1, ...at(5.5, 0) }],
+  ],
+  // Inside the box of the pocket. All but the first are outside its outline.
+  'captions near a corner': [
+    [{ shape: 'slot', ...at(8, 3) }],
+    [{ shape: 'slot', ...at(10.5, 6.5) }],
+    [{ cornerRadius: 8, ...at(10.5, 6.5) }],
+    [{ shape: 'knifeSlot', ...at(10.5, 6.5) }],
+    [{ shape: 'circle', ...at(10.5, 6.5) }],
+    [{ shape: 'polygon', sides: 6, ...at(10.5, 6.5) }],
+    [{ shape: 'trapezoid', ...at(11, 7) }],
+    [{ ...WEDGE, ...at(10, 6) }],
+    // With no usable outline the pocket is the whole box.
+    [{ shape: 'path', path: [], ...at(10.5, 6.5) }],
+  ],
+};
+
+function captionBin(name: string, cells: readonly CaptionCell[], mode: TextMode): ExtraBin {
+  const cutouts = cells.flatMap((parts, i) => {
+    const left = 5 + 41 * (i % 4);
+    const front = 4 + 26 * Math.floor(i / 4);
+    const move = (points: readonly PathPoint[]): PathPoint[] =>
+      points.map((p) => corner(p.x + left, p.y + front));
+    return parts.map(({ x = 0, y = 0, path, holes, ...part }, j) =>
+      makeCutout({
+        id: `${i}-${j}`,
+        width: 24,
+        depth: 16,
+        label: 'M3',
+        engraveLabel: true,
+        textAnchor: 'center',
+        ...part,
+        x: left + x,
+        y: front + y,
+        ...(path ? { path: move(path) } : {}),
+        ...(holes ? { holes: holes.map(move) } : {}),
+      })
+    );
+  });
   return [
-    `pocket captions, ${mode}`,
+    `${name}, ${mode}`,
     buildParams({
       width: 4,
       depth: 2,
       height: 3,
       style: 'solid',
       base: { ...BASE, solid: true, stackingLip: false },
-      textDefaults: { ...TEXT, mode },
-      cutouts: [
-        pocket('rectangle', 6, 8, {}),
-        pocket('split', 46, 8, { cutDepth: 8, split }),
-        pocket('circle', 86, 8, { shape: 'circle' }),
-        pocket('polygon', 126, 8, { shape: 'polygon', sides: 6 }),
-        pocket('trapezoid', 6, 48, { shape: 'trapezoid' }),
-        pocket('slot', 46, 48, { shape: 'slot' }),
-        pocket('path', 86, 48, { shape: 'path', path: wedge }),
-        pocket('beside', 126, 48, { textAnchor: 'top' }),
-        pocket('alone', 60, 30, { shape: 'text', width: 40, depth: 14 }),
-      ],
+      textDefaults: { ...TEXT, mode, fixedSize: 5 },
+      cutouts,
     }),
   ];
-};
+}
+
+const CAPTION_BINS: readonly ExtraBin[] = Object.entries(CAPTION_CELLS).flatMap(([name, cells]) =>
+  (['engrave', 'emboss', 'flat'] as const).map((mode) => captionBin(name, cells, mode))
+);
 
 export const EXTRA_BINS: readonly ExtraBin[] = [
   ...LID_BINS,
-  captionBin('engrave'),
-  captionBin('emboss'),
-  captionBin('flat'),
+  ...CAPTION_BINS,
   [
     'wall and floor text',
     buildParams({
@@ -214,6 +322,20 @@ export const EXTRA_BINS: readonly ExtraBin[] = [
         walls: { front: 'FRONT', back: 'BACK' },
         wallFaces: { back: 'inside' },
         floorText: 'FLOOR',
+      },
+    }),
+  ],
+  [
+    'raised wall text, and floor text on its side',
+    buildParams({
+      width: 2,
+      depth: 1,
+      height: 4,
+      textDefaults: { ...TEXT, mode: 'emboss' },
+      surfaceText: {
+        walls: { left: 'LEFT', right: 'RIGHT' },
+        floorText: 'FLOOR',
+        floorTextRotation: 90,
       },
     }),
   ],

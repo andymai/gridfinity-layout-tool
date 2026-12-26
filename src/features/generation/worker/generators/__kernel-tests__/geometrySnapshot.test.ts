@@ -26,7 +26,8 @@
  * divider pieces, which have no preview mesh, an export row only.
  *
  * Not covered:
- * - pockets cut by an imported mesh;
+ * - pockets cut by an imported mesh, and captions on them;
+ * - what a builder does when a boolean fails, such as to leave a caption out;
  * - icons on label plates, and patterns and windows in divider pieces;
  * - normals, winding, edge lines and where a part rests;
  * - export files, and the export profile of detachable feet;
@@ -41,6 +42,9 @@
  *
  *   --coverage.enabled --coverage.reporter=text \
  *     --coverage.include=src/features/generation/worker/generators/lidFill.ts
+ *
+ * A line can run and still change no row, like a turn that is 0 in each design.
+ * So break each decision that you move, in a scratch copy, and see a row fail.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
