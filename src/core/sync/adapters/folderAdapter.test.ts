@@ -6,7 +6,7 @@ import type * as Storage from '@/core/storage';
 const saveLibraryMock = vi.fn();
 vi.mock('@/core/storage', async (importOriginal) => ({
   ...(await importOriginal<typeof Storage>()),
-  saveLibrary: (lib: unknown) => saveLibraryMock(lib),
+  saveLibraryOverStored: (lib: unknown) => saveLibraryMock(lib),
 }));
 
 import { folderAdapter } from './folderAdapter';

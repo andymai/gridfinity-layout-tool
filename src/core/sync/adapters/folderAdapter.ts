@@ -2,7 +2,7 @@ import { isErr } from '@/core/result';
 import { queueLibraryWrite, useLibraryStore } from '@/core/store';
 import { FOLDER_KINDS } from '@/core/types';
 import type { FolderKind, LayoutFolder, LayoutLibrary } from '@/core/types';
-import { liftContents, saveLibrary, wouldLoop } from '@/core/storage';
+import { liftContents, saveLibraryOverStored, wouldLoop } from '@/core/storage';
 import { CONSTRAINTS } from '@/core/constants';
 import type {
   AdapterChange,
@@ -16,7 +16,7 @@ import { FOLDER_SCHEMA_VERSION } from '../payloadKey';
 
 /**
  * `FolderAdapter` over the library store's folder tree. Same shape as the
- * layout adapter: the store is the local source of truth, `saveLibrary`
+ * layout adapter: the store is the local source of truth, `saveLibraryOverStored`
  * persists it, and remote applies are suppressed from the change listener so
  * they cannot echo back to the cloud.
  */
@@ -69,8 +69,10 @@ function commit(
     if (!nextLibrary) return;
     suppress(id);
     useLibraryStore.getState().setLibrary(nextLibrary);
-    const result = await saveLibrary(nextLibrary);
-    if (isErr(result)) throw syncPersistError('saveLibrary', `folder ${id}`, result.error);
+    const result = await saveLibraryOverStored(nextLibrary);
+    if (isErr(result)) {
+      throw syncPersistError('saveLibraryOverStored', `folder ${id}`, result.error);
+    }
   });
 }
 

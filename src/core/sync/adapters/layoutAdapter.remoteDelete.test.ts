@@ -16,8 +16,8 @@ const saveLibraryMock = vi.fn();
 
 vi.mock('@/core/storage', () => ({
   loadLayoutAsync: (id: string) => loadLayoutAsyncMock(id),
-  saveLayoutAsync: () => Promise.reject(new Error('a delete saves no layout')),
-  saveLibrary: (library: unknown) => saveLibraryMock(library),
+  savePulledLayout: () => Promise.reject(new Error('a delete saves no layout')),
+  saveLibraryOverStored: (library: unknown) => saveLibraryMock(library),
   computePreview: () => ({}),
 }));
 
