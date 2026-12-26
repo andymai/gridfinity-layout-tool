@@ -9,9 +9,12 @@
  * `wholeCellsOnly`, which needs an outline, and for the edge kinds, which the
  * key carries although no slab depends on them.
  *
- * Nor are the key's own segments for the magnet holes, their depth and the screw
- * pad: its floor depth is the sum of the three and the solid floor, so only two
- * settings that trade places need them.
+ * Nor are the slab key's own segments for the magnet holes, their depth and the
+ * screw pad: its floor depth is the sum of the three and the solid floor, so
+ * only two settings that trade places need them.
+ *
+ * Of the screw settings only the switch counts, with the screws off in `PLATE`.
+ * The others reach the key as the hole positions that the pocket loop reads.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { mm } from '@/core/types';
@@ -101,6 +104,15 @@ const PLATE: SweptPlate = {
   detachMarginConnector: false,
 };
 
+/** With no pad under it, a new floor reaches the pocket key through `throughCut` alone. */
+const PLATE_WITHOUT_PAD: SweptPlate = {
+  ...PLATE,
+  overTile: false,
+  paddingLeft: 0,
+  paddingRight: 0,
+  screwPadThicknessMm: 0,
+};
+
 /** Settings of the slab key that must change this plate, so that a sweep gone blind fails. */
 const MUST_MOVE = [
   'width',
@@ -145,14 +157,19 @@ beforeAll(async () => {
   await initBrepjs();
 }, 60_000);
 
-describe('slab cache keys', () => {
+describe('slab and pocket cache keys', () => {
   it('separate every setting that moves the plate', () => {
     const { edits, undeclared } = leafEdits(PLATE, leafPaths(PLATE));
     expect(undeclared, 'Give each an alternative value in PERTURBATIONS.').toEqual([]);
 
     const { stale, moved } = sweepWarmAgainstCold<ResolvedBaseplateParams>({
       base: PLATE,
-      edits: [...edits, { path: 'outline', next: OUTLINE_WITHOUT_LEFT_MARGIN }],
+      edits: [
+        ...edits,
+        { path: 'outline', next: OUTLINE_WITHOUT_LEFT_MARGIN },
+        // A pocket cutter reaches 1 mm below the slab, which hides a smaller step.
+        { path: 'screwPadThicknessMm', next: 6 },
+      ],
       build: buildDraft,
       clearCaches: clearBaseplateCaches,
     });
@@ -163,13 +180,27 @@ describe('slab cache keys', () => {
     ).toEqual([]);
     expect(moved).toEqual(expect.arrayContaining(MUST_MOVE));
   }, 240_000);
+
+  it('separate a pocket with a floor from a through-cut one', () => {
+    const { stale, moved } = sweepWarmAgainstCold<ResolvedBaseplateParams>({
+      base: PLATE_WITHOUT_PAD,
+      edits: [
+        { path: 'magnetHoles', next: true },
+        { path: 'solidFloor', next: true },
+      ],
+      build: buildDraft,
+      clearCaches: clearBaseplateCaches,
+    });
+    expect(stale, 'A warm cache served the pocket of the other floor.').toEqual([]);
+    expect(moved).toEqual(['magnetHoles', 'solidFloor']);
+  }, 60_000);
 });
 
 describe('the sweep itself', () => {
   it('reports the edits that a short key cannot tell apart, a mirror image included', () => {
     const byWidth = new Map<number, MeshData>();
     const { stale } = sweepWarmAgainstCold<ResolvedBaseplateParams>({
-      base: { ...PLATE, overTile: false, paddingLeft: 0, paddingRight: 0, screwPadThicknessMm: 0 },
+      base: PLATE_WITHOUT_PAD,
       edits: [
         { path: 'width', next: 2 },
         { path: 'depth', next: 2 },

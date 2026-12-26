@@ -7,10 +7,17 @@
  * caches warmed by the unedited bin with the same bin built cold.
  *
  * It runs in `generators-heavy`, so on main and NOT on a pull request. After a
- * change to `shellKey` (`context.ts`), `socketCacheKey` (`shapeCache.ts`) or
- * `overhangKey`, run it by hand:
+ * change to `shellKey` (`context.ts`), to `socketCacheKey` (`shapeCache.ts`) or
+ * to a helper that writes a part of one, such as `overhangKey` or `hashMask`,
+ * run it by hand:
  *
  *   pnpm exec vitest run --project=generators-heavy wholeBinCacheKeys
+ *
+ * Known gap, not swept: `base.feet` and `base.feetPinDiameter` on a bin with a
+ * feature that `booleanStage` adds, such as a scoop or a label tab. That stage
+ * keys its body on the shell key, which leaves out the pin holes that the shell
+ * stage cuts for detachable feet, so a warm build keeps the holes of the other
+ * setting. The fix must add a bin here that moves both.
  *
  * Not judged here:
  *  - a setting that changes nothing on these bins, and a key segment that repeats
@@ -174,6 +181,13 @@ const OVERHANG: SweptBin = {
   overhang: { ...PLAIN.overhang, left: 9, right: 3, back: 2, feet: true },
 };
 
+/** Three, because a merge has to leave a divider: one compartment drops the grid from the key. */
+const THREE_COMPARTMENTS: SweptBin = {
+  ...PLAIN,
+  width: 1,
+  compartments: { ...PLAIN.compartments, cols: 3, cells: [0, 1, 2] },
+};
+
 /** Each edit takes one tab away, so that only the inset of that wall moves the key. */
 const FOUR_TABS: SweptBin = {
   ...PLAIN,
@@ -191,6 +205,16 @@ const LOW_FEET: SweptBin = {
   ...OVERHANG,
   compartments: PLAIN.compartments,
   base: { ...PLAIN.base, stackingLip: false, lowProfile: true },
+};
+
+/** `fractionalEdgeY` does nothing on a whole depth, which every other bin has. */
+const LOW_FEET_HALF_DEPTH: SweptBin = { ...LOW_FEET, depth: 1.5 };
+
+/** On a custom shape the keys hold the overhang only as the shift that `hashMask` adds. */
+const CUSTOM_SHAPE: SweptBin & Pick<Required<BinParams>, 'cellMask'> = {
+  ...PLAIN,
+  cellMask: { cols: 4, rows: 2, cells: [1, 1, 1, 1, 1, 1, 0, 0] },
+  overhang: { ...PLAIN.overhang, left: 4, right: 3, front: 2, back: 2, customShape: true },
 };
 
 /** Small and without a lip, because every loft of a tapered wall is slow. */
@@ -338,6 +362,16 @@ const FIXTURES: readonly Fixture[] = [
     mustMove: ['pullTab.walls'],
   },
   {
+    name: 'three compartments',
+    params: THREE_COMPARTMENTS,
+    only: [],
+    extra: [
+      { path: 'compartments.cells', next: [0, 0, 1] },
+      { path: 'compartments', next: { ...THREE_COMPARTMENTS.compartments, cols: 1, rows: 3 } },
+    ],
+    mustMove: ['compartments.cells', 'compartments'],
+  },
+  {
     name: 'overhang with magnets',
     params: OVERHANG,
     only: [
@@ -374,6 +408,25 @@ const FIXTURES: readonly Fixture[] = [
     params: LOW_FEET,
     only: ['fractionalEdgeX', 'base.halfSockets', 'base.footLatticeY', 'overhang.feet'],
     mustMove: ['fractionalEdgeX', 'base.halfSockets', 'base.footLatticeY', 'overhang.feet'],
+  },
+  {
+    name: 'low feet on a half depth',
+    params: LOW_FEET_HALF_DEPTH,
+    only: ['fractionalEdgeY'],
+    mustMove: ['fractionalEdgeY'],
+  },
+  {
+    name: 'overhang on a custom shape',
+    params: CUSTOM_SHAPE,
+    only: ['overhang'],
+    mustMove: [
+      'overhang.enabled',
+      'overhang.left',
+      'overhang.right',
+      'overhang.front',
+      'overhang.back',
+      'overhang.customShape',
+    ],
   },
   {
     name: 'overhang with a wall taper',
