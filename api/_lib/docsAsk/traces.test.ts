@@ -112,8 +112,9 @@ describe('Ask AI traces', () => {
     expect(plain).not.toHaveProperty('docs_ask_on_screen');
   });
 
-  it('puts a report on the trace, apart from the notes of a thumbs down', () => {
-    sendAskReport('chat-1', 'trace-1', { kind: 'request', text: 'Mark a bin as printed.' });
+  it('puts a report on the trace, apart from the notes of a thumbs down', async () => {
+    const report = { kind: 'request' as const, text: 'Mark a bin as printed.' };
+    await expect(sendAskReport('chat-1', 'trace-1', report)).resolves.toBe(true);
     expect(bodies.map((body) => body.event)).toEqual(['$ai_feedback']);
     expect(bodies[0]?.properties).toMatchObject({
       distinct_id: 'chat-1',

@@ -248,6 +248,7 @@ describe('docs-ask', () => {
       expect((await handle('POST', bad))._status).toBe(400);
     }
     expect(mocks.sendAskReport).not.toHaveBeenCalled();
+    mocks.sendAskReport.mockResolvedValueOnce(true);
     expect((await handle('POST', report))._status).toBe(204);
     expect(mocks.checkRateLimit).toHaveBeenLastCalledWith('203.0.113.1', 'docs.feedback');
     expect(mocks.sendAskReport.mock.calls).toEqual([
@@ -256,6 +257,10 @@ describe('docs-ask', () => {
     mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 60 });
     expect((await handle('POST', report))._status).toBe(429);
     expect(mocks.sendAskReport).toHaveBeenCalledTimes(1);
+
+    mocks.checkRateLimit.mockResolvedValue({ allowed: true });
+    mocks.sendAskReport.mockResolvedValueOnce(false);
+    expect((await handle('POST', report))._status).toBe(503);
   });
 
   it('gives the app door its own switch, cap and limit', async () => {
