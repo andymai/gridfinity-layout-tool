@@ -4,6 +4,7 @@
  */
 
 import type { Cutout, CutoutShape } from '@/features/bin-designer/types';
+import { stackBottomToTop } from '@/features/bin-designer/store/slices/cutoutSliceHelpers';
 import {
   remapGroupChain,
   unitTag,
@@ -114,6 +115,10 @@ export function clampedDelta(
  * its cap refuses the tail of the batch, and selecting ids that were never added
  * leaves the editor holding a selection of shapes that do not exist — which the
  * step-and-repeat chain then measures its next offset against.
+ *
+ * The clones go to `onAdd` bottom to top and without a layer, so the store
+ * stacks them above everything in the order of their sources. On the layer of
+ * its source, a clone that overlaps it could not be pressed.
  */
 export function addClonedCutouts(
   originals: readonly Cutout[],
@@ -122,10 +127,8 @@ export function addClonedCutouts(
   offsetFn?: (original: Cutout) => { x: number; y: number },
   onClipped?: (landed: number, requested: number) => void
 ): readonly ClonedCutout[] {
-  const landed = cloneCutoutsWithGroups(originals, offsetFn).filter((clone) => {
-    const { originalId: _, ...cutout } = clone;
-    return onAdd(cutout);
-  });
+  const clones = cloneCutoutsWithGroups(stackBottomToTop(originals), offsetFn);
+  const landed = clones.filter(({ originalId: _id, zIndex: _layer, ...cutout }) => onAdd(cutout));
   setSelection(new Set(landed.map((c) => c.id)));
   // A cap refusal that only clears the selection reads as the command doing
   // nothing — the same silent truncation the SVG import already reports.

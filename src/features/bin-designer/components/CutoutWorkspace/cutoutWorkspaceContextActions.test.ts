@@ -29,6 +29,7 @@ function build(cutout: Cutout, overrides: Record<string, unknown> = {}) {
     copySelected: vi.fn(),
     duplicateSelected: vi.fn(),
     deleteSelected: vi.fn(),
+    canDelete: true,
     exportSelectedAsSvg: vi.fn(),
     pasteFromClipboard: vi.fn(),
     selectAll: vi.fn(),
@@ -57,6 +58,16 @@ function makeRow(): Cutout[] {
 
 const labels = (actions: ReturnType<typeof buildCutoutContextActions>) =>
   actions.map((a) => a.label);
+
+describe('the delete action', () => {
+  it.each([
+    [true, false],
+    [false, true],
+  ])('with canDelete %s has disabled %s', (canDelete, disabled) => {
+    const remove = build(makeCutout(), { canDelete }).find((a) => a.label === 'common.delete');
+    expect(remove?.disabled).toBe(disabled);
+  });
+});
 
 describe('array context actions', () => {
   it('offers "Create array" for an arrayable single selection', () => {

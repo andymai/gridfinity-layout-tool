@@ -5559,6 +5559,8 @@
   "toast.clearComplete_one": "Rimosso {count} bin dal livello",
   "toast.clearComplete_other": "Rimossi {count} bin dal livello",
   "toast.customPropertySet": "Impostato \"{key}\" su {count} bin",
+  "toast.copyOffShape": "Qui non c'è spazio per una copia. Finirebbe fuori dalla forma del bin.",
+  "toast.copiesOffShape": "Aggiunte {added} copie su {requested}. Le altre finirebbero fuori dalla forma del bin.",
   "toast.cutoutsClipped": "Aggiunte {added} forme su {requested}. Un coperchio ne contiene al massimo {max}.",
   "toast.cutoutsCopied_one": "Copiato {count} ritaglio",
   "toast.cutoutsCopied_other": "Copiati {count} ritagli",

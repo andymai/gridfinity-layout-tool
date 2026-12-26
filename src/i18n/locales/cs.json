@@ -5714,6 +5714,8 @@
   "toast.clearComplete_few": "Vyčištěny {count} biny z vrstvy",
   "toast.clearComplete_other": "Vyčištěno {count} binů z vrstvy",
   "toast.customPropertySet": "Nastaveno „{key}“ na {count} binů",
+  "toast.copyOffShape": "Pro kopii tu není místo. Ležela by mimo tvar binu.",
+  "toast.copiesOffShape": "Přidáno {added} z {requested} kopií. Zbytek by ležel mimo tvar binu.",
   "toast.cutoutsClipped": "Přidáno {added} z {requested} tvarů. Víko pojme nejvýše {max}.",
   "toast.cutoutsCopied_one": "Zkopírován {count} výřez",
   "toast.cutoutsCopied_few": "Zkopírovány {count} výřezy",

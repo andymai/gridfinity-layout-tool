@@ -74,6 +74,11 @@ function harness(
       act(() => rendered.result.current.duplicateSelected());
       rendered.rerender({ cutouts, selection });
     },
+    copy: () => act(() => rendered.result.current.copySelected()),
+    paste: () => {
+      act(() => void rendered.result.current.pasteFromClipboard());
+      rendered.rerender({ cutouts, selection });
+    },
     /** Simulate the user dragging the current selection somewhere. */
     moveSelection: (dx: number, dy: number) => {
       cutouts = cutouts.map((c) => (selection.has(c.id) ? translateCutout(c, dx, dy) : c));
@@ -204,7 +209,15 @@ describe('the clip notice', () => {
 });
 
 describe('a masked board', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useToastStore.setState({ toasts: [] });
+  });
+  const errors = () =>
+    useToastStore
+      .getState()
+      .toasts.filter((toast) => toast.type === 'error')
+      .map((toast) => toast.message);
 
   // Three 20mm cells, the last one cut away.
   const mask = {
@@ -241,6 +254,54 @@ describe('a masked board', () => {
     h.duplicate();
 
     expect(h.added).toHaveLength(before);
+  });
+
+  // The right edge of `edge` touches the missing cell, so a copy 2mm on is over it.
+  const edge = cutout({ id: 'edge', x: 30, y: 4 });
+  const inside = cutout({ id: 'inside', x: 4, y: 4 });
+  type Board = ReturnType<typeof harness>;
+  const doors: [string, (h: Board) => void][] = [
+    ['a duplicate', (h) => h.duplicate()],
+    ['a paste', (h) => h.paste()],
+  ];
+
+  it.each(doors)('%s with no room says so and keeps the selection', (_name, add) => {
+    const h = harness([edge], Infinity, mask);
+    h.copy();
+
+    add(h);
+    add(h);
+
+    expect(h.added).toHaveLength(0);
+    expect([...h.selection()]).toEqual(['edge']);
+    expect(errors()).toEqual(['No room for a copy here. It would land outside the bin shape.']);
+  });
+
+  it.each(doors)('%s that drops one shape of two says how many it added', (_name, add) => {
+    const h = harness([inside, edge], Infinity, mask);
+    h.copy();
+
+    add(h);
+
+    expect(h.added.map((c) => c.x)).toEqual([6]);
+    expect(errors()).toEqual(['Added 1 of 2 copies. The rest would land outside the bin shape.']);
+  });
+
+  it('counts every shape once when the cap drops copies too', () => {
+    const h = harness([inside, cutout({ id: 'other', x: 15, y: 4 }), edge], 1, mask);
+
+    h.duplicate();
+
+    expect(errors()).toEqual([expect.stringContaining('Added 1 of 3 shapes.')]);
+  });
+
+  it('says nothing when every copy fits', () => {
+    const h = harness([inside], Infinity, mask);
+
+    h.duplicate();
+
+    expect(h.added).toHaveLength(1);
+    expect(errors()).toEqual([]);
   });
 });
 
@@ -301,6 +362,21 @@ describe('undo steps', () => {
     expect(steps()).toBe(before + 1);
     act(() => store().undo());
     expect(store().params.cutouts.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('gives each pasted copy its own layer on top, in the order of its sources', () => {
+    for (const [i, zIndex] of [1, 0, 0].entries()) store().addCutout({ ...trio[i], zIndex });
+    const { result } = onStore(() => store().params.cutouts);
+
+    act(() => result.current.copySelected());
+    act(() => void result.current.pasteFromClipboard());
+
+    const copies = store().params.cutouts.slice(3);
+    expect(copies.map((c) => [c.x - PASTE_OFFSET, c.zIndex])).toEqual([
+      [20, 2],
+      [40, 3],
+      [0, 4],
+    ]);
   });
 
   it('takes no step and keeps redo when the board is full', () => {

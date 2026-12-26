@@ -5867,6 +5867,8 @@
   "toast.clearComplete_many": "Wyczyszczono {count} binów z warstwy",
   "toast.clearComplete_other": "Wyczyszczono {count} binów z warstwy",
   "toast.customPropertySet": "Ustawiono \"{key}\" na {count} binach",
+  "toast.copyOffShape": "Nie ma tu miejsca na kopię. Znalazłaby się poza kształtem bina.",
+  "toast.copiesOffShape": "Dodano {added} z {requested} kopii. Reszta znalazłaby się poza kształtem bina.",
   "toast.cutoutsClipped": "Dodano {added} z {requested} kształtów. Pokrywa mieści maksymalnie {max}.",
   "toast.cutoutsCopied_one": "Skopiowano {count} wycięcie",
   "toast.cutoutsCopied_few": "Skopiowano {count} wycięcia",

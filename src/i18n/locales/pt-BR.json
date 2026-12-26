@@ -5559,6 +5559,8 @@
   "toast.clearComplete_one": "{count} bin removido do layer",
   "toast.clearComplete_other": "{count} bins removidos do layer",
   "toast.customPropertySet": "\"{key}\" definido em {count} bins",
+  "toast.copyOffShape": "Não há espaço para uma cópia aqui. Ela ficaria fora da forma do bin.",
+  "toast.copiesOffShape": "{added} de {requested} cópias adicionadas. O restante ficaria fora da forma do bin.",
   "toast.cutoutsClipped": "Adicionadas {added} de {requested} formas. Uma tampa comporta no máximo {max}.",
   "toast.cutoutsCopied_one": "{count} recorte copiado",
   "toast.cutoutsCopied_other": "{count} recortes copiados",

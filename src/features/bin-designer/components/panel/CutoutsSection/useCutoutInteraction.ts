@@ -229,6 +229,12 @@ export function useCutoutInteraction({
 
   // ── Bulk operations ────────────────────────────────────────────────
 
+  /** Select what an edit left behind. Open points belong to the shape that was selected. */
+  const selectResult = useCallback((ids: ReadonlySet<string>) => {
+    setSelection(ids);
+    setMode((current) => (current.type === 'vertex-editing' ? { type: 'idle' } : current));
+  }, []);
+
   /** The selection without its locked cutouts, which a delete always keeps. */
   const deletable = useMemo(
     () => cutouts.filter((c) => selection.has(c.id) && !c.locked).map((c) => c.id),
@@ -245,8 +251,8 @@ export function useCutoutInteraction({
         onRemove(id);
       }
     }
-    setSelection(new Set());
-  }, [deletable, onRemove, onRemoveBatch]);
+    selectResult(new Set());
+  }, [deletable, onRemove, onRemoveBatch, selectResult]);
 
   const nudgeSelected = useCallback(
     (dx: number, dy: number) => {
@@ -280,7 +286,7 @@ export function useCutoutInteraction({
   const { clipboard, copySelected, pasteFromClipboard, duplicateSelected } = useCutoutClipboard({
     cutouts,
     selection,
-    setSelection,
+    setSelection: selectResult,
     onAdd,
     transaction,
     binWidth,

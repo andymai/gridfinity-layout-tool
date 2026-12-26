@@ -36,21 +36,18 @@ const cutouts = () => store().params.cutouts;
 const ids = () => cutouts().map((c) => c.id);
 const undoSteps = () => store().history.past.length;
 
-/** The props of the latest board render. */
 const boardProps = (): CutoutCanvas3DProps => {
   const props = board.mock.lastCall?.[0];
   if (!props) throw new Error('the board has not rendered');
   return props;
 };
 
-/** Opens the workspace on a bin that holds `shapes`, each added as the editor adds it. */
 const openWith = (shapes: readonly Cutout[]) => {
   store().setCutoutEditorOpen(true);
   for (const shape of shapes) store().addCutout(shape);
   return render(<CutoutWorkspace />);
 };
 
-/** Clicks the shapes on the board, the later ones with Shift. */
 const select = (...shapeIds: string[]) =>
   act(() => shapeIds.forEach((id, i) => boardProps().onSelectCutout(id, i > 0)));
 
@@ -60,11 +57,15 @@ const press = (key: string, modifiers: KeyboardEventInit = {}) =>
 /** A text action of the header; the inspector's own buttons are icons with a longer name. */
 const headerButton = (name: string) => screen.getByRole('button', { name });
 
-const pickFromMenu = (name: string) => {
+const menuItem = (name: string) => {
   fireEvent.contextMenu(screen.getByTestId('cutout-canvas'));
   const menu = within(screen.getByTestId('cutout-context-menu'));
-  fireEvent.click(menu.getByRole('button', { name: new RegExp(`^${name}`) }));
+  return menu.getByRole('button', { name: new RegExp(`^${name}`) });
 };
+const pickFromMenu = (name: string) => fireEvent.click(menuItem(name));
+
+const stackedX = () =>
+  [...cutouts()].sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0)).map((c) => c.x);
 
 const trio = [cutout('a'), cutout('b', { x: 20 }), cutout('c', { x: 40 })];
 
@@ -131,6 +132,68 @@ describe('CutoutWorkspace', () => {
 
       expect(cutouts()[2]).toMatchObject({ x: 60, y: 10 });
     });
+
+    it('goes on top of the stack, in the order of its sources', () => {
+      openWith([
+        cutout('a', { zIndex: 5 }),
+        cutout('b', { x: 20, zIndex: 0 }),
+        cutout('c', { x: 40, zIndex: 6 }),
+      ]);
+      select('a', 'b');
+
+      duplicate();
+
+      expect(stackedX()).toEqual([20, 0, 40, 22, 2]);
+      expect(new Set(cutouts().map((c) => c.zIndex)).size).toBe(5);
+    });
+  });
+
+  describe('while the points of a path are open', () => {
+    const at = (x: number, y: number) => ({
+      x,
+      y,
+      handleIn: null,
+      handleOut: null,
+      symmetric: false,
+    });
+    const path = cutout('p', { shape: 'path', path: [at(0, 0), at(10, 0), at(10, 10), at(0, 10)] });
+    const openPoints = () => {
+      act(() => boardProps().onDoubleClickCutout('p'));
+      expect(boardProps().mode.type).toBe('vertex-editing');
+    };
+
+    it.each([
+      ['a duplicate from the header', () => fireEvent.click(headerButton('Duplicate'))],
+      [
+        'a duplicate from the inspector',
+        () => fireEvent.click(screen.getByLabelText('Duplicate selection')),
+      ],
+      ['a duplicate from the menu', () => pickFromMenu('Duplicate')],
+      ['a paste from the menu', () => pickFromMenu('Paste')],
+    ])('%s closes them and selects the copy', (_name, add) => {
+      openWith([path]);
+      select('p');
+      press('c', { ctrlKey: true });
+      openPoints();
+
+      add();
+
+      expect(cutouts()).toHaveLength(2);
+      expect([...boardProps().selection]).toEqual([cutouts()[1].id]);
+      expect(boardProps().mode.type).toBe('idle');
+    });
+
+    it('a delete of the path closes them, so the keys work again', () => {
+      openWith([path, cutout('b', { x: 20 })]);
+      openPoints();
+
+      fireEvent.click(headerButton('Delete'));
+
+      expect(ids()).toEqual(['b']);
+      expect(boardProps().mode.type).toBe('idle');
+      press('a', { ctrlKey: true });
+      expect([...boardProps().selection]).toEqual(['b']);
+    });
   });
 
   describe('delete', () => {
@@ -157,18 +220,21 @@ describe('CutoutWorkspace', () => {
       expect(undoSteps()).toBe(unlocked + 1);
     });
 
-    it('is off in the header and the inspector while every selected shape is locked', () => {
+    it('is off in the header, the inspector and the menu while every selected shape is locked', () => {
       openWith([locked, cutout('b', { x: 20, locked: true }), cutout('c', { x: 40 })]);
 
       select('a');
       expect(headerButton('Delete')).toBeDisabled();
       expect(screen.getByLabelText('Delete selection')).toBeDisabled();
+      expect(menuItem('Delete')).toBeDisabled();
       select('a', 'b');
       expect(screen.getByLabelText('Delete selection')).toBeDisabled();
+      expect(menuItem('Delete')).toBeDisabled();
 
       select('c');
       expect(headerButton('Delete')).toBeEnabled();
       expect(screen.getByLabelText('Delete selection')).toBeEnabled();
+      expect(menuItem('Delete')).toBeEnabled();
     });
 
     it.each([
