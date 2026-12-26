@@ -1,6 +1,6 @@
 import { memo, useState, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useLayoutStore, useInteractionStore, useSettingsStore } from '@/core/store';
+import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { useBinPulsing } from '@/core/store/binPulse';
 import { useResponsive } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
@@ -27,6 +27,7 @@ import { ICON_PATHS, WARNING_ICON } from './binConstants';
 import type { BinProps } from './binPropsAreEqual';
 import { binPropsAreEqual } from './binPropsAreEqual';
 import { useBinHighlighting } from './useBinHighlighting';
+import { useBinInteractionState } from './useBinInteractionState';
 import { useBinBedFit } from './useBinBedFit';
 import { BinOverBedChip } from './BinOverBedChip';
 import { useBinSelection } from './useBinSelection';
@@ -61,7 +62,7 @@ function BinComponent({
     showQuickLabel,
   } = useBinSelection();
 
-  const interaction = useInteractionStore((state) => state.interaction);
+  const { isBeingDragged, isBeingResized, isInteracting } = useBinInteractionState(bin.id);
 
   const {
     isCategoryHighlighted,
@@ -106,7 +107,6 @@ function BinComponent({
   // Hover state for ghost handles (desktop only)
   const [isHovered, setIsHovered] = useState(false);
 
-  const isBeingDragged = interaction?.type === 'drag' && interaction.binIds.includes(bin.id);
   const isFocused = focusedBinId === bin.id;
 
   // Hide resize handles during multi-select
@@ -520,8 +520,7 @@ function BinComponent({
         !isLocked &&
         !shape &&
         !isMultiSelect &&
-        (!interaction ||
-          (interaction.type === 'resize' && interaction.binIds.includes(bin.id))) && (
+        (!isInteracting || isBeingResized) && (
           <ResizeHandles
             binWidth={bin.width}
             binDepth={bin.depth}
@@ -538,7 +537,7 @@ function BinComponent({
         !shape &&
         isHovered &&
         !isTouchDevice &&
-        !interaction &&
+        !isInteracting &&
         selectedBinIds.length === 0 && (
           <ResizeHandles
             binWidth={bin.width}
