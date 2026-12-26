@@ -36,15 +36,6 @@ export function useResponsive(): ResponsiveState {
   const resizeTimeoutRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
-    // Media queries for breakpoints - these fire only when crossing thresholds
-    const mobileQuery = window.matchMedia(`(max-width: ${BREAKPOINTS.MD - 1}px)`);
-    const tabletQuery = window.matchMedia(
-      `(min-width: ${BREAKPOINTS.MD}px) and (max-width: ${BREAKPOINTS.LG - 1}px)`
-    );
-    const desktopQuery = window.matchMedia(`(min-width: ${BREAKPOINTS.LG}px)`);
-    const touchQuery = window.matchMedia('(pointer: coarse)');
-    const landscapeQuery = window.matchMedia('(orientation: landscape)');
-
     // Immediate update for breakpoint changes (these are already efficient)
     const updateState = () => {
       setState(getResponsiveState());
@@ -61,12 +52,13 @@ export function useResponsive(): ResponsiveState {
       }, RESIZE_DEBOUNCE_MS);
     };
 
-    // Listen for changes - matchMedia handlers fire immediately (efficient)
-    mobileQuery.addEventListener('change', updateState);
-    tabletQuery.addEventListener('change', updateState);
-    desktopQuery.addEventListener('change', updateState);
-    touchQuery.addEventListener('change', updateState);
-    landscapeQuery.addEventListener('change', updateState);
+    const unsubscribers = [
+      `(max-width: ${BREAKPOINTS.MD - 1}px)`,
+      `(min-width: ${BREAKPOINTS.MD}px) and (max-width: ${BREAKPOINTS.LG - 1}px)`,
+      `(min-width: ${BREAKPOINTS.LG}px)`,
+      '(pointer: coarse)',
+      '(orientation: landscape)',
+    ].map((query) => subscribeToMediaQuery(query, updateState));
 
     // Debounce resize events for viewport dimension updates
     window.addEventListener('resize', debouncedResizeHandler);
@@ -74,11 +66,7 @@ export function useResponsive(): ResponsiveState {
     updateState();
 
     return () => {
-      mobileQuery.removeEventListener('change', updateState);
-      tabletQuery.removeEventListener('change', updateState);
-      desktopQuery.removeEventListener('change', updateState);
-      touchQuery.removeEventListener('change', updateState);
-      landscapeQuery.removeEventListener('change', updateState);
+      for (const unsubscribe of unsubscribers) unsubscribe();
       window.removeEventListener('resize', debouncedResizeHandler);
       if (resizeTimeoutRef.current) {
         clearTimeout(resizeTimeoutRef.current);
@@ -87,6 +75,48 @@ export function useResponsive(): ResponsiveState {
   }, []);
 
   return state;
+}
+
+interface MediaQueryLike {
+  matches?: unknown;
+  addEventListener?: unknown;
+  removeEventListener?: unknown;
+  addListener?: unknown;
+  removeListener?: unknown;
+}
+
+function readMediaQuery(query: string): MediaQueryLike | null {
+  if (typeof window.matchMedia !== 'function') return null;
+  try {
+    const result: unknown = window.matchMedia(query);
+    return typeof result === 'object' && result !== null ? result : null;
+  } catch {
+    return null;
+  }
+}
+
+function subscribeToMediaQuery(query: string, listener: () => void): () => void {
+  const mql = readMediaQuery(query);
+  if (!mql) return () => {};
+  const {
+    addEventListener: add,
+    removeEventListener: remove,
+    addListener: addLegacy,
+    removeListener: removeLegacy,
+  } = mql;
+  if (typeof add === 'function') {
+    add.call(mql, 'change', listener);
+    return () => {
+      if (typeof remove === 'function') remove.call(mql, 'change', listener);
+    };
+  }
+  if (typeof addLegacy === 'function') {
+    addLegacy.call(mql, listener);
+    return () => {
+      if (typeof removeLegacy === 'function') removeLegacy.call(mql, listener);
+    };
+  }
+  return () => {};
 }
 
 /**
@@ -112,7 +142,7 @@ function getResponsiveState(): ResponsiveState {
   const isMobile = width < BREAKPOINTS.MD;
   const isTablet = width >= BREAKPOINTS.MD && width < BREAKPOINTS.LG;
   const isDesktop = width >= BREAKPOINTS.LG;
-  const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+  const isTouchDevice = readMediaQuery('(pointer: coarse)')?.matches === true;
   const isLandscape = width > height;
 
   let layoutMode: LayoutMode = 'desktop';
