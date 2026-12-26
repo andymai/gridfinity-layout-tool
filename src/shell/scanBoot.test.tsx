@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { waitFor } from '@testing-library/react';
 import { useSettingsStore } from '@/core/store/settings';
 import { _resetActiveTranslations, _setLoadedEn, useTranslation } from '@/i18n/context';
-import { runScanBoot } from './scanBoot';
+import { runScanBoot } from '@/shell/scanBoot';
 
 const seen = vi.hoisted((): string[] => []);
 

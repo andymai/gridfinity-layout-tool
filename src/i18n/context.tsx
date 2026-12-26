@@ -201,7 +201,6 @@ function isTranslations(value: unknown): value is Translations {
   return typeof value === 'object' && value !== null;
 }
 
-/** Vite makes one chunk of each locale. */
 const localeLoaders: Record<Locale, () => Promise<{ default: Translations }>> = {
   en: () => import('./locales/en.json'),
   de: () => import('./locales/de.json'),
@@ -221,7 +220,6 @@ const localeLoaders: Record<Locale, () => Promise<{ default: Translations }>> = 
   ka: () => import('./locales/ka.json'),
 };
 
-/** A locale's strings. Loads English too, for the keys that the locale does not have. */
 async function loadStrings(target: Locale): Promise<Translations> {
   const [module, enModule] = await Promise.all([
     localeLoaders[target](),
@@ -236,7 +234,6 @@ async function loadStrings(target: Locale): Promise<Translations> {
   return module.default;
 }
 
-/** The longest time that the first paint waits for its text. */
 export const PRELOAD_LIMIT_MS = 3000;
 
 /**
@@ -322,7 +319,6 @@ export function LocaleProvider({ children, initialLocale, onLocaleChange }: Loca
     }
   }, []);
 
-  // Load the initial locale on mount, unless preloadLocale has done it
   useEffect(() => {
     if (preloaded?.locale === initialLocale) return;
     // Schedule for next microtask to avoid sync setState during effect
