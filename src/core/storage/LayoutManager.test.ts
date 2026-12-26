@@ -281,6 +281,7 @@ describe('saveLayoutWithMetadata', () => {
   });
 
   it('returns error when backend save fails', async () => {
+    vi.mocked(indexedDBBackend.saveLayoutAndIndex).mockRejectedValueOnce(new Error('Not open'));
     vi.mocked(backend.saveSync).mockReturnValueOnce(err(storageQuotaExceeded()));
 
     const layout = createTestLayout();
@@ -341,7 +342,8 @@ describe('saveLayoutWithMetadata', () => {
     expect(value.entry.name).toBe('Override Name');
   });
 
-  it('keeps a copy in localStorage under the correct key', async () => {
+  it('keeps a copy in localStorage under the correct key when the database fails', async () => {
+    vi.mocked(indexedDBBackend.saveLayoutAndIndex).mockRejectedValueOnce(new Error('Not open'));
     const layout = createTestLayout();
     const entry = createTestEntry('my-layout-id', 'Test');
     const library = createTestLibrary([entry]);
@@ -691,7 +693,11 @@ describe('switchActiveLayout', () => {
 
     await switchActiveLayout({ id: 'from-id', layout: fromLayout }, 'to-id', library);
 
-    expect(backend.saveSync).toHaveBeenCalledWith('gridfinity-layout-from-id', fromLayout);
+    expect(indexedDBBackend.saveLayoutAndIndex).toHaveBeenCalledWith(
+      'gridfinity-layout-from-id',
+      fromLayout,
+      expect.any(Function)
+    );
   });
 
   it('loads target layout', async () => {
@@ -754,7 +760,6 @@ describe('switchActiveLayout', () => {
 
     const { library: switched } = expectOk(await switchActiveLayout(null, 'to-id', library));
 
-    expect(backend.saveSync).not.toHaveBeenCalled();
     expect(indexedDBBackend.saveLayoutAndIndex).not.toHaveBeenCalled();
     expect(switched.entries).toEqual(library.entries);
     expect(switched.activeLayoutId).toBe('to-id');
@@ -810,6 +815,7 @@ describe('switchActiveLayout', () => {
   });
 
   it('returns error when saving current layout fails during switch', async () => {
+    vi.mocked(indexedDBBackend.saveLayoutAndIndex).mockRejectedValueOnce(new Error('Not open'));
     vi.mocked(backend.saveSync).mockReturnValueOnce(err(storageQuotaExceeded()));
     const fromLayout = createTestLayout();
     const library = createTestLibrary([

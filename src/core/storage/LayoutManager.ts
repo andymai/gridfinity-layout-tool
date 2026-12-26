@@ -205,13 +205,9 @@ async function saveLayoutAndLibrary(
   baseModifiedAt: number
 ): Promise<Result<LayoutLibrary, StorageError>> {
   const key = getLayoutStorageKey(layoutId);
-  if ((await backend.getStorageBackend()) !== 'indexeddb') {
-    // For the case that the write below fails too. It still runs, because it opens
-    // the database again, and an older copy there would hide this one from reads.
-    const kept = backend.saveSync(key, layout);
-    if (isErr(kept)) return kept;
-  }
-
+  // The write runs also when this open fails. It opens the database again, and an
+  // older copy in there would hide a save that only localStorage holds.
+  const opened = (await backend.getStorageBackend()) === 'indexeddb';
   const written = await tryCatchAsync(
     () =>
       indexedDB.saveLayoutAndIndex(key, layout, (stored) => {
@@ -221,7 +217,10 @@ async function saveLayoutAndLibrary(
       }),
     (error) => classifyStorageError(error, 'indexedDB')
   );
-  if (isErr(written)) return written;
+  if (isErr(written)) {
+    const kept = opened ? ok(undefined) : backend.saveSync(key, layout);
+    return isErr(kept) ? kept : written;
+  }
   if (!written.value) return err(storageNewerCopy(key));
   notifyLibraryChanged();
   return ok(written.value);

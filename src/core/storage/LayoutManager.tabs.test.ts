@@ -182,6 +182,19 @@ describe('a save by a page whose database did not open', () => {
     expect((await loadLayout(getLayoutStorageKey(id)))?.name).toBe('Edited');
   });
 
+  it('needs no room in localStorage when the database opens again', async () => {
+    const { id, a } = await twoTabsOn('Drawer');
+    restartWithFailedOpens(1);
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('No room', 'QuotaExceededError');
+    });
+    expect(() => localStorage.setItem('key', 'value')).toThrow('No room');
+
+    expectOk(await saveLayoutWithMetadata(id, { ...a.layout, name: 'Edited' }, a.library));
+
+    expect((await loadLayoutAsync(id))?.name).toBe('Edited');
+  });
+
   it('does not replace a newer save of another tab when the database opens again', async () => {
     const { id, a, b } = await twoTabsOn('Drawer');
     expectOk(await saveLayoutWithMetadata(id, { ...a.layout, name: 'Edited in A' }, a.library));
@@ -193,6 +206,7 @@ describe('a save by a page whose database did not open', () => {
 
     expect(refused.code).toBe('STORAGE_NEWER_COPY');
     expect((await loadLayoutAsync(id))?.name).toBe('Edited in A');
+    expect(loadLayoutSync(id)).toBeNull();
   });
 
   it('keeps a copy in localStorage and reports the failure when it stays closed', async () => {
