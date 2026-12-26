@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Redis } from 'ioredis';
 import {
+  clearCommunityCoverIfFromPhotos,
   communityPrintPhotoBlobPath,
   countCommunityPrints,
   deleteCommunityPrint,
@@ -11,6 +12,10 @@ import {
   writeCommunityPrint,
   type CommunityPrintRecord,
 } from './communityPrintStore.js';
+import { communityDesignKey } from './redisKeys.js';
+
+const blobMocks = vi.hoisted(() => ({ getJson: vi.fn(), putJson: vi.fn(), deleteBlob: vi.fn() }));
+vi.mock('./blobStore.js', () => blobMocks);
 
 const DESIGN_ID = 'abc123def456';
 const AUTHOR = 'a'.repeat(32);
@@ -524,5 +529,40 @@ describe('summarizeCommunityPrints', () => {
   it('returns null filament when nobody reported one', () => {
     const summary = summarizeCommunityPrints([print({ filamentGrams: null })]);
     expect(summary.medianFilamentGrams).toBeNull();
+  });
+});
+
+describe('clearCommunityCoverIfFromPhotos', () => {
+  const COVER = 'https://blob.example/p0.webp';
+
+  function redisWithCover(cover: string | null) {
+    const hget = vi.fn(async () => cover);
+    const hset = vi.fn(async () => 1);
+    return { redis: { hget, hset } as unknown as Redis, hset };
+  }
+
+  beforeEach(() => {
+    blobMocks.getJson.mockResolvedValue({ id: DESIGN_ID, coverPhotoUrl: COVER });
+    blobMocks.putJson.mockResolvedValue({ url: 'https://blob.example/design.json' });
+  });
+
+  it('clears both sizes on the card and leaves the design record alone', async () => {
+    const { redis, hset } = redisWithCover(COVER);
+
+    await clearCommunityCoverIfFromPhotos(redis, DESIGN_ID, [COVER]);
+
+    expect(hset).toHaveBeenCalledExactlyOnceWith(communityDesignKey(DESIGN_ID), {
+      coverPhotoUrl: '',
+      coverPhotoThumbUrl: '',
+    });
+    expect(blobMocks.putJson).not.toHaveBeenCalled();
+  });
+
+  it('keeps a cover that is none of the given photos', async () => {
+    const { redis, hset } = redisWithCover('https://blob.example/other.webp');
+
+    await clearCommunityCoverIfFromPhotos(redis, DESIGN_ID, [COVER]);
+
+    expect(hset).not.toHaveBeenCalled();
   });
 });
