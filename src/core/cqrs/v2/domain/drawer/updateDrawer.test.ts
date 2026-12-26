@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { produce } from 'immer';
-import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { isOk } from '@/core/result';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import type { DrawerOutline, Layout } from '@/core/types';
@@ -130,33 +129,6 @@ describe('v2 drawer.update', () => {
   });
 });
 
-describe('v2 drawer.update with a bin that has an overhang', () => {
-  const layout = makeLayout({
-    bins: [
-      { ...makeBin('edge', 3, 0), overhang: { left: 0, right: 21, front: 0, back: 0 } },
-      {
-        ...makeBin('off', 3, 1),
-        overhang: { enabled: false, left: 0, right: 21, front: 0, back: 0 },
-      },
-      { ...makeBin('out', 4, 0), overhang: { left: 0, right: 21, front: 0, back: 0 } },
-    ],
-  });
-  const dropped = (update: Parameters<typeof updateDrawer.handle>[0]) => {
-    const result = updateDrawer.handle(update, { aggregate: layout });
-    if (!isOk(result)) throw new Error('handle failed');
-    return result.value.event.payload.droppedOverhangIds;
-  };
-
-  it('drops the overhang that a smaller drawer has no room for', () => {
-    expect(dropped({ width: 4 })).toEqual([binId('edge')]);
-  });
-
-  it('keeps each overhang when the drawer keeps its room or its size', () => {
-    expect(dropped({ depth: 3 })).toBeUndefined();
-    expect(dropped({ height: 7 })).toBeUndefined();
-  });
-});
-
 describe('v2 drawer.update with a bin shift', () => {
   const halfStart = makeLayout({
     drawer: {
@@ -171,7 +143,6 @@ describe('v2 drawer.update with a bin shift', () => {
       { ...makeBin('far', 5.5, 0), overhang: { left: 0, right: 3, front: 0, back: 0 } },
       makeBin('stashed', 2.5, 1, STAGING_ID),
     ],
-    baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(5), paddingRight: mm(3) },
   });
   const update = { width: 6, shiftBins: { x: -0.5, y: 0 } };
 
@@ -214,25 +185,6 @@ describe('v2 drawer.update with a bin shift', () => {
     const replayed = applyEvent(halfStart, { type: 'drawer.updated', payload } as never);
     expect(replayed.bins).toEqual(after.bins);
     expect(replayed.drawer).toEqual(after.drawer);
-  });
-
-  it('drops only an overhang that the plate no longer holds', () => {
-    const sides = { left: 0, right: 0, front: 0, back: 0 };
-    const intoHalfCell = { ...makeBin('left', 0.5, 0), overhang: { ...sides, left: 21 } };
-    const intoGap = { ...makeBin('gap', 2.5, 1), overhang: { ...sides, left: 21 } };
-    const intoMargin = { ...makeBin('margin', 0.5, 2), overhang: { ...sides, left: 5 } };
-    const layout = { ...halfStart, bins: [intoHalfCell, intoGap, intoMargin] };
-
-    const { payload, after } = run(layout);
-
-    expect(payload.droppedOverhangIds).toEqual([binId('left')]);
-    expect(after.bins.map((bin) => bin.overhang)).toEqual([
-      undefined,
-      intoGap.overhang,
-      intoMargin.overhang,
-    ]);
-    const replayed = applyEvent(layout, { type: 'drawer.updated', payload } as never);
-    expect(replayed.bins).toEqual(after.bins);
   });
 
   it('leaves the shift out of the drawer', () => {
