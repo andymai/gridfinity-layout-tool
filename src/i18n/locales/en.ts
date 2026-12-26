@@ -8152,6 +8152,9 @@ const en: Record<string, string> = {
   'askAi.passed.openLayout': 'To review it, open its layout.',
   'askAi.passed.openDesign': 'To review it, open its design in {tool}.',
   'askAi.passed.refused': 'It no longer fits: {reason}',
+  'askAi.passed.partly': 'Partly applied',
+  'askAi.passed.saved':
+    'The designs that saved are in your library. If one is missing, ask for it again.',
   'askAi.passed.failed': 'The app could not apply this change. Try again.',
   'askAi.change.openDesigner': 'Open the design in {tool}, then ask again.',
   'askAi.change.previewingDesign': 'The bin designer shows these changes until you choose.',

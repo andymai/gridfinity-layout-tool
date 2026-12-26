@@ -29,7 +29,7 @@ function subscribe(listener: () => void): () => void {
 
 /** A change card that a new question passed, as a row that brings the card back. */
 export function AskAiPassedChange({
-  change: { call, title, data, problem },
+  change: { call, title, data, problem, partly = false },
   toolMode,
   onReview,
   disabled = false,
@@ -41,9 +41,14 @@ export function AskAiPassedChange({
     useCallback(() => passedElsewhere(data, toolMode), [data, toolMode])
   );
   const window = call.name === 'open_export' || call.name === 'open_copy_settings';
-  const label = window ? t('askAi.step.notOpened') : t('askAi.step.notApplied');
-  const note =
-    elsewhere === 'layout'
+  const label = partly
+    ? t('askAi.passed.partly')
+    : window
+      ? t('askAi.step.notOpened')
+      : t('askAi.step.notApplied');
+  const note = partly
+    ? t('askAi.passed.saved')
+    : elsewhere === 'layout'
       ? t('askAi.passed.openLayout')
       : elsewhere === 'design'
         ? t('askAi.passed.openDesign', { tool: t('toolSwitcher.binDesigner') })
@@ -69,16 +74,18 @@ export function AskAiPassedChange({
           <p className="mt-0.5 text-xs text-content-secondary [overflow-wrap:anywhere]">{note}</p>
         )}
       </div>
-      <Button
-        size="sm"
-        variant="secondary"
-        touchTarget={touch}
-        className={cn('h-8 flex-none px-3', COARSE_TARGET)}
-        disabled={disabled || elsewhere !== null}
-        onClick={onReview}
-      >
-        {t('askAi.passed.review')}
-      </Button>
+      {!partly && (
+        <Button
+          size="sm"
+          variant="secondary"
+          touchTarget={touch}
+          className={cn('h-8 flex-none px-3', COARSE_TARGET)}
+          disabled={disabled || elsewhere !== null}
+          onClick={onReview}
+        >
+          {t('askAi.passed.review')}
+        </Button>
+      )}
     </section>
   );
 }

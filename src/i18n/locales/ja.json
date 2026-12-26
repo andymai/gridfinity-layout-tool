@@ -6398,6 +6398,8 @@
   "askAi.passed.openLayout": "確認するには、対象のレイアウトを開いてください。",
   "askAi.passed.openDesign": "確認するには、{tool}で対象のデザインを開いてください。",
   "askAi.passed.refused": "この変更はもう合いません: {reason}",
+  "askAi.passed.partly": "一部のみ適用",
+  "askAi.passed.saved": "保存できたデザインはライブラリにあります。足りないものは、もう一度依頼してください。",
   "askAi.passed.failed": "この変更を適用できませんでした。もう一度お試しください。",
   "askAi.change.openDesigner": "{tool}でデザインを開いてから、もう一度質問してください。",
   "askAi.change.previewingDesign": "選択するまで、ビンデザイナーにこれらの変更が表示されます。",

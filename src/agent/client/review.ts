@@ -58,6 +58,11 @@ function problemOf(result: CallResult): string | null | undefined {
   return typeof data.reason === 'string' ? data.reason : null;
 }
 
+const savedSome = (result: CallResult): boolean => {
+  const made = result.status === 'shared' && (result.data as { made?: unknown } | null)?.made;
+  return Array.isArray(made) && made.length > 0;
+};
+
 /** Resolves with no calls when Stop ends the wait, since a preparation can go on for its own time. */
 const untilStopped = (signal: AbortSignal): Promise<PreparedCall[]> =>
   signal.aborted
@@ -113,6 +118,8 @@ export function createReviews({
     if (problem === undefined) {
       target.passed = null;
       markAnswered(target, [call], [result], host.declinedLabel);
+    } else if (savedSome(result)) {
+      target.passed = { ...passed, problem, partly: true };
     } else {
       // A stopped Apply wrote nothing, so the change waits as before.
       target.passed = signal.aborted ? passed : { ...passed, problem };
@@ -122,7 +129,7 @@ export function createReviews({
 
   async function review(target: Exchange): Promise<void> {
     const { passed } = target;
-    if (!passed || target.request !== null || !isFree(target)) return;
+    if (!passed || passed.partly || target.request !== null || !isFree(target)) return;
     const { problem: _problem, ...change } = passed;
     await run(target, async (signal) => {
       target.passed = change;

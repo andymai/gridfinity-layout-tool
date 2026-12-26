@@ -6608,6 +6608,8 @@
   "askAi.passed.openLayout": "Pour la revoir, ouvrez son layout.",
   "askAi.passed.openDesign": "Pour la revoir, ouvrez son design dans {tool}.",
   "askAi.passed.refused": "La modification ne convient plus : {reason}",
+  "askAi.passed.partly": "Appliqué en partie",
+  "askAi.passed.saved": "Les modèles enregistrés sont dans votre bibliothèque. S'il en manque un, demandez-le à nouveau.",
   "askAi.passed.failed": "L'application n'a pas pu appliquer cette modification. Réessayez.",
   "askAi.change.openDesigner": "Ouvrez le design dans {tool}, puis posez à nouveau la question.",
   "askAi.change.previewingDesign": "Le concepteur de bacs affiche ces modifications jusqu'à ce que vous choisissiez.",

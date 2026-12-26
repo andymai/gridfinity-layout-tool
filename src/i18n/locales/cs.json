@@ -6820,6 +6820,8 @@
   "askAi.passed.openLayout": "Ke kontrole otevři příslušné rozvržení.",
   "askAi.passed.openDesign": "Ke kontrole otevři příslušný návrh v {tool}.",
   "askAi.passed.refused": "Změna už se nehodí: {reason}",
+  "askAi.passed.partly": "Částečně použito",
+  "askAi.passed.saved": "Návrhy, které se uložily, najdeš v knihovně. Pokud některý chybí, požádej o něj znovu.",
   "askAi.passed.failed": "Aplikace tuto změnu nemohla použít. Zkus to znovu.",
   "askAi.change.openDesigner": "Otevři návrh v {tool} a zeptej se znovu.",
   "askAi.change.previewingDesign": "Návrhář binů ukazuje tyto změny, dokud nevybereš.",

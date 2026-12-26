@@ -100,6 +100,8 @@ export interface PassedChange {
   readonly data: unknown;
   /** Why the last review could not apply it, in the words of the app; null when it failed. */
   readonly problem?: string | null;
+  /** The last Apply saved some of its designs before it stopped, so a second one would double them. */
+  readonly partly?: true;
 }
 
 /** Why an answer stopped or failed. Each panel words it in its own language. */

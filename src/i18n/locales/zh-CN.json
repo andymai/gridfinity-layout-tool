@@ -6398,6 +6398,8 @@
   "askAi.passed.openLayout": "要查看此更改，请打开对应的布局。",
   "askAi.passed.openDesign": "要查看此更改，请在{tool}中打开对应的设计。",
   "askAi.passed.refused": "此更改不再适合：{reason}",
+  "askAi.passed.partly": "部分已应用",
+  "askAi.passed.saved": "已保存的设计在您的库中。如果缺少某个设计，请再次提出请求。",
   "askAi.passed.failed": "应用未能应用此更改。请重试。",
   "askAi.change.openDesigner": "请在{tool}中打开该设计，然后再问一次。",
   "askAi.change.previewingDesign": "在你选择之前，收纳盒设计器会显示这些更改。",

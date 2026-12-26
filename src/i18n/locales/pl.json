@@ -7028,6 +7028,8 @@
   "askAi.passed.openLayout": "Aby ją sprawdzić, otwórz jej układ.",
   "askAi.passed.openDesign": "Aby ją sprawdzić, otwórz jej projekt w {tool}.",
   "askAi.passed.refused": "Zmiana już nie pasuje: {reason}",
+  "askAi.passed.partly": "Zastosowano częściowo",
+  "askAi.passed.saved": "Zapisane projekty są w twojej bibliotece. Jeśli któregoś brakuje, poproś o niego ponownie.",
   "askAi.passed.failed": "Aplikacja nie mogła zastosować tej zmiany. Spróbuj ponownie.",
   "askAi.change.openDesigner": "Otwórz projekt w {tool}, a potem zapytaj ponownie.",
   "askAi.change.previewingDesign": "Projektant binów pokazuje te zmiany, dopóki nie wybierzesz.",

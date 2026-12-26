@@ -6608,6 +6608,8 @@
   "askAi.passed.openLayout": "Open de bijbehorende layout om dit te bekijken.",
   "askAi.passed.openDesign": "Open het bijbehorende ontwerp in {tool} om dit te bekijken.",
   "askAi.passed.refused": "De wijziging past niet meer: {reason}",
+  "askAi.passed.partly": "Deels toegepast",
+  "askAi.passed.saved": "De opgeslagen ontwerpen staan in je bibliotheek. Ontbreekt er een, vraag er dan opnieuw om.",
   "askAi.passed.failed": "De app kon deze wijziging niet toepassen. Probeer het opnieuw.",
   "askAi.change.openDesigner": "Open het ontwerp in {tool} en vraag het daarna opnieuw.",
   "askAi.change.previewingDesign": "De bakontwerper toont deze wijzigingen totdat je kiest.",

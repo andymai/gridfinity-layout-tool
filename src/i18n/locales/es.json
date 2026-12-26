@@ -6608,6 +6608,8 @@
   "askAi.passed.openLayout": "Para revisarlo, abre el diseño de su cajón.",
   "askAi.passed.openDesign": "Para revisarlo, abre su diseño en {tool}.",
   "askAi.passed.refused": "El cambio ya no encaja: {reason}",
+  "askAi.passed.partly": "Aplicado en parte",
+  "askAi.passed.saved": "Los diseños que se guardaron están en tu biblioteca. Si falta alguno, vuelve a pedirlo.",
   "askAi.passed.failed": "La aplicación no pudo aplicar este cambio. Inténtalo de nuevo.",
   "askAi.change.openDesigner": "Abre el diseño en {tool} y vuelve a preguntar.",
   "askAi.change.previewingDesign": "El diseñador de bins muestra estos cambios hasta que elijas.",

@@ -6608,6 +6608,8 @@
   "askAi.passed.openLayout": "Åpne layouten den hører til for å se på den.",
   "askAi.passed.openDesign": "Åpne designet den hører til i {tool} for å se på den.",
   "askAi.passed.refused": "Endringen passer ikke lenger: {reason}",
+  "askAi.passed.partly": "Delvis tatt i bruk",
+  "askAi.passed.saved": "Designene som ble lagret, ligger i biblioteket ditt. Mangler det et, kan du be om det på nytt.",
   "askAi.passed.failed": "Appen kunne ikke ta i bruk denne endringen. Prøv igjen.",
   "askAi.change.openDesigner": "Åpne designet i {tool}, og spør deretter på nytt.",
   "askAi.change.previewingDesign": "Beholderdesigneren viser disse endringene til du velger.",

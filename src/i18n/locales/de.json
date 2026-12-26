@@ -6608,6 +6608,8 @@
   "askAi.passed.openLayout": "Öffne zum Prüfen das zugehörige Layout.",
   "askAi.passed.openDesign": "Öffne zum Prüfen das zugehörige Design in {tool}.",
   "askAi.passed.refused": "Die Änderung passt nicht mehr: {reason}",
+  "askAi.passed.partly": "Teilweise angewendet",
+  "askAi.passed.saved": "Die gespeicherten Designs sind in deiner Bibliothek. Fehlt eines, frag noch einmal danach.",
   "askAi.passed.failed": "Die App konnte diese Änderung nicht anwenden. Versuche es noch einmal.",
   "askAi.change.openDesigner": "Öffne das Design in {tool} und frag dann noch einmal.",
   "askAi.change.previewingDesign": "Der Bin-Designer zeigt diese Änderungen, bis du dich entscheidest.",

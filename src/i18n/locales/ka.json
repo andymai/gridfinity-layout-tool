@@ -6608,6 +6608,8 @@
   "askAi.passed.openLayout": "სანახავად გახსენით მისი განლაგება.",
   "askAi.passed.openDesign": "სანახავად გახსენით მისი დიზაინი „{tool}“-ში.",
   "askAi.passed.refused": "ცვლილება აღარ ერგება: {reason}",
+  "askAi.passed.partly": "ნაწილობრივ გამოყენებულია",
+  "askAi.passed.saved": "შენახული დიზაინები თქვენს ბიბლიოთეკაშია. თუ რომელიმე აკლია, ხელახლა მოითხოვეთ.",
   "askAi.passed.failed": "აპმა ეს ცვლილება ვერ გამოიყენა. სცადეთ ხელახლა.",
   "askAi.change.openDesigner": "გახსენით დიზაინი „{tool}“-ში და კვლავ იკითხეთ.",
   "askAi.change.previewingDesign": "ყუთების დიზაინერი ამ ცვლილებებს აჩვენებს, სანამ არ აირჩევთ.",

@@ -6608,6 +6608,8 @@
   "askAi.passed.openLayout": "Öppna layouten som ändringen gäller för att granska den.",
   "askAi.passed.openDesign": "Öppna designen som ändringen gäller i {tool} för att granska den.",
   "askAi.passed.refused": "Ändringen passar inte längre: {reason}",
+  "askAi.passed.partly": "Delvis tillämpad",
+  "askAi.passed.saved": "Designerna som sparades finns i ditt bibliotek. Saknas någon kan du be om den igen.",
   "askAi.passed.failed": "Appen kunde inte tillämpa den här ändringen. Försök igen.",
   "askAi.change.openDesigner": "Öppna designen i {tool} och fråga sedan igen.",
   "askAi.change.previewingDesign": "Fackdesignern visar de här ändringarna tills du väljer.",
