@@ -2,17 +2,18 @@ import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { CreateBinDesignsData } from '@/agent/contract';
 import { binDesignsRefusal, refusedBinDesigns } from '@/agent/reader/binDesigns';
 import type { BinDesignsPlan } from '@/agent/reader/binDesigns';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
 import type { TFunction } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
 import type { Mutations } from '@/shared/contexts';
 import { getCollabMode } from '@/shared/hooks/useCollabMode';
-import { sameJson } from '@/shared/utils/stableJson';
 import { loadBinDesignMaker } from '../adapter';
 import { cardLayout, layoutOnCard, openLayout } from './cardLayout';
 import type { LayoutOnCard } from './cardLayout';
 
 export interface BinDesignsCallData extends BinDesignsPlan, LayoutOnCard {
   readonly tool: 'binDesigns';
+  readonly key: string;
 }
 
 export const binDesignsData = (call: PreparedCall): BinDesignsCallData | null => {
@@ -24,6 +25,10 @@ export const isBinDesignsCall = (call: PreparedCall): boolean => binDesignsData(
 
 const SHARED_ROOM = refusedBinDesigns(
   'The layout is open in a shared room. The other members would get the links of the bins but not the designs, so the app makes none there. The reader can do it on a copy of the layout outside the room.'
+);
+
+const NOT_SAVED = refusedBinDesigns(
+  'The open layout is a shared one that the reader looks at and does not own, so nothing changed. The reader saves it to their library first and asks again.'
 );
 
 export async function prepareBinDesignsCall(
@@ -42,6 +47,7 @@ export async function prepareBinDesignsCall(
   const open = openLayout();
   if (maker === null || open === null) return { ...base, unavailable: true };
   if (getCollabMode().isCollaborative) return { ...base, settled: SHARED_ROOM };
+  if (open.id === SHARED_PREVIEW_ID && open.plan !== true) return { ...base, settled: NOT_SAVED };
   const plan = maker.plan(open.layout);
   const refusal = binDesignsRefusal(plan, call.input);
   if (refusal !== null) return { ...base, settled: refusal };
@@ -68,7 +74,8 @@ export async function applyBinDesignsCall(
   call: PreparedCall,
   mutations: Pick<Mutations, 'updateBin'>,
   t: TFunction,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onLinked?: () => void
 ): Promise<CreateBinDesignsData> {
   const data = binDesignsData(call);
   const maker = await loadBinDesignMaker();
@@ -77,12 +84,17 @@ export async function applyBinDesignsCall(
   const open = cardLayout(data);
   if (open === null) return OTHER_LAYOUT;
   if (getCollabMode().isCollaborative) return SHARED_ROOM;
-  const { designs, left } = maker.plan(open.layout);
-  if (!sameJson({ designs, left }, { designs: data.designs, left: data.left })) return CHANGED;
+  const isCurrent = (): boolean => {
+    const now = cardLayout(data);
+    if (now === null || getCollabMode().isCollaborative) return false;
+    const { key, left } = maker.plan(now.layout);
+    return key === data.key && left === data.left;
+  };
+  if (!isCurrent()) return CHANGED;
   const made = await maker.create(
     mutations,
     (name) => t('designLinking.marginCopyName', { name }),
-    signal
+    { signal, isCurrent, onLinked }
   );
   if (made.kind === 'failed') return UNSAVED;
   if (made.kind === 'none') return CHANGED;

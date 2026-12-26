@@ -2,7 +2,6 @@ import { createBinDesignsInput } from '../contract/binDesigns';
 import type { CreateBinDesignsData } from '../contract/binDesigns';
 import { problemFields } from './problemFields';
 
-/** A new design for bins of one size, and how many bins link to it. */
 export interface PlannedBinDesign {
   readonly width: number;
   readonly depth: number;

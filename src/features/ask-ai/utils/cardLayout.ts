@@ -26,7 +26,6 @@ function openPlan(): string | null {
   return plan === undefined ? null : layoutRevision(plan);
 }
 
-/** The open layout, when it is still the one that the card is for. */
 export function cardLayout(
   data: Pick<LayoutOnCard, 'layoutId' | 'plan'> | null
 ): OpenLayout | null {

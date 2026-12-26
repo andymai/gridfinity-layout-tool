@@ -216,12 +216,16 @@ export function useChatBridge(
         }
         if (isBinDesignsCall(call)) {
           const madeStep = watchUndoStep();
-          const result = await applyBinDesignsCall(call, mutations, t, signal);
+          // The designs that no bin took go after the links, and the reader can edit meanwhile.
+          let step: HistoryEntry | undefined;
+          const result = await applyBinDesignsCall(call, mutations, t, signal, () => {
+            step = madeStep();
+          });
           if (result.outcome === 'applied') {
             useAskAiPrefs.getState().markApplied();
             useAskAiDecisions
               .getState()
-              .record(call.id, { outcome: 'applied', summary: call.title }, madeStep());
+              .record(call.id, { outcome: 'applied', summary: call.title }, step);
           }
           return result;
         }

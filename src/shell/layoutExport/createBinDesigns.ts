@@ -14,6 +14,7 @@ import {
 } from '@/features/bin-designer';
 import type { SavedDesign } from '@/features/bin-designer';
 import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
+import type { MakeOptions } from '@/features/ask-ai/adapter';
 import type { Mutations } from '@/shared/contexts';
 import { getCollabMode } from '@/shared/hooks/useCollabMode';
 import { forgetMargin, noteLentMargin } from '@/shared/utils/marginLedger';
@@ -115,7 +116,7 @@ async function drop(designs: Iterable<SavedDesign>, startedIn: LayoutId): Promis
 export async function createBinDesigns(
   { updateBin }: Pick<Mutations, 'updateBin'>,
   nameEdge: (name: string) => string,
-  signal?: AbortSignal
+  { signal, isCurrent, onLinked }: MakeOptions = {}
 ): Promise<BinDesignsOutcome> {
   const { activeLayoutId, layout } = useLayoutStore.getState();
   const defaults = defaultsForNewDesign();
@@ -176,8 +177,9 @@ export async function createBinDesigns(
 
   // The person can edit the layout, or open another one, while the designs are saved.
   const now = useLayoutStore.getState();
+  const holds = isCurrent === undefined || (isCurrent() && [...designs.values()].every(isAsChosen));
   const wanted =
-    now.activeLayoutId === activeLayoutId && !inSharedRoom()
+    holds && now.activeLayoutId === activeLayoutId && !inSharedRoom()
       ? planBinDesigns(now.layout, defaults)
       : null;
   const used = new Set<DesignId>();
@@ -197,6 +199,7 @@ export async function createBinDesigns(
       }
     }
   });
+  if (used.size > 0) onLinked?.();
   await drop(
     made.filter(({ id }) => !used.has(id)),
     activeLayoutId

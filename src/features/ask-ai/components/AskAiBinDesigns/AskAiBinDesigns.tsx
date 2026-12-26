@@ -2,7 +2,11 @@ import type { PreparedCall } from '@/agent/client/session';
 import { useTranslation } from '@/i18n';
 import { binDesignsData } from '../../utils/binDesignCalls';
 
-export function AskAiBinDesigns({ call }: { readonly call: PreparedCall }) {
+interface AskAiBinDesignsProps {
+  readonly call: PreparedCall;
+}
+
+export function AskAiBinDesigns({ call }: AskAiBinDesignsProps) {
   const t = useTranslation();
   const data = binDesignsData(call);
   if (data === null) return null;

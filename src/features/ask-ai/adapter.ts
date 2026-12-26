@@ -293,14 +293,23 @@ export type MadeBinDesigns =
   | { readonly kind: 'failed' }
   | { readonly kind: 'none'; readonly left: number };
 
+export interface MakeOptions {
+  readonly signal?: AbortSignal;
+  /** Asked right before the links. With it, the bins get all of the planned designs or none. */
+  readonly isCurrent?: () => boolean;
+  /** Runs in the tick of the links, while their undo step is the newest one. */
+  readonly onLinked?: () => void;
+}
+
 /** Makes the plain designs that a layout's bins lack. The layout export window runs the same code. */
 export interface BinDesignMaker {
-  plan(layout: Layout): BinDesignsPlan;
+  /** `key` differs for two plans that make other designs, or link other bins, at the same sizes. */
+  plan(layout: Layout): BinDesignsPlan & { readonly key: string };
   /** Links the bins as one undo step. Rejects after a stop, with nothing kept. */
   create(
     mutations: Pick<Mutations, 'updateBin'>,
     nameEdge: (name: string) => string,
-    signal?: AbortSignal
+    options?: MakeOptions
   ): Promise<MadeBinDesigns>;
 }
 
