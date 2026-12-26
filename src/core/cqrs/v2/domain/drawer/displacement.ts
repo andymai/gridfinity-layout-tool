@@ -2,8 +2,9 @@
  * Shared displacement rule for drawer-boundary changes: a bin is displaced to
  * staging when its footprint no longer fits the drawer — out of the W×D
  * bounds, or outside the outline when one is set. Used by `drawer.update`
- * (resize) and `drawer.setOutline` so the two commands can never disagree,
- * and mirrored by the legacy store action.
+ * (resize) and `drawer.setOutline` so the two commands can never disagree on
+ * a footprint, and mirrored by the legacy store action. Only `drawer.update`
+ * also stashes a slanted bin that loses the cells under its end support.
  *
  * The outline is read through the shared grid↔perimeter frame, so
  * any frame-affecting edit — outline, fractional edge, manual grid shift,
