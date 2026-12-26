@@ -36,7 +36,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { mesh } from 'brepjs';
+import { getKernel, mesh } from 'brepjs';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { mm } from '@/core/types';
 import type { ScrewHoleParams } from '@/core/types/baseplate';
@@ -63,7 +63,7 @@ import { generateSlantSupport } from '../slantSupportBuilder';
 import { generateSlideTray } from '../slideOrchestrator';
 import { toIndexedMeshData } from '../utils';
 import { EXPORT_ANGULAR_TOLERANCE_RAD, EXPORT_TOLERANCE } from '../utils/tolerances';
-import { createRowRecorder } from './geometryRows';
+import { createRowRecorder, watchTraps } from './geometryRows';
 import type { BuiltPart, GeometryRow, RowRecorder } from './geometryRows';
 import { buildParams } from './scenarioTypes';
 import { getGenerateBaseplate, getGenerateBin, getKernelName, initBrepjs } from './wasmInit';
@@ -326,7 +326,7 @@ describe.skipIf(!OUT)(`geometry snapshot (${getKernelName()}, shard ${SHARD})`, 
       clearAllCaches();
       clearBaseplateCaches();
       setLastExportShellCount(null);
-    });
+    }, watchTraps(getKernel()));
   }, 120_000);
 
   afterAll(() => {

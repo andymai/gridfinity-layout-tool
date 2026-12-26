@@ -1,8 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { MeshData } from '@/features/generation/bridge/types';
+import { isWasmTrap } from '@/shared/generation/wasmTrap';
 import { squareFrustum } from '@/test/meshFixtures';
-import { createRowRecorder, measure } from './__kernel-tests__/geometryRows';
+import { createRowRecorder, measure, watchTraps } from './__kernel-tests__/geometryRows';
+import type { RowRecorder } from './__kernel-tests__/geometryRows';
 
 function block(height = 10, flippedSide = false): MeshData {
   const { positions, indices } = squareFrustum(20, 20, height);
@@ -79,6 +81,39 @@ describe('createRowRecorder', () => {
     expect(() => recorder.record('b/export/bin', () => block())).toThrow();
     recorder.record('c/export/bin', () => block());
     expect(recorder.rows()).toBeNull();
+  });
+
+  describe('after a kernel error that a builder hides', () => {
+    function recordHiding(fail: () => void): RowRecorder {
+      class Kernel {
+        fuse(): void {
+          fail();
+        }
+      }
+      const kernel = new (class extends Kernel {})();
+      const recorder = createRowRecorder(() => {}, watchTraps(kernel));
+      const hidesIt = (): MeshData => {
+        expect(() => kernel.fuse()).toThrow();
+        return block();
+      };
+      try {
+        recorder.record('a/export/bin', hidesIt);
+      } catch (e) {
+        expect(isWasmTrap(e)).toBe(true);
+      }
+      return recorder;
+    }
+
+    it('gives no rows if it is a trap', () => {
+      expect(recordHiding(trap).rows()).toBeNull();
+    });
+
+    it('writes the row if it is not', () => {
+      const recorder = recordHiding(() => {
+        throw new Error('no wire');
+      });
+      expect(recorder.rows()).toEqual([expect.objectContaining({ ok: true })]);
+    });
   });
 });
 

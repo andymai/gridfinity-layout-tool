@@ -131,8 +131,42 @@ export interface RowRecorder {
   rows(): readonly GeometryRow[] | null;
 }
 
-/** `reset` runs before each part, so that no row reuses the shapes of another. */
-export function createRowRecorder(reset: () => void): RowRecorder {
+/**
+ * Returns the first trap that a call into this kernel throws from now on, if any.
+ * A builder that falls back on every error hides a trap from its caller.
+ */
+export function watchTraps(kernel: object): () => Error | undefined {
+  let trap: Error | undefined;
+  const names = new Set<string>();
+  for (let at: object | null = kernel; at && at !== Object.prototype;) {
+    for (const name of Object.getOwnPropertyNames(at)) names.add(name);
+    at = Reflect.getPrototypeOf(at);
+  }
+  names.delete('constructor');
+  for (const name of names) {
+    const method: unknown = Reflect.get(kernel, name);
+    if (typeof method !== 'function') continue;
+    const value = function (this: unknown, ...args: unknown[]): unknown {
+      try {
+        return Reflect.apply(method, this, args);
+      } catch (e) {
+        if (isWasmTrap(e)) trap ??= new Error('a builder hid a kernel trap', { cause: e });
+        throw e;
+      }
+    };
+    Object.defineProperty(kernel, name, { value, configurable: true, writable: true });
+  }
+  return () => trap;
+}
+
+/**
+ * `reset` runs before each part, so that no row reuses the shapes of another.
+ * `hiddenTrap` gives a trap that a builder caught and did not throw again.
+ */
+export function createRowRecorder(
+  reset: () => void,
+  hiddenTrap: () => Error | undefined = () => undefined
+): RowRecorder {
   const rows: GeometryRow[] = [];
   let intact = true;
 
@@ -168,6 +202,8 @@ export function createRowRecorder(reset: () => void): RowRecorder {
     record(name, build, extra) {
       try {
         addRows(name, build, extra);
+        const trap = hiddenTrap();
+        if (trap) throw trap;
       } catch (e) {
         intact = false;
         throw e;
