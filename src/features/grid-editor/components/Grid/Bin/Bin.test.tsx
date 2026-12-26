@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { Bin } from '@/features/grid-editor/components/Grid/Bin';
 import { useLayoutStore, useSelectionStore, useViewStore, useInteractionStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
@@ -11,7 +11,7 @@ import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBin
 import { upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
 // The shell composition root feeds the registry's split switches to the layout.
 import '@/shell/registrations/LinkedRiseRegistration';
-import type { Bin as BinType, Category, Layer, Drawer } from '@/core/types';
+import type { Bin as BinType, BinId, Category, Drawer, Interaction, Layer } from '@/core/types';
 
 vi.mock('@/shared/hooks/useResponsive', () => ({
   useResponsive: () => ({
@@ -745,6 +745,54 @@ describe('Bin', () => {
 
       expect(screen.queryByTestId('resize-handles-primary')).not.toBeInTheDocument();
     });
+
+    it('keeps the handles on the bin being resized, and hides them for any other interaction', () => {
+      const resizing = (id: string): Interaction => ({
+        type: 'resize',
+        binIds: [binId(id)],
+        handle: 'se',
+        startRects: new Map(),
+        currentRects: new Map(),
+        valid: true,
+      });
+      const handles = () => screen.queryByTestId('resize-handles-primary');
+      const interact = (interaction: Interaction | null) =>
+        act(() => useInteractionStore.getState().setInteraction(interaction));
+      render(<Bin {...defaultProps} isSelected={true} />);
+
+      interact(resizing('test-bin-1'));
+      expect(handles()).toBeInTheDocument();
+
+      interact(resizing('other-bin'));
+      expect(handles()).not.toBeInTheDocument();
+
+      interact({
+        type: 'draw',
+        start: { x: gridUnits(0), y: gridUnits(0) },
+        current: { x: gridUnits(1), y: gridUnits(1) },
+      });
+      expect(handles()).not.toBeInTheDocument();
+
+      interact(null);
+      expect(handles()).toBeInTheDocument();
+    });
+
+    it('hides the hover handles of an unselected bin during an interaction', () => {
+      const { container } = render(<Bin {...defaultProps} />);
+      const bin = container.querySelector('[data-bin-id="test-bin-1"]');
+      if (bin === null) throw new Error('the bin did not render');
+      fireEvent.mouseEnter(bin);
+      expect(screen.getByTestId('resize-handles-ghost')).toBeInTheDocument();
+
+      act(() =>
+        useInteractionStore.getState().setInteraction({
+          type: 'draw',
+          start: { x: gridUnits(0), y: gridUnits(0) },
+          current: { x: gridUnits(1), y: gridUnits(1) },
+        })
+      );
+      expect(screen.queryByTestId('resize-handles-ghost')).not.toBeInTheDocument();
+    });
   });
 
   describe('paint mode', () => {
@@ -1011,6 +1059,43 @@ describe('Bin', () => {
       const binElement = container.querySelector('[data-bin-id="test-bin-1"]');
 
       expect(binElement).toHaveStyle({ pointerEvents: 'none' });
+    });
+
+    it('fades every bin of a group drag, and no bin outside it', () => {
+      const [first, second, outside] = ['first', 'second', 'outside'].map((id) => ({
+        ...defaultBin,
+        id: binId(id),
+      }));
+      const { container } = render(
+        <>
+          <Bin {...defaultProps} bin={first} isSelected={true} />
+          <Bin {...defaultProps} bin={second} isSelected={true} />
+          <Bin {...defaultProps} bin={outside} />
+        </>
+      );
+      const styleOf = (id: BinId) => {
+        const element = container.querySelector<HTMLElement>(`[data-bin-id="${id}"]`);
+        return { opacity: element?.style.opacity, pointerEvents: element?.style.pointerEvents };
+      };
+      const atRest = [first.id, second.id, outside.id].map(styleOf);
+
+      act(() =>
+        useInteractionStore.getState().setInteraction({
+          type: 'drag',
+          binIds: [first.id, second.id],
+          startCoord: { x: gridUnits(0), y: gridUnits(0) },
+          currentCoord: { x: gridUnits(1), y: gridUnits(1) },
+          valid: true,
+          isOverGrid: true,
+        })
+      );
+      const dragged = { opacity: '0.5', pointerEvents: 'none' };
+      expect(styleOf(first.id)).toEqual(dragged);
+      expect(styleOf(second.id)).toEqual(dragged);
+      expect(styleOf(outside.id)).toEqual(atRest[2]);
+
+      act(() => useInteractionStore.getState().setInteraction(null));
+      expect([first.id, second.id, outside.id].map(styleOf)).toEqual(atRest);
     });
   });
 });

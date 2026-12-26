@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type * as SharedHooks from '@/shared/hooks';
+import type * as GridEditorHooks from '@/features/grid-editor/hooks';
+import type * as GridCanvasModule from './GridCanvas';
+import type * as BinBedFitModule from './Bin/useBinBedFit';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Grid } from './Grid';
 import {
@@ -9,9 +12,13 @@ import {
   useSelectionStore,
   useHalfGridModeStore,
 } from '@/core/store';
-import { resetAllStores, createTestLayout } from '@/test/testUtils';
+import { resetAllStores, createTestBin, createTestLayout } from '@/test/testUtils';
 import { liveTextInDisabledTone } from '@/test/textTone';
 import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
+import type { BinId } from '@/core/types';
+
+const dragParts = vi.hoisted(() => ({ real: false }));
+const binRenders = vi.hoisted((): { ids: BinId[] } => ({ ids: [] }));
 
 // Mock all lazy-loaded components
 vi.mock('./IsometricPreview', () => ({
@@ -23,8 +30,9 @@ vi.mock('./IsometricPreview', () => ({
 }));
 
 // Mock child components
-vi.mock('./GridCanvas', () => ({
-  GridCanvas: ({
+vi.mock('./GridCanvas', async (importOriginal) => {
+  const actual = await importOriginal<typeof GridCanvasModule>();
+  const StubGridCanvas = ({
     onStartDraw,
     onStartDrag,
     onStartResize,
@@ -43,8 +51,24 @@ vi.mock('./GridCanvas', () => ({
       <button onClick={onStartDrag}>Start Drag</button>
       <button onClick={onStartResize}>Start Resize</button>
     </div>
-  ),
-}));
+  );
+  return {
+    get GridCanvas() {
+      return dragParts.real ? actual.GridCanvas : StubGridCanvas;
+    },
+  };
+});
+
+// Every render of a Bin calls this hook once, with its bin.
+vi.mock('./Bin/useBinBedFit', async (importOriginal) => {
+  const actual = await importOriginal<typeof BinBedFitModule>();
+  return {
+    useBinBedFit: (bin: Parameters<typeof actual.useBinBedFit>[0]) => {
+      binRenders.ids.push(bin.id);
+      return actual.useBinBedFit(bin);
+    },
+  };
+});
 
 vi.mock('./Overlay', () => ({
   Overlay: () => <div data-testid="overlay">Overlay</div>,
@@ -92,49 +116,57 @@ vi.mock('@/shared/components/PanelErrorBoundary', () => ({
   PanelErrorBoundary: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
-vi.mock('@/features/grid-editor/hooks', () => ({
-  useRevealGridBin: () => undefined,
-  useInteraction: () => ({
-    startDraw: vi.fn(),
-    startDrag: vi.fn(),
-    startResize: vi.fn(),
-  }),
-  useGridResize: () => ({
-    resizeDirection: null,
-    pendingResize: null,
-    shouldPulseResizeHandles: false,
-    handleResizeStart: vi.fn(),
-    confirmResize: vi.fn(),
-    cancelResize: vi.fn(),
-  }),
-  useGridZoom: () => ({
-    zoom: 1,
-    canZoomIn: true,
-    canZoomOut: true,
-    zoomIn: vi.fn(),
-    zoomOut: vi.fn(),
-    fitToScreen: vi.fn(),
-  }),
-  useGridAxisLabels: () => ({
-    axisLabelsVisible: true,
-    integerWidth: 10,
-    integerDepth: 8,
-    columnLabelHeight: 24,
-    rowLabels: [1, 2, 3, 4, 5, 6, 7, 8],
-    columnLabels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-  }),
-  useGridRowColumnSelection: () => ({
-    handleRowClick: vi.fn(),
-    handleColumnClick: vi.fn(),
-  }),
-  useGridCoords: () => ({
-    getPixelCoords: vi.fn(() => ({ nx: 0.5, ny: 0.5 })),
-  }),
-  useAlignBins: () => ({
-    alignBins: vi.fn(),
-    canAlign: false,
-  }),
-}));
+const stubInteraction = () => ({
+  startDraw: vi.fn(),
+  startDrag: vi.fn(),
+  startResize: vi.fn(),
+});
+
+vi.mock('@/features/grid-editor/hooks', async (importOriginal) => {
+  const actual = await importOriginal<typeof GridEditorHooks>();
+  return {
+    useRevealGridBin: () => undefined,
+    useGridTemplate: actual.useGridTemplate,
+    get useInteraction() {
+      return dragParts.real ? actual.useInteraction : stubInteraction;
+    },
+    useGridResize: () => ({
+      resizeDirection: null,
+      pendingResize: null,
+      shouldPulseResizeHandles: false,
+      handleResizeStart: vi.fn(),
+      confirmResize: vi.fn(),
+      cancelResize: vi.fn(),
+    }),
+    useGridZoom: () => ({
+      zoom: 1,
+      canZoomIn: true,
+      canZoomOut: true,
+      zoomIn: vi.fn(),
+      zoomOut: vi.fn(),
+      fitToScreen: vi.fn(),
+    }),
+    useGridAxisLabels: () => ({
+      axisLabelsVisible: true,
+      integerWidth: 10,
+      integerDepth: 8,
+      columnLabelHeight: 24,
+      rowLabels: [1, 2, 3, 4, 5, 6, 7, 8],
+      columnLabels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    }),
+    useGridRowColumnSelection: () => ({
+      handleRowClick: vi.fn(),
+      handleColumnClick: vi.fn(),
+    }),
+    useGridCoords: () => ({
+      getPixelCoords: vi.fn(() => ({ nx: 0.5, ny: 0.5 })),
+    }),
+    useAlignBins: () => ({
+      alignBins: vi.fn(),
+      canAlign: false,
+    }),
+  };
+});
 
 vi.mock('@/shared/hooks/useSelectionActions', () => ({
   useSelectionActions: () => ({
@@ -166,6 +198,7 @@ vi.mock('@/shared/hooks/useCollabMode', () => ({
 vi.mock('@/shared/hooks/useCollabPresence', () => ({
   useCollabPresence: () => ({
     updateCursor: vi.fn(),
+    updateInteraction: vi.fn(),
     clearPresence: vi.fn(),
   }),
 }));
@@ -445,6 +478,72 @@ describe('Grid', () => {
       // The layer is a chunk of its own, which can arrive after the toolbar's.
       await waitFor(() => expect(container.querySelector('[data-placement-layer]')).not.toBeNull());
       expect(container.querySelector('[data-placement-loading]')).toBeNull();
+    });
+  });
+
+  describe('dragging a bin among many', () => {
+    const CELL = 33;
+    const DRAWER_DEPTH = 8;
+    const dragged = binId('bin-0');
+    /** jsdom puts the grid at (0,0), so a cell's client position is its place in the grid. */
+    const pointerAt = (x: number, y: number) => ({
+      button: 0,
+      isPrimary: true,
+      pointerId: 1,
+      clientX: x * CELL + CELL / 2,
+      clientY: (DRAWER_DEPTH - 1 - y) * CELL + CELL / 2,
+    });
+
+    beforeEach(() => {
+      dragParts.real = true;
+      useLayoutStore.setState({
+        layout: createTestLayout({
+          drawer: {
+            width: gridUnits(10),
+            depth: gridUnits(DRAWER_DEPTH),
+            height: heightUnits(12),
+          },
+          bins: Array.from({ length: 50 }, (_, i) =>
+            createTestBin({
+              id: binId(`bin-${i}`),
+              x: gridUnits(i % 10),
+              y: gridUnits(Math.floor(i / 10)),
+            })
+          ),
+        }),
+      });
+    });
+
+    afterEach(() => {
+      dragParts.real = false;
+    });
+
+    it('renders no other bin while the pointer moves, and drops the bin in place', () => {
+      const { container } = render(<Grid />);
+      const bin = container.querySelector(`[data-bin-id="${dragged}"]`);
+      if (bin === null) throw new Error('the dragged bin did not render');
+
+      fireEvent.pointerDown(bin, pointerAt(0, 0));
+      expect(useInteractionStore.getState().interaction).toMatchObject({
+        type: 'drag',
+        binIds: [dragged],
+      });
+
+      binRenders.ids = [];
+      const steps = [1, 2, 3, 4, 5, 6].map((x) => {
+        fireEvent.pointerMove(document, pointerAt(x, 6));
+        const { interaction } = useInteractionStore.getState();
+        return interaction?.type === 'drag' ? interaction.currentCoord : null;
+      });
+      expect(steps).toEqual([1, 2, 3, 4, 5, 6].map((x) => ({ x, y: 6 })));
+      expect(binRenders.ids.filter((id) => id !== dragged).length).toBe(0);
+
+      fireEvent.pointerUp(document, pointerAt(6, 6));
+      expect(useInteractionStore.getState().interaction).toBeNull();
+      expect(useLayoutStore.getState().layout.bins.find((b) => b.id === dragged)).toMatchObject({
+        x: 6,
+        y: 6,
+      });
     });
   });
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { useRef } from 'react';
-import { render, fireEvent } from '@testing-library/react';
+import { Profiler, useRef } from 'react';
+import { act, render, fireEvent } from '@testing-library/react';
 import { BrushHoverGhost } from './BrushHoverGhost';
 import { useLayoutStore } from '@/core/store/layout';
 import { useInteractionStore } from '@/core/store/interaction';
@@ -87,5 +87,29 @@ describe('BrushHoverGhost', () => {
     fireEvent.pointerMove(getByTestId('grid'), { isPrimary: true, clientX: 50, clientY: 50 });
 
     expect(getByTestId('grid').querySelector('[data-brush-ghost]')).toBeNull();
+  });
+
+  it('does not render again for the moves of an interaction', () => {
+    const paintTo = (x: number) =>
+      act(() =>
+        useInteractionStore.getState().setInteraction({
+          type: 'paint',
+          start: { x: gridUnits(0), y: gridUnits(0) },
+          current: { x: gridUnits(x), y: gridUnits(0) },
+          paintSize: { width: 2, depth: 2 },
+        })
+      );
+    useInteractionStore.setState({ paintSize: { width: 2, depth: 2 } });
+    const onRender = vi.fn();
+    render(
+      <Profiler id="ghost" onRender={onRender}>
+        <Harness />
+      </Profiler>
+    );
+    paintTo(0);
+    onRender.mockClear();
+
+    [1, 2, 3].forEach(paintTo);
+    expect(onRender).not.toHaveBeenCalled();
   });
 });
