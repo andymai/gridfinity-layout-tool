@@ -477,6 +477,62 @@ describe('DesignListDialog', () => {
       expect(screen.queryByText('No saved designs yet')).not.toBeInTheDocument();
     });
 
+    describe('where the focus goes after Try again', () => {
+      const tryAgain = (): HTMLElement => screen.getByRole('button', { name: 'Try again' });
+
+      async function failFirstLoad(): Promise<void> {
+        await answerLoads(unreadable);
+        render(<DesignListDialog open={true} onClose={onClose} />);
+        await screen.findByText(LOAD_FAILED);
+      }
+
+      function pressTryAgain(): void {
+        tryAgain().focus();
+        fireEvent.click(tryAgain());
+      }
+
+      it('stays in the dialog, and returns to Try again each time the read fails', async () => {
+        await failFirstLoad();
+
+        for (let press = 0; press < 2; press++) {
+          pressTryAgain();
+          expect(screen.queryByText(LOAD_FAILED)).not.toBeInTheDocument();
+          expect(screen.getByRole('dialog')).toHaveFocus();
+
+          await screen.findByText(LOAD_FAILED);
+          expect(tryAgain()).toHaveFocus();
+        }
+      });
+
+      it('moves to the first design when the read succeeds', async () => {
+        await failFirstLoad();
+        // The newest design is a branch, which its collapsed parent hides.
+        const branch = {
+          ...mockDesigns[1],
+          id: designId('design-3'),
+          name: 'Screw Bin 2',
+          parentDesignId: designId('design-2'),
+          updatedAt: '2026-01-23T12:00:00.000Z',
+        };
+        await answerLoads(ok([mockDesigns[1], branch]));
+        pressTryAgain();
+
+        await screen.findByText('Screw Bin');
+        expect(screen.queryByText('Screw Bin 2')).not.toBeInTheDocument();
+        expect(within(screen.getByRole('listbox')).getByRole('option')).toHaveFocus();
+      });
+
+      it('is left alone when it moved on during the read', async () => {
+        await failFirstLoad();
+        pressTryAgain();
+        const importButton = screen.getByRole('button', { name: 'Import' });
+        importButton.focus();
+
+        await screen.findByText(LOAD_FAILED);
+        expect(importButton).toHaveFocus();
+      });
+    });
+
     it('does not pass off the list from the last visit as the stored one', async () => {
       const { rerender } = render(<DesignListDialog open={true} onClose={onClose} />);
       await screen.findByText('Tool Holder');
