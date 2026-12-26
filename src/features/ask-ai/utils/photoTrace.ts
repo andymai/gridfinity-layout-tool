@@ -10,7 +10,6 @@ import type { KnownLength, PhotoScale, PhotoTool, ReadPhotoOutlinesData } from '
 import type { TracedOutline } from '@/agent/reader/cutoutNew';
 import { alignedOutline } from '@/agent/changes/pocketOutline';
 import { isOk } from '@/core/result';
-import { base64ToBytes } from '@/shared/generation/meshAsset';
 import { polygonArea } from '@/shared/utils/polygon';
 import { DEFAULT_CARD_SIZE } from '@/shared/scanReview/cardSize';
 import { cardOptions, toolSize, traceAll } from '@/shared/scanReview/scanFlow';
@@ -25,7 +24,7 @@ import type {
   SceneTrace,
   SceneTraceOptions,
 } from '@/shared/scanTrace';
-import { originalOf } from './askAiPhoto';
+import { originalOf, sentFile } from './askAiPhoto';
 import { keepPhotoOutlines } from './photoOutlineStore';
 import { sharpened, wakeServer } from './photoServerTrace';
 
@@ -103,14 +102,27 @@ function sizedShapes(scene: SceneTrace): Sized[] {
 
 /**
  * The shapes that get an id. The tracer sorts them by area, so the last place
- * goes to the longest of the rest: a known length can be that of a thin tool.
+ * goes to the longest tool of the rest: a known length can be that of a thin tool.
  */
-function shownShapes(sized: readonly Sized[]): readonly Sized[] {
+function shownShapes(sized: readonly Sized[], frame: TraceFrame): readonly Sized[] {
   const last = PHOTO_OUTLINE_LIMITS.TOOLS - 1;
   if (sized.length <= last) return sized;
-  const longest = sized
-    .slice(last)
-    .reduce((top, one) => (one.pixels.long > top.pixels.long ? one : top));
+  // A later read knows the size of the photo in whole pixels only, and it must pick the same shapes.
+  const [width, height] = [Math.round(frame.width), Math.round(frame.height)];
+  const isSurface = ({ shape, pixels }: Sized): boolean =>
+    coversPhoto(
+      {
+        box: boxOf(shape.imagePoints, { width, height }),
+        longPx: pixels.long,
+        shortPx: pixels.short,
+      },
+      { widthPx: width, heightPx: height }
+    );
+  const rest = sized.slice(last);
+  const tools = rest.filter((one) => !isSurface(one));
+  const longest = (tools.length > 0 ? tools : rest).reduce((top, one) =>
+    one.pixels.long > top.pixels.long ? one : top
+  );
   return [...sized.slice(0, last), longest];
 }
 
@@ -118,10 +130,11 @@ const idOf = (index: number): string => `t${index + 1}`;
 
 function outlinesBy(
   scene: SceneTrace,
+  frame: TraceFrame,
   pointsOf: (shape: SceneShape) => readonly Point[],
   units: TracedOutline['units']
 ): Map<string, TracedOutline> {
-  const shown = shownShapes(sizedShapes(scene));
+  const shown = shownShapes(sizedShapes(scene), frame);
   return new Map(
     shown.flatMap(({ shape }, index) => {
       const outline = alignedOutline(pointsOf(shape), units);
@@ -130,13 +143,18 @@ function outlinesBy(
   );
 }
 
-export function pocketOutlines(scene: SceneTrace): Map<string, TracedOutline> {
-  return outlinesBy(scene, (shape) => shape.outputPoints, scene.units);
+export function pocketOutlines(scene: SceneTrace, frame: TraceFrame): Map<string, TracedOutline> {
+  return outlinesBy(scene, frame, (shape) => shape.outputPoints, scene.units);
 }
 
-function givenOutlines(scene: SceneTrace, mmPerPx: number): Map<string, TracedOutline> {
+function givenOutlines(
+  scene: SceneTrace,
+  frame: TraceFrame,
+  mmPerPx: number
+): Map<string, TracedOutline> {
   return outlinesBy(
     scene,
+    frame,
     (shape) => shape.imagePoints.map(({ x, y }) => ({ x: x * mmPerPx, y: y * mmPerPx })),
     'mm'
   );
@@ -155,7 +173,7 @@ export function outlinesOf(
       heightPx: Math.round(frame.height),
       ...(key === undefined ? {} : { key }),
       scale: scaleOf(scene.reference, frame),
-      tools: shownShapes(sized).map(({ shape, pixels, real }, index) => ({
+      tools: shownShapes(sized, frame).map(({ shape, pixels, real }, index) => ({
         id: idOf(index),
         longPx: Math.round(pixels.long),
         shortPx: Math.round(pixels.short),
@@ -175,10 +193,11 @@ export function outlinesOf(
 function keptOutlines(
   data: ReadPhotoOutlinesData,
   scene: SceneTrace,
+  frame: TraceFrame,
   outlines: Map<string, TracedOutline>
 ): Map<string, TracedOutline> {
   if (!photoScaleWrong(data.photo)) return outlines;
-  return outlinesBy(scene, (shape) => shape.imagePoints, 'px');
+  return outlinesBy(scene, frame, (shape) => shape.imagePoints, 'px');
 }
 
 interface Traced {
@@ -202,7 +221,7 @@ export function photoKey(data: string): string {
 }
 
 async function canvasOf(photo: AskPhoto): Promise<HTMLCanvasElement> {
-  const sent = new Blob([new Uint8Array(base64ToBytes(photo.data))], { type: 'image/jpeg' });
+  const sent = sentFile(photo);
   const original = originalOf(photo);
   if (original === undefined) return decodeImageToCanvas(sent);
   // The GPU server traces the file that the canvas came from, so the file at its full size goes first.
@@ -263,11 +282,15 @@ async function trace(photo: AskPhoto, gone?: AbortSignal): Promise<Traced> {
   if (scene === null) {
     return untraced({ ...(device === 'failed' && server !== 'noTool' ? FAILED : NO_TOOL), ...use });
   }
-  const outlines = pocketOutlines(scene);
+  const outlines = pocketOutlines(scene, canvas);
   // The two tracers number their outlines apart, so each trace of one photo has its own key.
   const named = server === 'used' ? `${photo.data}:server` : photo.data;
   const data = outlinesOf(scene, canvas, outlines.size > 0 ? photoKey(named) : undefined);
-  return { data: { ...data, ...use }, outlines: keptOutlines(data, scene, outlines), scene };
+  return {
+    data: { ...data, ...use },
+    outlines: keptOutlines(data, scene, canvas, outlines),
+    scene,
+  };
 }
 
 interface Reading {
@@ -298,7 +321,8 @@ function scaledBy({ data, scene }: Traced, known: KnownLength): ReadPhotoOutline
     return data.server === undefined ? NO_TOOL : { ...NO_TOOL, server: data.server };
   }
   const mmPerPx = known.longMm / named.longPx;
-  const outlines = scene === null ? new Map() : givenOutlines(scene, mmPerPx);
+  const frame = { width: traced.widthPx, height: traced.heightPx };
+  const outlines = scene === null ? new Map() : givenOutlines(scene, frame, mmPerPx);
   const { key: _photoKey, ...rest } = traced;
   const key =
     traced.key === undefined || outlines.size === 0
@@ -369,7 +393,7 @@ export async function readPhotoOutlines(
  * now has a scale that a read trusts.
  */
 export function keepScanTrace(photo: AskPhoto, scene: SceneTrace, frame: TraceFrame): boolean {
-  const outlines = pocketOutlines(scene);
+  const outlines = pocketOutlines(scene, frame);
   // Two reviews of one photo can keep other tools, and a card names its outlines by this key.
   const kept = scene.shapes
     .map((shape) =>
@@ -381,7 +405,7 @@ export function keepScanTrace(photo: AskPhoto, scene: SceneTrace, frame: TraceFr
   if (data.photo === null) return false;
   const traced = Promise.resolve({
     data: { ...data, reviewed: true as const },
-    outlines: keptOutlines(data, scene, outlines),
+    outlines: keptOutlines(data, scene, frame, outlines),
     scene,
   });
   traces.set(photo, { answer: 'reviewed', traced });

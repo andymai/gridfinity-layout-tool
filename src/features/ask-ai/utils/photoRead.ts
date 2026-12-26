@@ -4,7 +4,7 @@ import type { SeePhotoData } from '@/agent/contract/photoPicture';
 import { PICTURE_MAX_BYTES, PICTURE_MAX_EDGE_PX } from '@/agent/contract/previewPicture';
 import type { AskPhoto, BrowserCall, PreparedCall } from '@/agent/client/session';
 import { downscalePhoto } from '@/shared/photo';
-import { originalOf, toBase64 } from './askAiPhoto';
+import { originalOf, sentFile, toBase64 } from './askAiPhoto';
 
 /**
  * Aborts when either signal does. Safari 15 has no AbortSignal.any. The trace
@@ -49,12 +49,17 @@ interface PhotoLook {
 
 const FAILED: PhotoLook = { data: { outcome: 'failed' } };
 
-async function lookAt(photo: AskPhoto): Promise<PhotoLook> {
-  const original = originalOf(photo);
-  const small = original && (await downscalePhoto(original, PICTURE_LIMITS));
-  if (!small?.ok) return FAILED;
+async function pictureOf(file: Blob): Promise<PhotoLook> {
+  const small = await downscalePhoto(file, PICTURE_LIMITS);
+  if (!small.ok) return FAILED;
   const { bytes, sha256, width, height } = small.value;
   return { data: { outcome: 'shown', sha256, width, height }, picture: toBase64(bytes) };
+}
+
+async function lookAt(photo: AskPhoto): Promise<PhotoLook> {
+  const original = originalOf(photo);
+  const look = original === undefined ? FAILED : await pictureOf(original).catch(() => FAILED);
+  return look === FAILED ? pictureOf(sentFile(photo)) : look;
 }
 
 // Each look starts from the file at its full size, which is slow to decode on a phone.

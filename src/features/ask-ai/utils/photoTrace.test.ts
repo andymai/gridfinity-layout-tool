@@ -215,12 +215,15 @@ describe('outlinesOf', () => {
 
 describe('pocketOutlines', () => {
   it('gives each tool of the read its outline, under the id of the read and in the unit of the scene', () => {
-    const outlines = pocketOutlines(scene([tool(160, 52), tool(20, 30, box(700, 50, 60, 40))]));
+    const outlines = pocketOutlines(
+      scene([tool(160, 52), tool(20, 30, box(700, 50, 60, 40))]),
+      FRAME
+    );
 
     expect([...outlines.keys()]).toEqual(['t1', 't2']);
     expect(outlines.get('t1')).toMatchObject({ units: 'mm', long: 160 });
     expect(outlines.get('t2')).toMatchObject({ units: 'mm', long: 30 });
-    expect(pocketOutlines(scene([tool(400, 100)], null)).get('t1')).toMatchObject({
+    expect(pocketOutlines(scene([tool(400, 100)], null), FRAME).get('t1')).toMatchObject({
       units: 'px',
       long: 400,
     });
@@ -231,13 +234,13 @@ describe('pocketOutlines', () => {
     const found = scene([speck, tool(160, 52)]);
 
     expect(outlinesOf(found, FRAME).photo?.tools.map((listed) => listed.id)).toEqual(['t1']);
-    expect([...pocketOutlines(found).entries()]).toMatchObject([['t1', { long: 160 }]]);
+    expect([...pocketOutlines(found, FRAME).entries()]).toMatchObject([['t1', { long: 160 }]]);
   });
 
   it('keeps no outline past the tools that the read shows', () => {
     const many = Array.from({ length: PHOTO_OUTLINE_LIMITS.TOOLS + 3 }, () => tool(160, 52));
 
-    expect(pocketOutlines(scene(many)).size).toBe(PHOTO_OUTLINE_LIMITS.TOOLS);
+    expect(pocketOutlines(scene(many), FRAME).size).toBe(PHOTO_OUTLINE_LIMITS.TOOLS);
   });
 });
 

@@ -12,6 +12,12 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+/** The photo as it went to the model, for when the picked file does not open again. */
+export const sentFile = (photo: AskPhoto): Blob =>
+  new Blob([Uint8Array.from(atob(photo.data), (char) => char.charCodeAt(0))], {
+    type: 'image/jpeg',
+  });
+
 const originals = new WeakMap<AskPhoto, Blob>();
 
 /** The file as the reader picked it, which the page keeps in memory for a trace at its full size. */

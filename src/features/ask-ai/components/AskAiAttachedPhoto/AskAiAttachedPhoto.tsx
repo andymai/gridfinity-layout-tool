@@ -17,7 +17,6 @@ export interface AskAiAttachedPhotoProps {
   readonly onRemove?: () => void;
 }
 
-/** The photo for the next question, in the composer. */
 export function AskAiAttachedPhoto({
   photo,
   length,

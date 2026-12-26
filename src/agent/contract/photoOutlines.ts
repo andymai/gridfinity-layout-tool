@@ -310,7 +310,7 @@ export function photoScaleFacts(data: ReadPhotoOutlinesData): PhotoScaleFacts | 
  * from corner to corner has the same box, so the sides of the outline count too.
  */
 export const coversPhoto = (
-  { box: found, longPx, shortPx }: PhotoTool,
+  { box: found, longPx, shortPx }: Pick<PhotoTool, 'box' | 'longPx' | 'shortPx'>,
   { widthPx, heightPx }: Pick<TracedPhoto, 'widthPx' | 'heightPx'>
 ): boolean =>
   spans(found).every((side) => side >= WIDE_SPAN) && longPx * shortPx >= (widthPx * heightPx) / 2;
@@ -366,7 +366,7 @@ export function formatReadPhotoOutlines(data: ReadPhotoOutlinesData): string {
     frame,
     ...serverLine(data),
     found === null
-      ? `The photo shows nothing that gives a scale, so the sizes are in pixels of the photo as traced (${widthPx} x ${heightPx} px). To get mm, ${NO_SCALE_WAY}. That holds for a photo from straight above. A sheet of paper under the tools gives the scale in a new photo. ${RULER_WAY}`
+      ? `The photo shows nothing that gives a scale, so the sizes are in pixels of the photo as traced (${widthPx} x ${heightPx} px). To get mm, ${NO_SCALE_WAY}. That holds for a photo from straight above. Ask for that length one time only in this chat: when the reader does not know it, a sheet of paper under the tools gives the scale in a new photo. ${RULER_WAY}`
       : problem !== null
         ? wrongScaleLine(found, problem, widthPx, heightPx)
         : scaleLine(found),
