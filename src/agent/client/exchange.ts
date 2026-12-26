@@ -119,6 +119,11 @@ export function dropLoading(exchanges: readonly Exchange[]): PassedRequest | nul
   let held: PassedRequest | null = null;
   for (const target of exchanges) {
     if (target.request?.state !== 'loading') continue;
+    if (target.request.review) {
+      // A review has no envelope, and its change goes back to its row.
+      target.request = null;
+      continue;
+    }
     held = { target, request: target.request };
     dropRequest(target);
   }

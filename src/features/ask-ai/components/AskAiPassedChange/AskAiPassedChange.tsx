@@ -2,10 +2,11 @@ import { useCallback, useSyncExternalStore } from 'react';
 import type { PassedChange } from '@/agent/client/session';
 import { useLayoutStore } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
-import { Button } from '@/design-system';
+import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { subscribeDesignOnScreen } from '../../adapter';
 import type { AskAiMode } from '../../utils/askAiMode';
+import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { PREPARE_FAILED } from '../../utils/changeRefusals';
 import { passedElsewhere } from '../../utils/passedTarget';
 
@@ -14,6 +15,7 @@ export interface AskAiPassedChangeProps {
   readonly toolMode: AskAiMode | null;
   readonly onReview: () => void;
   readonly disabled?: boolean;
+  readonly touch?: boolean;
 }
 
 function subscribe(listener: () => void): () => void {
@@ -31,6 +33,7 @@ export function AskAiPassedChange({
   toolMode,
   onReview,
   disabled = false,
+  touch = false,
 }: AskAiPassedChangeProps) {
   const t = useTranslation();
   const elsewhere = useSyncExternalStore(
@@ -69,7 +72,8 @@ export function AskAiPassedChange({
       <Button
         size="sm"
         variant="secondary"
-        className="h-8 flex-none px-3"
+        touchTarget={touch}
+        className={cn('h-8 flex-none px-3', COARSE_TARGET)}
         disabled={disabled || elsewhere !== null}
         onClick={onReview}
       >

@@ -71,7 +71,8 @@ export function condensedOf(body: unknown): Condensed | null {
 /**
  * The exchanges that the summary now stands for, which move behind the
  * divider, and the rest. A live exchange, or a request that waits for the
- * reader, stays in the chat.
+ * reader, stays in the chat. So does a passed change, whose turn no longer
+ * counts among the kept ones.
  */
 export function splitEarlier(
   exchanges: readonly Exchange[],
@@ -82,8 +83,11 @@ export function splitEarlier(
   let condensedSoFar = 0;
   for (const item of exchanges) {
     if (condensedSoFar < count && !isLive(item) && item.status !== 'asking') {
-      moved.push(item);
       if (item.stored) condensedSoFar++;
+      if (item.passed) {
+        item.stored = false;
+        live.push(item);
+      } else moved.push(item);
     } else {
       live.push(item);
     }

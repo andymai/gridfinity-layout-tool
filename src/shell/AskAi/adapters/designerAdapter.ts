@@ -150,6 +150,10 @@ registerDesignOnScreen({
       ? state.currentDesignId === design.designId
       : state.currentDesignId === null && state.designSession === design.session;
   },
+  inSession: (session) => {
+    const { itemKind, designSession } = useDesignerStore.getState();
+    return itemKind === 'bin' && designSession === session;
+  },
 });
 
 /** The state with the part that a question was asked at in place of the one that is selected now. */

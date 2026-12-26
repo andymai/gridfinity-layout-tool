@@ -58,6 +58,12 @@ function problemOf(result: CallResult): string | null | undefined {
   return typeof data.reason === 'string' ? data.reason : null;
 }
 
+/** Resolves with no calls when Stop ends the wait, since a preparation can go on for its own time. */
+const untilStopped = (signal: AbortSignal): Promise<PreparedCall[]> =>
+  signal.aborted
+    ? Promise.resolve([])
+    : new Promise((resolve) => signal.addEventListener('abort', () => resolve([]), { once: true }));
+
 export interface Reviews {
   readonly review: (target: Exchange) => Promise<void>;
   readonly answerReview: (target: Exchange, answer: RequestAnswer) => Promise<void>;
@@ -122,9 +128,10 @@ export function createReviews({
       const request = { pending: null, messages: [], calls: [], review: true as const };
       target.request = { ...request, state: 'loading' };
       changed();
-      const [call = unavailableCall(change.call)] = await host
-        .prepareCalls([change.call], signal)
-        .catch(() => []);
+      const [call = unavailableCall(change.call)] = await Promise.race([
+        host.prepareCalls([change.call], signal).catch(() => []),
+        untilStopped(signal),
+      ]);
       if (signal.aborted || host.stillFor?.(change) === false) target.request = null;
       else if (call.unavailable || isDecided(call)) await finish(target, change, call, {}, signal);
       else target.request = { ...request, calls: [call], state: 'asking' };

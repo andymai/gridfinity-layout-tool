@@ -249,6 +249,7 @@ export function AskAiAnswer({
           toolMode={toolMode}
           onReview={onReview}
           disabled={reviewDisabled}
+          touch={touch}
         />
       )}
 
