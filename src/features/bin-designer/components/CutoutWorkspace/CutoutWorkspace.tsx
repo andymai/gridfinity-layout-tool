@@ -567,6 +567,7 @@ export function CutoutWorkspace() {
     gridSize,
     cellMask: boardMask,
     maskCellSize,
+    meshAssets,
     spacing,
   });
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { useToastStore } from '@/core/store/toast';
 import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
 import type { Cutout } from '@/features/bin-designer/types';
 import { resetAllStores } from '@/test/testUtils';
@@ -145,6 +146,32 @@ describe('CutoutWorkspace', () => {
 
       expect(stackedX()).toEqual([20, 0, 40, 22, 2]);
       expect(new Set(cutouts().map((c) => c.zIndex)).size).toBe(5);
+    });
+
+    it('checks an imported STL by its outline on a custom bin shape', () => {
+      const at = (x: number, y: number) => ({ x, y });
+      const outlines = [[at(0, 0), at(60, 0), at(60, 30), at(30, 30), at(30, 60), at(0, 60)]];
+      store().setParams({
+        width: 2,
+        depth: 2,
+        cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+        meshAssets: {
+          m1: {
+            name: 'tool',
+            data: '',
+            triangleCount: 0,
+            sizeMm: { x: 60, y: 60, z: 5 },
+            outlines,
+          },
+        },
+      });
+      openWith([cutout('l', { shape: 'mesh', meshId: 'm1', x: 1, y: 1, width: 60, depth: 60 })]);
+      select('l');
+
+      duplicate();
+
+      expect(cutouts().map(({ x, y }) => ({ x, y }))).toEqual([at(1, 1), at(3, 3)]);
+      expect(useToastStore.getState().toasts).toEqual([]);
     });
 
     it('inside an open group leaves the group, so the copy can be centered', () => {
