@@ -638,6 +638,35 @@ describe('AskAiRequestCard', () => {
     expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
   });
 
+  it('sends a report from any tool, and names no Apply and no Undo', () => {
+    const onAnswer = vi.fn();
+    const text = 'The export has no bins.';
+    const card = request([
+      {
+        id: 'r',
+        kind: 'change',
+        title: 'Tell the developers about a problem',
+        preview: null,
+        data: { tool: 'report', kind: 'problem', text },
+        unavailable: false,
+      },
+    ]);
+    render(<AskAiRequestCard request={card} onAnswer={onAnswer} toolMode="designer" />);
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.queryByText(/Undo/)).toBeNull();
+    expect(screen.queryByText('Proposed change')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+    expect(onAnswer).toHaveBeenLastCalledWith({ changes: true });
+    fireEvent.click(screen.getByRole('button', { name: "Don't send" }));
+    expect(onAnswer).toHaveBeenLastCalledWith({ changes: false });
+    expect(useAskAiDecisions.getState().decisions.r).toEqual({
+      outcome: 'declined',
+      summary: text,
+      tool: 'report',
+    });
+  });
+
   it('says when a change no longer fits, from the layout as it is now', () => {
     const onAnswer = vi.fn();
     const input = {

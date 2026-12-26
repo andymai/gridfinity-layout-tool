@@ -574,6 +574,28 @@ describe('the change sets of a stored turn', () => {
     ]);
   });
 
+  it('lists a report by its text, as sent or not', () => {
+    const input = { kind: 'problem', text: 'The export has no bins.' };
+    const messages = [
+      ['toolu_s', 'toolu_n', 'toolu_f'].map((id) => ({
+        type: 'tool_use',
+        id,
+        name: contract.SEND_REPORT,
+        input,
+      })),
+    ];
+    const results = [
+      { callId: 'toolu_s', status: 'shared', data: { outcome: 'sent' } },
+      { callId: 'toolu_n', status: 'declined' },
+      { callId: 'toolu_f', status: 'shared', data: { outcome: 'refused', reason: 'No answer.' } },
+    ];
+    expect(changeCalls({ messages, results })).toEqual([
+      { id: 'toolu_s', summary: input.text, decided: 'sent' },
+      { id: 'toolu_n', summary: input.text, decided: 'notSent' },
+      { id: 'toolu_f', summary: input.text },
+    ]);
+  });
+
   it('leaves out a read, a call with no id, and blocks that are no tool call', () => {
     const messages = [
       [
@@ -622,6 +644,7 @@ describe('a change to the layout', () => {
     expect(changedLayout({ outcome: 'opened' })).toBe(true);
     expect(changedLayout(opened)).toBe(false);
     expect(changedLayout({ outcome: 'refused', reason: 'No.' })).toBe(false);
+    expect(changedLayout({ outcome: 'sent' })).toBe(false);
     const turn = (data: unknown): Pick<StoredTurn, 'results'> => ({
       results: [{ callId: 'toolu_e', status: 'shared', data }],
     });

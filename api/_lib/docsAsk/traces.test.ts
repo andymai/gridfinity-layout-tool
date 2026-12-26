@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RESULT_LIMIT, sendAskFeedback, sendAskTrace, sendCompactionTrace } from './traces.js';
+import {
+  RESULT_LIMIT,
+  sendAskFeedback,
+  sendAskReport,
+  sendAskTrace,
+  sendCompactionTrace,
+} from './traces.js';
 import type { AskTrace } from './traces.js';
 
 vi.mock('@vercel/functions', () => ({ waitUntil: (promise: Promise<unknown>) => promise }));
@@ -104,6 +110,19 @@ describe('Ask AI traces', () => {
 
     expect(hinted?.docs_ask_on_screen).toBe('failedBuild');
     expect(plain).not.toHaveProperty('docs_ask_on_screen');
+  });
+
+  it('puts a report on the trace, apart from the notes of a thumbs down', () => {
+    sendAskReport('chat-1', 'trace-1', { kind: 'request', text: 'Mark a bin as printed.' });
+    expect(bodies.map((body) => body.event)).toEqual(['$ai_feedback']);
+    expect(bodies[0]?.properties).toMatchObject({
+      distinct_id: 'chat-1',
+      $process_person_profile: false,
+      $ai_trace_id: 'trace-1',
+      $ai_session_id: 'chat-1',
+      $ai_feedback_text: 'Mark a bin as printed.',
+      docs_ask_report: 'request',
+    });
   });
 
   it('puts the reason and the note of a thumbs down on the trace, and never as a second vote', () => {

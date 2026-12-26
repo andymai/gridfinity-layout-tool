@@ -99,6 +99,15 @@ describe('change outcomes', () => {
     expect(sent().at(-1)).toMatchObject({ tool: 'open_export', outcome: 'applied' });
   });
 
+  it('counts a sent report as applied, and none of its text', () => {
+    const call = propose('send_report', { data: { tool: 'report', text: 'Secret text' } });
+    callsAnswered([call], [shared(call, { outcome: 'sent' })]);
+    expect(sent().at(-1)).toEqual({ tool: 'send_report', outcome: 'applied', reason: null });
+    changeUndone(call.id);
+    expect(sent().map((event) => event.outcome)).not.toContain('undone');
+    expect(JSON.stringify(sent())).not.toContain('Secret');
+  });
+
   it.each([
     ['mixed', CHANGE_REFUSALS[PROPOSE_CHANGES][0]],
     ['several', CHANGE_REFUSALS[PROPOSE_CHANGES][1]],
