@@ -407,6 +407,8 @@ describe('settings store', () => {
             localStorage.setItem(SETTINGS_STORAGE_KEY, text.slice(0, text.length / 2));
           },
         ],
+        ['are a list', () => localStorage.setItem(SETTINGS_STORAGE_KEY, '[]')],
+        ['are a number', () => localStorage.setItem(SETTINGS_STORAGE_KEY, '7')],
         [
           'fail to load',
           () => {

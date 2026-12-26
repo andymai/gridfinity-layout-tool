@@ -22,9 +22,12 @@ import { isTrackingOptOut } from '@/shared/analytics/posthog/privacy';
 import type { Result, StorageError } from '@/core/result';
 import { SETTINGS_STORAGE_KEY } from '@/core/storage/storageKeys';
 
+const isObject = (stored: unknown): boolean =>
+  typeof stored === 'object' && stored !== null && !Array.isArray(stored);
+
 /** The entries that are objects. A list in localStorage can hold anything. */
 function objectsIn<T extends object>(stored: readonly (T | null)[]): T[] {
-  return stored.filter((entry): entry is T => typeof entry === 'object' && entry !== null);
+  return stored.filter((entry): entry is T => isObject(entry));
 }
 
 /**
@@ -107,7 +110,7 @@ export function loadStoredSettings(): UserSettings | null {
     SETTINGS_STORAGE_KEY
   );
 
-  if (isOk(result) && result.value) {
+  if (isOk(result) && result.value && isObject(result.value)) {
     const { stlSearchSites: _stlSearchSites, ...parsed } = result.value;
     // Deep merge printViewSettings to handle new fields
     const printViewSettings: PrintViewSettings = {
