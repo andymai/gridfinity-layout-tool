@@ -319,6 +319,74 @@ describe('useResponsive', () => {
     });
   });
 
+  describe('useResponsive falls back when MediaQueryList lacks addEventListener', () => {
+    it('subscribes through addListener and removes the same handler on unmount', () => {
+      const listeners = new Set<() => void>();
+      const addListener = vi.fn((cb: () => void) => {
+        listeners.add(cb);
+      });
+      const removeListener = vi.fn((cb: () => void) => {
+        listeners.delete(cb);
+      });
+      Object.defineProperty(window, 'innerWidth', { value: 1200, configurable: true });
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: (query: string) => ({ matches: false, media: query, addListener, removeListener }),
+      });
+
+      const { result, unmount } = renderHook(() => useResponsive());
+      expect(result.current.layoutMode).toBe('desktop');
+      expect(addListener).toHaveBeenCalledTimes(5);
+
+      act(() => {
+        Object.defineProperty(window, 'innerWidth', { value: 600, configurable: true });
+        listeners.forEach((cb) => cb());
+      });
+      expect(result.current.layoutMode).toBe('mobile');
+
+      const added = addListener.mock.calls.map(([cb]) => cb);
+      unmount();
+      expect(removeListener.mock.calls.map(([cb]) => cb)).toEqual(added);
+      expect(listeners.size).toBe(0);
+    });
+
+    it('keeps the first read and does not throw when no listener API exists', () => {
+      Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true });
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: (query: string) => ({ matches: false, media: query }),
+      });
+
+      const { result, unmount } = renderHook(() => useResponsive());
+      expect(result.current.layoutMode).toBe('tablet');
+      expect(() => unmount()).not.toThrow();
+    });
+
+    it('does not throw when matchMedia is missing or returns nothing', () => {
+      Object.defineProperty(window, 'innerWidth', { value: 600, configurable: true });
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: undefined,
+      });
+      const missing = renderHook(() => useResponsive());
+      expect(missing.result.current.layoutMode).toBe('mobile');
+      expect(missing.result.current.isTouchDevice).toBe(false);
+      expect(() => missing.unmount()).not.toThrow();
+
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: () => null,
+      });
+      const falsy = renderHook(() => useResponsive());
+      expect(falsy.result.current.layoutMode).toBe('mobile');
+      expect(() => falsy.unmount()).not.toThrow();
+    });
+  });
+
   describe('breakpoint edge cases', () => {
     it('handles exact mobile boundary (767px)', () => {
       Object.defineProperty(window, 'innerWidth', { value: 767, configurable: true });
