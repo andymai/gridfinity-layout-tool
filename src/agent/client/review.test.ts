@@ -203,6 +203,60 @@ describe('a change card that the reader passed with a new question', () => {
     expect(first().passed).not.toHaveProperty('problem');
     expect(session.busy()).toBe(false);
   });
+
+  it('leaves the next question free after Stop, also when the preparation never ends', async () => {
+    await passACard(wall('toolu_a'));
+    prepareCalls.mockImplementationOnce(() => new Promise(() => undefined));
+    const review = session.review(first());
+    session.stop();
+    await review;
+    fetchMock.mockResolvedValueOnce(answer());
+    expect(await session.ask('And a label?', '/')).toBe(true);
+    const body = JSON.parse(fetchMock.mock.lastCall?.[1]?.body as string) as object;
+    // The server refuses a null envelope.
+    expect(body).not.toHaveProperty('passed');
+    expect(first().passed?.call).toEqual(wall('toolu_a'));
+  });
+
+  it('stays in the chat when the chat is condensed, and counts for no turn there', async () => {
+    const turn = (question: string) => ({
+      question,
+      page: '/',
+      locale: 'en',
+      messages: [[{ type: 'text', text: 'Sure.' }]],
+      signature: 'a'.repeat(64),
+    });
+    const closed = { turn: { ...turn('Thicker walls?'), decided: [] } };
+    fetchMock.mockResolvedValueOnce(asks(wall('toolu_a')));
+    await session.ask('Thicker walls?', '/');
+    await asking(0);
+    const [message, done] = [
+      ['message', { content: [{ type: 'text', text: 'Sure.' }] }],
+      ['done', { turn: turn('Q') }],
+    ] as [string, unknown][];
+    fetchMock.mockResolvedValueOnce(sse([['closed', closed], message, done]));
+    await session.ask('B?', '/');
+    for (const question of ['C?', 'D?', 'E?', 'F?', 'G?', 'H?']) {
+      fetchMock.mockResolvedValueOnce(answer());
+      await session.ask(question, '/');
+    }
+    const condensed = (kept: number) =>
+      Response.json({
+        summary: { text: 'So far.', signature: 'b'.repeat(64), turns: 2 },
+        turns: Array.from({ length: kept }, () => turn('Q')),
+      });
+    fetchMock.mockResolvedValueOnce(condensed(6));
+    expect(await session.compact()).toBe('done');
+    expect(state.exchanges.map((e) => e.question).slice(0, 2)).toEqual(['Thicker walls?', 'C?']);
+    await session.review(first());
+    expect(first().request?.state).toBe('asking');
+
+    // Its turn is in the summary now, so the next one to go is C?.
+    await session.answerRequest(first(), { changes: false });
+    fetchMock.mockResolvedValueOnce(condensed(5));
+    expect(await session.compact()).toBe('done');
+    expect(state.earlier.map((e) => e.question)).toEqual(['B?', 'Thicker walls?', 'C?']);
+  });
 });
 
 describe('a passed request that leaves no card', () => {

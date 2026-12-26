@@ -14,6 +14,7 @@ beforeEach(() => {
   registerDesignOnScreen({
     subscribe: () => () => undefined,
     shows: ({ designId, session }) => designId === open.designId && session === open.session,
+    inSession: (session) => session === open.session,
   });
   useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
 });
@@ -50,6 +51,34 @@ describe('passedElsewhere', () => {
     expect(
       passedElsewhere({ tool: 'export', layoutId: 'shed', designId: null, session: null }, 'layout')
     ).toBe('layout');
+  });
+
+  it('takes a change of an unsaved design after its first save, and not to another design', () => {
+    const unsaved = { ...change, designId: null, session: 5 };
+    open = { designId: 'tray', session: 5 };
+    expect(passedElsewhere(unsaved, 'designer')).toBeNull();
+    open = { designId: 'box', session: 6 };
+    expect(passedElsewhere(unsaved, 'designer')).toBe('design');
+  });
+
+  it('takes a copy of the open design’s settings back to that design, and a named source from any', () => {
+    const copy = { fromId: 'tray', toIds: ['box'], settings: [] };
+    const implied = { tool: 'copySettings', session: null, input: { toIds: ['box'] }, copy };
+    const named = { ...implied, input: { fromId: 'tray', toIds: ['box'] } };
+    open = { designId: 'tray', session: null };
+    expect(passedElsewhere(implied, 'designer')).toBeNull();
+    open = { designId: 'lid', session: null };
+    expect(passedElsewhere(implied, 'designer')).toBe('design');
+    expect(passedElsewhere(named, 'designer')).toBeNull();
+  });
+
+  it('takes a saved baseplate back to the layout that gets it', () => {
+    const plan = { action: 'open', kind: 'baseplate', id: 'plate', layout: { id: 'desk' } };
+    expect(passedElsewhere({ tool: 'items', plan }, 'layout')).toBeNull();
+    expect(
+      passedElsewhere({ tool: 'items', plan: { ...plan, layout: { id: 'shed' } } }, 'layout')
+    ).toBe('layout');
+    expect(passedElsewhere({ tool: 'items', plan: null }, 'layout')).toBeNull();
   });
 
   it('takes an export and a copy of settings back to the design that they start from', () => {

@@ -41,7 +41,11 @@ describe('AskAiPassedChange', () => {
   });
 
   it('waits for its own design in the bin designer', () => {
-    registerDesignOnScreen({ subscribe: () => () => undefined, shows: () => false });
+    registerDesignOnScreen({
+      subscribe: () => () => undefined,
+      shows: () => false,
+      inSession: () => false,
+    });
     const data = { tool: 'design', target: 'open', designId: 'tray', session: 1 };
     render(<AskAiPassedChange change={change({ data })} toolMode="designer" onReview={onReview} />);
     expect(button()).toBeDisabled();
@@ -61,6 +65,11 @@ describe('AskAiPassedChange', () => {
       <AskAiPassedChange change={change({ problem: null })} toolMode="layout" onReview={onReview} />
     );
     expect(screen.getByText('The app could not apply this change. Try again.')).toBeInTheDocument();
+  });
+
+  it('gives a finger a target of 44 px', () => {
+    render(<AskAiPassedChange change={change()} toolMode="layout" onReview={onReview} touch />);
+    expect(button()).toHaveClass('min-h-[44px]', 'pointer-coarse:min-h-[44px]');
   });
 
   it('is off while an answer runs or another card waits', () => {
