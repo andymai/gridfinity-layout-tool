@@ -1,8 +1,8 @@
 name: Setup pnpm + Node
 description: >-
-  Install pnpm, set up Node, restore the pnpm store (with restore-keys so a
-  changed lockfile only downloads the delta instead of a full cold install),
-  and install dependencies with --frozen-lockfile.
+  Install pnpm, set up Node, restore the pnpm store saved for the same lockfile
+  (a changed lockfile starts from an empty store), and install dependencies with
+  --frozen-lockfile.
 
 inputs:
   node-version:
@@ -32,29 +32,22 @@ runs:
       shell: bash
       run: echo "PNPM_STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
 
-    # Explicit store cache with restore-keys. setup-node's built-in `cache: pnpm`
-    # only restores on an exact lockfile-hash match, so any dependency bump is a
-    # full cold download (~4min stalls observed). The restore-keys fallback
-    # restores the most recent store and pnpm fetches only the changed packages.
+    # Do not add restore-keys. A store restored from another lockfile is saved
+    # again with all its old packages, and nothing prunes it, so the cache grows
+    # with each dependency bump until a restore is slower than a cold install.
     - name: Cache pnpm store
       if: inputs.save-cache != 'false'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ env.PNPM_STORE_PATH }}
-        key: pnpm-store-${{ runner.os }}-node${{ inputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}
-        restore-keys: |
-          pnpm-store-${{ runner.os }}-node${{ inputs.node-version }}-
-          pnpm-store-${{ runner.os }}-
+        key: pnpm-store-v2-${{ runner.os }}-node${{ inputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}
 
     - name: Restore pnpm store
       if: inputs.save-cache == 'false'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ env.PNPM_STORE_PATH }}
-        key: pnpm-store-${{ runner.os }}-node${{ inputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}
-        restore-keys: |
-          pnpm-store-${{ runner.os }}-node${{ inputs.node-version }}-
-          pnpm-store-${{ runner.os }}-
+        key: pnpm-store-v2-${{ runner.os }}-node${{ inputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}
 
     - name: Install dependencies
       shell: bash
