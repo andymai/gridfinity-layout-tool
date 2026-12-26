@@ -884,6 +884,23 @@ describe('DesignerStorage', () => {
       }
     );
 
+    it('leaves an export name that another tab saves while a thumbnail is written', async () => {
+      const before = expectOk(await createNewDesign('Bin'));
+      const exportFileNameConfig = { ...DEFAULT_EXPORT_FILE_NAME_CONFIG, format: '3mf' as const };
+      const db = await getDb();
+
+      const drawing = updateDesignThumbnail(before.id, 'data:image/png;base64,new');
+      // Turns of the microtask queue: the design is being read, not yet written.
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+      await db.put('designs', { ...before, exportFileNameConfig });
+      expectOk(await drawing);
+
+      expect(expectOk(await loadDesign(before.id))).toMatchObject({
+        exportFileNameConfig,
+        thumbnail: 'data:image/png;base64,new',
+      });
+    });
+
     it('stamps a thumbnail passed with the params as current', async () => {
       await saveDesign({
         id: designId('thumb-test'),

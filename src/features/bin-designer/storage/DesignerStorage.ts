@@ -178,15 +178,13 @@ function updateInSaveOrder(
   return inSaveOrder(id, async () => {
     const loadResult = await loadDesign(id);
     if (isErr(loadResult)) return loadResult;
-    const next = change(loadResult.value);
+    const current = loadResult.value;
+    const next = change(current);
     if (next === null) return loadResult;
-    if (!onOvertaken && sameJson(syncedFields(next), syncedFields(loadResult.value))) {
-      return writeUnsyncedFields(id, next);
+    if (!onOvertaken && sameJson(syncedFields(next), syncedFields(current))) {
+      return writeUnsyncedFields(current, next);
     }
-    return writeDesign(
-      next,
-      onOvertaken && { readAt: loadResult.value.updatedAt, tell: onOvertaken }
-    );
+    return writeDesign(next, onOvertaken && { readAt: current.updatedAt, tell: onOvertaken });
   });
 }
 
@@ -206,12 +204,15 @@ function syncedFields(design: SaveDesignInput & Partial<SavedDesign>): Partial<S
  * of these writes by itself. With a new `updatedAt`, sync would keep this copy
  * over a newer one from another device. With an announcement, it would upload
  * the same content at the same time, which the server can refuse as a conflict.
- * So this does neither.
+ * So this does neither. Another tab can save after `current` was read, so only
+ * the fields that differ from it are written.
  */
 async function writeUnsyncedFields(
-  id: DesignId,
+  current: SavedDesign,
   design: SaveDesignInput
 ): Promise<Result<SavedDesign, StorageError>> {
+  const { id } = current;
+  const { thumbnail, exportFileNameConfig } = design;
   await clearHereEnded();
   if (!isAppDataCleared()) {
     await runOnDb(async (db) => {
@@ -219,9 +220,9 @@ async function writeUnsyncedFields(
       const stored = (await tx.store.get(id)) as SavedDesign | undefined;
       const next = stored && {
         ...stored,
-        thumbnail: design.thumbnail ?? null,
+        ...(thumbnail !== current.thumbnail ? { thumbnail } : {}),
+        ...(exportFileNameConfig !== current.exportFileNameConfig ? { exportFileNameConfig } : {}),
         thumbnailVersion: thumbnailVersionFor(design, stored),
-        exportFileNameConfig: design.exportFileNameConfig ?? null,
       };
       await Promise.all([next && tx.store.put(next), tx.done]);
     });
