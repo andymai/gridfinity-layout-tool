@@ -12,6 +12,7 @@ import { layoutInvalidOperation, toPlacementError, validationInvalidLayer } from
 import type { BinId, LayerId, GridUnits, HeightUnits, OverhangConfig } from '@/core/types';
 import { binId as toBinId, layerId as toLayerId, gridUnits } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
+import { moveOutdatesPrint } from '@/core/cqrs/v2/domain/bin/printedMark';
 import { binMoveFromStagingSchema } from '@/core/cqrs/validation/schemas';
 
 export const moveBinFromStaging = defineCommand({
@@ -97,6 +98,7 @@ export const moveBinFromStaging = defineCommand({
   apply: (event, draft) => {
     const bin = draft.bins.find((b) => b.id === event.payload.id);
     if (!bin) return;
+    const before = { ...bin };
     bin.layerId = event.payload.layerId;
     bin.x = event.payload.x;
     bin.y = event.payload.y;
@@ -105,5 +107,6 @@ export const moveBinFromStaging = defineCommand({
       bin.height = event.payload.height;
     }
     if (event.payload.previousOverhang !== undefined) bin.overhang = undefined;
+    if (bin.printed === true && moveOutdatesPrint(before, bin, draft)) bin.printed = undefined;
   },
 });

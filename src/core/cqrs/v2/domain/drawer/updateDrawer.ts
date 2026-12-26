@@ -28,6 +28,7 @@ import { effectiveGridUnitMmY, gridUnits, heightUnits, mm } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
 import { drawerUpdateSchema } from '@/core/cqrs/validation/schemas';
 import { computeDisplacedBins } from './displacement';
+import { withoutMarksOutdatedByFrame } from '@/core/cqrs/v2/domain/bin/printedMark';
 
 function clampMeasuredMm(measured: MeasuredDrawerMm): MeasuredDrawerMm {
   const clampMm = (v: number): number =>
@@ -208,6 +209,10 @@ export const updateDrawer = defineCommand({
     });
   },
   apply: (event, draft) => {
+    draft.bins = withoutMarksOutdatedByFrame(draft.bins, draft, {
+      drawer: { ...draft.drawer, ...event.payload.changes },
+      baseplateParams: draft.baseplateParams,
+    });
     Object.assign(draft.drawer, event.payload.changes);
     // Object.assign keeps an explicitly-undefined outline as a present key;
     // reset-to-rectangle must delete it so downstream `!== undefined` guards
