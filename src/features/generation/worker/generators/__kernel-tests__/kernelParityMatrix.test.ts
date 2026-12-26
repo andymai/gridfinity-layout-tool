@@ -4,7 +4,7 @@
  *
  * Emits one JSON row per scenario with the geometric invariants that actually
  * decide parity plus a timing, for whichever kernel `BREPJS_KERNEL` selects.
- * Run once per kernel and diff the two files with `compareKernelParity.ts`.
+ * Run once per kernel and diff the two files with `scripts/compare-kernel-parity.ts`.
  *
  * One process per kernel is deliberate: the generators bind to the single
  * kernel registered in the worker, and the kernel is a per-worker singleton

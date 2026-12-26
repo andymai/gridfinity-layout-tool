@@ -24,6 +24,8 @@ export default defineConfig({
       'src/features/generation/worker/generators/tessellation.perf.test.ts',
     ],
     exclude: [],
+    globalSetup:
+      './src/features/generation/worker/generators/__kernel-tests__/geometrySnapshotSetup.ts',
     testTimeout: 600_000,
     pool: 'forks',
     maxWorkers: 1,
