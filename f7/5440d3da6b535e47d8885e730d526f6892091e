@@ -1,0 +1,32 @@
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/svgConvertPath.test.ts
+  s_16e4c3aefa66e5::t_76d1836a7c73cb 361
+  s_16e4c3aefa66e5::t_08e76f541273d2 430-440
+  s_16e4c3aefa66e5::t_b7bf7b63c03748 351-360,362-394
+  s_16e4c3aefa66e5::t_a8ad24dbecfc40 441
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/svgConvertPath.ts
+  s_16e4c3aefa66e5::t_76d1836a7c73cb 30-32,101,130,196,198
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/touchingIslands.ts
+  s_16e4c3aefa66e5::t_76d1836a7c73cb 11,28,30-32,106,112,117,148-149,160-170,172-178,180,183-184,186-187,194,281-286
+  s_16e4c3aefa66e5::t_94cd249a840bca 15
+  s_16e4c3aefa66e5::t_32c88b1e20725a 12,171,185
+src/shared/outlineCleanup/cleanOutline.ts
+  s_16e4c3aefa66e5::t_32c88b1e20725a 75
+src/shared/outlineCleanup/index.ts
+  s_16e4c3aefa66e5::t_32c88b1e20725a 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f75440d3da6b535e47d8885e730d526f6892091e",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
