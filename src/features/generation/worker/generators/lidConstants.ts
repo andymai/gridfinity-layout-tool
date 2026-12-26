@@ -25,6 +25,7 @@ import {
   LID_MAGNET_SEAT_GAP,
   LID_MAGNET_LIP_CLEARANCE,
   LID_MAGNET_BOSS_WALL,
+  LID_MAGNET_POST_FLOOR,
   lidAnchorZ,
   lidWallBottomZ,
   lidRetentionInterfaceZ,
@@ -49,6 +50,7 @@ export {
   LID_MAGNET_SEAT_GAP,
   LID_MAGNET_LIP_CLEARANCE,
   LID_MAGNET_BOSS_WALL,
+  LID_MAGNET_POST_FLOOR,
   lidAnchorZ,
   lidWallBottomZ,
   lidRetentionInterfaceZ,
@@ -118,9 +120,6 @@ export const LID_COPLANAR_MARGIN = 0.1;
 /* `LID_MAGNET_LIP_CLEARANCE` and `LID_MAGNET_BOSS_WALL` are re-exported from the
  * shared types module above — the panel, the grip-relief depth clamp and the lid
  * cutout window all need the boss footprint on the main thread. */
-
-/** Retaining floor kept below a bin-post magnet pocket (mm). */
-export const LID_MAGNET_POST_FLOOR = 0.6;
 
 // Re-exported from the shared types module: the lid cutout window derives its
 // corner radius from the same floor on the main thread.
