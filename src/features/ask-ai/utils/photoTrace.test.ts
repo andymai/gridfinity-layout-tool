@@ -466,6 +466,49 @@ describe('readPhotoOutlines', () => {
       expect(text).toContain('These sizes use the length that the reader gave');
     });
 
+    it('finds the longest tool itself, and names the outline that it scaled by', async () => {
+      const [short, long] = [
+        tool(40, 12, box(600, 100, 100, 30)),
+        tool(160, 52, box(100, 200, 400, 100)),
+      ];
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([short, long], null), canRefine: false })
+      );
+      const sent = photo();
+
+      const data = await readPhotoOutlines(sent, undefined, { tool: 'longest', longMm: 200 });
+
+      expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't2', longMm: 200 });
+      expect(data.photo?.tools.map(({ longMm }) => longMm)).toEqual([50, 200]);
+      expect(readPhotoOutlinesData.safeParse(data).success).toBe(true);
+      // The id of the same outline gives the same pocket shapes.
+      const named = await readPhotoOutlines(sent, undefined, { tool: 't2', longMm: 200 });
+      expect(named).toEqual(data);
+    });
+
+    it('does not take the surface under the tools for the longest tool', async () => {
+      const surface = tool(1000, 500, box(0, 0, 1000, 500));
+      const pliers = tool(40, 12, box(600, 100, 200, 60));
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([surface, pliers], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 'longest', longMm: 180 });
+
+      expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't2', longMm: 180 });
+    });
+
+    it('fails with its reason when only the surface has an outline', async () => {
+      const surface = tool(1000, 500, box(0, 0, 1000, 500));
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([surface], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 'longest', longMm: 180 });
+
+      expect(data).toEqual({ photo: null, missing: 'unknownTool' });
+    });
+
     it('fails with its reason for an id that the photo does not hold', async () => {
       const data = await readPhotoOutlines(photo(), undefined, { tool: 't7', longMm: 200 });
 

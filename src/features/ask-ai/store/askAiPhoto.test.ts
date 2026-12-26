@@ -86,6 +86,31 @@ describe('useAskAiPhoto', () => {
     expect(useAskAiPhoto.getState()).toMatchObject({ photo, preparing: false, problem: null });
   });
 
+  it('keeps the typed length with its photo, and drops it with the photo', async () => {
+    vi.mocked(readyPhoto).mockResolvedValue(photo);
+    await useAskAiPhoto.getState().attach(file);
+    useAskAiPhoto.getState().setLength('150');
+    const taken = useAskAiPhoto.getState().take();
+    expect(useAskAiPhoto.getState().length).toBe('');
+    if (taken === null) throw new Error('nothing taken');
+    useAskAiPhoto.getState().giveBack(taken);
+    expect(useAskAiPhoto.getState()).toMatchObject({ photo, length: '150' });
+    // Another photo shows other tools.
+    await useAskAiPhoto.getState().attach(file);
+    expect(useAskAiPhoto.getState().length).toBe('');
+    useAskAiPhoto.getState().setLength('80');
+    useAskAiPhoto.getState().remove();
+    expect(useAskAiPhoto.getState().length).toBe('');
+  });
+
+  it('asks no length for the photo of a scan, which has the scale of its review', async () => {
+    vi.mocked(readyPhoto).mockResolvedValue(photo);
+    await useAskAiPhoto.getState().attach(file, () => Promise.resolve());
+    expect(useAskAiPhoto.getState().scan).toBe(true);
+    await useAskAiPhoto.getState().attach(file);
+    expect(useAskAiPhoto.getState().scan).toBe(false);
+  });
+
   it('gives a taken photo back, unless the reader picked or removed one since', async () => {
     useAskAiPhoto.setState({ photo });
     const taken = useAskAiPhoto.getState().take();

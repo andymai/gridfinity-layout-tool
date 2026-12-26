@@ -242,7 +242,7 @@ describe('the design and baseplate reads, for the app door only', () => {
   it('keeps the docs door as it was and lists the reads last on the app door', () => {
     expect(names('docs')).not.toContain('read_my_design');
     expect(names('docs')).not.toContain('read_my_baseplate');
-    expect(names('app').slice(-17)).toEqual([
+    expect(names('app').slice(-18)).toEqual([
       'propose_changes',
       'list_my_designs',
       'read_my_design',
@@ -260,6 +260,7 @@ describe('the design and baseplate reads, for the app door only', () => {
       'open_copy_settings',
       'see_preview',
       'see_layout',
+      'see_photo',
     ]);
     expect(names('docs')).not.toContain('propose_appearance_changes');
     expect(clientToolsFor('app').get('propose_appearance_changes')?.kind).toBe('change');
@@ -268,6 +269,7 @@ describe('the design and baseplate reads, for the app door only', () => {
     expect(clientToolsFor('docs').has('find_build_cause')).toBe(false);
     expect(clientToolsFor('app').get('find_build_cause')?.kind).toBe('yours');
     expect(clientToolsFor('docs').has('read_photo_outlines')).toBe(false);
+    expect(clientToolsFor('docs').has('see_photo')).toBe(false);
     expect(names('docs')).not.toContain('propose_cutout_changes');
     expect(clientToolsFor('docs').has('propose_cutout_changes')).toBe(false);
     expect(clientToolsFor('app').get('propose_cutout_changes')?.kind).toBe('change');

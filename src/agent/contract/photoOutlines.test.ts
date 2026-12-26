@@ -58,6 +58,8 @@ describe('readPhotoOutlinesInput', () => {
     expect(passes({ tool: 'the pliers', longMm: 250 })).toBe(false);
     expect(passes({ tool: 't3' })).toBe(false);
     expect(passes({ tool: 't3', longMm: 250, shortMm: 40 })).toBe(false);
+    expect(passes({ tool: 'longest', longMm: 250 })).toBe(true);
+    expect(passes({ tool: 'shortest', longMm: 250 })).toBe(false);
   });
 });
 
@@ -130,6 +132,7 @@ describe('readPhotoOutlinesData', () => {
   it('holds the tool and the length of a given scale, and only of a given scale', () => {
     expect(passes(withScale({ kind: 'given', tool: 't1', longMm: 160 }))).toBe(true);
     expect(passes(withScale({ kind: 'given' }))).toBe(false);
+    expect(passes(withScale({ kind: 'given', tool: 'longest', longMm: 160 }))).toBe(false);
     expect(passes(withScale({ kind: 'given', tool: 't1' }))).toBe(false);
     expect(passes(withScale({ kind: 'card', tool: 't1', longMm: 160 }))).toBe(false);
   });
@@ -214,7 +217,7 @@ describe('formatReadPhotoOutlines', () => {
 
   it('asks for each outline id with its tool in the answer, which a later question needs', () => {
     expect(formatReadPhotoOutlines(traced())).toContain(
-      'name each outline id with its tool, such as "t1, the scraper": a later question does not see the photo.'
+      'name each outline id with its tool, such as "t1, the scraper": a later question sees the photo only after a call to see_photo.'
     );
   });
 

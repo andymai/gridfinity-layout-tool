@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatLength, formatReadout, fromMm, isLengthUnit, toMm } from './lengthUnit';
+import {
+  formatLength,
+  formatReadout,
+  fromMm,
+  isLengthUnit,
+  parseTypedNumber,
+  toMm,
+} from './lengthUnit';
 import { formatMm } from './format';
 
 describe('lengthUnit', () => {
@@ -23,6 +30,12 @@ describe('lengthUnit', () => {
     expect(formatLength(431.8, 'in')).toBe('17');
     expect(formatLength(42, 'in')).toBe('1.654');
     expect(formatLength(42, 'in', 2)).toBe('1.65');
+  });
+
+  it('reads a typed number with a decimal point or a decimal comma, and nothing else', () => {
+    expect(parseTypedNumber(' 152.4 ')).toBe(152.4);
+    expect(parseTypedNumber('152,4')).toBe(152.4);
+    for (const text of ['', '  ', 'long', '15 cm']) expect(parseTypedNumber(text)).toBeNaN();
   });
 
   it('recognises only the three units', () => {

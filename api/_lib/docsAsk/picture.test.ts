@@ -196,3 +196,29 @@ describe('a picture of the layout grid', () => {
     expect(CLIENT_TOOLS.has('see_layout')).toBe(false);
   });
 });
+
+describe('the photo of the chat, seen again', () => {
+  const look = APP_CLIENT_TOOLS.get('see_photo');
+  if (look === undefined) throw new Error('no see_photo');
+  const photo = { outcome: 'shown', sha256: hash(bytes), width: 1024, height: 640 };
+  const seen = { callId: 'toolu_p', status: 'shared' as const, data: photo };
+
+  it('gives the model the photo for this question, and a note on a later turn', () => {
+    const run = clientRun(look, {}, seen, base64(bytes));
+    expect(run?.image).toBe(base64(bytes));
+    expect(run?.content).toContain('the newest photo that the reader sent in this chat');
+    expect(run?.content).toContain('take sizes from read_photo_outlines');
+    const later = clientRun(look, {}, seen);
+    expect(later?.image).toBeUndefined();
+    expect(later?.content).toContain('Call see_photo again');
+  });
+
+  it('refuses bytes that the result does not name, and sends the other outcomes as text', () => {
+    expect(clientRun(look, {}, seen, base64(jpegFile(1024, 641)))).toBeNull();
+    const none = { ...seen, data: { outcome: 'noPhoto' } };
+    expect(clientRun(look, {}, none, base64(bytes))).toBeNull();
+    expect(clientRun(look, {}, none)?.content).toContain('send the photo again');
+    const limit = { ...seen, data: { outcome: 'limit' } };
+    expect(clientRun(look, {}, limit)?.content).toMatch(/at most 2 pictures/);
+  });
+});
