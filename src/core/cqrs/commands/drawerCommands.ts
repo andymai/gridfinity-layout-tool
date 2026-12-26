@@ -4,7 +4,7 @@
 
 import type { BaseCommand } from '../types';
 import type { ChangeSet } from '../changeSet/schema';
-import type { BinShift } from '@/core/cqrs/events/drawerEvents';
+import type { BinShift, GridShiftChange } from '@/core/cqrs/events/drawerEvents';
 import type {
   BaseplateDesignId,
   Drawer,
@@ -64,7 +64,7 @@ export type SetHeightUnitMmCommand = BaseCommand<'layout.setHeightUnitMm', { rea
 
 export type SetBaseplateParamsCommand = BaseCommand<
   'layout.setBaseplateParams',
-  { readonly params: StoredBaseplateParams }
+  { readonly params: StoredBaseplateParams; readonly gridShift?: GridShiftChange }
 >;
 
 export type ApplyChangeSetCommand = BaseCommand<

@@ -14,6 +14,8 @@ import { effectiveGridUnitMmY } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
 import { layoutSetBaseplateParamsSchema } from '@/core/cqrs/validation/schemas';
 import { computeDisplacedBins } from '../drawer/displacement';
+import { storeGridShift } from '../drawer/gridShift';
+import { resolveDrawerUpdate } from '../drawer/updateDrawer';
 import { withoutMarksOutdatedByFrame } from '@/core/cqrs/v2/domain/bin/printedMark';
 import type { BaseplateParamsSetEvent } from '../../../events/drawerEvents';
 
@@ -61,8 +63,14 @@ export const setBaseplateParams = defineCommand({
     // sockets the re-based plate loses move to staging, undoably, exactly
     // like a resize. A rectangle drawer has no frame, so this is a no-op.
     const layout = ctx.aggregate;
+    // One write for both: the params on the old shift can stash a bin that the new shift keeps.
+    const shifted =
+      payload.gridShift === undefined
+        ? undefined
+        : resolveDrawerUpdate(layout, payload.gridShift, params);
     const displacedBinIds =
-      layout.drawer.outline !== undefined
+      shifted?.displacedBinIds ??
+      (layout.drawer.outline !== undefined
         ? computeDisplacedBins(
             layout.bins,
             layout.drawer,
@@ -70,7 +78,7 @@ export const setBaseplateParams = defineCommand({
             layout.gridUnitMm,
             effectiveGridUnitMmY(layout)
           )
-        : [];
+        : []);
 
     // Typed as the declared event so apply() sees the same optional
     // `displacedBinIds` that persisted events predating the field carry.
@@ -78,16 +86,19 @@ export const setBaseplateParams = defineCommand({
       params,
       previousParams,
       displacedBinIds,
+      ...(shifted === undefined ? {} : { gridShift: shifted.changes }),
     };
     return ok({ value: undefined, event: { payload: eventPayload } });
   },
   apply: (event, draft) => {
+    const { params, gridShift = {} } = event.payload;
     draft.bins = withoutMarksOutdatedByFrame(
       draft.bins,
       { drawer: draft.drawer, baseplateParams: draft.baseplateParams },
-      { drawer: draft.drawer, baseplateParams: event.payload.params }
+      { drawer: { ...draft.drawer, ...gridShift }, baseplateParams: params }
     );
-    draft.baseplateParams = event.payload.params;
+    draft.baseplateParams = params;
+    storeGridShift(draft.drawer, gridShift);
     const displaced = event.payload.displacedBinIds ?? [];
     if (displaced.length > 0) {
       const idSet = new Set(displaced);

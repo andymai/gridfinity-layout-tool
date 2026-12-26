@@ -1,8 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { produce } from 'immer';
 import { isOk } from '@/core/result';
-import type { StoredBaseplateParams } from '@/core/types';
-import { mm } from '@/core/types';
+import type { DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
+import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
+import { applyEvent } from '@/core/cqrs/projection/replay';
+import { commandId, correlationId, eventId } from '@/core/cqrs/types';
+import { STAGING_ID } from '@/core/constants';
+import { createTestBin, createTestLayout, expectOk } from '@/test/testUtils';
 import { BASEPLATE_CONNECTOR_STYLES } from '@/shared/types/bin';
 import { setBaseplateParams } from './setBaseplateParams';
 import { makeLayout } from './_testHelpers';
@@ -79,5 +83,87 @@ describe('v2 layout.setBaseplateParams', () => {
       );
     });
     expect(applied.baseplateParams).toEqual(result.value.event.payload.params);
+  });
+
+  describe('with a grid shift', () => {
+    // The tip past the grid on the right gives the grid room to slide left.
+    const ARROW: DrawerOutline = {
+      vertices: [
+        { x: 0, y: 0 },
+        { x: 168, y: 0 },
+        { x: 252, y: 63 },
+        { x: 168, y: 126 },
+        { x: 0, y: 126 },
+      ],
+      authoring: { kind: 'pen' },
+    };
+    const shaped = (shift: { gridShiftX?: number } = {}): Layout =>
+      createTestLayout({
+        drawer: {
+          width: gridUnits(4),
+          depth: gridUnits(3),
+          height: heightUnits(12),
+          outline: ARROW,
+          ...(shift.gridShiftX === undefined ? {} : { gridShiftX: mm(shift.gridShiftX) }),
+        },
+        baseplateParams: baseParams,
+        bins: [
+          createTestBin({ id: binId('left'), x: gridUnits(0), y: gridUnits(0) }),
+          createTestBin({ id: binId('right'), x: gridUnits(2), y: gridUnits(0) }),
+        ],
+      });
+    const padded = { ...baseParams, paddingFront: mm(10.5) } satisfies StoredBaseplateParams;
+
+    function run(layout: Layout, payload: Parameters<typeof setBaseplateParams.handle>[0]) {
+      const { event } = expectOk(setBaseplateParams.handle(payload, { aggregate: layout }));
+      const live = produce(layout, (draft) => {
+        setBaseplateParams.apply({ type: setBaseplateParams.emitted, ...event }, draft);
+      });
+      const replayed = applyEvent(layout, {
+        type: setBaseplateParams.emitted,
+        payload: event.payload,
+        meta: {
+          id: eventId('evt'),
+          timestamp: 0,
+          correlationId: correlationId('cor'),
+          commandId: commandId('cmd'),
+          aggregateId: layoutId('layout'),
+          version: 1,
+          schemaVersion: 1,
+        },
+      });
+      expect(replayed).toEqual(live);
+      expect(Object.keys(replayed.drawer)).toEqual(Object.keys(live.drawer));
+      return { live, payload: event.payload };
+    }
+    const stashed = (layout: Layout) =>
+      layout.bins.filter((bin) => bin.layerId === STAGING_ID).map((bin) => bin.id);
+
+    it('places the bins by the new params and the new shift together', () => {
+      expect(stashed(run(shaped(), { params: padded }).live)).toEqual(['right']);
+      const { live } = run(shaped(), { params: padded, gridShift: { gridShiftX: -44 } });
+      expect(live.baseplateParams?.paddingFront).toBe(10.5);
+      expect(live.drawer.gridShiftX).toBe(-44);
+      expect(stashed(live)).toEqual([]);
+    });
+
+    it('limits the shift by the new params, not by the old ones', () => {
+      const far = { gridShiftX: -44 };
+      const old = run(shaped(), { params: baseParams, gridShift: far }).live.drawer.gridShiftX;
+      expect(old).toBeGreaterThan(-44);
+      expect(run(shaped(), { params: padded, gridShift: far }).live.drawer.gridShiftX).toBe(-44);
+    });
+
+    it('stores a zero shift as an absent key, and keeps the shift that it does not name', () => {
+      const from = shaped({ gridShiftX: -4 });
+      expect(
+        run(from, { params: padded, gridShift: { gridShiftX: 0 } }).live.drawer
+      ).not.toHaveProperty('gridShiftX');
+      const other = run(from, { params: padded, gridShift: { gridShiftY: 1 } }).live.drawer;
+      expect(other).toMatchObject({ gridShiftX: -4, gridShiftY: 1 });
+      const none = run(from, { params: padded });
+      expect(none.live.drawer.gridShiftX).toBe(-4);
+      expect(none.payload).not.toHaveProperty('gridShift');
+    });
   });
 });

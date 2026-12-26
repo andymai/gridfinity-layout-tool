@@ -72,6 +72,9 @@ function restorer(): (payload: RestoreLayoutCommand['payload']) => void {
   };
 }
 
+/** The stacks as they were, read from the store before the steps to take back. */
+export type HistoryMark = Pick<HistoryState, 'past' | 'future'>;
+
 interface HistoryState {
   past: HistoryEntry[];
   future: HistoryEntry[];
@@ -87,6 +90,12 @@ interface HistoryState {
   ) => void;
   undo: () => void;
   redo: () => void;
+  /**
+   * Takes back the steps made since `mark`, as if they never ran. Unlike
+   * undo, it adds no Redo entry, brings back the Redo that they cleared, and
+   * shows no toast. The caller reports the failure.
+   */
+  rollBack: (mark: HistoryMark) => void;
   clear: () => void;
 }
 
@@ -193,6 +202,19 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
       }),
       type: 'info',
       duration: 2000,
+    });
+  },
+
+  rollBack: ({ past, future }) => {
+    const first = get().past.find((entry) => !past.includes(entry));
+    if (first === undefined) return;
+    const restore = restorer();
+    set({ past, future, canUndo: past.length > 0, canRedo: future.length > 0 });
+    restore({
+      layout: first.layout,
+      direction: 'undo',
+      selection: first.selection,
+      halfGridMode: first.halfGridMode,
     });
   },
 
