@@ -66,10 +66,21 @@ To print labels for the bins on a label maker, click <Ui k="print.makeLabels" />
 The download icon in the header of the <Ui k="rightPanel.binList" /> opens the same dialog.
 
 ::: warning
-Link each bin to a saved design before you export. Only a linked bin has a 3D shape. The export skips all other bins, and the dialog tells you how many it skips. To link a bin, select it and choose a design. See [Saved designs and linked bins](../concepts/saved-designs).
+Only a bin that is linked to a saved design has a 3D shape. The export skips all other bins, and the dialog tells you how many it skips. Create their designs first, or select a bin and choose a design for it. See [Saved designs and linked bins](../concepts/saved-designs).
 :::
 
-<Screenshot id="printing-print-list-export" alt="The export dialog of the layout editor, under Export layout, with the format, the file name and Download ZIP. A note says that bins not linked to a saved design are skipped, 2 of 12." spec="Layout editor, Workbench sample, ten of its twelve bins linked to saved designs. Click Export in the header. Crop to the dialog." />
+### Create the missing designs
+
+When bins have no linked design, the dialog shows <Ui k="layoutExport.createDesigns" />. One click makes the designs, saves them to your library and links the bins to them.
+
+- Bins of the same width, depth and height share one plain design. Its name is its size, and its settings are your defaults for new bins.
+- A bin with a custom shape gets a design with that shape, and a bin that extends into the drawer margin gets one with that overhang.
+- Bins that have a linked design already do not change.
+- One Undo in the layout editor removes the links. The new designs stay in your library.
+
+To change what a bin prints as, open its design in the bin designer. See [Design your first bin](../getting-started/first-bin).
+
+<Screenshot id="printing-print-list-export" alt="The export dialog of the layout editor, under Export layout, with the format, the file name and Download ZIP. A note says that bins not linked to a saved design are skipped, 2 of 12, above a button that creates the missing designs." spec="Layout editor, Workbench sample, ten of its twelve bins linked to saved designs. Click Export in the header. Crop to the dialog." />
 
 ## What the ZIP holds
 
