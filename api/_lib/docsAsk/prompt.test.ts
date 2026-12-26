@@ -517,7 +517,7 @@ describe('contextMessage on the app door', () => {
     );
     expect(SYSTEM_PROMPT).toContain('most answers fit in 150 words');
     expect(app).toContain(
-      'Always keep a size that you assumed, a problem that the change added and what the app refused.'
+      'When you assumed a size, the change added a problem or the app refused something, that is never the part to leave out.'
     );
     expect(app).toContain("in grid units and in the reader's unit");
     expect(app).toContain("the units of a layout's or a baseplate's grid");
