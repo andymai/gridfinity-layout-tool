@@ -51,7 +51,7 @@ import { ImportBinDialog, useImportBinDesign } from '../ImportBinDialog';
 import type { SavedDesign, BinParams } from '../../types';
 import { useThumbnailRegeneration } from '../../hooks/useThumbnailRegeneration';
 import { useTranslation } from '@/i18n';
-import { Dialog } from '@/design-system';
+import { AlertTriangleIcon, Button, Dialog, EmptyState } from '@/design-system';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog/ConfirmDialog';
 import type { ViewMode } from '@/shared/components/ViewModeToggle';
 import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
@@ -71,6 +71,8 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
   const { isMobile } = useResponsive();
   const [designs, setDesigns] = useState<SavedDesign[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('recent');
   const [focusedIndex, setFocusedIndex] = useState(0);
@@ -169,7 +171,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     setPrevOpen(false);
   }
 
-  // Fetch fresh design list when dialog opens
+  // Fetch fresh design list when dialog opens, and again on each retry
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -178,12 +180,33 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
       if (isOk(result)) {
         setDesigns(result.value);
       }
+      setLoadFailed(!isOk(result));
       setLoading(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, loadAttempt]);
+
+  // The dialog holds the focus during a retry, because the read replaces the
+  // button that had it and the focus would fall out of the dialog.
+  const retryButtonRef = useRef<HTMLButtonElement>(null);
+  const retryFocusRef = useRef<HTMLElement | null>(null);
+  const handleRetryLoad = useCallback((e: ReactMouseEvent<HTMLButtonElement>) => {
+    retryFocusRef.current = e.currentTarget.closest<HTMLElement>('[role="dialog"]');
+    retryFocusRef.current?.focus();
+    setLoading(true);
+    setLoadAttempt((n) => n + 1);
+  }, []);
+  useEffect(() => {
+    const dialog = retryFocusRef.current;
+    if (loading || !dialog) return;
+    retryFocusRef.current = null;
+    if (document.activeElement !== dialog) return;
+    const target =
+      retryButtonRef.current ?? dialog.querySelector<HTMLElement>('[role="option"][tabindex="0"]');
+    target?.focus();
+  }, [loading]);
 
   // Lazily regenerate thumbnails for designs that are missing or outdated
   const handleThumbnailUpdated = useCallback((id: string, thumbnail: string) => {
@@ -437,11 +460,18 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
           if (saved.id === currentDesignId) {
             useDesignerStore.getState().setDesignName(saved.name);
           }
+        } else {
+          addToast({
+            message: t('binDesigner.tags.saveFailed', { count: 1 }),
+            type: 'error',
+            duration: 4000,
+          });
         }
       } else if (edit.mode === 'bulk') {
         const ids = selection.selectedIds;
         const targets = designs.filter((d) => ids.has(d.id));
         const updated = new Map<string, SavedDesign>();
+        const failedIds: string[] = [];
         for (const d of targets) {
           // Bulk = add the entered tags to each design's existing set (union).
           const nextTags = normalizeTags([...(d.tags ?? []), ...rawTags]);
@@ -450,16 +480,28 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
           if (tagsEqual(nextTags, d.tags ?? [])) continue;
           const result = await updateDesignTags(d.id, nextTags);
           if (isOk(result)) updated.set(result.value.id, result.value);
+          else failedIds.push(d.id);
         }
         if (updated.size > 0) {
           setDesigns((prev) => prev.map((d) => updated.get(d.id) ?? d));
-          addToast({
-            message: t('binDesigner.bulk.toastTagged', { count: updated.size }),
-            type: 'success',
-            duration: 2000,
-          });
         }
-        selection.exit();
+        if (failedIds.length > 0) {
+          selection.prune(failedIds);
+          addToast({
+            message: t('binDesigner.tags.saveFailed', { count: failedIds.length }),
+            type: 'error',
+            duration: 4000,
+          });
+        } else {
+          if (updated.size > 0) {
+            addToast({
+              message: t('binDesigner.bulk.toastTagged', { count: updated.size }),
+              type: 'success',
+              duration: 2000,
+            });
+          }
+          selection.exit();
+        }
       }
       setTagEdit(null);
     },
@@ -471,6 +513,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     // Track only the IDs that actually deleted, so a partial storage failure
     // doesn't drop a still-present design from the UI.
     const deletedIds: string[] = [];
+    const failedIds: string[] = [];
     for (const id of ids) {
       const design = designs.find((d) => d.id === id);
       if (!design) continue;
@@ -478,18 +521,31 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
       if (isOk(result)) {
         removeRegistryEntry(design.id);
         deletedIds.push(id);
+      } else {
+        failedIds.push(id);
       }
     }
     if (deletedIds.length > 0) {
       const removed = new Set(deletedIds);
       setDesigns((prev) => prev.filter((d) => !removed.has(d.id)));
+    }
+    setShowBulkDeleteConfirm(false);
+    if (failedIds.length > 0) {
+      selection.prune(failedIds);
+      addToast({
+        message: t('binDesigner.bulk.toastDeleteFailed', { count: failedIds.length }),
+        type: 'error',
+        duration: 4000,
+      });
+      return;
+    }
+    if (deletedIds.length > 0) {
       addToast({
         message: t('binDesigner.bulk.toastDeleted', { count: deletedIds.length }),
         type: 'success',
         duration: 2000,
       });
     }
-    setShowBulkDeleteConfirm(false);
     selection.exit();
   }, [selection, designs, addToast, t]);
 
@@ -632,7 +688,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
   return (
     <Dialog.Root open={open} onClose={onClose} size="4xl">
       <DesignListHeader
-        showSelectButton={!showImport && designs.length > 0 && !selection.active}
+        showSelectButton={!showImport && !loadFailed && designs.length > 0 && !selection.active}
         optionsMenuOpen={optionsMenu.open}
         customDefaultActive={customDefaultActive}
         onEnterSelect={() => selection.enter()}
@@ -663,6 +719,18 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
             </>
           ) : loading ? (
             <DesignListSkeleton />
+          ) : loadFailed ? (
+            <EmptyState
+              icon={<AlertTriangleIcon />}
+              iconStyle="circle"
+              tint="error"
+              title={t('designLinking.tray.loadFailed')}
+              actions={
+                <Button ref={retryButtonRef} variant="secondary" onClick={handleRetryLoad}>
+                  {t('error.tryAgain')}
+                </Button>
+              }
+            />
           ) : designs.length === 0 ? (
             <DesignListEmptyState onNewDesign={handleNewDesign} />
           ) : (
