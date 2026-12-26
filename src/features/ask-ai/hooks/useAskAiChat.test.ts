@@ -6,13 +6,19 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { ok } from '@/core/result';
-import { baseplateDesignId, layoutId } from '@/core/types';
+import { baseplateDesignId, designId, layoutId } from '@/core/types';
 import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
-import { createTestLayout, createTestLibrary, resetAllStores, expectOk } from '@/test/testUtils';
+import {
+  createTestBin,
+  createTestLayout,
+  createTestLibrary,
+  resetAllStores,
+  expectOk,
+} from '@/test/testUtils';
 import type { ChatBridge, ChatSnapshot } from '../utils/askAiChat';
 import type * as AskAiChat from '../utils/askAiChat';
 import { createLayoutEntry } from '@/core/storage';
-import { changeOwnerOf, registerItemManager } from '../adapter';
+import { changeOwnerOf, registerBinDesignMaker, registerItemManager } from '../adapter';
 import { undoStepOf, useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { readPhotoOutlines } from '../utils/photoTrace';
@@ -83,6 +89,31 @@ const managed = async (id: string, input: unknown): Promise<unknown> => {
 };
 
 describe('the chat bridge', () => {
+  it('links the bins to new designs, with a row whose Undo removes the links', async () => {
+    registerBinDesignMaker(() =>
+      Promise.resolve({
+        plan: () => ({ designs: [{ width: 1, depth: 1, height: 3, bins: 1 }], left: 0 }),
+        create: ({ updateBin }) => {
+          const [bin] = useLayoutStore.getState().layout.bins;
+          updateBin(bin.id, { linkedDesignId: designId('plain') });
+          return Promise.resolve({ kind: 'linked', designs: 1, bins: 1, left: 0 });
+        },
+      })
+    );
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [createTestBin()] }) });
+    renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));
+    const bridge = held.bridge as ChatBridge;
+    const call = { id: 'toolu_designs', name: 'create_bin_designs', input: {} };
+    const [card] = await bridge.prepareCalls([call], live);
+    await expect(bridge.apply(card, live)).resolves.toMatchObject({ outcome: 'applied', bins: 1 });
+    expect(useAskAiDecisions.getState().decisions.toolu_designs).toEqual({
+      outcome: 'applied',
+      summary: 'Create the missing designs',
+    });
+    expect(undoStepOf('toolu_designs')).toBe(useHistoryStore.getState().past.at(-1)?.layout);
+    registerBinDesignMaker(null);
+  });
+
   it('starts a new layout as the app does, with a row that has no Undo', async () => {
     useLibraryStore.setState({ library: createTestLibrary(layoutId('desk')) });
     const before = useLibraryStore.getState().library.entries.length;

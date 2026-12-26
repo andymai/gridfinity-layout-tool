@@ -54,7 +54,8 @@ const linkOf = (id: string): DesignId | undefined =>
 const saved = async (): Promise<SavedDesign[]> => expectOk(await designerStorage.listDesigns());
 const wants = (): MarginWants => marginWants(useLayoutStore.getState().layout);
 const names = async (): Promise<string[]> => (await saved()).map(({ name }) => name).sort();
-const run = () => createBinDesigns(createCqrsMutations(commandBus), nameEdge);
+const run = (signal?: AbortSignal) =>
+  createBinDesigns(createCqrsMutations(commandBus), nameEdge, signal);
 const update = (id: string, updates: Record<string, unknown>): void => {
   expectOk(commandBus.dispatch(createCommand('bin.update', { id: binId(id), updates })));
 };
@@ -339,5 +340,14 @@ describe('createBinDesigns', () => {
     open([bin('low', 1, { height: heightUnits(0.5) })]);
     expect(await run()).toEqual({ kind: 'none', left: 1 });
     expect(await saved()).toEqual([]);
+  });
+
+  it('links nothing and keeps no design when Stop comes during the save', async () => {
+    open([bin('a', 0), bin('b', 2, { width: gridUnits(2) })]);
+    const stop = new AbortController();
+    duringSave(() => stop.abort());
+    await expect(run(stop.signal)).rejects.toThrow();
+    expect(await saved()).toEqual([]);
+    expect([linkOf('a'), linkOf('b')]).toEqual([undefined, undefined]);
   });
 });

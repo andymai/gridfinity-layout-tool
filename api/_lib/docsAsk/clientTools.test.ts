@@ -258,7 +258,7 @@ describe('the design and baseplate reads, for the app door only', () => {
   it('keeps the docs door as it was and lists the reads last on the app door', () => {
     expect(names('docs')).not.toContain('read_my_design');
     expect(names('docs')).not.toContain('read_my_baseplate');
-    expect(names('app').slice(-17)).toEqual([
+    expect(names('app').slice(-18)).toEqual([
       'propose_changes',
       'list_my_designs',
       'read_my_design',
@@ -272,6 +272,7 @@ describe('the design and baseplate reads, for the app door only', () => {
       'propose_appearance_changes',
       'rename_item',
       'manage_item',
+      'create_bin_designs',
       'open_export',
       'open_copy_settings',
       'see_preview',
@@ -756,6 +757,36 @@ describe('manage_item, the saved items of this device', () => {
     ).toContain('deleted the layout "Garage"; the saved design "Vice"');
     const long = { ...data, name: 'x'.repeat(201) };
     expect(clientRun(tool, input, { callId: 'c', status: 'shared', data: long })).toBeNull();
+  });
+});
+
+describe('create_bin_designs, the plain designs that the bins of the open layout lack', () => {
+  const applied = { outcome: 'applied', designs: 5, bins: 12, left: 0 };
+  const words = (result: Record<string, unknown>): string | undefined => {
+    const tool = clientToolsFor('app').get('create_bin_designs');
+    if (!tool) throw new Error('no create_bin_designs');
+    return clientRun(tool, {}, clientResultSchema.parse({ callId: 'c', ...result }))?.content;
+  };
+
+  it('is a change of the app door only, with no input', () => {
+    expect(clientToolsFor('docs').has('create_bin_designs')).toBe(false);
+    expect(clientToolsFor('app').get('create_bin_designs')?.kind).toBe('change');
+    const listed = toolDefinitions({ version: 'test', map: '', pages: {} }, true, 'app').find(
+      (tool) => 'name' in tool && tool.name === 'create_bin_designs'
+    );
+    expect(listed).toMatchObject({ input_schema: { properties: {}, additionalProperties: false } });
+  });
+
+  it('says what the bins link to now, and which bins still have no design', () => {
+    expect(words({ status: 'shared', data: applied })).toContain(
+      '12 bins of the open layout link to 5 plain designs now'
+    );
+    expect(words({ status: 'shared', data: applied })).not.toContain('no design');
+    expect(words({ status: 'shared', data: { ...applied, left: 2 } })).toContain(
+      '2 bins still link to no design'
+    );
+    expect(words({ status: 'shared', data: { ...applied, bins: -1 } })).toBeUndefined();
+    expect(words({ status: 'declined' })).toContain('nothing changed');
   });
 });
 
