@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetErrors, localeFiles, startupFiles } from './check-startup-budget';
+import { budgetErrors, localeFiles, preloadedFiles, startupFiles } from './check-startup-budget';
 
 const HTML = `<!doctype html><html><head>
 <script type="application/ld+json">{"@type":"WebApplication"}</script>
@@ -27,6 +27,12 @@ describe('startupFiles', () => {
       '<script src="/assets/main-abc.js" type="module"></script>' +
       '<link href="/assets/main-abc.js" rel="modulepreload">';
     expect(startupFiles(html)).toEqual(['assets/main-abc.js']);
+  });
+});
+
+describe('preloadedFiles', () => {
+  it('reads the code and the English text, because the page loads both at the start', () => {
+    expect(preloadedFiles(HTML)).toEqual([...startupFiles(HTML), ...localeFiles(HTML)]);
   });
 });
 
