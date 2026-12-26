@@ -68,7 +68,7 @@ beforeEach(() => {
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
   act(() => chatSession().newChat());
   useAskAiStore.setState({ draft: '', outgoing: null, resting: false, rest: null });
-  localStorage.removeItem('gridfinity:ask-ai-photos');
+  localStorage.removeItem('gridfinity:ask-ai-photos-chat');
   useAskAiPrefs.setState({ photosAllowed: false, readsAlways: false, readsChat: false });
   useAskAiPhoto.getState().remove();
 });
@@ -951,6 +951,76 @@ describe('AskAiPanel', () => {
     fireEvent.keyDown(field, { key: 'Enter' });
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(bodyOf(1)).toMatchObject({ question: 'And this one?', photo: { data: '/9j/AAAA' } });
+  });
+
+  describe('the length of the longest tool in a photo', () => {
+    const photo = { data: '/9j/AAAA', width: 640, height: 480 };
+    const line = 'The longest tool in the photo is 152.4 mm long.';
+    function ready(length: string, question = 'Cut a pocket for each tool.'): HTMLElement {
+      useAskAiPrefs.setState({ photosAllowed: true });
+      act(() => {
+        useAskAiPhoto.getState().remove();
+        useAskAiPhoto.setState({ photo });
+      });
+      render(<AskAiPanel variant="docked" mode="designer" onClose={() => undefined} />);
+      fireEvent.change(screen.getByRole('textbox', { name: /^Length of the longest tool/ }), {
+        target: { value: length },
+      });
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fireEvent.change(field, { target: { value: question } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      return field;
+    }
+
+    it('goes with the question, where the reader sees it', async () => {
+      hanging();
+      ready('152,4');
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      expect(bodyOf(0)).toMatchObject({
+        question: `Cut a pocket for each tool.\n\n${line}`,
+        photo: { data: '/9j/AAAA' },
+      });
+      expect(screen.getAllByText(new RegExp(line)).length).toBeGreaterThan(0);
+      act(() => chatSession().newChat());
+    });
+
+    it('is optional: an empty field adds nothing', async () => {
+      hanging();
+      ready(' ');
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      expect(bodyOf(0)).toMatchObject({ question: 'Cut a pocket for each tool.' });
+      act(() => chatSession().newChat());
+    });
+
+    it.each(['0', 'long', '-3', '1001'])('holds the question for the length %s', (length) => {
+      const field = ready(length);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(field).toHaveValue('Cut a pocket for each tool.');
+      const lengthField = screen.getByRole('textbox', { name: /^Length of the longest tool/ });
+      expect(lengthField).toHaveFocus();
+      expect(lengthField).toHaveAccessibleDescription(/from 1 to 1000/);
+      expect(screen.getAllByText(/from 1 to 1000/)).toHaveLength(1);
+      expect(useAskAiPhoto.getState()).toMatchObject({ photo, length });
+      fireEvent.change(lengthField, { target: { value: '150' } });
+      expect(screen.queryByText(/from 1 to 1000/)).not.toBeInTheDocument();
+    });
+
+    it('counts toward the length that a question may have', () => {
+      const field = ready('152.4', 'x'.repeat(990));
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(field).toHaveValue('x'.repeat(990));
+      expect(screen.getByRole('alert')).toHaveTextContent(String(1000 - line.length - 2));
+    });
+
+    it('goes back to its field when the session does not take the question', async () => {
+      const ask = vi.spyOn(chatSession(), 'ask').mockResolvedValue(false);
+      const field = ready('152.4');
+      await waitFor(() => expect(useAskAiPhoto.getState().photo).toEqual(photo));
+      expect(ask.mock.calls[0]?.[0]).toContain(line);
+      expect(field).toHaveValue('Cut a pocket for each tool.');
+      expect(useAskAiPhoto.getState().length).toBe('152.4');
+      ask.mockRestore();
+    });
   });
 
   it('holds the photo card while an answer streams, and ends it on a tool switch or New chat', async () => {

@@ -5,6 +5,6 @@ import { useAskAiPhoto } from '../store/askAiPhoto';
 export function attachScan({ file, scene, width, height }: ReviewedScan): Promise<void> {
   return useAskAiPhoto.getState().attach(file, async (photo) => {
     const { keepScanTrace } = await import('./photoTrace');
-    keepScanTrace(photo, scene, { width, height });
+    return keepScanTrace(photo, scene, { width, height });
   });
 }

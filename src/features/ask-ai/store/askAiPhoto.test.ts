@@ -46,7 +46,7 @@ describe('useAskAiPhoto', () => {
     vi.mocked(readyPhoto).mockResolvedValueOnce(photo);
     const ready = vi.fn(() => {
       expect(useAskAiPhoto.getState()).toMatchObject({ photo: null, preparing: true });
-      return Promise.resolve();
+      return Promise.resolve(true);
     });
     await useAskAiPhoto.getState().attach(file, ready);
     expect(ready).toHaveBeenCalledWith(photo);
@@ -55,7 +55,7 @@ describe('useAskAiPhoto', () => {
     useAskAiPhoto.getState().remove();
     let finish: (value: typeof photo) => void = () => undefined;
     vi.mocked(readyPhoto).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
-    const late = vi.fn(() => Promise.resolve());
+    const late = vi.fn(() => Promise.resolve(true));
     const slow = useAskAiPhoto.getState().attach(file, late);
     useAskAiPhoto.getState().remove();
     finish(photo);
@@ -69,13 +69,13 @@ describe('useAskAiPhoto', () => {
 
   it('shows no photo that the reader removed while the caller still worked on it', async () => {
     vi.mocked(readyPhoto).mockResolvedValueOnce(photo);
-    const hold: { done?: () => void } = {};
+    const hold: { done?: (scaled: boolean) => void } = {};
     const working = useAskAiPhoto
       .getState()
-      .attach(file, () => new Promise<void>((resolve) => (hold.done = resolve)));
+      .attach(file, () => new Promise<boolean>((resolve) => (hold.done = resolve)));
     await vi.waitFor(() => expect(hold.done).toBeDefined());
     useAskAiPhoto.getState().remove();
-    hold.done?.();
+    hold.done?.(true);
     await working;
     expect(useAskAiPhoto.getState()).toMatchObject({ photo: null, preparing: false });
   });
@@ -84,6 +84,38 @@ describe('useAskAiPhoto', () => {
     vi.mocked(readyPhoto).mockResolvedValueOnce(photo);
     await useAskAiPhoto.getState().attach(file, () => Promise.reject(new Error('no chunk')));
     expect(useAskAiPhoto.getState()).toMatchObject({ photo, preparing: false, problem: null });
+  });
+
+  it('keeps the typed length with its photo, and drops it with the photo', async () => {
+    vi.mocked(readyPhoto).mockResolvedValue(photo);
+    await useAskAiPhoto.getState().attach(file);
+    useAskAiPhoto.getState().setLength('150');
+    const taken = useAskAiPhoto.getState().take();
+    expect(useAskAiPhoto.getState().length).toBe('');
+    if (taken === null) throw new Error('nothing taken');
+    useAskAiPhoto.getState().giveBack(taken);
+    expect(useAskAiPhoto.getState()).toMatchObject({ photo, length: '150' });
+    // Another photo shows other tools.
+    await useAskAiPhoto.getState().attach(file);
+    expect(useAskAiPhoto.getState().length).toBe('');
+    useAskAiPhoto.getState().setLength('80');
+    useAskAiPhoto.getState().remove();
+    expect(useAskAiPhoto.getState().length).toBe('');
+  });
+
+  it('has a scale only when the caller gave the photo one', async () => {
+    vi.mocked(readyPhoto).mockResolvedValue(photo);
+    const { attach } = useAskAiPhoto.getState();
+    await attach(file, () => Promise.resolve(true));
+    expect(useAskAiPhoto.getState().scaled).toBe(true);
+    await attach(file);
+    expect(useAskAiPhoto.getState().scaled).toBe(false);
+    await attach(file, () => Promise.resolve(true));
+    await attach(file, () => Promise.resolve(false));
+    expect(useAskAiPhoto.getState().scaled).toBe(false);
+    await attach(file, () => Promise.resolve(true));
+    await attach(file, () => Promise.reject(new Error('no chunk')));
+    expect(useAskAiPhoto.getState()).toMatchObject({ photo, scaled: false });
   });
 
   it('gives a taken photo back, unless the reader picked or removed one since', async () => {

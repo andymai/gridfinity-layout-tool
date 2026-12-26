@@ -759,7 +759,7 @@ describe('contextMessage on the app door', () => {
 
     expect(plain).not.toContain('read_photo_outlines');
     expect(photo).toBe(
-      `${plain}\n\nPhoto: the reader sent a photo with this question. When they want a pocket or a bin for a tool in it, call read_photo_outlines before you give a size: the app traces the photo and measures each tool. The read also works in a later question of this chat, while the page still holds the photo. Give no size from the look of the photo when the read can measure it. When the reader wants a pocket with the shape of the tool, give the new pocket the trace id that the read names. A rectangle, a slot or a trapezoid from the measured sizes suits a tool with a plain shape. When the reader gives the real size of one tool, or the read says that its scale is wrong, read the outlines again with known: the id of that tool's outline and its real long side in mm. The read then scales each outline by it. In the answer, name the outline that you used and give the new size of each tool.`
+      `${plain}\n\nPhoto: the reader sent a photo with this question. When they want a pocket or a bin for a tool in it, call read_photo_outlines before you give a size: the app traces the photo and measures each tool. The read also works in a later question of this chat, while the page still holds the photo. Give no size from the look of the photo when the read can measure it. When the reader wants a pocket with the shape of the tool, give the new pocket the trace id that the read names. A rectangle, a slot or a trapezoid from the measured sizes suits a tool with a plain shape. When the reader gives the real size of one tool, or the read says that its scale is wrong, read the outlines again with known: the id of that tool's outline and its real long side in mm. The read then scales each outline by it. In the answer, name the outline that you used and give the new size of each tool. When the question gives the length of the longest tool in the photo, the reader measured it: read the outlines at once with known, tool longest and that length. Then look at the outline that the read scaled by. When it is another thing, such as a ruler or the edge of a sheet, read again with the id of the right outline. When no outline is that tool, scale by none, and ask for the length of a tool that has an outline. When the question gives no length and the read has no scale, ask for the length of the longest tool and give no size before you have it. Ask for it one time only: a reader who does not know it can send a new photo with a sheet of paper under the tools.`
     );
     expect(contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs', undefined, true)).toBe(
       contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs')
@@ -773,7 +773,7 @@ describe('contextMessage on the app door', () => {
     expect(
       both.startsWith(contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', command))
     ).toBe(true);
-    expect(both.endsWith('give the new size of each tool.')).toBe(true);
+    expect(both.endsWith('with a sheet of paper under the tools.')).toBe(true);
   });
 
   it('leaves the docs context as it was', () => {

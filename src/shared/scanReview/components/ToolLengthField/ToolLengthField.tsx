@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button, Input } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { parseTypedNumber } from '@/shared/utils/lengthUnit';
 
 interface ToolLengthFieldProps {
   /** The tool's number in the list. */
@@ -17,10 +18,6 @@ interface ToolLengthFieldProps {
   /** A redraw or an upload is under way, so the scale cannot change yet. */
   readonly disabled?: boolean;
 }
-
-// The field is text, not a number field, so a decimal comma reaches here instead of being dropped.
-const parseMm = (text: string): number =>
-  text.trim() === '' ? Number.NaN : Number(text.trim().replace(',', '.'));
 
 /** The length the reader knows for one tool, which sizes every tool in the photo. */
 export function ToolLengthField({
@@ -45,7 +42,7 @@ export function ToolLengthField({
     field.current?.focus();
     field.current?.select();
   }, [autoFocus]);
-  const mm = parseMm(text);
+  const mm = parseTypedNumber(text);
   const valid = Number.isFinite(mm) && mm > 0;
   const wrong = text !== '' && !valid;
   const set = () => {
@@ -61,6 +58,7 @@ export function ToolLengthField({
         <Input
           id={id}
           ref={field}
+          // A number field drops a decimal comma.
           type="text"
           inputMode="decimal"
           autoComplete="off"

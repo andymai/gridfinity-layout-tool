@@ -34,7 +34,7 @@ import type {
   AppReadMyLayoutData,
   ReaderToolName,
 } from '@/agent/contract';
-import type { AskPhoto, BrowserCall, Exchange, PreparedCall } from '@/agent/client/session';
+import type { AskPhoto, BrowserCall, PreparedCall } from '@/agent/client/session';
 import { appliedChanges, prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { runDesignReaderTool } from '@/agent/reader/designs';
@@ -47,10 +47,11 @@ import { exportTitle, exportUnavailable } from './exportCalls';
 import { copySettingsTitle, copySettingsUnavailable } from './copySettingsCalls';
 import { CHANGE_REFUSALS, CHANGE_TOOLS, PREPARE_FAILED } from './changeRefusals';
 import { exportElsewhere } from '@/agent/reader/openExport';
-import { preparePhotoRead } from './photoRead';
+import { preparePhotoLook, preparePhotoRead } from './photoRead';
 import { FIND_BUILD_CAUSE } from '@/agent/contract/buildCause';
 import { SEE_PREVIEW } from '@/agent/contract/previewPicture';
 import { SEE_LAYOUT } from '@/agent/contract/layoutPicture';
+import { SEE_PHOTO } from '@/agent/contract/photoPicture';
 import type { LayoutShot } from '@/agent/contract/layoutPicture';
 import type { DesignCallData } from './designCalls';
 import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
@@ -337,9 +338,6 @@ export function toolToOpen(calls: readonly BrowserCall[]): AskAiMode | null {
   return changes.length === 1 ? toolOfChange(changes[0]) : null;
 }
 
-export const newestPhoto = (exchanges: readonly Exchange[]): AskPhoto | null =>
-  exchanges.findLast((exchange) => exchange.photo !== undefined)?.photo ?? null;
-
 async function prepareCall(
   call: BrowserCall,
   t: TFunction,
@@ -422,6 +420,7 @@ async function prepareCall(
   if (call.name === READ_PHOTO_OUTLINES) {
     return (await preparePhotoRead(call, photo(), gone, signal).catch(() => null)) ?? unavailable;
   }
+  if (call.name === SEE_PHOTO) return preparePhotoLook(call, photo());
   if (call.name === FIND_BUILD_CAUSE) {
     // A chunk that does not load makes this one call unavailable, not its batch.
     const read = import('./causeRead').then(({ prepareCauseRead }) =>

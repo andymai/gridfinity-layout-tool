@@ -37,6 +37,34 @@ function exchange(): Exchange {
   };
 }
 
+describe('the step of a look that gave no picture', () => {
+  const look: PreparedCall = {
+    id: 'toolu_p',
+    title: '',
+    preview: null,
+    data: null,
+    unavailable: false,
+  };
+  const stateAfter = (data: unknown): string => {
+    const target: Exchange = {
+      ...exchange(),
+      steps: [{ id: 'toolu_p', kind: 'yours', state: 'running', label: '', key: 'seePhoto' }],
+    };
+    markAnswered(target, [look], [{ callId: 'toolu_p', status: 'shared', data }], () => 'No');
+    return target.steps[0].state;
+  };
+
+  it.each(['noPhoto', 'failed', 'limit'])('reads as failed for %s', (outcome) => {
+    expect(stateAfter({ outcome })).toBe('error');
+  });
+
+  it('reads as done for a picture that went out, and for data with no outcome', () => {
+    expect(stateAfter({ outcome: 'shown', sha256: 'a', width: 1, height: 1 })).toBe('done');
+    expect(stateAfter({ photo: null, missing: 'failed' })).toBe('done');
+    expect(stateAfter(null)).toBe('done');
+  });
+});
+
 describe('isNetworkFailure', () => {
   it.each(NETWORK_MESSAGES)('treats a TypeError "%s" as a network failure', (message) => {
     expect(isNetworkFailure(new TypeError(message))).toBe(true);

@@ -20,6 +20,7 @@ Write the summary as short notes in English. Keep each of these exactly as the t
 - every size and measurement, with its unit: drawers, grids, bins, heights and print beds;
 - every decision and its reason, each change to the reader's layout and whether they applied or declined it;
 - the findings of each /check: its mode, and each finding with its counts, sizes and names;
+- each photo that the reader sent: what it shows, the outlines and sizes that a read of it gave, the real length that the reader gave for a tool, and whether Ask AI asked for one;
 - the reader's stated preferences, such as their unit, their printer and what they store;
 - the questions that are still open.
 Quote names, labels and items as the reader wrote them. Leave out greetings, the wording of the answers, and docs text that a page read finds again.
