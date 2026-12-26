@@ -1,6 +1,6 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { PROPOSE_DESIGN_CHANGES, proposeDesignChangesInput } from '@/agent/contract';
-import type { ProposeDesignChangesData } from '@/agent/contract';
+import type { PackedSize, ProposeDesignChangesData } from '@/agent/contract';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import {
   identityOf,
@@ -55,6 +55,7 @@ import { cutoutWallHeightMm } from '@/shared/utils/cutoutFill';
 import { sameJson } from '@/shared/utils/stableJson';
 import { designRules, FILL_PATHS } from '@/features/bin-designer/utils/designRules';
 import { compartmentSizeText } from '@/features/bin-designer/utils/compartmentSizePlan';
+import { preparePackOn } from './designPack';
 import * as Pockets from './designPockets';
 
 // Not getCollabMode: a second importer keeps it in the startup chunk.
@@ -156,18 +157,41 @@ function prepareNow(
   open: ReturnType<typeof openBin>;
   prepared: PreparedDesign;
   pockets: Extract<Pockets.PreparedPockets, { kind: 'preview' }> | null;
+  packed?: PackedSize;
+  /** The pack names the cutout fill, as a change of it does. */
+  fills?: boolean;
 } {
   const open = openBin();
-  const prepared = prepareDesignChanges(open?.params ?? null, input, DESIGN_RULES);
+  let prepared = prepareDesignChanges(open?.params ?? null, input, DESIGN_RULES);
+  if (prepared.kind !== 'preview') return { open, prepared, pockets: null };
   const list = Pockets.pocketsOf(input);
-  if (prepared.kind !== 'preview' || list === null) return { open, prepared, pockets: null };
-  const pockets = Pockets.preparePocketsOn(
-    callId,
-    prepared.params,
-    list,
-    summaryOf(input),
-    DESIGN_RULES
-  );
+  const asked = proposeDesignChangesInput.safeParse(input);
+  const pack = asked.success ? asked.data.pack : undefined;
+  let pockets: Pockets.PreparedPockets;
+  let packed: PackedSize | undefined;
+  let fills = false;
+  if (asked.success && pack !== undefined) {
+    const result = preparePackOn(
+      callId,
+      open?.params ?? null,
+      asked.data,
+      pack,
+      prepared,
+      DESIGN_RULES
+    );
+    if ('refused' in result) return { open, prepared: result.refused, pockets: null };
+    ({ prepared, pockets, packed, fills } = result);
+  } else if (list !== null) {
+    pockets = Pockets.preparePocketsOn(
+      callId,
+      prepared.params,
+      list,
+      summaryOf(input),
+      DESIGN_RULES
+    );
+  } else {
+    return { open, prepared, pockets: null };
+  }
   if (pockets.kind === 'refused') return { open, prepared: pockets, pockets: null };
   // One write: the pocket patch is whole top-level values on top of the settings.
   const merged = {
@@ -175,7 +199,7 @@ function prepareNow(
     params: pockets.params,
     patch: { ...prepared.patch, ...pockets.patch },
   };
-  return { open, prepared: merged, pockets };
+  return { open, prepared: merged, pockets, fills, ...(packed ? { packed } : {}) };
 }
 
 const nothingMoves = (prepared: PreparedDesign, pockets: { rows: readonly unknown[] } | null) =>
@@ -234,7 +258,7 @@ export async function prepareDesignCall(
       ),
     };
   }
-  const { open, prepared, pockets } = prepareNow(call.id, call.input);
+  const { open, prepared, pockets, packed } = prepareNow(call.id, call.input);
   if (prepared.kind === 'refused') {
     return { ...base, data: null, unavailable: false, settled: prepared.data };
   }
@@ -279,6 +303,7 @@ export async function prepareDesignCall(
     changes: prepared.changes,
     sizes: sizesOf(call.input, prepared.params),
     ...(pockets ? { pocketChanges: pockets.changes } : {}),
+    ...(packed ? { packed } : {}),
     plan,
     ...(prepared.more
       ? { more: prepared.more.map(({ name, changes }) => ({ name, changes })) }
@@ -316,7 +341,7 @@ export function previewDesignCall(call: PreparedCall): void {
   if (data?.tool !== 'design') return;
   // A card that Apply took can show again before its answer comes. Its pockets now
   // have new ids, so a preview would ghost them again.
-  if (Pockets.pocketsOf(data.input) !== null && undos.has(call.id)) return;
+  if (data.pocketChanges !== undefined && undos.has(call.id)) return;
   const { open, prepared, pockets } = prepareNow(call.id, data.input);
   if (prepared.kind !== 'preview') return;
   if (data.target !== 'new' && !sameDesign(open, data)) return;
@@ -367,8 +392,14 @@ export async function applyDesignCall(
   watchBuild = false
 ): Promise<ProposeDesignChangesData> {
   const data = call.data as DesignCallData;
-  const { open, prepared, pockets } = prepareNow(call.id, data.input);
+  const { open, prepared, pockets, packed, fills } = prepareNow(call.id, data.input);
   if (prepared.kind === 'refused') return prepared.data;
+  if (!sameJson(data.packed ?? null, packed ?? null)) {
+    return refusal(
+      'pack',
+      'The bin changed since the card showed its packed size, so nothing changed. Propose the change again to show the new size.'
+    );
+  }
   if (pockets && !sameJson(data.pocketChanges ?? [], pockets.changes)) {
     return refusal(
       'pockets',
@@ -381,7 +412,10 @@ export async function applyDesignCall(
       'The bin changed since the card showed these compartment sizes, so they would come out at other sizes, and nothing changed. Propose the change again to show the new sizes.'
     );
   }
-  const counts = pockets ? { pockets: Pockets.pocketCounts(pockets.rows) } : {};
+  const counts = {
+    ...(pockets ? { pockets: Pockets.pocketCounts(pockets.rows) } : {}),
+    ...(packed ? { packed } : {}),
+  };
   const copy = data.target === 'copy';
   if (data.target !== 'new' && (open === null || !sameDesign(open, data))) {
     return refusal(null, 'Nothing changed: the reader opened another design before applying.');
@@ -446,7 +480,7 @@ export async function applyDesignCall(
     design: data,
     patch: prepared.patch,
     shown: prepared.params,
-    keepFill: namesFill,
+    keepFill: namesFill || fills === true,
     planned,
     result: counts,
   });

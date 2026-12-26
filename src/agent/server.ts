@@ -203,7 +203,6 @@ export {
   POCKET_OPTIONS,
   PROPOSE_CUTOUT_CHANGES,
   formatProposeCutoutChanges,
-  holdsOwnCallOps,
   newPathPocket,
   newPocket,
   proposeCutoutChangesData,
@@ -322,3 +321,4 @@ export type { AskFacts } from './contract/askFacts';
 export { onScreen } from './contract/onScreen';
 export type { OnScreen } from './contract/onScreen';
 export type { FeedbackDetail, FeedbackReason } from './contract/feedback';
+export { holdsOwnCallOps, packCallFor } from './contract/ownCallOps';
