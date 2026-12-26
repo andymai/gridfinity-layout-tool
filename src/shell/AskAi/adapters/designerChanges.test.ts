@@ -17,7 +17,7 @@ import type * as BinDesignChecks from '@/features/bin-designer/utils/binDesignCh
 import type * as BinDesigner from '@/features/bin-designer';
 import { listDesigns, loadDesign, saveDesign, useDesignerStore } from '@/features/bin-designer';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
-import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
+import { loadRegistry, subscribeToRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type { DesignId } from '@/core/types';
 import { commandBus } from '@/core/cqrs';
@@ -483,6 +483,20 @@ describe('more designs in one card', () => {
       ['Tray 3x1', 3, 1, 6],
       ['Tray 3x4', 3, 4, 6],
     ]);
+  });
+
+  it('makes all of them when Stop comes after the first, so no card is half applied', async () => {
+    const card = await prepared(trays());
+    const stop = new AbortController();
+    const unsubscribe = subscribeToRegistry(() => stop.abort());
+    const made = await applyDesignCall(
+      card,
+      createCqrsMutations(commandBus),
+      true,
+      stop.signal
+    ).finally(unsubscribe);
+    expect(stop.signal.aborted).toBe(true);
+    expect(made).toMatchObject({ outcome: 'applied', designIds: { length: 3 } });
   });
 
   it('refuses the card when one design is refused, naming its place', async () => {
