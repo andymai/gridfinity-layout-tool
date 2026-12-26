@@ -114,6 +114,31 @@ describe('the printed mark when the drawer takes another size', () => {
     expect(resized({ x, overhang }, 4.5, { width: 4 }).printed).toBe(true);
   });
 
+  describe('at an edge with no padding', () => {
+    const chamfer = { profile: 'chamfer' as const, bandHeight: 10, enabled: true, flare: 4 };
+    const leavesBack = (bin: Partial<Bin>): Bin['printed'] =>
+      resized({ x: gridUnits(1), y: gridUnits(3), ...bin }, 4, { depth: 5 }).printed;
+
+    it('goes from a bin whose taper flares there', () => {
+      expect(leavesBack({ marginTaper: chamfer })).toBeUndefined();
+      const draft = { ...chamfer, profile: 'draft' as const, flare: undefined, angleDeg: 5 };
+      expect(leavesBack({ marginTaper: draft })).toBeUndefined();
+    });
+
+    it('stays on a bin with straight walls there', () => {
+      expect(leavesBack({})).toBe(true);
+      expect(leavesBack({ marginTaper: { ...chamfer, enabled: false } })).toBe(true);
+      expect(leavesBack({ marginTaper: { ...chamfer, flare: 0 } })).toBe(true);
+      const cellMask = {
+        cols: 4,
+        rows: 4,
+        cells: Array.from({ length: 16 }, (_, i): 0 | 1 => (i ? 1 : 0)),
+      };
+      const shaped = { cellMask, y: gridUnits(2), width: gridUnits(2), depth: gridUnits(2) };
+      expect(leavesBack({ ...shaped, marginTaper: chamfer })).toBe(true);
+    });
+  });
+
   it('stays on a bin that moves with the edge', () => {
     const moved = resized({ x: gridUnits(3.5) }, 4.5, { width: 4, shiftBins: { x: -0.5, y: 0 } });
     expect(moved).toMatchObject({ x: 3, printed: true });
