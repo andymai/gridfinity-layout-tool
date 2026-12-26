@@ -293,6 +293,22 @@ describe('BaseplateStorage', () => {
       expect(announced).not.toHaveBeenCalled();
     });
 
+    it('leaves a picture that another tab saves while unchanged settings are saved', async () => {
+      const before = expectOk(
+        await saveDesign({ id, name: 'Thumb', params: DEFAULT_BASEPLATE_PARAMS, thumbnail: 'old' })
+      );
+      const otherTab = await openDB('gridfinity-baseplate-v1', 1);
+
+      const saving = updateDesignParams(id, { ...DEFAULT_BASEPLATE_PARAMS });
+      // Turns of the microtask queue: the design is being read, not yet written.
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+      await otherTab.put('designs', { ...before, thumbnail: 'new' });
+      otherTab.close();
+      expectOk(await saving);
+
+      expect(expectOk(await loadDesign(id)).thumbnail).toBe('new');
+    });
+
     // A step is one turn of the event loop. Another tab has its own queue, so
     // its save can land at any stage of this write.
     it.each([0, 1, 2, 3, 4])(

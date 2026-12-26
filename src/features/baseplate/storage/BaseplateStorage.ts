@@ -241,12 +241,11 @@ function updateInOrder(
   return inUpdateOrder(id, async () => {
     const loadResult = await loadDesign(id);
     if (isErr(loadResult)) return loadResult;
-    const { name, params } = loadResult.value;
+    const { name, params, thumbnail } = loadResult.value;
     const next = change(loadResult.value);
     if (next === null) return loadResult;
-    return next.name === name && sameJson(next.params, params)
-      ? writePicture(id, next.thumbnail)
-      : saveDesign(next);
+    if (next.name !== name || !sameJson(next.params, params)) return saveDesign(next);
+    return next.thumbnail === thumbnail ? loadResult : writePicture(id, next.thumbnail);
   });
 }
 
