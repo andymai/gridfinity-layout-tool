@@ -49,7 +49,7 @@ vi.mock('../../_lib/serverEvents', async (importOriginal) => ({
 
 vi.mock('../../_lib/blobStore', () => ({
   putJson: vi.fn(async (path: string, value: unknown) => {
-    blobStore.set(path, value);
+    blobStore.set(path, JSON.parse(JSON.stringify(value)));
     return { url: `https://blob/${path}` };
   }),
   getJson: vi.fn(async (path: string) => blobStore.get(path) ?? null),
@@ -345,6 +345,39 @@ describe('PUT — equal-ms tiebreaker', () => {
     const body = getRes._body as { envelope: FakeEnvelope };
     expect(body.envelope.value).toBe('second');
   });
+
+  // The CDN can serve the previous body for a minute after an overwrite. Both
+  // directions, since the hash of one of the two values is the higher.
+  it.each([
+    ['one', 'two'],
+    ['two', 'one'],
+  ])(
+    'accepts a repeat of the stored write when the read returns the body before it (%s, then %s)',
+    async (previous, current) => {
+      const { getJson } = await import('../../_lib/blobStore');
+      await handler(
+        putReq({ value: previous, modifiedAt: 1000 }),
+        makeRes() as unknown as VercelResponse
+      );
+      const [previousBody] = blobStore.values();
+      await handler(
+        putReq({ value: current, modifiedAt: 2000 }),
+        makeRes() as unknown as VercelResponse
+      );
+
+      vi.mocked(getJson).mockResolvedValueOnce(previousBody);
+      const res = makeRes();
+      await handler(putReq({ value: current, modifiedAt: 2000 }), res as unknown as VercelResponse);
+      expect(res._status).toBe(200);
+      expect(res._body).toEqual({
+        envelope: { value: current, modifiedAt: 2000, schemaVersion: 1 },
+        indexEntry: { modifiedAt: 2000, sizeBytes: 3 },
+      });
+      expect([...blobStore.values()]).toEqual([
+        { value: current, modifiedAt: 2000, schemaVersion: 1 },
+      ]);
+    }
+  );
 });
 
 describe('DELETE and tombstone protection', () => {

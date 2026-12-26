@@ -32,7 +32,7 @@ vi.mock('../../_lib/session', () => ({
 
 vi.mock('../../_lib/blobStore', () => ({
   putJson: vi.fn(async (path: string, value: unknown) => {
-    blobStore.set(path, value);
+    blobStore.set(path, JSON.parse(JSON.stringify(value)));
     return { url: `https://blob/${path}` };
   }),
   getJson: vi.fn(async (path: string) => blobStore.get(path) ?? null),
