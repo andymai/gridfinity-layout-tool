@@ -62,7 +62,7 @@ The three tools share their data, so you never type the same size twice.
 
 **The baseplate follows the drawer.** The baseplate generator reads the drawer size from your active layout. Change the drawer in the layout editor, and the plate changes too. To give the plate a size of its own, turn off <Ui k="baseplate.syncWithLayout" />.
 
-**One export for the whole drawer.** <Ui k="header.export" /> in the layout editor header downloads one ZIP file with each linked bin and the baseplate. The export skips bins that have no linked design, and the dialog tells you how many it skipped.
+**One export for the whole drawer.** <Ui k="header.export" /> in the layout editor header downloads one ZIP file with each linked bin and the baseplate. The export skips bins that have no linked design. The dialog tells you how many, and <Ui k="layoutExport.createDesigns" /> makes a plain design for each size and links the bins to it.
 
 ## What you get at the end
 

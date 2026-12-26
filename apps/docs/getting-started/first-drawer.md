@@ -122,9 +122,9 @@ A bin on the grid has no print file until you link it to a saved design. Here's 
 3. Click <Ui k="toolSwitcher.layout" /> in the tool switcher to go back to the layout editor.
 4. Click <Ui k="header.export" /> in the header, then click <Ui k="layoutExport.download" />.
 
-<Screenshot id="getting-started-first-drawer-export" alt="The Export window of the layout editor, with the format, the file name, a note that 5 of the 6 bins have no linked design and are skipped, the choice for cutting oversized bins, and Download ZIP." spec="Layout editor, desktop 1440 px, 9 x 7 grid with six bins, Drill bits linked to a design made with Design this bin. Click Export in the header. Crop to the window." />
+<Screenshot id="getting-started-first-drawer-export" alt="The Export window of the layout editor, with the format, the file name, a note that 5 of the 6 bins have no linked design and are skipped, with a button that creates the missing designs, the choice for cutting oversized bins, and Download ZIP." spec="Layout editor, desktop 1440 px, 9 x 7 grid with six bins, Drill bits linked to a design made with Design this bin. Click Export in the header. Crop to the window." />
 
-The ZIP file holds each linked bin and the baseplate for the drawer. The export skips bins without a linked design and tells you how many it skipped. [Design your first bin](./first-bin) shows what you can change in the design.
+The ZIP file holds each linked bin and the baseplate for the drawer. The export skips bins without a linked design. To make plain designs for all of them at once, click <Ui k="layoutExport.createDesigns" /> in the same window before you download. [Design your first bin](./first-bin) shows what you can change in the design.
 
 ::: tip
 Print one bin before you print twenty. A single test bin tells you if the fit and your print settings are right.
