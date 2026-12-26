@@ -16,7 +16,6 @@ import { importedMeshSchema } from '@/shared/items/importedMesh/descriptor';
 import {
   clearDesigns,
   deleteDesign,
-  detachVariant,
   listDesigns,
   loadDesign,
   savePulledDesign,
@@ -412,12 +411,6 @@ export const designAdapter: DesignAdapter = {
       // Stored params can predate current fields, so they migrate first.
       const { params } = result.value;
       registerDesign(params ? { ...result.value, params: migrateParams(params) } : result.value);
-      // The save falls back to the STORED value for both variant fields, so it
-      // cannot clear them; `detachVariant` writes through the store for exactly
-      // that reason. Runs after the save so it keeps what was just written.
-      if (!item.payload.variantOf && result.value.variantOf) {
-        await detachVariant(designId(item.id), item.modifiedAt);
-      }
     } finally {
       suppressed.delete(item.id);
     }

@@ -9,7 +9,6 @@ const listDesignsMock = vi.fn();
 const loadDesignMock = vi.fn();
 const saveDesignMock = vi.fn();
 const deleteDesignMock = vi.fn();
-const detachVariantMock = vi.fn();
 
 vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({
   listDesigns: () => listDesignsMock(),
@@ -20,7 +19,6 @@ vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({
     return pulled === null ? ok(null) : saveDesignMock(pulled);
   },
   deleteDesign: (id: string) => deleteDesignMock(id),
-  detachVariant: (id: string) => detachVariantMock(id),
 }));
 
 import { designAdapter } from './designAdapter';
@@ -992,10 +990,7 @@ describe('variant link clearing', () => {
 
   it('detaches locally when the remote payload has dropped the link', async () => {
     loadDesignMock.mockResolvedValue(ok(variant()));
-    saveDesignMock.mockResolvedValue(ok(variant()));
-    detachVariantMock.mockResolvedValue(
-      ok(savedDesign('design-variant', '2026-08-02T00:00:00.000Z'))
-    );
+    saveDesignMock.mockResolvedValue(ok(savedDesign('design-variant', '2026-08-02T00:00:00.000Z')));
 
     await designAdapter.applyRemote({
       id: 'design-variant',
@@ -1003,20 +998,9 @@ describe('variant link clearing', () => {
       payload: samplePayload('detached elsewhere'),
     });
 
-    expect(detachVariantMock).toHaveBeenCalledWith('design-variant');
-  });
-
-  it('does not detach a design that was never a variant', async () => {
-    loadDesignMock.mockResolvedValue(ok(savedDesign('plain', '2026-08-01T00:00:00.000Z')));
-    saveDesignMock.mockResolvedValue(ok(savedDesign('plain', '2026-08-02T00:00:00.000Z')));
-
-    await designAdapter.applyRemote({
-      id: 'plain',
-      modifiedAt: Date.parse('2026-08-02T00:00:00.000Z'),
-      payload: samplePayload('renamed'),
-    });
-
-    expect(detachVariantMock).not.toHaveBeenCalled();
+    const [written] = saveDesignMock.mock.calls[0] as [Partial<SavedDesign>];
+    expect(written).not.toHaveProperty('variantOf');
+    expect(written).not.toHaveProperty('overrides');
   });
 
   // The server drops an empty overrides object, so an absent key on a payload
@@ -1031,7 +1015,8 @@ describe('variant link clearing', () => {
       payload: { ...samplePayload('released'), variantOf: 'design-parent' },
     });
 
-    expect(saveDesignMock).toHaveBeenCalledWith(expect.objectContaining({ overrides: {} }));
-    expect(detachVariantMock).not.toHaveBeenCalled();
+    expect(saveDesignMock).toHaveBeenCalledWith(
+      expect.objectContaining({ variantOf: 'design-parent', overrides: {} })
+    );
   });
 });

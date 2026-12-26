@@ -73,7 +73,10 @@ type SaveDesignInput = Omit<SavedDesign, 'id' | 'createdAt' | 'updatedAt'> & {
    * so a rename cannot vouch for an image that predates the params.
    */
   thumbnailState?: 'fresh' | 'outdated';
-  /** Set only by a sync pull: the remote `modifiedAt` to keep as `updatedAt`. */
+  /**
+   * Set only by a sync pull: the remote `modifiedAt` to keep as `updatedAt`.
+   * An omitted variant link then means that the other device detached it.
+   */
   remoteModifiedAt?: number;
 };
 
@@ -247,8 +250,9 @@ async function writeDesign(
     const parentVersionName = design.parentVersionName ?? existing?.parentVersionName;
     // Same reason as the branch link: written at creation and on override edits,
     // omitted by every autosave in between.
-    const variantOf = design.variantOf ?? existing?.variantOf;
-    const overrides = design.overrides ?? existing?.overrides;
+    const linked = design.remoteModifiedAt === undefined ? existing : undefined;
+    const variantOf = design.variantOf ?? linked?.variantOf;
+    const overrides = design.overrides ?? linked?.overrides;
 
     const kind = design.kind ?? 'bin';
     // Reject incomplete writes up front so a malformed call can't persist a
@@ -780,31 +784,22 @@ export async function updateVariantOverrides(
  * parent. `parentDesignId` is left in place, so it still reads as part of the
  * family; only the live link goes.
  */
-export async function detachVariant(
-  variantId: DesignId,
-  /** Set only by a sync pull: the remote `modifiedAt` to keep as `updatedAt`. */
-  remoteModifiedAt?: number
-): Promise<Result<SavedDesign, StorageError>> {
-  const loaded = await loadDesign(variantId);
-  if (isErr(loaded)) return loaded;
+export function detachVariant(variantId: DesignId): Promise<Result<SavedDesign, StorageError>> {
+  return inSaveOrder(variantId, async () => {
+    const loaded = await loadDesign(variantId);
+    if (isErr(loaded)) return loaded;
 
-  try {
     const db = await getDb();
     const { variantOf: _variantOf, overrides: _overrides, ...rest } = loaded.value;
     // Written through the store directly: `saveDesign` falls back to the STORED
     // value for both fields, so passing them as undefined would restore them.
-    const detached: SavedDesign = {
-      ...rest,
-      updatedAt: storedTime(remoteModifiedAt, isoStampAfter(loaded.value.updatedAt)),
-    };
+    const detached: SavedDesign = { ...rest, updatedAt: isoStampAfter(loaded.value.updatedAt) };
     await clearHereEnded();
     if (isAppDataCleared()) return ok(detached);
     await db.put(DESIGNS_STORE, detached);
     emitDesignerEvent({ type: 'put', id: detached.id, updatedAt: detached.updatedAt });
     return ok(detached);
-  } catch (e) {
-    return err(storageUnavailable('indexedDB', e));
-  }
+  });
 }
 
 /**
