@@ -273,8 +273,12 @@ describe('BaseplateStorage', () => {
       expect(value.thumbnail).toBe('data:image/png;base64,AAAA');
     });
 
-    it('is no edit: it keeps the time and announces nothing', async () => {
-      const id = baseplateDesignId('thumb-test');
+    const id = baseplateDesignId('thumb-test');
+    it.each([
+      ['a new picture', () => updateDesignThumbnail(id, 'data:image/png;base64,AAAA')],
+      ['its own settings', () => updateDesignParams(id, { ...DEFAULT_BASEPLATE_PARAMS })],
+      ['its own name', () => updateDesignName(id, 'Thumb')],
+    ])('takes %s as no edit: it keeps the time and announces nothing', async (_label, write) => {
       const { updatedAt } = expectOk(
         await saveDesign({ id, name: 'Thumb', params: DEFAULT_BASEPLATE_PARAMS, thumbnail: null })
       );
@@ -282,7 +286,7 @@ describe('BaseplateStorage', () => {
       const announced = vi.fn();
       const stop = subscribe(announced);
 
-      expectOk(await updateDesignThumbnail(id, 'data:image/png;base64,AAAA'));
+      expectOk(await write());
       stop();
 
       expect(expectOk(await loadDesign(id)).updatedAt).toBe(updatedAt);
@@ -294,7 +298,6 @@ describe('BaseplateStorage', () => {
     it.each([0, 1, 2, 3, 4])(
       'leaves a save of another tab that lands after %i steps',
       async (steps) => {
-        const id = baseplateDesignId('thumb-test');
         const before = expectOk(
           await saveDesign({ id, name: 'Old', params: DEFAULT_BASEPLATE_PARAMS, thumbnail: null })
         );

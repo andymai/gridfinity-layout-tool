@@ -150,6 +150,18 @@ describe('design variants', () => {
       expect(reloaded.thumbnailVersion).toBeUndefined();
     });
 
+    // The time tells sync which copy is the last edit, and this one is not edited.
+    it('keeps the time of a variant that a save of the parent does not change', async () => {
+      const parent = await seedParent();
+      const variant = expectOk(await createVariant(PARENT, 'Same', {}));
+      await new Promise((r) => setTimeout(r, 5));
+
+      expectOk(await updateDesignParams(PARENT, parentParams(), 'data:image/png;base64,parent'));
+
+      expect(expectOk(await loadDesign(variant.id)).updatedAt).toBe(variant.updatedAt);
+      expect(expectOk(await loadDesign(PARENT)).updatedAt).toBe(parent.updatedAt);
+    });
+
     it('tells the layout planner the new size of each variant that it rewrites', async () => {
       await seedParent();
       const variant = expectOk(await createVariant(PARENT, 'Tall', {}));

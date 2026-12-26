@@ -34,6 +34,7 @@ import {
   updateVariantOverrides,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
+import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '../utils/fileNaming';
 import { THUMBNAIL_VERSION } from '../types';
 import type { BinParams, SavedDesign } from '../types';
 import { getDb } from '@/features/bin-designer/storage/designerDb';
@@ -826,17 +827,41 @@ describe('DesignerStorage', () => {
       expect(value.thumbnailVersion).toBe(THUMBNAIL_VERSION);
     });
 
-    it('takes a regenerated thumbnail as no edit: it keeps the time and announces nothing', async () => {
+    it.each([
+      ['a new picture', (id: DesignId) => updateDesignThumbnail(id, 'data:image/png;base64,new')],
+      [
+        'another export name',
+        (id: DesignId) =>
+          updateDesignParams(id, DEFAULT_BIN_PARAMS, undefined, {
+            ...DEFAULT_EXPORT_FILE_NAME_CONFIG,
+            format: '3mf' as const,
+          }),
+      ],
+      ['its own name', (id: DesignId) => updateDesignName(id, 'Thumb Test')],
+    ])('takes %s as no edit: it keeps the time and announces nothing', async (_label, write) => {
       const { id, updatedAt } = expectOk(await createNewDesign('Thumb Test'));
       await new Promise((r) => setTimeout(r, 5));
       const announced = vi.fn();
       const stop = subscribe(announced);
 
-      expectOk(await updateDesignThumbnail(id, 'data:image/png;base64,new'));
+      expectOk(await write(id));
       stop();
 
       expect(expectOk(await loadDesign(id)).updatedAt).toBe(updatedAt);
       expect(announced).not.toHaveBeenCalled();
+    });
+
+    it('stores an export name that is saved with unchanged params', async () => {
+      const { id } = expectOk(await createNewDesign('Named'));
+      const config = { ...DEFAULT_EXPORT_FILE_NAME_CONFIG, format: '3mf' as const };
+
+      expectOk(await updateDesignParams(id, DEFAULT_BIN_PARAMS, 'data:image/png;base64,n', config));
+
+      expect(expectOk(await loadDesign(id))).toMatchObject({
+        exportFileNameConfig: config,
+        thumbnail: 'data:image/png;base64,n',
+        thumbnailVersion: THUMBNAIL_VERSION,
+      });
     });
 
     // A step is one turn of the event loop. Another tab has its own queue, so
