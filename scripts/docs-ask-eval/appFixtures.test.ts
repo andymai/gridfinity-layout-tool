@@ -356,6 +356,92 @@ describe('the drawer of three bin sizes', () => {
       open: false,
     });
   });
+
+  it('links the bins of A16 to the designs that the case made, and to no other id', async () => {
+    const code = await appCode();
+    const built = code.buildPlanLayout(THREE_SIZES);
+    if (!built.ok || !built.value) throw new Error('the craft drawer does not build');
+    const { layout } = built.value;
+    const bins = (layout as unknown as { bins: readonly { id: string; label: string }[] }).bins;
+    const idOf = (label: string) => bins.find((bin) => bin.label === label)?.id;
+    const designs = createdDesigns('Bin 1x1', { width: 1, depth: 1, height: 6 }, [
+      { name: 'Bin 2x2', params: { width: 2, depth: 2, height: 6 } },
+    ]);
+    const link = (label: string, design: string, saved = designs) =>
+      code.prepareChanges(
+        openedLayout(layout, false),
+        {
+          summary: 'Link the bins',
+          ops: [{ op: 'updateBin', bin: { id: idOf(label) }, set: { design, height: 6 } }],
+        },
+        saved
+      );
+
+    const linked = link('Scissors', 'new-design-2');
+    if (linked.kind !== 'preview') throw new Error(JSON.stringify(linked));
+    const after = linked.result.layout;
+    expect(after).toMatchObject({
+      bins: expect.arrayContaining([
+        expect.objectContaining({ label: 'Scissors', linkedDesignId: 'new-design-2', height: 6 }),
+      ]),
+    });
+    expect(code.checkLayoutChange(after, layout, designs)).toEqual([]);
+    expect(link('Beads', 'new-design').kind).toBe('preview');
+
+    const refusal = (reason: string) => ({
+      kind: 'refused',
+      data: { reason: expect.stringContaining(reason) },
+    });
+    expect(link('Scissors', 'new-design')).toMatchObject(refusal('The design is 1 x 1 x 6'));
+    expect(link('Scissors', 'new-design-9')).toMatchObject(refusal('No saved design has the id'));
+    // A case that runs beside this one must not see its designs.
+    const other = createdDesigns('Other', { width: 5, depth: 1, height: 3 });
+    expect(link('Scissors', 'new-design-2', other)).toMatchObject(
+      refusal('No saved design has the id')
+    );
+  });
+});
+
+describe('a bin linked to a design that the case made', () => {
+  async function linked(size: { width: number; depth: number }, design: object) {
+    const code = await appCode();
+    const built = code.buildPlanLayout({
+      ...WORKBENCH,
+      bins: [{ label: 'Tray', ...size, height: 3, category: 'Tools' }],
+    });
+    if (!built.ok || !built.value) throw new Error('the tray does not build');
+    const { layout } = built.value;
+    const [{ id }] = (layout as unknown as { bins: readonly { id: string }[] }).bins;
+    const designs = createdDesigns('Tray', { ...size, height: 3, ...design });
+    const ops = [{ op: 'updateBin', bin: { id }, set: { design: 'new-design' } }];
+    const prepared = code.prepareChanges(
+      openedLayout(layout, false),
+      { summary: 'Link the tray', ops },
+      designs
+    );
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+    return { code, layout, designs, after: prepared.result.layout };
+  }
+
+  it('takes the custom shape of the design', async () => {
+    const cells = Array.from({ length: 16 }, (_, i) => (i % 4 < 2 || i < 8 ? 1 : 0));
+    const cellMask = { cols: 4, rows: 4, cells };
+    const { after } = await linked({ width: 2, depth: 2 }, { cellMask });
+    expect(after).toMatchObject({ bins: [{ linkedDesignId: 'new-design', cellMask }] });
+  });
+
+  it('is a problem on the print bed when the design prints in one piece', async () => {
+    const { code, layout, designs, after } = await linked(
+      { width: 8, depth: 1 },
+      { splitToFitBed: false }
+    );
+    const overBed = expect.objectContaining({ code: 'binsOverBed', names: ['Tray'] });
+    expect(code.checkLayout(after, designs)).toEqual([overBed]);
+    expect(code.checkLayoutChange(after, layout, designs)).toEqual([
+      expect.objectContaining({ code: 'binsOverBed', added: true }),
+    ]);
+    expect(code.checkLayout(after)).toEqual([expect.objectContaining({ code: 'binsSplitForBed' })]);
+  });
 });
 
 describe('the bin with a selected compartment', () => {
