@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLayoutEntry } from './LayoutManager';
-import { getLayoutStorageKey, loadLayoutAsync, reconcileLibraryAsync } from './LayoutService';
-import { clearAllData, deleteLayout } from './backends/indexedDB';
+import {
+  getLayoutStorageKey,
+  loadLayoutAsync,
+  loadLibraryAsync,
+  reconcileLibraryAsync,
+} from './LayoutService';
+import { clearAllData, deleteLayout, saveLibraryIndex } from './backends/indexedDB';
 import { saveLayout } from './backends/localStorage';
 import { createDefaultLayout } from '@/core/constants';
 import { expectOk } from '@/test/testUtils';
@@ -40,5 +45,32 @@ describe('reconcileLibraryAsync', () => {
     const { library, second } = await twoLayouts();
     const cleaned = await reconcileLibraryAsync(library);
     expect(cleaned?.entries.map((entry) => entry.id)).toEqual([second]);
+  });
+
+  it('keeps the entries and times that only the stored index has', async () => {
+    const { library, first, second } = await twoLayouts();
+    const third = expectOk(
+      await createLayoutEntry(createDefaultLayout(), library, { activate: true })
+    );
+    const old: LayoutLibrary = {
+      ...library,
+      entries: library.entries.map((entry) => ({ ...entry, modifiedAt: 1 })),
+    };
+
+    const cleaned = await reconcileLibraryAsync(old);
+
+    expect(cleaned?.entries).toEqual([expect.objectContaining({ id: second, modifiedAt: 1 })]);
+    const kept = third.library.entries.filter((entry) => entry.id !== first);
+    expect((await loadLibraryAsync())?.entries).toEqual(kept);
+  });
+
+  it('writes the cleaned library when the stored index holds only orphans', async () => {
+    const { library, first, second } = await twoLayouts();
+    const [orphan] = library.entries.filter((entry) => entry.id === first);
+    await saveLibraryIndex({ ...library, activeLayoutId: orphan.id, entries: [orphan] });
+
+    await reconcileLibraryAsync(library);
+
+    expect((await loadLibraryAsync())?.entries.map((entry) => entry.id)).toEqual([second]);
   });
 });

@@ -638,11 +638,14 @@ describe('storage-library', () => {
 
         const { library, activeLayout } = await initializeLayoutLibrary();
         expect(activeLayout.name).toBe('Old kitchen');
+        await indexedDBBackend.deleteLayout(getLayoutStorageKey('layout-2'));
+        await reconcileLibraryAsync(library);
         const refused = await saveLayoutWithMetadata('layout-0', activeLayout, library);
 
         expect(refused).toMatchObject({ ok: false, error: { code: 'STORAGE_NEWER_COPY' } });
         expect((await loadLayoutAsync('layout-0'))?.name).toBe('Kitchen');
-        expect(await indexedDBBackend.loadLibraryIndex()).toEqual(saved);
+        const index = await indexedDBBackend.loadLibraryIndex();
+        expect(index?.entries).toEqual(saved.entries.slice(0, 2));
       });
 
       it('opens the active layout and keeps every entry when only another database fails', async () => {

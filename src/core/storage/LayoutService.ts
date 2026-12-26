@@ -256,37 +256,41 @@ function validateLibraryStructure(parsed: LayoutLibrary): LayoutLibrary | null {
 export async function reconcileLibraryAsync(library: LayoutLibrary): Promise<LayoutLibrary | null> {
   const storedIds = new Set(await indexedDB.getAllLayoutIds());
 
-  const validEntries = library.entries.filter((entry: LayoutEntry) => {
-    const key = getLayoutStorageKey(entry.id);
-    const exists = storedIds.has(key) || backend.loadSync(key) !== null;
-    if (!exists) {
-      console.warn(`Layout ${entry.id} listed in library but not found in storage, removing`);
-    }
-    return exists;
-  });
+  const orphans = new Set<string>();
+  for (const { id } of library.entries) {
+    const key = getLayoutStorageKey(id);
+    if (storedIds.has(key) || backend.loadSync(key) !== null) continue;
+    console.warn(`Layout ${id} listed in library but not found in storage, removing`);
+    orphans.add(id);
+  }
 
-  if (validEntries.length === library.entries.length) {
+  if (orphans.size === 0) {
     return null; // No changes needed
   }
 
-  if (validEntries.length === 0) {
+  const isKept = (entry: LayoutEntry): boolean => !orphans.has(entry.id);
+  if (!library.entries.some(isKept)) {
     console.warn('All library entries are orphaned — will not clear library');
     return null;
   }
 
-  const cleaned: LayoutLibrary = {
-    ...library,
-    entries: validEntries,
-    activeLayoutId: validEntries.some((e) => e.id === library.activeLayoutId)
-      ? library.activeLayoutId
-      : validEntries[0].id,
+  const withoutOrphans = (index: LayoutLibrary): LayoutLibrary => {
+    const entries = index.entries.filter(isKept);
+    return {
+      ...index,
+      entries,
+      activeLayoutId: entries.some((e) => e.id === library.activeLayoutId)
+        ? library.activeLayoutId
+        : entries[0].id,
+    };
   };
+  const cleaned = withoutOrphans(library);
 
-  // Persist cleaned library and notify other tabs
-  await indexedDB.saveLibraryIndex(cleaned).catch(() => {
-    // Best-effort
-  });
-  notifyLibraryChanged();
+  // Best-effort. The stored index keeps its other entries and their times, which
+  // `library` does not have after a start whose database was closed.
+  await updateStoredLibrary((stored) =>
+    stored?.entries.some(isKept) ? withoutOrphans(stored) : cleaned
+  );
 
   return cleaned;
 }
@@ -321,7 +325,7 @@ export function loadLibrary(): LayoutLibrary | null {
 
 /**
  * Writes the index that `nextIndex` makes of the stored one, and resolves to it.
- * Each index write of a start goes through here. To a start, an index that it
+ * Each index write of a start, and of the cleanup after it, goes through here. To a start, an index that it
  * could not read looks the same as no index, and `saveLibrary` would then
  * replace the entries of every saved layout.
  */
