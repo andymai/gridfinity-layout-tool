@@ -186,9 +186,11 @@ export function trackAskAiChange(change: {
     | 'failed'
     | 'undone';
   readonly reason: AskAiChangeReason | null;
+  /** The reader sent a new question while the card waited, then reviewed it again. */
+  readonly again?: true;
 }): void {
-  const { tool, outcome, reason } = change;
-  trackEvent('ask_ai_change', { tool, outcome, reason });
+  const { tool, outcome, reason, again } = change;
+  trackEvent('ask_ai_change', { tool, outcome, reason, ...(again ? { again } : {}) });
 }
 
 // HELP MODAL TRACKING

@@ -89,6 +89,12 @@ export interface AskAiAdapter {
   clearPreview?(): void;
   /** The tool's own checks, for /check. */
   check?(): Promise<readonly CheckFinding[]>;
+  /**
+   * Whether a pack puts the pockets of the open design in a smaller bin, for
+   * its starter. It runs a moment after an edit, with the checks; a search that
+   * fails or would block the page hides the starter.
+   */
+  packsSmaller?(): Promise<boolean>;
   loadLayoutCheck?(): Promise<LayoutChangeCheck>;
   /**
    * The baseplate's checks of `after`, each finding marked when `before` lacks
@@ -140,6 +146,8 @@ const owners = new Map<string, ChangeOwner>();
 export interface DesignOnScreen {
   subscribe(listener: () => void): () => void;
   shows(design: DesignRef): boolean;
+  /** Whether the open design is still the one of this editor session, also after its first save. */
+  inSession(session: number | null): boolean;
 }
 
 let designOnScreen: DesignOnScreen | null = null;
@@ -166,6 +174,11 @@ export function subscribeDesignOnScreen(listener: () => void): () => void {
 }
 
 export const designShown = (design: DesignRef): boolean => designOnScreen?.shows(design) ?? false;
+
+/** The design on screen is this one, or this one saved for the first time since. */
+export const designOrItsSave = ({ designId, session = null }: DesignRef): boolean =>
+  designShown({ designId, session }) ||
+  (designId === null && (designOnScreen?.inSession(session) ?? false));
 
 export function registerChangeOwner(tool: string, owner: ChangeOwner): void {
   owners.set(tool, owner);

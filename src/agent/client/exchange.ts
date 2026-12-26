@@ -119,6 +119,11 @@ export function dropLoading(exchanges: readonly Exchange[]): PassedRequest | nul
   let held: PassedRequest | null = null;
   for (const target of exchanges) {
     if (target.request?.state !== 'loading') continue;
+    if (target.request.review) {
+      // A review has no envelope, and its change goes back to its row.
+      target.request = null;
+      continue;
+    }
     held = { target, request: target.request };
     dropRequest(target);
   }
@@ -131,20 +136,6 @@ export function dropRequest(target: Exchange): void {
   target.steps = target.steps.map((step) =>
     step.state === 'waiting' ? { ...step, state: 'error' } : step
   );
-}
-
-/**
- * Ends each request that waits for the reader, for a new question. It gives
- * the last one, whose envelope the question carries for the server to close.
- */
-export function passRequests(exchanges: readonly Exchange[]): PassedRequest | null {
-  let passed: PassedRequest | null = null;
-  for (const earlier of exchanges) {
-    if (earlier.status !== 'asking') continue;
-    if (earlier.request) passed = { target: earlier, request: earlier.request };
-    dropRequest(earlier);
-  }
-  return passed;
 }
 
 export async function failed(

@@ -48,6 +48,19 @@ beforeEach(() => {
 });
 
 describe('change outcomes', () => {
+  it('marks a card that the reader reviews again, so each card counts once as shown', () => {
+    const call = propose(PROPOSE_CHANGES);
+    const again = prepared(call.id);
+    callsPrepared([{ id: call.id, name: PROPOSE_CHANGES, input: {} }], [again]);
+    changeShown(call.id);
+    callsAnswered([again], [shared(again, { outcome: 'applied' })]);
+    expect(sent()).toEqual([
+      { tool: PROPOSE_CHANGES, outcome: 'shown', reason: null },
+      { tool: PROPOSE_CHANGES, outcome: 'shown', reason: null, again: true },
+      { tool: PROPOSE_CHANGES, outcome: 'applied', reason: null, again: true },
+    ]);
+  });
+
   it('sends one shown event, then one applied event, with no id of the chat', () => {
     const call = propose(PROPOSE_CHANGES);
     callsAnswered([call], [shared(call, { outcome: 'applied' })]);

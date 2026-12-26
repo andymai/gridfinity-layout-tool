@@ -25,7 +25,11 @@ describe('startersFor', () => {
     expect(shown('layout', 'default')).toEqual({ requests: ['fillRest', 'add'], docs: ['margin'] });
     expect(shown('layout', 'stash')).toEqual({ requests: ['stash', 'add'], docs: ['margin'] });
     expect(shown('designer', 'default').requests).toEqual(['scoop', 'compartments']);
-    expect(shown('designer', 'pockets').requests).toEqual(['fingerAccess', 'spacePockets']);
+    expect(shown('designer', 'pockets').requests).toEqual(['pack', 'fingerAccess']);
+    expect(shown('designer', 'pockets', new Set(['pack'])).requests).toEqual([
+      'fingerAccess',
+      'spacePockets',
+    ]);
     expect(shown('baseplate', 'split')).toEqual({
       requests: ['joinPieces', 'magnets'],
       docs: ['split'],

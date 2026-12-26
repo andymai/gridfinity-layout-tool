@@ -15,9 +15,9 @@ import { useLayoutStore } from '@/core/store';
 import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type * as BinDesignChecks from '@/features/bin-designer/utils/binDesignChecks';
 import type * as BinDesigner from '@/features/bin-designer';
-import { loadDesign, saveDesign, useDesignerStore } from '@/features/bin-designer';
+import { listDesigns, loadDesign, saveDesign, useDesignerStore } from '@/features/bin-designer';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
-import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
+import { loadRegistry, subscribeToRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type { DesignId } from '@/core/types';
 import { commandBus } from '@/core/cqrs';
@@ -346,6 +346,34 @@ describe('applyDesignCall', () => {
   });
 });
 
+describe('a Stop during Apply', () => {
+  it('changes nothing when it comes before the write', async () => {
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    const before = useDesignerStore.getState().params;
+    const mutations = createCqrsMutations(commandBus);
+    await expect(applyDesignCall(card, mutations, true, AbortSignal.abort())).rejects.toThrow();
+    expect(useDesignerStore.getState().params).toBe(before);
+  });
+
+  it('makes no design when it comes while the open edits save', async () => {
+    window.history.pushState({}, '', '/');
+    const card = await prepared(
+      call([{ path: 'width', value: 3 }], { target: 'new', name: 'Spice tray' })
+    );
+    const saved = async (): Promise<number> => {
+      const designs = await listDesigns();
+      return isOk(designs) ? designs.value.length : -1;
+    };
+    const before = await saved();
+    const stop = new AbortController();
+    gate.onSettle = () => stop.abort();
+    const mutations = createCqrsMutations(commandBus);
+    await expect(applyDesignCall(card, mutations, true, stop.signal)).rejects.toThrow();
+    expect(await saved()).toBe(before);
+    expect(window.location.pathname).toBe('/');
+  });
+});
+
 describe('the build that the result of Apply waits for', () => {
   const live = new AbortController().signal;
   let unhost: () => void = () => undefined;
@@ -455,6 +483,20 @@ describe('more designs in one card', () => {
       ['Tray 3x1', 3, 1, 6],
       ['Tray 3x4', 3, 4, 6],
     ]);
+  });
+
+  it('makes all of them when Stop comes after the first, so no card is half applied', async () => {
+    const card = await prepared(trays());
+    const stop = new AbortController();
+    const unsubscribe = subscribeToRegistry(() => stop.abort());
+    const made = await applyDesignCall(
+      card,
+      createCqrsMutations(commandBus),
+      true,
+      stop.signal
+    ).finally(unsubscribe);
+    expect(stop.signal.aborted).toBe(true);
+    expect(made).toMatchObject({ outcome: 'applied', designIds: { length: 3 } });
   });
 
   it('refuses the card when one design is refused, naming its place', async () => {

@@ -13,7 +13,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { createDefaultEnvelope } from '@/shared/items/defaultEnvelope';
 import type { ImportedMeshStructure, ItemEnvelope } from '@/shared/types/item';
 import { resetAllStores } from '@/test/testUtils';
-import { CheckUnavailable, designShown } from '@/features/ask-ai/adapter';
+import { CheckUnavailable, designOrItsSave, designShown } from '@/features/ask-ai/adapter';
 import { designerAdapter, designerPlace } from './designerAdapter';
 import { markWritten } from './appliedBuild';
 import { checkDesignFindings } from './designCheck';
@@ -386,6 +386,15 @@ describe('the designer starters that fit', () => {
 });
 
 describe('the designer situation', () => {
+  it('gives new work after half bins go on or off, which change the sizes a pack may use', () => {
+    const { situation } = designerAdapter;
+    const { ui } = useDesignerStore.getState();
+    const before = situation?.subject?.();
+    useDesignerStore.setState({ ui: { ...ui, halfGridMode: !ui.halfGridMode } });
+    expect(situation?.subject?.()).not.toBe(before);
+    useDesignerStore.setState({ ui });
+  });
+
   it('names a bin with pockets, a build that failed, and an item with no checks', () => {
     const { situation } = designerAdapter;
     // The shared reset leaves the designer store as the test before left it.
@@ -670,6 +679,16 @@ describe('the design on screen', () => {
     useDesignerStore.setState({ currentDesignId: null });
     expect(designShown({ designId: null, session: session + 1 })).toBe(true);
     expect(designShown({ designId: null, session })).toBe(false);
+  });
+
+  it('is still the unsaved design after its first save, until another design opens', () => {
+    const { designSession: session } = useDesignerStore.getState();
+    useDesignerStore.setState({ currentDesignId: 'd1' });
+    expect(designShown({ designId: null, session })).toBe(false);
+    expect(designOrItsSave({ designId: null, session })).toBe(true);
+    expect(designOrItsSave({ designId: 'd2', session })).toBe(false);
+    useDesignerStore.setState({ currentDesignId: 'd2', designSession: session + 1 });
+    expect(designOrItsSave({ designId: null, session })).toBe(false);
   });
 });
 

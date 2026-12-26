@@ -45,6 +45,38 @@ const props = {
 };
 
 describe('AskAiAnswer', () => {
+  it('keeps a change that a new question passed, in place of the stop notice', () => {
+    const passed = {
+      call: { id: 'toolu_a', name: 'rename_item', input: {} },
+      title: 'Rename two bins',
+      data: { tool: 'rename' },
+    };
+    const onReview = vi.fn();
+    const stopped = exchange({ text: '', status: 'stopped', passed });
+    const { rerender } = render(
+      <AskAiAnswer {...props} last={false} exchange={stopped} onReview={onReview} />
+    );
+    expect(screen.getByText('Rename two bins')).toBeInTheDocument();
+    expect(screen.queryByText('Stopped.')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Review again' }));
+    expect(onReview).toHaveBeenCalledTimes(1);
+
+    const loading = { pending: null, messages: [], calls: [], state: 'loading' as const };
+    rerender(
+      <AskAiAnswer
+        {...props}
+        last={false}
+        exchange={{ ...stopped, request: { ...loading, review: true } }}
+        onReview={onReview}
+      />
+    );
+    expect(screen.queryByText('Rename two bins')).not.toBeInTheDocument();
+    rerender(<AskAiAnswer {...props} last={false} exchange={{ ...stopped, passed: null }} />);
+    expect(screen.queryByText('Stopped.')).not.toBeInTheDocument();
+    rerender(<AskAiAnswer {...props} exchange={exchange({ text: '', status: 'stopped' })} />);
+    expect(screen.getByText('Stopped.')).toBeInTheDocument();
+  });
+
   it('names the one call that the browser prepares, and no single one of several', () => {
     const loading = { pending: {}, messages: [], calls: [], state: 'loading' as const };
     const step = (id: string, key: string) => ({

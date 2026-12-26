@@ -2,12 +2,13 @@ import {
   AUTO_COMPACT_FILL,
   AUTO_COMPACT_TURNS,
   MAX_FOCUS_CHARS,
+  askFields,
   canCondense,
+  chatFields,
   chatFill,
   reportedSize,
   condensedOf,
   moveEarlier,
-  summaryField,
 } from './condense';
 import {
   condensed,
@@ -46,10 +47,8 @@ import {
   localExchange,
   noteEvent,
   noteMessage,
-  passRequests,
   restoredExchanges,
   resultsOf,
-  sendable,
   settleSteps,
   statusOf,
   unavailableCall,
@@ -59,6 +58,7 @@ import { picturesField, takePictures } from './pictures';
 import type { HeldPictures } from './pictures';
 import { readEvents } from './stream';
 import { traceFields } from './askFacts';
+import { createReviews, passRequests } from './review';
 import type {
   AskedPart,
   AskPhoto,
@@ -162,9 +162,7 @@ export function createSession(host: SessionHost): Session {
       const response = await post(
         {
           op: 'compact',
-          sessionId: before.sessionId,
-          ...summaryField(before),
-          turns: sendable(before.turns),
+          ...chatFields(before),
           ...(wanted ? { focus: wanted } : {}),
           analytics,
         },
@@ -351,15 +349,7 @@ export function createSession(host: SessionHost): Session {
       const now = chat();
       return post(
         {
-          op: 'ask',
-          sessionId: now.sessionId,
-          question: text,
-          page,
-          locale,
-          ...summaryField(now),
-          turns: sendable(now.turns),
-          ...(command === undefined ? {} : { command }),
-          ...photoField(photo),
+          ...askFields(now, current, locale),
           // JSON drops it when undefined. A Retry asks again, so it reads the screen as it is then.
           onScreen,
           // Condensing moves the head that the envelope signed.
@@ -400,8 +390,17 @@ export function createSession(host: SessionHost): Session {
     return true;
   }
 
+  const { review, answerReview } = createReviews({
+    host,
+    changed,
+    busy,
+    claim: () => (controller = new AbortController()).signal,
+    settle,
+  });
+
   async function answerRequest(target: Exchange, answer: RequestAnswer): Promise<void> {
     const request = target.request;
+    if (request?.review) return answerReview(target, answer);
     if (request?.state !== 'asking' || target.status !== 'asking' || !inChat(target)) return;
     if (controller) {
       queued = { target, answer };
@@ -433,13 +432,11 @@ export function createSession(host: SessionHost): Session {
       const response = await post(
         {
           op: 'resume',
-          sessionId: before.sessionId,
+          ...chatFields(before),
           pending: sent.pending,
           ...photoField(target.photo),
           ...picturesField(pictures.get(target.id)),
           results: sent.results,
-          ...summaryField(before),
-          turns: sendable(before.turns),
           ...traced(analytics, target),
         },
         abort.signal
@@ -548,6 +545,7 @@ export function createSession(host: SessionHost): Session {
     ask,
     answerHere,
     answerRequest,
+    review,
     stop,
     retry,
     newChat,
