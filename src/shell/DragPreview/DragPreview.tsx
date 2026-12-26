@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useInteractionStore, useViewStore, useLayoutStore } from '@/core/store';
-import { getBaseCellSize, DEFAULT_CATEGORY_COLOR } from '@/core/constants';
+import { getBaseCellSize, getCellSizeY, DEFAULT_CATEGORY_COLOR } from '@/core/constants';
+import { effectiveGridUnitMmY } from '@/core/types';
 import { getContrastColor } from '@/shared/utils';
 import { useResponsive } from '@/shared/hooks';
 import { binShapeOutline } from '@/shared/utils/binShapeOutline';
@@ -14,10 +15,12 @@ import { BinShapeFill } from '@/shared/components/BinShapeFill';
 export function DragPreview() {
   const interaction = useInteractionStore((state) => state.interaction);
   const zoom = useViewStore((state) => state.zoom);
-  const { bins, categories } = useLayoutStore(
+  const { bins, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
     useShallow((state) => ({
       bins: state.layout.bins,
       categories: state.layout.categories,
+      gridUnitMm: state.layout.gridUnitMm,
+      gridUnitMmY: effectiveGridUnitMmY(state.layout),
     }))
   );
 
@@ -45,6 +48,7 @@ export function DragPreview() {
   // Must call hooks unconditionally before any early returns
   const { viewportWidth } = useResponsive();
   const cellSize = Math.round(getBaseCellSize(viewportWidth) * zoom);
+  const cellSizeY = getCellSizeY(cellSize, gridUnitMm, gridUnitMmY);
 
   if (!interaction || !mousePos) return null;
 
@@ -69,7 +73,7 @@ export function DragPreview() {
   // Use clickOffset from interaction if available for smooth dragging
   // Otherwise fall back to centering on cursor
   let previewOffsetX = cellSize / 2;
-  let previewOffsetY = cellSize / 2;
+  let previewOffsetY = cellSizeY / 2;
 
   if (interaction.type === 'drag' && interaction.clickOffset) {
     previewOffsetX = interaction.clickOffset.x;
@@ -93,10 +97,10 @@ export function DragPreview() {
         const offsetX = (bin.x - minX) * (cellSize + gap);
         // Calculate offset from the top of the bounding box (maxYTop)
         // Bins with the same top edge (y + depth) get the same offsetY
-        const offsetY = (maxYTop - (bin.y + bin.depth)) * (cellSize + gap);
+        const offsetY = (maxYTop - (bin.y + bin.depth)) * (cellSizeY + gap);
 
         const width = bin.width * cellSize + (bin.width - 1) * gap;
-        const height = bin.depth * cellSize + (bin.depth - 1) * gap;
+        const height = bin.depth * cellSizeY + (bin.depth - 1) * gap;
         const shape = binShapeOutline(bin);
 
         return (
