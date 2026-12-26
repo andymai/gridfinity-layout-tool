@@ -12,7 +12,6 @@ import type { DesignRules, PreparedDesign } from '@/agent/changes/designChanges'
 import type { Settings } from './designCallShared';
 import { layPocketsOut, pocketRulesOf, preparePocketsOn } from './designPockets';
 import type { Cutout } from '@/shared/types/bin';
-import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import type { PreparedPockets } from './designPockets';
 
 type PocketPreview = Extract<PreparedPockets, { kind: 'preview' }>;
@@ -21,6 +20,8 @@ type Size = PackedSize['from'];
 
 /** The tries for a taller bin: each one stops at the first change that needs more height. */
 const MAX_HEIGHTS = 10;
+/** The bin sizes that a pack tries, smallest first, when the app refuses the size before. */
+const MAX_SIZES = 16;
 const LONGEST = CUTOUT_CHANGE_LIMITS.BIN_UNITS.max;
 
 type Refusal = { readonly refused: Extract<PreparedDesign, { kind: 'refused' }> };
@@ -41,6 +42,10 @@ export type PackedDesign =
 const sizeOf = (params: Settings): Size => ({
   width: Number(params.width),
   depth: Number(params.depth),
+});
+const square = (side: number): Size => ({
+  width: Math.min(LONGEST, side),
+  depth: Math.min(LONGEST, side),
 });
 const area = (size: Size): number => size.width * size.depth;
 const words = (size: Size): string => `${size.width} x ${size.depth} grid units`;
@@ -68,37 +73,7 @@ function leaves(ids: readonly string[]): Refusal {
 const reasonOf = ({ refused }: Refusal): string =>
   refused.data.outcome === 'refused' ? refused.data.reason : '';
 
-/** The length of each pocket with its copies, or of its whole group, since a pack moves those as one. */
-function spans(pockets: readonly Cutout[]): readonly number[] {
-  const units = new Map<string, Cutout[]>();
-  for (const pocket of pockets) {
-    const unit = pocket.groupId ?? pocket.id;
-    units.set(unit, [...(units.get(unit) ?? []), ...expandCutoutArray(pocket)]);
-  }
-  return [...units.values()].map((unit) =>
-    Math.max(
-      Math.max(...unit.map((c) => c.x + c.width)) - Math.min(...unit.map((c) => c.x)),
-      Math.max(...unit.map((c) => c.y + c.depth)) - Math.min(...unit.map((c) => c.y))
-    )
-  );
-}
-
-/** The square floors to pack on when the bin is too small, from what the pockets take up. */
-function squares(from: Size, laid: Settings): readonly Size[] {
-  const cell = Number(laid.gridUnitMm);
-  const pockets = pocketsIn(laid);
-  const cells = pockets
-    .flatMap((pocket) => expandCutoutArray(pocket))
-    .reduce((sum, copy) => sum + (copy.width * copy.depth) / cell ** 2, 0);
-  const least = Math.max(
-    from.width,
-    from.depth,
-    Math.ceil(Math.sqrt(cells)),
-    ...spans(pockets).map((mm) => Math.ceil(mm / cell))
-  );
-  const sides = [1, 2, 4].map((times) => Math.min(LONGEST, times * least));
-  return [...new Set(sides)].map((side) => ({ width: side, depth: side }));
-}
+const key = (size: Size): string => `${size.width}x${size.depth}`;
 
 /**
  * A design change that packs its pockets, at the smallest bin that holds them. A bin whose floor
@@ -153,27 +128,35 @@ export function preparePackOn(
     if (close !== undefined) return refuse(`The pack ${issueWhat(close)}.`);
     return { prepared: sized, pockets: ran };
   };
-  const smallestOn = (floor: Size): Size =>
-    rules.smallestBin({ ...params, ...floor }, fit) ?? floor;
-  /** The pockets that a pack on this floor leaves past it. */
-  const pastOn = (floor: Size): readonly string[] =>
-    rules.offFloor(rules.arrange({ ...params, ...floor }, fit)).ids;
 
-  let blocked: string | null = null;
-  const least = smallestOn(from);
-  let held = packAt(least);
-  if ('refused' in held && pastOn(from).length === 0) {
-    blocked = `The pockets would fit ${words(least)}, but the app refuses that size: ${reasonOf(held)}`;
-    if (area(least) < area(from)) held = packAt(from);
-  } else if ('refused' in held) {
-    for (const floor of squares(from, params)) {
-      const size = smallestOn(floor);
-      const past = pastOn(size);
-      held = past.length === 0 ? packAt(size) : leaves(past);
-      if (past.length === 0) break;
+  // A small square comes first, as a pack on a long floor can give one long row.
+  const side = Math.max(from.width, from.depth, rules.packSide(params));
+  const largest = square(LONGEST);
+  const tried = new Set<string>();
+  let refusedAt: { readonly size: Size; readonly refusal: Refusal } | null = null;
+  let held: Held | null = null;
+  for (const floor of [from, square(side), square(2 * side), largest]) {
+    for (const size of rules.packSizes({ ...params, ...floor }, fit, MAX_SIZES)) {
+      if (tried.has(key(size))) continue;
+      if (tried.size === MAX_SIZES) break;
+      tried.add(key(size));
+      const packed = packAt(size);
+      if (!('refused' in packed)) {
+        held = packed;
+        break;
+      }
+      refusedAt ??= { size, refusal: packed };
     }
+    if (held !== null || tried.size === MAX_SIZES) break;
   }
-  if ('refused' in held) return held;
+  const blocked =
+    refusedAt &&
+    `The pockets would fit ${words(refusedAt.size)}, but the app refuses that size: ${reasonOf(refusedAt.refusal)}`;
+  if (held === null) {
+    if (blocked !== null) return refuse(blocked);
+    const packed = rules.arrange({ ...params, ...largest }, { kind: 'arrange', ...pack });
+    return leaves(rules.offFloor(packed).ids);
+  }
 
   const to = sizeOf(held.prepared.params);
   const onlyPacks =

@@ -39,6 +39,14 @@ export interface ArrangeRules {
    * for a bin that cannot change size, such as one with a custom footprint.
    */
   smallestBin(params: Settings, op: Extract<ArrangeOp, { kind: 'fit' }>): Size | null;
+  /** Bin sizes up to this one that the packing holds every pocket in: `count` at most, smallest first. */
+  packSizes(
+    params: Settings,
+    op: Extract<ArrangeOp, { kind: 'fit' }>,
+    count: number
+  ): readonly Size[];
+  /** The side of the square floor that a pack needs at least, from what the pockets take up. */
+  packSide(params: Settings): number;
   /** The pockets that an op on these ids takes: each one, with the rest of its group. */
   members(params: Settings, ids: readonly string[]): readonly Cutout[];
   /** How many units an op on these ids moves as one: a group counts once. */
