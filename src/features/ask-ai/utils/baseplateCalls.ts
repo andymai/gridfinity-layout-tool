@@ -9,6 +9,7 @@ import type {
   PreparedBaseplate,
   SettingDiff,
 } from '@/agent/changes/baseplateChanges';
+import { trimOverhangs } from '@/shared/utils/overhangTrim';
 import { sameJson } from '@/shared/utils/stableJson';
 import { stashedBinNames } from '@/shared/utils/stashedBins';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
@@ -102,6 +103,9 @@ const summaryOf = (input: unknown): string => {
   const summary = (input as { summary?: unknown } | null)?.summary;
   return typeof summary === 'string' ? summary : '';
 };
+
+const centersGrid = (input: unknown): boolean =>
+  (input as { center?: unknown } | null)?.center !== undefined;
 
 const refusal = (reason: string): ProposeBaseplateChangesData => ({
   outcome: 'refused',
@@ -256,6 +260,9 @@ export function applyBaseplateCall(
       kept = restoreKeptBins(before, mutations);
     }
     if (resize !== undefined) mutations.updateDrawer(resize);
+    if (centersGrid(data.input)) {
+      trimOverhangs(useLayoutStore.getState().layout, mutations.updateBin);
+    }
     if (lowProfile !== null) mutations.setLowProfileBase(lowProfile);
     return kept;
   });
