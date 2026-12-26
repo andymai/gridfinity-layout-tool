@@ -334,19 +334,40 @@ jobs:
     name: Integration Tests
     if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
-    services:
-      redis:
-        # Not Docker Hub: it refuses anonymous pulls from the shared
-        # hosted-runner addresses (429, or "authentication required").
-        image: public.ecr.aws/docker/library/redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 5
     steps:
+      # A step and not a service container: a service takes one image, and each
+      # public registry can refuse the shared hosted-runner addresses. The
+      # digest makes every source serve the same bytes.
+      - name: Start Redis
+        env:
+          REDIS_SOURCES: public.ecr.aws/docker/library mirror.gcr.io/library docker.io/library
+          REDIS_IMAGE: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+        run: |
+          image=''
+          for source in $REDIS_SOURCES; do
+            if timeout 60 docker pull "$source/$REDIS_IMAGE"; then
+              image="$source/$REDIS_IMAGE"
+              break
+            fi
+            echo "::warning::$source did not serve the Redis image"
+          done
+          if [ -z "$image" ]; then
+            echo "::error::No registry served $REDIS_IMAGE, so the integration tests cannot run. Tried: $REDIS_SOURCES"
+            exit 1
+          fi
+
+          docker run -d --name redis -p 6379:6379 "$image"
+          for _ in $(seq 1 30); do
+            if docker exec redis redis-cli ping; then
+              echo "Redis is ready, from $image"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs redis
+          echo "::error::Redis from $image did not answer within 30 tries"
+          exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup pnpm + Node and install dependencies
