@@ -9,7 +9,7 @@ import type {
   PreparedBaseplate,
   SettingDiff,
 } from '@/agent/changes/baseplateChanges';
-import { fitBinsToPlate } from '@/shared/utils/overhangTrim';
+import { fitBinsToPlate, stashBinsWithoutRoom } from '@/shared/utils/overhangTrim';
 import { sameJson } from '@/shared/utils/stableJson';
 import { stashedBinNames, stashedByPlate, stashedByWholeCells } from '@/shared/utils/stashedBins';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
@@ -236,9 +236,8 @@ export function applyBaseplateCall(
     if (writeParams) mutations.setBaseplateParams(prepared.params, shift ?? undefined);
     else if (shift !== null) mutations.updateDrawer(shift);
     if (resize !== undefined) mutations.updateDrawer(resize);
-    if (centersGrid(data.input)) {
-      fitBinsToPlate(before, () => useLayoutStore.getState().layout, mutations);
-    }
+    const settle = centersGrid(data.input) ? fitBinsToPlate : stashBinsWithoutRoom;
+    settle(before, () => useLayoutStore.getState().layout, mutations);
   });
   const after = useLayoutStore.getState().layout;
   if (after === before) {

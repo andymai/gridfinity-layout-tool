@@ -6,9 +6,9 @@ import { resolveDrawerUpdate } from '@/core/cqrs/v2/domain/drawer/updateDrawer';
 import { setBaseplateParams } from '@/core/cqrs/v2/domain/layout/setBaseplateParams';
 import { updateBin } from '@/core/cqrs/v2/domain/bin/updateBin';
 import { isErr, ok } from '@/core/result';
-import type { Layout } from '@/core/types';
+import type { BinId, Layout } from '@/core/types';
 import type { GridWrites } from './centerGrid';
-import { fitBinsToPlate } from './overhangTrim';
+import { fitBinsToPlate, stashBinsWithoutRoom } from './overhangTrim';
 import { sameJson } from './stableJson';
 
 const MAX_NAMES = 5;
@@ -42,6 +42,23 @@ function writtenLayout(
   return after;
 }
 
+const withStashed = (layout: Layout, id: BinId): Layout => ({
+  ...layout,
+  bins: settledBins(layout.bins, [id], undefined),
+});
+
+/** The layout after new plate settings with no centered grid, which trims no bin. */
+function plateLayout(layout: Layout, writes: PlateWrites): Layout {
+  let after = writtenLayout(layout, writes);
+  stashBinsWithoutRoom(layout, () => after, {
+    moveBinToStaging: (id) => {
+      after = withStashed(after, id);
+      return ok(undefined);
+    },
+  });
+  return after;
+}
+
 /** The layout after a centered grid and its trims. */
 export function centeredLayout(layout: Layout, writes: GridWrites): Layout {
   let after = writtenLayout(layout, writes);
@@ -56,7 +73,7 @@ export function centeredLayout(layout: Layout, writes: GridWrites): Layout {
       return ok(undefined);
     },
     moveBinToStaging: (id) => {
-      after = { ...after, bins: settledBins(after.bins, [id], undefined) };
+      after = withStashed(after, id);
       return ok(undefined);
     },
   });
@@ -72,9 +89,9 @@ const namesOfStashed = (before: Layout, { bins }: Layout): string[] =>
 export const stashedBinNames = (layout: Layout, writes: GridWrites): string[] =>
   namesOfStashed(layout, centeredLayout(layout, writes));
 
-/** The bins that new plate settings send to the stash with no centered grid, which trims no bin. */
+/** The bins that new plate settings send to the stash with no centered grid. */
 export const stashedByPlate = (layout: Layout, writes: PlateWrites): string[] =>
-  namesOfStashed(layout, writtenLayout(layout, writes));
+  namesOfStashed(layout, plateLayout(layout, writes));
 
 /** How many more bins go to the stash when whole cells follow equal margins. */
 export const stashedByWholeCells = (layout: Layout, whole: GridWrites, even: GridWrites): number =>

@@ -6,7 +6,8 @@ import type { Bin, BinId, Layout, OverhangConfig } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { Mutations } from '@/shared/contexts';
 import { builtBinOverhang, resolveBinOverhang } from './drawerMargin';
-import { placedSlant, slantConflicts } from './placedSlant';
+import { placedSlant, slantConflicts, slantZone } from './placedSlant';
+import type { SlantConflict } from './placedSlant';
 
 const EPS_MM = 1e-6;
 
@@ -73,21 +74,47 @@ export function trimmedOverhangs(layout: PlateLayout): TrimmedOverhang[] {
   });
 }
 
+type ZoneOf = (bin: Bin) => ReturnType<typeof slantZone>;
+
+/** Every leaning bin asks for the zones of all the others, so each is worked out once. */
+function zonesOn(layout: Layout): ZoneOf {
+  const known = new Map<Bin, ReturnType<ZoneOf>>();
+  return (bin) => {
+    const zone = known.get(bin) ?? slantZone(bin, layout);
+    known.set(bin, zone);
+    return zone;
+  };
+}
+
+const conflictsOf = (bin: Bin, layout: Layout, zoneOf: ZoneOf): SlantConflict[] =>
+  slantConflicts(bin, placedSlant(bin, layout), layout, undefined, zoneOf);
+
 /**
- * The new plate leaves no room for the slant of the bin: its end support moves
- * outside, or the margins no longer hold the bin upright. The placement check takes
- * this for a problem that the bin had, as it reads the new plate alone.
+ * Stashes each bin that the new plate leaves no room to lean: its end support moves
+ * outside or reaches another bin, or the margins no longer hold the bin upright. The
+ * low-profile base makes a support longer. A problem that the bin had stays. The
+ * placement check cannot tell the two apart, as it reads the new plate alone.
  */
-function leansWithoutRoom(was: Bin, before: Layout, now: Layout): boolean {
-  const bin = now.bins.find((one) => one.id === was.id);
-  if (bin === undefined || bin.layerId === STAGING_ID) return false;
-  if (hasSupportOutside(bin, now) && !hasSupportOutside(was, before)) return true;
-  const slant = placedSlant(was, before) === null ? placedSlant(bin, now) : null;
-  if (slant === null) return false;
-  const had = slantConflicts(was, null, before);
-  return slantConflicts(bin, slant, now).some(
-    (conflict) => !had.some((old) => old.with.id === conflict.with.id && old.kind === conflict.kind)
-  );
+export function stashBinsWithoutRoom(
+  before: Layout,
+  now: () => Layout,
+  { moveBinToStaging }: Pick<BinWrites, 'moveBinToStaging'>
+): void {
+  const zoneBefore = zonesOn(before);
+  // Nothing but the stash changes from here on, and it changes no zone.
+  const zoneNow = zonesOn(now());
+  for (const was of before.bins) {
+    const layout = now();
+    const bin = layout.bins.find((one) => one.id === was.id);
+    if (bin === undefined || bin.layerId === STAGING_ID || !zoneNow(bin).slanted) continue;
+    const had = conflictsOf(was, before, zoneBefore);
+    const leavesNoRoom =
+      (hasSupportOutside(bin, layout) && !hasSupportOutside(was, before)) ||
+      conflictsOf(bin, layout, zoneNow).some(
+        ({ kind, with: other }) => !had.some((old) => old.with.id === other.id && old.kind === kind)
+      );
+    if (leavesNoRoom) moveBinToStaging(bin.id);
+  }
 }
 
 /**
@@ -102,7 +129,5 @@ export function fitBinsToPlate(
   for (const { id, overhang } of trimmedOverhangs(now())) {
     if (isErr(updateBin(id, { overhang }))) moveBinToStaging(id);
   }
-  for (const bin of before.bins) {
-    if (leansWithoutRoom(bin, before, now())) moveBinToStaging(bin.id);
-  }
+  stashBinsWithoutRoom(before, now, { moveBinToStaging });
 }
