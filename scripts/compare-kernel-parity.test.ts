@@ -39,6 +39,14 @@ describe('compareStrict', () => {
     ]);
   });
 
+  it('names the commit that each side was built from', () => {
+    const { lines } = compareStrict(
+      { ...file(BIN), commit: '0a4446a35' },
+      { ...file(BIN), commit: '1b5557b46-dirty' }
+    );
+    expect(lines[0]).toBe('commit: reference 0a4446a35, candidate 1b5557b46-dirty');
+  });
+
   it('fails on a volume that moves by more than one part in a million', () => {
     expect(strict([BIN], [{ ...BIN, volume: 20_000.01 }])).toEqual([]);
     expect(strict([BIN], [{ ...BIN, volume: 20_000.03 }])).toEqual([
@@ -112,8 +120,9 @@ describe('mergeShards', () => {
   });
 
   it('joins the shards of one side', () => {
-    const merged = mergeShards([shard('1/2', BIN), shard('2/2', LID)]);
-    expect(merged.rows).toEqual([BIN, LID]);
+    const commit = '0a4446a35';
+    const shards = [shard('1/2', BIN), shard('2/2', LID)].map((f) => ({ ...f, commit }));
+    expect(mergeShards(shards)).toEqual({ kernel: 'occt-wasm', commit, rows: [BIN, LID] });
   });
 
   it('refuses a name that occurs twice', () => {
@@ -123,6 +132,19 @@ describe('mergeShards', () => {
   it('refuses a set of shards with a gap, which both sides could share', () => {
     expect(() => mergeShards([shard('1/3', BIN), shard('3/3', LID)])).toThrow(
       'shard 2/3 is missing'
+    );
+  });
+
+  it.each([
+    ['commit', '0a4446a35', '1b5557b46'],
+    ['kernel', 'occt-wasm', 'brepkit'],
+  ])('refuses shards that differ in their %s', (column, first, second) => {
+    const shards = [
+      { ...shard('1/2', BIN), [column]: first },
+      { ...shard('2/2', LID), [column]: second },
+    ];
+    expect(() => mergeShards(shards)).toThrow(
+      `the files of one side differ in their ${column}: ${first}, ${second}`
     );
   });
 });

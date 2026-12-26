@@ -5,7 +5,8 @@
  * only the triangle count of a bin, so a face that moves can pass them.
  *
  * Run it in two clean worktrees on one machine, main at the merge base and the
- * branch, once per shard (1/4 to 4/4):
+ * branch, once per shard (1/4 to 4/4). Start with an empty $DIR, and compare only
+ * when every run exits 0:
  *
  *   GEOM_OUT=$DIR/main-1.json GEOM_SHARD=1/4 \
  *     ./node_modules/.bin/vitest run --config vitest.profile.config.ts geometrySnapshot
@@ -32,7 +33,8 @@
  * - detached margin rails, loose dovetail keys, assemblies, tool racks, fit
  *   samples and the fit test.
  */
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { mesh } from 'brepjs';
 import { afterAll, beforeAll, describe, it } from 'vitest';
@@ -312,10 +314,11 @@ function selectCases(): GeometryCase[] {
 
 describe.skipIf(!OUT)(`geometry snapshot (${getKernelName()}, shard ${SHARD})`, () => {
   let recorder: RowRecorder | undefined;
+  let commit = '';
 
   beforeAll(async () => {
-    // A run that dies must not leave the file of an older run to compare with.
-    if (OUT) rmSync(OUT, { force: true });
+    const describeHead = ['describe', '--always', '--dirty', '--exclude=*', '--abbrev=12'];
+    commit = execFileSync('git', describeHead, { encoding: 'utf8' }).trim();
     await initBrepjs();
     // Without its font a caption is left out with no error, on both sides.
     await loadTestFonts();
@@ -330,7 +333,10 @@ describe.skipIf(!OUT)(`geometry snapshot (${getKernelName()}, shard ${SHARD})`, 
     const rows = recorder?.rows();
     if (!OUT || !rows) return;
     mkdirSync(dirname(OUT), { recursive: true });
-    writeFileSync(OUT, JSON.stringify({ kernel: getKernelName(), shard: SHARD, rows }, null, 1));
+    writeFileSync(
+      OUT,
+      JSON.stringify({ kernel: getKernelName(), shard: SHARD, commit, rows }, null, 1)
+    );
     console.log(`wrote ${rows.length} rows to ${OUT}`);
   });
 

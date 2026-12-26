@@ -40,6 +40,8 @@ export interface ParityFile {
   readonly kernel: string;
   /** `2/4` when the run built one part of the rows. */
   readonly shard?: string;
+  /** What `git describe --always --dirty` gave when the run started. */
+  readonly commit?: string;
   readonly rows: readonly ParityRow[];
 }
 
@@ -182,6 +184,7 @@ export function compareStrict(ref: ParityFile, cmp: ParityFile): Comparison {
   return {
     problems,
     lines: [
+      `commit: reference ${ref.commit ?? 'unknown'}, candidate ${cmp.commit ?? 'unknown'}`,
       `rows: reference ${ref.rows.length}, candidate ${cmp.rows.length}`,
       `build time: reference ${seconds(ref)} s, candidate ${seconds(cmp)} s`,
       ...list('row(s) fail to build in the same way on both sides', brokenOnBoth),
@@ -194,6 +197,12 @@ export function compareStrict(ref: ParityFile, cmp: ParityFile): Comparison {
 
 /** Join the shard files of one side. Throws when they cannot be one full run. */
 export function mergeShards(files: readonly ParityFile[]): ParityFile {
+  for (const column of ['kernel', 'commit'] as const) {
+    const values = [...new Set(files.map((f) => f[column] ?? 'unknown'))];
+    if (values.length > 1) {
+      throw new Error(`the files of one side differ in their ${column}: ${values.join(', ')}`);
+    }
+  }
   const rows = files.flatMap((f) => f.rows);
   const seen = new Set<string>();
   for (const { name } of rows) {
@@ -207,7 +216,7 @@ export function mergeShards(files: readonly ParityFile[]): ParityFile {
       if (!shards.has(`${i}/${total}`)) throw new Error(`shard ${i}/${total} is missing`);
     }
   }
-  return { kernel: files[0]?.kernel ?? '', rows };
+  return { kernel: files[0]?.kernel ?? '', commit: files[0]?.commit, rows };
 }
 
 /** The files of each side, or null when the arguments make no sense. */
