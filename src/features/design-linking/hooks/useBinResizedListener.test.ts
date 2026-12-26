@@ -36,6 +36,10 @@ vi.mock('@/features/bin-designer/storage', async (importOriginal) => ({
   writeDesignParams: vi.fn(),
 }));
 
+vi.mock('@/features/bin-designer/hooks/saveClosedDesigner', () => ({
+  saveClosedDesigner: vi.fn(() => Promise.resolve(true)),
+}));
+
 vi.mock('@/features/bin-designer/hooks/useCustomBins', () => ({
   useCustomBins: vi.fn(),
 }));

@@ -25,6 +25,7 @@ import {
   useCustomBins,
   useDesignerStore,
   loadDesign,
+  saveClosedDesigner,
   writeDesignParams,
 } from '@/features/bin-designer';
 import { isErr, isOk } from '@/core/result';
@@ -198,16 +199,17 @@ export function useBinResizedListener(): void {
         return true;
       };
 
-      // If the designer is currently open for this design, push dimensions
-      // directly into the designer store. This triggers auto-save naturally,
-      // which persists to IDB and emits `design-saved` for sibling cascade.
+      // The designer's store keeps its design after the page closes, and opens
+      // on it again without a read. So the new size goes into that store, as one
+      // step of its undo history, and the save sizes the siblings through
+      // `design-saved`.
       if (useDesignerStore.getState().currentDesignId === linkedDesignId) {
         const openName =
           registryRef.current.find((r) => r.id === linkedDesignId)?.name ?? linkedDesignId;
         if (refusedByLimits(useDesignerStore.getState().params, openName)) return;
         if (refusedBySupport()) return;
-        const designerSetParams = useDesignerStore.getState().setParams;
-        designerSetParams({
+        const { params: before, setParams } = useDesignerStore.getState();
+        setParams({
           width: newDimensions.width,
           depth: newDimensions.depth,
           height: newDimensions.height,
@@ -218,6 +220,13 @@ export function useBinResizedListener(): void {
           ? nameAfterResize(listed.name, listed, newDimensions)
           : linkedDesignId;
         showDesignerUpdatedDialogRef.current(binId, linkedDesignId, designName);
+        if (!(await saveClosedDesigner(before))) {
+          addToastRef.current({
+            message: tRef.current('designLinking.toast.designUpdateFailed'),
+            type: 'error',
+            duration: 3000,
+          });
+        }
         return;
       }
 
