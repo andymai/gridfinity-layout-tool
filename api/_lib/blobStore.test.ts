@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type * as VercelBlobModule from '@vercel/blob';
 
@@ -23,6 +24,7 @@ import {
   getJson,
   getJsonVersion,
   getTaggedJson,
+  holdsJson,
   putJsonIfMatch,
   headBlob,
   deleteBlob,
@@ -278,6 +280,33 @@ describe('blobStore', () => {
       const error = await getTaggedJson('users/u1/x.json').catch((thrown: unknown) => thrown);
       expect(String(error)).toContain('500');
       expect(String(error)).not.toContain('u1');
+    });
+  });
+
+  describe('holdsJson', () => {
+    const tagOf = (body: string): string => `"${createHash('md5').update(body).digest('hex')}"`;
+
+    it('knows the bytes that putJson writes by their tag, and reads no body', async () => {
+      const value = { name: 'Garage – é', size: 1.5 };
+      mockPut.mockResolvedValue({});
+      await putJson('x.json', value);
+      mockHead.mockResolvedValue({ etag: tagOf(mockPut.mock.calls[0][1] as string) });
+
+      expect(await holdsJson('x.json', value)).toBe(true);
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['another body', tagOf('{"name":"Shelf"}')],
+      ['a tag that is no digest', '"1"'],
+    ])('says false for %s', async (_name, etag) => {
+      mockHead.mockResolvedValue({ etag });
+      expect(await holdsJson('x.json', { name: 'Garage' })).toBe(false);
+    });
+
+    it('says false for a blob that is not there', async () => {
+      mockHead.mockRejectedValue(new BlobNotFoundError());
+      expect(await holdsJson('missing.json', { name: 'Garage' })).toBe(false);
     });
   });
 

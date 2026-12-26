@@ -56,6 +56,7 @@ vi.mock('../../_lib/blobStore', () => ({
     const value = blobStore.get(path);
     return value === undefined ? null : { value, tagMatches: true, uploadedAt: Date.now() };
   }),
+  holdsJson: vi.fn(async () => false),
   deleteBlob: vi.fn(async (path: string) => {
     blobStore.delete(path);
   }),
@@ -333,6 +334,26 @@ describe('PUT — equal-ms tiebreaker', () => {
     expect(putJson).toHaveBeenCalledTimes(1);
     expect(mockRedis.pipeline).toHaveBeenCalledTimes(1);
     expect(recordSyncCommit).toHaveBeenCalledTimes(1);
+  });
+
+  // A read puts the body in the CDN, which then serves it over the next save.
+  it('knows a repeat of the stored write by the tag of the blob, and reads no body', async () => {
+    const { getTaggedJson, holdsJson, putJson } = await import('../../_lib/blobStore');
+    const first = makeRes();
+    await handler(putReq({ value: 'same', modifiedAt: 5000 }), first as unknown as VercelResponse);
+    vi.mocked(getTaggedJson).mockClear();
+    vi.mocked(putJson).mockClear();
+    vi.mocked(holdsJson).mockResolvedValueOnce(true);
+
+    const res = makeRes();
+    await handler(putReq({ value: 'same', modifiedAt: 5000 }), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(200);
+    expect(res._body).toEqual(first._body);
+    const stored = { value: 'same', modifiedAt: 5000, schemaVersion: 1 };
+    expect(holdsJson).toHaveBeenLastCalledWith([...blobStore.keys()][0], stored);
+    expect(getTaggedJson).not.toHaveBeenCalled();
+    expect(putJson).not.toHaveBeenCalled();
   });
 
   it('repairs index/blob divergence: a missing blob skips the tiebreaker and lets the candidate write through', async () => {
