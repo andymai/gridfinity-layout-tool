@@ -14,6 +14,7 @@ import type { SavedDesign } from '@/features/bin-designer';
 import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
 import type { Mutations } from '@/shared/contexts';
 import { forgetMargin, noteLentMargin } from '@/shared/utils/marginLedger';
+import type { LentMargin } from '@/shared/utils/marginLedger';
 import { sizeName } from '@/shared/utils/sizeName';
 import { sameJson } from '@/shared/utils/stableJson';
 import { planBinDesigns } from './planBinDesigns';
@@ -43,20 +44,32 @@ function freeName(base: string, taken: ReadonlySet<string>): string {
   return `${base} ${next}`;
 }
 
+interface FoundDesign {
+  readonly design: SavedDesign;
+  /** The margin that the design holds. */
+  readonly lent: LentMargin | null;
+}
+
 /** The design that an earlier run made for these bins, when no other layout prints from it. */
 async function earlierDesign(
-  { params }: BinDesignGroup,
+  { params, lent }: BinDesignGroup,
   base: string,
   library: readonly SavedDesign[],
   layoutId: LayoutId
-): Promise<SavedDesign | null> {
-  const stored = migrateParams(params);
-  for (const design of library) {
-    if (design.variantOf !== undefined || !isNumbered(design.name, base)) continue;
-    if (!sameJson(design.params, stored)) continue;
-    // From the chunk that has it already: a static import would split it into a file of its own.
-    const { usedInAnotherLayout } = await import('@/features/design-linking/hooks/watchMargins');
-    if (!(await usedInAnotherLayout(design.id, layoutId))) return design;
+): Promise<FoundDesign | null> {
+  const states = [{ stored: migrateParams(params), lent }];
+  // After an Undo the design gives the margin back. The link brings it in again, with its note.
+  if (lent !== null) {
+    states.push({ stored: migrateParams({ ...params, overhang: lent.previous }), lent: null });
+  }
+  for (const { stored, lent: held } of states) {
+    for (const design of library) {
+      if (design.variantOf !== undefined || !isNumbered(design.name, base)) continue;
+      if (!sameJson(design.params, stored)) continue;
+      // From the chunk that has it already: a static import would split it into a file of its own.
+      const { usedInAnotherLayout } = await import('@/features/design-linking/hooks/watchMargins');
+      if (!(await usedInAnotherLayout(design.id, layoutId))) return { design, lent: held };
+    }
   }
   return null;
 }
@@ -89,9 +102,11 @@ export async function createBinDesigns(
   for (const group of groups) {
     const plain = sizeName(group.params);
     const base = group.lent === null ? plain : nameEdge(plain);
-    const earlier = await earlierDesign(group, base, library, activeLayoutId);
-    let design = earlier;
-    if (design === null) {
+    // Two margins of one size look the same once both designs gave theirs back.
+    const given = new Set(designs.values());
+    const free = library.filter(({ id }) => !given.has(id));
+    let found = await earlierDesign(group, base, free, activeLayoutId);
+    if (found === null) {
       const name = freeName(base, taken);
       const saved = await saveDesign({
         name,
@@ -102,16 +117,16 @@ export async function createBinDesigns(
       if (isOk(saved)) {
         made.add(saved.value.id);
         taken.add(name);
-        if (isOk(registerDesign(saved.value))) design = saved.value;
+        if (isOk(registerDesign(saved.value))) found = { design: saved.value, lent: group.lent };
       }
     }
-    if (design === null) {
+    if (found === null) {
       await drop(made);
       return { kind: 'failed' };
     }
     // Without this note, the overhang would read as one that the person set by hand.
-    if (group.lent !== null) noteLentMargin(design.id, group.lent);
-    designs.set(group.key, design.id);
+    if (found.lent !== null) noteLentMargin(found.design.id, found.lent);
+    designs.set(group.key, found.design.id);
   }
 
   // The person can edit the layout, or open another one, while the designs are saved.
@@ -136,7 +151,8 @@ export async function createBinDesigns(
     }
   });
   await drop([...made].filter((id) => !used.has(id)));
+  const stillLeft = wanted?.left ?? 0;
   return used.size === 0
-    ? { kind: 'none', left }
-    : { kind: 'linked', designs: used.size, bins, left };
+    ? { kind: 'none', left: stillLeft }
+    : { kind: 'linked', designs: used.size, bins, left: stillLeft };
 }
