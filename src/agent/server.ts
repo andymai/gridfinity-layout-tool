@@ -132,6 +132,15 @@ export {
 } from './contract/manageItem';
 export type { ManageItemData } from './contract/manageItem';
 export {
+  CREATE_BIN_DESIGNS,
+  CREATE_BIN_DESIGNS_DECLINED,
+  CREATE_BIN_DESIGNS_UNAVAILABLE,
+  createBinDesignsData,
+  createBinDesignsInput,
+  formatCreateBinDesigns,
+} from './contract/binDesigns';
+export type { CreateBinDesignsData } from './contract/binDesigns';
+export {
   OPEN_EXPORT,
   OPEN_EXPORT_DECLINED,
   OPEN_EXPORT_UNAVAILABLE,

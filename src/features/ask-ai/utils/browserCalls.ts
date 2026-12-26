@@ -10,6 +10,7 @@ import {
   READER_TOOL_NAMES,
   READ_PHOTO_OUTLINES,
   RENAME_ITEM,
+  CREATE_BIN_DESIGNS,
   MANAGE_ITEM,
   formatMyDesigns,
   formatMyLayouts,
@@ -36,12 +37,12 @@ import type {
 } from '@/agent/contract';
 import type { AskPhoto, BrowserCall, Exchange, PreparedCall } from '@/agent/client/session';
 import { appliedChanges, prepareChanges } from '@/agent/reader/changes';
-import type { OpenLayout } from '@/agent/reader/changes';
 import { runDesignReaderTool } from '@/agent/reader/designs';
 import { prepareBaseplateCall } from './baseplateCalls';
 import type { BaseplateCheck } from './baseplateCalls';
 import { prepareAppearanceCall } from './appearanceCalls';
 import { prepareRenameCall } from './renameCalls';
+import { prepareBinDesignsCall } from './binDesignCalls';
 import { prepareManageCall } from './manageCalls';
 import { exportTitle, exportUnavailable } from './exportCalls';
 import { copySettingsTitle, copySettingsUnavailable } from './copySettingsCalls';
@@ -67,37 +68,18 @@ import { readLayout, readPrinterSettings } from '@/core/storage';
 import { getDesignStorePort } from '@/core/storage/designStorePort';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
-import { isPlanPreview, useSharedPreviewStore } from '@/core/store/sharedPreview';
-import { layoutRevision } from '@/core/cqrs/changeSet';
+import { isPlanPreview } from '@/core/store/sharedPreview';
 import type { Mutations } from '@/shared/contexts';
 import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import type { TFunction } from '@/i18n';
 import { loadItemManager, loadPlateSplit } from '../adapter';
 import type { LayoutChangeCheck } from '../adapter';
 import type { AskAiMode } from './askAiMode';
+import { cardLayout, layoutOnCard, openLayout } from './cardLayout';
+import type { LayoutOnCard } from './cardLayout';
 import type { DesignNames } from './changePreview';
 
-/** The layout that the editor shows, which a change set must name. */
-export function openLayout(): OpenLayout | null {
-  const { activeLayoutId, layout } = useLayoutStore.getState();
-  if (activeLayoutId === null) return null;
-  return isPlanPreview(activeLayoutId)
-    ? { id: activeLayoutId, layout, plan: true }
-    : { id: activeLayoutId, layout };
-}
-
-// Every plan and shared layout shares one id, so the plan as it opened tells them apart.
-function openPlan(): string | null {
-  if (!isPlanPreview(useLayoutStore.getState().activeLayoutId)) return null;
-  const plan = useSharedPreviewStore.getState().sharedPreview?.layout;
-  return plan === undefined ? null : layoutRevision(plan);
-}
-
-export function cardLayout(data: ChangeCallData | null): OpenLayout | null {
-  const open = openLayout();
-  if (open === null || data === null || open.id !== data.layoutId) return null;
-  return (data.plan ?? null) === openPlan() ? open : null;
-}
+export { cardLayout, openLayout };
 
 // The app's own stores, so a read sees an edit that autosave has not stored yet.
 const source: ReaderSource = {
@@ -201,10 +183,7 @@ function readPreview(name: ReaderToolName | DesignReaderToolName, data: unknown)
 }
 
 /** What a change call carries to the card: the model's own input, and the layout that it is for. */
-export interface ChangeCallData extends ChangeChecks {
-  readonly input: unknown;
-  readonly layoutId: string | null;
-  readonly plan?: string;
+export interface ChangeCallData extends ChangeChecks, LayoutOnCard {
   /** The name of each design that the set links a bin to, as the card shows it. */
   readonly designs?: DesignNames;
   readonly check?: LayoutChangeCheck;
@@ -369,6 +348,7 @@ async function prepareCall(
   };
   if (call.name === RENAME_ITEM) return prepareRenameCall(call, t).catch(broken);
   if (call.name === MANAGE_ITEM) return prepareManageCall(call, t).catch(broken);
+  if (call.name === CREATE_BIN_DESIGNS) return prepareBinDesignsCall(call, t).catch(broken);
   if (call.name === OPEN_EXPORT) {
     // A tool with no export code answers at once.
     if (prepareChange === undefined) {
@@ -400,11 +380,8 @@ async function prepareCall(
       loadChangeCheck(loadLayoutCheck),
     ]);
     const open = openLayout();
-    const plan = openPlan();
     const data: ChangeCallData = {
-      input: call.input,
-      layoutId: open?.id ?? null,
-      ...(plan === null ? {} : { plan }),
+      ...layoutOnCard(call.input, open),
       ...(designs === undefined ? {} : { designs }),
     };
     const change = { ...unavailable, kind: 'change' as const, title: summaryOf(call.input), data };

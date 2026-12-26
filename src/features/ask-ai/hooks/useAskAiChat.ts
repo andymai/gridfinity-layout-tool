@@ -29,6 +29,7 @@ import { isDesignCall } from '../utils/designCalls';
 import { applyRenameCall, isRenameCall, renameDecision } from '../utils/renameCalls';
 import { applyDeleteCall, deleteDecision, isDeleteCall } from '../utils/deleteCalls';
 import { applyManageCall, isManageCall, manageUndoes } from '../utils/manageCalls';
+import { applyBinDesignsCall, isBinDesignsCall } from '../utils/binDesignCalls';
 import { isExportCall } from '../utils/exportCalls';
 import { isCopySettingsCall } from '../utils/copySettingsCalls';
 import type { OpenExportData } from '@/agent/contract/openExport';
@@ -215,6 +216,17 @@ export function useChatBridge(
               },
               undoes ? madeStep() : undefined
             );
+          }
+          return result;
+        }
+        if (isBinDesignsCall(call)) {
+          const madeStep = watchUndoStep();
+          const result = await applyBinDesignsCall(call, mutations, t, signal);
+          if (result.outcome === 'applied') {
+            useAskAiPrefs.getState().markApplied();
+            useAskAiDecisions
+              .getState()
+              .record(call.id, { outcome: 'applied', summary: call.title }, madeStep());
           }
           return result;
         }

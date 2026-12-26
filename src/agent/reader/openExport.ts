@@ -363,7 +363,7 @@ export function prepareLayoutExport(
   }
   if (facts.bins === 0) {
     return refused(
-      'No bin of the layout links to a saved design, so the export window has nothing to export. Link the bins to designs first.'
+      'No bin of the layout links to a saved design, so the export window has nothing to export. Call create_bin_designs to make them and link the bins, and propose the export after the reader applies that.'
     );
   }
   return {

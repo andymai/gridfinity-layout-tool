@@ -114,7 +114,8 @@ async function drop(designs: Iterable<SavedDesign>, startedIn: LayoutId): Promis
  */
 export async function createBinDesigns(
   { updateBin }: Pick<Mutations, 'updateBin'>,
-  nameEdge: (name: string) => string
+  nameEdge: (name: string) => string,
+  signal?: AbortSignal
 ): Promise<BinDesignsOutcome> {
   const { activeLayoutId, layout } = useLayoutStore.getState();
   const defaults = defaultsForNewDesign();
@@ -153,6 +154,7 @@ export async function createBinDesigns(
       await drop(made, activeLayoutId);
       return { kind: 'failed' };
     }
+    if (signal?.aborted) break;
     // Without this note, the overhang would read as one that the person set by hand.
     if (found.lent !== null) noteLentMargin(found.design.id, found.lent);
     designs.set(group.key, found.design.id);
@@ -167,6 +169,11 @@ export async function createBinDesigns(
   }
   const stored = new Map(relisted.value.map(({ id, params }) => [id, params]));
   const isAsChosen = (id: DesignId): boolean => sameJson(stored.get(id), chosen.get(id));
+  if (signal?.aborted) {
+    await drop(made, activeLayoutId);
+    signal.throwIfAborted();
+  }
+
   // The person can edit the layout, or open another one, while the designs are saved.
   const now = useLayoutStore.getState();
   const wanted =

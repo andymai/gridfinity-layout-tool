@@ -13,6 +13,7 @@ import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
 import type { AppliedBuild } from '@/agent/contract/designScreen';
 import type { LayoutShot } from '@/agent/contract/layoutPicture';
 import type { LayoutScreen } from '@/agent/contract/layoutScreen';
+import type { BinDesignsPlan } from '@/agent/reader/binDesigns';
 import type { OpenDesign } from '@/agent/reader/designs';
 import type { Result, StorageError } from '@/core/result';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
@@ -281,6 +282,36 @@ export function registerItemManager(load: (() => Promise<ItemManager>) | null): 
 
 export const loadItemManager = (): Promise<ItemManager | null> =>
   itemManager?.() ?? Promise.resolve(null);
+
+export type MadeBinDesigns =
+  | {
+      readonly kind: 'linked';
+      readonly designs: number;
+      readonly bins: number;
+      readonly left: number;
+    }
+  | { readonly kind: 'failed' }
+  | { readonly kind: 'none'; readonly left: number };
+
+/** Makes the plain designs that a layout's bins lack. The layout export window runs the same code. */
+export interface BinDesignMaker {
+  plan(layout: Layout): BinDesignsPlan;
+  /** Links the bins as one undo step. Rejects after a stop, with nothing kept. */
+  create(
+    mutations: Pick<Mutations, 'updateBin'>,
+    nameEdge: (name: string) => string,
+    signal?: AbortSignal
+  ): Promise<MadeBinDesigns>;
+}
+
+let binDesignMaker: (() => Promise<BinDesignMaker>) | null = null;
+
+export function registerBinDesignMaker(load: (() => Promise<BinDesignMaker>) | null): void {
+  binDesignMaker = load;
+}
+
+export const loadBinDesignMaker = (): Promise<BinDesignMaker | null> =>
+  binDesignMaker?.() ?? Promise.resolve(null);
 
 /** The baseplate page's split of a layout's plate. Only the shell may import the baseplate feature. */
 export type PlateSplitOf = (layout: Layout) => PlateSplit;

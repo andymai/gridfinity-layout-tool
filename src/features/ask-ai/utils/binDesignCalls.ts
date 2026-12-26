@@ -1,0 +1,85 @@
+import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import type { CreateBinDesignsData } from '@/agent/contract';
+import { binDesignsRefusal, refusedBinDesigns } from '@/agent/reader/binDesigns';
+import type { BinDesignsPlan } from '@/agent/reader/binDesigns';
+import type { TFunction } from '@/i18n';
+import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
+import type { Mutations } from '@/shared/contexts';
+import { sameJson } from '@/shared/utils/stableJson';
+import { loadBinDesignMaker } from '../adapter';
+import { cardLayout, layoutOnCard, openLayout } from './cardLayout';
+import type { LayoutOnCard } from './cardLayout';
+
+export interface BinDesignsCallData extends BinDesignsPlan, LayoutOnCard {
+  readonly tool: 'binDesigns';
+}
+
+export const binDesignsData = (call: PreparedCall): BinDesignsCallData | null => {
+  const data = call.data as { tool?: unknown } | null;
+  return data?.tool === 'binDesigns' ? (call.data as BinDesignsCallData) : null;
+};
+
+export const isBinDesignsCall = (call: PreparedCall): boolean => binDesignsData(call) !== null;
+
+export async function prepareBinDesignsCall(
+  call: BrowserCall,
+  t: TFunction
+): Promise<PreparedCall> {
+  const base = {
+    id: call.id,
+    kind: 'change' as const,
+    title: t('layoutExport.createDesigns'),
+    preview: null,
+    data: null,
+    unavailable: false,
+  };
+  const maker = await loadBinDesignMaker();
+  const open = openLayout();
+  if (maker === null || open === null) return { ...base, unavailable: true };
+  const plan = maker.plan(open.layout);
+  const refusal = binDesignsRefusal(plan, call.input);
+  if (refusal !== null) return { ...base, settled: refusal };
+  const data: BinDesignsCallData = {
+    tool: 'binDesigns',
+    ...layoutOnCard(call.input, open),
+    ...plan,
+  };
+  return { ...base, data };
+}
+
+const UNREAD = refusedBinDesigns('The app could not read the open layout, so nothing changed.');
+const OTHER_LAYOUT = refusedBinDesigns(
+  'Nothing changed: the reader opened another layout before applying.'
+);
+const CHANGED = refusedBinDesigns(
+  'The bins changed since the card showed these designs, so nothing changed. Propose it again.'
+);
+const UNSAVED = refusedBinDesigns(
+  'The app could not save the designs on this device, so nothing changed.'
+);
+
+export async function applyBinDesignsCall(
+  call: PreparedCall,
+  mutations: Pick<Mutations, 'updateBin'>,
+  t: TFunction,
+  signal?: AbortSignal
+): Promise<CreateBinDesignsData> {
+  const data = binDesignsData(call);
+  const maker = await loadBinDesignMaker();
+  signal?.throwIfAborted();
+  if (data === null || maker === null) return UNREAD;
+  const open = cardLayout(data);
+  if (open === null) return OTHER_LAYOUT;
+  const { designs, left } = maker.plan(open.layout);
+  if (!sameJson({ designs, left }, { designs: data.designs, left: data.left })) return CHANGED;
+  const made = await maker.create(
+    mutations,
+    (name) => t('designLinking.marginCopyName', { name }),
+    signal
+  );
+  if (made.kind === 'failed') return UNSAVED;
+  if (made.kind === 'none') return CHANGED;
+  const { designs: count, bins } = made;
+  trackEvent('bin_designs_created', { source: 'ask_ai', designs: count, bins });
+  return { outcome: 'applied', designs: count, bins, left: made.left };
+}
