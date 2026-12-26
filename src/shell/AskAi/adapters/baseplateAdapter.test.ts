@@ -435,11 +435,15 @@ describe('the baseplate adapter', () => {
       },
       unavailable: false,
     });
-    const { previewParams } = useBaseplatePageStore.getState();
+    const { previewParams, previewResizesDrawer } = useBaseplatePageStore.getState();
     expect(previewParams).toMatchObject({ syncWithLayout: false, baseplateWidth: 4 });
+    expect(previewResizesDrawer).toBe(true);
     expect(useLayoutStore.getState().layout.drawer.width).toBe(4.5);
     baseplateAdapter.clearPreview?.();
-    expect(useBaseplatePageStore.getState().previewParams).toBeNull();
+    expect(useBaseplatePageStore.getState()).toMatchObject({
+      previewParams: null,
+      previewResizesDrawer: false,
+    });
   });
 
   it('previews a grid shift with the plate settings, and ends both', () => {

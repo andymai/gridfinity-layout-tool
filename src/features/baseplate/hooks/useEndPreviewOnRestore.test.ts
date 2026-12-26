@@ -6,7 +6,7 @@ import { commandBus, createCommand } from '@/core/cqrs';
 import { useLayoutStore } from '@/core/store/layout';
 import { gridUnits, mm } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
-import { useBaseplatePageStore } from '../store/baseplatePageStore';
+import { setBaseplatePreview, useBaseplatePageStore } from '../store/baseplatePageStore';
 import { useEndPreviewOnRestore } from './useEndPreviewOnRestore';
 
 const proposed = { ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true };
@@ -55,7 +55,18 @@ describe('useEndPreviewOnRestore', () => {
     renderHook(() => useEndPreviewOnRestore());
     const { drawer } = useLayoutStore.getState().layout;
     const plate = plateOfItsOwn(DEFAULT_BASEPLATE_PARAMS, { ...drawer, width: gridUnits(4) });
-    useBaseplatePageStore.getState().setPreviewParams(plate);
+    setBaseplatePreview(plate, null, null, true);
+    commandBus.dispatch(createCommand('drawer.update', { depth: gridUnits(drawer.depth + 1) }));
+    expect(useBaseplatePageStore.getState().previewParams).toBeNull();
+  });
+
+  it('ends it also while the live plate has a size of its own', () => {
+    renderHook(() => useEndPreviewOnRestore());
+    const { drawer } = useLayoutStore.getState().layout;
+    const own = { ...DEFAULT_BASEPLATE_PARAMS, syncWithLayout: false };
+    useLayoutStore.setState((state) => ({ layout: { ...state.layout, baseplateParams: own } }));
+    const plate = plateOfItsOwn(DEFAULT_BASEPLATE_PARAMS, { ...drawer, width: gridUnits(4) });
+    setBaseplatePreview(plate, null, null, true);
     commandBus.dispatch(createCommand('drawer.update', { depth: gridUnits(drawer.depth + 1) }));
     expect(useBaseplatePageStore.getState().previewParams).toBeNull();
   });

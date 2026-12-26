@@ -213,6 +213,69 @@ describe('a card that centers the grid', () => {
     });
   });
 
+  it.each([
+    [
+      'its own size',
+      { baseplateWidth: gridUnits(3.5), baseplateDepth: gridUnits(2), fractionalEdgeX: 'end' },
+      { baseplateWidth: 3.5, baseplateDepth: 2, fractionalEdgeX: 'end' },
+    ],
+    [
+      'the size of the old drawer',
+      {},
+      { baseplateWidth: 4.5, baseplateDepth: 3, fractionalEdgeX: 'end' },
+    ],
+  ] as const)('checks a plate that starts to sync against %s', async (_name, own, before) => {
+    useLayoutStore.setState(({ layout }) => ({
+      layout: {
+        ...layout,
+        baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, syncWithLayout: false, ...own },
+      },
+    }));
+    const check = vi.fn<BaseplateCheck>(() => ({ findings: [] }));
+    const whole = call('wholeCells');
+    const set = [{ path: 'syncWithLayout', value: true }];
+    const card = prepareBaseplateCall({ ...whole, input: { ...whole.input, set } });
+    await applyBaseplateCall(card, mutations(), check);
+    expect(live().drawer.width).toBe(4);
+    expect(check.mock.calls[0][1].params).toMatchObject({ syncWithLayout: false, ...before });
+  });
+
+  it('names a bin that loses its place in a shaped drawer when the plate stops to sync', async () => {
+    const corner = [
+      { x: mm(0), y: mm(0) },
+      { x: mm(168), y: mm(0) },
+      { x: mm(168), y: mm(158) },
+      { x: mm(158), y: mm(158) },
+      { x: mm(158), y: mm(168) },
+      { x: mm(0), y: mm(168) },
+    ];
+    useLayoutStore.setState(({ layout }) => ({
+      layout: {
+        ...layout,
+        drawer: {
+          width: gridUnits(4),
+          depth: gridUnits(4),
+          height: heightUnits(6),
+          outline: { vertices: corner },
+          gridShiftX: mm(-15),
+        },
+        baseplateParams: DEFAULT_BASEPLATE_PARAMS,
+        bins: [{ ...bin('Corner', 3, 1), y: gridUnits(3) }, bin('Tape', 1, 2)],
+      },
+    }));
+    const even = call('equalMargins');
+    const set = [
+      { path: 'syncWithLayout', value: false },
+      { path: 'paddingLeft', value: 4 },
+    ];
+    const card = prepareBaseplateCall({ ...even, input: { ...even.input, set } });
+    const now = currentBaseplateChange(card);
+    expect(now && stashedByChange(card, now)).toEqual(['Corner']);
+    await applyBaseplateCall(card, mutations());
+    expect(placeOf('Corner')).toMatchObject({ stashed: true });
+    expect(placeOf('Tape')).toMatchObject({ stashed: false });
+  });
+
   it('centers again on the settings as they are at Apply', async () => {
     const card = prepareBaseplateCall(call('equalMargins'));
     useLayoutStore.setState(({ layout }) => ({
