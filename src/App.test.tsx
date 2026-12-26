@@ -7,6 +7,7 @@ import { useCommunityPublishStore } from '@/core/store/communityPublish';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useViewStore } from '@/core/store/view';
 import { useInteractionStore } from '@/core/store/interaction';
+import { useSelectionStore } from '@/core/store/selection';
 import { useLayoutConflictStore } from '@/core/store/layoutConflict';
 import { useLayoutStore } from '@/core/store/layout';
 import { binId, designId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
@@ -15,7 +16,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLibraryStore } from '@/core/store/library';
 import { loadDesign, registerDesign, saveDesign } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
-import { createTestBin, createTestLayout, expectOk } from '@/test/testUtils';
+import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { BREAKPOINTS } from '@/core/constants';
 import { useLinkingStore } from '@/features/design-linking/store';
 import { captureException } from '@/shared/analytics/posthog';
@@ -232,11 +233,11 @@ describe('App with a chunk that does not load', () => {
     CommandPalette: () =>
       window.dispatchEvent(new CustomEvent('open-command-palette', { detail: {} })),
     HelpModal: () => window.dispatchEvent(new CustomEvent('open-help-modal')),
-    SharedLayoutBanner: () =>
-      useSharedPreviewStore.getState().setSharedLayoutPreview(createTestLayout()),
   };
 
   beforeEach(() => {
+    resetAllStores();
+    useCommunityPublishStore.getState().close();
     vi.mocked(captureException).mockClear();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -245,16 +246,15 @@ describe('App with a chunk that does not load', () => {
   afterEach(() => {
     chunks.missing = '';
     setViewportWidth(originalWidth);
-    useSharedPreviewStore.getState().clearSharedLayoutPreview();
     window.history.replaceState(null, '', '/');
     vi.restoreAllMocks();
   });
 
   it('has a case here for every lazy part of the app', async () => {
     const { routePage: _, ...components } = await import('./App.lazyComponents');
-    expect([...SCREENS, ...BACKGROUND, ...Object.keys(OPENED)].sort()).toEqual(
-      Object.keys(components).sort()
-    );
+    expect(
+      [...SCREENS, ...BACKGROUND, ...Object.keys(OPENED), 'SharedLayoutBanner'].sort()
+    ).toEqual(Object.keys(components).sort());
   });
 
   it.each(BACKGROUND)(
@@ -275,13 +275,9 @@ describe('App with a chunk that does not load', () => {
     30_000
   );
 
-  it.each([
-    ...Object.entries(OPENED).map(([name, open]) => [name, 'desktop', BREAKPOINTS.LG, open]),
-    ['SharedLayoutBanner', 'tablet', BREAKPOINTS.MD, OPENED.SharedLayoutBanner],
-  ] as [string, string, number, () => void][])(
-    'offers a reload over the grid when someone opens %s on %s, until they close it',
-    async (name, _shell, width, open) => {
-      setViewportWidth(width);
+  it.each(Object.entries(OPENED))(
+    'offers a reload over the grid when someone opens %s, until they close it',
+    async (name, open) => {
       chunks.missing = name;
       render(<App />);
       act(open);
@@ -294,4 +290,60 @@ describe('App with a chunk that does not load', () => {
     },
     30_000
   );
+
+  it.each([
+    ['tablet', BREAKPOINTS.MD],
+    ['desktop', BREAKPOINTS.LG],
+  ])(
+    'says on %s that a shared preview is open, for as long as it is, without its banner',
+    async (_shell, width) => {
+      setViewportWidth(width);
+      chunks.missing = 'SharedLayoutBanner';
+      render(<App />);
+      act(() =>
+        useSharedPreviewStore.getState().setSharedLayoutPreview(createTestLayout(), 'Shared drawer')
+      );
+      expect(await screen.findByText('Viewing "Shared drawer"')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+      expect(screen.getByRole('application')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).toBeNull();
+
+      act(() => useSharedPreviewStore.getState().clearSharedLayoutPreview());
+      expect(screen.queryByText('Viewing "Shared drawer"')).toBeNull();
+    },
+    30_000
+  );
+
+  it('takes back a resize of a linked bin that cannot reach its design, and says so', async () => {
+    chunks.missing = 'DesignLinkingDialogs';
+    const tray = expectOk(
+      await saveDesign({
+        name: 'Tray',
+        params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3 },
+        thumbnail: null,
+        exportFileNameConfig: null,
+      })
+    );
+    registerDesign(tray);
+    const bin = createTestBin({
+      width: gridUnits(2),
+      depth: gridUnits(2),
+      height: heightUnits(3),
+      linkedDesignId: tray.id,
+    });
+    const width = (): number | undefined =>
+      useLayoutStore.getState().layout.bins.find((b) => b.id === bin.id)?.width;
+    render(<App />);
+    await waitFor(() => expect(captureException).toHaveBeenCalled());
+    act(() => useLayoutStore.setState({ layout: createTestLayout({ bins: [bin] }) }));
+    // The new layout's first layer becomes active, which clears the selection.
+    act(() => useSelectionStore.getState().setSelectedBin(bin.id));
+
+    fireEvent.click(await screen.findByRole('button', { name: /^increase width/i }));
+
+    expect(await screen.findByText('Failed to update linked design')).toBeInTheDocument();
+    expect(width()).toBe(2);
+    expect(screen.getByRole('spinbutton', { name: 'Width' })).toHaveValue(2);
+    expect(expectOk(await loadDesign(tray.id)).params?.width).toBe(2);
+  }, 30_000);
 });
