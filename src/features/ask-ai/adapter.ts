@@ -89,7 +89,11 @@ export interface AskAiAdapter {
   clearPreview?(): void;
   /** The tool's own checks, for /check. */
   check?(): Promise<readonly CheckFinding[]>;
-  /** Whether a pack puts the pockets of the open design in a smaller bin, for its starter. */
+  /**
+   * Whether a pack puts the pockets of the open design in a smaller bin, for
+   * its starter. It runs a moment after an edit, with the checks; a search that
+   * fails or would block the page hides the starter.
+   */
   packsSmaller?(): Promise<boolean>;
   loadLayoutCheck?(): Promise<LayoutChangeCheck>;
   /**
