@@ -37,6 +37,7 @@ import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { THUMBNAIL_VERSION } from '../types';
 import type { BinParams, SavedDesign } from '../types';
 import { getDb } from '@/features/bin-designer/storage/designerDb';
+import { subscribe } from '@/features/bin-designer/sync/designerEvents';
 import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import { useToastStore } from '@/core/store/toast';
 import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
@@ -824,6 +825,39 @@ describe('DesignerStorage', () => {
 
       expect(value.thumbnailVersion).toBe(THUMBNAIL_VERSION);
     });
+
+    it('takes a regenerated thumbnail as no edit: it keeps the time and announces nothing', async () => {
+      const { id, updatedAt } = expectOk(await createNewDesign('Thumb Test'));
+      await new Promise((r) => setTimeout(r, 5));
+      const announced = vi.fn();
+      const stop = subscribe(announced);
+
+      expectOk(await updateDesignThumbnail(id, 'data:image/png;base64,new'));
+      stop();
+
+      expect(expectOk(await loadDesign(id)).updatedAt).toBe(updatedAt);
+      expect(announced).not.toHaveBeenCalled();
+    });
+
+    // A step is one turn of the event loop. Another tab has its own queue, so
+    // its save can land at any stage of this write.
+    it.each([0, 1, 2, 3, 4])(
+      'leaves a save of another tab that lands %i steps into a regenerated thumbnail',
+      async (steps) => {
+        const before = expectOk(await createNewDesign('Old'));
+        const db = await getDb();
+
+        const drawing = updateDesignThumbnail(before.id, 'data:image/png;base64,new');
+        for (let step = 0; step < steps; step++) await new Promise((done) => setImmediate(done));
+        await db.put('designs', { ...before, name: 'New', updatedAt: '2099-01-01' });
+        expectOk(await drawing);
+
+        expect(expectOk(await loadDesign(before.id))).toMatchObject({
+          name: 'New',
+          updatedAt: '2099-01-01',
+        });
+      }
+    );
 
     it('stamps a thumbnail passed with the params as current', async () => {
       await saveDesign({

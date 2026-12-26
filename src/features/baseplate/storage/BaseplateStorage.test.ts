@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { openDB } from 'idb';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   saveDesign,
   loadDesign,
@@ -14,6 +15,7 @@ import {
   setActiveDesignId,
   closeBaseplateDb,
 } from '@/features/baseplate/storage/BaseplateStorage';
+import { subscribe } from '@/features/baseplate/sync/baseplateEvents';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { baseplateDesignId } from '@/core/types';
 import type { Mm } from '@/core/types';
@@ -270,6 +272,46 @@ describe('BaseplateStorage', () => {
       );
       expect(value.thumbnail).toBe('data:image/png;base64,AAAA');
     });
+
+    it('is no edit: it keeps the time and announces nothing', async () => {
+      const id = baseplateDesignId('thumb-test');
+      const { updatedAt } = expectOk(
+        await saveDesign({ id, name: 'Thumb', params: DEFAULT_BASEPLATE_PARAMS, thumbnail: null })
+      );
+      await new Promise((r) => setTimeout(r, 5));
+      const announced = vi.fn();
+      const stop = subscribe(announced);
+
+      expectOk(await updateDesignThumbnail(id, 'data:image/png;base64,AAAA'));
+      stop();
+
+      expect(expectOk(await loadDesign(id)).updatedAt).toBe(updatedAt);
+      expect(announced).not.toHaveBeenCalled();
+    });
+
+    // A step is one turn of the event loop. Another tab has its own queue, so
+    // its save can land at any stage of this write.
+    it.each([0, 1, 2, 3, 4])(
+      'leaves a save of another tab that lands after %i steps',
+      async (steps) => {
+        const id = baseplateDesignId('thumb-test');
+        const before = expectOk(
+          await saveDesign({ id, name: 'Old', params: DEFAULT_BASEPLATE_PARAMS, thumbnail: null })
+        );
+        const otherTab = await openDB('gridfinity-baseplate-v1', 1);
+
+        const drawing = updateDesignThumbnail(id, 'data:image/png;base64,AAAA');
+        for (let step = 0; step < steps; step++) await new Promise((done) => setImmediate(done));
+        await otherTab.put('designs', { ...before, name: 'New', updatedAt: '2099-01-01' });
+        otherTab.close();
+        expectOk(await drawing);
+
+        expect(expectOk(await loadDesign(id))).toMatchObject({
+          name: 'New',
+          updatedAt: '2099-01-01',
+        });
+      }
+    );
   });
 
   describe('update order', () => {

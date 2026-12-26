@@ -8,6 +8,8 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import * as engine from '@/core/sync/engine';
 import { clearAll as clearOutbox, getAll as outboxGetAll } from '@/core/sync/outbox';
 import { PAYLOAD_KEY } from '@/core/sync/payloadKey';
+import { endPulls, pullNow } from '@/core/sync/poller';
+import { useSessionStore } from '@/core/sync/session/useSession';
 import { baseplateDesignId, designId } from '@/core/types';
 import * as baseplates from '@/features/baseplate/storage/BaseplateStorage';
 import * as designs from '@/features/bin-designer/storage/DesignerStorage';
@@ -16,6 +18,8 @@ import { expectOk } from '@/test/testUtils';
 import { syncAdapters } from './syncAdapters';
 
 const [FIRST, BETWEEN, LAST] = [1_000_000, 2_000_000, 3_000_000];
+const PULLED = 'pulled';
+const PICTURE = 'data:image/webp;base64,AAAA';
 
 interface Copy {
   name: string;
@@ -24,7 +28,9 @@ interface Copy {
 
 afterEach(async () => {
   await engine.stop();
+  await endPulls();
   await clearOutbox();
+  useSessionStore.setState({ status: 'anonymous', user: null });
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -44,6 +50,8 @@ describe.each([
       ).id,
     rename: async (id: string, name: string) =>
       expectOk(await designs.updateDesignName(designId(id), name)),
+    draw: async (id: string) =>
+      expectOk(await designs.updateDesignThumbnail(designId(id), PICTURE)).thumbnail,
   },
   {
     kind: 'baseplates' as const,
@@ -54,11 +62,14 @@ describe.each([
       ).id,
     rename: async (id: string, name: string) =>
       expectOk(await baseplates.updateDesignName(baseplateDesignId(id), name)),
+    draw: async (id: string) =>
+      expectOk(await baseplates.updateDesignThumbnail(baseplateDesignId(id), PICTURE)).thumbnail,
   },
-])('a refused upload in $kind', ({ kind, params, create, rename }) => {
+])('a remote copy that meets a local write in $kind', ({ kind, params, create, rename, draw }) => {
   let server: Copy;
   let uploads: Copy[];
-  let answerUploads: () => void;
+  let downloads: number;
+  let answer: () => void;
 
   const held = async (id: string): Promise<Copy | null> => {
     const item = await syncAdapters[kind].get(id);
@@ -69,18 +80,31 @@ describe.each([
     vi.useFakeTimers({ toFake: ['Date'], now: FIRST });
     server = { name: 'other device', modifiedAt: BETWEEN };
     uploads = [];
+    downloads = 0;
     const answered = new Promise<void>((resolve) => {
-      answerUploads = resolve;
+      answer = resolve;
     });
-    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+    const envelope = (): Record<string, unknown> => ({
+      [PAYLOAD_KEY[kind]]: { name: server.name, params },
+      modifiedAt: server.modifiedAt,
+      schemaVersion: 99,
+    });
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      if (url === '/api/sync/manifest') {
+        const { modifiedAt } = server;
+        return Response.json({ [kind]: { [PULLED]: { modifiedAt } }, indexUpdatedAt: modifiedAt });
+      }
+      if (init.method !== 'PUT') {
+        downloads++;
+        await answered;
+        return Response.json({ envelope: envelope() });
+      }
       const body = JSON.parse(init.body as string);
       const sent = { name: body[PAYLOAD_KEY[kind]].name, modifiedAt: body.modifiedAt };
       uploads.push(sent);
       await answered;
       if (sent.modifiedAt < server.modifiedAt) {
-        const { name, modifiedAt } = server;
-        const stored = { [PAYLOAD_KEY[kind]]: { name, params }, modifiedAt, schemaVersion: 99 };
-        return Response.json({ stored }, { status: 409 });
+        return Response.json({ stored: envelope() }, { status: 409 });
       }
       server = sent;
       return new Response(null, { status: 200 });
@@ -96,7 +120,7 @@ describe.each([
 
     vi.setSystemTime(LAST);
     await rename(id, 'local-2');
-    answerUploads();
+    answer();
 
     await vi.waitFor(() => expect(server).toEqual({ name: 'local-2', modifiedAt: LAST }));
     expect(await held(id)).toEqual(server);
@@ -108,7 +132,7 @@ describe.each([
     const replaced = vi.fn();
     engine.onEngineEvent(replaced);
     const id = await create('local-1');
-    answerUploads();
+    answer();
 
     await vi.waitFor(() =>
       expect(replaced).toHaveBeenCalledWith({ type: 'remote-replaced-local', kind, id })
@@ -116,5 +140,46 @@ describe.each([
     expect(await held(id)).toEqual(server);
     await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]));
     expect(uploads).toHaveLength(1);
+  });
+
+  // The app draws pictures by itself, and they do not sync. One must not make
+  // the older copy that it shows count as the last edit.
+  it('takes a newer copy that refuses an upload while a picture is drawn', async () => {
+    const id = await create('local-1');
+    await vi.waitFor(() => expect(uploads).toHaveLength(1));
+
+    vi.setSystemTime(LAST);
+    expect(await draw(id)).toBe(PICTURE);
+    answer();
+
+    await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]));
+    expect(server).toEqual({ name: 'other device', modifiedAt: BETWEEN });
+    expect(await held(id)).toEqual(server);
+    expect(uploads).toHaveLength(1);
+  });
+
+  it('takes a newer copy that downloads while a picture is drawn', async () => {
+    useSessionStore.setState({
+      status: 'authenticated',
+      user: { userId: 'u1', email: 'u1@example.com', provider: 'google' },
+    });
+    await syncAdapters[kind].applyRemote({
+      id: PULLED,
+      payload: { name: 'local-1', params },
+      modifiedAt: FIRST,
+    });
+    const pull = pullNow(syncAdapters);
+    await vi.waitFor(() => expect(downloads).toBe(1));
+
+    vi.setSystemTime(LAST);
+    expect(await draw(PULLED)).toBe(PICTURE);
+    answer();
+    await pull;
+    await engine.flushNow();
+
+    expect(server).toEqual({ name: 'other device', modifiedAt: BETWEEN });
+    expect(await held(PULLED)).toEqual(server);
+    expect(await outboxGetAll()).toEqual([]);
+    expect(uploads).toEqual([]);
   });
 });
