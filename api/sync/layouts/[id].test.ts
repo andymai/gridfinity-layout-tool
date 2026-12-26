@@ -3,7 +3,7 @@
  * tombstone state machine.
  *
  * Mocks happen at: rateLimit (Redis + checkRateLimit), session
- * (requireSession), blobStore (putJson/getJson/deleteBlob). We don't
+ * (requireSession), blobStore (putJson/getTaggedJson/deleteBlob). We don't
  * mock userIndex / quota — they run against the same in-memory Redis,
  * exercising the full state-write path.
  */
@@ -40,7 +40,11 @@ vi.mock('../../_lib/blobStore', () => ({
     blobStore.set(path, JSON.parse(JSON.stringify(value)));
     return { url: `https://blob/${path}` };
   }),
-  getJson: vi.fn(async (path: string) => blobStore.get(path) ?? null),
+  getTaggedJson: vi.fn(async (path: string) => {
+    const value = blobStore.get(path);
+    return value === undefined ? null : { value, tagMatches: true, uploadedAt: Date.now() };
+  }),
+  holdsJson: vi.fn(async () => false),
   deleteBlob: vi.fn(async (path: string) => {
     blobStore.delete(path);
   }),

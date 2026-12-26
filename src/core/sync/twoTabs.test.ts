@@ -1,0 +1,404 @@
+// @vitest-environment jsdom
+/**
+ * Open tabs against the real folder and manifest endpoints. Each tab has its
+ * own engine and poller, and the tabs of one device share one outbox. The Blob
+ * SDK, its CDN, Redis and the session are stand-ins. The CDN keeps a body that
+ * was read until 60 seconds after the next overwrite, as the Vercel docs say.
+ */
+import { createHash } from 'node:crypto';
+import { IDBFactory } from 'fake-indexeddb';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type * as VercelBlob from '@vercel/blob';
+import { createSyncRedis } from '../../../api/_lib/testing/syncRedis';
+import folderHandler from '../../../api/sync/folders/[id]';
+import manifestHandler from '../../../api/sync/manifest';
+import type { EngineEvent } from './engine';
+import type {
+  AdapterChangeListener,
+  SyncableItem,
+  SyncAdapter,
+  SyncAdapters,
+} from './adapters/types';
+
+interface StoredBlob {
+  readonly body: string;
+  readonly etag: string;
+  readonly uploadedAt: number;
+}
+
+const BLOB_ORIGIN = 'https://blob/';
+const CDN_MS = 60_000;
+const START = 1_800_000_000_000;
+const ID = 'folder_1771464121030_abc';
+
+const blobs = vi.hoisted(() => new Map<string, StoredBlob>());
+const tags = vi.hoisted(() => ({ next: (_body: string): string => '' }));
+const cdn = new Map<string, StoredBlob & { until: number }>();
+const redis = createSyncRedis();
+/** The method and the status of each reply for the folder, in order. */
+const replies: string[] = [];
+
+/** The tag that the blob store gives to a body from one upload. */
+const digestTag = (body: string): string => `"${createHash('md5').update(body).digest('hex')}"`;
+/** A tag that tells nothing about the body, since nothing documents the digest. */
+function countingTag(): () => string {
+  let writes = 0;
+  return () => `"${(writes += 1)}"`;
+}
+
+vi.mock('@vercel/blob', async (importOriginal) => {
+  const actual = await importOriginal<typeof VercelBlob>();
+  return {
+    ...actual,
+    put: async (path: string, body: string) => {
+      const held = cdn.get(path);
+      if (held) held.until = Math.min(held.until, Date.now() + CDN_MS);
+      blobs.set(path, { body, etag: tags.next(body), uploadedAt: Date.now() });
+      return { url: `https://blob/${path}` };
+    },
+    head: async (path: string) => {
+      const blob = blobs.get(path);
+      if (!blob) throw new actual.BlobNotFoundError();
+      return {
+        url: `https://blob/${path}`,
+        etag: blob.etag,
+        uploadedAt: new Date(blob.uploadedAt),
+      };
+    },
+  };
+});
+
+vi.mock('../../../api/_lib/rateLimit', () => ({
+  getRedis: () => redis,
+  getClientIP: () => '127.0.0.1',
+  checkRateLimit: async () => ({ allowed: true, remaining: 100, resetAt: 0 }),
+}));
+
+vi.mock('../../../api/_lib/session', () => ({
+  requireSession: async () => ({ userId: 'user-1' }),
+}));
+
+function readThroughCdn(path: string): Response {
+  const held = cdn.get(path);
+  if (held && held.until > Date.now()) {
+    return new Response(held.body, { headers: { etag: held.etag } });
+  }
+  const blob = blobs.get(path);
+  if (!blob) return new Response(null, { status: 404 });
+  cdn.set(path, { ...blob, until: Infinity });
+  return new Response(blob.body, { headers: { etag: blob.etag } });
+}
+
+async function request(url: string, init: RequestInit): Promise<Response> {
+  let status = 200;
+  let sent: unknown = null;
+  const headers = new Headers();
+  const res = {
+    status: (code: number) => ((status = code), res),
+    json: (body: unknown) => ((sent = body), res),
+    end: () => res,
+    on: () => res,
+    once: () => res,
+    setHeader: (name: string, value: string) => (headers.set(name, value), res),
+  };
+  const method = init.method ?? 'GET';
+  const isManifest = url.endsWith('/manifest');
+  await (isManifest ? manifestHandler : folderHandler)(
+    {
+      method,
+      url,
+      query: { id: url.split('/').pop() },
+      body: init.body === undefined ? undefined : JSON.parse(init.body as string),
+      headers: Object.fromEntries(new Headers(init.headers)),
+    } as unknown as VercelRequest,
+    res as unknown as VercelResponse
+  );
+  if (!isManifest) replies.push(`${method} ${status}`);
+  return new Response(sent === null ? null : JSON.stringify(sent), { status, headers });
+}
+
+interface Folder {
+  readonly name: string;
+  readonly parentId: null;
+  readonly createdAt: number;
+  readonly color?: string;
+}
+
+/** The storage of one browser, which its tabs share. */
+interface Device {
+  readonly storage: IDBFactory;
+  saved: SyncableItem<Folder> | null;
+}
+
+function adapterFor(
+  device: Device,
+  listen: (listener: AdapterChangeListener) => void
+): SyncAdapter<Folder> {
+  return {
+    list: async () => (device.saved ? [device.saved] : []),
+    get: async () => device.saved,
+    applyRemote: async (item) => {
+      device.saved = item;
+    },
+    applyRemoteDelete: async () => undefined,
+    subscribe: (listener) => {
+      listen(listener);
+      return () => undefined;
+    },
+  };
+}
+
+interface Tab {
+  /** Reports the item in local storage as a change of this tab. */
+  readonly report: () => void;
+  /** What `useDebouncedPush` does in each tab, 3 seconds after a save. */
+  readonly flush: () => Promise<void>;
+  /** What `usePeriodicPoll` does when the tab comes to the front, and every 45 seconds. */
+  readonly pull: () => Promise<unknown>;
+  readonly states: string[];
+  readonly events: EngineEvent[];
+  readonly pending: () => Promise<number>;
+  readonly close: () => Promise<void>;
+}
+
+async function openTab(device: Device): Promise<Tab> {
+  vi.resetModules();
+  vi.stubGlobal('indexedDB', device.storage);
+  const engine = await import('./engine');
+  const poller = await import('./poller');
+  const { useSyncStatusStore } = await import('./status');
+  const { useSessionStore } = await import('./session/useSession');
+  const outbox = await import('./outbox');
+  // Opens the outbox while the global is the storage of this device.
+  await outbox.getAll();
+  useSessionStore.setState({ status: 'authenticated' });
+  const listeners: AdapterChangeListener[] = [];
+  const quiet = adapterFor({ storage: device.storage, saved: null }, () => undefined);
+  const folders = adapterFor(device, (listener) => listeners.push(listener));
+  const adapters = {
+    layouts: quiet,
+    designs: quiet,
+    baseplates: quiet,
+    designVersions: quiet,
+    cutoutItems: quiet,
+    cutoutFolders: quiet,
+    settings: quiet,
+    folders,
+  } as unknown as SyncAdapters;
+  engine.start(adapters);
+  const states: string[] = [];
+  const events: EngineEvent[] = [];
+  const offStatus = useSyncStatusStore.subscribe(({ state }) => states.push(state));
+  engine.onEngineEvent((event) => events.push(event));
+  return {
+    report: () => {
+      if (device.saved === null) return;
+      const { id, modifiedAt } = device.saved;
+      const change = { kind: 'put', id, modifiedAt } as const;
+      for (const listener of listeners) listener(change);
+    },
+    flush: () => engine.flushNow(),
+    pull: () => poller.pullNow(adapters),
+    states,
+    events,
+    pending: async () => (await outbox.getAll()).length,
+    close: async () => {
+      offStatus();
+      await engine.stop();
+      await outbox.clearAll();
+      outbox.__resetForTests();
+    },
+  };
+}
+
+/** Moves the clock, and gives IndexedDB the real turns that it needs. */
+async function pass(ms: number): Promise<void> {
+  const STEP_MS = 50;
+  for (let at = 0; at < ms; at += STEP_MS) {
+    await vi.advanceTimersByTimeAsync(STEP_MS);
+    for (let turn = 0; turn < 5; turn++) await new Promise((resolve) => setImmediate(resolve));
+  }
+}
+
+function newDevice(): Device {
+  return { storage: new IDBFactory(), saved: null };
+}
+
+function edit(device: Device, change: Partial<Folder>): void {
+  const before = device.saved?.payload ?? { name: 'Garage', parentId: null, createdAt: 900 };
+  device.saved = { id: ID, payload: { ...before, ...change }, modifiedAt: Date.now() };
+}
+
+function onServer(): Folder {
+  const [blob] = blobs.values();
+  return (JSON.parse(blob.body) as { folder: Folder }).folder;
+}
+
+const opened: Tab[] = [];
+async function openTabs(device: Device, count: number): Promise<Tab[]> {
+  const tabs: Tab[] = [];
+  for (let at = 0; at < count; at++) tabs.push(await openTab(device));
+  opened.push(...tabs);
+  return tabs;
+}
+
+/** A save in the first tab, which each other tab repeats `behindMs` later. */
+async function save(device: Device, tabs: Tab[], name: string, behindMs: number): Promise<void> {
+  const [first, ...others] = tabs;
+  edit(device, { name });
+  first.report();
+  await pass(behindMs);
+  for (const tab of others) tab.report();
+  await pass(3_000);
+  await Promise.all(tabs.map((tab) => tab.flush()));
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: START });
+  redis.reset();
+  blobs.clear();
+  cdn.clear();
+  replies.length = 0;
+  tags.next = digestTag;
+  vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) =>
+    input.startsWith(BLOB_ORIGIN)
+      ? readThroughCdn(input.slice(BLOB_ORIGIN.length))
+      : request(input, init)
+  );
+});
+
+afterEach(async () => {
+  for (const tab of opened.splice(0)) await tab.close();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('two tabs that upload the same save', () => {
+  // With a tag that tells nothing about the body, the repeat of the first save
+  // puts that body in the CDN, which still has it when the second is repeated.
+  it.each([
+    ['a digest', 250, digestTag],
+    ['a digest', 600, digestTag],
+    ['a count', 250, countingTag()],
+    ['a count', 600, countingTag()],
+  ])(
+    'takes the repeat of a second save within a minute as sent (tag is %s, %i ms behind)',
+    async (_name, behindMs, tag) => {
+      tags.next = tag;
+      const device = newDevice();
+      const tabs = await openTabs(device, 2);
+      for (const name of ['Garage', 'Garage shelf']) {
+        await save(device, tabs, name, behindMs);
+        await pass(7_000);
+      }
+      await pass(90_000);
+
+      expect(new Set(replies)).toEqual(new Set(['PUT 200']));
+      for (const tab of tabs) {
+        expect(tab.events).toEqual([]);
+        expect(tab.states).not.toContain('offline');
+        expect(tab.states).not.toContain('error');
+        expect(await tab.pending()).toBe(0);
+      }
+      expect(onServer().name).toBe('Garage shelf');
+    }
+  );
+});
+
+describe('a device that is opened soon after another one saved', () => {
+  const COLOR = '#336699';
+  const NAMES = ['Shelf 1', 'Shelf 2', 'Shelf 3'];
+
+  async function behind(): Promise<{ device: Device; tab: Tab }> {
+    const device = newDevice();
+    device.saved = {
+      id: ID,
+      payload: { name: 'Garage', parentId: null, createdAt: 900 },
+      modifiedAt: START - 86_400_000,
+    };
+    const [tab] = await openTabs(device, 1);
+    return { device, tab };
+  }
+
+  it('gets the last save when two tabs uploaded each one, and an edit there goes on top', async () => {
+    const { device: other, tab: otherTab } = await behind();
+    const device = newDevice();
+    const tabs = await openTabs(device, 2);
+    for (const name of NAMES) {
+      await save(device, tabs, name, 300);
+      await pass(10_000);
+    }
+
+    await otherTab.pull();
+    expect(other.saved?.payload.name).toBe('Shelf 3');
+
+    await pass(25_000);
+    edit(other, { color: COLOR });
+    otherTab.report();
+    await pass(3_000);
+    expect(onServer()).toMatchObject({ name: 'Shelf 3', color: COLOR });
+  });
+
+  describe('while the CDN holds an older save that a third device read', () => {
+    /** The other device pulls 10 seconds after the last of three saves. */
+    async function pullTooSoon(): Promise<{ device: Device; tab: Tab }> {
+      const late = await behind();
+      const reader = await openTabs(newDevice(), 1);
+      const device = newDevice();
+      const tabs = await openTabs(device, 1);
+      for (const name of NAMES) {
+        await save(device, tabs, name, 0);
+        if (name === 'Shelf 1') await reader[0].pull();
+        await pass(10_000);
+      }
+      replies.length = 0;
+      await late.tab.pull();
+      expect(replies).toEqual(['GET 200']);
+      expect(late.device.saved?.payload.name).toBe('Shelf 1');
+      return late;
+    }
+
+    it('gets the last save with its next pull', async () => {
+      const { device, tab } = await pullTooSoon();
+      await pass(45_000);
+      await tab.pull();
+      expect(device.saved?.payload.name).toBe('Shelf 3');
+    });
+
+    it('puts an edit before that pull on top of that save, and not of its own old copy', async () => {
+      const { device, tab } = await pullTooSoon();
+      await pass(25_000);
+      edit(device, { color: COLOR });
+      tab.report();
+      await pass(3_000);
+      expect(onServer()).toMatchObject({ name: 'Shelf 1', color: COLOR });
+    });
+  });
+
+  // The reader polls first each time, so the CDN always holds a body that is
+  // already replaced when this device polls.
+  it('stays about a minute behind at most while another device keeps saving', async () => {
+    const { device: other, tab: otherTab } = await behind();
+    const [reader] = await openTabs(newDevice(), 1);
+    const device = newDevice();
+    const tabs = await openTabs(device, 1);
+    const SAVE_MS = 7_000;
+    const lags: number[] = [];
+    for (let second = 0; second < 240; second++) {
+      if (second % 7 === 0) {
+        edit(device, { name: `Save ${second / 7}` });
+        tabs[0].report();
+      }
+      if (second % 7 === 3) await tabs[0].flush();
+      if (second % 45 === 10) await reader.pull();
+      if (second % 45 === 22) {
+        await otherTab.pull();
+        lags.push(Date.now() - (other.saved?.modifiedAt ?? 0));
+      }
+      await pass(1_000);
+    }
+    expect(lags.length).toBeGreaterThan(4);
+    expect(Math.max(...lags)).toBeLessThanOrEqual(CDN_MS + 2 * SAVE_MS);
+  });
+});

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { __resetForTests, endPulls, holdPulls, pullFresh, pullNow } from './poller';
+import { pullState } from './pullState';
 import { useSessionStore } from './session/useSession';
 import { useSyncStatusStore } from './status';
 import { __resetForTests as resetFirewallChallenge } from './firewallChallenge';
@@ -749,6 +750,103 @@ describe('envelope fetch failure', () => {
     expect(manifestHeaders(1)['If-Modified-Since']).toBe('1000');
     expect(manifestHeaders(3)['If-Modified-Since']).toBeUndefined();
     expect(third.applied).toBe(1);
+  });
+
+  // The server marks a body that its CDN still serves from before a newer save.
+  describe('an item marked as stale', () => {
+    const manifestOf = (modifiedAt: number) =>
+      manifestResponse({
+        layouts: { 'lay-1': { modifiedAt, sizeBytes: 100 } },
+        designs: {},
+        indexUpdatedAt: modifiedAt,
+      });
+    const version = (v: number, modifiedAt: number) =>
+      envelopeResponse(
+        { layout: { v }, modifiedAt, schemaVersion: 1 },
+        { modifiedAt, sizeBytes: 100 }
+      );
+    const stale = (response: Response) => {
+      response.headers.set('X-Sync-Stale', '1');
+      return response;
+    };
+
+    it('is stored when it is newer than the local copy, and the next pull gets the current one', async () => {
+      layouts.items.set('lay-1', {
+        id: 'lay-1',
+        payload: { v: 1 },
+        modifiedAt: 1000,
+        schemaVersion: 1,
+      });
+      fetchMock
+        .mockResolvedValueOnce(manifestOf(3000))
+        .mockResolvedValueOnce(stale(version(2, 2000)))
+        .mockResolvedValueOnce(manifestOf(3000))
+        .mockResolvedValueOnce(version(3, 3000));
+
+      expect((await pullNow(adapters)).applied).toBe(1);
+      expect(layouts.items.get('lay-1')).toMatchObject({ payload: { v: 2 }, modifiedAt: 2000 });
+      expect(pullState.lastIndexUpdatedAt).toBe(0);
+      expect(useSyncStatusStore.getState().lastPulledAt).toBeUndefined();
+
+      await pullNow(adapters);
+      expect(manifestHeaders(2)['If-Modified-Since']).toBeUndefined();
+      expect(layouts.items.get('lay-1')).toMatchObject({ payload: { v: 3 }, modifiedAt: 3000 });
+      expect(pullState.lastIndexUpdatedAt).toBe(3000);
+    });
+
+    it.each([
+      ['the same as', 1000],
+      ['older than', 2500],
+    ])('is not written when it is %s the local copy', async (_name, localModifiedAt) => {
+      const local = {
+        id: 'lay-1',
+        payload: { mine: true },
+        modifiedAt: localModifiedAt,
+        schemaVersion: 1,
+      };
+      layouts.items.set('lay-1', local);
+      fetchMock
+        .mockResolvedValueOnce(manifestOf(3000))
+        .mockResolvedValueOnce(stale(version(1, 1000)))
+        .mockResolvedValueOnce(manifestOf(3000))
+        .mockResolvedValueOnce(version(3, 3000));
+
+      expect((await pullNow(adapters)).applied).toBe(0);
+      expect(layouts.applyRemote).not.toHaveBeenCalled();
+      expect(layouts.items.get('lay-1')).toEqual(local);
+      expect(pullState.lastIndexUpdatedAt).toBe(0);
+
+      await pullNow(adapters);
+      expect(layouts.items.get('lay-1')).toMatchObject({ payload: { v: 3 }, modifiedAt: 3000 });
+    });
+
+    // A layout drops its link to a baseplate that is not on the device.
+    it('is stored before the layout that names it when the device does not have it', async () => {
+      fetchMock
+        .mockResolvedValueOnce(
+          manifestResponse({
+            baseplates: { 'bp-1': { modifiedAt: 2000, sizeBytes: 100 } },
+            layouts: { 'lay-1': { modifiedAt: 1000, sizeBytes: 100 } },
+            designs: {},
+            indexUpdatedAt: 2000,
+          })
+        )
+        .mockResolvedValueOnce(
+          stale(
+            envelopeResponse(
+              { baseplate: { v: 1 }, modifiedAt: 1000, schemaVersion: 1 },
+              { modifiedAt: 2000, sizeBytes: 100 }
+            )
+          )
+        )
+        .mockResolvedValueOnce(version(1, 1000));
+
+      expect((await pullNow(adapters)).applied).toBe(2);
+      expect(baseplates.items.get('bp-1')).toMatchObject({ payload: { v: 1 } });
+      expect(vi.mocked(baseplates.applyRemote).mock.invocationCallOrder[0]).toBeLessThan(
+        vi.mocked(layouts.applyRemote).mock.invocationCallOrder[0]
+      );
+    });
   });
 
   it('records a pull only once no download waits for a retry', async () => {

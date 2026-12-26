@@ -36,7 +36,11 @@ vi.mock('../../_lib/blobStore', () => ({
     blobStore.set(path, JSON.parse(JSON.stringify(value)));
     return { url: `https://blob/${path}` };
   }),
-  getJson: vi.fn(async (path: string) => blobStore.get(path) ?? null),
+  getTaggedJson: vi.fn(async (path: string) => {
+    const value = blobStore.get(path);
+    return value === undefined ? null : { value, tagMatches: true, uploadedAt: Date.now() };
+  }),
+  holdsJson: vi.fn(async () => false),
   deleteBlob: vi.fn(async (path: string) => {
     blobStore.delete(path);
   }),
