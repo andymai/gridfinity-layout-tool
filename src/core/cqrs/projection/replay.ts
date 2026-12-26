@@ -15,7 +15,9 @@ import type { DomainEvent } from '../events';
 import { applyChangeSetEvents } from '../changeSet/simulate';
 import { settleBins } from '@/core/cqrs/v2/domain/drawer/displacement';
 import {
+  clearMarksOutdatedByResize,
   overhangOutdatesPrint,
+  printedReaches,
   withoutMarksOutdatedByPadding,
   withoutPrintedMarks,
 } from '@/core/cqrs/v2/domain/bin/printedMark';
@@ -161,7 +163,8 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
       next.categories = next.categories.filter((c) => c.id !== event.payload.category.id);
       break;
 
-    case 'drawer.updated':
+    case 'drawer.updated': {
+      const reaches = printedReaches(next);
       Object.assign(next.drawer, event.payload.changes);
       // Mirror updateDrawer.apply(): a reset-to-rectangle rides as an
       // explicitly-undefined outline; the key must end up absent, not
@@ -179,7 +182,9 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
         delete next.drawer.gridShiftY;
       }
       settleBins(next.bins, event.payload.displacedBinIds ?? [], event.payload.shiftBins);
+      clearMarksOutdatedByResize(next, reaches);
       break;
+    }
 
     case 'drawer.outlineSet': {
       if (event.payload.outline === undefined) {

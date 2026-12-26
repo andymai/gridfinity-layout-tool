@@ -28,6 +28,7 @@ import { effectiveGridUnitMmY, gridUnits, heightUnits, mm } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
 import { drawerUpdateSchema } from '@/core/cqrs/validation/schemas';
 import type { BinShift } from '@/core/cqrs/events/drawerEvents';
+import { clearMarksOutdatedByResize, printedReaches } from '@/core/cqrs/v2/domain/bin/printedMark';
 import { binsLosingSupport, computeDisplacedBins, settleBins, shiftedBins } from './displacement';
 
 function clampMeasuredMm(measured: MeasuredDrawerMm): MeasuredDrawerMm {
@@ -210,6 +211,7 @@ export const updateDrawer = defineCommand({
     });
   },
   apply: (event, draft) => {
+    const reaches = printedReaches(draft);
     Object.assign(draft.drawer, event.payload.changes);
     // Object.assign keeps an explicitly-undefined outline as a present key;
     // reset-to-rectangle must delete it so downstream `!== undefined` guards
@@ -227,5 +229,6 @@ export const updateDrawer = defineCommand({
       delete draft.drawer.gridShiftY;
     }
     settleBins(draft.bins, event.payload.displacedBinIds, event.payload.shiftBins);
+    clearMarksOutdatedByResize(draft, reaches);
   },
 });
