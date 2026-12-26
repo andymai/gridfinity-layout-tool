@@ -40,6 +40,7 @@ import {
   storageUnavailable,
 } from '@/core/result';
 import { notifyLibraryChanged } from './librarySync';
+import { findLibraryEntry } from './libraryUtils';
 import { LAYOUT_KEY_PREFIX, LEGACY_STORAGE_KEY, LIBRARY_STORAGE_KEY } from './storageKeys';
 
 /**
@@ -324,9 +325,12 @@ export function loadLibrary(): LayoutLibrary | null {
 
 /**
  * Writes the index that `nextIndex` makes of the stored one, and resolves to it.
- * Each index write of a start, and of the cleanup after it, goes through here. To a start, an index that it
- * could not read looks the same as no index, and `saveLibrary` would then
- * replace the entries of every saved layout.
+ * Each index write of a start, and of the cleanup after it, goes through here.
+ * To a start, an index that it could not read looks the same as no index, and
+ * `saveLibrary` would then replace the entries of every saved layout.
+ *
+ * The connection can be lost after the commit. `nextIndex` then runs again and
+ * gets a copy of its own index, so tell that index by its content, not by identity.
  */
 async function updateStoredLibrary(
   nextIndex: (stored: LayoutLibrary | null) => LayoutLibrary
@@ -378,7 +382,7 @@ function withEntryOf(opened: LayoutLibrary, index: LayoutLibrary): LayoutLibrary
 async function migrateLocalLibrary(local: LayoutLibrary): Promise<LayoutLibrary | null> {
   const written = await updateStoredLibrary((stored) => stored ?? local);
   if (isErr(written)) return null;
-  if (written.value === local) {
+  if (JSON.stringify(written.value) === JSON.stringify(local)) {
     try {
       window.localStorage.removeItem(LIBRARY_STORAGE_KEY);
     } catch {
@@ -408,9 +412,9 @@ function loadLegacyLayout(): Layout | null {
  * Failure paths:
  *   - Blob save fails: nothing persisted, legacy key still authoritative,
  *     returns null so the next launch can retry cleanly.
- *   - Library save fails: roll back the just-written blob so no orphan
- *     accumulates across repeated retries, legacy key still authoritative,
- *     returns null. (Greptile flagged orphan accumulation if we returned
+ *   - Library save fails, and storage does not hold the library after all:
+ *     roll back the just-written blob so no orphan accumulates across
+ *     repeated retries, legacy key still authoritative, returns null. (Greptile flagged orphan accumulation if we returned
  *     success here; Copilot flagged that returning the in-memory library
  *     causes `initializeLayoutLibrary` to proceed with an activeLayoutId
  *     whose blob was never persisted. Returning null addresses both.)
@@ -430,16 +434,17 @@ export async function migrateFromLegacyStorage(): Promise<LayoutLibrary | null> 
 
   // 2. Library commit point.
   const written = await updateStoredLibrary((stored) => stored ?? library);
-  if (isErr(written) || written.value !== library) {
+  const held = isOk(written) ? written.value : await loadLibraryAsync();
+  if (!held || !findLibraryEntry(held, layoutId)) {
     // Roll back the blob — otherwise a new layoutId gets generated on every
     // retry and orphan blobs accumulate.
     backend.deleteSync(getLayoutStorageKey(layoutId));
-    return isErr(written) ? null : written.value;
+    return held;
   }
 
   // 3. Only now is it safe to drop the legacy key.
   backend.deleteSync(LEGACY_STORAGE_KEY);
-  return library;
+  return held;
 }
 
 function createLibraryEntry(layoutId: LayoutId, layout: Layout): LayoutEntry {
@@ -501,7 +506,7 @@ async function storeStartingLibrary(
     if (stored) return stored;
     // A layout that the database refuses can still go to localStorage.
     const held = await persistNewLayoutAsync(layoutId, layout, (index) => index ?? library);
-    if (held !== library) {
+    if (!findLibraryEntry(held, layoutId)) {
       await backend.deleteAsync(getLayoutStorageKey(layoutId)).catch(() => {
         // A layout that no entry names only takes up room.
       });
@@ -566,7 +571,7 @@ export async function initializeLayoutLibrary(): Promise<{
     const defaultLayout = createStartingLayout();
     const starting = createLibraryWithLayout(layoutId, defaultLayout);
     library = await storeStartingLibrary(layoutId, defaultLayout, starting);
-    seededThisLoad = library === starting;
+    seededThisLoad = findLibraryEntry(library, layoutId) !== null;
   }
 
   // Load active layout from IndexedDB, then localStorage fallback
