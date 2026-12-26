@@ -16,9 +16,15 @@ import { clippedNotice } from '@/features/bin-designer/utils/clippedNotice';
 import { useToastStore } from '@/core/store/toast';
 import { useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { remainingCutoutCapacity, useDesignerStore } from '@/features/bin-designer/store';
 import { cutoutFitsInMask } from './maskFit';
-import { addClonedCutouts, clampedOffset, clampedDelta, applyCutoutPreview } from './cutoutHelpers';
+import {
+  addClonedCutouts,
+  clampedOffset,
+  clampedDelta,
+  applyCutoutPreview,
+  type ClonedCutout,
+} from './cutoutHelpers';
 import { PASTE_OFFSET } from './cutoutInteractionTypes';
 import { trackEvent } from '@/shared/analytics/posthog';
 
@@ -54,6 +60,8 @@ interface UseCutoutClipboardOptions {
   readonly selection: ReadonlySet<string>;
   readonly setSelection: (sel: ReadonlySet<string>) => void;
   readonly onAdd: (cutout: Cutout) => boolean;
+  /** Omitted, each copy is its own undo step. */
+  readonly transaction?: { readonly start: () => void; readonly commit: () => void };
   readonly binWidth: number;
   readonly binDepth: number;
   readonly cellMask?: CellMask;
@@ -74,6 +82,7 @@ export function useCutoutClipboard({
   selection,
   setSelection,
   onAdd,
+  transaction,
   binWidth,
   binDepth,
   cellMask,
@@ -93,6 +102,30 @@ export function useCutoutClipboard({
     },
     [addToast, t]
   );
+
+  const startTransaction = transaction?.start;
+  const commitTransaction = transaction?.commit;
+  const addClones = useCallback(
+    (
+      originals: readonly Cutout[],
+      place: (original: Cutout) => { x: number; y: number }
+    ): readonly ClonedCutout[] => {
+      // A full board stores no copy, and a transaction would still spend an
+      // undo step on it and clear redo.
+      const { ui, params } = useDesignerStore.getState();
+      const hasRoom = remainingCutoutCapacity(ui.cutoutTarget, params) > 0;
+      if (hasRoom) startTransaction?.();
+      try {
+        const clones = addClonedCutouts(originals, onAdd, setSelection, place, reportClipped);
+        copyToolSetsForClones(clones.map((c) => [c.originalId, c.id] as const));
+        return clones;
+      } finally {
+        if (hasRoom) commitTransaction?.();
+      }
+    },
+    [onAdd, setSelection, reportClipped, copyToolSetsForClones, startTransaction, commitTransaction]
+  );
+
   const [clipboard, setClipboard] = useState<readonly Cutout[]>([]);
   const pasteCountRef = useRef(0);
   const stepChainRef = useRef<StepChain | undefined>(undefined);
@@ -138,27 +171,9 @@ export function useCutoutClipboard({
         : clipboard;
     if (placeable.length === 0) return true;
 
-    const pasted = addClonedCutouts(
-      placeable,
-      onAdd,
-      setSelection,
-      (original) => clampedOffset(original, offset, binWidth, binDepth),
-      reportClipped
-    );
-    copyToolSetsForClones(pasted.map((c) => [c.originalId, c.id] as const));
+    addClones(placeable, (original) => clampedOffset(original, offset, binWidth, binDepth));
     return true;
-  }, [
-    copyToolSetsForClones,
-    clipboard,
-    onAdd,
-    setSelection,
-    binWidth,
-    binDepth,
-    cellMask,
-    maskCellSize,
-    meshAssets,
-    reportClipped,
-  ]);
+  }, [clipboard, addClones, binWidth, binDepth, cellMask, maskCellSize, meshAssets]);
 
   const duplicateSelected = useCallback(() => {
     const selected = cutouts.filter((c) => selection.has(c.id));
@@ -202,14 +217,9 @@ export function useCutoutClipboard({
         : selected;
     if (placeable.length === 0) return;
 
-    const clones = addClonedCutouts(
-      placeable,
-      onAdd,
-      setSelection,
-      (original) => clampedDelta(original, dx, dy, binWidth, binDepth),
-      reportClipped
+    const clones = addClones(placeable, (original) =>
+      clampedDelta(original, dx, dy, binWidth, binDepth)
     );
-    copyToolSetsForClones(clones.map((c) => [c.originalId, c.id] as const));
 
     const anchorClone = clones.at(0);
     const anchorSource = anchorClone
@@ -237,11 +247,9 @@ export function useCutoutClipboard({
       addToast({ message: t('binDesigner.cutouts.repeat.hint'), type: 'info', duration: 8000 });
     }
   }, [
-    copyToolSetsForClones,
     cutouts,
     selection,
-    onAdd,
-    setSelection,
+    addClones,
     binWidth,
     binDepth,
     cellMask,
@@ -251,7 +259,6 @@ export function useCutoutClipboard({
     updateSettings,
     addToast,
     t,
-    reportClipped,
   ]);
 
   return { clipboard, copySelected, pasteFromClipboard, duplicateSelected };

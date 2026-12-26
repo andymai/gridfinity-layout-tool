@@ -823,6 +823,33 @@ describe('useCutoutInteraction', () => {
       );
     });
 
+    it('puts the copies of one Ctrl+D or Ctrl+V in one transaction', () => {
+      const calls: string[] = [];
+      const { result } = renderHook(() =>
+        useCutoutInteraction({
+          ...defaultOpts,
+          onAdd: () => {
+            calls.push('add');
+            return true;
+          },
+          transaction: { start: () => calls.push('start'), commit: () => calls.push('commit') },
+        })
+      );
+      const press = (key: string) =>
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true }));
+        });
+      act(() => result.current.selectAll());
+      press('c');
+
+      press('d');
+      expect(calls).toEqual(['start', 'add', 'add', 'add', 'commit']);
+
+      calls.length = 0;
+      press('v');
+      expect(calls).toEqual(['start', 'add', 'add', 'add', 'commit']);
+    });
+
     it('Paste selects newly created cutouts', () => {
       const { result } = renderHook(() => useCutoutInteraction(defaultOpts));
       act(() => result.current.selectCutout('a', false));

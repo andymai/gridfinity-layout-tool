@@ -544,6 +544,7 @@ export function CutoutWorkspace() {
     onRemove: removeCutout,
     onAdd: addCutout,
     onAddRefused: () => addToast(fullNotice(t, cutoutTarget), 'error'),
+    transaction: { start: startTransaction, commit: commitTransaction },
     onGroup: handleGroup,
     onUngroup: handleUngroup,
     // Via a ref because the handler needs `selection`, which this hook returns.

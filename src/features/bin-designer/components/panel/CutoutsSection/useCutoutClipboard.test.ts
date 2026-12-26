@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type { Cutout } from '@/features/bin-designer/types';
@@ -240,5 +241,81 @@ describe('a masked board', () => {
     h.duplicate();
 
     expect(h.added).toHaveLength(before);
+  });
+});
+
+describe('undo steps', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useDesignerStore.setState(useDesignerStore.getInitialState());
+  });
+
+  const store = () => useDesignerStore.getState();
+  const steps = () => store().history.past.length;
+  const NONE: readonly Cutout[] = [];
+  const trio = ['a', 'b', 'c'].map((id, i) => cutout({ id, x: i * 20 }));
+
+  /** The hook on the real store, with every shape of `board` selected. */
+  const onStore = (board: () => readonly Cutout[]) =>
+    renderHook(() => {
+      const addCutout = useDesignerStore((s) => s.addCutout);
+      const start = useDesignerStore((s) => s.startTransaction);
+      const commit = useDesignerStore((s) => s.commitTransaction);
+      const cutouts = useDesignerStore(board);
+      const [selection, setSelection] = useState<ReadonlySet<string>>(
+        () => new Set(cutouts.map((c) => c.id))
+      );
+      return useCutoutClipboard({
+        cutouts,
+        selection,
+        setSelection,
+        onAdd: addCutout,
+        transaction: { start, commit },
+        binWidth: 500,
+        binDepth: 500,
+      });
+    });
+
+  it('takes one step to duplicate three shapes', () => {
+    for (const c of trio) store().addCutout(c);
+    const before = steps();
+    const { result } = onStore(() => store().params.cutouts);
+
+    act(() => result.current.duplicateSelected());
+
+    expect(store().params.cutouts).toHaveLength(6);
+    expect(steps()).toBe(before + 1);
+    act(() => store().undo());
+    expect(store().params.cutouts.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('takes one step to paste three shapes', () => {
+    for (const c of trio) store().addCutout(c);
+    const before = steps();
+    const { result } = onStore(() => store().params.cutouts);
+
+    act(() => result.current.copySelected());
+    act(() => void result.current.pasteFromClipboard());
+
+    expect(store().params.cutouts).toHaveLength(6);
+    expect(steps()).toBe(before + 1);
+    act(() => store().undo());
+    expect(store().params.cutouts.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('takes no step and keeps redo when the board is full', () => {
+    store().setCutoutEditorOpen(true, 'raised');
+    for (let i = 0; i < MAX_RAISED_SHAPES; i++) store().addCutout(cutout({ id: `r${i}` }));
+    store().updateCutout('r0', { x: 30 });
+    store().undo();
+    const before = steps();
+    const { result } = onStore(() => store().params.raisedShapes ?? NONE);
+
+    act(() => result.current.duplicateSelected());
+    act(() => result.current.copySelected());
+    act(() => void result.current.pasteFromClipboard());
+
+    expect(steps()).toBe(before);
+    expect(store().history.future).toHaveLength(1);
   });
 });
