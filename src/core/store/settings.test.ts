@@ -11,6 +11,8 @@ import type { BinListSortOrder } from '@/core/store/settings';
 import { resetAllStores, createIsolatedLocalStorageMock } from '@/test/testUtils';
 import { isOk, isErr } from '@/core/result';
 import { categoryId } from '@/core/types';
+import { SETTINGS_STORAGE_KEY } from '@/core/storage/storageKeys';
+import { SYNCED_SETTINGS_STAMP_KEY } from '@/core/store/syncedSettings';
 
 describe('settings store', () => {
   let localStorageMock: ReturnType<typeof createIsolatedLocalStorageMock>;
@@ -249,6 +251,172 @@ describe('settings store', () => {
       );
       // Result signals the persistence failure
       expect(isErr(result)).toBe(true);
+    });
+  });
+
+  describe('two tabs over one localStorage', () => {
+    /** A tab: its own copy of the modules, so its own settings and stamp in memory. */
+    async function openTab() {
+      vi.resetModules();
+      const { useSettingsStore: store } = await import('./settings');
+      const synced = await import('./syncedSettings');
+      return { store, synced, ...store.getState() };
+    }
+
+    const stored = (): Record<string, unknown> =>
+      JSON.parse(localStorageMock.mock._store[SETTINGS_STORAGE_KEY]) as Record<string, unknown>;
+    const storedStamp = (): number =>
+      Number(localStorageMock.mock._store[SYNCED_SETTINGS_STAMP_KEY] ?? 0);
+
+    function failSaves(save: () => { ok: boolean }): void {
+      const works = localStorageMock.mock.setItem;
+      localStorageMock.mock.setItem = vi.fn(() => {
+        throw new Error('QuotaExceededError');
+      });
+      expect(save().ok).toBe(false);
+      localStorageMock.mock.setItem = works;
+    }
+
+    it('keeps a different setting that each tab changed', async () => {
+      const a = await openTab();
+      const b = await openTab();
+
+      a.updateSetting('rememberPanelState', false);
+      b.updateSetting('theme', 'light');
+
+      expect(stored()).toMatchObject({ rememberPanelState: false, theme: 'light' });
+      expect(b.store.getState().settings.rememberPanelState).toBe(true);
+    });
+
+    it('keeps it through every kind of write', async () => {
+      const a = await openTab();
+      const b = await openTab();
+      const categories = [{ id: categoryId('cat-1'), name: 'Tools', color: '#FF0000' }];
+
+      a.updateSetting('rememberPanelState', false);
+      b.saveCategoriesAsDefaults(categories);
+      b.updateSettings({ defaultDrawerWidth: 15 });
+      b.resetSettingKeys(['theme']);
+
+      expect(stored()).toMatchObject({
+        rememberPanelState: false,
+        defaultCategories: categories,
+        defaultDrawerWidth: 15,
+        theme: DEFAULT_SETTINGS.theme,
+      });
+    });
+
+    it('keeps an unsynced setting of the other tab when a sync pull lands', async () => {
+      const a = await openTab();
+      const b = await openTab();
+
+      a.updateSetting('rememberPanelState', false);
+      b.applySyncedSettings({ splitMode: 'gridLines' }, 5000);
+
+      expect(stored()).toMatchObject({ rememberPanelState: false, splitMode: 'gridLines' });
+      expect(storedStamp()).toBe(5000);
+      expect(b.store.getState().settings.rememberPanelState).toBe(true);
+    });
+
+    it('stores a value whose own save failed with the next save that works', async () => {
+      const a = await openTab();
+      const b = await openTab();
+
+      failSaves(() => b.updateSetting('uiDensity', 'compact'));
+      a.updateSetting('rememberPanelState', false);
+      b.updateSetting('theme', 'light');
+
+      expect(stored()).toMatchObject({
+        uiDensity: 'compact',
+        rememberPanelState: false,
+        theme: 'light',
+      });
+    });
+
+    it('stores a value only once, so a later save leaves the other tab its change', async () => {
+      const a = await openTab();
+      const b = await openTab();
+
+      failSaves(() => b.updateSetting('uiDensity', 'compact'));
+      b.updateSetting('theme', 'light');
+      a.updateSetting('uiDensity', 'comfortable');
+      b.updateSetting('reduceMotion', true);
+
+      expect(stored()).toMatchObject({ uiDensity: 'comfortable', reduceMotion: true });
+    });
+
+    it('stores a synced value whose own save failed along with its stamp', async () => {
+      const a = await openTab();
+      const b = await openTab();
+
+      failSaves(() => b.updateSetting('splitMode', 'gridLines'));
+      expect(storedStamp()).toBe(0);
+      a.updateSetting('rememberPanelState', false);
+      b.updateSetting('theme', 'light');
+
+      expect(stored()).toMatchObject({
+        splitMode: 'gridLines',
+        rememberPanelState: false,
+        theme: 'light',
+      });
+      expect(storedStamp()).toBe(b.synced.syncedSettingsModifiedAt());
+      expect(storedStamp()).toBeGreaterThan(0);
+    });
+
+    it('stores a pulled copy whose own save failed with the next save that works', async () => {
+      const a = await openTab();
+      const b = await openTab();
+
+      failSaves(() => b.applySyncedSettings({ splitMode: 'gridLines' }, 5000));
+      a.updateSetting('rememberPanelState', false);
+      b.updateSetting('theme', 'light');
+
+      expect(stored()).toMatchObject({
+        splitMode: 'gridLines',
+        rememberPanelState: false,
+        theme: 'light',
+      });
+      expect(storedStamp()).toBe(0);
+    });
+
+    it('never stores its stamp over synced settings that it does not hold', async () => {
+      const a = await openTab();
+      const b = await openTab();
+
+      b.updateSetting('splitMode', 'gridLines');
+      const stamp = b.synced.syncedSettingsModifiedAt();
+      // A wipe in the other tab, then the copy of an account that is older than the edit here.
+      a.synced.setSyncedSettingsModifiedAt(0);
+      a.applySyncedSettings({ splitMode: 'equal', defaultPrintBedSize: 300 }, 5000);
+      b.updateSetting('theme', 'light');
+
+      expect(storedStamp()).toBe(stamp);
+      expect(stored()).toMatchObject({
+        splitMode: 'gridLines',
+        defaultPrintBedSize: DEFAULT_SETTINGS.defaultPrintBedSize,
+      });
+    });
+
+    it('clears the values that the other tab saved on a full reset', async () => {
+      const a = await openTab();
+      const b = await openTab();
+
+      a.updateSettings({ rememberPanelState: false, defaultPrintBedDepth: 200 });
+      b.resetSettings();
+
+      expect(stored()).toEqual(JSON.parse(JSON.stringify(DEFAULT_SETTINGS)));
+    });
+
+    it('removes a stored setting that has no default on a full reset', async () => {
+      localStorage.setItem(
+        SETTINGS_STORAGE_KEY,
+        JSON.stringify({ ...DEFAULT_SETTINGS, retiredSetting: 'old' })
+      );
+      const { resetSettings } = await openTab();
+
+      resetSettings();
+
+      expect(stored()).toEqual(JSON.parse(JSON.stringify(DEFAULT_SETTINGS)));
     });
   });
 
