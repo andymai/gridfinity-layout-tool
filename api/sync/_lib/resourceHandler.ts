@@ -9,7 +9,7 @@
  * than its index entry, so the candidate write goes through), tombstone protection
  * (410 when a stale edit would resurrect a newer deletion), quota, and the
  * blob+index write pair. The CDN can still serve the body from before an
- * overwrite: a reply marks such a body, and it never decides a tie.
+ * overwrite, and a reply marks such a body.
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
@@ -138,6 +138,10 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     return { envelope: read.value, isStale };
   }
 
+  function markIfStale(res: VercelResponse, read: { isStale: boolean }): void {
+    if (read.isStale) res.setHeader('X-Sync-Stale', '1');
+  }
+
   /**
    * The stored copy for a client whose own copy is behind, marked when it is
    * stale. Sent and not withheld: a device that gets nothing keeps a copy that can
@@ -149,8 +153,9 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     id: string
   ): Promise<TEnvelope | null> {
     const read = await readStored(userId, id);
-    if (read?.isStale) res.setHeader('X-Sync-Stale', '1');
-    return read?.envelope ?? null;
+    if (read === null) return null;
+    markIfStale(res, read);
+    return read.envelope;
   }
 
   async function handleGet(
@@ -236,15 +241,21 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
         }
         // Equal-ms tie: deterministic tiebreaker so concurrent devices converge.
         const read = await readStored(userId, id);
-        const stored = read === null || read.isStale ? null : read.envelope;
         // Blob missing while index entry exists = divergence (deleted blob,
         // failed prior write, etc.). Let the candidate repair it instead of
         // running a tiebreaker against `undefined`, which would arbitrarily
-        // 409 a write that could have fixed the gap. A stale body counts as
-        // missing, and so does one older than the entry, which two racing
-        // writes can leave there for good: a 409 would put it back on the client.
-        if (stored !== null && stored.modifiedAt >= existing.modifiedAt) {
-          const order = compareForTiebreaker(tiebreakerCandidate, config.storedComparable(stored));
+        // 409 a write that could have fixed the gap. A body older than the entry
+        // counts as missing: the CDN can still serve it, and two racing writes can
+        // leave it there for good. A 409 would put it back on the client.
+        if (read !== null && read.envelope.modifiedAt >= existing.modifiedAt) {
+          // A writer stores the body before its entry. So while the entry has the
+          // time of this upload, the blob can hold a newer save already, also behind
+          // a stale body. Only an upload that beats the body that it finds is written.
+          const stored = read.envelope;
+          const order =
+            stored.modifiedAt > modifiedAt
+              ? -1
+              : compareForTiebreaker(tiebreakerCandidate, config.storedComparable(stored));
           if (order === 0) {
             // Two tabs of one browser each send every save. The client reads a
             // 409 as an edit from another device and replaces its local copy.
@@ -252,6 +263,7 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
             return;
           }
           if (order < 0) {
+            markIfStale(res, read);
             sendJson(res, 409, {
               error: 'A newer version already exists.',
               code: ErrorCode.VALIDATION_ERROR,
