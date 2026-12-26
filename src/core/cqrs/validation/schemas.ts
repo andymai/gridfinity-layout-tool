@@ -482,7 +482,10 @@ const baseplateParamsSchema = z.object({
 } satisfies Record<keyof StoredBaseplateParams, z.ZodType>);
 
 /** layout.setBaseplateParams */
-export const layoutSetBaseplateParamsSchema = z.object({ params: baseplateParamsSchema });
+export const layoutSetBaseplateParamsSchema = z.object({
+  params: baseplateParamsSchema,
+  gridShift: drawerUpdateSchema.pick({ gridShiftX: true, gridShiftY: true }).optional(),
+});
 
 /** layout.setActiveBaseplate */
 export const layoutSetActiveBaseplateSchema = z.object({

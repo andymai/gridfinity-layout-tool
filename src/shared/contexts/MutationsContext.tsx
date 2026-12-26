@@ -19,7 +19,7 @@
 import { createContext, useContext, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { createCqrsMutations, commandBus } from '@/core/cqrs';
-import type { ChangeSet, CommandBus, UpdateDrawerPayload } from '@/core/cqrs';
+import type { ChangeSet, CommandBus, GridShiftChange, UpdateDrawerPayload } from '@/core/cqrs';
 import type {
   Bin,
   BinUpdates,
@@ -105,7 +105,7 @@ export interface Mutations {
   setMagnetAnchor: (anchor: MagnetAnchor) => void;
   setLowProfileBase: (enabled: boolean) => void;
   setHeightUnitMm: (mm: number) => void;
-  setBaseplateParams: (params: StoredBaseplateParams) => void;
+  setBaseplateParams: (params: StoredBaseplateParams, gridShift?: GridShiftChange) => void;
   setActiveBaseplate: (designId: BaseplateDesignId | null, params: StoredBaseplateParams) => void;
 
   // Library cloud-share operations. They wait for the library writes before them.

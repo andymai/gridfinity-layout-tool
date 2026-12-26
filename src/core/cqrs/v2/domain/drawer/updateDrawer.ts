@@ -29,6 +29,7 @@ import { defineCommand } from '../../defineCommand';
 import { drawerUpdateSchema } from '@/core/cqrs/validation/schemas';
 import type { BinShift } from '@/core/cqrs/events/drawerEvents';
 import { withoutMarksOutdatedByFrame } from '@/core/cqrs/v2/domain/bin/printedMark';
+import { storeGridShift } from './gridShift';
 import { binsLosingSupport, computeDisplacedBins, settledBins, shiftedBins } from './displacement';
 
 function clampMeasuredMm(measured: MeasuredDrawerMm): MeasuredDrawerMm {
@@ -57,7 +58,8 @@ export interface DrawerUpdate {
 /** The values that an update lands on and the bins that it stashes, so a caller can ask before it sends one. */
 export function resolveDrawerUpdate(
   layout: Layout,
-  payload: z.infer<typeof drawerUpdateSchema>
+  payload: z.infer<typeof drawerUpdateSchema>,
+  baseplateParams: Layout['baseplateParams'] = layout.baseplateParams
 ): DrawerUpdate {
   const drawer = layout.drawer;
   const gridUnitMmY = effectiveGridUnitMmY(layout);
@@ -108,7 +110,7 @@ export function resolveDrawerUpdate(
         width: changes.width ?? drawer.width,
         depth: changes.depth ?? drawer.depth,
       },
-      layout.baseplateParams,
+      baseplateParams,
       layout.gridUnitMm,
       gridUnitMmY
     );
@@ -143,14 +145,13 @@ export function resolveDrawerUpdate(
   const bins = shiftedBins(layout.bins, payload.shiftBins);
   const displacedBinIds = [
     ...new Set([
-      ...computeDisplacedBins(
-        bins,
-        nextDrawer,
-        layout.baseplateParams,
-        layout.gridUnitMm,
-        gridUnitMmY
-      ),
-      ...binsLosingSupport(layout, { ...layout, drawer: nextDrawer, bins: [...bins] }),
+      ...computeDisplacedBins(bins, nextDrawer, baseplateParams, layout.gridUnitMm, gridUnitMmY),
+      ...binsLosingSupport(layout, {
+        ...layout,
+        baseplateParams,
+        drawer: nextDrawer,
+        bins: [...bins],
+      }),
     ]),
   ];
 
@@ -228,11 +229,6 @@ export const updateDrawer = defineCommand({
     if ('measuredMm' in event.payload.changes && event.payload.changes.measuredMm === undefined) {
       delete draft.drawer.measuredMm;
     }
-    if ('gridShiftX' in event.payload.changes && event.payload.changes.gridShiftX === undefined) {
-      delete draft.drawer.gridShiftX;
-    }
-    if ('gridShiftY' in event.payload.changes && event.payload.changes.gridShiftY === undefined) {
-      delete draft.drawer.gridShiftY;
-    }
+    storeGridShift(draft.drawer, event.payload.changes);
   },
 });

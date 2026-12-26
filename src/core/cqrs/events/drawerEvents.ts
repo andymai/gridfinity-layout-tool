@@ -17,6 +17,8 @@ export interface BinShift {
   readonly y: number;
 }
 
+export type GridShiftChange = Partial<Pick<Drawer, 'gridShiftX' | 'gridShiftY'>>;
+
 // `displacedBinIds` records the exact set of bins displaced by a
 // drawer-shrink cascade. Optional only for back-compat with persisted
 // events that carried only the count; replay leaves bins untouched
@@ -95,6 +97,7 @@ export type BaseplateParamsSetEvent = BaseDomainEvent<
     readonly params: StoredBaseplateParams;
     readonly previousParams?: StoredBaseplateParams;
     readonly displacedBinIds?: ReadonlyArray<BinId>;
+    readonly gridShift?: GridShiftChange;
   }
 >;
 
