@@ -32,6 +32,13 @@ describe('compareStrict', () => {
     expect(strict([BIN, LID, BROKEN], [BROKEN, LID, BIN])).toEqual([]);
   });
 
+  it('fails on two kernels, even with equal rows', () => {
+    const other = { ...file(BIN), kernel: 'brepkit' };
+    expect(compareStrict(file(BIN), other).problems).toEqual([
+      'the kernels differ: occt-wasm → brepkit',
+    ]);
+  });
+
   it('fails on a volume that moves by more than one part in a million', () => {
     expect(strict([BIN], [{ ...BIN, volume: 20_000.01 }])).toEqual([]);
     expect(strict([BIN], [{ ...BIN, volume: 20_000.03 }])).toEqual([

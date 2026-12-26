@@ -151,6 +151,9 @@ export function compareStrict(ref: ParityFile, cmp: ParityFile): Comparison {
   const brokenOnBoth: string[] = [];
   const slower: string[] = [];
 
+  if (ref.kernel !== cmp.kernel) {
+    problems.push(`the kernels differ: ${ref.kernel} → ${cmp.kernel}`);
+  }
   for (const r of ref.rows) {
     const c = cmpByName.get(r.name);
     if (!c) {
