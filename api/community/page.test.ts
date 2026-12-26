@@ -483,6 +483,12 @@ describe('handler', () => {
     return res;
   }
 
+  /** The handler keeps a loaded shell, so a test of the load itself needs a new instance. */
+  async function newInstance(): Promise<typeof handler> {
+    vi.resetModules();
+    return (await import('./page.js')).default;
+  }
+
   /** Stands in for the function's folder, where includeFiles puts the built shell. */
   let functionRoot = '';
 
@@ -615,7 +621,7 @@ describe('handler', () => {
   });
 
   it('reads the shell without a request to the site', async () => {
-    const res = await serve(DESIGN_ID);
+    const res = await serve(DESIGN_ID, await newInstance());
     expect(res._status).toBe(200);
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -629,12 +635,6 @@ describe('handler', () => {
   });
 
   describe('when the shell cannot be loaded', () => {
-    /** The handler keeps a loaded shell, so each test starts a new instance of it. */
-    async function newInstance(): Promise<typeof handler> {
-      vi.resetModules();
-      return (await import('./page.js')).default;
-    }
-
     beforeEach(() => {
       rmSync(join(functionRoot, 'dist'), { recursive: true });
       vi.spyOn(console, 'error').mockImplementation(() => {});
