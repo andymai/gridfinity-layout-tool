@@ -5,6 +5,7 @@ import type { BinDesignsPlan } from '@/agent/reader/binDesigns';
 import type { TFunction } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
 import type { Mutations } from '@/shared/contexts';
+import { getCollabMode } from '@/shared/hooks/useCollabMode';
 import { sameJson } from '@/shared/utils/stableJson';
 import { loadBinDesignMaker } from '../adapter';
 import { cardLayout, layoutOnCard, openLayout } from './cardLayout';
@@ -21,6 +22,10 @@ export const binDesignsData = (call: PreparedCall): BinDesignsCallData | null =>
 
 export const isBinDesignsCall = (call: PreparedCall): boolean => binDesignsData(call) !== null;
 
+const SHARED_ROOM = refusedBinDesigns(
+  'The layout is open in a shared room. The other members would get the links of the bins but not the designs, so the app makes none there. The reader can do it on a copy of the layout outside the room.'
+);
+
 export async function prepareBinDesignsCall(
   call: BrowserCall,
   t: TFunction
@@ -36,6 +41,7 @@ export async function prepareBinDesignsCall(
   const maker = await loadBinDesignMaker();
   const open = openLayout();
   if (maker === null || open === null) return { ...base, unavailable: true };
+  if (getCollabMode().isCollaborative) return { ...base, settled: SHARED_ROOM };
   const plan = maker.plan(open.layout);
   const refusal = binDesignsRefusal(plan, call.input);
   if (refusal !== null) return { ...base, settled: refusal };
@@ -70,6 +76,7 @@ export async function applyBinDesignsCall(
   if (data === null || maker === null) return UNREAD;
   const open = cardLayout(data);
   if (open === null) return OTHER_LAYOUT;
+  if (getCollabMode().isCollaborative) return SHARED_ROOM;
   const { designs, left } = maker.plan(open.layout);
   if (!sameJson({ designs, left }, { designs: data.designs, left: data.left })) return CHANGED;
   const made = await maker.create(
