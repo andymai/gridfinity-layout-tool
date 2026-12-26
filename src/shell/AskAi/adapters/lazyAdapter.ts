@@ -77,5 +77,9 @@ export function lazyAdapter(load: () => Promise<AskAiAdapter>, place: string): A
       if (loaded === null) throw new Error('The checks did not load.');
       return (await loaded.check?.()) ?? [];
     },
+    packsSmaller: async () => {
+      await ready();
+      return (await loaded?.packsSmaller?.()) ?? false;
+    },
   };
 }

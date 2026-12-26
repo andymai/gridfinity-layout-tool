@@ -217,6 +217,8 @@ export const designerAdapter: AskAiAdapter = {
       return state.params;
     });
   },
+  packsSmaller: async () =>
+    designerSituation() === 'pockets' && (await loadChanges()).packsSmaller(),
   openDesign: (askedAt) => {
     const live = useDesignerStore.getState();
     const state = askedAt ? withPartOf(askedAt, live) : live;

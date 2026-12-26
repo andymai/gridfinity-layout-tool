@@ -10,6 +10,13 @@ const NONE: SituationSource = { subscribe: () => () => undefined, get: () => 'de
 // A drag or a slider writes many times a second, and the checks of a full bin take a while.
 const STILL_MS = 800;
 
+interface Found {
+  readonly adapter: AskAiAdapter;
+  readonly fixes: Fixes | null;
+  readonly packs: boolean;
+}
+const NOT_FOUND = { fixes: null, packs: false } as const;
+
 export function useStarters(mode: AskAiMode, adapter: AskAiAdapter | null): StarterSet {
   const source = adapter?.situation ?? NONE;
   const situation = useSituation(adapter);
@@ -18,32 +25,31 @@ export function useStarters(mode: AskAiMode, adapter: AskAiAdapter | null): Star
   const unfit = useSyncExternalStore(source.subscribe, () =>
     STARTER_IDS.filter((id) => source.fits?.(id) === false).join(' ')
   );
-  const [found, setFound] = useState<{ adapter: AskAiAdapter; fixes: Fixes | null } | null>(null);
+  const [found, setFound] = useState<Found | null>(null);
   const checked = useRef<AskAiAdapter | null>(null);
   useEffect(() => {
     // A tool that still loads has no work to check yet.
     if (!adapter?.check || (adapter.situation?.subject && subject === undefined)) return;
-    // A fix that comes late moves the other rows, and a click then asks the wrong one.
+    // A row that comes late moves the others, and a click then asks the wrong one.
     const wait = checked.current === adapter ? STILL_MS : 0;
     checked.current = adapter;
     let live = true;
-    const keep = (fixes: Fixes | null): void => {
-      if (live) setFound({ adapter, fixes });
-    };
     const timer = window.setTimeout(() => {
-      adapter.check?.().then(
-        (findings) => keep(fixesOf(findings)),
-        () => keep(null)
-      );
+      const fixes = adapter.check?.().then(fixesOf, () => null) ?? null;
+      const packs = adapter.packsSmaller?.().catch(() => false) ?? false;
+      void Promise.all([fixes, packs]).then(([nowFixes, nowPacks]) => {
+        if (live) setFound({ adapter, fixes: nowFixes, packs: nowPacks });
+      });
     }, wait);
     return () => {
       live = false;
       window.clearTimeout(timer);
     };
   }, [adapter, subject]);
-  const fixes = found !== null && found.adapter === adapter ? found.fixes : null;
-  return useMemo(
-    () => startersFor(mode, situation, new Set(unfit.split(' ')), fixes),
-    [mode, situation, unfit, fixes]
-  );
+  const { fixes, packs } = found !== null && found.adapter === adapter ? found : NOT_FOUND;
+  return useMemo(() => {
+    const without = new Set(unfit.split(' '));
+    if (!packs) without.add('pack');
+    return startersFor(mode, situation, without, fixes);
+  }, [mode, situation, unfit, fixes, packs]);
 }

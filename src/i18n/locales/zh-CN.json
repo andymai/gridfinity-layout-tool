@@ -6177,6 +6177,7 @@
   "askAi.starter.designer.labelTab": "给这个收纳盒添加标签片。",
   "askAi.starter.designer.toolSet": "为一套内六角扳手添加凹槽。",
   "askAi.starter.designer.newBin": "设计一个分成 4 格的 2 × 2 收纳盒。",
+  "askAi.starter.designer.pack": "把凹槽排进尽可能小的收纳盒。",
   "askAi.starter.designer.fingerAccess": "给凹槽添加取物指槽。",
   "askAi.starter.designer.spacePockets": "让凹槽间距均匀。",
   "askAi.starter.designer.looserFit": "把每个凹槽加大 0.5 mm，让配合更宽松。",

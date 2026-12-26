@@ -17,6 +17,7 @@ export const STARTER_IDS = [
   'labelTab',
   'toolSet',
   'newBin',
+  'pack',
   'fingerAccess',
   'spacePockets',
   'looserFit',

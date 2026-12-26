@@ -205,6 +205,18 @@ function prepareNow(
 const nothingMoves = (prepared: PreparedDesign, pockets: { rows: readonly unknown[] } | null) =>
   prepared.kind === 'preview' && prepared.changes.length === 0 && (pockets?.rows.length ?? 0) === 0;
 
+const PACK_ONLY = { summary: 'Pack the pockets', target: 'open', set: [], pack: {} };
+
+/** Whether the card of a pack would shrink the open bin. */
+export async function packsSmaller(): Promise<boolean> {
+  if ((await variantsOf(useDesignerStore.getState().currentDesignId)).variant) return false;
+  if (useDesignerStore.getState().itemKind !== 'bin') return false;
+  const { packed } = prepareNow('pack-starter', PACK_ONLY);
+  if (packed === undefined) return false;
+  const { from, to } = packed;
+  return to.width * to.depth < from.width * from.depth;
+}
+
 /** Prepares a design change on the design open in the bin designer, for its card. */
 export async function prepareDesignCall(
   call: BrowserCall,

@@ -89,6 +89,8 @@ export interface AskAiAdapter {
   clearPreview?(): void;
   /** The tool's own checks, for /check. */
   check?(): Promise<readonly CheckFinding[]>;
+  /** Whether a pack puts the pockets of the open design in a smaller bin, for its starter. */
+  packsSmaller?(): Promise<boolean>;
   loadLayoutCheck?(): Promise<LayoutChangeCheck>;
   /**
    * The baseplate's checks of `after`, each finding marked when `before` lacks

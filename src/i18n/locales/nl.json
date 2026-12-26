@@ -6381,6 +6381,7 @@
   "askAi.starter.designer.labelTab": "Voeg een labellipje toe aan deze bin.",
   "askAi.starter.designer.toolSet": "Voeg uitsparingen toe voor een set inbussleutels.",
   "askAi.starter.designer.newBin": "Ontwerp een 2 × 2 bin met 4 vakken.",
+  "askAi.starter.designer.pack": "Pas de uitsparingen in de kleinst mogelijke bin.",
   "askAi.starter.designer.fingerAccess": "Voeg een vingergreep toe aan de uitsparingen.",
   "askAi.starter.designer.spacePockets": "Verdeel de uitsparingen gelijkmatig.",
   "askAi.starter.designer.looserFit": "Maak elke uitsparing 0,5 mm groter, zodat alles ruimer past.",

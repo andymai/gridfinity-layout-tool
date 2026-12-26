@@ -55,6 +55,7 @@ Type your question, then press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kb
 A new chat shows suggestions under <Ui k="askAi.try" />. They fit the tool and the state of your work:
 
 - **A change.** Click it to send it, and Ask AI prepares the change for you to review.
+- **A smaller bin.** When the pockets of the open design fit in a smaller bin, one suggestion offers to pack them into the smallest one. The app looks for that size first, so you see it only when there is one.
 - **A fix.** When the app's own checks find problems in the open layout, bin or baseplate, one suggestion offers to fix them. It says how many there are.
 - **A page of these docs.** It has an arrow at its end. It opens in a new tab and uses none of your questions.
 
