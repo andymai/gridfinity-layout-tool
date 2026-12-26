@@ -398,7 +398,11 @@ describe('prepareDesignChanges', () => {
   });
 
   it('refuses base.lowProfile with two calls that set it, and each of them prepares', () => {
-    const prepared = run([{ path: 'base.lowProfile', value: true }]);
+    const prepared = prepareDesignChanges(
+      open,
+      { summary: 'Change it', target: 'open', set: [{ path: 'base.lowProfile', value: true }] },
+      { ...rules, layoutTools: true }
+    );
     expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'base.lowProfile' } });
     const reason =
       prepared.kind === 'refused' && prepared.data.outcome === 'refused'

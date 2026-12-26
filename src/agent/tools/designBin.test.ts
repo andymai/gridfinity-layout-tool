@@ -608,6 +608,17 @@ describe('runDesignBin', () => {
     expect(output.content).toContain(named);
   });
 
+  it('refuses the low-profile base with no tool that this door lacks', async () => {
+    const output = await runDesignBin(
+      { name: 'Bad', set: [{ path: 'base.lowProfile', value: true }] },
+      context
+    );
+    expect(output.isError).toBe(true);
+    expect(output.content).toContain('base.lowProfile');
+    expect(output.content).toContain("the layout's settings");
+    expect(output.content).not.toMatch(/propose_|setLowProfileBase/);
+  });
+
   it('names the settings beside a refused one, so the next call can pick a real one', async () => {
     const top = await runDesignBin(
       { name: 'Bad', set: [{ path: 'turboMode', value: 1 }] },

@@ -68,11 +68,14 @@ function sharedLive(): boolean {
     .isCollaborative;
 }
 
-export const DESIGN_RULES = designRules({
-  defaults: () => defaultsForNewDesign() as unknown as Settings,
-  // The designer's checks word their errors for the reader; the model reads them in English.
-  t: getEnglishText,
-});
+export const DESIGN_RULES = {
+  ...designRules({
+    defaults: () => defaultsForNewDesign() as unknown as Settings,
+    // The designer's checks word their errors for the reader; the model reads them in English.
+    t: getEnglishText,
+  }),
+  layoutTools: true,
+};
 
 const refusal = (path: string | null, reason: string): ProposeDesignChangesData => ({
   outcome: 'refused',
