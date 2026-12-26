@@ -14,7 +14,7 @@ import {
   sameMargins,
 } from '@/shared/utils/centerGrid';
 import type { CenteredGrid } from '@/shared/utils/centerGrid';
-import { trimOverhangs } from '@/shared/utils/overhangTrim';
+import { fitBinsToPlate } from '@/shared/utils/overhangTrim';
 import { shortNameList, stashedBinNames } from '@/shared/utils/stashedBins';
 import { finishBaseplateParamsDrag, updateBaseplateParams } from './panelState';
 
@@ -67,7 +67,7 @@ export function CenterGrid({ baseplateParams }: CenterGridProps) {
       batch(() => {
         updateBaseplateParams(params);
         if (drawer !== null) updateDrawer(drawer);
-        trimOverhangs(useLayoutStore.getState().layout, updateBin);
+        fitBinsToPlate(layout, () => useLayoutStore.getState().layout, updateBin);
       });
     }
     setCentered({ layout: useLayoutStore.getState().layout, stashed });

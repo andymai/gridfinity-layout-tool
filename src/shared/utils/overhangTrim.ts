@@ -1,10 +1,12 @@
 import { STAGING_ID } from '@/core/constants';
+import { hasSupportOutside } from '@/core/cqrs/v2/domain/drawer/displacement';
 import { isErr } from '@/core/result';
 import type { Result } from '@/core/result';
 import type { Bin, BinId, Layout, OverhangConfig } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { Mutations } from '@/shared/contexts';
 import { explicitBinOverhang } from './drawerMargin';
+import { placedSlant, slantConflicts } from './placedSlant';
 
 const EPS_MM = 1e-6;
 
@@ -57,15 +59,35 @@ export function trimmedOverhangs(layout: PlateLayout): TrimmedOverhang[] {
 }
 
 /**
- * Trims the bins that new margins or cells leave past the plate. Run it in the
- * batch that wrote them. An overhang keeps a slanted bin upright, so a bin
- * that loses all of it can need room that it does not have, and goes to the stash.
+ * The new margins no longer hold the bin upright, and its slant has no room. The
+ * placement check takes this for a problem that the bin had, as it reads the new margins alone.
  */
-export function trimOverhangs(
-  layout: PlateLayout,
+function leansWithoutRoom(was: Bin, before: Layout, now: Layout): boolean {
+  const bin = now.bins.find((one) => one.id === was.id);
+  if (bin === undefined || bin.layerId === STAGING_ID) return false;
+  const slant = placedSlant(was, before) === null ? placedSlant(bin, now) : null;
+  if (slant === null) return false;
+  if (hasSupportOutside(bin, now)) return true;
+  const had = slantConflicts(was, null, before);
+  return slantConflicts(bin, slant, now).some(
+    (conflict) => !had.some((old) => old.with.id === conflict.with.id && old.kind === conflict.kind)
+  );
+}
+
+/**
+ * Trims the bins that new margins or cells leave past the plate, and stashes
+ * each one that has no room without its overhang. Run it in the batch that wrote them.
+ */
+export function fitBinsToPlate(
+  before: Layout,
+  now: () => Layout,
   updateBin: (...args: Parameters<Mutations['updateBin']>) => Result<void, unknown>
 ): void {
-  for (const { id, overhang } of trimmedOverhangs(layout)) {
-    if (isErr(updateBin(id, { overhang }))) updateBin(id, { layerId: STAGING_ID });
+  const stash = (id: BinId): unknown => updateBin(id, { layerId: STAGING_ID });
+  for (const { id, overhang } of trimmedOverhangs(now())) {
+    if (isErr(updateBin(id, { overhang }))) stash(id);
+  }
+  for (const bin of before.bins) {
+    if (leansWithoutRoom(bin, before, now())) stash(bin.id);
   }
 }

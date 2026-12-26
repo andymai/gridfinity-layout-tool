@@ -6,7 +6,7 @@ import { updateBin } from '@/core/cqrs/v2/domain/bin/updateBin';
 import { isErr, ok } from '@/core/result';
 import type { Layout } from '@/core/types';
 import type { GridWrites } from './centerGrid';
-import { trimOverhangs } from './overhangTrim';
+import { fitBinsToPlate } from './overhangTrim';
 
 const MAX_NAMES = 5;
 
@@ -20,15 +20,19 @@ function planned(layout: Layout, { params, drawer }: GridWrites): Layout {
       draft.bins = settledBins(draft.bins, displacedBinIds, drawer.shiftBins);
     });
   }
-  trimOverhangs(after, (id, updates) => {
-    const handled = updateBin.handle({ id, updates }, { aggregate: after });
-    if (isErr(handled)) return handled;
-    const { payload } = handled.value.event;
-    after = produce(after, (draft) => {
-      updateBin.apply({ type: updateBin.emitted, payload }, draft);
-    });
-    return ok(undefined);
-  });
+  fitBinsToPlate(
+    layout,
+    () => after,
+    (id, updates) => {
+      const handled = updateBin.handle({ id, updates }, { aggregate: after });
+      if (isErr(handled)) return handled;
+      const { payload } = handled.value.event;
+      after = produce(after, (draft) => {
+        updateBin.apply({ type: updateBin.emitted, payload }, draft);
+      });
+      return ok(undefined);
+    }
+  );
   return after;
 }
 
