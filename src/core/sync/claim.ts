@@ -289,7 +289,7 @@ async function mergeKind(
 
     if (entry.deletedAt !== undefined) {
       if (localItem && localItem.modifiedAt < entry.deletedAt) {
-        await guard.write(() => adapter.applyRemoteDelete(id));
+        await guard.write(() => adapter.applyRemoteDelete(id, entry.deletedAt));
         pulled++;
       } else if (localItem) {
         // Local edit is newer than a remote tombstone — the user
@@ -305,40 +305,33 @@ async function mergeKind(
       continue;
     }
 
-    if (!localItem) {
+    if (!localItem || localItem.modifiedAt < entry.modifiedAt) {
       const fetched = await fetchEnvelope(kind, id);
-      if (fetched) {
-        const payload = envelopePayload(kind, fetched);
-        if (payload !== undefined) {
-          await guard.write(() =>
-            adapter.applyRemote({
-              id,
-              payload,
-              modifiedAt: fetched.envelope.modifiedAt,
-              schemaVersion: fetched.envelope.schemaVersion,
-            })
-          );
-          pulled++;
-        }
-      }
-      continue;
-    }
-
-    if (localItem.modifiedAt < entry.modifiedAt) {
-      const fetched = await fetchEnvelope(kind, id);
-      if (fetched) {
-        const payload = envelopePayload(kind, fetched);
-        if (payload !== undefined) {
-          await guard.write(() =>
-            adapter.applyRemote({
-              id,
-              payload,
-              modifiedAt: fetched.envelope.modifiedAt,
-              schemaVersion: fetched.envelope.schemaVersion,
-            })
-          );
-          pulled++;
-        }
+      const payload = fetched ? envelopePayload(kind, fetched) : undefined;
+      if (!fetched || payload === undefined) continue;
+      const kept = { local: false };
+      await guard.write(() =>
+        adapter.applyRemote(
+          {
+            id,
+            payload,
+            modifiedAt: fetched.envelope.modifiedAt,
+            schemaVersion: fetched.envelope.schemaVersion,
+          },
+          () => {
+            kept.local = true;
+          }
+        )
+      );
+      // The engine listens only once the claim is over, so nothing else sends this save.
+      const save = kept.local ? await adapter.get(id) : null;
+      if (save) {
+        await guard.write(() =>
+          outboxEnqueue({ kind, id, modifiedAt: save.modifiedAt, op: 'put' })
+        );
+        pushed++;
+      } else {
+        pulled++;
       }
       continue;
     }

@@ -9,10 +9,11 @@ import {
   loadLayoutAsync,
   loadLibraryAsync,
   saveLayoutWithMetadata,
+  saveLibraryOverStored,
 } from '@/core/storage';
 import { clearAllData, deleteLayout } from '@/core/storage/backends/indexedDB';
-import { useLibraryStore } from '@/core/store';
-import type { Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
+import { noteReloadedCopy, useLayoutStore, useLibraryStore } from '@/core/store';
+import type { Layout, LayoutEntry, LayoutFolder, LayoutId, LayoutLibrary } from '@/core/types';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 import { FOLDER_SCHEMA_VERSION, LAYOUT_SCHEMA_VERSION } from '../payloadKey';
 import { folderAdapter } from './folderAdapter';
@@ -110,9 +111,55 @@ describe('layoutAdapter beside a save in another tab', () => {
   it('keeps the entry of a layout that the other tab saved after the delete was read', async () => {
     const { entry: later } = expectOk(await saveElsewhere(id, 'Drawer, edited'));
 
-    await layoutAdapter.applyRemoteDelete(id);
+    await layoutAdapter.applyRemoteDelete(id, later.modifiedAt - 1);
 
     expect(entryIn(await loadLibraryAsync(), id)).toEqual(later);
+  });
+
+  it('removes a layout that was deleted after the save in the other tab', async () => {
+    const { entry: later } = expectOk(await saveElsewhere(id, 'Drawer, edited'));
+
+    await layoutAdapter.applyRemoteDelete(id, later.modifiedAt + 1);
+
+    expect(entryIn(await loadLibraryAsync(), id)).toBeUndefined();
+    expect(entryIn(useLibraryStore.getState().library, id)).toBeUndefined();
+  });
+
+  it('leaves the open layout alone when the other tab saved it after the delete', async () => {
+    useLayoutStore.getState().importLayout(named('Drawer'), id as LayoutId, 'remote');
+    noteReloadedCopy(id, useLayoutStore.getState().layout);
+    const { entry: later } = expectOk(await saveElsewhere(id, 'Drawer, edited'));
+
+    await layoutAdapter.applyRemoteDelete(id, later.modifiedAt - 1);
+
+    expect(useLayoutStore.getState().activeLayoutId).toBe(id);
+    expect(entryIn(useLibraryStore.getState().library, id)).toBeDefined();
+  });
+
+  it('lifts a layout that the other tab saved out of a folder deleted elsewhere', async () => {
+    const folder = (folderId: string, parentId: string | null): LayoutFolder => ({
+      id: folderId,
+      name: folderId,
+      parentId,
+      createdAt: 1,
+      modifiedAt: 1,
+    });
+    library = {
+      ...library,
+      folders: [folder('folder_1_a', null), folder('folder_2_b', 'folder_1_a')],
+      entries: library.entries.map((entry) =>
+        entry.id === other ? { ...entry, folderId: 'folder_2_b' } : entry
+      ),
+    };
+    expectOk(await saveLibraryOverStored(library));
+    useLibraryStore.getState().setLibrary(library);
+    const { entry: later } = expectOk(await saveElsewhere(other, 'Shelf, edited'));
+
+    await folderAdapter.applyRemoteDelete('folder_2_b');
+
+    const lifted = { ...later, folderId: 'folder_1_a' };
+    expect(entryIn(await loadLibraryAsync(), other)).toEqual(lifted);
+    expect(entryIn(useLibraryStore.getState().library, other)).toEqual(lifted);
   });
 
   it('keeps the later save of a layout when a folder is pulled', async () => {
@@ -128,5 +175,6 @@ describe('layoutAdapter beside a save in another tab', () => {
     const stored = await loadLibraryAsync();
     expect(stored?.folders?.map((folder) => folder.name)).toEqual(['Study']);
     expect(entryIn(stored, other)).toEqual(later);
+    expect(entryIn(useLibraryStore.getState().library, other)).toEqual(later);
   });
 });

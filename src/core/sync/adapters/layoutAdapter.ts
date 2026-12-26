@@ -263,10 +263,9 @@ export const layoutAdapter: LayoutAdapter = {
 
   // The stored layout stays: only the entry goes, so the library shows no
   // layout that the account no longer has.
-  applyRemoteDelete(id: string): Promise<void> {
+  applyRemoteDelete(id: string, deletedAt = Infinity): Promise<void> {
     return queueLibraryWrite(async (library) => {
-      const removed = findEntry(library, id);
-      if (!removed) return;
+      if (!findEntry(library, id)) return;
       const entries = library.entries.filter((e) => e.id !== id);
       const open = useLayoutStore.getState();
       const replaces = open.activeLayoutId === id;
@@ -277,21 +276,25 @@ export const layoutAdapter: LayoutAdapter = {
       // With nothing to open instead, the layout stays on screen, and it needs
       // its entry for an edit to be saved.
       if (replaces && !next) return;
+      const latest = await latestEntry(library, id);
+      if (latest && latest.modifiedAt >= deletedAt) return;
       // The queue holds saves, not edits. An edit during the load is such an
       // edit also, so the entry goes and the next layout opens in one tick.
       if (replaces && useLayoutStore.getState().layout !== open.layout) return;
-      const nextLibrary: LayoutLibrary = {
-        ...library,
-        entries,
-        ...(next ? { activeLayoutId: next.entry.id } : {}),
-      };
+      const opened: LayoutLibrary = next ? { ...library, activeLayoutId: next.entry.id } : library;
       suppress(id);
-      useLibraryStore.getState().setLibrary(nextLibrary);
+      useLibraryStore.getState().setLibrary({ ...opened, entries });
       if (next) openInPlaceOf(id, next);
-      const libraryResult = await saveLibraryOverStored(nextLibrary, removed);
-      if (isErr(libraryResult)) {
-        throw syncPersistError('saveLibraryOverStored (remote-delete)', id, libraryResult.error);
+      const saved = await saveLibraryOverStored(opened, (current) => ({
+        ...current,
+        entries: current.entries.filter((e) => e.id !== id || e.modifiedAt >= deletedAt),
+      }));
+      if (isErr(saved)) {
+        throw syncPersistError('saveLibraryOverStored (remote-delete)', id, saved.error);
       }
+      // A save that landed since the check above keeps the layout.
+      suppress(id);
+      useLibraryStore.getState().setLibrary(withOpenEntry(saved.value));
     });
   },
 

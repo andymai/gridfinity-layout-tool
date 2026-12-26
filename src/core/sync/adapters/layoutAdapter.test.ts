@@ -17,7 +17,8 @@ const computePreviewMock = vi.fn();
 vi.mock('@/core/storage', () => ({
   loadLayoutAsync: (id: string) => loadLayoutAsyncMock(id),
   savePulledLayout: (...args: unknown[]) => savePulledLayoutMock(...args),
-  saveLibraryOverStored: (library: unknown) => Promise.resolve({ ok: true, value: library }),
+  saveLibraryOverStored: (library: unknown, change: (current: unknown) => unknown) =>
+    Promise.resolve({ ok: true, value: change(library) }),
   loadLibraryAsync: () => loadLibraryAsyncMock(),
   computePreview: (layout: unknown) => computePreviewMock(layout),
 }));

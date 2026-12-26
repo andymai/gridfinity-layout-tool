@@ -17,7 +17,11 @@ const saveLibraryMock = vi.fn();
 vi.mock('@/core/storage', () => ({
   loadLayoutAsync: (id: string) => loadLayoutAsyncMock(id),
   savePulledLayout: () => Promise.reject(new Error('a delete saves no layout')),
-  saveLibraryOverStored: (library: unknown) => saveLibraryMock(library),
+  loadLibraryAsync: () => Promise.resolve(null),
+  saveLibraryOverStored: (
+    library: LayoutLibrary,
+    change: (current: LayoutLibrary) => LayoutLibrary
+  ) => saveLibraryMock(change(library)),
   computePreview: () => ({}),
 }));
 
@@ -52,7 +56,9 @@ describe('layoutAdapter.applyRemoteDelete of the open layout', () => {
 
   beforeEach(() => {
     setLibrary([entry(OPEN, 1000, 'Open drawer'), entry(OTHER, 900, 'Other drawer')]);
-    saveLibraryMock.mockResolvedValue({ ok: true, value: undefined });
+    saveLibraryMock.mockImplementation((value: LayoutLibrary) =>
+      Promise.resolve({ ok: true, value })
+    );
     loadLayoutAsyncMock.mockImplementation((id: string) =>
       Promise.resolve(id === OTHER ? other : null)
     );
@@ -87,9 +93,9 @@ describe('layoutAdapter.applyRemoteDelete of the open layout', () => {
 
   it('opens the next layout in the tick that removes the entry, before the library save', async () => {
     const atSave: (string | null)[] = [];
-    saveLibraryMock.mockImplementation(() => {
+    saveLibraryMock.mockImplementation((value: LayoutLibrary) => {
       atSave.push(useLayoutStore.getState().activeLayoutId);
-      return Promise.resolve({ ok: true, value: undefined });
+      return Promise.resolve({ ok: true, value });
     });
     await layoutAdapter.applyRemoteDelete(OPEN);
     expect(atSave).toEqual([OTHER]);

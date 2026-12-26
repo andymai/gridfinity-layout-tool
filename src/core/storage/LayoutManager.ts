@@ -176,30 +176,20 @@ function withStoredEntries(
   return { ...library, entries: [...entries, ...onlyStored] };
 }
 
-function withoutEntry(stored: LayoutLibrary | null, removed: LayoutEntry): LayoutLibrary | null {
-  if (!stored) return null;
-  const entries = stored.entries.filter(
-    (entry) => entry.id !== removed.id || entry.modifiedAt > removed.modifiedAt
-  );
-  return { ...stored, entries };
-}
-
 /**
  * Writes `library` over the stored index, and keeps what another tab saved
  * after this tab read it. Resolves to the library it wrote.
  *
- * @param removed - The entry that `library` no longer holds. It stays in the
- *   index when another tab saved its layout later.
+ * @param change - Made to `library` once it has the other tabs' later saves, in
+ *   the transaction that writes it. A change that removes or moves an entry goes
+ *   here: made to `library` before the call, a later save would undo it.
  */
 export async function saveLibraryOverStored(
   library: LayoutLibrary,
-  removed?: LayoutEntry
+  change: (current: LayoutLibrary) => LayoutLibrary = (current) => current
 ): Promise<Result<LayoutLibrary, StorageError>> {
   const written = await tryCatchAsync(
-    () =>
-      indexedDB.updateLibraryIndex((stored) =>
-        withStoredEntries(library, removed ? withoutEntry(stored, removed) : stored)
-      ),
+    () => indexedDB.updateLibraryIndex((stored) => change(withStoredEntries(library, stored))),
     (error) => classifyStorageError(error, 'indexedDB')
   );
   if (isOk(written)) notifyLibraryChanged();

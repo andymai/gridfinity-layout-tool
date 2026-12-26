@@ -1,5 +1,5 @@
 import { isErr } from '@/core/result';
-import { queueLibraryWrite, useLibraryStore } from '@/core/store';
+import { queueLibraryWrite, useLibraryStore, withOpenEntry } from '@/core/store';
 import { FOLDER_KINDS } from '@/core/types';
 import type { FolderKind, LayoutFolder, LayoutLibrary } from '@/core/types';
 import { liftContents, saveLibraryOverStored, wouldLoop } from '@/core/storage';
@@ -69,10 +69,11 @@ function commit(
     if (!nextLibrary) return;
     suppress(id);
     useLibraryStore.getState().setLibrary(nextLibrary);
-    const result = await saveLibraryOverStored(nextLibrary);
+    const result = await saveLibraryOverStored(library, (current) => change(current) ?? current);
     if (isErr(result)) {
       throw syncPersistError('saveLibraryOverStored', `folder ${id}`, result.error);
     }
+    useLibraryStore.getState().setLibrary(withOpenEntry(result.value));
   });
 }
 
