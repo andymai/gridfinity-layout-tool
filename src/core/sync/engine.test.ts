@@ -261,6 +261,20 @@ describe('push: PUT happy path', () => {
     expect(s.lastSyncedAt).toBeGreaterThan(0);
   });
 
+  it.each(['put', 'delete'] as const)(
+    'a %s does not hide that this device is short of an item',
+    async (kind) => {
+      const lastError = { kind: 'baseplates', isDeviceFull: false } as const;
+      useSyncStatusStore.getState().reportError(lastError);
+      engine.start(adapters);
+      layoutsAdapter.triggerChange({ kind, id: 'lay-1', modifiedAt: 1000 });
+      await flush();
+
+      expect(await outboxGetAll()).toEqual([]);
+      expect(useSyncStatusStore.getState()).toMatchObject({ state: 'error', lastError });
+    }
+  );
+
   it('sends a newer snapshot than the entry once, then clears the entry', async () => {
     // The sign-in claim queues an item before the engine subscribes, so a save
     // landing in between moves the item past its entry without a re-enqueue.

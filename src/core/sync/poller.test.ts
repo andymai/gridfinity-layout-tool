@@ -1119,6 +1119,37 @@ describe('a failure on this device', () => {
       expect([...layouts.items.keys()]).toEqual(['on-here', 'on-unlisted']);
     });
 
+    describe('when the baseplates stop before one that is here', () => {
+      const stops: Array<[string, string[], () => Error]> = [
+        ['a refused write', ['bad'], full],
+        ['three failures in a row', ['bad-1', 'bad-2', 'bad-3'], badItem],
+      ];
+      const stopBefore = (failing: readonly string[], error: () => Error, savedHere: number) => {
+        serve({ baseplates: [...failing, 'here'], layouts: ['lay-1'] }, { 'lay-1': plate('here') });
+        baseplates.items.set('here', { id: 'here', payload: {}, modifiedAt: savedHere });
+        layouts.items.set('lay-1', { id: 'lay-1', payload: {}, modifiedAt: 500 });
+        failWrites(baseplates, (id) => (failing.includes(id) ? error() : undefined));
+      };
+
+      it.each(stops)('does not wait when that one is current, after %s', async (_n, bad, error) => {
+        stopBefore(bad, error, 1000);
+
+        expect(await pullNow(adapters)).toEqual({ status: 'error' });
+        expect(downloads('baseplates')).toHaveLength(bad.length);
+        expect(layouts.items.get('lay-1')).toMatchObject({ modifiedAt: 1000 });
+      });
+
+      it.each(stops)(
+        'waits when that one is an older version, after %s',
+        async (_n, bad, error) => {
+          stopBefore(bad, error, 500);
+
+          expect(await pullNow(adapters)).toEqual({ status: 'error' });
+          expect(layouts.items.get('lay-1')).toMatchObject({ modifiedAt: 500 });
+        }
+      );
+    });
+
     it('is read again when it changes while it waits', async () => {
       serve({ baseplates: ['bad'], layouts: ['lay-1'] }, { 'lay-1': plate('bad') });
       failWrites(baseplates, badItem);
