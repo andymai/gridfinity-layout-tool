@@ -15,6 +15,23 @@ describe('PrintListSummary', () => {
     hasAnySplits: true,
   };
 
+  describe('bins still to print', () => {
+    it('shows the count once some bins are printed', () => {
+      render(<PrintListSummary {...defaultProps} binsToPrint={4} />);
+      expect(screen.getByText('Still to print: 4')).toBeInTheDocument();
+    });
+
+    it('shows the count in compact mode', () => {
+      render(<PrintListSummary {...defaultProps} binsToPrint={0} compact />);
+      expect(screen.getByText('Still to print: 0')).toBeInTheDocument();
+    });
+
+    it('stays hidden while nothing is printed', () => {
+      render(<PrintListSummary {...defaultProps} binsToPrint={10} />);
+      expect(screen.queryByText(/Still to print/)).not.toBeInTheDocument();
+    });
+  });
+
   describe('desktop layout', () => {
     it('displays total bins count', () => {
       render(<PrintListSummary {...defaultProps} />);

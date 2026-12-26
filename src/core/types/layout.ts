@@ -180,6 +180,7 @@ export interface Bin {
   // Expand to Fit). Position, layer and every descriptive field stay editable —
   // a locked bin still moves.
   locked?: boolean;
+  printed?: boolean;
   // Two-piece designs (a knife block and its handle rest) place as a PAIR of
   // bins sharing one pairId: selection-affecting operations expand to the
   // partner so the two move, stash, delete and duplicate together, while

@@ -91,6 +91,8 @@ describe('MultiBinInspector', () => {
     canApplySuggestedSize: vi.fn(),
     toggleLock: vi.fn(),
     setMultiLock: vi.fn(),
+    togglePrinted: vi.fn(),
+    setMultiPrinted: vi.fn(),
     confirmDelete: vi.fn(),
     cancelDelete: vi.fn(),
     deleteConfirmState: null,
@@ -511,6 +513,40 @@ describe('MultiBinInspector', () => {
       ).toBeInTheDocument();
       // Still offers to lock the rest, not to unlock the one.
       expect(screen.getByText('Lock all sizes')).toBeInTheDocument();
+    });
+  });
+
+  describe('printed mark', () => {
+    it('marks the whole selection printed when none are', () => {
+      const inspector = createMockInspector();
+      render(<MultiBinInspector inspector={inspector} variant="desktop" />);
+
+      fireEvent.click(screen.getByText('Mark all printed'));
+
+      expect(inspector.setMultiPrinted).toHaveBeenCalledWith(true);
+    });
+
+    it('offers to unmark once every bin is printed', () => {
+      const inspector = createMockInspector({
+        selectedBins: mockBins.map((b) => ({ ...b, printed: true })),
+      });
+      render(<MultiBinInspector inspector={inspector} variant="desktop" />);
+
+      fireEvent.click(screen.getByText('Mark all not printed'));
+
+      expect(inspector.setMultiPrinted).toHaveBeenCalledWith(false);
+    });
+
+    it('reports how much of a mixed selection is printed', () => {
+      const [first, ...rest] = mockBins;
+      const inspector = createMockInspector({
+        selectedBins: [{ ...first, printed: true }, ...rest],
+      });
+      render(<MultiBinInspector inspector={inspector} variant="desktop" />);
+
+      expect(
+        screen.getByText(`1 of ${mockBins.length} selected bins are printed`)
+      ).toBeInTheDocument();
     });
   });
 

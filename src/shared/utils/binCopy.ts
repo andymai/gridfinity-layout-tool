@@ -4,7 +4,7 @@ import { pairPartner } from './binPairs';
 import { generateUUID } from './uuid';
 import { canPlaceBin } from './validation';
 
-export type BinCopyFields = Omit<Bin, 'id' | 'locked' | 'pairId' | 'pairRole'>;
+export type BinCopyFields = Omit<Bin, 'id' | 'locked' | 'printed' | 'pairId' | 'pairRole'>;
 
 export type CopyPlacement =
   | { readonly valid: true; readonly copies: readonly Omit<Bin, 'id'>[] }
@@ -17,7 +17,14 @@ export type CopyPlacement =
  * with no role reads as the knife block.
  */
 export function binCopyFields(source: Bin): BinCopyFields {
-  const { id: _id, locked: _locked, pairId: _pairId, pairRole, ...fields } = source;
+  const {
+    id: _id,
+    locked: _locked,
+    printed: _printed,
+    pairId: _pairId,
+    pairRole,
+    ...fields
+  } = source;
   if (pairRole !== 'rest') return fields;
   const { linkedDesignId: _design, ...plain } = fields;
   return plain;

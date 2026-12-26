@@ -2,3 +2,4 @@
 // static path to the dialog puts it back in the startup JS that Header's lazy import keeps it out of.
 export { PrintListEmpty } from './PrintListEmpty';
 export { PrintListSummary } from './PrintListSummary';
+export { PrintedMark } from '@/features/print-export/components/PrintedMark';

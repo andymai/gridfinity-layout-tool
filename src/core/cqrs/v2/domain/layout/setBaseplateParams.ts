@@ -14,6 +14,7 @@ import { effectiveGridUnitMmY } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
 import { layoutSetBaseplateParamsSchema } from '@/core/cqrs/validation/schemas';
 import { computeDisplacedBins } from '../drawer/displacement';
+import { withoutMarksOutdatedByPadding } from '@/core/cqrs/v2/domain/bin/printedMark';
 import type { BaseplateParamsSetEvent } from '../../../events/drawerEvents';
 
 export const setBaseplateParams = defineCommand({
@@ -81,6 +82,12 @@ export const setBaseplateParams = defineCommand({
     return ok({ value: undefined, event: { payload: eventPayload } });
   },
   apply: (event, draft) => {
+    draft.bins = withoutMarksOutdatedByPadding(
+      draft.bins,
+      draft.drawer,
+      draft.baseplateParams,
+      event.payload.params
+    );
     draft.baseplateParams = event.payload.params;
     const displaced = event.payload.displacedBinIds ?? [];
     if (displaced.length > 0) {

@@ -10,6 +10,19 @@ describe('BinCornerBadges', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('shows a check on a printed bin', () => {
+    render(
+      <BinCornerBadges
+        small={false}
+        locked={false}
+        printed={true}
+        slantSide={null}
+        slantAttention={false}
+      />
+    );
+    expect(screen.getByLabelText('Printed')).toBeInTheDocument();
+  });
+
   it('shows the lock and the lean side by side', () => {
     render(<BinCornerBadges small={true} locked={true} slantSide="back" slantAttention={false} />);
     expect(screen.getByLabelText('Size locked')).toBeInTheDocument();

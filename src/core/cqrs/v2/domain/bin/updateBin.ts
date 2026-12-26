@@ -18,6 +18,7 @@ import {
   layerId as toLayerId,
   categoryId as toCategoryId,
   designId as toDesignId,
+  effectiveGridUnitMmY,
   gridUnits,
   heightUnits,
 } from '@/core/types';
@@ -55,6 +56,7 @@ function brandUpdates(updates: z.infer<typeof binUpdateSchema>['updates']): Part
   // `null` is the wire form of "clear it"; the field itself is just optional.
   if (updates.overhang !== undefined) result.overhang = updates.overhang ?? undefined;
   if (updates.locked !== undefined) result.locked = updates.locked;
+  if (updates.printed !== undefined) result.printed = updates.printed;
   if (updates.pairId !== undefined) result.pairId = updates.pairId ?? undefined;
   if (updates.pairRole !== undefined) result.pairRole = updates.pairRole ?? undefined;
   if (updates.slant !== undefined) result.slant = updates.slant ?? undefined;
@@ -83,6 +85,29 @@ export function violatesLock(
     (changes.width !== undefined && changes.width !== existing.width) ||
     (changes.depth !== undefined && changes.depth !== existing.depth) ||
     (changes.height !== undefined && changes.height !== existing.height)
+  );
+}
+
+function outdatesPrint(existing: Bin, changes: Partial<Bin>, squareGrid: boolean): boolean {
+  const next: Bin = { ...existing, ...changes };
+  // With another pitch in Y, a turned bin has another size in mm.
+  const footprint = (bin: Bin): string => {
+    const sides = [bin.width, bin.depth];
+    return (squareGrid ? sides.sort((a, b) => a - b) : sides).join('x');
+  };
+  const walls = (bin: Bin): string =>
+    JSON.stringify([
+      bin.overhang,
+      bin.slant,
+      bin.extendToMargin === true,
+      bin.marginTaper,
+      bin.cellMask,
+    ]);
+  return (
+    next.height !== existing.height ||
+    footprint(next) !== footprint(existing) ||
+    next.linkedDesignId !== existing.linkedDesignId ||
+    walls(next) !== walls(existing)
   );
 }
 
@@ -176,6 +201,15 @@ export const updateBin = defineCommand({
 
     if (violatesLock(existing, changes)) {
       return err(layoutInvalidOperation('updateBin', `Bin ${id} is size-locked`));
+    }
+
+    const squareGrid = effectiveGridUnitMmY(ctx.aggregate) === ctx.aggregate.gridUnitMm;
+    if (
+      existing.printed === true &&
+      !('printed' in changes) &&
+      outdatesPrint(existing, changes, squareGrid)
+    ) {
+      changes.printed = undefined;
     }
 
     const spatial =

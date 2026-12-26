@@ -16,7 +16,7 @@ import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 
 const LIST_SEPARATOR = ', ';
 import { usePrintList } from '@/features/print-export/hooks/usePrintList';
-import { PrintListSummary, PrintListEmpty } from '@/features/print-export/components';
+import { PrintListSummary, PrintListEmpty, PrintedMark } from '@/features/print-export/components';
 import { SplitPreview } from '../Print/SplitPreview';
 import { formatPieceSize } from '@/features/print-export/utils/split';
 import { getLinkedBins } from '@/features/design-linking/domain';
@@ -564,6 +564,13 @@ export function RightPanel() {
                                           {t('grid.exceedsPrintSizeWhole')}
                                         </span>
                                       )}
+                                      <span className="-ml-1.5">
+                                        <PrintedMark
+                                          printed={row.printedCount ?? 0}
+                                          total={row.binCount}
+                                          onToggle={() => printList.togglePrinted(row)}
+                                        />
+                                      </span>
                                     </div>
                                   </td>
                                   <td className="px-2 py-2 align-top text-content-tertiary">
@@ -651,6 +658,7 @@ export function RightPanel() {
                   {printList.rows.length > 0 && (
                     <PrintListSummary
                       totalBins={printList.totalBins}
+                      binsToPrint={printList.binsToPrint}
                       totalPieces={printList.totalPieces}
                       totalFilament={printList.totalFilament}
                       totalCost={printList.totalCost}

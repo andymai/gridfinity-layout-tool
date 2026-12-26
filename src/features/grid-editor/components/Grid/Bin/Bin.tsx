@@ -296,6 +296,7 @@ function BinComponent({
         <BinCornerBadges
           small={useSmallBadges}
           locked={isLocked}
+          printed={bin.printed === true}
           slantSide={slantSide}
           slantAttention={slantNeedsAttention}
         />

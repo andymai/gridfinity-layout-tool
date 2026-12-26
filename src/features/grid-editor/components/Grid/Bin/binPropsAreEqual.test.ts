@@ -36,6 +36,13 @@ describe('binPropsAreEqual — half turn', () => {
   });
 });
 
+describe('binPropsAreEqual — printed mark', () => {
+  it('repaints when the bin is marked printed', () => {
+    const a = bin();
+    expect(binPropsAreEqual(props(a), props({ ...a, printed: true }))).toBe(false);
+  });
+});
+
 describe('binPropsAreEqual — overhang', () => {
   it('treats a rebuilt but identical overhang as equal', () => {
     const a = bin({ enabled: true, left: 0, right: 14, front: 0, back: 0, feet: false });
