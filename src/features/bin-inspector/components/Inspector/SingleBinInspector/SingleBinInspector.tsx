@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { CONSTRAINTS, DEFAULT_CATEGORY_COLOR, STAGING_ID } from '@/core/constants';
-import { mm, mmToHeightUnits, roundHeightUnits } from '@/core/types';
+import { effectiveGridUnitMmY, mm, mmToHeightUnits, roundHeightUnits } from '@/core/types';
 import { Button, IconButton, Select, Stepper, XIcon } from '@/design-system';
 import {
   ArrowLeftRightIcon,
@@ -228,7 +228,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
             <RulerIcon size="sm" />
             <span className="tabular-nums">
               {formatMmValue(bin.width * layout.gridUnitMm)} ×{' '}
-              {formatMmValue(bin.depth * layout.gridUnitMm)} ×{' '}
+              {formatMmValue(bin.depth * effectiveGridUnitMmY(layout))} ×{' '}
               {formatMmValue(bin.height * layout.heightUnitMm)} mm
             </span>
           </div>
@@ -376,6 +376,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
           binDepth={bin.depth}
           maxGridUnits={constraints.maxGridUnits}
           gridUnitMm={layout.gridUnitMm}
+          gridUnitMmY={effectiveGridUnitMmY(layout)}
           printBedSize={layout.printBedSize}
           printBedDepth={layout.printBedDepth ?? layout.printBedSize}
           overhangMm={constraints.overhangMm}

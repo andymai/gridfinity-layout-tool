@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
+import { effectiveGridUnitMmY } from '@/core/types';
 import { copyToClipboard, exportPrintListTSV } from '@/core/storage';
 import { usePrintList } from '@/features/print-export/hooks/usePrintList';
 import { useLayoutStore } from '@/core/store';
@@ -24,10 +25,12 @@ export function MobilePrintList() {
 
   const printList = usePrintList();
   const gridUnitMm = useLayoutStore((state) => state.layout.gridUnitMm);
+  const gridUnitMmY = useLayoutStore((state) => effectiveGridUnitMmY(state.layout));
 
   const handleCopy = () => {
     const tsv = exportPrintListTSV(printList.rows, {
       gridUnitMm,
+      gridUnitMmY,
       categories: printList.categories,
     });
     void copyToClipboard(tsv);

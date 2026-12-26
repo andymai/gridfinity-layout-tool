@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { Layout, Layer, LayerId } from '@/core/types';
+import { effectiveGridUnitMmY } from '@/core/types';
 import type { PrintViewSettings } from '@/core/store/settings';
 import { PrintBin } from '../PrintBin';
 import {
@@ -419,7 +420,7 @@ export function PrintLayout({
               <div className="print-header-group">
                 <span className="print-header-label">{t('print.drawer')}</span>
                 <span className="print-header-value">
-                  {formatDrawerDimensions(drawer, layout.gridUnitMm)}
+                  {formatDrawerDimensions(drawer, layout.gridUnitMm, effectiveGridUnitMmY(layout))}
                 </span>
               </div>
               <div className="print-header-group">
