@@ -285,7 +285,7 @@ function allPiecesFit(
  * material on the outer faces. Omitting it let the planner emit an outer piece
  * that overshoots the bed — invisible until the slicer refused the STL.
  */
-function axisChunkMm(sizes: number[], axis: AxisConfig): number[] {
+export function axisChunkMm(sizes: number[], axis: AxisConfig): number[] {
   const last = sizes.length - 1;
   return sizes.map((s, i) => {
     const padStart = i === 0 ? axis.paddingStart + axis.overhangStart : 0;
