@@ -523,7 +523,7 @@ async function backOff(
 async function markPushSucceeded(entry: OutboxEntry, pushedModifiedAt: number): Promise<void> {
   await outboxMarkSuccess(entry, pushedModifiedAt);
   await syncStatusFromOutbox();
-  useSyncStatusStore.getState().succeed();
+  useSyncStatusStore.getState().succeed('push');
 }
 
 async function safeReadError(res: Response): Promise<string | undefined> {

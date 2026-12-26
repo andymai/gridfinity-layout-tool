@@ -277,6 +277,14 @@ async function diffKind(
   const localByMtime = new Map<string, number>();
   for (const item of localItems) localByMtime.set(item.id, item.modifiedAt);
 
+  if (kind === 'baseplates') {
+    // Before the loop, which can stop ahead of a baseplate that is current here.
+    for (const id of retry.missingBaseplates) {
+      const here = localByMtime.get(id);
+      if (here !== undefined && here >= remote[id].modifiedAt) retry.missingBaseplates.delete(id);
+    }
+  }
+
   let applied = 0;
   let failuresInARow = 0;
   for (const [id, entry] of deletesLast(remote)) {
