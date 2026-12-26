@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { LabelTabsSection } from './LabelTabsSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
+import type { BinParams } from '@/features/bin-designer/types';
 import en from '@/i18n/locales/en';
 
 describe('LabelTabsSection', () => {
@@ -86,13 +87,13 @@ describe('LabelTabsSection', () => {
     expect(shown(en['binDesigner.tabTooHighWarning'])).toBe(1);
   });
 
-  it('exposes aria-pressed on the support picker reflecting the active option', () => {
+  it('marks the active option of the support picker as checked', () => {
     render(<LabelTabsSection />);
     // Support lives inside the collapsed "Tab shape & size" group.
     fireEvent.click(screen.getByRole('button', { name: /Tab shape/ }));
     // Default support is 'bracket'.
-    expect(screen.getByRole('button', { name: 'Bracket', pressed: true })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Solid', pressed: false })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Bracket', checked: true })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Solid', checked: false })).toBeInTheDocument();
   });
 
   it('shows the plate export for swappable labels without opening Plate fit', () => {
@@ -124,7 +125,7 @@ describe('LabelTabsSection', () => {
     fireEvent.click(hole);
     expect(useDesignerStore.getState().params.label.removalHole).toBeUndefined();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Slide-in' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Slide-in' }));
     expect(screen.queryByRole('switch', { name: 'Removal hole' })).not.toBeInTheDocument();
   });
 
@@ -151,7 +152,7 @@ describe('LabelTabsSection', () => {
     expect(screen.getByLabelText('Plate fit offset')).toHaveValue(0.1);
   });
 
-  it('exposes aria-pressed on the alignment picker when it is visible', () => {
+  it('marks the active option of the alignment picker as checked when it is visible', () => {
     // Alignment is hidden at full width; shrink the tab so the picker renders.
     useDesignerStore.setState((s) => ({
       params: { ...s.params, label: { ...s.params.label, width: 50, alignment: 'center' } },
@@ -160,8 +161,96 @@ describe('LabelTabsSection', () => {
     // Alignment answers "where does the label go", so it lives under Placement
     // alongside edges rather than with the tab's dimensions.
     fireEvent.click(screen.getByRole('button', { name: /Placement/ }));
-    expect(screen.getByRole('button', { name: 'Center', pressed: true })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Left', pressed: false })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Center', checked: true })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Left', checked: false })).toBeInTheDocument();
+  });
+
+  describe('the pickers', () => {
+    // An edit and its undo, so that a stray write would clear the redo.
+    const startWith = (label: Partial<BinParams['label']>) => {
+      useDesignerStore.setState((s) => ({
+        params: { ...s.params, label: { ...s.params.label, ...label } },
+        history: { past: [], future: [] },
+      }));
+      useDesignerStore.getState().updateLabel({ depth: 20 });
+      useDesignerStore.getState().undo();
+      render(<LabelTabsSection />);
+    };
+    const written = () => {
+      const { history, generation, params } = useDesignerStore.getState();
+      return {
+        past: history.past.length,
+        future: history.future.length,
+        epoch: generation.epoch,
+        label: params.label,
+      };
+    };
+
+    it.each([
+      { picker: 'Socket style', start: { mode: 'socket', depth: 14 }, active: 'Click-in' },
+      { picker: 'Tab edges', start: {}, active: 'Back', fold: /Placement/ },
+      { picker: 'Tab edges', start: { edges: 'both' }, active: 'Both', fold: /Placement/ },
+      {
+        picker: 'Tab alignment',
+        start: { width: 50, alignment: 'center' },
+        active: 'Center',
+        fold: /Placement/,
+      },
+    ] as const)('$picker: a click on $active, which is on, writes nothing', (row) => {
+      startWith(row.start);
+      if ('fold' in row) fireEvent.click(screen.getByRole('button', { name: row.fold }));
+      const before = written();
+      expect(before.future).toBe(1);
+
+      const group = within(screen.getByRole('radiogroup', { name: row.picker }));
+      fireEvent.click(group.getByRole('radio', { name: row.active, checked: true }));
+
+      expect(written()).toEqual(before);
+    });
+
+    it.each([
+      {
+        picker: 'Socket style',
+        start: { mode: 'socket', depth: 14 },
+        pick: 'Slide-in',
+        stored: { socketStyle: 'slideChannel' },
+      },
+      {
+        picker: 'Socket style',
+        start: { mode: 'socket', depth: 14, socketStyle: 'slideChannel' },
+        pick: 'Click-in',
+        stored: { socketStyle: undefined },
+      },
+      {
+        picker: 'Tab edges',
+        start: {},
+        pick: 'Front',
+        stored: { edges: 'front' },
+        fold: /Placement/,
+      },
+      {
+        picker: 'Tab alignment',
+        start: { width: 50, alignment: 'center' },
+        pick: 'Right',
+        stored: { alignment: 'right' },
+        fold: /Placement/,
+      },
+    ] as const)('$picker: a click on $pick writes it once', (row) => {
+      startWith(row.start);
+      if ('fold' in row) fireEvent.click(screen.getByRole('button', { name: row.fold }));
+      const before = written();
+
+      const group = within(screen.getByRole('radiogroup', { name: row.picker }));
+      fireEvent.click(group.getByRole('radio', { name: row.pick, checked: false }));
+
+      expect(written()).toEqual({
+        past: before.past + 1,
+        future: 0,
+        epoch: before.epoch + 1,
+        label: { ...before.label, ...row.stored },
+      });
+      expect(group.getByRole('radio', { name: row.pick, checked: true })).toBeInTheDocument();
+    });
   });
 
   it('keeps only Label size and the shared look link under Tab text', () => {
