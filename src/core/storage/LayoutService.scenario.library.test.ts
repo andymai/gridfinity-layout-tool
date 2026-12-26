@@ -755,6 +755,33 @@ describe('storage-library', () => {
         expect((await loadLayoutAsync(saved.entries[0].id))?.name).toBe('Kitchen');
       });
 
+      it('does not undo a save of the recovered layout when the index write runs twice', async () => {
+        vi.spyOn(backend, 'loadAsync').mockResolvedValue(null);
+        const update = indexedDBBackend.updateLibraryIndex;
+        vi.spyOn(indexedDBBackend, 'updateLibraryIndex').mockImplementationOnce(async (next) => {
+          const { activeLayoutId, ...index } = await update(next);
+          const entries = index.entries.map((entry) =>
+            entry.id === activeLayoutId ? { ...entry, modifiedAt: entry.modifiedAt + 1000 } : entry
+          );
+          await indexedDBBackend.saveLayout(
+            getLayoutStorageKey(activeLayoutId),
+            createTestLayout('Saved in the other tab')
+          );
+          await indexedDBBackend.saveLibraryIndex({ ...index, activeLayoutId, entries });
+          return update(next);
+        });
+
+        const { library, activeLayout } = await initializeLayoutLibrary();
+        vi.mocked(backend.loadAsync).mockRestore();
+        expect(activeLayout.name).toBe('Recovered layout');
+        const refused = await saveLayoutWithMetadata(library.activeLayoutId, activeLayout, library);
+
+        expect(refused).toMatchObject({ ok: false, error: { code: 'STORAGE_NEWER_COPY' } });
+        expect((await loadLayoutAsync(library.activeLayoutId))?.name).toBe(
+          'Saved in the other tab'
+        );
+      });
+
       it('leaves only the recovered layout once the cleanup finds that the others are gone', async () => {
         for (const { id } of saved.entries) {
           await indexedDBBackend.deleteLayout(getLayoutStorageKey(id));
