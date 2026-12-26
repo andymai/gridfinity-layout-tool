@@ -45,7 +45,7 @@ const isUnedited = (layout: Layout, since: CenteredState): boolean =>
 export function CenterGrid({ baseplateParams }: CenterGridProps) {
   const t = useTranslation();
   const { symbol, readoutValue } = useMeasureUnit();
-  const { updateDrawer, updateBin } = useMutations();
+  const { updateDrawer, updateBin, moveBinToStaging } = useMutations();
   const layout = useLayoutStore((s) => s.layout);
   const [centered, setCentered] = useState<Centered | null>(null);
 
@@ -68,7 +68,10 @@ export function CenterGrid({ baseplateParams }: CenterGridProps) {
       batch(() => {
         updateBaseplateParams(params);
         if (drawer !== null) updateDrawer(drawer);
-        fitBinsToPlate(layout, () => useLayoutStore.getState().layout, updateBin);
+        fitBinsToPlate(layout, () => useLayoutStore.getState().layout, {
+          updateBin,
+          moveBinToStaging,
+        });
       });
     }
     setCentered({ layout: useLayoutStore.getState().layout, stashed });

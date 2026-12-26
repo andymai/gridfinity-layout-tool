@@ -23,6 +23,13 @@ type PlateLayout = Pick<
   | 'lowProfileBase'
 >;
 
+/** The commands that a trim runs. A dry run passes its own. */
+type BinWrites = {
+  readonly [K in 'updateBin' | 'moveBinToStaging']: (
+    ...args: Parameters<Mutations[K]>
+  ) => Result<void, unknown>;
+};
+
 interface TrimmedOverhang {
   readonly id: BinId;
   /** Null, which clears it, when no side of it is left. */
@@ -89,13 +96,12 @@ function leansWithoutRoom(was: Bin, before: Layout, now: Layout): boolean {
 export function fitBinsToPlate(
   before: Layout,
   now: () => Layout,
-  updateBin: (...args: Parameters<Mutations['updateBin']>) => Result<void, unknown>
+  { updateBin, moveBinToStaging }: BinWrites
 ): void {
-  const stash = (id: BinId): unknown => updateBin(id, { layerId: STAGING_ID });
   for (const { id, overhang } of trimmedOverhangs(now())) {
-    if (isErr(updateBin(id, { overhang }))) stash(id);
+    if (isErr(updateBin(id, { overhang }))) moveBinToStaging(id);
   }
   for (const bin of before.bins) {
-    if (leansWithoutRoom(bin, before, now())) stash(bin.id);
+    if (leansWithoutRoom(bin, before, now())) moveBinToStaging(bin.id);
   }
 }

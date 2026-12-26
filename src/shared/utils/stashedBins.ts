@@ -20,10 +20,8 @@ function planned(layout: Layout, { params, drawer }: GridWrites): Layout {
       draft.bins = settledBins(draft.bins, displacedBinIds, drawer.shiftBins);
     });
   }
-  fitBinsToPlate(
-    layout,
-    () => after,
-    (id, updates) => {
+  fitBinsToPlate(layout, () => after, {
+    updateBin: (id, updates) => {
       const handled = updateBin.handle({ id, updates }, { aggregate: after });
       if (isErr(handled)) return handled;
       const { payload } = handled.value.event;
@@ -31,8 +29,12 @@ function planned(layout: Layout, { params, drawer }: GridWrites): Layout {
         updateBin.apply({ type: updateBin.emitted, payload }, draft);
       });
       return ok(undefined);
-    }
-  );
+    },
+    moveBinToStaging: (id) => {
+      after = { ...after, bins: settledBins(after.bins, [id], undefined) };
+      return ok(undefined);
+    },
+  });
   return after;
 }
 
