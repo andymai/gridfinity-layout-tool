@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { batch } from '@/core/cqrs';
-import { resolveDrawerUpdate } from '@/core/cqrs/v2/domain/drawer/updateDrawer';
 import { useLayoutStore } from '@/core/store/layout';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
 import { Button } from '@/design-system';
@@ -16,9 +15,8 @@ import {
 } from '@/shared/utils/centerGrid';
 import type { CenteredGrid } from '@/shared/utils/centerGrid';
 import { trimOverhangs } from '@/shared/utils/overhangTrim';
+import { shortNameList, stashedBinNames } from '@/shared/utils/stashedBins';
 import { finishBaseplateParamsDrag, updateBaseplateParams } from './panelState';
-
-const MAX_NAMES = 5;
 
 interface CenterGridProps {
   readonly baseplateParams: StoredBaseplateParams;
@@ -27,24 +25,18 @@ interface CenterGridProps {
 /** The parts of the layout that the note and the offer are about. */
 type CenteredState = Pick<Layout, 'drawer' | 'baseplateParams' | 'gridUnitMm' | 'gridUnitMmY'>;
 
+interface Centered {
+  readonly layout: CenteredState;
+  /** The bins that the click sent to the stash. */
+  readonly stashed: readonly string[];
+}
+
 // Each edit makes a new object, so the same references mean no edit since the click.
 const isUnedited = (layout: Layout, since: CenteredState): boolean =>
   layout.drawer === since.drawer &&
   layout.baseplateParams === since.baseplateParams &&
   layout.gridUnitMm === since.gridUnitMm &&
   layout.gridUnitMmY === since.gridUnitMmY;
-
-function stashedNames(layout: Layout, params: StoredBaseplateParams, to: CenteredGrid): string[] {
-  const { drawer } = gridWrites(layout, params, to);
-  if (drawer === null) return [];
-  const stashed = new Set(resolveDrawerUpdate(layout, drawer).displacedBinIds);
-  return layout.bins
-    .filter((bin) => stashed.has(bin.id))
-    .map((bin) => bin.label.trim() || `${bin.width} × ${bin.depth}`);
-}
-
-const shortList = (names: readonly string[]): string =>
-  names.slice(0, MAX_NAMES).join(', ') + (names.length > MAX_NAMES ? '…' : '');
 
 /**
  * Centers the grid with equal margins. A grid that ends in a half cell still
@@ -55,18 +47,22 @@ export function CenterGrid({ baseplateParams }: CenterGridProps) {
   const { symbol, readoutValue } = useMeasureUnit();
   const { updateDrawer, updateBin } = useMutations();
   const layout = useLayoutStore((s) => s.layout);
-  const [centered, setCentered] = useState<CenteredState | null>(null);
+  const [centered, setCentered] = useState<Centered | null>(null);
 
   const grid = plateGridOf(layout, baseplateParams);
-  const shown = grid !== null && centered !== null && isUnedited(layout, centered);
+  const shown = grid !== null && centered !== null && isUnedited(layout, centered.layout);
   const whole = shown ? centerWholeCells(grid) : null;
-  const names = whole === null ? [] : stashedNames(layout, baseplateParams, whole);
+  const next =
+    whole === null ? [] : stashedBinNames(layout, gridWrites(layout, baseplateParams, whole));
   if (grid === null) return null;
 
   const apply = (to: CenteredGrid): void => {
     const changes = to.width !== grid.width || to.depth !== grid.depth || !sameMargins(grid, to);
+    let stashed: readonly string[] = [];
     if (changes) {
-      const { params, drawer } = gridWrites(layout, baseplateParams, to);
+      const writes = gridWrites(layout, baseplateParams, to);
+      const { params, drawer } = writes;
+      stashed = stashedBinNames(layout, writes);
       finishBaseplateParamsDrag();
       batch(() => {
         updateBaseplateParams(params);
@@ -74,8 +70,15 @@ export function CenterGrid({ baseplateParams }: CenterGridProps) {
         trimOverhangs(useLayoutStore.getState().layout, updateBin);
       });
     }
-    setCentered(useLayoutStore.getState().layout);
+    setCentered({ layout: useLayoutStore.getState().layout, stashed });
   };
+
+  const stashNote = (names: readonly string[]) =>
+    names.length > 0 && (
+      <p className="text-warning">
+        {t('baseplate.centerGrid.stash', { count: names.length, names: shortNameList(names) })}
+      </p>
+    );
 
   return (
     <div className="space-y-1.5">
@@ -98,6 +101,7 @@ export function CenterGrid({ baseplateParams }: CenterGridProps) {
             })}
           </p>
         )}
+        {shown && stashNote(centered.stashed)}
         {whole !== null && (
           <p>
             {t('baseplate.centerGrid.halfCell', {
@@ -109,11 +113,7 @@ export function CenterGrid({ baseplateParams }: CenterGridProps) {
             })}
           </p>
         )}
-        {names.length > 0 && (
-          <p className="text-warning">
-            {t('baseplate.centerGrid.stash', { count: names.length, names: shortList(names) })}
-          </p>
-        )}
+        {stashNote(next)}
       </div>
       {whole !== null && (
         <Button

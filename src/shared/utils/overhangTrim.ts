@@ -1,5 +1,6 @@
 import { STAGING_ID } from '@/core/constants';
 import { isErr } from '@/core/result';
+import type { Result } from '@/core/result';
 import type { Bin, BinId, Layout, OverhangConfig } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { Mutations } from '@/shared/contexts';
@@ -60,7 +61,10 @@ export function trimmedOverhangs(layout: PlateLayout): TrimmedOverhang[] {
  * batch that wrote them. An overhang keeps a slanted bin upright, so a bin
  * that loses all of it can need room that it does not have, and goes to the stash.
  */
-export function trimOverhangs(layout: PlateLayout, updateBin: Mutations['updateBin']): void {
+export function trimOverhangs(
+  layout: PlateLayout,
+  updateBin: (...args: Parameters<Mutations['updateBin']>) => Result<void, unknown>
+): void {
   for (const { id, overhang } of trimmedOverhangs(layout)) {
     if (isErr(updateBin(id, { overhang }))) updateBin(id, { layerId: STAGING_ID });
   }
