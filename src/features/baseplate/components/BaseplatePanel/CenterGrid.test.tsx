@@ -191,6 +191,19 @@ describe('CenterGrid', () => {
     expect(edge.overhang?.left).toBe(layoutNow().baseplateParams?.paddingLeft);
   });
 
+  it('clears the printed mark of a bin that whole cells bring to the margin', () => {
+    seed({ width: gridUnits(9.5) }, { paddingLeft: mm(4), paddingRight: mm(4) }, [
+      { ...bin('Pens', 8), printed: true, extendToMargin: true },
+      { ...bin('Tape', 4), printed: true, extendToMargin: true },
+    ]);
+    render(<Host />);
+    center();
+    expect(layoutNow().bins.map((one) => one.printed)).toEqual([true, true]);
+    fireEvent.click(screen.getByRole('button', { name: 'baseplate.centerGrid.wholeCells' }));
+    expect(layoutNow().drawer.width).toBe(9);
+    expect(layoutNow().bins.map((one) => one.printed)).toEqual([undefined, true]);
+  });
+
   describe('with a bin that its overhang keeps upright', () => {
     // It leans past the drawer edge as soon as the last side of the overhang goes.
     const held = (label: string, x: number): Bin => ({

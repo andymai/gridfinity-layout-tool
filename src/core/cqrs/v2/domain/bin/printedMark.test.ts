@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { produce } from 'immer';
+import { STAGING_ID } from '@/core/constants';
 import { isOk } from '@/core/result';
 import type { Bin, Layout, StoredBaseplateParams } from '@/core/types';
 import { gridUnits, mm } from '@/core/types';
 import type { DomainEvent } from '@/core/cqrs/events';
 import { applyEvent } from '@/core/cqrs/projection/replay';
+import { updateDrawer } from '../drawer/updateDrawer';
 import { setActiveBaseplate } from '../layout/setActiveBaseplate';
 import { setBaseplateParams } from '../layout/setBaseplateParams';
 import { makeBin, makeLayout } from './_testHelpers';
@@ -72,5 +74,53 @@ describe('the printed mark when the baseplate padding changes', () => {
 
   it('stays when the change leaves the padding as it was', () => {
     expect(printedAfter({}, { magnetDepth: mm(3) })).toBe(true);
+  });
+});
+
+describe('the printed mark when the drawer takes another size', () => {
+  const padded = { ...params, paddingLeft: mm(0), paddingRight: mm(8) };
+  const resized = (
+    bin: Partial<Bin>,
+    from: number,
+    update: Parameters<typeof updateDrawer.handle>[0]
+  ): Bin => {
+    const base = makeLayout({
+      bins: [makeBin('bin_1', { printed: true, extendToMargin: true, ...bin })],
+      baseplateParams: padded,
+    });
+    const layout: Layout = { ...base, drawer: { ...base.drawer, width: gridUnits(from) } };
+    const handled = updateDrawer.handle(update, { aggregate: layout });
+    if (!isOk(handled)) throw new Error('handle failed');
+    const event = { type: 'drawer.updated' as const, payload: handled.value.event.payload, meta };
+    const [live, replayed] = [
+      produce(layout, (draft) => updateDrawer.apply(event, draft)),
+      applyEvent(layout, event),
+    ].map((after) => after.bins[0]);
+    expect(replayed).toEqual(live);
+    return live;
+  };
+  const x = gridUnits(3);
+
+  it('goes from a bin that comes to a padded edge, or leaves one', () => {
+    expect(resized({ x }, 4.5, { width: 4 }).printed).toBeUndefined();
+    expect(resized({ x }, 4, { width: 5 }).printed).toBeUndefined();
+  });
+
+  it('stays on a bin whose walls keep their reach', () => {
+    expect(resized({ x: gridUnits(1) }, 4.5, { width: 4 }).printed).toBe(true);
+    expect(resized({ x }, 4, { depth: 6 }).printed).toBe(true);
+    expect(resized({ x, extendToMargin: undefined }, 4.5, { width: 4 }).printed).toBe(true);
+    const overhang = { left: 0, right: 5, front: 0, back: 0 };
+    expect(resized({ x, overhang }, 4.5, { width: 4 }).printed).toBe(true);
+  });
+
+  it('stays on a bin that moves with the edge', () => {
+    const moved = resized({ x: gridUnits(3.5) }, 4.5, { width: 4, shiftBins: { x: -0.5, y: 0 } });
+    expect(moved).toMatchObject({ x: 3, printed: true });
+  });
+
+  it('stays on a bin that goes to the stash', () => {
+    const { layerId, printed } = resized({ x: gridUnits(4) }, 5, { width: 4 });
+    expect({ layerId, printed }).toEqual({ layerId: STAGING_ID, printed: true });
   });
 });
