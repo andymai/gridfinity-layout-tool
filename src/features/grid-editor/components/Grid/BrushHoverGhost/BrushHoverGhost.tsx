@@ -18,8 +18,8 @@ interface BrushHoverGhostProps {
  * Owns its hover state so the parent canvas never re-renders on pointer move.
  */
 export function BrushHoverGhost({ gridRef, cellSize, gap }: BrushHoverGhostProps) {
-  const { paintSize, interaction } = useInteractionStore(
-    useShallow((s) => ({ paintSize: s.paintSize, interaction: s.interaction }))
+  const { paintSize, isInteracting } = useInteractionStore(
+    useShallow((s) => ({ paintSize: s.paintSize, isInteracting: s.interaction !== null }))
   );
   const halfGridMode = useHalfGridModeStore((s) => s.halfGridMode);
   const drawer = useShownDrawer();
@@ -32,7 +32,7 @@ export function BrushHoverGhost({ gridRef, cellSize, gap }: BrushHoverGhostProps
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
 
   // Half-grid mode subdivides cells; the integer-cell footprint would misalign.
-  const showGhost = !!paintSize && !interaction && !halfGridMode;
+  const showGhost = !!paintSize && !isInteracting && !halfGridMode;
 
   useEffect(() => {
     if (!showGhost) return;
@@ -65,7 +65,7 @@ export function BrushHoverGhost({ gridRef, cellSize, gap }: BrushHoverGhostProps
     };
   }, [showGhost, gridRef, getGridCoords]);
 
-  if (!paintSize || interaction || halfGridMode || !hover) return null;
+  if (!paintSize || isInteracting || halfGridMode || !hover) return null;
 
   const { width, depth } = paintSize;
   // A brush larger than the grid can't be placed — nothing to preview.

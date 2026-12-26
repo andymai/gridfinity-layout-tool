@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+import { Profiler } from 'react';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { Staging } from '@/features/staging/components/Staging';
 import { useLayoutStore } from '@/core/store';
@@ -499,6 +500,38 @@ describe('Staging', () => {
 
       // Selection should not change during drag
       expect(useSelectionStore.getState().selectedBinIds).toEqual([]);
+    });
+
+    it('does not render again for the moves of a staging drag, and still ends it', () => {
+      const [dragged] = addStagedBins([{}, {}]);
+      const moveTo = (x: number) =>
+        act(() =>
+          useInteractionStore.getState().setInteraction({
+            type: 'stagingDrag',
+            binId: dragged.id,
+            currentCoord: { x: gridUnits(x), y: gridUnits(0) },
+            valid: true,
+          })
+        );
+      const dashed = () =>
+        [...document.querySelectorAll('[data-staging-bin-id]')]
+          .filter((el) => el.className.includes('border-dashed'))
+          .map((el) => el.getAttribute('data-staging-bin-id'));
+      const onRender = vi.fn();
+      render(
+        <Profiler id="stash" onRender={onRender}>
+          <Staging />
+        </Profiler>
+      );
+      moveTo(0);
+      expect(dashed()).toEqual([dragged.id]);
+      onRender.mockClear();
+
+      [1, 2, 3].forEach(moveTo);
+      expect(onRender).not.toHaveBeenCalled();
+
+      act(() => useInteractionStore.getState().setInteraction(null));
+      expect(dashed()).toEqual([]);
     });
   });
 
@@ -1040,5 +1073,45 @@ describe('Staging as drop target', () => {
 
     expect(screen.getByText('Drop here to stash')).toBeInTheDocument();
     expect(screen.queryByText('Drag a bin here to stash it')).not.toBeInTheDocument();
+  });
+
+  it('follows the pointer over and off the stash, without a render for each drag move', () => {
+    const origin = { x: gridUnits(0), y: gridUnits(0) };
+    const dragTo = (x: number) =>
+      act(() =>
+        useInteractionStore.getState().setInteraction({
+          type: 'drag',
+          binIds: [binId('some-bin')],
+          startCoord: origin,
+          currentCoord: { x: gridUnits(x), y: gridUnits(0) },
+          valid: true,
+          isOverGrid: true,
+        })
+      );
+    const pointerTo = (clientX: number) =>
+      fireEvent(document, new PointerEvent('pointermove', { bubbles: true, clientX }));
+    const onRender = vi.fn();
+    render(
+      <Profiler id="stash" onRender={onRender}>
+        <Staging />
+      </Profiler>
+    );
+    dragTo(0);
+    pointerTo(500);
+    expect(screen.getByText('Drop here to stash')).toBeInTheDocument();
+    onRender.mockClear();
+
+    [1, 2, 3].forEach(dragTo);
+    expect(onRender).not.toHaveBeenCalled();
+
+    pointerTo(0);
+    expect(useInteractionStore.getState().dropTarget).toBe('staging');
+    expect(screen.getByText('Drop to stash')).toBeInTheDocument();
+
+    pointerTo(500);
+    expect(useInteractionStore.getState().dropTarget).toBeNull();
+
+    act(() => useInteractionStore.getState().setInteraction(null));
+    expect(screen.getByText('Drag a bin here to stash it')).toBeInTheDocument();
   });
 });

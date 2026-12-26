@@ -56,14 +56,16 @@ export function Staging({ tabs }: StagingProps = {}) {
   const zoom = useViewStore((state) => state.zoom);
   const showContextMenu = useViewStore((state) => state.showContextMenu);
 
-  const { interaction, setInteraction, dropTarget, setDropTarget } = useInteractionStore(
-    useShallow((state) => ({
-      interaction: state.interaction,
-      setInteraction: state.setInteraction,
-      dropTarget: state.dropTarget,
-      setDropTarget: state.setDropTarget,
-    }))
-  );
+  const { interactionType, draggingBinId, setInteraction, dropTarget, setDropTarget } =
+    useInteractionStore(
+      useShallow((state) => ({
+        interactionType: state.interaction?.type,
+        draggingBinId: state.interaction?.type === 'stagingDrag' ? state.interaction.binId : null,
+        setInteraction: state.setInteraction,
+        dropTarget: state.dropTarget,
+        setDropTarget: state.setDropTarget,
+      }))
+    );
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const addToast = useToastStore((state) => state.addToast);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -166,7 +168,7 @@ export function Staging({ tabs }: StagingProps = {}) {
   // --- Event handlers ---
 
   const handleBinClick = (rawBinId: string, e: React.MouseEvent | React.KeyboardEvent) => {
-    if (interaction?.type === 'stagingDrag') return;
+    if (interactionType === 'stagingDrag') return;
 
     e.preventDefault();
     e.stopPropagation();
@@ -249,9 +251,7 @@ export function Staging({ tabs }: StagingProps = {}) {
 
   // --- Drag/drop state ---
 
-  const isDraggingStagingBin = interaction?.type === 'stagingDrag';
-  const isDraggingFromGrid = interaction?.type === 'drag';
-  const draggingBinId = isDraggingStagingBin ? interaction.binId : null;
+  const isDraggingFromGrid = interactionType === 'drag';
   const isDropTarget = dropTarget === 'staging';
 
   // Only show as drop target after actual pointer movement during drag
