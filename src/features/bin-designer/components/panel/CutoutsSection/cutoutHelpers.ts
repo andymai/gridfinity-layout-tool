@@ -20,11 +20,13 @@ import {
 import { polygonBoxFromAcrossFlats } from '@/shared/utils/cutoutPolygon';
 import { DEFAULT_TEXT_ELEMENT_SIZE, textElementFootprint } from '@/shared/utils/cutoutLabel';
 import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
+import { cutoutHoleRings, cutoutOutlineRing } from '@/shared/utils/cutoutOutline';
 import { DEFAULT_KNIFE_PRESET } from './knifeSlotPresets';
 import { knifeSlotCutout, knifeSlotSize } from '@/features/bin-designer/utils/knifeSlotCutout';
 import { translatePathPoints } from './pathGeometry';
 import { applyPathTransform, mapPathRings } from '@/features/bin-designer/utils/pathTransforms';
 import { constrainGroupDrag } from './geometry';
+import { pointToRings, type Pt } from './ringDistance';
 // Re-exported: the implementation moved to `shared/` so the variant resolver can
 // reach it, and every existing caller keeps importing it from here.
 export { resizeAroundCenter } from '@/shared/utils/cutoutResize';
@@ -93,10 +95,39 @@ export interface CopyStep {
 /** Two equal shapes closer than this (mm) on both axes look like one. */
 const HIDDEN_WITHIN = 0.5;
 
-function sameOutline(a: Cutout, b: Cutout): boolean {
-  return (
-    a.shape === b.shape && a.width === b.width && a.depth === b.depth && a.rotation === b.rotation
+const centerOf = (c: Cutout): Pt => ({ x: c.x + c.width / 2, y: c.y + c.depth / 2 });
+
+/** The outline and its islands, around the cutout's own center. */
+function centeredRings(c: Cutout): Pt[][] {
+  const outer = cutoutOutlineRing(c);
+  if (!outer) return [];
+  const center = centerOf(c);
+  return [outer, ...cutoutHoleRings(c)].map((ring) =>
+    ring.map(([x, y]) => ({ x: x - center.x, y: y - center.y }))
   );
+}
+
+/**
+ * Whether two cutouts look the same once their centers meet. The drawn outline
+ * decides, because a turned circle looks the same and a rounded rectangle has
+ * the size of a sharp one. A text or a mesh has no outline here.
+ */
+function looksSame(a: Cutout, b: Cutout): boolean {
+  const ringsA = centeredRings(a);
+  const ringsB = centeredRings(b);
+  if (ringsA.length === 0 || ringsB.length === 0) {
+    return (
+      a.shape === b.shape &&
+      a.width === b.width &&
+      a.depth === b.depth &&
+      a.rotation === b.rotation &&
+      a.label === b.label &&
+      a.meshId === b.meshId
+    );
+  }
+  const follows = (from: readonly Pt[][], to: readonly Pt[][]): boolean =>
+    from.every((ring) => ring.every((p) => pointToRings(p, to) < HIDDEN_WITHIN));
+  return follows(ringsA, ringsB) && follows(ringsB, ringsA);
 }
 
 /**
@@ -119,14 +150,17 @@ export function copyOffset(
   const hiddenWithin = Math.min(HIDDEN_WITHIN, Math.hypot(step.dx, step.dy) / 2);
   const freeStep = (dx: number, dy: number): CopyStep | null => {
     const offset = constrainGroupDrag(originals, dx, dy, binWidth, binDepth);
-    const hidden = originals.some((original) =>
-      cutouts.some(
-        (c) =>
-          Math.abs(original.x + offset.dx - c.x) < hiddenWithin &&
-          Math.abs(original.y + offset.dy - c.y) < hiddenWithin &&
-          sameOutline(original, c)
-      )
-    );
+    const hidden = originals.some((original) => {
+      const from = centerOf(original);
+      return cutouts.some((c) => {
+        const at = centerOf(c);
+        return (
+          Math.abs(from.x + offset.dx - at.x) < hiddenWithin &&
+          Math.abs(from.y + offset.dy - at.y) < hiddenWithin &&
+          looksSame(original, c)
+        );
+      });
+    });
     return hidden ? null : offset;
   };
 
