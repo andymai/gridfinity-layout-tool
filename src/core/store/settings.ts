@@ -3,7 +3,7 @@ import type { Category } from '@/core/types';
 import { isOk, type Result, type StorageError } from '@/core/result';
 import type { UserSettings } from './settings.types';
 import { DEFAULT_SETTINGS } from './settings.types';
-import { loadSettings, saveSettings } from './settings.normalize';
+import { loadSettings, loadStoredSettings, saveSettings } from './settings.normalize';
 import {
   adoptSyncedSettingsModifiedAt,
   pickSyncedSettings,
@@ -111,6 +111,8 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
   /**
    * Store this tab's values of `keys` and of every setting still unsaved. The
    * rest stay as stored: another tab may have changed them since this one loaded.
+   * If nothing stored can be read, everything this tab holds goes out: defaults
+   * in its place would lose the person's settings.
    */
   const save = (keys: readonly (keyof UserSettings)[]): Result<void, StorageError> => {
     const { settings } = get();
@@ -118,7 +120,7 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
     const changed = Object.fromEntries(
       [...unsaved].map((key) => [key, settings[key]])
     ) as Partial<UserSettings>;
-    const saved = saveSettings({ ...loadSettings(), ...changed });
+    const saved = saveSettings({ ...(loadStoredSettings() ?? settings), ...changed });
     if (isOk(saved)) unsaved.clear();
     return saved;
   };

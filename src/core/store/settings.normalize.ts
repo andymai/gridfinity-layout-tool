@@ -95,12 +95,8 @@ export function normalizeExportDestination(
   };
 }
 
-/**
- * Load settings from localStorage.
- * Uses Result internally for structured error handling, but always returns
- * a valid UserSettings (falling back to defaults on any error).
- */
-export function loadSettings(): UserSettings {
+/** The settings in localStorage, or null when there are none or they cannot be read. */
+export function loadStoredSettings(): UserSettings | null {
   const result = loadFromLocalStorage<Partial<UserSettings> & { stlSearchSites?: unknown }>(
     SETTINGS_STORAGE_KEY
   );
@@ -164,6 +160,16 @@ export function loadSettings(): UserSettings {
     }
     return merged;
   }
+  return null;
+}
+
+/**
+ * Load settings from localStorage.
+ * Always returns a valid UserSettings (falling back to defaults on any error).
+ */
+export function loadSettings(): UserSettings {
+  const stored = loadStoredSettings();
+  if (stored) return stored;
 
   const defaults = { ...DEFAULT_SETTINGS };
   if (isTrackingOptOut()) {
