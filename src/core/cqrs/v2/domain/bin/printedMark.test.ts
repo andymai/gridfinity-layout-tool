@@ -146,14 +146,21 @@ describe('the printed mark when a bin or its edge moves', () => {
     expect(restore(undefined)).toBe(true);
   });
 
-  it('goes when a flared bin leaves an edge that has no padding', () => {
-    const flared = {
-      marginTaper: { profile: 'straight', bandHeight: 10, enabled: true, flare: 2 },
-    } as unknown as Partial<Bin>;
-    const layout = { ...layoutOf({ ...flared, x: gridUnits(5) }), baseplateParams: params };
-    const result = updateDrawer.handle({ width: 8 }, { aggregate: layout });
-    if (!isOk(result)) throw new Error('handle failed');
-    const event = { type: 'drawer.updated' as const, payload: result.value.event.payload, meta };
-    expect(printedAfterEvent(updateDrawer, event, layout)).toBe(false);
+  it('goes when a flared bin leaves an edge that has no padding, and stays with no flare', () => {
+    const leaves = (marginTaper: Bin['marginTaper']): boolean => {
+      const layout = {
+        ...layoutOf({ marginTaper, x: gridUnits(5) }),
+        baseplateParams: params,
+      };
+      const result = updateDrawer.handle({ width: 8 }, { aggregate: layout });
+      if (!isOk(result)) throw new Error('handle failed');
+      const event = { type: 'drawer.updated' as const, payload: result.value.event.payload, meta };
+      return !printedAfterEvent(updateDrawer, event, layout);
+    };
+    const taper = { bandHeight: 10, enabled: true };
+    expect(leaves({ ...taper, profile: 'chamfer', flare: 2 })).toBe(true);
+    expect(leaves({ ...taper, profile: 'chamfer', flare: 0 })).toBe(false);
+    expect(leaves({ ...taper, profile: 'draft', angleDeg: 3 })).toBe(true);
+    expect(leaves({ ...taper, profile: 'draft', angleDeg: 0 })).toBe(false);
   });
 });

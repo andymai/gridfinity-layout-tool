@@ -23,7 +23,7 @@ import {
   heightUnits,
 } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-import { marginReach, moveOutdatesPrint } from './printedMark';
+import { marginReach, moveOutdatesPrint } from '@/core/cqrs/v2/domain/bin/printedMark';
 import { binUpdateSchema } from '@/core/cqrs/validation/schemas';
 import { sameCellMask, wellFormedCellMask } from '@/shared/utils/binShape';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';

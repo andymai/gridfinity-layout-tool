@@ -724,6 +724,22 @@ describe('v2 bin.update', () => {
       expect(clears({ y: 1 })).toBe(false);
     });
 
+    it('clears the mark when a half turn puts a wider wall on the other side of the part', () => {
+      const linked = {
+        printed: true,
+        linkedDesignId: designId('design_a'),
+        width: gridUnits(2),
+      };
+      const turn = (overhang: { left: number; right: number; front: number; back: number }) =>
+        'printed' in
+        changesFor(makeBin('bin_1', { ...linked, overhang }), { halfTurned: true }).changes;
+      expect(turn({ left: 0, right: 7, front: 0, back: 0 })).toBe(true);
+      expect(turn({ left: 7, right: 7, front: 0, back: 0 })).toBe(false);
+      expect('printed' in changesFor(makeBin('bin_1', linked), { halfTurned: true }).changes).toBe(
+        false
+      );
+    });
+
     it('keeps the mark when the same wall settings are sent again', () => {
       const slant = { angleDeg: 30, side: 'back' as const };
       const bin = makeBin('bin_1', { printed: true, slant });
