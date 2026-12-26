@@ -607,6 +607,7 @@ describe('layoutAdapter.applyRemote beside a local save', () => {
     saveLayoutAsyncMock.mockResolvedValue({ ok: true, value: undefined });
     saveLibraryMock.mockResolvedValue({ ok: true, value: undefined });
     computePreviewMock.mockReturnValue({ binCount: 0 });
+    loadLayoutAsyncMock.mockResolvedValue(minimalLayout('Local'));
     const saving = queueLibraryWrite(async () => {
       await Promise.resolve();
       setLibrary([entry('lay-1', savedAt, 'Local')]);

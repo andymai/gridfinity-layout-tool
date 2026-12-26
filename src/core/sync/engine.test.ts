@@ -54,6 +54,7 @@ import {
   createLayoutEntry,
   loadLayoutAsync,
   loadLibraryAsync,
+  saveLayoutAsync,
   saveLayoutWithMetadata,
 } from '@/core/storage';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
@@ -480,7 +481,8 @@ describe('push: 409 after a later local save, with the real layout adapter and s
     }
   );
 
-  it('keeps a save made while a pull downloads an older copy', async () => {
+  /** Pulls the server's copy, and runs `meanwhile` while it downloads. */
+  async function pullOlderCopy(meanwhile?: () => Promise<void>): Promise<void> {
     resetPulls();
     useSessionStore.setState({ status: 'authenticated' });
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
@@ -488,13 +490,39 @@ describe('push: 409 after a later local save, with the real layout adapter and s
       const times = { modifiedAt: BETWEEN, indexUpdatedAt: BETWEEN };
       if (url === '/api/sync/manifest')
         return Response.json({ layouts: { [id]: times }, ...times });
-      await saveAt('local-2', LAST);
+      await meanwhile?.();
       const envelope = { layout: named('other device'), schemaVersion: LAYOUT_SCHEMA_VERSION };
       return Response.json({ envelope: { ...envelope, ...times } });
     });
     await engine.pullServerChanges();
+    expect(fetchMock.mock.lastCall?.[0]).toBe(`/api/sync/layouts/${id}`);
+  }
+
+  it('keeps a save made while a pull downloads an older copy', async () => {
+    await pullOlderCopy(() => saveAt('local-2', LAST));
 
     await expectEverywhere('local-2', LAST);
+  });
+
+  describe('with a stored document that cannot be read, under a later library time', () => {
+    beforeEach(async () => {
+      await saveAt('local-2', LAST);
+      expectOk(await saveLayoutAsync(id, {} as Layout));
+      expect(await loadLayoutAsync(id)).toBeNull();
+    });
+
+    it('restores a closed layout from the account', async () => {
+      useLayoutStore.getState().importLayout(named('open'), layoutId('open'), 'init');
+      await pullOlderCopy();
+
+      await expectEverywhere('other device', BETWEEN, 'open');
+    });
+
+    it('keeps the copy in the editor when the layout is open', async () => {
+      await pullOlderCopy();
+
+      expect(useLayoutStore.getState().layout.name).toBe('local-2');
+    });
   });
 
   it('still takes a copy that is newer than every local save, and says so', async () => {
