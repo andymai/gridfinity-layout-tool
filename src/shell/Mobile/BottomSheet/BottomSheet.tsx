@@ -146,11 +146,12 @@ export function BottomSheet({ children, title }: BottomSheetProps) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen && !e.defaultPrevented) {
+        e.stopPropagation();
         closeMobilePanel();
       }
     };
-    // On the document, to run before the app shortcuts: they are on the window and
-    // prevent the default of every Escape, so only a child's can be told apart here.
+    // On the document, to run before the app shortcuts: they are on the window, prevent
+    // the default of every Escape, and clear the selection behind the sheet.
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, closeMobilePanel]);

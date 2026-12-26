@@ -44,7 +44,8 @@ describe('LanguageSelector', () => {
     render(<LanguageSelector />);
     fireEvent.click(screen.getByRole('button'));
     expect(screen.getByRole('listbox')).toBeInTheDocument();
-    fireEvent.keyDown(document, { key: 'Escape' });
+    // fireEvent returns false when a handler marked the key as handled.
+    expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(false);
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 });
