@@ -4,6 +4,7 @@ import { DesignListDialog } from '@/features/bin-designer/components/DesignListD
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { err, ok, storageUnavailable } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
 import { INITIAL_TOAST_STATE, useToastStore } from '@/core/store/toast';
 import type { SavedDesign } from '@/features/bin-designer/types';
 import { designId } from '@/core/types';
@@ -439,6 +440,187 @@ describe('DesignListDialog', () => {
         setItem.mockRestore();
       }
       expect(registryName()).toBe('Tool Holder');
+    });
+  });
+
+  describe('when the designs cannot be read', () => {
+    const LOAD_FAILED = 'Your designs could not load.';
+
+    async function answerLoads(result: Result<SavedDesign[], StorageError>): Promise<void> {
+      const { listDesigns } = await import('@/features/bin-designer/storage/DesignerStorage');
+      vi.mocked(listDesigns).mockResolvedValue(result);
+    }
+    const unreadable = err(storageUnavailable('indexedDB'));
+
+    it('says so in place of the empty state, and Try again loads the list', async () => {
+      await answerLoads(unreadable);
+      render(<DesignListDialog open={true} onClose={onClose} />);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(LOAD_FAILED);
+      expect(screen.queryByText('No saved designs yet')).not.toBeInTheDocument();
+
+      await answerLoads(ok(mockDesigns));
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+      expect(await screen.findByText('Tool Holder')).toBeInTheDocument();
+      expect(screen.getByText('Screw Bin')).toBeInTheDocument();
+      expect(screen.queryByText(LOAD_FAILED)).not.toBeInTheDocument();
+    });
+
+    it('stays on the error while Try again fails too', async () => {
+      await answerLoads(unreadable);
+      render(<DesignListDialog open={true} onClose={onClose} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+      expect(screen.queryByText(LOAD_FAILED)).not.toBeInTheDocument();
+      expect(await screen.findByText(LOAD_FAILED)).toBeInTheDocument();
+      expect(screen.queryByText('No saved designs yet')).not.toBeInTheDocument();
+    });
+
+    it('does not pass off the list from the last visit as the stored one', async () => {
+      const { rerender } = render(<DesignListDialog open={true} onClose={onClose} />);
+      await screen.findByText('Tool Holder');
+      rerender(<DesignListDialog open={false} onClose={onClose} />);
+
+      await answerLoads(unreadable);
+      rerender(<DesignListDialog open={true} onClose={onClose} />);
+
+      expect(await screen.findByText(LOAD_FAILED)).toBeInTheDocument();
+      expect(screen.queryByText('Tool Holder')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Select' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('when a change cannot be stored', () => {
+    const toasts = (): { type: string; message: string }[] =>
+      useToastStore.getState().toasts.map(({ type, message }) => ({ type, message }));
+
+    const savedRows = (): HTMLElement[] =>
+      within(screen.getByRole('listbox')).getAllByRole('option');
+
+    async function selectBoth(): Promise<void> {
+      render(<DesignListDialog open={true} onClose={onClose} />);
+      await screen.findByText('Screw Bin');
+      fireEvent.click(screen.getByRole('button', { name: 'Select' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    }
+
+    function deleteSelected(): void {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      const confirm = screen.getByRole('dialog', { name: 'Delete designs' });
+      fireEvent.click(within(confirm).getByRole('button', { name: 'Delete' }));
+    }
+
+    function addTag(dialogName: RegExp, tag: string, save: string): void {
+      const dialog = screen.getByRole('dialog', { name: dialogName });
+      const input = within(dialog).getByRole('textbox');
+      fireEvent.change(input, { target: { value: tag } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      fireEvent.click(within(dialog).getByRole('button', { name: save }));
+    }
+
+    beforeEach(() => {
+      useToastStore.setState(INITIAL_TOAST_STATE);
+    });
+
+    it('keeps the one design that a bulk delete could not remove, still selected', async () => {
+      const { deleteDesign } = await import('@/features/bin-designer/storage/DesignerStorage');
+      vi.mocked(deleteDesign).mockImplementation((id) =>
+        Promise.resolve(id === 'design-1' ? err(storageUnavailable('indexedDB')) : ok(undefined))
+      );
+      await selectBoth();
+      deleteSelected();
+
+      await waitFor(() => {
+        expect(screen.queryByText('Screw Bin')).not.toBeInTheDocument();
+      });
+      expect(toasts()).toEqual([{ type: 'error', message: 'Could not delete 1 design' }]);
+      expect(savedRows()).toHaveLength(1);
+      expect(screen.getByText('Tool Holder')).toBeInTheDocument();
+      expect(screen.getByText('1 selected')).toBeInTheDocument();
+    });
+
+    it('keeps the whole selection when a bulk delete removes nothing', async () => {
+      const { deleteDesign } = await import('@/features/bin-designer/storage/DesignerStorage');
+      vi.mocked(deleteDesign).mockResolvedValue(err(storageUnavailable('indexedDB')));
+      await selectBoth();
+      deleteSelected();
+
+      await waitFor(() => {
+        expect(toasts()).toEqual([{ type: 'error', message: 'Could not delete 2 designs' }]);
+      });
+      expect(savedRows()).toHaveLength(2);
+      expect(screen.getByText('2 selected')).toBeInTheDocument();
+    });
+
+    it('still ends the selection after a bulk delete that removes every design', async () => {
+      await selectBoth();
+      deleteSelected();
+
+      await waitFor(() => {
+        expect(toasts()).toEqual([{ type: 'success', message: 'Deleted 2 designs' }]);
+      });
+      expect(screen.queryByText(/ selected$/)).not.toBeInTheDocument();
+    });
+
+    it('says that the tags of one design were not saved', async () => {
+      const { updateDesignTags } = await import('@/features/bin-designer/storage/DesignerStorage');
+      vi.mocked(updateDesignTags).mockResolvedValue(err(storageUnavailable('indexedDB')));
+      render(<DesignListDialog open={true} onClose={onClose} />);
+      await screen.findByText('Screw Bin');
+      fireEvent.click(screen.getByRole('button', { name: 'More actions for Screw Bin' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit tags' }));
+      addTag(/Screw Bin/, 'kitchen', 'Save');
+
+      await waitFor(() => {
+        expect(toasts()).toEqual([
+          { type: 'error', message: 'Could not save the tags of 1 design' },
+        ]);
+      });
+      expect(screen.queryByText('kitchen')).not.toBeInTheDocument();
+    });
+
+    it('keeps selected only the design that a bulk tag could not save', async () => {
+      const { updateDesignTags } = await import('@/features/bin-designer/storage/DesignerStorage');
+      vi.mocked(updateDesignTags).mockImplementation((id, tags) =>
+        Promise.resolve(
+          id === 'design-1'
+            ? err(storageUnavailable('indexedDB'))
+            : ok({ ...mockDesigns[1], tags: [...tags] })
+        )
+      );
+      await selectBoth();
+      fireEvent.click(screen.getByRole('button', { name: 'Tag' }));
+      addTag(/^Add tags to/, 'kitchen', 'Add tags');
+
+      expect(await screen.findByText('1 selected')).toBeInTheDocument();
+      expect(toasts()).toEqual([{ type: 'error', message: 'Could not save the tags of 1 design' }]);
+      const tagged = savedRows().filter((row) => within(row).queryByText('kitchen'));
+      expect(tagged).toHaveLength(1);
+      expect(tagged[0]).toHaveTextContent('Screw Bin');
+
+      vi.mocked(updateDesignTags).mockClear();
+      fireEvent.click(screen.getByRole('button', { name: 'Tag' }));
+      addTag(/^Add tags to/, 'garage', 'Add tags');
+      await waitFor(() => {
+        expect(updateDesignTags).toHaveBeenCalled();
+      });
+      expect(vi.mocked(updateDesignTags).mock.calls).toEqual([['design-1', ['garage']]]);
+    });
+
+    it('keeps the whole selection when a bulk tag saves nothing', async () => {
+      const { updateDesignTags } = await import('@/features/bin-designer/storage/DesignerStorage');
+      vi.mocked(updateDesignTags).mockResolvedValue(err(storageUnavailable('indexedDB')));
+      await selectBoth();
+      fireEvent.click(screen.getByRole('button', { name: 'Tag' }));
+      addTag(/^Add tags to/, 'kitchen', 'Add tags');
+
+      await waitFor(() => {
+        expect(toasts()).toEqual([
+          { type: 'error', message: 'Could not save the tags of 2 designs' },
+        ]);
+      });
+      expect(screen.getByText('2 selected')).toBeInTheDocument();
     });
   });
 
