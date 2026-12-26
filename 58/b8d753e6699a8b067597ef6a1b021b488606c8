@@ -1,0 +1,26 @@
+src/features/bin-designer/hooks/useThumbnailRegeneration.test.ts
+  s_16e4c3aefa66e5::t_59b957b5267d9a 5
+  s_16e4c3aefa66e5::t_386de1d7ebb0a5 10,28-30,35-36,38-68
+src/features/bin-designer/hooks/useBackgroundThumbnailRegen.test.ts
+  s_16e4c3aefa66e5::t_386de1d7ebb0a5 329-349
+src/features/bin-designer/hooks/useBackgroundThumbnailRegen.ts
+  s_16e4c3aefa66e5::t_59b957b5267d9a 16-17,177-178,201-202
+src/features/bin-designer/hooks/useThumbnailRegeneration.ts
+  s_16e4c3aefa66e5::t_59b957b5267d9a 6-7,16,57-58,62-65,72-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "58b8d753e6699a8b067597ef6a1b021b488606c8",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
