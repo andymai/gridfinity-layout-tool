@@ -95,7 +95,7 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
   const ctrlKeyRef = useRef(false);
   const { getGridCoords, clampCoords, isInBounds } = useGridCoords(gridRef);
   const { updateInteraction } = useCollabPresence();
-  const interaction = useInteractionStore((state) => state.interaction);
+  const isInteracting = useInteractionStore((state) => state.interaction !== null);
   const setInteraction = useInteractionStore((state) => state.setInteraction);
   const setDropTarget = useInteractionStore((state) => state.setDropTarget);
   const paintSize = useInteractionStore((state) => state.paintSize);
@@ -167,6 +167,7 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
   const dragModeRef = useRef<ModeHandlers<DragStartArgs>>(dragMode);
   const resizeModeRef = useRef<ModeHandlers<ResizeStartArgs>>(resizeMode);
   const stagingDragModeRef = useRef<ModeHandlers<StagingDragStartArgs>>(stagingDragMode);
+  const coordsRef = useRef({ getGridCoords, clampCoords });
 
   // Keep refs in sync with current mode handlers (useLayoutEffect runs before any event handlers)
   useLayoutEffect(() => {
@@ -174,6 +175,7 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
     dragModeRef.current = dragMode;
     resizeModeRef.current = resizeMode;
     stagingDragModeRef.current = stagingDragMode;
+    coordsRef.current = { getGridCoords, clampCoords };
   });
 
   // Start drawing a new bin (or start paint drag if paint mode active).
@@ -213,18 +215,38 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
   // useLayoutEffect ensures listeners are attached synchronously before paint,
   // preventing a race condition where quick mobile touch gestures complete
   // (pointerup fires) before async useEffect attaches the listener.
+  //
+  // The effect must not depend on the interaction itself: each move replaces that
+  // object, and a new effect run would drop the throttle and its waiting move.
   useLayoutEffect(() => {
-    if (!interaction) {
+    if (!isInteracting) {
       // Reset pointer tracking when no interaction
       activePointerIdRef.current = null;
       return;
     }
 
+    const getInteraction = () => useInteractionStore.getState().interaction;
+
+    let waitingMove: { coords: Coord; clamped: Coord } | null = null;
+
+    const releaseCapture = () => {
+      if (!capturedPointerRef.current) return;
+      try {
+        capturedPointerRef.current.element.releasePointerCapture(
+          capturedPointerRef.current.pointerId
+        );
+      } catch {
+        // Ignore if release fails
+      }
+      capturedPointerRef.current = null;
+    };
+
     // Cancel draw/paint if a second finger arrives (allow two-finger pan)
     const handlePointerDown = (e: PointerEvent) => {
       if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) {
         // Second finger - cancel current interaction to allow pan
-        if (interaction.type === 'draw' || interaction.type === 'paint') {
+        const interaction = getInteraction();
+        if (interaction?.type === 'draw' || interaction?.type === 'paint') {
           // Track rejection (ML negative signal)
           mlTracking.trackRejection('second_touch', interaction.type, {
             start: interaction.start,
@@ -240,19 +262,24 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
     // Draw and paint interactions are NOT throttled for instant visual feedback
     // Drag, resize, and stagingDrag ARE throttled because they involve heavy validation
     // Uses refs to always access current handlers (avoids stale closures)
-    const processHeavyMove = throttleRAF(
-      (coords: Coord, clamped: Coord, currentInteraction: typeof interaction) => {
-        if (currentInteraction.type === 'drag') {
-          dragModeRef.current.handleMove(coords, clamped);
-        } else if (currentInteraction.type === 'resize') {
-          resizeModeRef.current.handleMove(coords, clamped);
-        } else if (currentInteraction.type === 'stagingDrag') {
-          stagingDragModeRef.current.handleMove(coords, clamped);
-        }
+    const processWaitingMove = () => {
+      const move = waitingMove;
+      waitingMove = null;
+      if (!move) return;
+      const type = getInteraction()?.type;
+      if (type === 'drag') {
+        dragModeRef.current.handleMove(move.coords, move.clamped);
+      } else if (type === 'resize') {
+        resizeModeRef.current.handleMove(move.coords, move.clamped);
+      } else if (type === 'stagingDrag') {
+        stagingDragModeRef.current.handleMove(move.coords, move.clamped);
       }
-    );
+    };
+    const processHeavyMove = throttleRAF(processWaitingMove);
 
     const handlePointerMove = (e: PointerEvent) => {
+      const interaction = getInteraction();
+      if (!interaction) return;
       // Ignore secondary touches (allow two-finger pan)
       if (!e.isPrimary) return;
       // Track the first pointer that moves during interaction (fallback for draw/paint mode)
@@ -261,9 +288,9 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
       }
       // Ignore events from other pointers
       if (e.pointerId !== activePointerIdRef.current) return;
-      const coords = getGridCoords(e.clientX, e.clientY);
+      const coords = coordsRef.current.getGridCoords(e.clientX, e.clientY);
       if (!coords) return;
-      const clamped = clampCoords(coords);
+      const clamped = coordsRef.current.clampCoords(coords);
 
       // Draw and paint are NOT throttled - they need instant visual feedback
       // and don't involve heavy collision detection
@@ -271,8 +298,13 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
         drawModeRef.current.handleMove(coords, clamped);
       } else {
         // Drag, resize, stagingDrag involve heavy validation - throttle to RAF
-        processHeavyMove(coords, clamped, interaction);
+        waitingMove = { coords, clamped };
+        processHeavyMove();
       }
+
+      // While the body holds the capture, the grid gets no pointermove, and its
+      // handler is what sends this user's cursor to collaborators.
+      releaseCapture();
     };
 
     // Shared cleanup for pointer tracking and capture release
@@ -280,29 +312,25 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
       if (e.pointerId === activePointerIdRef.current) {
         activePointerIdRef.current = null;
       }
-      if (capturedPointerRef.current) {
-        try {
-          capturedPointerRef.current.element.releasePointerCapture(
-            capturedPointerRef.current.pointerId
-          );
-        } catch {
-          // Ignore if release fails
-        }
-        capturedPointerRef.current = null;
-      }
+      releaseCapture();
     };
 
     const handlePointerUp = (e: PointerEvent) => {
       cleanupPointer(e);
 
+      // A release can come before the next frame. The drop must still use the
+      // last position of the pointer.
+      processWaitingMove();
+
       // Delegate to mode hooks (using refs for current handlers)
-      if (interaction.type === 'draw' || interaction.type === 'paint') {
+      const type = getInteraction()?.type;
+      if (type === 'draw' || type === 'paint') {
         drawModeRef.current.handleUp();
-      } else if (interaction.type === 'drag') {
+      } else if (type === 'drag') {
         dragModeRef.current.handleUp();
-      } else if (interaction.type === 'resize') {
+      } else if (type === 'resize') {
         resizeModeRef.current.handleUp();
-      } else {
+      } else if (type === 'stagingDrag') {
         stagingDragModeRef.current.handleUp();
       }
 
@@ -316,7 +344,8 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
       cleanupPointer(e);
 
       // Track rejection for ML telemetry
-      if (interaction.type === 'draw' || interaction.type === 'paint') {
+      const interaction = getInteraction();
+      if (interaction?.type === 'draw' || interaction?.type === 'paint') {
         mlTracking.trackRejection('pointer_cancel', interaction.type, {
           start: interaction.start,
           current: interaction.current,
@@ -329,33 +358,26 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
     };
 
     document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('pointermove', handlePointerMove);
+    // On window, to run after DragPreview's document listener. React then commits
+    // its position with this move. In the other order it is painted a frame late.
+    window.addEventListener('pointermove', handlePointerMove);
     document.addEventListener('pointerup', handlePointerUp);
     document.addEventListener('pointercancel', handlePointerCancel);
 
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointermove', handlePointerMove);
       document.removeEventListener('pointerup', handlePointerUp);
       document.removeEventListener('pointercancel', handlePointerCancel);
       // Cancel any pending throttled move operations
       cancelThrottledRAF(processHeavyMove);
-      // Release pointer capture on cleanup
-      if (capturedPointerRef.current) {
-        try {
-          capturedPointerRef.current.element.releasePointerCapture(
-            capturedPointerRef.current.pointerId
-          );
-        } catch {
-          // best-effort
-        }
-        capturedPointerRef.current = null;
-      }
+      releaseCapture();
     };
-    // Mode handlers are accessed via refs (drawModeRef, dragModeRef, etc.) so they're
-    // always current. The refs are updated on every render, allowing this effect to
-    // have minimal deps while still using current handler implementations.
-  }, [interaction, setInteraction, setDropTarget, getGridCoords, clampCoords]);
+    // Mode handlers and coordinate conversion are accessed via refs (drawModeRef,
+    // coordsRef, etc.) so they're always current. The refs are updated on every
+    // render, allowing this effect to have minimal deps while still using current
+    // handler implementations.
+  }, [isInteracting, setInteraction, setDropTarget]);
 
   // Track Ctrl key state for smart snap override (hold Ctrl to disable snapping).
   // Reset on blur/visibilitychange to prevent stale state when tab loses focus
@@ -381,12 +403,15 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
 
   // Broadcast interaction state to remote users for collaborative previews
   useEffect(() => {
-    const hint = mapInteractionToHint(interaction);
-    updateInteraction(hint);
-  }, [interaction, updateInteraction]);
+    updateInteraction(mapInteractionToHint(useInteractionStore.getState().interaction));
+    return useInteractionStore.subscribe((state, previous) => {
+      if (state.interaction !== previous.interaction) {
+        updateInteraction(mapInteractionToHint(state.interaction));
+      }
+    });
+  }, [updateInteraction]);
 
   return {
-    interaction,
     startDraw,
     startDrag,
     startResize,
