@@ -113,6 +113,7 @@ function centeredRings(c: Cutout): Pt[][] {
  * the size of a sharp one. A text or a mesh has no outline here.
  */
 function looksSame(a: Cutout, b: Cutout): boolean {
+  if (a === b) return true;
   const ringsA = centeredRings(a);
   const ringsB = centeredRings(b);
   if (ringsA.length === 0 || ringsB.length === 0) {
@@ -148,8 +149,22 @@ export function copyOffset(
 ): CopyStep | null {
   // A chain can repeat a step this small on purpose.
   const hiddenWithin = Math.min(HIDDEN_WITHIN, Math.hypot(step.dx, step.dy) / 2);
+  // A traced outline has hundreds of points, and near a full board most steps
+  // clamp to the same few offsets, so each pair and each offset is judged once.
+  const judged = new Map<Cutout, Map<Cutout, boolean>>();
+  const equal = (original: Cutout, c: Cutout): boolean => {
+    const known = judged.get(original) ?? new Map<Cutout, boolean>();
+    judged.set(original, known);
+    const same = known.get(c) ?? looksSame(original, c);
+    known.set(c, same);
+    return same;
+  };
+  const taken = new Set<string>();
   const freeStep = (dx: number, dy: number): CopyStep | null => {
     const offset = constrainGroupDrag(originals, dx, dy, binWidth, binDepth);
+    const key = `${offset.dx},${offset.dy}`;
+    if (taken.has(key)) return null;
+    taken.add(key);
     const hidden = originals.some((original) => {
       const from = centerOf(original);
       return cutouts.some((c) => {
@@ -157,7 +172,7 @@ export function copyOffset(
         return (
           Math.abs(from.x + offset.dx - at.x) < hiddenWithin &&
           Math.abs(from.y + offset.dy - at.y) < hiddenWithin &&
-          looksSame(original, c)
+          equal(original, c)
         );
       });
     });
