@@ -11,7 +11,7 @@ import {
   cloneCutoutsWithGroups,
   copyOffset,
 } from './cutoutHelpers';
-import type { Cutout, CutoutArrayConfig } from '@/features/bin-designer/types';
+import type { Cutout, CutoutArrayConfig, PathPoint } from '@/features/bin-designer/types';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
 import { polygonBoxFromAcrossFlats } from '@/shared/utils/cutoutPolygon';
 
@@ -511,5 +511,47 @@ describe('copyOffset', () => {
     const round = { ...there, shape: 'circle' as const };
     expect(copyOffset([original], by(2), [original, there], 100, 100)).toEqual(by(-2));
     expect(copyOffset([original], by(2), [original, round], 100, 100)).toEqual(by(2));
+  });
+
+  const corner = (x: number, y: number): PathPoint => ({
+    x,
+    y,
+    handleIn: null,
+    handleOut: null,
+    symmetric: false,
+  });
+  const square = (x: number, y: number, side: number): PathPoint[] => [
+    corner(x, y),
+    corner(x + side, y),
+    corner(x + side, y + side),
+    corner(x, y + side),
+  ];
+
+  it.each<[string, Cutout, Partial<Cutout>]>([
+    ['other corners', createDefaultCutout('id', 'rectangle', 10, 10, 10, 10), { cornerRadius: 4 }],
+    ['more sides', createDefaultCutout('id', 'polygon', 10, 10, 20, 20), { sides: 3 }],
+    ['another taper', createDefaultCutout('id', 'trapezoid', 10, 10, 20, 20), { taper: 0.1 }],
+    ['another text', createDefaultCutout('id', 'text', 10, 10, 20, 8), { label: 'M4' }],
+    [
+      'an island',
+      { ...createDefaultCutout('id', 'path', 10, 10, 10, 10), path: square(10, 10, 10) },
+      { path: square(12, 12, 10), holes: [square(15, 15, 4)] },
+    ],
+  ])('takes the place of a shape of the same size with %s', (_name, original, other) => {
+    const there = { ...original, id: 'there', x: 12, y: 12, ...other };
+    expect(copyOffset([original], by(2), [original, there], 100, 100)).toEqual(by(2));
+  });
+
+  it.each<[string, Cutout, Partial<Cutout>]>([
+    ['a circle turned', createDefaultCutout('id', 'circle', 10, 10, 20, 20), { rotation: 90 }],
+    ['a square turned', createDefaultCutout('id', 'rectangle', 10, 10, 20, 20), { rotation: 90 }],
+    [
+      'a rectangle turned into the same place',
+      createDefaultCutout('id', 'rectangle', 10, 10, 30, 10),
+      { x: 22, y: 2, width: 10, depth: 30, rotation: 90 },
+    ],
+  ])('does not hide on %s', (_name, original, other) => {
+    const there = { ...original, id: 'there', x: 12, y: 12, ...other };
+    expect(copyOffset([original], by(2), [original, there], 100, 100)).toEqual(by(-2));
   });
 });
