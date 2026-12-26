@@ -28,6 +28,8 @@ const brokenNames = new Set<string>();
 const nextFailures = new Map<string, Array<() => void>>();
 /** For each database name, whether its next upgrade also aborts the version change. */
 const clearedUpgrades = new Map<string, boolean>();
+/** For each database name, the write whose answer gets lost. */
+const lostCommits = new Map<string, { storeName: string; onLost: () => void }>();
 
 /**
  * Patch `IDBDatabase.prototype.transaction` and `IDBFactory.prototype.open`;
@@ -47,6 +49,24 @@ export function installIndexedDbFaults(): () => void {
       queueMicrotask(() => {
         (tx as unknown as AbortableTransaction)._abort('UnknownError');
         onFailure?.();
+      });
+      return tx;
+    }
+    const lostCommit = lostCommits.get(this.name);
+    if (
+      lostCommit &&
+      tx.mode === 'readwrite' &&
+      tx.objectStoreNames.contains(lostCommit.storeName)
+    ) {
+      lostCommits.delete(this.name);
+      // Added before the caller's own listener, so it runs first.
+      tx.addEventListener('complete', (event) => {
+        event.stopImmediatePropagation();
+        (tx as { error: DOMException | null }).error = new DOMException(undefined, 'UnknownError');
+        lostCommit.onLost();
+        // fake-indexeddb dispatches only events of its own class.
+        const FakeEvent = event.constructor as typeof Event;
+        tx.dispatchEvent(new FakeEvent('abort'));
       });
     }
     return tx;
@@ -73,6 +93,7 @@ export function installIndexedDbFaults(): () => void {
     brokenNames.clear();
     nextFailures.clear();
     clearedUpgrades.clear();
+    lostCommits.clear();
   };
 }
 
@@ -95,6 +116,18 @@ export function clearNextUpgradeResult(
  */
 export function failNextTransaction(name: string, onFailure: () => void = () => undefined): void {
   nextFailures.set(name, [...(nextFailures.get(name) ?? []), onFailure]);
+}
+
+/**
+ * Let the next write to `storeName` commit, but report it as failed, as when the
+ * connection is lost before the page hears of the commit. `onLost` runs in between.
+ */
+export function loseNextCommit(
+  name: string,
+  storeName: string,
+  onLost: () => void = () => undefined
+): void {
+  lostCommits.set(name, { storeName, onLost });
 }
 
 /** Fail every later transaction on the browser connection behind `db`. */

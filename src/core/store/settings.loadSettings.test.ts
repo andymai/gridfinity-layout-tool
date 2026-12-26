@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { loadSettings } from './settings.normalize';
+import { loadSettings, loadStoredSettings } from './settings.normalize';
+import { DEFAULT_SETTINGS } from './settings.types';
 
 // Mock localStorage backend to control what loadSettings reads
 vi.mock('@/core/storage/backends/localStorage', () => ({
@@ -211,5 +212,32 @@ describe('loadSettings - currency', () => {
       value: { printSettings: { currency: 'yen' } },
     });
     expect(loadSettings().printSettings.currency).toBeNull();
+  });
+});
+
+describe('loadStoredSettings - malformed contents', () => {
+  const store = (value: unknown): void => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({ ok: true, value });
+  };
+
+  it.each(Object.keys(DEFAULT_SETTINGS))('reads the settings when %s is malformed', (key) => {
+    for (const junk of [null, 7, 'x', true, [], [null], [7], [[]], {}, { a: null }]) {
+      store({ [key]: junk });
+      expect(loadStoredSettings()).not.toBeNull();
+    }
+  });
+
+  it('keeps the good entries of a list that also has a bad one', () => {
+    const category = { id: 'a', name: 'Tools', color: '#123456' };
+    const field = { field: 'label', enabled: true };
+    store({
+      defaultCategories: [null, category],
+      printViewSettings: { binListSortOrder: [null, field] },
+    });
+
+    const settings = loadStoredSettings();
+
+    expect(settings?.defaultCategories).toEqual([category]);
+    expect(settings?.printViewSettings.binListSortOrder[0]).toEqual(field);
   });
 });

@@ -69,3 +69,4 @@ export {
   captureUtmParameters,
   trackDesignCreated,
 } from './events';
+export { listenForCspViolations } from './cspViolations';

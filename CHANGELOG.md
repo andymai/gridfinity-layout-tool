@@ -1,5 +1,38 @@
 # Changelog
 
+## [4.606.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.605.0...gridfinity-layout-tool-v4.606.0) (2026-12-26)
+
+
+### Features
+
+* **analytics:** record what the content security policy would block ([#6647](https://github.com/andymai/gridfinity-layout-tool/issues/6647)) ([a70bcf5](https://github.com/andymai/gridfinity-layout-tool/commit/a70bcf5691b131e240586e2316d3260b0b0e1dc2))
+* **ask-ai:** answer on Sonnet 5.6 ([#6626](https://github.com/andymai/gridfinity-layout-tool/issues/6626)) ([15ebaf7](https://github.com/andymai/gridfinity-layout-tool/commit/15ebaf73de2f5228488fb4daa40e5afe92eef7fa))
+
+
+### Bug Fixes
+
+* **ask-ai:** keep bins and Undo intact when a baseplate change applies ([#6633](https://github.com/andymai/gridfinity-layout-tool/issues/6633)) ([1e314c1](https://github.com/andymai/gridfinity-layout-tool/commit/1e314c1c188f5464b0663b950af71edf21938ae3))
+* **baseplate:** count print bed loads correctly for shaped plates ([#6629](https://github.com/andymai/gridfinity-layout-tool/issues/6629)) ([3724aa0](https://github.com/andymai/gridfinity-layout-tool/commit/3724aa007fe9de8d1500c72a26c779b43f81d514))
+* **bin-designer:** give every delete and duplicate of a cutout the same rule ([#6598](https://github.com/andymai/gridfinity-layout-tool/issues/6598)) ([74c72eb](https://github.com/andymai/gridfinity-layout-tool/commit/74c72ebbdea497ebd1ad9dbc97b6d70e767334f2))
+* **bin-designer:** ignore a click on the label tab option that is already on ([#6599](https://github.com/andymai/gridfinity-layout-tool/issues/6599)) ([e9ccaad](https://github.com/andymai/gridfinity-layout-tool/commit/e9ccaaddd6d241cfa643bf89d6f71961ef87340c))
+* **bin-designer:** leave plate labels out of the engraved count ([#6632](https://github.com/andymai/gridfinity-layout-tool/issues/6632)) ([32592d5](https://github.com/andymai/gridfinity-layout-tool/commit/32592d5c3ab0376921bb86c81f3536b0f6fbb5b9))
+* **community:** keep a design's cover photo in one place ([#6625](https://github.com/andymai/gridfinity-layout-tool/issues/6625)) ([235dfe0](https://github.com/andymai/gridfinity-layout-tool/commit/235dfe0b1df448bc35defecbb3ee5cd51e39b056))
+* **design-linking:** keep a linked bin's new size after a visit to the designer ([#6644](https://github.com/andymai/gridfinity-layout-tool/issues/6644)) ([7af96ef](https://github.com/andymai/gridfinity-layout-tool/commit/7af96efcbe6fc204476487ea30c03a87028c1639))
+* **grid:** attach drag listeners once and limit moves to one per frame ([#6610](https://github.com/andymai/gridfinity-layout-tool/issues/6610)) ([d50e8bf](https://github.com/andymai/gridfinity-layout-tool/commit/d50e8bf05bd1e675bc8c8e9ecddb28d56d7f0813))
+* **grid:** draw a dragged bin at its true shape on grids that are not square ([#6642](https://github.com/andymai/gridfinity-layout-tool/issues/6642)) ([490484a](https://github.com/andymai/gridfinity-layout-tool/commit/490484ab9d0e843737a4b6c12ba3ea8e5fd04bb0))
+* **i18n:** show real text instead of keys while the app loads ([#6596](https://github.com/andymai/gridfinity-layout-tool/issues/6596)) ([e750302](https://github.com/andymai/gridfinity-layout-tool/commit/e75030231241cb3970137020eecc7441c1ac5a79))
+* **keyboard:** redo with Cmd+Shift+Z in the layout on a Mac ([#6649](https://github.com/andymai/gridfinity-layout-tool/issues/6649)) ([a972ed0](https://github.com/andymai/gridfinity-layout-tool/commit/a972ed04790002d25323c0d25248542adaabfa22))
+* **layout:** show true sizes on grids that are not square ([#6639](https://github.com/andymai/gridfinity-layout-tool/issues/6639)) ([e7b49bf](https://github.com/andymai/gridfinity-layout-tool/commit/e7b49bfabd293f63712b54afa8e9beb1c5f7ed63))
+* **mcp:** name only tools that the server has when a design refuses base.lowProfile ([#6634](https://github.com/andymai/gridfinity-layout-tool/issues/6634)) ([aa40074](https://github.com/andymai/gridfinity-layout-tool/commit/aa4007402dc0219a9d07305c9f39dc89ed1da144))
+* **mcp:** stop the json mode warning at each function start ([#6628](https://github.com/andymai/gridfinity-layout-tool/issues/6628)) ([34542c2](https://github.com/andymai/gridfinity-layout-tool/commit/34542c2fb880e4328dfe0d0fe5b49088b5108e70))
+* **pwa:** keep the English text offline and drop the supporters fonts ([#6645](https://github.com/andymai/gridfinity-layout-tool/issues/6645)) ([aaedb5f](https://github.com/andymai/gridfinity-layout-tool/commit/aaedb5f6936f9a8489e8aa83cc04df5573a88ab4))
+* **responsive:** guard the media query listener in useResponsive ([#6623](https://github.com/andymai/gridfinity-layout-tool/issues/6623)) ([4e69b82](https://github.com/andymai/gridfinity-layout-tool/commit/4e69b825adb5dcbd27f37c67d3adfb386313e46d))
+* **settings:** keep a setting that another tab changed ([#6615](https://github.com/andymai/gridfinity-layout-tool/issues/6615)) ([32198ff](https://github.com/andymai/gridfinity-layout-tool/commit/32198ffa2919c96ac56cdd631a24b750b6419b0a))
+* **shell:** let Escape close only the panel in front ([#6641](https://github.com/andymai/gridfinity-layout-tool/issues/6641)) ([87464ff](https://github.com/andymai/gridfinity-layout-tool/commit/87464ff76fff7937ebac1f628fa087d49c44f38f))
+* **storage:** keep every layout when a storage check fails at start ([#6592](https://github.com/andymai/gridfinity-layout-tool/issues/6592)) ([634961c](https://github.com/andymai/gridfinity-layout-tool/commit/634961c5747d67f1f74aa888fcf600b7881b8caa))
+* **sync:** ask again when only an older copy is available ([#6597](https://github.com/andymai/gridfinity-layout-tool/issues/6597)) ([1315274](https://github.com/andymai/gridfinity-layout-tool/commit/131527461bbaf842db992dfdc20ed46a3f30db9f))
+* **workshop:** stop arrow keys in a field from also moving the part ([#6616](https://github.com/andymai/gridfinity-layout-tool/issues/6616)) ([817a71b](https://github.com/andymai/gridfinity-layout-tool/commit/817a71b2c00c7e2f97b19ef754cf96069c7c1ea5))
+
 ## [4.605.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.604.0...gridfinity-layout-tool-v4.605.0) (2026-12-26)
 
 

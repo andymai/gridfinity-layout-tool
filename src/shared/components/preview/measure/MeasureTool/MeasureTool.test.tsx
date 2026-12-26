@@ -351,16 +351,18 @@ describe('MeasureTool', () => {
   });
 
   it('clears a tool-less measurement on Escape', () => {
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
     seedMesh();
     render(<Tool modelRef={modelRef} />);
     pointer('pointerdown', 400, 300, { shiftKey: true });
     expect(measure().points).toHaveLength(1);
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      window.dispatchEvent(escape);
     });
 
     expect(measure().points).toHaveLength(0);
+    expect(escape.defaultPrevented).toBe(true);
   });
 
   it('measures thickness from the clicked face, not from a crease edge behind it', () => {

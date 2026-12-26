@@ -562,6 +562,23 @@ describe('useKeyboard', () => {
       expect(useHistoryStore.getState().future).toHaveLength(0);
     });
 
+    it('triggers redo on Cmd+Shift+Z, which a Mac browser reports as a lowercase z', () => {
+      const futureLayout = createDefaultLayout();
+      useHistoryStore.setState({
+        past: [],
+        future: [{ layout: futureLayout, commandType: 'bin.add' }],
+        canRedo: true,
+      });
+
+      renderHook(() => useKeyboard());
+
+      act(() => {
+        pressKey('z', { metaKey: true, shiftKey: true });
+      });
+
+      expect(useHistoryStore.getState().future).toHaveLength(0);
+    });
+
     it('does not undo when no history', () => {
       useHistoryStore.setState({
         past: [],

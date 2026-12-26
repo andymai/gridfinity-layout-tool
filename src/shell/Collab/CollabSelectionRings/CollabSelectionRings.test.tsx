@@ -1,10 +1,17 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { CollabSelectionRings } from './CollabSelectionRings';
-import { resetAllStores } from '@/test/testUtils';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useLayoutStore } from '@/core/store/layout';
 import { STAGING_ID } from '@/core/constants';
-import { categoryId, gridUnits, heightUnits, layerId as brandLayerId } from '@/core/types';
+import {
+  binId as brandBinId,
+  categoryId,
+  gridUnits,
+  heightUnits,
+  layerId as brandLayerId,
+  mm,
+} from '@/core/types';
 
 // Mock Liveblocks hooks
 vi.mock('@/liveblocks.config', () => ({
@@ -189,5 +196,46 @@ describe('CollabSelectionRings', () => {
     ]);
     const { container } = render(<CollabSelectionRings />);
     expect(container.firstChild).toBeNull();
+  });
+
+  // Cells are 32 px across, so a 21 mm row on a 42 mm grid is 16 px deep.
+  it.each([
+    { pitchY: 21, rows: 'repeat(8, 16px)' },
+    { pitchY: undefined, rows: 'repeat(8, 32px)' },
+  ])('lines a ring up with the rows of the grid at depth pitch $pitchY', ({ pitchY, rows }) => {
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        drawer: { width: gridUnits(6), depth: gridUnits(8), height: heightUnits(12) },
+        bins: [
+          createTestBin({
+            id: brandBinId('bin'),
+            x: gridUnits(1),
+            y: gridUnits(1),
+            width: gridUnits(2),
+            depth: gridUnits(3),
+          }),
+        ],
+        ...(pitchY !== undefined && { gridUnitMmY: mm(pitchY) }),
+      }),
+    });
+    vi.mocked(useOthers).mockReturnValue([
+      {
+        connectionId: 1,
+        presence: {
+          cursor: null,
+          name: 'User 1',
+          color: '#ff0000',
+          selectedBinIds: ['bin'],
+          interaction: { type: 'idle' },
+        },
+      },
+    ]);
+
+    const { container } = render(<CollabSelectionRings />);
+
+    const overlay = container.firstElementChild as HTMLElement;
+    expect(overlay.style.gridTemplateColumns).toBe('repeat(6, 32px)');
+    expect(overlay.style.gridTemplateRows).toBe(rows);
+    expect((overlay.firstElementChild as HTMLElement).style.gridRow).toBe('5 / span 3');
   });
 });

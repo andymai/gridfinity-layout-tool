@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import {
   createDefaultCutout,
   defaultPlaceSize,
@@ -9,11 +9,14 @@ import {
   flattenCutoutGroupArray,
   applyCutoutPreview,
   cloneCutoutsWithGroups,
-  clampedOffset,
+  copyOffset,
 } from './cutoutHelpers';
-import type { Cutout, CutoutArrayConfig } from '@/features/bin-designer/types';
+import { pointToRings } from './ringDistance';
+import type { Cutout, CutoutArrayConfig, PathPoint } from '@/features/bin-designer/types';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
 import { polygonBoxFromAcrossFlats } from '@/shared/utils/cutoutPolygon';
+
+vi.mock('./ringDistance', { spy: true });
 
 describe('createDefaultCutout', () => {
   it('seeds a default hexagon side count for polygons', () => {
@@ -480,20 +483,106 @@ describe('createDefaultCutout — text element', () => {
   });
 });
 
-describe('clampedOffset', () => {
+describe('copyOffset', () => {
+  const by = (mm: number) => ({ dx: mm, dy: mm });
+
   it('keeps the offset of a turned copy that sits against the wall', () => {
     const original = createDefaultCutout('id', 'rectangle', 45, -25, 10, 60);
     const turned = { ...original, rotation: 90 };
-    expect(clampedOffset(turned, 5, 100, 100)).toEqual({ x: 50, y: -20 });
+    expect(copyOffset([turned], by(5), [turned], 100, 100)).toEqual(by(5));
   });
 
   it('lets a turned circle copy reach the wall', () => {
     const circle = { ...createDefaultCutout('id', 'circle', 75, 40, 20, 20), rotation: 45 };
-    expect(clampedOffset(circle, 2, 100, 100).x).toBeCloseTo(77, 9);
+    expect(copyOffset([circle], by(2), [circle], 100, 100)?.dx).toBeCloseTo(2, 9);
   });
 
   it('still stops an unturned copy at the far wall', () => {
     const original = createDefaultCutout('id', 'rectangle', 85, 85, 10, 10);
-    expect(clampedOffset(original, 10, 100, 100)).toEqual({ x: 90, y: 90 });
+    expect(copyOffset([original], by(10), [original], 100, 100)).toEqual(by(5));
+  });
+
+  it('turns back when the wall leaves only a sliver, and keeps a small step that was asked for', () => {
+    const original = createDefaultCutout('id', 'rectangle', 89.9, 89.9, 10, 10);
+    expect(copyOffset([original], by(2), [original], 100, 100)).toEqual(by(-2));
+    expect(copyOffset([original], by(-0.2), [original], 100, 100)).toEqual(by(-0.2));
+  });
+
+  it('takes the place of another shape only when the two look different', () => {
+    const original = createDefaultCutout('id', 'rectangle', 10, 10, 10, 10);
+    const there = { ...original, id: 'there', x: 12, y: 12 };
+    const round = { ...there, shape: 'circle' as const };
+    expect(copyOffset([original], by(2), [original, there], 100, 100)).toEqual(by(-2));
+    expect(copyOffset([original], by(2), [original, round], 100, 100)).toEqual(by(2));
+  });
+
+  const corner = (x: number, y: number): PathPoint => ({
+    x,
+    y,
+    handleIn: null,
+    handleOut: null,
+    symmetric: false,
+  });
+  const square = (x: number, y: number, side: number): PathPoint[] => [
+    corner(x, y),
+    corner(x + side, y),
+    corner(x + side, y + side),
+    corner(x, y + side),
+  ];
+
+  it.each<[string, Cutout, Partial<Cutout>]>([
+    ['other corners', createDefaultCutout('id', 'rectangle', 10, 10, 10, 10), { cornerRadius: 4 }],
+    ['more sides', createDefaultCutout('id', 'polygon', 10, 10, 20, 20), { sides: 3 }],
+    ['another taper', createDefaultCutout('id', 'trapezoid', 10, 10, 20, 20), { taper: 0.1 }],
+    ['another text', createDefaultCutout('id', 'text', 10, 10, 20, 8), { label: 'M4' }],
+    [
+      'an island',
+      { ...createDefaultCutout('id', 'path', 10, 10, 10, 10), path: square(10, 10, 10) },
+      { path: square(12, 12, 10), holes: [square(15, 15, 4)] },
+    ],
+  ])('takes the place of a shape of the same size with %s', (_name, original, other) => {
+    const there = { ...original, id: 'there', x: 12, y: 12, ...other };
+    expect(copyOffset([original], by(2), [original, there], 100, 100)).toEqual(by(2));
+  });
+
+  it.each<[string, Cutout, Partial<Cutout>]>([
+    ['a circle turned', createDefaultCutout('id', 'circle', 10, 10, 20, 20), { rotation: 90 }],
+    ['a square turned', createDefaultCutout('id', 'rectangle', 10, 10, 20, 20), { rotation: 90 }],
+    [
+      'a rectangle turned into the same place',
+      createDefaultCutout('id', 'rectangle', 10, 10, 30, 10),
+      { x: 22, y: 2, width: 10, depth: 30, rotation: 90 },
+    ],
+  ])('does not hide on %s', (_name, original, other) => {
+    const there = { ...original, id: 'there', x: 12, y: 12, ...other };
+    expect(copyOffset([original], by(2), [original, there], 100, 100)).toEqual(by(-2));
+  });
+
+  describe('with a detailed outline that fills the board', () => {
+    const POINTS = 400;
+    const outline = Array.from({ length: POINTS }, (_, i) => {
+      const angle = (2 * Math.PI * i) / POINTS;
+      return corner(50 + 50 * Math.cos(angle), 50 + 50 * Math.sin(angle));
+    });
+    const traced: Cutout = {
+      ...createDefaultCutout('id', 'path', 0, 0, 100, 100),
+      path: outline,
+    };
+
+    beforeEach(() => {
+      vi.mocked(pointToRings).mockClear();
+    });
+
+    it('finds no room without a look at the outline of the shape itself', () => {
+      expect(copyOffset([traced], by(2), [traced], 100, 100)).toBeNull();
+      expect(pointToRings).not.toHaveBeenCalled();
+    });
+
+    it('compares it with an equal shape one time, not for each step', () => {
+      const twin = { ...traced, id: 'twin' };
+      expect(copyOffset([traced], by(2), [twin], 100.4, 100.4)).toBeNull();
+      expect(vi.mocked(pointToRings).mock.calls.length).toBeGreaterThan(0);
+      expect(vi.mocked(pointToRings).mock.calls.length).toBeLessThanOrEqual(2 * (POINTS + 1));
+    });
   });
 });

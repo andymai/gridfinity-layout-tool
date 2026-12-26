@@ -24,6 +24,7 @@ import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/
 vi.mock('@/core/storage/backend', () => ({
   getStorageBackend: vi.fn(async () => 'localstorage' as const),
   saveSyncGeneric: vi.fn(),
+  saveSync: vi.fn(() => ({ ok: true, value: undefined })),
   saveAsync: vi.fn(),
   loadAsync: vi.fn(),
   deleteAsync: vi.fn().mockResolvedValue(undefined),
@@ -32,6 +33,9 @@ vi.mock('@/core/storage/backend', () => ({
 // Mock the IndexedDB backend
 vi.mock('@/core/storage/backends/indexedDB', () => ({
   saveLibraryIndex: vi.fn().mockResolvedValue(undefined),
+  saveLayoutAndIndex: vi.fn(
+    async (_key: string, _layout: Layout, next: (stored: null) => unknown) => next(null)
+  ),
   updateLibraryIndex: vi.fn(async (next: (stored: null) => unknown) => next(null)),
   loadLibraryIndex: vi.fn().mockResolvedValue(null),
 }));
@@ -277,7 +281,8 @@ describe('saveLayoutWithMetadata', () => {
   });
 
   it('returns error when backend save fails', async () => {
-    vi.mocked(backend.saveAsync).mockResolvedValueOnce(err(storageQuotaExceeded()));
+    vi.mocked(indexedDBBackend.saveLayoutAndIndex).mockRejectedValueOnce(new Error('Not open'));
+    vi.mocked(backend.saveSync).mockReturnValueOnce(err(storageQuotaExceeded()));
 
     const layout = createTestLayout();
     const entry = createTestEntry('layout-1', 'Test');
@@ -337,14 +342,15 @@ describe('saveLayoutWithMetadata', () => {
     expect(value.entry.name).toBe('Override Name');
   });
 
-  it('calls backend saveAsync with correct key', async () => {
+  it('keeps a copy in localStorage under the correct key when the database fails', async () => {
+    vi.mocked(indexedDBBackend.saveLayoutAndIndex).mockRejectedValueOnce(new Error('Not open'));
     const layout = createTestLayout();
     const entry = createTestEntry('my-layout-id', 'Test');
     const library = createTestLibrary([entry]);
 
     await saveLayoutWithMetadata('my-layout-id', layout, library);
 
-    expect(backend.saveAsync).toHaveBeenCalledWith('gridfinity-layout-my-layout-id', layout);
+    expect(backend.saveSync).toHaveBeenCalledWith('gridfinity-layout-my-layout-id', layout);
   });
 });
 
@@ -687,7 +693,11 @@ describe('switchActiveLayout', () => {
 
     await switchActiveLayout({ id: 'from-id', layout: fromLayout }, 'to-id', library);
 
-    expect(backend.saveAsync).toHaveBeenCalledWith('gridfinity-layout-from-id', fromLayout);
+    expect(indexedDBBackend.saveLayoutAndIndex).toHaveBeenCalledWith(
+      'gridfinity-layout-from-id',
+      fromLayout,
+      expect.any(Function)
+    );
   });
 
   it('loads target layout', async () => {
@@ -750,7 +760,7 @@ describe('switchActiveLayout', () => {
 
     const { library: switched } = expectOk(await switchActiveLayout(null, 'to-id', library));
 
-    expect(backend.saveAsync).not.toHaveBeenCalled();
+    expect(indexedDBBackend.saveLayoutAndIndex).not.toHaveBeenCalled();
     expect(switched.entries).toEqual(library.entries);
     expect(switched.activeLayoutId).toBe('to-id');
   });
@@ -805,7 +815,8 @@ describe('switchActiveLayout', () => {
   });
 
   it('returns error when saving current layout fails during switch', async () => {
-    vi.mocked(backend.saveAsync).mockResolvedValueOnce(err(storageQuotaExceeded()));
+    vi.mocked(indexedDBBackend.saveLayoutAndIndex).mockRejectedValueOnce(new Error('Not open'));
+    vi.mocked(backend.saveSync).mockReturnValueOnce(err(storageQuotaExceeded()));
     const fromLayout = createTestLayout();
     const library = createTestLibrary([
       createTestEntry('from-id', 'From'),

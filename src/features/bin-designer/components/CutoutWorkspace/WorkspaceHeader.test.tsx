@@ -41,7 +41,7 @@ const defaultProps = {
   binWidth: 40,
   binDepth: 40,
   onUpdateBatch: vi.fn(),
-  onRemove: vi.fn(),
+  onDelete: vi.fn(),
   onDuplicate: vi.fn(),
   onGroup: vi.fn(),
   onUngroup: vi.fn(),
@@ -51,6 +51,22 @@ const defaultProps = {
 };
 
 describe('WorkspaceHeader', () => {
+  const member = (id: string, groupId: string | null) => ({
+    id,
+    shape: 'rectangle' as const,
+    x: 0,
+    y: 0,
+    width: 10,
+    depth: 10,
+    cutDepth: 5,
+    rotation: 0,
+    cornerRadius: 0,
+    label: '',
+    groupId,
+    locked: false,
+    hidden: false,
+  });
+
   beforeEach(() => {
     // The header's only other selector reads an action; `cutoutGroupNames` is
     // absent on a design that has never named a group.
@@ -154,6 +170,37 @@ describe('WorkspaceHeader', () => {
     expect(screen.getByText('common.delete')).toBeInTheDocument();
   });
 
+  it('deletes and duplicates through the actions it is given', () => {
+    const onDelete = vi.fn();
+    const onDuplicate = vi.fn();
+    render(
+      <WorkspaceHeader
+        {...defaultProps}
+        cutouts={[member('c1', null)]}
+        selection={new Set(['c1'])}
+        onDelete={onDelete}
+        onDuplicate={onDuplicate}
+      />
+    );
+    fireEvent.click(screen.getByText('common.duplicate'));
+    fireEvent.click(screen.getByText('common.delete'));
+    expect(onDuplicate).toHaveBeenCalledOnce();
+    expect(onDelete).toHaveBeenCalledOnce();
+  });
+
+  it('turns Delete off when there is nothing that it may delete', () => {
+    render(
+      <WorkspaceHeader
+        {...defaultProps}
+        cutouts={[member('c1', null)]}
+        selection={new Set(['c1'])}
+        onDelete={undefined}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'common.delete' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'common.duplicate' })).toBeEnabled();
+  });
+
   it('shows alignment buttons for multi-selection', () => {
     const cutouts = [
       {
@@ -197,22 +244,6 @@ describe('WorkspaceHeader', () => {
     expect(screen.getByTitle('binDesigner.cutouts.centerH')).toBeInTheDocument();
     expect(screen.getByTitle('binDesigner.cutouts.centerV')).toBeInTheDocument();
     expect(screen.getByTitle('binDesigner.cutouts.pathfinder.union')).toBeInTheDocument();
-  });
-
-  const member = (id: string, groupId: string | null) => ({
-    id,
-    shape: 'rectangle' as const,
-    x: 0,
-    y: 0,
-    width: 10,
-    depth: 10,
-    cutDepth: 5,
-    rotation: 0,
-    cornerRadius: 0,
-    label: '',
-    groupId,
-    locked: false,
-    hidden: false,
   });
 
   it('keeps Clear all beside the selected count, out of the selection toolbar', () => {

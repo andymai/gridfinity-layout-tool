@@ -4,6 +4,7 @@ import type { PreparedCall } from '@/agent/client/session';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useLayoutStore } from '@/core/store';
+import { useLinkedRiseKey } from '@/shared/hooks/useLinkedRiseKey';
 import { shortNameList } from '@/shared/utils/stashedBins';
 import { currentBaseplateChange, stashedByChange } from '../../utils/baseplateCalls';
 import type { BaseplateCallData } from '../../utils/baseplateCalls';
@@ -145,11 +146,14 @@ export function AskAiSettingChanges({
   const drawer = useLayoutStore((s) => s.layout.drawer);
   const lowProfileBase = useLayoutStore((s) => s.layout.lowProfileBase);
   const bins = useLayoutStore((s) => s.layout.bins);
+  // A linked design holds its bins' slant, and it can change with no change to the layout.
+  const linkedDesigns = useLinkedRiseKey();
   const { now, groups, eachBin, stashed } = useMemo(() => {
     void live;
     void drawer;
     void lowProfileBase;
     void bins;
+    void linkedDesigns;
     const current = currentBaseplateChange(call);
     const sent = (call.data as BaseplateCallData | null)?.changes ?? [];
     const changes = current?.kind === 'preview' ? current.changes : sent;
@@ -159,7 +163,7 @@ export function AskAiSettingChanges({
       eachBin: changes.some((change) => change.path === 'lowProfileBase' && change.to === true),
       stashed: current === null ? [] : stashedByChange(call, current),
     };
-  }, [call, live, drawer, lowProfileBase, bins, t]);
+  }, [call, live, drawer, lowProfileBase, bins, linkedDesigns, t]);
   return (
     <div className="space-y-2.5 border-t border-stroke-subtle px-3.5 py-3">
       <AskAiSettingGroups groups={groups} links={links} />
