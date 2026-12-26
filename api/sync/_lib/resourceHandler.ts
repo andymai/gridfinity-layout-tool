@@ -9,7 +9,7 @@
  * than its index entry, so the candidate write goes through), tombstone protection
  * (410 when a stale edit would resurrect a newer deletion), quota, and the
  * blob+index write pair. The CDN can still serve the body from before an
- * overwrite: a GET marks such a body, and a PUT never uses it.
+ * overwrite: a reply marks such a body, and it never decides a tie.
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
@@ -138,10 +138,19 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     return { envelope: read.value, isStale };
   }
 
-  /** Null for a stale body too: a client that gets it in a 409 replaces its copy with it. */
-  async function readCurrent(userId: string, id: string): Promise<TEnvelope | null> {
+  /**
+   * The stored copy for a client whose own copy is behind, marked when it is
+   * stale. Sent and not withheld: a device that gets nothing keeps a copy that can
+   * be far older, and its next edit goes over every save that it did not get.
+   */
+  async function readForReply(
+    res: VercelResponse,
+    userId: string,
+    id: string
+  ): Promise<TEnvelope | null> {
     const read = await readStored(userId, id);
-    return read === null || read.isStale ? null : read.envelope;
+    if (read?.isStale) res.setHeader('X-Sync-Stale', '1');
+    return read?.envelope ?? null;
   }
 
   async function handleGet(
@@ -159,17 +168,14 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
       sendJson(res, 410, { error: 'Deleted', code: ErrorCode.NOT_FOUND, indexEntry: entry });
       return;
     }
-    const read = await readStored(userId, id);
-    if (!read) {
+    const envelope = await readForReply(res, userId, id);
+    if (!envelope) {
       // Blob missing but index says it should exist — treat as 404 so the
       // client refreshes its view. Don't 500 since the user can't act on it.
       sendError(res, 404, ErrorCode.NOT_FOUND, 'Not found');
       return;
     }
-    // Sent and not refused: a device that gets nothing keeps a copy that can be
-    // far older, and its next edit goes over every save that it did not get.
-    if (read.isStale) res.setHeader('X-Sync-Stale', '1');
-    res.status(200).json({ envelope: read.envelope, indexEntry: entry });
+    res.status(200).json({ envelope, indexEntry: entry });
   }
 
   async function handlePut(
@@ -212,11 +218,10 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     // misclassify any future tombstone written with such a value.
     if (existing && existing.deletedAt === undefined) {
       if (existing.modifiedAt > modifiedAt) {
-        const stored = await readCurrent(userId, id);
+        const stored = await readForReply(res, userId, id);
         sendJson(res, 409, {
           error: 'A newer version already exists.',
           code: ErrorCode.VALIDATION_ERROR,
-          // Null makes the client drop its upload; its next pull reads the item.
           stored,
           indexEntry: existing,
         });
@@ -230,7 +235,8 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
           return;
         }
         // Equal-ms tie: deterministic tiebreaker so concurrent devices converge.
-        const stored = await readCurrent(userId, id);
+        const read = await readStored(userId, id);
+        const stored = read === null || read.isStale ? null : read.envelope;
         // Blob missing while index entry exists = divergence (deleted blob,
         // failed prior write, etc.). Let the candidate repair it instead of
         // running a tiebreaker against `undefined`, which would arbitrarily

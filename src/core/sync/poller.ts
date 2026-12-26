@@ -268,7 +268,11 @@ async function diffKind(
       if (!fetched || fetched === 'retry' || generation !== pullState.generation) continue;
       if (fetched.isStale) {
         retry.pending = true;
-        if (localMtime !== undefined && fetched.envelope.modifiedAt <= localMtime) continue;
+        // Listed again: an edit can land during the download, and not every
+        // adapter compares the times as it writes.
+        const held = (await adapter.list()).find((item) => item.id === id);
+        if (held && fetched.envelope.modifiedAt <= held.modifiedAt) continue;
+        if (generation !== pullState.generation) continue;
       }
       const payload = fetched.envelope[PAYLOAD_KEY[kind]];
       if (payload === undefined) continue;
