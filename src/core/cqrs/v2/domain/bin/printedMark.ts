@@ -31,12 +31,16 @@ const FIXED_WALL: DraftWallInputs = {
 type PrintedOverhang = ResolvedOverhang & { readonly draft: boolean };
 
 /** The overhang that the bin prints with, turned as the part faces. Null when its walls stay on its cells. */
-export function printedOverhang(bin: Bin, frame: MarginFrame): PrintedOverhang | null {
+export function printedOverhang(
+  bin: Bin,
+  frame: MarginFrame,
+  wall: DraftWallInputs = FIXED_WALL
+): PrintedOverhang | null {
   const placed = resolveBinOverhang(
     bin,
-    { ...frame, heightUnitMm: FIXED_WALL.heightUnitMm },
+    { ...frame, heightUnitMm: wall.heightUnitMm },
     undefined,
-    FIXED_WALL
+    wall
   );
   if (!placed) return null;
   const overhang = resolveOverhang(overhangInDesign(placed, bin, bin));
@@ -60,14 +64,20 @@ function sameOverhang(a: PrintedOverhang | null, b: PrintedOverhang | null): boo
 /**
  * Whether a move, or a new frame around the bin, changes its walls. It reads
  * the layout alone, not the linked design, so a replay gives the same marks.
+ * A command whose event carries the mark can pass the bin's own `wall`, where
+ * two rims narrower than their lean differ.
  */
 export function moveOutdatesPrint(
   before: Bin,
   after: Bin,
   frameBefore: MarginFrame,
-  frameAfter: MarginFrame = frameBefore
+  frameAfter: MarginFrame = frameBefore,
+  wall?: DraftWallInputs
 ): boolean {
-  return !sameOverhang(printedOverhang(before, frameBefore), printedOverhang(after, frameAfter));
+  return !sameOverhang(
+    printedOverhang(before, frameBefore, wall),
+    printedOverhang(after, frameAfter, wall)
+  );
 }
 
 /** `settled` holds the same bins in the same order, where the change puts them. */

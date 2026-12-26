@@ -132,7 +132,7 @@ export function binTouchesDrawerEdge(bin: BinRect, drawer: DrawerSize): boolean 
 }
 
 /** The wall a placed bin's draft leans over: its linked design's, built in the layout's units. */
-function placedWall(
+export function placedWall(
   bin: Pick<OverhangSource, 'linkedDesignId' | 'height'>,
   layout: Pick<OverhangLayout, 'heightUnitMm' | 'lowProfileBase'>
 ): DraftWallInputs {
