@@ -18,6 +18,7 @@ import { err, storageUnavailable } from '@/core/result';
 import * as MutationsContext from '@/shared/contexts/MutationsContext';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
+import type { Cutout } from '@/shared/types/bin';
 import { useLinkingStore } from '../store';
 import { useBinResizedListener } from './useBinResizedListener';
 import { useDesignSavedListener } from './useDesignSavedListener';
@@ -41,7 +42,11 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
   beforeEach(async () => {
     resetAllStores();
     _resetDesignSaveGate();
-    useLinkingStore.setState({ pendingDesignerUpdated: null, pendingSync: null });
+    useLinkingStore.setState({
+      pendingDesignerUpdated: null,
+      pendingBlockedResize: null,
+      pendingSync: null,
+    });
     vi.mocked(MutationsContext.useMutations).mockReturnValue(createCqrsMutations(commandBus));
     const design = expectOk(
       await saveDesign({
@@ -132,6 +137,52 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
     expect(useDesignerStore.getState().params).toMatchObject({ ...WIDER, wallThickness: 2.4 });
     expect(expectOk(await loadDesign(id)).name).toBe('3×2×3 Bin');
     expect(useDesignerStore.getState().designName).toBe('3×2×3 Bin');
+    leave();
+  });
+
+  const cutout: Cutout = {
+    id: 'pocket',
+    shape: 'rectangle',
+    x: 60,
+    y: 10,
+    width: 15,
+    depth: 15,
+    cutDepth: 5,
+    rotation: 0,
+    cornerRadius: 0,
+    groupId: null,
+    label: '',
+  };
+
+  it('leaves a design with a cutout as it is, and says why', async () => {
+    const cut = { ...DEFAULT_BIN_PARAMS, ...SIZE, cutouts: [cutout] };
+    useDesignerStore
+      .getState()
+      .loadDesign(expectOk(await DesignerStorage.updateDesignParams(id, cut)));
+    const { params } = useDesignerStore.getState();
+    const leave = openLayoutPage();
+    resize({ ...SIZE, width: 1 });
+    await settleDesignSaves();
+    expect(useLinkingStore.getState().pendingBlockedResize).toMatchObject({
+      designId: id,
+      reasons: ['cutouts'],
+    });
+    expect(useLinkingStore.getState().pendingDesignerUpdated).toBeNull();
+    expect(useDesignerStore.getState().params).toBe(params);
+    expect(await storedWidth()).toBe(2);
+    leave();
+  });
+
+  it('puts no new size on a newer save that has a cutout', async () => {
+    const newer = { ...DEFAULT_BIN_PARAMS, ...SIZE, cutouts: [cutout] };
+    expectOk(await DesignerStorage.updateDesignParams(id, newer));
+    const leave = openLayoutPage();
+    resize({ ...SIZE, width: 1 });
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.map((toast) => toast.type)).toEqual(['error'])
+    );
+    expect(await storedWidth()).toBe(2);
+    expect(useDesignerStore.getState().params).toMatchObject({ ...SIZE, cutouts: [cutout] });
     leave();
   });
 

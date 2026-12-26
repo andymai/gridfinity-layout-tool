@@ -199,6 +199,13 @@ export function useBinResizedListener(): void {
         return true;
       };
 
+      const refusedByGeometry = (params: BinParams, name: string): boolean => {
+        if (!hasComplexGeometry(params)) return false;
+        const reasons = getComplexityReasons(params);
+        showBlockedResizeDialogRef.current(binId, linkedDesignId, name, reasons);
+        return true;
+      };
+
       // The designer's store keeps its design after the page closes, and opens
       // on it again without a read. So the new size goes into that store, as one
       // step of its undo history, and the save sizes the siblings through
@@ -206,9 +213,10 @@ export function useBinResizedListener(): void {
       if (useDesignerStore.getState().currentDesignId === linkedDesignId) {
         const openName =
           registryRef.current.find((r) => r.id === linkedDesignId)?.name ?? linkedDesignId;
-        if (refusedByLimits(useDesignerStore.getState().params, openName)) return;
-        if (refusedBySupport()) return;
         const { params: before, setParams } = useDesignerStore.getState();
+        if (refusedByLimits(before, openName)) return;
+        if (refusedByGeometry(before, openName)) return;
+        if (refusedBySupport()) return;
         setParams({
           width: newDimensions.width,
           depth: newDimensions.depth,
@@ -220,7 +228,7 @@ export function useBinResizedListener(): void {
           ? nameAfterResize(listed.name, listed, newDimensions)
           : linkedDesignId;
         showDesignerUpdatedDialogRef.current(binId, linkedDesignId, designName);
-        if (!(await saveClosedDesigner(before))) {
+        if (!(await saveClosedDesigner(before, (params) => !hasComplexGeometry(params)))) {
           addToastRef.current({
             message: tRef.current('designLinking.toast.designUpdateFailed'),
             type: 'error',
@@ -252,12 +260,7 @@ export function useBinResizedListener(): void {
 
         if (refusedByLimits(design.params, designName)) return;
 
-        // Check for complex geometry -- block if present
-        if (hasComplexGeometry(design.params)) {
-          const reasons = getComplexityReasons(design.params);
-          showBlockedResizeDialogRef.current(binId, linkedDesignId, designName, reasons);
-          return;
-        }
+        if (refusedByGeometry(design.params, designName)) return;
 
         // Update design dimensions in IndexedDB.
         // Writes directly to IDB, bypassing the designer store,

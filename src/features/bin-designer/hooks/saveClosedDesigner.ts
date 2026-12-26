@@ -19,19 +19,27 @@ const MAX_READS = 3;
  * Stores the size that another page just gave the bin design that the closed
  * designer holds. `useAutoSave` runs only on the designer page, and a designer
  * that opens takes what the store holds as stored. `before` is what the store
- * held before that change. Resolves false when the size was not stored.
+ * held before that change. `canResize` judges a newer version from another tab
+ * or a sync. Resolves false when the size was not stored.
  */
-export function saveClosedDesigner(before: BinParams): Promise<boolean> {
+export function saveClosedDesigner(
+  before: BinParams,
+  canResize: (stored: BinParams) => boolean
+): Promise<boolean> {
   const { currentDesignId, itemKind } = useDesignerStore.getState();
   if (currentDesignId === null || itemKind !== 'bin') return Promise.resolve(false);
-  const saving = saveSize(toDesignId(currentDesignId), before);
+  const saving = saveSize(toDesignId(currentDesignId), before, canResize);
   trackDesignWrite(saving);
   return saving;
 }
 
-async function saveSize(id: DesignId, before: BinParams): Promise<boolean> {
+async function saveSize(
+  id: DesignId,
+  before: BinParams,
+  canResize: (stored: BinParams) => boolean
+): Promise<boolean> {
   const { params, exportFileNameConfig: config } = useDesignerStore.getState();
-  const written = await writeSize(id, before);
+  const written = await writeSize(id, before, canResize);
   if (isErr(written)) {
     // A deleted design has nowhere to go; any other edit waits for the next designer.
     if (written.error.code !== 'STORAGE_NOT_FOUND') {
@@ -50,10 +58,11 @@ function showStoredName({ id, name }: SavedDesign, shown: string): void {
   if (editor.currentDesignId === id && editor.designName === shown) editor.setDesignName(name);
 }
 
-/** Ok(null): the editor went to another design, or storage kept changing. */
+/** Ok(null): the editor went to another design, or the stored version cannot take the size. */
 async function writeSize(
   id: DesignId,
-  before: BinParams
+  before: BinParams,
+  canResize: (stored: BinParams) => boolean
 ): Promise<Result<SavedDesign | null, StorageError>> {
   const held = takeUnsavedEdit();
   if (held?.designId === id && held.params === before) {
@@ -81,6 +90,7 @@ async function writeSize(
     if (now.currentDesignId !== id || newer.value.params === undefined) return ok(null);
     const { width, depth, height } = now.params;
     now.restoreVersion({ name: newer.value.name, params: newer.value.params });
+    if (!canResize(newer.value.params)) return ok(null);
     now.setParams({ width, depth, height });
     expected = newer.value.params;
   }
