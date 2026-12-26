@@ -209,7 +209,7 @@ const nothingMoves = (prepared: PreparedDesign, pockets: { rows: readonly unknow
 
 const PACK_ONLY = { summary: 'Pack the pockets', target: 'open', set: [], pack: {} };
 
-// The search runs with no click, on the main thread. This much work takes about 0.2 s on a fast computer.
+// The search runs with no click and on the main thread, so its work has a limit.
 const MAX_SEARCH_WORK = 20_000;
 // What one start costs before it packs a pocket, counted in pockets.
 const START_WORK = 10;
