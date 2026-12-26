@@ -6381,6 +6381,7 @@
   "askAi.starter.designer.labelTab": "Agrega una pestaña de etiqueta a este bin.",
   "askAi.starter.designer.toolSet": "Agrega huecos para un juego de llaves Allen.",
   "askAi.starter.designer.newBin": "Diseña un bin de 2 × 2 con 4 compartimentos.",
+  "askAi.starter.designer.pack": "Agrupa los huecos en el bin más pequeño posible.",
   "askAi.starter.designer.fingerAccess": "Agrega acceso para dedos a los huecos.",
   "askAi.starter.designer.spacePockets": "Reparte los huecos de manera uniforme.",
   "askAi.starter.designer.looserFit": "Haz cada hueco 0,5 mm más grande para un ajuste más holgado.",

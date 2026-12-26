@@ -100,14 +100,19 @@ function designerFits(id: StarterId, params: BinParams): boolean {
   }
 }
 
+function hasPockets(): boolean {
+  const { itemKind, params } = useDesignerStore.getState();
+  return itemKind === 'bin' && params.base.solid && params.cutouts.length > 0;
+}
+
 function designerSituation(): AskAiSituation {
-  const { itemKind, params, generation, wasmStatus } = useDesignerStore.getState();
+  const { itemKind, generation, wasmStatus } = useDesignerStore.getState();
   if (itemKind !== 'bin') return 'other';
   // An engine that did not load fails each bin, so no setting of this bin is the cause.
   const engineDown =
     wasmStatus === 'loading' || wasmStatus === 'unsupported' || wasmStatus === 'error';
   if (generation.status === 'error' && !engineDown) return 'failed';
-  return params.base.solid && params.cutouts.length > 0 ? 'pockets' : 'default';
+  return hasPockets() ? 'pockets' : 'default';
 }
 
 const NEVER_STARTED_MS = 20_000;
@@ -170,7 +175,8 @@ export const designerAdapter: AskAiAdapter = {
     get: designerSituation,
     subject: subjectOf(() => {
       const { printBedSize, printBedDepth } = useLayoutStore.getState().layout;
-      return [useDesignerStore.getState().params, printBedSize, printBedDepth];
+      const { params, ui } = useDesignerStore.getState();
+      return [params, ui.halfGridMode, printBedSize, printBedDepth];
     }),
     fits: (id) => designerFits(id, useDesignerStore.getState().params),
   },
@@ -221,6 +227,7 @@ export const designerAdapter: AskAiAdapter = {
       return state.params;
     });
   },
+  packsSmaller: async () => hasPockets() && (await loadChanges()).packsSmaller(),
   openDesign: (askedAt) => {
     const live = useDesignerStore.getState();
     const state = askedAt ? withPartOf(askedAt, live) : live;

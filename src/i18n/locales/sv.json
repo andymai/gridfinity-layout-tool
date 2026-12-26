@@ -6381,6 +6381,7 @@
   "askAi.starter.designer.labelTab": "Lägg till en etikettflik på det här facket.",
   "askAi.starter.designer.toolSet": "Lägg till fickor för en sats insexnycklar.",
   "askAi.starter.designer.newBin": "Designa ett 2 × 2-fack med 4 delar.",
+  "askAi.starter.designer.pack": "Packa fickorna i minsta möjliga fack.",
   "askAi.starter.designer.fingerAccess": "Lägg till fingergrepp vid fickorna.",
   "askAi.starter.designer.spacePockets": "Fördela fickorna jämnt.",
   "askAi.starter.designer.looserFit": "Gör varje ficka 0,5 mm större så att passformen blir lösare.",

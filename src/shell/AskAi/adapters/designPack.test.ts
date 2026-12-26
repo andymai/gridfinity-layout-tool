@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { formatProposeDesignChanges } from '@/agent/contract';
 import type { ProposeDesignChangesData } from '@/agent/contract';
@@ -8,12 +8,30 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
 import { binId, designId, gridUnits } from '@/core/types';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
-import { useDesignerStore } from '@/features/bin-designer';
+import { saveDesign, useDesignerStore } from '@/features/bin-designer';
 import type { Cutout } from '@/features/bin-designer/types';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
-import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { cutoutRules } from './cutoutRules';
+import { designerAdapter } from './designerAdapter';
 import { DESIGN_RULES, applyDesignCall, designOwner, prepareDesignCall } from './designerChanges';
+import type * as PocketFindings from './pocketFindings';
+
+const outlines = vi.hoisted(() => ({ loaded: Promise.resolve(), release: vi.fn() }));
+vi.mock('./pocketFindings', async (importOriginal) => {
+  const real = await importOriginal<typeof PocketFindings>();
+  return {
+    ...real,
+    holdPocketOutlines: async (...args: Parameters<typeof real.holdPocketOutlines>) => {
+      const release = await real.holdPocketOutlines(...args);
+      await outlines.loaded;
+      return () => {
+        outlines.release();
+        release();
+      };
+    },
+  };
+});
 
 let seq = 0;
 const call = (extra: object = {}): BrowserCall => ({
@@ -153,6 +171,83 @@ describe('a design change that packs the pockets', () => {
       path: 'pack',
       reason: expect.stringContaining('already the smallest'),
     });
+  });
+
+  it('is suggested when its card would shrink the bin, and only then', async () => {
+    const { packsSmaller } = designerAdapter;
+    if (packsSmaller === undefined) throw new Error('no search');
+    open(4, 3, [pocket('a', 5, 5), pocket('b', 120, 80)]);
+    const before = useDesignerStore.getState();
+    await expect(packsSmaller()).resolves.toBe(true);
+    expect(useDesignerStore.getState()).toBe(before);
+    // Its own pack would grow this bin.
+    open(1, 1, [pocket('a', 5, 5, 60)]);
+    await expect(packsSmaller()).resolves.toBe(false);
+    open(1, 1, [pocket('a', 5, 5)]);
+    await expect(packsSmaller()).resolves.toBe(false);
+    open(4, 3, []);
+    await expect(packsSmaller()).resolves.toBe(false);
+    useDesignerStore.setState({ itemKind: 'toolRack' as never });
+    await expect(packsSmaller()).resolves.toBe(false);
+  });
+
+  it('is not searched for on a bin so large that the search would block the page', async () => {
+    const pockets = [pocket('a', 5, 5), pocket('b', 120, 80)];
+    open(32, 32, pockets);
+    await expect(designerAdapter.packsSmaller?.()).resolves.toBe(true);
+    open(32, 32, pockets);
+    const { ui } = useDesignerStore.getState();
+    useDesignerStore.setState({ ui: { ...ui, halfGridMode: true } });
+    await expect(designerAdapter.packsSmaller?.()).resolves.toBe(false);
+    useDesignerStore.setState({ ui });
+  });
+
+  it('is searched for once the outlines of the pockets are loaded, on the design of then', async () => {
+    let load = (): void => undefined;
+    outlines.loaded = new Promise((resolve) => (load = () => resolve()));
+    outlines.release.mockClear();
+    open(4, 3, [pocket('a', 5, 5), pocket('b', 120, 80)]);
+    const found = designerAdapter.packsSmaller?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    open(1, 1, [pocket('a', 5, 5)]);
+    load();
+    await expect(found).resolves.toBe(false);
+    expect(outlines.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('is found also while the build of the bin has failed, as a later build brings no new work', async () => {
+    open(4, 3, [pocket('a', 5, 5), pocket('b', 120, 80)]);
+    const { generation } = useDesignerStore.getState();
+    useDesignerStore.setState({
+      wasmStatus: 'ready',
+      generation: { ...generation, status: 'error' },
+    });
+    expect(designerAdapter.situation?.get()).toBe('failed');
+    await expect(designerAdapter.packsSmaller?.()).resolves.toBe(true);
+    useDesignerStore.setState({ generation });
+  });
+
+  it('is not suggested for a variant, whose parent sets its size', async () => {
+    const parent = expectOk(
+      await saveDesign({
+        name: 'Parent',
+        params: params(),
+        thumbnail: null,
+        exportFileNameConfig: null,
+      })
+    );
+    const variant = expectOk(
+      await saveDesign({
+        name: 'Variant',
+        params: params(),
+        thumbnail: null,
+        exportFileNameConfig: null,
+        variantOf: parent.id,
+      })
+    );
+    open(4, 3, [pocket('a', 5, 5), pocket('b', 120, 80)]);
+    useDesignerStore.setState({ currentDesignId: variant.id });
+    await expect(designerAdapter.packsSmaller?.()).resolves.toBe(false);
   });
 
   it('shows no card for a bin that is the smallest already', async () => {

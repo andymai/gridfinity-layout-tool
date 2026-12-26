@@ -6381,6 +6381,7 @@
   "askAi.starter.designer.labelTab": "Ajouter une languette d'étiquette à ce bin.",
   "askAi.starter.designer.toolSet": "Ajouter des poches pour un jeu de clés Allen.",
   "askAi.starter.designer.newBin": "Concevoir un bin 2 × 2 avec 4 compartiments.",
+  "askAi.starter.designer.pack": "Ranger les poches dans le plus petit bac possible.",
   "askAi.starter.designer.fingerAccess": "Ajouter un accès pour les doigts aux poches.",
   "askAi.starter.designer.spacePockets": "Espacer les poches de façon régulière.",
   "askAi.starter.designer.looserFit": "Agrandir chaque poche de 0,5 mm pour un ajustement plus souple.",

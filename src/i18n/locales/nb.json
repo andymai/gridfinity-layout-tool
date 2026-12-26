@@ -6381,6 +6381,7 @@
   "askAi.starter.designer.labelTab": "Legg til en etikettflik på denne binen.",
   "askAi.starter.designer.toolSet": "Legg til lommer for et sett unbrakonøkler.",
   "askAi.starter.designer.newBin": "Design en 2 × 2 bin med 4 rom.",
+  "askAi.starter.designer.pack": "Pakk lommene i den minste mulige bingen.",
   "askAi.starter.designer.fingerAccess": "Legg til fingergrep ved lommene.",
   "askAi.starter.designer.spacePockets": "Fordel lommene jevnt.",
   "askAi.starter.designer.looserFit": "Gjør hver lomme 0,5 mm større, så passformen blir løsere.",

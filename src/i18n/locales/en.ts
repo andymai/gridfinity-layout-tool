@@ -7862,6 +7862,7 @@ const en: Record<string, string> = {
   'askAi.starter.designer.labelTab': 'Add a label tab to this bin.',
   'askAi.starter.designer.toolSet': 'Add pockets for a set of hex keys.',
   'askAi.starter.designer.newBin': 'Design a 2 × 2 bin with 4 compartments.',
+  'askAi.starter.designer.pack': 'Pack the pockets into the smallest bin.',
   'askAi.starter.designer.fingerAccess': 'Add finger access to the pockets.',
   'askAi.starter.designer.spacePockets': 'Space the pockets evenly.',
   'askAi.starter.designer.looserFit': 'Make each pocket 0.5 mm larger for a looser fit.',
