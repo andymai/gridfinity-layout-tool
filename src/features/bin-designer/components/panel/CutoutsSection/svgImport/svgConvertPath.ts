@@ -24,7 +24,7 @@ import { makeCornerPoint, pathPointsToSpec } from './svgConvertShapes';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { outlinesTouch } from '@/shared/utils/outlineSegments';
 import { arcToCubicBeziers } from './svgArcToBezier';
-import { contactGap, liesWithin, notchPocket } from './touchingIslands';
+import { contactGap, ringContacts, type RingContacts } from './touchingIslands';
 import { pointInPolygon, polygonArea, signedArea } from '@/shared/utils/polygon';
 
 export function convertPath(
@@ -77,12 +77,12 @@ function fillRuleOf(el: Element): 'nonzero' | 'evenodd' {
  * A sub-path counts as inside another only when its whole ring is; two that
  * cross are separate pockets, as they always were. One that touches the ring
  * around it is still inside, and as an island it notches that ring's edge
- * instead of standing in it (see {@link notchPocket}). The fill just inside a
- * ring is the winding of every ring around it plus its own, and just outside
- * the same without its own: a ring with fill inside and none outside is a
- * pocket's outline, the reverse an island. A ring with fill on both sides is
- * painted over and stays a pocket of its own (a separate cut inside the first,
- * as before). `evenodd` reads parity instead of winding.
+ * instead of standing in it. The fill just inside a ring is the winding of
+ * every ring around it plus its own, and just outside the same without its
+ * own: a ring with fill inside and none outside is a pocket's outline, the
+ * reverse an island. A ring with fill on both sides is painted over and stays
+ * a pocket of its own (a separate cut inside the first, as before). `evenodd`
+ * reads parity instead of winding.
  *
  * An island belongs to every pocket around it that does not already leave it
  * inside one of its own islands, since each pocket cuts on its own and any one
@@ -104,15 +104,50 @@ function nestContours(
   const gap = contactGap(
     Math.max(0, ...boxes.map((b) => Math.max(b.maxX - b.minX, b.maxY - b.minY)))
   );
+  const compared = new Map<number, boolean>();
+  const touch = (i: number, j: number): boolean => {
+    const key = i * specs.length + j;
+    const known = compared.get(key) ?? outlinesTouch(rings[i], rings[j]);
+    compared.set(key, known);
+    return known;
+  };
+  const contacts = ringContacts(
+    specs.map((s) => s.path ?? []),
+    gap
+  );
   // When no edges meet, inside when one point is: right for a concave outline
   // too, and near linear per pair, since the edge test runs on a grid.
-  const inside = (i: number, j: number): boolean =>
-    area[j] > area[i] &&
-    boxWithin(boxes[i], boxes[j], gap) &&
-    rings[i].length > 0 &&
-    (outlinesTouch(rings[i], rings[j])
-      ? liesWithin(specs[i].path ?? [], specs[j].path ?? [], gap)
-      : pointInPolygon(rings[i][0], rings[j]));
+  const nest = (within: RingContacts['liesWithin'], notch: RingContacts['notch']) =>
+    nestRings(
+      specs,
+      order,
+      signs,
+      (i, j) =>
+        area[j] > area[i] &&
+        boxWithin(boxes[i], boxes[j], gap) &&
+        rings[i].length > 0 &&
+        (touch(i, j) ? within(i, j) : pointInPolygon(rings[i][0], rings[j])),
+      notch,
+      rule
+    );
+  const nested = nest(contacts.liesWithin, contacts.notch);
+  // Without an answer for each contact, a ring that touches another is a pocket of its own.
+  return contacts.gaveUp()
+    ? nest(
+        () => false,
+        () => null
+      )
+    : nested;
+}
+
+function nestRings(
+  specs: readonly ParsedCutoutSpec[],
+  order: readonly number[],
+  signs: readonly number[],
+  inside: (i: number, j: number) => boolean,
+  notch: RingContacts['notch'],
+  rule: 'nonzero' | 'evenodd'
+): ParsedCutoutSpec[] {
   const ancestors = new Map<number, number[]>();
   order.forEach((i, at) => {
     const around = new Set<number>();
@@ -150,18 +185,17 @@ function nestContours(
   }
   return specs.flatMap((spec, i) => {
     if (role.get(i) !== 'pocket') return [];
-    const islands = (holesOf.get(i) ?? [])
-      .map((h) => specs[h].path)
-      .filter((path): path is PathPoint[] => path !== undefined);
-    const notched = notchPocket(spec.path ?? [], islands, gap);
-    if (!notched) return [withIslands(spec, islands)];
+    const pathsOf = (islands: readonly number[]): PathPoint[][] =>
+      islands.map((h) => specs[h].path).filter((path): path is PathPoint[] => path !== undefined);
+    const islands = holesOf.get(i) ?? [];
+    const notched = notch(i, islands);
+    if (!notched) return [withIslands(spec, pathsOf(islands))];
+    const clear = pathsOf(notched.clear);
     return notched.pieces.flatMap(({ path, holes }) => {
       const piece = pathPointsToSpec(path);
       if (!piece) return [];
       const ring = flattenPath(path);
-      return [
-        withIslands(piece, [...notched.clear.filter((h) => pointInPolygon(h[0], ring)), ...holes]),
-      ];
+      return [withIslands(piece, [...clear.filter((h) => pointInPolygon(h[0], ring)), ...holes])];
     });
   });
 }

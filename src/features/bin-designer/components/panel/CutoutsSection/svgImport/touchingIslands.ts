@@ -12,7 +12,7 @@ import type { PathPoint } from '@/features/bin-designer/types';
 import { cleanOutline, NO_CLEANUP } from '@/shared/outlineCleanup';
 import { EdgeGrid, outlinesComeWithin, polylineCrosses } from '@/shared/utils/outlineSegments';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
-import { polygonArea } from '@/shared/utils/polygon';
+import { pointInPolygon, polygonArea } from '@/shared/utils/polygon';
 
 interface Pt {
   readonly x: number;
@@ -26,6 +26,11 @@ interface Pt {
 const CONTACT_SHARE = 1e-4;
 /** The size a region is fitted with curves at, where the fit strays by 0.02 at most. */
 const FIT_SIZE = 100;
+/**
+ * Points that all the booleans of one path may take in. A path is input from
+ * anyone, and each ring can touch every other.
+ */
+const BOOLEAN_POINTS = 200_000;
 
 export const contactGap = (size: number): number => size * CONTACT_SHARE;
 
@@ -47,10 +52,14 @@ function perimeter(points: readonly Pt[]): number {
 const isSliver = (points: readonly Pt[], gap: number): boolean =>
   polygonArea(points) < gap * perimeter(points);
 
+interface GriddedRing {
+  readonly ring: readonly Pt[];
+  readonly grid: EdgeGrid;
+}
+
 function contactOf(
   v: Pt,
-  ring: readonly Pt[],
-  grid: EdgeGrid,
+  { ring, grid }: GriddedRing,
   gap: number
 ): { readonly corner: Pt } | { readonly edge: number; readonly along: number } | null {
   const near: number[] = [];
@@ -78,62 +87,56 @@ function contactOf(
  * a boolean sees one edge there and not two that weave across each other.
  */
 function welded(rings: readonly (readonly Pt[])[], gap: number): Pt[][] {
-  const snapped: { readonly ring: Pt[]; readonly grid: EdgeGrid }[] = [];
+  const snapped: GriddedRing[] = [];
   for (const points of rings) {
     const ring = points.map((v) => {
       for (const other of snapped) {
-        const contact = contactOf(v, other.ring, other.grid, gap);
+        const contact = contactOf(v, other, gap);
         if (contact && 'corner' in contact) return contact.corner;
       }
       return v;
     });
     snapped.push({ ring, grid: new EdgeGrid(ring, gap) });
   }
-  return snapped.map(({ ring, grid }, r) => {
+  return snapped.map((own, r) => {
     const added = new Map<number, { readonly v: Pt; readonly along: number }[]>();
     snapped.forEach((other, o) => {
       if (o === r) return;
       for (const v of other.ring) {
-        const contact = contactOf(v, ring, grid, gap);
+        const contact = contactOf(v, own, gap);
         if (!contact || 'corner' in contact) continue;
         const { edge, along } = contact;
         added.set(edge, [...(added.get(edge) ?? []), { v, along }]);
       }
     });
-    return ring.flatMap((p, i) => [
+    return own.ring.flatMap((p, i) => [
       p,
       ...(added.get(i) ?? []).sort((a, b) => a.along - b.along).map(({ v }) => v),
     ]);
   });
 }
 
-function without(
-  outline: readonly Pt[],
-  islands: readonly (readonly Pt[])[],
-  gap: number
-): MultiPolygon | null {
-  const [base, ...cutters] = welded([outline, ...islands], gap).map((ring) => [toRing(ring)]);
-  try {
-    return polygonClipping
-      .difference(base, ...cutters)
-      .filter(([ring]) => !isSliver(fromRing(ring), gap));
-  } catch {
-    // polygon-clipping throws on edges it cannot order; the caller keeps the rings as drawn.
-    return null;
-  }
-}
-
-/** Whether a ring that touches `outline` still lies inside it, and is not the same ring again. */
-export function liesWithin(
-  ring: readonly PathPoint[],
-  outline: readonly PathPoint[],
-  gap: number
-): boolean {
-  const inner = flattenPath(ring, gap / 2);
-  const outer = flattenPath(outline, gap / 2);
-  // A ring that crosses itself has no clear inside, and is slow to subtract.
-  if (polylineCrosses(inner) || polylineCrosses(outer)) return false;
-  return without(inner, [outer], gap)?.length === 0 && without(outer, [inner], gap)?.length !== 0;
+/**
+ * Whether an edge of `a` crosses an edge of `b` with both ends of each well
+ * clear of the other. Two rings that only touch, however they were rounded or
+ * flattened, always have an end close by.
+ */
+function clearlyCross(a: GriddedRing, b: GriddedRing, gap: number): boolean {
+  const near: number[] = [];
+  const side = (p: Pt, from: Pt, to: Pt): number =>
+    ((to.x - from.x) * (p.y - from.y) - (to.y - from.y) * (p.x - from.x)) /
+    Math.hypot(to.x - from.x, to.y - from.y);
+  const apart = (s: number, t: number): boolean =>
+    s * t < 0 && Math.min(Math.abs(s), Math.abs(t)) > gap;
+  return a.ring.some((p, i) => {
+    const q = a.ring[(i + 1) % a.ring.length];
+    b.grid.collect(p, q, 0, near);
+    return near.some((e) => {
+      const c = b.ring[e];
+      const d = b.ring[(e + 1) % b.ring.length];
+      return apart(side(p, c, d), side(q, c, d)) && apart(side(c, p, q), side(d, p, q));
+    });
+  });
 }
 
 interface NotchedPocket {
@@ -178,41 +181,108 @@ function asPocket(rings: readonly Pt[][], curves: boolean): NotchedPocket {
   return { path: outline.map(corner), holes: holes.map((hole) => hole.map(corner)) };
 }
 
-/**
- * The pockets that `islands` leave of `outline`, and the islands that stand
- * clear of the edge, which stay islands. Null when none touches the edge, or
- * when the boolean fails.
- */
-export function notchPocket(
-  outline: readonly PathPoint[],
-  islands: readonly PathPoint[][],
-  gap: number
-): { readonly pieces: NotchedPocket[]; readonly clear: PathPoint[][] } | null {
-  if (islands.length === 0) return null;
-  const rings = new Map(islands.map((path) => [path, flattenPath(path, gap / 2)]));
-  const outer = flattenPath(outline, gap / 2);
-  const clear = new Set(islands);
-  const touching: PathPoint[][] = [];
-  const reach = [outer];
-  for (let at = 0; at < reach.length; at++) {
-    for (const path of clear) {
-      const ring = rings.get(path) ?? [];
-      if (!outlinesComeWithin(ring, reach[at], gap)) continue;
-      clear.delete(path);
-      touching.push(path);
-      reach.push(ring);
+interface Notched {
+  readonly pieces: NotchedPocket[];
+  /** The islands that stand clear of the edge, which stay islands. */
+  readonly clear: number[];
+}
+
+export interface RingContacts {
+  /** Whether ring `i`, which touches ring `j`, still lies inside it, and is not the same ring again. */
+  readonly liesWithin: (i: number, j: number) => boolean;
+  /** What the islands leave of an outline, or null when none of them touches its edge. */
+  readonly notch: (outline: number, islands: readonly number[]) => Notched | null;
+  /** Whether an answer is missing, so that no answer about these rings is safe to use. */
+  readonly gaveUp: () => boolean;
+}
+
+/** How the rings of one path meet, each ring laid out and each pair compared once. */
+export function ringContacts(paths: readonly (readonly PathPoint[])[], gap: number): RingContacts {
+  const laid = new Map<number, GriddedRing & { readonly simple: boolean }>();
+  const near = new Map<number, boolean>();
+  let pointsLeft = BOOLEAN_POINTS;
+  let failed = false;
+
+  const lay = (i: number) => {
+    const known = laid.get(i);
+    if (known) return known;
+    const ring = flattenPath(paths[i], gap / 2);
+    const made = { ring, grid: new EdgeGrid(ring, gap), simple: !polylineCrosses(ring) };
+    laid.set(i, made);
+    return made;
+  };
+
+  const comeNear = (i: number, j: number): boolean => {
+    const key = Math.min(i, j) * paths.length + Math.max(i, j);
+    const known = near.get(key);
+    if (known !== undefined) return known;
+    const found = outlinesComeWithin(lay(i).ring, lay(j).ring, gap);
+    near.set(key, found);
+    return found;
+  };
+
+  /**
+   * Ring `base` less the others, or null. A boolean slows down with every
+   * crossing and reads a ring that crosses itself in its own way, so it only
+   * gets rings that touch and that have a clear inside.
+   */
+  const without = (base: number, cutters: readonly number[]): MultiPolygon | null => {
+    const rings = [base, ...cutters].map(lay);
+    pointsLeft -= rings.reduce((sum, { ring }) => sum + ring.length, 0);
+    const fit =
+      pointsLeft >= 0 &&
+      rings.every(({ simple }) => simple) &&
+      !rings.some((a, i) => rings.some((b, j) => j > i && clearlyCross(a, b, gap)));
+    if (fit) {
+      const [outline, ...islands] = welded(
+        rings.map(({ ring }) => ring),
+        gap
+      ).map((ring) => [toRing(ring)]);
+      try {
+        return polygonClipping
+          .difference(outline, ...islands)
+          .filter(([ring]) => !isSliver(fromRing(ring), gap));
+      } catch {
+        // polygon-clipping throws on edges that it cannot order, and `failed` reports it.
+      }
     }
-  }
-  if (touching.length === 0) return null;
-  const left = without(
-    outer,
-    touching.map((path) => rings.get(path) ?? []),
-    gap
-  );
-  if (!left) return null;
-  const curves = curved(outline) || touching.some(curved);
+    failed = true;
+    return null;
+  };
+
   return {
-    pieces: left.map((piece) => asPocket(piece.map(fromRing), curves)),
-    clear: [...clear],
+    liesWithin: (i, j) => {
+      if (failed) return false;
+      const inner = lay(i);
+      const outer = lay(j);
+      if (!inner.simple || !outer.simple || clearlyCross(inner, outer, gap)) return false;
+      const free = inner.ring.find((v) => contactOf(v, outer, gap) === null);
+      if (free && !pointInPolygon(free, outer.ring)) return false;
+      const spare = polygonArea(outer.ring) - polygonArea(inner.ring);
+      return spare > gap * perimeter(outer.ring) && without(i, [j])?.length === 0;
+    },
+    notch: (outline, islands) => {
+      if (failed) return null;
+      const clear = new Set(islands);
+      const touching: number[] = [];
+      const reach = [outline];
+      for (let at = 0; at < reach.length; at++) {
+        for (const island of clear) {
+          if (!comeNear(island, reach[at])) continue;
+          clear.delete(island);
+          touching.push(island);
+          reach.push(island);
+        }
+      }
+      if (touching.length === 0) return null;
+      const left = without(outline, touching);
+      if (!left) return null;
+      const curves = [outline, ...touching].some((i) => curved(paths[i]));
+      return {
+        pieces: left.map((piece) => asPocket(piece.map(fromRing), curves)),
+        clear: [...clear],
+      };
+    },
+    gaveUp: () => failed,
   };
 }

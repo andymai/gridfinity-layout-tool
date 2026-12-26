@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import polygonClipping from 'polygon-clipping';
 import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import { convertPath } from './svgConvertPath';
 import { IDENTITY, type Matrix } from '@/shared/utils/svg';
@@ -345,6 +346,69 @@ describe('convertPath subpaths and fill rules', () => {
       const [spec] = convertPath(withRule(`${disc} ${slice}`, 'evenodd'), IDENTITY, VIEW_BOX) ?? [];
       expect(spec.path?.some((p) => p.handleOut !== null)).toBe(true);
       expect(spec.path?.length).toBeLessThan(20);
+    });
+
+    describe('and the contacts are too many or too tangled to cut', () => {
+      afterEach(() => vi.restoreAllMocks());
+
+      const around = (n: number, at: (k: number) => string): string =>
+        `M${Array.from({ length: n }, (_, k) => at(k)).join('L')}Z`;
+      const polar = (cx: number, cy: number, r: number, a: number): string =>
+        `${(cx + r * Math.cos(a)).toFixed(3)} ${(cy + r * Math.sin(a)).toFixed(3)}`;
+
+      it('leaves rings that cross to the edge test, not to a boolean for each pair', () => {
+        const difference = vi.spyOn(polygonClipping, 'difference');
+        const rings = Array.from({ length: 65 }, (_, i) => {
+          const point = (k: number, r: number) =>
+            polar(50, 50, r, i * 0.37 + (k / 16) * 2 * Math.PI);
+          const lobes = Array.from(
+            { length: 8 },
+            (_lobe, k) => `Q${point(2 * k + 1, k % 2 ? 31 : 49)} ${point(2 * k + 2, 40 - i / 100)}`
+          );
+          return `M${point(0, 40 - i / 100)}${lobes.join('')}Z`;
+        });
+        const specs = convertPath(withRule(rings.join(''), 'evenodd'), IDENTITY, VIEW_BOX);
+        expect(specs).toHaveLength(65);
+        expect(difference.mock.calls.length).toBeLessThan(65);
+      });
+
+      it('keeps every ring a pocket of its own once the booleans take too many points', () => {
+        const difference = vi.spyOn(polygonClipping, 'difference');
+        const discs = Array.from({ length: 300 }, (_, i) => {
+          const r = 45 - i / 10;
+          return around(500, (k) => polar(5 + r, 50, r, Math.PI + (k / 500) * 2 * Math.PI));
+        });
+        const specs = convertPath(withRule(discs.join(''), 'evenodd'), IDENTITY, VIEW_BOX);
+        expect(specs).toHaveLength(300);
+        expect(difference.mock.calls.length).toBeLessThan(300);
+      });
+
+      it('gives no boolean an island that crosses itself, also beside a notch', () => {
+        const difference = vi.spyOn(polygonClipping, 'difference');
+        const star = around(401, (k) =>
+          polar(20, 20, 10, Math.PI + ((k * 200) / 401) * 2 * Math.PI)
+        );
+        const d = `M 0 0 H 40 V 40 H 0 Z M 0 10 H 10 V 30 H 0 Z ${star}`;
+        const specs = convertPath(withRule(d, 'evenodd'), IDENTITY, VIEW_BOX);
+        expect(specs?.map((s) => [areaOf(s.path), s.holes?.map((h) => h.length)])).toEqual([
+          [1600, [401]],
+          [200, undefined],
+        ]);
+        for (const rings of difference.mock.calls) expect(rings.flat(2).length).toBeLessThan(50);
+      });
+
+      it('keeps the ring a pocket of its own when the boolean fails', () => {
+        const { difference } = polygonClipping;
+        vi.spyOn(polygonClipping, 'difference').mockImplementation((...rings) => {
+          const left = difference(...rings);
+          if (left.length > 0) throw new Error('Unable to complete output ring');
+          return left;
+        });
+        expect(cutArea(`${OUTLINE} ${ON_EDGE}`)).toEqual([
+          expect.closeTo(400, 6),
+          expect.closeTo(100, 6),
+        ]);
+      });
     });
   });
 });
