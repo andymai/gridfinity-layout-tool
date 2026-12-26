@@ -18,15 +18,19 @@
  * carries `noindex, follow`, so the crawl budget goes to designs someone has
  * actually used.
  *
- * The shell is fetched from the deployment's own root rather than bundled: `/`
- * is not rewritten here, so there is no loop, and it keeps the injected page
- * byte-identical to the real shell (CSP hashes included). It is memoised per
- * warm instance and the response is CDN-cacheable, so the common path costs
- * neither the fetch nor this function.
+ * The shell is the deployment's own built `index.html`, which `includeFiles` in
+ * vercel.json ships with this function. It is not fetched from the site: the
+ * bot protection answers a request from a function with a challenge that only a
+ * browser can solve. The file also keeps the injected page byte-identical to
+ * the real shell (CSP hashes included), and its asset names match the deployment
+ * that serves it. The response is CDN-cacheable, so the common path does not run
+ * this function.
  *
  * Any failure serves the unmodified shell. A design that cannot be read is a
  * reason to lose the preview, never the page: the SPA still boots and renders
- * the detail (or its own not-found state) client-side.
+ * the detail (or its own not-found state) client-side. Without the shell itself,
+ * a small page sends the person to an address that vercel.json serves from the
+ * static files.
  *
  * A design that is known not to be live (missing, hidden or removed) is not a
  * failure: it answers 404 with `noindex`, so a dead link is not a soft 404 that
@@ -35,6 +39,8 @@
  * byte-identical, or the response would reveal which designs were taken down.
  */
 
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
 import { requireMethod } from '../_lib/method.js';
@@ -59,18 +65,38 @@ const CACHE_CONTROL = 'public, s-maxage=600, stale-while-revalidate=86400';
 let shellPromise: Promise<string> | null = null;
 
 function loadShell(): Promise<string> {
-  shellPromise ??= fetch(`${getBaseUrl()}/`, { headers: { 'x-shell-fetch': '1' } })
-    .then((response) => {
-      if (!response.ok) throw new Error(`shell fetch failed: ${response.status}`);
-      return response.text();
-    })
-    .catch((error: unknown) => {
+  shellPromise ??= readFile(path.join(process.cwd(), 'dist', 'index.html'), 'utf8').catch(
+    (error: unknown) => {
       // Never memoise a failure: the next request should try again rather than
       // inherit a broken shell for the life of the instance.
       shellPromise = null;
       throw error;
-    });
+    }
+  );
   return shellPromise;
+}
+
+/**
+ * The last resort when there is no shell to serve. `target` must be an address
+ * that does not run this function, or the page would reload itself without end.
+ */
+function renderOpenAppPage(target: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0;url=${target}">
+<title>Gridfinity Community</title>
+<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;font-family:system-ui,sans-serif}</style>
+</head>
+<body>
+<p>Opening the app.</p>
+<p><a href="${target}">Open it now</a></p>
+</body>
+</html>
+`;
 }
 
 export function escapeAttr(value: string): string {
@@ -431,14 +457,20 @@ async function readDesignMeta(redis: Redis, designId: string): Promise<DesignMet
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (!requireMethod(req, res, ['GET'])) return;
 
+  const id = singleParam(req.query.id);
+  const designId = id !== undefined && DESIGN_ID_REGEX.test(id) ? id : null;
+
   let shell: string;
   try {
     shell = await loadShell();
   } catch (error) {
-    // Nothing to serve and nothing to fall back to. Let the platform's own
-    // rewrite handling surface it rather than emitting a blank page.
-    logger.error('community page shell fetch failed', { error: String(error) });
-    res.status(500).send('');
+    logger.error('community page shell load failed', { error: String(error) });
+    const target = designId === null ? '/community' : `/community/d/${designId}?shell=static`;
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    // A 5xx tells a crawler to come back; a 200 with noindex would drop the design.
+    res.status(503).send(renderOpenAppPage(target));
     return;
   }
 
@@ -449,8 +481,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   };
   const sendNotFound = (): void => send(404, setRobots(shell, 'noindex'));
 
-  const designId = singleParam(req.query.id);
-  if (designId === undefined || !DESIGN_ID_REGEX.test(designId)) {
+  if (designId === null) {
     sendNotFound();
     return;
   }

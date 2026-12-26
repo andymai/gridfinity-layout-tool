@@ -39,6 +39,10 @@
       "maxDuration": 30,
       "includeFiles": "{dist/docs/ask/corpus.json,dist/docs/ask/labels/en.json,public/schema/*.schema.json,skills/**,src/shared/fonts/assets/AtkinsonHyperlegible-Regular.ttf}"
     },
+    "api/community/page.ts": {
+      "maxDuration": 60,
+      "includeFiles": "dist/index.html"
+    },
     "api/sync/export.ts": {
       "maxDuration": 300
     },
@@ -716,7 +720,17 @@
     },
     {
       "source": "/community/d/:id([a-zA-Z0-9]{12})",
+      "missing": [
+        {
+          "type": "query",
+          "key": "shell"
+        }
+      ],
       "destination": "/api/community/page?id=:id"
+    },
+    {
+      "source": "/community/d/:id([a-zA-Z0-9]{12})",
+      "destination": "/"
     },
     {
       "source": "/s/:id([a-zA-Z0-9]{12})",
