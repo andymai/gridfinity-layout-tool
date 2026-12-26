@@ -14,6 +14,7 @@ import {
   settleDesignSaves,
 } from '@/features/bin-designer/hooks/designSaveGate';
 import { loadDesign, saveDesign } from '@/features/bin-designer/storage';
+import { createVariant, updateDesignParams } from '@/features/bin-designer/storage/DesignerStorage';
 import { registerDesign, useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams } from '@/features/bin-designer/types';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
@@ -179,7 +180,6 @@ describe('undo and redo of a linked bin resize', () => {
   it('keeps an edit of the design made since the resize', async () => {
     await open({});
     resize(FIRST, { width: 3 });
-    const { updateDesignParams } = await import('@/features/bin-designer/storage/DesignerStorage');
     expectOk(await updateDesignParams(id, { ...(await stored()), wallThickness: 2.4 }));
 
     undo();
@@ -288,6 +288,201 @@ describe('undo and redo of a linked bin resize', () => {
     expect(useDesignerStore.getState().params.width).toBe(2);
     expect(useToastStore.getState().toasts).toHaveLength(1);
     expect(useLinkingStore.getState().pendingDesignerUpdated).toBeNull();
+    leave();
+  });
+
+  const lShape = (cols: number, rows: number): CellMask => {
+    const cells = Array.from({ length: cols * rows }, (_, i) =>
+      i % cols >= cols - 2 && i >= (cols * rows) / 2 ? 0 : 1
+    );
+    return { cols, rows, cells };
+  };
+
+  it('keeps the other bins in step for an edit made while the design is stored', async () => {
+    await open({}, [{}, {}, { linkedDesignId: undefined }]);
+    resize(FIRST, { width: 3 });
+    expectOk(createCqrsMutations(commandBus).updateBin(binId('bin-2'), { label: 'Screws' }));
+    await stored();
+    await waitFor(() => expect(sizes()).toEqual(['3x2', '3x2', '2x2']));
+
+    undo();
+    expect(sizes()).toEqual(['3x2', '3x2', '2x2']);
+    undo();
+    expect(sizes()).toEqual(['2x2', '2x2', '2x2']);
+    expect((await stored()).width).toBe(2);
+    redo();
+    redo();
+    expect((await stored()).width).toBe(3);
+    expect(sizes()).toEqual(['3x2', '3x2', '2x2']);
+    leave();
+  });
+
+  it('brings back the shape of the step, also when a later resize made the same size', async () => {
+    await open({ width: 3, cellMask: lShape(6, 4) }, [{ width: gridUnits(3) }]);
+    const before = await stored();
+    expect(before.cellMask).toBeDefined();
+    resize(FIRST, { width: 2 });
+    await stored();
+    resize(FIRST, { width: 3 });
+    expect((await stored()).cellMask).toBeUndefined();
+
+    undo();
+    expect((await stored()).width).toBe(2);
+    undo();
+    expect(await stored()).toEqual(before);
+    leave();
+  });
+
+  it('brings back the shape after an edit of another setting', async () => {
+    await open({ width: 3, cellMask: lShape(6, 4) }, [{ width: gridUnits(3) }]);
+    const { cellMask } = await stored();
+    resize(FIRST, { width: 2 });
+    expectOk(await updateDesignParams(id, { ...(await stored()), wallThickness: 2.4 }));
+
+    undo();
+    expect(await stored()).toMatchObject({ width: 3, wallThickness: 2.4, cellMask });
+    leave();
+  });
+
+  it('leaves a bin of an imported model alone that had another size', async () => {
+    const envelope = createDefaultEnvelope(DEFAULT_BIN_PARAMS.featureColors);
+    await openWith(
+      {
+        kind: 'importedMesh',
+        envelope: { ...envelope, width: 2, depth: 2 },
+        structure: { ...importedMeshDescriptor.defaults(), heightUnits: 3 },
+      },
+      [{}, {}]
+    );
+    // The page sizes each bin to its design when it opens, so this one changes after that.
+    act(() => {
+      const { layout } = useLayoutStore.getState();
+      const [first, second] = layout.bins;
+      useLayoutStore.setState({
+        layout: { ...layout, bins: [first, { ...second, width: gridUnits(4) }] },
+      });
+    });
+    const width = async (): Promise<number | undefined> =>
+      expectOk(await loadDesign(id)).envelope?.width;
+    resize(FIRST, { width: 3 });
+    await waitFor(() => expect(sizes()).toEqual(['3x2', '3x2']));
+
+    undo();
+    await waitFor(async () => expect(await width()).toBe(2));
+    act(() => useToastStore.setState({ toasts: [] }));
+    await new Promise((done) => setTimeout(done, 20));
+    expect(sizes()).toEqual(['2x2', '4x2']);
+    expect(useToastStore.getState().toasts).toHaveLength(0);
+    leave();
+  });
+
+  it('keeps a newer size when the one before it is refused', async () => {
+    const floorPattern = { ...DEFAULT_FLOOR_PATTERN_CONFIG, enabled: true };
+    await open({ floorPattern }, [{}, { x: gridUnits(20) }]);
+    resize(FIRST, { width: 17 });
+    resize(FIRST, { width: 3 });
+    expect((await stored()).width).toBe(3);
+    await waitFor(() => expect(sizes()).toEqual(['3x2', '3x2']));
+
+    undo();
+    expect(sizes()).toEqual(['2x2', '2x2']);
+    await stored();
+    expect(sizes()).toEqual(['2x2', '2x2']);
+    leave();
+  });
+
+  it('takes the bins of a variant in the same step', async () => {
+    await open({}, [{}, {}]);
+    const variant = expectOk(await createVariant(id, 'Pens, tall', {}));
+    registerDesign(variant);
+    act(() => {
+      const { layout } = useLayoutStore.getState();
+      const [first, second] = layout.bins;
+      useLayoutStore.setState({
+        layout: { ...layout, bins: [first, { ...second, linkedDesignId: variant.id }] },
+      });
+    });
+    resize(FIRST, { width: 3 });
+    await stored();
+    await waitFor(() => expect(sizes()).toEqual(['3x2', '3x2']));
+    expect(steps()).toBe(1);
+
+    undo();
+    expect(sizes()).toEqual(['2x2', '2x2']);
+    expect((await stored()).width).toBe(2);
+    expect(expectOk(await loadDesign(variant.id)).params?.width).toBe(2);
+    expect(sizes()).toEqual(['2x2', '2x2']);
+    expect(steps()).toBe(0);
+    leave();
+  });
+
+  it('gives the design its own size back when the first bin stands turned', async () => {
+    await open({ depth: 3 }, [
+      { width: gridUnits(3), depth: gridUnits(2) },
+      { depth: gridUnits(3) },
+    ]);
+    resize(binId('bin-1'), { depth: 4 });
+    expect(await stored()).toMatchObject({ width: 2, depth: 4 });
+    await waitFor(() => expect(sizes()).toEqual(['2x4', '2x4']));
+
+    undo();
+    expect(await stored()).toMatchObject({ width: 2, depth: 3 });
+    expect(sizes()).toEqual(['3x2', '2x3']);
+    leave();
+  });
+
+  it('gives the design its own size back when the first bin had another one', async () => {
+    await open({}, [{}, { x: gridUnits(20) }]);
+    act(() => {
+      const { layout } = useLayoutStore.getState();
+      const [first, second] = layout.bins;
+      useLayoutStore.setState({
+        layout: { ...layout, bins: [{ ...first, width: gridUnits(4) }, second] },
+      });
+    });
+    resize(binId('bin-1'), { width: 3 });
+    await stored();
+    await waitFor(() => expect(sizes()).toEqual(['3x2', '3x2']));
+
+    undo();
+    expect((await stored()).width).toBe(2);
+    expect(sizes()).toEqual(['4x2', '2x2']);
+    leave();
+  });
+
+  it('leaves the design alone when it takes back a bin that was matched to it', async () => {
+    await open({}, [{ width: gridUnits(3) }]);
+    expectOk(createCqrsMutations(commandBus).updateBin(FIRST, { width: gridUnits(2) }));
+
+    undo();
+    expect(sizes()).toEqual(['3x2']);
+    expect((await stored()).width).toBe(2);
+    redo();
+    expect((await stored()).width).toBe(2);
+    leave();
+  });
+
+  it('shows no notice of a resize that was undone before it', async () => {
+    await open({});
+    useDesignerStore.getState().loadDesign(expectOk(await loadDesign(id)));
+    // The designer shows the new size just before the notice waits for the count of clipped cutouts.
+    const undone = new Promise<void>((done) => {
+      const off = useDesignerStore.subscribe(({ params }) => {
+        if (params.width !== 3) return;
+        off();
+        queueMicrotask(() => {
+          undo();
+          act(() => useToastStore.setState({ toasts: [] }));
+          done();
+        });
+      });
+    });
+    resize(FIRST, { width: 3 });
+    await undone;
+    expect((await stored()).width).toBe(2);
+    await new Promise((done) => setTimeout(done, 20));
+    expect(useLinkingStore.getState().pendingDesignerUpdated).toBeNull();
+    expect(useToastStore.getState().toasts).toHaveLength(0);
     leave();
   });
 });

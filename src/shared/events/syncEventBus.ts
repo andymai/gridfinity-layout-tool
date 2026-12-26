@@ -20,12 +20,21 @@ interface SyncEventDimensions {
   readonly height: number;
 }
 
+/** The resize in the layout that a save came from. The other bins join its undo step. */
+export interface ResizeOrigin {
+  readonly step: number | undefined;
+  /**
+   * The size of the design before, when the save came from undo or redo. Those
+   * moved the bins too, so only one that still has this size follows, and silently.
+   */
+  readonly restoredFrom?: SyncEventDimensions;
+}
+
 export interface DesignSavedEvent {
   readonly type: 'design-saved';
   readonly designId: DesignId;
   readonly dimensions: SyncEventDimensions;
-  /** A resize in the layout caused it, so the other bins join the undo step of that resize. */
-  readonly fromResize?: true;
+  readonly fromResize?: ResizeOrigin;
 }
 
 export interface BinResizedEvent {
@@ -35,8 +44,8 @@ export interface BinResizedEvent {
   readonly newDimensions: SyncEventDimensions;
   /** The bin before the resize, so a listener can tell a turned placement. */
   readonly previousDimensions: SyncEventDimensions;
-  /** Undo or redo set the size, and with it the other bins that the same step had moved. */
-  readonly restored?: true;
+  /** Undo or redo of this step set the size, and with it the other bins that the step had moved. */
+  readonly restored?: { readonly direction: 'undo' | 'redo'; readonly step: number };
 }
 
 export type SyncEvent = DesignSavedEvent | BinResizedEvent;

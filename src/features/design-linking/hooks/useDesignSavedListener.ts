@@ -18,7 +18,7 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { pulseBins } from '@/core/store/binPulse';
 import { isOk } from '@/core/result';
-import { batch, joinUndoStep } from '@/core/cqrs';
+import { batch, currentUndoStep, joinUndoStep } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useLatestRef, useLayoutRef } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
@@ -36,8 +36,10 @@ import {
   extractBinDimensions,
   compareDimensions,
   createBinSyncUpdate,
+  dimensionsFitAllowingRotation,
   planSiblingCascade,
   resizeOrder,
+  stepOfSize,
   syncDeclineKey,
 } from '../domain';
 
@@ -95,7 +97,11 @@ export function useDesignSavedListener(): void {
       if (!opened && old?.mask === now?.mask) return [];
       const shape = wellFormedCellMask(ref.cellMask) ?? null;
       if (sameCellMask(wellFormedCellMask(bin.cellMask), shape)) return [];
-      return [{ id: bin.id, shape, resized: old !== undefined && old.size !== now?.size }];
+      const resized = old !== undefined && old.size !== now?.size;
+      const step = resized
+        ? (stepOfSize(ref.id, ref.width, ref.depth) ?? currentUndoStep())
+        : undefined;
+      return [{ id: bin.id, shape, resized, step }];
     });
     if (stale.length === 0) return;
     const updated: BinId[] = [];
@@ -106,7 +112,10 @@ export function useDesignSavedListener(): void {
     };
     asAutomatic(() => {
       // The bins just took the new size, and that step is not complete without the shape.
-      joinUndoStep(() => reshape(stale.filter(({ resized }) => resized)));
+      const resized = stale.filter((bin) => bin.resized);
+      for (const step of new Set(resized.map((bin) => bin.step))) {
+        joinUndoStep(step, () => reshape(resized.filter((bin) => bin.step === step)));
+      }
       batch(() => reshape(stale.filter(({ resized }) => !resized)));
     });
     // No toast: this pass also runs when the startup refresh fills in masks.
@@ -123,7 +132,12 @@ export function useDesignSavedListener(): void {
   useEffect(() => {
     function handleDesignSaved(event: Omit<DesignSavedEvent, 'type'>): void {
       const layout = layoutRef.current;
-      const linkedBins = getBinsLinkedToDesign(layout.bins, event.designId);
+      const { fromResize } = event;
+      const restoredFrom = fromResize?.restoredFrom;
+      const linkedBins = getBinsLinkedToDesign(layout.bins, event.designId).filter(
+        (bin) =>
+          !restoredFrom || dimensionsFitAllowingRotation(extractBinDimensions(bin), restoredFrom)
+      );
       if (linkedBins.length === 0) return;
 
       const {
@@ -133,7 +147,7 @@ export function useDesignSavedListener(): void {
         allEligible,
       } = planSiblingCascade(linkedBins, event.dimensions, layout);
       if (binsNeedingSync.length === 0) {
-        if (lockedBins.length > 0) {
+        if (lockedBins.length > 0 && !restoredFrom) {
           addToastRef.current({
             message: tRef.current('designLinking.toast.syncSkippedLocked', {
               count: lockedBins.length,
@@ -148,12 +162,14 @@ export function useDesignSavedListener(): void {
       if (allEligible) {
         const syncUpdate = createBinSyncUpdate(event.dimensions);
         const updated: BinId[] = [];
-        const asStep = event.fromResize ? joinUndoStep : batch;
-        asStep(() => {
+        const resizeAll = (): void => {
           for (const bin of resizeOrder(binsNeedingSync, event.dimensions, layout)) {
             if (isOk(updateBinRef.current(bin.id, syncUpdate))) updated.push(bin.id);
           }
-        });
+        };
+        if (fromResize) joinUndoStep(fromResize.step, resizeAll);
+        else batch(resizeAll);
+        if (restoredFrom) return;
         pulseBins(updated);
         const refused = binsNeedingSync.length - updated.length;
         const name =
@@ -197,6 +213,8 @@ export function useDesignSavedListener(): void {
         );
         return;
       }
+
+      if (restoredFrom) return;
 
       // Some bins can't fit -- show the sync dialog, unless the user already
       // declined this exact design + dimensions. Without the guard the

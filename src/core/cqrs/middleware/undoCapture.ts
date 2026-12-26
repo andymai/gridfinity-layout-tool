@@ -11,8 +11,12 @@
 
 import { useLayoutStore } from '@/core/store/layout';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
-import { useHistoryStore, captureSelectionSnapshot } from '@/core/cqrs/undo/historyStore';
-import type { Layout } from '@/core/types';
+import {
+  useHistoryStore,
+  captureSelectionSnapshot,
+  newUndoStep,
+} from '@/core/cqrs/undo/historyStore';
+import type { Bin, Layout } from '@/core/types';
 import { isOk } from '@/core/result';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { isSameValue } from '@/shared/utils/isSameValue';
@@ -24,6 +28,7 @@ import { getMiddlewareFlags } from './middlewareConfig';
 /** When true, a batch is active — middleware skips individual snapshots */
 let isBatching = false;
 
+let batchStep: number | undefined;
 /** The first command type that succeeded during a batch, which names its undo entry */
 let batchCommandType: CommandType | null = null;
 let batchCommandCount = 0;
@@ -47,6 +52,7 @@ function pushBatchEntry(snapshot: Layout, selectionSnapshot: SelectionSnapshot):
   const counted = !batchMixed && batchCommandCount > 1;
   const modeChanged = useHalfGridModeStore.getState().halfGridMode !== batchHalfGridMode;
   useHistoryStore.getState().push(snapshot, batchCommandType ?? 'unknown', selectionSnapshot, {
+    ...(batchStep === undefined ? {} : { step: batchStep }),
     ...(counted ? { commandCount: batchCommandCount } : {}),
     ...(modeChanged ? { halfGridMode: batchHalfGridMode } : {}),
   });
@@ -55,6 +61,7 @@ function pushBatchEntry(snapshot: Layout, selectionSnapshot: SelectionSnapshot):
 
 function resetBatchState(): void {
   isBatching = false;
+  batchStep = undefined;
   batchCommandType = null;
   batchCommandCount = 0;
   batchMixed = false;
@@ -171,17 +178,58 @@ export function batch<T>(fn: () => T): T {
   return runBatch(captureUndoStart(), fn);
 }
 
+/** The undo step of the edit that runs now, or of the newest one. */
+export function currentUndoStep(): number | undefined {
+  return isBatching ? batchStep : useHistoryStore.getState().past.at(-1)?.step;
+}
+
+/** Makes in a layout from after a step the changes of bins that the step now has too. */
+function lateChanges(before: Layout, after: Layout): (layout: Layout) => Layout {
+  const old = new Map(before.bins.map((bin) => [bin.id, bin]));
+  const changes = new Map(
+    after.bins.flatMap((now) => {
+      const was = old.get(now.id);
+      return was === undefined || was === now ? [] : [[now.id, { was, now }] as const];
+    })
+  );
+  return (layout) => {
+    if (!layout.bins.some((bin) => changes.has(bin.id))) return layout;
+    const bins = layout.bins.map((bin): Bin => {
+      const change = changes.get(bin.id);
+      if (!change) return bin;
+      const { was, now } = change;
+      const next = { ...bin };
+      const keys = new Set([...Object.keys(was), ...Object.keys(now)]) as Set<keyof Bin>;
+      for (const key of keys) {
+        // A later step that set the same field keeps its own value.
+        if (!isSameValue(was[key], now[key]) && isSameValue(bin[key], was[key])) {
+          Object.assign(next, { [key]: now[key] });
+        }
+      }
+      return next;
+    });
+    return { ...layout, bins };
+  };
+}
+
 /**
- * Runs commands that complete the newest undo step, such as an effect of an edit that
- * had to wait for storage. They add no step, so one undo takes back the edit and them.
+ * Runs commands that complete an undo step, such as an effect of an edit that
+ * had to wait for storage. They add no step, so one undo takes back the edit and
+ * them. An edit made during the wait keeps them when it is undone.
  */
-export function joinUndoStep<T>(fn: () => T): T {
+export function joinUndoStep<T>(step: number | undefined, fn: () => T): T {
   if (isBatching) return fn();
   resetBatchState();
   isBatching = true;
+  batchStep = step;
+  const { layout: before } = useLayoutStore.getState();
   try {
     return fn();
   } finally {
+    const { layout: after } = useLayoutStore.getState();
+    if (step !== undefined && before !== after) {
+      useHistoryStore.getState().amendAfter(step, lateChanges(before, after));
+    }
     resetBatchState();
   }
 }
@@ -218,6 +266,7 @@ function runBatch<T>(
 ): T {
   resetBatchState();
   isBatching = true;
+  batchStep = newUndoStep();
   batchHalfGridMode = useHalfGridModeStore.getState().halfGridMode;
   batchHasLiveEdit = hasChangedSince(snapshot);
   try {

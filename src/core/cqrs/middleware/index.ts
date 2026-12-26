@@ -7,6 +7,7 @@ export {
   batch,
   batchFrom,
   captureUndoStart,
+  currentUndoStep,
   joinUndoStep,
 } from './undoCapture';
 export type { UndoStart } from './undoCapture';

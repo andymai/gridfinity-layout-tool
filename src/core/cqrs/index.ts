@@ -159,6 +159,7 @@ export {
   undoCaptureMiddleware,
   batch,
   batchFrom,
+  currentUndoStep,
   joinUndoStep,
   captureUndoStart,
   _resetUndoCaptureState,

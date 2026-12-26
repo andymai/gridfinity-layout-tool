@@ -31,6 +31,8 @@ function describeEntry(commandType: CommandType | 'unknown', commandCount = 1): 
 
 export interface HistoryEntry {
   layout: Layout;
+  /** Names the step on either stack, so what an edit did outside the layout can follow its undo and redo. */
+  step?: number;
   commandType: CommandType | 'unknown';
   /** How many `commandType` commands in a batch changed the layout. A mixed batch counts as one. */
   commandCount?: number;
@@ -44,7 +46,14 @@ export interface HistoryEntry {
   halfGridMode?: boolean;
 }
 
-export type HistoryEntryDetails = Pick<HistoryEntry, 'commandCount' | 'halfGridMode'>;
+export type HistoryEntryDetails = Partial<
+  Pick<HistoryEntry, 'step' | 'commandCount' | 'halfGridMode'>
+>;
+
+let lastStep = 0;
+
+/** For a batch, which has its step before it has an entry. */
+export const newUndoStep = (): number => ++lastStep;
 
 function entryForCurrentState(entry: HistoryEntry): HistoryEntry {
   return {
@@ -96,6 +105,11 @@ interface HistoryState {
    * shows no toast. The caller reports the failure.
    */
   rollBack: (mark: HistoryMark) => void;
+  /**
+   * Changes the layouts that the history holds from after `step`, for an effect
+   * of that step that came late. A step that is no longer held is before them all.
+   */
+  amendAfter: (step: number, amend: (layout: Layout) => Layout) => void;
   clear: () => void;
 }
 
@@ -121,7 +135,13 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
 
   push: (layout, commandType = 'unknown', selection, details) => {
     set((state) => {
-      const entry: HistoryEntry = { layout, commandType, selection, ...details };
+      const entry: HistoryEntry = {
+        layout,
+        step: newUndoStep(),
+        commandType,
+        selection,
+        ...details,
+      };
       const newPast = [...state.past, entry];
       if (newPast.length > CONSTRAINTS.UNDO_LIMIT) {
         newPast.shift();
@@ -155,6 +175,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     restore({
       layout: previous,
       direction: 'undo',
+      step: previousEntry.step,
       selection: previousEntry.selection,
       halfGridMode: previousEntry.halfGridMode,
     });
@@ -191,6 +212,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     restore({
       layout: next,
       direction: 'redo',
+      step: nextEntry.step,
       selection: nextEntry.selection,
       halfGridMode: nextEntry.halfGridMode,
     });
@@ -217,6 +239,21 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
       selection: first.selection,
       // Only a step that changed the mode has it.
       halfGridMode: steps.find((step) => step.halfGridMode !== undefined)?.halfGridMode,
+    });
+  },
+
+  amendAfter: (step, amend) => {
+    const { past, future } = get();
+    const done = past.findIndex((entry) => entry.step === step);
+    const undone = future.findIndex((entry) => entry.step === step);
+    const amended = (entry: HistoryEntry): HistoryEntry => {
+      const layout = amend(entry.layout);
+      return layout === entry.layout ? entry : { ...entry, layout };
+    };
+    // An entry of the past holds the layout from before its step, and one of the future from after it.
+    set({
+      past: past.map((entry, i) => (i > done && undone < 0 ? amended(entry) : entry)),
+      future: future.map((entry, i) => (i >= undone ? amended(entry) : entry)),
     });
   },
 

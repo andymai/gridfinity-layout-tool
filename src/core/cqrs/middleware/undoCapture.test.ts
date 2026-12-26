@@ -3,12 +3,20 @@ import { ok, err } from '@/core/result';
 import { layoutInvalidOperation } from '@/core/result/constructors';
 import { useLayoutStore } from '@/core/store/layout';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { resetLayoutStore, resetHistoryStore, createTestLayout } from '@/test/testUtils';
+import { binId, gridUnits } from '@/core/types';
+import type { Layout } from '@/core/types';
+import {
+  resetLayoutStore,
+  resetHistoryStore,
+  createTestBin,
+  createTestLayout,
+} from '@/test/testUtils';
 import {
   undoCaptureMiddleware,
   batch,
   batchFrom,
   captureUndoStart,
+  currentUndoStep,
   joinUndoStep,
   _resetUndoCaptureState,
 } from './undoCapture';
@@ -429,7 +437,9 @@ describe('joinUndoStep', () => {
     useLayoutStore.setState({ layout: createTestLayout({ name: 'Start' }) });
     undoCaptureMiddleware(createTestCommand(), successNext());
 
-    joinUndoStep(() => undoCaptureMiddleware(createTestCommand(), successNext()));
+    joinUndoStep(currentUndoStep(), () =>
+      undoCaptureMiddleware(createTestCommand(), successNext())
+    );
 
     expect(useLayoutStore.getState().layout.name).toBe('Start++');
     expect(useHistoryStore.getState().past.map((step) => step.layout.name)).toEqual(['Start']);
@@ -441,7 +451,7 @@ describe('joinUndoStep', () => {
       canRedo: true,
     });
     expect(() =>
-      joinUndoStep(() => {
+      joinUndoStep(currentUndoStep(), () => {
         throw new Error('stop');
       })
     ).toThrow('stop');
@@ -454,9 +464,61 @@ describe('joinUndoStep', () => {
   it('leaves the snapshot of an enclosing batch alone', () => {
     useLayoutStore.setState({ layout: createTestLayout({ name: 'Start' }) });
     batch(() => {
-      joinUndoStep(() => undoCaptureMiddleware(createTestCommand(), successNext()));
+      joinUndoStep(currentUndoStep(), () =>
+        undoCaptureMiddleware(createTestCommand(), successNext())
+      );
       undoCaptureMiddleware(createTestCommand(), successNext());
     });
     expect(useHistoryStore.getState().past.map((step) => step.layout.name)).toEqual(['Start']);
+  });
+
+  const withBins = (...widths: number[]) =>
+    createTestLayout({
+      bins: widths.map((width, i) =>
+        createTestBin({ id: binId(`bin-${i}`), width: gridUnits(width) })
+      ),
+    });
+  const setWidth =
+    (id: string, width: number): NextFn<Command, DomainEvent> =>
+    () => {
+      const { layout } = useLayoutStore.getState();
+      const bins = layout.bins.map((b) => (b.id === id ? { ...b, width: gridUnits(width) } : b));
+      useLayoutStore.setState({ layout: { ...layout, bins } });
+      return ok({ value: undefined, events: [] });
+    };
+  const widthsOf = (entries: readonly { layout: Layout }[]) =>
+    entries.map((entry) => entry.layout.bins.map((b) => b.width));
+
+  it('completes the edits made since its step, but not a field that they set', () => {
+    useLayoutStore.setState({ layout: withBins(2, 2, 2) });
+    undoCaptureMiddleware(createTestCommand(), setWidth('bin-0', 3));
+    const step = currentUndoStep();
+    undoCaptureMiddleware(createTestCommand(), setWidth('bin-2', 5));
+
+    joinUndoStep(step, () => {
+      undoCaptureMiddleware(createTestCommand(), setWidth('bin-1', 3));
+    });
+
+    expect(widthsOf(useHistoryStore.getState().past)).toEqual([
+      [2, 2, 2],
+      [3, 3, 2],
+    ]);
+  });
+
+  it('completes the redo of its step when that was undone', () => {
+    useLayoutStore.setState({ layout: withBins(2, 2) });
+    undoCaptureMiddleware(createTestCommand(), setWidth('bin-0', 3));
+    const step = currentUndoStep() ?? 0;
+    useHistoryStore.setState((state) => ({
+      past: [{ layout: withBins(2, 2), step: step + 1, commandType: 'bin.add' }],
+      future: [{ ...state.past[0], layout: useLayoutStore.getState().layout }],
+    }));
+
+    joinUndoStep(step, () => {
+      undoCaptureMiddleware(createTestCommand(), setWidth('bin-1', 3));
+    });
+
+    expect(widthsOf(useHistoryStore.getState().future)).toEqual([[3, 3]]);
+    expect(widthsOf(useHistoryStore.getState().past)).toEqual([[2, 2]]);
   });
 });

@@ -28,7 +28,15 @@ export {
 // A resize that would grow a placement's end support past what fits
 export { resizeBlockedBySupport, resizeOrder, supportBreaks } from './resizeSupport';
 
-export { acrossResizeStep, noteResizeStep } from './resizeSteps';
+export {
+  acrossResize,
+  forgetResize,
+  noteResize,
+  noteSizedIn,
+  noteStored,
+  resizesIn,
+  stepOfSize,
+} from './resizeSteps';
 
 export { resizeLimitBreached } from './resizeLimits';
 export type { ResizeLimit } from './resizeLimits';
