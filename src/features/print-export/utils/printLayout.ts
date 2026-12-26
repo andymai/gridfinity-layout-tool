@@ -29,9 +29,13 @@ export function getUsedCategories(bins: Bin[], categories: Category[]): Category
  * Format drawer dimensions for display.
  * Returns "10x8 (420x336 mm)" format.
  */
-export function formatDrawerDimensions(drawer: Drawer, gridUnitMm: number): string {
+export function formatDrawerDimensions(
+  drawer: Drawer,
+  gridUnitMm: number,
+  gridUnitMmY: number
+): string {
   const widthMm = Math.round(drawer.width * gridUnitMm);
-  const depthMm = Math.round(drawer.depth * gridUnitMm);
+  const depthMm = Math.round(drawer.depth * gridUnitMmY);
   return `${drawer.width}x${drawer.depth} (${widthMm}x${depthMm} mm)`;
 }
 

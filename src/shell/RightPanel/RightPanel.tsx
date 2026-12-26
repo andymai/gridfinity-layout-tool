@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useViewStore } from '@/core/store/view';
 import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
+import { effectiveGridUnitMmY } from '@/core/types';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
 import { copyToClipboard, exportPrintListTSV } from '@/core/storage';
 import { trackEvent } from '@/shared/analytics/posthog';
@@ -253,6 +254,7 @@ export function RightPanel() {
                         onClick={() => {
                           const tsv = exportPrintListTSV(printList.rows, {
                             gridUnitMm: layout.gridUnitMm,
+                            gridUnitMmY: effectiveGridUnitMmY(layout),
                             categories: layout.categories,
                           });
                           void copyToClipboard(tsv);

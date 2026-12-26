@@ -155,18 +155,23 @@ describe('printLayout utilities', () => {
   describe('formatDrawerDimensions', () => {
     it('formats dimensions with mm conversion', () => {
       const drawer = createDrawer(10, 8, 12);
-      expect(formatDrawerDimensions(drawer, 42)).toBe('10x8 (420x336 mm)');
+      expect(formatDrawerDimensions(drawer, 42, 42)).toBe('10x8 (420x336 mm)');
     });
 
     it('handles fractional dimensions', () => {
       const drawer = createDrawer(10.5, 8.5, 12);
       // 10.5 * 42 = 441, 8.5 * 42 = 357
-      expect(formatDrawerDimensions(drawer, 42)).toBe('10.5x8.5 (441x357 mm)');
+      expect(formatDrawerDimensions(drawer, 42, 42)).toBe('10.5x8.5 (441x357 mm)');
     });
 
     it('uses provided grid unit size', () => {
       const drawer = createDrawer(10, 8, 12);
-      expect(formatDrawerDimensions(drawer, 50)).toBe('10x8 (500x400 mm)');
+      expect(formatDrawerDimensions(drawer, 50, 50)).toBe('10x8 (500x400 mm)');
+    });
+
+    it('gives the depth its own pitch on a grid that is not square', () => {
+      const drawer = createDrawer(10, 8, 12);
+      expect(formatDrawerDimensions(drawer, 42, 21)).toBe('10x8 (420x168 mm)');
     });
   });
 
