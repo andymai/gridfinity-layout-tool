@@ -107,7 +107,7 @@
   "requestBudget": {
     "jsFiles": 223,
     "lazyLoadFiles": 30,
-    "precacheFiles": 50
+    "precacheFiles": 40
   },
   "size-limit": [
     {
