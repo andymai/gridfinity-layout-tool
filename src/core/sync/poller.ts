@@ -7,7 +7,15 @@ import { useSessionStore } from './session/useSession';
 import { useSyncStatusStore } from './status';
 import { GATED_KINDS, isKindServed, noteServedKinds, servedGatedKinds } from './servedKinds';
 import { enqueue as outboxEnqueue, getAll as outboxGetAll } from './outbox';
+import { createLogger } from '@/core/logger';
+import { extractErrorMessage, isStorageQuotaError } from '@/core/storage/errorUtils';
+import type { StorageError } from '@/core/result';
 import type { SyncAdapter, SyncAdapters, SyncKind } from './adapters/types';
+
+const log = createLogger('SyncPull');
+
+/** A device that can store nothing must not download every missing item on each poll. */
+const MAX_FAILURES_IN_A_ROW = 3;
 
 interface IndexEntry {
   modifiedAt: number;
@@ -21,9 +29,21 @@ type ManifestResponse = Partial<Record<SyncKind, Record<string, IndexEntry>>> & 
   indexUpdatedAt: number;
 };
 
-/** Set by a download that failed, or got an older copy, in a way the next pull can mend. */
 interface RetryFlag {
+  /**
+   * Set by a download that failed, or got an older copy, in a way the next pull
+   * can mend, and by every {@link LocalFailure}.
+   */
   pending: boolean;
+  /** The first one of the pull. */
+  failure?: LocalFailure;
+}
+
+/** An item that this device could not store, or a kind that it could not read. */
+interface LocalFailure {
+  kind: SyncKind;
+  id?: string;
+  error: unknown;
 }
 
 interface ItemFetchResponse {
@@ -56,7 +76,7 @@ export interface PullResult {
 
 /**
  * Single-flight pull. Concurrent callers (timer + on-focus) await the
- * same promise so we never send two manifest fetches at once.
+ * same promise so we never send two manifest fetches at once. Never rejects.
  */
 export async function pullNow(adapters: SyncAdapters): Promise<PullResult> {
   if (pullState.held) return { status: 'unauthorized' };
@@ -170,18 +190,27 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
     return { status: 'error' };
   }
 
-  const manifest = (await manifestRes.json()) as ManifestResponse;
+  const manifest = await readManifest(manifestRes);
+  if (capturedGeneration !== pullState.generation) return { status: 'offline' };
+  if (manifest === null) {
+    useSyncStatusStore.getState().reportOffline('manifest fetch failed');
+    return { status: 'offline' };
+  }
 
   const retry: RetryFlag = { pending: false };
   let applied = 0;
   for (const kind of UNGATED_PULL_ORDER) {
-    applied += await diffKind(
-      adapters[kind],
-      kind,
-      manifest[kind] ?? {},
-      capturedGeneration,
-      retry
-    );
+    try {
+      applied += await diffKind(
+        adapters[kind],
+        kind,
+        manifest[kind] ?? {},
+        capturedGeneration,
+        retry
+      );
+    } catch (error: unknown) {
+      noteFailure(retry, { kind, error });
+    }
   }
   // A gated kind syncs only while the manifest lists it.
   // A pull ended by a reset must not restore the ended session's served kinds.
@@ -191,15 +220,19 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   for (const kind of GATED_KINDS) {
     if (!isKindServed(kind)) continue;
     const remote = manifest[kind] ?? {};
-    // A change held while the switch was off is newer than what the server
-    // has: a held delete must not be undone by pulling the item back.
-    const held = new Set(
-      (await outboxGetAll()).filter((entry) => entry.kind === kind).map((entry) => entry.id)
-    );
-    if (Object.keys(remote).some((id) => held.has(id))) skippedHeld = true;
-    applied += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, held);
-    if (newlyServed.includes(kind)) {
-      await queueUnsynced(adapters[kind], kind, remote, capturedGeneration);
+    try {
+      // A change held while the switch was off is newer than what the server
+      // has: a held delete must not be undone by pulling the item back.
+      const held = new Set(
+        (await outboxGetAll()).filter((entry) => entry.kind === kind).map((entry) => entry.id)
+      );
+      if (Object.keys(remote).some((id) => held.has(id))) skippedHeld = true;
+      applied += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, held);
+      if (newlyServed.includes(kind)) {
+        await queueUnsynced(adapters[kind], kind, remote, capturedGeneration);
+      }
+    } catch (error: unknown) {
+      noteFailure(retry, { kind, error });
     }
   }
 
@@ -222,9 +255,34 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   // make the next pull read the manifest again and fetch the item.
   if (retry.pending) pullState.lastIndexUpdatedAt = 0;
   else if (!skippedHeld) pullState.lastIndexUpdatedAt = manifest.indexUpdatedAt;
+  if (retry.failure) {
+    const { kind, id, error } = retry.failure;
+    log.warn('A pull left something out', { kind, id, error: String(error) });
+    useSyncStatusStore.getState().reportError(`pull: ${extractErrorMessage(error)}`);
+    return { status: 'error' };
+  }
   // A download still to retry leaves the device short of the account's items.
   useSyncStatusStore.getState().succeed(retry.pending ? undefined : 'pull');
   return { status: 'applied', applied, indexUpdatedAt: manifest.indexUpdatedAt };
+}
+
+function noteFailure(retry: RetryFlag, failure: LocalFailure): void {
+  retry.pending = true;
+  retry.failure ??= failure;
+}
+
+/**
+ * Whether storage itself refused, so that the next item would fail the same
+ * way. The design store also answers "unavailable" for an item that made it
+ * throw, and that error is then the cause.
+ */
+function isStorageRefusal(error: unknown): boolean {
+  if (isStorageQuotaError(error)) return true;
+  const stored = (error instanceof Error ? error.cause : undefined) as
+    | Partial<StorageError>
+    | undefined;
+  if (stored?.code !== 'STORAGE_UNAVAILABLE') return false;
+  return !(stored.cause instanceof Error) || stored.cause instanceof DOMException;
 }
 
 /**
@@ -235,6 +293,8 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
  *
  * Locals not in the manifest aren't our problem — push handles those.
  * A pull whose account's pulls have ended stops before its next write.
+ * An item that cannot be stored is noted in `retry`. Rejects only when the
+ * local items cannot be read.
  */
 async function diffKind(
   adapter: SyncAdapter,
@@ -249,42 +309,51 @@ async function diffKind(
   for (const item of localItems) localByMtime.set(item.id, item.modifiedAt);
 
   let applied = 0;
+  let failuresInARow = 0;
   for (const [id, entry] of deletesLast(remote)) {
     if (generation !== pullState.generation || firewallChallenged()) break;
     if (skip.has(id)) continue;
     const localMtime = localByMtime.get(id);
 
-    if (entry.deletedAt !== undefined) {
-      if (localMtime !== undefined && localMtime < entry.deletedAt) {
-        await trackWrite(adapter.applyRemoteDelete(id));
-        applied++;
+    try {
+      if (entry.deletedAt !== undefined) {
+        if (localMtime !== undefined && localMtime < entry.deletedAt) {
+          await trackWrite(adapter.applyRemoteDelete(id));
+          applied++;
+          failuresInARow = 0;
+        }
+        continue;
       }
-      continue;
-    }
 
-    if (localMtime === undefined || localMtime < entry.modifiedAt) {
-      const fetched = await fetchEnvelope(kind, id);
-      if (fetched === 'retry') retry.pending = true;
-      if (!fetched || fetched === 'retry' || generation !== pullState.generation) continue;
-      if (fetched.isStale) {
-        retry.pending = true;
-        // Listed again: an edit can land during the download, and not every
-        // adapter compares the times as it writes.
-        const held = (await adapter.list()).find((item) => item.id === id);
-        if (held && fetched.envelope.modifiedAt <= held.modifiedAt) continue;
-        if (generation !== pullState.generation) continue;
+      if (localMtime === undefined || localMtime < entry.modifiedAt) {
+        const fetched = await fetchEnvelope(kind, id);
+        if (fetched === 'retry') retry.pending = true;
+        if (!fetched || fetched === 'retry' || generation !== pullState.generation) continue;
+        if (fetched.isStale) {
+          retry.pending = true;
+          // Listed again: an edit can land during the download, and not every
+          // adapter compares the times as it writes.
+          const held = (await adapter.list()).find((item) => item.id === id);
+          if (held && fetched.envelope.modifiedAt <= held.modifiedAt) continue;
+          if (generation !== pullState.generation) continue;
+        }
+        const payload = fetched.envelope[PAYLOAD_KEY[kind]];
+        if (payload === undefined) continue;
+        await trackWrite(
+          adapter.applyRemote({
+            id,
+            payload,
+            modifiedAt: fetched.envelope.modifiedAt,
+            schemaVersion: fetched.envelope.schemaVersion,
+          })
+        );
+        applied++;
+        failuresInARow = 0;
       }
-      const payload = fetched.envelope[PAYLOAD_KEY[kind]];
-      if (payload === undefined) continue;
-      await trackWrite(
-        adapter.applyRemote({
-          id,
-          payload,
-          modifiedAt: fetched.envelope.modifiedAt,
-          schemaVersion: fetched.envelope.schemaVersion,
-        })
-      );
-      applied++;
+    } catch (error: unknown) {
+      noteFailure(retry, { kind, id, error });
+      failuresInARow++;
+      if (isStorageRefusal(error) || failuresInARow >= MAX_FAILURES_IN_A_ROW) break;
     }
   }
   return applied;
@@ -325,6 +394,15 @@ function trackWrite(write: Promise<void>): Promise<void> {
     () => undefined
   );
   return write;
+}
+
+async function readManifest(res: Response): Promise<ManifestResponse | null> {
+  try {
+    return (await res.json()) as ManifestResponse | null;
+  } catch {
+    // Cut off, like a download that failed: the next pull asks again.
+    return null;
+  }
 }
 
 /**

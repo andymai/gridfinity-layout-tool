@@ -7,6 +7,7 @@ import type {
   PushPlan,
   SyncableItem,
 } from '@/core/sync/adapters/types';
+import { syncPersistError } from '@/core/sync/adapters/persistError';
 import { compressString, decompressString } from '@/shared/utils/compression';
 import type { DesignVersion, DesignVersionOrigin } from '@/features/bin-designer/types';
 import { designId } from '@/core/types';
@@ -178,7 +179,8 @@ export const designVersionAdapter: DesignVersionAdapter = {
 
   async applyRemote(item: SyncableItem<DesignVersionPayload>): Promise<void> {
     const session = meshCloudSession();
-    await putRemoteDesignVersion(await fromItem(item));
+    const stored = await putRemoteDesignVersion(await fromItem(item));
+    if (!isOk(stored)) throw syncPersistError('putRemoteDesignVersion', item.id, stored.error);
     const { content } = item.payload;
     if (typeof content === 'object' && content !== null) {
       void fetchMeshFiles(holderMeshHashes(content), session);
@@ -186,7 +188,8 @@ export const designVersionAdapter: DesignVersionAdapter = {
   },
 
   async applyRemoteDelete(id: string): Promise<void> {
-    await deleteRemoteDesignVersion(id);
+    const removed = await deleteRemoteDesignVersion(id);
+    if (!isOk(removed)) throw syncPersistError('deleteRemoteDesignVersion', id, removed.error);
   },
 
   subscribe(listener: AdapterChangeListener): () => void {
