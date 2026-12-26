@@ -70,6 +70,47 @@ export async function getJson<T>(path: string): Promise<T | null> {
   return (await response.json()) as T;
 }
 
+interface BlobRead {
+  readonly info: HeadBlobResult;
+  readonly response: Response;
+  readonly tagMatches: boolean;
+}
+
+async function readBlob(path: string): Promise<BlobRead | null> {
+  const info = await headBlob(path);
+  if (info === null) return null;
+  const response = await fetchBlobBody(path, info);
+  if (response === null) return null;
+  // The CDN marks the tag of a body that it compressed as weak, with the blob's own tag inside.
+  const tag = response.headers.get('etag');
+  const bodyEtag = tag?.startsWith('W/') ? tag.slice(2) : tag;
+  return { info, response, tagMatches: bodyEtag === info.etag };
+}
+
+/** The JSON body that the CDN served for a blob, which can be an older one. */
+export interface TaggedJson<T> {
+  readonly value: T;
+  /** False when the body has another tag than the current blob, or none. */
+  readonly tagMatches: boolean;
+  /** When the current blob was written, in ms since the epoch. */
+  readonly uploadedAt: number;
+}
+
+/**
+ * {@link getJson}, for a caller that decides itself what to do with an older
+ * body. A CDN reply with no tag never matches, so do not wait for a match
+ * without a limit on the age of the blob.
+ */
+export async function getTaggedJson<T>(path: string): Promise<TaggedJson<T> | null> {
+  const read = await readBlob(path);
+  if (read === null) return null;
+  return {
+    value: (await read.response.json()) as T,
+    tagMatches: read.tagMatches,
+    uploadedAt: read.info.uploadedAt.getTime(),
+  };
+}
+
 /** A JSON blob with the tag of the blob that the body came from. */
 export interface JsonVersion<T> {
   readonly value: T;
@@ -85,14 +126,10 @@ export interface JsonVersion<T> {
  * up to a minute after an overwrite, and `head` is current.
  */
 export async function getJsonVersion<T>(path: string): Promise<JsonVersion<T> | 'stale' | null> {
-  const info = await headBlob(path);
-  if (info === null) return null;
-  const response = await fetchBlobBody(path, info);
-  if (response === null) return null;
-  // The CDN marks the tag of a body that it compressed as weak, with the blob's own tag inside.
-  const tag = response.headers.get('etag');
-  const bodyEtag = tag?.startsWith('W/') ? tag.slice(2) : tag;
-  if (bodyEtag !== info.etag) return 'stale';
+  const read = await readBlob(path);
+  if (read === null) return null;
+  if (!read.tagMatches) return 'stale';
+  const { info, response } = read;
   return {
     value: (await response.json()) as T,
     etag: info.etag,

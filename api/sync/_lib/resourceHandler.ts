@@ -8,7 +8,8 @@
  * deterministic equal-ms tiebreaker (skipped when the blob is missing or older
  * than its index entry, so the candidate write goes through), tombstone protection
  * (410 when a stale edit would resurrect a newer deletion), quota, and the
- * blob+index write pair.
+ * blob+index write pair. It never answers with a body that a recent overwrite
+ * replaced: a client keeps what it gets, and later pushes it over the newer one.
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
@@ -26,7 +27,7 @@ import {
 import { logger } from '../../_lib/logger.js';
 import { checkRateLimit, getRedis } from '../../_lib/rateLimit.js';
 import { requireSession } from '../../_lib/session.js';
-import { deleteBlob, getJson, putJson } from '../../_lib/blobStore.js';
+import { deleteBlob, getTaggedJson, putJson } from '../../_lib/blobStore.js';
 import { syncItemBlobPath, type SyncItemKind } from '../../_lib/redisKeys.js';
 import { getEntry, tombstone, upsertEntry, type IndexEntry } from '../../_lib/userIndex.js';
 import { checkQuota } from '../../_lib/quota.js';
@@ -35,6 +36,21 @@ import { unheldMeshes } from '../../_lib/meshIndex.js';
 import { recordSyncCommit, withRequestMetrics } from '../../_lib/serverEvents.js';
 
 type RedisClient = NonNullable<ReturnType<typeof getRedis>>;
+
+/** The CDN can serve the previous body for this long after an overwrite. */
+const CDN_CACHE_SECONDS = 60;
+/**
+ * A body with another tag than its blob is an older one only while the blob is
+ * younger than this. After that it is served: a CDN reply can have no tag at
+ * all, and must not block an item for good.
+ */
+const STALE_BODY_MAX_AGE_MS = 5 * 60_000;
+
+/** Both the poller and the outbox try again after a 5xx. */
+function answerStale(res: VercelResponse): void {
+  res.setHeader('Retry-After', String(CDN_CACHE_SECONDS));
+  serviceUnavailable(res);
+}
 
 /**
  * The top-level field that a validator message starts with. The message
@@ -114,6 +130,17 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
   const blobPath = (userId: string, id: string): string =>
     syncItemBlobPath(userId, config.kind, id);
 
+  /** `'stale'` while the CDN still serves the body from before an overwrite. */
+  async function readStored(userId: string, id: string): Promise<TEnvelope | 'stale' | null> {
+    const read = await getTaggedJson<TEnvelope>(blobPath(userId, id));
+    if (read === null) return null;
+    if (read.tagMatches) return read.value;
+    const blobAgeMs = Date.now() - read.uploadedAt;
+    if (blobAgeMs < STALE_BODY_MAX_AGE_MS) return 'stale';
+    logger.warn(`sync/${config.kind} served a body with another tag`, { userId, blobAgeMs });
+    return read.value;
+  }
+
   async function handleGet(
     res: VercelResponse,
     redis: RedisClient,
@@ -129,7 +156,11 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
       sendJson(res, 410, { error: 'Deleted', code: ErrorCode.NOT_FOUND, indexEntry: entry });
       return;
     }
-    const envelope = await getJson<TEnvelope>(blobPath(userId, id));
+    const envelope = await readStored(userId, id);
+    if (envelope === 'stale') {
+      answerStale(res);
+      return;
+    }
     if (!envelope) {
       // Blob missing but index says it should exist — treat as 404 so the
       // client refreshes its view. Don't 500 since the user can't act on it.
@@ -179,24 +210,29 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     // misclassify any future tombstone written with such a value.
     if (existing && existing.deletedAt === undefined) {
       if (existing.modifiedAt > modifiedAt) {
-        const stored = await getJson<TEnvelope>(blobPath(userId, id));
+        const stored = await readStored(userId, id);
         sendJson(res, 409, {
           error: 'A newer version already exists.',
           code: ErrorCode.VALIDATION_ERROR,
-          stored,
+          // Null makes the client drop its upload; its next pull reads the item.
+          stored: stored === 'stale' ? null : stored,
           indexEntry: existing,
         });
         return;
       }
       if (existing.modifiedAt === modifiedAt) {
         // Equal-ms tie: deterministic tiebreaker so concurrent devices converge.
-        const stored = await getJson<TEnvelope>(blobPath(userId, id));
+        const stored = await readStored(userId, id);
+        if (stored === 'stale') {
+          answerStale(res);
+          return;
+        }
         // Blob missing while index entry exists = divergence (deleted blob,
         // failed prior write, etc.). Let the candidate repair it instead of
         // running a tiebreaker against `undefined`, which would arbitrarily
         // 409 a write that could have fixed the gap. A body older than the
-        // entry counts as missing: the CDN can serve the previous one for a
-        // minute after an overwrite, and a 409 would put it back on the client.
+        // entry counts as missing: two racing writes can leave one there for
+        // good, and a 409 would put it back on the client.
         if (stored !== null && stored.modifiedAt >= existing.modifiedAt) {
           const order = compareForTiebreaker(tiebreakerCandidate, config.storedComparable(stored));
           if (order === 0) {

@@ -2,7 +2,7 @@
 
 Server endpoints for the multi-device sync feature. Stores per-user layouts and Bin Designer designs in Vercel Blob, with a per-user index in Redis. All endpoints require an authenticated session — see [`../auth/README.md`](../auth/README.md).
 
-> **Status: server-only.** PR 3 lands these endpoints. The client engine (PR 4) will start calling them, and the UI gate flips on in PR 6. Until then nothing in the SPA calls these — they're verified via tests + curl.
+The client engine in `src/core/sync/` calls these for every signed-in user.
 
 ## Endpoints
 
@@ -118,6 +118,7 @@ One item per group in `SETTINGS_IDS` (`api/_lib/settingsSyncValidation.ts`), gat
 Every write supplies a `modifiedAt` (ms epoch) representing the client's view of when the change happened. The server compares against the existing entry:
 
 - **Existing live, server `modifiedAt` newer** — `409 Conflict` with the stored envelope. Client should replace local. On a tie, the higher payload hash wins; identical payloads get `200`.
+- **CDN still serves the body from before an overwrite** — a GET or a tie gets `503`, and a `409` has `stored: null`.
 - **Existing tombstone, `deletedAt` ≥ request `modifiedAt`** — `410 Gone`. The local edit predates the deletion; client must re-edit (bumping `modifiedAt`) to resurrect.
 - **No existing OR tombstone with `deletedAt` < request `modifiedAt`** — write succeeds (resurrection clears the tombstone).
 - **Mesh refs** — a design or version may name a mesh file by hash (see `/api/meshes/[hash]`) instead of carrying it inline. After the LWW gates, a ref the account does not hold, or any ref while `MESH_STORE_ENABLED` is off, gets `424` with code `MESH_MISSING` and the hashes in `missing`. The client uploads them and retries, so this is not a `409`.
