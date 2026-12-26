@@ -100,6 +100,15 @@ describe('centerWholeCells', () => {
     ).toMatchObject({ width: 10, paddingLeft: 15.5, paddingRight: 15.5 });
   });
 
+  it('is null when the freed room does not fit in the margins', () => {
+    const wide = grid({ width: 4.5, paddingLeft: 100, paddingRight: 100 });
+    expect(centerWholeCells(wide)).toBeNull();
+    expect(centerWholeCells({ ...wide, paddingRight: 79 })).toMatchObject({
+      paddingLeft: 100,
+      paddingRight: 100,
+    });
+  });
+
   it('never leaves an axis with no cell', () => {
     expect(centerWholeCells(grid({ width: 0.5 }))).toBeNull();
     expect(centerWholeCells(grid({ width: 0.5, depth: 8.5 }))).toMatchObject({

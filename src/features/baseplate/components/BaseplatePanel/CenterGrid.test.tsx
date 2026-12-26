@@ -5,7 +5,7 @@ import { STAGING_ID } from '@/core/constants';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
 import { binId, gridUnits, mm } from '@/core/types';
-import type { Bin, Drawer, DrawerOutline, StoredBaseplateParams } from '@/core/types';
+import type { Bin, Drawer, DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
 import { createTestBin, resetAllStores } from '@/test/testUtils';
 import { CenterGrid } from './CenterGrid';
 import { updateBaseplateParams } from './panelState';
@@ -53,6 +53,13 @@ function Host() {
 }
 
 const layoutNow = () => useLayoutStore.getState().layout;
+const patch = ({
+  drawer,
+  ...rest
+}: Partial<Omit<Layout, 'drawer'>> & { drawer?: Partial<Drawer> }) =>
+  useLayoutStore.setState(({ layout }) => ({
+    layout: { ...layout, ...rest, ...(drawer ? { drawer: { ...layout.drawer, ...drawer } } : {}) },
+  }));
 const steps = () => useHistoryStore.getState().past.length;
 const center = () => fireEvent.click(screen.getByRole('button', { name: 'baseplate.centerGrid' }));
 const wholeCells = () => screen.queryByRole('button', { name: 'baseplate.centerGrid.wholeCells' });
@@ -162,6 +169,45 @@ describe('CenterGrid', () => {
     act(() => updateBaseplateParams({ paddingLeft: mm(3) }));
     expect(wholeCells()).toBeNull();
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it.each<[string, () => void]>([
+    ['the side of the half cell', () => patch({ drawer: { fractionalEdgeX: 'start' } })],
+    ['the grid pitch', () => patch({ gridUnitMm: mm(40) })],
+    ['another plate setting', () => updateBaseplateParams({ magnetHoles: true })],
+    [
+      'the margins and back',
+      () => {
+        const { paddingLeft } = layoutNow().baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
+        updateBaseplateParams({ paddingLeft: mm(3) });
+        updateBaseplateParams({ paddingLeft });
+      },
+    ],
+  ])('drops the offer after an edit to %s', (_what, edit) => {
+    seed({ width: gridUnits(10.5) });
+    render(<Host />);
+    center();
+    expect(wholeCells()).toBeInTheDocument();
+    act(edit);
+    expect(wholeCells()).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('keeps the offer, with its bins, after an edit to the bins', () => {
+    seed({ width: gridUnits(10.5) });
+    render(<Host />);
+    center();
+    act(() => patch({ bins: [bin('Tape', 9.5)] }));
+    expect(wholeCells()).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('"names":"Tape"');
+  });
+
+  it('makes no offer when the margins would pass their limit', () => {
+    seed({ width: gridUnits(4.5) }, { paddingLeft: mm(100), paddingRight: mm(100) });
+    render(<Host />);
+    center();
+    expect(screen.getByRole('status')).toHaveTextContent('"x":"100"');
+    expect(wholeCells()).toBeNull();
   });
 
   it('shows nothing for a shaped drawer', () => {
