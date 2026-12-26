@@ -412,7 +412,14 @@ async function handleConflict(
         () => undefined
       );
       await write;
-      if (!kept.local) emitEngineEvent(s, { type: 'remote-replaced-local', kind, id: entry.id });
+      if (!kept.local) {
+        emitEngineEvent(s, { type: 'remote-replaced-local', kind, id: entry.id });
+      } else if (entry.modifiedAt > stored.modifiedAt) {
+        // The push went out with an earlier time than the save it was queued
+        // for, so the server still needs that save.
+        if (!stopped(s)) await backOff(kind, entry, s, 'Newer local copy not sent');
+        return;
+      }
     }
   }
   await outboxMarkSuccess(entry, entry.modifiedAt);

@@ -167,8 +167,10 @@ export const layoutAdapter: LayoutAdapter = {
     return items;
   },
 
+  // The entry is read before the payload. A save between the two reads then
+  // goes out with too early a time, and the push of that save corrects it.
   async get(id: string): Promise<SyncableItem<Layout> | null> {
-    const entry = findEntry(useLibraryStore.getState().library, id);
+    const entry = await latestEntry(useLibraryStore.getState().library, id);
     if (!entry) return null;
     const payload = await loadLayoutAsync(id);
     if (!payload) return null;
@@ -182,11 +184,8 @@ export const layoutAdapter: LayoutAdapter = {
   // data that the entry describes.
   applyRemote(item: SyncableItem<Layout>, onKeptLocal?: () => void): Promise<void> {
     return queueLibraryWrite(async (library) => {
-      // Another tab can have stored a save that this tab has not read yet.
-      const stored = (await loadLibraryAsync()) ?? library;
-      const isNewer = (held: LayoutLibrary): boolean =>
-        (findEntry(held, item.id)?.modifiedAt ?? 0) > item.modifiedAt;
-      if (isNewer(library) || isNewer(stored)) {
+      const held = await latestEntry(library, item.id);
+      if (held && held.modifiedAt > item.modifiedAt) {
         onKeptLocal?.();
         return;
       }
@@ -308,6 +307,16 @@ function withPlacement(payload: Layout, entry: LayoutEntry): Layout {
 
 function findEntry(library: LayoutLibrary, id: string): LayoutEntry | null {
   return library.entries.find((e) => e.id === id) ?? null;
+}
+
+/**
+ * The later of the entry in `library` and the stored one: another tab can have
+ * stored a save that this tab has not read yet.
+ */
+async function latestEntry(library: LayoutLibrary, id: string): Promise<LayoutEntry | null> {
+  const own = findEntry(library, id);
+  const stored = findEntry((await loadLibraryAsync()) ?? library, id);
+  return stored && stored.modifiedAt > (own?.modifiedAt ?? 0) ? stored : own;
 }
 
 interface EntrySnapshot {
