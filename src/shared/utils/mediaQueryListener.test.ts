@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { onMediaQueryChange } from '@/shared/utils/mediaQueryListener';
+import { onMediaQueryChange } from './mediaQueryListener';
 
 function asMediaQueryList(value: object): MediaQueryList {
   return value as MediaQueryList;
