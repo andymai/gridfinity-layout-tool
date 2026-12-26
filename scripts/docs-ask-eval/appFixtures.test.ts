@@ -64,6 +64,36 @@ describe('the shaped workbench', () => {
   });
 });
 
+describe('the centering of the grid', () => {
+  it('drops a half cell from the layout, and puts the bins that leave in the stash', async () => {
+    const code = await appCode();
+    const built = code.buildPlanLayout({
+      title: 'Desk drawer',
+      grid: { width: 4.5, depth: 3, height: 6 },
+      bins: [
+        { label: 'Tray', width: 4, depth: 3, height: 3 },
+        { label: 'Pens', width: 0.5, depth: 1, height: 3 },
+      ],
+    });
+    if (!built.ok || !built.value) throw new Error('the drawer does not build');
+    const { layout } = built.value;
+    const input = { summary: 'Whole cells', center: 'wholeCells' };
+    const prepared = code.prepareBaseplate(layout, input);
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared.data));
+    expect(prepared.drawer).toMatchObject({ width: 4, depth: 3 });
+    const applied = code.withBaseplate(
+      layout,
+      prepared.params,
+      prepared.shift,
+      prepared.lowProfileBase,
+      prepared.drawer
+    );
+    const summary = code.summarizeLayout(applied);
+    expect(summary.drawer).toMatchObject({ width: 4, depth: 3 });
+    expect(summary.bins.map((bin) => bin.layer)).toEqual([null]);
+  });
+});
+
 describe('the rename of the open layout', () => {
   it('opens the workbench in A15, which takes rename_item with its id, as the panel does', async () => {
     const a15 = GOLDEN.find((golden) => golden.id === 'A15');
