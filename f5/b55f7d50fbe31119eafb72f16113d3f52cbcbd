@@ -1,0 +1,25 @@
+src/features/ask-ai/utils/baseplateCalls.test.ts
+  s_16e4c3aefa66e5::t_688b75b1c68162 16-22
+  s_16e4c3aefa66e5::t_825550dc4a0945 271-295
+  s_16e4c3aefa66e5::t_2eadaaf690e179 296-297
+src/shared/utils/stashedBins.ts
+  s_16e4c3aefa66e5::t_688b75b1c68162 3,16-20,22,24-25,27,42-47,66-67,70-77
+src/features/ask-ai/utils/baseplateCalls.ts
+  s_16e4c3aefa66e5::t_688b75b1c68162 14,170,173-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f5b55f7d50fbe31119eafb72f16113d3f52cbcbd",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
