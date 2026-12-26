@@ -87,7 +87,7 @@ describe('a magnetic lid on a low bin without a socket', () => {
   it.each([
     ['flat base, 1u, 3 mm magnet', FLAT, 3, {}],
     ['flat base, 1u, 5.5 mm magnet', FLAT, 5.5, {}],
-    // The deepest that fits here, to 0.01 mm: the check and the generator must agree.
+    // Near the deepest that fits, so the check and the generator must agree on the room.
     ['flat base, 2u of 3.5 mm, 3.84 mm magnet', FLAT, 3.84, { height: 2, heightUnitMm: 3.5 }],
     ['raised lid base, 1u, 3 mm magnet', RAISED, 3, {}],
     ['nesting base, 1u, 3 mm magnet', NESTING, 3, {}],
