@@ -43,7 +43,12 @@ import {
 
 interface ShapesSeen {
   readonly layoutId: LayoutId | null;
-  readonly masks: ReadonlyMap<string, string>;
+  readonly shapes: ReadonlyMap<string, ShapeSeen>;
+}
+
+interface ShapeSeen {
+  readonly mask: string;
+  readonly size: string;
 }
 
 const maskKey = (mask: BinCellMask | undefined): string =>
@@ -71,28 +76,39 @@ export function useDesignSavedListener(): void {
   // refresh fills in masks and sends no event. A bin that is not on the
   // design's footprint keeps its shape, since the new mask would not apply to it.
   useEffect(() => {
-    const masks = new Map(registry.map((ref) => [ref.id, maskKey(ref.cellMask)]));
+    const shapes = new Map(
+      registry.map((ref) => [
+        ref.id,
+        { mask: maskKey(ref.cellMask), size: `${ref.width}x${ref.depth}` },
+      ])
+    );
     const seen = shapesSeen.current;
-    shapesSeen.current = { layoutId: activeLayoutId, masks };
+    shapesSeen.current = { layoutId: activeLayoutId, shapes };
     if (activeLayoutId === SHARED_PREVIEW_ID) return;
     const opened = seen === null || seen.layoutId !== activeLayoutId;
     const refs = new Map(registry.map((ref) => [ref.id, ref]));
     const stale = layoutRef.current.bins.flatMap((bin) => {
       const ref = bin.linkedDesignId === undefined ? undefined : refs.get(bin.linkedDesignId);
       if (ref === undefined || !hasDesignFootprint(bin, ref)) return [];
-      if (!opened && seen.masks.get(ref.id) === masks.get(ref.id)) return [];
+      const old = opened ? undefined : seen.shapes.get(ref.id);
+      const now = shapes.get(ref.id);
+      if (!opened && old?.mask === now?.mask) return [];
       const shape = wellFormedCellMask(ref.cellMask) ?? null;
-      return sameCellMask(wellFormedCellMask(bin.cellMask), shape) ? [] : [{ id: bin.id, shape }];
+      if (sameCellMask(wellFormedCellMask(bin.cellMask), shape)) return [];
+      return [{ id: bin.id, shape, resized: old !== undefined && old.size !== now?.size }];
     });
     if (stale.length === 0) return;
     const updated: BinId[] = [];
-    asAutomatic(() =>
-      joinUndoStep(() => {
-        for (const { id, shape } of stale) {
-          if (isOk(updateBinRef.current(id, { cellMask: shape }))) updated.push(id);
-        }
-      })
-    );
+    const reshape = (bins: typeof stale): void => {
+      for (const { id, shape } of bins) {
+        if (isOk(updateBinRef.current(id, { cellMask: shape }))) updated.push(id);
+      }
+    };
+    asAutomatic(() => {
+      // The bins just took the new size, and that step is not complete without the shape.
+      joinUndoStep(() => reshape(stale.filter(({ resized }) => resized)));
+      batch(() => reshape(stale.filter(({ resized }) => !resized)));
+    });
     // No toast: this pass also runs when the startup refresh fills in masks.
     pulseBins(updated);
     const refused = stale.length - updated.length;

@@ -157,6 +157,25 @@ describe('undo and redo of a linked bin resize', () => {
     leave();
   });
 
+  it('leaves a move before it alone when it takes back a new shape', async () => {
+    await open({});
+    expectOk(createCqrsMutations(commandBus).updateBin(FIRST, { x: gridUnits(3) }));
+    const cells = Array.from({ length: 4 * 4 }, (_, i) => (i % 4 >= 2 && i >= 8 ? 0 : 1));
+    const cellMask = { cols: 4, rows: 4, cells } as unknown as CellMask;
+    const design = expectOk(await loadDesign(id));
+    act(() =>
+      registerDesign({ ...design, params: { ...DEFAULT_BIN_PARAMS, ...design.params, cellMask } })
+    );
+    const bin = () => useLayoutStore.getState().layout.bins[0];
+    await waitFor(() => expect(bin().cellMask).toEqual(cellMask));
+
+    undo();
+
+    expect(bin().cellMask).toBeUndefined();
+    expect(bin().x).toBe(3);
+    leave();
+  });
+
   it('keeps an edit of the design made since the resize', async () => {
     await open({});
     resize(FIRST, { width: 3 });
