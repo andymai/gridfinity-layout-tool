@@ -10,6 +10,7 @@ import {
   changedLayout,
   hasToolCall,
   isPlanView,
+  reportWent,
   sharedData,
   wroteChange,
 } from './history';
@@ -402,6 +403,10 @@ export function markAnswered(
   );
   if (changes.some((data) => changedLayout(data))) target.applied = true;
   if (changes.some((data) => wroteChange(data))) target.appliedHere = true;
+  if (changes.some((data) => reportWent(data))) {
+    target.applied = true;
+    target.reported = true;
+  }
 }
 
 export const resultsOf = (

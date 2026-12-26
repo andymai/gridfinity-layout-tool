@@ -146,6 +146,29 @@ export function recordSyncCommit(resource: SyncItemKind, operation: 'put' | 'del
   }
 }
 
+/** Null outside production, where nothing goes out. */
+function postEvent(
+  event: string,
+  distinctId: string,
+  properties: EventProperties
+): Promise<boolean> | null {
+  const token = process.env.VITE_PUBLIC_POSTHOG_KEY;
+  if (process.env.VERCEL_ENV !== 'production' || !token) return null;
+  return fetch(CAPTURE_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      api_key: token,
+      event,
+      properties: { distinct_id: distinctId, $process_person_profile: false, ...properties },
+    }),
+    signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+  }).then(
+    (response) => response.ok,
+    () => false
+  );
+}
+
 /**
  * Sends one PostHog event from a function, in production only, after the
  * response. A failed send is dropped: analytics never fails a request.
@@ -155,21 +178,13 @@ export function captureServerEvent(
   distinctId: string,
   properties: EventProperties
 ): void {
-  const token = process.env.VITE_PUBLIC_POSTHOG_KEY;
-  if (process.env.VERCEL_ENV !== 'production' || !token) return;
-  waitUntil(
-    fetch(CAPTURE_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        api_key: token,
-        event,
-        properties: { distinct_id: distinctId, $process_person_profile: false, ...properties },
-      }),
-      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-    }).then(
-      () => undefined,
-      () => undefined
-    )
-  );
+  const sent = postEvent(event, distinctId, properties);
+  if (sent) waitUntil(sent);
 }
+
+/** For an event that the app tells its sender about: resolves true once PostHog took it. */
+export const deliverServerEvent = async (
+  event: string,
+  distinctId: string,
+  properties: EventProperties
+): Promise<boolean> => (await postEvent(event, distinctId, properties)) ?? false;

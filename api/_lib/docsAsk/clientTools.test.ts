@@ -258,7 +258,7 @@ describe('the design and baseplate reads, for the app door only', () => {
   it('keeps the docs door as it was and lists the reads last on the app door', () => {
     expect(names('docs')).not.toContain('read_my_design');
     expect(names('docs')).not.toContain('read_my_baseplate');
-    expect(names('app').slice(-19)).toEqual([
+    expect(names('app').slice(-20)).toEqual([
       'propose_changes',
       'list_my_designs',
       'read_my_design',
@@ -273,6 +273,7 @@ describe('the design and baseplate reads, for the app door only', () => {
       'rename_item',
       'manage_item',
       'create_bin_designs',
+      'send_report',
       'open_export',
       'open_copy_settings',
       'see_preview',
@@ -942,5 +943,54 @@ describe('open_copy_settings, the Copy settings window of the bin designer', () 
     expect(text({ outcome: 'refused', reason: 'No design changes.' })).toContain(
       'The app refused to open the Copy settings window: "No design changes."'
     );
+  });
+});
+
+describe('send_report, the words of the reader for the developers', () => {
+  const input = { kind: 'problem', text: 'The export has no bins.' };
+  const words = (result: Record<string, unknown>): string | undefined => {
+    const tool = clientToolsFor('app').get('send_report');
+    if (!tool) throw new Error('no send_report');
+    return clientRun(tool, input, clientResultSchema.parse({ callId: 'c', ...result }))?.content;
+  };
+
+  it('is a change of the app door only, whose input holds the kind and the text alone', () => {
+    expect(clientToolsFor('docs').has('send_report')).toBe(false);
+    expect(clientToolsFor('app').get('send_report')?.kind).toBe('change');
+    const listed = toolDefinitions({ version: 'test', map: '', pages: {} }, true, 'app').find(
+      (tool) => 'name' in tool && tool.name === 'send_report'
+    );
+    expect(listed).toMatchObject({
+      input_schema: {
+        properties: { kind: { enum: ['problem', 'request'] }, text: { type: 'string' } },
+        required: ['kind', 'text'],
+        additionalProperties: false,
+      },
+    });
+    // A message goes into the trace, and the reader can still decline the card.
+    expect(listed).toMatchObject({
+      description: expect.stringContaining('never repeat it in a message') as unknown,
+    });
+  });
+
+  it('says that it was sent only when it was, and promises no reply', () => {
+    const sent = words({ status: 'shared', data: { outcome: 'sent' } });
+    expect(sent).toContain('The reader sent the report');
+    expect(sent).toContain('cannot reply');
+    for (const result of [
+      { status: 'declined' },
+      { status: 'unavailable' },
+      { status: 'shared', data: { outcome: 'refused', reason: 'It did not arrive.' } },
+    ]) {
+      expect(words(result)).toMatch(/nothing was sent/i);
+      expect(words(result)).not.toContain('The reader sent the report');
+    }
+  });
+
+  it('claims neither that a report arrived nor that it did not when no answer came', () => {
+    const unsure = words({ status: 'shared', data: { outcome: 'unconfirmed' } });
+    expect(unsure).toContain('could not confirm');
+    expect(unsure).not.toMatch(/nothing was sent|The reader sent the report/i);
+    expect(unsure).toContain('only when the reader asks');
   });
 });

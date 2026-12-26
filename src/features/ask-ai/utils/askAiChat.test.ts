@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ASK_AI_HISTORY_DB_NAME } from '@/core/storage/storageKeys';
-import { chatSession, chatSnapshot, liveExchange, photoGone } from './askAiChat';
+import {
+  chatSession,
+  chatSnapshot,
+  liveExchange,
+  photoGone,
+  sendReport,
+  setChatBridge,
+} from './askAiChat';
 import { listChats, loadChat, saveChat } from './chatHistory';
 import { chatsKept } from './chatPlace';
 
@@ -85,6 +92,84 @@ describe('the chat snapshot', () => {
     if (live) void chatSession().sendFeedback(live, 1);
     expect(chatSnapshot().earlier).not.toBe(earlier);
     expect(chatSnapshot().earlier[0]?.feedback).toBe(1);
+  });
+});
+
+describe('a report from the chat', () => {
+  const traceId = '00000000-0000-4000-8000-000000000001';
+  const report = { kind: 'problem' as const, text: 'The export has no bins.' };
+  const call = { id: 'toolu_r', name: 'send_report', input: report };
+  const waiting = (): Response =>
+    sse([
+      ['start', { traceId }],
+      ['message', { content: [{ type: 'tool_use', ...call }] }],
+      ['pending', { traceId, calls: [call], pending: { nonce: 'n' } }],
+    ]);
+
+  beforeEach(async () => {
+    setChatBridge({
+      settings: () => ({ analytics: true, locale: 'en' }),
+      prepareCalls: (calls) =>
+        Promise.resolve(
+          calls.map(({ id }) => ({
+            id,
+            kind: 'change' as const,
+            title: 'Report',
+            preview: null,
+            data: null,
+            unavailable: false,
+          }))
+        ),
+      apply: () => Promise.resolve({ outcome: 'sent' }),
+      declinedLabel: () => 'Not sent',
+    });
+    fetchMock.mockResolvedValueOnce(waiting());
+    await chatSession().ask('It is broken', 'app/layout');
+    fetchMock.mockReset();
+  });
+  afterEach(() => setChatBridge(null));
+
+  it('goes to the trace of the answer that wrote it, on the app door', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const { signal } = new AbortController();
+    await expect(sendReport(call.id, report, signal)).resolves.toBe('sent');
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/docs-ask');
+    expect(JSON.parse(init?.body as string)).toEqual({
+      op: 'report',
+      door: 'app',
+      sessionId: chatSession().chatId(),
+      traceId,
+      analytics: true,
+      ...report,
+    });
+  });
+
+  it('tells a report that the server refused from one with no clear answer', async () => {
+    const { signal } = new AbortController();
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 429 }));
+    await expect(sendReport(call.id, report, signal)).resolves.toBe('refused');
+    // PostHog can take a report and answer too late for the server, or the answer gets lost.
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    await expect(sendReport(call.id, report, signal)).resolves.toBe('unconfirmed');
+    fetchMock.mockRejectedValueOnce(new TypeError('offline'));
+    await expect(sendReport(call.id, report, signal)).resolves.toBe('unconfirmed');
+    fetchMock.mockReset();
+    await expect(sendReport('toolu_other', report, signal)).resolves.toBe('refused');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('ends a send that hangs when Stop aborts it', async () => {
+    const abort = new AbortController();
+    fetchMock.mockImplementationOnce(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new DOMException('', 'AbortError')));
+        })
+    );
+    const sending = sendReport(call.id, report, abort.signal);
+    abort.abort();
+    await expect(sending).resolves.toBe('unconfirmed');
   });
 });
 

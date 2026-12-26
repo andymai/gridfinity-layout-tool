@@ -31,6 +31,17 @@ describe('AskAiPassedChange', () => {
     expect(onReview).toHaveBeenCalledTimes(1);
   });
 
+  it('says that a passed report was not sent, and reviews it from any tool', () => {
+    const report = change({
+      call: { id: 'toolu_r', name: 'send_report', input: {} },
+      title: 'Tell the developers about a problem',
+      data: { tool: 'report', kind: 'problem', text: 'It froze.' },
+    });
+    render(<AskAiPassedChange change={report} toolMode="designer" onReview={onReview} />);
+    expect(screen.getByText('Not sent')).toBeInTheDocument();
+    expect(button()).toBeEnabled();
+  });
+
   it('waits for its own layout, and follows the layout that opens', () => {
     useLayoutStore.setState({ activeLayoutId: layoutId('shed') });
     render(<AskAiPassedChange change={change()} toolMode="layout" onReview={onReview} />);

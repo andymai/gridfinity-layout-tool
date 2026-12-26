@@ -197,6 +197,32 @@ describe('AskAiDecisionRow', () => {
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   });
 
+  it('says whether a report went out, live and after a reload, with no Undo', () => {
+    const summary = 'The export has no bins.';
+    const { rerender } = render(
+      <AskAiDecisionRow callId="toolu_s" stored={{ decided: 'sent', summary }} />
+    );
+    expect(screen.getByRole('region', { name: 'Sent' })).toHaveTextContent(summary);
+    rerender(<AskAiDecisionRow callId="toolu_s" stored={{ decided: 'notSent', summary }} />);
+    expect(screen.getByRole('region', { name: 'Not sent' })).toHaveTextContent(summary);
+
+    const { record } = useAskAiDecisions.getState();
+    record('toolu_r', { outcome: 'applied', summary, tool: 'report' });
+    rerender(<AskAiDecisionRow callId="toolu_r" />);
+    expect(screen.getByRole('region', { name: 'Sent' })).toHaveTextContent(summary);
+    record('toolu_q', { outcome: 'declined', summary, tool: 'report' });
+    rerender(<AskAiDecisionRow callId="toolu_q" />);
+    expect(screen.getByRole('region', { name: 'Not sent' })).toHaveTextContent(summary);
+
+    const unsure = 'May not have arrived';
+    record('toolu_u', { outcome: 'declined', summary, tool: 'report', unconfirmed: true });
+    rerender(<AskAiDecisionRow callId="toolu_u" />);
+    expect(screen.getByRole('region', { name: unsure })).toHaveTextContent(summary);
+    rerender(<AskAiDecisionRow callId="toolu_v" stored={{ decided: 'unconfirmed', summary }} />);
+    expect(screen.getByRole('region', { name: unsure })).toHaveTextContent(summary);
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
   it('labels a stored export that sent no name, as a declined card does', () => {
     render(<AskAiDecisionRow callId="toolu_e" stored={{ decided: 'notOpened', summary: '' }} />);
     expect(screen.getByRole('region', { name: 'Not opened' })).toHaveTextContent('Export');

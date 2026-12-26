@@ -99,6 +99,24 @@ describe('change outcomes', () => {
     expect(sent().at(-1)).toMatchObject({ tool: 'open_export', outcome: 'applied' });
   });
 
+  it('counts a sent report as applied, and none of its text', () => {
+    const call = propose('send_report', { data: { tool: 'report', text: 'Secret text' } });
+    callsAnswered([call], [shared(call, { outcome: 'sent' })]);
+    expect(sent().at(-1)).toEqual({ tool: 'send_report', outcome: 'applied', reason: null });
+    changeUndone(call.id);
+    expect(sent()).toHaveLength(2);
+    expect(JSON.stringify(sent())).not.toContain('Secret');
+  });
+
+  it.each([{ outcome: 'unconfirmed' }, { outcome: 'refused', reason: 'x', tried: true }])(
+    'counts a report that failed after Send as an app error: %o',
+    (data) => {
+      const call = propose('send_report');
+      callsAnswered([call], [shared(call, data)]);
+      expect(sent().at(-1)).toMatchObject({ outcome: 'refused', reason: 'app_error' });
+    }
+  );
+
   it.each([
     ['mixed', CHANGE_REFUSALS[PROPOSE_CHANGES][0]],
     ['several', CHANGE_REFUSALS[PROPOSE_CHANGES][1]],

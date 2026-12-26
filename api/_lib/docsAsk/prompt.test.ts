@@ -408,6 +408,13 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'app/layout', 'en', 'docs')).not.toContain('create_bin_designs');
   });
 
+  it('offers a report to the developers one time, in the app only', () => {
+    const rules = contextMessage(corpus, 'app/layout', 'en', 'app');
+    expect(rules).toContain('call send_report when the reader asks you to pass something on');
+    expect(rules).toContain('at most one time in a chat');
+    expect(contextMessage(corpus, 'app/layout', 'en', 'docs')).not.toContain('send_report');
+  });
+
   it('names open_export for the export of the open design, in the app only', () => {
     const rules = contextMessage(corpus, 'app/designer/size', 'en', 'app');
     expect(rules).toContain(

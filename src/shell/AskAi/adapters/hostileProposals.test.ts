@@ -11,6 +11,8 @@ import {
   RENAME_ITEM,
   CREATE_BIN_DESIGNS,
   createBinDesignsData,
+  SEND_REPORT,
+  sendReportData,
   MANAGE_ITEM,
   manageItemData,
   SETTINGS_CATALOG,
@@ -49,6 +51,7 @@ import { applyBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
 import { applyChange, prepareCalls } from '@/features/ask-ai/utils/browserCalls';
 import { registerBinDesignMaker } from '@/features/ask-ai/adapter';
 import { applyBinDesignsCall } from '@/features/ask-ai/utils/binDesignCalls';
+import { applyReportCall } from '@/features/ask-ai/utils/reportCalls';
 import { applyRenameCall } from '@/features/ask-ai/utils/renameCalls';
 import type { ManageActions } from '@/features/ask-ai/utils/manageCalls';
 import { applyDeleteCall } from '@/features/ask-ai/utils/deleteCalls';
@@ -1282,6 +1285,45 @@ describe('create_bin_designs in the panel', () => {
   });
 });
 
+const reportSubject: HostileSubject = {
+  ...manageSubject,
+  tool: SEND_REPORT,
+  output: sendReportData,
+  valid: [{ path: 'text', value: 'A bin will not move.' }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      kind: 'problem',
+      text: 'The export has no bins.',
+    }) as object),
+    ...extra,
+  }),
+  scalars: ['kind', 'text'],
+  texts: ['text'],
+  otherTargets: [{ sessionId: 'another-chat' }, { traceId: 'another-trace' }],
+  reset: () => {
+    resetAllStores();
+    useSettingsStore.setState(({ settings }) => ({
+      settings: { ...settings, analyticsEnabled: true },
+    }));
+    openLayout(createTestLayout());
+    resetCounts();
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        preview: () => undefined,
+        apply: (card) =>
+          applyReportCall(card, () => {
+            counts.writes += 1;
+            return Promise.resolve('sent');
+          }),
+      },
+      beforeApply
+    ),
+  retarget: undefined,
+};
+
 let exportOpens = 0;
 let stopExportWatch: (() => void) | null = null;
 
@@ -1768,6 +1810,7 @@ describeHostileProposals(renameSubject);
 describeHostileProposals(manageSubject);
 describeHostileProposals(deleteSubject);
 describeHostileProposals(binDesignsSubject);
+describeHostileProposals(reportSubject);
 describeHostileProposals(exportSubject);
 describeHostileProposals(sizesSubject);
 describeHostileProposals(designsSubject);

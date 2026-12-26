@@ -11,6 +11,7 @@ import {
   READ_PHOTO_OUTLINES,
   RENAME_ITEM,
   CREATE_BIN_DESIGNS,
+  SEND_REPORT,
   MANAGE_ITEM,
   formatMyDesigns,
   formatMyLayouts,
@@ -43,6 +44,7 @@ import type { BaseplateCheck } from './baseplateCalls';
 import { prepareAppearanceCall } from './appearanceCalls';
 import { prepareRenameCall } from './renameCalls';
 import { prepareBinDesignsCall } from './binDesignCalls';
+import { prepareReportCall } from './reportCalls';
 import { prepareManageCall } from './manageCalls';
 import { exportTitle, exportUnavailable } from './exportCalls';
 import { copySettingsTitle, copySettingsUnavailable } from './copySettingsCalls';
@@ -347,6 +349,7 @@ async function prepareCall(
   if (call.name === RENAME_ITEM) return prepareRenameCall(call, t).catch(broken);
   if (call.name === MANAGE_ITEM) return prepareManageCall(call, t).catch(broken);
   if (call.name === CREATE_BIN_DESIGNS) return prepareBinDesignsCall(call, t).catch(broken);
+  if (call.name === SEND_REPORT) return prepareReportCall(call, t);
   if (call.name === OPEN_EXPORT) {
     // A tool with no export code answers at once.
     if (prepareChange === undefined) {

@@ -18,6 +18,7 @@ import { isCopySettingsCall } from '../../utils/copySettingsCalls';
 import { isRenameCall } from '../../utils/renameCalls';
 import { isDeleteCall } from '../../utils/deleteCalls';
 import { isBinDesignsCall } from '../../utils/binDesignCalls';
+import { isReportCall, reportData } from '../../utils/reportCalls';
 import { isManageCall, manageUndoes } from '../../utils/manageCalls';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
@@ -29,6 +30,7 @@ import { AskAiAppearanceChanges } from '../AskAiAppearanceChanges';
 import { AskAiDeleteItems } from '../AskAiDeleteItems';
 import { AskAiRenameItem } from '../AskAiRenameItem';
 import { AskAiBinDesigns } from '../AskAiBinDesigns';
+import { AskAiReport } from '../AskAiReport';
 import { AskAiManageItem } from '../AskAiManageItem';
 import { AskAiExportCard } from '../AskAiExportCard';
 import { AskAiCopySettingsCard } from '../AskAiCopySettingsCard';
@@ -100,14 +102,17 @@ export function AskAiRequestCard({
       isRenameCall(changes[0]) ||
       isManageCall(changes[0]) ||
       isBinDesignsCall(changes[0]) ||
+      isReportCall(changes[0]) ||
       isDeleteCall(changes[0]));
   const inTool = anyTool || changeTool === toolMode;
   // An export or copy card opens a window: it changes nothing, so it names no Apply and no Undo.
   const copying = changes.length > 0 && isCopySettingsCall(changes[0]);
   const exporting = copying || (changes.length > 0 && isExportCall(changes[0]));
+  const reporting = changes.length > 0 && isReportCall(changes[0]);
   // The missing designs stay after an Undo, and their card says so.
   const undoes =
     !exporting &&
+    !reporting &&
     !changes.some((call) => isBinDesignsCall(call) || (isManageCall(call) && !manageUndoes(call)));
   // A design change checks its design again at Apply, which refuses it for another design.
   const applicable =
@@ -121,6 +126,7 @@ export function AskAiRequestCard({
           isAppearanceCall(call) ||
           isRenameCall(call) ||
           isManageCall(call) ||
+          isReportCall(call) ||
           isDeleteCall(call) ||
           layoutOf(call) === activeLayoutId)
     );
@@ -169,8 +175,9 @@ export function AskAiRequestCard({
         if (call.unavailable) continue;
         record(call.id, {
           outcome: 'declined',
-          summary: call.title,
+          summary: reportData(call)?.text ?? call.title,
           ...(isExportCall(call) || isCopySettingsCall(call) ? { tool: 'export' as const } : {}),
+          ...(isReportCall(call) ? { tool: 'report' as const } : {}),
         });
       }
     }
@@ -214,7 +221,9 @@ export function AskAiRequestCard({
                 ? t('binDesigner.settingsSync.action')
                 : exporting
                   ? t('common.export')
-                  : t('askAi.change.title')}
+                  : reporting
+                    ? t('askAi.report.eyebrow')
+                    : t('askAi.change.title')}
           </p>
           <h3 id={headingId} className="text-sm leading-5 font-semibold text-content">
             {title || t('askAi.change.title')}
@@ -237,6 +246,8 @@ export function AskAiRequestCard({
           <AskAiManageItem key={call.id} call={call} />
         ) : isBinDesignsCall(call) ? (
           <AskAiBinDesigns key={call.id} call={call} />
+        ) : isReportCall(call) ? (
+          <AskAiReport key={call.id} call={call} />
         ) : isCopySettingsCall(call) ? (
           <AskAiCopySettingsCard key={call.id} call={call} />
         ) : isExportCall(call) ? (
@@ -398,7 +409,9 @@ export function AskAiRequestCard({
                   ? t('askAi.copySettings.open')
                   : exporting
                     ? t('askAi.export.open')
-                    : t('askAi.change.apply')}
+                    : reporting
+                      ? t('askAi.report.send')
+                      : t('askAi.change.apply')}
               </Button>
               <Button
                 variant="secondary"
@@ -406,7 +419,11 @@ export function AskAiRequestCard({
                 disabled={busy}
                 onClick={() => answerChanges(false)}
               >
-                {exporting ? t('askAi.request.notNow') : t('askAi.change.dontApply')}
+                {exporting
+                  ? t('askAi.request.notNow')
+                  : reporting
+                    ? t('askAi.report.dontSend')
+                    : t('askAi.change.dontApply')}
               </Button>
             </>
           ) : (

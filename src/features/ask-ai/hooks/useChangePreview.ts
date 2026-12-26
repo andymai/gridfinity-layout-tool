@@ -15,6 +15,7 @@ import {
 import { isBaseplateCall } from '../utils/baseplateCalls';
 import { isDesignCall } from '../utils/designCalls';
 import { isExportCall } from '../utils/exportCalls';
+import { isReportCall } from '../utils/reportCalls';
 import { isCopySettingsCall } from '../utils/copySettingsCalls';
 import { isRenameCall } from '../utils/renameCalls';
 import { isManageCall } from '../utils/manageCalls';
@@ -25,7 +26,7 @@ const APPEARANCE_KEYS: ReadonlySet<string> = new Set(CATALOG_KEYS);
 
 // Appearance settings belong to no tool, so their change shows in every one.
 // An export or a copy shows nothing before its button opens the window.
-type ChangeTool = AskAiMode | 'appearance' | 'rename' | 'items' | 'export';
+type ChangeTool = AskAiMode | 'appearance' | 'rename' | 'items' | 'export' | 'report';
 
 const toolOf = (call: PreparedCall): ChangeTool =>
   isAppearanceCall(call)
@@ -36,11 +37,13 @@ const toolOf = (call: PreparedCall): ChangeTool =>
         ? 'items'
         : isExportCall(call) || isCopySettingsCall(call)
           ? 'export'
-          : isDesignCall(call)
-            ? 'designer'
-            : isBaseplateCall(call)
-              ? 'baseplate'
-              : 'layout';
+          : isReportCall(call)
+            ? 'report'
+            : isDesignCall(call)
+              ? 'designer'
+              : isBaseplateCall(call)
+                ? 'baseplate'
+                : 'layout';
 
 /** The change that waits for the reader in this tool, and that the tool can show. */
 function waitingChange(
