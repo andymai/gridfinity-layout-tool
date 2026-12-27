@@ -1,17 +1,20 @@
 import { describe, it, expect } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
 import {
   buildBlockerReason,
   fixableIdsFor,
   lidValueSummary,
   railSummary,
 } from './useLidSection.helpers';
+import { useLidSection } from './useLidSection';
+import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { DEFAULT_LID_SLIDE_CONFIG } from '@/features/bin-designer/types/lid';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { slideLidFillOffsetMm } from '@/shared/utils/slideLidPlanForParams';
 import { resolveLidInputs } from '@/shared/utils/lidInputs';
 import { DEFAULT_LID_CONFIG } from '@/features/bin-designer/types';
-import type { LidCompatibilityIssue } from '@/shared/utils/lidCompatibility';
+import type { LidCompatibilityId, LidCompatibilityIssue } from '@/shared/utils/lidCompatibility';
 import type { useTranslation } from '@/i18n';
 
 // Identity translator: returns the key so assertions can pin the chosen branch.
@@ -457,5 +460,62 @@ describe('fixableIdsFor', () => {
       },
     };
     expect(fixableIdsFor(tapered).has('slideFillTooHigh')).toBe(false);
+  });
+});
+
+describe('the Fix button', () => {
+  const { base, lid, walls, handles, wallPattern, dividerPieces } = DEFAULT_BIN_PARAMS;
+  /** A bin where every fix has something to change. */
+  const everyConflict: BinParams = {
+    ...DEFAULT_BIN_PARAMS,
+    width: 1,
+    depth: 2,
+    height: 5,
+    style: 'solid',
+    base: { ...base, solid: true, stackingLip: true },
+    walls: { ...walls, enabled: true },
+    handles: { ...handles, enabled: true },
+    wallPattern: { ...wallPattern, enabled: true },
+    dividerPieces: { ...dividerPieces, height: 40 },
+    lid: {
+      ...lid,
+      enabled: true,
+      attachment: 'slide',
+      stackableTop: true,
+      slide: DEFAULT_LID_SLIDE_CONFIG,
+    },
+  };
+
+  const FIXES: readonly (readonly [LidCompatibilityId, (p: BinParams) => unknown, unknown])[] = [
+    ['wallCutouts', (p) => p.walls.enabled, false],
+    ['wallCutoutsAllSides', (p) => p.walls.enabled, false],
+    ['wallPattern', (p) => p.wallPattern.enabled, false],
+    ['handles', (p) => p.handles.enabled, false],
+    ['handlesAllSides', (p) => p.handles.enabled, false],
+    ['tallDividerPieces', (p) => p.dividerPieces.height, 'auto'],
+    ['slideFlushNeedsNoLip', (p) => p.base.stackingLip, false],
+    ['slideSlotConflict', (p) => p.style, 'standard'],
+    ['slideFillTooHigh', (p) => p.cutoutConfig.topOffset, slideLidFillOffsetMm(everyConflict)],
+    ['hingeStackableTop', (p) => p.lid.stackableTop, false],
+  ];
+
+  const fix = (id: LidCompatibilityId): BinParams => {
+    useDesignerStore.setState({ params: everyConflict });
+    const { result } = renderHook(() => useLidSection());
+    act(() => result.current.handlers.fixIssue(id));
+    return useDesignerStore.getState().params;
+  };
+
+  it('is offered for exactly the issues that have a fix', () => {
+    expect([...fixableIdsFor(DEFAULT_BIN_PARAMS)].sort()).toEqual(FIXES.map(([id]) => id).sort());
+  });
+
+  it.each(FIXES)('changes the design for %s', (id, read, fixed) => {
+    expect(read(everyConflict)).not.toEqual(fixed);
+    expect(read(fix(id))).toEqual(fixed);
+  });
+
+  it('changes nothing for an issue that has no fix', () => {
+    expect(fix('labelTabs')).toBe(everyConflict);
   });
 });
