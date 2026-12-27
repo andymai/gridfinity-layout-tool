@@ -13,6 +13,7 @@ import { ok, err, storageUnavailable } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { designId } from '@/core/types';
 import { _resetSaversForTests } from '@/shared/pwa/saveBeforeReload';
+import { resetAllStores } from '@/test/testUtils';
 import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
 
 vi.mock('@/features/bin-designer/storage/DesignerStorage');
@@ -110,6 +111,7 @@ describe('useUnsavedWarning', () => {
 
   describe('a saved design', () => {
     beforeEach(() => {
+      resetAllStores();
       vi.useFakeTimers();
       vi.mocked(DesignerStorage.updateDesignParams).mockReset();
       _resetDesignSaveGate();
