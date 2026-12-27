@@ -1,0 +1,85 @@
+src/features/generation/worker/generators/__kernel-tests__/holeProbes.ts
+  s_cbdce95362cca9::t_5ac48beb4c6119 1-99
+src/features/generation/worker/generators/binGenerator.scenario.cornerHoles.test.ts
+  s_cbdce95362cca9::t_c8987de87b3fa3 13-14,77,79,215-221
+src/features/generation/worker/generators/binGenerator.scenario.largeMagnets.test.ts
+  s_cbdce95362cca9::t_5a375ccf9e252a 1-165
+src/features/generation/worker/generators/floorPatterns.test.ts
+  s_853f40b579f3cb::t_3e27a6b1489882 212-227
+src/features/generation/worker/generators/floorPatterns.ts
+  s_19c1e8547e0d4e::t_47e72f2405cc26 30-36,48,189-219,228,237-238
+src/features/generation/worker/generators/lightweightBaseBuilder.ts
+  s_dceabde8cd345f::t_0c5487ccefa7ed 59-63,405-420,422
+src/features/generation/worker/generators/socketBuilder.ts
+  s_37d1e98be2413d::t_a6c322aad2f174 49,52,588-596,607
+src/shared/generation/magnetPositions.test.ts
+  s_cbdce95362cca9::t_369a9f8f74fac2 1-36
+src/shared/generation/magnetPositions.ts
+  s_cbdce95362cca9::t_8b7847d0750e5a 12-16,212-251,303-351
+src/shared/generation/meshPersistence.ts
+  s_bcf8548eff3923::t_796723c261fe09 98-99,157
+src/shared/printSettings/gridfinityGeometry.test.ts
+  s_cbdce95362cca9::t_24cdc9bd50d8be 3-4,7,107-146
+src/shared/printSettings/gridfinityGeometry.ts
+  s_37d1e98be2413d::t_eaac9bedb2fb3b 179-213
+src/shared/utils/detachableFeetPlan.test.ts
+  s_cbdce95362cca9::t_19ab99324e0b5f 12-15,363-416
+src/shared/utils/detachableFeetPlan.ts
+  s_cbdce95362cca9::t_606e9d0f692a0d 46,50,529-543,547-548,551,582,602,611,619-620
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f989e7a868da781e5a17aee788506c7460d382a7",
+  "prompts": {},
+  "sessions": {
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_853f40b579f3cb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7bcc5039-3194-4029-b909-7503d8dca733",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
