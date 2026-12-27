@@ -37,11 +37,11 @@ export {
   forgetResize,
   noteImportedStored,
   noteResize,
-  noteSizedIn,
+  noteShapedIn,
   noteStored,
   resizesIn,
-  forgetSizedIn,
-  stepOfSize,
+  forgetShapedIn,
+  stepOfShape,
 } from './resizeSteps';
 
 export { resizeLimitBreached } from './resizeLimits';

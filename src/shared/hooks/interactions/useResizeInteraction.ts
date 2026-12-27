@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { isOk } from '@/core/result';
 import { useInteractionStore, useHalfGridModeStore, useToastStore } from '@/core/store';
 import { canPlaceBin, getPlacementErrorMessage } from '@/shared/utils/validation';
 import { snapResizeRect } from '@/shared/utils/snap';
@@ -256,17 +257,19 @@ export function useResizeInteraction(context: InteractionContext): ModeHandlers<
         }
       }
 
+      const updated = new Set<BinId>();
       execute(() => {
         for (const binId of interaction.binIds) {
           const currentRect = interaction.currentRects.get(binId);
           if (!currentRect) continue;
 
-          updateBin(binId, {
+          const result = updateBin(binId, {
             x: currentRect.x,
             y: currentRect.y,
             width: currentRect.width,
             depth: currentRect.depth,
           });
+          if (isOk(result)) updated.add(binId);
         }
       });
 
@@ -296,7 +299,7 @@ export function useResizeInteraction(context: InteractionContext): ModeHandlers<
       // design, emit only one event (the first encountered) to avoid
       // concurrent IDB writes and duplicate cascade attempts.
       const emittedDesigns = new Set<string>();
-      for (const binId of interaction.binIds) {
+      for (const binId of updated) {
         const bin = findBinById(layout, binId);
         const startRect = interaction.startRects.get(binId);
         const currentRect = interaction.currentRects.get(binId);

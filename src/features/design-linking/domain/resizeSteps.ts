@@ -1,6 +1,7 @@
 import { paramsAtSize } from '@/features/bin-designer';
 import type { BinParams } from '@/features/bin-designer';
 import type { BinId, DesignId } from '@/core/types';
+import { sameCellMask } from '@/shared/utils/binShape';
 import { isSameValue } from '@/shared/utils/isSameValue';
 import type { SyncableDimensions } from '../types';
 import { extractDesignDimensions } from './syncOperations';
@@ -66,7 +67,6 @@ const isSettings = (value: unknown): value is Settings =>
 function settingsAcross(onto: Settings, now: Settings, here: Settings, there: Settings): Settings {
   const next: Record<string, unknown> = { ...onto };
   for (const key of new Set([...Object.keys(here), ...Object.keys(there)])) {
-    if (isSameValue(here[key], there[key])) continue;
     if (isSameValue(now[key], here[key])) next[key] = there[key];
     else {
       const group = [onto[key], now[key], here[key], there[key]];
@@ -91,19 +91,28 @@ export function acrossResize(params: BinParams, here: BinParams, there: BinParam
   return paramsAtSize({ ...resized, ...restored }, size);
 }
 
-const sizedIn = new Map<DesignId, { readonly step: number; readonly size: SyncableDimensions }>();
+type Shape = Pick<BinParams, 'width' | 'depth' | 'cellMask'>;
 
-/** Notes the step that gives a design its size, for a new shape that reaches the bins after it. */
-export function noteSizedIn(id: DesignId, step: number, params: BinParams): void {
-  sizedIn.set(id, { step, size: extractDesignDimensions(params) });
+const shapedIn = new Map<DesignId, { readonly step: number; readonly shape: Shape }>();
+
+/**
+ * Notes the step that gives a design its shape, which reaches the bins later. A
+ * variant with a size of its own can get a new shape at the same size.
+ */
+export function noteShapedIn(id: DesignId, step: number, shape: Shape): void {
+  shapedIn.set(id, { step, shape });
 }
 
-export function stepOfSize(id: DesignId, width: number, depth: number): number | undefined {
-  const known = sizedIn.get(id);
-  return known?.size.width === width && known.size.depth === depth ? known.step : undefined;
+export function stepOfShape(id: DesignId, { width, depth, cellMask }: Shape): number | undefined {
+  const known = shapedIn.get(id);
+  return known?.shape.width === width &&
+    known.shape.depth === depth &&
+    sameCellMask(known.shape.cellMask, cellMask)
+    ? known.step
+    : undefined;
 }
 
-/** Once the bins have seen a size, a sync from another device can bring it again without a step. */
-export function forgetSizedIn(id: DesignId): void {
-  sizedIn.delete(id);
+/** Once the bins have seen a shape, a sync from another device can bring it again without a step. */
+export function forgetShapedIn(id: DesignId): void {
+  shapedIn.delete(id);
 }

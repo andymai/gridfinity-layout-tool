@@ -110,7 +110,14 @@ interface HistoryState {
    * of that step that came late. A step that is no longer held is before them all.
    */
   amendAfter: (step: number, amend: (layout: Layout) => Layout) => void;
+  /** The same for each layout that undo can go back to, for an undo that could not be kept. */
+  amendPast: (amend: (layout: Layout) => Layout) => void;
   clear: () => void;
+}
+
+function amendEntry(entry: HistoryEntry, amend: (layout: Layout) => Layout): HistoryEntry {
+  const layout = amend(entry.layout);
+  return layout === entry.layout ? entry : { ...entry, layout };
 }
 
 /**
@@ -246,16 +253,15 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     const { past, future } = get();
     const done = past.findIndex((entry) => entry.step === step);
     const undone = future.findIndex((entry) => entry.step === step);
-    const amended = (entry: HistoryEntry): HistoryEntry => {
-      const layout = amend(entry.layout);
-      return layout === entry.layout ? entry : { ...entry, layout };
-    };
     // An entry of the past holds the layout from before its step, and one of the future from after it.
     set({
-      past: past.map((entry, i) => (i > done && undone < 0 ? amended(entry) : entry)),
-      future: future.map((entry, i) => (i >= undone ? amended(entry) : entry)),
+      past: past.map((entry, i) => (i > done && undone < 0 ? amendEntry(entry, amend) : entry)),
+      future: future.map((entry, i) => (i >= undone ? amendEntry(entry, amend) : entry)),
     });
   },
+
+  amendPast: (amend) =>
+    set(({ past }) => ({ past: past.map((entry) => amendEntry(entry, amend)) })),
 
   clear: () => {
     set({ past: [], future: [], canUndo: false, canRedo: false });

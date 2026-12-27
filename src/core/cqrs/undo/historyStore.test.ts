@@ -846,6 +846,14 @@ describe('history store', () => {
       expect(names(history().future)).toEqual(['D, late']);
     });
 
+    it('changes the layouts that undo can go back to, and leaves those of redo', () => {
+      threeSteps();
+      history().undo();
+      history().amendPast(late);
+      expect(names(history().past)).toEqual(['A, late', 'B, late']);
+      expect(names(history().future)).toEqual(['D']);
+    });
+
     it('keeps an entry as it is when its layout does not change', () => {
       const [first] = threeSteps();
       const { past } = history();

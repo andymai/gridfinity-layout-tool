@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { binId, designId } from '@/core/types';
+import { paramsAtSize } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { DesignResize } from './resizeSteps';
 import { acrossResize, forgetResize, noteResize, noteStored, resizesIn } from './resizeSteps';
@@ -51,6 +52,21 @@ describe('resizeSteps', () => {
       width: 3,
       wallThickness: 2.4,
       scoop: { enabled: true },
+    });
+  });
+
+  it('takes back a full fill that is held from the floor, after an edit of another setting', () => {
+    const { cutoutConfig } = DEFAULT_BIN_PARAMS;
+    const from = paramsAtSize(
+      { ...DEFAULT_BIN_PARAMS, cutoutConfig: { ...cutoutConfig, fillReference: 'floor' } },
+      { width: 2, depth: 2, height: 3 }
+    );
+    const to = paramsAtSize(from, { width: 2, depth: 2, height: 2 });
+    expect([from.cutoutConfig.topOffset, to.cutoutConfig.topOffset]).toEqual([0, 0]);
+    expect(acrossResize({ ...to, wallThickness: 2.4 }, to, from)).toMatchObject({
+      height: 3,
+      wallThickness: 2.4,
+      cutoutConfig: { topOffset: 0 },
     });
   });
 

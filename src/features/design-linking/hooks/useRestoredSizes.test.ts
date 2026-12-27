@@ -459,6 +459,44 @@ describe('undo and redo of a linked bin resize', () => {
     leave();
   });
 
+  it('keeps the size when the design cannot go back to the old one, also in the steps before', async () => {
+    await open({ width: 17 }, [{ width: gridUnits(17) }]);
+    expectOk(createCqrsMutations(commandBus).updateBin(FIRST, { y: gridUnits(3) }));
+    resize(FIRST, { width: 4 });
+    const floorPattern = { ...DEFAULT_FLOOR_PATTERN_CONFIG, enabled: true };
+    expectOk(await updateDesignParams(id, { ...(await stored()), floorPattern }));
+
+    undo();
+    expect((await stored()).width).toBe(4);
+    expect(sizes()).toEqual(['4x2']);
+    expect(useToastStore.getState().toasts.at(-1)?.message).toContain('The bin kept its size');
+
+    undo();
+    expect((await stored()).width).toBe(4);
+    expect(sizes()).toEqual(['4x2']);
+    expect(useLayoutStore.getState().layout.bins[0].y).toBe(0);
+    leave();
+  });
+
+  it('takes the design back on another undo when it could not be stored', async () => {
+    await open({});
+    resize(FIRST, { width: 3 });
+    expect((await stored()).width).toBe(3);
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    undo();
+    await settleDesignSaves();
+    put.mockRestore();
+    expect((await stored()).width).toBe(3);
+
+    redo();
+    undo();
+    expect((await stored()).width).toBe(2);
+    expect(sizes()).toEqual(['2x2']);
+    leave();
+  });
+
   it('says nothing but the undo itself', async () => {
     await open({});
     resize(FIRST, { width: 3 });
@@ -791,6 +829,35 @@ describe('undo and redo of a linked bin resize', () => {
     undo();
     expect(sizes()).toEqual(['3x2', '3x2']);
     expect(shapes()).toEqual([cellMask, cellMask]);
+    leave();
+  });
+
+  it('takes the new shape of a variant with a size of its own in the same step', async () => {
+    const cellMask = lShape(6, 4);
+    const wide = { width: gridUnits(3), cellMask };
+    await open({ width: 3, cellMask }, [wide, wide]);
+    const variant = expectOk(await createVariant(id, 'Pens, wide', { dimensions: { width: 3 } }));
+    act(() => registerDesign(variant));
+    act(() => {
+      const { layout } = useLayoutStore.getState();
+      const [first, second] = layout.bins;
+      useLayoutStore.setState({
+        layout: { ...layout, bins: [first, { ...second, linkedDesignId: variant.id }] },
+      });
+    });
+    const shapes = () => useLayoutStore.getState().layout.bins.map((bin) => bin.cellMask);
+    resize(FIRST, { width: 2 });
+    await stored();
+    await waitFor(() => expect(shapes()).toEqual([undefined, undefined]));
+    expect(sizes()).toEqual(['2x2', '3x2']);
+    expect(steps()).toBe(1);
+
+    undo();
+    await stored();
+    expect(sizes()).toEqual(['3x2', '3x2']);
+    expect(shapes()).toEqual([cellMask, cellMask]);
+    expect(expectOk(await loadDesign(variant.id)).params?.cellMask).toEqual(cellMask);
+    expect(steps()).toBe(0);
     leave();
   });
 

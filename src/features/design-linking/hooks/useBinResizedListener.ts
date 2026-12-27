@@ -39,7 +39,7 @@ import {
 } from '@/features/bin-designer';
 import { isErr, isOk } from '@/core/result';
 import { gridUnits } from '@/core/types';
-import type { Bin } from '@/core/types';
+import type { Bin, Layout } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { getPlacementErrorMessage } from '@/shared/utils/validation';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
@@ -63,7 +63,7 @@ import {
   extractDesignDimensions,
   forgetResize,
   noteImportedStored,
-  noteSizedIn,
+  noteShapedIn,
   noteStored,
   planSiblingCascade,
   resizeBlockedBySupport,
@@ -300,16 +300,14 @@ export function useBinResizedListener(): void {
           if (isNewest()) back.add(binId);
           for (const id of back) updateBinRef.current(id, restore);
         });
-        if (step !== undefined) {
-          useHistoryStore.getState().amendAfter(step, (layout) =>
-            layout.bins.some(taken)
-              ? {
-                  ...layout,
-                  bins: layout.bins.map((b) => (taken(b) ? { ...b, ...restore } : b)),
-                }
-              : layout
-          );
-        }
+        const putBack = (layout: Layout): Layout =>
+          layout.bins.some(taken)
+            ? { ...layout, bins: layout.bins.map((b) => (taken(b) ? { ...b, ...restore } : b)) }
+            : layout;
+        const { amendAfter, amendPast } = useHistoryStore.getState();
+        // An undo came back to the size that is refused, and the steps before it have it too.
+        if (restored?.direction === 'undo') amendPast(putBack);
+        else if (step !== undefined) amendAfter(step, putBack);
         if (!isNewest()) return true;
         addToastRef.current(limitNotice(limit, name, tRef.current));
         return true;
@@ -402,7 +400,7 @@ export function useBinResizedListener(): void {
           }
         }
         for (const { id, params } of [saved, ...variants]) {
-          if (params) noteSizedIn(id, step, params);
+          if (params) noteShapedIn(id, step, params);
         }
       };
       const announceVariants = (): void => {

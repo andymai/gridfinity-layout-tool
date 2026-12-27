@@ -39,8 +39,8 @@ import {
   planSiblingCascade,
   resizeOrder,
   acrossTurn,
-  forgetSizedIn,
-  stepOfSize,
+  forgetShapedIn,
+  stepOfShape,
   syncDeclineKey,
 } from '../domain';
 
@@ -98,12 +98,12 @@ export function useDesignSavedListener(): void {
       if (!opened && old?.mask === now?.mask) return [];
       const shape = wellFormedCellMask(ref.cellMask) ?? null;
       if (sameCellMask(wellFormedCellMask(bin.cellMask), shape)) return [];
-      const resized = old !== undefined && old.size !== now?.size;
-      const step = resized ? stepOfSize(ref.id, ref.width, ref.depth) : undefined;
+      const step = old && stepOfShape(ref.id, ref);
       return [{ id: bin.id, shape, step }];
     });
     for (const [id, now] of shapes) {
-      if (seen?.shapes.get(id)?.size !== now.size) forgetSizedIn(id);
+      const old = seen?.shapes.get(id);
+      if (old?.size !== now.size || old.mask !== now.mask) forgetShapedIn(id);
     }
     if (stale.length === 0) return;
     const updated: BinId[] = [];
