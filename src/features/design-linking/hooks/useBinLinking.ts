@@ -32,7 +32,7 @@ import {
   createBinSyncUpdate,
   acrossTurn,
 } from '../domain';
-import type { BinId, DesignId, SyncResult } from '../types';
+import type { BinId, DesignId, PendingSyncState, SyncResult } from '../types';
 import { isErr, isOk } from '@/core/result';
 import { sizeName } from '@/shared/utils/sizeName';
 import { useTranslation } from '@/i18n';
@@ -60,7 +60,11 @@ interface UseBinLinkingReturn {
   promptSyncIfNeeded: (binIds: BinId[], designId: DesignId) => Promise<void>;
 
   /** Execute sync from design to bins (undoable). Returns result summary. */
-  executeSyncFromDesign: (binIds: BinId[], designId: DesignId) => Promise<SyncResult>;
+  executeSyncFromDesign: (
+    binIds: BinId[],
+    designId: DesignId,
+    designBefore?: PendingSyncState['designBefore']
+  ) => Promise<SyncResult>;
 
   /** Realign a linked design's fractional edge to where `binId` sits. */
   matchDesignEdgesToDrawer: (designId: DesignId, binId: BinId) => Promise<void>;
@@ -207,7 +211,11 @@ export function useBinLinking(): UseBinLinkingReturn {
 
   // Execute sync from design to bins
   const executeSyncFromDesign = useCallback(
-    async (binIds: BinId[], designId: DesignId): Promise<SyncResult> => {
+    async (
+      binIds: BinId[],
+      designId: DesignId,
+      designBefore?: PendingSyncState['designBefore']
+    ): Promise<SyncResult> => {
       const bins = layout.bins.filter((b) => binIds.includes(b.id));
       const totalLinked = bins.length;
 
@@ -220,7 +228,8 @@ export function useBinLinking(): UseBinLinkingReturn {
         return { synced: [], unlinked: [], totalLinked };
       }
       const designDims = extractDesignDimensions(designResult.value.params);
-      const eligibility = checkBatchSyncEligibility(bins, designDims, layout);
+      const before = designBefore ?? designDims;
+      const eligibility = checkBatchSyncEligibility(bins, designDims, layout, before);
       const placed = new Map(bins.map((bin) => [bin.id, bin]));
 
       const synced: BinId[] = [];
@@ -230,7 +239,7 @@ export function useBinLinking(): UseBinLinkingReturn {
         for (const elig of eligibility) {
           const bin = placed.get(elig.binId);
           if (elig.canSync && bin) {
-            updateBin(elig.binId, createBinSyncUpdate(acrossTurn(designDims, bin, designDims)));
+            updateBin(elig.binId, createBinSyncUpdate(acrossTurn(designDims, bin, before)));
             synced.push(elig.binId);
           } else {
             // Unlink bin that can't sync

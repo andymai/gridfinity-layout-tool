@@ -554,6 +554,33 @@ describe('useBinLinking', () => {
       expect([...useBinPulseStore.getState().pulsing]).toEqual(['bin-1']);
     });
 
+    it('keeps a bin turned that stood turned on the design before it grew', async () => {
+      const { mockUpdateBin } = setupStores([
+        makeBin({
+          id: binId('bin-1'),
+          width: gridUnits(1),
+          depth: gridUnits(3),
+          height: heightUnits(4),
+        }),
+      ]);
+      vi.mocked(DesignerStorage.loadDesign).mockResolvedValue(
+        ok({ params: makeDesignParams({ width: 4, depth: 1, height: 4 }) } as never)
+      );
+      const { result } = renderHook(() => useBinLinking());
+
+      await act(async () => {
+        await result.current.executeSyncFromDesign([binId('bin-1')], designId('design-1'), {
+          width: 3,
+          depth: 1,
+        });
+      });
+
+      expect(mockUpdateBin).toHaveBeenCalledWith(
+        'bin-1',
+        expect.objectContaining({ width: 1, depth: 4 })
+      );
+    });
+
     it('unlinks bins that cannot sync due to collision', async () => {
       const { mockUpdateBin } = setupStores([
         makeBin({

@@ -3,6 +3,7 @@ import {
   extractBinDimensions,
   extractDesignDimensions,
   createBinSyncUpdate,
+  onTopOf,
   partitionSyncableByLock,
   formatDimensions,
 } from './syncOperations';
@@ -179,5 +180,18 @@ describe('syncOperations', () => {
       expect(result.syncable).toHaveLength(2);
       expect(result.locked).toHaveLength(0);
     });
+  });
+});
+
+describe('onTopOf', () => {
+  const from = { width: 3, depth: 1, height: 3 };
+  const now = { width: 4, depth: 1, height: 5 };
+
+  it('keeps what the other resize did to the sides that this one leaves alone', () => {
+    expect(onTopOf(now, from, { ...from, depth: 2 })).toEqual({ width: 4, depth: 2, height: 5 });
+  });
+
+  it('takes its own size for a side that both change', () => {
+    expect(onTopOf(now, from, { ...from, width: 6 })).toEqual({ width: 6, depth: 1, height: 5 });
   });
 });

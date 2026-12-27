@@ -50,6 +50,23 @@ export function acrossTurn(
 }
 
 /**
+ * The size of a design that another resize brought to `now` while the one that
+ * takes a bin `from` a size `to` another waited: a side that this one leaves
+ * alone keeps what the other gave it. All three stand as the design does.
+ */
+export function onTopOf(
+  now: SyncableDimensions,
+  from: SyncableDimensions,
+  to: SyncableDimensions
+): SyncableDimensions {
+  return {
+    width: to.width === from.width ? now.width : to.width,
+    depth: to.depth === from.depth ? now.depth : to.depth,
+    height: to.height === from.height ? now.height : to.height,
+  };
+}
+
+/**
  * Split sync candidates into the bins a dimension change may rewrite and the
  * ones whose size the user froze.
  *

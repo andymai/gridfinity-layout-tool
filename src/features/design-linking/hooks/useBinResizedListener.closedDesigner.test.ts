@@ -161,6 +161,59 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
     expect(bins.map(({ width, depth, height }) => ({ width, depth, height }))).toEqual([to, to]);
   });
 
+  it.each([
+    { name: 'a height', edit: { height: 6 }, size: [4, 1, 6] },
+    { name: 'the same side', edit: { depth: 5 }, size: [5, 1, 3] },
+    { name: 'the other side', edit: { width: 2 }, size: [4, 2, 3] },
+  ])('puts $name of a turned bin on top of a resize that is still saving', async (second) => {
+    const size = { width: 3, depth: 1, height: 3 };
+    expectOk(await DesignerStorage.updateDesignParams(id, { ...DEFAULT_BIN_PARAMS, ...size }));
+    registerDesign(expectOk(await loadDesign(id)));
+    const placed = (name: string, y: number, width: number, depth: number) =>
+      createTestBin({
+        id: binId(name),
+        y: gridUnits(y),
+        width: gridUnits(width),
+        depth: gridUnits(depth),
+        height: heightUnits(3),
+        linkedDesignId: id,
+      });
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        drawer: { width: gridUnits(8), depth: gridUnits(8), height: heightUnits(20) },
+        bins: [placed('a', 0, 3, 1), placed('b', 2, 1, 3)],
+      }),
+    });
+    const leave = openLayoutPage();
+    const change = (name: string, from: typeof size, to: Partial<typeof size>): void => {
+      const next = { ...from, ...to };
+      createCqrsMutations(commandBus).updateBin(binId(name), {
+        width: gridUnits(next.width),
+        depth: gridUnits(next.depth),
+        height: heightUnits(next.height),
+      });
+      emitSyncEvent({
+        type: 'bin-resized',
+        binId: binId(name),
+        linkedDesignId: id,
+        newDimensions: next,
+        previousDimensions: from,
+      });
+    };
+
+    change('a', size, { width: 4 });
+    change('b', { width: 1, depth: 3, height: 3 }, second.edit);
+    await settleDesignSaves();
+    leave();
+
+    const [width, depth, height] = second.size;
+    expect(expectOk(await loadDesign(id)).params).toMatchObject({ width, depth, height });
+    expect(useLayoutStore.getState().layout.bins).toMatchObject([
+      { width, depth, height },
+      { width: depth, depth: width, height },
+    ]);
+  });
+
   it('shows the name in the designer that the new size gave the design', async () => {
     const leave = openLayoutPage();
     resize(WIDER);

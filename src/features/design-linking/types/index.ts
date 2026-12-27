@@ -89,6 +89,8 @@ export interface PendingSyncState {
   readonly eligibility: SyncEligibility[];
   /** True if selected bins have varying dimensions */
   readonly binsHaveVaryingDimensions: boolean;
+  /** The design's footprint before the resize that asks: it shows which bins stand turned. */
+  readonly designBefore?: { readonly width: number; readonly depth: number };
 }
 
 /** State for the delete warning dialog */
