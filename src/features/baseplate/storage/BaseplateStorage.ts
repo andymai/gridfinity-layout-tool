@@ -12,6 +12,7 @@ import type { BaseplateDesignId, StoredBaseplateParams } from '@/core/types';
 import { baseplateDesignId } from '@/core/types';
 import { isoStampAfter } from '@/shared/utils/editStamp';
 import { sameJson } from '@/shared/utils/stableJson';
+import { forgetUnsaved } from '@/shared/pwa/saveBeforeReload';
 import { migrateBaseplateParams } from '@/core/baseplateDefaults';
 import type { Result, StorageError } from '@/core/result';
 import {
@@ -210,6 +211,7 @@ export async function deleteDesign(id: BaseplateDesignId): Promise<Result<void, 
     }
 
     await db.delete(DESIGNS_STORE, id);
+    forgetUnsaved(`baseplate:${id}`);
     emitBaseplateEvent({ type: 'delete', id, deletedAt: new Date().toISOString() });
     return ok(undefined);
   } catch (e) {

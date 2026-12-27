@@ -135,7 +135,10 @@ export function useBaseplateAutoSave(): SaveStatus {
       // debounce, and a library copy left behind it is what
       // `useBaseplateLibraryInit` restores over the edit on the next load.
       const write = updateDesignParams(designId, paramsToSave);
-      reloadAfter(`baseplate:${designId}`, write.then(isOk));
+      reloadAfter(
+        `baseplate:${designId}`,
+        write.then((stored) => isOk(stored) || stored.error.code === 'STORAGE_NOT_FOUND')
+      );
       const result = await write;
       if (superseded()) return;
       if (!isOk(result)) {

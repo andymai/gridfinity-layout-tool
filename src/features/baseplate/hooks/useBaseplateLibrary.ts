@@ -9,6 +9,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
 import { useMutations } from '@/shared/contexts';
+import { reloadAfter } from '@/shared/pwa/saveBeforeReload';
 import type { BaseplateDesignId, StoredBaseplateParams } from '@/core/types';
 import type { Result, StorageError } from '@/core/result';
 import { isOk } from '@/core/result';
@@ -120,7 +121,9 @@ export function useBaseplateLibrary(): UseBaseplateLibrary {
       id: BaseplateDesignId,
       name: string
     ): Promise<Result<SavedBaseplateDesign, StorageError>> => {
-      const result = await updateDesignName(id, name);
+      const write = updateDesignName(id, name);
+      reloadAfter(null, write.then(isOk));
+      const result = await write;
       if (isOk(result)) {
         upsertRegistryEntry(refFromDesign(result.value));
       }

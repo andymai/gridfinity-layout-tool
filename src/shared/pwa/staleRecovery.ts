@@ -169,7 +169,7 @@ async function recover(
   reason: string,
   { dropWasmCache = false, force = false }: RecoverOptions
 ): Promise<boolean> {
-  if (!force && !(await saveEdits())) return false;
+  if (!(await saveEdits()) && !force) return false;
   // Asked again, because the save can take seconds.
   const keepsFiles = isOffline();
   if (keepsFiles && !force) return false;

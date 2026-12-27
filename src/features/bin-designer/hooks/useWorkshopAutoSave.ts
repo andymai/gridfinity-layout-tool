@@ -17,6 +17,7 @@ import type { DesignId } from '@/core/types';
 import type { ItemEnvelope, ItemStructure } from '@/shared/types/item';
 import { assemblyHeightUnits } from '@/shared/types/assemblyPlacement';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import { reloadAfter } from '@/shared/pwa/saveBeforeReload';
 import {
   loadDesign,
   saveDesign,
@@ -70,7 +71,9 @@ async function persistExisting(
 }
 
 async function persistName(id: DesignId, name: string): Promise<void> {
-  const result = await updateDesignName(id, name);
+  const write = updateDesignName(id, name);
+  reloadAfter(`design-name:${id}`, write.then(isOk));
+  const result = await write;
   if (isOk(result)) renameRegistryEntry(result.value.id, result.value.name);
 }
 
@@ -109,7 +112,9 @@ export function useWorkshopAutoSave(): void {
         return;
       }
       if (creatingRef.current) return;
-      write.schedule('design:new-assembly', () => {
+      // Each unsaved build has its own session, so the save of one does not vouch for another.
+      const draft = useDesignerStore.getState().designSession;
+      write.schedule(`design:new-assembly-${draft}`, () => {
         creatingRef.current = true;
         const thumbnail =
           generationStatus === 'complete' ? assemblyThumbnail(envelope, structure) : null;

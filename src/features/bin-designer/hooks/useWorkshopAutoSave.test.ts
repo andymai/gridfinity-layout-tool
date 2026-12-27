@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { ok } from '@/core/result';
+import { err, ok, storageUnavailable } from '@/core/result';
 import type * as DesignerStorageModule from '../storage/DesignerStorage';
 import { designId } from '@/core/types';
+import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
 
 const saveDesignMock = vi.fn();
 const loadDesignMock = vi.fn();
@@ -39,6 +40,7 @@ const savedRow = (id: string): Record<string, unknown> => ({
 describe('useWorkshopAutoSave', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    _resetSaversForTests();
     vi.useFakeTimers();
     useDesignerStore.setState(useDesignerStore.getInitialState());
     useDesignerStore.getState().newDesign('assembly');
@@ -113,6 +115,42 @@ describe('useWorkshopAutoSave', () => {
     expect(updateDesignNameMock).toHaveBeenCalledWith('design_1_abcdef', 'Workbench');
     unmount();
     vi.useRealTimers();
+  });
+
+  it('tells a reload about a rename that failed after the first save', async () => {
+    let finishSave: (result: unknown) => void = () => {};
+    saveDesignMock.mockReturnValueOnce(new Promise((resolve) => (finishSave = resolve)));
+    updateDesignNameMock.mockResolvedValue(err(storageUnavailable('indexedDB')));
+    const { unmount } = renderHook(() => useWorkshopAutoSave());
+    act(() => useDesignerStore.getState().addAssemblyPart('post', null));
+    await act(async () => {
+      vi.advanceTimersByTime(1100);
+    });
+    act(() => useDesignerStore.getState().setDesignName('Workbench'));
+    await act(async () => finishSave(ok(savedRow('design_1_abcdef'))));
+    unmount();
+    vi.useRealTimers();
+    expect(updateDesignNameMock).toHaveBeenCalledOnce();
+    expect(await saveEdits()).toBe(false);
+  });
+
+  it('still tells a reload about an unsaved build after another build was created', async () => {
+    saveDesignMock
+      .mockResolvedValueOnce(err(storageUnavailable('indexedDB')))
+      .mockResolvedValueOnce(ok(savedRow('design_2_abcdef')));
+    const { unmount } = renderHook(() => useWorkshopAutoSave());
+    for (const start of [() => {}, () => useDesignerStore.getState().newDesign('assembly')]) {
+      act(start);
+      act(() => useDesignerStore.getState().addAssemblyPart('post', null));
+      await act(async () => {
+        vi.advanceTimersByTime(1100);
+      });
+      await act(async () => {});
+    }
+    unmount();
+    vi.useRealTimers();
+    expect(useDesignerStore.getState().currentDesignId).toBe('design_2_abcdef');
+    expect(await saveEdits()).toBe(false);
   });
 
   it('persists a structure edit debounced, merging over the loaded record', async () => {

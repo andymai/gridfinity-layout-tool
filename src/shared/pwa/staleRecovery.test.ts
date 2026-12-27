@@ -362,6 +362,19 @@ describe('reloadApp', () => {
     expect(cacheDelete).not.toHaveBeenCalled();
   });
 
+  it('keeps the files when the connection drops while the edits are stored', async () => {
+    const done = saveBeforeReload(async () => {
+      Object.assign(navigator, { onLine: false });
+      done();
+      return true;
+    });
+
+    reloadApp('dialog_chunk_load:HelpModal');
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect(unregister).not.toHaveBeenCalled();
+    expect(cacheDelete).not.toHaveBeenCalled();
+  });
+
   it('stores waiting edits first, also offline', async () => {
     vi.stubGlobal('navigator', { onLine: false, serviceWorker: undefined });
     let finish = (_isStored: boolean): void => {};

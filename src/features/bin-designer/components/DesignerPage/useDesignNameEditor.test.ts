@@ -4,6 +4,7 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import type * as DesignerStorageModule from '@/features/bin-designer/storage/DesignerStorage';
 
 const saveDesignSpy = vi.fn();
+const renameFails = { next: false };
 
 vi.mock('@/features/bin-designer/storage/DesignerStorage', async (importOriginal) => {
   const actual = await importOriginal<typeof DesignerStorageModule>();
@@ -13,9 +14,16 @@ vi.mock('@/features/bin-designer/storage/DesignerStorage', async (importOriginal
       saveDesignSpy(...args);
       return actual.saveDesign(...args);
     },
+    updateDesignName: async (...args: Parameters<typeof actual.updateDesignName>) => {
+      if (!renameFails.next) return actual.updateDesignName(...args);
+      renameFails.next = false;
+      return err(storageUnavailable('indexedDB'));
+    },
   };
 });
 
+import { err, storageUnavailable } from '@/core/result';
+import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { useDesignNameEditor } from './useDesignNameEditor';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
@@ -144,8 +152,26 @@ describe('useDesignNameEditor', () => {
     await resetDesignerDb();
     localStorage.clear();
     saveDesignSpy.mockClear();
+    _resetSaversForTests();
     resetAllStores();
     useDesignerStore.setState(useDesignerStore.getInitialState());
+  });
+
+  it.each([
+    ['bin', openPreviousBin],
+    [
+      'Workshop build',
+      async () => useDesignerStore.getState().loadDesign(await saveWorkshopDesign()),
+    ],
+  ])('tells a reload about a %s name until it is stored', async (_kind, open) => {
+    await open();
+    renameFails.next = true;
+    renameFromHeader('Pliers');
+    expect(await saveEdits()).toBe(false);
+    expect(await saveEdits()).toBe(false);
+
+    renameFromHeader('Pliers again');
+    expect(await saveEdits()).toBe(true);
   });
 
   describe('renaming a design that is not a bin', () => {

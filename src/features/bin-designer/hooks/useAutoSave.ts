@@ -211,7 +211,10 @@ export function useAutoSave(): void {
       if (isInFlight(paramsToSave, configToSave) && inFlight.current) {
         inFlight.current = { ...inFlight.current, write };
       }
-      trackDesignWrite(write.then((outcome) => outcome !== 'failed'));
+      trackDesignWrite(
+        write.then((outcome) => outcome !== 'failed'),
+        `design:${designId}`
+      );
       return write;
     },
     []

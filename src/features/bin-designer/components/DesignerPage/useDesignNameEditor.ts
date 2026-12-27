@@ -21,6 +21,7 @@ import {
 } from '@/features/bin-designer/store/customBinRegistry';
 import { designId } from '@/core/types';
 import { useTranslation } from '@/i18n';
+import { reloadAfter } from '@/shared/pwa/saveBeforeReload';
 import type { RefObject } from 'react';
 
 export interface DesignNameEditor {
@@ -89,7 +90,9 @@ export function useDesignNameEditor(): DesignNameEditor {
     // keep the last bin's, and their own autosave creates their record.
     if (itemKind !== 'bin') {
       if (currentDesignId) {
-        void updateDesignName(designId(currentDesignId), name).then((result) => {
+        const write = updateDesignName(designId(currentDesignId), name);
+        reloadAfter(`design-name:${currentDesignId}`, write.then(isOk));
+        void write.then((result) => {
           if (isOk(result)) renameRegistryEntry(result.value.id, result.value.name);
         });
       }
@@ -98,7 +101,9 @@ export function useDesignNameEditor(): DesignNameEditor {
 
     // Persist rename for existing designs
     if (currentDesignId) {
-      void updateDesignName(designId(currentDesignId), name).then((result) => {
+      const write = updateDesignName(designId(currentDesignId), name);
+      reloadAfter(`design-name:${currentDesignId}`, write.then(isOk));
+      void write.then((result) => {
         if (isOk(result)) {
           registerDesign(result.value);
         }
