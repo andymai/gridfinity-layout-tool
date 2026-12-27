@@ -73,6 +73,42 @@ describe('noteFailedDeletion', () => {
     expect(isUnfinished()).toBe(true);
   });
 
+  describe('the restart of sync', () => {
+    const OTHER: SessionUser = { userId: 'u2', provider: 'github', email: 'b@x' };
+    const timesKept = (): number => useUnfinishedDeletion.getState().timesKept;
+
+    it('comes at once when the server has named the owner again already', () => {
+      namePerson();
+      noteFailedDeletion(USER);
+      expect(timesKept()).toBe(1);
+    });
+
+    it('waits for the server to name the owner, and comes once', () => {
+      noteFailedDeletion(USER);
+      expect(timesKept()).toBe(0);
+      namePerson();
+      namePerson();
+      expect(timesKept()).toBe(1);
+    });
+
+    it('waits until the deletion cannot run any more', async () => {
+      vi.mocked(getMe).mockImplementation(async () => ({ ...USER }));
+      noteFailedDeletion(USER, Date.now() + MAY_RUN_MS);
+      namePerson();
+      expect(timesKept()).toBe(0);
+      await vi.advanceTimersByTimeAsync(MAY_RUN_MS);
+      expect(timesKept()).toBe(1);
+    });
+
+    it('does not come for somebody else who signed in since', () => {
+      useSessionStore.setState({ user: OTHER });
+      noteFailedDeletion(OTHER, 0, USER);
+      useSessionStore.getState().setAuthenticated({ ...OTHER });
+      expect(isUnfinished()).toBe(false);
+      expect(timesKept()).toBe(0);
+    });
+  });
+
   it.each([
     ['the deletion is forgotten', forgetUnfinishedDeletion],
     ['the stores are reset for the next test', resetAllStores],

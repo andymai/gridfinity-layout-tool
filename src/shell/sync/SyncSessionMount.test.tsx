@@ -133,6 +133,19 @@ describe('SyncSessionMount', () => {
     expect(endMeshCloudSession).toHaveBeenCalledTimes(1);
   });
 
+  it('merges and starts sync again when the server kept the account after a deletion', async () => {
+    claimSettlingLater()({ status: 'merged', pulled: 0, pushed: 0 });
+    await act(async () => void render(<SyncSessionMount />));
+    expect(start).toHaveBeenCalledTimes(1);
+
+    act(() => noteFailedDeletion(USER));
+    expect(runClaim).toHaveBeenCalledTimes(1);
+    await act(async () => useSessionStore.setState({ user: { ...USER } }));
+
+    expect(vi.mocked(runClaim).mock.calls.map(([ctx]) => ctx.userId)).toEqual(['u1', 'u1']);
+    expect(start).toHaveBeenCalledTimes(2);
+  });
+
   it('says that a deletion is unfinished once the session ends, with no settings open', async () => {
     claimSettlingLater();
     render(<SyncSessionMount />);
