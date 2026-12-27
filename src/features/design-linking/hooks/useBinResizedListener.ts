@@ -15,7 +15,6 @@
 
 import { useEffect, useRef } from 'react';
 import { useToastStore } from '@/core/store';
-import type { ToastType } from '@/core/store/toast';
 import { currentUndoStep, joinUndoStep } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useMutations } from '@/shared/contexts';
@@ -31,7 +30,6 @@ import {
   takeUnsavedEditOf,
   validateParamsCompartments,
   registerDesign,
-  DESIGNER_CONSTRAINTS,
   useCustomBins,
   useDesignerStore,
   loadDesign,
@@ -43,12 +41,15 @@ import type { Bin } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { getPlacementErrorMessage } from '@/shared/utils/validation';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
+import { isTurnedPlacement } from '@/shared/utils/placementTurn';
 import { emitSyncEvent, onSyncEvent } from '../events';
 import type { BinResizedEvent } from '../events';
 import { useLinkingStore } from '../store';
 import { saveImportedFootprint } from './importedFootprint';
-import { resizeWarnings } from '../domain/resizeWarnings';
+import { cascadeNotice, limitNotice, resizeWarnings } from '../domain/resizeWarnings';
+import type { ResizeNotice } from '../domain/resizeWarnings';
 import { useBinLinking } from './useBinLinking';
+import type { Footprints, SyncableDimensions } from '../types';
 import {
   getBinsLinkedToDesign,
   compareDimensions,
@@ -66,6 +67,9 @@ import {
   resizeLimitBreached,
   resizeOrder,
   resizesIn,
+  acrossTurn,
+  onTopOf,
+  turnedSize,
 } from '../domain';
 
 /** A resize with the undo step that it belongs to, read when it happens: later edits add steps. */
@@ -86,10 +90,23 @@ function resizeOf(event: BinResizedEvent): Resize {
   return { ...event, step };
 }
 
-interface UpdateToast {
-  readonly message: string;
-  readonly type: ToastType;
-  readonly duration: number;
+/** What a resize has to know about the time that it waited for the write before it. */
+interface Waited {
+  /** Whether its bin stands turned. Unknown for a design that is not in the registry. */
+  readonly turned: boolean | undefined;
+  /** The size that another resize gave the design since. */
+  readonly now: SyncableDimensions | undefined;
+  /** What it did itself, when it runs again. */
+  readonly again: Replaced | undefined;
+}
+
+/** A resize that is stored, but moved no other bin because a newer one of its design came. */
+interface Replaced {
+  readonly event: Resize;
+  readonly turned: boolean;
+  readonly size: SyncableDimensions;
+  /** The footprints that the other bins can still stand on. */
+  readonly before: Footprints;
 }
 
 export function useBinResizedListener(): void {
@@ -116,10 +133,14 @@ export function useBinResizedListener(): void {
 
   // A resize that a newer one of its design replaced moves no other bin and shows no notice
   const newestResize = useRef(new Map<string, Resize>());
-  const replacedResize = useRef(new Map<string, Resize>());
+  const replacedResize = useRef(new Map<string, Replaced>());
 
   useEffect(() => {
     let left = false;
+    const lastSizes = new Map<string, SyncableDimensions>();
+    // Until a resize is saved, the registry has the size from before it, so the next
+    // resize of the same bin takes its turn from here.
+    const turns = new Map<BinResizedEvent, boolean | undefined>();
     const off = onSyncEvent<BinResizedEvent>('bin-resized', (event) => {
       useLinkingStore.getState().dropSyncDialogs(event.linkedDesignId);
       void handleBinResized(resizeOf(event));
@@ -188,7 +209,7 @@ export function useBinResizedListener(): void {
       });
     }
 
-    async function handleBinResized(event: Resize): Promise<void> {
+    async function handleBinResized(event: Resize, again?: Replaced): Promise<void> {
       const { linkedDesignId } = event;
 
       const ref = registryRef.current.find((r) => r.id === linkedDesignId);
@@ -202,30 +223,51 @@ export function useBinResizedListener(): void {
       newestResize.current.set(linkedDesignId, event);
       // Read now, since an edit can come while the write waits for its turn.
       const { params: shownBefore } = useDesignerStore.getState();
-      await queueDesignWrite(() => resizeDesign(event, shownBefore));
+      const last = lastSizes.get(linkedDesignId);
+      const unsaved = [...turns].find(([other]) => other.binId === event.binId);
+      const turned = again
+        ? again.turned
+        : unsaved
+          ? unsaved[1]
+          : ref && isTurnedPlacement(event.previousDimensions, ref);
+      turns.set(event, turned);
+      try {
+        await queueDesignWrite(() => {
+          const now = lastSizes.get(linkedDesignId);
+          const waited = { turned, now: now === last ? undefined : now, again };
+          return resizeDesign(event, shownBefore, waited);
+        });
+      } finally {
+        turns.delete(event);
+      }
       const replaced = replacedResize.current.get(linkedDesignId);
       if (!replaced || newestResize.current.get(linkedDesignId) !== event) return;
       // This size was refused, so the design keeps the one before it, which the other bins still need
       replacedResize.current.delete(linkedDesignId);
-      await handleBinResized(replaced);
+      await handleBinResized(replaced.event, replaced);
     }
 
     /** False when an edit of the design is still not in storage. */
-    async function resizeDesign(event: Resize, shownBefore: BinParams): Promise<boolean> {
+    async function resizeDesign(
+      event: Resize,
+      shownBefore: BinParams,
+      { turned, now, again }: Waited
+    ): Promise<boolean> {
       const { binId, linkedDesignId, step, restored } = event;
       // Asked again after each wait: a newer resize or an undo speaks for the design then.
       const isNewest = (): boolean => newestResize.current.get(linkedDesignId) === event;
       const undone = restored && resizesIn(restored.step).get(linkedDesignId)?.stored;
-      // A bin can stand turned to its design, so undo takes the size of the design itself.
-      const newDimensions = undone
-        ? extractDesignDimensions(restored.direction === 'undo' ? undone.from : undone.to)
-        : event.newDimensions;
       const forget = (): void => {
         if (!restored && step !== undefined) forgetResize(step, linkedDesignId);
       };
 
-      const refusedBySupport = (): boolean => {
-        const blocker = resizeBlockedBySupport(layoutRef.current, linkedDesignId, newDimensions);
+      const refusedBySupport = (size: SyncableDimensions, designBefore: Footprints): boolean => {
+        const blocker = resizeBlockedBySupport(
+          layoutRef.current,
+          linkedDesignId,
+          size,
+          designBefore
+        );
         if (!blocker) return false;
         addToastRef.current({
           message: getPlacementErrorMessage(
@@ -241,8 +283,12 @@ export function useBinResizedListener(): void {
 
       // The layout grid holds bins the designer cannot, and sync refuses such a
       // design, so the bin goes back to the size its design still has.
-      const refusedByLimits = (params: BinParams, name: string): boolean => {
-        const limit = resizeLimitBreached(params, newDimensions);
+      const refusedByLimits = (
+        params: BinParams,
+        name: string,
+        size: SyncableDimensions
+      ): boolean => {
+        const limit = resizeLimitBreached(params, size);
         if (!limit) return false;
         // A multi-select resize emits one event per design, so every bin of the
         // design that the drag took to the new size has to go back with it.
@@ -274,22 +320,7 @@ export function useBinResizedListener(): void {
           );
         }
         if (!isNewest()) return true;
-        const { MAX_DIMENSION, MAX_FOOTPRINT, MAX_PATTERN_DIMENSION } = DESIGNER_CONSTRAINTS;
-        addToastRef.current({
-          message:
-            limit === 'pattern'
-              ? tRef.current('designLinking.toast.resizePastPatternLimit', {
-                  name,
-                  max: MAX_PATTERN_DIMENSION,
-                })
-              : tRef.current('designLinking.toast.resizePastSizeLimit', {
-                  name,
-                  max: MAX_DIMENSION,
-                  area: MAX_FOOTPRINT,
-                }),
-          type: 'info',
-          duration: 4000,
-        });
+        addToastRef.current(limitNotice(limit, name, tRef.current));
         return true;
       };
 
@@ -321,7 +352,24 @@ export function useBinResizedListener(): void {
         registryRef.current.find((r) => r.id === linkedDesignId)?.name ?? design.name;
 
       if (restored && !undone) return keepUnsaved();
-      if (refusedByLimits(base, designName) || refusedBySupport()) {
+      // A turned bin's size goes back across the axes of its design, or the design would turn.
+      const swaps = turned ?? isTurnedPlacement(event.previousDimensions, base);
+      const inAxes = (size: SyncableDimensions): SyncableDimensions =>
+        swaps ? turnedSize(size) : size;
+      const asked = again?.size ?? inAxes(event.newDimensions);
+      const newDimensions = undone
+        ? extractDesignDimensions(restored.direction === 'undo' ? undone.from : undone.to)
+        : now
+          ? onTopOf(now, inAxes(event.previousDimensions), asked)
+          : asked;
+      // A replaced resize moved no other bin, so those can still stand on the size before it.
+      const footprint = { width: base.width, depth: base.depth };
+      const replaced = again ?? replacedResize.current.get(linkedDesignId);
+      const before: Footprints = replaced ? [replaced.before, footprint].flat() : footprint;
+      if (
+        refusedByLimits(base, designName, newDimensions) ||
+        refusedBySupport(newDimensions, before)
+      ) {
         forget();
         return keepUnsaved();
       }
@@ -368,7 +416,7 @@ export function useBinResizedListener(): void {
       // old size, so the layout may have changed while the design saved.
       // Checked again in the same step as the registry write, nothing can
       // slip between them.
-      if (refusedBySupport()) {
+      if (refusedBySupport(newDimensions, before)) {
         const putBack = await writeDesignParams(linkedDesignId, base);
         if (isOk(putBack)) forget();
         else {
@@ -391,16 +439,22 @@ export function useBinResizedListener(): void {
       // No await from here until the other bins have the size: a bin that is not yet on
       // the registry's new footprint does not get the design's new shape.
       registerDesign(saved);
+      lastSizes.set(linkedDesignId, newDimensions);
       announceVariants();
       const inDesigner = showInDesigner(saved, shownBefore);
       if (!isNewest()) {
-        replacedResize.current.set(linkedDesignId, event);
+        replacedResize.current.set(linkedDesignId, {
+          event,
+          turned: swaps,
+          size: newDimensions,
+          before,
+        });
         return true;
       }
       replacedResize.current.delete(linkedDesignId);
       if (restored) return true;
 
-      const announceUpdate = async (toast: UpdateToast | null): Promise<void> => {
+      const announceUpdate = async (toast: ResizeNotice | null): Promise<void> => {
         const effects = { clippedCutouts: await counting, compartmentsTooSmall };
         if (!isNewest()) return;
         if (inDesigner && !left) {
@@ -426,6 +480,13 @@ export function useBinResizedListener(): void {
         );
       };
 
+      if (now) {
+        // The bin has only its own change so far: the resize before left it alone.
+        joinUndoStep(step, () => {
+          updateBinRef.current(binId, createBinSyncUpdate(inAxes(newDimensions)));
+        });
+      }
+
       // Cascade to sibling bins (other bins linked to the same design)
       const layout = layoutRef.current;
       const {
@@ -436,7 +497,8 @@ export function useBinResizedListener(): void {
       } = planSiblingCascade(
         getBinsLinkedToDesign(layout.bins, linkedDesignId).filter((b) => b.id !== binId),
         newDimensions,
-        layout
+        layout,
+        before
       );
 
       if (siblingBins.length === 0) {
@@ -460,44 +522,18 @@ export function useBinResizedListener(): void {
       }
 
       if (allEligible) {
-        const syncUpdate = createBinSyncUpdate(newDimensions);
         let refused = 0;
         joinUndoStep(step, () => {
-          for (const bin of resizeOrder(siblingBins, newDimensions, layout)) {
-            if (!isOk(updateBinRef.current(bin.id, syncUpdate))) refused += 1;
+          for (const bin of resizeOrder(siblingBins, newDimensions, layout, before)) {
+            const size = acrossTurn(newDimensions, bin, before);
+            if (!isOk(updateBinRef.current(bin.id, createBinSyncUpdate(size)))) refused += 1;
           }
         });
         await announceUpdate(
-          refused > 0
-            ? {
-                message: tRef.current('designLinking.toast.withExceptions', {
-                  result: tRef.current('designLinking.toast.cascadedResize', {
-                    count: siblingBins.length - refused,
-                  }),
-                  exceptions: tRef.current('designLinking.toast.refusedNoRoom', {
-                    count: refused,
-                  }),
-                }),
-                type: 'info',
-                duration: 4000,
-              }
-            : {
-                message:
-                  lockedSiblings.length > 0
-                    ? tRef.current('designLinking.toast.withExceptions', {
-                        result: tRef.current('designLinking.toast.cascadedResize', {
-                          count: siblingBins.length,
-                        }),
-                        exceptions: tRef.current('designLinking.toast.syncSkippedLocked', {
-                          count: lockedSiblings.length,
-                        }),
-                      })
-                    : tRef.current('designLinking.toast.cascadedResize', {
-                        count: siblingBins.length,
-                      }),
-                type: 'success',
-                duration: 2000,
-              }
+          cascadeNotice(
+            { resized: siblingBins.length - refused, refused, locked: lockedSiblings.length },
+            tRef.current
+          )
         );
       } else {
         const tells = !inDesigner && (compartmentsTooSmall || (await counting) > 0);
@@ -521,7 +557,8 @@ export function useBinResizedListener(): void {
           saved.name,
           comparison,
           eligibility,
-          false
+          false,
+          before
         );
       }
       return true;

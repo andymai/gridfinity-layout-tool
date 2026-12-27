@@ -38,6 +38,7 @@ import {
   createBinSyncUpdate,
   planSiblingCascade,
   resizeOrder,
+  acrossTurn,
   stepOfSize,
   syncDeclineKey,
 } from '../domain';
@@ -152,11 +153,11 @@ export function useDesignSavedListener(): void {
       }
 
       if (allEligible) {
-        const syncUpdate = createBinSyncUpdate(event.dimensions);
         const updated: BinId[] = [];
         const resizeAll = (): void => {
           for (const bin of resizeOrder(binsNeedingSync, event.dimensions, layout)) {
-            if (isOk(updateBinRef.current(bin.id, syncUpdate))) updated.push(bin.id);
+            const size = acrossTurn(event.dimensions, bin, event.dimensions);
+            if (isOk(updateBinRef.current(bin.id, createBinSyncUpdate(size)))) updated.push(bin.id);
           }
         };
         if (fromResize) joinUndoStep(fromResize.step, resizeAll);
@@ -215,8 +216,7 @@ export function useDesignSavedListener(): void {
         extractBinDimensions(binsNeedingSync[0])
       );
       // Scope the prompt to the bins that actually need it. A bin that already
-      // fits rotated must not be offered up: syncing rewrites it to the design's
-      // axis order, which is a real resize that can fail eligibility and unlink
+      // fits rotated must not be offered up: the check can then fail and unlink
       // a bin that was fine.
       const binIds = binsNeedingSync.map((b) => b.id);
 

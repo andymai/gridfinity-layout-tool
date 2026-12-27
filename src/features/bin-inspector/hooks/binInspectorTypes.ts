@@ -1,5 +1,5 @@
 /**
- * Public types and small helpers shared across the bin-inspector hook
+ * Public types shared across the bin-inspector hook
  * surface (`useBinInspector`, `useBinInspectorMultiActions`).
  *
  * Splitting these out keeps the main hook file under the line cap and
@@ -8,8 +8,6 @@
 
 import type { BedCapacity } from '@/core/constants';
 import type { Bin, BinItem, Category, Layer, Layout } from '@/core/types';
-import { emitSyncEvent } from '@/shared/events/syncEventBus';
-import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 
 export type BinField =
   | 'width'
@@ -83,26 +81,4 @@ export interface UseBinInspectorReturn {
   categories: Category[];
   /** All unique custom property keys used across all bins in the layout */
   existingPropertyKeys: string[];
-}
-
-/** Emit a bin-resized sync event if the bin is linked and dimensions changed. */
-export function emitLinkedBinResize(
-  bin: Bin,
-  newDimensions: { width: number; depth: number; height: number }
-): void {
-  if (!sizedByLinkedDesign(bin)) return;
-  if (
-    newDimensions.width === bin.width &&
-    newDimensions.depth === bin.depth &&
-    newDimensions.height === bin.height
-  ) {
-    return;
-  }
-  emitSyncEvent({
-    type: 'bin-resized',
-    binId: bin.id,
-    linkedDesignId: bin.linkedDesignId,
-    newDimensions,
-    previousDimensions: { width: bin.width, depth: bin.depth, height: bin.height },
-  });
 }

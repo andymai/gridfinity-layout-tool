@@ -557,6 +557,7 @@ export function createInitialContext(
     patternCutTargets: [],
     deferredCutTargets: [],
     deferredCutKey: null,
+    shellCutsKey: null,
     featuresKey: null,
     mesh: null,
     deferredMesh: null,

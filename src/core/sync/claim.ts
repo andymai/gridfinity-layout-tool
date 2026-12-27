@@ -284,13 +284,24 @@ async function mergeKind(
   let pulled = 0;
   let pushed = 0;
 
+  // The engine listens only once the claim is over, so a save from another tab
+  // that an adapter keeps is sent from here.
   for (const [id, entry] of deletesLast(remote)) {
     const localItem = localById.get(id);
 
-    if (entry.deletedAt !== undefined) {
-      if (localItem && localItem.modifiedAt < entry.deletedAt) {
-        await guard.write(() => adapter.applyRemoteDelete(id));
-        pulled++;
+    const { deletedAt } = entry;
+    if (deletedAt !== undefined) {
+      if (localItem && localItem.modifiedAt < deletedAt) {
+        await guard.write(() => adapter.applyRemoteDelete(id, deletedAt));
+        const kept = await adapter.get(id);
+        if (kept && kept.modifiedAt >= deletedAt) {
+          await guard.write(() =>
+            outboxEnqueue({ kind, id, modifiedAt: kept.modifiedAt, op: 'put' })
+          );
+          pushed++;
+        } else {
+          pulled++;
+        }
       } else if (localItem) {
         // Local edit is newer than a remote tombstone — the user
         // deleted on another device and then re-edited here.
@@ -305,40 +316,32 @@ async function mergeKind(
       continue;
     }
 
-    if (!localItem) {
+    if (!localItem || localItem.modifiedAt < entry.modifiedAt) {
       const fetched = await fetchEnvelope(kind, id);
-      if (fetched) {
-        const payload = envelopePayload(kind, fetched);
-        if (payload !== undefined) {
-          await guard.write(() =>
-            adapter.applyRemote({
-              id,
-              payload,
-              modifiedAt: fetched.envelope.modifiedAt,
-              schemaVersion: fetched.envelope.schemaVersion,
-            })
-          );
-          pulled++;
-        }
-      }
-      continue;
-    }
-
-    if (localItem.modifiedAt < entry.modifiedAt) {
-      const fetched = await fetchEnvelope(kind, id);
-      if (fetched) {
-        const payload = envelopePayload(kind, fetched);
-        if (payload !== undefined) {
-          await guard.write(() =>
-            adapter.applyRemote({
-              id,
-              payload,
-              modifiedAt: fetched.envelope.modifiedAt,
-              schemaVersion: fetched.envelope.schemaVersion,
-            })
-          );
-          pulled++;
-        }
+      const payload = fetched ? envelopePayload(kind, fetched) : undefined;
+      if (!fetched || payload === undefined) continue;
+      const kept = { local: false };
+      await guard.write(() =>
+        adapter.applyRemote(
+          {
+            id,
+            payload,
+            modifiedAt: fetched.envelope.modifiedAt,
+            schemaVersion: fetched.envelope.schemaVersion,
+          },
+          () => {
+            kept.local = true;
+          }
+        )
+      );
+      const save = kept.local ? await adapter.get(id) : null;
+      if (save) {
+        await guard.write(() =>
+          outboxEnqueue({ kind, id, modifiedAt: save.modifiedAt, op: 'put' })
+        );
+        pushed++;
+      } else {
+        pulled++;
       }
       continue;
     }

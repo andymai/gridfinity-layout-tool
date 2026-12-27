@@ -124,6 +124,99 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
     leave();
   });
 
+  it.each([
+    { edit: 'a new height', to: { width: 1, depth: 3, height: 6 }, design: [3, 1, 6] },
+    { edit: 'a new depth', to: { width: 1, depth: 4, height: 3 }, design: [4, 1, 3] },
+  ])('keeps the design in its own axes when a turned bin gets $edit', async ({ to, design }) => {
+    const turned = { width: 1, depth: 3, height: 3 };
+    const params = { ...DEFAULT_BIN_PARAMS, width: 3, depth: 1, height: 3 };
+    expectOk(await DesignerStorage.updateDesignParams(id, params));
+    registerDesign(expectOk(await loadDesign(id)));
+    const asPlaced = ({ width, depth, height }: typeof turned) => ({
+      width: gridUnits(width),
+      depth: gridUnits(depth),
+      height: heightUnits(height),
+    });
+    useLayoutStore.setState((state) => ({
+      layout: {
+        ...state.layout,
+        bins: state.layout.bins.map((bin) => ({ ...bin, ...asPlaced(turned) })),
+      },
+    }));
+    const leave = openLayoutPage();
+    createCqrsMutations(commandBus).updateBin(binId('a'), asPlaced(to));
+    emitSyncEvent({
+      type: 'bin-resized',
+      binId: binId('a'),
+      linkedDesignId: id,
+      newDimensions: to,
+      previousDimensions: turned,
+    });
+    await settleDesignSaves();
+    leave();
+
+    const stored = expectOk(await loadDesign(id)).params;
+    expect([stored?.width, stored?.depth, stored?.height]).toEqual(design);
+    const { bins } = useLayoutStore.getState().layout;
+    expect(bins.map(({ width, depth, height }) => ({ width, depth, height }))).toEqual([to, to]);
+  });
+
+  it.each([
+    { name: 'a height', first: 'a', edit: { height: 6 }, size: [4, 1, 6] },
+    { name: 'the same side', first: 'a', edit: { depth: 5 }, size: [5, 1, 3] },
+    { name: 'the other side', first: 'a', edit: { width: 2 }, size: [4, 2, 3] },
+    { name: 'the next step', first: 'b', edit: { depth: 5 }, size: [5, 1, 3] },
+  ])('puts $name of a turned bin on top of a resize that is still saving', async (second) => {
+    const size = { width: 3, depth: 1, height: 3 };
+    expectOk(await DesignerStorage.updateDesignParams(id, { ...DEFAULT_BIN_PARAMS, ...size }));
+    registerDesign(expectOk(await loadDesign(id)));
+    const placed = (name: string, y: number, width: number, depth: number) =>
+      createTestBin({
+        id: binId(name),
+        y: gridUnits(y),
+        width: gridUnits(width),
+        depth: gridUnits(depth),
+        height: heightUnits(3),
+        linkedDesignId: id,
+      });
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        drawer: { width: gridUnits(8), depth: gridUnits(8), height: heightUnits(20) },
+        bins: [placed('a', 0, 3, 1), placed('b', 2, 1, 3)],
+      }),
+    });
+    const leave = openLayoutPage();
+    const change = (name: string, from: typeof size, to: Partial<typeof size>): void => {
+      const next = { ...from, ...to };
+      createCqrsMutations(commandBus).updateBin(binId(name), {
+        width: gridUnits(next.width),
+        depth: gridUnits(next.depth),
+        height: heightUnits(next.height),
+      });
+      emitSyncEvent({
+        type: 'bin-resized',
+        binId: binId(name),
+        linkedDesignId: id,
+        newDimensions: next,
+        previousDimensions: from,
+      });
+    };
+
+    const turned = { width: 1, depth: 3, height: 3 };
+    if (second.first === 'a') change('a', size, { width: 4 });
+    else change('b', turned, { depth: 4 });
+    change('b', second.first === 'a' ? turned : { ...turned, depth: 4 }, second.edit);
+    await settleDesignSaves();
+    leave();
+
+    const [width, depth, height] = second.size;
+    expect(expectOk(await loadDesign(id)).params).toMatchObject({ width, depth, height });
+    expect(useLayoutStore.getState().layout.bins).toMatchObject([
+      { width, depth, height },
+      { width: depth, depth: width, height },
+    ]);
+  });
+
   it('shows the name in the designer that the new size gave the design', async () => {
     const leave = openLayoutPage();
     resize(WIDER);

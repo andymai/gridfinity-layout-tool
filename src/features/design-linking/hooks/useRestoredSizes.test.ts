@@ -241,6 +241,36 @@ describe('undo and redo of a linked bin resize', () => {
     leave();
   });
 
+  describe('with turned bins of the design', () => {
+    const turned = { width: gridUnits(3), depth: gridUnits(2) };
+    const upright = { width: gridUnits(2), depth: gridUnits(3), x: gridUnits(20) };
+
+    it('keeps each bin turned when two are resized at once', async () => {
+      await open({ depth: 3 }, [turned, upright, turned]);
+      resize(FIRST, { depth: 1 });
+      resize(binId('bin-1'), { depth: 4 });
+      expect(await stored()).toMatchObject({ width: 1, depth: 4 });
+      await waitFor(() => expect(sizes()).toEqual(['4x1', '1x4', '4x1']));
+      leave();
+    });
+
+    it('keeps each bin turned at the size before one that is refused', async () => {
+      const floorPattern = { ...DEFAULT_FLOOR_PATTERN_CONFIG, enabled: true };
+      await open({ depth: 3, floorPattern }, [turned, upright, turned]);
+      resize(FIRST, { width: 4 });
+      resize(binId('bin-1'), { width: 17 });
+      expect(await stored()).toMatchObject({ width: 2, depth: 4 });
+      await waitFor(() => expect(sizes()).toEqual(['4x2', '2x4', '4x2']));
+
+      // The refused resize is the last step.
+      undo();
+      undo();
+      expect(await stored()).toMatchObject({ width: 2, depth: 3 });
+      expect(sizes()).toEqual(['3x2', '2x3', '3x2']);
+      leave();
+    });
+  });
+
   it('does not ask about a size that a newer resize replaced', async () => {
     await open({}, [{}, { x: gridUnits(48) }]);
     resize(FIRST, { width: 3 });
@@ -559,7 +589,7 @@ describe('undo and redo of a linked bin resize', () => {
     ]);
     resize(binId('bin-1'), { depth: 4 });
     expect(await stored()).toMatchObject({ width: 2, depth: 4 });
-    await waitFor(() => expect(sizes()).toEqual(['2x4', '2x4']));
+    await waitFor(() => expect(sizes()).toEqual(['4x2', '2x4']));
 
     undo();
     expect(await stored()).toMatchObject({ width: 2, depth: 3 });

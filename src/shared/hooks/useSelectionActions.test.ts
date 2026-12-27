@@ -11,9 +11,11 @@ import {
   createTestLayout,
   resetAllStores,
 } from '@/test/testUtils';
-import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
+import { onSyncEvent } from '@/shared/events/syncEventBus';
+import type { BinResizedEvent } from '@/shared/events/syncEventBus';
 
 describe('useSelectionActions', () => {
   beforeEach(() => {
@@ -207,6 +209,44 @@ describe('useSelectionActions', () => {
       ]);
       expect(useToastStore.getState().toasts.at(-1)?.message).toBe('Set 1 bin to height 3u');
     });
+
+    it('tells no design about a bin that the command refused', () => {
+      const layout = createTestLayout({
+        drawer: { width: gridUnits(10), depth: gridUnits(8), height: heightUnits(5) },
+        layers: [
+          { id: layerId('layer1'), name: 'Layer 1', height: heightUnits(2) },
+          { id: layerId('layer2'), name: 'Layer 2', height: heightUnits(2) },
+        ],
+        bins: [
+          createTestBin({ id: binId('low'), layerId: layerId('layer1'), height: heightUnits(2) }),
+          createTestBin({
+            id: binId('top'),
+            layerId: layerId('layer2'),
+            height: heightUnits(2),
+            linkedDesignId: designId('tray'),
+          }),
+          createTestBin({
+            id: binId('tall'),
+            layerId: layerId('layer1'),
+            x: gridUnits(5),
+            height: heightUnits(3),
+          }),
+        ],
+      });
+      useLayoutStore.setState({ layout });
+      useSelectionStore.setState({ selectedBinIds: [binId('low'), binId('top'), binId('tall')] });
+      const heard = vi.fn();
+      const stop = onSyncEvent('bin-resized', heard);
+
+      const { result } = renderHook(() => useSelectionActions());
+      act(() => {
+        result.current.matchHeight();
+      });
+      stop();
+
+      expect(useLayoutStore.getState().layout.bins.map((b) => b.height)).toEqual([3, 2, 3]);
+      expect(heard).not.toHaveBeenCalled();
+    });
   });
 
   describe('matchHeight', () => {
@@ -227,6 +267,46 @@ describe('useSelectionActions', () => {
 
       const updatedBins = useLayoutStore.getState().layout.bins;
       expect(updatedBins.every((b) => b.height === 5)).toBe(true);
+    });
+
+    // Without the event a design keeps its old height, and the next save of the
+    // design gives the bins that height back.
+    it('tells each linked design once, for a bin that it raised', () => {
+      const bin = (id: string, x: number, height: number, linked?: string): Bin =>
+        createTestBin({
+          id: binId(id),
+          x: gridUnits(x),
+          height: heightUnits(height),
+          ...(linked === undefined ? {} : { linkedDesignId: designId(linked) }),
+        });
+      const bins = [
+        bin('tray-1', 0, 2, 'tray'),
+        bin('tray-2', 2, 2, 'tray'),
+        bin('box', 4, 3, 'box'),
+        bin('plain', 6, 3),
+        bin('tall', 8, 5, 'tall'),
+      ];
+      useLayoutStore.setState({ layout: createTestLayout({ bins }) });
+      useSelectionStore.setState({ selectedBinIds: bins.map((b) => b.id) });
+      const events: BinResizedEvent[] = [];
+      const stop = onSyncEvent<BinResizedEvent>('bin-resized', (event) => events.push(event));
+
+      const { result } = renderHook(() => useSelectionActions());
+      act(() => {
+        result.current.matchHeight();
+      });
+      stop();
+
+      const heights = events.map((e) => [
+        e.binId,
+        e.linkedDesignId,
+        e.previousDimensions.height,
+        e.newDimensions.height,
+      ]);
+      expect(heights).toEqual([
+        ['tray-1', 'tray', 2, 5],
+        ['box', 'box', 3, 5],
+      ]);
     });
   });
 

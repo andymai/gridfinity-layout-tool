@@ -5,10 +5,15 @@
  * All functions are testable in isolation.
  */
 
-import type { SyncableDimensions, DimensionComparison, SyncEligibility } from '../types';
+import type {
+  DimensionComparison,
+  Footprints,
+  SyncableDimensions,
+  SyncEligibility,
+} from '../types';
 import type { Bin, Layout } from '@/core/types';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
-import { extractBinDimensions, partitionSyncableByLock } from './syncOperations';
+import { acrossTurn, extractBinDimensions, partitionSyncableByLock } from './syncOperations';
 
 /** Tolerance for floating-point dimension comparison (half-bin mode uses 0.5 increments) */
 const DIMENSION_TOLERANCE = 0.001;
@@ -115,15 +120,19 @@ export function checkSyncEligibility(
 }
 
 /**
- * Check sync eligibility for multiple bins.
+ * Check for each bin whether the design's size fits as the bin stands: a bin
+ * that stood turned on the design `before` the change keeps its turn.
  */
 export function checkBatchSyncEligibility(
   bins: Bin[],
   newDimensions: SyncableDimensions,
-  layout: Layout
+  layout: Layout,
+  before: Footprints = newDimensions
 ): SyncEligibility[] {
   const allBins = layout.bins;
-  return bins.map((bin) => checkSyncEligibility(bin, newDimensions, layout, allBins));
+  return bins.map((bin) =>
+    checkSyncEligibility(bin, acrossTurn(newDimensions, bin, before), layout, allBins)
+  );
 }
 
 export interface SiblingCascade {
@@ -138,7 +147,8 @@ export interface SiblingCascade {
 export function planSiblingCascade(
   siblings: readonly Bin[],
   size: SyncableDimensions,
-  layout: Layout
+  layout: Layout,
+  before: Footprints = size
 ): SiblingCascade {
   const { syncable, locked } = partitionSyncableByLock(
     siblings.filter(
@@ -146,6 +156,6 @@ export function planSiblingCascade(
         sizedByLinkedDesign(bin) && !dimensionsFitAllowingRotation(extractBinDimensions(bin), size)
     )
   );
-  const eligibility = checkBatchSyncEligibility(syncable, size, layout);
+  const eligibility = checkBatchSyncEligibility(syncable, size, layout, before);
   return { syncable, locked, eligibility, allEligible: eligibility.every((e) => e.canSync) };
 }

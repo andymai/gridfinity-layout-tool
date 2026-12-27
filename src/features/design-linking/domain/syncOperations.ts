@@ -8,8 +8,9 @@
 import type { Bin } from '@/core/types';
 import { gridUnits, heightUnits } from '@/core/types';
 import { isBinLocked } from '@/shared/utils/binLocation';
+import { isTurnedPlacement } from '@/shared/utils/placementTurn';
 import type { BinParams } from '@/features/bin-designer';
-import type { SyncableDimensions } from '../types';
+import type { Footprint, Footprints, SyncableDimensions } from '../types';
 
 // Dimension Extraction
 
@@ -32,6 +33,39 @@ export function extractDesignDimensions(params: BinParams): SyncableDimensions {
     width: params.width,
     depth: params.depth,
     height: params.height,
+  };
+}
+
+export function turnedSize(size: SyncableDimensions): SyncableDimensions {
+  return { ...size, width: size.depth, depth: size.width };
+}
+
+/** `size` across the axes when `placed` stands a quarter turn from `design`. */
+export function acrossTurn(
+  size: SyncableDimensions,
+  placed: Footprint,
+  design: Footprints
+): SyncableDimensions {
+  const isTurned = ([] as Footprint[])
+    .concat(design)
+    .some((footprint) => isTurnedPlacement(placed, footprint));
+  return isTurned ? turnedSize(size) : size;
+}
+
+/**
+ * The size of a design that another resize brought to `now` while the one that
+ * takes a bin `from` a size `to` another waited: a side that this one leaves
+ * alone keeps what the other gave it. All three stand as the design does.
+ */
+export function onTopOf(
+  now: SyncableDimensions,
+  from: SyncableDimensions,
+  to: SyncableDimensions
+): SyncableDimensions {
+  return {
+    width: to.width === from.width ? now.width : to.width,
+    depth: to.depth === from.depth ? now.depth : to.depth,
+    height: to.height === from.height ? now.height : to.height,
   };
 }
 

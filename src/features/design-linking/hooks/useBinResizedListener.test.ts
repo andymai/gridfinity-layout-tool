@@ -480,6 +480,48 @@ describe('useBinResizedListener', () => {
       unmount();
     });
 
+    it('keeps with the prompt the footprint that shows which siblings stand turned', async () => {
+      vi.mocked(loadDesign).mockResolvedValue(
+        ok({
+          id: DESIGN,
+          name: 'Pens',
+          updatedAt: 'then',
+          params: { ...DEFAULT_BIN_PARAMS, width: 3, depth: 1, height: 6 },
+        }) as never
+      );
+      useLayoutStore.setState((state) => ({
+        layout: {
+          ...state.layout,
+          bins: [
+            linked('resized', 0, 0, 4, 1),
+            linked('turned', 0, 2, 1, 3),
+            linked('edge', 5, 5, 3, 1),
+          ],
+        },
+      }));
+      const { unmount } = renderHook(() => useBinResizedListener());
+
+      emitSyncEvent({
+        type: 'bin-resized',
+        binId: binId('resized'),
+        linkedDesignId: DESIGN,
+        newDimensions: { width: 4, depth: 1, height: 6 },
+        previousDimensions: { width: 3, depth: 1, height: 6 },
+      });
+
+      await vi.waitFor(() =>
+        expect(useLinkingStore.getState().pendingSync).toMatchObject({
+          designBefore: { width: 3, depth: 1 },
+          eligibility: [
+            { binId: 'turned', canSync: true },
+            { binId: 'edge', canSync: false },
+          ],
+        })
+      );
+      registerLinkedSlantResolver(null);
+      unmount();
+    });
+
     it('says which siblings kept their size instead of reporting success', async () => {
       const updateBin = vi.fn((id: string) =>
         id === 'ahead'
