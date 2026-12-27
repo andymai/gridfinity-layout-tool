@@ -131,6 +131,9 @@ describe('reasonToRun', () => {
     ['a path that it cannot find', "import './gone';"],
     ['a name that is no package', "import { a } from '~/shared/a';"],
     ['a computed import', 'const load = (path) => import(path);'],
+    ['a computed import behind a space', 'const load = (path) => import (path);'],
+    ['a computed import with comments', 'const load = (path) => import(/* a */ // b\n path);'],
+    ['an import of a sum', "const load = (end) => import('./tall' + end);"],
     ['a child process', "import { spawn } from 'node:child_process';"],
   ])('throws when the tests load %s', (_, code) => {
     pullRequest({ 'docs/guide.md': 'new' }, { 'src/shared/deep.ts': code });

@@ -35,11 +35,12 @@ const EXTENSIONS = ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'];
 const ENDINGS = ['', ...EXTENSIONS, ...EXTENSIONS.map((extension) => `/index${extension}`)];
 
 const TYPE_IMPORT = /^(?:import|export) type\s[^'"`;]*\sfrom '[^'\n]+';$/gm;
-const COMMENT_LINE = /^\s*(?:\*|\/\/)(?!.*\*\/).*$/gm;
+// A comment needs a space after its start here, because a glob can contain `/**/`.
+const COMMENT = /^\s*(?:\*|\/\/)(?!.*\*\/).*$|\/\*\*? [^*'"`\n]*\*\//gm;
 const IMPORT =
-  /(?:^import\s+|^(?:import|export|\})[^'"\n]*\sfrom\s+|\b(?:import|require)\(\s*(?:\/\*.*?\*\/\s*)*)['"`]([^'"`\n]+)['"`]/gm;
+  /(?:^import\s+|^(?:import|export|\})[^'"\n]*\sfrom\s+|\b(?:import|require)\s*\(\s*)['"`]([^'"`\n]+)['"`]/gm;
 const CANNOT_FOLLOW =
-  /\b(?:import|require)\(\s*(?:\/\*.*?\*\/\s*)*[^'"`\s/)]|['"](?:node:)?(?:child_process|worker_threads)['"]/;
+  /\b(?:import|require)\s*\((?!\s*(['"`])[^'"`\n]+\1\s*[,)])|['"](?:node:)?(?:child_process|worker_threads)['"]/;
 // `${__dirname}/` ends a text too, so that the path behind it counts.
 const QUOTE = /['"`\n]|\$\{[^{}]*\}\//;
 const NEXT_PART = /['"`]\s*,\s*['"`]/g;
@@ -106,7 +107,7 @@ export function reach(root: string): ReadonlySet<string> {
     if (!CODE.test(file) || /\/__kernel-tests__\/.*\.test\.ts$/.test(file)) continue;
 
     const code = readFileSync(join(root, file), 'utf8')
-      .replace(COMMENT_LINE, '')
+      .replace(COMMENT, '')
       .replace(TYPE_IMPORT, '');
     if (file !== EN_JSON_MAKER && CANNOT_FOLLOW.test(code)) {
       throw new Error(`${file} starts a process or imports a path that is not a string`);
