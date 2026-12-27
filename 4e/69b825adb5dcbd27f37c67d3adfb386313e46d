@@ -1,0 +1,33 @@
+src/features/bin-designer/components/panel/ShapeSection/ShapeGrid.tsx
+  s_16e4c3aefa66e5::t_361ce1f0bcd2c6 5,49,54
+src/shared/hooks/usePrefersReducedMotion.ts
+  s_16e4c3aefa66e5::t_6912a2fe6dcffd 2,22
+src/shared/hooks/useResponsive.test.ts
+  s_16e4c3aefa66e5::t_1a385c41141618 322-401
+src/shared/hooks/useResponsive.ts
+  s_16e4c3aefa66e5::t_7cc38544696943 3,66-68,76
+src/shared/hooks/useThemeEffect.ts
+  s_16e4c3aefa66e5::t_9b8ff58f05d53f 4,10
+src/shared/pwa/displayMode.ts
+  s_16e4c3aefa66e5::t_31619e3ec391d7 1-2,44,46
+src/shared/utils/mediaQueryListener.test.ts
+  s_16e4c3aefa66e5::t_3b35ab867ed7ff 1-43
+src/shared/utils/mediaQueryListener.ts
+  s_16e4c3aefa66e5::t_0fb5c9d45b1b08 1-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4e69b825adb5dcbd27f37c67d3adfb386313e46d",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
