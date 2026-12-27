@@ -15,12 +15,14 @@ import {
   communityDesignKey,
   communityPrintKey,
   communityPrintLockKey,
+  communityPrintReportsKey,
   communityPrintedKey,
   communityPrintsIndexKey,
   communityPrintsKey,
   sessionKey,
 } from './redisKeys.js';
 import { acquireLock } from './redisLock.js';
+import { REPORT_THRESHOLD } from './contentFilter.js';
 import type {
   CommunityPrintFitVerdict,
   CommunityPrintMaterial,
@@ -238,14 +240,18 @@ function printFields(record: Omit<CommunityPrintRecord, 'status'>): Record<strin
 
 // One script, because reports can hide the print at any moment: an edit must
 // leave the status alone, and must not list the print again. HSETNX gives a new
-// print its status. The session check shares the step because account deletion
+// print its status. The reporter set outlives a print that its owner deletes, so
+// a print posted again after enough reports starts hidden. It is counted here
+// because a report can arrive while the new photos upload, when there is no
+// print to hide. The session check shares the step because account deletion
 // removes the sessions before the reports: a report saved after that would stay
 // public with no account behind it.
 const SAVE_PRINT = `
 if redis.call('EXISTS', KEYS[4]) == 0 then
   return 'signed-out'
 end
-redis.call('HSETNX', KEYS[1], 'status', ARGV[1])
+local reported = redis.call('SCARD', KEYS[5]) >= tonumber(ARGV[1])
+redis.call('HSETNX', KEYS[1], 'status', reported and 'hidden' or 'live')
 redis.call('HSET', KEYS[1], unpack(ARGV, 5))
 local status = redis.call('HGET', KEYS[1], 'status')
 if status == 'live' then
@@ -260,7 +266,8 @@ interface PrintSaveRedis extends Redis {
     printsKey: string,
     printedKey: string,
     accountSessionKey: string,
-    firstStatus: string,
+    reportsKey: string,
+    reportThreshold: number,
     createdAt: number,
     authorPublicId: string,
     designId: string,
@@ -270,32 +277,32 @@ interface PrintSaveRedis extends Redis {
 
 /**
  * Stores a print with its place in the lists, and gives the status that it has
- * after that. `record.status` counts only for a new print. Stores nothing once
- * the session is gone.
+ * after that. Stores nothing once the session is gone.
  */
 export async function saveCommunityPrint(
   redis: Redis,
-  record: CommunityPrintRecord,
+  record: Omit<CommunityPrintRecord, 'status'>,
   account: { readonly userId: string; readonly sessionToken: string }
 ): Promise<CommunityPrintStatus | 'signed-out'> {
   const { designId, authorPublicId } = record;
   const client = redis as PrintSaveRedis;
   if (typeof client.communityPrintSave !== 'function') {
-    client.defineCommand('communityPrintSave', { numberOfKeys: 4, lua: SAVE_PRINT });
+    client.defineCommand('communityPrintSave', { numberOfKeys: 5, lua: SAVE_PRINT });
   }
   const status = await client.communityPrintSave(
     communityPrintKey(designId, authorPublicId),
     communityPrintsKey(designId),
     communityPrintedKey(account.userId),
     sessionKey(account.sessionToken),
-    record.status,
+    communityPrintReportsKey(designId, authorPublicId),
+    REPORT_THRESHOLD,
     record.createdAt,
     authorPublicId,
     designId,
     ...Object.entries(printFields(record)).flat()
   );
   if (status === 'signed-out') return status;
-  return parseStatus(status) ?? record.status;
+  return parseStatus(status) ?? 'hidden';
 }
 
 export async function readCommunityPrint(

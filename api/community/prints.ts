@@ -62,7 +62,7 @@ import {
   summarizeCommunityPrints,
   syncCommunityPrintCount,
 } from '../_lib/communityPrintStore.js';
-import type { CommunityPrintRecord, CommunityPrintStatus } from '../_lib/communityPrintStore.js';
+import type { CommunityPrintRecord } from '../_lib/communityPrintStore.js';
 import { toPrintResponse } from '../_lib/communityPrintResponse.js';
 import type { PrintResponse } from '../_lib/communityPrintResponse.js';
 
@@ -362,15 +362,6 @@ async function storeUpsert(
     addRandomSuffix: true,
   });
 
-  // Reporter sets outlive the record they moderated (deleteCommunityPrint
-  // deliberately keeps them, so the per-account dedupe still holds). On a
-  // CREATE, consult them: if this (design, author) pair already crossed the
-  // threshold, the print comes back moderated rather than live. Belt to the
-  // delete guard's braces — recreation must never launder the status.
-  const priorReports =
-    existing === null ? await redis.scard(communityPrintReportsKey(designId, authorPublicId)) : 0;
-  const firstStatus: CommunityPrintStatus = priorReports >= REPORT_THRESHOLD ? 'hidden' : 'live';
-
   const uploadedUrls = await putAllOrNone(
     newPhotos.flatMap(({ base64, thumbBase64 }, index) => {
       const photo = webpUpload(
@@ -406,7 +397,7 @@ async function storeUpsert(
   const photos = rebuilt.map((entry) => entry.url);
   const photoThumbs = rebuilt.map((entry) => entry.thumbUrl);
 
-  const record: CommunityPrintRecord = {
+  const record: Omit<CommunityPrintRecord, 'status'> = {
     designId,
     authorPublicId,
     authorName: payload.authorName,
@@ -426,7 +417,6 @@ async function storeUpsert(
     // does not reshuffle every time someone fixes a typo.
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
-    status: firstStatus,
   };
 
   let saved: Awaited<ReturnType<typeof saveCommunityPrint>>;
@@ -445,8 +435,6 @@ async function storeUpsert(
     sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Session expired');
     return;
   }
-  record.status = saved;
-
   const count = await syncCommunityPrintCount(redis, designId);
 
   // Post-commit: photos the edit dropped are no longer referenced by anything.
@@ -469,7 +457,7 @@ async function storeUpsert(
   }
 
   res.status(existing === null ? 201 : 200).json({
-    print: toPrintResponse(record),
+    print: toPrintResponse({ ...record, status: saved }),
     count,
   });
 }

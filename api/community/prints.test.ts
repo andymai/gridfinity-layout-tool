@@ -178,14 +178,16 @@ class FakeRedis {
     printsKey: string,
     printedKey: string,
     accountSessionKey: string,
-    firstStatus: string,
+    reportsKey: string,
+    reportThreshold: number,
     createdAt: number,
     author: string,
     designId: string,
     ...flat: string[]
   ): Promise<string> {
     if (!this.strings.has(accountSessionKey)) return 'signed-out';
-    const status = (await this.hget(printKey, 'status')) ?? firstStatus;
+    const isReported = (await this.scard(reportsKey)) >= reportThreshold;
+    const status = (await this.hget(printKey, 'status')) ?? (isReported ? 'hidden' : 'live');
     const fields = flat.flatMap((name, i) => (i % 2 === 0 ? [[name, flat[i + 1]]] : []));
     await this.hset(printKey, { status, ...(Object.fromEntries(fields) as object) });
     if (status === 'live') await this.zadd(printsKey, createdAt, author);
@@ -917,13 +919,14 @@ describe('PUT (edit)', () => {
     expect(redis.zsets.get(communityPrintsKey(DESIGN_ID))?.has(author)).toBe(false);
   });
 
-  it('uploads nothing when the reports on the print cannot be read', async () => {
+  it('keeps no photo when the reports on the print cannot be read', async () => {
+    const stored = useBlobStore();
     redis.scard = vi.fn(async () => {
       throw new Error('redis down');
     });
     const res = await handle({ method: 'PUT', body: validPrintBody({ photos: [webpBase64()] }) });
     expect(res._status).toBe(500);
-    expect(mocks.put).not.toHaveBeenCalled();
+    expect([...stored]).toEqual([]);
   });
 
   it('rejects a kept URL that does not belong to this print', async () => {
@@ -1196,6 +1199,25 @@ describe('DELETE', () => {
       expect(res._status).toBe(201);
       expect(redis.hashes.get(communityPrintKey(DESIGN_ID, author))?.get('status')).toBe('hidden');
       // Hidden means out of the public list and out of the printer count.
+      expect(redis.zsets.get(communityPrintsKey(DESIGN_ID))?.has(author)).toBeFalsy();
+    });
+
+    // The report read the print before its owner deleted it, so there is nothing
+    // to hide while the photos of the new one upload.
+    it('re-creates as hidden when the last report arrives during the upload', async () => {
+      const author = authorIdFor(USER_ID);
+      const reports = new Set(Array.from({ length: REPORT_THRESHOLD - 1 }, (_, i) => `r-${i}`));
+      redis.sets.set(communityPrintReportsKey(DESIGN_ID, author), reports);
+      const upload = mocks.put.getMockImplementation();
+      mocks.put.mockImplementationOnce(async (...args: unknown[]) => {
+        reports.add('last');
+        return (await upload?.(...args)) as unknown;
+      });
+
+      const res = await handle({ method: 'PUT', body: validPrintBody({ photos: [webpBase64()] }) });
+
+      expect(res._body).toMatchObject({ print: { status: 'hidden' }, count: 0 });
+      expect(redis.hashes.get(communityPrintKey(DESIGN_ID, author))?.get('status')).toBe('hidden');
       expect(redis.zsets.get(communityPrintsKey(DESIGN_ID))?.has(author)).toBeFalsy();
     });
 

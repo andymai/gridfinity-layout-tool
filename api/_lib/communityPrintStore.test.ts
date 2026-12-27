@@ -125,7 +125,7 @@ async function saved(record: CommunityPrintRecord): Promise<[string, Record<stri
     userId: 'user-1',
     sessionToken: 'tok',
   });
-  const [key, , , , , , , , ...flat] = communityPrintSave.mock.calls[0] as string[];
+  const [key, , , , , , , , , ...flat] = communityPrintSave.mock.calls[0] as string[];
   const fields = flat.flatMap((name, i) => (i % 2 === 0 ? [[name, flat[i + 1]]] : []));
   return [key, Object.fromEntries(fields) as Record<string, string>];
 }

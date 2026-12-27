@@ -15,9 +15,11 @@ import {
   syncCommunityPrintCount,
 } from './communityPrintStore.js';
 import type { CommunityPrintRecord } from './communityPrintStore.js';
+import { REPORT_THRESHOLD } from './contentFilter.js';
 import {
   communityDesignKey,
   communityPrintKey,
+  communityPrintReportsKey,
   communityPrintedKey,
   communityPrintsIndexKey,
   communityPrintsKey,
@@ -117,6 +119,11 @@ describe.skipIf(!REDIS_TEST_URL)('saveCommunityPrint (real Redis)', () => {
   };
   const account = { userId: 'user-1', sessionToken: 'tok' };
   const listed = (): Promise<string | null> => redis.zscore(communityPrintsKey(DESIGN), AUTHOR);
+  const report = (accounts: number): Promise<number> =>
+    redis.sadd(
+      communityPrintReportsKey(DESIGN, AUTHOR),
+      Array.from({ length: accounts }, (_, i) => `reporter-${i}`)
+    );
 
   beforeAll(() => {
     redis = new Redis(REDIS_TEST_URL as string);
@@ -148,10 +155,14 @@ describe.skipIf(!REDIS_TEST_URL)('saveCommunityPrint (real Redis)', () => {
     expect(await listed()).toBeNull();
   });
 
-  it('starts a print hidden when its account was reported before', async () => {
-    const hidden = { ...record, status: 'hidden' } as const;
-    expect(await saveCommunityPrint(redis, hidden, account)).toBe('hidden');
-    expect(await listed()).toBeNull();
+  it.each([
+    [REPORT_THRESHOLD, 'hidden', null],
+    [REPORT_THRESHOLD - 1, 'live', '1000'],
+  ])('gives a print that %i accounts reported before the status %s', async (count, status, at) => {
+    await report(count);
+    expect(await saveCommunityPrint(redis, record, account)).toBe(status);
+    expect(await readCommunityPrint(redis, DESIGN, AUTHOR)).toMatchObject({ status });
+    expect(await listed()).toBe(at);
   });
 
   it('writes nothing once the session is gone', async () => {
@@ -189,7 +200,8 @@ describe.skipIf(!REDIS_TEST_URL)('saveCommunityPrint (real Redis)', () => {
     expect(await deleteLiveCommunityPrint(redis, DESIGN, AUTHOR, 'user-1')).toBe(true);
     expect(await redis.keys('community:*')).toEqual([]);
 
-    await saveCommunityPrint(redis, { ...record, status: 'hidden' }, account);
+    await report(REPORT_THRESHOLD);
+    await saveCommunityPrint(redis, record, account);
     expect(await deleteLiveCommunityPrint(redis, DESIGN, AUTHOR, 'user-1')).toBe(false);
     expect(await readCommunityPrint(redis, DESIGN, AUTHOR)).toMatchObject({ status: 'hidden' });
     expect(await redis.smembers(communityPrintedKey('user-1'))).toEqual([DESIGN]);
