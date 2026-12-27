@@ -110,7 +110,7 @@ describe('binMeshCacheKey', () => {
       lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, attachment: 'magnetic' as const },
     };
     const key = binMeshCacheKey(params, 'occt-wasm');
-    await saveMesh(key.replace(/:bin\d+:/, ':bin65:'), makeMesh());
+    await saveMesh(key.replace(/:bin\d+:/, ':bin66:'), makeMesh());
 
     expect(await loadPersistedBinMesh(key)).toBeNull();
   });
