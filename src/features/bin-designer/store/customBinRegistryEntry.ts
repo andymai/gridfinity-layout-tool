@@ -2,7 +2,6 @@ import type { DesignId, DesignSlantFacts, DesignSplitGridFacts } from '@/core/ty
 import type { ItemKind } from '@/shared/types/item';
 import { wellFormedCellMask } from '@/shared/utils/binShape';
 import type { CellMask } from '@/shared/utils/cellMask';
-import { isPartialMask } from '@/shared/utils/cellMask';
 import type { SeatedLidFacts } from '@/shared/utils/linkedRise';
 import { migrateSlant } from '@/shared/utils/slantPlan';
 import { isSplitMode, type SplitMode } from '@/shared/utils/splitPositions';
@@ -149,148 +148,120 @@ export interface CustomBinRef {
   readonly updatedAt: string;
 }
 
+const text = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
+const numeric = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
+const flag = (v: unknown): boolean | undefined => (typeof v === 'boolean' ? v : undefined);
+const edge = (v: unknown): 'start' | 'end' | undefined =>
+  v === 'start' || v === 'end' ? v : undefined;
+const zeroOrMore = (v: unknown): number | undefined =>
+  typeof v === 'number' && v >= 0 ? v : undefined;
+const aboveZero = (v: unknown): number | undefined =>
+  typeof v === 'number' && v > 0 ? v : undefined;
+const isFinitePositive = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0;
+
 /**
- * Validate one raw localStorage entry and project it onto the `CustomBinRef`
- * shape. Returns `null` for anything that does not match so malformed or
- * legacy records are dropped rather than trusted. Building the object
- * explicitly also discards the legacy `thumbnail` field (and any other extra
- * keys) without copying them into the in-memory registry.
+ * How each fact of a stored entry is read; `undefined` when its value is not
+ * usable. The type asks for a reader for every field, because the next save of
+ * any design erases a field without one from every entry.
+ */
+const READERS: {
+  readonly [K in keyof Required<CustomBinRef>]: (
+    raw: unknown,
+    entry: Readonly<Record<string, unknown>>
+  ) => CustomBinRef[K] | undefined;
+} = {
+  id: (raw) => text(raw) as DesignId | undefined,
+  name: text,
+  width: numeric,
+  depth: numeric,
+  height: numeric,
+  fractionalEdgeX: edge,
+  fractionalEdgeY: edge,
+  fractionalEdgeManualX: flag,
+  fractionalEdgeManualY: flag,
+  halfSockets: flag,
+  kind: (raw) =>
+    raw === 'bin' || raw === 'toolRack' || raw === 'importedMesh' || raw === 'assembly'
+      ? raw
+      : undefined,
+  assembledRiseMm: (raw) => (isFinitePositive(raw) ? raw : undefined),
+  // A shorter foot can only lower a rise, and never by all of it.
+  lowProfileRiseDeltaMm: (raw, { assembledRiseMm }) =>
+    isFinitePositive(raw) && typeof assembledRiseMm === 'number' && raw < assembledRiseMm
+      ? raw
+      : undefined,
+  riseHeightUnits: zeroOrMore,
+  trayExtraHeightMm: zeroOrMore,
+  nestingMagnetMm: aboveZero,
+  raisedTrayMagnetMm: aboveZero,
+  seatedLid: parseSeatedLid,
+  socketless: flag,
+  hasLip: flag,
+  splitToFitBed: (raw) => (raw === false ? raw : undefined),
+  splitGrid: parseSplitGridFacts,
+  splitMode: (raw) => (isSplitMode(raw) ? raw : undefined),
+  // Called, not passed: a cycle between chunks can leave an import undefined at load (#1466).
+  cellMask: (raw) => wellFormedCellMask(raw),
+  overhangMm: parseOverhang,
+  knifeRest: parseKnifeRest,
+  slant: parseSlantFacts,
+  updatedAt: text,
+};
+
+/**
+ * Read one raw localStorage entry. Returns `null` when a required field is not
+ * usable, and leaves out an optional one, so malformed or legacy records are
+ * dropped rather than trusted. A key with no reader, such as the legacy
+ * `thumbnail`, is not copied.
  */
 export function parseEntry(raw: unknown): CustomBinRef | null {
   if (typeof raw !== 'object' || raw === null) return null;
-  const {
-    id,
-    name,
-    width,
-    depth,
-    height,
-    updatedAt,
-    fractionalEdgeX,
-    fractionalEdgeY,
-    fractionalEdgeManualX,
-    fractionalEdgeManualY,
-    halfSockets,
-    kind,
-    assembledRiseMm,
-    lowProfileRiseDeltaMm,
-    riseHeightUnits,
-    seatedLid,
-    trayExtraHeightMm,
-    nestingMagnetMm,
-    raisedTrayMagnetMm,
-    socketless,
-    hasLip,
-    knifeRest,
-    overhangMm,
-    slant,
-    splitToFitBed,
-    splitGrid,
-    splitMode,
-    cellMask,
-  } = raw as Record<string, unknown>;
+  const entry = raw as Record<string, unknown>;
+  const read: Partial<Record<keyof CustomBinRef, unknown>> = {};
+  for (const key of Object.keys(READERS) as (keyof CustomBinRef)[]) {
+    const value = READERS[key](entry[key], entry);
+    if (value !== undefined) read[key] = value;
+  }
+
+  const ref = read as Partial<CustomBinRef>;
+  const { id, name, width, depth, height, updatedAt } = ref;
   if (
-    typeof id !== 'string' ||
-    typeof name !== 'string' ||
-    typeof width !== 'number' ||
-    typeof depth !== 'number' ||
-    typeof height !== 'number' ||
-    typeof updatedAt !== 'string'
+    id === undefined ||
+    name === undefined ||
+    width === undefined ||
+    depth === undefined ||
+    height === undefined ||
+    updatedAt === undefined
   ) {
     return null;
   }
-  const edge = (v: unknown): 'start' | 'end' | undefined =>
-    v === 'start' || v === 'end' ? v : undefined;
-  const edgeX = edge(fractionalEdgeX);
-  const edgeY = edge(fractionalEdgeY);
+  return { ...ref, id, name, width, depth, height, updatedAt };
+}
+
+function parseOverhang(raw: unknown): CustomBinRef['overhangMm'] {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const { left, right, front, back } = raw as Record<string, unknown>;
+  const side = (v: unknown): number => (isFinitePositive(v) ? v : 0);
+  const sides = { left: side(left), right: side(right), front: side(front), back: side(back) };
+  // An all-zero record is the same as no record; dropping it keeps the
+  // "absent = nothing to charge" read at every consumer.
+  return sides.left + sides.right + sides.front + sides.back > 0 ? sides : undefined;
+}
+
+function parseKnifeRest(raw: unknown): CustomBinRef['knifeRest'] {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const { side, alongU, crossU, heightU, gapMm } = raw as Record<string, unknown>;
+  if (side !== 'front' && side !== 'back' && side !== 'left' && side !== 'right') return undefined;
+  if (!isFinitePositive(alongU) || !isFinitePositive(crossU) || !isFinitePositive(heightU)) {
+    return undefined;
+  }
   return {
-    id: id as DesignId,
-    name,
-    width,
-    depth,
-    height,
-    ...(edgeX ? { fractionalEdgeX: edgeX } : {}),
-    ...(edgeY ? { fractionalEdgeY: edgeY } : {}),
-    ...(typeof fractionalEdgeManualX === 'boolean' ? { fractionalEdgeManualX } : {}),
-    ...(typeof fractionalEdgeManualY === 'boolean' ? { fractionalEdgeManualY } : {}),
-    ...(typeof halfSockets === 'boolean' ? { halfSockets } : {}),
-    ...(kind === 'bin' || kind === 'toolRack' || kind === 'importedMesh' || kind === 'assembly'
-      ? { kind }
-      : {}),
-    ...(typeof assembledRiseMm === 'number' &&
-    Number.isFinite(assembledRiseMm) &&
-    assembledRiseMm > 0
-      ? { assembledRiseMm }
-      : {}),
-    // A shorter foot can only lower a rise, and never by all of it.
-    ...(typeof lowProfileRiseDeltaMm === 'number' &&
-    Number.isFinite(lowProfileRiseDeltaMm) &&
-    lowProfileRiseDeltaMm > 0 &&
-    typeof assembledRiseMm === 'number' &&
-    lowProfileRiseDeltaMm < assembledRiseMm
-      ? { lowProfileRiseDeltaMm }
-      : {}),
-    ...(typeof riseHeightUnits === 'number' && riseHeightUnits >= 0 ? { riseHeightUnits } : {}),
-    ...(typeof trayExtraHeightMm === 'number' && trayExtraHeightMm >= 0
-      ? { trayExtraHeightMm }
-      : {}),
-    ...(typeof nestingMagnetMm === 'number' && nestingMagnetMm > 0 ? { nestingMagnetMm } : {}),
-    ...(typeof raisedTrayMagnetMm === 'number' && raisedTrayMagnetMm > 0
-      ? { raisedTrayMagnetMm }
-      : {}),
-    ...(() => {
-      const facts = parseSeatedLid(seatedLid);
-      return facts ? { seatedLid: facts } : {};
-    })(),
-    ...(typeof socketless === 'boolean' ? { socketless } : {}),
-    ...(typeof hasLip === 'boolean' ? { hasLip } : {}),
-    ...(splitToFitBed === false ? { splitToFitBed } : {}),
-    ...(() => {
-      const facts = parseSplitGridFacts(splitGrid);
-      return facts ? { splitGrid: facts } : {};
-    })(),
-    ...(isSplitMode(splitMode) ? { splitMode } : {}),
-    ...(() => {
-      const mask = wellFormedCellMask(cellMask);
-      return isPartialMask(mask) ? { cellMask: mask } : {};
-    })(),
-    ...(() => {
-      if (typeof overhangMm !== 'object' || overhangMm === null) return {};
-      const o = overhangMm as Record<string, unknown>;
-      const side = (v: unknown): number =>
-        typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0;
-      const sides = {
-        left: side(o.left),
-        right: side(o.right),
-        front: side(o.front),
-        back: side(o.back),
-      };
-      // An all-zero record is the same as no record; dropping it keeps the
-      // "absent = nothing to charge" read at every consumer.
-      if (sides.left + sides.right + sides.front + sides.back <= 0) return {};
-      return { overhangMm: sides };
-    })(),
-    ...(() => {
-      if (typeof knifeRest !== 'object' || knifeRest === null) return {};
-      const kr = knifeRest as Record<string, unknown>;
-      const validSide =
-        kr.side === 'front' || kr.side === 'back' || kr.side === 'left' || kr.side === 'right';
-      const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
-      if (!validSide || !num(kr.alongU) || !num(kr.crossU) || !num(kr.heightU)) return {};
-      return {
-        knifeRest: {
-          side: kr.side as 'front' | 'back' | 'left' | 'right',
-          alongU: kr.alongU,
-          crossU: kr.crossU,
-          heightU: kr.heightU,
-          gapMm: typeof kr.gapMm === 'number' && Number.isFinite(kr.gapMm) ? kr.gapMm : 21,
-        },
-      };
-    })(),
-    ...(() => {
-      const facts = parseSlantFacts(slant);
-      return facts ? { slant: facts } : {};
-    })(),
-    updatedAt,
+    side,
+    alongU,
+    crossU,
+    heightU,
+    gapMm: typeof gapMm === 'number' && Number.isFinite(gapMm) ? gapMm : 21,
   };
 }
 
@@ -338,16 +309,14 @@ function parseSlantFacts(raw: unknown): DesignSlantFacts | undefined {
     heightUnitMm,
   } = raw as Record<string, unknown>;
   const config = migrateSlant(rawConfig);
-  const positive = (v: unknown): v is number =>
-    typeof v === 'number' && Number.isFinite(v) && v > 0;
   const facts: DesignSlantFacts = {
     ...(config ? { config } : {}),
     ...(blocked === true ? { blocked: true as const } : {}),
     ...(baseOnly === true ? { baseOnly: true as const } : {}),
-    ...(positive(extraWallMm) ? { extraWallMm } : {}),
-    ...(positive(gridUnitMm) ? { gridUnitMm } : {}),
-    ...(positive(gridUnitMmY) ? { gridUnitMmY } : {}),
-    ...(positive(heightUnitMm) ? { heightUnitMm } : {}),
+    ...(isFinitePositive(extraWallMm) ? { extraWallMm } : {}),
+    ...(isFinitePositive(gridUnitMm) ? { gridUnitMm } : {}),
+    ...(isFinitePositive(gridUnitMmY) ? { gridUnitMmY } : {}),
+    ...(isFinitePositive(heightUnitMm) ? { heightUnitMm } : {}),
   };
   return Object.keys(facts).length > 0 ? facts : undefined;
 }
