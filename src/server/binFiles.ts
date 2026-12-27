@@ -182,6 +182,8 @@ async function onSoundKernel(make: () => Promise<BinFile>): Promise<BinFile> {
   }
 }
 
+const textOf = (e: unknown): string => (e instanceof Error ? (e.stack ?? e.message) : String(e));
+
 let exportQueue: Promise<unknown> = Promise.resolve();
 
 /**
@@ -198,8 +200,12 @@ function queued(make: () => Promise<BinFile>): Promise<BinFile> {
       return await onSoundKernel(make);
     } catch (e) {
       if (!isWasmTrap(e)) throw e;
-      const trap = e instanceof Error ? (e.stack ?? e.message) : String(e);
-      return { ...(await onSoundKernel(make)), trap };
+      const trap = textOf(e);
+      try {
+        return { ...(await onSoundKernel(make)), trap };
+      } catch (again) {
+        throw new Error(`${textOf(again)}\nBefore it, a first try: ${trap}`, { cause: again });
+      }
     }
   });
   exportQueue = run.catch(() => undefined);

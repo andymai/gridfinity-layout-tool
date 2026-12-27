@@ -104,4 +104,14 @@ describe('makeBinFile on a shared instance', () => {
     await expect(makeBinFile(DESIGN, 'stl')).rejects.toThrow('boolean failed');
     expect(mocks.init).toHaveBeenCalledTimes(loads + 1);
   });
+
+  it('tells of the crash before a second try that failed for another reason', async () => {
+    mocks.exportCombinedPieces.mockRejectedValue(new Error('boolean failed'));
+    mocks.exportCombinedPieces.mockRejectedValueOnce(
+      new WebAssembly.RuntimeError('memory access out of bounds')
+    );
+    await expect(makeBinFile(DESIGN, 'stl')).rejects.toThrow(
+      /boolean failed[^]*memory access out of bounds/
+    );
+  });
 });
