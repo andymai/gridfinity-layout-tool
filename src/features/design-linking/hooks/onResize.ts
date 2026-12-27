@@ -12,10 +12,8 @@ import type { Resize } from './resizeStep';
 /** Resizes that were undone while they waited. The redo can come after a visit to the designer. */
 const undone = new Set<HeldResize>();
 
-const heldResize = (
-  { event, step, layoutId }: HeldResize,
-  heldFrom: SyncableDimensions = event.previousDimensions
-): Resize => resizeOf(event, { step, layoutId, heldFrom });
+const heldResize = ({ event, step, layoutId }: HeldResize): Resize =>
+  resizeOf(event, { step, layoutId });
 
 /** Calls `take` for each resize, those from before this file was there included. */
 export function onResize(
@@ -42,14 +40,7 @@ export function onResize(
         }
       })
     );
-    const starts = new Map<string, SyncableDimensions>();
-    for (const resize of made) {
-      const { binId, linkedDesignId, previousDimensions } = resize.event;
-      const key = `${resize.layoutId}:${binId}:${linkedDesignId}`;
-      const from = starts.get(key) ?? previousDimensions;
-      starts.set(key, from);
-      take(heldResize(resize, from));
-    }
+    for (const resize of made) take(heldResize(resize));
     // useDesignSavedListener left these for a held resize that does not count any more.
     for (const designId of waiting) {
       const size = sizeOf(designId);

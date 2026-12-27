@@ -540,4 +540,28 @@ describe('joinUndoStep', () => {
     expect(widthsOf(useHistoryStore.getState().future)).toEqual([[3, 3]]);
     expect(widthsOf(useHistoryStore.getState().past)).toEqual([[2, 2]]);
   });
+
+  it('changes no redo from the first step on that is complete without it', () => {
+    useLayoutStore.setState({ layout: withBins(2, 2) });
+    const layouts = [withBins(5, 2), withBins(2, 3), withBins(2, 4)];
+    useHistoryStore.setState({
+      past: [],
+      future: layouts.map((layout, i) => ({ layout, step: i + 1, commandType: 'bin.update' })),
+    });
+
+    joinUndoStep(
+      1,
+      () => {
+        undoCaptureMiddleware(createTestCommand(), setWidth('bin-0', 6));
+        undoCaptureMiddleware(createTestCommand(), setWidth('bin-1', 6));
+      },
+      (step) => step === 2
+    );
+
+    expect(widthsOf(useHistoryStore.getState().future)).toEqual([
+      [5, 6],
+      [2, 3],
+      [2, 4],
+    ]);
+  });
 });

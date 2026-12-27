@@ -48,15 +48,15 @@ interface Footprint extends Area {
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
 
-/** A bin's size as the design stores it: in its own axes, and within what sync accepts. */
-function footprintOf(size: Footprint, turned: boolean): Footprint {
+/** A size in the design's axes as the design stores it: within what sync accepts. */
+function footprintOf(size: Footprint): Footprint {
   const { MIN_DIMENSION } = DESIGNER_CONSTRAINTS;
   const side = MAX_IMPORTED_MESH_SIDE_UNITS;
   // Sync refuses an imported footprint outside these (api/_lib/importedMeshValidation.ts).
-  const width = clamp(turned ? size.depth : size.width, MIN_DIMENSION, side);
+  const width = clamp(size.width, MIN_DIMENSION, side);
   return {
     width,
-    depth: clamp(turned ? size.width : size.depth, MIN_DIMENSION, maxBinSide(width, side)),
+    depth: clamp(size.depth, MIN_DIMENSION, maxBinSide(width, side)),
     height: clamp(Math.round(size.height), 1, MAX_IMPORTED_MESH_HEIGHT_UNITS),
   };
 }
@@ -206,30 +206,26 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
         if (!known) return undefined;
         const { from, to } = known;
         const isUndo = restored.direction === 'undo';
-        return footprintOf(isUndo ? sizeAcross(now, to, from) : sizeAcross(now, from, to), false);
+        return footprintOf(isUndo ? sizeAcross(now, to, from) : sizeAcross(now, from, to));
       }
       // The layout shows a mesh turned a quarter when the bin's footprint is the
       // design's transposed, so a turned bin's size goes back across the axes;
       // saved as placed, the model would stop turning.
       const turned = turns.get(binId) ?? standsTurned(previousDimensions, design);
       turns.set(binId, turned);
-      const asked = footprintOf(newDimensions, turned);
-      const was = footprintOf(previousDimensions, turned);
-      standsOn.set(binId, asked);
-      // Another bin can have changed the other side in this run, or the design has it from
-      // before a resize that waited for the listener. Within the limits of the design, two
-      // sizes of the bin can be the same, so the bin's own sizes show what changed.
-      if (resized !== event || resized.heldFrom) {
-        const inAxes = (size: Footprint): Footprint => (turned ? turnedSize(size) : size);
-        return footprintOf(onTopOf(now, inAxes(previousDimensions), inAxes(newDimensions)), false);
-      }
+      const inAxes = (size: Footprint): Footprint => (turned ? turnedSize(size) : size);
+      const [was, asked] = [inAxes(previousDimensions), inAxes(newDimensions)];
+      standsOn.set(binId, footprintOf(asked));
+      // Another bin can have changed the other side in this run.
+      if (resized !== event || resized.isHeld) return footprintOf(onTopOf(now, was, asked));
       // A side that the design got since stays. Without one, the bin can have a size of its own.
       const side = (of: keyof Footprint): number =>
         asked[of] === was[of] && now[of] !== shown[of] ? now[of] : asked[of];
-      return footprintOf(
-        { width: side('width'), depth: side('depth'), height: side('height') },
-        false
-      );
+      return footprintOf({
+        width: side('width'),
+        depth: side('depth'),
+        height: side('height'),
+      });
     };
     const reach = (resized: Resize, size: Footprint, from: Footprint, newest?: Resize): void => {
       reached = size;
@@ -290,7 +286,10 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
       type: 'design-saved',
       designId: id,
       dimensions: footprint,
-      fromResize: { step: last.step, restored: last.restored !== undefined && !leftLayout(last) },
+      fromResize: {
+        step: last.step,
+        restored: last.restored !== undefined && !last.isHeld && !leftLayout(last),
+      },
     });
     if (last.restored) return;
     addToast({

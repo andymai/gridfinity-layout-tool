@@ -217,9 +217,14 @@ function lateChanges(before: Layout, after: Layout): (layout: Layout) => Layout 
  * Runs commands that complete an undo step, such as an effect of an edit that
  * had to wait for storage. They add no step, so one undo takes back the edit and
  * them. An edit made during the wait keeps them when it is undone. With no step to
- * complete, or one that the history lost, they are one of their own.
+ * complete, or one that the history lost, they are one of their own. A step to redo that
+ * `isComplete` without them keeps its layout, and so do the ones after it.
  */
-export function joinUndoStep<T>(step: number | undefined, fn: () => T): T {
+export function joinUndoStep<T>(
+  step: number | undefined,
+  fn: () => T,
+  isComplete?: (step: number) => boolean
+): T {
   if (isBatching) return fn();
   if (step === undefined || !isInHistory(step)) return batch(fn);
   resetBatchState();
@@ -231,7 +236,7 @@ export function joinUndoStep<T>(step: number | undefined, fn: () => T): T {
   } finally {
     const { layout: after } = useLayoutStore.getState();
     if (before !== after) {
-      useHistoryStore.getState().amendAfter(step, lateChanges(before, after));
+      useHistoryStore.getState().amendAfter(step, lateChanges(before, after), isComplete);
     }
     resetBatchState();
   }

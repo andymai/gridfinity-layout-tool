@@ -41,6 +41,7 @@ import {
   resizeOrder,
   acrossTurn,
   forgetShapedIn,
+  resizesIn,
   stepOfShape,
   syncDeclineKey,
 } from '../domain';
@@ -168,7 +169,12 @@ export function useDesignSavedListener(): void {
             if (isOk(updateBinRef.current(bin.id, createBinSyncUpdate(size)))) updated.push(bin.id);
           }
         };
-        if (fromResize) joinUndoStep(fromResize.step, resizeAll);
+        // A step that stored a size of its own has given it to the bins already.
+        const hasOwnSize = (step: number): boolean => {
+          const resize = resizesIn(step).get(event.designId);
+          return (resize?.stored ?? resize?.importedStored) !== undefined;
+        };
+        if (fromResize) joinUndoStep(fromResize.step, resizeAll, hasOwnSize);
         else batch(resizeAll);
         pulseBins(updated);
         const refused = binsNeedingSync.length - updated.length;

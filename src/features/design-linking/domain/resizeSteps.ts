@@ -14,6 +14,8 @@ export interface DesignResize {
   readonly binId: BinId;
   readonly previous: SyncableDimensions;
   readonly next: SyncableDimensions;
+  /** Its bins can have been behind their design, and an undo puts them back there. */
+  readonly isHeld?: boolean;
   /** The design on both sides, once it is stored. */
   readonly stored?: {
     readonly from: BinParams;
@@ -122,7 +124,7 @@ export function noteImportedStored(
 export function forgetResize(step: number, id: DesignId): void {
   const inStep = resizes.get(step);
   const resize = inStep?.get(id);
-  if (!resize?.stored && !resize?.importedStored) inStep?.delete(id);
+  if (!resize?.stored && !resize?.importedStored && !resize?.isHeld) inStep?.delete(id);
 }
 
 type Settings = Readonly<Record<string, unknown>>;
