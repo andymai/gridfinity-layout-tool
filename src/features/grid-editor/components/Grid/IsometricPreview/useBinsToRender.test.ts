@@ -53,7 +53,7 @@ describe('useBinsToRender', () => {
         heightToGridScale: 7 / 42,
       })
     );
-    expect(result.current.map((b) => b.overhang?.at(-1)?.left)).toEqual([0.5, undefined]);
+    expect(result.current.map((b) => b.overhang?.reaches.at(-1)?.left)).toEqual([0.5, undefined]);
   });
 
   it('attaches divider specs for bins linked to designs', () => {

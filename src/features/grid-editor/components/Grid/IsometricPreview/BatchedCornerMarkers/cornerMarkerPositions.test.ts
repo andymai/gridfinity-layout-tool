@@ -15,7 +15,9 @@ describe('cornerMarkerPositions', () => {
   it('stands at the walls of a bin with an overhang, at the floor and at the rim', () => {
     const floor = { z: 0, left: 0.1, right: 0.2, front: 0.3, back: 0.4 };
     const rim = { z: 1, left: 0.5, right: 0.6, front: 0.7, back: 0.8 };
-    const positions = cornerMarkerPositions([{ ...box, overhang: [floor, rim] }]);
+    const positions = cornerMarkerPositions([
+      { ...box, overhang: { bodyZ: 0, reaches: [floor, rim] } },
+    ]);
     const corners = Array.from({ length: 8 }, (_, i) =>
       positions.slice(i * 18, i * 18 + 3).map((n) => Number(n.toFixed(6)))
     );

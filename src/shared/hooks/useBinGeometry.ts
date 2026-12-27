@@ -134,21 +134,25 @@ export interface BoxReach {
   readonly back: number;
 }
 
-/** From the floor to the rim, with straight walls between two heights. */
-export type BoxOverhang = readonly BoxReach[];
-
-export function boxOverhangSig(overhang: BoxOverhang | undefined): string {
-  return (overhang ?? [])
-    .map((r) => [r.z, r.left, r.right, r.front, r.back].map((n) => n.toFixed(4)).join(','))
-    .join(';');
+export interface BoxOverhang {
+  /** Where the body starts. The feet are below it, and the whole cavity is above it. */
+  readonly bodyZ: number;
+  /** From the floor to the rim, with straight walls between two heights. */
+  readonly reaches: readonly BoxReach[];
 }
 
-function reachAt(overhang: BoxOverhang, z: number): BoxReach {
-  const next = overhang.findIndex((reach) => reach.z >= z);
-  if (next === -1) return overhang[overhang.length - 1];
-  if (next === 0) return overhang[0];
-  const low = overhang[next - 1];
-  const high = overhang[next];
+export function boxOverhangSig(overhang: BoxOverhang | undefined): string {
+  if (!overhang) return '';
+  const rows = overhang.reaches.map((r) => [r.z, r.left, r.right, r.front, r.back]);
+  return [[overhang.bodyZ], ...rows].map((row) => row.map((n) => n.toFixed(4)).join(',')).join(';');
+}
+
+function reachAt(reaches: BoxOverhang['reaches'], z: number): BoxReach {
+  const next = reaches.findIndex((reach) => reach.z >= z);
+  if (next === -1) return reaches[reaches.length - 1];
+  if (next === 0) return reaches[0];
+  const low = reaches[next - 1];
+  const high = reaches[next];
   const t = (z - low.z) / (high.z - low.z);
   const at = (side: 'left' | 'right' | 'front' | 'back'): number =>
     low[side] + (high[side] - low[side]) * t;
@@ -227,7 +231,7 @@ export function createBinGeometry({
     high: number,
     wallColor: THREE.Color
   ): void => {
-    const bends = (overhang ?? []).map((reach) => reach.z).filter((z) => z > low && z < high);
+    const bends = (overhang?.reaches ?? []).map(({ z }) => z).filter((z) => z > low && z < high);
     const levels = [low, ...bends, high];
     for (let i = 1; i < levels.length; i++) {
       addQuad(
@@ -308,8 +312,11 @@ export function createBinGeometry({
   );
 
   // Interior surfaces use offset Z positions to prevent Z-fighting with exterior surfaces
-  const interiorFloorZ = z0 + INTERIOR_OFFSET;
   const interiorCeilingZ = z1 - INTERIOR_OFFSET;
+  const interiorFloorZ = Math.min(
+    interiorCeilingZ,
+    Math.max(z0, overhang?.bodyZ ?? 0) + INTERIOR_OFFSET
+  );
 
   // Interior floor (30% darkened - HSL-based for proper shadow hue)
   const interiorFloorColor = adjustColor(color, -0.3);
@@ -476,9 +483,9 @@ export function createBinGeometry({
     }
   }
 
-  if (overhang && overhang.length > 0) {
+  if (overhang) {
     for (let i = 0; i < positions.length; i += 3) {
-      const reach = reachAt(overhang, positions[i + 2]);
+      const reach = reachAt(overhang.reaches, positions[i + 2]);
       positions[i] = reachOut(positions[i], width, reach.left, reach.right);
       positions[i + 1] = reachOut(positions[i + 1], depth, reach.front, reach.back);
     }

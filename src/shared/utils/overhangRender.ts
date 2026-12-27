@@ -1,7 +1,8 @@
 import type { Bin, OverhangConfig, WallTaperSides } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import type { BoxOverhang } from '@/shared/hooks/useBinGeometry';
+import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
+import type { BoxOverhang, BoxReach } from '@/shared/hooks/useBinGeometry';
 import type { ItemKind } from '@/shared/types/item';
 import { footprintRects } from './binShape';
 import type { Footprint, FootprintRect } from './binShape';
@@ -10,6 +11,10 @@ import { linkedDesignFacts } from './linkedDesignFacts';
 import { hasOverhang, resolveOverhang, taperBandLevels, taperInsetAt } from './overhang';
 import type { SlantLayout } from './placedSlant';
 import { overhangInPlacement } from './placementTurn';
+
+const NO_SIDES: WallTaperSides = { left: 0, right: 0, front: 0, back: 0 };
+/** The height of the slope that stands in for the flat underside of the body. */
+const LEDGE_MM = 0.02;
 
 /** What the registry knows of a linked design before its params load. */
 export interface OverhangDesign {
@@ -43,26 +48,39 @@ export function overhangRenderFields(
   design?: OverhangDesign
 ): { overhang?: BoxOverhang } {
   const overhang = resolveOverhang(printedOverhang(bin, layout, design));
-  const wallMm = bin.height * layout.heightUnitMm;
+  const facts =
+    bin.linkedDesignId === undefined ? undefined : linkedDesignFacts(bin.linkedDesignId);
+  const bodyMm = facts?.flatBase === true ? 0 : socketHeightMm(layout.lowProfileBase);
+  const wallMm = bin.height * layout.heightUnitMm - bodyMm;
   if (!hasOverhang(overhang) || wallMm <= 0) return {};
 
   const pitchX = layout.gridUnitMm;
   const pitchY = effectiveGridUnitMmY(layout);
+  const reach = (mm: number, sides: WallTaperSides): BoxReach => ({
+    z: mm / pitchX,
+    left: sides.left / pitchX,
+    right: sides.right / pitchX,
+    front: sides.front / pitchY,
+    back: sides.back / pitchY,
+  });
   const { taper } = overhang;
+  const sidesAt = (mm: number): WallTaperSides => {
+    const at = (side: keyof WallTaperSides): number =>
+      overhang[side] - (taper ? taperInsetAt(taper, taper[side], mm, wallMm) : 0);
+    return { left: at('left'), right: at('right'), front: at('front'), back: at('back') };
+  };
   const bends = taper ? taperBandLevels(taper, wallMm, DEFAULT_BIN_PARAMS.wallThickness) : [0];
   const levels = bends[bends.length - 1] < wallMm ? [...bends, wallMm] : bends;
+  const body = levels.map((mm) => reach(bodyMm + mm, sidesAt(mm)));
+  if (bodyMm === 0) return { overhang: { bodyZ: 0, reaches: body } };
+  // The generator widens the body only. The feet stay on their cells, unless the
+  // overhang has feet of its own.
+  const feet = overhang.feet ? sidesAt(0) : NO_SIDES;
   return {
-    overhang: levels.map((mm) => {
-      const at = (side: 'left' | 'right' | 'front' | 'back'): number =>
-        overhang[side] - (taper ? taperInsetAt(taper, taper[side], mm, wallMm) : 0);
-      return {
-        z: mm / pitchX,
-        left: at('left') / pitchX,
-        right: at('right') / pitchX,
-        front: at('front') / pitchY,
-        back: at('back') / pitchY,
-      };
-    }),
+    overhang: {
+      bodyZ: bodyMm / pitchX,
+      reaches: [reach(0, feet), reach(bodyMm - LEDGE_MM, feet), ...body],
+    },
   };
 }
 
@@ -78,11 +96,12 @@ export function partOverhang(
   const right = same(part.x + part.width, Math.max(...rects.map((r) => r.x + r.width)));
   const front = same(part.y, Math.min(...rects.map((r) => r.y)));
   const back = same(part.y + part.depth, Math.max(...rects.map((r) => r.y + r.depth)));
-  return overhang.map((reach) => ({
+  const reaches = overhang.reaches.map((reach) => ({
     z: reach.z,
     left: left ? reach.left : 0,
     right: right ? reach.right : 0,
     front: front ? reach.front : 0,
     back: back ? reach.back : 0,
   }));
+  return { bodyZ: overhang.bodyZ, reaches };
 }

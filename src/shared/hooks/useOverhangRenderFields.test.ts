@@ -48,13 +48,13 @@ describe('useOverhangRenderFields', () => {
     pad(4.2);
     const { result, rerender } = renderHook(() => useOverhangRenderFields());
     const first = result.current;
-    expect(first(edgeBin).overhang?.at(-1)?.left).toBeCloseTo(0.1, 6);
+    expect(first(edgeBin).overhang?.reaches.at(-1)?.left).toBeCloseTo(0.1, 6);
 
     rerender();
     expect(result.current).toBe(first);
 
     act(() => pad(8.4));
-    expect(result.current(edgeBin).overhang?.at(-1)?.left).toBeCloseTo(0.2, 6);
+    expect(result.current(edgeBin).overhang?.reaches.at(-1)?.left).toBeCloseTo(0.2, 6);
 
     refs.current = [
       { id: D1, name: 'Rack', width: 2, depth: 2, height: 3, updatedAt: '', kind: 'assembly' },

@@ -12,7 +12,7 @@ interface BinOverlayGroupProps {
  * and split line overlay for oversized bins.
  */
 export function BinOverlayGroup({ binData, maxGridUnits }: BinOverlayGroupProps) {
-  const rim = binData.overhang?.at(-1);
+  const rim = binData.overhang?.reaches.at(-1);
   const { left = 0, right = 0, front = 0, back = 0 } = rim ?? {};
   return (
     <group>

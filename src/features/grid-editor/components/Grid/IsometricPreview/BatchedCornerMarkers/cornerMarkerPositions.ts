@@ -19,8 +19,8 @@ export function cornerMarkerPositions(bins: readonly CornerMarkerBin[]): number[
   const positions: number[] = [];
   for (const bin of bins) {
     const { x, y, z, width, depth, height, shear, overhang } = bin;
-    const floor = overhang?.[0] ?? NO_REACH;
-    const rim = overhang?.at(-1) ?? NO_REACH;
+    const floor = overhang?.reaches[0] ?? NO_REACH;
+    const rim = overhang?.reaches.at(-1) ?? NO_REACH;
     const rise = shear ? Math.max(0, height - shear.pivot) : 0;
     const topX = shear ? shear.x * rise : 0;
     const topY = shear ? shear.y * rise : 0;

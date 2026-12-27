@@ -22,10 +22,13 @@ describe('useBinGeometry', () => {
         const wide = points(
           createBinGeometry({
             ...size,
-            overhang: [
-              { z: 0, ...straight },
-              { z: 1, ...straight },
-            ],
+            overhang: {
+              bodyZ: 0,
+              reaches: [
+                { z: 0, ...straight },
+                { z: 1, ...straight },
+              ],
+            },
           })
         );
         const box = new THREE.Box3().setFromPoints(wide);
@@ -44,11 +47,14 @@ describe('useBinGeometry', () => {
         const none = { left: 0, right: 0, front: 0, back: 0 };
         const geometry = createBinGeometry({
           ...size,
-          overhang: [
-            { z: 0, ...none },
-            { z: 0.5, ...none, left: 0.4 },
-            { z: 1, ...none, left: 0.4 },
-          ],
+          overhang: {
+            bodyZ: 0,
+            reaches: [
+              { z: 0, ...none },
+              { z: 0.5, ...none, left: 0.4 },
+              { z: 1, ...none, left: 0.4 },
+            ],
+          },
         });
         const outerAt = (z: number): number =>
           Math.min(
@@ -59,6 +65,28 @@ describe('useBinGeometry', () => {
         expect(outerAt(0.5)).toBeCloseTo(-0.4, 5);
         expect(outerAt(0.03)).toBeCloseTo(-0.024, 5);
         expect(boxOf(geometry).min.x).toBeCloseTo(-0.4, 5);
+      });
+
+      it('puts the body on its feet, with the whole cavity in the body', () => {
+        const none = { left: 0, right: 0, front: 0, back: 0 };
+        const geometry = createBinGeometry({
+          ...size,
+          overhang: {
+            bodyZ: 0.2,
+            reaches: [
+              { z: 0, ...none },
+              { z: 0.199, ...none },
+              { z: 0.2, ...straight },
+              { z: 1, ...straight },
+            ],
+          },
+        });
+        const list = points(geometry);
+        const below = list.filter((v) => v.z < 0.1995);
+        expect(Math.min(...below.map((v) => v.x))).toBeCloseTo(0, 5);
+        expect(Math.min(...list.filter((v) => v.z > 0.1995).map((v) => v.x))).toBeCloseTo(-0.5, 5);
+        // Below the underside, only the feet: their four corners, and no floor of the cavity.
+        expect(below.every((v) => [0, 2].includes(v.x) && [0, 2].includes(v.y))).toBe(true);
       });
 
       it('spreads dividers over the wider inside', () => {
@@ -73,10 +101,13 @@ describe('useBinGeometry', () => {
           createBinGeometry({
             ...size,
             dividers,
-            overhang: [
-              { z: 0, ...all },
-              { z: 1, ...all },
-            ],
+            overhang: {
+              bodyZ: 0,
+              reaches: [
+                { z: 0, ...all },
+                { z: 1, ...all },
+              ],
+            },
           })
         ).filter((v) => Math.abs(v.z - 0.44) < 1e-5);
         const across = top.map((v) => v.x);

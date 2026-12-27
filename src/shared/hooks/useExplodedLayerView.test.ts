@@ -104,7 +104,7 @@ describe('useExplodedLayerView', () => {
         isExplodedView: true,
       })
     );
-    const reaches = result.current?.map((group) => group.bins[0].overhang?.at(-1)?.left);
+    const reaches = result.current?.map((group) => group.bins[0].overhang?.reaches.at(-1)?.left);
     expect(reaches).toEqual([0.5, undefined]);
   });
 
