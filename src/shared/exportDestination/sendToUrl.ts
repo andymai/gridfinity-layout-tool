@@ -2,6 +2,7 @@ import type { UserSettings } from '@/core/store/settings';
 import { err, OK } from '@/core/result';
 import type { Result } from '@/core/result';
 import type { TFunction } from '@/i18n';
+import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 
 export type UrlProblem = 'invalid' | 'scheme';
 
@@ -86,6 +87,7 @@ export async function sendToUrl(
   form.append('format', /\.(\w+)$/.exec(fileName)?.[1].toLowerCase() ?? '');
   form.append('source', 'gridfinity-layout-tool');
 
+  const signal = timeoutSignal(UPLOAD_TIMEOUT_MS);
   try {
     const response = await fetch(target.url, {
       method: 'POST',
@@ -94,12 +96,13 @@ export async function sendToUrl(
       credentials: 'omit',
       // A followed 301 or 302 turns the POST into a GET without the file.
       redirect: 'manual',
-      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+      signal,
     });
     if (response.type === 'opaqueredirect') return err({ reason: 'redirect' });
     return response.ok ? OK : err({ reason: 'http', status: response.status });
   } catch (error: unknown) {
-    if (error instanceof DOMException && error.name === 'TimeoutError') {
+    // Safari 15 rejects with a plain AbortError, and nothing else aborts this signal.
+    if (signal.aborted || (error instanceof DOMException && error.name === 'TimeoutError')) {
       return err({ reason: 'timeout' });
     }
     if (isMixedContent(target.url)) return err({ reason: 'mixed' });
@@ -109,7 +112,7 @@ export async function sendToUrl(
     const reachable = await fetch(target.url, {
       mode: 'no-cors',
       credentials: 'omit',
-      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+      signal: timeoutSignal(PROBE_TIMEOUT_MS),
     }).then(
       () => true,
       () => false
