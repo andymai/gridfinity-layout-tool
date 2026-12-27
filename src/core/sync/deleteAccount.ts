@@ -1,7 +1,7 @@
 import { deleteAccount as apiDeleteAccount, UnansweredDeletionError } from './session/sessionApi';
 import { isSameSession } from './session/pendingSignOut';
 import { useSessionStore } from './session/useSession';
-import { cancelClaims } from './claim';
+import { cancelClaims } from './claimRuns';
 import { stop as stopEngine } from './engine';
 import { clearAll as clearOutbox } from './outbox';
 import { clearLastSignedInUserId } from './lastSignedInUser';

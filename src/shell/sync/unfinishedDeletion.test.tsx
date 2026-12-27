@@ -100,6 +100,39 @@ describe('noteFailedDeletion', () => {
       expect(timesKept()).toBe(1);
     });
 
+    it('waits for a deletion without an answer also after a refused retry', async () => {
+      vi.mocked(getMe).mockImplementation(async () => ({ ...USER }));
+      noteFailedDeletion(USER, Date.now() + MAY_RUN_MS);
+      namePerson();
+      noteFailedDeletion(USER);
+      expect(isUnfinished()).toBe(true);
+      expect(timesKept()).toBe(0);
+      await vi.advanceTimersByTimeAsync(MAY_RUN_MS);
+      expect(timesKept()).toBe(1);
+    });
+
+    it.each([
+      ['after the deadline', MAY_RUN_MS],
+      ['after a refusal', 0],
+    ])('comes with the connection when the check failed offline %s', async (_when, mayRunMs) => {
+      vi.mocked(getMe).mockRejectedValue(new TypeError('Failed to fetch'));
+      noteFailedDeletion(USER, mayRunMs && Date.now() + mayRunMs);
+      await vi.advanceTimersByTimeAsync(3 * MAY_RUN_MS);
+      expect(getMe).toHaveBeenCalled();
+      expect(timesKept()).toBe(0);
+
+      vi.mocked(getMe).mockImplementation(async () => ({ ...USER }));
+      await vi.advanceTimersByTimeAsync(MAY_RUN_MS);
+      expect(timesKept()).toBe(1);
+    });
+
+    it('asks nothing more once the session has ended', async () => {
+      noteFailedDeletion(USER);
+      endSession();
+      await vi.advanceTimersByTimeAsync(3 * MAY_RUN_MS);
+      expect(getMe).not.toHaveBeenCalled();
+    });
+
     it('does not come for somebody else who signed in since', () => {
       useSessionStore.setState({ user: OTHER });
       noteFailedDeletion(OTHER, 0, USER);

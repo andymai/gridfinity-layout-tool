@@ -32,10 +32,15 @@ export function showUnfinishedDeletionHere(): () => void {
   return () => useUnfinishedDeletion.setState({ isShownInTab: false });
 }
 
+const RECHECK_MS = 30_000;
+
 let stopWatching = (): void => {};
+/** A deletion without an answer can still run after the server has refused a second one. */
+let unanswered: { readonly userId?: string; readonly until: number } = { until: 0 };
 
 export function resetUnfinishedDeletion(): void {
   forgetUnfinishedDeletion();
+  unanswered = { until: 0 };
   useUnfinishedDeletion.setState({ isShownInTab: false, timesKept: 0 });
 }
 
@@ -52,7 +57,8 @@ export function forgetUnfinishedDeletion(): void {
  * sign-out from then on has nothing to do with it.
  *
  * That holds only once no deletion can be running: until `mayRunUntil`, one can
- * be on its way to the end of the session. The server is asked again then.
+ * be on its way to the end of the session. The server is asked again then, and
+ * until it answers.
  *
  * `owner` is who asked for the deletion. Somebody else can have signed in since,
  * and sync starts for them without this.
@@ -63,10 +69,13 @@ export function noteFailedDeletion(
   owner: SessionUser | null = userBefore
 ): void {
   forgetUnfinishedDeletion();
+  const userId = owner?.userId;
+  const until = Math.max(mayRunUntil, unanswered.userId === userId ? unanswered.until : 0);
+  unanswered = { userId, until };
   const isNamedAgain = (user: SessionUser | null, before: SessionUser | null): boolean =>
-    user !== null && user !== before && Date.now() >= mayRunUntil;
+    user !== null && user !== before && Date.now() >= until;
   const noteKept = (user: SessionUser | null): void => {
-    if (user?.userId !== owner?.userId) return;
+    if (user?.userId !== userId) return;
     useUnfinishedDeletion.setState(({ timesKept }) => ({ timesKept: timesKept + 1 }));
   };
   const session = useSessionStore.getState();
@@ -81,10 +90,16 @@ export function noteFailedDeletion(
     forgetUnfinishedDeletion();
     noteKept(user);
   });
-  const wait = mayRunUntil - Date.now();
-  const recheck = wait > 0 ? setTimeout(() => void session.refresh(), wait) : undefined;
+  const recheck = (): void => {
+    // Once the session has ended, only a sign-in answers.
+    if (useSessionStore.getState().user === null) return;
+    timer = setTimeout(recheck, RECHECK_MS);
+    void session.refresh();
+  };
+  const wait = until - Date.now();
+  let timer = setTimeout(recheck, wait > 0 ? wait : RECHECK_MS);
   stopWatching = () => {
     unsubscribe();
-    clearTimeout(recheck);
+    clearTimeout(timer);
   };
 }
