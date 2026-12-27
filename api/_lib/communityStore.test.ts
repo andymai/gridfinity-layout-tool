@@ -163,8 +163,9 @@ describe('blob paths', () => {
 
   it.each(['old-salt', 'new-salt'])('starts every path with a prefix, with "%s"', (salt) => {
     vi.stubEnv('TOKEN_SALT', salt);
-    const [designs, thumbs, meshes] = communityDesignBlobPrefixes('abc123def456');
-    expect(communityDesignBlobPath('abc123def456').startsWith(designs)).toBe(true);
+    const { record, assets } = communityDesignBlobPrefixes('abc123def456');
+    const [thumbs, meshes] = assets;
+    expect(communityDesignBlobPath('abc123def456').startsWith(record)).toBe(true);
     expect(communityThumbBlobPath('abc123def456', 3, 1).startsWith(thumbs)).toBe(true);
     expect(communityMeshBlobPath('abc123def456', 3).startsWith(meshes)).toBe(true);
   });

@@ -107,6 +107,11 @@ export function communityPrintThumbBlobPath(
   return `community/prints/${designId}-${authorPublicId}-${secret}-${rev}-${index}-t.webp`;
 }
 
+/** What the path of every photo and thumbnail of a print report starts with. */
+export function communityPrintBlobPrefix(designId: string, authorPublicId: string): string {
+  return `community/prints/${designId}-${authorPublicId}-`;
+}
+
 function isMaterial(value: string): value is CommunityPrintMaterial {
   return (COMMUNITY_PRINT_MATERIALS as readonly string[]).includes(value);
 }

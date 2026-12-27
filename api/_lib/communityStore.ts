@@ -208,11 +208,17 @@ export function communityMeshBlobPath(designId: string, rev: number): string {
 }
 
 /**
- * What the path of every file of a design starts with. The salted segment is
- * not part of it, so this finds files from before a change of TOKEN_SALT too.
+ * What the paths of the files of a design start with. The salted segment is not
+ * part of it, so this finds files from before a change of TOKEN_SALT too.
  */
-export function communityDesignBlobPrefixes(designId: string): string[] {
-  return ['designs', 'thumbs', 'meshes'].map((folder) => `community/${folder}/${designId}-`);
+export function communityDesignBlobPrefixes(designId: string): {
+  readonly record: string;
+  readonly assets: readonly string[];
+} {
+  return {
+    record: `community/designs/${designId}-`,
+    assets: [`community/thumbs/${designId}-`, `community/meshes/${designId}-`],
+  };
 }
 
 export interface WriteCommunityDesignOptions {

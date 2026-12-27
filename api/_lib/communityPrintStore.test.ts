@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Redis } from 'ioredis';
 import {
   clearCommunityCoverIfFromPhotos,
+  communityPrintBlobPrefix,
   communityPrintPhotoBlobPath,
+  communityPrintThumbBlobPath,
   countCommunityPrints,
   deleteCommunityPrint,
   listCommunityPrinterIds,
@@ -97,6 +99,16 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+});
+
+describe('communityPrintBlobPrefix', () => {
+  it('starts the path of each photo and thumbnail, at every revision', () => {
+    const prefix = communityPrintBlobPrefix(DESIGN_ID, AUTHOR);
+    for (const rev of [1, 2]) {
+      expect(communityPrintPhotoBlobPath(DESIGN_ID, AUTHOR, rev, 0).startsWith(prefix)).toBe(true);
+      expect(communityPrintThumbBlobPath(DESIGN_ID, AUTHOR, rev, 0).startsWith(prefix)).toBe(true);
+    }
+  });
 });
 
 describe('communityPrintPhotoBlobPath', () => {

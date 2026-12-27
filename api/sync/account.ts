@@ -31,7 +31,6 @@ import {
 } from '../_lib/redisKeys.js';
 import { releaseAllAccountMeshes } from '../_lib/meshIndex.js';
 import {
-  communityDesignBlobPath,
   communityDesignBlobPrefixes,
   readCommunityDesignBlob,
   type CommunityDesignRecord,
@@ -39,6 +38,7 @@ import {
 import {
   clearCommunityCoverIfFromPhotos,
   communityPrintAssetUrls,
+  communityPrintBlobPrefix,
   deleteCommunityPrint,
   readCommunityPrint,
   syncCommunityPrintCount,
@@ -111,7 +111,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     const syncedGone = await deleteSyncedFiles(redis, userId, deadline);
 
     // 3. Community cascade. The record blob is read first because it names the
-    //    thumbnail and mesh files of the design.
+    //    designs that a design remixes.
     const publishedIds = await redis.smembers(communityPublishedKey(userId));
     const records = await Promise.all(
       publishedIds.map((id) => readCommunityDesignSafe(id, userId, deadline))
@@ -269,46 +269,49 @@ async function deleteSyncedFiles(
     )
   );
   const refused = await deleteBlobs(indexed.flat(), deadline);
-  try {
-    const listed = await listBlobPaths(`users/${userId}/`, deadline);
-    const left = await deleteBlobs([...new Set([...refused, ...listed])], deadline);
-    return left.length === 0;
-  } catch (error) {
-    logger.error('account-delete: listing the synced files failed', {
-      userId,
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return false;
-  }
+  return deleteFiles(refused, [`users/${userId}/`], deadline);
 }
 
 /**
- * Whether every file of a published design is gone. The record goes last,
- * because it names the others. Without one, the path of the design finds what
- * is left: a record that stays unreadable must not keep the design up for good.
+ * Whether the named files are gone, and all others under the prefixes too. An
+ * edit that could not delete the files that it replaced leaves them with
+ * nothing that names them, and only a prefix finds those.
+ */
+async function deleteFiles(
+  named: readonly string[],
+  prefixes: readonly string[],
+  deadline: AbortSignal
+): Promise<boolean> {
+  let listed: string[] | null = null;
+  try {
+    const lists = prefixes.map((prefix) => listBlobPaths(prefix, deadline));
+    listed = (await Promise.all(lists)).flat();
+  } catch (error) {
+    logger.error('account-delete: listing files failed', {
+      prefixes,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+  const left = await deleteBlobs([...new Set([...named, ...(listed ?? [])])], deadline);
+  return listed !== null && left.length === 0;
+}
+
+/**
+ * Whether every file of a published design is gone. The record goes last: a
+ * repeat reads there which designs lose the credit for this remix. `record` is
+ * null when an earlier try got that far, or when it cannot be read.
  */
 async function deleteDesignFiles(
   designId: string,
   record: CommunityDesignRecord | null,
   deadline: AbortSignal
 ): Promise<boolean> {
-  if (record) {
-    const assets = [...record.thumbnails, record.meshUrl].filter((url) => url !== '');
-    if ((await deleteBlobs(assets, deadline)).length > 0) return false;
-    return (await deleteBlobs([communityDesignBlobPath(designId)], deadline)).length === 0;
-  }
-  try {
-    const listed = await Promise.all(
-      communityDesignBlobPrefixes(designId).map((prefix) => listBlobPaths(prefix, deadline))
-    );
-    return (await deleteBlobs(listed.flat(), deadline)).length === 0;
-  } catch (error) {
-    logger.error('account-delete: listing the files of a design failed', {
-      designId,
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return false;
-  }
+  const prefixes = communityDesignBlobPrefixes(designId);
+  const assets = record ? [...record.thumbnails, record.meshUrl].filter((url) => url !== '') : [];
+  return (
+    (await deleteFiles(assets, prefixes.assets, deadline)) &&
+    (await deleteFiles([], [prefixes.record], deadline))
+  );
 }
 
 interface PrintPurge {
@@ -368,7 +371,8 @@ async function purgeCommunityPrints(
     // removed the photo that the gallery card shows.
     await clearCommunityCoverIfFromPhotos(redis, designId, print.photos);
 
-    if ((await deleteBlobs(communityPrintAssetUrls(print), deadline)).length > 0) {
+    const prefix = communityPrintBlobPrefix(designId, authorPublicId);
+    if (!(await deleteFiles(communityPrintAssetUrls(print), [prefix], deadline))) {
       photosLeft = true;
       continue;
     }

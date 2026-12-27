@@ -623,7 +623,7 @@ describe('DELETE /api/sync/account', () => {
 
       expect((await deleteAccount())._status).toBe(500);
 
-      // Only the record names the other files, so it goes last.
+      // The record goes last: a repeat reads the credit for a remix there.
       expect(blobStore.has(communityDesignBlobPath('cd-1'))).toBe(true);
       expect(redisHashes.has('community:design:cd-1')).toBe(true);
       expect(redisSets.get('community:published:user-1')).toEqual(new Set(['cd-1']));
@@ -640,7 +640,7 @@ describe('DELETE /api/sync/account', () => {
       expect(redisSets.has(`community:author:${author}`)).toBe(false);
     });
 
-    describe('a published design without a record to read', () => {
+    describe('the files that the record of a published design does not name', () => {
       const FILES = ['community/thumbs/cd-1-secret-1-0.webp', 'community/meshes/cd-1-secret-1.glb'];
       const OTHER = 'community/thumbs/cd-10-secret-1-0.webp';
 
@@ -651,9 +651,13 @@ describe('DELETE /api/sync/account', () => {
       });
 
       it.each([
-        ['a broken record', () => Promise.reject(new Error('not JSON'))],
-        ['a record under the path of an older TOKEN_SALT', () => Promise.resolve(null)],
-      ])('goes with every file of its path: %s', async (_case, read) => {
+        [
+          'left by an update that could not delete them',
+          () => Promise.resolve(blobStore.get(communityDesignBlobPath('cd-1')) ?? null),
+        ],
+        ['with a broken record', () => Promise.reject(new Error('not JSON'))],
+        ['with a record under the path of an older TOKEN_SALT', () => Promise.resolve(null)],
+      ])('go too: %s', async (_case, read) => {
         getJsonMock.mockImplementationOnce(read);
 
         expect((await deleteAccount())._status).toBe(204);
@@ -662,8 +666,7 @@ describe('DELETE /api/sync/account', () => {
         expect(redisSets.has('community:published:user-1')).toBe(false);
       });
 
-      it('stays when its files cannot be listed either', async () => {
-        getJsonMock.mockRejectedValueOnce(new Error('unreachable'));
+      it('keep the design when they cannot be listed', async () => {
         listMock.mockImplementation(async (options) => {
           if (options.prefix.startsWith('community/')) throw new Error('refused');
           return listStored(options);
@@ -712,6 +715,27 @@ describe('DELETE /api/sync/account', () => {
         });
         blobStore.set(PHOTO, {});
         blobStore.set(THUMB, {});
+      });
+
+      it('goes with photos that an edit left behind, and keeps those of other people', async () => {
+        const [, , , author] = printKey.split(':');
+        const stale = `community/prints/design-a-${author}-secret-1-0.webp`;
+        const other = 'community/prints/design-a-someone-secret-1-0.webp';
+        blobStore.set(stale, {});
+        blobStore.set(other, {});
+        listMock.mockImplementation(async (options) => {
+          if (options.prefix.startsWith('community/prints/')) throw new Error('refused');
+          return listStored(options);
+        });
+
+        expect((await deleteAccount())._status).toBe(500);
+        expect(redisHashes.has(printKey)).toBe(true);
+        expect([...blobStore.keys()]).toEqual([stale, other]);
+
+        listMock.mockImplementation(listStored);
+        expect((await deleteAccount())._status).toBe(204);
+        expect([...blobStore.keys()]).toEqual([other]);
+        expect(redisHashes.has(printKey)).toBe(false);
       });
 
       async function expectRepeatToFinish(): Promise<void> {
