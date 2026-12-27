@@ -5,9 +5,13 @@
  * end-state without throwing.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
+import type * as VercelBlob from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type * as BlobStore from '../_lib/blobStore';
 import { communityDesignBlobPath } from '../_lib/communityStore';
+import { getQuotaCaps } from '../_lib/quota';
+import { SYNC_ITEM_KINDS, syncItemBlobPath, userIndexKey } from '../_lib/redisKeys';
 
 let redisStore: Map<string, string>;
 let redisHashes: Map<string, Map<string, string>>;
@@ -217,11 +221,39 @@ const deleteBlobMock = vi.fn(async (path: string) => {
   blobStore.delete(path);
 });
 
-vi.mock('../_lib/blobStore', () => ({
-  putJson: vi.fn(),
-  getJson: vi.fn(async (path: string) => blobStore.get(path) ?? null),
-  deleteBlob: (path: string) => deleteBlobMock(path),
-  headBlob: vi.fn(),
+// Like the store, which can delete the other files of a list when it refuses one.
+async function deleteAll(targets: string | string[]): Promise<void> {
+  const results = await Promise.allSettled([targets].flat().map((path) => deleteBlobMock(path)));
+  const refused = results.find((result) => result.status === 'rejected');
+  if (refused) throw refused.reason;
+}
+const delMock = vi.fn(deleteAll);
+
+const LIST_PAGE = 2;
+const listMock = vi.fn(async ({ prefix, cursor }: { prefix: string; cursor?: string }) => {
+  const paths = [...blobStore.keys()].filter((path) => path.startsWith(prefix));
+  const end = Number(cursor ?? 0) + LIST_PAGE;
+  return {
+    blobs: paths.slice(end - LIST_PAGE, end).map((pathname) => ({ pathname })),
+    hasMore: end < paths.length,
+    cursor: String(end),
+  };
+});
+
+vi.mock('@vercel/blob', async (importOriginal) => ({
+  ...(await importOriginal<typeof VercelBlob>()),
+  del: (targets: string | string[]) => delMock(targets),
+  list: (options: { prefix: string; cursor?: string }) => listMock(options),
+}));
+
+// The pause before a second try.
+vi.mock('node:timers/promises', () => ({ setTimeout: async () => undefined }));
+
+const getJsonMock = vi.fn(async (path: string) => blobStore.get(path) ?? null);
+
+vi.mock('../_lib/blobStore', async (importOriginal) => ({
+  ...(await importOriginal<typeof BlobStore>()),
+  getJson: (path: string) => getJsonMock(path),
 }));
 
 interface MockRes {
@@ -330,6 +362,7 @@ beforeEach(() => {
   deleteBlobMock.mockImplementation(async (path: string) => {
     blobStore.delete(path);
   });
+  delMock.mockReset().mockImplementation(deleteAll);
 });
 
 afterEach(() => {
@@ -482,22 +515,198 @@ describe('DELETE /api/sync/account', () => {
     expect(replayRes._status).toBe(204);
   });
 
-  it('continues the cascade when a single blob delete fails', async () => {
-    setHash('users:user-1:index:layouts', { 'lay-1': '{}', 'lay-2': '{}' });
-    blobStore.set('users/user-1/layouts/lay-1.json', {});
-    blobStore.set('users/user-1/layouts/lay-2.json', {});
+  describe('files that the store refuses to delete', () => {
+    async function deleteAccount(): Promise<MockRes> {
+      const { default: handler } = await import('./account');
+      const res = makeRes();
+      await handler(makeReq(), res as unknown as VercelResponse);
+      return res;
+    }
 
-    deleteBlobMock.mockImplementationOnce(async () => {
-      throw new Error('blob storage transient');
+    function refuse(...refused: string[]): void {
+      deleteBlobMock.mockImplementation(async (path: string) => {
+        if (refused.includes(path)) throw new Error('refused');
+        blobStore.delete(path);
+      });
+    }
+
+    function acceptAll(): void {
+      refuse();
+    }
+
+    it('answers an error for a file that stays, and a repeat finds it by its prefix', async () => {
+      redisStore.set('users:user-1:profile', '{}');
+      setSet('users:user-1:sessions', ['tok-a']);
+      redisStore.set('session:tok-a', 'a');
+      setHash('users:user-1:index:layouts', { 'lay-1': '{}', 'lay-2': '{}' });
+      blobStore.set('users/user-1/layouts/lay-1.json', {});
+      blobStore.set('users/user-1/layouts/lay-2.json', {});
+      blobStore.set('users/user-10/layouts/lay-9.json', {});
+      refuse('users/user-1/layouts/lay-2.json');
+
+      const res = await deleteAccount();
+
+      expect(res._status).toBe(500);
+      expect(blobStore.has('users/user-1/layouts/lay-2.json')).toBe(true);
+      // The rest is finished, and a new sign-in must not list a deleted layout.
+      expect(redisStore.has('session:tok-a')).toBe(false);
+      expect(redisStore.has('users:user-1:profile')).toBe(false);
+      expect(redisHashes.has('users:user-1:index:layouts')).toBe(false);
+      expect(String(res._headers['Set-Cookie'])).toContain('Max-Age=0');
+
+      acceptAll();
+      expect((await deleteAccount())._status).toBe(204);
+      expect([...blobStore.keys()]).toEqual(['users/user-10/layouts/lay-9.json']);
     });
 
-    const { default: handler } = await import('./account');
-    const res = makeRes();
-    await handler(makeReq(), res as unknown as VercelResponse);
+    it('reports success when a later try deletes the file', async () => {
+      setHash('users:user-1:index:layouts', { 'lay-1': '{}' });
+      blobStore.set('users/user-1/layouts/lay-1.json', {});
+      delMock.mockRejectedValueOnce(new Error('busy')).mockRejectedValueOnce(new Error('busy'));
 
-    expect(res._status).toBe(204);
-    // KV state still cleared even though a blob failed.
-    expect(redisHashes.has('users:user-1:index:layouts')).toBe(false);
+      expect((await deleteAccount())._status).toBe(204);
+      expect(blobStore.size).toBe(0);
+    });
+
+    it('deletes files that no index names, over all pages of the list', async () => {
+      for (const id of ['a', 'b', 'c', 'd', 'e']) {
+        blobStore.set(`users/user-1/designs/${id}.json`, {});
+      }
+      expect((await deleteAccount())._status).toBe(204);
+      expect(blobStore.size).toBe(0);
+    });
+
+    it('answers an error when it cannot list what is left', async () => {
+      setHash('users:user-1:index:layouts', { 'lay-1': '{}' });
+      listMock.mockRejectedValueOnce(new Error('refused'));
+
+      expect((await deleteAccount())._status).toBe(500);
+      expect(redisHashes.has('users:user-1:index:layouts')).toBe(false);
+    });
+
+    it('deletes a full account in batches of 100, a few at a time', async () => {
+      for (const kind of SYNC_ITEM_KINDS) {
+        const ids = Array.from({ length: getQuotaCaps(kind).maxCount }, (_, i) => `id-${i}`);
+        setHash(userIndexKey('user-1', kind), Object.fromEntries(ids.map((id) => [id, '{}'])));
+        for (const id of ids) blobStore.set(syncItemBlobPath('user-1', kind, id), {});
+      }
+      expect(blobStore.size).toBe(2210);
+      let running = 0;
+      let mostRunning = 0;
+      delMock.mockImplementation(async (targets) => {
+        running += 1;
+        mostRunning = Math.max(mostRunning, running);
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        for (const target of [targets].flat()) blobStore.delete(target);
+        running -= 1;
+      });
+
+      expect((await deleteAccount())._status).toBe(204);
+
+      expect(blobStore.size).toBe(0);
+      expect(delMock).toHaveBeenCalledTimes(23);
+      expect(Math.max(...delMock.mock.calls.map(([targets]) => targets.length))).toBe(100);
+      expect(mostRunning).toBe(4);
+    });
+
+    it('keeps a published design until its files are gone, and removes the others', async () => {
+      const { deriveAuthorPublicId } = await import('../_lib/communityIds');
+      const author = String(deriveAuthorPublicId('user-1'));
+      const thumb = 'https://blob.example/community/thumbs/cd-1-1-0.webp';
+      for (const id of ['cd-1', 'cd-2']) seedCommunityDesign(id, author);
+      setSet('community:published:user-1', ['cd-1', 'cd-2']);
+      setSet(`community:author:${author}`, ['cd-1', 'cd-2']);
+      setZset('community:index:newest', { 'cd-1': 1, 'cd-2': 2 });
+      refuse(thumb);
+
+      expect((await deleteAccount())._status).toBe(500);
+
+      // Only the record names the other files, so it goes last.
+      expect(blobStore.has(communityDesignBlobPath('cd-1'))).toBe(true);
+      expect(redisHashes.has('community:design:cd-1')).toBe(true);
+      expect(redisSets.get('community:published:user-1')).toEqual(new Set(['cd-1']));
+      expect(redisSets.get(`community:author:${author}`)).toEqual(new Set(['cd-1']));
+      expect(blobStore.has(communityDesignBlobPath('cd-2'))).toBe(false);
+      expect(redisHashes.has('community:design:cd-2')).toBe(false);
+
+      acceptAll();
+      expect((await deleteAccount())._status).toBe(204);
+      expect(deleteBlobMock).toHaveBeenLastCalledWith(communityDesignBlobPath('cd-1'));
+      expect(blobStore.size).toBe(0);
+      expect(redisHashes.has('community:design:cd-1')).toBe(false);
+      expect(redisSets.has('community:published:user-1')).toBe(false);
+      expect(redisSets.has(`community:author:${author}`)).toBe(false);
+    });
+
+    it('keeps a published design whose record cannot be read, because only that names its files', async () => {
+      seedCommunityDesign('cd-1', 'author-1');
+      setSet('community:published:user-1', ['cd-1']);
+      getJsonMock.mockRejectedValueOnce(new Error('unreachable'));
+
+      expect((await deleteAccount())._status).toBe(500);
+      expect(blobStore.has(communityDesignBlobPath('cd-1'))).toBe(true);
+      expect(redisSets.get('community:published:user-1')).toEqual(new Set(['cd-1']));
+
+      expect((await deleteAccount())._status).toBe(204);
+      expect(blobStore.size).toBe(0);
+      expect(redisHashes.has('community:design:cd-1')).toBe(false);
+    });
+
+    it('deletes a design that has no 3D file', async () => {
+      seedCommunityDesign('cd-1', 'author-1');
+      Object.assign(blobStore.get(communityDesignBlobPath('cd-1')) as object, { meshUrl: '' });
+      setSet('community:published:user-1', ['cd-1']);
+
+      expect((await deleteAccount())._status).toBe(204);
+      expect(deleteBlobMock).not.toHaveBeenCalledWith('');
+    });
+
+    it('keeps a print report until its photos are gone', async () => {
+      const { deriveAuthorPublicId } = await import('../_lib/communityIds');
+      const printKey = `community:print:design-a:${String(deriveAuthorPublicId('user-1'))}`;
+      const photo = 'https://blob.example/community/prints/design-a-photo-0.webp';
+      setHash(printKey, {
+        designId: 'design-a',
+        authorPublicId: String(deriveAuthorPublicId('user-1')),
+        photos: JSON.stringify([photo]),
+        fitVerdict: 'as-designed',
+        status: 'live',
+      });
+      setSet('community:printed:user-1', ['design-a']);
+      blobStore.set(photo, {});
+      refuse(photo);
+
+      expect((await deleteAccount())._status).toBe(500);
+      expect(redisHashes.has(printKey)).toBe(true);
+      expect(redisSets.get('community:printed:user-1')).toEqual(new Set(['design-a']));
+
+      acceptAll();
+      expect((await deleteAccount())._status).toBe(204);
+      expect(blobStore.has(photo)).toBe(false);
+      expect(redisHashes.has(printKey)).toBe(false);
+      expect(redisSets.has('community:printed:user-1')).toBe(false);
+    });
+
+    it('stops waiting for the store at the deadline, and finishes the rest', async () => {
+      const deadline = new AbortController();
+      const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal);
+      onTestFinished(() => timeout.mockRestore());
+      redisStore.set('users:user-1:profile', '{}');
+      setHash('users:user-1:index:layouts', { 'lay-1': '{}' });
+      blobStore.set('users/user-1/layouts/lay-1.json', {});
+      seedCommunityDesign('cd-1', 'author-1');
+      setSet('community:published:user-1', ['cd-1']);
+      delMock.mockImplementation(() => new Promise<void>(() => undefined));
+
+      const answer = deleteAccount();
+      await vi.waitFor(() => expect(delMock).toHaveBeenCalled());
+      deadline.abort();
+
+      expect((await answer)._status).toBe(500);
+      expect(delMock).toHaveBeenCalledTimes(1);
+      expect(redisStore.has('users:user-1:profile')).toBe(false);
+      expect(redisSets.get('community:published:user-1')).toEqual(new Set(['cd-1']));
+    });
   });
 
   it('removes every community key for a user with published designs and likes', async () => {
