@@ -63,7 +63,6 @@ type Settings = Readonly<Record<string, unknown>>;
 const isSettings = (value: unknown): value is Settings =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** `onto` with each setting that differs between the sides as it is `there`, unless `now` has an edit of it. */
 function settingsAcross(onto: Settings, now: Settings, here: Settings, there: Settings): Settings {
   const next: Record<string, unknown> = { ...onto };
   for (const key of new Set([...Object.keys(here), ...Object.keys(there)])) {
