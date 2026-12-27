@@ -6,7 +6,7 @@ import {
   registrySlantFields,
 } from '@/features/bin-designer/store/customBinRegistry';
 import { resizeOrder } from '@/features/design-linking/domain/resizeSupport';
-import { createBinSyncUpdate } from '@/features/design-linking/domain/syncOperations';
+import { acrossTurn, createBinSyncUpdate } from '@/features/design-linking/domain/syncOperations';
 import type { LinkedSlantFacts } from '@/shared/utils/placedSlant';
 import { canPlaceBin } from '@/shared/utils/validationPlacement';
 import type { Settings } from './designCallShared';
@@ -32,13 +32,16 @@ export const sizeOf = (params: Settings) => ({
 
 export type Size = ReturnType<typeof sizeOf>;
 
-export function placementPlan(syncable: readonly Bin[], size: Size, layout: Layout) {
-  const update = createBinSyncUpdate(size);
+/** What a linked bin gets when its design goes from `before` to `size`. A turned bin stays turned. */
+export const updateOf = (bin: Bin, size: Size, before: Size) =>
+  createBinSyncUpdate(acrossTurn(size, bin, before));
+
+export function placementPlan(syncable: readonly Bin[], size: Size, layout: Layout, before: Size) {
   let bins = layout.bins;
   const resize: Bin[] = [];
   const unlink: Bin[] = [];
-  for (const bin of resizeOrder(syncable, size, layout)) {
-    const { overhang: _dropped, ...moved } = { ...bin, ...update };
+  for (const bin of resizeOrder(syncable, size, layout, before)) {
+    const { overhang: _dropped, ...moved } = { ...bin, ...updateOf(bin, size, before) };
     const rect = { x: moved.x, y: moved.y, width: moved.width, depth: moved.depth };
     const fits =
       bin.layerId === STAGING_ID ||
