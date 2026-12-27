@@ -117,6 +117,7 @@ The same steps help when the plate pieces are too tight. See [Fit and tolerances
 | The bin has no link to a saved design.              | In the export dialog, click <Ui k="layoutExport.createDesigns" />. Or link the bin to a design of your own. See [Saved designs and linked bins](../concepts/saved-designs). |
 | The linked design could not load.                   | Open the bin and link it to a design that exists.                                                                                                                           |
 | STEP cannot hold an imported mesh or a mesh cutout. | Export the layout as STL or 3MF.                                                                                                                                            |
+| The 3D engine crashed on the design.                | Make the design simpler, and export again. See [The export stops with an error](#the-export-stops-with-an-error).                                                           |
 
 Do you see fewer files than bins? That's normal. Each design is in the ZIP once, not once for each bin. Print each file as many times as the manifest says.
 

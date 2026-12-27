@@ -20,6 +20,20 @@ describe('AccountMismatchDialog', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('names no number when some of what is here could not be read', () => {
+    render(
+      <AccountMismatchDialog
+        isOpen={true}
+        localCount={null}
+        newAccountLabel="a@example.com"
+        onChoice={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByText('syncDialog.accountMismatch.messageUncounted::{"account":"a@example.com"}')
+    ).toBeInTheDocument();
+  });
+
   it('clicking Discard emits onChoice("discard")', () => {
     const onChoice = vi.fn();
     render(

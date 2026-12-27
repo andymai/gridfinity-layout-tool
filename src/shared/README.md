@@ -44,6 +44,7 @@ graph TB
 | `HeaderSupportLinks`       | Shared top-right bar that `useHeaderFit` fits to its row; `compact` folds it in a menu |
 | `SupporterBadge`           | Accent pill marking a Ko-fi supporter beside an author name; links to `/supporters`    |
 | `PanelErrorBoundary`       | Panel-level error boundary with inline retry                                           |
+| `BackgroundMountBoundary`  | Loads a lazy part and contains its failure; `DialogMountBoundary` for a dialog         |
 | `LayoutThumbnail`          | SVG mini preview of layout bins                                                        |
 
 ## Key Hooks (`hooks/`)

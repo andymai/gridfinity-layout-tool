@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { batch, commandBus, createCqrsMutations } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { useInteractionStore } from '@/core/store/interaction';
 import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
 import { binId, designId, gridUnits, heightUnits } from '@/core/types';
@@ -10,6 +11,7 @@ import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import { reloadApp } from '@/shared/pwa/staleRecovery';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import type * as StaleRecovery from '@/shared/pwa/staleRecovery';
+import { useLinkingStore } from '../../store';
 import { DesignLinkingFallback } from './DesignLinkingFallback';
 
 vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
@@ -201,5 +203,28 @@ describe('DesignLinkingFallback', () => {
     });
     void toast.action?.onClick();
     expect(reloadApp).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [
+      'link an existing design',
+      () => useLinkingStore.getState().showLinkDesignDialog(binId('a'), 1, 2, 3),
+      () => useLinkingStore.getState().pendingLinkDesign,
+    ],
+    [
+      'design a bin that was just drawn',
+      () => useInteractionStore.getState().recordNewDesignBin(binId('a')),
+      () => useInteractionStore.getState().newDesignBinId,
+    ],
+  ])('says that it cannot %s, and offers a reload', (_what, ask, pending) => {
+    show(bin('a', 0, 1));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    act(ask);
+    const message = screen.getByRole('dialog', { name: 'Something went wrong' });
+
+    fireEvent.click(within(message).getByRole('button', { name: 'Reload' }));
+    expect(reloadApp).toHaveBeenCalledExactlyOnceWith('design_linking_chunk_load');
+    expect(pending()).toBeNull();
+    expect(message).not.toBeInTheDocument();
   });
 });

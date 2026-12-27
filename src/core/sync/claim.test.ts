@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   __resetForTests,
   cancelClaims,
@@ -12,6 +12,7 @@ import { _resetAppDataCleared, beginDataClear, isPageLeaving } from '@/core/stor
 import { isWipePending } from '@/core/storage/pendingWipe';
 import { queueLibraryWrite } from '@/core/store';
 import { useSyncStatusStore } from './status';
+import { pullState, resetPullState } from './pullState';
 import { resetServedKinds } from './servedKinds';
 import type {
   SyncAdapter,
@@ -27,13 +28,17 @@ import type {
 const fetchMock = vi.fn();
 const enqueueMock = vi.fn();
 const clearOutboxMock = vi.fn();
+const listedAts: number[] = [];
 
 vi.mock('./apiFetch', () => ({
   apiFetch: (url: string, init?: RequestInit) => fetchMock(url, init),
 }));
 
 vi.mock('./outbox', () => ({
-  enqueue: (input: unknown) => enqueueMock(input),
+  enqueueUnlessNewer: (input: unknown, listedAt: number) => {
+    listedAts.push(listedAt);
+    return enqueueMock(input);
+  },
   clearAll: () => clearOutboxMock(),
 }));
 
@@ -336,6 +341,25 @@ describe('runClaim — cancellation', () => {
 });
 
 describe('runClaim — gated kinds', () => {
+  it('queues with the time from before the list was read, so a later change stays', async () => {
+    const layouts = makeAdapter();
+    layouts.items.set('lay-1', { id: 'lay-1', payload: {}, modifiedAt: 1000 });
+    const reads: number[] = [];
+    vi.spyOn(layouts, 'list').mockImplementation(async () => {
+      reads.push(Date.now());
+      await new Promise((r) => setTimeout(r, 5));
+      return [...layouts.items.values()];
+    });
+    adapters = { ...adapters, layouts: layouts as unknown as SyncAdapters['layouts'] };
+    listedAts.length = 0;
+    fetchMock.mockResolvedValueOnce(manifestResponse({ layouts: {}, indexUpdatedAt: 0 }));
+
+    await runClaim(ctx());
+
+    expect(listedAts).toHaveLength(1);
+    expect(listedAts[0]).toBeLessThanOrEqual(reads[0]);
+  });
+
   it('claims the cutout library only when the manifest lists it', async () => {
     const library = makeAdapter();
     library.items.set('clib_1', { id: 'clib_1', payload: {}, modifiedAt: 1000 });
@@ -841,6 +865,225 @@ describe('runClaim — failure modes', () => {
 
     const result = (await runClaim(ctx())) as ClaimResult & { status: 'merged' };
     expect(result.pulled).toBe(1);
+  });
+});
+
+describe('runClaim — an item that this device cannot store', () => {
+  const PAYLOAD_KEYS: Record<string, string> = {
+    baseplates: 'baseplate',
+    layouts: 'layout',
+    designVersions: 'designVersion',
+  };
+  const cannotStore = () => Promise.reject(new Error('saveDesign failed for x: STORAGE_CORRUPTED'));
+  const lastUser = () => localStorage.getItem('gflt-last-signed-in-user');
+  const queued = () => enqueueMock.mock.calls.map(([entry]) => (entry as { id: string }).id);
+  let versions: MockAdapter;
+  let folders: MockAdapter;
+  let settings: MockAdapter;
+
+  /** An account whose items were all saved at 1000. */
+  function serve(ids: Record<string, readonly string[]>, parts: Record<string, object> = {}): void {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/sync/manifest') {
+        const kinds = Object.entries(ids).map(([kind, list]) => [
+          kind,
+          Object.fromEntries(list.map((id) => [id, { modifiedAt: 1000, sizeBytes: 100 }])),
+        ]);
+        return manifestResponse({
+          ...(Object.fromEntries(kinds) as Record<string, unknown>),
+          indexUpdatedAt: 1000,
+        });
+      }
+      const [, , , kind, id] = url.split('/');
+      return envelopeResponse({ [PAYLOAD_KEYS[kind]]: { id, ...parts[id] }, modifiedAt: 1000 });
+    });
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    versions = makeAdapter();
+    folders = makeAdapter();
+    settings = makeAdapter();
+    adapters = {
+      ...adapters,
+      designVersions: versions as unknown as DesignVersionAdapter,
+      folders: folders as unknown as FolderAdapter,
+      settings: settings as unknown as SyncAdapters['settings'],
+    };
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetPullState();
+  });
+
+  it('merges the rest, remembers the account, and ends in an error', async () => {
+    serve({ designVersions: ['bad', 'good'], settings: [] });
+    vi.mocked(versions.applyRemote).mockImplementationOnce(cannotStore);
+    versions.items.set('ver-local', { id: 'ver-local', payload: {}, modifiedAt: 500 });
+    layouts.items.set('lay-local', { id: 'lay-local', payload: {}, modifiedAt: 500 });
+    folders.items.set('fol-local', { id: 'fol-local', payload: {}, modifiedAt: 500 });
+    settings.items.set('print', { id: 'print', payload: {}, modifiedAt: 500 });
+
+    expect((await runClaim(ctx())).status).toBe('error');
+    expect(versions.items.has('good')).toBe(true);
+    expect(queued().sort()).toEqual(['fol-local', 'lay-local', 'print', 'ver-local']);
+    expect(lastUser()).toBe('user-1');
+    expect(useSyncStatusStore.getState()).toMatchObject({
+      state: 'error',
+      lastError: { kind: 'designVersions', isDeviceFull: false },
+    });
+
+    await runClaim(ctx({ userId: 'user-2' }));
+    expect(promptMergeMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('downloads no more of a kind once storage refuses, and still queues its local items', async () => {
+    serve({ layouts: ['a', 'b', 'mine'] });
+    layouts.items.set('mine', { id: 'mine', payload: {}, modifiedAt: 2000 });
+    layouts.items.set('lay-local', { id: 'lay-local', payload: {}, modifiedAt: 500 });
+    vi.mocked(layouts.applyRemote).mockRejectedValue(new Error('The quota has been exceeded.'));
+
+    expect((await runClaim(ctx())).status).toBe('error');
+    expect(layouts.applyRemote).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/sync/layouts/b', undefined);
+    expect(queued()).toEqual(['mine', 'lay-local']);
+  });
+
+  it('goes on when a local item cannot be queued', async () => {
+    serve({ baseplates: ['bp-1'], layouts: [] });
+    enqueueMock.mockRejectedValueOnce(new Error('outbox write failed'));
+    for (const id of ['a', 'b']) layouts.items.set(id, { id, payload: {}, modifiedAt: 500 });
+
+    expect((await runClaim(ctx())).status).toBe('error');
+    expect(queued()).toEqual(['a', 'b']);
+    expect(baseplates.items.has('bp-1')).toBe(true);
+    expect(lastUser()).toBe('user-1');
+  });
+
+  it('leaves what it could not queue to the next pull', async () => {
+    serve({ layouts: [], designs: [] });
+    layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 500 });
+    designs.items.set('b', { id: 'b', payload: {}, modifiedAt: 500 });
+    enqueueMock.mockRejectedValueOnce(new Error('outbox write failed'));
+
+    await runClaim(ctx());
+    expect([...pullState.unqueued]).toEqual(['layouts']);
+  });
+
+  it('leaves every kind to the next pull when the account does not answer', async () => {
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    vi.mocked(designs.list).mockRejectedValueOnce(new Error('read failed'));
+
+    expect((await runClaim(ctx())).status).toBe('error');
+    expect([...pullState.unqueued].sort()).toEqual(Object.keys(ctx().adapters).sort());
+  });
+
+  it('asks about another account when it cannot read whether anything is here', async () => {
+    serve({ layouts: [] });
+    localStorage.setItem('gflt-last-signed-in-user', 'user-0');
+    vi.mocked(designs.list).mockRejectedValueOnce(new Error('read failed'));
+
+    await runClaim(ctx());
+    expect(promptMergeMock).toHaveBeenCalledTimes(1);
+    expect(promptMergeMock).toHaveBeenCalledWith(expect.objectContaining({ localCount: null }));
+  });
+
+  it('holds back pulls while it runs', async () => {
+    serve({ layouts: [] });
+    const claim = runClaim(ctx());
+    let hasEnded = false;
+    const claiming = pullState.claiming?.then(() => {
+      hasEnded = true;
+    });
+    expect(hasEnded).toBe(false);
+
+    await claim;
+    await claiming;
+    expect(hasEnded).toBe(true);
+    expect(pullState.claiming).toBeNull();
+  });
+
+  it('holds back no pull once it is cancelled, even while its download goes on', async () => {
+    fetchMock.mockReturnValue(new Promise(() => undefined));
+    void runClaim(ctx());
+    expect(pullState.claiming).not.toBeNull();
+
+    await cancelClaims();
+    expect(pullState.claiming).toBeNull();
+  });
+
+  it('skips only the kind that it cannot read, and leaves it to the next pull', async () => {
+    serve({ baseplates: ['bp-1'], layouts: ['lay-1'] });
+    vi.mocked(layouts.list).mockRejectedValueOnce(new Error('read failed'));
+
+    expect((await runClaim(ctx())).status).toBe('error');
+    expect(layouts.applyRemote).not.toHaveBeenCalled();
+    expect(baseplates.items.has('bp-1')).toBe(true);
+    expect([...pullState.unqueued]).toEqual(['layouts']);
+    expect(useSyncStatusStore.getState().lastError).toEqual({
+      kind: 'layouts',
+      isDeviceFull: false,
+    });
+  });
+
+  it('leaves a layout to a later pull when the baseplate it names is not here', async () => {
+    serve(
+      { baseplates: ['bad', 'good'], layouts: ['on-bad', 'on-good'] },
+      { 'on-bad': { activeBaseplateId: 'bad' }, 'on-good': { activeBaseplateId: 'good' } }
+    );
+    vi.mocked(baseplates.applyRemote).mockImplementationOnce(cannotStore);
+
+    expect((await runClaim(ctx())).status).toBe('error');
+    expect([...layouts.items.keys()]).toEqual(['on-good']);
+    // A push of an older copy that conflicts must not bring it either.
+    expect([...pullState.missingBaseplates]).toEqual(['bad']);
+  });
+
+  it('holds back no layout for an older copy, which can name another baseplate', async () => {
+    serve({ baseplates: ['bad'], layouts: ['lay-1'] });
+    const answer = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('/lay-1')
+        ? envelopeResponse({ layout: { activeBaseplateId: 'bad' }, modifiedAt: 500 })
+        : answer?.(url)
+    );
+    vi.mocked(baseplates.applyRemote).mockImplementationOnce(cannotStore);
+
+    await runClaim(ctx());
+    expect(layouts.items.size).toBe(0);
+    expect(pullState.waitingLayouts.size).toBe(0);
+  });
+
+  it('brings a layout whose baseplate is current here', async () => {
+    serve({ baseplates: ['bp-1'], layouts: ['lay-1'] }, { 'lay-1': { activeBaseplateId: 'bp-1' } });
+    baseplates.items.set('bp-1', { id: 'bp-1', payload: {}, modifiedAt: 1000 });
+
+    expect((await runClaim(ctx())).status).toBe('merged');
+    expect([...layouts.items.keys()]).toEqual(['lay-1']);
+  });
+
+  it('leaves a layout to a later pull when only an older copy of its baseplate came', async () => {
+    serve({ baseplates: ['bp-1'], layouts: ['lay-1'] }, { 'lay-1': { activeBaseplateId: 'bp-1' } });
+    const answer = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('/bp-1') ? envelopeResponse({ baseplate: {}, modifiedAt: 500 }) : answer?.(url)
+    );
+
+    await runClaim(ctx());
+    expect(baseplates.items.get('bp-1')?.modifiedAt).toBe(500);
+    expect(layouts.items.size).toBe(0);
+  });
+
+  it('counts only the failures since the last item that was stored', async () => {
+    serve({ designVersions: ['bad-1', 'bad-2', 'good-1', 'bad-3', 'bad-4', 'good-2'] });
+    vi.mocked(versions.applyRemote).mockImplementation(async (item) => {
+      if (item.id.startsWith('bad')) await cannotStore();
+      versions.items.set(item.id, item);
+    });
+
+    expect((await runClaim(ctx())).status).toBe('error');
+    expect([...versions.items.keys()]).toEqual(['good-1', 'good-2']);
   });
 });
 

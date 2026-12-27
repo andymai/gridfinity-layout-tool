@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, onTestFinished, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import { MobileHeader } from './MobileHeader';
 
@@ -27,12 +27,15 @@ vi.mock('@/core/store', () => ({
     }),
 }));
 
+const collab = vi.hoisted(() => ({ on: false }));
 vi.mock('@/shared/hooks/useCollabMode', () => ({
-  useCollabMode: () => ({ isCollaborative: false }),
+  useCollabMode: () => ({ isCollaborative: collab.on }),
 }));
 
-vi.mock('@/shell/Collab', () => ({
-  PresenceAvatars: () => null,
+vi.mock('@/shell/Collab/PresenceAvatars', () => ({
+  PresenceAvatars: () => {
+    throw new Error('Failed to fetch dynamically imported module');
+  },
 }));
 
 vi.mock('@/shared/components/ToolSwitcher', () => ({
@@ -46,6 +49,19 @@ function actionsRow(redo: HTMLElement): HTMLElement | null {
 }
 
 describe('MobileHeader', () => {
+  it('stays up when the avatars of other people do not load', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    collab.on = true;
+    onTestFinished(() => {
+      collab.on = false;
+      logged.mockRestore();
+    });
+    render(<MobileHeader onMenuClick={vi.fn()} saveStatus="idle" />);
+    await waitFor(() => expect(logged).toHaveBeenCalled());
+    expect(screen.getByTestId('tool-switcher')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('links to the docs in a new tab', () => {
     render(<MobileHeader onMenuClick={vi.fn()} saveStatus="idle" />);
     const docs = screen.getByText('header.docs').closest('a');

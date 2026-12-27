@@ -20,7 +20,10 @@ const SERVER_TIMEOUT_MS = 5_000;
 
 export type KeepLocalChoice = 'keep' | 'wipe';
 export type KeepLocalPromptResult = KeepLocalChoice | 'cancel';
-export type KeepLocalPrompt = (input: { localCount: number }) => Promise<KeepLocalPromptResult>;
+export type KeepLocalPrompt = (input: {
+  /** Null when some of what is on this device could not be read. */
+  localCount: number | null;
+}) => Promise<KeepLocalPromptResult>;
 
 interface SignOutContext {
   adapters: SyncAdapters;

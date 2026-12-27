@@ -17,6 +17,7 @@ import { hasMeshImprints, prepareMeshImprints } from './meshImprint';
 import { buildSTLBufferFromIndexed } from '../../export/stlExporter';
 import { dropCollapsedTriangles } from '../../export/collapsedTriangles';
 import { isWasmTrap } from '@/shared/generation/wasmTrap';
+import { trapBehind } from '../kernelTrapLatch';
 
 /** Export result with binary data and suggested file name. */
 export interface ExportResult {
@@ -173,7 +174,7 @@ export async function exportBin(
   } catch (firstError) {
     // A trap (see isWasmTrap) leaves nothing to retry on: the second attempt
     // would rerun the whole pipeline on the corrupted instance.
-    if (isWasmTrap(firstError)) throw firstError;
+    if (isWasmTrap(trapBehind(firstError))) throw firstError;
     // Discard any cached state and try once more with a completely fresh
     // solid. If this second attempt also fails, rethrow the second error
     // — it's the one the user's export was actually blocked on, and the

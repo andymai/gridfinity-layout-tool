@@ -6,8 +6,9 @@
  * the same plate built cold.
  *
  * A setting that changes nothing on this plate is not judged. That holds for
- * `wholeCellsOnly`, which needs an outline, and for the edge kinds, which the
- * key carries although no slab depends on them.
+ * `wholeCellsOnly`, which needs an outline, and for the edge kinds, which need
+ * rounded corners or connectors. The slab is cached before those two, so its key
+ * omits the edge kinds. `baseplateCacheKeys.test.ts` covers that.
  *
  * Nor are the slab key's own segments for the magnet holes, their depth and the
  * screw pad: its floor depth is the sum of the three and the solid floor, so

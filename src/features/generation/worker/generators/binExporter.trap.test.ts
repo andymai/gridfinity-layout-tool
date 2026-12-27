@@ -22,6 +22,7 @@ vi.mock('./meshImprint', () => ({
 
 const { exportBin } = await import('./binExporter');
 const { clearAllCaches } = await import('./shapeCache');
+const { latchTraps } = await import('../kernelTrapLatch');
 
 describe('exportBin retry policy', () => {
   beforeEach(() => {
@@ -47,5 +48,25 @@ describe('exportBin retry policy', () => {
 
     await expect(exportBin(DEFAULT_BIN_PARAMS, 'stl')).rejects.toThrow('boolean');
     expect(generateBinMock).toHaveBeenCalledTimes(2);
+  });
+
+  // Last: the trap stays latched for the rest of the module's life.
+  it('does not regenerate when a trap that a builder caught led to the failure', async () => {
+    const kernel = latchTraps({
+      fuse(): void {
+        throw new WebAssembly.RuntimeError('memory access out of bounds');
+      },
+    });
+    generateBinMock.mockImplementation(() => {
+      try {
+        kernel.fuse();
+      } catch {
+        // The builder leaves the part out.
+      }
+      throw new Error('empty solid');
+    });
+
+    await expect(exportBin(DEFAULT_BIN_PARAMS, 'stl')).rejects.toThrow('empty solid');
+    expect(generateBinMock).toHaveBeenCalledTimes(1);
   });
 });

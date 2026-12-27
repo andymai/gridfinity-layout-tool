@@ -6,7 +6,7 @@
  * Accessible from the header via the design name/selector.
  */
 
-import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { isOk } from '@/core/result';
 import {
@@ -198,7 +198,8 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     setLoading(true);
     setLoadAttempt((n) => n + 1);
   }, []);
-  useEffect(() => {
+  // A layout effect, so the focus is never on the dialog while the new button shows.
+  useLayoutEffect(() => {
     const dialog = retryFocusRef.current;
     if (loading || !dialog) return;
     retryFocusRef.current = null;

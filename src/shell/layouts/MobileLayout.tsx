@@ -1,12 +1,14 @@
 import { Suspense } from 'react';
 import { useMobileStore, type MobilePanel } from '@/core/store/mobile';
 import { useViewStore } from '@/core/store/view';
+import { DialogMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { ShellGrid } from './ShellGrid';
 import { Staging } from '@/features/staging/components/Staging';
 import { DragPreview } from '@/shell/DragPreview';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
-import { SharedLayoutImporter, SharedLayoutBanner } from '@/features/cloud-share/components';
+import { SharedLayoutBanner } from '@/features/cloud-share/components/SharedLayoutBanner';
+import { SharedLayoutImporter } from '@/features/cloud-share/components/SharedLayoutImporter';
 import {
   MobileHeader,
   BottomNavBar,
@@ -97,9 +99,9 @@ export function MobileLayout({
 
       {/* Mobile help modal (touch gestures guide) */}
       {isMobileHelpOpen && (
-        <Suspense fallback={null}>
+        <DialogMountBoundary mountName="MobileHelpModal" onClose={() => setIsMobileHelpOpen(false)}>
           <MobileHelpModal isOpen={isMobileHelpOpen} onClose={() => setIsMobileHelpOpen(false)} />
-        </Suspense>
+        </DialogMountBoundary>
       )}
 
       {/* Shared layout URL importer */}

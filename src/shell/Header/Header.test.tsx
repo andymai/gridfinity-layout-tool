@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { MockInstance } from 'vitest';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Header } from '@/shell/Header';
 import { useLayoutStore } from '@/core/store';
@@ -9,11 +10,20 @@ import { binId, designId } from '@/core/types';
 import type * as SharedHooks from '@/shared/hooks';
 import { layoutCommands } from '@/test/layoutCommands';
 
-// Mock the LayoutManagerModal to avoid deep component tree
+// A part named here throws what `React.lazy` throws for a file that does not load.
+const missing = vi.hoisted(() => ({
+  part: '',
+  check(name: string) {
+    if (name === this.part) throw new Error('Failed to fetch dynamically imported module');
+  },
+}));
+
+// Mock the layouts window to avoid its deep component tree
 // Note: Module is lazy-loaded in Header, so mock must be set up before import
 vi.mock('@/features/layout-library/components/LayoutManagerModal', () => ({
-  LayoutManagerModal: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
-    isOpen ? (
+  LayoutManagerModal: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
+    missing.check('LayoutManagerModal');
+    return isOpen ? (
       <div
         data-testid="layout-manager-modal"
         role="button"
@@ -25,7 +35,15 @@ vi.mock('@/features/layout-library/components/LayoutManagerModal', () => ({
       >
         Modal
       </div>
-    ) : null,
+    ) : null;
+  },
+}));
+
+vi.mock('@/features/baseplate/components/BaseplateLibraryModal', () => ({
+  BaseplateLibraryModal: () => {
+    missing.check('BaseplateLibraryModal');
+    return <div data-testid="baseplate-library-modal" />;
+  },
 }));
 
 // Mock the LayoutQuickSwitch (depends on the library store / SVG thumbnails).
@@ -38,11 +56,10 @@ vi.mock('@/features/layout-library/components/LayoutQuickSwitch', () => ({
   ),
 }));
 
-const printModal = vi.hoisted(() => ({ fails: false }));
 // Mock the PrintModal to avoid deep component tree
 vi.mock('@/features/print-export/components/PrintModal', () => ({
   PrintModal: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
-    if (printModal.fails) throw new Error('Failed to fetch dynamically imported module');
+    missing.check('PrintModal');
     return isOpen ? (
       <div
         data-testid="print-modal"
@@ -61,8 +78,9 @@ vi.mock('@/features/print-export/components/PrintModal', () => ({
 
 // Mock the LayoutExportDialog — the real one pulls the 3D kernel
 vi.mock('@/shell/layoutExport', () => ({
-  LayoutExportDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
-    open ? (
+  LayoutExportDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) => {
+    missing.check('LayoutExportDialog');
+    return open ? (
       <div
         data-testid="layout-export-dialog"
         role="button"
@@ -74,7 +92,15 @@ vi.mock('@/shell/layoutExport', () => ({
       >
         Layout Export Dialog
       </div>
-    ) : null,
+    ) : null;
+  },
+}));
+
+vi.mock('../Collab/PresenceAvatars', () => ({
+  PresenceAvatars: () => {
+    missing.check('PresenceAvatars');
+    return <div data-testid="presence-avatars" />;
+  },
 }));
 
 let mockIsCollaborative = false;
@@ -171,22 +197,50 @@ describe('Header', () => {
     });
   });
 
-  it('stays up when the print dialog cannot load, and offers a reload once it is opened', async () => {
-    printModal.fails = true;
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
-    onTestFinished(() => {
-      printModal.fails = false;
+  describe('with a part that does not load', () => {
+    let logged: MockInstance;
+
+    beforeEach(() => {
+      logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      missing.part = '';
       logged.mockRestore();
     });
-    render(<Header {...defaultProps} />);
-    await waitFor(() => expect(logged).toHaveBeenCalled());
-    expect(screen.getByLabelText('Open layout manager')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    act(() => useViewStore.getState().setPrintModalOpen(true));
-    expect(await screen.findByRole('button', { name: 'Reload' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(useViewStore.getState().printModalOpen).toBe(false);
+    type Flag =
+      | 'printModalOpen'
+      | 'layoutExportOpen'
+      | 'showLayoutManager'
+      | 'showBaseplateLibrary';
+    it.each<[string, Flag]>([
+      ['PrintModal', 'printModalOpen'],
+      ['LayoutExportDialog', 'layoutExportOpen'],
+      ['LayoutManagerModal', 'showLayoutManager'],
+      ['BaseplateLibraryModal', 'showBaseplateLibrary'],
+    ])('stays up without %s, and offers a reload once it is opened', async (part, flag) => {
+      missing.part = part;
+      render(<Header {...defaultProps} />);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      act(() => useViewStore.setState({ [flag]: true }));
+      expect(await screen.findByRole('button', { name: 'Reload' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Open layout manager')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(useViewStore.getState()[flag]).toBe(false);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('leaves the avatars of other people out, with no message', async () => {
+      mockIsCollaborative = true;
+      missing.part = 'PresenceAvatars';
+      render(<Header {...defaultProps} />);
+      await waitFor(() => expect(logged).toHaveBeenCalled());
+      expect(screen.getByLabelText('Open layout manager')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 
   describe('layout name editing', () => {

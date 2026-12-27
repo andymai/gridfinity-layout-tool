@@ -259,6 +259,30 @@ test.describe('Layout Library Management', () => {
     });
   });
 
+  test.describe('Share link', () => {
+    test('opens the layout in a browser that does not have it', async ({ page, browser }) => {
+      await renameActiveLayout(page, 'Shared Drawer');
+      await drawBinOnGrid(page, 50, 50, 100, 100);
+      await waitForSavedLayout(page, { name: 'Shared Drawer', binCount: 1 });
+
+      await openLayoutManager(page);
+      await waitForDialog(page);
+      await getActiveDialog(page)
+        .getByRole('button', { name: /more actions for Shared Drawer/i })
+        .click();
+      await page.getByRole('menuitem', { name: 'Copy link' }).click();
+      const link = page.getByRole('dialog', { name: 'Share layout' }).getByRole('textbox');
+      await expect(link).toHaveValue(/#share=/);
+
+      const other = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+      const visitor = await other.newPage();
+      await visitor.goto(await link.inputValue());
+      await expect(visitor.getByText('Viewing "Shared Drawer"')).toBeVisible();
+      await waitForBinCount(visitor, 1);
+      await other.close();
+    });
+  });
+
   test.describe('Data Persistence', () => {
     test('layout persists after reload', async ({ page }) => {
       // Create a named layout with bins

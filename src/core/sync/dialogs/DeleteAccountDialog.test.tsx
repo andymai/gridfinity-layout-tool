@@ -41,4 +41,11 @@ describe('DeleteAccountDialog', () => {
     );
     expect(screen.getByText(/"count":5/)).toBeInTheDocument();
   });
+
+  it('names no number when some of what is here could not be read', () => {
+    render(
+      <DeleteAccountDialog isOpen={true} localCount={null} onConfirm={vi.fn()} onCancel={vi.fn()} />
+    );
+    expect(screen.getByText('syncDialog.deleteAccount.localNoteUncounted')).toBeInTheDocument();
+  });
 });

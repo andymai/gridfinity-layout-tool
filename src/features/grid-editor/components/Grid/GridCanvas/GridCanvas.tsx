@@ -1,5 +1,5 @@
 import type { CSSProperties, RefObject, PointerEvent, JSX, ReactNode } from 'react';
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useSelectionStore, useViewStore, useInteractionStore } from '@/core/store';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
@@ -19,6 +19,7 @@ import type { Bin as BinData, Coord, ResizeHandle, BinId, LayerId } from '@/core
 import { useTranslation } from '@/i18n';
 import { DrawerOutlineOverlay } from '../DrawerOutlineOverlay';
 import { SelectedBinAction } from '../SelectedBinAction';
+import { BackgroundMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
 
@@ -481,16 +482,16 @@ export function GridCanvas({
         <BrushHoverGhost gridRef={gridRef} cellSize={cellSize} gap={gap} />
 
         {hasProposal && !resizingDrawer && (
-          <Suspense fallback={null}>
+          <BackgroundMountBoundary mountName="ProposedBins">
             <ProposedBins cellSize={cellSize} gap={gap} />
-          </Suspense>
+          </BackgroundMountBoundary>
         )}
       </div>
 
       {hasProposedGrid && !resizingDrawer && (
-        <Suspense fallback={null}>
+        <BackgroundMountBoundary mountName="ProposedGrid">
           <ProposedGrid cellSize={cellSize} gap={gap} />
-        </Suspense>
+        </BackgroundMountBoundary>
       )}
 
       {/* Non-rectangular drawer: hatch outside the outline (issue #2528) */}
