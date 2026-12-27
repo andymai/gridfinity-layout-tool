@@ -60,6 +60,13 @@ describe('latchTraps', () => {
     expect(latchedTrap()?.trap).toBe(first);
   });
 
+  it('does not enter the kernel again after a trap', () => {
+    const kernel = latchTraps(new Adapter());
+    const error = trap();
+    expect(() => kernel.fuse(error)).toThrow(error);
+    expect(() => kernel.grow(4)).toThrow(error);
+  });
+
   it('lets any other failure pass', () => {
     const kernel = latchTraps(new Adapter());
     const failure = new Error('BRep boolean operation failed');

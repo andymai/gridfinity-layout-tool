@@ -105,11 +105,23 @@ describe('toast store', () => {
 
       for (const message of ['One', 'Two'])
         addToast({ message, type: 'error', duration: 0, action });
-      addToast('Exported', 'success');
-      expect(messages()).toEqual(['Stays', 'One', 'Two']);
-
       addToast({ message: 'Three', type: 'error', duration: 0, action });
       expect(messages()).toEqual(['One', 'Two', 'Three']);
+    });
+
+    it('shows a new toast beside three that stay, until the next one comes', () => {
+      const { addToast } = useToastStore.getState();
+      const action = { label: 'Try again', onClick: () => undefined };
+      const messages = () => useToastStore.getState().toasts.map((toast) => toast.message);
+      for (const message of ['One', 'Two', 'Three'])
+        addToast({ message, type: 'error', duration: 0, action });
+
+      addToast('Export failed', 'error');
+      expect(messages()).toEqual(['One', 'Two', 'Three', 'Export failed']);
+      addToast({ message: 'Two bins are not in the ZIP', type: 'error', duration: 0 });
+      expect(messages()).toEqual(['One', 'Two', 'Three', 'Two bins are not in the ZIP']);
+      addToast('Saved', 'success');
+      expect(messages()).toEqual(['One', 'Two', 'Three', 'Two bins are not in the ZIP']);
     });
 
     it('drops the oldest toast when every toast waits on the user', () => {

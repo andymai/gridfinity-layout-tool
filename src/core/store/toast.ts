@@ -96,6 +96,8 @@ export const useToastStore = create<ToastState>((set) => ({
       while (updated.length > MAX_TOASTS) {
         const lowest = Math.min(...updated.map(staying));
         const dropped = updated.findIndex((toast) => staying(toast) === lowest);
+        // Nobody has read the newest yet, so it shows beside three that stay.
+        if (dropped === MAX_TOASTS && updated.length === MAX_TOASTS + 1) break;
         updated = updated.filter((_, index) => index !== dropped);
       }
 

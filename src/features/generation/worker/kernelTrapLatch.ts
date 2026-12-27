@@ -18,12 +18,17 @@ function propertyNames(kernel: object): Set<string> {
   return names;
 }
 
-/** Make each method of `kernel` latch the trap it throws. Every error still reaches the caller. */
+/**
+ * Make each method of `kernel` latch the trap it throws. Every error still reaches
+ * the caller. After a trap each method throws it at once: a call into the broken
+ * instance can hang until the export times out.
+ */
 export function latchTraps<T extends object>(kernel: T): T {
   for (const name of propertyNames(kernel)) {
     const method: unknown = Reflect.get(kernel, name);
     if (typeof method !== 'function') continue;
     const value = function (this: unknown, ...args: unknown[]): unknown {
+      throwLatchedTrap();
       try {
         return Reflect.apply(method, this, args);
       } catch (e) {
