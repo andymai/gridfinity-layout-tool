@@ -23,13 +23,14 @@ const BED = { widthMm: 200, depthMm: 200 };
 
 const vol = (s: Shape3D): number => {
   const r = measureVolume(s);
-  return isOk(r) ? r.value : 0;
+  if (!isOk(r)) throw new Error('measureVolume failed');
+  return r.value;
 };
 
 function volumeIn(shape: Shape3D, region: Shape3D): number {
   const i = intersect(shape, region);
   region.delete();
-  if (!isOk(i)) return 0;
+  if (!isOk(i)) throw new Error('intersect failed');
   const v = vol(i.value);
   i.value.delete();
   return v;
@@ -55,8 +56,9 @@ function expectLockingParts(parts: readonly Shape3D[], budget: number): void {
     const b = getBounds(parts[i + 1]);
     expect(a.xMax).toBeGreaterThan(b.xMin + 1);
     const overlap = intersect(parts[i], parts[i + 1]);
-    const v = isOk(overlap) ? vol(overlap.value) : 0;
-    if (isOk(overlap)) overlap.value.delete();
+    if (!isOk(overlap)) throw new Error('intersect failed');
+    const v = vol(overlap.value);
+    overlap.value.delete();
     expect(v).toBeLessThan(0.01);
   }
 }
