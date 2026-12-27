@@ -27,7 +27,9 @@ import { useLayoutStore } from '@/core/store/layout';
 import type { LabelPlatePlanEntry } from '@/shared/utils/labelSocketPlan';
 import { placedBinExport, placementKey } from '@/shared/utils/placedBinExport';
 import type { PlacementLayout } from '@/shared/utils/placedBinExport';
-import { blankCaptionSlot } from '@/shared/utils/placedCaption';
+import { blankCaptionSlot, placementCaption } from '@/shared/utils/placedCaption';
+import { loadCaptionFit } from '@/shared/utils/placedCaptionFit';
+import type { CaptionFit } from '@/shared/utils/placedCaptionFit';
 
 /**
  * What a linked design's label tabs mean for the print list.
@@ -46,6 +48,8 @@ export interface DesignLabelInfo {
    * prints that label there instead (`withPlacedCaption`).
    */
   readonly blankCaptionTakesBinLabel: boolean;
+  /** Whether a layout label prints there. Absent for a bin with no label, and when unknown. */
+  readonly binLabelFits?: CaptionFit;
 }
 
 const INERT_INFO: DesignLabelInfo = {
@@ -68,6 +72,7 @@ interface LabelRequest {
   readonly bin: Bin;
   readonly layout: PlacementLayout;
   readonly nozzleSizeMm: number;
+  readonly isLabelled: boolean;
 }
 
 // Keyed by design id so repeated re-saves replace entries instead of
@@ -117,12 +122,12 @@ function printedLabelTexts(
     : (params.compartments.compartmentTexts ?? []);
 }
 
-function computeLabelInfo(
+async function computeLabelInfo(
   design: SavedDesign,
-  { bin, layout, nozzleSizeMm }: LabelRequest
-): DesignLabelInfo {
+  { bin, layout, nozzleSizeMm, isLabelled }: LabelRequest
+): Promise<DesignLabelInfo> {
   if (!design.params) return INERT_INFO;
-  // Unlabelled, as bins with different labels share this entry.
+  // Without the label, as bins with different labels share this entry.
   const { params } = placedBinExport({ ...bin, label: '' }, design.params, layout);
   if (placedBuildProblem(params) !== null) return INERT_INFO;
   const planned = designLabelPlates(params, nozzleSizeMm);
@@ -130,10 +135,14 @@ function computeLabelInfo(
     params.label.enabled && !printedLabelTexts(params, planned).some((t) => t.trim() !== '');
   const plateSet =
     planned.length === 0 ? null : { perBin: planned.length, widthsU: planned.map((p) => p.widthU) };
+  const binLabelFits = isLabelled
+    ? await loadCaptionFit(params, nozzleSizeMm).catch(() => null)
+    : null;
   return {
     plateSet,
     tabsWithoutText,
     blankCaptionTakesBinLabel: blankCaptionSlot(params, nozzleSizeMm) !== null,
+    ...(binLabelFits ? { binLabelFits } : {}),
   };
 }
 
@@ -146,8 +155,9 @@ function enqueueLoad(request: LabelRequest, key: string, onSettled: () => void):
   const settled = new Set([onSettled]);
   inFlight.set(key, settled);
   void loadDesign(request.id)
-    .then((result) => {
-      cacheInfo(request, key, isOk(result) ? computeLabelInfo(result.value, request) : INERT_INFO);
+    .then(async (result) => {
+      const info = isOk(result) ? await computeLabelInfo(result.value, request) : INERT_INFO;
+      cacheInfo(request, key, info);
     })
     .catch(() => {
       cacheInfo(request, key, INERT_INFO);
@@ -187,11 +197,12 @@ export function useLabelPlateCounts(bins: Bin[]): ReadonlyMap<BinId, DesignLabel
         bin.linkedDesignId === undefined ? undefined : registryById.get(bin.linkedDesignId);
       if (!ref) continue;
       const { id, updatedAt } = ref;
+      const isLabelled = placementCaption(bin.label) !== null;
       // Quantize the nozzle so float noise can't fragment the cache key.
-      const key = `${id}:${updatedAt}:n${nozzleSizeMm.toFixed(3)}:${placementKey(bin, layout)}`;
+      const key = `${id}:${updatedAt}:n${nozzleSizeMm.toFixed(3)}:${isLabelled ? 'l:' : ''}${placementKey(bin, layout)}`;
       keyByBin.set(bin.id, key);
       if (!requests.has(key)) {
-        requests.set(key, { id, updatedAt, bin, layout, nozzleSizeMm });
+        requests.set(key, { id, updatedAt, bin, layout, nozzleSizeMm, isLabelled });
       }
     }
     return { requests, keyByBin };

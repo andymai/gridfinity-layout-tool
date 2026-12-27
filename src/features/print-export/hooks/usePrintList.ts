@@ -213,9 +213,11 @@ export function usePrintList(): UsePrintListReturn {
       // A row's bins share one design and label, but can stand where they need other plates.
       const infos = row.binIds.flatMap((id) => labelInfos.get(id) ?? []);
       const plateSets = infos.flatMap(({ plateSet }) => plateSet ?? []);
-      const isLabelled = placementCaption(row.labels[0] ?? '') !== null;
+      const caption = placementCaption(row.labels[0] ?? '');
       const hasBlankTabs = infos.some(
-        (info) => info.tabsWithoutText && !(info.blankCaptionTakesBinLabel && isLabelled)
+        ({ tabsWithoutText, blankCaptionTakesBinLabel, binLabelFits }) =>
+          tabsWithoutText &&
+          !(blankCaptionTakesBinLabel && caption !== null && (binLabelFits?.(caption) ?? true))
       );
       return {
         ...row,
