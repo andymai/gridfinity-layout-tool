@@ -10,6 +10,7 @@ import {
   DUPLICATE_DESIGN_RESPONSE,
   REMIX_UNCHANGED_RESPONSE,
 } from './communityRecord.js';
+import { isAccountDeletedMeanwhile } from './accountDeletion.js';
 import { requireSession } from './session.js';
 import { meshRefHashes } from './designerCutoutValidation.js';
 import { holdCommunityMeshes } from './meshIndex.js';
@@ -378,6 +379,9 @@ export async function handlePublish(req: VercelRequest, res: VercelResponse): Pr
         // path's srem from the parent's children set has something to undo.
         if (lineage !== null) {
           await redis.sadd(communityChildrenKey(lineage.parentId), id);
+        }
+        if (await isAccountDeletedMeanwhile(redis, req, session.userId)) {
+          throw new Error('The account was deleted during the publish');
         }
       } catch (writeErr) {
         // The thumbnails and GLB were already uploaded to public, predictable

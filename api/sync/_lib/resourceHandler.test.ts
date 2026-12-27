@@ -17,6 +17,14 @@ import { logger } from '../../_lib/logger';
 import { createSyncResourceHandler, type SyncResourceConfig } from './resourceHandler';
 import type * as ServerEvents from '../../_lib/serverEvents';
 import { createSyncRedis } from '../../_lib/testing/syncRedis.js';
+import { deleteBlob, putJson } from '../../_lib/blobStore';
+import { getSessionCookieName } from '../../_lib/cookies';
+import {
+  accountDeletionKey,
+  sessionKey,
+  userIndexKey,
+  userIndexUpdatedAtKey,
+} from '../../_lib/redisKeys';
 
 const blobStore = new Map<string, unknown>();
 
@@ -104,7 +112,11 @@ function makeReq(opts: { method?: string; id?: string; body?: unknown }): Vercel
     method: opts.method ?? 'GET',
     query: { id: opts.id ?? 'fake-item-1' },
     body: opts.body,
-    headers: { 'sec-fetch-site': 'same-origin', 'x-requested-with': 'gflt' },
+    headers: {
+      'sec-fetch-site': 'same-origin',
+      'x-requested-with': 'gflt',
+      cookie: `${getSessionCookieName()}=tok`,
+    },
   } as unknown as VercelRequest;
 }
 
@@ -826,5 +838,97 @@ describe('id validation', () => {
     expect(res._status).toBe(400);
     const body = res._body as { error: string };
     expect(body.error).toBe(FAKE_INVALID_ID_ERROR);
+  });
+});
+
+describe('an account that is deleted while a request writes', () => {
+  const PATH = 'users/user-1/layouts/fake-item-1.json';
+  const INDEX = userIndexKey('user-1', 'layouts');
+  const UPDATED_AT = userIndexUpdatedAtKey('user-1');
+
+  /** What `DELETE /api/sync/account` does first. */
+  function startDeletion(): void {
+    mockRedis.store.set(accountDeletionKey('user-1'), '1');
+    mockRedis.store.delete(sessionKey('tok'));
+  }
+
+  /** Runs `during` after the file is stored and before its index entry is. */
+  function whileStoring(during: () => void): void {
+    vi.mocked(putJson).mockImplementationOnce(async (path, value) => {
+      blobStore.set(path, value);
+      during();
+      return {
+        url: `https://blob/${path}`,
+        downloadUrl: `https://blob/${path}?download=1`,
+        pathname: path,
+        contentType: 'application/json',
+        contentDisposition: 'inline',
+        etag: '"1"',
+      };
+    });
+  }
+
+  beforeEach(() => {
+    mockRedis.store.set(sessionKey('tok'), '{}');
+  });
+
+  it('takes a late save back', async () => {
+    whileStoring(startDeletion);
+    const res = makeRes();
+    await handler(putReq({ value: 'late', modifiedAt: 1000 }), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(401);
+    expect(blobStore.has(PATH)).toBe(false);
+    expect(mockRedis.hashes.has(INDEX)).toBe(false);
+    expect(mockRedis.store.has(UPDATED_AT)).toBe(false);
+    expect(recordSyncCommit).not.toHaveBeenCalled();
+  });
+
+  it('leaves no record of a late delete', async () => {
+    await handler(
+      putReq({ value: 'hello', modifiedAt: 1000 }),
+      makeRes() as unknown as VercelResponse
+    );
+    vi.mocked(deleteBlob).mockImplementationOnce(async (path) => {
+      blobStore.delete(path);
+      startDeletion();
+      mockRedis.hashes.delete(INDEX);
+    });
+    const res = makeRes();
+    await handler(makeReq({ method: 'DELETE' }), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(401);
+    expect(mockRedis.hashes.has(INDEX)).toBe(false);
+    expect(mockRedis.store.has(UPDATED_AT)).toBe(false);
+  });
+
+  it('leaves no record of a late delete of an item that the account never had', async () => {
+    startDeletion();
+    const res = makeRes();
+    await handler(makeReq({ method: 'DELETE' }), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(401);
+    expect(mockRedis.hashes.has(INDEX)).toBe(false);
+    expect(mockRedis.store.has(UPDATED_AT)).toBe(false);
+  });
+
+  it('keeps a save when the person only signed out', async () => {
+    whileStoring(() => mockRedis.store.delete(sessionKey('tok')));
+    const res = makeRes();
+    await handler(putReq({ value: 'kept', modifiedAt: 1000 }), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(200);
+    expect(blobStore.has(PATH)).toBe(true);
+    expect(mockRedis.hashes.get(INDEX)?.has('fake-item-1')).toBe(true);
+    expect(mockRedis.store.has(UPDATED_AT)).toBe(true);
+  });
+
+  it('keeps a save of somebody who signed in again right after the deletion', async () => {
+    mockRedis.store.set(accountDeletionKey('user-1'), '1');
+    const res = makeRes();
+    await handler(putReq({ value: 'new', modifiedAt: 1000 }), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(200);
+    expect(blobStore.has(PATH)).toBe(true);
   });
 });
