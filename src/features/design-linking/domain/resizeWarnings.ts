@@ -23,7 +23,6 @@ export interface ResizeNotice {
   readonly duration: number;
 }
 
-/** For a size that the designer cannot hold. */
 export function limitNotice(limit: ResizeLimit, name: string, t: TFunction): ResizeNotice {
   const { MAX_DIMENSION, MAX_FOOTPRINT, MAX_PATTERN_DIMENSION } = DESIGNER_CONSTRAINTS;
   const message =
@@ -37,7 +36,6 @@ export function limitNotice(limit: ResizeLimit, name: string, t: TFunction): Res
   return { message, type: 'info', duration: 4000 };
 }
 
-/** For the other bins of a resized design. */
 export function cascadeNotice(
   { resized, refused, locked }: { resized: number; refused: number; locked: number },
   t: TFunction

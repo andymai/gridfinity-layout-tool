@@ -5,7 +5,6 @@ import { isSameValue } from '@/shared/utils/isSameValue';
 import type { SyncableDimensions } from '../types';
 import { extractDesignDimensions } from './syncOperations';
 
-/** What a resize in the layout did to the design of the bin. */
 export interface DesignResize {
   readonly binId: BinId;
   readonly previous: SyncableDimensions;
