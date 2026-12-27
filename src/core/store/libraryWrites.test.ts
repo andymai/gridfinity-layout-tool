@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { queueLibraryWrite, writeLibrary } from './libraryWrites';
 import { useLayoutStore } from './layout';
 import { useLibraryStore } from './library';
@@ -13,7 +13,7 @@ import {
   restoreLayout,
   saveLayoutWithMetadata,
 } from '@/core/storage';
-import { clearAllData } from '@/core/storage/backends/indexedDB';
+import * as indexedDb from '@/core/storage/backends/indexedDB';
 import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { layoutId } from '@/core/types';
@@ -148,7 +148,7 @@ describe('what sync hears about a write that finds a later save of another tab',
 
   beforeEach(async () => {
     resetAllStores();
-    await clearAllData();
+    await indexedDb.clearAllData();
     const { library } = useLibraryStore.getState();
     const empty = { ...library, entries: [] };
     const mine = expectOk(await createLayoutEntry(createTestLayout(), empty, { activate: true }));
@@ -206,5 +206,17 @@ describe('what sync hears about a write that finds a later save of another tab',
     );
 
     expect(changes).toEqual([`delete ${own.layoutId}`, `put ${own.layoutId}`]);
+  });
+
+  it('has the layout that this tab adds also when the read before the write fails', async () => {
+    const read = vi.spyOn(indexedDb, 'loadLibraryIndex');
+    read.mockRejectedValueOnce(new Error('read failed'));
+
+    const added = expectOk(
+      await writeLibrary((library) => createLayoutEntry(createTestLayout(), library))
+    );
+    read.mockRestore();
+
+    expect(changes).toContain(`put ${added.layoutId}`);
   });
 });

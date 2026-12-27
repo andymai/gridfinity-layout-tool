@@ -118,17 +118,17 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
   }
 
   const id = own.id;
+  // A write of this tab that ended in an error can still have reached storage.
+  // Once the stored copy counts as the open one, no later save would send it.
+  const mine = isStoredCopy(readOpenLayout()) ? undefined : id;
   const saved = await loadLayoutAsync(id);
   const { activeLayoutId: openId, layout: open } = useLayoutStore.getState();
   if (openId !== id) {
-    takeLibrary(stored);
+    takeLibrary(stored, { mine });
     return 'current';
   }
 
   const base = storedCopyOf(id);
-  // A write of this tab that ended in an error can still have reached storage.
-  // Once the stored copy counts as the open one, no later save would send it.
-  const mine = isStoredCopy(readOpenLayout()) ? undefined : id;
   if (saved && sameLayout(open, saved)) {
     noteStoredCopy(id, open);
     takeLibrary(stored, { mine });
@@ -220,7 +220,8 @@ export function resolveLayoutConflict(
     const kept = await keepAside(id, resolution === 'theirs' ? open : saved, label);
     if (!isOk(kept)) return kept;
     if (resolution === 'theirs') reloadOpenLayout(id, saved);
-    takeLibrary(stored);
+    // Here too, the stored copy can be a save of this tab that ended in an error.
+    takeLibrary(stored, { mine: resolution === 'theirs' ? id : undefined });
     conflict.clear();
     return OK;
   });

@@ -33,7 +33,7 @@ import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { binId, layoutId as toLayoutId } from '@/core/types';
 import type { Bin, Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { createTestBin, expectErr, expectOk, resetAllStores } from '@/test/testUtils';
-import { queueCatchUp, resolveLayoutConflict } from './openLayoutCatchUp';
+import { catchUpOpenLayout, queueCatchUp, resolveLayoutConflict } from './openLayoutCatchUp';
 import { useCrossTabSync } from './useCrossTabSync';
 import { layoutCommands } from '@/test/layoutCommands';
 
@@ -417,7 +417,8 @@ describe('catching up to another tab that saved the open layout', () => {
       expect(changes).toEqual([`put ${tab.id}`]);
     });
 
-    it('is a save of this tab that landed in a switch that then failed', async () => {
+    /** The switch saves the open layout, and then cannot read the one to open. */
+    async function savedInFailedSwitch(): Promise<OpenTab> {
       const tab = await openStored();
       const broken = expectOk(await createLayoutEntry(createDefaultLayout(), tab.other.library));
       useLibraryStore.getState().setLibrary(broken.library);
@@ -434,11 +435,41 @@ describe('catching up to another tab that saved the open layout', () => {
         )
       );
       expect((await loadLayoutAsync(tab.id))?.name).toBe('Mine');
+      return tab;
+    }
+
+    it('is a save of this tab that landed in a switch that then failed', async () => {
+      const tab = await savedInFailedSwitch();
 
       expect(await queueCatchUp()).toBe('adopted');
 
       // Storage holds the edit now, so the autosave does not save and send it again.
       expect(isStoredCopy(readOpenLayout())).toBe(true);
+      expect(changes).toEqual([`put ${tab.id}`]);
+    });
+
+    it('is that save also when it wins over a later edit in the conflict dialog', async () => {
+      const tab = await savedInFailedSwitch();
+      layoutCommands.setName('Mine, later');
+      expect(await queueCatchUp()).toBe('conflict');
+      expect(changes).toEqual([]);
+
+      expectOk(await resolveLayoutConflict('theirs', 'Kept aside'));
+
+      expect(isStoredCopy(readOpenLayout())).toBe(true);
+      expect(changes).toEqual([`put ${tab.id}`]);
+    });
+
+    it('is that save also when another layout opens during the catch-up', async () => {
+      const tab = await savedInFailedSwitch();
+      const stored = await loadLibraryAsync();
+
+      const caught = catchUpOpenLayout(stored);
+      useLayoutStore
+        .getState()
+        .importLayout(createDefaultLayout(), toLayoutId('another-layout'), 'init');
+
+      expect(await caught).toBe('current');
       expect(changes).toEqual([`put ${tab.id}`]);
     });
 

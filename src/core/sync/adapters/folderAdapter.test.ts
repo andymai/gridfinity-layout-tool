@@ -5,8 +5,10 @@ import type { LayoutFolder, LayoutId, LayoutLibrary } from '@/core/types';
 import type * as Storage from '@/core/storage';
 
 const saveLibraryMock = vi.fn();
+const loadLibraryMock = vi.fn();
 vi.mock('@/core/storage', async (importOriginal) => ({
   ...(await importOriginal<typeof Storage>()),
+  loadLibraryAsync: () => loadLibraryMock(),
   saveLibraryOverStored: (
     library: LayoutLibrary,
     change: (current: LayoutLibrary) => LayoutLibrary
@@ -21,15 +23,18 @@ function folder(id: string, modifiedAt: number, over: Partial<LayoutFolder> = {}
   return { id, name: id, parentId: null, createdAt: 1, modifiedAt, ...over };
 }
 
-function setFolders(folders: LayoutFolder[] | undefined): void {
-  const library: LayoutLibrary = {
+function libraryWith(folders: LayoutFolder[] | undefined): LayoutLibrary {
+  return {
     version: '1.0',
     activeLayoutId: 'lay-1' as LayoutId,
     settings: {},
     entries: [],
     ...(folders ? { folders } : {}),
   };
-  useLibraryStore.setState({ library });
+}
+
+function setFolders(folders: LayoutFolder[] | undefined): void {
+  useLibraryStore.setState({ library: libraryWith(folders) });
 }
 
 beforeEach(() => {
@@ -37,6 +42,7 @@ beforeEach(() => {
   saveLibraryMock.mockImplementation((value: LayoutLibrary) =>
     Promise.resolve({ ok: true, value })
   );
+  loadLibraryMock.mockResolvedValue(null);
   setFolders([folder('folder_1_a', 1000, { name: 'Study' })]);
 });
 
@@ -52,6 +58,22 @@ describe('folderAdapter.list / get', () => {
     ]);
     expect(await folderAdapter.get('folder_1_a')).not.toBeNull();
     expect(await folderAdapter.get('nope')).toBeNull();
+  });
+
+  // A push can meet the outbox entry of another tab before this tab reads what
+  // that one stored.
+  it('gets the later of its own copy and the stored one', async () => {
+    const stored = [
+      folder('folder_1_a', 2000, { name: 'Renamed' }),
+      folder('folder_2_b', 2000, { name: 'New' }),
+    ];
+    loadLibraryMock.mockResolvedValue(libraryWith(stored));
+    const named = async (id: string) => (await folderAdapter.get(id))?.payload.name;
+    expect(await named('folder_1_a')).toBe('Renamed');
+    expect(await named('folder_2_b')).toBe('New');
+
+    setFolders([folder('folder_1_a', 3000, { name: 'Not stored yet' })]);
+    expect(await named('folder_1_a')).toBe('Not stored yet');
   });
 
   it('sends a folder’s kind when it has one', async () => {
