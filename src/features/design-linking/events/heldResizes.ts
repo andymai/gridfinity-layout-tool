@@ -5,6 +5,7 @@ import { onSyncEvent } from '@/shared/events/syncEventBus';
 import type { BinResizedEvent } from '@/shared/events/syncEventBus';
 import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
 import type { LinkedSlantFacts } from '@/shared/utils/linkedDesignFacts';
+import { hasDesignFootprint, isTurnedPlacement } from '@/shared/utils/placementTurn';
 
 /** A resize with what the listener would have read at that moment. */
 export interface HeldResize {
@@ -15,6 +16,8 @@ export interface HeldResize {
 
 interface Held extends HeldResize {
   readonly design: LinkedSlantFacts | undefined;
+  /** The bin stood a quarter turn from its design before the resize. */
+  readonly turned: boolean;
 }
 
 // Outside React: the user can go to the designer and back before the listener's file is there.
@@ -34,7 +37,8 @@ export function holdResizes(): void {
   const offResized = onSyncEvent<BinResizedEvent>('bin-resized', (event) => {
     const { activeLayoutId: layoutId } = useLayoutStore.getState();
     const design = linkedDesignFacts(event.linkedDesignId);
-    held.push({ event, step: currentUndoStep(), layoutId, design });
+    const turned = standsTurned(event, layoutId, design);
+    held.push({ event, step: currentUndoStep(), layoutId, design, turned });
   });
   const offRestored = eventBus.subscribe('layout.restored', ({ payload }) => {
     if (payload.step === undefined) return;
@@ -50,16 +54,42 @@ export function holdResizes(): void {
 export const isHeldUndone = ({ step }: HeldResize): boolean =>
   step !== undefined && undone.has(step);
 
-/** A design that got another size since, for example in the designer, keeps that one. */
-function isCurrent({ event, design }: Held): boolean {
+const heightOf = ({ height, itemHeight }: LinkedSlantFacts): number | undefined =>
+  height ?? itemHeight;
+
+function standsTurned(
+  { binId, linkedDesignId, previousDimensions: from }: BinResizedEvent,
+  layoutId: LayoutId | null,
+  design: LinkedSlantFacts | undefined
+): boolean {
+  if (from.width === from.depth) return false;
+  // The design does not have the size of an earlier held resize, so the turn goes on from the
+  // one that the bin stands on. An undo or a new link can have put it on another size since.
+  const last = held
+    .filter(
+      (other) =>
+        other.event.binId === binId &&
+        other.event.linkedDesignId === linkedDesignId &&
+        other.layoutId === layoutId &&
+        hasDesignFootprint(from, other.event.newDimensions)
+    )
+    .at(-1);
+  if (last) return isTurnedPlacement(from, last.event.newDimensions) !== last.turned;
+  return isTurnedPlacement(from, { width: design?.width ?? 0, depth: design?.depth ?? 0 });
+}
+
+/** A side that the design got since, for example in the designer, wins over a held resize of it. */
+function isCurrent({ event, design, turned }: Held): boolean {
   // The registry can get to know a design after the resize.
   if (design === undefined) return true;
   const now = linkedDesignFacts(event.linkedDesignId);
+  if (now === undefined) return false;
+  const { previousDimensions: from, newDimensions: to } = event;
+  const [across, along] = turned ? (['depth', 'width'] as const) : (['width', 'depth'] as const);
   return (
-    now?.width === design.width &&
-    now?.depth === design.depth &&
-    now?.height === design.height &&
-    now?.itemHeight === design.itemHeight
+    (from.width === to.width || now[across] === design[across]) &&
+    (from.depth === to.depth || now[along] === design[along]) &&
+    (from.height === to.height || heightOf(now) === heightOf(design))
   );
 }
 

@@ -1,5 +1,52 @@
 # Changelog
 
+## [4.606.3](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.606.2...gridfinity-layout-tool-v4.606.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* **account:** delete every file of an account or say that it did not finish ([#6684](https://github.com/andymai/gridfinity-layout-tool/issues/6684)) ([e2bbb86](https://github.com/andymai/gridfinity-layout-tool/commit/e2bbb867dbb2043f2f68feb87bb2b7321eb699e8))
+* **account:** delete only the account that the person confirmed ([#6718](https://github.com/andymai/gridfinity-layout-tool/issues/6718)) ([2601fe9](https://github.com/andymai/gridfinity-layout-tool/commit/2601fe9714613367c7309be96b7580c4ae1821ff))
+* **account:** keep waiting edits and sync when a deletion is refused ([#6748](https://github.com/andymai/gridfinity-layout-tool/issues/6748)) ([5760a68](https://github.com/andymai/gridfinity-layout-tool/commit/5760a68429f0e9cb055971aebda6e0a96eeccfad))
+* **account:** take back design updates and assistant saves of a deleted account ([#6749](https://github.com/andymai/gridfinity-layout-tool/issues/6749)) ([4708c68](https://github.com/andymai/gridfinity-layout-tool/commit/4708c68773ffed023a7880b6f965105ad9e980f4))
+* **account:** take back what a request writes while the account is deleted ([#6734](https://github.com/andymai/gridfinity-layout-tool/issues/6734)) ([30fe37c](https://github.com/andymai/gridfinity-layout-tool/commit/30fe37cf0a2830ec2947c55e5fb16f815bd221f8))
+* **analytics:** drop errors from scripts that chrome on ios injects ([#6742](https://github.com/andymai/gridfinity-layout-tool/issues/6742)) ([f20645d](https://github.com/andymai/gridfinity-layout-tool/commit/f20645d9ab140c8f00ddbcf626ef1cf8d6f44733))
+* **api:** stop telemetry from reporting success for lost writes ([#6689](https://github.com/andymai/gridfinity-layout-tool/issues/6689)) ([586d177](https://github.com/andymai/gridfinity-layout-tool/commit/586d17702c211d3c89b161db521509ecdaf5d0bd))
+* **bin-designer:** ask before a reload while a saved design has an unsaved change ([#6733](https://github.com/andymai/gridfinity-layout-tool/issues/6733)) ([decd488](https://github.com/andymai/gridfinity-layout-tool/commit/decd4881388222307343811b908d91801b1f0ac3))
+* **bin-designer:** give a linked variant the same overhang as the part it prints ([#6690](https://github.com/andymai/gridfinity-layout-tool/issues/6690)) ([a5bc6de](https://github.com/andymai/gridfinity-layout-tool/commit/a5bc6de4ae2ee0a1e5140bcda2e53d1bf024a925))
+* **community:** keep the right pictures when a design is updated twice ([#6701](https://github.com/andymai/gridfinity-layout-tool/issues/6701)) ([2be168a](https://github.com/andymai/gridfinity-layout-tool/commit/2be168aa781a698435897fafc037856302b9735b))
+* **content:** mark the current language and name the source of drawer sizes ([#6705](https://github.com/andymai/gridfinity-layout-tool/issues/6705)) ([33af689](https://github.com/andymai/gridfinity-layout-tool/commit/33af68965ec9e8cad4e996d01463dd18dc83ce87))
+* **cqrs:** trim the event log by time and in batches ([#6720](https://github.com/andymai/gridfinity-layout-tool/issues/6720)) ([859780c](https://github.com/andymai/gridfinity-layout-tool/commit/859780ca23c9f1205dcfa0ca1352365fd86d4d5d))
+* **cutouts:** count a shape with a hole as one shape in an SVG import ([#6706](https://github.com/andymai/gridfinity-layout-tool/issues/6706)) ([87ba8d9](https://github.com/andymai/gridfinity-layout-tool/commit/87ba8d92e76cc119e0553e03e5f911f4b7f352b0))
+* **design-linking:** keep a design's newer size when an early resize arrives ([#6736](https://github.com/andymai/gridfinity-layout-tool/issues/6736)) ([afc6b51](https://github.com/andymai/gridfinity-layout-tool/commit/afc6b51d77c53aa7a4d1329b192d90a533ed66d7))
+* **design-linking:** keep a design's other sides after an undone early resize ([#6744](https://github.com/andymai/gridfinity-layout-tool/issues/6744)) ([236e895](https://github.com/andymai/gridfinity-layout-tool/commit/236e89595205529eedb7b06174e37fdad33d3018))
+* **design-linking:** take the design along on undo and redo of a resize ([#6655](https://github.com/andymai/gridfinity-layout-tool/issues/6655)) ([09c83dd](https://github.com/andymai/gridfinity-layout-tool/commit/09c83dd72588e205fd7ffb279fc164ac91eeec7b))
+* **export:** send files to a URL from Safari 15 ([#6707](https://github.com/andymai/gridfinity-layout-tool/issues/6707)) ([48a4823](https://github.com/andymai/gridfinity-layout-tool/commit/48a4823549f6548a14819b48b0e1937ce4592359))
+* **generation:** never export labels without their text after a late font ([#6693](https://github.com/andymai/gridfinity-layout-tool/issues/6693)) ([7e3c608](https://github.com/andymai/gridfinity-layout-tool/commit/7e3c608b801f0a61388aac8033e84f09302f50f7))
+* **i18n:** use one word for a bin in Polish, Ukrainian and Korean ([#6700](https://github.com/andymai/gridfinity-layout-tool/issues/6700)) ([c4475c4](https://github.com/andymai/gridfinity-layout-tool/commit/c4475c46b8a2ebf8c361cc02b65fb625f4578740))
+* **layout-library:** ask before a switch drops edits of a shared layout ([#6697](https://github.com/andymai/gridfinity-layout-tool/issues/6697)) ([44d75d5](https://github.com/andymai/gridfinity-layout-tool/commit/44d75d5e9573424b626352da64ac929f24581e47))
+* **layout:** make Edit properties and double-tap work on tablets ([#6673](https://github.com/andymai/gridfinity-layout-tool/issues/6673)) ([57c5cb4](https://github.com/andymai/gridfinity-layout-tool/commit/57c5cb4885bffb92e322c7dc759c4a748c89b2b1))
+* **library:** keep folders made in another tab when this tab saves ([#6708](https://github.com/andymai/gridfinity-layout-tool/issues/6708)) ([7156903](https://github.com/andymai/gridfinity-layout-tool/commit/7156903741904072a469e10adff295ff83f1f539))
+* **preview:** draw a bin's overhang as part of the bin ([#6712](https://github.com/andymai/gridfinity-layout-tool/issues/6712)) ([3533525](https://github.com/andymai/gridfinity-layout-tool/commit/353352572a6db2320c5116f421a9acdc38541267))
+* **print-export:** warn when a bin label is too long for its blank tab ([#6699](https://github.com/andymai/gridfinity-layout-tool/issues/6699)) ([7fbd485](https://github.com/andymai/gridfinity-layout-tool/commit/7fbd4853c64ba093309d93596a5afd6ed198a447))
+* say why a saved chat does not open, and keep typed sizes ([#6703](https://github.com/andymai/gridfinity-layout-tool/issues/6703)) ([f0cb256](https://github.com/andymai/gridfinity-layout-tool/commit/f0cb2561fec739080fe3a676d7dc12eed1ad7212))
+* **sharing:** ask before the page leaves an edited shared layout ([#6692](https://github.com/andymai/gridfinity-layout-tool/issues/6692)) ([3d875f5](https://github.com/andymai/gridfinity-layout-tool/commit/3d875f5e473484ccc344c29c302bf64a8fed5aad))
+* **startup:** let browsers keep the site's fonts for a year ([#6743](https://github.com/andymai/gridfinity-layout-tool/issues/6743)) ([a2c5642](https://github.com/andymai/gridfinity-layout-tool/commit/a2c56428c266ec7bc939eb819f4515e53b6527c6))
+* **sync:** keep an edit queued when a stored mesh cannot be read ([#6740](https://github.com/andymai/gridfinity-layout-tool/issues/6740)) ([0c5262f](https://github.com/andymai/gridfinity-layout-tool/commit/0c5262fa03c670b9d5c02d2ceb0eda1e41d358b8))
+* **sync:** send edits again after a lost connection ([#6687](https://github.com/andymai/gridfinity-layout-tool/issues/6687)) ([9f51510](https://github.com/andymai/gridfinity-layout-tool/commit/9f5151039b65d6c94108da3748bb7e7d66fde930))
+* **sync:** stop a second open tab from uploading another tab's save ([#6695](https://github.com/andymai/gridfinity-layout-tool/issues/6695)) ([b0161c4](https://github.com/andymai/gridfinity-layout-tool/commit/b0161c43be27160b965bd68ccca6e8da60ad2f9c))
+* **ui:** close a quickstart card on Escape as before the first-visit test ([#6719](https://github.com/andymai/gridfinity-layout-tool/issues/6719)) ([7b7b69a](https://github.com/andymai/gridfinity-layout-tool/commit/7b7b69a0579b2ccdd7a87bd99c41a877b7b54d57))
+* **ui:** show a copy as done only when the clipboard has it ([#6698](https://github.com/andymai/gridfinity-layout-tool/issues/6698)) ([d2cdfbf](https://github.com/andymai/gridfinity-layout-tool/commit/d2cdfbfd31608c5c5d127e071a98ba3c99d76ee8))
+
+
+### Performance
+
+* **bin-designer:** show the cursor position without redrawing the cutout editor ([#6677](https://github.com/andymai/gridfinity-layout-tool/issues/6677)) ([a8745c9](https://github.com/andymai/gridfinity-layout-tool/commit/a8745c9696566b1ec413f312db6f283f4e3eaf0b))
+* **generation:** skip a preview that a newer edit has replaced ([#6730](https://github.com/andymai/gridfinity-layout-tool/issues/6730)) ([f15b4e3](https://github.com/andymai/gridfinity-layout-tool/commit/f15b4e330722e74022c9204f40999ce4ef31553f))
+* **shell:** share one set of screen size listeners ([#6688](https://github.com/andymai/gridfinity-layout-tool/issues/6688)) ([980e18b](https://github.com/andymai/gridfinity-layout-tool/commit/980e18bb2fe351315fe973635b1fe576f45d048f))
+* **startup:** load the bin designer only when it is needed ([#6686](https://github.com/andymai/gridfinity-layout-tool/issues/6686)) ([bebab74](https://github.com/andymai/gridfinity-layout-tool/commit/bebab74d17c3ae43eca66b2ceacd33f57af308ad))
+* **startup:** serve the number font from our own site ([#6739](https://github.com/andymai/gridfinity-layout-tool/issues/6739)) ([bd8f262](https://github.com/andymai/gridfinity-layout-tool/commit/bd8f26262f617103854e99dbb654d08192f4718a))
+
 ## [4.606.2](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.606.1...gridfinity-layout-tool-v4.606.2) (2026-12-27)
 
 

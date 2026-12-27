@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act, render, waitFor } from '@testing-library/react';
 import { commandBus, createCqrsMutations } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -20,6 +20,7 @@ import {
   settleDesignSaves,
   trackDesignWrite,
 } from '@/features/bin-designer/hooks/designSaveGate';
+import { createVariant } from '@/features/bin-designer/storage/DesignerStorage';
 import { loadRegistry, removeRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
 import * as MutationsContext from '@/shared/contexts/MutationsContext';
 import { emitLinkedBinResize } from '@/shared/events/linkedBinResize';
@@ -90,6 +91,10 @@ describe('a resize of a linked bin while the listeners load', () => {
       })
     );
     emitLinkedBinResize(bin, { width, depth, height });
+  }
+
+  function unlink(name: string): void {
+    expectOk(createCqrsMutations(commandBus).updateBin(binId(name), { linkedDesignId: null }));
   }
 
   function turn(name: string): void {
@@ -555,6 +560,80 @@ describe('a resize of a linked bin while the listeners load', () => {
     expect(await stored()).toEqual([3, 2]);
   });
 
+  describe('of a design that got another side since', () => {
+    const save = async (side: Partial<BinParams>): Promise<void> => {
+      const { params } = expectOk(await loadDesign(id));
+      const next = { ...DEFAULT_BIN_PARAMS, ...params, ...side };
+      registerDesign(expectOk(await writeDesignParams(id, next)).saved);
+    };
+
+    it('keeps both', async () => {
+      await load(async () => {
+        resize('a', { depth: 3 });
+        await save({ width: 5 });
+      });
+
+      expect(await stored()).toEqual([5, 3]);
+    });
+
+    it('keeps them also when another resize follows', async () => {
+      await load(async () => {
+        resize('a', { width: 3 });
+        await save({ depth: 5 });
+        resize('a', { height: 4 });
+      });
+
+      expect(await stored()).toEqual([3, 5]);
+      expect(expectOk(await loadDesign(id)).params?.height).toBe(4);
+    });
+
+    it('keeps them of a turned bin', async () => {
+      await save({ width: 4 });
+      useLayoutStore.setState(({ layout }) => ({
+        layout: {
+          ...layout,
+          bins: layout.bins.map((bin) => ({ ...bin, width: gridUnits(2), depth: gridUnits(4) })),
+        },
+      }));
+      await load(async () => {
+        resize('a', { depth: 6 });
+        await save({ depth: 3 });
+      });
+
+      expect(await stored()).toEqual([6, 3]);
+    });
+
+    it('lets the design win where both changed the same side', async () => {
+      await load(async () => {
+        resize('a', { width: 3 });
+        await save({ width: 5 });
+        resize('a', { depth: 4 });
+      });
+
+      expect(await stored()).toEqual([5, 4]);
+    });
+
+    it('keeps the new height of an imported model', async () => {
+      const model = await linkModel();
+      await load(async () => {
+        resize('a', { width: 3 });
+        const design = expectOk(await loadDesign(model));
+        const structure = { kind: 'importedMesh', heightUnits: 6 };
+        registerDesign(
+          expectOk(
+            await saveDesign({ ...design, structure } as unknown as Parameters<
+              typeof saveDesign
+            >[0])
+          )
+        );
+      });
+
+      const { envelope, structure } = expectOk(await loadDesign(model));
+      expect(envelope).toMatchObject({ width: 3, depth: 2 });
+      expect(structure).toMatchObject({ heightUnits: 6 });
+    });
+  });
+
   describe('of a bin that does not have the size of its design yet', () => {
     const wider = (params: Partial<BinParams> = {}): BinParams => ({
       ...DEFAULT_BIN_PARAMS,
@@ -586,6 +665,179 @@ describe('a resize of a linked bin while the listeners load', () => {
       await act(settleDesignSaves);
 
       expect(await stored()).toEqual([5, 2]);
+      expect(sizes()).toEqual(everyBin(5, 2));
+    });
+
+    it('keeps that size at the first resize after the undo', async () => {
+      await store(wider());
+      await load(() => resize('a', { depth: 3 }));
+      await act(async () => useHistoryStore.getState().undo());
+      await act(settleDesignSaves);
+      await act(async () => resize('a', { depth: 4 }));
+      await act(settleDesignSaves);
+
+      expect(await stored()).toEqual([5, 4]);
+      await waitFor(() => expect(sizes()).toEqual(everyBin(5, 4)));
+    });
+
+    it('has every bin on the size of the design at each undo and redo', async () => {
+      await store(wider());
+      await load(() => {
+        resize('a', { depth: 3 });
+        resize('b', { height: 5 });
+        resize('a', { depth: 4 });
+      });
+      await waitFor(() => expect(sizes()).toEqual(everyBin(5, 4)));
+      const go = async (way: 'undo' | 'redo'): Promise<void> => {
+        await act(async () => useHistoryStore.getState()[way]());
+        await act(settleDesignSaves);
+      };
+      for (const [way, depth] of [
+        ['undo', 3],
+        ['undo', 3],
+        ['undo', 2],
+        ['redo', 3],
+        ['redo', 3],
+        ['redo', 4],
+      ] as const) {
+        await go(way);
+        expect(await stored()).toEqual([5, depth]);
+        expect(sizes()).toEqual(everyBin(5, depth));
+      }
+    });
+
+    it('gives an imported model its own size back at an undo', async () => {
+      const model = await linkModel({ width: 5 });
+      await load(() => resize('a', { depth: 3 }));
+      await waitFor(() => expect(sizes()).toEqual(everyBin(5, 3)));
+      await act(async () => useHistoryStore.getState().undo());
+      await act(settleDesignSaves);
+
+      expect(expectOk(await loadDesign(model)).envelope).toMatchObject({ width: 5, depth: 2 });
+      expect(sizes()).toEqual(everyBin(5, 2));
+    });
+
+    it.each([
+      ['the side that they change', { width: 7 }, [7, 2]],
+      ['the other side', { depth: 3 }, [8, 3]],
+    ])('sees two resizes of a turned bin when the design gets %s', async (_side, saved, size) => {
+      await store(wider({ width: 4 }));
+      useLayoutStore.setState(({ layout }) => ({
+        layout: {
+          ...layout,
+          bins: layout.bins.map((bin) => ({ ...bin, width: gridUnits(2), depth: gridUnits(4) })),
+        },
+      }));
+      await load(async () => {
+        resize('a', { depth: 6 });
+        resize('a', { depth: 8 });
+        await store(wider({ width: 4, ...saved }));
+      });
+
+      expect(await stored()).toEqual(size);
+    });
+
+    it('sees a resize of a bin that stands as before a turn and a resize again', async () => {
+      await store(wider({ width: 4 }));
+      const { layout } = useLayoutStore.getState();
+      const bins = layout.bins.map((bin) => ({ ...bin, width: gridUnits(4) }));
+      useLayoutStore.setState({ layout: { ...layout, bins } });
+      await load(async () => {
+        turn('a');
+        resize('a', { depth: 6 });
+        for (let i = 0; i < 2; i += 1) useHistoryStore.getState().undo();
+        resize('a', { width: 5 });
+        await store(wider({ width: 7 }));
+      });
+
+      expect(await stored()).toEqual([7, 2]);
+    });
+
+    it('leaves a bin alone that was unlinked since', async () => {
+      await store(wider());
+      await load(() => {
+        resize('a', { depth: 3 });
+        unlink('a');
+        resize('a', { width: 4 });
+      });
+
+      expect(await stored()).toEqual([5, 3]);
+      await waitFor(() =>
+        expect(sizes()).toEqual([
+          [4, 3],
+          [5, 3],
+        ])
+      );
+    });
+
+    const step = async (way: 'undo' | 'redo'): Promise<void> => {
+      await act(async () => useHistoryStore.getState()[way]());
+      await act(settleDesignSaves);
+    };
+
+    it.each(['a bin design', 'an imported model'])(
+      'keeps a later resize to the size from before at its redo, with %s',
+      async (kind) => {
+        await store(wider());
+        const model = kind === 'a bin design' ? undefined : await linkModel({ width: 5 });
+        const designSize = async () => {
+          if (model === undefined) return stored();
+          const { envelope } = expectOk(await loadDesign(model));
+          return [envelope?.width, envelope?.depth];
+        };
+        await load(() => resize('a', { depth: 3 }));
+        await waitFor(() => expect(sizes()).toEqual(everyBin(5, 3)));
+        await act(async () => resize('b', { width: 2 }));
+        await act(settleDesignSaves);
+        for (const [way, width, depth] of [
+          ['undo', 5, 3],
+          ['undo', 5, 2],
+          ['redo', 5, 3],
+          ['redo', 2, 3],
+        ] as const) {
+          await step(way);
+          expect(await designSize()).toEqual([width, depth]);
+          expect(sizes()).toEqual(everyBin(width, depth));
+        }
+      }
+    );
+
+    it('gives a bin that turned there and back the size at a redo', async () => {
+      await store(wider({ width: 4 }));
+      const { layout } = useLayoutStore.getState();
+      const bins = layout.bins.map((bin) => ({ ...bin, width: gridUnits(4) }));
+      useLayoutStore.setState({ layout: { ...layout, bins } });
+      await load(() => {
+        resize('b', { width: 5 });
+        turn('a');
+        turn('a');
+        for (let i = 0; i < 2; i += 1) useHistoryStore.getState().undo();
+      });
+      for (let i = 0; i < 2; i += 1) await step('redo');
+
+      expect(await stored()).toEqual([5, 2]);
+      expect(sizes()).toEqual(everyBin(5, 2));
+    });
+
+    it('keeps the turn of a bin over undo and redo', async () => {
+      await store(wider());
+      const { layout } = useLayoutStore.getState();
+      const bins = layout.bins.map((bin) => ({ ...bin, width: gridUnits(4) }));
+      useLayoutStore.setState({ layout: { ...layout, bins } });
+      await load(() => {
+        resize('b', { depth: 1 });
+        turn('b');
+        resize('b', { height: 5 });
+      });
+      await act(async () => resize('b', { depth: 6 }));
+      await act(settleDesignSaves);
+      for (const way of ['undo', 'undo', 'redo', 'redo'] as const) await step(way);
+
+      expect(await stored()).toEqual([6, 1]);
+      expect(sizes()).toEqual([
+        [6, 1],
+        [1, 6],
+      ]);
     });
 
     it('adds up several resizes', async () => {
@@ -647,6 +899,206 @@ describe('a resize of a linked bin while the listeners load', () => {
 
       expect(await stored()).toEqual([5, 4]);
       await waitFor(() => expect(sizes()).toEqual(everyBin(5, 4)));
+    });
+
+    it('adds no undo step for the bins that a refused size leaves behind', async () => {
+      await store(wider(withPattern));
+      await load(() => {
+        resize('a', { depth: 3 });
+        resize('b', { width: 17 });
+      });
+      await waitFor(() => expect(sizes()).toEqual(everyBin(5, 3)));
+
+      expect(useHistoryStore.getState().past).toHaveLength(2);
+      await act(async () => useHistoryStore.getState().undo());
+      await act(settleDesignSaves);
+      expect(sizes()).toEqual(everyBin(5, 3));
+      await act(async () => useHistoryStore.getState().undo());
+      await act(settleDesignSaves);
+      expect(sizes()).toEqual(everyBin(5, 2));
+      expect(await stored()).toEqual([5, 2]);
+    });
+
+    it('puts the bins on the size of the design when a refused size is undone', async () => {
+      await store(wider(withPattern));
+      await load(() => resize('b', { width: 17 }));
+      await waitFor(() => expect(sizes()).toEqual(everyBin(5, 2)));
+      await act(async () => useHistoryStore.getState().undo());
+      await act(settleDesignSaves);
+
+      expect(sizes()).toEqual(everyBin(5, 2));
+      expect(await stored()).toEqual([5, 2]);
+    });
+
+    it('does so also when the design has that size already', async () => {
+      await store(wider());
+      await load(() => resize('a', { depth: 3 }));
+      await waitFor(() => expect(sizes()).toEqual(everyBin(5, 3)));
+      const { saved } = expectOk(await writeDesignParams(id, wider()));
+      act(() => announceSavedDesign(saved));
+      expect(sizes()).toEqual(everyBin(5, 2));
+      for (let step = 0; step < 2; step += 1) {
+        await act(async () => useHistoryStore.getState().undo());
+        await act(settleDesignSaves);
+      }
+
+      expect(await stored()).toEqual([5, 2]);
+      expect(sizes()).toEqual(everyBin(5, 2));
+    });
+
+    it('takes the bins of a variant along with an undo', async () => {
+      await store(wider());
+      const variant = expectOk(await createVariant(id, 'Tray, tall', {}));
+      registerDesign(variant);
+      useLayoutStore.setState(({ layout }) => ({
+        layout: {
+          ...layout,
+          bins: layout.bins.map((bin) =>
+            bin.id === binId('b') ? { ...bin, linkedDesignId: variant.id } : bin
+          ),
+        },
+      }));
+      await load(() => {
+        resize('a', { depth: 3 });
+        resize('b', { height: 5 });
+      });
+      await waitFor(() => expect(sizes()).toEqual(everyBin(5, 3)));
+      for (const depth of [3, 2]) {
+        await act(async () => useHistoryStore.getState().undo());
+        await act(settleDesignSaves);
+        expect(sizes()).toEqual(everyBin(5, depth));
+      }
+
+      expect(expectOk(await loadDesign(variant.id)).params).toMatchObject({ width: 5, depth: 2 });
+    });
+
+    describe('when the end support of a slant has no room', () => {
+      /** The support of a 12 high bin reaches another bin, seen at once or once the design is stored. */
+      async function blockSupport(seen: string, onStored = (): void => {}): Promise<void> {
+        await store(wider({ width: 3, depth: 1, height: 6 }));
+        registerLinkedSlantResolver((wanted) => {
+          const facts = loadRegistry().find((ref) => ref.id === wanted);
+          return facts && { ...facts, config: { angleDeg: 45, side: 'back', endSupport: true } };
+        });
+        const { layout } = useLayoutStore.getState();
+        const bins = layout.bins.map((bin) => ({
+          ...bin,
+          depth: gridUnits(1),
+          height: heightUnits(6),
+        }));
+        const behind = createTestBin({ id: binId('behind'), x: gridUnits(2), y: gridUnits(2) });
+        const block = (): void =>
+          useLayoutStore.setState((state) => ({
+            layout: { ...state.layout, bins: [...state.layout.bins, behind] },
+          }));
+        useLayoutStore.setState({ layout: { ...layout, bins } });
+        if (seen === 'at once') {
+          block();
+          return;
+        }
+        const { put } = IDBObjectStore.prototype;
+        const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(function (
+          this: IDBObjectStore,
+          row: unknown
+        ) {
+          const request = put.call(this, row);
+          request.transaction?.addEventListener('complete', () => {
+            block();
+            onStored();
+          });
+          return request;
+        });
+        onTestFinished(() => void spy.mockRestore());
+      }
+      const allSizes = async () => {
+        const { params } = expectOk(await loadDesign(id));
+        return [
+          params,
+          ...useLayoutStore.getState().layout.bins.filter((bin) => bin.linkedDesignId === id),
+        ].map((size) => [size?.width, size?.depth, size?.height]);
+      };
+      const all = (...size: number[]) => [size, size, size];
+
+      it.each(['at once', 'once stored'])('keeps the size of the design, seen %s', async (seen) => {
+        await blockSupport(seen);
+        await load(() => resize('a', { height: 12 }));
+
+        await waitFor(async () => expect(await allSizes()).toEqual(all(3, 1, 6)));
+      });
+
+      it('keeps it also on the way back', async () => {
+        await blockSupport('once stored');
+        await load(() => {
+          resize('a', { width: 4, height: 12 });
+          resize('a', { width: 2, height: 6 });
+        });
+
+        await waitFor(async () => expect(await allSizes()).toEqual(all(3, 1, 6)));
+      });
+
+      it('gives the bins what another tab stored meanwhile', async () => {
+        await blockSupport('once stored', () => {
+          const edited = wider({ width: 4, depth: 1, height: 12 });
+          void writeDesignParams(id, edited);
+        });
+        await load(() => resize('a', { height: 12 }));
+
+        await waitFor(async () => expect(await allSizes()).toEqual(all(4, 1, 6)));
+      });
+    });
+
+    it('takes the way back from a size that it refused before', async () => {
+      await store(wider({ width: 2, ...withPattern }));
+      useLayoutStore.setState(({ layout }) => ({
+        layout: {
+          ...layout,
+          bins: layout.bins.map((bin, i) => ({ ...bin, x: gridUnits(0), y: gridUnits(i * 10) })),
+        },
+      }));
+      await load(() => {});
+      const resized = async (width: number): Promise<void> => {
+        await act(async () => resize('a', { width }));
+        await act(settleDesignSaves);
+      };
+      await resized(17);
+      expect(await stored()).toEqual([2, 2]);
+      await store(wider({ width: 2 }));
+      await resized(17);
+      expect(await stored()).toEqual([17, 2]);
+      await resized(2);
+
+      expect(await stored()).toEqual([2, 2]);
+      expect(sizes()).toEqual(everyBin(2, 2));
+    });
+
+    it('leaves a refused size to a bin that was unlinked since', async () => {
+      await store(wider(withPattern));
+      await load(() => {
+        resize('b', { width: 17 });
+        unlink('b');
+      });
+
+      expect(await stored()).toEqual([5, 2]);
+      await waitFor(() =>
+        expect(sizes()).toEqual([
+          [5, 2],
+          [17, 2],
+        ])
+      );
+    });
+
+    it('keeps a side past the largest model as the change that it is', async () => {
+      const model = await linkModel({ width: 5 });
+      const { layout } = useLayoutStore.getState();
+      useLayoutStore.setState({
+        layout: {
+          ...layout,
+          bins: layout.bins.slice(0, 1).map((bin) => ({ ...bin, width: gridUnits(24) })),
+        },
+      });
+      await load(() => resize('a', { width: 25 }));
+
+      expect(expectOk(await loadDesign(model)).envelope).toMatchObject({ width: 24, depth: 2 });
     });
 
     it('gives the bins the size of the design when it refuses the new one', async () => {
