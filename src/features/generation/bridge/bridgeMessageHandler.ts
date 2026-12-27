@@ -162,116 +162,6 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
         if (response.requestId === ctx.currentRequestId && ctx.pendingResolve) {
           ctx.adaptiveDebounce.recordTiming(response.timingMs);
           const resolve = ctx.pendingResolve;
-          // Lid is optional: assemble it only when the worker actually sent
-          // lid arrays. All five lid fields land or are absent together.
-          const lidMesh =
-            response.lidVertices &&
-            response.lidNormals &&
-            response.lidIndices &&
-            response.lidEdgeVertices &&
-            response.lidTriangleCount !== undefined
-              ? {
-                  vertices: response.lidVertices,
-                  normals: response.lidNormals,
-                  indices: response.lidIndices,
-                  edgeVertices: response.lidEdgeVertices,
-                  triangleCount: response.lidTriangleCount,
-                  faceGroups: response.lidFaceGroups,
-                }
-              : undefined;
-          // Separate stack-grid baseplate mesh is optional; all five fields
-          // arrive together (or none).
-          const stackPlateMesh =
-            response.stackPlateVertices &&
-            response.stackPlateNormals &&
-            response.stackPlateIndices &&
-            response.stackPlateEdgeVertices &&
-            response.stackPlateTriangleCount !== undefined
-              ? {
-                  vertices: response.stackPlateVertices,
-                  normals: response.stackPlateNormals,
-                  indices: response.stackPlateIndices,
-                  edgeVertices: response.stackPlateEdgeVertices,
-                  triangleCount: response.stackPlateTriangleCount,
-                }
-              : undefined;
-          // Sliding-tray mesh is optional; all eight fields arrive together.
-          const slideTrayMesh =
-            response.slideTrayVertices &&
-            response.slideTrayNormals &&
-            response.slideTrayIndices &&
-            response.slideTrayEdgeVertices &&
-            response.slideTrayTriangleCount !== undefined &&
-            response.slideTrayRestX !== undefined &&
-            response.slideTrayRestY !== undefined &&
-            response.slideTrayRestZ !== undefined
-              ? {
-                  vertices: response.slideTrayVertices,
-                  normals: response.slideTrayNormals,
-                  indices: response.slideTrayIndices,
-                  edgeVertices: response.slideTrayEdgeVertices,
-                  triangleCount: response.slideTrayTriangleCount,
-                  restX: response.slideTrayRestX,
-                  restY: response.slideTrayRestY,
-                  restZ: response.slideTrayRestZ,
-                }
-              : undefined;
-          // Seated snap-clip mesh is optional; all four fields arrive together.
-          const connectorKeyMesh =
-            response.connectorKeyVertices &&
-            response.connectorKeyNormals &&
-            response.connectorKeyIndices &&
-            response.connectorKeyTriangleCount !== undefined
-              ? {
-                  vertices: response.connectorKeyVertices,
-                  normals: response.connectorKeyNormals,
-                  indices: response.connectorKeyIndices,
-                  triangleCount: response.connectorKeyTriangleCount,
-                }
-              : undefined;
-          // Detachable feet are optional; all four fields arrive together.
-          const detachableFeetMesh =
-            response.detachableFeetVertices &&
-            response.detachableFeetNormals &&
-            response.detachableFeetIndices &&
-            response.detachableFeetTriangleCount !== undefined
-              ? {
-                  vertices: response.detachableFeetVertices,
-                  normals: response.detachableFeetNormals,
-                  indices: response.detachableFeetIndices,
-                  edgeVertices: response.detachableFeetEdgeVertices ?? new Float32Array(0),
-                  triangleCount: response.detachableFeetTriangleCount,
-                }
-              : undefined;
-          // The knife rest is optional; all five fields arrive together.
-          const knifeRestMesh =
-            response.knifeRestVertices &&
-            response.knifeRestNormals &&
-            response.knifeRestIndices &&
-            response.knifeRestEdgeVertices &&
-            response.knifeRestTriangleCount !== undefined
-              ? {
-                  vertices: response.knifeRestVertices,
-                  normals: response.knifeRestNormals,
-                  indices: response.knifeRestIndices,
-                  edgeVertices: response.knifeRestEdgeVertices,
-                  triangleCount: response.knifeRestTriangleCount,
-                }
-              : undefined;
-          const slantSupportMesh =
-            response.slantSupportVertices &&
-            response.slantSupportNormals &&
-            response.slantSupportIndices &&
-            response.slantSupportEdgeVertices &&
-            response.slantSupportTriangleCount !== undefined
-              ? {
-                  vertices: response.slantSupportVertices,
-                  normals: response.slantSupportNormals,
-                  indices: response.slantSupportIndices,
-                  edgeVertices: response.slantSupportEdgeVertices,
-                  triangleCount: response.slantSupportTriangleCount,
-                }
-              : undefined;
           const result: GenerationResult = {
             mesh: {
               vertices: response.vertices,
@@ -281,13 +171,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
               triangleCount: response.triangleCount,
               faceGroups: response.faceGroups,
               coarseLOD: response.coarseLOD,
-              lidMesh,
-              stackPlateMesh,
-              slideTrayMesh,
-              connectorKeyMesh,
-              detachableFeetMesh,
-              knifeRestMesh,
-              slantSupportMesh,
+              ...response.companions,
               labelPlates: response.labelPlates,
               labelTextOverflow: response.labelTextOverflow,
               typeStem: response.typeStem,

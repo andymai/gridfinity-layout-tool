@@ -8,7 +8,7 @@
 
 import type { MeshAsset, MeshImportErrorReason } from '@/shared/generation/meshAsset';
 import type { CombinedCompanion, KernelName, ExportFormat } from './messages';
-import type { LabelPlatesMeshData, LabelTextOverflow, TypeStem } from './meshData';
+import type { LabelPlatesMeshData, LabelTextOverflow, MeshData, TypeStem } from './meshData';
 /** Coarse LOD mesh data for distance-based rendering (preview only). */
 export interface CoarseLODData {
   readonly vertices: Float32Array;
@@ -132,6 +132,20 @@ export interface HeapReading {
   readonly heapBytes?: number;
 }
 
+/** The `MeshData` fields that hold an extra part. The coarse LOD is no part, and it has no normals. */
+type CompanionName = {
+  [K in keyof MeshData]-?: NonNullable<MeshData[K]> extends { readonly normals: Float32Array }
+    ? K
+    : never;
+}[keyof MeshData];
+
+/**
+ * The extra parts that come with a mesh. Every name is required and a missing
+ * part is `undefined`, so a part added to `MeshData` does not compile until the
+ * worker sends it.
+ */
+export type CompanionMeshes = { readonly [K in CompanionName]: MeshData[K] };
+
 export interface MeshResultResponse extends HeapReading {
   readonly type: 'MESH_RESULT';
   readonly requestId: string;
@@ -145,59 +159,8 @@ export interface MeshResultResponse extends HeapReading {
   readonly faceGroups?: readonly FaceGroupData[];
   /** Coarse LOD mesh for distance-based rendering (preview only) */
   readonly coarseLOD?: CoarseLODData;
-  /** Click-lock lid mesh — present only when `params.lid.enabled` is true. */
-  readonly lidVertices?: Float32Array;
-  readonly lidNormals?: Float32Array;
-  readonly lidIndices?: Uint32Array;
-  readonly lidEdgeVertices?: Float32Array;
-  readonly lidTriangleCount?: number;
-  readonly lidFaceGroups?: readonly FaceGroupData[];
-  /** Separate stack-grid baseplate mesh — present only when the lid opts into
-   *  `separateStackPlate`. All five fields land or are absent together. */
-  readonly stackPlateVertices?: Float32Array;
-  readonly stackPlateNormals?: Float32Array;
-  readonly stackPlateIndices?: Uint32Array;
-  readonly stackPlateEdgeVertices?: Float32Array;
-  readonly stackPlateTriangleCount?: number;
-  /** Sliding-tray mesh — the companion part that rides the bin's rail. All
-   *  eight fields land or are absent together. */
-  readonly slideTrayVertices?: Float32Array;
-  readonly slideTrayNormals?: Float32Array;
-  readonly slideTrayIndices?: Uint32Array;
-  readonly slideTrayEdgeVertices?: Float32Array;
-  readonly slideTrayTriangleCount?: number;
-  readonly slideTrayRestX?: number;
-  readonly slideTrayRestY?: number;
-  readonly slideTrayRestZ?: number;
-  /** Seated snap-clip connector mesh — present only for split snap-clip plates. */
-  readonly connectorKeyVertices?: Float32Array;
-  readonly connectorKeyNormals?: Float32Array;
-  readonly connectorKeyIndices?: Uint32Array;
-  readonly connectorKeyTriangleCount?: number;
-  /** Detachable feet, assembled under the bin — present only when it has them. */
-  readonly detachableFeetVertices?: Float32Array;
-  readonly detachableFeetNormals?: Float32Array;
-  readonly detachableFeetIndices?: Uint32Array;
-  readonly detachableFeetEdgeVertices?: Float32Array;
-  readonly detachableFeetTriangleCount?: number;
-  /** Knife-block handle rest — present only when the design's rest is a
-   *  companion block. All five fields land or are absent together. */
-  readonly knifeRestVertices?: Float32Array;
-  readonly knifeRestNormals?: Float32Array;
-  readonly knifeRestIndices?: Uint32Array;
-  readonly knifeRestEdgeVertices?: Float32Array;
-  readonly knifeRestTriangleCount?: number;
-  /** A slanted bin's end support, in the bin's frame. All five fields land or are absent together. */
-  readonly slantSupportVertices?: Float32Array;
-  readonly slantSupportNormals?: Float32Array;
-  readonly slantSupportIndices?: Uint32Array;
-  readonly slantSupportEdgeVertices?: Float32Array;
-  readonly slantSupportTriangleCount?: number;
-  /**
-   * Swappable label plates with their seated poses (preview only). A set
-   * rather than flat fields because the count varies with the design; the
-   * fixed companions above stay flat for back-compat.
-   */
+  readonly companions?: CompanionMeshes;
+  /** Swappable label plates with their seated poses (preview only). */
   readonly labelPlates?: LabelPlatesMeshData;
   /** Captions the build dropped for want of room. See {@link LabelTextOverflow}. */
   readonly labelTextOverflow?: LabelTextOverflow[];
