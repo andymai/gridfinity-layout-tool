@@ -1,18 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, renderHook, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { SlideControls } from './SlideControls';
-import { useLidSection } from '../LidSection/useLidSection';
-import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { DEFAULT_LID_SLIDE_CONFIG } from '@/features/bin-designer/types/lid';
 import type { LidSlideConfig } from '@/features/bin-designer/types';
 
 /**
- * Rendered against the REAL hook rather than a hand-built props object, for the
- * reason `LidGripControls`' test gives: the readouts are derived state, and a
- * stubbed `state` would assert against numbers this component never receives.
- *
  * `slide` is left ABSENT by default — that is what a design which has never
  * touched a sliding lid actually carries (see `LidConfig.slide`), so the
  * component has to render from the resolved fallback rather than from a stored
@@ -31,14 +25,7 @@ function renderControls(slide?: Partial<LidSlideConfig>) {
     },
     ui: { ...DEFAULT_UI_STATE },
   });
-  const { result } = renderHook(() => ({ lid: useLidSection(), t: useTranslation() }));
-  render(
-    <SlideControls
-      state={result.current.lid.state}
-      handlers={result.current.lid.handlers}
-      t={result.current.t}
-    />
-  );
+  render(<SlideControls />);
 }
 
 describe('SlideControls', () => {

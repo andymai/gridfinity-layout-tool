@@ -248,9 +248,9 @@ export function LidSection() {
               <RailSides state={state} onToggle={handlers.toggleClickRailSide} t={t} />
             )}
 
-            {state.isSlide && <SlideControls state={state} handlers={handlers} t={t} />}
+            {state.isSlide && <SlideControls />}
 
-            {state.isHinge && <HingeControls state={state} handlers={handlers} t={t} />}
+            {state.isHinge && <HingeControls />}
           </section>
 
           {/* ── Top surface ──────────────────────────────────────────── */}

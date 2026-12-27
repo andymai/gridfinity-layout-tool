@@ -6,7 +6,7 @@ import { DEFAULT_LID_SLIDE_CONFIG } from '@/features/bin-designer/types/lid';
 import type { BinParams, LidConfig } from '@/features/bin-designer/types';
 import { slideSagSafeThicknessMm } from '@/shared/utils/slideLidPlan';
 import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
-import { useLidSection } from '../LidSection/useLidSection';
+import { useLidSlide } from './useLidSlide';
 
 function setup(lid: Partial<LidConfig> = {}, over: Partial<BinParams> = {}) {
   useDesignerStore.setState({
@@ -19,19 +19,7 @@ function setup(lid: Partial<LidConfig> = {}, over: Partial<BinParams> = {}) {
       lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, attachment: 'slide', ...lid },
     },
   });
-  return renderHook(() => {
-    const { state, handlers } = useLidSection();
-    return {
-      slide: state.slide,
-      freeSpanMm: state.slideFreeSpanMm,
-      sagThicknessMm: state.slideSagThicknessMm,
-      setPlacement: handlers.setSlidePlacement,
-      setEntrySide: handlers.setSlideEntrySide,
-      setPull: handlers.setSlidePull,
-      toggleDetent: handlers.toggleSlideDetent,
-      setClearance: handlers.setSlideClearance,
-    };
-  }).result;
+  return renderHook(() => useLidSlide()).result;
 }
 
 type SlideHook = ReturnType<typeof setup>['current'];

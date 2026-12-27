@@ -5,7 +5,7 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
 import type { BinParams, LidConfig } from '@/features/bin-designer/types';
 import { hingePinLengths } from '@/shared/utils/hingeLidPlan';
-import { useLidSection } from '../LidSection/useLidSection';
+import { useLidHinge } from './useLidHinge';
 
 function setup(lid: Partial<LidConfig> = {}, over: Partial<BinParams> = {}) {
   useDesignerStore.setState({
@@ -18,16 +18,7 @@ function setup(lid: Partial<LidConfig> = {}, over: Partial<BinParams> = {}) {
       lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, attachment: 'hinge', ...lid },
     },
   });
-  return renderHook(() => {
-    const { state, handlers } = useLidSection();
-    return {
-      hinge: state.hinge,
-      pinLengths: state.hingePinLengths,
-      setSide: handlers.setHingeSide,
-      setCatch: handlers.setHingeCatch,
-      setFit: handlers.setHingeFit,
-    };
-  }).result;
+  return renderHook(() => useLidHinge()).result;
 }
 
 const storedLid = () => useDesignerStore.getState().params.lid;

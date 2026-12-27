@@ -1,20 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, renderHook, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { HingeControls } from './HingeControls';
-import { useLidSection } from '../LidSection/useLidSection';
-import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
 import type { BinParams, LidGripConfig, LidHingeConfig } from '@/features/bin-designer/types';
 
 /**
- * Rendered against the REAL hook rather than a hand-built props object, for the
- * reason `SlideControls`' test gives: the pin readout is derived state, and a
- * stubbed `state` would assert against numbers this component never receives —
- * which is exactly the failure mode a readout quoting a length the barrel is
- * not bored for would have.
- *
  * `hinge` is left ABSENT by default, because that is what a design which has
  * never used a hinge actually carries (see `LidConfig.hinge`), so the component
  * has to render from the resolved fallback rather than a stored object.
@@ -40,14 +32,7 @@ function renderControls(
     },
     ui: { ...DEFAULT_UI_STATE },
   });
-  const { result } = renderHook(() => ({ lid: useLidSection(), t: useTranslation() }));
-  render(
-    <HingeControls
-      state={result.current.lid.state}
-      handlers={result.current.lid.handlers}
-      t={result.current.t}
-    />
-  );
+  render(<HingeControls />);
 }
 
 describe('HingeControls', () => {
