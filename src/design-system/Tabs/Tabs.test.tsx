@@ -1,3 +1,5 @@
+import { useSyncExternalStore, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Tabs, type TabItem } from '.';
@@ -247,6 +249,60 @@ describe('Tabs', () => {
         </Tabs.Root>
       );
       expect(screen.getByRole('tabpanel')).not.toHaveAttribute('tabindex');
+    });
+
+    it('follows content that gains and loses its focusable element', () => {
+      const panel = (content: ReactNode) => (
+        <Tabs.Root>
+          <Tabs.Panel tabId="general" activeTab="general">
+            {content}
+          </Tabs.Panel>
+        </Tabs.Root>
+      );
+      const { rerender } = render(panel('Plain text'));
+      rerender(panel(<button type="button">Action</button>));
+      expect(screen.getByRole('tabpanel')).not.toHaveAttribute('tabindex');
+      rerender(panel('Plain text'));
+      expect(screen.getByRole('tabpanel')).toHaveAttribute('tabindex', '0');
+    });
+
+    it('takes a burst of content changes in one task without a React update loop', async () => {
+      let count = 0;
+      const listeners = new Set<() => void>();
+      const subscribe = (listener: () => void): (() => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      };
+      function Inspector() {
+        const shown = useSyncExternalStore(subscribe, () => count);
+        return (
+          <Tabs.Root>
+            <Tabs.Panel tabId="general" activeTab="general">
+              <button type="button">{shown}</button>
+            </Tabs.Panel>
+          </Tabs.Root>
+        );
+      }
+      const actEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+      const previous = actEnvironment.IS_REACT_ACT_ENVIRONMENT;
+      // act() renders a burst at once, and the browser renders once for each store change.
+      actEnvironment.IS_REACT_ACT_ENVIRONMENT = false;
+      const container = document.createElement('div');
+      const root = createRoot(container);
+      try {
+        root.render(<Inspector />);
+        // The store subscription comes in a passive effect, after the first render.
+        await vi.waitFor(() => expect(listeners.size).toBe(1));
+        for (let at = 1; at <= 80; at++) {
+          count = at;
+          expect(() => listeners.forEach((listener) => listener())).not.toThrow();
+          await Promise.resolve();
+        }
+        await vi.waitFor(() => expect(container.textContent).toBe('80'));
+      } finally {
+        root.unmount();
+        actEnvironment.IS_REACT_ACT_ENVIRONMENT = previous;
+      }
     });
 
     it('applies className to the panel', () => {

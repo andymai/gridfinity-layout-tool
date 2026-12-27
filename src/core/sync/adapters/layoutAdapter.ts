@@ -7,6 +7,7 @@ import {
   useLayoutStore,
   useLibraryStore,
   useSelectionStore,
+  withOpenEntry,
 } from '@/core/store';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { Bin, Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
@@ -17,8 +18,8 @@ import {
   isUntouchedStartingLayout,
   loadLayoutAsync,
   loadLibraryAsync,
-  saveLayoutAsync,
-  saveLibrary,
+  saveLibraryOverStored,
+  savePulledLayout,
 } from '@/core/storage';
 import type { AdapterChange, AdapterChangeListener, LayoutAdapter, SyncableItem } from './types';
 import { syncPersistError } from './persistError';
@@ -200,10 +201,6 @@ export const layoutAdapter: LayoutAdapter = {
       // The folder rides on the wire only; locally the entry holds it.
       const { folderId, ...document } = normalizeIncomingLayout(incoming);
       const layout: Layout = document;
-      const saveResult = await saveLayoutAsync(item.id, layout);
-      if (!saveResult.ok) {
-        throw syncPersistError('saveLayoutAsync', item.id, saveResult.error);
-      }
 
       // Upsert the library entry so the user sees the updated metadata.
       // For new entries we compute a fresh preview from the remote layout —
@@ -235,12 +232,20 @@ export const layoutAdapter: LayoutAdapter = {
                 folderId: folderId ?? null,
               } satisfies LayoutEntry,
             ];
-      const nextLibrary: LayoutLibrary = { ...library, entries: nextEntries };
-      suppress(item.id);
-      useLibraryStore.getState().setLibrary(nextLibrary);
-      const libraryResult = await saveLibrary(nextLibrary);
-      if (isErr(libraryResult)) {
-        throw syncPersistError('saveLibrary', item.id, libraryResult.error);
+      // Another tab can save the layout after the check above, so the write
+      // compares again. An entry with no document is not a copy to keep.
+      const saved = await savePulledLayout(
+        item.id,
+        layout,
+        { ...library, entries: nextEntries },
+        Math.max(item.modifiedAt, held?.modifiedAt ?? 0)
+      );
+      if (isErr(saved)) {
+        if (saved.error.code !== 'STORAGE_NEWER_COPY') {
+          throw syncPersistError('savePulledLayout', item.id, saved.error);
+        }
+        onKeptLocal?.();
+        return;
       }
 
       // If the user is viewing this layout right now, replace what the
@@ -249,6 +254,8 @@ export const layoutAdapter: LayoutAdapter = {
       // remote-applied changes from user edits.
       const { activeLayoutId, importLayout } = useLayoutStore.getState();
       const open = activeLayoutId === item.id;
+      suppress(item.id);
+      useLibraryStore.getState().setLibrary(open ? saved.value : withOpenEntry(saved.value));
       if (open) importLayout(layout, item.id as LayoutId, 'remote');
       notePulledCopy(item.id, item.modifiedAt, open ? useLayoutStore.getState().layout : null);
     });
@@ -256,9 +263,9 @@ export const layoutAdapter: LayoutAdapter = {
 
   // The stored layout stays: only the entry goes, so the library shows no
   // layout that the account no longer has.
-  applyRemoteDelete(id: string): Promise<void> {
+  applyRemoteDelete(id: string, deletedAt = Infinity): Promise<void> {
     return queueLibraryWrite(async (library) => {
-      if (!library.entries.some((e) => e.id === id)) return;
+      if (!findEntry(library, id)) return;
       const entries = library.entries.filter((e) => e.id !== id);
       const open = useLayoutStore.getState();
       const replaces = open.activeLayoutId === id;
@@ -269,21 +276,25 @@ export const layoutAdapter: LayoutAdapter = {
       // With nothing to open instead, the layout stays on screen, and it needs
       // its entry for an edit to be saved.
       if (replaces && !next) return;
+      const latest = await latestEntry(library, id);
+      if (latest && latest.modifiedAt >= deletedAt) return;
       // The queue holds saves, not edits. An edit during the load is such an
       // edit also, so the entry goes and the next layout opens in one tick.
       if (replaces && useLayoutStore.getState().layout !== open.layout) return;
-      const nextLibrary: LayoutLibrary = {
-        ...library,
-        entries,
-        ...(next ? { activeLayoutId: next.entry.id } : {}),
-      };
+      const opened: LayoutLibrary = next ? { ...library, activeLayoutId: next.entry.id } : library;
       suppress(id);
-      useLibraryStore.getState().setLibrary(nextLibrary);
+      useLibraryStore.getState().setLibrary({ ...opened, entries });
       if (next) openInPlaceOf(id, next);
-      const libraryResult = await saveLibrary(nextLibrary);
-      if (isErr(libraryResult)) {
-        throw syncPersistError('saveLibrary (remote-delete)', id, libraryResult.error);
+      const saved = await saveLibraryOverStored(opened, (current) => ({
+        ...current,
+        entries: current.entries.filter((e) => e.id !== id || e.modifiedAt >= deletedAt),
+      }));
+      if (isErr(saved)) {
+        throw syncPersistError('saveLibraryOverStored (remote-delete)', id, saved.error);
       }
+      // A save that landed since the check above keeps the layout.
+      suppress(id);
+      useLibraryStore.getState().setLibrary(withOpenEntry(saved.value));
     });
   },
 

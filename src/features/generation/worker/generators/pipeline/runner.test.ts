@@ -17,6 +17,7 @@ function createMockContext(overrides?: Partial<PipelineContext>): PipelineContex
     patternCutTargets: [],
     deferredCutTargets: [],
     deferredCutKey: null,
+    shellCutsKey: null,
     featuresKey: null,
     mesh: null,
     deferredMesh: null,
