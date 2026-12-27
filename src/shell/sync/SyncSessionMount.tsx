@@ -12,6 +12,7 @@ import { useSyncToasts } from '@/core/sync/useSyncToasts';
 import { AccountMismatchDialog } from '@/core/sync/dialogs/AccountMismatchDialog';
 import { beginMeshCloudSession, endMeshCloudSession } from '@/shared/generation/meshCloud';
 import { syncAdapters } from '@/shared/sync/syncAdapters';
+import { useUnfinishedDeletion } from './unfinishedDeletion';
 import { useUnfinishedDeletionToast } from './useUnfinishedDeletionToast';
 
 /**
@@ -31,6 +32,7 @@ export function SyncSessionMount() {
   // An account switch can arrive without leaving 'authenticated' (another
   // tab's sign-in), and must still end this account's session.
   const userId = useSessionStore((s) => s.user?.userId ?? null);
+  const timesKept = useUnfinishedDeletion((s) => s.timesKept);
 
   const [mismatchPrompt, setMismatchPrompt] = useState<{
     localCount: number | null;
@@ -104,7 +106,7 @@ export function SyncSessionMount() {
       // run on under no account or the next one.
       endMeshCloudSession();
     };
-  }, [status, userId, promptAccountMismatch]);
+  }, [status, userId, timesKept, promptAccountMismatch]);
 
   useDebouncedPush();
   useVisibilityFlush();

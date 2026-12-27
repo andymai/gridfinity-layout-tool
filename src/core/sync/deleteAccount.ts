@@ -1,6 +1,7 @@
 import { deleteAccount as apiDeleteAccount, UnansweredDeletionError } from './session/sessionApi';
 import { isSameSession } from './session/pendingSignOut';
 import { useSessionStore } from './session/useSession';
+import { cancelClaims } from './claimRuns';
 import { stop as stopEngine } from './engine';
 import { clearAll as clearOutbox } from './outbox';
 import { clearLastSignedInUserId } from './lastSignedInUser';
@@ -39,10 +40,10 @@ export type DeleteAccountResult =
  * same way Sign Out's "Keep" path does. They can clear browser data
  * separately if they want a fully clean slate.
  *
- * Order matters: stop engine + clear outbox BEFORE the server call,
- * so an in-flight push can't race the cascade and re-create state
- * after deletion. clearLastSignedInUserId() runs after, since the
- * userId is permanently gone — silent re-claim has nothing to match.
+ * Order matters: the engine stops BEFORE the server call, and the server
+ * takes back what a push still under way writes. The outbox goes only
+ * AFTER it: when the server refuses, its edits still have to sync. A
+ * claim of the next sign-in waits until the outbox is empty.
  */
 export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<DeleteAccountResult> {
   const { user } = useSessionStore.getState();
@@ -55,7 +56,6 @@ export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<Delet
 
   await stopEngine();
   if (!isStillTheirs()) return { status: 'error', message: 'Another sign-in came first' };
-  await clearOutbox();
 
   try {
     await apiDeleteAccount(user ?? undefined);
@@ -69,8 +69,15 @@ export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<Delet
 
   // Another tab can also have met the end of the session already.
   if (useSessionStore.getState().user === null || isStillTheirs()) {
-    clearLastSignedInUserId();
+    const cleared = cancelClaims(async () => {
+      await clearOutbox();
+      clearLastSignedInUserId();
+    }).catch(() => {
+      // The account is gone all the same. With its user still noted, the next account
+      // is asked before a leftover edit or delete goes to it.
+    });
     ctx.onAnonymous();
+    await cleared;
   }
   return { status: 'deleted' };
 }
