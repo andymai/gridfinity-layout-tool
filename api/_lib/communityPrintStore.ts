@@ -10,7 +10,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import type { ChainableCommander, Redis } from 'ioredis';
+import type { Redis } from 'ioredis';
 import {
   communityDesignKey,
   communityPrintKey,
@@ -22,6 +22,7 @@ import {
   sessionKey,
 } from './redisKeys.js';
 import { acquireLock } from './redisLock.js';
+import { execPipeline } from './redisPipeline.js';
 import { REPORT_THRESHOLD } from './contentFilter.js';
 import type {
   CommunityPrintFitVerdict,
@@ -354,18 +355,6 @@ export async function countCommunityPrints(redis: Redis, designId: string): Prom
   return redis.zcard(communityPrintsKey(designId));
 }
 
-async function execPrintPipeline(pipeline: ChainableCommander, context: string): Promise<void> {
-  const results = await pipeline.exec();
-  if (results === null) {
-    throw new Error(`${context}: redis connection lost`);
-  }
-  for (const [err] of results) {
-    if (err) {
-      throw new Error(`${context}: ${err.message}`);
-    }
-  }
-}
-
 // One script, because a print can outlive its design: a design deleted between
 // the check and the HSET would come back as a hash with only `prints` in it.
 const SYNC_PRINT_COUNT = `
@@ -432,7 +421,7 @@ export async function deleteCommunityPrint(
   pipeline.del(communityPrintKey(designId, authorPublicId));
   pipeline.zrem(communityPrintsKey(designId), authorPublicId);
   pipeline.srem(communityPrintedKey(userId), designId);
-  await execPrintPipeline(pipeline, 'Community print delete failed');
+  await execPipeline(pipeline, 'Community print delete failed');
 }
 
 // Reports do not take the print lock, so an owner's delete can run between their

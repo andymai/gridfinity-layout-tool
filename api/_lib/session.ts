@@ -4,6 +4,7 @@ import { getRedis } from './rateLimit.js';
 import { ErrorCode, sendError, serviceUnavailable } from './shared.js';
 import { logger } from './logger.js';
 import { sessionKey, userSessionsKey } from './redisKeys.js';
+import { execPipeline } from './redisPipeline.js';
 import { readSessionCookie } from './cookies.js';
 import type { AuthProvider } from './userId.js';
 
@@ -54,16 +55,9 @@ export async function createSession(
   const pipeline = redis.pipeline();
   pipeline.set(sessionKey(token), JSON.stringify(record), 'EX', SESSION_TTL_SECONDS);
   pipeline.sadd(userSessionsKey(record.userId), token);
-  const results = await pipeline.exec();
-  // ioredis returns null on connection-level failure; throw so the caller
-  // (the OAuth callback handler) can surface a 503 instead of returning a
-  // session cookie that points to nothing.
-  if (results === null) {
-    throw new Error('Session pipeline failed: redis connection lost');
-  }
-  for (const [err] of results) {
-    if (err) throw err;
-  }
+  // The throw lets the OAuth callback handler surface a 503 instead of
+  // returning a session cookie that points to nothing.
+  await execPipeline(pipeline, 'Session pipeline failed');
 }
 
 /**
