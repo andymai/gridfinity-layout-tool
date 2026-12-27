@@ -157,6 +157,9 @@ jobs:
   # With the longest export file split per domain, the CPU bound dominates, and
   # that is where more shards buy wall time. Past ~6 the per-shard fixed cost
   # (checkout + install + WASM init) eats the gain.
+  #
+  # A shard runs no test when the tests can load no file that the PR changes. Each
+  # shard decides that itself: a job before them would wait for one more runner.
   test-generators:
     name: Unit Tests (generators ${{ matrix.shard }})
     if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') }}
@@ -168,16 +171,32 @@ jobs:
         shard: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge commit and its parents, for generator-reach.ts.
+          fetch-depth: 2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # An error here gives no output, and then the tests run.
+      - name: Look for a changed file that the tests can load
+        id: reach
+        continue-on-error: true
+        run: node scripts/generator-reach.ts
 
       - name: Setup pnpm + Node and install dependencies
+        if: steps.reach.outputs.skip != 'true'
         uses: ./.github/actions/setup-pnpm
         with:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: Generate artifacts
+        if: steps.reach.outputs.skip != 'true'
         run: pnpm run build:en-locale
 
       - name: Run generators tests
+        if: steps.reach.outputs.skip != 'true'
         env:
           SHARD: ${{ matrix.shard }}
         run: pnpm vitest run --project=generators --shard="$SHARD"
@@ -413,8 +432,8 @@ jobs:
             esac
           fi
 
-          # A `skipped` result on a PR is how it would go green with no generator
-          # tests. Main runs them inside the full-suite shards of `test`.
+          # A shard that skips its tests still ends `success`, so `skipped` on a PR
+          # means that no shard ran. Main runs these tests in the shards of `test`.
           if [ "$EVENT_NAME" = "pull_request" ]; then
             if [ "$GENERATORS_RESULT" != "success" ]; then
               echo "Generator shards did not all pass (result: $GENERATORS_RESULT)"

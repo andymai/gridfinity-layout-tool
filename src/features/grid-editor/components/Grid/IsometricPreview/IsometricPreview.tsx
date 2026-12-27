@@ -14,6 +14,8 @@ import { AnimatedBinMesh } from './AnimatedBinMesh';
 import { BinTransitionTicker } from './BinTransitionTicker';
 import { CeilingPlane } from './CeilingPlane';
 import { useIsometricPreview } from './useIsometricPreview';
+import { detectWebGL, WebGLErrorBoundary, WebGLFallback } from '@/shared/webgl';
+import { Button } from '@/design-system';
 import type { IsometricPreviewProps } from './useIsometricPreview';
 
 /**
@@ -68,23 +70,37 @@ export function IsometricPreview(props: IsometricPreviewProps) {
     return null;
   }
 
-  // Preview container content (shared between small and expanded modes)
-  const previewContent = (
-    <div
-      ref={containerRef}
-      className={`relative overflow-hidden select-none ${
-        inline
-          ? 'w-full h-full flex items-center justify-center'
-          : isPreviewExpanded
-            ? 'rounded-lg shadow-lg border border-stroke-subtle'
-            : 'absolute top-14 right-4 rounded-lg shadow-lg border border-stroke-subtle'
-      }`}
-      style={{
-        width: inline ? undefined : previewSize,
-        height: inline ? undefined : previewSize,
-        zIndex: isPreviewExpanded ? undefined : inline ? undefined : 20,
-      }}
-    >
+  const webglUnavailableView = (
+    <div className="relative h-full w-full bg-surface">
+      <WebGLFallback />
+      <Button
+        variant="ghost"
+        onClick={(e) => {
+          e.stopPropagation();
+          if (isPreviewExpanded) {
+            setPreviewExpanded(false);
+          } else {
+            toggleIsometricPreview();
+          }
+        }}
+        className="absolute top-1 right-1 w-8 h-8 p-0"
+        title={isPreviewExpanded ? t('grid.preview.collapse') : t('grid.preview.close')}
+        aria-label={t('common.close')}
+      >
+        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M6 18L18 6M6 6l12 12"
+          />
+        </svg>
+      </Button>
+    </div>
+  );
+
+  const liveView = (
+    <>
       {/* Label the canvas region itself (react-three-fiber spreads these onto its
           container element) so a screen reader that lands on the otherwise
           content-less canvas hears the layout description. role="img" keeps it a
@@ -294,6 +310,30 @@ export function IsometricPreview(props: IsometricPreviewProps) {
         toggleExplodedView={toggleExplodedView}
         updateBananaScale={handleBananaScaleUpdate}
       />
+    </>
+  );
+
+  const previewContent = (
+    <div
+      ref={containerRef}
+      className={`relative overflow-hidden select-none ${
+        inline
+          ? 'w-full h-full flex items-center justify-center'
+          : isPreviewExpanded
+            ? 'rounded-lg shadow-lg border border-stroke-subtle'
+            : 'absolute top-14 right-4 rounded-lg shadow-lg border border-stroke-subtle'
+      }`}
+      style={{
+        width: inline ? undefined : previewSize,
+        height: inline ? undefined : previewSize,
+        zIndex: isPreviewExpanded ? undefined : inline ? undefined : 20,
+      }}
+    >
+      {detectWebGL().available ? (
+        <WebGLErrorBoundary fallback={webglUnavailableView}>{liveView}</WebGLErrorBoundary>
+      ) : (
+        webglUnavailableView
+      )}
     </div>
   );
 

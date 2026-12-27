@@ -1,4 +1,4 @@
-import { LABEL, normalizeLogin, type FactoryConfig } from './queue.core.ts';
+import { LABEL } from './queue.core.ts';
 
 export const GATE_CHECK = 'Factory gate';
 export const GREPTILE = 'greptile-apps[bot]';
@@ -23,7 +23,7 @@ export const MERGEABLE_RETRY_MIN = 5;
 /** A rerun that the gate's token starts may start no workflow_run event when it ends, so the gate looks again while checks run. */
 export const RERUN_WAKE_MIN = 20;
 
-const BUSY: ReadonlySet<string> = new Set([LABEL.fix, LABEL.fixing, LABEL.handoff]);
+const BUSY: ReadonlySet<string> = new Set([LABEL.fix, LABEL.fixing, LABEL.handoff, LABEL.waiting]);
 export const isBusy = (labels: readonly string[]): boolean => labels.some((l) => BUSY.has(l));
 const FAILED: ReadonlySet<string> = new Set([
   'failure',
@@ -49,13 +49,12 @@ export interface PullSummary {
   readonly labels: readonly string[];
 }
 
-/** Only the App can open a PR as its bot user, and only the worker names branches this way. */
-export function isAgentPr(pr: PullSummary, repo: string, config: FactoryConfig): boolean {
-  return (
-    normalizeLogin(pr.author) === config.bot &&
-    pr.headRepo === repo &&
-    parseFactoryBranch(pr.headRef) !== null
-  );
+/**
+ * The branch decides, not the author: the App or a person can open the PR. A
+ * fork can copy the branch name, so the branch must be in this repository.
+ */
+export function isAgentPr(pr: PullSummary, repo: string): boolean {
+  return pr.headRepo === repo && parseFactoryBranch(pr.headRef) !== null;
 }
 
 export interface Review {

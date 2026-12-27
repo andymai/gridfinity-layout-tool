@@ -159,16 +159,19 @@ describe('the fallback account', () => {
     ['intake', step(triage, 'Check for a usage limit')],
   ] as const;
 
-  function check(run: string | undefined, { messages = LIMITED as unknown, result = '' }) {
+  function check(
+    run: string | undefined,
+    { messages = LIMITED as unknown, result = '', account = 'main' }
+  ) {
     const dir = mkdtempSync(join(tmpdir(), 'factory-limit-'));
     try {
       const output = join(dir, 'output');
       const file = join(dir, 'execution.json');
       writeFileSync(output, '');
-      writeFileSync(file, JSON.stringify(messages));
+      if (messages !== null) writeFileSync(file, JSON.stringify(messages));
       if (result) writeFileSync(join(dir, 'result.json'), result);
       const script = (run ?? 'exit 1')
-        .replace('/usr/lib/factory/node', process.execPath)
+        .replace('/usr/lib/factory/node', '"$NODE"')
         .replace('/usr/lib/factory/scripts/', 'scripts/factory/');
       const { status } = spawnSync('/bin/bash', ['-e', '-c', script], {
         cwd: ROOT,
@@ -178,6 +181,8 @@ describe('the fallback account', () => {
           GITHUB_OUTPUT: output,
           EXECUTION_FILE: file,
           FACTORY_DIR: dir,
+          CLAUDE_ACCOUNT: account,
+          NODE: process.execPath,
         },
         encoding: 'utf8',
       });
@@ -195,6 +200,23 @@ describe('the fallback account', () => {
   it.each(agents)('stays out after another failure of %s', (_name, limit) => {
     const messages = [{ type: 'result', is_error: true, result: 'API Error: 500' }];
     expect(check(limit?.run, { messages })).toMatchObject({ status: 0, output: '' });
+  });
+
+  it('lets the task wait when the fallback account cannot work either', () => {
+    const limit = step(workFallback?.steps ?? [], 'Check for a usage limit');
+    expect(limit?.if).toBe("steps.agent.outcome == 'failure'");
+    const limited = { status: 0, output: 'limited=true\n' };
+    expect(check(limit?.run, { account: 'fallback' })).toMatchObject(limited);
+    // Without the secret, the agent does not start and leaves no session.
+    expect(check(limit?.run, { account: 'fallback', messages: null })).toMatchObject(limited);
+    expect(check(limit?.run, { messages: null })).toMatchObject({ status: 0, output: '' });
+    const open = step(publish?.steps ?? [], 'Open the PR and report on the issue');
+    expect(open?.env).toMatchObject({
+      FACTORY_LIMITED: '${{ needs.work-fallback.outputs.limited }}',
+      FACTORY_RUNNER_OUTDATED:
+        '${{ needs.work-fallback.outputs.outdated || needs.work.outputs.outdated }}',
+    });
+    expect(step(work?.steps ?? [], 'Check the runner branch')?.run).toContain('outdated=true');
   });
 
   it('keeps work that was ready before the limit', () => {
@@ -257,9 +279,27 @@ describe('the fallback account', () => {
         });
         if (s.run === undefined) continue;
         // -p also drops the options and the functions that the environment sets.
-        expect(s.shell, s.name).toBe('/usr/bin/bash -p --noprofile --norc -eo pipefail {0}');
+        expect(s.shell, s.name).toBe('/usr/bin/bash --noprofile --norc -p -eo pipefail {0}');
         if (s.run.trim() !== 'exit 1') expect(s.run).toContain('/usr/bin/env -i ');
       }
+    }
+  });
+
+  it('declares a shell that bash can start', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'factory-shell-'));
+    try {
+      const script = join(dir, 'step.sh');
+      writeFileSync(script, 'echo ran\n');
+      const shell = step(work?.steps ?? [], 'Bundle the commits')?.shell ?? '';
+      const options = shell.replace('{0}', script).split(' ').slice(1);
+      // macOS has no /usr/bin/bash.
+      const { status, stdout, stderr } = spawnSync('/bin/bash', options, {
+        env: {},
+        encoding: 'utf8',
+      });
+      expect({ status, stdout, stderr }).toEqual({ status: 0, stdout: 'ran\n', stderr: '' });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 
@@ -393,6 +433,18 @@ describe('the fallback account', () => {
     expect(first?.with?.claude_code_oauth_token).toBe(
       "${{ env.CLAUDE_ACCOUNT != 'fallback' && secrets.CLAUDE_CODE_OAUTH_TOKEN || secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK }}"
     );
+  });
+});
+
+describe('the token that opens a PR as a person', () => {
+  it('reaches only the step that opens the PR', () => {
+    const { publish, ...others } = workflow('factory-worker.yml').jobs;
+    expect(JSON.stringify(others)).not.toContain('FACTORY_PR_TOKEN');
+    const holders = (publish?.steps ?? []).filter((s) =>
+      JSON.stringify(s).includes('FACTORY_PR_TOKEN')
+    );
+    expect(holders.map((s) => s.name)).toEqual(['Open the PR and report on the issue']);
+    expect(holders[0]?.env?.FACTORY_PR_TOKEN).toBe('${{ secrets.FACTORY_PR_TOKEN }}');
   });
 });
 

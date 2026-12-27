@@ -7,6 +7,7 @@ export const LABEL = {
   optOut: 'needs-design',
   fix: 'factory:fix',
   fixing: 'factory:fixing',
+  waiting: 'factory:waiting',
   handoff: 'factory:handoff',
   triaging: 'factory:triaging',
   asked: 'factory:asked',
@@ -217,7 +218,12 @@ export function pickNext(issues: readonly IssueSummary[], now: Date, config: Fac
   return { next: null, waitMs: Math.max(0, soonest - now.getTime()) };
 }
 
-const REQUEUED_FROM: ReadonlySet<string> = new Set([LABEL.proposed, LABEL.blocked, LABEL.failed]);
+const REQUEUED_FROM: ReadonlySet<string> = new Set([
+  LABEL.proposed,
+  LABEL.blocked,
+  LABEL.failed,
+  LABEL.waiting,
+]);
 
 /** The label list can lag a label that this run just added. */
 export function withJustQueued(
@@ -248,6 +254,35 @@ export function isStaleRunning(
 ): boolean {
   return !live && now.getTime() - Date.parse(labeledAt) >= config.staleMinutes * 60_000;
 }
+
+/** How long a task waits after a usage limit, or for a new factory/runner. */
+export const RETRY_AFTER_MS = 60 * 60_000;
+
+export const isWaitOver = (waitingSince: string, now: Date): boolean =>
+  now.getTime() - Date.parse(waitingSince) >= RETRY_AFTER_MS;
+
+/** The label that puts a waiting item back in its queue. Triage takes a report with no label. */
+export function resumeLabel(item: IssueSummary, config: FactoryConfig): string | null {
+  if (item.isPullRequest) return LABEL.fix;
+  return isTrustedAuthor(item.author, config) ? LABEL.queued : null;
+}
+
+/** A round that ended in a wait did no work. The times are in order, as GitHub lists them. */
+export const workedRounds = (started: readonly string[], waited: readonly string[]): string[] =>
+  started.filter((at, i) => {
+    const next = started.at(i + 1);
+    return !waited.some((w) => w >= at && (next === undefined || w < next));
+  });
+
+/** Only a person can update factory/runner, so a task that waits for it says so. */
+export const RUNNER_NOTICE =
+  'The `factory/runner` branch is behind `main`. Run `git fetch origin && git push origin origin/main:factory/runner`. This task starts again by itself.';
+
+export const runnerNoticeDue = (comments: readonly ThreadComment[], now: Date): boolean =>
+  !comments.some(
+    (c) =>
+      c.body.includes(RUNNER_NOTICE) && now.getTime() - Date.parse(c.createdAt) < 24 * 60 * 60_000
+  );
 
 export interface WorkerRun {
   readonly status: string;

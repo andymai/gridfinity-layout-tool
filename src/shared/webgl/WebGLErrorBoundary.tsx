@@ -7,6 +7,8 @@ import { WebGLFailureContext } from './webglFailureContext';
 
 interface Props {
   children: ReactNode;
+  onFallback?: () => void;
+  fallback?: ReactNode;
 }
 
 interface State {
@@ -53,6 +55,7 @@ export class WebGLErrorBoundary extends Component<Props, State> {
       // captures once detection reads unavailable.
       captureException(error, { boundary: 'webgl' });
       markWebGLUnavailable(reason);
+      this.props.onFallback?.();
     }
   }
 
@@ -60,7 +63,7 @@ export class WebGLErrorBoundary extends Component<Props, State> {
     const { error } = this.state;
     if (error) {
       if (webglFailureReason(error.message, error.stack) !== null) {
-        return <WebGLFallback />;
+        return this.props.fallback ?? <WebGLFallback />;
       }
       // Not a WebGL-context failure — re-throw from render() so React unwinds to
       // the outer PanelErrorBoundary. This delegation is exercised by the

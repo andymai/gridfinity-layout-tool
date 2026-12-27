@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { resetAllStores } from '@/test/testUtils';
 import type { ReactNode } from 'react';
 import { IsometricPreview } from './IsometricPreview';
@@ -8,8 +8,13 @@ import { useLayoutStore } from '@/core/store/layout';
 import { createDefaultLayout } from '@/core/constants';
 import { heightUnits, layerId } from '@/core/types';
 
+const canvasState = vi.hoisted(() => ({ error: null as Error | null }));
+
 vi.mock('@react-three/fiber', () => ({
-  Canvas: ({ children }: { children: ReactNode }) => <div data-testid="r3f-canvas">{children}</div>,
+  Canvas: ({ children }: { children: ReactNode }) => {
+    if (canvasState.error) throw canvasState.error;
+    return <div data-testid="r3f-canvas">{children}</div>;
+  },
   useThree: () => ({
     camera: {
       position: { set: vi.fn(), x: 0, y: 5, z: 5 },
@@ -265,5 +270,53 @@ describe('IsometricPreview', () => {
   it('omits the layer view mode selector for a single layer', () => {
     const { container } = render(<IsometricPreview />);
     expect(container.querySelector(LAYER_MODE_BUTTON)).toBeNull();
+  });
+
+  describe('without WebGL', () => {
+    beforeEach(() => {
+      canvasState.error = null;
+    });
+
+    afterEach(() => {
+      canvasState.error = null;
+      vi.restoreAllMocks();
+    });
+
+    function disableWebGL(): void {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    }
+
+    it('shows the WebGL fallback in place of the canvas when detection fails', () => {
+      disableWebGL();
+      render(<IsometricPreview />);
+      expect(screen.queryByTestId('r3f-canvas')).toBeNull();
+      expect(screen.getByRole('alert').textContent).toContain('webgl.fallback.title');
+    });
+
+    it('shows the WebGL fallback when the canvas cannot create a context', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      canvasState.error = new Error('THREE.WebGLRenderer: Error creating WebGL context.');
+      render(<IsometricPreview />);
+      expect(screen.getByRole('alert').textContent).toContain('webgl.fallback.title');
+      expect(screen.queryByText('grid.noBinsYet')).toBeNull();
+      expect(document.querySelector('[title="grid.isometricView"]')).toBeNull();
+    });
+
+    it('hides the camera buttons and the empty state', () => {
+      disableWebGL();
+      render(<IsometricPreview />);
+      expect(screen.queryByText('grid.noBinsYet')).toBeNull();
+      expect(document.querySelector('[title="grid.isometricView"]')).toBeNull();
+      expect(document.querySelector('[title="grid.frontView"]')).toBeNull();
+    });
+
+    it('closes the expanded view with a button', () => {
+      disableWebGL();
+      useViewStore.setState({ isPreviewExpanded: true });
+      render(<IsometricPreview />);
+      expect(screen.getByRole('alert')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /common\.close/ }));
+      expect(useViewStore.getState().isPreviewExpanded).toBe(false);
+    });
   });
 });

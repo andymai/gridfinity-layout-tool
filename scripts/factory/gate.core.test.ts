@@ -36,19 +36,8 @@ import {
   type Review,
   type ReviewComment,
 } from './gate.core.ts';
-import { LABEL, type FactoryConfig } from './queue.core.ts';
+import { LABEL } from './queue.core.ts';
 
-const config: FactoryConfig = {
-  maintainers: ['andymai'],
-  bot: 'daiku-kun[bot]',
-  dailyCap: 25,
-  maxWorkers: 1,
-  graceMinutes: 10,
-  staleMinutes: 15,
-  fixRounds: 2,
-  conflictRounds: 2,
-  intakeDailyCap: 10,
-};
 const REPO = 'andymai/gridfinity-layout-tool';
 const HEAD = 'abcdef1234567890';
 
@@ -115,13 +104,17 @@ describe('parseFactoryBranch and isAgentPr', () => {
     expect(parseFactoryBranch('feat/daiku/issue-1-2')).toBeNull();
   });
 
-  it('counts only the App, on a worker branch in this repository', () => {
-    expect(isAgentPr(pull(), REPO, config)).toBe(true);
-    expect(isAgentPr(pull({ author: 'app/daiku-kun' }), REPO, config)).toBe(true);
-    expect(isAgentPr(pull({ author: 'andymai' }), REPO, config)).toBe(false);
-    expect(isAgentPr(pull({ headRepo: 'someone/fork' }), REPO, config)).toBe(false);
-    expect(isAgentPr(pull({ headRepo: null }), REPO, config)).toBe(false);
-    expect(isAgentPr(pull({ headRef: 'fix/thing' }), REPO, config)).toBe(false);
+  it.each(['daiku-kun[bot]', 'app/daiku-kun', 'andymai', 'someone-else'])(
+    'counts a worker branch in this repository, also when %s opened the PR',
+    (author) => {
+      expect(isAgentPr(pull({ author }), REPO)).toBe(true);
+    }
+  );
+
+  it('counts no fork and no other branch', () => {
+    expect(isAgentPr(pull({ headRepo: 'someone/fork' }), REPO)).toBe(false);
+    expect(isAgentPr(pull({ headRepo: null }), REPO)).toBe(false);
+    expect(isAgentPr(pull({ headRef: 'fix/thing' }), REPO)).toBe(false);
   });
 });
 
@@ -279,7 +272,7 @@ describe('groupByHead and commitGate', () => {
     ]);
     expect(groups.get(HEAD)?.map((pr) => pr.number)).toEqual([7, 8]);
 
-    const agents = (groups.get(HEAD) ?? []).filter((pr) => isAgentPr(pr, REPO, config));
+    const agents = (groups.get(HEAD) ?? []).filter((pr) => isAgentPr(pr, REPO));
     expect(agents.map((pr) => pr.number)).toEqual([7]);
     expect(commitGate(HEAD, ['none']).conclusion).toBeNull();
     expect(commitGate(HEAD, []).conclusion).toBe('success');
@@ -349,7 +342,7 @@ describe('nextAction', () => {
     const rejected = { greptile: 'rejected' } as const;
     expect(nextAction(input({ ...rejected, agent: false }))).toEqual({ kind: 'none' });
     expect(nextAction(input({ ...rejected, enabled: false }))).toEqual({ kind: 'none' });
-    for (const label of [LABEL.fix, LABEL.fixing, LABEL.handoff]) {
+    for (const label of [LABEL.fix, LABEL.fixing, LABEL.handoff, LABEL.waiting]) {
       expect(nextAction(input({ ...rejected, labels: [label] }))).toEqual({ kind: 'none' });
     }
   });

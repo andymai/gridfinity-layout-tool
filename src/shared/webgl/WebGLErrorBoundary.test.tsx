@@ -52,6 +52,15 @@ describe('WebGLErrorBoundary', () => {
     expect(screen.queryByText('Retry')).not.toBeInTheDocument();
   });
 
+  it('renders a custom fallback on a context-creation error', () => {
+    render(
+      <WebGLErrorBoundary fallback={<div>custom-fallback</div>}>
+        <Thrower message="Error creating WebGL context." />
+      </WebGLErrorBoundary>
+    );
+    expect(screen.getByText('custom-fallback')).toBeInTheDocument();
+  });
+
   it('flips detectWebGL() to unavailable so the next render skips the canvas', () => {
     expect(detectWebGL().available).toBe(true);
     render(
@@ -62,6 +71,16 @@ describe('WebGLErrorBoundary', () => {
     const result = detectWebGL();
     expect(result.available).toBe(false);
     expect(result.reason).toBe('context-failed');
+  });
+
+  it('tells its owner when it falls back', () => {
+    const onFallback = vi.fn();
+    render(
+      <WebGLErrorBoundary onFallback={onFallback}>
+        <Thrower message="Error creating WebGL context." />
+      </WebGLErrorBoundary>
+    );
+    expect(onFallback).toHaveBeenCalled();
   });
 
   it('captures the context error explicitly, since the boundary swallows it', () => {
