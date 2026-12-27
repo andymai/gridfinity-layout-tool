@@ -68,7 +68,7 @@ Clip widths differ by what is being cleared. Cutout and handle clips use `CUTOUT
 2. Confirm `vite.config.ts` still lists `occt-wasm` in `optimizeDeps.exclude` and the kernel-wrapper pin against GC use-after-free is intact (`git show 6b45ec83b`).
 3. Re-verify the textBuilder linear-metrics assumption (README gotcha 6) and that `meshEdges` call sites pass `EDGE_ANGULAR_TOLERANCE_RAD` from `src/shared/constants/tessellation.ts` — RADIANS; a degrees-magnitude value silently disables edge refinement.
 4. Run the full generators project, `__kernel-tests__` diagnostics (`diagnoseBaseplateWinding`, `occtWasmKernelLifecycle`), `pnpm run bench` vs `__bench__/baseline.json`, and smoke-test Safari/iOS (kernel loads broke there twice).
-5. Bump `MESH_CACHE_VERSION` in `src/shared/generation/meshPersistence.ts` — it keys the cross-session IndexedDB cache of preview meshes; a stale value would serve last-build meshes from a returning user's disk. Any tessellation-tolerance change needs the same bump.
+5. Raise `KERNEL_MESH_REVISION` for each kernel whose output moves, in `src/shared/generation/meshCacheRevisions.ts`. It keys the cross-session IndexedDB cache of preview meshes; a stale value would serve last-build meshes from a returning user's disk. Any other geometry change raises `BIN_MESH_REVISION` (bins), `ITEM_MESH_REVISION` (items) or `MESH_CACHE_VERSION` (both, such as a tessellation tolerance).
 
 ## Verification
 
@@ -117,7 +117,7 @@ edges, and round-groove tangent seams are never selected. Plane-edge selection
 must match edges lying IN the plane — an edge crossing it fillets a whole
 vertical corner. Proxies mirror silhouettes only (capsule/rounded footprints);
 exact fillets appear at sharpen. Any geometry change here bumps the
-`assembly-part-*` template key AND the persisted `item*` mesh-cache segment.
+`assembly-part-*` template key AND `ITEM_MESH_REVISION`.
 
 ### The perimeter is the material; the grid extent is not its bound
 
