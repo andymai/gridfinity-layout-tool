@@ -16,6 +16,7 @@ import {
 } from '@/features/baseplate/storage/BaseplateStorage';
 import type * as BaseplateStorageModule from '@/features/baseplate/storage/BaseplateStorage';
 import { announceBaseplateSplit } from '@/features/baseplate/store/baseplateSplits';
+import { saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { usePlannerBaseplateWriteBack } from './usePlannerBaseplateWriteBack';
 
 vi.mock('@/features/baseplate/storage/BaseplateStorage', async (importOriginal) => {
@@ -132,6 +133,21 @@ describe('usePlannerBaseplateWriteBack', () => {
     setPlate(edited);
 
     await waitFor(async () => expect(await storedParams(id)).toEqual(edited), { timeout: 3000 });
+  });
+
+  it('has saved the edit when the app reloads itself, also after the planner closed', async () => {
+    const id = await linkedLayout();
+    const { unmount } = renderHook(() => usePlannerBaseplateWriteBack());
+    setPlate(edited);
+    await saveEdits();
+    expect(await storedParams(id)).toEqual(edited);
+
+    const release = await holdNextWrite();
+    setPlate(params);
+    unmount();
+    setTimeout(release, 50);
+    await saveEdits();
+    expect(await storedParams(id)).toEqual(params);
   });
 
   it('saves an undo and a redo that change the plate, so a reload keeps them', async () => {

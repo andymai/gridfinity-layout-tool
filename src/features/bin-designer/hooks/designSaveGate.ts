@@ -30,7 +30,7 @@ let heldEdit: HeldEdit | null = null;
 /** Starts a write of the open design's unsaved edit, through {@link trackDesignWrite}. */
 export function registerOpenDesignFlush(flush: () => void): () => void {
   openDesignFlushes.add(flush);
-  saveBeforeReload(settleDesignSaves);
+  saveBeforeReload(saveDesigns);
   return () => {
     openDesignFlushes.delete(flush);
   };
@@ -42,7 +42,7 @@ function flushOpenDesign(): void {
 
 export function trackDesignWrite(write: Promise<boolean>): void {
   pendingWrites.add(write);
-  saveBeforeReload(settleDesignSaves);
+  saveBeforeReload(saveDesigns);
   const settled = () => pendingWrites.delete(write);
   void write.then(settled, settled);
 }
@@ -99,6 +99,12 @@ export async function settleDesignSaves(): Promise<boolean> {
     const results = await Promise.allSettled([...pendingWrites]);
     saved = saved && results.every((r) => r.status === 'fulfilled' && r.value);
   }
+}
+
+function saveDesigns(): Promise<boolean> | null {
+  flushOpenDesign();
+  if (pendingWrites.size > 0) return settleDesignSaves();
+  return heldEdit === null ? null : Promise.resolve(false);
 }
 
 /** @internal Test isolation: each test's unmount flush would otherwise land in the next. */

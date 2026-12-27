@@ -8,7 +8,7 @@ import {
   RELOAD_GRACE_MS,
   STALE_RECOVERY_FLAG,
 } from './staleRecovery';
-import { _resetSaversForTests, saveBeforeReload } from './saveBeforeReload';
+import { _resetSaversForTests, reloadAfter, saveBeforeReload } from './saveBeforeReload';
 
 const capture = vi.fn();
 vi.mock('@/shared/analytics/posthog/init', () => ({
@@ -128,13 +128,54 @@ describe('recoverStaleBundle', () => {
       return Promise.resolve(true);
     });
     reload.mockImplementationOnce(() => order.push('reload'));
-    saveBeforeReload(async () => {
+    const done = saveBeforeReload(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
       order.push('saved');
+      done();
+      return true;
     });
 
     await recoverStaleBundle('chunk_load_failure');
     expect(order).toEqual(['saved', 'files', 'reload']);
+  });
+
+  describe('with an edit that cannot be stored', () => {
+    const asks = (): boolean => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    beforeEach(() => {
+      saveBeforeReload(async () => false);
+    });
+
+    it('does not reload by itself, and can do so later', async () => {
+      const answers = await Promise.all([
+        recoverStaleBundle('chunk_load_failure'),
+        recoverStaleBundle('chunk_load_failure'),
+      ]);
+
+      expect(answers).toEqual([false, false]);
+      expect(reload).not.toHaveBeenCalled();
+      expect(cacheDelete).not.toHaveBeenCalled();
+
+      _resetSaversForTests();
+      expect(await recoverStaleBundle('chunk_load_failure')).toBe(true);
+    });
+
+    it.each([true, false])(
+      'asks once before a reload that the person starts, online: %s',
+      async (onLine) => {
+        vi.stubGlobal('navigator', { onLine, serviceWorker: undefined });
+        const asked: boolean[] = [];
+        reload.mockImplementationOnce(() => asked.push(asks(), asks()));
+
+        reloadApp('panel_retry');
+
+        await vi.waitFor(() => expect(asked).toEqual([true, false]));
+      }
+    );
   });
 
   it('reports a recovery already running in this page as started, without a second reload', async () => {
@@ -279,14 +320,14 @@ describe('reloadApp', () => {
 
   it('stores waiting edits first, also offline', async () => {
     vi.stubGlobal('navigator', { onLine: false, serviceWorker: undefined });
-    let finish = (): void => {};
-    saveBeforeReload(() => new Promise<void>((resolve) => (finish = resolve)));
+    let finish = (_isStored: boolean): void => {};
+    reloadAfter(new Promise((resolve) => (finish = resolve)));
 
     reloadApp('dialog_chunk_load:HelpModal');
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(reload).not.toHaveBeenCalled();
 
-    finish();
+    finish(true);
     await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
   });
 });

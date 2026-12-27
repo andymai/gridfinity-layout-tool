@@ -15,6 +15,7 @@ import { eventBus } from '@/core/cqrs';
 import { isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store/layout';
 import type { BaseplateDesignId, LayoutId, StoredBaseplateParams } from '@/core/types';
+import { reloadAfter, saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
 import { updateDesignParamsIfChanged } from '../storage/BaseplateStorage';
 import { upsertRegistryEntry } from '../store/baseplateRegistry';
 import { onBaseplateSplit } from '../store/baseplateSplits';
@@ -65,9 +66,9 @@ export function usePlannerBaseplateWriteBack(): void {
      * Storage orders writes per design and asks `stillWanted` when this one's
      * turn comes, so a split or a newer edit made while it waits calls it off.
      * It skips a write the design already holds, so an undo of a bin edit
-     * leaves the design's sync stamp.
+     * leaves the design's sync stamp. Resolves false when storage refused it.
      */
-    const submit = async (write: PendingWrite): Promise<void> => {
+    const submit = async (write: PendingWrite): Promise<boolean> => {
       const turn = { wanted: false };
       const updated = await updateDesignParamsIfChanged(write.designId, write.params, () => {
         turn.wanted = stillWanted(write);
@@ -83,7 +84,9 @@ export function usePlannerBaseplateWriteBack(): void {
         });
       } else if (stillWanted(write)) {
         failed.set(writeKey(write), write);
+        return false;
       }
+      return true;
     };
 
     /**
@@ -91,14 +94,18 @@ export function usePlannerBaseplateWriteBack(): void {
      * ones storage refused. A design switch, or an undo that changes the
      * design, flushes first, so each edit reaches its own design.
      */
-    const flush = (): void => {
+    const flush = (): Promise<boolean> | null => {
       if (timer !== null) clearTimeout(timer);
       timer = null;
       const writes = [...failed.values()];
       failed.clear();
       if (pending !== null) writes.push(pending);
       pending = null;
-      for (const write of writes) if (stillWanted(write)) void submit(write);
+      const submitted = writes.filter(stillWanted).map(submit);
+      if (submitted.length === 0) return null;
+      const stored = Promise.all(submitted).then((results) => results.every(Boolean));
+      reloadAfter(stored);
+      return stored;
     };
 
     const schedule = (): void => {
@@ -109,7 +116,7 @@ export function usePlannerBaseplateWriteBack(): void {
         pending !== null &&
         (pending.designId !== activeBaseplateId || pending.layoutId !== activeLayoutId)
       ) {
-        flush();
+        void flush();
       }
       seq += 1;
       const write: PendingWrite = {
@@ -122,26 +129,27 @@ export function usePlannerBaseplateWriteBack(): void {
       failed.delete(writeKey(write));
       pending = write;
       if (timer !== null) clearTimeout(timer);
-      timer = setTimeout(() => flush(), WRITE_DELAY_MS);
+      timer = setTimeout(() => void flush(), WRITE_DELAY_MS);
     };
 
     const onVisibilityChange = (): void => {
-      if (document.visibilityState === 'hidden') flush();
+      if (document.visibilityState === 'hidden') void flush();
     };
 
     const unsubscribers = [
       eventBus.subscribe('layout.baseplateParamsSet', schedule),
       eventBus.subscribe('layout.restored', schedule),
-      eventBus.subscribe('layout.activeBaseplateSet', () => flush()),
+      eventBus.subscribe('layout.activeBaseplateSet', () => void flush()),
       onBaseplateSplit((layout, design) => {
         splitUpTo.set(keyOf(layout, design), seq);
       }),
+      saveBeforeReload(flush),
     ];
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       for (const unsubscribe of unsubscribers) unsubscribe();
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      flush();
+      void flush();
     };
   }, []);
 }

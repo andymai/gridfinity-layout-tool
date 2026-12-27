@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { saveEdits } from '@/shared/pwa/saveBeforeReload';
-import { _resetDesignSaveGate, settleDesignSaves } from './designSaveGate';
+import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
+import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '../utils/fileNaming';
+import { _resetDesignSaveGate, holdUnsavedEdit, settleDesignSaves } from './designSaveGate';
 import { useDebouncedDesignWrite } from './useDebouncedDesignWrite';
 
 const write = (saved = true) => vi.fn(async () => saved);
@@ -49,6 +51,17 @@ describe('useDebouncedDesignWrite', () => {
     result.current.schedule(waiting);
     await saveEdits();
     expect(waiting).toHaveBeenCalledOnce();
+  });
+
+  it('tells a reload about an edit that failed to save as the designer closed', async () => {
+    renderHook(() => useDebouncedDesignWrite(1000));
+    expect(await saveEdits()).toBe(true);
+    holdUnsavedEdit({
+      designId: 'design-1',
+      params: DEFAULT_BIN_PARAMS,
+      config: DEFAULT_EXPORT_FILE_NAME_CONFIG,
+    });
+    expect(await saveEdits()).toBe(false);
   });
 
   it('counts a write that throws as one that failed', async () => {

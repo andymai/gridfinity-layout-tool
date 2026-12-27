@@ -1118,14 +1118,36 @@ describe('useAutoSave', () => {
       expect(ready).toBe(true);
     });
 
+    it('also saves an edit that is made while it waits', async () => {
+      const finish: (() => void)[] = [];
+      save.mockImplementation(
+        (id, _layout, library) =>
+          new Promise((resolve) => finish.push(() => resolve(saveResultFor(id, library))))
+      );
+      renderHook(() => useAutoSave());
+      widen(12);
+      const saved = saveEdits();
+      widen(14);
+      await act(async () => {
+        finish[0]();
+        for (let i = 0; i < 30; i++) await Promise.resolve();
+        finish[1]?.();
+        await saved;
+      });
+
+      expect(save).toHaveBeenCalledTimes(2);
+      expect(save.mock.calls[1][1].drawer.width).toBe(14);
+      expect(unloadIsBlocked()).toBe(false);
+    });
+
     it('still asks when the save fails, or when the layout changed again', async () => {
       renderHook(() => useAutoSave());
       save.mockResolvedValueOnce(err(storageQuotaExceeded()));
       widen(12);
-      await act(() => saveEdits());
+      expect(await act(() => saveEdits())).toBe(false);
       expect(unloadIsBlocked()).toBe(true);
 
-      await act(() => saveEdits());
+      expect(await act(() => saveEdits())).toBe(true);
       expect(unloadIsBlocked()).toBe(false);
       widen(14);
       expect(unloadIsBlocked()).toBe(true);

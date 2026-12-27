@@ -25,7 +25,7 @@ import {
   setActiveDesignId,
 } from '@/features/baseplate/storage/BaseplateStorage';
 import { upsertRegistryEntry } from '@/features/baseplate/store/baseplateRegistry';
-import { saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
+import { reloadAfter, saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
 import { waitForPlateCapture } from './plateSettled';
 import { storedGenerationInput } from './storedGenerationInput';
 import {
@@ -98,17 +98,22 @@ export function useBaseplateAutoSave(): SaveStatus {
   // The edit stays pending until a write lands, so a failed flush is retried by
   // the next one. A late completion only clears what it wrote, and only touches
   // save tracking while its design is still the active one.
-  const flushPending = useCallback(async (): Promise<void> => {
+  const flushPending = useCallback((): Promise<boolean> | null => {
     const pending = pendingRef.current;
-    if (!pending || pending.params === lastSavedParams.current) return;
-    const result = await updateDesignParams(pending.designId, pending.params);
-    const stillActive = useLayoutStore.getState().layout.activeBaseplateId === pending.designId;
-    if (!isOk(result)) {
-      if (stillActive) setStatus('error');
-      return;
-    }
-    if (pendingRef.current === pending) pendingRef.current = null;
-    if (stillActive) lastSavedParams.current = pending.params;
+    if (!pending || pending.params === lastSavedParams.current) return null;
+    const write = (async (): Promise<boolean> => {
+      const result = await updateDesignParams(pending.designId, pending.params);
+      const stillActive = useLayoutStore.getState().layout.activeBaseplateId === pending.designId;
+      if (!isOk(result)) {
+        if (stillActive) setStatus('error');
+        return false;
+      }
+      if (pendingRef.current === pending) pendingRef.current = null;
+      if (stillActive) lastSavedParams.current = pending.params;
+      return true;
+    })();
+    reloadAfter(write);
+    return write;
   }, []);
 
   const performSave = useCallback(

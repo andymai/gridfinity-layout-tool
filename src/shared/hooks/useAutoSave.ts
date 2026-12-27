@@ -25,6 +25,7 @@ import type { Layout, LayoutId } from '@/core/types';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { captureException, trackLayoutSaveFailure } from '@/shared/analytics/posthog';
 import { saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
+import type { EditSaver } from '@/shared/pwa/saveBeforeReload';
 import type { SaveStatus } from '@/shared/types/saveStatus';
 import { useBeforeUnloadGuard } from './useBeforeUnloadGuard';
 import { keepClosedCopyAside, saveAfterCatchUp } from './openLayoutCatchUp';
@@ -52,8 +53,8 @@ interface LayoutSaver {
   retryNow: () => void;
   /** Saves again after the user ended a conflict with another tab's save. */
   resume: () => void;
-  /** Writes an edit that still waits, and resolves once no save is under way. */
-  flush: () => Promise<void>;
+  /** Writes an edit that still waits, as an {@link EditSaver}. */
+  flush: EditSaver;
   /** Whether storage holds the open layout as it is now. */
   isSaved: () => boolean;
   dispose: () => void;
@@ -158,6 +159,8 @@ function createLayoutSaver(
   let running: Promise<void> | null = null;
   let queued: SaveTrigger | null = null;
   let lastSaved: SavedLayout | null = null;
+  // An edit restarts the debounce in an effect, so a flush can come before that.
+  let lastSeen: Layout | null = null;
   let failureCount = 0;
   let hasShownError = false;
   let conflicted = false;
@@ -282,6 +285,7 @@ function createLayoutSaver(
 
   return {
     schedule(): void {
+      lastSeen = useLayoutStore.getState().layout;
       cancelPendingSave();
       window.clearTimeout(savedTimer);
       if (!isRealLayoutId(useLayoutStore.getState().activeLayoutId)) return;
@@ -312,12 +316,16 @@ function createLayoutSaver(
       start('retry');
     },
 
-    async flush(): Promise<void> {
-      const waiting = debounceTimer !== undefined || idleHandle !== undefined;
+    flush(): Promise<boolean> | null {
+      const { layout } = useLayoutStore.getState();
+      const waiting =
+        debounceTimer !== undefined || idleHandle !== undefined || layout !== lastSeen;
+      lastSeen = layout;
       cancelPendingSave();
       if (waiting) start('edit');
       else if (retryTimer !== undefined) start('retry');
-      await running;
+      if (running) return running.then(() => failureCount === 0 && !conflicted);
+      return conflicted ? Promise.resolve(false) : null;
     },
 
     isSaved(): boolean {
