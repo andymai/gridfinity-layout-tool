@@ -1,0 +1,107 @@
+apps/docs/concepts/print-bed-fit.md
+  s_19c1e8547e0d4e::t_24e19cded8141d 71
+apps/docs/printing/print-list-and-zip.md
+  s_bcf8548eff3923::t_f915014fc1cb7e 34
+src/agent/changes/layoutChecks.ts
+  s_37d1e98be2413d::t_a717dbd43735ff 8,120,122
+src/core/constants.ts
+  s_16e4c3aefa66e5::t_59e8d795c78016 130-131
+src/core/types/printList.ts
+  s_bcf8548eff3923::t_7135d5be49f68b 34-35
+src/features/bin-inspector/components/Inspector/SplitWarning/SplitWarning.test.tsx
+  s_16e4c3aefa66e5::t_808661dd8d1fb6 170-206
+src/features/bin-inspector/components/Inspector/SplitWarning/SplitWarning.tsx
+  s_16e4c3aefa66e5::t_650dc39c184c0e 126-130,214-234
+src/features/print-export/hooks/usePrintList.test.ts
+  s_aa4b7d0016c241::t_b01390d5590487 796-804
+src/features/print-export/hooks/usePrintList.ts
+  s_bcf8548eff3923::t_27fba82dd7d2d5 163
+src/features/print-export/utils/split.test.ts
+  s_0cdb0d9d5c1db8::t_7d40497b55fe90 17-18,178,188-189,199-224
+src/features/print-export/utils/split.ts
+  s_37d1e98be2413d::t_69e5ffb5e0fffa 18,180,211-223,228
+src/shared/hooks/useBinBedCapacity.test.ts
+  s_92ac8ecdf864f5::t_a7442d77808692 5,10,27,108-165
+src/shared/hooks/useBinBedCapacity.ts
+  s_92ac8ecdf864f5::t_8227545b1fe22b 5,9,16-18,20,30,36-37,45,50-52,71
+src/shared/hooks/useBinOverhangSpan.test.ts
+  s_92ac8ecdf864f5::t_11775d429fa62e 5,11,29,66-76
+src/shared/hooks/useBinOverhangSpan.ts
+  s_37d1e98be2413d::t_e2196baf20592c 3,5,7,10,12-17,20-22,24-25,30-32,35-40,42,46-48,51,54
+src/shared/utils/placedSlant.ts
+  s_27143ce680660e::t_0603d4871b960d 13,85-89
+src/shell/AskAi/adapters/layoutCheck.test.ts
+  s_37d1e98be2413d::t_93e17070238d9e 35,39-43,64-65,68,84-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c89f8ce4591230ff3727a1d15a481f93ab699d9e",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_27143ce680660e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "28f431ac-6543-426d-9e03-a13758b40827",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
