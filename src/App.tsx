@@ -59,7 +59,10 @@ import { DragPreview } from '@/shell/DragPreview';
 import { ToastContainer } from '@/shared/components/Toast';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
-import { BackgroundMountBoundary, DialogMountBoundary } from '@/shell/BackgroundMountBoundary';
+import {
+  BackgroundMountBoundary,
+  DialogMountBoundary,
+} from '@/shared/components/BackgroundMountBoundary';
 import { BinContextMenuWrapper } from '@/shell/Mobile/BinContextMenuWrapper';
 import { TabletPanelOverlay, TabletPanelTriggers } from '@/shell/Tablet';
 import { MutationsRelay, useAskAiShell } from '@/shell/AskAi';
@@ -284,18 +287,14 @@ export default function App() {
           mountName="DesignLinkingDialogs"
           fallback={<DesignLinkingFallback />}
         >
-          <Suspense fallback={null}>
-            <DesignLinkingDialogs />
-          </Suspense>
+          <DesignLinkingDialogs />
         </BackgroundMountBoundary>
         {/* Own Suspense so planner baseplate resolution isn't gated on the
             unrelated design-linking chunk loading, and its own boundary so a
             chunk that never arrives costs the margin resolution rather than
             the app. */}
         <BackgroundMountBoundary mountName="BaseplateLibraryInitMount">
-          <Suspense fallback={null}>
-            <BaseplateLibraryInitMount />
-          </Suspense>
+          <BaseplateLibraryInitMount />
         </BackgroundMountBoundary>
       </>
     );
@@ -322,9 +321,7 @@ export default function App() {
       mountName="SharedLayoutBanner"
       fallback={<SharedLayoutBannerFallback />}
     >
-      <Suspense fallback={null}>
-        <SharedLayoutBanner />
-      </Suspense>
+      <SharedLayoutBanner />
     </BackgroundMountBoundary>
   );
 
@@ -426,9 +423,7 @@ export default function App() {
 
           {hasShareUrl && (
             <BackgroundMountBoundary mountName="SharedLayoutImporter">
-              <Suspense fallback={null}>
-                <SharedLayoutImporter />
-              </Suspense>
+              <SharedLayoutImporter />
             </BackgroundMountBoundary>
           )}
         </div>
@@ -488,9 +483,7 @@ export default function App() {
         {/* Shared layout URL importer - only load when URL has share params */}
         {hasShareUrl && (
           <BackgroundMountBoundary mountName="SharedLayoutImporter">
-            <Suspense fallback={null}>
-              <SharedLayoutImporter />
-            </Suspense>
+            <SharedLayoutImporter />
           </BackgroundMountBoundary>
         )}
       </div>
@@ -508,9 +501,7 @@ export default function App() {
       <DesignStoreRegistration />
       <LinkedRiseRegistration />
       <BackgroundMountBoundary mountName="SyncSessionMount">
-        <Suspense fallback={null}>
-          <LazySyncSessionMount />
-        </Suspense>
+        <LazySyncSessionMount />
       </BackgroundMountBoundary>
       {routeContent}
       {askAi.mount}
