@@ -7,7 +7,7 @@ import { gridUnits, heightUnits } from '@/core/types';
 import type { Bin, BinId, DesignId, Layout } from '@/core/types';
 import { loadDesign, writeDesignParams } from '@/features/bin-designer';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
-import { hasDesignFootprint } from '@/shared/utils/placementTurn';
+import { hasDesignFootprint, isTurnedPlacement } from '@/shared/utils/placementTurn';
 import { acrossStored, acrossTurn } from '../domain';
 import { hasSize, leftLayout, standsOn, updated } from './resizeStep';
 import type { Placement, Resize, SizeChange } from './resizeStep';
@@ -69,8 +69,12 @@ function putBackResized(event: Resize, isNewest: boolean, updateBin: UpdateBin):
   // A multi-select resize emits one event per design, so every bin of the design
   // that the drag took to the size has to go back with it. A newer resize can
   // have moved them on already.
+  // The resized bin itself can have been turned since.
+  const turned = (bin: Bin): boolean => bin.id === binId && isTurnedPlacement(bin, to);
   const taken = (bin: Bin): boolean =>
-    bin.linkedDesignId === linkedDesignId && sizedByLinkedDesign(bin) && standsOn(bin, to);
+    bin.linkedDesignId === linkedDesignId &&
+    sizedByLinkedDesign(bin) &&
+    (standsOn(bin, to) || turned(bin));
   const start = new Map(
     (step === undefined ? undefined : layoutBefore(step))?.bins.map((bin) => [bin.id, bin])
   );
@@ -83,7 +87,7 @@ function putBackResized(event: Resize, isNewest: boolean, updateBin: UpdateBin):
   joinUndoStep(step, () => {
     const { bins } = useLayoutStore.getState().layout;
     const back = new Map(bins.filter(taken).map((bin) => [bin.id, before(bin)]));
-    if (isNewest && !leftLayout(event)) {
+    if (isNewest && !leftLayout(event) && !back.has(binId)) {
       back.set(binId, sizeBefore(to, { from: start.get(binId) ?? from, to }));
     }
     for (const [id, size] of back) {

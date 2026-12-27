@@ -4,7 +4,6 @@ import '@/shared/webgl/configureTroikaText';
 import { Scene } from './Scene';
 import { BatchedCornerMarkers } from './BatchedCornerMarkers';
 import { SlantSupportWedges } from './SlantSupportWedges';
-import { BinOverhangExtensions } from './BinOverhangExtensions';
 import { MergedBinMeshes } from './MergedBinMeshes';
 import { ExplodedLayerGroup } from './ExplodedLayerGroup';
 import { LinkedBinMesh, SelectedBin, shapeBoxes } from './LinkedBinMeshes';
@@ -224,15 +223,8 @@ export function IsometricPreview(props: IsometricPreviewProps) {
                   height: binData.height,
                   opacity: binData.opacity,
                   ...(binData.shear ? { shear: binData.shear } : {}),
+                  ...(binData.overhang ? { overhang: binData.overhang } : {}),
                 }))}
-              />
-              {/* Drawer-margin extensions (Labs) — solid strips filling the margin
-                  around extended edge bins. */}
-              <BinOverhangExtensions
-                bins={binsToRender}
-                drawerWidth={drawer.width}
-                drawerDepth={drawer.depth}
-                designGeometries={designGeometries}
               />
               <SlantSupportWedges bins={binsToRender} designGeometries={designGeometries} />
             </>

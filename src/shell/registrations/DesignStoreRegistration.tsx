@@ -1,6 +1,7 @@
 import { registerDesignStorePort } from '@/core/storage/designStorePort';
 import { registerSlantRowDesigner } from '@/shared/utils/slantRowDesign';
-import { designStoreAdapter, ensureSlantRowDesign } from '@/features/bin-designer';
+import { designStoreAdapter } from '@/features/bin-designer/storage/designStoreAdapter';
+import { ensureSlantRowDesign } from '@/features/bin-designer/utils/slantRowDesign';
 
 /**
  * Composition root wiring the bin-designer's concrete `DesignStorePort` into

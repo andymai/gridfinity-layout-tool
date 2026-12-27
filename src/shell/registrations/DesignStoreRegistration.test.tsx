@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { getDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 
-// Stand in for the real feature adapter so this test never pulls the
-// bin-designer barrel's runtime graph.
 const { fakeAdapter } = vi.hoisted(() => ({
   fakeAdapter: {
     loadDesign: vi.fn(),
@@ -12,10 +10,16 @@ const { fakeAdapter } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('@/features/bin-designer', () => ({
+vi.mock('@/features/bin-designer/storage/designStoreAdapter', () => ({
   designStoreAdapter: fakeAdapter,
+}));
+vi.mock('@/features/bin-designer/utils/slantRowDesign', () => ({
   ensureSlantRowDesign: vi.fn(),
 }));
+// Startup code: the barrel would bring the whole designer with it.
+vi.mock('@/features/bin-designer', () => {
+  throw new Error('the registration imports the bin-designer barrel');
+});
 
 afterEach(() => {
   resetDesignStorePort();
