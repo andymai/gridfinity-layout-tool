@@ -1,0 +1,63 @@
+apps/docs/cutouts/basics.md
+  s_0cdb0d9d5c1db8::t_e7025bf6ff5cdf 67
+src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
+  s_be889b4b0a110f::t_dd9de62ac2d8dc 58-71,80-81,105,110,128-130,132-133,138-139,149-160
+src/features/bin-designer/components/panel/CutoutsSection/geometry.ts
+  s_37d1e98be2413d::t_0eadf6ea50de69 54-55
+src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.test.ts
+  s_be889b4b0a110f::t_6836a30ade1fb5 6-12,45,54,61-62,91-92,125-126,136-229
+src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.ts
+  s_be889b4b0a110f::t_22232a9d42700e 5-6,10-18,21-28,46-47,68-86,90-91,103-104,108-109,121-141
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SceneContent.tsx
+  s_16e4c3aefa66e5::t_04f8317a985089 388
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutPointerHandlers.ts
+  s_044f3da04bc450::t_706ce662585275 173-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "99cdd5615125dc317992a6c16baa2a006f04d6f1",
+  "prompts": {},
+  "sessions": {
+    "s_044f3da04bc450": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
