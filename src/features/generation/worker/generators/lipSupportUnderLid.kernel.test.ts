@@ -1,21 +1,5 @@
 // @vitest-environment node
-/**
- * Enabling a lid must not reshape the bin's stacking lip.
- *
- * `lid.relieveInterior` cuts the lid's seating envelope out of the cavity as a
- * ring whose top is the wall top. The lip reaches its deepest exactly there —
- * `LIP_TAPER_WIDTH` in from the outer face, a small taper further than the
- * `LIP_BIG_TAPER` line it holds higher up — so a ring started on the shallower
- * plane cuts through the lip's angled support and leaves its underside a flat
- * annulus at the wall top: a 90° overhang no printer can bridge (#4146).
- *
- * Nothing else sees it. Both bins are watertight, identically sized, and their
- * triangle counts differ by the handful the ring's own faces contribute. So
- * this states the lip as a DELTA against the same bin with the lid off, where
- * the lid is the only variable and no threshold has to be chosen.
- *
- *   pnpm run test:run src/features/generation/worker/generators/lipSupportUnderLid.kernel
- */
+/** Enabling a lid must not reshape the bin's stacking lip: see `lipInsetAtWallTopMm` in `lidKeepout.ts`. */
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { BinParams } from '@/shared/types/bin';

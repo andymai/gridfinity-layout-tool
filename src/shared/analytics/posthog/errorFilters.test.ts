@@ -169,8 +169,6 @@ describe('filterExceptionForPosthog — bridge cancellations', () => {
   });
 
   it('keeps a real error that merely mentions the cancellation phrase', () => {
-    // Anchored match: only the exact bridge literal is benign, not any error
-    // whose message happens to contain the words.
     const e = {
       event: '$exception',
       properties: {

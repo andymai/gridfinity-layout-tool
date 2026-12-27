@@ -118,9 +118,9 @@ export function buildMatingShell(scope: DisposalScope, inputs: LidInputs): Shape
   ];
 
   // INNER profile — constant inset at `cavityInset` for every Z. The
-  // cavity wall in the lip-mating zone is `cavityInset - LIP_BIG_TAPER =
-  // LID_WALL_THICKNESS`. Two sections in ASCENDING Z with COPLANAR margin
-  // so the cut bites cleanly through the outer.
+  // cavity wall in the lip-mating zone is `cavityInset - plugInset`: that is
+  // LID_WALL_THICKNESS, less `mateRelief`. Two sections in ASCENDING Z with
+  // COPLANAR margin so the cut bites cleanly through the outer.
   const innerSections: readonly Sketch[] = [
     sectionAt(inputs, wallBottomZ - LID_COPLANAR_MARGIN, cavityInset),
     sectionAt(inputs, LID_COPLANAR_MARGIN, cavityInset),

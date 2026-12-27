@@ -184,9 +184,6 @@ function wallTextCacheKey(ctx: PipelineContext): string {
   // hit-rate: text edits are rare relative to their build cost.
   return compactKey(
     buildCacheKey(
-      // `v3`: wall text is placed by the shared type plan (anchor, tracking,
-      // case, cap-height datum), so the same params cut different glyphs in a
-      // different place.
       'v3',
       dim.shellKey,
       stableSerialize(params.surfaceText ?? {}),

@@ -40,10 +40,9 @@ export const LEVEL_ROLL_TOLERANCE = 0.01;
  *   as you zoom in, and is what keeps a large layout pannable: a target inside
  *   the box overshoots by nothing, so this only governs leaving the model.
  *
- * Both are halves rather than wholes. At a whole radius the nearest face of a
- * small model sat right on the edge of the screen and everything past it was
- * off, which is the "still possible to move the model out of view" in #4041 —
- * a bound that let the model leave while reporting that it had not.
+ * Both are halves rather than wholes: at a whole radius the nearest face of a
+ * small model sits right on the edge of the screen and everything past it is
+ * off.
  */
 export const PAN_LEASH_RADII = 0.5;
 export const PAN_LEASH_VIEWPORT_FRACTION = 0.5;

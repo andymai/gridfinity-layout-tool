@@ -224,7 +224,6 @@ export const compartmentWallsFeature: FeatureBuilder = {
     const { dimensions: dim, params } = ctx;
     return compactKey(
       buildCacheKey(
-        // `v4`: a moved divider gets jog walls that join it to the walls at its ends.
         'v4',
         dim.shellKey,
         quantize(dim.innerW),
