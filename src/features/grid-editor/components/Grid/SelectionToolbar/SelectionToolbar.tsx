@@ -7,7 +7,8 @@
  * by the parent.
  */
 
-import { useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import type { RefObject } from 'react';
 import { useTranslation } from '@/i18n';
 import { IconButton, Select } from '@/design-system';
 import type { BinId, CategoryId, LayerId, Category, Layer } from '@/core/types';
@@ -16,6 +17,8 @@ import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 
 interface SelectionToolbarProps {
   readonly selectedBinIds: readonly BinId[];
+  /** The element that scrolls the grid. */
+  readonly canvasRef: RefObject<HTMLElement | null>;
   readonly onAlign: (edge: AlignEdge) => void;
   readonly onSetCategory: (categoryId: CategoryId) => void;
   readonly onRotateAll: () => void;
@@ -31,28 +34,48 @@ interface SelectionToolbarProps {
 const TOOLBAR_OFFSET = 44;
 const VIEWPORT_PADDING = 8;
 const TOOLBAR_WIDTH_ESTIMATE = 590;
+/** How far below the top edge of the canvas the first row of bins starts. */
+const CANVAS_PADDING = 24;
 
-function computePosition(selectedBinIds: readonly BinId[]): { top: number; left: number } | null {
+interface Position {
+  readonly top: number;
+  readonly left: number;
+}
+
+function computePosition(
+  selectedBinIds: readonly BinId[],
+  canvas: HTMLElement | null
+): Position | null {
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
 
   for (const id of selectedBinIds) {
-    const el = document.querySelector(`[data-bin-id="${CSS.escape(id)}"]`);
+    const el = document.querySelector<HTMLElement>(`[data-bin-id="${CSS.escape(id)}"]`);
     if (!el) continue;
+    // A bin grows into place around its centre when it is selected, so its
+    // rect is still small here. Its offset size is the one it ends up with.
     const rect = el.getBoundingClientRect();
-    minX = Math.min(minX, rect.left);
-    maxX = Math.max(maxX, rect.right);
-    minY = Math.min(minY, rect.top);
+    const midX = rect.left + rect.width / 2;
+    const midY = rect.top + rect.height / 2;
+    minX = Math.min(minX, midX - el.offsetWidth / 2);
+    maxX = Math.max(maxX, midX + el.offsetWidth / 2);
+    minY = Math.min(minY, midY - el.offsetHeight / 2);
   }
 
-  if (minX === Infinity) return null;
+  if (minX === Infinity || !canvas) return null;
 
+  // Bins that scroll out of view must not take the toolbar over the header or the stash.
+  const canvasRect = canvas.getBoundingClientRect();
+  // Only the first row, before any scroll, has it stand over the canvas edge.
+  const scrolled = minY < canvasRect.top + CANVAS_PADDING - 1;
+  const highest = scrolled ? canvasRect.top : -Infinity;
+  const lowest = canvasRect.bottom - TOOLBAR_OFFSET;
   const centerX = (minX + maxX) / 2;
   const halfWidth = TOOLBAR_WIDTH_ESTIMATE / 2;
 
   return {
-    top: Math.max(VIEWPORT_PADDING, minY - TOOLBAR_OFFSET),
+    top: Math.max(highest, Math.min(minY - TOOLBAR_OFFSET, lowest)),
     left: Math.max(
       VIEWPORT_PADDING + halfWidth,
       Math.min(centerX, window.innerWidth - VIEWPORT_PADDING - halfWidth)
@@ -62,6 +85,7 @@ function computePosition(selectedBinIds: readonly BinId[]): { top: number; left:
 
 export function SelectionToolbar({
   selectedBinIds,
+  canvasRef,
   onAlign,
   onSetCategory,
   onRotateAll,
@@ -76,7 +100,30 @@ export function SelectionToolbar({
   const t = useTranslation();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
-  const position = computePosition(selectedBinIds);
+  const [position, setPosition] = useState<Position | null>(null);
+
+  const measure = useCallback(() => {
+    const next = computePosition(selectedBinIds, canvasRef.current);
+    setPosition((prev) => (prev?.top === next?.top && prev?.left === next?.left ? prev : next));
+  }, [selectedBinIds, canvasRef]);
+
+  // After every commit: a zoom moves the bins and leaves the selection as it is.
+  useLayoutEffect(measure);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    canvas.addEventListener('scroll', measure, { passive: true });
+    const observer = new ResizeObserver(measure);
+    observer.observe(canvas);
+    // After a zoom the row labels ease to their new width, and that moves the grid.
+    if (canvas.firstElementChild) observer.observe(canvas.firstElementChild);
+    return () => {
+      canvas.removeEventListener('scroll', measure);
+      observer.disconnect();
+    };
+  }, [measure, canvasRef]);
+
   if (!position) return null;
 
   const alignButtons: Array<{ edge: AlignEdge; label: string }> = [

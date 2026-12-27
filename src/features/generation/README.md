@@ -139,8 +139,8 @@ Non-bin item kinds (`toolRack`, `importedMesh`) generate via `GENERATE_ITEM` /
   cached arrays into the preview convention (XY-centered, Z=0 bottom; stored
   frame is bbox-min-at-origin) with empty normals/edges (`useMeshGeometry`
   recomputes both), `export` serializes STL via `buildSTLBufferFromIndexed`
-  and throws for STEP (a mesh has no BREP solid). Cache cleared on CLEANUP
-  (`clearImportedMeshCache`).
+  and throws for STEP (a mesh has no BREP solid). A full cache drops its oldest
+  asset.
 - **GOTCHA — descriptors in the worker**: `registerDescriptors()` never runs
   in the worker bundle (it is a main-thread module). Worker code must import
   descriptors directly (e.g. `importedMeshDescriptor`), never via
