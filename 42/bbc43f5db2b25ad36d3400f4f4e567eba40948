@@ -1,0 +1,33 @@
+.claude/skills/release-and-ci/SKILL.md
+  s_bcf8548eff3923::t_89d64d315abbb6 47
+package.json
+  s_bcf8548eff3923::t_a8b2bf25509171 52-53,100-104
+scripts/check-request-budget.test.ts
+  s_16e4c3aefa66e5::t_c99e7bd0a03469 1-104
+scripts/check-request-budget.ts
+  s_16e4c3aefa66e5::t_959b61291807e8 1-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "42bbc43f5db2b25ad36d3400f4f4e567eba40948",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
