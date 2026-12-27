@@ -234,6 +234,14 @@ describe('with another account signed in from another tab', () => {
     expect(apiDeleteAccountMock).not.toHaveBeenCalled();
   });
 
+  it('leaves the queue of that account alone when it signs in while the engine stops', async () => {
+    stopEngineMock.mockImplementationOnce(async () => signIn(BEN));
+    const result = await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
+    expect(result.status).toBe('cancelled');
+    expect(clearOutboxMock).not.toHaveBeenCalled();
+    expect(apiDeleteAccountMock).not.toHaveBeenCalled();
+  });
+
   it('names the account of the question to the server', async () => {
     const promptWhileRefreshing: DeleteAccountConfirmPrompt = async () => {
       signIn({ ...ANN });

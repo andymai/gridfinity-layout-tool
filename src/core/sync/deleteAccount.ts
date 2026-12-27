@@ -57,6 +57,7 @@ export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<Delet
   if (choice !== 'confirm' || !isStillTheirs()) return { status: 'cancelled' };
 
   await stopEngine();
+  if (!isStillTheirs()) return { status: 'cancelled' };
   const waiting = await takeOutbox();
 
   try {

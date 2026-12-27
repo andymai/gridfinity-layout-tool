@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { createLogger } from '@/core/logger';
 import { start } from '@/core/sync/engine';
 import { putBack, type OutboxEntry } from '@/core/sync/outbox';
+import type { SessionUser } from '@/core/sync/session/sessionApi';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import {
   runDeleteAccount,
@@ -17,12 +18,22 @@ const log = createLogger('DeleteAccount');
 
 const SESSION_CHECK_MS = 10_000;
 
-/** `runDeleteAccount` stops the engine, and only a change of the session starts it. */
-async function resumeSync(waiting: readonly OutboxEntry[] = []): Promise<void> {
+/**
+ * `runDeleteAccount` stops the engine, and only another person's sign-in starts
+ * it. What waited is of `owner`, and must not go to the account of whoever
+ * signed in since.
+ */
+async function resumeSync(
+  owner: SessionUser | null,
+  waiting: readonly OutboxEntry[] = []
+): Promise<void> {
+  const isOwnerHere = (): boolean =>
+    owner !== null && useSessionStore.getState().user?.userId === owner.userId;
+  if (!isOwnerHere()) return;
   await putBack(waiting).catch((error: unknown) => {
     log.warn('What waited to sync could not be queued again', { error: String(error) });
   });
-  start(syncAdapters);
+  if (isOwnerHere()) start(syncAdapters);
 }
 
 interface DeleteAccountFlow {
@@ -39,6 +50,7 @@ export function useDeleteAccountFlow(): DeleteAccountFlow {
   } | null>(null);
 
   const deleteAccount = useCallback(async (): Promise<DeleteAccountResult> => {
+    const { user: owner } = useSessionStore.getState();
     let releaseUnload = (): void => {};
     const result = await runDeleteAccount({
       adapters: syncAdapters,
@@ -67,8 +79,7 @@ export function useDeleteAccountFlow(): DeleteAccountFlow {
         new Promise<void>((resolve) => setTimeout(resolve, SESSION_CHECK_MS)),
       ]);
       noteFailedDeletion(userBefore, result.mayRunUntil);
-      const { user } = useSessionStore.getState();
-      if (user && user.userId === userBefore?.userId) await resumeSync(result.waiting);
+      await resumeSync(owner, result.waiting);
     }
     releaseUnload();
     setPrompt(null);

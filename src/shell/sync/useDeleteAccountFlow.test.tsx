@@ -162,6 +162,29 @@ describe('useDeleteAccountFlow', () => {
       await failWith(async () => null);
       expect(start).not.toHaveBeenCalled();
     });
+
+    const OTHER: SessionUser = { ...USER, userId: 'u2' };
+    const signInAsOther = (): void =>
+      useSessionStore.setState({ status: 'authenticated', user: OTHER });
+
+    it('queues nothing for somebody who signed in while the deletion ran', async () => {
+      vi.mocked(runDeleteAccount).mockImplementation(async () => {
+        signInAsOther();
+        return { status: 'error', message: 'failed (409)', waiting: WAITING };
+      });
+      vi.mocked(getMe).mockResolvedValue(OTHER);
+      const { result } = renderHook(() => useDeleteAccountFlow());
+      await act(() => result.current.deleteAccount());
+      expect(putBack).not.toHaveBeenCalled();
+      expect(start).not.toHaveBeenCalled();
+    });
+
+    it('does not start for somebody who signs in while the queue is filled again', async () => {
+      vi.mocked(putBack).mockImplementationOnce(async () => signInAsOther());
+      await failWith(async () => ({ ...USER }));
+      expect(putBack).toHaveBeenCalledOnce();
+      expect(start).not.toHaveBeenCalled();
+    });
   });
 
   describe('the dialog', () => {
