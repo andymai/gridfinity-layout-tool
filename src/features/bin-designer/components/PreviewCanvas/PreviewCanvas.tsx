@@ -157,6 +157,7 @@ import { useSwapZoneWithToast } from '../../hooks/useSwapZoneWithToast';
 import { usePreviewColor } from '../../hooks/usePreviewColor';
 import { Snow, SnowCoverScope, useSnow } from '@/shared/components/preview/Snow';
 import { PreviewBackgroundScope } from '@/shared/components/preview/usePreviewColors';
+import { reloadApp } from '@/shared/pwa/staleRecovery';
 
 interface PreviewCanvasProps {
   /**
@@ -272,6 +273,7 @@ function BinPreviewCanvas({
     isDraft,
     hasMesh,
     meshError,
+    meshErrorCode,
     params,
     envelope,
     structure,
@@ -289,6 +291,7 @@ function BinPreviewCanvas({
       isDraft: s.generation.isDraft,
       hasMesh: s.generation.mesh !== null && s.generation.mesh.vertices !== null,
       meshError: s.generation.mesh?.error ?? null,
+      meshErrorCode: s.generation.mesh?.errorCode,
       params: s.params,
       envelope: s.envelope,
       structure: s.structure,
@@ -548,7 +551,7 @@ function BinPreviewCanvas({
     // writes the params it reads back into the store.
     if (isPreview || wasmStatus === 'unsupported') return;
     if (wasmStatus === 'error') {
-      window.location.reload();
+      reloadApp('designer_engine_retry', { dropWasmCache: true });
     } else {
       const { params: currentParams, setParams } = getDisplayed();
       setParams({ ...currentParams });
@@ -701,6 +704,8 @@ function BinPreviewCanvas({
             wasmStatus={wasmStatus}
             generationStatus={generationStatus}
             errorMessage={meshError}
+            errorCode={meshErrorCode}
+            isBin={isBinKind}
             onRetry={handleRetry}
             onRevert={handleRevert}
             canRevert={canRevert}

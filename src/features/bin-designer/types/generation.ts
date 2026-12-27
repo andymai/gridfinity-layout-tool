@@ -45,6 +45,8 @@ export interface GenerationResult {
   readonly indices: Uint32Array | null;
   readonly edgeVertices: Float32Array | null;
   readonly error: string | null;
+  /** Set when the engine named the failure, so the UI can give its own text for it. */
+  readonly errorCode?: string;
   readonly timingMs: number;
   /** Optional per-face feature groups for provenance-based coloring. */
   readonly faceGroups?: FaceGroupData[];

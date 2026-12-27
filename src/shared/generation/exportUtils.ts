@@ -20,6 +20,9 @@ export const FORMAT_EXTENSIONS: Record<ExportFileFormat, string> = {
   '3mf': '.3mf',
 };
 
+/** The label of the bin itself among the pieces of a combined export. */
+export const BIN_PIECE_LABEL = 'bin';
+
 /** Trigger a browser download from a Blob. */
 export function triggerDownload(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);

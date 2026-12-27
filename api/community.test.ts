@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, onTestFinished } from 'vitest';
 import type * as DesignerValidationModule from './_lib/designerValidation.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
@@ -716,6 +716,34 @@ describe('POST /api/community (publish)', () => {
     expect(hashKeys).toEqual([]);
   });
 
+  it('logs a rollback that Redis refused, and still takes the design out of the gallery', async () => {
+    const originalSadd = fake.sadd.bind(fake);
+    fake.sadd = async (key: string, member: string): Promise<number> => {
+      if (key.startsWith('community:author:')) throw new Error('redis write failed');
+      return originalSadd(key, member);
+    };
+    const openPipeline = fake.pipeline.bind(fake);
+    fake.pipeline = () => {
+      const pipe = openPipeline();
+      const del = () => {
+        pipe.exec = async () => [[new Error('READONLY replica'), undefined]];
+        return pipe;
+      };
+      return Object.assign(pipe, { del });
+    };
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onTestFinished(() => void logged.mockRestore());
+
+    const res = await handle({ body: publishBody() });
+
+    expect(res._status).toBe(500);
+    const rollback = logged.mock.calls.map(String).filter((line) => line.includes('Rollback'));
+    expect(rollback).toHaveLength(1);
+    expect(rollback[0]).toContain('orphan community redis entries left after publish failure');
+    expect(rollback[0]).toContain('READONLY replica');
+    expect(fake.zsets.get(communityIndexKey('newest'))?.size ?? 0).toBe(0);
+  });
+
   it('republishing identical content returns the existing id with 200', async () => {
     const first = await handle({ body: publishBody() });
     expect(first._status).toBe(201);
@@ -876,6 +904,25 @@ describe('POST /api/community (publish)', () => {
     expect(mocks.del.mock.calls.flat(2)).toEqual(
       expect.arrayContaining([...assetUrls, expect.stringContaining('community/designs/')])
     );
+  });
+
+  it('removes the thumbnails when the mesh upload fails', async () => {
+    mocks.put.mockImplementation(async (path: string) => {
+      if (path.startsWith('community/meshes/')) throw new Error('blob store down');
+      return { url: `https://blob.test/${path}` };
+    });
+
+    const res = await handle({ body: publishBody({ thumbnails: [webpBase64(), webpBase64()] }) });
+
+    expect(res._status).toBe(500);
+    const thumbUrls = mocks.put.mock.calls
+      .map((call) => call[0] as string)
+      .filter((path) => path.startsWith('community/thumbs/'))
+      .map((path) => `https://blob.test/${path}`);
+    expect(thumbUrls).toHaveLength(2);
+    expect(mocks.del.mock.calls.flat(2)).toEqual(thumbUrls);
+    expect(designBlobCalls()).toEqual([]);
+    expect(await fake.smembers(communityPublishedKey('user-1'))).toEqual([]);
   });
 
   it('rolls back uploaded assets when the record blob write itself fails', async () => {

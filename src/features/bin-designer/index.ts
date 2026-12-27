@@ -20,6 +20,7 @@ export {
   loadRegistry,
   subscribeToRegistry,
 } from './store';
+export { earlierFootprints, noteFootprint } from './store/earlierFootprints';
 // Ghost pockets on the cutout board: a proposed change shown without touching
 // the design, for Ask AI's cutout preview to drive from the shell.
 export { showGhostPockets, clearGhostPockets, useGhostPockets } from './store';
@@ -80,7 +81,14 @@ export { useBackgroundThumbnailRegen } from './hooks/useBackgroundThumbnailRegen
 export { useMeshFileMaintenance } from './hooks/useMeshFileMaintenance';
 export { useCustomBins } from './hooks/useCustomBins';
 export { showInDesigner } from './hooks/showInDesigner';
-export { holdUnsavedEdit, queueDesignWrite, takeUnsavedEditOf } from './hooks/designSaveGate';
+export {
+  designItem,
+  holdUnsavedEdit,
+  inDesignOrder,
+  isStoredOrGone,
+  queueDesignWrite,
+  takeUnsavedEditOf,
+} from './hooks/designSaveGate';
 export { startTrayPlacement } from './hooks/usePlaceBinInLayout';
 export {
   useDesignThumbnail,

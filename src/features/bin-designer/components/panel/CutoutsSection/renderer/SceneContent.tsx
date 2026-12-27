@@ -110,12 +110,15 @@ export function SceneContent({
   );
   // Force R3F invalidation on state changes
   const { camera, invalidate } = useThree();
+  // The workspace's zoom reaches the camera in an effect after this render, so
+  // `camera.zoom` is one step behind, and nothing renders the scene again to catch up.
+  const zoom = externalZoom ?? camera.zoom;
 
   useEffect(() => {
     if (zoomRef) {
-      zoomRef.current = camera.zoom;
+      zoomRef.current = zoom;
     }
-  }, [zoomRef, camera.zoom]);
+  }, [zoomRef, zoom]);
   const cameraRef = useRef(camera);
   // Invalidate whenever key props change
   invalidate();
@@ -150,7 +153,7 @@ export function SceneContent({
         binWidth={binWidth}
         binDepth={binDepth}
         cellMask={cellMask}
-        zoom={camera.zoom}
+        zoom={zoom}
         binColor={binColor}
       />
 
@@ -198,6 +201,7 @@ export function SceneContent({
                 isDragging={isDragging && selection.has(cutout.id)}
                 previewOverride={preview.get(cutout.id)}
                 binColor={surfaceColorFor(cutout)}
+                zoom={zoom}
                 onSelect={onSelectCutout}
                 onDoubleClick={onDoubleClickCutout}
                 onDragStart={memoizedDragStart}
@@ -214,6 +218,7 @@ export function SceneContent({
               isDragging={isDragging && selection.has(cutout.id)}
               previewOverrides={preview.get(cutout.id)}
               binColor={surfaceColorFor(cutout)}
+              zoom={zoom}
               onSelect={onSelectCutout}
               onDoubleClick={onDoubleClickCutout}
               onDragStart={memoizedDragStart}
@@ -264,6 +269,7 @@ export function SceneContent({
                   isGrouped={true}
                   isDragging={isDragging && selection.has(cutout.id)}
                   binColor={surfaceColorFor(cutout)}
+                  zoom={zoom}
                   renderMode="fill"
                   onSelect={(_id, additive) => onSelectCutout(cutout.id, additive)}
                   onDoubleClick={() => onDoubleClickCutout(cutout.id)}
@@ -285,6 +291,7 @@ export function SceneContent({
                   isGrouped={true}
                   isDragging={isDragging && selection.has(cutout.id)}
                   binColor={surfaceColorFor(cutout)}
+                  zoom={zoom}
                   renderMode="stroke"
                   onSelect={(_id, additive) => onSelectCutout(cutout.id, additive)}
                   onDoubleClick={() => onDoubleClickCutout(cutout.id)}
@@ -321,6 +328,7 @@ export function SceneContent({
                   isGrouped={true}
                   isDragging={isDragging && selection.has(cutout.id)}
                   binColor={surfaceColorFor(cutout)}
+                  zoom={zoom}
                   renderMode="stroke"
                   onSelect={(_id, additive) => onSelectCutout(cutout.id, additive)}
                   onDoubleClick={() => onDoubleClickCutout(cutout.id)}
@@ -386,12 +394,7 @@ export function SceneContent({
       {depthFrame && <SurfaceOpenings3D cutouts={cutouts} preview={preview} frame={depthFrame} />}
 
       {(isDragging || mode.type === 'resizing') && (
-        <SmartGuides3D
-          guides={activeGuides}
-          binWidth={binWidth}
-          binDepth={binDepth}
-          zoom={camera.zoom}
-        />
+        <SmartGuides3D guides={activeGuides} binWidth={binWidth} binDepth={binDepth} zoom={zoom} />
       )}
 
       {/* Dimension tooltip during resize (not drag — position shown in inspector) */}
@@ -411,7 +414,7 @@ export function SceneContent({
           cutouts={cutouts}
           selection={selection}
           preview={preview}
-          zoom={externalZoom ?? camera.zoom}
+          zoom={zoom}
           viewCenter={externalCameraCenter}
         />
       )}
@@ -432,16 +435,12 @@ export function SceneContent({
             selectedCutout.shape !== 'text' &&
             selectedCutout.shape !== 'knifeSlot' &&
             !isInteracting && (
-              <CutoutHandles3D
-                cutout={selectedCutout}
-                onResizeStart={onResizeStart}
-                zoom={externalZoom}
-              />
+              <CutoutHandles3D cutout={selectedCutout} onResizeStart={onResizeStart} zoom={zoom} />
             )}
 
           {/* Rotation handle (not during interactions) */}
           {selectedCutout && !isInteracting && (
-            <RotationHandle3D cutout={selectedCutout} onRotateStart={onRotateStart} />
+            <RotationHandle3D cutout={selectedCutout} onRotateStart={onRotateStart} zoom={zoom} />
           )}
         </group>
       )}
@@ -460,12 +459,14 @@ export function SceneContent({
             onResizeStart={(_id, _handle, mmX, mmY) => {
               onGroupScaleStart(mmX, mmY);
             }}
+            zoom={zoom}
           />
           <RotationHandle3D
             cutout={groupBounds}
             onRotateStart={(_id, startAngle) => {
               onGroupRotateStart(startAngle);
             }}
+            zoom={zoom}
           />
         </>
       )}
@@ -508,6 +509,7 @@ export function SceneContent({
           cursorY={pathDrawingPreview.cursorY}
           canClose={pathDrawingPreview.canClose}
           onVertexDown={onPathDrawingVertexDown}
+          zoom={zoom}
         />
       )}
 
@@ -526,6 +528,7 @@ export function SceneContent({
               previewOverrides={preview.get(editCutout.id)}
               segmentHover={segmentHover}
               dragTarget={mode.dragTarget}
+              zoom={zoom}
               onPointDown={(index, mmX, mmY, ring, shiftKey) =>
                 onVertexPointDown?.(index, mmX, mmY, ring, shiftKey)
               }
@@ -547,7 +550,7 @@ export function SceneContent({
         />
       )}
 
-      {rulerMeasurement && <RulerMeasurement3D measurement={rulerMeasurement} zoom={camera.zoom} />}
+      {rulerMeasurement && <RulerMeasurement3D measurement={rulerMeasurement} zoom={zoom} />}
     </>
   );
 }

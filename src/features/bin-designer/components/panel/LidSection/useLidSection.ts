@@ -45,6 +45,7 @@ import {
   type LidAttachment,
   type LidGripConfig,
   type LidGripMode,
+  type LidGripSides,
   type LidRailSide,
 } from '@/features/bin-designer/types';
 import { planHingeLid, hingePinLengths } from '@/shared/utils/hingeLidPlan';
@@ -55,6 +56,7 @@ import type { MagnetHole } from '@/shared/utils/magnetFit';
 import { MAX_LID_CUTOUTS } from '@/features/bin-designer/types';
 import { checkLidCompatibility, computeDisabledRails } from '@/shared/utils/lidCompatibility';
 import type { LidCompatibilityId } from '@/shared/utils/lidCompatibility';
+import { isFixableLidIssue } from '@/shared/utils/lidIssueFacts';
 import type { SnappingSliderOption } from '../../controls/SnappingSlider';
 import {
   fixableIdsFor,
@@ -114,6 +116,10 @@ export type { LidTopSurface };
  */
 function clearRevealGrip(grip: LidGripConfig): LidGripConfig {
   return grip.mode === 'reveal' ? { ...grip, mode: 'none' } : grip;
+}
+
+function onlyGripSide(side: LidRailSide): LidGripSides {
+  return { front: false, back: false, left: false, right: false, [side]: true };
 }
 
 /** Coverage stops that carry their own copy; the rest render bare. */
@@ -248,7 +254,7 @@ export function useLidSection() {
           grip: {
             ...lid.grip,
             mode: 'scallop',
-            sides: { front: false, back: false, left: false, right: false, [opposite]: true },
+            sides: onlyGripSide(opposite),
             binDip: true,
           },
         });
@@ -575,6 +581,7 @@ export function useLidSection() {
   // in `FIXABLE_IDS`.
   const fixIssue = useCallback(
     (id: LidCompatibilityId) => {
+      if (!isFixableLidIssue(id)) return;
       switch (id) {
         case 'wallCutouts':
         case 'wallCutoutsAllSides':
@@ -608,8 +615,10 @@ export function useLidSection() {
         case 'hingeStackableTop':
           setTopSurface('flat');
           return;
-        default:
-          return;
+        default: {
+          const _exhaustive: never = id;
+          return _exhaustive;
+        }
       }
     },
     [
@@ -627,9 +636,17 @@ export function useLidSection() {
 
   const setHingeSide = useCallback(
     (side: LidRailSide) => {
-      updateLid({ hinge: { ...hinge, side } });
+      const { sides } = lid.grip;
+      const liftSide = hingeOppositeSide(hinge.side);
+      const isThumbLift = LID_RAIL_SIDES.every((wall) => sides[wall] === (wall === liftSide));
+      updateLid({
+        hinge: { ...hinge, side },
+        ...(isThumbLift && {
+          grip: { ...lid.grip, sides: onlyGripSide(hingeOppositeSide(side)) },
+        }),
+      });
     },
-    [hinge, updateLid]
+    [lid.grip, hinge, updateLid]
   );
 
   const setHingeCatch = useCallback(

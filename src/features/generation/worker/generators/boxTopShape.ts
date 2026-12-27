@@ -622,7 +622,7 @@ export function buildTopShape(
       );
     } catch (e: unknown) {
       if (isAbortError(e)) throw e;
-      // A plain lip still stacks; the caller would otherwise drop the lip whole.
+      // A plain lip still stacks, and an error here would fail the whole build.
     }
   }
 

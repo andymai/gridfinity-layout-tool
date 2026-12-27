@@ -12,6 +12,7 @@ import {
   communityReportsKey,
   communityPrintsKey,
 } from './redisKeys.js';
+import { execPipeline } from './redisPipeline.js';
 import { checkRateLimit, getClientIP, getRedis } from './rateLimit.js';
 import { requireSession } from './session.js';
 import { logger } from './logger.js';
@@ -242,15 +243,7 @@ async function handleReportAction(
   const pipeline = redis.pipeline();
   pipeline.sadd(communityReportsKey(id), session.userId);
   pipeline.sadd(communityReportedKey(session.userId), id);
-  const results = await pipeline.exec();
-  if (results === null) {
-    throw new Error('Community report pipeline failed: redis connection lost');
-  }
-  for (const [pipelineError] of results) {
-    if (pipelineError) throw pipelineError;
-  }
-
-  const [, added] = results[0] as [Error | null, number];
+  const [added] = await execPipeline(pipeline, 'Community report pipeline failed');
   let autoHidden = false;
 
   // Only re-evaluate the threshold on a genuinely new report: a repeat report
@@ -320,14 +313,7 @@ async function handleCounterAction(
       const pipeline = redis.pipeline();
       pipeline.sadd(dedupeKey, `c:${clientId}`);
       pipeline.expire(dedupeKey, COMMUNITY_DEDUPE_TTL_SECONDS);
-      const results = await pipeline.exec();
-      if (results === null) {
-        throw new Error('Community counter pipeline failed: redis connection lost');
-      }
-      for (const [pipelineError] of results) {
-        if (pipelineError) throw pipelineError;
-      }
-      const [, clientAdded] = results[0] as [Error | null, number];
+      const [clientAdded] = await execPipeline(pipeline, 'Community counter pipeline failed');
       counted = clientAdded === 1;
     }
   }

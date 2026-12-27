@@ -32,13 +32,13 @@ export function SyncSessionMount() {
   const userId = useSessionStore((s) => s.user?.userId ?? null);
 
   const [mismatchPrompt, setMismatchPrompt] = useState<{
-    localCount: number;
+    localCount: number | null;
     newAccountLabel: string;
     resolve: (choice: AccountMismatchChoice) => void;
   } | null>(null);
 
   const promptAccountMismatch = useCallback(
-    (input: { localCount: number; newUserId: string; newAccountLabel: string }) =>
+    (input: { localCount: number | null; newUserId: string; newAccountLabel: string }) =>
       new Promise<AccountMismatchChoice>((resolve) => {
         setMismatchPrompt({
           localCount: input.localCount,

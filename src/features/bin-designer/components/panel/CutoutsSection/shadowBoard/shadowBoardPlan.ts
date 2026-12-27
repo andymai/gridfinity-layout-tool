@@ -18,11 +18,17 @@ import { err, ok, type Result } from '@/core/result';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { DEFAULT_GROUP_OP, DEFAULT_KNIFE_SPEC } from '@/features/bin-designer/types';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { cutoutInterior, cutoutTaperBand } from '@/shared/utils/binDimensions';
+import {
+  binDimensions,
+  collarHeightMm,
+  cutoutInterior,
+  cutoutTaperBand,
+  type TaperBandSides,
+} from '@/shared/utils/binDimensions';
 import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
 import { capSectionRadius } from '@/shared/generation/generatorConstants';
-import { MASK_CELL_SIZE, maskToPolygon } from '@/shared/utils/cellMask';
+import { isPartialMask, MASK_CELL_SIZE, maskToPolygon } from '@/shared/utils/cellMask';
 import { openSideChannelOutline, openSideChannels } from '@/shared/utils/cutoutOpenSides';
 import {
   cutoutOutlineRing,
@@ -32,6 +38,7 @@ import {
   type OutlineRing,
 } from '@/shared/utils/cutoutOutline';
 import { fitTestFootprintBox } from '@/shared/utils/fitTestPlan';
+import { resolveOverhang, taperInsetAt } from '@/shared/utils/overhang';
 import { pathCutoutCut, pathHoleCuts } from '@/shared/utils/pathCutoutOutline';
 import { slotCornerRadius } from '@/shared/utils/cutoutPolygon';
 import { combineGroupPolygons } from '../booleanGeometry';
@@ -294,6 +301,22 @@ function insetRectilinear(loop: readonly Pt[], d: number): Pt[] {
   });
 }
 
+/** How far each tapered wall stands in from its place at the rim, at the fill surface. */
+function wallInsets(params: BinParams): TaperBandSides {
+  const { taper } = resolveOverhang(isPartialMask(params.cellMask) ? undefined : params.overhang);
+  if (!taper) return { left: 0, right: 0, front: 0, back: 0 };
+  const { wallHeight } = binDimensions(params);
+  const surface = wallHeight - params.cutoutConfig.topOffset;
+  const at = (side: number): number =>
+    taperInsetAt(taper, side, surface, wallHeight + collarHeightMm(params));
+  return {
+    left: at(taper.left),
+    right: at(taper.right),
+    front: at(taper.front),
+    back: at(taper.back),
+  };
+}
+
 /** The bin's footprint in the model frame. */
 function footprint(params: BinParams): Pt[][] {
   const clearance = GRIDFINITY.TOLERANCE / 2;
@@ -333,20 +356,25 @@ export function planShadowBoard(
   const footprintPolygon: Polygon = outline.map((ring) =>
     ring.map((p): [number, number] => [p.x, p.y])
   );
+  const wall = wallInsets(params);
+  const minX = wall.left;
+  const minY = wall.front;
+  const maxX = innerW - wall.right;
+  const maxY = innerD - wall.back;
   // The generator cuts a pocket to the round corners of the cavity, which a tapered cavity keeps.
   const corner = capSectionRadius(
-    innerW,
-    innerD,
+    maxX - minX,
+    maxY - minY,
     Math.max(GRIDFINITY.BOX_CORNER_RADIUS - params.wallThickness, 0)
   );
   const interior: Polygon = [
     corner > 0
-      ? roundedRect(0, 0, innerW, innerD, corner).map((p): [number, number] => [p.x, p.y])
+      ? roundedRect(minX, minY, maxX, maxY, corner).map((p): [number, number] => [p.x, p.y])
       : [
-          [0, 0],
-          [innerW, 0],
-          [innerW, innerD],
-          [0, innerD],
+          [minX, minY],
+          [maxX, minY],
+          [maxX, maxY],
+          [minX, maxY],
         ],
   ];
   // Profile pockets stay inside the interior; imprints and wall exits are cut

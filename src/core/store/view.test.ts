@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { leftPanelHidden, useViewStore } from '@/core/store/view';
+import { inspectorHidden, leftPanelHidden, useViewStore } from '@/core/store/view';
 import { CONSTRAINTS } from '@/core/constants';
 import { resetAllStores } from '@/test/testUtils';
 import { binId, categoryId } from '@/core/types';
@@ -143,6 +143,31 @@ describe('view store', () => {
       expect(leftPanelHidden(getState())).toBe(true);
       getState().setLeftPanelYielded(true);
       expect(getState().leftPanelPeek).toBe(false);
+    });
+
+    it('showInspector shows a hidden right panel on its inspector, and keeps one that shows', () => {
+      getState().toggleRightPanel();
+      getState().setRightPanelTab('history');
+      expect(inspectorHidden(getState())).toBe(true);
+      getState().showInspector();
+      expect(getState()).toMatchObject({ rightPanelCollapsed: false, rightPanelTab: 'inspector' });
+      expect(inspectorHidden(getState())).toBe(false);
+      getState().showInspector();
+      expect(inspectorHidden(getState())).toBe(false);
+    });
+
+    it('showInspector shows the right panel beside a dock, and keeps the collapse setting', () => {
+      getState().toggleRightPanel();
+      getState().setRightPanelYielded(true);
+      expect(inspectorHidden(getState())).toBe(true);
+      getState().showInspector();
+      expect(getState()).toMatchObject({ rightPanelPeek: true, rightPanelCollapsed: true });
+      expect(inspectorHidden(getState())).toBe(false);
+    });
+
+    it('an open right panel on its history does not show the inspector', () => {
+      getState().setRightPanelTab('history');
+      expect(inspectorHidden(getState())).toBe(true);
     });
 
     it('left and right panels toggle independently', () => {

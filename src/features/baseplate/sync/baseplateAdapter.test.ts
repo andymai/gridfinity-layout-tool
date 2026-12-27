@@ -79,9 +79,9 @@ describe('baseplateAdapter.list', () => {
     expect(items[1].payload).toEqual({ name: 'Beta', params: sampleParams() });
   });
 
-  it('returns [] when listDesigns errors', async () => {
+  it('rejects when storage cannot be read, so that it does not look empty', async () => {
     listDesignsMock.mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
-    expect(await baseplateAdapter.list()).toEqual([]);
+    await expect(baseplateAdapter.list()).rejects.toThrow('listDesigns failed');
   });
 });
 

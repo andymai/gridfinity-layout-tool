@@ -6,7 +6,10 @@ import type * as Storage from '@/core/storage';
 const saveLibraryMock = vi.fn();
 vi.mock('@/core/storage', async (importOriginal) => ({
   ...(await importOriginal<typeof Storage>()),
-  saveLibrary: (lib: unknown) => saveLibraryMock(lib),
+  saveLibraryOverStored: (
+    library: LayoutLibrary,
+    change: (current: LayoutLibrary) => LayoutLibrary
+  ) => saveLibraryMock(change(library)),
 }));
 
 import { folderAdapter } from './folderAdapter';
@@ -30,7 +33,9 @@ function setFolders(folders: LayoutFolder[] | undefined): void {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  saveLibraryMock.mockResolvedValue({ ok: true });
+  saveLibraryMock.mockImplementation((value: LayoutLibrary) =>
+    Promise.resolve({ ok: true, value })
+  );
   setFolders([folder('folder_1_a', 1000, { name: 'Study' })]);
 });
 
@@ -76,6 +81,22 @@ describe('folderAdapter.applyRemote', () => {
       modifiedAt: 2000,
     });
     expect(saveLibraryMock).toHaveBeenCalledTimes(1);
+  });
+
+  // A pull compares the times in memory, so without this it would not try again.
+  it('takes the folder back when the library cannot be saved, and sends nothing', async () => {
+    saveLibraryMock.mockResolvedValue({ ok: false, error: { code: 'STORAGE_UNAVAILABLE' } });
+    const changes: AdapterChange[] = [];
+    const stop = folderAdapter.subscribe((change) => changes.push(change));
+    const item = { id: 'folder_1_a', payload: { name: 'Office', parentId: null, createdAt: 1 } };
+    await expect(folderAdapter.applyRemote({ ...item, modifiedAt: 3000 })).rejects.toThrow();
+    await expect(folderAdapter.applyRemoteDelete('folder_1_a')).rejects.toThrow();
+    stop();
+
+    expect(useLibraryStore.getState().library.folders).toEqual([
+      folder('folder_1_a', 1000, { name: 'Study' }),
+    ]);
+    expect(changes).toEqual([]);
   });
 
   it('updates an existing folder in place and keeps its local creation time', async () => {

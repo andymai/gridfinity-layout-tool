@@ -3,7 +3,8 @@ import { useTranslation } from '@/i18n';
 
 export interface SignOutDialogProps {
   isOpen: boolean;
-  localCount: number;
+  /** Null when some of what is on this device could not be read. */
+  localCount: number | null;
   onChoice: (choice: 'keep' | 'wipe') => void;
   onCancel: () => void;
 }
@@ -26,7 +27,9 @@ export function SignOutDialog({ isOpen, localCount, onChoice, onCancel }: SignOu
       />
       <Dialog.Body>
         <p className="text-sm text-content-secondary">
-          {t('syncDialog.signOut.message', { count: localCount })}
+          {localCount === null
+            ? t('syncDialog.signOut.messageUncounted')
+            : t('syncDialog.signOut.message', { count: localCount })}
         </p>
       </Dialog.Body>
       <Dialog.Footer>

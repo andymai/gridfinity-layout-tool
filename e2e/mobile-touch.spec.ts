@@ -1,7 +1,11 @@
 import {
   test,
   expect,
+  BUILT_APP,
   MOBILE_VIEWPORT,
+  getInspector,
+  seedBins,
+  waitForAppReady,
   waitForMobileAppReady,
   getGridBounds,
   drawBinOnGrid,
@@ -206,4 +210,68 @@ test.describe('Mobile Touch Interactions', () => {
     await page.mouse.up();
     await waitForBinCount(page, 3);
   });
+});
+
+/**
+ * The browser sends a tap's click to whatever is under the finger once it lifts.
+ * The tap that adds or selects a small bin brings the design button to that very place.
+ */
+test.describe('Taps on a small bin on a touch tablet', () => {
+  test.skip(BUILT_APP, 'seedBins needs the dev server');
+  test.skip(({ browserName }) => browserName === 'firefox', 'Firefox has no touch tablet mode');
+
+  for (const { size, viewport } of [
+    { size: 2, viewport: { width: 1024, height: 768 } },
+    { size: 1, viewport: { width: 800, height: 1180 } },
+  ]) {
+    test.describe(`${size}x${size} at ${viewport.width} px`, () => {
+      test.use({ viewport, isMobile: true, hasTouch: true });
+
+      test('a tap only adds or selects one, and a double-tap opens the inspector', async ({
+        page,
+      }) => {
+        await page.goto('/');
+        await waitForAppReady(page);
+        const [first, second, loaded] = await seedBins(page, [
+          { x: 0, y: 1, width: size, depth: size, label: 'First' },
+          { x: 3, y: 1, width: size, depth: size, label: 'Second' },
+          { x: 5, y: 5, width: 2, depth: 2, label: 'Loaded' },
+        ]);
+        const inspector = getInspector(page);
+        const collapse = inspector.getByRole('button', { name: 'Collapse right panel' });
+        if (viewport.width >= 900) await collapse.tap();
+
+        const bin = (id: string) => page.locator(`[data-bin-id="${id}"]`);
+        const tapBin = async (id: string, times: number) => {
+          const box = await bin(id).boundingBox();
+          if (!box) throw new Error(`Bin ${id} is not on the grid`);
+          for (let i = 0; i < times; i++) {
+            await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+          }
+        };
+
+        // The button's code loads with the first selection.
+        await tapBin(loaded, 1);
+        await expect(page.locator('[data-selected-bin-action] button')).toBeVisible();
+
+        const left = await bin(first).boundingBox();
+        const right = await bin(second).boundingBox();
+        if (!left || !right) throw new Error('The bins are not on the grid');
+        const cell = (right.x - left.x) / 3;
+        await page.touchscreen.tap(right.x + cell / 2, right.y + right.height - cell * 3.5);
+        await waitForBinCount(page, 4);
+        await expect(page.locator('[data-bin-id][aria-pressed="true"]')).toHaveCount(1);
+        await expect(page).not.toHaveURL(/designer/);
+
+        await tapBin(first, 1);
+        await waitForBinSelected(bin(first));
+        await expect(page.locator('[data-selected-bin-action] button')).toBeVisible();
+        await expect(page.getByText('Design created and linked to bin')).toHaveCount(0);
+
+        await tapBin(second, 2);
+        await expect(inspector.getByRole('button', { name: 'Design this bin' })).toBeInViewport();
+        await expect(page).not.toHaveURL(/designer/);
+      });
+    });
+  }
 });

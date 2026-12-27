@@ -16,7 +16,7 @@ import { getThumbnail, putThumbnail } from '@/features/bin-designer/library/Cuto
 import { regenerateThumbnail } from '@/features/bin-designer/utils/thumbnailRegenerator';
 import { holderMeshHashes } from '@/shared/generation/meshRefs';
 import { hasMeshFile, subscribeMeshFileArrivals } from '@/shared/generation/meshStore';
-import { editorBuilding, untilEditorIdle } from '@/features/bin-designer/utils/editorIdle';
+import { PREEMPTED_BY_EDITOR, untilEditorIdle } from '@/features/bin-designer/utils/editorIdle';
 import { thumbnailHost } from './thumbnailHost';
 
 type Listener = (dataUrl: string) => void;
@@ -79,12 +79,11 @@ async function drain(): Promise<void> {
         }
         const host = thumbnailHost(job.item.content);
         const dataUrl = host ? await regenerateThumbnail(host) : null;
-        if (!dataUrl) {
-          // An editor build that started meanwhile cancelled this render.
-          if (editorBuilding() && job.listeners.size > 0) pending.set(key, job);
+        if (!dataUrl || job.listeners.size === 0) continue;
+        if (dataUrl === PREEMPTED_BY_EDITOR) {
+          pending.set(key, job);
           continue;
         }
-        if (job.listeners.size === 0) continue;
         await putThumbnail(job.item, dataUrl);
         for (const listener of job.listeners) listener(dataUrl);
       } finally {

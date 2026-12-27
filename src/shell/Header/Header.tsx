@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useViewStore } from '@/core/store';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -13,7 +12,6 @@ import { CONSTRAINTS, DEFAULT_LAYOUT_NAME } from '@/core/constants';
 import { activePress, Button, IconButton, InlineEditText, Tooltip } from '@/design-system';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { ShareButton } from '@/features/cloud-share/components/ShareButton';
-import { ShareModal } from '@/features/cloud-share/components/ShareModal';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { LayoutQuickSwitch } from '@/features/layout-library';
 import { PlacePath } from '@/features/places/components/PlacePath';
@@ -23,17 +21,15 @@ import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import { useTranslation } from '@/i18n';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import type { SaveStatus } from '@/shared/hooks';
-import type { ShareModalRenderProps } from '@/features/layout-library/components/LayoutManagerModal';
-import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
-import { recoverStaleBundle } from '@/shared/pwa/staleRecovery';
-import { BackgroundMountBoundary } from '@/shell/BackgroundMountBoundary';
+import {
+  BackgroundMountBoundary,
+  DialogMountBoundary,
+} from '@/shared/components/BackgroundMountBoundary';
 
 // Lazy load modals - only loaded when opened (with retry for chunk load failures)
-const LayoutManagerModal = lazyWithRetry(() =>
-  import('@/features/layout-library/components/LayoutManagerModal').then(
-    namedExport('LayoutManagerModal')
-  )
+const LayoutsModal = lazyWithRetry(() =>
+  import('./LayoutsModal').then(namedExport('LayoutsModal'))
 );
 const BaseplateLibraryModal = lazyWithRetry(() =>
   import('@/features/baseplate/components/BaseplateLibraryModal').then(
@@ -233,9 +229,9 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
 
         {/* Only render PresenceAvatars when actually in collab mode (inside RoomProvider) */}
         {isCollaborative && (
-          <Suspense fallback={null}>
+          <BackgroundMountBoundary mountName="PresenceAvatars">
             <PresenceAvatars className="ml-2" />
-          </Suspense>
+          </BackgroundMountBoundary>
         )}
 
         <div className="w-px h-6 bg-stroke-subtle mx-2" />
@@ -249,54 +245,48 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
 
       {/* Lazy-loaded modals - only load chunks when modal is opened */}
       {showLayoutManager && (
-        <Suspense
-          fallback={<LoadingFallback variant="overlay" label={t('header.loadingLayouts')} />}
+        <DialogMountBoundary
+          mountName="LayoutsModal"
+          loading={<LoadingFallback variant="overlay" label={t('header.loadingLayouts')} />}
+          onClose={() => setShowLayoutManager(false)}
         >
-          <LayoutManagerModal
-            isOpen={showLayoutManager}
-            onClose={() => setShowLayoutManager(false)}
-            renderShareModal={(props: ShareModalRenderProps) => (
-              <ShareModal isOpen={props.isOpen} onClose={props.onClose} layoutId={props.layoutId} />
-            )}
-          />
-        </Suspense>
+          <LayoutsModal onClose={() => setShowLayoutManager(false)} />
+        </DialogMountBoundary>
       )}
 
       {showBaseplateLibrary && (
-        <Suspense fallback={<LoadingFallback variant="overlay" />}>
+        <DialogMountBoundary
+          mountName="BaseplateLibraryModal"
+          loading={<LoadingFallback variant="overlay" />}
+          onClose={() => setShowBaseplateLibrary(false)}
+        >
           <BaseplateLibraryModal
             isOpen={showBaseplateLibrary}
             onClose={() => setShowBaseplateLibrary(false)}
           />
-        </Suspense>
+        </DialogMountBoundary>
       )}
 
       {/* PrintModal must always be rendered (not just when open) because it always
           renders a print portal via createPortal that's required for @media print CSS
           rules to work when user presses Cmd+P or Ctrl+P. The modal UI itself is only
           shown when printModalOpen is true. */}
-      <BackgroundMountBoundary
+      <DialogMountBoundary
         mountName="PrintModal"
-        fallback={
-          <ConfirmDialog
-            isOpen={printModalOpen}
-            title={t('errorBoundary.heading')}
-            message={t('errorBoundary.panelDescription')}
-            confirmText={t('pwaUpdate.reload')}
-            onConfirm={() => void recoverStaleBundle('print_modal_chunk_load', { force: true })}
-            onCancel={() => setPrintModalOpen(false)}
-          />
-        }
+        isOpen={printModalOpen}
+        onClose={() => setPrintModalOpen(false)}
       >
-        <Suspense fallback={null}>
-          <PrintModal isOpen={printModalOpen} onClose={() => setPrintModalOpen(false)} />
-        </Suspense>
-      </BackgroundMountBoundary>
+        <PrintModal isOpen={printModalOpen} onClose={() => setPrintModalOpen(false)} />
+      </DialogMountBoundary>
 
       {layoutExportOpen && (
-        <Suspense fallback={<LoadingFallback variant="overlay" />}>
+        <DialogMountBoundary
+          mountName="LayoutExportDialog"
+          loading={<LoadingFallback variant="overlay" />}
+          onClose={() => setLayoutExportOpen(false)}
+        >
           <LayoutExportDialog open={layoutExportOpen} onClose={() => setLayoutExportOpen(false)} />
-        </Suspense>
+        </DialogMountBoundary>
       )}
     </header>
   );

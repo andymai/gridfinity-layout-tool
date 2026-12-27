@@ -413,6 +413,9 @@ const en: Record<string, string> = {
   'account.sync.pendingChanges_one': '{count} pending change',
   'account.sync.pendingChanges_other': '{count} pending changes',
   'account.sync.errorPrefix': 'Last error: {message}',
+  'account.sync.incomplete': 'This device could not sync everything ({kind}). It will try again.',
+  'account.sync.deviceFull':
+    'This device is out of storage space, so it could not sync everything ({kind}). Free up space.',
   'account.sync.relativeJustNow': 'just now',
   'account.sync.relativeSeconds': '{count}s ago',
   'account.sync.relativeMinutes': '{count}m ago',
@@ -445,6 +448,8 @@ const en: Record<string, string> = {
   'syncDialog.signOut.title': 'Sign out',
   'syncDialog.signOut.message':
     'Keep your {count} local layouts, designs, baseplates and folders on this device? You can also wipe them.',
+  'syncDialog.signOut.messageUncounted':
+    'Keep your local layouts, designs, baseplates and folders on this device? You can also wipe them.',
   'syncDialog.signOut.keep': 'Keep & sign out',
   'syncDialog.signOut.wipe': 'Wipe & sign out',
   'syncDialog.signOut.failed':
@@ -454,10 +459,14 @@ const en: Record<string, string> = {
     'This permanently deletes your account, every synced layout, and every synced bin design from our servers. This cannot be undone.',
   'syncDialog.deleteAccount.localNote':
     'Your {count} local layouts and designs on this device will be kept. Clear your browser data if you want to remove them too.',
+  'syncDialog.deleteAccount.localNoteUncounted':
+    'Your local layouts and designs on this device will be kept. Clear your browser data if you want to remove them too.',
   'syncDialog.deleteAccount.confirm': 'Delete account',
   'syncDialog.accountMismatch.title': 'Different account',
   'syncDialog.accountMismatch.message':
     'The {count} layouts and designs on this device were last linked to a different account. Add them to {account}, or discard?',
+  'syncDialog.accountMismatch.messageUncounted':
+    'The layouts and designs on this device were last linked to a different account. Add them to {account}, or discard?',
   'syncDialog.accountMismatch.merge': 'Add to {account}',
   'syncDialog.accountMismatch.discard': 'Discard',
 
@@ -614,7 +623,11 @@ const en: Record<string, string> = {
     '{count} holder design failed to export and was left out of the archive.',
   'layoutExport.itemsFailed_other':
     '{count} holder designs failed to export and were left out of the archive.',
+  'layoutExport.binsCrashed': 'Left out of the ZIP because the 3D engine crashed: {names}.',
+  'layoutExport.moreDesigns': '+{count} more',
+  'layoutExport.nothingCrashed': 'Nothing could be exported because the 3D engine crashed.',
   'layoutExport.baseplateOnly': 'Exported the baseplate only — no bin designs could be loaded.',
+  'layoutExport.baseplateOnlyFailed': 'Exported the baseplate only.',
   'layoutExport.binsOnly': 'Exported bins — the baseplate could not be generated.',
   'layoutExport.baseplateOverBed':
     "Exported bins only — baseplate {pieces} won't fit the print bed. Adjust the split on the Baseplate tab.",
@@ -2330,7 +2343,7 @@ const en: Record<string, string> = {
 
   // Bin Designer
   'help.target.binDesigner.pullTab.keywords':
-    'pull tab, grip, handle, finger recess, raised wall, shoulder, two tabs, four tabs, lift, center, divider, middle',
+    'pull tab|grip|handle|finger recess|raised wall|shoulder|two tabs|four tabs|lift|center|divider|middle',
   'help.target.binDesigner.pullTab.title': 'Pull tab',
   'binDesigner.pullTab.title': 'Pull tab',
   'help.target.binDesigner.pullTab.description':
@@ -5482,6 +5495,8 @@ const en: Record<string, string> = {
   'binDesigner.tags.editAction': 'Edit tags',
   'binDesigner.tags.editForDesign': 'Edit tags for {name}',
   'binDesigner.tags.save': 'Save',
+  'binDesigner.tags.saveFailed_one': 'Could not save the tags of {count} design',
+  'binDesigner.tags.saveFailed_other': 'Could not save the tags of {count} designs',
   'binDesigner.tags.filterLabel': 'Filter by tag',
   'binDesigner.tags.clearFilter': 'Clear filters',
 
@@ -5577,6 +5592,8 @@ const en: Record<string, string> = {
   'binDesigner.bulk.tagApply': 'Add tags',
   'binDesigner.bulk.toastDeleted_one': 'Deleted {count} design',
   'binDesigner.bulk.toastDeleted_other': 'Deleted {count} designs',
+  'binDesigner.bulk.toastDeleteFailed_one': 'Could not delete {count} design',
+  'binDesigner.bulk.toastDeleteFailed_other': 'Could not delete {count} designs',
   'binDesigner.bulk.toastTagged_one': 'Tagged {count} design',
   'binDesigner.bulk.toastTagged_other': 'Tagged {count} designs',
   'binDesigner.bulk.toastExported_one': 'Exported {count} design',
@@ -7402,6 +7419,8 @@ const en: Record<string, string> = {
   'binDesigner.preview.generationHelpText':
     'Mesh generation encountered an error. Try adjusting parameters or retry.',
   'binDesigner.preview.generationHelpTextWithError': '{error}. Try adjusting parameters or retry.',
+  'binDesigner.preview.generationTimeout':
+    'The preview timed out: this design may be too complex. Make the bin smaller or turn off the wall pattern, then try again.',
   'binDesigner.preview.lastGoodShown':
     'You see the last bin that worked. Your change is still in the settings.',
 

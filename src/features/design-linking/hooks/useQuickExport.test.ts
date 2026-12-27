@@ -261,7 +261,7 @@ describe('useQuickExport', () => {
       const base = { ...DEFAULT_BIN_PARAMS.base, feet: 'detachable' as const };
       vi.mocked(loadDesign).mockResolvedValue(ok(design({ ...size, base })));
       exportCombined.mockResolvedValueOnce({
-        pieces: [piece('bin', 3), piece('feet', 4)],
+        pieces: [piece('feet', 4)],
         format: 'stl',
       });
       await runExport(place);
@@ -272,7 +272,7 @@ describe('useQuickExport', () => {
       expect(exportCombined.mock.calls[0]).toMatchObject([
         size,
         'stl',
-        { bedFit: { printBed: { widthMm: 256, depthMm: 256 } } },
+        { only: 'companions', bedFit: { printBed: { widthMm: 256, depthMm: 256 } } },
       ]);
     });
 

@@ -24,6 +24,7 @@
 
 import {
   GRIDFINITY_SPEC as GRIDFINITY,
+  baseWallHeight,
   socketHeightMm,
 } from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask, maskToPolygon } from '@/shared/utils/cellMask';
@@ -42,6 +43,11 @@ import {
   hasLidGrip,
   isHingeLid,
   LID_CLICK_RAIL_BAND_BELOW_WALL_TOP,
+  LID_FIT_CLEARANCE,
+  LID_MAGNET_POST_FLOOR,
+  LID_MAGNET_SEAT_GAP,
+  lidAnchorZ,
+  lidRetentionInterfaceZ,
   retentionBossRadius,
   retentionMagnetInset,
   isSlideLid,
@@ -66,7 +72,8 @@ import {
 } from '@/shared/utils/scoopCalculations';
 import { SLIDE_CATCH_MIN_DEPTH_MM, SLIDE_SAG_SPAN_MM } from '@/shared/utils/slideLidPlan';
 import { slideLidFillOffsetMm, slideLidPlanForParams } from './slideLidPlanForParams';
-import { binDimensions, cutoutInterior } from './binDimensions';
+import { binDimensions, collarHeightMm, cutoutInterior } from './binDimensions';
+import { LID_ISSUE_FACTS, SIDES_ARE_ADVISORY } from './lidIssueFacts';
 
 /** Wall side affected by a per-side issue (e.g. wall cutouts). */
 export type LidCompatibilitySide = 'front' | 'back' | 'left' | 'right';
@@ -131,15 +138,7 @@ export type LidCompatibilityId =
   /** A lid grip sits on the hinge wall, which never lifts. */
   | 'hingeGripOnHinge';
 
-/** Notes already said in one line, so they have no `{id}Detail` behind a dot. */
-export const LID_ISSUES_WITHOUT_DETAIL: ReadonlySet<LidCompatibilityId> =
-  new Set<LidCompatibilityId>([
-    'slanted',
-    'wallPattern',
-    'shortBin',
-    'topDownCutoutsAtLip',
-    'slideWallPattern',
-  ]);
+export { LID_ISSUES_WITHOUT_DETAIL } from './lidIssueFacts';
 
 export interface LidCompatibilityIssue {
   readonly id: LidCompatibilityId;
@@ -158,25 +157,31 @@ const WALL_SIDES = ['front', 'back', 'left', 'right'] as const;
  */
 const TALL_LID_LEVERAGE_WARN_MM = 10;
 
-/**
- * Retaining-floor threshold (mm): below this, the warning fires because the
- * worker's `lidRetentionStage` clamps the pocket to keep this much material,
- * so the magnet would seat shallower than requested. Kept as a local literal
- * (value 0.6) rather than imported, to avoid pulling a worker-side geometry
- * constant across the feature boundary — the two must stay in sync by hand.
- */
-const MAGNET_POST_MIN_FLOOR = 0.6;
+/** Wall height (mm) above the socket, or above the bed on a base without one. */
+function computeInteriorHeight(params: BinParams): number {
+  const { base } = params;
+  const totalH = params.height * params.heightUnitMm;
+  if (base.tile !== true) return baseWallHeight(base, totalH);
+  // `baseWallHeight` is 0 for a base-only bin, which would report every magnet
+  // as too deep in a mode that builds no lid.
+  return totalH - socketHeightMm(!isSocketlessBase(base.style) && base.lowProfile);
+}
 
 /**
- * Interior wall height available for handle holes (mm). Mirrors the
- * `interiorHeight` derivation used by `handleBuilder` and the existing
- * `tallDividerPieces` check — handle hole geometry positions itself
- * relative to this height, not the total bin height.
+ * Deepest pocket (mm) that `lidRetentionStage` can cut for this design's magnet.
+ * A deep magnet lowers the top of the pad, so the room depends on its depth.
  */
-function computeInteriorHeight(params: BinParams): number {
-  // The low profile is inert on a socketless base, so only a socket loses it.
-  const lowProfile = !isSocketlessBase(params.base.style) && params.base.lowProfile === true;
-  return params.height * params.heightUnitMm - socketHeightMm(lowProfile);
+function magnetPocketRoomMm(params: BinParams): number {
+  const { heightUnitMm } = params;
+  const cavityExtraMm = resolveLidCavityExtraMm(params);
+  const padTopAboveWallTop =
+    GRIDFINITY.LIP_HEIGHT -
+    lidAnchorZ(heightUnitMm, LID_FIT_CLEARANCE, cavityExtraMm) +
+    lidRetentionInterfaceZ(heightUnitMm, cavityExtraMm, params.lid.retentionMagnet.depth) -
+    LID_MAGNET_SEAT_GAP;
+  const wallTopAboveFloor =
+    computeInteriorHeight(params) + collarHeightMm(params) - GRIDFINITY.LIP_SMALL_TAPER;
+  return padTopAboveWallTop + wallTopAboveFloor - LID_MAGNET_POST_FLOOR;
 }
 
 /**
@@ -665,15 +670,16 @@ export function checkLidCompatibility(params: BinParams): readonly LidCompatibil
       if (tooSmall) {
         issues.push({ id: 'magnetBinTooSmall', severity: 'blocker' });
       } else {
-        // Z bounds: the pad houses the magnet between the (recessed) lip top and
-        // a retaining floor. If the magnet is deeper than the interior can hold
-        // (minus a thin floor), the pocket would punch through the bin floor —
-        // blocker when it can't fit at all, warning when the floor gets marginal.
+        const { depth } = params.lid.retentionMagnet;
         const interiorHeight = computeInteriorHeight(params);
-        const depth = params.lid.retentionMagnet.depth;
-        if (depth >= interiorHeight) {
+        if (isSocketlessBase(params.base.style) && params.base.tile !== true) {
+          // A magnet that stands out of its pocket holds the lid up.
+          if (depth > magnetPocketRoomMm(params) + 1e-6) {
+            issues.push({ id: 'magnetTooDeepForBin', severity: 'blocker' });
+          }
+        } else if (depth >= interiorHeight) {
           issues.push({ id: 'magnetTooDeepForBin', severity: 'blocker' });
-        } else if (interiorHeight - depth < MAGNET_POST_MIN_FLOOR) {
+        } else if (interiorHeight - depth < LID_MAGNET_POST_FLOOR) {
           issues.push({ id: 'magnetTooDeepForBin', severity: 'warning' });
         }
       }
@@ -746,19 +752,8 @@ export function shouldGenerateLid(params: BinParams): boolean {
  * UI-side groupings: which feature section "owns" each compatibility ID.
  * Used by individual feature sections to ask "am I blocking the lid right
  * now?" so they can render a small conflict badge on their own header.
- *
- * Only blocker IDs need entries here — `isLidBlockedBySection` filters
- * by `severity === 'blocker'`. Warning-only IDs are intentionally absent.
  */
 export type LidConflictSection = 'walls' | 'dividerPieces' | 'handles' | 'base';
-
-const ID_TO_SECTION: Partial<Record<LidCompatibilityId, LidConflictSection>> = {
-  wallCutoutsAllSides: 'walls',
-  tallDividerPieces: 'dividerPieces',
-  handlesAllSides: 'handles',
-  // The stacking lip is a Base control, so that is where the badge belongs.
-  slideFlushNeedsNoLip: 'base',
-};
 
 /**
  * Is the user's currently-enabled lid blocked because of this feature
@@ -770,47 +765,9 @@ export function isLidBlockedBySection(params: BinParams, section: LidConflictSec
   if (!params.lid.enabled) return false;
   if (!isSlideLid(params.lid) && !params.base.stackingLip) return false;
   return checkLidCompatibility(params).some(
-    (i) => i.severity === 'blocker' && ID_TO_SECTION[i.id] === section
+    (i) => i.severity === 'blocker' && LID_ISSUE_FACTS[i.id].section === section
   );
 }
-
-/**
- * Issues whose `sides` describe where a conflict IS, not a wall to switch off.
- *
- * A label tab does not necessarily take its whole wall. The rail builder
- * segments the run around the tabs and keeps whatever stretches are left
- *, so a wall the tabs fully cover still ends up friction-fit while a
- * wall with gaps keeps rails in them. Deciding that here, up front, would
- * throw the gaps away before anything measured them.
- *
- * A compartment divider is the same shape of thing, one wall crossing at a time
- *: it costs the rail its own width plus a margin, never the wall.
- *
- * Wall cutouts and intruding handles joined them. They are the other
- * kind of obstruction — the lip is missing rather than blocked — but the
- * decision is identical either way: the window costs the rail its own span, and
- * `lipGaps` is what says how wide that is. A wall is only ever denied outright
- * by falling out of the segment pass with nothing left.
- *
- * What is left outside the set is what a per-SIDE verdict still describes
- * honestly: `scoopFillsLip`, where a ramp fills the pocket along the whole wall
- * it is built against, and the two `*AllSides` blockers, which short-circuit
- * generation anyway.
- */
-const SIDES_ARE_ADVISORY: ReadonlySet<LidCompatibilityId> = new Set([
-  'labelTabs',
-  'compartmentDividers',
-  'wallCutouts',
-  'knifeSlots',
-  'openSides',
-  'handles',
-  // The entry wall is where the plate goes IN, not a wall to switch anything
-  // off on. A sliding lid has no rails for this set to govern, so listing it is
-  // belt and braces — but the alternative is a side name in a set whose whole
-  // meaning is "do not give this wall a rail", which is not what it says.
-  'slideRimInterrupted',
-  'slideChannelInterrupted',
-]);
 
 /**
  * Per-side rail engagement: which sides should NOT receive a click rail

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { STAGING_ID } from '@/core/constants';
@@ -8,6 +8,8 @@ import { useSettingsStore } from '@/core/store/settings';
 import { binId, gridUnits, layoutId } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { __resetRevealForTests, onRevealBin, revealBin } from '@/shared/events/revealBin';
+import { reloadApp } from '@/shared/pwa/staleRecovery';
+import type * as StaleRecovery from '@/shared/pwa/staleRecovery';
 import { LayoutStrip } from './LayoutStrip';
 
 const stashReveals = vi.hoisted(() => [] as string[]);
@@ -22,8 +24,17 @@ vi.mock('@/features/staging/components/Staging', async () => {
     },
   };
 });
+const tray = vi.hoisted(() => ({ loads: true }));
 vi.mock('@/features/design-linking/components/DesignsTray', () => ({
-  DesignsTray: ({ tabs }: { tabs: ReactNode }) => <div data-testid="tray">{tabs}</div>,
+  DesignsTray: ({ tabs }: { tabs: ReactNode }) => {
+    if (!tray.loads) throw new Error('Failed to fetch dynamically imported module');
+    return <div data-testid="tray">{tabs}</div>;
+  },
+}));
+vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
+  ...(await importOriginal<typeof StaleRecovery>()),
+  recoverStaleBundle: vi.fn().mockResolvedValue(false),
+  reloadApp: vi.fn(),
 }));
 
 const tab = (name: string) => screen.getByRole('tab', { name: new RegExp(`^${name}`) });
@@ -61,6 +72,25 @@ describe('LayoutStrip', () => {
     render(<LayoutStrip />);
     expect(await screen.findByTestId('tray')).toBeInTheDocument();
     expect(tab('Designs')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('keeps its tabs when the designs do not load, and offers a reload', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    tray.loads = false;
+    onTestFinished(() => {
+      tray.loads = true;
+      logged.mockRestore();
+    });
+    render(<LayoutStrip />);
+    fireEvent.click(tab('Designs'));
+
+    expect(await screen.findByText('Your designs could not load.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(reloadApp).toHaveBeenCalledExactlyOnceWith('designs_tray_chunk_load');
+
+    fireEvent.click(tab('Stash'));
+    expect(screen.getByTestId('stash')).toBeInTheDocument();
+    expect(screen.queryByText('Your designs could not load.')).not.toBeInTheDocument();
   });
 
   it('shows the stash when a bin lands there, and counts its bins', async () => {

@@ -23,6 +23,7 @@ export {
   duplicateLayoutEntry,
   switchActiveLayout,
   saveLibraryOverStored,
+  savePulledLayout,
   renameLayoutEntry,
   computePreview,
 } from './LayoutManager';
@@ -92,6 +93,7 @@ export {
   getSharedLayoutFromURL,
   PLAN_LINK_NEEDS_UPDATE,
   getPlanLinkFromURL,
+  getShareLinkFromURL,
   getLayoutLinkFromURL,
   clearSharedLayoutFromURL,
   getCloudShareIdFromURL,

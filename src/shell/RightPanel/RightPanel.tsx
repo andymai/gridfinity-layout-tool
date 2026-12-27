@@ -1,6 +1,6 @@
-import React, { Suspense, useState, useRef, useCallback, useMemo } from 'react';
+import React, { Suspense, useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useViewStore } from '@/core/store/view';
+import { rightPanelHidden, useViewStore } from '@/core/store/view';
 import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
 import { effectiveGridUnitMmY } from '@/core/types';
@@ -38,11 +38,8 @@ const SnapshotHistory = lazyWithRetry(() =>
   import('@/features/snapshots').then(namedExport('SnapshotHistory'))
 );
 
-type RightPanelTab = 'inspector' | 'history';
-
 export function RightPanel() {
   const t = useTranslation();
-  const [activeTab, setActiveTab] = useState<RightPanelTab>('inspector');
   const [printListExpanded, setPrintListExpanded] = useState(true);
   const [copyFeedback, setCopyFeedback] = useState(false);
   const [expandedSplitRow, setExpandedSplitRow] = useState<number | null>(null);
@@ -55,15 +52,18 @@ export function RightPanel() {
     }
   }, []);
 
-  const { collapsed, docked, toggle, setLayoutExportOpen } = useViewStore(
+  const { collapsed, docked, toggle, activeTab, setActiveTab, setLayoutExportOpen } = useViewStore(
     useShallow((state) => ({
-      // A dock in the panel's place hides it until the reader brings it back.
-      collapsed: state.rightPanelYielded ? !state.rightPanelPeek : state.rightPanelCollapsed,
+      collapsed: rightPanelHidden(state),
       docked: state.rightPanelYielded,
       toggle: state.toggleRightPanel,
+      activeTab: state.rightPanelTab,
+      setActiveTab: state.setRightPanelTab,
       setLayoutExportOpen: state.setLayoutExportOpen,
     }))
   );
+  // Each new panel starts on the inspector.
+  useEffect(() => () => setActiveTab('inspector'), [setActiveTab]);
 
   // Use shared inspector hook
   const inspector = useBinInspector();

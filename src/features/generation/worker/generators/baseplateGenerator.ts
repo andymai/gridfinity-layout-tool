@@ -269,7 +269,7 @@ function buildConnectorKeyMeshIfNeeded(
 /** Build the complete baseplate BREP solid. */
 export function buildBaseplateSolid(
   params: ResolvedBaseplateParams,
-  forExport: boolean = true,
+  _forExport: boolean = true,
   onProgress?: (progress: number) => void,
   probe?: BaseplateProbe,
   draft: boolean = false
@@ -390,7 +390,7 @@ export function buildBaseplateSolid(
 
   // Cached separately so that toggling magnets or connectors doesn't redo the
   // pocket boolean cuts.
-  const spKey = slabPocketsCacheKey(params, forExport, screwHoles, pocketMaskHash);
+  const spKey = slabPocketsCacheKey(params, screwHoles, pocketMaskHash);
   const cachedSlab = slabWithPocketsCache.get(spKey);
   let baseplate: Shape3D;
 
@@ -822,10 +822,7 @@ export async function exportBaseplate(
   angularTolerance?: number
 ): Promise<{ data: ArrayBuffer; fileName: string }> {
   const params = sanitizeParams(rawParams);
-  // Use simplified pocket cutter (forExport=false) — the full-detail
-  // multi-section loft creates BREP topologies that OCCT can't reliably
-  // tessellate or export. Geometrically equivalent for 3D printing.
-  const baseplate = buildBaseplateSolid(params, false);
+  const baseplate = buildBaseplateSolid(params);
   try {
     const totalW = params.width * params.gridUnitMm + params.paddingLeft + params.paddingRight;
     const totalD =

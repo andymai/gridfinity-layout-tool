@@ -9,7 +9,6 @@
  * - GENERATE -> PROGRESS* -> MESH_RESULT | ERROR
  * - EXPORT -> EXPORT_RESULT | ERROR (uses cached solid or regenerates)
  * - CANCEL -> (silently aborts current generation)
- * - CLEANUP -> CLEANUP_DONE (dispose all caches)
  * - PUT_MESH / DROP_MESH -> (keep or release a mesh file the next requests' refs name)
  */
 
@@ -22,9 +21,7 @@ import { mapBinParams } from '../bridge/binParamsMessages';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import type { WasmLoadResult } from './wasmInstantiator';
 import { loadBrepkit, loadManifold, loadOcctWasm } from './wasmInstantiator';
-import { clearAllCaches } from './generators/shapeCache';
 import { estimateBinGeneration } from './generators/estimateBin';
-import { clearBaseplateCaches } from './generators/baseplateGenerator';
 import {
   respond,
   formatError,
@@ -61,8 +58,6 @@ import {
   handleSplitExportRange,
 } from './handlers/splitHandler';
 import { handleImportMesh } from './handlers/importMeshHandler';
-import { clearMeshImprintCache } from './generators/meshImprint';
-import { clearImportedMeshCache } from './items/importedMeshItem';
 import { beginMeshRequest, dropMeshFile, receiveMeshFile } from './meshFiles';
 
 /** Initialize the geometry kernel selected by the INIT message. */
@@ -219,14 +214,6 @@ self.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
 
       case 'CANCEL':
         cancelRequest(message.requestId);
-        break;
-
-      case 'CLEANUP':
-        clearAllCaches();
-        clearBaseplateCaches();
-        clearMeshImprintCache();
-        clearImportedMeshCache();
-        respond({ type: 'CLEANUP_DONE' });
         break;
     }
   })().finally(endMeshRequest);

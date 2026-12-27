@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import { DEFAULT_LID_HINGE_CONFIG, DEFAULT_LID_SLIDE_CONFIG } from '@/shared/types/bin';
+import {
+  DEFAULT_LID_HINGE_CONFIG,
+  DEFAULT_LID_SLIDE_CONFIG,
+  DEFAULT_TRAY_BOTTOM,
+} from '@/shared/types/bin';
 import type { BinParams, LidSlideConfig } from '@/shared/types/bin';
 import type { CellMask } from '@/shared/utils/cellMask';
 import en from '@/i18n/locales/en';
@@ -12,7 +16,11 @@ import {
   hasLidBlocker,
   isLidBlockedBySection,
 } from './lidCompatibility';
-import type { LidCompatibilityId, LidCompatibilitySeverity } from './lidCompatibility';
+import type {
+  LidCompatibilityId,
+  LidCompatibilitySeverity,
+  LidConflictSection,
+} from './lidCompatibility';
 
 function withOverrides(overrides: Partial<BinParams>): BinParams {
   return { ...DEFAULT_BIN_PARAMS, ...overrides };
@@ -1063,6 +1071,70 @@ describe('checkLidCompatibility — magnetic attachment (#2694)', () => {
     const issue = checkLidCompatibility(params).find((i) => i.id === 'magnetTooDeepForBin');
     expect(issue?.severity).toBe('warning');
   });
+
+  describe('room for the magnet', () => {
+    type Base = BinParams['base'];
+    const onBase = (base: Partial<Base>): Base => ({ ...DEFAULT_BIN_PARAMS.base, ...base });
+    const FLAT = onBase({ style: 'flat' });
+    const RAISED = onBase({ style: 'lid', trayBottom: DEFAULT_TRAY_BOTTOM });
+    const NESTING = onBase({
+      style: 'lid',
+      trayBottom: { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true },
+    });
+    const verdict = (
+      overrides: Partial<BinParams>,
+      depth: number
+    ): LidCompatibilitySeverity | undefined =>
+      checkLidCompatibility(
+        magnetic(overrides, { retentionMagnet: { diameter: 6, depth, edgeMagnets: 0 } })
+      ).find((i) => i.id === 'magnetTooDeepForBin')?.severity;
+
+    it.each([
+      ['flat', FLAT],
+      ['raised lid', RAISED],
+      ['nesting', NESTING],
+    ] as const)('takes a magnet up to 5.5 mm deep in a 1u bin with a %s base', (_name, base) => {
+      const at = (depth: number): LidCompatibilitySeverity | undefined =>
+        verdict({ height: 1, base }, depth);
+      expect([2, 2.4, 3, 5.5].map(at)).toEqual([undefined, undefined, undefined, undefined]);
+      // This one stands out of the pocket that the generator can cut, and holds the lid up.
+      expect(at(6)).toBe('blocker');
+    });
+
+    it('measures the same room at a low height unit', () => {
+      const at = (depth: number): LidCompatibilitySeverity | undefined =>
+        verdict({ height: 2, heightUnitMm: 3.5, base: FLAT }, depth);
+      expect([2, 3, 3.84].map(at)).toEqual([undefined, undefined, undefined]);
+      // Each step deeper also lowers the pad, so this one no longer fits.
+      expect(at(3.86)).toBe('blocker');
+    });
+
+    it('counts an exterior wall collar, which lifts the pads', () => {
+      expect(verdict({ height: 1, base: FLAT, extraWallHeightMm: 1 }, 6)).toBeUndefined();
+    });
+
+    it('keeps the verdicts of a bin with a socket', () => {
+      const at = (depth: number): LidCompatibilitySeverity | undefined =>
+        verdict({ height: 1 }, depth);
+      expect([1, 1.5, 2, 2.4, 3].map(at)).toEqual([
+        undefined,
+        undefined,
+        'warning',
+        'blocker',
+        'blocker',
+      ]);
+    });
+
+    it.each(['standard', 'flat', 'lid'] as const)(
+      'keeps the verdicts of a base-only bin with a %s base',
+      (style) => {
+        const base = onBase({ style, tile: true });
+        expect(verdict({ height: 3, base }, 6)).toBeUndefined();
+        expect(verdict({ height: 1, base }, 2)).toBe('warning');
+        expect(verdict({ height: 1, base }, 3)).toBe('blocker');
+      }
+    );
+  });
 });
 
 /**
@@ -1370,20 +1442,131 @@ const ALL_ISSUES: Record<LidCompatibilityId, LidCompatibilitySeverity> = {
   slanted: 'blocker',
 };
 
+const enabledLid = (lid: Partial<BinParams['lid']> = {}): BinParams['lid'] => ({
+  ...DEFAULT_BIN_PARAMS.lid,
+  enabled: true,
+  ...lid,
+});
+
+const ALL_IDS = Object.keys(ALL_ISSUES) as LidCompatibilityId[];
+
+/** A design for each blocker, and the section that must then badge its header. */
+const BLOCKED_DESIGNS: readonly (readonly [
+  LidCompatibilityId,
+  LidConflictSection | null,
+  Partial<BinParams>,
+])[] = [
+  ['slanted', null, { slant: { angleDeg: 45, side: 'back' } }],
+  ['wallCutoutsAllSides', 'walls', { walls: allFourCutouts(100) }],
+  [
+    'tallDividerPieces',
+    'dividerPieces',
+    { style: 'slotted', dividerPieces: { ...DEFAULT_BIN_PARAMS.dividerPieces, height: 100 } },
+  ],
+  ['handlesAllSides', 'handles', { handles: allFourHandles(92) }],
+  [
+    'magnetTooDeepForBin',
+    null,
+    {
+      height: 1,
+      lid: enabledLid({
+        attachment: 'magnetic',
+        retentionMagnet: { diameter: 6, depth: 6, edgeMagnets: 0 },
+      }),
+    },
+  ],
+  ['magnetBinTooSmall', null, { width: 0.5, lid: enabledLid({ attachment: 'magnetic' }) }],
+  [
+    'slideFlushNeedsNoLip',
+    'base',
+    {
+      lid: enabledLid({
+        attachment: 'slide',
+        slide: { ...DEFAULT_LID_SLIDE_CONFIG, placement: 'flush' },
+      }),
+    },
+  ],
+  ['slideUnbuildable', null, { height: 1, lid: enabledLid({ attachment: 'slide' }) }],
+  ['slideSlotConflict', null, { style: 'slotted', lid: enabledLid({ attachment: 'slide' }) }],
+  [
+    'slideFillTooHigh',
+    null,
+    {
+      height: 6,
+      style: 'solid',
+      base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+      lid: enabledLid({ attachment: 'slide' }),
+    },
+  ],
+  [
+    'hingeUnbuildable',
+    null,
+    {
+      cellMask: { cols: 2, rows: 2, cells: [0, 1, 1, 1] },
+      lid: enabledLid({ attachment: 'hinge' }),
+    },
+  ],
+  [
+    'hingeStackableTop',
+    null,
+    { height: 6, lid: enabledLid({ attachment: 'hinge', stackableTop: true }) },
+  ],
+];
+
+describe('facts about each lid issue', () => {
+  it('keeps the list of one-line notes', () => {
+    expect(ALL_IDS.filter((id) => LID_ISSUES_WITHOUT_DETAIL.has(id)).sort()).toEqual([
+      'shortBin',
+      'slanted',
+      'slideWallPattern',
+      'topDownCutoutsAtLip',
+      'wallPattern',
+    ]);
+  });
+
+  it('keeps the rail on a wall that an issue only points at', () => {
+    const keepsRail = (id: LidCompatibilityId): boolean =>
+      computeDisabledRails([{ id, severity: 'warning', sides: ['left'] }]).size === 0;
+    expect(ALL_IDS.filter(keepsRail).sort()).toEqual([
+      'compartmentDividers',
+      'handles',
+      'knifeSlots',
+      'labelTabs',
+      'openSides',
+      'slideChannelInterrupted',
+      'slideRimInterrupted',
+      'wallCutouts',
+    ]);
+  });
+
+  it('has a design for every blocker', () => {
+    expect(BLOCKED_DESIGNS.map(([id]) => id).sort()).toEqual(
+      ALL_IDS.filter((id) => ALL_ISSUES[id] === 'blocker').sort()
+    );
+  });
+
+  it.each(BLOCKED_DESIGNS)('badges the right section for %s (%s)', (id, section, overrides) => {
+    const params = withOverrides({ lid: enabledLid(), ...overrides });
+    const blockers = checkLidCompatibility(params).filter((i) => i.severity === 'blocker');
+    expect(blockers.map((i) => i.id)).toEqual([id]);
+    const sections: readonly LidConflictSection[] = ['walls', 'dividerPieces', 'handles', 'base'];
+    expect(sections.filter((name) => isLidBlockedBySection(params, name))).toEqual(
+      section === null ? [] : [section]
+    );
+  });
+});
+
 describe('lid compatibility notes', () => {
   it('has a detail behind the dot for every note but the one-line ones', () => {
-    const ids = Object.keys(ALL_ISSUES) as LidCompatibilityId[];
-    expect(ids.map((id) => [id, `binDesigner.lid.compat.${id}Detail` in en])).toEqual(
-      ids.map((id) => [id, !LID_ISSUES_WITHOUT_DETAIL.has(id)])
+    expect(ALL_IDS.map((id) => [id, `binDesigner.lid.compat.${id}Detail` in en])).toEqual(
+      ALL_IDS.map((id) => [id, !LID_ISSUES_WITHOUT_DETAIL.has(id)])
     );
   });
 
   it('names a fix for every blocker the lid toggle can report on its own', () => {
     // A lone blocker reads `compat.fix.{id}` into the toggle's reason, and a
     // missing key renders as the raw key. A slant states itself instead.
-    const blockers = (Object.keys(ALL_ISSUES) as LidCompatibilityId[]).filter(
-      (id) => ALL_ISSUES[id] === 'blocker' && id !== 'slanted'
-    );
+    const blockers = ALL_IDS.filter((id) => ALL_ISSUES[id] === 'blocker' && id !== 'slanted');
     expect(blockers.filter((id) => !(`binDesigner.lid.compat.fix.${id}` in en))).toEqual([]);
   });
 });

@@ -19,6 +19,7 @@ import type { GridfinityItem } from '@/shared/types/item';
 import type {
   WorkerMessage,
   CombinedCompanion,
+  ExportCombinedPayload,
   ExportFormat,
   FitTestExportOptions,
   LabelPlateExportOptions,
@@ -36,6 +37,7 @@ import type { Result, StorageMeshMissingError } from '@/core/result';
 import { MeshUnavailableError } from './meshDelivery';
 import type { PreparedMeshes } from './meshDelivery';
 import { canRunAgain } from './bridgeTypes';
+import { lostItsWorker } from './crashRetry';
 import type {
   ExportResult,
   DividersExportResult,
@@ -49,6 +51,7 @@ import type {
 } from './bridgeTypes';
 import type { RequestMetrics, RequestRun } from './requestMetrics';
 import type { WorkerResetReason } from '@/shared/generation/generationMetrics';
+import { getErrorCode } from '@/shared/utils/errors';
 
 export interface BridgeExportContext {
   /** Claim `slot` for a new call; the answer says whether that call is still the latest. */
@@ -85,7 +88,8 @@ interface RunOptions {
  * time: an older call that finishes gathering after a newer one must not
  * cancel it and post its stale params, so it rejects as superseded instead. A
  * design whose mesh file is missing rejects rather than export without its
- * pocket.
+ * pocket. A call that loses its worker after a newer one claimed its slot is
+ * superseded too: a caller that ran it again would take the slot back.
  */
 function runExport<T>(
   ctx: BridgeExportContext,
@@ -116,7 +120,10 @@ function runExport<T>(
       run?.posted();
     });
   };
-  return untracked ? send(null) : ctx.requestMetrics.track(buildMessage(''), send);
+  const answer = untracked ? send(null) : ctx.requestMetrics.track(buildMessage(''), send);
+  return answer.catch((error: unknown) => {
+    throw lostItsWorker(error) && !isLatest() ? new Error('Export superseded') : error;
+  });
 }
 
 export function exportBin(
@@ -172,6 +179,8 @@ type CombinedAttempt = CombinedExportResult & {
  *   out-of-memory failure means the bin is too big on its own.
  * - Out of memory on a part: the worker sends back the bin and the parts it
  *   did not build, and each of those runs alone on a new worker.
+ * - `rerunAfterCrash`: a request that crashes the kernel itself, for the bin or
+ *   for a part alone, runs once more too. The export has one such second try.
  */
 export async function exportCombined(
   ctx: BridgeExportContext,
@@ -184,11 +193,12 @@ export async function exportCombined(
     bedFit?: { printBed: { widthMm: number; depthMm: number }; nozzleSizeMm: number };
     onProgress?: (progress: number) => void;
     untracked?: boolean;
-    only?: CombinedCompanion;
+    only?: ExportCombinedPayload['only'];
+    rerunAfterCrash?: boolean;
   }
 ): Promise<CombinedExportResult> {
   const isLatest = ctx.claimExportSlot('combined');
-  const request = (only?: CombinedCompanion, onProgress?: (progress: number) => void) =>
+  const request = (only?: ExportCombinedPayload['only'], onProgress?: (progress: number) => void) =>
     runExport<CombinedAttempt>(
       ctx,
       'combined',
@@ -210,19 +220,33 @@ export async function exportCombined(
       { isLatest, untracked: options?.untracked }
     );
 
-  const exportWithRecovery = async (): Promise<CombinedExportResult> => {
-    let attempt: CombinedAttempt;
+  let secondTryLeft = true;
+  const requestAgainIf = async (
+    helps: (error: unknown) => boolean,
+    ...args: Parameters<typeof request>
+  ): Promise<CombinedAttempt> => {
     try {
-      attempt = await request(options?.only, options?.onProgress);
+      return await request(...args);
     } catch (error) {
-      if (!canRunAgain(error) || !isLatest()) throw error;
+      if (!secondTryLeft || !helps(error)) throw error;
+      secondTryLeft = false;
       // The crash reply already replaced the worker, and a second reset would
       // orphan the start of that new worker.
       ctx.holdPreview();
-      attempt = await request(options?.only, options?.onProgress);
+      return request(...args);
     }
+  };
+  const rerun = options?.rerunAfterCrash === true;
+  // A part that runs alone has an empty heap already, so out of memory is final.
+  const partHelps = (error: unknown): boolean =>
+    rerun && lostItsWorker(error) && getErrorCode(error) !== 'OUT_OF_MEMORY';
 
-    const { unfinished, ...first } = attempt;
+  const exportWithRecovery = async (): Promise<CombinedExportResult> => {
+    const { unfinished, ...first } = await requestAgainIf(
+      rerun ? lostItsWorker : canRunAgain,
+      options?.only,
+      options?.onProgress
+    );
     if (!unfinished || unfinished.length === 0) return first;
 
     const pieces = [...first.pieces];
@@ -235,7 +259,7 @@ export async function exportCombined(
         'Worker was reset to export the next part on a new kernel',
         index === 0 ? 'oom' : 'fresh_kernel'
       );
-      const part = await request(companion);
+      const part = await requestAgainIf(partHelps, companion);
       pieces.push(...part.pieces);
       lidFaceGroups ??= part.lidFaceGroups;
       options?.onProgress?.(0.95 + (0.05 * (index + 1)) / unfinished.length);

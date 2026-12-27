@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { batch } from '@/core/cqrs';
 import { useSelectionStore } from '@/core/store/selection';
@@ -19,6 +19,7 @@ import { expandPairIds } from '@/shared/utils/binPairs';
 import type { BinId, CategoryId, LayerId } from '@/core/types';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { DialogMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { formatHeightUnits } from '@/shared/utils/heightUnits';
 
@@ -68,6 +69,10 @@ export function MultiBinContextMenu({
   const [showLayerPicker, setShowLayerPicker] = useState(false);
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [showMergeDialog, setShowMergeDialog] = useState(false);
+  const closeMergeDialog = () => {
+    setShowMergeDialog(false);
+    onClose();
+  };
 
   // Get bins and categorize them
   const bins = findBinsByIds(layout, binIds);
@@ -336,15 +341,9 @@ export function MultiBinContextMenu({
         />
       </div>
       {showMergeDialog && (
-        <Suspense fallback={null}>
-          <MakeBentoDialog
-            open
-            onClose={() => {
-              setShowMergeDialog(false);
-              onClose();
-            }}
-          />
-        </Suspense>
+        <DialogMountBoundary mountName="MakeBentoDialog" onClose={closeMergeDialog}>
+          <MakeBentoDialog open onClose={closeMergeDialog} />
+        </DialogMountBoundary>
       )}
     </ContextMenuContainer>
   );

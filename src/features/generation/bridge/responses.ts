@@ -40,7 +40,6 @@ export type WorkerResponse =
   | FitTestExportResultResponse
   | ImportMeshResultResponse
   | ImportMeshErrorResponse
-  | CleanupDoneResponse
   | WarmDoneResponse
   | ErrorResponse;
 
@@ -52,10 +51,6 @@ export interface WorkerCacheStats {
   readonly evictions: number;
   readonly size: number;
   readonly maxSize: number;
-}
-
-export interface CleanupDoneResponse {
-  readonly type: 'CLEANUP_DONE';
 }
 
 export interface WarmDoneResponse {
