@@ -19,13 +19,15 @@ src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutCanvas3
 src/features/bin-designer/components/panel/CutoutsSection/renderer/SceneContent.tsx
   s_16e4c3aefa66e5::t_14504bfc948035 95,116-117,119
 src/features/bin-designer/components/panel/CutoutsSection/renderer/SmartGuides3D.tsx
-  s_0cdb0d9d5c1db8::t_1714678692e5e3 4-6,10,24-26,28-42,44-80,83-87,89-93,95-111,113-121,124-125,128-139,143-144
+  s_0cdb0d9d5c1db8::t_1714678692e5e3 4-6,10,24-26,28-42,43,44-80,83-87,89-93,95-111,113-121,124-125,128-139,143-144
 src/features/bin-designer/components/panel/CutoutsSection/renderer/sceneContentTypes.ts
   s_37d1e98be2413d::t_b8e92499fb2af6 143-144
 src/features/bin-designer/components/panel/CutoutsSection/useCutoutInteraction.ts
   s_16e4c3aefa66e5::t_057c140fe11a98 100-101,381,388,534
 src/features/bin-designer/components/panel/CutoutsSection/useCutoutPointerHandlers.ts
   s_044f3da04bc450::t_5eb325a78693d7 61-62,69,86-87,108-109,116,132-133,135,143-152,223,239-240,243,259-266,286-296
+src/features/bin-designer/components/panel/CutoutsSection/renderer/LeanOpenings3D.tsx
+  s_be889b4b0a110f::t_7da24630c6c6ca 1-3,4-5,8,10-14,16,19-22,24-33,35-43,45-58
 ---
 {
   "schema_version": "authorship/3.0.0",
