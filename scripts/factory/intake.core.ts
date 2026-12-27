@@ -281,8 +281,8 @@ export function buildTriagePrompt(
     kind === 'error'
       ? [
           "  - spec: the report points at one fault in this app's code that an agent can find and fix in one pull request of under about 400 changed lines, tests included.",
-          "  - noise: no change to this app can stop the error, or the report has no frame in the app's code and nothing else in it names the fault. Examples: a script that the app does not load, such as a browser extension; a promise rejection whose value is not an Error, because app code rejects only with Error objects; a failure of the browser or the device, such as no memory, that the app cannot prevent; a bare message such as `Failed to fetch`. GitHub shows your reason when the issue closes.",
-          "  - decision: the report has a frame in the app's code or names the fault, but the fix needs a product decision or is too large for one pull request.",
+          "  - noise: no change to this app can stop the error, or the report has no frame in the app's code, names no fault, and reports no spike. Examples: a script that the app does not load, such as a browser extension; a promise rejection whose value is not an Error, because app code rejects only with Error objects; a failure of the browser or the device, such as no memory, that the app cannot prevent; a bare message such as `Failed to fetch`. GitHub shows your reason when the issue closes.",
+          "  - decision: the report shows a spike (`Spike: N events`) but no fault, it has a frame in the app's code but the cause is not clear, the fix needs a product decision, or the fix is too large for one pull request.",
         ]
       : [
           '  - spec: the report describes one change that an agent can make in one pull request of under about 400 changed lines, tests included.',

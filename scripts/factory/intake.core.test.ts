@@ -429,7 +429,8 @@ describe('buildTriagePrompt', () => {
     expect(prompt).not.toContain('- question:');
     expect(prompt).toContain('STATUS: spec, noise, or decision');
     expect(prompt).toMatch(/- noise: .*no frame in the app's code/);
-    expect(prompt).toMatch(/- decision: the report has a frame in the app's code/);
+    expect(prompt).toMatch(/- noise: .*no spike/);
+    expect(prompt).toMatch(/- decision: .*a spike .*frame in the app's code .*cause is not clear/);
     expect(buildTriagePrompt(detail, context, config)).not.toContain('- noise:');
   });
 
