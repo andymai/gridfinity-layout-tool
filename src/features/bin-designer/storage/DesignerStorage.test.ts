@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { reloadAfter, saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 const trackDesignCreatedMock = vi.fn();
@@ -673,6 +674,22 @@ describe('DesignerStorage', () => {
   });
 
   describe('deleteDesign', () => {
+    it('lets the app reload past an edit of it that failed to save', async () => {
+      await saveDesign({
+        id: designId('delete-test'),
+        name: 'Delete Me',
+        params: DEFAULT_BIN_PARAMS,
+        thumbnail: null,
+        exportFileNameConfig: null,
+      });
+      for (const item of ['design:delete-test', 'design-name:delete-test'])
+        reloadAfter(item, Promise.resolve(false));
+      expect(await saveEdits()).toBe(false);
+
+      expectOk(await deleteDesign(designId('delete-test')));
+      expect(await saveEdits()).toBe(true);
+    });
+
     it('should delete an existing design', async () => {
       await saveDesign({
         id: designId('delete-test'),

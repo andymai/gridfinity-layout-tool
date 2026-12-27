@@ -30,6 +30,7 @@ export {
   clearAllStorage,
   waitForAutoSave,
   waitForSavedLayout,
+  waitForNothingUnsaved,
   resetViewport,
   getNewestBin,
   getBinByIndex,

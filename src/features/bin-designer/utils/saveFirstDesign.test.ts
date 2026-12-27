@@ -2,6 +2,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { getStaticTranslation } from '@/i18n';
 import { err, storageUnavailable } from '@/core/result';
+import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { _resetDesignSaveGate, takeUnsavedEdit } from '../hooks/designSaveGate';
@@ -14,6 +15,7 @@ vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: () => {} }));
 beforeEach(() => {
   vi.restoreAllMocks();
   _resetDesignSaveGate();
+  _resetSaversForTests();
   resetAllStores();
   useDesignerStore.setState({
     itemKind: 'bin',
@@ -32,6 +34,17 @@ it('stores an edit made while the first save runs, in the same design', async ()
   const designs = expectOk(await DesignerStorage.listDesigns());
   expect(designs).toHaveLength(before + 1);
   expect(designs.find(({ id }) => id === saved.id)?.params?.wallThickness).toBe(1.6);
+});
+
+it('makes a reload wait for the first save and for a rename during it', async () => {
+  const stored: string[] = [];
+  for (const name of ['Screws', 'Bolts']) {
+    void saveFirstDesign(name, getStaticTranslation).then((saved) =>
+      stored.push(expectOk(saved).name)
+    );
+  }
+  expect(await saveEdits()).toBe(true);
+  expect(stored).toEqual(['Screws', 'Bolts']);
 });
 
 it('stores one design when two first saves overlap, under the later name', async () => {

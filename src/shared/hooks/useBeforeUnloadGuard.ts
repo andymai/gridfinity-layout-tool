@@ -5,17 +5,20 @@ import { isAppDataCleared } from '@/core/storage/dataCleared';
  * Asks before the tab closes or reloads while `active` is true. The listener
  * exists only while active: a standing `beforeunload` listener keeps Firefox
  * from putting the page in the back/forward cache.
+ *
+ * `isSaved` (a stable function) is asked as the page goes: a save that just ended
+ * lets it go before React has drawn that save.
  */
-export function useBeforeUnloadGuard(active: boolean): void {
+export function useBeforeUnloadGuard(active: boolean, isSaved?: () => boolean): void {
   useEffect(() => {
     if (!active) return;
 
     const guard = (event: BeforeUnloadEvent): void => {
-      if (isAppDataCleared()) return;
+      if (isAppDataCleared() || isSaved?.()) return;
       event.preventDefault();
     };
 
     window.addEventListener('beforeunload', guard);
     return () => window.removeEventListener('beforeunload', guard);
-  }, [active]);
+  }, [active, isSaved]);
 }

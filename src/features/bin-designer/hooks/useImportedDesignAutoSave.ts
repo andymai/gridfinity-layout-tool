@@ -23,6 +23,7 @@ import {
 import { useDesignerStore } from '../store';
 import { registerDesign } from '../store/customBinRegistry';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
+import { designItem } from './designSaveGate';
 import { useDebouncedDesignWrite } from './useDebouncedDesignWrite';
 
 const AUTO_SAVE_DELAY_MS = 1000;
@@ -33,7 +34,8 @@ async function persistFootprint(
   structure: ItemStructure
 ): Promise<boolean> {
   const existing = await loadDesign(toDesignId(id));
-  if (!isOk(existing)) return false;
+  // A design deleted meanwhile has nowhere left to save to.
+  if (!isOk(existing)) return existing.error.code === 'STORAGE_NOT_FOUND';
   const result = await saveDesign({
     ...existing.value,
     kind: 'importedMesh',
@@ -90,9 +92,10 @@ export function useImportedDesignAutoSave(): void {
     }
 
     const id = currentDesignId;
-    footprintWrite.schedule(() => {
-      lastSavedRef.current = { envelope, structure };
-      return persistFootprint(id, envelope, structure);
+    footprintWrite.schedule(designItem(id), () => persistFootprint(id, envelope, structure), {
+      onQueued: () => {
+        lastSavedRef.current = { envelope, structure };
+      },
     });
   }, [itemKind, envelope, structure, currentDesignId, footprintWrite]);
 

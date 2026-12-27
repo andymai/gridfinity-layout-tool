@@ -15,6 +15,7 @@ import {
 } from '@/features/baseplate/storage/BaseplateStorage';
 import { ownedCopyId } from '@/features/baseplate/utils/designOwnership';
 import { claimSelection } from '@/features/baseplate/utils/selectionClaim';
+import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { useBaseplateLibrary } from './useBaseplateLibrary';
 
 const params: StoredBaseplateParams = {
@@ -45,6 +46,19 @@ describe('useBaseplateLibrary', () => {
 
   afterEach(() => {
     closeBaseplateDb();
+  });
+
+  it('has stored a new name when the app reloads itself', async () => {
+    _resetSaversForTests();
+    const saved = await saveDesign({ name: 'Baseplate 1', params, thumbnail: null });
+    if (!isOk(saved)) throw new Error('saveDesign failed');
+    const { result } = renderHook(() => useBaseplateLibrary());
+    await act(async () => {
+      void result.current.renameDesign(saved.value.id, 'Top drawer');
+      expect(await saveEdits()).toBe(true);
+    });
+    const stored = await loadDesign(saved.value.id);
+    expect(isOk(stored) && stored.value.name).toBe('Top drawer');
   });
 
   it('forkActive detaches the active design into an unsaved draft holding copied params', async () => {
