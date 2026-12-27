@@ -49,13 +49,19 @@ const noopStorage = {
   removeItem: () => undefined,
 };
 
+let saveError: unknown = null;
+
+/** Why the last save failed, or null when it worked. The store holds the values in both cases. */
+export const spaceMouseSaveError = (): unknown => saveError;
+
 const settingsStorage = {
   getItem: (name: string) => localStorage.getItem(name),
   setItem: (name: string, value: string) => {
     try {
       localStorage.setItem(name, value);
-    } catch {
-      /* private mode / quota: the settings live for this page only */
+      saveError = null;
+    } catch (cause) {
+      saveError = cause;
     }
   },
   removeItem: (name: string) => localStorage.removeItem(name),
