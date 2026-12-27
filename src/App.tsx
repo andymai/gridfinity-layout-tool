@@ -92,7 +92,8 @@ import {
   remixCommunityDesign,
 } from '@/shell/Modals/DesignGalleryModal/communityDesignerBridge';
 import { usePlaceBinFromURL } from '@/features/bin-designer/hooks/usePlaceBinInLayout';
-import { useBackgroundThumbnailRegen, useMeshFileMaintenance } from '@/features/bin-designer';
+import { useBackgroundThumbnailRegen } from '@/features/bin-designer/hooks/useBackgroundThumbnailRegen';
+import { useMeshFileMaintenance } from '@/features/bin-designer/hooks/useMeshFileMaintenance';
 import { useSpaceMouseDevice } from '@/shared/spacemouse/useSpaceMouseDevice';
 import { useCommunityPublishReturn } from '@/shared/hooks/useCommunityPublishReturn';
 import { useCommunityLikeReturn } from '@/shell/hooks/useCommunityLikeReturn';
