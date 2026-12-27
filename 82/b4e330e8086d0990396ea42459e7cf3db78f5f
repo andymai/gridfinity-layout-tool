@@ -1,28 +1,23 @@
-apps/docs/concepts/print-bed-fit.md
-  s_1656c38c3f3630::t_9582cd8f0ae4af 12,71
-src/shared/utils/flatPartSeams.test.ts
-  s_1656c38c3f3630::t_746d7e6d199544 1-35
-src/features/generation/worker/generators/flatPartSplit.ts
-  s_1656c38c3f3630::t_9582cd8f0ae4af 28-30,274-284,286-287,304-314
-  s_1656c38c3f3630::t_34a0b384cb7b35 315
-src/shell/layoutExport/planLayoutBinExport.ts
-  s_1656c38c3f3630::t_9582cd8f0ae4af 165,167
-src/features/generation/worker/generators/lidBedSplit.kernel.test.ts
-  s_1656c38c3f3630::t_5623fbfbec9137 11,132,134-135
-  s_1656c38c3f3630::t_9582cd8f0ae4af 12,16,53-60,144,150
-  s_1656c38c3f3630::t_6acae1baa1b816 38-42,68,71,90,94,133,136-141
 src/shared/utils/flatPartSeams.ts
-  s_1656c38c3f3630::t_746d7e6d199544 1-39
-src/features/generation/worker/generators/lidOrchestrator.ts
-  s_1656c38c3f3630::t_9582cd8f0ae4af 24,313-317,348,361-365
-src/shell/layoutExport/buildLayoutManifest.test.ts
-  s_1656c38c3f3630::t_9582cd8f0ae4af 87
+  s_1656c38c3f3630::t_191c9c97549805 1-39
+src/shared/utils/flatPartSeams.test.ts
+  s_1656c38c3f3630::t_191c9c97549805 1-35
+apps/docs/concepts/print-bed-fit.md
+  s_19c1e8547e0d4e::t_8b555148f6341b 12,71
 apps/docs/designer/lids.md
-  s_1656c38c3f3630::t_9582cd8f0ae4af 22,168,170
+  s_bcf8548eff3923::t_fa5df810433f5a 22,168,170
+src/features/generation/worker/generators/flatPartSplit.ts
+  s_1656c38c3f3630::t_2c65d5ec8c9a2e 28-30,274-284,286-287,304-315
+src/features/generation/worker/generators/lidOrchestrator.ts
+  s_37d1e98be2413d::t_28daaa65393220 24,313-317,348,361-365
+src/shell/layoutExport/buildLayoutManifest.test.ts
+  s_16e4c3aefa66e5::t_86514f958448c3 87
+src/shell/layoutExport/planLayoutBinExport.ts
+  s_16e4c3aefa66e5::t_7830843f17b0e8 165,167
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.7",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "82b4e330e8086d0990396ea42459e7cf3db78f5f",
   "prompts": {},
   "sessions": {
@@ -31,6 +26,38 @@ apps/docs/designer/lids.md
         "tool": "claude",
         "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
         "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
