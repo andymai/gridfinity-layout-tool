@@ -25,12 +25,12 @@ graph TB
 
 ## Print Estimates
 
-| Metric       | Formula                                            |
-| ------------ | -------------------------------------------------- |
-| Filament (m) | plastic volume ÷ 1.75 mm filament cross-section    |
-| Time (h)     | scaled minutes per metre + overhead per plate      |
-| Spools       | filament ÷ `metersPerKg` (% below one, else count) |
-| Cost         | filament ÷ `metersPerKg` × `filamentCostPerKg`     |
+| Metric       | Formula                                                                           |
+| ------------ | --------------------------------------------------------------------------------- |
+| Filament (m) | plastic volume ÷ (π × (1.75 mm ÷ 2)²)                                             |
+| Time (h)     | scaled minutes per metre + overhead per plate                                     |
+| Spools       | filament ÷ `metersPerKg`, as a % below one spool, else rounded up to the next 0.1 |
+| Cost         | filament ÷ `metersPerKg` × `filamentCostPerKg`                                    |
 
 ## Settings Dependencies
 

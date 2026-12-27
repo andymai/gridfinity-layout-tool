@@ -44,8 +44,9 @@ export const scoopMultiSide: ScenarioCase[] = CASES.map(({ label, sides }) =>
 );
 
 /**
- * A coincident pair of ramps fuses to a sliver rather than an error, so the mesh
- * would look fine and the export would carry a zero-thickness face.
+ * `resolveScoopSides` drops a repeat in `sides`. Two ramps in one place would fuse
+ * to a sliver rather than an error, so the mesh would look fine and the export
+ * would carry a zero-thickness face.
  */
 export const scoopSidesDeduped: ScenarioCase[] = [
   defineScenario('scoop multi-side #4123', 'a repeated wall builds one ramp', {
