@@ -448,6 +448,15 @@ describe('blobStore', () => {
       ]);
     });
 
+    it('lets a repeated upload replace its own file only where the caller allows it', async () => {
+      mockPut.mockResolvedValue({ url: 'u' });
+      await putAllOrNone([{ ...upload('a.webp'), allowOverwrite: true }, upload('b.webp')]);
+      expect(mockPut.mock.calls.map((call) => call[2] as object)).toEqual([
+        expect.objectContaining({ allowOverwrite: true }),
+        expect.objectContaining({ allowOverwrite: false }),
+      ]);
+    });
+
     it('deletes the files that landed, also after the failure, and throws that failure', async () => {
       const failure = new Error('outage');
       mockPut
@@ -459,6 +468,22 @@ describe('blobStore', () => {
       await expect(putAllOrNone(FILES)).rejects.toBe(failure);
       expect(mockDel).toHaveBeenCalledTimes(1);
       expect(mockDel).toHaveBeenCalledWith(['u/a', 'u/c']);
+    });
+
+    it('deletes a file whose answer got lost too, where the path is the caller’s own', async () => {
+      const failure = new Error('outage');
+      mockPut.mockResolvedValueOnce({ url: 'u/a' }).mockRejectedValue(failure);
+      mockDel.mockResolvedValue(undefined);
+      const own = { allowOverwrite: true };
+      await expect(
+        putAllOrNone([
+          { ...upload('a.webp'), ...own },
+          { ...upload('b.webp'), ...own },
+          { ...upload('c.webp'), ...own, addRandomSuffix: true },
+          upload('d.webp'),
+        ])
+      ).rejects.toBe(failure);
+      expect(mockDel.mock.calls).toEqual([[['u/a', 'b.webp']]]);
     });
 
     it('deletes nothing when nothing landed', async () => {

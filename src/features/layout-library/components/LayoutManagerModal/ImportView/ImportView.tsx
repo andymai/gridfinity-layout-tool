@@ -9,9 +9,10 @@ import { Button } from '@/design-system';
 import { ImportDropZone } from '@/shared/components/ImportDropZone';
 import { ImportValidationErrors } from '@/shared/components/ImportValidationErrors';
 import { ImportPreviewPanel } from '@/shared/components/ImportPreviewPanel';
+import { leavingPreview } from '@/shared/utils/previewEdits';
 
 interface ImportViewProps {
-  onImport: (layout: Layout) => void;
+  onImport: (layout: Layout) => void | Promise<void>;
   onImportArchive?: (archive: LayoutArchive) => void;
   onCancel: () => void;
 }
@@ -157,12 +158,14 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
 
   const handleImport = useCallback(async () => {
     if (!validLayout) return;
+    // It asks before the designs, which go to the library at once.
+    await leavingPreview(async () => {
+      // Restore embedded designs if present in the raw JSON
+      const { restoreEmbeddedDesigns } = await import('@/core/storage');
+      const { layout: updatedLayout } = await restoreEmbeddedDesigns(jsonText, validLayout);
 
-    // Restore embedded designs if present in the raw JSON
-    const { restoreEmbeddedDesigns } = await import('@/core/storage');
-    const { layout: updatedLayout } = await restoreEmbeddedDesigns(jsonText, validLayout);
-
-    onImport(updatedLayout);
+      await onImport(updatedLayout);
+    }, undefined);
   }, [validLayout, jsonText, onImport]);
 
   const handleImportArchive = useCallback(() => {

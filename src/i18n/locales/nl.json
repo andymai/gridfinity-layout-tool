@@ -5254,6 +5254,7 @@
   "layouts.copyName": "{name} (kopie)",
   "layouts.importedName": "{name} (geïmporteerd)",
   "share.banner.discardMessage": "Alle wijzigingen gaan verloren. Je keert terug naar je vorige layout.",
+  "share.banner.leaveMessage": "Je wijzigingen in \"{name}\" zijn niet opgeslagen. Ze gaan verloren als je een andere layout opent.",
   "share.banner.discardTitle": "Gedeelde layout verwijderen?",
   "share.banner.discarded": "Gedeelde layout verwijderd",
   "share.banner.noLipDesignName": "Bak {width} × {depth} × {height}, zonder stapelrand",

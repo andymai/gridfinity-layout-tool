@@ -5254,6 +5254,7 @@
   "layouts.copyName": "{name} (kopia)",
   "layouts.importedName": "{name} (importerad)",
   "share.banner.discardMessage": "Eventuella ändringar du gjort går förlorade. Du återgår till din tidigare layout.",
+  "share.banner.leaveMessage": "Dina ändringar i \"{name}\" är inte sparade. De går förlorade när du öppnar en annan layout.",
   "share.banner.discardTitle": "Släng delad layout?",
   "share.banner.discarded": "Delad layout slängd",
   "share.banner.noLipDesignName": "{width} × {depth} × {height} bin utan staplingskant",

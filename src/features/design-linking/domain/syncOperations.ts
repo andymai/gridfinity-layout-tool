@@ -51,6 +51,11 @@ export function standsTurned(placed: Footprint, design: Footprints): boolean {
   return standsOn !== undefined && isTurnedPlacement(placed, standsOn);
 }
 
+/** Whether a bin that stood `turned` with the size `then` stands so now, if it only turned since. */
+export function turnedSince(turned: boolean, then: Footprint, now: Footprint): boolean {
+  return isTurnedPlacement(now, then) ? !turned : turned;
+}
+
 /** `size` across the axes when `placed` stands a quarter turn from its design. */
 export function acrossTurn(
   size: SyncableDimensions,

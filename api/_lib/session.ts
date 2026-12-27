@@ -98,6 +98,26 @@ export async function readSession(redis: Redis, token: string): Promise<SessionR
   return parsed;
 }
 
+interface NamedSession {
+  userId: string;
+  signedInAt?: number;
+}
+
+/** The session that a body `{ userId, signedInAt }` names. Null for a client that names none. */
+export function namedSession(body: unknown): NamedSession | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const { userId, signedInAt } = body as { userId?: unknown; signedInAt?: unknown };
+  if (typeof userId !== 'string') return null;
+  return typeof signedInAt === 'number' ? { userId, signedInAt } : { userId };
+}
+
+export function isSameSession(record: SessionRecord, named: NamedSession): boolean {
+  return (
+    record.userId === named.userId &&
+    (named.signedInAt === undefined || record.createdAt === named.signedInAt)
+  );
+}
+
 /** The session behind the request's cookie, or null when there is none or Redis is unavailable. */
 export async function readOptionalSession(req: VercelRequest): Promise<SessionRecord | null> {
   try {

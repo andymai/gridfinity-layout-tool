@@ -12,7 +12,7 @@ import { FAILURE_KEYS } from '../../utils/openChangeLink';
 import type { Opened } from '../../utils/openChangeLink';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
 
-export type ChangeSetSource = Exclude<Opened, { readonly kind: 'reloading' }>;
+export type ChangeSetSource = Exclude<Opened, { readonly kind: 'reloading' | 'kept' }>;
 
 interface AskAiChangeSetDialogProps {
   readonly source: ChangeSetSource;

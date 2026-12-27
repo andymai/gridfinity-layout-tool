@@ -51,6 +51,7 @@ import { deriveAuthorPublicId } from '../_lib/communityIds.js';
 import { dropAccountVersions } from '../_lib/mcp/versionStore.js';
 import { revokeAllGrants } from '../_lib/oauth/store.js';
 import { unlinkSupporterAccount } from '../_lib/supporterLink.js';
+import { isSameSession, namedSession } from '../_lib/session.js';
 import { requireSyncContext } from './_lib/requireSyncContext.js';
 
 const FILES_DEADLINE_MS = 40_000;
@@ -76,7 +77,12 @@ const FILES_DEADLINE_MS = 40_000;
  *                   sets, author set
  *   4b. Assistants: end every OAuth grant, so each connected assistant loses access,
  *                   and drop the copies kept before the writes of assistants
- *   5. Cookie     : clear the session cookie on the responding device
+ *   5. Cookie     : clear the session cookie on the responding device, unless the body
+ *                   names the session
+ *
+ * A body `{ userId, signedInAt }` names the session that the person was asked
+ * about. The cookie can belong to another account by now, after a sign-in in
+ * another tab, and that one must stay.
  *
  * Deny-list membership survives deletion on purpose: the userId is a
  * deterministic hash of the OAuth identity, so deleting the account and
@@ -100,6 +106,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const { session, redis } = context;
 
   const { userId } = session;
+  const named = namedSession(req.body);
+  if (named && !isSameSession(session, named)) {
+    sendError(res, 409, ErrorCode.VALIDATION_ERROR, 'Somebody else is signed in now.');
+    return;
+  }
+
   const deadline = AbortSignal.timeout(FILES_DEADLINE_MS);
   try {
     // 1. Cascade-delete every active session for this user.
@@ -230,8 +242,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     await revokeAllGrants(redis, userId);
     await dropAccountVersions(redis, userId);
 
-    // 5. Clear the session cookie on the device making this request.
-    clearSessionCookie(res);
+    // 5. Clear the session cookie on the device making this request. A newer sign-in can
+    //    replace it while a named answer is on its way, and the cookie of a session that
+    //    no longer exists signs nobody in.
+    if (!named) clearSessionCookie(res);
 
     if (!syncedGone || designsLeft > 0 || prints.photosLeft) {
       logger.error('account-delete: files left', {
