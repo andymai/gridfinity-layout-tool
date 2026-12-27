@@ -188,8 +188,8 @@ function parsePrint(fields: Record<string, string | undefined>): CommunityPrintR
   };
 }
 
-/** Longer than the uploads of one report take. */
-const PRINT_LOCK_TTL_MS = 30_000;
+/** Longer than a request can run (`maxDuration` in vercel.json). */
+const PRINT_LOCK_TTL_MS = 65_000;
 
 /**
  * Runs `write` as the only writer of this report, or gives false while another
@@ -235,27 +235,57 @@ function printFields(record: Omit<CommunityPrintRecord, 'status'>): Record<strin
   };
 }
 
-export async function writeCommunityPrint(
-  redis: Redis,
-  record: CommunityPrintRecord
-): Promise<void> {
-  await redis.hset(communityPrintKey(record.designId, record.authorPublicId), {
-    ...printFields(record),
-    status: record.status,
-  });
+// One script, because reports can hide the print at any moment: an edit must
+// leave the status alone, and must not list the print again. HSETNX gives a new
+// print its status.
+const SAVE_PRINT = `
+redis.call('HSETNX', KEYS[1], 'status', ARGV[1])
+redis.call('HSET', KEYS[1], unpack(ARGV, 5))
+local status = redis.call('HGET', KEYS[1], 'status')
+if status == 'live' then
+  redis.call('ZADD', KEYS[2], ARGV[2], ARGV[3])
+end
+redis.call('SADD', KEYS[3], ARGV[4])
+return status`;
+
+interface PrintSaveRedis extends Redis {
+  communityPrintSave(
+    printKey: string,
+    printsKey: string,
+    printedKey: string,
+    firstStatus: string,
+    createdAt: number,
+    authorPublicId: string,
+    designId: string,
+    ...fields: string[]
+  ): Promise<string>;
 }
 
 /**
- * Writes an edit and gives the status that the print has after it. An edit never
- * writes one: reports can hide the print while its new photos upload.
+ * Stores a print with its place in the lists, and gives the status that it has
+ * after that. `record.status` counts only for a new print.
  */
-export async function editCommunityPrint(
+export async function saveCommunityPrint(
   redis: Redis,
-  record: Omit<CommunityPrintRecord, 'status'>
-): Promise<CommunityPrintStatus | null> {
-  const key = communityPrintKey(record.designId, record.authorPublicId);
-  await redis.hset(key, printFields(record));
-  return parseStatus(await redis.hget(key, 'status'));
+  record: CommunityPrintRecord,
+  userId: string
+): Promise<CommunityPrintStatus> {
+  const { designId, authorPublicId } = record;
+  const client = redis as PrintSaveRedis;
+  if (typeof client.communityPrintSave !== 'function') {
+    client.defineCommand('communityPrintSave', { numberOfKeys: 3, lua: SAVE_PRINT });
+  }
+  const status = await client.communityPrintSave(
+    communityPrintKey(designId, authorPublicId),
+    communityPrintsKey(designId),
+    communityPrintedKey(userId),
+    record.status,
+    record.createdAt,
+    authorPublicId,
+    designId,
+    ...Object.entries(printFields(record)).flat()
+  );
+  return parseStatus(status) ?? record.status;
 }
 
 export async function readCommunityPrint(

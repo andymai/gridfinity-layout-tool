@@ -38,7 +38,6 @@ import {
   communityPrintKey,
   communityPrintReportedKey,
   communityPrintReportsKey,
-  communityPrintedKey,
   communityPrintsKey,
 } from '../_lib/redisKeys.js';
 import { parseReportBody } from '../_lib/communityValidation.js';
@@ -55,14 +54,13 @@ import {
   countCommunityPrints,
   communityPrintAssetUrls,
   deleteCommunityPrint,
-  editCommunityPrint,
   listCommunityPrinterIds,
   lockCommunityPrint,
   readCommunityPrint,
   readCommunityPrints,
+  saveCommunityPrint,
   summarizeCommunityPrints,
   syncCommunityPrintCount,
-  writeCommunityPrint,
 } from '../_lib/communityPrintStore.js';
 import type { CommunityPrintRecord, CommunityPrintStatus } from '../_lib/communityPrintStore.js';
 import { toPrintResponse } from '../_lib/communityPrintResponse.js';
@@ -427,18 +425,13 @@ async function storeUpsert(
   };
 
   try {
-    if (existing === null) await writeCommunityPrint(redis, record);
-    else record.status = (await editCommunityPrint(redis, record)) ?? record.status;
-    // Only a live print joins the public ZSET — that membership IS the list
-    // and the distinct-printer count.
-    if (record.status === 'live') {
-      await redis.zadd(communityPrintsKey(designId), record.createdAt, authorPublicId);
-    }
-    await redis.sadd(communityPrintedKey(session.userId), designId);
+    record.status = await saveCommunityPrint(redis, record, session.userId);
   } catch (writeErr) {
     // The photos are already at public paths; without this the failed edit
-    // strands CDN assets no record references.
-    if (uploadedUrls.length > 0) {
+    // strands CDN assets no record references. A lost answer also ends here, with
+    // the report saved, so when that cannot be ruled out the photos stay.
+    const stored = await readCommunityPrint(redis, designId, authorPublicId).catch(() => record);
+    if (uploadedUrls.length > 0 && !uploadedUrls.some((url) => stored?.photos.includes(url))) {
       await del(uploadedUrls).catch((delErr: unknown) => {
         logger.error('Rollback failed: orphan print photos left after write failure', {
           designId,

@@ -171,6 +171,25 @@ class FakeRedis {
     return count;
   }
 
+  // Emulates the save script, with the same integration test for the real one.
+  async communityPrintSave(
+    printKey: string,
+    printsKey: string,
+    printedKey: string,
+    firstStatus: string,
+    createdAt: number,
+    author: string,
+    designId: string,
+    ...flat: string[]
+  ): Promise<string> {
+    const status = (await this.hget(printKey, 'status')) ?? firstStatus;
+    const fields = flat.flatMap((name, i) => (i % 2 === 0 ? [[name, flat[i + 1]]] : []));
+    await this.hset(printKey, { status, ...(Object.fromEntries(fields) as object) });
+    if (status === 'live') await this.zadd(printsKey, createdAt, author);
+    await this.sadd(printedKey, designId);
+    return status;
+  }
+
   pipeline() {
     const ops: Array<() => Promise<unknown>> = [];
     const pipe = {
@@ -793,6 +812,30 @@ describe('PUT (edit)', () => {
     const again = await handle({ method: 'PUT', body: validPrintBody({ photos: photosNow() }) });
     expect(again._status).toBe(200);
   });
+
+  it.each([true, false])(
+    'keeps the new photos of an edit that was saved but not confirmed (record readable: %s)',
+    async (readable) => {
+      const stored = useBlobStore();
+      const author = await seedOwnPrint([webpBase64()]);
+      const save = redis.communityPrintSave.bind(redis);
+      redis.communityPrintSave = async (...args) => {
+        await save(...args);
+        if (!readable) redis.hgetall = vi.fn().mockRejectedValue(new Error('redis down'));
+        throw new Error('connection lost');
+      };
+
+      const res = await handle({
+        method: 'PUT',
+        body: validPrintBody({ photos: [webpBase64(900, 700)] }),
+      });
+
+      expect(res._status).toBe(500);
+      const photos = redis.hashes.get(communityPrintKey(DESIGN_ID, author))?.get('photos');
+      const [photo] = JSON.parse(photos ?? '[]') as string[];
+      expect([...stored]).toContain(photo);
+    }
+  );
 
   it('leaves a print hidden when reports hide it during an edit', async () => {
     const author = await seedOwnPrint([webpBase64()]);
