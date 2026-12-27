@@ -1,0 +1,51 @@
+apps/docs/concepts/preview-and-export.md
+  s_19c1e8547e0d4e::t_de8765e520a291 109
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_aa4b7d0016c241::t_f9965abe888d9b 1,15,163-208
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_aa4b7d0016c241::t_0d200dc8cceac7 59,142-153,172,354,360,384,417
+src/features/bin-designer/components/SizeSetExport/SizeSetExport.test.tsx
+  s_5dc26f4f007d08::t_4ebe093220870c 25,36,48,70,78,85,88
+src/features/bin-designer/components/SizeSetExport/SizeSetExport.tsx
+  s_5dc26f4f007d08::t_f5a2a3f7b24bde 58,70,141
+src/features/bin-designer/components/panel/LabelTabsSection/LabelPlatesControls.tsx
+  s_5dc26f4f007d08::t_4b501622d5e351 17,77
+src/shared/components/preview/Snow/Snow.test.tsx
+  s_19c1e8547e0d4e::t_851aa6dc7a780a 13,208-227
+src/shared/components/preview/Snow/Snow.tsx
+  s_19c1e8547e0d4e::t_3c04f435d66d5d 11,97,125-133,165-168
+src/shared/components/preview/Snow/shakeSnow.ts
+  s_5dc26f4f007d08::t_e96a0533b36a02 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2464dd2f794af576c953ffd9df719eb371622368",
+  "prompts": {},
+  "sessions": {
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
