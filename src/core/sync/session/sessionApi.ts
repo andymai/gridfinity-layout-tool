@@ -41,6 +41,9 @@ export async function signOut(only?: SessionUser): Promise<void> {
   }
 }
 
+/** The function on the server ends after 60 seconds. */
+const DELETE_ACCOUNT_LIMIT_MS = 90_000;
+
 /**
  * DELETE /api/sync/account. Server-side cascade clears every session,
  * blob, and KV key for the signed-in account, then clears the cookie
@@ -49,7 +52,10 @@ export async function signOut(only?: SessionUser): Promise<void> {
  * left files behind.
  */
 export async function deleteAccount(): Promise<void> {
-  const res = await apiFetch('/api/sync/account', { method: 'DELETE' });
+  const res = await apiFetch('/api/sync/account', {
+    method: 'DELETE',
+    signal: AbortSignal.timeout(DELETE_ACCOUNT_LIMIT_MS),
+  });
   if (!res.ok) {
     throw new Error(`/api/sync/account DELETE failed (${res.status})`);
   }

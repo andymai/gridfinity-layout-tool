@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
 import { deleteAccount, getMe, signInUrl, signOut } from './sessionApi';
 
 describe('sessionApi', () => {
@@ -80,6 +80,19 @@ describe('sessionApi', () => {
     it('resolves on 204', async () => {
       fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
       await expect(deleteAccount()).resolves.toBeUndefined();
+    });
+
+    it('gives up when no answer comes, because the dialog cannot be closed meanwhile', async () => {
+      const limit = new AbortController();
+      const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+      onTestFinished(() => void timeout.mockRestore());
+      const { promise, reject } = Promise.withResolvers<Response>();
+      limit.signal.addEventListener('abort', () => reject(new Error('timed out')));
+      fetchMock.mockReturnValueOnce(promise);
+      const answer = deleteAccount();
+      expect(fetchMock.mock.calls[0][1]).toMatchObject({ signal: limit.signal });
+      limit.abort();
+      await expect(answer).rejects.toThrow('timed out');
     });
 
     it.each([401, 429, 500])(
