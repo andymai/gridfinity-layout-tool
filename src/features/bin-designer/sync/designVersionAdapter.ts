@@ -7,7 +7,7 @@ import type {
   PushPlan,
   SyncableItem,
 } from '@/core/sync/adapters/types';
-import { syncPersistError } from '@/core/sync/adapters/persistError';
+import { readableOrNull, syncPersistError } from '@/core/sync/adapters/persistError';
 import { compressString, decompressString } from '@/shared/utils/compression';
 import type { DesignVersion, DesignVersionOrigin } from '@/features/bin-designer/types';
 import { designId } from '@/core/types';
@@ -120,8 +120,7 @@ async function fromItem(item: SyncableItem<DesignVersionPayload>): Promise<Desig
 async function readVersion(
   id: string
 ): Promise<{ version: DesignVersion; content: MeshHolder } | null> {
-  const result = await getDesignVersionRecord(id);
-  const version = isOk(result) ? result.value : null;
+  const version = readableOrNull('getDesignVersionRecord', id, await getDesignVersionRecord(id));
   const content = version && readContent(version);
   return version && content ? { version, content } : null;
 }

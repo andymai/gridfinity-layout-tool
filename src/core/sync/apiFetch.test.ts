@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { apiFetch, FORCED_SIGN_OUT_EVENT } from './apiFetch';
 import { onAccountChanged } from './accountGeneration';
 import { __resetForTests as resetFirewallChallenge, firewallChallenged } from './firewallChallenge';
+import { isNetworkFailure } from './networkFailure';
 
 describe('apiFetch', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -37,6 +38,14 @@ describe('apiFetch', () => {
     );
     await apiFetch('/api/sync/manifest');
     expect(firewallChallenged()).toBe(true);
+  });
+
+  it('rejects with the error of a request that got no answer, noted as a network failure', async () => {
+    const lost = new TypeError('Failed to fetch');
+    fetchMock.mockRejectedValueOnce(lost);
+
+    await expect(apiFetch('/api/sync/manifest')).rejects.toBe(lost);
+    expect(isNetworkFailure(lost)).toBe(true);
   });
 
   it('omits X-Requested-With when csrf: false is passed', async () => {

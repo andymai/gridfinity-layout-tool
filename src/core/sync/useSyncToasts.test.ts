@@ -120,6 +120,28 @@ describe('useSyncToasts: offline transition', () => {
     expect(useToastStore.getState().toasts).toHaveLength(1);
   });
 
+  it('shows it once in an outage, however often a retry fails', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      renderHook(() => useSyncToasts());
+      const failRetry = (): void => {
+        vi.setSystemTime(Date.now() + 45_000);
+        act(() => useSyncStatusStore.getState().beginSync());
+        act(() => useSyncStatusStore.getState().reportOffline());
+      };
+      failRetry();
+      failRetry();
+      expect(useToastStore.getState().toasts).toHaveLength(1);
+
+      act(() => useSyncStatusStore.getState().succeed());
+      failRetry();
+      failRetry();
+      expect(useToastStore.getState().toasts).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('debounces consecutive offline transitions within 4s', () => {
     renderHook(() => useSyncToasts());
     act(() => useSyncStatusStore.getState().reportOffline());

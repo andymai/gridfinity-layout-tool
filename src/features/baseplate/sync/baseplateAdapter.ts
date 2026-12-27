@@ -21,7 +21,7 @@ import {
   upsertRegistryEntry,
   removeRegistryEntry,
 } from '@/features/baseplate/store/baseplateRegistry';
-import { syncPersistError } from '@/core/sync/adapters/persistError';
+import { readableOrNull, syncPersistError } from '@/core/sync/adapters/persistError';
 import { subscribe as subscribeBaseplateEvents } from './baseplateEvents';
 
 // Lives in features/ because StoredBaseplateParams is feature-adjacent and
@@ -106,9 +106,8 @@ export const baseplateAdapter: BaseplateAdapter = {
   },
 
   async get(id: string): Promise<SyncableItem<BaseplatePayload> | null> {
-    const result = await loadDesign(baseplateDesignId(id));
-    if (!isOk(result)) return null;
-    const d = result.value;
+    const d = readableOrNull('loadDesign', id, await loadDesign(baseplateDesignId(id)));
+    if (!d) return null;
     return {
       id: d.id,
       payload: { name: d.name, params: d.params },

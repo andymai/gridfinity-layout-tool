@@ -37,6 +37,26 @@ describe('useSyncStatusStore', () => {
     expect(s.lastSyncedAt).toBeGreaterThanOrEqual(before);
   });
 
+  it('settle ends only a sync that has nothing left to send', () => {
+    const store = () => useSyncStatusStore.getState();
+    store().beginSync();
+    store().setPendingCount(1);
+    store().settle();
+    expect(store().state).toBe('syncing');
+    store().setPendingCount(0);
+    store().settle();
+    expect(store().state).toBe('idle');
+    expect(store().lastSyncedAt).toBeUndefined();
+
+    store().reportOffline('Failed to fetch');
+    store().settle();
+    expect(store().state).toBe('offline');
+
+    store().beginSync();
+    store().settle();
+    expect(store()).toMatchObject({ state: 'idle', lastError: undefined });
+  });
+
   it('stamps lastPulledAt only for a pull, and reset clears it', () => {
     useSyncStatusStore.getState().succeed();
     expect(useSyncStatusStore.getState().lastPulledAt).toBeUndefined();
@@ -53,6 +73,19 @@ describe('useSyncStatusStore', () => {
 
     beforeEach(() => {
       store().reportError(failure);
+    });
+
+    it('stays after pushes that sent nothing', () => {
+      store().beginSync();
+      store().settle();
+      expect(store().state).toBe('error');
+    });
+
+    it('is named again when a retry ends that lost the network before', () => {
+      store().reportOffline('Failed to fetch');
+      store().beginSync();
+      store().settle();
+      expect(store()).toMatchObject({ state: 'error', lastError: failure });
     });
 
     it('stays after an upload, which still counts as a sync', () => {

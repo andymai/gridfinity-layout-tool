@@ -10,6 +10,9 @@ import {
   type OutboxEntry,
 } from './outbox';
 import { pullFresh, waitsForBaseplate } from './poller';
+import { queueEntry, unstoredSaves } from './localChanges';
+import type { LocalChange, UnstoredSaves } from './localChanges';
+import { isNetworkFailure } from './networkFailure';
 import { parseRetryAfter, rateLimitedBackoffMs } from './retryAfter';
 import { pullState } from './pullState';
 import { useSyncStatusStore } from './status';
@@ -19,6 +22,7 @@ import { sharedRead } from './sharedRead';
 const UNSERVED_HOLD_MS = 60_000;
 /** Longer than the poll interval, so a pull can bring the baseplate meanwhile. */
 const BASEPLATE_HOLD_MS = 60_000;
+const OUTBOX_RETRY_MS = 30_000;
 import type {
   AdapterChange,
   PushPlan,
@@ -49,18 +53,20 @@ interface EngineState {
   /** Set to true while `stop()` is tearing down — drainer skips its tail. */
   stopping: boolean;
   /**
-   * Per-(kind, id) count of consecutive 429s without a server-provided
-   * Retry-After. Drives `rateLimitedBackoffMs`'s exponent. Distinct from
-   * `OutboxEntry.attempts` — that field is intentionally not bumped for
-   * rate-limit responses so they don't burn the gave-up budget. Cleared
-   * on any non-429 outcome for the same item.
+   * Per-(kind, id) count of consecutive tries that spent no attempt: a 429
+   * without a Retry-After, a push that never reached the server, and an item or
+   * an answer that this device could not read or store. Drives
+   * `rateLimitedBackoffMs`'s exponent. Distinct from `OutboxEntry.attempts`,
+   * which would give up on an edit made in a long outage. Cleared by any other
+   * answer of the server that this device could use.
    */
-  rateLimitedRetries: Map<string, number>;
+  unspentRetries: Map<string, number>;
   /**
    * Changes reported in the current task, written to the outbox together. A
    * bulk write (a library folder import) reports hundreds in one task.
    */
-  localBatch: Array<{ kind: SyncKind; change: AdapterChange }>;
+  localBatch: LocalChange[];
+  unstored: UnstoredSaves;
 }
 
 let state: EngineState | null = null;
@@ -81,8 +87,9 @@ export function start(adapters: SyncAdapters): void {
     drainTimer: null,
     drainDueAt: 0,
     stopping: false,
-    rateLimitedRetries: new Map(),
+    unspentRetries: new Map(),
     localBatch: [],
+    unstored: unstoredSaves(),
   };
   state = s;
 
@@ -122,8 +129,8 @@ export function onEngineEvent(listener: EngineEventListener): () => void {
 
 /**
  * Force a drain pass. Resolves when it completes and never rejects: a drain
- * rejection (typically a network `TypeError: Failed to fetch`) is routed into
- * the status store the same way `scheduleDrain` does, not propagated. The
+ * rejection (the outbox could not be read, say) is routed into the status
+ * store the same way `scheduleDrain` does, not propagated. The
  * debounced-push and visibility-flush triggers call `void flushNow()`, so a
  * propagated rejection would otherwise escape as an unhandled promise rejection.
  */
@@ -151,8 +158,11 @@ export async function pullServerChanges(): Promise<void> {
   }
 }
 
+/** What waits to be sent, with the changes that the outbox did not take. */
 export async function getPendingEntries(): Promise<OutboxEntry[]> {
-  return outboxGetAll();
+  const queued = await outboxGetAll();
+  const unstored = state?.unstored.entries() ?? [];
+  return [...queued.filter((entry) => state?.unstored.has(entry) !== true), ...unstored];
 }
 
 function queueLocalChange(s: EngineState, kind: SyncKind, change: AdapterChange): void {
@@ -165,21 +175,25 @@ function queueLocalChange(s: EngineState, kind: SyncKind, change: AdapterChange)
   });
 }
 
-async function onLocalChanges(
-  s: EngineState,
-  batch: ReadonlyArray<{ kind: SyncKind; change: AdapterChange }>
-): Promise<void> {
-  await outboxEnqueueMany(
-    batch.map(({ kind, change }) => ({
-      kind,
-      id: change.id,
-      modifiedAt: change.modifiedAt,
-      op: change.kind,
-    }))
-  );
-  await syncStatusFromOutbox();
+async function onLocalChanges(s: EngineState, batch: readonly LocalChange[]): Promise<void> {
+  const release = s.unstored.keep(batch, Date.now());
+  try {
+    await outboxEnqueueMany(batch.map(queueEntry));
+    release();
+  } catch (error: unknown) {
+    scheduleDrain(s, OUTBOX_RETRY_MS);
+    throw error;
+  }
   scheduleDrain(s, 0);
+  await syncStatusFromOutbox();
 }
+
+/**
+ * A deletion of an item that was saved again since. The server would keep the
+ * time of the deletion, and refuse the save when it comes.
+ */
+const isSuperseded = (s: EngineState, entry: OutboxEntry): boolean =>
+  entry.op === 'delete' && s.unstored.has(entry);
 
 // One timer serves every entry, so it keeps the earliest deadline asked of it:
 // a long throttle must not hold back an entry due sooner. Waking early costs a
@@ -200,15 +214,33 @@ function scheduleDrain(s: EngineState, delayMs: number): void {
 }
 
 async function rehydrate(s: EngineState): Promise<void> {
-  await syncStatusFromOutbox();
   scheduleDrain(s, 0);
+  await syncStatusFromOutbox();
 }
 
 async function drain(s: EngineState): Promise<void> {
+  try {
+    await sendDue(s);
+  } catch (error: unknown) {
+    // The outbox could not be read or written, so its entries still wait, and
+    // nothing in it says when to look again.
+    scheduleDrain(s, OUTBOX_RETRY_MS);
+    throw error;
+  }
+}
+
+async function sendDue(s: EngineState): Promise<void> {
   // Every push would meet the same challenge. The entries stay queued and
   // drain after the page reloads.
   if (s.stopping || firewallChallenged()) return;
-  const due = await outboxGetDue();
+  // A full store can refuse new entries and still give up the ones it has.
+  const refusal = await s.unstored
+    .queue(() => stopped(s))
+    .then(
+      () => null,
+      (error: unknown) => ({ error })
+    );
+  const due = (await outboxGetDue()).filter((entry) => !isSuperseded(s, entry));
   // Held entries of a switched-off kind are not work in progress: they wait
   // without a request, and the status must still settle to idle.
   const served = due.filter((entry) => isKindServed(entry.kind));
@@ -217,12 +249,20 @@ async function drain(s: EngineState): Promise<void> {
       await outboxRescheduleWithoutAttempt(entry.kind, entry.id, UNSERVED_HOLD_MS);
     }
   }
+  if (stopped(s)) return;
   if (served.length > 0) {
     useSyncStatusStore.getState().beginSync();
     await Promise.all(served.map((entry) => pushOne(s, entry)));
+    // The status and the queue can belong to the next session by now.
+    if (stopped(s)) return;
   }
   await syncStatusFromOutbox();
+  // A pull under way sets the status itself when it ends.
+  if (served.length > 0 && !stopped(s) && pullState.inFlight === null) {
+    useSyncStatusStore.getState().settle();
+  }
   await wakeForNextDue(s);
+  if (refusal && !stopped(s)) throw refusal.error;
 }
 
 // A backoff can put an entry further out than the drain its failure asked for,
@@ -230,7 +270,7 @@ async function drain(s: EngineState): Promise<void> {
 // leaving them to the next edit, or to a pending timer set for a later one.
 async function wakeForNextDue(s: EngineState): Promise<void> {
   if (s.stopping) return;
-  const waiting = await outboxGetAll();
+  const waiting = (await outboxGetAll()).filter((entry) => !isSuperseded(s, entry));
   if (waiting.length === 0) return;
   scheduleDrain(s, Math.min(...waiting.map((entry) => entry.nextAttemptAt)) - Date.now());
 }
@@ -243,8 +283,13 @@ async function pushOne(s: EngineState, entry: OutboxEntry): Promise<void> {
   const promise = (async () => {
     const kind: SyncKind = entry.kind;
     const adapter = s.adapters[kind];
+    const unspent = s.unspentRetries.get(key);
     try {
       await sendOne(adapter, kind, entry, s);
+    } catch (error: unknown) {
+      // The server's answer cleared the count, but this device could not use it.
+      if (unspent !== undefined) s.unspentRetries.set(key, unspent);
+      if (!stopped(s)) await waitOutRejection(entry, s, error);
     } finally {
       s.inFlight.delete(key);
     }
@@ -259,7 +304,6 @@ async function sendOne(
   entry: OutboxEntry,
   s: EngineState
 ): Promise<void> {
-  const url = `/api/sync/${kind}/${entry.id}`;
   // A drain starts its entries together, so one may meet the challenge while
   // another is still planning. Unsent entries stay queued.
   if (firewallChallenged()) {
@@ -276,11 +320,12 @@ async function sendOne(
   }
 
   if (entry.op === 'delete') {
-    const res = await apiFetch(url, { method: 'DELETE' });
+    // The save can have come since this round chose its entries.
+    if (isSuperseded(s, entry)) return;
+    const res = await request(entry, s, { method: 'DELETE' });
     // A reply landing after the stop belongs to no running session.
     if (stopped(s)) return;
     if (res.ok || res.status === 404 || res.status === 410) {
-      s.rateLimitedRetries.delete(`${entry.kind}:${entry.id}`);
       await markPushSucceeded(entry, entry.modifiedAt);
       return;
     }
@@ -293,11 +338,8 @@ async function sendOne(
   // Planning can outlast the session (an inline fallback reads every mesh
   // file, and teardown fails an upload under way). Once stopped, neither its
   // push nor its failure belongs to the next account.
-  const plan = await planPush(adapter, entry.id).catch((error: unknown) => {
-    if (stopped(s)) return null;
-    throw error;
-  });
-  if (stopped(s) || plan === null) return;
+  const plan = await planPush(adapter, entry.id);
+  if (stopped(s)) return;
   // Planning uploads meshes, and one of those uploads can meet the challenge.
   if (firewallChallenged()) {
     reportChallenged();
@@ -319,7 +361,7 @@ async function sendOne(
 
   const body = syncPutBody(kind, latest.payload, latest.modifiedAt);
 
-  const res = await apiFetch(url, {
+  const res = await request(entry, s, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -327,7 +369,6 @@ async function sendOne(
   if (stopped(s)) return;
 
   if (res.ok) {
-    s.rateLimitedRetries.delete(`${entry.kind}:${entry.id}`);
     await markPushSucceeded(entry, latest.modifiedAt);
     return;
   }
@@ -362,6 +403,12 @@ async function sendOne(
   }
   if (res.status === MISSING_DEPENDENCY_STATUS) adapter.onMissing?.(await readMissing(res));
   await handleFailure(res, kind, entry, s);
+}
+
+async function request(entry: OutboxEntry, s: EngineState, init: RequestInit): Promise<Response> {
+  const res = await apiFetch(`/api/sync/${entry.kind}/${entry.id}`, init);
+  if (res.status !== 429) s.unspentRetries.delete(entry.key);
+  return res;
 }
 
 /** Read through a call: an await can flip it, which narrowing cannot see. */
@@ -465,11 +512,6 @@ async function handleFailure(
   entry: OutboxEntry,
   s: EngineState
 ): Promise<void> {
-  // 429: don't burn the attempts budget on server throttling. `attempts`
-  // stays at 0 so MAX_ATTEMPTS doesn't trip — but we still need an
-  // escalating delay across consecutive 429s, so track that in a separate
-  // per-(kind, id) counter on the engine state. `Retry-After` overrides
-  // the counter entirely (server knows best).
   if (isFirewallChallenge(res)) {
     reportChallenged();
     return;
@@ -478,26 +520,21 @@ async function handleFailure(
     await waitOutThrottle(entry, s, parseRetryAfter(res.headers.get('Retry-After')));
     return;
   }
-  // Any non-429 outcome for this item resets the rate-limit counter so
-  // an unrelated transient failure doesn't carry yesterday's exponent.
-  s.rateLimitedRetries.delete(`${entry.kind}:${entry.id}`);
   // 401 is handled by apiFetch (forced sign-out). Other 4xx gives up, except a
   // missing dependency, which the adapter puts on the server before the retry.
-  // 5xx / network retries with backoff.
+  // 5xx retries with backoff.
   const isClientError =
     res.status >= 400 &&
     res.status < 500 &&
     res.status !== 401 &&
     res.status !== MISSING_DEPENDENCY_STATUS;
   if (isClientError) {
-    emitEngineEvent(s, {
-      type: 'sync-error',
-      reason: 'gave-up',
-      kind,
-      id: entry.id,
-      message: await safeReadError(res),
-    });
+    const message = await safeReadError(res);
+    if (stopped(s)) return;
+    emitEngineEvent(s, { type: 'sync-error', reason: 'gave-up', kind, id: entry.id, message });
     await outboxMarkSuccess(entry, entry.modifiedAt);
+    if (stopped(s)) return;
+    useSyncStatusStore.getState().reportError(`Push failed: ${message ?? `HTTP ${res.status}`}`);
     return;
   }
   await backOff(kind, entry, s, `HTTP ${res.status}`);
@@ -512,19 +549,28 @@ async function waitOutThrottle(
   s: EngineState,
   retryAfter: number | null
 ): Promise<void> {
-  const key = `${entry.kind}:${entry.id}`;
-  // `Retry-After: 0` would otherwise pass through `??` and re-fire immediately.
-  let delayMs: number;
-  if (retryAfter !== null && retryAfter > 0) {
-    delayMs = retryAfter;
-  } else {
-    const prior = s.rateLimitedRetries.get(key) ?? 0;
-    delayMs = rateLimitedBackoffMs(prior);
-    s.rateLimitedRetries.set(key, prior + 1);
-  }
-  await outboxRescheduleWithoutAttempt(entry.kind, entry.id, delayMs);
+  // `Retry-After: 0` would otherwise re-fire immediately.
+  await retryUnspent(entry, s, retryAfter !== null && retryAfter > 0 ? retryAfter : undefined);
+  if (stopped(s)) return;
   useSyncStatusStore.getState().reportOffline('Rate limited');
-  scheduleDrain(s, delayMs);
+}
+
+/** The push has no answer: the network is gone, or this device could not read or store the item. */
+async function waitOutRejection(entry: OutboxEntry, s: EngineState, error: unknown): Promise<void> {
+  await retryUnspent(entry, s);
+  if (stopped(s)) return;
+  const message = messageOf(error);
+  if (isNetworkFailure(error)) useSyncStatusStore.getState().reportOffline(message);
+  else useSyncStatusStore.getState().reportError(`Push failed: ${message}`);
+}
+
+/** Tries the entry again later, and spends no attempt of it. */
+async function retryUnspent(entry: OutboxEntry, s: EngineState, delayMs?: number): Promise<void> {
+  const prior = s.unspentRetries.get(entry.key) ?? 0;
+  const wait = delayMs ?? rateLimitedBackoffMs(prior);
+  if (delayMs === undefined) s.unspentRetries.set(entry.key, prior + 1);
+  await outboxRescheduleWithoutAttempt(entry.kind, entry.id, wait);
+  scheduleDrain(s, wait);
 }
 
 async function backOff(
@@ -534,6 +580,7 @@ async function backOff(
   reason: string
 ): Promise<void> {
   const result = await outboxMarkFailure(entry.kind, entry.id);
+  if (stopped(s)) return;
   if (result === 'gave-up') {
     emitEngineEvent(s, {
       type: 'sync-error',
@@ -572,8 +619,11 @@ async function safeReadError(res: Response): Promise<string | undefined> {
 // Route fire-and-forget rejections into the status store so the UI
 // surfaces them instead of letting them escape as window.unhandledrejection.
 function reportUncaught(label: string, error: unknown): void {
-  const message = error instanceof Error ? error.message : String(error);
-  useSyncStatusStore.getState().reportError(`${label}: ${message}`);
+  useSyncStatusStore.getState().reportError(`${label}: ${messageOf(error)}`);
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function emitEngineEvent(s: EngineState, event: EngineEvent): void {
