@@ -28,6 +28,7 @@ import { isAbortError } from '../generators/utils/abort';
 import { prepareMeshImprints } from '../generators/meshImprint';
 import {
   runGeneration,
+  runPreview,
   runWarm,
   reportProgress,
   getActiveRequestId,
@@ -79,13 +80,23 @@ export async function handleWarm(message: WarmMessage): Promise<void> {
   });
 }
 
-export async function handleGenerate(message: GenerateMessage): Promise<void> {
+export function handleGenerate(message: GenerateMessage): Promise<void> {
+  const { params, requestId } = message.payload;
+  return runPreview(
+    requestId,
+    () => buildBinPreview(message),
+    async () => {
+      // Text geometry is built synchronously and drops silently when its face is
+      // missing, so every family the design references has to be registered before
+      // the pipeline runs, not merely requested.
+      await ensureDesignFonts(params);
+      await prepareImprintsSafe(params);
+    }
+  );
+}
+
+function buildBinPreview(message: GenerateMessage): void {
   const { params, requestId, withLabelPlates: wantPlates = false } = message.payload;
-  // Text geometry is built synchronously and drops silently when its face is
-  // missing, so every family the design references has to be registered before
-  // the pipeline runs, not merely requested.
-  await ensureDesignFonts(params);
-  await prepareImprintsSafe(params);
   runGeneration(
     (signal, perf): MeshData => {
       const onProgress = (stage: string, progress: number) => {
@@ -247,7 +258,11 @@ function withTypeStem(result: MeshData, params: BinParams): MeshData {
   }
 }
 
-export function handleGenerateBaseplate(message: GenerateBaseplateMessage): void {
+export function handleGenerateBaseplate(message: GenerateBaseplateMessage): Promise<void> {
+  return runPreview(message.payload.requestId, () => buildBaseplatePreview(message));
+}
+
+function buildBaseplatePreview(message: GenerateBaseplateMessage): void {
   const { params, requestId } = message.payload;
   runGeneration(
     // Baseplate generation does not use the pipeline / PerfCollector path
@@ -276,9 +291,18 @@ export function handleGenerateBaseplate(message: GenerateBaseplateMessage): void
   );
 }
 
-export function handleGenerateBaseplateMargin(message: GenerateBaseplateMarginMessage): void {
+export function handleGenerateBaseplateMargin(
+  message: GenerateBaseplateMarginMessage
+): Promise<void> {
   const { params, margin, requestId } = message.payload;
   // Rails are small and synchronous; `params` carries the full plate context so
   // the rail's over-tile pockets align with the body grid.
-  runGeneration(() => generateMargin(params, margin, false), requestId, 'BaseplateMarginGen', true);
+  return runPreview(requestId, () =>
+    runGeneration(
+      () => generateMargin(params, margin, false),
+      requestId,
+      'BaseplateMarginGen',
+      true
+    )
+  );
 }

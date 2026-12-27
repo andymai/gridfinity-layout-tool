@@ -115,9 +115,9 @@ Mesh files reach a worker once each as `PUT_MESH` (released with `DROP_MESH`) ah
 | EXPORT          | STL/STEP export (uses cached solid or regenerate)   |
 | EXPORT_DIVIDERS | Export unique divider pieces as STL                 |
 | EXPORT_SPLIT    | Cut an oversized bin into bed-sized STL/STEP pieces |
-| CANCEL          | Abort current request                               |
+| CANCEL          | Skip a waiting preview                              |
 
-Requests tagged with `requestId`; cancelled requests ignored.
+Requests carry a `requestId`.
 
 **Responses:** INIT_READY, PROGRESS, MESH_RESULT, EXPORT_RESULT, DIVIDERS_EXPORT_RESULT, SPLIT_EXPORT_RESULT, ERROR
 

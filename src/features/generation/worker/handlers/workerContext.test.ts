@@ -30,8 +30,15 @@ vi.mock('../generators/baseplateGenerator', () => ({ clearBaseplateCaches: vi.fn
 vi.mock('../generators/meshImprint', () => ({ clearMeshImprintCache: vi.fn() }));
 vi.mock('../generators/estimateBin', () => ({ recordCompletedGeneration: vi.fn() }));
 
-const { classifyExportError, runExport, runGeneration, setKernelInitialized } =
-  await import('./workerContext');
+const {
+  __queuedPreviewIdsForTests,
+  cancelRequest,
+  classifyExportError,
+  runExport,
+  runGeneration,
+  runPreview,
+  setKernelInitialized,
+} = await import('./workerContext');
 
 describe('classifyExportError', () => {
   beforeEach(() => {
@@ -444,5 +451,168 @@ describe('a kernel trap that a builder caught', () => {
     expect(posted).toEqual([
       expect.objectContaining({ errorCode: 'KERNEL_CRASHED', error: KERNEL_CRASHED_REFUSAL }),
     ]);
+  });
+});
+
+describe('the line of previews and exports', () => {
+  let order: string[] = [];
+
+  beforeEach(() => {
+    order = [];
+    vi.stubGlobal('self', {
+      postMessage: (response: { type: string; requestId: string }) => {
+        order.push(`${response.requestId}: ${response.type}`);
+      },
+    });
+    setKernelInitialized('occt-wasm', false, 1);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    expect(__queuedPreviewIdsForTests()).toEqual([]);
+  });
+
+  const preview = (id: string, prepare?: () => Promise<void>): Promise<void> =>
+    runPreview(id, () => void order.push(`${id}: build`), prepare);
+
+  /** An export that answers when the returned function runs. */
+  function startExport(id: string): { answered: Promise<void>; finish: () => void } {
+    let finish = (): void => undefined;
+    const bytes = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const answered = runExport(
+      id,
+      'EXPORT_RESULT',
+      async () => {
+        order.push(`${id}: start`);
+        await bytes;
+        return { data: new ArrayBuffer(4) };
+      },
+      'Export failed',
+      () => []
+    );
+    return { answered, finish };
+  }
+
+  const tasks = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
+
+  it('knows a request from the moment its message arrives', async () => {
+    const waiting = preview('a');
+    expect(__queuedPreviewIdsForTests()).toEqual(['a']);
+    await waiting;
+  });
+
+  it('never builds a preview that is cancelled before its turn', async () => {
+    const waiting = preview('a');
+    cancelRequest('a');
+    await waiting;
+
+    expect(order).toEqual([]);
+  });
+
+  it('never builds a preview that is cancelled while it prepares', async () => {
+    let ready = (): void => undefined;
+    const waiting = preview('a', () => new Promise((resolve) => (ready = resolve)));
+    cancelRequest('a');
+    ready();
+    await waiting;
+
+    expect(order).toEqual([]);
+  });
+
+  it('reads a cancel that came during the build ahead', async () => {
+    const first = preview('a');
+    const second = preview('b');
+    // Its task comes after the turn of `a` and before the turn of `b`.
+    setTimeout(() => cancelRequest('b'));
+    await Promise.all([first, second]);
+
+    expect(order).toEqual(['a: build']);
+  });
+
+  it('skips only the request that the cancel names', async () => {
+    const all = [preview('a'), preview('b'), preview('c')];
+    cancelRequest('b');
+    await Promise.all(all);
+
+    expect(order).toEqual(['a: build', 'c: build']);
+  });
+
+  it('ignores a cancel for a request that has finished', async () => {
+    await preview('a');
+    cancelRequest('a');
+    await preview('a');
+
+    expect(order).toEqual(['a: build', 'a: build']);
+  });
+
+  it('forgets a request whose preparation or build throws, and goes on', async () => {
+    const failed = new Error('no');
+    await expect(preview('a', () => Promise.reject(failed))).rejects.toBe(failed);
+    await expect(
+      runPreview('b', () => {
+        throw failed;
+      })
+    ).rejects.toBe(failed);
+    await preview('c');
+
+    expect(order).toEqual(['c: build']);
+  });
+
+  it('keeps a preview out of an export until the export has answered', async () => {
+    const { answered, finish } = startExport('export');
+    const waiting = preview('a');
+    await tasks();
+    expect(order).toEqual(['export: start']);
+
+    finish();
+    await Promise.all([answered, waiting]);
+    expect(order).toEqual(['export: start', 'export: EXPORT_RESULT', 'a: build']);
+  });
+
+  it('starts an export after the previews that came before it', async () => {
+    const before = [preview('a'), preview('b')];
+    const { answered, finish } = startExport('export');
+    const after = preview('c');
+    finish();
+    await Promise.all([...before, answered, after]);
+
+    expect(order).toEqual([
+      'a: build',
+      'b: build',
+      'export: start',
+      'export: EXPORT_RESULT',
+      'c: build',
+    ]);
+  });
+
+  it('does not make one export wait for another', async () => {
+    const first = startExport('first');
+    const second = startExport('second');
+    second.finish();
+    await second.answered;
+    first.finish();
+    await first.answered;
+
+    expect(order).toEqual([
+      'first: start',
+      'second: start',
+      'second: EXPORT_RESULT',
+      'first: EXPORT_RESULT',
+    ]);
+  });
+
+  it('lets a preview start after an export that failed', async () => {
+    const failing = runExport(
+      'export',
+      'EXPORT_RESULT',
+      () => Promise.reject(new Error('no solid')),
+      'Export failed',
+      () => []
+    );
+    await Promise.all([failing, preview('a')]);
+
+    expect(order).toEqual(['export: ERROR', 'a: build']);
   });
 });
