@@ -67,6 +67,27 @@ describe('useBinGeometry', () => {
         expect(boxOf(geometry).min.x).toBeCloseTo(-0.4, 5);
       });
 
+      it('starts the bevel above the ledge of a very low bin, so its floor stays inside', () => {
+        const none = { left: 0, right: 0, front: 0, back: 0 };
+        // 2U of 3 mm each: the bevel would start below the 4.75 mm of the socket.
+        const ledge = 4.75 / 42;
+        const geometry = createBinGeometry({
+          ...size,
+          height: 6 / 42,
+          overhang: {
+            bodyZ: ledge,
+            reaches: [
+              { z: 0, ...none },
+              { z: ledge - 0.0005, ...none },
+              { z: ledge, ...none, left: 0.5 },
+              { z: 6 / 42, ...none, left: 0.5 },
+            ],
+          },
+        });
+        const atLedge = points(geometry).filter((v) => Math.abs(v.z - ledge) < 1e-5);
+        expect(Math.min(...atLedge.map((v) => v.x))).toBeCloseTo(-0.5, 5);
+      });
+
       it('puts the body on its feet, with the whole cavity in the body', () => {
         const none = { left: 0, right: 0, front: 0, back: 0 };
         const geometry = createBinGeometry({

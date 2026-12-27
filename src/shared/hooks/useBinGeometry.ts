@@ -211,7 +211,9 @@ export function createBinGeometry({
     bx1 = width - BEVEL;
   const by0 = BEVEL,
     by1 = depth - BEVEL;
-  const bz = z1 - BEVEL; // Start of bevel in Z
+  // The bevel starts above the last bend, because its faces do not bend.
+  const bends = (overhang?.reaches ?? []).map(({ z }) => z).filter((z) => z < z1);
+  const bz = Math.max(z1 - BEVEL, ...bends);
 
   // Inner corners (cavity)
   const ix0 = WALL_THICKNESS,
@@ -231,8 +233,7 @@ export function createBinGeometry({
     high: number,
     wallColor: THREE.Color
   ): void => {
-    const bends = (overhang?.reaches ?? []).map(({ z }) => z).filter((z) => z > low && z < high);
-    const levels = [low, ...bends, high];
+    const levels = [low, ...bends.filter((z) => z > low && z < high), high];
     for (let i = 1; i < levels.length; i++) {
       addQuad(
         positions,
