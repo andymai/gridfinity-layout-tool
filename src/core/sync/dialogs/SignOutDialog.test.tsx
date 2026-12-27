@@ -42,4 +42,9 @@ describe('SignOutDialog', () => {
     render(<SignOutDialog isOpen={true} localCount={5} onChoice={vi.fn()} onCancel={vi.fn()} />);
     expect(screen.getByText(/"count":5/)).toBeInTheDocument();
   });
+
+  it('names no number when some of what is here could not be read', () => {
+    render(<SignOutDialog isOpen={true} localCount={null} onChoice={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.getByText('syncDialog.signOut.messageUncounted')).toBeInTheDocument();
+  });
 });

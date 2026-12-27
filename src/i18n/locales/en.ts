@@ -448,6 +448,8 @@ const en: Record<string, string> = {
   'syncDialog.signOut.title': 'Sign out',
   'syncDialog.signOut.message':
     'Keep your {count} local layouts, designs, baseplates and folders on this device? You can also wipe them.',
+  'syncDialog.signOut.messageUncounted':
+    'Keep your local layouts, designs, baseplates and folders on this device? You can also wipe them.',
   'syncDialog.signOut.keep': 'Keep & sign out',
   'syncDialog.signOut.wipe': 'Wipe & sign out',
   'syncDialog.signOut.failed':
@@ -457,6 +459,8 @@ const en: Record<string, string> = {
     'This permanently deletes your account, every synced layout, and every synced bin design from our servers. This cannot be undone.',
   'syncDialog.deleteAccount.localNote':
     'Your {count} local layouts and designs on this device will be kept. Clear your browser data if you want to remove them too.',
+  'syncDialog.deleteAccount.localNoteUncounted':
+    'Your local layouts and designs on this device will be kept. Clear your browser data if you want to remove them too.',
   'syncDialog.deleteAccount.confirm': 'Delete account',
   'syncDialog.accountMismatch.title': 'Different account',
   'syncDialog.accountMismatch.message':

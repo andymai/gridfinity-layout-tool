@@ -177,7 +177,7 @@ describe('runSignOut — keep path (default)', () => {
     vi.mocked(designs.list).mockRejectedValue(new Error('read failed'));
     const prompt = vi.fn<KeepLocalPrompt>(async () => 'keep' as const);
     const result = await runSignOut({ adapters, promptKeepLocal: prompt, onAnonymous });
-    expect(prompt).toHaveBeenCalledWith({ localCount: 1 });
+    expect(prompt).toHaveBeenCalledWith({ localCount: null });
     expect(result.status).toBe('kept');
   });
 

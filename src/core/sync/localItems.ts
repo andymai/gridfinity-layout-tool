@@ -12,7 +12,8 @@ export function isCountedKind(kind: SyncKind): boolean {
   return kind !== 'settings';
 }
 
-export async function countLocalItems(adapters: SyncAdapters): Promise<number> {
+/** Null when a kind cannot be read: the prompt must open all the same, and must not name a wrong number. */
+export async function countLocalItems(adapters: SyncAdapters): Promise<number | null> {
   // Iterated rather than destructured per kind: a new SyncKind that is missed
   // here under-reports what the prompt is about.
   const kinds = (Object.keys(adapters) as SyncKind[]).filter(isCountedKind);
@@ -21,11 +22,13 @@ export async function countLocalItems(adapters: SyncAdapters): Promise<number> {
       try {
         return (await adapters[kind].list()).length;
       } catch (error: unknown) {
-        // The prompt must open all the same.
         log.warn('Could not count the items on this device', { kind, error: String(error) });
-        return 0;
+        return null;
       }
     })
   );
-  return counts.reduce((total, count) => total + count, 0);
+  return counts.reduce<number | null>(
+    (total, count) => (total === null || count === null ? null : total + count),
+    0
+  );
 }

@@ -19,7 +19,7 @@ export function useSignOutFlow(): SignOutFlow {
   const t = useTranslation();
   const setAnonymous = useSessionStore((s) => s.setAnonymous);
   const [prompt, setPrompt] = useState<{
-    localCount: number;
+    localCount: number | null;
     resolve: (choice: KeepLocalPromptResult) => void;
   } | null>(null);
 

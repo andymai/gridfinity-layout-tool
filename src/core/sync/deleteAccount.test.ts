@@ -122,6 +122,15 @@ describe('runDeleteAccount', () => {
     expect(spy).toHaveBeenCalledWith({ localCount: 3 });
   });
 
+  it('gives no number when some items cannot be read', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
+    vi.mocked(designs.list).mockRejectedValue(new Error('read failed'));
+    const spy = vi.fn(async () => 'cancel' as const);
+    await runDeleteAccount({ adapters, promptConfirm: spy, onAnonymous });
+    expect(spy).toHaveBeenCalledWith({ localCount: null });
+  });
+
   it('returns "error" if the server call throws and does NOT flip anonymous', async () => {
     apiDeleteAccountMock.mockRejectedValueOnce(new Error('boom'));
     const result = await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
