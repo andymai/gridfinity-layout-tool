@@ -320,6 +320,8 @@ async function sendOne(
   }
 
   if (entry.op === 'delete') {
+    // The save can have come since this round chose its entries.
+    if (isSuperseded(s, entry)) return;
     const res = await request(entry, s, { method: 'DELETE' });
     // A reply landing after the stop belongs to no running session.
     if (stopped(s)) return;

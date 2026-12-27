@@ -1053,6 +1053,25 @@ describe('push: uncaught rejections in fire-and-forget paths', () => {
       expect(sent()).toEqual([['PUT', '/api/sync/layouts/lay-1']]);
     });
 
+    it('holds back a deletion that is due when the save comes in the same round', async () => {
+      await outboxEnqueue({ kind: 'cutoutItems', id: 'cut-1', modifiedAt: 900, op: 'put' });
+      await outboxEnqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 900, op: 'delete' });
+      const { put } = IDBObjectStore.prototype;
+      const write = refuseWrites();
+      // The round first puts off the kind that the server does not list.
+      write.mockImplementationOnce(function (this: IDBObjectStore, ...args) {
+        layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+        return put.apply(this, args);
+      });
+      await engine.flushNow();
+      expect(write).toHaveBeenCalled();
+      expect(sent()).toEqual([]);
+
+      write.mockRestore();
+      await engine.flushNow();
+      expect(sent()).toEqual([['PUT', '/api/sync/layouts/lay-1']]);
+    });
+
     it('keeps it while the queue still refuses it', async () => {
       await edit({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
       const put = refuseWrites();
