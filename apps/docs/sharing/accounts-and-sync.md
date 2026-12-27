@@ -141,6 +141,10 @@ Edit the item again to send it again. Your change stays in this browser. For the
 
 After a network problem, the Layout Tool tries again by itself until the connection is back. It stops and tells you in two cases: the server gives an error 8 times for the same change, or the server refuses the change.
 
+### Sync pauses for a security check
+
+Sometimes your network has to pass a security check before the server takes more changes. The Layout Tool then pauses the sync and shows this message: <Ui k="sync.firewallChallenge" /> Click <Ui k="pwaUpdate.reload" />. A connection that comes back doesn't end the pause, only the reload does. Your changes wait in the browser and go to your account after the reload.
+
 ### Your latest edits to a layout disappear
 
 Edit each layout on one device at a time. To edit with other people at the same time, use [a live session](./live-collaboration).
