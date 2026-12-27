@@ -12,17 +12,6 @@
  * Before/after: capture a baseline, then diff a second run against it:
  *   MATRIX_PROFILE_OUT=/tmp/base.jsonl pnpm run profile:matrix
  *   MATRIX_PROFILE_BASELINE=/tmp/base.jsonl pnpm run profile:matrix
- *
- * Stage name → meaning (see PerfCollector):
- *   base     shellStage     socket loft + box + lip + fuse
- *   features featuresStage  build cutout/scoop/compartment/pattern tool solids
- *   boolean  booleanStage   apply the cuts/fuses (pattern_cut lives here)
- *   merge    translate + tessellate + meshEdges
- *
- * Modes per design:
- *   cold        every sample starts from empty caches (first-open cost)
- *   warmSame    regenerate identical params after warming (cache-hit floor)
- *   warmDimEdit regenerate a distinct height each sample (a real height scrub)
  */
 import { appendFileSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import os from 'node:os';

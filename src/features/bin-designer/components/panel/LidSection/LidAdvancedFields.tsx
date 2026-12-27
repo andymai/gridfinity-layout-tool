@@ -1,5 +1,3 @@
-/** The lid's millimetre fine-tuning disclosure: plate thickness, mode-specific clearances, seam relief, tray dims. */
-
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 import { SnappingSlider } from '../../controls/SnappingSlider';
 import { StepperField } from '../shared/StepperField';

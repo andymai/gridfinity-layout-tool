@@ -34,7 +34,7 @@ describe('designerControlRegistry', () => {
       expect(SECTION_IDS.has(opt.section)).toBe(true);
       expect(opt.labelKey.length).toBeGreaterThan(0);
       expect(opt.keywords.length).toBeGreaterThan(0);
-      expect(ids.has(opt.id)).toBe(false); // ids are unique
+      expect(ids.has(opt.id)).toBe(false);
       ids.add(opt.id);
     }
   });

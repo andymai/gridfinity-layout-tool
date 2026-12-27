@@ -1,5 +1,3 @@
-/** The collapsed "tab shape & size" group: support style, tab dimensions and the label lip. */
-
 import { FieldLabel } from '../shared';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 import { FeatureToggle } from '../FeatureToggle';
