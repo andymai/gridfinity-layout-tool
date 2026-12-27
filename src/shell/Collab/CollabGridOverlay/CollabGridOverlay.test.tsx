@@ -25,7 +25,7 @@ describe('CollabGridOverlay', () => {
     expect(screen.getByTestId('collab-cursors')).toBeInTheDocument();
   });
 
-  it('leaves the grid alone when one of them does not load', async () => {
+  it('keeps the grid and the other two when one of them does not load', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     ghosts.load = false;
     onTestFinished(() => {
@@ -40,5 +40,8 @@ describe('CollabGridOverlay', () => {
     );
     await waitFor(() => expect(logged).toHaveBeenCalled());
     expect(screen.getByText('grid')).toBeInTheDocument();
+    expect(await screen.findByTestId('collab-selection-rings')).toBeInTheDocument();
+    expect(await screen.findByTestId('collab-cursors')).toBeInTheDocument();
+    expect(screen.queryByTestId('collab-ghosts')).not.toBeInTheDocument();
   });
 });

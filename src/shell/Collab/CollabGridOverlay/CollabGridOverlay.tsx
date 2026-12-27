@@ -16,10 +16,16 @@ const CollabSelectionRings = lazyWithRetry(() =>
 /** The grid-space collaboration overlays, handed to `Grid` through its `collabOverlay` slot. */
 export function CollabGridOverlay() {
   return (
-    <BackgroundMountBoundary mountName="CollabGridOverlay">
-      <CollabSelectionRings />
-      <CollabGhosts />
-      <CollabCursors />
-    </BackgroundMountBoundary>
+    <>
+      <BackgroundMountBoundary mountName="CollabSelectionRings">
+        <CollabSelectionRings />
+      </BackgroundMountBoundary>
+      <BackgroundMountBoundary mountName="CollabGhosts">
+        <CollabGhosts />
+      </BackgroundMountBoundary>
+      <BackgroundMountBoundary mountName="CollabCursors">
+        <CollabCursors />
+      </BackgroundMountBoundary>
+    </>
   );
 }
