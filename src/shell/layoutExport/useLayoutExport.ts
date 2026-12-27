@@ -145,17 +145,18 @@ export function useLayoutExport(): UseLayoutExportReturn {
         });
 
         const addToast = useToastStore.getState().addToast;
+        if (result.kind === 'nothing' && result.engineCrashed) {
+          addToast(t('layoutExport.nothingCrashed'), 'error');
+          return 'failed';
+        }
         if (result.failedItems > 0) {
           addToast(t('layoutExport.itemsFailed', { count: result.failedItems }), 'error');
         }
-        const binsLeftOut = result.crashedDesigns.length > 0;
         if (result.kind === 'nothing') {
-          addToast(
-            t(binsLeftOut ? 'layoutExport.nothingCrashed' : 'layoutExport.nothingToExport'),
-            'error'
-          );
+          addToast(t('layoutExport.nothingToExport'), 'error');
           return 'failed';
         }
+        const binsLeftOut = result.crashedDesigns.length > 0;
         if (binsLeftOut) {
           const names = crashedNames(result.crashedDesigns, loaded);
           const more = names.length - MAX_CRASHED_NAMES;

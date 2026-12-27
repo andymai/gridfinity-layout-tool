@@ -266,8 +266,9 @@ export class WorkerPool {
       const bridge = this.bridges[bridgeIdx];
       return indices.map((pieceIdx) => async (): Promise<{ data: ArrayBuffer; index: number }> => {
         if (signal?.aborted) throw new DOMException('Export cancelled', 'AbortError');
-        const result = await runAgainIfCrashed(() =>
-          bridge.exportBaseplate(pieces[pieceIdx], format)
+        const result = await runAgainIfCrashed(
+          () => bridge.exportBaseplate(pieces[pieceIdx], format),
+          bridge
         );
         completed++;
         onProgress?.(completed, total);

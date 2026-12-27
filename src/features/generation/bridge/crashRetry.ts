@@ -8,13 +8,30 @@ export function lostItsWorker(error: unknown): boolean {
   return code === 'KERNEL_CRASHED' || code === 'OUT_OF_MEMORY';
 }
 
-/** Runs an export, and once more when it lost its worker. A second loss goes to the caller. */
-export async function runAgainIfCrashed<T>(run: () => Promise<T>): Promise<T> {
+interface PreviewHold {
+  holdPreview?(): void;
+  resumePreview?(): void;
+}
+
+/**
+ * Runs an export, and once more when it lost its worker. A second loss goes to the caller.
+ * The preview of `bridge` waits for the second try: behind a long export it would time out
+ * and reset the worker under it.
+ */
+export async function runAgainIfCrashed<T>(
+  run: () => Promise<T>,
+  bridge: PreviewHold = {}
+): Promise<T> {
   try {
     return await run();
   } catch (error) {
     if (!lostItsWorker(error)) throw error;
-    return run();
+    bridge.holdPreview?.();
+    try {
+      return await run();
+    } finally {
+      bridge.resumePreview?.();
+    }
   }
 }
 
@@ -36,7 +53,10 @@ export function withCrashRetry<T extends object>(bridge: T): AsyncMethods<T> {
           Reflect.apply(method, target, [params, format, { ...options, rerunAfterCrash: true }]);
       }
       return (...args: unknown[]): Promise<unknown> =>
-        runAgainIfCrashed(() => Promise.resolve(Reflect.apply(method, target, args) as unknown));
+        runAgainIfCrashed(
+          () => Promise.resolve(Reflect.apply(method, target, args) as unknown),
+          target
+        );
     },
   }) as AsyncMethods<T>;
 }

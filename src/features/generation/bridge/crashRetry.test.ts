@@ -57,6 +57,21 @@ describe('withCrashRetry', () => {
     expect(bridge.calls).toBe(2);
   });
 
+  it('holds the preview while the second try runs, also when that fails', async () => {
+    const order: string[] = [];
+    const bridge = {
+      holdPreview: () => void order.push('hold'),
+      resumePreview: () => void order.push('resume'),
+      exportBin: async (): Promise<void> => {
+        order.push('export');
+        throw crash();
+      },
+    };
+
+    await expect(withCrashRetry(bridge).exportBin()).rejects.toThrow('Geometry kernel crashed');
+    expect(order).toEqual(['export', 'hold', 'export', 'resume']);
+  });
+
   it('leaves the second try of a combined export to the bridge, which has its own', async () => {
     const failure = crash();
     const exportCombined = vi.fn(

@@ -226,6 +226,27 @@ describe('useLayoutExport', () => {
     expect(toasts).toEqual([expect.stringContaining("A1, B2 won't fit the print bed")]);
   });
 
+  const HOLDER = {
+    ...design('d1', 'Holder').value,
+    params: undefined,
+    kind: 'assembly',
+    envelope: {
+      width: 2,
+      depth: 2,
+      gridUnitMm: 42,
+      heightUnitMm: 7,
+      attachment: { magnetHoles: false, screwHoles: false },
+      featureColors: DEFAULT_BIN_PARAMS.featureColors,
+    },
+    structure: {
+      kind: 'assembly',
+      schemaVersion: 1,
+      base: { floorThickness: 2 },
+      mirrorAxis: 'x',
+      parts: [],
+    },
+  };
+
   describe('when the engine crashes twice on a bin', () => {
     const crash = new WorkerRequestError('Geometry kernel crashed', 'KERNEL_CRASHED');
     const LEFT_OUT = 'Left out of the ZIP because the 3D engine crashed:';
@@ -321,6 +342,19 @@ describe('useLayoutExport', () => {
       ]);
     });
 
+    it('says so also when it crashed on a holder and the baseplate', async () => {
+      h.loadDesign.mockResolvedValue(ok(HOLDER));
+      h.bridge.exportItem.mockRejectedValue(crash);
+      h.buildBaseplateExportPieces.mockRejectedValue(crash);
+      const { result } = renderHook(() => useLayoutExport());
+
+      expect(await result.current.exportLayout('stl', 'z', CONFIG)).toBe('failed');
+
+      expect(shown().map(({ message }) => message)).toEqual([
+        'Nothing could be exported because the 3D engine crashed.',
+      ]);
+    });
+
     it('takes the message away when the next export starts', async () => {
       h.bridge.exportBin.mockRejectedValueOnce(crash).mockRejectedValueOnce(crash);
       const { result } = renderHook(() => useLayoutExport());
@@ -336,27 +370,7 @@ describe('useLayoutExport', () => {
   });
 
   it('does not say that the designs did not load when a holder failed to export', async () => {
-    const holder = {
-      ...design('d1', 'Holder').value,
-      params: undefined,
-      kind: 'assembly',
-      envelope: {
-        width: 2,
-        depth: 2,
-        gridUnitMm: 42,
-        heightUnitMm: 7,
-        attachment: { magnetHoles: false, screwHoles: false },
-        featureColors: DEFAULT_BIN_PARAMS.featureColors,
-      },
-      structure: {
-        kind: 'assembly',
-        schemaVersion: 1,
-        base: { floorThickness: 2 },
-        mirrorAxis: 'x',
-        parts: [],
-      },
-    };
-    h.loadDesign.mockResolvedValue(ok(holder));
+    h.loadDesign.mockResolvedValue(ok(HOLDER));
     h.bridge.exportItem.mockRejectedValue(new Error('no solid'));
     const { result } = renderHook(() => useLayoutExport());
 

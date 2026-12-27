@@ -95,7 +95,7 @@ interface LeftOut {
 }
 
 export type LayoutExportResult =
-  | ({ readonly kind: 'nothing' } & LeftOut)
+  | ({ readonly kind: 'nothing'; readonly engineCrashed: boolean } & LeftOut)
   | ({
       readonly kind: 'zip';
       readonly zip: Blob;
@@ -306,6 +306,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   // degrade to a partial archive; their paths drop out of the manifest,
   // totals, and outcome decisions below.
   const failedItemPaths = new Set<string>();
+  let itemCrashed = false;
 
   // Phase 1.5 — imported-mesh designs: the stored asset IS the geometry,
   // decoded and re-serialized here on the main thread (no worker slot
@@ -337,7 +338,8 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
       const result = await bridge.exportItem(a.item, workerFormat);
       if (projectMode) projectParts.addStl(baseNameOf(a.path), result.data);
       else binFiles.push({ path: a.path, data: result.data });
-    } catch {
+    } catch (error) {
+      itemCrashed ||= lostItsWorker(error);
       failedItemPaths.add(a.path);
     }
     done++;
@@ -467,7 +469,10 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   // count: a layout of only those still has bin files worth shipping,
   // minus any exports that failed above.
   const shippedParts = binTotal - failedPaths.size;
-  if (shippedParts === 0 && !bp) return { kind: 'nothing', ...leftOut };
+  if (shippedParts === 0 && !bp) {
+    const engineCrashed = crashed.length > 0 || itemCrashed || lostItsWorker(baseplateError);
+    return { kind: 'nothing', engineCrashed, ...leftOut };
+  }
 
   const baseplateParts = bp
     ? bp.pieces.map((p) => ({

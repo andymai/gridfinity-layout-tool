@@ -222,7 +222,12 @@ describe('exportLayoutFiles', () => {
     const result = await exportLayoutFiles(
       request(id, { loaded: [{ id, design: null }], bridge: failing })
     );
-    expect(result).toEqual({ kind: 'nothing', failedItems: 0, crashedDesigns: [] });
+    expect(result).toEqual({
+      kind: 'nothing',
+      failedItems: 0,
+      crashedDesigns: [],
+      engineCrashed: false,
+    });
   });
 
   it('puts the label plates of designs with one text style on shared sheets', async () => {
