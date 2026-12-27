@@ -207,7 +207,9 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
     .filter(isCountedKind)
     .reduce((total, kind) => total + local[kind].length, 0);
   const lastUserId = readLastSignedInUserId();
-  const accountMismatch = lastUserId !== null && lastUserId !== ctx.userId && localCount > 0;
+  // A later pull sends what cannot be read now, so that needs the answer too.
+  const holdsItems = localCount > 0 || [...unread.keys()].some(isCountedKind);
+  const accountMismatch = lastUserId !== null && lastUserId !== ctx.userId && holdsItems;
   if (accountMismatch) {
     guard.check();
     const choice = await ctx.promptAccountMismatch({

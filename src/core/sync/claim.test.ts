@@ -948,6 +948,15 @@ describe('runClaim — an item that this device cannot store', () => {
     expect([...pullState.unqueued]).toEqual(['layouts']);
   });
 
+  it('asks about another account when it cannot read whether anything is here', async () => {
+    serve({ layouts: [] });
+    localStorage.setItem('gflt-last-signed-in-user', 'user-0');
+    vi.mocked(designs.list).mockRejectedValueOnce(new Error('read failed'));
+
+    await runClaim(ctx());
+    expect(promptMergeMock).toHaveBeenCalledTimes(1);
+  });
+
   it('skips only the kind that it cannot read, and leaves it to the next pull', async () => {
     serve({ baseplates: ['bp-1'], layouts: ['lay-1'] });
     vi.mocked(layouts.list).mockRejectedValueOnce(new Error('read failed'));
