@@ -426,49 +426,10 @@ export function createBinGeometry({
       dy1 = Math.min(iy1, dy1);
       if (dx1 <= dx0 || dy1 <= dy0 || dividerTopZ <= interiorFloorZ) continue;
 
-      // Front face (y = dy0)
-      addQuad(
-        positions,
-        colors,
-        new THREE.Vector3(dx0, dy0, interiorFloorZ),
-        new THREE.Vector3(dx1, dy0, interiorFloorZ),
-        new THREE.Vector3(dx1, dy0, dividerTopZ),
-        new THREE.Vector3(dx0, dy0, dividerTopZ),
-        dividerSideColor
-      );
-
-      // Right face (x = dx1)
-      addQuad(
-        positions,
-        colors,
-        new THREE.Vector3(dx1, dy0, interiorFloorZ),
-        new THREE.Vector3(dx1, dy1, interiorFloorZ),
-        new THREE.Vector3(dx1, dy1, dividerTopZ),
-        new THREE.Vector3(dx1, dy0, dividerTopZ),
-        dividerSideColor
-      );
-
-      // Back face (y = dy1)
-      addQuad(
-        positions,
-        colors,
-        new THREE.Vector3(dx1, dy1, interiorFloorZ),
-        new THREE.Vector3(dx0, dy1, interiorFloorZ),
-        new THREE.Vector3(dx0, dy1, dividerTopZ),
-        new THREE.Vector3(dx1, dy1, dividerTopZ),
-        dividerSideColor
-      );
-
-      // Left face (x = dx0)
-      addQuad(
-        positions,
-        colors,
-        new THREE.Vector3(dx0, dy1, interiorFloorZ),
-        new THREE.Vector3(dx0, dy0, interiorFloorZ),
-        new THREE.Vector3(dx0, dy0, dividerTopZ),
-        new THREE.Vector3(dx0, dy1, dividerTopZ),
-        dividerSideColor
-      );
+      addWall([dx0, dy0], [dx1, dy0], interiorFloorZ, dividerTopZ, dividerSideColor);
+      addWall([dx1, dy0], [dx1, dy1], interiorFloorZ, dividerTopZ, dividerSideColor);
+      addWall([dx1, dy1], [dx0, dy1], interiorFloorZ, dividerTopZ, dividerSideColor);
+      addWall([dx0, dy1], [dx0, dy0], interiorFloorZ, dividerTopZ, dividerSideColor);
 
       // Top face
       addQuad(

@@ -89,6 +89,32 @@ describe('useBinGeometry', () => {
         expect(below.every((v) => [0, 2].includes(v.x) && [0, 2].includes(v.y))).toBe(true);
       });
 
+      it('bends the ends of a divider with the walls that they meet', () => {
+        const none = { left: 0, right: 0, front: 0, back: 0 };
+        const list = points(
+          createBinGeometry({
+            ...size,
+            dividers: {
+              sig: 'd',
+              segments: [{ x: 0, y: 0.5, length: 1, orientation: 'horizontal' as const }],
+              thickness: 0.04,
+              height: null,
+            },
+            overhang: {
+              bodyZ: 0,
+              reaches: [
+                { z: 0, ...none },
+                { z: 0.5, ...none, left: 0.4 },
+                { z: 1, ...none, left: 0.4 },
+              ],
+            },
+          })
+        ).filter((v) => Math.abs(v.z - 0.5) < 1e-5);
+        const divider = list.filter((v) => Math.abs(v.y - 1) < 0.05).map((v) => v.x);
+        expect(Math.min(...divider)).toBeCloseTo(-0.4 + 0.08, 5);
+        expect(Math.max(...divider)).toBeCloseTo(2 - 0.08, 5);
+      });
+
       it('spreads dividers over the wider inside', () => {
         const dividers = {
           sig: 'd',

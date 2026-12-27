@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createTestBin, resetAllStores } from '@/test/testUtils';
 import { designId, gridUnits, mm } from '@/core/types';
@@ -38,7 +38,7 @@ const pad = (paddingLeft: number): void => {
   });
 };
 
-afterEach(() => {
+beforeEach(() => {
   refs.current = [];
   resetAllStores();
 });
