@@ -30,6 +30,11 @@ api/lib/agent/index.ts
   "git_ai_version": "1.7.7",
   "base_commit_sha": "93bed8434e98171f62515983f0ed258062ab2d64",
   "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  },
   "sessions": {
     "s_bc85724adbd064": {
       "agent_id": {
